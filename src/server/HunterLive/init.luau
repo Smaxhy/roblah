@@ -554,6 +554,8 @@ function HunterLive.install(S)
 		return n
 	end
 	local Progression=require(hunter:WaitForChild("Progression"))
+	-- (what a Hunter sees and may use: Hunter/SkillFilter, shared with the client's lists)
+	local SkillFilter = require(hunter:WaitForChild("SkillFilter")) :: any
 	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
 	local Up: any = nil
  local function traitSet(life: any,session:any): { [string]: boolean }
@@ -610,7 +612,9 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local family = familyOf(life)
 		local unlocked, locked = {}, {}
-		for _, ab in Abilities.forClass(class) do
+		-- (only what fits this Hunter: their class, their subclass, the weapon in hand, the schools
+		-- their class casts. Nothing else is listed, not even greyed: Hunter/SkillFilter)
+		for _, ab in Abilities.visible(class, set, family) do
 			if visibleTo(ab, class, set) then
 				local why = Abilities.lockReason(ab, class, set, rank, skillName, family)
 				if why then
@@ -620,7 +624,7 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		return { class = class, rank = rank, slots = barOf(session, life, class), unlocked = unlocked, locked = locked, learned = skillCount(life, class) }
+		return { class = class, rank = rank, slots = barOf(session, life, class), unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
 	end
 	-- the bar on the character too (attributes: Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot>)
 	local function setBarAttributes(model: Instance?, session: any, life: any, class: string?)
@@ -3495,6 +3499,7 @@ function HunterLive.install(S)
 				rankOf = rankOf,
 				classOf = classOf,
 				barOf = barOf,
+				familyOf = familyOf,
 				manaOf = manaOf,
 				RANK_HP = RANK_HP,
 				RANK_SPEED = RANK_SPEED,
@@ -4205,7 +4210,13 @@ function HunterLive.install(S)
 			local ab = if type(payload.id) == "string" then Abilities.byId[payload.id] else nil
 			if payload.id ~= nil and (not ab or ab.slot ~= slot or not Abilities.usable(ab, class, traitSet(life, session), rankOf(session), familyOf(life))) then
 				local need = ab and ab.family ~= nil and ab.family ~= familyOf(life) and Abilities.usable(ab, class, traitSet(life, session), rankOf(session), ab.family)
-				return { ok = false, error = if need then "Equip " .. (ab.familyName or ab.family) .. " to use that one." else "You haven't learned that one yet." }
+				-- (a move that doesn't fit this Hunter at all: another class's, another subclass's,
+				-- another weapon's, a school the class doesn't cast)
+				local fits, whyNot = true, nil
+				if ab and not need then
+					fits, whyNot = SkillFilter.fits(ab, SkillFilter.context({ class = class, has = traitSet(life, session), family = familyOf(life) }))
+				end
+				return { ok = false, error = if need then "Equip " .. (ab.familyName or ab.family) .. " to use that one." elseif not fits then "That move isn't for you: " .. string.lower(whyNot or "it doesn't fit your class") .. "." else "You haven't learned that one yet." }
 			end
 			local data = session.profile.Data
 			data.hlBar = if type(data.hlBar) == "table" then data.hlBar else {}

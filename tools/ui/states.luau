@@ -440,7 +440,7 @@ local function cine(h, kind: string, at: number, start: (any, any, any) -> ())
 	h.world = { root = h.realOf[f.folder] or f.folder, camera = f.cam, fov = f.fov or 40, clock = 0.4, ambient = { 104, 108, 132 } }
 end
 
-local function progress(h, tab: string, input: string?, keepHint: boolean?, level: number?, class: string?)
+local function progress(h, tab: string, input: string?, keepHint: boolean?, level: number?, class: string?, sub: any?)
 	States.progressOff(h)
 	-- (the sky's first-look hint shows once a player: progress-hint keeps it, the rest close it)
 	if keepHint then
@@ -453,7 +453,7 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 	local call = nil
 	local ok = pcall(function()
 		local session = h.session()
-		local record = Panel.demoRecord(level or 24, class or "fighter")
+		local record = Panel.demoRecord(level or 24, class or "fighter", sub)
 		session.profile.Data.hlProg = record
 		local res = h.call("hwProg")
 		assert(res and res.ok and res.prog and res.prog.level >= 20, "the server didn't read the record")
@@ -462,7 +462,7 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		end
 	end)
 	if not ok then
-		call = Panel.demoCall(level or 24, class or "fighter")
+		call = Panel.demoCall(level or 24, class or "fighter", sub)
 	end
 	local dev = h.device
 	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
@@ -1258,6 +1258,40 @@ local STATES = {
 		after = States.progressOff,
 		run = function(h)
 			progress(h, "sky")
+		end,
+	},
+	{
+		name = "progress-choose",
+		note = "CHOOSE YOUR SUBCLASS: the class's three, side by side, each with its three branches, its first moves and where it ends; CHOOSE asks twice.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky")
+			h.assert(h.press("Tree_sub"), "no SUBCLASS chip on the card")
+			h.wait(0.3)
+			h.assert(h.has("SubclassChooser"), "the subclass choice didn't open")
+		end,
+	},
+	{
+		name = "progress-subclass",
+		note = "A Blade Master's own tree: three branches (attack, defence, movement) climbing to the S+, SS+ and SSS+ crowns, the gold line to the next keystone. Only this Hunter's trees are drawn.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, nil, nil, true)
+			h.assert(h.press("Tree_sub"), "no SUBCLASS chip on the card")
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "progress-find",
+		note = "The sky with a type picked (DEFENCE): what doesn't match is dimmed, and the card lists what's left to learn.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, nil, nil, true)
+			h.assert(h.press("Type_defence"), "no DEFENCE chip on the card")
+			h.wait(0.3)
 		end,
 	},
 	{

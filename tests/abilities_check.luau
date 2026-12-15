@@ -1104,32 +1104,36 @@ do
 			local reqInvoke = request.InvokeServer
 			request.InvokeServer = function(self, action, payload)
 				if action == "hwBag" then
-					return { ok = true, carried = { { slot = "weapon", name = "Frostbite Saber", rarity = "rare" } }, stash = { { name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = 2, inGate = false, rank = 4 }
+					-- (the owner's INVENTORY, client/UI/CityBag: rows of what is worn and stored)
+					return { ok = true, rows = { { id = "w1", slot = "weapon", name = "Frostbite Saber", rarity = "rare", equipped = true }, { id = "w2", slot = "weapon", name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = { 2 }, frames = 0, lenses = 0, inGate = false, rank = 4 }
 				end
 				return reqInvoke(self, action, payload)
 			end
 			local okBag, errBag = pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			local bagGui = playerGui:FindFirstChild("Bag", true)
+			local function bagNow(): any
+				return playerGui:FindFirstChild("CityBag", true)
+			end
+			local bagGui = bagNow()
 			local bagText = ""
 			for _, d in (bagGui and bagGui:GetDescendants()) or {} do
-				if d:IsA("TextLabel") then
+				if d:IsA("TextLabel") or d:IsA("TextButton") then
 					bagText ..= d.Text .. "|"
 				end
 			end
-			check(okBag and bagGui ~= nil and bagGui.Visible and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "Crystals: 40", 1, true) ~= nil, "B opens the BAG: the weapon in hand, the stash, crystals and money", errBag or bagText)
+			check(okBag and bagGui ~= nil and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "40 crystals", 1, true) ~= nil, "B opens the INVENTORY: the weapon in hand, the stash, crystals and money", errBag or bagText)
 			local dockBag = false
 			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and d.Text == "BAG" then
+				if d:IsA("TextButton") and string.find(d.Text, "INVENTORY", 1, true) then
 					dockBag = true
 				end
 			end
-			check(dockBag, "the walk's dock has a BAG button (phones have no B key)")
+			check(dockBag, "the walk's dock has an INVENTORY button (phones have no B key)")
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			check(bagGui ~= nil and not bagGui.Visible, "B again closes it")
+			check(bagGui ~= nil and bagNow() == nil, "B again closes it")
 			request.InvokeServer = reqInvoke
 			-- with the life screens there (App sets HunterLive.openGear), the BAG is the life's own
 			-- Gear page, the same one MORE, then Gear opens: equip, take off and sell, in a Gate too
@@ -1140,7 +1144,7 @@ do
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			check(opened == 1 and not bagGui.Visible, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
+			check(opened == 1 and bagNow() == nil, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
 			local gearBtn = nil
 			for _, d in playerGui:GetDescendants() do
 				if d:IsA("TextButton") and d.Name == "Gear" and string.find(d.Text, "GEAR", 1, true) then

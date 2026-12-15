@@ -236,7 +236,7 @@ Subclasses.list = {
 		monarch = { id = "host", title = "Monarch of the Marching Host", short = "Host Monarch", blurb = "An army of mana-made beasts and knights marches with them, and it grows every year." },
 		branch = { { "Calling Whistle", { dmgKind = { construct = 0.06 } } }, { "Bond of Mana", { mana = 0.05 } }, { "Pack Leader", { dmgKind = { construct = 0.06 } } }, { "Quick Call", { cdKind = { construct = 0.05 } } }, { "Lord of the Pack", { dmgKind = { construct = 0.1 }, regen = 0.04 } } },
 		rings = {
-			{ "Caller's Horn", "Caller's Banner", "Caller's Bond", "Caller's Crown" },
+			{ "Herald's Horn", "Herald's Banner", "Herald's Bond", "Herald's Crown" },
 			{ "Legion Mantle", "Legion March", "Legion Well", "Legion Law" },
 			{ "Host Crown", "Host Tide", "Host Banner", "Host Eternal" },
 		},
@@ -296,6 +296,123 @@ Subclasses.RING_EFFECT = {
 	{ { dmg = 0.09 }, { health = 0.1, tough = 0.03 }, { regen = 0.1, mana = 0.1 }, { dmgSlot = { G = 0.2 }, dmg = 0.1 } },
 }
 
+--[[ THE THREE BRANCHES of every subclass's tree (the owner: "sub class skill trees and much
+	more", "bigger and easier to manage"). Each subclass has one ATTACK branch, one DEFENCE
+	branch and one MOVEMENT branch (speed, cooldowns and mana), five stars each, the fifth a
+	keystone. The first row of each entry is the branch the subclass always had (its stars are
+	the subclass's `branch` above); the other two are new.
+
+	  { branch name, role, the word for its second upgrade star, { { star, effect } x5 }? }
+
+	After the branches come the three upgrade tiers (S+, SS+, SSS+): two more stars on each
+	branch a tier, and the three meet in that tier's crown (a keystone). Hunter/ProgressionMore
+	lays them out; Hunter/Ladder asks for one whole branch (any) and each crown held. ]]
+Subclasses.BRANCHES = {
+	blade_master = {
+		{ "Edge", "attack", "Line" },
+		{ "Parry", "defence", "Poise", { { "Turned Blade", { guard = 0.04 } }, { "Steady Wrist", { tough = 0.02 } }, { "Answering Cut", { guardTime = 0.06, crit = 0.02 } }, { "Calm Breath", { health = 0.04 } }, { "The Still Blade", { guard = 0.06, tough = 0.03 } } } },
+		{ "Footwork", "movement", "Stride", { { "Light Sole", { speed = 0.02 } }, { "Quick Sheath", { cdSlot = { E = 0.04 } } }, { "Drawn Breath", { regen = 0.05, cd = 0.01 } }, { "Short Rest", { cost = 0.03 } }, { "Seven Steps", { speed = 0.03, cdSlot = { E = 0.05 } } } } },
+	},
+	iron_breaker = {
+		{ "Anvil", "attack", "Strike" },
+		{ "Plate", "defence", "Rivet", { { "Riveted Skin", { tough = 0.02 } }, { "Deep Chest", { health = 0.04 } }, { "Tempered Bones", { toughLow = 0.06, health = 0.03 } }, { "Braced Knees", { guard = 0.04 } }, { "The Standing Anvil", { tough = 0.04, health = 0.06 } } } },
+		{ "Charge", "movement", "Rush", { { "Heavy Start", { speed = 0.02 } }, { "Rolling Weight", { cdSlot = { E = 0.04 } } }, { "Hot Blood", { regen = 0.05, cdKind = { dash = 0.04 } } }, { "Second Wind", { cost = 0.03 } }, { "The Avalanche", { cdSlot = { E = 0.06 }, speed = 0.03 } } } },
+	},
+	wildheart = {
+		{ "Hunt", "attack", "Claw" },
+		{ "Hide", "defence", "Pelt", { { "Scarred Pelt", { tough = 0.02 } }, { "Big Lungs", { health = 0.04 } }, { "Cornered Fury", { toughLow = 0.08, health = 0.02 } }, { "Lick the Wound", { heal = 0.05 } }, { "The Old Bear", { health = 0.07, tough = 0.03 } } } },
+		{ "Stride", "movement", "Lope", { { "Long Lope", { speed = 0.02 } }, { "Restless Paws", { cdSlot = { E = 0.04 } } }, { "Scent on the Wind", { speed = 0.02, regen = 0.04 } }, { "Lean Winter", { cost = 0.03 } }, { "The Running Pack", { speed = 0.04, cd = 0.02 } } } },
+	},
+	arcanist = {
+		{ "Formula", "attack", "Cipher" },
+		{ "Ward", "defence", "Seal", { { "Chalk Circle", { guard = 0.04 } }, { "Written Skin", { tough = 0.02 } }, { "Mirror Script", { guardTime = 0.06, guard = 0.02 } }, { "Margin Notes", { health = 0.04 } }, { "The Sealed Page", { guard = 0.07, tough = 0.02 } } } },
+		{ "Flow", "movement", "Current", { { "Even Hand", { cost = 0.02 } }, { "Turned Page", { cd = 0.015 } }, { "Second Draft", { cdSlot = { Q = 0.04 }, regen = 0.03 } }, { "Full Inkwell", { mana = 0.05 } }, { "The Endless Margin", { regen = 0.08, cost = 0.03 } } } },
+	},
+	tempest_weaver = {
+		{ "Storm", "attack", "Bolt" },
+		{ "Veil", "defence", "Shroud", { { "Grounded", { tough = 0.02 } }, { "Cloud Cloak", { guard = 0.04 } }, { "Lightning Rod", { toughLow = 0.06, health = 0.02 } }, { "Rain Skin", { health = 0.04 } }, { "The Calm Eye", { tough = 0.03, guard = 0.06 } } } },
+		{ "Gale", "movement", "Gust", { { "Rising Wind", { speed = 0.02 } }, { "Quick Charge", { regen = 0.05 } }, { "Thunder Pace", { cdSlot = { E = 0.05 }, speed = 0.01 } }, { "Thin Air", { cost = 0.02 } }, { "The Racing Front", { cd = 0.03, speed = 0.03 } } } },
+	},
+	emberwright = {
+		{ "Forge", "attack", "Blaze" },
+		{ "Ash", "defence", "Cinder", { { "Banked Coals", { tough = 0.02 } }, { "Kiln Skin", { health = 0.04 } }, { "Smoke Screen", { guard = 0.05, guardTime = 0.04 } }, { "Warm Hearth", { heal = 0.05 } }, { "The Ashen Mantle", { tough = 0.03, health = 0.06 } } } },
+		{ "Draft", "movement", "Flue", { { "Open Flue", { regen = 0.05 } }, { "Dry Tinder", { cost = 0.02 } }, { "Quick Spark", { cdSlot = { Q = 0.04 }, cd = 0.01 } }, { "Deep Coalbed", { mana = 0.05 } }, { "The Roaring Draft", { cd = 0.03, regen = 0.06 } } } },
+	},
+	phantom = {
+		{ "Vanish", "movement", "Slip" },
+		{ "Knife", "attack", "Point", { { "Thin Blade", { dmgKind = { strike = 0.04 } } }, { "Back Turned", { crit = 0.03 } }, { "Marked Throat", { dmgSlot = { R = 0.06 } } }, { "Dark Edge", { dmgElement = { void = 0.05 } } }, { "The Quiet Ending", { crit = 0.04, dmgKind = { strike = 0.06 } } } } },
+		{ "Shade", "defence", "Mist", { { "Not Quite There", { tough = 0.02 } }, { "Slip Away", { guardTime = 0.05 } }, { "Borrowed Dark", { toughLow = 0.08 } }, { "Thin Shadow", { health = 0.03 } }, { "The Empty Cloak", { tough = 0.04, guard = 0.05 } } } },
+	},
+	venom_dancer = {
+		{ "Venom", "attack", "Bite" },
+		{ "Antidote", "defence", "Remedy", { { "Bitter Root", { tough = 0.02 } }, { "Thick Blood", { health = 0.04 } }, { "Slow Poison", { toughLow = 0.06, heal = 0.04 } }, { "Old Scars", { guard = 0.04 } }, { "The Immune", { tough = 0.04, health = 0.05 } } } },
+		{ "Dance", "movement", "Sway", { { "First Step", { speed = 0.02 } }, { "Turning Heel", { cdSlot = { E = 0.04 } } }, { "Whirl", { cdKind = { dash = 0.05 }, speed = 0.01 } }, { "Light Breath", { cost = 0.03 } }, { "The Endless Reel", { speed = 0.03, cd = 0.025 } } } },
+	},
+	rimeblade = {
+		{ "Rime", "attack", "Icicle" },
+		{ "Ice Skin", "defence", "Glaze", { { "Hoarfrost", { tough = 0.02 } }, { "Cold Blood", { health = 0.04 } }, { "Frozen Nerve", { toughLow = 0.08 } }, { "Snow Mantle", { guard = 0.04 } }, { "The Glacier Heart", { tough = 0.03, health = 0.06 } } } },
+		{ "Glide", "movement", "Drift", { { "Black Ice", { speed = 0.02 } }, { "Clean Slide", { cdSlot = { E = 0.04 } } }, { "North Wind", { speed = 0.02, regen = 0.03 } }, { "Still Lake", { cost = 0.03 } }, { "The White Road", { speed = 0.03, cdKind = { dash = 0.06 } } } } },
+	},
+	sentinel = {
+		{ "Stone", "defence", "Bedrock" },
+		{ "Quake", "attack", "Tremor", { { "Stone Fist", { attack = 0.04 } }, { "Falling Rock", { dmgKind = { aoe = 0.04 } } }, { "Fault Line", { dmgElement = { earth = 0.06 } } }, { "Heavy Heel", { dmgSlot = { R = 0.05 } } }, { "The Landslide", { dmgKind = { aoe = 0.07 }, dmgElement = { earth = 0.05 } } } } },
+		{ "March", "movement", "Tread", { { "Sure Foot", { speed = 0.015 } }, { "Short Halt", { cdSlot = { T = 0.04 } } }, { "Road Legs", { speed = 0.02, cd = 0.01 } }, { "Slow Breath", { regen = 0.05 } }, { "The Walking Wall", { cdKind = { shield = 0.06 }, speed = 0.02 } } } },
+	},
+	bulwark = {
+		{ "Shield", "defence", "Ward" },
+		{ "Bash", "attack", "Rim", { { "Shield Edge", { attack = 0.04 } }, { "Bright Rim", { dmgElement = { holy = 0.05 } } }, { "Ringing Blow", { dmgKind = { taunt = 0.06 }, crit = 0.02 } }, { "Driven Boss", { dmgSlot = { Q = 0.05 } } }, { "The Hammered Light", { attack = 0.06, dmgElement = { holy = 0.06 } } } } },
+		{ "Rally", "movement", "Banner", { { "Marching Order", { speed = 0.015 } }, { "Ready Arm", { cdSlot = { T = 0.04 } } }, { "Second Rank", { cdKind = { shield = 0.05 }, regen = 0.03 } }, { "Lamp Oil", { mana = 0.05 } }, { "The Raised Standard", { cd = 0.025, regen = 0.06 } } } },
+	},
+	tidewall = {
+		{ "Tide", "defence", "Shoal" },
+		{ "Wave", "attack", "Breaker", { { "Cold Spray", { dmgElement = { water = 0.05 } } }, { "Crashing Foam", { dmgKind = { aoe = 0.04 } } }, { "Rogue Wave", { dmgSlot = { R = 0.06 } } }, { "Narrow Jet", { dmgKind = { beam = 0.04 } } }, { "The Tall Wave", { dmgElement = { water = 0.07 }, dmgKind = { aoe = 0.05 } } } } },
+		{ "Current", "movement", "Eddy", { { "Slack Water", { cost = 0.03 } }, { "Swift Channel", { speed = 0.015 } }, { "Spring Tide", { regen = 0.06, mana = 0.03 } }, { "Smooth Stone", { cdSlot = { T = 0.04 } } }, { "The Long Current", { cd = 0.025, regen = 0.05 } } } },
+	},
+	marksman = {
+		{ "Aim", "attack", "Mark" },
+		{ "Cover", "defence", "Blind", { { "Low Profile", { tough = 0.02 } }, { "Field Dressing", { heal = 0.05 } }, { "Chosen Ground", { toughLow = 0.06, guard = 0.03 } }, { "Lean Pack", { health = 0.04 } }, { "The Hidden Perch", { tough = 0.04, health = 0.04 } } } },
+		{ "Reload", "movement", "Quiver", { { "Loose Wrist", { cdSlot = { Q = 0.03 } } }, { "Full Quiver", { mana = 0.05 } }, { "Smooth Release", { cd = 0.02, cost = 0.02 } }, { "Calm Pulse", { regen = 0.05 } }, { "The Second Arrow", { cdSlot = { Q = 0.05, R = 0.05 } } } } },
+	},
+	pathfinder = {
+		{ "Wind", "movement", "Trail" },
+		{ "Arrow", "attack", "Barb", { { "Wind-Fletched", { dmgKind = { projectile = 0.04 } } }, { "Cross Breeze", { dmgElement = { wind = 0.05 } } }, { "Split the Reed", { crit = 0.03, dmgKind = { beam = 0.03 } } }, { "Baited Ground", { dmgKind = { zone = 0.05 } } }, { "The Howling Shaft", { dmgElement = { wind = 0.07 }, dmgKind = { projectile = 0.05 } } } } },
+		{ "Camp", "defence", "Shelter", { { "Dry Boots", { health = 0.04 } }, { "Windbreak", { tough = 0.02 } }, { "Trail Rations", { heal = 0.05, health = 0.02 } }, { "Watchfire", { guard = 0.04 } }, { "The Safe Hollow", { toughLow = 0.08, health = 0.05 } } } },
+	},
+	beastcaller = {
+		{ "Pack", "attack", "Howl" },
+		{ "Bond", "defence", "Tether", { { "Shared Hide", { tough = 0.02 } }, { "Warm Den", { health = 0.04 } }, { "Guarding Circle", { guard = 0.05, toughLow = 0.04 } }, { "Licked Clean", { heal = 0.05 } }, { "The Unbroken Bond", { health = 0.06, tough = 0.03 } } } },
+		{ "Call", "movement", "Whistle", { { "Short Whistle", { cdKind = { construct = 0.05 } } }, { "Long Leash", { mana = 0.05 } }, { "Fresh Tracks", { speed = 0.02, regen = 0.03 } }, { "Easy Rein", { cost = 0.03 } }, { "The Answered Call", { cdKind = { construct = 0.08 }, regen = 0.05 } } } },
+	},
+	lifebinder = {
+		{ "Bloom", "defence", "Petal" },
+		{ "Thorn", "attack", "Bramble", { { "Briar Touch", { dmgElement = { life = 0.05 } } }, { "Seed Shot", { dmgKind = { projectile = 0.04 } } }, { "Strangling Vine", { dmgKind = { zone = 0.05 }, curse = 0.04 } }, { "Sharp Leaf", { crit = 0.03 } }, { "The Wild Garden", { dmgElement = { life = 0.08 }, dmgKind = { zone = 0.05 } } } } },
+		{ "Spring", "movement", "Brook", { { "Morning Dew", { regen = 0.05 } }, { "Quick Sprout", { cdKind = { heal = 0.04 } } }, { "Running Water", { cd = 0.02, speed = 0.015 } }, { "Rich Soil", { mana = 0.05 } }, { "The Turning Season", { cdKind = { heal = 0.06 }, cost = 0.04 } } } },
+	},
+	exorcist = {
+		{ "Light", "attack", "Flare" },
+		{ "Blessing", "defence", "Grace", { { "Warded Robe", { tough = 0.02 } }, { "Kind Word", { heal = 0.04 } }, { "Halo", { guard = 0.05, guardTime = 0.04 } }, { "Candle Flame", { health = 0.04 } }, { "The Kept Vow", { heal = 0.06, tough = 0.03 } } } },
+		{ "Vigil", "movement", "Watch", { { "Lit Lamp", { regen = 0.05 } }, { "Short Prayer", { cdSlot = { Q = 0.04 } } }, { "Night Watch", { cd = 0.02, mana = 0.03 } }, { "Plain Bread", { cost = 0.03 } }, { "The Sleepless Eye", { cdKind = { beam = 0.06 }, regen = 0.06 } } } },
+	},
+	choirwarden = {
+		{ "Chorus", "attack", "Verse" },
+		{ "Hymn", "defence", "Refrain", { { "Soft Verse", { heal = 0.04 } }, { "Held Note", { guardTime = 0.06 } }, { "Shielding Chord", { guard = 0.05, tough = 0.015 } }, { "Full Lungs", { health = 0.04 } }, { "The Closing Hymn", { heal = 0.07, guard = 0.04 } } } },
+		{ "Tempo", "movement", "Beat", { { "Quick Step Tune", { speed = 0.015 } }, { "Counted Bar", { cd = 0.015 } }, { "Rising Scale", { cdSlot = { T = 0.05 }, regen = 0.03 } }, { "Even Breath", { cost = 0.03 } }, { "The Racing Measure", { cd = 0.03, speed = 0.025 } } } },
+	},
+}
+Subclasses.ROLES = { "attack", "defence", "movement" }
+-- an upgrade tier on a branch: two stars (the first is the tier's old ring star for that role,
+-- the second this), by the branch's role and the tier
+Subclasses.RING_ROLE = { attack = 1, defence = 2, movement = 3 }
+Subclasses.RING2_EFFECT = {
+	attack = { { dmgOwn = 0.05 }, { dmgOwn = 0.07 }, { dmgOwn = 0.1 } },
+	defence = { { tough = 0.02 }, { tough = 0.03 }, { tough = 0.04 } },
+	movement = { { regen = 0.06, cd = 0.01 }, { regen = 0.08, cd = 0.015 }, { regen = 0.1, cd = 0.02 } },
+}
+Subclasses.RING_STAR_COST = 2
+-- how big a subclass's tree is: its keystone, three branches of five, and three tiers of
+-- (two stars a branch and a crown)
+Subclasses.TREE_SIZE = 1 + 3 * 5 + 3 * (3 * 2 + 1)
+
 Subclasses.byId = {} :: { [string]: any }
 Subclasses.byNode = {} :: { [string]: any }
 Subclasses.byClass = {} :: { [string]: { any } }
@@ -309,6 +426,16 @@ for i, s in Subclasses.list do
 	s.monarch.subclass = s.id
 	s.monarch.class = s.class
 	Subclasses.byMonarch[s.monarch.id] = s
+	-- the three branches: { name, role, noun, stars = { { name, effect } x5 } }
+	s.branches = {}
+	for k, row in Subclasses.BRANCHES[s.id] or {} do
+		table.insert(s.branches, { name = row[1], role = row[2], noun = row[3], stars = if k == 1 then s.branch else row[4] })
+	end
+	-- the word each tier's stars go by ("Saint's", "Sovereign", "Edge": the ring names' first word)
+	s.tierWord = {}
+	for t = 1, 3 do
+		s.tierWord[t] = string.match(s.rings[t][1], "^(.-)%s+%S+$") or s.rings[t][1]
+	end
 end
 
 -- a colour as { r, g, b }, for any subclass id (falls back to the class's first)
@@ -345,6 +472,7 @@ Subclasses.CANON_WORDS = { "shadow", "fang", "beast", "frost", "plague", "iron b
 function Subclasses.problems(): { string }
 	local out = {}
 	local names, monarchs = {}, {}
+	local treeNames: { [string]: boolean } = {}
 	local per: { [string]: number } = {}
 	for _, s in Subclasses.list do
 		per[s.class] = (per[s.class] or 0) + 1
@@ -367,6 +495,48 @@ function Subclasses.problems(): { string }
 		end
 		if #s.branch ~= 5 then
 			table.insert(out, s.id .. ": a branch has five stars")
+		end
+		-- three branches of five: one attack, one defence, one movement; no name used twice
+		local roles, starNames = {}, {}
+		if #(s.branches or {}) ~= 3 then
+			table.insert(out, s.id .. ": a subclass has three branches")
+		end
+		for _, br in s.branches or {} do
+			roles[br.role] = (roles[br.role] or 0) + 1
+			if type(br.stars) ~= "table" or #br.stars ~= 5 then
+				table.insert(out, s.id .. ": the " .. tostring(br.name) .. " branch has five stars")
+			end
+			for _, st in br.stars or {} do
+				local low = string.lower(st[1])
+				if starNames[low] or treeNames[low] then
+					table.insert(out, s.id .. ": the star name '" .. st[1] .. "' is used twice")
+				end
+				starNames[low] = true
+				treeNames[low] = true
+			end
+			for t = 1, 3 do
+				local low = string.lower(s.tierWord[t] .. " " .. br.noun)
+				if starNames[low] or treeNames[low] then
+					table.insert(out, s.id .. ": the star name '" .. s.tierWord[t] .. " " .. br.noun .. "' is used twice")
+				end
+				starNames[low] = true
+				treeNames[low] = true
+			end
+		end
+		for t = 1, 3 do
+			for _, n in s.rings[t] or {} do
+				local low = string.lower(n)
+				if starNames[low] or treeNames[low] then
+					table.insert(out, s.id .. ": the star name '" .. n .. "' is used twice")
+				end
+				starNames[low] = true
+				treeNames[low] = true
+			end
+		end
+		for _, role in Subclasses.ROLES do
+			if roles[role] ~= 1 then
+				table.insert(out, s.id .. ": one " .. role .. " branch")
+			end
 		end
 		for k = 1, 3 do
 			if not s.rings[k] or #s.rings[k] ~= 4 then

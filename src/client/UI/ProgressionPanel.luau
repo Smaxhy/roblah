@@ -67,6 +67,11 @@ local GATE_COLOR = Color3.fromRGB(84, 170, 255)
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
 local SLOT_ORDER = { Q = 1, E = 2, R = 3, T = 4, G = 5 }
 local KIND_WORD = { small = "STAR", notable = "NOTABLE STAR", keystone = "KEYSTONE" }
+-- (a pick this dear, or a subclass, asks "are you sure?" first)
+local COSTLY = 3
+local TYPE_COLOR = { attack = Color3.fromRGB(255, 122, 96), defence = Color3.fromRGB(110, 190, 255), movement = Color3.fromRGB(120, 232, 170), ultimate = Color3.fromRGB(255, 206, 110) }
+local TYPE_WORD = { attack = "ATTACK", defence = "DEFENCE", movement = "MOVEMENT", ultimate = "ULTIMATE" }
+local TIER_MARK = { "S+", "SS+", "SSS+" }
 local BASE = 32 -- pixels for one unit of the sky, at zoom 1
 
 local modules: any = nil
@@ -76,6 +81,9 @@ local function mods(): any
 		modules = {
 			Progression = require(hunter:WaitForChild("Progression")),
 			Abilities = require(hunter:WaitForChild("Abilities")),
+			-- (only what fits this Hunter is drawn: their class, their subclass, their weapon)
+			SkillFilter = require(hunter:WaitForChild("SkillFilter")),
+			Subclasses = require(hunter:WaitForChild("Subclasses")),
 		}
 	end
 	return modules
@@ -134,7 +142,9 @@ end
 -- ── a record of its own, for the screen rig and the tests: the server's rules, on this side ──
 -- (a Hunter some way in: kills, Gates, moves well used, a few titles, the Gate and the class
 -- charted in part). Returns the record and the bar it was made for.
-function ProgressionPanel.demoRecord(level: number?, class: string?): (any, { [string]: string })
+-- (sub: a subclass id of that class, or true for its first: its keystone and some of its tree
+-- charted too. Without it no subclass is chosen yet: the "choose your subclass" step shows.)
+function ProgressionPanel.demoRecord(level: number?, class: string?, sub: any?): (any, { [string]: string })
 	local P = mods().Progression
 	local Abilities = mods().Abilities
 	local st = P.newState()
@@ -164,7 +174,8 @@ function ProgressionPanel.demoRecord(level: number?, class: string?): (any, { [s
 		local done = 0
 		while #queue > 0 and done < n do
 			local id = table.remove(queue, 1)
-			if P.allocate(st, key, id) then
+			-- (a subclass is a choice of its own, never charted on the way)
+			if not P.nodes[id].subclass and P.allocate(st, key, id) then
 				done += 1
 				for _, o in P.nodes[id].links do
 					if not seen[o] then
@@ -180,6 +191,17 @@ function ProgressionPanel.demoRecord(level: number?, class: string?): (any, { [s
 	chart("general", if deep then 26 else 9)
 	if key ~= "none" then
 		chart(key, if deep then 24 else 8)
+		if sub then
+			local Sub = mods().Subclasses
+			local s = (type(sub) == "string" and Sub.byId[sub]) or (Sub.byClass[key] and Sub.byClass[key][1])
+			if s and s.class == key and P.allocate(st, key, s.node) then
+				local prefix = string.match(s.node, "^(%a+)_spec_(%d)$")
+				local k = string.match(s.node, "_spec_(%d)$")
+				for _, step in { "b1", "b2", "b3", "c1", "d1", "d2" } do
+					P.allocate(st, key, string.format("%s_s%s%s", prefix, k, step))
+				end
+			end
+		end
 	end
 	if deep then
 		st.stats.gates, st.stats.bosses, st.stats.kills, st.stats.ults = 140, 61, 9400, 120
@@ -201,10 +223,10 @@ function ProgressionPanel.demoRecord(level: number?, class: string?): (any, { [s
 	P.earnTitles(st, P.facts(st, key), 1)
 	return st, barIds
 end
-function ProgressionPanel.demoCall(level: number?, class: string?): (string, any?) -> any
+function ProgressionPanel.demoCall(level: number?, class: string?, sub: any?): (string, any?) -> any
 	local P = mods().Progression
 	local key = P.classKey(class or "fighter")
-	local st, barIds = ProgressionPanel.demoRecord(level, class)
+	local st, barIds = ProgressionPanel.demoRecord(level, class, sub)
 	local function view(): any
 		local lv, into, need = P.levelOf(st.xp)
 		local spent, respec = {}, {}
@@ -225,6 +247,7 @@ function ProgressionPanel.demoCall(level: number?, class: string?): (string, any
 			level = lv, xp = st.xp, into = into, need = need, max = P.MAX_LEVEL, points = P.points(st),
 			available = P.available(st, key), shards = st.shards, classKey = key, rank = 3,
 			spent = spent, respec = respec, facts = facts, money = 42, bar = bar,
+			sub = P.subOf(st, key), up = (st.up and st.up[key]) or 0,
 			state = { xp = st.xp, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats },
 			ceiling = P.ceilingOf(3, false),
 		}
@@ -280,7 +303,7 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 16, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
 	local lines = {
 		"1. Beat monsters and collect crystals for XP. Level up to earn skill points.",
-   "2. "..tapWord.." a gold ring to see its bonus. Choose Unlock to spend your points.",
+   "2. "..tapWord.." a gold ring to see its bonus. Choose Learn to spend your points.",
    "3. Move slots open at levels 3, 5, 8 and 12. Some moves also need a rank or skill.",
 	}
 	for i, t in lines do
@@ -346,7 +369,28 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	-- the record as the rules read it (the server's view of it)
 	local function rec(): any
 		local s = view.state or {}
-		return { xp = s.xp or view.xp or 0, alloc = s.alloc or {}, asc = s.asc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {} }
+		local up = s.up
+		if up == nil and view.classKey and view.classKey ~= "none" and (tonumber(view.up) or 0) > 0 then
+			up = { [view.classKey] = view.up }
+		end
+		return { xp = s.xp or view.xp or 0, alloc = s.alloc or {}, asc = s.asc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {}, up = up }
+	end
+	-- who is looking (Hunter/SkillFilter): their class, the subclass they charted, the weapon in
+	-- hand. Only what fits them is drawn; the rest of the sky isn't listed at all.
+	local Filter, Sub = mods().SkillFilter, mods().Subclasses
+	local function classOfView(): string?
+		local key = view.classKey
+		return if key and key ~= "none" and P.trees[key] then key else nil
+	end
+	local function who(): any
+		local class = classOfView()
+		return Filter.context({ class = class, sub = P.subOf(rec(), class) or view.sub, family = view.family })
+	end
+	-- the type filter and the search (the sky dims what doesn't match; the moves list hides it)
+	local pickType: string? = nil
+	local query = ""
+	local function esc(t: string): string
+		return (string.gsub(string.gsub(string.gsub(t or "", "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
 	end
 
 	-- ── the header: level, the XP to the next, points, shards, the title worn ──
@@ -384,7 +428,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local tabBtns: { [string]: any } = {}
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
-	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "mastery", "MASTERY", "MASTERY" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
+	local page: Instance? = nil
+	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
 	for i, t in TABS do
 		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
 		Kit.corner(b, 6)
@@ -437,10 +482,26 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	-- ── THE SKY ──────────────────────────────────────────────────────────────
 	local sky: any = {}
 	local function buildSky(parent: Instance)
+		-- ONLY WHAT FITS THIS HUNTER: the Gate's sky, their class's, and their own subclass's tree
+		-- (before a subclass is chosen: its three keystones). Nothing else is drawn.
+		local ctx = who()
+		local shownList = Filter.stars(P, ctx)
+		local shown: { [string]: boolean } = {}
+		for _, n in shownList do
+			shown[n.id] = true
+		end
+		sky.shown, sky.ctx = shown, ctx
+		local classTree = ctx.class and P.trees[ctx.class] or nil
+		local board = classTree and ctx.sub and classTree.boards and classTree.boards[ctx.sub] or nil
+		sky.board = board
 		local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
-		for _, n in P.nodeList do
+		for _, n in shownList do
 			minX, maxX = math.min(minX, n.x), math.max(maxX, n.x)
 			minY, maxY = math.min(minY, n.y), math.max(maxY, n.y)
+		end
+		if board then
+			minX, maxX = math.min(minX, board.x - board.w / 2 - 4), math.max(maxX, board.x + board.w / 2 + 4)
+			minY, maxY = math.min(minY, board.y - 3), math.max(maxY, board.y + board.h + 2)
 		end
 		local margin = 5
 		local cw = (maxX - minX + margin * 2) * BASE
@@ -467,26 +528,53 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local s = 1 + math.floor(rnd() * 3)
 			make("Frame", { Name = "Dust", BackgroundColor3 = WHITE, BackgroundTransparency = 0.55 + rnd() * 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(rnd() * cw, rnd() * chh), Size = UDim2.fromOffset(s, s), ZIndex = Z + 4, LayoutOrder = i }, canvas)
 		end
-		-- the constellations' names, past their far ends
+		-- the names of the constellations that are yours, past their far ends
 		for _, treeId in P.TREE_ORDER do
 			local tree = P.trees[treeId]
-			local x, y
-			if tree.angle then
-				local a = math.rad(tree.angle)
-				x, y = at(math.cos(a) * 39.5, math.sin(a) * 39.5)
-			else
-				x, y = at(0, 0)
-				y += 22
+			if treeId == "general" or treeId == ctx.class then
+				local x, y
+				if tree.angle then
+					local a = math.rad(tree.angle)
+					x, y = at(math.cos(a) * 39.5, math.sin(a) * 39.5)
+				else
+					x, y = at(0, 0)
+					y += 22
+				end
+				local name = string.upper(tree.name) .. (if tree.class then " · " .. string.upper(tree.title) else "")
+				make("TextLabel", { Name = "Name_" .. treeId, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(260, 22), BackgroundTransparency = 1, Text = name, TextColor3 = treeColor(treeId), TextTransparency = 0.25, FontFace = F.display, TextSize = 15, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
 			end
-			local name = string.upper(tree.name) .. (if tree.class then " · " .. string.upper(tree.title) else "")
-			make("TextLabel", { Name = "Name_" .. treeId, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(260, 22), BackgroundTransparency = 1, Text = name, TextColor3 = treeColor(treeId), TextTransparency = 0.25, FontFace = F.display, TextSize = 15, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
 		end
-		-- the lines
+		-- the subclass's tree: its name, its three branches by name and type, and each tier's mark
+		if board and ctx.sub then
+			local s = Sub.byId[ctx.sub]
+			local sc = Sub.colorOf(ctx.sub, "core")
+			local subColor = Color3.fromRGB(sc[1], sc[2], sc[3])
+			local bx, by = at(board.x, board.y - 1.5)
+			make("TextLabel", { Name = "BoardName", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(340, 24), BackgroundTransparency = 1, Text = string.upper(s.name) .. " TREE", TextColor3 = subColor:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 18, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
+			for b, br in s.branches do
+				local x, y = at(board.columns[b], board.y + 0.35)
+				local col = TYPE_COLOR[br.role] or GOLD
+				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(100, 34), BackgroundColor3 = col:Lerp(C.ink, 0.78), BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 12, ZIndex = Z + 5 }, canvas)
+				Kit.corner(tag, 6)
+				Kit.stroke(tag, col, 1, 0.4)
+			end
+			local held = tonumber(view.up) or 0
+			for _, n in shownList do
+				if n.crown and n.board == ctx.sub then
+					local x, y = at(board.x - board.w / 2 - 2.6, n.y - 2.9)
+					local open = n.upTier <= held
+					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then GOLD else C.sub, FontFace = F.uiBold, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, canvas)
+					Kit.corner(tag, 6)
+					Kit.stroke(tag, GOLD, 1, if open then 0.2 else 0.6)
+				end
+			end
+		end
+		-- the lines (never between a subclass's tree and the sky: that one is too long to help)
 		sky.lines = {}
-		for _, n in P.nodeList do
+		for _, n in shownList do
 			for _, otherId in n.links do
-				if n.id < otherId then
-					local o = P.nodes[otherId]
+				local o = P.nodes[otherId]
+				if n.id < otherId and shown[otherId] and o.board == n.board then
 					local x1, y1 = at(n.x, n.y)
 					local x2, y2 = at(o.x, o.y)
 					local dx, dy = x2 - x1, y2 - y1
@@ -507,7 +595,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		-- the stars: a button bigger than the light it holds (a finger's worth to tap)
 		sky.stars = {}
-		for _, n in P.nodeList do
+		for _, n in shownList do
 			local x, y = at(n.x, n.y)
 			local size = if n.kind == "keystone" then 22 elseif n.kind == "notable" then 18 else 12
 			local hit = if narrow or input == "touch" then 32 else 26
@@ -533,7 +621,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			connect(b.SelectionGained, function()
 				sky.focus(n.id, true)
 			end)
-			sky.stars[n.id] = { button = b, dot = dot, ring = ring, halo = halo, node = n }
+			sky.stars[n.id] = { button = b, dot = dot, ring = ring, halo = halo, node = n, type = Filter.starType(n) }
 		end
 		-- the ring round the star being read
 		local mark = make("Frame", { Name = "Focus", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Visible = false, ZIndex = Z + 9 }, canvas)
@@ -556,7 +644,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
 		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: charted  ·  <font color=\"#%s\">gold</font>: can chart now  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(GOLD), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to chart  ·  RS: pan  ·  LB/RB: constellations" elseif input == "touch" or narrow then "tap twice to chart" else "click to read, again to chart")
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">gold ring</font>: can learn now  ·  <font color=\"#%s\">gold line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(GOLD), Kit.hex(GOLD), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end
@@ -586,6 +674,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local card: any = {}
 	local paintSky: () -> ()
 	local paintCard: () -> ()
+	local openChooser: () -> ()
+	local armed: string? = nil -- (a dear pick, pressed once: the next press learns it)
 	local function stateOfStar(id: string): (string, string?)
 		local r = rec()
 		local n = P.nodes[id]
@@ -607,7 +697,29 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		return if touching then "near" else "far", why
 	end
+	-- does a star match the type chip and the search box?
+	local function matches(n: any, kind: string): boolean
+		if pickType and kind ~= pickType then
+			return false
+		end
+		if query ~= "" then
+			local hay = string.lower(n.name .. " " .. (n.desc or "") .. " " .. (n.branchName or "") .. " " .. kind)
+			if not string.find(hay, query, 1, true) then
+				return false
+			end
+		end
+		return true
+	end
 	paintSky = function()
+		local filtering = pickType ~= nil or query ~= ""
+		-- the way to the next keystone of your own class (Hunter/SkillFilter.pathTo)
+		local ctx = sky.ctx or who()
+		local okPath, path = pcall(Filter.pathTo, P, rec(), ctx, ctx.class or "general")
+		sky.path = if okPath then path else nil
+		local onPath: { [string]: boolean } = {}
+		for _, id in (sky.path and sky.path.path) or {} do
+			onPath[id] = true
+		end
 		for id, s in sky.stars do
 			local n = s.node
 			local col = treeColor(n.tree)
@@ -634,26 +746,42 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				s.ring.Transparency = 0.15
 				s.ring.Thickness = 1.5
 				s.halo.Visible = false
-			elseif state == "far" then
+			else
 				s.dot.BackgroundColor3 = col:Lerp(BLACK, 0.68)
 				s.dot.BackgroundTransparency = 0
 				s.ring.Color = col
 				s.ring.Transparency = 0.45
 				s.ring.Thickness = 1
 				s.halo.Visible = false
-			else
-				s.dot.BackgroundColor3 = col:Lerp(BLACK, 0.6)
-				s.dot.BackgroundTransparency = 0.45
-				s.ring.Color = col
-				s.ring.Transparency = 0.8
-				s.ring.Thickness = 1
+			end
+			-- (on the way to the next keystone: a gold rim, so the path reads at a glance)
+			if onPath[id] and state ~= "open" then
+				s.ring.Color = GOLD
+				s.ring.Transparency = 0.25
+				s.ring.Thickness = 2
+			end
+			-- (the type chip and the search: what doesn't match fades)
+			s.match = not filtering or matches(n, s.type)
+			if filtering and not s.match then
+				s.dot.BackgroundTransparency = 0.8
+				s.ring.Transparency = 0.88
 				s.halo.Visible = false
+			elseif filtering and state ~= "charted" then
+				s.halo.Visible = true
+				s.halo.BackgroundColor3 = TYPE_COLOR[s.type] or GOLD
+				s.halo.BackgroundTransparency = 0.6
 			end
 		end
 		for _, l in sky.lines do
 			local a, b = sky.stars[l.a].state, sky.stars[l.b].state
 			local col = treeColor(l.tree)
-			if a == "charted" and b == "charted" then
+			local lit = (onPath[l.a] and (onPath[l.b] or a == "charted" and b == "charted" or b == "charted")) or (onPath[l.b] and a == "charted")
+			if lit then
+				-- THE PATH: a thick gold line from what you have to the next keystone
+				l.frame.BackgroundColor3 = GOLD
+				l.frame.BackgroundTransparency = 0.05
+				l.frame.Size = UDim2.fromOffset(l.frame.Size.X.Offset, 4)
+			elseif a == "charted" and b == "charted" then
 				l.frame.BackgroundColor3 = col:Lerp(WHITE, 0.35)
 				l.frame.BackgroundTransparency = 0
 				l.frame.Size = UDim2.fromOffset(l.frame.Size.X.Offset, 3)
@@ -661,10 +789,6 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				l.frame.BackgroundColor3 = col
 				l.frame.BackgroundTransparency = 0.35
 				l.frame.Size = UDim2.fromOffset(l.frame.Size.X.Offset, 2)
-			elseif a == "other" or b == "other" then
-				l.frame.BackgroundColor3 = col
-				l.frame.BackgroundTransparency = 0.85
-				l.frame.Size = UDim2.fromOffset(l.frame.Size.X.Offset, 1)
 			else
 				l.frame.BackgroundColor3 = col
 				l.frame.BackgroundTransparency = 0.7
@@ -673,16 +797,46 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 	end
 
+	-- does this pick ask "are you sure?" first (a dear one, or a subclass: that one stays)
+	local function costly(n: any): boolean
+		return n ~= nil and (n.cost >= COSTLY or n.subclass == true)
+	end
 	local function chartFocused()
 		if not focus then
 			return
 		end
+		local n = P.nodes[focus]
+		if not n or stateOfStar(focus) ~= "open" then
+			return
+		end
+		if costly(n) and armed ~= focus then
+			armed = focus
+			paintCard()
+			return
+		end
+		armed = nil
+		local hadSub = who().sub
 		local res = call("hwProgChart", { star = focus })
 		if res and res.ok and res.prog then
 			view = res.prog
 			changed(view)
-			toast(res.toast or "Charted.", GOLD)
+			toast(res.toast or ("Learned: " .. n.name .. "."), GOLD)
 			paintHeader()
+			if who().sub ~= hadSub and tab == "sky" then
+				-- (a subclass chosen: its own tree is drawn now, and the other two keystones go)
+				local sub = who().sub
+				local tree = classOfView() and P.trees[classOfView() :: string]
+				focus = nil
+				for _, id in (tree and tree.nodes) or {} do
+					local o = P.nodes[id]
+					if o.board == sub and o.row == 1 and o.branch == 1 then
+						focus = id
+					end
+				end
+				sky.wantBoard = true
+				setTab("sky")
+				return
+			end
 			paintSky()
 			paintCard()
 		elseif res and res.error then
@@ -692,6 +846,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	sky.focus = function(id: string, fromSelection: boolean?)
 		if not sky.stars or not sky.stars[id] then
 			return
+		end
+		if armed ~= id then
+			armed = nil
 		end
 		focus = id
 		local s = sky.stars[id]
@@ -726,6 +883,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		sky.focus(id)
 	end
+	sky.show = function(id: string)
+		if sky.stars and sky.stars[id] then
+			local b = sky.stars[id].button
+			lookAt(b.Position.X.Offset, b.Position.Y.Offset)
+			sky.focus(id)
+		end
+	end
 	sky.zoomBy = function(f: number, at: Vector2?)
 		local v = sky.view
 		local before = v.z
@@ -753,11 +917,120 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		lookAt(x, y)
 	end
+	-- the subclass's own tree: its lower half (the three branches), in view
+	sky.homeBoard = function()
+		local b = sky.board
+		if not b then
+			return
+		end
+		local x, y = sky.at(b.x, b.y + (if narrow then 4 else 6))
+		lookAt(x, y)
+	end
 	sky.pan = function(dx: number, dy: number)
 		local v = sky.view
 		v.cx = math.clamp(v.cx - dx / v.z, 0, sky.size.X)
 		v.cy = math.clamp(v.cy - dy / v.z, 0, sky.size.Y)
 		place()
+	end
+
+	-- may a subclass be chosen now? (ok, why not): any of the three keystones answers the same
+	local function canChoose(): (boolean, string?)
+		local class = classOfView()
+		if not class then
+			return false, "Awaken and get a class first."
+		end
+		local s = Sub.byClass[class] and Sub.byClass[class][1]
+		if not s then
+			return false, nil
+		end
+		local ok, why = P.canAllocate(rec(), class, s.node)
+		return ok, why
+	end
+
+	-- ── CHOOSE YOUR SUBCLASS: the three, side by side, with what each one opens ──
+	openChooser = function()
+		local class = classOfView()
+		if not class or not page or tab ~= "sky" or not sky.vp then
+			return
+		end
+		local old = page:FindFirstChild("SubclassChooser")
+		if old then
+			old:Destroy()
+		end
+		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = GOLD, Active = true, ZIndex = Z + 14 }, page)
+		Kit.corner(box, 8)
+		Kit.stroke(box, GOLD, 2, 0.15)
+		Kit.padding(box, 12, 14, 12, 14)
+		Kit.list(box, 8)
+		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 18 else 22, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
+		local okNow, whyNot = canChoose()
+		Kit.label(box, { Name = "ChooseAbout", Text = string.format("Pick one of three. It gives you new moves and a tree of %d stars with three branches: attack, defence and movement. It costs 4 points. You keep it until you release your class tree.", Sub.TREE_SIZE), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
+		if not okNow and whyNot then
+			Kit.label(box, { Name = "ChooseWhy", Text = "Not yet: " .. whyNot, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.warn, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = Z + 15 })
+		end
+		local row = make("Frame", { Name = "Choices", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = Z + 15 }, box)
+		if narrow then
+			Kit.list(row, 8)
+		else
+			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill, ItemLineAlignment = Enum.ItemLineAlignment.Stretch }, row)
+		end
+		local pickArmed: string? = nil
+		local buttons: { [string]: any } = {}
+		local function paintButtons()
+			for id, b in buttons do
+				b.Text = if not okNow then "NOT YET" elseif pickArmed == id then "TAP AGAIN TO CONFIRM" else "CHOOSE  ·  4 POINTS"
+				b.BackgroundColor3 = if not okNow then C.panelHi elseif pickArmed == id then C.good else GOLD
+				b.TextColor3 = if okNow then C.ink else C.faint
+			end
+		end
+		for i, pv in Filter.preview(class, Abilities) do
+			local col = Color3.fromRGB(pv.color.core[1], pv.color.core[2], pv.color.core[3])
+			local cardF = make("Frame", { Name = "Sub_" .. pv.id, LayoutOrder = i, BackgroundColor3 = col:Lerp(C.ink, 0.86), BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 15 }, row)
+			Kit.corner(cardF, 8)
+			Kit.stroke(cardF, col, 1.5, 0.3)
+			Kit.padding(cardF, 10, 10, 10, 10)
+			Kit.list(cardF, 5)
+			Kit.label(cardF, { Name = "Name", Text = string.upper(pv.name), FontFace = F.display, TextSize = 17, TextColor3 = col:Lerp(WHITE, 0.35), Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = Z + 16 })
+			Kit.label(cardF, { Name = "Blurb", Text = pv.blurb, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2, ZIndex = Z + 16 })
+			local names = {}
+			for _, br in pv.branches do
+				table.insert(names, string.format("<font color=\"#%s\">%s</font> (%s)", Kit.hex(TYPE_COLOR[br.role] or GOLD), esc(br.name), string.lower(TYPE_WORD[br.role] or "")))
+			end
+			Kit.label(cardF, { Name = "Branches", RichText = true, Text = "<b>Branches:</b> " .. table.concat(names, ", "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, ZIndex = Z + 16 })
+			local moveNames = {}
+			for k, m in pv.moves do
+				if k <= 6 then
+					table.insert(moveNames, esc(m.name))
+				end
+			end
+			Kit.label(cardF, { Name = "Moves", RichText = true, Text = string.format("<b>First moves:</b> %s%s", table.concat(moveNames, ", "), if #pv.moves > 6 then string.format(" and %d more", #pv.moves - 6) else ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 4, ZIndex = Z + 16 })
+			Kit.label(cardF, { Name = "Later", RichText = true, Text = string.format("<b>Later:</b> S+ %s, SS+ %s, SSS+ %s. %d more moves on the way.", esc(pv.t1), esc(pv.t2), esc(pv.monarch), pv.later), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 5, ZIndex = Z + 16 })
+			local b = make("TextButton", { Name = "Choose_" .. pv.id, LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = okNow, Text = "", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 16 }, cardF)
+			Kit.corner(b, 6)
+			buttons[pv.id] = b
+			b.Activated:Connect(function()
+				if not okNow then
+					toast(whyNot or "Not yet.", C.warn)
+					return
+				end
+				if pickArmed ~= pv.id then
+					pickArmed = pv.id
+					paintButtons()
+					return
+				end
+				box:Destroy()
+				focus = pv.node
+				armed = pv.node
+				chartFocused()
+			end)
+		end
+		paintButtons()
+		local back = make("TextButton", { Name = "ChooseBack", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "BACK TO THE SKY", TextColor3 = C.manaHi, FontFace = F.display, TextSize = 13, ZIndex = Z + 15 }, box)
+		Kit.corner(back, 6)
+		Kit.stroke(back, C.mana, 1, 0.4)
+		back.Activated:Connect(function()
+			box:Destroy()
+		end)
 	end
 
 	local function buildCard(parent: Instance)
@@ -767,72 +1040,143 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.padding(box, 10, 12, 10, 12)
 		Kit.list(box, 6)
 		card.box = box
-		-- NEXT STEP: the one thing to do now, in words, and a button that shows you where
-		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 }, box)
+		-- POINTS, BIG: what you can spend right now
+		local pointsBox = make("Frame", { Name = "PointsBox", BackgroundColor3 = GOLD:Lerp(C.ink, 0.86), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if narrow then 44 else 58), LayoutOrder = 0, ZIndex = Z + 4 }, box)
+		Kit.corner(pointsBox, 8)
+		Kit.stroke(pointsBox, GOLD, 1.5, 0.35)
+		card.pointsBig = Kit.label(pointsBox, { Name = "PointsBig", Text = "0", FontFace = F.display, TextSize = if narrow then 32 else 42, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, if narrow then 76 else 96, 1, 0), ZIndex = Z + 5 })
+		card.pointsWord = Kit.label(pointsBox, { Name = "PointsWord", Text = "", RichText = true, FontFace = F.uiBold, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 88 else 108, 0), Size = UDim2.new(1, if narrow then -94 else -114, 1, 0), ZIndex = Z + 5 })
+		-- PICK NEXT: the one thing to do now, in words, and a button that does it
+		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 }, box)
 		Kit.corner(nextBox, 8)
 		Kit.stroke(nextBox, GOLD, 1.5, 0.2)
 		Kit.padding(nextBox, 10, 12, 10, 12)
 		Kit.list(nextBox, 4)
-		Kit.label(nextBox, { Name = "NextHead", Text = "SUGGESTED SKILL", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
+		Kit.label(nextBox, { Name = "NextHead", Text = "PICK NEXT", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
 		card.nextLine = Kit.label(nextBox, { Name = "NextLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 2, ZIndex = Z + 5 })
-		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
+		card.pathLine = Kit.label(nextBox, { Name = "PathLine", Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z + 5 })
+		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
 		Kit.corner(card.nextGo, 6)
 		card.nextGo.Activated:Connect(function()
+			if card.step == "choose" then
+				openChooser()
+				return
+			end
 			local id = card.best
-   if id and focus==id then chartFocused() return end
-			if id and sky.stars and sky.stars[id] then
-				local b = sky.stars[id].button
-				lookAt(b.Position.X.Offset, b.Position.Y.Offset)
-				sky.focus(id)
+			if id and focus == id then
+				chartFocused()
+				return
+			end
+			if id then
+				sky.show(id)
 			end
 		end)
-		-- the constellations: one chip each (the Gate, your class's first)
-		local chips = make("ScrollingFrame", { Name = "Constellations", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 34 else 60), CanvasSize = UDim2.new(), AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.None, ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = if narrow then 3 else 0, LayoutOrder = 1, ZIndex = Z + 4 }, box)
-		if narrow then
-			Kit.list(chips, 5, true)
-		else
-			make("UIGridLayout", { CellSize = UDim2.new(0.25, -4, 0, 27), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
-		end
+		-- YOUR TREES: the Gate's, your class's, your subclass's. Nothing of anyone else's.
+		local chips = make("Frame", { Name = "Trees", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 2, ZIndex = Z + 4 }, box)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill }, chips)
 		card.chips = {}
+		local class = classOfView()
 		local order = { "general" }
-		if view.classKey and view.classKey ~= "none" then
-			table.insert(order, view.classKey)
-		end
-		for _, id in P.TREE_ORDER do
-			if not table.find(order, id) then
-				table.insert(order, id)
-			end
+		if class then
+			table.insert(order, class)
+			table.insert(order, "sub")
 		end
 		card.order = order
 		for i, id in order do
-			local tree = P.trees[id]
-			local col = treeColor(id)
-			local word = if id == "general" then "GATE" else string.upper(tree.title)
-			local b = make("TextButton", { Name = "Tree_" .. id, LayoutOrder = i, Size = if narrow then UDim2.fromOffset(0, 28) else UDim2.fromScale(1, 1), AutomaticSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.None, BackgroundColor3 = col:Lerp(C.ink, 0.75), AutoButtonColor = true, Text = word, TextColor3 = col:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 11, ZIndex = Z + 5 }, chips)
+			local col = if id == "sub" then GOLD else treeColor(id)
+			local word = if id == "general" then "GATE" elseif id == "sub" then "SUBCLASS" else string.upper(P.trees[id].title)
+			local b = make("TextButton", { Name = "Tree_" .. id, LayoutOrder = i, Size = UDim2.new(1 / #order, -4, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.75), AutoButtonColor = true, Text = word, TextColor3 = col:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, chips)
 			Kit.corner(b, 6)
 			local st = Kit.stroke(b, col, 1, 0.5)
-			if narrow then
-				Kit.padding(b, 0, 10, 0, 10)
-			end
 			b.Activated:Connect(function()
-				showTree = id
-				sky.home(id)
-				local root = P.trees[id].root
-				sky.focus(root)
+				card.go(id)
 			end)
 			card.chips[id] = { button = b, stroke = st }
 		end
-		card.name = Kit.label(box, { Name = "StarName", Text = "", FontFace = F.display, TextSize = if narrow then 18 else 20, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 2, ZIndex = Z + 4 })
-		card.kind = Kit.label(box, { Name = "StarKind", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z + 4 })
-		card.desc = Kit.label(box, { Name = "StarDoes", Text = "", FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 4, ZIndex = Z + 4 })
-		card.status = Kit.label(box, { Name = "StarStatus", Text = "", FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 5, ZIndex = Z + 4 })
-		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "UNLOCK SKILL", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
+		card.go = function(id: string)
+			if id == "sub" then
+				local c = classOfView()
+				if not c then
+					return
+				end
+				if not who().sub then
+					openChooser()
+					return
+				end
+				showTree = c
+				card.onBoard = true
+				sky.homeBoard()
+				-- (the next step of the way if it is on this tree, else a star you can learn, else its first)
+				local first = if card.best and P.nodes[card.best].board then card.best else nil
+				if not first then
+					local fallback = nil
+					for sid, s in sky.stars do
+						if s.node.board then
+							if s.state == "open" and (first == nil or sid < first) then
+								first = sid
+							elseif s.node.row == 1 and s.node.branch == 1 then
+								fallback = sid
+							end
+						end
+					end
+					first = first or fallback
+				end
+				if first then
+					sky.focus(first)
+				end
+				return
+			end
+			card.onBoard = false
+			showTree = id
+			sky.home(id)
+			sky.focus(P.trees[id].root)
+		end
+		-- FIND: by type (attack, defence, movement, ultimate) and by a word
+		local find = make("Frame", { Name = "Find", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = Z + 4 }, box)
+		Kit.list(find, 4)
+		local types = make("Frame", { Name = "Types", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, ZIndex = Z + 4 }, find)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill }, types)
+		card.types = {}
+		local TYPE_CHIPS = { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", "MOVE" }, { "ultimate", "ULTI" } }
+		for i, t in TYPE_CHIPS do
+			local col = TYPE_COLOR[t[1]] or C.mana
+			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -3, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.78), AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = 11, ZIndex = Z + 5 }, types)
+			Kit.corner(b, 6)
+			local st = Kit.stroke(b, col, 1, 0.5)
+			b.Activated:Connect(function()
+				pickType = if t[1] == "all" then nil else t[1]
+				paintSky()
+				paintCard()
+			end)
+			card.types[t[1]] = { button = b, stroke = st }
+		end
+		local search = make("TextBox", { Name = "Search", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.panel, Text = query, PlaceholderText = "Search stars (try: speed, guard, fire)", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 5 }, find)
+		Kit.corner(search, 6)
+		Kit.stroke(search, C.stroke, 1, 0.3)
+		Kit.padding(search, 0, 8, 0, 8)
+		connect(search:GetPropertyChangedSignal("Text"), function()
+			local q = string.lower(search.Text or "")
+			if q ~= query then
+				query = q
+				if sky.stars then
+					paintSky()
+					paintCard()
+				end
+			end
+		end)
+		card.found = make("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Visible = false, ZIndex = Z + 4 }, find)
+		Kit.list(card.found, 3)
+		card.name = Kit.label(box, { Name = "StarName", Text = "", FontFace = F.display, TextSize = if narrow then 18 else 20, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 4, ZIndex = Z + 4 })
+		card.kind = Kit.label(box, { Name = "StarKind", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = Z + 4 })
+		card.desc = Kit.label(box, { Name = "StarDoes", Text = "", FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 6, ZIndex = Z + 4 })
+		card.status = Kit.label(box, { Name = "StarStatus", Text = "", FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 7, ZIndex = Z + 4 })
+		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "LEARN", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
 		Kit.corner(card.chart, 6)
 		card.chart.Activated:Connect(chartFocused)
 		-- the constellation shown: its count, and the way to release it
-		card.tree = Kit.label(box, { Name = "TreeLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 7, ZIndex = Z + 4 })
-		card.blurb = Kit.label(box, { Name = "TreeBlurb", Text = "", FontFace = F.serif, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.faint, LayoutOrder = 8, ZIndex = Z + 4 })
-		local rel = make("Frame", { Name = "Release", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 9, ZIndex = Z + 4 }, box)
+		card.tree = Kit.label(box, { Name = "TreeLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 9, ZIndex = Z + 4 })
+		card.blurb = Kit.label(box, { Name = "TreeBlurb", Text = "", FontFace = F.serif, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.faint, LayoutOrder = 10, ZIndex = Z + 4 })
+		local rel = make("Frame", { Name = "Release", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 11, ZIndex = Z + 4 }, box)
 		Kit.list(rel, 6, true)
 		card.armed = nil
 		local function release(pay: string)
@@ -842,12 +1186,19 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				return
 			end
 			card.armed = nil
+			local hadSub = who().sub
 			local res = call("hwProgRelease", { tree = showTree, pay = pay })
 			if res and res.ok and res.prog then
 				view = res.prog
 				changed(view)
 				toast(res.toast or "Released.", C.mana)
 				paintHeader()
+				if who().sub ~= hadSub then
+					-- (the subclass went back with the class's tree: its own tree isn't drawn now)
+					focus = nil
+					setTab("sky")
+					return
+				end
 				paintSky()
 			elseif res and res.error then
 				toast(res.error, C.bad)
@@ -867,19 +1218,23 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			release("money")
 		end)
 		card.release = rel
-		card.givesHead = Kit.label(box, { Name = "GivesHead", Text = "WHAT YOUR SKY GIVES", FontFace = F.display, TextSize = 12, TextColor3 = C.manaHi, LayoutOrder = 10, ZIndex = Z + 4 })
-		card.gives = Kit.label(box, { Name = "Gives", Text = "", FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.good, LayoutOrder = 11, ZIndex = Z + 4 })
+		card.givesHead = Kit.label(box, { Name = "GivesHead", Text = "WHAT YOUR STARS GIVE", FontFace = F.display, TextSize = 12, TextColor3 = C.manaHi, LayoutOrder = 12, ZIndex = Z + 4 })
+		card.gives = Kit.label(box, { Name = "Gives", Text = "", FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.good, LayoutOrder = 13, ZIndex = Z + 4 })
 	end
-	-- the best star to chart now: one you can chart, in your class's sky first, then the Gate's,
-	-- the cheapest first (nil when there is none)
+	-- the best star to learn now: the first step of the way to your next keystone if you can
+	-- take it, else one you can learn in your class's sky, then the Gate's, the cheapest first
 	local function bestStar(): string?
+		local first = sky.path and sky.path.path and sky.path.path[1]
+		if first and sky.stars and sky.stars[first] and sky.stars[first].state == "open" then
+			return first
+		end
 		local best, bestRank, bestCost = nil, math.huge, math.huge
-		for _, n in P.nodeList do
-			local state = stateOfStar(n.id)
-			if state == "open" then
-				local rank = if n.tree == view.classKey then 0 elseif n.tree == "general" then 1 else 2
-				if rank < bestRank or (rank == bestRank and n.cost < bestCost) then
-					best, bestRank, bestCost = n.id, rank, n.cost
+		for id, s in sky.stars or {} do
+			local n = s.node
+			if s.state == "open" and not n.subclass then
+				local rank = if n.tree == view.classKey then 0 else 1
+				if rank < bestRank or (rank == bestRank and n.cost < bestCost) or (rank == bestRank and n.cost == bestCost and best ~= nil and id < best) then
+					best, bestRank, bestCost = id, rank, n.cost
 				end
 			end
 		end
@@ -889,26 +1244,50 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if not card.nextLine then
 			return
 		end
+		local avail = view.available or 0
+		card.pointsBig.Text = tostring(avail)
+		card.pointsBig.TextColor3 = if avail > 0 then GOLD else C.faint
+		card.pointsWord.Text = if avail > 0
+			then string.format("<b>POINT%s TO SPEND</b>\nYou get one each Hunter Level.", if avail == 1 then "" else "S")
+			else string.format("<b>NO POINTS RIGHT NOW</b>\n%s XP to your next one.", fmt(math.max(0, (view.need or 0) - (view.into or 0))))
 		local best = bestStar()
 		card.best = best
+		card.step = nil
 		for id, s in sky.stars or {} do
 			if id == best then
 				s.halo.Visible = true
 				s.halo.BackgroundColor3 = GOLD
 				s.halo.BackgroundTransparency = 0.55
-			elseif s.state ~= "charted" then
+			elseif s.state ~= "charted" and not (pickType ~= nil or query ~= "") then
 				s.halo.Visible = false
 			end
 		end
-		local avail = view.available or 0
-		if best then
+		-- the way to the next keystone, in words
+		local path = sky.path
+		if path and #path.path > 0 and P.nodes[path.goal] then
+			local goal = P.nodes[path.goal]
+			card.pathLine.Text = string.format("Gold line: the way to <font color=\"#%s\">%s</font> (keystone). %d star%s, %d point%s.", Kit.hex(GOLD), esc(goal.name), #path.path, if #path.path == 1 then "" else "s", path.cost, if path.cost == 1 then "" else "s")
+			card.pathLine.Visible = true
+		else
+			card.pathLine.Text = ""
+			card.pathLine.Visible = false
+		end
+		local class = classOfView()
+		local okChoose = false
+		if class and not who().sub then
+			okChoose = canChoose()
+		end
+		if okChoose then
+			-- THE STEP: choose a subclass (three to look at, one to keep)
+			card.step = "choose"
+			card.nextLine.Text = string.format("<font color=\"#%s\">Choose your subclass.</font> Look at all three first. It gives you new moves and a tree of your own.", Kit.hex(GOLD))
+			card.nextGo.Visible = true
+			card.nextGo.Text = "CHOOSE YOUR SUBCLASS"
+		elseif best then
 			local n = P.nodes[best]
-			local function esc(t: string): string
-				return (string.gsub(string.gsub(string.gsub(t or "", "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
-			end
 			card.nextLine.Text = string.format("Learn <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(GOLD), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
-			card.nextGo.Visible=true
-    card.nextGo.Text=if focus==best then "UNLOCK  •  "..n.cost.." PT" else "VIEW SKILL"
+			card.nextGo.Visible = true
+			card.nextGo.Text = if focus == best then (if armed == best then "TAP AGAIN TO CONFIRM" else "LEARN  ·  " .. n.cost .. " PT") else "SHOW ME"
 		elseif avail <= 0 then
 			local need = math.max(0, (view.need or 0) - (view.into or 0))
 			card.nextLine.Text = if need > 0
@@ -916,46 +1295,117 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				else "Earn points from Hunter Levels and titles."
 			card.nextGo.Visible = false
 		else
-			card.nextLine.Text = "Choose the first skill near the center, then follow its lines."
+			card.nextLine.Text = "Choose the first star near the centre, then follow its lines."
 			card.nextGo.Visible = false
+		end
+		if class and not who().sub and not okChoose then
+			local lv = view.level or 1
+			card.pathLine.Text = (if card.pathLine.Text ~= "" then card.pathLine.Text .. "\n" else "") .. (if lv < 12 then "Your subclass opens at Hunter Level 12. Tap SUBCLASS to look at the three." else "Save 4 points to choose your subclass. Tap SUBCLASS to look at the three.")
+			card.pathLine.Visible = true
+		end
+	end
+	-- what the type chip and the search found: up to six, the ones you can learn first
+	local function paintFound()
+		for _, c in card.found:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		local filtering = pickType ~= nil or query ~= ""
+		card.found.Visible = filtering
+		if not filtering then
+			return
+		end
+		local rows = {}
+		for id, s in sky.stars or {} do
+			if s.match and s.state ~= "charted" then
+				table.insert(rows, { id = id, s = s })
+			end
+		end
+		local ORDER = { open = 0, near = 1, far = 2, other = 3 }
+		table.sort(rows, function(a, b)
+			local oa, ob = ORDER[a.s.state] or 3, ORDER[b.s.state] or 3
+			if oa ~= ob then
+				return oa < ob
+			end
+			if a.s.node.cost ~= b.s.node.cost then
+				return a.s.node.cost < b.s.node.cost
+			end
+			return a.id < b.id
+		end)
+		Kit.label(card.found, { Name = "FoundCount", Text = if #rows == 0 then "Nothing left to learn matches that." else string.format("%d to learn match%s. The rest are dimmed.", #rows, if #rows == 1 then "es" else ""), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 0, ZIndex = Z + 5 })
+		for i, r in rows do
+			if i > 6 then
+				break
+			end
+			local n = r.s.node
+			local col = TYPE_COLOR[r.s.type] or GOLD
+			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = col:Lerp(C.ink, 0.82), AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
+			Kit.corner(b, 6)
+			Kit.padding(b, 0, 8, 0, 8)
+			b.Activated:Connect(function()
+				sky.show(r.id)
+			end)
 		end
 	end
 	paintCard = function()
 		paintNext()
+		paintFound()
+		local ctx = who()
 		for id, c in card.chips do
-			local on = id == showTree
+			local on = if id == "sub" then (card.onBoard == true and ctx.sub ~= nil) else (id == showTree and not (card.onBoard and ctx.sub))
 			c.stroke.Transparency = if on then 0 else 0.5
+			c.stroke.Thickness = if on then 2 else 1
+		end
+		if card.chips.sub then
+			local s = ctx.sub and Sub.byId[ctx.sub]
+			card.chips.sub.button.Text = if s then string.upper(s.name) else "SUBCLASS"
+		end
+		for id, c in card.types do
+			local on = (pickType or "all") == id
+			c.stroke.Transparency = if on then 0 else 0.6
 			c.stroke.Thickness = if on then 2 else 1
 		end
 		local id = focus
 		local n = id and P.nodes[id]
 		if n then
+			card.onBoard = n.board ~= nil
 			local col = treeColor(n.tree)
 			local state, why = stateOfStar(id :: string)
+			local kind = Filter.starType(n)
 			card.name.Text = n.name
 			card.name.TextColor3 = col:Lerp(WHITE, 0.4)
-			card.kind.Text = string.format("%s  ·  %d POINT%s  ·  %s", KIND_WORD[n.kind] or "STAR", n.cost, if n.cost == 1 then "" else "S", string.upper(P.trees[n.tree].name))
+			card.kind.Text = string.format("%s  ·  <font color=\"#%s\">%s</font>  ·  %d POINT%s%s", KIND_WORD[n.kind] or "STAR", Kit.hex(TYPE_COLOR[kind] or GOLD), TYPE_WORD[kind] or "", n.cost, if n.cost == 1 then "" else "S", if n.branchName then "  ·  " .. string.upper(n.branchName) .. " BRANCH" elseif n.crown then "  ·  " .. (TIER_MARK[n.upTier] or "") .. " CROWN" else "")
 			card.desc.Text = n.desc
-			card.status.Text = if state == "charted" then "Unlocked"
-				elseif state == "open" then "Ready to unlock"
+			card.status.Text = if state == "charted" then "Learned"
+				elseif state == "open" then (if costly(n) then (if n.subclass then "Ready. A subclass stays until you release this tree." else "Ready. This one costs a lot: tap twice.") else "Ready to learn")
 				else (if why and why ~= "" then "Needs: " .. why else "")
 			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then GOLD else C.sub
 			card.chart.Visible = state == "open"
+			card.chart.Text = if armed == id then "TAP AGAIN TO CONFIRM  ·  " .. n.cost .. " POINTS" else string.format("LEARN  ·  %d POINT%s", n.cost, if n.cost == 1 then "" else "S")
+			card.chart.BackgroundColor3 = if armed == id then C.good else GOLD
 		else
-			card.name.Text = "Choose a skill"
+			card.name.Text = "Choose a star"
 			card.name.TextColor3 = C.text
 			card.kind.Text = ""
-			card.desc.Text = "Each one is a little stronger, a little quicker, or changes how a kind of move works. You chart one by spending points: one a Hunter Level, and more from titles. Start from a constellation's first star, and go on from the ones you have."
+			card.desc.Text = "Each star makes you a little stronger, tougher or quicker. Learn one by spending points: one a Hunter Level, and more from titles. Start from the first star, then follow the lines."
 			card.status.Text = ""
 			card.chart.Visible = false
 		end
 		local tree = P.trees[showTree]
 		local r = rec()
-		local charted = #((r.alloc and r.alloc[showTree]) or {})
+		local charted = 0
+		local mine = 0
+		for _, sid in tree.nodes do
+			if Filter.starFits(P.nodes[sid], ctx) then
+				mine += 1
+				if P.has(r, sid) then
+					charted += 1
+				end
+			end
+		end
 		local spent = P.spent(r, showTree)
-		local yours = showTree == "general" or showTree == view.classKey
-		card.tree.Text = string.format("<font color=\"#%s\">%s</font>  ·  %d of %d charted  ·  %d point%s", Kit.hex(treeColor(showTree)), string.upper(tree.name), charted, #tree.nodes, spent, if spent == 1 then "" else "s")
-			.. (if yours then "" else "  ·  a " .. tree.title .. "'s sky")
+		card.tree.Text = string.format("<font color=\"#%s\">%s</font>  ·  %d of %d learned  ·  %d point%s spent", Kit.hex(treeColor(showTree)), string.upper(tree.name), charted, mine, spent, if spent == 1 then "" else "s")
 		card.blurb.Text = tree.blurb
 		local cost = (view.respec and view.respec[showTree]) or (if spent > 0 then P.respecCost(r, showTree) else nil)
 		card.release.Visible = cost ~= nil and spent > 0
@@ -979,7 +1429,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 		end
 		local lines = if okB then P.effectLines(some, modsNow) else {}
-		card.gives.Text = if #lines > 0 then "· " .. table.concat(lines, "\n· ") else "Nothing yet. Chart a star."
+		card.gives.Text = if #lines > 0 then "· " .. table.concat(lines, "\n· ") else "Nothing yet. Learn a star."
 		card.gives.TextColor3 = if #lines > 0 then C.good else C.faint
 		if cost then
 			card.payShards.Text = if card.armed == "shards" then "AGAIN TO RELEASE IT" else string.format("RELEASE · %d SHARDS", cost.shards)
@@ -987,84 +1437,188 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 	end
 
-	-- ── MASTERY ──────────────────────────────────────────────────────────────
+	-- ── MOVES (and their mastery) ────────────────────────────────────────────
+	-- Every move that fits this Hunter, and none that doesn't (Hunter/SkillFilter: their class,
+	-- their subclass, the weapon in hand, the schools their class casts): the ones on the bar
+	-- first, then the ones they've used (with their mastery), then the rest they can use, then
+	-- what is still locked and why. A type chip and a search box narrow it.
+	local barInfo: any = nil
 	local function buildMastery(parent: Instance)
-		local list = make("ScrollingFrame", { Name = "MasteryList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local ctx = who()
+		local r = rec()
+		-- (what the server says is unlocked and locked, already filtered; else the same rule here)
+		if barInfo == nil then
+			barInfo = false
+			local okCall, res = pcall(call, "hwSkillBar")
+			if okCall and type(res) == "table" and type(res.bar) == "table" and type(res.bar.unlocked) == "table" then
+				barInfo = res.bar
+			end
+		end
+		local topH = if narrow then 66 else 34
+		local top = make("Frame", { Name = "MoveFind", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, topH), ZIndex = Z + 3 }, parent)
+		local types = make("Frame", { Name = "Types", BackgroundTransparency = 1, Size = if narrow then UDim2.new(1, 0, 0, 30) else UDim2.new(0.55, -6, 0, 30), ZIndex = Z + 4 }, top)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill }, types)
+		local typeUi: { [string]: any } = {}
+		local fill: () -> ()
+		for i, t in { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", if narrow then "MOVE" else "MOVEMENT" }, { "ultimate", if narrow then "ULTI" else "ULTIMATE" } } do
+			local col = TYPE_COLOR[t[1]] or C.mana
+			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -4, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.78), AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = if narrow then 11 else 12, ZIndex = Z + 5 }, types)
+			Kit.corner(b, 6)
+			local st = Kit.stroke(b, col, 1, 0.5)
+			b.Activated:Connect(function()
+				pickType = if t[1] == "all" then nil else t[1]
+				fill()
+			end)
+			typeUi[t[1]] = st
+		end
+		local search = make("TextBox", { Name = "Search", Position = if narrow then UDim2.fromOffset(0, 34) else UDim2.new(0.55, 0, 0, 0), Size = if narrow then UDim2.new(1, 0, 0, 30) else UDim2.new(0.45, 0, 0, 30), BackgroundColor3 = C.panel, Text = query, PlaceholderText = "Search moves (try: fire, dash, heal)", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 5 }, top)
+		Kit.corner(search, 6)
+		Kit.stroke(search, C.stroke, 1, 0.3)
+		Kit.padding(search, 0, 8, 0, 8)
+		local list = make("ScrollingFrame", { Name = "MasteryList", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, topH + 4), Size = UDim2.new(1, 0, 1, -(topH + 4)), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
 		Kit.list(list, 6)
 		Kit.padding(list, 2, 8, 6, 2)
-		local r = rec()
-		local ids, onBar = {}, {}
-		for slot, id in view.bar or {} do
-			if Abilities.byId[id] then
-				onBar[id] = slot
-				table.insert(ids, id)
-			end
-		end
-		for id, pts in r.mastery do
-			if not onBar[id] and Abilities.byId[id] and pts > 0 then
-				table.insert(ids, id)
-			end
-		end
-		table.sort(ids, function(a, b)
-			local sa, sb = onBar[a], onBar[b]
-			if (sa ~= nil) ~= (sb ~= nil) then
-				return sa ~= nil
-			end
-			if sa and sb then
-				return SLOT_ORDER[sa] < SLOT_ORDER[sb]
-			end
-			local pa, pb = r.mastery[a] or 0, r.mastery[b] or 0
-			if pa ~= pb then
-				return pa > pb
-			end
-			return a < b
-		end)
-		Kit.label(list, { Name = "About", Text = "Use a move in fights to master it. Each rank makes it stronger. At V it AWAKENS: a new mode, far bigger, in new colours. VI to X make it stronger still.", FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
-		if #ids == 0 then
-			Kit.label(list, { Name = "None", Text = "No moves yet. An awakened Hunter's moves show here once they've been used in a fight.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
-		end
+		-- (a move this Hunter has used still shows if it fits them: what was earned counts as held)
+		local ctxUsed = { class = ctx.class, sub = ctx.sub, family = ctx.family, has = function(): boolean
+			return true
+		end }
 		local MM = P.MASTERY
-		for i, id in ids do
-			if i > 60 then
-				break
+		fill = function()
+			for _, c in list:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
 			end
-			local ab = Abilities.byId[id]
-			local pts = r.mastery[id] or 0
-			local rank, into, need = P.masteryProgress(pts)
-			local awakened = rank >= MM.awaken
-			local mastered = rank >= MM.ranks
-			local c = Abilities.colorOf(ab.element, "core")
-			local col = Color3.fromRGB(c[1], c[2], c[3])
-			local rowH = if narrow then 106 else 70
-			local row = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(GOLD, 0.12) else C.panelHi, ZIndex = Z + 4 }, list)
-			Kit.corner(row, 7)
-			Kit.stroke(row, if awakened then GOLD else C.stroke, 1, if awakened then 0.2 else 0.4)
-			make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, row)
-			local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
-			local slot = onBar[id]
-			local tag = string.format("%s%s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
-			Kit.label(row, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
-			Kit.label(row, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = col:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
-			local next = if mastered then string.format("Mastered: twice as strong as %s.", ab.name)
-				elseif awakened then string.format("Awakened from %s: far stronger, new colours. Ranks VI to X add more.", ab.name)
-				else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
-			Kit.label(row, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
-			-- the five marks and the bar to the next
-			local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, row)
-			local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(146, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
-			Kit.list(marks, 4, true)
-			-- (five marks: I to V, then VI to X once it has awakened)
-			local from = if rank > MM.awaken then MM.awaken else 0
-			for k = from + 1, from + MM.awaken do
-				local lit = k <= rank
-				local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 26 else 34, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k] or "", TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
-				Kit.corner(m, 4)
+			for id, st in typeUi do
+				local on = (pickType or "all") == id
+				st.Transparency = if on then 0 else 0.6
+				st.Thickness = if on then 2 else 1
 			end
-			local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -154, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
-			Kit.corner(barBack, 4)
-			make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if mastered then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
-			Kit.label(barBack, { Name = "Text", Text = if mastered then "MASTERED" elseif rank == MM.awaken and into < 1 then "AWAKENED" else string.format("%s / %s TO %s", fmt(math.floor(into)), fmt(need), ROMAN[rank + 1] or ""), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+			local rows, seen = {}, {}
+			local onBar: { [string]: string } = {}
+			local function add(id: string, state: string, why: string?)
+				local ab = Abilities.byId[id]
+				if not ab or seen[id] then
+					return
+				end
+				seen[id] = true
+				local kind = Filter.typeOf(ab)
+				if pickType and kind ~= pickType then
+					return
+				end
+				if query ~= "" then
+					local el = Abilities.ELEMENTS[ab.element]
+					local hay = string.lower(ab.name .. " " .. (ab.desc or "") .. " " .. tostring(ab.group) .. " " .. ab.shape .. " " .. kind .. " " .. (if el then el.name else ""))
+					if not string.find(hay, query, 1, true) then
+						return
+					end
+				end
+				table.insert(rows, { id = id, ab = ab, state = state, why = why, kind = kind, pts = r.mastery[id] or 0 })
+			end
+			for slot, id in view.bar or {} do
+				if Abilities.byId[id] then
+					onBar[id] = slot
+				end
+			end
+			for id in onBar do
+				add(id, "bar")
+			end
+			for id, pts in r.mastery do
+				local ab = Abilities.byId[id]
+				if not onBar[id] and ab and pts > 0 and Filter.fits(ab, ctxUsed) then
+					add(id, "used")
+				end
+			end
+			if type(barInfo) == "table" then
+				for _, id in barInfo.unlocked or {} do
+					add(id, "ready")
+				end
+				for id, why in barInfo.locked or {} do
+					add(id, "locked", why)
+				end
+			elseif ctx.class then
+				for _, ab in Filter.list(ctx, Abilities) do
+					add(ab.id, "locked", if ab.unlock then "Learn its skill first" else Abilities.TIER_LETTER[ab.tier] .. "-rank")
+				end
+			end
+			local STATE = { bar = 0, used = 1, ready = 2, locked = 3 }
+			table.sort(rows, function(a, b)
+				if STATE[a.state] ~= STATE[b.state] then
+					return STATE[a.state] < STATE[b.state]
+				end
+				if a.state == "bar" then
+					return SLOT_ORDER[onBar[a.id]] < SLOT_ORDER[onBar[b.id]]
+				end
+				if a.state == "used" and a.pts ~= b.pts then
+					return a.pts > b.pts
+				end
+				if a.ab.tier ~= b.ab.tier then
+					if a.state == "locked" then
+						return a.ab.tier < b.ab.tier
+					end
+					return a.ab.tier > b.ab.tier
+				end
+				return a.id < b.id
+			end)
+			Kit.label(list, { Name = "About", Text = string.format("Only moves that fit you are here%s. Use a move in fights to master it: each rank makes it stronger, and at V it AWAKENS.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
+			if #rows == 0 then
+				Kit.label(list, { Name = "None", Text = if pickType or query ~= "" then "No move matches that. Try ALL, or another word." else "No moves yet. An awakened Hunter's moves show here.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
+			end
+			for i, row in rows do
+				if i > 80 then
+					break
+				end
+				local id, ab = row.id, row.ab
+				local pts = row.pts
+				local rank, into, need = P.masteryProgress(pts)
+				local awakened = rank >= MM.awaken
+				local mastered = rank >= MM.ranks
+				local locked = row.state == "locked"
+				local c = Abilities.colorOf(ab.element, "core")
+				local col = Color3.fromRGB(c[1], c[2], c[3])
+				local rowH = if narrow then 106 else 70
+				local rowF = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(GOLD, 0.12) else C.panelHi, BackgroundTransparency = if locked then 0.4 else 0, ZIndex = Z + 4 }, list)
+				Kit.corner(rowF, 7)
+				Kit.stroke(rowF, if awakened then GOLD else C.stroke, 1, if awakened then 0.2 else 0.4)
+				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
+				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
+				local slot = onBar[id]
+				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
+				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
+				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
+				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
+					elseif mastered then string.format("Mastered: twice as strong as %s.", ab.name)
+					elseif awakened then string.format("Awakened from %s: far stronger, new colours. Ranks VI to X add more.", ab.name)
+					elseif row.state == "ready" then "Ready. Put it on your bar with K (SKILLS) in the city."
+					else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
+				Kit.label(rowF, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = if locked then C.warn else C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
+				-- the five marks and the bar to the next
+				local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, rowF)
+				local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(146, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
+				Kit.list(marks, 4, true)
+				-- (five marks: I to V, then VI to X once it has awakened)
+				local from = if rank > MM.awaken then MM.awaken else 0
+				for k = from + 1, from + MM.awaken do
+					local lit = k <= rank
+					local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 26 else 34, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k] or "", TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
+					Kit.corner(m, 4)
+				end
+				local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -154, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
+				Kit.corner(barBack, 4)
+				make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if mastered then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
+				Kit.label(barBack, { Name = "Text", Text = if mastered then "MASTERED" elseif locked then "LOCKED" elseif rank == MM.awaken and into < 1 then "AWAKENED" else string.format("%s / %s TO %s", fmt(math.floor(into)), fmt(need), ROMAN[rank + 1] or ""), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+			end
 		end
+		connect(search:GetPropertyChangedSignal("Text"), function()
+			local q = string.lower(search.Text or "")
+			if q ~= query then
+				query = q
+				if tab == "mastery" and list.Parent then
+					fill()
+				end
+			end
+		end)
+		fill()
 		return list
 	end
 
@@ -1253,7 +1807,6 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	end
 
 	-- ── the body, by tab ─────────────────────────────────────────────────────
-	local page: Instance? = nil
 	setTab = function(id: string)
 		tab = id
 		for k, t in tabBtns do
@@ -1268,10 +1821,15 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		-- (the old page's pieces go; the sky's and the card's ways of working stay)
 		sky.stars, sky.lines, sky.vp, sky.canvas = nil, nil, nil, nil
-		card.order, card.chips, card.box = nil, nil, nil
+		card.order, card.chips, card.box, card.nextLine = nil, nil, nil, nil
+		armed = nil
 		local holder = make("Frame", { Name = "Page_" .. id, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = Z + 2 }, body)
 		page = holder
 		if id == "sky" then
+			-- (only a tree that is this Hunter's: the Gate's, or their class's)
+			if showTree ~= "general" and showTree ~= classOfView() then
+				showTree = classOfView() or "general"
+			end
 			buildSky(holder)
 			buildCard(holder)
 			if narrow then
@@ -1285,8 +1843,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				card.box.Size = UDim2.new(0, 320, 1, 0)
 			end
 			paintSky()
-			-- (first, the Gate's near side and the class's constellation together)
-			if not sky.opened then
+			if sky.wantBoard and sky.board then
+				-- (a subclass just chosen: its own tree, in view)
+				sky.wantBoard = nil
+				sky.opened = true
+				sky.homeBoard()
+			elseif not sky.opened then
+				-- (first, the Gate's near side and the class's constellation together)
 				sky.opened = true
 				local tree = P.trees[showTree]
 				local a = math.rad(tree.angle or 90)
@@ -1300,10 +1863,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				sky.focus(focus)
 			else
 				focus = nil
-				-- (the first star you could chart, else the constellation's first)
+				-- (the first star you could learn, else the constellation's first)
 				local tree = P.trees[showTree]
 				for _, sid in tree.nodes do
-					if sky.stars[sid].state == "open" then
+					if sky.stars[sid] and sky.stars[sid].state == "open" and not P.nodes[sid].subclass then
 						focus = sid
 						break
 					end
@@ -1391,13 +1954,14 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		elseif key == Enum.KeyCode.ButtonY then
 			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "ascend" elseif tab == "ascend" then "bounties" else "sky")
 		elseif (key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1) and tab == "sky" and card.order then
-			local i = table.find(card.order, showTree) or 1
+			local at = if card.onBoard and table.find(card.order, "sub") then "sub" else showTree
+			local i = table.find(card.order, at) or 1
 			i = (i + (if key == Enum.KeyCode.ButtonR1 then 1 else -1) - 1) % #card.order + 1
-			showTree = card.order[i]
-			sky.home(showTree)
-			sky.focus(P.trees[showTree].root)
+			card.go(card.order[i])
 			pcall(function()
-				GuiService.SelectedObject = sky.stars[P.trees[showTree].root].button
+				if focus and sky.stars[focus] then
+					GuiService.SelectedObject = sky.stars[focus].button
+				end
 			end)
 		end
 		local _ = processed

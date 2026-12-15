@@ -265,6 +265,10 @@ function Progress.install(L: any): any
 		out.money = if life then math.floor(tonumber(life.money) or 0) else nil
 		local class = life and classOf(life)
 		out.bar = if class and out.rank > 0 then barOf(session, life, class) else nil
+		-- (who is looking, for Hunter/SkillFilter on the client: only what fits them is drawn)
+		out.sub = Progression.subOf(st, key)
+		out.up = (type(st.up) == "table" and tonumber(st.up[key])) or 0
+		out.family = if life and L.familyOf then L.familyOf(life) else nil
 		return out
 	end
 	local function push(player: Player, msg: any)

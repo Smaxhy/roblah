@@ -10,9 +10,10 @@
 	1. SUBCLASS   picked once you hold a Hunter licence and Hunter Level 12, on your class's
 	              constellation (Hunter/Subclasses). Your subclass opens its own moves and a
 	              branch of five stars.
-	2. FILL THE SKY  chart every star of your class's constellation that is yours to chart (not
-	              the other subclasses', not an upgrade ring you haven't reached). Then a hidden
-	              UPGRADE prompt appears (the city's HUD, the sky panel, the life's DO tab).
+	2. FILL THE SKY  chart every star of your class's own constellation, and ONE whole branch
+	              of your subclass's tree (it has three: attack, defence, movement; any one will
+	              do), and the crown of each upgrade you already hold. Then a hidden UPGRADE
+	              prompt appears (the city's HUD, the sky panel, the life's DO tab).
 	3. THE TRIAL  a super-hard walked Gate (Games/BitLeveling/TrialGates: the S+ trial, then
 	              the SS+, then the SSS+). Clear it and your class upgrades:
 	                tier 1  S+   a new class name, every move in its first upgraded form
@@ -117,8 +118,9 @@ function Ladder.subclassOf(state: any, classKey: string?, P: any, Sub: any): str
 	return nil
 end
 
--- is a star of a class constellation one this Hunter must chart before the next trial?
--- (not another subclass's stars, not an upgrade ring past the tier held, not the Monarch's ring)
+-- is a star of a class constellation one this Hunter can count toward the next trial?
+-- (not another subclass's stars, not an upgrade tier past the one held, not the Monarch's tier.
+-- Of the subclass's own tree only one branch and each crown held are asked for: Ladder.progress)
 function Ladder.counts(node: any, sub: string?, tier: number): boolean
 	if node.sub ~= nil and node.sub ~= sub then
 		return false
@@ -158,17 +160,61 @@ function Ladder.progress(state: any, classKey: string?, P: any, Sub: any): any
 	for _, id in (state.alloc and state.alloc[classKey]) or {} do
 		have[id] = true
 	end
+	-- the class's own sky (every star), the subclass's keystone, ONE whole branch of the
+	-- subclass's tree (any of the three: the one nearest done counts), and the crown of each
+	-- upgrade tier already held (with the two stars that lead to it)
+	local branchTotal, branchMissing = { 0, 0, 0 }, { 0, 0, 0 }
+	local ringMissing: { [number]: { number } } = {}
+	local crownHeld: { [number]: boolean } = {}
+	local branchName: { [number]: string } = {}
 	for _, id in P.trees[classKey].nodes do
 		local node = P.nodes[id]
 		if node and Ladder.counts(node, sub, tier) then
-			out.total += 1
-			if not have[id] then
-				out.missing += 1
+			if node.sub == nil or node.subclass then
+				out.total += 1
+				if not have[id] then
+					out.missing += 1
+				end
+			elseif node.crown then
+				crownHeld[node.upTier] = have[id] == true
+			elseif node.upTier ~= nil then
+				local b = node.branch or 1
+				ringMissing[node.upTier] = ringMissing[node.upTier] or { 0, 0, 0 }
+				if not have[id] then
+					ringMissing[node.upTier][b] += 1
+				end
+			else
+				local b = node.branch or 1
+				branchTotal[b] += 1
+				branchName[b] = node.branchName or branchName[b]
+				if not have[id] then
+					branchMissing[b] += 1
+				end
+			end
+		end
+	end
+	local best = 1
+	for b = 2, 3 do
+		if branchTotal[b] > 0 and (branchTotal[best] == 0 or branchMissing[b] < branchMissing[best]) then
+			best = b
+		end
+	end
+	out.total += branchTotal[best]
+	out.missing += branchMissing[best]
+	out.branch = branchName[best]
+	out.branchLeft = branchMissing[best]
+	for u = 1, tier do
+		if crownHeld[u] ~= nil then
+			out.total += 3
+			if not crownHeld[u] then
+				local col = ringMissing[u] or { 0, 0, 0 }
+				out.missing += 1 + math.min(col[1], col[2], col[3])
+				out.crownLeft = (out.crownLeft or 0) + 1
 			end
 		end
 	end
 	if out.missing > 0 then
-		out.why = string.format("Chart every star of your constellation first (%d left).", out.missing)
+		out.why = string.format("Chart your class's stars, one whole branch of your subclass tree%s first (%d left).", if tier > 0 then " and each upgrade's crown" else "", out.missing)
 		return out
 	end
 	local need = Ladder.LEVEL[tier + 1]
