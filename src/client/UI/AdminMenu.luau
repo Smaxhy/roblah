@@ -809,6 +809,30 @@ function AdminMenu.open(ctx, layer: Instance)
 			pickList(content, nextOrder(), cat.gear, "Search gear", function(item)
 				onTarget({ op = "gear", id = item.id })
 			end)
+			-- (BitLeveling) weapons by grade, and good chests, to test loot and gear quickly
+			if Theme.isHunter() then
+				local GRADE_WORDS = { "E", "D", "C", "B", "A", "S" }
+				sectionTitle(content, "Give a weapon by grade (their class, three stars)", nextOrder(), "act.shield")
+				local wRow = row(content, nextOrder())
+				for g, word in GRADE_WORDS do
+					chip(wRow, "Weapon_" .. word, word .. "-rank", "secondary", g, function()
+						onTarget({ op = "weapon", grade = g, stars = 3 })
+					end)
+				end
+				local sRow = row(content, nextOrder())
+				for g, word in GRADE_WORDS do
+					chip(sRow, "Shiny_" .. word, "Shiny " .. word, "secondary", g, function()
+						onTarget({ op = "weapon", grade = g, stars = 3, shiny = true })
+					end)
+				end
+				sectionTitle(content, "Open a good chest for them (money, a weapon, Forge spoils)", nextOrder(), "misc.star")
+				local cRow = row(content, nextOrder())
+				for g, word in GRADE_WORDS do
+					chip(cRow, "Chest_" .. word, word .. " chest", "primary", g, function()
+						onTarget({ op = "chest", grade = g })
+					end)
+				end
+			end
 			sectionTitle(content, "Conditions (tap to add; cure below)", nextOrder())
 			pickList(content, nextOrder(), cat.conditions, "Search conditions", function(item)
 				onTarget({ op = "condition", id = item.id })

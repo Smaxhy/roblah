@@ -437,6 +437,65 @@ function Admin.install(S)
 		return report
 	end
 
+	-- (BitLeveling) a weapon by its grade (1..6, E..S): one of the life's own class when it has
+	-- one, with three stars (or the stars asked for), shiny when asked
+	function lifeOps.weapon(life, a)
+		local HW = S.Engine.HunterWorld
+		local Weapons = HW and HW.weapons and HW.weapons()
+		if not Weapons then
+			return nil, "This game has no weapons."
+		end
+		local grade = math.clamp(math.floor(tonumber(a.grade) or 1), 1, 6)
+		local stars = math.clamp(math.floor(tonumber(a.stars) or 3), 1, 3)
+		local cls = nil
+		for _, id in Weapons.CLASSES do
+			if life.flags and life.flags["class_" .. id] then
+				cls = id
+			end
+		end
+		local pool, any = {}, {}
+		for _, w in Weapons.list do
+			local id = Weapons.gearId(w.id, stars, a.shiny == true)
+			if w.grade == grade and Content.gear and Content.gear[id] then
+				table.insert(any, w)
+				if not cls or Weapons.classOf(w.id) == cls then
+					table.insert(pool, w)
+				end
+			end
+		end
+		if #pool == 0 then
+			pool = any
+		end
+		if #pool == 0 then
+			return nil, "No weapon of that grade."
+		end
+		local w = pool[math.random(1, #pool)]
+		local id = Weapons.gearId(w.id, stars, a.shiny == true)
+		local report = sim.newReport()
+		local extra = {}
+		sim:giveGear(life, id, extra)
+		local label = Weapons.label(w.id, stars, a.shiny == true)
+		sim:push(life, report, { kind = "system", tone = "good", text = "LOOT: " .. label .. "." })
+		for _, e in extra do
+			sim:push(life, report, e)
+		end
+		return report, nil, "Gave " .. label .. "."
+	end
+
+	-- (BitLeveling) a good chest of a grade, opened for them: money, a weapon of two stars or more,
+	-- the Forge's spoils (Engine/HunterWorld.chestResult)
+	function lifeOps.chest(life, a)
+		local HW = S.Engine.HunterWorld
+		if not (HW and HW.chestResult and Content.hunterWorld) then
+			return nil, "This game has no chests."
+		end
+		local report = sim.newReport()
+		local result = HW.chestResult(tonumber(a.grade) or 3)
+		sim:applyResult(life, result, report)
+		local label = HW.lootLabel(report)
+		return report, nil, string.format("Chest: %s%s.", S.Engine.Money.say(result.money), if label then ", " .. label else "")
+	end
+
 	function lifeOps.condition(life, a)
 		local report = sim.newReport()
 		local extra = {}
@@ -732,12 +791,12 @@ function Admin.install(S)
 		if not life or not life.alive then
 			return { ok = false, error = "They aren't living a life right now." }
 		end
-		local report, err = fn(life, payload)
+		local report, err, said = fn(life, payload)
 		if not report then
 			return { ok = false, error = err or "That didn't work." }
 		end
-		pushLife(target, session, report, if Content.hunterWorld then "Something in the world shifted around you." else "Something in the City shifted around you.")
-		return { ok = true, toast = "Done.", admin = state() }
+		pushLife(target, session, report, if said then said elseif Content.hunterWorld then "Something in the world shifted around you." else "Something in the City shifted around you.")
+		return { ok = true, toast = said or "Done.", admin = state() }
 	end
 end
 

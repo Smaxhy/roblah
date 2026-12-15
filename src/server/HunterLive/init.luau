@@ -279,27 +279,45 @@ function HunterLive.install(S)
 
 	-- a mana crystal where something fell (canon: monsters carry them); now and then a weapon
 	-- (group: dungeonId, the Gate it fell in, makes it everyone's own there: Dungeon.claimDrop)
+	-- (a crystal shows its grade: bigger and brighter the higher the monster's rank, in the
+	-- rank's colour; the prompt names it. A weapon cache glows gold and says its grade too.)
+	local CRYSTAL_LOOK = {
+		{ size = 0.8, color = Color3.fromRGB(196, 214, 230) }, -- E: pale
+		{ size = 0.95, color = Color3.fromRGB(120, 220, 150) }, -- D: green
+		{ size = 1.1, color = Color3.fromRGB(110, 180, 255) }, -- C: blue
+		{ size = 1.25, color = Color3.fromRGB(170, 120, 255) }, -- B: violet
+		{ size = 1.45, color = Color3.fromRGB(255, 190, 80) }, -- A: gold
+		{ size = 1.7, color = Color3.fromRGB(255, 96, 96) }, -- S: red
+	}
+	local CACHE_ODDS = { base = 0.05, perRank = 0.015 } -- a weapon cache beside a crystal: E 6.5%, S 14%
 	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?)
 		local y = floorY or 0
+		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+		local look = CRYSTAL_LOOK[r]
 		local c = Instance.new("Part")
 		c.Name = "ManaCrystal"
 		c.Anchored = true
 		c.CanCollide = false
-		c.Size = Vector3.new(0.8, 1.4, 0.8)
+		c.Size = Vector3.new(0.8, 1.4, 0.8) * look.size
 		c.Material = Enum.Material.Neon
-		c.Color = Color3.fromRGB(110, 180, 255)
-		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
+		c.Color = look.color
+		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 0.7 + 0.7 * look.size, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
 		c:SetAttribute("Rank", rank)
 		c:SetAttribute("Expires", os.clock() + 90)
 		c:SetAttribute("Dungeon", dungeonId) -- (group)
+		local glow = Instance.new("PointLight")
+		glow.Color = look.color
+		glow.Range = 6 + r * 1.5
+		glow.Brightness = 0.8 + r * 0.15
+		glow.Parent = c
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
-		prompt.ObjectText = "Mana crystal"
+		prompt.ObjectText = HW.rankLetter(r) .. "-rank mana crystal"
 		prompt.HoldDuration = 0.4
 		prompt.MaxActivationDistance = 8
 		prompt.Parent = c
 		c.Parent = crystals
-		if math.random() < 0.035 + rank * 0.01 then
+		if math.random() < CACHE_ODDS.base + r * CACHE_ODDS.perRank then
 			local box = Instance.new("Part")
 			box.Name = "WeaponCache"
 			box.Anchored = true
@@ -318,7 +336,7 @@ function HunterLive.install(S)
 			glow.Parent = box
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Open"
-			pp.ObjectText = "Weapon cache"
+			pp.ObjectText = "Weapon cache (" .. HW.rankLetter(r) .. "-rank)"
 			pp.HoldDuration = 0.8
 			pp.MaxActivationDistance = 8
 			pp.Parent = box
@@ -3468,7 +3486,9 @@ function HunterLive.install(S)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-			res.toast = "A weapon! (check your life's log)"
+			-- (the toast names what came out of it)
+			local label = HW.lootLabel and HW.lootLabel(report)
+			res.toast = if label then "Weapon cache: " .. label .. "!" else "Weapon cache: Forge spoils, but no weapon this time."
 			S.pushTo(player, res)
 			return
 		end
@@ -3479,10 +3499,12 @@ function HunterLive.install(S)
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		Forge.gain(life, (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0))
+		local shards = (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		Forge.gain(life, shards)
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-		res.toast = string.format("+%s: a %s mana crystal", if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", HW.rankWord(rank))
+		-- (what it was, what it sold for, and what the Forge kept: one clear line)
+		res.toast = string.format("%s-rank mana crystal: +%s, and %d for the Forge", HW.rankLetter(math.clamp(rank, 1, 6)), if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", shards)
 		S.pushTo(player, res)
 	end
 	crystals.DescendantAdded:Connect(function(d)
@@ -3834,11 +3856,99 @@ function HunterLive.install(S)
 		print(string.format("[BitLeveling admin] %s opened a %s Gate (%s) at %s", who, HW.rankWord(rank), tostring(kind or "gate"), inc.label))
 		return { ok = true, toast = string.format("Opened a %s Gate at %s.", HW.rankWord(rank), inc.label) }
 	end
-	function handlers.hwAdminSpawn(player, _session, payload)
+	-- (admins, Studio) A GOOD CHEST at your feet: a chest of a grade, only you can open it, with
+	-- money, a weapon of two stars or more and the Forge's spoils (HW.chestResult). It goes after
+	-- two minutes if nobody opens it.
+	local CHEST_COLORS = { Color3.fromRGB(196, 214, 230), Color3.fromRGB(120, 220, 150), Color3.fromRGB(110, 180, 255), Color3.fromRGB(170, 120, 255), Color3.fromRGB(255, 190, 80), Color3.fromRGB(255, 96, 96) }
+	local function adminChest(player: Player, grade: number): any
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return { ok = false, error = "Walk the city (or a Gate) first." }
+		end
+		local g = math.clamp(math.floor(tonumber(grade) or 3), 1, 6)
+		local look = root.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+		local at = root.Position + flat * 6
+		local hit = Workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0))
+		local floorY = if hit then hit.Position.Y else root.Position.Y - 3
+		local model = Instance.new("Model")
+		model.Name = "TestChest"
+		local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored = true
+			p.Size = size
+			p.CFrame = cf
+			p.Color = color
+			p.Material = mat
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Parent = model
+			return p
+		end
+		local base = CFrame.new(at.X, floorY, at.Z) * CFrame.Angles(0, math.atan2(flat.X, flat.Z), 0)
+		local col = CHEST_COLORS[g]
+		local body = piece("Body", Vector3.new(4, 2.2, 2.6), base * CFrame.new(0, 1.1, 0), Color3.fromRGB(96, 66, 44), Enum.Material.Wood)
+		piece("Lid", Vector3.new(4.1, 0.9, 2.7), base * CFrame.new(0, 2.65, 0), Color3.fromRGB(86, 58, 38), Enum.Material.Wood)
+		for _, x in { -1.4, 1.4 } do
+			piece("Band", Vector3.new(0.3, 3.2, 2.8), base * CFrame.new(x, 1.6, 0), col, Enum.Material.Metal).CanCollide = false
+		end
+		local light = Instance.new("PointLight")
+		light.Color = col
+		light.Range = 12
+		light.Brightness = 1.2
+		light.Parent = body
+		model.PrimaryPart = body
+		local pp = Instance.new("ProximityPrompt")
+		pp.ActionText = "Open"
+		pp.ObjectText = HW.rankLetter(g) .. "-rank chest"
+		pp.HoldDuration = 0.5
+		pp.MaxActivationDistance = 10
+		pp.RequiresLineOfSight = false
+		pp.KeyboardKeyCode = Enum.KeyCode.J
+		pp.Parent = body
+		model.Parent = world
+		local opened = false
+		pp.Triggered:Connect(function(who: Player)
+			if who ~= player or opened then
+				return
+			end
+			local session = S.sessions[player]
+			local life = session and lifeOf(session)
+			if not life then
+				return
+			end
+			opened = true
+			local report = sim.newReport()
+			local result = HW.chestResult(g)
+			sim:applyResult(life, result, report)
+			local res = S.lifeResponse(session, report)
+			local label = HW.lootLabel(report)
+			res.toast = string.format("%s-rank chest: %s%s.", HW.rankLetter(g), S.Engine.Money.say(result.money), if label then ", " .. label else "")
+			S.pushTo(player, res)
+			model:Destroy()
+		end)
+		task.delay(120, function()
+			if model.Parent then
+				model:Destroy()
+			end
+		end)
+		return { ok = true, toast = string.format("A %s-rank chest is in front of you. Hold J to open it.", HW.rankLetter(g)) }
+	end
+	function handlers.hwAdminSpawn(player, session, payload)
 		if not (Admin.isAdmin and Admin.isAdmin(player)) then
 			return { ok = false, error = "Not allowed." }
 		end
 		payload = if type(payload) == "table" then payload else {}
+		-- (a weapon of a grade, for yourself: the mod menu's own action, server/Admin)
+		if payload.weapon then
+			return handlers.admin(player, session, { op = "weapon", target = player.UserId, grade = payload.weapon, stars = payload.stars or 3, shiny = payload.shiny == true })
+		end
+		if payload.chest then
+			return adminChest(player, payload.chest)
+		end
 		-- the site nearest the admin's character, if they're walking
 		local site = nil
 		local ch = player.Character

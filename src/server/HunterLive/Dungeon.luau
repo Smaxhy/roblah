@@ -2581,8 +2581,9 @@ function Dungeon.install(L: any)
 
 	-- CHESTS: a cleared hall sometimes leaves one, and the boss always does (a bigger one). Each
 	-- Hunter in there can open it once: mana crystals' worth of money, sometimes a potion for
-	-- the road, sometimes a weapon (a boss's chest, often).
+	-- the road, a weapon one time in four (the boss's hoard: always, two stars or more).
 	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
+	local CHEST_WEAPON = 0.25
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		local model = Instance.new("Model")
 		model.Name = if big then "BossChest" else "Chest"
@@ -2669,8 +2670,9 @@ function Dungeon.install(L: any)
 				gw.counts = gw.counts or {}
 				gw.counts.hollowCaches = (gw.counts.hollowCaches or 0) + 1
 			end)
-		elseif math.random() < (if big then 0.55 else 0.12) then
-			result.loot = { rank = lootRank, chance = 1 }
+		elseif big or math.random() < CHEST_WEAPON then
+			-- (the boss's hoard always holds a weapon, of two stars or more)
+			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
 		end
 		sim:applyResult(life, result, report)
@@ -2686,9 +2688,9 @@ function Dungeon.install(L: any)
 			end
 		end
 		local res = S.lifeResponse(session, report)
-		if gotPotion then
-			res.toast = "A potion, too."
-		end
+		-- (one clear line: what was in it)
+		local label = HW.lootLabel and HW.lootLabel(report)
+		res.toast = (if big then "Boss's hoard: " else "Chest: ") .. cash(pay) .. (if label then ", " .. label else "") .. (if gotPotion then ", and a potion" else "") .. "."
 		S.pushTo(player, res)
 		local p = chest.body.CFrame.Position
 		G.note(inst, player, { chests = 1, money = pay, weapons = if result.loot then 1 else 0, potions = if gotPotion then 1 else 0 })

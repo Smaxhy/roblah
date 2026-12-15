@@ -3032,6 +3032,22 @@ function HunterLive.start(opts: any?)
 				local r = call("hwAdminSpawn", { rank = math.random(2, 4), kind = "red" })
 				toast((r and (r.toast or r.error)) or "No answer.", if r and r.ok then C.accentHi else C.crimsonHi)
 			end)
+			-- a weapon of each grade in turn (E to S, three stars), and a good chest at your feet
+			local wGrade, cGrade = 1, 3
+			local GRADES = { "E", "D", "C", "B", "A", "S" }
+			local wBtn, cBtn
+			wBtn = dockButton("TEST WEAPON E", 13, GOLD, function()
+				local r = call("hwAdminSpawn", { weapon = wGrade })
+				toast((r and (r.toast or r.error)) or "No answer.", if r and r.ok then C.accentHi else C.crimsonHi)
+				wGrade = wGrade % 6 + 1
+				wBtn.Text = "TEST WEAPON " .. GRADES[wGrade]
+			end)
+			cBtn = dockButton("TEST CHEST C", 14, GOLD, function()
+				local r = call("hwAdminSpawn", { chest = cGrade })
+				toast((r and (r.toast or r.error)) or "No answer.", if r and r.ok then C.accentHi else C.crimsonHi)
+				cGrade = cGrade % 6 + 1
+				cBtn.Text = "TEST CHEST " .. GRADES[cGrade]
+			end)
 		end
 	end)
 	local _ = Config

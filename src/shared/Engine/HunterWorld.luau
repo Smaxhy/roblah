@@ -1712,6 +1712,32 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	HW.addHistory(life, { kind = "loot", base = base, stars = stars, shiny = shiny })
 end
 
+-- what a report's loot came to, for a clear toast: the weapon's label (HW.loot says "LOOT: ..."),
+-- or nil when no weapon came of it
+function HW.lootLabel(report: any): string?
+	for _, e in (report and report.entries) or {} do
+		local t = type(e) == "table" and e.text
+		if type(t) == "string" and string.sub(t, 1, 6) == "LOOT: " then
+			return (string.gsub(string.sub(t, 7), "%.$", ""))
+		end
+	end
+	return nil
+end
+
+-- A GOOD CHEST (the mod menu's, and the walked city's test chest): money by its grade, a weapon
+-- of that grade with two stars or more (and a better chance of a shiny one), and the Forge's
+-- spoils (HW.loot). A result for sim:applyResult.
+HW.CHEST_PAY = { 4, 10, 25, 60, 150, 400 } -- million won, by grade (E..S)
+function HW.chestResult(rank: number): any
+	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local pay = HW.CHEST_PAY[r]
+	return {
+		money = pay,
+		loot = { rank = r, chance = 1, minStars = 2, shinyBoost = 4 },
+		log = string.format("You opened a %s-rank chest: %s in mana stones, and a weapon.", HW.rankLetter(r), (require(script.Parent.Money) :: any).say(pay)),
+	}
+end
+
 -- ── what the client shows: the incident board and the news ────────────────
 -- the little that rides along with every view of a life (the HUD strip)
 -- ── FATES: how a life ends (pack.hunterWorld.fates, BitLeveling/Fates.luau) ──────
