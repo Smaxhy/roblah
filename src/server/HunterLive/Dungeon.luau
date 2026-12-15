@@ -4246,6 +4246,7 @@ function Dungeon.install(L: any)
 		end
 	end
 	-- a teammate gets them back on their feet (where they fell, a share of their Health)
+	local standUp: (inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?) -> boolean
 	function D.revive(helper: Player, downed: Player): boolean
 		local inst = byPlayer[downed]
 		if not inst or inst.done or helper == downed or byPlayer[helper] ~= inst then
@@ -4256,12 +4257,50 @@ function Dungeon.install(L: any)
 		end
 		local hch = helper.Character
 		local hh = hch and hch:FindFirstChildOfClass("Humanoid")
-		local session = S.sessions[downed]
-		if not hh or hh.Health <= 0 or not session then
+		if not hh or hh.Health <= 0 or not S.sessions[downed] then
 			return false
 		end
 		local mk = inst.marks and inst.marks[downed]
 		local at = (mk and mk.Position) or rootPos(helper) or inst.layout.entry.Position
+		return standUp(inst, downed, at, nameOf(helper), helper, nil)
+	end
+	-- (healers) the Hunters down within reach of a point in a Gate: { { player, at } }
+	function D.downedNear(inst0: any, pos: Vector3, radius: number): { any }
+		local out = {}
+		local inst = if type(inst0) == "table" then inst0 else instances[inst0]
+		if not inst or inst.done then
+			return out
+		end
+		for p, state in inst.players do
+			if state == "down" then
+				local mk = inst.marks and inst.marks[p]
+				local at = mk and mk.Position
+				if at and (at - pos).Magnitude <= radius then
+					table.insert(out, { player = p, at = at })
+				end
+			end
+		end
+		return out
+	end
+	-- (a healer's revive, or the party's own healer) gets a downed Hunter up without anyone
+	-- holding the prompt: byName is who did it, share a bigger share of Health for a big heal
+	function D.reviveBy(downed: Player, byName: string, share: number?, helper: Player?): boolean
+		local inst = byPlayer[downed]
+		if not inst or inst.done or inst.players[downed] ~= "down" or not S.sessions[downed] then
+			return false
+		end
+		local mk = inst.marks and inst.marks[downed]
+		local at = (mk and mk.Position) or inst.layout.entry.Position
+		return standUp(inst, downed, at, byName, helper, share)
+	end
+	D.instanceOf = function(id: any): any
+		return instances[id]
+	end
+	standUp = function(inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?): boolean
+		local session = S.sessions[downed]
+		if not session then
+			return false
+		end
 		G.unmark(inst, downed)
 		local ch = L.spawnCharacter(downed, session, CFrame.new(at + Vector3.new(0, 3, 0)))
 		inst.players[downed] = "in"
@@ -4276,13 +4315,15 @@ function Dungeon.install(L: any)
 			ch:SetAttribute("Potions", (w and w.potions) or 0)
 			local h = ch:FindFirstChildOfClass("Humanoid")
 			if h then
-				h.Health = h.MaxHealth * REVIVE_HP
+				h.Health = h.MaxHealth * math.max(REVIVE_HP, share or 0)
 			end
 		end
 		G.dress(inst, downed)
-		G.note(inst, helper, { revives = 1 })
-		fxTo(inst, "revived", { player = downed.UserId, by = helper.UserId, name = nameOf(downed), byName = nameOf(helper), at = v3t(at) })
-		fxTo(inst, "story", { who = "", line = string.format("%s helped %s back up.", nameOf(helper), nameOf(downed)), tone = "party" })
+		if helper then
+			G.note(inst, helper, { revives = 1 })
+		end
+		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, at = v3t(at) })
+		fxTo(inst, "story", { who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
 		tell(inst)
 		return true
 	end

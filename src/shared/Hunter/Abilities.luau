@@ -151,6 +151,25 @@ Abilities.ELEMENTS = {
 	sound = { name = "Sound", core = { 200, 170, 255 }, glow = { 250, 240, 255 }, dark = { 90, 70, 150 } },
 }
 
+-- an AWAKENED move's palette (mastery V: Hunter/Progression.evolved, its new mode). The same
+-- element in other colours, so the awakened form reads as a different move at a glance: fire
+-- burns blue-white, frost goes violet, lightning gold, the void crimson, steel red and gold...
+Abilities.AWAKENED = {
+	physical = { name = "Red Steel", core = { 255, 72, 64 }, glow = { 255, 222, 130 }, dark = { 92, 12, 22 } },
+	fire = { name = "Blue Flame", core = { 90, 170, 255 }, glow = { 232, 246, 255 }, dark = { 20, 40, 140 } },
+	frost = { name = "Violet Frost", core = { 190, 140, 255 }, glow = { 246, 232, 255 }, dark = { 62, 22, 124 } },
+	lightning = { name = "Gold Storm", core = { 255, 200, 60 }, glow = { 255, 250, 212 }, dark = { 196, 62, 20 } },
+	wind = { name = "Silver Wind", core = { 222, 232, 255 }, glow = { 255, 255, 255 }, dark = { 118, 128, 172 } },
+	earth = { name = "Magma", core = { 255, 92, 30 }, glow = { 255, 204, 120 }, dark = { 32, 20, 20 } },
+	water = { name = "Deep Tide", core = { 40, 232, 200 }, glow = { 222, 255, 246 }, dark = { 10, 90, 100 } },
+	holy = { name = "Rose Dawn", core = { 255, 150, 200 }, glow = { 255, 242, 250 }, dark = { 180, 60, 120 } },
+	void = { name = "Crimson Night", core = { 232, 32, 72 }, glow = { 255, 162, 172 }, dark = { 30, 0, 10 } },
+	venom = { name = "Acid", core = { 230, 255, 40 }, glow = { 250, 255, 192 }, dark = { 80, 90, 0 } },
+	life = { name = "Golden Bloom", core = { 255, 210, 80 }, glow = { 255, 250, 202 }, dark = { 150, 110, 20 } },
+	mana = { name = "Starlight", core = { 255, 110, 240 }, glow = { 255, 222, 255 }, dark = { 110, 20, 130 } },
+	sound = { name = "Bright Echo", core = { 80, 240, 255 }, glow = { 232, 255, 255 }, dark = { 20, 100, 140 } },
+}
+
 -- the magic schools: their element, and the four school spells (Skills.luau) that open their
 -- moves (an E move needs the 1st, D or C the 2nd, B the 3rd, A and S the 4th)
 Abilities.SCHOOLS = {
@@ -536,10 +555,11 @@ add({ class = "any", group = "craft", element = "mana" }, {
 -- Each returns { groups = { { id, name, kind } }?, sets = { { base = {...}, rows = { ... } } } },
 -- rows in the same form as above; they go through the same formula. ──
 local extraGroups: { any } = {}
--- (and Hunter/Abilities_Classes: more class moves, school spells and arts; Hunter/Abilities_Weapons:
+-- (and Hunter/Abilities_Classes: more class moves, school spells and arts; Hunter/Abilities_Ranks:
+-- three more moves for every class at every rank, an ultimate among them; Hunter/Abilities_Weapons:
 -- the weapon families' arts. Their rows may use school(id) and art(id) bases by name: a base of
 -- { school = id } or { art = id } is filled in here)
-for _, name in { "Abilities_Classes", "Abilities_Weapons" } do
+for _, name in { "Abilities_Classes", "Abilities_Ranks", "Abilities_Weapons" } do
 	local m = script.Parent:FindFirstChild(name)
 	if m then
 		local ext = require(m) :: any
@@ -791,8 +811,9 @@ function Abilities.groups(): { any }
 end
 
 -- an element colour as an RGB table ({ r, g, b }: this file needs no Roblox globals)
-function Abilities.colorOf(element: string?, which: string?): { number }
-	local e = Abilities.ELEMENTS[element or "mana"] or Abilities.ELEMENTS.mana
+function Abilities.colorOf(element: string?, which: string?, awakened: boolean?): { number }
+	local set = if awakened then Abilities.AWAKENED else Abilities.ELEMENTS
+	local e = set[element or "mana"] or set.mana
 	return e[which or "core"] or e.core
 end
 

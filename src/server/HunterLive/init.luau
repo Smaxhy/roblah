@@ -1799,7 +1799,9 @@ function HunterLive.install(S)
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
 			end
 		elseif kind == "responder" then
-			victim.hum:TakeDamage(m.def.dmg * 0.5)
+			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace)
+			local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
+			victim.hum:TakeDamage(m.def.dmg * (victim.takes or 0.5) * g * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1))
 			local rp = victim.model.PrimaryPart.Position
 			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { rp.X, rp.Y, rp.Z }, rank = m.rank, kind = m.kind })
 		elseif kind == "civilian" then
@@ -2149,6 +2151,32 @@ function HunterLive.install(S)
 	local function healPlayer(p: any, share: number)
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 	end
+	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the
+	-- Association's relief in the street): a player's heal, guard or aura reaches them too
+	local function npcAlliesIn(center: Vector3, radius: number): { any }
+		local out = {}
+		for _, r in Npcs.responders do
+			local rr = r.model and r.model.PrimaryPart
+			if r.kind == "hunter" and r.fighter and rr and r.hum.Health > 0 and (rr.Position - center).Magnitude < radius then
+				table.insert(out, r)
+			end
+		end
+		return out
+	end
+	local function healNpc(r: any, share: number)
+		r.hum.Health = math.min(r.hum.MaxHealth, r.hum.Health + r.hum.MaxHealth * share)
+	end
+	local function guardNpc(r: any, guard: number, seconds: number)
+		local now = os.clock()
+		r.guardMult = if (r.guardUntil or 0) > now then math.min(r.guardMult or 1, guard) else guard
+		r.guardUntil = math.max(r.guardUntil or 0, now + seconds)
+	end
+	local function buffNpc(r: any, buff: any, seconds: number)
+		if type(buff) == "table" and type(buff.dmg) == "number" then
+			r.buffMult, r.buffUntil = buff.dmg, os.clock() + seconds
+		end
+	end
+	Npcs.healNpc, Npcs.guardNpc, Npcs.buffNpc = healNpc, guardNpc, buffNpc
 	local function calmCivilians(center: Vector3, radius: number)
 		for _, c in Npcs.civilians do
 			local cr = c.model.PrimaryPart
@@ -2493,6 +2521,8 @@ function HunterLive.install(S)
 				ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = slot, player = player.UserId, rank = prank,
 				at = v3t(pos), dir = v3t(look), floor = math.floor(floorY * 100) / 100,
 				radius = ab.radius, range = ab.range, duration = ab.duration,
+				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
+				awakened = if ab.evolved then true else nil,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
 				if amount > 0 then
@@ -2560,9 +2590,31 @@ function HunterLive.install(S)
 				end
 				return { { player = player, hum = h, root = root } }
 			end
+			-- a spell that lands where it's aimed lands ON a foe: when nothing is under the aim
+			-- (a phone with no lock-on sends none; a mouse on the sky or the floor beside them),
+			-- it goes to the nearest foe ahead in reach
+			local function smartAim(range: number, radius: number): Vector3
+				local p = aimPoint(aim, pos, look, range)
+				local best, bd = nil, math.huge
+				for _, m in hittable() do
+					local mp = monsterPos(m)
+					if mp and not (m.rival and m.player == player) then
+						local near = Vector3.new(mp.X - p.X, 0, mp.Z - p.Z).Magnitude
+						if near < math.max(4, radius * 0.8) then
+							return p
+						end
+						local off = Vector3.new(mp.X - pos.X, 0, mp.Z - pos.Z)
+						local d = off.Magnitude
+						if d <= range + 4 and (d < 4 or look:Dot(off.Unit) > 0.2) and near < bd then
+							best, bd = mp, near
+						end
+					end
+				end
+				return if best then Vector3.new(best.X, pos.Y, best.Z) else p
+			end
 			local function centerOf(): Vector3
 				if ab.center == "aim" then
-					return aimPoint(aim, pos, look, ab.range or 40)
+					return smartAim(ab.range or 40, ab.radius or 10)
 				elseif ab.center == "front" then
 					return pos + look * (ab.range or 8)
 				elseif ab.center == "target" then
@@ -2599,6 +2651,10 @@ function HunterLive.install(S)
 						for _, p in playersIn(center, ab.radius or 10) do
 							healPlayer(p, ab.heal)
 							table.insert(healed, v3t(p.root.Position))
+						end
+						for _, r in npcAlliesIn(center, ab.radius or 10) do
+							healNpc(r, ab.heal)
+							table.insert(healed, v3t(r.model.PrimaryPart.Position))
 						end
 						msg.healed = healed
 					end
@@ -2811,6 +2867,14 @@ function HunterLive.install(S)
 								addGuard(p.player, ab.guard, ab.tick + 0.4)
 							end
 						end
+						for _, r in npcAlliesIn(c, ab.radius) do
+							if ab.heal then
+								healNpc(r, ab.heal)
+							end
+							if ab.guard then
+								guardNpc(r, ab.guard, ab.tick + 0.4)
+							end
+						end
 					end
 					if ab.element == "holy" then
 						calmCivilians(c, ab.radius)
@@ -2829,6 +2893,15 @@ function HunterLive.install(S)
 					end
 					table.insert(spots, v3t(p.root.Position))
 				end
+				if ab.allies then
+					for _, r in npcAlliesIn(pos, ab.radius or 24) do
+						buffNpc(r, ab.buff, ab.duration)
+						if ab.guard then
+							guardNpc(r, ab.guard, ab.duration)
+						end
+						table.insert(spots, v3t(r.model.PrimaryPart.Position))
+					end
+				end
 				msg.allies = spots
 			elseif kind == "heal" or kind == "shield" then
 				local list = if kind == "heal" then playersIn(pos, ab.radius) else allies()
@@ -2841,6 +2914,34 @@ function HunterLive.install(S)
 						addGuard(p.player, ab.guard, ab.duration or 4)
 					end
 					table.insert(spots, v3t(p.root.Position))
+				end
+				-- (and the party's NPC Hunters in reach: a heal or a dome covers them too)
+				if kind == "heal" or ab.allies then
+					for _, r in npcAlliesIn(pos, ab.radius or 16) do
+						if ab.heal and not (kind == "heal" and ab.duration and not ab.guard) then
+							healNpc(r, ab.heal)
+						end
+						if ab.guard then
+							guardNpc(r, ab.guard, ab.duration or 4)
+						end
+						table.insert(spots, v3t(r.model.PrimaryPart.Position))
+					end
+				end
+				-- (a move that lifts the fallen: Hunters down in a Gate get up, and the party's)
+				if ab.revive then
+					local revived = 0
+					local inst = D and D.of and D.of(player)
+					if inst and D.downedNear and D.reviveBy then
+						for _, x in D.downedNear(inst, pos, ab.radius or 30) do
+							if D.reviveBy(x.player, player.Name, 0.5, player) then
+								revived += 1
+							end
+						end
+					end
+					if Npcs.reviveAllies then
+						revived += Npcs.reviveAllies(pos, ab.radius or 30, 0.5)
+					end
+					msg.revived = if revived > 0 then revived else nil
 				end
 				msg.healed = if kind == "heal" then spots else nil
 				msg.allies = spots
@@ -2863,8 +2964,12 @@ function HunterLive.install(S)
 							id = ab.id, owner = player, untilT = now + ab.duration, nextT = now, tick = ab.tick or 1,
 							step = function()
 								local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-								for _, p in playersIn(if r2 then r2.Position else pos, ab.radius) do
+								local at2 = if r2 then r2.Position else pos
+								for _, p in playersIn(at2, ab.radius) do
 									healPlayer(p, ab.heal)
+								end
+								for _, r in npcAlliesIn(at2, ab.radius) do
+									healNpc(r, ab.heal)
 								end
 							end,
 						})
@@ -2958,6 +3063,9 @@ function HunterLive.install(S)
 						for _, p in playersIn(self.pos, ab.radius or 16) do
 							healPlayer(p, ab.heal)
 						end
+						for _, r in npcAlliesIn(self.pos, ab.radius or 16) do
+							healNpc(r, ab.heal)
+						end
 					end
 					if moved or hit then
 						fx("abilityTick", { ability = ab.id, player = player.UserId, at = v3t(self.pos), to = hit, hit = hit ~= nil, floor = msg.floor, style = cfg.style })
@@ -2975,7 +3083,7 @@ function HunterLive.install(S)
 		if cast > 0 then
 			local r0 = (ch :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
 			local p0 = if r0 then r0.Position else Vector3.zero
-			fx("abilityCast", { ability = ab.id, element = ab.element, tier = ab.tier, slot = slot, player = player.UserId, at = v3t(p0), cast = cast, floor = math.floor((p0.Y - 3) * 100) / 100 })
+			fx("abilityCast", { ability = ab.id, element = ab.element, tier = ab.tier, slot = slot, player = player.UserId, at = v3t(p0), cast = cast, floor = math.floor((p0.Y - 3) * 100) / 100, awakened = if ab.evolved then true else nil })
 			task.delay(cast, perform)
 		else
 			perform()

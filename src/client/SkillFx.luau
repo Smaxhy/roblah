@@ -83,13 +83,15 @@ local palettes: { [string]: any } = {}
 local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
-function SkillFx.palette(element: string?): any
+-- (awakened: the move's awakened mode, mastery V, in Abilities.AWAKENED's other colours)
+function SkillFx.palette(element: string?, awakened: boolean?): any
 	local id = if element and Abilities.ELEMENTS[element] then element else "mana"
-	local p = palettes[id]
+	local key = if awakened then id .. "#aw" else id
+	local p = palettes[key]
 	if not p then
-		local e = Abilities.ELEMENTS[id]
-		p = { core = rgb(e.core), glow = rgb(e.glow), dark = rgb(e.dark) }
-		palettes[id] = p
+		local e = (if awakened then Abilities.AWAKENED[id] else nil) or Abilities.ELEMENTS[id]
+		p = { core = rgb(e.core), glow = rgb(e.glow), dark = rgb(e.dark), awakened = awakened == true }
+		palettes[key] = p
 	end
 	return p
 end
@@ -706,7 +708,8 @@ local function info(d: any): any
 		dir = dir,
 		right = dir:Cross(Vector3.yAxis),
 		floor = floor,
-		pal = SkillFx.palette(d.element or (Abilities.byId[d.ability] and Abilities.byId[d.ability].element)),
+		pal = SkillFx.palette(d.element or (Abilities.byId[d.ability] and Abilities.byId[d.ability].element), d.awakened == true),
+		awakened = d.awakened == true,
 		def = Abilities.byId[d.ability] or {},
 		radius = d.radius or 12,
 		range = d.range or 30,
@@ -720,7 +723,7 @@ local function info(d: any): any
 	I.slot = d.slot or I.def.slot
 	I.beats, I.decals, I.cine = 0, 0, false
 	-- (vfx layers) its recipe: the layers it's drawn in, phase by phase (client/FxRecipes)
-	I.recipe = FxRecipes.resolve(if I.def.id then I.def else { shape = d.shape, element = I.el, tier = I.tier })
+	I.recipe = FxRecipes.resolve(if I.def.id then I.def else { shape = d.shape, element = I.el, tier = I.tier, slot = I.slot }, if I.awakened then "awakened" else nil)
 	I.targets = {}
 	for _, t in d.targets or {} do
 		table.insert(I.targets, v3(t))

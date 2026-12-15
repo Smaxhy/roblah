@@ -53,7 +53,7 @@ h.onError = function(e)
 end
 
 -- ══ THE RECIPES ══════════════════════════════════════════════════════════════════════
-local bad, phone, big, unknown, scale = {}, {}, {}, {}, {}
+local bad, phone, big, unknown, scale, ults, awake = {}, {}, {}, {}, {}, {}, {}
 local byTier = { {}, {}, {}, {}, {}, {} }
 for _, ab in Abilities.list do
 	local r = FxRecipes.resolve(ab)
@@ -62,9 +62,10 @@ for _, ab in Abilities.list do
 			unknown[L.kind] = true
 		end
 	end
+	local cap = if ab.slot == "G" then FxRecipes.MAX_LAYERS_ULT else FxRecipes.MAX_LAYERS
 	for _, q in { "base", "high" } do
 		local list = FxRecipes.forTier(r, q)
-		if #list < FxRecipes.MIN_LAYERS or FxRecipes.phasesOf(list) < FxRecipes.MIN_PHASES or #list > FxRecipes.MAX_LAYERS then
+		if #list < FxRecipes.MIN_LAYERS or FxRecipes.phasesOf(list) < FxRecipes.MIN_PHASES or #list > cap then
 			table.insert(bad, string.format("%s %s: %d layers, %d phases", ab.id, q, #list, FxRecipes.phasesOf(list)))
 		end
 	end
@@ -72,8 +73,25 @@ for _, ab in Abilities.list do
 	if #low < FxRecipes.PHONE_MIN or FxRecipes.phasesOf(low) < 3 then
 		table.insert(phone, string.format("%s: %d layers, %d phases", ab.id, #low, FxRecipes.phasesOf(low)))
 	end
-	if (ab.tier >= 6 or ab.slot == "G" or ab.monarch) and (#FxRecipes.forTier(r, "high") < 8 or #FxRecipes.forTier(r, "high") > 12) then
-		table.insert(big, ab.id .. " " .. #FxRecipes.forTier(r, "high"))
+	local hi = FxRecipes.forTier(r, "high")
+	if ab.slot == "G" then
+		-- (an ultimate: its own four acts, gather, go off, land with a quake, linger)
+		local quake = false
+		for _, L in r.layers do
+			if L.kind == "hitFlash" and L.cue and L.cue.quake and L.cue.cinematic then
+				quake = true
+			end
+		end
+		if #hi < FxRecipes.ULT_MIN_LAYERS or #hi > FxRecipes.MAX_LAYERS_ULT or FxRecipes.phasesOf(hi) < FxRecipes.ULT_MIN_PHASES or not quake then
+			table.insert(ults, string.format("%s %d layers, %d phases, quake %s", ab.id, #hi, FxRecipes.phasesOf(hi), tostring(quake)))
+		end
+	elseif (ab.tier >= 6 or ab.monarch) and (#hi < 8 or #hi > 12) then
+		table.insert(big, ab.id .. " " .. #hi)
+	end
+	-- (its awakened mode, mastery V: more layers, its own look)
+	local aw = FxRecipes.resolve(ab, "awakened")
+	if not aw.awakened or aw.count <= r.count and r.count < FxRecipes.MAX_LAYERS_ULT or aw.count > FxRecipes.MAX_LAYERS_ULT then
+		table.insert(awake, string.format("%s %d -> %d", ab.id, r.count, aw.count))
 	end
 	table.insert(byTier[ab.tier], #FxRecipes.forTier(r, "high"))
 	-- (the same move a tier up never has fewer)
@@ -96,7 +114,20 @@ end
 check(#names == 0, "every layer in every recipe is one the composer draws", table.concat(names, ", "))
 check(#bad == 0, string.format("every move (%d) resolves to %d-%d layers across at least %d phases on a PC (base and high)", #Abilities.list, FxRecipes.MIN_LAYERS, FxRecipes.MAX_LAYERS, FxRecipes.MIN_PHASES), bad[1])
 check(#phone == 0, string.format("on a phone every move keeps at least %d layers across 3 phases", FxRecipes.PHONE_MIN), phone[1])
-check(#big == 0, "S-rank moves, ultimates and Monarchs' moves have 8 to 12 layers", big[1])
+check(#big == 0, "S-rank moves and Monarchs' moves have 8 to 12 layers", big[1])
+check(#ults == 0, string.format("every ultimate (G) is drawn big: %d-%d layers over at least %d phases, the screen quakes and the cinematic plays", FxRecipes.ULT_MIN_LAYERS, FxRecipes.MAX_LAYERS_ULT, FxRecipes.ULT_MIN_PHASES), ults[1])
+check(#awake == 0, "every move's awakened mode (mastery V) is drawn with more layers than the move as written", awake[1])
+do
+	-- (and in other colours: no element's awakened palette is its plain one)
+	local same = {}
+	for el, E in Abilities.ELEMENTS do
+		local A = Abilities.AWAKENED[el]
+		if not A or (A.core[1] == E.core[1] and A.core[2] == E.core[2] and A.core[3] == E.core[3]) then
+			table.insert(same, el)
+		end
+	end
+	check(#same == 0, "every element's awakened mode has a palette of its own", table.concat(same, ", "))
+end
 check(#scale == 0, "a move a tier higher never has fewer layers", scale[1])
 local avgs, rising = {}, true
 for t = 1, 6 do

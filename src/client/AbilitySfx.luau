@@ -347,6 +347,17 @@ local HIT = { "ab.hit.light", "ab.hit", "ab.hit.heavy" }
 local function bigOf(tier: number, slot: string?): boolean
 	return tier >= 6 or slot == "G"
 end
+-- an ULTIMATE's own voice, by class: the stinger at the class's own pitch and one more sound on
+-- top of it as it goes off, and a boom where it lands at every rank (an S-rank's bass drop
+-- below it), so a Tanker's quake, a Mage's falling star and a Healer's choir don't sound alike
+AbilitySfx.ULT_VOICE = {
+	fighter = { pitch = 0.86, extra = { "ab.release.heavy", 0.75, 0.9, 0.05 } },
+	mage = { pitch = 1.14, extra = { "ab.charge.big", 0.55, 1.25, 0 } },
+	assassin = { pitch = 1.28, extra = { "ab.whoosh.big", 0.7, 1.3, 0.03 } },
+	tanker = { pitch = 0.72, extra = { "ab.crack", 0.85, 0.8, 0.06 } },
+	ranger = { pitch = 1.04, extra = { "ab.whoosh.big", 0.7, 0.95, 0.08 } },
+	healer = { pitch = 1.2, extra = { "ab.charge", 0.6, 1.35, 0 } },
+}
 
 -- the raw layers of a beat (with "@shape", "#hit" and "#boom" still in them)
 local function rawBeat(ab: any, beat: string, o: any?): { any }
@@ -412,8 +423,13 @@ local function rawBeat(ab: any, beat: string, o: any?): { any }
 			table.insert(out, { FLOURISH[o.category or "blade"] or "ab.flourish.blade", 0.85, 1, 0.02 })
 		end
 		if big then
-			-- (the cinematic stinger: its caster hears it everywhere)
-			table.insert(out, { "ab.ult.stinger", 0.85, 1, 0, nil, "flat" })
+			-- (the cinematic stinger: its caster hears it everywhere; an ultimate's at its class's
+			-- pitch, with its class's own sound on top)
+			local voice = slot == "G" and ab and AbilitySfx.ULT_VOICE[ab.class or ""]
+			table.insert(out, { "ab.ult.stinger", 0.85, if voice then voice.pitch else 1, 0, nil, "flat" })
+			if voice then
+				table.insert(out, table.clone(voice.extra))
+			end
 		end
 	elseif beat == "impact" then
 		if sig and sig.impact then
@@ -435,6 +451,10 @@ local function rawBeat(ab: any, beat: string, o: any?): { any }
 		end
 		if ab and ab.aerial then
 			table.insert(out, { "ab.aerial", 0.9 })
+		end
+		if tier < 6 and slot == "G" then
+			-- (every ultimate lands with a boom, whatever its rank)
+			table.insert(out, { "ab.bassdrop", 0.55, 1.15, 0.02, nil, "bass" })
 		end
 		if tier >= 6 then
 			table.insert(out, { "ab.bassdrop", 0.8, 1, 0.02, nil, "bass" })

@@ -278,6 +278,32 @@ check(eImp["ab.hit.light"] and cImp["ab.hit"] and sImp["ab.hit.heavy"], "impacts
 check(sImp["ab.bassdrop"] and not cImp["ab.bassdrop"], "an S-rank's landing drops the bass, a C-rank's doesn't")
 local ultRel = names(AbilitySfx.cue({ id = "t8", element = "holy", shape = "nova", kind = "aoe", tier = 4, slot = "G" }, "release"))
 check(ultRel["ab.ult.stinger"], "an ultimate rings the cinematic stinger")
+do
+	-- (every class's ultimate has a voice of its own: the stinger's pitch and a sound on top,
+	-- and a boom where it lands at every rank)
+	local seen, clash, quiet = {}, {}, {}
+	for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+		local rel = AbilitySfx.cue({ id = "tu_" .. class, class = class, element = "physical", shape = "nova", kind = "aoe", tier = 2, slot = "G" }, "release")
+		local sig = ""
+		for _, l in rel do
+			if l[1] == "ab.ult.stinger" then
+				sig ..= string.format("%.2f", l[3] or 1)
+			end
+		end
+		local extra = AbilitySfx.ULT_VOICE[class] and AbilitySfx.ULT_VOICE[class].extra[1] or "?"
+		sig ..= "/" .. extra
+		if seen[sig] then
+			table.insert(clash, class .. "=" .. seen[sig])
+		end
+		seen[sig] = class
+		local imp = names(AbilitySfx.cue({ id = "tui_" .. class, class = class, element = "physical", shape = "nova", kind = "aoe", tier = 2, slot = "G" }, "impact"))
+		if not imp["ab.bassdrop"] then
+			table.insert(quiet, class)
+		end
+	end
+	check(#clash == 0, "every class's ultimate sounds its own (the stinger's pitch, a sound of its own on top)", table.concat(clash, ", "))
+	check(#quiet == 0, "an ultimate lands with a boom at every rank", table.concat(quiet, ", "))
+end
 local blastImp = names(AbilitySfx.cue({ id = "t9", element = "fire", shape = "eruption", kind = "aoe", tier = 6 }, "impact"))
 check(blastImp["ab.boom.big"] and blastImp["ab.crack"], "an S-rank eruption: the big explosion, the ground cracking")
 local slamImp = names(AbilitySfx.cue({ id = "t10", element = "earth", shape = "leap", kind = "dash", tier = 3 }, "impact"))

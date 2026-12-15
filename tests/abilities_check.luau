@@ -129,7 +129,39 @@ for _, class in Abilities.CLASSES do
 	end
 	check(#gaps == 0, class .. " has a signature move for every slot", table.concat(gaps, ","))
 	local fresh = Abilities.resolveBar(class, nil, {}, 1)
-	check(fresh.Q ~= nil and fresh.E ~= nil and fresh.R ~= nil and fresh.T ~= nil and fresh.G == nil, class .. ": a new E-rank Hunter fills Q E R T with no skills (no ultimate yet)")
+	check(fresh.Q ~= nil and fresh.E ~= nil and fresh.R ~= nil and fresh.T ~= nil and fresh.G ~= nil, class .. ": a new E-rank Hunter fills Q E R T G with no skills (an ultimate from E-rank on)")
+	-- (the user: "every class gets new moves at every rank E through S, including an ULTIMATE
+	-- per class per rank") three of the class's own at every rank, one an ultimate, needing no
+	-- skill: a rank up always opens something new
+	local perTier, ultTier = {}, {}
+	for _, ab in Abilities.list do
+		if ab.class == class and ab.rankMove then
+			perTier[ab.tier] = (perTier[ab.tier] or 0) + 1
+			if ab.slot == "G" then
+				ultTier[ab.tier] = (ultTier[ab.tier] or 0) + 1
+			end
+		end
+	end
+	local short = {}
+	for t = 1, 6 do
+		if (perTier[t] or 0) < 3 or (ultTier[t] or 0) < 1 then
+			table.insert(short, Abilities.TIER_LETTER[t])
+		end
+		-- (and each opens with the rank alone)
+		local opened = 0
+		for _, ab in Abilities.list do
+			if ab.class == class and ab.rankMove and ab.tier == t and Abilities.usable(ab, class, {}, t) and not Abilities.usable(ab, class, {}, t - 1) then
+				opened += 1
+			end
+		end
+		if t > 1 and opened < 3 then
+			table.insert(short, Abilities.TIER_LETTER[t] .. "(rank)")
+		end
+	end
+	check(#short == 0, class .. ": three new moves at every rank E to S, an ultimate among them, opened by the rank alone", table.concat(short, ","))
+	local ultBar = Abilities.resolveBar(class, nil, {}, 6)
+	local ultAb = ultBar.G and Abilities.byId[ultBar.G]
+	check(ultAb ~= nil and ultAb.tier == 6, class .. ": an S-rank Hunter with no skills gets an S-rank ultimate on G", ultBar.G)
 	-- with everything learned at S-rank, the bar takes S moves where there are some
 	local all = {}
 	for id, def in Skills.traits do

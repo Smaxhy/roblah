@@ -14,7 +14,8 @@
 	Pure data and a resolver (no instances): client/FxLayers draws a recipe; the tests and
 	tools/vfx/layer_audit.luau read it.
 
-		FxRecipes.resolve(ab)                 -> recipe { layers = { layer }, count, phases, family, ... }
+		FxRecipes.resolve(ab, mode?)          -> recipe { layers = { layer }, count, phases, family, ... }
+		                                         (mode "awakened": the move's awakened mode)
 		FxRecipes.forTier(recipe, quality)    -> the layers drawn on "low" (a phone), "base" or "high"
 		FxRecipes.swing(style, o)             -> a weapon blow's recipe (o: heavy, fin, stars, enchanted)
 		FxRecipes.KINDS[kind]                 -> a kind's defaults (role, phase, anchor, pri, min, cost)
@@ -41,7 +42,9 @@
 	reaches its ribbon, the glow shell, the shape family's own layer, the element's release or
 	travel flourish, the family's second (debris and dust where it hits), and an instant move
 	last a snap of gather. E 7-8, D 8-9, C 9-10, B 10-11, A 11-12, S 12, never over 12; an
-	ultimate (G) or a Monarch's move below S gets one or two more. A phone keeps the layers
+	ultimate (G) or a Monarch's move below S gets one or two more, and then an ultimate its own
+	four acts (up to 16 layers: gather, go off, land with a quake, linger); an awakened move
+	(mastery V) its own new look on top (up to 16 too). A phone keeps the layers
 	marked for it (at least 3 everywhere) and drops the rest first.
 ]]
 
@@ -50,6 +53,12 @@ local FxRecipes = {}
 FxRecipes.PHASES = { "windup", "release", "travel", "impact", "linger" }
 FxRecipes.QUALITY = { low = 1, base = 2, high = 3 }
 FxRecipes.MAX_LAYERS = 12
+-- an ULTIMATE (G) is the class's big moment and an AWAKENED move (mastery V) a new mode of the
+-- move: both draw past the usual cap, in at least four phases (see "the ultimate" and "the
+-- awakened mode" in FxRecipes.resolve)
+FxRecipes.MAX_LAYERS_ULT = 16
+FxRecipes.ULT_MIN_LAYERS = 13
+FxRecipes.ULT_MIN_PHASES = 4
 FxRecipes.MIN_LAYERS = 5
 FxRecipes.MIN_PHASES = 3
 FxRecipes.PHONE_MIN = 3
@@ -214,8 +223,10 @@ FxRecipes.LADDER = { "base (7, and a cast's gather)", "ribbon or glow shell", "g
 
 -- ── a move's recipe ──
 local cache: { [string]: any } = {}
-function FxRecipes.resolve(ab: any): any
-	local key = if type(ab) == "table" and ab.id then ab.id else nil
+-- mode: nil (the move as written) or "awakened" (its awakened mode, mastery V: a new look)
+function FxRecipes.resolve(ab: any, mode: string?): any
+	local awakened = mode == "awakened" or (type(ab) == "table" and ab.evolved == true)
+	local key = if type(ab) == "table" and ab.id then ab.id .. (if awakened then "#aw" else "") else nil
 	if key and cache[key] then
 		return cache[key]
 	end
@@ -296,6 +307,68 @@ function FxRecipes.resolve(ab: any): any
 			add(x[1], x[2])
 		end
 	end
+	-- ── the ultimate: the class's big moment, in four acts. It GATHERS (the body glows, a pillar
+	-- of light climbs round the caster, the mark on the ground opens), it GOES OFF (a crown of
+	-- light, a pulse shell), it LANDS (a column where it hits, three rings, debris, the screen
+	-- quakes and the cinematic plays) and it LINGERS (an aura fading, embers) ──
+	local cap = FxRecipes.MAX_LAYERS
+	if ult or awakened then
+		cap = FxRecipes.MAX_LAYERS_ULT
+	end
+	local function more(list: { any })
+		local have2 = {}
+		for _, l in L do
+			have2[l.kind] = true
+		end
+		for _, x in list do
+			if #L >= cap then
+				break
+			end
+			if not have2[x[1]] then
+				have2[x[1]] = true
+				add(x[1], x[2])
+			end
+		end
+	end
+	if ult then
+		more({
+			{ "bodyGlow", { phase = "windup", dur = math.max(0.6, cast + 0.3), ult = true } },
+			{ "risingLight", { phase = "windup", dur = math.max(0.7, cast + 0.4), scale = 1.3, ult = true } },
+			{ "skyMark", { phase = "windup", ult = true } },
+			{ "crown", { phase = "release", scale = 1.2, ult = true } },
+			{ "pulseShell", { phase = "release", ult = true } },
+			{ "beacon", { phase = "impact", scale = 1.4, pri = 2, ult = true } },
+			{ "debris", { phase = "impact", ult = true } },
+			{ "fadingAura", { phase = "linger", ult = true } },
+			{ "embers", { phase = "linger" } },
+		})
+	end
+	-- ── the awakened mode (mastery V): the move's new form. Another palette (the client's
+	-- Abilities.AWAKENED colours), afterimages of the caster, a crown, a pulse, three rings and a
+	-- glow that stays: it reads as a different move at a glance ──
+	if awakened then
+		more({
+			{ "afterimage", { phase = "release", awakened = true } },
+			{ "crown", { phase = "release", awakened = true } },
+			{ "pulseShell", { phase = "release", awakened = true } },
+			{ "bodyGlow", { phase = "windup", awakened = true } },
+			{ "beacon", { phase = "impact", awakened = true } },
+			{ "embers", { phase = "linger", awakened = true } },
+			{ "fadingAura", { phase = "linger", awakened = true } },
+		})
+	end
+	if ult or awakened then
+		for _, l in L do
+			if l.kind == "hitFlash" then
+				l.cue = { shake = true, hitstop = true, cinematic = l.cue.cinematic or ult, quake = ult or nil, awakened = awakened or nil }
+			elseif l.kind == "shockwave" then
+				l.rings = 3
+				l.dust = true
+			elseif l.kind == "glyph" then
+				l.front, l.closing = true, true
+			end
+		end
+	end
 	-- a move that flies or reaches has a travel phase; one that doesn't puts its travel layers
 	-- along the line at the release
 	if not fam.travels then
@@ -315,7 +388,7 @@ function FxRecipes.resolve(ab: any): any
 		end
 	end
 	local recipe = {
-		id = def.id, element = el, family = famName, shape = def.shape, tier = tier, ult = ult, monarch = monarch, cast = cast,
+		id = def.id, element = el, family = famName, shape = def.shape, tier = tier, ult = ult, monarch = monarch, cast = cast, awakened = awakened,
 		-- (centred on the caster: its own say where it has one, an eruption or implosion lands
 		-- where it's aimed)
 		travels = fam.travels == true, self = if def.center ~= nil then def.center == "self" else fam.self == true,

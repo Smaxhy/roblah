@@ -935,8 +935,14 @@ KIND.hitFlash = function(M, L, at, k)
 	CombatFx.light(at, core, 4 + M.tier, 6, 12 + M.tier * 2, 0.32)
 	local cue = L.cue or {}
 	if M.landed <= 1 then
-		if cue.shake and ctx.shake then
-			pcall(ctx.shake, at, 0.6 + M.tier * 0.35, 40 + M.tier * 12)
+		if cue.quake and ctx.shake then
+			-- (an ultimate: the screen quakes, and an aftershock rolls after it)
+			pcall(ctx.shake, at, 2.2 + M.tier * 0.5, 90 + M.tier * 15)
+			defer(M, 0.28, function()
+				pcall(ctx.shake, at, 1.1 + M.tier * 0.25, 70 + M.tier * 10)
+			end)
+		elseif cue.shake and ctx.shake then
+			pcall(ctx.shake, at, 0.6 + M.tier * 0.35 + (if cue.awakened then 0.6 else 0), 40 + M.tier * 12)
 		end
 		if cue.hitstop and M.me then
 			pcall(CombatFx.hitstop, CombatFx.hitstopFor(0.8 + M.tier * 0.3))
