@@ -275,6 +275,13 @@ function WorldTravel.install(L: any): any
 			end
 			life.money -= fare
 			last[player] = os.clock()
+			-- (the life remembers going abroad: Events/Work_Cards)
+			pcall(function()
+				local d = sim:districtDef(life)
+				if not city.special and city.country ~= ((d and d.country) or homeCountry) then
+					life.flags.travel_abroad = true
+				end
+			end)
 			local toast = if city.special then ("The relief boat lands you on " .. city.name .. ".") else string.format("Welcome to %s.%s", city.name, if fare > 0 then ("  Fare: " .. Kit.cash(S, fare) .. ".") else "")
 			return { ok = true, moved = true, city = city.name, toast = toast, travel = T.list(player) }
 		end
