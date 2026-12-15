@@ -22,8 +22,12 @@
 	    card (Games/BitLeveling/Events/Trials), whose sealed Gate is walked for real; clearing
 	    it (gateEnd, or the card's own win flag up_won_<tier>) upgrades the class
 
+	  - the UPGRADED FORM (an upgraded Hunter's awakened mode, Ladder.FORM): Z, for a while every
+	    blow and move hits harder (U.formOf; the character's UpForm attribute while it lasts)
+
 	Handlers: hwLadder -> { ok, ladder = view }, hwUpTrial -> { ok, toast } (the card comes with
-	the life). The client is told { ladder = view } whenever it changes.
+	the life), hwForm -> { ok, toast, time }. The client is told { ladder = view } whenever its
+	ready state turns.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -102,6 +106,15 @@ function Upgrades.install(L: any): any
 		end
 		return set
 	end
+	-- the upgraded form (an upgraded Hunter's awakened mode, Ladder.FORM): { untilT, tier, ready }
+	local forms: { [any]: any } = {}
+	function U.formOf(session: any): number?
+		local f = forms[session]
+		if f and os.clock() < f.untilT then
+			return Ladder.FORM.power[f.tier]
+		end
+		return nil
+	end
 	-- a move as this Hunter casts it (after the stars and mastery: Progress.moveFor)
 	function U.move(session: any, ab: any): any
 		local t = U.tierOf(session)
@@ -110,7 +123,16 @@ function Upgrades.install(L: any): any
 		if t <= 0 and mastery < Ladder.UNBOUND.rank then
 			return ab
 		end
-		return Ladder.transform(ab, t, mastery, monarchWord(session))
+		local v = Ladder.transform(ab, t, mastery, monarchWord(session))
+		local form = U.formOf(session)
+		if form and type(v.mult) == "number" then
+			if v == ab then
+				v = table.clone(ab)
+			end
+			v.mult = math.floor(v.mult * form * 10000 + 0.5) / 10000
+			v.form = true
+		end
+		return v
 	end
 	-- the name a slot shows (the bar's attributes, the HUD)
 	function U.nameOf(session: any, ab: any): string
@@ -120,11 +142,18 @@ function Upgrades.install(L: any): any
 		return Ladder.nameAt(ab.name, t, mastery >= Ladder.UNBOUND.rank, monarchWord(session))
 	end
 	function U.body(session: any): any
-		return Ladder.body(U.tierOf(session))
+		local b = Ladder.body(U.tierOf(session))
+		local form = U.formOf(session)
+		if form then
+			b = table.clone(b)
+			b.attack = (b.attack or 1) * form
+		end
+		return b
 	end
 
 	-- ── movement (client/Movement reads the attributes) ──
 	local mounted: { [Player]: number } = {}
+	local lastSaid: { [Player]: string } = {}
 	function U.inGate(player: Player): boolean
 		local ch = player.Character
 		return ch ~= nil and (ch:GetAttribute("InGate") == true or (L.inGate ~= nil and L.inGate(player) == true))
@@ -274,6 +303,12 @@ function Upgrades.install(L: any): any
 			Prog.after(player, session)
 		end
 		U.move_attrs(player, session)
+		-- (the UPGRADE prompt: the client hears when the ladder's ready state turns)
+		local said = (if v.ready then "ready" else "no") .. ":" .. tostring(v.next) .. ":" .. tostring(v.tier)
+		if lastSaid[player] ~= said then
+			lastSaid[player] = said
+			tell(player, session)
+		end
 	end
 
 	-- a class upgraded: the record, the body, the moves, said and shown
@@ -363,6 +398,43 @@ function Upgrades.install(L: any): any
 		return { ok = true, ladder = v, toast = string.format("The %s trial's card is waiting in your life.", v.nextMark or "next") }
 	end
 
+	-- the upgraded form: Z (client/Movement). Needs a class upgrade; lasts Ladder.FORM.time,
+	-- rests Ladder.FORM.cd. The character's UpForm attribute says so while it lasts (the look).
+	function handlers.hwForm(player, session)
+		local t = U.tierOf(session)
+		if t <= 0 then
+			return { ok = false, error = "The upgraded form comes with your first class upgrade (S+)." }
+		end
+		local ch = player.Character
+		if not ch or not ch:GetAttribute("HunterLive") then
+			return { ok = false, error = "Use it in the city or a Gate." }
+		end
+		local now = os.clock()
+		local f = forms[session]
+		if f and now < (f.ready or 0) then
+			return { ok = false, error = string.format("Your upgraded form comes back in %d s.", math.ceil(f.ready - now)) }
+		end
+		local time = Ladder.FORM.time[t]
+		local untilT = now + time
+		forms[session] = { untilT = untilT, tier = t, ready = now + time + Ladder.FORM.cd }
+		ch:SetAttribute("UpForm", t)
+		task.delay(time + 0.05, function()
+			local cur = forms[session]
+			if cur and cur.untilT == untilT then
+				local ch2 = player.Character
+				if ch2 then
+					ch2:SetAttribute("UpForm", nil)
+				end
+			end
+		end)
+		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and L.fx then
+			local s = Sub.byId[U.subOf(session) or ""]
+			pcall(L.fx, "upForm", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, tier = t, time = time, element = s and s.element or nil })
+		end
+		return { ok = true, toast = string.format("%s FORM: every blow %d%% harder for %d s.", Ladder.TIERS[t].mark, math.floor((Ladder.FORM.power[t] - 1) * 100 + 0.5), time), time = time }
+	end
+
 	-- the constellation's own handlers (server/HunterLive/Progress), with the ladder after each:
 	-- a subclass is chosen only after the Hunter licence; a change can make the trial ready
 	for _, name in { "hwProg", "hwProgChart", "hwProgAscend", "hwProgRelease" } do
@@ -388,6 +460,26 @@ function Upgrades.install(L: any): any
 
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		mounted[player] = nil
+		lastSaid[player] = nil
+		local session = S.sessions and S.sessions[player]
+		if session then
+			forms[session] = nil
+		end
+	end)
+	-- (every two seconds: a Gate walked into grounds the flyer, walking out lets them fly again,
+	-- and a new character gets its attributes)
+	pcall(function()
+		local acc = 0
+		game:GetService("RunService").Heartbeat:Connect(function(dt: number)
+			acc += dt or 0
+			if acc < 2 then
+				return
+			end
+			acc = 0
+			for player, session in S.sessions or {} do
+				pcall(U.move_attrs, player, session)
+			end
+		end)
 	end)
 	return U
 end

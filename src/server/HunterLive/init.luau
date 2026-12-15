@@ -2725,6 +2725,8 @@ function HunterLive.install(S)
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
 				awakened = if ab.evolved then true else nil,
+				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
+				up = ab.up, unbound = ab.unbound, form = ab.form,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
 				if amount > 0 then
@@ -3524,6 +3526,32 @@ function HunterLive.install(S)
 				S.Health.ok("class upgrades")
 			else
 				S.Health.fail("class upgrades", err_)
+			end
+		end
+	end
+	-- the Hunter rankings: each country's strongest and the world's, players and NPC Hunters
+	-- (server/HunterLive/HunterRanks; a board at the Association HQ)
+	do
+		local ok_, err_ = pcall(function()
+			require(script:WaitForChild("HunterRanks")).install({
+				S = S,
+				sim = sim,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				classOf = classOf,
+				Up = Up,
+				Prog = Prog,
+				Map = Map,
+			})
+		end)
+		if not ok_ then
+			warn("[BitLeveling] the Hunter rankings failed to start: " .. tostring(err_))
+		end
+		if S.Health then
+			if ok_ then
+				S.Health.ok("hunter rankings")
+			else
+				S.Health.fail("hunter rankings", err_)
 			end
 		end
 	end
