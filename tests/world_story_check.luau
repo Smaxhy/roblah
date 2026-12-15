@@ -356,6 +356,108 @@ do
 	check(string.find(view, "(non-canon)", 1, true) ~= nil, "on the kept world line after the war year, an arc card says (non-canon)", view)
 end
 
+-- ══ 3. CATASTROPHES AND CALLS FROM ABROAD ═══════════════════════════════════
+print("== 3. catastrophes at home, and calls from abroad")
+do
+	local bad, n = {}, 0
+	for _, l in LETTERS do
+		for _, place in ws.FAR do
+			local id = "ws_far_" .. place .. "_" .. l
+			local e = byId[id]
+			n += 1
+			if not e then
+				table.insert(bad, id .. " missing")
+				continue
+			end
+			local c = e.choices[1]
+			if not (c.go and pack.bosses[c.battle] and pack.bosses[c.battle].enemy == "gate_" .. l and pack.storyDungeons[c.story] and c.lose.cause) then
+				table.insert(bad, id .. ": its raid")
+			end
+			if not (c.win.chronicle and c.win.addTrait and c.win.loot and c.win.schedule) then
+				table.insert(bad, id .. ": its spoils")
+			end
+		end
+		local b = byId["ws_cat_break_" .. l]
+		if not (b and b.choices[1].go and pack.bosses[b.choices[1].battle] and b.choices[1].halls[1] == "break_" .. l) then
+			table.insert(bad, "ws_cat_break_" .. l)
+		end
+	end
+	check(#bad == 0, string.format("%d calls from abroad (five far disasters at every rank), each a walked Gate of its own, and a Dungeon Break at home at every rank", n), list(bad))
+	local cats = 0
+	for _, id in { "ws_cat_quake", "ws_cat_storm", "ws_cat_flood", "ws_cat_fire", "ws_cat_break_all", "ws_cat_rebuild", "ws_cat_inquiry", "ws_far_appeal" } do
+		if byId[id] then
+			cats += 1
+		end
+	end
+	check(cats == 8, "city-scale disasters for everyone (a Gate quake, a mana storm, a Gate flood, the Ember Night, a Break), the rebuilding and the inquiry after")
+
+	-- the director calls a licensed Hunter abroad now and then
+	local calls, lives = 0, 0
+	for i = 1, 40 do
+		local life = hunter(5000 + i, 1 + (i % 6), 20, 4)
+		local st = ws.state(life)
+		ws.year(sim, life, sim.newReport())
+		st.isleY, st.crownY = nil, nil
+		lives += 1
+		for _ = 1, 20 do
+			nextYear(life)
+			if life.year == 12 then
+				nextYear(life)
+			end
+			for _, id in tick(life) do
+				if string.sub(id, 1, 7) == "ws_far_" then
+					calls += 1
+					life.history[id] = life.age
+				end
+			end
+		end
+	end
+	info(string.format("%d calls from abroad over 20 years for %d Hunters", calls, lives))
+	check(calls >= lives * 0.8 and calls <= lives * 4.5, "a Hunter is called abroad every few years, not every year")
+
+	-- answering: the country's thanks (house renown, the medal, the letter, the news, the server)
+	local life = hunter(5101, 5, 32, 9)
+	life.jr = life.jr or { c = { rep = 0 } }
+	life.jr.c = life.jr.c or { rep = 0 }
+	local rep0 = life.jr.c.rep or 0
+	local win = byId.ws_far_flood_a.choices[1].win
+	local report = sim.newReport()
+	sim:applyResult(life, win, report)
+	ws.postNews(sim, life)
+	check(life.flags.ws_far_flood_won and table.find(life.traits, "relic_ws_far_medal") ~= nil, "a disaster abroad won: the Far Medal")
+	check((life.jr.c.rep or 0) == rep0 + 6, "and renown for the family house", tostring(life.jr.c.rep))
+	local sched = false
+	for _, s in life.scheduled do
+		if s.event == "ws_far_flood_thanks" then
+			sched = true
+		end
+	end
+	check(sched, "and a letter of thanks from the country, two years on")
+	local said = false
+	for _, nw in HW.state(life).news do
+		if nw.tag == "world" and string.find(nw.text, "Seravan", 1, true) then
+			said = true
+		end
+	end
+	check(said, "the world news tells it")
+	local epi = ws.epilogue(sim, life)
+	check(epi[#epi] and string.find(epi[#epi], "crossed the sea", 1, true) ~= nil, "and the life's story remembers it")
+
+	-- a Break at home: a raid at the Break, its keeper at your rank
+	local h = hunter(5102, 2, 25, 9)
+	h.pending, h.queue = nil, { "ws_cat_break_d" }
+	sim:advance(h, sim.newReport())
+	sim:choose(h, 1)
+	local b = h.battle
+	check(b and b.stages and b.stages[1].kind == "break" and b.stages[#b.stages].boss == "ws_break_d", "a Dungeon Break at home is fought in the street, then its keeper")
+	Loader.finishBattle(sim, h)
+	-- and everyone else in it
+	local civ = sim:newLife({ seed = 5103 })
+	civ.age, civ.year = 30, 9
+	local r = play(civ, "ws_cat_break_all", 2)
+	check(r ~= nil, "someone who isn't a Hunter lives through the same Break")
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
