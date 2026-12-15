@@ -7,7 +7,7 @@
 		ws_gw_start_<rank>   your guild's rival wants your side of the river: stand with the
 		                     guild, try to make peace, or keep your head down
 		ws_gw_fight_<rank>   a year on, at a Gate: duel their hired ace, Nam Doha (a duel in
-		                     turns: stronger than you, and the duel can end your life), race them
+		                     turns: stronger than you, and losing can be the end of the life), race them
 		                     through the Gate (a raid), or report them
 		ws_gw_won_<rank> / ws_gw_lost_<rank>   how it ended (both are scheduled; the one that
 		                     fits what happened comes: ws_gw_ahead)
@@ -55,7 +55,7 @@ for r = 1, 6 do
 		text = "{gdRival} got to a Gate on your side of the river first, and their team won't let yours in. Their hired ace steps out in front: Nam Doha, a quiet Hunter with a long spear. They say Doha has never lost a duel. They say an S-rank tried once, and was carried home.",
 		when = { form = form, flags = { "licensed", "ws_gw_in" }, notFlags = NOT },
 		choices = {
-			{ label = "Duel their ace", hint = "Doha is stronger than you. This can end your life.",
+			{ label = "Duel their ace", hint = "Doha is stronger than you. Losing could be the end of this life.",
 				spar = { name = "Nam Doha", strength = 1.2, class = "fighter" },
 				clash = C.monster(r, 1.2, "Nam Doha"),
 				win = { setFlags = { "ws_gw_ahead", "ws_gw_duel_won" }, money = C.share(r, 0.5), charisma = 2, strength = 2, schedule = ends, log = "Doha's spear hit the ground. Doha looked at it for a long time, then bowed, and walked away. Their whole team followed." },
@@ -94,7 +94,7 @@ for r = 1, 6 do
 			text = "Three high-rank Hunters have gone missing this year, one of them an S-rank. The Association whispers a name: Seo Garam, the Grey Wind, who left the Association years ago and hunts Hunters now. Tonight, on your way home, the street lights go out one by one. Someone is standing at the end of the street.",
 			when = { form = form, flags = { "licensed" }, minAge = 20, minYear = 3, notFlags = NOT },
 			choices = {
-				{ label = "Fight", hint = "The Grey Wind is stronger than you. Much stronger. This can end your life.",
+				{ label = "Fight", hint = "The Grey Wind is stronger than you. Much stronger. Losing could be the end of this life.",
 					spar = { name = "Seo Garam, the Grey Wind", strength = 1.3, class = "assassin" },
 					clash = C.monster(r, 1.35, "the Grey Wind"),
 					win = { setFlags = { "ws_rogue_on", "ws_rogue_stopped" }, chronicle = "ws_rogue_stopped", money = C.share(r, 1.0), strength = 3, willpower = 3, log = "The Grey Wind went down on one knee, then tried to run, and couldn't. The Association's van came with its lights off. You sat on the kerb and shook for an hour." },
@@ -134,7 +134,7 @@ for r = 1, 6 do
 			text = "Someone has paid Maren Holt, the hired killer people call the Glass Needle, to come for you. You find out the way most people do: a needle of blue glass, stuck in your front door, with a card that says SOON.",
 			when = { form = form, flags = { "licensed" }, minAge = 22, minYear = 3, notFlags = NOT },
 			choices = {
-				{ label = "Hunt her first", hint = "She has killed A-ranks. She is stronger than you. This can end your life.",
+				{ label = "Hunt her first", hint = "She has killed A-ranks. She is stronger than you. Losing could be the end of this life.",
 					spar = { name = "Maren Holt, the Glass Needle", strength = 1.25, class = "assassin" },
 					clash = C.monster(r, 1.3, "the Glass Needle"),
 					win = { setFlags = { "ws_needle_caught" }, money = C.share(r, 0.8), agility = 3, log = "You found her on a rooftop at three in the morning, waiting for you. You were early. She wasn't ready." },
