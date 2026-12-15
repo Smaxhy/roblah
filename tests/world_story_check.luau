@@ -540,6 +540,210 @@ do
 	check(not sim:eligible(g, byId.ws_gw_won_c) and Engine.Conditions.check(byId.ws_gw_lost_c.when, g, pack, { noChance = true }), "and only the one that fits comes: reporting them loses the river")
 end
 
+-- ══ 5. THE YEAR'S STORIES, FAMILY, AND PEOPLE WHO ASK YOU ALONG ══════════════
+print("== 5. the year's stories, family that matters, and people who ask you along")
+do
+	-- an invitation for everyone who can ask, at every rank, and saying yes takes them in with you
+	local missing, noWith = {}, {}
+	for _, l in LETTERS do
+		for _, who in { "friend", "family", "mentor", "rival", "guild", "stranger" } do
+			local e = byId["ws_inv_" .. who .. "_" .. l]
+			if not e then
+				table.insert(missing, who .. "_" .. l)
+			elseif not (e.choices[1].go and e.choices[1].with and e.choices[1].battle) then
+				table.insert(noWith, e.id)
+			end
+		end
+	end
+	check(#missing == 0, "six kinds of people ask you along on raids, at every rank", list(missing))
+	check(#noWith == 0, "saying yes is a raid with them at your side (a walked Gate, with `with`)", list(noWith))
+
+	-- a friend who is a Hunter: the director asks on their behalf, now and then
+	local asked, total, byFriend = {}, 0, 0
+	for seed = 1, 10 do
+		local life = hunter(7000 + seed, 3, 27, 6)
+		local friend = sim:addRelation(life, { kind = "friend", age = { 27, 27 } })
+		friend.prof, friend.rank, friend.class, friend.bond = 1, 3, "fighter", 60
+		for _ = 1, 30 do
+			for _, id in tick(life) do
+				if string.sub(id, 1, 7) == "ws_inv_" then
+					total += 1
+					table.insert(asked, id)
+					if id == "ws_inv_friend_c" and life.ws.inviter == friend.id then
+						byFriend += 1
+					end
+				end
+			end
+			nextYear(life)
+		end
+	end
+	info(string.format("asked along %.1f times in 30 years (10 lives): %s", total / 10, list(asked, 6)))
+	check(total / 10 >= 3 and total / 10 <= 12, "a licensed Hunter is asked along every few years (not every year)", tostring(total / 10))
+	check(byFriend > 0 and byFriend < total, "by a friend who hunts, and by others", byFriend .. " of " .. total)
+
+	-- yes: the friend is in the fight beside you, and you're closer for it
+	life = hunter(7002, 3, 27, 6)
+	friend = sim:addRelation(life, { kind = "friend", age = { 27, 27 } })
+	friend.prof, friend.rank, friend.class, friend.bond = 1, 3, "fighter", 60
+	ws.state(life).inviter = friend.id
+	life.pending, life.queue = nil, { "ws_inv_friend_c" }
+	sim:advance(life, sim.newReport())
+	check(life.pending == "ws_inv_friend_c", "the invitation shows")
+	local text = sim:render(life, byId.ws_inv_friend_c.text)
+	check(string.find(text, friend.first, 1, true) ~= nil, "it names who asks", text)
+	sim:choose(life, 1)
+	local b = life.battle
+	local beside = false
+	for _, a in (b and b.allies) or {} do
+		if a.rel == friend.id then
+			beside = true
+		end
+	end
+	check(b ~= nil and beside, "going in makes a raid with " .. friend.first .. " among its allies (they walk the Gate with you)")
+	if life.battle then
+		Loader.finishBattle(sim, life)
+	end
+	check((friend.bond or 0) > 60, "and saying yes brings you closer", tostring(friend.bond))
+
+	-- no: it costs a little
+	local life2 = hunter(7003, 3, 27, 6)
+	local f2 = sim:addRelation(life2, { kind = "friend", age = { 27, 27 } })
+	f2.prof, f2.rank, f2.class, f2.bond = 1, 3, "fighter", 60
+	ws.state(life2).inviter = f2.id
+	play(life2, "ws_inv_friend_c", 2)
+	check(f2.bond < 60, "saying no costs a little", tostring(f2.bond))
+
+	-- a stranger: someone new, met at the Gate, who stays in your life
+	local life3 = hunter(7004, 4, 30, 7)
+	local before = #life3.relations
+	life3.pending, life3.queue = nil, { "ws_inv_stranger_b" }
+	sim:advance(life3, sim.newReport())
+	sim:choose(life3, 1)
+	local st = sim:relationById(life3, life3.ws.inviter)
+	local withThem = false
+	for _, a in (life3.battle and life3.battle.allies) or {} do
+		if st and a.rel == st.id then
+			withThem = true
+		end
+	end
+	check(#life3.relations == before + 1 and st and (st.rank or 0) > 0 and withThem, "a stranger who asks becomes someone you know, a Hunter, at your side in the raid")
+	if life3.battle then
+		Loader.finishBattle(sim, life3)
+	end
+
+	-- family that matters: a death in the family is mourned the next year, by name
+	local fl = hunter(7100, 2, 30, 8)
+	local mum = sim:addRelation(fl, { kind = "mother", age = { 58, 58 } })
+	tick(fl)
+	mum.alive = false
+	nextYear(fl)
+	local due = tick(fl)
+	check(table.find(due, "ws_fam_mourn") or table.find(due, "ws_fam_mourn_hunter"), "a death in the family is felt the next year (its own card)", list(due))
+	check(fl.ws.lost == mum.id and string.find(sim:render(fl, "{lost}"), mum.first, 1, true) ~= nil, "and it says who", sim:render(fl, "{lost}"))
+	local again = tick(fl)
+	check(not table.find(again, "ws_fam_mourn") and not table.find(again, "ws_fam_mourn_hunter"), "once for each of them")
+	local hunterMourn = byId.ws_fam_mourn_hunter
+	local relic = false
+	for _, c in hunterMourn.choices do
+		if c.result and c.result.addTrait == "relic_ws_heirloom" then
+			relic = true
+		end
+	end
+	check(relic, "a Hunter in the family leaves their weapon, if you'll carry it (an heirloom)")
+
+	-- family bonds move the life: someone close lifts you; a silence weighs on you
+	local warm = hunter(7200, 3, 30, 8)
+	local sis = sim:addRelation(warm, { kind = "sibling", age = { 28, 28 } })
+	sis.prof, sis.rank, sis.class, sis.bond = 1, 3, "fighter", 95
+	local wBefore = warm.stats.willpower + warm.stats.charisma
+	local lifted = false
+	for _ = 1, 8 do
+		local report = sim.newReport()
+		ws.year(sim, warm, report)
+		for _, e in report.entries do
+			if e.kind == "log" and string.find(tostring(e.text), sis.first, 1, true) then
+				lifted = true
+			end
+		end
+		nextYear(warm)
+	end
+	check(lifted and warm.stats.willpower + warm.stats.charisma > wBefore, "a close sibling who hunts lifts you (Willpower, Charisma) and trains with you", tostring(warm.stats.willpower + warm.stats.charisma - wBefore))
+	local coldLife = hunter(7300, 3, 30, 8)
+	local dad = sim:addRelation(coldLife, { kind = "father", age = { 60, 60 } })
+	dad.bond = 5
+	local cBefore = coldLife.stats.willpower + coldLife.stats.charisma
+	for _ = 1, 8 do
+		ws.year(sim, coldLife, sim.newReport())
+		nextYear(coldLife)
+	end
+	check(coldLife.stats.willpower + coldLife.stats.charisma < cBefore, "a father you don't talk to weighs on you", tostring(coldLife.stats.willpower + coldLife.stats.charisma - cBefore))
+
+	-- the family's own stories: asking for help, a will, a Gate with a sibling in it
+	local famIds = { "ws_fam_dinner", "ws_fam_old_licence", "ws_fam_sibling_wakes", "ws_fam_shop", "ws_fam_trapped", "ws_fam_will", "ws_fam_feud", "ws_fam_child_hunter", "ws_fam_reunion", "ws_fam_old_parent" }
+	local nofam = {}
+	for _, id in famIds do
+		if not (byId[id] and byId[id].weight > 0) then
+			table.insert(nofam, id)
+		end
+	end
+	check(#nofam == 0, "ten family stories come by themselves", list(nofam))
+	local tl = hunter(7400, 3, 30, 8)
+	sim:addRelation(tl, { kind = "sibling", age = { 26, 26 } })
+	local function siblings(l: any): number
+		local n = 0
+		for _, r in l.relations do
+			if r.kind == "sibling" and r.alive then
+				n += 1
+			end
+		end
+		return n
+	end
+	local sibs = siblings(tl)
+	sim:applyResult(tl, byId.ws_fam_trapped.choices[1].lose, sim.newReport())
+	check(siblings(tl) == sibs - 1, "going in too late for a sibling costs them their life")
+	local wl = hunter(7500, 3, 30, 8)
+	local gran = sim:addRelation(wl, { kind = "grandparent", age = { 84, 84 } })
+	sim:applyResult(wl, byId.ws_fam_will.choices[2].result, sim.newReport())
+	check(not gran.alive and wl.traits and (wl.traits.relic_ws_heirloom or table.find(wl.traits, "relic_ws_heirloom")), "a will: a grandparent's death leaves you something (the heirloom)")
+
+	-- the year's other stories: school, love, rivals, mentors, work, scandals, a case, politics
+	local lifeIds = {}
+	for id in byId do
+		if string.sub(id, 1, 8) == "ws_life_" then
+			table.insert(lifeIds, id)
+		end
+	end
+	check(#lifeIds >= 18, "at least eighteen other stories a year can bring", tostring(#lifeIds))
+	local kid = sim:newLife({ seed = 7600, difficulty = "normal" })
+	kid.age, kid.year = 13, 5
+	local teen, adult = 0, 0
+	for _, id in lifeIds do
+		if sim:eligible(kid, byId[id]) then
+			teen += 1
+		end
+	end
+	local grown = hunter(7601, 3, 34, 9)
+	for _, id in lifeIds do
+		if Engine.Conditions.check(byId[id].when, grown, pack, { noChance = true }) then
+			adult += 1
+		end
+	end
+	info(string.format("ws_life stories open to a 13-year-old: %d, to a 34-year-old Hunter: %d", teen, adult))
+	check(teen >= 4 and adult >= 6, "a child and a grown Hunter both have several open")
+	-- the case: digging in brings the ledger a year later, and the ending has consequences
+	local cl = hunter(7700, 3, 30, 8)
+	play(cl, "ws_life_case_1", 1)
+	local nextOne = false
+	for _, s2 in cl.scheduled do
+		if s2.event == "ws_life_case_2" then
+			nextOne = true
+		end
+	end
+	check(nextOne and cl.flags.ws_case_open, "digging into the missing porters brings the broker's ledger a year on")
+	play(cl, "ws_life_case_2", 2)
+	check(cl.flags.ws_bribed and not cl.flags.ws_case_closed, "and taking his money is remembered")
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)

@@ -450,6 +450,47 @@ function WS.install(pack: any): any
 			end
 		end
 
+		-- family bonds move the life: someone close at home lifts you (Willpower, Charisma; and a
+		-- Hunter in the family trains with you); a family you don't talk to weighs on you (the same,
+		-- down). Every other year at most.
+		if life.age >= 8 and y - (ws.bondAt or -99) >= 2 and Rng.chance(ws, 0.45) then
+			local close, cold
+			for _, rel in fam do
+				if rel.alive then
+					if (rel.bond or 50) >= 80 and (not close or (rel.rank or 0) > (close.rank or 0)) then
+						close = rel
+					elseif (rel.bond or 50) <= 20 and not cold then
+						cold = rel
+					end
+				end
+			end
+			local function bump(key: string, n: number, deltas: any)
+				local before = life.stats[key] or 0
+				life.stats[key] = math.clamp(before + n, 0, math.max(before, sim:statCap(life, key)))
+				if life.stats[key] ~= before then
+					deltas[key] = life.stats[key] - before
+				end
+			end
+			if close then
+				ws.bondAt = y
+				local deltas = {}
+				bump("willpower", 1, deltas)
+				bump("charisma", 1, deltas)
+				local text = close.first .. " has your back, always. Knowing that makes the hard days lighter."
+				if (close.rank or 0) > 0 and letterOf(life) and flags.licensed then
+					bump(if Rng.chance(ws, 0.5) then "strength" else "agility", 1, deltas)
+					text = close.first .. " is a Hunter too, and trains with you on Sundays. You're both better for it."
+				end
+				sim:push(life, report, { kind = "log", text = text, deltas = deltas, thread = "people" })
+			elseif cold then
+				ws.bondAt = y
+				local deltas = {}
+				bump("willpower", -1, deltas)
+				bump("charisma", -1, deltas)
+				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. It sits on you, all year.", deltas = deltas, thread = "people" })
+			end
+		end
+
 		-- the arcs
 		if arcStep(sim, life, ws, "isle", ISLE) then
 			dealt += 1
