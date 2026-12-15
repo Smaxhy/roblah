@@ -1,0 +1,106 @@
+# Everything the owner has asked for, and where it stands
+
+Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper is building it · **NEXT** = queued, in order · **TEST** = done, but only a Studio play test can confirm it.
+
+## 1. World and lore
+- DONE: World follows the Solo Leveling manhwa timeline. The player is their own person (never Jinwoo, the System or the Shadow Monarch). Canon people and events appear only as news.
+- DONE: Gates spawn by themselves all over the world, each with its own rank, type, stability, place, response and escalation.
+- DONE: City Gates: alarms, broadcasts, panic, police, Association, guilds.
+- DONE: Dungeon Breaks as big crises, Red Gates and Double Dungeons.
+- DONE: Normal and High-Danger modes; the world behaves differently in each.
+- DONE: News feed, Gate stages and the Association's response.
+- DONE: A big story with 40 endings; you can reach an original Monarch class.
+- DONE: 120+ original NPCs, storylines and 150+ world events.
+- DONE: You can bond with anyone. NPC parties can say yes or no.
+- DONE: Every life feels new.
+- NOW: More events and server-wide events.
+- NOW: An original island arc and an original invasion arc, with strong loot.
+- NOW: Disasters, and helping other countries.
+- NOW: Guild wars, and Hunters who can kill S-ranks.
+- NOW: More than dungeon spam: family that matters, and people asking you to hunt with them.
+- NEXT: 30+ cities and rare world-wide events; travel between cities and countries.
+
+## 2. Life sim
+- DONE: Age up through menus with an interactive +1 YEAR button.
+- DONE: R6 creator: birth country and city, names that fit, required family and talent spins, no presets.
+- DONE: Rank Day at 12 for everyone: orb cutscene, national news for S, a local story for A. Licence at 16.
+- DONE: The Leveler (about 1 in 250 lives).
+- DONE: Stat builds, MP, no Willpower or Sanity, a new stat menu.
+- DONE: Outfits are unlocked or bought. The Hunter look matches the life look.
+- DONE: Simpler screens for young players: less text, even spacing, easier navigation, your class shown clearly, no CITY tab, fewer DO actions, weaker buffs, better alerts.
+- DONE: Back to the main menu.
+- NOW: Dying in the city ends the life, with a clear death screen and a penalty.
+
+## 3. Live city
+- DONE: Walk the city only after a life starts. 16 players per server.
+- DONE: Crash fixes, streaming, day/night, a bigger city.
+- DONE: Homes with their own bigger insides. You leave onto the street. Taxi and rides.
+- DONE: Gate alerts with cutscenes, guilds that pre-buy Gates, a Gate-rights auction.
+- DONE: World bosses, Dungeon Break waves in the streets, Gate storms, crystal rain.
+- DONE: Fixed police and crowds around Gates.
+- NOW: World bosses get real models and animations.
+- NEXT: Rename the streets and districts and rebuild the layout, much better city quality, ready-made house and building models.
+- NEXT: The full city after licence and rank.
+- NEXT: Player-wide events, easier play with friends, reaching friends in other cities or countries.
+- NEXT: More Hunter work: missions, bounties, inspections, escorts, mining, licence exams, sponsors, guild ranks and halls.
+- NEXT: Red Gates and big hunts.
+
+## 4. Dungeons
+- DONE: Walk in with your own character and fight. 50+ dungeon types and stages. Bigger and longer by rank. Mid-bosses and events.
+- DONE: Entering works. Rooms come in varied shapes. Each run has a twist. Falling ceilings drop real stones. You can change gear inside.
+- DONE: Group dungeons with your own options; you can be carried.
+- DONE: Harder bosses with phases, rage and adds.
+- DONE: Enchanted bosses with rare loot. Raid bosses you can't solo. A harder Double Dungeon with a boss on every floor. 7 new bosses.
+- NEXT: Multiple entrances, branching routes, hubs, side paths, secret passages, choose-your-path doors. Some simple dungeons stay.
+
+## 5. Combat, skills and progression
+- DONE: Combos, heavy attacks, dodge, block, lock-on, telegraphs and statuses. Real-time duels. Turn-based and minigame moments.
+- DONE: 820 moves, with an ultimate for every class at every rank. Layered VFX. Mage and healer moves fixed.
+- DONE: Awakened moves are bigger, in new colours.
+- DONE: Level cap 1,000 with a harder curve. Rank ceilings, the ASCEND page and 117 titles.
+- DONE: An earned re-rank (the double-ranking fix) and the S-rank limit break.
+- DONE: Strong NPC teammates.
+- DONE: Weapons sit right in the hand, with M1s per weapon type.
+- DONE: Anime sprint with wind effects.
+- NEXT: Subclasses for every class.
+- NEXT: Many more unique skills for every weapon and ability.
+- NEXT: City-sized ultimates.
+- NEXT: Skills cost more to use.
+- NEXT: Class upgrades through trial dungeons:
+  - Upgrade 1 (S+), upgrade 2 (SS+), upgrade 3 (SSS+), ending in an original Monarch class.
+  - How many you get: S or re-awakened 3, A 2, B 1, C and below 0.
+  - Every skill and subskill upgrades. Each step is a huge power jump.
+  - Maxed moves change into bigger forms.
+- NEXT: Leaderboard of each country's strongest Hunters, plus a world top list.
+
+## 6. Gear, money, guilds
+- DONE: 15 weapon families per class, 1-3 stars plus Shiny, enchants and forging. A pricey economy.
+- DONE: 15+ accessories per class. Wearables with stats.
+- DONE: The shop sells weapons, armour, rides and homes, with prices into the billions shown as "billion won".
+- DONE: Worldwide item auction with SELL NOW. Forge in homes. Quick sell. A bigger bag. Gear on one screen.
+- DONE: Loot that says what it is. The test menu spawns weapons and chests.
+- DONE: About 120 guilds, only a few of them S-rank. You can found your own.
+- NEXT (first): The mod menu rebuilt for this game. It still has the old game's "Make them a Color", "Blood years", sins, Tremor/Rupture/Sinking, techniques, trainers, "One in a District" rarities and the old extreme events.
+
+## 7. Characters, models, look
+- DONE: Blocky R6, no hands, round head, anime faces with no nose or ears. Mixed-clothes NPCs. Unique models for named NPCs and bosses.
+- DONE: Hair fixed. Faces show again.
+- DONE: Blender meshes for characters, monsters, weapons and buildings, and a one-button plugin import.
+- DONE: Neon toned down. Real shadows.
+- TEST: Models show in your Studio after "PUT THE 3D MODELS IN".
+- NOW: A big outfit pass, with limbs checked.
+- NOW: 120+ new monsters in 14+ families.
+
+## 8. Intro, cutscenes, sound
+- DONE: Opening: people walk into a standing-whirlpool Gate. One Gate, on the street. Big SKIP button. Music.
+- DONE: Title screen with PLAY, modes, difficulty, character and spins.
+- DONE: Event cards show real 3D places.
+- NOW: New fight cutscenes, a loading screen and a cleaner title.
+- NOW: Much better sound effects.
+
+## 9. Tools and delivery
+- DONE: Studio plugin. Blender pipeline: GarmentCode, QRemeshify, BlenderProc, OpenCV, Blender MCP. ForgeGUI added (its server can't connect from the cloud).
+- DONE: A game zip after every job. Connect-Claude.bat and the Claude-Studio launcher.
+- DONE: Handoff guide (docs/HANDOFF.md) with the recap, file map, Blender skills and what's left.
+- NEXT: The final handoff and fresh pictures at the end.
+- Limit: this cloud chat can't control your PC. Only a local Claude session on your computer can.
