@@ -529,8 +529,9 @@ do
 		for _, m in alive(dRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
-				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3]
-				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3]) > 0.01 then
+				-- (and this run's twist on top: Dungeon.twist)
+				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1)
+				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1)) > 0.01 then
 					okNum = false
 				end
 				seen += 1
@@ -539,7 +540,7 @@ do
 		for _, m in alive(nRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
-				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3]) > 1 then
+				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1)) > 1 then
 					okNum = false
 				end
 			end
