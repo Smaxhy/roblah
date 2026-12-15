@@ -2323,6 +2323,37 @@ function Map.build(parent: Instance): Model
   end
   panel("Canopy",V(12,.4,5),10,0,0,dark)
   panel("Line",V(12,.18,5),10.32,0,0,accent)
+  -- Give each district a silhouette visible from the street, above the pedestrian lane.
+  if name=="Market" then
+   for j=-3,3 do
+    local x=j*1.65
+    local red=Color3.fromRGB(193,55,42)
+    panel("Awning",V(1.64,.35,5.6),10.6,x,0,if j%2==0 then red else Color3.fromRGB(242,200,140)).Material=Enum.Material.Fabric
+    panel("Lantern",V(.72,1.1,.72),9.35,x,-2.5,if j%2==0 then red else Color3.fromRGB(250,176,81)).Material=Enum.Material.Neon
+   end
+  elseif name=="Park" then
+   for j=-4,4 do
+    panel("Pergola",V(.45,.4,6),10.7,j*1.35,0,Color3.fromRGB(124,92,65)).Material=Enum.Material.Wood
+    panel("Ivy",V(1.6,.8+(j%3)*.35,1.5),10.4,j*1.34,-2.6,Color3.fromRGB(49,102+6*j,69)).Material=Enum.Material.Grass
+   end
+  elseif name=="Residence" then
+   for j=0,3 do
+    panel("Tile",V(13-j*2.7,.45,6-j*.72),10.62+j*.44,0,0,Color3.fromRGB(49,67,81)).Material=Enum.Material.Slate
+   end
+  elseif name=="Plaza" then
+   for j=1,12 do
+    local a=j*math.pi/6
+    panel("Clock",V(.36,1,.4),14+math.cos(a)*3,math.sin(a)*3,0,accent).CFrame=CFrame.new(p+V(math.sin(a)*3,14+math.cos(a)*3,0))*CFrame.Angles(0,0,-a)
+   end
+   panel("Clock face",V(6.6,6.6,.3),14,0,.4,dark)
+   panel("Hand",V(.2,2.1,.5),15,0,0,accent).Material=Enum.Material.Neon
+   panel("Hand",V(1.7,.2,.5),14,.85,0,accent).Material=Enum.Material.Neon
+  else
+   for j=-3,3 do
+    local h=8-math.abs(j)*2
+    panel("Spire",V(.65,h,1),10.5+h/2,j*1.45,0,accent).Material=Enum.Material.Neon
+   end
+  end
   local board=panel("Station",V(10,2.1,.38),8.8,0,0,dark)
   for _,face in {Enum.NormalId.Front,Enum.NormalId.Back} do
    signText(board,face,"◆   "..string.upper(name),accent,dark,Vector2.new(480,95))

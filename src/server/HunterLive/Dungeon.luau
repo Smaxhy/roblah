@@ -3400,6 +3400,14 @@ function Dungeon.install(L: any)
 		if Builder then
 			local ok, res = pcall(function()
 				spec.theme = spec.theme or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
+				if story and b.story == "ws_isle_beach" then
+					local coast = script.Parent:FindFirstChild("SaltwindCoast")
+					if coast then
+						local built, island = pcall(function() return require(coast)(spec) end)
+						if built then return island end
+						warn("[Saltwind] restoring normal dungeon: " .. tostring(island))
+					end
+				end
 				return Builder.build(spec)
 			end)
 			if ok and type(res) == "table" and res.rooms and #res.rooms == #stages then
