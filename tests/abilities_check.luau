@@ -1585,6 +1585,48 @@ do
 		check(#silent == 0, "every cast tells everyone to draw it", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 		check(#harmless == 0, "every move that does damage hurts a monster in front of it", table.concat(harmless, ", ", 1, math.min(#harmless, 12)))
 		check(ticks > 0, string.format("constructs and storms report their steps (%d ticks)", ticks))
+		-- (mage and healer fixes) a spell aimed at the ground, cast with no aim (a phone with no
+		-- lock-on), lands on the foe ahead, even off to one side; a healer's mend reaches the
+		-- party's NPC Hunters too
+		do
+			local function castAt(class: string, slot: string, id: string, aim: any): boolean
+				life.flags = { ["class_" .. class] = true }
+				life.gear = {}
+				session.profile.Data.hlBar = nil
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+				local res = S.handlers.hwSkillBar(serverPlayer, session, { slot = slot, id = id })
+				if not (res and res.ok) then
+					return false
+				end
+				local ch = serverPlayer.Character
+				ch:PivotTo(roblox.CFrame.new(0, 3, 0))
+				fakeNow += 200
+				serverLog.onServer(serverPlayer, "skill", { slot = slot, aim = aim })
+				flush()
+				for _ = 1, 16 do
+					fakeNow += 0.25
+					heartbeat(0.25)
+					flush()
+				end
+				return true
+			end
+			for _, m in table.clone(Npcs.monsters) do
+				Npcs.removeMonster(m)
+			end
+			local side = Npcs.spawnMonster(1, roblox.Vector3.new(15, 0, -26), 1, "dragonkin")
+			side.hum.MaxHealth, side.hum.Health = 1e6, 1e6
+			side.model:PivotTo(roblox.CFrame.new(15, 4 * side.def.size + 1, -26))
+			local cast = castAt("mage", "G", "little_star", nil)
+			check(cast and side.hum.Health < 1e6, "a meteor cast with no aim lands on the foe ahead, even off to one side (it used to land a fixed way in front)")
+			Npcs.removeMonster(side)
+			local r = Npcs.responder("hunter", roblox.Vector3.new(4, 3, 0), roblox.Vector3.new(4, 3, -10))
+			r.fighter = true
+			r.hum.MaxHealth = 1000
+			r.hum.Health = 300
+			local healed = castAt("healer", "Q", "small_mend", nil)
+			check(healed and r.hum.Health > 300, string.format("a Healer's mend heals the party's NPC Hunters too (300 -> %d)", r.hum.Health))
+			pcall(Npcs.removeResponder, r)
+		end
 		-- a cooldown holds: the same move twice in a row goes off once
 		life.flags = { class_mage = true }
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
@@ -2165,6 +2207,68 @@ do
 				pool1 += D.hpOf(m)
 			end
 			check(pool1 < pool0, string.format("the party fights the room's monsters (%.0f of %.0f left)", pool1, pool0))
+			-- (server/HunterLive/Allies, the user: "NPC teammates must be strong and useful: real
+			-- damage, healing, tanking, revives, smart targeting, scale with rank")
+			do
+				local tank, healer = allies[1], allies[2]
+				check(tank.class == "tanker" and healer.class == "healer" and tank.hum.MaxHealth > healer.hum.MaxHealth and tank.hum.MaxHealth > D.allyHp[3], string.format("each party member fights as its class, sized by its rank (a C-rank Tanker %d Health, a Healer %d)", tank.hum.MaxHealth, healer.hum.MaxHealth))
+				-- the Tanker taunts what's near onto itself
+				local taunted = 0
+				for _ = 1, 10 do
+					taunted = 0
+					for _, pv in Npcs.provoked or {} do
+						if type(pv) == "table" and pv.responder == tank and pv.untilT > os.clock() - 1e9 then
+							taunted += 1
+						end
+					end
+					if taunted > 0 then
+						break
+					end
+					for _, m in room5.monsters do
+						if D.hpOf(m) > 0 then
+							tank.model:PivotTo(roblox.CFrame.new(m.model.PrimaryPart.Position + roblox.Vector3.new(2, 0, 0)))
+							break
+						end
+					end
+					step(1)
+				end
+				check(taunted > 0, "the Tanker taunts the room's monsters onto itself (" .. taunted .. ")")
+				-- nothing left to hit anyone: the Healer mends the worst off
+				for _, m in table.clone(Npcs.monsters) do
+					if m.dungeon == inst5.id then
+						m.hum.Health = 0
+					end
+				end
+				step(2)
+				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				local hp5 = serverPlayer.Character.HumanoidRootPart.Position
+				healer.model:PivotTo(roblox.CFrame.new(hp5 + roblox.Vector3.new(4, 0, 0)))
+				hum5.Health = math.floor(hum5.MaxHealth * 0.4)
+				local h0 = hum5.Health
+				step(20) -- (five seconds)
+				check(hum5.Health >= h0 + hum5.MaxHealth * 0.1, string.format("the Healer heals the Hunter who's hurt (%d -> %d of %d)", h0, hum5.Health, hum5.MaxHealth))
+				-- a party member at the end of its Health is knocked down, not killed, and helped up
+				Npcs.hurtAlly(tank, 1e9)
+				check(tank.knocked ~= nil and tank.hum.Health > 0 and tank.model:GetAttribute("Down") == true, "a party member brought to nothing is knocked down, not killed")
+				healer.model:PivotTo(roblox.CFrame.new(tank.model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
+				step(16)
+				check(tank.knocked == nil and tank.hum.Health >= tank.hum.MaxHealth * 0.35, "and the Healer gets them back on their feet")
+				-- a Hunter down in the Gate, with the party standing: not the end; they're helped up
+				hum5.Health = 0
+				D.onDown(serverPlayer)
+				check(not inst5.done and inst5.players[serverPlayer] == "down", "a Hunter who falls while the party stands isn't the end of the raid")
+				local mark = inst5.marks and inst5.marks[serverPlayer]
+				healer.model:PivotTo(roblox.CFrame.new(((mark and mark.Position) or hp5) + roblox.Vector3.new(2, 0, 0)))
+				-- (the clock moves without running what's queued: this rig runs every delay at once,
+				-- and the bleed-out's 40 seconds would end it before anyone could come)
+				for _ = 1, 16 do
+					fakeNow += 0.25
+					heartbeat(0.25)
+				end
+				check(inst5.players[serverPlayer] == "in" and serverPlayer.Character and serverPlayer.Character:FindFirstChildOfClass("Humanoid").Health > 0, "the party's Healer walks over and helps them up")
+				flush()
+				check(not inst5.done, "and the raid goes on")
+			end
 			allies[1].hum.Health = 0
 			step(2)
 			local v6 = lastDungeon(nP)

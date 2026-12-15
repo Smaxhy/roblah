@@ -382,8 +382,13 @@ function Dungeon.install(L: any)
 				r.dungeon = inst.id
 				r.ally = a
 				r.rank = rank
-				r.hum.MaxHealth = ALLY_HP[rank]
-				r.hum.Health = ALLY_HP[rank] * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
+				-- (server/HunterLive/Allies: its class's body, blows and part in the fight; the
+				-- party's host is credited with what it puts down)
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, rank, a.class)
+				r.hostLife = inst.hostLife
+				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1))
+				r.hum.MaxHealth = maxHp
+				r.hum.Health = maxHp * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
 				-- (what the HUD is told: kept here, so a body that is gone can still be described)
 				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
 				r.model.Name = tostring(a.name or "Hunter")
@@ -417,7 +422,7 @@ function Dungeon.install(L: any)
 					end)
 				end
 			end
-			if alive then
+			if alive and not r.knocked then
 				-- (their lead: the host, or whoever is still on their feet once the host isn't)
 				local host = (G.lead and G.lead(inst)) or inst.host
 				local hroot = host and host.Character and host.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -713,6 +718,17 @@ function Dungeon.install(L: any)
 		end
 		return out
 	end
+	-- the raid's NPC party still on its feet (not knocked down: server/HunterLive/Allies)
+	local function alliesUp(inst: any): number
+		local n = 0
+		for _, r in inst.allies or {} do
+			if r.model and r.model.Parent and r.hum.Health > 0 and not r.knocked then
+				n += 1
+			end
+		end
+		return n
+	end
+	D.alliesUp = alliesUp
 
 	-- ── a room wakes ────────────────────────────────────────────────────────────
 	-- (elites, traps and what happens in a room: defined further down, with the telegraphs they use)
@@ -1294,9 +1310,48 @@ function Dungeon.install(L: any)
 	end
 	D.dropRock = dropRock
 
+	-- is a point inside a telegraph's marked ground?
+	local function insideTele(shape: string, at: Vector3, opts: any, p: Vector3): boolean
+		local off = Vector3.new(p.X - at.X, 0, p.Z - at.Z)
+		if shape == "circle" then
+			return off.Magnitude <= opts.radius
+		elseif shape == "ring" then
+			return off.Magnitude <= opts.radius and off.Magnitude >= (opts.inner or 0)
+		elseif shape == "line" then
+			local along = off:Dot(opts.dir)
+			local across = (off - opts.dir * along).Magnitude
+			return along >= 0 and along <= opts.length and across <= opts.width / 2
+		elseif shape == "cone" then
+			return off.Magnitude <= opts.radius and (off.Magnitude < 2 or off.Unit:Dot(opts.dir) >= math.cos(math.rad((opts.angle or 60) / 2)))
+		end
+		return false
+	end
+	-- (server/HunterLive/Allies) the way out of marked ground for an NPC Hunter standing in it
+	function D.dangerAt(instId: any, p: Vector3): Vector3?
+		local inst = instances[instId]
+		if not inst or not inst.teles then
+			return nil
+		end
+		for _, t in inst.teles do
+			if insideTele(t.shape, t.at, t.opts, p) then
+				local away = Vector3.new(p.X - t.at.X, 0, p.Z - t.at.Z)
+				if t.shape == "ring" and away.Magnitude < (t.opts.radius + (t.opts.inner or 0)) / 2 then
+					return if away.Magnitude > 0.1 then -away.Unit else Vector3.new(1, 0, 0)
+				end
+				if t.shape == "line" and t.opts.dir then
+					local side = Vector3.new(-t.opts.dir.Z, 0, t.opts.dir.X)
+					return if away:Dot(side) >= 0 then side else -side
+				end
+				return if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+			end
+		end
+		return nil
+	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		teleId += 1
 		local id = teleId
+		inst.teles = inst.teles or {}
+		inst.teles[id] = { shape = shape, at = at, opts = opts }
 		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
@@ -1304,6 +1359,9 @@ function Dungeon.install(L: any)
 		fxTo(inst, "telegraph", msg)
 		task.delay(after, function()
 			if inst.done or not instances[inst.id] or (m and hpOf(m) <= 0) then
+				if inst.teles then
+					inst.teles[id] = nil
+				end
 				fxTo(inst, "telegraphEnd", { id = id, hit = false })
 				return
 			end
@@ -1336,6 +1394,17 @@ function Dungeon.install(L: any)
 						end
 					end
 				end
+			end
+			-- (and on the raid's NPC party standing in it: server/HunterLive/Allies)
+			for _, r in inst.allies or {} do
+				local rr = r.model and r.model.PrimaryPart
+				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly then
+					hitAny = true
+					pcall(Npcs.hurtAlly, r, dmg)
+				end
+			end
+			if inst.teles then
+				inst.teles[id] = nil
 			end
 			fxTo(inst, "telegraphEnd", { id = id, hit = hitAny })
 		end)
@@ -3339,9 +3408,10 @@ function Dungeon.install(L: any)
 			return true
 		end
 		inst.players[player] = "down"
-		-- (going in together: where they fell, a teammate can help them up)
+		-- (going in together: where they fell, a teammate can help them up; the raid's NPC party
+		-- can too, so a raid with them on their feet isn't over yet)
 		G.onDown(inst, player)
-		if #standing(inst) == 0 then
+		if #standing(inst) == 0 and alliesUp(inst) == 0 then
 			finish(inst, "lost")
 		else
 			tell(inst)
@@ -4172,7 +4242,8 @@ function Dungeon.install(L: any)
 	end
 	function G.onDown(inst: any, player: any)
 		G.note(inst, player, { downs = 1 })
-		if not G.isGroup(inst) or #standing(inst) == 0 then
+		local npcHelp = alliesUp(inst) > 0
+		if not (G.isGroup(inst) or npcHelp) or (#standing(inst) == 0 and not npcHelp) then
 			return
 		end
 		local here = rootPos(player)
@@ -4869,11 +4940,18 @@ function Dungeon.install(L: any)
 			inst.steppedAt = now
 			local room = inst.rooms[inst.at]
 			-- nobody left inside (everyone gone): the raid is over
-			local anyone = false
+			local anyone, downWaiting = false, false
 			for player, st in inst.players do
 				if st == "in" and player.Parent then
 					anyone = true
+				elseif st == "down" and player.Parent then
+					downWaiting = true
 				end
+			end
+			-- (a Hunter down with the raid's NPC party still on its feet: they can still be
+			-- helped up, so the raid goes on: server/HunterLive/Allies)
+			if not anyone and downWaiting and alliesUp(inst) > 0 then
+				anyone = true
 			end
 			if not anyone then
 				if now - inst.startedAt > 5 then

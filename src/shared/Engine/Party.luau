@@ -96,7 +96,7 @@ local CLASS_WEIGHT = { 30, 18, 14, 14, 12, 12 }
 local RANK_WEIGHT = { 41, 28, 17, 9, 4.2, 0.8 } -- (the pack's awakening weights, for generated people)
 -- an ally in a boss battle: Health and a blow by rank
 local ALLY_HP = { 60, 90, 130, 190, 280, 420 }
-local ALLY_BLOW = { 8, 12, 17, 24, 36, 55 }
+local ALLY_BLOW = { 11, 16, 23, 33, 49, 74 } -- (stronger: the user's "NPC teammates must be strong and useful")
 Party.ALLY_HP, Party.ALLY_BLOW = ALLY_HP, ALLY_BLOW
 -- a yearly retainer (million won) asked by a greedy member, or one who outranks you
 local RETAINER = { 1, 2, 5, 12, 30, 90 }

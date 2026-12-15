@@ -142,6 +142,14 @@ do
 	check(rep ~= nil and life.battle and life.battle.last.command == "protect", "an order rides along with your turn")
 	rep = sim:battleTurn(life, { action = "attack", order = "nonsense" })
 	check(rep ~= nil and life.battle and life.battle.last.command == nil, "an order that isn't one is ignored")
+	-- (stronger teammates) a Healer gets a fallen ally back up; a Tanker on guard draws the blows
+	life.battle.allies = {
+		{ key = "ally:2", name = "Yun", rank = 3, class = "healer", power = 0, hp = 100, maxHp = 100, down = false, dealt = 0, healed = 0, blocked = 0 },
+		{ key = "ally:3", name = "Bo", rank = 3, class = "fighter", power = 0, hp = 0, maxHp = 100, down = true, dealt = 0, healed = 0, blocked = 0 },
+	}
+	life.stats.vitality = sim:maxHealthOf(life)
+	rep = sim:battleTurn(life, { action = "guard" })
+	check(rep ~= nil and life.battle and life.battle.allies[2].revived == true, "a Healer ally gets a fallen ally back on its feet (once a fight)")
 	life.battle.allies = nil
 	rep = sim:battleTurn(life, { action = "dance" })
 	check(rep == nil, "an action that isn't one is refused")

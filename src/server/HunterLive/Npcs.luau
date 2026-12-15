@@ -32,7 +32,7 @@ local rng = Random.new()
 Npcs.civilians = {} :: { any }
 Npcs.monsters = {} :: { any }
 Npcs.responders = {} :: { any }
-Npcs.provoked = nil :: any -- [monster] = { player, untilT }: who it must chase (a Tanker's Provoke)
+Npcs.provoked = nil :: any -- [monster] = { player | responder, untilT }: who it must chase (a Tanker's Provoke, an NPC Tanker's taunt)
 Npcs.CARRIED_AGGRO = 1.6 -- a carried Hunter counts as this much further off (Engine/Carry.AGGRO)
 Npcs.MAX_CIVILIANS = 120 -- however many Config.hunterLive.civilians asks for
 Npcs.AWAKE = 520 -- a civilian further than this from every player stands still
@@ -919,7 +919,7 @@ function Npcs.targetsNear(pos: Vector3, radius: number): { any }
 	end
 	for _, r in Npcs.responders do
 		local rr = r.model and r.model.PrimaryPart
-		if rr and r.hum.Health > 0 and r.kind == "hunter" and (rr.CFrame.Position - pos).Magnitude <= radius then
+		if rr and r.hum.Health > 0 and r.kind == "hunter" and not r.knocked and (rr.CFrame.Position - pos).Magnitude <= radius then
 			table.insert(out, { kind = "responder", victim = r, pos = rr.CFrame.Position })
 		end
 	end
@@ -1008,9 +1008,14 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		-- whoever provoked it, for a few seconds)
 		local best, bd, bk = nil, m.def.aggro or 90, nil
 		local pv = Npcs.provoked and Npcs.provoked[m]
-		local forced = pv and pv.untilT > now and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
+		local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
+		-- (an NPC Tanker's taunt: server/HunterLive/Allies)
+		local pr = pv and pv.untilT > now and pv.responder
+		local prRoot = pr and not pr.knocked and pr.model and pr.model.Parent and pr.hum.Health > 0 and pr.model.PrimaryPart
 		if forced then
 			best, bd, bk = pv.player, ((pv.player.Character.HumanoidRootPart :: BasePart).CFrame.Position - root.CFrame.Position).Magnitude, "player"
+		elseif prRoot then
+			best, bd, bk = pr, (prRoot.CFrame.Position - root.CFrame.Position).Magnitude, "responder"
 		else
 			-- (a Hunter carried through a Gate over their rank counts as further off than they are:
 			-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)

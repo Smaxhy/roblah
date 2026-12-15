@@ -73,6 +73,8 @@ local Broadcasts = require(script:WaitForChild("Broadcasts"))
 local Homes = require(script:WaitForChild("Homes"))
 -- the taxi: the quick way between the city's stops (and home)
 local Travel = require(script:WaitForChild("Travel"))
+-- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
+local AlliesLib = require(script:WaitForChild("Allies"))
 
 local HunterLive = {}
 
@@ -611,7 +613,9 @@ function HunterLive.install(S)
 	local buffs: { [Player]: any } = {}
 	local cools: { [Player]: { [string]: number } } = {}
 	local manas: { [Player]: { cur: number, max: number, regen: number, t: number } } = {}
-	local provoked: { [any]: { player: Player, untilT: number } } = setmetatable({}, { __mode = "k" }) :: any
+	-- (a Tanker's taunt: a player's, or an NPC Tanker's: { responder, untilT }, server/HunterLive/Allies)
+	local provoked: { [any]: { player: Player?, responder: any?, untilT: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local AlliesMod: any = nil -- (installed once hurt and the heals exist, below)
 	local function guardOf(player: Player): number
 		return if (guardUntil[player] or 0) > os.clock() then (guardMult[player] or 0.45) else 1
 	end
@@ -1212,10 +1216,20 @@ function HunterLive.install(S)
 		end
 		return r.arch
 	end
-	-- Hunters (NPC) fight the monsters out in the street
+	-- Hunters (NPC) fight the monsters out in the street (and a raid's party in its Gate): each as
+	-- its class (server/HunterLive/Allies); the plain swipe below only if that didn't load
 	local function stepResponders(now: number)
 		for _, r in Npcs.responders do
-			if r.kind == "hunter" and r.fighter and r.model.Parent and r.hum.Health > 0 then
+			if AlliesMod and r.kind == "hunter" and r.fighter and r.model.Parent then
+				if r.hum.Health > 0 then
+					responderArch(r)
+					local ok, err = pcall(AlliesMod.step, r, now)
+					if not ok and not r.warned then
+						r.warned = true
+						warn("[HunterLive] an NPC Hunter's turn failed: " .. tostring(err))
+					end
+				end
+			elseif r.kind == "hunter" and r.fighter and r.model.Parent and r.hum.Health > 0 then
 				local root = r.model.PrimaryPart
 				-- (a raid ally fights the monsters of its own dungeon, close by; a Hunter in the
 				-- street, anything within a block)
@@ -1799,9 +1813,15 @@ function HunterLive.install(S)
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
 			end
 		elseif kind == "responder" then
-			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace)
-			local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
-			victim.hum:TakeDamage(m.def.dmg * (victim.takes or 0.5) * g * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1))
+			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace; a raid's
+			-- party member is knocked down, not killed: server/HunterLive/Allies)
+			local raw = m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1)
+			if AlliesMod then
+				AlliesMod.hurt(victim, raw)
+			else
+				local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
+				victim.hum:TakeDamage(raw * (victim.takes or 0.5) * g)
+			end
 			local rp = victim.model.PrimaryPart.Position
 			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { rp.X, rp.Y, rp.Z }, rank = m.rank, kind = m.kind })
 		elseif kind == "civilian" then
@@ -2177,6 +2197,30 @@ function HunterLive.install(S)
 		end
 	end
 	Npcs.healNpc, Npcs.guardNpc, Npcs.buffNpc = healNpc, guardNpc, buffNpc
+	-- the NPC Hunters' own fighting (server/HunterLive/Allies): installed here, where the
+	-- blows (hurt), the heals and the party's helpers are known
+	do
+		local ok, mod = pcall(AlliesLib.install, {
+			Npcs = Npcs, fx = fx, RANK_DMG = RANK_DMG, Abilities = Abilities, hurt = hurt, provoked = provoked,
+			healPlayer = healPlayer,
+			playersNear = function(pos: Vector3, radius: number): { any }
+				return playersIn(pos, radius)
+			end,
+			D = function(): any
+				return D
+			end,
+		})
+		if ok then
+			AlliesMod = mod
+			Npcs.reviveAllies = function(pos: Vector3, radius: number, share: number?): number
+				return mod.reviveNear(pos, radius, share)
+			end
+			Npcs.hurtAlly = mod.hurt
+			Npcs.dressAlly = mod.dress
+		else
+			warn("[HunterLive] Allies didn't install: " .. tostring(mod))
+		end
+	end
 	local function calmCivilians(center: Vector3, radius: number)
 		for _, c in Npcs.civilians do
 			local cr = c.model.PrimaryPart

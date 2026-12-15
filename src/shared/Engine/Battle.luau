@@ -205,15 +205,21 @@ local function pickNext(sim, b, rng)
 	else
 		b.target = nil
 	end
-	-- (v0.19) a party ally standing in the room can draw it instead
+	-- (v0.19) a party ally standing in the room can draw it instead; a Tanker on guard DRAWS
+	-- it (a taunt: most single blows go to the shield)
 	if b.allies and move.target ~= "all" and b.target ~= nil then
-		local up = {}
+		local up, tank = {}, nil
 		for _, a in b.allies do
 			if not a.down then
 				table.insert(up, a)
+				if a.class == "tanker" and a.guarding then
+					tank = a
+				end
 			end
 		end
-		if #up > 0 and Rng.chance(rng, 0.22) then
+		if tank and Rng.chance(rng, 0.7) then
+			b.target = tank.key
+		elseif #up > 0 and Rng.chance(rng, 0.22) then
 			b.target = up[Rng.int(rng, 1, #up)].key
 		end
 	end
@@ -239,6 +245,10 @@ local function allyTake(b, a, dmg: number)
 	if dmg <= 0 or a.down then
 		return 0
 	end
+	-- (a Tanker on guard takes a blow on the shield: half of it)
+	if a.class == "tanker" and a.guarding then
+		dmg = math.floor(dmg * 0.5 + 0.5)
+	end
 	local taken = math.min(a.hp, dmg)
 	a.hp = math.max(0, a.hp - dmg)
 	if a.hp <= 0 then
@@ -252,13 +262,15 @@ local function allyTake(b, a, dmg: number)
 end
 
 -- an ally's turn: heal, guard or strike (lives: the fighters' lives; order: who's still in)
+-- (the user: "NPC teammates must be strong and useful") every class hits harder than it did,
+-- the damage dealers most (the boss has more Health for each ally: Battle.begin)
 local STRIKE = {
-	fighter = { mult = 1, verb = "cuts into it" },
-	mage = { mult = 1.15, verb = "hits it with a spell" },
-	assassin = { mult = 0.95, verb = "finds a gap in its guard", crit = 0.25 },
-	ranger = { mult = 0.9, verb = "puts an arrow in it" },
-	tanker = { mult = 0.45, verb = "shield-bashes it" },
-	healer = { mult = 0.35, verb = "strikes when it turns" },
+	fighter = { mult = 1.35, verb = "cuts into it" },
+	mage = { mult = 1.5, verb = "hits it with a spell" },
+	assassin = { mult = 1.25, verb = "finds a gap in its guard", crit = 0.3 },
+	ranger = { mult = 1.2, verb = "puts an arrow in it" },
+	tanker = { mult = 0.65, verb = "shield-bashes it" },
+	healer = { mult = 0.5, verb = "strikes when it turns" },
 }
 local function allyAct(sim, b, a, lives, order, rng, reportOf, command: string?, commandBy: string?)
 	a.guarding = false
@@ -285,7 +297,7 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf, command: string?,
 			end
 		end
 		if worst and worstLife then
-			local heal = math.floor((6 + 5 * a.rank) * pow + 0.5) + Rng.int(rng, 0, 4)
+			local heal = math.floor((9 + 8 * a.rank) * pow + 0.5) + Rng.int(rng, 0, 4)
 			local before = worstLife.stats[sim.vital] or 0
 			Effects.apply(sim, worstLife, { [sim.vital or "health"] = heal }, reportOf(worst.key))
 			local got = (worstLife.stats[sim.vital] or 0) - before
@@ -293,6 +305,42 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf, command: string?,
 			addLog(b, string.format("%s mends %s: +%d Health.", allyLabel(a), worst.name, got), "good")
 			if b.did then
 				table.insert(b.did, { key = a.key, name = a.name, did = "heal", amount = got, to = worst.key })
+			end
+			-- (and the rest of the party a little, an ally included)
+			for _, other in b.allies or {} do
+				if other ~= a and not other.down and other.hp < other.maxHp then
+					other.hp = math.min(other.maxHp, other.hp + math.floor(heal * 0.5 + 0.5))
+				end
+			end
+			return
+		end
+		-- a fallen ally gets back up (once each, a third of its Health)
+		for _, other in b.allies or {} do
+			if other.down and not other.revived and other ~= a then
+				other.down, other.revived = false, true
+				other.hp = math.max(1, math.floor(other.maxHp * 0.35 + 0.5))
+				a.healed += other.hp
+				addLog(b, string.format("%s mends %s back onto their feet.", allyLabel(a), allyLabel(other)), "good")
+				if b.did then
+					table.insert(b.did, { key = a.key, name = a.name, did = "revive", amount = other.hp, to = other.key })
+				end
+				return
+			end
+		end
+		-- the party topped up when nobody needs it badly
+		local topped = 0
+		for _, other in b.allies or {} do
+			if not other.down and other.hp < other.maxHp then
+				local add = math.min(other.maxHp - other.hp, math.floor((5 + 4 * a.rank) * pow + 0.5))
+				other.hp += add
+				topped += add
+			end
+		end
+		if topped > 0 then
+			a.healed += topped
+			addLog(b, string.format("%s mends the party: +%d Health between them.", allyLabel(a), topped), "good")
+			if b.did then
+				table.insert(b.did, { key = a.key, name = a.name, did = "heal", amount = topped })
 			end
 			return
 		end

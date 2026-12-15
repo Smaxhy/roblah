@@ -1,0 +1,564 @@
+--[[
+	NPC TEAMMATES THAT FIGHT LIKE HUNTERS (server; BitLeveling's live city and walked Gates).
+	The user: "NPC teammates must be strong and useful (they're weak and useless now): real
+	damage, healing, tanking, revives, smart targeting, scale with rank."
+
+	Before this, an NPC Hunter (a raid's party member in a Gate, the Association's relief in a
+	Dungeon Break) walked to the nearest monster and swiped it for 0.8x its rank's blow every
+	0.9 s, straight onto the Humanoid (no shields, no boss intro, no kill credit), healed nobody,
+	held nothing and died for good at 0 Health. Now each fights as its CLASS:
+
+	  fighter   melee; goes for what's on the weakest friend; a CLEAVE round the target
+	  tanker    the most Health, takes the least; TAUNTS everything near onto itself (monsters
+	            chase it, Npcs.provoked), braces (a guard) and shield-slams; stands in front
+	  assassin  melee, fast; finishes the weakest monster, then the adds, then the boss; a LUNGE
+	            for three blows, crits, and more from behind
+	  ranger    keeps its distance (steps back when something closes), shoots the weakest in
+	            range; a VOLLEY on up to four
+	  mage      keeps its distance; bolts, and a BLAST where the monsters are thickest
+	  healer    stays by whoever is worst off and HEALS them (players and the party), the whole
+	            party when several are hurt, and smites when nobody needs it
+	and every class an ULTIMATE every so often (its class's own move at its rank, drawn as one).
+
+	Everyone: REVIVES (a Hunter down in a Gate, or a party member knocked down, is walked to and
+	helped up: a healer first and faster; a party member isn't killed at 0 Health but knocked
+	down, and dies only if nobody comes in time), steps out of a boss's marked ground (the Gate's
+	telegraphs), and scales with its rank (Health, blows, heals). Their blows go through the
+	server's own hurt() (shields, armour, the boss's intro, kill credit to the party's host), and
+	their moves are drawn as real moves (fx "ability", with no player: SkillFx draws them where
+	they are).
+
+		Allies.install(L) -> Allies           L: the director's helpers (below)
+		Allies.step(r, now)                   one NPC Hunter's turn (stepResponders, ~4 a second)
+		Allies.hurt(r, amount) -> took        a blow on one (a party member is knocked down, not killed)
+		Allies.reviveNear(pos, radius, share) -> n   (a player's revive move lifts knocked allies too)
+		Allies.CLASS, Allies.HEAL, Allies.ULT_EVERY, Allies.KNOCK_FOR
+]]
+
+local Allies = {}
+
+-- by class: Health (x its rank's), the share of a blow it takes, its blow (x its rank's), the
+-- time between blows, its reach, how often its skill comes back, crit chance
+Allies.CLASS = {
+	fighter = { hp = 1.25, takes = 0.45, dmg = 1.7, cd = 0.85, reach = 8, skillCd = 6, crit = 0.1 },
+	tanker = { hp = 1.9, takes = 0.3, dmg = 1.05, cd = 1.0, reach = 8, skillCd = 7, crit = 0.05 },
+	assassin = { hp = 1.0, takes = 0.5, dmg = 1.6, cd = 0.62, reach = 7, skillCd = 6, crit = 0.25 },
+	ranger = { hp = 1.0, takes = 0.5, dmg = 1.45, cd = 0.95, reach = 55, ranged = true, skillCd = 8, crit = 0.15 },
+	mage = { hp = 0.95, takes = 0.5, dmg = 1.6, cd = 1.3, reach = 46, ranged = true, skillCd = 7, crit = 0.1 },
+	healer = { hp = 1.1, takes = 0.45, dmg = 0.7, cd = 1.2, reach = 38, ranged = true, skillCd = 2.4, crit = 0.05 },
+}
+-- a heal: a share of the friend's maximum Health, by the healer's rank
+Allies.HEAL = { 0.12, 0.13, 0.14, 0.15, 0.17, 0.2 }
+Allies.ULT_EVERY = 24 -- seconds between an ally's ultimates
+Allies.KNOCK_FOR = 30 -- a knocked-down party member dies if nobody helps it up in this time
+Allies.REVIVE_TIME = { healer = 1.8, other = 3.2 }
+Allies.REVIVE_SHARE = 0.4
+
+local CLASSES = { "fighter", "tanker", "assassin", "ranger", "mage", "healer" }
+
+function Allies.install(L: any): any
+	local Npcs = L.Npcs
+	local fx = L.fx
+	local RANK_DMG = L.RANK_DMG
+	local Abilities = L.Abilities
+	local hurt = L.hurt
+	local healPlayer = L.healPlayer
+	local playersNear = L.playersNear -- (pos, r) -> { { player, hum, root } }
+	local provoked = L.provoked
+	local D = L.D -- () -> the Dungeon module (or nil)
+
+	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
+	local MOVES: { [string]: { [number]: any } } = {}
+	local function movesFor(class: string, rank: number): any
+		MOVES[class] = MOVES[class] or {}
+		local hit = MOVES[class][rank]
+		if hit then
+			return hit
+		end
+		local best = {}
+		for _, ab in Abilities.list do
+			if ab.class == class and ab.tier <= rank and ab.family == nil then
+				local cur = best[ab.slot]
+				if not cur or ab.tier > cur.tier or (ab.tier == cur.tier and ab.unlock == nil and cur.unlock ~= nil) then
+					best[ab.slot] = ab
+				end
+			end
+		end
+		MOVES[class][rank] = best
+		return best
+	end
+
+	local function rootOf(r: any): BasePart?
+		return r.model and r.model.PrimaryPart
+	end
+	local function alive(r: any): boolean
+		return r.model ~= nil and r.model.Parent ~= nil and r.hum.Health > 0
+	end
+	local function v3t(v: Vector3): { number }
+		return { math.floor(v.X * 100 + 0.5) / 100, math.floor(v.Y * 100 + 0.5) / 100, math.floor(v.Z * 100 + 0.5) / 100 }
+	end
+	local function flat(v: Vector3): Vector3
+		local f = Vector3.new(v.X, 0, v.Z)
+		return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+	end
+	local function classOf(r: any): string
+		if r.class == nil then
+			local c = r.ally and r.ally.class
+			r.class = if type(c) == "string" and Allies.CLASS[c] then c else CLASSES[math.random(1, #CLASSES)]
+			if r.model then
+				r.model:SetAttribute("Class", r.class)
+			end
+		end
+		return r.class
+	end
+	-- (a monster this ally may fight: its own Gate's, or any in the street)
+	local function fair(r: any, m: any): boolean
+		local mr = m.model and m.model.PrimaryPart
+		return mr ~= nil and m.hum.Health > 0 and not m.watcher and not m.rival and (r.dungeon == nil or m.dungeon == r.dungeon)
+	end
+	local function monstersNear(r: any, pos: Vector3, radius: number): { any }
+		local out = {}
+		for _, m in Npcs.monsters do
+			if fair(r, m) and ((m.model.PrimaryPart :: BasePart).Position - pos).Magnitude <= radius + (m.def.size or 1) * 2 then
+				table.insert(out, m)
+			end
+		end
+		return out
+	end
+	-- the party around this ally: the players and the other NPC Hunters of its Gate (or street)
+	local function friends(r: any, pos: Vector3, radius: number): { any }
+		local out = {}
+		for _, p in playersNear(pos, radius) do
+			if p.hum.Health > 0 then
+				table.insert(out, { kind = "player", hum = p.hum, root = p.root, player = p.player })
+			end
+		end
+		for _, o in Npcs.responders do
+			local orr = rootOf(o)
+			if o.kind == "hunter" and o.fighter and orr and alive(o) and not o.knocked and o.dungeon == r.dungeon and (orr.Position - pos).Magnitude <= radius then
+				table.insert(out, { kind = "ally", hum = o.hum, root = orr, ally = o })
+			end
+		end
+		return out
+	end
+	local function share(f: any): number
+		return f.hum.Health / math.max(1, f.hum.MaxHealth)
+	end
+	-- an ally's blow (and its ability, drawn as one where it is)
+	local function base(r: any): number
+		local cls = Allies.CLASS[classOf(r)]
+		local arch = r.arch or {}
+		local buff = if (r.buffUntil or 0) > os.clock() then (r.buffMult or 1) else 1
+		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff
+	end
+	local function hit(r: any, m: any, amount: number, element: string?)
+		local cls = Allies.CLASS[classOf(r)]
+		local crit = math.random() < (cls.crit or 0)
+		if crit then
+			amount *= 1.7
+		end
+		pcall(hurt, m, amount, r.hostLife, crit, nil, element)
+	end
+	local function draw(r: any, ab: any, at: Vector3, to: Vector3, targets: { Vector3 }?, extra: any?)
+		if not ab then
+			return
+		end
+		local msg: any = {
+			ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, rank = r.rank,
+			at = v3t(at), dir = v3t(flat(to - at)), floor = math.floor((at.Y - 3) * 100) / 100, to = v3t(to),
+			radius = ab.radius, range = ab.range, duration = ab.duration, npc = true,
+		}
+		if targets then
+			local list = {}
+			for i = 1, math.min(8, #targets) do
+				table.insert(list, v3t(targets[i]))
+			end
+			msg.targets = list
+		end
+		for k, v in extra or {} do
+			msg[k] = v
+		end
+		pcall(fx, "ability", msg)
+	end
+
+	-- ── who to fight: smart targeting by class ──
+	local function pickTarget(r: any, pos: Vector3, scan: number, weak: any?): any
+		local class = classOf(r)
+		local best, bestScore = nil, math.huge
+		local list = monstersNear(r, pos, scan)
+		local onlyBoss = true
+		for _, m in list do
+			if not m.boss then
+				onlyBoss = false
+			end
+		end
+		for _, m in list do
+			local mp = (m.model.PrimaryPart :: BasePart).Position
+			local d = (mp - pos).Magnitude
+			local hp = m.hum.Health / math.max(1, m.hum.MaxHealth)
+			local onWeak = weak and (mp - weak.root.Position).Magnitude < 16
+			local score = d
+			if class == "tanker" then
+				-- the boss, and whatever is on the weakest friend
+				score = d * 0.5 - (if m.boss then 40 else 0) - (if onWeak then 30 else 0)
+			elseif class == "fighter" then
+				score = d - (if onWeak then 25 else 0) - (if m.elite then 8 else 0)
+			elseif class == "assassin" then
+				-- finish the weakest; adds before the boss
+				score = hp * 60 + d * 0.4 + (if m.boss and not onlyBoss then 35 else 0)
+			elseif class == "ranger" then
+				score = hp * 45 + d * 0.3 + (if m.boss and not onlyBoss then 15 else 0)
+			elseif class == "mage" then
+				local crowd = 0
+				for _, o in list do
+					if o ~= m and ((o.model.PrimaryPart :: BasePart).Position - mp).Magnitude < 12 then
+						crowd += 1
+					end
+				end
+				score = d * 0.3 - crowd * 14 - (if m.boss then 10 else 0)
+			else
+				score = d - (if onWeak then 20 else 0)
+			end
+			if score < bestScore then
+				best, bestScore = m, score
+			end
+		end
+		return best
+	end
+
+	-- ── marked ground: a boss's telegraph this ally is standing in (Dungeon keeps them) ──
+	local function dangerAt(r: any, pos: Vector3): Vector3?
+		local Dg = D and D()
+		if not (Dg and Dg.dangerAt and r.dungeon) then
+			return nil
+		end
+		local ok, away = pcall(Dg.dangerAt, r.dungeon, pos)
+		return if ok then away else nil
+	end
+
+	-- ── revives: a Hunter down in this Gate, or a party member knocked down ──
+	local function downedNear(r: any, pos: Vector3): any
+		local best, bd = nil, 90
+		local Dg = D and D()
+		if Dg and Dg.downedNear and r.dungeon then
+			local ok, list = pcall(Dg.downedNear, r.dungeon, pos, 90)
+			for _, x in (if ok then list else {}) or {} do
+				local d = (x.at - pos).Magnitude
+				if d < bd then
+					best, bd = { kind = "player", player = x.player, at = x.at }, d
+				end
+			end
+		end
+		for _, o in Npcs.responders do
+			local orr = rootOf(o)
+			if o ~= r and o.knocked and o.dungeon == r.dungeon and orr and o.model.Parent then
+				local d = (orr.Position - pos).Magnitude
+				if d < bd then
+					best, bd = { kind = "ally", ally = o, at = orr.Position }, d
+				end
+			end
+		end
+		return best
+	end
+	local function standUp(o: any, share_: number?)
+		if not o.knocked then
+			return false
+		end
+		o.knocked = nil
+		o.hum.PlatformStand = false
+		o.hum.Health = math.max(o.hum.Health, o.hum.MaxHealth * (share_ or Allies.REVIVE_SHARE))
+		if o.model then
+			o.model:SetAttribute("Down", nil)
+		end
+		local p = rootOf(o)
+		if p then
+			pcall(fx, "allyUp", { at = v3t(p.Position), name = o.ally and o.ally.name })
+		end
+		return true
+	end
+	local function doRevive(r: any, t: any)
+		local name = (r.ally and r.ally.name) or (r.model and r.model.Name) or "A Hunter"
+		if t.kind == "player" then
+			local Dg = D and D()
+			if Dg and Dg.reviveBy then
+				pcall(Dg.reviveBy, t.player, name, Allies.REVIVE_SHARE)
+			end
+		elseif t.ally then
+			standUp(t.ally)
+		end
+	end
+
+	-- ── one ally's turn ──
+	function Allies.step(r: any, now: number)
+		if not alive(r) or r.knocked then
+			if r.knocked and now - r.knocked > Allies.KNOCK_FOR and r.hum.Health > 0 then
+				-- (nobody came in time)
+				r.hum.Health = 0
+			end
+			return
+		end
+		local root = rootOf(r)
+		if not root then
+			return
+		end
+		local class = classOf(r)
+		local cls = Allies.CLASS[class]
+		local pos = root.Position
+		r.cool = r.cool or 0
+		r.skillAt = r.skillAt or (now + math.random() * 2)
+		r.ultAt = r.ultAt or (now + Allies.ULT_EVERY * (0.4 + math.random() * 0.4))
+		local moves = movesFor(class, math.clamp(r.rank or 1, 1, 6))
+		-- 1. out of marked ground first
+		local away = dangerAt(r, pos)
+		if away then
+			r.hum:MoveTo(pos + away * 14)
+			return
+		end
+		-- 2. a friend down: go and help them up (a healer first; anyone, if no healer stands)
+		local down = downedNear(r, pos)
+		if down then
+			local healerUp = false
+			for _, o in Npcs.responders do
+				if o ~= r and o.class == "healer" and o.dungeon == r.dungeon and alive(o) and not o.knocked then
+					healerUp = true
+				end
+			end
+			if class == "healer" or not healerUp then
+				local d = (down.at - pos).Magnitude
+				if d > 6 then
+					r.hum:MoveTo(down.at)
+					r.reviving = nil
+				else
+					local need = if class == "healer" then Allies.REVIVE_TIME.healer else Allies.REVIVE_TIME.other
+					if not r.reviving or r.reviving.key ~= (down.player or down.ally) then
+						r.reviving = { key = down.player or down.ally, at = now }
+						pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })
+					elseif now - r.reviving.at >= need then
+						r.reviving = nil
+						doRevive(r, down)
+					end
+				end
+				return
+			end
+		end
+		r.reviving = nil
+		-- the friends near, and the worst off of them
+		local near = friends(r, pos, 44)
+		local weak, weakShare = nil, 1
+		for _, f in near do
+			local s = share(f)
+			if s < weakShare then
+				weak, weakShare = f, s
+			end
+		end
+		-- 3. a healer heals first
+		if class == "healer" and now >= r.skillAt then
+			local hurtN = 0
+			for _, f in near do
+				if share(f) < 0.8 then
+					hurtN += 1
+				end
+			end
+			local amount = Allies.HEAL[math.clamp(r.rank or 1, 1, 6)]
+			if hurtN >= 2 then
+				r.skillAt = now + cls.skillCd * 1.6
+				local spots = {}
+				for _, f in friends(r, pos, 28) do
+					if f.kind == "player" then
+						healPlayer({ hum = f.hum }, amount * 0.75)
+					else
+						f.hum.Health = math.min(f.hum.MaxHealth, f.hum.Health + f.hum.MaxHealth * amount * 0.75)
+					end
+					table.insert(spots, f.root.Position)
+				end
+				draw(r, moves.T or moves.R, pos, pos, spots, { healed = nil, allies = nil })
+				return
+			elseif weak and weakShare < 0.85 then
+				r.skillAt = now + cls.skillCd
+				if weak.kind == "player" then
+					healPlayer({ hum = weak.hum }, amount)
+				else
+					weak.hum.Health = math.min(weak.hum.MaxHealth, weak.hum.Health + weak.hum.MaxHealth * amount)
+				end
+				draw(r, moves.Q or moves.T, pos, weak.root.Position, { weak.root.Position })
+				return
+			end
+		end
+		-- 4. a target
+		local scan = if r.dungeon then 80 else 160
+		local target = pickTarget(r, pos, scan, weak)
+		if not target then
+			-- nothing to fight: a healer stays by the worst off, the rest follow the lead
+			if class == "healer" and weak and weakShare < 1 then
+				r.hum:MoveTo(weak.root.Position + flat(pos - weak.root.Position) * 6)
+			elseif r.follow then
+				r.hum:MoveTo(r.follow)
+			end
+			return
+		end
+		local tp = (target.model.PrimaryPart :: BasePart).Position
+		local dist = (tp - pos).Magnitude
+		local reach = cls.reach + (target.def.size or 1) * 2
+		-- move: melee closes in; ranged keeps its distance (and steps back from what closes in)
+		if cls.ranged then
+			local closest = math.huge
+			for _, m in monstersNear(r, pos, 12) do
+				closest = math.min(closest, ((m.model.PrimaryPart :: BasePart).Position - pos).Magnitude)
+			end
+			if closest < 10 then
+				r.hum:MoveTo(pos - flat(tp - pos) * 10)
+			elseif dist > reach * 0.9 then
+				r.hum:MoveTo(tp - flat(tp - pos) * reach * 0.7)
+			elseif class == "healer" and weak and (weak.root.Position - pos).Magnitude > 22 then
+				r.hum:MoveTo(weak.root.Position)
+			end
+		elseif class == "tanker" and weak and weak.kind ~= "ally" and dist > 6 then
+			-- (stand between the worst off and what's coming)
+			r.hum:MoveTo(tp + flat(weak.root.Position - tp) * 4)
+		elseif dist > reach * 0.8 then
+			r.hum:MoveTo(tp)
+		end
+		local b = base(r)
+		-- 5. the ultimate: its class's own big move, every so often, when it's worth it
+		if now >= r.ultAt and dist <= math.max(reach, 30) then
+			local crowd = monstersNear(r, tp, 16)
+			if #crowd >= 3 or target.boss or target.elite then
+				r.ultAt = now + Allies.ULT_EVERY
+				local spots = {}
+				if class == "healer" then
+					for _, f in friends(r, pos, 34) do
+						if f.kind == "player" then
+							healPlayer({ hum = f.hum }, 0.3)
+						else
+							f.hum.Health = math.min(f.hum.MaxHealth, f.hum.Health + f.hum.MaxHealth * 0.3)
+						end
+					end
+					Allies.reviveNear(pos, 34, 0.5)
+				end
+				for _, m in crowd do
+					hit(r, m, b * (if class == "healer" then 1.5 else 4), moves.G and moves.G.element)
+					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				end
+				if class == "tanker" then
+					for _, m in monstersNear(r, pos, 30) do
+						provoked[m] = { responder = r, untilT = now + 6 }
+					end
+					r.guardMult, r.guardUntil = 0.4, now + 6
+				end
+				draw(r, moves.G, pos, tp, spots)
+				r.cool = now + cls.cd
+				return
+			end
+		end
+		-- 6. the class's skill
+		if now >= r.skillAt and dist <= reach + 4 then
+			r.skillAt = now + cls.skillCd
+			local spots = {}
+			if class == "tanker" then
+				for _, m in monstersNear(r, pos, 26) do
+					provoked[m] = { responder = r, untilT = now + 4.5 }
+					hit(r, m, b * 0.6, "earth")
+					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				end
+				r.guardMult, r.guardUntil = 0.5, now + 4
+				draw(r, moves.T or moves.R, pos, pos, spots)
+			elseif class == "fighter" then
+				for _, m in monstersNear(r, tp, 10) do
+					hit(r, m, b * 1.7, moves.R and moves.R.element)
+					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				end
+				draw(r, moves.R or moves.Q, pos, tp, spots)
+			elseif class == "assassin" then
+				local behind = flat(target.model.PrimaryPart.CFrame.LookVector):Dot(flat(pos - tp)) < -0.3
+				hit(r, target, b * 3 * (if behind then 1.4 else 1), moves.E and moves.E.element)
+				draw(r, moves.E or moves.Q, pos, tp, { tp })
+			elseif class == "ranger" then
+				local list = monstersNear(r, pos, cls.reach)
+				table.sort(list, function(a, c)
+					return a.hum.Health < c.hum.Health
+				end)
+				for i = 1, math.min(4, #list) do
+					hit(r, list[i], b * 1.35, "physical")
+					table.insert(spots, (list[i].model.PrimaryPart :: BasePart).Position)
+				end
+				draw(r, moves.R or moves.Q, pos, tp, spots)
+			elseif class == "mage" then
+				for _, m in monstersNear(r, tp, 12) do
+					hit(r, m, b * 2, moves.R and moves.R.element)
+					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				end
+				draw(r, moves.R or moves.Q, pos, tp, spots)
+			else
+				hit(r, target, b * 1.4, "holy")
+				draw(r, moves.R or moves.Q, pos, tp, { tp })
+			end
+			r.cool = now + cls.cd
+			return
+		end
+		-- 7. its blow
+		if dist <= reach + 1 and now >= r.cool then
+			r.cool = now + cls.cd * ((r.arch and r.arch.cd) or 1)
+			local amount = b
+			if class == "assassin" then
+				local behind = flat(target.model.PrimaryPart.CFrame.LookVector):Dot(flat(pos - tp)) < -0.3
+				amount *= if behind then 1.4 else 1
+			end
+			hit(r, target, amount, if cls.ranged then (moves.Q and moves.Q.element) else nil)
+			if cls.ranged then
+				pcall(fx, "proc", { kind = "burst", from = v3t(pos + Vector3.new(0, 1.5, 0)), to = v3t(tp), rank = r.rank, element = moves.Q and moves.Q.element })
+			else
+				pcall(fx, "slash", { from = v3t(pos), to = v3t(tp), rank = target.rank, kind = target.kind })
+			end
+		end
+	end
+
+	-- a blow on an NPC Hunter: its guard, its class's share; a raid's party member is knocked
+	-- down instead of killed (and dies only if nobody helps it up in time)
+	function Allies.hurt(r: any, amount: number): number
+		if not alive(r) or r.knocked or amount <= 0 then
+			return 0
+		end
+		local cls = Allies.CLASS[classOf(r)]
+		local g = if (r.guardUntil or 0) > os.clock() then (r.guardMult or 1) else 1
+		local took = amount * (r.takes or cls.takes or 0.5) * g
+		if r.ally and r.hum.Health - took <= 1 then
+			r.hum.Health = 1
+			r.knocked = os.clock()
+			r.hum.PlatformStand = true
+			if r.model then
+				r.model:SetAttribute("Down", true)
+			end
+			local p = rootOf(r)
+			if p then
+				pcall(fx, "allyKnocked", { at = v3t(p.Position), name = r.ally.name })
+			end
+			return took
+		end
+		r.hum:TakeDamage(took)
+		return took
+	end
+
+	-- knocked party members near a point get up (a healer's revive move, a healer ally's ultimate)
+	function Allies.reviveNear(pos: Vector3, radius: number, share_: number?): number
+		local n = 0
+		for _, o in Npcs.responders do
+			local orr = rootOf(o)
+			if o.knocked and orr and (orr.Position - pos).Magnitude <= radius and standUp(o, share_) then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	-- a party member's body for its class and rank
+	function Allies.dress(r: any, rank: number, class: string?)
+		r.rank = math.clamp(rank, 1, 6)
+		r.class = if class and Allies.CLASS[class] then class else nil
+		local c = Allies.CLASS[classOf(r)]
+		r.takes = c.takes
+		return c
+	end
+	return Allies
+end
+
+return Allies

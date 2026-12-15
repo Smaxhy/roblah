@@ -291,6 +291,52 @@ for _, q in { "high", "base", "low" } do
 	check(#left == 0, string.format("%s: after what lingers nothing is left (pooled parts, rigs, sprites, planes, lights, body glow, live moves)", q), left[1])
 end
 
+-- ══ AN NPC TEAMMATE'S MOVE, AND AN AWAKENED ONE ════════════════════════════════════════
+-- (server/HunterLive/Allies sends its moves with no player; an awakened move (mastery V) comes
+-- with awakened = true and is drawn in its own colours with its own extra layers)
+setTier("high")
+do
+	local errs, more = {}, 0
+	for _, id in { "cleave", "mend", "little_star", "rebirth", "world_cleaver", "frost_nova" } do
+		local ab = Abilities.byId[id]
+		if ab then
+			for _, mode in { "npc", "awakened" } do
+				h.reset()
+				FxLayers.resetStats()
+				table.clear(errors)
+				h.casterModel = h.rig("crystal_longsword", CASTER, 2)
+				local m = message(ab)
+				if mode == "npc" then
+					m.player, m.npc = nil, true
+				else
+					m.awakened = true
+				end
+				h.at(0, function()
+					SkillFx.play(m)
+				end)
+				h.advance(8 + math.clamp(tonumber(ab.duration) or 0, 0, 12))
+				local st = FxLayers.stats()
+				local err = st.lastError or errors[1]
+				if err then
+					table.insert(errs, id .. " (" .. mode .. "): " .. tostring(err))
+				end
+				local l = leftovers()
+				if l then
+					table.insert(errs, id .. " (" .. mode .. ") left: " .. l)
+				end
+				local plain = FxRecipes.resolve(ab).count
+				if mode == "awakened" and (FxRecipes.resolve(ab, "awakened").count > plain or plain >= FxRecipes.MAX_LAYERS_ULT) then
+					more += 1
+				end
+			end
+		end
+	end
+	check(#errs == 0, "an NPC teammate's move (no player) and an awakened move draw without errors and leave nothing behind", errs[1])
+	check(more >= 6, "and the awakened ones draw more layers than the move as written, up to the cap (" .. more .. ")")
+	local fire, fireAw = SkillFx.palette("fire"), SkillFx.palette("fire", true)
+	check(fire.core ~= fireAw.core and fireAw.awakened == true, "an awakened move's palette is its own (fire burns blue-white)")
+end
+
 -- ══ A WEAPON'S BLOW ═══════════════════════════════════════════════════════════════════
 setTier("high")
 do
