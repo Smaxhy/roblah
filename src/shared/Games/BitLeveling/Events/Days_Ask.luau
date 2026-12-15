@@ -20,7 +20,7 @@ local HUNTERS = K.HUNTERS
 return K.worlds({
 	-- ── people asking you to hunt ─────────────────────────────────────────
 	{
-		id = "dq_ask_farm_burrow", title = "A Hole in the Barley", weight = 4, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_farm_burrow", title = "A Hole in the Barley", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = K.LOW, minAge = 17, minYear = 2 },
 		text = "Farmer Odo Brannick drove three hours to find you. Something has dug a burrow under his barley, and every night another row is gone. 'The Association says it's too small for them,' he says.",
 		choices = {
@@ -31,7 +31,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_shrine_lights", title = "Lights at the Hill Shrine", weight = 3, once = true, tags = { "hunter", "strange" },
+		id = "dq_ask_shrine_lights", title = "Lights at the Hill Shrine", weight = 4, once = true, tags = { "hunter", "strange" },
 		when = { form = HUNTERS, minAge = 18, minYear = 3 },
 		text = "Keeper Sefa Moll of the old hill shrine asks you to come at night. Little lights drift between the stones after dark. The visitors have stopped coming. She bows and asks you to make them go.",
 		choices = {
@@ -42,7 +42,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_school_roof", title = "The Hum in the Roof", weight = 3, once = true, tags = { "hunter", "school" },
+		id = "dq_ask_school_roof", title = "The Hum in the Roof", weight = 4, once = true, tags = { "hunter", "school" },
 		when = { form = HUNTERS, minAge = 18, minYear = 2 },
 		text = "The head teacher of Larkfield School calls. Something hums in the roof, and the lights flicker. She's closed the school for Sunday so you can look. 'The children think it's a dragon,' she says.",
 		choices = {
@@ -53,7 +53,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_harbour_nets", title = "Cut Nets", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_harbour_nets", title = "Cut Nets", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = K.D_UP, minAge = 18, minYear = 3 },
 		text = "The fishers at Gullwater harbour find their nets cut every morning, clean, as if by a knife. Their leader, Brisa Tolland, asks you to sit out on a boat one night and see what does it.",
 		choices = {
@@ -64,7 +64,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_lost_badge", title = "His Daughter's Badge", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_lost_badge", title = "His Daughter's Badge", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = HUNTERS, minAge = 20, minYear = 4 },
 		text = "An old man, Pell Garrow, waits for you at the Association door. His daughter was a Hunter. Her badge was lost when an old Gate site fell in. 'I know it's silly,' he says. 'I'd just like it back.'",
 		choices = {
@@ -75,7 +75,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_trophy_client", title = "A Trophy for the Wall", weight = 3, once = true, tags = { "hunter", "work" },
+		id = "dq_ask_trophy_client", title = "A Trophy for the Wall", weight = 4, once = true, tags = { "hunter", "work" },
 		when = { form = K.CD_UP, minAge = 20, minYear = 4 },
 		text = "Viktor Saile, a collector in a very nice coat, wants a silverhorn's horn for his wall. Silverhorns graze in the breach park and hurt nobody. He offers a lot of money.",
 		choices = {
@@ -87,7 +87,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_small_guild", title = "Three Hunters and a Big Job", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_small_guild", title = "Three Hunters and a Big Job", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = K.MID, minAge = 20, minYear = 3 },
 		text = "The Bent Nail is a guild of three Hunters and one van. They've taken a job too big for them and they know it. Their leader, Coll Varga, asks you to come along for a fair share.",
 		choices = {
@@ -98,7 +98,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_cat_letter", title = "Dear Hunter", weight = 4, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_cat_letter", title = "Dear Hunter", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = HUNTERS, minAge = 17, minYear = 2 },
 		text = "A letter, in big pencil letters: 'Dear Hunter, my cat Biscuit ran into the park where the Gate was. Please find her. I put in a coin.' There is a coin taped to the bottom.",
 		choices = {
@@ -109,7 +109,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_crystal_convoy", title = "The Night Convoy", weight = 3, once = true, tags = { "hunter", "work" },
+		id = "dq_ask_crystal_convoy", title = "The Night Convoy", weight = 4, once = true, tags = { "hunter", "work" },
 		when = { form = K.HIGH, minAge = 22, minYear = 4 },
 		text = "The Association needs a high rank on a convoy of crystal trucks crossing the long bridge at night. Crystals call to monsters. 'Probably a quiet night,' says the officer, not looking at you.",
 		choices = {
@@ -120,7 +120,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_festival_stage", title = "Stand on the Stage", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_festival_stage", title = "Stand on the Stage", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = { "hunter_a", "hunter_s" }, minAge = 22, minYear = 3 },
 		text = "The river festival is the first big crowd since last year's break. The mayor's office asks you to stand on the stage, just stand there, so people feel safe enough to come.",
 		choices = {
@@ -130,7 +130,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_civilian_guide", title = "The Hunters Need a Guide", weight = 3, once = true, tags = { "people", "work" },
+		id = "dq_ask_civilian_guide", title = "The Hunters Need a Guide", weight = 4, once = true, tags = { "people", "work" },
 		when = { form = "human", minAge = 20, minYear = 3 },
 		text = "A Gate has opened deep in the old Dunmore subway, and the team sent in doesn't know the tunnels. You grew up next to them. Their leader asks if you can help, from a safe distance.",
 		choices = {
@@ -141,7 +141,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dq_ask_rude_hunter", title = "The One Who Laughed", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_ask_rude_hunter", title = "The One Who Laughed", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = HUNTERS, minAge = 19, minYear = 3 },
 		text = "Garro Venn laughed at your rank at the Association once, loudly. Now he's on the phone. His team's healer is sick, they're stuck at a Gate's door, and you're the only one who picked up.",
 		choices = {
@@ -154,7 +154,7 @@ return K.worlds({
 
 	-- ── the family that matters ───────────────────────────────────────────
 	{
-		id = "df_mother_birthday", title = "{mother}'s Birthday", weight = 4, once = true, tags = { "family", "hunter" },
+		id = "df_mother_birthday", title = "{mother}'s Birthday", weight = 8, once = true, tags = { "family", "hunter" },
 		when = { hasRelation = "mother", form = HUNTERS, minAge = 18, minYear = 2 },
 		text = "It's {mother}'s birthday dinner tonight. It's also the night the Association calls: a Gate, paid well, two hours away. Your phone and the cake are both waiting.",
 		choices = {
@@ -166,7 +166,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_father_bike", title = "{father}'s Garage", weight = 3, once = true, tags = { "family" }, era = "any",
+		id = "df_father_bike", title = "{father}'s Garage", weight = 6, once = true, tags = { "family" }, era = "any",
 		when = { hasRelation = "father", minAge = 13, maxAge = 17 },
 		text = "{father} finds you staring at your broken bike. 'Come on,' they say, and open the garage. There are tools in there you didn't know you owned.",
 		choices = {
@@ -175,7 +175,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_sibling_rank_gap", title = "A Higher Card", weight = 3, once = true, tags = { "family", "rankday" },
+		id = "df_sibling_rank_gap", title = "A Higher Card", weight = 6, once = true, tags = { "family", "rankday" },
 		when = { hasRelation = "sibling", minAge = 13, maxAge = 25, minYear = 2 },
 		text = "{sibling}'s Rank Day card came back higher than yours. At dinner, nobody knows what to say. {sibling} keeps looking at you.",
 		choices = {
@@ -185,7 +185,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_grandparent_box", title = "A Box From Before", weight = 3, once = true, tags = { "family" }, era = "any",
+		id = "df_grandparent_box", title = "A Box From Before", weight = 6, once = true, tags = { "family" }, era = "any",
 		when = { hasRelation = "grandparent", minAge = 12, maxAge = 30 },
 		text = "{grandparent} pulls an old box from under the bed. Inside: tickets, photos, a camera, a map of the city from before there were Gates. 'You should have these,' they say.",
 		choices = {
@@ -194,7 +194,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_child_wants_hunter", title = "{child} Wants to Be a Hunter", weight = 4, once = true, tags = { "family", "hunter" },
+		id = "df_child_wants_hunter", title = "{child} Wants to Be a Hunter", weight = 8, once = true, tags = { "family", "hunter" },
 		when = { hasRelation = "child", form = HUNTERS, minAge = 32, minYear = 3 },
 		text = "{child} comes home wearing a cardboard sword. 'I'm going to be a Hunter like you,' they say. 'Will you teach me?'",
 		choices = {
@@ -204,7 +204,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_dinner_call", title = "The Call at Dinner", weight = 3, once = true, tags = { "family", "hunter" },
+		id = "df_dinner_call", title = "The Call at Dinner", weight = 6, once = true, tags = { "family", "hunter" },
 		when = { hasRelation = "father", form = HUNTERS, minAge = 20, minYear = 2 },
 		text = "Sunday dinner at {father}'s. Halfway through the soup, your phone buzzes: a break across the city, every Hunter nearby wanted. {father} puts their spoon down.",
 		choices = {
@@ -215,7 +215,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_mother_older", title = "{mother} Is Slowing Down", weight = 3, once = true, tags = { "family" }, era = "any",
+		id = "df_mother_older", title = "{mother} Is Slowing Down", weight = 6, once = true, tags = { "family" }, era = "any",
 		when = { hasRelation = "mother", minAge = 40 },
 		text = "{mother} doesn't say anything, but the stairs take longer now, and the garden has gone wild. You notice the shopping in bags by the door, waiting for someone.",
 		choices = {
@@ -225,7 +225,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_sibling_association_job", title = "{sibling} Gets a Job", weight = 3, once = true, tags = { "family", "work" },
+		id = "df_sibling_association_job", title = "{sibling} Gets a Job", weight = 6, once = true, tags = { "family", "work" },
 		when = { hasRelation = "sibling", minAge = 20, minYear = 3 },
 		text = "{sibling} got a job at the Association: the office that sorts Gate reports. 'I'll see every Gate before you do,' they say. 'Be nice to me.'",
 		choices = {
@@ -234,7 +234,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_family_photo", title = "The Family Photo", weight = 3, once = true, tags = { "family" }, era = "any",
+		id = "df_family_photo", title = "The Family Photo", weight = 6, once = true, tags = { "family" }, era = "any",
 		when = { hasRelation = "mother", minAge = 25 },
 		text = "{mother} has booked a photographer, and everyone has to be there. Matching jumpers have been mentioned. There is no way out.",
 		choices = {
@@ -245,7 +245,7 @@ return K.worlds({
 
 	-- ── a home of your own ────────────────────────────────────────────────
 	{
-		id = "dh_home_window_garden", title = "A Garden on the Sill", weight = 3, once = true, tags = { "home", "self" }, era = "any",
+		id = "dh_home_window_garden", title = "A Garden on the Sill", weight = 6, once = true, tags = { "home", "self" }, era = "any",
 		when = { flags = { "owns_home" }, minAge = 18 },
 		text = "Your new place has a window that gets the morning sun. A neighbour leaves a box of seedlings at your door with a note: 'These need a home too.'",
 		choices = {
@@ -254,7 +254,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dh_home_storm_leak", title = "Drip, Drip, Drip", weight = 3, once = true, tags = { "home" }, era = "any",
+		id = "dh_home_storm_leak", title = "Drip, Drip, Drip", weight = 6, once = true, tags = { "home" }, era = "any",
 		when = { flags = { "owns_home" }, minAge = 18 },
 		text = "A big storm in the night, and now there's water running down your kitchen wall. The roofer can come in two weeks. The drip is getting faster.",
 		choices = {
@@ -265,7 +265,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dh_home_late_neighbour", title = "The Neighbour Who Trains at Night", weight = 3, once = true, tags = { "home", "people" },
+		id = "dh_home_late_neighbour", title = "The Neighbour Who Trains at Night", weight = 6, once = true, tags = { "home", "people" },
 		when = { flags = { "owns_home" }, minAge = 18, minYear = 2 },
 		text = "Thump. Thump. Thump. At three in the morning. The neighbour upstairs is a new Hunter, and they train when they can't sleep.",
 		choices = {
@@ -275,7 +275,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dh_home_dinner_party", title = "Everyone at Yours", weight = 3, once = true, tags = { "home", "people" }, era = "any",
+		id = "dh_home_dinner_party", title = "Everyone at Yours", weight = 6, once = true, tags = { "home", "people" }, era = "any",
 		when = { flags = { "owns_home" }, minAge = 22 },
 		text = "Your friends have decided your place is the place to eat this year. Twelve people are coming. You own six chairs and one big pot.",
 		choices = {
@@ -287,7 +287,7 @@ return K.worlds({
 	},
 
 	{
-		id = "dh_home_forge_bench", title = "The Bench in the Back Room", weight = 3, once = true, tags = { "home", "hunter" },
+		id = "dh_home_forge_bench", title = "The Bench in the Back Room", weight = 6, once = true, tags = { "home", "hunter" },
 		when = { flags = { "owns_home" }, form = HUNTERS, minAge = 18, minYear = 2 },
 		text = "Your new place came with a forge bench in the back room, cold and dusty. The last owner left a note on it: 'She pulls a little to the left. Be patient with her.'",
 		choices = {
@@ -300,7 +300,7 @@ return K.worlds({
 
 	-- ── the auction, the road, and later on ───────────────────────────────
 	{
-		id = "dq_auction_heirloom", title = "Buy It Back", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dq_auction_heirloom", title = "Buy It Back", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = K.CD_UP, minAge = 20, minYear = 4 },
 		text = "Neri Ashdown stops you outside the auction house. Her grandfather's old Hunter blade is in today's sale; the family sold it in a hard year. She can't bid. She asks if you will, for her.",
 		choices = {
@@ -324,7 +324,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "df_top_marks_offer", title = "A Letter About Your Marks", weight = 4, once = true, tags = { "school", "self" }, era = "any",
+		id = "df_top_marks_offer", title = "A Letter About Your Marks", weight = 8, once = true, tags = { "school", "self" }, era = "any",
 		when = { flags = { "dy_teen_top_marks" }, minAge = 17, maxAge = 20 },
 		text = "Because of your exam marks, the Westmere Institute offers you a free place to study. It's far away, and the Gates won't wait for you to finish.",
 		choices = {
@@ -336,7 +336,7 @@ return K.worlds({
 
 	-- ── a guild of your own ───────────────────────────────────────────────
 	{
-		id = "dg_guild_loot_vote", title = "The Loot Vote", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dg_guild_loot_vote", title = "The Loot Vote", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { flags = { "gd_member" }, form = HUNTERS, minAge = 18 },
 		text = "Your guild is arguing about the loot. Split it the same for everyone, or by who did the most? The vote is tonight, and both sides want your voice.",
 		choices = {
@@ -348,7 +348,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dg_guild_friend_leaves", title = "A Guildmate Moves On", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dg_guild_friend_leaves", title = "A Guildmate Moves On", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { flags = { "gd_member" }, form = HUNTERS, minAge = 19 },
 		text = "Tamsin Orlo, who joined the guild the same week you did, has an offer from a much bigger guild. She asks you, before anyone else, what she should do.",
 		choices = {
@@ -359,7 +359,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dg_guild_teach_night", title = "Teach the New Ones", weight = 3, once = true, tags = { "hunter", "work" },
+		id = "dg_guild_teach_night", title = "Teach the New Ones", weight = 5, once = true, tags = { "hunter", "work" },
 		when = { flags = { "gd_member" }, form = K.CD_UP, minAge = 22 },
 		text = "Your guild's newest members are brave and know nothing. The guild head asks if you'll take a training night: how to stand, how to watch a door, how to run.",
 		choices = {
@@ -370,7 +370,7 @@ return K.worlds({
 
 	-- ── growing old ───────────────────────────────────────────────────────
 	{
-		id = "do_old_academy_talk", title = "A Talk at the Academy", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "do_old_academy_talk", title = "A Talk at the Academy", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = HUNTERS, minAge = 58, minYear = 4 },
 		text = "The Hunter academy asks you to speak to its new class. Rows of young faces, new licences in their pockets, waiting to hear what it was like.",
 		choices = {
@@ -379,7 +379,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "do_old_bench_chess", title = "Chess in the Park", weight = 3, once = true, tags = { "people" }, era = "any",
+		id = "do_old_bench_chess", title = "Chess in the Park", weight = 5, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 60 },
 		text = "There's an old man at the park bench with a chessboard, every morning. Today he looks up and waves you over. 'You look like someone who can lose gracefully,' he says.",
 		choices = {

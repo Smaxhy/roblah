@@ -16,7 +16,7 @@ local chk = K.check
 return K.worlds({
 	-- ── childhood (5..12): no danger, ever ──────────────────────────────────
 	{
-		id = "dy_kid_sports_day", title = "Sports Day", weight = 4, once = true, tags = { "school" }, era = "any",
+		id = "dy_kid_sports_day", title = "Sports Day", weight = 8, once = true, tags = { "school" }, era = "any",
 		when = { minAge = 6, maxAge = 11 },
 		text = {
 			"It's sports day. The whole school is out on the field in coloured bibs, and your class has put you in the relay. The last leg.",
@@ -31,7 +31,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_gate_drawing", title = "Draw a Hunter", weight = 4, once = true, tags = { "school" },
+		id = "dy_kid_gate_drawing", title = "Draw a Hunter", weight = 8, once = true, tags = { "school" },
 		when = { minAge = 6, maxAge = 10, minYear = 2 },
 		text = {
 			"Your class has to draw 'a Hunter' for the wall. Half the class draws swords. One boy draws his mum in her hard hat, because she cleans up after the Gates.",
@@ -44,7 +44,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_lost_tooth", title = "The Wobbly Tooth", weight = 3, once = true, tags = { "life" }, era = "any",
+		id = "dy_kid_lost_tooth", title = "The Wobbly Tooth", weight = 6, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 5, maxAge = 8 },
 		text = "Your front tooth has been wobbly for a week. At lunch it finally comes out, right in the middle of a rice ball.",
 		choices = {
@@ -53,7 +53,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_new_neighbour", title = "The Kid Next Door", weight = 4, once = true, tags = { "people" }, era = "any",
+		id = "dy_kid_new_neighbour", title = "The Kid Next Door", weight = 8, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 6, maxAge = 11 },
 		text = {
 			"A moving van pulls up next door. A kid about your age gets out holding a fishbowl with both hands, very carefully, looking scared of everything.",
@@ -65,7 +65,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_museum", title = "The Gate Museum Trip", weight = 4, once = true, tags = { "school" },
+		id = "dy_kid_museum", title = "The Gate Museum Trip", weight = 8, once = true, tags = { "school" },
 		when = { minAge = 8, maxAge = 12, minYear = 4 },
 		text = "Your class goes on a trip to the new Gate museum. There's a dead E-rank crystal you can touch, a giant model of a monster's skull, and a gift shop full of toy swords.",
 		choices = {
@@ -75,7 +75,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_grandparent_story", title = "{grandparent}'s Stories", weight = 4, once = true, tags = { "people", "family" },
+		id = "dy_kid_grandparent_story", title = "{grandparent}'s Stories", weight = 8, once = true, tags = { "people", "family" },
 		when = { hasRelation = "grandparent", minAge = 5, maxAge = 12 },
 		text = "{grandparent} tells you about the world before the Gates: when the sky was only ever sky, and nobody had a siren app on their phone.",
 		choices = {
@@ -84,7 +84,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_hunter_visit", title = "A Hunter Comes to School", weight = 4, once = true, tags = { "school" },
+		id = "dy_kid_hunter_visit", title = "A Hunter Comes to School", weight = 8, once = true, tags = { "school" },
 		when = { minAge = 7, maxAge = 12, minYear = 3 },
 		text = "A real Hunter visits your school: a tall C-rank called Mr. Pyo, with a scar on his chin and a very loud laugh. He answers questions for a whole hour.",
 		choices = {
@@ -94,7 +94,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_rain_day", title = "The Big Rain", weight = 3, once = true, tags = { "life" }, era = "any",
+		id = "dy_kid_rain_day", title = "The Big Rain", weight = 6, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 5, maxAge = 10 },
 		text = "It rains so hard that school closes early. The gutters are rivers, and every kid in the street has a paper boat.",
 		choices = {
@@ -103,7 +103,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_piano", title = "Lessons", weight = 3, once = true, tags = { "school" }, era = "any",
+		id = "dy_kid_piano", title = "Lessons", weight = 6, once = true, tags = { "school" }, era = "any",
 		when = { minAge = 7, maxAge = 12 },
 		text = "Your family has signed you up for after-school lessons. You get to pick: piano, taekwondo or the coding club.",
 		choices = {
@@ -113,7 +113,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_kid_siren_drill", title = "The Siren Drill", weight = 3, once = true, tags = { "school" },
+		id = "dy_kid_siren_drill", title = "The Siren Drill", weight = 6, once = true, tags = { "school" },
 		when = { minAge = 6, maxAge = 12, minYear = 2 },
 		text = "Twice a year the whole school practises the Gate drill: walk, don't run, follow your teacher to the basement. Today a little one in your line starts to cry.",
 		choices = {
@@ -123,7 +123,7 @@ return K.worlds({
 	},
 	-- ── teen years (13..17) ────────────────────────────────────────────────
 	{
-		id = "dy_teen_part_time", title = "A Part-Time Job", weight = 4, once = true, tags = { "work" }, era = "any",
+		id = "dy_teen_part_time", title = "A Part-Time Job", weight = 8, once = true, tags = { "work" }, era = "any",
 		when = { minAge = 15, maxAge = 18 },
 		text = {
 			"The chicken shop on the corner has a sign up: HELP WANTED, EVENINGS. The owner, Mrs. Oh, looks like she hasn't slept in a week.",
@@ -135,7 +135,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_teen_exam", title = "Exam Season", weight = 4, once = true, tags = { "school" }, era = "any",
+		id = "dy_teen_exam", title = "Exam Season", weight = 8, once = true, tags = { "school" }, era = "any",
 		when = { minAge = 14, maxAge = 18 },
 		text = {
 			"Exam season. The library is full, the cafes are full, and everyone you know looks like they haven't slept.",
@@ -150,7 +150,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_teen_band", title = "The Band Needs a Drummer", weight = 3, once = true, tags = { "people", "school" }, era = "any",
+		id = "dy_teen_band", title = "The Band Needs a Drummer", weight = 6, once = true, tags = { "people", "school" }, era = "any",
 		when = { minAge = 13, maxAge = 17 },
 		text = "Three kids from your year have started a band. They practise in a garage that smells of paint, and they need a drummer for the school festival.",
 		choices = {
@@ -162,7 +162,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_teen_rank_friend", title = "Your Friend's Rank", weight = 4, once = true, tags = { "people" },
+		id = "dy_teen_rank_friend", title = "Your Friend's Rank", weight = 8, once = true, tags = { "people" },
 		when = { minAge = 13, maxAge = 16, minYear = 3 },
 		text = "Your best friend from class went for their Rank Day reading and came back a C-rank. Overnight, the whole school wants to sit with them.",
 		choices = {
@@ -172,7 +172,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_teen_school_trip_gate", title = "The Field Trip", weight = 3, once = true, tags = { "school" },
+		id = "dy_teen_school_trip_gate", title = "The Field Trip", weight = 6, once = true, tags = { "school" },
 		when = { minAge = 13, maxAge = 17, minYear = 4 },
 		text = "Your class visits a closed Gate site with an Association guide. The ground still sparkles where the crystals were dug up. A boy keeps trying to sneak past the tape.",
 		choices = {
@@ -183,7 +183,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dy_teen_hunter_parttime", title = "Porter Work", weight = 4, once = true, tags = { "work", "hunter" },
+		id = "dy_teen_hunter_parttime", title = "Porter Work", weight = 8, once = true, tags = { "work", "hunter" },
 		when = { minAge = 16, maxAge = 18, minYear = 3, form = K.HUNTERS },
 		text = "A small team posts on the Hunter board: 'Porter wanted for a quiet E-rank. Carry bags, stay at the back, get paid.' You're old enough to sign up.",
 		choices = {

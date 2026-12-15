@@ -16,7 +16,7 @@ local HUNTERS = K.HUNTERS
 return K.worlds({
 	-- ── adult life, anyone ─────────────────────────────────────────────────
 	{
-		id = "dl_first_flat", title = "Your Own Place", weight = 4, once = true, tags = { "life" }, era = "any",
+		id = "dl_first_flat", title = "Your Own Place", weight = 6, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 19, maxAge = 30 },
 		text = {
 			"You've found a tiny flat: one room, a window that sticks, and a view of a wall. It's yours.",
@@ -28,7 +28,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_flat_neighbours", title = "The Neighbours", weight = 3, once = true, tags = { "people" }, era = "any",
+		id = "dl_flat_neighbours", title = "The Neighbours", weight = 5, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 20, flags = { "dl_own_flat" } },
 		text = "The man upstairs plays the trumpet at eleven at night. Badly. Every night.",
 		choices = {
@@ -40,7 +40,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_car_trouble", title = "Your First Ride", weight = 3, once = true, tags = { "life" }, era = "any",
+		id = "dl_car_trouble", title = "Your First Ride", weight = 5, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 20, maxAge = 45 },
 		text = "A colleague is selling an old scooter. It's dented and it rattles, but it starts first time, mostly.",
 		choices = {
@@ -49,7 +49,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_ride_breakdown", title = "Biscuit Breaks Down", weight = 3, once = true, tags = { "life" }, era = "any",
+		id = "dl_ride_breakdown", title = "Biscuit Breaks Down", weight = 5, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 21, flags = { "dl_has_ride" } },
 		text = "Your scooter coughs, shudders and stops in the middle of a busy road. Horns everywhere.",
 		choices = {
@@ -60,7 +60,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_wedding_invite", title = "A Wedding", weight = 3, once = true, tags = { "people" }, era = "any",
+		id = "dl_wedding_invite", title = "A Wedding", weight = 5, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 22, maxAge = 50 },
 		text = {
 			"An old school friend is getting married and wants you to give a speech. You have a week.",
@@ -75,7 +75,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_child_first_steps", title = "{child}'s First Steps", weight = 4, once = true, tags = { "family", "people" }, era = "any",
+		id = "dl_child_first_steps", title = "{child}'s First Steps", weight = 6, once = true, tags = { "family", "people" }, era = "any",
 		when = { hasRelation = "child", minAge = 20 },
 		text = "{child} lets go of the sofa, wobbles, and takes three whole steps toward you before sitting down hard and laughing.",
 		choices = {
@@ -84,7 +84,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_child_rank_day", title = "{child}'s Rank Day", weight = 4, once = true, tags = { "family", "people" },
+		id = "dl_child_rank_day", title = "{child}'s Rank Day", weight = 6, once = true, tags = { "family", "people" },
 		when = { hasRelation = "child", minAge = 30, minYear = 3 },
 		text = "{child} is twelve and it's their Rank Day. You wait outside the exam centre with all the other parents, holding a bag of their favourite snacks.",
 		choices = {
@@ -93,7 +93,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_sibling_loan", title = "{sibling} Needs a Loan", weight = 3, once = true, tags = { "family", "people" }, era = "any",
+		id = "dl_sibling_loan", title = "{sibling} Needs a Loan", weight = 5, once = true, tags = { "family", "people" }, era = "any",
 		when = { hasRelation = "sibling", minAge = 22 },
 		text = "{sibling} calls, embarrassed. Their café is a month from closing. They need money, and they hate asking.",
 		choices = {
@@ -105,7 +105,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_parent_hospital", title = "{father} in Hospital", weight = 3, once = true, tags = { "family", "people" }, era = "any",
+		id = "dl_parent_hospital", title = "{father} in Hospital", weight = 5, once = true, tags = { "family", "people" }, era = "any",
 		when = { hasRelation = "father", minAge = 25 },
 		text = "{father} is in hospital for a small operation. They say it's nothing. They've said that about everything their whole life.",
 		choices = {
@@ -115,7 +115,7 @@ return K.worlds({
 	},
 	-- ── a Hunter's life, rank by rank ──────────────────────────────────────
 	{
-		id = "dl_e_long_day", title = "An E-Rank's Long Day", weight = 4, once = true, tags = { "hunter", "work" },
+		id = "dl_e_long_day", title = "An E-Rank's Long Day", weight = 6, once = true, tags = { "hunter", "work" },
 		when = { form = "hunter_e", minAge = 16 },
 		text = {
 			"Three Gates today, all E-rank, all mud. Your boots will never be clean again.",
@@ -127,7 +127,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_d_mentor_kid", title = "The Kid Who Follows You", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dl_d_mentor_kid", title = "The Kid Who Follows You", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = { "hunter_d", "hunter_c" }, minAge = 18 },
 		text = "A new E-rank, all elbows and nerves, keeps turning up at your Gates. His name is Seo-jun and he wants you to teach him everything.",
 		choices = {
@@ -136,7 +136,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_c_guild_offer", title = "An Offer on Paper", weight = 4, once = true, tags = { "hunter", "work" },
+		id = "dl_c_guild_offer", title = "An Offer on Paper", weight = 6, once = true, tags = { "hunter", "work" },
 		when = { form = { "hunter_c", "hunter_b" }, minAge = 18 },
 		text = "A mid-sized guild sends a contract: a salary, a flat, a team. Page six says you can't raid with anyone else for three years.",
 		choices = {
@@ -148,7 +148,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_b_fans", title = "Someone Knows Your Name", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dl_b_fans", title = "Someone Knows Your Name", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = { "hunter_b", "hunter_a" }, minAge = 18 },
 		text = "In the supermarket, a girl of about ten tugs her dad's sleeve and points at you. 'That's a real B-rank! I saw them on the news!'",
 		choices = {
@@ -157,7 +157,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_a_interview", title = "The TV Interview", weight = 3, once = true, tags = { "hunter", "people" },
+		id = "dl_a_interview", title = "The TV Interview", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = { "hunter_a", "hunter_s" }, minAge = 18 },
 		text = "A morning TV show wants you on the sofa. Bright lights, a host with very white teeth, and questions you didn't agree to.",
 		choices = {
@@ -169,7 +169,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_s_weight", title = "What an S-Rank Carries", weight = 3, once = true, tags = { "hunter", "self" },
+		id = "dl_s_weight", title = "What an S-Rank Carries", weight = 5, once = true, tags = { "hunter", "self" },
 		when = { form = "hunter_s", minAge = 18 },
 		text = "You can't buy coffee without a crowd any more. People stop talking when you walk into a room. Tonight you sit on the roof and look at the city, and it looks back.",
 		choices = {
@@ -179,7 +179,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_hunter_injury_rest", title = "Doctor's Orders", weight = 3, once = true, tags = { "hunter", "self" },
+		id = "dl_hunter_injury_rest", title = "Doctor's Orders", weight = 5, once = true, tags = { "hunter", "self" },
 		when = { form = HUNTERS, minAge = 18 },
 		text = "The Association doctor taps your scan. 'Two weeks off. Not one Gate. I mean it.' Your phone is already buzzing with raid offers.",
 		choices = {
@@ -190,7 +190,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_civilian_crew", title = "The Cleanup Crew", weight = 3, once = true, tags = { "work" },
+		id = "dl_civilian_crew", title = "The Cleanup Crew", weight = 5, once = true, tags = { "work" },
 		when = { form = "human", minAge = 18, maxAge = 55, minYear = 2 },
 		text = "The city is hiring civilians for Gate cleanup: hard hats, buckets, and a lot of very strange goo. The pay is better than the café.",
 		choices = {
@@ -199,7 +199,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_civilian_shelter_hero", title = "The Shelter Warden", weight = 3, once = true, tags = { "people" },
+		id = "dl_civilian_shelter_hero", title = "The Shelter Warden", weight = 5, once = true, tags = { "people" },
 		when = { form = "human", minAge = 25, minYear = 3 },
 		text = "Your building needs a shelter warden: someone who keeps the keys, the torches and the list of who lives where. Nobody else has put their hand up.",
 		choices = {
@@ -209,7 +209,7 @@ return K.worlds({
 	},
 	-- ── growing old ────────────────────────────────────────────────────────
 	{
-		id = "dl_old_grandchild", title = "A Grandchild's Questions", weight = 4, once = true, tags = { "family", "people" },
+		id = "dl_old_grandchild", title = "A Grandchild's Questions", weight = 6, once = true, tags = { "family", "people" },
 		when = { minAge = 58, hasRelation = "child" },
 		text = "{child}'s little one climbs onto your lap with a picture book about Hunters. 'Were you there when the first Gates came?'",
 		choices = {
@@ -218,7 +218,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_old_reunion", title = "The Class Reunion", weight = 3, once = true, tags = { "people" }, era = "any",
+		id = "dl_old_reunion", title = "The Class Reunion", weight = 5, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 55, maxAge = 80 },
 		text = "Your old class is meeting again, fifty years on. Half of them you'd never know in the street. The other half haven't changed at all.",
 		choices = {
@@ -227,7 +227,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_old_garden", title = "The Rooftop Garden", weight = 3, once = true, tags = { "life" }, era = "any",
+		id = "dl_old_garden", title = "The Rooftop Garden", weight = 5, once = true, tags = { "life" }, era = "any",
 		when = { minAge = 60 },
 		text = "The building's flat roof is empty and sunny. You have seeds, some old pots and a lot of time.",
 		choices = {
@@ -236,7 +236,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_old_hunter_retire", title = "Hanging Up the Gear", weight = 4, once = true, tags = { "hunter", "self" },
+		id = "dl_old_hunter_retire", title = "Hanging Up the Gear", weight = 6, once = true, tags = { "hunter", "self" },
 		when = { form = HUNTERS, minAge = 55 },
 		text = "Your knees ache before every Gate now. The young ones are faster. Your old weapon sits by the door like a dog waiting for a walk.",
 		choices = {
