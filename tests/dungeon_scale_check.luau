@@ -572,7 +572,7 @@ do
 				player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
 				-- (a raid's monsters have the rank's numbers)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1)) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
 						curveOk = false
 					end
 				end
@@ -628,7 +628,7 @@ do
 		check(sawWave, string.format("a hall's monsters come in waves: half of one down, and the next pours in (up to wave %d)", maxWave))
 		check(sawMid and midHeld, "while the camera has the mid-boss, it takes no harm (its guard and a ForceField)")
 		check(midOpen, "and after its hold, blows get through")
-		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health (times this run's twist)", TUNE.CURVE_HP[4]))
+		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health (times this run's twist and the owner's solo/party scaling)", TUNE.CURVE_HP[4]))
 		-- (this run's twist: one or two, the same for the same seed, and not the same for every seed)
 		do
 			local seen, same = {}, true
