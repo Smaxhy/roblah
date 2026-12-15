@@ -1099,7 +1099,7 @@ do
 					gearBtn = d
 				end
 			end
-			check(gearBtn ~= nil and gearBtn.Visible, "the HUD has a GEAR button too (inside a Gate the dock is gone, and phones have no B)", gearBtn and gearBtn.Text)
+			check(gearBtn ~= nil and gearBtn.Visible, "the HUD has a GEAR button too (phones have no B key; in a Gate on a phone the dock's BAG does it)", gearBtn and gearBtn.Text)
 			HunterLive.openGear = nil
 			-- a refusal from the server is said on screen (a move, a blow, a potion)
 			table.clear(said)

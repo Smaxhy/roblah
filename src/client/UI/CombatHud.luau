@@ -733,7 +733,9 @@ function CombatHud:paintTracker()
 		self.respondBtn.Visible = false
 		self.helpBtn.Visible = false
 		self.loadoutBtn.Visible = false
-		self.gearBtn.Visible = inside and d.kind ~= "duel"
+		-- (on a phone the plate stays short, clear of the boss's bar: the dock's BAG opens the
+		-- same Gear page in a Gate)
+		self.gearBtn.Visible = inside and d.kind ~= "duel" and self.wide
 		self.backBtn.Visible = false
 		self.leaveBtn.Visible = inside and d.kind ~= "duel"
 		if self.trackMid then
