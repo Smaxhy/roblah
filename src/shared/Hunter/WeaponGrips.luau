@@ -68,7 +68,7 @@ local KINDS = {
 	fists = { hold = "fist", aim = false, stance = "fists", m1 = "punch", reach = 6.5, arc = 0.45, carry = "worn" },
 	lash = { hold = "one", aim = true, stance = "blade", m1 = "lash", reach = 12, arc = 0.55, carry = "hipR" },
 	shield = { hold = "shield", aim = true, stance = "shield", m1 = "bash", reach = 7, arc = 0.2, carry = "backFlat" },
-	bow = { hold = "bow", aim = false, stance = "bow", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "backPole" },
+	bow = { hold = "bow", aim = true, stance = "bow", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "backPole" },
 	crossbow = { hold = "one", aim = true, stance = "wand", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "hipR" },
 	thrown = { hold = "thrown", aim = false, stance = "thrown", m1 = "throw", reach = 8, arc = 0.3, ranged = "throw", range = 58, carry = "hipR" },
 	staff = { hold = "pole", aim = true, stance = "staff", m1 = "cast", reach = 8, arc = 0.3, ranged = "bolt", range = 118, carry = "backPole" },
