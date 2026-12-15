@@ -6087,7 +6087,13 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		elseif stageName then
 			stages = { stageOf(battleId) }
 		end
-		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages, story = choice.story })
+		-- (choice.with) someone who isn't in your party comes in with you: the one who asked
+		local withRel = nil
+		if choice.with ~= nil then
+			local allyOf = (self.pack :: any).allyOf
+			withRel = if type(allyOf) == "function" then allyOf(self, life, choice.with) else choice.with
+		end
+		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages, story = choice.story, with = withRel })
 		report.battle = true
 		life.sceneRel = nil
 		life.scene = nil

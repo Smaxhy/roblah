@@ -1594,6 +1594,11 @@ end
 
 -- the player answered a card: the incident (and the record) knows what they did
 function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: any)
+	-- (the world's story: Games/BitLeveling/WorldStory.luau) what a card did, on the news at once
+	local ws = sim.pack.worldStory
+	if ws and ws.afterChoice then
+		ws.afterChoice(sim, life, event, choice, report)
+	end
 	local gw = life.gw
 	if not gw then
 		return

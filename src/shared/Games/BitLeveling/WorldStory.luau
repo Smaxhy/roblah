@@ -1,0 +1,572 @@
+--[[
+	THE WORLD'S STORY (BitLeveling, ORIGINAL GAME CONTENT): pack.worldStory. What happens to the
+	world around a life, and who comes to the door, on top of the life's own story (Story.luau).
+
+	THE ARCS. Every once in a while the world has a big story of its own, over years, and a life
+	can choose to be in it or not. Both are this game's own, never canon's (canon's Jeju raid and
+	the war are only ever on the news):
+		island   SALTWIND ISLAND: a Gate breaks open on an island and a swarm of glass-winged
+		         wasps cuts it off. The relief force lands on the beach, then goes into the hive.
+		         Stages: dark (the call) -> land (the beach raid) -> heart (the hive raid) -> after.
+		crowns   THE OLD CROWNS: three crowned kings and queens from beyond the Gates send a
+		         herald, then come through on three fronts. Stages: omen -> herald (the camp raid)
+		         -> war (a front of your choice: its Crown) -> after.
+	A life is dealt each arc or not at birth (about half of lives each), in a year it lives
+	through: Gate Year 3 to 11, or 13 on in a world that kept its Gates (never the war year, never
+	in the rewritten world). The director queues each stage's card a year after the last, the one
+	for the Hunter's own rank (ws_<arc>_<stage>_<e..s>: its Gate is a fight that fits the
+	licence), or the one for everyone else.
+
+	THE CALLS. A licensed Hunter is asked abroad now and then (ws_far_<place>_<rank>: five
+	disasters in five far places), and asked along on raids by the people in their life
+	(ws_inv_<who>_<rank>: a friend, family, a mentor, a rival, a guildmate or a stranger). A GO IN
+	choice with `with = "inviter"` takes that person into the fight beside you (pack.allyOf: the
+	life screens' turn fight and the walked Gate both).
+
+	FAMILY. When someone in the family dies, a card comes the next year about what it meant
+	(ws_fam_mourn): {lost} and {lostKind} name them, and what they were changes what it says.
+
+	THE NEWS. What the arcs and calls did goes on the life's news (flags -> NEWS below) the moment
+	a card sets them (HW.afterChoice asks api.afterChoice) and at the turn of the year.
+
+	THE SERVER. pack.worldEvents (timed events for everyone on the server, some with a live
+	event in the walked city: `live`) and pack.chronicle (a player's deed, which other players'
+	lives on the server hear about: Events/WS_World.luau's ws_chr_ cards).
+
+	tests/world_story_check.luau holds all of it.
+]]
+
+local Root = script.Parent.Parent.Parent
+local Engine = Root:WaitForChild("Engine")
+local Rng = require(Engine:WaitForChild("Rng"))
+local Conditions = require(Engine:WaitForChild("Conditions"))
+
+local WS = {}
+
+WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
+WS.TOKENS = { inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
+
+-- the far places (Events/WS_Disasters.luau writes their cards; WorldStoryDungeons their Gates)
+WS.FAR = { "ash", "flood", "frost", "sand", "silent" }
+
+-- the names a stranger who asks you along can have (made up; nobody canon)
+WS.STRANGERS = {
+	"Dami Koh", "Hyeon Seol", "Yuna Pak", "Jaeil Mun", "Sora Gil", "Minjae Cho", "Rin Ahn", "Teo Byun",
+	"Haneul Yeo", "Dasol Ki", "Joon Ma", "Seri Hong", "Bomin Ra", "Ian Kwak", "Nari Sim", "Woon Pyo",
+}
+
+-- ── the news: a flag a card sets, and what the news says (once a life) ──────────────
+WS.NEWS = {
+	{ "ws_isle_on", "national", "A Gate broke open on Saltwind Island. A swarm of glass-winged wasps has cut it off, and the ferries have stopped.", "bad" },
+	{ "ws_isle_beach", "national", "Hunters took the beach on Saltwind Island. The first families came home on the relief boats.", "good" },
+	{ "ws_isle_boats", "national", "The relief boats got two thousand people off Saltwind Island. The Hunters who held the boats are heroes in every port.", "good" },
+	{ "ws_isle_won", "national", "The Glasswing Queen is down. Saltwind Island is free, and {name} was in the hive when it ended.", "good" },
+	{ "ws_isle_saved", "national", "The last islanders were carried out of the hive on Saltwind. Nobody was left behind.", "good" },
+	{ "ws_crown_on", "world", "Three crowns of light hang in the sky: over the sea, over the mountains, over the forest. A voice in every Gate says the Old Crowns are coming.", "strange" },
+	{ "ws_crown_herald_down", "national", "The Old Crowns' herald fell in its camp in the park. {name} was one of the Hunters who brought it down.", "good" },
+	{ "ws_crown_beat_tide", "world", "The Drowned Queen has fallen. The sea is going back down the streets of the harbour cities.", "good" },
+	{ "ws_crown_beat_stone", "world", "The Stone King has fallen. The mountain roads are open again.", "good" },
+	{ "ws_crown_beat_thorn", "world", "The Thorn Mother has fallen. The forests are letting the towns go.", "good" },
+	{ "ws_crown_shelter", "local", "A shelter in {district} held all through the war of the Old Crowns. The people inside say one Hunter never slept.", "good" },
+	{ "ws_far_ash_won", "world", "The burning mountain is quiet. The town below it thanks the Hunters who flew in from abroad.", "good" },
+	{ "ws_far_flood_won", "world", "The water is going down in Seravan. The pumps are running again, and the city is cheering for the foreign Hunters.", "good" },
+	{ "ws_far_frost_won", "world", "The Kessel Pass is open. Trucks of families are coming down out of the snow.", "good" },
+	{ "ws_far_sand_won", "world", "Amberreach has stopped sinking. The desert city is building again.", "good" },
+	{ "ws_far_silent_won", "world", "Valbrenne's bells are quiet, and its people are going home. The silent city has birds again.", "good" },
+	{ "ws_cat_break_held", "local", "The Dungeon Break in {district} is closed. The Hunters who held the street are being thanked on every corner.", "good" },
+	{ "ws_cat_quake", "local", "A Gate collapsed under {district} and the ground shook for a minute. Buildings are cracked, and the crews are out.", "bad" },
+	{ "ws_cat_storm", "local", "A mana storm blew across {district}. The lights went out, and the sky glowed blue all night.", "strange" },
+	{ "ws_cat_flood", "local", "A water Gate broke in the river. The low streets of {district} are under water.", "bad" },
+	{ "ws_cat_fire", "local", "Fire monsters came out of a Gate in {district}. Three blocks burned before the Break was closed.", "bad" },
+	{ "ws_cat_sky", "national", "A Gate opened in the sky and rained monsters on the city. Hunters held the streets till dawn.", "danger" },
+	{ "ws_gw_on", "local", "Two guilds are at war in the city. The Association is asking both to stop.", "danger" },
+	{ "ws_gw_won", "local", "The guild war is over. Your guild held its ground, and the Redfang Guild has gone quiet.", "good" },
+	{ "ws_gw_lost", "local", "The guild war is over. Your guild lost its Gates in the east of the city to the Redfang Guild.", "bad" },
+	{ "ws_rogue_stopped", "national", "The rogue Hunter called the Grey Wind has been caught. {name} faced them and lived.", "good" },
+	{ "ws_rogue_on", "national", "A rogue Hunter is hunting other Hunters. Three high-rank Hunters are missing. The Association says: travel in pairs.", "danger" },
+	{ "ws_scandal_out", "local", "A guild's fake rank papers are all over the news. Somebody talked.", "strange" },
+	{ "ws_case_closed", "local", "The case of the missing porters is closed. A crooked broker is in jail.", "good" },
+	{ "ws_law_passed", "national", "The new Hunter law passed. Every Gate must be reported within the hour.", "plain" },
+	{ "ws_law_failed", "national", "The new Hunter law failed by a few votes. The guilds are pleased.", "plain" },
+}
+
+-- ── the epilogue: a flag, and the line it puts in the life's story ─────────────────
+WS.EPILOGUE = {
+	{ "ws_isle_won", "You were in the hive the day Saltwind Island was freed." },
+	{ "ws_isle_saved", "You carried the last islanders out of the hive on Saltwind." },
+	{ "ws_crown_slayer", "You brought down one of the Old Crowns from beyond the Gates." },
+	{ "ws_crown_herald_down", "You were at the camp the day the Old Crowns' herald fell." },
+	{ "ws_crown_shelter", "You kept a shelter safe all through the war of the Old Crowns." },
+	{ "ws_rogue_stopped", "You faced the Grey Wind and lived to tell it." },
+	{ "ws_gw_won", "You stood for your guild when it went to war, and it held." },
+	{ "ws_cat_break_held", "You held a street when the Gate broke, so others could run." },
+}
+
+-- ── the relics the arcs give (traits, like the Journal's) ───────────────────────────
+WS.RELICS = {
+	ws_glass_crown = { name = "The Glass Crown", desc = "A circlet of wasp glass from the hive on Saltwind Island. It hums when Gates are near.", effect = { stats = { agility = 6, willpower = 6 }, toughness = 0.96 } },
+	ws_crown_shard = { name = "A Shard of an Old Crown", desc = "A piece of a crown that came through a Gate on someone's head. It is always a little warm.", effect = { stats = { strength = 8, vitality = 14, charisma = 4 }, fight = { base = 1 } } },
+	ws_far_medal = { name = "The Far Medal", desc = "A medal from a country you helped, on a ribbon in their colours. People abroad stand up when they see it.", effect = { stats = { charisma = 6, luck = 3 } } },
+	ws_heirloom = { name = "The Family Heirloom", desc = "Something of theirs that came to you. You keep it close.", effect = { stats = { willpower = 4, luck = 2 } } },
+}
+
+-- the abroad wins (house renown, once each)
+local FAR_REP = 6
+
+local function djb(s: string): number
+	local h = 5381
+	for i = 1, #s do
+		h = (h * 33 + string.byte(s, i)) % 4294967296
+	end
+	return h
+end
+
+local function letterOf(life: any): string?
+	return string.match(tostring(life.form), "^hunter_(%a)$")
+end
+WS.letterOf = letterOf
+
+local function rankOf(life: any): number
+	local l = letterOf(life)
+	return if l then (table.find(WS.LETTERS, l) or 0) else 0
+end
+
+-- a world with Gates in it, on a line an original arc may happen in this year
+local function gatesOn(life: any, year: number?): boolean
+	local y = year or life.year or 0
+	local f = life.flags or {}
+	if f.world_rewritten then
+		return false
+	end
+	return y >= 3 and y ~= 12
+end
+WS.gatesOn = gatesOn
+
+function WS.install(pack: any): any
+	local api: any = { TOKENS = WS.TOKENS, NEWS = WS.NEWS, RELICS = WS.RELICS, FAR = WS.FAR, LETTERS = WS.LETTERS, letterOf = letterOf, gatesOn = gatesOn }
+	pack.worldStory = api
+	local byId: { [string]: any } = {}
+	for _, e in pack.events or {} do
+		byId[e.id] = e
+	end
+	api.byId = byId
+
+	-- the relics are traits
+	if pack.traits then
+		for id, r in WS.RELICS do
+			local tid = "relic_" .. id
+			if pack.traits[tid] == nil then
+				local def: any = { name = "Relic: " .. r.name, desc = r.desc, relic = true, flags = { "relic", tid } }
+				for k, v in r.effect do
+					def[k] = v
+				end
+				pack.traits[tid] = def
+				if pack.traits.order then
+					table.insert(pack.traits.order, tid)
+				end
+			end
+		end
+	end
+
+	-- ── state ──
+	local function state(life: any): any
+		local ws = life.ws
+		if type(ws) ~= "table" then
+			ws = { v = 1, rng = Rng.seed(djb(tostring(life.id) .. ":world") + 17), told = {}, mourned = {}, far = {}, asked = 0 }
+			life.ws = ws
+		end
+		return ws
+	end
+	api.state = state
+
+	local function fits(life: any, id: string): boolean
+		local e = byId[id]
+		if not e or (e.once and life.history and life.history[id]) then
+			return false
+		end
+		return e.when == nil or Conditions.check(e.when, life, pack, { noChance = true }) == true
+	end
+	api.fits = fits
+	local function queue(life: any, id: string)
+		table.insert(life.scheduled, { event = id, age = life.age })
+	end
+
+	-- the arcs' years: dealt once, the first year the director sees the life
+	local function deal(life: any, ws: any)
+		if ws.dealt then
+			return
+		end
+		ws.dealt = true
+		local born = (life.year or 0) - (life.age or 0)
+		local function yearFor(lo: number, hi: number): number?
+			-- an age the life is at when it comes, in a year an arc can happen in
+			for _ = 1, 6 do
+				local y = born + Rng.int(ws, lo, hi)
+				if y == 12 then
+					y = 13
+				end
+				if y >= 3 and y >= (life.year or 0) then
+					return y
+				end
+			end
+			return nil
+		end
+		ws.isleY = if Rng.chance(ws, 0.55) then yearFor(17, 50) else nil
+		ws.crownY = if Rng.chance(ws, 0.5) then yearFor(18, 55) else nil
+		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
+			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 4)
+		end
+		ws.strangerName = WS.STRANGERS[Rng.int(ws, 1, #WS.STRANGERS)]
+	end
+
+	-- ── the news ──
+	local function postNews(sim: any, life: any)
+		if not pack.hunterWorld or not sim or not life.flags then
+			return
+		end
+		local ws = state(life)
+		local HW = require(Engine:WaitForChild("HunterWorld")) :: any
+		for _, n in WS.NEWS do
+			local flag = n[1]
+			if life.flags[flag] and not ws.told[flag] then
+				ws.told[flag] = true
+				local ok, text = pcall(function()
+					return sim:render(life, n[3])
+				end)
+				HW.addNews(life, n[2], if ok then text else n[3], n[4])
+			end
+		end
+		-- the abroad wins: house renown, and the medal on the first
+		for _, id in WS.FAR do
+			if life.flags["ws_far_" .. id .. "_won"] and not ws.far[id] then
+				ws.far[id] = true
+				ws.abroad = (ws.abroad or 0) + 1
+				local jr = life.jr
+				if type(jr) == "table" and type(jr.c) == "table" then
+					jr.c.rep = (jr.c.rep or 0) + FAR_REP
+				end
+			end
+		end
+	end
+	api.postNews = postNews
+
+	-- ── the people who ask you along ──
+	local INVITE_KINDS = { friend = "friend", partner = "friend", mother = "family", father = "family", sibling = "family", child = "family", grandparent = "family", mentor = "mentor", rival = "rival" }
+	local KIND_WEIGHT = { friend = 3, family = 3, mentor = 2, rival = 1.5 }
+	local Party = require(Engine:WaitForChild("Party")) :: any
+	local function kindWord(rel: any): string
+		local k = pack.relationKinds and pack.relationKinds[rel.kind]
+		return string.lower((k and k.name) or rel.kind or "friend")
+	end
+	local function pickInviter(sim: any, life: any, ws: any): (any, string)
+		local pool, weights = {}, {}
+		for _, rel in life.relations or {} do
+			local group = INVITE_KINDS[rel.kind]
+			if rel.alive and group and rel.userId == nil and (rel.age or 0) >= 16 and (rel.age or 0) <= 70 then
+				Party.ensure(sim, life, rel)
+				if (rel.rank or 0) > 0 then
+					table.insert(pool, { rel = rel, group = group })
+					table.insert(weights, KIND_WEIGHT[group] or 1)
+				end
+			end
+		end
+		if life.flags.gd_member and Rng.chance(ws, 0.35) then
+			return nil, "guild"
+		end
+		if #pool == 0 or Rng.chance(ws, 0.2) then
+			return nil, "stranger"
+		end
+		local pick = pool[Rng.weighted(ws, weights) or 1]
+		return pick.rel, pick.group
+	end
+
+	-- the inviter, as a person in the fight (choice.with): "inviter", or "stranger" / "guild"
+	-- (someone new, met now)
+	function pack.allyOf(sim: any, life: any, key: any): any
+		local ws = state(life)
+		if key == "stranger" or key == "guild" then
+			local rel = sim:addRelation(life, {
+				kind = "acquaintance",
+				name = if key == "stranger" then ws.strangerName else nil,
+				rank = "near",
+				hunter = true,
+			})
+			if rel then
+				Party.ensure(sim, life, rel, { rank = "near", hunter = true })
+				if (rel.rank or 0) == 0 then
+					rel.rank = math.max(1, rankOf(life))
+					rel.class = rel.class or "fighter"
+				end
+				ws.inviter = rel.id
+				return rel.id
+			end
+			return nil
+		elseif key == "inviter" then
+			local rel = ws.inviter and sim:relationById(life, ws.inviter)
+			return if rel and rel.alive then rel.id else nil
+		end
+		return key
+	end
+
+	-- ── tokens ──
+	function api.fillTokens(sim: any, life: any, ctx: any)
+		local ws = life.ws
+		local rel = ws and ws.inviter and sim and sim.relationById and sim:relationById(life, ws.inviter)
+		if rel then
+			ctx.inviter = rel.first
+			ctx.inviterWho = "your " .. kindWord(rel) .. " " .. rel.first
+		else
+			ctx.inviter = (ws and ws.strangerName and string.match(ws.strangerName, "^(%S+)")) or "a Hunter"
+			ctx.inviterWho = ctx.inviter
+		end
+		local lost = ws and ws.lost and sim and sim.relationById and sim:relationById(life, ws.lost)
+		ctx.lost = if lost then lost.first else "them"
+		ctx.lostKind = if lost then kindWord(lost) else "family"
+		ctx.isleYear = tostring((ws and ws.isleAt) or life.year or 0)
+	end
+
+	-- ── once a year ──
+	local function arcStep(sim: any, life: any, ws: any, arc: string, stages: { any }): boolean
+		local st = ws[arc]
+		local y = life.year or 0
+		if st == nil then
+			local at = ws[arc .. "Y"]
+			if not at or y < at or not gatesOn(life) or life.age < 8 then
+				-- (a year the arc can't happen in: it waits for the next one that can, for a while)
+				if at and y >= at and y <= at + 3 and (y == 12 or y < 3) then
+					ws[arc .. "Y"] = y + 1
+				end
+				return false
+			end
+			st = { n = 0, due = y, at = y }
+			ws[arc] = st
+			if arc == "isle" then
+				ws.isleAt = y
+			end
+		end
+		if st.done or y < st.due then
+			return false
+		end
+		while st.n < #stages do
+			st.n += 1
+			local id = stages[st.n](life)
+			if id and fits(life, id) then
+				queue(life, id)
+				st.due = y + 1
+				return true
+			end
+		end
+		st.done = true
+		return false
+	end
+
+	local function ranked(prefix: string): (life: any) -> string?
+		return function(life: any): string?
+			local l = letterOf(life)
+			return if l and life.flags.licensed then prefix .. "_" .. l else nil
+		end
+	end
+	local ISLE = {
+		function(life: any): string?
+			return if letterOf(life) and life.flags.licensed and life.age >= 16 then "ws_isle_dark_h" else "ws_isle_dark_c"
+		end,
+		function(life: any): string?
+			return if life.flags.ws_isle_in then ranked("ws_isle_land")(life) else nil
+		end,
+		function(life: any): string?
+			return if life.flags.ws_isle_beach or life.flags.ws_isle_boats then ranked("ws_isle_heart")(life) else nil
+		end,
+		function(life: any): string?
+			if life.flags.ws_isle_won or life.flags.ws_isle_saved then
+				return "ws_isle_after_won"
+			elseif life.flags.ws_isle_in or life.flags.ws_isle_gave then
+				return "ws_isle_after_help"
+			end
+			return "ws_isle_after_none"
+		end,
+	}
+	local CROWNS = {
+		function(life: any): string?
+			return if letterOf(life) and life.flags.licensed and life.age >= 16 then "ws_crown_omen_h" else "ws_crown_omen_c"
+		end,
+		function(life: any): string?
+			return if life.flags.ws_crown_in then ranked("ws_crown_herald")(life) else nil
+		end,
+		function(life: any): string?
+			if life.flags.ws_crown_in and letterOf(life) then
+				return ranked("ws_crown_war")(life)
+			end
+			return "ws_crown_war_c"
+		end,
+		function(life: any): string?
+			return if life.flags.ws_crown_slayer then "ws_crown_after_won" else "ws_crown_after"
+		end,
+	}
+	api.ISLE, api.CROWNS = ISLE, CROWNS
+
+	function api.year(sim: any, life: any, report: any)
+		if not life.alive then
+			return
+		end
+		local ws = state(life)
+		deal(life, ws)
+		postNews(sim, life)
+		local flags = life.flags
+		local y = life.year or 0
+		local dealt = 0
+
+		-- someone in the family died last year: what it meant (one at a time)
+		local fam = {}
+		for _, rel in life.relations or {} do
+			local k = pack.relationKinds and pack.relationKinds[rel.kind]
+			if k and k.family and rel.userId == nil then
+				table.insert(fam, rel)
+			end
+		end
+		if not ws.famSeen then
+			ws.famSeen = true
+			for _, rel in fam do
+				if not rel.alive then
+					ws.mourned[tostring(rel.id)] = true
+				end
+			end
+		end
+		for _, rel in fam do
+			if not rel.alive and not ws.mourned[tostring(rel.id)] then
+				ws.mourned[tostring(rel.id)] = true
+				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" else "ws_fam_mourn"
+				if life.age >= 6 and fits(life, id) then
+					ws.lost = rel.id
+					queue(life, id)
+					dealt += 1
+					break
+				end
+			end
+		end
+
+		-- the arcs
+		if arcStep(sim, life, ws, "isle", ISLE) then
+			dealt += 1
+		end
+		if arcStep(sim, life, ws, "crown", CROWNS) then
+			dealt += 1
+		end
+		if dealt >= 2 or not gatesOn(life) then
+			return
+		end
+
+		local l = letterOf(life)
+		local hunter = l ~= nil and flags.licensed == true
+		-- a call from abroad (a licensed Hunter, now and then)
+		if hunter and life.age >= 18 and life.age <= 62 and y - (ws.farAt or -99) >= 5 and Rng.chance(ws, 0.2) then
+			local open = {}
+			for _, id in WS.FAR do
+				local cid = "ws_far_" .. id .. "_" .. l
+				if not (life.history and life.history[cid]) and fits(life, cid) then
+					table.insert(open, cid)
+				end
+			end
+			if #open > 0 then
+				ws.farAt = y
+				queue(life, open[Rng.int(ws, 1, #open)])
+				return
+			end
+		end
+		-- someone asks you along on a raid
+		if hunter and life.age >= 16 and life.age <= 66 and y - (ws.invAt or -99) >= 2 and Rng.chance(ws, 0.3) then
+			local rel, group = pickInviter(sim, life, ws)
+			local id = "ws_inv_" .. group .. "_" .. l
+			if rel then
+				ws.inviter = rel.id
+			else
+				ws.inviter = nil
+			end
+			if fits(life, id) then
+				ws.invAt = y
+				ws.asked = (ws.asked or 0) + 1
+				queue(life, id)
+			end
+		end
+	end
+
+	-- after any card (HW.afterChoice): its news at once, and what an invitation did to the bond
+	function api.afterChoice(sim: any, life: any, event: any, choice: any, report: any)
+		if not life.flags or not event then
+			return
+		end
+		local ws = state(life)
+		if string.sub(tostring(event.id), 1, 7) == "ws_inv_" and choice and ws.inviter then
+			local rel = sim:relationById(life, ws.inviter)
+			if rel and rel.alive and not ws.bonded then
+				local won = report and report.clash and report.clash.won
+				local d = if choice.with then (if won == false then 4 else 8) else -5
+				rel.bond = math.clamp((rel.bond or 50) + d, 0, 100)
+			end
+		end
+		postNews(sim, life)
+	end
+
+	-- ── the epilogue ──
+	function api.epilogue(sim: any, life: any): { string }
+		local out = {}
+		local flags = life.flags or {}
+		for _, e in WS.EPILOGUE do
+			if flags[e[1]] then
+				table.insert(out, e[2])
+			end
+		end
+		local ws = life.ws
+		local n = ws and ws.abroad or 0
+		if n == 1 then
+			table.insert(out, "Once you crossed the sea to help strangers in a disaster, and they still say your name there.")
+		elseif n > 1 then
+			table.insert(out, string.format("You crossed the sea %d times to help strangers in disasters, and they still say your name there.", n))
+		end
+		return out
+	end
+
+	-- ── ride on the story's and the variety's hooks (no engine change) ──
+	local story = pack.story
+	if story then
+		local year, epilogue = story.year, story.epilogue
+		story.year = function(sim: any, life: any, report: any)
+			if year then
+				year(sim, life, report)
+			end
+			api.year(sim, life, report)
+		end
+		if epilogue then
+			story.epilogue = function(sim: any, life: any): { string }
+				local out = epilogue(sim, life) or {}
+				for _, line in api.epilogue(sim, life) do
+					table.insert(out, line)
+				end
+				return out
+			end
+		end
+	end
+	local variety = pack.variety
+	if variety then
+		local merged = table.clone(variety.TOKENS or {})
+		for token in WS.TOKENS do
+			merged[token] = 1
+		end
+		variety.TOKENS = merged
+		local tokens = variety.tokens
+		variety.tokens = function(sim: any, life: any, ctx: any)
+			tokens(sim, life, ctx)
+			api.fillTokens(sim, life, ctx)
+		end
+	end
+
+	-- ── the server: timed world events, and the chronicle of players' deeds ──
+	local W = require(script.Parent:WaitForChild("WorldServer"))
+	pack.worldEvents = W.worldEvents
+	pack.chronicle = pack.chronicle or {}
+	for act, def in W.chronicle do
+		pack.chronicle[act] = pack.chronicle[act] or def
+	end
+	return api
+end
+
+return WS

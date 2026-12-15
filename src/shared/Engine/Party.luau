@@ -2125,11 +2125,25 @@ function Party.bossRank(def: any): number
 	return if l then (RANK_INDEX[string.upper(l)] or 3) else 3
 end
 
-function Party.allies(sim: any, life: any, def: any): any
+function Party.allies(sim: any, life: any, def: any, with: any?): any
 	if not Party.enabled(sim) then
 		return nil
 	end
 	local list = Party.present(sim, life, { party = { rank = Party.bossRank(def), kind = "boss" } })
+	-- (with) the one who asked you along comes in too, in your party or not (a Hunter with a rank)
+	if with ~= nil then
+		local rel = sim:relationById(life, with)
+		local there = false
+		for _, e in list do
+			if e.rel == rel then
+				there = true
+			end
+		end
+		if rel and rel.alive and not there then
+			Party.ensure(sim, life, rel)
+			table.insert(list, 1, { rel = rel, m = Party.memberOf(life, rel.id) })
+		end
+	end
 	local out = {}
 	for _, e in list do
 		local rel, m = e.rel, e.m
