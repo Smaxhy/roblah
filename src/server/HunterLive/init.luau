@@ -1079,6 +1079,20 @@ function HunterLive.install(S)
 		end
 		return base + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius)
 	end
+	-- (a responder's spot: one of ring's, spread out: never on another responder at this Gate,
+	-- nor in the portal itself, where ring's search ends up when it finds no open ground)
+	local function spotFor(inc: any, radius: number, n: number, k: number): Vector3
+		local taken = {}
+		for _, r in inc.responders or {} do
+			local rr = r.model and r.model.PrimaryPart
+			if rr and r.model.Parent then
+				table.insert(taken, rr.Position)
+			end
+		end
+		return Npcs.spreadSpot(inc.ground or inc.pos, radius, n, k, taken, function(rad: number, kk: number): Vector3
+			return ring(inc, rad, n, kk)
+		end)
+	end
 
 	local function tick(inc: any, now: number)
 		local t = now - inc.t0
@@ -1092,8 +1106,10 @@ function HunterLive.install(S)
 		if A.police and t >= A.police and not inc.police then
 			inc.police = true
 			for k = 1, 3 do
-				local r = Npcs.responder("police", ring(inc, 26, 3, k), inc.pos)
+				local r = Npcs.responder("police", spotFor(inc, 26, 3, k), inc.pos)
 				table.insert(inc.responders, r)
+				-- (on the street, held at the tape: no sliding, tipping or piling up)
+				pcall(Npcs.plant, r, inc.pos, (inc.ground or inc.pos).Y)
 			end
 			fx("cordon", { id = inc.id, radius = 24 })
 			stage(inc, "response", says(inc, "police"))
@@ -1101,8 +1117,9 @@ function HunterLive.install(S)
 		if A.assoc and t >= A.assoc and not inc.assoc then
 			inc.assoc = true
 			for k = 1, 2 do
-				local r = Npcs.responder("staff", ring(inc, 18, 4, k + 0.5), inc.pos)
+				local r = Npcs.responder("staff", spotFor(inc, 18, 4, k + 0.5), inc.pos)
 				table.insert(inc.responders, r)
+				pcall(Npcs.plant, r, inc.pos, (inc.ground or inc.pos).Y)
 			end
 			stage(inc, "response", says(inc, "reading"))
 			lifeNews(inc, string.format("LIVE: %s Gate at %s.", HW.rankWord(inc.readRank), inc.label), if inc.readRank >= 4 then "danger" else "plain")
@@ -1112,7 +1129,7 @@ function HunterLive.install(S)
 			local n = math.clamp(3 + math.floor(inc.readRank / 2), 3, 6)
 			inc.raiders = {}
 			for k = 1, n do
-				local r = Npcs.responder("hunter", ring(inc, 40, n, k), inc.pos)
+				local r = Npcs.responder("hunter", spotFor(inc, 40, n, k), inc.pos)
 				table.insert(inc.responders, r)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
@@ -1191,7 +1208,7 @@ function HunterLive.install(S)
 			inc.relief = true
 			local n = math.clamp(2 + inc.rank, 3, 7)
 			for k = 1, n do
-				local r = Npcs.responder("hunter", ring(inc, 70, n, k), inc.pos)
+				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
 				r.fighter = true
 				table.insert(inc.responders, r)
 			end

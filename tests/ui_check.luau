@@ -173,8 +173,16 @@ EXPECT["creator-where"] = function(h)
 		spots[key] = true
 	end
 	local grid = cards[1] and (cards[1] :: any).Parent
-	local rows = math.ceil(#cards / 4)
-	check(clash == 0 and grid and grid.Size.Y.Offset >= math.ceil(#cards / 4) * 58 and rows >= 1, "each country card has its own place, and the frame is as tall as its rows (no layout has to size it)")
+	-- (the owner's grid lays the cards with a UIGridLayout, three or two to a row, and is sized
+	-- for its rows itself; the older one placed each card by hand, four to a row)
+	local layout = grid and (grid :: any):FindFirstChildOfClass("UIGridLayout")
+	if layout then
+		local cell = layout.CellSize.Y.Offset
+		local perRow = math.max(1, math.floor(1 / math.max(layout.CellSize.X.Scale, 0.01) + 0.01))
+		check(grid.Size.Y.Offset >= math.ceil(#cards / perRow) * cell, "the country grid is as tall as its rows (every card in sight)")
+	else
+		check(clash == 0 and grid and grid.Size.Y.Offset >= math.ceil(#cards / 4) * 58, "each country card has its own place, and the frame is as tall as its rows (no layout has to size it)")
+	end
 end
 EXPECT.birth = function(h)
 	check(h.has("BirthReveal"), "the birth reveal plays")
@@ -718,8 +726,15 @@ local function lookChecks(h)
 		local a = Theme.colors.accent
 		check(a.B > a.R and a.B > 0.8, "the accent is mana blue")
 		check(Theme.rankColor("S") ~= Theme.rankColor("A") and Theme.rankColor("E") ~= Theme.rankColor("D"), "every rank has its own color")
-		check(Theme.sizes.corner >= 8, "rounded cards")
-		check(Kit.styleOf("primary").bg == Theme.colors.accent, "primary buttons are lit in the accent")
+		-- (the owner's system window: sharp corners, and a primary button deep blue with a lit
+		-- edge; the older look had round cards and buttons filled with the accent)
+		check(Theme.sizes.corner >= 2, "cards have a corner (sharp in the system-window look)")
+		local prim = Kit.styleOf("primary")
+		if Theme.flags.system then
+			check(prim.bg == Theme.colors.accentLo and prim.stroke == Theme.colors.accentHi, "primary buttons are a status window's: deep blue, a lit edge")
+		else
+			check(prim.bg == Theme.colors.accent, "primary buttons are lit in the accent")
+		end
 	else
 		check(Theme.style == nil, PACK .. " keeps the kit's own look (no style)")
 		check(not Theme.flags.glow and not Theme.flags.darkCards, "no glow, paper cards")

@@ -271,6 +271,7 @@ end
 local proxyOf = byInstance()
 local signalsOf = {}
 local propSignals = {}
+local attrSignals = {}
 local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
 local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
 local cleared = byInstance() -- instance (real) -> { [property] = true }: a reference set to nothing
@@ -568,6 +569,16 @@ function Methods.SetAttribute(p, k, v)
 	if sig then
 		sig:Fire(k)
 	end
+	local one = attrSignals[p] and attrSignals[p][k]
+	if one then
+		one:Fire()
+	end
+end
+-- (one attribute's signal: the live city's server watches a body's HunterLevel)
+function Methods.GetAttributeChangedSignal(p, k)
+	attrSignals[p] = attrSignals[p] or {}
+	attrSignals[p][k] = attrSignals[p][k] or Signal.new()
+	return attrSignals[p][k]
 end
 function Methods.GetAttribute(p, k)
 	return realOf[p]:GetAttribute(k)
@@ -745,6 +756,18 @@ meta.__index = function(p, key)
 	end
 	if key == "TextFits" then
 		return true
+	end
+	-- (a Sound offline: loaded at once, a few seconds long; the engine works these out itself)
+	if cls == "Sound" then
+		if key == "IsLoaded" then
+			return true
+		elseif key == "TimeLength" then
+			return 3
+		elseif key == "Loaded" then
+			signalsOf[p] = signalsOf[p] or {}
+			signalsOf[p][key] = signalsOf[p][key] or Signal.new()
+			return signalsOf[p][key]
+		end
 	end
 	-- (@lune/roblox keeps a part's Position apart from its CFrame; the engine works one out of the
 	-- other: here a part's Position is always its CFrame's)

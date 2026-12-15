@@ -53,6 +53,8 @@ local function driver()
 		wait(0.2)
 		return raw(action, payload) or {}
 	end
+	-- (once the opening is over or skipped, as client/App says it: until then a birth waits)
+	p("hello", { openingFinished = true })
 	local inKorea = {}
 	for _, names in (pack.surnames.byCountry and pack.surnames.byCountry.korea) or {} do
 		for _, n in names do

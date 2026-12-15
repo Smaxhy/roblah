@@ -329,18 +329,36 @@ do
 	check(xp2 >= xp1 + WL.GAIN.kill, string.format("finishing a monster grows it more (%d XP)", xp2))
 	Npcs.removeMonster(weak)
 	-- a level adds power to its blows
-	local strong = target()
-	local plain = blow(strong)
-	local n0 = #env.pushed
+	-- (a blow rolls crits and the like: each pair of blows, before and after the level, is struck
+	-- on a fresh monster with the same seed, so the only change between them is the level; summed
+	-- over a few seeds)
+	local SEEDS = { 11, 23, 37, 41, 59, 61 }
+	local function seededBlows(): number
+		local sum = 0
+		for _, seed in SEEDS do
+			math.randomseed(seed)
+			local fresh = target()
+			ch:PivotTo(roblox.CFrame.new(0, 3, 0))
+			local h0 = fresh.hum.Health
+			env.advance(3)
+			math.randomseed(seed * 7 + 1)
+			pcall(env.serverLog.onServer, player, "attack")
+			env.flush()
+			env.advance(1)
+			sum += h0 - fresh.hum.Health
+			Npcs.removeMonster(fresh)
+		end
+		return sum
+	end
 	life.weaponXp = life.weaponXp or {}
 	life.weaponXp[id] = 0
+	local plain = seededBlows()
 	local up = WL.add(life, id, 20000)
 	local lv = WL.level(life, id)
-	local grown = blow(strong)
+	local grown = seededBlows()
+	math.randomseed(os.time())
 	local want = WL.mult(life, id)
-	check(up ~= nil and lv > 5 and math.abs(grown / math.max(1, plain) - want) < 0.03, string.format("level %d: blows %.1f -> %.1f (x%.3f, +%d%% damage)", lv, plain, grown, grown / math.max(1, plain), math.floor((WL.mult(life, id) - 1) * 100 + 0.5)))
-	Npcs.removeMonster(strong)
-	local _ = n0
+	check(up ~= nil and lv > 5 and plain > 0 and math.abs(grown / math.max(1, plain) - want) < 0.03, string.format("level %d: %d blows %.1f -> %.1f (x%.3f, +%d%% damage)", lv, #SEEDS, plain, grown, grown / math.max(1, plain), math.floor((WL.mult(life, id) - 1) * 100 + 0.5)))
 	-- a level-up says so
 	life.weaponXp[id] = WL.need(1) - 1
 	local toastAt = #env.pushed

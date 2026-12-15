@@ -54,6 +54,11 @@ local function driver()
 		end
 	end
 	local host, ann, bo = as(rawHost), as(rawAnn), as(rawBo)
+	-- (each client says hello once its opening is over or skipped, as client/App does: until then
+	-- the server holds a year back, "Finish or skip the opening first.")
+	for _, who in { host, ann, bo } do
+		who("hello", { openingFinished = true })
+	end
 
 	-- ── opening it ──
 	local opened = host("lobbyOpen")

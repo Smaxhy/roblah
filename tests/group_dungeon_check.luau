@@ -109,6 +109,12 @@ do
 	end
 end
 local DB = h.require(h.serverRoot.HunterLive.DungeonBuilder)
+-- (the owner's game counts down on the way in and pauses before each room wakes; these checks
+-- walk the rooms on a test clock, so the waits are taken out here, as in tests/walked_check)
+do
+	local Dungeon = h.require(h.serverRoot.HunterLive.Dungeon)
+	Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
+end
 local roblox = h.roblox
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 local wait = Harness.task.wait
@@ -172,6 +178,8 @@ local function driver()
 	for i, spec in { { "Hana", 501, 4, "fighter" }, { "Jun", 502, 4, "healer" }, { "Ari", 503, 1, "mage" }, { "Tae", 504, 3, "tanker" } } do
 		local call, p = h.addPlayer(spec[1], spec[2])
 		wait(0.2)
+		-- (the client says hello once its opening is over or skipped: the server waits for it)
+		call("hello", { openingFinished = true })
 		local session = S.sessions[p]
 		local life = sim:newLife({ seed = 4100 + i, difficulty = "normal" })
 		life.first = spec[1]
