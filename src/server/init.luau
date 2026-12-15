@@ -1877,6 +1877,8 @@ end
 	install("forge", function() HunterForge.install(S) end)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
 	install("party", function() require(script.HunterParty).install(S) end)
+	-- (BitLeveling) trading between players, the party finder, the solo spotlight (server/Together)
+	install("together", function() require(script.Together).install(S) end)
 	-- (BitLeveling) the Hunter's Journey: the Journal and the Legacy book (server/HunterJourney)
 	install("journey", function() require(script.HunterJourney).install(S) end)
 	-- (Studio) the server's half of the health block: what started, what didn't (client/HealthChecks)

@@ -2827,6 +2827,28 @@ local STATES = {
 		end,
 	},
 	{
+		name = "together-trade",
+		note = "PLAY TOGETHER: your rival's challenge, an open trade (both sides, the confirm), the party finder with a post and a friend here.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "spotState" then
+					return { ok = true, solo = true, asked = true, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
+				elseif name == "tradeState" then
+					return { ok = true, money = 42, asks = {}, partyAsks = { { userId = 9002, name = "Seo Ye-rin" } }, people = {}, mine = { { gear = "w_a", name = "★★ Frostbite Saber" }, { gear = "w_b", name = "★ Iron Spear" } },
+						trade = { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "★★ Frostbite Saber" } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } }
+				elseif name == "partyList" then
+					return { ok = true, mine = nil, goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
+				end
+				return { ok = true }
+			end
+			h.ui("Together").open(gui, call, function() end)
+			h.wait(0.5)
+			h.assert(h.has("Together"), "the Together screen didn't open")
+		end,
+	},
+	{
 		name = "guild-directory",
 		note = "The guild DIRECTORY: every guild, yours first, with tier, crest, specialty, what it takes, and APPLY.",
 		pack = "BitLeveling",
