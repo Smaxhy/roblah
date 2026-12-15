@@ -99,6 +99,9 @@ if table.find(process.args, "creator") then
 					return hairCache
 				end
 				return shared2
+			end, FindFirstChild = function(_, child)
+				-- (the owner's creator looks for the hair cache without waiting)
+				return if child == "HunterHairCache" then hairCache else nil
 			end }
 		elseif name == "RunService" then
 			return { RenderStepped = signalStub, Heartbeat = signalStub }

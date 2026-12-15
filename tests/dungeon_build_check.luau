@@ -64,6 +64,11 @@ Loader.globals = {
 }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
+-- (this check walks the straight chain of rooms; the owner's game picks branching, descending,
+-- climbing and maze layouts most of the time, and dungeon_types_check walks those)
+DB.layoutFor = function(info: any, rank: number): string
+	return if type(info.layout) == "string" and not (info.layout == "rush" and rank < 5) then info.layout else "linear"
+end
 local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
 local Bosses = Loader.require(shared.Games.BitLeveling.Bosses)
 local Monsters = Loader.require(shared.Hunter.Monsters)

@@ -169,6 +169,9 @@ local LoreExtra = Loader.require(shared.Games.BitLeveling.LoreExtra)
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Dungeon = Loader.require(server.HunterLive.Dungeon)
+-- (the owner's game counts down on the way in and pauses before each room wakes; these checks
+-- walk the rooms on a test clock, so the waits are taken out here)
+Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
 local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
 
 -- ── 1. the catalogue ─────────────────────────────────────────────────────────────

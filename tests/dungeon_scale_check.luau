@@ -174,6 +174,9 @@ local Monsters = Loader.require(shared.Hunter.Monsters)
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Dungeon = Loader.require(server.HunterLive.Dungeon)
+-- (the owner's game counts down on the way in and pauses before each room wakes; these checks
+-- walk the rooms on a test clock, so the waits are taken out here)
+Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
 local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
 local TUNE = Dungeon.TUNING
 local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }

@@ -156,6 +156,8 @@ Dungeon.TUNING = {
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
 	ENRAGE_AFTER = ENRAGE_AFTER, ENRAGE = ENRAGE, PHASE_ADDS = PHASE_ADDS, ENCHANTED = ENCHANTED, RAID_BOSS = RAID_BOSS, DOUBLE_HARD = DOUBLE_HARD,
 	DANGER = DANGER,
+	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes)
+	ENTRY_WAIT = 6, APPROACH_WAIT = 3,
 }
 -- ── THIS GATE'S TWIST: a walked raid draws one by its seed (from C up, now and then a second),
 -- so the same place plays differently from one run to the next. Each is said on the way in and
@@ -3478,7 +3480,7 @@ function Dungeon.install(L: any)
    end
 			w.dungeon = inst.id
 			w.invulnUntil = os.clock() + 8
-			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + 6)
+			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + Dungeon.TUNING.ENTRY_WAIT)
 		end
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
@@ -5331,7 +5333,7 @@ function Dungeon.install(L: any)
 				if inst.at == 1 then
      go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0
     elseif go then
-     room.approachAt = room.approachAt or now + 3
+     room.approachAt = room.approachAt or now + Dungeon.TUNING.APPROACH_WAIT
      go = now >= room.approachAt
     end
     if room.readyAt and now < room.readyAt then
