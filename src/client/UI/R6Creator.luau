@@ -673,6 +673,27 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local cur = Looks.find(listName, look[field])
 		local section = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, body)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, section)
+		if field == "topColor" then
+			header(section, "Expedition dyes", -2, "Five pieces · undo to revert")
+			local dyes = grid(section, -1, UDim2.fromOffset(112, 33))
+			for i, palette in {
+				{"Caldera","charcoal","black","rust","gunmetal","orange"},
+				{"Sea glass","teal","midnight","navy","steel","mint"},
+				{"Imperial","garnet","shadow","crimson","bronze","gold"},
+				{"Frost","ivory","slate","sky","silver","mana"},
+				{"Warren","forest","brown","olive","gunmetal","cream"},
+				{"Eclipse","shadow","black","plum","charcoal","lavender"},
+			} do
+				local on = look.topColor == palette[2] and look.bottomColor == palette[3] and look.backColor == palette[4] and look.armorColor == palette[5] and look.trim == palette[6]
+				chip(dyes, palette[1], on, ACCENT_DEEP, function()
+					remember()
+					local nextLook = snapshot()
+					nextLook.topColor, nextLook.bottomColor = palette[2], palette[3]
+					nextLook.backColor, nextLook.armorColor, nextLook.trim = palette[4], palette[5], palette[6]
+					setLook(nextLook)
+				end, i)
+			end
+		end
 		header(section, Looks.LABELS[field] or field, 0, cur and cur.name or nil)
 		if SWATCH_LISTS[listName] then
 			swatches(section, 1, field, listName)
