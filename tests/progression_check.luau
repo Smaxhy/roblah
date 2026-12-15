@@ -186,6 +186,24 @@ do
 		end
 	end
 	check(bigger and v5.mult > v3.mult, "and it's bigger and stronger")
+	-- (the user: "a new mode that is much bigger and stronger") half again as big, at least half
+	-- again as strong as rank I, more of it, longer stuns
+	local v1 = P.effective(cleave, nil, nil, 1, "fighter")
+	local much = v5.mult >= v1.mult * 1.5 and (v5.range or 0) >= (v1.range or 0) * 1.45 and v5.awakenedMode == true
+	check(much, string.format("the awakened mode is MUCH bigger and stronger (x%.2f damage, x%.2f reach)", v5.mult / v1.mult, (v5.range or 1) / (v1.range or 1)))
+	local volley = nil
+	for _, ab in Abilities.list do
+		if ab.shape == "volley" and ab.count and ab.stun == nil then
+			volley = ab
+			break
+		end
+	end
+	local vv = volley and P.evolved(volley)
+	check(vv ~= nil and vv.count >= volley.count + 2, "an awakened volley looses more", volley and volley.id)
+	local stunner = Abilities.byId.slam
+	local sv = P.evolved(stunner)
+	check(sv.stun > stunner.stun and (sv.radius or 0) > (stunner.radius or 0), "an awakened stun holds longer and reaches further")
+	check(#Abilities.AWAKENED.fire.core == 3 and Abilities.colorOf("fire", "core", true)[1] ~= Abilities.colorOf("fire", "core")[1], "its colours are its awakened palette's")
 	local named, unique = 0, {}
 	local dupes = 0
 	for _, ab in Abilities.list do
@@ -757,6 +775,7 @@ do
 	local baseAb = Abilities.byId[id]
 	local wider = abilityFx and ((abilityFx.range or 0) > (baseAb.range or 0) or (abilityFx.radius or 0) > (baseAb.radius or 0))
 	check(abilityFx ~= nil and wider, "and the awakened form is the one cast: bigger than the move as written")
+	check(abilityFx ~= nil and abilityFx.awakened == true, "and everyone is told it's the awakened mode (drawn in its own colours)")
 
 	-- the handlers: chart, release, wear; and refusals
 	rec().xp = P.totalFor(15)

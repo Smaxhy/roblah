@@ -271,6 +271,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 	self.moveOf = o.moveOf or function()
 		return nil
 	end
+	self.awakenedColor = o.awakenedColor
 	self.elementColor = o.elementColor or function()
 		return C.accent
 	end
@@ -1347,7 +1348,8 @@ function CombatHud:paintBar()
 		local id = self.s.slots[slot]
 		local ab = id and self.moveOf(id)
 		if ab then
-			local col = self.elementColor(ab.element)
+			-- (an awakened move, mastery V, wears its awakened colours on the bar)
+			local col = if ab.evolved and self.awakenedColor then self.awakenedColor(ab.element) else self.elementColor(ab.element)
 			u.stroke.Color = col
 			u.button.BackgroundColor3 = col:Lerp(BLACK, 0.68)
 			u.glyph.Text = string.upper(string.sub(ab.name, 1, 1)) .. string.lower(string.sub(ab.name, 2, 2))

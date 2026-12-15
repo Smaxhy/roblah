@@ -979,7 +979,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			return a < b
 		end)
-		Kit.label(list, { Name = "About", Text = "A move gains mastery each time it's used in a fight (more when it lands): ranks I to V, each a little stronger and quicker. At V it AWAKENS into a form of its own, bigger and longer.", FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
+		Kit.label(list, { Name = "About", Text = "A move gains mastery each time it's used in a fight (more when it lands): ranks I to V, each a little stronger and quicker. At V it AWAKENS: a new mode, half again as big, far stronger, in new colours.", FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
 		if #ids == 0 then
 			Kit.label(list, { Name = "None", Text = "No moves yet. An awakened Hunter's moves show here once they've been used in a fight.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
 		end
@@ -991,7 +991,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local ab = Abilities.byId[id]
 			local pts = r.mastery[id] or 0
 			local rank, into, need = P.masteryProgress(pts)
-			local awakened = rank >= MM.ranks
+			local awakened = rank >= MM.awaken
 			local c = Abilities.colorOf(ab.element, "core")
 			local col = Color3.fromRGB(c[1], c[2], c[3])
 			local rowH = if narrow then 106 else 70
@@ -1004,7 +1004,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local tag = string.format("%s%s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
 			Kit.label(row, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 			Kit.label(row, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = col:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
-			local next = if awakened then string.format("Awakened from %s: a quarter bigger, and it lasts longer.", ab.name) else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
+			local next = if awakened then string.format("Awakened from %s: half again as big, far stronger, new colours.", ab.name) else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
 			Kit.label(row, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
 			-- the five marks and the bar to the next
 			local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, row)

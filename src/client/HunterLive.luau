@@ -972,8 +972,8 @@ function HunterLive.start(opts: any?)
 	local barState: any = { slots = {}, unlocked = {}, locked = {}, class = nil, rank = 0 }
 	local readyAt: { [string]: number } = {}
 	local manaSeen = { value = 0, max = 0, regen = 0, t = os.clock() }
-	local function elColor(element: string?, which: string?): Color3
-		local c = Abilities.colorOf(element, which)
+	local function elColor(element: string?, which: string?, awakened: boolean?): Color3
+		local c = Abilities.colorOf(element, which, awakened)
 		return Color3.fromRGB(c[1], c[2], c[3])
 	end
 	local function manaNow(): number
@@ -1053,6 +1053,9 @@ function HunterLive.start(opts: any?)
 		end,
 		elementColor = function(element: string?)
 			return elColor(element, "core")
+		end,
+		awakenedColor = function(element: string?)
+			return elColor(element, "core", true)
 		end,
 		onAction = function(action: string, data: any?)
 			hudAction(action, data)
@@ -1724,7 +1727,7 @@ function HunterLive.start(opts: any?)
 		if type(mm) == "table" and mm.up and type(mm.id) == "string" then
 			local ab = Abilities.byId[mm.id]
 			if ab and mm.awakened then
-				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED (mastery V)", color = GOLD, hold = 2.6 })
+				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED: a new mode, far stronger", color = elColor(ab.element, "core", true), hold = 3 })
 			elseif ab then
 				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V" })[mm.rank] or tostring(mm.rank)), "good")
 			end

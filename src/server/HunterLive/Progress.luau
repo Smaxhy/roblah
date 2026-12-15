@@ -195,7 +195,7 @@ function Progress.install(L: any): any
 			if class and rank > 0 then
 				local n = 0
 				for _, id in barOf(session, life, class) do
-					if Progression.masteryRank(st.mastery[id]) >= M.ranks then
+					if Progression.masteryRank(st.mastery[id]) >= M.awaken then
 						n += 1
 					end
 				end
@@ -668,7 +668,7 @@ function Progress.install(L: any): any
 			local now = math.floor(math.min(1e6, before + add) * 10 + 0.5) / 10
 			st.mastery[ab.id] = now
 			local r0, r1 = Progression.masteryRank(before), Progression.masteryRank(now)
-			local info = { id = ab.id, pts = now, rank = r1, up = r1 > r0, awakened = r1 >= M.ranks and r0 < M.ranks }
+			local info = { id = ab.id, pts = now, rank = r1, up = r1 > r0, awakened = r1 >= M.awaken and r0 < M.awaken }
 			if info.awakened then
 				info.name = Progression.evolvedName(ab.id)
 			end

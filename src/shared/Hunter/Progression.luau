@@ -31,8 +31,8 @@
 
 	3. MASTERY  every move in Hunter/Abilities (all of them, whatever file they came from) gains
 	   mastery when it is used in a fight: ranks I to V, each a little stronger and quicker; at V
-	   the move AWAKENS into an evolved form with its own name, bigger and stronger
-	   (Progression.evolvedName, Progression.evolved).
+	   the move AWAKENS into a new mode with its own name: half again as big, far stronger, with
+	   more of it, in its own colours (Progression.evolvedName, Progression.evolved).
 
 	4. TITLES  67 of them, earned by feats in the city, in Gates and in the life. One is worn under the
 	   Hunter's name; each has a small bonus, and each earned adds to the constellation's points.
@@ -930,10 +930,13 @@ Progression.MASTERY = {
 	need = { 0, 20, 60, 140, 300 }, -- mastery points to stand at each rank
 	perCast = { Q = 1, E = 1.5, R = 2.5, T = 4, G = 10 }, -- a use in a fight, by slot (an ultimate comes back slowly)
 	landed = 1.5, -- x when it hurt, healed or covered something
-	power = { 1, 1.05, 1.10, 1.15, 1.30 }, -- what it does, by rank
-	cd = { 1, 0.98, 0.96, 0.94, 0.90 }, -- how soon it comes back
-	-- at V it awakens: bigger and longer too
-	size = 1.25, duration = 1.15,
+	power = { 1, 1.05, 1.10, 1.15, 1.60 }, -- what it does, by rank
+	cd = { 1, 0.98, 0.96, 0.94, 0.85 }, -- how soon it comes back
+	-- at V it AWAKENS: a new mode of the move, half again as big, lasting longer, more of it
+	-- (more arrows, more jumps, more blows), longer stuns and slows, far stronger (power[5]), in
+	-- its own colours (Hunter/Abilities.AWAKENED; client/FxRecipes draws it its own way)
+	awaken = 5,
+	size = 1.5, duration = 1.3, extra = 2, stun = 1.4, slow = 0.8,
 }
 function Progression.masteryRank(points: number?): number
 	local p = points or 0
@@ -1182,7 +1185,8 @@ local function round(x: number, places: number): number
 	local f = 10 ^ places
 	return math.floor(x * f + 0.5) / f
 end
--- the awakened form of a move (mastery V): its own name, a quarter bigger, a little longer
+-- the awakened form of a move (mastery V): its own name, a new mode of it, half again as big,
+-- longer, with more of it and far stronger (MASTERY.power[5])
 local evolvedCache: { [string]: any } = {}
 function Progression.evolved(ab: any): any
 	local hit = evolvedCache[ab.id]
@@ -1203,16 +1207,28 @@ function Progression.evolved(ab: any): any
 		v.duration = round(v.duration * M.duration, 2)
 	end
 	if v.shape == "volley" and type(v.count) == "number" then
-		v.count += 1
+		v.count += M.extra * 2
 	elseif v.kind == "chain" and type(v.chains) == "number" then
-		v.chains += 1
+		v.chains += M.extra
 	elseif v.kind == "strike" and type(v.hits) == "number" then
-		v.hits += 1
+		v.hits += M.extra
+	end
+	if type(v.stun) == "number" then
+		v.stun = round(v.stun * M.stun, 2)
+	end
+	if type(v.slow) == "number" then
+		-- (slow is the share of speed kept: an awakened slow keeps less)
+		v.slow = round(math.max(0.2, v.slow * M.slow), 2)
+	end
+	if type(v.splash) == "number" then
+		v.splash = round(v.splash * M.size, 1)
 	end
 	if type(v.construct) == "table" then
 		v.construct = table.clone(v.construct)
-		v.construct.reach = round((v.construct.reach or 7) * 1.2, 1)
+		v.construct.reach = round((v.construct.reach or 7) * 1.35, 1)
+		v.construct.speed = round((v.construct.speed or 16) * 1.25, 1)
 	end
+	v.awakenedMode = true
 	evolvedCache[ab.id] = v
 	return v
 end
@@ -1227,7 +1243,7 @@ function Progression.effective(ab: any, B: any?, mods: { any }?, rank: number?, 
 	local b = B or EMPTY_B
 	local M = Progression.MASTERY
 	local r = math.clamp(math.floor(rank or 1), 1, M.ranks)
-	local v = table.clone(if r >= M.ranks then Progression.evolved(ab) else ab)
+	local v = table.clone(if r >= M.awaken then Progression.evolved(ab) else ab)
 	v.rank = r
 	-- what the stars change about how it works
 	local list: { any } = mods or {}
@@ -1462,7 +1478,7 @@ function Progression.facts(state: any, classKey: string?): any
 	f.fullChart = full
 	local awakened = 0
 	for _, pts_ in state.mastery or {} do
-		if Progression.masteryRank(pts_) >= Progression.MASTERY.ranks then
+		if Progression.masteryRank(pts_) >= Progression.MASTERY.awaken then
 			awakened += 1
 		end
 	end
