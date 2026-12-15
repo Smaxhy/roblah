@@ -3390,6 +3390,10 @@ function App.start()
 		if payload.openForge then
 			actions.openForge(payload.forge)
 		end
+		-- a gear rack (the home's) opened the life's Gear page
+		if payload.openGear then
+			actions.openGear()
+		end
 		-- the Auction House: its stand in the city opens it; a sale, a win or an outbid refreshes it
 		if payload.openAuction then
 			actions.openAuctionHouse()

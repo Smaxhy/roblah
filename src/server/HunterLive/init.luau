@@ -69,6 +69,8 @@ local Events = require(script:WaitForChild("Events"))
 local Pacing = require(script:WaitForChild("Pacing"))
 -- what the city's news says at each stage of a Gate (pools by rank, place, mode, red, break)
 local Broadcasts = require(script:WaitForChild("Broadcasts"))
+-- the life's own home, walked into from its front door on the South Bank (bigger at every tier)
+local Homes = require(script:WaitForChild("Homes"))
 
 local HunterLive = {}
 
@@ -1243,6 +1245,8 @@ function HunterLive.install(S)
 	-- (out of the fight in the city: after CITY_REST seconds, CITY_REGEN of Health a second)
 	local CITY_REST, CITY_REGEN = 8, 0.03
 	local fell: any = nil
+	-- (the life's home: its front door and the inside you walk into; set once the city is up)
+	local HomesApi: any = nil
 
 	-- (a weapon swapped mid-walk: what's in hand, the class and the rank the skill bar was last
 	-- told; checked every second, refreshGear below)
@@ -1253,6 +1257,10 @@ function HunterLive.install(S)
 		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)) }, "|")
 	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
+		-- (a new body is never at home: the inside it stood in goes)
+		if HomesApi then
+			pcall(HomesApi.forget, player)
+		end
 		local old = player.Character
 		if old then
 			old:Destroy()
@@ -1435,6 +1443,9 @@ function HunterLive.install(S)
 	end
 
 	local function stopWalking(player: Player)
+		if HomesApi then
+			pcall(HomesApi.forget, player)
+		end
 		walking[player] = nil
 		gearKey[player] = nil
 		local ch = player.Character
@@ -3866,6 +3877,25 @@ function HunterLive.install(S)
 		S.HunterLive.events = Ev
 	end
 
+	-- (homes) the life's home: a front door on the South Bank, and an inside that grows with the
+	-- home (a forge bench, a gear rack, a bed; out onto the street in front of it)
+	do
+		local okH, resH = pcall(Homes.install, {
+			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world,
+			busy = function(player: Player): boolean
+				local w = walking[player]
+				local hurt = lastHurt[player]
+				return (w ~= nil and w.dungeon ~= nil) or (Ar ~= nil and Ar.of(player) ~= nil) or (hurt ~= nil and os.clock() - hurt.t < 5)
+			end,
+		})
+		if okH then
+			HomesApi = resH
+		else
+			warn("[HunterLive] homes: " .. tostring(resH))
+		end
+		S.HunterLive.homes = HomesApi
+	end
+
 	-- (guilds) the live city's Gates get their owners, banners, alerts, walk-in prompts and the
 	-- live licence auction (server/HunterLive/GateAccess.luau)
 	if GA then
@@ -3912,6 +3942,9 @@ function HunterLive.install(S)
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
+		if HomesApi then
+			pcall(HomesApi.forget, player)
+		end
 		if D then
 			D.left(player)
 		end
