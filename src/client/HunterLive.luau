@@ -579,15 +579,20 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		if kind == "fell" then
-			-- (a fall in a fight: this life ends. YOU FELL says so; the server takes you out of the
-			-- city a moment later and the life's own end plays: client/UI/FellScreen)
+			-- (a fall in a fight: this life ends. YOU DIED says so; the server takes you out of the
+			-- city a moment later and the life's own end plays. A knock-out (d.kind, no blow did
+			-- it): KNOCKED OUT, the clinic's bill, back on your feet. client/UI/FellScreen)
 			local ok, err = pcall(function()
 				local FellScreen = require(script.Parent:WaitForChild("UI"):WaitForChild("FellScreen")) :: any
 				FellScreen.show(playerGui, d)
 			end)
 			if not ok then
 				warn("[BitLeveling] fell: " .. tostring(err))
-				toast("You fell. This life ends here.", { level = "danger", title = "YOU FELL" })
+				if d.kind == "knockout" then
+					toast(if type(d.line) == "string" then d.line else "You blacked out and woke up at the clinic.", { level = "warning", title = "KNOCKED OUT" })
+				else
+					toast("You died. This life is over.", { level = "danger", title = "YOU DIED" })
+				end
 			end
 			return
 		elseif kind == "ability" then

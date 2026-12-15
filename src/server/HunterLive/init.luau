@@ -1270,11 +1270,15 @@ function HunterLive.install(S)
 	local casterNow: Player? = nil
 	-- FALLING IN A FIGHT ENDS THE LIFE (one life is one life). Who last hurt each Hunter, and
 	-- when (strikePlayer keeps it): a character that drops within FELL_WINDOW seconds of a blow
-	-- fell in a fight; anything else (a reset, a fall out of the world) is just back on your feet.
+	-- fell in a fight; anything else (a reset, a fall out of the world) is a knock-out: back on
+	-- your feet, with a clinic bill (Engine/HunterWorld.knockedOut).
 	-- `fell` (set further down, once stopWalking exists) shows the fall, takes the Hunter out of
 	-- the city and plays the life's end on its own screen.
 	local FELL_WINDOW = 12
-	local FELL_HOLD = 4.5
+	-- (how long YOU DIED stays over the city before the life's own end plays; how long KNOCKED
+	-- OUT stays before you're back on your feet at the clinic: client/UI/FellScreen)
+	local FELL_HOLD = 7
+	local KNOCKOUT_HOLD = 4
 	local lastHurt: { [Player]: any } = {}
 	-- (out of the fight in the city: after CITY_REST seconds, CITY_REGEN of Health a second)
 	local CITY_REST, CITY_REGEN = 8, 0.03
@@ -1387,23 +1391,36 @@ function HunterLive.install(S)
 			if Prog then
 				Prog.down(player)
 			end
-			-- (a fall in a fight: the life ends, through the life's own death)
+			-- (a fall in a fight: the life ends, through the life's own death; its record says how,
+			-- what it cost and what carries on: Engine/HunterWorld.fellInFight)
 			local hurt = lastHurt[player]
 			lastHurt[player] = nil
 			if hurt and os.clock() - hurt.t <= FELL_WINDOW and fell then
 				local life = lifeOf(session)
 				if life and life.alive then
 					local where = tostring(model:GetAttribute("LastHitAt") or hurt.at or "the street")
-					local letter = if hurt.rank then HW.rankLetter(hurt.rank) else nil
-					local what = if letter then (if letter == "E" or letter == "A" or letter == "S" then "an " else "a ") .. letter .. "-rank monster" else "a monster"
 					local report = sim.newReport()
-					sim:kill(life, report, string.format("Fell fighting %s %s", what, if where == "the street" then "in the street" else "at " .. where))
+					HW.fellInFight(sim, life, report, { rank = hurt.rank, where = where })
 					pcall(HW.addHistory, life, { kind = "break", rank = hurt.rank or 1, place = where, role = "fell", live = true, alive = false })
 					fell(player, session, report, "city")
 					return
 				end
 			end
-			task.delay(4, function()
+			-- (no blow did it: a reset, a fall out of the world. Not a death, but not free: you
+			-- black out and wake at a clinic, and pay its bill. KNOCKED OUT says so.)
+			local life0 = lifeOf(session)
+			local bill, line = 0, ""
+			if life0 and life0.alive and walking[player] then
+				local report = sim.newReport()
+				local okKo, b, l = pcall(HW.knockedOut, sim, life0, report)
+				if okKo then
+					bill, line = b, l
+					local res = S.lifeResponse(session, report)
+					S.pushTo(player, res)
+				end
+				event:FireClient(player, { fx = "fell", kind = "knockout", hold = KNOCKOUT_HOLD, where = "city", bill = bill, line = line, name = life0.first, age = life0.age })
+			end
+			task.delay(KNOCKOUT_HOLD, function()
 				if walking[player] and player.Parent then
 					spawnCharacter(player, session)
 				end
@@ -1518,11 +1535,12 @@ function HunterLive.install(S)
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
-	-- (Sim:kill, on `report`). The record is filed now; on screen, YOU FELL says what happened
+	-- (Sim:kill, on `report`). The record is filed now; on screen, YOU DIED says what happened
 	-- and what it means, then the Hunter is taken out of the city and the life's own end plays
 	-- (its last scene, its fate, the record, BEGIN A NEW LIFE).
 	fell = function(player: Player, session: any, report: any, where: string, res: any?)
-		local life = lifeOf(session)
+		-- (the life that just ended: lifeOf only hands out a living one)
+		local life = session and session.profile and session.profile.Data and session.profile.Data.life
 		local out = res or S.lifeResponse(session, report)
 		event:FireClient(player, {
 			fx = "fell",
@@ -1535,7 +1553,7 @@ function HunterLive.install(S)
 		lastHurt[player] = nil
 		task.delay(FELL_HOLD, function()
 			-- (gone, or a new life already begun: nothing of this one is left to show)
-			if not player.Parent or lifeOf(session) ~= life then
+			if not player.Parent or (session.profile and session.profile.Data and session.profile.Data.life) ~= life then
 				return
 			end
 			if D and D.of and D.of(player) then
@@ -3151,7 +3169,7 @@ function HunterLive.install(S)
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
 				fx = fx,
-				-- (a life that ended in there: YOU FELL, then the life's own end)
+				-- (a life that ended in there: YOU DIED, then the life's own end)
 				fell = function(...)
 					return fell(...)
 				end,

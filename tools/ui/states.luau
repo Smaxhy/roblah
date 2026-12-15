@@ -3006,6 +3006,40 @@ local STATES = {
 		end,
 	},
 	{
+		name = "fell-died",
+		note = "Dying out in the walked city: YOU DIED over the city (who, how, that this life is over, what stays behind and what carries on).",
+		pack = "BitLeveling",
+		after = function(h)
+			local g = h.realPlayerGui:FindFirstChild("HunterFell")
+			if g then
+				g:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("FellScreen").show(h.gui, { where = "city", hold = 60, cause = "Fell fighting a C-rank monster at the Old Market", name = "Seo-yeon", age = 27 })
+			h.wait(3)
+			h.assert(h.has("HunterFell"), "no YOU DIED screen")
+		end,
+	},
+	{
+		name = "fell-knockout",
+		note = "Down in the city with no blow: KNOCKED OUT, the clinic's bill, and that the life goes on.",
+		pack = "BitLeveling",
+		after = function(h)
+			local g = h.realPlayerGui:FindFirstChild("HunterFell")
+			if g then
+				g:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("FellScreen").show(h.gui, { kind = "knockout", where = "city", hold = 60, line = "You blacked out in the street and woke up at the clinic. The bill: 12 million won.", name = "Seo-yeon", age = 27 })
+			h.wait(2)
+			h.assert(h.has("HunterFell"), "no KNOCKED OUT screen")
+		end,
+	},
+	{
 		name = "death-scene",
 		note = "The last moment: the fall, the cause typed out, the fate under the name, the record closed.",
 		settle = 0,

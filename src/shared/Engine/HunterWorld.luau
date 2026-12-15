@@ -2014,4 +2014,69 @@ function HW.view(sim: any, life: any): any
 	}
 end
 
+
+-- ── going down out in the walked city (server/HunterLive: the character's Died) ──
+-- Two ways down, and both are said plainly (client/UI/FellScreen):
+--   HW.fellInFight(sim, life, report, { rank?, where?, inGate?, cause?, how? })  a blow took the last of the
+--       Health: ONE LIFE IS ONE LIFE, the life ends. Its death record says how it happened here
+--       (not the last card's fight: the stale clash and hit are cleared), what it cost, and what
+--       would have helped. Returns the cause.
+--   HW.knockedOut(sim, life, report)  no blow did it (a reset, a fall out of the world): not a
+--       death, but not free either. You black out and wake at a clinic, and pay its bill
+--       (KNOCKOUT_BILL of the money, at least 1 and at most KNOCKOUT_CAP; never more than you
+--       have). Returns the bill (0 when there was nothing to pay with) and the line it says.
+HW.FELL_COST = "This life is over. Its money, rank, level, gear and people stay behind with it."
+HW.FELL_KEEP = "What carries on: your family name and its renown, the perks you unlocked, your outfits, and any legendary weapon (it goes into the family vault)."
+HW.KNOCKOUT_BILL, HW.KNOCKOUT_CAP = 0.05, 200
+function HW.fellInFight(sim: any, life: any, report: any, info: any?): string
+	local o = info or {}
+	local where = if type(o.where) == "string" and o.where ~= "" then o.where else "the street"
+	local letter = if tonumber(o.rank) then HW.rankLetter(math.clamp(math.floor(tonumber(o.rank) :: number), 1, 6)) else nil
+	local what = if letter then article(letter .. "-rank monster") else "a monster"
+	local cause = if o.cause then tostring(o.cause) else string.format("Fell fighting %s %s", what, if where == "the street" then "in the street" else "at " .. where)
+	-- (the record says what happened out here, not what the last card's fight did)
+	life.lastClash, life.lastHit, life.lastChoice = nil, nil, nil
+	life.scene = if o.inGate then "a Gate, walked into" else "the city, out walking (" .. where .. ")"
+	sim:kill(life, report, cause)
+	local d = life.death
+	if type(d) == "table" then
+		d.lines = d.lines or {}
+		d.tips = d.tips or {}
+		-- (whatever the record put there by default goes: this is what happened)
+		for i = #d.lines, 1, -1 do
+			if d.lines[i] == "Nothing in particular did it. The years did." or string.sub(d.lines[i], 1, 22) == "It happened during: th" then
+				table.remove(d.lines, i)
+			end
+		end
+		local who = string.upper(string.sub(what, 1, 1)) .. string.sub(what, 2)
+		table.insert(d.lines, if o.how then tostring(o.how) else string.format("%s's blow took the last of your Health. One life is one life: a fall in a fight ends it.", who))
+		table.insert(d.lines, HW.FELL_COST)
+		table.insert(d.lines, HW.FELL_KEEP)
+		d.walked = { where = where, rank = tonumber(o.rank), inGate = o.inGate == true }
+		table.insert(d.tips, "Back off when your Health runs low: out of the fight, it comes back slowly.")
+		table.insert(d.tips, "Guard or dodge the big, slow blows, and carry potions.")
+		table.insert(d.tips, "Fight monsters of your own rank, or fight them with others.")
+	end
+	return cause
+end
+function HW.knockedOut(sim: any, life: any, report: any): (number, string)
+	if not life or not life.alive then
+		return 0, ""
+	end
+	local Money = require(script.Parent.Money) :: any
+	local have = math.max(0, tonumber(life.money) or 0)
+	local bill = math.min(have, math.clamp(math.floor(have * HW.KNOCKOUT_BILL + 0.5), 1, HW.KNOCKOUT_CAP))
+	local text
+	if bill > 0 then
+		life.money -= bill
+		text = string.format("You blacked out in the street and woke up at the clinic. The bill: %s.", Money.say(bill))
+	else
+		text = "You blacked out in the street and woke up at the clinic. They let you off the bill this time."
+	end
+	local st = HW.state(life)
+	st.knockouts = (st.knockouts or 0) + 1
+	sim:push(life, report, { kind = "log", text = text, deltas = if bill > 0 then { money = -bill } else nil, thread = "danger" })
+	return bill, text
+end
+
 return HW

@@ -744,6 +744,59 @@ do
 	check(cl.flags.ws_bribed and not cl.flags.ws_case_closed, "and taking his money is remembered")
 end
 
+-- ══ 6. DYING OUT IN THE CITY ══════════════════════════════════════════════════
+print("== 6. going down out in the walked city: a death that says so, or a knock-out with a bill")
+do
+	-- a fall in a fight: the life ends, and its record says how, what it cost and what carries on
+	local life = hunter(8001, 3, 29, 9)
+	-- (an old fight from a card, still on the life: the record must not blame that)
+	life.lastClash = { fight = true, foe = "an old card's foe", won = true, pBase = 1, pCoins = 1, pCoinPower = 1, pHeads = 50, fBase = 1, fCoins = 1, fCoinPower = 1 }
+	life.lastHit = { amount = 3, before = 90 }
+	local report = sim.newReport()
+	local cause = HW.fellInFight(sim, life, report, { rank = 3, where = "the market" })
+	check(not life.alive and cause == "Fell fighting a C-rank monster at the market" and life.cause == cause, "a fall in a fight ends the life, and says how and where", tostring(life.cause))
+	local d = life.death or {}
+	local text = table.concat(d.lines or {}, " | ")
+	check(d.check == nil and d.hit == nil and string.find(text, "old card", 1, true) == nil, "the record blames the city's monster, not the last card's fight")
+	check(string.find(text, "One life is one life", 1, true) ~= nil and string.find(text, HW.FELL_COST, 1, true) ~= nil and string.find(text, HW.FELL_KEEP, 1, true) ~= nil, "and says plainly what it costs (this life: its money, rank, gear, people) and what carries on", text)
+	check(#(d.tips or {}) >= 3 and d.walked and d.walked.where == "the market", "with what would have helped next time")
+	check(report.died == true, "the report says the life ended (the life's own end plays)")
+	local an = hunter(8002, 1, 19, 9)
+	HW.fellInFight(sim, an, sim.newReport(), { rank = 1 })
+	check(an.cause == "Fell fighting an E-rank monster in the street", "an E-rank's article, and the street", tostring(an.cause))
+	local gate = hunter(8003, 4, 31, 9)
+	HW.fellInFight(sim, gate, sim.newReport(), { rank = 4, where = "a B-rank Gate", inGate = true, cause = "Fell inside a B-rank Gate, and nobody reached them in time", how = "You went down inside the Gate, and nobody reached you in time." })
+	check(not gate.alive and string.find(gate.cause, "nobody reached", 1, true) ~= nil and string.find(table.concat(gate.death.lines, " "), "went down inside the Gate", 1, true) ~= nil, "down in a Gate with nobody to reach you: the same record, its own words")
+
+	-- no blow did it (a reset, a fall out of the world): a knock-out, with a clinic bill
+	local ko = hunter(8100, 3, 29, 9)
+	ko.money = 80
+	local r2 = sim.newReport()
+	local bill, line = HW.knockedOut(sim, ko, r2)
+	check(ko.alive and bill == 4 and ko.money == 76 and string.find(line, "clinic", 1, true) ~= nil and string.find(line, "4 million won", 1, true) ~= nil, "a knock-out isn't a death, but the clinic's bill comes out of the money (5%)", line)
+	local logged = false
+	for _, e in r2.entries do
+		if e.text == line and e.deltas and e.deltas.money == -bill then
+			logged = true
+		end
+	end
+	check(logged, "and the life's log says so")
+	local rich = hunter(8101, 6, 40, 9)
+	rich.money = 100000
+	check(select(1, HW.knockedOut(sim, rich, sim.newReport())) == HW.KNOCKOUT_CAP, "the bill has a cap")
+	local broke = hunter(8102, 1, 18, 9)
+	broke.money = 0
+	local b0, l0 = HW.knockedOut(sim, broke, sim.newReport())
+	check(b0 == 0 and broke.money == 0 and string.find(l0, "let you off", 1, true) ~= nil, "nobody goes into debt for it", l0)
+	check(HW.state(ko).knockouts == 1, "the knock-outs are counted")
+
+	-- the screen's words (client/UI/FellScreen): simple, and they say the penalty
+	local src = fs.readFile("src/client/UI/FellScreen.luau")
+	for _, want in { "YOU DIED", "THIS LIFE IS OVER", "LEFT BEHIND", "CARRIES ON", "KNOCKED OUT", "money, rank, level, gear and people", "family name" } do
+		check(string.find(src, want, 1, true) ~= nil, "the death screen says: " .. want)
+	end
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
