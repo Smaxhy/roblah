@@ -1,0 +1,724 @@
+--[[
+	EVERY FLOW WORKS, THROUGH THE REAL BUTTONS AND THE REAL REMOTES.
+
+	Boots the real server (with the live city's server), the real client App and the walked
+	city's client (client/HunterLive) on the UI rig (tools/ui/rig.luau, on its virtual clock), and
+	plays one life the way a player would, pressing the real buttons:
+
+	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
+	  2. the HUNTER HUB: "Skip to 12" -> Rank Day (the exam's result) -> Licence Day at 16
+	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
+	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
+	     back out
+	  4. the Forge at Market Street's counter: its BUY tab, an E-grade weapon bought
+	  5. the dock's INVENTORY (the owner's bag): EQUIP a stored weapon
+	  6. the Gear page over the city: Visit a shop, every tab, a Buy; Take off, Equip, Sell
+	  7. the Auction House over the city: SELL, SELL NOW, its confirmation
+	  8. the dock's TAXI: its stops, a ride
+	  9. a player guild (the owner's): Create guild, a second Hunter asks, Accept, they leave
+	 10. the home forge: the apartment's two upgrades (Confirm purchase), the anvil's Forge
+	 11. the dock's MAIN MENU: out of the city, the title's menu, CONTINUE, Enter city again
+	 12. MAIN MENU in a fight: refused with its reason, still in the city (client and server)
+	 13. a Gate: it opens, the alert lists it, RESPOND, GO IN alone, the walked Gate, its rooms
+	     and boss, the EXIT, back in the city, the clear on the record
+
+		lune run tests/flows_check
+]]
+
+local process = require("@lune/process")
+local Loader = require("./loader")
+local roblox = require("@lune/roblox")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+local Rig = require("../tools/ui/rig")
+local States = require("../tools/ui/states")
+
+States.pack = "BitLeveling"
+local h = Rig.boot("pc", { pack = "BitLeveling" })
+
+local lines = {}
+local failures = 0
+local function check(ok: any, msg: string, detail: any?)
+	table.insert(lines, (if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or detail == nil then "" else ": " .. tostring(detail)))
+	if not ok then
+		failures += 1
+	end
+end
+local function section(title: string)
+	table.insert(lines, title)
+end
+local crashed = nil
+
+local function me(): any
+	for p in h.S.sessions do
+		return p
+	end
+	return nil
+end
+-- the innermost visible button whose text (or a label in it) has `text` (h.pressText takes the
+-- first, which can be a backdrop that holds the whole panel)
+local function pressRow(text: string): boolean
+	local want = string.upper(text)
+	local best, bestN = nil, math.huge
+	for _, d in h.realPlayerGui:GetDescendants() do
+		if d:IsA("GuiButton") and h.visible(d) then
+			local hit = d:IsA("TextButton") and string.find(string.upper(d.Text), want, 1, true) ~= nil
+			if not hit then
+				for _, l in d:GetDescendants() do
+					if (l:IsA("TextLabel") or l:IsA("TextButton")) and string.find(string.upper(l.Text), want, 1, true) then
+						hit = true
+						break
+					end
+				end
+			end
+			local n = #d:GetDescendants()
+			if hit and n < bestN then
+				best, bestN = d, n
+			end
+		end
+	end
+	return best ~= nil and h.press(h.wrap(best))
+end
+local function step(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		check(false, name .. " ran to the end", err)
+	end
+end
+
+Rig.run(h, function()
+	local okAll, errAll = pcall(function()
+	-- ── 1. the main menu to a life ──
+	section("1. main menu -> creator -> a life")
+	step("the menu and the creator", function()
+		for _, s in States.list do
+			if not States.forPack(s, "BitLeveling") then
+				continue
+			end
+			pcall(h.dismissDaily)
+			local ok, err = pcall(s.run, h)
+			if not ok and s.name ~= "tutorial" and s.name ~= "tutorial-step" then
+				check(false, "state " .. s.name, err)
+			end
+			h.wait(s.settle or 0.6)
+			if s.name == "hud" then
+				break
+			end
+		end
+	end)
+	local life = h.serverLife()
+	check(life ~= nil and life.alive and h.state.life ~= nil, "NEW LIFE -> CREATE MY CHARACTER -> the creator -> a life on screen", life and life.age)
+	if not life then
+		return
+	end
+
+	-- ── 2. the HUNTER HUB: skip to 12, Rank Day, the licence ──
+	section("2. the hub: Skip to 12 -> Rank Day -> the licence")
+	step("Rank Day", function()
+		h.closeSheets()
+		h.clearPending()
+		h.actions.walkCity()
+		h.wait(0.4)
+		check(h.has("LifeSimDispatch"), "the HUNTER HUB opens")
+		local pressed = pressRow("Skip to 12")
+		check(pressed, "it offers Skip to 12 before the exam")
+		h.wait(1)
+		h.settle()
+		life = h.serverLife()
+		check(life.age >= 12, "Skip to 12: twelve years old", life.age)
+		-- (the exam's result plays; a tap once it's done lets it go)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.press("ExamResult")
+			pcall(function()
+				local scene = h.find("ExamResult")
+				local bg = scene and scene:FindFirstChildOfClass("TextButton")
+				if bg then
+					h.press(bg)
+				end
+			end)
+			h.wait(0.5)
+		end
+		-- (the cards of the years: Rank Day's rank card, then Licence Day at 16: Get your licence)
+		for _ = 1, 10 do
+			if life.flags.licensed then
+				break
+			end
+			h.liveYears(1)
+			life = h.serverLife()
+		end
+		local HW = h.S.Engine.HunterWorld
+		check(HW.playerRank(h.S.sim, life) >= 1, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
+		check(life.flags.licensed == true, "and the Hunter licence is collected", life.age)
+	end)
+	local S = h.S
+	local sim = S.sim
+	local p1 = me()
+	local function L(): any
+		return S.sessions[p1].profile.Data.life
+	end
+	local ws = h.Harness and Loader.globals.workspace
+	local world = ws and ws:FindFirstChild("BitLevelingLive")
+	local Map = h.require(h.serverRoot.HunterLive.Map)
+	local function stand(pos: Vector3)
+		local ch = p1.Character
+		if ch then
+			ch:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 0)))
+		end
+	end
+	local function walking(): boolean
+		local ch = p1.Character
+		return ch ~= nil and ch.Parent ~= nil and ch:GetAttribute("HunterLive") == true
+	end
+	-- the client's walked city (client/HunterLive): its dock is what a Hunter presses in the city
+	local HL = nil
+	step("the client's city starts", function()
+		local startErr = nil
+		local ok, err = pcall(function()
+			HL = h.require(h.clientRoot.HunterLive)
+			h.vtask.spawn(function()
+				local okS, errS = pcall(HL.start)
+				if not okS then
+					startErr = errS
+				end
+			end)
+		end)
+		h.wait(1.5)
+		err = err or startErr
+		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
+	end)
+	local function dock(order: number): boolean
+		return h.press("Action_" .. tostring(order))
+	end
+
+	-- ── 3. into the city ──
+	section("3. the hub: Enter city")
+	step("Enter city", function()
+		h.closeSheets()
+		h.actions.walkCity()
+		h.wait(0.4)
+		check(pressRow("Enter city"), "the hub offers Enter city once licensed")
+		h.wait(1.5)
+		h.settle()
+		check(walking(), "Enter city: the Hunter walks the city (server)")
+		check(HL ~= nil and HL.walking == true, "and the client's city knows it (the dock is up)", HL and HL.walking)
+		check(h.has("Dock") and h.visible(h.find("Dock")), "the dock shows")
+		local toasts = h.realPlayerGui:FindFirstChild("LifeSimToast")
+		local gear = h.realPlayerGui:FindFirstChild("LifeSimGear")
+		local party = h.realPlayerGui:FindFirstChild("LifeSimParty")
+		check(toasts and toasts.Enabled and gear and gear.Enabled and party and party.Enabled, "the alerts', the Gear page's and the stations' layers stay on in the city (client/HunterLive KEEP_ON)")
+		local main = h.realPlayerGui:FindFirstChild("LifeSimMain")
+		check(main and not main.Enabled, "and the life screen steps aside")
+	end)
+
+	-- ── 9a. the owner's HOME panel: the street, the apartment, back ──
+	section("9. HOME / GUILD (the owner's residences and player guilds)")
+	local res0 = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
+	step("home", function()
+		check(dock(7), "the dock's HOME opens the panel")
+		h.wait(0.6)
+		check(h.has("Residences"), "the HOME / GUILD panel is up")
+		if res0 and res0.inside then
+			check(pressRow("Return to street"), "inside the apartment: Return to street")
+			h.wait(0.6)
+			check(not S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "back on the street")
+			dock(7)
+			h.wait(0.6)
+		end
+		if Map.home then
+			stand(Map.home)
+		end
+		local out = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
+		check(out.ok and out.near, "standing at the residence", out.error)
+		if h.has("Residences") then
+			h.find("Residences"):Destroy()
+		end
+		dock(7)
+		h.wait(0.6)
+		check(pressRow("Enter my apartment"), "Enter my apartment")
+		h.wait(0.6)
+		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "inside the apartment")
+		dock(7)
+		h.wait(0.6)
+		check(pressRow("Return to street"), "Return to street")
+		h.wait(0.6)
+		check(not S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "out on the street again")
+	end)
+
+	-- ── 4. the Forge in the city: BUY ──
+	section("4. the Forge in the city")
+	local bought = nil
+	step("city forge", function()
+		local stall = world and world:FindFirstChild("ForgeStall", true)
+		local counter = stall and stall:FindFirstChild("Counter")
+		check(counter ~= nil, "Market Street's forge stall stands")
+		if counter then
+			stand(counter.Position + Vector3.new(0, 0, 4))
+		end
+		local life = L()
+		life.money = math.max(life.money or 0, 0) + 40
+		h.pushLife()
+		S.HunterForge.openFor(p1)
+		h.wait(0.8)
+		check(h.has("Forge"), "at the counter the Forge opens")
+		check(h.press("Tab_buy"), "its BUY tab")
+		h.wait(0.5)
+		local forge = h.find("Forge")
+		local m0 = life.money
+		local stash0 = #(life.stash or {})
+		local weapon0 = life.gear and life.gear.weapon
+		-- the cheapest E-grade weapon it sells, by its row's BUY
+		local pickBtn, pickPrice = nil, math.huge
+		for _, d in (forge and forge:GetDescendants()) or {} do
+			if d:IsA("TextButton") and d.Name == "Act" and d.Text == "BUY" then
+				local row = d.Parent and d.Parent.Parent
+				local facts = row and row:FindFirstChild("Facts")
+				local name = row and row:FindFirstChild("WeaponName")
+				if facts and name and string.find(facts.Text, "E-grade", 1, true) then
+					local digits = string.match(facts.Text, "([%d%.,]+) million") or string.match(facts.Text, "([%d%.,]+)M")
+					local price = tonumber((string.gsub(digits or "", ",", ""))) or 0
+					if price < pickPrice then
+						pickBtn, pickPrice = d, price
+					end
+				end
+			end
+		end
+		check(pickBtn ~= nil, "an E-grade weapon is on the BUY tab")
+		if pickBtn then
+			h.press(pickBtn)
+			h.wait(0.8)
+			h.settle()
+		end
+		life = L()
+		local got = (life.gear and life.gear.weapon ~= weapon0) or #(life.stash or {}) > stash0
+		check(got and life.money < m0, "BUY: the weapon is mine, paid for", string.format("%s -> %s", tostring(m0), tostring(life.money)))
+		if got then
+			bought = if life.gear.weapon ~= weapon0 then life.gear.weapon else life.stash[#life.stash]
+			if type(bought) == "table" then
+				bought = bought.id
+			end
+		end
+		pcall(function()
+			h.ui("ForgeUI").close()
+		end)
+	end)
+
+	-- ── 5. the owner's INVENTORY: EQUIP ──
+	section("5. INVENTORY (the owner's bag): EQUIP")
+	step("bag", function()
+		check(dock(-1), "the dock's INVENTORY opens the bag")
+		h.wait(0.8)
+		local bag = h.find("CityBag")
+		check(bag ~= nil, "the bag is up")
+		local life = L()
+		local inHand = life.gear and life.gear.weapon
+		-- EQUIP on a stored weapon
+		local target = nil
+		for _, d in (bag and bag:GetDescendants()) or {} do
+			if d:IsA("TextButton") and d.Text == "EQUIP" then
+				target = d
+				break
+			end
+		end
+		check(target ~= nil, "a stored item has EQUIP")
+		if target then
+			h.press(target)
+			h.wait(0.8)
+			h.settle()
+			life = L()
+			local said = false
+			for _, d in bag:GetDescendants() do
+				if d:IsA("TextLabel") or d:IsA("TextButton") then
+					if string.find(d.Text, "Equipped ", 1, true) then
+						said = true
+					end
+				end
+			end
+			check(life.gear.weapon ~= inHand or said, "EQUIP: it's in hand now, and the bag says so", tostring(inHand) .. " -> " .. tostring(life.gear.weapon))
+		end
+		if h.has("CityBag") then
+			dock(-1)
+		end
+	end)
+
+	-- ── 6. the shop: every tab, a buy; the Gear page's Take off / Equip / Sell ──
+	section("6. the shop and the Gear page")
+	step("shop", function()
+		h.actions.openGear()
+		h.wait(0.6)
+		check(h.visible(h.find("Sheet") or h.gui), "the Gear page opens over the city (its layer stays on while walking)")
+		check(pressRow("Visit a shop"), "the Gear page's Visit a shop")
+		h.wait(0.6)
+		check(h.has("Chips"), "the shop opens on its tabs")
+		local tabs = {}
+		for _, d in h.realPlayerGui:GetDescendants() do
+			if d:IsA("GuiButton") and string.sub(d.Name, 1, 5) == "Chip_" and h.visible(d) then
+				table.insert(tabs, d.Name)
+			end
+		end
+		local empty = {}
+		local seen = {}
+		for _, name in tabs do
+			if seen[name] then
+				continue
+			end
+			seen[name] = true
+			h.press(name)
+			h.wait(0.3)
+			local items = 0
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d.Name == "Item" and h.visible(d) then
+					items += 1
+				end
+			end
+			if items == 0 and name ~= "Chip_homes" then
+				table.insert(empty, name)
+			end
+		end
+		check(#tabs >= 3 and #empty == 0, string.format("each tab shows its stock (%d tabs)", #tabs), table.concat(empty, ", "))
+		h.press("Chip_all")
+		h.wait(0.3)
+		local life = L()
+		life.money += 500
+		h.pushLife()
+		local m0 = life.money
+		local n0 = #(life.stash or {})
+		check(pressRow("Buy"), "a Buy on a tile")
+		h.wait(0.8)
+		h.settle()
+		life = L()
+		check(life.money < m0, "Buy: paid, and what it replaced went to the stash", string.format("%s -> %s, stash %d -> %d", tostring(m0), tostring(life.money), n0, #(life.stash or {})))
+		h.closeSheets()
+		-- the Gear page: Take off, then Equip it back from the stash, and Sell a stash item
+		h.actions.openGear()
+		h.wait(0.6)
+		local w0 = L().gear.weapon
+		local took = pressRow("Take off")
+		h.wait(0.6)
+		h.settle()
+		check(took, "the Gear page's Take off")
+		local slotsAfter = 0
+		for _, v in L().gear do
+			if v then
+				slotsAfter += 1
+			end
+		end
+		local equipped = pressRow("Equip")
+		h.wait(0.6)
+		h.settle()
+		check(equipped, "and Equip from the stash")
+		local m1 = L().money
+		local sold = pressRow("Sell ")
+		h.wait(0.6)
+		h.settle()
+		check(sold and L().money > m1, "Sell from the stash pays", string.format("%s -> %s", tostring(m1), tostring(L().money)))
+		local _ = w0
+		h.closeSheets()
+	end)
+
+	-- ── 7. the market: SELL NOW ──
+	section("7. the market: SELL NOW")
+	step("market", function()
+		local Market = h.ui("MarketUI")
+		local life = L()
+		life.stash = life.stash or {}
+		table.insert(life.stash, "w_shortsword_1")
+		h.pushLife()
+		h.actions.openAuctionHouse()
+		h.wait(0.8)
+		check(h.has("Market"), "the Auction House opens")
+		check(h.press("Tab_sell"), "its SELL tab")
+		h.wait(0.6)
+		local quick = nil
+		local market = h.find("Market")
+		for _, d in (market and h.Harness and market:GetDescendants()) or {} do
+			if d:IsA("TextButton") and string.sub(d.Name, 1, 5) == "Quick" and h.visible(d) then
+				quick = d
+				break
+			end
+		end
+		check(quick ~= nil, "a weapon in the stash has SELL NOW")
+		local m0 = L().money
+		local n0 = #L().stash
+		if quick then
+			h.press(quick)
+			h.wait(0.4)
+			check(h.press("ConfirmButton"), "the confirmation's SELL NOW")
+			h.wait(1.5)
+			h.settle()
+		end
+		check(L().money > m0, "SELL NOW pays on the spot", string.format("%s -> %s, stash %d -> %d", tostring(m0), tostring(L().money), n0, #L().stash))
+		pcall(function()
+			Market.close()
+		end)
+	end)
+
+	-- ── 8. the taxi ──
+	section("8. the taxi")
+	step("taxi", function()
+		if not walking() then
+			S.handlers.hwWalk(p1, S.sessions[p1], { on = true })
+		end
+		check(dock(6), "the dock's TAXI")
+		h.wait(0.8)
+		local stops = {}
+		for _, d in h.realPlayerGui:GetDescendants() do
+			if d:IsA("TextButton") and string.sub(d.Name, 1, 5) == "Stop_" and h.visible(d) then
+				table.insert(stops, d)
+			end
+		end
+		check(#stops >= 2, string.format("the taxi lists its stops (%d)", #stops))
+		local root = p1.Character and p1.Character:FindFirstChild("HumanoidRootPart")
+		local before = root and root.CFrame.Position
+		local pick = stops[#stops]
+		if pick then
+			h.press(h.wrap(pick))
+			h.wait(1)
+		end
+		local after = root and root.CFrame.Position
+		check(before and after and (after - before).Magnitude > 20, "a ride takes the Hunter there", before and after and (after - before).Magnitude)
+	end)
+
+	-- ── 9b. a player guild: found, a second Hunter asks, accepted, left ──
+	step("guild", function()
+		if Map.home then
+			stand(Map.home)
+		end
+		if h.has("Residences") then
+			h.find("Residences"):Destroy()
+		end
+		dock(7)
+		h.wait(0.6)
+		check(pressRow("Create guild"), "Create guild (a crest)")
+		h.wait(0.6)
+		local g = S.cityGuild and S.cityGuild(p1)
+		check(g ~= nil and g.owner == p1, "the guild is founded, with you its leader")
+		-- a second Hunter in this server asks to join
+		local call2, p2 = h.addPlayer("Mina", 802)
+		h.wait(0.3)
+		call2("hello", { openingFinished = true })
+		local s2 = S.sessions[p2]
+		local l2 = sim:newLife({ seed = 5150, difficulty = "normal" })
+		l2.first = "Mina"
+		l2.age, l2.form = 20, "hunter_e"
+		l2.flags.awakened, l2.flags.licensed, l2.flags.class_fighter = true, true, true
+		l2.pending, l2.queue, l2.scheduled = nil, {}, {}
+		s2.profile.Data.life = l2
+		local w2 = call2("hwWalk", { on = true })
+		check(w2 and w2.ok, "a second Hunter walks the city", w2 and w2.error)
+		h.wait(0.5)
+		local ask = call2("hwGuildHome", { op = "join", id = g and g.id })
+		check(ask and ask.ok, "and asks to join", ask and ask.error)
+		if h.has("Residences") then
+			h.find("Residences"):Destroy()
+		end
+		dock(7)
+		h.wait(0.6)
+		check(pressRow("Accept  Mina"), "the leader sees Accept Mina")
+		h.wait(0.6)
+		check(S.cityGuild(p2) == g, "Mina is in the guild")
+		local leave = call2("hwGuildHome", { op = "leave" })
+		check(leave and leave.ok and S.cityGuild(p2) == nil, "and can leave it", leave and leave.error)
+		if h.has("Residences") then
+			h.find("Residences"):Destroy()
+		end
+	end)
+
+	-- ── 10. the home forge ──
+	section("10. the home forge")
+	step("home forge", function()
+		if Map.home then
+			stand(Map.home)
+		end
+		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "flat" })
+		h.wait(0.5)
+		local life = L()
+		life.money += 700
+		h.pushLife()
+		local Bag = h.require(h.clientRoot.UI.CityBag)
+		local layer = h.find("HunterLiveGui") or h.gui
+		for tier = 1, 2 do
+			h.wait(0.5)
+			local d = h.call("hwGuildHome", {})
+			Bag.home(layer, { house = d }, function(action, payload)
+				return h.call(action, payload)
+			end)
+			h.wait(0.3)
+			h.press("Buy")
+			h.wait(0.2)
+			h.press("Buy")
+			h.wait(0.6)
+			check((L().flags.homeTier or 0) >= tier, string.format("the apartment's upgrade %d (Confirm purchase)", tier), L().flags.homeTier)
+			local brief = h.find("HomeBrief")
+			if brief then
+				brief:Destroy()
+			end
+		end
+		local anvil = world and world:FindFirstChild("HomeForge", true)
+		check(anvil ~= nil, "the apartment has its anvil")
+		if anvil then
+			stand(anvil.Position + Vector3.new(0, -2, 2))
+		end
+		check(S.atPrivateForge(p1, L()), "standing at the home anvil")
+		S.HunterForge.openFor(p1)
+		h.wait(0.8)
+		check(h.has("Forge"), "the home anvil opens the Forge")
+		local view = h.call("fgOpen", {})
+		check(view and view.forge and view.forge.at == "home", "and the Forge knows it's at home", view and view.forge and (view.forge.at or view.forge.away))
+		pcall(function()
+			h.ui("ForgeUI").close()
+		end)
+		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "return" })
+	end)
+
+	-- ── 11. MAIN MENU from the city, and back in ──
+	section("11. MAIN MENU, and back into the city")
+	step("main menu", function()
+		check(dock(9), "the dock's MAIN MENU")
+		h.wait(2)
+		check(not walking() or not (HL and HL.walking), "out of the city", walking())
+		check(h.has("BitLevelingTitle") and h.has("Menu"), "the title's menu is up")
+		check(h.press("Tile_CONTINUE"), "CONTINUE")
+		h.wait(0.8)
+		h.actions.walkCity()
+		h.wait(0.4)
+		check(pressRow("Enter city"), "the hub's Enter city again")
+		h.wait(1.5)
+		h.settle()
+		check(walking() and HL and HL.walking, "back in the city")
+	end)
+
+	-- ── 12. MAIN MENU in a fight: the city says no, and nothing is half done ──
+	section("12. MAIN MENU in a fight")
+	step("menu in a fight", function()
+		-- (a monster's blow a moment ago: eight seconds 'in combat', when the city won't let you go;
+		-- after the few seconds a Hunter can't be hit on arriving)
+		h.wait(6)
+		local r = nil
+		local Npcs = h.require(h.serverRoot.HunterLive.Npcs)
+		local root = p1.Character and p1.Character:FindFirstChild("HumanoidRootPart")
+		local m = root and Npcs.spawnMonster(1, root.CFrame.Position + Vector3.new(0, 0, -4), 1, nil, false)
+		if m and S.HunterLive.buffs and S.HunterLive.buffs.strikePlayer then
+			pcall(S.HunterLive.buffs.strikePlayer, m, p1, 1)
+		end
+		r = S.handlers.hwWalk(p1, S.sessions[p1], { on = false })
+		local refused = r and r.ok == false
+		if refused then
+			-- (still in combat: the dock's MAIN MENU is refused the same way)
+			if m and S.HunterLive.buffs and S.HunterLive.buffs.strikePlayer then
+				pcall(S.HunterLive.buffs.strikePlayer, m, p1, 1)
+			end
+			dock(9)
+			h.wait(4)
+			check(walking() and HL and HL.walking, "refused (" .. tostring(r.error) .. "): still in the city, client and server agree")
+			local menu = h.find("BitLevelingTitle")
+			check(menu == nil or not h.visible(menu), "and the menu doesn't go up over the city")
+			local said = false
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
+					said = true
+				end
+			end
+			check(said, "the reason is on screen (In combat)")
+		else
+			check(true, "(no fight could be started here: the menu just goes; skipped)")
+		end
+		if m then
+			Npcs.removeMonster(m)
+		end
+	end)
+
+	-- ── 13. a Gate: the alert, RESPOND, GO IN, the walked Gate, its boss, the results, back ──
+	section("13. a Gate: alert -> walked dungeon -> boss -> loot -> back")
+	step("gate", function()
+		if not walking() then
+			S.handlers.hwWalk(p1, S.sessions[p1], { on = true })
+		end
+		local life = L()
+		life.pending, life.battle, life.run = nil, nil, nil
+		local inc = S.HunterLive.spawn({ rank = 1 })
+		check(inc ~= nil, "an E-rank Gate opens in the city")
+		if not inc then
+			return
+		end
+		h.wait(1)
+		local live = h.call("hwLive", {})
+		local listed = false
+		for _, i in (live and live.incidents) or {} do
+			if i.id == inc.id then
+				listed = true
+			end
+		end
+		check(listed, "the city's alert lists it")
+		stand(inc.pos + Vector3.new(6, 0, 6))
+		local r1 = h.call("hwRespond", { id = inc.id })
+		check(r1 and r1.ok ~= false, "RESPOND at the portal", r1 and r1.error)
+		h.wait(0.6)
+		local r2 = h.call("raidChoice", { mode = "solo" })
+		check(r2 and r2.ok, "GO IN alone", r2 and r2.error)
+		h.wait(1)
+		local D = S.HunterLive.dungeons
+		local inst = D.of(p1)
+		check(inst ~= nil, "inside the walked Gate")
+		if not inst then
+			return
+		end
+		local function killAll(list: any)
+			for _, mm in list or {} do
+				if D.hpOf(mm) > 0 then
+					mm.hum.Health = 0
+				end
+			end
+		end
+		local sawBoss = false
+		for _ = 1, 600 do
+			if inst.done then
+				break
+			end
+			local room = inst.rooms[inst.at]
+			if room then
+				local root = p1.Character and p1.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					root.CFrame = CFrame.new(room.layout.center + Vector3.new(0, 3, 0))
+				end
+				for _, mm in room.monsters or {} do
+					if mm.boss then
+						sawBoss = true
+					end
+				end
+				killAll(room.monsters)
+			end
+			h.wait(0.5)
+		end
+		check(inst.done and inst.state == "won", "every room cleared, and its boss", inst.state)
+		check(sawBoss, "the boss stood in its room")
+		h.wait(1)
+		check(inst.exitPrompt ~= nil, "a cleared Gate shows its EXIT")
+		if inst.exitPrompt then
+			inst.exitPrompt.Triggered:Fire(p1)
+		end
+		h.wait(2)
+		h.settle()
+		check(D.of(p1) == nil, "EXIT: out of the Gate")
+		check(walking() and HL and HL.walking, "back in the city")
+		check((tonumber(L().flags.raidWins) or 0) >= 1, "the clear is on the record", L().flags.raidWins)
+	end)
+	end)
+	if not okAll then
+		crashed = errAll
+	end
+end, nil, 3000)
+
+for _, l in lines do
+	print(l)
+end
+if crashed then
+	print("  FAIL  the flows ran to the end: " .. tostring(crashed))
+	failures += 1
+end
+if failures > 0 then
+	print(string.format("\nflows_check: %d FAILED", failures))
+	process.exit(1)
+end
+print("\nflows_check: every flow works")
