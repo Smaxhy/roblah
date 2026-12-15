@@ -252,7 +252,7 @@ local list = {
 		id = "toybox", name = "The Toy Box", kind = "a playroom built for something very large",
 		lore = "Building blocks the size of cars, tin soldiers in ranks, spinning tops and a painted sky: the Association rates it E and still sends Hunters in pairs.",
 		ranks = { 1 }, rarity = 0.55, places = { residential = 2.2, park = 1.6, plaza = 1.3 },
-		families = { "constructs", "slimes", "elementals", "demons", "gremlins" }, foes = "tin soldiers, bouncing slimes, mischievous imps and gremlins",
+		families = { "constructs", "slimes", "elementals", "demons", "gremlins", "marionettes", "foldwings" }, foes = "tin soldiers, bouncing slimes, mischievous imps and gremlins",
 		layouts = { "linear", "maze" }, hazard = "Marble rolls",
 		mid = { name = "Captain Tinplate", title = "Commander of the shelf's tin army", monster = "living_armor" },
 		boss = {
@@ -266,7 +266,7 @@ local list = {
 		id = "slime", name = "The Slime Caverns", kind = "a cave that is mostly slime",
 		lore = "Walls slick and green, pools that wobble when you look at them, and a steady drip from a roof you can't see. Everything sticks.",
 		ranks = { 1, 2 }, rarity = 0.9, places = { riverside = 1.6, industrial = 1.4, station = 1.2 },
-		families = { "slimes", "vermin", "beetles" }, foes = "slimes of every size and the vermin that live off them",
+		families = { "slimes", "vermin", "beetles", "driftjellies", "glimmersnails" }, foes = "slimes of every size and the vermin that live off them",
 		layouts = { "linear", "maze", "descent" }, hazard = "Acid puddles",
 		mid = { name = "The Big Wobble", title = "Something that ate the other slimes", monster = "crowned_slime" },
 		boss = {
@@ -294,7 +294,7 @@ local list = {
 		id = "mushroom", name = "The Mycelium Wood", kind = "a forest of mushrooms taller than houses",
 		lore = "Stems as thick as towers, caps that glow violet and blue overhead, and spores drifting in the air like slow snow. It breathes.",
 		ranks = { 1, 2, 3 }, rarity = 1, places = { forest = 2.6, park = 2, farmland = 1.4 }, double = true,
-		families = { "plants", "beetles", "slimes", "sporefolk" }, foes = "mandrakes, spore shamblers, sporefolk rings and scarab beetles",
+		families = { "plants", "beetles", "slimes", "sporefolk", "gloomhorns", "gourdlings", "glimmersnails" }, foes = "mandrakes, spore shamblers, sporefolk rings and scarab beetles",
 		layouts = { "branch", "linear", "maze" }, hazard = "Spore clouds",
 		mid = { name = "Old Puffcap", title = "The mushroom that walks", monster = "spore_shambler" },
 		boss = {
@@ -308,7 +308,7 @@ local list = {
 		id = "den", name = "The Beast Den", kind = "a warren of dens dug by something big",
 		lore = "Burrows of packed earth, straw beds, gnawed bones and claw marks higher than a man: everything that lives here is hungry, and lives in packs.",
 		ranks = { 1, 2, 3 }, rarity = 1, places = { forest = 2.4, farmland = 2, mountain = 1.5 },
-		families = { "wolves", "boars", "bears", "great_cats" }, foes = "wolf packs, boars and the great cats",
+		families = { "wolves", "boars", "bears", "great_cats", "rollbacks", "woolhorns" }, foes = "wolf packs, boars and the great cats",
 		layouts = { "maze", "linear", "branch" }, hazard = "Snares",
 		mid = { name = "Scar-Ear", title = "The pack's grey leader", monster = "wolf_alpha" },
 		boss = {
@@ -336,7 +336,7 @@ local list = {
 		id = "graveyard", name = "The Moonlit Graveyard", kind = "a graveyard under a moon that is too big",
 		lore = "Leaning stones in rows, iron railings, dead trees and a mist that comes up to the knee, under a moon three times the size of ours. Nobody is buried here.",
 		ranks = { 2, 3, 4 }, rarity = 1, places = { residential = 1.5, farmland = 1.5, forest = 1.3 }, red = true, double = true,
-		families = { "undead", "vermin", "lycans" }, foes = "skeletons, grave hounds, bellringers and the bats in the dead trees",
+		families = { "undead", "vermin", "lycans", "gourdlings" }, foes = "skeletons, grave hounds, bellringers and the bats in the dead trees",
 		layouts = { "maze", "linear", "branch" }, hazard = "Grave mist",
 		mid = { name = "The Groundskeeper", title = "Who still tends the graves", monster = "ghoul" },
 		boss = {
@@ -350,7 +350,7 @@ local list = {
 		id = "bog", name = "The Mire", kind = "a bog of black water and dead wood",
 		lore = "Islands of moss in water the colour of tea, dead trees hung with grey beards, and little lights out over the water that move when you do. Between the islands, the mud has no bottom.",
 		ranks = { 2, 3 }, rarity = 0.9, places = { riverside = 2.2, farmland = 1.8, coast = 1.5 }, wild = true,
-		families = { "lizardfolk", "trolls", "slimes", "elementals", "shellbacks", "sporefolk" }, foes = "bog toads, lizardmen, moss trolls and snapping turtles",
+		families = { "lizardfolk", "trolls", "slimes", "elementals", "shellbacks", "sporefolk", "hermits", "anglers", "glimmersnails" }, foes = "bog toads, lizardmen, moss trolls and snapping turtles",
 		layouts = { "islands", "linear", "branch" }, hazard = "Sucking mud",
 		mid = { name = "Old Moss", title = "The troll under the island", monster = "moss_troll" },
 		boss = {
@@ -364,7 +364,7 @@ local list = {
 		id = "coral", name = "The Coral Grotto", kind = "a coral grotto under the sea, with air in it",
 		lore = "A sea cave with air in it somehow: coral in every colour, kelp standing up in the still water, bubbles rising from the floor. The roof is the sea.",
 		ranks = { 2, 3, 4 }, rarity = 0.9, places = { coast = 4, riverside = 2.2 }, wild = true,
-		families = { "aquatic", "naga", "shellbacks" }, foes = "reef crabs, sea turtles, merfolk and the naga who rule them",
+		families = { "aquatic", "naga", "shellbacks", "hermits", "anglers", "driftjellies" }, foes = "reef crabs, sea turtles, merfolk and the naga who rule them",
 		layouts = { "linear", "branch", "islands" }, hazard = "Stinging coral",
 		mid = { name = "Shellback", title = "The crab that holds the arch", monster = "reef_crab" },
 		boss = {
@@ -378,7 +378,7 @@ local list = {
 		id = "bamboo", name = "The Bamboo Grove", kind = "a grove of bamboo that whispers",
 		lore = "Bamboo grown so close it makes walls, stone paths through it, a pond with pale fish in it, mist at knee height. Something always moves just off the path.",
 		ranks = { 2, 3 }, rarity = 0.85, places = { park = 2.6, forest = 2, mountain = 1.3 },
-		families = { "great_cats", "mantises", "boars", "wasps" }, foes = "bamboo lynxes, orchid mantises, wasps and razorbacks",
+		families = { "great_cats", "mantises", "boars", "wasps", "masques", "foldwings" }, foes = "bamboo lynxes, orchid mantises, wasps and razorbacks",
 		layouts = { "maze", "branch", "linear" }, hazard = "Bamboo spikes",
 		mid = { name = "Silent Stripe", title = "The cat in the stalks", monster = "dusk_panther" },
 		boss = {
@@ -392,7 +392,7 @@ local list = {
 		id = "thornmaze", name = "The Thorn Maze", kind = "a hedge maze of briar and red roses",
 		lore = "Walls of briar higher than a house, roses that glow red, topiary that wasn't cut into those shapes by anyone. The way through moves when nobody is looking.",
 		ranks = { 2, 3, 4 }, rarity = 0.75, places = { park = 2.6, residential = 1.4, farmland = 1.5 },
-		families = { "plants", "mantises", "wolves", "wasps" }, foes = "vine lashers, treants, wasps and the mantises in the hedges",
+		families = { "plants", "mantises", "wolves", "wasps", "gloomhorns", "gourdlings" }, foes = "vine lashers, treants, wasps and the mantises in the hedges",
 		layouts = { "maze", "branch" }, hazard = "Briar snares",
 		mid = { name = "The Gardener", title = "Who prunes the paths", monster = "vine_lasher" },
 		boss = {
@@ -406,7 +406,7 @@ local list = {
 		id = "burrows", name = "The Sandworm Burrows", kind = "tunnels bored through sand by something enormous",
 		lore = "Round tunnels in packed sand, ribbed where something pushed through them, old bones half buried in the floor. Every so often the whole Gate shivers.",
 		ranks = { 2, 3, 4 }, rarity = 0.8, places = { construction = 2, coast = 1.6, farmland = 1.3 }, wild = false,
-		families = { "centipedes", "scorpions", "beetles", "spiders" }, foes = "tunnel centipedes, dune stalkers, trapdoor spiders and armoured beetles",
+		families = { "centipedes", "scorpions", "beetles", "spiders", "rollbacks" }, foes = "tunnel centipedes, dune stalkers, trapdoor spiders and armoured beetles",
 		layouts = { "descent", "gauntlet", "linear" }, hazard = "Sinking sand",
 		mid = { name = "Stingtail", title = "The scorpion at the crossing", monster = "sand_scorpion" },
 		boss = {
@@ -420,7 +420,7 @@ local list = {
 		id = "tomb", name = "The Sand Tomb", kind = "a tomb under a desert",
 		lore = "Sandstone halls cut with pictures of a people nobody has heard of, sand pouring from cracks in the roof, gold in the dark, and a long rest that does not want to be broken.",
 		ranks = { 2, 3, 4, 5 }, rarity = 1, places = { construction = 1.8, mountain = 1.2, farmland = 1.2 }, red = true, double = true,
-		families = { "undead", "scorpions", "beetles", "constructs" }, foes = "skeletons, scarabs and sand scorpions",
+		families = { "undead", "scorpions", "beetles", "constructs", "rollbacks", "totems" }, foes = "skeletons, scarabs and sand scorpions",
 		layouts = { "descent", "maze", "gauntlet", "linear" }, hazard = "Sand traps",
 		mid = { name = "The Tomb Guardian", title = "Who walks the outer halls", monster = "living_armor" },
 		boss = {
@@ -434,7 +434,7 @@ local list = {
 		id = "quarry", name = "The Golem Quarry", kind = "a stone quarry where golems are cut",
 		lore = "Terraces cut into a cliff, timber cranes, blocks half carved into shoulders and fists: someone used to quarry golems here. Some of them finished themselves.",
 		ranks = { 2, 3, 4 }, rarity = 0.85, places = { construction = 3, mountain = 2.2, industrial = 1.6 },
-		families = { "golems", "kobolds", "constructs", "dwarves" }, foes = "clay golems, kobold cart-rushers, dwarf stonebreakers and the gargoyles on the cranes",
+		families = { "golems", "kobolds", "constructs", "dwarves", "rollbacks" }, foes = "clay golems, kobold cart-rushers, dwarf stonebreakers and the gargoyles on the cranes",
 		layouts = { "descent", "linear", "arena" }, hazard = "Rockfall",
 		mid = { name = "Half-Carved", title = "A golem they never finished", monster = "iron_golem" },
 		boss = {
@@ -450,7 +450,7 @@ local list = {
 		id = "jungle", name = "The Overgrown Ziggurat", kind = "a stepped pyramid swallowed by jungle",
 		lore = "A stepped temple under a green sky, vines thick as arms over carved stone, the jungle so loud you can't hear yourself. It goes up.",
 		ranks = { 3, 4 }, rarity = 0.9, places = { forest = 2.6, park = 1.5 }, wild = true, double = true,
-		families = { "lizardfolk", "great_cats", "basilisks", "plants", "wasps" }, foes = "lizardmen, sabre cats, cockatrices and hornets",
+		families = { "lizardfolk", "great_cats", "basilisks", "plants", "wasps", "totems" }, foes = "lizardmen, sabre cats, cockatrices and hornets",
 		layouts = { "climb", "branch", "linear" }, hazard = "Snare vines",
 		mid = { name = "The Feathered Priest", title = "Keeper of the high steps", monster = "lizardman_shaman" },
 		boss = {
@@ -464,7 +464,7 @@ local list = {
 		id = "manor", name = "The Hollow Manor", kind = "a manor house where nobody has lived for a long time",
 		lore = "Wallpaper peeling in long curls, portraits whose eyes have been painted over, chandeliers with dust on the candles, a clock that strikes thirteen. The doors lock themselves.",
 		ranks = { 3, 4 }, rarity = 0.85, places = { residential = 3, park = 1.2 }, red = true, double = true,
-		families = { "undead", "constructs", "vermin" }, foes = "wraiths, ghouls and mimics that look like furniture",
+		families = { "undead", "constructs", "vermin", "marionettes", "masques", "gourdlings" }, foes = "wraiths, ghouls and mimics that look like furniture",
 		layouts = { "maze", "branch", "linear" }, hazard = "Cold spots",
 		mid = { name = "The Butler", title = "He still answers the bell", monster = "ghoul" },
 		boss = {
@@ -478,7 +478,7 @@ local list = {
 		id = "clockwork", name = "The Clockwork Foundry", kind = "a foundry of brass gears that is still running",
 		lore = "Gears the size of houses turning in the walls, pistons, pipes hissing steam, conveyor floors: a factory that builds soldiers, still running, with nobody to switch it off.",
 		ranks = { 3, 4, 5 }, rarity = 0.85, places = { industrial = 4, construction = 1.6 },
-		families = { "constructs", "golems", "dwarves", "gremlins" }, foes = "living armour, clockwork hounds, iron golems and gremlin wreckers",
+		families = { "constructs", "golems", "dwarves", "gremlins", "orreries" }, foes = "living armour, clockwork hounds, iron golems and gremlin wreckers",
 		layouts = { "climb", "gauntlet", "linear" }, hazard = "Steam vents",
 		mid = { name = "Unit Seven", title = "The foreman the foundry built", monster = "iron_golem" },
 		boss = {
@@ -492,7 +492,7 @@ local list = {
 		id = "roots", name = "The World-Tree Roots", kind = "the roots of a tree too big to see",
 		lore = "Roots as wide as roads, running up the walls and across the roof, sap glowing in their cracks, fungus lit like lamps. Far above, something drinks from the dark.",
 		ranks = { 3, 4, 5 }, rarity = 0.8, places = { forest = 3, park = 2, mountain = 1.5 }, wild = true,
-		families = { "plants", "centipedes", "beetles", "forest_elves", "sporefolk" }, foes = "treants, rhino beetles, sporefolk and ironback centipedes",
+		families = { "plants", "centipedes", "beetles", "forest_elves", "sporefolk", "gloomhorns" }, foes = "treants, rhino beetles, sporefolk and ironback centipedes",
 		layouts = { "descent", "maze", "linear" }, hazard = "Sap pools",
 		mid = { name = "Barkhide", title = "The oldest beetle in the roots", monster = "rhino_beetle" },
 		boss = {
@@ -520,7 +520,7 @@ local list = {
 		id = "colosseum", name = "The Ancient Colosseum", kind = "an arena where something still holds games",
 		lore = "A floor of raked sand ringed by tiers of empty stone seats, arches, banners, iron gates in the walls. A crowd nobody can see roars at every good blow, and goes quiet when you look up.",
 		ranks = { 3, 4, 5, 6 }, rarity = 0.8, places = { plaza = 2, park = 1.4 }, red = true,
-		families = { "minotaurs", "centaurs", "lizardfolk", "constructs" }, foes = "minotaurs, centaurs and gladiator armour",
+		families = { "minotaurs", "centaurs", "lizardfolk", "constructs", "marionettes", "masques", "totems" }, foes = "minotaurs, centaurs and gladiator armour",
 		layouts = { "arena", "rush", "linear" }, hazard = "Spike traps",
 		mid = { name = "The Undefeated", title = "Champion of the sand", monster = "minotaur_raider" },
 		boss = {
@@ -534,7 +534,7 @@ local list = {
 		id = "drowned", name = "The Drowned City", kind = "a city half under green water",
 		lore = "Rooftops and streets of a city nobody built, half under still green water, leaning towers, lamp posts standing in the flood. Fish swim through the shop windows.",
 		ranks = { 3, 4, 5 }, rarity = 0.8, places = { riverside = 3, coast = 3 }, double = true,
-		families = { "aquatic", "naga", "lizardfolk", "shellbacks" }, foes = "merfolk harpooners, kraken spawn, naga and old tortoises",
+		families = { "aquatic", "naga", "lizardfolk", "shellbacks", "hermits", "anglers", "driftjellies" }, foes = "merfolk harpooners, kraken spawn, naga and old tortoises",
 		layouts = { "islands", "branch", "linear" }, hazard = "Undertow",
 		mid = { name = "The Harbourmaster", title = "Who keeps the drowned docks", monster = "lizardman_crocguard" },
 		boss = {
@@ -548,7 +548,7 @@ local list = {
 		id = "crevasse", name = "The Glacier Crevasse", kind = "a crack in a glacier, a long way down",
 		lore = "Walls of blue ice going up out of sight to a slit of sky, snow bridges over drops with no bottom, and the glacier groaning as it moves.",
 		ranks = { 3, 4, 5 }, rarity = 0.85, places = { mountain = 3.4 }, wild = true, red = true,
-		families = { "bears", "wolves", "trolls", "elementals" }, foes = "frost wolves, frost trolls and ice bears",
+		families = { "bears", "wolves", "trolls", "elementals", "rimemoths", "woolhorns" }, foes = "frost wolves, frost trolls and ice bears",
 		layouts = { "descent", "islands", "linear" }, hazard = "Crumbling ice",
 		mid = { name = "Old Bluefang", title = "The troll in the ice", monster = "frost_troll" },
 		boss = {
@@ -562,7 +562,7 @@ local list = {
 		id = "sanctum", name = "The Moonleaf Sanctum", kind = "an elven sanctum of silver trees",
 		lore = "White stone arches under silver trees, still pools that hold the moon, runes that glow when you walk past them. Whoever built it meant it to be beautiful, and left it guarded.",
 		ranks = { 3, 4 }, rarity = 0.75, places = { forest = 2.6, park = 2.2 },
-		families = { "forest_elves", "centaurs", "plants" }, foes = "forest elf moonbows, thornblades, centaurs and treants",
+		families = { "forest_elves", "centaurs", "plants", "gloomhorns", "masques" }, foes = "forest elf moonbows, thornblades, centaurs and treants",
 		layouts = { "branch", "climb", "linear" }, hazard = "Moonwells",
 		mid = { name = "Warden Ithriel", title = "Keeper of the silver gate", monster = "forest_elf_warden" },
 		boss = {
@@ -576,7 +576,7 @@ local list = {
 		id = "saltflat", name = "The Salt Mirage", kind = "a salt flat that mirrors the sky",
 		lore = "White salt to every horizon, a skin of water on it that mirrors the sky perfectly, heat that bends the air, bones bleached white. Distances lie here.",
 		ranks = { 3, 4, 5 }, rarity = 0.75, places = { coast = 2, farmland = 1.6, construction = 1.4 },
-		families = { "scorpions", "basilisks", "elementals", "centipedes" }, foes = "sand scorpions, basilisks and the things that shimmer",
+		families = { "scorpions", "basilisks", "elementals", "centipedes", "hermits", "rollbacks", "skyrays" }, foes = "sand scorpions, basilisks and the things that shimmer",
 		layouts = { "arena", "linear" }, hazard = "Brine pits",
 		mid = { name = "The Mirage", title = "It is never where it seems", monster = "ghost_mantis" },
 		boss = {
@@ -590,7 +590,7 @@ local list = {
 		id = "library", name = "The Ash Library", kind = "a library that burned and kept burning",
 		lore = "Shelves up to a roof you can't see, every book ash and still legible, pages drifting in the air like falling leaves, candles that burn grey. The librarians are still at their desks.",
 		ranks = { 4, 5 }, rarity = 0.7, places = { residential = 1.4, plaza = 1.5, station = 1.2 }, double = true,
-		families = { "undead", "constructs", "elementals" }, foes = "skeleton mages, gargoyles and living books",
+		families = { "undead", "constructs", "elementals", "marionettes", "orreries", "foldwings" }, foes = "skeleton mages, gargoyles and living books",
 		layouts = { "maze", "climb", "linear" }, hazard = "Burning pages",
 		mid = { name = "The Archivist's Clerk", title = "Who files you away", monster = "skeleton_mage" },
 		boss = {
@@ -604,7 +604,7 @@ local list = {
 		id = "citadel", name = "The Frozen Citadel", kind = "a castle built of ice by someone who loved winter",
 		lore = "Battlements of blue ice, banners frozen stiff on their poles, a stair up through towers of frost, and a court of knights that stand very still until you pass.",
 		ranks = { 4, 5 }, rarity = 0.8, places = { mountain = 2.6, coast = 1.2 }, red = true,
-		families = { "ice_elves", "trolls", "elementals", "constructs", "bears" }, foes = "ice elf sentinels, rimesingers, frost trolls and frozen armour",
+		families = { "ice_elves", "trolls", "elementals", "constructs", "bears", "rimemoths" }, foes = "ice elf sentinels, rimesingers, frost trolls and frozen armour",
 		layouts = { "climb", "linear" }, hazard = "Frost glyphs",
 		mid = { name = "The Rime Knight", title = "First sword of the citadel", monster = "ice_elf_hunter" },
 		boss = {
@@ -618,7 +618,7 @@ local list = {
 		id = "lavatube", name = "The Lava Tubes", kind = "tunnels left by rivers of lava",
 		lore = "Round tunnels of black glass, lava still running in channels down the floor, cracks in the walls glowing orange. It's hot enough to make a Hunter's armour tick.",
 		ranks = { 4, 5 }, rarity = 0.85, places = { mountain = 2.6, industrial = 1.6 }, wild = false,
-		families = { "elementals", "golems", "hounds", "slimes", "shellbacks" }, foes = "fire elementals, magma slimes, ember hounds and ember tortoises",
+		families = { "elementals", "golems", "hounds", "slimes", "shellbacks", "cinderfolk" }, foes = "fire elementals, magma slimes, ember hounds and ember tortoises",
 		layouts = { "gauntlet", "descent", "linear" }, hazard = "Lava cracks",
 		mid = { name = "Cinderback", title = "The hound in the flow", monster = "twinhead_hound" },
 		boss = {
@@ -632,7 +632,7 @@ local list = {
 		id = "cathedral", name = "The Crystal Cathedral", kind = "a cathedral grown out of crystal",
 		lore = "Pillars of clear crystal holding up a vault of it, windows of coloured crystal throwing light in every colour across the floor, and a hum that never stops.",
 		ranks = { 4, 5, 6 }, rarity = 0.7, places = { plaza = 1.6, mountain = 1.4, park = 1.2 }, double = true,
-		families = { "golems", "elementals", "constructs" }, foes = "crystal golems, mana wisps and gargoyles",
+		families = { "golems", "elementals", "constructs", "glassborn", "masques" }, foes = "crystal golems, mana wisps and gargoyles",
 		layouts = { "linear", "climb", "rush" }, hazard = "Prism beams",
 		mid = { name = "The Prism Warden", title = "It catches the light", monster = "crystal_golem" },
 		boss = {
@@ -646,7 +646,7 @@ local list = {
 		id = "obsidian", name = "The Obsidian Labyrinth", kind = "a labyrinth of black glass",
 		lore = "Walls of black volcanic glass, polished like mirrors, seams of red light in them, corners sharp enough to cut. Every corridor looks like the last one.",
 		ranks = { 4, 5, 6 }, rarity = 0.75, places = { construction = 1.5, industrial = 1.5, mountain = 1.4 }, red = true, double = true,
-		families = { "minotaurs", "dark_elves", "basilisks" }, foes = "minotaurs, dark elf shadowdancers and crag basilisks",
+		families = { "minotaurs", "dark_elves", "basilisks", "cinderfolk" }, foes = "minotaurs, dark elf shadowdancers and crag basilisks",
 		layouts = { "maze", "gauntlet" }, hazard = "Blade floors",
 		mid = { name = "The Horned Sentry", title = "It knows every turn", monster = "minotaur_raider" },
 		boss = {
@@ -660,7 +660,7 @@ local list = {
 		id = "mirror", name = "The Mirror Halls", kind = "halls of mirrors that don't reflect you right",
 		lore = "Mirrors in silver frames from floor to roof, a checkered floor that goes on in every reflection, and in some of the mirrors you are a step behind.",
 		ranks = { 4, 5 }, rarity = 0.6, places = { plaza = 1.6, residential = 1.4, station = 1.2 }, double = true,
-		families = { "constructs", "dark_elves", "spiders" }, foes = "mimics, dark elf spellblades and phase spiders",
+		families = { "constructs", "dark_elves", "spiders", "glassborn" }, foes = "mimics, dark elf spellblades and phase spiders",
 		layouts = { "maze", "branch" }, hazard = "Reflected beams",
 		mid = { name = "Your Reflection", title = "It knows your moves", monster = "dark_elf_spellblade" },
 		boss = {
@@ -674,7 +674,7 @@ local list = {
 		id = "roost", name = "The Wyvern Roost", kind = "a canyon wall honeycombed with wyvern nests",
 		lore = "A red sandstone canyon, its walls full of nest holes, ledges and perches all the way up, clutches of eggs as big as a person, and the beat of wings overhead at all hours.",
 		ranks = { 4, 5 }, rarity = 0.8, places = { mountain = 3, coast = 1.4 }, wild = true, red = true,
-		families = { "drakes", "harpies" }, foes = "wyverns, crag wyverns, cliff shrikes and a harpy matron",
+		families = { "drakes", "harpies", "skyrays" }, foes = "wyverns, crag wyverns, cliff shrikes and a harpy matron",
 		layouts = { "climb", "islands", "linear" }, hazard = "Dive attacks",
 		mid = { name = "Redcrest", title = "The roost's sentry", monster = "fire_drake" },
 		boss = {
@@ -688,7 +688,7 @@ local list = {
 		id = "skyisle", name = "The Sky Islands", kind = "islands of rock floating over clouds",
 		lore = "Islands of rock and grass floating over a sea of cloud, waterfalls pouring off their edges into nothing, chains between them that hold nothing up. Don't look down.",
 		ranks = { 4, 5, 6 }, rarity = 0.7, places = { mountain = 2.4, coast = 1.4, plaza = 1 },
-		families = { "harpies", "drakes", "elementals", "centaurs" }, foes = "harpies, thunderbirds and storm elementals",
+		families = { "harpies", "drakes", "elementals", "centaurs", "skyrays", "foldwings" }, foes = "harpies, thunderbirds and storm elementals",
 		layouts = { "islands", "climb" }, hazard = "Gusts",
 		mid = { name = "Windcaller", title = "Herald of the high islands", monster = "harpy_shrieker" },
 		boss = {
@@ -704,7 +704,7 @@ local list = {
 		id = "giant", name = "The Giant's Hall", kind = "a hall built for giants",
 		lore = "A table leg like a tower, a bench you could live under, a hearth like a cave mouth and a bowl you could swim in. The giants are home.",
 		ranks = { 5, 6 }, rarity = 0.8, places = { mountain = 2.6, farmland = 1.4 }, red = true,
-		families = { "giants", "ogres", "trolls" }, foes = "hill giants, cinder giants, ogres and trolls",
+		families = { "giants", "ogres", "trolls", "woolhorns" }, foes = "hill giants, cinder giants, ogres and trolls",
 		layouts = { "arena", "linear" }, hazard = "Tremors",
 		mid = { name = "The Scullion", title = "The giants' kitchen hand", monster = "ogre_warlord" },
 		boss = {
@@ -718,7 +718,7 @@ local list = {
 		id = "caldera", name = "The Caldera", kind = "the crater of a living volcano",
 		lore = "The inside of a volcano, open to an ash-red sky: a lake of lava, islands of black rock in it, ash falling like snow, fire fountaining from the vents.",
 		ranks = { 5, 6 }, rarity = 0.75, places = { mountain = 3 }, wild = true, red = true,
-		families = { "elementals", "golems", "drakes", "hounds", "shellbacks" }, foes = "magma golems, inferno elementals, fire drakes and the tortoise with an island on its back",
+		families = { "elementals", "golems", "drakes", "hounds", "shellbacks", "cinderfolk" }, foes = "magma golems, inferno elementals, fire drakes and the tortoise with an island on its back",
 		layouts = { "islands", "descent", "linear" }, hazard = "Lava geysers",
 		mid = { name = "Emberfang", title = "The hound that swims in fire", monster = "twinhead_hound" },
 		boss = {
@@ -732,7 +732,7 @@ local list = {
 		id = "stormpeak", name = "The Storm Peak", kind = "a mountain top inside a thunderstorm",
 		lore = "A peak of black rock inside a storm that never ends: lightning every few seconds, iron rods hammered into the rock by someone, rain going sideways, and the climb goes on above the clouds.",
 		ranks = { 5, 6 }, rarity = 0.75, places = { mountain = 3.2, coast = 1.3 }, wild = true, red = true,
-		families = { "drakes", "elementals", "great_cats", "harpies" }, foes = "storm wyverns, thunder tigers and storm elementals",
+		families = { "drakes", "elementals", "great_cats", "harpies", "skyrays", "woolhorns" }, foes = "storm wyverns, thunder tigers and storm elementals",
 		layouts = { "climb", "islands", "linear" }, hazard = "Lightning strikes",
 		mid = { name = "Static", title = "The tiger that rides the lightning", monster = "thunder_tiger" },
 		boss = {
@@ -760,7 +760,7 @@ local list = {
 		id = "bastion", name = "The Brass Bastion", kind = "a fortress of brass and black iron in a burning land",
 		lore = "Walls of brass and black iron, chains thick as trees, fire pits in the courtyards, a red sky that rains ash. The demons here are an army, and this is their gate.",
 		ranks = { 5, 6 }, rarity = 0.75, places = { industrial = 1.6, mountain = 1.4 }, red = true, double = true,
-		families = { "demons", "hounds", "constructs" }, foes = "demon soldiers, warhounds and imps",
+		families = { "demons", "hounds", "constructs", "cinderfolk", "orreries" }, foes = "demon soldiers, warhounds and imps",
 		layouts = { "climb", "rush", "gauntlet", "linear" }, hazard = "Brimstone vents",
 		mid = { name = "Gatekeeper Marrow", title = "Captain of the brass gate", monster = "demon_knight" },
 		boss = {
@@ -774,7 +774,7 @@ local list = {
 		id = "starfall", name = "The Starfall Crater", kind = "a crater where a star came down",
 		lore = "A crater of scorched glass under a sky packed with stars, pieces of the fallen star glowing in the slopes, and an aurora that sings faintly. It's still cooling.",
 		ranks = { 5, 6 }, rarity = 0.6, places = { farmland = 2, mountain = 1.6, coast = 1.2 }, wild = true,
-		families = { "elementals", "golems", "basilisks" }, foes = "crystal golems, storm elementals and things made of starlight",
+		families = { "elementals", "golems", "basilisks", "glassborn", "orreries" }, foes = "crystal golems, storm elementals and things made of starlight",
 		layouts = { "descent", "arena", "linear" }, hazard = "Falling stars",
 		mid = { name = "Shardling", title = "A piece of the star that walks", monster = "crystal_golem" },
 		boss = {
@@ -788,7 +788,7 @@ local list = {
 		id = "rift", name = "The Void Rift", kind = "a place where the world has come apart",
 		lore = "Floating shards of rock and buildings and things that might be either, over a void full of stars that are too close. Gravity has opinions here. Only S-rank Gates open onto it.",
 		ranks = { 6 }, rarity = 0.45, places = { plaza = 1.4, construction = 1.4 }, red = true, double = true,
-		families = { "elementals", "spiders", "dark_elves", "constructs" }, foes = "phase spiders, void-touched golems and things with no name",
+		families = { "elementals", "spiders", "dark_elves", "constructs", "anglers", "driftjellies" }, foes = "phase spiders, void-touched golems and things with no name",
 		layouts = { "islands", "rush" }, hazard = "Void tears",
 		mid = { name = "The Unravelled", title = "It used to be a Hunter's shadow", monster = "phase_spider" },
 		boss = {
@@ -802,7 +802,7 @@ local list = {
 		id = "celestial", name = "The Celestial Palace", kind = "a palace of white marble above the clouds",
 		lore = "White marble and gold on islands above the clouds, colonnades open to a sky of stars at noon, bridges of light, statues of no one in particular. It is very beautiful, and it does not want guests.",
 		ranks = { 6 }, rarity = 0.45, places = { plaza = 1.6, mountain = 1.6, park = 1.2 }, double = true,
-		families = { "constructs", "harpies", "centaurs", "elementals" }, foes = "rune sentinels, gargoyles and centaur lancers",
+		families = { "constructs", "harpies", "centaurs", "elementals", "glassborn", "orreries" }, foes = "rune sentinels, gargoyles and centaur lancers",
 		layouts = { "islands", "climb", "rush" }, hazard = "Sunlances",
 		mid = { name = "The Herald", title = "It announces you, whether you like it or not", monster = "gargoyle" },
 		boss = {

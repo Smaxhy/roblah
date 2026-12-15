@@ -2001,7 +2001,7 @@ WorldSfx.KIND_FAMILY = {
 	stone_golem = "golem", wyvern = "dragon", minotaur = "beast", dragonkin = "dragon", colossus = "golem",
 	abyss_serpent = "aquatic", hollow_king = "undead",
 }
--- the bestiary's 40 families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
+-- the bestiary's families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
 WorldSfx.BESTIARY_FAMILY = {
 	goblins = "goblinoid", kobolds = "goblinoid", vermin = "beast", orcs = "orc", high_orcs = "orc",
 	ogres = "giant", trolls = "giant", giants = "giant", minotaurs = "beast", centaurs = "beast",
@@ -2012,6 +2012,11 @@ WorldSfx.BESTIARY_FAMILY = {
 	harpies = "flier", drakes = "dragon", dragonkin = "dragon",
 	golems = "golem", constructs = "golem", slimes = "slime", elementals = "elemental",
 	undead = "undead", demons = "demon", plants = "plant", aquatic = "aquatic",
+	-- the newer ORIGINAL families (Hunter/MonsterKin)
+	gloomhorns = "beast", cinderfolk = "elemental", hermits = "aquatic", glassborn = "elemental", rollbacks = "beast",
+	marionettes = "golem", anglers = "aquatic", skyrays = "flier", masques = "undead", rimemoths = "insect",
+	orreries = "golem", gourdlings = "plant", driftjellies = "slime", totems = "golem", woolhorns = "beast",
+	foldwings = "flier", glimmersnails = "slime",
 }
 local FAMILY_WORDS = {
 	{ "goblin", "goblinoid" }, { "kobold", "goblinoid" }, { "gremlin", "goblinoid" }, { "orc", "orc" }, { "elf", "elf" },
