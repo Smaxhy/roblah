@@ -404,6 +404,10 @@ function Homes.install(L: any): any
 		if not ch then
 			return false, "Your Hunter isn't in the city."
 		end
+		-- (streaming: the inside is there before you are, so you never drop through its floor)
+		pcall(function()
+			player:RequestStreamAroundAsync(have.at, 3)
+		end)
 		ch:PivotTo(CFrame.new(have.at) * have.plan.spawn)
 		ch:SetAttribute("AtHome", true)
 		toast(player, "Home: " .. tostring(def.name) .. ". The forge bench, the gear rack and the bed are yours.")
@@ -418,6 +422,9 @@ function Homes.install(L: any): any
 			ch:SetAttribute("AtHome", nil)
 		end
 		if ch and api.street then
+			pcall(function()
+				player:RequestStreamAroundAsync(api.street.Position, 3)
+			end)
 			ch:PivotTo(api.street)
 		end
 		if have then
