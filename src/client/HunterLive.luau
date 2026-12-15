@@ -50,6 +50,8 @@ local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 -- money in words, the same everywhere (UI/Format.money: Engine/Money)
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
+-- (the police scene round a Gate: tape, patrol cars, the van; plain parts, never slivers)
+local GateProps = require(script.Parent:WaitForChild("GateProps"))
 local MonsterAnim = require(script.Parent:WaitForChild("MonsterAnim"))
 local SkillFx = require(script.Parent:WaitForChild("SkillFx"))
 local WeaponFx = require(script.Parent:WaitForChild("WeaponFx"))
@@ -250,17 +252,8 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
-	local function policeCar(parent: Instance, pos: Vector3, yaw: number): { BasePart }
-		local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-		fxPart({ Size = Vector3.new(6.4, 2.4, 13), CFrame = base * CFrame.new(0, 2, 0), Color = Color3.fromRGB(236, 236, 236) }, parent)
-		fxPart({ Size = Vector3.new(6.5, 0.8, 7), CFrame = base * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(20, 40, 110) }, parent)
-		fxPart({ Size = Vector3.new(5.8, 2, 7), CFrame = base * CFrame.new(0, 4.1, 0.6), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass, Transparency = 0.2 }, parent)
-		local a = fxPart({ Size = Vector3.new(1.6, 0.5, 0.9), CFrame = base * CFrame.new(-1, 5.3, 0.6), Color = RED, Material = Enum.Material.Neon }, parent)
-		local b = fxPart({ Size = Vector3.new(1.6, 0.5, 0.9), CFrame = base * CFrame.new(1, 5.3, 0.6), Color = Color3.fromRGB(40, 90, 255), Material = Enum.Material.Neon }, parent)
-		make("PointLight", { Color = RED, Range = 18, Brightness = 3 }, a)
-		make("PointLight", { Color = Color3.fromRGB(40, 90, 255), Range = 18, Brightness = 3 }, b)
-		return { a, b }
-	end
+	-- (client/GateProps builds the scene with this file's maker: a bad property is reported, not fatal)
+	GateProps.make = make
 
 	-- the ground the police work from: the server's scene (Map.gateScene: the tape's posts pulled
 	-- in short of the walls, the cars and the van on open street), at a roof Gate its stair's foot
@@ -280,46 +273,8 @@ function HunterLive.start(opts: any?)
 		local f = make("Folder", { Name = "Cordon" }, g.model)
 		g.cordon = f
 		local base, sc = sceneOf(g)
-		local ring = {}
-		if sc and type(sc.posts) == "table" and #sc.posts >= 3 then
-			for _, p in sc.posts do
-				table.insert(ring, Vector3.new(p[1], base.Y, p[2]))
-			end
-		else
-			for k = 0, 13 do
-				local a = k / 14 * math.pi * 2
-				table.insert(ring, base + Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius))
-			end
-		end
-		-- a post at each point, the tape from each to the next (it follows the walls)
-		local n = #ring
-		for k = 1, n do
-			local p = ring[k] + Vector3.new(0, 1.6, 0)
-			local face = Vector3.new(base.X, p.Y, base.Z)
-			fxPart({ Size = Vector3.new(0.5, 3.2, 0.5), CFrame = if (face - p).Magnitude > 0.1 then CFrame.lookAt(p, face) else CFrame.new(p), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, f)
-			local q = ring[k % n + 1] + Vector3.new(0, 1.6, 0)
-			local len = (q - p).Magnitude
-			if len > 0.5 then
-				local mid = (p + q) / 2 + Vector3.new(0, 0.8, 0)
-				fxPart({ Size = Vector3.new(0.05, 0.18, len), CFrame = CFrame.lookAt(mid, q + Vector3.new(0, 0.8, 0)), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon, Transparency = 0.15 }, f)
-			end
-		end
-		g.lightbars = {}
-		local cars = {}
-		if sc and type(sc.cars) == "table" then
-			for _, c in sc.cars do
-				table.insert(cars, { Vector3.new(c[1], base.Y, c[2]), c[3] })
-			end
-		elseif not sc then
-			for k, yaw in { 0.6, 2.4 } do
-				table.insert(cars, { base + Vector3.new(math.cos(yaw * k) * (radius + 9), 0, math.sin(yaw * k) * (radius + 9)), yaw })
-			end
-		end
-		for _, c in cars do
-			for _, l in policeCar(f, c[1], c[2]) do
-				table.insert(g.lightbars, l)
-			end
-		end
+		-- the posts, the tape from each to the next (it follows the walls) and the cars
+		g.lightbars = GateProps.cordon(f, base, sc, radius)
 	end
 
 	local function van(g: any)
@@ -336,22 +291,7 @@ function HunterLive.start(opts: any?)
 		end
 		local f = make("Folder", { Name = "Van" }, g.model)
 		g.van = f
-		local base = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
-		local body = fxPart({ Size = Vector3.new(7, 7, 16), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(240, 242, 246) }, f)
-		fxPart({ Size = Vector3.new(7.1, 1.2, 16.1), CFrame = base * CFrame.new(0, 3.2, 0), Color = Color3.fromRGB(28, 70, 160) }, f)
-		fxPart({ Size = Vector3.new(6.2, 2.4, 0.2), CFrame = base * CFrame.new(0, 5.6, -8.05), Color = Color3.fromRGB(30, 40, 52), Material = Enum.Material.Glass }, f)
-		local gui = make("SurfaceGui", { Face = Enum.NormalId.Right, CanvasSize = Vector2.new(500, 200), LightInfluence = 0.3 }, body)
-		make("TextLabel", { Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.1), BackgroundTransparency = 1, Text = "HUNTER ASSOCIATION", TextColor3 = Color3.fromRGB(28, 70, 160), TextScaled = true, Font = Enum.Font.GothamBlack }, gui)
-		make("TextLabel", { Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0, 0.62), BackgroundTransparency = 1, Text = "GATE MEASUREMENT", TextColor3 = Color3.fromRGB(60, 70, 90), TextScaled = true, Font = Enum.Font.GothamBold }, gui)
-		-- the measuring device on a tripod, aimed at the Gate
-		local devAt = (base * CFrame.new(-6, 0, 0)).Position + Vector3.new(0, 4, 0)
-		local dev = fxPart({ Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.lookAt(devAt, g.core.Position), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }, f)
-		fxPart({ Size = Vector3.new(0.2, 3.4, 0.2), CFrame = dev.CFrame * CFrame.new(0, -2.1, 0), Color = Color3.fromRGB(60, 60, 66) }, f)
-		local lens = fxPart({ Size = Vector3.new(0.6, 0.6, 0.1), CFrame = dev.CFrame * CFrame.new(0, 0, -0.95), Color = Color3.fromRGB(90, 220, 140), Material = Enum.Material.Neon }, f)
-		make("Beam", {
-			Attachment0 = make("Attachment", {}, lens), Attachment1 = make("Attachment", {}, g.core),
-			Color = ColorSequence.new(Color3.fromRGB(90, 220, 140)), Width0 = 0.15, Width1 = 0.6, Transparency = NumberSequence.new(0.4, 0.9), FaceCamera = true, LightEmission = 1,
-		}, lens)
+		GateProps.van(f, at, yaw, g.core)
 	end
 
 	local function cracks(g: any)
