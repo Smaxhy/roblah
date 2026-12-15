@@ -2472,7 +2472,8 @@ function SidePanel:drawYou(body: Instance)
 		fig.frame.Parent = holder
 		fig:set(life.appearance)
 		Kit.text({
-			Text = string.format("<b>%s %s</b>\nAge %d  ·  %s", Format.escape(life.first), Format.escape(life.last), life.age or 0, Format.escape(life.zone or "")),
+			-- (a zone with its own " · " in it, "Central of Seoul · Gangnam", gets the same narrow one)
+			Text = string.format("<b>%s %s</b>\nAge %d%s%s", Format.escape(life.first), Format.escape(life.last), life.age or 0, if string.find(life.zone or "", " · ", 1, true) then " · " else "  ·  ", Format.escape(life.zone or "")),
 			FontFace = F.ui,
 			TextSize = 12,
 			TextColor3 = C.sub,

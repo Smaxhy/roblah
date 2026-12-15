@@ -1554,7 +1554,9 @@ local function slam(film: any, word: string, color: Color3?, line: string?, y: n
 	local narrow = film.narrow
 	local f = new("Frame", { Name = "Slam", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y or 0.46), Size = UDim2.new(0.92, 0, 0, if narrow then 110 else 150), ZIndex = Z + 6, Parent = film.ui })
 	film.slamFrame = f
-	local t = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = string.upper(word), FontFace = F.display, TextSize = if narrow then 50 else 84, TextColor3 = WHITE, TextTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 64 else 96), ZIndex = Z + 6, Parent = f })
+	-- (a long word, GATE CLEARED on a phone, shrinks to fit the width; never bigger than its size)
+	local t = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = string.upper(word), FontFace = F.display, TextScaled = true, TextSize = if narrow then 50 else 84, TextColor3 = WHITE, TextTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 64 else 96), ZIndex = Z + 6, Parent = f })
+	new("UITextSizeConstraint", { MaxTextSize = if narrow then 50 else 84, Parent = t })
 	new("UIStroke", { Color = (color or C.accentHi):Lerp(BLACK, 0.55), Thickness = if narrow then 2 else 3, Transparency = 0.1, Parent = t })
 	new("UIGradient", { Color = ColorSequence.new(WHITE, (color or C.accentHi):Lerp(WHITE, 0.35)), Rotation = 90, Parent = t })
 	local sc = new("UIScale", { Scale = 1.8, Parent = t })
