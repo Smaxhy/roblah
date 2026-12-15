@@ -2781,6 +2781,14 @@ require(script.Parent:WaitForChild("MonsterKinBodies"))(PLANS, {
 	M = { SMOOTH = SMOOTH, FABRIC = FABRIC, METAL = METAL, WOOD = WOOD, SLATE = SLATE, NEON = NEON, ICE = ICE, GLASS = GLASS, ROCK = ROCK, LEAF = LEAF, GRASS = GRASS, CRACKED = CRACKED, SAND = SAND, BASALT = MAT.Basalt, MUD = MAT.Mud },
 	BONE = BONE, GOLD = GOLD, DARK = DARK, IRON = IRON,
 })
+-- the world bosses' own bodies (Hunter/Colossi): Monsters.build(kind, id) builds one
+local Colossi = require(script.Parent:WaitForChild("Colossi")) :: any
+Monsters.COLOSSI = Colossi
+Colossi.plans(PLANS, {
+	makeRoot = makeRoot, joint = joint, deco = deco, eyes = eyes, A = A, shade = shade, mix = mix, roleFor = roleFor,
+	M = { SMOOTH = SMOOTH, FABRIC = FABRIC, METAL = METAL, WOOD = WOOD, SLATE = SLATE, NEON = NEON, ICE = ICE, GLASS = GLASS, ROCK = ROCK, GRASS = GRASS, SAND = SAND, BASALT = MAT.Basalt },
+	BONE = BONE, GOLD = GOLD, DARK = DARK,
+})
 
 -- what a kill of this kind leaves with its crystal (the newer families: a horn, a coal, a
 -- shell...), and how much more it sells for; nil for the rest
@@ -3390,10 +3398,12 @@ local function features(ctx: Ctx)
 	end
 end
 
-function Monsters.build(kind: string): (Model, Humanoid)
+-- `body`: a world boss's own body (Hunter/Colossi: "rimeheart", "deepcoil"...): the kind gives
+-- its numbers, the body its look and rig
+function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	local d0 = Monsters.DEFS[kind] or Monsters.DEFS.goblin
 	local d = table.clone(d0)
-	local b = table.clone(d0.b or {})
+	local b = if body and Colossi.BODY[body] then { plan = "colossus", colossus = body } else table.clone(d0.b or {})
 	local model = Instance.new("Model")
 	model.Name = d.name
 	local ctx: Ctx = { model = model, root = nil :: any, s = d.size, d = d, b = b, hip = 0, hover = 0, meshHead = false }
