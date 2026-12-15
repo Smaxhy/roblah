@@ -2749,6 +2749,7 @@ lune run tests/ui_check -- --device pc --states battle,duel   # only those scree
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
+lune run tests/rankday_check                    # Rank Day at 12, the odds, the S-rank news, the Leveler, earned re-assessment, the limit break
 lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
 lune run tests/journey_check                    # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
