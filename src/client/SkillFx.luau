@@ -2963,6 +2963,163 @@ SHAPES.construct = function(d, I)
 	landSound(I, I.to, 0.8)
 end
 
+-- ── (subclasses, class upgrades) THE NEWER SHAPES: thin beams, layered beams, piercing
+-- shots, a whole district's blow, binds, a marching host ──
+-- a standing circle of light facing `dir` (where a beam comes out of): a faint disc and one
+-- turning ring of runes
+local function faceCircle(at: Vector3, dir: Vector3, radius: number, color: Color3, stay: number)
+	local cf = CFrame.lookAt(at, at + dir) * CFrame.Angles(0, math.rad(90), 0)
+	local inner = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, radius * 2, radius * 2), CFrame = cf, Color = color, Material = Enum.Material.ForceField, Transparency = 1 }, stay + 0.6)
+	tween(inner, 0.15, { Transparency = 0.55 })
+	tween(inner, 0.35, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
+	local mid = Instance.new("Attachment")
+	mid.Parent = inner
+	local circle = CombatFx.has("magic_circle")
+	local pe = emitter(mid, { tex = SPARKLE, color = color, light = 1, bright = 2, speed = { 0.01, 0.01 }, spread = 0, life = { stay + 0.3, stay + 0.3 }, dirn = Enum.NormalId.Right, locked = true,
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, z = 0.1,
+		size = ns2({ { 0, radius * 1.2 }, { 0.1, radius * 2.1 }, { 1, radius * 2.1 } }), transp = ns2({ { 0, 1 }, { 0.08, 0.15 }, { 0.85, 0.2 }, { 1, 1 } }) })
+	pe.Texture = (if circle then CombatFx.tex("magic_circle") else CombatFx.tex("glyph_ring")) or GLOW
+	pe.RotSpeed = NumberRange.new(60)
+	pe:Emit(1)
+	return inner
+end
+-- the points a many-beam spell aims at: the server's targets, then a spread round the aim
+local function aimsOf(I: any, n: number): { Vector3 }
+	local out = {}
+	for i = 1, n do
+		local t = I.targets[((i - 1) % math.max(1, #I.targets)) + 1]
+		if t == nil then
+			local a = (i / n - 0.5) * 1.4
+			local side = I.right * math.sin(a) * (6 + I.tier)
+			t = I.to + side + Vector3.new(0, (i % 3) * 0.6, 0)
+		end
+		out[i] = t
+	end
+	return out
+end
+-- a long, thin, precise beam: a white core inside a narrow ribbon, out of a standing circle
+SHAPES.needle = function(_d, I)
+	local a = I.at + Vector3.new(0, 1.6, 0) + I.dir * 1.6
+	local b = I.to + Vector3.new(0, 1.6, 0)
+	if #I.targets > 0 then
+		b = I.targets[1] + I.dir * 30
+	end
+	local w = math.max(0.3, (I.def.width or 1.6) * 0.3)
+	faceCircle(a, I.dir, 1.4 + I.tier * 0.15, I.pal.glow, 0.3)
+	lance(a, b, I.pal.core, I.pal.glow, w, 0.26 + I.tier * 0.04)
+	hitAll(I, I.targets, 0.5)
+	sound(PING, I.at, 0.55, 1.6)
+end
+-- layered beams: circles open behind the caster in rows, and each fires a thin beam, a beat
+-- apart, at its own target
+SHAPES.barrage = function(_d, I)
+	local n = math.clamp(I.def.count or 8, 1, 24)
+	local drawn = math.min(n, if crowded() then 6 else 12)
+	local aims = aimsOf(I, drawn)
+	local back = CFrame.lookAt(I.at, I.at + I.dir)
+	for i = 1, drawn do
+		local row = (i - 1) % 3
+		local col = math.floor((i - 1) / 3)
+		local side = (col - (math.ceil(drawn / 3) - 1) / 2) * 2.6 * (if i % 2 == 0 then 1 else -1)
+		local from = (back * CFrame.new(side, 2.2 + row * 2, 1.5 + row * 0.6)).Position
+		task.delay((i - 1) * 0.05, function()
+			faceCircle(from, (aims[i] - from).Unit, 0.9, I.pal.glow, 0.22)
+			lance(from, aims[i], I.pal.core, I.pal.glow, 0.32 + I.tier * 0.03, 0.22)
+			if i <= 4 then
+				flash(aims[i], I.pal.glow, 2 + I.tier * 0.4, 0.2, false)
+			end
+		end)
+	end
+	task.delay(drawn * 0.05, function()
+		hitAll(I, I.targets, 0.5)
+	end)
+	sound(PING, I.at, 0.6, 1.3)
+end
+-- a piercing shot: a quick charge in a circle, then one beam through the whole line, rings
+-- strung along it
+SHAPES.piercer = function(_d, I)
+	local a = I.at + Vector3.new(0, 1.6, 0) + I.dir * 1.8
+	local b = a + I.dir * math.max(I.range, (I.to - I.at).Magnitude)
+	faceCircle(a, I.dir, 2 + I.tier * 0.3, I.pal.glow, 0.45)
+	burst(a, { tex = SPARKLE, color = I.pal.glow, size = NumberSequence.new(0.6, 0), life = { 0.2, 0.3 }, speed = { -8, -4 } }, many(I, 10))
+	task.delay(0.2, function()
+		lance(a, b, I.pal.core, I.pal.glow, math.max(0.5, (I.def.width or 2.2) * 0.4), 0.4 + I.tier * 0.05)
+		for k = 1, 4 do
+			ring(a:Lerp(b, k / 5), 0.5, 2 + I.tier * 0.4, I.pal.glow, 0.3, 8, 0.2)
+		end
+		hitAll(I, I.targets, 0.8)
+		if I.tier >= 4 then
+			shake(I.at, 1 + I.tier * 0.2, 90)
+		end
+	end)
+	sound(PING, I.at, 0.7, 0.9)
+end
+-- a whole district's blow: the area is marked on the ground for seconds (a wide disc, a turning
+-- rune, a ring closing in, a column of light at the middle), then it all lands at once
+SHAPES.cataclysm = function(_d, I)
+	local g = I.ground(I.to)
+	local r = math.max(12, I.radius)
+	local delay = I.def.delay or 3
+	disc(g, r, I.pal.dark, delay + 0.2, 0.12)
+	rune(g, math.min(r * 0.5, 40), I.pal.glow, delay, 12)
+	-- the ring at the edge, and one closing in on the middle (how long until it lands)
+	ring(g, r, r, I.pal.glow, delay, many(I, 18), 0.4)
+	ring(g, r, 2, I.pal.core, delay, many(I, 14), 0.25)
+	pillar(g, 3 + I.tier * 0.4, 80 + I.tier * 10, I.pal.glow, delay, 0)
+	sound(PING, g, 0.8, 0.5)
+	task.delay(delay, function()
+		flash(g + Vector3.new(0, 6, 0), I.pal.glow, math.min(r, 60), 0.8)
+		ring(g, 4, r + 6, I.pal.glow, 0.8, many(I, 18), 1.2)
+		disc(g, r + 4, I.pal.core, 0.8, 1)
+		chunks(g, many(I, 10), solidColor(I), langOf(I).solid, r * 0.6, 1.6)
+		for k = 0, 5 do
+			local a = k / 6 * math.pi * 2
+			flourish(I, g + Vector3.new(math.cos(a) * r * 0.45, 1, math.sin(a) * r * 0.45), 1)
+		end
+		shake(g, 3 + I.tier * 0.4, r * 3)
+		landSound(I, g, 1)
+	end)
+end
+-- a bind: a circle of runes under the target and chains of light winding up round it
+SHAPES.bind = function(_d, I)
+	local t = I.targets[1] or I.to
+	local g = I.ground(t)
+	local hold = math.clamp(I.def.stun or 1.6, 0.6, 4)
+	rune(g, 4 + I.tier * 0.4, I.pal.glow, hold, 10)
+	local links = if crowded() then 10 else 18
+	for k = 1, links do
+		local a = k / links * math.pi * 4
+		local y = k / links * 6
+		local rr = 2.4 - k / links * 0.8
+		local pos = g + Vector3.new(math.cos(a) * rr, y, math.sin(a) * rr)
+		local link = part({ Size = Vector3.new(0.25, 0.5, 0.9), CFrame = CFrame.lookAt(pos, pos + Vector3.new(-math.sin(a), 0.3, math.cos(a))), Color = if k % 2 == 0 then I.pal.glow else I.pal.core, Material = Enum.Material.Glass, Transparency = 1 }, hold + 0.8)
+		tween(link, 0.12, { Transparency = 0.15 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, k * 0.02)
+		tween(link, 0.3, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
+	end
+	flash(t, I.pal.glow, 3 + I.tier * 0.5, 0.3)
+	sound(PING, t, 0.6, 0.7)
+end
+-- a host: several constructs at once, in a line in front of the caster (the server moves each
+-- one by its unit number)
+SHAPES.legion = function(d, I)
+	local base = tostring(d.player) .. ":" .. d.ability
+	local style = d.style or (I.def.construct and I.def.construct.style) or "knight"
+	local army = math.clamp(tonumber(d.army) or I.def.army or 3, 1, 12)
+	local drawn = math.min(army, if crowded() then 2 else 4)
+	for i = 1, drawn do
+		local key = base .. "#" .. i
+		local old = constructs[key]
+		if old then
+			dissolve(old, I)
+		end
+		local side = (i - (drawn + 1) / 2) * 5
+		buildConstruct(key, style, I.to + I.right * side, I, I.duration)
+	end
+	flourish(I, I.to + Vector3.new(0, 1, 0), 1)
+	shake(I.to, 0.8 + I.tier * 0.2, 70)
+	landSound(I, I.to, 0.8)
+end
+
 -- ── THE MONARCHS (non-canon: Hunter/MonarchMoves.luau) ──
 -- Their constructs are mana given a shape (wolves, a sentinel and a court of ice, a hive and a
 -- swarm, a titan of stone, a horde of iron warriors): never the dead, never a soul. Their
@@ -3898,8 +4055,15 @@ function SkillFx.tick(d: any)
 			return
 		end
 		local key = tostring(d.player) .. ":" .. d.ability
+		if type(d.unit) == "number" then
+			-- (a host: one of several units; the ones past those drawn show only their blows)
+			key ..= "#" .. tostring(d.unit)
+		end
 		local h = constructs[key]
 		if not h then
+			if d.hit and d.to and type(d.unit) == "number" then
+				slash(v3(d.at) + Vector3.new(0, 2, 0), v3(d.to), I.pal.glow, 0.5, 0.25, 30)
+			end
 			return
 		end
 		if d.done then

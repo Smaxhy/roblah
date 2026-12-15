@@ -132,6 +132,17 @@ Abilities.SHAPES = {
 	taunt = { kind = "taunt", dmg = 0.35, guard = true, def = { radius = 32, duration = 5 } },
 	curse = { kind = "aoe", dmg = 0.4, def = { center = "aim", range = 40, radius = 12, duration = 6 } },
 	construct = { kind = "construct", dmg = 2.0, def = { center = "front", range = 6, duration = 9, tick = 0.5, construct = { style = "knight", speed = 16, reach = 7 } } },
+	-- (subclasses, upgrades, Monarchs and the new spell arts: Hunter/Abilities_Subclass,
+	-- Abilities_More, Abilities_Monarchs) a long thin beam that never misses its line; a barrage
+	-- of many thin beams from circles behind the caster; one piercing shot that goes through
+	-- everything; a district-wide blow with a long, huge telegraph; chains that spiral up out of
+	-- a rune circle and hold a foe; a whole host of constructs at once
+	needle = { kind = "beam", dmg = 1.05, def = { range = 95, width = 1.6 } },
+	barrage = { kind = "projectile", dmg = 0.42, def = { range = 70, count = 8, arc = 0.82, speed = 320 } },
+	piercer = { kind = "beam", dmg = 1.25, def = { range = 110, width = 2.2, stun = 0.2 } },
+	cataclysm = { kind = "aoe", dmg = 1.6, def = { center = "aim", range = 90, radius = 55, delay = 3, cdMul = 1.5, manaMul = 1.25 } },
+	bind = { kind = "aoe", dmg = 0.45, def = { center = "target", range = 50, radius = 7, stun = 1.6 } },
+	legion = { kind = "construct", dmg = 2.4, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
 }
 
 -- element palettes (RGB): core, glow, dark
@@ -575,7 +586,7 @@ local extraGroups: { any } = {}
 -- three more moves for every class at every rank, an ultimate among them; Hunter/Abilities_Weapons:
 -- the weapon families' arts. Their rows may use school(id) and art(id) bases by name: a base of
 -- { school = id } or { art = id } is filled in here)
-for _, name in { "Abilities_Classes", "Abilities_Ranks", "Abilities_Weapons" } do
+for _, name in { "Abilities_Classes", "Abilities_Ranks", "Abilities_Weapons", "Abilities_Subclass", "Abilities_More", "Abilities_Monarchs" } do
 	local m = script.Parent:FindFirstChild(name)
 	if m then
 		local ext = require(m) :: any
@@ -624,6 +635,12 @@ for _, s in Abilities.SCHOOLS do
 	schoolOf[s.id] = s
 end
 local T = Abilities.TIER
+-- (the owner, later: "skills cost more to use, MP and cooldown") on top of the owner's own tuning
+-- below: every move costs this much more MP and waits this much longer, by slot
+Abilities.COST_UP = {
+	mana = { Q = 1.2, E = 1.25, R = 1.3, T = 1.25, G = 1.35 },
+	cd = { Q = 1.1, E = 1.15, R = 1.15, T = 1.1, G = 1.2 },
+}
 -- (owner) how much quicker each class casts its non-ultimate moves
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
 for i, ab in list do
@@ -679,6 +696,13 @@ for i, ab in list do
         local pace=CAST_PACE[ab.class] or .9
         ab.cast=r2(ab.cast*pace)
     end
+	-- (dearer, on top: Abilities.COST_UP; one step a line, as above)
+	local manaUp = Abilities.COST_UP.mana[ab.slot] or 1.2
+	local dearer = math.floor(ab.mana * manaUp + 0.5)
+	ab.mana = math.max(1, dearer)
+	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1
+	local slower = r2(ab.cd * cdUp)
+	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1)
 	if ab.kind == "zone" then
 		ab.mult = r2(total * ab.tick / ab.duration)
@@ -749,6 +773,11 @@ local function trained(ab,has)
  return not check("@levelGate") or check("@level"..Abilities.levelNeeded(ab))
 end
 local function requiredRank(ab)
+	-- (an upgrade's or a Monarch's move: the upgrade is the gate, and only B-rank and up ever
+	-- reach one; Hunter/Ladder caps the upgrade by rank)
+	if ab.upTier then
+		return math.min(ab.tier, 4)
+	end
 	-- Trained moves become available one rank earlier, except ultimates.
 	return if ab.unlock and ab.slot ~= "G" then math.max(1, ab.tier - 1) else ab.tier
 end
@@ -767,6 +796,18 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 	end
 	if ab.family ~= nil and ab.family ~= family then
 		return false
+	end
+	-- (subclasses and class upgrades: Hunter/Ladder) a subclass's move needs that subclass charted,
+	-- an upgrade's move that upgrade, a Monarch's the SSS+ upgrade (the server's trait set names
+	-- them: "@sub_<id>", "@up<tier>")
+	if ab.subclass ~= nil or ab.upTier ~= nil then
+		local check = hasOf(has)
+		if ab.subclass ~= nil and not check("@sub_" .. ab.subclass) then
+			return false
+		end
+		if ab.upTier ~= nil and not check("@up" .. ab.upTier) then
+			return false
+		end
 	end
 	return ab.unlock == nil or hasOf(has)(ab.unlock)
 end
@@ -787,6 +828,12 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	end
 	if ab.family ~= nil and ab.family ~= family then
 		return "Equip " .. (ab.familyName or ab.family)
+	end
+	if ab.subclass ~= nil and not hasOf(has)("@sub_" .. ab.subclass) then
+		return "Subclass: " .. tostring(ab.subName or ab.subclass)
+	end
+	if ab.upTier ~= nil and not hasOf(has)("@up" .. ab.upTier) then
+		return "Class upgrade " .. (({ "S+", "SS+", "SSS+" })[ab.upTier] or tostring(ab.upTier))
 	end
 	if ab.unlock then
 		return "Learn " .. ((skillName and skillName(ab.unlock)) or ab.unlock)
