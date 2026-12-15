@@ -45,6 +45,7 @@
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+local WeaponGrips = require(script.Parent:WaitForChild("WeaponGrips"))
 
 local WeaponModels = {}
 -- (tools/blender/dump_layout sets this to lay weapons out as a place with the mesh kit has them:
@@ -2677,29 +2678,27 @@ local function holdAtArmEnd(model: Model)
 end
 
 
--- (v-models) THE WRIST. R6 has no wrist, so a weapon welded to the arm turns with the whole arm:
--- a spear or a staff held upright pointed at the sky behind the head when the arm came forward
--- to thrust, and a mace ended its smash pointing up. A weapon that stands up out of the fist (a
--- pole, a staff, an axe, a mace: its tip more than WRIST_MIN degrees above level) gets a wrist:
--- an unseen part at the arm's end ("WeaponWristRight"), joined to the arm by a Motor6D ("Right
--- Wrist", C0 at the arm's end), and the weapon's pieces welded to it instead of the arm. As built
--- it changes nothing (the joint is straight); client/PlayerAnim turns it in a fight so the weapon
--- points where the blow goes (level for a thrust, overhead then down for a smash, at the foe for
--- a spell). The model's WeaponAim attribute is the weapon's own pitch with the arm hanging (its
--- tip's angle above level ahead, in degrees), which PlayerAnim aims from.
+-- (v-models) THE WRIST. R6 has no wrist, so a weapon welded to the arm turned with the whole arm:
+-- a spear held upright pointed at the sky when the arm came forward to thrust, a sword's blade
+-- ended a slash pointing behind the head, and a mace ended its smash pointing up. (v-grips) EVERY
+-- held weapon now gets a wrist on each arm that holds a piece of it: an unseen part at the arm's
+-- end ("WeaponWristRight"), joined to the arm by a Motor6D ("Right Wrist", C0 at the arm's end),
+-- and the weapon's pieces welded to it instead of the arm. As built it changes nothing (the joint
+-- is straight); client/PlayerAnim turns it in a fight so the weapon points where the blow goes
+-- (Hunter/WeaponGrips says which families aim: a lantern hangs, a shield stays strapped).
+-- The wrist carries what PlayerAnim needs, in its own space (measured from the pieces):
+--   GripAxis    the weapon's line, from the grip to its farthest point (its tip or its head)
+--   GripFlat    the way its flat side faces (its thinnest way, across the line)
+--   GripEdge    the way its edge faces (GripOneEdge: an axe's bit, a scythe's blade: only one)
+--   GripTip     how far its tip is from the grip; GripTail how far its butt or pommel is behind
+--   GripAims    whether a fight points it (WeaponGrips.aims)
+--   GripSupport (two-handed) where the other hand holds it
+-- and a second, switched-off joint ("Right Carry": Torso to the wrist) that puts the weapon on
+-- the back or the hip by its family (WeaponGrips.CARRY) when it is put away: WeaponModels.sheathe.
+-- The model's WeaponAim attribute is the weapon's own pitch with the arm hanging (its tip's angle
+-- above level ahead, in degrees).
 local WRIST_MIN = 15
-local AIMED = { slash = true, smash = true, thrust = true, spell = true, heal = true, gust = true, throw = true }
 WeaponModels.WRIST_MIN = WRIST_MIN
--- the weapon's pitch on a limb, from its trail (tip and base) in the limb's space
-local function pitchOf(limb: BasePart, part: BasePart, top: Attachment, bottom: Attachment): number?
-	local a = limb.CFrame:PointToObjectSpace((part.CFrame * top.CFrame).Position)
-	local b = limb.CFrame:PointToObjectSpace((part.CFrame * bottom.CFrame).Position)
-	local d = a - b
-	if Vector3.new(0, d.Y, d.Z).Magnitude < 0.2 then
-		return nil
-	end
-	return math.deg(math.atan2(d.Y, -d.Z))
-end
 local function giveWrist(model: Model, limb: BasePart, side: string)
 	local wrist = Instance.new("Part")
 	wrist.Name = "WeaponWrist" .. side
@@ -2733,15 +2732,220 @@ local function giveWrist(model: Model, limb: BasePart, side: string)
 	wrist.Parent = model
 	return wrist
 end
+-- the pieces a wrist (or a limb) holds
+local function heldBy(model: Model, host: BasePart): { BasePart }
+	local out = {}
+	for _, p in model:GetChildren() do
+		local wc = p:IsA("BasePart") and p:GetAttribute("WeaponPiece") and p:FindFirstChildOfClass("WeldConstraint")
+		if wc and wc.Part0 == host then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+-- every corner of each piece's box, in `frame`'s space
+local function corners(pieces: { BasePart }, frame: CFrame): { Vector3 }
+	local out = {}
+	for _, p in pieces do
+		local h = p.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					table.insert(out, frame:PointToObjectSpace(p.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))))
+				end
+			end
+		end
+	end
+	return out
+end
+-- the weapon's line, flat side and length from its pieces (in the wrist's space, the grip at 0)
+local function measure(pieces: { BasePart }, wristCF: CFrame): (Vector3, Vector3, number, number)
+	local pts = corners(pieces, wristCF)
+	local far, tip = Vector3.new(0, 0, -1), 0
+	for _, q in pts do
+		local d = q.Magnitude
+		if d > tip then
+			tip, far = d, q
+		end
+	end
+	local axis = if tip > 1e-3 then far.Unit else Vector3.new(0, 0, -1)
+	local tail = 0
+	for _, q in pts do
+		tail = math.max(tail, -q:Dot(axis))
+	end
+	-- (the thinnest way across the line: tried every 10 degrees round it)
+	local ref = if math.abs(axis.X) < 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+	local u = (ref - axis * ref:Dot(axis)).Unit
+	local v = axis:Cross(u)
+	local best, flat = math.huge, u
+	for k = 0, 17 do
+		local a = math.rad(k * 10)
+		local n = u * math.cos(a) + v * math.sin(a)
+		local lo, hi = math.huge, -math.huge
+		for _, q in pts do
+			local x = q:Dot(n)
+			lo, hi = math.min(lo, x), math.max(hi, x)
+		end
+		if hi - lo < best - 1e-4 then
+			best, flat = hi - lo, n
+		end
+	end
+	return axis, flat, tip, tail
+end
+-- the way its edge faces (across the line, along the flat): the side it reaches out to further
+-- (an axe's bit, a scythe's blade); one-edged when the other side reaches out much less
+local function edgeOf(pts: { Vector3 }, axis: Vector3, flat: Vector3): (Vector3, boolean)
+	local e = axis:Cross(flat)
+	if e.Magnitude < 1e-4 then
+		return Vector3.new(0, 0, -1), false
+	end
+	e = e.Unit
+	local hi, lo = 0, 0
+	for _, q in pts do
+		local x = q:Dot(e)
+		hi, lo = math.max(hi, x), math.max(lo, -x)
+	end
+	local one = math.max(hi, lo) > 0.25 and math.min(hi, lo) < 0.55 * math.max(hi, lo)
+	return if hi >= lo then e else -e, one
+end
+-- a frame whose X is `a` and whose Y is `b` (made square to `a`)
+local function frameOf(a: Vector3, b: Vector3): CFrame
+	local y = b - a * b:Dot(a)
+	if y.Magnitude < 1e-4 then
+		local ref = if math.abs(a.X) < 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+		y = ref - a * ref:Dot(a)
+	end
+	y = y.Unit
+	return CFrame.fromMatrix(Vector3.zero, a, y, a:Cross(y))
+end
+WeaponModels.frameOf = frameOf
+-- the carry joint's C0 (the wrist in the Torso's space) for a slot: the weapon's line along the
+-- slot's direction, its flat side against the body, its box put where the slot says
+local function carryC0(slot: any, axis: Vector3, flat: Vector3, pts: { Vector3 }, backFrom: number): CFrame
+	local rot = frameOf(slot.dir, slot.flat) * frameOf(axis, flat):Inverse()
+	-- (a shield on the back: turned flat against it until it stands straight, its narrowest
+	-- way across the back, not hung by a corner)
+	if slot.upright then
+		local best, bestRot = math.huge, rot
+		for k = -18, 18 do
+			local r = CFrame.fromAxisAngle(slot.flat, math.rad(k * 5)) * rot
+			local lo, hi = math.huge, -math.huge
+			for _, q in pts do
+				local x = r:VectorToWorldSpace(q).X
+				lo, hi = math.min(lo, x), math.max(hi, x)
+			end
+			if hi - lo < best - 1e-3 then
+				best, bestRot = hi - lo, r
+			end
+		end
+		rot = bestRot
+	end
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, q in pts do
+		local r = rot:VectorToWorldSpace(q)
+		lo = Vector3.new(math.min(lo.X, r.X), math.min(lo.Y, r.Y), math.min(lo.Z, r.Z))
+		hi = Vector3.new(math.max(hi.X, r.X), math.max(hi.Y, r.Y), math.max(hi.Z, r.Z))
+	end
+	local mid = (lo + hi) / 2
+	local p = slot.place
+	local x = if p.minX then p.minX - lo.X elseif p.maxX then p.maxX - hi.X else (p.x or 0) - mid.X
+	local y = if p.maxY then p.maxY - hi.Y else (p.y or 0) - mid.Y
+	local z = if p.minZ then math.max(p.minZ, backFrom) - lo.Z else (p.z or 0) - mid.Z
+	-- (on the back: it rests against the back where it crosses it; what sticks out past the body,
+	-- a hammer's head over the shoulder, a bow's limb, doesn't hold it off)
+	if p.minZ then
+		local need: number? = nil
+		for _, q in pts do
+			local r = rot:VectorToWorldSpace(q)
+			local px, py = r.X + x, r.Y + y
+			if math.abs(px) < 1.02 and py < 1.02 and py > -3 then
+				need = math.max(need or -math.huge, math.max(p.minZ, backFrom) - r.Z)
+			elseif math.abs(px) < 0.68 and py >= 1.02 and py < 2.4 then
+				-- (and clear of the back of the head)
+				need = math.max(need or -math.huge, 0.7 - r.Z)
+			end
+		end
+		if need then
+			z = need
+		end
+	end
+	return CFrame.new(x, y, z) * rot
+end
+local function giveCarry(model: Model, wrist: BasePart, side: string, family: string, axis: Vector3, flat: Vector3, pts: { Vector3 }, backFrom: number)
+	local torso = model:FindFirstChild("Torso")
+	local slot = WeaponGrips.carryOf(family, side)
+	if not (torso and torso:IsA("BasePart") and slot) then
+		return
+	end
+	if slot.slot == "backX" and side == "Left" then
+		backFrom += 0.14 -- (the second of a crossed pair lies over the first)
+	end
+	local joint = Instance.new("Motor6D")
+	joint.Name = side .. " Carry"
+	joint.Part0 = torso
+	joint.Part1 = wrist
+	joint.C0 = carryC0(slot, axis, flat, pts, backFrom)
+	joint.C1 = CFrame.new()
+	joint.Enabled = false
+	joint:SetAttribute("Slot", slot.slot)
+	joint.Parent = wrist
+end
+-- the joint that holds a wrist in the hand (not its carry joint)
+local function handJoint(wrist: Instance): Motor6D?
+	for _, j in wrist:GetChildren() do
+		if j:IsA("Motor6D") and string.sub(j.Name, -6) == " Wrist" then
+			return j
+		end
+	end
+	return nil
+end
+WeaponModels.handJoint = handJoint
 -- the arm a weapon piece is held by (through its wrist, if it has one)
 function WeaponModels.armOf(p: Instance): BasePart?
 	local wc = p:FindFirstChildOfClass("WeldConstraint")
 	local host = wc and wc.Part0
 	if host and host:GetAttribute("WeaponWrist") then
-		local j = host:FindFirstChildOfClass("Motor6D")
+		local j = handJoint(host)
 		host = j and j.Part0
 	end
 	return if host and host:IsA("BasePart") then host else nil
+end
+
+-- (v-grips) PUT IT AWAY / TAKE IT OUT: a weapon goes from the hand to its carry slot (the back,
+-- the hip) and back, by switching its wrists' joints: nothing is rebuilt, so the kit's meshes,
+-- the enchant's glow and the element's sparks go with it. A worn weapon (gauntlets, claws)
+-- stays on. Stamps the model's Sheathed attribute (client/PlayerAnim drops the stance).
+function WeaponModels.sheathe(model: Model, on: boolean): boolean
+	local moved = false
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("WeaponWrist") then
+			local hand = handJoint(d)
+			local carry = d:FindFirstChild((d:GetAttribute("WeaponWrist") :: string) .. " Carry")
+			if hand and carry and carry:IsA("Motor6D") then
+				carry.Enabled = on
+				hand.Enabled = not on
+				-- (a rig nobody simulates, a viewport's: put the wrist where its joint says)
+				local j = if on then carry else hand
+				if j.Part0 then
+					d.CFrame = j.Part0.CFrame * j.C0 * j.C1:Inverse()
+					for _, p in heldBy(model, d) do
+						local rel = p:GetAttribute("GripRel")
+						if typeof(rel) == "CFrame" then
+							p.CFrame = d.CFrame * rel
+						end
+					end
+				end
+				moved = true
+			end
+		end
+	end
+	model:SetAttribute("Sheathed", on)
+	return moved
+end
+-- whether a weapon on this model is put away
+function WeaponModels.sheathed(model: Model): boolean
+	return model:GetAttribute("Sheathed") == true
 end
 
 -- take a weapon off a rig: its parts, the kit's meshes over them, its attributes
@@ -2755,7 +2959,7 @@ function WeaponModels.detach(model: Model)
 			end
 		end
 	end
-	for _, key in { "WeaponAim", "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
+	for _, key in { "WeaponAim", "Sheathed", "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
 		model:SetAttribute(key, nil)
 	end
 	-- a fist that wore a gauntlet gets its own look back
@@ -2927,28 +3131,53 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		light.Parent = core
 	end
 
-	-- held at the arm's end (where Roblox's grip point is); a weapon that stands up out of the
-	-- fist gets its wrist, so a fight can point it where the blow goes
+	-- held at the arm's end (where Roblox's grip point is); (v-grips) every arm that holds a piece
+	-- gets its wrist (aimed in a fight or not, Hunter/WeaponGrips) and its carry joint
 	holdAtArmEnd(model)
 	local aim: number? = nil
-	if fam and AIMED[fam.fx] then
-		local sides = {}
-		for _, t in trails do
-			local wc = t.part:FindFirstChildOfClass("WeldConstraint")
-			local limb = wc and wc.Part0
-			if limb == right or limb == left then
-				local pitch = pitchOf(limb :: BasePart, t.part, t.top, t.bottom)
-				if pitch and pitch > WRIST_MIN then
-					aim = aim or pitch
-					sides[if limb == right then "Right" else "Left"] = limb
-				end
+	local grip = WeaponGrips.of(w.family)
+	local torso = model:FindFirstChild("Torso")
+	-- (a quiver or a bandolier already on the back: what is carried there goes over it)
+	local backFrom = 0.6
+	if torso and torso:IsA("BasePart") then
+		for _, q in corners(heldBy(model, torso), torso.CFrame) do
+			if q.Z > 0.45 and math.abs(q.X) < 1.1 then
+				backFrom = math.max(backFrom, q.Z + 0.04)
 			end
 		end
-		for side, limb in sides do
-			giveWrist(model, limb, side)
+	end
+	for _, side in { "Right", "Left" } do
+		local limb = if side == "Right" then right else left
+		local mine = heldBy(model, limb)
+		if #mine == 0 then
+			continue
+		end
+		local wrist = giveWrist(model, limb, side)
+		local axis, flat, tip, tail = measure(mine, wrist.CFrame)
+		local edge, oneEdge = edgeOf(corners(mine, wrist.CFrame), axis, flat)
+		wrist:SetAttribute("GripAxis", axis)
+		wrist:SetAttribute("GripFlat", flat)
+		wrist:SetAttribute("GripEdge", edge)
+		wrist:SetAttribute("GripOneEdge", oneEdge)
+		wrist:SetAttribute("GripTip", math.floor(tip * 100 + 0.5) / 100)
+		wrist:SetAttribute("GripTail", math.floor(tail * 100 + 0.5) / 100)
+		wrist:SetAttribute("GripAims", WeaponGrips.aims(w.family, side))
+		if grip.twoHanded and side == "Right" and grip.support then
+			wrist:SetAttribute("GripSupport", axis * grip.support)
+		end
+		for _, p in mine do
+			p:SetAttribute("GripRel", wrist.CFrame:ToObjectSpace(p.CFrame))
+		end
+		local pitch = math.deg(math.atan2(axis.Y, -axis.Z))
+		if side == "Right" or aim == nil then
+			aim = pitch
+		end
+		if torso and torso:IsA("BasePart") then
+			giveCarry(model, wrist, side, w.family, axis, flat, corners(mine, wrist.CFrame), backFrom)
 		end
 	end
 	model:SetAttribute("WeaponAim", if aim then math.floor(aim + 0.5) else nil)
+	model:SetAttribute("Sheathed", nil)
 	model:SetAttribute("WeaponBase", w.id)
 	model:SetAttribute("WeaponFamily", w.family)
 	model:SetAttribute("WeaponElement", w.element)
