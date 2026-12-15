@@ -531,6 +531,8 @@ AmbientSfx is started by `client/HunterLive` next to CityHud.
 
 A voice can be named directly, or found from a world boss's id (`BOSS_OF`: Stormcrown is a wyvern in lightning, Old Marrow is bone in void) or a monster kind (by its family). Its element adds that magic's charge to a wind-up, its explosion to a strike and its nova to a phase. A world boss is heard 600 studs away. A dungeon boss's phase change now plays its phase sound (`client/HunterLive`, `COMBAT_FX.bossPhase`).
 
+The world bosses' own bodies (`Hunter/Colossi`) speak through `client/ColossusAnim`, in their own voice (their id): a step as each foot lands (a rumble for the wyrm and the serpent), a wind-up when a move starts and a strike when it lands (a drake's or a wyvern's sweep is its `breath`, a serpent's stomp its `bite`: `ColossusAnim.SOUND_MOVE`), a roar, a growl when struck (at most every 3.5 s), the rise, the death and the sink. A new phase's roar is the HUD's `phase` sound, so it is not played twice.
+
 ### Ultimates and alerts
 
 - **Ultimates:** an ultimate's impact also plays its element's own landing (`AbilitySfx.ULT_ELEMENT`). Fire erupts, lightning cracks the sky, earth quakes, holy sings.

@@ -860,3 +860,50 @@ Things that bit before, worth telling a new session:
   (`tests/harness.luau`, `keyOf`). Don't compare instances by identity in tests.
 - Luau functions have a 200-local limit; long checks wrap blocks in `(function() ... end)()`.
 - Never use `git stash` in this repo's workflow; commit work in progress instead.
+
+---
+
+## 9. Sound, the new monster families and the world bosses' bodies
+
+What this batch added, and where to look.
+
+- **Sound** (`docs/SFX.md` has it all). `client/WorldSfx` mixes on four capped buses (Combat,
+  Foley, Ambience, Boss) and softens a sound repeated within 0.3 s. Every weapon family has its
+  own voice; abilities sound by element and shape (`client/AbilitySfx`), ultimates land with
+  their element's sound. `client/AmbientSfx` plays footsteps by surface for you and the 4
+  nearest characters, city beds by district, time of day and weather, and dungeon beds by theme
+  (crossfaded, at most 4, with quiet one-shots drifting in). Alerts have their own layered cues
+  (`client/UiSounds`). Bosses have voices, wind-ups and strikes per move, phase, rise, death and
+  sink (`WorldSfx.boss`). Every id is a Roblox or ProSoundEffects library upload
+  (`python3 tools/sfx/verify_ids.py` re-checks them against the Creator Store).
+  Tests: `tests/sfx_check` (section 8), `tests/ability_sfx_check`.
+- **17 new monster families, 124 kinds** (`Hunter/MonsterKin` holds their rows, looks, foes,
+  homes and trophies; `Hunter/MonsterKinBodies` builds their bodies): gloomhorns, cinderfolk,
+  hermits, glassborn, rollbacks, marionettes, anglers, skyrays, masques, rimemoths, orreries,
+  gourdlings, driftjellies, totems, woolhorns, foldwings, glimmersnails. All original. Every
+  family spans E to S, lives in its dungeon themes (`DungeonTypes`), fights on the clash screen
+  (`Foes`: `foe_<family>`), has lore (`Lore`: `lore_beast_<family>`) and banes (`Enchants`). New
+  moving pieces (`Whirl`, `Tumble`, `Sway`, `Pulse`, `Look`, `Lure`, `Curl` joints) are animated
+  in `client/MonsterAnim`. A kill of one drops its crystal and a **trophy** (a horn, a coal, a
+  shell...) that sells for more (`Monsters.trophyOf`, server `HunterLive` `dropCrystal`/`pickUp`).
+  Tests: `tests/monsters_check`, `tests/unique_models_check`, `tests/kit_coverage_check`.
+  Contact sheets: `lune run tools/vfx/monster_sheet.luau --only=<ids> --pose`.
+- **The world bosses' own bodies** (`Hunter/Colossi`): all ten (Rimeheart, Bastion, Old Cairn,
+  Cinderjaw, Ashmaw, Hollowcoil, Stormcrown, Winterjarl, Deepcoil, Old Marrow) are built as their
+  own models: giants, golems, a drake, wyverns, a wyrm and a serpent, each with its own pieces,
+  glow and dust. `Monsters.build(kind, id)` builds one; `server/HunterLive/WorldBoss` raises it
+  (the old `BossLooks` "wb_" look is kept only for a boss with no body) and sets what the client
+  reads: `Rising`, `Charging` with `MoveLen`, `Phase`, `Dying`, `Sinking`.
+  `client/ColossusAnim` (handed every model marked `Colossus` by `MonsterAnim`) moves them: idle,
+  walk, a wind-up for each move that lasts as long as its ground marks and a blow that lands
+  with them, roar, phase (stagger, then rear up, the glow flares), rise, flinch, fall and fade,
+  sink, with sound in each boss's own voice. Test: `tests/colossi_check`. Sheets:
+  `lune run tools/vfx/monster_sheet.luau --colossi=<pose>` (idle, walk, windup:<move>,
+  strike:<move>, roar, phase, rise, death, sink).
+- Only Studio can confirm:
+  - The mix: bus volumes, the beds' levels against music, footsteps on each surface.
+  - The kit's meshes on the new families' parts (the boxes they replace are sized for them).
+  - The world bosses at full size in the street: their walk with the Humanoid, the fall's
+    pivot, the fade (`LocalTransparencyModifier`), the dust, and that nothing clips a building
+    badly (Ashmaw is about 90 studs nose to tail).
+  - The trophy on a dropped crystal and its prompt text.
