@@ -73,6 +73,8 @@ local HunterLive = {
 	toast = nil :: any,
 	nudge = nil :: any,
 	openBag = nil :: any,
+	openTaxi = nil :: any,
+	toMainMenu = nil :: (() -> ())?, -- (set by App: out of the city, back to the title)
 	badProps = nil :: any,
 }
 local started = false
@@ -176,13 +178,15 @@ function HunterLive.start(opts: any?)
 
 	-- ── the GUI: a dock on the left, the walk HUD, toasts ──
 	local gui = make("ScreenGui", { Name = "HunterLiveGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
-	local dock = make("Frame", { Name = "Dock", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(118, 200), BackgroundTransparency = 1, Visible = false }, gui)
+	-- (it scrolls: on a phone's short screen the lower buttons are a flick away, never off the edge)
+	local dock = make("ScrollingFrame", { Name = "Dock", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 124, 1, -150), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.Y, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Visible = false }, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(124, 560) }, dock)
 	-- (the dock is for walking the city: the title, the menus and the life screens have their own
 	-- buttons, so it stays away until you step out, and goes again when you step back in)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
 	local function dockButton(text: string, order: number, color: Color3, onClick: () -> ()): TextButton
 		local b = make("TextButton", {
-			Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08,
+			Size = UDim2.new(1, -6, 0, 40), LayoutOrder = order, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08,
 			AutoButtonColor = true, Text = text, TextColor3 = color, FontFace = F.display, TextSize = 15,
 		}, dock)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
@@ -2438,9 +2442,11 @@ function HunterLive.start(opts: any?)
 			Cinematics.abort()
 			PlayerCamera.setActive(false)
 			panel.Visible = false
-			local bagPanel = gui:FindFirstChild("Bag")
-			if bagPanel then
-				bagPanel.Visible = false
+			for _, name in { "Bag", "Taxi" } do
+				local p2 = gui:FindFirstChild(name)
+				if p2 then
+					p2.Visible = false
+				end
 			end
 			setTarget(nil, false)
 			CombatWorld.clear()
@@ -2932,6 +2938,69 @@ function HunterLive.start(opts: any?)
 	if okBag then
 		healthOk("inventory", "BAG on the dock and B")
 	end
+	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
+	-- there; not in a Gate, a duel or a fight.
+	local taxi = make("Frame", { Name = "Taxi", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -24, 0.8, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 30 }, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(420, 520) }, taxi)
+	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
+	make("UIStroke", { Color = C.accent, Transparency = 0.35, Thickness = 1.4 }, taxi)
+	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "TAXI", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
+	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 31 }, taxi)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, taxiClose)
+	local taxiList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, taxi)
+	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, taxiList)
+	local function fillTaxi(res: any)
+		for _, c in taxiList:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		if type(res) ~= "table" or res.ok == false then
+			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 15, ZIndex = 32 }, taxiList)
+			return
+		end
+		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
+		for i, st in res.stops or {} do
+			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			b.Activated:Connect(function()
+				local r = call("hwTravel", { to = st.id })
+				if r and r.ok then
+					taxi.Visible = false
+					toast(r.toast or ("The taxi drops you off: " .. tostring(st.name) .. "."), C.accentHi)
+				else
+					toast((r and r.error) or "No taxi right now.", C.crimsonHi)
+				end
+			end)
+		end
+	end
+	local function openTaxi()
+		if taxi.Visible then
+			taxi.Visible = false
+			return
+		end
+		taxi.Visible = true
+		fillTaxi({ ok = true, stops = {} })
+		task.spawn(function()
+			fillTaxi(call("hwTravel", { list = true }))
+		end)
+	end
+	HunterLive.openTaxi = openTaxi
+	taxiClose.Activated:Connect(function()
+		taxi.Visible = false
+	end)
+	dockButton("TAXI", 7, Color3.fromRGB(250, 214, 90), openTaxi)
+	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
+	dockButton("MAIN MENU", 9, C.text, function()
+		taxi.Visible = false
+		if HunterLive.toMainMenu then
+			HunterLive.toMainMenu()
+		else
+			call("hwWalk", { on = false })
+		end
+	end)
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
 	progDock = dockButton("HUNTER LV", 6, GOLD, openProgress)
 	paintProgDock()
@@ -2963,7 +3032,6 @@ function HunterLive.start(opts: any?)
 				local r = call("hwAdminSpawn", { rank = math.random(2, 4), kind = "red" })
 				toast((r and (r.toast or r.error)) or "No answer.", if r and r.ok then C.accentHi else C.crimsonHi)
 			end)
-			dock.Size = UDim2.fromOffset(118, 340)
 		end
 	end)
 	local _ = Config

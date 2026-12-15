@@ -71,6 +71,8 @@ local Pacing = require(script:WaitForChild("Pacing"))
 local Broadcasts = require(script:WaitForChild("Broadcasts"))
 -- the life's own home, walked into from its front door on the South Bank (bigger at every tier)
 local Homes = require(script:WaitForChild("Homes"))
+-- the taxi: the quick way between the city's stops (and home)
+local Travel = require(script:WaitForChild("Travel"))
 
 local HunterLive = {}
 
@@ -1254,7 +1256,24 @@ function HunterLive.install(S)
 	local function gearKeyOf(session: any): string
 		local life = lifeOf(session)
 		local gear = life and life.gear
-		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)) }, "|")
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(gear and gear.ride) }, "|")
+	end
+	-- (a ride: how much faster the life's bike, car or helicopter takes it round the walked city,
+	-- Games/BitLeveling/Gear citySpeed; never in a Gate or the sparring hall)
+	local function rideSpeedOf(life: any): (number, string?)
+		local id = life and life.gear and life.gear.ride
+		local def = id and sim.pack.gear and sim.pack.gear[id]
+		local k = def and tonumber(def.citySpeed)
+		if not k then
+			return 1, nil
+		end
+		return math.clamp(k, 1, 2), def.name
+	end
+	-- the walking speed out in the city: the rank's, the build's and the ride's
+	local function citySpeedOf(session: any, life: any, inGate: boolean): number
+		local bl = buildLive(life)
+		local ride = if inGate then 1 else (rideSpeedOf(life))
+		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride
 	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		-- (a new body is never at home: the inside it stood in goes)
@@ -1297,7 +1316,10 @@ function HunterLive.install(S)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		hum.MaxHealth = math.floor(RANK_HP[prank] * enchantsOf(life).hp * (1 + (bl.hp or 0)) + 0.5)
 		hum.Health = hum.MaxHealth
-		hum.WalkSpeed = RANK_SPEED[prank] * (1 + (bl.speed or 0))
+		-- (the Gates and the sparring hall are built far below the streets: no ride in there)
+		local inCity = at == nil or at.Position.Y > -400
+		hum.WalkSpeed = citySpeedOf(session, life, not inCity)
+		model:SetAttribute("Ride", if inCity then select(2, rideSpeedOf(life)) else nil)
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
@@ -1415,6 +1437,14 @@ function HunterLive.install(S)
 		local ch = player.Character
 		local life = lifeOf(session)
 		if ch and life and ch:GetAttribute("HunterLive") then
+			-- (a new ride: the new speed, out in the city)
+			local w = walking[player]
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			if w and hum and not w.dungeon and not (Ar and Ar.of and Ar.of(player)) then
+				w.baseSpeed = citySpeedOf(session, life, false)
+				hum.WalkSpeed = w.baseSpeed
+				ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+			end
 			local cls = classOf(life)
 			if cls and rankOf(session) > 0 then
 				ch:SetAttribute("Class", cls)
@@ -3879,13 +3909,24 @@ function HunterLive.install(S)
 
 	-- (homes) the life's home: a front door on the South Bank, and an inside that grows with the
 	-- home (a forge bench, a gear rack, a bed; out onto the street in front of it)
+	-- (why a Hunter can't step away right now: in a Gate, the sparring hall, or a fight)
+	local function busyWhy(player: Player): string?
+		local w = walking[player]
+		local hurt = lastHurt[player]
+		if w and w.dungeon then
+			return "Not in a Gate. Clear it or walk out first."
+		elseif Ar and Ar.of(player) then
+			return "Not in the middle of a duel."
+		elseif hurt and os.clock() - hurt.t < Travel.REST then
+			return "Not in the middle of a fight. Get clear first."
+		end
+		return nil
+	end
 	do
 		local okH, resH = pcall(Homes.install, {
 			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world,
 			busy = function(player: Player): boolean
-				local w = walking[player]
-				local hurt = lastHurt[player]
-				return (w ~= nil and w.dungeon ~= nil) or (Ar ~= nil and Ar.of(player) ~= nil) or (hurt ~= nil and os.clock() - hurt.t < 5)
+				return busyWhy(player) ~= nil
 			end,
 		})
 		if okH then
@@ -3894,6 +3935,33 @@ function HunterLive.install(S)
 			warn("[HunterLive] homes: " .. tostring(resH))
 		end
 		S.HunterLive.homes = HomesApi
+	end
+	-- (the taxi) the dock's TAXI: the city's stops, and home once you have one
+	do
+		local okT, errT = pcall(Travel.install, {
+			handlers = handlers, Map = Map, walking = walking, busy = busyWhy,
+			home = function(player: Player): CFrame?
+				local session = S.sessions[player]
+				local life = session and lifeOf(session)
+				local h = life and life.home
+				if h and HomesApi and HomesApi.street and sim.pack.homes and sim.pack.homes[h.id] then
+					return HomesApi.street
+				end
+				return nil
+			end,
+			leaveHome = function(player: Player)
+				if HomesApi and HomesApi.isHome(player) then
+					local ch = player.Character
+					if ch then
+						ch:SetAttribute("AtHome", nil)
+					end
+					HomesApi.forget(player)
+				end
+			end,
+		})
+		if not okT then
+			warn("[HunterLive] taxi: " .. tostring(errT))
+		end
 	end
 
 	-- (guilds) the live city's Gates get their owners, banners, alerts, walk-in prompts and the
