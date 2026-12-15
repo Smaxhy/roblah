@@ -650,7 +650,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
-			objective = "The Gate is cleared. Take what's here, and leave by the way you came in."
+			objective = "The Gate is cleared. Take what's here, then walk into the EXIT light or press EXIT GATE."
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
 		end
@@ -2990,6 +2990,94 @@ function Dungeon.install(L: any)
 		return true
 	end
 
+	-- THE EXIT once a Gate is cleared: a doorway of light in the boss room. Walk into it, or
+	-- press E at it, to leave at once (the Gate still closes by itself after EXIT_AFTER).
+	local function exitGate(inst: any)
+		local last = inst.rooms[#inst.rooms]
+		if not last or not last.layout or inst.exitGate then
+			return
+		end
+		local c = last.layout.center
+		local near = last.layout.near or (c + Vector3.new(0, 0, last.layout.size.Y / 2))
+		-- (between the room's middle and the way it was entered, on the floor)
+		local at = c:Lerp(Vector3.new(near.X, c.Y, near.Z), 0.45)
+		local floorY = (last.layout.floorY or (c.Y - 1))
+		local ring = Instance.new("Part")
+		ring.Name = "ExitGate"
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = true
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Size = Vector3.new(1.2, 11, 11)
+		ring.CFrame = CFrame.new(at.X, floorY + 6, at.Z) * CFrame.Angles(0, math.rad(90), 0)
+		ring.Material = Enum.Material.Neon
+		ring.Color = Color3.fromRGB(120, 230, 190)
+		ring.Transparency = 0.55
+		local pad = Instance.new("Part")
+		pad.Name = "ExitPad"
+		pad.Anchored = true
+		pad.CanCollide = false
+		pad.Shape = Enum.PartType.Cylinder
+		pad.Size = Vector3.new(0.3, 12, 12)
+		pad.CFrame = CFrame.new(at.X, floorY + 0.2, at.Z) * CFrame.Angles(0, 0, math.rad(90))
+		pad.Material = Enum.Material.SmoothPlastic
+		pad.Color = Color3.fromRGB(70, 160, 130)
+		pad.Transparency = 0.35
+		local light = Instance.new("PointLight")
+		light.Color = ring.Color
+		light.Range = 18
+		light.Brightness = 1.2
+		light.Parent = ring
+		local sign = Instance.new("BillboardGui")
+		sign.Size = UDim2.fromOffset(180, 46)
+		sign.StudsOffset = Vector3.new(0, 7.5, 0)
+		sign.AlwaysOnTop = true
+		sign.MaxDistance = 160
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBlack
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(235, 255, 248)
+		label.TextStrokeTransparency = 0.4
+		label.Text = "EXIT"
+		label.Parent = sign
+		sign.Parent = ring
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Leave the Gate"
+		prompt.ObjectText = "Exit"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = ring
+		local function out(player: Player?)
+			if player and byPlayer[player] == inst and inst.done then
+				D.leave(player)
+			end
+		end
+		prompt.Triggered:Connect(out)
+		-- (walking into the light: whoever's character touches the pad or the ring)
+		local function touched(hit: BasePart)
+			local model = hit and hit.Parent
+			local okP, player = pcall(function()
+				return game:GetService("Players"):GetPlayerFromCharacter(model)
+			end)
+			if okP then
+				out(player)
+			end
+		end
+		pcall(function()
+			pad.Touched:Connect(touched)
+			ring.Touched:Connect(touched)
+		end)
+		local holder = inst.layout.model or workspace
+		pad.Parent = holder
+		ring.Parent = holder
+		inst.exitGate = ring
+		fxTo(inst, "story", { who = "", line = "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
+	end
+	D.exitGate = exitGate
+
 	-- the end: what the raid gives or costs lands on every life in it (Engine/Battle.finish)
 	local function finish(inst: any, outcome: string)
 		if inst.done then
@@ -3109,6 +3197,9 @@ function Dungeon.install(L: any)
 			end
 		end
 		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
+		if outcome == "won" then
+			pcall(exitGate, inst)
+		end
 		endSurge(inst)
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
