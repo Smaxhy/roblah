@@ -61,6 +61,16 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 	local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 	t.Vector3, t.CFrame, t.roblox = Vector3, CFrame, roblox
 	t.wait = Harness.task.wait
+	-- every instance of a name in the world
+	function t.named(name: string): { any }
+		local out = {}
+		for _, d in h.dm:GetService("Workspace"):GetDescendants() do
+			if d.Name == name then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end
 
 	function t.pushesTo(player: any, since: number?): { any }
 		local out = {}

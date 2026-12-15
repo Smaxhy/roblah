@@ -34,13 +34,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	local h = H.post({ rank = 4, signup = 40 })
 	check(h ~= nil and h.state == "posted" and H.post() == nil, "the Association posts a B-rank Big Hunt (one at a time)")
 	check(t.said(hana.p, m0, "BIG HUNT POSTED") and #t.fxTo(hana.p, "bigHunt", m0) >= 1, "everyone in the city is told, and their HUD gets the board")
-	local board = nil
-	for _, d in t.h.realWorkspace and t.h.realWorkspace:GetDescendants() or {} do
-		if d.Name == "HuntBoard" then
-			board = d
-		end
-	end
-	check(board ~= nil or t.h.realWorkspace == nil, "the Hunt board stands at the Association")
+	check(#t.named("HuntBoard") == 1, "the Hunt board stands at the Association")
 	local rj = hana.call("hwHunt", { op = "join" })
 	check(rj and rj.ok and rj.hunt.mine == true and rj.hunt.signed == 1, "Hana signs up", rj and rj.error)
 	check(jun.call("hwHunt", { op = "join" }).ok and ari.call("hwHunt", { op = "join" }).ok, "Jun and Ari (E-rank) sign up too")
