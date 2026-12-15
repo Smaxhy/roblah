@@ -840,6 +840,14 @@ for _, treeId in Progression.TREE_ORDER do
     end
     Progression.trees[treeId] = tree
 end
+-- (subclasses and class upgrades) the third subclass of each class, a branch of stars for every
+-- subclass and the upgrade trials' rings (Hunter/ProgressionMore, Hunter/Subclasses)
+do
+	local more = script.Parent:FindFirstChild("ProgressionMore")
+	if more then
+		(require(more) :: any).extend(Progression, addLink)
+	end
+end
 
 -- ══ 2b. THE ASCENDANT STARS (the endgame) ═══════════════════════════════════
 --[[ Past the old cap the sky grows outward: every constellation has a ring of ASCENDANT STARS
@@ -965,7 +973,7 @@ end
 
 -- ── a player's record ──
 function Progression.newState(): any
-	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {} }
+	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {} }
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
@@ -1021,6 +1029,12 @@ function Progression.clean(raw: any): any
 	end
 	if type(raw.title) == "string" and s.titles[raw.title] then
 		s.title = raw.title
+	end
+	-- (the class upgrades won in the trials: Hunter/Ladder, { [class] = 1..3 })
+	for key, t in (if type(raw.up) == "table" then raw.up else {}) do
+		if type(key) == "string" and Progression.trees[key] and key ~= "general" and type(t) == "number" and t == t and t >= 1 then
+			s.up[key] = math.clamp(math.floor(t), 1, 3)
+		end
 	end
 	for key, v in (if type(raw.stats) == "table" then raw.stats else {}) do
 		if type(key) == "string" and #key <= 24 and type(v) == "number" and v == v then
@@ -1131,6 +1145,13 @@ function Progression.canAllocate(state: any, classKey: string, nodeId: any): (bo
             end
         end
     end
+    -- (an upgrade ring's star needs its class upgrade: Hunter/Ladder's trials)
+    if node.upTier then
+        local held = state.up and tonumber(state.up[classKey]) or 0
+        if held < node.upTier then
+            return false, "Needs the " .. tostring(node.upMark or node.upTier) .. " class upgrade (clear its trial)."
+        end
+    end
     if not node.root then
         local touching = false
 		for _, other in node.links do
@@ -1204,18 +1225,22 @@ end
 local NESTED = { dmgKind = true, dmgElement = true, dmgSlot = true, cdSlot = true, cdKind = true, costSlot = true }
 local FLAT = { "dmg", "attack", "dmgOwn", "dmgTech", "dmgLow", "dmgFull", "crit", "mana", "regen", "cost", "cd", "tough", "toughLow", "guard", "guardTime", "heal", "buff", "curse", "burn", "speed", "health", "crystal", "xp", "mastery" }
 Progression.EFFECT_KEYS = { flat = FLAT, nested = NESTED }
-local function addEffect(B: any, effect: any)
+local function addEffect(B: any, effect: any, f: number?)
+	local k = f or 1
 	for key, v in effect or {} do
 		if NESTED[key] then
 			for sub, x in v do
-				B[key][sub] = (B[key][sub] or 0) + x
+				B[key][sub] = (B[key][sub] or 0) + x * k
 			end
 		elseif type(v) == "number" then
-			B[key] = (B[key] or 0) + v
+			B[key] = (B[key] or 0) + v * k
 		end
 	end
 end
-function Progression.bonuses(state: any, classKey: string): (any, { any })
+-- (class upgrades) how much a class constellation's stars count at an upgrade tier (Hunter/Ladder)
+Progression.TREE_UP = { 1.5, 2.0, 3.0 }
+-- cap: the upgrade tier this life may use (nil: all the record holds)
+function Progression.bonuses(state: any, classKey: string, cap: number?): (any, { any })
 	local B: any = {}
 	for _, key in FLAT do
 		B[key] = 0
@@ -1224,11 +1249,13 @@ function Progression.bonuses(state: any, classKey: string): (any, { any })
 		B[key] = {}
 	end
 	local mods = {}
+	local upT = math.clamp(math.min(tonumber(state.up and state.up[classKey]) or 0, cap or 3), 0, 3)
 	local function take(treeId: string)
+		local f = if treeId ~= "general" and upT > 0 then Progression.TREE_UP[upT] else 1
 		for _, id in (state.alloc and state.alloc[treeId]) or {} do
 			local node = Progression.nodes[id]
-			if node then
-				addEffect(B, node.effect)
+			if node and not (node.upTier and node.upTier > upT) then
+				addEffect(B, node.effect, f)
 				for _, m in node.mods or {} do
 					table.insert(mods, m)
 				end
@@ -1389,6 +1416,13 @@ local SHAPE_WORDS = {
 	motes = { "Greater", "Overflowing" }, renew = { "Abiding", "Overflowing" }, cleanse = { "Greater", "Clear" }, taunt = { "Commanding", "Thunderous" },
 	curse = { "Deepening", "Binding" }, construct = { "Elder", "Greater" },
 }
+-- (the newer shapes: thin beams, layered beams, piercing shots, a district's blow, binds, a host)
+SHAPE_WORDS.needle = { "Threadfine", "Unerring" }
+SHAPE_WORDS.barrage = { "Layered", "Thousandfold" }
+SHAPE_WORDS.piercer = { "Piercing", "Through-Going" }
+SHAPE_WORDS.cataclysm = { "World-Ending", "Skyfall" }
+SHAPE_WORDS.bind = { "Binding", "Unbreaking" }
+SHAPE_WORDS.legion = { "Marching", "Countless" }
 local LAST_RESORT = { "Awakened", "Perfected", "Ascendant", "Unbound" }
 local evolvedNames: { [string]: string } = {}
 local function words(s: string): { string }
