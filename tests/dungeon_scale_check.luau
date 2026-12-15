@@ -729,6 +729,16 @@ do
 			check(inst.done and inst.state == "won" and done and type(done.at) == "table" and done.title == inst.title and done.rank == 4, "bringing it down clears the Gate: cine gateCleared at the boss room")
 			check(life.battle == nil and life.battleDone and life.battleDone.outcome == "won" and W.finished == "won", "and the raid pays the life (" .. tostring(life.battleDone and life.battleDone.boss) .. ")")
 			local _ = nA
+			-- (the owner asked for a way out once it's cleared: a doorway of light in the boss room)
+			local gate = inst.exitGate
+			local prompt = inst.exitPrompt
+			local last = inst.rooms[#inst.rooms]
+			local inBoss = gate ~= nil and last ~= nil and math.abs(gate.CFrame.Position.X - last.layout.center.X) <= last.layout.size.X / 2 + 1 and math.abs(gate.CFrame.Position.Z - last.layout.center.Z) <= last.layout.size.Y / 2 + 1
+			check(gate ~= nil and gate.Parent ~= nil and prompt ~= nil and inBoss, "a cleared Gate shows an EXIT doorway in the boss room, with a prompt to leave")
+			if prompt and prompt.fire then
+				prompt.fire(player)
+			end
+			check(D.of(player) == nil, "pressing the EXIT prompt takes the Hunter out at once")
 		end
 		leave(player)
 	end
