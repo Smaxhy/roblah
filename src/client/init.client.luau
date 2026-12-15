@@ -125,10 +125,11 @@ if loadingScreen then
 		end
 		Loading.run(loadingScreen, steps)
 	end)
+	-- (the opening's screen is up; or the title, where there's no opening or it couldn't start)
 	pcall(loadingScreen.finish, function()
-		if openingNext then
-			local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
-			return pg == nil or pg:FindFirstChild("OpeningCutsceneGui") ~= nil
+		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		if openingNext and pg and pg:FindFirstChild("OpeningCutsceneGui") then
+			return true
 		end
 		return titleUp()
 	end, 15)
