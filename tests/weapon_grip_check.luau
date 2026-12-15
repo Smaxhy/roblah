@@ -423,7 +423,7 @@ do
 	-- (the server: calm a while in the city, the weapon goes to its slot; a blow brings it back)
 	local live = fs.readFile("src/server/HunterLive/init.luau")
 	local calm = {}
-	for _, needle in { "local CALM_SHEATHE =", "now - calm >= CALM_SHEATHE", "pcall(WeaponModels.sheathe, ch, true)", "WeaponModels.sheathe(ch,false)" } do
+	for _, needle in { "local CALM_SHEATHE, CALM_CLEAR =", "< CALM_CLEAR then", "now - calm >= CALM_SHEATHE", "pcall(WeaponModels.sheathe, ch, true)", "WeaponModels.sheathe(ch,false)" } do
 		if not string.find(live, needle, 1, true) then
 			table.insert(calm, "server/HunterLive lacks " .. needle)
 		end
