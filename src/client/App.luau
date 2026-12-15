@@ -3672,6 +3672,12 @@ end
 		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
 			pcall(GuildUi.onPush, payload)
 		end
+		-- (guild wars, trades, parties: UI/GuildWar, UI/Together)
+		if payload.guildWar or payload.guildWarOffer then
+			pcall(function()
+				(require(UI:WaitForChild("GuildWar", 2)) :: any).onPush(partyGui, call, payload, toast)
+			end)
+		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
 			task.spawn(applyResponse, payload)

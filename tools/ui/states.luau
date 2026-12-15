@@ -2780,6 +2780,53 @@ local STATES = {
 		end,
 	},
 	{
+		name = "guild-war",
+		note = "GUILD WAR (Home / Guild / Guild war): a live war on Morning Star, its score, the three points, GO TO THE BATTLE and the leader's peace terms.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "gwState" then
+					return {
+						ok = true, guild = "◆ Jade", leader = true, season = { id = 12, name = "Season 12" },
+						record = { wins = 2, losses = 1, draws = 0, season = 340, recruits = 1 },
+						war = { state = "live", side = "a", a = { name = "◆ Jade", kind = "player", score = 142 }, b = { name = "the Morning Star Guild", kind = "npc", score = 96 }, target = 300, left = 131, wave = 3, master = "out",
+							points = { { name = "North Point", owner = "a", progress = 1 }, { name = "Tower Steps", owner = "b", progress = 1 }, { name = "South Point", owner = nil, progress = 0.4 } } },
+						terms = { { id = "truce", name = "Truce", text = "Both sides stop. Nobody wins, nobody pays." }, { id = "tribute", name = "Pay tribute", text = "You pay to end it. They keep their ground." }, { id = "surrender", name = "Surrender", text = "You give up the war. They win." } },
+					}
+				end
+				return { ok = true }
+			end
+			local GW = h.ui("GuildWar")
+			GW.open(gui, call, function() end)
+			GW.onPush(gui, call, { guildWar = call("gwState").war }, function() end)
+			h.wait(0.5)
+			h.assert(h.has("GuildWar") and h.has("GuildWarHud"), "the guild war screen or its HUD didn't open")
+		end,
+	},
+	{
+		name = "guild-war-declare",
+		note = "The leader picks a rival: the Guild Quarter's six NPC guilds (tier, master), and the server's other player guilds.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "gwState" then
+					local rivals = {}
+					for _, r in { { "skyforge", "Skyforge", "top", "Taegyun Seok" }, { "azure_tide", "Azure Tide", "major", "?" }, { "ironvale", "Ironvale", "top", "Seungwoo Baek" }, { "silver_lynx", "Silver Lynx", "major", "?" }, { "morning_star", "Morning Star", "mid", "?" }, { "crimson_kite", "Crimson Kite", "mid", "?" } } do
+						table.insert(rivals, { id = r[1], short = r[2], name = "the " .. r[2] .. " Guild", tier = r[3], master = r[4], busy = r[1] == "ironvale" })
+					end
+					return { ok = true, guild = "◆ Jade", leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "▲ Ember" } }, terms = {} }
+				end
+				return { ok = true }
+			end
+			h.ui("GuildWar").open(gui, call, function() end)
+			h.wait(0.5)
+			h.assert(h.has("GuildWar"), "the guild war screen didn't open")
+		end,
+	},
+	{
 		name = "guild-directory",
 		note = "The guild DIRECTORY: every guild, yours first, with tier, crest, specialty, what it takes, and APPLY.",
 		pack = "BitLeveling",
