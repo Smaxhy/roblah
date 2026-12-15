@@ -5,6 +5,10 @@ return function(S,Map,world,walking,canVisit)
  local names={"◆ Jade","▲ Ember","◇ Dawn","● Tide","■ Grove","★ Dusk"}
  local palette={0x24b397,0xf17348,0xf1bc52,0x459ad3,0x74b869,0xac85f2}
  S.cityGuild=function(player) return member[player] end
+ -- (guild wars: server/HunterLive/GuildWars reads a guild's name, its members and the others)
+ S.cityGuildName=function(g) return g and names[g.id] end
+ S.cityGuildMembers=function(g) local out={} for who,v in member do if v==g then table.insert(out,who) end end return out end
+ S.cityGuilds=function() return groups end
  local function leaveRoom(p)
   local r=visits[p]
   visits[p]=nil

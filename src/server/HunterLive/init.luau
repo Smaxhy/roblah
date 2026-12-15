@@ -76,6 +76,7 @@ local Travel = require(script:WaitForChild("Travel"))
 -- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
 local AlliesLib = require(script:WaitForChild("Allies"))
 local NpcHuntersLib = require(script:WaitForChild("NpcHunters"))
+local GuildWarsLib = require(script:WaitForChild("GuildWars"))
 
 local HunterLive = {}
 
@@ -1304,9 +1305,14 @@ function HunterLive.install(S)
 	end
 	-- Hunters (NPC) fight the monsters out in the street (and a raid's party in its Gate): each as
 	-- its class (server/HunterLive/Allies); the plain swipe below only if that didn't load
+	-- (guild wars: server/HunterLive/GuildWars, installed with the handlers)
+	local GuildWarsMod: any = nil
 	local function stepResponders(now: number)
-		-- (the hostile NPC Hunters who fell: server/HunterLive/NpcHunters)
+		-- (the hostile NPC Hunters who fell: server/HunterLive/NpcHunters; the guild wars' battles)
 		pcall(NpcHuntersLib.step, now)
+		if GuildWarsMod then
+			pcall(GuildWarsMod.step, now)
+		end
 		for _, r in Npcs.responders do
 			if AlliesMod and r.kind == "hunter" and r.fighter and r.model.Parent then
 				if r.hum.Health > 0 then
@@ -4114,6 +4120,29 @@ function HunterLive.install(S)
 	require(script.Residences)(S,Map,world,walking,function(p)
    return not walking[p].dungeon and not (D and D.of(p)) and not (Ar and Ar.of(p))
   end)
+	-- (guild wars, live: server/HunterLive/GuildWars on the owner's player guilds above)
+	do
+		local ok, mod = pcall(GuildWarsLib.install, {
+			S = S, Npcs = Npcs, NpcHunters = Npcs.hunters, Map = Map, walking = walking, lifeOf = lifeOf, rankOf = rankOf,
+			toastAll = toastAll, folder = world,
+			addNews = function(life: any, text: string)
+				HW.addNews(life, "live", text, "plain")
+			end,
+			newsAll = function(text: string)
+				for player, session in S.sessions do
+					local life = lifeOf(session)
+					if life and player.Character and player.Character:GetAttribute("HunterLive") then
+						HW.addNews(life, "live", text, "plain")
+					end
+				end
+			end,
+		})
+		if ok then
+			GuildWarsMod = mod
+		else
+			warn("[HunterLive] guild wars didn't install: " .. tostring(mod))
+		end
+	end
   do
    local function eligible(p)
     local w=walking[p]
