@@ -77,6 +77,7 @@ local Travel = require(script:WaitForChild("Travel"))
 local AlliesLib = require(script:WaitForChild("Allies"))
 local NpcHuntersLib = require(script:WaitForChild("NpcHunters"))
 local GuildWarsLib = require(script:WaitForChild("GuildWars"))
+local KillersLib = require(script:WaitForChild("Killers"))
 
 local HunterLive = {}
 
@@ -1313,6 +1314,7 @@ function HunterLive.install(S)
 		if GuildWarsMod then
 			pcall(GuildWarsMod.step, now)
 		end
+		pcall(KillersLib.step, now) -- (Hunter-killers fought in the street)
 		for _, r in Npcs.responders do
 			if AlliesMod and r.kind == "hunter" and r.fighter and r.model.Parent then
 				if r.hum.Health > 0 then
@@ -1924,6 +1926,14 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             amount = math.min(amount, math.ceil(h.MaxHealth * (if rankOf(S.sessions[victim]) <= 1 then 0.25 else 0.42)))
         end
+        -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
+        -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
+		if amount >= h.Health and m and m.onLethal then
+			local okL, saved = pcall(m.onLethal, m, victim, h)
+			if okL and saved then
+				return 0
+			end
+		end
         -- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
@@ -4142,6 +4152,8 @@ function HunterLive.install(S)
 		else
 			warn("[HunterLive] guild wars didn't install: " .. tostring(mod))
 		end
+		-- (Hunter-killers fought in the street: server/HunterLive/Killers)
+		pcall(KillersLib.install, { S = S, sim = sim, NpcHunters = Npcs.hunters, rankOf = rankOf, lifeOf = lifeOf, walking = walking })
 	end
   do
    local function eligible(p)
@@ -4718,7 +4730,7 @@ function HunterLive.install(S)
 		local w = walking[player]
 		return w ~= nil and os.clock() < (w.recover or 0)
 	end
-	S.HunterLive = { midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	S.HunterLive = { killers = KillersLib, guildWars = GuildWarsMod, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use

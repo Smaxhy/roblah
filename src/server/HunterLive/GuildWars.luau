@@ -234,6 +234,23 @@ local function spawnFoe(war: any, spec: any, at: Vector3, boss: boolean?): any?
 	})
 	if m then
 		m.warId = war.id
+		-- (a war's blow doesn't end a life: a Hunter it would kill is carried off the field, back
+		-- to the edge on a third of their Health, and the rival scores)
+		m.onLethal = function(_m: any, victim: Player, h: Humanoid): boolean
+			local side = sideOf(war, victim)
+			if not side or war.state ~= "live" then
+				return false
+			end
+			h.Health = math.max(1, h.MaxHealth * 0.3)
+			GW.score(war, GW.other(side), GW.RULES.down, "down")
+			war.downs = (war.downs or 0) + 1
+			pcall(function()
+				local ch = victim.Character
+				ch:PivotTo(CFrame.new(war.field + Vector3.new(0, 4, if side == "a" then 46 else -46)))
+			end)
+			pcall(L.S.pushTo, victim, { toast = "You went down and were carried off the field. Get back in!" })
+			return true
+		end
 		table.insert(war.foes, m)
 	end
 	return m

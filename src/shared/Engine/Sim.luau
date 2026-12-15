@@ -6338,6 +6338,35 @@ function Sim:sparAct(life: any, action: string, extra: any?)
 	return report
 end
 
+-- a sparring duel fought for real in the live city instead of in turns (a Hunter-killer met in
+-- the street: server/HunterLive/Killers) ends there: won or lost, the choice's win or lose lands
+-- exactly as Sim:sparAct's ending would. Returns the report (nil: no such duel).
+function Sim:sparSettle(life: any, won: boolean)
+	local d = self:sparOf(life)
+	if not d then
+		return nil
+	end
+	local key = tostring(life.id)
+	local report = newReport()
+	local origin = d.origin or {}
+	local event = origin.eventId and self.eventsById[origin.eventId]
+	local choice = event and event.choices and event.choices[origin.choice or 0]
+	d.done = true
+	d.winner = if won then key else (d.npc or "npc")
+	if choice and life.alive then
+		if won then
+			Effects.apply(self, life, choice.win, report)
+		elseif choice.lose then
+			Effects.apply(self, life, Battle.withoutHealth(choice.lose, self.vital), report)
+		end
+	end
+	life.duel = nil
+	if life.alive then
+		self:advance(life, report)
+	end
+	return report
+end
+
 -- (turns mode: pack.raid.turns) this turn's choice ({ action, skill?, timing?, order? }), and a
 -- boss moment's result, for a fight fought alone
 function Sim:battleTurn(life: any, choice: any)

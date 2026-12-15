@@ -222,6 +222,12 @@ env.advance(3)
 check(war.state == "over" and war.winner == "a" and war.why == "master", "its master falls: the war is won", tostring(war.winner) .. " " .. tostring(war.why))
 local life1 = env.lives[1]
 check(life1.gw and life1.gw.wins == 1 and life1.gw.territory and life1.gw.rights, "the leader's life carries it: a win, territory, Gate rights")
+do
+	local Gd = Loader.require(shared.Games.BitLeveling.Guilds)
+	local district = life1.gw and life1.gw.rights and next(life1.gw.rights)
+	local okA, acc = pcall(Gd.access, env.sim, life1, { id = 990001, owner = "morning_star", ownerName = "the Morning Star Guild", district = district, readRank = 1, rank = 1 })
+	check(okA and acc.ok and acc.label == "War rights", "the Gate rights are real: its licensed Gates in that district are open to you this season", okA and acc.how or acc)
+end
 local over = nil
 for _, e in env.pushed do
 	if e.player == P[1] and type(e.payload) == "table" and e.payload.over then
@@ -268,6 +274,76 @@ check(h1 and h2 and h1.Health == hp1 and h2.Health == hp2, "neither side's Hunte
 local sur = S.handlers.gwPeace(P[1], env.sessions[1], { term = "surrender" })
 check(sur.ok and w3.state == "over" and w3.winner == "b", "player 1 surrenders: player 2's guild wins", sur.error)
 check(env.lives[2].gw and env.lives[2].gw.wins == 1 and env.lives[1].gw.losses == 1, "both lives carry it")
+
+-- ── 4. a Hunter-killer, fought in the street ──
+print("4. a Hunter-killer, fought for real")
+do
+	local Killers = Loader.require(server.HunterLive.Killers)
+	local Pvp = env.Engine.Pvp
+	local sim = env.sim
+	local function cardWithKiller(): (any, number?)
+		for _, ev in sim.pack.events or {} do
+			for i, ch in ev.choices or {} do
+				if ch.spar and ch.spar.live then
+					return ev, i
+				end
+			end
+		end
+		for id, ev in sim.eventsById do
+			for i, ch in ev.choices or {} do
+				if ch.spar and ch.spar.live then
+					return ev, i
+				end
+			end
+		end
+		return nil, nil
+	end
+	local ev, ci = cardWithKiller()
+	check(ev ~= nil, "a Hunter-killer's card fights for real (spar.live)", ev and ev.id)
+	local player, session = P[3], env.sessions[3]
+	local life = env.lives[3]
+	local function begin(): any
+		life.duel = { npc = true, state = Pvp.startNpc(sim, life, ev.choices[ci].spar, { eventId = ev.id, choice = ci }) }
+		return Killers.start(player, session, life)
+	end
+	if ev then
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.Health = h.MaxHealth
+		end
+		local live = begin()
+		local k = Killers.active[player]
+		check(live ~= nil and k and k.m and life.duel and life.duel.live, "walking the city, the killer appears in front of you", live and live.name)
+		if k then
+			local m = k.m
+			local prank = HW.playerRank(sim, life)
+			check(m.rank == math.min(6, prank + 1) and m.only("player", player) and not m.only("player", P[1]), string.format("a rank above you (%d against your %d), after you alone", m.rank, prank))
+			local Monsters = Loader.require(shared.Hunter.Monsters)
+			check(m.hum.MaxHealth > (Monsters.RANK_HP[m.rank] or 0) * 4, string.format("much tougher than a monster of its rank (%d Health)", m.hum.MaxHealth))
+			local refused = S.handlers.duelAct and S.handlers.duelAct(player, session, { action = "attack" })
+			check(refused == nil or refused.ok == false, "the screen in turns won't fight it for you")
+			m.hum.Health = 0
+			env.advance(2)
+			check(life.duel == nil and Killers.active[player] == nil, "it falls: the card's win lands, the fight is over")
+		end
+		-- lost: a blow that would kill you leaves you on 1 Health, and the card's lose lands
+		local alive0 = life.alive
+		begin()
+		local k2 = Killers.active[player]
+		if k2 and h then
+			local saved = k2.m.onLethal(k2.m, player, h)
+			check(saved and h.Health == 1 and life.duel == nil and life.alive == alive0, "a lethal blow from it leaves you on 1 Health: lost, its mercy card next (no death in the street)")
+		end
+		-- ran away
+		begin()
+		local k3 = Killers.active[player]
+		if k3 then
+			player.Character:PivotTo(roblox.CFrame.new(k3.m.model.PrimaryPart.Position + V3.new(400, 3, 0)))
+			env.advance(1)
+			check(Killers.active[player] == nil and life.duel == nil, "running off counts as a loss")
+		end
+	end
+end
 
 local fails = env.fails()
 print(if fails == 0 then "guild_war_check: guild wars are declared, fought, scored and ended." else string.format("guild_war_check: %d failed", fails))

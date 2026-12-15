@@ -51,6 +51,7 @@ GW.RULES = {
 	waveEvery = 22, -- seconds between the rival's waves
 	waveSize = { 2, 3, 3, 4 }, -- Hunters a wave, by wave number (then the last)
 	kill = 4, -- score for one of the rival's Hunters down
+	down = 10, -- score for the rival when one of yours is carried off the field
 	masterScore = 60, -- score for its master down
 	target = 300, -- the score that ends it
 	length = 300, -- seconds the battle lasts at most

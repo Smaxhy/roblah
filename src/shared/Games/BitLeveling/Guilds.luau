@@ -547,6 +547,13 @@ function G.access(sim: any, life: any, inc: any): any
 	if inc.auction and not inc.owner then
 		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their team go in." }
 	end
+	-- (a guild war won this season: its Gate rights in that district, Games/BitLeveling/GuildWars)
+	if inc.owner and inc.district and type(life.gw) == "table" and type(life.gw.rights) == "table" and life.gw.rights[inc.district] ~= nil then
+		local okW, GW = pcall(require, script.Parent:WaitForChild("GuildWars"))
+		if okW and GW.hasRights(life, inc.district) then
+			return { ok = true, route = "roster", label = "War rights", how = "Your guild won a war for this district this season: you may raid its Gates." }
+		end
+	end
 	if inc.owner then
 		local name = inc.ownerShort or inc.ownerName or "another guild"
 		return { ok = false, route = "owned", label = "Licensed to " .. name, how = string.format("Licensed to %s. Join %s, take one of its contracts, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name)) }

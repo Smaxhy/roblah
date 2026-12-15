@@ -324,6 +324,9 @@ function Duels.install(S)
 		end
 		local extra = { skill = if type(payload.skill) == "string" then payload.skill else nil, timing = timing }
 		-- (turns mode) a sparring round with someone the game plays
+		if not entry and life and life.duel and life.duel.npc and life.duel.live then
+			return { ok = false, error = "This fight is in the street: fight it there." }
+		end
 		if not entry and life and life.duel and life.duel.npc then
 			local report, why = sim:sparAct(life, payload.action, extra)
 			if not report then
@@ -399,7 +402,19 @@ function Duels.install(S)
 			local res = baseChoose(player, session, payload)
 			local life = session.profile.Data.life
 			if type(res) == "table" and res.ok and life and life.duel and life.duel.npc then
-				res.duel = sim:sparView(life)
+				-- (a Hunter-killer met while walking the city is fought there, for real:
+				-- server/HunterLive/Killers; anywhere else, on the screen in turns)
+				local K = S.HunterLive and S.HunterLive.killers
+				local okK, live = false, nil
+				if K then
+					okK, live = pcall(K.start, player, session, life)
+				end
+				if okK and live then
+					res.liveDuel = live
+					res.toast = live.name .. " is here. Fight!"
+				else
+					res.duel = sim:sparView(life)
+				end
 			end
 			return res
 		end
