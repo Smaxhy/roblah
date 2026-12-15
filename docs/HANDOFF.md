@@ -741,6 +741,55 @@ been dragged into the place. What changed (each with a line in the Studio health
   the sprint over Roblox's run; the wind strokes' look; Space skipping the intro; the camera after
   each cutscene; that the round Head mesh in a ViewportFrame sits under the face pieces.
 
+### After the play-test "broken gameplay systems" (Gates, forging, shop, homes, travel, loot)
+
+- **Getting into Gates**: walking hides the life screen, so a waiting card made every Gate say
+  "answer it first". The card now steps aside into the queue and comes back after the raid
+  (`Games/BitLeveling/Guilds.setAside/putBack`). The city's stations (Forge, Auction stand, HQ
+  board, a Gate alert) opened on a hidden layer; `HunterLive.KEEP_ON` keeps their layers on.
+- **Gate rooms and runs**: `DungeonBuilder.planOutline/buildOutline` cut halls into octagons,
+  apses, caves and vaults (all terrain, kept clear of the way through). Every walked raid draws
+  a **twist** by its seed, with a salt per run (`Dungeon.TWISTS`: swarming, rich veins,
+  hardened, fierce, hoard, champions), said on the way in and shown on the HUD. A collapsing
+  roof drops real stones (`dropRock`: a growing shadow, the fall, damage, rubble that is
+  cleared). The HUD's GEAR and the BAG open the life's own Gear page inside a Gate too.
+- **Forge, auctions, guilds, quick sell**: the Forge refused every step while a card waited
+  (`HunterForge.step`), so it never worked in the city. The Auction House has **SELL NOW** (half
+  the worth, paid at once). DO, then Hunter has **Found a guild**, and the investor's guild is
+  yours (`guilds_check` 6b).
+- **Bag** (`Engine/Bag`): the stash holds 40, and bigger bags take it to 100; a home adds room.
+  The Gear page shows the room and sells the next bag (`shop_check`).
+- **Shop** (`UI/Arsenal.shop`): tabs follow the pack's own slots (weapons, armour, charms,
+  rides, homes, sets), with class and grade filters. The workshop always sells E..C; every
+  other weapon (three stars, Shiny, A and S) comes round on a **shelf** a year at a time
+  (`Forge.onShelf`). Armour and charms run up to billions, plus rides and six homes.
+- **Money** (`Engine/Money.say`, `UI/Format.money`): one formatter everywhere: "1.25 billion
+  won" past a thousand million. `shop_check` scans src so no `"%d million won"` comes back.
+- **Homes in the city** (`server/HunterLive/Homes`): a front door on the South Bank (J: go
+  home). Each tier builds a bigger inside of its own, under the city (Y -900, a slot a
+  player): more rooms, a loft, a pillared hall, a training hall. Inside are a forge bench, a gear
+  rack, a bed (rest to full Health) and the front door, which puts you on the pavement in front
+  of the house, facing the road. `tests/homes_check`.
+- **Getting round** (`server/HunterLive/Travel`): the dock's **TAXI** lists the stops (home
+  first once you own one) and puts you on a sidewalk point there. It is free, but never in a
+  Gate, a duel or a fight, and has a few seconds' wait. A **ride** makes you faster in the city
+  (Gear `citySpeed`, 1.15x to 1.85x; never in a Gate). The dock scrolls on short screens.
+  **MAIN MENU** is on the dock, at the top of the Menu sheet and at the end of MORE
+  (`actions.toMainMenu`). `tests/travel_check` (on the real city).
+- **Loot** (`HW.chestResult`, `HW.lootLabel`): crystals show their grade (size, colour, the
+  prompt) and the toast says the pay and the Forge's share. Weapon caches say their grade, and
+  their toast names the weapon. The boss's hoard always holds a weapon; a hall's chest holds
+  one a quarter of the time. The mod menu (Player tab) gives a weapon by grade (the life's
+  class; Shiny too) and opens a good chest. In Studio, the dock's TEST WEAPON and TEST CHEST do
+  the same in the city. `tests/loot_check`.
+- Only Studio can confirm:
+  - The home door's spot on the South Bank street, and that the inside is lit and reads well.
+  - The taxi's arrival (streaming in) at each stop.
+  - The ride speed against the sprint.
+  - The scrolling dock on a phone.
+  - The falling stones' shadow and rubble.
+  - The TEST CHEST's spot on uneven ground.
+
 ---
 
 ## 8. Continuing with Claude Code
