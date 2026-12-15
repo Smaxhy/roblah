@@ -1,7 +1,40 @@
 # Tasks for ChatGPT (working in the owner's Roblox Studio)
 
-Claude builds features in this repo from the cloud and can't see Studio. Your job is the
-Studio side: run the game, find what breaks or looks wrong, and write it down so Claude can fix it.
+Claude builds features in this repo from the cloud and can't see Studio. You work in the owner's
+Studio. The owner split the work like this:
+
+**ChatGPT (you): how it looks.** Cities, VFX, dungeon layouts, character design.
+**Claude: the coded systems.** Skills and abilities, classes, upgrades, Monarchs, combat code,
+forge, economy, shop, auction, guilds, events and story, NPC AI, server logic, tests.
+
+## Who edits which files (so we never overwrite each other)
+
+| Yours (ChatGPT) | Claude's |
+|---|---|
+| `src/server/HunterLive/Map.luau`, `CityLife.luau`, `Npcs.luau` (city crowd look/placement), `Homes.luau` and `Residences.luau` (building look), `Themes/` | `src/server/HunterLive/Dungeon.luau` (dungeon rules, monsters, rewards), `GateAccess.luau`, `WorldBoss.luau`, `Allies.luau`, `Travel.luau`, `init.luau`, `src/server/*.luau` |
+| `src/server/HunterLive/DungeonBuilder.luau` (room shapes, layouts, routes, entrances) | `src/shared/Hunter/Abilities*.luau`, `Subclasses`, `Ladder`, `Progression*`, `MonarchMoves`, `Forge`, `Weapons`, `WeaponLevels`, `Enchants`, `Builds` |
+| VFX: `src/client/SkillFx.luau` (look only), `FxLayers`, `FxRecipes`, `FxSprites`, `FxTextures`, `GateVfx`, `CombatFx`, `WeaponFx`, `PlayerFx`, `RunFx`, `PostFx`, `DungeonMood`, `LightGuard`, `src/shared/Hunter/FxTexturePack`, `VfxAssets` | `src/shared/Engine/`, `src/shared/Games/BitLeveling/` (events, story, lore), `src/client/UI/` screens' logic |
+| Characters: `src/shared/Hunter/R6Rig`, `Outfit`, `TailoredMeshes`, `Looks`, `Accessories`, `Wardrobe`, `PersonLooks`, `OneLook`, `WeaponModels` (look), `src/client/UI/R6Creator` (look options) | `tests/` (tell Claude if a test blocks a look change) |
+| City backdrops: `BackdropCity`, `BackdropSkyline`, `SceneArt`, `Cinematics` (camera/look) | |
+
+When a skill needs a new effect, Claude gives it a shape id and colours in `SkillFx`/`FxRecipes`
+with a simple placeholder; you make it look great without changing the skill's numbers or timing.
+
+## What to work on (yours)
+
+- **Cities:** higher quality, better layout, new street and district names (original, not the
+  owner's old City game), multiple cities to travel between (Claude codes the travel itself).
+- **VFX:** every skill, ultimate, awakened mode, Gate, boss and hit looks great. Layered,
+  textured, not plain neon blocks; keep the neon toned down. The owner's reference videos asked for
+  a blue flame aura, glowing chains with a rune circle, faceted crystals, tapered beams, orb/ring/dome
+  shields, and anime wind swirls when sprinting.
+- **Dungeon layouts:** not always boxes; multiple entrances, branching routes, hubs with side
+  wings, secret passages, shortcuts, levels up and down. Keep the room data the server needs
+  (rooms list, doors, spawn points, obstacles) so monsters and parties still work.
+- **Character design:** hair that never breaks (under hats, helmets, hoods), bold outfits by class
+  and rank (S-rank looks legendary), faces that show in the creator, limbs and weapons fitting.
+
+The rest of this file is the Studio testing you do alongside that.
 
 ## Rules (always)
 
@@ -58,8 +91,7 @@ Screenshots plus a note for anything that looks off: lighting too bright or dark
 camera too close or shaky, screens overlapping or not filling the window, text cut off, icons
 showing as empty boxes, hair or clothes clipping, animations that look stiff.
 
-## 5. Small fixes you can make yourself
+## 5. Fixes in Claude's files
 
-Only small, safe ones you can check right away in Studio (a wrong number, a typo, a UI position).
-Put each one in its own commit on your branch and list it in the report. Leave big systems
-(abilities, forge logic, dungeons, events, story) to Claude.
+If you find a bug in one of Claude's files (table above), don't fix it there: put it in the report
+with the Output lines, and Claude fixes it. Small fixes in your own files are fine; one commit each.

@@ -770,8 +770,9 @@ check(#named <= 2, "canon people are named only on the news, at a distance (" ..
 print("== 5. the flag graph")
 -- flags the engine sets itself (and, integrated, the hooks)
 local ENGINE_PREFIX = { "met_", "class_", "hw_on_", "pt_on_", "met_cast_" }
--- (gd_member: Guilds.luau sets it while a life is in a guild)
-local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true }
+-- (gd_member: Guilds.luau sets it while a life is in a guild; leveler: HunterWorld sets it on the
+-- Rank Day the orb can't read; owns_home: Market sets it while a life has a home of its own)
+local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true, leveler = true, owns_home = true }
 if integrated then
 	for _, f in HOOK_FLAGS do
 		ENGINE_FLAGS[f] = true
@@ -796,12 +797,13 @@ local function engineFlag(f: string): boolean
 	end
 	return false
 end
--- a card can come up by itself (a weight, `always`, or the engine queues it: incidents, canon, awakenings, party cards)
+-- a card can come up by itself (a weight, `always`, or the engine queues it: incidents, canon, awakenings, party cards,
+-- and the world's story arcs WorldStory.luau deals, ws_)
 local function entry(e: any): boolean
 	if e.always or (e.weight or 10) > 0 then
 		return true
 	end
-	for _, p in { "hw_", "cn_", "aw_", "pt_", "base_" } do
+	for _, p in { "hw_", "cn_", "aw_", "pt_", "base_", "ws_" } do
 		if string.sub(e.id, 1, #p) == p then
 			return true
 		end

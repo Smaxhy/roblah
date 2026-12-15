@@ -557,6 +557,12 @@ function CombatHud:buildTracker()
 		})
 		b.Activated:Connect(function()
 			if action == "leave" then
+				-- (a cleared Gate: one press and you're out)
+				if self.gateCleared then
+					self.leaveArmed = nil
+					self:act("leave")
+					return
+				end
 				-- pulling out takes two presses: the first says what it is [17]
 				if self.leaveArmed and self.clock - self.leaveArmed < 3 then
 					self.leaveArmed = nil
@@ -578,6 +584,7 @@ function CombatHud:buildTracker()
 	self.gearBtn = button("Gear", 3, Color3.fromRGB(150, 230, 170), "bag")
 	self.backBtn = button("Back", 4, C.strokeHi, "back")
 	self.leaveBtn = button("Leave", 5, C.crimson, "leave", not wide)
+	self.leaveColor = self.leaveBtn.BackgroundColor3
 	if not wide then
 		self.leaveBtn.AnchorPoint = Vector2.new(1, 0.5)
 		self.leaveBtn.Position = UDim2.fromScale(1, 0.5)
@@ -743,7 +750,16 @@ function CombatHud:paintTracker()
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
 		end
 		local armed = self.leaveArmed and self.clock - self.leaveArmed < 3
-		self.leaveBtn.Text = if self.wide then (if armed then "AGAIN TO PULL OUT" else "PULL OUT") else (if armed then "SURE?" else "OUT")
+		-- (cleared: the button is the way home, green, one press)
+		self.gateCleared = d.state == "won"
+		if self.gateCleared then
+			self.leaveBtn.Visible = inside and d.kind ~= "duel"
+			self.leaveBtn.Text = if self.wide then "EXIT GATE" else "EXIT"
+			self.leaveBtn.BackgroundColor3 = Color3.fromRGB(46, 150, 112)
+		else
+			self.leaveBtn.Text = if self.wide then (if armed then "AGAIN TO PULL OUT" else "PULL OUT") else (if armed then "SURE?" else "OUT")
+			self.leaveBtn.BackgroundColor3 = self.leaveColor or self.leaveBtn.BackgroundColor3
+		end
 		self.tracker.Visible = true
 	else
 		local n = self.s.nearby
