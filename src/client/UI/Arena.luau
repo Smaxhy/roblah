@@ -47,12 +47,40 @@ end
 local STATUS_SFX = { burn = "burn", tremor = "tremorBurst", rupture = "pierce", bleed = "slash", sinking = "shatter", poise = "crit", charge = "crit" }
 
 local Arena = {}
+
+-- (BitLeveling) a fight in a Gate is fought in a chamber of that Gate's kind (UI/FightCine's
+-- rooms: rock, ice, fire, ruin..., the rank's rune ring, the Gate behind you), not on a street set
+local cine: any = nil
+local function fightCine(): any?
+	if cine == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("FightCine") :: any)
+		end)
+		cine = if ok and m then m else false
+	end
+	return cine or nil
+end
+local function hunterGame(): boolean
+	local ok, Theme = pcall(function()
+		return require(script.Parent.Theme)
+	end)
+	return ok and Theme.isHunter and Theme.isHunter() == true
+end
 Arena.__index = Arena
 
 local FOV = 36
 
 -- a set that suits a boss (bosses carry no scene art of their own)
 function Arena.setFor(bossId: string?, enemy): string
+	if hunterGame() then
+		local FC = fightCine()
+		if FC then
+			local ok, theme, rank, red = pcall(FC.themeOf, bossId, enemy)
+			if ok and type(theme) == "string" then
+				return string.format("gate:%s:%d:%s", theme, tonumber(rank) or 3, if red then "red" else "")
+			end
+		end
+	end
 	local id = string.lower(bossId or "")
 	local function has(s: string): boolean
 		return string.find(id, s, 1, true) ~= nil
@@ -113,7 +141,8 @@ end
 function Arena.open(ctx, layer: Instance, opts)
 	opts = opts or {}
 	local setId = opts.set or "hall"
-	local w = World3D.open(ctx, layer, { mood = opts.mood or Stage.moodFor(opts.time, setId), fov = FOV })
+	local gate = string.match(setId, "^gate:") ~= nil and fightCine() ~= nil
+	local w = World3D.open(ctx, layer, { mood = if gate then "gate" else (opts.mood or Stage.moodFor(opts.time, setId)), fov = FOV })
 	if not w then
 		return nil
 	end
@@ -129,7 +158,13 @@ function Arena.open(ctx, layer: Instance, opts)
 	world.Name = "Arena"
 	world.Parent = w.folder
 	self.world = world
-	local ok, meta = pcall(Stage.buildSet, world, setId, opts.time or "night", nil, opts.seed)
+	local ok, meta
+	if gate then
+		local theme, rank, red = string.match(setId, "^gate:([%w_]+):(%d+):(%a*)$")
+		ok, meta = pcall((fightCine() :: any).buildRoom, world, { theme = theme or "cavern", rank = tonumber(rank) or 3, red = red == "red", arena = true, seed = opts.seed })
+	else
+		ok, meta = pcall(Stage.buildSet, world, setId, opts.time or "night", nil, opts.seed)
+	end
 	self.floorY = (ok and type(meta) == "table" and meta.floorY) or 0
 	self.rect = opts.rect or { 0.02, 0.2, 0.98, 0.62 }
 	self:sync(opts.left or {}, opts.right or {})
