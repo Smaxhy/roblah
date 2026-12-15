@@ -95,7 +95,7 @@ for r = 1, 6 do
 			when = { form = form, flags = { "licensed" }, minAge = 20, minYear = 3, notFlags = NOT },
 			choices = {
 				{ label = "Fight", hint = "The Grey Wind is stronger than you. Much stronger. Losing could be the end of this life.",
-					spar = { name = "Seo Garam, the Grey Wind", strength = 1.3, class = "assassin" },
+					spar = { name = "Seo Garam, the Grey Wind", strength = 1.3, class = "assassin", live = true },
 					clash = C.monster(r, 1.35, "the Grey Wind"),
 					win = { setFlags = { "ws_rogue_on", "ws_rogue_stopped" }, chronicle = "ws_rogue_stopped", money = C.share(r, 1.0), strength = 3, willpower = 3, log = "The Grey Wind went down on one knee, then tried to run, and couldn't. The Association's van came with its lights off. You sat on the kerb and shook for an hour." },
 					lose = { vitality = C.HURT(r, 1.4), condition = "broken_ribs", setFlags = { "ws_rogue_on", "ws_rogue_scarred" }, trigger = "ws_rogue_mercy_" .. l, log = "You went down hard on the cold street, and couldn't get up.", cause = "Killed by the rogue Hunter called the Grey Wind" } },
@@ -116,7 +116,7 @@ for r = 1, 6 do
 			when = { form = form, flags = { "licensed" }, minAge = 18, minYear = 3, notFlags = NOT },
 			choices = {
 				{ label = "Go with him, and watch him", hint = "If the porter's right, it'll be you or him in the boss room. He's stronger than he looks.",
-					spar = { name = "Ryu Hyeon", strength = 1.2, class = "assassin" },
+					spar = { name = "Ryu Hyeon", strength = 1.2, class = "assassin", live = true },
 					clash = C.monster(r, 1.2, "Ryu Hyeon"),
 					win = { setFlags = { "ws_smiler_caught" }, money = C.share(r, 0.6), willpower = 2, log = "In the boss room, he stopped smiling and came at you. You were ready. The Association has three families to call now, and something to tell them." },
 					lose = { vitality = C.HURT(r, 1.2), condition = "scarred", setFlags = { "ws_smiler_hurt" }, trigger = "ws_smiler_mercy_" .. l, log = "The porter was right. In the boss room he stopped smiling, and you went down.", cause = "Killed in a Gate by the Hunter called the Smiling One" } },
@@ -135,7 +135,7 @@ for r = 1, 6 do
 			when = { form = form, flags = { "licensed" }, minAge = 22, minYear = 3, notFlags = NOT },
 			choices = {
 				{ label = "Hunt her first", hint = "She has killed A-ranks. She is stronger than you. Losing could be the end of this life.",
-					spar = { name = "Maren Holt, the Glass Needle", strength = 1.25, class = "assassin" },
+					spar = { name = "Maren Holt, the Glass Needle", strength = 1.25, class = "assassin", live = true },
 					clash = C.monster(r, 1.3, "the Glass Needle"),
 					win = { setFlags = { "ws_needle_caught" }, money = C.share(r, 0.8), agility = 3, log = "You found her on a rooftop at three in the morning, waiting for you. You were early. She wasn't ready." },
 					lose = { vitality = C.HURT(r, 1.3), condition = "broken_ribs", setFlags = { "ws_needle_hurt" }, trigger = "ws_needle_mercy_" .. l, log = "She was waiting for you, not the other way round. You went down on the roof.", cause = "Killed by the hired killer called the Glass Needle" } },

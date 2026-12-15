@@ -3318,6 +3318,7 @@ function App.start()
     if ready and live.openLoadout then row("Combat moves & magic","Q starts ready. E, R, T and G need ages 13–16 and levels 3, 5, 8 and 12.",live.openLoadout) end
     row("Settings","Sound, music and screen size.",actions.openMenu)
     row("Play together","Form a crew to invite friends to raids.",actions.openCrew)
+    row("Trade & party finder","Trade with players here, find a party, answer your rival.",function() pcall(function() require(UI:WaitForChild("Together",2)).open(partyGui,call,toast) end) end)
     if ready then
         for _,p in Players:GetPlayers() do
             if p~=player and p.Character and p.Character:GetAttribute("HunterLive") then
@@ -3691,6 +3692,17 @@ end
 		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
 		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
 			pcall(GuildUi.onPush, payload)
+		end
+		-- (guild wars, trades, parties: UI/GuildWar, UI/Together)
+		if payload.guildWar or payload.guildWarOffer then
+			pcall(function()
+				(require(UI:WaitForChild("GuildWar", 2)) :: any).onPush(partyGui, call, payload, toast)
+			end)
+		end
+		if payload.trade ~= nil or payload.tradeOffer or payload.partyAsk or payload.spotlight then
+			pcall(function()
+				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
+			end)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then

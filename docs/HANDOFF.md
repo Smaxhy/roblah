@@ -88,6 +88,8 @@ raidmode_check  chapters_check  progression_check  party_check  plugin_check  lo
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
 health_check  sprint_check  cutscene_check  player_look_check  opening_check
+health_check  sprint_check  cutscene_check  player_look_check
+npc_ai_check  guild_war_check  coop_check
 ```
 
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
@@ -1043,3 +1045,91 @@ Only Studio can confirm:
   move (offline they are placed by hand).
 - The new outfit lines on real characters, with the kit and without: capes, tabards, sashes and
   obi tails swinging with cloth physics, and limbs clear of the new pieces.
+
+## 11. NPC Hunters, smarter bosses, guild wars, playing together
+
+The owner: "improve NPCs overall, their skills, full on guild wars but properly implemented and
+if you're having a solo run the game revolves more around you and with friends as well",
+"keep working on NPCs' smartness and dungeon bosses". Tests: `npc_ai_check`, `guild_war_check`,
+`coop_check` (each about 10 s).
+
+**A turn fight always opens its screen** (`client/App.luau` openBattle): only a fight that says
+it's walked (`view.physical`) skips the turn screen. A Gate whose fight was replaced (the mod
+menu, a card, a duel) closes itself (`Dungeon.stale` / `abandon`).
+
+**NPC Hunters, both sides** (`shared/Hunter/NpcHunter.luau`, `server/HunterLive/NpcHunters.luau`):
+one profile for every NPC Hunter: class, a subclass from C up, an upgrade rolled by rank, a role
+(tank, healer, mage, rogue, ranger, fighter, summoner), its **real moveset** from
+`Hunter/NpcMoveset.pick`, numbers by rank (`NpcHunter.FOE`: an S-rank's plain blow is 160+, its
+Health asks a player of its rank for about 12 s; a guild master or a Hunter-killer 3.4x), and
+its moves turned into MonsterAI specials of their own shape (a beam a line, a nova a ring, a
+meteor marked ground, a leap, a heal, a call), all marked on the ground first.
+- Hostile ones are monster records with a Hunter's rig: `NpcHunters.spawn(spec, at, { only,
+  hurtBy, onDeath, boss })`. `only` keeps them on who they were sent against (nobody else in
+  the street is targeted, hit, or can hit them). A monster's `onLethal` (asked first in
+  `strikePlayer`) lets one leave a player standing instead of ending the life.
+- Friendly ones are Allies (`HunterLive/Allies.luau`, built on, not rewritten): real moves with
+  subclass moves, move strength drives skill damage, a mage's beam burns a line, a Beastcaller's
+  familiar bites, the ultimate waits for the right moment (`NpcHunter.ultNow`), they step out of
+  the street's marked ground (`MonsterAI.zones`, the world boss's too), and a boss remembers
+  what they deal. Dungeon Break relief comes at the break's rank (a tank and a healer first);
+  a world boss gets an Association squad of 3 at its rank that holds it (their blows count 35%
+  on it: the Hunters bring it down).
+
+**Bosses that read the fight** (`server/HunterLive/BossMind.luau`, asked by Dungeon's
+bossPattern): who to go after (phase 1 the one who hurts it most; phase 2 its family's focus:
+a swarm the healer, a caster or flier the one hanging back, a beast the weak and the lone;
+phase 3 the one nearly down; a taunt holds it; it keeps a target 4 s), which move fits (far:
+charge, chasing slams, stones; close: sweep, spin; bunched: ring, nova, slam), combos from
+phase 2 (three at A and S in phase 3), its answer to an ultimate cast at it (a brute braces,
+then is open; a beast leaps clear and charges the caster; a caster turns on the caster; once
+every 12 s), a COVER blow in rooms with pillars ("Get behind a pillar!") and a charge into a
+pillar that stuns it, and a warning 15 s before the timed enrage. Damage and timing stay the
+Dungeon's own; the existing fight tests clear the same bosses.
+
+**Guild wars** (`Games/BitLeveling/GuildWars.luau` rules, `server/HunterLive/GuildWars.luau` live,
+`client/UI/GuildWar.luau` screen and HUD, opened from Home / Guild / Guild war): a player
+guild's leader declares on a Guild Quarter NPC guild (the battle is at its tower forecourt) or
+on another player guild (its leader must accept within 60 s). Three points (glowing rings: stand
+on one to take it, a held point scores every second); the NPC guild holds all three at the start
+and sends waves of its Hunters (real moves, fighting only the guild at war), then its **guild
+master** as a boss once the war turns. A guild of one gets three NPC allies. Two player guilds
+never hurt each other (a race for the points). Nobody dies in a war: a Hunter who would fall is
+carried off the field (the rival scores). Ends: the master down, 300 points, 5 minutes, or peace
+(truce, tribute, surrender). After: every member's life gets its season score, money, standing
+(guild favour), territory and **Gate rights** (that district's licensed Gates open to you this
+season: `Guilds.access` "War rights"), a recruit or a loss, and the city's news. One war at a
+time; 10 minutes before the same rival again. The owner's player guilds (`Residences.luau`) gained
+three read-only helpers only.
+
+**Hunter-killers fought for real** (`server/HunterLive/Killers.luau`): the Grey Wind, the Smiling
+One and the Glass Needle (`spar.live` in `Events/WS_GuildWar.luau`) appear in front of you while
+you walk the city, a rank above you, 1.8x Health, after you alone. It falls: the card's win.
+You'd fall: you're left on 1 Health and the card's lose and its mercy card follow
+(`Sim:sparSettle`). Running off is a loss. In a Gate or a duel it stays the screen in turns.
+
+**Playing together and alone** (`server/Together.luau`, `client/UI/Together.luau`, menu: "Trade &
+party finder"): trading with a confirm screen (any change clears both confirms; a confirm holds
+for one version; the swap is checked again and made all at once, or not at all; weapons keep
+their levels; no trading in a fight, a Gate, a duel or a card; asks rate-limited); a party finder
+(post what you want to do, ask to join, the answer sends the crew's own invite; friends in the
+server with "go to them"); the **solo spotlight**: alone, a rival forms around you (original
+name, the class that troubles yours) and challenges you now and then (fought in the street, after
+you alone, losing never ends the life), the city's breaks are told to you by name, and a walked
+raid gone into alone (D-rank and up; not a story or practice Gate) brings a partner of your
+rank (a healer, or a tank for a healer: `Dungeon.partnerFor`). A crew walking together is told
+so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
+
+**16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
+`games/BitLeveling.project.json` (`Players.$properties.MaxPlayers = 16`, checked by
+`project_check`), and `server/init.luau` onPlayerAdded turns away a 17th ("City full (16)").
+In the Studio place, also set Game Settings > Places > Max Players to 16 when publishing.
+
+Only Studio can confirm:
+- Hostile NPC Hunters' rigs walking and swinging (MonsterAI moves them with Humanoid:MoveTo; their
+  attack lean reads the `Attacking` attribute like a monster's), and their specials' telegraphs.
+- A guild war end to end: the three rings at a tower forecourt, waves arriving, the master's
+  fight, the HUD bar and the end toast.
+- A boss's cover blow in a room with pillars, and the charge into a pillar.
+- The Hunter-killer's street fight and the card that follows it.
+- Trading between two real players (two clients in Studio's Test > Players 2).
