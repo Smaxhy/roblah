@@ -2,13 +2,13 @@
 	THE TITLE SCREEN AND MAIN MENU (client/UI/TitleMenu), CHECKED ON REAL ROBLOX INSTANCE TYPES.
 		lune run tests/title_check              (add -- shot to also write tools/ui/shots/title.json
 		                                         and menu.json for tools/gui_render/shoot.js)
-	  1. the title builds: the 3D scene (a Gate, six Hunters in class gear, drifting mana), the
-	     logo, PLAY
-	  2. PLAY opens the menu: CONTINUE (with a life), NEW LIFE, CHARACTER, SPINS, CITY (walk the city),
-	     NEWS, ENDINGS, MARKET, GUIDE, SETTINGS, and your Hunter on a podium
+	  1. the title builds: the 3D scene (a Gate, three Hunters in class gear, drifting mana), the
+	     logo (the owner's title opens straight on the menu: no PLAY to press)
+	  2. the menu: CONTINUE (with a life), NEW LIFE, CREATE, SLOTS, HUB (walk the city), and
+	     SETTINGS, ENDINGS, LEGACY, INTRO, with your Hunter on a podium
 	  3. NEW LIFE: a card per world (difficulty); the one you pick and the mode (solo, with
-	     friends) are what BEGIN starts
-	  4. every other button calls what it says (character, life creator, both spins, the city...)
+	     friends) are what CREATE MY CHARACTER starts
+	  4. every other button calls what it says (character, slots, the city, settings...)
 	  5. coming back to the menu (direct) skips the title
 	  0. (first) the loading screen (client/UI/LoadingScreen): drawn art (no images), the bar that
 	     follows its steps, the kit's step, START NOW, short tips, and it goes once it's done
@@ -436,12 +436,24 @@ local function env(hasLife, direct)
 			continue = rec("continue"), newLife = rec("newLife"), together = rec("together"), character = rec("character"),
 			lifeCreator = rec("lifeCreator"), talentSpin = rec("talentSpin"), surnameSpin = rec("surnameSpin"), walk = rec("walk"),
 			news = rec("news"), endings = rec("endings"), market = rec("market"), guide = rec("guide"), settings = rec("settings"),
+			legacy = rec("legacy"), replay = rec("replay"),
+			slots = function(slot)
+				table.insert(calls, { name = "slots", args = { slot } })
+				return { ok = true, rows = { "Han Seo-jin, 27", "Empty slot" }, active = 1 }
+			end,
 		},
 	}
 end
 local screen = I.new("ScreenGui")
 screen.Name = "Title"
-local ok, title = pcall(TitleMenu.show, wrap(screen), env(true, false))
+-- (in the game the title is shown in the life screen's column, a Frame: the owner's title reads
+-- its parent's Visible each frame, so it is given one here too)
+local column = I.new("Frame")
+column.Name = "Column"
+column.Size = roblox.UDim2.fromScale(1, 1)
+column.BackgroundTransparency = 1
+column.Parent = screen
+local ok, title = pcall(TitleMenu.show, wrap(column), env(true, false))
 check(ok, "the title builds" .. (if ok then "" else ": " .. tostring(title)))
 if not ok then
 	process.exit(1)
@@ -449,7 +461,7 @@ end
 for _, fn in renderFns do
 	fn(1 / 30)
 end
-local root = screen:FindFirstChild("BitLevelingTitle")
+local root = screen:FindFirstChild("BitLevelingTitle", true)
 local sceneVp = root and root:FindFirstChild("Scene")
 local world = sceneVp and sceneVp:FindFirstChildOfClass("WorldModel")
 local hunters, neon = 0, 0
@@ -463,7 +475,7 @@ for _, d in (world and world:GetDescendants()) or {} do
 		neon += 1
 	end
 end
-check(hunters == 6, string.format("six Hunters stand in front of the Gate (%d)", hunters))
+check(hunters == 3, string.format("three Hunters stand in front of the Gate (%d)", hunters))
 check(neon > 40, "the Gate swirls and mana drifts (neon in the scene)")
 local logo = root and root:FindFirstChild("Logo")
 local word = ""
@@ -474,7 +486,7 @@ for _, l in (logo and logo:GetChildren()) or {} do
 end
 check(word == "BITLEVELING", "the logo spells BITLEVELING")
 local play = root and root:FindFirstChild("Play")
-check(play ~= nil and play.Text == "PLAY", "a big PLAY button")
+check(play ~= nil and play.Visible == false and root:FindFirstChild("Menu") ~= nil, "the title opens straight on the menu (no PLAY to press)")
 
 local function shotOf(name)
 	if not table.find(process.args, "shot") then
@@ -502,14 +514,13 @@ local function shotOf(name)
 end
 shotOf("title")
 
--- ── 2. PLAY opens the menu ──
-check(press(play) == 1, "PLAY is pressable")
+-- ── 2. the menu ──
 for _, fn in renderFns do
 	fn(1 / 30)
 end
 local menu = root:FindFirstChild("Menu")
-check(menu ~= nil, "PLAY opens the main menu")
-local want = { "CONTINUE", "NEW LIFE", "CHARACTER", "SPINS", "CITY", "NEWS", "ENDINGS", "MARKET", "GUIDE", "SETTINGS" }
+check(menu ~= nil, "the main menu is open")
+local want = { "CONTINUE", "NEW LIFE", "CREATE", "SLOTS", "HUB", "SETTINGS", "ENDINGS", "LEGACY", "INTRO" }
 local missing = {}
 for _, w in want do
 	if not findButton(menu, w) then
@@ -528,14 +539,24 @@ local page = menu:FindFirstChild("Page")
 check(page ~= nil and findButton(page, "Normal World") ~= nil and findButton(page, "High-Danger World") ~= nil, "NEW LIFE shows a card per world")
 press(findButton(page, "High-Danger World"))
 page = menu:FindFirstChild("Page")
-press(findButton(page, "BEGIN"))
+local go = page and findButton(page, "CREATE MY CHARACTER")
+check(go ~= nil, "the page has CREATE MY CHARACTER")
+if go then
+	press(go)
+end
 local last = calls[#calls]
-check(last and last.name == "newLife" and last.args[1] == "crisis", "BEGIN starts a life in the world you picked (High-Danger)")
-press(findButton(page, "WITH FRIENDS"))
+check(last and last.name == "newLife" and last.args[1] == "crisis", "CREATE MY CHARACTER starts a life in the world you picked (High-Danger)")
+local friends = page and findButton(page, "WITH FRIENDS")
+if friends then
+	press(friends)
+end
 page = menu:FindFirstChild("Page")
-press(findButton(page, "BEGIN"))
+go = page and findButton(page, "CREATE MY CHARACTER")
+if go then
+	press(go)
+end
 last = calls[#calls]
-check(last and last.name == "together" and last.args[1] == "crisis", "with friends, BEGIN opens the lobby in that world")
+check(last and last.name == "together" and last.args[1] == "crisis", "with friends, CREATE MY CHARACTER opens the lobby in that world")
 shotOf("menu")
 
 -- ── 4. everything else ──
@@ -547,19 +568,28 @@ local function did(name)
 	end
 	return false
 end
-press(findButton(menu, "CONTINUE"))
-press(findButton(menu, "CITY"))
-for _, w in { "NEWS", "ENDINGS", "MARKET", "GUIDE", "SETTINGS" } do
-	press(findButton(menu, w))
+local function pressIf(root, text)
+	local b = root and findButton(root, text)
+	if b then
+		press(b)
+	end
+	return b ~= nil
 end
-press(findButton(menu, "CHARACTER"))
-press(findButton(menu:FindFirstChild("Page"), "Hunter Look"))
-press(findButton(menu:FindFirstChild("Page"), "Life & Class"))
-press(findButton(menu, "SPINS"))
-press(findButton(menu:FindFirstChild("Page"), "Talent Spin"))
-press(findButton(menu:FindFirstChild("Page"), "Family Name Spin"))
+-- (by the tiles' names: "CREATE" is also in the new life page's CREATE MY CHARACTER)
+for _, w in { "Tile_CONTINUE", "Tile_HUB", "Tile_CREATE", "More_SETTINGS", "More_ENDINGS", "More_LEGACY", "More_INTRO" } do
+	local b = menu:FindFirstChild(w, true)
+	if b then
+		press(b)
+	end
+end
+pressIf(menu, "SLOTS")
+local slotPage = menu:FindFirstChild("Page")
+check(slotPage ~= nil and findButton(slotPage, "Slot 1") ~= nil and findButton(slotPage, "Slot 2") ~= nil, "SLOTS lists your character slots")
+pressIf(slotPage, "Slot 2")
+local lastSlot = calls[#calls]
+check(lastSlot and lastSlot.name == "slots" and lastSlot.args[1] == 2, "picking a slot asks for that slot")
 local notCalled = {}
-for _, n in { "continue", "walk", "news", "endings", "market", "guide", "settings", "character", "lifeCreator", "talentSpin", "surnameSpin" } do
+for _, n in { "continue", "walk", "character", "settings", "endings", "legacy", "replay", "slots" } do
 	if not did(n) then
 		table.insert(notCalled, n)
 	end
@@ -569,8 +599,13 @@ check(#notCalled == 0, "every button does what it says" .. (if #notCalled > 0 th
 -- ── 5. back to the menu: no title ──
 title.destroy()
 local screen2 = I.new("ScreenGui")
-local ok2, t2 = pcall(TitleMenu.show, wrap(screen2), env(false, true))
-local root2 = screen2:FindFirstChild("BitLevelingTitle")
+local column2 = I.new("Frame")
+column2.Name = "Column"
+column2.Size = roblox.UDim2.fromScale(1, 1)
+column2.BackgroundTransparency = 1
+column2.Parent = screen2
+local ok2, t2 = pcall(TitleMenu.show, wrap(column2), env(false, true))
+local root2 = screen2:FindFirstChild("BitLevelingTitle", true)
 check(ok2 and root2 and root2:FindFirstChild("Menu") ~= nil and (root2:FindFirstChild("Menu") :: any):FindFirstChild("Page") ~= nil, "coming back goes straight to the menu (a new life's page open when there's no life)")
 check(findButton(root2:FindFirstChild("Menu"), "CONTINUE") == nil, "no CONTINUE without a life")
 local _ = t2
@@ -578,4 +613,4 @@ local _ = t2
 if failures > 0 then
 	process.exit(1)
 end
-print("\nThe title opens on PLAY, and the menu does what it says.")
+print("\nThe title opens on the menu, and the menu does what it says.")
