@@ -280,7 +280,14 @@ function Progress.install(L: any): any
 		if ch and ch:GetAttribute("HunterLive") then
 			local st = stateOf(session)
 			local title = titleName(st)
-			ch:SetAttribute("HunterLevel", (Progression.levelOf(st.xp)))
+            local spec=nil
+            for _,id in st.alloc[classKeyOf(session)] or {} do
+                local n=Progression.nodes[id]
+                if n and n.subclass then spec=n.name end
+            end
+            ch:SetAttribute("HunterSubclass",spec)
+            if spec then title=if title then spec.." · "..title else spec end
+            ch:SetAttribute("HunterLevel", (Progression.levelOf(st.xp)))
 			ch:SetAttribute("HunterTitle", title)
 			local hum = ch:FindFirstChildOfClass("Humanoid")
 			if hum then

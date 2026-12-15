@@ -699,6 +699,26 @@ local function soften(e: any)
 		end
 	end
 end
+-- New talents use the same tier roll, softening, and descriptions as the originals.
+for i,row in {
+    {"fighter","strength",{"Split Knuckle","Ring Footwork","Copper Fist","Breaker Stance","Lion Rhythm","Atlas Reborn"}},
+    {"mage","intelligence",{"Chalk Circle","Quiet Formula","Glass Sigil","Ley Reader","Star Script","Infinite Codex"}},
+    {"assassin","strength",{"Soft Soles","Hidden Edge","Night Runner","Dusk Reversal","Hollow Step","Eclipse Walker"}},
+    {"tanker","strength",{"Sure Footing","Shield Brace","Iron Anchor","Citadel Heart","Granite Oath","Last Rampart"}},
+    {"ranger","intelligence",{"Trail Sense","Wind Reader","Far Focus","Cloud Piercer","Comet Sight","Horizon Splitter"}},
+    {"healer","intelligence",{"Calm Pulse","Field Medic","Silver Thread","Dawn Chorus","Lotus Covenant","Second Sunrise"}},
+} do
+    for j,title in row[3] do
+        local mods:any={growth={[row[2]]=1.06+j*.045}}
+        if i==1 then mods.fight={base=math.ceil(j*.65)}
+        elseif i==2 then mods.clash={intelligence={coinPower=math.ceil(j*.45)}}
+        elseif i==3 then mods.heads=j+1
+        elseif i==4 then mods.toughness=1-j*.04
+        elseif i==5 then mods.heads=math.ceil(j*.7) mods.fight={base=math.ceil(j*.45)}
+        else mods.yearly={vitality=j+1,sanity=math.ceil(j*.45)} end
+        table.insert(T[TIER_ORDER[j]],{title,row[1],mods})
+    end
+end
 for _, tier in TIER_ORDER do
 	for _, t in T[tier] do
 		local id = "tal_" .. slug(t[1])

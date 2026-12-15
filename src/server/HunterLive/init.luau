@@ -279,10 +279,6 @@ function HunterLive.install(S)
 	crystals.Name = "Crystals"
 	crystals.Parent = world
 
-	-- a mana crystal where something fell (canon: monsters carry them); now and then a weapon
-	-- (group: dungeonId, the Gate it fell in, makes it everyone's own there: Dungeon.claimDrop)
-	-- (a crystal shows its grade: bigger and brighter the higher the monster's rank, in the
-	-- rank's colour; the prompt names it. A weapon cache glows gold and says its grade too.)
 	local CRYSTAL_LOOK = {
 		{ size = 0.8, color = Color3.fromRGB(196, 214, 230) }, -- E: pale
 		{ size = 0.95, color = Color3.fromRGB(120, 220, 150) }, -- D: green
@@ -291,10 +287,9 @@ function HunterLive.install(S)
 		{ size = 1.45, color = Color3.fromRGB(255, 190, 80) }, -- A: gold
 		{ size = 1.7, color = Color3.fromRGB(255, 96, 96) }, -- S: red
 	}
-	local CACHE_ODDS = { base = 0.05, perRank = 0.015 } -- a weapon cache beside a crystal: E 6.5%, S 14%
-	-- (kind: what died; a kind of the newer families leaves its trophy with the crystal, an
-	-- antler or a shell, that sells for more: Hunter/MonsterKin.TROPHY)
-	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?, kind: string?)
+	-- a mana crystal where something fell (canon: monsters carry them); now and then a weapon
+	-- (group: dungeonId, the Gate it fell in, makes it everyone's own there: Dungeon.claimDrop)
+	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?, enchanted: boolean?, forceCase: boolean?)
 		local y = floorY or 0
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
 		local look = CRYSTAL_LOOK[r]
@@ -302,10 +297,29 @@ function HunterLive.install(S)
 		c.Name = "ManaCrystal"
 		c.Anchored = true
 		c.CanCollide = false
-		c.Size = Vector3.new(0.8, 1.4, 0.8) * look.size
-		c.Material = Enum.Material.Neon
-		c.Color = look.color
-		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 0.7 + 0.7 * look.size, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
+		c.Size = Vector3.new(0.8, 1.4, 0.8)
+		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
+        c.Color = if enchanted then Color3.fromRGB(255,192,87) else Color3.fromRGB(97,185,218)
+        if enchanted then
+         local spark=Instance.new("Sparkles")
+         spark.SparkleColor=c.Color
+         spark.Parent=c
+        end
+		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
+        c.Transparency=.85
+        for i=-1,1 do
+            local cf=c.CFrame*CFrame.new(i*.38,-math.abs(i)*.27,0)*CFrame.Angles(0,0,-i*.45)
+            for side=-1,1,2 do
+                local facet=Instance.new("WedgePart")
+                facet.Name="Prism"
+                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)
+                facet.CFrame=cf*CFrame.new(0,0,side*.21)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
+                facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
+                facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.Glass
+                facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
+                facet.Parent=c
+            end
+        end
 		c:SetAttribute("Rank", rank)
 		c:SetAttribute("Expires", os.clock() + 90)
 		c:SetAttribute("Dungeon", dungeonId) -- (group)
@@ -316,29 +330,13 @@ function HunterLive.install(S)
 		glow.Parent = c
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
-		prompt.ObjectText = HW.rankLetter(r) .. "-rank mana crystal"
-		local trophy = kind and Npcs.Monsters.trophyOf and Npcs.Monsters.trophyOf(kind)
-		if trophy then
-			c:SetAttribute("Trophy", trophy.name)
-			c:SetAttribute("TrophyPay", trophy.pay)
-			prompt.ObjectText = HW.rankLetter(r) .. "-rank crystal and " .. trophy.name
-			-- (the trophy lies at the crystal's foot)
-			local bit = Instance.new("Part")
-			bit.Name = "Trophy"
-			bit.Anchored = true
-			bit.CanCollide = false
-			bit.CanQuery = false
-			bit.Size = Vector3.new(0.7, 0.35, 0.5) * look.size
-			bit.Material = Enum.Material.SmoothPlastic
-			bit.Color = trophy.color
-			bit.CFrame = CFrame.new(Vector3.new(pos.X + 0.9, y + 0.2, pos.Z + 0.4)) * CFrame.Angles(0, math.rad(30), 0)
-			bit.Parent = c
-		end
-		prompt.HoldDuration = 0.4
+		prompt.ObjectText = HW.rankLetter(math.clamp(rank,1,6)).." • Mana crystal"
+        prompt.RequiresLineOfSight=false
+		prompt.HoldDuration = 0.15
 		prompt.MaxActivationDistance = 8
 		prompt.Parent = c
 		c.Parent = crystals
-		if math.random() < CACHE_ODDS.base + r * CACHE_ODDS.perRank then
+        if forceCase or math.random() < (if enchanted then .38 else .17) then
 			local box = Instance.new("Part")
 			box.Name = "WeaponCache"
 			box.Anchored = true
@@ -347,6 +345,19 @@ function HunterLive.install(S)
 			box.Material = Enum.Material.Metal
 			box.Color = Color3.fromRGB(70, 60, 50)
 			box.CFrame = CFrame.new(Vector3.new(pos.X + 2, y + 1.2, pos.Z))
+            box.Color=Color3.fromRGB(21,32,55)
+            local function trim(size,x,y,z,glow)
+                local t=Instance.new("Part")
+                t.Size=size t.CFrame=box.CFrame*CFrame.new(x,y,z)
+                t.Anchored=true t.CanCollide=false t.CanTouch=false t.CanQuery=false
+                t.Material=if glow then Enum.Material.Neon else Enum.Material.Metal
+                t.Color=if glow then Color3.fromRGB(255,182,65) else Color3.fromRGB(161,117,63)
+                t.Parent=box
+            end
+            trim(Vector3.new(1.69,.13,1.08),0,.41,0,false)
+            for _,x in {-.57,.57} do trim(Vector3.new(.14,1.04,1.12),x,0,0,false) end
+            trim(Vector3.new(1.63,.045,1.03),0,.2,0,true)
+            trim(Vector3.new(.27,.29,.12),0,.12,-.55,true)
 			box:SetAttribute("Rank", rank)
 			box:SetAttribute("Weapon", true)
 			box:SetAttribute("Expires", os.clock() + 120)
@@ -357,10 +368,15 @@ function HunterLive.install(S)
 			glow.Parent = box
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Open"
-			pp.ObjectText = "Weapon cache (" .. HW.rankLetter(r) .. "-rank)"
+            pp.KeyboardKeyCode=Enum.KeyCode.F
+            pp.GamepadKeyCode=Enum.KeyCode.ButtonY
+            pp.Exclusivity=Enum.ProximityPromptExclusivity.OnePerButton
+            pp.UIOffset=Vector2.new(0,-75)
+			pp.ObjectText = "Weapon cache"
 			pp.HoldDuration = 0.8
 			pp.MaxActivationDistance = 8
 			pp.Parent = box
+            pp.RequiresLineOfSight=false
 			box.Parent = crystals
 		end
 		return c
@@ -368,33 +384,11 @@ function HunterLive.install(S)
 
 	-- ── hair accessories (Roblox's own, loaded once, kept for previews) ──
 	local loading = {}
-	local function ensureHair(id: number): Instance?
-		if type(id) ~= "number" or id <= 0 or not Looks.find("HAIR", id) then
-			return nil
-		end
-		local have = hairCache:FindFirstChild(tostring(id))
-		if have then
-			return have
-		end
-		if loading[id] then
-			return nil
-		end
-		loading[id] = true
-		local ok, model = pcall(function()
-			return InsertService:LoadAsset(id)
-		end)
-		loading[id] = nil
-		if not ok or not model then
-			return nil
-		end
-		local acc = model:FindFirstChildWhichIsA("Accessory", true)
-		if acc then
-			acc.Name = tostring(id)
-			acc.Parent = hairCache
-		end
-		model:Destroy()
-		return acc
-	end
+    local failedHair={}
+    local function ensureHair(_id: any): Instance?
+        -- R6Rig resolves saved catalog ids to sculpted styles locally.
+        return nil
+    end
 
 	-- ── the player's R6 look (saved with their profile) ──
 	-- (a new character starts in a basic outfit, Hunter/Wardrobe: a simple mix for their class, or
@@ -556,8 +550,16 @@ function HunterLive.install(S)
 		end
 		return n
 	end
-	local function traitSet(life: any): { [string]: boolean }
-		local set = {}
+	local Progression=require(hunter:WaitForChild("Progression"))
+ local function traitSet(life: any,session:any): { [string]: boolean }
+  local set = {["@levelGate"]=true}
+  local st=session.profile.Data.hlProg
+  local level=Progression.levelOf(st and st.xp or 0)
+  -- A new life keeps account XP, but grows into the later slots.
+  local age=tonumber(life and life.age) or 0
+  level=math.min(level, if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99)
+  set["@age"..age]=true
+  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
@@ -566,7 +568,7 @@ function HunterLive.install(S)
 	-- the bar: what the player picked (saved with the profile), or the best unlocked per slot
 	local function barOf(session: any, life: any, class: string?): { [string]: string }
 		local saved = session and type(session.profile.Data.hlBar) == "table" and session.profile.Data.hlBar or nil
-		return Abilities.resolveBar(class, saved, traitSet(life), rankOf(session), familyOf(life))
+		return Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
@@ -596,7 +598,7 @@ function HunterLive.install(S)
 		if not life or not class or rank <= 0 then
 			return { class = nil, rank = rank, slots = {}, unlocked = {}, locked = {} }
 		end
-		local set = traitSet(life)
+		local set = traitSet(life, session)
 		local family = familyOf(life)
 		local unlocked, locked = {}, {}
 		for _, ab in Abilities.forClass(class) do
@@ -660,7 +662,8 @@ function HunterLive.install(S)
 		local max, regen = Abilities.manaPool(math.max(1, rankOf(session)), 0, 0)
 		if life then
 			local pool = HW.mana(sim, life)
-			max, regen = pool.max, pool.regen
+			max, regen = pool.max + math.floor(math.max(0,life.stats.intelligence or 0)*.5), pool.regen
+        if life.flags.raidPath=="Arcanist" then max+=15+math.floor(math.clamp(life.stats.intelligence or 0,0,100)*.3) end
 		end
 		if Prog then
 			max, regen = Prog.mana(session, max, regen)
@@ -774,7 +777,7 @@ function HunterLive.install(S)
 
 	local function snapshot(inc: any): any
 		return {
-			id = inc.id, rank = inc.readRank, trueRank = inc.rank, kind = inc.kind, stage = inc.stage,
+			id = inc.id, rank = inc.readRank, trueRank = inc.rank, kind = if inc.kind=="double" or (inc.kind=="red" and not inc.red) then "raid" else inc.kind, stage = inc.stage,
 			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true, theme = inc.dungeon,
 			broke = inc.breakOut == true, closing = inc.closing == true, sealed = inc.sealed == true,
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
@@ -889,6 +892,7 @@ function HunterLive.install(S)
 		return COMPASS[i + 1]
 	end
 
+    local recentWorlds={}
 	local function spawnIncident(force: any?)
 		local modeId, mode = worldMode()
 		local site = force and force.site
@@ -913,6 +917,25 @@ function HunterLive.install(S)
 		end
 		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind })
 		inc.placeName = site.label
+        local types=cfg.dungeons
+        if types and inc.dungeon then
+            local pool=recentWorlds[inc.rank] or {}
+            recentWorlds[inc.rank]=pool
+            if table.find(pool,inc.dungeon) then
+                for attempt=1,10 do
+                    local alt=types.pick(inc,function() return math.random() end)
+                    if alt and not table.find(pool,alt) then
+                        local def=types.byId[alt]
+                        inc.dungeon=alt
+                        inc.env=def.kind or inc.env
+                        inc.monster=def.foes or inc.monster
+                        break
+                    end
+                end
+            end
+            table.insert(pool,inc.dungeon)
+            if #pool>4 then table.remove(pool,1) end
+        end
 		HW.lifecycle(live, inc, { mode = mode, breakDays = cfg.breakDays, capacity = HW.capacityFor(cfg, mode, cityDistrict, #incidents * 2) })
 		serial += 1
 		inc.id = serial
@@ -966,8 +989,8 @@ function HunterLive.install(S)
 			discovered = if inc.unseen then nil else found + 2,
 			police = if inc.unseen then nil else found + 10,
 			assoc = if inc.unseen then nil else found + 18,
-			raid = if inc.raidDay and not inc.late then found + 30 else nil,
-			breakAt = if inc.broke then math.min(70, (inc.breakDays or 7) * DAY) + (if inc.unseen then 0 else found) else nil,
+			raid = if inc.raidDay and not inc.late then found + 80 else nil,
+			breakAt = if inc.broke then 54 + math.min(85, (inc.breakDays or 7) * DAY) + (if inc.unseen then 0 else found) else nil,
 		}
 		table.insert(incidents, inc)
 		local rw = HW.rankWord(inc.readRank)
@@ -1092,15 +1115,8 @@ function HunterLive.install(S)
 				fx("enter", { id = inc.id, at = { r.model.PrimaryPart.Position.X, r.model.PrimaryPart.Position.Y, r.model.PrimaryPart.Position.Z } })
 				r.model.Parent = nil
 			end
-			if inc.kind == "red" then
-				inc.red = true
-				inc.sealed = true
-				stage(inc, "active", says(inc, "red"))
-				fx("redGate", { id = inc.id })
-				lifeNews(inc, string.format("LIVE: A Red Gate at %s. The raid is sealed inside.", inc.label), "strange")
-				toastAll(string.format("The Gate at %s has turned red.", inc.label))
-			end
-			inc.resolveAt = t + (if inc.kind == "red" then 70 elseif inc.kind == "double" then 55 else 40)
+            -- NPC dispatch does not reveal the player's Gate type.
+			inc.resolveAt = t + (if inc.kind == "red" then 70 elseif inc.kind == "double" then 55 else 62)
 		end
 		-- inside: cleared (or the red/double story ends)
 		if inc.resolveAt and t >= inc.resolveAt and not inc.resolved and not inc.broke then
@@ -1141,6 +1157,7 @@ function HunterLive.install(S)
 				table.insert(inc.monsters, m)
 			end
 			inc.monstersLeft = count
+            inc.collapseAt=t+26
 			stage(inc, "escalated", says(inc, "break"))
 			fx("break", { id = inc.id })
 			fx("siren", { id = inc.id, on = true })
@@ -1179,7 +1196,7 @@ function HunterLive.install(S)
 					local pos = m.model.PrimaryPart and m.model.PrimaryPart.Position
 					if pos then
 						fx("kill", { at = { pos.X, pos.Y, pos.Z }, rank = m.rank, kind = m.kind })
-						dropCrystal(pos, m.rank, nil, nil, m.kind)
+                        if math.random()<.1 then dropCrystal(pos,m.rank) end
 					end
 					task.delay(0.6, function()
 						Npcs.removeMonster(m)
@@ -1189,6 +1206,16 @@ function HunterLive.install(S)
 				end
 			end
 			inc.monstersLeft = alive
+            if inc.collapseAt and t>=inc.collapseAt and alive>=2 then
+                local severe=inc.outcome=="zone_lost" or inc.outcome=="break_spread" or inc.rank>=5 or alive>=5
+                if severe and (inc.ruins or 0)<(if inc.outcome=="zone_lost" then 3 else 1) then
+                    inc.collapseAt=t+32
+                    if Map.collapseNear(inc.ground or inc.pos,90+inc.rank*20) then
+                        inc.ruins=(inc.ruins or 0)+1
+                        toastAll("A building fell near "..tostring(inc.label)..". Repairs are underway.",true)
+                    end
+                end
+            end
 			-- (city events: an event's break is over when the event says so)
 			if ((alive == 0 and inc.relief) or t >= (inc.breakEnd or math.huge)) and not (Ev and Ev.holdsBreak(inc, t)) then
 				for _, m in table.clone(inc.monsters) do
@@ -1311,7 +1338,7 @@ function HunterLive.install(S)
 	local function gearKeyOf(session: any): string
 		local life = lifeOf(session)
 		local gear = life and life.gear
-		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(gear and gear.ride) }, "|")
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)) }, "|")
 	end
 	-- (a ride: how much faster the life's bike, car or helicopter takes it round the walked city,
 	-- Games/BitLeveling/Gear citySpeed; never in a Gate or the sparring hall)
@@ -1331,17 +1358,19 @@ function HunterLive.install(S)
 		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride
 	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
-		-- (a new body is never at home: the inside it stood in goes)
-		if HomesApi then
-			pcall(HomesApi.forget, player)
-		end
+		if not session.openingFinished then return nil end
 		local old = player.Character
-		if old then
-			old:Destroy()
-		end
 		-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it
 		-- earned on top of it, built as every viewport builds it (Hunter/OneLook)
 		local life = lifeOf(session)
+        if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
+            local base=({fighter="jr_licence_blade",mage="apprentice_wand",assassin="alley_twins",ranger="hunting_bow",tanker="riot_shield",healer="field_lantern"})[classOf(life)]
+            if base then
+                local id=HW.weapons().gearId(base,1,false)
+                if life.gear and life.gear.weapon then life.flags.classKitIssued=true
+                elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
+            end
+        end
 		local look = if life and type(life.r6) == "table" then life.r6 else lookOf(session)
 		local hair = nil
 		local tpl = ensureHair(look.hair)
@@ -1370,11 +1399,13 @@ function HunterLive.install(S)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		hum.MaxHealth = math.floor(RANK_HP[prank] * enchantsOf(life).hp * (1 + (bl.hp or 0)) + 0.5)
-		hum.Health = hum.MaxHealth
-		-- (the Gates and the sparring hall are built far below the streets: no ride in there)
-		local inCity = at == nil or at.Position.Y > -400
-		hum.WalkSpeed = citySpeedOf(session, life, not inCity)
-		model:SetAttribute("Ride", if inCity then select(2, rideSpeedOf(life)) else nil)
+        if life.flags.raidPath=="Vanguard" then hum.MaxHealth*=1.1+math.clamp(life.stats.strength or 0,0,100)/1000 end
+        local ratio=math.clamp((life.stats[sim.vital] or sim:maxHealthOf(life))/math.max(1,sim:maxHealthOf(life)),.01,1)
+        local priorHum=old and old:FindFirstChildOfClass("Humanoid")
+        if walking[player] and priorHum and priorHum.Health>0 then ratio=math.min(ratio,priorHum.Health/math.max(1,priorHum.MaxHealth)) end
+        hum.Health=math.max(1,hum.MaxHealth*ratio)
+        hum.WalkSpeed=RANK_SPEED[prank]*(1+(bl.speed or 0)+math.clamp((life.stats.agility or 0)/330,0,.45))
+        if life.flags.raidPath=="Scout" then hum.WalkSpeed*=1.08+math.clamp(life.stats.agility or 0,0,100)/1000 end
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
@@ -1391,59 +1422,47 @@ function HunterLive.install(S)
 			-- (into a dungeon: where its way in is, facing in)
 			model:PivotTo(at)
 		else
-			local spot = Map.spawns[math.random(1, math.max(1, #Map.spawns))] or Vector3.new(0, 4, 0)
-			model:PivotTo(CFrame.new(spot + Vector3.new(math.random(-6, 6), 1, math.random(-6, 6))))
-		end
-		model.Parent = Workspace
-		player.Character = model
+            local spot=Map.home or Map.spawns[1] or Vector3.new(0,4,0)
+            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,2) end
+            local p=spot+Vector3.new(0,.35,(player.UserId%3-1)*1.6)
+            model:PivotTo(CFrame.lookAt(p,p+Vector3.xAxis))
+        end
+        if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
+        model.Parent = Workspace
+        player.Character = model
+        if old and old~=model then old:Destroy() end
 		pcall(function()
 			(model.PrimaryPart :: BasePart):SetNetworkOwner(player)
 		end)
 		hum.Died:Connect(function()
-			-- (inside a dungeon, falling is the dungeon's business: no street, no paramedics)
+            if player.Character~=model or not walking[player] or life~=lifeOf(session) or not life.alive then return end
 			if D and D.onDown(player) then
 				return
 			end
-			if Ar and Ar.onDown(player) then
-				return
-			end
-			if Prog then
-				Prog.down(player)
-			end
-			-- (a fall in a fight: the life ends, through the life's own death; its record says how,
-			-- what it cost and what carries on: Engine/HunterWorld.fellInFight)
-			local hurt = lastHurt[player]
-			lastHurt[player] = nil
-			if hurt and os.clock() - hurt.t <= FELL_WINDOW and fell then
-				local life = lifeOf(session)
-				if life and life.alive then
-					local where = tostring(model:GetAttribute("LastHitAt") or hurt.at or "the street")
-					local report = sim.newReport()
-					HW.fellInFight(sim, life, report, { rank = hurt.rank, where = where })
-					pcall(HW.addHistory, life, { kind = "break", rank = hurt.rank or 1, place = where, role = "fell", live = true, alive = false })
-					fell(player, session, report, "city")
-					return
-				end
-			end
-			-- (no blow did it: a reset, a fall out of the world. Not a death, but not free: you
-			-- black out and wake at a clinic, and pay its bill. KNOCKED OUT says so.)
-			local life0 = lifeOf(session)
-			local bill, line = 0, ""
-			if life0 and life0.alive and walking[player] then
-				local report = sim.newReport()
-				local okKo, b, l = pcall(HW.knockedOut, sim, life0, report)
-				if okKo then
-					bill, line = b, l
-					local res = S.lifeResponse(session, report)
-					S.pushTo(player, res)
-				end
-				event:FireClient(player, { fx = "fell", kind = "knockout", hold = KNOCKOUT_HOLD, where = "city", bill = bill, line = line, name = life0.first, age = life0.age })
-			end
-			task.delay(KNOCKOUT_HOLD, function()
-				if walking[player] and player.Parent then
-					spawnCharacter(player, session)
-				end
-			end)
+            if Ar then Ar.onDown(player) end
+			if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then return end
+            local report = sim.newReport()
+            -- (the record says how it happened out here, and what it costs: Engine/HunterWorld)
+            local where = tostring(model:GetAttribute("LastHitAt") or "the street")
+            if HW and HW.fellInFight then
+                pcall(HW.fellInFight, sim, life, report, { where = where, cause = "Fell in the city at age "..tostring(life.age) })
+            end
+            if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
+            if Prog then pcall(Prog.down,player) end
+            -- (YOU DIED on screen, then out of the city and the life's own end: `fell` above)
+            if fell then
+                fell(player, session, report, "city")
+                return
+            end
+            walking[player], gearKey[player] = nil,nil
+            event:FireClient(player,{walk=false})
+            local response = S.lifeResponse(session,report)
+            response.applyAll = true
+            response.toast = "Life ended • Start a new life."
+            S.pushTo(player,response)
+            task.delay(2,function()
+                if player.Character == model then player.Character=nil model:Destroy() end
+            end)
 		end)
 		-- (the stars' Health and pace, the life's titles, the record to the client)
 		if Prog then
@@ -1453,19 +1472,23 @@ function HunterLive.install(S)
 		-- the sparring hall; they're asked, and it's theirs to accept. The owner's own client hides it.)
 		do
 			local root0 = model:FindFirstChild("HumanoidRootPart")
-			if root0 then
+			if root0 and not at then
 				local prompt = Instance.new("ProximityPrompt")
 				prompt.Name = "DuelPrompt"
+				prompt.Enabled = false
+				prompt:SetAttribute("OwnerUserId", player.UserId)
 				prompt.ActionText = "Challenge to a duel"
 				prompt.ObjectText = player.DisplayName
 				prompt.HoldDuration = 0.8
-				prompt.MaxActivationDistance = 10
-				prompt.RequiresLineOfSight = false
+				prompt.MaxActivationDistance = 7
+				prompt.RequiresLineOfSight = true
 				prompt.KeyboardKeyCode = Enum.KeyCode.V
 				prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 				prompt.Parent = root0
 				prompt.Triggered:Connect(function(from: Player)
-					if from == player or not walking[from] or not walking[player] or not S.Duels then
+					local other=from.Character and from.Character:FindFirstChild("HumanoidRootPart")
+     if not other or (other.Position-root0.Position).Magnitude>9 then return end
+     if from == player or not walking[from] or not walking[player] or not S.Duels then
 						return
 					end
 					-- (not from inside a Gate or the hall)
@@ -1480,9 +1503,12 @@ function HunterLive.install(S)
 			end
 		end
 		-- (what a Hunter carries from one body to the next: their dodges and the dungeon they are in)
-		local before = walking[player]
+		model:GetAttributeChangedSignal("HunterLevel"):Connect(function()
+   if player.Character==model then setBarAttributes(model,session,life,classOf(life)) end
+  end)
+  local before = walking[player]
 		local dodgeMax = 2 + math.floor(bl.dodge or 0)
-		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
+		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
 		model:SetAttribute("Combo", 0)
@@ -1519,8 +1545,9 @@ function HunterLive.install(S)
 				setBarAttributes(ch, session, life, cls)
 			end
 			local Weapons = HW.weapons()
-			pcall(function()
-				local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
+   pcall(function()
+    if string.split(was,"|")[1]==string.split(key,"|")[1] or (walking[player] and walking[player].sheathed) then return end
+    local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 				if base then
 					WeaponModels.attach(ch, base, stars, shiny)
 					if list and #list > 0 then
@@ -1637,7 +1664,7 @@ function HunterLive.install(S)
 			f = math.min(f, 0.45)
 		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
-		h.WalkSpeed = w.baseSpeed * f
+        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then 1.48 else 1)*(if (w.boostEnd or 0)>os.clock() then w.boost else 1)
 	end
 	local function showStatus(player: Player)
 		local w = walking[player]
@@ -1655,6 +1682,13 @@ function HunterLive.install(S)
 		table.sort(list)
 		ch:SetAttribute("Status", if #list > 0 then table.concat(list, ",") else nil)
 	end
+    local function combat(p)
+        local w=walking[p]
+        if w and p.Character then
+            w.lastDamage=os.clock()
+            p.Character:SetAttribute("CombatUntil",workspace:GetServerTimeNow()+8)
+        end
+    end
 	local function applyStatus(player: Player, kind: string?, hit: number)
 		local def = kind and STATUS[kind]
 		local w = walking[player]
@@ -1698,6 +1732,7 @@ function HunterLive.install(S)
 						changed = true
 					elseif st.dps > 0 and h and h.Health > 1 then
 						local d = math.min(st.dps * 0.25, h.Health - 1)
+                        combat(player)
 						h:TakeDamage(d)
 						if D then
 							D.took(player, d)
@@ -1730,6 +1765,7 @@ function HunterLive.install(S)
 	-- (buffs: a ward on a perfect dodge, set up with the weapon buffs further down)
 	local onPerfectDodge: ((Player, number) -> ())? = nil
 	local function strikePlayer(m: any, victim: Player, amount: number): number
+		if not S.sessions[victim] or not S.sessions[victim].openingFinished then return 0 end
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1793,15 +1829,19 @@ function HunterLive.install(S)
 		if D and D.shieldCarried then
 			amount = D.shieldCarried(victim, amount, h.MaxHealth)
 		end
-		-- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
+		-- Leave time to react even when a whole room swings together.
+        if w and m and not m.player then
+            if now - (w.lastMonsterHit or -10) < 0.48 then return 0 end
+            if amount > 0 then w.lastMonsterHit = now end
+            amount = math.min(amount, math.ceil(h.MaxHealth * (if rankOf(S.sessions[victim]) <= 1 then 0.25 else 0.42)))
+        end
+        -- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
 			return 0
 		end
-		if amount > 0 then
-			lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, at = ch:GetAttribute("LastHitAt") }
-		end
-		h:TakeDamage(amount)
+        if amount>0 then combat(victim) end
+        h:TakeDamage(amount)
 		if D then
 			D.took(victim, amount)
 		end
@@ -2011,8 +2051,9 @@ function HunterLive.install(S)
 	-- how far a dash or blink can go before a wall
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	local function clearDistance(from: Vector3, dir: Vector3, dist: number): number
+	local function clearDistance(from: Vector3, dir: Vector3, dist: number, targetModel: Model?): number
 		local skip: { Instance } = { crystals }
+        if targetModel then table.insert(skip,targetModel) end
 		if Npcs.folder then
 			table.insert(skip, Npcs.folder)
 		end
@@ -2080,6 +2121,24 @@ function HunterLive.install(S)
 				return soaked == true
 			end
 		end
+        if life then
+            for p,w in walking do
+                if S.sessions[p] and lifeOf(S.sessions[p])==life then
+                    combat(p)
+                    local path=life.flags.raidPath
+                    if path and not proc and os.clock()>=(w.nextPath or 0) and m.model and m.model.PrimaryPart then
+                        local mastery=math.min(5,math.floor((life.flags["wins"..path] or 0)/3))
+                        w.nextPath=os.clock()+9-mastery*.6
+                        local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+                        if path=="Vanguard" and hum then hum.Health=math.min(hum.MaxHealth,hum.Health+hum.MaxHealth*.05)
+                        elseif path=="Scout" then w.dodges=math.min(w.dodgeMax,w.dodges+1) p.Character:SetAttribute("Dodges",w.dodges)
+                        elseif path=="Arcanist" then amount*=1.6 end
+                        event:FireClient(p,{pathFx=path,point=m.model.PrimaryPart.Position})
+                    end
+                    break
+                end
+            end
+        end
 		m.hum:TakeDamage(amount)
 		-- (enchants: Leech, a little Health back for the one who struck, at most 2% of theirs a blow)
 		if en.leech > 0 and life then
@@ -2277,11 +2336,14 @@ function HunterLive.install(S)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if buff.speed and hum then
+            hum:SetAttribute("SpeedBuff",buff.speed)
 			b.speedUntil = now + seconds
-			hum.WalkSpeed = baseSpeed * buff.speed
+            local active=walking[player]
+            if active then active.boost=math.max(buff.speed,if (active.boostEnd or 0)>now then active.boost or 1 else 1)  active.boostEnd=b.speedUntil refreshSpeed(player) else hum.WalkSpeed=baseSpeed*buff.speed end
 			task.delay(seconds, function()
 				if hum.Parent and os.clock() >= (b.speedUntil or 0) - 0.05 then
-					hum.WalkSpeed = baseSpeed
+                    hum:SetAttribute("SpeedBuff",nil)
+                    if walking[player] then walking[player].boostEnd=0 refreshSpeed(player) else hum.WalkSpeed=baseSpeed end
 				end
 			end)
 		end
@@ -2535,7 +2597,7 @@ function HunterLive.install(S)
 			return
 		end
 		cool._last = now0
-		local set = traitSet(life)
+		local set = traitSet(life, session)
 		local id = barOf(session, life, class)[slot]
 		local ab = id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
@@ -2599,7 +2661,7 @@ function HunterLive.install(S)
 			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
 			local hits = 0
 			local msg: any = {
-				ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = slot, player = player.UserId, rank = prank,
+				ability = ab.id, casterClass=class, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = slot, player = player.UserId, rank = prank,
 				at = v3t(pos), dir = v3t(look), floor = math.floor(floorY * 100) / 100,
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
@@ -3164,7 +3226,7 @@ function HunterLive.install(S)
 		if cast > 0 then
 			local r0 = (ch :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
 			local p0 = if r0 then r0.Position else Vector3.zero
-			fx("abilityCast", { ability = ab.id, element = ab.element, tier = ab.tier, slot = slot, player = player.UserId, at = v3t(p0), cast = cast, floor = math.floor((p0.Y - 3) * 100) / 100, awakened = if ab.evolved then true else nil })
+			fx("abilityCast", { ability = ab.id, casterClass=class, element = ab.element, tier = ab.tier, slot = slot, player = player.UserId, at = v3t(p0), cast = cast, floor = math.floor((p0.Y - 3) * 100) / 100 })
 			task.delay(cast, perform)
 		else
 			perform()
@@ -3200,26 +3262,47 @@ function HunterLive.install(S)
 						pcall(Prog.count, player, session, key, n)
 					end
 				end,
-				-- (a Gate cleared, pulled out of or lost: the long game's XP)
-				onFinish = function(inst: any, outcome: string)
-					if Prog then
-						Prog.gateEnd(inst, outcome)
-					end
-					-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
-					if outcome == "won" then
-						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
-						for who, st in inst.players or {} do
-							local ps = S.sessions[who]
-							local plife = ps and lifeOf(ps)
-							if plife and st ~= "fled" then
-								Forge.gain(plife, Forge.GAIN.clear[r], r, 1)
-								S.pushTo(who, { toast = string.format("Forge spoils: %d mana crystals and %s-rank monster core.", Forge.GAIN.clear[r], HW.rankLetter(r)) })
-								-- (builds) the boss room's own chance of a wearable
-								wearFound(who, ps, plife, "boss", inst)
-							end
+			-- (a Gate cleared, pulled out of or lost: the long game's XP)
+			onFinish = function(inst: any, outcome: string)
+				if Prog then
+					Prog.gateEnd(inst, outcome)
+				end
+				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
+				if outcome == "won" then
+					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+					for who, st in inst.players or {} do
+						local ps = S.sessions[who]
+						local plife = ps and lifeOf(ps)
+						if plife and st ~= "fled" then
+                            local f=plife.flags
+                            f.raidWins=(tonumber(f.raidWins) or 0)+1
+                            local path=f.raidPath
+                            if path and st=="in" then
+                                local key="wins"..path
+                                f[key]=(f[key] or 0)+1
+                                if f[key]%3==0 and f[key]<=15 then
+                                    S.pushTo(who,{toast=path.." mastery "..(f[key]/3).." • Faster hit bonus"})
+                                end
+                            end
+                            if r>=5 then f.eliteWins=(tonumber(f.eliteWins) or 0)+1 end
+                            local bonus=if f.raidWins==1 then 5 elseif r>=5 and f.eliteWins%3==0 then 12 else 0
+                            local homeTier=f.homeTier or 0
+                            local crystalsEarned=Forge.GAIN.clear[r]+bonus+(if homeTier>=1 then 1 else 0)
+                            Forge.gain(plife,crystalsEarned,r,1)
+                            if homeTier>=2 then plife.mats.frames=(plife.mats.frames or 0)+1 end
+                            if homeTier>=3 then plife.mats.lenses=(plife.mats.lenses or 0)+1 end
+                            -- Milestone parts are separate from home rewards.
+                            if bonus>0 then
+                                plife.mats.frames=(plife.mats.frames or 0)+3
+                                plife.mats.lenses=(plife.mats.lenses or 0)+3
+                            end
+                            S.pushTo(who,{toast=string.format("Clear #%d  •  +%d crystals and %s core%s",f.raidWins,crystalsEarned,HW.rankLetter(r),if bonus>0 then "  •  +3 frames and lenses" else "")})
+							-- (builds) the boss room's own chance of a wearable
+							wearFound(who, ps, plife, "boss", inst)
 						end
 					end
-				end,
+				end
+			end,
 				-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
 				onChest = function(player: Player, session: any)
 					if Prog and Prog.chest then
@@ -3322,7 +3405,27 @@ function HunterLive.install(S)
 		if not w or not session then
 			return
 		end
-		if action == "skill" then
+		if action=="weaponToggle" or ((action=="attack" or action=="heavy" or action=="skill") and w.sheathed) then
+            local ch=player.Character
+            local life=lifeOf(session)
+            local id=life and life.gear and life.gear.weapon
+            if not ch or not id or not canMove(player) then return end
+            if action=="weaponToggle" and os.clock()<(w.toggleAt or 0) then return end
+            w.toggleAt=os.clock()+.55
+            if w.sheathed then
+                local base,stars,shiny,list=HW.weapons().parse(id)
+                if not base then return end
+                WeaponModels.attach(ch,base,stars,shiny)
+                if list and #list>0 then WeaponModels.enchant(ch,list) end
+                w.sheathed=false
+            else
+                WeaponModels.detach(ch)
+                w.sheathed=true
+            end
+            ch:SetAttribute("Sheathed",w.sheathed)
+            if action=="weaponToggle" then return end
+        end
+        if action == "skill" then
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
 				casterNow = player
@@ -3332,7 +3435,16 @@ function HunterLive.install(S)
 			return
 		end
 		local now = os.clock()
-		-- ── moves that aren't blows ──
+        if action=="sprint" then
+            local on=type(data)=="table" and data.on==true
+            if on~= (w.sprinting==true) and (not on or now >= (w.runReady or 0)) then
+                w.runReady=now+.16
+                w.sprinting=on
+                refreshSpeed(player)
+                if player.Character then player.Character:SetAttribute("Sprinting",on) end
+            end
+            return
+        end
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)
@@ -3481,10 +3593,10 @@ function HunterLive.install(S)
 		local plunge = not heavy and type(data) == "table" and data.air == true and h.FloorMaterial == Enum.Material.Air
 		-- THE CHAIN: four blows, each a little harder, the last one staggering; a pause breaks it.
 		-- A HEAVY blow takes a moment to wind up, hits far harder and wider, and staggers.
-		local STEP_WAIT = { 0.36, 0.36, 0.42, 0.62 }
+        local STEP_WAIT = { .34, .38, .44, .78 }
 		local STEP_MULT = { 1, 1.1, 1.3, 1.8 }
 		local wait = (if heavy then 1.5 elseif plunge then 0.3 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
-		if now - w.lastAttack < wait or (plunge and now - (w.lastPlunge or 0) < 1.2) then
+		if now < (w.recover or 0) or now - w.lastAttack < wait or (plunge and now - (w.lastPlunge or 0) < 1.2) then
 			return
 		end
 		if plunge then
@@ -3494,26 +3606,40 @@ function HunterLive.install(S)
 		if plunge then
 			w.combo = 0
 		elseif not heavy then
-			step = if now - w.lastAttack <= 1.05 and (w.combo or 0) < cs.chain then (w.combo or 0) + 1 else 1
+			step = if now - w.lastAttack <= 1.05 and (w.combo or 0) < 4 then (w.combo or 0) + 1 else 1
 			w.combo = step
 		else
 			w.combo = 0
 		end
-		w.lastAttack = now
+        w.lastAttack=now
+        w.recover=now+(if heavy then .83 elseif plunge then .45 else STEP_WAIT[step]*math.clamp(cs.haste,.7,1.3))
 		ch:SetAttribute("Combo", w.combo)
 		local str = ((life and life.stats.strength) or 10) + (buildLive(life).stats.strength or 0)
 		-- the weapon in your hand: its power (stars and shine included) adds to every blow, and
 		-- a War Cry or an Eagle Eye adds to it
 		local base = RANK_DMG[prank] * (1 + str / 200) * weaponMult(life) * dmgBuffOf(player) * cs.attack * pas.dmg
-		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
+		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
+        local ranged,arrow=false,false
 		local element, power = "none", 1
 		local mends = false -- (a healing weapon: a Lantern, a Rod, a Scepter, a Bell...)
 		local Weapons = HW.weapons()
 		if life and Weapons then
 			local wbase, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 			if wbase then
+                local item=Weapons.byId[wbase]
+                ranged=not plunge and item and table.find({"wand","staff","orb","tome","codex","bow","longbow","recurve","crossbow","arbalest","crystal","rod","scepter"},item.family)~=nil
+                arrow=item and table.find({"bow","longbow","recurve","crossbow","arbalest"},item.family)~=nil
+                if ranged and class=="mage" then
+                    base*=math.clamp((1+(life.stats.intelligence or 0)/155)/(1+str/200),.8,1.8)
+                end
 				element = Weapons.elementFor(wbase, list) or "none"
+                if ranged and not arrow and (element=="none" or element=="physical") then
+                    local elements={"fire","frost","lightning","wind","holy","void"}
+                    local index=0
+                    for i=1,#wbase do index=(index*31+string.byte(wbase,i))%#elements end
+                    element=elements[index+1]
+                end
 				power = Weapons.power(wbase, stars, shiny)
 				local wd = Weapons.byId[wbase]
 				local fam = wd and Weapons.FAMILIES[wd.family]
@@ -3548,7 +3674,7 @@ function HunterLive.install(S)
 			end
 		end
 		local function land()
-			if not root.Parent or h.Health <= 0 then
+            if walking[player]~=w or player.Character~=ch or not root.Parent or h.Health<=0 or not canMove(player) then
 				return
 			end
 			local look = faceDir(root, type(data) == "table" and data.aim or nil, if heavy then 12 elseif plunge then 10 else 9, player)
@@ -3558,12 +3684,33 @@ function HunterLive.install(S)
 			-- (class roles) a Fighter's finisher: a chain's last blow, a heavy one, a plunge
 			local roleMult = if class == "fighter" and last then ROLE.finisher else 1
 			local first = nil -- (buffs: the first foe the blow landed on, and its Health before)
+            local rangedTarget
+            if ranged then
+                local distance=if class=="mage" then (if heavy then 146 else 118) else (if heavy then 106 else 86)
+                local point=aimPoint(type(data)=="table" and data.aim,root.Position,flat(look),distance)
+                local dir=if (point-root.Position).Magnitude>.05 then flat(point-root.Position) else flat(look)
+                local score=math.huge
+                for _,candidate in hittable() do
+                    local pos=monsterPos(candidate)
+                    if not pos or candidate.player==player or candidate.hum.Health<=0 then continue end
+                    local off=pos-root.Position
+                    local gap=off.Magnitude
+                    if gap>distance or gap<.01 then continue end
+                    local dot=dir:Dot(flat(off))
+                    local cost=(1-dot)*250+gap*.025
+                    if dot>.9 and cost<score and clearDistance(root.Position,off.Unit,gap,candidate.model)>=gap-.1 then
+                        rangedTarget=candidate score=cost
+                    end
+                end
+                local endpoint=if rangedTarget then monsterPos(rangedTarget) else root.Position+dir*clearDistance(root.Position,dir,distance)
+                fx("rangedShot",{player=player.UserId,at=v3t(root.Position),to=v3t(endpoint),element=element,arrow=arrow,heavy=heavy,finisher=last})
+            end
 			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
 				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
 					local off = mr.Position - root.Position
 					local reach = (if heavy then 12 elseif plunge then 10 else 9) + m.def.size * 2
-					if off.Magnitude < reach and (plunge or off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
+					if (ranged and m==rangedTarget) or (not ranged and off.Magnitude < reach and (plunge or off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25))) then
 						-- (class roles) an Assassin's blow from behind: harder, and more often telling
 						local back = class == "assassin" and behind(m, root.Position)
 						local crit = math.random() < cs.crit + (if back then ROLE.backstabCrit else 0)
@@ -3624,7 +3771,7 @@ function HunterLive.install(S)
 				return
 			end
 			local a = root.Position + look * 4
-			fx("swing", { at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil })
+			fx("swing", { staged=not heavy, at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil })
 		end
 		if heavy then
 			-- (everyone sees it wind up; then it lands)
@@ -3642,7 +3789,9 @@ function HunterLive.install(S)
 			end
 			down(0)
 		else
-			land()
+            local duration=({.34,.38,.44,.62})[step]*math.clamp(cs.haste,.7,1.3)
+            fx("drawBlade",{player=player.UserId,combo=step,duration=duration,at={root.Position.X,root.Position.Y,root.Position.Z}})
+            task.delay(duration*(if step==4 then .38 else .29),land)
 		end
 	end)
 
@@ -3650,12 +3799,13 @@ function HunterLive.install(S)
 	local function pickUp(player: Player, c: BasePart?)
 		local session = S.sessions[player]
 		local life = lifeOf(session)
-		if not c or not c.Parent or not life or not walking[player] then
+		if not c or c.Parent~=crystals or not life or not walking[player] then
 			return
 		end
 		local ch = player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root or (root.Position - c.Position).Magnitude > 12 then
+		local h=ch and ch:FindFirstChildOfClass("Humanoid")
+        if not h or h.Health<=0 or not root or (root.Position - c.Position).Magnitude > 12 then
 			return
 		end
 		local rank = c:GetAttribute("Rank") or 1
@@ -3684,9 +3834,12 @@ function HunterLive.install(S)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-			-- (the toast names what came out of it)
-			local label = HW.lootLabel and HW.lootLabel(report)
-			res.toast = if label then "Weapon cache: " .. label .. "!" else "Weapon cache: Forge spoils, but no weapon this time."
+            local reward={fx="bagReward",cache=true,summary="Check Inventory for your gear"}
+            for _,e in report.entries or {} do
+                if e.gearId then reward.gearId=e.gearId reward.item=sim.pack.gear[e.gearId].name end
+                if e.text and e.text:find("broker paid",1,true) then reward.summary=e.text reward.sold=true end
+            end
+            event:FireClient(player,reward)
 			S.pushTo(player, res)
 			return
 		end
@@ -3701,9 +3854,7 @@ function HunterLive.install(S)
 		Forge.gain(life, shards)
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-		-- (what it was, what it sold for, and what the Forge kept: one clear line)
-		local what = if type(trophy) == "string" then "crystal and " .. trophy else "mana crystal"
-		res.toast = string.format("%s-rank %s: +%s, and %d for the Forge", HW.rankLetter(math.clamp(rank, 1, 6)), what, if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", shards)
+        res.toast=string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
 		S.pushTo(player, res)
 	end
 	crystals.DescendantAdded:Connect(function(d)
@@ -3716,7 +3867,87 @@ function HunterLive.install(S)
 
 	-- ── handlers ──
 	local handlers = S.handlers
-	function handlers.hwLive(_player)
+	require(script.Residences)(S,Map,world,walking,function(p)
+   return not walking[p].dungeon and not (D and D.of(p)) and not (Ar and Ar.of(p))
+  end)
+  do
+   local function eligible(p)
+    local w=walking[p]
+    return w and not w.dungeon and not (Ar and Ar.of(p)) and not (D and D.of(p)) and p.Character and p.Character.PrimaryPart
+   end
+   local nextCheck=0
+   RunService.Heartbeat:Connect(function()
+    local now=os.clock()
+    if now<nextCheck then return end
+    nextCheck=now+.06
+    for p,w in walking do
+      local root=eligible(p)
+      if not root then continue end
+      local city=Map.destination(root.Position)
+      if not city then continue end
+      local i=math.round((112-(root.Position.Z-city.center.Z))/10)
+      local step=city.course[i]
+      if not step then w.onPad=nil continue end
+      local delta=root.Position-step.Position
+      if math.abs(delta.X)>4 or math.abs(delta.Z)>3.6 or delta.Y<2.1 or delta.Y>4.1 then w.onPad=nil continue end
+      if w.onPad==step then continue end
+      w.onPad=step
+      if i==1 then
+       w.runStart=now w.route=city.name w.checkpoint=1
+       event:FireClient(p,{course="Sky run   •   1 / 10"})
+      elseif w.route==city.name and w.checkpoint==i-1 and w.runStart then
+       w.checkpoint=i
+       if i==10 then
+        local elapsed=now-w.runStart
+        w.best=w.best or {}
+        w.best[city.name]=math.min(w.best[city.name] or math.huge,elapsed)
+        w.runStart=nil
+        event:FireClient(p,{course=string.format("%s   %.2fs   •   Best %.2fs",city.name,elapsed,w.best[city.name])})
+       else
+        event:FireClient(p,{course="Sky run   •   "..i.." / 10"})
+       end
+      end
+    end
+   end)
+   for name,stop in Map.stops do
+    local prompt=Instance.new("ProximityPrompt")
+    prompt.ActionText="Choose destination" prompt.ObjectText=name.." • City Line"
+    prompt.RequiresLineOfSight=false prompt.MaxActivationDistance=13 prompt.HoldDuration=.25
+    prompt.Parent=stop.host
+    prompt.Triggered:Connect(function(p)
+     local root=eligible(p)
+     if root and (root.Position-stop.pos).Magnitude<15 then event:FireClient(p,{transit=name}) end
+    end)
+   end
+   function handlers.hwTrain(p,s,a)
+    local root=eligible(p)
+    local to=type(a)=="table" and Map.stops[a.to]
+    if not root or not to then return {ok=false,error="Unavailable."} end
+    local w=walking[p]
+    if os.clock()-(w.trip or -20)<3 or (w.lastAttack>0 and os.clock()-w.lastAttack<5) then return {ok=false,error="Wait a few seconds."} end
+    for _,stop in Map.stops do
+     if (root.Position-stop.pos).Magnitude<=15 then
+      w.trip=os.clock()
+      if Workspace.StreamingEnabled then pcall(p.RequestStreamAroundAsync,p,to.pos,2) end
+      if walking[p]~=w or not eligible(p) or (root.Position-stop.pos).Magnitude>15 then return {ok=false,error="Trip cancelled."} end
+      w.runStart=nil
+      root.AssemblyLinearVelocity=Vector3.zero
+      p.Character:PivotTo(CFrame.new(to.pos))
+      return {ok=true}
+     end
+    end
+    return {ok=false,error="Stand inside a City Line stop."}
+   end
+  end
+  function handlers.hwPlaces(player)
+  if not walking[player] or walking[player].dungeon then return {ok=false,error="Return to the city to view its map."} end
+  local root=player.Character and player.Character.PrimaryPart
+  local city=root and Map.destination(root.Position)
+  if city then return {ok=true,city=city.name,places=city.places} end
+  local m=Map.marks
+  return {ok=true,places={Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+ end
+ function handlers.hwLive(_player)
 		local list = {}
 		for _, inc in incidents do
 			table.insert(list, snapshot(inc))
@@ -3748,8 +3979,8 @@ function HunterLive.install(S)
 				return { ok = false, error = "No such slot." }
 			end
 			local ab = if type(payload.id) == "string" then Abilities.byId[payload.id] else nil
-			if payload.id ~= nil and (not ab or ab.slot ~= slot or not Abilities.usable(ab, class, traitSet(life), rankOf(session), familyOf(life))) then
-				local need = ab and ab.family ~= nil and ab.family ~= familyOf(life) and Abilities.usable(ab, class, traitSet(life), rankOf(session), ab.family)
+			if payload.id ~= nil and (not ab or ab.slot ~= slot or not Abilities.usable(ab, class, traitSet(life, session), rankOf(session), familyOf(life))) then
+				local need = ab and ab.family ~= nil and ab.family ~= familyOf(life) and Abilities.usable(ab, class, traitSet(life, session), rankOf(session), ab.family)
 				return { ok = false, error = if need then "Equip " .. (ab.familyName or ab.family) .. " to use that one." else "You haven't learned that one yet." }
 			end
 			local data = session.profile.Data
@@ -3762,77 +3993,77 @@ function HunterLive.install(S)
 		end
 		return { ok = true, bar = barView(session) }
 	end
-	-- THE BAG: what this life carries and owns, for the walk's BAG panel (client/HunterLive): the
-	-- weapon and gear in hand, the stash, the Forge's crystals and cores, money, and the potions
-	-- left (inside a Gate)
-	function handlers.hwBag(player, session)
-		local life = lifeOf(session)
-		if not life then
-			return { ok = false, error = "Start a life first." }
-		end
-		local Weapons = HW.weapons()
-		local function item(id: string, slot: string?): any
-			local def = sim.pack.gear and sim.pack.gear[id]
-			if def then
-				return { id = id, slot = slot or def.slot, name = def.name, rarity = def.rarity or "common", effect = def.effect }
-			end
-			local okW, base, stars, shiny, ench = pcall(Weapons.parse, id)
-			if okW and base then
-				local okL, label = pcall(Weapons.label, base, stars or 1, shiny, ench)
-				return { id = id, slot = slot or "weapon", name = if okL then label else tostring(base), rarity = if (stars or 1) >= 3 then "epic" elseif (stars or 1) >= 2 then "rare" else "common", stars = stars }
-			end
-			return { id = id, slot = slot or "?", name = tostring(id), rarity = "common" }
-		end
-		local carried = {}
-		for slot, id in life.gear or {} do
-			if type(id) == "string" then
-				table.insert(carried, item(id, slot))
-			end
-		end
-		table.sort(carried, function(a, b)
-			return tostring(a.slot) < tostring(b.slot)
-		end)
-		local stash = {}
-		for _, id in life.stash or {} do
-			if type(id) == "string" then
-				table.insert(stash, item(id))
-			end
-		end
-		local mats = { crystals = 0, cores = 0 }
-		pcall(function()
-			local m = Forge.mats(life)
-			mats.crystals = m.crystals or 0
-			for _, n in m.cores or {} do
-				mats.cores += n
-			end
-		end)
-		local w = walking[player]
-		local inGate = D ~= nil and D.of(player) ~= nil
-		return {
-			ok = true,
-			carried = carried,
-			stash = stash,
-			stashCap = if S.Engine.Bag then S.Engine.Bag.cap(life) else nil,
-			money = life.money or 0,
-			moneyText = if S.Engine.Money then S.Engine.Money.say(life.money or 0) else nil,
-			crystals = mats.crystals,
-			cores = mats.cores,
-			potions = if inGate and w then (w.potions or 0) else nil,
-			inGate = inGate,
-			rank = HW.playerRank(sim, life),
-		}
-	end
-	function handlers.hwWalk(player, session, payload)
+	function handlers.meetFriend(player,session,payload)
+        local uid = type(payload)=="table" and tonumber(payload.uid)
+        local other = uid and Players:GetPlayerByUserId(uid)
+        local life = lifeOf(session)
+        if (walking[player] and walking[player].dungeon) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
+        local ok,friend = pcall(player.IsFriendsWith,player,uid)
+        local target = other.Character
+        if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
+        local pos=target:GetPivot()
+        if (pos.Position - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos.Position) then return {ok=false,error="Friend is outside the city."} end
+        if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,pos.Position,2) end
+        if other.Character~=target or not walking[other] or walking[other].dungeon or target:GetAttribute("Arena") or (target:GetPivot().Position-pos.Position).Magnitude>25 then return {ok=false,error="Friend moved. Try again."} end
+        if life ~= lifeOf(session) or not life.alive or life.battle or life.battleWith then return {ok=false,error="Life changed."} end
+        if walking[player] and player.Character then player.Character:PivotTo(pos*CFrame.new(4,1,0))
+        else spawnCharacter(player,session,pos*CFrame.new(4,1,0)) end
+        event:FireClient(player,{walk=true})
+        return {ok=true}
+    end
+    function handlers.hwBag(player,session)
+        local life=lifeOf(session)
+        if not life or not life.alive then return {ok=false,error="No active life."} end
+        local rows={}
+        local function row(id,equipped,wearable)
+            local def=sim.pack.gear[id] or (wearable and sim.pack.wearables and sim.pack.wearables.Wearables.find(id))
+            if not def then return end
+            local item=def.weapon
+            table.insert(rows,{id=id,wearable=wearable or (sim.pack.wearables and sim.pack.wearables.Wearables.find(id)~=nil),name=def.name or id,slot=def.slot,rarity=def.rarity,equipped=equipped,stars=item and item.stars,power=item and item.power})
+        end
+        for _,id in life.gear or {} do row(id,true) end
+        for _,id in life.stash or {} do row(id,false) end
+        for _,id in life.wardrobe or {} do row(id,false,true) end
+        return {ok=true,rows=rows,frames=life.mats and life.mats.frames or 0,lenses=life.mats and life.mats.lenses or 0,crystals=life.mats and life.mats.crystals or 0,cores=life.mats and life.mats.cores or {},money=life.money}
+    end
+
+    function handlers.hwWalk(player, session, payload)
 		local on = type(payload) == "table" and payload.on == true
-		if on then
+        if walking[player] and walking[player].dungeon then
+            return {ok=false,error="Use the dungeon exit to leave the raid."}
+        end
+        if on then
 			-- (the city is walked in a life: none started yet, or it's over, and it stays closed)
 			local life = lifeOf(session)
 			if not (life and life.alive) then
-				return { ok = false, error = "Start a life first. The city opens once you're born." }
+                return {ok=false,error="Start a life, then pass the exam at 12."}
 			end
-			spawnCharacter(player, session)
-			event:FireClient(player, { walk = true })
+			if life.age < 12 or not life.flags.licensed or rankOf(session)<1 then
+                return {ok=false,error="Pass the age 12 exam and collect your Hunter licence first."}
+            end
+            if life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish the current activity first."} end
+            if not (walking[player] and player.Character and player.Character.Parent) then
+                if session.enteringCity then return {ok=false,error="Arriving home…"} end
+                session.enteringCity=true
+                local ok,ch=pcall(spawnCharacter,player,session)
+                session.enteringCity=nil
+                if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
+                local home=handlers.hwGuildHome(player,session,{op="flat"})
+                if home.inside then event:FireClient(player,{arrival=true}) end
+            end
+            event:FireClient(player, { walk = true })
 		else
+            local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            local w=walking[player]
+            if w and h then
+                local left=math.ceil(8-(os.clock()-(w.lastDamage or -100)))
+                if h.Health<=0 or left>0 then
+                    return {ok=false,error=if h.Health<=0 then "You have fallen." else "In combat • "..left.."s remaining"}
+                end
+                local life=lifeOf(session)
+                if life and life.alive then life.stats[sim.vital]=math.max(1,math.floor(sim:maxHealthOf(life)*h.Health/h.MaxHealth+.00001)) end
+            end
+            if session.enteringCity then return {ok=false,error="Wait until you arrive."} end
 			stopWalking(player)
 			event:FireClient(player, { walk = false })
 		end
@@ -3862,7 +4093,10 @@ function HunterLive.install(S)
 		if not root or (root.Position - inc.pos).Magnitude > 160 then
 			return { ok = false, error = "You're too far away to do anything about it." }
 		end
-		if life.age < (cfg.minCardAge or 13) then
+		if not inc.broken and GA and GA.showParty and walking[player] then
+            return GA.showParty(player,inc)
+        end
+        if life.age < (cfg.minCardAge or 13) then
 			return { ok = false, error = "You're too young. Get to an adult and a shelter." }
 		end
 		local prank = HW.playerRank(sim, life)
@@ -4000,8 +4234,15 @@ function HunterLive.install(S)
 		end
 		task.spawn(ensureHair, look.hair)
 		-- walking? the new look goes on straight away
-		if walking[player] then
-			spawnCharacter(player, session)
+		if walking[player] and not walking[player].dungeon and player.Character then
+            local cf=player.Character:GetPivot()
+            local w=walking[player]
+            local ch=spawnCharacter(player, session,cf)
+            if ch then
+                if S.updateResidence then S.updateResidence(player,ch) end
+                walking[player].lastDamage=w.lastDamage
+                if w.lastDamage then ch:SetAttribute('CombatUntil',workspace:GetServerTimeNow()+8-(os.clock()-w.lastDamage)) end
+            end
 		end
 		return { ok = true, look = look }
 	end
@@ -4015,10 +4256,13 @@ function HunterLive.install(S)
 		life.r6 = lookOf(session)
 		task.spawn(ensureHair, life.r6.hair)
 		if walking[player] then
-			spawnCharacter(player, session)
-		end
-	end)
-	-- (a life begun before this: it takes the look the player walks in)
+            stopWalking(player)
+            event:FireClient(player,{walk=false,dungeon=false})
+        end
+        buffs[player],cools[player],manas[player]=nil,nil,nil
+        if S.raidOffers then S.raidOffers[player]=nil end
+    end)
+    -- (a life begun before this: it takes the look the player walks in)
 	table.insert(S.helloHooks or {}, function(_player: Player, session: any)
 		local life = session.profile.Data.life
 		if type(life) == "table" and type(life.r6) ~= "table" then
@@ -4034,7 +4278,7 @@ function HunterLive.install(S)
 			return { ok = false }
 		end
 		local acc = ensureHair(id)
-		return { ok = acc ~= nil }
+		return {ok=true,available=acc~=nil,fallback=acc==nil}
 	end
 	-- (admins, and anyone in Studio) start a Gate now, to test: { rank = 1..6, kind = "gate" | "red" | "double", breaks = true }
 	local Admin = require(script.Parent:WaitForChild("Admin"))
@@ -4424,7 +4668,13 @@ function HunterLive.install(S)
 			local gap = Pacing.nextGap(pacer, { mode = modeId, era = eraRate(), full = full })
 			nextAt = now + gap
 			if not full and #Players:GetPlayers() > 0 then
-				guarded("new Gate", spawnIncident)
+                local rookie=false
+                for _,session in S.sessions do
+                    local rank=rankOf(session)
+                    if rank==1 or rank==2 then rookie=true break end
+                end
+                for _,inc in incidents do if inc.rank==1 then rookie=false break end end
+                spawnIncident(if rookie then {rank=1,kind="gate"} else nil)
 			end
 		end
 	end)

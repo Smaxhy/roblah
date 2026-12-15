@@ -2,9 +2,13 @@
 -- (BitLeveling) the opening plays first (a raid party walking into a Gate; Skip ends it), then
 -- the live city starts alongside the app, and the app opens on the title screen (PLAY, then the
 -- main menu: UI/TitleMenu). None of it does anything on a server without the live city.
--- Every system starts through Hunter/Health (a pcall each: one that breaks can't stop the rest),
--- and in Studio one "[BitLeveling] health:" block in Output says which started and which didn't,
--- the server's systems with them.
+task.spawn(function()
+    local starter = game:GetService("StarterGui")
+    repeat
+        if pcall(starter.SetCore, starter, "ResetButtonCallback", false) then return end
+        task.wait(.5)
+    until not script.Parent
+end)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local shared = ReplicatedStorage:WaitForChild("LifeSim")
 local okCfg, Config = pcall(require, shared:WaitForChild("Config"))
@@ -47,7 +51,7 @@ local Loading: any, loadingScreen: any = nil, nil
 if bitLeveling then
 	pcall(function()
 		Loading = require(script:WaitForChild("UI"):WaitForChild("LoadingScreen", 5) :: any)
-		loadingScreen = Loading.show(nil, { music = if openingNext then Config.music else nil })
+		loadingScreen = Loading.show(nil, {}) -- (the opening brings its own music)
 	end)
 end
 -- (the title is up, or the app's own screen has moved on from its first words)
@@ -95,8 +99,22 @@ end)
 -- (Hunter/KitFromData: nothing uploaded or imported) and laid over everything it shows (KitDresser):
 -- started before the opening, so its party and its street wear them as they arrive. Where the
 -- place doesn't allow EditableMesh, everything stays parts. (Config.kitFromData = false: off.)
-if bitLeveling then
-	start("kit/mesh", function()
+if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") then
+	-- (the tailored clothes: their meshes are built here, then laid over every outfit piece)
+	pcall(function()
+		local hunter = shared:FindFirstChild("Hunter")
+		if hunter and hunter:FindFirstChild("Outfit") then
+			require(hunter.Outfit).startClient()
+		end
+	end)
+	-- (the inside of a Gate: dark, lit by its own lamps, in its own colour, with haze and motes)
+	local okMood, errMood = pcall(function()
+		require(script:WaitForChild("DungeonMood")).start()
+	end)
+	if not okMood then
+		warn("[BitLeveling] dungeon mood didn't start: " .. tostring(errMood))
+	end
+	local ok, err = pcall(function()
 		if Config.kitFromData == false then
 			Health.ok("kit/mesh", "off (Config.kitFromData = false): parts only")
 			return
@@ -104,6 +122,7 @@ if bitLeveling then
 		local hunter = shared:FindFirstChild("Hunter")
 		if hunter and hunter:FindFirstChild("KitFromData") then
 			require(hunter:FindFirstChild("KitFromData")).start()
+            if hunter:FindFirstChild("TailoredMeshes") then require(hunter.TailoredMeshes).start() end
 			require(script:WaitForChild("KitDresser")).start({ hunter = hunter })
 		end
 	end)
@@ -125,34 +144,34 @@ if loadingScreen then
 		end
 		Loading.run(loadingScreen, steps)
 	end)
-	-- (the opening's screen is up; or the title, where there's no opening or it couldn't start)
-	pcall(loadingScreen.finish, function()
-		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
-		if openingNext and pg and pg:FindFirstChild("OpeningCutsceneGui") then
-			return true
-		end
-		return titleUp()
-	end, 15)
 end
-if openingNext then
+-- (the owner's opening: the street Gate, the party arriving, the raid; "short" unless the
+-- settings say otherwise, SKIP INTRO any time. The loading screen lifts once the opening's first
+-- shot is ready (its reveal), or the title is up where there's no opening)
+local me = game:GetService("Players").LocalPlayer
+local introPref = me:GetAttribute("IntroPref") or "short"
+local playOpening = openingNext and introPref ~= "off"
+local revealed = false
+if loadingScreen then
+	task.spawn(function()
+		pcall(loadingScreen.finish, function()
+			return revealed or titleUp()
+		end, if playOpening then 25 else 15)
+	end)
+end
+if playOpening then
 	start("opening", function()
-		local OC = require(script:WaitForChild("OpeningCutscene"))
-		OC.play()
-		-- (Studio's health block: it ran to its end, and gave the camera back)
-		if OC.lastError then
-			Health.fail("opening", "it ended, but a frame failed: " .. tostring(OC.lastError))
-		else
-			local cam = game:GetService("Workspace").CurrentCamera
-			Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
-		end
+		pcall(function()
+			require(script:WaitForChild("Sfx")).setVolume(me:GetAttribute("EffectsVolume") or 0.8)
+		end)
+		local movie = require(script:WaitForChild("OpeningCutscene"))
+		movie.play(introPref, nil, function()
+			revealed = true
+		end)
+		local cam = game:GetService("Workspace").CurrentCamera
+		Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
 	end)
-	-- (a track the loading screen started that the opening never took up stops)
-	pcall(function()
-		local early = game:GetService("SoundService"):FindFirstChild("OpeningMusic")
-		if early and early:GetAttribute("Early") then
-			early:Destroy()
-		end
-	end)
+	revealed = true
 	-- (from the opening's black to the title: black until the title is up)
 	if Loading then
 		pcall(Loading.curtain, nil, titleUp, 15)

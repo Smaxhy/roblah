@@ -95,6 +95,12 @@ local function ensureGui(): boolean
 		-- (not "LifeSim...": the walk hides those screens, and this one belongs to the walk)
 		local g = make("ScreenGui", { Name = "CityBanner", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 35, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 		local holder = make("Frame", { Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.1, 0), Size = UDim2.fromOffset(640, 96), BackgroundTransparency = 1 }, g)
+        local scale=make("UIScale",{Parent=holder})
+        local function fit()
+            scale.Scale=math.clamp(g.AbsoluteSize.X/1600,.42,.78)
+        end
+        g:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+        task.defer(fit)
 		title = make("TextLabel", {
 			Name = "District", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 44,
 			TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45, TextStrokeColor3 = Color3.fromRGB(8, 10, 18), Text = "",
@@ -197,7 +203,7 @@ local function applySky(folder: Instance, k: number)
 	end
 	local night = folder:GetAttribute("Night") == true
 	local w = CityHud.WEATHER[tostring(folder:GetAttribute("Weather"))] or CityHud.WEATHER.clear
-	local brightness = if night then 1.1 else 2.2
+	local brightness = if night then 1.1 else 1.84
 	Lighting.Brightness += (brightness - Lighting.Brightness) * k
 	Lighting.FogStart += (w.fogStart - Lighting.FogStart) * k
 	Lighting.FogEnd += (w.fogEnd - Lighting.FogEnd) * k
@@ -262,7 +268,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			local ch = Players.LocalPlayer.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			local pos = root and root:IsA("BasePart") and root.Position
-			local here = walking and pos ~= nil and pos.Y > -300 and math.abs(pos.X) < extent / 2 + 80 and math.abs(pos.Z) < extent / 2 + 80 and not (ch and ch:GetAttribute("Dungeon"))
+			local here = walking and pos ~= nil and pos.Y > -300 and (math.abs(pos.X) < extent / 2 + 80 and math.abs(pos.Z) < extent / 2 + 80 or CityHud.districtAt(districts,pos)~=nil) and not (ch and ch:GetAttribute("Dungeon"))
 			if here then
 				inCity = true
 				local okSky, night = pcall(applySky, folder, math.min(1, dt * 1.5))

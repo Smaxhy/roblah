@@ -216,11 +216,11 @@ function AdminMenu.open(ctx, layer: Instance)
 			TIER_OF[t.id].name = t.name
 		end
 	end
-	local sheet = Sheets.open(layer, "Mod menu", nil, { wide = true })
+	local sheet = Sheets.open(layer, "MOD   /   Hunter control room", nil, { wide = true, center = true })
 	local content = sheet.content
 	local state = nil
 	local target: number? = nil
-	local tab = "Player"
+    local tab = "Server"
 	-- (v0.18) the Talents tab's filters, kept while the menu redraws
 	local tf = { tier = "all", sin = nil, query = "", traitQuery = "", show = 24, traitShow = 18, earnedOnly = false }
 	local fill
@@ -302,8 +302,13 @@ function AdminMenu.open(ctx, layer: Instance)
 			previewing = false
 		end)
 	end
+    local pending=false
 	local function call(payload)
-		ctx.actions.adminCall(payload, function(res)
+		if pending or sheet.isClosed() then return end
+        pending=true
+        ctx.actions.adminCall(payload, function(res)
+            pending=false
+            if sheet.isClosed() then return end
 			if res and res.admin then
 				state = res.admin
 				if state.catalog then
@@ -322,14 +327,23 @@ function AdminMenu.open(ctx, layer: Instance)
 		payload.target = target
 		call(payload)
 	end
-
-	function fill()
+    local problem
+    local dispatchRank=1
+    local pendingDispatch
+    local group=if game:GetService("RunService"):IsStudio() then "Test kit" else "Gates"
+    local categories={
+        Gates={{"gate","Public Gate"},{"red","Red Gate"},{"double","Double dungeon"},{"break","Dungeon break"}},
+        Events={{"crystalRain","Crystal rain"},{"patrol","City patrol"},{"evacuation","Evacuation"},{"gateStorm","Gate storm"}},
+        Bosses={{"vigil","Vigil • Empty Throne"},{"arcflash","Arcflash • Storms"},{"vesper","Vesper • Furnace Hound"}},
+        ["Test kit"]={{"inspect","Inspect city load"},{"case","Weapon case"},{"prism","Mana crystal"},{"gold","Enchanted crystal"},{"chest","Room chest"},{"bossChest","Boss chest"},{"hollow","Hollow cache"},{"low","Set HP to 15%"},{"heal","Recover HP"},{"supplies","Workshop supplies"}}
+    }
+    function fill()
 		Sheets.clear(content)
 		if sheet.isClosed() then
 			return
 		end
 		if not state then
-			Kit.text({ Text = "Loading...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
+			Kit.text({ Text = problem or "Loading...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 			return
 		end
 		local cat = state.catalog
@@ -363,6 +377,39 @@ function AdminMenu.open(ctx, layer: Instance)
 
 		-- ── Server ──
 		if tab == "Server" then
+            if Theme.isHunter() then
+                sectionTitle(content,string.format("Live city   /   %d gates   •   %d events",state.gateCount or 0,state.liveCount or 0),nextOrder())
+                local function groupRow(name,items,columns,selected,cb)
+                    local rows=math.ceil(#items/columns)
+                    local holder=new("Frame",{Name=name,LayoutOrder=nextOrder(),BackgroundTransparency=1,Size=UDim2.new(1,0,0,rows*42),ZIndex=2,Parent=content})
+                    new("UIGridLayout",{CellSize=UDim2.new(1/columns,-5,0,37),CellPadding=UDim2.fromOffset(5,5),SortOrder=Enum.SortOrder.LayoutOrder,Parent=holder})
+                    for i,item in items do
+                        local title=if type(item)=="table" then item[2] else item
+                        Kit.button({name=name..i,text=title,order=i,textSize=12,style=if selected==i then "primary" else "secondary",size=UDim2.fromScale(1,1),zIndex=3,onClick=function() cb(item,i) end}).Parent=holder
+                    end
+                end
+                local groups={"Gates","Events","Bosses"}
+                if game:GetService("RunService"):IsStudio() then table.insert(groups,"Test kit") end
+                groupRow("Category",groups,#groups,table.find(groups,group),function(choice) group=choice pendingDispatch=nil fill() end)
+                local function control(label,cb)
+                    Kit.button({text=label,style="secondary",size=UDim2.new(1,0,0,36),order=nextOrder(),textSize=13,zIndex=2,onClick=cb}).Parent=content
+                end
+                local ranks={"E","D","C","B","A","S"}
+                groupRow("Rank",ranks,6,dispatchRank,function(_,i) dispatchRank=i pendingDispatch=nil fill() end)
+                if pendingDispatch then
+                    local pick=pendingDispatch
+                    control("Confirm "..pick[2].."   •   "..ranks[dispatchRank].."-rank",function()
+                        pendingDispatch=nil
+                        call({op="dispatch",id=pick[1],rank=dispatchRank})
+                    end)
+                    control("Cancel",function() pendingDispatch=nil fill() end)
+                else
+                    groupRow("Dispatch",categories[group],if wide then 3 else 2,nil,function(option)
+                        pendingDispatch=option
+                        fill()
+                    end)
+                end
+            end
 			sectionTitle(content, "World event" .. (if state.worldActive then "  ·  running: " .. state.worldActive else ""), nextOrder())
 			pickList(content, nextOrder(), cat.worldEvents, "Search world events", function(item)
 				call({ op = "world", id = item.id })
@@ -957,6 +1004,12 @@ function AdminMenu.open(ctx, layer: Instance)
 
 	fill()
 	ctx.actions.adminCall({ op = "__state" }, function(res)
+        if sheet.isClosed() then return end
+        if not (res and res.admin and res.admin.catalog) then
+            problem=(res and res.error) or "No moderation data returned. Reopen to retry."
+            fill()
+            return
+        end
 		if res and res.admin then
 			state = res.admin
 			catalog = state.catalog or catalog

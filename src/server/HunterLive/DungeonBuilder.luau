@@ -228,7 +228,14 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	-- (a dungeon has no light but its own lamps: what they fall on is kept a shade lighter than it
 	-- would be under a sun, or a lit floor would still read as black)
 	p.Color = if material == M.Neon then color else Color3.new(math.min(1, color.R * GAIN), math.min(1, color.G * GAIN), math.min(1, color.B * GAIN))
-	p.Material = material or M.SmoothPlastic
+	local surface=material
+    if (surface==nil or surface==M.SmoothPlastic) and math.max(size.X,size.Z)>=10 and (not o or not o.transparency) then
+        local materials={clockwork=M.DiamondPlate,subway=M.Concrete,library=M.WoodPlanks,manor=M.WoodPlanks,
+            cathedral=M.Marble,celestial=M.Marble,coral=M.Sandstone,caldera=M.Basalt,obsidian=M.Basalt,
+            jungle=M.Ground,roots=M.Wood,bamboo=M.WoodPlanks,crevasse=M.Glacier,market=M.Brick}
+        surface=materials[self.theme] or (if size.Y<3 then M.Pavement else M.Slate)
+    end
+    p.Material = surface or M.SmoothPlastic
 	if o then
 		if o.shape then
 			(p :: any).Shape = o.shape
@@ -3034,6 +3041,13 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 	-- THE ROOM OF THREE RULES
 	local rules: any = { lamps = {}, watchers = {}, order = table.clone(DOUBLE.lamps or { "moon", "star", "sun" }) }
 	out.rules = rules
+    for i=#rules.order,2,-1 do
+        local j=math.clamp(math.floor(r(1,i+.999)),1,i)
+        rules.order[i],rules.order[j]=rules.order[j],rules.order[i]
+    end
+    local a,b1,c=rules.order[1],rules.order[2],rules.order[3]
+    rules.clue=if r(0,1)<.5 then string.format("The %s follows the %s. The %s cannot be first or last.",c,a,b1)
+        else string.format("The %s comes before the %s. The %s must follow the %s.",b1,c,b1,a)
 	local SILVER, GLOW = pal("trim"), pal("glow")
 	local STONE = dark(pal("wall"), 0.05)
 	-- 1. the board: the rules, each with its sign, on the far wall to the left of the way on
@@ -3069,13 +3083,13 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 		row.TextScaled = true
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		row.TextColor3 = Color3.fromRGB(230, 236, 248)
-		row.Text = string.format("%d. %s", k, string.upper(rule.text))
+		row.Text = string.format("%d. %s", k, string.upper(if rule.id=="lamps" then rules.clue else rule.text))
 		row.Parent = gui
 		-- its sign, in parts, standing proud of the board at the row's left
 		local y = by + 7.5 - (0.05 + k * 0.24 + 0.1) * 15
 		local at = room:cf(bx - 10.5, y, D - 1.6)
 		if rule.icon == "lamps" then
-			for j, key in rules.order do
+			for j, key in {"star","sun","moon"} do
 				b:deco(V3(1.1, 1.1, 1.1), at * CFrame.new((j - 2) * 1.5, 0, 0), pal(key), M.Neon, { shape = BALL, name = "Sign" })
 			end
 		elseif rule.icon == "bell" then
@@ -3215,14 +3229,14 @@ function DungeonBuilder.layoutFor(info: any, rank: number): string
 	end
 	local t = Types and type(info.theme) == "string" and Types.byId and Types.byId[info.theme]
 	if not t or type(t.layouts) ~= "table" then
-		return "linear"
+		return ({"branch","descent","climb","maze"})[1+math.abs(math.floor(info.seed or 0))%4]
 	end
 	local opts, ws, total = {}, {}, 0
 	for k, l in t.layouts do
 		if LAYOUT_OK[l] and not (l == "rush" and rank < 5) then
 			table.insert(opts, l)
 			-- (the first a place lists is the commonest)
-			local w = if k == 1 then 2 else 1
+			local w = if l=="linear" then .25 elseif k==1 then 2 else 1
 			table.insert(ws, w)
 			total += w
 		end

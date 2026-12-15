@@ -47,7 +47,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Name = "Sheet",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 2, 0),
-		Size = UDim2.new(1, 0, if opts and opts.center then 0.9 elseif opts and opts.tall then 0.95 else 0.82, 0),
+		Size = UDim2.new(1, 0, if opts and opts.center then 0.86 elseif opts and opts.tall then 0.89 else 0.75, 0),
 		BackgroundColor3 = Color3.fromRGB(21, 24, 30),
 		BorderSizePixel = 0,
 		ZIndex = 2,
@@ -65,7 +65,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			local screenW = if gui then gui.AbsoluteSize.X else colW
 			if colW > 0 then
 				-- (v0.18) a centered sheet (the store) takes as much of the screen as it can
-				local factor = math.clamp((screenW - 32) / colW, 1, if opts and opts.center then 2.2 else 1.7)
+				local factor = math.clamp((math.min(screenW - 32,760)) / colW, 1, if opts and opts.center then 2.2 else 1.7)
 				panel.Size = UDim2.new(factor, 0, panel.Size.Y.Scale, 0)
 			end
 		end

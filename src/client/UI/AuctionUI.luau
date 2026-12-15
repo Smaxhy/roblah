@@ -1145,6 +1145,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 
 	local function renderBrowse()
+  note("Bid to compete. Your coins are held until someone bids more. Buy Now wins instantly. Check My Bids and History.")
 		local lists = filterLists()
 		local weaponsOnly = q.kind == "weapon" or q.kind == nil
 		-- the categories, with their marks

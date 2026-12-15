@@ -101,20 +101,14 @@ return {
 	}),
 	card({
 		id = "cn_rewrite",
-		title = "The World Is Rewritten",
-		text = "Everything goes white, and you understand that time is being turned back: to before the Gates, to a world where they never opened, and nobody will remember any of this. (CANON: the story ends this way. Choosing to stay is NOT canon; the game will say so.)",
+		title = "Hold the line",
+		text = "The city fades to white. Through the static, a rescue team calls your name. The Gate is still open.",
 		art = "street",
 		tags = { "strange" },
 		choices = {
 			{
-				label = "Let it happen (canon)",
-				hint = "Your life goes on in a world that never had Gates. No rank, no Hunters. Nobody remembers. (Your years aren't turned back: a simplification.)",
-				hwRewrite = true,
-				result = { sanity = 10, codex = { "lore_rewrite" }, log = "You woke up on an ordinary morning. The sky was just the sky. You had the strangest feeling you'd forgotten something enormous." },
-			},
-			{
-				label = "Stay on this world line (non-canon)",
-				hint = "The Gates never close. From here on, this life is NOT the canon story; it's this game's own world line.",
+				label = "Answer the rescue team",
+				hint = "Keep your rank and continue hunting.",
 				result = { setFlags = { "world_line_kept" }, sanity = -2, codex = { "lore_rewrite" }, log = "The white faded, and the Gates were still there. Whatever was supposed to happen didn't happen here. This world goes on." },
 			},
 		},

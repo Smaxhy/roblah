@@ -727,9 +727,9 @@ function Hud.build(ctx, parent)
 				label.TextTransparency = btn.TextTransparency
 			end)
 		end
-		face(activities, "tab.do", "DO")
-		face(menu, "tab.city", "WALK")
-		Tip.attach(menu, "Walk the city", "Go out into the city as your Hunter: Gates, fights, people.")
+		face(activities, "tab.do", "LIFE")
+		face(menu, "tab.city", "HUB")
+		Tip.attach(menu, "Hunter hub", "Train Strength for Vanguard, Intelligence for Arcanist or Agility for Scout. Pass the exam at 12, then choose at home.")
 	end
 	self.actionBar = bar
 	self:buildAgeButton(bar)
@@ -1850,7 +1850,11 @@ function Hud:refreshButtons()
 		self.ageLabel.Text = string.format('+1 YEAR\n<font size="11" face="RobotoMono">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
 		mood = if canAct then "idle" else "busy"
 	elseif life then
-		self.ageLabel.Text = two("+1 YEAR", self:previewText(false))
+		local nextStep=self:previewText(false)
+        if Theme.isHunter() and life.age and life.age<12 then
+            nextStep=if life.age==11 then "NEXT • HUNTER EXAM" elseif (life.actionsLeft or 0)>0 then "TRAIN IN LIFE • EXAM AT 12" else "EXAM IN "..(12-life.age).." YEARS"
+        end
+        self.ageLabel.Text = two("+1 YEAR", nextStep)
 		mood = if canAct then "idle" else "busy"
 	else
 		self.ageLabel.Text = "+1 YEAR"
@@ -2222,7 +2226,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 	-- the walk button says all of it where there's room
 	local walkWord = self.walkButton and self.walkButton:FindFirstChild("Word", true)
 	if walkWord then
-		walkWord.Text = if wide then "WALK THE CITY" else "WALK"
+		walkWord.Text = if wide then "HUNTER HUB" else "HUB"
 	end
 	self:layout()
 end

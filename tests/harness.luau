@@ -1243,6 +1243,25 @@ function Harness.boot(dev, opts)
 				end,
 				PromptGameInvite = function() end,
 			}
+		elseif name == "HttpService" then
+			-- (the owner's guilds name themselves with a GUID; lune's HttpService has no GenerateGUID)
+			local real = wrap(dm:GetService("HttpService"))
+			local guids = 0
+			s = setmetatable({
+				GenerateGUID = function(_, braces)
+					guids += 1
+					local g = string.format("%08x-0000-4000-8000-%012x", guids, guids * 7919)
+					return if braces == false then g else "{" .. g .. "}"
+				end,
+			}, { __index = function(_, k)
+				local v = real[k]
+				if type(v) == "function" then
+					return function(_self, ...)
+						return v(real, ...)
+					end
+				end
+				return v
+			end })
 		else
 			s = wrap(dm:GetService(name))
 		end
@@ -1279,9 +1298,15 @@ function Harness.boot(dev, opts)
 	}, { __index = os })
 
 	Loader.globals = {
-		game = { GetService = function(_, name)
+		-- (game.Players and friends, as the owner's code reaches them, are the same services)
+		game = setmetatable({ GetService = function(_, name)
 			return service(name)
-		end, CreatorType = roblox.Enum.CreatorType.User, CreatorId = 0, PlaceId = 0, JobId = "gui-snapshot" },
+		end, CreatorType = roblox.Enum.CreatorType.User, CreatorId = 0, PlaceId = 0, JobId = "gui-snapshot" }, { __index = function(_, k)
+			if k == "Players" or k == "Workspace" or k == "Lighting" or k == "ReplicatedStorage" or k == "SoundService" then
+				return service(k)
+			end
+			return nil
+		end }),
 		workspace = nil,
 		Instance = {
 			new = function(className, parent)

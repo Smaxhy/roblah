@@ -123,7 +123,7 @@ CombatHud.TOUCH = {
 	E = { -146, -85, 54 },
 	Q = { -166, -17, 54 },
 	potion = { tall = { 24, -233, 48 }, short = { -228, -17, 48 } },
-	lock = { tall = { -40, -239, 48 }, short = { -212, -85, 48 } },
+	lock = { tall = { -40, -239, 48 }, short = { -216, -84, 48 } },
 }
 
 -- ── small builders ────────────────────────────────────────────────────────────
@@ -317,7 +317,7 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 		self.touchLayer = nil
 	end
 	-- one scale for everything but the thumb buttons: a phone's width, or a desktop's height
-	local scale = if self.wide then math.clamp(size.Y / 860, 0.82, 1.7) else math.clamp(size.X / 390, 0.82, 1.25)
+	local scale = if self.wide then math.clamp(size.Y / 860, 0.78, 1.18) else math.clamp(size.X / 390, 0.78, 1.08)
 	self.scale = scale
 	self.w, self.h = size.X / scale, size.Y / scale
 	self.root = new("Frame", { Name = "CombatHud", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1 / scale, 1 / scale), Visible = self.visible, Parent = self.gui }, {
@@ -357,7 +357,7 @@ end
 -- ── vitals: rank, class, Health, MP, dodge charges, potions [1] ─────────────────
 function CombatHud:buildVitals()
 	local wide = self.wide
-	local w = if wide then 300 else 186
+	local w = if wide then math.min(286,math.floor(self.w*.296)) else 178
 	local f = new("Frame", { Name = "Vitals", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = self.root }, { Kit.list(4) })
 	local idH = if wide then 36 else 30
 	local id = new("Frame", { Name = "Identity", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, idH), LayoutOrder = 1, Parent = f })
@@ -494,7 +494,7 @@ local ROOM_WORD = { halls = "HALLS", ["break"] = "BREAK", boss = "BOSS ROOM" }
 
 function CombatHud:buildTracker()
 	local wide = self.wide
-	local w = if wide then 286 else 180
+	local w = if wide then (if self.touch then 228 else 286) else 180
 	local f = plate({ Name = "Tracker", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -self.m, 0, self.m), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = self.root })
 	Kit.padding(8, 9, 8, 9).Parent = f
 	Kit.list(4).Parent = f
@@ -738,7 +738,7 @@ function CombatHud:paintTracker()
 		-- same Gear page in a Gate)
 		self.gearBtn.Visible = inside and d.kind ~= "duel" and self.wide
 		self.backBtn.Visible = false
-		self.leaveBtn.Visible = inside and d.kind ~= "duel"
+		self.leaveBtn.Visible = inside and not d.exitLocked and d.kind ~= "duel"
 		if self.trackMid then
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
 		end
@@ -792,7 +792,7 @@ end
 -- ── the boss (or a duel's opponent): name, Health with its phase lines, phases [2] ──
 function CombatHud:buildBoss()
 	local wide = self.wide
-	local w = if wide then math.clamp(self.w * 0.38, 340, 560) else self.w - self.m * 2
+	local w = if wide then math.clamp(self.w*.34,218,510) else self.w - self.m * 2
 	local y = if wide then self.m else self.m + 118
 	local f = plate({ Name = "Boss", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, if wide then 58 else 54), Visible = false, Parent = self.root }, K.danger, 0.16)
 	self.bossName = label({ Name = "Name", Position = UDim2.fromOffset(10, 5), Size = UDim2.new(0.62, -10, 0, 18), FontFace = F.title, TextSize = if wide then 16 else 14, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
@@ -1167,7 +1167,7 @@ function CombatHud:buildHurt()
 	self.hurtAmount = 0
 end
 function CombatHud:hurt(share: number?)
-	self.hurtAmount = math.clamp(self.hurtAmount + 0.35 + (share or 0.1) * 2, 0, 0.75)
+	self.hurtAmount = math.clamp(self.hurtAmount + 0.12 + (share or 0.1) * 0.6, 0, 0.26)
 end
 
 -- ── the moves: five slots, each with its cost, its sweep and its bind [5, 9, 10] ─────
@@ -1273,11 +1273,11 @@ function CombatHud:buildTouch()
 	local layer = new("Frame", { Name = "Touch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = self.visible and self.s.summary == nil, Parent = self.gui })
 	self.touchLayer = layer
 	local jump, mid = CombatHud.jumpButton(self.screen)
-	local k = jump / 70
+    local k=math.min(jump/70,self.screen.Y/410,1.22)
 	local short = self.screen.Y < 520
 	local function at(spec: any): (UDim2, number)
 		local p = if spec.tall then (if short then spec.short else spec.tall) else spec
-		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), p[3] * k
+		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), math.min(p[3] * k,if short then 76 else 115)
 	end
 	local function round(name: string, spec: any, color: Color3, word: string, textSize: number?): TextButton
 		local pos, size = at(spec)
@@ -1288,6 +1288,16 @@ function CombatHud:buildTouch()
 		return b
 	end
 	self.chips = {}
+    local sprint=round("Do_run",{-209,-79,48},C.accentHi,"RUN",11)
+    sprint.Position=UDim2.new(0,51,1,-152)
+    sprint.Visible=self.s.dungeon~=nil or self.s.summary~=nil
+    self.sprintButton=sprint
+    sprint.Activated:Connect(function()
+        local ch=game.Players.LocalPlayer.Character
+        local on=not (ch and ch:GetAttribute("Sprinting"))
+        self:act("sprint",{on=on})
+        sprint.Text=if on then "WALK" else "RUN"
+    end)
 	-- attack: a press is a blow; held, it becomes the heavy one (step) [18]
 	local attack = round("Do_attack", CombatHud.TOUCH.attack, C.accent, "ATTACK", 14)
 	on(attack, "MouseButton1Down", function()
@@ -1347,12 +1357,14 @@ function CombatHud:paintBar()
 		local u = self.slotUi[slot]
 		local id = self.s.slots[slot]
 		local ab = id and self.moveOf(id)
+        if self.touch then u.button.Visible=ab~=nil end
 		if ab then
 			-- (an awakened move, mastery V, wears its awakened colours on the bar)
 			local col = if ab.evolved and self.awakenedColor then self.awakenedColor(ab.element) else self.elementColor(ab.element)
 			u.stroke.Color = col
 			u.button.BackgroundColor3 = col:Lerp(BLACK, 0.68)
-			u.glyph.Text = string.upper(string.sub(ab.name, 1, 1)) .. string.lower(string.sub(ab.name, 2, 2))
+            local first,second=ab.name:match("^(%a)%S*%s+(%a)")
+            u.glyph.Text=if first and second then string.upper(first..second) else string.upper(ab.name:sub(1,2))
 			u.tier.Text = RANKS[ab.tier] or ""
 			u.tier.TextColor3 = Theme.rankColors[ab.tier] or WHITE
 			u.cost.Text = string.format("%d MP", ab.mana or 0)
@@ -1366,7 +1378,7 @@ function CombatHud:paintBar()
 			u.tier.Text = ""
 			u.cost.Text = ""
 			if u.name then
-				u.name.Text = if slot == "G" then "Ultimate" else "Empty"
+				u.name.Text = "Lv "..tostring(({Q=1,E=3,R=5,T=8,G=12})[slot] or 1)
 				u.name.TextColor3 = C.faint
 			end
 		end
@@ -1412,6 +1424,11 @@ function CombatHud:paintActions()
 	end
 	local keys = CombatHud.BINDS[self.input] or {}
 	local v = self.s.vitals
+    if self.sprintButton and self.sprintButton.Parent then
+        local ch=game.Players.LocalPlayer.Character
+        self.sprintButton.Visible=ch~=nil and ch:GetAttribute("Dungeon")~=nil
+        self.sprintButton.Text=if ch and ch:GetAttribute("Sprinting") then "WALK" else "RUN"
+    end
 	local hunter = self.hunter == true
 	for id, chip in self.chips do
 		if chip.key then
@@ -1516,8 +1533,8 @@ function CombatHud:say(d: any)
 	end
 	local tone = d.tone
 	local color: Color3 = if tone == "boss" or tone == "danger" then K.danger elseif tone == "party" then K.heal else C.accentHi
-	local w = math.min(if self.wide then 620 else 360, self.w - 2 * self.m)
-	local f = new("Frame", { Name = "Spoken", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if self.touch then -250 else -150), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 15, Parent = self.root }, {
+	local w = math.min(if self.touch and self.wide then self.w * .31 elseif self.wide then 620 else 340, self.w - 2 * self.m)
+	local f = new("Frame", { Name = "Spoken", AnchorPoint = Vector2.new(0.5, 1), Position = if self.touch then UDim2.fromScale(if self.wide then .43 else .5, if self.wide then .46 else 0.46) else UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 15, Parent = self.root }, {
 		Kit.corner(6),
 		Kit.padding(8, 12, 9, 12),
 		Kit.list(2),
@@ -1754,7 +1771,7 @@ function CombatHud:step(dt: number)
 	end
 	-- the red at the edges: a blow fades fast; low Health keeps a slow pulse
 	self.hurtAmount = math.max(0, self.hurtAmount - dt * 1.6)
-	local low = if self.lowHealth then 0.16 + 0.1 * math.sin(self.clock * 4) else 0
+	local low = if self.lowHealth then 0.07 + 0.035 * math.sin(self.clock * 4) else 0
 	self.hurtSides.BackgroundTransparency = 1 - math.max(self.hurtAmount, low)
 	-- a held attack becomes the heavy blow, once [18]
 	if self.attackHeld then

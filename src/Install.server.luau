@@ -58,12 +58,18 @@ local clientTemplate = kit:WaitForChild("Client")
 
 local function giveClient(player: Player)
 	local playerGui = player:WaitForChild("PlayerGui")
-	if playerGui:FindFirstChild("LifeSimClient") then
+	if playerGui:FindFirstChild("LifeSimRuntime") or playerGui:FindFirstChild("LifeSimClient") then
 		return
 	end
 	local client = clientTemplate:Clone()
 	client.Name = "LifeSimClient"
-	client.Parent = playerGui
+	-- Roblox clears loose PlayerGui scripts on character spawn. Keep a single client
+	-- alive for the lifetime of the connection, including repeated city visits.
+	local runtime = Instance.new("ScreenGui")
+	runtime.Name = "LifeSimRuntime"
+	runtime.ResetOnSpawn = false
+	client.Parent = runtime
+	runtime.Parent = playerGui
 end
 
 Players.PlayerAdded:Connect(giveClient)

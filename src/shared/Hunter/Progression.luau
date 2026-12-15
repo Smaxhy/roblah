@@ -59,11 +59,7 @@ Progression.OLD_MAX = 100
 local NEED: { number } = {}
 local CUM: { number } = { 0 }
 for L = 1, Progression.MAX_LEVEL - 1 do
-	if L < Progression.OLD_MAX then
-		NEED[L] = math.floor(60 + 10 * L + 0.23 * L * L + 0.5)
-	else
-		NEED[L] = math.floor(3360 * (L / 100) ^ 1.3 + 0.5)
-	end
+	NEED[L] = math.floor(38 + 8 * L + 0.23 * L * L + 0.5)
 	CUM[L + 1] = CUM[L] + NEED[L]
 end
 -- the XP from `level` to the next (nil at the top)
@@ -746,7 +742,103 @@ for _, treeId in Progression.TREE_ORDER do
 	for code, def in BIG[treeId] do
 		assert(def.used, treeId .. ": star '" .. code .. "' is never placed")
 	end
-	Progression.trees[treeId] = tree
+	-- Keep old node identifiers stable by extending the outermost branch.
+    local outer=Progression.nodes[tree.root]
+    for _,id in tree.nodes do
+        local n=Progression.nodes[id]
+        if n.x^2+n.y^2 > outer.x^2+outer.y^2 then outer=n end
+    end
+    local len=math.max(.001,math.sqrt(outer.x^2+outer.y^2))
+    local dx,dy=outer.x/len,outer.y/len
+    for side,branch in {{ "Weapon rhythm", "attack" },{"Spell focus","dmgTech"}} do
+        local prev=outer
+        for i=1,3 do
+            local offset=(if side==1 then -1 else 1)*(2+i)
+            local n={id=PREFIX[treeId].."_extra_"..side.."_"..i,tree=treeId,links={},code=branch[2],
+                kind=if i==3 then "notable" else "small",name=branch[1]..ROMAN[i],
+                x=outer.x+dx*i*3-dy*offset,y=outer.y+dy*i*3+dx*offset,
+                effect={[branch[2]]=if i==3 then .05 else .02}}
+            n.cost=Progression.COST[n.kind]
+            Progression.nodes[n.id]=n
+            table.insert(tree.nodes,n.id)
+            table.insert(Progression.nodeList,n)
+            addLink(prev,n)
+            prev=n
+        end
+    end
+    -- Optional specialisations continue from existing purchased nodes.
+    for side,defs in {
+        {{"Counterweight","guard",.05},{"Second Wind","speed",.025},{"Break Formation","attack",.065},{"Unbroken","tough",.045}},
+        {{"Deep Reserve","mana",.07},{"Channel","regen",.08},{"Spell Weave","cd",.03},{"Overcharge","dmg",.055}}
+    } do
+        local prev=Progression.nodes[PREFIX[treeId].."_extra_"..side.."_3"]
+        for i,def in defs do
+            local dist=9+3*i
+            local cross=(if side==1 then -1 else 1)*(5+i*.65)
+            local n={id=PREFIX[treeId].."_branch_"..side.."_"..i,tree=treeId,links={},code=def[2],kind=if i==4 then "notable" else "small",
+                name=def[1],cost=({1,2,2,3})[i],effect={[def[2]]=def[3]},x=outer.x+dx*dist-dy*cross,y=outer.y+dy*dist+dx*cross}
+            Progression.nodes[n.id]=n
+            table.insert(tree.nodes,n.id)
+            table.insert(Progression.nodeList,n)
+            addLink(prev,n)
+            prev=n
+        end
+    end
+
+    local branches = {
+        general={{"Trailblazer",{speed=.035,regen=.05}},{"Resonance",{mana=.09,cd=.02}}},
+        mage={{"Prism Scribe",{dmgKind={beam=.13,projectile=.09}}},{"Star Caller",{dmgKind={zone=.11,aoe=.08}}}},
+        fighter={{"Duelist",{dmgKind={strike=.13},crit=.02}},{"Vanguard",{dmgKind={dash=.12},tough=.03}}},
+        assassin={{"Night Runner",{speed=.04,dmgKind={dash=.10}}},{"Silent Fang",{crit=.035,dmgKind={strike=.08}}}},
+        tanker={{"Iron Warden",{tough=.05,health=.05}},{"Siege Captain",{dmgKind={aoe=.12},attack=.04}}},
+        ranger={{"Wind Archer",{dmgKind={projectile=.12},speed=.02}},{"Storm Scout",{dmgKind={zone=.12,beam=.07}}}},
+        healer={{"Sanctuary",{heal=.11,mana=.05}},{"Dawn Herald",{regen=.09,dmgKind={beam=.09}}}}
+    }
+    for side,cap in branches[treeId] or branches.general do
+        local prev=Progression.nodes[PREFIX[treeId].."_branch_"..side.."_4"]
+        local sign=if side==1 then -1 else 1
+        for i,def in {{if side==1 then "Close Quarters" else "Steady Channel",if side==1 then {attack=.035} else {regen=.055}},cap} do
+            local node={id=PREFIX[treeId].."_path_"..side.."_"..i,tree=treeId,links={},code="path",
+                kind=if i==2 then "keystone" else "notable",name=def[1],effect=def[2],cost=if i==2 then 5 else 3,
+                x=prev.x+dx*3-dy*sign,y=prev.y+dy*3+dx*sign}
+            Progression.nodes[node.id]=node
+            table.insert(tree.nodes,node.id)
+            table.insert(Progression.nodeList,node)
+            addLink(prev,node)
+            prev=node
+        end
+    end
+    if treeId~="general" then
+        local specs={
+            mage={{"Arcanist",{dmgKind={beam=.16,projectile=.13},mana=.12}},{"Tempest Weaver",{dmgKind={zone=.17,aoe=.10},regen=.12}}},
+            fighter={{"Blade Master",{attack=.12,crit=.04}},{"Iron Breaker",{dmgKind={strike=.16,dash=.14},tough=.04}}},
+            assassin={{"Phantom",{dmgKind={dash=.2},cd=.06}},{"Venom Dancer",{crit=.045,dmgKind={zone=.12,strike=.12}}}},
+            tanker={{"Sentinel",{guard=.1,tough=.07}},{"Bulwark",{health=.15,dmgKind={aoe=.12}}}},
+            ranger={{"Marksman",{crit=.04,dmgKind={projectile=.13}}},{"Pathfinder",{dmgKind={zone=.16},cd=.06}}},
+            healer={{"Lifebinder",{heal=.18,regen=.08}},{"Exorcist",{dmgKind={beam=.16,aoe=.12},mana=.1}}}
+        }
+        local rootNode=Progression.nodes[tree.root]
+        for side,spec in specs[treeId] do
+            local best,chosenX,chosenY=-1,0,0
+            for j=0,23 do
+                local angle=j*math.pi/12
+                local x,y=rootNode.x+math.cos(angle)*4,rootNode.y+math.sin(angle)*4
+                local gap=100
+                for _,other in Progression.nodeList do
+                    gap=math.min(gap,(x-other.x)^2+(y-other.y)^2)
+                end
+                if gap>best then best,chosenX,chosenY=gap,x,y end
+            end
+            local node={id=PREFIX[treeId].."_spec_"..side,tree=treeId,links={},code="subclass",kind="keystone",
+                name=spec[1],effect=spec[2],cost=4,x=chosenX,y=chosenY,subclass=true}
+            addLink(rootNode,node)
+            Progression.nodes[node.id]=node
+            table.insert(tree.nodes,node.id)
+            table.insert(Progression.nodeList,node)
+        end
+        tree.blurb=tree.blurb.."  At level 12 choose one subclass beside the first star for 4 points."
+    end
+    Progression.trees[treeId] = tree
 end
 
 -- ══ 2b. THE ASCENDANT STARS (the endgame) ═══════════════════════════════════
@@ -1031,8 +1123,16 @@ function Progression.canAllocate(state: any, classKey: string, nodeId: any): (bo
 	if Progression.has(state, nodeId) then
 		return false, "Already charted."
 	end
-	if not node.root then
-		local touching = false
+	if node.subclass then
+        if Progression.levelOf(state.xp or 0)<12 then return false,"Subclasses unlock at level 12." end
+        for _,id in (state.alloc and state.alloc[classKey]) or {} do
+            if Progression.nodes[id] and Progression.nodes[id].subclass then
+                return false,"Release this class tree before changing subclass."
+            end
+        end
+    end
+    if not node.root then
+        local touching = false
 		for _, other in node.links do
 			if Progression.has(state, other) then
 				touching = true

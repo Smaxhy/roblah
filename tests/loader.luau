@@ -74,6 +74,21 @@ function Node.WaitForChild(self, name)
 	return c
 end
 
+-- (a script's own attributes: the owner's Music reads its track ids from them; none offline)
+function Node.GetAttribute(self, name)
+	local a = rawget(self, "_attrs")
+	return a and a[name] or nil
+end
+
+function Node.SetAttribute(self, name, value)
+	local a = rawget(self, "_attrs")
+	if not a then
+		a = {}
+		rawset(self, "_attrs", a)
+	end
+	a[name] = value
+end
+
 function Node.IsA(self, className)
 	return self.ClassName == className
 end

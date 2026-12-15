@@ -113,9 +113,9 @@ function AvatarView.new(ctx, opts)
 	local viewport = new("ViewportFrame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
-		Ambient = Color3.fromRGB(150, 146, 152),
-		LightColor = Color3.fromRGB(255, 240, 222),
-		LightDirection = Vector3.new(0.45, -0.9, 0.85),
+        Ambient=Color3.fromRGB(132,142,163),
+        LightColor=Color3.fromRGB(255,235,214),
+        LightDirection=Vector3.new(.62,-.82,.58),
 		ZIndex = holder.ZIndex,
 		Parent = holder,
 	})

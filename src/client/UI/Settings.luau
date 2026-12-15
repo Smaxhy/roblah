@@ -151,7 +151,7 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 end
 
 function Settings.open(ctx, layer: Instance)
-	local sheet = Sheets.open(layer, "Menu")
+    local sheet=Sheets.open(layer,"Settings",nil,{tall=true,center=true})
 	local content = sheet.content
 	local settings = (ctx.state.meta and ctx.state.meta.settings) or {}
 	local order = 0

@@ -1,3 +1,4 @@
+local hooked: any = nil
 --[[
 	GUILDS ON SCREEN (BitLeveling): the Hunter app (Gate alerts), the crests, the life
 	screen's ALERTS and GUILD pills, and what the server pushes about Gates. The guild sheet
@@ -683,6 +684,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────
+
 
 function GuildUi.attach(o: any)
 	hooked = o

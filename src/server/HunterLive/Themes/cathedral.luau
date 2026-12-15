@@ -64,7 +64,7 @@ return function(K)
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a cluster of crystal hanging point-down, lit from within
 			local top = room.floorY + room.H
-			b:deco(V3(3, top - at.Y, 3), CFrame.new(at.X, (top + at.Y) / 2, at.Z) * CFrame.Angles(0, 0.78, 0), CRYSTAL, M.Glass, { transparency = 0.25, name = "Pendant", role = "crystal_shard" })
+			b:deco(V3(3, top - at.Y, 3), CFrame.new(at.X, (top + at.Y) / 2, at.Z) * CFrame.Angles(0, 0.78, 0) * CFrame.Angles(math.pi, 0, 0), CRYSTAL, M.Glass, { transparency = 0.25, name = "Pendant", role = "crystal_shard" })
 			return b:deco(V3(2.4, 6, 2.4), CFrame.new(at + V3(0, 1, 0)) * CFrame.Angles(0, 0.78, 0), pale(room.S.light, 0.2), M.Neon, { name = "Pendant", role = false })
 		end,
 		boss = function(b: any, room: any)

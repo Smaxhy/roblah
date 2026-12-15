@@ -60,11 +60,18 @@ function HunterForge.install(S)
 		end
 	end
 	-- one step: check the life, run it, log it, show the life and the Forge again
+    local stations={}
 	local function step(player: Player, session: any, run: (any) -> (string?, string?), what: (string) -> string): any
 		local life = lifeOf(session)
 		if not life then
 			return { ok = false, error = "You need a living life to use the Forge." }
 		end
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local near=S.atPrivateForge and S.atPrivateForge(player,life) or false
+        for _,counter in stations do
+            if root and counter.Parent and (root.Position-counter.Position).Magnitude<=16 then near=true break end
+        end
+        if not near then return {ok=false,error="Follow the Forge marker on the city map."} end
 		-- (a card waiting in the life doesn't stop it: the walked city keeps one waiting most of the
 		-- time, and a star on a sword changes no choice on the table. A run's minigame does.)
 		if life.run then
@@ -92,7 +99,46 @@ function HunterForge.install(S)
 	function handlers.fgOpen(_player, session)
 		return answer(lifeOf(session))
 	end
-	function handlers.fgForge(player, session, payload)
+	function handlers.fgWorkshop(player,session,payload)
+        local job=type(payload)=="table" and payload.job
+        local message=""
+        local response=step(player,session,function(life)
+            if life.battle or life.battleWith or life.duel or not life.flags.licensed then return nil,"Finish your raid and bring your licence." end
+            local mat=Forge.mats(life)
+            if job=="frames" or job=="lenses" then
+                if (life.actionsLeft or 0)<1 then return nil,"No actions left this year." end
+                life.actionsLeft-=1
+                local stat=if job=="frames" then "strength" else "intelligence"
+                local amount=if (life.stats[stat] or 0)>=60 then 3 else 2
+                mat[job]=(mat[job] or 0)+amount
+                life.money+=2
+                message=string.format("Workshop shift complete. Earned 2M won and %d %s.",amount,job)
+                return "shift"
+            end
+            local recipe=nil
+            for _,r in Forge.blueprints do if r.base==job then recipe=r break end end
+            if type(recipe)~="table" then return nil,"Unknown blueprint." end
+            local mastered=(life.flags.eliteWins or 0)>=6
+            local trained=(life.flags.raidWins or 0)>=3 and math.max(life.stats.strength or 0,life.stats.intelligence or 0)>=60
+            local stars=if recipe.elite and mastered then 3 elseif recipe.elite or trained then 2 else 1
+            local id=Weapons.gearId(recipe.base,stars,false)
+            if not Content.gear[id] then return nil,"Blueprint unavailable." end
+            local cost=if recipe.elite then 48 else 6
+            life.stash=life.stash or {}
+            if #life.stash>=30 or table.find(life.stash,id) or (life.gear and life.gear.weapon==id) then return nil,"Already owned or inventory full." end
+            if (mat.frames or 0)<recipe.frames or (mat.lenses or 0)<recipe.lenses or mat.crystals<cost or (recipe.elite and mat.cores[6]<2) then return nil,"Collect the parts shown on the blueprint." end
+            mat.frames-=recipe.frames
+            mat.lenses-=recipe.lenses
+            mat.crystals-=cost
+            if recipe.elite then mat.cores[6]-=2 end
+            table.insert(life.stash,id)
+            message="Crafted "..nameOf(id)..". Equip it from Inventory."
+            return id
+        end,function() return message end)
+        if response.gear=="shift" then response.gear=nil end
+        return response
+    end
+    function handlers.fgForge(player, session, payload)
 		local gear = type(payload) == "table" and payload.gear
 		return step(player, session, function(life)
 			return Forge.upgrade(life, gear)
@@ -145,11 +191,11 @@ function HunterForge.install(S)
 			return game:GetService("Workspace")
 		end)
 		local world = okWs and ws and ws:FindFirstChild("BitLevelingLive")
-		local stall = world and world:FindFirstChild("ForgeStall", true)
-		local counter = stall and stall:FindFirstChild("Counter")
-		if not (stall and counter and counter:IsA("BasePart")) then
-			return
-		end
+        if not world then return end
+        local function mount(stall)
+            local counter=stall:FindFirstChild("Counter")
+            if not counter or not counter:IsA("BasePart") then return end
+            table.insert(stations,counter)
 		local function piece(props: any): Part
 			local p = Instance.new("Part")
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
@@ -197,6 +243,10 @@ function HunterForge.install(S)
 			HunterForge.openFor(player)
 		end)
 		prompt.Parent = anvil
+        end
+        for _,stall in world:GetDescendants() do
+            if stall.Name=="ForgeStall" or stall.Name=="BranchForge" then mount(stall) end
+        end
 	end)
 end
 

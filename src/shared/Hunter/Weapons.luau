@@ -45,7 +45,7 @@ Weapons.STARS = {
 Weapons.STAT_NAMES = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
 Weapons.SHINY = { mult = 1.45, heads = 6, rarity = "legendary" }
 -- what comes out of a Gate: the stars (weights), and the chance it's shiny
-Weapons.ODDS = { stars = { 70, 24, 6 }, shiny = 1 / 60 }
+Weapons.ODDS = { stars = { 81, 16, 3 }, shiny = 1 / 95 }
 
 -- canon's six Hunter classes (the class a family leans to)
 Weapons.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
@@ -460,6 +460,14 @@ Weapons.list = {
 	{ id = "moonglass_orb", name = "Moonglass Orb", family = "orb", grade = 4, element = "frost", c = { rgb(200, 220, 250), NAVY, SILVER, FROST }, p = { size = 0.9 }, desc = "A sphere of pale glass with a slow snowfall inside." },
 	{ id = "quiet_sun_orb", name = "Orb of the Quiet Sun", family = "orb", grade = 6, element = "fire", c = { rgb(255, 200, 120), DARK, GOLD, EMBER }, p = { size = 1.05 }, desc = "A small sun, held still. It is very warm and very patient." },
 	{ id = "students_grimoire", name = "Student's Grimoire", family = "tome", grade = 2, element = "none", price = 8, c = { rgb(60, 70, 110), DARK, BRASS, MANA }, p = { size = 0.9 }, desc = "Half the pages are lecture notes. The other half work." },
+    {id="alley_twins",name="Alley Twins",family="daggers",grade=1,element="none",c={STEEL,DARK,BRASS,MANA},p={len=1.05},desc="Matched blades issued to new assassins."},
+    {id="vesper_wand",name="Vesper Needle",family="wand",grade=6,element="void",c={rgb(114,91,178),NAVY,SILVER,VOID},p={len=2.15,gem=true},desc="A sliver of night trapped in a silver setting."},
+    {id="sunbreak_staff",name="Sunbreak",family="staff",grade=6,element="fire",c={rgb(208,95,52),DARK,GOLD,EMBER},p={len=5.2,prongs=true},desc="A molten core suspended between three black tines."},
+    {id="ferry_bell",name="Ferryman's Bell",family="censer",grade=4,element="holy",c={rgb(92,167,155),NAVY,GOLD,HOLY},p={size=1.05},desc="The last bell from the flooded harbour."},
+    {id="sleet_string",name="Sleet String",family="bow",grade=4,element="frost",c={rgb(124,175,215),NAVY,SILVER,FROST},p={len=4.15},desc="Icicles form along its limbs between shots."},
+    {id="pulse_ledger",name="Pulse Ledger",family="tome",grade=6,element="lightning",c={rgb(64,91,148),NAVY,GOLD,BOLT},p={size=1.16},desc="A storm chart that updates before lightning strikes."},
+    {id="coil_fangs",name="Coil Fangs",family="daggers",grade=6,element="lightning",c={rgb(165,198,236),NAVY,GOLD,BOLT},p={len=1.53},desc="One blade hums whenever the other moves."},
+    {id="aurora_lens",name="Aurora Lens",family="orb",grade=5,element="wind",c={rgb(105,225,199),DARK,SILVER,WIND},p={size=1.08},desc="A miniature aurora swirls in the glass."},
 
 	-- ══ (v0.20) THE NEW FAMILIES: four each, low to S ═════════════════════════
 	-- fighter: falchions
@@ -1061,7 +1069,7 @@ function Weapons.gearList(): { any }
 					slot = "weapon",
 					price = if w.price and st.stars == 1 and not shiny then w.price else 0,
 					unique = not (w.price and st.stars == 1 and not shiny),
-					minAge = 14,
+					minAge = if w.id == "shortsword" then 12 else 14,
 					rarity = if shiny then (if st.stars == 3 then "unreal" else "legendary") else st.rarity,
 					desc = w.desc .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,
@@ -1162,7 +1170,7 @@ function Weapons.roll(rank: number, rng: (number) -> number, roll: () -> number,
 	end
 	local sw = Weapons.ODDS.stars
 	local stotal = sw[1] + sw[2] + sw[3]
-	local sr = roll() * stotal
+    local sr=stotal*(1-(1-roll())^(1+math.clamp(tonumber(opts.luck) or 0,0,100)/100))
 	local stars = if sr < sw[1] then 1 elseif sr < sw[1] + sw[2] then 2 else 3
 	stars = math.max(stars, opts.minStars or 1)
 	local shiny = roll() < Weapons.ODDS.shiny * (opts.shinyBoost or 1)

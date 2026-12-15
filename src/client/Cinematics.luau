@@ -2220,8 +2220,302 @@ local function bossShots(d: any, S: any, P: any, mid: boolean)
 		end)
 	end
 end
+-- ── THE BOSS'S ENTRANCE: layered effects round it, in one of four styles by which boss it is ──
+-- (every piece is this client's own, in the cutscene's folder: gone a little after it ends)
+local function fxBurst(folder: Instance?, at: Vector3, color: Color3, n: number, o: any?)
+	local opt = o or {}
+	local p = part({ Name = "FxSpot", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(at), Transparency = 1 }, folder)
+	if not p then
+		return
+	end
+	pcall(function()
+		local size = opt.size or 0.9
+		local alpha = opt.alpha or 0
+		local e = new("ParticleEmitter", {
+			Texture = opt.texture or "rbxasset://textures/particles/sparkles_main.dds",
+			Rate = 0, Lifetime = NumberRange.new(opt.life0 or 0.6, opt.life1 or 1.5), Speed = NumberRange.new(opt.speed0 or 12, opt.speed1 or 34),
+			SpreadAngle = Vector2.new(opt.spread or 180, opt.spread or 180), Drag = opt.drag or 2.5, Acceleration = Vector3.new(0, opt.gravity or -18, 0),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, size * (opt.grow or 0.1)) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alpha), NumberSequenceKeypoint.new(0.7, alpha * 0.5 + 0.35), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(color:Lerp(WHITE, 0.5), color), LightEmission = opt.emission or 1, LightInfluence = 0,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-160, 160), EmissionDirection = Enum.NormalId.Top,
+		}, p)
+		e:Emit(n)
+	end)
+end
+-- a shockwave: a flat ring of light racing out over the floor, and a shell of force over it
+local function fxWave(folder: Instance?, at: Vector3, color: Color3, r0: number, r1: number, life: number, dome: boolean?)
+	local disc = part({ Name = "Wave", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, r0 * 2, r0 * 2), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Neon, Transparency = 0.4 }, folder)
+	local shell = if dome then part({ Name = "WaveShell", Shape = Enum.PartType.Ball, Size = Vector3.new(r0, r0, r0) * 2, CFrame = CFrame.new(at), Color = color:Lerp(WHITE, 0.3), Material = Enum.Material.ForceField, Transparency = 0.1 }, folder) else nil
+	if disc then
+		disc:SetAttribute("NeonOK", true)
+	end
+	anim(life, function(k)
+		local r = lerp(r0, r1, ease("outExpo", k))
+		if disc then
+			disc.Size = Vector3.new(0.2, r * 2, r * 2)
+			disc.Transparency = 0.4 + 0.6 * k
+		end
+		if shell then
+			shell.Size = Vector3.new(r, r, r) * 2
+			shell.Transparency = 0.1 + 0.9 * k * k
+		end
+	end)
+end
+-- a rune circle on the floor: two rings of light turning against each other, marks between them
+local function fxCircle(folder: Instance?, at: Vector3, color: Color3, radius: number, life: number)
+	local bits = {}
+	local function ringOf(r: number, n: number, spin: number, w: number)
+		local seg = 2 * math.pi * r / n * 0.72
+		for i = 1, n do
+			local p = part({ Name = "Rune", Size = Vector3.new(seg, 0.08, w), CFrame = CFrame.new(at), Color = color, Material = Enum.Material.Neon, Transparency = 1 }, folder)
+			if p then
+				p:SetAttribute("NeonOK", true)
+				table.insert(bits, { p = p, a = i / n * math.pi * 2, r = r, spin = spin, order = i / n })
+			end
+		end
+	end
+	ringOf(radius, 28, 0.9, 0.4)
+	ringOf(radius * 0.72, 18, -1.4, 0.3)
+	for i = 1, 6 do
+		local p = part({ Name = "RuneMark", Size = Vector3.new(radius * 0.16, 0.08, radius * 0.16), CFrame = CFrame.new(at), Color = color:Lerp(WHITE, 0.4), Material = Enum.Material.Neon, Transparency = 1 }, folder)
+		if p then
+			p:SetAttribute("NeonOK", true)
+			table.insert(bits, { p = p, a = i / 6 * math.pi * 2, r = radius * 0.86, spin = 0.9, order = i / 6, mark = true })
+		end
+	end
+	local glow = nil
+	pcall(function()
+		local host = part({ Name = "RuneGlow", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(at + UP * 2), Transparency = 1 }, folder)
+		glow = host and new("PointLight", { Color = color, Range = radius * 2.2, Brightness = 0 }, host)
+	end)
+	anim(life, function(k)
+		local fadeOut = if k > 0.8 then (k - 0.8) / 0.2 else 0
+		for _, b in bits do
+			local shown = math.clamp((k * 5 - b.order) * 3, 0, 1) -- (drawn round, piece by piece)
+			local a = b.a + k * life * b.spin * 0.5
+			local pos = at + Vector3.new(math.cos(a) * b.r, 0.06, math.sin(a) * b.r)
+			b.p.CFrame = CFrame.new(pos) * CFrame.Angles(0, -a + (if b.mark then math.pi / 4 else math.pi / 2), 0)
+			b.p.Transparency = 1 - shown * (1 - fadeOut) * 0.85
+		end
+		if glow then
+			glow.Brightness = 3 * math.min(1, k * 4) * (1 - fadeOut)
+		end
+	end)
+end
+-- a bolt of lightning from above to a spot: a jagged line that flashes and thins away
+local function fxBolt(folder: Instance?, to: Vector3, color: Color3, height: number, thick: number?)
+	local rng = Random.new()
+	local from = to + UP * height + Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * height * 0.18
+	local pts = { from }
+	local n = 7
+	for i = 1, n - 1 do
+		table.insert(pts, from:Lerp(to, i / n) + Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * height * 0.07)
+	end
+	table.insert(pts, to)
+	local w0 = thick or 0.6
+	local made = {}
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local p = part({ Name = "Bolt", Size = Vector3.new(w0, w0, (b - a).Magnitude + 0.3), CFrame = CFrame.lookAt((a + b) / 2, b), Color = color:Lerp(WHITE, 0.65), Material = Enum.Material.Neon }, folder)
+		if p then
+			p:SetAttribute("NeonOK", true)
+			table.insert(made, p)
+		end
+	end
+	local light = nil
+	pcall(function()
+		local host = part({ Name = "BoltGlow", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(to + UP * 3), Transparency = 1 }, folder)
+		light = host and new("PointLight", { Color = color:Lerp(WHITE, 0.4), Range = 46, Brightness = 9 }, host)
+	end)
+	anim(0.45, function(k)
+		local w = w0 * (1 - k) + 0.05
+		for _, p in made do
+			p.Transparency = k * k
+			p.Size = Vector3.new(w, w, p.Size.Z)
+		end
+		if light then
+			light.Brightness = 9 * (1 - k)
+		end
+	end)
+	fxWave(folder, to + UP * 0.1, color, 1, 10, 0.5)
+	fxBurst(folder, to + UP * 0.5, color, 16, { speed0 = 8, speed1 = 24, size = 0.5 })
+	sound("gate.surge", to, { rank = 3 })
+end
+
+local function bossEntrance(d: any, S: any, P: any)
+	local at = v3(d.at) or (S.me + S.facing * 20)
+	local model = modelNear(at, "Boss", 45) or modelNear(at, nil, 25)
+	local B = bounds(model)
+	local scale = math.max(0.5, tonumber(d.scale) or 1)
+	local ignore = ignoreList({ S.folder, model })
+	P.ignore = ignore
+	local feetY = if B then B.bottom else groundY(at, ignore)
+	local H = if B then math.max(3, B.top - B.bottom) else 7 * scale
+	local R = if B then math.max(1.5, math.max(B.size.X, B.size.Z) * 0.5) else H * 0.35
+	local c = if B then B.center else Vector3.new(at.X, feetY + H * 0.5, at.Z)
+	local foot = Vector3.new(c.X, feetY, c.Z)
+	local front = flat((v3(d.look) or S.me) - foot) or flat(S.me - foot) or Vector3.new(0, 0, 1)
+	local side = front:Cross(UP).Unit
+	local big = H >= 18 or scale >= 2
+	local wideK = if big then 1.35 else 1
+	local face = foot + UP * (H * 0.86) + front * (R * 0.35)
+	local rank = rankOf(d.rank)
+	local color = rankColor(rank, d.red)
+	local hold = math.clamp((tonumber(d.hold) or 5.2) - 0.25, 3.6, 7)
+	local folder = S.folder
+	-- which entrance: the same boss always arrives the same way
+	local key = tostring(d.monster or d.title or "boss")
+	local sum = 0
+	for i = 1, #key do
+		sum += string.byte(key, i) * i
+	end
+	local style = ({ "erupt", "storm", "ritual", "void" })[sum % 4 + 1]
+	local spec = { style = "slam", rank = rank, red = d.red, kicker = string.format("%s-RANK BOSS", LETTERS[rank]), title = d.title or "Boss", sub = d.sub, hold = math.max(1.6, hold * 0.4) }
+	P.cardSpec = spec
+	P.handBack = { face = c }
+	P.followsMe = false
+	P.subject = model
+	P.linger = 2.5
+	local back = (R + H * 1.25 + 9) * wideK
+	local at3 = foot + UP * (H * 0.6)
+	local e3 = clearEye(at3, foot + front * back + side * (back * 0.26) + UP * (H * 0.22 + 2), ignore)
+	local dist1 = R + math.max(3.5, H * 0.32)
+	local at1 = foot + UP * (H * 0.5) -- (its chest, not its feet)
+	local e2 = foot + front * (dist1 * 1.05) + side * (H * 0.1) + UP * (H * 0.55)
+	local tRoar = hold * 0.46
+	-- THE SHOTS
+	if style == "ritual" or style == "void" then
+		-- 1. from high, circling down round it while the circle draws itself
+		local a0 = math.atan2(front.Z, front.X) - 0.55
+		local a1 = a0 + 0.95
+		local r0, r1 = back * 0.8, dist1 * 1.25
+		local h0, h1 = H * 1.25 + 5, H * 0.5
+		P:shot(hold * 0.4, MOVES.orbit(foot, a0, a1, r0, r1, h0, h1, at1 + UP * (H * 0.2), face), { ease = "inOut", fov = { 62, 48 }, roll = { -6, 3 } })
+		local eEnd = foot + Vector3.new(math.cos(a1) * r1, h1, math.sin(a1) * r1)
+		-- 2. a hard push in on its face as it roars
+		P:shot(hold * 0.14, MOVES.dolly(eEnd, eEnd:Lerp(face, 0.35), face, face), { ease = "outExpo", fov = { 48, 40 }, dof = { at = face, radius = math.max(4, H * 0.4), far = 0.4 } })
+		P:shot(hold * 0.16, MOVES.dolly(eEnd:Lerp(face, 0.35), e3, face, at3), { ease = "outExpo", fov = { 40, if big then 72 else 64 } })
+	else
+		-- 1. close on its body at chest height, creeping in, the floor coming alight
+		local e1 = foot + front * (dist1 * 1.5) + side * (H * 0.14) + UP * (H * 0.42)
+		local e1b = e1 - front * (dist1 * 0.12)
+		P:shot(hold * 0.28, MOVES.dolly(e1, e1b, at1, at1 + UP * 0.3), { ease = "smooth", fov = { 56, 52 }, roll = { 7, 4 }, dof = { radius = math.max(3, H * 0.15), far = 0.55, near = 0.3 } })
+		-- 2. the crane: up its body to its face as it roars
+		P:shot(hold * 0.24, MOVES.dolly(e1b, e2, at1 + UP * 0.3, face), { ease = "inOut", fov = { 52, 44 }, roll = { 4, -2 }, dof = { at = face, radius = math.max(4, H * 0.4), far = 0.4 } })
+		-- 3. the pull back: fast, out to frame it against its room
+		P:shot(hold * 0.16, MOVES.dolly(e2, e3, face, at3), { ease = "outExpo", fov = { 44, if big then 72 else 64 } })
+	end
+	-- held wide, drifting round it, while the name sinks in
+	P:shot(math.max(0.6, hold - P.length), MOVES.dolly(e3, clearEye(at3, e3 + side * (back * 0.12) - front * (back * 0.05), ignore), at3, at3 + UP * 0.5), { ease = "smooth", fov = { if big then 72 else 64, if big then 66 else 58 } })
+	-- THE EFFECTS, in layers
+	local ringR = R * 1.9 + 6
+	P:at(0, function()
+		sound("gate.surge", c, { rank = rank })
+		call("CombatFx", "shake", 0.25)
+		fxCircle(folder, foot, color, ringR, hold + 1.5)
+		-- (mist rolling out over the floor)
+		fxBurst(folder, foot + UP * 0.6, color:Lerp(Color3.new(0, 0, 0), 0.5), 26, { texture = "rbxasset://textures/particles/smoke_main.dds", size = 7, grow = 2.2, alpha = 0.72, speed0 = 4, speed1 = 12, spread = 85, gravity = 0, drag = 1.2, life0 = 2.5, life1 = 4.5, emission = 0.2 })
+	end)
+	if style == "erupt" then
+		P:at(hold * 0.1, function()
+			cracks(folder, foot, color, R * 3 + 12, 16)
+			call("CombatFx", "shake", 0.5)
+		end)
+		P:at(hold * 0.26, function()
+			for i = 1, 5 do
+				local a = i / 5 * math.pi * 2
+				local spot = foot + Vector3.new(math.cos(a), 0, math.sin(a)) * (ringR * 0.8)
+				task.delay(i * 0.07, function()
+					fxBurst(folder, spot, color, 22, { speed0 = 18, speed1 = 44, spread = 18, gravity = -30, size = 1.1 })
+					fxWave(folder, spot + UP * 0.1, color, 0.5, 6, 0.5)
+				end)
+			end
+		end)
+	elseif style == "storm" then
+		for i = 1, 6 do
+			P:at(hold * (0.06 + i * 0.055), function()
+				local a = i * 2.4
+				fxBolt(folder, foot + Vector3.new(math.cos(a), 0, math.sin(a)) * (ringR * (0.6 + (i % 3) * 0.25)), color, H * 2 + 24)
+				call("CombatFx", "shake", 0.3)
+			end)
+		end
+	elseif style == "ritual" then
+		for i = 1, 6 do
+			P:at(hold * (0.05 + i * 0.05), function()
+				local a = i / 6 * math.pi * 2
+				pillar(folder, foot + Vector3.new(math.cos(a), 0, math.sin(a)) * ringR, color, H * 1.6 + 10, hold * 0.6)
+			end)
+		end
+	else -- void: a ball of dark swallows it, then tears open
+		P:at(hold * 0.06, function()
+			local dark = part({ Name = "Void", Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(c), Color = Color3.new(0, 0, 0), Material = Enum.Material.Neon, Transparency = 0.05 }, folder)
+			local rim = part({ Name = "VoidRim", Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(c), Color = color, Material = Enum.Material.ForceField, Transparency = 0.2 }, folder)
+			local full = math.max(H, R * 2) * 1.5
+			local grow = tRoar - hold * 0.06
+			anim(grow + 0.25, function(k)
+				local t = k * (grow + 0.25)
+				local s = if t < grow then full * ease("out", t / grow) else full * (1 - ease("inExpo", (t - grow) / 0.25))
+				s = math.max(0.1, s)
+				if dark then
+					dark.Size = Vector3.new(s, s, s)
+				end
+				if rim then
+					rim.Size = Vector3.new(s, s, s) * 1.08
+				end
+			end, function()
+				for _, p in { dark, rim } do
+					if p then
+						p.Transparency = 1
+					end
+				end
+			end)
+		end)
+	end
+	-- THE ROAR: everything goes off at once
+	P:at(tRoar, function()
+		roar(model, foot + UP * 0.3, color, math.max(R, H * 0.3))
+		call("CombatFx", "impactFrame", "black")
+		flash(color:Lerp(WHITE, 0.5), 0.55, 0.35)
+		pillar(folder, foot, color, H * 3 + 20, hold * 0.5)
+		fxWave(folder, foot + UP * 0.15, color, R, ringR * 2.4, 0.9, true)
+		task.delay(0.14, function()
+			fxWave(folder, foot + UP * 0.15, color:Lerp(WHITE, 0.4), R, ringR * 1.8, 0.8)
+		end)
+		task.delay(0.3, function()
+			fxWave(folder, foot + UP * 0.15, color, R, ringR * 3, 1.1)
+		end)
+		fxBurst(folder, c, color, 70, { speed0 = 20, speed1 = 60, size = 1.2, life0 = 0.8, life1 = 1.8 })
+		fxBurst(folder, foot + UP * 1, color:Lerp(Color3.new(0, 0, 0), 0.4), 24, { texture = "rbxasset://textures/particles/smoke_main.dds", size = 6, grow = 2.6, alpha = 0.6, speed0 = 14, speed1 = 30, spread = 80, gravity = 2, drag = 2, life0 = 1.5, life1 = 3, emission = 0.3 })
+		if style == "storm" then
+			fxBolt(folder, foot, color, H * 2 + 30, 1.4)
+		end
+	end)
+	P:at(tRoar + hold * 0.14, function()
+		card(spec)
+		call("CombatFx", "shake", 0.8)
+		call("UiSounds", "play", "bossStart")
+		-- (embers left hanging in the air, rising slowly)
+		fxBurst(folder, foot + UP * (H * 0.4), color, 40, { speed0 = 2, speed1 = 9, size = 0.45, gravity = 3, drag = 1, life0 = 2, life1 = 3.5 })
+	end)
+	P.grade = function(t: number)
+		local build = math.clamp(t / tRoar, 0, 1)
+		local k = math.clamp((t - tRoar) / 0.25, 0, 1) * (1 - math.clamp((t - tRoar - 0.9) / 0.5, 0, 1))
+		return { sat = -0.1 - 0.2 * build + 0.25 * k, con = 0.12 + 0.1 * build + 0.2 * k, bri = -0.06 * build + 0.05 * k, tint = WHITE:Lerp(color, 0.12 * build) }
+	end
+end
+
 DIRECT.bossIntro = function(d, S, P)
-	bossShots(d, S, P, false)
+	local ok, err = pcall(bossEntrance, d, S, P)
+	if not ok or #P.shots == 0 then
+		if not ok then
+			warn("[Cinematics] boss entrance: " .. tostring(err))
+		end
+		table.clear(P.shots)
+		table.clear(P.cues)
+		P.length = 0
+		bossShots(d, S, P, false)
+	end
 end
 DIRECT.midBoss = function(d, S, P)
 	bossShots(d, S, P, true)

@@ -88,11 +88,11 @@ local function sounds(b: Instance, press: string?, hover: string?)
 end
 
 local C = {
-	ink = Color3.fromRGB(6, 8, 16),
-	panel = Color3.fromRGB(14, 18, 32),
-	panelHi = Color3.fromRGB(26, 32, 54),
-	mana = Color3.fromRGB(110, 170, 255),
-	manaHi = Color3.fromRGB(170, 210, 255),
+	ink = Color3.fromRGB(3, 7, 16),
+	panel = Color3.fromRGB(7, 13, 27),
+	panelHi = Color3.fromRGB(15, 27, 52),
+	mana = Color3.fromRGB(62, 168, 255),
+	manaHi = Color3.fromRGB(156, 216, 255),
 	gold = Color3.fromRGB(255, 205, 110),
 	text = Color3.fromRGB(232, 236, 248),
 	sub = Color3.fromRGB(150, 158, 180),
@@ -154,7 +154,7 @@ local function scene(gui: Instance, env: any): any
 	end
 	local gate = nil
 	if env.GateVfx then
-		local ok, g = pcall(env.GateVfx.new, world, CFrame.new(0, 9, 16), 8.5, { rank = 5 })
+		local ok, g = pcall(env.GateVfx.new, world, CFrame.new(0, 9, 16), 8.5, { rank = 5, quality="lite" })
 		if ok and g then
 			gate = g
 			pcall(function()
@@ -167,6 +167,7 @@ local function scene(gui: Instance, env: any): any
 	local rigs = {}
 	if env.R6Rig and env.Looks then
 		for i, p in PARTY do
+   if i>3 then break end
 			local look = env.Looks.applyPreset(env.Looks.DEFAULT, p.preset)
 			local def = env.Looks.find and env.Looks.find("PRESETS", p.preset)
 			if def and def.acc then
@@ -191,7 +192,7 @@ local function scene(gui: Instance, env: any): any
 	-- mana drifting up through the scene
 	local motes = {}
 	local rng = Random.new(7)
-	for _ = 1, 18 do
+	for _ = 1, 9 do
 		local pos = Vector3.new(rng:NextNumber(-18, 18), rng:NextNumber(0, 16), rng:NextNumber(-6, 20))
 		local p = block({ Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(0.1, 0.24), CFrame = CFrame.new(pos), Color = C.mana:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.3)), Material = Enum.Material.Neon, Transparency = 0.45 })
 		table.insert(motes, { p = p, pos = pos, speed = rng:NextNumber(0.6, 1.6), phase = rng:NextNumber(0, 6) })
@@ -316,7 +317,7 @@ local function isNarrow(parent: Instance): boolean
 			w = (parent :: any).AbsoluteSize.X
 		end
 	end)
-	return w < 700
+	return w < 920
 end
 
 function TitleMenu.show(parent: Instance, env: any): any
@@ -370,23 +371,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 			wordLabel.MaxVisibleGraphemes = -1
 		end)
 	end)
-	-- a short line of the Gate's blue under it, then what the game is
-	local accent = make("Frame", { Name = "Accent", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0), Position = if narrow then UDim2.fromScale(0.5, 0.195) else UDim2.new(LEFT, 4, 0.455, 0), Size = UDim2.fromOffset(if narrow then 48 else 72, 4), BackgroundColor3 = C.mana, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 10 }, gui)
-	corner(accent, 2)
-	tween(accent, 0.8, { BackgroundTransparency = 0.1 })
-	local tag = make("TextLabel", { Name = "Tag", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0), Position = if narrow then UDim2.fromScale(0.5, 0.212) else UDim2.new(LEFT, 4, 0.475, 0), Size = if narrow then UDim2.new(1, -40, 0, 18) else UDim2.new(0.44, 0, 0, 24), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = if narrow then 13 else 18, TextTransparency = 1, ZIndex = 10 }, gui)
-	tween(tag, 1.2, { TextTransparency = 0.1 })
-	local fan = make("TextLabel", { Name = "Fan", AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0, 1), Position = if narrow then UDim2.new(0.5, 0, 1, -8) else UDim2.new(LEFT, 4, 1, -12), Size = if narrow then UDim2.new(1, -20, 0, 30) else UDim2.new(0.6, 0, 0, 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextWrapped = true, LineHeight = 1.15, TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
+    local tag=make("TextLabel",{Visible=false,BackgroundTransparency=1,Text=""},gui)
 
-	-- PLAY: under the words on a wide screen, low in the middle on a phone
-	local playW, playH = if narrow then 230 else 248, if narrow then 64 else 66
-	local playAt = if narrow then UDim2.fromScale(0.5, 0.8) else UDim2.new(LEFT, 4, 0.6, 0)
-	local play = make("TextButton", { Name = "Play", AnchorPoint = if narrow then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5), Position = playAt, Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0, Text = "PLAY", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 30, ZIndex = 11 }, gui)
-	corner(play, 33)
+	-- PLAY
+	local playW, playH = if narrow then 230 else 280, if narrow then 64 else 72
+	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "BEGIN", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 34, ZIndex = 11 }, gui)
+	corner(play, 36)
 	sounds(play, "none", "tile") -- (its sting plays when the menu opens: PLAY or any key)
 	local playStroke = stroke(play, C.manaHi, 0.4, 2)
 	make("UIGradient", { Color = ColorSequence.new(C.manaHi, C.mana), Rotation = 90 }, play)
-	local hint = make("TextLabel", { Name = "Hint", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.8, 44) else UDim2.new(LEFT, playW + 26, 0.6, 0), Size = UDim2.fromOffset(if narrow then 300 else 200, 18), BackgroundTransparency = 1, Text = "or press any key", TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 11 }, gui)
+	local hint = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 46), Size = UDim2.fromOffset(300, 18), BackgroundTransparency = 1, Text = "Live a life  •  Exam at 12  •  Raid together", TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 11 }, gui)
 	-- (a phone has no keys: the big button is the whole story there)
 	pcall(function()
 		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
@@ -400,14 +394,21 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local handle: any = { gui = gui }
 	local alive = true
 	local t = 0
-	local conn = RunService.RenderStepped:Connect(function(dt)
-		t += dt
-		sc.step(dt)
+	local accumulated=0
+ local conn = RunService.RenderStepped:Connect(function(dt)
+  if not gui.Visible or not (parent :: any).Visible then return end
+  accumulated+=dt
+  if accumulated<1/24 then return end
+  dt=math.min(accumulated,.12)
+  accumulated=0
+  t+=dt
+  -- Let Roblox cache the large viewport after the opening camera settles.
+  if t<1.6 or not menuFrame then sc.step(dt) end
 		-- PLAY breathes
 		local pulse = 0.5 + 0.5 * math.sin(t * 3)
-		playStroke.Transparency = 0.25 + 0.5 * pulse
-		play.Size = UDim2.fromOffset(playW + pulse * 4, playH + pulse * 2)
-		if preview then
+		playStroke.Transparency = 0.1 + 0.5 * pulse
+		play.Size = UDim2.fromOffset(playW + pulse * 10, playH + pulse * 3)
+		if preview and preview.frame.Visible and preview.rig then
 			preview.step(dt)
 		end
 	end)
@@ -463,6 +464,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 			page:Destroy()
 		end
 		local host = menuFrame :: Frame
+  local podiumView=host:FindFirstChild("Podium")
+  if podiumView then podiumView.Visible=false end
+  local tiles=host:FindFirstChild("Tiles")
+  if narrow and tiles then tiles.Visible=false end
 		if narrow then
 			-- over the column, the whole width, scrolling if it's long, with a way back
 			local f = make("ScrollingFrame", { Name = "Page", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.17, 0), Size = UDim2.new(1, -20, 0.78, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.mana, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = true, ZIndex = 14 }, host)
@@ -476,6 +481,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			sounds(back, "open")
 			back.Activated:Connect(function()
 				if page == f then
+     if tiles then tiles.Visible=true end
 					page = nil
 				end
 				f:Destroy()
@@ -484,8 +490,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 			build(f :: any)
 			return
 		end
-		local f = make("Frame", { Name = "Page", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.42, 40, 0.19, 0), Size = UDim2.new(0.3, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 12 }, host)
-		make("UISizeConstraint", { MinSize = Vector2.new(360, 0), MaxSize = Vector2.new(520, math.huge) }, f)
+		local f = make("ScrollingFrame", { Name = "Page", CanvasSize=UDim2.new(), AutomaticCanvasSize=Enum.AutomaticSize.Y, ScrollBarThickness=4, BorderSizePixel=0, AnchorPoint = Vector2.new(0, .5), Position = UDim2.new(0.5, 12, 0.5, 0), Size = UDim2.new(0.5, -24, .96, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, ZIndex = 12 }, host)
+		make("UISizeConstraint", { MinSize = Vector2.new(0, 0), MaxSize = Vector2.new(540, 388) }, f)
 		corner(f, 12)
 		stroke(f, C.mana, 0.5, 1.4)
 		make("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14) }, f)
@@ -493,10 +499,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 		page = f
 		build(f)
 		-- (its top level with the tiles' top; it slides the last few pixels in as it fades up)
-		f.Position = UDim2.new(0.42, 80, 0.19, 0)
+		f.Position = UDim2.new(0.5, 38, 0.5, 0)
 		f.BackgroundTransparency = 1
-		tween(f, 0.25, { Position = UDim2.new(0.42, 40, 0.19, 0) }, Enum.EasingStyle.Quart)
-		tween(f, 0.2, { BackgroundTransparency = 0.12 })
+		tween(f, 0.25, { Position = UDim2.new(0.5, 12, 0.5, 0) }, Enum.EasingStyle.Quart)
+		tween(f, 0.2, { BackgroundTransparency = 0.04 })
 	end
 	local function bigButton(parent: Instance, order: number, text: string, color: Color3, onClick: () -> ()): TextButton
 		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = color, Text = text, TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 18, ZIndex = 14 }, parent)
@@ -543,12 +549,12 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local chosenMode = "solo"
 	local function newLifePage()
 		openPage(function(f)
-			sectionTitle(f, 1, "WORLD")
+            sectionTitle(f,1,"DIFFICULTY")
 			local diffs = env.difficulties or {}
 			chosenDiff = chosenDiff or (diffs[1] and diffs[1].id)
 			for i, d in diffs do
 				local color = if string.find(string.lower(d.id), "crisis") or string.find(string.lower(d.name or ""), "danger") then C.red else C.mana
-				card(f, 1 + i, d.name or d.id, firstWords(d.desc), d.id == chosenDiff, color, function()
+				card(f, 1 + i, d.name or d.id, if d.id=="crisis" then "Stronger enemies and higher stakes." else "Standard difficulty.", d.id == chosenDiff, color, function()
 					chosenDiff = d.id
 					newLifePage()
 				end)
@@ -564,7 +570,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				chosenMode = "together"
 				newLifePage()
 			end)
-			local go = bigButton(f, 30, "BEGIN", C.mana, function()
+			local go = bigButton(f, 30, "CREATE MY CHARACTER", C.mana, function()
 				sc.surge()
 				if chosenMode == "together" then
 					if on.together then
@@ -575,7 +581,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				end
 			end)
 			go.Size = UDim2.new(1, 0, 0, 56)
-			go.TextSize = 22
+			go.TextSize = 19
 			corner(go, 28)
 		end)
 	end
@@ -617,24 +623,37 @@ function TitleMenu.show(parent: Instance, env: any): any
 			return
 		end
 		sc.surge()
-		sc.setZoom(baseZoom * 1.1)
+		sc.setZoom(1.12)
+  local line=gui:FindFirstChild("Prologue")
+  if line then line:Destroy() end
+  play.Visible=false
+  hint.Visible=false
 		if not env.direct then
 			sfx("play") -- (sound) the Gate surges as the menu opens
 		end
 		tween(play, 0.25, { Position = if narrow then UDim2.fromScale(0.5, 1.3) else UDim2.new(-0.4, 0, 0.6, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		tween(hint, 0.2, { TextTransparency = 1 })
-		tween(logo, 0.45, if narrow then { Position = UDim2.fromScale(0.5, 0.115), Size = UDim2.fromScale(0.7, 0.05) } else { Position = UDim2.new(0, 30, 0.1, 0), Size = UDim2.fromScale(0.34, 0.08) })
+		tween(logo, 0.45, if narrow then { Position = UDim2.fromScale(0.5, 0.115), Size = UDim2.fromScale(0.7, 0.05) } else { Position = UDim2.fromScale(0.5, 0.17), Size = UDim2.fromScale(0.38, 0.075) })
 		tween(tag, 0.3, { TextTransparency = 1 })
-		tween(accent, 0.3, { BackgroundTransparency = 1 })
 		-- (the scene steps back: dimmer, the Hunters in the middle behind the panels)
 		tween(dim, 0.5, { BackgroundTransparency = if narrow then 0.35 else 0.45 })
 		sc.setShift(0)
 		local f = make("Frame", { Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 11 }, gui)
+        if not narrow then
+            f.AnchorPoint=Vector2.new(.5,.5)
+            f.Position=UDim2.fromScale(.5,.55)
+            f.Size=UDim2.fromScale(.94,.64)
+            make("UISizeConstraint",{MaxSize=Vector2.new(1080,410)},f)
+        else
+            f.AnchorPoint=Vector2.new(.5,.5)
+            f.Position=UDim2.fromScale(.5,.5)
+            make("UISizeConstraint",{MaxSize=Vector2.new(720,960)},f)
+        end
 		menuFrame = f
-		local col = make("ScrollingFrame", { Name = "Tiles", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(if narrow then -1 else -0.45, 0, 0.56, 0), Size = if narrow then UDim2.fromScale(1, 0.78) else UDim2.fromScale(0.42, 0.74), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 12 }, f)
+		local col = make("ScrollingFrame", { Name = "Tiles", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(if narrow then -1 else -0.45, 0, 0.56, 0), Size = if narrow then UDim2.fromScale(1, 0.78) else UDim2.fromScale(0.5, .96), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 12 }, f)
 		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, col)
-		make("UIPadding", { PaddingLeft = UDim.new(0, if narrow then 16 else 28), PaddingRight = UDim.new(0, if narrow then 16 else 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, if narrow then 30 else 0) }, col)
-		tween(col, 0.4, { Position = UDim2.new(0, 0, 0.56, 0) }, Enum.EasingStyle.Quart)
+		make("UIPadding", { PaddingLeft = UDim.new(0, if narrow then 16 else 12), PaddingRight = UDim.new(0, if narrow then 16 else 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, if narrow then 30 else 0) }, col)
+		tween(col, 0.4, { Position = UDim2.new(0, 0, if narrow then .56 else .5, 0) }, Enum.EasingStyle.Quart)
 		-- the main thing to do, big and lit: carry on with your life, or start one
 		if env.hasLife then
 			sounds(tile(col, 1, "misc.play", "CONTINUE", C.gold, function()
@@ -649,10 +668,19 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- (the city is walked in a life: CITY is there once a life has started, not before)
 		local cells = if env.hasLife then 3 else 2
 		make("UIGridLayout", { CellSize = UDim2.new(1 / cells, if cells == 3 then -7 else -5, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder }, trio)
-		tile(trio, 1, "tab.you", "CHARACTER", C.manaHi, characterPage)
-		tile(trio, 2, "misc.star", "SPINS", C.gold, spinsPage)
+		tile(trio, 1, "◆", "CREATE", C.manaHi, on.character)
+		tile(trio, 2, "★", "SLOTS", C.gold, function()
+			local res = on.slots()
+			if not res or not res.rows then return end
+			openPage(function(page)
+				sectionTitle(page,1,"CHARACTER SLOTS")
+				for i,label in res.rows do
+					card(page,i+1,"Slot "..i..(if i==res.active then "  •  Active" else ""),label,i==res.active,C.mana,function() on.slots(i) end)
+				end
+			end)
+		end)
 		if env.hasLife then
-			sounds(tile(trio, 3, "misc.fight", "CITY", Color3.fromRGB(150, 230, 170), function()
+			sounds(tile(trio, 3, "▶", "HUB", Color3.fromRGB(150, 230, 170), function()
 				if on.walk then
 					on.walk()
 				end
@@ -662,21 +690,18 @@ function TitleMenu.show(parent: Instance, env: any): any
 			-- (with a life to go back to, NEW LIFE is a tile like the rest: one lit button)
 			local nl = col:FindFirstChild("Tile_NEWLIFE")
 			if nl then
-				nl.Size = UDim2.new(1, 0, 0, 60)
+				nl.Size = UDim2.new(1, 0, 0, 88)
 			end
 		end
 		-- the smaller things: an icon over a short word each
 		local more = make("Frame", { Name = "More", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 12 }, col)
-		local perRow = if narrow then 4 else 7
+        local perRow=if narrow then 2 else 4
 		make("UIGridLayout", { CellSize = UDim2.new(1 / perRow, -8, 0, 58), CellPadding = UDim2.fromOffset(7, 7), SortOrder = Enum.SortOrder.LayoutOrder }, more)
 		local MORE = {
-			{ "NEWS", "tab.lore", on.news },
-			{ "ENDINGS", "misc.star", on.endings },
-			{ "MARKET", "tab.store", on.market },
-			{ "FORGE", "misc.fight", on.forge },
-			{ "LEGACY", "tab.ranks", on.legacy },
-			{ "GUIDE", "tab.guide", on.guide },
-			{ "SETTINGS", "tab.menu", on.settings },
+            {"SETTINGS","tab.menu",on.settings},
+            {"ENDINGS","misc.star",on.endings},
+            {"LEGACY","tab.light",on.legacy},
+            {"INTRO","tab.lore",on.replay},
 		}
 		for i, m in MORE do
 			local b = make("TextButton", { Name = "More_" .. m[1], LayoutOrder = i, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2, Text = "", AutoButtonColor = true, ZIndex = 13 }, more)
@@ -708,7 +733,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 		local edit = if narrow
 			then make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -6), Size = UDim2.fromOffset(120, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 13 }, preview.frame)
-			else make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 0.9, 0), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 13 }, f)
+			else make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, 49), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 13 }, f)
 		corner(edit, 22)
 		stroke(edit, C.mana, 0.4)
 		sounds(edit, "open")
@@ -742,7 +767,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end
 
 	play.Activated:Connect(handle.menu)
-	if env.direct then
+ do
 		for _, l in letters do
 			l.TextTransparency = 0
 			pcall(function()

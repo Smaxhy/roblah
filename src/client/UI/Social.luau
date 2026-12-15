@@ -410,7 +410,7 @@ function Social.store(ctx, layer: Instance)
 		for _, t in tiers do
 			table.insert(names, t)
 		end
-		aisle = aisle or names[1]
+		aisle = aisle or "Everything"
 		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, ZIndex = 2, Parent = content }, {
 			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.min(#names, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})

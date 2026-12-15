@@ -191,6 +191,8 @@ function Admin.install(S)
 		local world = S.WorldEvents and S.WorldEvents.current()
 		return {
 			players = playersView(),
+            gateCount=S.HunterLive and #S.HunterLive.incidents or 0,
+            liveCount=S.HunterLive and S.HunterLive.events and #S.HunterLive.events.list or 0,
 			catalog = if withCatalog then catalogOf() else nil,
 			worldActive = if world then world.id else nil,
 			daily = sim.dailyId,
@@ -232,6 +234,58 @@ function Admin.install(S)
 	end
 
 	local ops = {}
+    local nextDispatch=0
+    function ops.dispatch(admin,a)
+        local city=S.HunterLive
+        if not city then return 'City unavailable.' end
+        if game:GetService("RunService"):IsStudio() then
+            local ch=admin.Character
+            local h=ch and ch:FindFirstChildOfClass("Humanoid")
+            local session=S.sessions[admin]
+            local life=session and session.profile.Data.life
+            if a.id=="inspect" then
+                return nil,string.format("%d gates • %d drops • %d players",#city.incidents,#city.crystals.folder:GetChildren(),#Players:GetPlayers())
+            end
+            if not h or h.Health<=0 or not life then return "Enter the city first." end
+            if a.id=="low" or a.id=="heal" then
+                h.Health=math.max(1,h.MaxHealth*(if a.id=="low" then .15 else 1))
+                return nil,"Test health updated."
+            elseif a.id=="chest" or a.id=="hollow" or a.id=="bossChest" then
+                local d=city.dungeons.of(admin)
+                if not d or d.done then return "Enter an active dungeon first." end
+                local pos=ch:GetPivot().Position+ch:GetPivot().LookVector*5
+                local chest=city.dungeons.spawnChest(d,pos,pos.Y-3,a.id~="chest",if a.id=="hollow" then "hollow" else nil)
+                return nil,"Chest ready. Use the prompt to open it."
+            elseif a.id=="supplies" then
+                local mat=require(game.ReplicatedStorage.LifeSim.Hunter.Forge).mats(life)
+                mat.frames=(mat.frames or 0)+20 mat.lenses=(mat.lenses or 0)+20 mat.crystals+=100
+                return nil,"Workshop stocked."
+            elseif a.id=="case" or a.id=="prism" or a.id=="gold" then
+                local pos=ch:GetPivot().Position+ch:GetPivot().LookVector*4
+                city.crystals.drop(pos,math.clamp(math.floor(tonumber(a.rank) or 1),1,6),pos.Y-3,ch:GetAttribute("Dungeon"),a.id=="gold",a.id=="case")
+                return nil,"Sample placed in front of you."
+            end
+        end
+        if not city.events then return "City is still loading." end
+        if os.clock()<nextDispatch then return "Wait before dispatching another encounter." end
+        local rank=tonumber(a.rank)
+        if not rank or rank%1~=0 or rank<1 or rank>6 then return "Choose a rank." end
+        local events={gateStorm=true,crystalRain=true,patrol=true,evacuation=true}
+        local bosses={vigil=true,arcflash=true,vesper=true}
+        if a.id=="gate" or a.id=="break" or a.id=="red" or a.id=="double" then
+            if #city.incidents>=10 then return "Too many active gates." end
+            local r=S.handlers.hwAdminSpawn(admin,nil,{rank=rank,kind=a.id,breaks=a.id=="break"})
+            if not r.ok then return r.error end
+            nextDispatch=os.clock()+5
+            return nil,r.toast
+        end
+        if not events[a.id] and not bosses[a.id] then return "Unknown encounter." end
+        local boss=bosses[a.id]
+        local ok,ev=pcall(city.events.start,if boss then "worldBoss" else a.id,{rank=rank,boss=if boss then a.id else nil})
+        if not ok or not ev then return "Encounter unavailable. Check for an active boss or event." end
+        nextDispatch=os.clock()+8
+        return nil,"Started "..tostring(ev.title or a.id)
+    end
 
 	function ops.world(_admin, a)
 		if type(a.id) ~= "string" then

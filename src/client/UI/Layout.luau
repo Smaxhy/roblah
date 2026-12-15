@@ -18,7 +18,7 @@ Layout.pref = "auto"
 Layout.COLUMN = 560
 Layout.SIDE_MIN = 270
 Layout.SIDE_MAX = 360
-Layout.GAP = 14
+Layout.GAP = 18
 
 local changed = Instance.new("BindableEvent")
 Layout.changed = changed.Event
@@ -53,7 +53,7 @@ end
 
 function Layout.userScale(): number
 	if Layout.pref == "auto" and Layout.kind() == "console" then
-		return 1.25
+        return 1.08
 	end
 	return Layout.SCALES[Layout.pref] or 1
 end
@@ -89,16 +89,16 @@ end
 -- On a wide screen (a PC, a console, a tablet on its side) the UI is laid out on a canvas of
 -- about 1300-1420 x 800 logical pixels and scaled to fill the screen edge to edge, in three
 -- full-height panels: you (left), the story (center), the hub (right).
-Layout.MARGIN = 12
+Layout.MARGIN = 18
 
 -- the UI scale for a screen `abs` pixels in size
 function Layout.scaleFor(abs: Vector2): number
 	local user = Layout.userScale()
 	if abs.X >= 900 and abs.X > abs.Y * 1.2 then
-		return math.clamp(math.min(abs.Y / 800, abs.X / 1300), 0.45, 2.4) * user
+        return math.clamp(math.min(abs.Y/820,abs.X/1320)*user,.48,1.08)
 	end
 	local s = math.clamp(math.min(abs.Y / 720, abs.X / 390), 0.6, 1) * user
-	return math.min(s, abs.X / 340, abs.Y / 520)
+    return math.min(s,1.06,abs.X/350,abs.Y/540)
 end
 
 -- The three panels for a canvas `width` logical pixels wide, or nil when there's no room
@@ -113,10 +113,10 @@ function Layout.panels(width: number)
 	local hub = math.clamp(math.floor(avail * 0.32), 390, 520)
 	local center = avail - left - hub
 	local extra = 0
-	if center > 900 then
+	if center > 720 then
 		-- a very wide screen: keep the story's lines a readable length
-		extra = center - 900
-		center = 900
+		extra = center - 720
+		center = 720
 	end
 	local x0 = m + extra / 2
 	return {

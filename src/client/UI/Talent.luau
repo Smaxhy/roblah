@@ -187,7 +187,9 @@ function Talent.card(ctx, parent: Instance, order: number)
 				ctx.sound("click")
 				task.wait(0.04 + i * 0.01)
 			end
-			api.refresh()
+			busy=false
+            if not frame.Parent then return end
+            api.refresh()
 			local t = rolled or (st and st.talent)
 			if t and (t.rank or 1) >= 4 then
 				local color = if t.color then Theme.rgb(t.color) else C.accentHi
@@ -226,7 +228,7 @@ function Talent.card(ctx, parent: Instance, order: number)
 		clearBar()
 		local premiumName = (ctx.info and ctx.info.lunacy) or "Lunacy"
 		local free = st.free or 0
-		local freeLabel = if free > 0 then string.format("Reroll  ·  %d free", free) elseif st.restricted then "No free rerolls today" else string.format("Reroll  ·  %d %s", st.cost or 0, premiumName)
+		local freeLabel = if free > 0 then string.format("Reroll  ·  %d left", free) elseif st.restricted then "No free rerolls today" else string.format("Reroll  ·  %d %s", st.cost or 0, premiumName)
 		Kit.button({
 			name = "Reroll",
 			text = freeLabel,

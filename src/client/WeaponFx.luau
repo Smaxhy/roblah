@@ -381,7 +381,7 @@ local function tuneTrail(t: Trail)
 	t:SetAttribute("FxTuned", true)
 	pcall(function()
 		local alpha = math.clamp(t.Transparency.Keypoints[1].Value, 0, 0.7)
-		t.Lifetime = math.max(t.Lifetime, 0.16)
+    t.Lifetime=.105
 		t.LightEmission = 1
 		t.Brightness = 2.2
 		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alpha * 0.5), NumberSequenceKeypoint.new(0.2, alpha), NumberSequenceKeypoint.new(0.75, math.min(1, alpha + 0.45)), NumberSequenceKeypoint.new(1, 1) })
@@ -408,7 +408,7 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 				t.Color = color
 			end)
 		end
-		t.Enabled = true
+		t:Clear() t.Enabled=true
 	end
 	task.delay(duration, function()
 		if model:GetAttribute("WeaponFxSwing") == n then
@@ -478,20 +478,19 @@ STYLE.slash = function(s)
 	local center = s.origin + s.up * 0.6
 	-- (v-flash) 1 a diagonal, 2 the backhand, 3 rising near upright, 4 the finisher flat across
 	local step = s.step
-	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 6 else (if math.random() < 0.5 then -28 else 28)
+	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 89 else (if math.random() < 0.5 then -28 else 28)
 	local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))
 	local r = s.reach
 	local width = (0.7 + 0.25 * s.stars) * s.scale * (if s.heavy then 1.4 else 1)
 	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
 	-- (vfx layers: client/FxLayers lays its inner and glow arcs in the same plane)
-	s.basis, s.span, s.width = basis, if s.fin then 280 elseif s.heavy then 200 else 160, width
-	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 280 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), dur = 0.3 + s.stars * 0.03, sweep = if s.fin then 0.1 else 0.06 })
+	s.basis, s.span, s.width = basis, if s.fin then 135 elseif s.heavy then 200 else 160, width
+	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 135 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), follow=s.follow, plane=false, dur=if s.fin then .21 else .15, sweep = if s.fin then 0.1 else 0.06 })
 	if s.fin then
-		-- the finisher turns all the way round: the arc behind it, a ring of the cut round the body
-		CombatFx.slashArc(basis * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0.2, 0.6), { radius = r * 0.95, span = 200, width = width, color = color, core = Color3.new(1, 1, 1), dur = 0.32, sweep = 0.1 })
-		CombatFx.shockRing(center, color, r * 1.9, { r0 = r * 0.7, dur = 0.3, width = 0.35 * s.scale, thick = 0.06 })
+        local contact=s.origin+s.dir*math.min(4,r)-s.up*2.75
+        CombatFx.shockRing(contact,color,r*.88,{r0=.45,dur=.21,width=.21,thick=.05})
 	end
-	if s.heavy or s.stars >= 3 then
+	if s.heavy then
 		CombatFx.slashArc(basis * CFrame.Angles(0, 0, math.rad(if tiltDeg > 0 then -14 else 14)) * CFrame.new(0, -0.3, 0.9), { radius = r * 0.82, span = 140, width = width * 0.55, color = s.pal.deep:Lerp(color, 0.5), core = color, dur = 0.26, sweep = 0.08 })
 	end
 	local tipAt = (basis * CFrame.Angles(0, -math.rad(80), 0) * CFrame.new(0, 0, -r)).Position
@@ -857,11 +856,12 @@ function WeaponFx.swing(model: Model, opts: any?)
 	end
 	local ench = model:GetAttribute("WeaponEnchantColor")
 	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
-	trailsOn(model, opts.duration or DURATION[style] or 0.3, trailColor)
-	pcall(spriteTrailOn, model, style, opts.duration or DURATION[style] or 0.3, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
+	trailsOn(model, if opts.combo then .115 else opts.duration or DURATION[style] or .22, trailColor)
+	pcall(spriteTrailOn, model, style, if opts.combo then .115 else opts.duration or DURATION[style] or .22, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
 	local combo = tonumber(opts.combo)
 	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {
+        follow=model:FindFirstChild("HumanoidRootPart"),
 		parent = folder(opts),
 		root = root,
 		origin = origin,
@@ -894,7 +894,7 @@ function WeaponFx.swing(model: Model, opts: any?)
 	-- afterimage and debris with its dust. An enchant tints them.
 	s.model, s.me = model, opts.me == true
 	s.enchant = if typeof(ench) == "Color3" then ench else nil
-	pcall(FxLayers.swing, s)
+    if style~="slash" or not step then pcall(FxLayers.swing,s) end
 	-- (v0.20) an enchanted weapon's swing carries its enchant's colour
 	if typeof(ench) == "Color3" then
 		local lv = tonumber(model:GetAttribute("WeaponEnchantLevel")) or 1
@@ -963,6 +963,98 @@ HIT.earth = function(_parent, at, pal, k)
 end
 HIT.none = function() end
 
+-- (more layers on every hit) a spray of hot sparks thrown off the blow that fall and die, a puff
+-- of dust, and on a heavy blow or a crit a ring of force racing out and embers that hang in the
+-- air. Real particles (Roblox's own textures), small and short: they add grit, not glare.
+local Debris = game:GetService("Debris")
+local FLAIR_MAX, flairLive = 14, 0
+local function flair(position: Vector3, pal: any, k: number, heavy: boolean, crit: boolean, dir: Vector3?)
+	if flairLive >= FLAIR_MAX then
+		return
+	end
+	flairLive += 1
+	task.delay(1.6, function()
+		flairLive -= 1
+	end)
+	local host = Instance.new("Part")
+	host.Name = "HitFlair"
+	host.Anchored, host.CanCollide, host.CanQuery, host.CanTouch = true, false, false, false
+	host.Transparency = 1
+	host.Size = Vector3.new(0.4, 0.4, 0.4)
+	local away = if dir and dir.Magnitude > 1e-3 then dir.Unit else Vector3.yAxis
+	host.CFrame = CFrame.lookAt(position, position + away)
+	host.Parent = workspace.CurrentCamera or workspace
+	Debris:AddItem(host, 2.2)
+	local big = (if heavy then 1.5 else 1) * (if crit then 1.4 else 1) * math.clamp(k, 0.8, 1.8)
+	local hot = Color3.new(1, 1, 1):Lerp(pal.light or pal.color, 0.45)
+	-- sparks: fast, thin, thrown the way the blow went, pulled down by gravity
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Rate = 0
+	sparks.Lifetime = NumberRange.new(0.25, 0.6)
+	sparks.Speed = NumberRange.new(16 * big, 38 * big)
+	sparks.SpreadAngle = Vector2.new(55, 55)
+	sparks.EmissionDirection = Enum.NormalId.Front
+	sparks.Acceleration = Vector3.new(0, -70, 0)
+	sparks.Drag = 3
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.32 * big), NumberSequenceKeypoint.new(1, 0.04) })
+	sparks.Squash = NumberSequence.new(2.2)
+	sparks.Orientation = Enum.ParticleOrientation.VelocityParallel
+	sparks.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	sparks.Color = ColorSequence.new(hot, pal.color)
+	sparks.LightEmission = 0.9
+	sparks.LightInfluence = 0
+	sparks.Parent = host
+	sparks:Emit(math.floor(9 * big + 4))
+	-- dust: a soft puff that swells and thins
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Rate = 0
+	dust.Lifetime = NumberRange.new(0.5, 0.9)
+	dust.Speed = NumberRange.new(2, 7)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.Drag = 4
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8 * big), NumberSequenceKeypoint.new(1, 2.6 * big) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+	dust.Color = ColorSequence.new(pal.color:Lerp(Color3.fromRGB(150, 150, 160), 0.6))
+	dust.LightEmission = 0.1
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-40, 40)
+	dust.Parent = host
+	dust:Emit(if heavy or crit then 6 else 3)
+	if heavy or crit then
+		-- embers: slow, drifting up, the last thing to fade
+		local embers = Instance.new("ParticleEmitter")
+		embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		embers.Rate = 0
+		embers.Lifetime = NumberRange.new(0.9, 1.6)
+		embers.Speed = NumberRange.new(1, 5)
+		embers.SpreadAngle = Vector2.new(180, 180)
+		embers.Acceleration = Vector3.new(0, 4, 0)
+		embers.Drag = 1.5
+		embers.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.03) })
+		embers.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		embers.Color = ColorSequence.new(pal.color)
+		embers.LightEmission = 1
+		embers.LightInfluence = 0
+		embers.Parent = host
+		embers:Emit(math.floor(8 * big))
+		-- a shell of force snapping out from the blow
+		local shell = Instance.new("Part")
+		shell.Name = "HitShell"
+		shell.Shape = Enum.PartType.Ball
+		shell.Anchored, shell.CanCollide, shell.CanQuery, shell.CanTouch = true, false, false, false
+		shell.CastShadow = false
+		shell.Material = Enum.Material.ForceField
+		shell.Color = hot
+		shell.Size = Vector3.new(1, 1, 1)
+		shell.CFrame = CFrame.new(position)
+		shell.Parent = host
+		local goal = (if crit then 9 else 6.5) * big
+		game:GetService("TweenService"):Create(shell, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(goal, goal, goal), Transparency = 1 }):Play()
+	end
+end
+
 function WeaponFx.hit(position: Vector3, element: string?, power: number?, opts: any?)
 	local key = if element and HIT[element] then element else "none"
 	local parent = folder(opts)
@@ -979,6 +1071,7 @@ function WeaponFx.hit(position: Vector3, element: string?, power: number?, opts:
 		scale = math.clamp(k * 0.8, 0.8, 1.6),
 	})
 	HIT[key](parent, position, pal, k)
+	pcall(flair, position, pal, k, heavy, opts ~= nil and opts.crit == true, opts and opts.dir)
 	if not (opts and opts.sound == false) then
 		-- (v-flash) layered: the weapon's own hit, the element in it, a thump under a heavy one
 		-- and the ground under a finisher, a bright crack on a crit (CombatFx.hitSound)

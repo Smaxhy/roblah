@@ -21,7 +21,7 @@
 
 local Progress = {}
 
-Progress.FREE_PER_DAY = 3
+Progress.FREE_PER_DAY = 6
 Progress.FREE_VIP = 2
 Progress.REROLL_COST = 30
 Progress.PREMIUM_COST = 150

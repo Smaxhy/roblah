@@ -66,7 +66,9 @@ local function publish()
 			f.Name = "BitLevelingCity"
 			local districts = Instance.new("Folder")
 			districts.Name = "Districts"
-			for _, d in S.map.districts do
+            local regions=table.clone(S.map.districts)
+            for _,city in S.map.routes or {} do table.insert(regions,city) end
+            for _,d in regions do
 				local c = Instance.new("Configuration")
 				c.Name = d.id
 				c:SetAttribute("Name", d.name)

@@ -294,7 +294,7 @@ local function animate(r: any, dt: number, t: number)
 	r.lastPos = p0
 	local step = Vector3.new(p0.X - last.X, 0, p0.Z - last.Z).Magnitude
 	local inst = if dt > 0 then step / dt else 0
-	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * math.min(1, dt * 8)
+	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * (1-math.exp(-dt*9))
 	local speed = r.speed
 	local moving = math.clamp(speed / (10 + s * 2), 0, 1)
 	local heavy = gait == "stomp" or gait == "golem"
@@ -302,7 +302,7 @@ local function animate(r: any, dt: number, t: number)
 	if r.charge and r.charge ~= "" then
 		cadence *= 1.5
 	end
-	r.phase += dt * cadence
+	r.phase += math.min(dt,.08)*cadence
 	local p = r.phase
 	local pose: { [string]: CFrame } = {}
 	local breathe = math.sin(t * 1.7 + r.seed) * 0.035
@@ -546,6 +546,14 @@ local function animate(r: any, dt: number, t: number)
 	-- ── an attack (its own move by style) ──
 	if wind > 0 or strike > 0 then
 		local st = atkStyle
+        if r.look or heavy then
+            local turn=if st=="slam" then 0 else .19*wind-.26*strike
+            local load=math.clamp(wind,0,1)
+            layer(pose,"Body",pos(0,(-.14*load+.06*strike)*s,-.11*strike*s)*ry(turn))
+            layer(pose,"Head",ry(-turn*.76)*rx(.12*load-.09*strike))
+            layer(pose,"LegL",rx(-.13*load+.16*strike))
+            layer(pose,"LegR",rx(.17*load-.12*strike))
+        end
 		if st == "swing" then
 			local arm = rx(wind * 2.5 - strike * 0.6 + strike * 0.2)
 			layer(pose, "ArmR", arm)
@@ -1573,6 +1581,9 @@ function MonsterAnim.applyOffline(model: Model, rig: any?)
 end
 
 function MonsterAnim.start(folderName: string?)
+    if MonsterAnim.running then return end
+    MonsterAnim.running=true
+    local retry=setmetatable({},{__mode="k"})
 	local folder: Instance? = nil
 	local function find()
 		local world = Workspace:FindFirstChild(folderName or "BitLevelingLive")
@@ -1614,6 +1625,8 @@ function MonsterAnim.start(folderName: string?)
 				end
 			elseif model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
+                if r==false and t>=(retry[model] or 0) then r=nil end
+                if r and (not r.root.Parent or model.PrimaryPart and model.PrimaryPart~=r.root) then r=nil end
 				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
 				if r and r.look ~= model:GetAttribute("BossLook") then
 					local again = MonsterAnim.rig(model)
@@ -1624,6 +1637,7 @@ function MonsterAnim.start(folderName: string?)
 					tracked[model] = r
 				end
 				if r == nil then
+                    if not r then retry[model]=t+.5 end
 					r = MonsterAnim.rig(model) or false
 					tracked[model] = r
 					-- a monster that comes into view: most of them let you know
@@ -1639,7 +1653,7 @@ function MonsterAnim.start(folderName: string?)
 						-- (further off: every other frame, with the time that passed)
 						r.skipped = (r.skipped or 0) + dt
 						if frame % 2 == 0 then
-							animate(r, r.skipped, t)
+							animate(r, math.min(.09,r.skipped), t)
 							r.skipped = 0
 						end
 					end

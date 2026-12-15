@@ -42,7 +42,7 @@ local KitFromData = {}
 
 KitFromData.KITS = { kit = "BitLevelingMeshKit", world = "BitLevelingWorldKit" }
 KitFromData.BUDGET = 0.004 -- seconds of building a frame
-KitFromData.AT_ONCE = 8 -- MeshParts being made at once
+KitFromData.AT_ONCE = 3 -- MeshParts being made at once
 KitFromData.WAIT = 12 -- seconds to wait for a kit the server is making from ids
 KitFromData.GIVE_UP = 3 -- the first this many MeshParts all failing stops the build
 KitFromData.FIRST_TIER = 1 -- the character kit is handed over once this tier is built
@@ -323,6 +323,19 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	opts = opts or {}
 	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {}, freed = 0, kept = 0, keptTris = 0, shared = 0, opaque = nil :: boolean? }
 	local entries = opts.entries or KitCodec.entries(kitName)
+	if kitName == "kit" and not opts.entries then
+		local first, rest = {}, {}
+		for _, e in entries do
+			local name = e[1]
+			local core = e[7] == 1 or e[2] == "Tailor" or (e[7] == 3 and
+				(e[2] == "Kit04" or name:match("^leg") or name:match("^arm") or name:match("^head_")
+				or name:match("^torso_") or name:match("^body_") or name:match("^wing") or name:match("^tail")
+				or name == "paw" or name == "claw" or name == "fang" or name == "jaw_beast"))
+			table.insert(if core then first else rest, e)
+		end
+		for _, e in rest do table.insert(first, e) end
+		entries = first
+	end
 	report.total = #entries
 	if #entries == 0 then
 		report.why = "the place carries no " .. kitName .. " data (Hunter/KitPack)"
@@ -862,7 +875,8 @@ local function buildOne(kitName: string, share: number?)
 			return nextAsked(kitName)
 		end,
 		budgetFn = function()
-			return KitFromData.BUDGET * (shares[kitName] or 1)
+			local dt=KitFromData.BUDGET
+   return dt*(shares[kitName] or 1)
 		end,
 		atOnce = math.max(2, math.floor(KitFromData.AT_ONCE * (share or 1))),
 		kept = kept,
@@ -993,7 +1007,7 @@ function KitFromData.start()
 			end
 		end
 		KitFromData.onChange(function(kitName: string, what: string)
-			if kitName == "kit" and (what == "tier2" or what == "tier3" or what == "ready" or what == "failed" or what == "published") then
+			if kitName == "kit" and (what == "tier1" or what == "tier2" or what == "tier3" or what == "ready" or what == "failed" or what == "published") then
 				startWorld()
 			end
 		end)

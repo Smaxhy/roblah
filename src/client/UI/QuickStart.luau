@@ -72,7 +72,7 @@ local TABS = {
 -- figure's, otherwise; r6Also: the old look's categories that still show, after the R6 fields)
 -- (where, family, talent: UI/BirthSteps, a pack with countries; the others hide them)
 local HUNTER_TABS = {
-	{ id = "where", name = "Where", birth = true },
+	{ id = "where", name = "Country", birth = true },
 	{ id = "family", name = "Family", birth = true },
 	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "build", "hair", "hairDye", "eyes", "face" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
@@ -138,8 +138,8 @@ function QuickStart.new(ctx, parent: Instance)
 	local frame = new("Frame", {
 		Name = "QuickStart",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
+        AnchorPoint=Vector2.new(.5,.5),
+        Position=UDim2.fromScale(.5,.5),
 		Size = UDim2.fromScale(1, 1),
 		Visible = false,
 		Parent = parent,
@@ -149,8 +149,8 @@ function QuickStart.new(ctx, parent: Instance)
 		local gui = screenGuiOf(frame)
 		local colW = (parent :: any).AbsoluteSize.X
 		if gui and colW > 0 then
-			local factor = math.clamp((gui.AbsoluteSize.X - 48) / colW, 1, 1.75)
-			frame.Size = UDim2.new(factor, 0, 1, 0)
+            local factor=math.clamp((gui.AbsoluteSize.X-32)/colW,1,1.64)
+            frame.Size=UDim2.new(factor,0,if gui.AbsoluteSize.Y>620 then .9 else .97,0)
 		end
 	end
 	task.defer(function()
@@ -220,6 +220,8 @@ function QuickStart.new(ctx, parent: Instance)
 	}, { Kit.padding(2, 4, 12, 2), Kit.list(10) })
 
 	local modeId = nil
+	local selectedClass: string? = nil
+    local selectedPath: string?=nil
 	local typed = ""
 	local eraPick: string? = nil -- nil: it's rolled at birth
 	local look = nil
@@ -391,18 +393,9 @@ function QuickStart.new(ctx, parent: Instance)
 		showFigure(false)
 	end
 	-- a haircut the server hasn't fetched yet: ask for it, then draw it
-	function fetchHair(id: any)
-		local cache = (game:GetService("ReplicatedStorage") :: any):FindFirstChild("HunterHairCache")
-		if type(id) ~= "number" or id <= 0 or not ctx.actions.r6Hair or (cache and cache:FindFirstChild(tostring(id))) then
-			return
-		end
-		task.spawn(function()
-			local res = ctx.actions.r6Hair(id)
-			if res and res.ok and r6look and r6look.hair == id then
-				showFigure(false)
-			end
-		end)
-	end
+    function fetchHair(_id: any)
+        -- Hair is built by R6Rig from the local kit.
+    end
 	local function glowName(): string
 		return (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
 	end
@@ -485,7 +478,7 @@ function QuickStart.new(ctx, parent: Instance)
 		})
 		local holder = new("Frame", { Name = "Figure", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -44), Parent = stage })
 		figureScale = new("UIScale", { Parent = holder })
-		figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", spin = true, chart = true, background = C.panelLo })
+		figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", spin = false, chart = true, background = C.panelLo })
 		figure.frame.BackgroundTransparency = 1
 		figure.frame.Parent = holder
 		showFigure()
@@ -1040,7 +1033,7 @@ function QuickStart.new(ctx, parent: Instance)
 					if #sculpted > 0 then
 						table.insert(groups, { name = "Sculpted", items = sculpted })
 					end
-					table.insert(groups, { name = if #sculpted > 0 then "More hair" else nil, items = others })
+					table.insert(groups, { name = if #sculpted > 0 then "More hair   /   Sculpted variants" else nil, items = others })
 				end
 				local cell = UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
 				for _, grp in groups do
@@ -1057,13 +1050,14 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 			paint()
 		end
+
 		return order
 	end
 
 	local function fillSins()
 		local affinities = (ctx.info and ctx.info.affinities) or {}
 		local st = ctx.state.talent
-		local picked = table.clone((st and st.affinities) or {})
+		local picked = if Theme.isHunter() then (if selectedClass then {selectedClass} else {}) else table.clone((st and st.affinities) or {})
 		if Theme.isHunter() then
 			while #picked > 1 do
 				table.remove(picked)
@@ -1216,6 +1210,7 @@ function QuickStart.new(ctx, parent: Instance)
 						end
 						pulse(scale)
 						paint()
+						selectedClass = picked[1]
 						ctx.actions.setAffinities(table.clone(picked), function()
 							if talentCard then
 								talentCard.refresh()
@@ -1298,6 +1293,31 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 			paint()
 		end
+        if Theme.isHunter() then
+            order+=1
+            heading("Choose a subclass for this life",order)
+            order+=1
+            local row=grid(order,UDim2.new(if wide then 1/3 else 1,if wide then -6 else 0,0,58))
+            local buttons={}
+            local function highlight()
+                for path,button in buttons do
+                    local on=selectedPath==path
+                    button.BackgroundColor3=if on then C.accentHi else C.panelHi
+                    button.TextColor3=if on then C.ink else C.text
+                end
+            end
+            for i,def in {{"Vanguard","STR  /  Heal on hit"},{"Arcanist","INT  /  Burst damage"},{"Scout","AGI  /  Dodge recovery"}} do
+                local path=def[1]
+                local b=new("TextButton",{Name="Subclass_"..path,Text=path.."\n"..def[2],FontFace=F.uiBold,TextSize=13,TextWrapped=true,LayoutOrder=i,BorderSizePixel=0,Parent=row},{Kit.corner(8)})
+                buttons[path]=b
+                b.Activated:Connect(function()
+                    selectedPath=path
+                    highlight()
+                    sfx("click")
+                end)
+            end
+            highlight()
+        end
 		-- (BitLeveling: the talent has a step of its own, TALENT, after this one)
 		if ctx.state.talent and not birth.shown("talent") then
 			order += 1
@@ -1462,17 +1482,21 @@ function QuickStart.new(ctx, parent: Instance)
 
 	local function begin()
 		-- (BitLeveling) both spins first: BE BORN says which, and takes you there
+        if Theme.isHunter() and not selectedPath then
+            openStep("sins")
+            ctx.toast("Choose a subclass below your class. It stays with you for this life.")
+            task.defer(function()
+                if options:IsA("ScrollingFrame") then options.CanvasPosition=Vector2.new(0,options.AbsoluteCanvasSize.Y) end
+            end)
+            return
+        end
 		local missing = birth.missing()
 		if missing then
-			Motion.sound("deny")
-			Alerts.push(if missing == "family" then "Spin your family name first." else "Spin your talent first.", { level = "warning", title = "NOT YET", key = "creator-spins" })
-			if bornBtn then
-				Kit.shake(bornBtn, 5, 0.25)
-			end
+			Motion.sound("open")
 			openStep(missing)
 			return
 		end
-		local choices = { traits = {}, style = nil, alloc = nil, era = eraPick }
+		local choices = { hunterClass = selectedClass, raidPath = selectedPath, traits = {}, style = nil, alloc = nil, era = eraPick }
 		if not (ctx.info and ctx.info.rollEra) and eraPick == nil then
 			for _, e in (ctx.info and ctx.info.eras) or {} do
 				if e.default then
@@ -1547,7 +1571,7 @@ function QuickStart.new(ctx, parent: Instance)
 		-- BE BORN, locked until both spins are done: it says what's left, and a press takes you
 		-- there
 		local missing = birth.missing()
-		local label = if ctx.state.together then "I'm ready" else "Be born"
+		local label = if missing=="family" then "1 / Family" elseif missing then "2 / Talent" elseif ctx.state.together then "I'm ready" else "Start life"
 		bornBtn = Kit.button({
 			name = "BeBorn",
 			text = if missing then "" else label,
@@ -1558,10 +1582,10 @@ function QuickStart.new(ctx, parent: Instance)
 			textSize = 20,
 			onClick = begin,
 		})
-		bornBtn:SetAttribute("Locked", missing ~= nil)
+		bornBtn:SetAttribute("Locked", false)
 		if missing then
 			bornBtn:SetAttribute("UiSound", "none")
-			local lock = Emblem.make("misc.lock", 14, C.sub)
+			local lock = Emblem.make("tab.story", 14, C.sub)
 			lock.AnchorPoint = Vector2.new(0, 0.5)
 			lock.Position = UDim2.new(0, 10, 0, 15)
 			lock.Parent = bornBtn
@@ -1581,7 +1605,7 @@ function QuickStart.new(ctx, parent: Instance)
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(4, 27),
 				Size = UDim2.new(1, -8, 0, 15),
-				Text = if missing == "family" then "Spin your family name" else "Spin your talent",
+				Text = if missing == "family" then "Pick a surname" else "Roll your talent",
 				FontFace = F.uiBold,
 				TextSize = 12,
 				TextColor3 = AMBER,
@@ -1725,7 +1749,7 @@ function QuickStart.new(ctx, parent: Instance)
 			typed = ""
 			-- (BitLeveling: a new life starts at the first step, WHERE)
 			if not tabButtons[tab] or birth.on() then
-				tab = "looks"
+				tab = if birth.shown("where") then "where" else "looks"
 			end
 			render()
 		end,

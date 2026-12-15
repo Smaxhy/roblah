@@ -65,7 +65,7 @@
 
 local KitDresser = {}
 
-KitDresser.BUDGET = 0.003 -- seconds of dressing a frame
+KitDresser.BUDGET = 0.0016 -- seconds of dressing a frame
 KitDresser.limits = true -- radius, cap and undressing in the live world (tests may turn it off)
 KitDresser.RADIUS = 260 -- the live city is dressed within this many studs of the camera
 KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
@@ -164,7 +164,7 @@ local errors = 0
 local function meshAlpha(rec: any, t: number): number
 	-- (a part only its mesh draws, KitOnly or a socket, is 1 as a part: its mesh shows unless the
 	-- part is made to show at all)
-	if rec.base >= 0.95 then
+	if rec.base >= 0.95 and (rec.part:GetAttribute("KitOnly") or rec.part:GetAttribute("MeshId")) then
 		return if t >= 0.95 then 0 else t
 	end
 	return t
@@ -209,6 +209,7 @@ local function sync(rec: any, prop: string)
 		m.Transparency = meshAlpha(rec, p.Transparency)
 	elseif prop == "Color" then
 		m.Color = p.Color
+        if m:GetAttribute("DyedDetail") then pcall(MeshLibrary.detailSurface,m,p,m:GetAttribute("KitRole")) end
 	elseif prop == "Material" then
 		m.Material = p.Material
 	elseif prop == "Reflectance" then
@@ -1098,7 +1099,10 @@ function KitDresser.start(opts: any?)
 		end
 	end)
 	local hb
-	hb = game:GetService("RunService").Heartbeat:Connect(function()
+    local average=.0167
+    hb = game:GetService("RunService").Heartbeat:Connect(function(dt)
+        average+=.06*(math.min(dt,.1)-average)
+        local budget=KitDresser.BUDGET*math.clamp(.023/average,.48,1)
 		if safeMode then
 			-- (nothing more is dressed in the world; the characters in the menus' viewports and your
 			-- own still are, so the creator and the life screens keep the Blender look)
@@ -1130,7 +1134,7 @@ function KitDresser.start(opts: any?)
 		local ok, err = pcall(function()
 			-- the parts that came: their units queued (looked at in what time there is)
 			local n = 0
-			while #pending > 0 and (n < 64 or os.clock() - t0 < KitDresser.BUDGET / 2) do
+			while #pending > 0 and (n < 8 or os.clock() - t0 < budget / 2) do
 				local d = table.remove(pending)
 				n += 1
 				if d.Parent then
@@ -1138,9 +1142,10 @@ function KitDresser.start(opts: any?)
 				end
 			end
 			if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready()) then
-				KitDresser.flush(KitDresser.BUDGET / 2)
+				local remaining=budget-(os.clock()-t0)
+                if remaining>0 then KitDresser.flush(math.min(remaining,budget*.62)) end
 			end
-			local left = KitDresser.BUDGET - (os.clock() - t0)
+			local left = budget - (os.clock() - t0)
 			if left > 0 then
 				KitDresser.stepWorld(left)
 			end

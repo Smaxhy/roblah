@@ -431,7 +431,11 @@ return {
 		fade = 2.5, -- seconds to crossfade between tracks
 		hold = 90, -- an ambient mood plays at least this long before the music may change
 		moods = {
-			boss = { 9042613158, 1837064066, 9040003655 }, -- Inevitable, The Destroyer, Terrorscape (APM, Roblox's music library)
+			cityNight = {129386401630386,128483646982293},
+            cityDay = {128483646982293,81871369636184,9041844265},
+            raidDepths = {70564815883517,98345949594601,74490212606369},
+            raidBoss = {128007000574959,78682881927243,9042613158},
+            boss = { 9042613158, 1837064066, 9040003655 }, -- Inevitable, The Destroyer, Terrorscape (APM, Roblox's music library)
 			hero = { 9042616620, 1837063192, 1837079862 }, -- Last Charge, Releasing the Beast, Gatekeeper
 			sad = { 1837083871 }, -- Give In To The Night
 			angry = { 1837059295 }, -- Dawn of Destiny
@@ -448,7 +452,7 @@ return {
 			-- allowed to use (the Creator Store's music library is free for Roblox games).
 			relaxing = { 1837106380, 1837072359, 1837064422, 1837085693, 1837072312 }, -- Gymnopedie, Moonlight Sonata, Revelation, Ascendant, Flower Duet
 			-- (BitLeveling) the title screen: big and bright, not the piano of the creator
-			title = { 9041839737, 9041844265, 1837060654, 9042612250 }, -- Transcendance, Whirlpool, The Last Fall, Restored
+			title = { 9042616620, 1837079862 }, -- Last Charge, Gatekeeper
 		},
 		-- which mood plays where (the client picks the first that applies)
 		-- Quick checks, the lore panel and celebrations don't change the music any more.
@@ -457,7 +461,7 @@ return {
 			intro = "vocal",
 			introNight = "scary", -- the join cinematic at 3:13
 			menu = "title",
-			creator = "semi",
+			creator = "calm",
 			duel = "battle",
 			fight = "battle",
 			boss = "boss",

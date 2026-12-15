@@ -230,6 +230,7 @@ function GateAccess.install(S: any): any
 			return { ok = false, error = "Bad request." }
 		end
 		local amount = math.floor(tonumber(payload.amount) or 0)
+        if amount~=amount or amount<=0 or amount==math.huge then return {ok=false,error="Enter a positive bid."} end
 		if string.sub(payload.lot, 1, 4) == "live" then
 			if not GA.liveBid then
 				return { ok = false, error = "The live auction isn't running." }
@@ -332,6 +333,14 @@ function GateAccess.live(GA: any, L: any)
 	local Map = L.Map
 	local Rng = S.Engine.Rng
 	local rng = { rng = Rng.seed(os.time() + 77) }
+	-- money in words (Engine/Money), for the live Gate auction's messages
+	local function cash(n: any): string
+		local M = S and S.Engine and S.Engine.Money
+		if M then
+			return M.say(tonumber(n) or 0)
+		end
+		return tostring(n) .. " million won"
+	end
 	local cityIds = {}
 	for _, g in Map.GUILDS or {} do
 		if G.byId[g.id] then
@@ -368,10 +377,14 @@ function GateAccess.live(GA: any, L: any)
 	end
 
 	-- the life-side copy of a live Gate (what access and the cards read)
-	local function lifeInc(life: any, inc: any): any
+	local auctionPrefix="live:"..game:GetService("HttpService"):GenerateGUID(false)..":"
+    local function liveKey(inc)
+        return auctionPrefix..tostring(inc.id)
+    end
+    local function lifeInc(life: any, inc: any): any
 		local d = sim:districtDef(life)
 		local c = G.compact(inc)
-		c.key = "live:" .. tostring(inc.id)
+		c.key = liveKey(inc)
 		c.n = -inc.id
 		c.live = true
 		c.placeName = inc.label or inc.placeName
@@ -607,13 +620,13 @@ function GateAccess.live(GA: any, L: any)
 
 	-- ── the live auction ──
 	local function lotFor(inc: any): any?
-		return GA.liveLots["live:" .. tostring(inc.id)]
+		return GA.liveLots[liveKey(inc)]
 	end
 	local function openLot(inc: any)
 		local cfgA = G.AUCTION.live
 		local c = G.compact(inc)
 		c.n = inc.id
-		c.key = "live:" .. tostring(inc.id)
+		c.key = liveKey(inc)
 		c.placeName = inc.label
 		c.city = "the city"
 		local lot = G.newLot(rng, c, { id = "live" .. tostring(inc.id), ids = cityIds, ends = os.time() + cfgA.seconds })
@@ -679,7 +692,8 @@ function GateAccess.live(GA: any, L: any)
 			local uid = tonumber(string.sub(winner, 2)) or 0
 			local p, session = sessionOfUser(uid)
 			local life = session and GA.lifeOf(session)
-			if p and life and inc then
+			local deposit=life and life.gd and life.gd.escrow and life.gd.escrow[lot.key]
+            if p and life and inc and deposit and deposit.job==game.JobId and deposit.amount>=lot.price then
 				-- the deposit is the price
 				local gd = G.state(life)
 				local e = gd.escrow and gd.escrow[lot.key]
@@ -796,8 +810,100 @@ function GateAccess.live(GA: any, L: any)
 	end
 
 	-- ── going to a live Gate, and walking in ──
-	enterLive = function(player: Player, inc: any)
-		-- (every way this can refuse says why, on screen: a warning the walk HUD shows)
+	local pending = setmetatable({}, {__mode="k"})
+    S.raidOffers = setmetatable({}, {__mode="k"})
+    local requestEntry
+    local ready={}
+    local serial=0
+    local function fail(msg) return {ok=false,error=msg} end
+
+    S.handlers.raidReady=function(p,s,data)
+        local t=type(data)=="table" and ready[data.host]
+        if not t or t.serial~=data.serial or not t.people[p] or t.expires<os.clock() then return fail("Invitation expired.") end
+        local host=t.host
+        local hs=S.sessions[host]
+        local life=GA.lifeOf(s)
+        if not hs or L.walking[host]~=t.walk or t.walk.dungeon or not host.Character or (host.Character:GetPivot().Position-t.gate.pos).Magnitude>58 then return fail("Host left the gate.") end
+        if not s.openingFinished or not life or not life.alive or life.age<12 or not life.flags.licensed or life.pending or life.battle or life.battleWith or life.run or life.duel then return fail("Finish your activity and bring a licence.") end
+        if t.mode=="guild" and (not S.cityGuild(host) or S.cityGuild(host)~=S.cityGuild(p)) then return fail("Guild changed.") end
+        ready[data.host]=nil
+        requestEntry(host,t.gate,t.mode,t.target,p,t.serial)
+        local offer=S.raidOffers[p]
+        if not offer or offer.host~=host.UserId or offer.serial~=t.serial then return fail("The host could not enter this Gate.") end
+        return S.handlers.battleJoin(p,s,{host=host.UserId,carried=true})
+    end
+    enterLive=function(player,inc) requestEntry(player,inc) end
+    GA.showParty=function(player,inc)
+        local ch=player.Character
+        if not ch or not ch.PrimaryPart or (ch.PrimaryPart.Position-inc.pos).Magnitude>58 then
+            return {ok=false,error="Move within 58 studs of the portal."}
+        end
+        if inc.closing or inc.broken or inc.sealed then return {ok=false,error="That gate is no longer open."} end
+        requestEntry(player,inc)
+        return {ok=true}
+    end
+    S.handlers.raidChoice=function(player,session,data)
+        local ticket=pending[player]
+        if not ticket or ticket.walk~=L.walking[player] or ticket.expires<os.clock() or type(data)~="table" then return {ok=false,error="Approach the gate again."} end
+        pending[player]=nil
+        if data.mode=="friend" then
+            local friend=type(data.target)=="number" and game.Players:GetPlayerByUserId(data.target)
+            local ok,isFriend=pcall(function() return friend and player:IsFriendsWithAsync(friend.UserId) end)
+            local crew=S.Crews and S.Crews.crewOf(player.UserId)
+            if not (ok and isFriend) and not (friend and crew and table.find(crew.members,friend.UserId)) then return fail("Choose a friend or crewmate in this server.") end
+        elseif data.mode=="guild" then
+            if not S.cityGuild or not S.cityGuild(player) then return {ok=false,error="Join a guild first."} end
+        elseif data.mode~="solo" then return {ok=false,error="Unknown party option."} end
+        ready[player.UserId]=nil
+        if data.mode=="solo" then
+            requestEntry(player,ticket.gate,"solo")
+            local entered=L.walking[player] and L.walking[player].dungeon
+            return {ok=not not entered,error=if entered then nil else "Could not enter this Gate."}
+        end
+        if L.walking[player]~=ticket.walk or ticket.walk.dungeon then return fail("Return to the gate.") end
+        serial+=1
+        local t={host=player,walk=ticket.walk,gate=ticket.gate,mode=data.mode,target=data.target,serial=serial,expires=os.clock()+35,people={}}
+        ready[player.UserId]=t
+        for other,os in S.sessions do
+            local ol=GA.lifeOf(os)
+            if other~=player and other.Parent and ol and ol.alive and ol.age>=12 and ol.flags.licensed and not ol.battle and not ol.battleWith and
+            ((data.mode=="friend" and other.UserId==data.target) or (data.mode=="guild" and S.cityGuild(player) and S.cityGuild(player)==S.cityGuild(other))) then
+                t.people[other]=true
+                L.event:FireClient(other,{readyInvite=player.DisplayName,host=player.UserId,serial=serial})
+            end
+        end
+        if not next(t.people) then ready[player.UserId]=nil return fail("No eligible teammates online.") end
+        task.delay(35,function()
+            if ready[player.UserId]==t then
+                ready[player.UserId]=nil
+                if player.Parent then S.pushTo(player,{toast="Invitation expired. Approach the Gate to try again."}) end
+            end
+        end)
+        return {ok=true,waiting=true}
+    end
+    requestEntry=function(player,inc,mode,target,accepted,inviteSerial)
+        local walk=L.walking[player]
+        if not walk or walk.dungeon then return end
+        local session=S.sessions[player]
+        local life=session and GA.lifeOf(session)
+        if not life or not life.alive or not life.flags.licensed or life.age<12 then return end
+        if not mode then
+            if (walk.promptAfter or 0)>os.clock() then return end
+            walk.promptAfter=os.clock()+1
+            pending[player]={gate=inc,walk=walk,expires=os.clock()+35}
+            local crew=S.Crews and S.Crews.crewOf(player.UserId)
+            L.event:FireClient(player,{raidChoice=true,crew=crew and crew.members or {}})
+            return
+        end
+        local ch=player.Character
+        local h=ch and ch:FindFirstChildOfClass("Humanoid")
+        if not h or h.Health<=0 or inc.broken or inc.sealed or not ch.PrimaryPart or (ch.PrimaryPart.Position-inc.pos).Magnitude>58 then
+            S.pushTo(player,{toast="Move closer to an open portal."})
+            return
+        end
+        local t=os.clock()
+        if t<(walk.respondAfter or 0) then return end
+        walk.respondAfter=t+2
 		local function refuse(text: string, title: string?)
 			pcall(S.pushTo, player, { toast = text, toastLevel = "warning", toastTitle = title or "CAN'T GO IN" })
 		end
@@ -813,15 +919,26 @@ function GateAccess.live(GA: any, L: any)
 			return
 		end
 		local li = lifeInc(life, inc)
-		-- (Games/BitLeveling/Guilds.walkIn: access, a contract at the tape, the raid card first in line)
-		local id, why, acc = G.walkIn(sim, life, li)
+		local acc = G.access(sim, life, li)
+		if not acc.ok then
+            if acc.route=="auction" then L.event:FireClient(player,{gateAuction=true}) end
+			pcall(S.pushTo, player, { toast = acc.label .. ": " .. acc.how })
+			return
+		end
+		if life.pending or life.battle or life.battleWith or life.duel or life.run then
+			pcall(S.pushTo, player, { toast = "Finish what's in front of you first." })
+			return
+		end
+		local id, why = G.raidCard(sim, life, li, acc)
 		if not id then
 			refuse(why or "The cordon won't let you through.")
 			return
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
-		sim:advance(life, report)
-		-- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
+		local slot = table.find(life.queue,id)
+        if slot then table.remove(life.queue,slot) table.insert(life.queue,1,id) end
+        sim:advance(life, report)
+        -- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
 		local goIndex = nil
 		local ev = sim.eventsById[id]
 		for i, c in (ev and ev.choices) or {} do
@@ -830,25 +947,36 @@ function GateAccess.live(GA: any, L: any)
 				break
 			end
 		end
-		if life.pending ~= id or not goIndex or not S.handlers.choose then
-			warn(string.format("[GateAccess] the raid card %s didn't open (pending %s)", tostring(id), tostring(life.pending)))
-			refuse("The cordon officer waves you back: try again in a moment.")
-			return
-		end
-		local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
-		local res = if ok and type(out) == "table" then out else nil
-		if not ok then
-			warn("[GateAccess] going in failed: " .. tostring(out))
-		end
-		if res and res.ok == false then
-			refuse(tostring(res.error or "You couldn't go in."))
-			return
+		local res = nil
+		if life.pending == id and goIndex and S.handlers.choose then
+			session.gatePartyMode=mode
+            local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
+            session.gatePartyMode=nil
+			res = if ok then out else nil
 		end
 		res = res or (if S.lifeResponse then S.lifeResponse(session, report) else { ok = true })
 		if type(res) == "table" then
 			res.applyAll = true
-			local hired = acc and acc.hired
-			res.toast = if hired then string.format("%s hires you at the tape: %s, and a share. You go through.", tostring(hired.guildName or "A guild"), cash(hired.fee or 0)) else (tostring(acc and acc.label or "The Gate") .. ": you go through.")
+			if not res.dungeon and not life.battleWith then
+                if S.handlers.hwWalk then S.handlers.hwWalk(player,session,{on=false}) end
+                res.toast = res.error or "Review the Gate on your life screen."
+            else
+                res.toast = "Raid started"
+                if life.battle and life.battle.physical and mode~="solo" then
+                    local guild=S.cityGuild and S.cityGuild(player)
+                    local sent=0
+                    for other,osession in S.sessions do
+                        local olife=GA.lifeOf(osession)
+                        if other~=player and other.Parent and olife and olife.alive and olife.flags.licensed and olife.age>=12 and not olife.battle and not olife.battleWith and
+                            ((mode=="friend" and other.UserId==target) or (mode=="guild" and guild and S.cityGuild(other)==guild)) then
+                            S.raidOffers[other]={host=player.UserId,battle=life.battle,untilTime=os.clock()+40,serial=if other==accepted then inviteSerial else nil}
+                            if other~=accepted then L.event:FireClient(other,{raidInvite=player.DisplayName,host=player.UserId}) end
+                            sent+=1
+                        end
+                    end
+                    res.toast=string.format("Raid started • %d invited",sent)
+                end
+            end
 			pcall(S.pushTo, player, res)
 		end
 		-- (the dungeon couldn't be built: the raid is fought on the life screen, so you're brought
@@ -861,7 +989,8 @@ function GateAccess.live(GA: any, L: any)
 
 	function GA.goLive(player: Player, session: any, a: any, bring: boolean): any
 		local life = GA.lifeOf(session)
-		local id = a.inc and tonumber(string.match(tostring(a.inc.key or ""), "^live:(%d+)$"))
+		local key=tostring(a.inc and a.inc.key or "")
+        local id=if key:sub(1,#auctionPrefix)==auctionPrefix then tonumber(key:sub(#auctionPrefix+1)) else nil
 		local inc = id and incById(id)
 		if not inc or inc.closing then
 			return { ok = false, error = "That Gate has closed." }
@@ -885,7 +1014,8 @@ function GateAccess.live(GA: any, L: any)
 			end
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
-				local at = inc.pos + Vector3.new(22, 3, 18)
+				if S.leaveResidence then S.leaveResidence(player) end
+                local at = inc.pos + Vector3.new(22, 3, 18)
 				pcall(function()
 					player:RequestStreamAroundAsync(at)
 				end)
@@ -903,7 +1033,7 @@ function GateAccess.live(GA: any, L: any)
 		for player in L.walking do
 			local session = S.sessions[player]
 			local life = session and GA.lifeOf(session)
-			if life and life.age >= 13 and player.Parent and walkingPlayer(player) and now - (lastAlert[player] or -1e9) >= LIVE_ALERT_GAP then
+			if life and life.age >= 12 and player.Parent and walkingPlayer(player) and now - (lastAlert[player] or -1e9) >= LIVE_ALERT_GAP then
 				local gd = G.state(life)
 				local li = lifeInc(life, inc)
 				local acc = G.access(sim, life, li)
@@ -928,15 +1058,15 @@ function GateAccess.live(GA: any, L: any)
 		for _, inc in L.incidents do
 			if not seen[inc.id] then
 				seen[inc.id] = true
-				inc.key = "live:" .. tostring(inc.id)
+				inc.key = liveKey(inc)
 				-- the big and the odd ones go to auction (when there's a raid to wait for); the rest
 				-- are a city guild's, or the roster's
-				local big = (inc.readRank or 1) >= 4 or inc.kind == "double"
-				if big and not inc.broke and not inc.unseen and inc.at and inc.at.raid and math.random() < 0.55 then
+				local big = (inc.readRank or 1) >= 4
+				if big and not inc.broke and not inc.unseen and inc.at and inc.at.raid and ((inc.readRank or 1)>=5 or math.random()<.65) then
 					G.setOwner(inc, nil)
 					inc.auction = true
 				else
-					G.claimLive(rng, inc, cityIds)
+                    G.claimLive(rng,inc,cityIds)
 				end
 				makeBanner(inc)
 			end
@@ -1034,8 +1164,27 @@ function GateAccess.live(GA: any, L: any)
 		end)
 	end)
 
-	local acc = 0
+    local acc,scan=0,0
+    local function stepThrough()
+        for player,walk in L.walking do
+            local root=player.Character and player.Character.PrimaryPart
+            if not root or walk.dungeon then continue end
+            local gate
+            for _,inc in L.incidents do
+                if inc.pos and not inc.broken and not inc.closing and not inc.sealed then
+                    local d=root.Position-inc.pos
+                    if math.abs(d.Y)<=12 and d.X*d.X+d.Z*d.Z<=49 then gate=inc break end
+                end
+            end
+            if gate and walk.gateContact~=gate.id then
+                walk.gateContact=gate.id
+                task.spawn(enterLive,player,gate)
+            elseif not gate then walk.gateContact=nil end
+        end
+    end
 	RunService.Heartbeat:Connect(function(dt)
+        scan+=dt
+        if scan>=.1 then scan=0 stepThrough() end
 		acc += dt
 		if acc < 1 then
 			return

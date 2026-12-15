@@ -261,7 +261,7 @@ function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 		local at = waypoints[wp]
 		local model = spawnRig(look, at, "Citizen", true)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-		hum.WalkSpeed = rng:NextNumber(6, 9)
+		hum.WalkSpeed = if rng:NextNumber() < .18 then rng:NextNumber(9, 11) else rng:NextNumber(5, 8)
 		hum.MaxHealth = 100
 		hum.Health = 100
 		local c = { model = model, hum = hum, temper = temper(), state = "walk", target = nil, until_ = 0, home = at, wp = wp }
@@ -291,11 +291,12 @@ local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } 
 				return c.prevWp -- (a dead end at the tape: back the way it came)
 			end
 		end
-		local pick = around[rng:NextInteger(1, #around)]
-		if pick == c.prevWp and #around > 1 then
-			pick = around[rng:NextInteger(1, #around)]
+		local start = rng:NextInteger(1, #around)
+		for offset = 0, #around - 1 do
+			local pick = around[(start - 1 + offset) % #around + 1]
+			if pick ~= c.prevWp then return pick end
 		end
-		return pick
+		return around[start]
 	end
 	for _ = 1, 8 do
 		local i = rng:NextInteger(1, #waypoints)

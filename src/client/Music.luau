@@ -30,11 +30,26 @@ local momentToken = 0
 local enabled = true
 local lastTrack = {}
 local started = false
+local scene,returnMood=nil,nil
+local unavailable={}
+local function checkLoad(sound,id,backup)
+    local uri=sound.SoundId
+    task.delay(10,function()
+        if sound.Parent and sound.SoundId==uri and not sound.IsLoaded and not unavailable[id] then
+            unavailable[id]=true
+            local active=if sound==momentSound then momentMood~=nil else sound==ambient[current] and not momentMood
+            if active and id~=backup then
+                sound.SoundId="rbxassetid://"..backup
+                sound:Play()
+            end
+        end
+    end)
+end
 
 local playerVolume = 0.6 -- the player's music slider (0-1); 0.6 plays at the configured volume
 
 local function volume(): number
-	return if enabled then (cfg.volume or 0.35) * (playerVolume / 0.6) else 0
+    return if enabled then math.min(.34,(cfg.volume or .35)*playerVolume*1.04) else 0
 end
 
 local function fadeTo(sound, target: number, seconds: number)
@@ -47,7 +62,14 @@ local function fadeTo(sound, target: number, seconds: number)
 end
 
 local function pick(name: string): number?
-	local list = cfg.moods and cfg.moods[name]
+	local cue = ({title="Threshold",semi="AfterRain",relaxing="AfterRain",calm="AfterRain",battle="Breach",intense="Breach",boss="LastLight",hero="LastLight"})[name]
+	local id = cue and tonumber(script:GetAttribute(cue))
+	if id and id > 0 then return id end
+	local list = {}
+    for _,track in (cfg.moods and cfg.moods[name]) or {} do
+        if not unavailable[track] then table.insert(list,track) end
+    end
+    if #list==0 and cfg.moods[name] then return 1837064422 end
 	if not list or #list == 0 then
 		return nil
 	end
@@ -75,6 +97,7 @@ local function playAmbient(name: string)
 	local new = ambient[current]
 	new.SoundId = "rbxassetid://" .. tostring(id)
 	new.Volume = 0
+    checkLoad(new,id,1837064422)
 	new.TimePosition = 0
 	pcall(function()
 		new:Play()
@@ -154,7 +177,17 @@ end
 
 -- The ambient mood for where the player is. The first one plays at once; after that a
 -- mood holds for `hold` seconds (Config.music.hold) before it may change.
+function Music.scene(name)
+    if not started or name==scene then return end
+    if not scene then returnMood=wanted or mood or "calm" end
+    scene=name
+    wanted=name or returnMood or "calm"
+    if momentMood then Music.endMoment() end
+    if wanted~=mood then playAmbient(wanted) end
+end
+
 function Music.setMood(name: string?)
+    if scene then returnMood=name or returnMood return end
 	if not started or not name then
 		return
 	end
@@ -170,6 +203,7 @@ end
 
 -- Plays a mood right away, skipping the hold (the intro and the death screen use this).
 function Music.cut(name: string?)
+    if scene then returnMood=name or returnMood return end
 	if not started or not name or momentMood then
 		return
 	end
@@ -181,6 +215,7 @@ end
 
 -- A fight or a boss: its own track over the top; the ambient track pauses underneath.
 function Music.moment(name: string, seconds: number?)
+    if scene then return end
 	if not started or not name then
 		return
 	end
@@ -193,6 +228,7 @@ function Music.moment(name: string, seconds: number?)
 	if momentMood ~= name then
 		momentMood = name
 		momentSound.SoundId = "rbxassetid://" .. tostring(id)
+        checkLoad(momentSound,id,9042613158)
 		momentSound.Volume = 0
 		momentSound.TimePosition = 0
 		pcall(function()

@@ -65,7 +65,7 @@ local STARTER: { [string]: { any } } = {
 	aura = { "none" },
 	marks = { "none", "freckles", "beauty", "blush", "dark_circles" },
 	eyeGlow = { "none" },
-	face = { "calm", "smile", "focused", "soft", "grin" },
+	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring" },
 	hair = { 0, 9243992729, 63690008, 451220849, 451221329, 9244021842, 3814474927, 376524487, 376526888, "k_messy", "k_bob", "k_ponytail_low", "k_side_swept", "k_buzz", "k_long_straight" },
 }
 Unlocks.STARTER = STARTER
@@ -427,7 +427,7 @@ function Unlocks.restrict(look: any, owned: any): (any, boolean)
 	for _, f in Unlocks.FIELDS do
 		local id = out[f]
 		if id ~= nil and not Unlocks.owns(owned, f, id) then
-			local def = Looks.DEFAULT[f]
+            local def = if f=="hair" then "k_side_swept" else Looks.DEFAULT[f]
 			out[f] = if def ~= nil and Unlocks.owns(owned, f, def) then def else STARTER[f][1]
 			changed = true
 		end

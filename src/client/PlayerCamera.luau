@@ -172,7 +172,7 @@ local function stepZoom(dt: number, head: Vector3, actual: number)
 		return
 	end
 	local inside = opts.inDungeon and opts.inDungeon() or false
-	if clock() - st.probeAt > 0.4 then
+	if (st.room ~= nil) ~= inside or clock() - st.probeAt > 0.25 then
 		st.probeAt = clock()
 		if inside then
 			local around, up = measure(head)
@@ -181,12 +181,25 @@ local function stepZoom(dt: number, head: Vector3, actual: number)
 			st.room = nil
 		end
 		st.wantMax = PlayerCamera.zoomFor(inside, st.room and st.room.around, st.room and st.room.up)
+        st.home=false
+        if not inside then
+            for _,floor in game:GetService("CollectionService"):GetTagged("HunterHomeFloor") do
+                if floor:IsA("BasePart") then
+                    local v=floor.CFrame:PointToObjectSpace(head)
+                    if math.abs(v.X)<10.3 and math.abs(v.Z)<8.25 and v.Y>0 and v.Y<10 then
+                        st.home=true
+                        st.wantMax=6
+                        break
+                    end
+                end
+            end
+        end
 	end
 	local want = st.wantMax or PlayerCamera.CITY_MAX
 	-- (a camera further out than the new limit is drawn in at a walking pace, never snapped;
 	-- one already inside it isn't touched; a higher limit is let out at once)
 	local curMax = math.min(st.maxZoom or p.CameraMaxZoomDistance, actual + 0.5)
-	local nextMax = if want < curMax then math.max(want, curMax - 20 * dt) else want
+	local nextMax = if want < curMax then math.max(want, curMax - 28 * dt) else math.min(want,(st.maxZoom or want)+36*dt)
 	if math.abs(nextMax - (st.maxZoom or -1)) > 1e-3 then
 		st.maxZoom = nextMax
 		pcall(function()
@@ -283,17 +296,24 @@ function PlayerCamera.post(dt: number)
 	-- (never past looking straight up)
 	local pitch = math.asin(math.clamp(c.CFrame.LookVector.Y, -1, 1))
 	wantTilt = math.min(wantTilt, math.max(0, math.rad(75) - pitch))
+    if pitch<math.rad(-12) then wantTilt=0 wantPull=0 end
 	st.shoulder = approach(st.shoulder, wantShoulder, 5, dt)
 	st.lift = approach(st.lift, if troot then 0.35 else 0, 5, dt)
 	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)
 	st.pull = approach(st.pull, wantPull, 2, dt)
-	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 then
+	if not st.home and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
 	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
-	local d = want.Position - focus
+	if st.home then
+        local distance=math.clamp((base.Position-head).Magnitude,.8,6)
+        focus=head
+        local view=base.LookVector
+        want=CFrame.new(head-view*distance)*base.Rotation
+    end
+    local d = want.Position - focus
 	if d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList())
 		if hit and hit < d.Magnitude then

@@ -86,8 +86,11 @@ end
 function Kit.corner(radius: number?)
 	local r = radius or Theme.sizes.corner
 	-- (Theme.flags.glow) the rounded style: the kit's hard 2-4 px corners all come out soft
-	if Theme.flags.glow and r < 6 then
+	if Theme.flags.glow and not Theme.flags.system and r < 6 then
 		r = 6
+	elseif Theme.flags.system then
+		-- (the status-window look: crisp, nearly square corners, so the L-brackets sit on them)
+		r = math.min(r, 4)
 	end
 	return new("UICorner", { CornerRadius = UDim.new(0, r) })
 end
@@ -209,7 +212,7 @@ local function glowTicks(frame: GuiObject, color: Color3, len: number)
 end
 
 function Kit.brackets(frame: GuiObject, color: Color3?, len: number?, thick: number?, inset: number?)
-	if Theme.flags.glow then
+	if Theme.flags.glow and not Theme.flags.system then
 		return glowTicks(frame, color or C.accent, len or 10)
 	end
 	local l, t, i = len or 10, thick or 2, inset or -1
@@ -377,6 +380,38 @@ function Kit.edge(frame: GuiObject, color: Color3, width: number?)
 	return holder
 end
 
+-- (system) a line of blue light across a window's top edge, brightest in the middle
+function Kit.headline(frame: GuiObject, color: Color3?)
+	local layer = new("Folder", { Name = "HeadlineLayer", Parent = frame })
+	local holder = new("Frame", { Name = "Headline", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = (frame.ZIndex or 1) + 1, Parent = layer })
+	new("Frame", {
+		BackgroundColor3 = color or C.accentHi,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 0, 2),
+		ZIndex = holder.ZIndex,
+		Parent = holder,
+	}, {
+		new("UIGradient", { Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(0.5, 0.05),
+			NumberSequenceKeypoint.new(0.8, 0.55), NumberSequenceKeypoint.new(1, 1),
+		}) }),
+	})
+	-- (and a soft glow under it, fading down into the window)
+	new("Frame", {
+		BackgroundColor3 = color or C.accent,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.new(1, 0, 0, 18),
+		ZIndex = holder.ZIndex,
+		Parent = holder,
+	}, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.86, 1) }),
+	})
+	overPadding(frame, holder)
+	return holder
+end
+
 -- Panel: a dark box lit from above, with a hairline border (and optional brackets).
 function Kit.panel(props, children, bracketColor: Color3?)
 	-- (solid: a panel that lets even a little through shows ghosts of whatever is under it)
@@ -396,7 +431,19 @@ function Kit.panel(props, children, bracketColor: Color3?)
 		defaults.BackgroundColor3 = top
 	end
 	local frame = new("Frame", defaults, children)
-	if Theme.flags.glow then
+	if Theme.flags.system then
+		-- a status window: navy glass, a glowing blue edge, a light-line across its top and
+		-- bright L-brackets in its corners
+		Kit.corner(Theme.sizes.corner).Parent = frame
+		Kit.stroke(C.accent, 1.2, 0.42).Parent = frame
+		if lit then
+			Kit.inner(frame, Theme.sizes.corner, 0.06)
+			Kit.headline(frame)
+			if not bracketColor then
+				Kit.brackets(frame, C.accentHi, 9, 2, -1)
+			end
+		end
+	elseif Theme.flags.glow then
 		-- a soft mana outline, the way the title's panels are drawn, and a faint inner edge
 		Kit.corner(Theme.sizes.corner).Parent = frame
 		Kit.stroke(C.accent, 1.2, 0.72).Parent = frame
@@ -430,7 +477,10 @@ local function styleOf(name: string?)
 	if not Theme.style then
 		return KIT_STYLES[name or "secondary"] or KIT_STYLES.secondary
 	end
-	if name == "primary" then
+	if name == "primary" and Theme.flags.system then
+		-- (a status window's button: deep blue, a bright glowing edge, white capitals)
+		return { bg = C.accentLo, text = C.text, stroke = C.accentHi }
+	elseif name == "primary" then
 		return { bg = C.accent, text = C.onAccent or C.ink, stroke = C.accentHi }
 	elseif name == "ghost" then
 		return { bg = C.panelLo, text = C.sub, stroke = C.stroke }
@@ -502,10 +552,14 @@ function Kit.button(opts)
 	Kit.corner(opts.corner or Theme.sizes.corner).Parent = btn
 	-- (glow) the outline is the style's own color, brighter on hover; a primary button is lit
 	-- top to bottom like the title's PLAY
-	local restStroke = if glow then 0.45 else 0.2
+	local restStroke = if Theme.flags.system then 0.2 elseif glow then 0.45 else 0.2
 	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
-	if glow and (opts.style or "secondary") == "primary" then
+	if Theme.flags.system and (opts.style or "secondary") == "primary" then
+		-- (lit from inside: brighter blue at the top, deep at the bottom; a glow line on top)
+		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 170, 210)), Parent = btn })
+		Kit.headline(btn)
+	elseif glow and (opts.style or "secondary") == "primary" then
 		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 214, 240)), Parent = btn })
 	else
 		Kit.depth(btn, true)
