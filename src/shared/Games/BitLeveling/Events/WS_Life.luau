@@ -48,7 +48,7 @@ return {
 		text = "A new kid joins your class in the middle of the year. Their family moved from a town that a Gate swallowed. They sit alone at lunch and don't talk.",
 		when = { minAge = 7, maxAge = 15, minYear = 2 },
 		choices = {
-			{ label = "Sit with them", result = { charisma = 2, addRelation = { kind = "friend", bond = { 55, 70 } }, log = "They didn't talk for a week. Then they didn't stop. You have a best friend now: {newRelation}." } },
+			{ label = "Sit with them", result = { charisma = 2, addRelation = { kind = "friend", bond = 62 }, log = "They didn't talk for a week. Then they didn't stop. You have a best friend now: {newRelation}." } },
 			{ label = "Say hello in the hall", result = { charisma = 1, log = "They said hello back. It's a start." } },
 			{ label = "Leave them be", result = { log = "Someone else sat with them in the end." } },
 		},
@@ -71,7 +71,7 @@ return {
 		text = "There's a letter in your locker. Pink envelope. No name. Inside: \"Meet me by the old tree after school. If you want to.\"",
 		when = { minAge = 14, maxAge = 19 },
 		choices = {
-			{ label = "Go to the tree", result = { charisma = 2, sanity = 4, addRelation = { kind = "friend", bond = { 60, 75 } }, log = "It was {newRelation}, from the class next door, holding a second letter they were too scared to give you. You read it together." } },
+			{ label = "Go to the tree", result = { charisma = 2, sanity = 4, addRelation = { kind = "friend", bond = 68 }, log = "It was {newRelation}, from the class next door, holding a second letter they were too scared to give you. You read it together." } },
 			{ label = "Don't go", result = { log = "You'll always wonder who it was." } },
 		},
 	},
@@ -124,7 +124,7 @@ return {
 		text = "An old woman feeds the pigeons in the park every morning. Today she watches you go past and says, \"You walk like a fighter who hasn't been taught. Sit down.\"",
 		when = { minAge = 13, maxAge = 30, minYear = 3, notFlags = NOT },
 		choices = {
-			{ label = "Sit down", result = { willpower = 2, agility = 1, addRelation = { kind = "mentor", bond = { 45, 60 }, age = { 62, 75 } }, log = "She was an A-rank once, she says, in the first years. Now she's your teacher, whether you like it or not. {newRelation} doesn't take no for an answer." } },
+			{ label = "Sit down", result = { willpower = 2, agility = 1, addRelation = { kind = "mentor", bond = 52, age = { 62, 75 } }, log = "She was an A-rank once, she says, in the first years. Now she's your teacher, whether you like it or not. {newRelation} doesn't take no for an answer." } },
 			{ label = "Keep walking", result = { log = "She shrugged and went back to the pigeons." } },
 		},
 	},

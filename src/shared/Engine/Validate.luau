@@ -716,6 +716,10 @@ function Validate.run(pack)
 					err(where, "unknown addRelation key '" .. tostring(k) .. "'")
 				end
 			end
+			-- (the bond is one number: Sim:addRelation clamps it, and a range would break that)
+			if type(r.addRelation) == "table" and r.addRelation.bond ~= nil and type(r.addRelation.bond) ~= "number" then
+				err(where, "addRelation.bond must be a number")
+			end
 		end
 		if r.relationBond then
 			local k = r.relationBond.kind
