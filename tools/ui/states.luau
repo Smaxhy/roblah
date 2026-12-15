@@ -399,7 +399,7 @@ end
 -- THE LONG GAME (client/UI/ProgressionPanel.luau): a Fighter some way in (the panel's own demo
 -- record, put on the server's profile so the real handlers answer: server/HunterLive/
 -- Progress.luau), on its own layer, at a tab. With no live server, the panel's own stand-in.
-local function progress(h, tab: string, input: string?, keepHint: boolean?)
+local function progress(h, tab: string, input: string?, keepHint: boolean?, level: number?, class: string?)
 	States.progressOff(h)
 	-- (the sky's first-look hint shows once a player: progress-hint keeps it, the rest close it)
 	if keepHint then
@@ -412,7 +412,7 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?)
 	local call = nil
 	local ok = pcall(function()
 		local session = h.session()
-		local record = Panel.demoRecord(24, "fighter")
+		local record = Panel.demoRecord(level or 24, class or "fighter")
 		session.profile.Data.hlProg = record
 		local res = h.call("hwProg")
 		assert(res and res.ok and res.prog and res.prog.level >= 20, "the server didn't read the record")
@@ -421,7 +421,7 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?)
 		end
 	end)
 	if not ok then
-		call = Panel.demoCall(24, "fighter")
+		call = Panel.demoCall(level or 24, class or "fighter")
 	end
 	local dev = h.device
 	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
@@ -1094,6 +1094,24 @@ local STATES = {
 		after = States.progressOff,
 		run = function(h)
 			progress(h, "titles")
+		end,
+	},
+	{
+		name = "progress-ascend",
+		note = "Ascend: the level ceiling of your rank, the moves your next rank opens, and the ascendant stars past Level 100 (rank by rank, I to X).",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "ascend", nil, nil, 320, "fighter")
+		end,
+	},
+	{
+		name = "progress-ascend-early",
+		note = "Ascend for a Level 24 Hunter: what the next rank opens, and the ascendant stars still locked.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "ascend")
 		end,
 	},
 	{

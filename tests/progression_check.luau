@@ -47,7 +47,7 @@ local P = Loader.require(shared.Hunter.Progression)
 -- ── 1. the data ──
 local problems = P.problems()
 check(#problems == 0, string.format("the sky, the names and the titles are sound (%d stars, %d titles, %d moves)", #P.nodeList, #P.TITLES, #Abilities.list), table.concat(problems, "; ", 1, math.min(#problems, 6)))
-check(#P.nodeList >= 260 and #P.TITLES >= 60, "a long road: 260+ stars and 60+ titles")
+check(#P.nodeList >= 260 and #P.TITLES >= 100, "a long road: 260+ stars and 100+ titles")
 
 -- ── 2. Hunter Level ──
 do
@@ -57,7 +57,10 @@ do
 			rising = false
 		end
 	end
-	check(rising and P.xpFor(P.MAX_LEVEL) == nil, string.format("each level needs more XP than the one before (%d at 1, %d at 50, %d at 99), and 100 is the top", P.xpFor(1), P.xpFor(50), P.xpFor(99)))
+	check(rising and P.xpFor(P.MAX_LEVEL) == nil and P.MAX_LEVEL == 1000, string.format("each level needs more XP than the one before (%d at 1, %d at 50, %d at 99, %d at 500, %d at 999), and 1,000 is the top", P.xpFor(1), P.xpFor(50), P.xpFor(99), P.xpFor(500), P.xpFor(999)))
+	-- (a record that stood at the old top, 100, still does: the first hundred cost what they did)
+	check(P.totalFor(100) == 130961, "the first hundred levels cost what they always did (" .. P.totalFor(100) .. " XP)")
+	check(P.xpFor(999) > P.xpFor(99) * 15, "and the road past 100 is far harder")
 	local agree = true
 	for _, L in { 1, 2, 10, 37, 99, 100 } do
 		local lv, into = P.levelOf(P.totalFor(L))
@@ -66,9 +69,20 @@ do
 		end
 	end
 	local total = P.totalFor(P.MAX_LEVEL)
-	check(agree and total > 100000 and total < 200000, "levelOf and totalFor agree, and the whole road is " .. total .. " XP")
+	check(agree and total > 20e6 and total < 40e6, "levelOf and totalFor agree, and the whole road is " .. total .. " XP")
 	local top, into, need = P.levelOf(total * 5)
-	check(top == 100 and into == 0 and need == 0, "XP past the top stays at the top")
+	check(top == 1000 and into == 0 and need == 0, "XP past the top stays at the top")
+	-- the soft ceiling by rank (E 150 .. S 900), and the Leveler with none
+	local rising2 = true
+	for r = 1, 6 do
+		if P.ceilingOf(r) <= P.ceilingOf(r - 1) then
+			rising2 = false
+		end
+	end
+	check(rising2 and P.ceilingOf(1) == 150 and P.ceilingOf(6) < P.MAX_LEVEL and P.ceilingOf(1, true) == P.MAX_LEVEL, "every rank has a higher ceiling than the one below, S's under the top; the Leveler has none")
+	local edge = P.totalFor(P.ceilingOf(1))
+	check(P.ceilingGain(0, 500, 1) == 500 and P.ceilingGain(edge, 500, 1) == 50 and P.ceilingGain(edge - 100, 500, 1) == 140, "under the ceiling XP counts in full, past it a tenth, across it each part its own")
+	check(P.ceilingGain(edge, 500, 1, true) == 500, "the Leveler's XP counts in full past any rank's ceiling")
 	local lv, into2, need2 = P.levelOf(P.totalFor(12) + 30)
 	check(lv == 12 and into2 == 30 and need2 == P.xpFor(12), "partway through a level: the level, the XP into it, the XP it needs")
 end
@@ -171,7 +185,10 @@ do
 	for i, need in M.need do
 		r[i] = P.masteryRank(need)
 	end
-	check(P.masteryRank(nil) == 1 and P.masteryRank(M.need[2] - 0.1) == 1 and r[2] == 2 and r[5] == 5 and P.masteryRank(1e6) == 5, "ranks I to V at their thresholds")
+	check(P.masteryRank(nil) == 1 and P.masteryRank(M.need[2] - 0.1) == 1 and r[2] == 2 and r[5] == 5 and r[10] == 10 and P.masteryRank(1e6) == 10 and M.awaken == 5, "ranks I to X at their thresholds; it awakens at V")
+	local cl = Abilities.byId.cleave
+	local x5, x10 = P.effective(cl, nil, nil, 5, "fighter"), P.effective(cl, nil, nil, 10, "fighter")
+	check(x10.evolved and x10.mult > x5.mult and math.abs(x10.mult - cl.mult * M.power[10]) < 1e-3, string.format("past the awakening VI to X make it stronger again (V x%.2f, X x%.2f)", x5.mult / cl.mult, x10.mult / cl.mult))
 	local rank, into, need = P.masteryProgress(M.need[3] + 5)
 	check(rank == 3 and into == 5 and need == M.need[4] - M.need[3], "the way to the next rank")
 	local cleave = Abilities.byId.cleave
@@ -242,6 +259,81 @@ do
 	s.title = "kills_5000"
 	local B2 = P.bonuses(s, "fighter")
 	check(B2.dmg == 0, "an unearned title gives nothing, even if a save says it's worn")
+end
+
+-- ── 7b. the ascendant stars (the endgame) and the reworked titles ──
+do
+	local st = P.newState()
+	st.xp = P.totalFor(250)
+	local key = "fighter"
+	local first = P.ASC_ORDER.general[1]
+	local ok0, why0 = P.canAscend(st, key, first)
+	check(not ok0 and string.find(tostring(why0), "Chart") ~= nil, "an ascendant star waits for its sky to be charted first (" .. tostring(why0) .. ")")
+	-- chart the Gate's sky
+	local q, seen = { P.trees.general.root }, { [P.trees.general.root] = true }
+	while #q > 0 and P.charted(st, "general") < P.ASC_SKY do
+		local sid = table.remove(q, 1)
+		if P.allocate(st, key, sid) then
+			for _, o in P.nodes[sid].links do
+				if not seen[o] then
+					seen[o] = true
+					table.insert(q, o)
+				end
+			end
+		end
+	end
+	local before = P.available(st, key)
+	check(P.ascend(st, key, first) and P.ascRank(st, first) == 1 and P.available(st, key) == before - P.ASC_COST, "then it rises a rank for its points")
+	local ok2 = P.ascend(st, key, first)
+	local ok3, why3 = P.ascend(st, key, first)
+	check(ok2 and not ok3 and string.find(tostring(why3), "300") ~= nil, "each rank needs a higher Hunter Level (" .. tostring(why3) .. ")")
+	local B = P.bonuses(st, key)
+	check(math.abs(B.dmg - 2 * P.ascendant[first].effect.dmg) < 1e-9 or B.dmg >= 2 * (P.ascendant[first].effect.dmg or 0), "and every rank adds its effect again")
+	local ok4 = P.ascend(st, key, P.ASC_ORDER.mage[1])
+	check(not ok4, "a class's ascendant stars are that class's alone")
+	local clean = P.clean({ asc = { [first] = 99, nope = 3, [P.ASC_ORDER.mage[1]] = "x" } })
+	check(clean.asc[first] == P.ASC_RANKS and clean.asc.nope == nil and clean.asc[P.ASC_ORDER.mage[1]] == nil, "a saved climb is made safe (known stars, ranks I to X)")
+	local n = P.respec(st, "general")
+	check(n > 0 and P.ascRank(st, first) == 0, "releasing a constellation gives its ascendant ranks back too")
+	-- the sky and the climb fill the road: a class's whole chart costs most of the points to 1,000
+	local cost = 0
+	for _, tree in { "general", "fighter" } do
+		for _, sid in P.trees[tree].nodes do
+			cost += P.nodes[sid].cost
+		end
+		cost += #P.ASC_ORDER[tree] * P.ASC_COST * P.ASC_RANKS
+	end
+	check(cost >= 600 and cost <= 1000, "the whole sky and its ascendant ring cost " .. cost .. " points: they fill the road to Level 1,000")
+	-- titles: every one says how it's earned and what it gives, in a group
+	local groups = {}
+	for _, g in P.TITLE_GROUPS do
+		groups[g[1]] = 0
+	end
+	local bad = {}
+	for _, t in P.TITLES do
+		if type(t.how) ~= "string" or #t.how < 8 or type(t.desc) ~= "string" or #t.desc < 4 or groups[t.group] == nil then
+			table.insert(bad, t.id)
+		else
+			groups[t.group] += 1
+		end
+	end
+	check(#bad == 0, "every title says how to earn it and what it gives, in a group", table.concat(bad, ", "))
+	local thin = {}
+	for g, c in groups do
+		if c < 3 then
+			table.insert(thin, g)
+		end
+	end
+	check(#thin == 0, "every group of titles has at least three", table.concat(thin, ", "))
+	local endgame = 0
+	for _, t in P.TITLES do
+		for k, v in t.need do
+			if (k == "level" and v > 100) or k == "ascRanks" or k == "mastered" or k == "enchanted" or k == "raidBosses" or k == "lifeLeveler" then
+				endgame += 1
+			end
+		end
+	end
+	check(endgame >= 15, endgame .. " titles for the endgame (levels past 100, the climb, mastery X, enchanted and raid bosses, the Leveler)")
 end
 
 -- ── 8. effective ──
@@ -835,6 +927,58 @@ do
 	check(t2.ok and rec().title == nil and ch:GetAttribute("HunterTitle") == nil, "a title can be taken off")
 	local t3 = H.hwProgTitle(player, session, { id = "first_strike" })
 	check(t3.ok and rec().title == "first_strike" and ch:GetAttribute("HunterTitle") == P.titleById.first_strike.name, "and an earned one worn (under the Hunter's name, on the character)")
+
+	-- the soft ceiling: a C-rank past its rank's level ceiling gets a tenth of a kill's XP, and
+	-- is told why; the Leveler gets it all
+	do
+		local keepXp = rec().xp
+		local v = H.hwProg(player, session).prog
+		check(v.ceiling == P.ceilingOf(3) and v.leveler == nil, "the client is told the ceiling of the life's rank (" .. tostring(v.ceiling) .. ")")
+		local function killAt(xp: number): any
+			for _, mm in table.clone(Npcs.monsters) do
+				Npcs.removeMonster(mm)
+			end
+			rec().xp = xp
+			local mm = monsterAhead(3)
+			mm.hum.Health = 1
+			local nC = #serverLog.one
+			fakeNow += 3
+			serverLog.onServer(player, "attack")
+			flush()
+			return progMsgs(nC, "kill")[1]
+		end
+		local edgeXp = P.totalFor(P.ceilingOf(3)) + 10
+		local B = P.bonuses(rec(), "fighter")
+		local full = math.floor(P.XP.kill[3] * math.max(0, 1 + (B.xp or 0)) + 0.5)
+		local got = killAt(edgeXp)
+		check(got ~= nil and got.gain == P.ceilingGain(edgeXp, full, 3) and got.gain < full and got.ceiling == P.ceilingOf(3), string.format("past a C-rank's ceiling a kill gives a tenth (%s of %d), and the client is told why", tostring(got and got.gain), full))
+		life.flags.leveler = true
+		local got2 = killAt(edgeXp)
+		check(got2 ~= nil and got2.gain == full and got2.ceiling == nil and H.hwProg(player, session).prog.leveler == true, "the Leveler's kill counts in full: no ceiling (" .. tostring(got2 and got2.gain) .. ")")
+		life.flags.leveler = nil
+		-- the ascendant climb through the server
+		rec().xp = P.totalFor(260)
+		local before = P.ascRank(rec(), "asc_might")
+		local a0 = H.hwProgAscend(player, session, { star = "asc_might" })
+		local q, seen = { P.trees.general.root }, { [P.trees.general.root] = true }
+		while #q > 0 and P.charted(rec(), "general") < P.ASC_SKY do
+			local sid = table.remove(q, 1)
+			H.hwProgChart(player, session, { star = sid })
+			for _, o in P.nodes[sid].links do
+				if not seen[o] then
+					seen[o] = true
+					table.insert(q, o)
+				end
+			end
+		end
+		local a1 = H.hwProgAscend(player, session, { star = "asc_might" })
+		local a2 = H.hwProgAscend(player, session, { star = "asc_tnk_own" })
+		local a3 = H.hwProgAscend(player, session, { star = 5 })
+		check((before > 0 or a0.ok == false) and a1.ok and P.ascRank(rec(), "asc_might") == before + 1 and a1.prog.state.asc.asc_might == before + 1, "an ascendant star rises through the server (" .. tostring(a1.error or a1.toast) .. ")")
+		check(a2.ok == false and a3.ok == false, "another class's ascendant star, or nonsense, is refused")
+		rec().xp = keepXp
+		P.respec(rec(), "general")
+	end
 
 	-- charted stars change a cast: the mana it costs, and how hard it lands
 	H.hwProgTitle(player, session, {})

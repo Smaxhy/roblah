@@ -154,6 +154,15 @@ function Progress.install(L: any): any
 		return false
 	end
 
+	-- (the Leveler: a life whose orb could not read it, Games/BitLeveling's Rank Day; it has no
+	-- level ceiling)
+	local function levelerOf(session: any): boolean
+		local life = lifeOf(session)
+		return life ~= nil and type(life.flags) == "table" and life.flags.leveler == true
+	end
+	local function ceilingOf(session: any): number
+		return Progression.ceilingOf(rankOf(session), levelerOf(session))
+	end
 	-- ── what a record has done, for titles (the record's own facts, and the life's) ──
 	local function factsOf(session: any, st: any): any
 		local key = classKeyOf(session)
@@ -165,6 +174,7 @@ function Progress.install(L: any): any
 			end
 		end
 		local f = Progression.facts(st, key)
+		f.atCeiling = if f.level >= ceilingOf(session) then 1 else 0
 		if life then
 			local rank = rankOf(session)
 			local flags = life.flags or {}
@@ -190,6 +200,10 @@ function Progress.install(L: any): any
 				end
 			end
 			f.lifeMentors, f.lifeSchools = mentors, schools
+			-- (Rank Day and after: the Leveler, a re-assessment, an S-rank's limit broken)
+			f.lifeLeveler = if flags.leveler then 1 else 0
+			f.lifeReassessed = if flags.reassessed then 1 else 0
+			f.lifeLimit = if flags.limit_broken then 1 else 0
 			-- five awakened moves on the bar
 			local class = classOf(life)
 			if class and rank > 0 then
@@ -229,6 +243,9 @@ function Progress.install(L: any): any
 		local out = summary(session)
 		out.bounties = bountyView(nil, session)
 		out.max = Progression.MAX_LEVEL
+		-- (the soft ceiling of the life's rank, and whether this is the Leveler, who has none)
+		out.ceiling = ceilingOf(session)
+		out.leveler = levelerOf(session) or nil
 		out.points = Progression.points(st)
 		out.classKey = key
 		out.rank = rankOf(session)
@@ -240,7 +257,7 @@ function Progress.install(L: any): any
 			end
 		end
 		out.spent, out.respec = spent, respec
-		out.state = { xp = st.xp, shards = st.shards, alloc = st.alloc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats }
+		out.state = { xp = st.xp, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats }
 		out.facts = factsOf(session, st)
 		local life = lifeOf(session)
 		out.money = if life then math.floor(tonumber(life.money) or 0) else nil
@@ -436,6 +453,10 @@ function Progress.install(L: any): any
 		if carried then
 			gain = carriedGain(session, st, carried, gain)
 		end
+		-- (past the life's rank's ceiling only a tenth counts; the Leveler has no ceiling)
+		local raw = gain
+		gain = Progression.ceilingGain(st.xp, gain, rankOf(session), levelerOf(session))
+		local capped = gain < raw
 		local before = Progression.levelOf(st.xp)
 		st.xp = math.min(Progression.totalFor(Progression.MAX_LEVEL), st.xp + gain)
 		local msg = summary(session)
@@ -445,6 +466,9 @@ function Progress.install(L: any): any
 		end
 		if carried then
 			msg.carried = true -- (group: the client says it was a carried share)
+		end
+		if capped then
+			msg.ceiling = ceilingOf(session) -- (the client says the rank's ceiling slowed it)
 		end
 		-- (group) on their record of the Gate they're in, for the results
 		if why ~= "bounty" then
@@ -477,6 +501,21 @@ function Progress.install(L: any): any
 	P.grant = grant
 	P.stateOf = stateOf
 	P.view = view
+	-- something the record counts happened somewhere else (a revive, an enchanted or a raid boss
+	-- put down, a boss on each floor of a Double Dungeon): counted, and titles looked at again
+	function P.count(player: Player, session: any, key: string, n: number?)
+		if type(key) ~= "string" or #key > 24 then
+			return
+		end
+		local st = stateOf(session)
+		bump(st, key, n)
+		local new = earnTitles(session)
+		if #new > 0 then
+			push(player, { titles = new, title = st.title, available = Progression.available(st, classKeyOf(session)) })
+			badge(player, session)
+		end
+	end
+	P.ceilingOf = ceilingOf
 
 	-- ── the fight asks ──
 	function P.moveFor(_player: Player, session: any, ab: any, class: string?): any
@@ -654,6 +693,9 @@ function Progress.install(L: any): any
 			return
 		end
 		bump(stateOf(session), "casts")
+		if ab.slot == "G" then
+			bump(stateOf(session), "ults")
+		end
 		local t0 = os.clock()
 		-- (whether it landed is known a moment later: a bolt has to get there)
 		task.delay(1.4, function()
@@ -821,6 +863,23 @@ function Progress.install(L: any): any
 		local new = earnTitles(session)
 		local node = Progression.nodes[id]
 		return answer(session, { toast = string.format("Charted: %s.", node.name), titles = if #new > 0 then new else nil })
+	end
+	-- an ascendant star up a rank (the endgame: Progression.ascend)
+	function handlers.hwProgAscend(player, session, payload)
+		local id = type(payload) == "table" and payload.star or nil
+		if type(id) ~= "string" or #id > 16 then
+			return { ok = false, error = "No such star." }
+		end
+		local st = stateOf(session)
+		bonusesOf(session)
+		local ok, why = Progression.ascend(st, classKeyOf(session), id)
+		if not ok then
+			return { ok = false, error = why or "You can't raise that star." }
+		end
+		after(player, session)
+		local new = earnTitles(session)
+		local star = Progression.ascendant[id]
+		return answer(session, { toast = string.format("%s: rank %d.", star.name, Progression.ascRank(st, id)), titles = if #new > 0 then new else nil })
 	end
 	function handlers.hwProgRelease(player, session, payload)
 		local tree = type(payload) == "table" and payload.tree or nil

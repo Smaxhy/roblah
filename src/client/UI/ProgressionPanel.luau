@@ -64,7 +64,7 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local GOLD = Color3.fromRGB(255, 206, 110)
 local XP_COLOR = Color3.fromRGB(150, 120, 255)
 local GATE_COLOR = Color3.fromRGB(84, 170, 255)
-local ROMAN = { "I", "II", "III", "IV", "V" }
+local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
 local SLOT_ORDER = { Q = 1, E = 2, R = 3, T = 4, G = 5 }
 local KIND_WORD = { small = "STAR", notable = "NOTABLE STAR", keystone = "KEYSTONE" }
 local BASE = 24 -- pixels for one unit of the sky, at zoom 1
@@ -175,9 +175,28 @@ function ProgressionPanel.demoRecord(level: number?, class: string?): (any, { [s
 			end
 		end
 	end
-	chart("general", 9)
+	-- (an endgame record, past level 100: more of the sky, and the ascendant climb begun)
+	local deep = (level or 24) >= P.ASC_FROM
+	chart("general", if deep then 26 else 9)
 	if key ~= "none" then
-		chart(key, 8)
+		chart(key, if deep then 24 else 8)
+	end
+	if deep then
+		st.stats.gates, st.stats.bosses, st.stats.kills, st.stats.ults = 140, 61, 9400, 120
+		for i, id in P.ASC_ORDER.general do
+			if i <= 4 then
+				for _ = 1, 4 - i + 1 do
+					P.ascend(st, key, id)
+				end
+			end
+		end
+		if key ~= "none" then
+			P.ascend(st, key, P.ASC_ORDER[key][1])
+			P.ascend(st, key, P.ASC_ORDER[key][1])
+		end
+		for id in st.mastery do
+			st.mastery[id] = (st.mastery[id] or 0) * 9
+		end
 	end
 	P.earnTitles(st, P.facts(st, key), 1)
 	return st, barIds
@@ -206,7 +225,8 @@ function ProgressionPanel.demoCall(level: number?, class: string?): (string, any
 			level = lv, xp = st.xp, into = into, need = need, max = P.MAX_LEVEL, points = P.points(st),
 			available = P.available(st, key), shards = st.shards, classKey = key, rank = 3,
 			spent = spent, respec = respec, facts = facts, money = 42, bar = bar,
-			state = { xp = st.xp, shards = st.shards, alloc = st.alloc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats },
+			state = { xp = st.xp, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats },
+			ceiling = P.ceilingOf(3, false),
 		}
 	end
 	return function(action: string, payload: any?): any
@@ -223,6 +243,12 @@ function ProgressionPanel.demoCall(level: number?, class: string?): (string, any
 			end
 			P.respec(st, p.tree)
 			return { ok = true, prog = view() }
+		elseif action == "hwProgAscend" then
+			local ok, why = P.ascend(st, key, p.star)
+			if not ok then
+				return { ok = false, error = why }
+			end
+			return { ok = true, prog = view(), toast = P.ascendant[p.star].name .. ": rank " .. P.ascRank(st, p.star) .. "." }
 		elseif action == "hwProgTitle" then
 			if p.id ~= nil and not st.titles[p.id] then
 				return { ok = false, error = "You haven't earned that title." }
@@ -320,7 +346,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	-- the record as the rules read it (the server's view of it)
 	local function rec(): any
 		local s = view.state or {}
-		return { xp = s.xp or view.xp or 0, alloc = s.alloc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {} }
+		return { xp = s.xp or view.xp or 0, alloc = s.alloc or {}, asc = s.asc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {} }
 	end
 
 	-- ── the header: level, the XP to the next, points, shards, the title worn ──
@@ -347,6 +373,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local pointsLabel = fact("Points", GOLD, 1)
 	local shardsLabel = fact("Shards", C.mana, 2)
 	local titleLabel = fact("Worn", C.good, 3)
+	-- (the soft ceiling of the life's rank: past it a tenth of the XP counts; the Leveler has none)
+	local ceilLabel = fact("Ceiling", XP_COLOR, 4)
 	local closeBtn = Kit.button(header, "CLOSE", C.mana, ProgressionPanel.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 0), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(100, 34), zIndex = Z + 4 })
 
 	-- the tabs
@@ -356,8 +384,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local tabBtns: { [string]: any } = {}
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
-	for i, t in { { "sky", "THE SKY" }, { "mastery", "MASTERY" }, { "titles", "TITLES" }, { "bounties", "BOUNTIES" } } do
-		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / 4, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
+	-- (five pages: the sky, mastery, titles, the ascendant climb past level 100, the bounties)
+	local TABS = { { "sky", "THE SKY", "SKY" }, { "mastery", "MASTERY", "MASTERY" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
+	for i, t in TABS do
+		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 12 else 15, ZIndex = Z + 3 }, tabs)
 		Kit.corner(b, 6)
 		local st = Kit.stroke(b, C.stroke, 1.2, 0.2)
 		b.Activated:Connect(function()
@@ -369,7 +399,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	if hint ~= "" and not narrow then
 		Kit.label(tabs, { Name = "Hint", Text = hint, LayoutOrder = 9, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, ZIndex = Z + 3 })
 		for _, tb in tabBtns do
-			tb.button.Size = UDim2.new(1 / 4, -30, 1, 0)
+			tb.button.Size = UDim2.new(1 / #TABS, -24, 1, 0)
 		end
 	end
 
@@ -384,6 +414,15 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			fill.Size = UDim2.fromScale(1, 1)
 			xpText.Text = "THE LAST RENEWAL STAMP · LEVEL " .. tostring(view.max or P.MAX_LEVEL)
 		end
+		local ceil = tonumber(view.ceiling)
+		if view.leveler then
+			ceilLabel.Text = "<b>NO CEILING</b>"
+		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
+			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "CAP" else "CEILING", ceil, if lv >= ceil then (if narrow then " · 1/10" else " · 1/10 XP") else "")
+		else
+			ceilLabel.Text = ""
+		end
+		ceilLabel.Visible = ceilLabel.Text ~= ""
 		local avail = view.available or 0
 		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "POINT" else "POINTS") elseif avail == 1 then "POINT TO CHART" else "POINTS TO CHART")
 		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "SHARDS" else "MANA SHARDS")
@@ -393,7 +432,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1
 		end
-		tabBtns.titles.button.Text = string.format("TITLES %d/%d", earned, #P.TITLES)
+		tabBtns.titles.button.Text = if narrow then "TITLES" else string.format("TITLES %d/%d", earned, #P.TITLES)
 	end
 
 	-- ── THE SKY ──────────────────────────────────────────────────────────────
@@ -979,7 +1018,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			return a < b
 		end)
-		Kit.label(list, { Name = "About", Text = "A move gains mastery each time it's used in a fight (more when it lands): ranks I to V, each a little stronger and quicker. At V it AWAKENS: a new mode, half again as big, far stronger, in new colours.", FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
+		Kit.label(list, { Name = "About", Text = "Use a move in fights to master it. Each rank makes it stronger. At V it AWAKENS: a new mode, far bigger, in new colours. VI to X make it stronger still.", FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
 		if #ids == 0 then
 			Kit.label(list, { Name = "None", Text = "No moves yet. An awakened Hunter's moves show here once they've been used in a fight.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
 		end
@@ -992,6 +1031,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local pts = r.mastery[id] or 0
 			local rank, into, need = P.masteryProgress(pts)
 			local awakened = rank >= MM.awaken
+			local mastered = rank >= MM.ranks
 			local c = Abilities.colorOf(ab.element, "core")
 			local col = Color3.fromRGB(c[1], c[2], c[3])
 			local rowH = if narrow then 106 else 70
@@ -1004,21 +1044,25 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local tag = string.format("%s%s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
 			Kit.label(row, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 			Kit.label(row, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = col:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
-			local next = if awakened then string.format("Awakened from %s: half again as big, far stronger, new colours.", ab.name) else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
+			local next = if mastered then string.format("Mastered: twice as strong as %s.", ab.name)
+				elseif awakened then string.format("Awakened from %s: far stronger, new colours. Ranks VI to X add more.", ab.name)
+				else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
 			Kit.label(row, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
 			-- the five marks and the bar to the next
 			local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, row)
-			local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(126, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
+			local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(146, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
 			Kit.list(marks, 4, true)
-			for k = 1, MM.ranks do
+			-- (five marks: I to V, then VI to X once it has awakened)
+			local from = if rank > MM.awaken then MM.awaken else 0
+			for k = from + 1, from + MM.awaken do
 				local lit = k <= rank
-				local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 22 else 30, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k], TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
+				local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 26 else 34, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k] or "", TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
 				Kit.corner(m, 4)
 			end
-			local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -134, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
+			local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -154, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
 			Kit.corner(barBack, 4)
-			make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if awakened then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
-			Kit.label(barBack, { Name = "Text", Text = if awakened then "AWAKENED" else string.format("%d / %d TO %s", math.floor(into), need, ROMAN[rank + 1]), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+			make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if mastered then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
+			Kit.label(barBack, { Name = "Text", Text = if mastered then "MASTERED" elseif rank == MM.awaken and into < 1 then "AWAKENED" else string.format("%s / %s TO %s", fmt(math.floor(into)), fmt(need), ROMAN[rank + 1] or ""), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
 		end
 		return list
 	end
@@ -1086,6 +1130,99 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 		end
 		return list, count
+	end
+
+	-- ── ASCEND: the level ceiling, the moves the next rank opens, the ascendant stars ──
+	local function buildAscend(parent: Instance)
+		local list = make("ScrollingFrame", { Name = "AscendList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		Kit.padding(list, 4, 8, 6, 2)
+		Kit.list(list, 8)
+		local r = rec()
+		local lv = view.level or 1
+		local rank = tonumber(view.rank) or 0
+		local order = 0
+		local function nextOrder(): number
+			order += 1
+			return order
+		end
+		local function note(name: string, text: string, color: Color3, size: number?)
+			return Kit.label(list, { Name = name, LayoutOrder = nextOrder(), Text = text, FontFace = F.uiMedium, TextSize = size or (if narrow then 12 else 13), TextColor3 = color, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
+		end
+		local function head(name: string, text: string)
+			return Kit.label(list, { Name = name, LayoutOrder = nextOrder(), Text = text, FontFace = F.display, TextSize = if narrow then 13 else 15, TextColor3 = GOLD, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
+		end
+		-- the ceiling
+		head("CeilingHead", "YOUR LEVEL CEILING")
+		local ceil = tonumber(view.ceiling) or P.ceilingOf(rank, view.leveler)
+		if view.leveler then
+			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
+		else
+			note("Ceiling", string.format("Your rank's ceiling is Level %d. Past it, only a tenth of the XP counts. A higher rank lifts it (E 150, D 250, C 400, B 550, A 750, S 900).", ceil), if lv >= ceil then GOLD else C.sub)
+		end
+		-- the moves the next rank opens
+		local classKey = view.classKey
+		if classKey and classKey ~= "none" and rank >= 1 and rank < 6 then
+			local names = {}
+			for _, ab in Abilities.list do
+				if ab.class == classKey and ab.tier == rank + 1 and ab.unlock == nil then
+					table.insert(names, ab.name .. (if ab.slot == "G" then " (ultimate)" else ""))
+				end
+			end
+			if #names > 0 then
+				head("NextHead", "AT " .. (Abilities.TIER_LETTER[rank + 1] or "") .. "-RANK YOU GET")
+				note("Next", table.concat(names, ", ") .. ".", C.text)
+			end
+		end
+		-- the ascendant stars
+		head("AscHead", "ASCENDANT STARS")
+		note("AscAbout", string.format("From Level %d, raise these stars rank by rank, I to X (%d points a rank). Each rank needs a higher level. First chart %d stars of that sky.", P.ASC_FROM, P.ASC_COST, P.ASC_SKY), C.sub)
+		local function section(treeId: string)
+			local tree = P.trees[treeId]
+			if not tree then
+				return
+			end
+			head("Tree_" .. treeId, string.upper(tree.name) .. (if treeId == "general" then "" else "  ·  YOUR CLASS"))
+			for _, id in P.ASC_ORDER[treeId] or {} do
+				local star = P.ascendant[id]
+				local have = P.ascRank(r, id)
+				local ok, why = P.canAscend(r, classKey or "none", id)
+				local row = make("Frame", { Name = "Asc_" .. id, LayoutOrder = nextOrder(), Size = UDim2.new(1, 0, 0, if narrow then 76 else 58), BackgroundColor3 = if have > 0 then C.panelHi:Lerp(GOLD, 0.08) else C.panelLo, ZIndex = Z + 4 }, list)
+				Kit.corner(row, 7)
+				Kit.stroke(row, if have > 0 then GOLD else C.stroke, 1, if have > 0 then 0.3 else 0.5)
+				Kit.label(row, { Name = "Name", Text = string.upper(star.name), FontFace = F.display, TextSize = 14, TextColor3 = if have > 0 then GOLD else C.text, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -140, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
+				Kit.label(row, { Name = "Does", Text = star.desc, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 25), Size = UDim2.new(1, -140, 0, if narrow then 46 else 28), ZIndex = Z + 5 })
+				local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(118, 46), ZIndex = Z + 5 }, row)
+				Kit.label(right, { Name = "Rank", Text = string.format("RANK %s", if have > 0 then ROMAN[have] else "-"), FontFace = F.display, TextSize = 12, TextColor3 = if have > 0 then GOLD else C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 6 })
+				if have >= star.ranks then
+					Kit.label(right, { Name = "Full", Text = "ALL RANKS", FontFace = F.uiBold, TextSize = 11, TextColor3 = C.good, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 22), ZIndex = Z + 6 })
+				elseif ok then
+					local b = make("TextButton", { Name = "Raise", Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = C.panel, AutoButtonColor = true, Text = "RAISE", TextColor3 = GOLD, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, right)
+					Kit.corner(b, 6)
+					Kit.stroke(b, GOLD, 1, 0.3)
+					b.Activated:Connect(function()
+						local res = call("hwProgAscend", { star = id })
+						if res and res.ok and res.prog then
+							view = res.prog
+							changed(view)
+							paintHeader()
+							setTab("ascend")
+							if res.toast then
+								toast(res.toast, C.good)
+							end
+						elseif res and res.error then
+							toast(res.error, C.bad)
+						end
+					end)
+				else
+					Kit.label(right, { Name = "Needs", Text = tostring(why or ""), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), ZIndex = Z + 6 })
+				end
+			end
+		end
+		section("general")
+		if classKey and classKey ~= "none" then
+			section(classKey)
+		end
+		return list
 	end
 
 	-- ── THE BOUNTY BOARD: today's three (server/HunterLive/Progress: they pay when done) ──
@@ -1182,6 +1319,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 		elseif id == "mastery" then
 			buildMastery(holder)
+		elseif id == "ascend" then
+			buildAscend(holder)
 		elseif id == "bounties" then
 			buildBounties(holder)
 		else
@@ -1203,7 +1342,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				setTab("bounties")
 			end
 		end
-		for _, k in { "level", "xp", "into", "need", "available", "shards" } do
+		for _, k in { "level", "xp", "into", "need", "available", "shards", "ceiling" } do
 			if msg[k] ~= nil then
 				view[k] = msg[k]
 			end
@@ -1249,7 +1388,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		elseif key == Enum.KeyCode.ButtonX and tab == "sky" then
 			chartFocused()
 		elseif key == Enum.KeyCode.ButtonY then
-			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "bounties" else "sky")
+			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "ascend" elseif tab == "ascend" then "bounties" else "sky")
 		elseif (key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1) and tab == "sky" and card.order then
 			local i = table.find(card.order, showTree) or 1
 			i = (i + (if key == Enum.KeyCode.ButtonR1 then 1 else -1) - 1) % #card.order + 1

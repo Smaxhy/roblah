@@ -1658,6 +1658,7 @@ function HunterLive.start(opts: any?)
 			nextMoment()
 		end
 	end
+	local ceilingSaid = false -- (the level ceiling, said once)
 	local WHY = {
 		gate = "a Gate cleared", boss = "a Gate's boss put down", fled = "out of a Gate alive", lost = "a raid that went down fighting",
 		held = "a Dungeon Break held", watch = "a Gate stood by to the end", respond = "an incident answered", help = "someone got moving",
@@ -1729,8 +1730,13 @@ function HunterLive.start(opts: any?)
 			if ab and mm.awakened then
 				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED: a new mode, far stronger", color = elColor(ab.element, "core", true), hold = 3 })
 			elseif ab then
-				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V" })[mm.rank] or tostring(mm.rank)), "good")
+				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[mm.rank] or tostring(mm.rank)), "good")
 			end
+		end
+		-- (past the life's rank's level ceiling only a tenth of the XP counts: said once a walk)
+		if type(msg.ceiling) == "number" and not ceilingSaid then
+			ceilingSaid = true
+			toast(string.format("Past your rank's ceiling (Level %d): XP counts a tenth. A higher rank lifts it.", msg.ceiling), { level = "warning", key = "xpceiling" })
 		end
 		if (msg.gain or 0) >= 40 and WHY[msg.why] then
 			toast(string.format("+%d XP: %s", msg.gain, WHY[msg.why]), { level = "good", key = "xp|" .. tostring(msg.why) })

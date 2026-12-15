@@ -10,11 +10,13 @@
 	(that is one man's, and he isn't you): a Hunter Level is the Association's own measure of
 	field experience, the number on a licence's renewal stamp.
 
-	1. HUNTER LEVEL  1 to 100. XP from monsters put down (by their rank; a Gate's boss is worth
+	1. HUNTER LEVEL  1 to 1,000. XP from monsters put down (by their rank; a Gate's boss is worth
 	   three), Gates walked into and cleared (or pulled out of, or lost), Gates stood by to the
 	   end, Dungeon Breaks held, civilians helped, crystals collected, incidents answered and
 	   moves used in a fight (Progression.XP). Progression.xpFor(level) is the XP from one level
-	   to the next; it grows smoothly, and the whole road is about 131,000 XP.
+	   to the next: the first hundred are about 131,000 XP, the road to 1,000 about 29 million.
+	   Each rank has a soft CEILING (E 150 .. S 900): past it a tenth of the XP counts. The
+	   Leveler has none.
 
 	2. THE CONSTELLATION  a passive tree drawn as a night sky: 269 stars in seven constellations.
 	   THE GATE (52 stars) is for everyone; each class has its own (36, the Lantern 37): the Fighter's
@@ -32,7 +34,8 @@
 	3. MASTERY  every move in Hunter/Abilities (all of them, whatever file they came from) gains
 	   mastery when it is used in a fight: ranks I to V, each a little stronger and quicker; at V
 	   the move AWAKENS into a new mode with its own name: half again as big, far stronger, with
-	   more of it, in its own colours (Progression.evolvedName, Progression.evolved).
+	   more of it, in its own colours (Progression.evolvedName, Progression.evolved). Past it,
+	   ranks VI to X (the endgame) make the awakened move stronger again, to twice the move.
 
 	4. TITLES  67 of them, earned by feats in the city, in Gates and in the life. One is worn under the
 	   Hunter's name; each has a small bonus, and each earned adds to the constellation's points.
@@ -47,11 +50,20 @@ local Abilities = require(script.Parent:WaitForChild("Abilities"))
 local Progression = {}
 
 -- ══ 1. HUNTER LEVEL ════════════════════════════════════════════════════════
-Progression.MAX_LEVEL = 100
+-- (the user: "level cap raised from 100 to around 1,000 with a much harder XP curve; normal
+-- Hunters hit a soft ceiling by rank") The first hundred levels cost what they always did (a
+-- record that stood at 100 still does); from 100 the road is far longer: about 3,400 XP a level
+-- at 100, 67,000 at 999, about 29 million to the top.
+Progression.MAX_LEVEL = 1000
+Progression.OLD_MAX = 100
 local NEED: { number } = {}
 local CUM: { number } = { 0 }
 for L = 1, Progression.MAX_LEVEL - 1 do
-	NEED[L] = math.floor(60 + 10 * L + 0.23 * L * L + 0.5)
+	if L < Progression.OLD_MAX then
+		NEED[L] = math.floor(60 + 10 * L + 0.23 * L * L + 0.5)
+	else
+		NEED[L] = math.floor(3360 * (L / 100) ^ 1.3 + 0.5)
+	end
 	CUM[L + 1] = CUM[L] + NEED[L]
 end
 -- the XP from `level` to the next (nil at the top)
@@ -78,6 +90,33 @@ function Progression.levelOf(xp: number): (number, number, number)
 		return Progression.MAX_LEVEL, 0, 0
 	end
 	return lo, x - CUM[lo], NEED[lo]
+end
+
+-- THE CEILING BY RANK: a Hunter's rank (the life being lived) is how far the Association's
+-- measure goes for them. Up to their rank's ceiling every XP counts in full; past it only a
+-- tenth does (a soft ceiling: the level still climbs, slowly). Only the Leveler (a life whose
+-- orb could not read them: Games/BitLeveling's Rank Day) has no ceiling at all.
+Progression.CEILING = { [0] = 100, 150, 250, 400, 550, 750, 900 }
+Progression.PAST_CEILING = 0.1
+function Progression.ceilingOf(rank: number?, leveler: boolean?): number
+	if leveler then
+		return Progression.MAX_LEVEL
+	end
+	return Progression.CEILING[math.clamp(math.floor(tonumber(rank) or 0), 0, 6)] or 100
+end
+-- the XP a gain is worth to a record at `xp`, under its rank's ceiling: in full up to the
+-- ceiling's level, a tenth of the rest past it
+function Progression.ceilingGain(xp: number, gain: number, rank: number?, leveler: boolean?): number
+	local cap = Progression.ceilingOf(rank, leveler)
+	if cap >= Progression.MAX_LEVEL or gain <= 0 then
+		return gain
+	end
+	local edge = CUM[cap]
+	if xp + gain <= edge then
+		return gain
+	end
+	local full = math.max(0, edge - xp)
+	return math.floor(full + (gain - full) * Progression.PAST_CEILING + 0.5)
 end
 
 -- what earns it (the server reads these; ranks are 1 E .. 6 S)
@@ -710,6 +749,123 @@ for _, treeId in Progression.TREE_ORDER do
 	Progression.trees[treeId] = tree
 end
 
+-- ══ 2b. THE ASCENDANT STARS (the endgame) ═══════════════════════════════════
+--[[ Past the old cap the sky grows outward: every constellation has a ring of ASCENDANT STARS
+	(the Gate 12, each class 8). Each is raised one rank at a time, I to X, for ASC_COST points a
+	rank, and every rank adds its effect again. Rank k opens at Hunter Level 100 + (k - 1) x 100
+	(rank X at 1,000), and only once that constellation has ASC_SKY stars charted: the sky
+	first, then the climb. A class's ascendant stars count for that class only, like its sky.
+	Kept in the record as state.asc = { [id] = rank }. ]]
+Progression.ASC_COST = 3
+Progression.ASC_RANKS = 10
+Progression.ASC_SKY = 20
+Progression.ASC_FROM = 100
+Progression.ASC_STEP = 100
+local ASC_DEF: { [string]: { any } } = {
+	general = {
+		{ "asc_might", "Ascendant Might", { dmg = 0.01 } },
+		{ "asc_vigor", "Ascendant Vigor", { health = 0.02 } },
+		{ "asc_well", "Ascendant Well", { mana = 0.02 } },
+		{ "asc_flow", "Ascendant Flow", { regen = 0.02 } },
+		{ "asc_haste", "Ascendant Haste", { cd = 0.006 } },
+		{ "asc_hide", "Ascendant Hide", { tough = 0.006 } },
+		{ "asc_edge", "Ascendant Edge", { crit = 0.004 } },
+		{ "asc_grace", "Ascendant Grace", { heal = 0.015 } },
+		{ "asc_stride", "Ascendant Stride", { speed = 0.005 } },
+		{ "asc_craft", "Ascendant Craft", { attack = 0.012 } },
+		{ "asc_study", "Ascendant Study", { mastery = 0.02, xp = 0.005 } },
+		{ "asc_fortune", "Ascendant Fortune", { crystal = 0.02 } },
+	},
+	fighter = {
+		{ "asc_fig_own", "Warlord's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_fig_cut", "Ascending Edge", { dmgKind = { strike = 0.015, aoe = 0.01 } } },
+		{ "asc_fig_rush", "Ascending Charge", { dmgKind = { dash = 0.02 } } },
+		{ "asc_fig_hide", "Iron Ascent", { tough = 0.006, health = 0.01 } },
+		{ "asc_fig_drill", "Ascending Drill", { attack = 0.015 } },
+		{ "asc_fig_ult", "Fighter's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_fig_rage", "Last Stand Ascent", { dmgLow = 0.02 } },
+		{ "asc_fig_will", "Unbowed Ascent", { toughLow = 0.012 } },
+	},
+	mage = {
+		{ "asc_mag_own", "Archmage's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_mag_field", "Ascending Storm", { dmgKind = { zone = 0.02, aoe = 0.01 } } },
+		{ "asc_mag_bolt", "Ascending Bolt", { dmgKind = { projectile = 0.015, beam = 0.015 } } },
+		{ "asc_mag_well", "Deep Well Ascent", { mana = 0.025 } },
+		{ "asc_mag_cost", "Thrifty Ascent", { cost = 0.006 } },
+		{ "asc_mag_flow", "Flowing Ascent", { regen = 0.025 } },
+		{ "asc_mag_ult", "Mage's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_mag_full", "Brimming Ascent", { dmgFull = 0.02 } },
+	},
+	assassin = {
+		{ "asc_asn_own", "Shadow's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_asn_crit", "Telling Ascent", { crit = 0.005 } },
+		{ "asc_asn_cut", "Ascending Fang", { dmgKind = { strike = 0.02 } } },
+		{ "asc_asn_step", "Quickstep Ascent", { speed = 0.006 } },
+		{ "asc_asn_dash", "Ascending Lunge", { dmgKind = { dash = 0.02, chain = 0.015 } } },
+		{ "asc_asn_quick", "Ascending Hands", { cdSlot = { E = 0.01, Q = 0.006 } } },
+		{ "asc_asn_ult", "Assassin's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_asn_blade", "Ascending Blades", { attack = 0.015 } },
+	},
+	tanker = {
+		{ "asc_tnk_own", "Bulwark's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_tnk_hide", "Stone Ascent", { tough = 0.008 } },
+		{ "asc_tnk_guard", "Ascending Guard", { guard = 0.02 } },
+		{ "asc_tnk_hold", "Long Guard Ascent", { guardTime = 0.02 } },
+		{ "asc_tnk_body", "Mountain Ascent", { health = 0.025 } },
+		{ "asc_tnk_low", "Last Wall Ascent", { toughLow = 0.015 } },
+		{ "asc_tnk_ult", "Tanker's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_tnk_bash", "Ascending Bash", { dmgKind = { aoe = 0.015, taunt = 0.02 } } },
+	},
+	ranger = {
+		{ "asc_rng_own", "Hawkeye's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_rng_shot", "Ascending Arrow", { dmgKind = { projectile = 0.02, beam = 0.01 } } },
+		{ "asc_rng_rain", "Ascending Rain", { dmgKind = { zone = 0.02 } } },
+		{ "asc_rng_feet", "Light Feet Ascent", { speed = 0.006 } },
+		{ "asc_rng_eye", "Keen Eye Ascent", { crit = 0.005 } },
+		{ "asc_rng_draw", "Quick Draw Ascent", { cdSlot = { R = 0.01, Q = 0.006 } } },
+		{ "asc_rng_ult", "Ranger's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_rng_bow", "Ascending Bow", { attack = 0.015 } },
+	},
+	healer = {
+		{ "asc_hea_own", "Lifewarden's Ascent", { dmgOwn = 0.012 } },
+		{ "asc_hea_mend", "Ascending Mend", { heal = 0.02 } },
+		{ "asc_hea_aura", "Ascending Hymn", { buff = 0.02 } },
+		{ "asc_hea_well", "Deep Spring Ascent", { mana = 0.025 } },
+		{ "asc_hea_flow", "Ascending Flow", { regen = 0.025 } },
+		{ "asc_hea_quick", "Ascending Grace", { cdKind = { heal = 0.01, shield = 0.008 } } },
+		{ "asc_hea_ult", "Healer's Finale", { dmgSlot = { G = 0.02 } } },
+		{ "asc_hea_ward", "Ascending Ward", { guard = 0.015, tough = 0.004 } },
+	},
+}
+Progression.ascendant = {} :: { [string]: any }
+Progression.ASC_ORDER = {} :: { [string]: { string } }
+for treeId, rows in ASC_DEF do
+	Progression.ASC_ORDER[treeId] = {}
+	for i, r in rows do
+		local star = { id = r[1], name = r[2], effect = r[3], tree = treeId, order = i, cost = Progression.ASC_COST, ranks = Progression.ASC_RANKS }
+		star.desc = table.concat(Progression.effectLines(star.effect, nil), ". ") .. " a rank."
+		Progression.ascendant[star.id] = star
+		table.insert(Progression.ASC_ORDER[treeId], star.id)
+	end
+end
+-- the Hunter Level an ascendant star's rank k needs
+function Progression.ascLevel(k: number): number
+	return Progression.ASC_FROM + (math.max(1, k) - 1) * Progression.ASC_STEP
+end
+function Progression.ascRank(state: any, id: string): number
+	return math.clamp(math.floor(tonumber(state.asc and state.asc[id]) or 0), 0, Progression.ASC_RANKS)
+end
+function Progression.ascSpent(state: any, treeId: string): number
+	local n = 0
+	for id, rank in state.asc or {} do
+		local star = Progression.ascendant[id]
+		if star and star.tree == treeId then
+			n += star.cost * math.clamp(math.floor(tonumber(rank) or 0), 0, star.ranks)
+		end
+	end
+	return n
+end
+
 -- which constellation a class charts beside the Gate ("none": an unawakened civilian, the Gate only)
 function Progression.classKey(class: string?): string
 	return if class and Progression.trees[class] and class ~= "general" then class else "none"
@@ -717,7 +873,7 @@ end
 
 -- ── a player's record ──
 function Progression.newState(): any
-	return { v = 1, xp = 0, shards = 0, alloc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {} }
+	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {} }
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
@@ -753,6 +909,12 @@ function Progression.clean(raw: any): any
 				end
 			end
 			s.alloc[key] = out
+		end
+	end
+	for id, rank in (if type(raw.asc) == "table" then raw.asc else {}) do
+		local star = type(id) == "string" and Progression.ascendant[id] or nil
+		if star and type(rank) == "number" and rank == rank and rank >= 1 then
+			s.asc[id] = math.clamp(math.floor(rank), 1, star.ranks)
 		end
 	end
 	for id, pts_ in (if type(raw.mastery) == "table" then raw.mastery else {}) do
@@ -801,7 +963,52 @@ function Progression.spent(state: any, treeId: string): number
 			n += node.cost
 		end
 	end
+	-- (and its ascendant stars, rank by rank)
+	return n + Progression.ascSpent(state, treeId)
+end
+-- how many stars of a constellation's sky are charted (not its ascendant ring)
+function Progression.charted(state: any, treeId: string): number
+	local n = 0
+	for _, id in (state.alloc and state.alloc[treeId]) or {} do
+		if Progression.nodes[id] then
+			n += 1
+		end
+	end
 	return n
+end
+-- may this ascendant star go up a rank now? (ok, why not)
+function Progression.canAscend(state: any, classKey: string, id: any): (boolean, string?)
+	local star = type(id) == "string" and Progression.ascendant[id] or nil
+	if not star then
+		return false, "No such star."
+	end
+	if star.tree ~= "general" and star.tree ~= classKey then
+		return false, "Only the class of the life you're living can raise it."
+	end
+	local rank = Progression.ascRank(state, star.id)
+	if rank >= star.ranks then
+		return false, "It's at its last rank."
+	end
+	local need = Progression.ascLevel(rank + 1)
+	if Progression.levelOf(state.xp or 0) < need then
+		return false, string.format("Rank %d needs Hunter Level %d.", rank + 1, need)
+	end
+	if Progression.charted(state, star.tree) < Progression.ASC_SKY then
+		return false, string.format("Chart %d stars of %s first.", Progression.ASC_SKY, Progression.trees[star.tree].name)
+	end
+	if Progression.available(state, classKey) < star.cost then
+		return false, string.format("Needs %d points.", star.cost)
+	end
+	return true, nil
+end
+function Progression.ascend(state: any, classKey: string, id: any): (boolean, string?)
+	local ok, why = Progression.canAscend(state, classKey, id)
+	if not ok then
+		return false, why
+	end
+	state.asc = state.asc or {}
+	state.asc[id] = Progression.ascRank(state, id) + 1
+	return true, nil
 end
 function Progression.available(state: any, classKey: string): number
 	local own = if classKey ~= "none" then Progression.spent(state, classKey) else 0
@@ -857,6 +1064,16 @@ end
 function Progression.fit(state: any, classKey: string): number
 	local list = classKey ~= "none" and state.alloc and state.alloc[classKey] or nil
 	local removed = 0
+	-- (its ascendant ranks go back first, then its newest stars)
+	if classKey ~= "none" then
+		for _, id in Progression.ASC_ORDER[classKey] or {} do
+			while Progression.available(state, classKey) < 0 and Progression.ascRank(state, id) > 0 do
+				local r = Progression.ascRank(state, id) - 1
+				state.asc[id] = if r > 0 then r else nil
+				removed += 1
+			end
+		end
+	end
 	while list and #list > 0 and Progression.available(state, classKey) < 0 do
 		table.remove(list)
 		removed += 1
@@ -872,6 +1089,12 @@ function Progression.respec(state: any, treeId: string): number
 	local n = Progression.spent(state, treeId)
 	if state.alloc then
 		state.alloc[treeId] = {}
+	end
+	for id in table.clone(state.asc or {}) do
+		local star = Progression.ascendant[id]
+		if star and star.tree == treeId then
+			state.asc[id] = nil
+		end
 	end
 	return n
 end
@@ -916,6 +1139,15 @@ function Progression.bonuses(state: any, classKey: string): (any, { any })
 	if classKey ~= "none" then
 		take(classKey)
 	end
+	-- the ascendant stars: their effect once a rank
+	for id, rank in state.asc or {} do
+		local star = Progression.ascendant[id]
+		if star and (star.tree == "general" or star.tree == classKey) then
+			for _ = 1, math.clamp(math.floor(tonumber(rank) or 0), 0, star.ranks) do
+				addEffect(B, star.effect)
+			end
+		end
+	end
 	local title = state.title and Progression.titleById[state.title]
 	if title and state.titles and state.titles[title.id] then
 		addEffect(B, title.bonus)
@@ -925,13 +1157,14 @@ end
 
 -- ══ 3. MASTERY ═════════════════════════════════════════════════════════════
 Progression.MASTERY = {
-	ranks = 5,
-	letters = { "I", "II", "III", "IV", "V" },
-	need = { 0, 20, 60, 140, 300 }, -- mastery points to stand at each rank
+	-- I to V, then (the endgame) VI to X past the awakening: each a little stronger again
+	ranks = 10,
+	letters = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" },
+	need = { 0, 20, 60, 140, 300, 700, 1400, 2600, 4500, 7500 }, -- mastery points to stand at each rank
 	perCast = { Q = 1, E = 1.5, R = 2.5, T = 4, G = 10 }, -- a use in a fight, by slot (an ultimate comes back slowly)
 	landed = 1.5, -- x when it hurt, healed or covered something
-	power = { 1, 1.05, 1.10, 1.15, 1.60 }, -- what it does, by rank
-	cd = { 1, 0.98, 0.96, 0.94, 0.85 }, -- how soon it comes back
+	power = { 1, 1.05, 1.10, 1.15, 1.60, 1.66, 1.72, 1.80, 1.90, 2.0 }, -- what it does, by rank
+	cd = { 1, 0.98, 0.96, 0.94, 0.85, 0.84, 0.83, 0.82, 0.81, 0.80 }, -- how soon it comes back
 	-- at V it AWAKENS: a new mode of the move, half again as big, lasting longer, more of it
 	-- (more arrows, more jumps, more blows), longer stuns and slows, far stronger (power[5]), in
 	-- its own colours (Hunter/Abilities.AWAKENED; client/FxRecipes draws it its own way)
@@ -1434,13 +1667,82 @@ Progression.TITLES = {
 	{ id = "life_old", name = "Still Here", how = "Walk the city as a Hunter of sixty or more.", need = { lifeAge = 60, lifeRank = 1 }, bonus = { tough = 0.03, heal = 0.03 } },
 	{ id = "life_mentors", name = "Three Teachers", how = "Walk the city in a life taught by all three retired Hunters.", need = { lifeMentors = 3 }, bonus = { dmgTech = 0.06, xp = 0.02 } },
 	{ id = "life_schools", name = "Well Travelled", how = "Walk the city in a life that trained at three schools abroad.", need = { lifeSchools = 3 }, bonus = { dmgTech = 0.06, speed = 0.02 } },
+
+	-- ── the long road (the endgame: the user's "titles reworked, more titles, clear bonuses,
+	-- how to earn them shown") ──
+	-- the licence, past the old cap
+	{ id = "level_150", name = "Past the Old Line", how = "Reach Hunter Level 150.", need = { level = 150 }, bonus = { mana = 0.03, dmg = 0.01 }, group = "level" },
+	{ id = "level_200", name = "Double Century", how = "Reach Hunter Level 200.", need = { level = 200 }, bonus = { dmg = 0.02, regen = 0.03 }, group = "level" },
+	{ id = "level_300", name = "Three Hundred Stamps", how = "Reach Hunter Level 300.", need = { level = 300 }, bonus = { dmg = 0.02, tough = 0.01 }, group = "level" },
+	{ id = "level_400", name = "Deep Licence", how = "Reach Hunter Level 400.", need = { level = 400 }, bonus = { health = 0.04, tough = 0.01 }, group = "level" },
+	{ id = "level_500", name = "Halfway to a Thousand", how = "Reach Hunter Level 500.", need = { level = 500 }, bonus = { dmg = 0.03, mana = 0.03 }, points = 2, group = "level" },
+	{ id = "level_600", name = "Six Hundred Strong", how = "Reach Hunter Level 600.", need = { level = 600 }, bonus = { cd = 0.02, dmg = 0.02 }, group = "level" },
+	{ id = "level_700", name = "Seventh Hundred", how = "Reach Hunter Level 700.", need = { level = 700 }, bonus = { tough = 0.03, health = 0.03 }, group = "level" },
+	{ id = "level_800", name = "Eight Hundred Doors", how = "Reach Hunter Level 800.", need = { level = 800 }, bonus = { dmg = 0.03, health = 0.03 }, group = "level" },
+	{ id = "level_900", name = "The Ninth Hundred", how = "Reach Hunter Level 900.", need = { level = 900 }, bonus = { dmg = 0.04, mana = 0.04 }, points = 2, group = "level" },
+	{ id = "level_1000", name = "A Thousand Renewals", how = "Reach Hunter Level 1,000, the very top.", need = { level = 1000 }, bonus = { dmg = 0.05, tough = 0.03, mana = 0.05 }, points = 3, group = "level" },
+	{ id = "ceiling", name = "Head Against the Sky", how = "Reach the level ceiling of your rank.", need = { atCeiling = 1 }, bonus = { xp = 0.05 }, group = "level" },
+	-- mastery, past the awakening
+	{ id = "mastered_1", name = "Past Awakening", how = "Bring one move to mastery X.", need = { mastered = 1 }, bonus = { mastery = 0.05, dmg = 0.01 }, group = "moves" },
+	{ id = "mastered_10", name = "Ten Perfect Forms", how = "Bring ten moves to mastery X.", need = { mastered = 10 }, bonus = { dmg = 0.03, mastery = 0.05 }, points = 2, group = "moves" },
+	{ id = "awaken_100", name = "Hundred Forms", how = "Bring 100 moves to mastery V.", need = { awakened = 100 }, bonus = { mastery = 0.15, dmg = 0.03 }, points = 2, group = "moves" },
+	{ id = "ults_10", name = "Big Finish", how = "Use your ultimate (G) 10 times in fights.", need = { ults = 10 }, bonus = { dmgSlot = { G = 0.05 } }, group = "moves" },
+	{ id = "ults_100", name = "Showstopper", how = "Use your ultimate (G) 100 times in fights.", need = { ults = 100 }, bonus = { dmgSlot = { G = 0.08 }, cdSlot = { G = 0.03 } }, group = "moves" },
+	{ id = "ults_500", name = "Grand Finale", how = "Use your ultimate (G) 500 times in fights.", need = { ults = 500 }, bonus = { dmgSlot = { G = 0.12 }, cdSlot = { G = 0.05 } }, points = 2, group = "moves" },
+	{ id = "cast_10000", name = "Second Nature", how = "Use moves 10,000 times in fights.", need = { casts = 10000 }, bonus = { cd = 0.03, cost = 0.02 }, points = 2, group = "moves" },
+	-- the ascendant stars
+	{ id = "asc_1", name = "First Ascent", how = "Raise an ascendant star (from Hunter Level 100).", need = { ascRanks = 1 }, bonus = { regen = 0.03 }, group = "sky" },
+	{ id = "asc_25", name = "Climbing", how = "Raise ascendant stars 25 ranks in all.", need = { ascRanks = 25 }, bonus = { mana = 0.04 }, group = "sky" },
+	{ id = "asc_100", name = "High Ascent", how = "Raise ascendant stars 100 ranks in all.", need = { ascRanks = 100 }, bonus = { dmg = 0.03, tough = 0.02 }, points = 2, group = "sky" },
+	{ id = "asc_200", name = "Summit", how = "Raise ascendant stars 200 ranks in all.", need = { ascRanks = 200 }, bonus = { dmg = 0.05 }, points = 2, group = "sky" },
+	{ id = "stars_100", name = "Star Charter", how = "Chart 100 stars.", need = { stars = 100 }, bonus = { regen = 0.06, mana = 0.03 }, group = "sky" },
+	-- bosses
+	{ id = "boss_10", name = "Room Clearer", how = "Put down 10 Gate bosses.", need = { bosses = 10 }, bonus = { dmg = 0.02, crit = 0.005 }, group = "bosses" },
+	{ id = "boss_50", name = "Boss Breaker", how = "Put down 50 Gate bosses.", need = { bosses = 50 }, bonus = { dmg = 0.03, crit = 0.01 }, group = "bosses" },
+	{ id = "boss_200", name = "Doom of Bosses", how = "Put down 200 Gate bosses.", need = { bosses = 200 }, bonus = { dmg = 0.05, crit = 0.01 }, points = 2, group = "bosses" },
+	{ id = "ench_1", name = "Spellbreaker", how = "Put down an enchanted boss (it glows, and drops rarer things).", need = { enchanted = 1 }, bonus = { crystal = 0.1 }, group = "bosses" },
+	{ id = "ench_10", name = "Enchanted Hunt", how = "Put down 10 enchanted bosses.", need = { enchanted = 10 }, bonus = { crystal = 0.15, dmg = 0.02 }, group = "bosses" },
+	{ id = "raid_1", name = "Raid Breaker", how = "Help bring down a raid boss (too strong to face alone).", need = { raidBosses = 1 }, bonus = { dmg = 0.02, tough = 0.02 }, group = "bosses" },
+	{ id = "raid_10", name = "Raid Legend", how = "Help bring down 10 raid bosses.", need = { raidBosses = 10 }, bonus = { dmg = 0.04, tough = 0.03 }, points = 2, group = "bosses" },
+	{ id = "wboss_25", name = "Skyline Legend", how = "Help bring down 25 world bosses.", need = { worldBosses = 25 }, bonus = { dmg = 0.04, tough = 0.03 }, points = 2, group = "bosses" },
+	{ id = "double_boss", name = "Both Floors", how = "Put down a boss on both floors of a Double Dungeon.", need = { doubleBosses = 2 }, bonus = { tough = 0.03, dmg = 0.02 }, group = "bosses" },
+	-- the long fight
+	{ id = "kills_10000", name = "Ten Thousand", how = "Put down 10,000 monsters.", need = { kills = 10000 }, bonus = { dmg = 0.06, tough = 0.02 }, points = 2, group = "monsters" },
+	{ id = "kills_50000", name = "Endless Line", how = "Put down 50,000 monsters.", need = { kills = 50000 }, bonus = { dmg = 0.08, tough = 0.03 }, points = 3, group = "monsters" },
+	{ id = "gate_200", name = "Two Hundred Doors", how = "Clear 200 Gates from the inside.", need = { gates = 200 }, bonus = { dmg = 0.04, tough = 0.03 }, points = 2, group = "gates" },
+	{ id = "gate_1000", name = "Thousand Doors", how = "Clear 1,000 Gates from the inside.", need = { gates = 1000 }, bonus = { dmg = 0.06, tough = 0.04 }, points = 3, group = "gates" },
+	{ id = "revive_5", name = "Back on Your Feet", how = "Help 5 Hunters back up in Gates.", need = { revives = 5 }, bonus = { heal = 0.05 }, group = "people" },
+	{ id = "revive_25", name = "Never Left Behind", how = "Help 25 Hunters back up in Gates.", need = { revives = 25 }, bonus = { heal = 0.08, tough = 0.02 }, group = "people" },
+	-- the life (Rank Day and after)
+	{ id = "life_a", name = "Local Hero", how = "Walk the city in a life ranked A on Rank Day.", need = { lifeRank = 5 }, bonus = { dmg = 0.015, mana = 0.015 }, group = "life" },
+	{ id = "life_reassessed", name = "Read Again", how = "Walk the city in a life re-assessed to a higher rank.", need = { lifeReassessed = 1 }, bonus = { dmg = 0.02, xp = 0.02 }, group = "life" },
+	{ id = "life_limit", name = "Limit Broken", how = "Walk the city as an S-rank with a stat past the limit.", need = { lifeLimit = 1 }, bonus = { health = 0.04, dmg = 0.02 }, group = "life" },
+	{ id = "life_leveler", name = "The Leveler", how = "Walk the city as the Leveler: the life the orb could not read.", need = { lifeLeveler = 1 }, bonus = { xp = 0.1, dmg = 0.03, mastery = 0.05 }, points = 3, group = "life" },
 }
 Progression.titleById = {} :: { [string]: any }
+-- the titles page's groups, in order: { id, name }
+Progression.TITLE_GROUPS = {
+	{ "level", "Hunter Level" }, { "monsters", "Monsters" }, { "bosses", "Bosses" }, { "gates", "Gates" },
+	{ "moves", "Moves" }, { "sky", "The Sky" }, { "people", "People" }, { "finds", "Finds" }, { "life", "The Life" },
+}
 for i, t in Progression.TITLES do
 	t.order = i
 	t.points = t.points or 1
 	t.desc = table.concat(Progression.effectLines(t.bonus, nil), ". ") .. "."
 	Progression.titleById[t.id] = t
+	-- (the titles page groups them: what kind of deed earns each)
+	if not t.group then
+		local id = t.id
+		t.group = if string.find(id, "^kills") or string.find(id, "^slay") or id == "every_rank" or id == "assists_50" or id == "first_strike" then "monsters"
+			elseif string.find(id, "^help") or id == "civilian" or string.find(id, "^escort") then "people"
+			elseif string.find(id, "^crystal") or string.find(id, "^cache") then "finds"
+			elseif string.find(id, "^watch") or string.find(id, "^break") or string.find(id, "^gate") or id == "red_1" or id == "respond_10" or id == "downs_10" or string.find(id, "^patrol") or string.find(id, "^sealed") or string.find(id, "^events") then "gates"
+			elseif string.find(id, "^wboss") or id == "boss_1" then "bosses"
+			elseif string.find(id, "^cast") or string.find(id, "^awaken") or id == "bar_5" or string.find(id, "^tech") then "moves"
+			elseif string.find(id, "^level") then "level"
+			elseif string.find(id, "^stars") or id == "keystone_1" or id == "full_chart" then "sky"
+			else "life"
+	end
 end
 
 -- the facts a record gives by itself (the server adds the life's and the bar's)
@@ -1483,6 +1785,20 @@ function Progression.facts(state: any, classKey: string?): any
 		end
 	end
 	f.awakened = awakened
+	local mastered = 0
+	for _, pts_ in state.mastery or {} do
+		if Progression.masteryRank(pts_) >= Progression.MASTERY.ranks then
+			mastered += 1
+		end
+	end
+	f.mastered = mastered
+	local asc = 0
+	for id, rank in state.asc or {} do
+		if Progression.ascendant[id] then
+			asc += math.clamp(math.floor(tonumber(rank) or 0), 0, Progression.ASC_RANKS)
+		end
+	end
+	f.ascRanks = asc
 	local techs = 0
 	for _ in state.seen or {} do
 		techs += 1
