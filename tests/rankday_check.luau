@@ -278,7 +278,8 @@ do
 			for _, k in { "strength", "agility", "intelligence", "willpower" } do
 				lv.stats[k] = math.max(lv.stats[k] or 0, 40 * year)
 			end
-			lv.queue = {}
+			-- (a card left over from last year, the licence letter, isn't waiting on this one)
+			lv.queue, lv.pending = {}, nil
 			lv.flags.hw_reassess_waiting = nil
 			HW.awakening(sim, lv, cfg)
 			for _, id in lv.queue do
