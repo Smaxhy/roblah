@@ -1013,7 +1013,14 @@ local spec = {
 		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
 		noSanity = true,
 		-- the walked dungeon of a chapter's Gate, and what's said in it (a raid choice's `story`)
-		storyDungeons = StoryDungeons,
+		-- (the world's arcs and disasters walk their own Gates too: WorldStoryDungeons.luau)
+		storyDungeons = (function()
+			local all = table.clone(StoryDungeons)
+			for id, d in require(script.Parent:WaitForChild("WorldStoryDungeons")) do
+				all[id] = all[id] or d
+			end
+			return all
+		end)(),
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
 		noFlatArt = true,
 		-- this world's own card scenes and fight sets (client/UI/HunterScenes, HunterCuts): a

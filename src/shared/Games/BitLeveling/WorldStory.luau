@@ -67,7 +67,7 @@ WS.NEWS = {
 	{ "ws_crown_beat_tide", "world", "The Drowned Queen has fallen. The sea is going back down the streets of the harbour cities.", "good" },
 	{ "ws_crown_beat_stone", "world", "The Stone King has fallen. The mountain roads are open again.", "good" },
 	{ "ws_crown_beat_thorn", "world", "The Thorn Mother has fallen. The forests are letting the towns go.", "good" },
-	{ "ws_crown_shelter", "local", "A shelter in {district} held all through the war of the Old Crowns. The people inside say one Hunter never slept.", "good" },
+	{ "ws_crown_shelter", "local", "A shelter in {district} held all through the war of the Old Crowns. The people inside say someone never slept, all week.", "good" },
 	{ "ws_far_ash_won", "world", "The burning mountain is quiet. The town below it thanks the Hunters who flew in from abroad.", "good" },
 	{ "ws_far_flood_won", "world", "The water is going down in Seravan. The pumps are running again, and the city is cheering for the foreign Hunters.", "good" },
 	{ "ws_far_frost_won", "world", "The Kessel Pass is open. Trucks of families are coming down out of the snow.", "good" },
@@ -396,7 +396,7 @@ function WS.install(pack: any): any
 			if life.flags.ws_crown_in and letterOf(life) then
 				return ranked("ws_crown_war")(life)
 			end
-			return "ws_crown_war_c"
+			return "ws_crown_war_all"
 		end,
 		function(life: any): string?
 			return if life.flags.ws_crown_slayer then "ws_crown_after_won" else "ws_crown_after"

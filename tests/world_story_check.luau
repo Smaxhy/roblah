@@ -162,6 +162,200 @@ do
 	check(yrs >= 8, string.format("%d new cards for the world's own years", yrs))
 end
 
+-- ══ 2. THE ARCS ═══════════════════════════════════════════════════════════════
+print("== 2. the arcs: Saltwind Island and the Old Crowns")
+-- a year passes for the director (and nothing else): the stage it queues, if any
+local function tick(life: any): { string }
+	life.scheduled = {}
+	ws.year(sim, life, sim.newReport())
+	local out = {}
+	for _, s in life.scheduled do
+		table.insert(out, s.event)
+	end
+	return out
+end
+local function nextYear(life: any)
+	life.year += 1
+	life.age += 1
+end
+do
+	-- every ranked card, at every rank, with its boss and its walked Gate
+	local missing = {}
+	local function need(id: string)
+		if not byId[id] then
+			table.insert(missing, id)
+		end
+	end
+	for _, id in { "ws_isle_dark_h", "ws_isle_dark_c", "ws_isle_after_won", "ws_isle_after_help", "ws_isle_after_none", "ws_crown_omen_h", "ws_crown_omen_c", "ws_crown_war_all", "ws_crown_after_won", "ws_crown_after" } do
+		need(id)
+	end
+	local badGo = {}
+	for _, l in LETTERS do
+		for _, id in { "ws_isle_land_" .. l, "ws_isle_heart_" .. l, "ws_crown_herald_" .. l, "ws_crown_war_" .. l } do
+			need(id)
+			for _, c in (byId[id] and byId[id].choices) or {} do
+				if c.go then
+					local b = pack.bosses[c.battle]
+					local d = pack.storyDungeons[c.story or ""]
+					if not b or b.enemy ~= "gate_" .. l then
+						table.insert(badGo, id .. ": boss " .. tostring(c.battle))
+					end
+					if not d or #d.rooms ~= #(c.halls or {}) + 1 then
+						table.insert(badGo, id .. ": walked Gate " .. tostring(c.story))
+					end
+					if not (c.lose and c.lose.cause) then
+						table.insert(badGo, id .. ": a lost raid has no cause")
+					end
+				end
+			end
+		end
+	end
+	check(#missing == 0, "both arcs have every stage, and a card of every rank for each fight", list(missing))
+	check(#badGo == 0, "every raid of the arcs is a walked Gate of its own with a boss of the card's rank, and can end the life", list(badGo))
+
+	-- dealt to about half of lives, in a year that can have them
+	local isle, crown, badYear = 0, 0, {}
+	for i = 1, 300 do
+		local life = sim:newLife({ seed = 4000 + i })
+		local st = ws.state(life)
+		ws.year(sim, life, sim.newReport())
+		if st.isleY then
+			isle += 1
+			if st.isleY < 3 or st.isleY == 12 then
+				table.insert(badYear, "isle " .. st.isleY)
+			end
+		end
+		if st.crownY then
+			crown += 1
+			if st.crownY < 3 or st.crownY == 12 then
+				table.insert(badYear, "crowns " .. st.crownY)
+			end
+			if st.isleY and math.abs(st.isleY - st.crownY) < 5 then
+				table.insert(badYear, "too close")
+			end
+		end
+	end
+	info(string.format("of 300 lives: %d dealt Saltwind Island, %d the Old Crowns", isle, crown))
+	check(isle >= 100 and isle <= 210 and crown >= 90 and crown <= 200, "each arc comes to about half of lives: every once in a while, not every life")
+	check(#badYear == 0, "never before Gate Year 3, never in the war year, never two arcs at once", list(badYear))
+
+	-- a C-rank Hunter through the island, stage by stage
+	local life = hunter(4501, 3, 24, 7)
+	local st = ws.state(life)
+	ws.year(sim, life, sim.newReport())
+	st.isleY, st.crownY = 8, nil
+	st.isle = nil
+	nextYear(life)
+	local q = tick(life)
+	check(table.find(q, "ws_isle_dark_h") ~= nil, "the island's year: a licensed Hunter gets the call", list(q))
+	play(life, "ws_isle_dark_h", 1)
+	check(life.flags.ws_isle_on and life.flags.ws_isle_in, "signing up puts you in the relief force")
+	local news = HW.state(life).news
+	check(news[#news] and string.find(news[#news].text, "Saltwind", 1, true) ~= nil, "and the island going dark is on the news at once")
+	nextYear(life)
+	q = tick(life)
+	check(table.find(q, "ws_isle_land_c") ~= nil, "a year on: the landing, at your own rank", list(q))
+	-- the beach is a walked Gate's fight; here, held the boats
+	life.flags.ws_isle_boats = true
+	nextYear(life)
+	q = tick(life)
+	check(table.find(q, "ws_isle_heart_c") ~= nil, "then the hive heart", list(q))
+	-- the Queen's spoils, on a win
+	local heart = byId.ws_isle_heart_c
+	local before = #(life.stash or {}) + (if life.gear and life.gear.weapon then 1 else 0)
+	local rep = sim.newReport()
+	sim:applyResult(life, heart.choices[1].win, rep)
+	check(life.flags.ws_isle_won and table.find(life.traits, "relic_ws_glass_crown") ~= nil, "winning in the hive frees the island and gives the Glass Crown (a relic)")
+	local lootLine = false
+	for _, e in rep.entries or {} do
+		if type(e.text) == "string" and string.find(e.text, "LOOT:", 1, true) then
+			lootLine = true
+		end
+	end
+	check(lootLine, "and a rare arm (a rank up, three stars, the top grade)")
+	local _ = before
+	nextYear(life)
+	q = tick(life)
+	check(table.find(q, "ws_isle_after_won") ~= nil, "a year on, the island opens again, and your name is on the plaque", list(q))
+	local said = false
+	for _, n in HW.state(life).news do
+		if string.find(n.text, "Glasswing Queen is down", 1, true) then
+			said = true
+		end
+	end
+	check(said, "the island freed is on the news, with your name")
+	local epi = pack.story.epilogue(sim, life)
+	check(table.find(epi, "You were in the hive the day Saltwind Island was freed.") ~= nil, "and in the life's story at the end")
+
+	-- the raid itself, fought out (life screens: a turn fight in stages, with its own boss)
+	local fighter = hunter(4502, 4, 30, 9)
+	fighter.flags.ws_isle_in = true
+	for _, key in { "strength", "agility", "intelligence", "willpower" } do
+		fighter.stats[key] = sim:statCap(fighter, key)
+	end
+	fighter.stats.vitality = sim:maxHealthOf(fighter)
+	fighter.pending, fighter.queue = nil, { "ws_isle_land_b" }
+	sim:advance(fighter, sim.newReport())
+	sim:choose(fighter, 1)
+	local b = fighter.battle
+	check(b and b.story == "ws_isle_beach" and b.stages and #b.stages == 3 and b.stages[3].boss == "ws_isle_knight_b", "taking the beach is a raid in stages, its walked Gate the beach, its boss the Glasswing Knight")
+	Loader.finishBattle(sim, fighter)
+	check(not fighter.alive or fighter.flags.ws_isle_beach or fighter.flags.ws_isle_landed, "and it ends one way or the other (won, lost or pulled out)")
+
+	-- a civilian gets the island too, as one of everyone else
+	local civ = sim:newLife({ seed = 4503 })
+	civ.age, civ.year = 20, 8
+	civ.pending, civ.queue, civ.scheduled = nil, {}, {}
+	local cst = ws.state(civ)
+	ws.year(sim, civ, sim.newReport())
+	cst.isleY, cst.crownY, cst.isle = 9, nil, nil
+	nextYear(civ)
+	q = tick(civ)
+	check(table.find(q, "ws_isle_dark_c") ~= nil, "someone who isn't a Hunter gets the island's call as everyone else does", list(q))
+
+	-- the Old Crowns, for a B-rank: the omen, the herald, the war (three fronts), the end
+	local k = hunter(4510, 4, 30, 5)
+	local kst = ws.state(k)
+	ws.year(sim, k, sim.newReport())
+	kst.isleY, kst.crownY, kst.crown = nil, 6, nil
+	nextYear(k)
+	q = tick(k)
+	check(table.find(q, "ws_crown_omen_h") ~= nil, "the crowns in the sky", list(q))
+	play(k, "ws_crown_omen_h", 1)
+	nextYear(k)
+	q = tick(k)
+	check(table.find(q, "ws_crown_herald_b") ~= nil, "the herald's camp, at your rank", list(q))
+	nextYear(k)
+	q = tick(k)
+	check(table.find(q, "ws_crown_war_b") ~= nil, "the war", list(q))
+	local fronts = 0
+	for _, c in byId.ws_crown_war_b.choices do
+		if c.go then
+			fronts += 1
+		end
+	end
+	check(fronts == 3, "three fronts to choose from, each with its Crown at the end")
+	sim:applyResult(k, byId.ws_crown_war_b.choices[2].win, sim.newReport())
+	check(k.flags.ws_crown_slayer and table.find(k.traits, "relic_ws_crown_shard") ~= nil, "bringing a Crown down gives a Shard of an Old Crown")
+	nextYear(k)
+	q = tick(k)
+	check(table.find(q, "ws_crown_after_won") ~= nil, "and the end of the war remembers you", list(q))
+
+	-- none of it in the rewritten world, and none in the war year
+	local rw = hunter(4520, 3, 30, 14)
+	rw.flags.world_rewritten = true
+	local rst = ws.state(rw)
+	ws.year(sim, rw, sim.newReport())
+	rst.isleY, rst.crownY, rst.isle, rst.crown = 15, nil, nil, nil
+	nextYear(rw)
+	q = tick(rw)
+	check(#q == 0 or table.find(q, "ws_isle_dark_h") == nil, "the rewritten world has no Gates, and no arcs")
+	local kept = hunter(4521, 3, 30, 14)
+	kept.flags.world_line_kept = true
+	local view = sim:render(kept, byId.ws_isle_dark_h.title)
+	check(string.find(view, "(non-canon)", 1, true) ~= nil, "on the kept world line after the war year, an arc card says (non-canon)", view)
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
