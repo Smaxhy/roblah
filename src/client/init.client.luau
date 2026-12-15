@@ -190,6 +190,10 @@ if live then
 			backdrops = { require(script:WaitForChild(own)) },
 		})
 	end)
+	-- (flight over the city, a summoner's mount, the class UPGRADE prompt: client/Movement)
+	task.spawn(start, "movement", function()
+		require(script:WaitForChild("Movement")).start()
+	end)
 end
 start("app", function()
 	require(script:WaitForChild("App")).start()

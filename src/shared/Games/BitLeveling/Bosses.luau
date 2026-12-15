@@ -637,6 +637,12 @@ for theme, m in MID do
 	}
 end
 
+-- the class trials' keepers (Bosses_Trials.luau: the sealed Gates behind a class upgrade)
+for id, def in require(script.Parent:WaitForChild("Bosses_Trials")) do
+	if BOSSES[id] == nil then
+		BOSSES[id] = def
+	end
+end
 -- the world's story: the arcs', the disasters' abroad and the city's Breaks' bosses (Bosses_World.luau)
 for id, def in require(script.Parent:WaitForChild("Bosses_World")) do
 	if BOSSES[id] == nil then

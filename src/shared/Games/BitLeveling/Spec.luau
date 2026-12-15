@@ -999,6 +999,10 @@ local spec = {
 			for id, d in require(script.Parent:WaitForChild("WorldStoryDungeons")) do
 				all[id] = all[id] or d
 			end
+			-- (the class trials' sealed Gates: TrialGates.luau)
+			for id, d in require(script.Parent:WaitForChild("TrialGates")) do
+				all[id] = all[id] or d
+			end
 			return all
 		end)(),
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)

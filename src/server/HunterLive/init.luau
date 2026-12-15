@@ -551,6 +551,8 @@ function HunterLive.install(S)
 		return n
 	end
 	local Progression=require(hunter:WaitForChild("Progression"))
+	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
+	local Up: any = nil
  local function traitSet(life: any,session:any): { [string]: boolean }
   local set = {["@levelGate"]=true}
   local st=session.profile.Data.hlProg
@@ -562,6 +564,10 @@ function HunterLive.install(S)
   for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
+		end
+		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
+		if Up then
+			Up.traits(set, session, life)
 		end
 		return set
 	end
@@ -621,7 +627,7 @@ function HunterLive.install(S)
 		local bar = if class then barOf(session, life, class) else {}
 		for _, slot in Abilities.SLOTS do
 			local ab = bar[slot] and Abilities.byId[bar[slot]]
-			model:SetAttribute("Ability" .. slot, if ab then ab.name else nil)
+			model:SetAttribute("Ability" .. slot, if ab then (if Up then Up.nameOf(session, ab) else ab.name) else nil)
 			model:SetAttribute("AbilityId" .. slot, if ab then ab.id else nil)
 			model:SetAttribute("Cooldown" .. slot, if ab then ab.cd else nil)
 			model:SetAttribute("Element" .. slot, if ab then ab.element else nil)
@@ -667,6 +673,10 @@ function HunterLive.install(S)
 		end
 		if Prog then
 			max, regen = Prog.mana(session, max, regen)
+		end
+		-- (a class upgrade's deeper pool)
+		if Up then
+			max = math.floor(max * Up.body(session).pool + 0.5)
 		end
 		-- (buffs) a weapon whose buff brings MP back faster
 		regen *= WeaponBuffs.passive(buffOf(life)).manaRegen
@@ -1399,7 +1409,7 @@ function HunterLive.install(S)
 	local function citySpeedOf(session: any, life: any, inGate: boolean): number
 		local bl = buildLive(life)
 		local ride = if inGate then 1 else (rideSpeedOf(life))
-		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride
+		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride * (if Up then Up.body(session).speed else 1)
 	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		if not session.openingFinished then return nil end
@@ -1512,6 +1522,10 @@ function HunterLive.install(S)
 		if Prog then
 			Prog.joined(player, session, model)
 		end
+		-- (the class upgrade: the trial's prompt, flight, a mount, longer dashes)
+		if Up then
+			pcall(Up.sync, player, session)
+		end
 		-- (a challenge, face to face: anyone else walking the city can hold this to call them out to
 		-- the sparring hall; they're asked, and it's theirs to accept. The owner's own client hides it.)
 		do
@@ -1555,6 +1569,10 @@ function HunterLive.install(S)
 		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
+		-- (a class upgrade: a faster sprint)
+		if Up then
+			walking[player].sprintMul = 1.48 + 0.08 * Up.tierOf(session)
+		end
 		model:SetAttribute("Combo", 0)
 		-- the skill bar for the HUD (and the loadout panel)
 		event:FireClient(player, { bar = barView(session) })
@@ -1708,7 +1726,7 @@ function HunterLive.install(S)
 			f = math.min(f, 0.45)
 		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
-        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then 1.48 else 1)*(if (w.boostEnd or 0)>os.clock() then w.boost else 1)
+        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*(if (w.boostEnd or 0)>os.clock() then w.boost else 1)
 	end
 	local function showStatus(player: Player)
 		local w = walking[player]
@@ -2668,6 +2686,10 @@ function HunterLive.install(S)
 		if Prog then
 			ab = Prog.moveFor(player, session, ab, class)
 		end
+		-- (the class upgrade: its name and its much bigger numbers; a move at mastery X unbound)
+		if Up then
+			ab = Up.move(session, ab)
+		end
 		-- (builds) the archetype and what's worn: heals, skill damage, cooldowns, the stat worn;
 		-- (class roles) a Healer's heals a little stronger
 		local bl = buildLive(life)
@@ -2720,6 +2742,8 @@ function HunterLive.install(S)
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
 				awakened = if ab.evolved then true else nil,
+				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
+				up = ab.up, unbound = ab.unbound, form = ab.form,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
 				if amount > 0 then
@@ -3079,6 +3103,15 @@ function HunterLive.install(S)
 				end
 				table.insert(active, e)
 			elseif kind == "buff" then
+				-- (a summoner's mount: ridden, much faster, for the move's duration; not in a Gate)
+				if ab.mount and Up then
+					local ride = Up.mount(player, session, ab)
+					if ride then
+						ab = table.clone(ab)
+						ab.buff = { speed = ride }
+						msg.mount = ab.mount
+					end
+				end
 				local list = allies()
 				local spots = {}
 				for _, p in list do
@@ -3218,60 +3251,70 @@ function HunterLive.install(S)
 				spawnAt = Vector3.new(spawnAt.X, pos.Y, spawnAt.Z)
 				msg.to = v3t(spawnAt)
 				msg.style = cfg.style
-				local e: any = { id = ab.id, owner = player, untilT = now + ab.duration, nextT = now + 0.5, tick = ab.tick or 0.5, pos = spawnAt, swingT = 0 }
-				e.step = function(self: any, t: number)
-					local target, td = nil, 80
-					for _, m in Npcs.monsters do
-						local mp = not m.watcher and monsterPos(m)
-						if mp then
-							local d = (mp - self.pos).Magnitude
-							if d < td then
-								target, td = m, d
+				-- (a host: several units at once, side by side, each with its share of the blow;
+				-- the client draws each by its unit number)
+				local army = math.clamp(math.floor(tonumber(ab.army) or 1), 1, 16)
+				msg.army = if army > 1 then army else nil
+				local share = if army > 1 then 0.6 else 1
+				local side = flat(look:Cross(Vector3.yAxis))
+				for unit = 1, army do
+					local unitTag = if army > 1 then unit else nil
+					local unitAt = spawnAt + side * ((unit - (army + 1) / 2) * 5)
+					local e: any = { id = ab.id, owner = player, untilT = now + ab.duration, nextT = now + 0.5, tick = ab.tick or 0.5, pos = unitAt, swingT = 0 }
+					e.step = function(self: any, t: number)
+						local target, td = nil, 80
+						for _, m in Npcs.monsters do
+							local mp = not m.watcher and monsterPos(m)
+							if mp then
+								local d = (mp - self.pos).Magnitude
+								if d < td then
+									target, td = m, d
+								end
 							end
 						end
-					end
-					local hit = nil
-					local moved = false
-					if target then
-						local mp = monsterPos(target) :: Vector3
-						local reach = (cfg.reach or 7) + target.def.size * 2
-						if td > reach * 0.8 then
-							local step = math.min((cfg.speed or 16) * self.tick, td - reach * 0.8)
-							self.pos += flat(mp - self.pos) * step
-							moved = true
-						end
-						if td <= reach + 1 and t >= self.swingT then
-							self.swingT = t + 0.9
-							hurt(target, dmg, life, nil, nil, ab.element)
-							hit = v3t(mp)
-							if ab.slow then
-								slowMonster(target, ab.slow, ab.slowFor or 2)
+						local hit = nil
+						local moved = false
+						if target then
+							local mp = monsterPos(target) :: Vector3
+							local reach = (cfg.reach or 7) + target.def.size * 2
+							if td > reach * 0.8 then
+								local step = math.min((cfg.speed or 16) * self.tick, td - reach * 0.8)
+								self.pos += flat(mp - self.pos) * step
+								moved = true
+							end
+							if td <= reach + 1 and t >= self.swingT then
+								self.swingT = t + 0.9
+								hurt(target, dmg * share, life, nil, nil, ab.element)
+								hit = v3t(mp)
+								if ab.slow then
+									slowMonster(target, ab.slow, ab.slowFor or 2)
+								end
+							end
+						else
+							-- nothing to fight: stay by the one who made it
+							local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+							if r2 and (r2.Position - self.pos).Magnitude > 10 then
+								self.pos += flat(r2.Position - self.pos) * math.min((cfg.speed or 16) * self.tick, (r2.Position - self.pos).Magnitude - 8)
+								moved = true
 							end
 						end
-					else
-						-- nothing to fight: stay by the one who made it
-						local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-						if r2 and (r2.Position - self.pos).Magnitude > 10 then
-							self.pos += flat(r2.Position - self.pos) * math.min((cfg.speed or 16) * self.tick, (r2.Position - self.pos).Magnitude - 8)
-							moved = true
+						if ab.heal then
+							for _, p in playersIn(self.pos, ab.radius or 16) do
+								healPlayer(p, ab.heal)
+							end
+							for _, r in npcAlliesIn(self.pos, ab.radius or 16) do
+								healNpc(r, ab.heal)
+							end
+						end
+						if moved or hit then
+							fx("abilityTick", { ability = ab.id, player = player.UserId, at = v3t(self.pos), to = hit, hit = hit ~= nil, floor = msg.floor, style = cfg.style, unit = unitTag })
 						end
 					end
-					if ab.heal then
-						for _, p in playersIn(self.pos, ab.radius or 16) do
-							healPlayer(p, ab.heal)
-						end
-						for _, r in npcAlliesIn(self.pos, ab.radius or 16) do
-							healNpc(r, ab.heal)
-						end
+					e.done = function()
+						fx("abilityTick", { ability = ab.id, player = player.UserId, done = true, unit = unitTag })
 					end
-					if moved or hit then
-						fx("abilityTick", { ability = ab.id, player = player.UserId, at = v3t(self.pos), to = hit, hit = hit ~= nil, floor = msg.floor, style = cfg.style })
-					end
+					table.insert(active, e)
 				end
-				e.done = function()
-					fx("abilityTick", { ability = ab.id, player = player.UserId, done = true })
-				end
-				table.insert(active, e)
 			end
 			msg.hits = msg.hits or hits
 			fx("ability", msg)
@@ -3320,6 +3363,13 @@ function HunterLive.install(S)
 			onFinish = function(inst: any, outcome: string)
 				if Prog then
 					Prog.gateEnd(inst, outcome)
+				end
+				-- (a class trial's sealed Gate cleared: the class upgrades)
+				if Up then
+					local okU, errU = pcall(Up.gateEnd, inst, outcome)
+					if not okU then
+						warn("[Upgrades] gateEnd: " .. tostring(errU))
+					end
 				end
 				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
 				if outcome == "won" then
@@ -3439,11 +3489,15 @@ function HunterLive.install(S)
 				RANK_SPEED = RANK_SPEED,
 				-- (enchants: Vigor's share of max Health, which the stars' Health builds on)
 				hpMult = function(session: any): number
-					return enchantsOf(lifeOf(session)).hp * (1 + (buildLive(lifeOf(session)).hp or 0))
+					return enchantsOf(lifeOf(session)).hp * (1 + (buildLive(lifeOf(session)).hp or 0)) * (if Up then Up.body(session).health else 1)
 				end,
 				-- (builds: a Shadowstep's or a set's pace)
 				speedMult = function(session: any): number
-					return 1 + (buildLive(lifeOf(session)).speed or 0)
+					return (1 + (buildLive(lifeOf(session)).speed or 0)) * (if Up then Up.body(session).speed else 1)
+				end,
+				-- (the class upgrade the rank lets count: Hunter/Ladder)
+				upCap = function(session: any): number?
+					return if Up then Up.cap(session) else nil
 				end,
 				Progression = require(hunter:WaitForChild("Progression")),
 				inDuel = function(p: Player): boolean
@@ -3457,6 +3511,64 @@ function HunterLive.install(S)
 			else
 				S.Health.fail("hunter level", err_)
 				warn("[BitLeveling] hunter level failed to start: " .. tostring(err_))
+			end
+		end
+	end
+
+	-- ── THE CLASS UPGRADES (server/HunterLive/Upgrades): subclasses, the S+ / SS+ / SSS+ trials,
+	-- the upgraded moves and body, flight, mounts and longer dashes ──
+	do
+		local ok_, err_ = pcall(function()
+			Up = require(script:WaitForChild("Upgrades")).install({
+				S = S,
+				sim = sim,
+				event = event,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				classOf = classOf,
+				Prog = Prog,
+				fx = fx,
+				Progression = require(hunter:WaitForChild("Progression")),
+				inGate = function(p: Player): boolean
+					return D ~= nil and D.of ~= nil and D.of(p) ~= nil
+				end,
+			})
+		end)
+		if not ok_ then
+			Up = nil
+			warn("[BitLeveling] class upgrades failed to start: " .. tostring(err_))
+		end
+		if S.Health then
+			if ok_ then
+				S.Health.ok("class upgrades")
+			else
+				S.Health.fail("class upgrades", err_)
+			end
+		end
+	end
+	-- the Hunter rankings: each country's strongest and the world's, players and NPC Hunters
+	-- (server/HunterLive/HunterRanks; a board at the Association HQ)
+	do
+		local ok_, err_ = pcall(function()
+			require(script:WaitForChild("HunterRanks")).install({
+				S = S,
+				sim = sim,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				classOf = classOf,
+				Up = Up,
+				Prog = Prog,
+				Map = Map,
+			})
+		end)
+		if not ok_ then
+			warn("[BitLeveling] the Hunter rankings failed to start: " .. tostring(err_))
+		end
+		if S.Health then
+			if ok_ then
+				S.Health.ok("hunter rankings")
+			else
+				S.Health.fail("hunter rankings", err_)
 			end
 		end
 	end
@@ -3638,6 +3750,14 @@ function HunterLive.install(S)
 		local cs = combatOf(life)
 		if Prog then
 			cs = Prog.combat(player, session, cs)
+		end
+		-- (a class upgrade: much heavier weapon blows)
+		if Up then
+			local up = Up.body(session).attack
+			if up ~= 1 then
+				cs = table.clone(cs)
+				cs.attack *= up
+			end
 		end
 		-- (buffs) the weapon's buff: a passive changes the numbers now (fury and precision by how
 		-- much Health is left); the rest go off on the blows below

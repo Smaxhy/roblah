@@ -33,6 +33,13 @@
 		Allies.hurt(r, amount) -> took        a blow on one (a party member is knocked down, not killed)
 		Allies.reviveNear(pos, radius, share) -> n   (a player's revive move lifts knocked allies too)
 		Allies.CLASS, Allies.HEAL, Allies.ULT_EVERY, Allies.KNOCK_FOR
+
+	The second pass (stronger and smarter): every NPC Hunter has Allies.POWER more Health and
+	blows, and its ultimate sooner; a hurt one steps back and catches its breath once a fight;
+	a Tanker taunts at once when a friend is nearly down; an Assassin goes round to the back.
+	Some carry a CLASS UPGRADE (Hunter/NpcMoveset.ODDS: S-rank up to a Monarch, rarely),
+	with the Ladder's body, its subclass's and upgrades' moves, and a Monarch's moves at the top
+	(the model's UpTier and ClassTitle attributes say so).
 ]]
 
 local Allies = {}
@@ -53,6 +60,18 @@ Allies.ULT_EVERY = 24 -- seconds between an ally's ultimates
 Allies.KNOCK_FOR = 30 -- a knocked-down party member dies if nobody helps it up in this time
 Allies.REVIVE_TIME = { healer = 1.8, other = 3.2 }
 Allies.REVIVE_SHARE = 0.4
+-- (the second pass, the owner: "NPC teammates and NPC Hunters stronger and smarter") every NPC
+-- Hunter is this much tougher and hits this much harder than the first pass made them; its
+-- ultimate comes back sooner (ULT_EVERY above was 24)
+Allies.POWER = { hp = 1.35, dmg = 1.4 }
+Allies.ULT_EVERY = 18
+-- an NPC Hunter can carry a CLASS UPGRADE too (Hunter/Ladder): rolled once per Hunter, by rank
+-- (Hunter/NpcMoveset.ODDS: S-rank up to a Monarch, rarely), with the Ladder's body and moves
+-- the smart bits: a hurt ally (not a healer) steps back and catches its breath once a fight
+-- (SECOND_WIND of its Health), a Tanker taunts at once when a friend is nearly down
+Allies.SECOND_WIND = 0.35
+Allies.LOW = 0.3
+Allies.RESCUE_EVERY = 8
 
 local CLASSES = { "fighter", "tanker", "assassin", "ranger", "mage", "healer" }
 
@@ -67,6 +86,13 @@ function Allies.install(L: any): any
 	local provoked = L.provoked
 	local D = L.D -- () -> the Dungeon module (or nil)
 
+	local Ladder: any, Sub: any, Moveset: any = nil, nil, nil
+	pcall(function()
+		local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+		Ladder = require(hunter:WaitForChild("Ladder"))
+		Sub = require(hunter:WaitForChild("Subclasses"))
+		Moveset = require(hunter:WaitForChild("NpcMoveset"))
+	end)
 	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
 	local MOVES: { [string]: { [number]: any } } = {}
 	local function movesFor(class: string, rank: number): any
@@ -87,7 +113,15 @@ function Allies.install(L: any): any
 		MOVES[class][rank] = best
 		return best
 	end
-
+	-- an upgraded ally's moves: its subclass's, the upgrades' up to its tier, the Monarch's at 3
+	-- (Hunter/NpcMoveset, the one place NPC Hunters' movesets are picked)
+	local function upMovesFor(class: string, rank: number, sub: string?, tier: number): any
+		if not sub or tier <= 0 or not Moveset then
+			return movesFor(class, rank)
+		end
+		local ok, set = pcall(Moveset.pick, class, sub, rank, tier)
+		return if ok and set then set else movesFor(class, rank)
+	end
 	local function rootOf(r: any): BasePart?
 		return r.model and r.model.PrimaryPart
 	end
@@ -110,6 +144,42 @@ function Allies.install(L: any): any
 			end
 		end
 		return r.class
+	end
+	local function upOf(r: any): (number, string?)
+		if r.upTier == nil then
+			local a = r.ally
+			local t, sub = 0, nil
+			if a and tonumber(a.upTier) then
+				t = tonumber(a.upTier) :: number
+				sub = if type(a.sub) == "string" then a.sub else nil
+			elseif Moveset then
+				local ok, t2, s2 = pcall(Moveset.roll, classOf(r), math.clamp(r.rank or 1, 1, 6))
+				if ok then
+					t, sub = t2 or 0, s2
+				end
+			end
+			if not sub then
+				t = 0
+			end
+			r.upTier, r.sub = t, sub
+			if a then
+				a.upTier, a.sub = t, sub
+			end
+			if r.model and t > 0 and Ladder then
+				pcall(function()
+					r.model:SetAttribute("UpTier", t)
+					r.model:SetAttribute("ClassTitle", Ladder.classTitle(Sub, r.class, sub, t))
+				end)
+			end
+		end
+		return r.upTier, r.sub
+	end
+	local function bodyOf(r: any): any
+		local t = upOf(r)
+		if t > 0 and Ladder then
+			return Ladder.body(t)
+		end
+		return { health = 1, attack = 1, speed = 1 }
 	end
 	-- (a monster this ally may fight: its own Gate's, or any in the street)
 	local function fair(r: any, m: any): boolean
@@ -149,7 +219,7 @@ function Allies.install(L: any): any
 		local cls = Allies.CLASS[classOf(r)]
 		local arch = r.arch or {}
 		local buff = if (r.buffUntil or 0) > os.clock() then (r.buffMult or 1) else 1
-		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff
+		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1)
 	end
 	local function hit(r: any, m: any, amount: number, element: string?)
 		local cls = Allies.CLASS[classOf(r)]
@@ -307,7 +377,8 @@ function Allies.install(L: any): any
 		r.cool = r.cool or 0
 		r.skillAt = r.skillAt or (now + math.random() * 2)
 		r.ultAt = r.ultAt or (now + Allies.ULT_EVERY * (0.4 + math.random() * 0.4))
-		local moves = movesFor(class, math.clamp(r.rank or 1, 1, 6))
+		local upT, upSub = upOf(r)
+		local moves = upMovesFor(class, math.clamp(r.rank or 1, 1, 6), upSub, upT)
 		-- 1. out of marked ground first
 		local away = dangerAt(r, pos)
 		if away then
@@ -351,6 +422,35 @@ function Allies.install(L: any): any
 				weak, weakShare = f, s
 			end
 		end
+		-- (smarter) a hurt ally that isn't a healer steps back toward a healer or the lead and
+		-- catches its breath, once a fight; a Tanker taunts at once when a friend is nearly down
+		local mine = r.hum.Health / math.max(1, r.hum.MaxHealth)
+		if class ~= "healer" and mine < Allies.LOW and not r.winded then
+			r.winded = now
+			r.hum.Health = math.min(r.hum.MaxHealth, r.hum.Health + r.hum.MaxHealth * Allies.SECOND_WIND)
+			local back = r.follow
+			for _, f in near do
+				if f.ally and f.ally.class == "healer" then
+					back = f.root.Position
+				end
+			end
+			if back then
+				r.hum:MoveTo(back)
+			end
+			pcall(fx, "allyWind", { at = v3t(pos), name = r.ally and r.ally.name })
+			return
+		end
+		if class == "tanker" and weak and weakShare < Allies.LOW and now - (r.rescueAt or -1e9) >= Allies.RESCUE_EVERY then
+			r.rescueAt = now
+			r.skillAt = math.min(r.skillAt, now)
+			local wp = weak.root.Position
+			for _, m in monstersNear(r, wp, 20) do
+				provoked[m] = { responder = r, untilT = now + 5 }
+			end
+			if (wp - pos).Magnitude > 10 then
+				r.hum:MoveTo(wp)
+			end
+		end
 		-- 3. a healer heals first
 		if class == "healer" and now >= r.skillAt then
 			local hurtN = 0
@@ -388,6 +488,10 @@ function Allies.install(L: any): any
 		local scan = if r.dungeon then 80 else 160
 		local target = pickTarget(r, pos, scan, weak)
 		if not target then
+			-- (the fight is over: the next one has its own second wind)
+			if r.winded and now - r.winded > 20 then
+				r.winded = nil
+			end
 			-- nothing to fight: a healer stays by the worst off, the rest follow the lead
 			if class == "healer" and weak and weakShare < 1 then
 				r.hum:MoveTo(weak.root.Position + flat(pos - weak.root.Position) * 6)
@@ -415,6 +519,10 @@ function Allies.install(L: any): any
 		elseif class == "tanker" and weak and weak.kind ~= "ally" and dist > 6 then
 			-- (stand between the worst off and what's coming)
 			r.hum:MoveTo(tp + flat(weak.root.Position - tp) * 4)
+		elseif class == "assassin" and dist > 3 and not target.boss then
+			-- (smarter) round to its back, where the blows land harder
+			local back = tp - flat(target.model.PrimaryPart.CFrame.LookVector) * 3
+			r.hum:MoveTo(if dist > reach * 2 then tp else back)
 		elseif dist > reach * 0.8 then
 			r.hum:MoveTo(tp)
 		end
@@ -556,7 +664,21 @@ function Allies.install(L: any): any
 		r.class = if class and Allies.CLASS[class] then class else nil
 		local c = Allies.CLASS[classOf(r)]
 		r.takes = c.takes
-		return c
+		-- (the second pass: tougher, and an upgraded one (a Monarch, rarely) much tougher)
+		local body = bodyOf(r)
+		local out = table.clone(c)
+		out.hp = c.hp * Allies.POWER.hp * (body.health or 1)
+		if (r.upTier or 0) > 0 then
+			r.takes = c.takes * (0.92 ^ r.upTier)
+			pcall(function()
+				r.hum.WalkSpeed = (r.hum.WalkSpeed or 16) * (body.speed or 1)
+			end)
+		end
+		return out
+	end
+	-- (the leaderboards, the HUD) an NPC Hunter's upgrade and subclass, rolled once
+	function Allies.upgradeOf(r: any): (number, string?)
+		return upOf(r)
 	end
 	return Allies
 end

@@ -1375,6 +1375,8 @@ function HunterLive.start(opts: any?)
 				dodgeState.dash.mover:Destroy()
 			end)
 		end
+		-- (a class upgrade dashes further: the server's DashMul on the character, 1 without one)
+		local speed = DASH_SPEED * math.clamp(tonumber(ch and ch:GetAttribute("DashMul")) or 1, 1, 2)
 		-- (a constraint on the root part: it carries the character along the ground and leaves
 		-- falling to gravity; where one can't be made, the root's own velocity is set each frame)
 		local mover = nil
@@ -1387,13 +1389,13 @@ function HunterLive.start(opts: any?)
 			lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 			lv.PrimaryTangentAxis = Vector3.xAxis
 			lv.SecondaryTangentAxis = Vector3.zAxis
-			lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * DASH_SPEED
+			lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * speed
 			lv.MaxForce = 1e6
 			lv.Parent = hrp
 			mover = lv
 			Debris:AddItem(lv, DASH_TIME + 0.1)
 		end)
-		dodgeState.dash = { dir = dir, left = DASH_TIME, mover = mover, root = hrp }
+		dodgeState.dash = { dir = dir, left = DASH_TIME, mover = mover, root = hrp, speed = speed }
 	end
 	local function stepDash(dt: number)
 		local d = dodgeState.dash
@@ -1411,7 +1413,8 @@ function HunterLive.start(opts: any?)
 		elseif not d.mover then
 			pcall(function()
 				local v = d.root.AssemblyLinearVelocity
-				d.root.AssemblyLinearVelocity = Vector3.new(d.dir.X * DASH_SPEED, v.Y, d.dir.Z * DASH_SPEED)
+				local sp = d.speed or DASH_SPEED
+				d.root.AssemblyLinearVelocity = Vector3.new(d.dir.X * sp, v.Y, d.dir.Z * sp)
 			end)
 		end
 	end
@@ -3327,6 +3330,13 @@ function HunterLive.start(opts: any?)
     dockButton("MOVES",2,C.accentHi,function() HunterLive.openLoadout() end)
     progDock=dockButton("SKILL TREE",4,GOLD,openProgress)
 	paintProgDock()
+	-- the class upgrades: subclass, S+ / SS+ / SSS+, the trial (client/Movement opens UI/LadderPanel)
+	dockButton("CLASS", 4, GOLD, function()
+		local M = require(script.Parent:WaitForChild("Movement")) :: any
+		if M.openPanel then
+			M.openPanel()
+		end
+	end)
 
 	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
 	local okParty, PartySheet = pcall(function()

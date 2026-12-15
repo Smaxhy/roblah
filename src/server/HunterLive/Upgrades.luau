@@ -1,0 +1,487 @@
+--[[
+	THE CLASS UPGRADES in the live game (server side of Hunter/Ladder and Hunter/Subclasses).
+
+	A Hunter's class upgrade is kept on the account's long-game record (profile.Data.hlProg.up,
+	{ [class] = 1..3 }, beside the constellation it belongs to). What counts is capped by the
+	life's rank (Ladder.allowed: S-rank or re-awakened 3, A 2, B 1, below that none, with the
+	reason said), so a weaker life on the same account uses less of it.
+
+	What it does here:
+	  - the trait set says "@sub_<subclass>" and "@up1".."@up3" (Abilities.usable: the subclass's
+	    moves, the upgrades' moves, the Monarch's)
+	  - every move cast goes through Ladder.transform: the upgrade's name ("Ascended ...",
+	    "Sovereign ...", "<Monarch>'s ..."), much more damage and reach; a move at mastery X is
+	    UNBOUND, bigger again (beyond its awakened form)
+	  - the body: Health, the mana pool, weapon blows and pace (Ladder.body)
+	  - movement: flight over the city (Hunter Level 250, or the SS+ upgrade; never in a Gate),
+	    a summoner's mount (a move with `mount`), and dodges, dashes and blinks that go further
+	    (character attributes CanFly, FlySpeed, DashMul, Mounted, read by client/Movement)
+	  - the trial: once the constellation is charted (every star that counts for the subclass
+	    and the tier), the subclass chosen and the Hunter Level reached, the life is marked
+	    ready (flag up_ready_<tier>) and the UPGRADE prompt shows; hwUpTrial brings up the trial's
+	    card (Games/BitLeveling/Events/Trials), whose sealed Gate is walked for real; clearing
+	    it (gateEnd, or the card's own win flag up_won_<tier>) upgrades the class
+
+	  - the UPGRADED FORM (an upgraded Hunter's awakened mode, Ladder.FORM): Z, for a while every
+	    blow and move hits harder (U.formOf; the character's UpForm attribute while it lasts)
+
+	Handlers: hwLadder -> { ok, ladder = view }, hwUpTrial -> { ok, toast } (the card comes with
+	the life), hwForm -> { ok, toast, time }. The client is told { ladder = view } whenever its
+	ready state turns.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Upgrades = {}
+
+function Upgrades.install(L: any): any
+	local S, sim = L.S, L.sim
+	local lifeOf, rankOf, classOf = L.lifeOf, L.rankOf, L.classOf
+	local Prog = L.Prog
+	local event = L.event
+	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Ladder = require(hunter:WaitForChild("Ladder")) :: any
+	local Sub = require(hunter:WaitForChild("Subclasses")) :: any
+	local Progression = L.Progression or require(hunter:WaitForChild("Progression")) :: any
+	local U: any = {}
+
+	local function recordOf(session: any): any
+		if Prog and Prog.stateOf then
+			return Prog.stateOf(session)
+		end
+		local data = session and session.profile and session.profile.Data
+		return data and data.hlProg
+	end
+	local function classKeyOf(session: any): string?
+		local life = lifeOf(session)
+		if not life or rankOf(session) <= 0 then
+			return nil
+		end
+		local key = Progression.classKey(classOf(life))
+		return if key and key ~= "none" and Progression.trees[key] then key else nil
+	end
+	local function flagsOf(life: any): any
+		return (life and type(life.flags) == "table" and life.flags) or {}
+	end
+	-- the upgrade the rank lets count (Progress.bonusesOf asks it too)
+	function U.cap(session: any): number
+		local life = lifeOf(session)
+		local n = Ladder.allowed(rankOf(session), flagsOf(life))
+		return n
+	end
+	function U.tierOf(session: any): number
+		local st = recordOf(session)
+		local key = classKeyOf(session)
+		if not st or not key then
+			return 0
+		end
+		return Ladder.effective(Ladder.stored(st, key), rankOf(session), flagsOf(lifeOf(session)))
+	end
+	function U.subOf(session: any): string?
+		local st = recordOf(session)
+		local key = classKeyOf(session)
+		if not st or not key then
+			return nil
+		end
+		return Ladder.subclassOf(st, key, Progression, Sub)
+	end
+	local function monarchWord(session: any): string?
+		local s = Sub.byId[U.subOf(session) or ""]
+		return s and s.monarch and (s.monarch.short .. "'s") or nil
+	end
+	local function levelOf(session: any): number
+		local st = recordOf(session)
+		return if st then (Progression.levelOf(st.xp or 0)) else 1
+	end
+
+	-- the trait set: the subclass and the upgrades held
+	function U.traits(set: any, session: any, _life: any)
+		local sub = U.subOf(session)
+		if sub then
+			set["@sub_" .. sub] = true
+		end
+		local t = U.tierOf(session)
+		for k = 1, t do
+			set["@up" .. k] = true
+		end
+		return set
+	end
+	-- the upgraded form (an upgraded Hunter's awakened mode, Ladder.FORM): { untilT, tier, ready }
+	local forms: { [any]: any } = {}
+	function U.formOf(session: any): number?
+		local f = forms[session]
+		if f and os.clock() < f.untilT then
+			return Ladder.FORM.power[f.tier]
+		end
+		return nil
+	end
+	-- a move as this Hunter casts it (after the stars and mastery: Progress.moveFor)
+	function U.move(session: any, ab: any): any
+		local t = U.tierOf(session)
+		local st = recordOf(session)
+		local mastery = if st and st.mastery then Progression.masteryRank(st.mastery[ab.id]) else 0
+		if t <= 0 and mastery < Ladder.UNBOUND.rank then
+			return ab
+		end
+		local v = Ladder.transform(ab, t, mastery, monarchWord(session))
+		local form = U.formOf(session)
+		if form and type(v.mult) == "number" then
+			if v == ab then
+				v = table.clone(ab)
+			end
+			v.mult = math.floor(v.mult * form * 10000 + 0.5) / 10000
+			v.form = true
+		end
+		return v
+	end
+	-- the name a slot shows (the bar's attributes, the HUD)
+	function U.nameOf(session: any, ab: any): string
+		local t = U.tierOf(session)
+		local st = recordOf(session)
+		local mastery = if st and st.mastery then Progression.masteryRank(st.mastery[ab.id]) else 0
+		return Ladder.nameAt(ab.name, t, mastery >= Ladder.UNBOUND.rank, monarchWord(session))
+	end
+	function U.body(session: any): any
+		local b = Ladder.body(U.tierOf(session))
+		local form = U.formOf(session)
+		if form then
+			b = table.clone(b)
+			b.attack = (b.attack or 1) * form
+		end
+		return b
+	end
+
+	-- ── movement (client/Movement reads the attributes) ──
+	local mounted: { [Player]: number } = {}
+	local lastSaid: { [Player]: string } = {}
+	function U.inGate(player: Player): boolean
+		local ch = player.Character
+		return ch ~= nil and (ch:GetAttribute("InGate") == true or (L.inGate ~= nil and L.inGate(player) == true))
+	end
+	function U.move_attrs(player: Player, session: any)
+		local ch = player.Character
+		if not ch or not ch:GetAttribute("HunterLive") then
+			return
+		end
+		local t = U.tierOf(session)
+		local fly = Ladder.canFly(levelOf(session), t)
+		local gate = U.inGate(player)
+		ch:SetAttribute("CanFly", fly and not gate)
+		ch:SetAttribute("FlySpeed", Ladder.FLY_SPEED[t + 1])
+		ch:SetAttribute("DashMul", Ladder.DASH[t + 1])
+		ch:SetAttribute("UpTier", t)
+		local sub = U.subOf(session)
+		ch:SetAttribute("Subclass", sub)
+		local life = lifeOf(session)
+		ch:SetAttribute("ClassTitle", if sub then Ladder.classTitle(Sub, classOf(life), sub, t) else nil)
+		if gate and ch:GetAttribute("Mounted") then
+			ch:SetAttribute("Mounted", nil)
+		end
+	end
+	-- a summoner's mount: ridden for the move's duration (faster: Ladder.MOUNT_SPEED; not in a Gate)
+	function U.mount(player: Player, session: any, ab: any): number?
+		if not ab.mount or U.inGate(player) then
+			return nil
+		end
+		local ch = player.Character
+		if not ch then
+			return nil
+		end
+		local t = U.tierOf(session)
+		local untilT = os.clock() + (ab.duration or 60)
+		mounted[player] = untilT
+		ch:SetAttribute("Mounted", tostring(ab.mount))
+		task.delay((ab.duration or 60) + 0.05, function()
+			if mounted[player] == untilT then
+				mounted[player] = nil
+				local ch2 = player.Character
+				if ch2 then
+					ch2:SetAttribute("Mounted", nil)
+				end
+			end
+		end)
+		return Ladder.MOUNT_SPEED[t + 1]
+	end
+
+	-- ── the ladder as the client sees it ──
+	function U.view(session: any): any
+		local st = recordOf(session)
+		local life = lifeOf(session)
+		local key = classKeyOf(session)
+		local cap, why = Ladder.allowed(rankOf(session), flagsOf(life))
+		local out: any = { tier = 0, cap = cap, capWhy = why, class = key, max = Ladder.MAX }
+		if not st or not key then
+			out.why = "Awaken and get a class first."
+			return out
+		end
+		local p = Ladder.progress(st, key, Progression, Sub)
+		out.stored = Ladder.stored(st, key)
+		out.tier = U.tierOf(session)
+		out.sub = p.sub
+		out.missing, out.total = p.missing, p.total
+		out.next = if out.stored < Ladder.MAX then out.stored + 1 else nil
+		out.nextMark = out.next and Ladder.TIERS[out.next].mark or nil
+		out.needLevel = out.next and Ladder.LEVEL[out.next] or nil
+		out.level = levelOf(session)
+		out.title = Ladder.classTitle(Sub, classOf(life), p.sub, out.tier)
+		out.licensed = flagsOf(life).licensed == true
+		local s = Sub.byId[p.sub or ""]
+		if s then
+			out.subName = s.name
+			out.monarch = { title = s.monarch.title, blurb = s.monarch.blurb }
+			out.titles = { s.t1, s.t2, s.monarch.title }
+		end
+		local subs = {}
+		for _, x in Sub.byClass[key] or {} do
+			table.insert(subs, { id = x.id, name = x.name, node = x.node, blurb = x.blurb, element = x.element })
+		end
+		out.subs = subs
+		local fly, flyWhy = Ladder.canFly(out.level, out.tier)
+		out.canFly, out.flyWhy = fly, flyWhy
+		-- (the prompt) ready, and the rank allows the next step
+		if out.next and out.next > cap then
+			out.ready = false
+			out.why = why or string.format("Your rank allows %d class upgrade%s.", cap, if cap == 1 then "" else "s")
+		else
+			out.ready = p.ready
+			out.why = p.why
+		end
+		if out.ready and life and flagsOf(life)["up_tried_" .. out.next] and (flagsOf(life).up_try_age == life.age) then
+			out.ready = false
+			out.why = "The sealed Gate opens again next year."
+		end
+		return out
+	end
+	local function tell(player: Player, session: any, extra: any?)
+		local msg: any = { ladder = U.view(session) }
+		for k, v in extra or {} do
+			msg[k] = v
+		end
+		pcall(function()
+			event:FireClient(player, msg)
+		end)
+	end
+
+	-- the life's flags for the trial's card and the DO tab's row (up_ready_<tier>), the win
+	-- flags of a trial fought on the card (up_won_<tier>), and the character's attributes
+	function U.sync(player: Player, session: any)
+		local life = lifeOf(session)
+		local st = recordOf(session)
+		local key = classKeyOf(session)
+		if not life or not st or not key then
+			return
+		end
+		local f = life.flags
+		if type(f) ~= "table" then
+			return
+		end
+		st.up = type(st.up) == "table" and st.up or {}
+		local changedAny = false
+		for k = 1, Ladder.MAX do
+			if f["up_won_" .. k] then
+				f["up_won_" .. k] = nil
+				if (st.up[key] or 0) < k then
+					st.up[key] = k
+					changedAny = true
+				end
+			end
+			if f["up_tried_" .. k] and f.up_try_age == nil then
+				f.up_try_age = life.age
+			end
+		end
+		if f.up_try_age ~= nil and f.up_try_age ~= life.age then
+			f.up_try_age = nil
+			for k = 1, Ladder.MAX do
+				f["up_tried_" .. k] = nil
+			end
+		end
+		local v = U.view(session)
+		for k = 1, Ladder.MAX do
+			f["up_ready_" .. k] = (v.ready and v.next == k) or nil
+		end
+		if changedAny and Prog and Prog.after then
+			Prog.after(player, session)
+		end
+		U.move_attrs(player, session)
+		-- (the UPGRADE prompt: the client hears when the ladder's ready state turns)
+		local said = (if v.ready then "ready" else "no") .. ":" .. tostring(v.next) .. ":" .. tostring(v.tier)
+		if lastSaid[player] ~= said then
+			lastSaid[player] = said
+			tell(player, session)
+		end
+	end
+
+	-- a class upgraded: the record, the body, the moves, said and shown
+	local function upgrade(player: Player, session: any, tier: number)
+		local st = recordOf(session)
+		local key = classKeyOf(session)
+		if not st or not key then
+			return
+		end
+		st.up = type(st.up) == "table" and st.up or {}
+		if (st.up[key] or 0) >= tier then
+			return
+		end
+		st.up[key] = math.clamp(tier, 1, Ladder.MAX)
+		local life = lifeOf(session)
+		if life and type(life.flags) == "table" then
+			life.flags["up_ready_" .. tier] = nil
+			life.flags["upgraded_" .. tier] = true
+		end
+		if Prog and Prog.after then
+			Prog.after(player, session)
+		end
+		U.sync(player, session)
+		local v = U.view(session)
+		local mark = Ladder.TIERS[tier].mark
+		local title = v.title or mark
+		tell(player, session, { toast = string.format("CLASS UPGRADE: %s. You are now %s. Every move you know has grown.", mark, title), upgraded = { tier = tier, mark = mark, title = title } })
+		if L.fx then
+			local ch = player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local s = Sub.byId[v.sub or ""]
+				pcall(L.fx, "classUp", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, tier = tier, element = s and s.element or nil, sub = v.sub })
+			end
+		end
+		-- (the city hears of a Monarch)
+		if tier >= Ladder.MAX and S.City and S.City.news then
+			pcall(S.City.news, string.format("The Association confirms a new Monarch: %s, %s.", player.DisplayName, title), "news")
+		end
+	end
+	U.upgrade = upgrade
+
+	-- a sealed Gate ended (Dungeon's onFinish)
+	function U.gateEnd(inst: any, outcome: string)
+		local story = type(inst.story) == "string" and inst.story or nil
+		local tier = story and tonumber(string.match(story, "^trial_(%d)$"))
+		if not tier then
+			return
+		end
+		for player, st0 in inst.players or {} do
+			local session = S.sessions[player]
+			if session and outcome == "won" and st0 ~= "fled" then
+				-- (only the Hunter whose trial it is, or anyone in the party ready for the same step)
+				local v = U.view(session)
+				if v.next == tier and tier <= v.cap then
+					upgrade(player, session, tier)
+				end
+			end
+		end
+	end
+
+	-- ── what the client asks ──
+	local handlers = S.handlers
+	function handlers.hwLadder(player, session)
+		U.sync(player, session)
+		return { ok = true, ladder = U.view(session) }
+	end
+	function handlers.hwUpTrial(player, session)
+		U.sync(player, session)
+		local v = U.view(session)
+		if not v.ready or not v.next then
+			return { ok = false, error = v.why or "You're not ready for a trial yet.", ladder = v }
+		end
+		local life = lifeOf(session)
+		if not life then
+			return { ok = false, error = "No life to send." }
+		end
+		local report, err = sim:forceEvent(life, "bl_trial_" .. v.next)
+		if not report then
+			return { ok = false, error = err or "The Trial Hall is closed right now.", ladder = v }
+		end
+		if S.pushTo and S.lifeResponse then
+			pcall(function()
+				S.pushTo(player, S.lifeResponse(session, report))
+			end)
+		end
+		return { ok = true, ladder = v, toast = string.format("The %s trial's card is waiting in your life.", v.nextMark or "next") }
+	end
+
+	-- the upgraded form: Z (client/Movement). Needs a class upgrade; lasts Ladder.FORM.time,
+	-- rests Ladder.FORM.cd. The character's UpForm attribute says so while it lasts (the look).
+	function handlers.hwForm(player, session)
+		local t = U.tierOf(session)
+		if t <= 0 then
+			return { ok = false, error = "The upgraded form comes with your first class upgrade (S+)." }
+		end
+		local ch = player.Character
+		if not ch or not ch:GetAttribute("HunterLive") then
+			return { ok = false, error = "Use it in the city or a Gate." }
+		end
+		local now = os.clock()
+		local f = forms[session]
+		if f and now < (f.ready or 0) then
+			return { ok = false, error = string.format("Your upgraded form comes back in %d s.", math.ceil(f.ready - now)) }
+		end
+		local time = Ladder.FORM.time[t]
+		local untilT = now + time
+		forms[session] = { untilT = untilT, tier = t, ready = now + time + Ladder.FORM.cd }
+		ch:SetAttribute("UpForm", t)
+		task.delay(time + 0.05, function()
+			local cur = forms[session]
+			if cur and cur.untilT == untilT then
+				local ch2 = player.Character
+				if ch2 then
+					ch2:SetAttribute("UpForm", nil)
+				end
+			end
+		end)
+		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and L.fx then
+			local s = Sub.byId[U.subOf(session) or ""]
+			pcall(L.fx, "upForm", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, tier = t, time = time, element = s and s.element or nil })
+		end
+		return { ok = true, toast = string.format("%s FORM: every blow %d%% harder for %d s.", Ladder.TIERS[t].mark, math.floor((Ladder.FORM.power[t] - 1) * 100 + 0.5), time), time = time }
+	end
+
+	-- the constellation's own handlers (server/HunterLive/Progress), with the ladder after each:
+	-- a subclass is chosen only after the Hunter licence; a change can make the trial ready
+	for _, name in { "hwProg", "hwProgChart", "hwProgAscend", "hwProgRelease" } do
+		local old = handlers[name]
+		if type(old) == "function" then
+			handlers[name] = function(player: Player, session: any, payload: any)
+				if name == "hwProgChart" and type(payload) == "table" and type(payload.star) == "string" then
+					local node = Progression.nodes[payload.star]
+					local life = lifeOf(session)
+					if node and node.subclass and not flagsOf(life).licensed then
+						return { ok = false, error = "A subclass is chosen after your Hunter licence." }
+					end
+				end
+				local res = old(player, session, payload)
+				pcall(U.sync, player, session)
+				if type(res) == "table" and res.ok then
+					res.ladder = U.view(session)
+				end
+				return res
+			end
+		end
+	end
+
+	game:GetService("Players").PlayerRemoving:Connect(function(player)
+		mounted[player] = nil
+		lastSaid[player] = nil
+		local session = S.sessions and S.sessions[player]
+		if session then
+			forms[session] = nil
+		end
+	end)
+	-- (every two seconds: a Gate walked into grounds the flyer, walking out lets them fly again,
+	-- and a new character gets its attributes)
+	pcall(function()
+		local acc = 0
+		game:GetService("RunService").Heartbeat:Connect(function(dt: number)
+			acc += dt or 0
+			if acc < 2 then
+				return
+			end
+			acc = 0
+			for player, session in S.sessions or {} do
+				pcall(U.move_attrs, player, session)
+			end
+		end)
+	end)
+	return U
+end
+
+return Upgrades
