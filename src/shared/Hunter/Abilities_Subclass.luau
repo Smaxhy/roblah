@@ -53,7 +53,7 @@ moves("blade_master", {
 	{ "thousandfold", "Thousandfold Line", "E", 5, "lance", "A cut that keeps going long after the blade stops.", up(2, { range = 90, width = 5, power = 1.4 }) },
 	{ "sword_rain", "Rain of Edges", "R", 5, "rain", "Blades of light fall like rain on the area.", up(2, { radius = 18, power = 1.3 }) },
 	{ "perfect_guard", "Perfect Guard", "T", 5, "ward", "Every blow meets your blade first.", up(2, { duration = 7, guardMul = 1.3 }) },
-	{ "district_cleave", "District Cleave", "G", 5, "cataclysm", "Raise the blade. A line of light marks the district. Then it falls.", up(2, { power = 1.5, size = 1.2 }) },
+	{ "district_cleave", "District Cleave", "G", 5, "cataclysm", "Raise the blade. A line of light marks the district. Then it falls.", up(2, { power = 1, size = 1.2 }) },
 })
 moves("iron_breaker", {
 	{ "rivet_punch", "Rivet Punch", "Q", 1, "strike", "Two blows like a hammer driving rivets.", { hits = 2, power = 1.25 } },
@@ -69,7 +69,7 @@ moves("iron_breaker", {
 	{ "forge_rush", "Forgeheart Rush", "E", 5, "leap", "Land like a meteor of iron.", up(2, { radius = 15, power = 1.4, stun = 1 }) },
 	{ "quench", "Quenching Roar", "T", 5, "aura", "Steam rises off you. Everyone near hits harder.", up(2, { allies = true, radius = 30, duration = 10 }) },
 	{ "crucible", "Crucible Field", "R", 5, "field", "The ground turns red-hot under the monsters.", up(2, { element = "fire", radius = 16, power = 1.3, burn = 0.08 }) },
-	{ "worldbreaker", "Worldbreaker Fist", "G", 5, "cataclysm", "Lift your fist. The ground of the whole district glows. Then you punch it.", up(2, { element = "earth", power = 1.6, stun = 1.5 }) },
+	{ "worldbreaker", "Worldbreaker Fist", "G", 5, "cataclysm", "Lift your fist. The ground of the whole district glows. Then you punch it.", up(2, { element = "earth", power = 1, stun = 1.5 }) },
 })
 moves("wildheart", {
 	{ "rake", "Wild Rake", "Q", 1, "strike", "Three raking blows like claws.", { hits = 3, power = 1.1 } },
@@ -85,7 +85,7 @@ moves("wildheart", {
 	{ "stampede", "Stampede", "E", 5, "wave", "A line of mana beasts thunders down the street.", up(2, { range = 70, width = 10, power = 1.35, knock = 40 }) },
 	{ "primal_hide", "Primal Hide", "T", 5, "ward", "A thick hide of mana. Blows slide off.", up(2, { duration = 8, heals = true, healMul = 0.6 }) },
 	{ "rending_storm", "Rending Storm", "R", 5, "storm", "A storm of claw marks tears up the area.", up(2, { element = "wind", radius = 20 }) },
-	{ "wild_hunt", "The Wild Hunt", "G", 5, "cataclysm", "Howl at the sky. A great hunt of mana beasts runs across the district.", up(2, { power = 1.5, knock = 35 }) },
+	{ "wild_hunt", "The Wild Hunt", "G", 5, "cataclysm", "Howl at the sky. A great hunt of mana beasts runs across the district.", up(2, { power = 1, knock = 35 }) },
 })
 
 -- ══ MAGE ═════════════════════════════════════════════════════════════════════
@@ -103,7 +103,7 @@ moves("arcanist", {
 	{ "null_seal", "Null Seal", "E", 5, "bind", "A circle of script locks a monster in place.", up(2, { stun = 2.4, weaken = true, duration = 6 }) },
 	{ "prism_volley", "Prism Volley", "R", 5, "barrage", "Beams split through a prism and rain on everything ahead.", up(2, { count = 14, power = 1.35 }) },
 	{ "ward_of_lines", "Ward of Lines", "T", 5, "dome", "A barrier of crossing lines. Nothing gets through it.", up(2, { duration = 8, guardMul = 1.3 }) },
-	{ "starlit_judgement", "Starlit Judgement", "G", 5, "cataclysm", "A rune the size of the district lights the ground. Then the sky answers.", up(2, { power = 1.6 }) },
+	{ "starlit_judgement", "Starlit Judgement", "G", 5, "cataclysm", "A rune the size of the district lights the ground. Then the sky answers.", up(2, { power = 1 }) },
 })
 moves("tempest_weaver", {
 	{ "spark_needle", "Spark Needle", "Q", 1, "chain", "A thin spark that jumps between monsters.", { chains = 2 } },
@@ -119,7 +119,7 @@ moves("tempest_weaver", {
 	{ "nine_bolts", "Nine Bolts", "E", 5, "barrage", "Nine bolts fall in a fan in front of you.", up(2, { count = 9, power = 1.3 }) },
 	{ "conductor", "The Conductor", "T", 5, "aura", "Lightning answers you faster. Everyone near you strikes harder.", up(2, { allies = true, radius = 28, duration = 10 }) },
 	{ "thunderhead", "Thunderhead", "R", 5, "storm", "A black cloud over the area that strikes and strikes.", up(2, { radius = 24, power = 1.4 }) },
-	{ "sky_falls", "The Sky Falls", "G", 5, "cataclysm", "The clouds over the district go black and drop their lightning all at once.", up(2, { power = 1.55, stun = 1.2 }) },
+	{ "sky_falls", "The Sky Falls", "G", 5, "cataclysm", "The clouds over the district go black and drop their lightning all at once.", up(2, { power = 1, stun = 1.2 }) },
 })
 moves("emberwright", {
 	{ "ember_dart", "Ember Dart", "Q", 1, "projectile", "A hot little dart of fire.", { burn = 0.05 } },
@@ -135,7 +135,7 @@ moves("emberwright", {
 	{ "fire_lines", "Lines of Fire", "E", 5, "barrage", "Twelve thin lines of fire from circles at your back.", up(2, { count = 12, power = 1.3 }) },
 	{ "furnace_heart", "Furnace Heart", "T", 5, "aura", "Your heart burns hot. Every spell burns harder.", up(2, { duration = 10, buffMul = 1.3 }) },
 	{ "firestorm", "Firestorm", "R", 5, "storm", "Burning wind tears round the area.", up(2, { radius = 22, burn = 0.08 }) },
-	{ "red_dawn", "Red Dawn", "G", 5, "cataclysm", "The district glows red, like the sky before a storm. Then it all catches.", up(2, { power = 1.6, burn = 0.12 }) },
+	{ "red_dawn", "Red Dawn", "G", 5, "cataclysm", "The district glows red, like the sky before a storm. Then it all catches.", up(2, { power = 1, burn = 0.12 }) },
 })
 
 -- ══ ASSASSIN ═════════════════════════════════════════════════════════════════
@@ -153,7 +153,7 @@ moves("phantom", {
 	{ "hundred_steps", "Hundred Steps", "E", 5, "dash", "A hundred steps in a blink, a cut on every one.", up(2, { range = 46, width = 10, power = 1.45 }) },
 	{ "hushed_field", "Hushed Field", "R", 5, "field", "A silent fog where monsters cannot find you.", up(2, { radius = 16, weaken = true }) },
 	{ "fade_ward", "Fade", "T", 5, "ward", "You fade almost all the way out.", up(2, { duration = 6, guardMul = 1.4 }) },
-	{ "the_long_hush", "The Long Hush", "G", 5, "cataclysm", "The district goes quiet. Every monster in it is cut at once.", up(2, { power = 1.5, delay = 2.5 }) },
+	{ "the_long_hush", "The Long Hush", "G", 5, "cataclysm", "The district goes quiet. Every monster in it is cut at once.", up(2, { power = 1, delay = 2.5 }) },
 })
 moves("venom_dancer", {
 	{ "sting", "Sting", "Q", 1, "projectile", "A quick dart dipped in venom.", { burn = 0.06 } },
@@ -169,7 +169,7 @@ moves("venom_dancer", {
 	{ "venom_rain", "Green Rain", "E", 5, "rain", "Green rain that eats through armour.", up(2, { radius = 18, expose = true }) },
 	{ "mantle", "Venom Mantle", "T", 5, "aura", "Venom coats every weapon near you.", up(2, { allies = true, radius = 26, duration = 10 }) },
 	{ "dance_of_ruin", "Dance of Ruin", "R", 5, "orbit", "A long dance of poison through the crowd.", up(2, { radius = 15, duration = 5, burn = 0.08 }) },
-	{ "green_tide", "The Green Tide", "G", 5, "cataclysm", "A green mist rolls over the district. Nothing in it is well.", up(2, { power = 1.4, burn = 0.12, weaken = true }) },
+	{ "green_tide", "The Green Tide", "G", 5, "cataclysm", "A green mist rolls over the district. Nothing in it is well.", up(2, { power = 1, burn = 0.12, weaken = true }) },
 })
 moves("rimeblade", {
 	{ "chill_cut", "Chill Cut", "Q", 1, "slash", "A cold cut that slows them.", { slow = 0.7, slowFor = 2 } },
@@ -185,7 +185,7 @@ moves("rimeblade", {
 	{ "winter_steps", "Winter Steps", "E", 5, "dash", "Every step freezes the ground behind you.", up(2, { range = 44, stun = 1, power = 1.35 }) },
 	{ "snowfall", "Snowfall", "R", 5, "rain", "Snow that cuts.", up(2, { radius = 20, slow = 0.4, slowFor = 3 }) },
 	{ "rime_ward", "Rime Ward", "T", 5, "dome", "A dome of ice over your team.", up(2, { duration = 7 }) },
-	{ "pale_winter", "The Long Freeze", "G", 5, "cataclysm", "Frost spreads across the district in a great white ring. Then it freezes solid.", up(2, { power = 1.45, stun = 2.2 }) },
+	{ "pale_winter", "The Long Freeze", "G", 5, "cataclysm", "Frost spreads across the district in a great white ring. Then it freezes solid.", up(2, { power = 1, stun = 2.2 }) },
 })
 
 -- ══ TANKER ═══════════════════════════════════════════════════════════════════
@@ -203,7 +203,7 @@ moves("sentinel", {
 	{ "cliff_rise", "Cliff Rise", "E", 5, "eruption", "A cliff shoots up under them and throws them high.", up(2, { radius = 15, power = 1.4 }) },
 	{ "living_stone", "Living Stone", "T", 5, "dome", "Stone skin for your whole team.", up(2, { duration = 8, guardMul = 1.3 }) },
 	{ "avalanche", "Avalanche", "R", 5, "meteor", "Bring down a hill on them.", up(2, { radius = 20, power = 1.45, stun = 1 }) },
-	{ "mountain_falls", "When the Mountain Falls", "G", 5, "cataclysm", "The district shakes. Stone rises everywhere, then crashes down.", up(2, { element = "earth", power = 1.5, stun = 1.8 }) },
+	{ "mountain_falls", "When the Mountain Falls", "G", 5, "cataclysm", "The district shakes. Stone rises everywhere, then crashes down.", up(2, { element = "earth", power = 1, stun = 1.8 }) },
 })
 moves("bulwark", {
 	{ "shield_tap", "Shield Tap", "Q", 1, "slash", "A short push with the shield's edge.", { knock = 20 } },
@@ -219,7 +219,7 @@ moves("bulwark", {
 	{ "rampart_march", "Rampart March", "E", 5, "dash", "March forward behind a wall of light.", up(2, { width = 10, power = 1.3, guards = true, duration = 3 }) },
 	{ "unbroken_wall", "The Unbroken Wall", "T", 5, "ward", "For a while, nothing breaks you.", up(2, { duration = 9, guardMul = 1.5 }) },
 	{ "lightfall", "Lightfall", "R", 5, "rain", "Gold light falls like rain.", up(2, { radius = 18, heals = true, healMul = 0.5 }) },
-	{ "last_bastion", "The Last Shield", "G", 5, "cataclysm", "A gold shield the size of the district comes down on every monster in it.", up(2, { power = 1.4, heals = true, healMul = 0.6 }) },
+	{ "last_bastion", "The Last Shield", "G", 5, "cataclysm", "A gold shield the size of the district comes down on every monster in it.", up(2, { power = 1, heals = true, healMul = 0.6 }) },
 })
 moves("tidewall", {
 	{ "tide_slap", "Tide Slap", "Q", 1, "slash", "A slap of water off your shield.", { knock = 18 } },
@@ -235,7 +235,7 @@ moves("tidewall", {
 	{ "deep_current", "Deep Current", "E", 5, "wave", "A deep, heavy current runs out ahead.", up(2, { range = 70, width = 12, power = 1.35, knock = 45 }) },
 	{ "half_dome", "Deepwater Dome", "T", 5, "dome", "A half-dome of deep water. Blows fade in it.", up(2, { duration = 8, guardMul = 1.4, heals = true, healMul = 0.5 }) },
 	{ "maelstrom_wall", "Maelstrom Wall", "R", 5, "wall", "A spinning wall of water.", up(2, { duration = 8, power = 1.35 }) },
-	{ "high_water", "High Water", "G", 5, "cataclysm", "The district floods with mana, knee-high, then chest-high. Then the wave breaks.", up(2, { power = 1.45, knock = 50 }) },
+	{ "high_water", "High Water", "G", 5, "cataclysm", "The district floods with mana, knee-high, then chest-high. Then the wave breaks.", up(2, { power = 1, knock = 50 }) },
 })
 
 -- ══ RANGER ═══════════════════════════════════════════════════════════════════
@@ -253,7 +253,7 @@ moves("marksman", {
 	{ "horizon_line", "Horizon Line", "E", 5, "barrage", "Twelve arrows fly out in a perfect line.", up(2, { count = 12, power = 1.3 }) },
 	{ "eye_of_horizon", "Eye of the Horizon", "T", 5, "aura", "You see everything. Every arrow finds its mark.", up(2, { duration = 12, buffMul = 1.4 }) },
 	{ "meteor_shot", "Meteor Shot", "R", 5, "meteor", "Shoot straight up. It comes down like a meteor.", up(2, { radius = 18, power = 1.45 }) },
-	{ "thousand_arrows", "A Thousand Arrows", "G", 5, "cataclysm", "Shoot into the sky. A thousand arrows come down across the district.", up(2, { power = 1.5 }) },
+	{ "thousand_arrows", "A Thousand Arrows", "G", 5, "cataclysm", "Shoot into the sky. A thousand arrows come down across the district.", up(2, { power = 1 }) },
 })
 moves("pathfinder", {
 	{ "gust_arrow", "Gust Arrow", "Q", 1, "projectile", "An arrow riding a gust.", { knock = 20 } },
@@ -269,7 +269,7 @@ moves("pathfinder", {
 	{ "sky_road", "The Sky Road", "E", 5, "dash", "Run up the wind and across the street.", up(2, { range = 50, power = 1.3 }) },
 	{ "wind_shelter", "Wind Shelter", "T", 5, "dome", "A wall of turning wind keeps blows off your team.", up(2, { duration = 7 }) },
 	{ "tempest_arrows", "Tempest Arrows", "R", 5, "storm", "Arrows ride a storm and fall everywhere.", up(2, { radius = 22 }) },
-	{ "endless_gale", "The Endless Gale", "G", 5, "cataclysm", "A wall of wind gathers at the district's edge, then sweeps it clean.", up(2, { power = 1.45, knock = 60 }) },
+	{ "endless_gale", "The Endless Gale", "G", 5, "cataclysm", "A wall of wind gathers at the district's edge, then sweeps it clean.", up(2, { power = 1, knock = 60 }) },
 })
 moves("beastcaller", {
 	{ "whistle_hawk", "Whistle Hawk", "Q", 1, "construct", "Whistle, and a hawk of mana dives for you.", { construct = { style = "hawk", speed = 26, reach = 8 }, duration = 6, power = 0.8 } },
@@ -303,7 +303,7 @@ moves("lifebinder", {
 	{ "grove_road", "Grove Road", "E", 5, "wave", "A road of flowers runs out. Friends heal, monsters choke.", up(2, { range = 60, heals = true, healMul = 0.5 }) },
 	{ "evergreen", "Evergreen", "T", 5, "renew", "Healing that doesn't stop for a long time.", up(2, { duration = 14, radius = 28 }) },
 	{ "garden_wall", "Garden Wall", "R", 5, "wall", "A wall of thick vines.", up(2, { duration = 9, slow = 0.4, slowFor = 3 }) },
-	{ "world_bloom", "The World in Bloom", "G", 5, "cataclysm", "The whole district blooms. Friends heal, monsters are held in vines.", up(2, { power = 1.2, heals = true, healMul = 1, stun = 1.5 }) },
+	{ "world_bloom", "The World in Bloom", "G", 5, "cataclysm", "The whole district blooms. Friends heal, monsters are held in vines.", up(2, { power = 1, heals = true, healMul = 1, stun = 1.5 }) },
 })
 moves("exorcist", {
 	{ "holy_needle", "Holy Needle", "Q", 1, "needle", "A thin ray of light.", { power = 1.05 } },
@@ -319,7 +319,7 @@ moves("exorcist", {
 	{ "radiant_chains", "Radiant Chains", "E", 5, "bind", "Chains of light spiral up and hold it fast.", up(2, { stun = 2.6, expose = true, duration = 6 }) },
 	{ "sun_ward", "Sun Ward", "T", 5, "dome", "A dome of morning light.", up(2, { duration = 8, heals = true, healMul = 0.5 }) },
 	{ "noon", "Noonfall", "R", 5, "rain", "Light falls straight down, hot as noon.", up(2, { radius = 20, power = 1.35 }) },
-	{ "radiant_dawn", "Daybreak Over the City", "G", 5, "cataclysm", "The sun rises over the district, far too fast. Every monster in it burns.", up(2, { power = 1.5, heals = true, healMul = 0.6 }) },
+	{ "radiant_dawn", "Daybreak Over the City", "G", 5, "cataclysm", "The sun rises over the district, far too fast. Every monster in it burns.", up(2, { power = 1, heals = true, healMul = 0.6 }) },
 })
 moves("choirwarden", {
 	{ "note", "Stone Note", "Q", 1, "projectile", "One sharp note that hits like a stone.", { power = 1.05 } },
@@ -335,7 +335,7 @@ moves("choirwarden", {
 	{ "choir_wall", "Wall of Song", "E", 5, "wall", "A wall of sound they can't push through.", up(2, { duration = 8, knock = 30 }) },
 	{ "requiem_ward", "Chorus Ward", "T", 5, "dome", "The chorus wraps your team in sound.", up(2, { duration = 8, heals = true, healMul = 0.5 }) },
 	{ "crescendo_fall", "Falling Crescendo", "R", 5, "rain", "The song climbs, then falls on them like rain.", up(2, { radius = 20, stun = 0.5 }) },
-	{ "the_last_note", "The Last Note", "G", 5, "cataclysm", "The choir holds its breath over the district. Then the last note lands.", up(2, { power = 1.5, stun = 1.4 }) },
+	{ "the_last_note", "The Last Note", "G", 5, "cataclysm", "The choir holds its breath over the district. Then the last note lands.", up(2, { power = 1, stun = 1.4 }) },
 })
 
 return { groups = groups, sets = sets }
