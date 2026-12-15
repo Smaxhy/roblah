@@ -178,7 +178,8 @@ for _, id in ids do
 	end
 	table.sort(keys)
 	local k = (info and info.kind or "?") .. "|" .. table.concat(keys, ",")
-	local who = string.match(id, "^tb_(.+)_%a$") or id
+	-- (a place's boss and a world-story boss are one look at every rank)
+	local who = string.match(id, "^tb_(.+)_%a$") or string.match(id, "^(ws_.+)_%a$") or id
 	if own[k] and own[k] ~= who then
 		table.insert(ownDups, own[k] .. " = " .. who)
 	end

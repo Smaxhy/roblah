@@ -356,6 +356,23 @@ do
 	check(string.find(view, "(non-canon)", 1, true) ~= nil, "on the kept world line after the war year, an arc card says (non-canon)", view)
 end
 
+-- (every world-story boss stands up in its walked Gate as a real monster, at its size: BossScenes;
+-- its own look is BossLooks.WORLD_STORY, checked in tests/unique_models_check)
+do
+	local BossScenes = Loader.require(ctx.root.Games.BitLeveling.BossScenes)
+	local noScene, n = {}, 0
+	for id, b in pack.bosses do
+		if string.sub(id, 1, 3) == "ws_" and type(b) == "table" and b.kind ~= "halls" and b.kind ~= "break" then
+			n += 1
+			local sc = BossScenes.bosses[id]
+			if not (sc and type(sc.kind) == "string" and type(sc.scale) == "number" and sc.scale > 0.3 and sc.rank) then
+				table.insert(noScene, id)
+			end
+		end
+	end
+	check(n >= 72 and #noScene == 0, string.format("all %d world-story bosses stand up in their walked Gates (a monster, a size, a place)", n), list(noScene))
+end
+
 -- ══ 3. CATASTROPHES AND CALLS FROM ABROAD ═══════════════════════════════════
 print("== 3. catastrophes at home, and calls from abroad")
 do

@@ -248,6 +248,31 @@ do
 	end
 end
 
+-- ── the world's story bosses (Bosses_World.luau ws_<id>_<e..s>) ─────────────────────────────
+-- Each is fought in the walked Gate its card sends you to (WorldStoryDungeons.luau: the island's
+-- beach and hive, the Old Crowns' fronts, the five places abroad; a Dungeon Break's keeper under
+-- the wrecked district), and stands there as that place's own boss stands, at every rank.
+BossScenes.WORLD_PLACE = {
+	isle_knight = "coral", isle_queen = "hive", herald = "warcamp", tide = "drowned", stone = "quarry", thorn = "thornmaze",
+	far_ash = "caldera", far_flood = "subway", far_frost = "crevasse", far_sand = "saltflat", far_silent = "graveyard",
+	["break"] = "subway",
+}
+do
+	local Types = require(script.Parent:WaitForChild("DungeonTypes"))
+	for id, place in BossScenes.WORLD_PLACE do
+		local t = Types.byId[place]
+		local tb = t and t.boss
+		if tb and HEIGHT[tb.kind] then
+			for r, l in { "e", "d", "c", "b", "a", "s" } do
+				BossScenes.bosses["ws_" .. id .. "_" .. l] = {
+					kind = tb.kind, tall = tb.tall, scale = math.floor(tb.tall / HEIGHT[tb.kind] * 1000 + 0.5) / 1000, rank = r, theme = place,
+					hover = tb.hover, entrance = if tb.hover then "drop" else "stride", dais = 1.2, moves = {},
+				}
+			end
+		end
+	end
+end
+
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
 -- title, an everyday cavern, a monster of that rank
 local RANK_KIND = { "hobgoblin", "troll", "orc_warchief", "ogre", "stone_golem", "colossus" }
