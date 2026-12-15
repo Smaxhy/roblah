@@ -531,6 +531,12 @@ function View.view(self: any, life: any): any
 	local natureDef = natureId and pack.stats.natures[natureId]
 	v.nature = if natureDef then { stat = natureId, name = natureDef.name, desc = natureDef.desc } else nil
 	v.death = life.death
+	-- (BitLeveling) the life's mystery thread, and the NEXT GOAL: one clear thing to do, and why
+	-- (Games/BitLeveling/Opening.luau; the server adds what only the account's record knows)
+	if pack.opening then
+		v.opening = pack.opening.view(self, life)
+		v.nextGoal = pack.opening.nextGoal(self, life, nil)
+	end
 	if not life.alive then
 		v.heirs = {}
 		for _, rel in self:heirs(life) do

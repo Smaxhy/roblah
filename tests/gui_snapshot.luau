@@ -303,7 +303,12 @@ local STEPS = {
 				h.press("BeBorn") -- the birth states were skipped
 			end
 			h.waitFor(function()
-				return h.state.life ~= nil and h.state.life.alive and h.has("TutorialCard")
+				return h.state.life ~= nil and h.state.life.alive
+			end, 20, "no life after the birth")
+			-- (the opening card comes first: the tour waits for a clear screen)
+			h.clearPending()
+			h.waitFor(function()
+				return h.has("TutorialCard")
 			end, 20, "no tour card after the life started")
 		end,
 	},

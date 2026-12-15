@@ -76,6 +76,11 @@ function Goals.open(ctx, layer: Instance)
         ctx.actions.openLife("Quests")
     end})
     quests.Parent=content
+	-- (the opening) NEXT GOAL, today's goals, the mystery, and what the last life handed down
+	local okPanel, Panel = pcall(require, script.Parent:FindFirstChild("OpeningPanel") :: any)
+	if okPanel and Panel then
+		pcall(Panel.goals, ctx, content, nextOrder)
+	end
 	-- ── the part of life you're in ──
 	local phase = life.phase
 	if phase then

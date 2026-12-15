@@ -877,6 +877,11 @@ function Screens.death(ctx, parent: Instance)
 		if Theme.isHunter() then
 			Screens.fateCard(ctx, scroll, lantern, life)
 		end
+		-- (the opening) the story this life left open, and what the next life gets
+		local okPanel, Panel = pcall(require, script.Parent:FindFirstChild("OpeningPanel") :: any)
+		if okPanel and Panel then
+			pcall(Panel.death, ctx, scroll, life, 3)
+		end
 		local card = new("Frame", {
 			BackgroundColor3 = C.paper,
 			BorderSizePixel = 0,

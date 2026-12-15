@@ -18,6 +18,8 @@ local Tip = require(script.Parent.Tip)
 local Layout = require(script.Parent.Layout)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
+-- (the opening) NEXT GOAL: one clear thing to do now, and why (UI/NextGoal.luau)
+local NextGoalUi = require(script.Parent.NextGoal)
 -- (the Hunter style) a phone's file card: the name, the age, the class (and a row of chips when
 -- there are any)
 local HEAD_H = 108
@@ -470,6 +472,7 @@ function Hud.build(ctx, parent)
 	end
 
 	self:buildStoryStrip(ctx, root)
+	NextGoalUi.build(self, ctx, root)
 
 	-- ── companions: linked friends you're living alongside ──
 	local companions = Kit.panel({
@@ -2067,6 +2070,8 @@ function Hud:setLife(life)
 		self.storyStrip.Visible = showStory
 		self:layout()
 	end
+	-- NEXT GOAL: one clear thing to do now (a life that's over has none here)
+	NextGoalUi.set(self, if life.alive then life.nextGoal else nil)
 
 	self.actionsBadge.Text = tostring(life.actionsLeft)
 	self.actionsBadge.Visible = life.actionsLeft > 0
@@ -2248,6 +2253,10 @@ end
 function Hud:layout()
 	local headerH, navH = self.headerH or 112, self.navH or 34
 	local top = if self.full then 0 elseif self.wide then headerH + 8 else headerH + navH + 16
+	if self.goalStrip and self.goalStrip.Visible then
+		self.goalStrip.Position = UDim2.new(0, 0, 0, top)
+		top += NextGoalUi.HEIGHT + 6
+	end
 	if self.storyStrip and self.storyStrip.Visible then
 		self.storyStrip.Position = UDim2.new(0, 0, 0, top)
 		top += 64

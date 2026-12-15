@@ -397,6 +397,8 @@ function App.start()
 	state.info = hello.info
 	ctx.info = hello.info
 	state.meta = hello.meta
+	-- (the opening) today's three goals (server/Opening)
+	state.dailyGoals = hello.dailyGoals
 	-- (the skill sky's first-look hint, once: client/UI/ProgressionPanel reads it off the player)
 	pcall(function()
 		local flags = hello.meta and hello.meta.flags
@@ -875,6 +877,8 @@ function App.start()
 		expedition = { title = Theme.word("Expedition", "Expedition") .. " complete", color = C.strange },
 		purchase = { title = "Unlocked", color = Color3.fromRGB(255, 214, 120) },
 		quest = { title = "Quest", color = C.strange },
+		-- (the opening) a first step done, and its small reward (Games/BitLeveling/Opening)
+		goal = { title = "Goal done", color = Color3.fromRGB(255, 206, 110) },
 	}
 	local function moment()
 		-- celebrations keep the music as it is (it used to switch to a hero track); a sound instead
@@ -884,7 +888,7 @@ function App.start()
 		for _, e in entries or {} do
 			local c = e.celebrate and CELEBRATIONS[e.celebrate]
 			if c then
-				Celebrate.banner(ctx, toastColumn, { title = c.title, sub = e.text, color = c.color })
+				Celebrate.banner(ctx, toastColumn, { title = c.title, sub = e.banner or e.text, color = c.color })
 				moment()
 			elseif e.kind == "gift" then
 				Celebrate.banner(ctx, toastColumn, { title = e.title or "Your gift wakes", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
@@ -1334,6 +1338,13 @@ function App.start()
 		if res.meta then
 			state.meta = res.meta
 			side:setMeta(state.meta)
+		end
+		-- (the opening) today's goals, and a banner for each one just done (server/Opening)
+		if res.dailyGoals then
+			state.dailyGoals = res.dailyGoals
+		end
+		for _, d in res.dailyDone or {} do
+			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255) })
 		end
 		if res.unlocked and Theme.isHunter() then
 			pcall(unlockedMoment, res.unlocked)
@@ -3133,6 +3144,15 @@ function App.start()
 			end,
 			title = "This is you",
 			text = if hunterTour then "Your name, your class and your stats. Stats grow as you live." else "Your name, your age, your money and your stats. Stats grow as you live.",
+		},
+		-- (the opening) NEXT GOAL: what to do now, and why (UI/NextGoal)
+		{
+			target = function()
+				local strip = hud.goalStrip
+				return if strip and strip.Visible then strip else hud.header
+			end,
+			title = "Your next goal",
+			text = "This line always says what to do next, and why. Tap it for today's goals.",
 		},
 		{ target = function() return hud.ageButton end, title = "Live a year", text = "Press +1 YEAR to live a year. Things happen, and some ask you to choose." },
 		{

@@ -831,12 +831,29 @@ local STATES = {
 		end,
 	},
 	{
+		name = "opening",
+		note = "Right after the birth: the opening card (the day the Gates opened, the family's tie to it, the life's mystery) over the NEXT GOAL strip.",
+		run = function(h)
+			h.waitFor(function()
+				return h.state.life ~= nil and h.state.life.alive
+			end, 30, "no life after the birth")
+			if States.pack == "BitLeveling" then
+				h.waitFor(function()
+					return h.state.life.pending ~= nil and h.has("Choice")
+				end, 30, "the opening card didn't open")
+			end
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "tutorial",
 		note = "The first life's short tour: step 1, a callout sized to its words, pointing at what it names, SKIP and NEXT.",
 		run = function(h)
 			h.waitFor(function()
 				return h.state.life ~= nil and h.state.life.alive
 			end, 30, "no life after the birth")
+			-- (the opening card comes first: the tour waits for a clear screen)
+			h.clearPending()
 			h.waitFor(function()
 				return h.has("TutorialCard")
 			end, 30, "the tour didn't start")

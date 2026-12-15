@@ -66,6 +66,8 @@ local TEMPLATE = {
 	recentEvents = {}, -- what the last few lives met: those events are much rarer in the next
 	difficulty = nil, -- the difficulty last picked (the start screen remembers it)
 	flags = {}, -- seenIntro, tutorialDone
+	-- dailyGoals = nil (today's three goals: Games/BitLeveling/DailyGoals, server/Opening)
+	-- opening = nil (what the last life handed down to the next: Games/BitLeveling/Opening)
 	-- life = nil (the current life lives here once started)
 }
 
@@ -1837,6 +1839,9 @@ end
 	install("party", function() require(script.HunterParty).install(S) end)
 	-- (BitLeveling) the Hunter's Journey: the Journal and the Legacy book (server/HunterJourney)
 	install("journey", function() require(script.HunterJourney).install(S) end)
+	-- (BitLeveling) the opening: NEXT GOAL with the account's skill tree in it, and the daily
+	-- goals (server/Opening)
+	install("opening", function() require(script.Opening).install(S) end)
 	-- (Studio) the server's half of the health block: what started, what didn't (client/HealthChecks)
 	function handlers.health(_player, _session)
 		if not Health.studio() then

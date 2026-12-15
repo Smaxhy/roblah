@@ -1,0 +1,135 @@
+--[[
+	NEXT GOAL: one clear thing to do now, and why, on the life screen (BitLeveling).
+	The words come with the life (Engine/View: life.nextGoal, from Games/BitLeveling/Opening.luau,
+	and the server's own look at the account's skill tree): { id, text, why, progress?, reward? }.
+		NextGoal.build(hud, ctx, root) -> the strip (Hud:layout places it, under the file card)
+		NextGoal.set(hud, goal)         new words; a new goal pulses once; nil hides it
+	Tap it for the Goals sheet: today's goals, the mystery, what the last life handed down.
+]]
+
+local Theme = require(script.Parent.Theme)
+local Kit = require(script.Parent.Kit)
+
+local C, F = Theme.colors, Theme.fonts
+local new = Kit.new
+
+local NextGoal = {}
+NextGoal.HEIGHT = 50
+
+local GOLD = Color3.fromRGB(255, 206, 110)
+
+function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
+	local strip = new("TextButton", {
+		Name = "NextGoal",
+		AutoButtonColor = false,
+		BackgroundColor3 = C.panelLo,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, NextGoal.HEIGHT),
+		Text = "",
+		Visible = false,
+		ClipsDescendants = true,
+		Parent = root,
+	}, { Kit.corner(3) })
+	Kit.stroke(GOLD, 1, 0.55).Parent = strip
+	new("Frame", { Name = "Bar", BackgroundColor3 = GOLD, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, 0), Parent = strip })
+	new("TextLabel", {
+		Name = "Kicker",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 6),
+		Size = UDim2.new(1, -120, 0, 14),
+		Text = "NEXT GOAL",
+		FontFace = F.display,
+		TextSize = 12,
+		TextColor3 = GOLD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = strip,
+	})
+	new("TextLabel", {
+		Name = "Goal",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(92, 4),
+		Size = UDim2.new(1, -196, 0, 18),
+		Text = "",
+		FontFace = F.uiBold or F.display,
+		TextSize = 14,
+		TextColor3 = C.text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = strip,
+	})
+	new("TextLabel", {
+		Name = "Why",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 23),
+		Size = UDim2.new(1, -28, 0, 18),
+		Text = "",
+		FontFace = F.ui,
+		TextSize = 12,
+		TextColor3 = C.sub,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = strip,
+	})
+	new("TextLabel", {
+		Name = "Reward",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 5),
+		Size = UDim2.new(0, 96, 0, 16),
+		Text = "",
+		FontFace = F.displayMed or F.display,
+		TextSize = 12,
+		TextColor3 = C.good or GOLD,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = strip,
+	})
+	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -4, 0, 3), Visible = false, Parent = strip })
+	new("Frame", { Name = "Fill", BackgroundColor3 = GOLD, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), Parent = track })
+	strip.Activated:Connect(function()
+		if ctx.actions and ctx.actions.openGoals then
+			ctx.actions.openGoals()
+		end
+	end)
+	hud.goalStrip = strip
+	return strip
+end
+
+function NextGoal.set(hud: any, goal: any)
+	local strip = hud.goalStrip
+	if not strip then
+		return
+	end
+	local show = type(goal) == "table" and type(goal.text) == "string" and goal.text ~= ""
+	if strip.Visible ~= show then
+		strip.Visible = show
+		if hud.layout then
+			hud:layout()
+		end
+	end
+	if not show then
+		return
+	end
+	local label = strip:FindFirstChild("Goal") :: TextLabel
+	local why = strip:FindFirstChild("Why") :: TextLabel
+	local reward = strip:FindFirstChild("Reward") :: TextLabel
+	local track = strip:FindFirstChild("Track") :: Frame
+	label.Text = goal.text
+	why.Text = goal.why or ""
+	reward.Text = if type(goal.reward) == "string" then "REWARD " .. goal.reward else ""
+	label.Size = UDim2.new(1, if reward.Text ~= "" then -196 else -100, 0, 18)
+	if type(goal.progress) == "number" then
+		track.Visible = true
+		Kit.tween(track:FindFirstChild("Fill") :: Frame, 0.3, { Size = UDim2.new(math.clamp(goal.progress, 0, 1), 0, 1, 0) })
+	else
+		track.Visible = false
+	end
+	-- a new goal: one pulse, so the eye finds it
+	local key = tostring(goal.id) .. "|" .. goal.text
+	if hud.goalKey ~= nil and hud.goalKey ~= key then
+		strip.BackgroundColor3 = GOLD:Lerp(C.panelLo, 0.55)
+		Kit.tween(strip, 0.8, { BackgroundColor3 = C.panelLo })
+	end
+	hud.goalKey = key
+end
+
+return NextGoal

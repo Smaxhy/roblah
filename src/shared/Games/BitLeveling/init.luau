@@ -32,6 +32,9 @@ require(script:WaitForChild("Variety")).install(pack)
 -- (a life's story) the question a life is about, the arc each act deals it, and the epilogue
 -- (Story.luau, Events/Arc_Kit.luau)
 require(script:WaitForChild("Story")).install(pack)
+-- (the opening) the day the Gates opened and the family's tie to it, a mystery thread per life,
+-- the NEXT GOAL, and what one life hands the next (Opening.luau, Events/Opening_Threads.luau)
+require(script:WaitForChild("Opening")).install(pack)
 -- (the world's story) the big arcs a life can choose to be in (Saltwind Island, the Old Crowns),
 -- calls from abroad, people who ask you along on raids, family, the news, and the server's own
 -- world events and chronicle (WorldStory.luau, Events/WS_*.luau)

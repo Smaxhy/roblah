@@ -3035,6 +3035,10 @@ function Sim:checkAmbitions(life, report)
 	if self.pack.journey then
 		self.pack.journey.check(self, life, report)
 	end
+	-- (BitLeveling) the first steps' small rewards, and a payoff's keepsake (Games/BitLeveling/Opening)
+	if self.pack.opening and self.pack.opening.check then
+		self.pack.opening.check(self, life, report)
+	end
 	if not life.alive or not self.pack.ambitions then
 		return
 	end
@@ -5317,6 +5321,8 @@ function Sim:ageUp(life: any, examOnly: boolean?)
    if life.scheduled[i].age<=12 then table.remove(life.scheduled,i) end
   end
   HunterWorld.awakening(self,life,HunterWorld.config(pack))
+  -- (the opening) the thread's Rank Day beat comes with the rank card (Games/BitLeveling/Opening)
+  if pack.opening and pack.opening.rankDay then pack.opening.rankDay(self,life,report) end
   self:push(life,report,{kind="system",text="Your exam is ready. Collect your licence, then open Hunter Hub to enter the city."})
   self:advance(life,report)
   return report
