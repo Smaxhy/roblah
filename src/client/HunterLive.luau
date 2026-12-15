@@ -1977,7 +1977,9 @@ function HunterLive.start(opts: any?)
 			local broot = boss and (boss :: any).PrimaryPart
 			-- (sfx) its own roar, a boom and the floor's answer (WorldSfx.boss, by its kind)
 			if broot and WorldSfx then
-				pcall(WorldSfx.boss, "phase", broot, { voice = (boss :: any):GetAttribute("Kind"), rank = (boss :: any):GetAttribute("Rank"), far = 400 })
+				-- (a world boss in its own body speaks in its own voice: WorldSfx.BOSS_OF)
+				local who = (boss :: any):GetAttribute("Colossus") or (boss :: any):GetAttribute("Kind")
+				pcall(WorldSfx.boss, "phase", broot, { voice = who, rank = (boss :: any):GetAttribute("Rank"), far = 400 })
 			end
 			if broot then
 				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3)

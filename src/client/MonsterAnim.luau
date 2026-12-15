@@ -78,6 +78,18 @@ local function cfx(): any
 	return CFx or nil
 end
 
+-- (a world boss in its own body, Hunter/Colossi, is moved by client/ColossusAnim)
+local CAnim: any = nil
+local function colossusAnim(): any
+	if CAnim == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("ColossusAnim") :: any)
+		end)
+		CAnim = if ok and mod then mod else false
+	end
+	return CAnim or nil
+end
+
 local FAR, NEAR = 260, 110
 local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -1595,7 +1607,12 @@ function MonsterAnim.start(folderName: string?)
 		local eye = cam and cam.CFrame.Position or Vector3.zero
 		local t = os.clock()
 		for _, model in (folder :: Instance):GetChildren() do
-			if model:IsA("Model") and model:GetAttribute("Gait") then
+			if model:IsA("Model") and model:GetAttribute("Colossus") then
+				local CA = colossusAnim()
+				if CA then
+					pcall(CA.drive, model, dt, t, eye)
+				end
+			elseif model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
 				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
 				if r and r.look ~= model:GetAttribute("BossLook") then
