@@ -730,7 +730,7 @@ do
 	end
 	info(string.format("ws_life stories open to a 13-year-old: %d, to a 34-year-old Hunter: %d", teen, adult))
 	check(teen >= 4 and adult >= 6, "a child and a grown Hunter both have several open")
-	-- the case: digging in brings the ledger a year later, and the ending has consequences
+	-- the case: digging in brings the broker's secret book a year later, and the ending has consequences
 	local cl = hunter(7700, 3, 30, 8)
 	play(cl, "ws_life_case_1", 1)
 	local nextOne = false
@@ -739,7 +739,7 @@ do
 			nextOne = true
 		end
 	end
-	check(nextOne and cl.flags.ws_case_open, "digging into the missing porters brings the broker's ledger a year on")
+	check(nextOne and cl.flags.ws_case_open, "digging into the missing porters brings the broker's secret book a year on")
 	play(cl, "ws_life_case_2", 2)
 	check(cl.flags.ws_bribed and not cl.flags.ws_case_closed, "and taking his money is remembered")
 end

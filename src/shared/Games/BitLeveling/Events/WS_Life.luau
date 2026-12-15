@@ -10,7 +10,7 @@
 		mentors        the old Hunter on the bench, {mentor}'s last lesson
 		work           the headhunter, the promotion fight
 		scandals       the video, the fake rank papers
-		a case         the missing porters -> the broker's ledger (a year later)
+		a case         the missing porters -> the broker's secret book (a year later)
 		politics       the council seat, the Gate fence protest
 ]]
 
@@ -149,11 +149,11 @@ return {
 	},
 	{
 		id = "ws_life_promotion", title = "The Promotion Fight", weight = 2, once = true, tags = { "people" }, art = "office",
-		text = "There's one promotion, and two names on the list: yours, and a colleague who has been there longer and has a new baby at home.",
+		text = "There's one promotion, and two names on the list: yours, and someone at work who has been there longer and has a new baby at home.",
 		when = { minAge = 24, maxAge = 60, anyCareer = true },
 		choices = {
 			{ label = "Go for it", clash = K.check("intelligence", 2, 6, 3, "the boss's meeting"),
-				win = { money = { 3, 9 }, intelligence = 1, log = "You got it. Your colleague congratulated you. You brought them coffee every day for a month." },
+				win = { money = { 3, 9 }, intelligence = 1, log = "You got it. They shook your hand and said well done. You brought them coffee every day for a month." },
 				lose = { sanity = -2, log = "They got it. It was probably right. You'll get the next one." } },
 			{ label = "Step aside for them", result = { charisma = 3, willpower = 1, log = "They named the baby's teddy after you. That's worth something." } },
 		},
@@ -193,12 +193,12 @@ return {
 		},
 	},
 	{
-		id = "ws_life_case_2", title = "The Broker's Ledger", weight = 0, once = true, tags = { "people" }, art = "hunter_market",
-		text = "A year of asking questions, and you've found it: the broker's second ledger. The porters saw him cheat the guilds, and he made sure they'd never tell. It's all in there. Then the broker finds out you have it, and offers you a great deal of money.",
+		id = "ws_life_case_2", title = "The Broker's Secret Book", weight = 0, once = true, tags = { "people" }, art = "hunter_market",
+		text = "A year of asking questions, and you've found it: the broker's secret notebook. The porters saw him cheat the guilds, and he made sure they'd never tell. It's all in there. Then the broker finds out you have it, and offers you a great deal of money.",
 		when = { minAge = 18, flags = { "ws_case_open" } },
 		choices = {
 			{ label = "Take it to the police", clash = K.check("willpower", 2, 6, 3, "a frightened broker"),
-				win = { willpower = 3, charisma = 2, setFlags = { "ws_case_closed" }, log = "He was arrested at breakfast. The three mothers came to court together, and held hands when the verdict was read." },
+				win = { willpower = 3, charisma = 2, setFlags = { "ws_case_closed" }, log = "He was arrested at breakfast. The three mothers came to court together, and held hands when the judge spoke." },
 				lose = { vitality = { -10, -3 }, setFlags = { "ws_case_closed" }, log = "His men caught you on the way. You got there anyway, bleeding. It held up in court.", cause = "Killed carrying evidence to the police" } },
 			{ label = "Take the money", result = { money = { 10, 30 }, sanity = -12, setFlags = { "ws_bribed" }, log = "You took it. You can't look at a porter any more." } },
 		},
