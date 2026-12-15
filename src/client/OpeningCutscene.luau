@@ -656,6 +656,14 @@ function OpeningCutscene.play()
 		if type(m) ~= "table" or m.enabled == false then
 			return
 		end
+		-- (the loading screen already started it, quietly: carried on, not started again)
+		local early = game:GetService("SoundService"):FindFirstChild("OpeningMusic")
+		if early and early:IsA("Sound") and early:GetAttribute("Early") then
+			early:SetAttribute("Early", nil)
+			tween(early, 2.5, { Volume = (m.volume or 0.35) * 1.4 })
+			music = early
+			return
+		end
 		local list = m.moods and m.moods[(m.places and m.places.opening) or "hero"]
 		if type(list) ~= "table" or #list == 0 then
 			return

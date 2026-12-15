@@ -558,6 +558,28 @@ end
 
 local STATES = {
 	{
+		name = "loading",
+		note = "The loading screen at the very start (client/UI/LoadingScreen): one Gate on a night street, BITLEVELING, the bar, a tip.",
+		pack = "BitLeveling",
+		settle = 0,
+		run = function(h)
+			local LS = h.ui("LoadingScreen")
+			local ls = LS.show(h.gui, { narrow = h.device.name == "phone" })
+			States.loadingScreen = ls
+			ls.set(0.62, "Dressing the Hunters")
+			ls.offerStart(function() end)
+			h.wait(1.6)
+			h.assert(h.has("BitLevelingLoading") and h.has("Fill") and h.has("StartNow"), "no loading screen")
+		end,
+		after = function(h)
+			local ls = States.loadingScreen
+			States.loadingScreen = nil
+			if ls then
+				ls.destroy()
+			end
+		end,
+	},
+	{
 		name = "title",
 		note = "The title: the Gate behind six Hunters, BITLEVELING, PLAY.",
 		pack = "BitLeveling",
