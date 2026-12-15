@@ -3155,6 +3155,14 @@ function HunterLive.install(S)
 				fell = function(...)
 					return fell(...)
 				end,
+				-- (something the long game counts happened in a Gate: an enchanted or a raid boss put
+				-- down, a Double Dungeon's floor boss, a Hunter helped up)
+				progCount = function(player: Player, key: string, n: number?)
+					local session = S.sessions[player]
+					if Prog and Prog.count and session then
+						pcall(Prog.count, player, session, key, n)
+					end
+				end,
 				-- (a Gate cleared, pulled out of or lost: the long game's XP)
 				onFinish = function(inst: any, outcome: string)
 					if Prog then

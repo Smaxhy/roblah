@@ -43,7 +43,15 @@ WorldBoss.ROSTER = {
 	{ id = "cinderjaw", kind = "magma_golem", scale = 3, name = "Cinderjaw", title = "the Cinder Colossus", status = "burn", lines = { "Its cracks pour out heat.", "The street under it starts to glow." } },
 	{ id = "ashmaw", kind = "dragonkin", scale = 2.2, name = "Ashmaw", title = "the Ember Wyrm", status = "burn", lines = { "It spreads its wings over the rooftops.", "Embers rain down on the whole block." } },
 	{ id = "hollowcoil", kind = "sand_wyrm", scale = 3, name = "Hollowcoil", title = "the Wyrm Under the Street", status = "stun", lines = { "It coils through the broken road.", "The street buckles in waves around it." } },
+	-- (the high levels: new colossi, and RAID world bosses, too strong to face alone: a lone
+	-- Hunter's blows bite much less, RAID_TAKE, so it takes the city together)
+	{ id = "stormcrown", kind = "storm_wyvern", scale = 3.2, name = "Stormcrown", title = "the Thunder Wyvern", status = "stun", raid = true, lines = { "Lightning crawls down its wings.", "The sky over the block goes black." } },
+	{ id = "winterjarl", kind = "frost_giant_jarl", scale = 1.7, name = "Winterjarl", title = "the Giant King of the North", status = "chill", raid = true, lines = { "Snow falls on the street in the middle of summer.", "Its axe splits the road in two." } },
+	{ id = "deepcoil", kind = "abyss_serpent", scale = 2.8, name = "Deepcoil", title = "the Serpent of the River", status = "poison", raid = true, lines = { "River water pours up out of the drains.", "It coils round a whole building." } },
+	{ id = "oldmarrow", kind = "bone_drake", scale = 2.6, name = "Old Marrow", title = "the Bone Drake", status = "weaken", lines = { "The wind howls through its empty ribs.", "Grey fire drips from its jaws." } },
 }
+-- a RAID world boss: what a blow bites by how many Hunters are fighting it (1, 2, 3, 4 or more)
+WorldBoss.RAID_TAKE = { 0.35, 0.55, 0.75, 1 }
 
 -- its blows: the shape on the floor, how long it shows, and what share of the Health of the
 -- Hunter it lands on it takes (before their guard and toughness)
@@ -469,12 +477,24 @@ function WorldBoss.kind(E: any, L: any): any
 			boss = true, worldBoss = true, cool = 0, busyUntil = math.huge, home = ev.home,
 			def = { name = pick.name, family = def.family, size = size, dmg = RANK_DMG[ev.rank], speed = cfg.speed or 9, reach = 5 + size * 2, aggro = 200, sp = {}, beh = "brute", cd = 2, range = 0 },
 		}
+		-- (a RAID world boss: too strong to face alone; the more Hunters near, the more a blow bites)
+		if pick.raid then
+			ev.raid = true
+			ev.proxy.raidBoss = true
+			ev.proxy.guard = function(_m: any, amount: number): (number, boolean?)
+				local n = #E.near(ev.home, 160)
+				return amount * WorldBoss.RAID_TAKE[math.clamp(n, 1, #WorldBoss.RAID_TAKE)], nil
+			end
+		end
 		-- the cutscene: everyone in the city
 		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
 		-- (the model carries Boss and the kit's Kind, so the camera frames it; scale for when it can't)
 		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
 		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
+		if pick.raid then
+			ev.startText ..= " It's a RAID boss: too strong to face alone."
+		end
 	end
 
 	-- ── BOSS MOMENTS (server/HunterLive/BossGames): each new phase, the Hunters round it play one ──

@@ -168,6 +168,53 @@ local BOSSES = {
 		barks = { start = { "*a voice from inside empty armour*" }, hurt = { "*a hollow ringing*" }, phase = { "*the crown burns*" } },
 	},
 
+	-- ══ the high levels' new bosses (ORIGINAL): an A-rank Gate's and two S-rank Gates', none a
+	-- canon individual. In the walked Gate they come with more phases, adds at each, a signature
+	-- blow, an enrage, and sometimes ENCHANTED or as a RAID BOSS (server/HunterLive/Dungeon).
+	stormwing_lord = {
+		name = "Vhorask the Stormwing", title = "Boss of an A-rank Gate", enemy = "gate_a",
+		hp = 680, coins = 4, base = 29, coinPower = 8, temper = "quick",
+		cause = "Struck down by Vhorask the Stormwing",
+		moves = {
+			{ id = "dive", name = "Thunder Dive", text = "folds its wings and drops out of the storm", power = 31, weight = 10, heavy = true, status = "tremor" },
+			{ id = "storm", name = "Storm Wing", text = "beats its wings, and lightning rakes the whole room", power = 17, weight = 6, target = "all", status = "burn" },
+		},
+		phases = {
+			{ at = 0.6, line = "The clouds under the roof turn black. Vhorask is calling the storm in.", base = 5, power = 5 },
+			{ at = 0.25, line = "Every feather crackles. It stops waiting for you to come to it.", base = 6, power = 6, moves = { { id = "skyfall", name = "Skyfall", text = "brings the whole storm down at once", power = 24, weight = 9, target = "all", status = "tremor" } } },
+		},
+		barks = { start = { "*a shriek like tearing metal*" }, hurt = { "*a crackle of sparks*" }, phase = { "*the storm answers*" } },
+	},
+	last_furnace = {
+		name = "The Last Furnace", title = "Boss of an S-rank Gate", enemy = "gate_s",
+		hp = 1150, coins = 4, base = 56, coinPower = 11, temper = "brute",
+		cause = "Burned away by the Last Furnace",
+		moves = {
+			{ id = "fist", name = "Molten Fist", text = "swings an arm of white-hot stone", power = 45, weight = 10, heavy = true, status = "burn" },
+			{ id = "flare", name = "Solar Flare", text = "flares so bright the room turns white", power = 26, weight = 6, target = "all", status = "burn" },
+			{ id = "slag", name = "Slag Rain", text = "showers the room in drops of molten rock", power = 19, weight = 5, target = "all", status = "burn" },
+		},
+		phases = {
+			{ at = 0.6, line = "The fire in its chest climbs from orange to white.", base = 6, power = 6 },
+			{ at = 0.3, line = "The floor starts to glow. Everything it touches is melting.", base = 8, power = 8, moves = { { id = "meltdown", name = "Meltdown", text = "opens its chest, and the furnace pours out", power = 34, weight = 9, target = "all", status = "burn" } } },
+		},
+		barks = { start = { "*a roar like a blast furnace opening*" }, hurt = { "*hissing steam*" }, phase = { "*it burns hotter*" } },
+	},
+	labyrinth_lord = {
+		name = "Graveth, Lord of the Labyrinth", title = "Boss of an S-rank Gate", enemy = "gate_s",
+		hp = 1100, coins = 4, base = 55, coinPower = 11, temper = "brute",
+		cause = "Trampled by Graveth in the heart of the labyrinth",
+		moves = {
+			{ id = "axe", name = "Great Axe", text = "swings an axe as tall as a door", power = 46, weight = 10, heavy = true, status = "rupture" },
+			{ id = "charge", name = "Horn Charge", text = "lowers its horns and charges the whole party", power = 24, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.55, line = "The walls of the labyrinth begin to move. Graveth knows every turn.", base = 6, power = 6 },
+			{ at = 0.25, line = "It throws the axe aside and fights with its horns and fists.", base = 8, power = 8, moves = { { id = "stampede", name = "Stampede", text = "charges back and forth until the room is rubble", power = 33, weight = 9, target = "all", status = "tremor" } } },
+		},
+		barks = { start = { "*a bellow that shakes the walls*" }, hurt = { "*a snort of rage*" }, phase = { "*the walls move*" } },
+	},
+
 	-- ══ the bestiary's family bosses (ORIGINAL bosses of canon-type and original families;
 	-- Hunter/Bestiary). Tuned on the ones above: the same base, coins and health for their rank.
 	-- None is a canon individual: the ice elf warchief is not the Red Gate's boss, the hive

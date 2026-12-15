@@ -2752,6 +2752,10 @@ function DungeonBuilder.plan(info: any): { any }
 	end
 	-- the mid-bosses (B and up): half way, or a third and two thirds of the way at S
 	local mids = if rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
+	-- (the Double Dungeon, at any rank: a WARDEN on each of its floors, besides its end boss)
+	if info.kind == "double" then
+		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }
+	end
 	for _, p in mids do
 		rooms[math.clamp(p, 2, n)].mid = true
 	end

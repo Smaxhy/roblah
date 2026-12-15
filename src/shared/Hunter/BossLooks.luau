@@ -296,6 +296,10 @@ local BOSS = {
 	frost_jarl = { pal = { c = rgb(140, 180, 220), a = rgb(230, 236, 244), e = rgb(140, 230, 255) }, "horns.great", "shards.ice@shoulderR", "shards.ice@shoulderL" },
 	lich_archivist = { pal = { c = rgb(40, 40, 60), a = rgb(120, 220, 255), e = rgb(120, 220, 255) }, "spectacles", "pack.scrolls" },
 	demon_noble = { pal = { c = rgb(100, 20, 30), a = rgb(255, 200, 90), e = rgb(255, 200, 60) }, "wings.bat", "orbit.flames*4" },
+	-- (the high levels' new Gate bosses: Games/BitLeveling/Bosses)
+	stormwing_lord = { pal = { c = rgb(40, 50, 90), a = rgb(140, 180, 255), e = rgb(220, 235, 255) }, "crown.spiked", "halo.ring" },
+	last_furnace = { pal = { c = rgb(60, 20, 10), a = rgb(255, 150, 40), e = rgb(255, 230, 150) }, "crown.volcano", "orbit.rocks*5" },
+	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
 	hc_skrit = { pal = { c = rgb(180, 100, 60), a = rgb(120, 200, 255), e = rgb(150, 225, 255) }, "weapon.crystalpick", "shards.crystal@back" },
@@ -327,6 +331,15 @@ local WORLD = {
 		"horns.great", "spines.lava", "orbit.flames*5" },
 	hollowcoil = { kind = "sand_wyrm", name = "Hollowcoil", pal = { c = rgb(170, 140, 100), a = rgb(230, 210, 170), e = rgb(255, 150, 60) }, aura = "sand",
 		"spines.bone", "orbit.rocks*5" },
+	-- (the high levels' colossi: server/HunterLive/WorldBoss)
+	stormcrown = { kind = "storm_wyvern", name = "Stormcrown", pal = { c = rgb(60, 70, 110), a = rgb(150, 190, 255), e = rgb(230, 240, 255) }, aura = "sparks",
+		"crown.spiked", "spines.crystal", "halo.ring" },
+	winterjarl = { kind = "frost_giant_jarl", name = "Winterjarl", pal = { a = rgb(200, 230, 255), e = rgb(150, 230, 255) }, aura = "frost",
+		"crown.iron", "cape.fur", "beard.icicle" },
+	deepcoil = { kind = "abyss_serpent", name = "Deepcoil", pal = { c = rgb(20, 60, 80), a = rgb(60, 200, 190), e = rgb(160, 255, 230) }, aura = "bubbles",
+		"spines.coral", "orbit.bubbles*5" },
+	oldmarrow = { kind = "bone_drake", name = "Old Marrow", pal = { c = rgb(220, 214, 200), a = rgb(120, 120, 130), e = rgb(200, 255, 220) }, aura = "ash",
+		"crown.void", "chains", "orbit.void*3" },
 }
 BossLooks.PLACE, BossLooks.MID, BossLooks.BOSS, BossLooks.WORLD = PLACE, MID, BOSS, WORLD
 

@@ -147,6 +147,19 @@ BossScenes.bosses = {
 		kind = "demon_noble", tall = 25, scale = 1.56, rank = 6, theme = "throne", variant = "infernal", entrance = "stride", dais = 3.0, minion = "demon_soldier",
 		moves = { sword = { style = "slam", element = "fire" }, host = { style = "summon", minion = "demon_soldier" }, meteor = { style = "rain", element = "fire" } },
 	},
+	-- the high levels' new Gate bosses
+	stormwing_lord = {
+		kind = "storm_wyvern", tall = 21.6, scale = 1.9, rank = 5, theme = "ridge", entrance = "drop", hover = 6,
+		moves = { dive = { style = "dive", element = "lightning" }, storm = { style = "storm", element = "lightning" }, skyfall = { style = "rain", element = "lightning" } },
+	},
+	last_furnace = {
+		kind = "inferno_elemental", tall = 23.9, scale = 1.5, rank = 6, theme = "throne", variant = "infernal", entrance = "rise", dais = 2.0,
+		moves = { fist = { style = "slam", element = "fire" }, flare = { style = "nova", element = "fire" }, slag = { style = "rain", element = "fire" }, meltdown = { style = "collapse", element = "fire" } },
+	},
+	labyrinth_lord = {
+		kind = "minotaur_champion", tall = 24.3, scale = 1.3, rank = 6, theme = "ruin", entrance = "stride", dais = 1.5,
+		moves = { axe = { style = "slam", element = "earth" }, charge = { style = "sweep", element = "earth" }, stampede = { style = "collapse", element = "earth" } },
+	},
 	-- the Hunter's Chapters (Events/Chapter_*.luau): the same monster, size and place as the
 	-- chapter's own Gate (StoryDungeons.luau), for the fallback fight and the boss room's height
 	hc_brassjaw = {

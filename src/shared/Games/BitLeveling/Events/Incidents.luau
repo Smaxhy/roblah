@@ -55,8 +55,8 @@ local RAID_BOSS = {
 	{ "brood_mother", "bone_captain" },
 	{ "orc_warlord", "elf_huntmaster" },
 	{ "frost_bear", "forge_lord" },
-	{ "golem_lord", "ice_elf_warchief", "hive_matron" },
-	{ "dragonkin_tyrant", "frost_jarl", "lich_archivist", "demon_noble" },
+	{ "golem_lord", "ice_elf_warchief", "hive_matron", "stormwing_lord" },
+	{ "dragonkin_tyrant", "frost_jarl", "lich_archivist", "demon_noble", "last_furnace", "labyrinth_lord" },
 }
 local RED_BOSS = {
 	{ "bat_matriarch" },

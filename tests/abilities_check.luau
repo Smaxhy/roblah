@@ -2290,6 +2290,157 @@ do
 			check(life5.alive and life5.battle == nil and left5 == 0, "pulling out takes the party out with them (" .. left5 .. " left behind)")
 			end
 
+			-- 4b. the harder bosses (the user: "bosses much harder: more phases, telegraphed big
+			-- attacks, enrage, adds; some too strong to solo, some enchanted bosses that drop
+			-- rarer items"): an ENCHANTED RAID BOSS, forced, walked to and fought
+			do
+				local T = Loader.require(server.HunterLive.Dungeon).TUNING
+				local rising = true
+				for r = 2, 6 do
+					if T.BOSS_PHASES[r] < T.BOSS_PHASES[r - 1] then
+						rising = false
+					end
+				end
+				check(rising and T.BOSS_PHASES[1] >= 3 and T.BOSS_PHASES[6] >= 6 and T.BOSS_HP >= 12, string.format("a walked raid's boss has more phases (E %d .. S %d) and more Health (x%d)", T.BOSS_PHASES[1], T.BOSS_PHASES[6], T.BOSS_HP))
+				local life6 = raider(4249)
+				check(goIn(life6, "hw_raid_C"), "a raid can be gone into (the harder boss)")
+				local inst6 = D.of(serverPlayer)
+				inst6.forceEnchanted, inst6.forceRaidBoss = true, true
+				local ch6 = serverPlayer.Character
+				local hum6 = ch6:FindFirstChildOfClass("Humanoid")
+				local guard6 = 0
+				while not inst6.done and not (inst6.boss and not inst6.boss.mid) and guard6 < 900 do
+					guard6 += 1
+					hum6.Health = hum6.MaxHealth
+					local room = inst6.rooms[inst6.at]
+					if room.state == "wait" then
+						ch6:PivotTo(roblox.CFrame.new(room.layout.center + roblox.Vector3.new(0, 4, 0)))
+					elseif room.state == "active" then
+						for _, m in room.monsters do
+							if D.hpOf(m) > 0 and m.model.PrimaryPart and not m.boss then
+								m.hum.Health = 0
+							end
+						end
+					end
+					step(1)
+				end
+				local boss = inst6.boss
+				check(boss ~= nil and not boss.mid and boss.enchanted and boss.raidBoss and string.sub(boss.name, 1, 10) == "Enchanted " and boss.m.model:GetAttribute("Enchanted") == true, "an ENCHANTED boss: it glows, and says so (" .. tostring(boss and boss.name) .. ")")
+				if boss and not boss.mid then
+					local m = boss.m
+					check(boss.phases >= T.BOSS_PHASES[3] + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
+					step(16) -- (its intro passes)
+					for _ = 1, 4 do
+						step(1)
+					end
+					check(m.raidTake ~= nil and m.raidTake < 0.5, string.format("alone, a Hunter's blows bite much less (x%.2f)", m.raidTake or -1))
+					local hp0 = m.hum.Health
+					local through = m.guard(m, 1000, false)
+					check(through < 500 and hp0 == m.hum.Health, "a blow of 1,000 lands as " .. tostring(math.floor(through)))
+					-- a new phase: adds pour in, and its next blow is its signature
+					local room6 = inst6.rooms[inst6.at]
+					local adds0 = 0
+					for _, x in room6.monsters do
+						if x.summoned and D.hpOf(x) > 0 then
+							adds0 += 1
+						end
+					end
+					local nT = #serverLog.one
+					m.hum.Health = boss.maxHp * 0.7
+					step(1)
+					local adds1 = 0
+					for _, x in room6.monsters do
+						if x.summoned and D.hpOf(x) > 0 then
+							adds1 += 1
+						end
+					end
+					check(boss.phase >= 2 and adds1 > adds0, string.format("a new phase calls ADDS out of the walls (%d -> %d)", adds0, adds1))
+					local sig = boss.signature
+					-- (the phase's boss moment plays first: its blows wait while one runs)
+					for _ = 1, 240 do
+						if boss.signature == nil then
+							break
+						end
+						hum6.Health = hum6.MaxHealth
+						step(1)
+					end
+					step(8)
+					local marked = 0
+					for k = nT + 1, #serverLog.one do
+						local d = serverLog.one[k]
+						if type(d) == "table" and d.fx == "telegraph" then
+							marked += 1
+						end
+					end
+					check(sig ~= nil and boss.signature == nil and marked >= 2, string.format("and its SIGNATURE blow (%s), marked on the floor (%d marks)", tostring(sig), marked))
+					-- the enrage: too long a fight
+					boss.startedAt = os.clock() - 10000
+					local nE = #serverLog.one
+					step(1)
+					local told = false
+					for k = nE + 1, #serverLog.one do
+						local d = serverLog.one[k]
+						if type(d) == "table" and d.fx == "bossPhase" and d.enraged then
+							told = true
+						end
+					end
+					check(boss.enraged == true and m.model:GetAttribute("Enraged") == true and told, "a fight that goes on too long ENRAGES it, and everyone is told")
+					-- down: the enchanted hoard
+					for _, x in room6.monsters do
+						x.hum.Health = 0
+					end
+					m.hum.Health = 0
+					for _ = 1, 8 do
+						step(1)
+					end
+					local rare = nil
+					for _, c in inst6.chests or {} do
+						if c.rare == "enchanted" then
+							rare = c
+						end
+					end
+					check(inst6.done and inst6.state == "won" and rare ~= nil, "put down, an enchanted boss leaves an ENCHANTED HOARD besides its own")
+					if rare then
+						local nO = #serverLog.all
+						D.openChest(rare, serverPlayer)
+						flush()
+						local opened = false
+						for k = nO + 1, #serverLog.all do
+							local d = serverLog.all[k]
+							if type(d) == "table" and type(d.toast) == "string" and string.find(d.toast, "Enchanted", 1, true) then
+								opened = true
+							end
+						end
+						check(life6.money > 0 and rare.opened[serverPlayer] == true, "and it opens (a weapon a rank up, three stars or more)")
+						local _ = opened
+					end
+				end
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+				-- new bosses across the high levels: Gate bosses (A, S) and world bosses, some of
+				-- them RAID bosses (too strong to face alone), each with a look of its own
+				local WB = Loader.require(server.HunterLive.WorldBoss)
+				local BL = Loader.require(shared.Hunter.BossLooks)
+				local raids, looked = 0, 0
+				for _, b in WB.ROSTER do
+					if b.raid then
+						raids += 1
+					end
+					if BL.WORLD[b.id] then
+						looked += 1
+					end
+				end
+				check(#WB.ROSTER >= 10 and raids >= 3 and looked == #WB.ROSTER and WB.RAID_TAKE[1] < 0.5, string.format("%d world bosses, %d of them RAID bosses (a lone Hunter's blows bite x%.2f), each with its own look", #WB.ROSTER, raids, WB.RAID_TAKE[1]))
+				local newGate = 0
+				for _, id in { "stormwing_lord", "last_furnace", "labyrinth_lord" } do
+					local b = pack.bosses[id]
+					if b and (b.enemy == "gate_a" or b.enemy == "gate_s") and BL.BOSS[id] then
+						newGate += 1
+					end
+				end
+				check(newGate == 3, "three new original Gate bosses at A and S, each with a look of its own")
+			end
+
 			-- 5. a story Gate: its own place, rooms, monsters and boss, and what's said in there
 			do
 				D.storyDefs.test_story = {

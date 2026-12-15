@@ -101,10 +101,26 @@ local TACTICS = {
 local BREATH = { 0.18, 0.2, 0.22, 0.25, 0.28, 0.3 }
 -- a boss: its kind's Health (after the curve) and blow, times these (and more Health for every
 -- extra player); a walked raid's boss has at least BOSS_PHASES[rank] phases
-local BOSS_HP = 9
-local BOSS_DMG = 1.5
+-- (the user: "bosses much harder: more phases, telegraphed big attacks, enrage, adds")
+local BOSS_HP = 12
+local BOSS_DMG = 1.6
 local BOSS_SCALE = 1.9
-local BOSS_PHASES = { 2, 2, 3, 3, 4, 4 }
+local BOSS_PHASES = { 3, 3, 4, 4, 5, 6 }
+-- ENRAGE: a boss fight that has gone on this long (seconds, by rank), or a boss nearly down,
+-- and it stops holding back: harder blows, faster, its moves come quicker and land sooner
+local ENRAGE_AFTER = { 110, 120, 140, 160, 190, 230 }
+local ENRAGE = { dmg = 1.45, speed = 1.2, gap = 0.6, wait = 0.8, at = 0.12 }
+-- ADDS at every new phase (and a telegraphed signature blow: a big one, marked on the floor)
+local PHASE_ADDS = { 2, 2, 3, 3, 4, 5 }
+-- ENCHANTED BOSSES: a walked raid's end boss is sometimes ENCHANTED (by rank): it glows, has
+-- more Health and harder blows, and its hoard is rarer (a weapon a rank up, three stars or more)
+local ENCHANTED = { chance = { 0.05, 0.06, 0.08, 0.1, 0.12, 0.15 }, hp = 1.45, dmg = 1.25, reward = { name = "The Enchanted Hoard", pay = 3, minStars = 3, shinyBoost = 8, rankUp = 1 } }
+-- RAID BOSSES (A and S): sometimes too strong to face alone. Far more Health, and a lone Hunter's
+-- blows bite much less (two Hunters more, three or more in full; the raid's NPC party counts half)
+local RAID_BOSS = { chance = { 0, 0, 0, 0.08, 0.16, 0.24 }, hp = 2.2, take = { 0.4, 0.7, 1 } }
+-- THE DOUBLE DUNGEON is much harder: its monsters take more and hit harder, its end boss has a
+-- phase more and more Health, and a WARDEN (a mid-boss) stands on each of its floors
+local DOUBLE_HARD = { hp = 1.35, dmg = 1.2, bossHp = 1.3 }
 -- a mid-boss (B and up): a named elite of the place (Bosses.luau mid_<theme>), half a boss
 local MID_HP = 4.5
 local MID_DMG = 1.3
@@ -138,6 +154,7 @@ Dungeon.TUNING = {
 	PACK = PACK, PACK_STORY = PACK_STORY, WAVES = WAVES, CURVE_HP = CURVE_HP, CURVE_DMG = CURVE_DMG, ELITES = ELITES,
 	ELITE_CHANCE = ELITE_CHANCE, AFFIXES = AFFIXES, SUPPORT = SUPPORT, TACTICS = TACTICS, BREATH = BREATH,
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
+	ENRAGE_AFTER = ENRAGE_AFTER, ENRAGE = ENRAGE, PHASE_ADDS = PHASE_ADDS, ENCHANTED = ENCHANTED, RAID_BOSS = RAID_BOSS, DOUBLE_HARD = DOUBLE_HARD,
 	DANGER = DANGER,
 }
 -- ── THIS GATE'S TWIST: a walked raid draws one by its seed (from C up, now and then a second),
@@ -729,6 +746,17 @@ function Dungeon.install(L: any)
 		return n
 	end
 	D.alliesUp = alliesUp
+	-- (the long game counts it for everyone still in the raid: Progress.count)
+	local function countAll(inst: any, key: string, n: number?)
+		if not L.progCount then
+			return
+		end
+		for player, st in inst.players do
+			if st == "in" or st == "down" then
+				pcall(L.progCount, player, key, n)
+			end
+		end
+	end
 
 	-- ── a room wakes ────────────────────────────────────────────────────────────
 	-- (elites, traps and what happens in a room: defined further down, with the telegraphs they use)
@@ -779,6 +807,10 @@ function Dungeon.install(L: any)
 		local now = os.clock()
 		if (m.inertUntil or 0) > now then
 			return 0, false
+		end
+		-- (a RAID BOSS: too strong to face alone; m.raidTake is kept by the step from who's fighting)
+		if m.raidBoss then
+			amount *= m.raidTake or RAID_BOSS.take[1]
 		end
 		-- (a RUNE CIRCLE's shield: most of a blow is soaked until the circle is stepped in order)
 		if m.gameShield then
@@ -834,6 +866,13 @@ function Dungeon.install(L: any)
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
 			m.def.dmg *= dangerDmg(inst)
+		end
+		if inst.kind == "double" then
+			-- (the Double Dungeon: much harder, DOUBLE_HARD)
+			local hp = m.hum.MaxHealth * DOUBLE_HARD.hp
+			m.hum.MaxHealth = hp
+			m.hum.Health = hp
+			m.def.dmg *= DOUBLE_HARD.dmg
 		end
 		m.lastHp = m.hum.Health
 		-- (a mana surge in the room: everything in it is driven on by it)
@@ -1157,7 +1196,46 @@ function Dungeon.install(L: any)
 		if inst.raid then
 			phases = math.max(phases, BOSS_PHASES[inst.rank])
 		end
-		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind }
+		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
+		local enchanted, raidBoss = false, false
+		if inst.raid and not story then
+			raidBoss = inst.forceRaidBoss == true or (inst.forceRaidBoss == nil and math.random() < (RAID_BOSS.chance[inst.rank] or 0))
+			enchanted = inst.forceEnchanted == true or (inst.forceEnchanted == nil and math.random() < (ENCHANTED.chance[inst.rank] or 0))
+		end
+		if inst.kind == "double" then
+			m.hum.MaxHealth *= DOUBLE_HARD.bossHp
+			m.hum.Health = m.hum.MaxHealth
+			phases += 1
+		end
+		if raidBoss then
+			m.raidBoss = true
+			m.raidTake = RAID_BOSS.take[1]
+			m.hum.MaxHealth *= RAID_BOSS.hp
+			m.hum.Health = m.hum.MaxHealth
+			phases += 1
+			title = "RAID BOSS · too strong to face alone"
+			m.model:SetAttribute("RaidBoss", true)
+		end
+		if enchanted then
+			m.hum.MaxHealth *= ENCHANTED.hp
+			m.hum.Health = m.hum.MaxHealth
+			m.def.dmg *= ENCHANTED.dmg
+			name = "Enchanted " .. name
+			title = (if raidBoss then "RAID BOSS · " else "") .. "ENCHANTED · it drops rarer things"
+			m.model:SetAttribute("Enchanted", true)
+			m.model:SetAttribute("BossName", name)
+			pcall(function()
+				local hl = Instance.new("Highlight")
+				hl.Name = "Enchanted"
+				hl.FillColor = Color3.fromRGB(190, 120, 255)
+				hl.FillTransparency = 0.75
+				hl.OutlineColor = Color3.fromRGB(235, 200, 255)
+				hl.OutlineTransparency = 0
+				hl.Parent = m.model
+			end)
+		end
+		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
+			enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
 		hold(inst, room, HOLD_BOSS)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
@@ -1471,10 +1549,18 @@ function Dungeon.install(L: any)
 		if pick == boss.lastMove then
 			pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
 		end
+		-- (a new phase opens with its SIGNATURE: a big blow marked on the floor, by rank)
+		if boss.signature then
+			pick = boss.signature
+			boss.signature = nil
+		end
 		boss.lastMove = pick
 		boss.moves = boss.moves or {}
 		boss.moves[pick] = (boss.moves[pick] or 0) + 1
 		local wait = math.max(0.7, 1.25 - 0.12 * phase)
+		if boss.enraged then
+			wait *= ENRAGE.wait
+		end
 		local big = false
 		local function perp(v: Vector3): Vector3
 			return Vector3.new(-v.Z, 0, v.X)
@@ -1601,7 +1687,42 @@ function Dungeon.install(L: any)
 		elseif boss.mid then
 			gap *= 1.15
 		end
+		if boss.enraged then
+			gap *= ENRAGE.gap
+		end
 		boss.nextPattern = now + gap
+	end
+
+	-- ADDS at a boss's new phase: n of the Gate's own monsters out of the walls (never more than
+	-- the room can take: at most 4 + its rank alive beside the boss)
+	function D.callAdds(inst: any, room: any, boss: any, n: number): number
+		if not room or not room.layout or not room.layout.spawns or #room.layout.spawns == 0 then
+			return 0
+		end
+		local alive = 0
+		for _, x in room.monsters or {} do
+			if hpOf(x) > 0 and not x.boss then
+				alive += 1
+			end
+		end
+		local kinds = inst.kinds or {}
+		local made = 0
+		for k = 1, math.clamp(n, 0, math.max(0, 4 + inst.rank - alive)) do
+			local at = room.layout.spawns[((boss.summons or 0) + k) % #room.layout.spawns + 1]
+			local kind = if #kinds > 0 then kinds[((boss.summons or 0) + k) % #kinds + 1] else nil
+			if spawnInto(inst, room, at, kind, { summoned = true, wave = 0 }) then
+				made += 1
+			end
+		end
+		boss.summons = (boss.summons or 0) + made
+		if made > 0 then
+			local r = boss.m and boss.m.model and boss.m.model.PrimaryPart
+			local here = if r then r.Position else room.layout.center
+			fxTo(inst, "bossSummon", { n = made, at = { here.X, here.Y, here.Z } })
+			fxTo(inst, "story", { who = "", line = string.format("%s calls %d of its own out of the walls.", tostring(boss.name), made), tone = "danger" })
+			tell(inst)
+		end
+		return made
 	end
 
 	local function rewardCrystals(inst: any, at: Vector3, n: number, floorY: number)
@@ -2691,7 +2812,7 @@ function Dungeon.install(L: any)
 		light.Parent = glow
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"
-		prompt.ObjectText = if rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
+		prompt.ObjectText = if rare == "enchanted" then ENCHANTED.reward.name elseif rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
 		prompt.HoldDuration = 0.6
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
@@ -2726,7 +2847,15 @@ function Dungeon.install(L: any)
 		local lootRank, mult = G.lootOf(inst, player)
 		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult + 0.5))
 		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %s in mana stones.", cash(pay)) else string.format("You found a chest in the Gate: %s in mana stones.", cash(pay)) }
-		if chest.rare == "hollow" then
+		if chest.rare == "enchanted" then
+			-- THE ENCHANTED HOARD (an enchanted boss put down): a weapon a rank up, three stars or
+			-- more, a better chance of a shiny one, and more stones (ENCHANTED.reward)
+			local R = ENCHANTED.reward
+			pay = math.max(1, math.floor(pay * R.pay + 0.5))
+			result.money = pay
+			result.loot = { rank = math.min(6, lootRank + (R.rankUp or 0)), chance = 1, minStars = R.minStars, shinyBoost = R.shinyBoost }
+			result.log = string.format("You opened %s: %s in mana stones, and a weapon still humming with the boss's enchantment.", R.name, cash(pay))
+		elseif chest.rare == "hollow" then
 			-- THE HOLLOW CACHE (a Double Dungeon walked out of): a weapon of three stars or more, every
 			-- time, a far better chance of a shiny one, and more stones (DungeonTypes.DOUBLE.reward)
 			local R = DOUBLE.reward or {}
@@ -3874,11 +4003,32 @@ function Dungeon.install(L: any)
 						want = i + 1
 					end
 				end
+				-- (a RAID BOSS: how much a blow bites depends on how many are fighting it)
+				if boss.raidBoss then
+					local n = #standing(inst) + 0.5 * alliesUp(inst)
+					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
+				end
+				-- ENRAGE: too long a fight, or nearly down
+				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
+					boss.enraged = true
+					boss.title = "ENRAGED · " .. tostring(boss.title or "")
+					m.def.dmg *= ENRAGE.dmg
+					m.hum.WalkSpeed *= ENRAGE.speed
+					m.model:SetAttribute("Enraged", true)
+					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = boss.name .. " is ENRAGED. Its blows come faster and hit harder.", enraged = true })
+					fxTo(inst, "story", { who = "", line = boss.name .. " is ENRAGED!", tone = "danger" })
+					boss.nextPattern = math.min(boss.nextPattern, now + 0.8)
+				end
 				if want > boss.phase then
 					boss.phase = want
 					m.def.dmg *= 1.2
 					m.enraged = true
 					m.hum.WalkSpeed *= 1.12
+					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)
+					if inst.raid and not boss.mid then
+						pcall(D.callAdds, inst, room, boss, (PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2))
+						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
+					end
 					local line = named[want - 1] and named[want - 1].line
 					if not line and inst.raid and not boss.mid and want >= 3 then
 						line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
@@ -4845,7 +4995,22 @@ function Dungeon.install(L: any)
 			release(room)
 		end
 		if room.kind == "boss" or inst.at >= #inst.rooms then
+			local endBoss = inst.boss
 			rewardCrystals(inst, room.layout.bossSpot or at, 3 + inst.rank, floorY)
+			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts
+			-- them; an enchanted boss leaves its own hoard, rarer)
+			if endBoss and not endBoss.mid then
+				if endBoss.enchanted then
+					countAll(inst, "enchanted")
+					pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(12, 0, 0), floorY, true, "enchanted")
+				end
+				if endBoss.raidBoss then
+					countAll(inst, "raidBosses")
+				end
+			end
+			if inst.kind == "double" then
+				countAll(inst, "doubleBosses")
+			end
 			finish(inst, "won")
 			pcall(spawnChest, inst, room.layout.bossSpot or at, floorY, true)
 			-- (a Double Dungeon walked out of: the Hollow Cache, each Hunter's own to open)
@@ -4856,6 +5021,9 @@ function Dungeon.install(L: any)
 		end
 		-- a mid-boss down: its bar goes, and it leaves a chest and crystals
 		if inst.boss and inst.boss.mid and inst.boss.room == room.index then
+			if inst.kind == "double" then
+				countAll(inst, "doubleBosses") -- (a WARDEN of a Double Dungeon's floor)
+			end
 			rewardCrystals(inst, room.layout.midSpot or at, 2, floorY)
 			pcall(spawnChest, inst, (room.layout.midSpot or at) + Vector3.new(0, 0, 8), floorY, false)
 			inst.boss = nil
