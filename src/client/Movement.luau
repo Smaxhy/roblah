@@ -1,0 +1,583 @@
+--[[
+	MOVEMENT past walking (the client side of server/HunterLive/Upgrades), and the UPGRADE prompt.
+
+	  - FLIGHT over the walked city: the server sets the character's CanFly (Hunter Level 250 or
+	    the SS+ class upgrade, never inside a Gate) and FlySpeed. V (or the FLY button on a phone)
+	    takes off and lands; the move keys or the stick steer, the camera's tilt climbs and dives,
+	    Space climbs and C sinks. Leaving the city or entering a Gate lands you at once.
+	  - A SUMMONER'S MOUNT: a move with `mount` sets the character's Mounted attribute for its
+	    duration; every client draws a plain placeholder beast under that rider (the server gives
+	    the speed). The rider sits higher while it lasts.
+	  - THE UPGRADED FORM: Z (FORM on a phone) asks the server (hwForm) for an upgraded Hunter's
+	    awakened mode; while the character's UpForm attribute is set, a faint shell is drawn
+	    round it (a stand-in for the art pass's aura)
+	  - THE UPGRADE PROMPT: hidden until the server says the ladder is ready ({ ladder = view }
+	    on Remotes.HunterLive, or hwLadder), then a pill at the top of the screen; it, and the U key
+	    at any time, open UI/LadderPanel. A class upgrade ({ upgraded = ... }) shows a banner, and
+	    the "classUp" effect a plain ring where it happened.
+
+	Dashes and dodges going further with the upgrades is client/HunterLive's dash (DashMul).
+	Visuals here are simple stand-ins; the look belongs to the art pass.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Movement = {}
+
+local CEILING = 420 -- (studs above where you took off: over the rooftops, not into space)
+local ELEMENT_TINT = {
+	fire = Color3.fromRGB(255, 150, 80),
+	frost = Color3.fromRGB(160, 230, 255),
+	lightning = Color3.fromRGB(240, 235, 120),
+	venom = Color3.fromRGB(150, 230, 110),
+	holy = Color3.fromRGB(255, 230, 150),
+	life = Color3.fromRGB(150, 240, 170),
+	void = Color3.fromRGB(180, 130, 255),
+	water = Color3.fromRGB(110, 190, 255),
+	wind = Color3.fromRGB(150, 245, 200),
+	earth = Color3.fromRGB(210, 170, 110),
+	sound = Color3.fromRGB(240, 200, 255),
+	mana = Color3.fromRGB(120, 180, 255),
+	physical = Color3.fromRGB(220, 225, 235),
+}
+
+local function make(className: string, props: any, parent: Instance?): any
+	local inst = Instance.new(className)
+	for k, v in props do
+		(inst :: any)[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function v3(t: any): Vector3?
+	if typeof(t) == "Vector3" then
+		return t
+	end
+	if type(t) == "table" and tonumber(t[1]) and tonumber(t[2]) and tonumber(t[3]) then
+		return Vector3.new(t[1], t[2], t[3])
+	end
+	return nil
+end
+
+-- ── the mount: a plain blocky beast welded under the rider ─────────────────────
+local RAISE = 2.4 -- (the rider's HipHeight while mounted)
+local function buildMount(ch: Model, kind: string): Model?
+	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return nil
+	end
+	local model = make("Model", { Name = "Mount" })
+	local coat = if string.find(kind, "stag") then Color3.fromRGB(226, 222, 210) else Color3.fromRGB(120, 110, 100)
+	local trim = Color3.fromRGB(196, 168, 98)
+	local function piece(name: string, size: Vector3, offset: CFrame, color: Color3)
+		local p = make("Part", {
+			Name = name,
+			Size = size,
+			Color = color,
+			Material = Enum.Material.SmoothPlastic,
+			Anchored = false,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			Massless = true,
+			CastShadow = true,
+			CFrame = root.CFrame * offset,
+		}, model)
+		make("WeldConstraint", { Part0 = root, Part1 = p }, p)
+		return p
+	end
+	-- (offsets from the root, which sits RAISE higher while mounted)
+	piece("Body", Vector3.new(2.2, 1.8, 4.6), CFrame.new(0, -2.7, 0.2), coat)
+	piece("Neck", Vector3.new(1.1, 2.0, 1.1), CFrame.new(0, -1.5, -2.1) * CFrame.Angles(math.rad(-25), 0, 0), coat)
+	piece("Head", Vector3.new(1.1, 1.0, 1.8), CFrame.new(0, -0.6, -2.9), coat)
+	piece("Saddle", Vector3.new(2.3, 0.3, 1.6), CFrame.new(0, -1.75, 0.3), trim)
+	for _, x in { -0.75, 0.75 } do
+		for _, z in { -1.6, 1.9 } do
+			piece("Leg", Vector3.new(0.5, 2.0, 0.5), CFrame.new(x, -4.55, z), coat)
+		end
+	end
+	if string.find(kind, "stag") then
+		for _, side in { -1, 1 } do
+			piece("Antler", Vector3.new(0.18, 1.6, 0.18), CFrame.new(side * 0.45, 0.4, -2.8) * CFrame.Angles(0, 0, math.rad(side * -28)), trim)
+			piece("Tine", Vector3.new(0.14, 0.8, 0.14), CFrame.new(side * 0.85, 0.7, -2.55) * CFrame.Angles(math.rad(-30), 0, math.rad(side * -55)), trim)
+		end
+	end
+	model.Parent = ch
+	return model
+end
+
+function Movement.start(opts: any?)
+	local o = opts or {}
+	local player = Players.LocalPlayer
+	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local Remotes = Shared:WaitForChild("Remotes")
+	local Request = Remotes:WaitForChild("Request") :: RemoteFunction
+	local Event = Remotes:WaitForChild("HunterLive", 30) :: RemoteEvent?
+	if not Event then
+		return -- not a BitLeveling server
+	end
+	local function call(action: string, payload: any?): any
+		local ok, res = pcall(function()
+			return Request:InvokeServer(action, payload)
+		end)
+		if not ok or type(res) ~= "table" then
+			return nil
+		end
+		return res
+	end
+
+	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 42, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	local function toast(text: string, color: Color3?)
+		local old = gui:FindFirstChild("MoveToast")
+		if old then
+			old:Destroy()
+		end
+		local l = make("TextLabel", {
+			Name = "MoveToast",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 104),
+			Size = UDim2.fromOffset(0, 30),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = Color3.fromRGB(10, 16, 34),
+			BackgroundTransparency = 0.15,
+			Text = text,
+			TextColor3 = color or Color3.fromRGB(230, 238, 255),
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			ZIndex = 5,
+		}, gui)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, l)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, l)
+		make("UISizeConstraint", { MaxSize = Vector2.new(560, 120) }, l)
+		task.delay(4, function()
+			if l.Parent then
+				l:Destroy()
+			end
+		end)
+	end
+
+	-- ── the UPGRADE prompt ──
+	local ladder: any = nil
+	local pill = make("TextButton", {
+		Name = "UpgradePrompt",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 62),
+		Size = UDim2.fromOffset(0, 34),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.fromRGB(46, 36, 12),
+		AutoButtonColor = true,
+		Text = "UPGRADE",
+		TextColor3 = Color3.fromRGB(255, 222, 140),
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
+		Visible = false,
+		ZIndex = 4,
+	}, gui)
+	make("UICorner", { CornerRadius = UDim.new(0, 17) }, pill)
+	make("UIStroke", { Color = Color3.fromRGB(255, 208, 100), Thickness = 1.5, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, pill)
+	local function paintPill()
+		local ready = type(ladder) == "table" and ladder.ready == true
+		pill.Visible = ready
+		if ready then
+			pill.Text = "UPGRADE  ·  " .. tostring(ladder.nextMark or "")
+		end
+	end
+	local Panel: any = nil
+	local function openPanel()
+		if not Panel then
+			local ok, mod = pcall(function()
+				return require(script.Parent:WaitForChild("UI"):WaitForChild("LadderPanel"))
+			end)
+			if not ok then
+				warn("[BitLeveling] the class upgrade panel failed: " .. tostring(mod))
+				return
+			end
+			Panel = mod
+		end
+		if Panel.isOpen() then
+			Panel.close()
+			return
+		end
+		Panel.open(gui, {
+			call = call,
+			toast = toast,
+			onClose = function()
+				local res = call("hwLadder")
+				if res and res.ladder then
+					ladder = res.ladder
+					paintPill()
+				end
+			end,
+		})
+	end
+	pill.Activated:Connect(openPanel)
+
+	-- ── flight ──
+	local flying: any = nil
+	local up, down = false, false
+	local flyButton = make("TextButton", {
+		Name = "FlyButton",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.36, 0),
+		Size = UDim2.fromOffset(66, 40),
+		BackgroundColor3 = Color3.fromRGB(15, 27, 42),
+		BackgroundTransparency = 0.06,
+		AutoButtonColor = true,
+		Text = "FLY",
+		TextColor3 = Color3.fromRGB(200, 230, 255),
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		Visible = false,
+		ZIndex = 4,
+	}, gui)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, flyButton)
+	local function canFly(ch: Model?): boolean
+		return ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("CanFly") == true and ch:GetAttribute("InGate") ~= true
+	end
+	local function land()
+		local f = flying
+		if not f then
+			return
+		end
+		flying = nil
+		for _, inst in f.parts do
+			pcall(function()
+				inst:Destroy()
+			end)
+		end
+		pcall(function()
+			if f.hum.Parent then
+				f.hum.AutoRotate = f.autoRotate
+			end
+		end)
+		flyButton.Text = "FLY"
+	end
+	local function takeOff()
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not ch or not hum or not root or hum.Health <= 0 or not canFly(ch) then
+			return
+		end
+		land()
+		local parts = {}
+		local att = make("Attachment", { Name = "FlyAttachment" }, root)
+		table.insert(parts, att)
+		local lv = make("LinearVelocity", {
+			Name = "Flight",
+			Attachment0 = att,
+			RelativeTo = Enum.ActuatorRelativeTo.World,
+			VelocityConstraintMode = Enum.VelocityConstraintMode.Vector,
+			VectorVelocity = Vector3.new(0, 12, 0),
+			MaxForce = 1e7,
+		}, root)
+		table.insert(parts, lv)
+		local ao = make("AlignOrientation", {
+			Name = "FlightFacing",
+			Attachment0 = att,
+			Mode = Enum.OrientationAlignmentMode.OneAttachment,
+			MaxTorque = 1e7,
+			Responsiveness = 28,
+			CFrame = root.CFrame.Rotation,
+		}, root)
+		table.insert(parts, ao)
+		-- (a faint trail: a stand-in for the art pass)
+		pcall(function()
+			local a0 = make("Attachment", { Name = "FlyTrail0", Position = Vector3.new(0, 0.8, 0.5) }, root)
+			local a1 = make("Attachment", { Name = "FlyTrail1", Position = Vector3.new(0, -0.8, 0.5) }, root)
+			local tint = ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(190, 215, 255)
+			local trail = make("Trail", {
+				Name = "FlyTrail",
+				Attachment0 = a0,
+				Attachment1 = a1,
+				Lifetime = 0.35,
+				Color = ColorSequence.new(tint),
+				Transparency = NumberSequence.new(0.7, 1),
+				LightEmission = 0.2,
+				FaceCamera = true,
+			}, root)
+			table.insert(parts, a0)
+			table.insert(parts, a1)
+			table.insert(parts, trail)
+		end)
+		flying = { hum = hum, root = root, lv = lv, ao = ao, parts = parts, autoRotate = hum.AutoRotate, base = root.Position.Y }
+		hum.AutoRotate = false
+		flyButton.Text = "LAND"
+	end
+	local function toggleFly()
+		if flying then
+			land()
+		else
+			local ch = player.Character
+			if canFly(ch) then
+				takeOff()
+			elseif ch and ch:GetAttribute("HunterLive") == true then
+				toast(if ch:GetAttribute("InGate") == true then "You can't fly inside a Gate." else "Flight comes at Hunter Level 250, or with the SS+ upgrade.")
+			end
+		end
+	end
+	flyButton.Activated:Connect(toggleFly)
+
+	RunService.RenderStepped:Connect(function()
+		local ch = player.Character
+		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		flyButton.Visible = touch and canFly(ch)
+		local f = flying
+		if not f then
+			return
+		end
+		if not ch or not canFly(ch) or not f.root.Parent or f.hum.Health <= 0 then
+			land()
+			return
+		end
+		local speed = math.clamp(tonumber(ch:GetAttribute("FlySpeed")) or 46, 10, 120)
+		local move = f.hum.MoveDirection
+		local cam = Workspace.CurrentCamera
+		local look = if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
+		local vel = move * speed
+		-- (the camera's tilt climbs or dives while moving; Space and C climb and sink)
+		vel += Vector3.new(0, look.Y * move.Magnitude * speed, 0)
+		local lift = (if up then 1 else 0) - (if down then 1 else 0)
+		vel += Vector3.new(0, lift * speed * 0.7, 0)
+		if f.root.Position.Y > f.base + CEILING and vel.Y > 0 then
+			vel = Vector3.new(vel.X, 0, vel.Z)
+		end
+		f.lv.VectorVelocity = vel
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if move.Magnitude > 0.05 then
+			flat = Vector3.new(move.X, 0, move.Z)
+		end
+		if flat.Magnitude > 0.05 then
+			f.ao.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+		end
+	end)
+
+	-- ── the upgraded form (an upgraded Hunter's awakened mode: Z, or FORM on a phone) ──
+	local formBusy = false
+	local function goForm()
+		local ch = player.Character
+		if formBusy or not ch or ch:GetAttribute("HunterLive") ~= true then
+			return
+		end
+		formBusy = true
+		local res = call("hwForm")
+		formBusy = false
+		if res then
+			toast(res.toast or res.error or "", if res.ok then Color3.fromRGB(255, 214, 120) else nil)
+		end
+	end
+	local formButton = make("TextButton", {
+		Name = "FormButton",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.36, 46),
+		Size = UDim2.fromOffset(66, 40),
+		BackgroundColor3 = Color3.fromRGB(42, 32, 12),
+		BackgroundTransparency = 0.06,
+		AutoButtonColor = true,
+		Text = "FORM",
+		TextColor3 = Color3.fromRGB(255, 222, 140),
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		Visible = false,
+		ZIndex = 4,
+	}, gui)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, formButton)
+	formButton.Activated:Connect(goForm)
+	RunService.Heartbeat:Connect(function()
+		local ch = player.Character
+		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		formButton.Visible = touch and ch ~= nil and ch:GetAttribute("HunterLive") == true and (tonumber(ch:GetAttribute("UpTier")) or 0) > 0
+	end)
+
+	-- ── the keys ──
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.V then
+			toggleFly()
+		elseif key == Enum.KeyCode.Z then
+			task.spawn(goForm)
+		elseif key == Enum.KeyCode.U then
+			openPanel()
+		elseif key == Enum.KeyCode.Space then
+			up = true
+		elseif key == Enum.KeyCode.C then
+			down = true
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Space then
+			up = false
+		elseif key == Enum.KeyCode.C then
+			down = false
+		end
+	end)
+
+	-- ── mounts (everyone's, drawn here) ──
+	local mounts: { [Model]: Model } = {}
+	local function seeMount(ch: Model)
+		local kind = ch:GetAttribute("Mounted")
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		local had = mounts[ch]
+		if kind and not had then
+			local m = buildMount(ch, tostring(kind))
+			if m then
+				mounts[ch] = m
+				if ch == player.Character and hum then
+					hum.HipHeight += RAISE
+				end
+			end
+		elseif not kind and had then
+			mounts[ch] = nil
+			pcall(function()
+				had:Destroy()
+			end)
+			if ch == player.Character and hum then
+				hum.HipHeight = math.max(0, hum.HipHeight - RAISE)
+			end
+		end
+	end
+	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
+	local function seeForm(ch: Model)
+		local t = tonumber(ch:GetAttribute("UpForm"))
+		local old = ch:FindFirstChild("UpFormShell")
+		if not t and old then
+			old:Destroy()
+		elseif t and not old then
+			local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not root then
+				return
+			end
+			local tint = ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(120, 170, 255)
+			local shell = make("Part", {
+				Name = "UpFormShell",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(6.2, 3.4 + t * 0.4, 3.4 + t * 0.4),
+				CFrame = root.CFrame * CFrame.Angles(0, 0, math.rad(90)),
+				Color = tint,
+				Material = Enum.Material.ForceField,
+				Transparency = 0.2,
+				Anchored = false,
+				CanCollide = false,
+				CanQuery = false,
+				CanTouch = false,
+				Massless = true,
+				CastShadow = false,
+			})
+			make("WeldConstraint", { Part0 = root, Part1 = shell }, shell)
+			make("PointLight", { Color = tint, Brightness = 0.6, Range = 8 + t * 2 }, shell)
+			shell.Parent = ch
+		end
+	end
+	local function watchCharacter(ch: Model)
+		seeMount(ch)
+		seeForm(ch)
+		ch:GetAttributeChangedSignal("Mounted"):Connect(function()
+			seeMount(ch)
+		end)
+		ch:GetAttributeChangedSignal("UpForm"):Connect(function()
+			seeForm(ch)
+		end)
+		ch.AncestryChanged:Connect(function()
+			if not ch.Parent then
+				mounts[ch] = nil
+			end
+		end)
+	end
+	local function watchPlayer(p: Player)
+		if p.Character then
+			task.spawn(watchCharacter, p.Character)
+		end
+		p.CharacterAdded:Connect(function(ch)
+			if p == player then
+				land()
+			end
+			watchCharacter(ch)
+		end)
+	end
+	for _, p in Players:GetPlayers() do
+		watchPlayer(p)
+	end
+	Players.PlayerAdded:Connect(watchPlayer)
+
+	-- ── what the server says ──
+	local function ring(at: Vector3, color: Color3, size: number)
+		local p = make("Part", {
+			Name = "ClassUpRing",
+			Shape = Enum.PartType.Cylinder,
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Material = Enum.Material.SmoothPlastic,
+			Color = color,
+			Transparency = 0.45,
+			Size = Vector3.new(0.3, 4, 4),
+			CFrame = CFrame.new(at - Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		}, Workspace)
+		TweenService:Create(p, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, size, size), Transparency = 1 }):Play()
+		Debris:AddItem(p, 1.2)
+	end
+	Event.OnClientEvent:Connect(function(d)
+		if type(d) ~= "table" then
+			return
+		end
+		if type(d.ladder) == "table" then
+			ladder = d.ladder
+			paintPill()
+		end
+		if type(d.upgraded) == "table" then
+			toast(string.format("CLASS UPGRADE %s  ·  %s", tostring(d.upgraded.mark or ""), tostring(d.upgraded.title or "")), Color3.fromRGB(255, 214, 120))
+			if Panel and Panel.isOpen() then
+				Panel.close()
+			end
+		end
+		if d.fx == "upForm" then
+			local at = v3(d.at)
+			if at then
+				ring(at, ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255), 16 + 6 * (tonumber(d.tier) or 1))
+			end
+		end
+		if d.fx == "classUp" then
+			local at = v3(d.at)
+			if at then
+				local tint = ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255)
+				ring(at, tint, 22 + 10 * (tonumber(d.tier) or 1))
+				task.delay(0.25, ring, at, Color3.new(1, 1, 1):Lerp(tint, 0.5), 14 + 8 * (tonumber(d.tier) or 1))
+			end
+		end
+	end)
+
+	-- (the first look, once the life has started; then now and then, as the record changes off
+	-- the remote: the life screens chart the sky too)
+	task.spawn(function()
+		task.wait(o.firstWait or 8)
+		while gui.Parent do
+			local res = call("hwLadder")
+			if res and res.ladder then
+				ladder = res.ladder
+				paintPill()
+			end
+			task.wait(60)
+		end
+	end)
+	Movement.openPanel = openPanel
+	Movement.toggleFly = toggleFly
+	return Movement
+end
+
+return Movement

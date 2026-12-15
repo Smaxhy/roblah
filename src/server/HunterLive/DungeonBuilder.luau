@@ -2858,6 +2858,21 @@ function DungeonBuilder.plan(info: any): { any }
 	-- how the rooms are laid out: as asked, or one of the place's own (DungeonTypes layouts)
 	-- (every stage says which: st.layout; a plan is a plain list)
 	local kind = DungeonBuilder.layoutFor(info, rank)
+	-- Shape ordinary stretches only. Dedicated events and authored route shapes keep their footprints.
+	local rhythms: {[string]: {string}} = {
+		cavern={"gallery","cavern","alcoves"}, burrows={"alcoves","gallery","cavern"},
+		mine={"gallery","pillars","cavern"}, lavatube={"long","cavern","gallery"},
+		throne={"pillars","gallery","pillars"}, citadel={"gallery","pillars","alcoves"},
+		market={"alcoves","long","pillars"}, street={"long","alcoves","gallery"},
+	}
+	local rhythm = rhythms[info.theme or ""]
+	if rhythm and kind == "linear" and not info.layout then
+		for i, st in out do
+			if st.kind=="halls" and not st.mid and not st.event and (st.shape=="hall" or st.shape=="long") then
+				st.shape = rhythm[1+(i-1)%#rhythm]
+			end
+		end
+	end
 	if kind ~= "linear" then
 		kind = DungeonBuilder.applyLayout(out, kind, info, rank, stream((tonumber(info.seed) or 1) * 29 + rank * 13 + 5)) or kind
 	end
@@ -4819,6 +4834,9 @@ function DungeonBuilder.build(spec: any): any
 			end
 		end
 		holder:SetAttribute("RoomName", name)
+		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
+		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
+		holder:SetAttribute("ArtSeed", seed + 701 * i)
 		-- the circles a monster steers round (server/HunterLive/MonsterAI), and the high ground
 		local obstacles = {}
 		for _, box in room.blocks do

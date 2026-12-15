@@ -3639,6 +3639,13 @@ end
 				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
 			end)
 		end
+		-- the HQ's rankings board: the Hunter rankings (UI/HunterBoard's RANKINGS tab)
+		if payload.hunterRanks then
+			pcall(function()
+				local Board = require(UI:WaitForChild("HunterBoard", 2)) :: any
+				Board.open(partyGui, call, nil, { tab = "ranks" })
+			end)
+		end
 		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
 		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
 			pcall(GuildUi.onPush, payload)

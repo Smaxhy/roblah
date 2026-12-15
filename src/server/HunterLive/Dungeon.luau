@@ -3400,6 +3400,14 @@ function Dungeon.install(L: any)
 		if Builder then
 			local ok, res = pcall(function()
 				spec.theme = spec.theme or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
+				if story and b.story == "ws_isle_beach" then
+					local coast = script.Parent:FindFirstChild("SaltwindCoast")
+					if coast then
+						local built, island = pcall(function() return require(coast)(spec) end)
+						if built then return island end
+						warn("[Saltwind] restoring normal dungeon: " .. tostring(island))
+					end
+				end
 				return Builder.build(spec)
 			end)
 			if ok and type(res) == "table" and res.rooms and #res.rooms == #stages then
@@ -3491,6 +3499,13 @@ function Dungeon.install(L: any)
 				inst.dropChance = math.min(0.6, twist(inst, "drops", inst.dropChance))
 				inst.chestOdds = math.min(90, twist(inst, "chests", inst.chestOdds))
 			end
+		end
+		-- (a class trial's sealed Gate, Games/BitLeveling/TrialGates: far harder than its rank,
+		-- said on the way in as the run's twist)
+		if story and type(story.trial) == "table" then
+			local tr = story.trial
+			inst.trial = tr
+			inst.twists = { { id = "trial", name = "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
 		end
 		b.physical = true
 		b.checkpoint = nil

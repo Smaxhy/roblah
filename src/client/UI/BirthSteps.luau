@@ -356,6 +356,12 @@ function BirthSteps.new(ctx, hooks)
 		end
 		return nil
 	end
+	-- Keep district IDs and old lives intact. New countries fall back to their full list.
+	local featured: {[string]: boolean} = {
+		seoul_gangnam=true, busan=true, jeju=true, tokyo=true, osaka=true, new_york=true,
+		us_west=true, beijing=true, mumbai=true, london=true, paris=true, berlin=true,
+		moscow=true, sao_paulo=true, toronto=true,
+	}
 	local function citiesOf(country: string?): { any }
 		local out = {}
 		local c = city()
@@ -364,7 +370,11 @@ function BirthSteps.new(ctx, hooks)
 				table.insert(out, d)
 			end
 		end
-		return out
+		local shortlist = {}
+		for _, place in out do
+			if featured[place.id] then table.insert(shortlist, place) end
+		end
+		return if #shortlist > 0 then shortlist else out
 	end
 	local function surnames(): any
 		return ctx.state and ctx.state.surnames
@@ -385,6 +395,7 @@ function BirthSteps.new(ctx, hooks)
 		end
 		local life = ctx.state and ctx.state.life
 		local d = life and life.born and districtById(life.born.district)
+		if d and not featured[d.id] then d = citiesOf(d.country)[1] end
 		if not d then
 			local sn = surnames()
 			local home = (sn and sn.country) or "korea"

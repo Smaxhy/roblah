@@ -67,6 +67,9 @@ Ladder.FLY_TIER = 2
 Ladder.FLY_SPEED = { 46, 58, 72, 90 } -- by tier (0..3)
 Ladder.MOUNT_SPEED = { 1.45, 1.55, 1.7, 1.9 } -- a summoner's mount, by tier (0..3)
 Ladder.DASH = { 1, 1.2, 1.4, 1.65 } -- a dodge, a dash and a blink reach this much further (0..3)
+-- the UPGRADED FORM (an upgraded Hunter's awakened mode: Z in the city or a Gate, by tier 1..3):
+-- for `time` seconds every blow and move hits `power` times harder; then it rests `cd` seconds
+Ladder.FORM = { time = { 20, 25, 30 }, power = { 1.15, 1.25, 1.4 }, cd = 90 }
 
 local RANK_LETTER = { "E", "D", "C", "B", "A", "S" }
 

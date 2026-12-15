@@ -167,7 +167,9 @@ local function enter(model: Instance)
 	print(string.format("[BitLeveling] mood: inside %s (its light is %d, %d, %d)", model.Name, accent.R * 255, accent.G * 255, accent.B * 255))
 end
 
+local art: any
 local function leave()
+	if art then art.clear() end
 	active = nil
 	for _, i in made do
 		i:Destroy()
@@ -230,19 +232,20 @@ local function hold(dt: number)
 		return
 	end
 	local k = math.clamp(dt * 3, 0, 1)
+	local coast = active and active.Name == "SaltwindCaldera"
 	Lighting.Ambient = Lighting.Ambient:Lerp(accent:Lerp(BLACK, 0.88):Lerp(Color3.fromRGB(18, 18, 28), 0.5), k)
-	Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(14, 14, 22), k)
-	Lighting.Brightness = approach(Lighting.Brightness, 0.25, k)
+	Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(if coast then Color3.fromRGB(104, 119, 142) else Color3.fromRGB(14, 14, 22), k)
+	Lighting.Brightness = approach(Lighting.Brightness, if coast then 1.65 else 0.25, k)
 	Lighting.ExposureCompensation = approach(Lighting.ExposureCompensation, -0.2, k)
 	Lighting.EnvironmentDiffuseScale = approach(Lighting.EnvironmentDiffuseScale, 0.12, k)
 	Lighting.EnvironmentSpecularScale = approach(Lighting.EnvironmentSpecularScale, 0.35, k)
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmo then
-		atmo.Density = approach(atmo.Density, 0.34, k)
+		atmo.Density = approach(atmo.Density, if coast then 0.19 else 0.34, k)
 		atmo.Haze = approach(atmo.Haze, 2.2, k)
 		atmo.Glare = approach(atmo.Glare, 0, k)
 		atmo.Offset = approach(atmo.Offset, 0, k)
-		atmo.Color = atmo.Color:Lerp(accent:Lerp(BLACK, 0.6), k)
+		atmo.Color = atmo.Color:Lerp(if coast then Color3.fromRGB(170,204,217) else accent:Lerp(BLACK, 0.6), k)
 		atmo.Decay = atmo.Decay:Lerp(accent:Lerp(BLACK, 0.86), k)
 	end
 	local cc = Lighting:FindFirstChild("DungeonGrade")
@@ -314,6 +317,17 @@ function DungeonMood.start()
 				end
 				if now then
 					enter(now)
+				end
+			end
+			if now and art ~= false then
+				local ok, err = pcall(function()
+					art = art or require(script.Parent.ChamberArt)
+					art.step(now)
+				end)
+				if not ok then
+					if art then art.clear() end
+					art = false
+					warn("[ChamberArt] " .. tostring(err))
 				end
 			end
 		end

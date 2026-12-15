@@ -5,10 +5,12 @@
 		            badge, what came of it, and what you did
 		RECORD      what this life has lived through (awakening, raids, breaks, evacuations...)
 		LIVE        the incidents happening right now in the live city
+		RANKINGS    each country's strongest Hunters and the world's (players and NPC Hunters, by
+		            power: server/HunterLive/HunterRanks, hwRanks)
 		ENDINGS     every fate a life can end in: the ones found, and a hint for the rest
 	Opened from the dock and the title menu; reads server handler hwBoard (Engine/HunterWorld.view)
 	and hwFates. Drawn in the Hunter style (UI/HunterUi.modal).
-		Board.open(gui, call, liveList?, opts? { tab = "endings" })   Board.close()
+		Board.open(gui, call, liveList?, opts? { tab = "endings" | "ranks" })   Board.close()
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -270,8 +272,93 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end
 		end
 	end
+	-- THE RANKINGS: each country's strongest Hunters and the world's, players and NPC Hunters,
+	-- by power (server/HunterLive/HunterRanks: hwRanks { country })
+	local ranks: any = nil
+	local ranksBoard: string? = nil
+	local function showRanks()
+		clear()
+		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
+			note("Loading the rankings...")
+			task.spawn(function()
+				local res = call("hwRanks", if ranksBoard then { country = ranksBoard } else nil)
+				ranks = (res and res.ranks) or { entries = {}, countries = {} }
+				ranksBoard = ranks.country
+				if open and current == showRanks then
+					showRanks()
+				end
+			end)
+			return
+		end
+		local bar = new("ScrollingFrame", {
+			Name = "Countries",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 34),
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.X,
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ScrollBarThickness = 3,
+			LayoutOrder = 0,
+			Parent = body,
+		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+		for i, c in ranks.countries or {} do
+			local on = c.id == ranks.country
+			local b = new("TextButton", {
+				Name = "Country_" .. tostring(c.id),
+				AutoButtonColor = true,
+				BackgroundColor3 = if on then C.accent else C.panel,
+				BackgroundTransparency = if on then 0.25 else 0.1,
+				Size = UDim2.fromOffset(0, 26),
+				AutomaticSize = Enum.AutomaticSize.X,
+				Text = string.upper(tostring(c.name)),
+				TextColor3 = if on then C.text else C.sub,
+				FontFace = F.display,
+				TextSize = 12,
+				LayoutOrder = i,
+				Parent = bar,
+			}, { Kit.round(), Kit.padding(0, 10, 0, 10) })
+			b.Activated:Connect(function()
+				if c.id ~= ranks.country then
+					ranksBoard = c.id
+					showRanks()
+				end
+			end)
+		end
+		local y = ranks.you
+		if y then
+			note(string.format("You: %s-rank%s  ·  Level %d  ·  Power %d%s", tostring(y.letter or "-"), if y.mark then " " .. y.mark else "", y.level or 1, y.power or 0, if y.place then string.format("  ·  #%d here", y.place) else "  ·  not in the top 50 here"), 1)
+		else
+			note("Awaken and get a rank to be on the boards.", 1)
+		end
+		if #(ranks.entries or {}) == 0 then
+			note("Nobody on this board yet.", 2)
+			return
+		end
+		for i, e in ranks.entries do
+			local who = tostring(e.name) .. (if e.hunter and e.hunter ~= e.name then " (" .. tostring(e.hunter) .. ")" else "")
+			local bits = { "Level " .. tostring(e.level or 1), tostring(e.letter or "-") .. "-rank" }
+			if e.mark then
+				table.insert(bits, e.mark)
+			end
+			if e.title then
+				table.insert(bits, e.title)
+			end
+			table.insert(bits, "Power " .. tostring(e.power or 0))
+			if ranks.country == "world" and e.countryName then
+				table.insert(bits, e.countryName)
+			end
+			if e.npc then
+				table.insert(bits, "NPC")
+			end
+			entry(body, 10 + i, if e.you then C.accent elseif (e.tier or 0) >= 3 then Theme.rankTrim else nil, function(slot)
+				pill(slot, "#" .. tostring(e.place or i), if e.you then C.accent else C.sub, 1, 44).Position = UDim2.fromOffset(0, 7)
+				return 44
+			end, who, if e.you then C.accentHi else C.text, table.concat(bits, " · "))
+		end
+	end
 	current = showNews
-	local tabs = { { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "endings", "ENDINGS", showEndings } }
+	local tabs = { { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "ranks", "RANKINGS", showRanks }, { "endings", "ENDINGS", showEndings } }
 	for _, t in tabs do
 		m.tab(t[1], t[2], function()
 			current = t[3]
@@ -281,6 +368,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	if opts and opts.tab == "endings" then
 		current = showEndings
 		m.setTab("endings")
+	elseif opts and opts.tab == "ranks" then
+		current = showRanks
+		m.setTab("ranks")
 	else
 		m.setTab("news")
 	end
