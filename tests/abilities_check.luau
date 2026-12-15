@@ -1042,7 +1042,7 @@ do
 		check(okRun, "walking: the HUD takes the bar, a cooldown and mana, and refreshes", errRun)
 		check(not lifeMain.Enabled and lifeToast.Enabled and lifeToast.DisplayOrder > 40, "walking hides the life's menus but keeps the alerts on, over the walk HUD (every toast in the city shows)")
 		check(lifeParty.Enabled and lifeParty.DisplayOrder > 40 and lifeParty.DisplayOrder < lifeToast.DisplayOrder, "walking keeps the stations' layer on over the walk HUD: the Forge at the anvil, the Auction House's stand and the HQ's board open where you can see them", lifeParty.DisplayOrder)
-		-- low Health says plainly that you can die out here; a fall shows YOU FELL over the city
+		-- low Health says plainly that you can die out here; a fall shows YOU DIED over the city
 		do
 			local Alerts = Loader.require(client.UI.Alerts)
 			local said: { any } = {}
@@ -1074,16 +1074,31 @@ do
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
-				captured.client({ fx = "fell", where = "city", hold = 4.5, cause = "Fell fighting a C-rank monster at the market" })
+				captured.client({ fx = "fell", where = "city", hold = 7, cause = "Fell fighting a C-rank monster at the market", name = "Mina", age = 27 })
 			end)
 			local fellGui = playerGui:FindFirstChild("HunterFell")
 			local title = fellGui and fellGui:FindFirstChild("Title", true)
 			local what = fellGui and fellGui:FindFirstChild("What", true)
 			local cause = fellGui and fellGui:FindFirstChild("Cause", true)
-			check(okFell and title ~= nil and title.Text == "YOU FELL" and what ~= nil and string.find(what.Text, "ends here", 1, true) ~= nil and cause ~= nil and string.find(cause.Text, "C-rank", 1, true) ~= nil, "a fall shows YOU FELL over the city: what happened, and that this life ends", errFell)
-			check(fellGui ~= nil and fellGui.DisplayOrder > 46 and string.sub(fellGui.Name, 1, 7) ~= "LifeSim", "YOU FELL sits over the walk HUD and the alerts (walking doesn't hide it)")
+			check(okFell and title ~= nil and title.Text == "YOU DIED" and what ~= nil and string.find(what.Text, "ends it", 1, true) ~= nil and cause ~= nil and string.find(cause.Text, "C-rank", 1, true) ~= nil, "a fall shows YOU DIED over the city: how it happened, and that this life ends", errFell)
+			local sub = fellGui and fellGui:FindFirstChild("Sub", true)
+			local lost = fellGui and fellGui:FindFirstChild("LostText", true)
+			local kept = fellGui and fellGui:FindFirstChild("KeptText", true)
+			local whoL = fellGui and fellGui:FindFirstChild("Who", true)
+			check(sub ~= nil and sub.Text == "THIS LIFE IS OVER" and lost ~= nil and string.find(lost.Text, "money", 1, true) ~= nil and kept ~= nil and string.find(kept.Text, "family name", 1, true) ~= nil and whoL ~= nil and string.find(whoL.Text, "Mina", 1, true) ~= nil, "and who it was, what this life leaves behind (its money, rank, gear) and what carries on (the family name, perks)")
+			check(fellGui ~= nil and fellGui.DisplayOrder > 46 and string.sub(fellGui.Name, 1, 7) ~= "LifeSim", "YOU DIED sits over the walk HUD and the alerts (walking doesn't hide it)")
 			flush()
 			check(playerGui:FindFirstChild("HunterFell") == nil, "and it goes by itself, for the life's own end")
+			-- a knock-out (no blow did it): KNOCKED OUT, the clinic's bill, and that the life goes on
+			local okKo, errKo = pcall(function()
+				captured.client({ fx = "fell", kind = "knockout", where = "city", hold = 4, line = "You blacked out in the street and woke up at the clinic. The bill: 3 million won." })
+			end)
+			local koGui = playerGui:FindFirstChild("HunterFell")
+			local koTitle = koGui and koGui:FindFirstChild("Title", true)
+			local koWhat = koGui and koGui:FindFirstChild("What", true)
+			local koWhy = koGui and koGui:FindFirstChild("Why", true)
+			check(okKo and koTitle ~= nil and koTitle.Text == "KNOCKED OUT" and koWhat ~= nil and string.find(koWhat.Text, "bill", 1, true) ~= nil and koWhy ~= nil and string.find(koWhy.Text, "life goes on", 1, true) ~= nil, "a knock-out shows KNOCKED OUT: the clinic's bill, and that only a fall in a fight ends a life", errKo)
+			flush()
 			-- the BAG: B (or the dock's BAG) opens what you carry and own, from the server's hwBag
 			local reqInvoke = request.InvokeServer
 			request.InvokeServer = function(self, action, payload)
@@ -2913,8 +2928,9 @@ do
 				serverLog.onServer(rival, "leaveDungeon")
 				step(40)
 			end)()
-			-- 7. FALLING: a fall in a fight ends the life (YOU FELL, then the life's own end, out of
-			-- the city); a fall with no blow (a reset) is only back on your feet; in a Gate walked
+			-- 7. FALLING: a fall in a fight ends the life (YOU DIED, then the life's own end, out of
+			-- the city); a fall with no blow (a reset) is a knock-out: a clinic bill, back on your
+			-- feet; in a Gate walked
 			-- together, a Hunter who is down has BLEED_OUT seconds for a hand up, and can't walk out
 			;(function()
 				local HW = Engine.HunterWorld
@@ -2940,9 +2956,19 @@ do
 				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 				local first = serverPlayer.Character
 				fakeNow += 20
+				me.money = 60
+				local nKo = #serverLog.one
 				local hooked = died(serverPlayer)
+				local koMsg = nil
+				for k = nKo + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "fell" and d.kind == "knockout" then
+						koMsg = d
+					end
+				end
 				flush()
 				check(hooked and me.alive and serverPlayer.Character ~= nil and serverPlayer.Character ~= first, "a fall with no blow (a reset) isn't a death: back on your feet, the life goes on")
+				check(koMsg ~= nil and (koMsg.bill or 0) > 0 and me.money == 60 - koMsg.bill and type(koMsg.line) == "string" and string.find(koMsg.line, "clinic", 1, true) ~= nil, "but not free: KNOCKED OUT, and the clinic's bill comes out of the life's money", koMsg and koMsg.line)
 				fakeNow += 20
 				table.clear(pushed)
 				local nOne = #serverLog.one
@@ -2958,7 +2984,10 @@ do
 					end
 				end
 				check(took > 0 and not me.alive and type(me.cause) == "string" and string.find(me.cause, "Fell fighting a C-rank monster", 1, true) ~= nil, "a fall in a fight ends the life, through the life's own death (" .. tostring(me.cause) .. ")")
-				check(fellMsg ~= nil and fellMsg.where == "city" and (fellMsg.hold or 0) >= 3, "YOU FELL is shown first, a few seconds over the city")
+				local rec = me.death
+				local recText = table.concat((rec and rec.lines) or {}, " | ")
+				check(rec and rec.walked and string.find(recText, "One life is one life", 1, true) ~= nil and string.find(recText, "stay behind", 1, true) ~= nil and rec.check == nil and rec.hit == nil and #(rec.tips or {}) >= 3, "its record says how it happened out here and what it cost, with what would have helped", recText)
+				check(fellMsg ~= nil and fellMsg.where == "city" and (fellMsg.hold or 0) >= 5 and fellMsg.name ~= nil and fellMsg.cause == me.cause, "YOU DIED is shown first, a few seconds over the city, with who it was and how (the ended life's own cause)", fellMsg and string.format("where %s hold %s name %s", tostring(fellMsg.where), tostring(fellMsg.hold), tostring(fellMsg.name)))
 				flush()
 				local final = nil
 				for _, e in pushed do

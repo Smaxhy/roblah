@@ -2975,7 +2975,7 @@ function Dungeon.install(L: any)
 				n += 1
 			end
 			alone = n <= 1 and not (b.allies and #b.allies > 0)
-			-- (who was alive going into the end: a life that ends here goes out through YOU FELL)
+			-- (who was alive going into the end: a life that ends here goes out through YOU DIED)
 			local aliveBefore: { [Player]: boolean } = {}
 			-- where everyone stood: their Health goes back to their life, as a share of what it holds
 			for player, st in inst.players do
@@ -3031,7 +3031,7 @@ function Dungeon.install(L: any)
 					res.battleDone = life.battleDone or { outcome = outcome }
 					res.dungeonDone = { outcome = outcome }
 					if aliveBefore[player] and not life.alive and L.fell then
-						-- (the life ended in here: YOU FELL first, then the life's own end)
+						-- (the life ended in here: YOU DIED first, then the life's own end)
 						table.insert(gone, player)
 						L.fell(player, session, nil, "dungeon", res)
 					else
@@ -4454,7 +4454,13 @@ function Dungeon.install(L: any)
 		end
 		local report = sim.newReport()
 		local letter = RANK_LETTER[math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)] or ""
-		sim:kill(life, report, string.format("Fell inside %s %s-rank Gate, and nobody reached them in time", if letter == "E" or letter == "A" or letter == "S" then "an" else "a", letter))
+		local cause = string.format("Fell inside %s %s-rank Gate, and nobody reached them in time", if letter == "E" or letter == "A" or letter == "S" then "an" else "a", letter)
+		-- (the record says how it happened in here, and what it costs: Engine/HunterWorld)
+		if HW and HW.fellInFight then
+			HW.fellInFight(sim, life, report, { rank = inst.rank, where = inst.title or "a Gate", inGate = true, cause = cause, how = "You went down inside the Gate, and nobody reached you in time. One life is one life: a fall in a fight ends it." })
+		else
+			sim:kill(life, report, cause)
+		end
 		G.note(inst, player, { fell = 1 })
 		inst.players[player] = nil
 		byPlayer[player] = nil

@@ -724,6 +724,18 @@ function Events.install(L: any): any
 		if ev.state ~= "running" then
 			return nil
 		end
+		-- (a server-wide world event names the live one it starts: server/WorldEvents)
+		if type(opts) == "table" then
+			if type(opts.title) == "string" then
+				ev.title = opts.title
+			end
+			if type(opts.sub) == "string" then
+				ev.sub = opts.sub
+			end
+			if type(opts.startText) == "string" then
+				ev.startText = opts.startText
+			end
+		end
 		-- the cutscene, and the news
 		if not ev.noStartCine then
 			cine(cityPlayers(), { kind = "eventStart", kind2 = kind, at = v3t(ev.at), title = ev.title, sub = ev.sub, rank = ev.rank, red = ev.red or nil })

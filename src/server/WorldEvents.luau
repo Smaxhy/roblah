@@ -83,6 +83,18 @@ function WorldEvents.install(S)
 		active = { id = id, endsAt = os.clock() + (we.minutes or 6) * 60 }
 		last = id
 		sim:setWorldEvent(id, true)
+		-- (BitLeveling) a world event with a live side: the walked city gets an event of that kind
+		-- under the world event's own title, for everyone in it (server/HunterLive/Events.start)
+		local live = we.live
+		local hl = S.HunterLive
+		if type(live) == "table" and type(live.kind) == "string" and hl and hl.events and hl.events.start then
+			task.spawn(function()
+				local ok, err = pcall(hl.events.start, live.kind, { title = live.title, sub = live.sub, startText = live.startText, rank = live.rank })
+				if not ok then
+					warn("[WorldEvents] " .. id .. "'s live event didn't start: " .. tostring(err))
+				end
+			end)
+		end
 		for _, p in Players:GetPlayers() do
 			local session = S.sessions[p]
 			local life = session and session.profile.Data.life

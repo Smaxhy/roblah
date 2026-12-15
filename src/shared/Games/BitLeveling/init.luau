@@ -26,6 +26,10 @@ require(script:WaitForChild("Variety")).install(pack)
 -- (a life's story) the question a life is about, the arc each act deals it, and the epilogue
 -- (Story.luau, Events/Arc_Kit.luau)
 require(script:WaitForChild("Story")).install(pack)
+-- (the world's story) the big arcs a life can choose to be in (Saltwind Island, the Old Crowns),
+-- calls from abroad, people who ask you along on raids, family, the news, and the server's own
+-- world events and chronicle (WorldStory.luau, Events/WS_*.luau)
+require(script:WaitForChild("WorldStory")).install(pack)
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 -- (the life creator's WHERE step) the countries a life can be born in, the names people have

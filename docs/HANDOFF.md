@@ -790,6 +790,51 @@ The user's eight requests, in order. What changed, and what only Studio can conf
 Tests: `rankday_check` (new); `abilities_check`, `progression_check`, `vfx_layers_check`,
 `ability_sfx_check`, `fight_turns_check`, `hunterworld_check`, `builds_check` extended.
 
+### The world and story batch (world events, arcs, disasters, guild wars, stories, dying)
+
+The user's six requests, in order. The director is `Games/BitLeveling/WorldStory.luau`
+(`pack.worldStory`: it deals each life's arcs, posts their news, mourns family deaths, and asks
+a licensed Hunter abroad and on raids); its cards are `Events/WS_*.luau` (all original: canon
+stays on the news only). Tests: `tests/world_story_check` (sections 1-6).
+
+1. **More events, server-wide**: `WorldServer.luau` adds 8 server-wide world events (a Gate
+   surge, mana rain, a red night, a colossus, a great Dungeon Break, a festival, a blackout, an
+   open day) to `server/WorldEvents`; those with `live` also start a city event in the walked
+   city (`HunterLive/Events`, title from the world event). Six chronicle acts tell other players
+   about one player's deeds; 9 world-year cards. Studio: the live events' titles in the city.
+2. **Arcs**: **Saltwind Island** (an island overrun by a swarm, cut off; land, then the hive's
+   heart; walked Gates `ws_isle_beach`, `ws_isle_hive`; a Glass Crown relic) and **the Old
+   Crowns** (ancient rulers from beyond the Gates; omen, herald, war; walked Gates
+   `ws_crown_*`; a Crown Shard relic). About half of lives are dealt each, years apart, stage by
+   stage over years, a card for every rank (and civilian ones), rare loot (three stars, Shiny
+   odds up), news, epilogue lines. Bosses in `Bosses_World.luau` (their scenes `BossScenes.WORLD_PLACE`, their
+   looks `BossLooks.WORLD_STORY`); Gates in `WorldStoryDungeons.luau`. Studio: the walked arc Gates and their bosses.
+3. **Catastrophes and abroad** (`Events/WS_Disasters.luau`): a Dungeon Break that wrecks a
+   district (walked), a quake, a storm, a flood, a fire, the rebuild and the inquiry; five calls
+   from abroad (a burning mountain, a flooded city, a frozen pass, a sinking city, a silent city):
+   fly out, a foreign raid (walked), rescue, send money or stay home; a medal, house renown.
+4. **Guild wars and killers** (`Events/WS_GuildWar.luau`): a war with an original rival guild
+   over two years (a duel with their ace, a race for a Gate, report them or not: only the
+   ending that fits comes); three original Hunters who kill Hunters (the Grey Wind, the Smiling
+   One, the Glass Needle), fought as turn duels against someone stronger (1.2x-1.3x); losing
+   leaves you at their mercy, and that card can end even an S-rank's life.
+5. **Stories** (`Events/WS_Life.luau`, `WS_Family.luau`, `WS_Invites.luau`): 19 life stories
+   (school, love, rivals, mentors, work, scandals, a two-year case, politics), 10 family stories
+   and mourning by name (a Hunter leaves their weapon), family bonds that move Willpower and
+   Charisma, and invitations: a friend, family, mentor, rival, guildmate or stranger asks you on
+   a raid; GO IN brings them along (`choice.with` -> `pack.allyOf` -> `Party.allies`: in the
+   card raid and as an NPC Hunter in the walked Gate). Engine hooks: `Validate` (with),
+   `Sim.choose`, `Battle.begin`, `Party.allies`, `HunterWorld.afterChoice`. Studio: the
+   inviter walking into the Gate beside you.
+6. **Dying in the city**: a fall in a fight already ended the life, but the cause never reached
+   the screen (fixed: `fell` read the life with `lifeOf`, which hands out living ones only).
+   Now YOU DIED (`client/UI/FellScreen`): who, how, THIS LIFE IS OVER, what is LEFT BEHIND and
+   what CARRIES ON, 7 seconds; the death record (`HunterWorld.fellInFight`) says what happened
+   out there instead of the last card's fight. A fall with no blow (a reset, the void) is
+   KNOCKED OUT: the life goes on, with a clinic bill of 5% of the money
+   (`HunterWorld.knockedOut`). States `fell-died`, `fell-knockout`. Studio: the screen over
+   the real city, and that a reset shows KNOCKED OUT and the bill.
+
 ### After the play-test "broken gameplay systems" (Gates, forging, shop, homes, travel, loot)
 
 - **Getting into Gates**: walking hides the life screen, so a waiting card made every Gate say

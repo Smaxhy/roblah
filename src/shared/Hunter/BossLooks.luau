@@ -317,6 +317,29 @@ local BOSS = {
 -- (the classic ones' elite pairs sit apart from the hc_ story bosses that share a kind: the
 -- classic kobold tunnel-boss, the story's Skrit and the mine's foreman are three looks)
 
+-- the world's story bosses (Games/BitLeveling/Bosses_World: ws_<id>_<e..s>, one look each, grander
+-- with the rank like a place's own; no eyes in a recipe, so every rank's ladder shows)
+local WORLD_STORY = {
+	isle_knight = { pal = { c = rgb(150, 210, 220), a = rgb(230, 250, 255), e = rgb(160, 255, 240) }, aura = "sand", "wings.crystal", "crest.fin" },
+	isle_queen = { pal = { c = rgb(200, 220, 230), a = rgb(120, 220, 255), e = rgb(200, 255, 255) }, aura = "motes", "crown.silver", "wings.insect", "pack.eggs" },
+	herald = { pal = { c = rgb(50, 30, 60), a = rgb(230, 190, 90), e = rgb(255, 120, 200) }, aura = "void", "banner.war", "helm.great", "offhand.horn" },
+	tide = { pal = { c = rgb(30, 60, 90), a = rgb(220, 230, 240), e = rgb(120, 220, 255) }, aura = "bubbles", "crown.pearl", "collar.pearls", "orbit.bubbles*4" },
+	stone = { pal = { c = rgb(110, 104, 96), a = rgb(200, 170, 90), e = rgb(255, 190, 90) }, aura = "dust", "crown.iron", "bulk.stone", "weapon.runehammer" },
+	thorn = { pal = { c = rgb(70, 90, 50), a = rgb(200, 60, 90), e = rgb(255, 220, 120) }, aura = "petals", "crown.thorn", "cape.briar", "flowers.roses" },
+	far_ash = { pal = { c = rgb(70, 40, 30), a = rgb(255, 140, 50), e = rgb(255, 230, 140) }, aura = "ash", "crown.volcano", "spines.lava", "bulk.cinder" },
+	far_flood = { pal = { c = rgb(40, 80, 70), a = rgb(120, 200, 160), e = rgb(200, 255, 220) }, aura = "bubbles", "crest.fin", "spines.coral", "lamps.angler" },
+	far_frost = { pal = { c = rgb(220, 235, 250), a = rgb(140, 200, 255), e = rgb(190, 240, 255) }, aura = "frost", "shards.ice@back", "cape.fur", "collar.spiked" },
+	far_sand = { pal = { c = rgb(210, 180, 120), a = rgb(150, 90, 40), e = rgb(255, 220, 120) }, aura = "sand", "shards.salt@back", "crest.amber", "claws.pincer" },
+	far_silent = { pal = { c = rgb(70, 70, 90), a = rgb(200, 200, 220), e = rgb(170, 230, 255) }, aura = "mist", "offhand.lantern", "cape.tattered", "halo.crescent" },
+	["break"] = { pal = { c = rgb(60, 40, 40), a = rgb(255, 80, 60), e = rgb(255, 120, 80) }, aura = "embers", "chains", "pauldrons.spiked", "core.void" },
+}
+for id, recipe in WORLD_STORY do
+	for _, l in { "e", "d", "c", "b", "a", "s" } do
+		BOSS["ws_" .. id .. "_" .. l] = recipe
+	end
+end
+BossLooks.WORLD_STORY = WORLD_STORY
+
 -- the world bosses (server/HunterLive/WorldBoss: "wb_" .. its roster id)
 local WORLD = {
 	rimeheart = { kind = "frost_giant", name = "Rimeheart", pal = { a = rgb(120, 200, 255), e = rgb(200, 245, 255) }, aura = "frost",
@@ -2036,7 +2059,7 @@ local function lookup(id: string): (any, string, string?)
 		return WORLD[wb], "world"
 	end
 	if BOSS[id] then
-		return BOSS[id], if string.sub(id, 1, 3) == "hc_" then "story" else "classic"
+		return BOSS[id], if string.sub(id, 1, 3) == "hc_" or string.sub(id, 1, 3) == "ws_" then "story" else "classic"
 	end
 	return nil, "unknown"
 end

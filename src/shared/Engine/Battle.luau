@@ -479,7 +479,7 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 	end
 	addLog(b, bark(def, "start", life) or (def.name .. " squares up."), "danger")
 	-- (v0.19) your party, the ones who came in with you (a boss holds out a little longer)
-	local allies = Party.allies(sim, life, def)
+	local allies = Party.allies(sim, life, def, origin.with)
 	if allies then
 		b.allies = allies
 		local extra = Battle.turnsHp(b, math.floor((def.hp or 100) * 0.18 * #allies))
