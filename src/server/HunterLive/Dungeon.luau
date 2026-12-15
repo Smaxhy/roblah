@@ -3951,7 +3951,7 @@ function Dungeon.install(L: any)
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
 					local chance = if m.boss or m.mid then 1 elseif m.elite then 0.5 else (inst.dropChance or 0.3)
 					if L.dropCrystal and not m.summoned and math.random() < chance then
-						L.dropCrystal(p, m.rank, room.layout.floorY, inst.id)
+						L.dropCrystal(p, m.rank, room.layout.floorY, inst.id, m.kind)
 					end
 				end
 				task.delay(0.8, function()
