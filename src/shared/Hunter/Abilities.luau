@@ -586,7 +586,7 @@ local extraGroups: { any } = {}
 -- three more moves for every class at every rank, an ultimate among them; Hunter/Abilities_Weapons:
 -- the weapon families' arts. Their rows may use school(id) and art(id) bases by name: a base of
 -- { school = id } or { art = id } is filled in here)
-for _, name in { "Abilities_Classes", "Abilities_Ranks", "Abilities_Weapons", "Abilities_Subclass", "Abilities_More", "Abilities_Monarchs" } do
+for _, name in { "Abilities_Classes", "Abilities_Ranks", "Abilities_Weapons", "Abilities_Subclass", "Abilities_More", "Abilities_Monarchs", "Abilities_Techniques" } do
 	local m = script.Parent:FindFirstChild(name)
 	if m then
 		local ext = require(m) :: any
@@ -781,6 +781,11 @@ local function requiredRank(ab)
 	-- Trained moves become available one rank earlier, except ultimates.
 	return if ab.unlock and ab.slot ~= "G" then math.max(1, ab.tier - 1) else ab.tier
 end
+local function weaponLevelOk(ab: any, has: any): boolean
+	local check = hasOf(has)
+	return ab.wlevel == nil or not check("@wlvGate") or check("@wlv" .. tostring(ab.wlevel))
+end
+Abilities.weaponLevelOk = weaponLevelOk
 function Abilities.usable(ab: any, class: string?, has: any, rank: number?, family: string?): boolean
 	if not ab or not class or not trained(ab,has) then
 		return false
@@ -795,6 +800,11 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 		return false
 	end
 	if ab.family ~= nil and ab.family ~= family then
+		return false
+	end
+	-- (weapon techniques, Hunter/Abilities_Techniques: the weapon in hand must have grown to
+	-- ab.wlevel; the server's trait set says "@wlvGate" and "@wlv<n>" for its level)
+	if ab.wlevel ~= nil and not weaponLevelOk(ab, has) then
 		return false
 	end
 	-- (subclasses and class upgrades: Hunter/Ladder) a subclass's move needs that subclass charted,
@@ -828,6 +838,9 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	end
 	if ab.family ~= nil and ab.family ~= family then
 		return "Equip " .. (ab.familyName or ab.family)
+	end
+	if ab.wlevel ~= nil and not weaponLevelOk(ab, has) then
+		return "Weapon level " .. tostring(ab.wlevel)
 	end
 	if ab.subclass ~= nil and not hasOf(has)("@sub_" .. ab.subclass) then
 		return "Subclass: " .. tostring(ab.subName or ab.subclass)

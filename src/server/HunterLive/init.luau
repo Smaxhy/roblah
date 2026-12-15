@@ -565,6 +565,10 @@ function HunterLive.install(S)
   level=math.min(level, if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99)
   set["@age"..age]=true
   for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
+  -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
+  set["@wlvGate"]=true
+  local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
+  for n=1,20 do set["@wlv"..n]=okWL and (tonumber(wl) or 1)>=n or false end
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
