@@ -121,6 +121,18 @@ local RAID_BOSS = { chance = { 0, 0, 0, 0.08, 0.16, 0.24 }, hp = 2.2, take = { 0
 -- THE DOUBLE DUNGEON is much harder: its monsters take more and hit harder, its end boss has a
 -- phase more and more Health, and a WARDEN (a mid-boss) stands on each of its floors
 local DOUBLE_HARD = { hp = 1.35, dmg = 1.2, bossHp = 1.3 }
+-- A RED GATE (Games/BitLeveling/HunterWork.RED): sealed until its boss falls, its monsters take
+-- more and hit harder, the breath between rooms is shorter, and THE RED HOARD waits by the boss
+local RED = { hp = 1.25, dmg = 1.15, breath = 0.5, crystals = 2, reward = { name = "The Red Hoard", pay = 3.5, minStars = 3, shinyBoost = 6, rankUp = 1 }, rules = { "No way out until the boss falls.", "Less rest between rooms.", "Everything inside is stronger.", "The Red Hoard waits at the end: a rare weapon and more crystals." } }
+pcall(function()
+	local W = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
+	if type(W.RED) == "table" then
+		for k, v in W.RED do
+			RED[k] = v
+		end
+	end
+end)
+Dungeon.RED = RED
 -- a mid-boss (B and up): a named elite of the place (Bosses.luau mid_<theme>), half a boss
 local MID_HP = 4.5
 local MID_DMG = 1.3
@@ -207,7 +219,7 @@ local function potionsOf(inst: any): number
 	return if inst and inst.danger then DANGER.potions else POTIONS
 end
 local function breathOf(inst: any): number
-	return (if inst.raid then BREATH[inst.rank] else 0.18) * (if inst.danger then DANGER.breath else 1)
+	return (if inst.raid then BREATH[inst.rank] else 0.18) * (if inst.danger then DANGER.breath else 1) * (if inst.kind == "red" then RED.breath else 1)
 end
 Dungeon.potionsOf, Dungeon.breathOf = potionsOf, breathOf
 
@@ -939,6 +951,12 @@ function Dungeon.install(L: any)
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
 			m.def.dmg *= DOUBLE_HARD.dmg
+		elseif inst.kind == "red" and inst.raid then
+			-- (a Red Gate: everything inside is stronger, RED)
+			local hp = m.hum.MaxHealth * RED.hp
+			m.hum.MaxHealth = hp
+			m.hum.Health = hp
+			m.def.dmg *= RED.dmg
 		end
 		m.lastHp = m.hum.Health
 		-- (a mana surge in the room: everything in it is driven on by it)
@@ -3082,7 +3100,7 @@ function Dungeon.install(L: any)
 		light.Parent = glow
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"
-		prompt.ObjectText = if rare == "enchanted" then ENCHANTED.reward.name elseif rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
+		prompt.ObjectText = if rare == "enchanted" then ENCHANTED.reward.name elseif rare == "red" then tostring(RED.reward.name) elseif rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
 		prompt.HoldDuration = 0.6
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
@@ -3133,6 +3151,19 @@ function Dungeon.install(L: any)
 			result.money = pay
 			result.loot = { rank = math.min(6, lootRank + (R.rankUp or 0)), chance = 1, minStars = R.minStars, shinyBoost = R.shinyBoost }
 			result.log = string.format("You opened %s: %s in mana stones, and a weapon still humming with the boss's enchantment.", R.name, cash(pay))
+		elseif chest.rare == "red" then
+			-- THE RED HOARD (a Red Gate's boss put down): a weapon a rank up, three stars or more, a
+			-- better chance of a shiny one, and more stones (RED.reward)
+			local R = RED.reward
+			pay = math.max(1, math.floor(pay * (tonumber(R.pay) or 3.5) + 0.5))
+			result.money = pay
+			result.loot = { rank = math.min(6, lootRank + (tonumber(R.rankUp) or 0)), chance = 1, minStars = tonumber(R.minStars) or 3, shinyBoost = tonumber(R.shinyBoost) or 6 }
+			result.log = string.format("You opened %s: %s in red mana stones, and a weapon nobody outside has seen.", tostring(R.name or "the Red Hoard"), cash(pay))
+			pcall(function()
+				local gw = HW.state(life)
+				gw.counts = gw.counts or {}
+				gw.counts.redHoards = (gw.counts.redHoards or 0) + 1
+			end)
 		elseif chest.rare == "hollow" then
 			-- THE HOLLOW CACHE (a Double Dungeon walked out of): a weapon of three stars or more, every
 			-- time, a far better chance of a shiny one, and more stones (DungeonTypes.DOUBLE.reward)
@@ -3680,6 +3711,9 @@ function Dungeon.install(L: any)
 			dealt = 0,
 			taken = 0,
 			startedAt = os.clock(),
+			-- (the live Gate it was walked into from, and the Big Hunt it belongs to: Hunts)
+			gateKey = record and record.key or nil,
+			hunt = record and record.inc and record.inc.bigHunt or nil,
 		}
 		local fights = 0
 		inst.layoutKind = layout.kind or "linear"
@@ -3855,6 +3889,8 @@ function Dungeon.install(L: any)
                     if byPlayer[player]~=inst or inst.done then return end
                     L.event:FireClient(player,{fx="sealed",at=v3t(e)})
                     L.event:FireClient(player,{fx="story",who="RED GATE",tone="danger",line="The exit has sealed. Defeat the boss to get home."})
+                    -- (the rules of a Red Gate, said once on the way in: the HUD's rules card)
+                    L.event:FireClient(player,{redGate={title="RED GATE",rules=RED.rules,hoard=RED.reward.name}})
                 end)
             end
 		end
@@ -5569,7 +5605,7 @@ function Dungeon.install(L: any)
 		end
 		if room.kind == "boss" or inst.at >= #inst.rooms then
 			local endBoss = inst.boss
-			rewardCrystals(inst, room.layout.bossSpot or at, 3 + inst.rank, floorY)
+			rewardCrystals(inst, room.layout.bossSpot or at, math.floor((3 + inst.rank) * (if inst.kind == "red" then RED.crystals else 1)), floorY)
 			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts
 			-- them; an enchanted boss leaves its own hoard, rarer)
 			if endBoss and not endBoss.mid then
@@ -5589,6 +5625,11 @@ function Dungeon.install(L: any)
 			-- (a Double Dungeon walked out of: the Hollow Cache, each Hunter's own to open)
 			if inst.kind == "double" then
 				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "hollow")
+			end
+			-- (a Red Gate lived through: the Red Hoard, each Hunter's own to open)
+			if inst.kind == "red" then
+				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "red")
+				countAll(inst, "redGates")
 			end
 			return
 		end

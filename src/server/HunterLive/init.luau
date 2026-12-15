@@ -2313,6 +2313,10 @@ function HunterLive.install(S)
 			if Prog then
 				Prog.kill(m, life)
 			end
+			-- (Hunter work: a bounty's count, an exam's)
+			for _, fn in (S.HunterLive and S.HunterLive.killHooks) or {} do
+				pcall(fn, m, life)
+			end
 		end
 		return true
 	end
@@ -3415,6 +3419,10 @@ function HunterLive.install(S)
 				if Prog then
 					Prog.gateEnd(inst, outcome)
 				end
+				-- (Hunter work: a Big Hunt's Gate, a mission's, an arc's)
+				for _, fn in (S.HunterLive and S.HunterLive.gateEndHooks) or {} do
+					pcall(fn, inst, outcome)
+				end
 				-- (a class trial's sealed Gate cleared: the class upgrades)
 				if Up then
 					local okU, errU = pcall(Up.gateEnd, inst, outcome)
@@ -4120,6 +4128,10 @@ function HunterLive.install(S)
 		local res = S.lifeResponse(session, report)
         res.toast=string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
 		S.pushTo(player, res)
+		-- (Hunter work: the HUD's crystal count, a collection job, a sponsor's extra crystal)
+		for _, fn in (S.HunterLive and S.HunterLive.pickHooks) or {} do
+			pcall(fn, player, life, rank, pay)
+		end
 	end
 	crystals.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") then
@@ -4828,6 +4840,62 @@ function HunterLive.install(S)
 		S.HunterLive.gates = GA
 	end
 
+	-- ── HUNTER WORK (server/HunterLive/Hunts, WorldTravel, Missions, Arcs): Red Gates and the Big
+	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
+	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
+	local workSteps: { any } = {}
+	if liveCfg.work ~= false then
+		local WL = {
+			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
+			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
+			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
+			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
+			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = RANK_DMG,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			leaveHome = function(player: Player)
+				if S.leaveResidence then
+					pcall(S.leaveResidence, player)
+				end
+				if HomesApi and HomesApi.isHome(player) then
+					local ch = player.Character
+					if ch then
+						ch:SetAttribute("AtHome", nil)
+					end
+					HomesApi.forget(player)
+				end
+			end,
+		}
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true } } do
+			local mod = script:FindFirstChild(spec[1])
+			if mod and (Ev or not spec[3]) then
+				local okW, resW = pcall(function()
+					return require(mod).install(WL)
+				end)
+				if okW and type(resW) == "table" then
+					S.HunterLive[spec[2]] = resW
+					WL[spec[2]] = resW
+					if type(resW.gateEnd) == "function" then
+						table.insert(S.HunterLive.gateEndHooks, resW.gateEnd)
+					end
+					if type(resW.kill) == "function" then
+						table.insert(S.HunterLive.killHooks, resW.kill)
+					end
+					if type(resW.picked) == "function" then
+						table.insert(S.HunterLive.pickHooks, resW.picked)
+					end
+					if type(resW.step) == "function" then
+						table.insert(workSteps, { spec[1], resW.step })
+					end
+				else
+					warn("[HunterLive] " .. spec[1] .. ": " .. tostring(resW))
+					if S.Health then
+						pcall(S.Health.fail, "city " .. spec[1], resW)
+					end
+				end
+			end
+		end
+	end
+
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then
 		local hook = Instance.new("BindableFunction")
@@ -4924,6 +4992,9 @@ function HunterLive.install(S)
 					warn("[HunterLive] city events: " .. tostring(errE))
 				end
 			end
+			for _, ws in workSteps do
+				guarded(ws[1], ws[2], now) -- (Hunter work)
+			end
 			-- walking responders (police, staff) stand their ground
 			for _, c in crystals:GetChildren() do
 				local e = c:GetAttribute("Expires")
@@ -5004,7 +5075,13 @@ function HunterLive.install(S)
                     if rank==1 or rank==2 then rookie=true break end
                 end
                 for _,inc in incidents do if inc.rank==1 then rookie=false break end end
-                spawnIncident(if rookie then {rank=1,kind="gate"} else nil)
+                -- (the live city's own Red Gates and Double Dungeons: server/HunterLive/Hunts, H.rare)
+                local rarePick = nil
+                if not rookie and S.HunterLive.hunts then
+                    local okR, pick = pcall(S.HunterLive.hunts.rare.pick)
+                    rarePick = if okR and type(pick) == "table" then pick else nil
+                end
+                spawnIncident(if rookie then {rank=1,kind="gate"} else rarePick)
 			end
 		end
 	end)

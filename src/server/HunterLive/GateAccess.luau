@@ -381,6 +381,7 @@ function GateAccess.live(GA: any, L: any)
     local function liveKey(inc)
         return auctionPrefix..tostring(inc.id)
     end
+    GA.liveKey = liveKey -- (the Big Hunt puts its signed-up Hunters on a hunt Gate's list by this key)
     local function lifeInc(life: any, inc: any): any
 		local d = sim:districtDef(life)
 		local c = G.compact(inc)
@@ -708,6 +709,10 @@ function GateAccess.live(GA: any, L: any)
 				inc.holderLife = life.id
 				inc.holderUser = uid
 				inc.auction = nil
+				-- (a bought Gate sometimes turns out Red: server/HunterLive/Hunts)
+				if S.HunterLive and S.HunterLive.hunts then
+					pcall(S.HunterLive.hunts.rare.bought, inc, p, life)
+				end
 				-- the Association's team waits for the licence holder a while
 				if inc.at and inc.at.raid then
 					inc.at.raid = math.max(inc.at.raid, (os.clock() - inc.t0) + LICENCE_HOLD)

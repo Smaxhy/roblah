@@ -613,7 +613,7 @@ local function compact(inc: any): any
 		casualties = inc.casualties, hunterLosses = inc.hunterLosses, year = inc.year, broke = inc.broke == true, urban = inc.urban,
 		owner = inc.owner, ownerName = inc.ownerName, ownerShort = inc.ownerShort, guild = inc.guild, dungeon = inc.dungeon, theme = inc.theme, odd = inc.odd,
 		auction = inc.auction, raidDay = inc.raidDay, responseDay = inc.responseDay, foundDay = inc.foundDay, breakDays = inc.breakDays,
-		live = inc.live, pos = inc.pos, rival = inc.rival,
+		live = inc.live, pos = inc.pos, rival = inc.rival, bigHunt = inc.bigHunt,
 	}
 end
 G.compact = compact
