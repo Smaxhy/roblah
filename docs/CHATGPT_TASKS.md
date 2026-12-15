@@ -38,6 +38,10 @@ The rest of this file is the Studio testing you do alongside that.
 
 ## Rules (always)
 
+- **The character creator stays as it is now** (`QuickStart`, `BirthSteps`, `R6Creator`): the owner asked
+  for the earlier creator back (Dec 15). Don't redesign its layout, country cards or city list. New look
+  options (colours, hair, outfits) can be added inside the existing look editor without changing its layout.
+
 - Work on your own branch, e.g. `chatgpt/work`. Never push to `claude/ecstatic-davinci-cwtaud`.
 - The owner's game (their `bitlibe.rbxl`) is the base. Never revert or remove their work.
 - Canon rules: the player is never Sung Jinwoo, the System or the Shadow Monarch. No canon
