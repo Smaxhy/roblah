@@ -139,7 +139,17 @@ function MonsterAnim.rig(model: Model): any?
 	end
 	local size = model:GetAttribute("Size")
 	local hum = model:FindFirstChildOfClass("Humanoid")
+	-- (the newer families' moving pieces, Hunter/MonsterKinBodies: turned by name below)
+	local extra = false
+	for name in joints do
+		if string.match(name, "^Whirl%d") or string.match(name, "^Tumble%d") or string.match(name, "^Sway%d")
+			or string.match(name, "^Pulse%d") or string.match(name, "^Look%d") or name == "Lure" or name == "Curl" then
+			extra = true
+			break
+		end
+	end
 	return {
+		extra = extra,
 		model = model,
 		root = root,
 		hum = hum,
@@ -670,6 +680,56 @@ local function animate(r: any, dt: number, t: number)
 			local flap = math.sin(t * 2.2 + r.seed) * 0.25
 			pose.LookWingR = rz(flap)
 			pose.LookWingL = rz(-flap)
+		end
+	end
+
+	-- ── the newer families' moving pieces (Hunter/MonsterKinBodies) ──
+	if r.extra and not r.disguised then
+		local busy = if casting or charging then 1 else 0
+		for k = 1, 6 do
+			-- (shards, rings, ribbons going round: faster when it casts or charges)
+			if j["Whirl" .. k] then
+				local dir = if k % 2 == 0 then -1 else 1
+				r["whirl" .. k] = (r["whirl" .. k] or r.seed * k) + dt * dir * (1.1 + k * 0.25 + busy * 2.2 + strike * 3)
+				pose["Whirl" .. k] = ry(r["whirl" .. k]) * rz(math.sin(t * 0.8 + k) * 0.06)
+			end
+		end
+		for k = 1, 4 do
+			-- (a gimbal ring: rolling over and over, wobbling)
+			if j["Tumble" .. k] then
+				r["tumble" .. k] = (r["tumble" .. k] or r.seed) + dt * (0.6 + k * 0.3 + busy * 1.5) * (if k % 2 == 0 then -1 else 1)
+				pose["Tumble" .. k] = rx(r["tumble" .. k]) * rz(math.sin(t * 0.7 + k) * 0.25)
+			end
+		end
+		for k = 1, 8 do
+			-- (a lantern, a loose leg, a ribbon: swinging, and flicked by a blow)
+			if j["Sway" .. k] then
+				local sw = math.sin(t * (1.6 + k * 0.13) + r.seed + k * 1.3) * (0.18 + moving * 0.22)
+				pose["Sway" .. k] = rx(sw + moving * 0.25 + strike * 0.5 - wind * 0.3) * rz(math.cos(t * 1.3 + k) * 0.12)
+			end
+			-- (a fin, a frill, a carved wing: opening and shutting, wide when it casts or winds up)
+			if j["Pulse" .. k] then
+				local open = (math.sin(t * 2.4 + r.seed + k * 0.6) * 0.5 + 0.5) * (0.3 + castK * 0.4 + wind * 0.4)
+				pose["Pulse" .. k] = rx(-open) * rz((if k % 2 == 0 then -1 else 1) * strike * 0.3)
+			end
+		end
+		for k = 1, 4 do
+			-- (a stacked head turning to watch you, each its own way)
+			if j["Look" .. k] then
+				pose["Look" .. k] = ry(math.sin(t * 0.6 + k * 1.7 + r.seed) * 0.9 + strike * (if k % 2 == 0 then -0.8 else 0.8))
+			end
+		end
+		if j.Lure then
+			-- (the lure bobs on its stalk and swings out when it bites)
+			layer(pose, "Lure", pos(0, math.sin(t * 2.1 + r.seed) * 0.08 * s, 0) * rx(math.sin(t * 1.4 + r.seed) * 0.25 - strike * 0.6 + wind * 0.3) * rz(math.cos(t * 1.1) * 0.15))
+		end
+		if j.Curl then
+			-- (a shell that rolls over when it charges, and breathes when it doesn't)
+			if charging then
+				layer(pose, "Curl", rx(-(t - r.chargeT) * 9))
+			else
+				layer(pose, "Curl", rx(breathe * 2) * rz(math.sin(t * 0.9 + r.seed) * 0.04))
+			end
 		end
 	end
 

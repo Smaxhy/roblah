@@ -104,6 +104,9 @@ local MONSTER_PARTS_OK = {
 	-- round fittings (cylinders: round already, like the balls the audit leaves out): a centaur's
 	-- shield boss, a beetle's and a wasp's spray nozzle
 	["centaurs · Guard"] = true, ["beetles · Nozzle"] = true, ["wasps · Nozzle"] = true,
+	-- a foldwing's paper folds (Hunter/MonsterKinBodies): wedges on purpose, folded paper's sharp creases
+	["foldwings · Fold (wedge)"] = true, ["foldwings · FoldUnder (wedge)"] = true, ["foldwings · PaperHead (wedge)"] = true,
+	["foldwings · PaperTail (wedge)"] = true, ["foldwings · WingFold (wedge)"] = true, ["foldwings · Cranelet (wedge)"] = true,
 }
 local plain = {}
 for k, n in b.parts.monsters do
