@@ -132,6 +132,8 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	})
 	-- rarity · slot · set
 	local tags = (if item.grade then item.grade .. "-grade  ·  " else "") .. r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
+		-- (weapon levels) how far a weapon has grown with use (Hunter/WeaponLevels)
+		.. (if type(item.level) == "table" and item.level.level then "  ·  Lv " .. tostring(item.level.level) .. (if (item.level.bonus or 0) > 0 then " (+" .. tostring(item.level.bonus) .. "% dmg)" else "") else "")
 	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
 	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}

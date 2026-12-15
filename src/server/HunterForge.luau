@@ -10,6 +10,15 @@
 		fgEnchant  { gear, key }                   an enchant at level I in a free slot
 		fgRaise    { gear, enchant }               an enchant +1 level
 		fgRemove   { gear, enchant }               an enchant off
+		fgBuy      { id }                          a weapon off the shop's shelf (the shop's own
+		                                           stock and prices: Sim:shopRow, Sim:buyGear)
+		fgSell     { id }                          a weapon from the stash sold to the workshop
+		fgSupply   { kind = "crystals", n } | { kind = "core", grade }
+		                                           materials bought at the Forge (Forge.buySupply)
+	Every step needs you AT a forge (the owner's rule): a forge station in the city (the
+	weaponsmith on Market Street, a city's forge stall) or the anvil in your own home (tier 2).
+	The screen can be looked at from anywhere: the view says where you are (`at`) and, away from
+	a forge, why every button waits (`away`).
 	A step on the weapon in hand changes the walking Hunter's weapon look at once (its enchant
 	glow; a new star shows the next time they spawn).
 
@@ -41,8 +50,109 @@ function HunterForge.install(S)
 		local life = session and session.profile.Data.life
 		return if life and life.alive then life else nil
 	end
-	local function answer(life: any, extra: any?): any
-		local out = { ok = true, forge = if life then Forge.view(life) else { weapons = {}, money = 0, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, catalog = Forge.catalog() } }
+	-- (the forge stations in the city: filled in below, once the city is built)
+	local stations = {}
+	local AWAY = "Walk to a forge to work here: the weaponsmith on Market Street (follow the Forge marker on the city map), a city's forge stall, or the anvil in your own home (apartment tier 2). Press J at the anvil."
+	-- where this player stands: "city" (at a forge station), "home" (at their own anvil), or nil
+	local function forgeAt(player: Player?, life: any): string?
+		if not player or not life then
+			return nil
+		end
+		if S.atPrivateForge and S.atPrivateForge(player, life) then
+			return "home"
+		end
+		local ch = (player :: any).Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if root then
+			for _, counter in stations do
+				if counter.Parent and (root.Position - counter.Position).Magnitude <= 16 then
+					return "city"
+				end
+			end
+		end
+		return nil
+	end
+	-- (the BUY tab) the shop's weapons, as the shop lists them, with why one can't be bought
+	local Bag = S.Engine.Bag
+	local function shopWeapons(life: any): { any }
+		local out = {}
+		local gear = Content.gear
+		local full = life.gear and life.gear.weapon and Bag and #(life.stash or {}) >= Bag.cap(life)
+		for _, id in (gear and gear.order) or {} do
+			local def = gear[id]
+			if def and def.slot == "weapon" then
+				local row = sim.shopRow and sim:shopRow(life, id)
+				if row then
+					local base, stars, shiny = Weapons.parse(id)
+					row.stars, row.shiny = stars, shiny
+					row.power = if base then math.floor(Weapons.power(base, stars, shiny) * 10 + 0.5) / 10 else nil
+					row.family = base and Weapons.byId[base] and Weapons.FAMILIES[Weapons.byId[base].family] and Weapons.FAMILIES[Weapons.byId[base].family].name or nil
+					if row.owned then
+						row.enabled, row.reason = false, "You already have one."
+					elseif row.enabled and full then
+						row.enabled, row.reason = false, "Your bag is full. Sell a weapon on the SELL tab first."
+					end
+					table.insert(out, row)
+				end
+			end
+		end
+		table.sort(out, function(a, b)
+			if (a.rank or 0) ~= (b.rank or 0) then
+				return (a.rank or 0) < (b.rank or 0)
+			end
+			if a.price ~= b.price then
+				return a.price < b.price
+			end
+			return a.name < b.name
+		end)
+		return out
+	end
+	-- (the SELL tab) every weapon you own, and what the workshop pays for it
+	local function sellWeapons(life: any): { any }
+		local out = {}
+		local hand = life.gear and life.gear.weapon
+		local function add(id: string, inHand: boolean)
+			local def = Content.gear[id]
+			if not def then
+				return
+			end
+			local _, stars, shiny = Weapons.parse(id)
+			local row = { id = id, name = def.name, stars = stars, shiny = shiny, pay = sim:gearValue(id), inHand = inHand, enabled = not inHand and not def.keep, rarity = def.rarity }
+			if inHand then
+				row.reason = "It's in your hand. Equip another weapon first (INVENTORY), then sell this one."
+			elseif def.keep then
+				row.reason = "Nobody would buy that."
+			end
+			table.insert(out, row)
+		end
+		if type(hand) == "string" then
+			add(hand, true)
+		end
+		for _, id in life.stash or {} do
+			if type(id) == "string" and string.sub(id, 1, 2) == "w_" then
+				add(id, false)
+			end
+		end
+		return out
+	end
+	local function forgeView(life: any, player: Player?): any
+		local v = Forge.view(life)
+		v.at = forgeAt(player, life)
+		v.away = if v.at then nil else AWAY
+		v.shop = shopWeapons(life)
+		v.sell = sellWeapons(life)
+		v.class = Weapons and life.flags and (function()
+			for _, c in Weapons.CLASSES do
+				if life.flags["class_" .. c] then
+					return c
+				end
+			end
+			return nil
+		end)() or nil
+		return v
+	end
+	local function answer(life: any, extra: any?, player: Player?): any
+		local out = { ok = true, forge = if life then forgeView(life, player) else { weapons = {}, money = 0, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, catalog = Forge.catalog(), shop = {}, sell = {}, away = "You need a living life to use the Forge." } }
 		for k, v in extra or {} do
 			out[k] = v
 		end
@@ -60,27 +170,24 @@ function HunterForge.install(S)
 		end
 	end
 	-- one step: check the life, run it, log it, show the life and the Forge again
-    local stations={}
 	local function step(player: Player, session: any, run: (any) -> (string?, string?), what: (string) -> string): any
 		local life = lifeOf(session)
 		if not life then
 			return { ok = false, error = "You need a living life to use the Forge." }
 		end
-        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        local near=S.atPrivateForge and S.atPrivateForge(player,life) or false
-        for _,counter in stations do
-            if root and counter.Parent and (root.Position-counter.Position).Magnitude<=16 then near=true break end
-        end
-        if not near then return {ok=false,error="Follow the Forge marker on the city map."} end
+		-- (the owner's rule: you work at a forge, in the city or at your own anvil at home)
+		if not forgeAt(player, life) then
+			return { ok = false, error = AWAY, forge = forgeView(life, player) }
+		end
 		-- (a card waiting in the life doesn't stop it: the walked city keeps one waiting most of the
 		-- time, and a star on a sword changes no choice on the table. A run's minigame does.)
 		if life.run then
-			return { ok = false, error = "Not now: finish what's in front of you first.", forge = Forge.view(life) }
+			return { ok = false, error = "Not now: finish what's in front of you first.", forge = forgeView(life, player) }
 		end
 		local before = life.money
 		local new, why = run(life)
 		if not new then
-			return { ok = false, error = why or "The Forge can't do that.", forge = Forge.view(life) }
+			return { ok = false, error = why or "The Forge can't do that.", forge = forgeView(life, player) }
 		end
 		local report = sim.newReport()
 		local text = what(new)
@@ -88,7 +195,7 @@ function HunterForge.install(S)
 		restyle(player, life)
 		-- (the life screen behind the Forge keeps up: its money, its log)
 		S.pushTo(player, S.lifeResponse(session, report))
-		return { ok = true, forge = Forge.view(life), toast = text, gear = new }
+		return { ok = true, forge = forgeView(life, player), toast = text, gear = new }
 	end
 	local function nameOf(gearId: string): string
 		local def = Content.gear[gearId]
@@ -96,8 +203,8 @@ function HunterForge.install(S)
 	end
 
 	local handlers = S.handlers
-	function handlers.fgOpen(_player, session)
-		return answer(lifeOf(session))
+	function handlers.fgOpen(player, session)
+		return answer(lifeOf(session), nil, player)
 	end
 	function handlers.fgWorkshop(player,session,payload)
         local job=type(payload)=="table" and payload.job
@@ -174,13 +281,81 @@ function HunterForge.install(S)
 		end)
 	end
 
+	-- (the BUY tab) a weapon, at the shop's price, by the shop's own rules (Sim:buyGear)
+	local function shopStep(player: Player, session: any, run: (any) -> (any, string?)): any
+		local life = lifeOf(session)
+		if not life then
+			return { ok = false, error = "You need a living life to use the Forge." }
+		end
+		if not forgeAt(player, life) then
+			return { ok = false, error = AWAY, forge = forgeView(life, player) }
+		end
+		local report, why = run(life)
+		if not report then
+			return { ok = false, error = why or "The Forge can't do that.", forge = forgeView(life, player) }
+		end
+		S.pushTo(player, S.lifeResponse(session, report))
+		local said = nil
+		for _, e in report.events or report.entries or {} do
+			if type(e) == "table" and e.kind == "log" and type(e.text) == "string" then
+				said = e.text
+			end
+		end
+		return { ok = true, forge = forgeView(life, player), toast = said or "Done." }
+	end
+	function handlers.fgBuy(player, session, payload)
+		local id = type(payload) == "table" and payload.id
+		if type(id) ~= "string" or string.sub(id, 1, 2) ~= "w_" then
+			return { ok = false, error = "That isn't a weapon." }
+		end
+		return shopStep(player, session, function(life)
+			local row = sim:shopRow(life, id)
+			if not row then
+				return nil, "The Forge doesn't sell that this year."
+			end
+			return sim:buyGear(life, id)
+		end)
+	end
+	function handlers.fgSell(player, session, payload)
+		local id = type(payload) == "table" and payload.id
+		if type(id) ~= "string" or string.sub(id, 1, 2) ~= "w_" then
+			return { ok = false, error = "That isn't a weapon." }
+		end
+		return shopStep(player, session, function(life)
+			if life.gear and life.gear.weapon == id and not table.find(life.stash or {}, id) then
+				return nil, "It's in your hand. Equip another weapon first (INVENTORY), then sell this one."
+			end
+			return sim:sellGear(life, id)
+		end)
+	end
+	function handlers.fgSupply(player, session, payload)
+		local kind = type(payload) == "table" and payload.kind
+		local n = type(payload) == "table" and payload.n
+		local grade = type(payload) == "table" and payload.grade
+		local said = ""
+		local res = step(player, session, function(life)
+			local text, why = Forge.buySupply(life, kind, n, grade)
+			if not text then
+				return nil, why
+			end
+			said = text
+			return "supply"
+		end, function()
+			return said
+		end)
+		if res.gear == "supply" then
+			res.gear = nil
+		end
+		return res
+	end
+
 	-- a forge station in the city opens the screen for whoever uses it
 	function HunterForge.openFor(player: Player)
 		local session = S.sessions[player]
 		if not session then
 			return
 		end
-		S.pushTo(player, { openForge = true, forge = answer(lifeOf(session)).forge })
+		S.pushTo(player, { openForge = true, forge = answer(lifeOf(session), nil, player).forge })
 	end
 	S.HunterForge = HunterForge
 
@@ -247,6 +422,16 @@ function HunterForge.install(S)
         for _,stall in world:GetDescendants() do
             if stall.Name=="ForgeStall" or stall.Name=="BranchForge" then mount(stall) end
         end
+		-- (a stall named after this ran, or a city built later: it gets its anvil too, once)
+		pcall(function()
+			world.DescendantAdded:Connect(function(d: Instance)
+				task.defer(function()
+					if (d.Name == "ForgeStall" or d.Name == "BranchForge") and d.Parent and not d:FindFirstChild("Anvil") then
+						pcall(mount, d)
+					end
+				end)
+			end)
+		end)
 	end)
 end
 

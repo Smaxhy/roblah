@@ -1829,8 +1829,20 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	local F = forge()
 	if F and not spec.noMats then
 		local boss = spec.chance == nil or spec.chance >= 0.75
-		F.gain(life, F.GAIN.gate[rank], rank, if boss then 1 else 0)
-		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if boss then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+		-- (and a Gate without a boss room leaves a core every other time: Forge.luckyCore)
+		local core = boss or (F.luckyCore ~= nil and F.luckyCore(life, "gate"))
+		F.gain(life, F.GAIN.gate[rank], rank, if core then 1 else 0)
+		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+		-- (weapon levels) the weapon in hand grows with every raid it comes home from
+		local WL = F.Levels
+		local held = life.gear and life.gear.weapon
+		if WL and type(held) == "string" then
+			local up = WL.add(life, held, WL.GAIN.raid * rank)
+			if up then
+				local def = sim.pack.gear and sim.pack.gear[held]
+				table.insert(extra, { kind = "system", tone = "good", text = string.format("Your %s reached level %d: +%d%% damage.", (def and def.name) or "weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
+			end
+		end
 	end
 	-- (builds) maybe a wearable, on dice of its own (pack.wearables; the odds are on the gear page)
 	if sim.pack.wearables then

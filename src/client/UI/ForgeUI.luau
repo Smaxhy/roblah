@@ -5,8 +5,15 @@
 		WEAPON        the chosen weapon: its card, FORGE A STAR (★ +1), its enchants (RAISE,
 		              REMOVE), and the enchants it could take in a free slot (pick one, then
 		              ENCHANT)
-		YOUR WEAPONS  the one in your hand and your stash: pick one
+		WORKSHOP      (the owner's) shifts for frames and lenses, and blueprints to craft
+		BAG           the one in your hand and your stash: pick one
+		BUY           the shop's weapons (its own stock and prices), and materials the Forge
+		              sells: mana crystals and monster cores (dear, and only so many a year)
+		SELL          your weapons, for what the workshop pays (the one in hand: equip another first)
 		HOW IT WORKS  slots, levels, materials, and that nothing here is left to chance
+	Every button that can't be pressed says why, and where to get what's missing. Away from a
+	forge (the city's forge stations, the anvil at home) the screen can be looked at, and says
+	where to go. Money is said the one way the whole game says it (Engine/Money).
 	The server does every check and takes the cost (server/HunterForge); this only asks.
 	Drawn in the Hunter style (UI/HunterUi.modal), enchants as chips (UI/WeaponCard), the weapon
 	itself as a live 3D model you can turn (UI/ItemPreview), buttons with UI/Motion.
@@ -41,6 +48,22 @@ local function num(n: number?): string
 	local s = tostring(math.floor(n or 0))
 	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (out:gsub("^,", ""))
+end
+-- money the way the whole game says it: "12 million won", "1.25 billion won" (Engine/Money)
+local okMoney, Money = pcall(function()
+	return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim", 5):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
+end)
+local function cash(n: number?): string
+	if okMoney and Money then
+		return Money.say(math.floor(n or 0))
+	end
+	return num(n) .. " million won"
+end
+local function cashShort(n: number?): string
+	if okMoney and Money and Money.short then
+		return Money.short(math.floor(n or 0))
+	end
+	return num(n) .. "M"
 end
 local function hex(c: Color3): string
 	return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
@@ -135,7 +158,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if not cost or not view then
 			return ""
 		end
-		local okMoney = (view.money or 0) >= cost.money
+		local haveMoney = (view.money or 0) >= cost.money
 		local okCrystals = (view.crystals or 0) >= cost.crystals
 		local have = 0
 		for r = cost.coreGrade or 1, 6 do
@@ -143,7 +166,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local okCores = have >= (cost.cores or 0)
 		local bits = {
-			string.format('<font color="%s">%s M won</font>', if okMoney then "#eac86c" else "#e2564c", num(cost.money)),
+			string.format('<font color="%s">%s</font>', if haveMoney then "#eac86c" else "#e2564c", cash(cost.money)),
 			string.format('<font color="%s">%d crystals</font>', if okCrystals then "#8fd3ff" else "#e2564c", cost.crystals),
 		}
 		if (cost.cores or 0) > 0 then
@@ -168,7 +191,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			delta("Damage taken -", now.tough, after.tough, "%"),
 			delta("Swing speed +", now.speed, after.speed, "%"),
 			delta("Slots", now.slots, after.slots),
-			delta("Worth", num(now.worth), num(after.worth)),
+			delta("Worth", cashShort(now.worth), cashShort(after.worth)),
 		} do
 			if d then
 				table.insert(bits, d)
@@ -212,6 +235,22 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		return r
 	end
 
+	-- (away from a forge the screen can be looked at, but every step waits: it says where to go)
+	local AWAY_SHORT = "Walk to a forge first: Market Street's weaponsmith, a city's forge stall, or your home anvil."
+	local function can(ok: any, why: string?): (boolean, string?)
+		if view and view.away then
+			return false, AWAY_SHORT
+		end
+		if ok == true then
+			return true, nil
+		end
+		return false, why or "You can't do that yet."
+	end
+	-- a line under a button that can't be pressed: what's missing, and where to get it
+	local function whyLine(why: string?): any
+		return { name = "Why", text = "Can't yet: " .. tostring(why), color = C.crimsonHi, size = 12 }
+	end
+
 	local function find(gear: string?): any
 		for _, w in (view and view.weapons) or {} do
 			if w.gear == gear then
@@ -242,6 +281,21 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })
 		Kit.text({ Name = "Facts", Text = string.format('%s · %s-grade %s · %s · %d of %d enchant slots used', WeaponCard.stars(w.stars, w.shiny), w.grade or "?", string.lower(w.family or ""), string.lower(w.element or "none") .. " element", (w.stats or {}).used or 0, w.slots or 1), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
 		WeaponCard.chips(r, w.enchants, { order = 3 })
+		-- (weapon levels) its level, and how far to the next
+		if w.level then
+			local lv = w.level
+			Kit.text({
+				Name = "WeaponLevel",
+				Text = if lv.need > 0
+					then string.format('<font color="#8fd3ff"><b>Level %d</b></font> · +%d%% damage · %d / %d XP to level %d. It grows as you fight with it: hits, kills, Gates cleared.', lv.level, lv.bonus, lv.into, lv.need, lv.level + 1)
+					else string.format('<font color="#8fd3ff"><b>Level %d (max)</b></font> · +%d%% damage. It has grown as far as a weapon grows.', lv.level, lv.bonus),
+				FontFace = F.uiMedium,
+				TextSize = 12,
+				TextColor3 = C.sub,
+				LayoutOrder = 3,
+				Parent = r,
+			})
+		end
 		-- (buffs) its own buff, and the one the next star would bring
 		WeaponCard.buffLine(r, w.buff, { order = 4, textSize = 13 })
 		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(3, (w.stars or 1) + 1))) })
@@ -257,7 +311,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			{ "HIT CHANCE", if (st.hit or 0) > 0 then "+" .. tostring(st.hit) .. "%" else "0%" },
 			{ "DEFENSE", if (st.tough or 0) > 0 then "+" .. tostring(st.tough) .. "%" else "0%" },
 			{ "SWING SPEED", if (st.speed or 0) > 0 then "+" .. tostring(st.speed) .. "%" else "0%" },
-			{ "WORTH", num(st.worth) .. " M" },
+			{ "WORTH", cashShort(st.worth) },
+			-- (weapon levels) how far it has grown with use
+			{ "LEVEL", if w.level then string.format("%d / %d", w.level.level, w.level.max) else "1" },
 		} do
 			new("Frame", { Name = "Stat", LayoutOrder = i, BackgroundColor3 = C.panelLo, Parent = grid }, {
 				Kit.corner(6),
@@ -270,18 +326,30 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function weaponPage()
 		local w = find(chosen)
 		if not w then
-			note("Pick a weapon on YOUR WEAPONS. You have none yet: the shops sell plain ones, and Gates drop the rest.")
+			note("You have no weapon yet. Buy one on the BUY tab (the shop's own stock), or find one in a Gate.")
+			block(FORGE, { { text = "Weapons for sale, at the shop's prices.", color = C.text } }, function(side)
+				button(side, "GO TO BUY", FORGE, true, function()
+					tab = "buy"
+					m.setTab("buy")
+					render()
+				end)
+			end)
 			return
 		end
 		card(w)
 		-- stars
 		if w.forge then
 			heading(string.format("FORGE A STAR: %s → %s", string.rep("★", w.stars), string.rep("★", w.stars + 1)))
-			block(FORGE, {
+			local okF, whyF = can(w.forgeOk, w.forgeWhy)
+			local lines: { any } = {
 				{ name = "Preview", text = previewLine(w.stats, w.forgeStats), color = C.text },
 				{ name = "Cost", text = "Costs " .. costText(w.forge) },
-			}, function(side)
-				button(side, "FORGE ★", FORGE, w.forgeOk == true, function()
+			}
+			if not okF then
+				table.insert(lines, whyLine(whyF))
+			end
+			block(FORGE, lines, function(side)
+				button(side, "FORGE ★", FORGE, okF, function()
 					act("fgForge", { gear = w.gear })
 				end)
 			end)
@@ -306,13 +374,21 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				table.insert(lines, { name = "Raise", text = "Level V: as strong as an enchant gets.", color = C.faint })
 			end
 			table.insert(lines, { name = "Remove", text = "Take it off: " .. costText(e.remove) .. " (nothing comes back)", color = C.faint, size = 12 })
+			local okR, whyR = can(e.raiseOk, e.raiseWhy)
+			local okX, whyX = can(e.removeOk, e.removeWhy)
+			if e.raise and not okR then
+				table.insert(lines, whyLine("raise: " .. tostring(whyR)))
+			end
+			if not okX and (okR or not e.raise or whyX ~= whyR) then
+				table.insert(lines, whyLine("remove: " .. tostring(whyX)))
+			end
 			block(col, lines, function(side)
 				if e.raise then
-					button(side, "RAISE", col, e.raiseOk == true, function()
+					button(side, "RAISE", col, okR, function()
 						act("fgRaise", { gear = w.gear, enchant = e.id })
 					end, 1)
 				end
-				button(side, "REMOVE", C.crimson, e.removeOk == true, function()
+				button(side, "REMOVE", C.crimson, okX, function()
 					act("fgRemove", { gear = w.gear, enchant = e.id })
 				end, 2)
 			end)
@@ -377,8 +453,12 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					end
 				end
 				table.insert(lines, { name = "Cost", text = "Costs " .. costText(w.add) })
+				local okE, whyE = can(w.addOk, w.addWhy)
+				if not okE then
+					table.insert(lines, whyLine(whyE))
+				end
 				block(col, lines, function(side)
-					button(side, "ENCHANT", col, w.addOk == true, function()
+					button(side, "ENCHANT", col, okE, function()
 						act("fgEnchant", { gear = w.gear, key = p.key })
 					end)
 				end)
@@ -393,6 +473,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function workshop()
         heading("Workshop   /   "..tostring(view.actions).." actions left",FORGE)
         note(string.format("%d frames   •   %d lenses   •   %d crystals",view.frames or 0,view.lenses or 0,view.crystals or 0))
+        if (view.actions or 0)<=0 then
+            note("Can't work yet: no actions left this year. AGE UP for more.",C.crimsonHi)
+        end
         for _,job in {{"frames","Shape frames","Strength"},{"lenses","Polish lenses","Intelligence"}} do
             block(FORGE,{{text=job[2],size=15,color=C.text},{text="1 action pays 2M won and 2 parts. Earn 3 at 60 "..job[3]..".",size=13}},function(side)
                 button(side,"WORK",FORGE,(view.actions or 0)>0,function() act("fgWorkshop",{job=job[1]}) end)
@@ -409,7 +492,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
     end
     local function listPage()
 		if not view or #view.weapons == 0 then
-			note("You don't have any weapons. The shops sell plain ones; Gates drop the rest.")
+			note("You don't have any weapons. Buy one on the BUY tab (the shop's own stock); Gates drop the rest.")
 			return
 		end
 		for _, w in view.weapons do
@@ -417,7 +500,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			local on = w.gear == chosen
 			block(if on then FORGE else color, {
 				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), w.name, if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Facts", text = string.format("%s · %s-grade %s · power %.1f · %d of %d slots", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1), size = 12 },
+				{ name = "Facts", text = string.format("%s · %s-grade %s · power %.1f · %d of %d slots%s", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1, if w.level then " · level " .. tostring(w.level.level) else ""), size = 12 },
 				function(r, i)
 					WeaponCard.chips(r, w.enchants, { order = i })
 				end,
@@ -440,6 +523,131 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 	end
 
+	-- ── BUY: materials the Forge sells, and the shop's weapons at the shop's prices ──
+	local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer" }
+	local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+	local buyClass: string? = nil -- (nil: the life's own class, if it has one; "all": every class)
+	local sellArmed: string? = nil -- (SELL asks twice: the weapon id armed by the first press)
+	local function buyPage()
+		local sup = view.supply
+		if sup then
+			heading("SUPPLIES: MATERIALS FOR THE FORGE", GOLD)
+			note(string.format("Dearer than a Gate gives them, and only %d crystals and %d cores a year (AGE UP for more). This year: %d crystals and %d cores left.", sup.perYear.crystals, sup.perYear.cores, sup.crystalsLeft, sup.coresLeft))
+			for _, n in { 1, 5 } do
+				local price = sup.crystal * n
+				local ok, why = can(sup.crystalsLeft >= n and (view.money or 0) >= price, if sup.crystalsLeft < n then (if sup.crystalsLeft <= 0 then "none left this year. AGE UP for more, or pick them up in Gates." else "only " .. sup.crystalsLeft .. " left this year.") else "you need " .. cash(price) .. ". Gates, bounties and city events pay.")
+				local lines: { any } = {
+					{ name = "Supply", text = string.format('<font color="#8fd3ff"><b>%d mana crystal%s</b></font> for %s', n, if n == 1 then "" else "s", cash(price)), color = C.text, size = 14 },
+				}
+				if not ok then
+					table.insert(lines, whyLine(why))
+				end
+				block(Color3.fromRGB(143, 211, 255), lines, function(side)
+					button(side, "BUY", FORGE, ok, function()
+						act("fgSupply", { kind = "crystals", n = n })
+					end)
+				end)
+			end
+			for _, c in sup.cores or {} do
+				local ok, why = can(sup.coresLeft > 0 and (view.money or 0) >= c.price, if sup.coresLeft <= 0 then "none left this year. AGE UP for more, or beat a Gate's boss." else "you need " .. cash(c.price) .. ". Gates, bounties and city events pay.")
+				local lines: { any } = {
+					{ name = "Supply", text = string.format('<font color="#c8a2ff"><b>%s-rank monster core</b></font> for %s', c.grade, cash(c.price)), color = C.text, size = 14 },
+				}
+				if not ok then
+					table.insert(lines, whyLine(why))
+				end
+				block(Color3.fromRGB(200, 162, 255), lines, function(side)
+					button(side, "BUY", FORGE, ok, function()
+						act("fgSupply", { kind = "core", grade = c.gradeN })
+					end)
+				end)
+			end
+		end
+		heading("WEAPONS: THE SHOP'S STOCK", FORGE)
+		note("The same weapons and prices as the shop. A weapon you buy goes in your hand if it's empty, else in your stash: equip it from INVENTORY. Any weapon you own can be forged, in hand or in the stash.")
+		-- a class to look at (your own first)
+		local pick = buyClass or view.class or "all"
+		local chips = new("Frame", { Name = "Classes", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
+			new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 96 else 104, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		for i, c in { "all", table.unpack(CLASS_ORDER) } do
+			local on = pick == c
+			local b = new("TextButton", {
+				Name = "Class_" .. c,
+				LayoutOrder = i,
+				AutoButtonColor = false,
+				BackgroundColor3 = if on then FORGE else C.panelLo,
+				Text = if c == "all" then "ALL" else string.upper(CLASS_NAMES[c] or c),
+				TextColor3 = if on then C.onAccent else C.text,
+				FontFace = F.displayMed,
+				TextSize = 11,
+				Parent = chips,
+			}, { Kit.corner(6), Kit.stroke(if on then FORGE else C.stroke, 1, 0.5) })
+			b.Activated:Connect(function()
+				buyClass = c
+				render()
+			end)
+		end
+		local shown = 0
+		for _, row in view.shop or {} do
+			if pick ~= "all" and row.class ~= pick then
+				continue
+			end
+			shown += 1
+			local color = if row.shiny then GOLD else STAR_COLOR[row.stars or 1] or C.text
+			local ok, why = can(row.enabled, row.reason)
+			local lines: { any } = {
+				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), row.name, if row.shelf then ' <font color="#ffc85a">(this year only)</font>' else ""), color = C.text, size = 14 },
+				{ name = "Facts", text = string.format("%s · %s-grade %s · %s · power %s · %s", WeaponCard.stars(row.stars or 1, row.shiny), row.grade or "?", string.lower(row.family or ""), CLASS_NAMES[row.class or ""] or "any class", tostring(row.power or "?"), cash(row.price)), size = 12 },
+			}
+			if not ok then
+				table.insert(lines, whyLine(why))
+			end
+			block(color, lines, function(side)
+				button(side, "BUY", FORGE, ok, function()
+					act("fgBuy", { id = row.id })
+				end)
+			end)
+		end
+		if shown == 0 then
+			note(if pick == "all" then "Nothing for sale this year." else "No " .. (CLASS_NAMES[pick] or pick) .. " weapons for sale this year. Try ALL.", C.faint)
+		end
+	end
+	-- ── SELL: your weapons, for what the workshop pays ──
+	local function sellPage()
+		heading("SELL TO THE WORKSHOP", FORGE)
+		note(string.format("The workshop pays about a third of a weapon's worth (and a quarter of what its enchants cost). For more, list it on the Hunters' Market, which keeps %d%%.", math.floor(((view.economy and view.economy.fee) or 0.1) * 100 + 0.5)))
+		if #(view.sell or {}) == 0 then
+			note("You have no weapons to sell.", C.faint)
+			return
+		end
+		for _, row in view.sell or {} do
+			local color = if row.shiny then GOLD else STAR_COLOR[row.stars or 1] or C.text
+			local ok, why = can(row.enabled, row.reason)
+			local armed = sellArmed == row.id
+			local lines: { any } = {
+				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), row.name, if row.inHand then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
+				{ name = "Pay", text = "The workshop pays " .. cash(row.pay) .. ".", size = 12 },
+			}
+			if not ok then
+				table.insert(lines, whyLine(why))
+			elseif armed then
+				table.insert(lines, { name = "Sure", text = "Press SURE? SELL to sell it. Nothing comes back.", color = C.crimsonHi, size = 12 })
+			end
+			block(color, lines, function(side)
+				button(side, if armed then "SURE? SELL" else "SELL", if armed then C.crimson else FORGE, ok, function()
+					if sellArmed ~= row.id then
+						sellArmed = row.id
+						render()
+						return
+					end
+					sellArmed = nil
+					act("fgSell", { id = row.id })
+				end)
+			end)
+		end
+	end
+
 	local function rulesPage()
 		heading("NOTHING HERE IS LEFT TO CHANCE")
 		note("Every step at the Forge is certain. You see the cost before the button; pay it and the weapon is changed, every time. No failures, no breaks, nothing sold for Robux.", C.text)
@@ -448,7 +656,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		heading("ENCHANTS")
 		note("Slots: ★ 1, ★★ 2, ★★★ 3, Shiny +1. One of each enchant a weapon. Levels I to V, each dearer than the last (×1, ×2, ×4, ×9, ×20), and dearer on a higher-grade weapon. Taking one off costs too, and nothing comes back. Enchants stay on the weapon wherever it goes: your stash, the Market, an heir.")
 		heading("MATERIALS")
-		note("Mana crystals: every Gate has them (a shard of each crystal you collect in the city, chests, cleared Gates, a raid's spoils). Monster cores: a Gate's boss carries one, graded by the Gate. A step on a weapon takes cores of its grade or better (the lowest are used first).")
+		note("Mana crystals: every Gate has them (a shard of each crystal you collect in the city, chests, cleared Gates, a raid's spoils). Monster cores: a Gate's boss carries one, graded by the Gate; every third chest holds one too. A step on a weapon takes cores of its grade or better (the lowest are used first). The first star (★ to ★★) and enchant levels I and II need no cores at all. The Forge also sells both, on the BUY tab: dear, and only so many a year.")
+		heading("WEAPON LEVELS")
+		note("A weapon grows as you use it: every hit, every monster it finishes, every Gate it clears. Each level past the first adds 1% to its damage, up to level 20. Stars, enchants and shine stay as they are, and the level stays with the weapon when you forge it.")
+		heading("WHERE TO WORK")
+		note("You can look at this screen anywhere, but you work at a forge: the weaponsmith on Market Street (the Forge marker on the city map), a forge stall in another city, or the anvil in your own home (apartment tier 2).")
 		heading("THE MARKET")
 		note(string.format("The Hunters' Market keeps %d%% of every sale. An enchanted weapon sells with its enchants.", math.floor(((view and view.economy and view.economy.fee) or 0.1) * 100 + 0.5)))
 	end
@@ -472,19 +684,29 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			table.insert(cores, LETTERS[r] .. " " .. tostring((view.cores or {})[r] or 0))
 		end
 		sub.Text = string.format(
-			'Money <font color="#ffc85a"><b>%s M won</b></font>  ·  Mana crystals <font color="#8fd3ff"><b>%d</b></font>  ·  Monster cores <font color="#c8a2ff">%s</font>',
-			num(view.money),
+			'Money <font color="#ffc85a"><b>%s</b></font>  ·  Mana crystals <font color="#8fd3ff"><b>%d</b></font>  ·  Monster cores <font color="#c8a2ff">%s</font>',
+			cash(view.money),
 			view.crystals or 0,
 			table.concat(cores, ", ")
 		)
 		if message then
 			Kit.text({ Name = "Message", Text = message.text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if message.good then C.good else C.crimsonHi, LayoutOrder = nextOrder(), Parent = body })
 		end
+		-- (away from a forge: where to go, before anything else)
+		if view.away then
+			block(C.crimson, { { name = "Away", text = view.away, color = C.text, size = 13 } }, nil)
+		elseif view.at then
+			note(if view.at == "home" then "At your own anvil, at home." else "At the forge.", C.good)
+		end
 		if tab == "weapon" then
 			weaponPage()
 		elseif tab=="workshop" then workshop()
         elseif tab == "list" then
 			listPage()
+		elseif tab == "buy" then
+			buyPage()
+		elseif tab == "sell" then
+			sellPage()
 		else
 			rulesPage()
 		end
@@ -500,6 +722,15 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
     end)
     m.tab("list", "BAG", function()
 		tab = "list"
+		render()
+	end)
+	m.tab("buy", "BUY", function()
+		tab = "buy"
+		render()
+	end)
+	m.tab("sell", "SELL", function()
+		tab = "sell"
+		sellArmed = nil
 		render()
 	end)
 	m.tab("rules", "HOW IT WORKS", function()
