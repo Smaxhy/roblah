@@ -1331,6 +1331,9 @@ startHunterRecord(data)
 		elseif payload.key == "cineLength" and (payload.value == "full" or payload.value == "short") then
 			-- (BitLeveling) the live cutscenes: whole, or cut short
 			data.settings.cineLength = payload.value
+		elseif payload.key == "graphics" and (payload.value == "auto" or payload.value == "low" or payload.value == "medium" or payload.value == "high") then
+			-- (BitLeveling) the Graphics level (client/Graphics): Auto measures and picks
+			data.settings.graphics = payload.value
 		elseif payload.key == "camShake" and (payload.value == "full" or payload.value == "gentle" or payload.value == "off") then
 			-- (BitLeveling) how hard the camera shakes
 			data.settings.camShake = payload.value

@@ -529,6 +529,10 @@ function App.start()
 		Kit.effects = settings.effects ~= false
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
+		-- (the Graphics level: client/Graphics turns the other modules' quality knobs)
+		pcall(function()
+			require(script.Parent:WaitForChild("Graphics")).set(settings.graphics)
+		end)
 		Layout.setPref(settings.uiScale or "auto")
 		-- (BitLeveling) the camera's shake and the cutscenes' length, as saved
 		if settings.camShake then

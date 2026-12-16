@@ -526,7 +526,7 @@ CombatFx._clock = startClock
 -- run f(k, dt) for k from 0 to 1 over `d` seconds, then done()
 local function animate(d: number, f: (number, number) -> (), done: (() -> ())?)
 	startClock()
-	if #jobs >= 500 then
+	if #jobs >= 700 then
 		-- (never more than this at once: the oldest finishes now)
 		local old = table.remove(jobs, 1)
 		if old and old.done then
@@ -1262,6 +1262,10 @@ local PART_CAP = 340
 CombatFx.PART_CAP = PART_CAP
 CombatFx.PART_CAP_BASE = 220
 local partsOut = 0
+-- (a move's own body, client/MoveForms, is counted apart, with a budget of its own, so the
+-- flashes never starve it and it never starves them)
+local formsOut = 0
+local formOf: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 -- (each pooled part's lending: a part handed out again is a new lending, so an old animation's
 -- clock can't touch it; kept here, not on the part, so a part destroyed is simply let be)
 local genOf: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -1283,12 +1287,16 @@ local function room(): number
 	return math.clamp(1 - partsOut / math.max(1, partCap()), 0, 1)
 end
 CombatFx.room = room
-local function takePart(shape: Enum.PartType?, props: any): BasePart?
+local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
 	local pf = pool()
 	if not pf then
 		return nil
 	end
-	if partsOut >= partCap() then
+		if reserve then
+		if formsOut >= reserve then
+			return nil
+		end
+	elseif partsOut >= partCap() then
 		return nil
 	end
 	local found = nil
@@ -1306,10 +1314,16 @@ local function takePart(shape: Enum.PartType?, props: any): BasePart?
 		end
 		found = p
 	end
-	partsOut += 1
+	if reserve then
+		formsOut += 1
+		formOf[found] = true
+	else
+		partsOut += 1
+	end
 	genOf[found] = (genOf[found] or 0) + 1
 	lent[found] = true
 	pcall(function()
+		found.Name = props.Name or "FxPart"
 		found.Material = props.Material or Enum.Material.Neon
 		found.Color = props.Color or WHITE
 		found.Size = props.Size or Vector3.one
@@ -1325,7 +1339,12 @@ local function givePart(p: BasePart, gen: number)
 	end
 	genOf[p] = gen + 1
 	lent[p] = nil
-	partsOut -= 1
+	if formOf[p] then
+		formOf[p] = nil
+		formsOut -= 1
+	else
+		partsOut -= 1
+	end
 	-- (its tween stopped first, or it would carry on drawing it after it's back)
 	local tw = tweening[p]
 	if tw then
@@ -1343,8 +1362,8 @@ local function givePart(p: BasePart, gen: number)
 	end
 end
 -- a pooled part that does f(k) over `dur` seconds and goes back to the pool
-local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((BasePart, number) -> ())?): BasePart?
-	local p = takePart(shape, props)
+local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((BasePart, number) -> ())?, reserve: number?): BasePart?
+	local p = takePart(shape, props, reserve)
 	if not p then
 		return nil
 	end
@@ -2231,7 +2250,8 @@ end
 local function shakeScale(): number
 	local Kit = ui("Kit")
 	local s = Kit and tonumber(Kit.shakeScale)
-	return if s then math.clamp(s, 0, 1.5) else 1
+	local g = (Kit and tonumber(Kit.gfxShake)) or 1 -- (client/Graphics: Low turns the shake off)
+	return (if s then math.clamp(s, 0, 1.5) else 1) * g
 end
 CombatFx.shakeScale = shakeScale
 function CombatFx.shake(amount: number)
@@ -4760,7 +4780,7 @@ function CombatFx.counts(): any
 			lightsOn += 1
 		end
 	end
-	return { banks = bankCount, lights = #lights, lightsOn = lightsOn, spots = #spots, spotsOn = spotsOn, parts = partsOut, pooledParts = #partPool, rigsBusy = busy, jobs = #jobs, sprites = sc.sprites, planes = sc.planes, tier = quality().tier, carriers = (function()
+	return { banks = bankCount, lights = #lights, lightsOn = lightsOn, spots = #spots, spotsOn = spotsOn, parts = partsOut, forms = formsOut, pooledParts = #partPool, rigsBusy = busy, jobs = #jobs, sprites = sc.sprites, planes = sc.planes, tier = quality().tier, carriers = (function()
 		local c = 0
 		for _ in carried do
 			c += 1

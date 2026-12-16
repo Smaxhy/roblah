@@ -45,8 +45,13 @@ local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 -- (vfx layers) every move's recipe of layers across its phases, and the composer that draws them
 local FxRecipes = require(script.Parent:WaitForChild("FxRecipes"))
 local FxLayers = require(script.Parent:WaitForChild("FxLayers"))
+-- (move forms) the solid body of every move, built per shape x element: client/MoveForms
+local MoveForms = require(script.Parent:WaitForChild("MoveForms"))
 
 local SkillFx = {}
+-- how much every move draws: 0 low, 1 medium, 2 high (Settings > Graphics sets it)
+SkillFx.QUALITY = 2
+SkillFx.MoveForms = MoveForms
 SkillFx.MAX_PARTS = 90
 SkillFx.made = 0 -- parts made so far (tests read it)
 
@@ -2133,15 +2138,15 @@ local LANG: { [string]: any } = {
 	fire = { tex = FIRE, solid = Enum.Material.Basalt, flourish = "embers", sound = LUNGE, pitch = 0.8 },
 	frost = { tex = SPARKLE, solid = Enum.Material.Ice, flourish = "mist", sound = PING, pitch = 1.6 },
 	lightning = { tex = SPARKS, solid = Enum.Material.Neon, flourish = "arcs", sound = PING, pitch = 2.2 },
-	wind = { tex = SMOKE, solid = Enum.Material.ForceField, flourish = "streaks", sound = LUNGE, pitch = 1.5 },
+	wind = { tex = SMOKE, solid = Enum.Material.Glass, flourish = "streaks", sound = LUNGE, pitch = 1.5 },
 	earth = { tex = SMOKE, solid = Enum.Material.Slate, flourish = "rocks", sound = THUD, pitch = 0.6 },
 	water = { tex = SPARKLE, solid = Enum.Material.Glass, flourish = "droplets", sound = THUD, pitch = 1.3 },
 	holy = { tex = SPARKLE, solid = Enum.Material.Neon, flourish = "rays", sound = PING, pitch = 0.9 },
 	void = { tex = GLOW, solid = Enum.Material.SmoothPlastic, flourish = "inward", sound = PING, pitch = 0.4 },
 	venom = { tex = SMOKE, solid = Enum.Material.Glass, flourish = "bubbles", sound = PING, pitch = 0.7 },
 	life = { tex = SPARKLE, solid = Enum.Material.Grass, flourish = "leaves", sound = PING, pitch = 1.2 },
-	mana = { tex = SPARKLE, solid = Enum.Material.ForceField, flourish = "runes", sound = PING, pitch = 1.4 },
-	sound = { tex = SHOCK, solid = Enum.Material.ForceField, flourish = "ripples", sound = THUD, pitch = 1.8 },
+	mana = { tex = SPARKLE, solid = Enum.Material.Glass, flourish = "runes", sound = PING, pitch = 1.4 },
+	sound = { tex = SHOCK, solid = Enum.Material.Glass, flourish = "ripples", sound = THUD, pitch = 1.8 },
 }
 SkillFx.LANG = LANG
 local function langOf(I: any): any
@@ -2435,7 +2440,7 @@ SHAPES.wave = function(_d, I)
 	for k = 0, n - 1 do
 		local u = n == 1 and 0 or (k / (n - 1)) * 2 - 1
 		local off = CFrame.new(u * w, 0, math.abs(u) * w * 0.4)
-		local p = part({ Size = Vector3.new(w * 0.55, 0.15, 0.6), CFrame = CFrame.lookAt(a, b) * off * CFrame.Angles(0, -u * 0.5, 0), Color = if k % 2 == 0 then I.pal.glow else I.pal.core, Material = if I.def.element == "sound" or I.def.element == "wind" then Enum.Material.ForceField else Enum.Material.Neon, Transparency = 0.05 }, dur + 0.3)
+		local p = part({ Size = Vector3.new(w * 0.55, 0.15, 0.6), CFrame = CFrame.lookAt(a, b) * off * CFrame.Angles(0, -u * 0.5, 0), Color = if k % 2 == 0 then I.pal.glow else I.pal.core, Material = if I.def.element == "sound" or I.def.element == "wind" then Enum.Material.Glass else Enum.Material.Neon, Transparency = if I.def.element == "sound" or I.def.element == "wind" then 0.4 else 0.05 }, dur + 0.3)
 		tween(p, dur, { CFrame = CFrame.lookAt(b, b + (b - a).Unit) * off * CFrame.Angles(0, -u * 0.5, 0) }, Enum.EasingStyle.Linear)
 		tween(p, 0.2, { Transparency = 1 }, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, dur)
 	end
@@ -2725,7 +2730,7 @@ SHAPES.wall = function(_d, I)
 		local u = (k / math.max(1, n - 1)) * 2 - 1
 		local p = c + I.right * u * len / 2
 		local h = 5 + I.tier * 0.6
-		local seg = part({ Size = Vector3.new(len / n + 0.4, h, 1.4), CFrame = CFrame.lookAt(p - Vector3.new(0, h, 0), p - Vector3.new(0, h, 0) + I.dir), Color = solidColor(I), Material = if L.solid == Enum.Material.Neon then Enum.Material.ForceField else L.solid, Transparency = if L.solid == Enum.Material.Glass then 0.3 else 0.05 }, I.duration + 1)
+		local seg = part({ Size = Vector3.new(len / n + 0.4, h, 1.4), CFrame = CFrame.lookAt(p - Vector3.new(0, h, 0), p - Vector3.new(0, h, 0) + I.dir), Color = solidColor(I), Material = if L.solid == Enum.Material.Neon then Enum.Material.Glass else L.solid, Transparency = if L.solid == Enum.Material.Glass or L.solid == Enum.Material.Neon then 0.3 else 0.05 }, I.duration + 1)
 		tween(seg, 0.25, { CFrame = CFrame.lookAt(p + Vector3.new(0, h / 2, 0), p + Vector3.new(0, h / 2, 0) + I.dir) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0.03 * k)
 		tween(seg, 0.6, { Transparency = 1, CFrame = CFrame.lookAt(p - Vector3.new(0, h * 0.6, 0), p - Vector3.new(0, h * 0.6, 0) + I.dir) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, I.duration)
 		if k % 2 == 0 then
@@ -4015,10 +4020,19 @@ function SkillFx.play(d: any): boolean
 	end
 	local I = info(d)
 	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
-	releaseBeat(d, I)
+	-- (a release beat that fails must not take the move's whole drawing with it)
+	local okBeat, beatErr = pcall(releaseBeat, d, I)
+	if not okBeat then
+		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
+	end
 	soundNow = now
 	local ok, err = pcall(draw, d, I)
 	soundNow = nil
+	-- (move forms) its body in real parts, by its shape and element: drawn whatever the rest did.
+	-- A move with a hand-made effect of its own gets a lighter one under it.
+	local own = ab ~= nil and ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]
+	local okForm, formed = pcall(MoveForms.play, d, I, { root = ctx.root, quality = SkillFx.QUALITY, share = if own then 0.55 else 1 })
+	I.forms = if okForm then formed else 0
 	if ok then
 		-- (v-flash) a move that drew no flourish where it landed still lands: its impact beat
 		-- there when it gets there (and an S-rank or ultimate's cinematic with it)

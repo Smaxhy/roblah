@@ -12,6 +12,91 @@ session on it. It is kept up to date after every merge, so whatever is on the br
 
 ---
 
+## 0. State of the game (Dec 16)
+
+A short map of what exists now. The sections below go deeper.
+
+| System | What it is | Where | Check |
+|---|---|---|---|
+| Association | standing in six tiers (Registered to Pillar), the levy on Gate income, quests, bounties, medals, a pension | `Games/BitLeveling/Association.luau`, `server/HunterEstate.luau`, `server/HunterLive/Association.luau`, `client/UI/AssociationUI.luau` | `association_check` |
+| Crafting | mana crystals as materials: refine, craft scrolls and gear parts, use them | `Games/BitLeveling/Crafting.luau`, `server/HunterEstate.luau` (`crView`, `crCraft`, `crRefine`, `crUse`) | `crafting_check` |
+| Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
+| Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
+| Travel | the taxi and the City Line in the city; other cities and Saltwind Island by the travel desk | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `SaltwindCoast.luau` | `travel_check`, `world_travel_check` |
+| Arcs | open-world raids for the whole server: Saltwind Island (the Glasswing Queen) and the Old Crowns invasion | `server/HunterLive/Arcs.luau`, data in `HunterWork.luau` | `arcs_check`, `arcs_live_check` |
+| Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
+| Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
+| Weapons | 90 families, stars and Shiny, elements, enchants, weapon levels, how each is held and carried | `Hunter/Weapons.luau`, `WeaponGrips.luau`, `WeaponLevels.luau`, `WeaponModels.luau`, `Forge.luau` | `weapons_check`, `weapon_grip_check`, `forge_check`, `enchant_check` |
+| Items | capes and boots as slots, sets, the Gear page (opens from the Hunter hub) | `Hunter/Wearables.luau`, `WearablesMore.luau`, `Builds.luau` | `items_check`, `builds_check` |
+| NPC AI | NPC Hunters with real movesets on both sides, party roles, bosses that read the fight, Hunter-killers | `Hunter/NpcHunter.luau`, `NpcMoveset.luau`, `server/HunterLive/NpcHunters.luau`, `Allies.luau`, `MonsterAI.luau`, `BossMind.luau`, `Killers.luau` | `npc_ai_check`, `coop_check` |
+| Opening | the card after the birth, the family's tie to the first Gate, a mystery thread that pays off in the thirties, NEXT GOAL | `Games/BitLeveling/Opening.luau`, `OpeningData.luau`, `server/Opening.luau`, `client/UI/NextGoal.luau`, `OpeningPanel.luau` | `opening_check` |
+| Daily goals | three a day from seven, reset by the real day, Mana for each and a family name roll for all three | `Games/BitLeveling/DailyGoals.luau`, `client/UI/Goals.luau` | `opening_check` |
+| Titles | over 130, on the player's record across lives. New: Queensbane, Crownbreaker, Hunt Podium, Out of the Red, The Second Hall, War Banner, five for the Association's tiers, three for the class upgrades | `Hunter/Progression.luau` (`TITLES`), `server/HunterLive/Progress.luau` (`factsOf`, `P.count`) | `progression_check` |
+| Rank Day and Gate ranks | E, D, C and B are all common (27 / 26 / 24.5 / 21 in 100), A about 1 life in 100, S about 1 in 200, the Leveler 1 in 250. Gates lean low: mostly E to C; the live city fits its mix to the Hunters walking it (`HW.liveRankWeights`) | `Games/BitLeveling/Spec.luau` (`rankDay.weights`, `eraRank`), `Engine/HunterWorld.luau` | `rankday_check`, `hunterworld_check` |
+| Graphics | Settings > Display > Graphics: Auto, Low, Medium, High. It turns the other modules' knobs (effects, cloth, kit meshes, shake, sprint zoom) and thins particles, lights, shadows and the far crowd for this client. Auto measures the frame rate | `client/Graphics.luau` | `graphics_check` |
+| Rides | the Mount key (H) gets on the best ride you own or off it; a RIDE button on the dock. Help is F1 now | `Hunter/Rides.luau`, `Hunter/Controls.luau`, `hwMount` in `server/HunterLive/init.luau` | `rides_check` |
+| Signs | every board the code stands in the street: one title line, a line under it, a dark face. `Kit.free` and `Kit.claim` keep signs out of each other | `server/HunterLive/WorkKit.luau` | `signs_check` |
+| Movement and controls | animation in code, a dash, the game's own shift lock, keys you can change | `client/PlayerAnim.luau`, `Locomotion.luau`, `Dash.luau`, `ShiftLock.luau`, `Binds.luau`, `Hunter/Controls.luau` | `anim_check`, `controls_check` |
+
+**How to test.** One check: `lune run tests/<name>`. Before a commit: `lune run tests/compile_check`
+(0 syntax errors) and `python3 tests/safety_scan.py src/shared/Games/BitLeveling` (0 hits). The
+checks with a live server are slow (a few minutes) and heavy on memory: run at most four at once.
+Never run `city_check` by habit: it builds the whole city.
+
+**The test rigs and the owner's Studio rules.** Several older checks build their own small fake
+server. The owner's Studio place changed a few rules those rigs did not know; a rig needs all of
+these or its live part fails for reasons that are not bugs:
+
+- a blow lands at the end of the swing's wind-up: after `"attack"`, move the clock on about 0.6 s
+  and flush again before looking for the hit;
+- the server reads the clock from the global `workspace` (`GetServerTimeNow`), tweens an enchanted
+  boss's aura (`TweenService:Create`) and makes GUIDs (`HttpService:GenerateGUID`);
+- data modules that hold directions (`Hunter/WeaponGrips`) must be loaded with `Vector3` set, or
+  nobody can walk out into the city ("City still loading");
+- a move also waits for a Hunter Level (`@level<N>` in the trait set): give the record XP;
+- a new weapon is stored, not put in the hand; a Red Gate is not shown as red until found out; one
+  world boss in four is enchanted (far more Health); seven world bosses wear a bestiary body.
+
+`tests/live_rig.luau` already does all of this: new checks should use it.
+
+**Needs a look in Studio (cannot be judged from here).**
+
+1. A guild war between two player guilds: the guards stand on the points, fight only the
+   attackers, and a new one walks in after one falls.
+2. Win a war against an NPC guild with three kills or the master down, then walk into a raid: the
+   recruit comes in beside you and says a line. The war screen lists the roster.
+3. A Fighter with an axe and a Tanker with a mace: the Axe Arts and Hammer Arts show in the move
+   lists and cast. They draw with their shape's plain effect.
+4. The owner's Mage moves (Solar Thread, Winter Fan and the rest) play a placeholder effect: the
+   shape in its element with a flash. They need a real look.
+5. The trade screen (Play Together): the ticks are drawn icons now, not typed glyphs.
+6. The titles page: the new titles, with how each is earned.
+7. Settings > Display > Graphics: on Low the sun's shadows go, far cars and citizens thin out
+   past 80 studs (they must come back when you walk up), particles and small lamps drop. Check a
+   laptop really gains frames, and that Auto settles on a level after about eight seconds.
+8. Press H in the city with a bike in the bag: the speed changes and a toast names the ride.
+   Press again: it is put away. With no ride: the toast says where to buy one.
+9. The boards by the Association's door: none stands in another, each title is one line and
+   can be read from the street. A world boss's memorial stone reads "HERE FELL <NAME>" with
+   the place under it, and its prompt says "Memorial stone".
+10. Rank Day over a few lives: C and B come up often; the live city opens mostly E to C Gates.
+
+**What is left.**
+
+- Never put a function on a table the server sends to the client (`pack.activityCategories` is
+  one): it breaks the client's hello. `pack.doTrim` lives on the pack for that reason.
+- A client cannot change the streaming radius; if laptops still struggle, lower
+  `Workspace.StreamingTargetRadius` in Studio (512 now).
+
+- For ChatGPT (looks): real effects for the placeholder signatures (`SkillFx.PLACEHOLDER` lists
+  them) and for the sixteen new art moves; guard and recruit outfits in a guild's colours; the
+  model fixes in `docs/CHATGPT_TASKS.md`.
+- For code: several older checks still fail (see the list of rig rules above).
+  Most are older rigs that need the rules above; a few are real gaps (bestiary entries for the
+  owner's newer monsters, accessories that draw nothing).
+
+---
+
 ## 1. What the game is
 
 BitLeveling is a Roblox **BitLife-style life sim in the Solo Leveling world**, with a **live,
@@ -1255,3 +1340,31 @@ lune run tests/sprint_check
 8. A cape, a long coat, a ponytail: sway at idle, stream back running, flare on landing. If a piece
    ever comes loose or sits wrong, set `ClothPhysics.MAX_RIGID = 0` and report it.
 9. The camera lag (Soft camera follow) and the sprint zoom: turn each off if it feels wrong.
+
+## 14. After the play-test "moves have no effects, just sound" (move bodies, beams, quick anims, holsters, body types)
+
+### Every move has a body (`client/MoveForms.luau`)
+
+The old shapes leaned on particles and on the ForceField material, which draws next to nothing on
+a plain part: a Crystal Prison had no crystal in it. Now every move also gets a body of real
+pooled parts, picked by its **shape** (38 builders: bolt, threads, beam, wave, fan, ring, field,
+rain, wall, dome, coat, cage, spikes, eruption, pillar, smite, meteor, summon, dash, leap, blink,
+strike, implode, chain, cataclysm...) and drawn in the **style** of its element (crystal, storm,
+fire, frost, void, light, poison, earth, water, wind, steel, life, mana, sound: each its own piece,
+material, colours, motion and ending). A school's name can set the style (Crystal Magic is mana,
+drawn as crystal). Bigger by tier, upgraded form, Unbound and for an ultimate.
+
+- `SkillFx.QUALITY` (0 low, 1 medium, 2 high) sets how many pieces; a phone never goes past low.
+- The forms have their own pool budget (`MoveForms.RESERVE`), so flashes never starve them.
+- Neon only on thin or small pieces. Big pieces are Glass, Ice, Slate or plain.
+- `lune run tests/move_forms_check` casts every move (3.5 minutes; `... 300` for a sample).
+- `lune run tools/vfx/forms_sheet.luau --only && python3 tools/vfx/render_fx.py forms` draws a
+  contact sheet (`tools/vfx/shots/forms_sheet.png`).
+
+### Mage beams by family, rank and element (`Hunter/MageBeams.luau`, `client/MageBeamFx.luau`)
+
+A caster weapon's M1 (fx `rangedShot`) is drawn from a data table: each of the 30 caster families
+has three patterns (E-D, C-B, A-S rank) out of straight, helix, forked, pulsed, lance, ribbon,
+orbs, rings, glyphs, braid, its own head (what leaves the weapon) and strand count. Rank makes it
+thicker with more layers and pieces. The element (or the enchant's colour) gives the colour, the
+sheath's material and an accent. `lune run tests/mage_beams_check`.

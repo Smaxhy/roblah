@@ -1136,7 +1136,14 @@ function GateAccess.live(GA: any, L: any)
 		post.Size = Vector3.new(6, 4, 0.5)
 		post.Color = Color3.fromRGB(18, 22, 36)
 		post.Material = Enum.Material.SmoothPlastic
-		post.CFrame = CFrame.new(at + Vector3.new(10, 3, 0))
+		-- (stood clear of the other signs by the door: server/HunterLive/WorkKit keeps the spots)
+		local spot = at + Vector3.new(10, 3, 0)
+		pcall(function()
+			local Kit = require(script.Parent:WaitForChild("WorkKit")) :: any
+			spot = Kit.free(spot, post.Size.X)
+			Kit.claim(spot, post.Size.X, post)
+		end)
+		post.CFrame = CFrame.new(spot)
 		post.Parent = folder
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Front

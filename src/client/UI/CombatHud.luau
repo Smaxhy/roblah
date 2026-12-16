@@ -94,7 +94,7 @@ local K = CombatHud.COLORS
 
 -- what each control is bound to, by the input in use (touch: the button is the bind) [18, 20]
 CombatHud.BINDS = {
-	keys = { attack = "LMB", heavy = "RMB", dodge = "SHIFT", block = "F", potion = "X", lock = "TAB", loadout = "K", bag = "B", help = "H", Q = "Q", E = "E", R = "R", T = "T", G = "G" },
+	keys = { attack = "LMB", heavy = "RMB", dodge = "SHIFT", block = "F", potion = "X", lock = "TAB", loadout = "K", bag = "B", help = "F1", mount = "H", Q = "Q", E = "E", R = "R", T = "T", G = "G" },
 	pad = { attack = "RB", heavy = "RT", dodge = "B", block = "LB", potion = "D-UP", lock = "R3", loadout = "", help = "", Q = "LT+X", E = "LT+Y", R = "LT+B", T = "LT+RB", G = "LT+RT" },
 	touch = {},
 }
@@ -585,6 +585,8 @@ function CombatHud:buildTracker()
 	end
 	self.respondBtn = button("Respond", 1, C.crimson, "respond")
 	self.helpBtn = button("Help", 2, K.heal, "help")
+	-- (the Mount key: on or off your best ride, out in the city)
+	self.mountBtn = button("Ride", 2, Color3.fromRGB(255, 206, 110), "mount")
 	self.loadoutBtn = button("Loadout", 3, K.guard, "loadout")
 	-- (your gear: the life's Gear page, in the city and inside a Gate)
 	self.gearBtn = button("Gear", 3, Color3.fromRGB(150, 230, 170), "bag")
@@ -746,6 +748,7 @@ function CombatHud:paintTracker()
 		end
 		self.respondBtn.Visible = false
 		self.helpBtn.Visible = false
+		self.mountBtn.Visible = false
 		self.loadoutBtn.Visible = false
 		-- (on a phone the plate stays short, clear of the boss's bar: the dock's BAG opens the
 		-- same Gear page in a Gate)
@@ -787,6 +790,7 @@ function CombatHud:paintTracker()
 		self.objective.Visible = true
 		self.respondBtn.Visible = n ~= nil and n.canRespond ~= false
 		self.helpBtn.Visible = true
+		self.mountBtn.Visible = true
 		self.loadoutBtn.Visible = self.s.identity.class ~= nil
 		self.gearBtn.Visible = true
 		self.backBtn.Visible = true
@@ -806,6 +810,7 @@ function CombatHud:paintTracker()
 	end
 	self.respondBtn.Text = "RESPOND"
 	self.helpBtn.Text = bind("HELP", keys.help)
+	self.mountBtn.Text = bind("RIDE", keys.mount)
 	self.loadoutBtn.Text = bind("SKILLS", keys.loadout)
 	self.gearBtn.Text = bind("GEAR", keys.bag)
 	self.backBtn.Text = if self.wide then "BACK TO LIFE" else "BACK"

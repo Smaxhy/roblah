@@ -105,12 +105,15 @@ function Arcs.install(L: any): any
 		end
 		local part = nil
 		if L.world then
-			part = Kit.board(L.world, { name = "CityMark", at = at + Vector3.new(0, 2.5, 0), size = Vector3.new(5, 3.4, 0.6), text = text, color = color or Color3.fromRGB(220, 224, 236), action = "Read", object = "A marker", onUse = function(player: any)
-				pcall(S.pushTo, player, { toast = text })
+			-- (a memorial stone: ONE title line, "HERE FELL VIGIL", with the place under it; its
+			-- prompt names it; it stands clear of the boards and of other markers, Kit.board)
+			local title = string.gsub(text, "\n", " ")
+			local said = string.format("%s  (%s)", title, label)
+			part = Kit.board(L.world, { name = "CityMark", at = at + Vector3.new(0, 2.2, 0), size = Vector3.new(7, 3, 0.6), text = title .. "\n" .. label, color = color or Color3.fromRGB(255, 214, 120), action = "Read the memorial", object = "Memorial stone: " .. label, onUse = function(player: any)
+				pcall(S.pushTo, player, { toast = said })
 			end })
 			pcall(function()
 				part.Material = Enum.Material.Slate
-				part.Color = Color3.fromRGB(60, 62, 70)
 				part:SetAttribute("MarkKind", kind)
 			end)
 		end
