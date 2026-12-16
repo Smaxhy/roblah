@@ -1395,7 +1395,8 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		local out = table.clone(weights)
 		local luck = sim:luckOf(life)
 		local f = 1 + math.clamp(luck - 10, 0, 60) / 60 -- the lucky lean a little higher
-		for i = 3, #out do
+		-- (C and B only: how rare A and S are is the game's own number, luck or no luck)
+		for i = 3, math.min(4, #out) do
 			out[i] *= f
 		end
 		return out
