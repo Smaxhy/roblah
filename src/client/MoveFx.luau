@@ -22,6 +22,12 @@
 	    (model)
 	  knockdownThud        knocked flat                             dust where the body lands
 	    (model)
+	  windGust             a strong gust reaches YOUR Hunter        a little dust blown along the ground
+	    (model, wind)      (no more than once every few seconds)
+	  castSwirl            an ultimate is cast                      nothing drawn (the cloth swirls:
+	    (model)                                                     client/ClothPhysics)
+	The cloth itself (capes, coats, scarves, hair tails) is moved by client/ClothPhysics: this
+	module tells it about a landing (a flare), a dash (out flat) and an ultimate (a swirl).
 	The sprint's wind (its start, each footfall) is client/RunFx, which listens to the same events.
 
 		MoveFx.start({ root, isLocal = function(model) -> boolean, camera = PlayerCamera })
@@ -147,6 +153,14 @@ MoveFx.hooks = {
 			dust(Vector3.new(p.X, p.Y - 2.8, p.Z), 1.3, 8)
 		end
 	end,
+	windGust = function(model: any, wind: Vector3)
+		local hrp = rootOf(model)
+		if hrp and wind.Magnitude > 1 then
+			local p = hrp.Position - wind.Unit * 6
+			dust(Vector3.new(p.X, p.Y - 2.8, p.Z), 0.7, 3)
+		end
+	end,
+	castSwirl = function(model: any) end,
 }
 
 local function run(name: string, ...: any)
@@ -162,8 +176,15 @@ end
 MoveFx.run = run
 
 -- a dash of any kind, on any Hunter (client/PlayerAnim.events.dash)
+local function cloth(): any
+	return sibling("ClothPhysics")
+end
 function MoveFx.dash(model: any, dir: Vector3?, kind: string?, from: Vector3?)
 	local k = kind or "dash"
+	local Cloth = cloth()
+	if Cloth and Cloth.snap then
+		pcall(Cloth.snap, model)
+	end
 	run("dashAfterimage", model, dir, k, from)
 	if k == "airdash" then
 		run("airDashRing", model, dir, from)
@@ -176,6 +197,10 @@ function MoveFx.dash(model: any, dir: Vector3?, kind: string?, from: Vector3?)
 end
 function MoveFx.land(model: any, power: number?, hard: boolean?)
 	run("landDust", model, power or 0, hard == true)
+	local Cloth = cloth()
+	if Cloth and Cloth.flare then
+		pcall(Cloth.flare, model, 0.4 + (power or 0))
+	end
 	-- (your own landing: a small shake, off in Settings > Controls)
 	if opts.isLocal and opts.isLocal(model) and opts.camera and opts.camera.landed then
 		pcall(opts.camera.landed, power or 0, hard == true)
@@ -195,6 +220,40 @@ function MoveFx.start(o: any?)
 	end
 	PlayerAnim.events.knockdown = function(model: any)
 		run("knockdownThud", model)
+	end
+	PlayerAnim.events.ultimate = function(model: any)
+		run("castSwirl", model)
+		local Cloth = cloth()
+		if Cloth and Cloth.swirl then
+			pcall(Cloth.swirl, model, 1)
+		end
+	end
+	-- a strong gust reaching your own Hunter (checked a few times a second, told once a gust)
+	if opts.gusts ~= false then
+		pcall(function()
+			local Wind = sibling("Wind")
+			local Players = game:GetService("Players")
+			local last, t, acc, was = -10, 0, 0, false
+			game:GetService("RunService").Heartbeat:Connect(function(dt)
+				t += dt
+				acc += dt
+				if acc < 0.25 or not Wind then
+					return
+				end
+				acc = 0
+				local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+				local hrp = rootOf(ch)
+				local strong = Wind.gust(t) > 0.75
+				if strong and not was and hrp and t - last > 6 then
+					local w = Wind.at(hrp.Position, t, ch)
+					if w.Magnitude > 8 then
+						last = t
+						run("windGust", ch, w)
+					end
+				end
+				was = strong
+			end)
+		end)
 	end
 end
 

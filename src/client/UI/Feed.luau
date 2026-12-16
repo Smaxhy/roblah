@@ -263,17 +263,22 @@ local function build(info, head)
 			title.TextSize = 15
 			title.LineHeight = 1.2
 			if hasChoice then
-				local picked = Kit.text({
+				-- (a short line you can read as the years scroll by: what you did, in plain
+				-- words, one line; the rest still waits for a tap)
+				local picked = new("TextLabel", {
 					Name = "Picked",
-					Text = string.upper(Format.escape(head.choice)),
-					FontFace = F.displayMed,
-					TextSize = 13,
-					TextColor3 = t.color,
-					Visible = false,
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 16),
+					Text = "You chose: " .. Format.escape(head.choice),
+					FontFace = F.ui,
+					TextSize = 12,
+					TextColor3 = C.sub,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					LayoutOrder = 2,
 					Parent = body,
 				})
-				table.insert(hidden, picked)
+				local _ = picked
 			end
 		elseif hasChoice or head.right then
 			new("TextLabel", {

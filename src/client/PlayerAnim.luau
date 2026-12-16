@@ -332,7 +332,7 @@ PlayerAnim.SPRINT = SPRINT
 -- what the body tells the effects (client/RunFx sets start, footfall and dodge; client/MoveFx
 -- the rest): start(model) a sprint begins; footfall(model, side); dodge(model, dir, kind) and
 -- dash(model, dir, kind) a roll, a dash, an air dash or a slide begins; land(model, power, hard);
--- jump(model); knockdown(model)
+-- jump(model); knockdown(model); ultimate(model) an ultimate is loosed
 PlayerAnim.events = {} :: { [string]: any }
 local function emit(name: string, ...: any)
 	local fn = (PlayerAnim.events :: any)[name]
@@ -1151,6 +1151,9 @@ function PlayerAnim.cast(model: Model, slot: string?, gather: number?)
 		t.windup = { at = clock, time = math.max(0.15, gather), style = style }
 	else
 		t.windup = nil
+		if slot == "G" then
+			emit("ultimate", model) -- (the cloth swirls: client/MoveFx, client/ClothPhysics)
+		end
 		t.swing = { at = clock, style = style, power = if slot == "G" then 1.2 else 1, fin = slot == "G" or slot == "R", mirror = false, dur = if slot == "G" then 0.75 elseif slot == "Q" then 0.36 else 0.5 }
 	end
 end
