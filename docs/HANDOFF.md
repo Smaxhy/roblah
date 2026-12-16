@@ -1255,3 +1255,23 @@ lune run tests/sprint_check
 8. A cape, a long coat, a ponytail: sway at idle, stream back running, flare on landing. If a piece
    ever comes loose or sits wrong, set `ClothPhysics.MAX_RIGID = 0` and report it.
 9. The camera lag (Soft camera follow) and the sprint zoom: turn each off if it feels wrong.
+
+## 14. After the play-test "moves have no effects, just sound" (move bodies, beams, quick anims, holsters, body types)
+
+### Every move has a body (`client/MoveForms.luau`)
+
+The old shapes leaned on particles and on the ForceField material, which draws next to nothing on
+a plain part: a Crystal Prison had no crystal in it. Now every move also gets a body of real
+pooled parts, picked by its **shape** (38 builders: bolt, threads, beam, wave, fan, ring, field,
+rain, wall, dome, coat, cage, spikes, eruption, pillar, smite, meteor, summon, dash, leap, blink,
+strike, implode, chain, cataclysm...) and drawn in the **style** of its element (crystal, storm,
+fire, frost, void, light, poison, earth, water, wind, steel, life, mana, sound: each its own piece,
+material, colours, motion and ending). A school's name can set the style (Crystal Magic is mana,
+drawn as crystal). Bigger by tier, upgraded form, Unbound and for an ultimate.
+
+- `SkillFx.QUALITY` (0 low, 1 medium, 2 high) sets how many pieces; a phone never goes past low.
+- The forms have their own pool budget (`MoveForms.RESERVE`), so flashes never starve them.
+- Neon only on thin or small pieces. Big pieces are Glass, Ice, Slate or plain.
+- `lune run tests/move_forms_check` casts every move (3.5 minutes; `... 300` for a sample).
+- `lune run tools/vfx/forms_sheet.luau --only && python3 tools/vfx/render_fx.py forms` draws a
+  contact sheet (`tools/vfx/shots/forms_sheet.png`).
