@@ -206,7 +206,7 @@ local function isLongCloth(part: Instance): boolean
 		return false
 	end
 	local n = part.Name
-	if not (n == "Cape" or n == "RobeTail" or n == "Sash" or string.sub(n, 1, 5) == "Scarf" or string.sub(n, 1, 8) == "HairTail") then
+	if not (n == "Cape" or n == "CloakDrape" or n == "RibbonTail" or n == "RobeTail" or n == "Sash" or n == "Scarf" or string.sub(n, 1, 8) == "HairTail") then
 		return false
 	end
 	-- (long enough to swing, shown, and not a skinned mesh: those have bones)
@@ -244,6 +244,32 @@ local function addPiece(w: any, part: BasePart)
 	local piece = { part = part, anchor = anchor, constraint = constraint, weld = weld, c0 = c0, len = part.Size.Y, side = if c0.Position.Z >= 0 then 1 else -1, th = 0, om = 0, ph = 0, pom = 0, seed = #w.pieces * 1.7 + (w.seed or 0) }
 	table.insert(w.pieces, piece)
 end
+-- trim that sits on a swinging piece (a cape's hem, a scarf's stripe) rides with it
+local RIDES = { CapeHem = "Cape", ScarfStripe = "Scarf" }
+local function addRider(w: any, part: BasePart)
+	local on = nil
+	local best = math.huge
+	for _, p in w.pieces do
+		if p.part.Name == RIDES[part.Name] then
+			local d = (p.part.CFrame.Position - part.CFrame.Position).Magnitude
+			if d < best then
+				on, best = p, d
+			end
+		end
+	end
+	local constraint = part:FindFirstChildOfClass("WeldConstraint")
+	if not (on and constraint) then
+		return
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "ClothSwing"
+	weld.Part0 = on.part
+	weld.Part1 = part
+	weld.C0 = on.part.CFrame:ToObjectSpace(part.CFrame)
+	weld.Parent = part
+	constraint.Enabled = false
+	table.insert(w.riders, { part = part, constraint = constraint, weld = weld })
+end
 local function dropPiece(piece: any)
 	pcall(function()
 		piece.constraint.Enabled = true
@@ -262,12 +288,27 @@ local function scan(w: any)
 			known[p.part] = true
 		end
 	end
-	for _, d in model:GetDescendants() do
+	local all = model:GetDescendants()
+	for _, d in all do
 		if #w.pieces >= ClothPhysics.MAX_RIGID then
 			break
 		end
 		if not known[d] and isLongCloth(d) then
 			pcall(addPiece, w, d)
+		end
+	end
+	for i = #w.riders, 1, -1 do
+		local r = w.riders[i]
+		if not r.part.Parent or not r.weld.Parent or not r.weld.Part0 or not r.weld.Part0.Parent then
+			dropPiece(r)
+			table.remove(w.riders, i)
+		else
+			known[r.part] = true
+		end
+	end
+	for _, d in all do
+		if RIDES[d.Name] and not known[d] and d:IsA("BasePart") and #w.riders < ClothPhysics.MAX_RIGID then
+			pcall(addRider, w, d)
 		end
 	end
 end
@@ -276,7 +317,7 @@ function ClothPhysics.wear(model: any): any
 	if w then
 		return w
 	end
-	w = { model = model, pieces = {}, seed = math.random() * 10, scanAt = -10, swirlUntil = 0, swirlFrom = 0, kick = nil, frame = 0, still = false, sim = nil }
+	w = { model = model, pieces = {}, riders = {}, seed = math.random() * 10, scanAt = -10, swirlUntil = 0, swirlFrom = 0, kick = nil, frame = 0, still = false, sim = nil }
 	wearers[model] = w
 	scan(w)
 	return w
@@ -284,6 +325,9 @@ end
 function ClothPhysics.unwear(model: any)
 	local w = wearers[model]
 	if w then
+		for _, r in w.riders do
+			dropPiece(r)
+		end
 		for _, p in w.pieces do
 			dropPiece(p)
 		end
