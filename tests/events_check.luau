@@ -297,10 +297,22 @@ local services = {
 	end },
 	InsertService = {},
 	TextService = {},
+	-- (the owner's Studio world bosses pulse an aura with a tween: nothing to play here)
+	TweenService = { Create = function()
+		return { Play = function() end, Cancel = function() end, Completed = signal }
+	end },
 	Workspace = serviceProxy(wsReal, { Raycast = function()
 		return nil
+	end, GetServerTimeNow = function()
+		return fakeNow
+	end, GetPartBoundsInRadius = function()
+		return {}
+	end, GetPartBoundsInBox = function()
+		return {}
 	end }),
 }
+-- (the owner's Studio code reads the clock from the global `workspace`)
+Loader.globals.workspace = services.Workspace
 Loader.globals.game = { GetService = function(_, name)
 	return services[name] or {}
 end }
@@ -434,6 +446,10 @@ local function strike(p: any, m: any)
 	m.model:PivotTo(roblox.CFrame.new(at.X, 4 * (m.def.size or 1) + 1, at.Z - 4))
 	fakeNow += 3
 	log.onServer(p, "attack")
+	flush()
+	-- (the owner's Studio combat: a blow lands a moment after the swing starts, at the end of
+	-- its wind-up; the clock moves on that far before the blow is looked for)
+	fakeNow += 0.6
 	flush()
 end
 
@@ -828,11 +844,17 @@ do
 	fakeNow += 3
 	log.onServer(A, "attack")
 	flush()
+	fakeNow += 0.6 -- (the swing's wind-up)
+	flush()
 	check(ev.hum.Health == hp0, "a blow in the hold does nothing")
 	step(E.cfg.worldBoss.hold + 0.5)
 	check(ev.active and table.find(Npcs.monsters, ev.proxy) ~= nil and ev.root.Anchored == false, "risen, it can be fought")
 	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
 	local want = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	-- (the owner's Studio world bosses: one in four rises ENCHANTED, with far more Health)
+	if ev.enchanted then
+		want = math.max(want * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+	end
 	check(math.abs(hpOf(ev) - want) < 1, string.format("its Health is set by who's there: a C-rank and an E-rank (%d)", hpOf(ev)))
 	-- a real blow lands through the stand-in at the street
 	local h1 = ev.hum.Health
@@ -840,6 +862,8 @@ do
 	ev.core.CFrame = roblox.CFrame.new(ev.home.X, ev.floorY + 3, ev.home.Z)
 	fakeNow += 3
 	log.onServer(A, "attack")
+	flush()
+	fakeNow += 0.6 -- (the swing's wind-up)
 	flush()
 	check(ev.hum.Health < h1 and ev.scores[A] and ev.scores[A].dealt > 0, "a Hunter's blow at its feet lands, and counts")
 	-- a marked blow on B, an E-rank: a share of their Health, never all of it
@@ -1003,7 +1027,14 @@ do
 	H.hwWalk(B, sessB, { on = false })
 	local solo = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
-	check(solo and math.abs(hpOf(solo) - E.cfg.worldBoss.hpPerDmg * RANK_DMG[3]) < 1 and hpOf(solo) < want, string.format("alone, a C-rank faces less of it (%d < %d)", solo and hpOf(solo) or -1, want))
+	-- (set beside a plain one for two: an enchanted boss has a floor of its own)
+	local two = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	local one = E.cfg.worldBoss.hpPerDmg * RANK_DMG[3]
+	if solo and solo.enchanted then
+		two = math.max(two * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+		one = math.max(one * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+	end
+	check(solo and math.abs(hpOf(solo) - one) < 1 and hpOf(solo) <= two and one <= two, string.format("alone, a C-rank faces less of it (%d against %d for two)", solo and hpOf(solo) or -1, two))
 	-- left too long, it sinks back
 	if solo then
 		solo.endsAt = fakeNow
@@ -1129,8 +1160,14 @@ do
 	local ev0, inc = E.start("redAlarm", { site = site, rank = 1 })
 	check(ev0 == nil and inc ~= nil and inc.kind == "red", "the director opens a Gate that will turn red")
 	step(22)
+	-- (the owner's Studio rule: an NPC raid going in does not give the Gate's type away. It
+	-- reads as a plain raid until it is found out)
+	check(inc.red ~= true and find("redAlarm") == nil, "the raid going in doesn't give it away: no alarm yet")
+	-- found out for what it is: the alarm goes out
+	inc.red, inc.sealed = true, true
+	step(1)
 	local ev = find("redAlarm")
-	check(inc.red == true and ev ~= nil and ev.inc == inc and ev.red == true, "it turns red with the raid inside: the alarm goes out")
+	check(inc.red == true and ev ~= nil and ev.inc == inc and ev.red == true, "known to be red with the raid inside: the alarm goes out")
 	local red = sentTo(A, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.red == true
 	end)
@@ -1169,7 +1206,12 @@ do
 		local h = sentTo(A, n0, function(d)
 			return type(d.liveEvents) == "table" and #d.liveEvents > 0
 		end)
-		hud[i] = h[#h] and h[#h].liveEvents[1]
+		-- (the patrol's own entry: another event may still be on the list)
+		for _, view in (h[#h] and h[#h].liveEvents) or {} do
+			if view.kind == "patrol" then
+				hud[i] = view
+			end
+		end
 		killAll(ev.monsters)
 	end
 	check(seen[1] == 2 and seen[#ev.points] == #ev.points + 1, "each checkpoint reached in order moves the Hunter on (" .. table.concat(seen, ",") .. ")")
@@ -1274,6 +1316,10 @@ do
 	step(E.cfg.worldBoss.hold + 0.5)
 	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
 	local normalHp = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	-- (an enchanted one, one in four, has far more to begin with: the owner's Studio rule)
+	if wb and wb.enchanted then
+		normalHp = math.max(normalHp * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+	end
 	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 1 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
 	if wb then
 		E.finish(wb, "over")

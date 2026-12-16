@@ -2087,7 +2087,15 @@ function Progression.problems(): { string }
 			local node = Progression.nodes[id]
 			-- (a subclass's keystone opens its three branches, and a tier's crown is where they
 			-- meet: both are joined on purpose)
-			if node.kind == "keystone" and #node.links > 2 and not node.subclass and not node.crown then
+			-- (and the owner's Studio arms, "Weapon rhythm" and "Spell focus", grow on from the
+			-- outermost star of each sky, which is a keystone: those two links don't count)
+			local joined = 0
+			for _, o in node.links do
+				if not string.find(o, "_extra_", 1, true) then
+					joined += 1
+				end
+			end
+			if node.kind == "keystone" and joined > 2 and not node.subclass and not node.crown then
 				table.insert(out, id .. " (" .. node.name .. "): a keystone in the middle of things")
 			end
 		end
