@@ -1334,6 +1334,16 @@ startHunterRecord(data)
 		elseif payload.key == "camShake" and (payload.value == "full" or payload.value == "gentle" or payload.value == "off") then
 			-- (BitLeveling) how hard the camera shakes
 			data.settings.camShake = payload.value
+		elseif payload.key == "controls" and type(payload.value) == "table" then
+			-- (BitLeveling) the player's own keys and camera options: cleaned by the shared rules
+			-- (Hunter/Controls), and only what differs from the defaults is kept
+			local okC, Controls = pcall(function()
+				return require(Shared.Hunter.Controls)
+			end)
+			if not okC then
+				return { ok = false, error = "Controls can't be saved here." }
+			end
+			data.settings.controls = Controls.diff(Controls.sanitize(payload.value))
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value

@@ -18,8 +18,14 @@
 	  out of walls     the shoulder and the draw back are checked with a ray from your head, and
 	                   pulled in front of anything in the way (Roblox's popper only knows its own
 	                   distance)
-	  kicks            the field of view widens on a dodge and a plunge, and punches in as the
-	                   plunge lands (client/CombatFx.punch: it follows "Screen shake and flashes")
+	  kicks            the field of view widens on a dodge, a dash and a plunge, and punches in as
+	                   the plunge lands (client/CombatFx.punch: it follows "Screen shake and flashes")
+	  shift lock       the game's own (client/ShiftLock, on a key the player picks): the camera
+	                   sits over the right shoulder, the same slide as the lock-on's
+	  the feel of speed  PlayerCamera.fx, each one off in Settings > Controls:
+	                   lag: the camera follows a moment behind a start, a stop and a jump (never
+	                        more than LAG_MAX studs); fov: the view widens a little at a sprint;
+	                        landShake: a small shake when you land, bigger from a long fall
 	The shoulder, the tilt and the draw back are put on after Roblox's camera each frame and taken
 	off again before its next update (as client/CombatFx's shake is), so the player's own heading
 	and zoom are never changed by them; only the lock's assist turns the heading, and only while
@@ -30,7 +36,9 @@
 
 		PlayerCamera.start({ target, boss, inDungeon, blocked, input, sync })
 		PlayerCamera.setActive(on)      walking the city (or in a Gate): on; back to the life: off
-		PlayerCamera.kick("dodge" | "plunge" | "land")
+		PlayerCamera.kick("dodge" | "dash" | "airdash" | "slide" | "roll" | "plunge" | "land")
+		PlayerCamera.landed(power, hard)   your Hunter landed (client/MoveFx)
+		PlayerCamera.fx = { fov, lag, landShake }
 		PlayerCamera.pre() / PlayerCamera.post(dt)   the two render steps (tests drive them)
 		PlayerCamera.st                 what it's doing (tests)
 ]]
@@ -47,6 +55,10 @@ PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, alw
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
 PlayerCamera.SHOULDER_TOUCH = 1.0
+PlayerCamera.LAG_RATE, PlayerCamera.LAG_MAX = 15, 1.1 -- how fast the camera catches up, and the most it trails (studs)
+PlayerCamera.SPRINT_FOV = 7 -- degrees wider at a full sprint
+-- the feel of speed (Settings > Controls turns each off)
+PlayerCamera.fx = { fov = true, lag = true, landShake = true }
 
 local UP = Vector3.new(0, 1, 0)
 local opts: any = {}
@@ -67,6 +79,11 @@ local st: any = {
 	bound = false,
 	started = false,
 	assisted = 0,
+	lagAt = nil,
+	fovAdd = 0,
+	fovWrote = nil,
+	fovDid = 0,
+	shift = 0,
 }
 PlayerCamera.st = st
 
@@ -220,6 +237,23 @@ function PlayerCamera.pre()
 		end
 	end
 	st.wrote, st.base = nil, nil
+	if c and st.fovWrote then
+		if math.abs(c.FieldOfView - st.fovWrote) < 1e-3 then
+			c.FieldOfView = st.fovWrote - st.fovDid
+		end
+		st.fovWrote = nil
+	end
+end
+-- the game's own shift lock (client/ShiftLock), when this client has it
+local ShiftLock: any = nil
+local function shiftLock(): any
+	if ShiftLock == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("ShiftLock") :: any)
+		end)
+		ShiftLock = if ok and m then m else false
+	end
+	return ShiftLock
 end
 local function approach(cur: number, want: number, rate: number, dt: number): number
 	return cur + (want - cur) * math.min(1, dt * rate)
@@ -236,6 +270,11 @@ function PlayerCamera.post(dt: number)
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if blocked or not root then
 		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		st.lagAt, st.fovAdd = nil, 0
+		local SL = shiftLock()
+		if SL then
+			pcall(SL.step, dt, c, ch, true, false)
+		end
 		return
 	end
 	local head = root.CFrame.Position + UP * 1.5
@@ -249,6 +288,44 @@ function PlayerCamera.post(dt: number)
 	local touch = opts.input and opts.input() == "touch"
 	local target = opts.target and opts.target()
 	local troot = target and (target.PrimaryPart or target:FindFirstChild("HumanoidRootPart"))
+	-- 0. the shift lock (the mouse, the Hunter's facing; the shoulder it wants), and the feel of
+	-- speed: the view a little wider at a sprint
+	local shiftShoulder = 0
+	local SL = shiftLock()
+	if SL then
+		local okS, sh = pcall(SL.step, dt, c, ch, false, troot ~= nil)
+		shiftShoulder = if okS and type(sh) == "number" then sh else 0
+	end
+	st.shift = shiftShoulder
+	local speed = 0
+	pcall(function()
+		local v = root.AssemblyLinearVelocity
+		speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	end)
+	local wantFov = if PlayerCamera.fx.fov and not st.home then PlayerCamera.SPRINT_FOV * math.clamp((speed - 18) / 5, 0, 1) else 0
+	st.fovAdd = approach(st.fovAdd, wantFov, 4, dt)
+	if st.fovAdd > 0.05 then
+		local fov = math.clamp(c.FieldOfView + st.fovAdd, 20, 110)
+		st.fovDid = fov - c.FieldOfView
+		c.FieldOfView = fov
+		st.fovWrote = fov
+	end
+	-- (the camera a moment behind the Hunter: it eases after a start, a stop, a jump)
+	local lag = Vector3.zero
+	if PlayerCamera.fx.lag and not st.home then
+		if st.lagAt and (st.lagAt - head).Magnitude < 10 then
+			st.lagAt = st.lagAt:Lerp(head, 1 - math.exp(-dt * PlayerCamera.LAG_RATE))
+			lag = st.lagAt - head
+			if lag.Magnitude > PlayerCamera.LAG_MAX then
+				lag = lag.Unit * PlayerCamera.LAG_MAX
+				st.lagAt = head + lag
+			end
+		else
+			st.lagAt = head
+		end
+	else
+		st.lagAt = nil
+	end
 	-- 1. the lock's assist: turns the heading (the player's own, kept), only while they don't
 	if troot and clock() - st.lastInput > 0.8 then
 		local cf = c.CFrame
@@ -266,7 +343,7 @@ function PlayerCamera.post(dt: number)
 		end
 	end
 	-- 2. the framing, wanted: the shoulder when locked, a big boss's tilt and draw back
-	local wantShoulder = if troot then (if touch then PlayerCamera.SHOULDER_TOUCH else PlayerCamera.SHOULDER) else 0
+	local wantShoulder = math.max(shiftShoulder, if troot then (if touch then PlayerCamera.SHOULDER_TOUCH else PlayerCamera.SHOULDER) else 0)
 	local wantTilt, wantPull = 0, 0
 	local boss = opts.boss and opts.boss()
 	if not boss and target and target:GetAttribute("Boss") then
@@ -298,15 +375,16 @@ function PlayerCamera.post(dt: number)
 	wantTilt = math.min(wantTilt, math.max(0, math.rad(75) - pitch))
     if pitch<math.rad(-12) then wantTilt=0 wantPull=0 end
 	st.shoulder = approach(st.shoulder, wantShoulder, 5, dt)
-	st.lift = approach(st.lift, if troot then 0.35 else 0, 5, dt)
+	st.lift = approach(st.lift, if troot or shiftShoulder > 0 then 0.35 else 0, 5, dt)
 	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)
 	st.pull = approach(st.pull, wantPull, 2, dt)
-	if not st.home and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 then
+	if not st.home and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and lag.Magnitude < 0.01 then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
 	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
+	want = want + lag
 	if st.home then
         local distance=math.clamp((base.Position-head).Magnitude,.8,6)
         focus=head
@@ -411,6 +489,11 @@ function PlayerCamera.setActive(on: boolean)
 		PlayerCamera.pre()
 		unbind()
 		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		st.lagAt, st.fovAdd = nil, 0
+		local SL = shiftLock()
+		if SL then
+			pcall(SL.release)
+		end
 		local s = st.saved
 		st.saved = nil
 		if s and p then
@@ -434,9 +517,26 @@ function PlayerCamera.kick(kind: string)
 	if not CombatFx then
 		return
 	end
-	local deg = ({ dodge = -6, plunge = -8, land = 5 })[kind]
-	if deg then
+	local deg = ({ dodge = -6, roll = -5, dash = -7, airdash = -9, slide = -5, plunge = -8, land = 5 })[kind]
+	if deg and (PlayerCamera.fx.fov or kind == "plunge" or kind == "land") then
 		pcall(CombatFx.punch, deg)
+	end
+end
+-- your Hunter landed: a small shake, bigger from a long fall (off: PlayerCamera.fx.landShake)
+function PlayerCamera.landed(power: number, hard: boolean?)
+	if not PlayerCamera.fx.landShake or not st.active then
+		return
+	end
+	local amount = if hard then 0.5 elseif power > 0.05 then 0.1 + 0.25 * math.clamp(power, 0, 1) else 0
+	st.lastLand = amount
+	if amount <= 0 then
+		return
+	end
+	if CombatFx == nil then
+		PlayerCamera.kick("")
+	end
+	if CombatFx then
+		pcall(CombatFx.shake, amount)
 	end
 end
 

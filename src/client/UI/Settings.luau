@@ -1,6 +1,12 @@
 --[[
-	The menu sheet: sound, display, help, your family name, and (for admins) the mod menu.
+	The menu sheet: sound, display, controls, help, your family name, and (for admins) the mod menu.
 		Settings.open(ctx, layer)
+		Settings.openControls(ctx, layer, opts?)   the keys and the camera: rebind any key (click
+		                                 it, press the new one), a clash is flagged in red, and
+		                                 RESET TO DEFAULT puts everything back. Rules and defaults:
+		                                 shared/Hunter/Controls; this player's copy: client/Binds.
+		                                 opts.save(diff): where to save when there is no ctx (the
+		                                 walked city opens it too).
 	Saves through ctx.actions.setSetting(key, value).
 ]]
 
@@ -18,7 +24,7 @@ local new = Kit.new
 local Settings = {}
 
 -- A 0-1 slider with - and + buttons (so it works with a gamepad too).
-function Settings.slider(parent: Instance, order: number, label: string, value: number, onChange)
+function Settings.slider(parent: Instance, order: number, label: string, value: number, onChange, format: ((number) -> string)?)
 	local holder = new("Frame", {
 		Name = "Slider_" .. label,
 		BackgroundTransparency = 1,
@@ -55,7 +61,7 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 	local v = math.clamp(value, 0, 1)
 	local function show()
 		fill.Size = UDim2.fromScale(v, 1)
-		readout.Text = math.floor(v * 100 + 0.5) .. "%"
+		readout.Text = if format then format(v) else math.floor(v * 100 + 0.5) .. "%"
 	end
 	local function set(nv: number, commit: boolean)
 		v = math.clamp(math.floor(nv * 20 + 0.5) / 20, 0, 1)
@@ -150,6 +156,195 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 	return holder
 end
 
+-- ── CONTROLS: the keys and the camera ─────────────────────────────────────────────────────────
+local function bindsModule(): any
+	local ok, m = pcall(function()
+		return require(script.Parent.Parent:FindFirstChild("Binds") :: any)
+	end)
+	return if ok then m else nil
+end
+local function hasKeyboard(): boolean
+	local ok, yes = pcall(function()
+		return UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled
+	end)
+	return not ok or yes ~= false
+end
+
+function Settings.openControls(ctx, layer: Instance, opts: any?)
+	local Binds = bindsModule()
+	local listening: any = nil -- { id, button } while a key is being picked
+	local conn: any = nil
+	local function stopListening()
+		if Binds then
+			Binds.capturing = false
+		end
+		listening = nil
+	end
+	local sheet = Sheets.open(layer, "Controls", function()
+		stopListening()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		if opts and opts.onClosed then
+			opts.onClosed()
+		end
+	end, { tall = true, center = true })
+	local content = sheet.content
+	if not Binds then
+		Kit.text({ Text = "Controls can't be changed here.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, ZIndex = 2, Parent = content })
+		return sheet
+	end
+	local Rules = Binds.rules()
+	local order = 0
+	local function nextOrder()
+		order += 1
+		return order
+	end
+	local function save()
+		local diff = Binds.diff()
+		if ctx and ctx.actions and ctx.actions.setSetting then
+			task.spawn(ctx.actions.setSetting, "controls", diff)
+		elseif opts and opts.save then
+			task.spawn(opts.save, diff)
+		end
+	end
+
+	local rows: { [string]: any } = {}
+	local function paintRow(id: string)
+		local r = rows[id]
+		if not r then
+			return
+		end
+		local clash = Binds.conflictText(id)
+		local picking = listening ~= nil and listening.id == id
+		r.key.Text = if picking then "PRESS A KEY" else Binds.label(id)
+		r.key.BackgroundColor3 = if picking then C.accent elseif clash then Color3.fromRGB(72, 26, 30) else C.panelLo
+		r.key.TextColor3 = if picking then C.ink else C.text
+		r.stroke.Color = if clash then C.crimsonHi elseif picking then C.accentHi else C.stroke
+		r.note.Text = r.error or clash or r.hint or ""
+		r.note.TextColor3 = if r.error or clash then C.crimsonHi else C.faint
+		r.note.Visible = r.note.Text ~= ""
+	end
+	local function paintAll()
+		for id in rows do
+			paintRow(id)
+		end
+	end
+
+	if hasKeyboard() then
+		Kit.text({
+			Text = "Click a key, then press the new one. Esc cancels. Attack is left click, a heavy attack is right click. Move with W A S D and jump with Space.",
+			FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
+		})
+		for _, group in Rules.GROUPS do
+			Sheets.sectionTitle(content, group, nextOrder())
+			for _, a in Rules.ACTIONS do
+				if a.group == group then
+					local holder = new("Frame", {
+						Name = "Bind_" .. a.id, BackgroundColor3 = Color3.fromRGB(27, 30, 37), BorderSizePixel = 0,
+						Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
+					}, { Kit.corner(5), Kit.padding(8, 12, 8, 12) })
+					local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -116, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = holder }, { Kit.list(2) })
+					Kit.text({ Name = "Name", Text = a.name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = words })
+					local note = Kit.text({ Name = "Note", Text = a.hint or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, TextWrapped = true, LayoutOrder = 2, ZIndex = 2, Parent = words })
+					local key = new("TextButton", {
+						Name = "Key", AutoButtonColor = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(108, 32),
+						BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, ZIndex = 3, Parent = holder,
+					}, { Kit.corner(5) })
+					local stroke = Kit.stroke(C.stroke, 1, 0.2)
+					stroke.Parent = key
+					local r = { key = key, stroke = stroke, note = note, hint = a.hint, error = nil :: string? }
+					rows[a.id] = r
+					key.Activated:Connect(function()
+						if listening and listening.id == a.id then
+							stopListening()
+						else
+							listening = { id = a.id }
+							Binds.capturing = true
+						end
+						for _, other in rows do
+							other.error = nil
+						end
+						paintAll()
+					end)
+				end
+			end
+		end
+		conn = UserInputService.InputBegan:Connect(function(input)
+			local l = listening
+			if not l or input.UserInputType ~= Enum.UserInputType.Keyboard then
+				return
+			end
+			local name = input.KeyCode.Name
+			stopListening()
+			if name ~= "Escape" then
+				local ok, why = Binds.bind(l.id, name)
+				if ok then
+					save()
+				else
+					rows[l.id].error = why
+				end
+			end
+			paintAll()
+		end)
+	else
+		Kit.text({
+			Text = "On a phone the buttons are on the screen. The LOCK button on the right is the shift lock.",
+			FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
+		})
+	end
+
+	Sheets.sectionTitle(content, "Camera and sprint", nextOrder())
+	local function onOff(id: string, label: string)
+		Settings.choice(content, nextOrder(), label, { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if Binds.opt(id) == false then "off" else "on", function(pick)
+			Binds.setOption(id, pick == "on")
+			save()
+		end)
+	end
+	onOff("shiftLock", "Shift lock")
+	Settings.choice(content, nextOrder(), "Sprint", { { id = "hold", name = "Hold the key" }, { id = "toggle", name = "Press once" } }, Binds.opt("sprintMode") or "hold", function(pick)
+		Binds.setOption("sprintMode", pick)
+		save()
+	end)
+	local sens = Rules.OPTIONS.sensitivity
+	Settings.slider(content, nextOrder(), "Camera speed", ((tonumber(Binds.opt("sensitivity")) or 1) - sens.min) / (sens.max - sens.min), function(v)
+		Binds.setOption("sensitivity", sens.min + v * (sens.max - sens.min))
+		save()
+	end, function(v)
+		return string.format("%.1fx", sens.min + v * (sens.max - sens.min))
+	end)
+	onOff("fovFx", "Speed zoom (the view widens when you sprint or dash)")
+	onOff("landShake", "Landing shake")
+	onOff("camLag", "Soft camera follow")
+
+	Kit.button({
+		name = "ResetControls",
+		text = "Reset to default",
+		style = "ghost",
+		size = UDim2.new(1, 0, 0, 40),
+		order = nextOrder(),
+		textSize = 14,
+		zIndex = 2,
+		onClick = function()
+			stopListening()
+			Binds.reset()
+			save()
+			for _, r in rows do
+				r.error = nil
+			end
+			paintAll()
+			-- (the options above are drawn again from the defaults)
+			sheet.close()
+			task.delay(0.3, function()
+				Settings.openControls(ctx, layer, opts)
+			end)
+		end,
+	}).Parent = content
+	paintAll()
+	return sheet
+end
+
 function Settings.open(ctx, layer: Instance)
     local sheet=Sheets.open(layer,"Settings",nil,{tall=true,center=true})
 	local content = sheet.content
@@ -167,6 +362,14 @@ function Settings.open(ctx, layer: Instance)
 			task.delay(0.25, ctx.actions.toMainMenu)
 		end })
 	end
+
+	-- the keys and the camera (their own sheet)
+	Sheets.row(content, nextOrder(), { title = "Controls", desc = "Change your keys, shift lock, sprint and the camera.", accent = C.accentHi, onClick = function()
+		sheet.close()
+		task.delay(0.25, function()
+			Settings.openControls(ctx, layer)
+		end)
+	end })
 
 	Sheets.sectionTitle(content, "Sound", nextOrder())
 	Settings.choice(content, nextOrder(), "Music", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.music == false then "off" else "on", function(id)
