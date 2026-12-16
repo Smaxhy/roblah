@@ -166,6 +166,11 @@ function Kit.topLoot(L: any, ranked: { any }, loot: { any }, rank: number, what:
 					local life = L.lifeOf(session)
 					life.flags["title_" .. string.lower(t.title)] = true
 				end)
+				-- (and the real title, on the player's record: Hunter/Progression "queensbane",
+				-- "crownbreaker")
+				if L.progress and L.progress.count then
+					pcall(L.progress.count, player, session, string.lower(t.title), 1)
+				end
 			end
 		end
 	end

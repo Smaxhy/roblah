@@ -207,6 +207,24 @@ function AssetsUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				end)
 			end)
 		end
+		local g = lot and lot.gear
+		if g then
+			local lines: { any } = {
+				{ text = "THIS YEAR'S EQUIPMENT: <b>" .. g.name .. "</b>", color = C.text, size = 15 },
+				{ text = tostring(g.gives), color = C.good },
+				{ text = "Hammer price: " .. cash(g.price) .. "   ·   sold nowhere else", size = 12 },
+			}
+			if g.owned then
+				table.insert(lines, { text = "You own it.", color = C.good, size = 12 })
+			elseif not g.ok then
+				table.insert(lines, k.why(if (view.age or 0) < 18 then "You have to be 18 to bid." else string.format("You have %s.", cash(view.money))))
+			end
+			k.block(GOLD, lines, function(side)
+				k.button(side, "PAY THE HAMMER PRICE", GOLD, g.ok == true, function()
+					act("asLot", nil)
+				end)
+			end)
+		end
 		k.heading("YOUR RELICS")
 		if #(view.relics or {}) == 0 then
 			k.note("None yet.", C.faint)

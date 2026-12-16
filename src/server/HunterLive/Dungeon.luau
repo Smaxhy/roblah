@@ -426,6 +426,36 @@ function Dungeon.install(L: any)
 		return { key = "ally:spotlight", name = name, class = class, rank = rank, power = 0, hp = hp, maxHp = hp, down = false, dealt = 0, healed = 0, blocked = 0, partner = true }
 	end
 	D.partnerFor = partnerFor
+	-- GUILD WAR RECRUITS (Games/BitLeveling/GuildWars: life.gw.roster): the Hunters a guild won
+	-- in its wars walk into its leader's and members' Gates as party allies with their real
+	-- moves (server/HunterLive/Allies), in whatever room the raid's own party leaves. Not in a
+	-- story's or a practice Gate.
+	local GWar: any = nil
+	pcall(function()
+		GWar = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildWars"))
+	end)
+	function D.bringRecruits(inst: any, b: any): number
+		local life = inst.hostLife
+		if not (GWar and GWar.raidAllies and inst.raid and life and not inst.story and not inst.practice and not inst.recruitsIn) then
+			return 0
+		end
+		inst.recruitsIn = true
+		local HW = S.Engine and S.Engine.HunterWorld
+		local okR, rank = pcall(function()
+			return HW.playerRank(S.sim, life)
+		end)
+		local have = if type(b.allies) == "table" then #b.allies else 0
+		local list = GWar.raidAllies(life, if okR and rank then rank else 1, ALLY_HP, MAX_ALLIES - have)
+		if #list == 0 then
+			return 0
+		end
+		b.allies = if type(b.allies) == "table" then b.allies else {}
+		for _, a in list do
+			table.insert(b.allies, a)
+		end
+		inst.recruitLead = list[1].name
+		return #list
+	end
 	local function bringAllies(inst: any)
 		local b = inst.hostLife and inst.hostLife.battle
 		if inst.alliesIn or not b or type(b.allies) ~= "table" or #b.allies == 0 or not Npcs.responder then
@@ -466,6 +496,7 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
+	D.bringAllies = bringAllies
 	-- (each step) the allies' Health goes back to the raid; when nothing is left to fight in
 	-- reach, they come after the host
 	local function stepAllies(inst: any): boolean
@@ -2769,6 +2800,10 @@ function Dungeon.install(L: any)
 					local gw = HW.state(life)
 					gw.counts = gw.counts or {}
 					gw.counts.doubleWalked = (gw.counts.doubleWalked or 0) + 1
+					-- (the title "The Second Hall", on the player's record)
+					if L.progCount then
+						pcall(L.progCount, player, "doubleClears", 1)
+					end
 					if rules and rules.breaks == 0 then
 						gw.counts.doubleClean = (gw.counts.doubleClean or 0) + 1
 					end
@@ -3368,6 +3403,22 @@ function Dungeon.install(L: any)
 		inst.done = true
 		inst.state = outcome
 		inst.endedAt = os.clock()
+		-- (a Red Gate cleared from the inside: the title "Out of the Red", and the life's count)
+		if outcome == "won" and inst.kind == "red" then
+			for player, st in inst.players do
+				if st == "in" or st == "down" then
+					pcall(function()
+						local life = lifeOfPlayer(player)
+						local gw = life and HW.state(life)
+						if gw then
+							gw.counts = gw.counts or {}
+							gw.counts.redWalked = (gw.counts.redWalked or 0) + 1
+						end
+					end)
+				end
+			end
+			countAll(inst, "redClears", 1)
+		end
 		-- (the live city's long game: XP for a Gate cleared, pulled out of or lost)
 		if L.onFinish then
 			pcall(L.onFinish, inst, outcome)
@@ -3914,6 +3965,14 @@ function Dungeon.install(L: any)
 		if player == inst.host then
 			-- (alone, with no party: the spotlight's partner comes in with you)
 			local hb = inst.hostLife and inst.hostLife.battle
+			-- (the NPC Hunters your guild won in its wars come in too: Games/BitLeveling/GuildWars)
+			if hb and not inst.alliesIn then
+				pcall(D.bringRecruits, inst, hb)
+				if inst.recruitLead and not inst.recruitSaid then
+					inst.recruitSaid = true
+					fxTo(inst, "story", { who = inst.recruitLead, line = "Your guild's with you. Lead the way.", tone = "info" })
+				end
+			end
 			if hb and not inst.alliesIn and (type(hb.allies) ~= "table" or #hb.allies == 0) and playersIn(inst) <= 1 then
 				local p = partnerFor(inst)
 				if p then

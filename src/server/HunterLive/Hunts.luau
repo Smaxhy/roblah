@@ -540,6 +540,10 @@ function Hunts.install(L: any): any
 						life.flags.hunt_top = true
 					end
 				end
+				-- (the top three of a hunt that was won: the title "Hunt Podium")
+				if i <= 3 and outcome == "won" and L.progress and L.progress.count and L.S.sessions[p] then
+					pcall(L.progress.count, p, L.S.sessions[p], "huntTop3", 1)
+				end
 			end
 			local rows = {}
 			for i, e in list do

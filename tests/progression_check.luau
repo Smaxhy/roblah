@@ -262,6 +262,61 @@ do
 	check(B2.dmg == 0, "an unearned title gives nothing, even if a save says it's worn")
 end
 
+-- ── 7a. the open world's titles: the arcs, the Big Hunt, Red Gates and Double Dungeons, the
+-- Association's standing, a guild war won, the class upgrades ──
+do
+	local want = {
+		queensbane = { "Queensbane", "queensbane", 1 }, crownbreaker = { "Crownbreaker", "crownbreaker", 1 },
+		hunt_top3 = { nil, "huntTop3", 1 }, red_clear_1 = { nil, "redClears", 1 }, double_clear_1 = { nil, "doubleClears", 1 },
+		war_win_1 = { nil, "warWins", 1 },
+		assoc_2 = { nil, "assocTier", 2 }, assoc_3 = { nil, "assocTier", 3 }, assoc_4 = { nil, "assocTier", 4 }, assoc_5 = { nil, "assocTier", 5 }, assoc_6 = { nil, "assocTier", 6 },
+		up_1 = { nil, "upTier", 1 }, up_2 = { nil, "upTier", 2 }, up_3 = { nil, "upTier", 3 },
+	}
+	local bad = {}
+	for id, w in want do
+		local t = P.titleById[id]
+		if not t then
+			table.insert(bad, id .. ": missing")
+		elseif (w[1] and t.name ~= w[1]) or t.need[w[2]] ~= w[3] or type(t.how) ~= "string" or #t.how < 12 or t.desc == "." or next(t.bonus) == nil then
+			table.insert(bad, id .. ": name, how, need or bonus")
+		end
+	end
+	check(#bad == 0, "Queensbane, Crownbreaker and the open world's titles are real titles, each saying how it's earned", table.concat(bad, "; "))
+	-- each is earned by its own fact and nothing less
+	local s = P.newState()
+	local f0 = P.facts(s, "fighter")
+	local none = P.earnTitles(s, f0, 1)
+	local early = {}
+	for _, id in none do
+		if want[id] then
+			table.insert(early, id)
+		end
+	end
+	check(#early == 0 and f0.upTier == 0, "a new record holds none of them", table.concat(early, ", "))
+	s.stats.queensbane = 1
+	local q = P.earnTitles(s, P.facts(s, "fighter"), 2)
+	check(#q == 1 and q[1] == "queensbane", "first on Saltwind Island: Queensbane", table.concat(q, ", "))
+	s.stats.crownbreaker, s.stats.huntTop3, s.stats.redClears, s.stats.doubleClears, s.stats.warWins = 1, 1, 1, 1, 1
+	local more = P.earnTitles(s, P.facts(s, "fighter"), 3)
+	table.sort(more)
+	check(table.concat(more, ",") == "crownbreaker,double_clear_1,hunt_top3,red_clear_1,war_win_1", "Crownbreaker, a Big Hunt's top three, a first Red Gate, a first Double Dungeon, a guild war won", table.concat(more, ","))
+	local f = P.facts(s, "fighter")
+	f.assocTier = 3
+	local assoc = P.earnTitles(s, f, 4)
+	table.sort(assoc)
+	check(table.concat(assoc, ",") == "assoc_2,assoc_3", "the Association's standing: a title for each tier reached (Trusted Member: two so far)", table.concat(assoc, ","))
+	f.assocTier = 6
+	check(#P.earnTitles(s, f, 5) == 3 and s.titles.assoc_6 ~= nil, "to the top: Pillar")
+	s.up = { fighter = 2 }
+	local ups = P.earnTitles(s, P.facts(s, "fighter"), 6)
+	table.sort(ups)
+	check(P.facts(s, "fighter").upTier == 2 and table.concat(ups, ",") == "up_1,up_2", "the class upgrades: Ascended at S+, Sovereign at SS+", table.concat(ups, ","))
+	s.up.mage = 3
+	check(table.concat(P.earnTitles(s, P.facts(s, "mage"), 7), ",") == "up_3", "and the last at SSS+, whichever class holds it")
+	local c = P.clean(s)
+	check(c.titles.queensbane ~= nil and c.titles.up_3 ~= nil and c.stats.queensbane == 1, "and a saved record keeps them")
+end
+
 -- ── 7b. the ascendant stars (the endgame) and the reworked titles ──
 do
 	local st = P.newState()

@@ -38,7 +38,7 @@ local Ladder = Loader.require(shared.Hunter.Ladder)
 local Skills = Loader.require(shared.Games.BitLeveling.Skills)
 local CLASSES = Filter.CLASSES
 local MARTIAL = { fighter = true, tanker = true, ranger = true }
-local PHYSICAL = { sword = true, spear = true, fist = true, archery = true, shield = true, assassination = true }
+local PHYSICAL = { sword = true, spear = true, fist = true, axe = true, hammer = true, archery = true, shield = true, assassination = true }
 
 local function some(list: { string }): string
 	local out = {}
@@ -259,6 +259,54 @@ do
 		return ab.art == "spear"
 	end)
 	check(swordArts > 0 and swordArtsWithSpear == 0 and spearArtsWithSpear > 0, string.format("the Sword Arts show with a sword (%d) and not with a spear, where the Spear Arts do (%d)", swordArts, spearArtsWithSpear))
+	-- no weapon of a class that fights with arts is left without an art group: an axe, a hammer,
+	-- a mace, a flail, a club and a pick each have one, with a move for every slot
+	do
+		local left, thin = {}, {}
+		local ART_CLASS = { fighter = true, tanker = true, ranger = true, assassin = true }
+		for fam, f in Weapons.FAMILIES do
+			if ART_CLASS[f.class] then
+				local set = ids(f.class, fam)
+				local groups, slots = {}, {}
+				for id in set do
+					local ab = Abilities.byId[id]
+					if ab.art and PHYSICAL[ab.art] then
+						groups[ab.art] = true
+						slots[ab.slot] = true
+					end
+				end
+				if next(groups) == nil then
+					table.insert(left, fam)
+				else
+					for _, slot in { "Q", "E", "R", "T", "G" } do
+						if not slots[slot] then
+							table.insert(thin, fam .. ":" .. slot)
+						end
+					end
+				end
+			end
+		end
+		table.sort(left)
+		table.sort(thin)
+		check(#left == 0, "every Fighter, Tanker, Ranger and Assassin weapon has an art group (" .. (if #left == 0 then "none left out" else some(left)) .. ")")
+		check(#thin == 0, "and its art groups fill every slot (" .. (if #thin == 0 then "Q E R T G" else some(thin)) .. ")")
+		local function artsOf(class: string, fam: string): { [string]: number }
+			local out = {}
+			for id in ids(class, fam) do
+				local a = Abilities.byId[id].art
+				if a then
+					out[a] = (out[a] or 0) + 1
+				end
+			end
+			return out
+		end
+		local axe, mace, great = artsOf("fighter", "axe"), artsOf("tanker", "mace"), artsOf("fighter", "greataxe")
+		check((axe.axe or 0) >= 8 and axe.sword == nil and axe.hammer == nil, string.format("an axe in hand: the Axe Arts (%d), no Sword Arts, no Hammer Arts", axe.axe or 0))
+		check((mace.hammer or 0) >= 8 and mace.axe == nil and mace.shield == nil, string.format("a mace in hand: the Hammer Arts (%d), nothing else's", mace.hammer or 0))
+		check((great.axe or 0) > 0 and (great.hammer or 0) > 0, "a great axe is swung as an axe and as a hammer")
+		local swordAxe = artsOf("fighter", "sword")
+		check(swordAxe.axe == nil and swordAxe.hammer == nil, "and a sword shows neither")
+	end
 	local mageSword = ids("mage", "sword")
 	check(countWhere(mageSword, function(ab)
 		return ab.family ~= nil or (ab.art ~= nil and PHYSICAL[ab.art])

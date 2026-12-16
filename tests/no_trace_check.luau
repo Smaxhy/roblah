@@ -105,7 +105,7 @@ local ALLOW = {
 local STATE_ALLOW = {
 	["surnames-album"] = { "sin" }, -- a Korean family name (Houses.luau: "the same name as Shin")
 	-- the owner's Forge has a WORKSHOP (shifts, blueprints) where you sell to the smiths (ForgeUI.luau)
-	["forge"] = { "workshop" }, ["forge-enchant"] = { "workshop" }, ["forge-list"] = { "workshop" }, ["forge-rules"] = { "workshop" },
+	["forge"] = { "workshop" }, ["forge-enchant"] = { "workshop" }, ["forge-list"] = { "workshop" }, ["forge-rules"] = { "workshop" }, ["forge-craft"] = { "workshop" },
 }
 
 local function hits(text: string, where: string): { string }

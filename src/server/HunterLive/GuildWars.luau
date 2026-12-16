@@ -12,8 +12,13 @@
 	            GUILD MASTER comes out as a boss when the war turns. They fight only the guild that
 	            declared on them: nobody else in the street is touched. A guild short of Hunters
 	            gets NPC allies (a solo guild of one gets three: the war is yours, not a lost
-	            cause). Two player guilds never hurt each other: they race for the points while
-	            Hunters hired by the quarter guard them.
+	            cause). Two player guilds never hurt each other: the DEFENDING guild holds the
+	            three points at the start and its NPC members GUARD them with their real moves
+	            (GW.guardPlan: one a point, more for each recruit it has won; a fallen guard is
+	            replaced a few times), so the attackers fight for each one. The guards fight only
+	            the attackers.
+	  RECRUITS  a rival Hunter won in a war joins every member's roster (life.gw.roster) and
+	            walks into their Gates beside them (server/HunterLive/Dungeon: GW.raidAllies).
 	  PEACE     either leader can offer terms (a truce, tribute, a surrender) from the screen.
 	  AFTER     every member's life gets the outcome (Games/BitLeveling/GuildWars.applyOutcome:
 	            the season's score, money, standing, territory and Gate rights, a recruit or a
@@ -260,6 +265,7 @@ local function wave(war: any, n: number)
 	local rival = war.b
 	local tier = rival.guild and rival.guild.tier or "mid"
 	local rank = GW.waveRank(tier, topRank(war, "a"))
+	war.waveRank = rank -- (the Hunter who asks to join the winner is one of these)
 	for k = 1, n do
 		local p = war.points[(war.wave + k - 1) % #war.points + 1]
 		local at = (p.at or war.field) + Vector3.new(math.random(-6, 6), 2, math.random(-6, 6))
@@ -287,10 +293,100 @@ local function master(war: any)
 	end
 end
 
--- a side short of Hunters gets NPC allies (a guild of one gets three)
+-- TWO PLAYER GUILDS: the defending guild's NPC members guard its points (GW.guardPlan). They
+-- fight only the attackers (side a) and only side a's blows count on them.
+local function rosterOf(war: any, s: string): { any }
+	local best: { any } = {}
+	for _, p in membersOf(war[s]) do
+		local ok, life = pcall(L.lifeOf, L.S.sessions[p])
+		local list = ok and life and GW.roster(life) or {}
+		if #list > #best then
+			best = list
+		end
+	end
+	return best
+end
+local function spawnGuard(war: any, g: any): any?
+	local NH = L.NpcHunters
+	if not NH then
+		return nil
+	end
+	local p = war.points[g.point] or war.points[1]
+	local at = (p.at or war.field) + Vector3.new(math.random(-5, 5), 2, math.random(-5, 5))
+	local m = NH.spawn({ rank = g.rank, class = g.class, name = g.name, seed = g.seed }, at, {
+		incident = "war" .. war.id,
+		only = function(kind: string, victim: any): boolean
+			if kind == "responder" then
+				return victim.warId == war.id -- (the attackers' NPC allies)
+			end
+			return kind == "player" and sideOf(war, victim) == "a"
+		end,
+		hurtBy = function(life: any): boolean
+			if life == nil then
+				return true -- (an NPC ally of the attackers: its blows have no life behind them)
+			end
+			for _, pl in membersOf(war.a) do
+				local ok, l = pcall(L.lifeOf, L.S.sessions[pl])
+				if ok and l == life then
+					return true
+				end
+			end
+			return false
+		end,
+		title = war.b.name,
+		onDeath = function(_mm)
+			if war.state ~= "live" then
+				return
+			end
+			GW.score(war, "a", GW.RULES.kill, "kill")
+			-- (a replacement walks in after a while, a few times a war)
+			if war.guardBackAt == nil then
+				war.guardBackAt = os.clock() + GW.RULES.guardBack
+			end
+			war.guardQueue = war.guardQueue or {}
+			table.insert(war.guardQueue, g)
+		end,
+	})
+	if m then
+		m.warId = war.id
+		m.warGuard = true
+		m.home = p.at or war.field
+		-- (as the rival's Hunters: a blow that would kill carries the attacker off the field)
+		m.onLethal = function(_m: any, victim: Player, h: Humanoid): boolean
+			if sideOf(war, victim) ~= "a" or war.state ~= "live" then
+				return false
+			end
+			h.Health = math.max(1, h.MaxHealth * 0.3)
+			GW.score(war, "b", GW.RULES.down, "down")
+			war.downs = (war.downs or 0) + 1
+			pcall(function()
+				victim.Character:PivotTo(CFrame.new(war.field + Vector3.new(0, 4, 46)))
+			end)
+			pcall(L.S.pushTo, victim, { toast = "You went down and were carried off the field. Get back in!" })
+			return true
+		end
+		table.insert(war.foes, m)
+		war.guards = war.guards or {}
+		table.insert(war.guards, m)
+	end
+	return m
+end
+local function guards(war: any)
+	if war.b.kind ~= "player" then
+		return
+	end
+	war.guards = {}
+	local plan = GW.guardPlan({ name = war.b.name, rank = topRank(war, "b"), foeRank = topRank(war, "a"), roster = rosterOf(war, "b"), points = #war.points })
+	for _, g in plan do
+		spawnGuard(war, g)
+	end
+end
+
+-- the attackers short of Hunters get NPC allies (a guild of one gets three), against an NPC
+-- guild's waves or a player guild's guards
 local function allies(war: any)
 	local NH = L.NpcHunters
-	if not NH or war.b.kind ~= "npc" then
+	if not NH then
 		return
 	end
 	local n = #membersOf(war.a)
@@ -311,6 +407,7 @@ local function clearField(war: any)
 		pcall(L.NpcHunters.remove, m)
 	end
 	war.foes = {}
+	war.guards = nil
 	for _, r in war.friends or {} do
 		pcall(L.Npcs.removeResponder, r)
 	end
@@ -329,13 +426,13 @@ local function goLive(war: any, now: number)
 	war.foes, war.friends = war.foes or {}, war.friends or {}
 	makePoints(war)
 	-- (an NPC guild defends its own forecourt: it holds every point at the start)
-	if war.b.kind == "npc" then
-		for _, p in war.points do
-			p.owner, p.by, p.progress = "b", "b", 1
-		end
+	-- (and a defending player guild its own: its NPC members guard them)
+	for _, p in war.points do
+		p.owner, p.by, p.progress = "b", "b", 1
 	end
 	paintPoints(war)
 	allies(war)
+	guards(war)
 	news(string.format("GUILD WAR at %s: %s against %s.", tostring(war.fieldName), war.a.name, war.b.name))
 	push(war)
 end
@@ -354,6 +451,13 @@ local function endWar(war: any, winner: string?, why: string?)
 			local o = GW.outcome(war, s, p)
 			if ok and life then
 				pcall(GW.applyOutcome, life, o, season)
+				-- (a war won: the title "War Banner", on the player's record)
+				if o.won and L.progress and L.progress.count then
+					pcall(L.progress.count, p, session, "warWins", 1)
+				end
+				if o.recruit then
+					pcall(L.S.pushTo, p, { toast = string.format("%s joined your guild. They will walk into your Gates with you.", o.recruit.name) })
+				end
 				pcall(function()
 					if L.addNews then
 						L.addNews(life, o.line)
@@ -418,12 +522,11 @@ function GuildWars.step(now: number)
 							here.a += 1
 						end
 					end
-					if war.b.kind == "npc" then
-						for _, m in war.foes do
-							local mr = m.model and m.model.PrimaryPart
-							if mr and m.hum.Health > 0 and (mr.Position - p.at).Magnitude <= POINT_R then
-								here.b += 1
-							end
+					-- (the rival's Hunters, or a defending player guild's guards)
+					for _, m in war.foes do
+						local mr = m.model and m.model.PrimaryPart
+						if mr and m.hum.Health > 0 and (mr.Position - p.at).Magnitude <= POINT_R then
+							here.b += 1
 						end
 					end
 					presence[k] = here
@@ -460,6 +563,22 @@ function GuildWars.step(now: number)
 					end
 					if GW.masterDue(war, now) then
 						master(war)
+					end
+				end
+				if war.b.kind == "player" then
+					for k = #(war.guards or {}), 1, -1 do
+						local m = war.guards[k]
+						if m.fallen or not m.model or not m.model.Parent or m.hum.Health <= 0 then
+							table.remove(war.guards, k)
+						end
+					end
+					if GW.guardDue(war, now) then
+						local g = table.remove(war.guardQueue or {}, 1)
+						war.guardBackAt = if war.guardQueue and #war.guardQueue > 0 then now + GW.RULES.guardBack else nil
+						if g then
+							war.guardsSent = (war.guardsSent or 0) + 1
+							spawnGuard(war, g)
+						end
 					end
 				end
 				local winner, why = GW.ended(war, now)
@@ -514,6 +633,12 @@ function GuildWars.install(l: any)
 		end
 		local gw = life and life.gw
 		out.record = if gw then { wins = gw.wins or 0, losses = gw.losses or 0, draws = gw.draws or 0, season = (gw.seasons or {})[tostring(out.season.id)] or 0, recruits = gw.recruits or 0 } else { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }
+		-- (the NPC Hunters won in wars: the first of them come into your Gates)
+		out.roster = {}
+		for _, r in GW.roster(life) do
+			table.insert(out.roster, { name = r.name, class = r.class, rank = r.rank, from = r.from })
+		end
+		out.raidRecruits = GW.RULES.raidRecruits
 		out.terms = {}
 		for id, t in GW.TERMS do
 			table.insert(out.terms, { id = id, name = t.name, text = t.text })

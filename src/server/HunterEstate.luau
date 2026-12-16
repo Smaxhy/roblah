@@ -83,10 +83,10 @@ function HunterEstate.install(S: any)
 		local D = HL.dungeons
 		local inst = D and D.of and D.of(player)
 		local live: any = { inGate = inst ~= nil }
-		function live.heal()
+		function live.heal(share: number?)
 			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if hum then
-				hum.Health = hum.MaxHealth
+				hum.Health = if share then math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * share) else hum.MaxHealth
 			end
 		end
 		function live.leave(): (boolean, string?)
@@ -287,6 +287,11 @@ function HunterEstate.install(S: any)
 		local id = type(payload) == "table" and payload.id
 		return act(player, session, "assets", function(life)
 			return Assets.buyRelic(life, id, life.year)
+		end)
+	end
+	function handlers.asLot(player: any, session: any)
+		return act(player, session, "assets", function(life)
+			return Assets.buyGearLot(sim, life, life.year)
 		end)
 	end
 	function handlers.asHeal(player: any, session: any)

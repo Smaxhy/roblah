@@ -37,7 +37,7 @@
 	   more of it, in its own colours (Progression.evolvedName, Progression.evolved). Past it,
 	   ranks VI to X (the endgame) make the awakened move stronger again, to twice the move.
 
-	4. TITLES  67 of them, earned by feats in the city, in Gates and in the life. One is worn under the
+	4. TITLES  over a hundred, earned by feats in the city, in Gates and in the life. One is worn under the
 	   Hunter's name; each has a small bonus, and each earned adds to the constellation's points.
 
 	Progression.effective(move, bonuses, mods, rank, class) is the one place where all of that
@@ -1729,7 +1729,10 @@ end
 	Events): events, worldBosses, wbossTop (the most damage on one), escorted, sealed, patrols.
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
-	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet. ]]
+	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet.
+	The open world: queensbane, crownbreaker (first place in an arc that was won), huntTop3,
+	redClears, doubleClears (walked Gates), warWins (guild wars), assocTier (1..6, the life's
+	standing with the Association), upTier (0..3, the highest class upgrade on the record). ]]
 Progression.TITLES = {
 	-- monsters
 	{ id = "first_strike", name = "Opening Strike", how = "Put down your first monster in the city.", need = { kills = 1 }, bonus = { dmg = 0.01 } },
@@ -1867,6 +1870,24 @@ Progression.TITLES = {
 	{ id = "life_reassessed", name = "Read Again", how = "Walk the city in a life re-assessed to a higher rank.", need = { lifeReassessed = 1 }, bonus = { dmg = 0.02, xp = 0.02 }, group = "life" },
 	{ id = "life_limit", name = "Limit Broken", how = "Walk the city as an S-rank with a stat past the limit.", need = { lifeLimit = 1 }, bonus = { health = 0.04, dmg = 0.02 }, group = "life" },
 	{ id = "life_leveler", name = "The Leveler", how = "Walk the city as the Leveler: the life the orb could not read.", need = { lifeLeveler = 1 }, bonus = { xp = 0.1, dmg = 0.03, mastery = 0.05 }, points = 3, group = "life" },
+	-- the open world's arcs, the Big Hunt and the stranger Gates (server/HunterLive/Arcs, Hunts, Dungeon)
+	{ id = "queensbane", name = "Queensbane", how = "Come first on Saltwind Island when the Glasswing Queen falls.", need = { queensbane = 1 }, bonus = { dmg = 0.04, crit = 0.01 }, points = 2, group = "bosses" },
+	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defence of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
+	{ id = "hunt_top3", name = "Hunt Podium", how = "Finish in the top three Hunters of a Big Hunt that was won.", need = { huntTop3 = 1 }, bonus = { dmg = 0.02, xp = 0.03 }, group = "bosses" },
+	{ id = "red_clear_1", name = "Out of the Red", how = "Clear a Red Gate from the inside for the first time.", need = { redClears = 1 }, bonus = { tough = 0.03, dmg = 0.02 }, group = "gates" },
+	{ id = "double_clear_1", name = "The Second Hall", how = "Walk out of a Double Dungeon for the first time.", need = { doubleClears = 1 }, bonus = { tough = 0.02, mana = 0.03 }, group = "gates" },
+	-- the Association's standing (Games/BitLeveling/Association: one for each tier above the first)
+	{ id = "assoc_2", name = "On the Books", how = "Reach Member standing with the Association.", need = { assocTier = 2 }, bonus = { xp = 0.01 }, group = "life" },
+	{ id = "assoc_3", name = "Trusted Hand", how = "Reach Trusted Member standing with the Association.", need = { assocTier = 3 }, bonus = { xp = 0.02 }, group = "life" },
+	{ id = "assoc_4", name = "Senior Hand", how = "Reach Senior Member standing with the Association.", need = { assocTier = 4 }, bonus = { xp = 0.02, crystal = 0.05 }, group = "life" },
+	{ id = "assoc_5", name = "Honoured Name", how = "Reach Honoured Member standing with the Association.", need = { assocTier = 5 }, bonus = { xp = 0.03, crystal = 0.08 }, group = "life" },
+	{ id = "assoc_6", name = "Pillar", how = "Reach the top standing with the Association: Pillar of the Association.", need = { assocTier = 6 }, bonus = { xp = 0.04, crystal = 0.1, tough = 0.02 }, points = 2, group = "life" },
+	-- a guild war won (Games/BitLeveling/GuildWars)
+	{ id = "war_win_1", name = "War Banner", how = "Win a guild war.", need = { warWins = 1 }, bonus = { dmg = 0.02, tough = 0.02 }, group = "life" },
+	-- the class upgrades (Hunter/Ladder: the S+, SS+ and SSS+ trials)
+	{ id = "up_1", name = "Ascended", how = "Clear the S+ Trial: your first class upgrade.", need = { upTier = 1 }, bonus = { dmg = 0.03, health = 0.02 }, points = 2, group = "level" },
+	{ id = "up_2", name = "Sovereign", how = "Clear the SS+ Trial: your second class upgrade.", need = { upTier = 2 }, bonus = { dmg = 0.04, health = 0.03 }, points = 2, group = "level" },
+	{ id = "up_3", name = "Crown of the Class", how = "Clear the SSS+ Trial: the last class upgrade.", need = { upTier = 3 }, bonus = { dmg = 0.06, health = 0.04 }, points = 3, group = "level" },
 }
 Progression.titleById = {} :: { [string]: any }
 -- the titles page's groups, in order: { id, name }
@@ -1960,6 +1981,12 @@ function Progression.facts(state: any, classKey: string?): any
 		end
 	end
 	f.ranksSlain = ranks
+	-- (the highest class upgrade any class of this record holds: Hunter/Ladder)
+	local up = 0
+	for _, t in (if type(state.up) == "table" then state.up else {}) do
+		up = math.max(up, math.clamp(math.floor(tonumber(t) or 0), 0, 3))
+	end
+	f.upTier = up
 	local _ = classKey
 	return f
 end

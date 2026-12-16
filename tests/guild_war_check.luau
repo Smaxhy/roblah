@@ -10,8 +10,10 @@
 	     Hunters come in waves with real moves and fight only the guild at war; a guild of one
 	     gets NPC allies; points are taken; the master comes out and falls; the war ends won and
 	     every member's life carries it
-	  3. two player guilds: the other leader must accept; a refusal ends it; accepted, they race
-	     for the points and nobody's hurt by the other side; a surrender ends it
+	  3. two player guilds: the other leader must accept; a refusal ends it; accepted, the
+	     defending guild holds the points with NPC guards on them (real movesets, fighting the
+	     attackers only); a guard down scores and is replaced; a surrender ends it
+	  (and a recruit won in a war is a real NPC ally: on the roster, in your Gates)
 	Exit code 1 on any failure.
 ]]
 
@@ -62,12 +64,51 @@ do
 	local life = { money = 10, age = 20, gd = { favour = 0 }, log = {} }
 	GW.applyOutcome(life, o)
 	check(life.gw.wins == 1 and life.money > 10 and life.gd.favour > 0 and GW.hasRights(life, sky.home) and #life.log == 1, "onto a life: the record, the money, the standing, the rights, a line in its story")
+	-- the recruit: a real Hunter with a name, a class and a rank, kept on the roster
+	GW.score(war, "a", GW.RULES.kill, "kill")
+	GW.score(war, "a", GW.RULES.kill, "kill")
+	local oR = GW.outcome(war, "a")
+	local rec = oR.recruit
+	check(rec ~= nil and type(rec.name) == "string" and #rec.name > 3 and table.find({ "fighter", "tanker", "mage", "healer", "assassin", "ranger" }, rec.class) ~= nil and rec.rank >= 1 and rec.rank <= 6 and rec.from == sky.short, "a win with their master down: a Hunter of theirs asks to join, with a name, a class and a rank", rec and (rec.name .. ", " .. rec.letter .. "-rank " .. rec.class))
+	check(string.find(oR.gained or "", rec and rec.name or "?", 1, true) ~= nil, "and the outcome names them", oR.gained)
+	local same = GW.recruitFrom(war, "a")
+	check(same.name == rec.name and same.class == rec.class and same.id == rec.id, "the same war gives the same Hunter")
+	local lifeR = { money = 0, age = 20, log = {} }
+	GW.applyOutcome(lifeR, oR)
+	check(#GW.roster(lifeR) == 1 and GW.roster(lifeR)[1].name == rec.name and lifeR.gw.recruits == 1, "onto the life's roster")
+	check(GW.addRecruit(lifeR, rec) == nil and #GW.roster(lifeR) == 1, "never the same Hunter twice")
+	local raid = GW.raidAllies(lifeR, 2, { 160, 260, 420, 700, 1100, 2000 }, 4)
+	check(#raid == 1 and raid[1].name == rec.name and raid[1].class == rec.class and raid[1].rank <= 3 and raid[1].hp == raid[1].maxHp and raid[1].hp > 0 and raid[1].key ~= nil and raid[1].rel == nil, "they come into a Gate as a party ally (never more than a rank over you)", raid[1] and raid[1].rank)
+	check(#GW.raidAllies(lifeR, 2, nil, 0) == 0, "only when the party has room")
+	for k = 1, 9 do
+		local wk = GW.new({ id = 100 + k, a = war.a, b = war.b, now = k })
+		GW.addRecruit(lifeR, GW.recruitFrom(wk, "a"))
+	end
+	local names, dup = {}, false
+	for _, r in GW.roster(lifeR) do
+		dup = dup or names[r.name] == true
+		names[r.name] = true
+	end
+	check(#GW.roster(lifeR) == GW.RULES.rosterMax and not dup, "the roster holds six, no two of one name", #GW.roster(lifeR))
+	check(#GW.raidAllies(lifeR, 6, nil, 4) == GW.RULES.raidRecruits, "two of them raid with you")
+	-- a defending player guild's guards
+	local plan = GW.guardPlan({ name = "Ember", rank = 5, foeRank = 2, roster = GW.roster(lifeR), points = 3 })
+	local onPoint, tooStrong = {}, false
+	for _, g in plan do
+		onPoint[g.point] = true
+		tooStrong = tooStrong or g.rank > 3
+	end
+	check(#plan == 3 + GW.RULES.guardExtra and onPoint[1] and onPoint[2] and onPoint[3] and not tooStrong and plan[1].recruit and plan[1].name == GW.roster(lifeR)[1].name, "a defending player guild: a guard on every point, its recruits among them, never more than a rank over the attackers", #plan)
+	check(#GW.guardPlan({ name = "Ember", rank = 1, foeRank = 1, points = 3 }) == 3, "a guild with no recruits still has three guards")
 	-- losing badly: a member walks
 	local w2 = GW.new({ id = 3, a = war.a, b = war.b, now = 0 })
 	w2.score.b = 200
 	GW.finish(w2, "b", "time")
 	local lost = GW.outcome(w2, "a")
 	check(not lost.won and lost.lost ~= nil and lost.rep < 0, "a heavy loss costs standing, and an NPC Hunter of yours walks")
+	local before = #GW.roster(lifeR)
+	GW.applyOutcome(lifeR, lost)
+	check(#GW.roster(lifeR) == before - 1 and lost.lostName ~= nil, "the newest recruit is the one who goes", lost.lostName)
 	-- peace
 	local w3 = GW.new({ id = 4, a = war.a, b = war.b, now = 0 })
 	w3.score.b = 50
@@ -228,6 +269,39 @@ do
 	local okA, acc = pcall(Gd.access, env.sim, life1, { id = 990001, owner = "morning_star", ownerName = "the Morning Star Guild", district = district, readRank = 1, rank = 1 })
 	check(okA and acc.ok and acc.label == "War rights", "the Gate rights are real: its licensed Gates in that district are open to you this season", okA and acc.how or acc)
 end
+-- the recruit won in the war is a real NPC ally: on the roster, on the war screen, in your Gates
+do
+	local roster = GW.roster(life1)
+	check(#roster == 1 and type(roster[1].name) == "string", "a Hunter of theirs joined your guild", roster[1] and roster[1].name)
+	local st = S.handlers.gwState(P[1], env.sessions[1])
+	check(st.roster and #st.roster == 1 and st.roster[1].name == (roster[1] and roster[1].name), "the war screen lists them")
+	local Dg = S.HunterLive and S.HunterLive.dungeons
+	check(Dg and Dg.bringRecruits and Dg.bringAllies, "the Dungeon brings a guild's recruits into its Gates")
+	if Dg and Dg.bringRecruits and roster[1] then
+		local saved = life1.battle
+		life1.battle = { allies = {} }
+		local at = roblox.CFrame.new(war.field + V3.new(60, 3, 60))
+		local inst = { raid = true, hostLife = life1, id = 99001, layout = { entry = at } }
+		local n = Dg.bringRecruits(inst, life1.battle)
+		check(n == 1 and life1.battle.allies[1].name == roster[1].name, "walking into a raid: the recruit is in the party", n)
+		check(Dg.bringRecruits(inst, life1.battle) == 0, "once")
+		check(Dg.partnerFor and (#life1.battle.allies > 0), "so nobody else has to be sent with you")
+		Dg.bringAllies(inst)
+		local r = inst.allies and inst.allies[1]
+		check(r ~= nil and r.fighter and r.model and r.model.Name == roster[1].name and r.model:GetAttribute("Class") == roster[1].class and r.hum.MaxHealth > 100 and r.hostLife == life1, "and stands in the Gate as a Hunter of their class, on your side", r and r.model and r.model.Name)
+		check(Dg.bringRecruits({ raid = true, hostLife = life1, id = 99002, story = true }, { allies = {} }) == 0, "never in a story's Gate")
+		for _, rr in inst.allies or {} do
+			pcall(Npcs.removeResponder, rr)
+		end
+		life1.battle = saved
+	end
+end
+-- the title for a war won, on the player's record
+do
+	local Prog = S.HunterLive and S.HunterLive.progress
+	local st = Prog and Prog.stateOf and Prog.stateOf(env.sessions[1])
+	check(st ~= nil and (st.stats.warWins or 0) == 1 and st.titles.war_win_1 ~= nil, "and the leader's record holds the title War Banner", st and st.stats.warWins)
+end
 local over = nil
 for _, e in env.pushed do
 	if e.player == P[1] and type(e.payload) == "table" and e.payload.over then
@@ -261,7 +335,58 @@ local dec3 = S.handlers.gwDeclare(P[1], env.sessions[1], { guild = 2 })
 check(dec3.ok, "declared again", dec3.error)
 local acc = S.handlers.gwRespond(P[2], env.sessions[2], { accept = true })
 local w3 = GuildWars.wars[#GuildWars.wars]
-check(acc.ok and w3.state == "live" and #w3.foes == 0, "accepted: the battle is on (no NPCs: a race for the points)")
+check(acc.ok and w3.state == "live", "accepted: the battle is on", acc.error)
+-- the defending guild's NPC members guard its points
+do
+	local held3, onPoint = 0, {}
+	for _, p in w3.points do
+		if p.owner == "b" then
+			held3 += 1
+		end
+	end
+	for _, m in w3.foes do
+		for k, p in w3.points do
+			if m.warGuard and (m.home - p.at).Magnitude < 1 then
+				onPoint[k] = true
+			end
+		end
+	end
+	check(held3 == 3, "the defending guild holds all three points at the start", held3)
+	check(#w3.foes >= 3 and onPoint[1] and onPoint[2] and onPoint[3], "with an NPC guard on each (its guild's Hunters)", #w3.foes)
+	local g1 = w3.foes[1]
+	check(g1 and g1.only("player", P[1]) and not g1.only("player", P[2]) and not g1.only("player", P[3]), "the guards fight the attackers only, never their own guild or a passer-by")
+	check(g1 and g1.hurtBy(env.lives[1]) and not g1.hurtBy(env.lives[2]) and not g1.hurtBy(env.lives[3]), "and only the attackers' blows count on them")
+	check(g1 and g1.npcHunter and type(g1.hunter) == "table" and type(g1.hunter.moves) == "table" and next(g1.hunter.moves) ~= nil and #g1.def.sp > 0, "each with a real moveset", g1 and g1.hunter and g1.hunter.class)
+	check(#w3.friends == 3, "a guild of one attacking gets its three NPC allies here too", #w3.friends)
+	-- (sent home for the rest: this checks the guards and the points, not who wins the fight)
+	for _, r in table.clone(w3.friends) do
+		pcall(Npcs.removeResponder, r)
+	end
+	env.tick(0.25)
+	-- a point with its guard on it can't be walked onto and taken
+	for _ = 1, 30 do
+		standOn(1, 1, w3)
+		env.tick(0.25)
+	end
+	check(w3.points[1].owner == "b", "a guarded point isn't taken by standing on it", w3.points[1].owner)
+	-- the guard down: the attackers score, the point can be taken, and a replacement comes
+	local k0 = w3.kills.a
+	for _, m in w3.foes do
+		if m.warGuard and (m.home - w3.points[1].at).Magnitude < 1 then
+			m.hum.Health = 0
+		end
+	end
+	env.advance(2)
+	check(w3.kills.a == k0 + 1, "a guard down scores for the attackers", w3.kills.a)
+	for _ = 1, 50 do
+		standOn(1, 1, w3)
+		env.tick(0.25)
+	end
+	check(w3.points[1].owner == "a", "and the point can be taken", w3.points[1].owner)
+	local n0 = #w3.guards
+	env.advance(GW.RULES.guardBack + 2)
+	check(#w3.guards == n0 + 1 and (w3.guardsSent or 0) == 1, "a replacement walks in after a while", #w3.guards)
+end
 local h1 = P[1].Character and P[1].Character:FindFirstChildOfClass("Humanoid")
 local h2 = P[2].Character and P[2].Character:FindFirstChildOfClass("Humanoid")
 local hp1, hp2 = h1 and h1.Health, h2 and h2.Health
@@ -270,9 +395,11 @@ for _ = 1, 40 do
 	env.tick(0.25)
 end
 check(w3.points[3].owner == "b", "the defenders' side takes a point too")
-check(h1 and h2 and h1.Health == hp1 and h2.Health == hp2, "neither side's Hunters are hurt by the other")
+check(h2 and h2.Health == hp2, "the defenders aren't hurt by their own guards or by the attackers")
+local _ = hp1
 local sur = S.handlers.gwPeace(P[1], env.sessions[1], { term = "surrender" })
 check(sur.ok and w3.state == "over" and w3.winner == "b", "player 1 surrenders: player 2's guild wins", sur.error)
+check(#w3.foes == 0 and w3.guards == nil and #w3.friends == 0, "the guards leave the field")
 check(env.lives[2].gw and env.lives[2].gw.wins == 1 and env.lives[1].gw.losses == 1, "both lives carry it")
 
 -- ── 4. a Hunter-killer, fought in the street ──

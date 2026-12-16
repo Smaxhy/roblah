@@ -69,8 +69,13 @@ if not okAcc then
 	Accessories = nil
 end
 
+-- (more items) capes and boots as slots of their own, ten more sets and thirty-odd pieces: data
+-- in Hunter/WearablesMore, built below exactly as this file's own are
+local More = require(script.Parent:WaitForChild("WearablesMore")) :: any
+
 local Wearables = {}
 Wearables.Builds = Builds
+Wearables.More = More
 
 Wearables.GRADES = { "E", "D", "C", "B", "A", "S" }
 Wearables.GRADE_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
@@ -137,6 +142,13 @@ Wearables.SLOTS = {
 }
 Wearables.KINDS = { "head", "face", "neck", "ear", "wrists", "hands", "waist", "back", "ring" }
 Wearables.KIND_NAMES = { head = "Head", face = "Face", neck = "Neck", ear = "Ear", wrists = "Wrists", hands = "Hands", waist = "Waist", back = "Back", ring = "Ring" }
+-- (the nine kinds every monster material is cut into; capes and boots are made, not cut)
+local MATERIAL_KINDS = table.clone(Wearables.KINDS)
+for _, s in More.SLOTS do
+	table.insert(Wearables.SLOTS, s)
+	table.insert(Wearables.KINDS, s.kind)
+	Wearables.KIND_NAMES[s.kind] = s.name
+end
 local SLOT_KIND: { [string]: string } = {}
 local KIND_SLOTS: { [string]: { string } } = {}
 for _, s in Wearables.SLOTS do
@@ -168,6 +180,9 @@ Wearables.VISUAL_SLOTS = {
 	waist = { "waist", "hip" },
 	back = { "back", "shoulder", "float" },
 	ring = { "hand" },
+	-- (a cape shows as the cape its piece names: `look`, an Accessories id; boots have no look yet)
+	cape = More.VISUAL.cape,
+	feet = More.VISUAL.feet,
 }
 
 -- ── what a point buys ──────────────────────────────────────────────────────
@@ -463,6 +478,12 @@ local function rarityShift(r: string, step: number): string
 end
 
 -- build the catalog
+for _, s in More.SETS do
+	table.insert(SETS, s)
+end
+for k, line in More.SLOT_LINE do
+	SLOT_LINE[k] = line
+end
 for _, s in SETS do
 	local set = { id = s.id, name = s.name, desc = s.desc, theme = s.theme, themes = s.themes, boss = s.boss, class = s.class, grade = s.grade, rarity = s.rarity, color = s.color, tiers = s.tiers, pieces = {} }
 	for _, p in s.pieces do
@@ -479,6 +500,7 @@ for _, s in SETS do
 			mix = p[3],
 			desc = p[4],
 			synergy = p[5],
+			look = p[6],
 			set = s.id,
 			color = s.color,
 			source = if s.boss then "boss" elseif s.theme == "dungeon" then "dungeon" else "drop",
@@ -490,7 +512,7 @@ for _, s in SETS do
 	setById[set.id] = set
 end
 for _, m in MATERIALS do
-	for i, kind in Wearables.KINDS do
+	for i, kind in MATERIAL_KINDS do
 		local name = m[8][i]
 		local rarity = if m[3] == "legendary" then m[3] else rarityShift(m[3], RARITY_STEP[kind] or 0)
 		add({
@@ -528,6 +550,34 @@ for _, n in NAMED do
 	if n[10] == "quest" then
 		table.insert(Wearables.QUEST, w.id)
 		w.quest = true
+	end
+end
+
+-- (more items) the single pieces of Hunter/WearablesMore: what Gates drop and the Jeweller sells
+-- ("drop"), and what is only crafted, given by the Association or sold at the grand auction
+-- (kept out of the drop pool the way a quest's piece is: source "quest", with `from` saying where)
+Wearables.FROM = { craft = {}, assoc = {}, auction = {} }
+for _, n in More.PIECES do
+	local from = n[10]
+	local w = add({
+		id = "wr_" .. n[1],
+		name = n[2],
+		slot = n[3],
+		grade = n[4],
+		rarity = n[5],
+		class = n[6],
+		mix = n[7],
+		desc = n[8],
+		synergy = n[9],
+		source = if from == "drop" then "drop" else "quest",
+		from = from,
+		shop = from == "drop" and n[5] ~= "legendary",
+		look = n[11],
+		named = from ~= "drop" or nil,
+		color = { 200, 190, 160 },
+	})
+	if Wearables.FROM[from] then
+		table.insert(Wearables.FROM[from], w.id)
 	end
 end
 
@@ -853,7 +903,7 @@ function Wearables.visualOf(w: any): string?
 end
 
 -- a hint for whoever draws a new look: what it is and its colours
-local LOOK_KIND = { head = "circlet", face = "mask", neck = "pendant", ear = "earring", wrists = "bracer", hands = "gloves", waist = "belt", back = "cloak", ring = "ring" }
+local LOOK_KIND = { cape = "cape", feet = "boots", head = "circlet", face = "mask", neck = "pendant", ear = "earring", wrists = "bracer", hands = "gloves", waist = "belt", back = "cloak", ring = "ring" }
 function Wearables.lookOf(w: any): any
 	return { slot = w.slot, kind = LOOK_KIND[w.slot], color = w.color, rarity = w.rarity }
 end

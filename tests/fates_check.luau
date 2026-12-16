@@ -221,6 +221,8 @@ for i = 1, N do
 	while life.alive and guard < 130 do
 		guard += 1
 		answer(life)
+		-- (a duel this check doesn't play would hold the year for ever: it is called off)
+		life.duel = nil
 		if life.alive then
 			sim:ageUp(life)
 		end

@@ -3,7 +3,7 @@
 	WEARABLES (Hunter/Wearables; docs/BITLEVELING.md "Builds and wearables"):
 		lune run tests/wearables_check
 	  1. the catalog: 150+ pieces, ids and names unique, every slot kind at every grade band,
-	     12 to 20 sets of 3 to 5 pieces with bonuses at 2, 3 (and 5) pieces; a piece's stats fit
+	     12 to 30 sets of 3 to 5 pieces with bonuses at 2, 3 (and 5) pieces; a piece's stats fit
 	     its budget; its visual (when it has one) is a real accessory; nothing canon, nothing
 	     that isn't Roblox-safe; the Hunter's Journey's jr_* wearables are all pieces here (its
 	     ids, names, slots), none pending, never in a drop pool, a roll or the Jeweller's stock,
@@ -95,7 +95,7 @@ print("        by slot:   " .. line(bySlot, W.KINDS))
 print("        by grade:  " .. line(byGrade, W.GRADES))
 print("        by rarity: " .. line(byRarity, W.RARITIES))
 -- sets
-check(#W.sets >= 12 and #W.sets <= 20, "12 to 20 sets (" .. #W.sets .. ")")
+check(#W.sets >= 12 and #W.sets <= 30, "12 to 30 sets (ten more came with capes and boots) (" .. #W.sets .. ")")
 local badSets = {}
 local setPieces = 0
 for _, s in W.sets do
@@ -247,7 +247,7 @@ for _, s in slotIds do
 		gslots += 1
 	end
 end
-check(#slotIds == 11 and gslots == 11, "eleven slots: " .. table.concat(slotIds, ", "))
+check(#slotIds == 13 and gslots == 13, "thirteen slots (capes and boots have their own): " .. table.concat(slotIds, ", "))
 -- visuals
 local vis, novis, badVis = 0, {}, {}
 for _, w in W.list do
@@ -612,7 +612,7 @@ do
 end
 -- the view
 local v = sim:view(life)
-check(v.wearables ~= nil and #v.wearables.slots == 11 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 11 slots, the odds, the Jeweller")
+check(v.wearables ~= nil and #v.wearables.slots == 13 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 13 slots, the odds, the Jeweller")
 local leaked = 0
 for _, g in v.gear or {} do
 	if type(g) == "table" and W.isWearable(g.id) then

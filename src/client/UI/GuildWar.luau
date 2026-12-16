@@ -116,6 +116,10 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		local rec = d.record or {}
 		row(string.format("%s  •  your score %d", tostring(d.season and d.season.name or "This season"), rec.season or 0), nil, mint, 34)
 		row(string.format("Wars won %d  •  lost %d  •  even %d  •  recruits %d", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), nil, nil, 34)
+		-- (the NPC Hunters won in wars: they walk into your Gates with you)
+		for i, r in d.roster or {} do
+			row(string.format("%s  •  %s-rank %s  •  from %s%s", tostring(r.name), ({ "E", "D", "C", "B", "A", "S" })[r.rank or 1] or "E", string.upper(string.sub(tostring(r.class or "fighter"), 1, 1)) .. string.sub(tostring(r.class or "fighter"), 2), tostring(r.from or "a rival guild"), if i <= (d.raidRecruits or 2) then "  •  raids with you" else ""), nil, nil, 30)
+		end
 		if not d.guild then
 			row("You need a guild to go to war. Make one or join one in Home / Guild.")
 			return

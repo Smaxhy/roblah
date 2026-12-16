@@ -206,6 +206,17 @@ function Progress.install(L: any): any
 			f.lifeLeveler = if flags.leveler then 1 else 0
 			f.lifeReassessed = if flags.reassessed then 1 else 0
 			f.lifeLimit = if flags.limit_broken then 1 else 0
+			-- (the open world: first in an arc that was won, a guild war won, the Association's
+			-- standing: the life's facts count beside the record's)
+			f.queensbane = math.max(f.queensbane or 0, if flags.title_queensbane then 1 else 0)
+			f.crownbreaker = math.max(f.crownbreaker or 0, if flags.title_crownbreaker then 1 else 0)
+			f.warWins = math.max(f.warWins or 0, (type(life.gw) == "table" and tonumber(life.gw.wins)) or 0)
+			f.redClears = math.max(f.redClears or 0, tonumber(counts.redWalked) or 0)
+			f.doubleClears = math.max(f.doubleClears or 0, tonumber(counts.doubleWalked) or 0)
+			local okT, _, tier = pcall(function()
+				return S.Content.estate.Association.standing(life)
+			end)
+			f.assocTier = if okT and type(tier) == "number" then tier else 0
 			-- five awakened moves on the bar
 			local class = classOf(life)
 			if class and rank > 0 then
@@ -634,7 +645,23 @@ function Progress.install(L: any): any
 	P.after = function(player: Player, session: any)
 		changed(session)
 		body(player, session, false)
+		-- (and the titles it brought: Ascended, Sovereign, Crown of the Class)
+		local new = earnTitles(session)
+		if #new > 0 then
+			push(player, { titles = new, title = stateOf(session).title, available = Progression.available(stateOf(session), classKeyOf(session)) })
+		end
 		badge(player, session)
+	end
+	-- (the life changed somewhere else: a guild war won, the Association's standing, an arc's
+	-- first place): the titles are looked at again
+	function P.recheck(player: Player, session: any)
+		local new = earnTitles(session)
+		if #new > 0 then
+			local st = stateOf(session)
+			push(player, { titles = new, title = st.title, available = Progression.available(st, classKeyOf(session)) })
+			badge(player, session)
+		end
+		return new
 	end
 	function P.joined(player: Player, session: any, model: Model)
 		local _, _, plain = bonusesOf(session)
