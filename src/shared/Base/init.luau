@@ -248,7 +248,7 @@ function Base.build(spec: any, folder: Instance?): any
 		pack.activityCategories.doOrder = groups.order
 		pack.activityCategories.doCaps = spec.doList.caps
 		-- (the whole list's limit: what is left off past it, least needed first)
-		pack.activityCategories.doTrim = spec.doList.trim
+		pack.doTrim = spec.doList.trim -- (kept off activityCategories: that table is sent to the client, and a function there stops the hello)
 		for _, g in groups.order do
 			pack.activityCategories[g] = groups[g]
 		end

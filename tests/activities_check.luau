@@ -584,8 +584,8 @@ do
 					-- (the whole list's limit: Games/BitLeveling/DoList.trim leaves the least needed
 					-- off, ones that can't be done now first)
 					listedRaw = math.max(listedRaw, shownN)
-					if pack.activityCategories.doTrim then
-						local off = pack.activityCategories.doTrim(shownList)
+					if pack.doTrim then
+						local off = pack.doTrim(shownList)
 						for id in off do
 							shownN -= 1
 							trimmed[id] = (trimmed[id] or 0) + 1
