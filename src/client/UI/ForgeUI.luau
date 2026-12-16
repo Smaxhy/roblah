@@ -6,6 +6,10 @@
 		              REMOVE), and the enchants it could take in a free slot (pick one, then
 		              ENCHANT)
 		WORKSHOP      (the owner's) shifts for frames and lenses, and blueprints to craft
+		CRAFT         mana crystals as materials (Games/BitLeveling/Crafting): your crystals by
+		              kind and grade, REFINE, parts, your scrolls (USE), and every recipe with
+		              what it needs, what's missing and where to get it (server: crView, crCraft,
+		              crRefine, crUse)
 		BAG           the one in your hand and your stash: pick one
 		BUY           the shop's weapons (its own stock and prices), and materials the Forge
 		              sells: mana crystals and monster cores (dear, and only so many a year)
@@ -102,10 +106,14 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			toast(text, if good then C.good else C.crimsonHi)
 		end
 	end
+	local craft: any = nil -- (the CRAFT tab's own view: crView)
 	local function act(action: string, payload: any)
 		local res = call(action, payload)
 		if res and res.forge then
 			view = res.forge
+		end
+		if res and res.craft then
+			craft = res.craft
 		end
 		if res then
 			say(res.toast or res.error, res.ok)
@@ -490,6 +498,94 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
             end)
         end
     end
+    -- ── CRAFT: mana crystals as materials ──
+	local CRYSTAL = Color3.fromRGB(143, 211, 255)
+	local CAT_NAMES = { part = "PARTS", weapon = "WEAPONS", armor = "ARMOUR", charm = "ACCESSORIES", scroll = "SCROLLS" }
+	local function craftPage()
+		if not craft then
+			note("Counting your crystals...")
+			return
+		end
+		heading(string.format("CRAFT   /   %d of %d crafts left this year", craft.left or 0, craft.cap or 0), CRYSTAL)
+		note(craft.where or "", C.sub)
+		local at = craft.at or {}
+		note(if at.forge and at.assoc then "At a forge and the Association's bench: everything can be made here." elseif at.forge then "At a forge. Some scrolls are made at the Association's bench (the HQ)." elseif at.assoc then "At the Association's bench. Gear and parts are made at a forge." else "Not at a bench. Walk to a forge or to the Association's bench at the HQ.", if at.forge or at.assoc then C.good else C.crimsonHi)
+		heading("YOUR CRYSTALS", CRYSTAL)
+		for _, row in craft.crystals or {} do
+			local bits = {}
+			for g = 1, 6 do
+				table.insert(bits, LETTERS[g] .. " " .. tostring(row.n[g] or 0))
+			end
+			local col = Color3.fromRGB(row.color[1], row.color[2], row.color[3])
+			block(col, {
+				{ name = "Kind", text = string.format('<font color="%s"><b>%s</b></font>   %s', hex(col), row.name, table.concat(bits, "  ·  ")), color = C.text, size = 14 },
+				{ name = "From", text = "From " .. tostring(row.from) .. ".", size = 12 },
+			}, function(side)
+				local shown = 0
+				for g = 1, 5 do
+					if (row.n[g] or 0) >= (craft.ratio or 4) and shown < 3 then
+						shown += 1
+						button(side, string.format("REFINE %d %s INTO 1 %s", craft.ratio or 4, LETTERS[g], LETTERS[g + 1]), CRYSTAL, true, function()
+							act("crRefine", { kind = row.kind, grade = g })
+						end, g)
+					end
+				end
+				if shown == 0 then
+					Kit.text({ Name = "NoRefine", Text = string.format("Refining takes %d of one grade.", craft.ratio or 4), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), Parent = side })
+				end
+			end)
+		end
+		local parts = {}
+		for _, p in craft.parts or {} do
+			table.insert(parts, string.format("%s %d", p.name, p.n))
+		end
+		note("Parts: " .. table.concat(parts, "  ·  "), C.text)
+		heading("YOUR SCROLLS", GOLD)
+		if #(craft.scrolls or {}) == 0 then
+			note("No scrolls yet. Craft one below: magic scrolls, weapon scrolls and dungeon scrolls.", C.faint)
+		end
+		for _, sc in craft.scrolls or {} do
+			local lines: { any } = {
+				{ name = "ScrollName", text = string.format("<b>%s</b>   x%d   (%s scroll)", sc.name, sc.n, sc.kind), color = C.text, size = 14 },
+				{ name = "ScrollLine", text = sc.line, size = 12 },
+			}
+			if not sc.ok then
+				table.insert(lines, whyLine(sc.why))
+			end
+			block(GOLD, lines, function(side)
+				button(side, "USE", GOLD, sc.ok == true, function()
+					act("crUse", { id = sc.id })
+				end)
+			end)
+		end
+		for _, b in craft.buffs or {} do
+			note(string.format("Working on you: %s (%d Gate%s left)", b.name, b.gates or 1, if (b.gates or 1) == 1 then "" else "s"), C.good)
+		end
+		for _, cat in { "part", "scroll", "weapon", "armor", "charm" } do
+			heading(CAT_NAMES[cat], FORGE)
+			for _, r in craft.recipes or {} do
+				if r.cat == cat then
+					local lines: { any } = {
+						{ name = "RecipeName", text = "<b>" .. r.name .. "</b>", color = C.text, size = 14 },
+					}
+					if r.line then
+						table.insert(lines, { name = "RecipeLine", text = r.line, size = 12 })
+					end
+					table.insert(lines, { name = "Needs", text = "Needs: " .. tostring(r.needs), size = 12, color = C.text })
+					for i, miss in r.missing or {} do
+						if i <= 3 then
+							table.insert(lines, { name = "Missing", text = (if i == 1 then "Can't yet: " else "Also: ") .. miss, color = C.crimsonHi, size = 12 })
+						end
+					end
+					block(if r.ok then C.good else FORGE, lines, function(side)
+						button(side, "CRAFT", FORGE, r.ok == true, function()
+							act("crCraft", { id = r.id })
+						end)
+					end)
+				end
+			end
+		end
+	end
     local function listPage()
 		if not view or #view.weapons == 0 then
 			note("You don't have any weapons. Buy one on the BUY tab (the shop's own stock); Gates drop the rest.")
@@ -693,7 +789,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			Kit.text({ Name = "Message", Text = message.text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if message.good then C.good else C.crimsonHi, LayoutOrder = nextOrder(), Parent = body })
 		end
 		-- (away from a forge: where to go, before anything else)
-		if view.away then
+		if tab == "craft" then
+			-- (the CRAFT tab says where its own benches are)
+		elseif view.away then
 			block(C.crimson, { { name = "Away", text = view.away, color = C.text, size = 13 } }, nil)
 		elseif view.at then
 			note(if view.at == "home" then "At your own anvil, at home." else "At the forge.", C.good)
@@ -701,6 +799,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if tab == "weapon" then
 			weaponPage()
 		elseif tab=="workshop" then workshop()
+		elseif tab == "craft" then
+			craftPage()
         elseif tab == "list" then
 			listPage()
 		elseif tab == "buy" then
@@ -720,6 +820,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
         tab="workshop"
         render()
     end)
+	m.tab("craft", "CRAFT", function()
+		tab = "craft"
+		render()
+		task.spawn(act, "crView", nil)
+	end)
     m.tab("list", "BAG", function()
 		tab = "list"
 		render()
@@ -755,6 +860,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			tab = id
 			m.setTab(id)
 			render()
+			if id == "craft" and not craft then
+				task.spawn(act, "crView", nil)
+			end
 		end,
 	}
 end

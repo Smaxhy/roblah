@@ -1833,6 +1833,10 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		local core = boss or (F.luckyCore ~= nil and F.luckyCore(life, "gate"))
 		F.gain(life, F.GAIN.gate[rank], rank, if core then 1 else 0)
 		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+		-- (crystals as materials) graded crystals to keep, and the Association's count of it
+		if sim.pack.estate then
+			sim.pack.estate.spoils(sim, life, rank, extra, boss)
+		end
 		-- (weapon levels) the weapon in hand grows with every raid it comes home from
 		local WL = F.Levels
 		local held = life.gear and life.gear.weapon

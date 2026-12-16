@@ -1,0 +1,323 @@
+--[[
+	THE ESTATE (BitLeveling, server): the handlers behind three screens. The rules and numbers
+	are in src/shared/Games/BitLeveling (Association, Crafting, Assets); this checks where the
+	player is, runs the step on the life, logs it and shows the life and the screen again.
+	In-game won only: nothing here touches the Robux store.
+
+	THE ASSOCIATION (client/UI/AssociationUI)
+		hqView  {}                         the screen
+		hqDo    { op, ... }                op = "permit" { rank } | "renew" | "payFine" | "slips"
+		                                   | "appraise" { grade, n } | "sell" { kind, grade, n }
+		                                   | "buy" { kind, grade } | "handIn" { id }
+	  Walking the city, the services need you at the Association's desk (server/HunterLive/
+	  Association puts it at the HQ). On the life screen they are a visit to the branch office.
+
+	CRAFTING (the Forge's CRAFT tab, client/UI/ForgeUI)
+		crView {}   crCraft { id }   crRefine { kind, grade }   crUse { id }
+	  A recipe says where it is made: at a forge (the city's, your home anvil, a workshop of
+	  your own, a travelling smith's scroll) or at the Association's bench.
+
+	ASSETS (client/UI/AssetsUI)
+		asView {}   asBuy { id }   asSell { id }   asRelic { id }   asHeal {}
+	  (asGate and asGuards, which need the walked city, are in server/HunterLive/Association.)
+
+	Hooks other server modules read:
+		S.estateForge(player, life) -> boolean     a workshop of your own or a smith's scroll:
+		                                           the Forge works here (server/HunterForge)
+		S.estateFx(life)                           Assets.fx
+]]
+
+local HunterEstate = {}
+
+function HunterEstate.install(S: any)
+	local Content = S.Content
+	local Estate = Content and Content.estate
+	if not Estate or not Content.hunterWorld then
+		return
+	end
+	local sim = S.sim
+	local Association, Crafting, Assets = Estate.Association, Estate.Crafting, Estate.Assets
+	local HEAL = { 1, 1, 2, 4, 8, 20 } -- million won for a full heal, by rank
+
+	local function lifeOf(session: any): any
+		local life = session and session.profile and session.profile.Data.life
+		return if life and life.alive then life else nil
+	end
+	S.estateFx = Assets.fx
+	function S.estateForge(_player: any, life: any): boolean
+		if type(life) ~= "table" then
+			return false
+		end
+		local e = life.estate
+		if type(e) == "table" and (tonumber(e.smithUntil) or 0) > os.time() then
+			return true
+		end
+		return Assets.fx(life).forgeAnywhere > 0
+	end
+	local function isWalking(player: any): boolean
+		return (S.isWalking and S.isWalking(player)) == true
+	end
+	-- where this player can work: { forge, assoc }
+	local function whereOf(player: any, life: any): any
+		local at = { forge = false, assoc = false }
+		if S.forgeAt then
+			local ok, spot = pcall(S.forgeAt, player, life)
+			at.forge = ok and spot ~= nil
+		end
+		if isWalking(player) then
+			at.assoc = (S.assocDeskAt and S.assocDeskAt(player)) == true
+		else
+			at.assoc = true
+		end
+		return at
+	end
+	local function ctxOf(player: any, life: any): any
+		return { at = whereOf(player, life), fx = Assets.fx(life) }
+	end
+	-- the walked city's hands, for a scroll read out there
+	local function liveOf(player: any, life: any): any?
+		local HL = S.HunterLive
+		if not HL or not isWalking(player) then
+			return nil
+		end
+		local D = HL.dungeons
+		local inst = D and D.of and D.of(player)
+		local live: any = { inGate = inst ~= nil }
+		function live.heal()
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.Health = hum.MaxHealth
+			end
+		end
+		function live.leave(): (boolean, string?)
+			if not inst then
+				return false, "You aren't in a Gate."
+			end
+			if inst.kind == "red" then
+				return false, "A Red Gate has no way out until its boss falls. Not even a scroll opens one."
+			end
+			pcall(D.leave, player)
+			if D.of(player) ~= nil then
+				return false, "This Gate won't let you out yet."
+			end
+			return true, nil
+		end
+		function live.hidden(): boolean
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if not (inst and root and HL.crystals and HL.crystals.drop) then
+				return false
+			end
+			local at = root.Position
+			local floorY = at.Y - 3
+			local ok = pcall(HL.crystals.drop, at + Vector3.new(3, 0, 0), inst.rank, floorY, inst.id, false, true)
+			for k = 1, 3 do
+				pcall(HL.crystals.drop, at + Vector3.new(-2, 0, k * 2 - 4), inst.rank, floorY, inst.id, true, false)
+			end
+			return ok
+		end
+		function live.halls(): string
+			local n = inst and type(inst.rooms) == "table" and #inst.rooms or 0
+			if n > 0 then
+				return string.format("The map opens in your head: %d halls, and the boss in the last. Every check in this Gate goes a little better.", n)
+			end
+			return Crafting.SCROLLS.sc_map.line
+		end
+		return live
+	end
+
+	local function views(player: any, life: any, want: string): any
+		local ctx = ctxOf(player, life)
+		if want == "assoc" then
+			local v = Association.view(sim, life, ctx.fx)
+			v.at = ctx.at.assoc
+			v.away = if v.at then nil else "Walk to the Association's desk at the HQ to use its services (follow the HQ marker on the city map)."
+			return v
+		elseif want == "craft" then
+			local v = Crafting.view(sim, life, ctx)
+			v.walking = isWalking(player)
+			return v
+		end
+		local v = Assets.view(sim, life)
+		v.walking = isWalking(player)
+		v.heal = math.floor(HEAL[Association.prankOf(sim, life)] * (1 - ctx.fx.heal) + 0.5)
+		return v
+	end
+	-- one step: check the life, run it, log it, show the life and the screen again
+	local function act(player: any, session: any, want: string, run: (any, any) -> (string?, string?), quiet: boolean?): any
+		local life = lifeOf(session)
+		if not life then
+			return { ok = false, error = "You need a living life for that." }
+		end
+		if life.run then
+			return { ok = false, error = "Not now: finish what's in front of you first.", [want] = views(player, life, want) }
+		end
+		local before = life.money or 0
+		local okRun, text, why = pcall(run, life, ctxOf(player, life))
+		if not okRun then
+			warn("[HunterEstate] " .. tostring(text))
+			return { ok = false, error = "That didn't work. Try again.", [want] = views(player, life, want) }
+		end
+		if not text then
+			return { ok = false, error = why or "That can't be done.", [want] = views(player, life, want) }
+		end
+		if not quiet then
+			local report = sim.newReport()
+			local d = (life.money or 0) - before
+			sim:push(life, report, { kind = "log", text = text, deltas = if d ~= 0 then { money = d } else nil })
+			pcall(function()
+				S.pushTo(player, S.lifeResponse(session, report))
+			end)
+		end
+		return { ok = true, toast = text, [want] = views(player, life, want) }
+	end
+	local function open(want: string)
+		return function(player: any, session: any)
+			local life = lifeOf(session)
+			if not life then
+				return { ok = false, error = "You need a living life for that." }
+			end
+			return { ok = true, [want] = views(player, life, want) }
+		end
+	end
+
+	local handlers = S.handlers
+	-- ── the Association ──
+	handlers.hqView = open("assoc")
+	function handlers.hqDo(player: any, session: any, payload: any)
+		local p = if type(payload) == "table" then payload else {}
+		local op = p.op
+		return act(player, session, "assoc", function(life, ctx)
+			if not life.flags.licensed then
+				return nil, "The Association's services are for licensed Hunters. The licence comes at 16."
+			end
+			if not ctx.at.assoc then
+				return nil, "Walk to the Association's desk at the HQ first."
+			end
+			local branch = Association.branchOf(sim, life)
+			if op == "permit" then
+				local text, why = Association.permit(sim, life, p.rank, branch)
+				if text and S.assocAssign then
+					-- (walking the city: the assigned Gate really opens, near you)
+					local okA, where = pcall(S.assocAssign, player, life, Association.state(life).permit.rank)
+					if okA and type(where) == "string" then
+						text ..= " It is open at " .. where .. "."
+					end
+				end
+				return text, why
+			elseif op == "renew" then
+				return Association.renew(sim, life, branch)
+			elseif op == "payFine" then
+				return Association.payFine(life)
+			elseif op == "slips" then
+				return Association.slips(life)
+			elseif op == "appraise" then
+				return Association.appraise(life, p.grade, p.n)
+			elseif op == "sell" then
+				local why0 = Association.blocked(life)
+				if why0 then
+					return nil, why0
+				end
+				local n = math.clamp(math.floor(tonumber(p.n) or 1), 1, 999)
+				local g = math.clamp(math.floor(tonumber(p.grade) or 1), 1, 6)
+				local pay, why = Crafting.sell(life, tostring(p.kind), g, n, life.year, branch.exchange + ctx.fx.exchange)
+				if not pay then
+					return nil, why
+				end
+				return string.format("The exchange bought %d %s-grade %s crystal%s for %s.", n, Crafting.LETTERS[g], Crafting.KIND[p.kind].name, if n == 1 then "" else "s", Assets.cash(pay)), nil
+			elseif op == "buy" then
+				local g = math.clamp(math.floor(tonumber(p.grade) or 1), 1, 6)
+				if g > Association.prankOf(sim, life) then
+					return nil, "The exchange only sells you crystals up to your own rank."
+				end
+				local cost, why = Crafting.buy(life, tostring(p.kind), g, life.year)
+				if not cost then
+					return nil, why
+				end
+				return string.format("You bought 1 %s-grade %s crystal for %s.", Crafting.LETTERS[g], Crafting.KIND[p.kind].name, Assets.cash(cost)), nil
+			elseif op == "handIn" then
+				return Association.handIn(sim, life, p.id)
+			end
+			return nil, "The desk doesn't do that."
+		end)
+	end
+
+	-- ── crafting ──
+	handlers.crView = open("craft")
+	function handlers.crCraft(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return act(player, session, "craft", function(life, ctx)
+			return Crafting.craft(sim, life, id, ctx)
+		end)
+	end
+	function handlers.crRefine(player: any, session: any, payload: any)
+		local p = if type(payload) == "table" then payload else {}
+		return act(player, session, "craft", function(life, ctx)
+			if not (ctx.at.forge or ctx.at.assoc) then
+				return nil, "Refine at a forge or at the Association's bench."
+			end
+			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx)
+		end)
+	end
+	function handlers.crUse(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return act(player, session, "craft", function(life, ctx)
+			if life.battle or life.duel then
+				return nil, "Not in the middle of a fight on a card."
+			end
+			ctx.live = liveOf(player, life)
+			return Crafting.useScroll(sim, life, id, ctx)
+		end)
+	end
+
+	-- ── assets ──
+	handlers.asView = open("assets")
+	function handlers.asBuy(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return act(player, session, "assets", function(life)
+			return Assets.buy(life, id, sim)
+		end)
+	end
+	function handlers.asSell(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return act(player, session, "assets", function(life)
+			return Assets.sell(life, id)
+		end)
+	end
+	function handlers.asRelic(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return act(player, session, "assets", function(life)
+			return Assets.buyRelic(life, id, life.year)
+		end)
+	end
+	function handlers.asHeal(player: any, session: any)
+		return act(player, session, "assets", function(life, ctx)
+			if life.battle or life.duel then
+				return nil, "Not in the middle of a fight."
+			end
+			if isWalking(player) and S.liveBusy then
+				local why = S.liveBusy(player)
+				if why and not string.find(why, "Gate", 1, true) then
+					return nil, why
+				end
+			end
+			local max = sim:maxHealthOf(life)
+			if (life.stats[sim.vital] or 0) >= max then
+				return nil, "You are at full Health."
+			end
+			local cost = math.floor(HEAL[Association.prankOf(sim, life)] * (1 - ctx.fx.heal) + 0.5)
+			if (life.money or 0) < cost then
+				return nil, "A heal costs " .. Assets.cash(cost) .. "."
+			end
+			life.money -= cost
+			life.stats[sim.vital] = max
+			local live = liveOf(player, life)
+			if live then
+				pcall(live.heal)
+			end
+			return if cost > 0 then "Healed to full for " .. Assets.cash(cost) .. "." else "Your clinic healed you to full. No charge.", nil
+		end)
+	end
+	S.HunterEstate = HunterEstate
+end
+
+return HunterEstate

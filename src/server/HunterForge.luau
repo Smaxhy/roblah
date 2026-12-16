@@ -61,6 +61,10 @@ function HunterForge.install(S)
 		if S.atPrivateForge and S.atPrivateForge(player, life) then
 			return "home"
 		end
+		-- (a workshop of your own, or a travelling smith's scroll: server/HunterEstate)
+		if S.estateForge and S.estateForge(player, life) then
+			return "own"
+		end
 		local ch = (player :: any).Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
 		if root then
@@ -72,6 +76,7 @@ function HunterForge.install(S)
 		end
 		return nil
 	end
+	S.forgeAt = forgeAt
 	-- (the BUY tab) the shop's weapons, as the shop lists them, with why one can't be bought
 	local Bag = S.Engine.Bag
 	local function shopWeapons(life: any): { any }

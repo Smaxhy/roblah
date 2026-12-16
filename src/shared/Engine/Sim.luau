@@ -4435,6 +4435,13 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 	if #heirlooms > 0 then
 		self:push(life, report, { kind = "system", tone = "good", text = "Heirlooms: " .. table.concat(heirlooms, ", ") .. "." })
 	end
+	-- (pack.estate) the buildings, businesses and relics the last life left
+	if pack.estate and pack.estate.inherit then
+		pack.estate.inherit(self, parent, life)
+		if life.estateFrom then
+			self:push(life, report, { kind = "system", tone = "good", text = "You inherited: " .. table.concat(life.estateFrom.list, ", ") .. "." })
+		end
+	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then
 		pack.builds.atBirth(self, life, report)
@@ -4703,6 +4710,9 @@ function Sim:rollHazard(life, report)
 	end
 	-- and so is a home with a good door (pack.homes: safety), or hired help (condition.hazardMult)
 	chance *= 1 - Market.homeSafety(self, life)
+	if self.pack.estate then
+		chance *= 1 - self.pack.estate.safety(life) -- (guards, an island, a clinic)
+	end
 	for _, c in life.conditions or {} do
 		local cdef = self.pack.conditions and self.pack.conditions[c.id]
 		if cdef and type(cdef.hazardMult) == "number" then
@@ -5503,6 +5513,11 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- as follow-ups (Games/BitLeveling/Story.luau)
 	if pack.story and pack.story.year then
 		pack.story.year(self, life, report)
+	end
+	-- (pack.estate) assets' income and upkeep, and the Association's yearly report
+	-- (Games/BitLeveling/Estate.luau); a life that owns nothing and has no licence is untouched
+	if pack.estate and pack.estate.year then
+		pack.estate.year(self, life, report)
 	end
 	-- follow-ups that are due this year go first
 	local still = {}

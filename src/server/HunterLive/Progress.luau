@@ -457,7 +457,13 @@ function Progress.install(L: any): any
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
-		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0)) + 0.5))
+		-- (a training hall, an island, a relic: Games/BitLeveling/Assets, through server/HunterEstate)
+		local own = 0
+		if S.estateFx then
+			local okE, fxE = pcall(S.estateFx, lifeOf(session))
+			own = if okE and type(fxE) == "table" then fxE.xp or 0 else 0
+		end
+		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0) + own) + 0.5))
 		-- (group) carried: a share, capped (above)
 		local carried, inGate = nil, nil
 		if why ~= "bounty" then
