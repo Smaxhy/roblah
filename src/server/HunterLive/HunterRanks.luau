@@ -350,7 +350,14 @@ function HunterRanksServer.install(L: any): any
 		post.Size = Vector3.new(7, 5.5, 0.5)
 		post.Color = Color3.fromRGB(16, 20, 34)
 		post.Material = Enum.Material.SmoothPlastic
-		post.CFrame = CFrame.new(at + Vector3.new(-10, 3.6, 0))
+		-- (stood clear of the other boards by the door: the Big Hunt board used to stand in this one)
+		local spot = at + Vector3.new(-10, 3.6, 0)
+		pcall(function()
+			local Kit = require(script.Parent:WaitForChild("WorkKit")) :: any
+			spot = Kit.free(spot, post.Size.X)
+			Kit.claim(spot, post.Size.X, post)
+		end)
+		post.CFrame = CFrame.new(spot)
 		post.Parent = folder
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Front
@@ -364,9 +371,18 @@ function HunterRanksServer.install(L: any): any
 		t.TextScaled = true
 		t.TextWrapped = true
 		t.TextXAlignment = Enum.TextXAlignment.Left
-		t.TextColor3 = Color3.fromRGB(225, 232, 248)
+		t.TextColor3 = Color3.fromRGB(236, 240, 250)
 		t.Text = "WORLD'S STRONGEST HUNTERS"
 		t.Parent = sg
+		-- (readable from the street: a dark outline, and never smaller than a set size)
+		local outline = Instance.new("UIStroke")
+		outline.Color = Color3.fromRGB(0, 0, 0)
+		outline.Thickness = 1.5
+		outline.Parent = t
+		local sizeRule = Instance.new("UITextSizeConstraint")
+		sizeRule.MinTextSize = 16
+		sizeRule.MaxTextSize = 34
+		sizeRule.Parent = t
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 14)
 		pad.PaddingRight = UDim.new(0, 14)

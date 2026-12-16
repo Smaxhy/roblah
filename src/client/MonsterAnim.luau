@@ -774,8 +774,17 @@ local function animate(r: any, dt: number, t: number)
 		end
 		if not r.faded or r.faded < e then
 			r.faded = e
-			for _, d in r.model:GetDescendants() do
-				if d:IsA("BasePart") then
+			-- (its parts are listed once, not on every frame of the fade)
+			if not r.fadeParts then
+				r.fadeParts = {}
+				for _, d in r.model:GetDescendants() do
+					if d:IsA("BasePart") then
+						table.insert(r.fadeParts, d)
+					end
+				end
+			end
+			for _, d in r.fadeParts do
+				do
 					d.LocalTransparencyModifier = e * 0.85
 				end
 			end
