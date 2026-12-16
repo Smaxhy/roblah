@@ -483,7 +483,7 @@ function View.view(self: any, life: any): any
 	end
 	-- (pack.doList trim) the whole list stays short: past the game's limit the least needed
 	-- are left off for this year
-	local doTrim = pack.activityCategories and pack.activityCategories.doTrim
+	local doTrim = pack.doTrim
 	if doTrim then
 		local entries = {}
 		for _, a in v.activities do
