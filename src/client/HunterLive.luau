@@ -1483,6 +1483,12 @@ function HunterLive.start(opts: any?)
 					toast(res.error, C.crimsonHi)
 				end
 			end
+		elseif action == "mount" then
+			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
+			local res = call("hwMount")
+			if res and (res.toast or res.error) then
+				toast(res.toast or res.error, if res.ok then C.good else C.sub)
+			end
 		elseif action == "help" then
 			local res = call("hwHelp")
             if res and not res.ok and HunterLive.nearestGate then HunterLive.nearestGate() return end
@@ -3138,6 +3144,7 @@ function HunterLive.start(opts: any?)
 		local keys = CombatHud.BINDS.keys
 		keys.dodge, keys.block, keys.potion, keys.lock = Binds.label("dash"), Binds.label("block"), Binds.label("potion"), Binds.label("lock")
 		keys.loadout, keys.bag, keys.help = Binds.label("loadout"), Binds.label("bag"), Binds.label("help")
+		keys.mount = Binds.label("mount")
 		keys.Q, keys.E, keys.R, keys.T, keys.G = Binds.label("skillQ"), Binds.label("skillE"), Binds.label("skillR"), Binds.label("skillT"), Binds.label("skillG")
 		pcall(relayout)
 		for prompt in promptsShown do

@@ -41,8 +41,10 @@ Controls.ACTIONS = {
 	{ id = "bag", name = "Bag and gear", key = "B", group = "Menus" },
 	{ id = "loadout", name = "Skills menu", key = "K", group = "Menus" },
 	{ id = "progress", name = "Hunter record", key = "J", group = "Menus" },
-	{ id = "help", name = "Help", key = "H", group = "Menus" },
+	{ id = "help", name = "Help", key = "F1", group = "Menus" },
 	{ id = "upgrade", name = "Class upgrade", key = "U", group = "Menus" },
+	-- (the owner: "make it easier to equip bikes etc like a keybind H": Hunter/Rides)
+	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
 	{ id = "fly", name = "Fly", key = "V", group = "Moving", hint = "Take off and land, once you can fly." },
 	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting" },
 }
@@ -150,6 +152,11 @@ function Controls.sanitize(raw: any): any
 				cfg.keys[a.id] = k
 			end
 		end
+	end
+	-- (keys saved before the Mount key: Help sat on H, which is the ride's now. Help moves to
+	-- its new default unless the player has put something else there)
+	if type(raw.keys) == "table" and raw.keys.mount == nil and cfg.keys.help == cfg.keys.mount then
+		cfg.keys.help = BY_ID.help.key
 	end
 	if type(raw.opts) == "table" then
 		for id in Controls.OPTIONS do

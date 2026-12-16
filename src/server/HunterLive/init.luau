@@ -559,6 +559,7 @@ function HunterLive.install(S)
 	local Progression=require(hunter:WaitForChild("Progression"))
 	-- (what a Hunter sees and may use: Hunter/SkillFilter, shared with the client's lists)
 	local SkillFilter = require(hunter:WaitForChild("SkillFilter")) :: any
+	local Rides = require(hunter:WaitForChild("Rides")) :: any
 	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
 	local Up: any = nil
  local function traitSet(life: any,session:any): { [string]: boolean }
@@ -4454,6 +4455,36 @@ function HunterLive.install(S)
 		return S.lifeResponse and S.lifeResponse(session, report) or { ok = true, life = sim:view(life), entries = report.entries }
 	end
 	-- snap a frozen bystander out of it
+	-- THE MOUNT KEY (Hunter/Controls "mount", H; Hunter/Rides): on the best ride the life owns,
+	-- or off it again. Out in the city only: never in a Gate or the sparring hall.
+	function handlers.hwMount(player, session)
+		local life = lifeOf(session)
+		local w = walking[player]
+		local ch = player.Character
+		if not life or not w or not ch then
+			return { ok = false, error = "Walk the city first." }
+		end
+		if w.dungeon or (Ar and Ar.of and Ar.of(player)) then
+			return { ok = false, error = "No rides in here. Use it out in the city." }
+		end
+		if os.clock() - (w.mountAt or 0) < 0.6 then
+			return { ok = false }
+		end
+		w.mountAt = os.clock()
+		local res = Rides.toggle(sim, life)
+		if res.ok then
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			w.baseSpeed = citySpeedOf(session, life, false)
+			if hum then
+				hum.WalkSpeed = w.baseSpeed
+			end
+			ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+			pcall(function()
+				S.saveSoon(player)
+			end)
+		end
+		return res
+	end
 	function handlers.hwHelp(player, session)
 		local life = lifeOf(session)
 		local ch = player.Character
