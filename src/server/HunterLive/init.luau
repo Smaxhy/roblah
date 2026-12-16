@@ -3790,7 +3790,12 @@ function HunterLive.install(S)
 						dir = v.Unit
 					end
 				end
-				fx("dodge", { player = player.UserId, at = { r0.Position.X, r0.Position.Y, r0.Position.Z }, dir = { dir.X, 0, dir.Z } })
+				-- (which move it was is only how it looks: client/PlayerAnim poses it for the others)
+				local kind = type(data) == "table" and data.kind
+				if kind ~= "dash" and kind ~= "roll" and kind ~= "slide" and kind ~= "airdash" then
+					kind = nil
+				end
+				fx("dodge", { player = player.UserId, at = { r0.Position.X, r0.Position.Y, r0.Position.Z }, dir = { dir.X, 0, dir.Z }, kind = kind })
 			end
 			task.delay(2.4, function()
 				local w2 = walking[player]

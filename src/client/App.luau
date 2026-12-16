@@ -519,6 +519,18 @@ function App.start()
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
 		Layout.setPref(settings.uiScale or "auto")
+		-- (BitLeveling) the camera's shake and the cutscenes' length, as saved
+		if settings.camShake then
+			Kit.cameraShake = settings.camShake
+			Kit.shakeScale = ({ full = 1, gentle = 0.45, off = 0 })[settings.camShake] or 1
+		end
+		if settings.cineLength then
+			Kit.cineLength = settings.cineLength
+		end
+		-- the player's own keys and camera options (client/Binds; Settings > Controls)
+		pcall(function()
+			require(script.Parent:FindFirstChild("Binds") :: any).apply(settings.controls)
+		end)
 	end
 	applySettings(hello.meta and hello.meta.settings)
 

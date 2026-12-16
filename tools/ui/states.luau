@@ -3175,6 +3175,15 @@ local STATES = {
 		end,
 	},
 	{
+		name = "controls",
+		note = "Settings > Controls: a row for every action with its key, the camera and sprint options, RESET TO DEFAULT.",
+		run = function(h)
+			h.closeSheets()
+			h.ui("Settings").openControls(h.ctx, h.ctx.sheetLayer)
+			h.wait(0.6)
+		end,
+	},
+	{
 		name = "settings",
 		note = "Settings.",
 		run = function(h)
