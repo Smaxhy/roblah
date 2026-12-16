@@ -40,6 +40,11 @@ local function check(ok, msg, detail)
 	end
 end
 
+-- (in the game Vector3 is always there: the data modules that hold directions, such as
+-- Hunter/WeaponGrips' carry slots, must be loaded with it, or the live server further down is
+-- handed plain tables where it asks for vectors)
+Loader.globals.Vector3 = roblox.Vector3
+Loader.globals.CFrame = roblox.CFrame
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local Abilities = Loader.require(shared.Hunter.Abilities)
 local P = Loader.require(shared.Hunter.Progression)
@@ -734,10 +739,25 @@ do
 		end },
 		InsertService = {},
 		TextService = {},
+		HttpService = { GenerateGUID = function()
+			return "guid-" .. tostring(math.random(1, 1e9))
+		end },
+		-- (the owner's Studio code: a tween on an enchanted boss's aura, the clock read from
+		-- the global `workspace`)
+		TweenService = { Create = function()
+			return { Play = function() end, Cancel = function() end, Completed = signal }
+		end },
 		Workspace = serviceProxy(wsReal, { Raycast = function()
 			return nil
+		end, GetServerTimeNow = function()
+			return fakeNow
+		end, GetPartBoundsInRadius = function()
+			return {}
+		end, GetPartBoundsInBox = function()
+			return {}
 		end }),
 	}
+	Loader.globals.workspace = services.Workspace
 	Loader.globals.game = { GetService = function(_, name)
 		return services[name] or {}
 	end }
@@ -835,6 +855,8 @@ do
 	fakeNow += 3
 	serverLog.onServer(player, "attack")
 	flush()
+	fakeNow += 0.6 -- (the swing's wind-up: the blow lands at its end)
+	flush()
 	local kills = progMsgs(nK, "kill")
 	check(m.hum.Health <= 0 and #kills == 1 and kills[1].gain == P.XP.kill[3] and rec().xp == xp0 + P.XP.kill[3], string.format("putting down a C-rank monster gives %d XP (%s)", P.XP.kill[3], tostring(kills[1] and kills[1].gain)))
 	check(rec().stats.kills == 1 and rec().stats.k3 == 1, "and counts on the record: a kill, a C-rank one")
@@ -843,6 +865,8 @@ do
 	local xp1 = rec().xp
 	fakeNow += 3
 	serverLog.onServer(player, "attack")
+	flush()
+	fakeNow += 0.6 -- (the swing's wind-up: the blow lands at its end)
 	flush()
 	check(rec().xp == xp1, "a monster is only worth its XP once")
 
@@ -1006,6 +1030,8 @@ do
 			local nC = #serverLog.one
 			fakeNow += 3
 			serverLog.onServer(player, "attack")
+			flush()
+			fakeNow += 0.6 -- (the swing's wind-up: the blow lands at its end)
 			flush()
 			return progMsgs(nC, "kill")[1]
 		end

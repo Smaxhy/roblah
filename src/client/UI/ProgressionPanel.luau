@@ -150,7 +150,9 @@ function ProgressionPanel.demoRecord(level: number?, class: string?, sub: any?):
 	local st = P.newState()
 	local cls = class or "fighter"
 	local key = P.classKey(cls)
-	st.xp = P.totalFor(level or 24) + 400
+	-- (some way into its level, never over into the next one: the levels' lengths can change)
+	local lv = level or 24
+	st.xp = P.totalFor(lv) + math.floor(math.min(400, math.max(0, P.totalFor(lv + 1) - P.totalFor(lv)) * 0.4))
 	st.shards = 37
 	-- some kills, some Gates, some moves well used
 	st.stats = { kills = 212, k1 = 120, k2 = 61, k3 = 31, crystals = 48, gates = 6, casts = 640, helped = 9 }
