@@ -119,10 +119,25 @@ end
 -- ── 1. every world boss has its own body ──
 print("1. a body for every world boss")
 local ids = {}
+-- (the owner's Studio place added seven world bosses that wear their kind's own S-rank body from
+-- the bestiary, scaled up: Vigil the Hollow King, Kiln the Furnace Train... They have no entry
+-- in Colossi.BODY by design; each must still be an S-rank kind that builds.)
+local bestiary = 0
 for _, b in WorldBoss.ROSTER do
-	check(Colossi.BODY[b.id] ~= nil, string.format("%s (%s) has a body of its own", b.name, b.id))
+	if Colossi.BODY[b.id] ~= nil then
+		check(true, string.format("%s (%s) has a body of its own", b.name, b.id))
+	else
+		bestiary += 1
+		local def = Monsters.DEFS[b.kind]
+		local ok, model, hum = pcall(Monsters.build, b.kind, b.id)
+		check(def ~= nil and def.rank == 6 and ok and model ~= nil and model.PrimaryPart ~= nil and hum ~= nil and model:GetAttribute("Colossus") == nil, string.format("%s (%s) wears its kind's own S-rank body (%s)", b.name, b.id, tostring(b.kind)), if ok then nil else tostring(model))
+		if ok and model then
+			model:Destroy()
+		end
+	end
 	ids[b.id] = b
 end
+check(bestiary <= 7, "only the owner's seven wear a bestiary body; every other world boss has one of its own", bestiary)
 for id in Colossi.BODY do
 	check(ids[id] ~= nil, string.format("the body %s is a world boss's", id))
 end
