@@ -32,6 +32,10 @@ A short map of what exists now. The sections below go deeper.
 | Opening | the card after the birth, the family's tie to the first Gate, a mystery thread that pays off in the thirties, NEXT GOAL | `Games/BitLeveling/Opening.luau`, `OpeningData.luau`, `server/Opening.luau`, `client/UI/NextGoal.luau`, `OpeningPanel.luau` | `opening_check` |
 | Daily goals | three a day from seven, reset by the real day, Mana for each and a family name roll for all three | `Games/BitLeveling/DailyGoals.luau`, `client/UI/Goals.luau` | `opening_check` |
 | Titles | over 130, on the player's record across lives. New: Queensbane, Crownbreaker, Hunt Podium, Out of the Red, The Second Hall, War Banner, five for the Association's tiers, three for the class upgrades | `Hunter/Progression.luau` (`TITLES`), `server/HunterLive/Progress.luau` (`factsOf`, `P.count`) | `progression_check` |
+| Rank Day and Gate ranks | E, D, C and B are all common (27 / 26 / 24.5 / 21 in 100), A about 1 life in 100, S about 1 in 200, the Leveler 1 in 250. Gates lean low: mostly E to C; the live city fits its mix to the Hunters walking it (`HW.liveRankWeights`) | `Games/BitLeveling/Spec.luau` (`rankDay.weights`, `eraRank`), `Engine/HunterWorld.luau` | `rankday_check`, `hunterworld_check` |
+| Graphics | Settings > Display > Graphics: Auto, Low, Medium, High. It turns the other modules' knobs (effects, cloth, kit meshes, shake, sprint zoom) and thins particles, lights, shadows and the far crowd for this client. Auto measures the frame rate | `client/Graphics.luau` | `graphics_check` |
+| Rides | the Mount key (H) gets on the best ride you own or off it; a RIDE button on the dock. Help is F1 now | `Hunter/Rides.luau`, `Hunter/Controls.luau`, `hwMount` in `server/HunterLive/init.luau` | `rides_check` |
+| Signs | every board the code stands in the street: one title line, a line under it, a dark face. `Kit.free` and `Kit.claim` keep signs out of each other | `server/HunterLive/WorkKit.luau` | `signs_check` |
 | Movement and controls | animation in code, a dash, the game's own shift lock, keys you can change | `client/PlayerAnim.luau`, `Locomotion.luau`, `Dash.luau`, `ShiftLock.luau`, `Binds.luau`, `Hunter/Controls.luau` | `anim_check`, `controls_check` |
 
 **How to test.** One check: `lune run tests/<name>`. Before a commit: `lune run tests/compile_check`
@@ -67,8 +71,22 @@ these or its live part fails for reasons that are not bugs:
    shape in its element with a flash. They need a real look.
 5. The trade screen (Play Together): the ticks are drawn icons now, not typed glyphs.
 6. The titles page: the new titles, with how each is earned.
+7. Settings > Display > Graphics: on Low the sun's shadows go, far cars and citizens thin out
+   past 80 studs (they must come back when you walk up), particles and small lamps drop. Check a
+   laptop really gains frames, and that Auto settles on a level after about eight seconds.
+8. Press H in the city with a bike in the bag: the speed changes and a toast names the ride.
+   Press again: it is put away. With no ride: the toast says where to buy one.
+9. The boards by the Association's door: none stands in another, each title is one line and
+   can be read from the street. A world boss's memorial stone reads "HERE FELL <NAME>" with
+   the place under it, and its prompt says "Memorial stone".
+10. Rank Day over a few lives: C and B come up often; the live city opens mostly E to C Gates.
 
 **What is left.**
+
+- Never put a function on a table the server sends to the client (`pack.activityCategories` is
+  one): it breaks the client's hello. `pack.doTrim` lives on the pack for that reason.
+- A client cannot change the streaming radius; if laptops still struggle, lower
+  `Workspace.StreamingTargetRadius` in Studio (512 now).
 
 - For ChatGPT (looks): real effects for the placeholder signatures (`SkillFx.PLACEHOLDER` lists
   them) and for the sixteen new art moves; guard and recruit outfits in a guild's colours; the
