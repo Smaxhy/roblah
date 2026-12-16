@@ -1168,7 +1168,7 @@ crown held, so a trial is no further away than before.
 
 **More moves per subclass** (`Hunter/Abilities_Subclass` "MORE FOR EVERY SUBCLASS",
 `Hunter/Abilities_Monarchs` "TWO MORE"): ten more each (one at every rank E to S, two with S+,
-two with SS+) and two more for each Monarch: 16 base, 6 S+, 6 SS+, 10 SSS+ a subclass.
+two with SS+) and two more for each Monarch: 12 of its own, 6 S+, 6 SS+, 10 SSS+ a subclass.
 
 **The tree screen** (`client/UI/ProgressionPanel.luau`): only the Gate's sky, your class's and
 your subclass's tree are drawn. Points to spend, big. PICK NEXT (one line, one button). Three
