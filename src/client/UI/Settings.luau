@@ -391,6 +391,16 @@ function Settings.open(ctx, layer: Instance)
 	}, settings.uiScale or "auto", function(id)
 		ctx.actions.setSetting("uiScale", id)
 	end)
+	-- (client/Graphics) Low cuts particles, lights, shadows, cloth, the far crowd and the camera's
+	-- shake and zoom, for laptops and phones; Auto measures the frame rate and picks
+	Settings.choice(content, nextOrder(), "Graphics", {
+		{ id = "auto", name = "Auto" },
+		{ id = "low", name = "Low" },
+		{ id = "medium", name = "Medium" },
+		{ id = "high", name = "High" },
+	}, settings.graphics or "auto", function(id)
+		ctx.actions.setSetting("graphics", id)
+	end)
 	Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
 		ctx.actions.setSetting("effects", id == "on")
 	end)
