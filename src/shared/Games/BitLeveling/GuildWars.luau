@@ -15,7 +15,9 @@
 	            held scores every second. The rival's Hunters come in waves (NPC Hunters with their
 	            real moves: server/HunterLive/NpcHunters), and once the score is close to the end or
 	            the clock runs low, their GUILD MASTER comes out as a boss. Two player guilds never
-	            hurt each other: they race for the points while hired Hunters defend them.
+	            hurt each other: the DEFENDING guild holds the points at the start and its NPC
+	            members GUARD them with their real moves (GW.guardPlan), so the attackers have
+	            to fight for each one.
 	  OVER      the master falls (a win), the score reaches the target, the clock runs out (the
 	            higher score wins) or a side offers PEACE (terms: a truce, a tribute paid, or a
 	            surrender).
@@ -37,6 +39,10 @@
 		GW.peace(war, term, bySide) -> ok, why          a side asks for peace on these terms
 		GW.outcome(war, side, member) -> outcome        what one member of a side gets
 		GW.applyOutcome(life, outcome, season)           onto a life (its record, money, news)
+		GW.recruitFrom(war, side) -> recruit            the rival Hunter who asks to join the winner
+		GW.roster(life) -> { recruit }                  the NPC Hunters this life's guild has won
+		GW.raidAllies(life, yourRank, hpByRank, room) -> { ally }   the ones who come into a Gate
+		GW.guardPlan(o) -> { guard }                    the NPC guards on a defending player guild's points
 		GW.news(kind, war) -> string                    the city's headline for a moment of it
 		GW.view(war, side, now) -> table                 what the HUD and the war screen show
 ]]
@@ -60,6 +66,12 @@ GW.RULES = {
 	acceptFor = 60, -- seconds a player guild's leader has to accept
 	minMembers = 1, -- a guild of one may fight (a solo guild: the spotlight is on you)
 	maxPerSide = 8, -- who counts on a side (the server holds 16)
+	rosterMax = 6, -- NPC Hunters a guild keeps from its wars (life.gw.roster)
+	raidRecruits = 2, -- how many of them come into a Gate with you
+	guardsPerPoint = 1, -- NPC guards on each point of a defending player guild
+	guardExtra = 2, -- at most this many more guards, one for each recruit the defender has
+	guardBack = 25, -- seconds before a fallen guard is replaced
+	guardSpare = 3, -- how many replacements a defending guild has in one war
 }
 local R = GW.RULES
 
@@ -340,7 +352,9 @@ function GW.outcome(war: any, side: string, member: any?): any
 		o.territory = g.home
 		o.gateRights = g.home
 		if (war.kills[side] or 0) >= 3 or war.why == "master" then
-			o.gained = string.format("A Hunter of %s asks to join you", g.short or g.name)
+			-- (a real Hunter: a name, a class and a rank; they fight beside you in your Gates)
+			o.recruit = GW.recruitFrom(war, side)
+			o.gained = string.format("%s, %s-rank %s of %s, asks to join you", o.recruit.name, o.recruit.letter, o.recruit.className, g.short or g.name)
 		end
 	elseif not won and not draw and war.why ~= "peace" then
 		if mine < theirs * 0.5 then
@@ -385,9 +399,17 @@ function GW.applyOutcome(life: any, o: any, season: any?): any
 	end
 	if o.gained then
 		gw.recruits = (gw.recruits or 0) + 1
+		if o.recruit then
+			GW.addRecruit(life, o.recruit)
+		end
 	end
 	if o.lost then
 		gw.recruits = math.max(0, (gw.recruits or 0) - 1)
+		-- (the one who walks is the newest: the old hands stay)
+		local gone = type(gw.roster) == "table" and table.remove(gw.roster)
+		if gone then
+			o.lostName = gone.name
+		end
 	end
 	if type(life.money) == "number" and o.money and o.money ~= 0 then
 		life.money = math.max(0, life.money + o.money)
@@ -399,6 +421,158 @@ function GW.applyOutcome(life: any, o: any, season: any?): any
 	life.log = life.log or {}
 	table.insert(life.log, { age = life.age, text = o.line, kind = "guild_war" })
 	return gw
+end
+
+-- ── THE ROSTER: the NPC Hunters a guild wins in its wars ──────────────────────────────────
+-- A rival Hunter who saw you win asks to join. They are a real Hunter (Hunter/NpcHunter: a
+-- class, a rank, its real moves) kept on the leader's and every member's life (life.gw.roster),
+-- and the first of them walk into your Gates beside you (server/HunterLive/Dungeon).
+local FIRST = { "Areum", "Byungho", "Chaeyoung", "Daeho", "Eunbi", "Gyuri", "Haneul", "Inseo", "Jaemin", "Kyungsoo", "Mirae", "Nari", "Onyu", "Saebyeok", "Taeyang", "Wonho", "Yejun", "Sodam" }
+local LAST = { "Bang", "Cheon", "Do", "Eun", "Gong", "Hyeon", "Jeon", "Mo", "Nam", "Ok", "Pyo", "Seong", "Tak", "Wi", "Yang" }
+local CLASSES = { "fighter", "tanker", "mage", "healer", "assassin", "ranger" }
+local CLASS_NAME = { fighter = "Fighter", tanker = "Tanker", mage = "Mage", healer = "Healer", assassin = "Assassin", ranger = "Ranger" }
+local LETTER = { "E", "D", "C", "B", "A", "S" }
+local function hashOf(x: any): number
+	local h = 5381
+	local str = tostring(x)
+	for i = 1, #str do
+		h = (h * 33 + string.byte(str, i)) % 2147483647
+	end
+	return h
+end
+
+-- the rival Hunter who asks to join the side that won: { id, name, class, className, rank,
+-- letter, from (the guild's short name), guild (its id) }. The same war gives the same Hunter.
+function GW.recruitFrom(war: any, side: string?, salt: any?): any
+	local rival = if side == "b" then war.a else war.b
+	local g = (rival and rival.guild) or {}
+	local seed = string.format("%s:%s:%s:%s", tostring(g.id or (rival and rival.name) or "guild"), tostring(war.id), tostring(war.startedAt or 0), tostring(salt or 0))
+	local h = hashOf(seed)
+	-- (one of its line Hunters: the rank its waves came at, else its tier's)
+	local s = GW.STRENGTH[g.tier or "mid"] or GW.STRENGTH.mid
+	local rank = math.clamp(math.floor(tonumber(war.waveRank) or s.rank), 1, 6)
+	local class = CLASSES[h % #CLASSES + 1]
+	return {
+		id = "gw:" .. seed,
+		name = FIRST[math.floor(h / 7) % #FIRST + 1] .. " " .. LAST[math.floor(h / 131) % #LAST + 1],
+		class = class,
+		className = CLASS_NAME[class],
+		rank = rank,
+		letter = LETTER[rank],
+		from = g.short or g.name or (rival and rival.name) or "a rival guild",
+		guild = g.id,
+	}
+end
+
+function GW.roster(life: any): { any }
+	local gw = type(life) == "table" and life.gw
+	return (type(gw) == "table" and type(gw.roster) == "table" and gw.roster) or {}
+end
+
+-- onto the roster (never the same Hunter twice, never two of one name; a full roster lets its
+-- lowest-ranked Hunter go for a stronger one). Returns the recruit kept, or nil.
+function GW.addRecruit(life: any, rec: any): any?
+	if type(life) ~= "table" or type(rec) ~= "table" or type(rec.name) ~= "string" then
+		return nil
+	end
+	life.gw = life.gw or { wins = 0, losses = 0, draws = 0, seasons = {}, territory = {}, rights = {}, recruits = 0, wars = 0 }
+	local gw = life.gw
+	gw.roster = if type(gw.roster) == "table" then gw.roster else {}
+	local keep = { id = rec.id, name = rec.name, class = rec.class, rank = rec.rank, from = rec.from, guild = rec.guild }
+	local n = 0
+	local function taken(name: string): boolean
+		for _, r in gw.roster do
+			if r.name == name then
+				return true
+			end
+		end
+		return false
+	end
+	for _, r in gw.roster do
+		if r.id == keep.id then
+			return nil
+		end
+	end
+	while taken(keep.name) and n < #FIRST do
+		n += 1
+		local first = FIRST[(hashOf(keep.id) + n) % #FIRST + 1]
+		keep.name = first .. " " .. (string.match(rec.name, " (.+)$") or LAST[1])
+	end
+	if #gw.roster >= R.rosterMax then
+		local low = 1
+		for i, r in gw.roster do
+			if (r.rank or 1) < (gw.roster[low].rank or 1) then
+				low = i
+			end
+		end
+		if (gw.roster[low].rank or 1) >= (keep.rank or 1) then
+			return nil
+		end
+		table.remove(gw.roster, low)
+	end
+	table.insert(gw.roster, keep)
+	return keep
+end
+
+-- the recruits who walk into a Gate with this life: the strongest first, at most
+-- RULES.raidRecruits and no more than there is room for, each in the shape of a raid's party
+-- ally (Engine/Party.allies: key, name, class, rank, hp...). Nobody is more than a rank over
+-- you: a Gate is yours to clear.
+function GW.raidAllies(life: any, yourRank: number?, hpByRank: { number }?, room: number?): { any }
+	local out = {}
+	local list = table.clone(GW.roster(life))
+	table.sort(list, function(a, b)
+		if (a.rank or 1) ~= (b.rank or 1) then
+			return (a.rank or 1) > (b.rank or 1)
+		end
+		return tostring(a.id) < tostring(b.id)
+	end)
+	local n = math.min(R.raidRecruits, room or R.raidRecruits)
+	local mine = math.clamp(math.floor(tonumber(yourRank) or 1), 1, 6)
+	for i = 1, math.min(n, #list) do
+		local r = list[i]
+		local rank = math.clamp(math.min(tonumber(r.rank) or 1, mine + 1), 1, 6)
+		local hp = (hpByRank and hpByRank[rank]) or 100 * rank
+		table.insert(out, {
+			key = "ally:" .. tostring(r.id), name = r.name, class = r.class or "fighter", rank = rank, power = 0,
+			hp = hp, maxHp = hp, down = false, dealt = 0, healed = 0, blocked = 0, recruit = true, from = r.from,
+		})
+	end
+	return out
+end
+
+-- THE GUARDS of a defending player guild (two player guilds at war): its NPC members stand on
+-- its points with their real moves, so the attackers have to fight for each one.
+--   o = { name (the guild's), rank (the strongest defender's), foeRank (the strongest
+--         attacker's), roster (the defender's recruits), points }
+-- Returns { { point, rank, class, name, seed, recruit? } }: one a point, and one more for each
+-- recruit (to RULES.guardExtra). A guard is never more than a rank over the attackers.
+function GW.guardPlan(o: any): { any }
+	local out = {}
+	local points = o.points or R.points
+	local rank = math.clamp(math.min(tonumber(o.rank) or 1, (tonumber(o.foeRank) or 1) + 1), 1, 6)
+	local roster = o.roster or {}
+	local order = { "tanker", "fighter", "ranger", "mage", "healer", "assassin" }
+	local total = points * R.guardsPerPoint + math.min(R.guardExtra, #roster)
+	for k = 1, total do
+		local rec = roster[k]
+		table.insert(out, {
+			point = (k - 1) % points + 1,
+			rank = if rec then math.clamp(math.min(tonumber(rec.rank) or rank, (tonumber(o.foeRank) or 1) + 1), 1, 6) else rank,
+			class = (rec and rec.class) or order[(k - 1) % #order + 1],
+			name = (rec and rec.name) or string.format("%s Guard", tostring(o.name or "Guild")),
+			seed = string.format("guard:%s:%d", tostring(o.name), k),
+			recruit = rec ~= nil or nil,
+		})
+	end
+	return out
+end
+-- a guard fell: is a replacement due? (a defending guild has RULES.guardSpare in one war)
+function GW.guardDue(war: any, now: number): boolean
+	if war.state ~= "live" or (war.guardsSent or 0) >= R.guardSpare then
+		return false
+	end
+	return war.guardBackAt ~= nil and now >= war.guardBackAt
 end
 
 -- Gate rights held this season in a district (the war's prize): first bid on its licences
@@ -451,6 +625,7 @@ function GW.view(war: any, side: string?, now: number): any
 		points = pts,
 		wave = war.wave,
 		master = war.master,
+		guards = war.guards and #war.guards or nil,
 		winner = war.winner,
 		why = war.why,
 	}
