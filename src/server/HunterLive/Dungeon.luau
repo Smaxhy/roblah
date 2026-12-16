@@ -139,7 +139,7 @@ local MID_DMG = 1.3
 local MID_SCALE = 1.55
 -- how long the camera has a boss (and a mid-boss) to itself when its room wakes: its pack and it
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
-local HOLD_BOSS, HOLD_MID = 5.4, 2.5 -- (the boss's entrance has room for its build-up, roar and name)
+local HOLD_BOSS, HOLD_MID = 3, 2.2 -- (a boss waits this long while its name is shown: short, the fight starts at once after)
 Dungeon.HOLD_BOSS, Dungeon.HOLD_MID = HOLD_BOSS, HOLD_MID
 -- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
 -- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much
@@ -170,6 +170,12 @@ Dungeon.TUNING = {
 	DANGER = DANGER,
 	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes)
 	ENTRY_WAIT = 6, APPROACH_WAIT = 3,
+	-- (THE UNSTUCK SAFETY: a room whose monsters lose no Health for this long, with a Hunter in
+	-- it, has them moved out into the open beside the Hunter; the third time in a row the pack
+	-- is cleared so the way on opens. A boss is only ever moved and unshielded, never cleared.)
+	UNSTUCK_AFTER = 25, UNSTUCK_CLEAR = 3,
+	-- (a class trial's room: this many monsters at most, by the trial's tier)
+	TRIAL_PACK = { 6, 7, 8 },
 }
 -- ── THIS GATE'S TWIST: a walked raid draws one by its seed (from C up, now and then a second),
 -- so the same place plays differently from one run to the next. Each is said on the way in and
@@ -1396,6 +1402,11 @@ function Dungeon.install(L: any)
 		if type(sroom) == "table" and tonumber(sroom.count) then
 			n = math.clamp(math.floor(tonumber(sroom.count) :: number), 1, math.max(1, #spawns))
 		end
+		-- (a class trial: a test of one Hunter, not a horde)
+		if inst.trial then
+			local cap = Dungeon.TUNING.TRIAL_PACK[math.clamp(math.floor(tonumber(inst.trial.tier) or 1), 1, 3)] + 2 * (players - 1)
+			n = math.min(n, if room.kind == "boss" then math.max(2, math.floor(cap * 0.4)) else cap)
+		end
 		-- the waves: a walked raid's halls have WAVES of them; a trap corridor, a collapsing hall
 		-- and a mid-boss's room one smaller one; a vault its keepers; a quiet room none
 		room.waves = { n }
@@ -1603,7 +1614,12 @@ function Dungeon.install(L: any)
 					end
 					if inside then
 						hitAny = true
-						local took = L.strikePlayer(m, player, dmg)
+						-- (a blow that breaks still ends its mark: nothing is left on the floor)
+						local okStrike, took = pcall(L.strikePlayer, m, player, dmg)
+						if not okStrike then
+							warn("[Dungeon] a marked blow failed: " .. tostring(took))
+							took = nil
+						end
 						-- (a hazard leaves what it leaves: a burn, a chill, poison...)
 						if opts.status and type(took) == "number" and took > 0 then
 							local St = S.HunterLive and S.HunterLive.status
@@ -3650,6 +3666,16 @@ function Dungeon.install(L: any)
 		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
+		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
+		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
+		-- top. It used to be an S-rank Gate for everyone, so a B- or A-rank Hunter met rooms of
+		-- eleven S-rank monsters they could barely scratch and was stuck in the first hall.
+		if story and type(story.trial) == "table" then
+			local tier = math.clamp(math.floor(tonumber(story.trial.tier) or 1), 1, 3)
+			local mine = HW.playerRank(sim, life) or rank
+			rank = math.clamp(math.max(mine, 3 + tier), 1, 6)
+			spec.rank = rank
+		end
 		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
 		-- for every Gate: Games/BitLeveling/DungeonTypes), else the boss's own (BossScenes), else
 		-- the Gate's kind and rank. A story or practice Gate is where its chapter says.
@@ -4567,6 +4593,97 @@ function Dungeon.install(L: any)
 	-- an awake room, each step: its traps and its event, what falls in it (and what it leaves), its
 	-- waves, its boss, a run through it. True when it's done (nothing left, nothing still to come).
 	-- (a room of the chain, or the other side of a fork a split party took: GOING IN TOGETHER)
+	-- THE UNSTUCK SAFETY (TUNING.UNSTUCK_AFTER): see stepActive. A monster in a wall, under the
+	-- floor, behind a pillar or still wearing an intro's shield can't hold a Hunter in a room.
+	local function unstick(inst: any, room: any, now: number, left: number)
+		if left <= 0 or room.holdUntil or inst.game then
+			room.hpSeen, room.progressAt = nil, now
+			return
+		end
+		local total = 0
+		for _, m in room.monsters do
+			local hp = hpOf(m)
+			if hp > 0 then
+				total += hp
+			end
+		end
+		-- (a Hunter has to be in the room for it to count)
+		local c, size = room.layout.center, room.layout.size
+		local here: { Vector3 } = {}
+		for _, p in standingAt(inst) do
+			if math.abs(p.X - c.X) <= size.X / 2 + 12 and math.abs(p.Z - c.Z) <= size.Y / 2 + 12 then
+				table.insert(here, p)
+			end
+		end
+		if room.hpSeen == nil or total < room.hpSeen - 0.5 or left < (room.leftSeenAt or left) or #here == 0 then
+			if room.hpSeen ~= nil and (total < room.hpSeen - 0.5 or left < (room.leftSeenAt or left)) then
+				room.unstuck = 0
+			end
+			room.hpSeen, room.leftSeenAt, room.progressAt = total, left, now
+			return
+		end
+		room.hpSeen, room.leftSeenAt = total, left
+		if now - (room.progressAt or now) < Dungeon.TUNING.UNSTUCK_AFTER then
+			return
+		end
+		room.progressAt = now
+		room.unstuck = (room.unstuck or 0) + 1
+		local floorY = room.layout.floorY or c.Y
+		if room.unstuck >= Dungeon.TUNING.UNSTUCK_CLEAR then
+			-- the pack is cleared: the way on opens (a boss stays, out in the open)
+			local cleared = 0
+			for _, m in room.monsters do
+				if hpOf(m) > 0 and not m.boss and not m.mid then
+					m.summoned = true
+					m.hum.Health = 0
+					cleared += 1
+				end
+			end
+			if cleared > 0 then
+				fxTo(inst, "story", { who = "", line = "The last of them fall back into the dark. The way on is open.", tone = "info" })
+			end
+			room.unstuck = 0
+		end
+		-- every one still standing is put on open floor beside a Hunter, awake and hittable
+		local k = 0
+		for _, m in room.monsters do
+			if hpOf(m) > 0 then
+				k += 1
+				local by = here[(k - 1) % #here + 1]
+				local best, bd = nil, math.huge
+				for _, sp in room.layout.spawns or {} do
+					local d = (Vector3.new(sp.X, by.Y, sp.Z) - by).Magnitude
+					local taken = room.unstuckAt and room.unstuckAt[sp] == room.progressAt
+					if d >= 10 and d < bd and not taken then
+						best, bd = sp, d
+					end
+				end
+				if best and bd <= 60 then
+					room.unstuckAt = room.unstuckAt or {}
+					room.unstuckAt[best] = room.progressAt
+				else
+					local a = k * 2.4
+					best = Vector3.new(math.clamp(by.X + math.cos(a) * 14, c.X - size.X / 2 + 6, c.X + size.X / 2 - 6), floorY, math.clamp(by.Z + math.sin(a) * 14, c.Z - size.Y / 2 + 6, c.Z + size.Y / 2 - 6))
+				end
+				m.inertUntil = nil
+				m.busyUntil = now
+				m.home = Vector3.new(best.X, floorY, best.Z)
+				pcall(function()
+					local ff = m.model:FindFirstChild("Intro")
+					if ff then
+						ff:Destroy()
+					end
+					m.model:PivotTo(CFrame.new(best.X, floorY + 4, best.Z))
+				end)
+			end
+		end
+		if room.unstuck > 0 then
+			fxTo(inst, "story", { who = "", line = "Something drives them out into the open.", tone = "info" })
+		end
+		inst.unstuckCount = (inst.unstuckCount or 0) + 1
+	end
+	D.unstick = unstick
+
 	local function stepActive(inst: any, room: any, now: number, dt: number): boolean
 		local left = 0
 		if room.holdUntil and now >= room.holdUntil then
@@ -4616,6 +4733,7 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
+		pcall(unstick, inst, room, now, left)
 		-- WAVES: half of this one down, and the next pours in
 		local waves = room.waves or {}
 		if not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then

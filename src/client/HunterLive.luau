@@ -1001,6 +1001,7 @@ function HunterLive.start(opts: any?)
 
 	-- the monsters' legs, wings, tails and coils move on this client (client/MonsterAnim)
 	MonsterAnim.start()
+	pcall(function() require(script.Parent:WaitForChild("HudSlots")).start() end) -- (one slot each for the walking HUD's small pieces, none of them in a Gate: client/HudSlots)
 	pcall(function() require(script.Parent:WaitForChild("PlayerAnim")).start() require(script.Parent:WaitForChild("PlayerFx")).start() end) -- (the Hunters' stances, moves and the effects on them: client/PlayerAnim, client/PlayerFx)
 	pcall(function() require(script.Parent:WaitForChild("RunFx")).start({ root = fxRoot }) end) -- (v-models) the wind of a sprint and a dash: client/RunFx
 	pcall(function() -- (the hooks the art pass fills in for a dash, a slide, a landing: client/MoveFx)
@@ -1940,16 +1941,16 @@ function HunterLive.start(opts: any?)
 	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
-		if d.kind=="gateEnter" or d.kind=="bossIntro" or d.kind=="midBoss" or d.kind=="doorCloses" then
-    Cinematics.abort()
-    local ch=player.Character
-    local h=ch and ch:FindFirstChildOfClass("Humanoid")
-    local cam=Workspace.CurrentCamera
-    if h and cam then cam.CameraSubject=h cam.CameraType=Enum.CameraType.Custom end
-    toast(if d.kind=="gateEnter" then "Get ready! Enemies arrive in 6 seconds." else (d.title or "Boss").."  •  Get ready to dodge!", C.accentHi)
-    return
-   end
-   Cinematics.play(d)
+		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.
+		-- With cutscenes off, a line of words says the same.)
+		local ok, started, why = pcall(Cinematics.play, d)
+		if not ok then
+			warn("[BitLeveling] cutscene: " .. tostring(started))
+			pcall(Cinematics.abort)
+		end
+		if (not ok or (started == false and why == "off")) and (d.kind == "gateEnter" or d.kind == "bossIntro" or d.kind == "midBoss") then
+			toast(if d.kind == "gateEnter" then "You're in the Gate. Get ready: enemies are coming." else (d.title or "Boss") .. "  •  Get ready to dodge!", C.accentHi)
+		end
 	end
 	-- (a Double Dungeon's room of three rules) its bell rings: { at }; a rule broken: { rule, at }
 	function COMBAT_FX.bell(d: any)
@@ -2574,6 +2575,9 @@ function HunterLive.start(opts: any?)
 			return best and { core = best.core, size = best.size, vfx = best.vfx, center = best.center, red = best.snap.red == true }
 		end,
 	})
+	-- (the watchdog: whatever happens to a cutscene, the camera and the controls come back)
+	pcall(Cinematics.watch)
+
 	task.spawn(function()
         local score=require(script.Parent.Music)
         while gui.Parent do

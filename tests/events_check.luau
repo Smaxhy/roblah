@@ -1239,6 +1239,8 @@ end
 -- ── 7. the director ──
 do
 	place(A, siteA.pos)
+	-- (nothing big has started for a long while)
+	E.stagger.last = -math.huge
 	E.timers.minor = fakeNow
 	E.timers.boss = fakeNow + 1e6
 	local before = #E.list
@@ -1246,6 +1248,19 @@ do
 	step(1.5)
 	check(#E.list > before or #incidents > beforeInc, "on its own clock, the director starts an event while Hunters walk the city")
 	check(E.timers.minor > fakeNow + 60, "and waits a while before the next")
+	-- ONE BIG THING AT A TIME: a world boss whose time comes a moment after waits its turn
+	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > 200, string.format("the event took the turn: nothing else big starts by itself for %d s", math.floor(E.bigWait(fakeNow))))
+	E.timers.boss = fakeNow
+	step(1.5)
+	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss due a moment later waits (no two big things at once)")
+	local hunts = S.HunterLive.hunts
+	if hunts and hunts.hunt == nil then
+		hunts.nextAt = fakeNow
+		step(1.5)
+		check(hunts.hunt == nil, "and so does a Big Hunt")
+		hunts.nextAt = fakeNow + 1e6
+	end
+	E.stagger.last = -math.huge
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") ~= nil, "a world boss comes when its time comes")

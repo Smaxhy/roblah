@@ -22,9 +22,14 @@
 		warning  amber   "!"      "alertWarn"
 		danger   red     swords   "alertDanger"   (stays until you tap it)
 
-	At most four show: a fifth closes the oldest minor one first. The same alert again within
-	its life is merged ("x3") and its timer starts over, and a sound plays at most once in a
-	short while, so a burst of the same notice is one card and one sound.
+	THE QUEUE. At most two show at once (Alerts.MAX). Any more WAIT their turn (danger first,
+	then warnings, then the rest in the order they came) and a small "+3 more" line under the
+	stack says so; each shows when a card above it goes. The same alert again, on screen or
+	waiting, is merged ("x3") and its timer starts over, and a sound plays at most once in a
+	short while, so a burst of the same notice is one card and one sound. A card that waits for
+	a tap gives way after a few seconds when others are waiting behind it. At most
+	Alerts.QUEUE wait: past that the oldest plain one is dropped.
+		Alerts.waiting() -> number                how many are waiting
 ]]
 
 local Players = game:GetService("Players")
@@ -47,15 +52,21 @@ Alerts.LEVELS = {
 	warning = { color = AMBER, icon = "!", sound = "alertWarn", hold = 5 },
 	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "alertDanger", sticky = true },
 }
-Alerts.MAX = 4
+Alerts.MAX = 2
+Alerts.QUEUE = 10
+Alerts.STALE = 14 -- (seconds a plain alert may wait before it's let go; a warning twice that; danger always shows)
+Alerts.STICKY_YIELD = 6 -- (seconds a tap-to-close card stays once others wait behind it)
 Alerts.WIDTH = 420
 local SOUND_GAP = 0.6 -- (seconds: one sound per level at most this often)
 
 local stack: Frame? = nil
 local live: { any } = {} -- the cards on screen, oldest first
+local waiting: { any } = {} -- the ones waiting their turn: { text, opts, key, level, count }
+local pump: () -> () = function() end
 local lastSound: { [string]: number } = {}
 Alerts.shown = 0 -- (tests read these)
 Alerts.merged = 0
+Alerts.queued = 0
 
 -- the stack: a column at the top of `parent`, named "Toasts" (UI/Celebrate steps it down under
 -- a celebration banner while one shows)
@@ -73,6 +84,7 @@ function Alerts.mount(parent: Instance): Frame
 	}, { Kit.list(Theme.space.s, nil, Enum.HorizontalAlignment.Center), Kit.padding(Theme.space.s, 0, 0, 0) })
 	stack = f
 	live = {}
+	waiting = {}
 	return f
 end
 
@@ -156,6 +168,9 @@ local function close(card: any)
 	if i then
 		table.remove(live, i)
 	end
+	task.defer(function()
+		pump()
+	end)
 	local f = card.frame
 	Motion.exit(f, 0.94)
 	Kit.tween(f, 0.22, { BackgroundTransparency = 1 })
@@ -199,16 +214,77 @@ local function playSound(level: string, quiet: boolean?)
 	end
 end
 
+local RANK = { danger = 1, warning = 2, good = 3, info = 3 }
+local show: (string, any, string, string, number) -> any
+local function moreLine()
+	local host = stack
+	if not host or not host.Parent then
+		return
+	end
+	local l = host:FindFirstChild("More") :: TextLabel?
+	if #waiting == 0 then
+		if l then
+			l.Visible = false
+		end
+		return
+	end
+	if not l then
+		l = new("TextLabel", {
+			Name = "More",
+			BackgroundColor3 = C.panelHi,
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(0, 20),
+			AutomaticSize = Enum.AutomaticSize.X,
+			FontFace = F.uiBold,
+			TextSize = 12,
+			TextColor3 = C.sub,
+			LayoutOrder = 1e9,
+			ZIndex = 21,
+			Parent = host,
+		}, { Kit.corner(10), Kit.padding(0, 10, 0, 10) })
+	end
+	local line = l :: TextLabel
+	line.Text = "+" .. tostring(#waiting) .. " more"
+	line.Visible = true
+end
+pump = function()
+	while #live < Alerts.MAX and #waiting > 0 do
+		local w = table.remove(waiting, 1)
+		-- (old news isn't shown late: a plain one that waited too long is let go)
+		local age = os.clock() - (w.at or os.clock())
+		if not (RANK[w.level] >= 3 and age > Alerts.STALE) and not (w.level == "warning" and age > Alerts.STALE * 2) then
+			show(w.text, w.opts, w.key, w.level, w.count)
+		end
+	end
+	moreLine()
+	-- (cards that wait for a tap give way when others wait behind them)
+	if #waiting > 0 then
+		for _, card in live do
+			if card.sticky and not card.yielding then
+				card.yielding = true
+				task.delay(Alerts.STICKY_YIELD, function()
+					if not card.gone and #waiting > 0 then
+						close(card)
+					else
+						card.yielding = nil
+					end
+				end)
+				break
+			end
+		end
+	end
+end
+
 function Alerts.push(text: string, opts: any?): any
 	local o = opts or {}
 	local level = if Alerts.LEVELS[o.level or ""] then o.level else "info"
-	local def = Alerts.LEVELS[level]
 	text = tostring(text or "")
 	if text == "" and not o.title then
 		return nil
 	end
 	local key = o.key or (level .. "|" .. (o.title or "") .. "|" .. text)
-	local host = ensure()
+	ensure()
 	-- the same one again: one card, counted
 	for _, card in live do
 		if card.key == key and not card.gone then
@@ -223,17 +299,46 @@ function Alerts.push(text: string, opts: any?): any
 			return card
 		end
 	end
-	-- room for it: the oldest minor one goes first
-	while #live >= Alerts.MAX do
-		local victim = nil
-		for _, card in live do
-			if not card.sticky then
-				victim = card
+	-- (the same one, still waiting: counted there)
+	for _, w in waiting do
+		if w.key == key then
+			w.count += 1
+			w.text = text
+			Alerts.merged += 1
+			return w
+		end
+	end
+	if #live < Alerts.MAX and #waiting == 0 then
+		return show(text, o, key, level, 1)
+	end
+	-- no room: it waits its turn (danger first, then warnings, then as they came)
+	local entry = { text = text, opts = o, key = key, level = level, count = 1, queued = true, at = os.clock() }
+	local at = #waiting + 1
+	for i, w in waiting do
+		if RANK[level] < RANK[w.level] then
+			at = i
+			break
+		end
+	end
+	table.insert(waiting, at, entry)
+	while #waiting > Alerts.QUEUE do
+		local drop = nil
+		for i, w in waiting do
+			if RANK[w.level] >= 3 then
+				drop = i
 				break
 			end
 		end
-		close(victim or live[1])
+		table.remove(waiting, drop or #waiting)
 	end
+	Alerts.queued += 1
+	pump()
+	return entry
+end
+
+show = function(text: string, o: any, key: string, level: string, count: number): any
+	local def = Alerts.LEVELS[level]
+	local host = ensure()
 	local color = o.color or def.color
 	local sticky = if o.sticky ~= nil then o.sticky == true else def.sticky == true
 	local W = width()
@@ -346,7 +451,11 @@ function Alerts.push(text: string, opts: any?): any
 	if sticky then
 		cross(f, 14, C.sub)
 	end
-	local card = { frame = f, body = body, countLabel = countLabel, key = key, count = 1, sticky = sticky, hold = o.hold or def.hold or 4, serial = 0, level = level }
+	local card = { frame = f, body = body, countLabel = countLabel, key = key, count = count, sticky = sticky, hold = o.hold or def.hold or 4, serial = 0, level = level }
+	if count > 1 then
+		countLabel.Text = "x" .. tostring(count)
+		countLabel.Visible = true
+	end
 	table.insert(live, card)
 	Alerts.shown += 1
 	f.Activated:Connect(function()
@@ -367,6 +476,11 @@ function Alerts.push(text: string, opts: any?): any
 end
 
 function Alerts.dismiss(key: string)
+	for i = #waiting, 1, -1 do
+		if waiting[i].key == key then
+			table.remove(waiting, i)
+		end
+	end
 	for _, card in table.clone(live) do
 		if card.key == key then
 			close(card)
@@ -376,6 +490,9 @@ end
 
 -- (stickyOnly: just the ones that wait for a tap)
 function Alerts.clear(stickyOnly: boolean?)
+	if not stickyOnly then
+		table.clear(waiting)
+	end
 	for _, card in table.clone(live) do
 		if card.sticky or not stickyOnly then
 			close(card)
@@ -383,8 +500,42 @@ function Alerts.clear(stickyOnly: boolean?)
 	end
 end
 
+-- THE TOP OF THE STACK while you walk the city: `y` screen pixels from the top (client/HudSlots
+-- says where: under the boss's bar and the pills), or nil for the stack's own place.
+function Alerts.setTop(y: number?)
+	local host = stack
+	if not host or not host.Parent then
+		return
+	end
+	local pad = host:FindFirstChildOfClass("UIPadding")
+	if not pad then
+		return
+	end
+	local want = Theme.space.s
+	if y then
+		local inset, scale = 0, 1
+		pcall(function()
+			local g = (host :: Frame):FindFirstAncestorOfClass("ScreenGui")
+			if g and not g.IgnoreGuiInset then
+				inset = game:GetService("GuiService"):GetGuiInset().Y
+			end
+			local sc = (host :: Frame).Parent and ((host :: Frame).Parent :: Instance):FindFirstChildOfClass("UIScale")
+			if sc and sc.Scale > 0 then
+				scale = sc.Scale
+			end
+		end)
+		want = math.max(want, (y - ((host :: Frame).AbsolutePosition.Y + inset)) / scale)
+	end
+	if math.abs(pad.PaddingTop.Offset - want) > 0.5 then
+		pad.PaddingTop = UDim.new(0, math.floor(want + 0.5))
+	end
+end
+
 function Alerts.count(): number
 	return #live
+end
+function Alerts.waiting(): number
+	return #waiting
 end
 
 return Alerts

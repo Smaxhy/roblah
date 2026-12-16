@@ -1305,7 +1305,12 @@ function Stage.enabled(ctx, kind: string?): boolean
 	if s == "off" then
 		return false
 	end
-	if s == "fights" and kind ~= "fight" then
+	if (s == "fights" or s == "short") and kind ~= "fight" then
+		return false
+	end
+	-- (walking the live city or inside a Gate: the life screens are put away, so a scene here
+	-- would hold the camera on a stage nobody can see)
+	if World3D.walking() then
 		return false
 	end
 	return ctx.info ~= nil and ctx.info.avatar ~= nil

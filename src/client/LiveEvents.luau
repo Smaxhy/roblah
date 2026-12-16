@@ -124,7 +124,8 @@ function LiveEvents.init(opts: any?)
 		fx = {}, -- { part, untilT }
 		results = {}, -- { frame, untilT }
 		compact = compact,
-		width = if compact then 214 else 284,
+		-- (a phone: clear of the Gate tracker on the right)
+		width = if compact then math.clamp(screenSize.X - 206, 150, 214) else 284,
 	}
 	local screen = make("ScreenGui", { Name = "LiveEvents", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, gui)
 	st.screen = screen
@@ -352,11 +353,9 @@ local function setEvents(list: { any })
 	end
 	-- (a phone: the column on the left has to stay clear of the touch controls, so the first
 	-- event shows in full and any after it just its name, its time, what to do and how far)
+	LiveEvents.oneCard(nil)
 	if st.compact then
-		local first = math.huge
-		for id in st.cards do
-			first = math.min(first, id)
-		end
+		local first = st.focus or math.huge
 		for id, c in st.cards do
 			c.sub.Visible = false
 			c.mine.Visible = id == first
@@ -470,6 +469,99 @@ function LiveEvents.on(d: any)
 	end
 end
 
+-- ONE CARD AT A TIME. However many events run, one card shows (the one you picked, else the
+-- nearest, else the oldest) with a small "+2 more" under it; tapping that shows the next. One
+-- result shows at a time too. So a busy city never fills the screen.
+function LiveEvents.oneCard(here: Vector3?)
+	if not st then
+		return
+	end
+	local ids = {}
+	for id in st.cards do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local focus = st.focus
+	if focus == nil or not st.cards[focus] then
+		focus = nil
+		local bd = math.huge
+		for _, id in ids do
+			local v = st.cards[id].view
+			local at = v and v3(v.at)
+			local d = if here and at then (at - here).Magnitude else 1e6 + id
+			if d < bd then
+				focus, bd = id, d
+			end
+		end
+		st.focus = focus
+	end
+	local showingResult = #st.results > 0
+	for i, r in st.results do
+		r.frame.Visible = i == 1
+	end
+	for _, id in ids do
+		st.cards[id].frame.Visible = id == focus and not showingResult
+	end
+	local more = #ids - 1 + math.max(0, #st.results - 1) + (if showingResult and #ids > 0 then 1 else 0)
+	local badge = st.more
+	if more <= 0 then
+		if badge then
+			badge.Visible = false
+		end
+		return
+	end
+	if not badge then
+		badge = make("TextButton", {
+			Name = "More", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, BorderSizePixel = 0,
+			Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1e9,
+			FontFace = F.uiBold, TextSize = 12, TextColor3 = C.accentHi, Text = "",
+		}, st.panel)
+		make("UICorner", { CornerRadius = UDim.new(0, 12) }, badge)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, badge)
+		pcall(function()
+			badge.Activated:Connect(function()
+				LiveEvents.nextCard()
+			end)
+		end)
+		st.more = badge
+	end
+	badge.Text = "+" .. tostring(more) .. " more  ›"
+	badge.Visible = true
+end
+function LiveEvents.nextCard()
+	if not st then
+		return
+	end
+	local ids = {}
+	for id in st.cards do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	if #ids == 0 then
+		return
+	end
+	local at = table.find(ids, st.focus) or 0
+	st.focus = ids[at % #ids + 1]
+	LiveEvents.oneCard(nil)
+end
+-- (tests) how many cards and results can be seen
+function LiveEvents.visible(): number
+	local n = 0
+	if st then
+		for _, c in st.cards do
+			if c.frame.Visible then
+				n += 1
+			end
+		end
+		for _, r in st.results do
+			if r.frame.Visible then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 -- take it all down (a new init builds it again)
 function LiveEvents.reset()
 	if not st then
@@ -498,9 +590,12 @@ function LiveEvents.frame()
 	local now = os.clock()
 	local ch = st.character()
 	local walking = ch ~= nil and ch:GetAttribute("HunterLive") == true
-	st.panel.Visible = walking
+	-- (inside a Gate the city's events are put away: the fight has the screen)
+	local inGate = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
+	st.panel.Visible = walking and not inGate
 	local root = ch and (ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart)
 	local here = root and root.Position
+	LiveEvents.oneCard(here)
 	for _, c in st.cards do
 		local v = c.view
 		if v and type(v.left) == "number" then

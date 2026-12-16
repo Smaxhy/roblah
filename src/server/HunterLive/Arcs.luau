@@ -1133,14 +1133,20 @@ function Arcs.install(L: any): any
 		end
 		sw.nextAt = sw.nextAt or (now + SW.first)
 		inv.nextAt = inv.nextAt or (now + IV.first)
-		if busy then
+		if busy or (E.bigFree and not E.bigFree(now)) then
 			return
 		end
 		if now >= sw.nextAt then
 			sw.nextAt = now + 600
+			if E.bigTake then
+				E.bigTake(now, "saltwind")
+			end
 			sw.call()
 		elseif now >= inv.nextAt then
 			inv.nextAt = now + 600
+			if E.bigTake then
+				E.bigTake(now, "invasion")
+			end
 			inv.start()
 		end
 	end

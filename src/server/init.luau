@@ -1325,7 +1325,7 @@ startHunterRecord(data)
 			data.settings.effects = payload.value
 		elseif payload.key == "intro" and (payload.value == "full" or payload.value == "short" or payload.value == "off") then
 			data.settings.intro = payload.value
-		elseif payload.key == "cutscenes" and (payload.value == "full" or payload.value == "fights" or payload.value == "off") then
+		elseif payload.key == "cutscenes" and (payload.value == "full" or payload.value == "short" or payload.value == "fights" or payload.value == "off") then
 			-- (v0.14) the 3D cutscenes: all of them, fights only, or none
 			data.settings.cutscenes = payload.value
 		elseif payload.key == "cineLength" and (payload.value == "full" or payload.value == "short") then

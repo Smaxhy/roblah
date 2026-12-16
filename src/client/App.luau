@@ -63,6 +63,17 @@ local function cineOn(c: any): boolean
 end
 local Fx3D = require(UI:WaitForChild("Fx3D"))
 local World3D = require(UI:WaitForChild("World3D"))
+-- (walking the live city, or inside a Gate: the life screens are put away, so none of their
+-- scenes may play there. They used to: going into a Gate from a card played the card's fight
+-- film on a hidden screen, with the camera held on its stage, before the dungeon was shown.)
+local function inLiveCity(): boolean
+	local ok, on = pcall(function()
+		local m = script.Parent:FindFirstChild("HunterLive")
+		return m ~= nil and Theme.isHunter() and (require(m) :: any).walking == true
+	end)
+	return ok and on == true
+end
+World3D.walkingHook = inLiveCity
 local Tip = require(UI:WaitForChild("Tip"))
 local Emblem = require(UI:WaitForChild("Emblem"))
 local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
@@ -1379,7 +1390,8 @@ function App.start()
 			state.crew = res.crew or nil
 			hud:setCrewAge(state.crew and state.crew.age)
 		end
-		if res.clash then
+		local live = res.dungeon == true or inLiveCity()
+		if res.clash and not live then
 			playClash(res.clash)
 		end
 		if res.codexNew then
@@ -1413,7 +1425,7 @@ function App.start()
 			hud:appendEntries(res.entries)
 			celebrate(res.entries)
 		end
-		if res.entries and not res.skipCards then
+		if res.entries and not res.skipCards and not live then
 			for _, e in res.entries do
 				if e.kind == "chapter" or e.kind == "intervallo" then
 					state.cinema = true

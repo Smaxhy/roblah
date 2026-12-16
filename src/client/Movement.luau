@@ -137,6 +137,14 @@ function Movement.start(opts: any?)
 
 	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 42, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	local function toast(text: string, color: Color3?)
+		-- (one notice stack for the whole game: UI/Alerts. This label is only the fallback.)
+		local sent = pcall(function()
+			local A = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts")) :: any
+			A.push(text, { level = A.level(color), key = "move|" .. text })
+		end)
+		if sent then
+			return
+		end
 		local old = gui:FindFirstChild("MoveToast")
 		if old then
 			old:Destroy()
@@ -185,13 +193,33 @@ function Movement.start(opts: any?)
 	make("UICorner", { CornerRadius = UDim.new(0, 17) }, pill)
 	make("UIStroke", { Color = Color3.fromRGB(255, 208, 100), Thickness = 1.5, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, pill)
+	-- (inside a Gate, a trial's too, it is put away: it sat over the boss's and the target's bar)
+	local function inGate(): boolean
+		local ch = player.Character
+		return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
+	end
 	local function paintPill()
 		local ready = type(ladder) == "table" and ladder.ready == true
-		pill.Visible = ready
+		pill.Visible = ready and not inGate()
 		if ready then
-			pill.Text = "UPGRADE  ·  " .. tostring(ladder.nextMark or "")
+			-- (a phone's row of pills is short: client/HudSlots)
+			local short = false
+			pcall(function()
+				short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
+			end)
+			pill.Text = (if short then "UP  ·  " else "UPGRADE  ·  ") .. tostring(ladder.nextMark or "")
+			pill.TextSize = if short then 13 else 15
 		end
 	end
+	Movement.paintPill = paintPill
+	task.spawn(function()
+		while gui.Parent do
+			task.wait(0.4)
+			if pill.Visible ~= (type(ladder) == "table" and ladder.ready == true and not inGate()) then
+				paintPill()
+			end
+		end
+	end)
 	local Panel: any = nil
 	local function openPanel()
 		if not Panel then

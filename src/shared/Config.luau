@@ -525,7 +525,8 @@ return {
 		events = {
 			enabled = true,
 			first = 180, -- the first event, after someone walks into the city
-			every = { 240, 420 }, -- between events (shorter the more Hunters are walking)
+			every = { 540, 900 }, -- between events (shorter the more Hunters are walking)
+			gap = 240, -- never two big things (an event, a world boss, a Big Hunt, an arc) starting within this of each other
 			breaks = { waves = { 3, 3, 4, 4, 5, 6 }, waveEvery = 28, escalateAfter = 50, maxSeconds = 300 },
 			worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 600 },
 			storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100 },

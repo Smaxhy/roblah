@@ -720,9 +720,15 @@ function Hunts.install(L: any): any
 						busy = true
 					end
 				end
+				if not busy and E.bigFree and not E.bigFree(now) then
+					busy = true -- (something big began a moment ago: the hunt waits its turn)
+				end
 				if busy then
 					H.nextAt = now + 120
 				else
+					if E.bigTake then
+						E.bigTake(now, "bigHunt")
+					end
 					H.post()
 				end
 			end
