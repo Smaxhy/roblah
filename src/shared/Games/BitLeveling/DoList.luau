@@ -33,6 +33,42 @@ DoList.emblems = { grow = "stat.strength", hunter = "misc.fight", life = "tab.pe
 -- Fighter at 30 has six or seven open, and the tab stays short (Engine/View)
 DoList.caps = { learn = 2 }
 
+-- THE WHOLE LIST STAYS SHORT: at most this many (the shop aside). A Hunter at university and
+-- at the academy in the same years would see 26; past the limit the least needed are left off
+-- for that year, in this order (the first here is the first to go), ones that can't be done
+-- right now before ones that can. Nothing else is ever left off.
+DoList.max = 24
+DoList.trimOrder = {
+	"bl_watch_news", "bl_gate_drill", "odd_jobs", "ac_sleep", "reflect", "double_shift", "risky_job",
+	"bl_found_guild", "mingle", "drills", "ac_lectures", "ac_academy_class", "bl_part_time", "study",
+}
+-- entries = { { id, enabled, shop? } } as listed; returns the ids left off: { [id] = true }
+function DoList.trim(entries: { any }, max: number?, order: { string }?): { [string]: boolean }
+	local cap = max or DoList.max
+	local out: { [string]: boolean } = {}
+	local n = 0
+	local byId: { [string]: any } = {}
+	for _, e in entries do
+		if not e.shop then
+			n += 1
+			byId[e.id] = e
+		end
+	end
+	if n <= cap then
+		return out
+	end
+	for pass = 1, 2 do
+		for _, id in order or DoList.trimOrder do
+			local e = byId[id]
+			if n > cap and e and not out[id] and (pass == 2 or not e.enabled) then
+				out[id] = true
+				n -= 1
+			end
+		end
+	end
+	return out
+end
+
 -- id -> heading, or { heading, from, to } for one listed only between two ages
 DoList.keep = {
 	-- grow

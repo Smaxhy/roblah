@@ -38,6 +38,11 @@ local function check(ok, msg, detail)
 	end
 end
 
+-- (in the game Vector3 is always there: the data modules that hold directions, such as
+-- Hunter/WeaponGrips' carry slots, must be loaded with it, or the live server further down is
+-- handed plain tables where it asks for vectors, and nobody can walk out into the city)
+Loader.globals.Vector3 = roblox.Vector3
+Loader.globals.CFrame = roblox.CFrame
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local Abilities = Loader.require(shared.Hunter.Abilities)
 local Skills = Loader.require(shared.Games.BitLeveling.Skills)
@@ -1432,10 +1437,25 @@ do
 		end },
 		InsertService = {},
 		TextService = {},
+		-- (the owner's Studio code: a tween on an enchanted boss's aura, GUIDs for the Gates'
+		-- licences, the clock read from the global `workspace`)
+		TweenService = { Create = function()
+			return { Play = function() end, Cancel = function() end, Completed = signal }
+		end },
+		HttpService = { GenerateGUID = function()
+			return "guid-" .. tostring(math.random(1, 1e9))
+		end },
 		Workspace = serviceProxy(wsReal, { Raycast = function()
 			return nil
+		end, GetServerTimeNow = function()
+			return fakeNow
+		end, GetPartBoundsInRadius = function()
+			return {}
+		end, GetPartBoundsInBox = function()
+			return {}
 		end }),
 	}
+	Loader.globals.workspace = services.Workspace
 	Loader.globals.game.GetService = function(_, name)
 		return services[name] or {}
 	end
@@ -1463,7 +1483,9 @@ do
 		alive = true, form = "hunter_s", age = 30, year = 10, flags = {}, traits = all, gear = {},
 		stats = { strength = 260, agility = 260, intelligence = 300, vitality = 300, willpower = 260, charisma = 60, luck = 12 },
 	}
-	local session = { openingFinished = true, profile = { Data = { life = life } } }
+	-- (the owner's Studio rule: a move also waits for a Hunter Level, 16 for the highest. This
+	-- Hunter has every skill, so it stands at Hunter Level 20 on its record)
+	local session = { openingFinished = true, profile = { Data = { life = life, hlProg = { xp = Loader.require(shared.Hunter.Progression).totalFor(20) } } } }
 	local S = {
 		Content = pack, sim = sim, Engine = Engine, Config = Config, handlers = {},
 		sessions = { [serverPlayer] = session },

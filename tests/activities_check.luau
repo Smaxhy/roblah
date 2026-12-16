@@ -522,6 +522,8 @@ do
 	end
 	local avail: { [number]: { number } } = {}
 	local listedMax = 0
+	local listedRaw = 0 -- (before the list's limit)
+	local trimmed: { [string]: number } = {}
 	local done: { [string]: number } = {}
 	local errors, range = {}, {}
 	local stuck: { string } = {}
@@ -560,6 +562,7 @@ do
 				if life.age >= 12 and life.age <= 70 and not life.pending then
 					-- (what it LISTS: pack.doList keeps the tab short; the rest stay in the content)
 					local n2, shownN = 0, 0
+					local shownList = {}
 					-- (a capped set, the class skills, lists at most its cap: Engine/View)
 					local caps = pack.activityCategories.doCaps or {}
 					local capN: { [string]: number } = {}
@@ -572,8 +575,24 @@ do
 						end
 						if v and listed and not act.shop and not act.market then
 							shownN += 1
+							table.insert(shownList, { id = act.id, enabled = en })
 							if en and not isSkill(act) then
 								n2 += 1
+							end
+						end
+					end
+					-- (the whole list's limit: Games/BitLeveling/DoList.trim leaves the least needed
+					-- off, ones that can't be done now first)
+					listedRaw = math.max(listedRaw, shownN)
+					if pack.activityCategories.doTrim then
+						local off = pack.activityCategories.doTrim(shownList)
+						for id in off do
+							shownN -= 1
+							trimmed[id] = (trimmed[id] or 0) + 1
+						end
+						for _, e in shownList do
+							if off[e.id] and e.enabled and not isSkill({ id = e.id }) then
+								n2 -= 1
 							end
 						end
 					end
@@ -710,9 +729,32 @@ do
 	check(#range == 0, "the stats stay in their range", table.concat(range, " | ", 1, math.min(#range, 6)))
 	check(#stuck == 0, "every life ages a year when its year is spent (no fight left open)", table.concat(stuck, " | "))
 	check(#low == 0, string.format("from 12 to 70 a typical life always has 5 or more things to do (the leanest year: %.0f)", worst), table.concat(low, ", "))
-	-- (the longest year depends on which lives the dice deal: it was 24 on the nose before the
-	-- Association's levy and cards changed what those lives do, and 26 after; no activity was added)
-	check(listedMax <= 26, string.format("and the DO tab stays short: at most 26 listed in any year (the longest: %d)", listedMax))
+	-- (a Hunter at university and the academy at once would see 26: the list's limit leaves
+	-- the least needed off for that year, Games/BitLeveling/DoList.trim)
+	local offNames = {}
+	for id, n in trimmed do
+		table.insert(offNames, id .. " x" .. n)
+	end
+	table.sort(offNames)
+	check(listedMax <= 24, string.format("and the DO tab stays short: at most 24 listed in any year (the longest: %d; %d before the limit; left off: %s)", listedMax, listedRaw, if #offNames > 0 then table.concat(offNames, ", ") else "nothing"))
+	do
+		-- the limit itself: what can't be done goes first, in the list's order, and only what it names
+		local DoList = Loader.require(root.Games.BitLeveling.DoList)
+		local e = {}
+		for i = 1, 26 do
+			table.insert(e, { id = "x" .. i, enabled = true })
+		end
+		e[3].id, e[9].id, e[20].id = "risky_job", "bl_watch_news", "ac_sleep"
+		e[20].enabled = false
+		local off = DoList.trim(e)
+		check(off.ac_sleep and off.bl_watch_news and not off.risky_job and DoList.max == 24, "past 24 the least needed are left off: one that can't be done now first, then the first on the list's order")
+		table.insert(e, { id = "shop", enabled = true, shop = true })
+		local n = 0
+		for _ in DoList.trim(e) do
+			n += 1
+		end
+		check(n == 2 and next(DoList.trim({ e[1], e[2] })) == nil, "the shop isn't counted, and a short list loses nothing")
+	end
 	check(grand >= LIVES // 2, "most lives meet a grandparent")
 end
 

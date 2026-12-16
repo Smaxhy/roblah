@@ -481,6 +481,25 @@ function View.view(self: any, life: any): any
 			})
 		end
 	end
+	-- (pack.doList trim) the whole list stays short: past the game's limit the least needed
+	-- are left off for this year
+	local doTrim = pack.activityCategories and pack.activityCategories.doTrim
+	if doTrim then
+		local entries = {}
+		for _, a in v.activities do
+			table.insert(entries, { id = a.id, enabled = a.enabled, shop = a.shop or a.market ~= nil })
+		end
+		local off = doTrim(entries)
+		if next(off) ~= nil then
+			local kept = {}
+			for _, a in v.activities do
+				if not off[a.id] then
+					table.insert(kept, a)
+				end
+			end
+			v.activities = kept
+		end
+	end
 	v.careers = {}
 	for _, id in pack.careers.order do
 		local def = pack.careers[id]

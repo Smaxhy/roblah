@@ -247,6 +247,8 @@ function Base.build(spec: any, folder: Instance?): any
 		local groups = spec.doList.groups
 		pack.activityCategories.doOrder = groups.order
 		pack.activityCategories.doCaps = spec.doList.caps
+		-- (the whole list's limit: what is left off past it, least needed first)
+		pack.activityCategories.doTrim = spec.doList.trim
 		for _, g in groups.order do
 			pack.activityCategories[g] = groups[g]
 		end

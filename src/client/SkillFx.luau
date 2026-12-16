@@ -3973,6 +3973,30 @@ function SkillFx.cast(d: any)
 	end
 end
 
+-- ── signatures with no drawing of their own yet (the owner's Studio moves in Hunter/Abilities:
+-- Solar Thread, Winter Fan, Relay Flare, Glass Comet, Tidal Lock, Sunken Spire, Static Fault,
+-- Cinder Orbit, Astral Drill, Glacial Reign, Thunder Vault, Solar Collapse and the rest) ──
+-- A PLACEHOLDER signature for each: its own shape in its own element (the recipe's layers come
+-- on top, as for every move), with a flash and a burst of its colour where it lands. The look
+-- is ChatGPT's to make better (write E.<id> above and this steps aside); the move's numbers
+-- and timing are not touched here.
+SkillFx.PLACEHOLDER = {} :: { [string]: boolean }
+for _, ab in Abilities.list do
+	local id = ab.fx
+	if ab.sig and type(id) == "string" and E[id] == nil and SHAPES[ab.shape] ~= nil then
+		local shape = ab.shape
+		SkillFx.PLACEHOLDER[id] = true
+		E[id] = function(d, I)
+			SHAPES[shape](d, I)
+			local at = I.to or I.at
+			if at then
+				flash(at, I.pal.glow, 8, 0.4)
+				burst(at, { color = I.pal.core, size = 0.8, life = { 0.3, 0.7 }, speed = { 5, 12 } }, 16)
+			end
+		end
+	end
+end
+
 -- ── playing them ──
 -- does a move have an effect (its own, or its shape's)
 function SkillFx.has(id: string): boolean
