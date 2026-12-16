@@ -65,7 +65,7 @@ HW.DEFAULT = {
 		normal = {
 			name = "Normal World",
 			localGates = 6, -- Gates a typical city sees in a year (the notable ones are simulated)
-			rankWeights = { 44, 27, 16, 8, 4, 1 },
+			rankWeights = { 46, 29, 16.5, 6, 2, 0.5 },
 			cityShare = 0.1, -- share of Gates that open in populated places
 			discovery = 1, -- how long remote Gates go unseen (x)
 			responseDays = { 0, 2 },
@@ -90,7 +90,7 @@ HW.DEFAULT = {
 		crisis = {
 			name = "High-Danger World",
 			localGates = 10,
-			rankWeights = { 34, 26, 19, 12, 6.5, 2.5 },
+			rankWeights = { 40, 28, 18.5, 9, 3.5, 1 },
 			cityShare = 0.24,
 			discovery = 1.5,
 			responseDays = { 0.4, 2.4 },
@@ -294,17 +294,45 @@ local function pickWeighted(st: any, map: any): string?
 	return if i then ids[i] else nil
 end
 
+-- THE LIVE CITY'S GATE RANKS (the owner: "too many high rank gates open"): the mode's mix with
+-- no era lean, fitted a little to the Hunters on the server. A Gate more than one rank over
+-- the strongest Hunter walking is four times rarer, one more than two over ten times rarer
+-- (nobody could clear it); when the strongest is B-rank or higher, B and up open a little more
+-- often. With nobody about, the mode's own mix. Returns six weights, E to S.
+function HW.liveRankWeights(mode: any, playerRanks: { number }?): { number }
+	local w = table.clone(mode.rankWeights)
+	local top = 0
+	for _, r in playerRanks or {} do
+		top = math.max(top, math.clamp(math.floor(tonumber(r) or 0), 0, 6))
+	end
+	if top <= 0 then
+		return w
+	end
+	for i = 1, #w do
+		if i > top + 2 then
+			w[i] *= 0.1
+		elseif i > top + 1 then
+			w[i] *= 0.25
+		elseif top >= 4 and i >= 4 then
+			w[i] *= 1.5
+		end
+	end
+	return w
+end
+
 -- ── stage 1: a Gate appears ────────────────────────────────────────────────
 -- ctx = { cfg, mode, year, district (def), districtId, country (def), rankBias, cityBias, kind }
 function HW.spawn(st: any, ctx: any): any
 	local cfg, mode = ctx.cfg, ctx.mode
 	local era = eraOf(cfg, ctx.year or 0)
 	-- rank: the mode's weights, leaned higher by the era (the story escalates)
-	local w = table.clone(mode.rankWeights)
-	local high = (era.high or 0) * (mode.eraBias or 1)
-	w[4] += high * 0.5
-	w[5] += high * 0.3
-	w[6] += high * 0.2
+	-- (ctx.rankWeights: the live city's own mix, already fitted to who is on the server)
+	local w = table.clone(ctx.rankWeights or mode.rankWeights)
+	local high = if ctx.rankWeights then 0 else (era.high or 0) * (mode.eraBias or 1)
+	local lean = cfg.eraRank or { 0.5, 0.3, 0.2 }
+	w[4] += high * lean[1]
+	w[5] += high * lean[2]
+	w[6] += high * lean[3]
 	if ctx.minRank then
 		for i = 1, ctx.minRank - 1 do
 			w[i] = 0

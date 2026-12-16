@@ -1116,6 +1116,9 @@ local spec = {
 			},
 			-- how busy the Gates are as the story goes on (ORIGINAL numbers on canon's arc:
 			-- the first years, the long middle, the story's escalation, the war)
+			-- (the owner: "too many high rank gates open") what an era's lean adds to B, A and
+			-- S: the story still escalates, but most Gates stay E to C
+			eraRank = { 0.3, 0.1, 0.04 },
 			eras = {
 				{ from = 0, mult = 0.55, high = 0 },
 				{ from = 1, mult = 0.8, high = 0 },
