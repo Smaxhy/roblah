@@ -897,11 +897,23 @@ function HunterLive.start(opts: any?)
                     game:GetService("Debris"):AddItem(shaft,duration)
                 end
             else
+            -- (mage beams) the beam of this weapon: its family's pattern at its rank, in its
+            -- element's (or enchant's) colours (Hunter/MageBeams, client/MageBeamFx)
+            local beamParts=0
+            pcall(function()
+                local MageBeamFx=require(script.Parent:WaitForChild("MageBeamFx"))
+                local shooter=Players:GetPlayerByUserId(d.player)
+                local spec=MageBeamFx.forCharacter(shooter and shooter.Character,d)
+                tint=Color3.fromRGB(spec.color[1],spec.color[2],spec.color[3])
+                beamParts=MageBeamFx.draw(fxRoot,a,b,spec,SkillFx.QUALITY)
+            end)
+            if beamParts==0 then
             for i=1,2 do
                 local width=if i==1 then size else size*3.2
                 local ray=fxPart({Name="SpellTrace",Size=Vector3.new(width,width,length),CFrame=CFrame.lookAt((a+b)*.5,b),Color=if i==1 then Color3.new(1,1,1) else tint,Transparency=if i==1 then .12 else .72,Material=Enum.Material.Neon},fxRoot)
                 game:GetService("Debris"):AddItem(ray,.27)
                 game:GetService("TweenService"):Create(ray,TweenInfo.new(.21),{Transparency=1,Size=Vector3.new(.02,.02,length)}):Play()
+            end
             end
             end
             if d.player==player.UserId and WorldSfx then

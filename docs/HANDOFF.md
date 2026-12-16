@@ -1275,3 +1275,11 @@ drawn as crystal). Bigger by tier, upgraded form, Unbound and for an ultimate.
 - `lune run tests/move_forms_check` casts every move (3.5 minutes; `... 300` for a sample).
 - `lune run tools/vfx/forms_sheet.luau --only && python3 tools/vfx/render_fx.py forms` draws a
   contact sheet (`tools/vfx/shots/forms_sheet.png`).
+
+### Mage beams by family, rank and element (`Hunter/MageBeams.luau`, `client/MageBeamFx.luau`)
+
+A caster weapon's M1 (fx `rangedShot`) is drawn from a data table: each of the 30 caster families
+has three patterns (E-D, C-B, A-S rank) out of straight, helix, forked, pulsed, lance, ribbon,
+orbs, rings, glyphs, braid, its own head (what leaves the weapon) and strand count. Rank makes it
+thicker with more layers and pieces. The element (or the enchant's colour) gives the colour, the
+sheath's material and an accent. `lune run tests/mage_beams_check`.
