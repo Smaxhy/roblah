@@ -77,7 +77,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 			end
 		end
 	end
-	check(lv and lv.progress and lv.progress.of == #h.gates and lv.top and #lv.top >= 2, "the live-events HUD shows the shared goal and the ranking")
+	check(lv and lv.progress and lv.progress.need == #h.gates and lv.top and #lv.top >= 2, "the live-events HUD shows the shared goal and the ranking")
 
 	print("3. the shared goal")
 	-- Ari is E-rank: the roster would never take them into a B-rank Gate; the hunt's list does

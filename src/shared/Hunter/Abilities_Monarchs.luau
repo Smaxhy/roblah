@@ -236,4 +236,90 @@ reign("choirwarden", {
 	{ "hymn_of_return", "Hymn of Return", "G", "cleanse", "A song that brings everyone back to their feet.", { radius = 50, revive = true, healMul = 1.5 } },
 })
 
+-- ══ TWO MORE FOR EVERY MONARCH ═══════════════════════════════════════════════
+-- (the owner: "sub class skill trees and much more") the SSS+ upgrade gives ten moves now.
+local function also(subId: string, rows: { any })
+	local s = Sub.byId[subId]
+	assert(s and s.monarch, "no subclass Monarch " .. subId)
+	local out = {}
+	for _, r in rows do
+		local ex = table.clone(r[6] or {})
+		ex.upTier = 3
+		table.insert(out, { "mo_" .. s.monarch.id .. "_" .. r[1], r[2], r[3], 6, r[4], r[5], ex })
+	end
+	table.insert(sets, { base = { class = s.class, group = "asc_" .. s.monarch.id, subclass = subId, subName = s.name, ascendant = s.monarch.id, element = s.element }, rows = out })
+end
+also("blade_master", {
+	{ "crowned_parry", "Crowned Parry", "T", "ward", "No blade may touch its Monarch.", { duration = 9, guardMul = 1.35 } },
+	{ "falling_crescents", "Falling Crescents", "Q", "barrage", "Twelve crescents of light, each finding its own foe.", { count = 12, power = 1.3 } },
+})
+also("iron_breaker", {
+	{ "unbending_hide", "Unbending Hide", "T", "ward", "Struck steel does not bend. Neither do you.", { duration = 9, guardMul = 1.4 } },
+	{ "anvil_chorus", "Anvil Chorus", "R", "shockwave", "Three stamps, three rings of force, each wider.", { radius = 26, stun = 1, power = 1.35 } },
+})
+also("wildheart", {
+	{ "roaring_hide", "Roaring Hide", "T", "haste", "The wild runs in your legs. Nothing keeps up.", { duration = 10, guards = true } },
+	{ "tooth_and_storm", "Claw and Storm", "Q", "strike", "Fourteen tearing blows in a blur.", { hits = 14, power = 1.3 } },
+})
+also("arcanist", {
+	{ "closed_book", "The Closed Book", "T", "dome", "Shut the book. Nothing written outside it can reach your team.", { duration = 9, guardMul = 1.35 } },
+	{ "falling_script", "Falling Script", "Q", "barrage", "Sixteen lines of script fall as beams.", { count = 16, power = 1.25 } },
+})
+also("tempest_weaver", {
+	{ "ninth_cloak", "The Ninth Cloak", "T", "ward", "The ninth storm wraps round you.", { duration = 9, guardMul = 1.35 } },
+	{ "storm_road", "The Storm Road", "E", "dash", "Ride a bolt the whole length of the street.", { range = 60, width = 8, stun = 0.8, power = 1.3 } },
+})
+also("emberwright", {
+	{ "furnace_door", "The Furnace Door", "T", "dome", "A door of white heat shuts in front of your team.", { duration = 9, guardMul = 1.3 } },
+	{ "crimson_rain", "Crimson Rain", "R", "rain", "Fire falls like rain and keeps burning.", { radius = 22, burn = 0.12, power = 1.35 } },
+})
+also("phantom", {
+	{ "silent_cloak", "The Silent Cloak", "T", "haste", "Unseen, unheard, untouched.", { duration = 10, guards = true } },
+	{ "curtain_fall", "Curtain Fall", "R", "nova", "The veil drops on everything near you at once.", { radius = 22, stun = 1.2, power = 1.35 } },
+})
+also("venom_dancer", {
+	{ "thousand_cures", "A Thousand Cures", "T", "renew", "For every venom you carry its cure. Your team mends.", { radius = 26, duration = 9 } },
+	{ "wilting_line", "The Wilting Line", "Q", "piercer", "A dart that wilts everything it passes.", { power = 1.5, burn = 0.12 } },
+})
+also("rimeblade", {
+	{ "pale_mantle", "The Pale Mantle", "T", "ward", "Winter itself is your coat.", { duration = 9, guardMul = 1.35 } },
+	{ "glass_street", "The Glass Street", "E", "dash", "The whole street turns to ice under your feet as you pass.", { range = 60, width = 9, slow = 0.5, slowFor = 3, power = 1.3 } },
+})
+also("sentinel", {
+	{ "throne_guard", "Throne Guard", "T", "dome", "Cliffs rise round your team and stand.", { radius = 30, duration = 10, guardMul = 1.4 } },
+	{ "mountain_road", "The Mountain Road", "E", "wave", "A ridge of rock runs down the street and throws them aside.", { range = 70, width = 10, knock = 60, power = 1.3 } },
+})
+also("bulwark", {
+	{ "bastion_oath", "Bastion Oath", "T", "aura", "While you stand, your whole team hits far harder.", { allies = true, radius = 40, duration = 14, buffMul = 1.3 } },
+	{ "gate_breaker", "Gate of Morning", "R", "wall", "A gate of light shuts across the street and burns what touches it.", { radius = 20, duration = 10, power = 1.3 } },
+})
+also("tidewall", {
+	{ "deep_calm", "The Deep Calm", "T", "renew", "Still water, far down. Your team mends for a long time.", { radius = 30, duration = 12 } },
+	{ "undersea_pull", "The Undersea Pull", "R", "implode", "The tide drags a whole crowd to one spot.", { radius = 24, power = 1.4, stun = 1 } },
+})
+also("marksman", {
+	{ "far_sight", "Far Sight", "T", "aura", "You see every weak spot in the district.", { duration = 14, buffMul = 1.4 } },
+	{ "horizon_fan", "Fan of the Horizon", "R", "barrage", "Eighteen arrows from past the edge of sight.", { count = 18, power = 1.25, range = 110 } },
+})
+also("pathfinder", {
+	{ "open_sky", "The Open Sky", "T", "haste", "The wind lifts you. Nothing on the ground is as fast.", { duration = 12, guards = true } },
+	{ "falling_wind", "The Falling Wind", "R", "eruption", "The wind drops, then throws everything into the air.", { radius = 20, power = 1.35 } },
+})
+also("beastcaller", {
+	{ "marching_wall", "The Marching Wall", "T", "dome", "A line of mana knights locks shields round your team.", { radius = 28, duration = 10, guardMul = 1.35 } },
+	{ "vanguard_riders", "Vanguard Riders", "E", "wave", "Riders of mana charge the whole street.", { range = 70, width = 10, knock = 50, power = 1.3 } },
+})
+also("lifebinder", {
+	{ "evergreen_heart", "Evergreen Heart", "T", "dome", "Leaves of light cover your team and mend them.", { radius = 28, duration = 10, heals = true, healMul = 0.5 } },
+	{ "briar_sea", "Sea of Briars", "R", "field", "Briars of mana fill the area and hold what walks in.", { radius = 24, duration = 8, slow = 0.5, slowFor = 2, power = 1.3 } },
+})
+also("exorcist", {
+	{ "morning_veil", "The Morning Veil", "T", "dome", "A veil of first light. Blows fade in it.", { radius = 28, duration = 10, guardMul = 1.35 } },
+	{ "lances_of_day", "Lances of Day", "Q", "barrage", "Fourteen lances of daylight.", { count = 14, power = 1.3 } },
+})
+also("choirwarden", {
+	{ "held_chord", "The Held Chord", "T", "dome", "One chord, held. Nothing gets through the sound.", { radius = 28, duration = 10, guardMul = 1.35 } },
+	{ "ringing_street", "The Ringing Street", "R", "storm", "The street itself rings, and monsters shake apart.", { radius = 24, stun = 0.4, power = 1.35 } },
+})
+
 return { groups = groups, sets = sets }

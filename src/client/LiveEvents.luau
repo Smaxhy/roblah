@@ -43,6 +43,10 @@ LiveEvents.KINDS = {
 	crystalRain = { word = "MANA SURGE", color = Color3.fromRGB(120, 200, 255) },
 	redAlarm = { word = "RED GATE ALARM", color = Color3.fromRGB(255, 40, 40) },
 	patrol = { word = "HUNTER'S PATROL", color = Color3.fromRGB(237, 196, 114) },
+	-- (Hunter work: server/HunterLive/Hunts and Arcs)
+	bigHunt = { word = "BIG HUNT", color = Color3.fromRGB(255, 120, 96) },
+	saltwind = { word = "ISLAND RAID", color = Color3.fromRGB(129, 233, 225) },
+	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
 }
 local SHELTER = Color3.fromRGB(104, 222, 150)
 local WHITE = Color3.new(1, 1, 1)
