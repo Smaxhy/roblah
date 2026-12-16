@@ -17,6 +17,7 @@
 		GuildWar.onPush(parent, call, payload, toast)
 ]]
 
+local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
 local GuildWar = {}
 
 local ink = Color3.fromRGB(18, 25, 39)
@@ -229,7 +230,7 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 			local o = payload.over
 			local bits = { o.line or "The war is over." }
 			if o.money and o.money ~= 0 then
-				table.insert(bits, string.format("%s%d million won", if o.money > 0 then "+" else "", o.money))
+				table.insert(bits, (if o.money > 0 then "+" else "-") .. Money.say(math.abs(o.money)))
 			end
 			if o.gateRights then
 				table.insert(bits, "Gate rights in their district this season")

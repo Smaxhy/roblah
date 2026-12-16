@@ -291,7 +291,7 @@ function W.canExam(work: any, exam: any, money: number): (boolean, string?)
 		return false, string.format("Needs %d reputation (you have %d). Do missions first.", exam.rep, work.rep or 0)
 	end
 	if (money or 0) < exam.fee then
-		return false, string.format("The exam fee is %d million won.", exam.fee)
+		return false, "The exam fee is " .. require(script.Parent.Parent.Parent:WaitForChild("Engine"):WaitForChild("Money")).say(exam.fee) .. "."
 	end
 	return true, nil
 end

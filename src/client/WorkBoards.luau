@@ -28,6 +28,8 @@ local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local C, F = Theme.colors, Theme.fonts
 
+-- (money in words: "12 million won", "1.25 billion won")
+local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
 local WorkBoards = {}
 
 local TABS = { "JOBS", "HUNT", "TRAVEL", "FRIENDS", "CRYSTALS" }
@@ -230,7 +232,7 @@ function FILL.JOBS()
 	end
 	label(st.list, string.format("JOBS  (new ones in %d min)", math.ceil((v.refresh or 0) / 60)), 12, C.sub or C.text, 3, true)
 	for i, m in v.missions or {} do
-		local words, side = row(st.list, 3 + i, string.format("%s  ·  %s-rank", tostring(m.name), LETTERS[m.rank] or "?"), string.format("%s\nPays %d million won, +%d reputation.%s", tostring(m.line), m.pay or 0, m.rep or 0, if m.locked then ("  " .. tostring(m.why)) else ""))
+		local words, side = row(st.list, 3 + i, string.format("%s  ·  %s-rank", tostring(m.name), LETTERS[m.rank] or "?"), string.format("%s\nPays %s, +%d reputation.%s", tostring(m.line), Money.say(m.pay or 0), m.rep or 0, if m.locked then ("  " .. tostring(m.why)) else ""))
 		local _ = words
 		if m.done then
 			label(side, "DONE", 12, C.sub or C.text)
@@ -245,7 +247,7 @@ function FILL.JOBS()
 	end
 	label(st.list, "LICENCE EXAMS", 12, C.sub or C.text, 20, true)
 	for i, e in v.exams or {} do
-		local _, side = row(st.list, 20 + i, tostring(e.name), string.format("%s\nFee %d million won. Needs %d reputation.%s", tostring(e.line), e.fee or 0, e.rep or 0, if e.why and not e.held then ("  " .. tostring(e.why)) else ""))
+		local _, side = row(st.list, 20 + i, tostring(e.name), string.format("%s\nFee %s. Needs %d reputation.%s", tostring(e.line), Money.say(e.fee or 0), e.rep or 0, if e.why and not e.held then ("  " .. tostring(e.why)) else ""))
 		if e.held then
 			label(side, "HELD", 12, GREEN)
 		elseif e.ok then
@@ -272,7 +274,7 @@ function FILL.JOBS()
 		end
 	end
 	local h = v.hire or {}
-	local _, side = row(st.list, 40, "HIRE A HUNTER", string.format("An NPC Hunter of your rank fights beside you for a while. %d million won.%s", h.cost or 0, if h.why then ("  " .. tostring(h.why)) else ""))
+	local _, side = row(st.list, 40, "HIRE A HUNTER", string.format("An NPC Hunter of your rank fights beside you for a while. %s.%s", Money.say(h.cost or 0), if h.why then ("  " .. tostring(h.why)) else ""))
 	if h.on then
 		label(side, "WITH YOU", 12, GREEN)
 	elseif h.ok then
@@ -355,7 +357,7 @@ function FILL.TRAVEL()
 			lastCountry = c.countryName
 			label(st.list, string.upper(tostring(c.countryName)), 12, C.sub or C.text, i * 2 + 1, true)
 		end
-		local how = if c.mode == "here" then "You are here." elseif c.mode == "closed" then "Not open yet." elseif (c.fare or 0) > 0 then string.format("Fare: %d million won.", c.fare) else "Free."
+		local how = if c.mode == "here" then "You are here." elseif c.mode == "closed" then "Not open yet." elseif (c.fare or 0) > 0 then string.format("Fare: %s.", Money.say(c.fare)) else "Free."
 		local _, side = row(st.list, i * 2 + 2, tostring(c.name), (if c.line and c.line ~= "" then (tostring(c.line) .. "\n") else "") .. how, if c.special then RED else nil)
 		if c.mode == "local" or c.mode == "place" then
 			button(side, "GO", BLUE, function()

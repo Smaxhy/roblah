@@ -87,7 +87,13 @@ do
 	life.gear = { weapon = plain[36] }
 	local extra = {}
 	sim:giveGear(life, plain[37], extra)
-	check(#life.stash == 36 and table.find(life.stash, plain[36]) ~= nil, "a stash of 35 still takes what you replace (the old cap was 30)", #life.stash)
+	-- (the owner's Studio rule: a new weapon is STORED, and the one in hand stays until you pick
+	-- Equip in the Inventory; chosen there, it swaps and the old one goes to the stash)
+	check(#life.stash == 36 and table.find(life.stash, plain[37]) ~= nil and life.gear.weapon == plain[36], "a stash of 35 still takes a new weapon, and the one in hand stays (the old cap was 30)", #life.stash)
+	sim:giveGear(life, plain[38], extra, true)
+	check(life.gear.weapon == plain[38] and #life.stash == 37 and table.find(life.stash, plain[36]) ~= nil, "a weapon chosen to be equipped swaps in, and what it replaces goes in the stash", #life.stash)
+	table.remove(life.stash, table.find(life.stash, plain[36]) or #life.stash)
+	life.gear.weapon = plain[36]
 	-- the Auction House's own room check agrees (server/AuctionHouse/Items)
 	local serverRoot = Loader.preload(Loader.node("src/server", "Server", nil))
 	local Items = Loader.require(serverRoot.AuctionHouse.Items)
