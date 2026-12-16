@@ -974,6 +974,7 @@ function HunterLive.start(opts: any?)
 			end, d.denied)
 		end
 		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
+		pcall(function() require(script.Parent:FindFirstChild("WorkBoards") :: any).on(d, call) end) -- (Hunter work: client/WorkBoards, the boards and the travel menu)
 		pcall(function() require(script.Parent:FindFirstChild("PlayerFx") :: any).on(d) end) -- (on the Hunters' own bodies: client/PlayerFx, which hands the moves to client/PlayerAnim)
 	end)
 	task.spawn(function()
@@ -3325,6 +3326,10 @@ function HunterLive.start(opts: any?)
 		taxi.Visible = false
 	end)
 	dockButton("TAXI", 6, Color3.fromRGB(250, 214, 90), openTaxi)
+	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
+	dockButton("WORK  /  TRAVEL", 8, Color3.fromRGB(140, 230, 170), function()
+		require(script.Parent:FindFirstChild("WorkBoards") :: any).open(call)
+	end)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	dockButton("MAIN MENU", 9, C.text, function()
 		taxi.Visible = false
