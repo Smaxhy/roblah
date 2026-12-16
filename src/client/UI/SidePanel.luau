@@ -742,7 +742,8 @@ end
 local MORE = {
 	{ head = "This life" },
 
-	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
+	-- (BitLeveling: Gear is in the Hunter hub, client/App's HUNTER HUB; the other packs keep it here)
+	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear", notHunter = true },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
 	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
@@ -775,6 +776,9 @@ function SidePanel:drawMore(body: Instance, slot: string)
 			continue
 		end
 		if item.hunter and not (Theme.isHunter() and self.ctx.actions[item.action]) then
+			continue
+		end
+		if item.notHunter and Theme.isHunter() then
 			continue
 		end
 		local line = item.line
