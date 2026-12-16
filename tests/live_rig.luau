@@ -305,6 +305,7 @@ function LiveRig.boot(opts: any?): any
 	end
 	env.players = players
 	local heartbeat = nil
+	env.extraBeats = {}
 	local function serviceProxy(real: any, extra: any): any
 		local proxy = setmetatable({}, { __index = function(_, k)
 			if extra[k] ~= nil then
@@ -344,7 +345,13 @@ function LiveRig.boot(opts: any?): any
 			return if name == "LifeSim" then shared else nil
 		end }),
 		RunService = { Heartbeat = { Connect = function(_, fn)
-			heartbeat = fn
+			-- (a test that installs more after the live city sets env.holdHeartbeat: what connects
+			-- then runs beside the city's own heartbeat instead of replacing it)
+			if env.holdHeartbeat then
+				table.insert(env.extraBeats, fn)
+			else
+				heartbeat = fn
+			end
 			return { Disconnect = function() end }
 		end }, Stepped = signal, RenderStepped = signal, IsStudio = function()
 			return false
@@ -438,6 +445,9 @@ function LiveRig.boot(opts: any?): any
 			if not ok then
 				table.insert(warnings, "heartbeat failed: " .. tostring(err))
 			end
+		end
+		for _, fn in env.extraBeats do
+			pcall(fn, dt or 0.1)
 		end
 	end
 	function env.advance(seconds: number)

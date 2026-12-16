@@ -1,0 +1,350 @@
+--[[
+	GUILD WARS (BitLeveling): declared, fought, scored, ended, with consequences.
+		lune run tests/guild_war_check
+
+	  1. the rules (Games/BitLeveling/GuildWars, pure): who may declare, points taken by
+	     standing on them, score, the master's moment, the end, peace terms, the outcome on a
+	     life (season score, money, standing, territory and Gate rights, a recruit), the news
+	  2. live (server/HunterLive/GuildWars): a player guild declares on an NPC guild of the
+	     Guild Quarter; the battle starts at its tower forecourt with three points it holds; its
+	     Hunters come in waves with real moves and fight only the guild at war; a guild of one
+	     gets NPC allies; points are taken; the master comes out and falls; the war ends won and
+	     every member's life carries it
+	  3. two player guilds: the other leader must accept; a refusal ends it; accepted, they race
+	     for the points and nobody's hurt by the other side; a surrender ends it
+	Exit code 1 on any failure.
+]]
+
+local process = require("@lune/process")
+local LiveRig = require("./live_rig")
+
+local env = LiveRig.boot({ players = 3 })
+local check, roblox, Loader, S = env.check, env.roblox, env.Loader, env.S
+local shared, server = env.shared, env.server
+local V3 = roblox.Vector3
+local GW = Loader.require(shared.Games.BitLeveling.GuildWars)
+
+-- ── 1. rules ──
+print("1. the rules")
+do
+	local ok1 = GW.canDeclare({ leader = false })
+	local ok2, why2 = GW.canDeclare({ leader = true, atWar = true })
+	local ok3, why3 = GW.canDeclare({ leader = true, members = 1, lastWar = 100, now = 200 })
+	local ok4 = GW.canDeclare({ leader = true, members = 1, now = 200 })
+	check(not ok1 and not ok2 and not ok3 and ok4, "only a leader declares, one war at a time, with a cooldown on the same rival", tostring(why2) .. " / " .. tostring(why3))
+	local rivals = GW.rivalsFor()
+	check(#rivals == 6, "the Guild Quarter's six NPC guilds can be declared on", #rivals)
+	local G = Loader.require(shared.Games.BitLeveling.Guilds)
+	local sky = G.byId.skyforge
+	local war = GW.new({ id = 1, a = { kind = "player", name = "Jade", key = "jade" }, b = { kind = "npc", name = sky.name, key = sky.id, guild = sky }, now = 0 })
+	check(war.state == "live" and #war.points == 3, "a war on an NPC guild starts at once, with three points")
+	-- standing on a point takes it
+	local t = 0
+	for _ = 1, 30 do
+		t += 0.25
+		GW.step(war, { { a = 1, b = 0 }, { a = 0, b = 0 }, { a = 0, b = 0 } }, 0.25)
+	end
+	check(war.points[1].owner == "a", "standing on a point alone takes it")
+	GW.step(war, { { a = 1, b = 1 }, {}, {} }, 5)
+	check(war.points[1].owner == "a", "a contested point doesn't change hands")
+	local s0 = war.score.a
+	GW.step(war, { {}, {}, {} }, 10)
+	check(war.score.a >= s0 + 9.9, "a point held scores every second")
+	GW.score(war, "a", GW.RULES.kill, "kill")
+	check(war.kills.a == 1, "a rival Hunter down scores")
+	check(GW.masterDue(war, GW.RULES.length * 0.6) and not GW.masterDue(GW.new({ id = 2, a = war.a, b = war.b, now = 0 }), 1), "its master comes out once the war turns, not at the start")
+	war.master = "down"
+	local winner, why = GW.ended(war, 50)
+	check(winner == "a" and why == "master", "the master down ends it, won")
+	GW.finish(war, winner, why)
+	local o = GW.outcome(war, "a")
+	check(o.won and o.money > 0 and o.rep > 0 and o.territory == sky.home and o.gateRights == sky.home and o.season >= 100, "a win: money, standing, the season's score, territory and Gate rights in its district")
+	local life = { money = 10, age = 20, gd = { favour = 0 }, log = {} }
+	GW.applyOutcome(life, o)
+	check(life.gw.wins == 1 and life.money > 10 and life.gd.favour > 0 and GW.hasRights(life, sky.home) and #life.log == 1, "onto a life: the record, the money, the standing, the rights, a line in its story")
+	-- losing badly: a member walks
+	local w2 = GW.new({ id = 3, a = war.a, b = war.b, now = 0 })
+	w2.score.b = 200
+	GW.finish(w2, "b", "time")
+	local lost = GW.outcome(w2, "a")
+	check(not lost.won and lost.lost ~= nil and lost.rep < 0, "a heavy loss costs standing, and an NPC Hunter of yours walks")
+	-- peace
+	local w3 = GW.new({ id = 4, a = war.a, b = war.b, now = 0 })
+	w3.score.b = 50
+	local okT, whyT = GW.peace(w3, "truce", "a")
+	check(not okT and whyT ~= nil, "an NPC guild won't take a truce while it's winning", whyT)
+	local okP = GW.peace(w3, "tribute", "a")
+	local paid = GW.outcome(w3, "a")
+	check(okP and w3.state == "over" and paid.money < 0, "tribute ends it, and it costs you")
+	local w4 = GW.new({ id = 5, a = war.a, b = { kind = "player", name = "Ember", key = "ember" }, now = 0 })
+	check(w4.state == "declared", "a war on a player guild waits for its leader to accept")
+	check(string.find(GW.news("declared", w4), "declared war", 1, true) ~= nil and string.find(GW.news("over", war), "beat", 1, true) ~= nil, "the city's news says so")
+end
+
+-- ── 2. live: against an NPC guild ──
+print("2. live: a player guild against an NPC guild")
+local okLive, errLive = env.install()
+check(okLive, "the live server installs", errLive)
+if not okLive then
+	process.exit(1)
+end
+env.flush()
+local Npcs = Loader.require(server.HunterLive.Npcs)
+local HW = env.Engine.HunterWorld
+local function licensed(seed0: number): any
+	for seed = seed0, seed0 + 80 do
+		local l = env.newLife(seed)
+		local n = 0
+		while l.alive and not l.flags.licensed and n < 400 do
+			n += 1
+			if l.pending then
+				local ch = l.pending.choices and l.pending.choices[1]
+				if not pcall(function()
+					env.sim:choose(l, (ch and ch.id) or 1)
+				end) then
+					l.pending = nil
+				end
+			else
+				env.sim:ageUp(l)
+			end
+		end
+		l.pending, l.battle, l.battleWith, l.run = nil, nil, nil, nil
+		if l.alive and l.flags.licensed and HW.playerRank(env.sim, l) >= 1 then
+			return l
+		end
+	end
+	return nil
+end
+local P = env.players
+for i = 1, 3 do
+	local life = licensed(i * 100)
+	if life then
+		env.setLife(i, life)
+	end
+	S.handlers.hwWalk(P[i], env.sessions[i], { on = true })
+	env.advance(0.5)
+end
+local function guild(i: number, op: string, a: any?)
+	env.advance(0.5)
+	local payload = a or {}
+	payload.op = op
+	return S.handlers.hwGuildHome(P[i], env.sessions[i], payload)
+end
+local made = guild(1, "create", { id = 1 })
+check(made and made.ok and made.leader, "player 1 makes a guild (the owner's player guilds)", made and made.error)
+local st0 = S.handlers.gwState(P[1], env.sessions[1])
+check(st0.ok and st0.leader and #st0.rivals == 6 and st0.season and st0.season.name, "the war screen: your guild, its rivals, the season")
+local notLeader = S.handlers.gwDeclare(P[2], env.sessions[2], { rival = "skyforge" })
+check(not notLeader.ok, "someone without a guild can't declare", notLeader.error)
+local dec = S.handlers.gwDeclare(P[1], env.sessions[1], { rival = "morning_star" })
+check(dec.ok and dec.war and dec.war.state == "live", "the leader declares on Morning Star: the battle is on", dec.error)
+local GuildWars = Loader.require(server.HunterLive.GuildWars)
+local war = GuildWars.wars[#GuildWars.wars]
+check(war and war.field ~= nil and war.folder ~= nil, "the field is its tower forecourt, with its three points", war and war.fieldName)
+if not war then
+	process.exit(1)
+end
+local held = 0
+for _, p in war.points do
+	if p.owner == "b" then
+		held += 1
+	end
+end
+check(held == 3, "the NPC guild holds all three at the start")
+check(#war.friends == 3, "a guild of one gets three NPC allies", #war.friends)
+local again = S.handlers.gwDeclare(P[1], env.sessions[1], { rival = "skyforge" })
+check(not again.ok, "one war at a time", again.error)
+-- go there
+local go = S.handlers.gwGo(P[1], env.sessions[1])
+check(go.ok, "the leader goes to the battle", go.error)
+-- the first wave
+env.advance(5)
+check(#war.foes >= 2, string.format("the rival's first wave comes (%d Hunters)", #war.foes))
+local foe = war.foes[1]
+if foe then
+	check(foe.npcHunter and #(foe.def.sp or {}) >= 2, "its Hunters fight with their real moves")
+	check(foe.only("player", P[1]) and not foe.only("player", P[3]), "they fight only the guild at war, nobody else in the street")
+	local life3 = env.lives[3]
+	check(foe.hurtBy(env.lives[1]) and not foe.hurtBy(life3), "and only the guild at war can hurt them")
+end
+local pushed = 0
+for _, e in env.pushed do
+	if e.player == P[1] and type(e.payload) == "table" and e.payload.guildWar then
+		pushed += 1
+	end
+end
+check(pushed >= 1, "the HUD hears the war's score and points")
+-- take a point: stand on it
+local function standOn(i: number, k: number, w: any?)
+	local ch = P[i].Character
+	pcall(function()
+		local h = ch:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.Health = h.MaxHealth -- (kept standing: this checks the points, not the fight)
+		end
+		ch:PivotTo(roblox.CFrame.new((w or war).points[k].at + V3.new(0, 3, 0)))
+	end)
+end
+-- (the defenders cleared off it first)
+for _, m in war.foes do
+	pcall(function()
+		m.hum.Health = 0
+	end)
+end
+env.advance(2)
+local killsBefore = war.kills.a
+check(killsBefore >= 1, "a rival Hunter down scores for you", killsBefore)
+for _ = 1, 50 do
+	standOn(1, 1)
+	for _, m in war.foes do
+		pcall(function()
+			m.hum.Health = 0
+		end)
+	end
+	env.tick(0.25)
+end
+check(war.points[1].owner == "a", "standing on a point takes it from them", war.points[1].owner)
+-- the master
+war.score.a = GW.RULES.target * 0.7
+env.advance(2)
+local masterM = nil
+for _, m in war.foes do
+	if m.warMaster then
+		masterM = m
+	end
+end
+check(war.master == "out" and masterM ~= nil and masterM.boss and masterM.model:GetAttribute("Boss") == true, "its guild master comes out as a boss", masterM and masterM.name)
+if masterM then
+	check(masterM.hum.MaxHealth >= 3 * (war.foes[1] and war.foes[1] ~= masterM and war.foes[1].hum.MaxHealth or 0), "much tougher than its Hunters")
+	masterM.hum.Health = 0
+end
+env.advance(3)
+check(war.state == "over" and war.winner == "a" and war.why == "master", "its master falls: the war is won", tostring(war.winner) .. " " .. tostring(war.why))
+local life1 = env.lives[1]
+check(life1.gw and life1.gw.wins == 1 and life1.gw.territory and life1.gw.rights, "the leader's life carries it: a win, territory, Gate rights")
+do
+	local Gd = Loader.require(shared.Games.BitLeveling.Guilds)
+	local district = life1.gw and life1.gw.rights and next(life1.gw.rights)
+	local okA, acc = pcall(Gd.access, env.sim, life1, { id = 990001, owner = "morning_star", ownerName = "the Morning Star Guild", district = district, readRank = 1, rank = 1 })
+	check(okA and acc.ok and acc.label == "War rights", "the Gate rights are real: its licensed Gates in that district are open to you this season", okA and acc.how or acc)
+end
+local over = nil
+for _, e in env.pushed do
+	if e.player == P[1] and type(e.payload) == "table" and e.payload.over then
+		over = e.payload.over
+	end
+end
+check(over and over.won and type(over.line) == "string", "the screen is told the outcome", over and over.line)
+check(#war.foes == 0 and #war.friends == 0 and war.folder == nil, "the field clears")
+local cool = S.handlers.gwDeclare(P[1], env.sessions[1], { rival = "morning_star" })
+check(not cool.ok, "and the same rival can't be declared on again right away", cool.error)
+
+-- ── 3. two player guilds ──
+print("3. two player guilds")
+local made2 = guild(2, "create", { id = 2 })
+check(made2 and made2.ok, "player 2 makes a guild", made2 and made2.error)
+local dec2 = S.handlers.gwDeclare(P[1], env.sessions[1], { guild = 2 })
+check(dec2.ok and dec2.war.state == "declared", "player 1 declares on player 2's guild: it waits for an answer", dec2.error)
+local offered = false
+for _, e in env.pushed do
+	if e.player == P[2] and type(e.payload) == "table" and e.payload.guildWarOffer then
+		offered = true
+	end
+end
+check(offered, "player 2's leader is asked")
+local refused = S.handlers.gwRespond(P[2], env.sessions[2], { accept = false })
+local w2 = GuildWars.wars[#GuildWars.wars]
+check(refused.ok and w2.state == "over" and w2.why == "refused", "a refusal ends it, nothing happens")
+env.advance(1)
+-- (the cooldown is per pair: a refused war counts as none)
+local dec3 = S.handlers.gwDeclare(P[1], env.sessions[1], { guild = 2 })
+check(dec3.ok, "declared again", dec3.error)
+local acc = S.handlers.gwRespond(P[2], env.sessions[2], { accept = true })
+local w3 = GuildWars.wars[#GuildWars.wars]
+check(acc.ok and w3.state == "live" and #w3.foes == 0, "accepted: the battle is on (no NPCs: a race for the points)")
+local h1 = P[1].Character and P[1].Character:FindFirstChildOfClass("Humanoid")
+local h2 = P[2].Character and P[2].Character:FindFirstChildOfClass("Humanoid")
+local hp1, hp2 = h1 and h1.Health, h2 and h2.Health
+for _ = 1, 40 do
+	standOn(2, 3, w3)
+	env.tick(0.25)
+end
+check(w3.points[3].owner == "b", "the defenders' side takes a point too")
+check(h1 and h2 and h1.Health == hp1 and h2.Health == hp2, "neither side's Hunters are hurt by the other")
+local sur = S.handlers.gwPeace(P[1], env.sessions[1], { term = "surrender" })
+check(sur.ok and w3.state == "over" and w3.winner == "b", "player 1 surrenders: player 2's guild wins", sur.error)
+check(env.lives[2].gw and env.lives[2].gw.wins == 1 and env.lives[1].gw.losses == 1, "both lives carry it")
+
+-- ── 4. a Hunter-killer, fought in the street ──
+print("4. a Hunter-killer, fought for real")
+do
+	local Killers = Loader.require(server.HunterLive.Killers)
+	local Pvp = env.Engine.Pvp
+	local sim = env.sim
+	local function cardWithKiller(): (any, number?)
+		for _, ev in sim.pack.events or {} do
+			for i, ch in ev.choices or {} do
+				if ch.spar and ch.spar.live then
+					return ev, i
+				end
+			end
+		end
+		for id, ev in sim.eventsById do
+			for i, ch in ev.choices or {} do
+				if ch.spar and ch.spar.live then
+					return ev, i
+				end
+			end
+		end
+		return nil, nil
+	end
+	local ev, ci = cardWithKiller()
+	check(ev ~= nil, "a Hunter-killer's card fights for real (spar.live)", ev and ev.id)
+	local player, session = P[3], env.sessions[3]
+	local life = env.lives[3]
+	local function begin(): any
+		life.duel = { npc = true, state = Pvp.startNpc(sim, life, ev.choices[ci].spar, { eventId = ev.id, choice = ci }) }
+		return Killers.start(player, session, life)
+	end
+	if ev then
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.Health = h.MaxHealth
+		end
+		local live = begin()
+		local k = Killers.active[player]
+		check(live ~= nil and k and k.m and life.duel and life.duel.live, "walking the city, the killer appears in front of you", live and live.name)
+		if k then
+			local m = k.m
+			local prank = HW.playerRank(sim, life)
+			check(m.rank == math.min(6, prank + 1) and m.only("player", player) and not m.only("player", P[1]), string.format("a rank above you (%d against your %d), after you alone", m.rank, prank))
+			local Monsters = Loader.require(shared.Hunter.Monsters)
+			check(m.hum.MaxHealth > (Monsters.RANK_HP[m.rank] or 0) * 4, string.format("much tougher than a monster of its rank (%d Health)", m.hum.MaxHealth))
+			local refused = S.handlers.duelAct and S.handlers.duelAct(player, session, { action = "attack" })
+			check(refused == nil or refused.ok == false, "the screen in turns won't fight it for you")
+			m.hum.Health = 0
+			env.advance(2)
+			check(life.duel == nil and Killers.active[player] == nil, "it falls: the card's win lands, the fight is over")
+		end
+		-- lost: a blow that would kill you leaves you on 1 Health, and the card's lose lands
+		local alive0 = life.alive
+		begin()
+		local k2 = Killers.active[player]
+		if k2 and h then
+			local saved = k2.m.onLethal(k2.m, player, h)
+			check(saved and h.Health == 1 and life.duel == nil and life.alive == alive0, "a lethal blow from it leaves you on 1 Health: lost, its mercy card next (no death in the street)")
+		end
+		-- ran away
+		begin()
+		local k3 = Killers.active[player]
+		if k3 then
+			player.Character:PivotTo(roblox.CFrame.new(k3.m.model.PrimaryPart.Position + V3.new(400, 3, 0)))
+			env.advance(1)
+			check(Killers.active[player] == nil and life.duel == nil, "running off counts as a loss")
+		end
+	end
+end
+
+local fails = env.fails()
+print(if fails == 0 then "guild_war_check: guild wars are declared, fought, scored and ended." else string.format("guild_war_check: %d failed", fails))
+process.exit(if fails == 0 then 0 else 1)

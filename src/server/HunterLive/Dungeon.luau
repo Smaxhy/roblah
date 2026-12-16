@@ -392,6 +392,40 @@ function Dungeon.install(L: any)
 			return r:NextInteger(lo, hi)
 		end)
 	end
+	-- THE SOLO SPOTLIGHT (the owner: "if you're having a solo run the game revolves more around
+	-- you"): a walked raid gone into alone, with no party of its own, brings a PARTNER: a Hunter
+	-- of your rank, of the class you'd most want beside you (a healer for most, a tank for a
+	-- healer), with its real moves (server/HunterLive/Allies). Not in a story's or a practice Gate,
+	-- and not for an E-rank (whose first Gates are meant to be faced alone).
+	D.SOLO_PARTNER = true
+	local PARTNERS = { "Ha Yeon-woo", "Jin Bo-ra", "Kwon Si-u", "Nam Gi-eun", "Ro Han-byeol", "Seok Da-in" }
+	local function partnerFor(inst: any): any?
+		local life = inst.hostLife
+		if not (D.SOLO_PARTNER and inst.raid and life and not inst.story and not inst.practice and not inst.noPartner) then
+			return nil
+		end
+		local HW = S.Engine and S.Engine.HunterWorld
+		local okR, rank = pcall(function()
+			return HW.playerRank(S.sim, life)
+		end)
+		rank = if okR and rank then rank else 1
+		if rank < 2 then
+			return nil
+		end
+		local mine = nil
+		for _, c in { "fighter", "tanker", "assassin", "ranger", "mage", "healer" } do
+			if life.flags and life.flags["class_" .. c] then
+				mine = c
+			end
+		end
+		local class = if mine == "healer" then "tanker" else "healer"
+		local name = PARTNERS[(tonumber(life.id) or inst.id or 1) % #PARTNERS + 1]
+		local hp = ALLY_HP[math.clamp(rank, 1, 6)]
+		-- (the shape of a party ally in a fight: Engine/Party.allies; no relation behind it, so the
+		-- fight's end leaves the life's party alone)
+		return { key = "ally:spotlight", name = name, class = class, rank = rank, power = 0, hp = hp, maxHp = hp, down = false, dealt = 0, healed = 0, blocked = 0, partner = true }
+	end
+	D.partnerFor = partnerFor
 	local function bringAllies(inst: any)
 		local b = inst.hostLife and inst.hostLife.battle
 		if inst.alliesIn or not b or type(b.allies) ~= "table" or #b.allies == 0 or not Npcs.responder then
@@ -3878,6 +3912,16 @@ function Dungeon.install(L: any)
 		end
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
+			-- (alone, with no party: the spotlight's partner comes in with you)
+			local hb = inst.hostLife and inst.hostLife.battle
+			if hb and not inst.alliesIn and (type(hb.allies) ~= "table" or #hb.allies == 0) and playersIn(inst) <= 1 then
+				local p = partnerFor(inst)
+				if p then
+					hb.allies = { p }
+					inst.partner = p
+					fxTo(inst, "story", { who = p.name, line = "You came alone? Then I'm with you. Let's go.", tone = "info" })
+				end
+			end
 			bringAllies(inst)
 			-- (a story Gate: what's said on the way in)
 			local st = storyOf(inst)
@@ -4551,8 +4595,9 @@ function Dungeon.install(L: any)
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
-				-- [BossMind] an ultimate cast at it: it answers (now and then)
-				if boss.mind and BossMind and not inst.game then
+				-- [BossMind] an ultimate cast at it: it answers (now and then; never while it's
+				-- staggered or open: that's the Hunters' moment)
+				if boss.mind and BossMind and not inst.game and (m.busyUntil or 0) <= now and (m.exposedUntil or 0) <= os.clock() then
 					local re = BossMind.react(boss.mind, now)
 					if re then
 						pcall(D.bossReact, inst, boss, re, now)

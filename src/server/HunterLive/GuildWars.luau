@@ -1,0 +1,654 @@
+--[[
+	GUILD WARS, LIVE (BitLeveling, server). The rules are Games/BitLeveling/GuildWars (shared,
+	pure); this is the battle in the street and what it does to the lives in it.
+
+	  DECLARE   a player guild's leader (server/HunterLive/Residences) picks a rival on the war
+	            screen: one of the Guild Quarter's NPC guilds, or another player guild of this
+	            server (whose leader must accept). gwDeclare / gwRespond.
+	  BATTLE    at the rival's tower forecourt (a neutral square for two player guilds): three
+	            objective points (glowing rings on the ground: stand on one to take it, the HUD
+	            shows who holds what). An NPC guild holds all three at the start; its Hunters come
+	            in waves with their real moves (server/HunterLive/NpcHunters) and defend them; its
+	            GUILD MASTER comes out as a boss when the war turns. They fight only the guild that
+	            declared on them: nobody else in the street is touched. A guild short of Hunters
+	            gets NPC allies (a solo guild of one gets three: the war is yours, not a lost
+	            cause). Two player guilds never hurt each other: they race for the points while
+	            Hunters hired by the quarter guard them.
+	  PEACE     either leader can offer terms (a truce, tribute, a surrender) from the screen.
+	  AFTER     every member's life gets the outcome (Games/BitLeveling/GuildWars.applyOutcome:
+	            the season's score, money, standing, territory and Gate rights, a recruit or a
+	            loss), the city gets the news, and the field clears.
+
+	Handlers: gwState, gwDeclare, gwRespond, gwPeace, gwGo. Pushes { guildWar = view } to both
+	sides about once a second, and { guildWar = view, over = outcome } at the end.
+
+		GuildWars.install(L) -> GuildWars
+			L = { S, Npcs, NpcHunters, Map, walking, lifeOf, rankOf, toastAll, newsAll, folder }
+		GuildWars.step(now)
+		GuildWars.wars, GuildWars.warOf(key)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local GuildWars = {}
+GuildWars.wars = {} :: { any }
+
+local GW: any = nil
+local Guilds: any = nil
+pcall(function()
+	local pack = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling")
+	GW = require(pack:WaitForChild("GuildWars"))
+	Guilds = require(pack:WaitForChild("Guilds"))
+end)
+GuildWars.GW = GW
+
+local L: any = {}
+local serial = 0
+local lastWar: { [string]: number } = {} -- [key of a pair] = when its last war ended
+local POINT_R = 11 -- how close to a point counts as standing on it
+
+local function pairKey(a: any, b: any): string
+	return tostring(a) .. "|" .. tostring(b)
+end
+
+local function sideOf(war: any, player: Player): string?
+	for _, s in { "a", "b" } do
+		local side = war[s]
+		if side.kind == "player" and L.S.cityGuild and L.S.cityGuild(player) == side.key then
+			return s
+		end
+	end
+	return nil
+end
+GuildWars.sideOf = sideOf
+
+function GuildWars.warOf(key: any): any?
+	for _, w in GuildWars.wars do
+		if w.state ~= "over" and (w.a.key == key or w.b.key == key) then
+			return w
+		end
+	end
+	return nil
+end
+
+local function membersOf(side: any): { Player }
+	if side.kind ~= "player" then
+		return {}
+	end
+	local ok, list = pcall(L.S.cityGuildMembers, side.key)
+	return if ok and list then list else {}
+end
+
+local function push(war: any, extra: any?)
+	local now = os.clock()
+	for _, s in { "a", "b" } do
+		for _, p in membersOf(war[s]) do
+			local msg: any = { guildWar = GW.view(war, s, now) }
+			for k, v in extra or {} do
+				msg[k] = v
+			end
+			pcall(L.S.pushTo, p, msg)
+		end
+	end
+end
+
+local function news(text: string)
+	if L.toastAll then
+		pcall(L.toastAll, text, true)
+	end
+	if L.newsAll then
+		pcall(L.newsAll, text)
+	end
+end
+
+local function rootOf(p: Player): BasePart?
+	local ch = p.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- the strongest rank among a side's members (the rival comes at it)
+local function topRank(war: any, s: string): number
+	local best = 1
+	for _, p in membersOf(war[s]) do
+		local session = L.S.sessions[p]
+		local ok, r = pcall(L.rankOf, session)
+		if ok and r and r > best then
+			best = r
+		end
+	end
+	return best
+end
+
+-- ── the field ──
+local function fieldFor(rival: any): (Vector3, string)
+	local Map = L.Map
+	local want = if rival and rival.kind == "npc" then "guild_" .. tostring(rival.key) else nil
+	local plaza = nil
+	for _, s in (Map and Map.sites) or {} do
+		if want and s.id == want then
+			return s.pos, s.label
+		end
+		if not plaza and s.kind == "plaza" then
+			plaza = s
+		end
+	end
+	if plaza then
+		return plaza.pos, plaza.label
+	end
+	return Vector3.new(0, 1, 0), "the square"
+end
+
+local function makePoints(war: any)
+	local center = war.field
+	local offs = { Vector3.new(-26, 0, 0), Vector3.new(0, 0, -18), Vector3.new(26, 0, 0) }
+	local folder = Instance.new("Folder")
+	folder.Name = "GuildWar" .. war.id
+	folder.Parent = L.folder or workspace
+	war.folder = folder
+	for i, p in war.points do
+		p.at = center + offs[i]
+		local part = Instance.new("Part")
+		part.Name = "WarPoint" .. i
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Shape = Enum.PartType.Cylinder
+		part.Size = Vector3.new(0.4, POINT_R * 2, POINT_R * 2)
+		part.CFrame = CFrame.new(p.at + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		part.Material = Enum.Material.Neon
+		part.Transparency = 0.55
+		part.Color = Color3.fromRGB(200, 200, 210)
+		part:SetAttribute("WarPoint", i)
+		part:SetAttribute("Name", p.name)
+		part.Parent = folder
+		p.part = part
+	end
+end
+
+local SIDE_COLOR = { a = Color3.fromRGB(90, 200, 255), b = Color3.fromRGB(255, 90, 80) }
+local function paintPoints(war: any)
+	for _, p in war.points do
+		if p.part then
+			p.part.Color = if p.owner then SIDE_COLOR[p.owner] else Color3.fromRGB(200, 200, 210)
+			p.part:SetAttribute("Owner", p.owner)
+			p.part:SetAttribute("Progress", math.floor(p.progress * 100))
+		end
+	end
+end
+
+-- who may be fought / may hurt the rival's Hunters: side a's players and their NPC allies
+local function foesOf(war: any, s: string)
+	return function(kind: string, victim: any): boolean
+		if kind == "player" then
+			local side = sideOf(war, victim)
+			return side ~= nil and (s == nil or side == s or war.b.kind == "player")
+		elseif kind == "responder" then
+			return victim.warId == war.id
+		end
+		return false
+	end
+end
+local function hurtersOf(war: any)
+	return function(life: any): boolean
+		if life == nil then
+			return true -- (an NPC ally of the war: its blows have no life behind them)
+		end
+		for _, s in { "a", "b" } do
+			for _, p in membersOf(war[s]) do
+				local session = L.S.sessions[p]
+				local ok, l = pcall(L.lifeOf, session)
+				if ok and l == life then
+					return true
+				end
+			end
+		end
+		return false
+	end
+end
+
+local function spawnFoe(war: any, spec: any, at: Vector3, boss: boolean?): any?
+	local NH = L.NpcHunters
+	if not NH then
+		return nil
+	end
+	local m = NH.spawn(spec, at, {
+		incident = "war" .. war.id,
+		only = foesOf(war, if war.b.kind == "npc" then "a" else nil),
+		hurtBy = hurtersOf(war),
+		boss = boss,
+		title = if boss then "Guild Master" else war.b.name,
+		onDeath = function(mm)
+			if war.state ~= "live" then
+				return
+			end
+			if mm.warMaster then
+				war.master = "down"
+				GW.score(war, "a", GW.RULES.masterScore, "masterDown")
+				news(GW.news("masterDown", war))
+			else
+				GW.score(war, "a", GW.RULES.kill, "kill")
+			end
+		end,
+	})
+	if m then
+		m.warId = war.id
+		-- (a war's blow doesn't end a life: a Hunter it would kill is carried off the field, back
+		-- to the edge on a third of their Health, and the rival scores)
+		m.onLethal = function(_m: any, victim: Player, h: Humanoid): boolean
+			local side = sideOf(war, victim)
+			if not side or war.state ~= "live" then
+				return false
+			end
+			h.Health = math.max(1, h.MaxHealth * 0.3)
+			GW.score(war, GW.other(side), GW.RULES.down, "down")
+			war.downs = (war.downs or 0) + 1
+			pcall(function()
+				local ch = victim.Character
+				ch:PivotTo(CFrame.new(war.field + Vector3.new(0, 4, if side == "a" then 46 else -46)))
+			end)
+			pcall(L.S.pushTo, victim, { toast = "You went down and were carried off the field. Get back in!" })
+			return true
+		end
+		table.insert(war.foes, m)
+	end
+	return m
+end
+
+local function wave(war: any, n: number)
+	local rival = war.b
+	local tier = rival.guild and rival.guild.tier or "mid"
+	local rank = GW.waveRank(tier, topRank(war, "a"))
+	for k = 1, n do
+		local p = war.points[(war.wave + k - 1) % #war.points + 1]
+		local at = (p.at or war.field) + Vector3.new(math.random(-6, 6), 2, math.random(-6, 6))
+		local m = spawnFoe(war, { rank = rank, seed = string.format("%s:%d:%d", tostring(rival.key), war.wave, k), name = string.format("%s Hunter", rival.guild and rival.guild.short or rival.name) }, at)
+		if m then
+			m.home = p.at or war.field
+		end
+	end
+end
+
+local function master(war: any)
+	local g = war.b.guild
+	if not g then
+		return
+	end
+	local who = g.master or {}
+	local tier = g.tier or "mid"
+	local rank = GW.masterRank(tier, topRank(war, "a"))
+	local s = GW.STRENGTH[tier] or GW.STRENGTH.mid
+	local m = spawnFoe(war, { rank = rank, class = who.class, name = who.name or (g.short .. "'s master"), boss = true, strength = s.masterStrength, seed = "master:" .. g.id }, war.field + Vector3.new(0, 2, -6), true)
+	if m then
+		m.warMaster = true
+		war.master = "out"
+		news(GW.news("master", war))
+	end
+end
+
+-- a side short of Hunters gets NPC allies (a guild of one gets three)
+local function allies(war: any)
+	local NH = L.NpcHunters
+	if not NH or war.b.kind ~= "npc" then
+		return
+	end
+	local n = #membersOf(war.a)
+	local want = math.clamp(3 - (n - 1), 0, 3)
+	if want <= 0 then
+		return
+	end
+	local rank = topRank(war, "a")
+	local list = NH.squad(rank, want, war.field + Vector3.new(0, 2, 30), { tag = "war" .. war.id })
+	for _, r in list do
+		r.warId = war.id
+		table.insert(war.friends, r)
+	end
+end
+
+local function clearField(war: any)
+	for _, m in war.foes or {} do
+		pcall(L.NpcHunters.remove, m)
+	end
+	war.foes = {}
+	for _, r in war.friends or {} do
+		pcall(L.Npcs.removeResponder, r)
+	end
+	war.friends = {}
+	if war.folder then
+		pcall(function()
+			war.folder:Destroy()
+		end)
+		war.folder = nil
+	end
+end
+
+local function goLive(war: any, now: number)
+	GW.accept(war, now)
+	war.field, war.fieldName = fieldFor(war.b)
+	war.foes, war.friends = war.foes or {}, war.friends or {}
+	makePoints(war)
+	-- (an NPC guild defends its own forecourt: it holds every point at the start)
+	if war.b.kind == "npc" then
+		for _, p in war.points do
+			p.owner, p.by, p.progress = "b", "b", 1
+		end
+	end
+	paintPoints(war)
+	allies(war)
+	news(string.format("GUILD WAR at %s: %s against %s.", tostring(war.fieldName), war.a.name, war.b.name))
+	push(war)
+end
+
+local function endWar(war: any, winner: string?, why: string?)
+	if war.state == "over" and war.applied then
+		return
+	end
+	GW.finish(war, winner, why)
+	war.applied = true
+	local season = GW.seasonOf()
+	for _, s in { "a", "b" } do
+		for _, p in membersOf(war[s]) do
+			local session = L.S.sessions[p]
+			local ok, life = pcall(L.lifeOf, session)
+			local o = GW.outcome(war, s, p)
+			if ok and life then
+				pcall(GW.applyOutcome, life, o, season)
+				pcall(function()
+					if L.addNews then
+						L.addNews(life, o.line)
+					end
+				end)
+			end
+			pcall(L.S.pushTo, p, { guildWar = GW.view(war, s, os.clock()), over = o })
+		end
+	end
+	news(GW.news("over", war))
+	lastWar[pairKey(war.a.key, war.b.key)] = os.clock()
+	clearField(war)
+end
+GuildWars.endWar = endWar
+
+-- ── each step ──
+function GuildWars.step(now: number)
+	for i = #GuildWars.wars, 1, -1 do
+		local war = GuildWars.wars[i]
+		if war.state == "declared" then
+			if now - war.declaredAt > GW.RULES.acceptFor then
+				war.state = "over"
+				war.winner, war.why = nil, "refused"
+				news(GW.news("refused", war))
+				push(war)
+			end
+		elseif war.state == "live" then
+			-- (a side gone from the server: the other wins)
+			if #membersOf(war.a) == 0 then
+				endWar(war, "b", "left")
+			elseif war.b.kind == "player" and #membersOf(war.b) == 0 then
+				endWar(war, "a", "left")
+			else
+				-- (the fallen are no longer on the field)
+				for k = #war.foes, 1, -1 do
+					local m = war.foes[k]
+					if m.fallen or not m.model or not m.model.Parent then
+						table.remove(war.foes, k)
+					end
+				end
+				for k = #war.friends, 1, -1 do
+					local r = war.friends[k]
+					if not r.model or not r.model.Parent then
+						table.remove(war.friends, k)
+					end
+				end
+				local presence = {}
+				for k, p in war.points do
+					local here = { a = 0, b = 0 }
+					for _, s in { "a", "b" } do
+						for _, pl in membersOf(war[s]) do
+							local r = rootOf(pl)
+							local h = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+							if r and h and h.Health > 0 and (r.Position - p.at).Magnitude <= POINT_R then
+								here[s] += 1
+							end
+						end
+					end
+					for _, r in war.friends do
+						local rr = r.model and r.model.PrimaryPart
+						if rr and r.hum.Health > 0 and not r.knocked and (rr.Position - p.at).Magnitude <= POINT_R then
+							here.a += 1
+						end
+					end
+					if war.b.kind == "npc" then
+						for _, m in war.foes do
+							local mr = m.model and m.model.PrimaryPart
+							if mr and m.hum.Health > 0 and (mr.Position - p.at).Magnitude <= POINT_R then
+								here.b += 1
+							end
+						end
+					end
+					presence[k] = here
+				end
+				local dt = math.clamp(now - (war.lastStep or now), 0, 1)
+				war.lastStep = now
+				local evs = GW.step(war, presence, dt)
+				if #evs > 0 then
+					paintPoints(war)
+				end
+				-- (friends on your side go for the nearest point you don't hold)
+				for _, r in war.friends do
+					local goal = nil
+					for _, p in war.points do
+						if p.owner ~= "a" then
+							goal = p.at
+							break
+						end
+					end
+					r.follow = goal or war.field
+				end
+				if war.b.kind == "npc" then
+					local n = GW.waveDue(war, now)
+					if n > 0 then
+						local alive = 0
+						for _, m in war.foes do
+							if m.hum.Health > 0 then
+								alive += 1
+							end
+						end
+						if alive < 8 then
+							wave(war, n)
+						end
+					end
+					if GW.masterDue(war, now) then
+						master(war)
+					end
+				end
+				local winner, why = GW.ended(war, now)
+				if winner then
+					endWar(war, winner, why)
+				elseif now - (war.pushedAt or 0) >= 1 then
+					war.pushedAt = now
+					paintPoints(war)
+					push(war)
+				end
+			end
+		end
+		if war.state == "over" and now - (war.overAt or now) > 30 then
+			table.remove(GuildWars.wars, i)
+		elseif war.state == "over" and not war.overAt then
+			war.overAt = now
+		end
+	end
+end
+
+-- ── handlers ──
+local function guildOf(player: Player): any
+	return L.S.cityGuild and L.S.cityGuild(player)
+end
+local function sideFor(g: any): any
+	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild" }
+end
+
+function GuildWars.install(l: any)
+	L = l
+	local S = L.S
+	local handlers = S.handlers
+
+	function handlers.gwState(player: Player, session: any)
+		local g = guildOf(player)
+		local life = L.lifeOf(session)
+		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), leader = g ~= nil and g.owner == player }
+		local war = g and GuildWars.warOf(g)
+		if war then
+			out.war = GW.view(war, sideOf(war, player), os.clock())
+			out.offer = war.state == "declared" and war.b.key == g and g.owner == player or nil
+		end
+		out.rivals = {}
+		for _, rg in GW.rivalsFor() do
+			table.insert(out.rivals, { id = rg.id, name = rg.name, short = rg.short, tier = rg.tier, master = rg.master and rg.master.name, rank = GW.waveRank(rg.tier, L.rankOf(session)), busy = GuildWars.warOf(rg.id) ~= nil })
+		end
+		out.guilds = {}
+		for _, og in (S.cityGuilds and S.cityGuilds()) or {} do
+			if og ~= g then
+				table.insert(out.guilds, { id = og.id, name = S.cityGuildName(og), busy = GuildWars.warOf(og) ~= nil })
+			end
+		end
+		local gw = life and life.gw
+		out.record = if gw then { wins = gw.wins or 0, losses = gw.losses or 0, draws = gw.draws or 0, season = (gw.seasons or {})[tostring(out.season.id)] or 0, recruits = gw.recruits or 0 } else { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }
+		out.terms = {}
+		for id, t in GW.TERMS do
+			table.insert(out.terms, { id = id, name = t.name, text = t.text })
+		end
+		table.sort(out.terms, function(a, b)
+			return a.id > b.id
+		end)
+		return out
+	end
+
+	function handlers.gwDeclare(player: Player, session: any, payload: any)
+		local g = guildOf(player)
+		if not g then
+			return { ok = false, error = "Join or make a guild first (Home / Guild)." }
+		end
+		local rival: any = nil
+		if type(payload) == "table" and type(payload.rival) == "string" and Guilds and Guilds.byId[payload.rival] and table.find(GW.QUARTER, payload.rival) then
+			local rg = Guilds.byId[payload.rival]
+			rival = { kind = "npc", key = rg.id, name = rg.name, guild = rg }
+		elseif type(payload) == "table" and tonumber(payload.guild) then
+			for _, og in (S.cityGuilds and S.cityGuilds()) or {} do
+				if og.id == tonumber(payload.guild) then
+					rival = sideFor(og)
+				end
+			end
+		end
+		if not rival then
+			return { ok = false, error = "Pick a guild to declare on." }
+		end
+		local now = os.clock()
+		local ok, why = GW.canDeclare({
+			leader = g.owner == player,
+			atWar = GuildWars.warOf(g) ~= nil,
+			rivalAtWar = GuildWars.warOf(rival.key) ~= nil,
+			self = rival.key == g,
+			members = #membersOf(sideFor(g)),
+			lastWar = lastWar[pairKey(g, rival.key)],
+			now = now,
+		})
+		if not ok then
+			return { ok = false, error = why }
+		end
+		local life = L.lifeOf(session)
+		if not life then
+			return { ok = false, error = "Start a life first." }
+		end
+		serial += 1
+		local war = GW.new({ id = serial, a = sideFor(g), b = rival, now = now })
+		war.foes, war.friends = {}, {}
+		table.insert(GuildWars.wars, war)
+		news(GW.news("declared", war))
+		if war.state == "live" then
+			goLive(war, now)
+		else
+			-- (the other leader is asked)
+			local other = rival.key.owner
+			if other then
+				pcall(S.pushTo, other, { guildWarOffer = { from = war.a.name, seconds = GW.RULES.acceptFor }, toast = war.a.name .. " declared war on your guild. Open Home / Guild / Guild war to answer." })
+			end
+			push(war)
+		end
+		return { ok = true, war = GW.view(war, "a", now) }
+	end
+
+	function handlers.gwRespond(player: Player, _session: any, payload: any)
+		local g = guildOf(player)
+		local war = g and GuildWars.warOf(g)
+		if not war or war.state ~= "declared" or war.b.key ~= g then
+			return { ok = false, error = "No war to answer." }
+		end
+		if g.owner ~= player then
+			return { ok = false, error = "Only your guild leader can answer." }
+		end
+		if type(payload) == "table" and payload.accept == true then
+			news(GW.news("accepted", war))
+			goLive(war, os.clock())
+		else
+			war.state = "over"
+			war.why = "refused"
+			news(GW.news("refused", war))
+			push(war)
+		end
+		return { ok = true, war = GW.view(war, "b", os.clock()) }
+	end
+
+	function handlers.gwPeace(player: Player, _session: any, payload: any)
+		local g = guildOf(player)
+		local war = g and GuildWars.warOf(g)
+		if not war or war.state ~= "live" then
+			return { ok = false, error = "Your guild isn't at war." }
+		end
+		if g.owner ~= player then
+			return { ok = false, error = "Only your guild leader can offer peace." }
+		end
+		local term = type(payload) == "table" and payload.term or "truce"
+		local side = sideOf(war, player) or "a"
+		local ok, why = GW.peace(war, term, side)
+		if not ok then
+			return { ok = false, error = why }
+		end
+		war.state = "live" -- (endWar finishes it with the terms)
+		endWar(war, war.winner, "peace")
+		return { ok = true, war = GW.view(war, side, os.clock()) }
+	end
+
+	-- go to the battle (the City Line drops you at the field)
+	function handlers.gwGo(player: Player, _session: any)
+		local g = guildOf(player)
+		local war = g and GuildWars.warOf(g)
+		if not war or war.state ~= "live" or not war.field then
+			return { ok = false, error = "Your guild isn't fighting right now." }
+		end
+		local w = L.walking[player]
+		if not w or w.dungeon then
+			return { ok = false, error = "Walk the city first (and leave any Gate)." }
+		end
+		local ch = player.Character
+		if not ch then
+			return { ok = false, error = "Walk the city first." }
+		end
+		local off = if sideOf(war, player) == "b" then -30 else 30
+		pcall(function()
+			ch:PivotTo(CFrame.new(war.field + Vector3.new(math.random(-6, 6), 4, off)))
+		end)
+		return { ok = true }
+	end
+
+	Players.PlayerRemoving:Connect(function(p)
+		local g = guildOf(p)
+		local war = g and GuildWars.warOf(g)
+		if war and g.owner == p and war.state == "live" then
+			endWar(war, if war.a.key == g then "b" else "a", "left")
+		end
+	end)
+	return GuildWars
+end
+
+return GuildWars

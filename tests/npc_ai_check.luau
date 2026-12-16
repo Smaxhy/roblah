@@ -375,7 +375,7 @@ do
 	if mage then
 		mage.sub = "arcanist"
 		local hasBeam = false
-		for _ = 1, 30 do
+		for _ = 1, 80 do
 			mage.model:PivotTo(roblox.CFrame.new(field + V3.new(0, 3, -6)))
 			env.tick(0.25)
 			if (mage.beams or 0) > 0 then
