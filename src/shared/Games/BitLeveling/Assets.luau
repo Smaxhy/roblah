@@ -496,10 +496,7 @@ end
 -- Returns what saved it, or nil. (The engine calls this where a wound would kill: Effects.)
 function A.revive(life: any): string?
 	local e = type(life.estate) == "table" and life.estate
-	if not e then
-		return nil
-	end
-	if (tonumber(e.wards) or 0) >= 1 then
+	if e and (tonumber(e.wards) or 0) >= 1 then
 		e.wards = nil
 		return "The ward on you broke instead of you. You woke up outside, alive."
 	end
@@ -507,6 +504,9 @@ function A.revive(life: any): string?
 	if type(scrolls) == "table" and (tonumber(scrolls.sc_escape) or 0) >= 1 then
 		scrolls.sc_escape = if scrolls.sc_escape > 1 then scrolls.sc_escape - 1 else nil
 		return "Your Escape Scroll tore itself open and pulled you out. That one is used up."
+	end
+	if not e then
+		return nil
 	end
 	local fx = A.fx(life)
 	if fx.revive and (life.age or 0) - (tonumber(e.revivedAge) or -100) >= fx.revive then
