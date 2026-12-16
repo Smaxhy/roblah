@@ -172,11 +172,13 @@ local function ensure(): any
 	return gui
 end
 
-local function showCard(title: string, lines: { string }, color: Color3, seconds: number)
+-- a card at the top middle. `buttons` (optional): { yes = "TAKE THE BOAT", no = "NOT NOW", onYes }
+-- makes it an offer: it waits for an answer (or its time), and never acts by itself.
+local function showCard(title: string, lines: { string }, color: Color3, seconds: number, buttons: any?)
 	ensure()
 	local card = st.card
 	for _, c in card:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("TextLabel") or c.Name == "Buttons" then
 			c:Destroy()
 		end
 	end
@@ -185,9 +187,31 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 	for i, l in lines do
 		label(card, l, 13, C.text, 1 + i)
 	end
-	card.Visible = true
 	st.cardSerial = (st.cardSerial or 0) + 1
 	local mine = st.cardSerial
+	if buttons then
+		local row = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 99 }, card)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
+		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
+			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = back, Text = text, TextColor3 = C.text, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = true }, row)
+			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
+			b.Activated:Connect(function()
+				if st.cardSerial == mine then
+					card.Visible = false
+				end
+				if fn then
+					task.spawn(fn)
+				end
+			end)
+			return b
+		end
+		button("No", tostring(buttons.no or "NOT NOW"), C.panelHi, 1, nil)
+		if buttons.yes then
+			button("Yes", tostring(buttons.yes), color:Lerp(Color3.new(0, 0, 0), 0.45), 2, buttons.onYes)
+		end
+	end
+	card.Visible = true
 	task.delay(seconds, function()
 		if st.cardSerial == mine then
 			card.Visible = false
@@ -556,7 +580,18 @@ function WorkBoards.on(d: any, call: any)
 		showCard(tostring(d.redGate.title or "RED GATE"), lines, Color3.fromRGB(255, 60, 60), 10)
 	end
 	if type(d.arcCall) == "table" then
-		showCard(tostring(d.arcCall.title), { tostring(d.arcCall.line), tostring(d.arcCall.how) }, RED, 10)
+		-- (a call is an offer: YES takes you, NO puts it away; nothing happens by itself)
+		local a = d.arcCall
+		showCard(tostring(a.title), { tostring(a.line), tostring(a.how) }, RED, if a.join then 30 else 12, {
+			yes = a.join and (a.yes or "JOIN") or nil,
+			no = a.no or "NOT NOW",
+			onYes = function()
+				local res = act("hwArcJoin", { arc = a.join }, "arc")
+				if type(res) == "table" and res.ok == false and res.error then
+					say(tostring(res.error), "warning")
+				end
+			end,
+		})
 	end
 	if type(d.arcEnd) == "table" then
 		local e = d.arcEnd

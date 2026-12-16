@@ -5,6 +5,12 @@
 	(server/HunterLive/Events kinds "saltwind" and "invasion"), so the live-events HUD, the
 	scores and the end card are the ones players know; the numbers are HunterWork's.
 
+	HOW YOU JOIN (never forced): the call is a card with TAKE THE BOAT and NOT NOW (hwArcJoin);
+	nobody is moved who didn't say yes, and the travel desks still sell the same boat. You land
+	on the jetty, safe for a few seconds, and nothing of the swarm is ever put on the jetty or
+	on top of a Hunter. The stages run in order, one at a time (A.STAGE_ORDER); the boss (the
+	queen, a front's general) only ever comes at the end of its stages.
+
 	SALTWIND ISLAND (A.saltwind): a server-wide raid on an island of its own.
 	  call      the news, a toast, and "Saltwind Island" opens at every travel desk (WorldTravel);
 	            the island (SaltwindCoast.luau's landing, four terraces) is built far out to sea
@@ -249,11 +255,48 @@ function Arcs.install(L: any): any
 		local k = SW.swarm[role]
 		return if k and Monsters.DEFS[k] then k else nil
 	end
+	-- SAFE GROUND: nothing of the swarm is put on the jetty (where the boats land) or right on
+	-- top of a Hunter. The spawn points of a terrace that are clear of both.
+	local SAFE = { jetty = 46, hunter = 22 }
+	A.SAFE = SAFE
+	local function clearSpawns(room: any): { Vector3 }
+		local isl = sw.island
+		local jetty = isl and isl.entry.Position
+		local people = {}
+		for _, p in onIslandPlayers() do
+			local r = Kit.rootOf(p)
+			if r then
+				table.insert(people, r.Position)
+			end
+		end
+		local out = {}
+		for _, sp in room.spawns do
+			local ok = not jetty or Kit.flat(sp, jetty) >= SAFE.jetty
+			for _, pos in people do
+				if Kit.flat(sp, pos) < SAFE.hunter then
+					ok = false
+				end
+			end
+			if ok then
+				table.insert(out, sp)
+			end
+		end
+		-- (a crowd on every point: the ones furthest from the jetty)
+		if #out == 0 then
+			for _, sp in room.spawns do
+				if not jetty or Kit.flat(sp, jetty) >= SAFE.jetty then
+					table.insert(out, sp)
+				end
+			end
+		end
+		return if #out > 0 then out else room.spawns
+	end
 	local function swWave(ev: any, room: any, mix: { string }, n: number): number
 		local made = 0
 		local room0 = math.max(0, SW.cap - E.alive(ev.monsters))
+		local spots = clearSpawns(room)
 		for k = 1, math.min(n, room0) do
-			local at = room.spawns[(ev.spawnSeq + k - 1) % #room.spawns + 1]
+			local at = spots[(ev.spawnSeq + k - 1) % #spots + 1]
 			local m = spawn(ev, swKind(mix[(k - 1) % #mix + 1]), ev.rank, at, room.center)
 			if m then
 				m.stage = ev.stage
@@ -288,10 +331,19 @@ function Arcs.install(L: any): any
 		ev.objective = s
 		ev.sub = string.format("Stage %d of %d: %s", ev.stage, #SW.stages, st.name)
 	end
+	-- (the stages come in order, one at a time: the beach, the egg chambers, the tunnels, the
+	-- queen. Asked for out of order, the next one in line is what begins.)
+	A.STAGE_ORDER = {}
+	for i, st in SW.stages do
+		A.STAGE_ORDER[i] = st.id
+	end
 	local function swBegin(ev: any, stage: number)
+		stage = math.clamp((ev.stage or 0) + 1, 1, #SW.stages)
 		local isl = sw.island
 		local room = isl.rooms[stage]
 		local st = SW.stages[stage]
+		ev.stageLog = ev.stageLog or {}
+		table.insert(ev.stageLog, st.id)
 		ev.stage = stage
 		ev.room = room
 		ev.at = room.center
@@ -359,7 +411,11 @@ function Arcs.install(L: any): any
 			ev.data = { n = 1, phase = 1 }
 			ev.spawnSeq = 0
 			swWave(ev, room, { "guard" }, st.guards)
-			E.cine(onIslandPlayers(), { kind = "worldBoss", kind2 = "saltwind", at = Kit.v3t(q.model.PrimaryPart.Position), title = string.upper(SW.queen.name), sub = "SALTWIND ISLAND", rank = ev.rank, hold = 3 })
+			-- (her name, and a short look at her for the Hunters near enough to see her; she
+			-- waits that long before her first blow)
+			q.busyUntil = math.max(q.busyUntil or 0, os.clock() + 3)
+			q.cool = math.max(q.cool or 0, os.clock() + 3.4)
+			E.cine(onIslandPlayers(), { kind = "bossIntro", at = Kit.v3t(q.model.PrimaryPart.Position), title = SW.queen.name, sub = "Saltwind Island  ·  she can't be fought alone", rank = ev.rank, hold = 3, monster = swKind("queen") })
 		end
 		swObjective(ev)
 		for _, p in onIslandPlayers() do
@@ -425,7 +481,9 @@ function Arcs.install(L: any): any
 		start = function(ev: any, opts: any)
 			ev.title = "SALTWIND ISLAND"
 			ev.sub = "The relief boats are leaving"
-			ev.objective = "Go to a travel desk and take the relief boat to Saltwind Island."
+			ev.objective = "Say yes to the call, or pick Saltwind Island at any travel desk."
+			-- (the island is far out at sea: no camera is flown over empty water)
+			ev.noStartCine = true
 			ev.phase = "call"
 			ev.callUntil = os.clock() + (opts.call or SW.call)
 			ev.endsAt = os.clock() + (opts.call or SW.call) + SW.maxSeconds
@@ -530,6 +588,13 @@ function Arcs.install(L: any): any
 			v.stage, v.stages = ev.stage or 0, #SW.stages
 			local root = Kit.rootOf(player)
 			v.onIsland = (root ~= nil and A.onIsland(root.Position)) or nil
+			-- (in the city: how to join, and how far along the raid is; nobody is taken there)
+			if not v.onIsland then
+				v.canJoin = true
+				v.objective = if ev.phase == "raid" then string.format("The raid is at stage %d of %d. Take a relief boat at any travel desk to join it.", ev.stage or 1, #SW.stages) else "Say yes to the call, or pick Saltwind Island at any travel desk."
+			elseif ev.phase == "call" then
+				v.objective = "You're on the jetty. The landing starts when the boats are in."
+			end
 			if ev.phase == "raid" then
 				local st = swStageDef(ev)
 				local d = ev.data
@@ -624,7 +689,7 @@ function Arcs.install(L: any): any
 			return nil
 		end
 		for player in L.walking do
-			tell(player, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = SW.news.call, how = "Go to a travel desk and pick Saltwind Island." } })
+			tell(player, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = SW.news.call, how = "Four stages: hold the beach, burn the egg chambers, clear the tunnels, then the queen. Nobody is taken there: say yes here, or pick Saltwind Island at any travel desk.", join = "saltwind", yes = "TAKE THE BOAT", no = "NOT NOW" } })
 		end
 		return ev
 	end
@@ -863,12 +928,21 @@ function Arcs.install(L: any): any
 					elseif f.state == "waves" then
 						if f.wave < IV.waves and now >= f.nextWave and E.alive(ev.monsters) < IV.cap then
 							f.wave += 1
+							f.stageLog = f.stageLog or {}
+							table.insert(f.stageLog, "wave" .. f.wave)
 							f.nextWave = now + IV.waveEvery
 							local kinds = Kit.kindsOf(Monsters, f.def.family, ev.rank)
 							local n = math.min(IV.per[f.wave] + #E.near(f.pos, 140), IV.cap - E.alive(ev.monsters))
 							for k = 1, n do
 								local a = k / math.max(1, n) * math.pi * 2 + f.wave
-								local m = spawn(ev, kinds[(k - 1) % #kinds + 1], ev.rank, f.pos + Vector3.new(math.cos(a) * 34, 0, math.sin(a) * 34), f.pos)
+								-- (never right on top of a Hunter: it comes in from further out)
+								local at = f.pos + Vector3.new(math.cos(a) * 34, 0, math.sin(a) * 34)
+								for _, p in E.near(at, SAFE.hunter) do
+									local _ = p
+									at = f.pos + Vector3.new(math.cos(a) * 58, 0, math.sin(a) * 58)
+									break
+								end
+								local m = spawn(ev, kinds[(k - 1) % #kinds + 1], ev.rank, at, f.pos)
 								if m then
 									table.insert(f.monsters, m)
 								end
@@ -879,7 +953,13 @@ function Arcs.install(L: any): any
 						elseif f.wave >= IV.waves and #f.monsters == 0 then
 							-- the general
 							local people = huntersAt(ev, f)
-							local g = Kit.boss(L, E, ev, Kit.leader(Monsters, f.def.family, ev.rank), f.pos + Vector3.new(0, 4, -30), {
+							f.stageLog = f.stageLog or {}
+							table.insert(f.stageLog, "general")
+							local gAt = f.pos + Vector3.new(0, 4, -30)
+							if #E.near(gAt, SAFE.hunter) > 0 then
+								gAt = f.pos + Vector3.new(0, 4, -56)
+							end
+							local g = Kit.boss(L, E, ev, Kit.leader(Monsters, f.def.family, ev.rank), gAt, {
 								rank = ev.rank, incident = ev.ownInc, hp = IV.general.hp * (1 + IV.general.perHunter * math.max(0, people - 1)), dmg = IV.general.dmg, scale = IV.general.scale,
 								name = f.def.name, title = f.def.line,
 								take = function(_m: any, _life: any): number
@@ -1006,7 +1086,7 @@ function Arcs.install(L: any): any
 		local ev = E.begin("invasion", { at = (Map.marks and Map.marks.plaza) or Vector3.new(0, 4, 0), rank = rank }, { warn = o.warn, fronts = o.fronts })
 		if ev then
 			for player in L.walking do
-				tell(player, { arcCall = { arc = "invasion", title = "THE OLD CROWNS", line = IV.news.warn, how = "Follow a beam to a defend point and hold it." } })
+				tell(player, { arcCall = { arc = "invasion", title = "THE OLD CROWNS", line = IV.news.warn, how = "Three fronts, each three waves and then its general. Nobody is taken there: follow a beam to a defend point if you want to fight.", no = "GOT IT" } })
 			end
 		end
 		return ev
@@ -1096,6 +1176,42 @@ function Arcs.install(L: any): any
 				end
 			end
 		end
+	end
+
+	-- ── JOINING (the call's own button): only ever by the Hunter's own yes ──
+	function S.handlers.hwArcJoin(player: any, session: any, payload: any)
+		local arc = type(payload) == "table" and payload.arc
+		if arc ~= "saltwind" then
+			return { ok = false, error = "Follow a beam to a defend point to join the fight." }
+		end
+		if not A.islandOpen() then
+			return { ok = false, error = "The relief boats aren't sailing right now." }
+		end
+		if not L.walking[player] then
+			return { ok = false, error = "Walk out into the city first, then take the boat." }
+		end
+		local root = Kit.rootOf(player)
+		if root and A.onIsland(root.Position) then
+			return { ok = false, error = "You're already on Saltwind Island." }
+		end
+		local go = S.handlers.hwWorldTravel
+		if not go then
+			return { ok = false, error = "The boats leave from a travel desk." }
+		end
+		local res = go(player, session, { to = "saltwind" })
+		if type(res) == "table" and res.ok then
+			-- (safe on the jetty for a moment, whatever stage the raid is at)
+			local w = L.walking[player]
+			if w then
+				w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + 8)
+			end
+			local ev = sw.ev
+			if ev then
+				local line = if ev.phase == "raid" then string.format("The raid is at stage %d of %d: %s. Go up from the jetty when you're ready.", ev.stage or 1, #SW.stages, tostring(swStageDef(ev).name)) else "You're on the jetty. The landing starts when the boats are in."
+				pcall(S.pushTo, player, { toast = "SALTWIND  •  " .. line })
+			end
+		end
+		return res
 	end
 
 	-- ── the clock: the island closing, the arcs' calendar ──
