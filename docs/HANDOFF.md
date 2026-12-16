@@ -1133,3 +1133,58 @@ Only Studio can confirm:
 - A boss's cover blow in a room with pillars, and the charge into a pillar.
 - The Hunter-killer's street fight and the card that follows it.
 - Trading between two real players (two clients in Studio's Test > Players 2).
+
+## 12. Only what fits you: the skill filter, subclass trees and the simpler tree screen
+
+The owner: "make a player's skill trees only show what's relevant to him so a mage won't see
+sword skills", "sub class skill trees and much more", "make the skill tree area a lot easier to
+get used to".
+
+**One rule, `shared/Hunter/SkillFilter.luau`** (plain data and functions; the server and the
+client both ask it). A move fits a Hunter when it is their class's (or open to it), their own
+subclass's, a weapon art of the weapon family in hand (and that family is their class's), a
+physical art made for the weapon in hand (bare hands: every art of the class), a magic school
+their class casts (`SkillFilter.SCHOOLS`: Mages ten, Healers four, the Assassin's own venom; a
+Fighter, a Tanker and a Ranger none; a school that isn't the class's own stops at its 2nd
+spell), and, for a Monarch's or a life technique's move, earned. What doesn't fit isn't listed
+at all, not greyed.
+
+- `Abilities.usable` calls `SkillFilter.fits`, so the bar, a cast and the loadout all refuse a
+  move that doesn't fit; `Abilities.visible(class, has, family)` is the list.
+- The server's `barView` (hwSkillBar) lists only what fits and says `sub` and `family`; slotting
+  a stray says why. `Progression.canAllocate` refuses another subclass's star. The Progress view
+  carries `sub`, `up` and `family`.
+- `Games/BitLeveling/Skills.luau` reads `SkillFilter.SCHOOLS`: a life can only study a school its
+  class casts (the class cards' `schools` and `about` say the same).
+- Weapon arts follow the weapon in hand, inside a class too (a sword's, then a spear's).
+
+**Subclass trees, 37 stars each (they were 18)**, `Hunter/Subclasses.BRANCHES` and
+`Hunter/ProgressionMore`: three branches of five (one attack, one defence, one movement), each
+ending in a keystone; then three upgrade tiers (S+, SS+, SSS+), two stars a branch and a crown
+keystone where the three meet. Each subclass's tree sits on an upright board of its own past
+its class's constellation (`tree.boards[sub]`; `node.board`, `node.branch`, `node.role`,
+`node.crown`). Old star ids are kept (`_s<k>b<i>`, `_s<k>r<t><1..4>`); new ones are `c`, `d` and
+`r<t><5..7>`. `Ladder.progress` asks for the class's own sky, ONE whole branch (any) and each
+crown held, so a trial is no further away than before.
+
+**More moves per subclass** (`Hunter/Abilities_Subclass` "MORE FOR EVERY SUBCLASS",
+`Hunter/Abilities_Monarchs` "TWO MORE"): ten more each (one at every rank E to S, two with S+,
+two with SS+) and two more for each Monarch: 16 base, 6 S+, 6 SS+, 10 SSS+ a subclass.
+
+**The tree screen** (`client/UI/ProgressionPanel.luau`): only the Gate's sky, your class's and
+your subclass's tree are drawn. Points to spend, big. PICK NEXT (one line, one button). Three
+chips: GATE, your class, your SUBCLASS. Before a subclass is chosen, SUBCLASS (and PICK NEXT at
+Level 12 with 4 points) opens CHOOSE YOUR SUBCLASS: the three side by side with their branches,
+first moves and where they end; CHOOSE asks twice. A gold line shows the way to the next
+keystone (`SkillFilter.pathTo`), and the card says how many stars and points it is. Type chips
+(ALL, ATTACK, DEFENCE, MOVE, ULTI) and a search box dim what doesn't match and list what's left
+to learn. LEARN is one tap; a pick of 3 points or more, or a subclass, asks for a second tap.
+The MOVES tab (it was MASTERY) lists every move that fits you: on the bar, used (with mastery),
+ready, locked and why, with the same type chips and a search.
+
+Screens: `lune run tools/ui/screens -- --states progress-sky,progress-choose,progress-subclass,progress-find,progress-mastery --png --out <folder>`.
+Test: `lune run tests/skill_filter_check` (every class x subclass x weapon family; the server's
+refusals; the trees' size, branches, keystones and reach; the path; the trials).
+
+Only Studio can confirm: the board's place in the sky when panning on a real phone, the pinch
+zoom over it, and the search box's keyboard on touch.

@@ -743,6 +743,9 @@ local MORE = {
 	{ head = "This life" },
 
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
+	-- (the estate: Hunter packs only) the Association's screen and what you own
+	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
+	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
 
 	{ head = "Other players" },
 	{ id = "crew", name = "Crew", icon = "tab.crew", line = "Play with friends: start together, raid together.", action = "openCrew" },
@@ -769,6 +772,9 @@ function SidePanel:drawMore(body: Instance, slot: string)
 			continue
 		end
 		if item.id == "store" and not (self.ctx.info and self.ctx.info.storeOpen) then
+			continue
+		end
+		if item.hunter and not (Theme.isHunter() and self.ctx.actions[item.action]) then
 			continue
 		end
 		local line = item.line
@@ -2111,6 +2117,25 @@ function SidePanel:drawYou(body: Instance)
 		-- (builds) THE BUILD: the shape of the stats and the archetype (Hunter/Builds)
 		if type(life.build) == "table" then
 			self:drawBuild(body, nextOrder)
+		end
+		-- (the estate) THE ASSOCIATION: your standing, and what you own (view.estate)
+		local est = life.estate
+		if type(est) == "table" and (est.assoc or est.assets) then
+			heading(body, "Association", nextOrder())
+			local ecard = card(body, nextOrder(), Color3.fromRGB(255, 200, 90))
+			ecard.Name = "Standing"
+			local a = est.assoc
+			if a then
+				Kit.caps({ Name = "Tier", Text = tostring(a.tier), Size = UDim2.new(1, 0, 0, 20), FontFace = F.title, TextSize = 16, TextColor3 = Color3.fromRGB(255, 214, 130), LayoutOrder = 1, ZIndex = 3, Parent = ecard })
+				Kit.text({ Name = "StandingLine", Text = string.format("%s  ·  levy %d%%  ·  standing %d%s", tostring(a.branch), a.tax or 0, a.score or 0, if a.next then " of " .. a.next else ""), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = ecard })
+				if a.blocked or (a.strikes or 0) > 0 or (a.owed or 0) > 0 then
+					Kit.text({ Name = "Rules", Text = a.blocked or string.format("Strikes: %d  ·  fines owed: %s", a.strikes or 0, Format.money(a.owed or 0)), FontFace = F.ui, TextSize = 12, TextColor3 = C.crimsonHi, LayoutOrder = 3, ZIndex = 3, Parent = ecard })
+				end
+			end
+			if est.assets then
+				local last = est.assets.last
+				Kit.text({ Name = "Assets", Text = string.format("Assets owned: %d%s", est.assets.n or 0, if type(last) == "table" then "  ·  last year " .. Format.money(last.net or 0) else ""), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 4, ZIndex = 3, Parent = ecard })
+			end
 		end
 	end
 	-- family name

@@ -69,6 +69,26 @@ do
 		end
 	end
 end
+-- which classes cast which magic school (Hunter/SkillFilter: Mages and Healers, and the
+-- Assassin's own venom; a Fighter, a Tanker or a Ranger studies no spell school). Found the same
+-- way; without it every class a school names may study it.
+local castsSchool: (string, string) -> boolean = function()
+	return true
+end
+do
+	local ok, Filter = pcall(function()
+		local root = script.Parent and script.Parent.Parent and script.Parent.Parent.Parent
+		local hunter = root and root:FindFirstChild("Hunter")
+		local mod = hunter and hunter:FindFirstChild("SkillFilter")
+		return if mod then require(mod) else nil
+	end)
+	if ok and type(Filter) == "table" and type(Filter.SCHOOLS) == "table" then
+		castsSchool = function(school: string, class: string): boolean
+			local list = Filter.SCHOOLS[class]
+			return list ~= nil and table.find(list, school) ~= nil
+		end
+	end
+end
 
 -- ── what a skill's numbers do, in words (so a description can never disagree with its def) ──
 local function signed(n: number): string
@@ -334,7 +354,7 @@ local SCHOOLS = {
 	{
 		id = "holy", name = "Holy", main = "healer", stat = "willpower",
 		entry = { healer = "mend", tanker = "iron_skin" },
-		desc = "Light that mends allies and burns monsters. A Healer's school; some Tankers learn its first steps.",
+		desc = "Light that mends allies and burns monsters. A Healer's school.",
 		log = "Long nights in the infirmary with your hands warm and your eyes shut, and then the light came when you called",
 		spells = {
 			{ "holy_smite", "Smite", "A shaft of light drops on one monster.", { clash = { willpower = { base = 1 } }, fight = { base = 1 } } },
@@ -470,7 +490,9 @@ end
 for _, school in SCHOOLS do
 	local classes = {}
 	for c in school.entry do
-		table.insert(classes, c)
+		if c == school.main or castsSchool(school.id, c) then
+			table.insert(classes, c)
+		end
 	end
 	table.sort(classes, function(a, b)
 		return (if a == school.main then "0" else "1") .. a < (if b == school.main then "0" else "1") .. b
@@ -777,8 +799,8 @@ return {
 		fighter = {
 			name = "Fighter", color = { 232, 142, 70 }, stat = "strength", role = "Front line, melee",
 			desc = "Strength. The front line: cleaves, charges, slams. Sword, spear and fist arts.",
-			about = "The most common class, and the one most raids are built around. Fighters hit hardest up close: wide cuts, shoulder charges, ground slams, and a whirling storm of blades at S-rank. Twelve skills on two paths (Blade and Vanguard); in the city a Fighter also learns the sword, spear and fist arts by rank, and one with a head for it can learn the first spells of fire, earth and sound.",
-			schools = { "fire", "earth", "sound" },
+			about = "The most common class, and the one most raids are built around. Fighters hit hardest up close: wide cuts, shoulder charges, ground slams, and a whirling storm of blades at S-rank. Twelve skills on two paths (Blade and Vanguard); in the city a Fighter also learns the sword, spear and fist arts by rank. A Fighter studies no spell school: the blade is the craft.",
+			schools = {},
 		},
 		mage = {
 			name = "Mage", color = { 120, 170, 255 }, stat = "intelligence", role = "Ranged magic, crowds",
@@ -789,20 +811,20 @@ return {
 		assassin = {
 			name = "Assassin", color = { 170, 90, 220 }, stat = "agility", role = "Burst, mobility",
 			desc = "Agility. Speed, venom, one perfect cut. Sword arts and assassination.",
-			about = "Assassins are the fastest Hunters alive: they step across a street in an instant, cut six times before anything turns, and finish what's left in one blow. Twelve skills on the Edge and Night paths, the sword arts and assassination techniques by rank, the venom school all the way through, and the first spells of lightning, wind, void and arcane.",
-			schools = { "venom", "lightning", "wind", "void", "arcane" },
+			about = "Assassins are the fastest Hunters alive: they step across a street in an instant, cut six times before anything turns, and finish what's left in one blow. Twelve skills on the Edge and Night paths, the sword arts and assassination techniques by rank, the venom school all the way through.",
+			schools = { "venom" },
 		},
 		tanker = {
 			name = "Tanker", color = { 150, 160, 176 }, stat = "vitality", role = "Defence, taunts, shields",
 			desc = "Vitality. The wall: taunts, shields, charges. Shield, spear and fist arts.",
-			about = "Tankers make the monsters look at them instead of everyone else, then stand there and take it: taunts, shield walls, a dome of mana a whole street can hide under. Twelve skills on the Wall and Guardian paths, the shield, spear and fist arts by rank, and the first spells of frost, earth, holy, life and sound.",
-			schools = { "frost", "earth", "holy", "life", "sound" },
+			about = "Tankers make the monsters look at them instead of everyone else, then stand there and take it: taunts, shield walls, a dome of mana a whole street can hide under. Twelve skills on the Wall and Guardian paths, and the shield, spear and fist arts by rank.",
+			schools = {},
 		},
 		ranger = {
 			name = "Ranger", color = { 110, 200, 120 }, stat = "agility", role = "Long range, traps",
 			desc = "Agility. Distance and patience: arrows, traps, a hawk of mana. Archery arts.",
-			about = "Rangers fight from as far away as the street allows: piercing arrows, rains of them, snare traps, a hawk made of their own mana, and at S-rank an arrow that doesn't come down. Twelve skills on the Bow and Wild paths, the archery techniques by rank, and the first spells of lightning, wind, water, venom and life.",
-			schools = { "lightning", "wind", "water", "venom", "life" },
+			about = "Rangers fight from as far away as the street allows: piercing arrows, rains of them, snare traps, a hawk made of their own mana, and at S-rank an arrow that doesn't come down. Twelve skills on the Bow and Wild paths, and the archery techniques by rank.",
+			schools = {},
 		},
 		healer = {
 			name = "Healer", color = { 120, 240, 200 }, stat = "willpower", role = "Healing, support",

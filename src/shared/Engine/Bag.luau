@@ -31,7 +31,10 @@ end
 
 local function homeRoom(life: any): number
 	local h = life and life.home
-	return if type(h) == "table" then math.max(0, math.floor(tonumber(h.room) or 0)) else 0
+	-- (a warehouse, an island: Games/BitLeveling/Assets keeps life.estate.bag up to date)
+	local e = life and life.estate
+	local own = if type(e) == "table" then math.max(0, math.floor(tonumber(e.bag) or 0)) else 0
+	return (if type(h) == "table" then math.max(0, math.floor(tonumber(h.room) or 0)) else 0) + own
 end
 
 function Bag.cap(life: any): number

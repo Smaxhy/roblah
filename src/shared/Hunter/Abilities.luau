@@ -33,6 +33,9 @@
 	mana given a shape.
 ]]
 
+-- (what a Hunter sees and may use: one rule for the server and every list, Hunter/SkillFilter)
+local SkillFilter = require(script.Parent:WaitForChild("SkillFilter")) :: any
+
 local Abilities = {}
 
 Abilities.SLOTS = { "Q", "E", "R", "T", "G" }
@@ -781,6 +784,23 @@ local function requiredRank(ab)
 	-- Trained moves become available one rank earlier, except ultimates.
 	return if ab.unlock and ab.slot ~= "G" then math.max(1, ab.tier - 1) else ab.tier
 end
+-- who is looking, for Hunter/SkillFilter (ab: the move asked about, so its subclass is looked
+-- up in the trait set once, not all three)
+function Abilities.viewer(class: string?, has: any, family: string?, ab: any?): any
+	local check = hasOf(has)
+	local sub = nil
+	if ab and ab.subclass ~= nil then
+		sub = if check("@sub_" .. ab.subclass) then ab.subclass else nil
+	else
+		sub = SkillFilter.subOf(check, class)
+	end
+	return { class = class, family = family, has = check, sub = sub }
+end
+-- every move this Hunter is shown (usable or still locked): nothing of another class, another
+-- subclass, another weapon or a school the class doesn't cast
+function Abilities.visible(class: string?, has: any, family: string?): { any }
+	return SkillFilter.list(SkillFilter.context({ class = class, has = has, family = family }), Abilities)
+end
 local function weaponLevelOk(ab: any, has: any): boolean
 	local check = hasOf(has)
 	return ab.wlevel == nil or not check("@wlvGate") or check("@wlv" .. tostring(ab.wlevel))
@@ -800,6 +820,11 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 		return false
 	end
 	if ab.family ~= nil and ab.family ~= family then
+		return false
+	end
+	-- (only what fits this Hunter: no other class's weapon arts, no art without a weapon it is
+	-- made for in hand, no spell school the class doesn't cast: Hunter/SkillFilter)
+	if not SkillFilter.fits(ab, Abilities.viewer(class, has, family, ab)) then
 		return false
 	end
 	-- (weapon techniques, Hunter/Abilities_Techniques: the weapon in hand must have grown to
@@ -829,6 +854,9 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	if ab.classes and class and not table.find(ab.classes, class) then
 		return "Not for your class"
 	end
+	if ab.school ~= nil and not SkillFilter.schoolFits(ab.school, class, ab.tier) then
+		return "Not a school your class casts"
+	end
 	if not trained(ab,has) then
   local year=({E=13,R=14,T=15,G=16})[ab.slot]
   return (if year then "Age "..year.." + " else "").."Hunter level "..Abilities.levelNeeded(ab)
@@ -838,6 +866,9 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	end
 	if ab.family ~= nil and ab.family ~= family then
 		return "Equip " .. (ab.familyName or ab.family)
+	end
+	if ab.art ~= nil and not SkillFilter.artFitsFamily(ab.art, family) then
+		return "Needs another weapon in hand"
 	end
 	if ab.wlevel ~= nil and not weaponLevelOk(ab, has) then
 		return "Weapon level " .. tostring(ab.wlevel)

@@ -265,6 +265,10 @@ function Progress.install(L: any): any
 		out.money = if life then math.floor(tonumber(life.money) or 0) else nil
 		local class = life and classOf(life)
 		out.bar = if class and out.rank > 0 then barOf(session, life, class) else nil
+		-- (who is looking, for Hunter/SkillFilter on the client: only what fits them is drawn)
+		out.sub = Progression.subOf(st, key)
+		out.up = (type(st.up) == "table" and tonumber(st.up[key])) or 0
+		out.family = if life and L.familyOf then L.familyOf(life) else nil
 		return out
 	end
 	local function push(player: Player, msg: any)
@@ -453,7 +457,13 @@ function Progress.install(L: any): any
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
-		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0)) + 0.5))
+		-- (a training hall, an island, a relic: Games/BitLeveling/Assets, through server/HunterEstate)
+		local own = 0
+		if S.estateFx then
+			local okE, fxE = pcall(S.estateFx, lifeOf(session))
+			own = if okE and type(fxE) == "table" then fxE.xp or 0 else 0
+		end
+		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0) + own) + 0.5))
 		-- (group) carried: a share, capped (above)
 		local carried, inGate = nil, nil
 		if why ~= "bounty" then

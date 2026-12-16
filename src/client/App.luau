@@ -2155,6 +2155,43 @@ function App.start()
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
 		end
 	end
+	-- (the estate) the Association's screen, the ASSETS screen and the Forge's CRAFT tab: from
+	-- MORE on the life screen, or the Association's desk and bench in the city (the server
+	-- pushes openAssoc / openCraft)
+	local function estateGui(): ScreenGui
+		local liveGui = playerGui:FindFirstChild("HunterLiveGui")
+		return (if not partyGui.Enabled and liveGui then liveGui else partyGui) :: ScreenGui
+	end
+	function actions.openAssociation(view: any?, tab: string?)
+		local okA, AssocUI = pcall(function()
+			return require(UI:WaitForChild("AssociationUI", 2)) :: any
+		end)
+		if okA and AssocUI then
+			sound("click")
+			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab)
+		end
+	end
+	function actions.openAssets(view: any?)
+		local okA, AssetsUI = pcall(function()
+			return require(UI:WaitForChild("AssetsUI", 2)) :: any
+		end)
+		if okA and AssetsUI then
+			sound("click")
+			AssetsUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil)
+		end
+	end
+	function actions.openCraft()
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			local handle = Forge.open(estateGui(), call, toast, nil)
+			if handle and handle.tab then
+				handle.tab("craft")
+			end
+		end
+	end
 	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
 	-- the MARKET button, or its stand on Market Street (the server pushes openAuction)
 	-- (its own name: actions.openAuction is the guilds' Gate-rights board, set by UI/GuildUi)
@@ -3669,6 +3706,13 @@ end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
 			actions.openForge(payload.forge)
+		end
+		-- (the estate) the Association's desk and its crafting bench in the city
+		if payload.openAssoc then
+			actions.openAssociation(payload.assoc, if type(payload.assocTab) == "string" then payload.assocTab else nil)
+		end
+		if payload.openCraft then
+			actions.openCraft()
 		end
 		-- a gear rack (the home's) opened the life's Gear page
 		if payload.openGear then

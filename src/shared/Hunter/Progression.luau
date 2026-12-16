@@ -1120,6 +1120,17 @@ function Progression.available(state: any, classKey: string): number
 	local own = if classKey ~= "none" then Progression.spent(state, classKey) else 0
 	return Progression.points(state) - Progression.spent(state, "general") - own
 end
+-- the subclass charted on a class's constellation (its id: Hunter/Subclasses), or nil
+function Progression.subOf(state: any, classKey: string?): string?
+	local list = type(state) == "table" and state.alloc and classKey and state.alloc[classKey]
+	for _, id in list or {} do
+		local n = Progression.nodes[id]
+		if n and n.subclass and n.sub then
+			return n.sub
+		end
+	end
+	return nil
+end
 function Progression.has(state: any, nodeId: string): boolean
 	local node = Progression.nodes[nodeId]
 	local list = node and state.alloc and state.alloc[node.tree]
@@ -1136,6 +1147,10 @@ function Progression.canAllocate(state: any, classKey: string, nodeId: any): (bo
 	end
 	if Progression.has(state, nodeId) then
 		return false, "Already charted."
+	end
+	-- (another subclass's branch is never yours to chart: Hunter/SkillFilter)
+	if node.sub ~= nil and not node.subclass and node.sub ~= Progression.subOf(state, classKey) then
+		return false, "That star belongs to another subclass."
 	end
 	if node.subclass then
         if Progression.levelOf(state.xp or 0)<12 then return false,"Subclasses unlock at level 12." end
@@ -2043,7 +2058,9 @@ function Progression.problems(): { string }
 		-- a keystone is at a far end: one link only, or the furthest reach of its arm
 		for _, id in tree.nodes do
 			local node = Progression.nodes[id]
-			if node.kind == "keystone" and #node.links > 2 then
+			-- (a subclass's keystone opens its three branches, and a tier's crown is where they
+			-- meet: both are joined on purpose)
+			if node.kind == "keystone" and #node.links > 2 and not node.subclass and not node.crown then
 				table.insert(out, id .. " (" .. node.name .. "): a keystone in the middle of things")
 			end
 		end
