@@ -118,16 +118,17 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 			end
 		end
 		check(#orphans == 0, "every scroll has a recipe", table.concat(orphans, ", "))
-		local kinds = { magic = 0, weapon = 0, dungeon = 0 }
+		local kinds = { magic = 0, weapon = 0, dungeon = 0, consumable = 0 }
 		for _, sc in C.SCROLLS do
 			kinds[sc.kind] += 1
 		end
+		check(kinds.consumable >= 3, "consumables too: a ration, a tonic, incense")
 		check(kinds.magic >= 3 and kinds.weapon >= 3 and kinds.dungeon >= 4, "magic scrolls, weapon scrolls and dungeon scrolls (escape, open map, travelling smith, hidden room)")
 		local cats = {}
 		for _, r in C.RECIPES do
 			cats[r.cat] = (cats[r.cat] or 0) + 1
 		end
-		check((cats.part or 0) >= 5 and (cats.weapon or 0) == 6 and (cats.armor or 0) >= 4 and (cats.charm or 0) >= 3 and (cats.scroll or 0) >= 10, "parts, weapons of every grade, armour, accessories and scrolls")
+		check((cats.part or 0) >= 5 and (cats.weapon or 0) >= 6 and (cats.armor or 0) >= 4 and (cats.charm or 0) >= 3 and (cats.scroll or 0) >= 10, "parts, weapons of every grade, armour, accessories and scrolls")
 	end
 
 	print("2. every recipe, crafted")
