@@ -18,6 +18,7 @@
 local serde = require("@lune/serde")
 local Rig = require("./work_rig")
 
+local finished = false
 Rig.run("association_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 502, 2, "mage" } } }, function(t)
 	local check, S, sim, h = t.check, t.S, t.sim, t.h
 	local hana, jun = t.who[1], t.who[2]
@@ -364,4 +365,10 @@ Rig.run("association_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun
 		local back = ok and serde.decode("json", text)
 		check(ok and back and back.assoc.merit == a.merit and back.assoc.permit.rank == 4 and back.jun.suspendedTo == jun.life.assoc.suspendedTo, "the standing, permits, strikes and crystals save and load as plain data", text)
 	end
+	finished = true
 end)
+-- (a check that stopped half way must not read as a pass)
+if not finished then
+	print("association_check: DID NOT FINISH")
+	require("@lune/process").exit(1)
+end

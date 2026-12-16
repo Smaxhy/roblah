@@ -32,6 +32,7 @@
 local hunter = script.Parent.Parent.Parent:WaitForChild("Hunter")
 local Weapons = require(hunter:WaitForChild("Weapons"))
 local Forge = require(hunter:WaitForChild("Forge"))
+local SkillFilter = require(hunter:WaitForChild("SkillFilter"))
 
 local C = {}
 
@@ -294,18 +295,18 @@ function C.classOf(life: any): string?
 	end
 	return nil
 end
--- CLASS RELEVANCE: may this class learn from this scroll?
--- TODO(skill-tree): switch to the shared relevance filter in src/shared/Hunter once it is merged;
--- until then this small check (keyed by class) is the rule.
+-- CLASS RELEVANCE: may this class learn from this scroll? The one shared rule for every list of
+-- skills decides (Hunter/SkillFilter.fits: a class's own, or open to any class), so a Mage is
+-- never taught a sword skill by a scroll either. The words are this module's own.
 function C.relevant(classId: string?, def: any): (boolean, string?)
-	if def.class then
-		if classId ~= def.class then
-			return false, "Only a " .. (C.CLASS_NAMES[def.class] or def.class) .. " can learn from this scroll."
-		end
-	elseif def.hunter and not classId then
-		return false, "Only a Hunter with a class can learn from this scroll."
+	local ok = SkillFilter.fits({ class = def.class or "any" }, SkillFilter.context({ class = classId }))
+	if ok then
+		return true, nil
 	end
-	return true, nil
+	if def.class and classId then
+		return false, "Only a " .. (C.CLASS_NAMES[def.class] or def.class) .. " can learn from this scroll."
+	end
+	return false, if def.class then "Only a " .. (C.CLASS_NAMES[def.class] or def.class) .. " can learn from this scroll." else "Only a Hunter with a class can learn from this scroll."
 end
 -- the skill a teaching scroll would give this life (the next one of its class it doesn't have)
 function C.teaches(sim: any, life: any, def: any): (string?, string?)
