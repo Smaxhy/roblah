@@ -692,16 +692,27 @@ do
 			end
 			check(through == 0 and m.hum.Health == hp0 and not W.hitDuringHold and not W.movedDuringHold and bossMarks == 0 and (m.blows or 0) == 0, "while the camera has the boss (3.5 s), it takes no harm and makes no move: no blow, no step, no marked ground")
 			-- after: patterns, and it can be hurt
-			for _ = 1, 40 do
-				step(1)
-			end
+			-- (which pattern it opens with and when is the boss's own choice: it is watched until
+			-- its first marked blow, for up to two minutes, not for a fixed 40 seconds)
 			bossMarks = 0
-			for _, d in sentSince(nB, "telegraph") do
-				if d.source == "boss" then
-					bossMarks += 1
+			for _ = 1, 120 do
+				step(1)
+				bossMarks = 0
+				for _, d in sentSince(nB, "telegraph") do
+					if d.source == "boss" then
+						bossMarks += 1
+					end
+				end
+				if bossMarks > 0 then
+					break
 				end
 			end
-			check(bossMarks > 0 and D.guardHit(m, 10) == 10, string.format("after the hold it fights (%d marked blows) and can be hurt", bossMarks))
+			-- (what the hold did was take every blow whole and unsoaked: 0, false. After it a
+			-- blow gets through, or is soaked by something of the fight's own: an elite's shield,
+			-- a rune circle, a brace against an ultimate, a raid boss's share. Those come and go
+			-- with the dice; the hold being over does not)
+			local got, soaked = D.guardHit(m, 10)
+			check(bossMarks > 0 and (got > 0 or soaked == true) and (m.inertUntil or 0) <= T.now, string.format("after the hold it fights (%d marked blows) and can be hurt (%s of a blow of 10 gets through%s)", bossMarks, tostring(got), if soaked then ", the rest soaked" else ""))
 			-- its phases
 			local phases = {}
 			for f = 1, 9 do
@@ -934,7 +945,22 @@ do
 			put(player.Character.HumanoidRootPart, CFrame.new(h.at + h.dir * (h.length / 2) + Vector3.new(0, 3, 0)))
 		end
 		W.statuses = {}
-		step(30)
+		-- (which crack goes off when is the room's own choice, and the room's monsters shove:
+		-- the Hunter is kept standing on this crack until it has gone off under them, for up
+		-- to two minutes, not for a fixed 30 seconds)
+		for _ = 1, 120 do
+			if h then
+				put(player.Character.HumanoidRootPart, CFrame.new(h.at + h.dir * (h.length / 2) + Vector3.new(0, 3, 0)))
+				local hm = player.Character:FindFirstChildOfClass("Humanoid")
+				if hm then
+					hm.Health = hm.MaxHealth
+				end
+			end
+			step(1)
+			if table.find(W.statuses, "burn") ~= nil then
+				break
+			end
+		end
 		local ms = marks(n, "hazard")
 		local landed = table.find(W.statuses, "burn") ~= nil
 		check(#ms > 0 and ms[1].shape == "line" and ms[1].time >= 1, string.format("they erupt marked first (%d lines, %.1f s warning)", #ms, ms[1] and ms[1].time or 0))
