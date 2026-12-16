@@ -232,8 +232,8 @@ C.PARTS = {
 	paper = { name = "Scroll paper", line = "Frost crystals pressed flat." },
 	focus = { name = "Crystal focus", line = "A cut radiant crystal set on a monster core." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
-	frames = { name = "Frames", line = "Weapon frames, for the WORKSHOP's blueprints." },
-	lenses = { name = "Lenses", line = "Polished lenses, for the WORKSHOP's blueprints." },
+	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
+	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
 }
 C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "frames", "lenses" }
 local function partsOf(life: any): any
@@ -601,7 +601,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	if r.bench == "assoc" and not at.assoc and lab < 1 then
 		table.insert(out, "Made at the Association's bench (the HQ desk), or anywhere once you own a research lab.")
 	elseif r.bench == "forge" and not at.forge then
-		table.insert(out, "Made at a forge: the city's, your home anvil, or a workshop of your own.")
+		table.insert(out, "Made at a forge: the city's, your home anvil, or a smithy of your own.")
 	elseif r.bench == "any" and not (at.forge or at.assoc) and lab < 1 then
 		table.insert(out, "Made at a forge or at the Association's bench.")
 	end
@@ -632,7 +632,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 		table.insert(out, "You need " .. Forge.cash(money) .. ". Gates, missions and businesses pay.")
 	end
 	if C.craftsLeft(life, fx) <= 0 then
-		table.insert(out, string.format("You've crafted all you can this year (%d). AGE UP for more; a workshop of your own adds slots.", C.craftCap(fx)))
+		table.insert(out, string.format("You've crafted all you can this year (%d). AGE UP for more; a smithy of your own adds slots.", C.craftCap(fx)))
 	end
 	if r.gives.gear or r.gives.weapon then
 		local id = r.gives.gear or C.weaponFor(life, r.gives.weapon)

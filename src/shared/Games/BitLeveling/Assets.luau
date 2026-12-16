@@ -61,8 +61,8 @@ A.LIST = {
 		T("Sparring Complex", 2000, 30, 0, { xp = 0.20, train = 2, practice = 1 }, "+20% Hunter XP. +2 stat points a year. A practice Gate of your own in the city."),
 		T("Grand Dojo", 9000, 110, 0, { xp = 0.35, train = 3, practice = 1 }, "+35% Hunter XP. +3 stat points a year. A practice Gate of your own in the city."),
 	}),
-	asset("workshop", "building", "Workshop & Forge", "Your own forge and benches. Smiths who only work for you.", {
-		T("Workshop", 600, 12, 0, { forge = 0.10, forgeAnywhere = 1, craftSlots = 1 }, "Forging and crafting cost 10% less. Use the Forge from anywhere. +4 crafts a year."),
+	asset("workshop", "building", "Smithy & Forge", "Your own forge and benches. Smiths who only work for you.", {
+		T("Smithy", 600, 12, 0, { forge = 0.10, forgeAnywhere = 1, craftSlots = 1 }, "Forging and crafting cost 10% less. Use the Forge from anywhere. +4 crafts a year."),
 		T("Master Forge", 3000, 45, 0, { forge = 0.20, forgeAnywhere = 1, craftSlots = 2 }, "20% less. Use the Forge from anywhere. +8 crafts a year."),
 		T("Grand Foundry", 15000, 180, 0, { forge = 0.30, forgeAnywhere = 1, craftSlots = 4 }, "30% less. Use the Forge from anywhere. +16 crafts a year."),
 	}),
