@@ -59,7 +59,8 @@ do
 	end
 	check(rising and P.xpFor(P.MAX_LEVEL) == nil and P.MAX_LEVEL == 1000, string.format("each level needs more XP than the one before (%d at 1, %d at 50, %d at 99, %d at 500, %d at 999), and 1,000 is the top", P.xpFor(1), P.xpFor(50), P.xpFor(99), P.xpFor(500), P.xpFor(999)))
 	-- (a record that stood at the old top, 100, still does: the first hundred cost what they did)
-	check(P.totalFor(100) == 130961, "the first hundred levels cost what they always did (" .. P.totalFor(100) .. " XP)")
+	-- (the owner's curve, tuned in Studio: a little quicker to 100, far longer past it)
+	check(P.totalFor(100) == 118883, "the first hundred levels cost what the owner set (" .. P.totalFor(100) .. " XP)")
 	check(P.xpFor(999) > P.xpFor(99) * 15, "and the road past 100 is far harder")
 	local agree = true
 	for _, L in { 1, 2, 10, 37, 99, 100 } do
@@ -69,7 +70,7 @@ do
 		end
 	end
 	local total = P.totalFor(P.MAX_LEVEL)
-	check(agree and total > 20e6 and total < 40e6, "levelOf and totalFor agree, and the whole road is " .. total .. " XP")
+	check(agree and total > 60e6 and total < 100e6, "levelOf and totalFor agree, and the whole road is " .. total .. " XP")
 	local top, into, need = P.levelOf(total * 5)
 	check(top == 1000 and into == 0 and need == 0, "XP past the top stays at the top")
 	-- the soft ceiling by rank (E 150 .. S 900), and the Leveler with none
@@ -296,10 +297,16 @@ do
 	local n = P.respec(st, "general")
 	check(n > 0 and P.ascRank(st, first) == 0, "releasing a constellation gives its ascendant ranks back too")
 	-- the sky and the climb fill the road: a class's whole chart costs most of the points to 1,000
+	-- (what one Hunter can chart: the Gate's sky, their class's, and their own subclass's tree;
+	-- the other two subclasses' trees are never theirs: Hunter/SkillFilter)
 	local cost = 0
+	local oneSub = Loader.require(shared.Hunter.Subclasses).byClass.fighter[1].id
 	for _, tree in { "general", "fighter" } do
 		for _, sid in P.trees[tree].nodes do
-			cost += P.nodes[sid].cost
+			local node = P.nodes[sid]
+			if node.sub == nil or node.sub == oneSub then
+				cost += node.cost
+			end
 		end
 		cost += #P.ASC_ORDER[tree] * P.ASC_COST * P.ASC_RANKS
 	end
