@@ -612,13 +612,14 @@ do
 	if n < 2 then
 		table.insert(bad, "the dock's INVENTORY or the B key doesn't open the Gear page")
 	end
-	if not string.find(app, 'row("Inventory & equipment","Inspect stored items and choose what to equip.",function()\n        -- (v-grips) the one Gear page, the same as MORE, then Gear\n        actions.openGear()', 1, true) then
-		table.insert(bad, "Inventory & equipment doesn't open the Gear page")
+	-- (the owner moved Gear into the Hunter hub: its row there opens the one Gear page)
+	if not string.find(app, 'row("Gear","Weapons, armour and your bag: equip, take off, sell, save loadouts.",function()\n        actions.openGear()', 1, true) then
+		table.insert(bad, "the Hunter hub's Gear row doesn't open the Gear page")
 	end
 	if not (string.find(app, "function actions.saveLoadout", 1, true) and string.find(app, "function actions.useLoadout", 1, true)) then
 		table.insert(bad, "no loadout buttons")
 	end
-	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and Inventory & equipment all open the same Gear page (with loadouts)", first(bad))
+	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and the Hunter hub's Gear all open the same Gear page (with loadouts)", first(bad))
 end
 
 -- ── 9. weapon skills: several per family, opened by the weapon's level and the rank ──

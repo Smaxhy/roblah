@@ -3344,8 +3344,9 @@ function App.start()
         row("Return to your timeline","Age up to 12, finish the exam and collect your licence to unlock raids and the city.",function() end)
     end
 
-    row("Inventory & equipment","Inspect stored items and choose what to equip.",function()
-        -- (v-grips) the one Gear page, the same as MORE, then Gear
+    -- (the owner: "put the gears UI in the hunter hub area instead of the current inventory
+    -- thing": GEAR lives here now, not under MORE; the dock's INVENTORY and B open the same page)
+    row("Gear","Weapons, armour and your bag: equip, take off, sell, save loadouts.",function()
         actions.openGear()
     end)
 

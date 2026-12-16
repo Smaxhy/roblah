@@ -79,6 +79,7 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: 15+ accessories per class. Wearables with stats.
 - DONE: The shop sells weapons, armour, rides and homes, with prices into the billions shown as "billion won".
 - DONE: Worldwide item auction with SELL NOW. Forge in homes. Quick sell. A bigger bag. Gear on one screen.
+- DONE: Gear opens from the Hunter hub (its own row) instead of MORE; the dock's INVENTORY and the B key open the same page.
 - DONE: Loot that says what it is. The test menu spawns weapons and chests.
 - DONE: About 120 guilds, only a few of them S-rank. You can found your own.
 - NEXT (first): The mod menu rebuilt for this game. It still has the old game's "Make them a Color", "Blood years", sins, Tremor/Rupture/Sinking, techniques, trainers, "One in a District" rarities and the old extreme events.
