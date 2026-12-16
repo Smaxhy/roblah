@@ -2800,6 +2800,10 @@ function Dungeon.install(L: any)
 					local gw = HW.state(life)
 					gw.counts = gw.counts or {}
 					gw.counts.doubleWalked = (gw.counts.doubleWalked or 0) + 1
+					-- (the title "The Second Hall", on the player's record)
+					if L.progCount then
+						pcall(L.progCount, player, "doubleClears", 1)
+					end
 					if rules and rules.breaks == 0 then
 						gw.counts.doubleClean = (gw.counts.doubleClean or 0) + 1
 					end
@@ -3399,6 +3403,22 @@ function Dungeon.install(L: any)
 		inst.done = true
 		inst.state = outcome
 		inst.endedAt = os.clock()
+		-- (a Red Gate cleared from the inside: the title "Out of the Red", and the life's count)
+		if outcome == "won" and inst.kind == "red" then
+			for player, st in inst.players do
+				if st == "in" or st == "down" then
+					pcall(function()
+						local life = lifeOfPlayer(player)
+						local gw = life and HW.state(life)
+						if gw then
+							gw.counts = gw.counts or {}
+							gw.counts.redWalked = (gw.counts.redWalked or 0) + 1
+						end
+					end)
+				end
+			end
+			countAll(inst, "redClears", 1)
+		end
 		-- (the live city's long game: XP for a Gate cleared, pulled out of or lost)
 		if L.onFinish then
 			pcall(L.onFinish, inst, outcome)

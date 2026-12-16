@@ -296,6 +296,12 @@ do
 		life1.battle = saved
 	end
 end
+-- the title for a war won, on the player's record
+do
+	local Prog = S.HunterLive and S.HunterLive.progress
+	local st = Prog and Prog.stateOf and Prog.stateOf(env.sessions[1])
+	check(st ~= nil and (st.stats.warWins or 0) == 1 and st.titles.war_win_1 ~= nil, "and the leader's record holds the title War Banner", st and st.stats.warWins)
+end
 local over = nil
 for _, e in env.pushed do
 	if e.player == P[1] and type(e.payload) == "table" and e.payload.over then

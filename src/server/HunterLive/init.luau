@@ -4157,7 +4157,7 @@ function HunterLive.install(S)
 	do
 		local ok, mod = pcall(GuildWarsLib.install, {
 			S = S, Npcs = Npcs, NpcHunters = Npcs.hunters, Map = Map, walking = walking, lifeOf = lifeOf, rankOf = rankOf,
-			toastAll = toastAll, folder = world,
+			toastAll = toastAll, folder = world, progress = Prog,
 			addNews = function(life: any, text: string)
 				HW.addNews(life, "live", text, "plain")
 			end,

@@ -451,6 +451,10 @@ local function endWar(war: any, winner: string?, why: string?)
 			local o = GW.outcome(war, s, p)
 			if ok and life then
 				pcall(GW.applyOutcome, life, o, season)
+				-- (a war won: the title "War Banner", on the player's record)
+				if o.won and L.progress and L.progress.count then
+					pcall(L.progress.count, p, session, "warWins", 1)
+				end
 				if o.recruit then
 					pcall(L.S.pushTo, p, { toast = string.format("%s joined your guild. They will walk into your Gates with you.", o.recruit.name) })
 				end
