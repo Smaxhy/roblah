@@ -260,7 +260,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	check(f2.hp < hp0, "a monster standing on a defend point wears it down")
 	check(f1.hp == IV.pointHp, "a point nobody stands on holds")
 	local wrecks0 = #E.wrecks
-	f2.hp = 1
+	f2.hp = 0
 	local m4 = t.mark()
 	t.wait(2)
 	check(f2.state == "lost" and #E.wrecks == wrecks0 + 1 and t.said(hana.p, m4, "is LOST"), f2.label .. " is lost: its street is left wrecked")
@@ -282,13 +282,18 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	win(f1)
 	check(f1.state == "general" and f1.general and f1.general.raidBoss and f1.general.model:GetAttribute("BossName") == f1.def.name, "three waves broken at " .. f1.label .. ": " .. f1.def.name .. " comes")
 	if f1.general then
+		local kept = {}
 		for _, sq in f1.squads do
+			kept[sq] = sq.members
 			sq.members = {}
 		end
 		t.put(jun.p, Vector3.new(900, 5, 900))
 		t.put(ari.p, Vector3.new(900, 5, 930))
 		t.put(hana.p, f1.pos + Vector3.new(4, 3, 0))
 		check(math.abs(f1.general.guard(f1.general, 1000, false, hana.life) - 1000 * W.raidTake(1)) < 1, "a general can't be fought alone either")
+		for sq, list in kept do
+			sq.members = list
+		end
 		E.hurt(f1.general, 300, hana.life)
 		f1.general.hum.Health = 0
 		t.wait(2)
