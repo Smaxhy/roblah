@@ -491,7 +491,7 @@ function Hunts.install(L: any): any
 					done += 1
 				end
 			end
-			v.progress = { done = done, of = #h.gates, label = "Gates cleared" }
+			v.progress = { have = done, need = #h.gates, label = "Gates cleared" }
 			if h.boss and h.boss.hum and h.stage == "boss" then
 				v.boss = { name = h.bossName, hp = math.max(0, math.floor(h.boss.hum.Health)), maxHp = math.floor(h.bossMax or 1), phase = 1, phases = 1 }
 			end

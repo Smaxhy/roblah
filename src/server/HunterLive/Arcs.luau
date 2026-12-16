@@ -531,9 +531,9 @@ function Arcs.install(L: any): any
 				local st = swStageDef(ev)
 				local d = ev.data
 				if st.id == "beach" then
-					v.progress = { done = math.max(0, (d.wave or 1) - 1), of = d.n, label = "Waves broken" }
+					v.progress = { have = math.max(0, (d.wave or 1) - 1), need = d.n, label = "Waves broken" }
 				elseif st.id == "eggs" then
-					v.progress = { done = d.done, of = d.n, label = "Egg chambers burned" }
+					v.progress = { have = d.done, need = d.n, label = "Egg chambers burned" }
 					local marks = {}
 					for _, e in d.eggs do
 						if not e.burned then
@@ -542,7 +542,7 @@ function Arcs.install(L: any): any
 					end
 					v.marks = marks
 				elseif st.id == "tunnels" then
-					v.progress = { done = d.n - (d.left or d.n), of = d.n, label = "Swarm put down" }
+					v.progress = { have = d.n - (d.left or d.n), need = d.n, label = "Swarm put down" }
 				elseif ev.queen then
 					v.boss = { name = SW.queen.name, hp = math.max(0, math.floor(ev.queen.hum.Health)), maxHp = math.floor(ev.queenMax or 1), phase = d.phase or 1, phases = SW.queen.phases }
 				end
@@ -933,7 +933,7 @@ function Arcs.install(L: any): any
 				end
 			end
 			v.fronts = fronts
-			v.progress = { done = held, of = #ev.fronts, label = "Districts held" }
+			v.progress = { have = held, need = #ev.fronts, label = "Districts held" }
 			local top = {}
 			for i, e in E.standings(ev) do
 				if i <= 5 then
