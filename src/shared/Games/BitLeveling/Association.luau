@@ -114,6 +114,16 @@ A.MEDALS = {
 	{ id = "order", at = 1600, name = "Order of the Open Gate", title = "Keeper of the Open Gate" },
 }
 
+-- what the Association gives with a tier: equipment that is never sold (Hunter/WearablesMore,
+-- from = "assoc"). Given once, in the yearly report of the year the tier is reached.
+A.GIFTS = {
+	[2] = "wr_inspector_whistle",
+	[3] = "wr_field_officer_cape",
+	[4] = "wr_broker_signet",
+	[5] = "wr_gate_reader_gloves",
+	[6] = "wr_honour_guard_cape",
+}
+
 function A.state(life: any): any
 	local s = life.assoc
 	if type(s) ~= "table" then
@@ -506,6 +516,15 @@ function A.year(sim: any, life: any, report: any, fx: any?): any?
 	end
 	for i = 2, tierN do
 		life.flags["assoc_tier_" .. i] = true
+		local gift = A.GIFTS[i]
+		s.gifts = if type(s.gifts) == "table" then s.gifts else {}
+		if gift and not s.gifts[gift] and sim.pack.gear and sim.pack.gear[gift] then
+			local extra = {}
+			if sim:giveGear(life, gift, extra) then
+				s.gifts[gift] = true
+				table.insert(bits, "the Association gave you the " .. sim.pack.gear[gift].name)
+			end
+		end
 	end
 	-- a national emergency is posted now and then (the cards ask you to answer)
 	if tierN >= 2 and not A.blocked(life) then

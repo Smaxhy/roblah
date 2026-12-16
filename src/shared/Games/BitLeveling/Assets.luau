@@ -165,6 +165,41 @@ function A.lotOf(year: number?): any
 	return A.RELICS[(math.floor(year or 0) % #A.RELICS) + 1]
 end
 
+-- THE GRAND AUCTION'S EQUIPMENT LOT: one piece of equipment a year beside the relic, sold nowhere
+-- else (Hunter/WearablesMore from = "auction"), and the two best named weapons at three stars.
+A.GEAR_LOTS = {
+	{ gear = "wr_warlord_crimson_cape", price = 30000 },
+	{ gear = "w_ashen_oath_katana_3", price = 90000 },
+	{ gear = "wr_skybridge_boots", price = 30000 },
+	{ gear = "wr_sovereign_seal_ring", price = 40000 },
+	{ gear = "w_hollow_star_orb_3", price = 90000 },
+	{ gear = "w_long_horizon_bow_3", price = 90000 },
+}
+function A.gearLotOf(year: number?): any
+	return A.GEAR_LOTS[(math.floor(year or 0) % #A.GEAR_LOTS) + 1]
+end
+function A.buyGearLot(sim: any, life: any, year: number?): (string?, string?)
+	local lot = A.gearLotOf(year or life.year)
+	local def = sim.pack.gear and sim.pack.gear[lot.gear]
+	if not def or not life.alive then
+		return nil, "That lot isn't up this year."
+	end
+	if (life.age or 0) < 18 then
+		return nil, "You have to be 18 to bid."
+	end
+	if (life.gear and life.gear[def.slot] == lot.gear) or table.find(life.stash or {}, lot.gear) or table.find(life.wardrobe or {}, lot.gear) then
+		return nil, "You already own it."
+	end
+	if (life.money or 0) < lot.price then
+		return nil, string.format("The hammer price is %s (you have %s).", cash(lot.price), cash(math.floor(life.money or 0)))
+	end
+	if not sim:giveGear(life, lot.gear, {}) then
+		return nil, "No room for it. Make space in your bag first."
+	end
+	life.money -= lot.price
+	return string.format("SOLD. The %s is yours for %s.", def.name, cash(lot.price)), nil
+end
+
 -- ── what a life owns ────────────────────────────────────────────────────────
 function A.state(life: any): any
 	local e = life.estate
@@ -559,6 +594,14 @@ function A.view(sim: any, life: any): any
 	v.next = best
 	local lot = A.lotOf(life.year)
 	v.auction = { id = lot.id, name = lot.name, price = lot.price, gives = lot.gives, owned = e.relics[lot.id] or nil, ok = (not e.relics[lot.id] and (life.money or 0) >= lot.price and (life.age or 0) >= 18) or nil }
+	do
+		local g = A.gearLotOf(life.year)
+		local def = sim and sim.pack.gear and sim.pack.gear[g.gear]
+		if def then
+			local has = (life.gear and life.gear[def.slot] == g.gear) or table.find(life.stash or {}, g.gear) ~= nil or table.find(life.wardrobe or {}, g.gear) ~= nil
+			v.auction.gear = { id = g.gear, name = def.name, price = g.price, gives = def.effect or def.desc or "", owned = has or nil, ok = (not has and (life.money or 0) >= g.price and (life.age or 0) >= 18) or nil }
+		end
+	end
 	v.relics = {}
 	for _, r in A.RELICS do
 		if e.relics[r.id] then
