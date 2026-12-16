@@ -367,9 +367,12 @@ function CombatHud:buildVitals()
 	self.hp = meter(f, { name = "Health", tag = "HP", color = K.hp, height = if wide then 18 else 16, text = if wide then 12 else 11, order = 2 })
 	self.mp = meter(f, { name = "Mana", tag = "MP", color = K.mp, height = if wide then 14 else 13, text = 11, order = 3, size = UDim2.new(0.86, 0, 0, if wide then 14 else 13) })
 	local row = new("Frame", { Name = "Reserves", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 4, Parent = f }, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-	self.dodgeTag = label({ Name = "DodgeTag", Text = "DODGE", Size = UDim2.fromOffset(42, 16), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
+	self.dodgeTag = label({ Name = "DodgeTag", Text = "DASH", Size = UDim2.fromOffset(42, 16), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
 	self.dodgePips = new("Frame", { Name = "Dodges", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = row }, { Kit.list(2, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 3, Parent = row })
+	-- (the dash's cooldown: fills as the next charge comes back; hidden when every charge is in hand)
+	self.dashCd = new("Frame", { Name = "DashCooldown", BackgroundColor3 = Color3.fromRGB(8, 12, 22), BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromOffset(36, 5), LayoutOrder = 3, Visible = false, Parent = row }, { Kit.corner(2) })
+	self.dashCdFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = self.dashCd }, { Kit.corner(2) })
+	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 4, Parent = row })
 	-- what's on you: burning, poisoned, chilled... (the server's Status attribute), one word each
 	self.statusLabel = label({ Name = "Status", Text = "", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.title, TextSize = 11, TextColor3 = K.danger, TextStrokeTransparency = 0.5, LayoutOrder = 5, Parent = f })
 	self.vitals = f
@@ -476,6 +479,9 @@ function CombatHud:paintVitals()
 			lightPip(c, c.LayoutOrder <= (tonumber(v.dodges) or 0))
 		end
 	end
+	local cd = math.clamp(tonumber(v.dashCd) or 0, 0, 1)
+	self.dashCd.Visible = max > 0 and cd > 0.01
+	self.dashCdFill.Size = UDim2.fromScale(1 - cd, 1)
 	self.potionLabel.Text = if v.potions ~= nil then string.format("POTIONS %d", v.potions) else ""
 	self.potionLabel.TextColor3 = if (tonumber(v.potions) or 0) > 0 then K.heal else C.faint
 	local STATUS_WORD = { burn = "BURNING", poison = "POISONED", bleed = "BLEEDING", chill = "CHILLED", root = "WEBBED", blind = "BLINDED", stun = "STUNNED", weaken = "WEAKENED" }
@@ -1274,7 +1280,7 @@ function CombatHud:buildStrip()
 	end
 	chip("attack", "ATTACK", 1, C.accent)
 	chip("heavy", "HEAVY", 2, K.warn)
-	chip("dodge", "DODGE", 3, C.accentHi)
+	chip("dodge", "DASH", 3, C.accentHi)
 	chip("block", "BLOCK", 4, K.guard, true)
 	chip("potion", "POTION", 5, K.heal)
 	chip("lock", "LOCK", 6, K.warn)
@@ -1328,9 +1334,10 @@ function CombatHud:buildTouch()
 		pip(chain, 10, i, C.accentHi)
 	end
 	self.chips.attack = { button = attack, stroke = attack:FindFirstChildOfClass("UIStroke"), extra = chain, color = C.accent }
-	local dodge = round("Do_dodge", CombatHud.TOUCH.dodge, C.accentHi, "DODGE")
+	local dodge = round("Do_dodge", CombatHud.TOUCH.dodge, C.accentHi, "DASH")
 	on(dodge, "MouseButton1Down", function()
-		self:act("dodge")
+		-- (a dash: a slide at a sprint, an air dash in the air from Hunter Level 10)
+		self:act("dash")
 	end)
 	local charges = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = dodge }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 	self.chips.dodge = { button = dodge, stroke = dodge:FindFirstChildOfClass("UIStroke"), extra = charges, color = C.accentHi }
