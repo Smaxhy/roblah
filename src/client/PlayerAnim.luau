@@ -44,6 +44,11 @@
 
 local PlayerAnim = {}
 
+-- every Hunter's walk, run, jump and the rest are posed here in code (client/Locomotion). Off:
+-- client/HunterLive plays the old R6 animation assets on your own character instead, and this
+-- only adds the fight on top
+PlayerAnim.PROCEDURAL = true
+
 local JOINTS = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip" }
 PlayerAnim.JOINTS = JOINTS
 -- (v-models) a weapon that stands up out of the fist has a wrist (Hunter/WeaponModels): turned so
@@ -92,6 +97,18 @@ local function grips(): any?
 	return if gripsMod then gripsMod else nil
 end
 PlayerAnim.grips = grips
+-- (how the body under the fight moves: client/Locomotion; tests hand it over with useLocomotion)
+local locoMod: any = nil
+function PlayerAnim.useLocomotion(mod: any)
+	locoMod = mod
+end
+local function loco(): any
+	if not locoMod then
+		locoMod = require((script.Parent :: any).Locomotion)
+	end
+	return locoMod
+end
+PlayerAnim.locomotion = loco
 function PlayerAnim.kindOf(family: string?): string
 	if family == nil or family == "" then
 		return "fists"
@@ -312,8 +329,11 @@ local SPRINT = {
 	a = { root = { 31, 0, 0, 0.06 }, neck = { -24, 0, 0 }, ra = { 78, 7, 0 }, la = { -70, 7, 0 }, rl = { -62, 0 }, ll = { 58, 0 } },
 }
 PlayerAnim.SPRINT = SPRINT
--- what the sprint tells the wind (client/RunFx sets these): start(model), footfall(model, side), dodge(model, dir)
-PlayerAnim.events = {} :: { start: ((Model) -> ())?, footfall: ((Model, string) -> ())?, dodge: ((Model, Vector3?) -> ())? }
+-- what the body tells the effects (client/RunFx sets start, footfall and dodge; client/MoveFx
+-- the rest): start(model) a sprint begins; footfall(model, side); dodge(model, dir, kind) and
+-- dash(model, dir, kind) a roll, a dash, an air dash or a slide begins; land(model, power, hard);
+-- jump(model); knockdown(model)
+PlayerAnim.events = {} :: { [string]: any }
 local function emit(name: string, ...: any)
 	local fn = (PlayerAnim.events :: any)[name]
 	if fn then
@@ -636,8 +656,9 @@ function PlayerAnim.attach(model: Model): any
 		base[name] = m.C0
 	end
 	t = {
-		model = model, motors = ms, base = base, weapon = model:GetAttribute("WeaponBase"), phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0, sprint = 0 }, sprinting = false, stride = 0, stepAt = 0,
-		combatUntil = 0, swing = nil, windup = nil, dodge = nil, recoil = nil, victory = nil, applied = false, frame = 0,
+		model = model, motors = ms, base = base, weapon = model:GetAttribute("WeaponBase"), phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0, sprint = 0, blow = 0, upper = 0 }, sprinting = false, stride = 0, stepAt = 0,
+		combatUntil = 0, swing = nil, windup = nil, victory = nil, applied = false, frame = 0,
+		loco = loco().new(math.random() * 10), sense = {},
 	}
 	tracked[model] = t
 	return t
@@ -743,73 +764,144 @@ function PlayerAnim.stancePose(family: string?): any
 	return p
 end
 
+-- one joint's swing this frame, from the Animator (degrees; 0 where there's none)
+local function swingOf(t: any, name: string): number
+	local m = t.motors[name]
+	if not m then
+		return 0
+	end
+	local ok, z = pcall(function()
+		local _, _, rz = m.Transform:ToEulerAnglesXYZ()
+		return math.deg(rz)
+	end)
+	return if ok and type(z) == "number" and z == z then z else 0
+end
+-- how the body is moving this frame, on its own terms (tests: t.sim = { fwd, side, vy, yaw,
+-- grounded }, or t.speedOverride for a run straight ahead)
+local function sense(t: any, root: BasePart?): any
+	local s = t.sense
+	s.fwd, s.side, s.vy, s.yaw, s.grounded = 0, 0, 0, 0, true
+	local sim = t.sim
+	if sim then
+		s.fwd, s.side, s.vy, s.yaw = sim.fwd or 0, sim.side or 0, sim.vy or 0, sim.yaw or 0
+		s.grounded = sim.grounded ~= false
+		return s
+	end
+	if t.speedOverride then
+		s.fwd = t.speedOverride
+	elseif root then
+		pcall(function()
+			local cf = root.CFrame
+			local v = root.AssemblyLinearVelocity
+			local l = cf:VectorToObjectSpace(v)
+			s.fwd, s.side, s.vy = -l.Z, l.X, v.Y
+			local look = cf.LookVector
+			s.yaw = math.atan2(-look.X, -look.Z)
+		end)
+	end
+	local hum = t.hum
+	if hum == nil then
+		hum = t.model:FindFirstChildOfClass("Humanoid") or false
+		t.hum = hum
+	end
+	if hum then
+		pcall(function()
+			s.grounded = hum.FloorMaterial ~= Enum.Material.Air
+		end)
+	end
+	return s
+end
+
+-- pose += a stance, split: the arms and the head take `upper` of it, the legs and the body's
+-- drop `lower` (so a Hunter keeps the weapon up while the legs run)
+local function addSplit(acc: any, pose: any?, upper: number, lower: number)
+	if not pose or (upper == 0 and lower == 0) then
+		return
+	end
+	local r = pose.root
+	if r then
+		local dst = acc.root
+		local mid = (upper + lower) * 0.5
+		dst[1] += (r[1] or 0) * lower
+		dst[2] += (r[2] or 0) * mid
+		dst[3] += (r[3] or 0) * lower
+		dst[4] += (r[4] or 0) * lower
+		dst[5] += (r[5] or 0) * lower
+	end
+	for _, k in { "neck", "ra", "la" } do
+		local src = pose[k]
+		if src then
+			local dst = acc[k]
+			for i = 1, #dst do
+				dst[i] += (src[i] or 0) * upper
+			end
+		end
+	end
+	for _, k in { "rl", "ll" } do
+		local src = pose[k]
+		if src then
+			local dst = acc[k]
+			for i = 1, #dst do
+				dst[i] += (src[i] or 0) * lower
+			end
+		end
+	end
+end
+PlayerAnim.addSplit = addSplit
+
 -- what this Hunter's pose is right now (pure but for the clock): a table of turns
 function PlayerAnim.poseOf(t: any, dt: number): any
 	local model = t.model
 	local p = blank()
+	local Loco = loco()
+	local L = t.loco
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local speed = t.speedOverride or 0 -- (tests set speedOverride)
-	if root and not t.speedOverride then
-		local ok, v = pcall(function()
-			return root.AssemblyLinearVelocity
-		end)
-		if ok and v then
-			speed = Vector3.new(v.X, 0, v.Z).Magnitude
-		end
-	end
+	local s = sense(t, root)
+	local speed = math.sqrt(s.fwd * s.fwd + s.side * s.side)
 	local kind = kindOfModel(model)
 	local fighting = clock < t.combatUntil or model:GetAttribute("Blocking") == true or (model == localModel and myLock)
 	-- (blended toward their targets, so nothing snaps)
-	local k = 1-math.exp(-dt*9)
-    local moving=math.clamp((speed-2)/10,0,1)
-    local run=math.clamp((speed-14)/15,0,1)
-    t.stride=(t.stride or 0)+math.min(dt,.06)*math.clamp(4.5+speed*.38,0,16)
-    t.drive=(t.drive or 0)+(moving-(t.drive or 0))*k
-    if not t.windup and not t.swing and not t.dodge then
-        local sway=math.sin(t.stride)
-        local contact=math.cos(2*t.stride)
-        local armed=model:GetAttribute("WeaponFamily") and not model:GetAttribute("Sheathed")
-        local pump=if armed then 6+run*4 else 14+run*10
-        local reach=(13+run*12)*sway
-        add(p,{root={1.2*contact,3*sway,1.8*sway,.045*contact},neck={-contact,-3*sway,-sway},
-          ra={-pump*sway,2+run*3,-3*sway},la={pump*sway,2+run*3,3*sway},
-          rl={reach,1},ll={-reach,1}},t.drive)
-    end
-	t.w.stance += ((if model:GetAttribute("Sheathed") then 0 elseif fighting then 1 - (if kind=="bow" or kind=="staff" then .44 else .68)*moving elseif model:GetAttribute("WeaponFamily") then (if kind=="twohand" or kind=="staff" then .62 elseif kind=="bow" then .47 else .32)*(1-.55*moving) else 0) - t.w.stance) * k
-	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * (1-math.exp(-dt*16))
-	t.w.lean += (math.clamp(speed / 26, 0, 1) - t.w.lean) * (1-math.exp(-dt*6))
-	-- breathing, and the run's lean
-	local breathe = math.sin((clock + t.phase) * 1.6) * (1 - moving)
-	add(p, { root = { breathe * 1.2, 0, 0 }, neck = { -breathe * 0.8, math.sin((clock + t.phase) * 0.37) * 3 * (1 - t.w.stance), 0 }, ra = { 0, 1.5 + breathe, 0 }, la = { 0, 1.5 + breathe, 0 } }, 1)
-	add(p, { root = { 13, 0, 0 }, neck = { -8, 0, 0 } }, t.w.lean)
-	-- the anime sprint: at full speed, on the ground, not in a fight's stance
-	local grounded = true
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	if hum then
-		pcall(function()
-			grounded = hum.FloorMaterial ~= Enum.Material.Air
-		end)
+	local k = 1 - math.exp(-dt * 9)
+	-- THE BODY UNDER THE FIGHT (client/Locomotion): idle, the stride, the lean, the air, a landing,
+	-- a dash, a blow taken. Where an Animator is playing a walk of its own (L.external), the
+	-- stride is left to it and only carried further in a sprint.
+	local rh, lh = swingOf(t, "Right Hip"), swingOf(t, "Left Hip")
+	local driven = math.abs(rh) > 0.5 or math.abs(lh) > 0.5
+	if driven then
+		t.drivenAt = clock
 	end
-	local sprintTo = if grounded and not fighting then math.clamp((speed - SPRINT.from) / (SPRINT.full - SPRINT.from), 0, 1) else 0
-	t.w.sprint += (sprintTo - t.w.sprint) * math.min(1, dt * (if sprintTo > t.w.sprint then 6 else 10))
-	if t.w.sprint > 0.01 then
-		add(p, SPRINT.lean, t.w.sprint)
-		-- (the run swung wider: each limb's swing this frame, from the Animator, carried further)
-		local function swingOf(name: string): number
-			local m = t.motors[name]
-			if not m then
-				return 0
-			end
-			local ok, z = pcall(function()
-				local _, _, rz = m.Transform:ToEulerAnglesXYZ()
-				return math.deg(rz)
-			end)
-			return if ok and type(z) == "number" and z == z then z else 0
+	L.external = L.external + ((if t.drivenAt and clock - t.drivenAt < 0.5 then 1 else 0) - L.external) * (1 - math.exp(-dt * 12))
+	s.sprint = not fighting
+	Loco.step(L, s, dt, clock)
+	local body, arms = Loco.pose(L, clock)
+	local over = L.over or 0
+	local moving = L.move
+	-- (the arms are the fight's while there is one: a stance, a guard, a blow)
+	local blowing = t.swing ~= nil or t.windup ~= nil
+	t.w.blow += ((if blowing then 1 else 0) - t.w.blow) * (1 - math.exp(-dt * (if blowing then 34 else 12)))
+	t.w.stance += ((if model:GetAttribute("Sheathed") then 0 elseif fighting then 1 elseif model:GetAttribute("WeaponFamily") then (if kind == "twohand" or kind == "staff" then 0.62 elseif kind == "bow" then 0.47 else 0.32) else 0) - t.w.stance) * k
+	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * (1 - math.exp(-dt * 16))
+	local busy = math.max(t.w.blow, t.w.guard, t.w.stance * 0.8) * (1 - over)
+	t.w.upper += (busy - t.w.upper) * (1 - math.exp(-dt * 14))
+	add(p, body, 1)
+	add(p, arms, 1 - t.w.upper)
+	t.w.sprint = L.sprint
+	t.w.lean = math.clamp(L.speed / 26, 0, 1)
+	local breathe = math.sin((clock + t.phase) * 1.6) * (1 - moving)
+	for _, ev in L.events do
+		if ev[1] == "land" then
+			emit("land", model, ev[2], ev[3])
+		elseif ev[1] == "jump" then
+			emit("jump", model)
+		elseif ev[1] == "step" and t.sprinting and L.external < 0.5 then
+			emit("footfall", model, ev[2])
 		end
-		local sk = t.w.sprint
-		local rh, lh = swingOf("Right Hip"), swingOf("Left Hip")
-		p.ra[1] += swingOf("Right Shoulder") * SPRINT.arms * sk
-		p.la[1] -= swingOf("Left Shoulder") * SPRINT.arms * sk
+	end
+	if L.external > 0.01 and t.w.sprint > 0.01 then
+		-- (an Animator's own run swung wider: each limb's swing this frame carried further)
+		local sk = t.w.sprint * L.external
+		p.ra[1] += swingOf(t, "Right Shoulder") * SPRINT.arms * sk
+		p.la[1] -= swingOf(t, "Left Shoulder") * SPRINT.arms * sk
 		p.rl[1] += rh * SPRINT.legs * sk
 		p.ll[1] -= lh * SPRINT.legs * sk
 		-- (a footfall: the legs pass each other; R6's hips are mirrored, so the right leg's
@@ -829,15 +921,18 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	elseif t.sprinting and t.w.sprint < 0.25 then
 		t.sprinting = false
 	end
-	-- the weapon's stance, and the guard over it
-    local swingWeight=if t.swing or t.windup then .14 else 1
-    add(p, STANCES[kind], t.w.stance*swingWeight)
+	-- the weapon's stance, and the guard over it: the arms and the head hold it whatever the
+	-- legs do; its footwork only while standing (the upper / lower split)
+	local swingWeight = (1 - 0.86 * t.w.blow) * (1 - over)
+	local stanceUp = t.w.stance * swingWeight * (1 - 0.3 * L.sprint)
+	local stanceLow = stanceUp * (1 - 0.9 * moving) * (1 - L.air)
+	addSplit(p, STANCES[kind], stanceUp, stanceLow)
 	-- (v-grips) the stance points the weapon too (out of a fight, as much as the stance shows)
-	aimAt(p, AIM.stance[kind], t.w.stance * swingWeight, AIM_YAW.stance[kind])
-    if kind=="staff" or kind=="bow" then
-        add(p,{root={0,0,breathe*.8,0},ra={breathe*2,0,0},la={-breathe*1.6,0,0}},t.w.stance*swingWeight)
-    end
-	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard)
+	aimAt(p, AIM.stance[kind], stanceUp, AIM_YAW.stance[kind])
+	if kind == "staff" or kind == "bow" then
+		add(p, { root = { 0, 0, breathe * 0.8, 0 }, ra = { breathe * 2, 0, 0 }, la = { -breathe * 1.6, 0, 0 } }, stanceUp)
+	end
+	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard * (1 - over))
 	-- a heavy blow's wind-up: the swing's start, drawn deeper, low
 	local w = t.windup
 	if w then
@@ -886,30 +981,6 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			end
 		end
 	end
-	-- a dodge: tucked and turned over once, the way it goes
-	local d = t.dodge
-	if d then
-		local e = (clock - d.at) / d.dur
-		if e >= 1 then
-			t.dodge = nil
-		else
-			local tuck = math.sin(e * math.pi)
-			local turn = ease(e) * 360
-			add(p, { root = { 0, 0, 0, 1.2 * tuck }, neck = { 30, 0, 0 }, ra = { 110, -10, 0 }, la = { 110, -10, 0 }, rl = { 80, 0 }, ll = { 80, 0 } }, tuck)
-			p.root[1] += turn * d.fwd
-			p.root[3] += turn * d.side
-		end
-	end
-	-- a blow taken: a jolt back
-	local r = t.recoil
-	if r then
-		local e = (clock - r.at) / 0.32
-		if e >= 1 then
-			t.recoil = nil
-		else
-			add(p, RECOIL, math.sin(math.min(1, e * 2.2) * math.pi * 0.5) * (1 - e) * r.amount)
-		end
-	end
 	-- a fist raised
 	local v = t.victory
 	if v then
@@ -929,6 +1000,7 @@ end
 local function apply(t: any, dt: number)
 	refreshWrists(t)
 	local p = PlayerAnim.poseOf(t, dt)
+	t.pose = p -- (this frame's pose, for whoever wants to look: tests, the HUD)
 	local c0 = PlayerAnim.offsets(t, p)
 	for name, m in t.motors do
 		local off = c0[name]
@@ -946,7 +1018,7 @@ local function camPos(): Vector3?
 	return if ok and cam then cam.CFrame.Position else nil
 end
 
-local HELD = { "swing", "windup", "dodge", "recoil", "victory" }
+local HELD = { "swing", "windup", "victory" }
 function PlayerAnim.step(dt: number)
 	clock += dt
 	local eye = camPos()
@@ -963,6 +1035,7 @@ function PlayerAnim.step(dt: number)
 					mv.at += dt
 				end
 			end
+			loco().shift(t.loco, dt)
 			continue
 		end
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1088,13 +1161,8 @@ function PlayerAnim.windup(model: Model, time: number?)
 		t.windup = { at = clock, time = math.max(0.15, time or 0.45), style = styleOfModel(model) }
 	end
 end
--- a roll the way it goes (dir in the world; forward rolls over, sideways cartwheels)
-function PlayerAnim.dodge(model: Model, dir: Vector3?)
-	local t = PlayerAnim.attach(model)
-	if not t then
-		return
-	end
-	fight(t)
+-- which way a move goes, the body's own (ahead, to its right), from a direction in the world
+local function localDir(model: Model, dir: Vector3?): (number, number)
 	local fwd, side = 1, 0
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if dir and dir.Magnitude > 0.1 and root then
@@ -1103,15 +1171,83 @@ function PlayerAnim.dodge(model: Model, dir: Vector3?)
 		local n = math.max(math.abs(fwd), math.abs(side), 1e-3)
 		fwd, side = fwd / n, side / n
 	end
-	t.dodge = { at = clock, dur = 0.42, fwd = fwd, side = side }
-	emit("dodge", model, dir)
+	return fwd, side
 end
-function PlayerAnim.recoil(model: Model, amount: number?)
+-- THE DASH AND THE DODGE, the way they go (dir in the world). kind:
+--   "roll"     the dodge: tucked, turned over once (forward rolls over, sideways cartwheels)
+--   "dash"     a burst: a lunge forward, a hop back, a step to the side
+--   "airdash"  the same in the air, laid out flat
+--   "slide"    low on the ground, leaning back, one leg leading
+PlayerAnim.DASH_KINDS = { roll = true, dash = true, airdash = true, slide = true }
+function PlayerAnim.dodge(model: Model, dir: Vector3?, kind: string?)
+	local t = PlayerAnim.attach(model)
+	if not t then
+		return
+	end
+	fight(t)
+	local fwd, side = localDir(model, dir)
+	local k = if kind and PlayerAnim.DASH_KINDS[kind] then kind else "roll"
+	loco().dash(t.loco, clock, k, fwd, side)
+	emit("dodge", model, dir, k)
+	emit("dash", model, dir, k)
+end
+function PlayerAnim.dash(model: Model, dir: Vector3?, kind: string?)
+	PlayerAnim.dodge(model, dir, kind or "dash")
+end
+-- a blow taken: a jolt away from where it came from (`from`: a point in the world)
+function PlayerAnim.recoil(model: Model, amount: number?, from: Vector3?)
 	local t = PlayerAnim.attach(model)
 	if t then
 		fight(t)
-		t.recoil = { at = clock, amount = math.clamp(amount or 1, 0.3, 1.5) }
+		local fwd, side = 1, 0
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if from and root then
+			pcall(function()
+				fwd, side = localDir(model, from - root.CFrame.Position)
+			end)
+		end
+		loco().hit(t.loco, clock, amount, fwd, side)
 	end
+end
+-- a heavy blow: a stumble back
+function PlayerAnim.knockback(model: Model, power: number?)
+	local t = PlayerAnim.attach(model)
+	if t then
+		fight(t)
+		loco().knockback(t.loco, clock, power)
+	end
+end
+-- knocked flat for `seconds`, then up again through a crouch
+function PlayerAnim.knockdown(model: Model, seconds: number?)
+	local t = PlayerAnim.attach(model)
+	if t then
+		t.swing, t.windup = nil, nil
+		loco().knockdown(t.loco, clock, seconds)
+		emit("knockdown", model)
+	end
+end
+-- dazed for `seconds`
+function PlayerAnim.stun(model: Model, seconds: number?)
+	local t = PlayerAnim.attach(model)
+	if t then
+		loco().stun(t.loco, clock, seconds)
+	end
+end
+-- what a Hunter is doing right now: client/Locomotion.STATES, or "attack" / "guard" over them
+function PlayerAnim.stateOf(model: Model): string
+	local t = tracked[model]
+	if not t then
+		return "idle"
+	end
+	local st = loco().stateOf(t.loco, clock)
+	if st == "idle" or st == "walk" or st == "run" or st == "sprint" then
+		if t.swing or t.windup then
+			return "attack"
+		elseif t.w.guard > 0.5 then
+			return "guard"
+		end
+	end
+	return st
 end
 function PlayerAnim.victory(model: Model?)
 	local t = model and PlayerAnim.attach(model)
@@ -1149,13 +1285,34 @@ function PlayerAnim.on(d: any)
 		end
 	elseif fx == "dodge" then
 		local ch = characterOf(d.player)
-		if ch then
-			PlayerAnim.dodge(ch, v3(d.dir))
+		-- (your own was drawn the moment you pressed it: client/Dash)
+		if ch and not (ch == localModel and tracked[ch] and loco().dashing(tracked[ch].loco)) then
+			local kind = if type(d.kind) == "string" then d.kind else nil
+			if not kind then
+				-- (the server doesn't say: in the air it was an air dash, at a sprint a slide)
+				local t = PlayerAnim.attach(ch)
+				kind = if t and not t.loco.grounded then "airdash" elseif t and t.loco.sprint > 0.7 then "slide" else "dash"
+			end
+			PlayerAnim.dodge(ch, v3(d.dir), kind)
 		end
 	elseif fx == "hit" or (fx == "dmg" and d.kind == "player") then
 		local ch = characterOf(d.player)
 		if ch then
-			PlayerAnim.recoil(ch, if fx == "hit" then 1 else 0.7)
+			PlayerAnim.recoil(ch, if fx == "hit" then 1 else 0.7, v3(d.from))
+			-- (a boss's blow, or a big one: a stumble back)
+			if fx == "hit" and (d.kind == "boss" or (tonumber(d.rank) or 0) >= 5) then
+				PlayerAnim.knockback(ch, 1)
+			end
+		end
+	elseif fx == "status" and d.kind == "stun" then
+		local ch = characterOf(d.player)
+		if ch then
+			local dur = tonumber(d.dur) or 0.9
+			if dur >= 1.5 then
+				PlayerAnim.knockdown(ch, dur - 0.6)
+			else
+				PlayerAnim.stun(ch, dur)
+			end
 		end
 	elseif fx == "abilityCast" or fx == "ability" then
 		local ch = characterOf(d.player or d.caster)

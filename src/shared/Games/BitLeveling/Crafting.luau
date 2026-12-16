@@ -232,8 +232,8 @@ C.PARTS = {
 	paper = { name = "Scroll paper", line = "Frost crystals pressed flat." },
 	focus = { name = "Crystal focus", line = "A cut radiant crystal set on a monster core." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
-	frames = { name = "Frames", line = "Weapon frames, for the WORKSHOP's blueprints." },
-	lenses = { name = "Lenses", line = "Polished lenses, for the WORKSHOP's blueprints." },
+	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
+	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
 }
 C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "frames", "lenses" }
 local function partsOf(life: any): any
@@ -273,6 +273,10 @@ C.SCROLLS = {
 	sc_smith = { name = "Scroll of the Travelling Smith", kind = "dungeon", use = "smith", line = "Calls a smith to you: use the Forge anywhere for a while, even inside a Gate." },
 	sc_hidden = { name = "Scroll of the Hidden Room", kind = "dungeon", use = "hidden", line = "Opens a hidden room: a weapon cache and extra crystals in your Gate (or your next one)." },
 }
+-- CONSUMABLES: made and used the same way as a scroll (kind "consumable")
+C.SCROLLS.cn_ration = { name = "Hunter's Field Ration", kind = "consumable", use = "heal", share = 0.5, line = "Eat it: half your Health back." }
+C.SCROLLS.cn_ironskin = { name = "Ironskin Tonic", kind = "consumable", use = "buff", buff = { id = "scb_iron", pct = 0, gates = 2 }, line = "10% less damage taken for your next 2 Gates." }
+C.SCROLLS.cn_incense = { name = "Fortune Incense", kind = "consumable", use = "buff", buff = { id = "scb_luck", pct = 0, gates = 2 }, line = "Better odds on every check for your next 2 Gates." }
 for _, cls in C.CLASSES do
 	C.SCROLLS["sc_art_" .. cls] = {
 		name = "Scroll of the " .. C.CLASS_NAMES[cls] .. "'s Art", kind = "magic", use = "teach", class = cls,
@@ -284,6 +288,8 @@ C.BUFF_TRAITS = {
 	scb_burst = { name = "Ember Burst (scroll)", desc = "A scroll's fire on your blows, for one Gate.", fight = { base = 3 } },
 	scb_edge = { name = "Whetted Edge (scroll)", desc = "A scroll's edge on your weapon, for a few Gates.", fight = { base = 1 } },
 	scb_keen = { name = "Keen Edge (scroll)", desc = "A scroll's keen edge on your weapon, for a few Gates.", fight = { base = 2 } },
+	scb_iron = { name = "Ironskin (tonic)", desc = "A tonic's toughness, for a couple of Gates.", toughness = 0.9 },
+	scb_luck = { name = "Fortune (incense)", desc = "Things go your way for a couple of Gates.", heads = 2 },
 	scb_map = { name = "Open Map (scroll)", desc = "You know the way through your next Gate.", heads = 3 },
 }
 
@@ -406,11 +412,22 @@ function C.useScroll(sim: any, life: any, id: any, ctx: any?): (string?, string?
 	local said: string
 	if def.use == "heal" then
 		local max = sim:maxHealthOf(life)
-		life.stats[sim.vital] = max
-		if live and live.heal then
-			pcall(live.heal)
+		if def.share then
+			if (life.stats[sim.vital] or 0) >= max then
+				return nil, "You are at full Health. Keep it for later."
+			end
+			life.stats[sim.vital] = math.min(max, math.floor((life.stats[sim.vital] or 0) + max * def.share + 0.5))
+			if live and live.heal then
+				pcall(live.heal, def.share)
+			end
+			said = "That's better: " .. def.line
+		else
+			life.stats[sim.vital] = max
+			if live and live.heal then
+				pcall(live.heal)
+			end
+			said = "The scroll burned away, and you are whole again: full Health."
 		end
-		said = "The scroll burned away, and you are whole again: full Health."
 	elseif def.use == "ward" then
 		if (tonumber(est.wards) or 0) >= 1 then
 			return nil, "A ward is already on you. One at a time."
@@ -537,6 +554,38 @@ for _, cls in C.CLASSES do
 	local kind = ({ fighter = "ember", mage = "storm", assassin = "shade", tanker = "stone", ranger = "frost", healer = "radiant" })[cls]
 	table.insert(C.RECIPES, R("s_art_" .. cls, "scroll", "Scroll of the " .. C.CLASS_NAMES[cls] .. "'s Art", { scroll = "sc_art_" .. cls }, { parts = { paper = 2, ink = 3 }, crystals = { { kind, 3, 5 } }, money = 60 }, { bench = "assoc", class = cls }))
 end
+-- consumables
+table.insert(C.RECIPES, R("n_ration", "scroll", "Hunter's Field Ration", { scroll = "cn_ration" }, { crystals = { { "radiant", 1, 1 }, { "ember", 1, 1 } } }, { bench = "any" }))
+table.insert(C.RECIPES, R("n_ironskin", "scroll", "Ironskin Tonic", { scroll = "cn_ironskin" }, { crystals = { { "stone", 2, 3 }, { "frost", 2, 1 } }, money = 3 }, { bench = "any" }))
+table.insert(C.RECIPES, R("n_incense", "scroll", "Fortune Incense", { scroll = "cn_incense" }, { crystals = { { "radiant", 2, 2 }, { "storm", 2, 2 } }, money = 3 }, { bench = "any" }))
+-- (more items) the capes, boots, rings and the rest that are only ever made (Hunter/WearablesMore
+-- from = "craft"): cloth and leather take thread, metal and stone take ingots; B-grade and up a focus
+local CLASS_KIND = { fighter = "ember", mage = "storm", assassin = "shade", tanker = "stone", ranger = "frost", healer = "radiant" }
+do
+	local okW, Wearables = pcall(function()
+		return require(hunter:WaitForChild("Wearables")) :: any
+	end)
+	local SOFT = { cape = true, feet = true, hands = true, waist = true }
+	for _, id in (okW and Wearables.FROM and Wearables.FROM.craft) or {} do
+		local w = Wearables.byId[id]
+		local parts: any = { [if SOFT[w.slot] then "thread" else "ingot"] = 2 * w.grade }
+		if w.grade >= 4 then
+			parts.focus = 1
+		end
+		table.insert(C.RECIPES, R("g_" .. string.sub(id, 4), "charm", w.name, { gear = id }, {
+			parts = parts, crystals = { { CLASS_KIND[w.class] or "any", w.grade, 2 + w.grade } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.4 + 0.5)),
+		}, { wearClass = if w.class ~= "any" then w.class else nil, lab = if w.grade >= 5 then 1 else nil }))
+	end
+	-- named weapons a smith can make (Hunter/WeaponsMore), at two stars; only for the class that holds the family
+	for _, base in { "bellringer_mace", "glass_thorn_rapier", "stormline_crossbow", "greenheart_rod", "gatebreaker_claymore", "tidecaller_staff" } do
+		local w = Weapons.byId[base]
+		if w then
+			table.insert(C.RECIPES, R("nw_" .. base, "weapon", w.name, { gear = Weapons.gearId(base, 2, false) }, {
+				parts = { ingot = 2 * w.grade, focus = w.grade - 3 }, crystals = { { CLASS_KIND[w.class] or "any", w.grade, 4 + w.grade } }, cores = { w.grade, 2 }, money = math.floor(Forge.ECONOMY.worth[w.grade] * 1.5),
+			}, { class = w.class, family = w.family, lab = if w.grade >= 5 then 1 else nil }))
+		end
+	end
+end
 C.RECIPE_BY_ID = {}
 for i, r in C.RECIPES do
 	r.order = i
@@ -591,7 +640,9 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 		table.insert(out, string.format("Needs a research lab (tier %d). Buy one on the ASSETS screen.", r.lab))
 	end
 	if r.class and C.classOf(life) ~= r.class then
-		table.insert(out, "Only a " .. C.CLASS_NAMES[r.class] .. " can use this scroll.")
+		table.insert(out, "Only a " .. C.CLASS_NAMES[r.class] .. " can use this" .. (if r.gives.scroll then " scroll." else "."))
+	elseif r.family and not SkillFilter.familyFits(r.family, C.classOf(life)) then
+		table.insert(out, "Not a weapon your class holds.")
 	end
 	if r.gives.weapon and not C.weaponFor(life, r.gives.weapon) then
 		table.insert(out, "No weapon of that grade for your class.")
@@ -601,7 +652,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	if r.bench == "assoc" and not at.assoc and lab < 1 then
 		table.insert(out, "Made at the Association's bench (the HQ desk), or anywhere once you own a research lab.")
 	elseif r.bench == "forge" and not at.forge then
-		table.insert(out, "Made at a forge: the city's, your home anvil, or a workshop of your own.")
+		table.insert(out, "Made at a forge: the city's, your home anvil, or a smithy of your own.")
 	elseif r.bench == "any" and not (at.forge or at.assoc) and lab < 1 then
 		table.insert(out, "Made at a forge or at the Association's bench.")
 	end
@@ -632,12 +683,12 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 		table.insert(out, "You need " .. Forge.cash(money) .. ". Gates, missions and businesses pay.")
 	end
 	if C.craftsLeft(life, fx) <= 0 then
-		table.insert(out, string.format("You've crafted all you can this year (%d). AGE UP for more; a workshop of your own adds slots.", C.craftCap(fx)))
+		table.insert(out, string.format("You've crafted all you can this year (%d). AGE UP for more; a smithy of your own adds slots.", C.craftCap(fx)))
 	end
 	if r.gives.gear or r.gives.weapon then
 		local id = r.gives.gear or C.weaponFor(life, r.gives.weapon)
 		local def = id and sim.pack.gear[id]
-		if def and ((life.gear and life.gear[def.slot] == id) or table.find(life.stash or {}, id)) then
+		if def and ((life.gear and life.gear[def.slot] == id) or table.find(life.stash or {}, id) or table.find(life.wardrobe or {}, id)) then
 			table.insert(out, "You already have one.")
 		end
 	end

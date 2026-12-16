@@ -61,6 +61,9 @@ local SLOT = {
 	back = { name = "Back", icon = "badge.wing" },
 	ring = { name = "Ring", icon = "stat.luck" },
 	ring2 = { name = "Ring", icon = "stat.luck" },
+	-- (more items: capes and boots as slots of their own, Hunter/WearablesMore)
+	cape = { name = "Cape", icon = "badge.wing" },
+	feet = { name = "Boots", icon = "stat.agility" },
 }
 
 function Arsenal.rarity(id: string?): any

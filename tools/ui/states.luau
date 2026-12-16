@@ -2311,6 +2311,29 @@ local STATES = {
 		end,
 	},
 	{
+		name = "forge-craft",
+		note = "The Forge, CRAFT: your mana crystals by kind and grade with REFINE, parts, your scrolls with USE, and every recipe with what it needs and what's missing.",
+		pack = "BitLeveling",
+		run = function(h)
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			local C = h.S.sim.pack.estate.Crafting
+			for i, k in C.KINDS do
+				C.gain(life, k, 1, 3 + i)
+				C.gain(life, k, 3, 9 - i)
+				C.gain(life, k, 5, i)
+			end
+			C.addPart(life, "paper", 3)
+			C.addPart(life, "ink", 4)
+			C.giveScroll(life, "sc_mend", 2)
+			C.giveScroll(life, "sc_escape", 1)
+			C.giveScroll(life, "sc_art_mage", 1)
+			h.assert(h.press("Tab_craft"), "no CRAFT tab")
+			h.wait(1.2)
+			h.assert(h.findText("YOUR CRYSTALS") ~= nil, "the CRAFT tab didn't draw")
+		end,
+	},
+	{
 		name = "forge-rules",
 		note = "The Forge, HOW IT WORKS: certain steps, slots, levels, materials, the market's fee.",
 		pack = "BitLeveling",
@@ -2321,6 +2344,119 @@ local STATES = {
 		after = function(h)
 			pcall(function()
 				h.ui("ForgeUI").close()
+			end)
+		end,
+	},
+	{
+		name = "association",
+		note = "The Hunter Association, STANDING: the tier and what it gives (levy, permits, legal cover, pension), strikes and fines, the branch and its head, medals, the tiers.",
+		pack = "BitLeveling",
+		run = function(h)
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			local A = h.S.sim.pack.estate.Association
+			life.flags.licensed = true
+			A.merit(life, 180)
+			A.earn(life, 2400)
+			for _ = 1, 12 do
+				A.kill(life, 3)
+			end
+			h.pushLife()
+			h.wait(1.2)
+			local UI = h.ui("AssociationUI")
+			UI.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(1.2)
+			h.assert(h.has("Association"), "the Association screen didn't open")
+			h.assert(h.findText("WHAT YOUR STANDING GIVES") ~= nil, "no standing")
+		end,
+	},
+	{
+		name = "association-desk",
+		note = "The Hunter Association, DESK: Gate permits by rank with their fees, the licence, fines, bounty slips to hand in.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_desk"), "no DESK tab")
+			h.wait(0.5)
+			h.assert(h.findText("GATE PERMITS") ~= nil, "no permits")
+		end,
+	},
+	{
+		name = "association-exchange",
+		note = "The Hunter Association, EXCHANGE: this year's crystal prices (up or down), BUY and SELL, and the appraisal of monster cores.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_exchange"), "no EXCHANGE tab")
+			h.wait(0.5)
+			h.assert(h.findText("THE CRYSTAL EXCHANGE") ~= nil, "no exchange")
+		end,
+	},
+	{
+		name = "association-quests",
+		note = "The Hunter Association, QUESTS: this year's crystal quests, what each pays, and what you still need.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_quests"), "no QUESTS tab")
+			h.wait(0.5)
+			h.assert(h.findText("CRYSTAL QUESTS") ~= nil, "no quests")
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("AssociationUI").close()
+			end)
+		end,
+	},
+	{
+		name = "assets",
+		note = "ASSETS, OWNED: what you own with what each gives and its upkeep, all the effects added up, last year, WHAT TO BUY NEXT.",
+		pack = "BitLeveling",
+		run = function(h)
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			local As = h.S.sim.pack.estate.Assets
+			life.age = math.max(life.age or 0, 24)
+			life.money = 52000
+			local e = As.state(life)
+			e.owned.training_hall = { tier = 2 }
+			e.owned.cafe = { tier = 2 }
+			e.owned.warehouse = { tier = 1 }
+			e.owned.clinic = { tier = 2 }
+			e.relics.deep_heart = true
+			e.lastYear = { age = life.age, income = 130, upkeep = 85, net = 45 }
+			As.sync(life)
+			h.pushLife()
+			h.wait(1.2)
+			local UI = h.ui("AssetsUI")
+			UI.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(1.2)
+			h.assert(h.has("Assets"), "the ASSETS screen didn't open")
+			h.assert(h.findText("WHAT TO BUY NEXT") ~= nil, "no next purchase")
+		end,
+	},
+	{
+		name = "assets-buildings",
+		note = "ASSETS, BUILDINGS: every building with its tiers, what the next one gives, its price and upkeep, and why you can't buy it yet.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_building"), "no BUILDINGS tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "assets-auction",
+		note = "ASSETS, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_auction"), "no AUCTION tab")
+			h.wait(0.5)
+			h.assert(h.findText("THE GRAND AUCTION") ~= nil, "no auction")
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("AssetsUI").close()
 			end)
 		end,
 	},
@@ -3172,6 +3308,15 @@ local STATES = {
 			h.assert(h.press("Act_attack"), "no ATTACK")
 			h.wait(0.6)
 			h.assert(h.has("Timing"), "no timing bar")
+		end,
+	},
+	{
+		name = "controls",
+		note = "Settings > Controls: a row for every action with its key, the camera and sprint options, RESET TO DEFAULT.",
+		run = function(h)
+			h.closeSheets()
+			h.ui("Settings").openControls(h.ctx, h.ctx.sheetLayer)
+			h.wait(0.6)
 		end,
 	},
 	{

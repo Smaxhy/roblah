@@ -656,6 +656,15 @@ for _, w in Weapons.UNIQUES do
 	w.unique = true
 	table.insert(Weapons.list, w)
 end
+-- (more items) twelve more named weapons, two a class, in families each class already holds
+-- (Hunter/WeaponsMore: data only). Not one-of-a-kind: Gates, the shelf and the CRAFT tab give them.
+local MoreWeapons = require(script.Parent:WaitForChild("WeaponsMore")) :: any
+Weapons.MORE = {}
+for _, w in MoreWeapons.LIST do
+	w.named = true
+	table.insert(Weapons.list, w)
+	table.insert(Weapons.MORE, w.id)
+end
 
 Weapons.byId = {}
 for _, w in Weapons.list do
@@ -907,6 +916,9 @@ Weapons.NAMED_BUFFS = {
 	jr_second_dawn_odachi = { "Second Dawn", "finisher" },
 	jr_vicemaster_warfan = { "Closing Argument", "crit" },
 }
+for id, nb in MoreWeapons.BUFFS do
+	Weapons.NAMED_BUFFS[id] = nb
+end
 for id, nb in Weapons.NAMED_BUFFS do
 	local w = Weapons.byId[id]
 	if w then

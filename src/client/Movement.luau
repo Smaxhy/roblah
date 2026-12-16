@@ -405,11 +405,20 @@ function Movement.start(opts: any?)
 			return
 		end
 		local key = input.KeyCode
-		if key == Enum.KeyCode.V then
+		-- (the player's own keys: Settings > Controls; V, Z and U at first)
+		local name = if typeof(key) == "EnumItem" then key.Name else ""
+		local Binds = nil
+		pcall(function()
+			Binds = require(script.Parent:FindFirstChild("Binds") :: any)
+		end)
+		local function is(id: string, default: string): boolean
+			return name == (if Binds then Binds.keyName(id) else default)
+		end
+		if is("fly", "V") then
 			toggleFly()
-		elseif key == Enum.KeyCode.Z then
+		elseif is("form", "Z") then
 			task.spawn(goForm)
-		elseif key == Enum.KeyCode.U then
+		elseif is("upgrade", "U") then
 			openPanel()
 		elseif key == Enum.KeyCode.Space then
 			up = true

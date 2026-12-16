@@ -7,7 +7,10 @@
 	  Action       Keyboard and mouse                              Controller
 	  attack       left click                                      RB
 	  heavy        right click (a click, not a drag), or hold left RT
-	  dodge        Left Shift                                      B
+	  dash         Left Shift                                      B
+	  dodge roll   C
+	  sprint       Left Ctrl (held, or a toggle)                   L3
+	  shift lock   Left Alt
 	  block        F (held)                                        LB (held)
 	  potion       X                                               D-pad up
 	  lock         Tab, or middle click                            R3
@@ -15,13 +18,17 @@
 	  help, skills H, K
 	  the bag      B (what you carry and own)
 	  the long game J (a controller: the View button)
+	The keyboard's keys are the player's own (Hunter/Controls, client/Binds: Settings > Controls);
+	the ones above are what a new player starts with.
 	Jumping, moving and the camera are Roblox's own, on every input: Space still jumps, and a
 	right click held and dragged still turns the camera.
 
 		CombatInput.start({
 			active = function() -> boolean,        only while walking the city or in a dungeon
-			onAction = function(action, data),     "attack" "heavy" "dodge" "block" { on } "potion"
-			                                       "lock" "skill" { slot } "help" "loadout" "progress"
+			onAction = function(action, data),     "attack" "heavy" "dash" "dodge" "block" { on } "potion"
+			                                       "sprint" { on } or { toggle } "shiftlock" "lock"
+			                                       "skill" { slot } "help" "loadout" "progress" "bag"
+			                                       (fly, form and upgrade: client/Movement)
 			onInput = function(kind),              "keys" | "pad" | "touch", when it changes
 			promptOpen = function() -> boolean,    E belongs to a ProximityPrompt while one shows
 			onSwallowed = function(input),         a left click the GUI took (to find a layer eating clicks)
@@ -43,8 +50,18 @@ local rightDown: any = nil
 local padLayer = false
 local guardUp = false -- the guard was raised from here (so letting go lowers it, and only then)
 
--- (by the key's name: the same key is always the same word)
-local KEY_SLOT = { Q = "Q", E = "E", R = "R", T = "T", G = "G" }
+-- (the player's own keys: client/Binds, changed in Settings > Controls)
+local bindsMod: any = nil
+function CombatInput.useBinds(mod: any)
+	bindsMod = mod
+end
+local function binds(): any
+	if not bindsMod then
+		bindsMod = require((script.Parent :: any).Binds)
+	end
+	return bindsMod
+end
+local sprintHeld = false
 -- with LT held, these are the moves
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 
@@ -109,6 +126,44 @@ local function act(action: string, data: any?)
 	end
 end
 
+-- what each bound action does when its key goes down
+local KEY_ACTION: { [string]: (any, string) -> () } = {}
+local function skill(slot: string)
+	return function(Binds: any, keyName: string)
+		-- (the interact key on a skill's key: while a prompt is up, the press is the prompt's)
+		if keyName == Binds.keyName("interact") and opts.promptOpen and opts.promptOpen() then
+			return
+		end
+		act("skill", { slot = slot })
+	end
+end
+KEY_ACTION.skillQ, KEY_ACTION.skillE, KEY_ACTION.skillR, KEY_ACTION.skillT, KEY_ACTION.skillG = skill("Q"), skill("E"), skill("R"), skill("T"), skill("G")
+function KEY_ACTION.sprint(Binds: any)
+	-- (held: runs while the key is down; toggle: one press starts it, the next stops it)
+	if Binds.opt("sprintMode") == "toggle" then
+		act("sprint", { toggle = true })
+	else
+		sprintHeld = true
+		act("sprint", { on = true })
+	end
+end
+function KEY_ACTION.dash()
+	act("dash")
+end
+function KEY_ACTION.dodge()
+	act("dodge")
+end
+function KEY_ACTION.block()
+	guardUp = true
+	act("block", { on = true })
+end
+-- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
+for _, id in { "potion", "lock", "help", "loadout", "bag", "progress", "shiftlock" } do
+	KEY_ACTION[id] = function()
+		act(id)
+	end
+end
+
 local function began(input: any, processed: boolean?)
 	if not opts then
 		return
@@ -136,7 +191,7 @@ local function began(input: any, processed: boolean?)
 	elseif key == Enum.KeyCode.ButtonR2 then
 		act("heavy")
 	elseif key == Enum.KeyCode.ButtonB then
-		act("dodge")
+		act("dash")
 	elseif key == Enum.KeyCode.ButtonL1 then
 		guardUp = true
 		act("block", { on = true })
@@ -153,34 +208,21 @@ local function began(input: any, processed: boolean?)
 		rightDown = { t = os.clock(), x = if pos then pos.X else 0, y = if pos then pos.Y else 0 }
 	elseif t == Enum.UserInputType.MouseButton3 then
 		act("lock")
-	-- the keyboard
-	elseif t == Enum.UserInputType.Keyboard and KEY_SLOT[name] then
-		-- (E also collects a crystal or opens a cache: while a prompt is up, E is the prompt's)
-		if key == Enum.KeyCode.E and opts.promptOpen and opts.promptOpen() then
-			return
-		end
-		act("skill", { slot = KEY_SLOT[name] })
-    elseif key==Enum.KeyCode.LeftControl or key==Enum.KeyCode.ButtonL3 then
-        act("sprint",{on=true})
-	elseif key == Enum.KeyCode.LeftShift then
-		act("dodge")
-	elseif key == Enum.KeyCode.F then
-		guardUp = true
-		act("block", { on = true })
-	elseif key == Enum.KeyCode.X then
-		act("potion")
-	elseif key == Enum.KeyCode.Tab then
-		act("lock")
-	elseif key == Enum.KeyCode.H then
-		act("help")
-	elseif key == Enum.KeyCode.K then
-		act("loadout")
-	elseif key == Enum.KeyCode.B then
-		-- what you carry and own (the BAG)
-		act("bag")
-	elseif key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonSelect then
-		-- the long game: level, the constellation, mastery, titles (client/UI/ProgressionPanel)
+	-- the keyboard: whatever the player bound to this key (client/Binds; Controls in the menu)
+	elseif key == Enum.KeyCode.ButtonL3 then
+		act("sprint", { on = true })
+	elseif key == Enum.KeyCode.ButtonSelect then
 		act("progress")
+	elseif t == Enum.UserInputType.Keyboard then
+		local Binds = binds()
+		if Binds.capturing then
+			return -- (a key is being picked in Settings > Controls)
+		end
+		for _, id in Binds.actions(name) do
+			if KEY_ACTION[id] then
+				KEY_ACTION[id](Binds, name)
+			end
+		end
 	end
 end
 
@@ -189,11 +231,14 @@ local function ended(input: any)
 		return
 	end
 	local key, t = input.KeyCode, input.UserInputType
-	if key==Enum.KeyCode.LeftControl or key==Enum.KeyCode.ButtonL3 then
-        act("sprint",{on=false})
-    elseif key == Enum.KeyCode.ButtonL2 then
+	local Binds = binds()
+	if key == Enum.KeyCode.ButtonL3 or (sprintHeld and Binds.isKey("sprint", input)) then
+		sprintHeld = false
+		act("sprint", { on = false })
+	end
+	if key == Enum.KeyCode.ButtonL2 then
 		padLayer = false
-	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonL1 then
+	elseif key == Enum.KeyCode.ButtonL1 or Binds.isKey("block", input) then
 		-- (a guard that went up always comes down, walking or not)
 		if guardUp then
 			guardUp = false
