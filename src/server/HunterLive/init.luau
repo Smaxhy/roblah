@@ -943,7 +943,13 @@ function HunterLive.install(S)
 				return nil
 			end
 		end
-		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind })
+		-- (the rank mix leans low, fitted a little to who is walking the city: HW.liveRankWeights)
+		local walkerRanks = {}
+		for p in walkers() do
+			local okR, r = pcall(rankOf, S.sessions[p])
+			table.insert(walkerRanks, if okR and r then r else 0)
+		end
+		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil })
 		inc.placeName = site.label
         local types=cfg.dungeons
         if types and inc.dungeon then

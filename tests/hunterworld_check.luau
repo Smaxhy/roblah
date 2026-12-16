@@ -268,7 +268,8 @@ for _, diff in { "normal", "crisis" } do
 	-- (Rank Day: every life that reaches twelve in the Gate era is measured, and everyone gets
 	-- a rank; the ones that don't died young or live in a rewritten world)
 	check(s.awakened > s.lives * 0.7, string.format("%s: every life is measured on Rank Day (%d of %d lives)", diff, s.awakened, s.lives))
-	check(s.ranks[1] > s.ranks[2] and s.ranks[1] > s.ranks[3], diff .. ": E is the most common rank")
+	-- (the owner's Rank Day: E, D, C and B all common, A and S the rare ones)
+	check(s.ranks[1] + s.ranks[2] + s.ranks[3] + s.ranks[4] > s.awakened * 0.93 and s.ranks[5] + s.ranks[6] < s.awakened * 0.07, diff .. ": E to B are the common ranks, A and S the rare ones")
 	check(s.ranks[6] <= math.max(2, s.awakened * 0.05), diff .. ": S-rank awakenings are rare")
 	check(s.incidents > 0, diff .. ": lives are pulled into Gate incidents")
 	local kinds = 0
@@ -377,6 +378,42 @@ do
 	end
 	check(fought >= 10, string.format("raid and Red Gate boss rooms start fights in turns (%d of 12)", fought))
 	check(recorded >= 10 and flagsLeft == 0, string.format("a finished boss fight is recorded on the incident (%d recorded, %d left open)", recorded, flagsLeft))
+end
+
+-- ── the Gates' ranks lean low (the owner: "too many high rank gates open") ──
+do
+	local life = sim:newLife({ seed = 77001, difficulty = "normal" })
+	local district = sim:districtDef(life)
+	local function sample(mode: any, year: number, weights: any?): { number }
+		local n = { 0, 0, 0, 0, 0, 0 }
+		for _ = 1, 20000 do
+			local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = year, district = district, districtId = life.district, rankWeights = weights })
+			n[inc.rank] += 1
+		end
+		for i = 1, 6 do
+			n[i] = n[i] / 200 -- (per cent)
+		end
+		return n
+	end
+	for _, id in { "normal", "crisis" } do
+		local mode = cfg.modes[id]
+		for _, year in { 2, 10, 12 } do
+			local n = sample(mode, year)
+			local low = n[1] + n[2] + n[3]
+			print(string.format("  %-6s year %-2d  E %.1f  D %.1f  C %.1f  B %.1f  A %.1f  S %.2f", id, year, n[1], n[2], n[3], n[4], n[5], n[6]))
+			check(low >= (if id == "normal" then 84 else 78) and n[1] > n[2] and n[2] > n[3] and n[3] > n[4] and n[4] > n[5] and n[5] > n[6], string.format("%s, year %d: mostly E to C (%.0f%%), each rank rarer than the one under it", id, year, low))
+			check(n[5] <= (if id == "normal" then 4 else 6) and n[6] <= (if id == "normal" then 1.2 else 2), string.format("%s, year %d: A is rare (%.1f%%), S very rare (%.2f%%)", id, year, n[5], n[6]))
+		end
+	end
+	-- the live city: fitted a little to who is walking it
+	local mode = cfg.modes.normal
+	local alone = sample(mode, 10, HW.liveRankWeights(mode, {}))
+	local rookies = sample(mode, 10, HW.liveRankWeights(mode, { 1, 2 }))
+	local elite = sample(mode, 10, HW.liveRankWeights(mode, { 2, 5 }))
+	print(string.format("  live city  nobody: B %.1f A %.1f S %.2f   E and D Hunters: B %.1f A %.2f S %.2f   an A-rank about: B %.1f A %.1f S %.2f", alone[4], alone[5], alone[6], rookies[4], rookies[5], rookies[6], elite[4], elite[5], elite[6]))
+	check(alone[1] + alone[2] + alone[3] >= 88 and alone[5] <= 3 and alone[6] <= 0.9, "the live city's Gates are mostly E to C, B sometimes, A rare, S very rare")
+	check(rookies[4] < alone[4] and rookies[5] < alone[5] * 0.5 and rookies[6] <= alone[6], "with only low-rank Hunters about, high Gates open far less often")
+	check(elite[4] > alone[4] and elite[5] > alone[5] and elite[5] <= 5 and elite[1] + elite[2] + elite[3] >= 80, "with a strong Hunter about they open a little more often, and most are still E to C")
 end
 
 if failures > 0 then
