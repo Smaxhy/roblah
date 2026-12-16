@@ -546,7 +546,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		for _, sc in craft.scrolls or {} do
 			local lines: { any } = {
-				{ name = "ScrollName", text = string.format("<b>%s</b>   x%d   (%s scroll)", sc.name, sc.n, sc.kind), color = C.text, size = 14 },
+				{ name = "ScrollName", text = string.format("<b>%s</b>  ·  x%d  ·  %s", sc.name, sc.n, if sc.kind == "consumable" then "consumable" else sc.kind .. " scroll"), color = C.text, size = 14 },
 				{ name = "ScrollLine", text = sc.line, size = 12 },
 			}
 			if not sc.ok then

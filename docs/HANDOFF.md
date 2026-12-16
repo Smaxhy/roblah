@@ -291,6 +291,7 @@ fails to connect and nothing else changes. Its tools include `library_search` (f
 | The opening and NEXT GOAL | the owner: "make sure the intro of the game has more meaning and keeps people playing". The intro cutscene and loading screen are untouched; **right after the birth** one card says how long before or after the first Gate the life was born and **its family's tie to that day** (11 ties, dealt from the birth year and the family: a grandparent who saw the first Gate, a parent in the first cordon, a family that ran, an aunt or uncle lost in a Dungeon Break...), and hands it **a mystery thread** (5: a humming locket, a sealed letter for the 12th birthday, a missing Hunter's licence, a mark on the hand, a compass that never points north). It comes back on **Rank Day**, at **the licence (16)**, in **the twenties**, and **pays off in the thirties** with three endings, each a reward and a **keepsake** the next life is born with; an open thread is handed on (twice at most) and an heir carries it on. **NEXT GOAL** on the life screen always says one thing to do and why (the story card, +1 YEAR, DO, Rank Day in N years, the licence at 16, the first Gate, skill points and the UPGRADE, three Gates, a guild, the mystery, the Journal); the first six steps pay a small reward with a banner. **Daily goals**: three a day from a pool of seven, reset by the real day, +1 Mana each and +2 Mana and a family name roll for all three. The death screen shows **STILL OPEN** and **YOUR NEXT LIFE GETS**. Engine hooks: `Sim:checkAmbitions`, the exam skip, `View.view` | `Games/BitLeveling/Opening.luau`, `OpeningData.luau`, `DailyGoals.luau`, `Events/Opening_Threads.luau`, `server/Opening.luau`, `client/UI/NextGoal.luau`, `client/UI/OpeningPanel.luau`, `tests/opening_check.luau` |
 | The Hunter's Journey | a Journal of 187 quests (66 main, 121 side) in 24 arcs, from youth to twilight: rank trials, re-awakening, guild ranks, six national crises, the Deep Atlas of dungeon kinds; rewards that build (20 one-of-a-kind legendary arms, 32 relics, 18 wearables, 64 titles, 13 perks); a ready quest is claimed for you after 2 years | `Games/BitLeveling/Journey.luau`, `JourneyQuests.luau`, `server/HunterJourney.luau`, `client/UI/Journal.luau`, `tests/journey_check.luau` |
 | Every life new | the user: "I need every life to feel like a completely new experience". At birth each life is dealt a **beginning** (30, each a two-card opening by age 7), an **inciting** moment and a teen moment (16 + 14, each with an echo years later), a first moment, early cards and a Journal start; **three world twists** (of 25 in six slots: a Gate storm decade, a quiet decade, a rare-mana boom, a guild war, a rising or falling guild, an Association reform, a region surging, snowy winters...) that shift the Gate odds, the news around canon (canon stays fixed), guild leanings and cards; **three made people** (of a friend, a rival, a mentor and a neighbour; a name, a look by `Looks.forPerson`, traits, a goal with a small arc) and which roster people are this life's mentor, rival and friend; saga decks open or close; a city and a family unlike the last lives'; 35 everyday activity scenes told in up to five ways. The birth reveal shows the BEGINNING and THIS WORLD. Across lives the profile keeps the last 3 lives' cards, people, sagas and deals as short codes (about 2.4 KB, capped under 4 KB) and the next life leans away from them; chapter beats, canon and Gate cards are never touched. Measured with `tools/life_variety` (two lives share 10% of their first 20 years' cards, was 36%; one player's 10 lives in a row: at least 80% of each life's first 30 cards are new against the 3 lives before (91% on average; was 44%, and 7% at worst); no two of 50 lives open with the same 5 cards) | `Games/BitLeveling/Variety.luau`, `VarietyData.luau`, `Events/Var_*.luau`, `client/UI/BirthReveal.luau`; hooks in `Engine/Sim.luau`, `Effects.luau`, `Party.luau`, `HunterWorld.luau`, `server/init.luau`; `tests/variety_check.luau` |
+| The Association, crafting, assets, more items | the owner: "make associations feel more important, make crystals be used for crafting materials ... scrolls for magic or weapons, add A LOT more super super expensive things to buy that are really useful", "more items and equipment, capes, weapon ideas". **The Association**: standing (missions reputation plus merit) in six tiers that set the levy on Gate income (20% down to 7%), Gate permits (how many a year, up to two ranks over your own; the Gate really opens in the city), legal cover on fines, a pension from 60 and emergency pay; strikes and fines (walking alone into a Gate over your rank with no permit), three strikes suspend the licence for a year (the missions board refuses); a licence renewed every ten years; a branch, head and rule for each of the 11 countries; medals and titles; a yearly report on the life's log; 22 story cards (the Chair's letter, the inspector, national emergencies, a guild dispute). A desk and a crafting bench stand at the HQ; MORE has **Association** and **Assets**; the YOU tab shows the standing. **Crystals**: every crystal picked up or won on a card is also kept whole, with a grade (E to S) and a kind (ember, frost, storm, stone, shade, radiant). They are refined (4 into 1, 3 with a refinery), sold at the exchange (a price that moves every year), handed in for quests, and crafted on the Forge's **CRAFT** tab: 54 data recipes for parts, class weapons E to S, armour, accessories, capes and boots, named weapons, 16 scrolls and 3 consumables. Each recipe says what is missing and where to get it. Scrolls: mend, ward, ember burst, weapon enchants that last a few Gates, escape, open map, travelling smith, hidden room, and teaching scrolls that only your own class can read (Hunter/SkillFilter). **Assets**: 17 buildings, businesses, an aircraft and a bodyguard team in tiers (200 million to 400 billion won), each with a real effect (XP, stat points, cheaper forging, crafts a year, crystals a year, heals and revive insurance, bag space, free travel, reputation, rare recipes, a Gate of your own, guards, income, fewer bad years), yearly upkeep (unpaid: shut that year), half back on sale, and the heir keeps buildings, businesses and relics; the grand auction sells one of 8 relics and one equipment lot a year at a hammer price. In-game won only. **More items**: capes and boots are gear slots of their own (13 worn slots), 10 more sets, 32 more pieces, 12 named weapons (two a class) with their own buffs | `Games/BitLeveling/Association.luau`, `Crafting.luau`, `Assets.luau`, `Estate.luau` (the engine's hooks: `pack.estate`), `Events/Estate_Cards.luau`, `Hunter/WearablesMore.luau`, `WeaponsMore.luau`, `server/HunterEstate.luau` (hqView/hqDo, crView/crCraft/crRefine/crUse, asView/asBuy/asSell/asRelic/asLot/asHeal), `server/HunterLive/Association.luau` (desk, bench, hooks, asGate, asGuards), `client/UI/AssociationUI.luau`, `AssetsUI.luau`, `EstateKit.luau`, `ForgeUI.luau` (CRAFT); `tests/association_check`, `crafting_check`, `assets_check`, `items_check`; UI states `forge-craft`, `association*`, `assets*` |
 | Legacy | a house is a surname: renown from quests, records and the book unlocks tiers (Noted, Respected, Renowned, Storied, Legendary): starting perks, choosing the birthplace, an heirloom from the vault on licence day, the house banner; 30 Hunter Records; a collection book of 554 entries paying at 25/50/75/100% | `Legacy.luau`, `Collection.luau`, `client/UI/LegacyBook.luau` (LEGACY on the title menu) |
 | Builds | each life is dealt a primary stat (x1.4 growth, x1.5 alone), maybe a secondary (x1.2) and a weak one (x0.75) from its talent, traits, class and family; the awakening can reshape it; 24 archetypes (class x dominant stat: Berserker, Duelist, Arcanist, Reaper, Bulwark, Hawkeye, Lifewarden...), each a trait with a real effect in the walked city | `Hunter/Builds.luau`, `tests/builds_check.luau`; shown in YOU and on the awakening card |
 | Wearables | 209 pieces in 11 slots (head, face, neck, ears, wrists, hands, waist, back, ring, chest...), E to S grade, Common to Legendary, with stats; 17 sets with 2/3/5-piece bonuses and archetype synergies; drops from Gates, boss rooms and chests (odds shown on the gear page), 35% from a dungeon kind's own set; the Jeweller (10 pieces a year); quest pieces and the Journal's 18 never drop or sell in shops; they trade on the Auction House | `Hunter/Wearables.luau`, `client/UI/Arsenal.luau`, `tests/wearables_check.luau` |
@@ -1188,3 +1189,69 @@ refusals; the trees' size, branches, keystones and reach; the path; the trials).
 
 Only Studio can confirm: the board's place in the sky when panning on a real phone, the pinch
 zoom over it, and the search box's keyboard on touch.
+
+---
+
+## 13. How the Hunters move: code-driven animation, the dash, the controls, the cloth
+
+The owner's asks: "animation focused, dashing, running anims, being able to change the shift lock
+button, more of a BitLife feel, fix the oversized UIs in the beginning", and "animate the cape
+moving, or a wind effect".
+
+### Animation (no animation assets)
+
+| What | Where |
+|---|---|
+| The body: idle, walk, run, sprint, start/stop lean, turn bank, strafe, jump, fall, land squash, hard-landing roll, roll, dash, air dash, slide, hit, knockback, knockdown, getup, stun | `client/Locomotion.luau` (poses from numbers; one-off moves are layers that fade, never replaced outright) |
+| The fight on top: stances, guard, M1 chains, casts; the arms are the fight's while the legs keep running (upper / lower split) | `client/PlayerAnim.luau` (`addSplit`, `t.w.upper`, `t.w.blow`) |
+| Your own dash: Dash key = burst (a slide at a sprint), Dodge key = roll, in the air from Hunter Level 10 or rank C = air dash; same charges and gap as the server's "dodge" | `client/Dash.luau`; the cooldown bar is on the combat HUD's DASH row |
+| The effect hooks for the art pass (afterimage, speed lines, air dash ring, slide dust, landing dust, jump puff, knockdown thud, wind gust, cast swirl) | `client/MoveFx.luau` (`MoveFx.hooks.<name>`; each has a plain placeholder) |
+| Camera: follows a moment behind, wider at a sprint, a shake on a landing | `client/PlayerCamera.luau` (`PlayerCamera.fx`), each off in Settings > Controls |
+| Cloth: capes, coat tails, scarves, sashes, hair tails swing with the body and the wind | `client/ClothPhysics.luau`, `client/Wind.luau` |
+
+`PlayerAnim.PROCEDURAL = true` means client/HunterLive no longer plays the old R6 animation ids on
+your character (they did not load in the owner's place). Set it to false to get them back.
+Every client poses every Hunter it can see from that Hunter's own velocity, so nothing extra is
+sent; past 60 studs a Hunter updates every other frame, past 140 not at all.
+
+The server's `fx("dodge")` now passes a `kind` on (dash, roll, slide, airdash): how it looks only.
+
+### Controls
+
+`shared/Hunter/Controls.luau` holds the actions, default keys and rules; `client/Binds.luau` is the
+player's copy; `client/CombatInput.luau` and `client/Movement.luau` read it. Settings > Controls
+(`UI/Settings.openControls`, also the CONTROLS button on the walk's dock) rebinds keys, flags
+clashes, resets, and has shift lock on/off, sprint hold/toggle, camera speed and the camera
+effects. Saved by the server's `setSetting` key `controls` (only what differs from the defaults).
+Defaults: Shift dash, C dodge roll, Ctrl sprint, Left Alt shift lock.
+
+`client/ShiftLock.luau` is the game's own shift lock (Roblox's is switched off with
+`DevEnableMouseLock = false`, because its key can't be changed). Phones get a LOCK button.
+
+### Life screens
+
+The log's cards say "You chose: ..." in one plain line. The NEXT GOAL strip gives the goal, the
+reward and the reason their own lines on a narrow screen. The phone's year button says less.
+
+### Checks
+
+```
+lune run tests/anim_check        every state, no snapping, the split, the dash, hooks, camera, cloth
+lune run tests/controls_check    rules, keys, save and load on the real server, the Controls sheet
+lune run tests/ui_size_check     the first screens fit on pc, tablet and phone (slow: minutes each)
+lune run tests/sprint_check
+```
+
+### To look at in Studio (it can only be judged there)
+
+1. Stand still: breathing and a slow weight shift. Walk, then hold Ctrl: the stride and arm swing
+   grow, the body leans deep, the head stays up. Stop: the body sits back for a moment.
+2. Turn sharply at a sprint: the body banks into the turn. Walk backwards and sideways with shift lock on.
+3. Jump: a knee up, arms back, then arms out falling, a squash on landing. Jump from a roof: a roll.
+4. Shift: dash forward, back and sideways. Sprint + Shift: slide. C: roll. In the air at Hunter Level 10: air dash.
+5. Draw a weapon and run in a fight: the arms hold the stance while the legs run; M1 chain while running.
+6. Left Alt: the mouse locks and the camera sits over the right shoulder; open the bag: the mouse is free again.
+7. Settings > Controls: change the shift lock key, make two keys clash, reset.
+8. A cape, a long coat, a ponytail: sway at idle, stream back running, flare on landing. If a piece
+   ever comes loose or sits wrong, set `ClothPhysics.MAX_RIGID = 0` and report it.
+9. The camera lag (Soft camera follow) and the sprint zoom: turn each off if it feels wrong.

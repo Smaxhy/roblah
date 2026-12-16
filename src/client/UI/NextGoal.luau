@@ -15,6 +15,14 @@ local new = Kit.new
 
 local NextGoal = {}
 NextGoal.HEIGHT = 50
+-- on a narrow screen (a phone) the words get lines of their own, so nothing runs into the reward
+-- or is cut off: NEXT GOAL and the reward, then the goal, then why (up to two lines)
+NextGoal.NARROW_HEIGHT = 84
+NextGoal.NARROW_BELOW = 460
+function NextGoal.heightOf(hud: any): number
+	local strip = hud.goalStrip
+	return if strip then strip.Size.Y.Offset else NextGoal.HEIGHT
+end
 
 local GOLD = Color3.fromRGB(255, 206, 110)
 
@@ -94,6 +102,14 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	return strip
 end
 
+-- the strip's real width is known now (or changed): lay the words out again if it matters
+function NextGoal.refit(hud: any)
+	local strip = hud.goalStrip
+	if strip and strip.Visible and hud.goalLast and strip.AbsoluteSize.X > 0 and math.abs(strip.AbsoluteSize.X - (hud.goalWidth or 0)) > 1 then
+		NextGoal.set(hud, hud.goalLast)
+	end
+end
+
 function NextGoal.set(hud: any, goal: any)
 	local strip = hud.goalStrip
 	if not strip then
@@ -116,7 +132,62 @@ function NextGoal.set(hud: any, goal: any)
 	label.Text = goal.text
 	why.Text = goal.why or ""
 	reward.Text = if type(goal.reward) == "string" then "REWARD " .. goal.reward else ""
-	label.Size = UDim2.new(1, if reward.Text ~= "" then -196 else -100, 0, 18)
+	local kicker = strip:FindFirstChild("Kicker") :: TextLabel
+	local width = strip.AbsoluteSize.X
+	if width <= 0 and strip.Parent and strip.Parent:IsA("GuiBase2d") then
+		width = (strip.Parent :: any).AbsoluteSize.X
+	end
+	-- (also when the words wouldn't fit one line each: a long reason, a long goal beside its reward)
+	local whyWide = #why.Text * 12 * 0.6
+	local headWide = 92 + #label.Text * 14 * 0.6 + #reward.Text * 7 + 24
+	local narrow = width > 0 and (width < NextGoal.NARROW_BELOW or whyWide > width - 28 or headWide > width)
+	hud.goalLast = goal
+	if not hud.goalWatch then
+		-- (the strip's width settles after the first layout, and changes with the window)
+		hud.goalWatch = strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			local w2 = strip.AbsoluteSize.X
+			if hud.goalLast and math.abs(w2 - (hud.goalWidth or 0)) > 1 then
+				hud.goalWidth = w2
+				NextGoal.set(hud, hud.goalLast)
+			end
+		end)
+	end
+	hud.goalWidth = strip.AbsoluteSize.X
+	if not hud.goalRefit then
+		hud.goalRefit = true
+		task.delay(0.1, function()
+			hud.goalRefit = false
+			NextGoal.refit(hud)
+		end)
+	end
+	if narrow then
+		kicker.Size = UDim2.new(0, 80, 0, 14)
+		reward.Size = UDim2.new(1, -110, 0, 16)
+		label.Position = UDim2.fromOffset(14, 23)
+		label.Size = UDim2.new(1, -24, 0, 18)
+		why.Position = UDim2.fromOffset(14, 43)
+		why.Size = UDim2.new(1, -24, 0, 32)
+		why.TextWrapped = true
+		why.TextYAlignment = Enum.TextYAlignment.Top
+	else
+		kicker.Size = UDim2.new(1, -120, 0, 14)
+		-- (the reward takes the room its words need, and the goal gives way to it)
+		local need = math.clamp(#reward.Text * 7 + 8, 96, 240)
+		reward.Size = UDim2.new(0, need, 0, 16)
+		label.Position = UDim2.fromOffset(92, 4)
+		label.Size = UDim2.new(1, if reward.Text ~= "" then -(100 + need) else -100, 0, 18)
+		why.Position = UDim2.fromOffset(14, 23)
+		why.Size = UDim2.new(1, -28, 0, 18)
+		why.TextWrapped = false
+		why.TextYAlignment = Enum.TextYAlignment.Center
+	end
+	local height = if narrow then NextGoal.NARROW_HEIGHT else NextGoal.HEIGHT
+	if strip.Size.Y.Offset ~= height then
+		strip.Size = UDim2.new(1, 0, 0, height)
+		if hud.layout then
+			hud:layout()
+		end
+	end
 	if type(goal.progress) == "number" then
 		track.Visible = true
 		Kit.tween(track:FindFirstChild("Fill") :: Frame, 0.3, { Size = UDim2.new(math.clamp(goal.progress, 0, 1), 0, 1, 0) })
