@@ -101,7 +101,7 @@ local ALLOW = {
 	"pulse ledger", -- the owner's lightning tome (Weapons.luau)
 	"workshop supplies", -- the owner's test kit in the mod menu's control room (AdminMenu.luau)
 	"expedition dyes", -- the owner's outfit colour header in the look editor (UI/R6Creator.luau)
-	"crew hard hat", "crew work gloves", "crew steel-toe boots", -- a collection crew's work gear (Hunter/WearablesMore.luau)
+	"crew hard hat", "crew work gloves", "crew steel toe boots", -- a collection crew's work gear (Hunter/WearablesMore.luau)
 }
 -- and in one state only
 local STATE_ALLOW = {
