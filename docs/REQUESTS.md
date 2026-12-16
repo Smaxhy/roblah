@@ -14,7 +14,7 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: You can bond with anyone. NPC parties can say yes or no.
 - DONE: Every life feels new.
 - NOW: More events and server-wide events.
-- NOW: An original island arc and an original invasion arc, with strong loot.
+- DONE: An original island arc (Saltwind Island) and an original invasion arc (the Old Crowns), in the life sim and as live server-wide raids, with top loot.  TEST in Studio.
 - NOW: Disasters, and helping other countries.
 - NOW: Guild wars, and Hunters who can kill S-ranks.
 - NOW: More than dungeon spam: family that matters, and people asking you to hunt with them.
@@ -41,9 +41,10 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - NOW: World bosses get real models and animations.
 - NEXT: Rename the streets and districts and rebuild the layout, much better city quality, ready-made house and building models.
 - NEXT: The full city after licence and rank.
-- NEXT: Player-wide events, easier play with friends, reaching friends in other cities or countries.
-- NEXT: More Hunter work: missions, bounties, inspections, escorts, mining, licence exams, sponsors, guild ranks and halls.
-- NEXT: Red Gates and big hunts.
+- DONE: Reaching friends: a travel desk and menu, a friends list with JOIN (this server and others). Cities without their own place yet show "not open yet".  TEST in Studio (teleports need a published game).
+- DONE: More Hunter work: a missions board (bounties, inspections, escorts, collection, mining, contracts), licence exams, reputation, sponsors, a Hunter for hire. Mana crystals explained and counted on the HUD.  TEST in Studio.
+- NEXT: Guild ranks and halls.
+- DONE: Red Gates (also from bought Gates) and the Big Hunt; Double Dungeons can be met in live play (about 1 Gate in 150).  TEST in Studio.
 
 ## 4. Dungeons
 - DONE: Walk in with your own character and fight. 50+ dungeon types and stages. Bigger and longer by rank. Mid-bosses and events.
