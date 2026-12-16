@@ -1,16 +1,24 @@
 --[[
-	MORE STARS FOR THE SUBCLASSES AND THE UPGRADES (BitLeveling, ORIGINAL game content).
+	THE SUBCLASS TREES (BitLeveling, ORIGINAL game content).
 	Hunter/Progression calls ProgressionMore.extend once its constellations are built, and this
 	adds, for each class (Hunter/Subclasses):
 
 	  - the third subclass's keystone ("<prefix>_spec_3"), beside the first star like the owner's
 	    two ("_spec_1", "_spec_2"), and the subclass id on all three (node.sub)
-	  - a BRANCH of five stars growing out of each subclass keystone ("<prefix>_s<k>b<i>"): only
-	    the subclass you chose can reach it (it touches nothing else)
-	  - three UPGRADE RINGS after it, four stars each ("<prefix>_s<k>r<tier><i>"), each opened by
-	    its class upgrade (node.upTier: the S+, SS+ and SSS+ trials, Hunter/Ladder)
+	  - each subclass's own TREE, on a board of its own past the constellation's far end:
+	      THREE BRANCHES of five stars (one attack, one defence, one movement), each ending in
+	      a keystone. Ids "<prefix>_s<k>b<i>" (the branch it always had), "..c<i>", "..d<i>".
+	      THREE UPGRADE TIERS (S+, SS+, SSS+: node.upTier, opened by that class upgrade): two
+	      more stars on each branch ("<prefix>_s<k>r<tier><1..3>" then "<5..7>"), and the three
+	      branches meet in the tier's CROWN, a keystone ("<prefix>_s<k>r<tier>4").
+	    37 stars a subclass (it was 18). Only the subclass you chose can chart them.
 
-	Stars are placed where nothing else is (at least 1.35 apart from every star in the sky).
+	A board is upright (three columns, climbing), so it reads the same on a phone. node.board is
+	the subclass id, node.branch 1..3, node.role the branch's role, node.crown a tier's crown.
+	tree.boards[subclass id] = { x, y, w, h, columns = { x, x, x } } says where a board is.
+	The links from a subclass keystone to its three branches are real (a branch starts from the
+	keystone) but long: the panel doesn't draw a link between a board and the sky.
+
 	Ids stay short (the server takes at most 16 characters).
 ]]
 
@@ -65,6 +73,7 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 		end
 		return x, y
 	end
+	local _ = spot
 	local function add(tree: any, node: any, from: any)
 		node.x = math.floor(node.x * 100 + 0.5) / 100
 		node.y = math.floor(node.y * 100 + 0.5) / 100
@@ -78,11 +87,31 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 		end
 	end
 
+	-- how far out the sky already reaches: the boards go past it
+	local reach = 0
+	for _, n in P.nodeList do
+		reach = math.max(reach, math.sqrt(n.x * n.x + n.y * n.y))
+	end
+	local COL, ROW = 3.4, 1.8 -- between a board's columns, between its rows
+	local GAP = 12 -- between the three boards of a class
+	local BOARD_W, BOARD_H = COL * 2, ROW * 5 + 3 * (ROW * 2 + 2)
+	local BOX_W = GAP * 2 + BOARD_W
+	local BRANCH_LETTER = { "b", "c", "d" }
+	local RC = reach + 5
+
 	for class, prefix in PREFIX do
 		local tree = P.trees[class]
 		local subs = Sub.byClass[class]
 		if tree and subs then
 			local root = P.nodes[tree.root]
+			-- the class's box: past the far end of its constellation, upright, growing up
+			local a = math.rad(tree.angle or 90)
+			local ca, sa = math.cos(a), math.sin(a)
+			local px, py = ca * RC, sa * RC
+			local upright = math.abs(ca) < 0.2
+			local left = if upright then -BOX_W / 2 elseif ca > 0 then px else px - BOX_W
+			local bottom = if sa >= 0 then py else py - BOARD_H
+			tree.boards = {}
 			for k, s in subs do
 				-- the keystone: the owner's (named here), or the third one, made like theirs
 				local ks = P.nodes[s.node]
@@ -104,35 +133,58 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 				end
 				ks.sub = s.id
 				ks.subBlurb = s.blurb
-				-- the branch and the rings grow outward from the keystone, fanned a little apart
-				local dx, dy = ks.x - root.x, ks.y - root.y
-				local len = math.max(0.001, math.sqrt(dx * dx + dy * dy))
-				dx, dy = dx / len, dy / len
-				local turn = (k - 2) * 0.32
-				local cx, cy = dx * math.cos(turn) - dy * math.sin(turn), dx * math.sin(turn) + dy * math.cos(turn)
-				local prev = ks
-				local step = 0
-				local function nextSpot(): (number, number)
-					step += 1
-					local wob = math.sin(step * 0.9) * 0.9
-					return spot(ks.x + cx * 2.1 * step - cy * wob, ks.y + cy * 2.1 * step + cx * wob)
-				end
-				for i, def in s.branch do
-					local x, y = nextSpot()
-					local node = { id = string.format("%s_s%db%d", prefix, k, i), tree = class, links = {}, code = "subbranch", kind = Sub.BRANCH_KIND[i], name = def[1], effect = def[2], cost = Sub.BRANCH_COST[i], x = x, y = y, sub = s.id }
-					add(tree, node, prev)
-					prev = node
-				end
-				for t = 1, 3 do
-					for i, name in s.rings[t] do
-						local x, y = nextSpot()
-						local node = { id = string.format("%s_s%dr%d%d", prefix, k, t, i), tree = class, links = {}, code = "upring", kind = Sub.RING_KIND[i], name = name, effect = Sub.RING_EFFECT[t][i], cost = Sub.RING_COST[t][i], x = x, y = y, sub = s.id, upTier = t, upMark = MARK[t] }
+				-- the board
+				local bx = left + BOARD_W / 2 + (k - 1) * GAP
+				local columns = { bx - COL, bx, bx + COL }
+				tree.boards[s.id] = { x = bx, y = bottom, w = BOARD_W, h = BOARD_H, columns = columns, sub = s.id, name = s.name }
+				local tips: { any } = {}
+				for b, br in s.branches do
+					local prev = ks
+					for i, def in br.stars do
+						local node = {
+							id = string.format("%s_s%d%s%d", prefix, k, BRANCH_LETTER[b], i), tree = class, links = {}, code = "subbranch",
+							kind = Sub.BRANCH_KIND[i], name = def[1], effect = def[2], cost = Sub.BRANCH_COST[i],
+							x = columns[b], y = bottom + ROW * i, sub = s.id, board = s.id, branch = b, role = br.role, branchName = br.name, row = i,
+						}
 						add(tree, node, prev)
 						prev = node
 					end
+					tips[b] = prev
+				end
+				-- the three tiers: two stars up each branch, then the crown where they meet
+				local y = bottom + ROW * 5
+				for t = 1, 3 do
+					local seconds: { any } = {}
+					for b, br in s.branches do
+						local role = br.role
+						local first = {
+							id = string.format("%s_s%dr%d%d", prefix, k, t, b), tree = class, links = {}, code = "upring", kind = "notable",
+							name = s.rings[t][b], effect = Sub.RING_EFFECT[t][Sub.RING_ROLE[role]], cost = Sub.RING_STAR_COST,
+							x = columns[b], y = y + ROW, sub = s.id, board = s.id, branch = b, role = role, branchName = br.name, upTier = t, upMark = MARK[t],
+						}
+						add(tree, first, tips[b])
+						local second = {
+							id = string.format("%s_s%dr%d%d", prefix, k, t, 4 + b), tree = class, links = {}, code = "upring", kind = "notable",
+							name = s.tierWord[t] .. " " .. br.noun, effect = Sub.RING2_EFFECT[role][t], cost = Sub.RING_STAR_COST,
+							x = columns[b], y = y + ROW * 2, sub = s.id, board = s.id, branch = b, role = role, branchName = br.name, upTier = t, upMark = MARK[t],
+						}
+						add(tree, second, first)
+						seconds[b] = second
+					end
+					local crown = {
+						id = string.format("%s_s%dr%d4", prefix, k, t), tree = class, links = {}, code = "upring", kind = "keystone",
+						name = s.rings[t][4], effect = Sub.RING_EFFECT[t][4], cost = Sub.RING_COST[t][4],
+						x = bx, y = y + ROW * 2 + 2, sub = s.id, board = s.id, role = "ultimate", crown = true, upTier = t, upMark = MARK[t],
+					}
+					add(tree, crown, seconds[1])
+					addLink(seconds[2], crown)
+					addLink(seconds[3], crown)
+					-- (the next tier climbs on from the crown)
+					tips = { crown, crown, crown }
+					y = crown.y
 				end
 			end
-			tree.blurb = (tree.blurb or "") .. "  Each subclass has its own branch; each class upgrade (the S+, SS+ and SSS+ trials) opens a ring of four stars after it."
+			tree.blurb = (tree.blurb or "") .. "  Your subclass has a tree of its own: three branches (attack, defence, movement), and each class upgrade (the S+, SS+ and SSS+ trials) adds two stars to every branch and a crown where they meet."
 		end
 	end
 end
