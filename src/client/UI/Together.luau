@@ -18,7 +18,27 @@
 		Together.onPush(parent, call, payload, toast)   a trade or an ask came in: refresh it
 ]]
 
+-- (icons are drawn from frames, never typed: a font may draw a typed tick as an empty box)
+local Emblem = require(script.Parent:WaitForChild("Emblem"))
 local Together = {}
+
+-- a drawn tick at the left edge of a row
+local function tick(b: GuiObject, color: Color3?)
+	pcall(function()
+		local icon = Emblem.make("misc.check", 18, color)
+		icon.Name = "Tick"
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 8, 0.5, 0)
+		-- (above the row whichever way the screen orders its layers)
+		for _, d in icon:GetDescendants() do
+			if d:IsA("GuiObject") then
+				d.ZIndex += b.ZIndex + 1
+			end
+		end
+		icon.ZIndex += b.ZIndex + 1
+		icon.Parent = b
+	end)
+end
 
 local ink = Color3.fromRGB(18, 25, 39)
 local mint = Color3.fromRGB(119, 232, 210)
@@ -147,10 +167,16 @@ function Together.open(parent: Instance, call: any, toast: any)
 				for _, it in s.items or {} do
 					table.insert(bits, it.name)
 				end
-				return (if #bits > 0 then table.concat(bits, ", ") else "nothing yet") .. (if s.confirmed then "   ✓ confirmed" else "")
+				return (if #bits > 0 then table.concat(bits, ", ") else "nothing yet") .. (if s.confirmed then "   (confirmed)" else "")
 			end
-			row("You give: " .. sideText(t.me), nil, nil, 52)
-			row(t.them.name .. " gives: " .. sideText(t.them), nil, nil, 52)
+			local mineRow = row("You give: " .. sideText(t.me), nil, nil, 52)
+			local theirRow = row(t.them.name .. " gives: " .. sideText(t.them), nil, nil, 52)
+			if t.me.confirmed then
+				tick(mineRow, mint)
+			end
+			if t.them.confirmed then
+				tick(theirRow, mint)
+			end
 			-- what you put in
 			local box = row("", nil, nil, 40)
 			local input = make("TextBox", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = dim, TextColor3 = white, PlaceholderText = string.format("Money to give (you have %d)", tr.money or 0), Text = if money > 0 then tostring(money) else "", Font = Enum.Font.Gotham, TextSize = 15, ZIndex = 88, ClearTextOnFocus = false }, box)
@@ -160,10 +186,13 @@ function Together.open(parent: Instance, call: any, toast: any)
 			end)
 			for _, w in tr.mine or {} do
 				local on = picked[w.gear] == true
-				row((if on then "☑  " else "☐  ") .. w.name, function()
+				local pick = row(w.name, function()
 					picked[w.gear] = not on
 					paint()
-				end)
+				end, if on then mint else nil)
+				if on then
+					tick(pick, mint)
+				end
 			end
 			row("Put this in", function()
 				local items = {}
