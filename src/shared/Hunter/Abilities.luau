@@ -206,6 +206,9 @@ Abilities.ARTS = {
 	{ id = "sword", name = "Sword Arts", classes = { "fighter", "assassin" } },
 	{ id = "spear", name = "Spear Arts", classes = { "fighter", "tanker" } },
 	{ id = "fist", name = "Fist Arts", classes = { "fighter", "tanker" } },
+	-- (axes, and the heavy blunt weapons: hammers, maces, flails, clubs, picks)
+	{ id = "axe", name = "Axe Arts", classes = { "fighter", "tanker" } },
+	{ id = "hammer", name = "Hammer Arts", classes = { "fighter", "tanker" } },
 	{ id = "archery", name = "Archery", classes = { "ranger" } },
 	{ id = "shield", name = "Shield Arts", classes = { "tanker" } },
 	{ id = "assassination", name = "Assassination", classes = { "assassin" } },
@@ -528,6 +531,26 @@ add(art("fist"), {
 	{ "ground_breaker", "Ground Breaker", "R", 3, "nova", "Punch the street and the street breaks.", { stun = 0.5 } },
 	{ "fist_pressure", "Fist Pressure", "Q", 4, "wave", "A punch at the air, and the air flies down the street.", {} },
 	{ "heaven_shaking_fist", "Heaven-Shaking Fist", "G", 5, "shockwave", "One punch, and the shock goes for a block.", { size = 1.8, stun = 0.8 } },
+})
+add(art("axe"), {
+	{ "axe_chop", "Axe Chop", "Q", 1, "slash", "A short, hard chop.", { power = 1.1 } },
+	{ "hooking_pull", "Hooking Pull", "E", 2, "dash", "Hook it with the beard of the axe and step in.", { center = "target" } },
+	{ "splitting_swing", "Splitting Swing", "Q", 2, "strike", "Two swings, the second through the first cut.", { hits = 2, expose = true } },
+	{ "wide_reap", "Wide Reap", "R", 2, "nova", "One full turn with the axe out.", {} },
+	{ "woodcutters_guard", "Woodcutter's Guard", "T", 3, "ward", "Haft across the body; blows slide off it.", {} },
+	{ "felling_wave", "Felling Wave", "R", 3, "wave", "A chop so hard the cut keeps going.", { power = 1.2 } },
+	{ "leaping_cleave", "Leaping Cleave", "E", 4, "leap", "Jump and bring the axe down with both hands.", { stun = 0.4 } },
+	{ "timberfall", "Timberfall", "G", 5, "shockwave", "One swing, and everything in front of you falls like trees.", { size = 1.7, stun = 0.8 } },
+})
+add(art("hammer"), {
+	{ "heavy_swing", "Heavy Swing", "Q", 1, "slash", "A slow swing with all the weight behind it.", { knock = 30 } },
+	{ "hammer_rush", "Hammer Rush", "E", 2, "dash", "Run in behind the hammer's head.", { knock = 40 } },
+	{ "bone_breaker", "Bone Breaker", "Q", 2, "strike", "One blow where the armour is thin.", { hits = 1, expose = true, power = 1.2 } },
+	{ "ground_pound", "Ground Pound", "R", 2, "nova", "Hit the street; everything near staggers.", { stun = 0.5 } },
+	{ "braced_stance", "Braced Stance", "T", 3, "ward", "Feet wide, weight low, nothing moves you.", {} },
+	{ "row_breaker", "Row Breaker", "R", 3, "cone", "A blow that rings through a whole row of them.", { size = 0.7, stun = 0.4 } },
+	{ "falling_anvil", "Falling Anvil", "E", 4, "leap", "Jump, and come down hammer first.", { stun = 0.6 } },
+	{ "street_quake", "Street Quake", "G", 5, "shockwave", "One blow to the ground, and the whole block shakes.", { size = 1.8, stun = 1 } },
 })
 add(art("archery"), {
 	{ "quick_shot", "Quick Shot", "Q", 1, "projectile", "Draw and loose in one breath.", { speed = 200 } },

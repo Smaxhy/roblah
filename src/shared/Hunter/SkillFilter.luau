@@ -12,7 +12,7 @@
 	  subclass   a subclass's move (and its S+ / SS+ / SSS+ moves) only for that subclass
 	  weapon     a weapon art (ab.family) only with that weapon family in hand, and only when
 	             the family is their class's (Hunter/Weapons.FAMILIES[f].class)
-	  arts       a physical art (sword, spear, fist, archery, shield, assassination) only with
+	  arts       a physical art (sword, spear, fist, axe, hammer, archery, shield, assassination) only with
 	             a weapon it is made for in hand (bare hands: every art of the class)
 	  schools    a magic school only for the classes that cast it (SkillFilter.SCHOOLS): Mages
 	             and Healers, and the Assassin's own venom. Fighters, Tankers and Rangers see
@@ -68,13 +68,17 @@ local ART_KINDS = {
 	spear = { spear = true, trident = true, halberd = true, glaive = true },
 	fist = { gauntlets = true, claws = true },
 	shield = { shield = true },
+	axe = { axe = true },
+	hammer = { maul = true, mace = true, flail = true, club = true, pickaxe = true },
 }
 local ART_FX = {
 	spear = { thrust = true },
 	fist = { punch = true },
 	archery = { shot = true, throw = true },
+	-- (whatever else is swung to crush: a great axe is an axe and a hammer both)
+	hammer = { smash = true },
 }
-SkillFilter.ARTS = { "sword", "spear", "fist", "archery", "shield", "assassination" }
+SkillFilter.ARTS = { "sword", "spear", "fist", "axe", "hammer", "archery", "shield", "assassination" }
 local IS_ART = {}
 for _, a in SkillFilter.ARTS do
 	IS_ART[a] = true
