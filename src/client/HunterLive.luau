@@ -59,6 +59,9 @@ local WeaponFx = require(script.Parent:WaitForChild("WeaponFx"))
 -- drive while you walk: client/Cinematics, client/PlayerCamera
 local Cinematics = require(script.Parent:WaitForChild("Cinematics"))
 local PlayerCamera = require(script.Parent:WaitForChild("PlayerCamera"))
+local Dash = require(script.Parent:WaitForChild("Dash")) -- (your own dash, roll, slide and air dash)
+local Binds = require(script.Parent:WaitForChild("Binds")) -- (the player's own keys: Settings > Controls)
+local ShiftLock = require(script.Parent:WaitForChild("ShiftLock")) -- (the game's own shift lock, on a key the player picks)
 local C, F = Theme.colors, Theme.fonts
 
 local HunterLive = {
@@ -988,6 +991,11 @@ function HunterLive.start(opts: any?)
 	MonsterAnim.start()
 	pcall(function() require(script.Parent:WaitForChild("PlayerAnim")).start() require(script.Parent:WaitForChild("PlayerFx")).start() end) -- (the Hunters' stances, moves and the effects on them: client/PlayerAnim, client/PlayerFx)
 	pcall(function() require(script.Parent:WaitForChild("RunFx")).start({ root = fxRoot }) end) -- (v-models) the wind of a sprint and a dash: client/RunFx
+	pcall(function() -- (the hooks the art pass fills in for a dash, a slide, a landing: client/MoveFx)
+		require(script.Parent:WaitForChild("MoveFx")).start({ root = fxRoot, camera = PlayerCamera, isLocal = function(model)
+			return model == player.Character
+		end })
+	end)
 
 	-- animate: spin the swirls, flash the light bars, wail the sirens, shake, tint near danger
 	local clock = 0
@@ -1039,6 +1047,16 @@ function HunterLive.start(opts: any?)
 	local function animateCharacter(ch: Model)
 		local hum = ch:WaitForChild("Humanoid", 5) :: Humanoid?
 		if not hum then
+			return
+		end
+		-- (the Hunters move in code now: client/PlayerAnim and client/Locomotion pose every joint
+		-- each frame, so nothing depends on an animation asset loading. The old tracks below play
+		-- only if PlayerAnim.PROCEDURAL is switched off.)
+		local okAnim, PA = pcall(function()
+			return require(script.Parent:WaitForChild("PlayerAnim"))
+		end)
+		if okAnim and PA and PA.PROCEDURAL ~= false then
+			healthOk("animations", "code-driven (client/Locomotion)")
 			return
 		end
 		local animator = hum:FindFirstChildOfClass("Animator") or make("Animator", {}, hum)
@@ -1352,115 +1370,41 @@ function HunterLive.start(opts: any?)
 	end
 	HunterLive.useAbility = useAbility
 
-	-- which way a dodge goes: the way you're moving, else the way you face
-	local function dodgeDir(): Vector3
-		local ch = player.Character
-		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local okDir, dir = pcall(function()
-			return hum and hum.MoveDirection
-		end)
-		if not okDir or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.1 then
-			dir = if hrp then hrp.CFrame.LookVector else Vector3.new(0, 0, -1)
-		end
-		local flat = Vector3.new(dir.X, 0, dir.Z)
-		return if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)
-	end
-	-- THE DODGE. The server decides whether it counted (two charges, one back every 2.4 s, a
-	-- third of a second between two, none with a guard up) and makes you untouchable for a
-	-- moment; moving the character is this client's job, so the same rules are kept here and
-	-- the dash starts the instant the button goes down.
-	local DASH_TIME, DASH_SPEED, DODGE_GAP, DODGE_BACK = 0.2, 68, 0.35, 2.4
-	local dodgeState = { last = 0, back = {} :: { number }, dash = nil :: any }
+	-- THE DASH (client/Dash). The server decides whether it counted (two charges, one back every
+	-- 2.4 s, a third of a second between two, none with a guard up) and makes you untouchable
+	-- for a moment; moving the character is this client's job, so Dash keeps the same rules and
+	-- the move starts the instant the button goes down. The Dash key: a burst (a slide at a
+	-- sprint); the Dodge key: a roll; either in the air, from Hunter Level 10: an air dash.
 	local plungeAt = 0
-	local function dodgesLeft(): (number, number)
-		local ch = player.Character
-		local max = (ch and tonumber(ch:GetAttribute("DodgeMax"))) or 2
-		local said = (ch and tonumber(ch:GetAttribute("Dodges"))) or max
-		local now = os.clock()
-		for k = #dodgeState.back, 1, -1 do
-			if dodgeState.back[k] <= now then
-				table.remove(dodgeState.back, k)
-			end
-		end
-		return math.clamp(math.min(said, max - #dodgeState.back), 0, max), max
-	end
-	local function dash(dir: Vector3)
-		local ch = player.Character
-		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not hrp then
-			return
-		end
-		if dodgeState.dash then
+	Dash.start({
+		character = function()
+			return player.Character
+		end,
+		fire = function(payload)
+			Event:FireServer("dodge", payload)
+		end,
+		onDash = function(kind: string, dir: Vector3, from: Vector3, ch: Model)
+			-- (your own is drawn the instant you press it: the pose, then its effects through
+			-- client/MoveFx's hooks, then the camera)
 			pcall(function()
-				dodgeState.dash.mover:Destroy()
+				require(script.Parent:FindFirstChild("PlayerAnim") :: any).dodge(ch, dir, kind)
 			end)
-		end
-		-- (a class upgrade dashes further: the server's DashMul on the character, 1 without one)
-		local speed = DASH_SPEED * math.clamp(tonumber(ch and ch:GetAttribute("DashMul")) or 1, 1, 2)
-		-- (a constraint on the root part: it carries the character along the ground and leaves
-		-- falling to gravity; where one can't be made, the root's own velocity is set each frame)
-		local mover = nil
-		pcall(function()
-			local att = hrp:FindFirstChild("DodgeAttachment") or make("Attachment", { Name = "DodgeAttachment" }, hrp)
-			local lv = Instance.new("LinearVelocity")
-			lv.Name = "Dodge"
-			lv.Attachment0 = att
-			lv.RelativeTo = Enum.ActuatorRelativeTo.World
-			lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-			lv.PrimaryTangentAxis = Vector3.xAxis
-			lv.SecondaryTangentAxis = Vector3.zAxis
-			lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * speed
-			lv.MaxForce = 1e6
-			lv.Parent = hrp
-			mover = lv
-			Debris:AddItem(lv, DASH_TIME + 0.1)
-		end)
-		dodgeState.dash = { dir = dir, left = DASH_TIME, mover = mover, root = hrp, speed = speed }
+			PlayerCamera.kick(kind)
+		end,
+	})
+	local function dodgesLeft(): (number, number)
+		return Dash.left()
 	end
 	local function stepDash(dt: number)
-		local d = dodgeState.dash
-		if not d then
-			return
-		end
-		d.left -= dt
-		if d.left <= 0 or not d.root.Parent then
-			pcall(function()
-				if d.mover then
-					d.mover:Destroy()
-				end
-			end)
-			dodgeState.dash = nil
-		elseif not d.mover then
-			pcall(function()
-				local v = d.root.AssemblyLinearVelocity
-				local sp = d.speed or DASH_SPEED
-				d.root.AssemblyLinearVelocity = Vector3.new(d.dir.X * sp, v.Y, d.dir.Z * sp)
-			end)
-		end
+		Dash.step(dt)
 	end
-	local function tryDodge()
+	local function tryDodge(wanted: string?)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-		if not ch or not hum or hum.Health <= 0 or ch:GetAttribute("Blocking") == true then
+		if not ch or not hum or hum.Health <= 0 then
 			return
 		end
-		local now = os.clock()
-		local left = dodgesLeft()
-		if left <= 0 or now - dodgeState.last < DODGE_GAP then
-			return
-		end
-		dodgeState.last = now
-		table.insert(dodgeState.back, now + DODGE_BACK)
-		local dir = dodgeDir()
-		-- (vfx) your own dodge is drawn the instant you press it, where you stood
-		local hrp0 = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hrp0 then
-			pcall(CombatFx.dash, hrp0.Position, hrp0.Position + dir * 13, Color3.fromRGB(170, 210, 255), ch)
-		end
-		PlayerCamera.kick("dodge")
-		dash(dir)
-		Event:FireServer("dodge", { dir = { x = dir.X, y = 0, z = dir.Z } })
+		Dash.try(wanted or "roll")
 	end
 
 	-- every control, whatever it was pressed with (the HUD's buttons, a key, a controller)
@@ -1468,7 +1412,18 @@ function HunterLive.start(opts: any?)
 	hudAction = function(action: string, data: any?)
 		local ch = player.Character
 		local hunter = ch ~= nil and (ch:GetAttribute("Rank") or 0) > 0
-        if action=="sprint" then Event:FireServer("sprint",data) return end
+		if action == "sprint" then
+			-- (held: { on }; a toggle, from the key in toggle mode or the RUN button: { toggle })
+			if type(data) == "table" and data.toggle then
+				data = { on = not (ch and ch:GetAttribute("Sprinting") == true) }
+			end
+			Event:FireServer("sprint", data)
+			return
+		end
+		if action == "shiftlock" then
+			ShiftLock.toggle()
+			return
+		end
 		if action == "skill" then
 			if type(data) == "table" and type(data.slot) == "string" then
 				useAbility(data.slot)
@@ -1498,7 +1453,9 @@ function HunterLive.start(opts: any?)
                 Event:FireServer(action,{aim=aimPoint()})
 			end
 		elseif action == "dodge" then
-			tryDodge()
+			tryDodge("roll")
+		elseif action == "dash" then
+			tryDodge("dash")
 		elseif action == "block" then
 			-- (a guard that is up always comes down; only a Hunter raises one)
 			local on = type(data) == "table" and data.on == true
@@ -2042,9 +1999,8 @@ function HunterLive.start(opts: any?)
 			-- (vfx) an afterimage of the body where it was, streaks the way it went, dust
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local dirV = if type(d.dir) == "table" then v3(d.dir) else Vector3.zero
-			if not mine(d) then
-				pcall(CombatFx.dash, at, at + (if dirV.Magnitude > 0.1 then dirV.Unit else Vector3.new(0, 0, -1)) * 13, Color3.fromRGB(170, 210, 255), who and who.Character)
-			end
+			-- (drawn by client/MoveFx's hooks, from client/PlayerAnim's dash event, for everyone)
+			local _ = who and dirV
 			sound("weapon.dagger.swing", at, 0.5, 1.3)
 		end
 	end
@@ -2951,6 +2907,7 @@ function HunterLive.start(opts: any?)
 						potions = if dungeon and dungeon.potions ~= nil then dungeon.potions else ch:GetAttribute("Potions"),
 						dodges = if ch:GetAttribute("DodgeMax") ~= nil then (dodgesLeft()) else nil,
 						dodgeMax = ch:GetAttribute("DodgeMax"),
+						dashCd = (Dash.cooldown()),
 						blocking = ch:GetAttribute("Blocking"),
 						combo = ch:GetAttribute("Combo"),
 						status = ch:GetAttribute("Status"),
@@ -3061,6 +3018,13 @@ function HunterLive.start(opts: any?)
 	local promptsShown: { [any]: boolean } = {}
 	ProximityPromptService.PromptShown:Connect(function(prompt)
 		promptsShown[prompt] = true
+		-- (the player's own interact key: Settings > Controls)
+		pcall(function()
+			local code = Binds.keyCode("interact")
+			if code and prompt.KeyboardKeyCode ~= code then
+				prompt.KeyboardKeyCode = code
+			end
+		end)
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		promptsShown[prompt] = nil
@@ -3068,7 +3032,7 @@ function HunterLive.start(opts: any?)
 	local function promptOnE(): boolean
 		for prompt in promptsShown do
 			local ok, live = pcall(function()
-				return prompt.Parent ~= nil and prompt.Enabled and prompt:IsDescendantOf(Workspace) and prompt.KeyboardKeyCode == Enum.KeyCode.E
+				return prompt.Parent ~= nil and prompt.Enabled and prompt:IsDescendantOf(Workspace) and prompt.KeyboardKeyCode == (Binds.keyCode("interact") or Enum.KeyCode.E)
 			end)
 			if ok and live then
 				return true
@@ -3111,6 +3075,80 @@ function HunterLive.start(opts: any?)
 		end,
 	})
 	relayout()
+
+	-- ── THE PLAYER'S OWN CONTROLS (Settings > Controls; Hunter/Controls, client/Binds) ──
+	-- a menu over the walk: the shift lock lets the mouse go while one is up
+	local menuAt, menuUp = -10, false
+	local function menuOpen(): boolean
+		if os.clock() - menuAt < 0.2 then
+			return menuUp
+		end
+		menuAt, menuUp = os.clock(), false
+		if panel.Visible or ProgressionPanel.isOpen() then
+			menuUp = true
+			return true
+		end
+		for _, name in { "Bag", "Taxi", "CityMap", "CityBag", "Residences", "RaidOptions", "HomeBrief", "ControlsLayer" } do
+			local p2 = gui:FindFirstChild(name)
+			if p2 and p2:IsA("GuiObject") and p2.Visible then
+				menuUp = true
+				return true
+			end
+		end
+		local cam = Workspace.CurrentCamera
+		local area = if cam then cam.ViewportSize.X * cam.ViewportSize.Y else 1e6
+		for _, name in { "LifeSimParty", "LifeSimGear", "MovementGui" } do
+			local g = playerGui:FindFirstChild(name)
+			if g and g:IsA("ScreenGui") and g.Enabled then
+				local seen = 0
+				for _, c in g:GetDescendants() do
+					seen += 1
+					if seen > 400 then
+						break
+					end
+					if c:IsA("GuiObject") and c.Visible and c.BackgroundTransparency < 0.5 and c.AbsoluteSize.X * c.AbsoluteSize.Y > area * 0.15 then
+						local up, shown = c.Parent, true
+						while up and up ~= g do
+							if up:IsA("GuiObject") and not up.Visible then
+								shown = false
+								break
+							end
+							up = up.Parent
+						end
+						if shown then
+							menuUp = true
+							return true
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
+	ShiftLock.start({ menuOpen = menuOpen })
+	local function controlsChanged()
+		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
+		PlayerCamera.fx.lag = Binds.opt("camLag") ~= false
+		PlayerCamera.fx.landShake = Binds.opt("landShake") ~= false
+		ShiftLock.setEnabled(Binds.opt("shiftLock") ~= false)
+		pcall(function()
+			UserInputService.MouseDeltaSensitivity = math.clamp(tonumber(Binds.opt("sensitivity")) or 1, 0.2, 3)
+		end)
+		-- (the HUD's key caps say the player's own keys)
+		local keys = CombatHud.BINDS.keys
+		keys.dodge, keys.block, keys.potion, keys.lock = Binds.label("dash"), Binds.label("block"), Binds.label("potion"), Binds.label("lock")
+		keys.loadout, keys.bag, keys.help = Binds.label("loadout"), Binds.label("bag"), Binds.label("help")
+		keys.Q, keys.E, keys.R, keys.T, keys.G = Binds.label("skillQ"), Binds.label("skillE"), Binds.label("skillR"), Binds.label("skillT"), Binds.label("skillG")
+		pcall(relayout)
+		for prompt in promptsShown do
+			pcall(function()
+				prompt.KeyboardKeyCode = Binds.keyCode("interact") or Enum.KeyCode.E
+			end)
+		end
+	end
+	Binds.onChange(controlsChanged)
+	pcall(controlsChanged)
+	HunterLive.controlsChanged = controlsChanged
 	healthOk("skills", string.format("input on (%s), %d moves known, bar of %d", CombatInput.kind(), (function()
 		local n = 0
 		for _ in Abilities.byId do
@@ -3223,7 +3261,7 @@ function HunterLive.start(opts: any?)
     if map and not dock.Visible then map:Destroy() end
    end)
    local run
-   run=dockButton("RUN  /  CTRL",1,C.accentHi,function()
+   run=dockButton("RUN  /  "..Binds.label("sprint"),1,C.accentHi,function()
     Event:FireServer("sprint",{on=not (player.Character and player.Character:GetAttribute("Sprinting"))})
    end)
    task.spawn(function()
@@ -3231,7 +3269,7 @@ function HunterLive.start(opts: any?)
      task.wait(.12)
      nav.Visible=false
      if not HunterLive.walking or dungeon then target=nil index=0 continue end
-     run.Text=if player.Character and player.Character:GetAttribute("Sprinting") then "WALK" else "RUN  /  CTRL"
+     run.Text=if player.Character and player.Character:GetAttribute("Sprinting") then "WALK" else "RUN  /  "..Binds.label("sprint")
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
      if target and places and places[target] and root and cam then
@@ -3331,6 +3369,31 @@ function HunterLive.start(opts: any?)
 		require(script.Parent:FindFirstChild("WorkBoards") :: any).open(call)
 	end)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
+	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)
+	dockButton("CONTROLS", 8, C.text, function()
+		if gui:FindFirstChild("ControlsLayer") then
+			return
+		end
+		local layer = make("Frame", { Name = "ControlsLayer", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, ZIndex = 60 }, gui)
+		make("UISizeConstraint", { MaxSize = Vector2.new(520, 4000) }, layer)
+		local ok, err = pcall(function()
+			local Settings = require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")) :: any
+			Settings.openControls(nil, layer, {
+				save = function(diff)
+					call("setSetting", { key = "controls", value = diff })
+				end,
+				onClosed = function()
+					task.delay(0.4, function()
+						layer:Destroy()
+					end)
+				end,
+			})
+		end)
+		if not ok then
+			layer:Destroy()
+			warn("[BitLeveling] the controls sheet failed: " .. tostring(err))
+		end
+	end)
 	dockButton("MAIN MENU", 9, C.text, function()
 		taxi.Visible = false
 		if HunterLive.toMainMenu then
