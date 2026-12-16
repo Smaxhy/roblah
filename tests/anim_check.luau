@@ -663,6 +663,125 @@ do
 	PlayerCamera.st.active = false
 end
 
+-- ── the cloth: capes, coat tails, scarves, hair tails ──
+section("the cloth moves with the body and the wind (client/ClothPhysics, client/Wind)")
+do
+	local Cloth = Loader.require(client.ClothPhysics)
+	local Wind = Loader.require(client.Wind)
+	-- a Hunter with a plain cape, a coat tail in front and a hair tail (the rig's own block parts)
+	local body = I.new("Model")
+	local torso = I.new("Part")
+	torso.Name = "Torso"
+	torso.Size = V3.new(2, 2, 1)
+	torso.CFrame = CF.new(0, 3, 0)
+	torso.Parent = body
+	local function cloth(name: string, size: any, at: any): any
+		local p = I.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = torso.CFrame * at
+		local wc = I.new("WeldConstraint")
+		wc.Part0 = torso
+		wc.Part1 = p
+		wc.Parent = p
+		p.Parent = body
+		return p
+	end
+	local cape = cloth("Cape", V3.new(2, 3.2, 0.1), CF.new(0, -0.6, 0.6))
+	local front = cloth("Sash", V3.new(0.3, 1.6, 0.05), CF.new(0.3, -0.8, -0.56))
+	cloth("HairTail", V3.new(0.4, 1.0, 0.3), CF.new(0, 1.2, 0.8))
+	cloth("SashKnot", V3.new(0.3, 0.3, 0.1), CF.new(0.5, -0.6, -0.56))
+	local hidden = cloth("RobeTail", V3.new(2, 1.4, 0.1), CF.new(0, -1.7, 0.56))
+	hidden.Transparency = 1
+	body.Parent = world
+	local calm = { at = function()
+		return V3.new(0, 0, 0)
+	end }
+	Cloth.useWind(calm)
+	local w = Cloth.wear(body)
+	check(Cloth.state(w).pieces == 3, "a cape, a sash and a hair tail are found (not a knot, not a hidden part)", Cloth.state(w).pieces)
+	local swing = cape:FindFirstChild("ClothSwing")
+	check(swing ~= nil and cape:FindFirstChildOfClass("WeldConstraint").Enabled == false, "each swings on this client's own weld (the rig's is switched off, not removed)")
+	w.sim = { pos = V3.new(0, 3, 0), vel = V3.new(0, 0, 0) }
+	local t = 0
+	local function run(seconds: number): number
+		local most = 0
+		for _ = 1, math.floor(seconds / DT) do
+			t += DT
+			Cloth.stepWearer(w, DT, t)
+			most = math.max(most, Cloth.state(w).lean)
+		end
+		return most
+	end
+	-- how far the cape's bottom edge is behind the body (studs), and how long the cape is
+	local function capeBack(): (number, number)
+		local c0 = swing.C0
+		local top = c0 * V3.new(0, 1.6, 0)
+		local bottom = c0 * V3.new(0, -1.6, 0)
+		return bottom.Z - top.Z, (bottom - top).Magnitude
+	end
+	run(2)
+	local idle = Cloth.state(w).lean
+	local idleBack = capeBack()
+	check(idle < 0.08, "standing in still air it hangs, only breathing", string.format("%.3f rad", idle))
+	w.sim.vel = V3.new(0, 0, -16)
+	run(1.5)
+	local runLean = Cloth.state(w).lean
+	local runBack = capeBack()
+	check(runLean > 0.6 and runBack > idleBack + 1, "running, it streams back", string.format("%.2f rad, %.1f studs behind", runLean, runBack))
+	w.sim.vel = V3.new(0, 0, -24)
+	run(1.5)
+	local sprintLean = Cloth.state(w).lean
+	check(sprintLean > runLean + 0.1, "sprinting, further", string.format("%.2f", sprintLean))
+	w.sim.vel = V3.new(0, 0, -68)
+	run(0.4)
+	local dashLean = Cloth.state(w).lean
+	check(dashLean > 1.2 and dashLean <= Cloth.MAX_SWING + 1e-3, "a dash snaps it out flat, and no further than its limit", string.format("%.2f of %.2f", dashLean, Cloth.MAX_SWING))
+	local _, len = capeBack()
+	check(math.abs(len - 3.2) < 1e-3, "it never stretches (the cape is as long as it was built)", string.format("%.3f", len))
+	local frontSwing = front:FindFirstChild("ClothSwing")
+	local fb = (frontSwing.C0 * V3.new(0, -0.8, 0)).Z
+	check(fb <= -0.5, "a piece on the front is pressed to the body, never blown through it", string.format("%.2f", fb))
+	w.sim.vel = V3.new(0, 0, 0)
+	run(3)
+	check(Cloth.state(w).lean < 0.1, "stopping, it swings back and settles", string.format("%.3f", Cloth.state(w).lean))
+	w.sim.vel = V3.new(0, -50, 0)
+	run(0.5)
+	check(Cloth.state(w).lean > 0.8, "falling lifts it", string.format("%.2f", Cloth.state(w).lean))
+	w.sim.vel = V3.new(0, 0, 0)
+	run(3)
+	Cloth.flare(body, 1)
+	check(run(0.4) > 0.3, "a landing flares it out")
+	run(3)
+	Cloth.swirl(body, 1)
+	check(run(0.8) > 0.5, "an ultimate swirls it up")
+	run(3)
+	check(Cloth.state(w).lean < 0.1, "and it settles again")
+	-- the wind
+	check(Wind.at(V3.new(0, 5, 0), 10).Magnitude >= Wind.SPEED - 0.01, "the city has a steady wind")
+	local lo, hi = 99, 0
+	for i = 0, 600 do
+		local g = Wind.gust(i * 0.1)
+		lo, hi = math.min(lo, g), math.max(hi, g)
+	end
+	check(lo == 0 and hi > 0.8, "with gusts that come and go")
+	check(Wind.at(V3.new(0, 120, 0), 10).Magnitude > Wind.at(V3.new(0, 5, 0), 10).Magnitude * 1.5, "stronger on a rooftop")
+	local inGate = I.new("Model")
+	inGate:SetAttribute("Dungeon", 3)
+	check(Wind.at(V3.new(0, 5, 0), 10, inGate).Magnitude == 0, "none inside a dungeon's rooms")
+	Wind.gates = function()
+		return { V3.new(30, 5, 0) }
+	end
+	local pull = Wind.at(V3.new(0, 5, 0), 10) - Wind.base(10)
+	check(pull.X > 3, "an open Gate close by draws the air toward it", string.format("%.1f", pull.X))
+	Wind.gates = nil
+	Cloth.useWind(Wind)
+	local windy = run(6)
+	check(windy > 0.05 and windy < 0.7, "in the city's wind the cloth sways, gently", string.format("%.2f", windy))
+	Cloth.unwear(body)
+	check(cape:FindFirstChild("ClothSwing") == nil and cape:FindFirstChildOfClass("WeldConstraint").Enabled == true, "taken off, the rig's own weld holds it again")
+end
+
 -- ── 8. cheap ──
 section("16 Hunters, every frame")
 do

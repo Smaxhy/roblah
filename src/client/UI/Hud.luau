@@ -1855,7 +1855,7 @@ function Hud:refreshButtons()
 	elseif life then
 		local nextStep=self:previewText(false)
         if Theme.isHunter() and life.age and life.age<12 then
-            nextStep=if life.age==11 then "NEXT • HUNTER EXAM" elseif (life.actionsLeft or 0)>0 then "TRAIN IN LIFE • EXAM AT 12" else "EXAM IN "..(12-life.age).." YEARS"
+            nextStep=if life.age==11 then "NEXT • HUNTER EXAM" elseif (life.actionsLeft or 0)>0 then (if self.wide then "TRAIN IN LIFE • EXAM AT 12" else "EXAM AT 12") else "EXAM IN "..(12-life.age).." YEARS"
         end
         self.ageLabel.Text = two("+1 YEAR", nextStep)
 		mood = if canAct then "idle" else "busy"
@@ -2254,8 +2254,9 @@ function Hud:layout()
 	local headerH, navH = self.headerH or 112, self.navH or 34
 	local top = if self.full then 0 elseif self.wide then headerH + 8 else headerH + navH + 16
 	if self.goalStrip and self.goalStrip.Visible then
+		NextGoalUi.refit(self)
 		self.goalStrip.Position = UDim2.new(0, 0, 0, top)
-		top += NextGoalUi.HEIGHT + 6
+		top += NextGoalUi.heightOf(self) + 6
 	end
 	if self.storyStrip and self.storyStrip.Visible then
 		self.storyStrip.Position = UDim2.new(0, 0, 0, top)

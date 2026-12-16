@@ -3148,6 +3148,21 @@ function HunterLive.start(opts: any?)
 	end
 	Binds.onChange(controlsChanged)
 	pcall(controlsChanged)
+	-- (an open Gate draws the wind toward it: client/Wind, which the cloth leans into)
+	pcall(function()
+		require(script.Parent:WaitForChild("Wind")).gates = function()
+			local out = {}
+			for _, snap in incidents do
+				if snap.pos and not snap.closing then
+					local point = v3(snap.pos)
+					if point then
+						table.insert(out, point)
+					end
+				end
+			end
+			return out
+		end
+	end)
 	HunterLive.controlsChanged = controlsChanged
 	healthOk("skills", string.format("input on (%s), %d moves known, bar of %d", CombatInput.kind(), (function()
 		local n = 0

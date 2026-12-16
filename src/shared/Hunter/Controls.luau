@@ -26,7 +26,7 @@ local Controls = {}
 -- group: where it sits in the menu
 Controls.ACTIONS = {
 	{ id = "sprint", name = "Sprint", key = "LeftControl", group = "Moving", hint = "Run fast." },
-	{ id = "dash", name = "Dash", key = "LeftShift", group = "Moving", hint = "A quick burst the way you move. In the air too at Hunter Level 10. While you sprint it is a slide." },
+	{ id = "dash", name = "Dash", key = "LeftShift", group = "Moving", hint = "A quick burst. A slide if you are sprinting. Works in the air from Hunter Level 10." },
 	{ id = "dodge", name = "Dodge roll", key = "C", group = "Moving", hint = "Roll out of the way. Nothing can hit you for a moment." },
 	{ id = "shiftlock", name = "Shift lock", key = "LeftAlt", group = "Moving", hint = "Lock the mouse. You face where the camera looks." },
 	{ id = "block", name = "Block", key = "F", group = "Fighting", hint = "Hold to guard." },
