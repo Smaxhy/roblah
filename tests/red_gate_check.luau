@@ -49,7 +49,7 @@ Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } } }, funct
 				end
 			end
 		end
-		check(reds / 4000 > 0.05 and reds / 4000 < 0.14, string.format("a Red Gate about 1 live Gate in %d", math.floor(4000 / math.max(1, reds))))
+		check(reds / 4000 > 0.012 and reds / 4000 < 0.032, string.format("a Red Gate about 1 live Gate in %d", math.floor(4000 / math.max(1, reds))))
 		check(doubles / 4000 > 0.003 and doubles / 4000 < 0.012, string.format("a Double Dungeon about 1 live Gate in %d (it was 1 in 6,600)", math.floor(4000 / math.max(1, doubles))))
 		check(maxR <= W.RED.pity + W.RARE.doublePity and maxD <= W.RARE.doublePity, string.format("never too long without one (the longest waits: red %d, double %d)", maxR, maxD))
 		check(not badRank, "a Double Dungeon reads E, D or C (three ranks worse inside)")

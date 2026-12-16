@@ -4,7 +4,7 @@
 	THE RARE GATES (H.rare). The life sim rolls a Red Gate three times in a thousand and a
 	Double Dungeon almost never, so in live play nobody met one. Here the live city rolls its
 	own (Games/BitLeveling/HunterWork: RED, RARE, with a pity count), and a Gate whose licence
-	a player BOUGHT at the live auction turns out Red about a third of the time:
+	a player BOUGHT at the live auction turns out Red about 1 time in 20:
 		H.rare.pick() -> { kind, rank? }?   what the next live Gate is (init's spawnIncident asks)
 		H.rare.bought(inc, player, life)    a licence was won (GateAccess's closeLive)
 	A Red Gate reads as a normal one from outside. Inside (server/HunterLive/Dungeon, RED): the

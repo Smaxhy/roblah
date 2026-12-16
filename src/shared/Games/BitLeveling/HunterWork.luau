@@ -24,9 +24,9 @@ W.LETTERS = { "E", "D", "C", "B", "A", "S" }
 
 -- ── RED GATES ────────────────────────────────────────────────────────────────
 W.RED = {
-	chance = 0.07, -- a live Gate is a Red Gate (it reads as a normal one from outside)
-	pity = 12, -- ...and the 12th Gate since the last one always is
-	bought = 0.3, -- a Gate whose licence a player bought turns out Red this often
+	chance = 1 / 50, -- the owner asked for 1 in 50: a live Gate is a Red Gate (it reads as a normal one from outside)
+	pity = 150, -- ...and the 150th Gate since the last one always is
+	bought = 0.05, -- a Gate whose licence a player bought turns out Red this often
 	-- inside (server/HunterLive/Dungeon RED): tougher monsters, less rest, a better hoard
 	hp = 1.25,
 	dmg = 1.15,
