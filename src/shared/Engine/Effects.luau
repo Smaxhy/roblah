@@ -692,6 +692,8 @@ function Effects.apply(engine, life, result, report, extraCtx)
   engine:push(life,report,{kind="system",text="A rescue team pulled you out. Rest before you go back."})
  elseif result.die then
   engine:kill(life, report, engine:render(life, result.die, ctx))
+	elseif life.stats[engine.vital] <= 0 and pack.estate and pack.estate.revive(engine, life, report) then
+		-- (revive insurance, a ward or an escape scroll: Games/BitLeveling/Assets.revive)
 	elseif life.stats[engine.vital] <= 0 and engine:saverFor(life) then
 		-- someone who loves you got there in time. Once.
 		local saver = engine:saverFor(life)

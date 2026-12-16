@@ -782,7 +782,9 @@ function HunterLive.install(S)
 				-- (enchants: Keen, an Infusion; builds: the archetype and what's worn; weapon levels:
 				-- +1% damage a level, Hunter/WeaponLevels)
 				local grown = if Forge.Levels then Forge.Levels.mult(life, life.gear.weapon) else 1
-				return (1 + Weapons.power(base, stars, shiny) / 12) * grown * enchantsOf(life).dmg * (1 + (buildLive(life).dmg or 0))
+				-- (a weapon scroll's short enchant: Games/BitLeveling/Crafting.damageMult)
+				local scroll = if sim.pack.estate then sim.pack.estate.Crafting.damageMult(life) else 1
+				return (1 + Weapons.power(base, stars, shiny) / 12) * grown * enchantsOf(life).dmg * (1 + (buildLive(life).dmg or 0)) * scroll
 			end
 		end
 		return 1 + (buildLive(life).dmg or 0)
@@ -4865,7 +4867,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

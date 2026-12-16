@@ -484,7 +484,20 @@ local function owned(life: any, gearId: any): (string?, number?, boolean?, { any
 	end
 	return base, stars, shiny, list, nil
 end
+-- (a workshop of your own, a gear shop: Games/BitLeveling/Assets) a share off the money a
+-- step costs. Forge.discountOf is set by the server (server/HunterEstate): (life) -> 0..0.5
+Forge.discountOf = nil :: ((any) -> number)?
+function Forge.discounted(life: any, cost: any?): any?
+	local d = if Forge.discountOf then Forge.discountOf(life) else 0
+	if not cost or d <= 0 then
+		return cost
+	end
+	local c = table.clone(cost)
+	c.money = math.max(1, math.floor(c.money * (1 - math.min(0.5, d)) + 0.5))
+	return c
+end
 local function commit(life: any, old: string, new: string, cost: any): (string?, string?)
+	cost = Forge.discounted(life, cost)
 	local ok, why = Forge.afford(life, cost)
 	if not ok then
 		return nil, why
@@ -839,15 +852,15 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 			local nxt = { id = e.id, param = e.param, lv = e.lv + 1 }
 			ev.nextName = Enchants.name(nxt)
 			ev.nextDesc = Enchants.describe(nxt)
-			ev.raise = Forge.enchantCost(g, e.lv + 1)
+			ev.raise = Forge.discounted(life, Forge.enchantCost(g, e.lv + 1))
 			ev.raiseOk, ev.raiseWhy = Forge.afford(life, ev.raise)
 			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up))
 		end
-		ev.remove = Forge.removeCost(g)
+		ev.remove = Forge.discounted(life, Forge.removeCost(g))
 		ev.removeOk, ev.removeWhy = Forge.afford(life, ev.remove)
 		table.insert(v.enchants, ev)
 	end
-	local fc = Forge.forgeCost(base, stars :: number, shiny)
+	local fc = Forge.discounted(life, Forge.forgeCost(base, stars :: number, shiny))
 	if fc then
 		v.forge = fc
 		v.forgeOk, v.forgeWhy = Forge.afford(life, fc)
@@ -858,7 +871,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 		end
 	end
 	if #(list :: { any }) < stats.slots then
-		v.add = Forge.enchantCost(g, 1)
+		v.add = Forge.discounted(life, Forge.enchantCost(g, 1))
 		v.addOk, v.addWhy = Forge.afford(life, v.add)
 	end
 	-- (weapon levels) how far it has grown with use

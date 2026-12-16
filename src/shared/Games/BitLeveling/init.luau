@@ -39,6 +39,10 @@ require(script:WaitForChild("Opening")).install(pack)
 -- calls from abroad, people who ask you along on raids, family, the news, and the server's own
 -- world events and chronicle (WorldStory.luau, Events/WS_*.luau)
 require(script:WaitForChild("WorldStory")).install(pack)
+-- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
+-- materials and scrolls, and very expensive assets that do something (Estate.luau,
+-- Association.luau, Crafting.luau, Assets.luau)
+require(script:WaitForChild("Estate")).install(pack)
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 -- (the life creator's WHERE step) the countries a life can be born in, the names people have

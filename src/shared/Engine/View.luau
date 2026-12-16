@@ -538,6 +538,10 @@ function View.view(self: any, life: any): any
 		v.opening = pack.opening.view(self, life)
 		v.nextGoal = pack.opening.nextGoal(self, life, nil)
 	end
+	-- (BitLeveling) the Association's standing and what the life owns, for the profile
+	if pack.estate then
+		v.estate = pack.estate.view(self, life)
+	end
 	if not life.alive then
 		v.heirs = {}
 		for _, rel in self:heirs(life) do

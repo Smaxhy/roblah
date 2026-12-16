@@ -1877,6 +1877,8 @@ end
 	install("market", function() HunterMarket.install(S) end)
 	-- (BitLeveling) the Forge: stars and enchants for your weapons (server/HunterForge)
 	install("forge", function() HunterForge.install(S) end)
+	-- (BitLeveling) the Association's desk, crafting with mana crystals, and assets (server/HunterEstate)
+	install("estate", function() require(script.HunterEstate).install(S) end)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
 	install("party", function() require(script.HunterParty).install(S) end)
 	-- (BitLeveling) trading between players, the party finder, the solo spotlight (server/Together)
