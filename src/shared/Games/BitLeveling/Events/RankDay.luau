@@ -4,7 +4,7 @@
 	RANK DAY (Engine/HunterWorld.awakening, pack.hunterWorld.awakening.rankDay): every child
 	goes to the Association's exam centre at twelve (a life already older when the Association
 	opened goes that year), puts a hand on the orb, and gets a rank: E common, S very rare
-	(E 50%, D 26%, C 13.5%, B 7%, A 3%, S 0.5%). The client plays the orb's cutscene before the
+	(E 27%, D 26%, C 24.5%, B 21%, A 1%, S 0.5%). The client plays the orb's cutscene before the
 	card (client/UI/RankDay). A Korean child can't read S before canon's 10th S-rank (Gate Year
 	10): after it, an S-rank is "Korea's 11th S-rank Hunter" (or later), and it's national news:
 	reporters, the guilds' offers, the family, the school, and the ceremony years later. An
@@ -27,7 +27,7 @@
 local RANKS = { "E", "D", "C", "B", "A", "S" }
 local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 
-local ODDS = "Rank Day odds: E 50%, D 26%, C 13.5%, B 7%, A 3%, S 0.5%. One child in 250, the orb can't read at all."
+local ODDS = "Rank Day odds: E 27%, D 26%, C 24.5%, B 21%, A 1%, S 0.5%. One child in 250, the orb can't read at all."
 
 local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Association's exam centre. You put your hand on the orb, a ball of glass as big as a car tyre."
 

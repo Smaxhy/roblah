@@ -146,7 +146,7 @@ end
 
 -- ── 2. the odds ──
 do
-	local N = 6000
+	local N = 40000
 	local ranks = { 0, 0, 0, 0, 0, 0 }
 	local lev = 0
 	for i = 1, N do
@@ -169,10 +169,21 @@ do
 			most = false
 		end
 	end
-	print(string.format("  (6,000 Rank Days: E %d  D %d  C %d  B %d  A %d  S %d  Leveler %d)", ranks[1], ranks[2], ranks[3], ranks[4], ranks[5], ranks[6], lev))
-	check(most and ranks[1] > N * 0.4, "E is by far the most common rank")
-	check(ranks[6] > 0 and ranks[6] < N * 0.015, "S is very rare (under 1.5%)", ranks[6])
-	check(lev >= 5 and lev <= 60, string.format("the Leveler is about 1 in 250 (%d in %d)", lev, N))
+	print(string.format("  (40,000 Rank Days: E %d  D %d  C %d  B %d  A %d  S %d  Leveler %d)", ranks[1], ranks[2], ranks[3], ranks[4], ranks[5], ranks[6], lev))
+	-- (the owner: "too hard to become B or C; only A and S on the rarer side: S once every 200
+	-- lives, A 1 in 100")
+	local _ = most
+	local common = true
+	for r = 1, 4 do
+		if ranks[r] < N * 0.17 or ranks[r] > N * 0.33 then
+			common = false
+		end
+	end
+	check(common and ranks[1] >= ranks[4], string.format("E, D, C and B are all common and close to even (%.0f%% %.0f%% %.0f%% %.0f%%)", ranks[1] / N * 100, ranks[2] / N * 100, ranks[3] / N * 100, ranks[4] / N * 100))
+	check(ranks[3] + ranks[4] > N * 0.4, "C or B is easy to get: more than 4 lives in 10")
+	check(ranks[5] > N / 100 * 0.7 and ranks[5] < N / 100 * 1.35, string.format("A is about 1 life in 100 (1 in %.0f)", N / math.max(1, ranks[5])))
+	check(ranks[6] > N / 200 * 0.65 and ranks[6] < N / 200 * 1.4, string.format("S is about 1 life in 200 (1 in %.0f)", N / math.max(1, ranks[6])))
+	check(lev >= N / 250 * 0.6 and lev <= N / 250 * 1.5, string.format("the Leveler is about 1 in 250 (%d in %d)", lev, N))
 	check(aw.rankDay.leveler <= 1 / 250 + 1e-9, "and never likelier than 1 in 250")
 	local card = sim.eventsById.aw_rankday_E
 	local hint = card and card.choices[1].hint or ""

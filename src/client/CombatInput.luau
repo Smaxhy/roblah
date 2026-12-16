@@ -158,7 +158,7 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "loadout", "bag", "progress", "shiftlock" } do
+for _, id in { "potion", "lock", "help", "loadout", "bag", "progress", "shiftlock", "mount" } do
 	KEY_ACTION[id] = function()
 		act(id)
 	end

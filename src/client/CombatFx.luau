@@ -2250,7 +2250,8 @@ end
 local function shakeScale(): number
 	local Kit = ui("Kit")
 	local s = Kit and tonumber(Kit.shakeScale)
-	return if s then math.clamp(s, 0, 1.5) else 1
+	local g = (Kit and tonumber(Kit.gfxShake)) or 1 -- (client/Graphics: Low turns the shake off)
+	return (if s then math.clamp(s, 0, 1.5) else 1) * g
 end
 CombatFx.shakeScale = shakeScale
 function CombatFx.shake(amount: number)

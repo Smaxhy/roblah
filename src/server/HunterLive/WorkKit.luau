@@ -56,7 +56,80 @@ function Kit.gone(inst: any): boolean
 	return not ok or parent == nil
 end
 
--- a standing board with words on both faces and a prompt
+-- WHERE SIGNS STAND (the owner: "FIX THE signs too, this is not appealing nor properly made"):
+-- every sign and board the game's code puts in the street asks here first, so no two stand in
+-- each other (the Big Hunt board and the rankings board used to share one spot, and a world
+-- boss's marker could land inside either). A spot that is taken is moved along the wall (the
+-- X axis: boards face the street along Z), left and right in turn, until it is clear.
+Kit.spots = {} :: { any }
+Kit.GAP = 1.5 -- studs between two signs
+local function prune()
+	for i = #Kit.spots, 1, -1 do
+		local sp = Kit.spots[i]
+		if sp.part ~= nil and Kit.gone(sp.part) then
+			table.remove(Kit.spots, i)
+		end
+	end
+end
+function Kit.free(at: Vector3, width: number?): Vector3
+	local w = width or 6
+	prune()
+	local function clear(p: Vector3): boolean
+		for _, sp in Kit.spots do
+			if math.abs(sp.at.Y - p.Y) < 10 and math.abs(sp.at.Z - p.Z) < 4 and math.abs(sp.at.X - p.X) < (sp.width + w) / 2 + Kit.GAP then
+				return false
+			end
+		end
+		return true
+	end
+	if clear(at) then
+		return at
+	end
+	for k = 1, 24 do
+		local step = math.ceil(k / 2) * (w / 2 + Kit.GAP + 1)
+		local p = at + Vector3.new(if k % 2 == 1 then step else -step, 0, 0)
+		if clear(p) then
+			return p
+		end
+	end
+	return at
+end
+-- a sign stands here now (its part, so a sign that is taken down gives the spot back)
+function Kit.claim(at: Vector3, width: number?, part: any?)
+	prune()
+	table.insert(Kit.spots, { at = at, width = width or 6, part = part })
+end
+
+-- the words of a sign: ONE clear title line, and a smaller line under it (the text's first
+-- line is the title; whatever follows is the line under)
+local function titleAndSub(text: string?): (string, string)
+	local t = tostring(text or "")
+	local title, sub = string.match(t, "^([^\n]*)\n(.*)$")
+	if not title then
+		return t, ""
+	end
+	return title, (string.gsub(sub, "\n", "  ·  "))
+end
+Kit.titleAndSub = titleAndSub
+local function setWords(post: any, text: string?)
+	local title, sub = titleAndSub(text)
+	for _, d in post:GetDescendants() do
+		if d:IsA("TextLabel") then
+			if d.Name == "Words" then
+				d.Text = title
+				d.Size = if sub == "" then UDim2.fromScale(1, 1) else UDim2.fromScale(1, 0.56)
+			elseif d.Name == "Sub" then
+				d.Text = sub
+				d.Visible = sub ~= ""
+			end
+		end
+	end
+end
+
+-- a standing board with words on both faces and a prompt: a dark face with a bright edge, a
+-- big title in the board's colour with a dark outline, a white line under it. spec.fixed keeps
+-- it exactly where asked (a sign on an island's own pier); otherwise it is stood clear of the
+-- signs already there (Kit.free)
 function Kit.board(parent: Instance, spec: any): (BasePart, ProximityPrompt)
 	local post = Instance.new("Part")
 	post.Name = spec.name or "Board"
@@ -65,24 +138,62 @@ function Kit.board(parent: Instance, spec: any): (BasePart, ProximityPrompt)
 	post.Size = spec.size or Vector3.new(6, 4, 0.5)
 	post.Color = Color3.fromRGB(18, 22, 36)
 	post.Material = Enum.Material.SmoothPlastic
-	post.CFrame = if typeof(spec.at) == "CFrame" then spec.at else CFrame.new(spec.at)
+	local cf = if typeof(spec.at) == "CFrame" then spec.at else CFrame.new(spec.at)
+	if not spec.fixed then
+		local p = Kit.free(cf.Position, post.Size.X)
+		cf = cf.Rotation + p
+	end
+	post.CFrame = cf
+	Kit.claim(cf.Position, post.Size.X, post)
 	post.Parent = parent
+	local accent = spec.color or Color3.fromRGB(255, 206, 110)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = face
-		sg.CanvasSize = Vector2.new(300, 200)
+		-- (the same sharpness on a small sign and a big board: 50 pixels a stud)
+		sg.CanvasSize = Vector2.new(math.floor(post.Size.X * 50), math.floor(post.Size.Y * 50))
 		sg.LightInfluence = 0
 		sg.Parent = post
+		local back = Instance.new("Frame")
+		back.Name = "Face"
+		back.Size = UDim2.fromScale(1, 1)
+		back.BackgroundColor3 = Color3.fromRGB(12, 15, 26)
+		back.BorderSizePixel = 0
+		back.Parent = sg
+		local edge = Instance.new("UIStroke")
+		edge.Color = accent
+		edge.Thickness = 4
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Parent = back
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0.06, 0), UDim.new(0.06, 0)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0.08, 0), UDim.new(0.08, 0)
+		pad.Parent = back
 		local t = Instance.new("TextLabel")
 		t.Name = "Words"
 		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromScale(1, 1)
+		t.Size = UDim2.fromScale(1, 0.56)
 		t.Font = Enum.Font.GothamBlack
 		t.TextScaled = true
-		t.TextColor3 = spec.color or Color3.fromRGB(255, 206, 110)
-		t.Text = spec.text or ""
-		t.Parent = sg
+		t.TextWrapped = false -- (one line: a title never stacks)
+		t.TextColor3 = accent
+		t.Parent = back
+		local line = Instance.new("UIStroke")
+		line.Color = Color3.fromRGB(0, 0, 0)
+		line.Thickness = 2
+		line.Parent = t
+		local sub = Instance.new("TextLabel")
+		sub.Name = "Sub"
+		sub.BackgroundTransparency = 1
+		sub.Position = UDim2.fromScale(0, 0.6)
+		sub.Size = UDim2.fromScale(1, 0.4)
+		sub.Font = Enum.Font.GothamBold
+		sub.TextScaled = true
+		sub.TextWrapped = true
+		sub.TextColor3 = Color3.fromRGB(236, 240, 250)
+		sub.Parent = back
 	end
+	setWords(post, spec.text)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "BoardPrompt"
 	prompt.ActionText = spec.action or "Read"
@@ -103,13 +214,7 @@ end
 
 -- the words on a board (both faces)
 function Kit.boardText(post: any, text: string)
-	pcall(function()
-		for _, d in post:GetDescendants() do
-			if d:IsA("TextLabel") and d.Name == "Words" then
-				d.Text = text
-			end
-		end
-	end)
+	pcall(setWords, post, text)
 end
 
 -- a result on the player's life (money, loot, a log line), and what they're told
