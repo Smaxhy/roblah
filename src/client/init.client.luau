@@ -180,6 +180,10 @@ end
 -- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
 task.spawn(start, "cloth", function()
 	require(script:WaitForChild("ClothPhysics")).start()
+	-- (the Graphics level: Auto's measuring and the world passes; UI/Settings and App set it)
+	pcall(function()
+		require(script:WaitForChild("Graphics")).start()
+	end)
 end)
 if live then
 	task.spawn(start, "city walk", function()

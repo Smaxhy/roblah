@@ -191,6 +191,9 @@ local function leave()
 	print("[BitLeveling] mood: out of the dungeon")
 end
 
+local themed: { Instance } = {}
+local themedIn: Instance? = nil
+local themedAt = -10
 -- which dungeon is this client inside, if any
 local function dungeonNow(): Instance?
 	if forced then
@@ -204,8 +207,19 @@ local function dungeonNow(): Instance?
 	end
 	local folder = Workspace:FindFirstChild("Dungeons")
 	local best, bestD = nil, math.huge
-	for _, m in (if folder then folder:GetDescendants() else {}) do
-		if m:IsA("Model") and m:GetAttribute("Theme") ~= nil then
+	-- (the themed models are looked for every two seconds, not three times a second: walking
+	-- every part of every dungeon that often cost a laptop frames)
+	if folder ~= themedIn or os.clock() - themedAt > 2 then
+		themedIn, themedAt = folder, os.clock()
+		themed = {}
+		for _, m in (if folder then folder:GetDescendants() else {}) do
+			if m:IsA("Model") and m:GetAttribute("Theme") ~= nil then
+				table.insert(themed, m)
+			end
+		end
+	end
+	for _, m in themed do
+		if m.Parent ~= nil then
 			local ok, at = pcall(function()
 				return m:GetPivot().Position
 			end)

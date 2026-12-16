@@ -1116,6 +1116,9 @@ local spec = {
 			},
 			-- how busy the Gates are as the story goes on (ORIGINAL numbers on canon's arc:
 			-- the first years, the long middle, the story's escalation, the war)
+			-- (the owner: "too many high rank gates open") what an era's lean adds to B, A and
+			-- S: the story still escalates, but most Gates stay E to C
+			eraRank = { 0.3, 0.1, 0.04 },
 			eras = {
 				{ from = 0, mult = 0.55, high = 0 },
 				{ from = 1, mult = 0.8, high = 0 },
@@ -1233,7 +1236,7 @@ local spec = {
 				byAge = { { from = 12, p = 0.02 }, { from = 15, p = 0.05 }, { from = 19, p = 0.045 }, { from = 26, p = 0.025 }, { from = 34, p = 0.012 } },
 				firstWave = 2.2,
 				firstWaveYears = 1,
-				rankWeights = { 41, 28, 17, 9, 4.2, 0.8 },
+				rankWeights = { 27, 26, 24.5, 21, 1, 0.5 },
 				-- (no more second awakenings by chance: a rank goes up only through an earned
 				-- RE-ASSESSMENT, below. The old cards stay for saves that had one waiting.)
 				reawaken = 0,
@@ -1251,7 +1254,10 @@ local spec = {
 					age = 12,
 					fromYear = 1,
 					card = "aw_rankday_",
-					weights = { 50, 26, 13.5, 7, 3, 0.5 },
+					-- (the owner: "it's too hard to become B or C; only A and S should be on the rarer
+					-- side: S once every 200 lives, A 1 in 100". E, D, C and B are all common and
+					-- close to even; luck leans C and B a little, never A or S)
+					weights = { 27, 26, 24.5, 21, 1, 0.5 },
 					-- THE LEVELER: about 1 life in 250, the orb can't read at all (Events/RankDay)
 					leveler = 0.004,
 					levelerCard = "aw_leveler",
