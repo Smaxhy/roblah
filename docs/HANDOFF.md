@@ -1368,3 +1368,13 @@ has three patterns (E-D, C-B, A-S rank) out of straight, helix, forked, pulsed, 
 orbs, rings, glyphs, braid, its own head (what leaves the weapon) and strand count. Rank makes it
 thicker with more layers and pieces. The element (or the enchant's colour) gives the colour, the
 sheath's material and an accent. `lune run tests/mage_beams_check`.
+
+### M1 and the run start on the input (`client/PlayerAnim.luau`, `client/Locomotion.luau`)
+
+The swing used to start only when the server's `drawBlade` came back (a round trip), and the stride
+followed the body's real speed through slow blends. Now `PlayerAnim.predictSwing` (called by
+client/HunterLive as the attack is sent) starts your own blow or heavy wind-up at once, keeping the
+server's chain rules; the server's answer for the same blow is not drawn twice. Your own stride is
+led by `Humanoid.MoveDirection`, and starts blend in fast (stops still ease out). `PlayerAnim.warm`
+works out the weapon's chain and poses at spawn. `PlayerAnim.PREDICT = false` turns it all off.
+Checked at the end of `tests/anim_check`.

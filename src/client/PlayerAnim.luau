@@ -48,6 +48,10 @@ local PlayerAnim = {}
 -- client/HunterLive plays the old R6 animation assets on your own character instead, and this
 -- only adds the fight on top
 PlayerAnim.PROCEDURAL = true
+-- (quick anims) your own blows and your own run start on the input, this frame, never on the
+-- server's answer: PlayerAnim.predictSwing (client/HunterLive calls it as the attack is sent)
+-- and the stride led by the Humanoid's MoveDirection. Off: everything waits for the server again.
+PlayerAnim.PREDICT = true
 
 local JOINTS = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip" }
 PlayerAnim.JOINTS = JOINTS
@@ -808,6 +812,21 @@ local function sense(t: any, root: BasePart?): any
 		pcall(function()
 			s.grounded = hum.FloorMaterial ~= Enum.Material.Air
 		end)
+		-- (quick anims) your own Hunter runs from the key, not from the body catching up: the
+		-- stride starts the frame the stick moves, at the speed the Humanoid is about to reach
+		if PlayerAnim.PREDICT and t.model == localModel and root and s.grounded and not t.speedOverride then
+			pcall(function()
+				local md = hum.MoveDirection
+				if md.Magnitude > 0.05 then
+					local want = root.CFrame:VectorToObjectSpace(md * hum.WalkSpeed)
+					local wf, ws = -want.Z, want.X
+					if wf * wf + ws * ws > s.fwd * s.fwd + s.side * s.side then
+						s.fwd, s.side = wf, ws
+					end
+					s.led = true
+				end
+			end)
+		end
 	end
 	return s
 end
@@ -1109,6 +1128,107 @@ function PlayerAnim.swing(model: Model, opts: any?)
 		dur = if opts.dur then opts.dur elseif opts.heavy then 0.6 elseif c.fin then 0.5 elseif c.quick then 0.28 elseif style == "shot" or style == "spell" or style == "bolt" then 0.4 elseif style == "stab" or style == "stabL" then 0.26 else 0.34,
 	}
 end
+-- (quick anims) YOUR OWN BLOW, THE MOMENT YOU PRESS: the same chain the server keeps
+-- (server/HunterLive: four blows, each with its own wait, a pause of 1.05 s breaks it; a heavy
+-- one winds up for 0.45 s), kept here too so the swing starts on the input. When the server's
+-- own "drawBlade" or "windup" for it arrives a moment later it is the same blow, not a second one.
+local STEP_WAIT = { 0.34, 0.38, 0.44, 0.78 }
+local STEP_DUR = { 0.34, 0.38, 0.44, 0.62 }
+PlayerAnim.STEP_WAIT, PlayerAnim.STEP_DUR = STEP_WAIT, STEP_DUR
+local pred = { last = -10, combo = 0, recover = -10 }
+PlayerAnim.predicted = pred
+local function wallClock(): number
+	return os.clock()
+end
+PlayerAnim._now = wallClock -- (tests move it)
+function PlayerAnim.predictSwing(model: Model?, heavy: boolean?): number?
+	if not PlayerAnim.PREDICT or not model then
+		return nil
+	end
+	local t = PlayerAnim.attach(model)
+	if not t then
+		return nil
+	end
+	local now = PlayerAnim._now()
+	local wait = if heavy then 1.5 else STEP_WAIT[math.clamp(pred.combo, 1, 4)] or 0.36
+	if now < pred.recover or now - pred.last < wait then
+		return nil -- (too soon: the server will refuse it too)
+	end
+	-- (stunned, on the floor or dazed: no blow)
+	local okS, state = pcall(PlayerAnim.stateOf, model)
+	if okS and (state == "knockdown" or state == "stun" or state == "getup") then
+		return nil
+	end
+	if heavy then
+		pred.combo = 0
+		pred.last = now
+		pred.recover = now + 0.83
+		PlayerAnim.windup(model, 0.45)
+		if t.windup then
+			t.windup.pred = now
+		end
+		return 0
+	end
+	local step = if now - pred.last <= 1.05 and pred.combo < 4 then pred.combo + 1 else 1
+	pred.combo = step
+	pred.last = now
+	pred.recover = now + STEP_WAIT[step]
+	PlayerAnim.swing(model, { combo = step, dur = STEP_DUR[step] })
+	if t.swing then
+		t.swing.pred = now
+		t.swing.combo = step
+	end
+	return step
+end
+-- the server's own word of a blow of yours: true when it is the one already being drawn
+local function alreadyDrawn(model: Model, what: string, combo: any): boolean
+	if model ~= localModel or not PlayerAnim.PREDICT then
+		return false
+	end
+	local t = tracked[model]
+	local now = PlayerAnim._now()
+	if what == "swing" then
+		local sw = t and t.swing
+		if sw and sw.pred and now - sw.pred < 0.75 and (combo == nil or sw.combo == combo) then
+			sw.pred = nil -- (answered: the next one from the server is a new blow)
+			return true
+		end
+		-- (the server's chain is the one that counts: follow it when the two differ)
+		if type(combo) == "number" then
+			pred.combo = combo
+		end
+	elseif what == "windup" then
+		local w = t and t.windup
+		if w and w.pred and now - w.pred < 0.75 then
+			w.pred = nil
+			return true
+		end
+	end
+	return false
+end
+-- (quick anims) everything a first blow needs, worked out before it's asked for: the grips, the
+-- body's own module, this weapon's chain and each of its poses
+function PlayerAnim.warm(model: Model?): number
+	local n = 0
+	pcall(function()
+		grips()
+		loco()
+		local family = model and model:GetAttribute("WeaponFamily") :: string?
+		local kind = if model then kindOfModel(model) else "blade"
+		local style = if model then styleOfModel(model) else "slash"
+		for step = 1, 4 do
+			local c = PlayerAnim.comboStep(style, kind, step, false, family)
+			local okP = pcall(PlayerAnim.blowPose, family, step, "strike", false)
+			if c and okP then
+				n += 1
+			end
+		end
+		PlayerAnim.comboStep(style, kind, 1, true, family)
+		pcall(PlayerAnim.stancePose, family)
+		n += 1
+	end)
+	return n
+end
 -- HIT-STOP (client/CombatFx.hitstop): the pose holds for `seconds`, then carries on
 function PlayerAnim.hold(model: Model, seconds: number)
 	local t = tracked[model]
@@ -1278,12 +1398,13 @@ function PlayerAnim.on(d: any)
     if d.staged then return end
 	if fx=="drawBlade" or fx == "swing" or fx == "plunge" then
 		local ch = characterOf(d.player)
-		if ch then
+		-- (quick anims) your own blow was drawn the moment you pressed it: not drawn twice
+		if ch and not (fx == "drawBlade" and alreadyDrawn(ch, "swing", d.combo)) then
 			PlayerAnim.swing(ch, { dur=d.duration, combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil })
 		end
 	elseif fx == "windup" then
 		local ch = characterOf(d.player)
-		if ch then
+		if ch and not alreadyDrawn(ch, "windup", nil) then
 			PlayerAnim.windup(ch, tonumber(d.time))
 		end
 	elseif fx == "dodge" then
@@ -1363,6 +1484,14 @@ function PlayerAnim.start()
 					PlayerAnim.attach(ch)
 					if p == me then
 						localModel = ch
+						-- (quick anims) the first blow's poses worked out now, and again
+						-- whenever the weapon in hand changes
+						PlayerAnim.warm(ch)
+						pcall(function()
+							ch:GetAttributeChangedSignal("WeaponFamily"):Connect(function()
+								PlayerAnim.warm(ch)
+							end)
+						end)
 					end
 				end
 			end)

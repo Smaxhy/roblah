@@ -177,8 +177,11 @@ function Locomotion.step(L: any, s: any, dt: number, clock: number)
 	dt = math.max(dt, 1e-3)
 	local fwd, side = s.fwd or 0, s.side or 0
 	local raw = math.sqrt(fwd * fwd + side * side)
-	L.fwd = toward(L.fwd, fwd, 10, dt)
-	L.side = toward(L.side, side, 10, dt)
+	-- (quick anims) a start is picked up fast (the stride begins within a frame or two of the
+	-- key); a stop still eases out, so nothing snaps
+	local rising = raw > L.speed
+	L.fwd = toward(L.fwd, fwd, if rising then 22 else 10, dt)
+	L.side = toward(L.side, side, if rising then 22 else 10, dt)
 	local was = L.speed
 	L.speed = math.sqrt(L.fwd * L.fwd + L.side * L.side)
 	-- (speeding up or slowing down: what tips the body into a start and back into a stop)
@@ -224,10 +227,12 @@ function Locomotion.step(L: any, s: any, dt: number, clock: number)
 	end
 	L.grounded = grounded
 	-- the weights every pose is mixed by
-	L.move = toward(L.move, math.clamp((raw - 0.6) / 5, 0, 1), 10, dt)
-	L.run = toward(L.run, math.clamp((raw - Locomotion.WALK) / (Locomotion.RUN - Locomotion.WALK), 0, 1), 8, dt)
+	local moveTo = math.clamp((raw - 0.6) / 5, 0, 1)
+	local runTo = math.clamp((raw - Locomotion.WALK) / (Locomotion.RUN - Locomotion.WALK), 0, 1)
+	L.move = toward(L.move, moveTo, if moveTo > L.move then 24 else 10, dt)
+	L.run = toward(L.run, runTo, if runTo > L.run then 18 else 8, dt)
 	local sprintTo = if grounded and s.sprint ~= false then math.clamp((raw - Locomotion.SPRINT_FROM) / (Locomotion.SPRINT_FULL - Locomotion.SPRINT_FROM), 0, 1) else 0
-	L.sprint = toward(L.sprint, sprintTo, if sprintTo > L.sprint then 6 else 10, dt)
+	L.sprint = toward(L.sprint, sprintTo, if sprintTo > L.sprint then 11 else 10, dt)
 	-- (eased twice over, so leaving the ground and meeting it both start gently)
 	L.airLead = toward(L.airLead, if grounded then 0 else 1, if grounded then 26 else 20, dt)
 	L.air = toward(L.air, L.airLead, if grounded then 26 else 20, dt)
