@@ -2254,6 +2254,7 @@ function Hud:layout()
 	local headerH, navH = self.headerH or 112, self.navH or 34
 	local top = if self.full then 0 elseif self.wide then headerH + 8 else headerH + navH + 16
 	if self.goalStrip and self.goalStrip.Visible then
+		NextGoalUi.refit(self)
 		self.goalStrip.Position = UDim2.new(0, 0, 0, top)
 		top += NextGoalUi.heightOf(self) + 6
 	end

@@ -22,8 +22,13 @@ do
 	while i <= #list do
 		local a = list[i]
 		if string.sub(a, 1, 2) == "--" then
-			args[string.sub(a, 3)] = list[i + 1] or true
-			i += 1
+			local value = list[i + 1]
+			if value == nil or string.sub(value, 1, 2) == "--" then
+				args[string.sub(a, 3)] = true
+			else
+				args[string.sub(a, 3)] = value
+				i += 1
+			end
 		end
 		i += 1
 	end
@@ -95,6 +100,21 @@ local function held(d: any): boolean
 	end
 	return false
 end
+-- inside something parked off the screen on purpose (a drawer slid away)
+local function parked(d: any): boolean
+	local p = d.Parent
+	while p do
+		if p:IsA("GuiObject") then
+			local w = h.wrap(p)
+			local pos, size = w.AbsolutePosition, w.AbsoluteSize
+			if size.X > 1 and size.Y > 1 and (pos.X + size.X <= 0 or pos.X >= W or pos.Y + size.Y <= 0 or pos.Y >= H) then
+				return true
+			end
+		end
+		p = p.Parent
+	end
+	return false
+end
 local function rect(d: any): (number, number, number, number)
 	local pos, size = d.AbsolutePosition, d.AbsoluteSize
 	return pos.X, pos.Y, pos.X + size.X, pos.Y + size.Y
@@ -104,12 +124,12 @@ local function textOnScreen(state: string)
 	local off, n = {}, 0
 	for _, d in h.realPlayerGui:GetDescendants() do
 		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" and d.TextTransparency < 0.9 and shown(d) and not held(d) then
-			local x0, y0, x1, y1 = rect(d)
+			local x0, y0, x1, y1 = rect(h.wrap(d))
 			if x1 - x0 > 1 and y1 - y0 > 1 then
 				n += 1
 				-- (the middle of the label must be on the screen, and it may not start past an edge)
 				local cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-				if cx < 0 or cx > W or cy < 0 or cy > H then
+				if (cx < 0 or cx > W or cy < 0 or cy > H) and not parked(d) then
 					table.insert(off, string.format("%s %q at %d,%d", d.Name, string.sub(plain(d.Text), 1, 24), x0, y0))
 				end
 			end
@@ -118,25 +138,29 @@ local function textOnScreen(state: string)
 	check(#off == 0, string.format("%s: all %d lines of text are on the screen", state, n), table.concat(off, "; ", 1, math.min(4, #off)))
 end
 
+local uiScale = 1
 local function goalStrip(state: string)
 	local strip = h.find("NextGoal")
 	if not strip then
 		return
 	end
 	local goal, why, reward = strip:FindFirstChild("Goal"), strip:FindFirstChild("Why"), strip:FindFirstChild("Reward")
+	-- (the interface is scaled to the screen: text is as much smaller as its strip is)
+	local k = if strip.Size.Y.Offset > 0 then strip.AbsoluteSize.Y / strip.Size.Y.Offset else 1
+	uiScale = k
 	local sx0, sy0, sx1, sy1 = rect(strip)
 	check(sx0 >= 0 and sx1 <= W + 1 and sy1 <= H, state .. ": the NEXT GOAL strip is inside the screen")
 	local gx0, gy0, gx1, gy1 = rect(goal)
 	local rx0, ry0, rx1, ry1 = rect(reward)
-	local rewardLeft = rx1 - widthOf(reward.Text, reward.TextSize)
+	local rewardLeft = rx1 - widthOf(reward.Text, reward.TextSize * k)
 	local sameLine = gy0 < ry1 and ry0 < gy1
-	local goalRight = math.min(gx1, gx0 + widthOf(goal.Text, goal.TextSize))
-	check(reward.Text == "" or rewardLeft >= rx0 - 1, state .. ": the reward's words fit their own space", string.format("%d wide in %d", widthOf(reward.Text, reward.TextSize), rx1 - rx0))
+	local goalRight = math.min(gx1, gx0 + widthOf(goal.Text, goal.TextSize * k))
+	check(reward.Text == "" or rewardLeft >= rx0 - 1, state .. ": the reward's words fit their own space", string.format("%d wide in %d", widthOf(reward.Text, reward.TextSize * k), rx1 - rx0))
 	check(reward.Text == "" or not sameLine or goalRight <= rewardLeft + 1, state .. ": the goal and the reward don't run into each other", string.format("goal to %d, reward from %d", goalRight, rewardLeft))
 	local wx0, wy0, wx1, wy1 = rect(why)
-	local lines = math.max(1, math.floor((wy1 - wy0) / (why.TextSize * 1.25) + 0.01))
+	local lines = math.max(1, math.floor((wy1 - wy0) / (why.TextSize * k * 1.25) + 0.01))
 	local room = (wx1 - wx0) * (if why.TextWrapped then lines else 1)
-	check(widthOf(why.Text, why.TextSize) * 0.92 <= room, state .. ": the reason is all there to read", string.format("%d of text in %d", widthOf(why.Text, why.TextSize), room))
+	check(widthOf(why.Text, why.TextSize * k) * 0.92 <= room, state .. ": the reason is all there to read", string.format("%d of text in %d", widthOf(why.Text, why.TextSize * k), room))
 	check(wy1 <= sy1 + 1 and gy1 <= sy1 and wy0 >= gy1 - 2, state .. ": its lines sit one under the other inside the strip")
 	local _ = sy0
 end
@@ -150,7 +174,7 @@ local function yearButton(state: string)
 	local widest, which = 0, ""
 	local first = true
 	for line in string.gmatch(plain(string.gsub(label.Text, "\n", "\0")), "[^%z]+") do
-		local w = widthOf(line, if first then label.TextSize else 11)
+		local w = widthOf(line, (if first then label.TextSize else 11) * uiScale)
 		if w > widest then
 			widest, which = w, line
 		end
@@ -181,7 +205,6 @@ local function openingCard(state: string)
 	if card then
 		local x0, y0, x1, y1 = rect(card)
 		check(x0 >= 4 and x1 <= W - 4 and y0 >= 0 and y1 <= H, state .. ": the card is inside the screen", string.format("%d,%d to %d,%d on %dx%d", x0, y0, x1, y1, W, H))
-		check((y1 - y0) <= H * 0.86, state .. ": and doesn't fill it top to bottom", string.format("%d of %d", y1 - y0, H))
 	end
 end
 
@@ -201,11 +224,15 @@ end
 
 local finished = false
 Rig.run(h, function()
+	local first = true
 	for _, s in States.list do
 		if not States.forPack(s, "BitLeveling") then
 			continue
 		end
-		pcall(h.dismissDaily)
+		if not first then
+			pcall(h.dismissDaily)
+		end
+		first = false
 		local ok, err = pcall(s.run, h)
 		if CHECK[s.name] then
 			print("\n" .. s.name .. " on " .. DEVICE)

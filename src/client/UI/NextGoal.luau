@@ -102,6 +102,14 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	return strip
 end
 
+-- the strip's real width is known now (or changed): lay the words out again if it matters
+function NextGoal.refit(hud: any)
+	local strip = hud.goalStrip
+	if strip and strip.Visible and hud.goalLast and strip.AbsoluteSize.X > 0 and math.abs(strip.AbsoluteSize.X - (hud.goalWidth or 0)) > 1 then
+		NextGoal.set(hud, hud.goalLast)
+	end
+end
+
 function NextGoal.set(hud: any, goal: any)
 	local strip = hud.goalStrip
 	if not strip then
@@ -129,7 +137,29 @@ function NextGoal.set(hud: any, goal: any)
 	if width <= 0 and strip.Parent and strip.Parent:IsA("GuiBase2d") then
 		width = (strip.Parent :: any).AbsoluteSize.X
 	end
-	local narrow = width > 0 and width < NextGoal.NARROW_BELOW
+	-- (also when the words wouldn't fit one line each: a long reason, a long goal beside its reward)
+	local whyWide = #why.Text * 12 * 0.6
+	local headWide = 92 + #label.Text * 14 * 0.6 + #reward.Text * 7 + 24
+	local narrow = width > 0 and (width < NextGoal.NARROW_BELOW or whyWide > width - 28 or headWide > width)
+	hud.goalLast = goal
+	if not hud.goalWatch then
+		-- (the strip's width settles after the first layout, and changes with the window)
+		hud.goalWatch = strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			local w2 = strip.AbsoluteSize.X
+			if hud.goalLast and math.abs(w2 - (hud.goalWidth or 0)) > 1 then
+				hud.goalWidth = w2
+				NextGoal.set(hud, hud.goalLast)
+			end
+		end)
+	end
+	hud.goalWidth = strip.AbsoluteSize.X
+	if not hud.goalRefit then
+		hud.goalRefit = true
+		task.delay(0.1, function()
+			hud.goalRefit = false
+			NextGoal.refit(hud)
+		end)
+	end
 	if narrow then
 		kicker.Size = UDim2.new(0, 80, 0, 14)
 		reward.Size = UDim2.new(1, -110, 0, 16)

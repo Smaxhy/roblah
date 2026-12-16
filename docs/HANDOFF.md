@@ -1188,3 +1188,69 @@ refusals; the trees' size, branches, keystones and reach; the path; the trials).
 
 Only Studio can confirm: the board's place in the sky when panning on a real phone, the pinch
 zoom over it, and the search box's keyboard on touch.
+
+---
+
+## 13. How the Hunters move: code-driven animation, the dash, the controls, the cloth
+
+The owner's asks: "animation focused, dashing, running anims, being able to change the shift lock
+button, more of a BitLife feel, fix the oversized UIs in the beginning", and "animate the cape
+moving, or a wind effect".
+
+### Animation (no animation assets)
+
+| What | Where |
+|---|---|
+| The body: idle, walk, run, sprint, start/stop lean, turn bank, strafe, jump, fall, land squash, hard-landing roll, roll, dash, air dash, slide, hit, knockback, knockdown, getup, stun | `client/Locomotion.luau` (poses from numbers; one-off moves are layers that fade, never replaced outright) |
+| The fight on top: stances, guard, M1 chains, casts; the arms are the fight's while the legs keep running (upper / lower split) | `client/PlayerAnim.luau` (`addSplit`, `t.w.upper`, `t.w.blow`) |
+| Your own dash: Dash key = burst (a slide at a sprint), Dodge key = roll, in the air from Hunter Level 10 or rank C = air dash; same charges and gap as the server's "dodge" | `client/Dash.luau`; the cooldown bar is on the combat HUD's DASH row |
+| The effect hooks for the art pass (afterimage, speed lines, air dash ring, slide dust, landing dust, jump puff, knockdown thud, wind gust, cast swirl) | `client/MoveFx.luau` (`MoveFx.hooks.<name>`; each has a plain placeholder) |
+| Camera: follows a moment behind, wider at a sprint, a shake on a landing | `client/PlayerCamera.luau` (`PlayerCamera.fx`), each off in Settings > Controls |
+| Cloth: capes, coat tails, scarves, sashes, hair tails swing with the body and the wind | `client/ClothPhysics.luau`, `client/Wind.luau` |
+
+`PlayerAnim.PROCEDURAL = true` means client/HunterLive no longer plays the old R6 animation ids on
+your character (they did not load in the owner's place). Set it to false to get them back.
+Every client poses every Hunter it can see from that Hunter's own velocity, so nothing extra is
+sent; past 60 studs a Hunter updates every other frame, past 140 not at all.
+
+The server's `fx("dodge")` now passes a `kind` on (dash, roll, slide, airdash): how it looks only.
+
+### Controls
+
+`shared/Hunter/Controls.luau` holds the actions, default keys and rules; `client/Binds.luau` is the
+player's copy; `client/CombatInput.luau` and `client/Movement.luau` read it. Settings > Controls
+(`UI/Settings.openControls`, also the CONTROLS button on the walk's dock) rebinds keys, flags
+clashes, resets, and has shift lock on/off, sprint hold/toggle, camera speed and the camera
+effects. Saved by the server's `setSetting` key `controls` (only what differs from the defaults).
+Defaults: Shift dash, C dodge roll, Ctrl sprint, Left Alt shift lock.
+
+`client/ShiftLock.luau` is the game's own shift lock (Roblox's is switched off with
+`DevEnableMouseLock = false`, because its key can't be changed). Phones get a LOCK button.
+
+### Life screens
+
+The log's cards say "You chose: ..." in one plain line. The NEXT GOAL strip gives the goal, the
+reward and the reason their own lines on a narrow screen. The phone's year button says less.
+
+### Checks
+
+```
+lune run tests/anim_check        every state, no snapping, the split, the dash, hooks, camera, cloth
+lune run tests/controls_check    rules, keys, save and load on the real server, the Controls sheet
+lune run tests/ui_size_check     the first screens fit on pc, tablet and phone (slow: minutes each)
+lune run tests/sprint_check
+```
+
+### To look at in Studio (it can only be judged there)
+
+1. Stand still: breathing and a slow weight shift. Walk, then hold Ctrl: the stride and arm swing
+   grow, the body leans deep, the head stays up. Stop: the body sits back for a moment.
+2. Turn sharply at a sprint: the body banks into the turn. Walk backwards and sideways with shift lock on.
+3. Jump: a knee up, arms back, then arms out falling, a squash on landing. Jump from a roof: a roll.
+4. Shift: dash forward, back and sideways. Sprint + Shift: slide. C: roll. In the air at Hunter Level 10: air dash.
+5. Draw a weapon and run in a fight: the arms hold the stance while the legs run; M1 chain while running.
+6. Left Alt: the mouse locks and the camera sits over the right shoulder; open the bag: the mouse is free again.
+7. Settings > Controls: change the shift lock key, make two keys clash, reset.
+8. A cape, a long coat, a ponytail: sway at idle, stream back running, flare on landing. If a piece
+   ever comes loose or sits wrong, set `ClothPhysics.MAX_RIGID = 0` and report it.
+9. The camera lag (Soft camera follow) and the sprint zoom: turn each off if it feels wrong.
