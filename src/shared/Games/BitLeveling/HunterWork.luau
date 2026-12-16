@@ -43,8 +43,8 @@ W.RED = {
 
 -- ── DOUBLE DUNGEONS in the live city ─────────────────────────────────────────
 W.RARE = {
-	double = 0.035,
-	doublePity = 22,
+	double = 1 / 150, -- the owner asked for about 1 live Gate in 150
+	doublePity = 450,
 	doubleRanks = { 1, 1, 2, 2, 3 }, -- what it reads as (three ranks worse inside)
 }
 
