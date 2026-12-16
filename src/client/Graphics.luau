@@ -7,6 +7,7 @@
 
 	  what             High     Medium   Low
 	  effects          full     0.7      0.45, no flashing lights   (UI/Fx3D.scale, .lights)
+	  moves and beams  2        1        0                          (SkillFx.QUALITY: pieces a move, beam layers)
 	  cloth            8 + 8    4 + 4    0 + 2                      (ClothPhysics.MAX_RIGID, MAX_CHAINS)
 	  camera shake     as set   as set   off                        (Kit.gfxShake x the player's own choice)
 	  sprint zoom      7        7        0                          (PlayerCamera.SPRINT_FOV)
@@ -41,9 +42,9 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
-	medium = { fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3
@@ -232,6 +233,12 @@ local function apply(level: string)
 		local own = if Fx3D.quality == "lite" or Fx3D.quality == "flat" then 0.45 else 1
 		Fx3D.scale = math.min(own, P.fx)
 		Fx3D.lights = P.fxLights and own >= 1
+	end
+	-- (moves) how many pieces every move's body is built from, and a mage beam's layers
+	-- (client/SkillFx.QUALITY: client/MoveForms and client/MageBeamFx read it)
+	local SkillFx = sibling("SkillFx")
+	if SkillFx then
+		SkillFx.QUALITY = P.moves
 	end
 	local Cloth = sibling("ClothPhysics")
 	if Cloth then
