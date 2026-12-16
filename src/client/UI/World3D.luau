@@ -82,7 +82,22 @@ local function effectsOn(ctx): boolean
 end
 
 -- Can this player have the 3D stage? (the "3D effects" setting, and a camera to point)
+-- the live city is being walked (client/HunterLive says so): the camera is the player's own
+-- there, and no stage may take it. World3D.walkingHook is set by client/App.
+World3D.walkingHook = nil :: (() -> boolean)?
+function World3D.walking(): boolean
+	local f = World3D.walkingHook
+	if not f then
+		return false
+	end
+	local ok, on = pcall(f)
+	return ok and on == true
+end
+
 function World3D.available(ctx): boolean
+	if World3D.walking() then
+		return false
+	end
 	local meta = ctx and ctx.state and ctx.state.meta
 	local s = meta and meta.settings
 	if s and s.vfx == "flat" then
@@ -383,6 +398,10 @@ function World3D:_step(dt: number)
 		if math.abs(self.punchDeg) < 0.05 then
 			self.punchDeg = 0
 		end
+	end
+	-- (the live city is being walked: the camera is the player's, never this stage's)
+	if World3D.walking() then
+		return
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = math.clamp(self.fov - self.punchDeg, 10, 110)

@@ -406,8 +406,11 @@ function Settings.open(ctx, layer: Instance)
 	Settings.choice(content, nextOrder(), "Intro when you join", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, settings.intro or "short", function(id)
 		ctx.actions.setSetting("intro", id)
 	end)
-	Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "All" }, { id = "fights", name = "Fights only" }, { id = "off", name = "Off" } }, settings.cutscenes or "full", function(id)
+	-- Full: a Gate's fade and title, a short look at a boss. Short: name cards only (the camera is
+	-- never taken for a Gate or a boss) and fights only on the life screens. Off: none.
+	Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, if settings.cutscenes == "fights" then "short" else (settings.cutscenes or "full"), function(id)
 		ctx.actions.setSetting("cutscenes", id)
+		Kit.cineLength = if id == "short" then "short" else "full"
 	end)
 	-- (BitLeveling) the live city's cutscenes and camera (client/Cinematics, client/PlayerCamera):
 	-- kept on Kit for the session, and offered to the server quietly (kept if it keeps them)
@@ -419,10 +422,6 @@ function Settings.open(ctx, layer: Instance)
 			end)
 		end)
 	end
-	Settings.choice(content, nextOrder(), "Cutscene length", { { id = "full", name = "Full" }, { id = "short", name = "Short" } }, Kit.cineLength or settings.cineLength or "full", function(id)
-		Kit.cineLength = id
-		quietSave("cineLength", id)
-	end)
 	Settings.choice(content, nextOrder(), "Camera shake", { { id = "full", name = "Full" }, { id = "gentle", name = "Gentle" }, { id = "off", name = "Off" } }, Kit.cameraShake or settings.camShake or "full", function(id)
 		Kit.cameraShake = id
 		Kit.shakeScale = ({ full = 1, gentle = 0.45, off = 0 })[id] or 1

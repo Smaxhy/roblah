@@ -139,7 +139,7 @@ local MID_DMG = 1.3
 local MID_SCALE = 1.55
 -- how long the camera has a boss (and a mid-boss) to itself when its room wakes: its pack and it
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
-local HOLD_BOSS, HOLD_MID = 5.4, 2.5 -- (the boss's entrance has room for its build-up, roar and name)
+local HOLD_BOSS, HOLD_MID = 3, 2.2 -- (a boss waits this long while its name is shown: short, the fight starts at once after)
 Dungeon.HOLD_BOSS, Dungeon.HOLD_MID = HOLD_BOSS, HOLD_MID
 -- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
 -- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much

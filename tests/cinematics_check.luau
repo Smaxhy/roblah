@@ -529,6 +529,7 @@ end
 -- the camera as the player had it: Roblox's, behind them, looking down the room
 local function resetCamera()
 	Cinematics.abort()
+	Cinematics.forget()
 	run(0.2)
 	cam.CameraType = Enum.CameraType.Custom
 	cam.CameraSubject = myHum
@@ -563,12 +564,15 @@ local function playThrough(data: any, label: string, opts: any?)
 	local seen = { bars = 0, titles = {}, hud = false, frozen = false, scripted = false, moved = 0, length = 0, card = nil, kinds = {}, handedBack = false, eyes = {} }
 	local lastEye = cam.CFrame.Position
 	local t = 0
-	while (Cinematics.active() or Cinematics.returning()) and t < 14 do
+	while (Cinematics.showing() or Cinematics.returning()) and t < 14 do
 		frame(DT)
 		t += DT
+		Cinematics.watchdog(DT)
 		local u = Cinematics.ui()
 		local c = Cinematics.current()
 		if c then
+			seen.screenOnly = c.screenOnly
+			seen.flash = math.max(seen.flash or 0, (u.flash and u.flash.alpha) or 0)
 			seen.kinds[c.kind] = true
 			seen.length = math.max(seen.length, c.length)
 			seen.bars = math.max(seen.bars, u.bars or 0)
@@ -587,7 +591,7 @@ local function playThrough(data: any, label: string, opts: any?)
 		end
 	end
 	seen.ended = t
-	run(0.8)
+	run(1.2)
 	seen.warns = warnCount() - w0
 	seen.ok, seen.why = ok, why
 	seen.camBefore = camBefore
@@ -636,12 +640,12 @@ end
 print("1-2. every kind plays, and everything comes back")
 local BOSS_AT = { bossBox.center.X, bossBox.center.Y, bossBox.center.Z }
 local KINDS = {
-	{ "gateEnter", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3 }, "THE SUNKEN HALL", "room", { 0, 3, -40 } },
-	{ "gateEnter (Red)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Crimson Ward", sub = "Snowfield", rank = 4, red = true }, "SEALED IN", "room", { 0, 3, -40 } },
-	{ "gateEnter (High-Danger)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3, danger = true }, "THE SUNKEN HALL", "room", { 0, 3, -40 } },
+	{ "gateEnter", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3 }, "THE SUNKEN HALL", "room" },
+	{ "gateEnter (Red)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Crimson Ward", sub = "Snowfield", rank = 4, red = true }, "THE CRIMSON WARD", "room" },
+	{ "gateEnter (High-Danger)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3, danger = true }, "THE SUNKEN HALL", "room" },
 	{ "doorCloses", { fx = "cine", kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", sub = "The Hollow Below", rank = 3, hold = 3 }, "THE DOOR CLOSES", "room", { 0, 3, -40 } },
 	{ "bossIntro", { fx = "cine", kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", sub = "High Orc Warlord", rank = 3, monster = "warlord", scale = 1, hold = 3.5 }, "KARGASH", "room", BOSS_AT },
-	{ "bossIntro (colossal)", { fx = "cine", kind = "bossIntro", at = { 0, 12, -60 }, look = { 0, 3, 0 }, title = "The Deep One", sub = "Old as the Gate", rank = 5, scale = 3, hold = 4 }, "THE DEEP ONE", "room", { 0, 3, -60 } },
+	{ "bossIntro (colossal)", { fx = "cine", kind = "bossIntro", at = { 0, 12, -60 }, look = { 0, 3, 0 }, title = "The Deep One", sub = "Old as the Gate", rank = 5, scale = 3, hold = 4 }, "THE DEEP ONE", "room" },
 	{ "midBoss", { fx = "cine", kind = "midBoss", at = BOSS_AT, look = { 0, 3, 0 }, title = "Gate Keeper", sub = "Iron Sentinel", rank = 3, hold = 2.5 }, "GATE KEEPER", "room", BOSS_AT },
 	{ "gateCleared", { fx = "cine", kind = "gateCleared", at = { 0, 3, -40 }, title = "The Sunken Hall", rank = 3 }, "GATE CLEARED", "room" },
 	{ "gateFailed", { fx = "cine", kind = "gateFailed", at = { 0, 3, -40 }, title = "The Sunken Hall", rank = 3 }, "RAID FAILED", "room" },
@@ -661,10 +665,21 @@ for _, k in KINDS do
 	for tt in s.titles do
 		table.insert(titlesSeen, tt)
 	end
-	check(s.ok and s.why == "playing", string.format("%s plays (%s)", name, tostring(s.why)))
-	check(s.bars > 0.05 and s.hud and s.frozen and s.scripted and s.moved > 3, string.format("  letterboxed (%.2f), HUD hidden, controls held, the camera scripted and moving (%.0f studs)", s.bars, s.moved))
+	check(s.ok and (s.why == "playing" or s.why == "waiting"), string.format("%s plays (%s)", name, tostring(s.why)))
+	local gate = data.kind == "gateEnter"
+	local boss = data.kind == "bossIntro" or data.kind == "midBoss"
+	if gate or s.screenOnly then
+		-- (words only: a Gate's way in, and a boss that isn't on this client)
+		check(s.screenOnly and not s.scripted and not s.frozen and not s.hud, "  words on the screen only: the camera, the controls and the HUD stay the player's")
+		if gate then
+			check((s.flash or 0) > 0.95, string.format("  the screen is black as you arrive and fades in (%.2f)", s.flash or 0))
+		end
+	else
+		check(s.bars > 0.05 and s.hud and s.frozen and s.scripted and s.moved > 3, string.format("  letterboxed (%.2f), HUD hidden, controls held, the camera scripted and moving (%.0f studs)", s.bars, s.moved))
+	end
 	check(s.titles[string.upper(title)], string.format("  the card reads %q", title), table.concat(titlesSeen, " / "))
-	check(s.length >= 2 and s.length <= 6, string.format("  %.2f s long (2 to 6)", s.length))
+	local cap = if gate then 2.5 elseif data.kind == "midBoss" then 2.2 elseif boss then 3 else 6.5
+	check(s.length >= 1 and s.length <= cap + 1e-3 and s.ended <= cap + 1.2, string.format("  %.2f s long (%.1f at most), all over in %.2f s", s.length, cap, s.ended))
 	local okR, why = restored()
 	check(okR, "  everything is back afterwards", why)
 	check(s.warns == 0, "  nothing warned", s.warns)
@@ -810,21 +825,34 @@ do
 	check(not ok and why == "off" and not Cinematics.active() and cam.CameraType == Enum.CameraType.Custom and not hudHidden, "Off: nothing plays, nothing is touched")
 	ok = Cinematics.play({ kind = "rankUp", rank = 5 })
 	check(not ok, "Off: not even a rank up")
-	settings.cutscenes = "fights"
+	-- Short: a Gate and a boss are name cards only, the city's are banners; the camera is never taken
+	settings.cutscenes = "short"
 	where = "city"
-	ok, why = Cinematics.play({ kind = "gateOpen", at = { 60, 0, -80 }, rank = 2 })
-	check(not ok and why == "off", "Fights only: a Gate opening in the city doesn't play")
+	ok, why = Cinematics.play({ kind = "gateOpen", at = { 60, 0, -80 }, rank = 2, title = "A Gate in Hongdae" })
+	frame(DT)
+	check(not ok and why == "banner" and cam.CameraType == Enum.CameraType.Custom, "Short: a Gate opening in the city is a banner, the camera stays yours")
+	run(4)
 	where = "dungeon"
-	ok = Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
-	check(ok and Cinematics.active(), "Fights only: going into a Gate does")
-	Cinematics.abort()
+	for _, d in { { kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 }, { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 } } do
+		Cinematics.forget()
+		ok = Cinematics.play(d)
+		local scripted, held, t = false, false, 0
+		while Cinematics.showing() and t < 6 do
+			frame(DT)
+			t += DT
+			scripted = scripted or cam.CameraType ~= Enum.CameraType.Custom
+			held = held or not controlsOn or hudHidden
+		end
+		check(ok and t > 0.5 and t <= 2.3 and not scripted and not held, string.format("Short: %s is its name card alone (%.2f s), camera and controls never taken", d.kind, t))
+		run(1)
+	end
+	-- (an older save's "Fights only" reads as Short)
+	settings.cutscenes = "fights"
+	check(Cinematics.mode() == "short", "an older save's \"Fights only\" reads as Short")
 	settings.cutscenes = "full"
-	Kit.cineLength = "short"
-	local short = Cinematics.plan({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 }).length
-	local shortBoss = Cinematics.plan({ kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3.5 }).length
-	Kit.cineLength = nil
 	local full = Cinematics.plan({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 }).length
-	check(short < full * 0.8 and short >= 2 and shortBoss >= 2, string.format("Short: each plays faster (a Gate's entry %.2f s, not %.2f; a boss %.2f s)", short, full, shortBoss))
+	local fullBoss = Cinematics.plan({ kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 }).length
+	check(full <= 2.5 and fullBoss <= 3, string.format("Full: a Gate's way in is %.2f s (2.5 at most), a boss %.2f s (3 at most)", full, fullBoss))
 	run(1)
 end
 
@@ -833,7 +861,7 @@ do
 	place, where = "room", "dungeon"
 	resetCamera()
 	local hud0 = hudCalls
-	local a = { kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", rank = 3 }
+	local a = { kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", rank = 3, hold = 3 }
 	local b = { kind = "gateCleared", title = "The Sunken Hall", rank = 3 }
 	local ok1, w1 = Cinematics.play(a)
 	local ok2, w2 = Cinematics.play(b)
@@ -855,43 +883,40 @@ do
 			handedBack = true
 		end
 	end
-	check(order[1] == "gateEnter" and order[2] == "gateCleared", "  it plays straight after", table.concat(order, ", "))
+	check(order[1] == "doorCloses" and order[2] == "gateCleared", "  it plays straight after", table.concat(order, ", "))
 	check(not handedBack and hudCalls == hud0 + 1, "  the camera and the HUD aren't handed back in between")
 	run(1)
 	check((restored()), "  everything is back after both", select(2, restored()))
+	-- a boss is introduced once
+	resetCamera()
+	local once = { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 }
+	Cinematics.play(once)
+	run(4.5)
+	local okTwice, whyTwice = Cinematics.play(once)
+	check(not okTwice and whyTwice == "duplicate" and not Cinematics.showing(), "a boss's intro never plays twice")
 	-- a boss waking cuts in
 	resetCamera()
 	Cinematics.play(b)
 	run(0.5)
+	Cinematics.forget()
 	local okB, wB = Cinematics.play({ kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3.5 })
 	check(okB and wB == "playing" and Cinematics.current().kind == "bossIntro", "a boss waking cuts in on a lesser one")
 	Cinematics.abort()
 	run(0.5)
-	-- a boss's intro that waited (twin bosses waking together: the second waits for the first):
-	-- past its hold it's dropped, with time left it's cut to fit
-	local first = { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3.5 }
+	-- a boss that isn't on this client yet (still streaming in): a few looks for it, then its
+	-- name card alone; one that arrives in time gets the camera
 	resetCamera()
-	Cinematics.play(first)
-	local _, wT = Cinematics.play({ kind = "bossIntro", at = { 20, 6, -60 }, title = "Kargash's Twin", rank = 3, hold = 3.5 })
-	local sawTwin = false
-	run(8, function()
-		local c = Cinematics.current()
-		if c and c.data.title == "Kargash's Twin" then
-			sawTwin = true
-		end
-	end)
-	check(wT == "queued" and not sawTwin, "  a boss's intro that waited past its hold is dropped (" .. tostring(wT) .. ")")
-	resetCamera()
-	Cinematics.play(first)
-	Cinematics.play({ kind = "bossIntro", at = { 20, 6, -60 }, title = "Kargash's Twin", rank = 3, hold = 6 })
-	local twinLen = nil
-	run(9, function()
-		local c = Cinematics.current()
-		if c and c.data.title == "Kargash's Twin" then
-			twinLen = c.length
-		end
-	end)
-	check(twinLen and twinLen <= 6 - 3.25 - 0.2 and twinLen >= 1.2, string.format("  one with time left is cut to fit what's left of its hold (%.2f s)", twinLen or -1))
+	local far = { kind = "bossIntro", at = { 400, 6, -400 }, title = "Kargash's Twin", rank = 3, hold = 3 }
+	local okF, whyF = Cinematics.play(far)
+	local scripted, sawCard, t2 = false, false, 0
+	while t2 < 5 do
+		frame(DT)
+		t2 += DT
+		scripted = scripted or cam.CameraType ~= Enum.CameraType.Custom
+		local u = Cinematics.ui()
+		sawCard = sawCard or (u.card ~= nil and u.card.title == "Kargash's Twin")
+	end
+	check(okF and whyF == "waiting" and sawCard and not scripted and not Cinematics.showing(), "a boss that never streams in: its name card alone, the camera never leaves you")
 	run(1)
 	check((restored()), "  everything is back", select(2, restored()))
 end
@@ -970,25 +995,105 @@ do
 	player.Character = placed
 	myHum = placed:FindFirstChildOfClass("Humanoid")
 	run(0.2)
-	local still = Cinematics.active()
+	local still = Cinematics.showing()
 	run(6)
-	check(still and cam.CameraSubject == myHum and (restored()), "  a Gate's entry plays on through a fresh character, and hands back to it")
+	cam.CameraSubject = myHum -- (Roblox's own camera follows the new character)
+	check(still and cam.CameraType == Enum.CameraType.Custom and (restored()), "  a Gate's entry plays on through a fresh character, and never takes the camera", select(2, restored()))
 	was:Destroy()
 	me = placed
 	-- walking ends mid-way
 	resetCamera()
-	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
+	Cinematics.play({ kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", rank = 3, hold = 3 })
 	Cinematics.play({ kind = "gateCleared", title = "A Gate", rank = 2 })
 	run(0.6)
 	Cinematics.abort()
 	frame(DT)
 	check(not Cinematics.active() and #Cinematics.queued() == 0 and (restored()), "abort (walking ended) puts everything back at once", select(2, restored()))
-	-- a Gate entered as the walk begins: the camera is still the menus' (Scriptable) when it's taken
+	-- a Gate entered as the walk begins: the camera is still the menus' (Scriptable)
 	resetCamera()
 	cam.CameraType = Enum.CameraType.Scriptable
 	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
-	run(7)
-	check(not Cinematics.active() and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum, "taken from the menus' camera as the walk began: the walking player gets Roblox's camera back, not a stuck one", cam.CameraType)
+	for _ = 1, 90 do
+		frame(DT)
+		Cinematics.watchdog(DT)
+	end
+	check(not Cinematics.showing() and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum, "entered from the menus' camera as the walk began: the walking player gets Roblox's camera, not a stuck one", cam.CameraType)
+
+	print("7b. the watchdog")
+	local function stuckFree(label: string)
+		for _ = 1, 30 do
+			frame(DT)
+			Cinematics.watchdog(DT)
+		end
+		local okR, whyR = restored()
+		check(okR and not Cinematics.showing(), "  " .. label .. ": the camera is Custom on your Humanoid, the HUD and the controls are back", whyR)
+	end
+	local boss = { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 }
+	-- the frames stop being drawn (the render step is lost): the heartbeat alone ends it
+	resetCamera()
+	Cinematics.play(boss)
+	run(0.4)
+	check(Cinematics.active() and cam.CameraType == Enum.CameraType.Scriptable, "a boss's intro has the camera")
+	local saves0 = Cinematics.guard().saves
+	local held = 0
+	while Cinematics.active() and held < 12 do
+		now += 0.25
+		held += 0.25
+		Cinematics.watchdog(0.25)
+	end
+	check(held <= 4.6 and Cinematics.guard().saves == saves0 + 1, string.format("a cutscene whose frames stopped is ended by the watchdog (%.2f s after)", held))
+	stuckFree("after it")
+	-- a frame that throws
+	resetCamera()
+	local realSample = Cinematics.MOVES.dolly
+	Cinematics.play(boss)
+	run(0.3)
+	local curNow = Cinematics.current()
+	check(curNow ~= nil, "  (playing)")
+	local realStep = Cinematics.step
+	Cinematics.step = function()
+		error("a broken frame")
+	end
+	run(0.2)
+	Cinematics.step = realStep
+	local _ = realSample
+	stuckFree("a frame that throws")
+	-- the dungeon ends under a boss's intro
+	resetCamera()
+	Cinematics.play(boss)
+	run(0.4)
+	where = "city"
+	Cinematics.watchdog(DT)
+	check(not Cinematics.active(), "the Gate ending under a boss's intro ends the intro")
+	stuckFree("the Gate ended")
+	where = "dungeon"
+	-- you fall mid-intro
+	resetCamera()
+	Cinematics.play(boss)
+	run(0.4)
+	local hp = myHum.Health
+	myHum.Health = 0
+	Cinematics.watchdog(DT)
+	check(not Cinematics.active() and cam.CameraType == Enum.CameraType.Custom, "falling under a boss's intro ends it and the camera is Custom")
+	myHum.Health = hp
+	stuckFree("you fell")
+	-- something else left the camera scripted while you walk
+	resetCamera()
+	cam.CameraType = Enum.CameraType.Scriptable
+	for _ = 1, 20 do
+		Cinematics.watchdog(DT)
+	end
+	check(cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum, "a camera left scripted while you walk is given back within a second")
+	-- a boss's intro never holds the controls after it ends
+	resetCamera()
+	Cinematics.play(boss)
+	local tEnd = 0
+	while Cinematics.active() and tEnd < 8 do
+		frame(DT)
+		tEnd += DT
+	end
+	check(tEnd <= 3.05 and controlsOn and not hudHidden and not Cinematics.blocking(), string.format("a boss's intro ends by itself in %.2f s with the controls and the HUD back", tEnd))
+	run(1)
 	-- each kind says how it went (Studio's health block)
 	local said = {}
 	local realR = Cinematics._report
@@ -1185,15 +1290,28 @@ do
 			fn({ fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3 })
 		end
 		frame(DT)
-		check(Cinematics.active() and Cinematics.current().kind == "gateEnter", "the remote's { fx = \"cine\", kind = \"gateEnter\" } plays")
-		check(combatGui and dockGui and combatGui.Enabled == false and dockGui.Enabled == false, "  the combat HUD and the dock step aside")
+		check(Cinematics.showing() and Cinematics.current().kind == "gateEnter", "the remote's { fx = \"cine\", kind = \"gateEnter\" } plays")
+		check(combatGui and dockGui and combatGui.Enabled == hudWas and cam.CameraType == Enum.CameraType.Custom, "  the HUD stays and the camera is yours all through")
 		local t = 0
-		while (Cinematics.active() or Cinematics.returning()) and t < 10 do
+		while (Cinematics.showing() or Cinematics.returning()) and t < 10 do
 			frame(DT)
 			t += DT
 		end
 		run(1)
-		check(combatGui and combatGui.Enabled == hudWas and dockGui.Enabled == true, "  and come back")
+		check(t <= 2.6 and combatGui and combatGui.Enabled == hudWas and dockGui.Enabled == true, string.format("  it is over in %.2f s", t))
+		-- a boss wakes: the remote's intro takes the camera for 3 s at most, then the fight shows
+		for _, fn in listeners do
+			fn({ fx = "cine", kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 })
+		end
+		t = 0
+		local named = false
+		while t < 5 do
+			frame(DT)
+			t += DT
+			local u = Cinematics.ui()
+			named = named or (u.card ~= nil and u.card.title == "Kargash")
+		end
+		check(named and not Cinematics.showing() and cam.CameraType == Enum.CameraType.Custom and combatGui.Enabled == hudWas, "  a boss's intro off the remote: its name shows, then the camera is yours and the fight's HUD shows")
 		for _, fn in listeners do
 			fn({ walk = false })
 		end
