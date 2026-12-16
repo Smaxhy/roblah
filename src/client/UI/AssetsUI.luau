@@ -68,7 +68,7 @@ function AssetsUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 
 	local function assetRow(row: any, shop: boolean)
 		local lines: { any } = {
-			{ text = string.format("<b>%s</b>%s", (row.now and row.now.name) or row.name, if row.tier > 0 then string.format("   (tier %d of %d)", row.tier, row.tiers) else ""), color = C.text, size = 14 },
+			{ text = string.format("<b>%s</b>%s", (row.now and row.now.name) or row.name, if row.tier > 0 then string.format("  ·  tier %d of %d", row.tier, row.tiers) else ""), color = C.text, size = 14 },
 		}
 		if row.tier == 0 or shop then
 			table.insert(lines, { text = row.line, size = 12 })
@@ -169,7 +169,7 @@ function AssetsUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		for _, r in view.relics or {} do
 			any = true
-			k.block(GOLD, { { text = "<b>" .. r.name .. "</b>   (relic)", color = C.text, size = 14 }, { text = "Gives: " .. r.gives, color = C.good }, { text = "No upkeep. Your heir keeps it.", size = 12, color = C.faint } }, nil)
+			k.block(GOLD, { { text = "<b>" .. r.name .. "</b>  ·  relic", color = C.text, size = 14 }, { text = "Gives: " .. r.gives, color = C.good }, { text = "No upkeep. Your heir keeps it.", size = 12, color = C.faint } }, nil)
 		end
 		if not any then
 			k.note("You own nothing yet. Look at BUILDINGS and BUSINESSES: the cheapest start at a few hundred million won.", C.faint)
