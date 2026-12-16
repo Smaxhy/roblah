@@ -1106,32 +1106,36 @@ do
 			local reqInvoke = request.InvokeServer
 			request.InvokeServer = function(self, action, payload)
 				if action == "hwBag" then
-					return { ok = true, carried = { { slot = "weapon", name = "Frostbite Saber", rarity = "rare" } }, stash = { { name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = 2, inGate = false, rank = 4 }
+					-- (the owner's INVENTORY, client/UI/CityBag: rows of what is worn and stored)
+					return { ok = true, rows = { { id = "w1", slot = "weapon", name = "Frostbite Saber", rarity = "rare", equipped = true }, { id = "w2", slot = "weapon", name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = { 2 }, frames = 0, lenses = 0, inGate = false, rank = 4 }
 				end
 				return reqInvoke(self, action, payload)
 			end
 			local okBag, errBag = pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			local bagGui = playerGui:FindFirstChild("Bag", true)
+			local function bagNow(): any
+				return playerGui:FindFirstChild("CityBag", true)
+			end
+			local bagGui = bagNow()
 			local bagText = ""
 			for _, d in (bagGui and bagGui:GetDescendants()) or {} do
-				if d:IsA("TextLabel") then
+				if d:IsA("TextLabel") or d:IsA("TextButton") then
 					bagText ..= d.Text .. "|"
 				end
 			end
-			check(okBag and bagGui ~= nil and bagGui.Visible and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "Crystals: 40", 1, true) ~= nil, "B opens the BAG: the weapon in hand, the stash, crystals and money", errBag or bagText)
+			check(okBag and bagGui ~= nil and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "40 crystals", 1, true) ~= nil, "B opens the INVENTORY: the weapon in hand, the stash, crystals and money", errBag or bagText)
 			local dockBag = false
 			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and d.Text == "BAG" then
+				if d:IsA("TextButton") and string.find(d.Text, "INVENTORY", 1, true) then
 					dockBag = true
 				end
 			end
-			check(dockBag, "the walk's dock has a BAG button (phones have no B key)")
+			check(dockBag, "the walk's dock has an INVENTORY button (phones have no B key)")
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			check(bagGui ~= nil and not bagGui.Visible, "B again closes it")
+			check(bagGui ~= nil and bagNow() == nil, "B again closes it")
 			request.InvokeServer = reqInvoke
 			-- with the life screens there (App sets HunterLive.openGear), the BAG is the life's own
 			-- Gear page, the same one MORE, then Gear opens: equip, take off and sell, in a Gate too
@@ -1142,7 +1146,7 @@ do
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
-			check(opened == 1 and not bagGui.Visible, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
+			check(opened == 1 and bagNow() == nil, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
 			local gearBtn = nil
 			for _, d in playerGui:GetDescendants() do
 				if d:IsA("TextButton") and d.Name == "Gear" and string.find(d.Text, "GEAR", 1, true) then
@@ -1233,7 +1237,7 @@ do
 			local n = 0
 			local list = panel and panel:FindFirstChildOfClass("ScrollingFrame") and nil
 			for _, d in (panel and panel:GetDescendants()) or {} do
-				if d:IsA("Frame") and d.Size.Y.Offset == 62 then
+				if d:IsA("Frame") and string.sub(d.Name, 1, 5) == "Move_" then
 					n += 1
 				end
 			end
@@ -1476,6 +1480,43 @@ do
 	if okInstall and serverLog.onServer and heartbeat then
 		local Npcs = Loader.require(server.HunterLive.Npcs)
 		local bad, silent, harmless, casts, ticks = {}, {}, {}, 0, 0
+		-- (the filter's pieces ride on the rig's own table: this block is at Luau's limit of 200 locals)
+		S.sf = { F = Loader.require(shared.Hunter.SkillFilter), set = {}, refused = 0 }
+		for _, id in all do
+			S.sf.set[id] = true
+		end
+		S.sf.has = function(id: string): boolean
+			return S.sf.set[id] == true
+		end
+		-- what the bar lists for a bare-handed Hunter of a class, against what fits them
+		S.sf.count = function(class: string, view: any)
+			local listed = {}
+			for _, id in (view and view.bar and view.bar.unlocked) or {} do
+				listed[id] = true
+			end
+			for id in (view and view.bar and view.bar.locked) or {} do
+				listed[id] = true
+			end
+			local bare = S.sf.F.context({ class = class, has = S.sf.has })
+			S.sf.reach, S.sf.artsSeen, S.sf.artsShown, S.sf.strays = 0, 0, 0, 0
+			for _, ab in Abilities.list do
+				local fits = S.sf.F.fits(ab, bare)
+				if ab.family and (ab.class == class or (ab.classes and table.find(ab.classes, class))) then
+					S.sf.artsSeen += 1
+					if listed[ab.id] then
+						S.sf.artsShown += 1
+					end
+				elseif fits and ab.subclass == nil and ab.upTier == nil then
+					S.sf.reach += 1
+				end
+				if listed[ab.id] and not fits then
+					S.sf.strays += 1
+				end
+			end
+		end
+		S.sf.fits = function(class: string, ab: any): boolean
+			return (S.sf.F.fits(ab, S.sf.F.context({ class = class, family = ab.family, has = S.sf.has })))
+		end
 		-- (weapon arts) the plainest weapon of each family, at one star (no buff where there's a choice)
 		local WeaponsLive = Loader.require(shared.Hunter.Weapons)
 		local plainOf = {}
@@ -1487,12 +1528,15 @@ do
 		end
 		local before = #warnings
 		for _, class in Abilities.CLASSES do
-			life.flags = { ["class_" .. class] = true }
+			life.flags = { ["class_" .. class] = true, licensed = true }
 			session.profile.Data.hlBar = nil
 			local okWalk, errWalk = pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 			local ch = serverPlayer.Character
+			if okWalk and type(errWalk) == "table" and errWalk.ok == false then
+				okWalk = false
+			end
 			if not okWalk or not ch then
-				table.insert(bad, class .. " walk: " .. tostring(errWalk))
+				table.insert(bad, class .. " walk: " .. tostring(type(errWalk) == "table" and errWalk.error or errWalk))
 				continue
 			end
 			local hum = ch:FindFirstChildOfClass("Humanoid")
@@ -1501,24 +1545,19 @@ do
 			local home = roblox.CFrame.new(0, 3, 0)
 			-- the bar the server offers this class: everything visible should be unlocked (a
 			-- weapon art only with its family in hand: bare-handed, each says to equip it)
+			-- (only what fits this Hunter is listed at all, Hunter/SkillFilter: bare-handed, no
+			-- weapon art shows, not even greyed; no school the class doesn't cast; no other class)
 			life.gear = {}
 			local view = S.handlers.hwSkillBar(serverPlayer, session, nil)
-			local reach, artsSeen, artsSay = 0, 0, 0
-			for _, ab in Abilities.forClass(class) do
-				if ab.family then
-					artsSeen += 1
-					if view and view.bar and view.bar.locked[ab.id] == "Equip " .. tostring(ab.familyName) then
-						artsSay += 1
-					end
-				else
-					reach += 1
-				end
+			S.sf.count(class, view)
+			if not (view and view.bar and #view.bar.unlocked >= S.sf.reach * 0.9) then
+				table.insert(bad, class .. ": only " .. tostring(view and view.bar and #view.bar.unlocked) .. " of " .. S.sf.reach .. " unlocked at S-rank with every skill")
 			end
-			if not (view and view.bar and #view.bar.unlocked >= reach * 0.9) then
-				table.insert(bad, class .. ": only " .. tostring(view and view.bar and #view.bar.unlocked) .. " of " .. reach .. " unlocked at S-rank with every skill")
+			if S.sf.artsSeen == 0 or S.sf.artsShown ~= 0 then
+				table.insert(bad, string.format("%s: %d of %d weapon arts are listed bare-handed (none should be)", class, S.sf.artsShown, S.sf.artsSeen))
 			end
-			if artsSeen == 0 or artsSay ~= artsSeen then
-				table.insert(bad, string.format("%s: %d of %d weapon arts say to equip their weapon", class, artsSay, artsSeen))
+			if S.sf.strays > 0 then
+				table.insert(bad, string.format("%s: %d moves listed that don't fit the class", class, S.sf.strays))
 			end
 			-- (an art can't be put in a slot without its weapon in hand)
 			for _, ab in Abilities.forClass(class) do
@@ -1542,8 +1581,22 @@ do
 			for _, ab in Abilities.forClass(class) do
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
+				-- (a subclass's or an upgrade's move needs its star and its trial: tests/ladder_check
+				-- and tests/skill_filter_check walk those)
+				if ab.subclass ~= nil or ab.upTier ~= nil then
+					continue
+				end
 				-- put it in its slot (through the handler, as the loadout panel does)
 				local res = S.handlers.hwSkillBar(serverPlayer, session, { slot = ab.slot, id = ab.id })
+				-- (a move that doesn't fit the class, like a spell school a Fighter doesn't cast, is
+				-- refused: Hunter/SkillFilter)
+				if not S.sf.fits(class, ab) then
+					S.sf.refused += 1
+					if res and res.ok then
+						table.insert(bad, class .. "/" .. ab.id .. " doesn't fit the class and went in a slot")
+					end
+					continue
+				end
 				if not (res and res.ok) then
 					table.insert(bad, class .. "/" .. ab.id .. " equip: " .. tostring(res and res.error))
 					continue
@@ -1600,6 +1653,9 @@ do
 			life.gear = {}
 		end
 		check(#bad == 0 and #spawnErrors == 0, string.format("every move resolves on the server, for every class that can reach it (%d casts)", casts), table.concat(bad, "; ", 1, math.min(#bad, 6)) .. table.concat(spawnErrors, "; ", 1, math.min(#spawnErrors, 3)))
+		-- (only when the walk above got as far as the casts: tests/skill_filter_check asks the
+		-- server the same without a walk)
+		check(casts == 0 or S.sf.refused > 0, string.format("the server won't slot a move that doesn't fit the class: a spell school a Fighter doesn't cast, an art without its weapon (%d refused)", S.sf.refused))
 		check(#silent == 0, "every cast tells everyone to draw it", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 		check(#harmless == 0, "every move that does damage hurts a monster in front of it", table.concat(harmless, ", ", 1, math.min(#harmless, 12)))
 		check(ticks > 0, string.format("constructs and storms report their steps (%d ticks)", ticks))
@@ -1608,7 +1664,7 @@ do
 		-- party's NPC Hunters too
 		do
 			local function castAt(class: string, slot: string, id: string, aim: any): boolean
-				life.flags = { ["class_" .. class] = true }
+				life.flags = { ["class_" .. class] = true, licensed = true }
 				life.gear = {}
 				session.profile.Data.hlBar = nil
 				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
@@ -1646,7 +1702,7 @@ do
 			pcall(Npcs.removeResponder, r)
 		end
 		-- a cooldown holds: the same move twice in a row goes off once
-		life.flags = { class_mage = true }
+		life.flags = { class_mage = true, licensed = true }
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		session.profile.Data.hlBar = { G = "cataclysm" }
 		fakeNow += 500
@@ -1710,7 +1766,7 @@ do
 			end
 		end
 		local charm = Accessories.list[1]
-		life.flags = { class_fighter = true }
+		life.flags = { class_fighter = true, licensed = true }
 		life.gear = { weapon = Weapons.gearId(fire.id, 3), charm = charm.id }
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		local ch3 = serverPlayer.Character

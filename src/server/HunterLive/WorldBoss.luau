@@ -326,7 +326,7 @@ function WorldBoss.kind(E: any, L: any): any
 		local speed = math.max(0.75, 1 - 0.1 * (phase - 1))
 		local angry = if phase >= 2 then ev.boss.status else nil
 		-- (how long its wind-up lasts: as long as the marks on the ground, so its blow lands with them)
-		setAttr(ev, "MoveLen", if pick == "adds" then 1 elseif pick == "rockfall" then (M.rockfall.after + 0.25) * speed else M[pick].after * speed)
+		setAttr(ev, "MoveLen", if pick == "adds" then 1 elseif pick == "rockfall" then (M.rockfall.after + 0.25) * speed else ((M[pick] and M[pick].after) or 1) * speed)
 		setAttr(ev, "Charging", pick)
 		local function calm(after: number)
 			task.delay(after, function()

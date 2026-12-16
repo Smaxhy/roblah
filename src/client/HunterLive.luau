@@ -1724,7 +1724,7 @@ function HunterLive.start(opts: any?)
 			local ab = r.ab
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
-			local rowF = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 82), BackgroundColor3 = if equipped then C.panelHi:Lerp(col, 0.18) else C.panel, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
+			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 82), BackgroundColor3 = if equipped then C.panelHi:Lerp(col, 0.18) else C.panel, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s  [%s]  %s", ab.name, Abilities.TIER_LETTER[ab.tier], string.upper(ab.shape)), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
