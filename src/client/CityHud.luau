@@ -133,10 +133,19 @@ local function fade(inst: Instance?, props: any, seconds: number)
 	end
 end
 
+-- (one at a time, and not again at once: walking along a border named both districts over
+-- and over; the same name isn't shown twice inside a minute, any name not within 10 s)
+local lastBanner = { at = -100, name = "", nameAt = -100 }
+CityHud.BANNER_GAP = 10
 function CityHud.banner(name: string, tagline: string?, color: Color3?)
+	local now = os.clock()
+	if now - lastBanner.at < CityHud.BANNER_GAP or (name == lastBanner.name and now - lastBanner.nameAt < 60) then
+		return
+	end
 	if not ensureGui() then
 		return
 	end
+	lastBanner.at, lastBanner.name, lastBanner.nameAt = now, name, now
 	shown += 1
 	local me = shown
 	local t, s, b = title :: TextLabel, sub :: TextLabel, bar :: Frame

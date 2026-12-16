@@ -989,6 +989,7 @@ function HunterLive.start(opts: any?)
 
 	-- the monsters' legs, wings, tails and coils move on this client (client/MonsterAnim)
 	MonsterAnim.start()
+	pcall(function() require(script.Parent:WaitForChild("HudSlots")).start() end) -- (one slot each for the walking HUD's small pieces, none of them in a Gate: client/HudSlots)
 	pcall(function() require(script.Parent:WaitForChild("PlayerAnim")).start() require(script.Parent:WaitForChild("PlayerFx")).start() end) -- (the Hunters' stances, moves and the effects on them: client/PlayerAnim, client/PlayerFx)
 	pcall(function() require(script.Parent:WaitForChild("RunFx")).start({ root = fxRoot }) end) -- (v-models) the wind of a sprint and a dash: client/RunFx
 	pcall(function() -- (the hooks the art pass fills in for a dash, a slide, a landing: client/MoveFx)

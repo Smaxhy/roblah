@@ -137,6 +137,14 @@ function Movement.start(opts: any?)
 
 	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 42, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	local function toast(text: string, color: Color3?)
+		-- (one notice stack for the whole game: UI/Alerts. This label is only the fallback.)
+		local sent = pcall(function()
+			local A = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts")) :: any
+			A.push(text, { level = A.level(color), key = "move|" .. text })
+		end)
+		if sent then
+			return
+		end
 		local old = gui:FindFirstChild("MoveToast")
 		if old then
 			old:Destroy()
@@ -194,7 +202,13 @@ function Movement.start(opts: any?)
 		local ready = type(ladder) == "table" and ladder.ready == true
 		pill.Visible = ready and not inGate()
 		if ready then
-			pill.Text = "UPGRADE  ·  " .. tostring(ladder.nextMark or "")
+			-- (a phone's row of pills is short: client/HudSlots)
+			local short = false
+			pcall(function()
+				short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
+			end)
+			pill.Text = (if short then "UP  ·  " else "UPGRADE  ·  ") .. tostring(ladder.nextMark or "")
+			pill.TextSize = if short then 13 else 15
 		end
 	end
 	Movement.paintPill = paintPill

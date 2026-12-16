@@ -62,6 +62,7 @@ local Events = {}
 Events.DEFAULTS = {
 	enabled = true,
 	auto = true, -- the director starts events by itself
+	gap = 240, -- seconds between two big things starting by themselves (an event, a world boss, a Big Hunt, an arc)
 	first = 420,
 	every = { 720, 1140 },
 	cineRadius = 250, -- a Gate opening is shown to Hunters this near
@@ -1959,6 +1960,21 @@ function Events.install(L: any): any
 		end
 		return false
 	end
+	-- ONE BIG THING AT A TIME (cfg.gap seconds): the director's events, a world boss, a Big Hunt
+	-- and the arcs (the Saltwind raid, the Old Crowns) each ask before they start by themselves,
+	-- so no two of them start within a few minutes of each other on a server. Something an admin
+	-- or a player starts by hand doesn't ask.
+	E.stagger = { last = -math.huge, what = nil :: string? }
+	function E.bigWait(now: number): number
+		return math.max(0, E.stagger.last + (tonumber(cfg.gap) or 240) - now)
+	end
+	function E.bigFree(now: number): boolean
+		return E.bigWait(now) <= 0
+	end
+	function E.bigTake(now: number, what: string?)
+		E.stagger.last = now
+		E.stagger.what = what
+	end
 	local function direct(now: number, city: { Player })
 		local T = E.timers
 		if #city == 0 then
@@ -1974,14 +1990,25 @@ function Events.install(L: any): any
 			return
 		end
 		if T.boss and now >= T.boss and #city >= (cfg.worldBoss.minPlayers or 1) and not bossRunning() then
-			T.boss = now + rng:NextNumber(cfg.worldBoss.every[1], cfg.worldBoss.every[2])
-			E.start("worldBoss")
+			if E.bigFree(now) then
+				T.boss = now + rng:NextNumber(cfg.worldBoss.every[1], cfg.worldBoss.every[2])
+				E.bigTake(now, "worldBoss")
+				E.start("worldBoss")
+			else
+				T.boss = now + E.bigWait(now) + 5
+			end
 		end
 		if now >= T.minor then
-			local speed = math.max(0.5, 1 / (1 + 0.12 * (#city - 1)))
-			T.minor = now + rng:NextNumber(cfg.every[1], cfg.every[2]) * speed
-			if not minorRunning() and not bossRunning() and (T.boss - now) > 60 then
-				E.start(pickMinor(city))
+			if not E.bigFree(now) then
+				-- (something big began a moment ago: this one waits its turn)
+				T.minor = now + E.bigWait(now) + rng:NextNumber(10, 40)
+			else
+				local speed = math.max(0.5, 1 / (1 + 0.12 * (#city - 1)))
+				T.minor = now + rng:NextNumber(cfg.every[1], cfg.every[2]) * speed
+				if not minorRunning() and not bossRunning() and (T.boss - now) > 60 then
+					E.bigTake(now, "event")
+					E.start(pickMinor(city))
+				end
 			end
 		end
 	end
@@ -2049,7 +2076,7 @@ function Events.install(L: any): any
 				sentTo[p] = nil
 			end
 		end
-		direct(now, city)
+		local okD, errD = pcall(direct, now, city) if not okD then warn("[Events] director: " .. tostring(errD)) end
 	end
 
 	-- a Gate opened in the street: the Hunters near it see it open

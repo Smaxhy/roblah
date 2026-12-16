@@ -1136,6 +1136,169 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-chips",
+		note = "Every small piece of the walking HUD at once, each in its own slot (client/HudSlots): UPGRADE and CRYSTALS in one row under the target's bar, the guild war's score under them, the job tracker on the left, one city event card (+1 more) on the right; two alerts and the rest waiting.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
+			local HudSlots = h.require(h.clientRoot.HudSlots)
+			HudSlots.characterHook = nil
+			for _, name in { "MovementGui", "WorkBoardsGui", "WarGui" } do
+				local g = h.gui:FindFirstChild(name)
+				if g then
+					g:Destroy()
+				end
+			end
+			pcall(function()
+				h.ui("Alerts").clear()
+			end)
+			States.combatOff(h)
+		end,
+		run = function(h)
+			combat(h, "city")
+			local HudSlots = h.require(h.clientRoot.HudSlots)
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			HudSlots.characterHook = function()
+				return walker
+			end
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			LiveEvents.on({ liveEvents = {
+				{ id = 1, kind = "gateStorm", title = "GATE STORM", sub = "Five Gates over the river", rank = 4, at = { 40, 0, -120 }, left = 132, objective = "Seal the Gates before they break.", progress = { have = 2, need = 5, label = "Sealed" }, mine = { points = 8, dealt = 0, escorted = 0, sealed = 2, crystals = 0 } },
+				{ id = 2, kind = "break", title = "DUNGEON BREAK", sub = "Market street", rank = 3, at = { -160, 0, 60 }, left = 188, objective = "Wave 3 of 5: hold the street.", mine = { points = 6, dealt = 2400, escorted = 2, sealed = 0, crystals = 0 } },
+			} })
+			-- the pieces, as their own modules make them (client/Movement, WorkBoards, UI/GuildWar)
+			local compact = h.device.width < 700
+			local Instance = { new = function(className: string)
+				return h.wrap(h.roblox.Instance.new(className))
+			end }
+			local UDim, Color3 = roblox.UDim, roblox.Color3
+			local function screen(name: string)
+				local g = Instance.new("ScreenGui")
+				g.Name = name
+				g.IgnoreGuiInset = true
+				g.ResetOnSpawn = false
+				g.DisplayOrder = 42
+				g.Parent = h.gui
+				return g
+			end
+			local function round(inst: any, r: number, stroke: Color3)
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, r)
+				c.Parent = inst
+				local s2 = Instance.new("UIStroke")
+				s2.Color = stroke
+				s2.Transparency = 0.3
+				s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				s2.Parent = inst
+			end
+			local mg, wg, war = screen("MovementGui"), screen("WorkBoardsGui"), screen("WarGui")
+			local pill = Instance.new("TextButton")
+			pill.Name = "UpgradePrompt"
+			pill.Size = UDim2.fromOffset(if compact then 92 else 150, if compact then 28 else 30)
+			pill.BackgroundColor3 = Color3.fromRGB(46, 36, 12)
+			pill.Text = if compact then "UP  ·  S+" else "UPGRADE  ·  S+"
+			pill.TextColor3 = Color3.fromRGB(255, 222, 140)
+			pill.Font = Enum.Font.GothamBold
+			pill.TextSize = if compact then 13 else 15
+			pill.Parent = mg
+			round(pill, 15, Color3.fromRGB(255, 208, 100))
+			local chip = Instance.new("TextButton")
+			chip.Name = "CrystalChip"
+			chip.Size = UDim2.fromOffset(if compact then 76 else 132, 26)
+			chip.BackgroundColor3 = Color3.fromRGB(14, 22, 36)
+			chip.Text = if compact then "◆ 38" else "CRYSTALS  38"
+			chip.TextColor3 = Color3.fromRGB(120, 200, 255)
+			chip.Font = Enum.Font.GothamBold
+			chip.TextSize = 12
+			chip.Parent = wg
+			round(chip, 13, Color3.fromRGB(120, 200, 255))
+			local job = Instance.new("Frame")
+			job.Name = "JobTracker"
+			job.Size = UDim2.fromOffset(if compact then 176 else 210, 70)
+			job.BackgroundColor3 = Color3.fromRGB(14, 22, 36)
+			job.BackgroundTransparency = 0.2
+			job.Parent = wg
+			round(job, 8, Color3.fromRGB(104, 222, 150))
+			for i, line in { { "PATROL JOB", Color3.fromRGB(104, 222, 150) }, { "Walk the four checkpoints", Color3.fromRGB(230, 236, 250) }, { "2 of 4  ·  +3 million won", Color3.fromRGB(237, 196, 114) } } do
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Position = UDim2.fromOffset(8, 6 + (i - 1) * 20)
+				l.Size = UDim2.new(1, -14, 0, 18)
+				l.Text = line[1]
+				l.TextColor3 = line[2]
+				l.Font = if i == 2 then Enum.Font.Gotham else Enum.Font.GothamBold
+				l.TextSize = 12
+				l.TextXAlignment = Enum.TextXAlignment.Left
+				l.Parent = job
+			end
+			local hud = Instance.new("Frame")
+			hud.Name = "GuildWarHud"
+			hud.Size = UDim2.fromOffset(320, 58)
+			hud.BackgroundColor3 = Color3.fromRGB(12, 18, 30)
+			hud.BackgroundTransparency = 0.15
+			hud.Parent = war
+			round(hud, 10, Color3.fromRGB(129, 233, 225))
+			for i, line in { "GUILD WAR  ·  Ironvale 12  :  9 Ashen Lions", "Hold the plaza  ·  4:12 left" } do
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Position = UDim2.fromOffset(6, if i == 1 then 2 else 30)
+				l.Size = UDim2.new(1, -12, 0, 26)
+				l.Text = line
+				l.TextColor3 = Color3.new(1, 1, 1)
+				l.Font = if i == 1 then Enum.Font.GothamBold else Enum.Font.Gotham
+				l.TextSize = if i == 1 then 15 else 13
+				l.Parent = hud
+			end
+			h.wait(0.3)
+			LiveEvents.frame()
+			h.wait(0.2)
+			HudSlots.step()
+			local Alerts = h.ui("Alerts")
+			Alerts.clear()
+			h.wait(0.3)
+			Alerts.push("A Gate has opened at Guro Station.", { level = "warning", title = "Gate alert" })
+			Alerts.push("+40 XP: a monster down", { level = "good" })
+			Alerts.push("The Association thanks you for your patrol.", { level = "info" })
+			Alerts.push("Rain is coming in over the river.", { level = "info" })
+			h.wait(0.4)
+			LiveEvents.frame()
+			HudSlots.step()
+			h.wait(0.4)
+			local L = HudSlots.last()
+			h.assert(L ~= nil and L.walking, "the slots see a Hunter walking")
+			local boxes = {}
+			for name, piece in (L and L.found) or {} do
+				if piece.Visible and piece.AbsolutePosition.X > -1000 then
+					boxes[name] = { x = piece.AbsolutePosition.X, y = piece.AbsolutePosition.Y, w = piece.AbsoluteSize.X, h = piece.AbsoluteSize.Y }
+				end
+			end
+			local names = {}
+			for name in boxes do
+				table.insert(names, name)
+			end
+			table.sort(names)
+			for i = 1, #names do
+				for j = i + 1, #names do
+					h.assert(not HudSlots.overlap(boxes[names[i]], boxes[names[j]]), names[i] .. " and " .. names[j] .. " don't overlap")
+				end
+			end
+			h.assert(#names >= 3, "the pieces are on the screen (" .. table.concat(names, ", ") .. ")")
+			h.assert(Alerts.count() == 2, "two alerts show, the others wait")
+		end,
+	},
+	{
 		name = "combat-won",
 		note = "GATE CLEARED: how the raid went (time, kills, damage dealt and taken) and the way on.",
 		pack = "BitLeveling",
@@ -3378,7 +3541,7 @@ local STATES = {
 	},
 	{
 		name = "alerts",
-		note = "Every notice in one look (UI/Alerts): info, good, a warning, a danger that waits for a tap, and the same one three times merged as x3.",
+		note = "Every notice in one look (UI/Alerts): two at a time, the rest waiting (+2 more), and the same one three times merged as x3.",
 		settle = 0,
 		run = function(h)
 			h.pressText("KEEP LIVING")
@@ -3394,7 +3557,9 @@ local STATES = {
 			Alerts.push("Not enough MP for Power Strike (12 MP).", { level = "warning" })
 			Alerts.push("A red Gate opened near the river. Stay clear.", { level = "danger", title = "Gate alert", icon = "act.gate" })
 			h.wait(0.6)
-			h.assert(Alerts.count() == 4, "four alerts on screen")
+			h.assert(Alerts.count() == 2, "two alerts on screen, never more")
+			h.assert(Alerts.waiting() == 2, "the other two wait their turn")
+			h.assert(h.findText("+2 more") ~= nil, "a small line says how many wait")
 			h.assert(h.findText("x3") ~= nil, "the same one merged as x3")
 		end,
 		after = function(h)

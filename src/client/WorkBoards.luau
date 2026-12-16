@@ -155,7 +155,13 @@ local function ensure(): any
 			local walking = ch ~= nil and ch:GetAttribute("HunterLive") == true
 			chip.Visible = walking and n ~= nil
 			if n ~= nil then
-				chip.Text = "CRYSTALS  " .. tostring(n)
+				-- (a phone's row of pills is short: client/HudSlots)
+				local short = false
+				pcall(function()
+					short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
+				end)
+				chip.Text = (if short then "◆ " else "CRYSTALS  ") .. tostring(n)
+				chip.Size = UDim2.fromOffset(if short then 76 else 132, 26)
 			end
 			if not walking then
 				tr.Visible = false
