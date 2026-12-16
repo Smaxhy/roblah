@@ -9,8 +9,8 @@
 	     below none, with the reason), each tier a big jump (Hunter/Ladder.problems)
 	  3. an upgraded move: renamed per tier ("Ascended", "Sovereign", "<Monarch>'s"), stronger and
 	     bigger every tier; a mastered move goes Unbound on top; the original is never changed
-	  4. the moves: each subclass has its own (six plus four per upgrade), each original Monarch
-	     eight; who may use them (the subclass charted, the upgrade held)
+	  4. the moves: each subclass has its own (twelve plus six per upgrade), each original Monarch
+	     ten; who may use them (the subclass charted, the upgrade held)
 	  5. a constellation charted to the end makes the trial ready; the ring of the next tier
 	     opens only with its upgrade
 	  6. the trials: three sealed story Gates, their bosses and their cards (forced on a life)
@@ -158,15 +158,15 @@ do
 	end
 	local thin = {}
 	for _, s in Sub.list do
-		if (bySub[s.id] or 0) < 14 then
+		if (bySub[s.id] or 0) < 24 then
 			table.insert(thin, s.id .. " " .. tostring(bySub[s.id]))
 		end
-		if (byMon[s.monarch.id] or 0) < 8 then
+		if (byMon[s.monarch.id] or 0) < 10 then
 			table.insert(thin, s.monarch.id .. " " .. tostring(byMon[s.monarch.id]))
 		end
 	end
 	check(#problems == 0, "every subclass move belongs to its class's subclass" .. (if #problems > 0 then ": " .. some(problems) else ""))
-	check(#thin == 0, "each subclass has 14 or more moves, each Monarch 8 or more" .. (if #thin > 0 then " (thin: " .. some(thin) .. ")" else ""))
+	check(#thin == 0, "each subclass has 24 or more moves (12 of its own, 6 with S+, 6 with SS+), each Monarch 10 or more" .. (if #thin > 0 then " (thin: " .. some(thin) .. ")" else ""))
 	local probs = Abilities.problems()
 	check(#probs == 0, string.format("the move table's own sense (%d moves)", #Abilities.list) .. (if #probs > 0 then ": " .. some(probs) else ""))
 	-- who may use them

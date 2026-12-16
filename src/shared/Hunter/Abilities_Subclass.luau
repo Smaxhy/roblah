@@ -4,9 +4,9 @@
 	through the same formula as every other move.
 
 	Each of the eighteen subclasses (Hunter/Subclasses) has:
-	  - SIX moves of its own (Q E R T G and a second R), open once the subclass is charted
-	    (ab.subclass; the server's trait set says "@sub_<id>")
-	  - FOUR more with the S+ upgrade (upTier = 1) and FOUR with the SS+ (upTier = 2): the class
+	  - TWELVE moves of its own, at least one at every rank from E to S, open once the subclass
+	    is charted (ab.subclass; the server's trait set says "@sub_<id>")
+	  - SIX more with the S+ upgrade (upTier = 1) and SIX with the SS+ (upTier = 2): the class
 	    upgrades' "whole new moveset", far bigger, some of them city-sized (the cataclysm shape:
 	    a blow on a whole district, marked on the ground seconds before it lands)
 	The SSS+ upgrade's moves (the Monarchs') are in Hunter/Abilities_Monarchs.
@@ -337,5 +337,248 @@ moves("choirwarden", {
 	{ "crescendo_fall", "Falling Crescendo", "R", 5, "rain", "The song climbs, then falls on them like rain.", up(2, { radius = 20, stun = 0.5 }) },
 	{ "the_last_note", "The Last Note", "G", 5, "cataclysm", "The choir holds its breath over the district. Then the last note lands.", up(2, { power = 1, stun = 1.4 }) },
 })
+
+-- ══ MORE FOR EVERY SUBCLASS ══════════════════════════════════════════════════
+-- (the owner: "sub class skill trees and much more") Ten more moves for each subclass: one at
+-- every rank from E to S (so a subclass keeps giving something new at each rank), two more
+-- with the S+ upgrade and two more with the SS+. Same rows, same formula.
+local function more(subId: string, rows: { any })
+	local s = Sub.byId[subId]
+	assert(s, "no subclass " .. subId)
+	local out = {}
+	for _, r in rows do
+		table.insert(out, { "sc_" .. subId .. "_" .. r[1], r[2], r[3], r[4], r[5], r[6], r[7] or {} })
+	end
+	table.insert(sets, { base = { class = s.class, group = "sub_" .. subId, subclass = subId, subName = s.name, element = s.element }, rows = out })
+end
+
+-- ── FIGHTER ──
+more("blade_master", {
+	{ "half_step", "Half-Step Cut", "E", 1, "dash", "A short step in, and a cut on the way.", { range = 16 } },
+	{ "returning_edge", "Returning Edge", "Q", 2, "slash", "Cut out, then cut back. Two wide cuts.", { power = 1.1, arc = 0.3 } },
+	{ "fan_of_steel", "Five-Petal Cut", "R", 3, "cone", "Five quick cuts, spread like a fan.", { power = 1.1 } },
+	{ "wall_of_edges", "Wall of Edges", "T", 4, "ward", "Spin the blade so fast it becomes a wall.", { duration = 6 } },
+	{ "long_river", "Long River Cut", "R", 5, "wave", "A cut that flows down the street like a river.", { width = 6, power = 1.2 } },
+	{ "one_breath", "A Thousand in One Breath", "G", 6, "strike", "More cuts than anyone can count, all on one foe.", { hits = 12, power = 1.3 } },
+	{ "saint_stillness", "Saint's Stillness", "T", 4, "aura", "Stand still for one breath. Your cuts hit far harder after.", up(1, { duration = 10, buffMul = 1.2 }) },
+	{ "mirror_cuts", "Mirror Cuts", "R", 5, "strike", "Every cut lands twice.", up(1, { hits = 8, power = 1.3 }) },
+	{ "sovereign_draw", "Sovereign Draw", "Q", 5, "wave", "One draw cuts everything in front, near and far.", up(2, { range = 60, width = 6, power = 1.3 }) },
+	{ "heaven_of_edges", "Heaven of Edges", "G", 6, "rain", "The sky fills with blades of light, and they all fall.", up(2, { radius = 24, power = 1.4 }) },
+})
+more("iron_breaker", {
+	{ "shoulder_check", "Shoulder Check", "E", 1, "dash", "Drop a shoulder and knock the first one flat.", { range = 14, knock = 40 } },
+	{ "hammer_fist", "Hammer Fist", "Q", 2, "strike", "One slow fist that lands like a hammer.", { hits = 1, power = 1.5, stun = 0.3 } },
+	{ "plate_crusher", "Plate Crusher", "R", 3, "smite", "Find the armour and break it.", { power = 1.2, expose = true, duration = 5 } },
+	{ "iron_stance", "Iron Stance", "T", 4, "ward", "Plant your feet. Nothing moves you.", { duration = 7, guardMul = 1.25 } },
+	{ "foundry_slam", "Foundry Slam", "R", 5, "shockwave", "Both fists down. The ground glows where they land.", { element = "fire", stun = 0.8, power = 1.25 } },
+	{ "wrecking_star", "Wrecking Star", "G", 6, "meteor", "Jump higher than the rooftops and come down fist first.", { radius = 20, power = 1.3, aerial = true } },
+	{ "anvil_guard", "Anvil Guard", "T", 4, "dome", "Blows meant for your team ring off you.", up(1, { duration = 8, guardMul = 1.2 }) },
+	{ "knight_breaker", "Knight Breaker", "R", 5, "cone", "A swing that breaks a whole line's guard.", up(1, { power = 1.35, expose = true, duration = 6 }) },
+	{ "forge_hammer", "Forgeheart Hammer", "Q", 5, "strike", "Six blows, each hotter than the last.", up(2, { hits = 6, power = 1.4, element = "fire", burn = 0.06 }) },
+	{ "last_anvil", "The Last Anvil", "G", 6, "implode", "Pull them all in, then one blow for all of them.", up(2, { radius = 22, power = 1.5, stun = 1.2 }) },
+})
+more("wildheart", {
+	{ "low_dash", "Low Run", "E", 1, "dash", "Run low and fast, like something with four legs.", { range = 20 } },
+	{ "snap_bite", "Snapping Blow", "Q", 2, "strike", "Two quick blows and a third that hurts.", { hits = 3, power = 1.15 } },
+	{ "tail_sweep", "Sweeping Turn", "R", 3, "nova", "Turn hard and knock down everything around you.", { knock = 30 } },
+	{ "thick_fur", "Winter Coat", "T", 4, "ward", "Your mana grows thick like winter fur.", { duration = 7 } },
+	{ "bull_rush", "Bull Rush", "R", 5, "dash", "Charge through the whole pack and toss them.", { range = 36, width = 8, launch = true, power = 1.2 } },
+	{ "king_of_hill", "King of the Hill", "G", 6, "shockwave", "Leap up, land, and roar. Everything near falls over.", { radius = 24, stun = 1.2, power = 1.3 } },
+	{ "feral_guard", "Feral Guard", "T", 4, "haste", "Too quick to hit. You run faster and blows miss.", up(1, { duration = 8, guards = true }) },
+	{ "champion_maul", "Champion's Maul", "R", 5, "strike", "Nine tearing blows on the biggest one.", up(1, { hits = 9, power = 1.25 }) },
+	{ "primal_rake", "Primal Rake", "Q", 5, "cone", "Claws of mana as wide as the street.", up(2, { power = 1.35, size = 1.3 }) },
+	{ "great_herd", "The Great Herd", "G", 6, "legion", "Five great beasts of mana run with you.", up(2, { army = 5, construct = { style = "wolfpack", speed = 26, reach = 8 }, duration = 14 }) },
+})
+
+-- ── MAGE ──
+more("arcanist", {
+	{ "short_fold", "Short Fold", "E", 1, "blink", "A small fold in space. One step, and you are over there.", { range = 18 } },
+	{ "twin_threads", "Twin Threads", "Q", 2, "volley", "Two thin bolts that cross on the target.", { count = 2, arc = 0.2 } },
+	{ "written_circle", "Written Circle", "R", 3, "field", "Draw a circle on the ground. Mana burns inside it.", { radius = 11 } },
+	{ "margin_ward", "Margin Ward", "T", 4, "ward", "Lines of script wrap round you.", { duration = 7 } },
+	{ "nine_lines", "Nine Lines", "R", 5, "barrage", "Nine beams from nine circles.", { count = 9, power = 1.15 } },
+	{ "falling_page", "The Falling Page", "G", 6, "meteor", "A page of light as big as a house drops on them.", { radius = 22, power = 1.25 } },
+	{ "scholar_shield", "Scholar's Shield", "T", 4, "dome", "A dome of turning script over your team.", up(1, { duration = 8, guardMul = 1.2 }) },
+	{ "star_needle", "Star Needle", "R", 5, "piercer", "One line of starlight through everything.", up(1, { power = 1.4, range = 140 }) },
+	{ "archsage_bolt", "Archsage's Bolt", "Q", 5, "needle", "A bolt drawn so clean it cannot miss.", up(2, { power = 1.4, range = 130 }) },
+	{ "orrery", "The Orrery", "G", 6, "orbit", "Small stars turn round you and burn what comes near.", up(2, { radius = 18, duration = 8, power = 1.3 }) },
+})
+more("tempest_weaver", {
+	{ "static_hop", "Static Hop", "E", 1, "blink", "A short hop in a crackle of sparks.", { range = 18, radius = 5, power = 0.5 } },
+	{ "twin_sparks", "Twin Sparks", "Q", 2, "volley", "Two sparks, one from each hand.", { count = 2, arc = 0.3 } },
+	{ "rolling_clap", "Rolling Clap", "R", 3, "shockwave", "Clap your hands. Thunder rolls out.", { stun = 0.5 } },
+	{ "storm_coat", "Storm Coat", "T", 4, "ward", "Wind and rain turn blows aside.", { duration = 7 } },
+	{ "bolt_ladder", "Bolt Ladder", "R", 5, "chain", "Lightning climbs from one monster to the next.", { chains = 6, power = 1.15 } },
+	{ "white_sky", "White Sky", "G", 6, "pillar", "One bolt as thick as a tower.", { radius = 14, power = 1.4, stun = 1 } },
+	{ "caller_cloud", "Caller's Cloud", "T", 4, "dome", "A small storm stands guard over your team.", up(1, { duration = 8 }) },
+	{ "rain_of_sparks", "Rain of Sparks", "R", 5, "rain", "Sparks fall like rain and jump between monsters.", up(1, { radius = 18, power = 1.3 }) },
+	{ "thunder_lash", "Thunder Lash", "Q", 5, "wave", "A whip of lightning across the whole front.", up(2, { range = 55, width = 6, power = 1.3, stun = 0.4 }) },
+	{ "storm_crown", "Circling Thunder", "G", 6, "orbit", "A ring of lightning turns round you and strikes on its own.", up(2, { radius = 20, duration = 8, power = 1.3 }) },
+})
+more("emberwright", {
+	{ "ember_hop", "Ember Hop", "E", 1, "blink", "Step through a puff of sparks.", { range = 18, radius = 5, power = 0.5 } },
+	{ "hot_coals", "Hot Coals", "Q", 2, "volley", "Toss three hot coals.", { count = 3, burn = 0.05 } },
+	{ "anvil_sparks", "Anvil Sparks", "R", 3, "cone", "A spray of sparks, like a hammer on hot iron.", { burn = 0.06 } },
+	{ "warm_wall", "Warm Wall", "T", 4, "dome", "A wall of heat keeps blows off your team.", { duration = 7 } },
+	{ "molten_line", "Molten Line", "R", 5, "wave", "A line of molten stone runs down the street.", { width = 6, burn = 0.08, power = 1.15 } },
+	{ "the_bellows", "The Great Bellows", "G", 6, "cone", "One long breath of fire, as wide as the street.", { size = 1.5, burn = 0.1, power = 1.3 } },
+	{ "artisan_glaze", "Artisan's Glaze", "T", 4, "ward", "A shell of glowing glass round you.", up(1, { duration = 8, guardMul = 1.25 }) },
+	{ "kiln_burst", "Kiln Burst", "R", 5, "eruption", "The ground bursts open in fire.", up(1, { radius = 14, power = 1.35, burn = 0.08 }) },
+	{ "furnace_bolt", "Furnace Bolt", "Q", 5, "projectile", "A white-hot bolt that bursts wide.", up(2, { splash = 12, power = 1.35, burn = 0.08 }) },
+	{ "living_forge", "The Living Forge", "G", 6, "field", "The street becomes a forge floor. Everything on it burns.", up(2, { radius = 24, duration = 7, burn = 0.12, power = 1.3 }) },
+})
+
+-- ── ASSASSIN ──
+more("phantom", {
+	{ "side_slip", "Side Slip", "E", 1, "blink", "Slip a few steps to the side, unseen.", { range = 16 } },
+	{ "two_shades", "Two Shades", "Q", 2, "strike", "You and your copy cut at the same time.", { hits = 2, power = 1.3 } },
+	{ "dim_ring", "Dim Ring", "R", 3, "nova", "The light goes out around you, and something cuts.", { slow = 0.3, slowFor = 2 } },
+	{ "grey_cloak", "Grey Cloak", "T", 4, "ward", "Hard to see is hard to hit.", { duration = 7 } },
+	{ "three_doors", "Three Doors", "R", 5, "chain", "Step through three shadows, one cut at each.", { chains = 3, power = 1.4 } },
+	{ "nobody_there", "Nobody There", "G", 6, "strike", "They look round. Nobody is there. Then the cuts land.", { hits = 8, delay = 0.4, power = 1.35 } },
+	{ "walker_shade", "Walker's Shade", "T", 4, "haste", "Run inside your own shade. Faster, and harder to hit.", up(1, { duration = 8, guards = true }) },
+	{ "veil_knives", "Veil Knives", "R", 5, "barrage", "Knives come out of the dark from every side.", up(1, { count = 10, power = 1.2 }) },
+	{ "hushed_cut", "Hushed Cut", "Q", 5, "slash", "A cut with no sound at all.", up(2, { power = 1.5, size = 1.3 }) },
+	{ "empty_street", "The Empty Street", "G", 6, "chain", "You pass through all of them before one can turn.", up(2, { chains = 10, jump = 26, power = 1.3 }) },
+})
+more("venom_dancer", {
+	{ "side_skip", "Side Skip", "E", 1, "dash", "A quick skip past them, with a small cut.", { range = 16 } },
+	{ "twin_stings", "Twin Stings", "Q", 2, "volley", "Two darts, one for each eye.", { count = 2, arc = 0.2, burn = 0.05 } },
+	{ "bitter_ring", "Bitter Ring", "R", 3, "nova", "Spin once. A ring of venom flies out.", { burn = 0.06 } },
+	{ "green_veil", "Green Veil", "T", 4, "ward", "A thin mist that makes blows go soft.", { duration = 7 } },
+	{ "tarantella", "Quickstep of Thorns", "R", 5, "strike", "Seven cuts in step, each one poisoned.", { hits = 7, burn = 0.07, power = 1.1 } },
+	{ "last_waltz", "The Last Waltz", "G", 6, "orbit", "Dance through them in a wide circle of venom.", { radius = 16, duration = 5, burn = 0.1 } },
+	{ "viper_veil", "Viper's Veil", "T", 4, "aura", "Your poisons bite harder for a while.", up(1, { duration = 10, buffMul = 1.2 }) },
+	{ "coiling_line", "Coiling Line", "R", 5, "wave", "A line of venom that winds down the street.", up(1, { width = 7, burn = 0.08, power = 1.25 }) },
+	{ "sovereign_sting", "Sovereign Sting", "Q", 5, "piercer", "One dart through every monster in a line.", up(2, { power = 1.35, burn = 0.08 }) },
+	{ "garden_of_thorns", "Garden of Thorns", "G", 6, "field", "Green thorns of mana grow over the whole area.", up(2, { radius = 24, duration = 7, burn = 0.12, power = 1.25 }) },
+})
+more("rimeblade", {
+	{ "frost_slide", "Frost Slide", "E", 1, "dash", "Slide a short way on a path of ice.", { range = 16 } },
+	{ "cold_pair", "Cold Pair", "Q", 2, "strike", "Two cold cuts. The second one slows.", { hits = 2, slow = 0.3, slowFor = 2 } },
+	{ "ice_fan", "Ice Fan", "R", 3, "cone", "A fan of ice chips.", { slow = 0.3, slowFor = 2 } },
+	{ "snow_coat", "Snow Coat", "T", 4, "ward", "Snow packs round you like armour.", { duration = 7 } },
+	{ "icicle_fall", "Icicle Fall", "R", 5, "rain", "Icicles drop on the area.", { radius = 15, slow = 0.3, slowFor = 2, power = 1.15 } },
+	{ "still_winter", "Still Winter", "G", 6, "nova", "Everything near you stops, frozen, then cracks.", { radius = 22, stun = 1.5, power = 1.3 } },
+	{ "reaper_coat", "Reaper's Coat", "T", 4, "haste", "Skate on your own frost, too fast to catch.", up(1, { duration = 8, guards = true }) },
+	{ "rime_lances", "Rime Lances", "R", 5, "barrage", "Eight lances of ice fly out together.", up(1, { count = 8, power = 1.25, slow = 0.3, slowFor = 2 }) },
+	{ "winter_edge", "Winter's Edge", "Q", 5, "wave", "A cold cut that freezes the ground it passes.", up(2, { range = 55, width = 6, power = 1.3, slow = 0.4, slowFor = 3 }) },
+	{ "frozen_hour", "The Frozen Hour", "G", 6, "storm", "Snow and knives of ice turn over the whole area.", up(2, { radius = 24, power = 1.35, slow = 0.4, slowFor = 2 }) },
+})
+
+-- ── TANKER ──
+more("sentinel", {
+	{ "heavy_step", "Granite March", "E", 1, "dash", "Three heavy steps forward, pushing them back.", { range = 14, knock = 35 } },
+	{ "rock_toss", "Rock Toss", "Q", 2, "projectile", "Pull a rock out of the street and throw it.", { element = "earth", splash = 5 } },
+	{ "stone_ring", "Stone Ring", "R", 3, "nova", "Stones jump up in a ring round you.", { stun = 0.4 } },
+	{ "granite_wall", "Granite Guard", "T", 4, "dome", "Slabs of stone stand round your team.", { duration = 7 } },
+	{ "boulder_roll", "Rolling Tor", "R", 5, "wave", "Roll a boulder down the street.", { width = 8, knock = 45, power = 1.2 } },
+	{ "standing_stone", "The Standing Stone", "G", 6, "taunt", "Become a great stone. Every monster must come and break on you.", { radius = 50, duration = 8, guardMul = 1.3, power = 1.2 } },
+	{ "warden_ring", "Warden's Ring", "T", 4, "ward", "A ring of floating stones takes the blows.", up(1, { duration = 8, guardMul = 1.25 }) },
+	{ "stone_teeth", "Stone Teeth", "R", 5, "spikes", "Rows of stone spikes close on them.", up(1, { range = 44, width = 9, stun = 1, power = 1.25 }) },
+	{ "mountain_fist", "Mountain Fist", "Q", 5, "smite", "A fist of rock as big as a bus.", up(2, { power = 1.5, radius = 9, stun = 0.8 }) },
+	{ "raised_keep", "The Raised Keep", "G", 6, "dome", "Walls of stone rise round your whole team.", up(2, { radius = 30, duration = 10, guardMul = 1.35 }) },
+})
+more("bulwark", {
+	{ "shield_step", "Shield Step", "E", 1, "dash", "Step in behind your shield.", { range = 14, guards = true, duration = 1.5 } },
+	{ "bright_bash", "Bright Bash", "Q", 2, "slash", "A bash with a flash of light.", { stun = 0.4 } },
+	{ "ring_of_shields", "Ring of Shields", "R", 3, "nova", "Shields of light push out all round you.", { knock = 40 } },
+	{ "raised_guard", "Raised Guard", "T", 4, "ward", "Shield up. You take far less.", { duration = 7, guardMul = 1.25 } },
+	{ "light_ram", "Ram of Light", "R", 5, "wave", "A wall of light slides down the street.", { width = 8, knock = 50, power = 1.15 } },
+	{ "sun_shield", "Shield Like the Sun", "G", 6, "shockwave", "Your shield flares like the sun. Monsters stagger.", { radius = 24, stun = 1.2, power = 1.25 } },
+	{ "knight_vow", "Knight's Vow", "T", 4, "aura", "Promise to hold. Your team hits harder while you stand.", up(1, { allies = true, radius = 30, duration = 10 }) },
+	{ "bastion_lances", "Bastion Lances", "R", 5, "barrage", "Lances of light fly from your shield.", up(1, { count = 8, power = 1.2 }) },
+	{ "rampart_bash", "Rampart Bash", "Q", 5, "cone", "One bash that hits the whole front line.", up(2, { power = 1.35, stun = 0.8 }) },
+	{ "city_wall", "The City Wall", "G", 6, "wall", "A wall of light from kerb to kerb. Nothing walks through.", up(2, { radius = 20, duration = 10, power = 1.2 }) },
+})
+more("tidewall", {
+	{ "wave_step", "Wave Step", "E", 1, "dash", "Ride a small wave forward.", { range = 16 } },
+	{ "water_whip", "Brine Lash", "Q", 2, "slash", "A whip of water across the front.", { arc = 0.4 } },
+	{ "splash_ring", "Splash Ring", "R", 3, "nova", "Water bursts out all round you.", { knock = 35 } },
+	{ "tide_coat", "Tide Coat", "T", 4, "ward", "Water flows over you and carries blows away.", { duration = 7, heals = true, healMul = 0.4 } },
+	{ "rising_tide", "Rising Tide", "R", 5, "field", "The water rises under them and drags at their feet.", { radius = 15, slow = 0.4, slowFor = 2, power = 1.1 } },
+	{ "kings_wave", "King Wave", "G", 6, "wave", "One wave, taller than the houses.", { size = 1.6, width = 12, knock = 60, power = 1.3 } },
+	{ "guardian_pool", "Guardian's Pool", "T", 4, "renew", "A pool of calm water mends your team.", up(1, { radius = 24, duration = 8 }) },
+	{ "tide_spears", "Tide Spears", "R", 5, "spikes", "Spears of water jump up in a line.", up(1, { range = 44, width = 8, power = 1.25 }) },
+	{ "deep_lash", "Deepwater Lash", "Q", 5, "wave", "A lash of dark water, far down the street.", up(2, { range = 60, width = 6, power = 1.3 }) },
+	{ "sea_wall", "The Sea Wall", "G", 6, "dome", "A dome of deep water over your whole team.", up(2, { radius = 30, duration = 10, guardMul = 1.3, heals = true, healMul = 0.4 }) },
+})
+
+-- ── RANGER ──
+more("marksman", {
+	{ "back_roll", "Back Roll", "E", 1, "dash", "Roll back and come up aiming.", { back = true, range = 14 } },
+	{ "double_tap", "Double Loose", "Q", 2, "volley", "Two arrows, one after the other.", { count = 2, arc = 0.15 } },
+	{ "knee_shot", "Low Shot", "R", 3, "projectile", "A shot to the legs. It slows them down.", { slow = 0.5, slowFor = 3, power = 1.1 } },
+	{ "steady_ground", "Steady Ground", "T", 4, "ward", "Kneel and brace. Blows knock you less.", { duration = 7 } },
+	{ "through_shot", "Clean Through", "R", 5, "piercer", "One arrow through the whole line.", { power = 1.2 } },
+	{ "one_arrow", "One Arrow", "G", 6, "needle", "A single arrow. It does not miss and it does not stop.", { range = 150, power = 1.5 } },
+	{ "archer_calm", "Archer's Calm", "T", 4, "haste", "Slow breath, quick feet.", up(1, { duration = 8 }) },
+	{ "falling_stars", "Falling Stars", "R", 5, "barrage", "Ten arrows of light, each on its own target.", up(1, { count = 10, power = 1.2 }) },
+	{ "horizon_shot", "Horizon Shot", "Q", 5, "lance", "A shot from so far they never see you.", up(2, { range = 150, power = 1.4 }) },
+	{ "last_light_shot", "Shot at Last Light", "G", 6, "piercer", "One arrow as bright as the setting sun.", up(2, { range = 160, width = 5, power = 1.3 }) },
+})
+more("pathfinder", {
+	{ "quick_vault", "Quick Vault", "E", 1, "leap", "Vault over the first one.", { range = 18, radius = 5 } },
+	{ "twin_gusts", "Twin Gusts", "Q", 2, "volley", "Two arrows on two gusts of wind.", { count = 2, arc = 0.3 } },
+	{ "trip_wire", "Trip Wire", "R", 3, "field", "A wire of wind near the ground. They trip and slow.", { radius = 10, slow = 0.4, slowFor = 2 } },
+	{ "leaf_cover", "Leaf Cover", "T", 4, "ward", "Leaves and wind hide you.", { duration = 7 } },
+	{ "whirl_shot", "Whirl Shot", "R", 5, "implode", "An arrow that pulls the air, and them, to one spot.", { radius = 14, power = 1.15 } },
+	{ "great_gale", "The Great Gale", "G", 6, "wave", "A wind strong enough to clear the street.", { size = 1.6, width = 12, knock = 70, power = 1.25 } },
+	{ "strider_pace", "Strider's Pace", "T", 4, "aura", "The wind is with your team. Everyone strikes harder.", up(1, { allies = true, radius = 30, duration = 10 }) },
+	{ "snare_field", "Field of Snares", "R", 5, "field", "Snares of wind all over the area.", up(1, { radius = 18, duration = 7, slow = 0.5, slowFor = 2, power = 1.2 }) },
+	{ "sky_arrow", "Sky Arrow", "Q", 5, "lance", "An arrow that rides the high wind.", up(2, { range = 130, power = 1.35 }) },
+	{ "eye_of_the_wind", "Eye of the Wind", "G", 6, "storm", "A great turning wind full of arrows.", up(2, { radius = 26, power = 1.35 }) },
+})
+more("beastcaller", {
+	{ "leap_aside", "Leap Aside", "E", 1, "dash", "Jump clear while your beast steps in.", { range = 16 } },
+	{ "call_hound", "Call the Hound", "Q", 2, "construct", "A hound of mana runs at the nearest one.", { construct = { style = "wolfpack", speed = 24, reach = 6 }, duration = 6 } },
+	{ "pack_circle", "Pack Circle", "R", 3, "orbit", "Small beasts of mana run in a circle round you.", { radius = 9, duration = 5 } },
+	{ "beast_guard", "Beast Guard", "T", 4, "ward", "Your beasts stand between you and the blow.", { duration = 7 } },
+	{ "call_bear", "Call the Bear", "R", 5, "construct", "A great bear of mana. Slow, and very strong.", { construct = { style = "knight", speed = 14, reach = 9 }, duration = 10, power = 1.2 } },
+	{ "wild_court", "The Wild Court", "G", 6, "legion", "Four beasts of mana at once, each a different kind.", { army = 4, duration = 14 } },
+	{ "caller_shield", "Caller's Shield", "T", 4, "dome", "Knights of mana hold shields over your team.", up(1, { duration = 8, guardMul = 1.2 }) },
+	{ "hawk_storm", "Diving Flock", "R", 5, "rain", "A flock of mana hawks dives again and again.", up(1, { radius = 18, power = 1.3 }) },
+	{ "legion_lance", "Legion Lance", "Q", 5, "wave", "A line of mana riders charges through.", up(2, { range = 60, width = 8, power = 1.3 }) },
+	{ "banner_of_hosts", "Banner of Hosts", "G", 6, "aura", "Raise the banner. Your team and every beast fight far harder.", up(2, { allies = true, radius = 40, duration = 14, buffMul = 1.3 }) },
+})
+
+-- ── HEALER ──
+more("lifebinder", {
+	{ "root_step", "Root Step", "E", 1, "blink", "Sink into the ground and come up a few steps on.", { range = 16 } },
+	{ "small_bloom", "Small Bloom", "Q", 2, "motes", "A little flower of light. A quick heal for those near.", { radius = 16 } },
+	{ "briar_ring", "Briar Ring", "R", 3, "nova", "Briars whip out all round you.", { slow = 0.3, slowFor = 2 } },
+	{ "bark_skin", "Bark Skin", "T", 4, "dome", "Bark of mana grows over your team.", { duration = 7 } },
+	{ "healing_rain", "Greenwood Rain", "R", 5, "renew", "A soft rain that mends for a long time.", { radius = 26, duration = 9 } },
+	{ "old_oak", "The Old Oak", "G", 6, "renew", "A great tree of mana stands over you. Everyone under it keeps healing.", { radius = 30, duration = 12, guards = true } },
+	{ "saint_garden", "Saint's Garden", "T", 4, "field", "A garden under your feet. Friends heal, blows soften.", up(1, { center = "self", radius = 18, duration = 8, heals = true, guards = true, hit = false }) },
+	{ "thorn_lances", "Thorn Lances", "R", 5, "spikes", "Long thorns burst out of the street.", up(1, { range = 44, width = 8, power = 1.25 }) },
+	{ "grove_seed", "Grove Seed", "Q", 5, "projectile", "A seed that bursts into vines where it lands.", up(2, { splash = 12, slow = 0.5, slowFor = 3, power = 1.3 }) },
+	{ "forest_wakes", "The Forest Wakes", "G", 6, "renew", "Green light over the whole street. Everyone keeps healing.", up(2, { radius = 45, duration = 12, healMul = 1.2 }) },
+})
+more("exorcist", {
+	{ "light_step", "Candle Stride", "E", 1, "blink", "Step through a flash of light.", { range = 16 } },
+	{ "two_rays", "Two Rays", "Q", 2, "volley", "Two small rays of light.", { count = 2, arc = 0.2 } },
+	{ "bright_ring", "Bright Ring", "R", 3, "nova", "A ring of light bursts from you.", { stun = 0.3 } },
+	{ "warding_word", "Warding Word", "T", 4, "dome", "Say the word. A shell of light stands over your team.", { duration = 7 } },
+	{ "morning_spear", "Morning Spear", "R", 5, "lance", "A spear of dawn light down the street.", { width = 5, power = 1.2 } },
+	{ "sunrise", "Sunrise", "G", 6, "pillar", "A column of morning comes down where you point.", { radius = 16, power = 1.4 } },
+	{ "dawn_hymn", "Dawn Hymn", "T", 4, "renew", "A quiet hymn. Your team mends while it lasts.", up(1, { radius = 24, duration = 8 }) },
+	{ "seven_rays", "Seven Rays", "R", 5, "barrage", "Seven rays, seven targets.", up(1, { count = 7, power = 1.3 }) },
+	{ "radiant_word", "Radiant Word", "Q", 5, "piercer", "A word of light that goes through them all.", up(2, { power = 1.4 }) },
+	{ "high_noon", "The Standing Sun", "G", 6, "storm", "The sun stands still over the area and burns.", up(2, { radius = 24, power = 1.4 }) },
+})
+more("choirwarden", {
+	{ "skip_beat", "Skip a Beat", "E", 1, "blink", "Gone for half a beat, back a few steps on.", { range = 16 } },
+	{ "two_notes", "Two Notes", "Q", 2, "volley", "Two sharp notes, thrown like stones.", { count = 2, arc = 0.2 } },
+	{ "round_song", "Round Song", "R", 3, "nova", "A song that goes round and pushes out.", { knock = 30 } },
+	{ "quiet_verse", "Quiet Verse", "T", 4, "renew", "A soft verse that mends your team.", { radius = 22, duration = 7 } },
+	{ "sharp_refrain", "Sharp Refrain", "R", 5, "wave", "The same sharp line of sound, sent down the street.", { width = 7, stun = 0.4, power = 1.15 } },
+	{ "full_choir", "The Full Choir", "G", 6, "aura", "Every voice at once. Your whole team fights far harder.", { allies = true, radius = 40, duration = 12, buffMul = 1.3 } },
+	{ "keeper_shield", "Keeper's Shield Song", "T", 4, "dome", "A song so steady it stops blows.", up(1, { duration = 8, guardMul = 1.2 }) },
+	{ "shatter_note", "Shatter Note", "R", 5, "cone", "One high note. Things in front of you crack.", up(1, { power = 1.35, stun = 0.6 }) },
+	{ "chorus_call", "Chorus Call", "Q", 5, "chain", "A call that echoes from monster to monster.", up(2, { chains = 7, power = 1.25 }) },
+	{ "song_of_the_city", "Song of the City", "G", 6, "renew", "The whole street hums. Everyone heals, and keeps healing.", up(2, { radius = 45, duration = 12, healMul = 1.2 }) },
+})
+
 
 return { groups = groups, sets = sets }
