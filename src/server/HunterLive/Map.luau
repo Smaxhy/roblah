@@ -1793,7 +1793,8 @@ end
 Map.routes={}
 function Map.destination(pos)
     for _,city in Map.routes do
-        if math.abs(pos.X-city.center.X)<=204 and math.abs(pos.Z-city.center.Z)<=204 and math.abs(pos.Y)<170 then return city end
+        local half=city.size*.5
+        if math.abs(pos.X-city.center.X)<=half.X and math.abs(pos.Z-city.center.Z)<=half.Z and math.abs(pos.Y-city.center.Y)<half.Y then return city end
     end
 end
 local function railCity(name,origin,accent,tagline,style)
@@ -2024,6 +2025,11 @@ local function railCity(name,origin,accent,tagline,style)
     end
     city.places.Course=city.course[1].Position
     city.places.Finish=city.course[10].Position
+    city.places.Landmark=origin+V(0,3,-175)
+    local ok,err=pcall(function()
+        require(script.Parent.CityArchitecture).rail(district,origin,style,accent)
+    end)
+    if not ok then warn("[Rail skyline] "..tostring(err)) end
 end
 local function buildRailCities()
     table.clear(Map.routes)
@@ -2374,6 +2380,17 @@ function Map.build(parent: Instance): Model
   Map.stops[name]={pos=p+V(0,3.2,-1.55),host=host}
  end
  buildRailCities()
+ do
+    local ok,err=pcall(function()
+        local island,city,host=require(script.Parent.Jeju).build(V(-4200,0,4200),signText)
+        island.Parent=folder
+        table.insert(Map.routes,city)
+        Map.stops.Jeju={pos=city.places.Station,host=host}
+    end)
+    if not ok then warn("[Jeju] "..tostring(err)) end
+    local built,why=pcall(function() require(script.Parent.CityArchitecture).seoul(folder,Map.marks) end)
+    if not built then warn("[Seoul skyline] "..tostring(why)) end
+ end
  if Map.stops.Association then Map.spawns[1]=Map.stops.Association.pos end
  local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "CitySpawn"

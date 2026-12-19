@@ -448,10 +448,14 @@ function ClothPhysics.stepWearer(w: any, dt: number, t: number): any
 			end
 			thT = math.clamp(thT, lo, hi)
 			phT = math.clamp(phT, -ClothPhysics.MAX_SIDE, ClothPhysics.MAX_SIDE)
-			p.om += ((thT - p.th) * ClothPhysics.SPRING - p.om * ClothPhysics.DAMP) * dt
-			p.pom += ((phT - p.ph) * ClothPhysics.SPRING - p.pom * ClothPhysics.DAMP) * dt
-			p.th += p.om * dt
-			p.ph += p.pom * dt
+			local steps=math.max(1,math.ceil(dt*90))
+			local slice=dt/steps
+			for _=1,steps do
+				p.om += ((thT - p.th) * ClothPhysics.SPRING - p.om * ClothPhysics.DAMP) * slice
+				p.pom += ((phT - p.ph) * ClothPhysics.SPRING - p.pom * ClothPhysics.DAMP) * slice
+				p.th += p.om * slice
+				p.ph += p.pom * slice
+			end
 			if p.th < lo or p.th > hi then
 				p.th = math.clamp(p.th, lo, hi)
 				p.om = 0

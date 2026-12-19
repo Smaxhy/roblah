@@ -1,0 +1,261 @@
+-- Skyline and streetscape pieces use the existing rail-city facade pivots.
+-- All details stay out of collisions, touch events, camera rays and run-course scoring.
+local V,C,A,M=Vector3.new,Color3.fromRGB,CFrame.Angles,Enum.Material
+local pi=math.pi
+local metal,brass,ivory,glass,wood=C(32,46,62),C(191,133,61),C(234,216,185),C(62,107,130),C(119,74,55)
+local function kit(parent,origin)
+	local group=Instance.new("Model")
+	group.Name="Architecture"
+	local function block(name,x,y,z,w,h,d,col,mat,rot)
+		local p=Instance.new("Part")
+		p.Name,p.Anchored=name,true
+		p.CanQuery,p.CanCollide,p.CanTouch=false,false,false
+		p.CastShadow=h>3 and mat~=M.Neon
+		p.Size=V(w,h,d)
+		p.CFrame=CFrame.new(origin+V(x,y,z))*(rot or CFrame.identity)
+		p.Color,p.Material=col,mat or M.Metal
+		p.Parent=group
+		return p
+	end
+	local function ring(name,x,y,z,r,n,width,col,mat,vertical)
+		for j=1,n do
+			local a=j*2*pi/n
+			local p,q=r*math.sin(a),r*math.cos(a)
+			local span=2*r*math.tan(pi/n)+.12
+			if vertical then
+				block(name,x+p,y+q,z,span,width,width,col,mat,A(0,0,-a))
+			else
+				block(name,x+p,y,z+q,span,width,width,col,mat,A(0,a,0))
+			end
+		end
+	end
+	group.Parent=parent
+	return block,ring
+end
+local City={}
+function City.rail(parent,origin,style,accent)
+	local b,ring=kit(parent,origin)
+	for _,s in {-1,1} do
+		-- Turn the blank end walls facing the central crossing into district-specific elevations.
+		for _,j in {-1,1} do
+			local h=if style=="port" then 32 elseif style=="rail" then 46+(j*s+2)*12 else 76+(j*s+2)*21
+			local x,z=s*74,j*34.7
+			local trim=if style=="brick" or style=="dune" then brass elseif style=="garden" then wood else metal
+			b("Spandrel",x,h*.5+4,z,50,h-10,.6,trim)
+			for k=-2,2 do
+				b("Bay",x+10*k,h*.5+5,z-j*.5,7.8,h-16,.65,glass,M.Glass)
+			end
+			for floor=1,math.floor((h-10)/18) do
+				b("Shadow line",x,18*floor,z-j,54,1.3,1.8,trim)
+			end
+			if style=="garden" then
+				for floor=1,4 do
+					b("Garden ledge",x,18*floor,z-j*2,53,1.5,5,ivory,M.Concrete)
+					b("Living screen",x,18*floor+2,z-j*3,45,3,3,C(63,132,88),M.Grass)
+				end
+			elseif style=="dune" then
+				for k=-1,1 do
+					for q=-1,1,2 do
+						b("Lattice",x+k*15,h/2+5,z-j*2,1.3,h-14,1.1,brass,M.Metal,A(0,0,q*math.atan(15/(h-14))))
+					end
+				end
+			elseif style=="brick" then
+				for k=1,3 do
+					b("Setback",x,h+5+k*8,j*62,60-k*10,10,49-k*8,metal,M.Brick)
+					b("Limestone",x,h+10+k*8,j*62,61-k*10,1,50-k*8,ivory,M.Limestone)
+				end
+			elseif style=="ice" then
+				for q=-1,1,2 do
+					b("Gable",x,h+8,j*62,67,2,33,ivory,M.Snow,A(q*.47,0,0)).CFrame*=CFrame.new(0,0,q*15)
+				end
+			elseif style=="port" then
+				for k=-2,2 do
+					b("Shed",x+k*11,h+4,j*62,12,.8,53,if k%2==0 then accent else ivory,M.CorrodedMetal,A(0,0,.29))
+				end
+			elseif style=="rail" then
+				for k=-1,1 do
+					b("Lightbox",x+k*15,17,z-j*2,11,7,2,if k==0 then accent else ivory,M.Neon)
+					b("Slat",x+k*15,17,z-j*3.1,1,8,.35,metal)
+				end
+			else
+				for q=-1,1,2 do
+					b("Diagonal brace",x,h*.5+4,z-j*2,2,h-5,2,accent,M.Metal,A(0,0,q*math.atan(44/h)))
+				end
+			end
+		end
+	end
+	-- Replace the empty end of the avenue with an open, walkable public hall.
+	local hall=({port="TIDE HALL",rail="NIGHT MARKET",brick="CENTRAL EXCHANGE",
+		garden="ORCHID HOUSE",ice="NORTH LIGHTS",future="SKY GALLERY",dune="SUN COURT"})[style]
+	local trim=if style=="brick" or style=="dune" then brass elseif style=="garden" or style=="rail" then wood else metal
+	local cap=if style=="brick" then 28 elseif style=="future" then 24 else 17
+	for s=-1,1,2 do
+		for i=0,3 do
+			local x,z=s*26,-156-i*10
+			local post=b("Column",x,cap/2,z,2,cap,2,trim)
+			post.CanCollide,post.CanQuery=true,true
+			b("Foot",x,1,z,3,2,3,ivory,M.Marble)
+			b("Capital",x,cap-1,z,4,2,4,accent)
+			if style=="rail" or style=="garden" then
+				b("Rafter",s*14,cap+3,z,32,1.6,9,trim,M.Wood,A(0,0,-s*.21))
+			elseif style=="port" or style=="future" then
+				b("Sail",s*14,cap+1+i,z,30,.7,8,if i%2==0 then accent else ivory,M.Metal,A(0,0,s*.17))
+			else
+				b("Vault",s*14,cap+1,z,29,2,10,ivory,M.Limestone)
+				b("Fret",s*25,cap-4,z,9,.65,.65,accent,M.Metal,A(0,0,s*.83))
+			end
+		end
+		for j=1,3 do
+			local z=35+j*27
+			local x=s*147
+			b("Gallery",x,8,z,6,.6,24,trim)
+			for k=-2,2 do
+				b("Pennant",x+s*3,7,z+k*4,1,2,3.8,if k%2==0 then accent else ivory,M.Fabric)
+			end
+			b("Stand",x,1.8,z,4,3.6,21,wood,M.WoodPlanks).CanCollide=true
+			for k=-2,2 do b("Produce",x,4,z+4*k,3,1.6,3,if k%2==0 then accent else brass,M.Fabric) end
+		end
+	end
+	local fascia=b("Destination",0,cap,-155,48,4,.7,trim)
+	local face=Instance.new("SurfaceGui")
+	face.Face=Enum.NormalId.Back
+	face.CanvasSize=Vector2.new(960,80)
+	face.LightInfluence=.12
+	face.Parent=fascia
+	local label=Instance.new("TextLabel")
+	label.BackgroundTransparency=1
+	label.TextColor3=ivory
+	label.Text=hall
+	label.Font=Enum.Font.GothamBold
+	label.TextSize=52
+	label.Size=UDim2.fromScale(1,1)
+	label.Parent=face
+	local lamp=b("Cove light",0,cap-2.2,-164,26,.22,1,accent,M.Neon)
+	local light=Instance.new("PointLight")
+	light.Range,light.Brightness,light.Color,light.Parent=32,1.3,accent,lamp
+	for i=1,5 do
+		b("Wayfinding",6,.06,-30*i,1.2,.08,7,accent,M.Neon)
+	end
+	if style=="port" then
+		-- An observation wheel on the opposite quay, above the cable bridge.
+		ring("Wheel",0,89,-290,53,24,2.4,ivory,M.Metal,true)
+		for i=1,12 do
+			local a=i*pi/6
+			local x,y=math.sin(a),math.cos(a)
+			b("Spoke",x*26,89+y*26,-290,.8,53,.8,metal,M.Metal,A(0,0,-a))
+			b("Cabin",x*53,85+y*53,-290,8,7,8,accent,M.Metal)
+			b("Window",x*53,86+y*53,-285.9,7,3,.3,glass,M.Glass)
+		end
+		for s=-1,1,2 do b("A frame",s*16,45,-285,4,99,4,ivory,M.Metal,A(0,0,s*.34)) end
+	elseif style=="rail" then
+		for j=-2,2 do
+			local z=-104+j*28
+			b("Festival cable",0,17,z,83,.26,.26,metal)
+			for k=-3,3 do
+				local x=k*10
+				b("Akari",x,15,z,2.8,4,2.8,if (j+k)%2==0 then accent else C(255,195,118),M.Neon).Shape=Enum.PartType.Ball
+				b("Foot",x,13,z,1.6,.5,1.6,wood)
+			end
+		end
+	elseif style=="garden" then
+		for j=0,6 do
+			local span=64-j*7
+			b("Tier",0,18+j*18,-222,span,18,span,glass,M.Glass)
+			b("Eave",0,27+j*18,-222,span+5,2,span+5,accent,M.Metal)
+		end
+		b("Spire",0,153,-222,1.7,48,1.7,ivory)
+	elseif style=="brick" then
+		for j=0,6 do
+			local w=76-j*9
+			b("Crown",0,46+j*26,-239,w,28,w,ivory,M.Limestone)
+			for k=-1,1 do
+				b("Rib",k*w*.29,46+j*26,-239+w*.5,3,28,1,brass,M.Metal)
+			end
+		end
+		b("Needle",0,246,-239,2,75,2,accent,M.Metal)
+	elseif style=="ice" then
+		for j=-8,8 do
+			local h=78-7*math.abs(j)
+			b("Organ",j*6,h/2,-218,5.6,h,20,ivory,M.Concrete)
+		end
+		b("Belfry",0,82,-218,12,23,19,metal)
+		b("Spire",0,108,-218,1.4,31,1.4,ivory)
+	elseif style=="future" then
+		for j=-1,1 do
+			b("Atrium",j*57,52,-226,36,104,36,glass,M.Glass,A(0,0,j*.083))
+			for k=1,7 do b("Deck",j*57-j*.083*(13*k-52),13*k,-226,38,.85,38,ivory) end
+		end
+		b("Sky garden",0,106,-226,195,6,49,metal)
+		b("Rooftop",0,110,-226,186,3,42,C(46,111,76),M.Grass)
+	elseif style=="dune" then
+		for j=0,7 do
+			local w=104-11*j
+			b("Copper sail",j*4,17+33*j,-253,w,34,w*.67,if j%2==0 then glass else metal,M.Glass)
+			b("Golden edge",j*4-w*.5,17+33*j,-253+w*.335,1,34,1,accent,M.Metal)
+		end
+		b("Finial",28,300,-253,1.3,78,1.3,brass)
+	end
+end
+
+function City.seoul(parent,marks)
+		if marks.plaza then
+		local b,ring=kit(parent,marks.plaza)
+		local aqua=C(122,225,237)
+		ring("Pool inlay",0,2.05,0,16.5,28,.45,aqua,M.Neon,false)
+		for i=0,7 do
+			local a=i*pi/4
+			local x,z=math.cos(a),math.sin(a)
+			local nozzle=b("Jet",x*12,2.3,z*12,.7,.6,.7,brass)
+			local jet=Instance.new("ParticleEmitter")
+			jet.Texture="rbxasset://textures/particles/sparkles_main.dds"
+			jet.Size=NumberSequence.new(.43,.18)
+			jet.Color=ColorSequence.new(aqua,ivory)
+			jet.Transparency=NumberSequence.new(.12,.86)
+			jet.Rate=9
+			jet.Speed=NumberRange.new(18,20)
+			jet.Acceleration=V(-16*x,-34,-16*z)
+			jet.Lifetime=NumberRange.new(1.06,1.14)
+			jet.LightEmission=.37
+			jet.Parent=nozzle
+		end
+		for j=1,3 do
+			ring("Fountain crown",0,2+j*2,0,9-2*j,16,.48,if j==3 then aqua else brass,M.Metal,false)
+		end
+		b("Central column",0,4,0,2,6,2,ivory,M.Marble)
+		b("Crystal",0,10,0,3,3,3,aqua,M.Neon,A(.65,.5,.65))
+	end
+	if marks.hq then
+		local b=kit(parent,marks.hq)
+		for s=-1,1,2 do
+			for j=1,4 do
+				local h=55+11*j
+				b("Crown fin",s*(21+5*j),125-h/2,0,3,h,43,metal,M.Metal)
+				b("Fin light",s*(21+5*j),125-h/2,-22,.5,h,1,C(93,191,253),M.Neon)
+			end
+		end
+		for j=1,3 do
+			b("Upper gallery",0,94+j*8,0,57-9*j,8,44-6*j,glass,M.Glass)
+			b("Roof edge",0,98+j*8,0,59-9*j,.7,46-6*j,ivory)
+		end
+	end
+	if marks.market_gate then
+		local b=kit(parent,marks.market_gate)
+		for j=-1,1 do
+			local x=j*13
+			b("Lintel",x,22,0,.36,.36,52,metal)
+			for k=-3,3 do
+				b("Paper lantern",x,20,k*7,2.6,4,2.6,if (j+k)%2==0 then C(244,106,65) else C(249,194,104),M.Neon).Shape=Enum.PartType.Ball
+			end
+		end
+	end
+	if marks.tv_tower_top then
+		local b,ring=kit(parent,marks.tv_tower_top)
+		ring("Signal",0,-36,0,18,16,.8,C(128,223,246),M.Neon,false)
+		ring("Observation",0,-40,0,19,16,2,ivory,M.Metal,false)
+		for j=1,8 do
+			local a=j*pi/4
+			b("Strut",9*math.sin(a),-40,9*math.cos(a),1.2,1.4,18,metal,M.Metal,A(0,a,0))
+		end
+	end
+end
+return City

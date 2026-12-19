@@ -76,7 +76,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	pcall(function()
 		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
 	end)
-	local filter = { tier = "all", where = "all" }
+	local filter = { tier = "all", where = "all", ready = false }
 	local paged: string? = nil -- the guild whose PAGE is open (from the directory)
 	sub.Text = "Loading the guilds..."
 	local view: any = opts.view
@@ -131,9 +131,9 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local g = view.guild
 		if not g then
-			note(if view.rank then "You're not in a guild. A guild buys Gate licences before the public hears and puts its own Hunters on its strike list; the directory shows who's hiring, and what it takes." else "Guilds sign awakened, licensed Hunters. Until then the directory is what you read about in the news.", 1)
+			note(if view.applying then "You applied to "..tostring(view.applying)..". Watch for a test or interview." elseif view.rank then "A guild is a team of Hunters. Open Find a team, tap Can apply, then pick a crest to see the pay and entry test." else "A guild is a team that fights monsters together. You can look around now. Awaken and get a Hunter licence before applying.", 1)
 			local row = GuildUi.buttonRow(body, 2)
-			GuildUi.button(row, "Directory", "primary", 1, function()
+			GuildUi.button(row, "Find a team", "primary", 1, function()
 				m.setTab("directory")
 				current = GuildSheet._dir
 				current()
@@ -350,6 +350,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local line = CITY[g.home] or tostring(g.home or "")
 		if g.mine then
 			line = "YOURS"
+		elseif g.canApply then line = "CAN APPLY"
 		elseif g.known and #g.known > 0 then
 			line = string.format("%d you know", #g.known)
 		end
@@ -377,7 +378,20 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				sGuilds += 1
 			end
 		end
-		note(string.format("%d guilds in the world: %d top, %d major, %d mid-size and %d small. Only %d keep S-rank Hunters on their books, none of them in Korea. A crest opens the guild.", #dir, counts.top, counts.major, counts.mid, counts.small, sGuilds), 1)
+		local ready=0
+		for _,team in dir do if team.canApply then ready+=1 end end
+		note(if view.guild then "Your team is marked YOURS. Tap any crest to compare teams." elseif ready>0 then "Tap a crest to see the team. Apply starts an entry test or interview." else "Tap a crest to see what you need to join. You can browse any team.",1)
+		local eligibility=chipRow(4)
+		chip(eligibility,"Eligible","CAN APPLY  ("..ready..")",filter.ready,C.accent,1,function()
+			filter.ready=not filter.ready
+			filter.tier,filter.where="all","all"
+			showDirectory()
+		end)
+		chip(eligibility,"Reset","SHOW ALL",not filter.ready and filter.where=="all" and filter.tier=="all",C.sub,2,function()
+			filter.ready=false
+			filter.tier,filter.where="all","all"
+			showDirectory()
+		end)
 		local tiers = chipRow(2)
 		chip(tiers, "Tier_all", "ALL", filter.tier == "all", C.accent, 0, function()
 			filter.tier = "all"
@@ -413,7 +427,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			if filter.tier == "all" or filter.tier == t[1] then
 				local list = {}
 				for _, g in dir do
-					local fits = g.tier == t[1]
+					local fits = g.tier == t[1] and (not filter.ready or g.canApply)
 					if fits and filter.where == "here" then
 						fits = g.here == true
 					elseif fits and filter.where == "country" then
@@ -440,7 +454,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end
 		if shown == 0 then
-			note("No guild fits that. Try another tier, or EVERYWHERE.", order + 1)
+			note("No matches. Tap SHOW ALL, then pick a team to see its entry rules.", order + 1)
 		end
 	end
 

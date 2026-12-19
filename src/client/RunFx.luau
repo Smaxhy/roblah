@@ -192,6 +192,50 @@ function RunFx.burst(model: Instance, dir: Vector3?)
 end
 
 -- a short streak flicked back off a foot
+-- A small local pool. One burst at contact, no permanent emitter per player.
+local pads={}
+local nextPad=0
+local lastStep=0
+local function scatter(model,foot,back)
+	if model~=game:GetService("Players").LocalPlayer.Character or os.clock()-lastStep<.15 then return end
+	lastStep=os.clock()
+	local params=RaycastParams.new()
+	params.FilterType=Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances={model}
+	params.RespectCanCollide=true
+	local hit=Workspace:Raycast(foot+Vector3.new(0,1.1,0),Vector3.new(0,-2.7,0),params)
+	if not hit then return end
+	nextPad=nextPad%4+1
+	local item=pads[nextPad]
+	if not item or not item[1].Parent then
+		local p=Instance.new("Part")
+		p.Name="Foot contact"
+		p.Anchored=true
+		p.Size=Vector3.new(.2,.05,.2)
+		p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=false,false,false,false
+		p.Transparency=1
+		local e=Instance.new("ParticleEmitter")
+		e.Enabled=false
+		e.Texture="rbxasset://textures/particles/smoke_main.dds"
+		e.Lifetime=NumberRange.new(.22,.46)
+		e.Speed=NumberRange.new(1.4,3)
+		e.SpreadAngle=Vector2.new(32,40)
+		e.RotSpeed=NumberRange.new(-70,70)
+		e.Size=NumberSequence.new(.28,1.4)
+		e.Transparency=NumberSequence.new(.57,1)
+		e.Parent=p
+		p.Parent=Workspace
+		item={p,e}
+		pads[nextPad]=item
+	end
+	local p,e=item[1],item[2]
+	p.Position=hit.Position+hit.Normal*.12
+	local col=if hit.Instance:IsA("BasePart") then hit.Instance.Color else Color3.fromRGB(174,165,142)
+	e.Color=ColorSequence.new(col:Lerp(Color3.new(1,1,1),.32))
+	e.Acceleration=back*11+Vector3.new(0,-5,0)
+	e:Emit(if phone then 1 else 3)
+end
+
 function RunFx.footfall(model: Instance, side: string)
 	if phone and model ~= (game:GetService("Players").LocalPlayer :: any).Character then
 		return
@@ -211,11 +255,12 @@ function RunFx.footfall(model: Instance, side: string)
 	end
 	local back = -flat.Unit
 	local foot = (leg.CFrame * CFrame.new(0, -0.9, 0)).Position
+	pcall(scatter,model,foot,back)
 	local lift = Vector3.new(0, 0.25, 0)
 	local len = math.clamp(flat.Magnitude / 10, 1.4, 3)
 	local sway = (if side == "Left" then 1 else -1) * 0.35
 	stroke(foot, foot, {
-		life = 0.2, alpha = 0.2, w0 = 0.04, taper0 = 0.2, segments = 6,
+		life = 0.23, alpha = 0.32, w0 = 0.09, w1 = 0.014, color=Color3.fromRGB(188,229,244), taper0 = 0.2, segments = 6,
 		move = function(f: number)
 			local k = ease(f)
 			-- (it's left where the foot fell, and drawn out behind it as the body runs on)

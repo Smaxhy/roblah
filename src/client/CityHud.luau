@@ -168,6 +168,7 @@ end
 
 -- ── the sky ───────────────────────────────────────────────────────────────────
 local snapshot: any = nil
+local grade: ColorCorrectionEffect? = nil
 local rain: BasePart? = nil
 
 local function setRain(on: boolean)
@@ -212,7 +213,21 @@ local function applySky(folder: Instance, k: number)
 	end
 	local night = folder:GetAttribute("Night") == true
 	local w = CityHud.WEATHER[tostring(folder:GetAttribute("Weather"))] or CityHud.WEATHER.clear
-	local brightness = if night then 1.1 else 1.84
+	local hour=Lighting.ClockTime
+	local sun=math.max(0,math.sin((hour-6)*math.pi/12))
+	local warm=math.max(0,1-math.min(math.abs(hour-17.5),math.abs(hour-6.5))/2)
+	local brightness=1.32+sun*.94
+	if not grade then
+		local effect=Instance.new("ColorCorrectionEffect")
+		effect.Name="CityFilm"
+		effect.Parent=Lighting
+		grade=effect
+	end
+	local tint=Color3.fromRGB(218,232,255):Lerp(Color3.fromRGB(255,251,242),math.min(1,sun*3))
+	grade.TintColor=grade.TintColor:Lerp(tint:Lerp(Color3.fromRGB(255,225,193),warm*.68),k)
+	grade.Brightness+=(.042*(1-sun)-grade.Brightness)*k
+	grade.Contrast+=(.045-grade.Contrast)*k
+	grade.Saturation+=(.075-grade.Saturation)*k
 	Lighting.Brightness += (brightness - Lighting.Brightness) * k
 	Lighting.FogStart += (w.fogStart - Lighting.FogStart) * k
 	Lighting.FogEnd += (w.fogEnd - Lighting.FogEnd) * k
@@ -231,6 +246,7 @@ local function applySky(folder: Instance, k: number)
 end
 
 local function leaveSky(walking: boolean)
+	if grade then grade:Destroy() grade=nil end
 	setRain(false)
 	if snapshot and walking then
 		-- (into a dungeon or the hall: back to the walk's own light)
@@ -270,6 +286,33 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			GateVfx = require(script.Parent:WaitForChild("GateVfx", 5) :: ModuleScript)
 		end)
 		local current: any = nil
+		local stamps: {[string]: boolean} = {}
+		local visited=0
+		local cities={Busan="Tide Hall",Tokyo="Night Market",Taipei="Orchid House",Reykjavik="North Lights",Singapore="Sky Gallery",Dubai="Sun Court",["New York"]="Central Exchange"}
+		local collected=0
+		local sites={
+			{"Blackstone village",Vector3.new(47,7,431),"Ferry houses above the black sand"},
+			{"Mandarin grove",Vector3.new(230,7,260),"The orchard beyond the dry stone wall"},
+			{"The lava tube",Vector3.new(-362,10,135),"Daylight falls through the vault"},
+			{"Sunrise pavilion",Vector3.new(448,76,-64),"Look east over the basalt coast"},
+			{"Crater lake",Vector3.new(0,160,-62),"Steam rises along the western rim"},
+		}
+		local function discover(rel: Vector3)
+			for _,site in sites do
+				local id=tostring(site[1])
+				if stamps[id] then continue end
+				local delta=rel-(site[2] :: Vector3)
+				if math.abs(delta.Y)>18 or Vector3.new(delta.X,0,delta.Z).Magnitude>30 then continue end
+				stamps[id]=true
+				visited+=1
+				CityHud.banner(id,if visited==#sites then "Jeju  ·  All five landmarks found" else
+					string.format("Jeju %d/%d  ·  %s",visited,#sites,tostring(site[3])),Color3.fromRGB(102,232,198))
+				pcall(function()
+					require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=.9+visited*.07})
+				end)
+				break
+			end
+		end
 		local acc = 0
 		local inCity = false
 		RunService.Heartbeat:Connect(function(dt)
@@ -297,6 +340,13 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			end
 			acc = 0
 			local d = if here and pos then CityHud.districtAt(districts, pos) else nil
+			if d and pos and cities[d.id] and not stamps[d.id] and (pos-d.center-Vector3.new(0,3,-175)).Magnitude<20 then
+				stamps[d.id]=true
+				collected+=1
+				CityHud.banner(cities[d.id],if collected==7 then "All seven city stamps found!" else string.format("%s  ·  City stamps %d/7 this session",d.name,collected),d.color)
+				pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.34,pitch=1+.04*collected}) end)
+			end
+			if d and d.id=="Jeju" and d==current and pos then discover(pos-d.center) end
 			if d ~= current then
 				current = d
 				if d then

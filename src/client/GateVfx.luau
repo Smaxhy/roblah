@@ -336,9 +336,9 @@ function GateVfx:setRed(on: boolean)
 end
 
 function GateVfx:surge(amount: number)
-	self.surgeAmt = math.max(self.surgeAmt, amount)
+	self.surgeAmt = math.max(self.surgeAmt, math.clamp(amount,0,3))
 	for _, pe in self.inflow do
-		pe:Emit(math.floor(6 * amount))
+		pe:Emit(math.floor(5 * math.clamp(amount,0,3)))
 	end
 end
 
@@ -401,7 +401,19 @@ function GateVfx:step(dt: number)
 	self.surgeAmt = math.max(0, self.surgeAmt - dt * 1.2)
 	local t, s, R = self.time, math.max(0.001, self.scale), self.radius
 	local surge = 1 + self.surgeAmt * 0.12
-	local spin = 1 + self.surgeAmt * 1.5
+	-- Integrate the angular speed. Multiplying elapsed time by a surge
+	-- made older portals spin backwards when the burst faded.
+	self.phase=(self.phase or (t-dt))+dt*(1+math.min(self.surgeAmt,2)*1.5)
+	local phase=self.phase
+	if self.world==Workspace and self.scale==1 and not self.opening and not self.closing and self.surgeAmt==0 then
+		local camera=Workspace.CurrentCamera
+		if camera then
+			local dist=(camera.CFrame.Position-self.center.Position).Magnitude
+			local interval=if dist>380 then .125 elseif dist>165 then .05 else 0
+			if t-(self.lastDraw or -1)<interval then return end
+		end
+	end
+	self.lastDraw=t
 	local C = self.center
 	-- the plane of the Gate: X right, Y up, Z out of the face
 	local i = 0
@@ -410,21 +422,21 @@ function GateVfx:step(dt: number)
 		i += 1
 		local cf
 		if sg.kind == "Rim" then
-			local a = sg.a + t * 0.22 * spin
+			local a = sg.a + phase * 0.22
 			local r = sg.r * s * surge * (1 + math.sin(t * 3 + sg.wob) * 0.025)
 			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
 		elseif sg.kind == "Hint" then
 			-- (turning with the rim, each piece standing out from it, bobbing a little)
-			local a = sg.a + t * 0.22 * spin
+			local a = sg.a + phase * 0.22
 			local r = sg.r * s * surge * (1 + math.sin(t * 2 + sg.wob) * 0.03)
 			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a - math.pi / 2)
 		elseif sg.kind == "Horizon" then
-			local a = sg.a + t * 2.4 * spin
+			local a = sg.a + phase * 2.4
 			local r = sg.r * s * (1 + math.sin(t * 7 + sg.a * 3) * 0.04)
 			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
 		else
 			-- a point on a spiral arm: further in is further round, and the inner layer is faster
-			local a = sg.base + sg.u * sg.twist + t * sg.speed * spin + math.sin(t * 1.7 + sg.u * 5 + sg.base) * 0.05
+			local a = sg.base + sg.u * sg.twist + phase * sg.speed + math.sin(t * 1.7 + sg.u * 5 + sg.base) * 0.05
 			local r = sg.r * s * surge
 			-- the tangent of the spiral (pointing along the arm, inward), for the streak's angle
 			local lean = math.atan2(1, sg.twist * 0.9)
@@ -440,14 +452,17 @@ function GateVfx:step(dt: number)
 	cfs[i + 1] = face
 	cfs[i + 2] = face
 	cfs[i + 3] = face
-	cfs[i + 4] = C * CFrame.Angles(0, 0, t * 1.1 * spin)
+	cfs[i + 4] = C * CFrame.Angles(0, 0, phase * 1.1)
 	self.halo.Size = Vector3.new(0.02, R * 2.7 * s * pulse, R * 2.7 * s * pulse)
 	self.backHalo.Size = Vector3.new(0.05, R * 2.05 * s, R * 2.05 * s)
 	self.eye.Size = Vector3.new(0.3, R * 0.5 * s * (1 - self.surgeAmt * 0.2), R * 0.5 * s * (1 - self.surgeAmt * 0.2))
+	if self.drawSize~=s then
+	self.drawSize=s
 	for k, sg in self.segs do
 		local sz = sg.size
 		sg.part.Size = Vector3.new(sz.X * s, sz.Y * math.min(1, s * 1.2), sz.Z)
 		local _ = k
+	end
 	end
 	-- (a Gate in a ViewportFrame's WorldModel moves in that world)
 	local world = self.world or self.model:FindFirstAncestorWhichIsA("WorldRoot") or Workspace

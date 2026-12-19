@@ -950,16 +950,29 @@ function HunterLive.start(opts: any?)
 		if d.transit and HunterLive.walking then
     local old=gui:FindFirstChild("CityLine")
     if old then old:Destroy() end
-    local frame=make("ScrollingFrame",{Name="CityLine",BackgroundColor3=C.panel,Size=UDim2.fromScale(.8,.68),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),ZIndex=91,ScrollBarThickness=4,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y},gui)
-    make("UISizeConstraint",{MaxSize=Vector2.new(318,310)},frame)
+    local panel=make("Frame",{Name="CityLine",Size=UDim2.fromScale(.88,.75),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),BackgroundColor3=C.panel,ZIndex=91},gui)
+    make("UISizeConstraint",{MaxSize=Vector2.new(410,476)},panel)
+    make("UICorner",{CornerRadius=UDim.new(0,14)},panel)
+    make("TextLabel",{Text="CITY LINE    /    "..string.upper(d.transit),TextSize=14,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Position=UDim2.fromOffset(17,0),Size=UDim2.new(1,-80,0,50),ZIndex=92},panel)
+    local close=make("TextButton",{Text="Close ×",TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,BackgroundTransparency=1,Position=UDim2.new(1,-76,0,0),Size=UDim2.fromOffset(74,50),ZIndex=93},panel)
+    close.Activated:Connect(function() panel:Destroy() end)
+    local frame=make("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,-22,1,-62),Position=UDim2.fromOffset(12,50),ZIndex=92,ScrollBarThickness=4,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y},panel)
     make("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},frame)
-    for i,name in {"Close","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+    local descriptions={Jeju="Ferry  ·  Crater trail and lava tube",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    for i,name in {"Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
      local destination=if i>8 then "Seoul   /   "..name else name
-     local btn=make("TextButton",{Size=UDim2.new(1,-6,0,48),Text=if i==1 then "CITY LINE    /    Close ×" else "→   "..destination,Font=Enum.Font.GothamBold,TextSize=16,TextColor3=C.accentHi,BackgroundColor3=Color3.fromRGB(32,48,68),LayoutOrder=i,ZIndex=92},frame)
+     local tint=if i==1 then Color3.fromRGB(105,234,203) elseif i>8 then Color3.fromRGB(247,195,118) else C.accentHi
+     local btn=make("TextButton",{Size=UDim2.new(1,-7,0,if i>8 then 44 else 57),Text="",BackgroundColor3=if i==1 then Color3.fromRGB(20,66,69) else Color3.fromRGB(32,48,68),LayoutOrder=i,ZIndex=93},frame)
+     make("UICorner",{CornerRadius=UDim.new(0,8)},btn)
+     make("Frame",{Position=UDim2.fromOffset(9,10),Size=UDim2.new(0,3,1,-20),BorderSizePixel=0,BackgroundColor3=tint,ZIndex=94},btn)
+     make("TextLabel",{Size=UDim2.new(1,-24,0,22),Position=UDim2.fromOffset(22,if i>8 then 11 else 6),Text=destination,Font=Enum.Font.GothamBold,TextSize=16,TextColor3=tint,TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,ZIndex=94},btn)
+     if descriptions[name] then
+      make("TextLabel",{Size=UDim2.new(1,-27,0,19),Position=UDim2.fromOffset(22,29),Text=descriptions[name],Font=Enum.Font.Gotham,TextSize=12,TextTruncate=Enum.TextTruncate.AtEnd,TextColor3=Color3.fromRGB(198,218,230),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,ZIndex=94},btn)
+     end
      btn.Activated:Connect(function()
-      frame:Destroy()
-      if i>1 then
+      panel:Destroy()
+      if HunterLive.walking then
        local res=call("hwTrain",{to=name})
        if res and res.ok and HunterLive.route then HunterLive.route(nil) end
        toast(if res and res.ok then "Welcome to "..name else (res and res.error or "Try again."),C.accentHi)
@@ -2974,9 +2987,11 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-                    local region=if hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if region and not dungeon then
-                        hud:setNearby({title=region,kind="SKY RUN",canRespond=false,text="Follow the 10 lit steps. Take City Line to Seoul for gates."})
+                    local region=if math.abs(hrp.Position.X+4200)<700 and math.abs(hrp.Position.Z-4200)<700 then "Jeju" elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if region=="Jeju" and not dungeon then
+                        hud:setNearby({title="Jeju Island",kind="EXPLORE",canRespond=false,text="Open Map to mark a trail. Return by ferry at Station."})
+                    elseif region and not dungeon then
+                        hud:setNearby({title=region,kind="SKY RUN",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
                     elseif best then
 						local letter = ({ "E", "D", "C", "B", "A", "S" })[best.rank] or "?"
 						hud:setNearby({
@@ -3227,6 +3242,51 @@ function HunterLive.start(opts: any?)
         places[target]=v3(closest.pos)
         toast("Route set. Approach the gate and hold E to choose your party.",C.good)
    end
+   dockButton("START HERE",-3,Color3.fromRGB(121,241,198),function()
+    local prev=gui:FindFirstChild("FirstSteps")
+    if prev then prev:Destroy() return end
+    local res=call("hwPlaces",{})
+    if not res or not res.ok or not res.places then toast("Open this guide when you are outside.") return end
+    local frame=make("Frame",{Name="FirstSteps",BackgroundColor3=Color3.fromRGB(15,27,43),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.92,.78),ZIndex=95},gui)
+    make("UISizeConstraint",{MaxSize=Vector2.new(410,430)},frame)
+    make("UICorner",{CornerRadius=UDim.new(0,14)},frame)
+    local function word(holder,txt,x,y,h,sz,color)
+     return make("TextLabel",{Text=txt,Font=Enum.Font.GothamMedium,TextColor3=color,TextSize=sz,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,Position=UDim2.fromOffset(x,y),Size=UDim2.new(1,-x-15,0,h),BackgroundTransparency=1,ZIndex=98},holder)
+    end
+    word(frame,"What shall we do?",16,5,40,17,Color3.fromRGB(235,248,255))
+    local close=make("TextButton",{Text="Close ×",Size=UDim2.fromOffset(74,44),Position=UDim2.new(1,-80,0,2),BackgroundTransparency=1,TextSize=14,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,ZIndex=99},frame)
+    close.Activated:Connect(function() frame:Destroy() end)
+    local list=make("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,Position=UDim2.fromOffset(12,52),Size=UDim2.new(1,-24,1,-66),AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ZIndex=96},frame)
+    make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,7)},list)
+    local options=if res.city=="Jeju" then {
+     {"Village","Start by the sea","Find the tiled houses above the ferry."},
+     {"Orchard","Find the orange trees","Look for a stone wall and ripe fruit."},
+     {"Lava tube","Walk through a cave","Enter from the south. Look for glowing rock."},
+     {"Crater","Climb the mountain","Follow the gold markers up to the lake."},
+     {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
+    } elseif res.city then {
+     {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
+     {"Course","Try the sky run","Jump on the lit steps in order. Reach all 10 to finish."},
+     {"Forge","Find the forge","Look for the little workshop by the road."}
+    } else {
+     {"Plaza","Take a first walk","Tap here. Follow the arrow until it says Arrived."},
+     {"Forge","Find the forge","Head to the workshop to see what you can make."},
+     {"Association","Learn about Hunters","Gates lead to monster fights. Start with E rank when you are ready."},
+     {"Market","Explore Market Street","Visit the lanterns and find the stalls."}
+    }
+    table.insert(options,{"Station","Travel somewhere new","Use the station prompt. Pick Jeju for a quiet island walk."})
+    for i,row in options do
+     if not res.places[row[1]] then continue end
+     local b=make("TextButton",{LayoutOrder=i,Text="",Size=UDim2.new(1,-8,0,90),BackgroundColor3=Color3.fromRGB(30,50,70),ZIndex=97},list)
+     make("UICorner",{CornerRadius=UDim.new(0,9)},b)
+     word(b,row[2].."   →",13,6,24,15,Color3.fromRGB(117,238,204))
+     word(b,row[3],13,28,56,13,Color3.fromRGB(218,229,242))
+     b.Activated:Connect(function()
+      places,target=res.places,row[1]
+      frame:Destroy()
+     end)
+    end
+   end)
    dockButton("MAP",0,C.accentHi,function()
     local bag=gui:FindFirstChild("CityBag")
     if bag then bag:Destroy() end
@@ -3235,7 +3295,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city then {"Station","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Lookout","Crater"} elseif res.city then {"Station","Landmark","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
@@ -3297,6 +3357,8 @@ function HunterLive.start(opts: any?)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
     if map and not dock.Visible then map:Destroy() end
+    local guide=gui:FindFirstChild("FirstSteps")
+    if guide and not dock.Visible then guide:Destroy() end
    end)
    local run
    run=dockButton("RUN  /  "..Binds.label("sprint"),1,C.accentHi,function()

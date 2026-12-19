@@ -100,7 +100,9 @@ end
 -- the city's beds where you stand: district id (nil: the streets), clock (0-24), night,
 -- weather ("clear", "rain", "fog"), afterRain (the rain stopped a moment ago)
 function AmbientSfx.cityBeds(district: string?, clock: number?, night: boolean?, weather: string?, afterRain: boolean?): { any }
-	local d = DISTRICT[district or ""] or DISTRICT.streets
+	local zones: {[string]: string} = {Busan="harbor",Tokyo="market",["New York"]="downtown",Reykjavik="river",
+		Dubai="market",Singapore="newtown",Taipei="park",Jeju="harbor"}
+	local d = DISTRICT[zones[district or ""] or district or ""] or DISTRICT.streets
 	local c = tonumber(clock) or 12
 	local out = {}
 	local seen = {}
@@ -311,7 +313,7 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 			local folder = ReplicatedStorage:FindFirstChild("BitLevelingCity")
 			if folder then
 				local extent = tonumber(folder:GetAttribute("Extent")) or 2600
-				if pos.Y > -300 and math.abs(pos.X) < extent / 2 + 80 and math.abs(pos.Z) < extent / 2 + 80 then
+				if pos.Y > -300 then
 					if districts == nil and CityHud then
 						local okD, ds = pcall(CityHud.read, folder)
 						districts = if okD then ds else {}
@@ -322,7 +324,18 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 						rainStopped = os.clock()
 					end
 					lastWeather = weather
-					list = AmbientSfx.cityBeds(d and d.id, tonumber(folder:GetAttribute("Clock")), folder:GetAttribute("Night") == true, weather, os.clock() - rainStopped < AmbientSfx.AFTER_RAIN)
+					local zone=d and d.id
+					if zone=="Jeju" then
+						local p=pos-d.center
+						if math.abs(p.X+376)<26 and p.Z >= -120 and p.Z <= 241 and p.Y < 47 then
+							list={{"amb.cave",.94},{"amb.drips",.78},{"amb.wind",.2}}
+						elseif p.Y > 122 then
+							list={{"amb.wind.cold",.68},{"amb.water.lap",.39},{"amb.wind",.29}}
+						elseif p.Z<350 and p.Magnitude<490 then zone="park" end
+					end
+					if #list==0 and (d or (math.abs(pos.X)<extent/2+80 and math.abs(pos.Z)<extent/2+80)) then
+						list = AmbientSfx.cityBeds(zone, tonumber(folder:GetAttribute("Clock")), folder:GetAttribute("Night") == true, weather, os.clock() - rainStopped < AmbientSfx.AFTER_RAIN)
+					end
 				end
 			end
 		end

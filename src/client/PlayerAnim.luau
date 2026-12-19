@@ -893,7 +893,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			emit("land", model, ev[2], ev[3])
 		elseif ev[1] == "jump" then
 			emit("jump", model)
-		elseif ev[1] == "step" and t.sprinting and L.external < 0.5 then
+		elseif ev[1] == "step" and s.grounded and t.sprinting and L.external < 0.5 then
 			emit("footfall", model, ev[2])
 		end
 	end
@@ -908,7 +908,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		-- forward swing less the left's is rh + lh)
 		local stride = rh + lh
 		t.stepAt += dt
-		if t.sprinting and (stride > 0) ~= (t.stride > 0) and math.abs(stride - t.stride) > 4 and t.stepAt > 0.14 then
+		if s.grounded and t.sprinting and (stride > 0) ~= (t.stride > 0) and math.abs(stride - t.stride) > 4 and t.stepAt > 0.14 then
 			t.stepAt = 0
 			emit("footfall", model, if stride > 0 then "Left" else "Right")
 		end

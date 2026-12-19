@@ -2061,6 +2061,31 @@ end
 -- A GATE BOSS WALKS IN. The party comes out of the Gate into its chamber; the boss makes its
 -- entrance as its scene says (it strides out of the dark, drops from above, rises through its
 -- rune ring, or wakes); a roar, its name; then the party squares up, seen from behind them.
+-- Brief backlit fan. It lives on the film clock so skip and slow motion also
+-- own the geometry. The front hemisphere stays open for the face and name.
+local function corona(film: any, at: Vector3, tall: number, hue: Color3, red: boolean)
+	if film.reduced then return end
+	local rays={}
+	local n=if red then 15 else 11
+	local radius=math.clamp(tall*.68,3.8,14)
+	for i=1,n do
+		rays[i]=mk(film.folder,{name="CrownRay",size=V3(.1,.1,.1),color=if i%3==0 then WHITE else hue,
+			material=M.Neon,transparency=1})
+	end
+	film:anim(rays,.74,function(k: number)
+		local spread=1-(1-k)^3
+		local origin=at+V3(0,0,-radius*.54)
+		for i,p in rays do
+			local a=(i-(n+1)*.5)/(n-1)*math.pi*(.48+.65*spread)
+			local d=V3(math.sin(a),math.cos(a),-.18).Unit
+			local len=radius*(if i%2==0 then .34 else .62)*math.sin(math.pi*k)^.65
+			local mid=origin+d*(radius*(.29+spread*.96)-len*.5)
+			p.CFrame=CFrame.lookAt(mid,mid+d)
+			p.Size=V3(.065+.09*(1-k),.08,math.max(.02,len))
+			p.Transparency=.18+.82*k*k
+		end
+	end)
+end
 function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): boolean
 	opts = opts or {}
 	if type(boss) ~= "table" or not FightCine.enabled(ctx) then
@@ -2129,9 +2154,10 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 				cfx("dust", spot, 3, 10)
 			end)
 			local d = fit(tall * 1.35, 48, 0.8)
-			film:shot(t1, t1 + dur, function(_k: number)
+			film:shot(t1, t1 + dur, function(k: number)
 				local at = b:chest()
-				return look(orbit(spot, 28, d, 1.5), V3(at.X, math.max(at.Y, tall * 0.45), at.Z), math.rad(4))
+				local travel = if film.reduced then 0 else k
+				return look(orbit(spot, 28-9*travel, d*(1+.085*travel), 1.5+travel*.65), V3(at.X, math.max(at.Y, tall * 0.45), at.Z), math.rad(4*(1-travel)))
 			end, { 52, 46 }, "inOut")
 		elseif entrance == "rise" then
 			film:at(t1, function()
@@ -2178,8 +2204,18 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		end
 		-- the roar, its name
 		local t2 = t1 + dur
+		-- Anticipation, release and falling dust on separate beats.
+		film:at(t2-.29,function()
+			if film.reduced then return end
+			Fx.ring(film,spot,rl,math.min(11,tall*.78),1.6,.29,.12)
+			sfx("transition",{volume=.24,pitch=.72})
+		end)
+		film:at(t2+.21,function()
+			if not film.reduced then Fx.dust(film,spot,7,math.min(4,tall*.18)) end
+		end)
 		film:at(t2, function()
 			b:pose("roar")
+			corona(film,b:headPos(),tall,rl,red)
 			b:voice("roar")
 			Fx.shock(film, b:headPos(), rl, 1, math.max(4, tall * 0.3), 0.6)
 			Fx.ring(film, spot, rl, 3, 26, 1.0, 0.18)
@@ -2196,7 +2232,7 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		local dHead = fit(tall * 0.8, 40, 0.85)
 		film:shot(t2, t2 + 1.5, function(k: number)
 			local head = b:headPos()
-			local a = math.rad(lerp(-22, 6, k))
+			local a = math.rad(if film.reduced then -8 else lerp(-22, 6, k))
 			return look(head + V3(math.sin(a) * dHead, -tall * 0.12, math.cos(a) * dHead), head - V3(0, tall * 0.08, 0))
 		end, { 40, 44 }, "out")
 		-- the party squares up: seen from behind them, the boss beyond
