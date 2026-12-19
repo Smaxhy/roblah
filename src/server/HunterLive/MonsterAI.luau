@@ -1130,7 +1130,20 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 	end
 	local beh = def.beh
-	local away = flat(root.CFrame.Position - pos)
+    local lead=Vector3.zero
+    if m.dungeon then
+        local dt=now-(m.trackAt or now)
+        if m.trackTarget==target and dt>.015 and dt<.6 then
+            local v=flat(pos-m.trackPos)/dt
+            if v.Magnitude<48 then
+                m.trackVelocity=(m.trackVelocity or Vector3.zero):Lerp(v,1-math.exp(-dt*6))
+                lead=m.trackVelocity*math.clamp((dist-def.reach)*.012,0,.26)
+                if lead.Magnitude>6 then lead=lead.Unit*6 end
+            else m.trackVelocity=nil end
+        else m.trackVelocity=nil end
+        m.trackTarget,m.trackAt,m.trackPos=target,now,pos
+    end
+    local away = flat(root.CFrame.Position - pos)
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
 	-- the ones that keep their distance: back off, close in, or hold and shoot
 	if KEEP_AWAY[beh] then
@@ -1141,7 +1154,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		if dist < band * (if kite then 0.6 else 0.45) then
 			go(root.CFrame.Position + away * (if kite then 20 else 14))
 		elseif dist > band then
-			go(pos + away * band * 0.8)
+			go(pos + lead + away * band * 0.8)
 		else
 			-- (drifting sideways around you while it holds the range)
 			local side = Vector3.new(-away.Z, 0, away.X) * (if m.flank > 0 then 1 else -1)
@@ -1163,12 +1176,12 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		return
 	end
 	-- the rest close in; near the target, a pack spreads around it
-	local goal = pos
+	local goal = pos+lead
 	if dist < 30 and dist > def.reach * 0.6 then
 		-- (a Gate's pack from C up spreads further round, at A and S all the way round)
 		local a = m.flank * (1 + (if tac then tac.flank or 0 else 0) * 1.4)
 		local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
-		goal = pos + dir * def.reach * 0.81
+		goal = pos + lead + dir * def.reach * 0.81
 	end
 	-- (a leader lets its pack go in first, while it still has one)
 	if beh == "leader" and dist < 16 and dist > def.reach and m.hum.Health > m.hum.MaxHealth * 0.6 and #ctx.allies(m, 25) >= 2 and math.floor(now) % 6 < 2 then
@@ -1188,8 +1201,19 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			m.flanking = nil
 		end
 	end
-	go(goal)
-	if dist < def.reach and now > m.cool then
+    if m.dungeon and dist>def.reach+4 then
+        local here=root.CFrame.Position
+        if now>=(m.probeAt or 0) then
+            if m.probe and flat(here-m.probe).Magnitude<1.1 then
+                m.escapeUntil=now+.48
+                m.escapeSign=-(m.escapeSign or (if m.flank>0 then 1 else -1))
+            end
+            m.probe,m.probeAt=here,now+.85
+        end
+        if (m.escapeUntil or 0)>now then goal=here+Vector3.new(-away.Z,0,away.X)*10*m.escapeSign-away*2 end
+    end
+    go(goal)
+    if dist < def.reach and now > m.cool then
 		if T.hitAndRun[def.beh] then
 			m.dartUntil = now + def.cd * 0.7 + 0.5
 		end

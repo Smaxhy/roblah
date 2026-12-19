@@ -170,7 +170,7 @@ local function marker(key: string, id: number, at: Vector3, color: Color3, text:
 		Transparency = 1, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(at + Vector3.new(0, 26, 0)),
 	}, st.world)
 	pin:SetAttribute("EventMarker", id)
-	local bb = make("BillboardGui", { Name = "Tag", AlwaysOnTop = true, MaxDistance = 5000, Size = UDim2.fromOffset(220, 46), LightInfluence = 0, Adornee = pin }, pin)
+	local bb = make("BillboardGui", { Name = "Tag", AlwaysOnTop = false, MaxDistance = 165, Size = UDim2.fromOffset(220, 46), LightInfluence = 0, Adornee = pin }, pin)
 	local name = label({ Name = "Name", Text = text, FontFace = F.display, TextSize = 16, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 }, bb)
 	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Position = UDim2.fromOffset(0, 20) }, bb)
 	local _ = name

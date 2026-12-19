@@ -437,12 +437,15 @@ end
 
 local function signText(parentPart: BasePart, face: Enum.NormalId, text: string, color: Color3, bg: Color3?, canvas: Vector2?)
 	local gui = Instance.new("SurfaceGui")
+    gui.MaxDistance=if parentPart.Name=="Arcade" then 72 else 155
+    gui.AlwaysOnTop=false
+    gui.LightInfluence=.24
 	gui.Face = face
 	gui.CanvasSize = canvas or Vector2.new(600, 140)
-	gui.LightInfluence = 0
 	gui.Parent = parentPart
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
+	label.Position=UDim2.fromScale(.055,.09)
+    label.Size = UDim2.fromScale(.89,.82)
 	label.BackgroundColor3 = bg or Color3.fromRGB(10, 14, 22)
 	label.BackgroundTransparency = if bg then 0 else 1
 	label.Text = text
@@ -832,21 +835,6 @@ local function crane(at: Vector3, height: number, jib: number, out: Vector3, par
 	return m
 end
 
--- a signpost: a district's name, at its edge (each face says where you're walking into)
-local function signpost(at: Vector3, facing: string, front: string, back: string, color: Color3, parent: Instance)
-	local m = model(uid("Signpost"), parent)
-	part({ Name = "Post", Size = V(0.8, 15, 0.8), Position = at + V(0, 8.1, 0), Color = DARK, Material = METAL }, m)
-	local F = FACES[facing]
-	local ns = facing == "n" or facing == "s"
-	local plate = role(deco({ Name = "DistrictSign", Size = if ns then V(16, 4.4, 0.4) else V(0.4, 4.4, 16), Position = at + V(0, 17.4, 0) + F.dir * 0.6, Color = Color3.fromRGB(16, 20, 30) }, m), "sign_frame", F.turn)
-	-- (Front is -Z; the face looking out along `facing`, and the one behind it)
-	local faceOut = ({ n = Enum.NormalId.Front, s = Enum.NormalId.Back, e = Enum.NormalId.Right, w = Enum.NormalId.Left })[facing]
-	local faceIn = ({ n = Enum.NormalId.Back, s = Enum.NormalId.Front, e = Enum.NormalId.Left, w = Enum.NormalId.Right })[facing]
-	signText(plate, faceOut, front, color)
-	signText(plate, faceIn, back, Color3.fromRGB(230, 236, 250))
-	return m
-end
-
 local VENDING = { Color3.fromRGB(200, 40, 46), Color3.fromRGB(40, 110, 200), Color3.fromRGB(230, 230, 226), Color3.fromRGB(240, 150, 30) }
 
 -- ── the blocks ─────────────────────────────────────────────────────────────────
@@ -888,8 +876,7 @@ function BUILD.office(m, center, c)
 end
 
 function BUILD.shops(m, center, c)
-    -- Hanging blade signs along the pedestrian cut through each retail block.
-    local names={"NORTH   /   RAIL","STUDIO 09","MANA   LAB","NIGHT MARKET","CAFE   24","ARC   HOTEL"}
+    -- Coloured lintels mark the pedestrian cut.
     local colors={Color3.fromRGB(105,208,190),Color3.fromRGB(235,162,94),Color3.fromRGB(160,172,221)}
     local ink=Color3.fromRGB(26,35,51)
     for k=-1,1,2 do
@@ -899,10 +886,7 @@ function BUILD.shops(m, center, c)
             deco({Name="ArcadeColumn",Size=V(.45,15,.55),Position=center+V(side*5,8,z),Color=ink},m)
         end
         local plate=deco({Name="Arcade",Size=V(11,3,.6),Position=center+V(0,15,z),Color=ink},m)
-        local name=names[(c.i*5+c.j+k)%#names+1]
-        for _,face in {Enum.NormalId.Front,Enum.NormalId.Back} do
-            signText(plate,face,name,tone,ink,Vector2.new(420,115))
-        end
+        plate.Color=tone
         deco({Name="Underlight",Size=V(10,.18,.72),Position=center+V(0,13.4,z),Color=tone},m)
     end
 	fourUp(m, center, c, { lo = 24, hi = 48, glass = 0.08, look = function()
@@ -1026,8 +1010,7 @@ function BUILD.apartments(m, center, c, tall: boolean?)
 		local h = heights(lo, hi)
 		local at = center + V(0, 0, side * 24)
 		local _, mass = building(m, at, 84, 28, h, { look = "apartment", front = if side < 0 then "n" else "s", hide = { e = true, w = true }, color = ({Color3.fromRGB(200,218,224),Color3.fromRGB(213,176,154),Color3.fromRGB(177,196,178),Color3.fromRGB(221,211,184)})[1+(c.i*7+c.j*3+side)%4] })
-		local plate = role(deco({ Name = "BlockNumber", Size = V(0.4, 9, 14), Position = at + V(42 + 1.2, h - 8, 0), Color = Color3.fromRGB(230, 230, 226) }, mass.Parent), "sign_frame", -90)
-		signText(plate, Enum.NormalId.Right, tostring(100 + (c.i * 7 + c.j * 3) % 40 * 2 + (if side < 0 then 1 else 2)), Color3.fromRGB(40, 60, 110), nil, Vector2.new(240, 160))
+
 	end
 	-- the courtyard between: trees and benches
 	for _, x in { -30, 30 } do
@@ -2231,39 +2214,7 @@ function Map.build(parent: Instance): Model
 			streetLamp(V(line(k) + ROAD / 2 + 4, 0.6, z), math.pi / 2, m)
 		end
 	end
-	-- signposts: each district's name at its edges
-	do
-		local m = model("Signposts", folder)
-		for _, d in Map.DISTRICTS do
-			for _, side in { "n", "s", "e", "w" } do
-				local i, j
-				local mi, mj = math.floor((d.i0 + d.i1) / 2), math.floor((d.j0 + d.j1) / 2)
-				if side == "n" then
-					i, j = mi, d.j0
-				elseif side == "s" then
-					i, j = mi, d.j1
-				elseif side == "e" then
-					i, j = d.i1, mj
-				else
-					i, j = d.i0, mj
-				end
-				local F = FACES[side]
-				local ni, nj = i + (if side == "e" then 1 elseif side == "w" then -1 else 0), j + (if side == "s" then 1 elseif side == "n" then -1 else 0)
-				local other = CELL_DISTRICT[key(ni, nj)]
-				if other and other ~= d then
-					local bc = Map.blockCenter(i, j)
-					local ns = side == "n" or side == "s"
-					-- (between the walking line and the kerb)
-					local at = bc + F.dir * (BLOCK / 2 - 1.2) + (if ns then V(-22, 0.6, 0) else V(0, 0.6, -22))
-					if d.id == "river" then
-						at = V(bc.X - 30, 0.6, if side == "n" then R.z0 + 1.5 else R.z1 - 1.5)
-					end
-					signpost(at, side, string.upper(d.name), "TO " .. string.upper(other.name), d.color, m)
-				end
-			end
-		end
-	end
-
+	-- CityHud identifies districts on entry. Keep the crossings clear.
 	-- the street sites: a few signalled crossings in every district
 	do
 		local per = {}

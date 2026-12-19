@@ -177,7 +177,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.padding(10, 12, 10, 12).Parent = info
 		Kit.list(6).Parent = info
 		Kit.text({ Text = string.format("Your title: <b>%s</b> · pay %s a year · joined in Gate Year %s", tostring(g.title or g.rankName), Format.money(g.salary or 0), tostring(g.joined or "?")), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = info })
-		Kit.text({ Text = if g.strike then "On the strike list: your guild's Gates alert you with access." else "Not on the strike list yet: reach Strike Team, or earn favour (ask for a place on it).", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
+		Kit.text({ Text = if g.strike then "You are on the raid team. Check Alerts for Gates your guild can enter." else "Want to raid? Reach Strike Team rank, or earn favour and ask for a spot.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
 		for i, b in { { "FAVOUR", g.favour or 0, color }, { "LOYALTY", g.loyalty or 0, Color3.fromRGB(122, 214, 150) } } do
 			local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 + i, Parent = info })
 			Kit.caps({ Text = b[1], Size = UDim2.new(0, 70, 1, 0), TextSize = 11, Parent = line })
@@ -410,7 +410,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				showDirectory()
 			end)
 		end
-		local cols = if narrow then 3 else 6
+		local cols = if narrow then 2 else 5
 		-- (the modal's width: 94% of the screen, at most 980, less its padding and scroll bar)
 		local guiW = 1280
 		pcall(function()
@@ -420,7 +420,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 		local W = math.min(guiW * 0.94, 980) - 48
 		local cellW = math.floor((W - (cols - 1) * 8) / cols)
-		local cellH = if narrow then 114 else 124
+		local cellH = if narrow then 124 else 134
 		local order = 10
 		local shown = 0
 		for _, t in TIERS do
@@ -545,6 +545,39 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		if (g.sRanks or 0) > 0 then
 			new("TextLabel", { Name = "SRanks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = if g.sRanks == 1 then "ONE OF THE FEW GUILDS WITH AN S-RANK HUNTER" else string.format("%d S-RANK HUNTERS ON ITS BOOKS", g.sRanks), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = Color3.fromRGB(255, 206, 110), LayoutOrder = 4, Parent = hw })
 		end
+		-- Put the decision before the history on small screens.
+		section(if g.mine then "Your team" elseif g.canApply then "Ready to apply" else "How to join",po())
+		note("Entry rule  ·  "..tostring(if g.entry and g.entry~="" then g.entry else "Hunter licence").."\n"..(if g.test=="interview" then "Interview  ·  Answer questions from the team." else "Test Gate  ·  Complete the team's challenge."),po())
+		-- getting in
+		local buttons = GuildUi.buttonRow(body, po())
+		if g.mine then
+			GuildUi.pill(buttons, "Your guild", color, 1)
+		elseif g.canApply then
+			local sending=false
+			GuildUi.button(buttons, "Apply", "primary", 1, function()
+				task.spawn(function()
+					if sending then return end
+                    sending=true
+                    local ok,res=pcall(call,"gdApply",{id=g.id})
+                    sending=false
+                    if not ok or not res then
+                        if opts.toast then opts.toast("Could not send your application. Try again.") end
+                        return
+                    end
+					if res then
+						apply(res)
+						-- the test or interview card is up: the sheet steps aside for it
+						if res.life and res.life.pending then
+							GuildSheet.close()
+							return
+						end
+						if open==frame and paged==id then showPage(id) end
+					end
+				end)
+			end)
+		elseif g.why then
+			Kit.text({ Name = "Why", Text = g.why, FontFace = F.uiMedium, TextSize = 12, TextColor3 = GuildUi.AMBER, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 1, Parent = buttons })
+		end
 		-- its master (their figure) and officers, beside its reputation
 		section("Who runs it", po())
 		local leaders = new("Frame", { Name = "Leaders", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = po(), Parent = body })
@@ -618,29 +651,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.text({ Text = "Headquarters: " .. tostring(st.hq), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = story })
 		end
 		Kit.text({ Text = "Good at: " .. table.concat(g.specialty or {}, ", "), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = story })
-		Kit.text({ Text = string.format("Takes %s · by %s", if g.entry ~= "" then g.entry else "anyone licensed", if g.test == "interview" then "an interview" else "a test Gate"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = 4, Parent = story })
-		-- getting in
-		local buttons = GuildUi.buttonRow(body, po())
-		if g.mine then
-			GuildUi.pill(buttons, "Your guild", color, 1)
-		elseif g.canApply then
-			GuildUi.button(buttons, "Apply", "primary", 1, function()
-				task.spawn(function()
-					local res = call("gdApply", { id = g.id })
-					if res then
-						apply(res)
-						-- the test or interview card is up: the sheet steps aside for it
-						if res.life and res.life.pending then
-							GuildSheet.close()
-							return
-						end
-						showPage(id)
-					end
-				end)
-			end)
-		elseif g.why then
-			Kit.text({ Name = "Why", Text = g.why, FontFace = F.uiMedium, TextSize = 12, TextColor3 = GuildUi.AMBER, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 1, Parent = buttons })
-		end
 		pcall(function()
 			body.CanvasPosition = Vector2.new()
 		end)

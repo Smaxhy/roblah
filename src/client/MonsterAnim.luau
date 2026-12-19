@@ -279,7 +279,50 @@ local function layer(pose: { [string]: CFrame }, name: string, cf: CFrame)
 	pose[name] = (pose[name] or IDENT) * cf
 end
 
+-- Fit the silhouette to the animated part. These decorations stay local and stream
+-- out with their wearer. No hitboxes, extra animation tracks or per-frame CFrames.
+local function crestFor(r,style)
+    local joint=r.joints.Head or r.joints.Torso or r.joints.Body
+    local host=joint and joint.Part1
+    if not host or host:FindFirstChild("RaidCrest") then return end
+    local size=host.Size
+    local unit=math.clamp(math.min(size.X,size.Y*1.5),.55,6)
+    local dark=Color3.fromRGB(39,32,52)
+    local light=if style=="thorn" then Color3.fromRGB(168,235,150) elseif style=="cinder" then Color3.fromRGB(255,126,74) else Color3.fromRGB(162,173,255)
+    local function plate(cf,scale,color,glow)
+        local p=Instance.new(if glow then "Part" else "WedgePart")
+        p.Name="RaidCrest"
+        p.Massless=true
+        p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=false,false,false,false
+        p.Material=if glow then Enum.Material.Neon elseif style=="thorn" then Enum.Material.Wood else Enum.Material.Metal
+        p.Color=color
+        p.Size=scale*unit
+        p.CFrame=host.CFrame*cf
+        local weld=Instance.new("WeldConstraint")
+        weld.Part0,weld.Part1=host,p
+        weld.Parent=p
+        p.Parent=host
+    end
+    for _,side in {-1,1} do
+        local base=CFrame.new(side*size.X*.33,size.Y*.39,0)
+        if style=="thorn" then
+            local tine=base*rz(-side*.47)
+            plate(tine*CFrame.new(0,unit*.3,0),Vector3.new(.15,.94,.26),Color3.fromRGB(98,77,55),false)
+            plate(tine*CFrame.new(-side*unit*.09,unit*.4,0)*rz(side*.9),Vector3.new(.11,.5,.15),dark,false)
+            plate(tine*CFrame.new(0,unit*.66,unit*.07),Vector3.new(.09,.17,.1),light,true)
+        else
+            local blade=base*rz(-side*(if style=="cinder" then .82 else .24))*rx(.24)
+            plate(blade*CFrame.new(0,unit*.18,0),Vector3.new(.26,.78,.56),dark,false)
+            plate(blade*CFrame.new(0,unit*.19,.282*unit),Vector3.new(.12,.58,.04),light,true)
+        end
+    end
+end
 local function animate(r: any, dt: number, t: number)
+    if not r.crest and t>=(r.checkCrest or 0) then
+        r.checkCrest=t+1
+        local style=r.model:GetAttribute("RaidCrest")
+        if style then r.crest=true crestFor(r,style) end
+    end
 	readState(r, t)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
@@ -689,7 +732,35 @@ local function animate(r: any, dt: number, t: number)
 		pose = { Lid = IDENT }
 	end
 
-	-- ── a boss's own look (Hunter/BossLooks): what goes round it turns, its own wings beat ──
+    if r.model:GetAttribute("Boss") then
+        local impact=r.model:GetAttribute("BossImpact")
+        if impact then
+            local age=Workspace:GetServerTimeNow()-impact
+            local duration=math.max(.1,r.model:GetAttribute("BossWind") or 1)
+            if age>=-duration and age<.68 then
+                local move=r.model:GetAttribute("BossMotion")
+                local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))
+                local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)
+                local twist=move=="talons" or move=="sweep" or move=="spin"
+                local cast=move=="prism" or move=="light" or move=="eclipse" or move=="summon"
+                local torque=if twist then -.78*load+1.04*hit else .13*load-.19*hit
+                local dip=if cast then .13*load-.05*hit else -.23*load+.1*hit
+                layer(pose,"Body",pos(0,dip*s,-hit*.23*s)*ry(torque*.55)*rx(.13*load-.22*hit))
+                layer(pose,"Torso",ry(torque*.6)*rx(.18*load-.32*hit))
+                layer(pose,"Head",ry(-torque*.72)*rx(.28*load-.24*hit))
+                layer(pose,"Jaw",rx(.68*hit))
+                layer(pose,"Neck",rx(.19*load-.26*hit))
+                for _,side in {-1,1} do
+                    local k=if side==1 then "R" else "L"
+                    local lift=if twist then (if side==1 then 1.6*load else .94*hit) elseif cast then 1.3*load+hit else 2.15*load-.52*hit
+                    layer(pose,"Arm"..k,rx(lift)*rz(side*(if cast then 1.02*load-.23*hit else .31*load)))
+                    layer(pose,"Leg"..k,rx(side*(.29*load-.24*hit)))
+                    layer(pose,"Wing"..k,rz(side*(.52*load-.36*hit)))
+                end
+            end
+        end
+    end
+    -- ── a boss's own look (Hunter/BossLooks): what goes round it turns, its own wings beat ──
 	if r.look then
 		for k = 1, 8 do
 			if j["Spin" .. k] then

@@ -149,12 +149,20 @@ function ClothPhysics.step(sim: any, dt: number, t: number, env: any?)
 		end
 		local rest, pos, prev, lengths = ch.rest, ch.pos, ch.prev, ch.lengths
 		local n = #pos
+		-- Reset the chain on a teleport, a rail trip or a streamed-in respawn.
+		-- Carrying the old world position forward otherwise gives the cloth a huge kick.
+		if (pos[1]-cf*rest[1].Position).Magnitude>12 then
+			for i=1,n do
+				pos[i]=cf*rest[i].Position
+				prev[i]=pos[i]
+			end
+		end
 		-- the root is pinned to the part
 		pos[1] = cf * rest[1].Position
 		prev[1] = pos[1]
 		for i = 2, n do
 			local p = pos[i]
-			local v = (p - prev[i]) * ClothPhysics.DAMPING
+			local v = (p - prev[i]) * (ClothPhysics.DAMPING ^ (60*dt)) * math.clamp(dt/(ch.lastDt or dt),.5,2)
 			prev[i] = p
 			local push = ClothPhysics.GRAVITY + wind
 			if swirl > 0 and env.centre then
@@ -171,7 +179,7 @@ function ClothPhysics.step(sim: any, dt: number, t: number, env: any?)
 			local np = p + v + push * dt * dt
 			-- spring toward where it rests on the part
 			local home = cf * rest[i].Position
-			np = np:Lerp(home, ClothPhysics.STIFFNESS)
+			np = np:Lerp(home, 1-(1-ClothPhysics.STIFFNESS)^(60*dt))
 			-- keep the bone's length from the one above
 			local d = np - pos[i - 1]
 			local len = d.Magnitude
@@ -185,6 +193,7 @@ function ClothPhysics.step(sim: any, dt: number, t: number, env: any?)
 			end
 			pos[i] = np
 		end
+		ch.lastDt=dt
 		-- turn each bone so it points along the rope
 		local acc = CFrame.identity -- the turn already given to the bones above (part space)
 		for i, b in ch.bones do

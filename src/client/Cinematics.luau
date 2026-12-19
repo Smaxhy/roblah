@@ -2313,13 +2313,23 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local side = front:Cross(UP).Unit
 	local chest = foot + UP * (H * 0.6)
 	local back = math.min((R + H * 1.1 + 8), math.max(10, (S.me - foot).Magnitude * 0.9))
-	local wide = clearEye(chest, foot + front * back + side * (back * 0.22) + UP * (H * 0.3 + 2), ignore)
-	local close = clearEye(chest, wide:Lerp(chest, 0.22), ignore)
-	P.handBack = { face = c }
-	-- 1. from where you were looking, round to it
-	P:shot(math.min(0.7, len * 0.3), MOVES.dolly(S.cam.Position, wide, S.camAhead, chest), { ease = "inOut", fov = { S.camFov, 60 }, collide = false })
-	-- 2. easing in on it while the name lands
-	P:shot(len - P.length, MOVES.dolly(wide, close, chest, chest + UP * (H * 0.08)), { ease = "smooth", fov = { 60, 56 } })
+	local heading=math.atan2(front.Z,front.X)
+    local handed=if #tostring(spec.title)%2==0 then 1 else -1
+    local distance=math.max(R*1.7+3,math.min(back,H*1.28+R+3))
+    local rise=math.max(2.3,H*.22)
+    local pivot=foot+UP*(H*.44)
+    local face=foot+UP*(H*.69)
+    local a=heading-handed*.53
+    local eye=clearEye(pivot,foot+Vector3.new(math.cos(a)*distance,rise,math.sin(a)*distance),ignore)
+    if (eye-pivot).Magnitude<R+1 then cardOnly() return end
+    P.handBack={face=c}
+    local first=math.min(.7,len*.3)
+    P:shot(first,MOVES.dolly(S.cam.Position,eye,S.camAhead,pivot),{ease="inOut",fov={S.camFov,65}})
+    local radius=Vector3.new(eye.X-foot.X,0,eye.Z-foot.Z).Magnitude
+    local endR=math.max(R*1.52+2,distance*.79)
+    local height=math.max(3,H*.47)
+    P:shot((len-first)*.69,MOVES.orbit(foot,a,heading,radius,endR,eye.Y-foot.Y,height,pivot,face),{ease="smooth",fov={65,51},focus=face})
+    P:shot(len-P.length,MOVES.orbit(foot,heading,heading+handed*.12,endR,distance,height,height+.07*H,face,chest),{ease="out",fov={51,60}})
 	P:at(0, function()
 		sound("gate.surge", c, { rank = rank })
 	end)

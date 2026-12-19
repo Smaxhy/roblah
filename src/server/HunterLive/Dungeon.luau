@@ -950,19 +950,34 @@ function Dungeon.install(L: any)
 	-- one monster into a room: its home, its leash, what it steers round (MonsterAI.steer), how
 	-- its rank fights, and a walked raid's numbers (CURVE_HP, CURVE_DMG)
 	local function spawnInto(inst: any, room: any, at: Vector3, kind: string?, o: any?): any?
-		local ok, m = pcall(function()
-			return if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
+		if inst.kind=="double" and (not kind or not Monsters.DEFS[kind] or Monsters.DEFS[kind].rank~=6) then
+            local roll={"threehead_hound","dragonkin","ice_elf_rimesinger","dragonkin_knight","elder_basilisk","cinder_giant"}
+            kind=roll[1+(inst.id+room.index+(room.total or 0))%#roll]
+        end
+        local ok, m = pcall(function()
+            return if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
 		end)
 		if not ok or not m then
 			return nil
 		end
 		m.dungeon = inst.id
-		m.home = at
+        m.doubleRaid=inst.kind=="double"
+        m.home = at
 		m.leash = { center = room.layout.center, size = room.layout.size }
 		m.obstacles = room.layout.obstacles
 		m.ledge = room.layout.ledge
 		m.guard = guardHit
 		m.wave = (o and o.wave) or 1
+        if inst.raid and o and o.wave and o.wave>0 and not o.summoned then
+            local crest=if room.layout.grove then "thorn" elseif inst.kind=="double" then "obsidian" elseif inst.kind=="red" then "cinder" else nil
+            if crest then m.model:SetAttribute("RaidCrest",crest) end
+        end
+        if room.layout.grove then
+            m.def=table.clone(m.def)
+            m.def.aggro=410
+            m.baseSpeed=(m.baseSpeed or m.hum.WalkSpeed)*(if m.wave==1 then 1.19 else 1.08)
+            m.hum.WalkSpeed=m.baseSpeed
+        end
 		if o and o.summoned then
 			m.summoned = true
 		end
@@ -1048,15 +1063,19 @@ function Dungeon.install(L: any)
 		local base = inst.id + room.index * 3 + salt
 		local first = if #fighters > 0 then fighters[(base % #fighters) + 1] else nil
 		local second = if #fighters > 1 then fighters[((base + 1) % #fighters) + 1] else nil
-		local share = SUPPORT[inst.rank]
+		-- Pull a third front-line body from this biome where the roster allows it.
+        local third=if #fighters>=3 then fighters[((base+2)%#fighters)+1] else nil
+        local share = SUPPORT[inst.rank]
 		local every = if share > 0 and #support > 0 then math.max(2, math.floor(1 / share + 0.5)) else nil
 		local s = 0
 		for i = 1, n do
 			if every and i % every == 0 then
 				s += 1
 				out[i] = support[((base + s) % #support) + 1]
-			elseif second and i % 4 == 0 then
-				out[i] = second
+			elseif third and i%5==0 then
+                out[i]=third
+            elseif second and i % 4 == 0 then
+                out[i] = second
 			else
 				out[i] = first
 			end
@@ -1156,6 +1175,15 @@ function Dungeon.install(L: any)
 			end
 		end
 		local kinds = packOf(inst, room, count, w * 7)
+        if room.layout.grove then
+            local packs={
+                {"threehead_hound","winter_packlord","threehead_hound"},
+                {"dark_elf_inquisitor","elder_basilisk","dragonkin_knight"},
+                {"frost_giant","ice_elf_rimesinger","minotaur_champion","dragonkin_flamecaller"},
+            }
+            local pack=packs[w]
+            for i=1,count do kinds[i]=pack[1+(i-1)%#pack] end
+        end
 		local high = room.layout.highSpawns or {}
 		local h = 0
 		for i = 1, math.min(count, #order) do
@@ -1240,8 +1268,11 @@ function Dungeon.install(L: any)
 		local def = bosses and ((room.champion and bosses[room.champion]) or bosses["mid_" .. tostring(inst.theme)]) or nil
 		local kind = midKind(inst, def)
 		local at = room.layout.midSpot or room.layout.center
-		local m = spawnInto(inst, room, at, kind)
-		if not m then
+		if inst.kind=="double" and (not kind or not Monsters.DEFS[kind] or Monsters.DEFS[kind].rank~=6) then
+            kind=if room.kind=="boss" then "hollow_king" else "minotaur_champion"
+        end
+        local m = spawnInto(inst, room, at, kind)
+        if not m then
 			return
 		end
 		local players = playersIn(inst)
@@ -1297,8 +1328,11 @@ function Dungeon.install(L: any)
 			kind, scale = story.bossKind, tonumber(story.bossScale) or scale
 		end
 		local at = room.layout.bossSpot or room.layout.center
-		local m = spawnInto(inst, room, at, kind)
-		if not m then
+		if inst.kind=="double" and (not kind or not Monsters.DEFS[kind] or Monsters.DEFS[kind].rank~=6) then
+            kind=if room.kind=="boss" then "hollow_king" else "minotaur_champion"
+        end
+        local m = spawnInto(inst, room, at, kind)
+        if not m then
 			return
 		end
 		local players = playersIn(inst)
@@ -1425,8 +1459,11 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		if room.event == "surge" then
-			room.surge = true
+		if room.layout.grove then
+            room.waves={math.min(n,4+players),math.min(n,5+players),math.min(n,6+players)}
+        end
+        if room.event == "surge" then
+            room.surge = true
 		end
 		if room.waves[1] and room.event ~= "ambush" then
 			startWave(inst, room, 1, room.waves[1])
@@ -1642,7 +1679,14 @@ function Dungeon.install(L: any)
 			if inst.teles then
 				inst.teles[id] = nil
 			end
-			fxTo(inst, "telegraphEnd", { id = id, hit = hitAny })
+			if opts.motion then
+                msg=table.clone(msg)
+                msg.hit=hitAny
+                msg.motion=opts.motion
+                fxTo(inst,"telegraphEnd",msg)
+            else
+                fxTo(inst, "telegraphEnd", { id = id, hit = hitAny })
+            end
 		end)
 	end
 	D.telegraph = telegraph
@@ -1848,8 +1892,17 @@ function Dungeon.install(L: any)
 			end
 		end
 		-- (a new phase opens with its SIGNATURE: a big blow marked on the floor, by rank)
-		if boss.signature then
-			pick = boss.signature
+		boss.beat=(boss.beat or 0)+1
+        if inst.raid and not boss.signature and boss.beat%3==2 and not (boss.queue and #boss.queue>0) then
+            local family=m.def.family
+            local style=if family=="giants" or family=="golems" or family=="constructs" then 1
+                elseif family=="dragonkin" or family=="drakes" or family=="elementals" then 2
+                elseif family=="undead" or family=="dark_elves" then 3 else 4
+            local attacks={"fault","prism","eclipse","talons"}
+            pick=attacks[1+(style-1+math.floor(boss.beat/3))%4]
+        end
+        if boss.signature then
+            pick = boss.signature
 			boss.signature = nil
 		end
 		boss.lastMove = pick
@@ -1865,8 +1918,34 @@ function Dungeon.install(L: any)
 			return Vector3.new(-v.Z, 0, v.X)
 		end
 		local layout = inst.rooms[inst.at].layout
-		if pick == "chase" then
-			-- three slams that follow you: keep moving
+		-- Publish the actual impact beat, so the animation can catch up after replication.
+        m.model:SetAttribute("BossMotion",pick)
+        m.model:SetAttribute("BossWind",wait)
+        m.model:SetAttribute("BossImpact",workspace:GetServerTimeNow()+wait)
+        if pick=="fault" then
+            -- A line tears open. The two shoulders break later, leaving the centre clear.
+            local side=perp(dir)
+            telegraph(inst,"line",here,{motion=pick,dir=dir,length=98,width=13},wait,base*1.25,m)
+            for _,sign in {-1,1} do
+                telegraph(inst,"line",here+side*sign*16,{motion=pick,dir=dir,length=98,width=12},wait+.84,base*1.15,m)
+            end
+        elseif pick=="prism" then
+            -- Three parallel rays with traversable gaps that stay the same width up close.
+            for k=-1,1 do
+                telegraph(inst,"line",here+perp(dir)*k*21,{motion=pick,dir=dir,length=122,width=8},wait,base*1.42,m)
+            end
+            big=true
+        elseif pick=="eclipse" then
+            telegraph(inst,"ring",there,{motion=pick,radius=28,inner=14},wait,base*1.15,m)
+            telegraph(inst,"circle",there,{motion=pick,radius=10},wait+.9,base*1.25,m)
+        elseif pick=="talons" then
+            -- Alternating diagonals through a snapshot, never tracking after the warning.
+            for _,sign in {-1,1} do
+                local v=(dir+perp(dir)*sign).Unit
+                telegraph(inst,"line",there-v*37,{motion=pick,dir=v,length=74,width=10},wait+(sign+1)*.37,base*1.1,m)
+            end
+        elseif pick == "chase" then
+            -- three slams that follow you: keep moving
 			for k = 0, 2 do
 				task.delay(k * 0.6, function()
 					if inst.done or hpOf(m) <= 0 then
@@ -2349,7 +2428,7 @@ function Dungeon.install(L: any)
 	-- Hollow's first room is THE ROOM OF THREE RULES: a moment after the first Hunter walks in, the
 	-- way back closes behind them (a slab of black stone; anyone still on the stair is brought
 	-- through; cine "doorCloses"), and the rules on its wall stand:
-	--   lamps     the three lamps are lit in order (moon, star, sun): a lamp out of order is broken
+	--   lamps     the four lamps are lit in order (see the clue): a lamp out of order is broken
 	--   bell      while the bell rings (every 16-22 s, never while the wardens are up) nobody moves
 	--   watchers  the stone watchers along the walls are never struck (a blow on one, any blow)
 	-- Breaking one PUNISHES the party: the lamps go out, a ring of cold falls where the one who broke
@@ -2424,7 +2503,11 @@ function Dungeon.install(L: any)
 	-- THE QUIET HALL: nothing comes; the black door waits to be pushed
 	function DD.quiet(inst: any, room: any)
 		room.waitPush = true
-		fxTo(inst, "story", { who = "", line = "Nothing moves in here. No monsters, no sound. It's far too quiet.", tone = "plain" })
+        if room.layout.grove and not room.huntDone then
+            fxTo(inst,"story",{who="BLACKPINE",line="Survive three S-rank packs. Stay together and use the trees for cover.",tone="danger"})
+            return
+        end
+		fxTo(inst, "story", { who = "", line = if room.huntDone then "The hunt ends. Push the black door." else "Nothing moves in here. No monsters, no sound. It's far too quiet.", tone = "plain" })
 		task.delay(3.5, function()
 			if not inst.done and not room.pushed then
 				fxTo(inst, "story", { who = "", line = "At the far end there's a door of black stone, and cold coming off it.", tone = "plain" })
@@ -2438,7 +2521,7 @@ function Dungeon.install(L: any)
 		end
 	end
 	function DD.push(inst: any, room: any, player: Player): boolean
-		if room.pushed or inst.done or byPlayer[player] ~= inst or inst.players[player] ~= "in" then
+		if (room.layout.grove and not room.huntDone) or room.pushed or inst.done or byPlayer[player] ~= inst or inst.players[player] ~= "in" then
 			return false
 		end
 		room.pushed = true
@@ -2700,7 +2783,7 @@ function Dungeon.install(L: any)
 				end)
 			end
 		end
-		fxTo(inst, "story", { who = "", line = if st.breaks == 0 then "The three lamps burn together. The watchers crumble to dust, and the way on opens. You kept every rule." else "The three lamps burn together. The watchers crumble to dust, and the way on opens.", tone = "party" })
+		fxTo(inst, "story", { who = "", line = if st.breaks == 0 then "The four lamps burn together. The watchers crumble to dust, and the way on opens. You kept every rule." else "The four lamps burn together. The watchers crumble to dust, and the way on opens.", tone = "party" })
 	end
 	-- each step of the room: the door closing, the bell
 	function DD.rulesStep(inst: any, room: any, now: number)
@@ -2771,7 +2854,8 @@ function Dungeon.install(L: any)
 	-- what the room asks right now (the HUD's objective)
 	function DD.objective(inst: any, room: any): string?
 		if room.event == "quiet" then
-			return if room.pushed then "The black door is open: go down" else "Find the way on: push the black door"
+			if room.layout.grove and not room.huntDone then return string.format("Survive Blackpine • S rank • Pack %d/3",room.wave or 1) end
+            return if room.pushed then "The black door is open: go down" else "Find the way on: push the black door"
 		end
 		local st = room.rules
 		if room.event ~= "rules" or not st then
@@ -2786,7 +2870,7 @@ function Dungeon.install(L: any)
 		elseif st.bell then
 			return "The bell is ringing: STAND STILL"
 		end
-		return string.format("Follow the rules: light the lamps in order (%d of %d lit)", st.lit, #(DOUBLE.lamps or { 1, 2, 3 }))
+		return string.format("Follow the rules: light the lamps in order (%d of %d lit)", st.lit, #st.lamps)
 	end
 	-- THE END of a Double Dungeon walked out of: a line on each life's record (and its counts)
 	function DD.record(inst: any, outcome: string)
@@ -3656,7 +3740,8 @@ function Dungeon.install(L: any)
         if hidden=="red" or (event and string.match(event.id, "^hw_red_")) then
 			kind = "red"
 		elseif hidden=="double" or (event and string.match(event.id, "^hw_double_")) then
-			kind = "double" -- (a dungeon inside the dungeon: sealed too)
+			rank=6
+            kind = "double" -- (a dungeon inside the dungeon: sealed too)
 		end
 		-- (far from the city and from each other: a long S-rank Gate runs 4,500 studs and more
 		-- down -Z, and its widest rooms and sky take 600 across)
@@ -3670,7 +3755,7 @@ function Dungeon.install(L: any)
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
 		-- top. It used to be an S-rank Gate for everyone, so a B- or A-rank Hunter met rooms of
 		-- eleven S-rank monsters they could barely scratch and was stuck in the first hall.
-		if story and type(story.trial) == "table" then
+		if kind~="double" and story and type(story.trial) == "table" then
 			local tier = math.clamp(math.floor(tonumber(story.trial.tier) or 1), 1, 3)
 			local mine = HW.playerRank(sim, life) or rank
 			rank = math.clamp(math.max(mine, 3 + tier), 1, 6)
@@ -3930,8 +4015,10 @@ function Dungeon.install(L: any)
 		if not ch then error("Could not place Hunter in Gate") end
   local w = L.walking[player]
   if w then
+   w.potionReady=0
+   w.savedOnce=false
    w.potions = potionsOf(inst)
-   if life and life.flags.raidBrew then
+   if inst.raid and life and life.flags.raidBrew then
        w.potions+=1
        life.flags.raidBrew=nil
    end
@@ -4209,10 +4296,11 @@ function Dungeon.install(L: any)
                 if ah and ah.Health<ah.MaxHealth then table.insert(allies,ah) end
             end
         end
-        if h.Health>=h.MaxHealth and #allies==0 then return false end
+        if (w.potionReady or 0)>os.clock() or (h.Health>=h.MaxHealth and #allies==0) then return false end
+        w.potionReady=os.clock()+7
         w.potions-=1
-        for _,ah in allies do ah.Health=math.min(ah.MaxHealth,ah.Health+ah.MaxHealth*.25) end
-        local heal=h.MaxHealth*.4
+        for _,ah in allies do ah.Health=math.min(ah.MaxHealth,ah.Health+ah.MaxHealth*.10) end
+        local heal=math.min(h.MaxHealth-h.Health,h.MaxHealth*.24)
         h.Health=math.min(h.MaxHealth,h.Health+heal)
 		ch:SetAttribute("Potions", w.potions)
 		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -4232,13 +4320,16 @@ function Dungeon.install(L: any)
 		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 then
 			return false
 		end
-		w.potions -= 1
-		h.Health = math.max(h.Health, h.MaxHealth * 0.35)
+		if w.savedOnce then return false end
+        w.savedOnce=true
+        w.potionReady=os.clock()+7
+        w.potions -= 1
+        h.Health = math.max(1, h.MaxHealth * 0.18)
 		w.invulnUntil = os.clock() + 1.2
 		ch:SetAttribute("Potions", w.potions)
 		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
-			fxTo(inst, "potion", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, amount = math.floor(h.MaxHealth * 0.35), saved = true })
+			fxTo(inst, "potion", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, amount = math.floor(h.MaxHealth * 0.18), saved = true })
 		end
 		tell(inst)
 		return true
@@ -4736,7 +4827,12 @@ function Dungeon.install(L: any)
 		pcall(unstick, inst, room, now, left)
 		-- WAVES: half of this one down, and the next pours in
 		local waves = room.waves or {}
-		if not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
+		if room.layout.grove and not room.huntDone and (room.wave or 1)>=#waves and left==0 then
+            room.huntDone=true
+            D.double.quiet(inst,room)
+            tell(inst)
+        end
+        if (not room.layout.grove or left==0) and not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
 			startWave(inst, room, (room.wave or 1) + 1, waves[(room.wave or 1) + 1])
 			left = 0
 			for _, m in room.monsters do

@@ -700,7 +700,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		local gate = ctx.cardGate
 		local halls = ctx.info and ctx.info.walkedHalls
 		if goIn and gate and type(halls) == "table" and gate.situation ~= "break" and halls[gate.rank] then
-			rooms = halls[gate.rank] + 1 + (if gate.situation == "red" or gate.situation == "double" then 1 else 0)
+			rooms = halls[if gate.kind=="double" then 6 else gate.rank] + 1 + (if gate.situation == "red" or gate.situation == "double" then 1 else 0)
 		end
 		local kindText = if goIn
 			then "GO IN" .. (if clash.foe and clash.foe.name then " · " .. string.upper(clash.foe.name) else "") .. (if rooms > 1 then string.format(" · %d ROOMS", rooms) elseif rooms == 1 then " · ONE ROOM" else "")
@@ -951,7 +951,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12, Parent = word })
 		Kit.caps({
 			Name = "Reading",
-			Text = if gate.kind == "double" then gate.letter .. "-rank reading · something else inside"
+			Text = if gate.kind == "double" then "S-rank enemies • No exit until clear"
 				elseif gate.kind == "red" then (if Theme.isHunter() then "Locked in till the boss falls" else "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank · sealed until the boss falls")
 				else gate.letter .. "-rank Gate",
 			Position = UDim2.fromOffset(52, 30),

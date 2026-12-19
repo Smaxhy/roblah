@@ -134,9 +134,8 @@ function Jeju.build(origin,sign)
 		piece("Post",at+V(0,4,0),V(.65,8,.65),timber,M.Wood,true)
 		local face=piece("Waymark",at+V(0,7,0),V(16,3,1),tile,M.Wood)
 		piece("Cap",at+V(0,8.65,0),V(17,.35,1.35),gold,M.Metal)
-		for _,normal in {Enum.NormalId.Front,Enum.NormalId.Back} do
-			sign(face,normal,caption,white,tile,Vector2.new(580,106))
-		end
+		sign(face,Enum.NormalId.Back,caption,white,tile,Vector2.new(580,106))
+        sign(face,Enum.NormalId.Front,"FERRY  ↑",white,tile,Vector2.new(580,106))
 	end
 	local function roof(at,w,d,c)
 		for _,s in {-1,1} do
@@ -224,7 +223,7 @@ function Jeju.build(origin,sign)
 			piece("Moss",at+V(0,crown+9,0),V(48,4,31),pine,M.Grass,false,A(.09,0,.1*math.sin(j)))
 		end
 	end
-	board(point(-391,262),"LAVA TUBE  /  01")
+	board(point(-391,262),"LAVA TUBE")
 	-- An east-coast lookout and the basalt coast beyond it.
 	into=group("East headland")
 	local summit=point(448,-64)
@@ -266,10 +265,26 @@ function Jeju.build(origin,sign)
 			piece("Needles",at+V(-h*.33*lean,h*(.36+j*.18),0),V(w,h*.34,w),if j==1 then pine else pine:Lerp(leaf,.15*j),M.Grass,false,A(0,i+j*.64,lean)).Shape=Enum.PartType.Ball
 		end
 	end
-	local city={id="Jeju",name="Jeju",center=origin,size=V(1400,540,1400),tagline="Black sand, mandarin orchards and the mountain lake",
+	into=group("Jade falls")
+    local falls=point(-168,-480)
+    for i=-6,6 do
+        local h=33+8*math.cos(i*.87)+4*math.sin(i*9)
+        local p=falls+V(i*6.5,-3,25+math.cos(i)*2)
+        piece("Basalt organ",p+V(0,h/2,0),V(8,h,17),if i%2==0 then basalt else slate,M.Basalt,true,A(0,i*.09,0))
+        piece("Fern shelf",p+V(0,h,0),V(8,1.2,17),pine,M.Grass,false,A(0,i*.09,0))
+    end
+    disc("Spring",falls+V(0,.32,5),37,.44,jade,M.Glass,false)
+    for i=-4,4 do
+        local h=37-1.4*math.abs(i)
+        local p=falls+V(i*2.55,0,11+i%2)
+        piece("Cascade",p+V(0,h/2,0),V(2.72,h,2.6),jade:Lerp(white,.21+(i%3)*.16),M.Glass,false,A(.18,0,0)).Transparency=.27
+        piece("Lip",p+V(0,h-.25,6),V(2.7,1.4,7),jade,M.Glass,false)
+        piece("Foam",p+V(0,.8, -4),V(5,2+i%3,6),white,M.SmoothPlastic,false).Shape=Enum.PartType.Ball
+    end
+    local city={id="Jeju",name="Jeju",center=origin,size=V(1400,540,1400),tagline="Black sand, mandarin orchards and the mountain lake",
 		color=jade,order=29,course={},places={
 			Station=origin+dock+V(0,3.8,0),
-			Village=origin+point(47,431),
+			Village=origin+point(47,431),Falls=origin+falls,
 			Orchard=origin+point(230,260),
 			["Lava tube"]=origin+point(caveX(135),135),
 			Lookout=origin+summit+V(0,1,0),

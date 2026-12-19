@@ -2217,9 +2217,41 @@ for _, name in { "Rock", "Slate", "Basalt", "Ground", "Glacier", "Ice", "Sand", 
 end
 DungeonBuilder.OUTLINES = { "octagon", "apse", "cave", "vault" }
 local NO_OUTLINE = { ledge = true, alcoves = true, corridor = true, gauntlet = true, islands = true, rules = true, arena = true }
+-- The central lane stays clear for parties and the stone door. Trunks enter the same
+-- broad phase as pillars, so the spawn sampler and steering agree on cover.
+function DungeonBuilder.grove(b,room)
+ local bark,needle=rgb(60,45,47),rgb(29,76,64)
+ for side=-1,1,2 do
+  for i=1,12 do
+   local z=room.D*(i-.35)/12
+   for row=1,2 do
+    local x=side*(if row==1 then room.W/2-9 else 33+((i*31+side*9)%47))
+    if row==2 and i%3==0 then continue end
+    local pos=room:at(x,0,z+row*3-5)
+    local ht=28+(i*17+row*13+side*8)%27
+    local tint=needle:Lerp(rgb(80,125,80),ht%11/17)
+    local trunk=mark(room,b:post(pos,ht,5+ht%4,bark,M.Wood,{name="OldCedar",cover=true}))
+    for k=1,3 do
+     local diam=38-6*k+ht%6
+     b:deco(V3(diam,13,diam*.87),CFrame.new(pos+V3(side*(k-2)*2,ht-15+k*7,0))*CFrame.Angles(.08,k,.09*side),tint:Lerp(rgb(140,190,113),.09*k),M.LeafyGrass,{shape=BALL,name="CedarCrown",shadow=k==2})
+    end
+    if row==1 then
+     b:deco(V3(18,ht+12,31),CFrame.new(pos+V3(side*7,ht*.44,0))*CFrame.Angles(.05,i*.09,side*.09),rgb(40,58,60),M.Rock,{name="Ravine"})
+    else
+     b:disc(pos,16,rgb(45,80,56),M.Grass,.08)
+    end
+   end
+  end
+ end
+ for i=1,7 do
+  local p=room:at((if i%2==0 then -1 else 1)*13,0,i*room.D/8)
+  b:glow(p+V3(0,2,0),1.1,rgb(255,199,106),17,1,BALL)
+ end
+end
+
 function DungeonBuilder.planOutline(room: any, rand: any)
 	local S = room.S
-	if room.kind ~= "halls" or room.annex or room.islands or not S or S.sideWalls or NO_OUTLINE[room.shape or ""] then
+	if (room.kind ~= "halls" and room.kind ~= "boss") or room.annex or room.islands or not S or S.sideWalls or NO_OUTLINE[room.shape or ""] then
 		return
 	end
 	if room.event == "corridor" or room.event == "quiet" or room.event == "rules" or room.event == "gauntlet" then
@@ -2233,9 +2265,9 @@ function DungeonBuilder.planOutline(room: any, rand: any)
 	local roll = rand()
 	local kind
 	if natural then
-		kind = if roll < 0.4 then "cave" elseif roll < 0.65 then "octagon" elseif roll < 0.82 then "apse" else nil
+		kind = if roll < 0.4 then "cave" elseif roll < 0.65 then "octagon" elseif roll < 0.82 then "apse" else "cave"
 	else
-		kind = if roll < 0.3 then "octagon" elseif roll < 0.5 then "apse" elseif roll < 0.78 then "vault" else nil
+		kind = if roll < 0.3 then "octagon" elseif roll < 0.5 then "apse" elseif roll < 0.78 then "vault" else "octagon"
 		if kind == "vault" and S.sky then
 			kind = "octagon"
 		end
@@ -2289,17 +2321,17 @@ function DungeonBuilder.planOutline(room: any, rand: any)
 	limit("fl", "far", "left", -1, true)
 	limit("fr", "far", "right", 1, true)
 	local masses = {}
-	if kind == "cave" then
+	if natural then
 		-- rock pushed out of both side walls, between the corners
 		for _, sx in { -1, 1 } do
 			local side = if sx < 0 then "left" else "right"
 			local z0 = (if sx < 0 then cut.nl else cut.nr) + 16
 			local z1 = D - (if sx < 0 then cut.fl else cut.fr) - 16
-			local n = math.clamp(math.floor((z1 - z0) / 46), 1, 4)
+			local n = math.clamp(math.floor((z1 - z0) / 38), 1, 6)
 			for k = 1, n do
 				local z = z0 + (k - 0.5) * (z1 - z0) / n + rand(-6, 6)
 				local w = rand(14, 24)
-				local pr = rand(7, math.min(16, W * 0.1))
+				local pr = rand(8, math.min(22, W * 0.12))
 				local ok = true
 				for _, g in gapsOn(side) do
 					if math.abs(g - z) < w / 2 + OW / 2 + 8 then
@@ -2415,8 +2447,16 @@ local function buildOutline(b: any, room: any)
 		local x = m.sx * (W / 2 - m.p / 2 + 1.5)
 		local cf = room:cf(x, m.h / 2 - 1, m.z) * CFrame.Angles(r(-0.05, 0.05), m.yaw, r(-0.06, 0.06))
 		mark(room, b:solid(V3(m.p + 3, m.h, m.w), cf, pale(S.wall[1], r(0, 0.06)), S.wall[2], { name = "Rock" }))
-	end
-	-- a vaulted roof: curved haunches down both long walls, a course at their foot
+        -- Broken strata follow the footprint of the solid rock. Only the core collides.
+        for j=1,3 do
+            local band=cf*CFrame.new(-m.sx*.8,m.h*(j-2)*.31,0)*CFrame.Angles(.08*m.sx,.08*(2-j),.06*m.sx)
+            b:deco(V3(m.p+4,m.h*.33,m.w*(1+j*.034)),band,if j==2 then dark(S.wall[1],.18) else pale(S.wall[1],.085*j),S.wall[2],{name="Shelf"})
+            if j==2 then
+                b:deco(V3(.32,.28,m.w*.9),band*CFrame.new(-m.sx*(m.p*.5+2.1),m.h*.14,0),S.light,M.Neon,{name="MineralSeam",transparency=.3})
+            end
+        end
+    end
+    -- a vaulted roof: curved haunches down both long walls, a course at their foot
 	local a = o.haunch
 	if a then
 		for _, sx in { -1, 1 } do
@@ -2850,7 +2890,11 @@ function DungeonBuilder.plan(info: any): { any }
 		out[2].event, out[2].shape, out[2].mid, out[2].branch = "rules", "rules", nil, nil
 		out[2].card = out[1].card
 		for p, st in out do
-			st.layout = "double"
+			if p>2 and st.kind=="halls" and not st.event and not st.mid then
+                local forms={"gallery","pillars","cavern","alcoves"}
+                st.shape=forms[1+(p+math.floor(info.seed or 1))%#forms]
+            end
+            st.layout = "double"
 			st.level = if p == 1 then 1 else 2
 		end
 		return out
@@ -3056,13 +3100,14 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 	-- THE ROOM OF THREE RULES
 	local rules: any = { lamps = {}, watchers = {}, order = table.clone(DOUBLE.lamps or { "moon", "star", "sun" }) }
 	out.rules = rules
+    table.insert(rules.order,"tide")
     for i=#rules.order,2,-1 do
         local j=math.clamp(math.floor(r(1,i+.999)),1,i)
         rules.order[i],rules.order[j]=rules.order[j],rules.order[i]
     end
-    local a,b1,c=rules.order[1],rules.order[2],rules.order[3]
-    rules.clue=if r(0,1)<.5 then string.format("The %s follows the %s. The %s cannot be first or last.",c,a,b1)
-        else string.format("The %s comes before the %s. The %s must follow the %s.",b1,c,b1,a)
+    local a,b1,c,d=table.unpack(rules.order)
+    -- An adjacent middle pair and the precedence of the two ends give one solution.
+    rules.clue=string.format("%s just before %s. Both in the middle. %s before %s.",b1,c,a,d)
 	local SILVER, GLOW = pal("trim"), pal("glow")
 	local STONE = dark(pal("wall"), 0.05)
 	-- 1. the board: the rules, each with its sign, on the far wall to the left of the way on
@@ -3117,19 +3162,19 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 		end
 	end
 	b:glow(room:at(bx, by + 9.5, D - 2), 0.9, GLOW, 26, 1.2, BALL, "candle")
-	-- 2. the three lamps, across the room (never standing in the order they're lit in)
-	local spots = { -W * 0.3, 0, W * 0.3 }
+	-- 2. the four lamps, across the room (never standing in the order they're lit in)
+	local spots = { -W*.34, -W*.12, W*.12, W*.34 }
 	local keys = table.clone(rules.order)
 	for _ = 1, 6 do
-		local i, j = math.floor(r(1, 3.999)), math.floor(r(1, 3.999))
+		local i, j = math.floor(r(1, 4.999)), math.floor(r(1, 4.999))
 		keys[i], keys[j] = keys[j], keys[i]
 	end
 	if keys[1] == rules.order[1] and keys[2] == rules.order[2] then
 		keys[1], keys[3] = keys[3], keys[1]
 	end
 	for k, key in keys do
-		local x, z = spots[k], D * 0.56
-		local color = pal(key)
+		local x, z = spots[k], D * (if k%2==0 then .43 else .62)
+        local color = if key=="tide" then rgb(88,244,218) else pal(key)
 		local base = mark(room, b:solid(V3(4, 4.5, 4), room:cf(x, 2.25, z), STONE, M.Slate, { name = "LampStand", role = "plinth" }))
 		b:deco(V3(1, 4.8, 4.8), room:cf(x, 5, z) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.3), M.Metal, { shape = CYL, name = "Bowl", role = "lamp_bowl" })
 		local flame = b:deco(V3(2.4, 2.4, 2.4), room:cf(x, 6.4, z), rgb(44, 48, 60), M.Glass, { shape = BALL, transparency = 0.15, name = "LampFlame", role = false })
@@ -3144,7 +3189,11 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 			host:SetAttribute("WorldAlpha", 0)
 			b:deco(V3(3.2, 3.2, 0.8), sign, color, M.Neon, { shape = BALL, name = "LampSign", cover = true })
 			b:deco(V3(2.9, 2.9, 1), sign * CFrame.new(1.1, 0.4, 0), dark(pal("wall"), 0.1), M.SmoothPlastic, { shape = BALL, name = "LampSign", cover = true })
-		elseif key == "star" then
+		elseif key=="tide" then
+            for j=-1,1 do
+                b:deco(V3(4,.42,.5),sign*CFrame.new(0,j,0)*CFrame.Angles(0,0,.16),color,M.Neon,{name="Tide"})
+            end
+        elseif key == "star" then
 			for a = 0, 2 do
 				b:deco(V3(0.55, 4, 0.55), sign * CFrame.Angles(0, 0, math.rad(a * 60)), color, M.Neon, if a == 0 then { name = "LampSign", role = "sign_star" } else { name = "LampSign", cover = true })
 			end
@@ -4106,7 +4155,10 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" then
 		h -= 4
 	end
-	return w, d, math.max(34, h)
+	if s=="cavern" then w=math.floor(w*1.14) d=math.floor(d*.91) h+=12
+    elseif s=="gallery" then w=math.floor(w*.9) h+=10
+    elseif s=="pillars" then w=math.floor(w*1.09) h+=14 end
+    return w, d, math.max(34, h)
 end
 DungeonBuilder.roomSize = roomSize
 
@@ -4622,8 +4674,20 @@ function DungeonBuilder.build(spec: any): any
 				-- (a square room, high enough for its bell)
 				W, D, H = math.max(W, 150), math.max(math.min(D, W + 20), 150), math.max(H, 46)
 			end
-			local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, if i == 1 then S else HS, rank, spread, #stages, scene, tall)
-			room.level = if i == 1 then 1 else 2
+			local grove = i==1 and math.floor(seed)%2==0
+            local skin=if i==1 then S else HS
+            if grove then
+                W,D,H=244,296,76
+                skin=table.clone(S)
+                skin.floor={rgb(49,74,56),M.Grass}
+                skin.wall={rgb(34,54,54),M.Rock}
+                skin.light=rgb(175,242,154)
+                skin.bands={}
+                skin.roof={rgb(22,49,48),M.LeafyGrass}
+            end
+            local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, skin, rank, spread, #stages, scene, tall)
+			room.grove=grove
+            room.level = if i == 1 then 1 else 2
 			if st.event == "rules" then
 				room.shape = "rules"
 			end
@@ -4789,7 +4853,7 @@ function DungeonBuilder.build(spec: any): any
 		end
 		overhead(b, room, S)
 		buildTerrain(b, room)
-		S.dress(b, room)
+        if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
 		if room.kind == "boss" and S.boss then
 			S.boss(b, room)
 		end
@@ -4833,7 +4897,9 @@ function DungeonBuilder.build(spec: any): any
 				name = (if room.wing < 0 then "The Left Way" else "The Right Way") .. ": " .. list[k]
 			end
 		end
-		holder:SetAttribute("RoomName", name)
+		if room.grove then name="Blackpine • Survive the hunt" holder:SetAttribute("Grove",true) end
+        if room.level==2 and kindOf=="double" then holder:SetAttribute("Hollow",true) end
+        holder:SetAttribute("RoomName", name)
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
 		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
 		holder:SetAttribute("ArtSeed", seed + 701 * i)
@@ -4924,7 +4990,7 @@ function DungeonBuilder.build(spec: any): any
 			chestSpots = extra.chestSpots,
 			restSpot = extra.restSpot,
 			rules = extra.rules,
-			quiet = extra.quiet,
+			quiet = extra.quiet, grove=room.grove,
 			level = room.level,
 			cage = extra.cage,
 			cageSpot = extra.cageSpot,

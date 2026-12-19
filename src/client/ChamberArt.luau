@@ -39,8 +39,41 @@ local function draw(root, room, family, id)
 		e.Rate,e.Lifetime,e.LightEmission=2,NumberRange.new(2,4),.8
 		e.Parent=p
 	end
-	for side=-1,1,2 do
-		if id=="hive" then
+    if family=="forest" then
+        for side=-1,1,2 do
+            for i=1,12 do
+                local z=d*(i-6.5)/6
+                local x=side*rng:NextNumber(23,w-14)
+                local y=rng:NextNumber(37,59)
+                block("Needle veil",x,y,z,V(52,18,43),C(32,72,62),M.LeafyGrass,A(.19,i,.2)).Shape=Enum.PartType.Ball
+                for j=1,3 do
+                    local l=rng:NextNumber(6,19)
+                    local vine=block("Moss",x+j*1.7,y-l/2-7,z,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
+                    if i%3==1 and j==2 then drift(vine,C(236,242,134)) end
+                end
+            end
+        end
+        return
+    end
+    for side=-1,1,2 do
+        if family=="court" then
+            -- Recessed arcades above the door lintels. The voussoirs form a continuous arch.
+            for bay=-2,2 do
+                local z=d*.37*bay
+                local rad=math.min(d*.155,(h-23)*.69)
+                local y=h-rad-3
+                local x=side*(w-1)
+                block("Recess",x,y-1,z,V(1,rad+2,rad*2),dark,M.Slate)
+                for k=0,8 do
+                    local a=math.pi*(k+.5)/9
+                    block("Arch",x-side*1.3,y+math.sin(a)*rad,z+math.cos(a)*rad,V(3,2.7,rad*.36),if k==4 then glow else stone,M.Marble,A(a-math.pi/2,0,0))
+                end
+                for k=-1,1,2 do
+                    block("Pier",x-side*1.2,(y+19)/2,z+k*rad,V(3,y-18,2.7),stone,M.Marble)
+                end
+            end
+        end
+        if id=="hive" then
 			-- Comb vaults hang above the Queen's flight lane, open toward the room.
 			for bay=-2,2 do
 				local x=side*w*.67
@@ -140,7 +173,9 @@ function Art.step(model)
 			end
 		end
 	end
-	if found==current then return end
+	if found and found:GetAttribute("Grove") then family="forest" end
+    if found and found:GetAttribute("Hollow") then family="court" id="crypt" end
+    if found==current then return end
 	Art.clear()
 	if not found or not family then return end
 	current=found

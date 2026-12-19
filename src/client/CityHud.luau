@@ -286,7 +286,8 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			GateVfx = require(script.Parent:WaitForChild("GateVfx", 5) :: ModuleScript)
 		end)
 		local current: any = nil
-		local stamps: {[string]: boolean} = {}
+		local journal=require(script.Parent.TrailJournal)
+        local stamps=journal.found
 		local visited=0
 		local cities={Busan="Tide Hall",Tokyo="Night Market",Taipei="Orchid House",Reykjavik="North Lights",Singapore="Sky Gallery",Dubai="Sun Court",["New York"]="Central Exchange"}
 		local collected=0
@@ -294,18 +295,19 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			{"Blackstone village",Vector3.new(47,7,431),"Ferry houses above the black sand"},
 			{"Mandarin grove",Vector3.new(230,7,260),"The orchard beyond the dry stone wall"},
 			{"The lava tube",Vector3.new(-362,10,135),"Daylight falls through the vault"},
-			{"Sunrise pavilion",Vector3.new(448,76,-64),"Look east over the basalt coast"},
+			{"Jade falls",Vector3.new(-168,26,-480),"Fresh water meets the black sand"},
 			{"Crater lake",Vector3.new(0,160,-62),"Steam rises along the western rim"},
+            {"Sunrise pavilion",Vector3.new(448,76,-64),"Look east over the basalt coast"},
 		}
 		local function discover(rel: Vector3)
-			for _,site in sites do
-				local id=tostring(site[1])
+			for i,site in sites do
+				local id=journal.island[i]
 				if stamps[id] then continue end
 				local delta=rel-(site[2] :: Vector3)
 				if math.abs(delta.Y)>18 or Vector3.new(delta.X,0,delta.Z).Magnitude>30 then continue end
 				stamps[id]=true
 				visited+=1
-				CityHud.banner(id,if visited==#sites then "Jeju  ·  All five landmarks found" else
+				CityHud.banner(tostring(site[1]),if visited==#sites then "Jeju  ·  All six landmarks found" else
 					string.format("Jeju %d/%d  ·  %s",visited,#sites,tostring(site[3])),Color3.fromRGB(102,232,198))
 				pcall(function()
 					require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=.9+visited*.07})

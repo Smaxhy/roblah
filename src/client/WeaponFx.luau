@@ -479,11 +479,20 @@ STYLE.slash = function(s)
 	-- (v-flash) 1 a diagonal, 2 the backhand, 3 rising near upright, 4 the finisher flat across
 	local step = s.step
 	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 89 else (if math.random() < 0.5 then -28 else 28)
-	local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))
+	if s.family=="katana" then tiltDeg=if step%2==1 then 12 else -18
+    elseif s.family=="odachi" or s.family=="greatsword" then tiltDeg=if s.heavy then 86 else 51
+    elseif s.family=="scythe" then tiltDeg=-9 end
+    local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))
 	local r = s.reach
 	local width = (0.7 + 0.25 * s.stars) * s.scale * (if s.heavy then 1.4 else 1)
 	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
-	-- (vfx layers: client/FxLayers lays its inner and glow arcs in the same plane)
+	if s.family=="twinswords" then
+        CombatFx.slashArc(aim(center,center+s.dir)*CFrame.Angles(0,0,math.rad(-tiltDeg+8)),{radius=r*.94,span=130,width=width*.57,color=s.pal.light,core=color,dur=.23,sweep=.12,plane=false,follow=s.follow})
+    elseif s.family=="katana" or s.family=="odachi" then
+        local contact=center+s.dir*r*.72
+        CombatFx.streak(contact-basis.RightVector*r*.62,contact+basis.RightVector*r*.62,s.pal.light,.095,.18)
+    end
+    -- (vfx layers: client/FxLayers lays its inner and glow arcs in the same plane)
 	s.basis, s.span, s.width = basis, if s.fin then 135 elseif s.heavy then 200 else 160, width
 	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 135 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), follow=s.follow, plane=false, dur=if s.fin then .21 else .15, sweep = if s.fin then 0.1 else 0.06 })
 	if s.fin then
@@ -682,7 +691,15 @@ STYLE.spell = function(s)
 	CombatFx.flash(at, s.pal.light, 1.1 * s.scale)
 	CombatFx.puff("inward", CFrame.new(at), 8, s.pal.color, 0.5 * s.scale)
 	local to = s.target or (at + s.dir * s.reach)
-	projectile(s, at + s.dir * 0.6, to, Vector3.one * (0.4 + 0.07 * s.stars) * s.scale, 110, false, Enum.PartType.Ball)
+	if s.family=="staff" or s.family=="crystal" or s.family=="codex" then
+        CombatFx.streak(at,to,s.pal.color,.52*s.scale,.17)
+        CombatFx.streak(at,to,s.pal.light,.16*s.scale,.23)
+        for i=1,2 do
+            CombatFx.shockRing(at:Lerp(to,i*.35),s.pal.light,R*(1-i*.18),{normal=s.dir,dur=.16+i*.045,width=.11,thick=.04})
+        end
+    else
+        projectile(s, at + s.dir * 0.6, to, Vector3.one * (0.4 + 0.07 * s.stars) * s.scale, 110, false, Enum.PartType.Ball)
+    end
 end
 
 -- a fan of wind streaks spreading forward, a swirl

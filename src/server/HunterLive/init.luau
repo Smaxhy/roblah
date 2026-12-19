@@ -3730,6 +3730,7 @@ function HunterLive.install(S)
 				local left = (w.potions or 0)
 				deny(player, "potion", if not inGate then "Potions are for Gates: you get them as you go in. Out here, step out of the fight and your Health comes back."
 					elseif left <= 0 then "No potions left."
+                    elseif (w.potionReady or 0)>os.clock() then string.format("Drink again in %d seconds.",math.ceil(w.potionReady-os.clock()))
 					elseif h0 and h0.Health >= h0.MaxHealth then "Your Health is full."
 					else "You can't drink one now.")
 			end
@@ -4319,19 +4320,43 @@ function HunterLive.install(S)
 		end
 		return { ok = true, bar = barView(session) }
 	end
-	function handlers.meetFriend(player,session,payload)
+	function handlers.hwApothecary(player,session,payload)
+        local life=lifeOf(session)
+        local w=walking[player]
+        if not life or not life.alive or not w or w.dungeon or life.pending or life.battle or life.battleWith or life.run or life.duel then
+            return {ok=false,error="Finish your activity and return to town."}
+        end
+        local choice=type(payload)=="table" and payload.buy
+        local report
+        if choice then
+            if life.flags.raidBrew then return {ok=false,error="You already packed one."} end
+            if choice=="won" then
+                if (life.money or 0)<2 then return {ok=false,error="You need 2 million won."} end
+                life.money-=2
+            elseif choice=="crystals" then
+                if not life.mats or (life.mats.crystals or 0)<4 then return {ok=false,error="You need 4 crystals."} end
+                life.mats.crystals-=4
+            else return {ok=false,error="Choose a price."} end
+            life.flags.raidBrew=true
+            report=sim.newReport()
+            sim:push(life,report,{kind="log",text="Packed one extra potion for the next raid."})
+            S.pushTo(player,S.lifeResponse(session,report))
+        end
+        return {ok=true,money=life.money or 0,crystals=life.mats and life.mats.crystals or 0,packed=life.flags.raidBrew==true}
+    end
+    function handlers.meetFriend(player,session,payload)
         local uid = type(payload)=="table" and tonumber(payload.uid)
         local other = uid and Players:GetPlayerByUserId(uid)
         local life = lifeOf(session)
         if (walking[player] and walking[player].dungeon) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
-        local ok,friend = pcall(player.IsFriendsWith,player,uid)
+        local ok,friend = pcall(function() return player:IsFriendsWithAsync(uid) end)
         local target = other.Character
         if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
         local pos=target:GetPivot()
         if (pos.Position - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos.Position) then return {ok=false,error="Friend is outside the city."} end
         if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,pos.Position,2) end
         if other.Character~=target or not walking[other] or walking[other].dungeon or target:GetAttribute("Arena") or (target:GetPivot().Position-pos.Position).Magnitude>25 then return {ok=false,error="Friend moved. Try again."} end
-        if life ~= lifeOf(session) or not life.alive or life.battle or life.battleWith then return {ok=false,error="Life changed."} end
+        if life ~= lifeOf(session) or not life.alive or life.battle or life.battleWith or life.pending or life.run or life.duel or (walking[player] and walking[player].dungeon) then return {ok=false,error="Life changed."} end
         if walking[player] and player.Character then player.Character:PivotTo(pos*CFrame.new(4,1,0))
         else spawnCharacter(player,session,pos*CFrame.new(4,1,0)) end
         event:FireClient(player,{walk=true})

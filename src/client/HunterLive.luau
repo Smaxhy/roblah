@@ -1983,9 +1983,43 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
 	end
-	function COMBAT_FX.telegraphEnd(d: any)
-		CombatWorld.telegraphEnd(d)
-	end
+	local lastImpact=-1
+    function COMBAT_FX.telegraphEnd(d: any)
+        CombatWorld.telegraphEnd(d)
+        if not d.motion or not d.at or not near(d.at,220) then return end
+        local p=v3(d.at)+Vector3.new(0,.55,0)
+        if d.motion=="eclipse" then
+            local shade=Color3.fromRGB(180,146,255)
+            CombatFx.shockRing(p,shade,d.radius,{r0=d.inner or .7,dur=.21,width=.42,thick=.12})
+            sound("gate.red",p,.58)
+        elseif d.dir then
+            local edge=p+v3(d.dir)*d.length
+            local beam=d.motion=="prism"
+            local tint=if beam then Color3.fromRGB(93,217,255) elseif d.motion=="talons" then Color3.fromRGB(253,115,122) else Color3.fromRGB(255,174,75)
+            CombatFx.streak(p,edge,tint,if beam then 1.65 else .85,.19)
+            CombatFx.streak(p,edge,Color3.new(1,1,1),.22,.14)
+            for k=1,4 do
+                local pt=p:Lerp(edge,k/5)
+                if d.motion=="fault" then CombatFx.shards(pt,4,tint,4)
+                else CombatFx.sparks(pt,tint,4) end
+            end
+            if os.clock()-lastImpact>.15 then
+                lastImpact=os.clock()
+                sound(if beam then "frost.shatter" elseif d.motion=="fault" then "earth.crack" else "heavy.hit",p,.63)
+            end
+        end
+    end
+    function COMBAT_FX.bossOpen(d)
+        if d.at and near(d.at,160) and hud then
+            hud:moment({title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+        end
+    end
+    function COMBAT_FX.bossSummon(d)
+        if d.at and near(d.at,210) then
+            sound("gate.red",v3(d.at),.7)
+            CombatFx.shockRing(v3(d.at),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
+        end
+    end
 	-- how hard a blow landed: on a monster { at, amount, kind = "monster", crit }, on a player
 	-- { at, amount, kind = "player", player, saved }
 	function COMBAT_FX.dmg(d: any)
@@ -3215,6 +3249,8 @@ function HunterLive.start(opts: any?)
 	local Creator = require(script.Parent:WaitForChild("UI"):WaitForChild("R6Creator"))
 	do
    local target,places,order,index=nil,nil,{"Forge","Market","Station","Association","Home","School","Plaza"},0
+   local journal=require(script.Parent.TrailJournal)
+   local itinerary=nil
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=15,Font=Enum.Font.GothamBold},gui)
    make("UICorner",{CornerRadius=UDim.new(0,9)},nav)
    function HunterLive.route(name)
@@ -3242,6 +3278,8 @@ function HunterLive.start(opts: any?)
         places[target]=v3(closest.pos)
         toast("Route set. Approach the gate and hold E to choose your party.",C.good)
    end
+   dockButton("FRIENDS",-2,C.accentHi,function() require(script.Parent.TravelDesk)(gui,make,call,C,player,toast,"friends") end)
+   dockButton("POTIONS",-1,C.accentHi,function() require(script.Parent.TravelDesk)(gui,make,call,C,player,toast,"shop") end)
    dockButton("START HERE",-3,Color3.fromRGB(121,241,198),function()
     local prev=gui:FindFirstChild("FirstSteps")
     if prev then prev:Destroy() return end
@@ -3253,7 +3291,8 @@ function HunterLive.start(opts: any?)
     local function word(holder,txt,x,y,h,sz,color)
      return make("TextLabel",{Text=txt,Font=Enum.Font.GothamMedium,TextColor3=color,TextSize=sz,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,Position=UDim2.fromOffset(x,y),Size=UDim2.new(1,-x-15,0,h),BackgroundTransparency=1,ZIndex=98},holder)
     end
-    word(frame,"What shall we do?",16,5,40,17,Color3.fromRGB(235,248,255))
+    local done,total=journal.count(if res.city=="Jeju" then journal.island else journal.cities)
+    word(frame,(if res.city=="Jeju" then "Jeju trails" else "City stamps").."  "..done.." / "..total,16,5,40,17,Color3.fromRGB(235,248,255))
     local close=make("TextButton",{Text="Close ×",Size=UDim2.fromOffset(74,44),Position=UDim2.new(1,-80,0,2),BackgroundTransparency=1,TextSize=14,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,ZIndex=99},frame)
     close.Activated:Connect(function() frame:Destroy() end)
     local list=make("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,Position=UDim2.fromOffset(12,52),Size=UDim2.new(1,-24,1,-66),AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ZIndex=96},frame)
@@ -3263,6 +3302,7 @@ function HunterLive.start(opts: any?)
      {"Orchard","Find the orange trees","Look for a stone wall and ripe fruit."},
      {"Lava tube","Walk through a cave","Enter from the south. Look for glowing rock."},
      {"Crater","Climb the mountain","Follow the gold markers up to the lake."},
+     {"Falls","Reach the falls","Follow the west coast past the lava tube."},
      {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
     } elseif res.city then {
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -3295,7 +3335,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Lookout","Crater"} elseif res.city then {"Station","Landmark","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
@@ -3359,6 +3399,8 @@ function HunterLive.start(opts: any?)
     if map and not dock.Visible then map:Destroy() end
     local guide=gui:FindFirstChild("FirstSteps")
     if guide and not dock.Visible then guide:Destroy() end
+    local desk=gui:FindFirstChild("TravelDesk")
+    if desk and not dock.Visible then desk:Destroy() end
    end)
    local run
    run=dockButton("RUN  /  "..Binds.label("sprint"),1,C.accentHi,function()
@@ -3373,10 +3415,14 @@ function HunterLive.start(opts: any?)
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
      if target and places and places[target] and root and cam then
-      local delta=places[target]-root.Position
+      if not itinerary or itinerary.goal~=target or itinerary.places~=places then itinerary=journal.route(places,target,root.Position) end
+      local pt,via=places[target],false
+      if itinerary then pt,via=journal.nextPoint(itinerary,root.Position) end
+      local delta=pt-root.Position
+      if via then delta*=Vector3.new(1,0,1) end
       local dir=cam.CFrame:VectorToObjectSpace(delta*Vector3.new(1,0,1))
       local oct=math.floor(math.atan2(dir.X,-dir.Z)*4/math.pi+.5)%8+1
-      nav.Text=if delta.Magnitude<14 then target.."  •  Arrived" else ({"↑","↑ →","→","↓ →","↓","← ↓","←","← ↑"})[oct].."   "..target.."   "..math.floor(delta.Magnitude).." studs"
+      nav.Text=if not via and delta.Magnitude<14 then target.."  •  Arrived" else ({"↑","↑ →","→","↓ →","↓","← ↓","←","← ↑"})[oct].."   "..(if via then "Trail" else target).."   "..math.floor(delta.Magnitude).." studs"
       nav.Visible=true
      end
     end

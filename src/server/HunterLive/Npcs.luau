@@ -309,7 +309,7 @@ end
 Npcs.nextWaypoint = nextWaypoint
 
 -- somewhere to run to, away from `danger`: a point of the walking graph 110-240 studs from it
-local function refugeFrom(waypoints: { Vector3 }, from: Vector3, danger: Vector3): Vector3?
+local function refugeFrom(waypoints: { Vector3 }, from: Vector3, danger: Vector3, reserved: any?): Vector3?
 	-- (away from it from where they stand: further from the Gate than now, and by a straight run
 	-- that never crosses its ring, nor any other Gate's)
 	local now = flatDist(from, danger)
@@ -319,16 +319,18 @@ local function refugeFrom(waypoints: { Vector3 }, from: Vector3, danger: Vector3
 		local me = (p - from).Magnitude
 		if d > 110 and me < 320 and d > now and pathClear(from, p) then
 			local inside = now < Npcs.CLEAR
-			local clear = inside or segDist(from, p, danger) >= Npcs.CLEAR
+			local outward=(from.X-danger.X)*(p.X-from.X)+(from.Z-danger.Z)*(p.Z-from.Z)
+            local clear = (inside and outward>=0) or segDist(from, p, danger) >= Npcs.CLEAR
 			if clear then
-				local s = math.min(d, 240) - me * 0.4
+				local s = math.min(d, 240) - me * 0.4 - 24*((reserved and reserved[p]) or 0)
 				if s > score then
 					best, score = p, s
 				end
 			end
 		end
 	end
-	return best
+	if best and reserved then reserved[best]=(reserved[best] or 0)+1 end
+    return best
 end
 Npcs.refugeFrom = refugeFrom
 
@@ -370,6 +372,7 @@ end
 
 -- a civilian reacts to an incident at `pos` (radius r)
 function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoints: { Vector3 })
+    local reserved={}
 	for _, c in Npcs.civilians do
 		local root = c.model.PrimaryPart
 		if root and c.hum.Health > 0 and (root.Position - pos).Magnitude < radius and c.state == "walk" then
@@ -384,7 +387,7 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				c.state = c.temper
 				-- (down the streets: a point of the city's walking graph well away from it, or
 				-- straight away where there's no graph)
-				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
 				c.target = refuge or root.Position + away.Unit * rng:NextNumber(120, 200)
 				c.hum.WalkSpeed = rng:NextNumber(16, 21)
 				animate(c.model, "run")
@@ -401,7 +404,7 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 					end
 				end
 				if not best then
-					best = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+					best = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
 				end
 				c.state = "shelter"
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
@@ -411,7 +414,7 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 			elseif c.temper == "calm" then
 				-- no running: a steady walk away, down the streets
 				c.state = "calm"
-				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
 				c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 140
 				c.hum.WalkSpeed = rng:NextNumber(9, 11)
@@ -427,7 +430,7 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				end
 				c.state = "guide"
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
-				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil) or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 120
+				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil) or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 120
 				c.hum.WalkSpeed = rng:NextNumber(11, 13)
 				c.led = 0
 				c.waved = true
@@ -920,9 +923,11 @@ function Npcs.spawnSummon(kind: string, at: Vector3, master: any): any?
 	if summonsLive >= 24 or not Monsters.DEFS[kind] then
 		return nil
 	end
-	local m = Npcs.spawnMonster(Monsters.DEFS[kind].rank, at - Vector3.new(0, 4 * Monsters.DEFS[kind].size + 1, 0) + Vector3.new(0, 2, 0), master.incident, kind, true)
+	if master.doubleRaid and Monsters.DEFS[kind].rank~=6 then kind="dragonkin" end
+    local m = Npcs.spawnMonster(Monsters.DEFS[kind].rank, at - Vector3.new(0, 4 * Monsters.DEFS[kind].size + 1, 0) + Vector3.new(0, 2, 0), master.incident, kind, true)
 	m.summoned = true
 	m.master = master
+    m.doubleRaid=master.doubleRaid
 	m.expires = os.clock() + 60
 	m.model:SetAttribute("Summoned", true)
 	summonsLive += 1
