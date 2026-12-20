@@ -2128,8 +2128,31 @@ local function planTerrain(room: any, rand: any)
 		end
 		return true
 	end
-	if shape == "pillars" then
-		-- two files of pillars each side of the way through, low cover between them
+	if room.kind=="halls" and not room.event and not room.midSpot and not room.annex and W>=130 and D>=150 and (shape=="hall" or shape=="gallery" or shape=="cavern") then
+        -- Keep the axial lane, entrances and side junctions clear. Each buttress
+        -- is registered separately to leave navigable pockets and cover.
+        local mode=(room.index+math.floor(W)+room.rank)%3
+        local n=math.clamp(math.floor(D/56),3,6)
+        plan.ribs={}
+        for j=1,n do
+            local z=D*j/(n+1)
+            if room.index==1 and z<56 then continue end
+            local width=math.min(W*.31,28+math.abs(j-(n+1)*.5)*12)
+            if mode==1 then width=if j%2==0 then W*.32 else 26 end
+            for side=-1,1,2 do
+                local x=side*width
+                if mode==2 and (if j%2==1 then 1 else -1)==side then x=side*W*.34 end
+                if free(x,z,7) then
+                    table.insert(plan.pillars,{x=x,z=z})
+                    if j%2==0 and free(x+side*15,z+11,7) then
+                        table.insert(plan.covers,{x=x+side*15,z=z+11,yaw=side*.62})
+                    end
+                    table.insert(plan.ribs,{x=x,z=z})
+                end
+            end
+        end
+    elseif shape == "pillars" then
+        -- two files of pillars each side of the way through, low cover between them
 		local rows = math.clamp(math.floor(D / 46), 2, 6)
 		local a1, a2 = math.max(LANE + 10, W * 0.2), W * 0.36
 		for k = 1, rows do
@@ -2477,8 +2500,26 @@ local function buildTerrain(b: any, room: any)
 	local S = room.S
 	local W, D, H = room.W, room.D, room.H
 	local stone, mat = trimOf(S)
-	for k, p in plan.pillars do
-		local at = room:at(p.x, 0, p.z)
+	for _,rib in plan.ribs or {} do
+        local side=math.sign(rib.x)
+        local span=math.abs(rib.x)
+        local rise=math.min(H*.29,15)
+        local base=room:cf(rib.x,H-rise,rib.z)
+        if NATURAL[S.wall[2]] then
+            for j=1,3 do
+                local len=rise*(1.07-.18*j)
+                b:deco(V3(9,len,11),room:cf(rib.x-side*(j-1)*6,H-len*.46,rib.z)*CFrame.Angles(math.pi,j*.7,side*.27),pale(S.wall[1],j*.035),S.wall[2],{wedge=true,name="Flowstone"})
+            end
+            b:deco(V3(2,7,2),base*CFrame.Angles(.16,.6,side*.37),S.light,M.Neon,{name="Crystal tip",transparency=.3})
+        else
+            local len=math.sqrt(span*span+rise*rise)
+            b:deco(V3(11,3,10),base,stone,mat,{name="Springer"})
+            b:deco(V3(len+1,3.4,5),room:cf(rib.x/2,H-rise*.5-1,rib.z)*CFrame.Angles(0,0,-side*math.atan(rise/span)),stone,mat,{name="Raking vault"})
+            b:deco(V3(8,.5,8),base*CFrame.new(0,-1.7,0),S.light,M.Neon,{name="Capital trim"})
+        end
+    end
+    for k, p in plan.pillars do
+        local at = room:at(p.x, 0, p.z)
 		pillar(b, room, at)
 		-- (every other one carries a light, turned to the way through)
 		if k % 2 == 0 then

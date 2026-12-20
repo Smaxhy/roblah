@@ -1308,14 +1308,14 @@ function Dungeon.install(L: any)
 			hl.DepthMode = Enum.HighlightDepthMode.Occluded
 			hl.Parent = m.model
 		end)
-		inst.boss = { m = m, def = def, name = name, title = title, phase = 1, phases = 2, nextPattern = os.clock() + 5, maxHp = math.floor(hp), mid = true, room = room.index, kind = kind }
+		inst.boss = { m = m, def = def, name = name, score=require(script.Parent.EncounterScore).bind(m.model,room.champion or ("mid_"..tostring(inst.theme).."_"..tostring(kind)),inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), title = title, phase = 1, phases = 2, nextPattern = os.clock() + 5, maxHp = math.floor(hp), mid = true, room = room.index, kind = kind }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
 		end
 		hold(inst, room, HOLD_MID)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "midBoss", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_MID, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "midBoss", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_MID, red = inst.kind == "red" or nil })
 	end
 
 	-- THE BOSS: the stage's boss as a monster (far tougher than its pack, blows marked on the
@@ -1408,7 +1408,7 @@ function Dungeon.install(L: any)
 				hl.Parent = m.model
 			end)
 		end
-		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
+		inst.boss = { m = m, def = def, id = room.bossId, score=require(script.Parent.EncounterScore).bind(m.model,room.bossId,inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
 			enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
@@ -1416,7 +1416,7 @@ function Dungeon.install(L: any)
 		end
 		hold(inst, room, HOLD_BOSS)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
 	end
 
 	-- what comes out when a room wakes, for so many Hunters: its waves, its traps, its event (a
@@ -1683,6 +1683,7 @@ function Dungeon.install(L: any)
                 msg=table.clone(msg)
                 msg.hit=hitAny
                 msg.motion=opts.motion
+                msg.score=opts.score
                 fxTo(inst,"telegraphEnd",msg)
             else
                 fxTo(inst, "telegraphEnd", { id = id, hit = hitAny })
@@ -1901,6 +1902,10 @@ function Dungeon.install(L: any)
             local attacks={"fault","prism","eclipse","talons"}
             pick=attacks[1+(style-1+math.floor(boss.beat/3))%4]
         end
+        if boss.score and boss.beat%4==1 and not boss.signature then
+            pick="overture"
+            boss.queue={}
+        end
         if boss.signature then
             pick = boss.signature
 			boss.signature = nil
@@ -1919,10 +1924,19 @@ function Dungeon.install(L: any)
 		end
 		local layout = inst.rooms[inst.at].layout
 		-- Publish the actual impact beat, so the animation can catch up after replication.
+        if pick=="overture" then wait=boss.score.speed end
         m.model:SetAttribute("BossMotion",pick)
         m.model:SetAttribute("BossWind",wait)
         m.model:SetAttribute("BossImpact",workspace:GetServerTimeNow()+wait)
-        if pick=="fault" then
+        if pick=="overture" then
+            local score=boss.score
+            fxTo(inst,"overture",{at=v3t(here),score=score})
+            require(script.Parent.EncounterScore).cast(score,here,there,dir,function(shape,at,opts,delay)
+                opts.motion="overture"
+                opts.score=score
+                telegraph(inst,shape,at,opts,delay,base*1.05,m)
+            end)
+        elseif pick=="fault" then
             -- A line tears open. The two shoulders break later, leaving the centre clear.
             local side=perp(dir)
             telegraph(inst,"line",here,{motion=pick,dir=dir,length=98,width=13},wait,base*1.25,m)
@@ -2097,7 +2111,8 @@ function Dungeon.install(L: any)
 		if boss.enraged then
 			gap *= ENRAGE.gap
 		end
-		boss.nextPattern = now + gap
+		if pick=="overture" then gap=math.max(gap,wait+1.95) end
+        boss.nextPattern = now + gap
 	end
 
 	-- ADDS at a boss's new phase: n of the Gate's own monsters out of the walls (never more than

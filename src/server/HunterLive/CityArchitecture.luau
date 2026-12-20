@@ -197,7 +197,122 @@ function City.rail(parent,origin,style,accent)
 	end
 end
 
+-- A pedestrian second street runs behind the towers. Leave a cross street at z=0.
+function City.quarter(parent,origin,style,accent)
+ local b=kit(parent,origin)
+ local function solid(...)
+    local p=b(...)
+    p.CanCollide,p.CanQuery=true,true
+    return p
+ end
+ local green=C(62,125,89)
+ local slate=C(51,65,80)
+ for _,s in {-1,1} do
+    local x=s*145
+    local deck=if style=="port" then wood elseif style=="dune" then ivory else slate
+    solid("Promenade",x,.37,0,26,.48,342,deck,if style=="port" then M.WoodPlanks else M.Pavement)
+    for _,k in {-1,1} do
+        b("Inlay",x+k*10,.625,0,.27,.03,339,accent,M.Metal)
+    end
+    for i=-3,3 do
+        if i==0 then continue end
+        local z=i*46
+        local q=(i*s+3)%4
+        local out=s*177
+        local inner=s*120
+        local h=20+q*8
+        if style=="port" then
+            solid("Boathouse",inner,6,z,21,12,32,if q%2==0 then glass else ivory,M.WoodPlanks)
+            for _,k in {-1,1} do b("Gable",inner+k*6,14,z,14,.8,35,metal,M.Metal,A(0,0,-k*.37)) end
+            b("Tidal basin",out,.58,z,37,.1,46,C(40,127,150),M.Glass)
+            solid("Pier",out,.6,z,36,.6,7,wood,M.WoodPlanks)
+            b("Skiff",out,1.5,z+10,15,2,6,ivory,M.Wood).Shape=Enum.PartType.Ball
+            b("Cabin",out,3,z+10,6,3,4,glass,M.Glass)
+            b("Mast",out,7,z+10,.4,12,.4,wood)
+        elseif style=="rail" then
+            solid("Tea house",inner,7,z,22,14,36,wood,M.Wood)
+            b("Shoji",inner+s*11.1,6,z,.3,10,30,ivory,M.Wood)
+            for j=-2,2 do b("Lattice",inner+s*11.4,6,z+j*6,.4,11,.35,metal) end
+            for j=1,2 do b("Eave",inner,8*j,z,28,1.2,40,metal,M.Slate) end
+            solid("Inn",out,h/2,z,32,h,39,slate,M.Brick)
+            for k=-1,1,2 do
+                b("Gatepost",x+k*9,6,z,1,12,1,C(160,48,45),M.Wood)
+                b("Lantern",x+k*6,10,z,2,3,2,accent,M.Neon).Shape=Enum.PartType.Ball
+            end
+            b("Lintel",x,12,z,25,.85,2,metal)
+        elseif style=="garden" or style=="future" then
+            local future=style=="future"
+            local height=if future then 78+q*22 else 27+q*5
+            solid("Atrium",out,height/2,z,30,height,32,if future then glass else ivory,if future then M.Glass else M.Marble)
+            for j=1,4 do
+                local y=j*height/4
+                b("Sky garden",out-s*2,y,z,36,2,36,green,M.Grass)
+                b("Lip",out-s*2,y-1.3,z,36,.6,36,if future then accent else wood,M.Metal)
+            end
+            solid("Garden bed",inner,1,z,21,2,31,green,M.Grass)
+            b("Trunk",inner,8,z,2,15,2,wood,M.Wood)
+            for k=-1,1 do
+                b("Petal",inner+6*k,15-k*k*2,z+k*6,15,8,17,if future then green else accent,M.LeafyGrass,A(.2,k,.1)).Shape=Enum.PartType.Ball
+            end
+            if future then b("Sunshade",x,24,z,36,.8,19,glass,M.Glass,A(.19,0,0)).Transparency=.32 end
+        elseif style=="dune" then
+            solid("Souk",inner,8,z,21,16,38,ivory,M.Sandstone)
+            solid("Court",out,h/2,z,30,h,38,C(185,128,75),M.Sandstone)
+            b("Dome",out,h,z,26,21,26,brass,M.Metal).Shape=Enum.PartType.Ball
+            for k=-1,1,2 do
+                b("Shade",x+k*8,15,z,18,.35,33,if q%2==1 then ivory else accent,M.Fabric,A(0,0,k*.23))
+                solid("Colonnade",x+k*11,8,z,2,16,2,ivory,M.Marble)
+            end
+            b("Hanging lamp",x,11,z,2,4,2,accent,M.Neon)
+        elseif style=="ice" then
+            solid("Lodge",inner,6,z,22,12,30,if q%2==0 then glass else C(155,61,56),M.WoodPlanks)
+            for k=-1,1,2 do
+                b("Snowcap",inner+k*6,17,z,18,1.2,33,ivory,M.Snow,A(0,0,-k*.77))
+                b("Hearth",inner+s*11.1,6,z+k*7,.3,5,6,C(255,183,95),M.Neon)
+            end
+            for j=-1,1 do
+                local y=h+10*math.cos(i+j)
+                solid("Basalt coast",out,y/2,z+j*12,23,y,13,slate,M.Basalt,A(0,j*.2,0))
+                b("Glacier",out,y,z+j*12,23,2,13,ivory,M.Snow,A(0,j*.2,0))
+            end
+        else
+            for _,t in {inner,out} do
+                local tall=if t==out then h*2 else h
+                local w=if t==out then 30 else 21
+                local face=t+(if t==out then -s else s)*(w/2+.18)
+                solid("Brownstone",t,tall/2,z,w,tall,38,C(135+q*9,66,56),M.Brick)
+                b("Parapet",t,tall,z,w+2,2,40,ivory,M.Concrete)
+                for j=-1,1 do
+                    b("Sash",face,tall/2+1,z+j*10,.32,tall-7,6,glass,M.Glass)
+                end
+                for j=1,math.floor(tall/14) do b("Sill",face,j*13,z,.8,1,34,metal) end
+            end
+        end
+    end
+ end
+end
+
 function City.seoul(parent,marks)
+    if marks.pond then
+        local b=kit(parent,marks.pond)
+        for i=-9,9 do
+            local h=.5+3.6*math.cos(i*pi/18)
+            local plank=b("Moon bridge",i*4,h,0,4.1,.68,10,wood,M.WoodPlanks,A(0,0,-.156*math.sin(i*pi/18)))
+            plank.CanCollide,plank.CanQuery=true,true
+            for _,k in {-1,1} do
+                b("Handrail",i*4,h+3,k*4.8,4.2,.35,.35,brass,M.Metal,A(0,0,-.156*math.sin(i*pi/18)))
+                if i%2==0 then b("Post",i*4,h+1.6,k*4.8,.5,3.5,.5,wood) end
+            end
+        end
+        for i=1,20 do
+            local a=i*pi/10
+            if math.abs(math.sin(a))>.3 then
+                local x,z=27*math.cos(a),27*math.sin(a)
+                b("Lotus leaf",x,.22,z,4,.16,3,C(52,127,91),M.Grass,A(0,a,0)).Shape=Enum.PartType.Ball
+                b("Bloom",x,.54,z,1.3,.8,1.3,C(244,174,189),M.SmoothPlastic).Shape=Enum.PartType.Ball
+            end
+        end
+    end
 		if marks.plaza then
 		local b,ring=kit(parent,marks.plaza)
 		local aqua=C(122,225,237)

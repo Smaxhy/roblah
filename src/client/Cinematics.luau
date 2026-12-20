@@ -2314,27 +2314,40 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local chest = foot + UP * (H * 0.6)
 	local back = math.min((R + H * 1.1 + 8), math.max(10, (S.me - foot).Magnitude * 0.9))
 	local heading=math.atan2(front.Z,front.X)
-    local handed=if #tostring(spec.title)%2==0 then 1 else -1
+    local score=d.score
+    local form=if score then score.form else 1
+    local tint=if score then Color3.fromHSV(score.hue,.66,1) else rankColor(rank,d.red)
+    local handed=if score then score.sign elseif #tostring(spec.title)%2==0 then 1 else -1
     local distance=math.max(R*1.7+3,math.min(back,H*1.28+R+3))
-    local rise=math.max(2.3,H*.22)
+    local rise=math.max(2.3,H*({.12,.48,.23,.74,.95,.38,.61,.16})[form])
     local pivot=foot+UP*(H*.44)
     local face=foot+UP*(H*.69)
-    local a=heading-handed*.53
+    local a=heading-handed*(if score then score.arc else .53)
     local eye=clearEye(pivot,foot+Vector3.new(math.cos(a)*distance,rise,math.sin(a)*distance),ignore)
     if (eye-pivot).Magnitude<R+1 then cardOnly() return end
     P.handBack={face=c}
-    local first=math.min(.7,len*.3)
+    local first=len*(if score then .19+score.variant*.105 else .3)
     P:shot(first,MOVES.dolly(S.cam.Position,eye,S.camAhead,pivot),{ease="inOut",fov={S.camFov,65}})
     local radius=Vector3.new(eye.X-foot.X,0,eye.Z-foot.Z).Magnitude
     local endR=math.max(R*1.52+2,distance*.79)
     local height=math.max(3,H*.47)
-    P:shot((len-first)*.69,MOVES.orbit(foot,a,heading,radius,endR,eye.Y-foot.Y,height,pivot,face),{ease="smooth",fov={65,51},focus=face})
-    P:shot(len-P.length,MOVES.orbit(foot,heading,heading+handed*.12,endR,distance,height,height+.07*H,face,chest),{ease="out",fov={51,60}})
+    local split=({.45,.72,.51,.63,.55,.74,.48,.64})[form]
+    local swing=heading+handed*(if form==7 or form==4 then .44 else .08)
+    local elevation=height*({1.32,.76,.87,.66,.83,1.24,1,.74})[form]
+    local middle=foot+Vector3.new(math.cos(swing)*endR,elevation,math.sin(swing)*endR)
+    local finish=clearEye(chest,foot+front*distance+UP*height,ignore)
+    if form==2 or form==5 or form==8 then
+        P:shot((len-first)*split,MOVES.dolly(eye,middle,pivot,face),{ease="out",fov={65,49},focus=face})
+    else
+        P:shot((len-first)*split,MOVES.orbit(foot,a,swing,radius,endR,eye.Y-foot.Y,elevation,pivot,face),{ease="smooth",fov={65,49},focus=face})
+    end
+    P:shot(len-P.length,MOVES.dolly(middle,finish,face,chest),{ease="out",fov={49,60}})
 	P:at(0, function()
 		sound("gate.surge", c, { rank = rank })
 	end)
-	P:at(math.min(0.7, len * 0.3), function()
-		roar(model, foot + UP * 0.3, rankColor(rank, d.red), math.max(R, H * 0.3))
+	P:at(first, function()
+        if score then cracks(S.folder,foot,tint,math.max(R*1.6,6),score.rays) end
+		roar(model, foot + UP * 0.3, tint, math.max(R, H * 0.3))
 		card(table.clone(spec))
 		call("UiSounds", "play", "bossStart")
 		call("CombatFx", "shake", 0.5)
@@ -2487,21 +2500,23 @@ DIRECT.worldBoss = function(d, S, P)
 	local floor = if B then B.bottom else groundY(at, S.ignore)
 	local base = Vector3.new(at.X, floor, at.Z)
 	local toMe = flat(S.me - at) or -S.facing
-	local side = toMe:Cross(UP).Unit
+	local profile=d.score
+    local tint=if profile then Color3.fromHSV(profile.hue,.7,1) else RED
+    local side = toMe:Cross(UP).Unit*(if profile then profile.sign else 1)
 	local ignore = ignoreList({ S.folder, model })
 	P.ignore = ignore
 	local D = math.clamp(H * 1.45, 32, 150)
-	local e0 = clearEye(base + UP * (H * 0.4), base + toMe * D + side * (D * 0.25) + UP * 2, ignore)
-	local e1 = e0 + UP * 4 - toMe * (D * 0.05)
-	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3, ignore)
-	local spec = { style = "banner", danger = true, rank = rank, color = RED, kicker = "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
+	local e0 = clearEye(base + UP * (H * 0.4), base + toMe * D + side * (D * (if profile then profile.arc else .25)) + UP * 2, ignore)
+	local e1 = clearEye(base+UP*H*.5,e0+UP*H*(if profile then .12+profile.variant*.46 else .2)-side*D*.26,ignore)
+	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3 - side*D*.24, ignore)
+	local spec = { style = "banner", danger = true, rank = rank, color = tint, kicker = "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
 	P.cardSpec = spec
 	P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, base + UP * (H * 0.3), e0), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 72 }, collide = false })
 	P:shot(hold * 0.55, MOVES.dolly(e0, e1, base + UP * (H * 0.25), base + UP * (H * 0.6)), { ease = "inOut", fov = { 72, 66 }, roll = { 4, 1 } })
 	P:shot(hold * 0.45 - 0.35, MOVES.dolly(e1, e2, base + UP * (H * 0.6), base + UP * (H * 0.66)), { ease = "smooth", fov = { 66, 62 } })
 	P:at(0.35, function()
-		cracks(S.folder, base, Color3.fromRGB(255, 110, 60), math.clamp(H * 1.4, 24, 120), 18)
-		call("CombatFx", "groundRing", base + UP * 0.2, Color3.fromRGB(255, 110, 60), math.clamp(H * 1.6, 20, 140), { dust = true })
+		cracks(S.folder, base, tint, math.clamp(H * 1.4, 24, 120), 18)
+		call("CombatFx", "groundRing", base + UP * 0.2, tint, math.clamp(H * 1.6, 20, 140), { dust = true })
 		call("CombatFx", "debris", base, 14, Color3.fromRGB(90, 84, 80), H * 0.6, 1.4)
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 1.3)

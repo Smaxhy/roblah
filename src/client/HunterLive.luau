@@ -1983,12 +1983,48 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
 	end
-	local lastImpact=-1
+	function COMBAT_FX.overture(d)
+        if not d.score or not d.at or not near(d.at,210) then return end
+        local p=v3(d.at)
+        local score=d.score
+        local tint=Color3.fromHSV(score.hue,.66,1)
+        hud:moment({title=score.title,sub=({"Leave the circle, then step back in","Dodge between the lanes","Avoid the split and both ends","Step between the rays","Keep moving around the stars","Wait for the outer ring, then move out","Sidestep twice","Wait inside, then dodge the blades"})[score.form],color=tint,hold=1.45})
+        for i=1,score.rays do
+            local a=math.pi*2*i/score.rays+score.arc
+            local pt=p+Vector3.new(math.cos(a)*6,1,math.sin(a)*6)
+            local height=4+score.form+math.cos(a*2)*2
+            local crown=pt+Vector3.new(0,height,0)
+            if score.form==1 or score.form==3 then
+                CombatFx.shards(pt,3,tint,height*.42)
+            elseif score.form==2 or score.form==7 then
+                CombatFx.streak(crown,p+Vector3.new(0,2,0),tint,.24,.4)
+            elseif score.form==4 or score.form==8 then
+                local nextAngle=a+2*math.pi/score.rays
+                CombatFx.streak(crown,p+Vector3.new(math.cos(nextAngle)*6,height-2,math.sin(nextAngle)*6),tint,.24,.48)
+            else
+                CombatFx.streak(pt,crown,tint,.21,.38)
+                CombatFx.sparks(crown,tint,4)
+            end
+        end
+        sound(({"earth.crack","frost.shatter","heavy.hit","gate.red","bell.ring","gate.red","heavy.hit","bell.ring"})[score.form],p,.53,.9+.25*score.variant)
+    end
+    local lastImpact=-1
     function COMBAT_FX.telegraphEnd(d: any)
         CombatWorld.telegraphEnd(d)
         if not d.motion or not d.at or not near(d.at,220) then return end
         local p=v3(d.at)+Vector3.new(0,.55,0)
-        if d.motion=="eclipse" then
+        if d.score then
+            local tint=Color3.fromHSV(d.score.hue,.72,1)
+            if d.dir then
+                local edge=p+v3(d.dir)*d.length
+                CombatFx.streak(p,edge,tint,1.18,.26)
+                CombatFx.streak(p,edge,Color3.new(1,1,1),.24,.16)
+                for j=1,d.score.rays do CombatFx.sparks(p:Lerp(edge,j/(d.score.rays+1)),tint,3) end
+            else
+                CombatFx.shockRing(p,tint,d.radius,{r0=d.inner or .4,dur=.23,width=.47})
+                if not d.inner then CombatFx.shards(p,d.score.rays,tint,5) end
+            end
+        elseif d.motion=="eclipse" then
             local shade=Color3.fromRGB(180,146,255)
             CombatFx.shockRing(p,shade,d.radius,{r0=d.inner or .7,dur=.21,width=.42,thick=.12})
             sound("gate.red",p,.58)
@@ -3306,6 +3342,7 @@ function HunterLive.start(opts: any?)
      {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
     } elseif res.city then {
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
+     {"Promenade","Explore the side streets","From the plaza, walk east. Turn left or right at the coloured paving."},
      {"Course","Try the sky run","Jump on the lit steps in order. Reach all 10 to finish."},
      {"Forge","Find the forge","Look for the little workshop by the road."}
     } else {
@@ -3335,7 +3372,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end

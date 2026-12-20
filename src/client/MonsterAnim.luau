@@ -733,6 +733,26 @@ local function animate(r: any, dt: number, t: number)
 	end
 
     if r.model:GetAttribute("Boss") then
+        local start=r.model:GetAttribute("Overture")
+        local form=r.model:GetAttribute("ScoreForm") or 1
+        local turn=r.model:GetAttribute("ScoreTurn") or .5
+        if start then
+            local progress=math.clamp((Workspace:GetServerTimeNow()-start)/(1.85+math.abs(turn)*.52),0,1)
+            if progress<1 then
+                local lift=math.sin(progress*math.pi)
+                local recoil=math.sin(progress*2*math.pi)*lift
+                local arms=({1.8,.42,1.21,.6,1.45,.3,.82,1.72})[form]
+                layer(pose,"Body",ry(turn*recoil)*rx((if form%2==0 then .24 else -.32)*lift))
+                layer(pose,"Torso",ry(turn*lift)*rx(.22*recoil))
+                layer(pose,"Head",ry(-turn*.64*lift)*rx(.42*recoil))
+                layer(pose,"Jaw",rx(.7*lift))
+                for _,k in {-1,1} do
+                    local suffix=if k==1 then "R" else "L"
+                    layer(pose,"Arm"..suffix,rx(arms*lift+k*turn*recoil)*rz(k*lift*form*.105))
+                    layer(pose,"Wing"..suffix,rz(k*lift*.61))
+                end
+            end
+        end
         local impact=r.model:GetAttribute("BossImpact")
         if impact then
             local age=Workspace:GetServerTimeNow()-impact
@@ -741,8 +761,12 @@ local function animate(r: any, dt: number, t: number)
                 local move=r.model:GetAttribute("BossMotion")
                 local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))
                 local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)
-                local twist=move=="talons" or move=="sweep" or move=="spin"
-                local cast=move=="prism" or move=="light" or move=="eclipse" or move=="summon"
+                local twist=(move=="overture" and (form==4 or form==7)) or move=="talons" or move=="sweep" or move=="spin"
+                local cast=(move=="overture" and (form==2 or form==5 or form==8)) or move=="prism" or move=="light" or move=="eclipse" or move=="summon"
+                if move=="overture" then
+                    layer(pose,"Torso",ry(turn*load)*rx(-.04*form*hit))
+                    layer(pose,"ArmR",rz(turn*load)*rx(.09*form*hit))
+                end
                 local torque=if twist then -.78*load+1.04*hit else .13*load-.19*hit
                 local dip=if cast then .13*load-.05*hit else -.23*load+.1*hit
                 layer(pose,"Body",pos(0,dip*s,-hit*.23*s)*ry(torque*.55)*rx(.13*load-.22*hit))

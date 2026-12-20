@@ -769,8 +769,18 @@ function ColossusAnim.step(r: any, dt: number, t: number)
 	if fn then
 		fn(r, P, A, t, mvg)
 	end
-	if dying then
-		local e = t - r.deathT
+	local turn=r.model:GetAttribute("ScoreTurn")
+    if turn and not dying then
+        local f=r.model:GetAttribute("ScoreForm") or 1
+        local k=math.clamp((workspace:GetServerTimeNow()-(r.model:GetAttribute("Overture") or 0))/3.2,0,1)
+        local reach=math.sin(k*math.pi)+(A.W or 0)*.65-(A.H or 0)*.7
+        add(P,"Torso",ry(turn*reach*.5))
+        add(P,"Head",rx(reach*f*.037)*ry(-turn*.32*reach))
+        add(P,"ArmR",rz(reach*turn*.58))
+        add(P,"Jaw",rx(.24*reach))
+    end
+    if dying then
+        local e = t - r.deathT
 		fall(r, P, e)
 		-- (it comes apart into ash in its own glow, and fades)
 		if e >= 2.4 and not r.dissolved then

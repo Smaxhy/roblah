@@ -1855,24 +1855,11 @@ local function railCity(name,origin,accent,tagline,style)
                 for _,off in {-12,12} do box("Balcony",s*39.5,12,z+off,5,.65,19,cream) end
             end
         end
-        for j=-3,3 do
-            local h=30+((j*7+s)%5)*13
-            box("Skyline",s*178,h/2,j*51,38,h,42,coal:Lerp(accent,.13),mat.Concrete,true)
-        end
         for _,z in {-146,-31,31,146} do
             streetLamp(origin+V(22*s,0,z),s*math.pi/2,district,false)
         end
     end
     for _,side in {-1,1} do
-        for i=-4,4 do
-            if math.abs(i)<=1 then continue end
-            local x,z=side*124,i*33
-            local height=if style=="port" then 9 else 14+math.abs(i)*3
-            local tint=if i%2==0 then stone else accent:Lerp(cream,.48)
-            box("RowHouse",x,height*.5,z,28,height,30,tint,mat.Brick,true)
-            box("RowRoof",x,height+.45,z,30,.9,31,coal,mat.Slate)
-            box("BayWindow",x-side*14.15,5,z,.26,6,24,coal,mat.Glass)
-        end
         for i=-3,3 do
             if i==0 then continue end
             local x,z=side*(if side==1 and i>0 then 22 else 24),i*49
@@ -1904,12 +1891,6 @@ local function railCity(name,origin,accent,tagline,style)
         end
     elseif style=="ice" then
         for s=-1,1,2 do
-            for j=1,7 do
-                local h=18+math.abs(4-j)*9
-                local peak=box("Basalt",s*169,h/2,j*44-176,19,h,18,coal,mat.Slate,true)
-                peak.CFrame*=CFrame.Angles(0,j*.57,0)
-                box("Snow",s*169,h+.42,j*44-176,19,.84,18,cream,mat.Snow).CFrame=peak.CFrame*CFrame.new(0,h/2+.42,0)
-            end
             for i=0,9 do
                 local ribbon=box("Aurora",s*(10+i*16),58+7*math.sin(i*.65),-117,17,14,.32,accent:Lerp(rgb(134,117,239),i/10),mat.Neon)
                 ribbon.Transparency=.68
@@ -1931,7 +1912,7 @@ local function railCity(name,origin,accent,tagline,style)
             end
             for i=1,6 do
                 local w=26-i*3
-                box("Spire",side*157,i*16-8,0,w,16,w,if i%2==0 then accent else cream,mat.Metal,true)
+                box("Spire",side*177,i*16-8,0,w,16,w,if i%2==0 then accent else cream,mat.Metal,true)
             end
         end
         for i=0,15 do
@@ -2010,7 +1991,10 @@ local function railCity(name,origin,accent,tagline,style)
     city.places.Finish=city.course[10].Position
     city.places.Landmark=origin+V(0,3,-175)
     local ok,err=pcall(function()
-        require(script.Parent.CityArchitecture).rail(district,origin,style,accent)
+        local architecture=require(script.Parent.CityArchitecture)
+        architecture.rail(district,origin,style,accent)
+        architecture.quarter(district,origin,style,accent)
+        city.places.Promenade=origin+V(145,3,0)
     end)
     if not ok then warn("[Rail skyline] "..tostring(err)) end
 end

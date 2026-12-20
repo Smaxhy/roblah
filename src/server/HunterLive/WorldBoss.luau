@@ -265,7 +265,7 @@ function WorldBoss.kind(E: any, L: any): any
 				end
 			end
 			for _, p in E.near(ev.home, 420) do
-				E.send(p, { fx = "telegraphEnd", id = id, hit = hit })
+				E.send(p, { fx = "telegraphEnd", id = id, hit = hit, motion=if o.score then "overture" else nil,score=o.score,at=msg.at,dir=msg.dir,length=o.length,radius=o.radius,inner=o.inner })
 			end
 		end)
 		return id
@@ -305,7 +305,21 @@ function WorldBoss.kind(E: any, L: any): any
 		local dir = flat(there - here)
 		face(ev, there)
 		local phase = ev.phase
-		local pool = { "stomp", "sweep", "quake", "rockfall" }
+        ev.scoreBeat=(ev.scoreBeat or 0)+1
+        if ev.score and ev.scoreBeat%3==2 then
+            local score=ev.score
+            setAttr(ev,"MoveLen",score.speed)
+            setAttr(ev,"Charging",({"stomp","quake","stomp","sweep","rockfall","shockwave","sweep","cataclysm"})[score.form])
+            for _,p in targets do E.send(p,{fx="overture",at=v3t(here),score=score}) end
+            require(script.Parent.EncounterScore).cast(score,here,there,dir,function(shape,at,o,delay)
+                o.score=score
+                telegraph(ev,shape,at,o,delay,.155,nil)
+            end)
+            task.delay(score.speed+.5,function() if ev.model and ev.model.Parent then setAttr(ev,"Charging",nil) end end)
+            ev.nextMove=now+4.2
+            return
+        end
+        local pool = { "stomp", "sweep", "quake", "rockfall" }
 		if phase >= 2 then
 			table.insert(pool, "shockwave")
 			table.insert(pool, "adds")
@@ -522,6 +536,7 @@ function WorldBoss.kind(E: any, L: any): any
 			hum.HealthDisplayDistance = 500
 		end)
 		ev.model, ev.hum, ev.root = model, hum, root
+        ev.score=require(script.Parent.EncounterScore).bind(model,pick.id,pick.kind,ev.rank,nil)
 		placeAt(ev, ev.floorY - ev.height - 1)
 		model.Parent = Npcs.folder
 		pcall(function()
@@ -565,7 +580,7 @@ function WorldBoss.kind(E: any, L: any): any
 		-- the cutscene: everyone in the city
 		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
 		-- (the model carries Boss and the kit's Kind, so the camera frames it; scale for when it can't)
-		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
+		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", score=ev.score, at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
 		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
 		if pick.raid then

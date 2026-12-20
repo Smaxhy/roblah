@@ -2096,11 +2096,16 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 	local entrance = (scene and scene.entrance) or "stride"
 	return play(ctx, layer, "bossIntro", opts, function(film)
 		local room = FightCine.buildRoom(film.folder, { theme = theme, rank = rank, red = red })
-		local rl = room.rankLight
+		local key=tostring(boss.id or boss.name or theme)
+        local seed=19
+        for i=1,#key do seed=(seed*131+string.byte(key,i))%2147483647 end
+        local v=seed/2147483647
+        local sign=if seed%2==0 then 1 else -1
+        local rl=room.rankLight:Lerp(Color3.fromHSV(v,.7,1),.44)
 		openGate(film, room, rank, red)
 		local spot = room.bossAt
 		local hover = (scene and tonumber(scene.hover)) or 0
-		local start = spot + V3(0, hover, -16)
+		local start = spot + V3(sign*(3+v*5), hover, -16)
 		if entrance == "drop" then
 			start = spot + V3(0, 40, 0)
 		elseif entrance == "rise" then
@@ -2215,6 +2220,16 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		end)
 		film:at(t2, function()
 			b:pose("roar")
+            if not film.reduced then
+                local n=3+seed%5
+                for i=1,n do
+                    local a=i*2*math.pi/n+v*math.pi
+                    local base=spot+V3(math.cos(a),0,math.sin(a))*math.min(14,4+tall*.42)
+                    if seed%3==0 then Fx.bolt(film,base+V3(0,tall*.95,0),base,rl,.38)
+                    elseif seed%3==1 then Fx.ring(film,base,rl,1,4,.54,.12)
+                    else Fx.bolt(film,base,b:chest(),rl,.27) end
+                end
+            end
 			corona(film,b:headPos(),tall,rl,red)
 			b:voice("roar")
 			Fx.shock(film, b:headPos(), rl, 1, math.max(4, tall * 0.3), 0.6)
@@ -2223,7 +2238,7 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 			film:shake("heavy")
 			film:punch(7)
 			film:tint(rl, 0.5)
-			sfx("bossStart", { volume = 0.9, pitch = 0.9 })
+			sfx("bossStart", { volume = 0.9, pitch = .78+v*.27 })
 			nameCard(film, { rank = rank, red = red, color = rl, kicker = if red then "Red Gate boss" else "Gate boss", title = tostring(boss.name or "The boss"), sub = tostring(boss.title or ""), phases = boss.phases })
 		end)
 		film:at(t2 + 0.9, function()
@@ -2232,8 +2247,8 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		local dHead = fit(tall * 0.8, 40, 0.85)
 		film:shot(t2, t2 + 1.5, function(k: number)
 			local head = b:headPos()
-			local a = math.rad(if film.reduced then -8 else lerp(-22, 6, k))
-			return look(head + V3(math.sin(a) * dHead, -tall * 0.12, math.cos(a) * dHead), head - V3(0, tall * 0.08, 0))
+			local a = math.rad(if film.reduced then -8 else sign*lerp(-15-24*v, 5+v*10, k))
+			return look(head + V3(math.sin(a) * dHead, tall * (if film.reduced then -.12 else -.22+.26*v*k), math.cos(a) * dHead), head - V3(0, tall * 0.08, 0))
 		end, { 40, 44 }, "out")
 		-- the party squares up: seen from behind them, the boss beyond
 		local t3 = t2 + 1.5
