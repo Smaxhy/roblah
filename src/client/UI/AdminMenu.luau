@@ -464,7 +464,8 @@ function AdminMenu.open(ctx, layer: Instance)
 					end
 					local evRow = row(content, nextOrder())
 					for i, k in cat.live or {} do
-						chip(evRow, "Live_" .. k.id, k.name, if k.id == "worldBoss" or k.id == "break" then "primary" else "secondary", i, function()
+						if i%3==1 and i>1 then evRow=row(content,nextOrder()) end
+                        chip(evRow, "Live_" .. k.id, k.name, if k.id == "worldBoss" or k.id == "break" then "primary" else "secondary", i, function()
 							call({ op = "liveEvent", kind = k.id, rank = if hs.liveRank > 0 then hs.liveRank else nil })
 						end)
 					end
@@ -1183,7 +1184,7 @@ function AdminMenu.open(ctx, layer: Instance)
 				end)
 			end
 			local wsRow = row(content, nextOrder())
-			for s = 1, 3 do
+			for s = 1, 5 do
 				chip(wsRow, "WStars_" .. s, s .. (if s == 1 then " star" else " stars"), if hs.wStars == s then "primary" else "secondary", s, function()
 					hs.wStars = s
 					fill()

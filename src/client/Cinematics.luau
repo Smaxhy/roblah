@@ -1283,8 +1283,8 @@ local function start(item: any): boolean
 			folder:Destroy()
 		end
 		-- (nothing to film: the card alone, if it has one)
-		if plan.bannerOnly then
-			pcall(card, plan.bannerOnly)
+		if plan.bannerOnly or plan.cardSpec then
+			pcall(card, plan.bannerOnly or plan.cardSpec)
 		end
 		return false
 	end
@@ -1582,7 +1582,8 @@ function Cinematics.forget()
 	table.clear(played)
 end
 local function same(a: any, b: any): boolean
-	if a.kind ~= b.kind or a.title ~= b.title then
+	if a.encounter and b.encounter then return a.encounter==b.encounter end
+    if a.kind ~= b.kind or a.title ~= b.title then
 		return false
 	end
 	local pa, pb = v3(a.at), v3(b.at)
@@ -1607,7 +1608,8 @@ function Cinematics.play(data: any): (boolean, string)
 	end
 	-- (a boss is introduced once: the same one again within the minute is not played again)
 	if d.kind == "bossIntro" or d.kind == "midBoss" then
-		local key = d.kind .. "|" .. tostring(d.title) .. "|" .. tostring(d.monster)
+		local key = d.encounter or (d.kind .. "|" .. tostring(d.title) .. "|" .. tostring(d.monster))
+        for id,t in played do if clock()-t>60 then played[id]=nil end end
 		local now = clock()
 		if not d._again then
 			if played[key] and now - played[key] < 60 then
@@ -1618,7 +1620,7 @@ function Cinematics.play(data: any): (boolean, string)
 		end
 		-- (its body may still be streaming in: a few short looks for it before the card alone)
 		local at = v3(d.at)
-		if mode == "full" and at and not modelNear(at, "Boss", 45) and (d._tries or 0) < 5 then
+		if mode == "full" and at and not d.body and not modelNear(at, "Boss", 45) and (d._tries or 0) < (if d.center then 2 else 5) then
 			d._tries = (d._tries or 0) + 1
 			d._again = true
 			task.delay(0.15, function()
@@ -1640,7 +1642,7 @@ function Cinematics.play(data: any): (boolean, string)
 		if where == "dungeon" then
 			return false, "elsewhere"
 		end
-		local busy = (cfg.busy and cfg.busy()) or mode == "short"
+		local busy = (cfg.busy and cfg.busy(d)) or mode == "short"
 		if busy then
 			local plan = newPlan(d.kind)
 			local okB = pcall(DIRECT[d.kind] or DIRECT.generic, d, sceneFor(d), plan)
@@ -2296,9 +2298,13 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 		end)
 	end
 	local at = v3(d.at)
-	local model = if at then modelNear(at, "Boss", 45) else nil
+	local model = if d.body and d.body.Parent then d.body elseif at then modelNear(at, "Boss", 45) else nil
 	local B = bounds(model)
-	if Cinematics.mode() ~= "full" or S.short or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 160 then
+	local center,size=v3(d.center),v3(d.extent)
+    if not B and center and size then
+        B={center=center,size=size,bottom=center.Y-size.Y*.5,top=center.Y+size.Y*.5}
+    end
+    if Cinematics.mode() ~= "full" or S.short or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
 		cardOnly()
 		return
 	end
@@ -2499,7 +2505,7 @@ DIRECT.worldBoss = function(d, S, P)
 	local at = v3(d.at) or (S.me + S.facing * 80)
 	local rank = rankOf(d.rank or 6)
 	local hold = math.clamp(tonumber(d.hold) or 4.5, 3.4, 6)
-	local model = modelNear(at, nil, 80)
+	local model = if d.body and d.body.Parent then d.body else modelNear(at, "Boss", 80)
 	local B = bounds(model)
 	local H = if B and (B.top - B.bottom) > 12 then B.top - B.bottom else 32 * math.max(0.5, tonumber(d.scale) or 1)
 	local floor = if B then B.bottom else groundY(at, S.ignore)

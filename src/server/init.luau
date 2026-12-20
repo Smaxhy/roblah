@@ -764,7 +764,29 @@ function Server.start()
 			clash = if report then report.clash else nil,
 			codexNew = if report then report.codexNew else nil,
 		}
-		if report and (report.codexNew or (report.rolls or 0) > 0) then
+		if res.life and life and life.flags then
+            local f,ws=life.flags,life.ws or {}
+            local title,why,nextStep
+            if f.world_rewritten then
+                title,why,nextStep="A world without Gates","You changed history. The monsters never came.","Live this life or restore the Gates in More."
+            elseif ws.crown and not ws.crown.done then
+                title,why,nextStep="The Old Crowns","An army is crossing the Gates. Your city's districts are under attack.","Choose how to defend the city. Age up for the next chapter."
+            elseif ws.isle and not ws.isle.done then
+                title,why,nextStep="Saltwind has gone quiet","The island has stopped answering. A swarm has cut off the escape boats.","Choose how to help the islanders. Age up to see what happens."
+            elseif life.age<12 then
+                title,why,nextStep="Before the exam","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
+            elseif not f.licensed then
+                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Finish your exam on the timeline. Then open City."
+            elseif ws.crown and ws.crown.done then
+                title,why,nextStep="After the invasion","The battle for the city is over. Your next challenge is yours to choose.","Take a public raid in More or explore Jeju by ferry."
+            elseif ws.isle and ws.isle.done then
+                title,why,nextStep="The quiet after Saltwind","The rescue is over. The next threat will reach the mainland.","Upgrade equipment in the forge. Age up to continue."
+            else
+                title,why,nextStep="First patrol","Protect the city by clearing Gates before the monsters escape. Raid invites are optional.","Enter City and find a Gate. Age up to advance the story."
+            end
+            res.life.chapter={title,why,nextStep}
+        end
+        if report and (report.codexNew or (report.rolls or 0) > 0) then
 			res.meta = metaView(data)
 		end
 		if life and not life.alive then
@@ -883,19 +905,38 @@ function Server.start()
         data.hlBounty = nil
     end
 
+    local slotPassId=tonumber(game:GetService("ReplicatedStorage"):GetAttribute("ExtraSlotsPassId")) or 75089933405510
+    local function extraSlots(player)
+        if slotPassId<=0 then return false end
+        local service=game:GetService("MarketplaceService")
+        local ok,owns=pcall(service.UserOwnsGamePassAsync,service,player.UserId,slotPassId)
+        return ok and owns==true
+    end
     function handlers.characterSlots(player, session, payload)
+        local needsPass=type(payload)~="table" or type(payload.slot)~="number" or payload.slot>3
+        local limit=if needsPass and extraSlots(player) then 6 else 3
 		local data = session.profile.Data
 		local slots = data.characterSlots or {}
 		local active = data.activeSlot or 1
 		local target = type(payload) == "table" and payload.slot
 		if target then
-			if target ~= 1 and target ~= 2 and target ~= 3 then return {ok=false,error="Invalid slot."} end
+			if type(target)~="number" or target%1~=0 or target<1 or target>limit then return {ok=false,error="Invalid slot."} end
 			local l = data.life
 			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run or l.pending)) then
 				return {ok=false,error="Finish the current activity, leave the city and exit your crew first."}
 			end
-			if target ~= active then
-				slots[tostring(active)] = l
+			if payload.wipe then
+                local id=tostring(target)
+                local old=slots[id]
+                if target==active or not old or payload.lifeId~=tostring(old.id) or payload.wipe~=string.format("%s %s  /  %d%s",old.first,old.last,old.age,if old.alive then "" else " (ended)") then
+                    return {ok=false,error="Slot changed. Reopen Slots."}
+                end
+                slots[id]=nil
+                if data.hunterSlots then data.hunterSlots[id]=nil end
+                return {ok=true}
+            end
+            if target ~= active then
+                slots[tostring(active)] = l
                 data.hunterSlots = data.hunterSlots or {}
                 data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty}
                 local record = data.hunterSlots[tostring(target)] or {}
@@ -907,12 +948,13 @@ function Server.start()
 			end
 			return handlers.hello(player,session)
 		end
-		local rows = {}
-		for i=1,3 do
+		local rows,ids = {},{}
+        for i=1,math.max(active,limit) do
 			local l = if i==active then data.life else slots[tostring(i)]
-			rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
+			if l then ids[tostring(i)]=tostring(l.id) end
+            rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
 		end
-		return {ok=true,rows=rows,active=active}
+		return {ok=true,rows=rows,ids=ids,active=active,limit=limit,passId=slotPassId}
 	end
 
 	function handlers.hello(player, session)

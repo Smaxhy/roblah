@@ -169,6 +169,17 @@ local function animate(model: Model, which: string): AnimationTrack?
 	if not cache then
 		cache = {}
 		trackCache[model] = cache
+        if hum then
+            hum.Running:Connect(function(speed)
+                for _,id in {"walk","run"} do
+                    local track=cache[id]
+                    if track and track.IsPlaying then
+                        track:AdjustSpeed(if speed<.45 then 0 else math.clamp(speed/13,.38,1.85))
+                        track:AdjustWeight(if speed<.45 then .001 else 1,.14)
+                    end
+                end
+            end)
+        end
 	end
 	if not cache[which] then
 		local anim = Instance.new("Animation")
@@ -188,7 +199,7 @@ local function animate(model: Model, which: string): AnimationTrack?
 	end
 	local t = cache[which]
 	if t and not t.IsPlaying then
-		t:Play(0.2)
+		t:Play(0.16,1,if hum and (which=="walk" or which=="run") then math.clamp(hum.WalkSpeed/13,.38,1.85) else 1)
 	end
 	return t
 end
@@ -582,11 +593,13 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			if not awake(root.Position, people) then
 				if c.target and not c.resting then
 					c.resting = true
+                    animate(c.model,"idle")
 					c.hum:MoveTo(root.Position)
 				end
 				continue
 			end
-			c.resting = false
+			if c.resting then animate(c.model,"walk") end
+            c.resting = false
 			-- (a walker in a Gate's ring, or about to cross one, steps back out of it first, the
 			-- shortest way out, and picks its streets again from there)
 			local inRing = nil

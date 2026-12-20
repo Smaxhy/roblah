@@ -868,6 +868,14 @@ function Dungeon.install(L: any)
 	-- in docs/DUNGEONS.md). Anyone who pulled out isn't shown what they left.
 	local function cineTo(inst: any, data: any)
 		data.fx = "cine"
+        if (data.kind=="bossIntro" or data.kind=="midBoss") and inst.boss then
+            local body=inst.boss.m.model
+            data.encounter=game:GetService("HttpService"):GenerateGUID(false)
+            data.body=body
+            local frame,size=body:GetBoundingBox()
+            data.center=v3t(frame.Position)
+            data.extent=v3t(size)
+        end
 		for player, st in inst.players do
 			if st ~= "fled" and player.Parent then
 				L.event:FireClient(player, data)

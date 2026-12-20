@@ -731,7 +731,7 @@ function Hud.build(ctx, parent)
 			end)
 		end
 		face(activities, "tab.do", "LIFE")
-		face(menu, "tab.city", "HUB")
+		face(menu, "tab.city", "CITY")
 		Tip.attach(menu, "Hunter hub", "Train Strength for Vanguard, Intelligence for Arcanist or Agility for Scout. Pass the exam at 12, then choose at home.")
 	end
 	self.actionBar = bar
@@ -2231,7 +2231,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 	-- the walk button says all of it where there's room
 	local walkWord = self.walkButton and self.walkButton:FindFirstChild("Word", true)
 	if walkWord then
-		walkWord.Text = if wide then "HUNTER HUB" else "HUB"
+		walkWord.Text = if wide then "ENTER CITY" else "CITY"
 	end
 	self:layout()
 end

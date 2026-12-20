@@ -45,7 +45,7 @@ return function(S,Map,world,walking,canVisit)
  local upgrades={
     {name="Study",cost=120,benefit="Gain 1 Intelligence each birthday and 1 crystal per clear."},
     {name="Private forge",cost=450,benefit="Craft at home. Earn 8M won per year and 1 frame per clear."},
-    {name="Master workshop",cost=1500,benefit="Earn 35M won per year and 1 lens per clear."}
+    {name="Enchanting room",cost=1500,benefit="Use the rune doorway. Earn 35M won per year and 1 lens per clear."}
  }
  local function ownsRoom(p,room,range,at)
     local v=visits[p]
@@ -56,11 +56,13 @@ return function(S,Map,world,walking,canVisit)
  S.atPrivateForge=function(p,life)
     local room=rooms[p]
     if not room or not life or not life.flags or (life.flags.homeTier or 0)<2 then return false end
+    local altar=room.altar
+    if altar and altar.Parent and (life.flags.homeTier or 0)>=3 and ownsRoom(p,room,8,altar.Position) then return true end
     local forge=room.forge
     return forge~=nil and forge.Parent~=nil and ownsRoom(p,room,10,forge.Position) and true or false
  end
  local function decorate(room,tier)
-    room.forge=nil
+    room.forge=nil room.altar=nil
     local prev=room.model:FindFirstChild("Upgrades")
     if prev then prev:Destroy() end
     local items=Instance.new("Model",room.model) items.Name="Upgrades"
@@ -82,6 +84,13 @@ return function(S,Map,world,walking,canVisit)
         local light=Instance.new("PointLight",v) light.Range=10 light.Brightness=.8 light.Color=v.Color
     end
     if tier>=2 then
+        for i=1,5 do
+            fit("Furnace brick",4.8,.4+.77*(i-1),-7,2.1,.75,1.45,"473644",Enum.Material.Brick)
+        end
+        fit("Chimney",4.8,6.65,-7,1.2,5.7,1.15,"323444",Enum.Material.Metal)
+        local grate=fit("Crucible",4.8,2.25,-6.22,1.6,1.45,.18,"ff772c",Enum.Material.Neon)
+        local glow=Instance.new("PointLight",grate) glow.Range=9 glow.Color=grate.Color glow.Brightness=1.4
+        for i=-2,2 do fit("Grate",4.8+i*.32,2.2,-6.09,.11,1.65,.1,"432627",Enum.Material.Metal) end
         local anvil=fit("HomeForge",7.8,2.77,-6.84,2.2,.43,1.05,"344154",Enum.Material.Metal)
         room.forge=anvil
         fit("ForgeEmber",7.8,2.81,-6.3,1.6,.083,.05,"ff922e",Enum.Material.Neon)
@@ -101,6 +110,40 @@ return function(S,Map,world,walking,canVisit)
         end
     end
     if tier>=3 then
+        local function portal(y,z,title,dest)
+            local gate=fit(title,0,y,z,4,6,.38,"7461f2",Enum.Material.Neon)
+            gate.Transparency=.43
+            for _,s in {-1,1} do fit("Rune gate",2.25*s,y,z,.48,6.7,.62,"ab926a",Enum.Material.Metal) end
+            local p=Instance.new("ProximityPrompt",gate)
+            p.ActionText=title p.MaxActivationDistance=6 p.RequiresLineOfSight=false p.HoldDuration=.28
+            p.Triggered:Connect(function(who)
+                if ownsRoom(who,room,8,gate.Position) then who.Character:PivotTo(CFrame.new(room.pos+dest)) end
+            end)
+        end
+        portal(3,-7.2,"Enchanting room",Vector3.new(0,29,4))
+        portal(29,7,"Back to forge",Vector3.new(0,3.6,-3))
+        fit("Obsidian",0,25.65,0,20,.8,16,"29243b",Enum.Material.Marble).CanCollide=true
+        fit("Vault",0,37,0,20,1,16,"201d34").CanCollide=true
+        for _,s in {-1,1} do
+            fit("Panel",s*10,31,0,1,12,16,"372953").CanCollide=true
+            fit("Panel",0,31,s*8,20,12,.6,"372953").CanCollide=true
+            for i=-2,2 do fit("Flute",s*9.3,31,i*3,.33,10,.5,"96734d",Enum.Material.Metal) end
+        end
+        for i=1,12 do
+            local a=i*math.pi/6
+            fit("Circle",math.sin(a)*4,26.12,math.cos(a)*4-2,1.95,.08,.11,"9588ff",Enum.Material.Neon).Orientation=Vector3.new(0,math.deg(a),0)
+        end
+        fit("Plinth",0,27.3,-2,3,2.5,3,"786087",Enum.Material.Marble).CanCollide=true
+        local gem=fit("Prism",0,30,-2,1.5,1.5,1.5,"9eafff",Enum.Material.Neon)
+        gem.Orientation=Vector3.new(45,35,0)
+        room.altar=gem
+        local glow=Instance.new("PointLight",gem) glow.Range=17 glow.Brightness=2 glow.Color=gem.Color
+        local prompt=Instance.new("ProximityPrompt",gem)
+        prompt.ActionText="Inscribe gear" prompt.MaxActivationDistance=6 prompt.RequiresLineOfSight=false
+        prompt.Triggered:Connect(function(who)
+            local session=S.sessions[who]
+            if session and ownsRoom(who,room,8,gem.Position) and S.atPrivateForge(who,session.profile.Data.life) then S.HunterForge.openFor(who) end
+        end)
         for _,x in {-8,8} do
             fit("Planter",x,1,6.5,1.2,1.85,1.2,"be8869",Enum.Material.Slate)
             for i=-2,2 do

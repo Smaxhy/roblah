@@ -24,7 +24,7 @@ local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
 local NOT = { "world_rewritten" }
-local OMEN = "One night three crowns of light hang in the sky: one over the sea, one over the mountains, one over the forest. Every Gate in the world goes quiet at once. In the quiet, every Hunter hears the same calm voice: \"The Old Crowns are coming home.\""
+local OMEN = "Your phone rings. The caller is you. ‘Look up.’ Three crowns burn above the city. ‘When the one over the sea goes out, run.’ You hear waves on the line. Then the harbour lights die. The Old Crowns are opening three Gates to invade your world."
 
 local events = {
 	{

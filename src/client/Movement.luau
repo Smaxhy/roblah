@@ -269,7 +269,30 @@ function Movement.start(opts: any?)
 		ZIndex = 4,
 	}, gui)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, flyButton)
-	local function canFly(ch: Model?): boolean
+	local touchLift={}
+    for _,sign in {-1,1} do
+        local b=flyButton:Clone()
+        b.Name=if sign==1 then "Climb" else "Dive"
+        b.Text=string.upper(b.Name)
+        b.Position=UDim2.new(1,-12,.36,-47*sign)
+        b.Parent=gui
+        touchLift[sign]=b
+        b.InputBegan:Connect(function(input)
+            if input.UserInputType~=Enum.UserInputType.Touch then return end
+            if sign==1 then up=true else down=true end
+            input:GetPropertyChangedSignal("UserInputState"):Once(function()
+                if input.UserInputState==Enum.UserInputState.End or input.UserInputState==Enum.UserInputState.Cancel then
+                    if sign==1 then up=false else down=false end
+                end
+            end)
+        end)
+        b.InputEnded:Connect(function(input)
+            if input.UserInputType==Enum.UserInputType.Touch then
+                if sign==1 then up=false else down=false end
+            end
+        end)
+    end
+    local function canFly(ch: Model?): boolean
 		return ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("CanFly") == true and ch:GetAttribute("InGate") ~= true
 	end
 	local function land()
@@ -278,6 +301,7 @@ function Movement.start(opts: any?)
 			return
 		end
 		flying = nil
+        up,down=false,false
 		for _, inst in f.parts do
 			pcall(function()
 				inst:Destroy()
@@ -356,10 +380,11 @@ function Movement.start(opts: any?)
 	end
 	flyButton.Activated:Connect(toggleFly)
 
-	RunService.RenderStepped:Connect(function()
+	RunService.RenderStepped:Connect(function(dt)
 		local ch = player.Character
 		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		flyButton.Visible = touch and canFly(ch)
+        for _,b in touchLift do b.Visible=flyButton.Visible and flying~=nil end
 		local f = flying
 		if not f then
 			return
@@ -380,13 +405,22 @@ function Movement.start(opts: any?)
 		if f.root.Position.Y > f.base + CEILING and vel.Y > 0 then
 			vel = Vector3.new(vel.X, 0, vel.Z)
 		end
-		f.lv.VectorVelocity = vel
+		local v=f.lv.VectorVelocity:Lerp(vel,1-math.exp(-dt*(if vel.Magnitude<1 then 10 else 5)))
+        if f.root.Position.Y>f.base+CEILING then v=Vector3.new(v.X,math.min(v.Y,0),v.Z) end
+        f.lv.VectorVelocity=v
+        local power=math.clamp(v.Magnitude/speed,0,1)
+        for _,obj in f.parts do
+            if obj:IsA("Trail") then obj.Enabled=power>.25 obj.Lifetime=.1+.32*power end
+        end
 		local flat = Vector3.new(look.X, 0, look.Z)
 		if move.Magnitude > 0.05 then
 			flat = Vector3.new(move.X, 0, move.Z)
 		end
 		if flat.Magnitude > 0.05 then
-			f.ao.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+			local turn=f.root.CFrame.RightVector:Dot(flat.Unit)
+            local pitch=math.atan2(v.Y,math.max(18,Vector3.new(v.X,0,v.Z).Magnitude))
+            local bank=math.clamp(-turn*.9,-.68,.68)*power
+            f.ao.CFrame=CFrame.lookAt(Vector3.zero,flat.Unit)*CFrame.Angles(pitch*.65-power*.85,0,bank)
 		end
 	end)
 

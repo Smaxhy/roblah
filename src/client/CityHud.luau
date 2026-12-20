@@ -216,7 +216,17 @@ local function applySky(folder: Instance, k: number)
 	local hour=Lighting.ClockTime
 	local sun=math.max(0,math.sin((hour-6)*math.pi/12))
 	local warm=math.max(0,1-math.min(math.abs(hour-17.5),math.abs(hour-6.5))/2)
-	local brightness=1.32+sun*.94
+	local brightness=1.48+sun*1.06
+    local shade=Color3.fromRGB(55,63,96):Lerp(Color3.fromRGB(97,108,129),sun)
+    Lighting.Ambient=Lighting.Ambient:Lerp(shade:Lerp(Color3.fromRGB(130,94,106),warm*.45),k)
+    Lighting.OutdoorAmbient=Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(86,106,152):Lerp(Color3.fromRGB(165,180,201),sun),k)
+    local air=atmosphere()
+    if air then
+        if snapshot.haze==nil then snapshot.haze=air.Haze snapshot.glare=air.Glare snapshot.tint=air.Color end
+        air.Glare+=(.04+.35*warm-air.Glare)*k
+        air.Haze+=(.63+.74*warm-air.Haze)*k
+        air.Color=air.Color:Lerp(Color3.fromRGB(180,209,244):Lerp(Color3.fromRGB(255,182,127),warm),k)
+    end
 	if not grade then
 		local effect=Instance.new("ColorCorrectionEffect")
 		effect.Name="CityFilm"
@@ -251,7 +261,9 @@ local function leaveSky(walking: boolean)
 	if snapshot and walking then
 		-- (into a dungeon or the hall: back to the walk's own light)
 		pcall(function()
-			Lighting.ClockTime = snapshot.ClockTime
+			local air=atmosphere()
+            if air and snapshot.haze then air.Color=snapshot.tint air.Glare=snapshot.glare air.Haze=snapshot.haze end
+            Lighting.ClockTime = snapshot.ClockTime
 			Lighting.Brightness = snapshot.Brightness
 			Lighting.FogStart = snapshot.FogStart
 			Lighting.FogEnd = snapshot.FogEnd

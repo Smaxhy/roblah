@@ -336,12 +336,12 @@ local function animate(r: any, dt: number, t: number)
 	local last = r.lastPos or p0
 	r.lastPos = p0
 	local step = Vector3.new(p0.X - last.X, 0, p0.Z - last.Z).Magnitude
-	local inst = if dt > 0 then step / dt else 0
+	local inst = if dt > 0 and step<math.max(6,dt*80) then step / dt else 0
 	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * (1-math.exp(-dt*9))
 	local speed = r.speed
-	local moving = math.clamp(speed / (10 + s * 2), 0, 1)
+	local moving = math.clamp(speed / (5 + math.sqrt(s)*1.65), 0, 1)
 	local heavy = gait == "stomp" or gait == "golem"
-	local cadence = (3 + speed * 0.35) / math.sqrt(math.max(0.5, s)) * (if heavy then 0.75 else 1)
+	local cadence = math.clamp(speed*math.pi/((if heavy then 4.3 else 3.35)*math.sqrt(math.max(.5,s))),0,14)
 	if r.charge and r.charge ~= "" then
 		cadence *= 1.5
 	end
@@ -382,8 +382,9 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "HeadM", rx(math.sin(p * 2) * 0.06 * moving) * ry((1 - moving) * math.sin(t * 0.5 + r.seed) * 0.3))
 			layer(pose, "JawM", rx((math.sin(t * 9) * 0.5 + 0.5) * 0.18 * moving))
 		else
-			layer(pose, "LegR", rx(legs))
-			layer(pose, "LegL", rx(-legs))
+			local lift=.21*math.min(s,3)*moving
+            layer(pose,"LegR",pos(0,math.max(0,math.cos(p))*lift,0)*rx(legs))
+            layer(pose,"LegL",pos(0,math.max(0,-math.cos(p))*lift,0)*rx(-legs))
 		end
 		local bob = math.abs(math.cos(p)) * (if gait == "stomp" then 0.16 else 0.08) * s * moving
 		local sway = math.sin(p) * (if gait == "stomp" then 0.07 else 0.04) * moving

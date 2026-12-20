@@ -961,8 +961,8 @@ function HunterLive.start(opts: any?)
     close.Activated:Connect(function() panel:Destroy() end)
     local frame=make("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,-22,1,-62),Position=UDim2.fromOffset(12,50),ZIndex=92,ScrollBarThickness=4,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y},panel)
     make("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},frame)
-    local descriptions={Jeju="Ferry  ·  Crater trail and lava tube",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
-    for i,name in {"Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+    local descriptions={Saltwind="Ferry  ·  Salt flats and the sunken crown",Jeju="Ferry  ·  Crater trail and lava tube",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
      local destination=if i>8 then "Seoul   /   "..name else name
      local tint=if i==1 then Color3.fromRGB(105,234,203) elseif i>8 then Color3.fromRGB(247,195,118) else C.accentHi
@@ -2673,7 +2673,7 @@ function HunterLive.start(opts: any?)
 			return if dungeon or (ch and ch:GetAttribute("Dungeon") ~= nil) then "dungeon" else "city"
 		end,
 		-- in a fight: something alive and close (the city's spectacles leave you to it)
-		busy = function()
+		busy = function(scene)
 			local ch = player.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not hrp then
@@ -2681,7 +2681,8 @@ function HunterLive.start(opts: any?)
 			end
 			for m in monsters do
 				local _, r = alive(m)
-				if r and (r.Position - hrp.Position).Magnitude < 45 then
+				if scene and scene.kind=="worldBoss" and (m==scene.body or (not scene.body and m:GetAttribute("WorldBoss"))) then continue end
+                if r and (r.Position - hrp.Position).Magnitude < 45 then
 					return true
 				end
 			end
@@ -2783,6 +2784,7 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		if on and HunterLive.walking then
+            if Cinematics.active() or Cinematics.returning() then return end
             local ch=player.Character
             local hum=ch and ch:FindFirstChildOfClass("Humanoid")
             if hum and Workspace.CurrentCamera then
@@ -3364,9 +3366,7 @@ function HunterLive.start(opts: any?)
         places[target]=v3(closest.pos)
         toast("Route set. Approach the gate and hold E to choose your party.",C.good)
    end
-   dockButton("FRIENDS",-2,C.accentHi,function() require(script.Parent.TravelDesk)(gui,make,call,C,player,toast,"friends") end)
-   dockButton("POTIONS",-1,C.accentHi,function() require(script.Parent.TravelDesk)(gui,make,call,C,player,toast,"shop") end)
-   dockButton("START HERE",-3,Color3.fromRGB(121,241,198),function()
+   local function ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")
     if prev then prev:Destroy() return end
     local res=call("hwPlaces",{})
@@ -3391,6 +3391,11 @@ function HunterLive.start(opts: any?)
      {"Crater","Climb the mountain","Follow the gold markers up to the lake."},
      {"Falls","Reach the falls","Follow the west coast past the lava tube."},
      {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
+    } elseif res.city=="Saltwind" then {
+        {"Village","Follow the pier","Pass the tiled houses and head inland."},
+        {"Saltern","Clear the brine pools","C-rank patrols guard the western salt works."},
+        {"Woods","Scout the junipers","B-rank beasts hunt in the eastern forest."},
+        {"Sanctuary","Enter the broken crown","Bring a party for the S-rank ruins."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -3404,7 +3409,7 @@ function HunterLive.start(opts: any?)
      {"Association","Learn about Hunters","Gates lead to monster fights. Start with E rank when you are ready."},
      {"Market","Explore Market Street","Visit the lanterns and find the stalls."}
     }
-    table.insert(options,{"Station","Travel somewhere new","Use the station prompt. Pick Jeju for a quiet island walk."})
+    table.insert(options,{"Station","Travel somewhere new","Use the station prompt. Jeju and Saltwind have wild monsters."})
     local step=res.tide
     if step then
      if step.near and step.key=="Beacon" then
@@ -3431,7 +3436,7 @@ function HunterLive.start(opts: any?)
       frame:Destroy()
      end)
     end
-   end)
+   end
    dockButton("MAP",0,C.accentHi,function()
     local bag=gui:FindFirstChild("CityBag")
     if bag then bag:Destroy() end
@@ -3440,7 +3445,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city=="Jeju" then {"Station","Village","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind" then {"Station","Village","Saltern","Woods","Sanctuary"} elseif res.city=="Jeju" then {"Station","Village","Beacon","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
@@ -3489,15 +3494,19 @@ function HunterLive.start(opts: any?)
             end)
         end
     end
+    local legend=make("ScrollingFrame",{Position=UDim2.new(1,-136,0,40),Size=UDim2.new(0,132,1,-78),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ZIndex=82},frame)
+    make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,3)},legend)
     for i,name in order do
      local point=places[name]
      if not point then continue end
      local function route() target=name frame:Destroy() end
      pin(point,tostring(i)).Activated:Connect(route)
-     label(i.."   "..name.."  "..math.floor((here-point).Magnitude),UDim2.new(1,-136,(i-1)*.112,35),UDim2.new(0,132,.11,0)).Activated:Connect(route)
+     local b=label(i.."  "..name.."  "..math.floor((here-point).Magnitude),UDim2.new(),UDim2.fromOffset(126,38))
+     b.LayoutOrder=i b.Parent=legend b.TextWrapped=true b.BackgroundTransparency=.25 b.BackgroundColor3=C.panelHi
+     b.Activated:Connect(route)
     end
     pin(here,"▲").TextColor3=Color3.fromRGB(255,190,88)
-    label("Clear route",UDim2.new(1,-136,1,-30),UDim2.fromOffset(132,29)).Activated:Connect(function() target=nil frame:Destroy() end)
+    label("Call taxi",UDim2.new(1,-136,1,-36),UDim2.fromOffset(132,34)).Activated:Connect(function() frame:Destroy() HunterLive.openTaxi() end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
@@ -3533,14 +3542,6 @@ function HunterLive.start(opts: any?)
     end
    end)
   end
-  local draw=dockButton("SHEATHE",3,C.accentHi,function() Event:FireServer("weaponToggle") end)
-   task.spawn(function()
-       while draw.Parent do
-           local ch=player.Character
-           draw.Text=if ch and ch:GetAttribute("Sheathed") then "DRAW WEAPON" else "SHEATHE"
-           task.wait(.25)
-       end
-   end)
    game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
        if who==player and prompt.Name=="TowerWarBoard" and HunterLive.walking and not dungeon and gui.Parent then
            require(script.Parent.UI.GuildWar).open(gui,call,toast)
@@ -3574,7 +3575,7 @@ function HunterLive.start(opts: any?)
 	make("UISizeConstraint", { MaxSize = Vector2.new(420, 520) }, taxi)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
 	make("UIStroke", { Color = C.accent, Transparency = 0.35, Thickness = 1.4 }, taxi)
-	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "TAXI", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
+	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "TAXI  /  FERRY", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
 	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 31 }, taxi)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, taxiClose)
 	local taxiList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, taxi)
@@ -3590,8 +3591,16 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-		for i, st in res.stops or {} do
-			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
+		local raid=make("TextButton",{LayoutOrder=1,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="Saltwind rescue  •  During raid only",TextColor3=C.accentHi,TextSize=14,FontFace=F.display,ZIndex=32},taxiList)
+        raid.Activated:Connect(function()
+            local r=call("hwWorldTravel",{to="saltwind"})
+            if r and r.ok then taxi.Visible=false end
+            toast((r and (r.toast or r.error)) or "Wait for the rescue call.",C.accentHi)
+        end)
+        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="Missing ferry  •  Story journal",TextColor3=C.accentHi,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
+        story.Activated:Connect(function() taxi.Visible=false ferryGuide() end)
+        for i, st in res.stops or {} do
+			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
@@ -3623,9 +3632,6 @@ function HunterLive.start(opts: any?)
 	end)
 	dockButton("TAXI", 6, Color3.fromRGB(250, 214, 90), openTaxi)
 	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
-	dockButton("WORK  /  TRAVEL", 8, Color3.fromRGB(140, 230, 170), function()
-		require(script.Parent:FindFirstChild("WorkBoards") :: any).open(call)
-	end)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)
 	dockButton("CONTROLS", 8, C.text, function()

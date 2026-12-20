@@ -2884,8 +2884,10 @@ function App.start()
 					state.difficulty = diffId
 					actions.openLobby()
 				end,
-				slots = function(slot)
-					local res = call("characterSlots",{slot=slot})
+				slots = function(slot,wipe,lifeId)
+                    local res = call("characterSlots",{slot=slot,wipe=wipe,lifeId=lifeId})
+                    if wipe then return res end
+                    if res and not res.ok then Alerts.push(res.error or "Slot unavailable",{level="info"}) end
 					if not slot then return res end
 					if not res or not res.ok then return end
 					state.life = res.life
@@ -3316,88 +3318,31 @@ function App.start()
 	function actions.walkCity()
     local life=state.life
     if not life or not life.alive or state.busy then return end
-    local prev=playerGui:FindFirstChild("LifeSimDispatch")
-    if prev then prev:Destroy() end
-    local rgb=Color3.fromRGB
-    local gui=new("ScreenGui",{Name="LifeSimDispatch",DisplayOrder=34,ResetOnSpawn=false,Parent=playerGui})
-    local bg=new("TextButton",{Size=UDim2.fromScale(1,1),Text="",AutoButtonColor=false,BackgroundColor3=rgb(3,8,18),BackgroundTransparency=.23,Parent=gui})
-    local panel=new("Frame",{Size=UDim2.fromScale(.91,.84),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),BackgroundColor3=rgb(14,24,39),Parent=bg})
-    new("UISizeConstraint",{MaxSize=Vector2.new(490,570),Parent=panel})
-    new("UICorner",{CornerRadius=UDim.new(0,18),Parent=panel})
-    local function close() gui:Destroy() end
-    bg.Activated:Connect(close)
     local hw=life.hw or {}
-    local ready=not hw.rewritten and hw.licensed and hw.rank and life.age>=12
-    local mint=rgb(106,229,204)
-    local function title(t,y,size,color)
-        new("TextLabel",{Position=UDim2.fromOffset(18,y),Size=UDim2.new(1,-80,0,26),BackgroundTransparency=1,Text=t,TextSize=size,TextColor3=color,Font=Enum.Font.GothamBold,TextXAlignment=Enum.TextXAlignment.Left,Parent=panel})
-    end
-    title("HUNTER HUB   /   "..tostring(life.age).." YRS",12,13,mint)
-    title(if hw.rewritten then "Rewritten timeline" elseif ready then hw.rank.." rank   ·   Licensed" else (if life.age>=12 then "Collect your licence" else "Exam at age 12"),39,21,rgb(237,244,251))
-    local x=new("TextButton",{Size=UDim2.fromOffset(52,48),Position=UDim2.new(1,-62,0,14),BackgroundTransparency=1,Text="Close",TextSize=15,TextColor3=mint,Font=Enum.Font.GothamBold,Parent=panel})
-    x.Activated:Connect(close)
-    local list=new("ScrollingFrame",{Position=UDim2.fromOffset(14,80),Size=UDim2.new(1,-28,1,-94),BorderSizePixel=0,BackgroundTransparency=1,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ScrollBarThickness=4,ScrollBarImageColor3=mint,Parent=panel})
-    new("UIListLayout",{Padding=UDim.new(0,11),SortOrder=Enum.SortOrder.LayoutOrder,Parent=list})
-    local count=0
-    local function row(label,detail,fn)
-        count+=1
-        local b=new("TextButton",{Text="",LayoutOrder=count,Size=UDim2.new(1,-8,0,88),BackgroundColor3=if count==1 then rgb(22,81,84) else rgb(27,42,62),Parent=list})
-        new("UICorner",{CornerRadius=UDim.new(0,10),Parent=b})
-        for i,t in {label,detail} do
-            new("TextLabel",{Position=UDim2.fromOffset(14,if i==1 then 6 else 30),Size=UDim2.new(1,-28,0,if i==1 then 23 else 52),Text=t,TextWrapped=true,TextSize=if i==1 then 16 else 14,Font=if i==1 then Enum.Font.GothamBold else Enum.Font.Gotham,TextColor3=if i==1 then mint else rgb(213,225,238),BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
-        end
-        b.Activated:Connect(function() close() fn() end)
-    end
     if hw.rewritten then
-        row("Restore the Gate timeline","Reopen the Gates at your current age. Earlier saves without a rank record return at E if licensed.",function()
-            local res=call("restoreTimeline",{})
-            if res and res.ok then applyResponse(res) else Alerts.push((res and res.error) or "Could not return.",{level="info"}) end
-        end)
-        row("Keep this timeline","Continue living without Gates. You can return here later.",function() end)
-    elseif ready then
-        row("Enter city","Tap START HERE to follow the missing ferry story or explore on your own.",function() call("hwWalk",{on=true}) end)
-        do
-            row("Public raid","Costs 1 action. Choose Go In on the raid card. Special gates appear by chance.",function()
-                local res=call("publicRaid",{})
-                if res then applyResponse(res) end
-            end)
-        end
-    else
-        if life.age < 12 then
-            local nextBeat=if life.age<3 then "Age 3 • Find a boat in your lunchbox." elseif life.age<5 then "Age 5 • Look for a message from Iseul." elseif life.age<9 then "Age 9 • Find out where the boat came from." else "Age 12 • Take your Hunter exam."
-            row(if life.pending then "Make your choice" else "Play one year",nextBeat.." Your choices change later events.",actions.ageUp)
-            row("Skip to 12  •  Hunter exam","Skip childhood events and rewards. You still take the exam.",function()
-                local res = call("skipChildhood",{})
-                if res and res.ok then applyResponse(res) end
-            end)
-        end
-        if life.age>=12 then row("Return to your timeline","Finish the exam and collect your licence to unlock raids and the city.",function() end) end
+        Alerts.push("Open More to restore the Gate timeline.",{level="info"})
+        return
     end
 
-    -- (the owner: "put the gears UI in the hunter hub area instead of the current inventory
-    -- thing": GEAR lives here now, not under MORE; the dock's INVENTORY and B open the same page)
-    row("Gear","Weapons, armour and your bag: equip, take off, sell, save loadouts.",function()
-        actions.openGear()
-    end)
-
-    local okLive,live=pcall(require,script.Parent:FindFirstChild("HunterLive"))
-    if not okLive or type(live)~="table" then live={} end
-    if live.openProgress then row("Level & skill tree","Earn XP in combat. Spend points on stars. Rank comes from your exam.",live.openProgress) end
-    if ready and live.openLoadout then row("Combat moves & magic","Q starts ready. E, R, T and G need ages 13–16 and levels 3, 5, 8 and 12.",live.openLoadout) end
-    row("Settings","Sound, music and screen size.",actions.openMenu)
-    row("Play together","Take up to 8 Hunters into a raid. Two Hunters double boss health. More Hunters bring more enemies.",actions.openCrew)
-    row("Trade & party finder","Trade with players here, find a party, answer your rival.",function() pcall(function() require(UI:WaitForChild("Together",2)).open(partyGui,call,toast) end) end)
-    if ready then
-        for _,p in Players:GetPlayers() do
-            if p~=player and p.Character and p.Character:GetAttribute("HunterLive") then
-                row("Meet @"..p.Name,"Join a Roblox friend in this server’s city.",function() call("meetFriend",{uid=p.UserId}) end)
-            end
-        end
+    if life.age<12 or not hw.licensed or not hw.rank then
+        Alerts.push(if life.age<12 then "Age up to 12 to take the Hunter exam." else "Finish the Hunter exam and collect your licence first.",{level="info"})
+        return
     end
-
-    if actions.openAuction then row("Gate auctions","Bid for private raid rights. Public raids remain free of bids.",actions.openAuction) end
+    local res=call("hwWalk",{on=true})
+    if res and res.ok==false then Alerts.push(res.error or "Finish your activity first.",{level="info"}) end
 end
-
+    function actions.reopenTimeline()
+        local res=call("restoreTimeline",{})
+        if res and res.ok then applyResponse(res) end
+    end
+    function actions.cityRaid()
+        local res=call("publicRaid",{})
+        if res then applyResponse(res) end
+    end
+    function actions.fastChildhood()
+        local res=call("skipChildhood",{})
+        if res then applyResponse(res) end
+    end
 -- (no CITY tab any more: what asked for it walks the city where there is one)
 	function actions.openCityPanel()
 		if Theme.isHunter() then

@@ -41,8 +41,8 @@ LoadingScreen.TIPS = {
 	"Train each year. Small steps add up.",
 	"The Forge makes your weapon stronger.",
 }
-LoadingScreen.MIN = 1.4 -- seconds on screen at least (it doesn't flash)
-LoadingScreen.OFFER = 5 -- START NOW shows after this many seconds of waiting
+LoadingScreen.MIN = .65 -- seconds on screen at least (it doesn't flash)
+LoadingScreen.OFFER = 1.8 -- START NOW shows after this many seconds of waiting
 
 local C = {
 	top = Color3.fromRGB(18, 22, 42),
@@ -448,7 +448,7 @@ function LoadingScreen.kitStep(KitFromData: any, KitCodec: any?, text: string?):
 	return {
 		text = text or "Dressing the Hunters",
 		weight = 3,
-		max = 15,
+		max = 1.25,
 		done = function(t0: number): (boolean, number?)
 			if reached then
 				return true

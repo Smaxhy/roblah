@@ -624,7 +624,7 @@ function Arcs.install(L: any): any
 			return nil
 		end
 		for player in L.walking do
-			tell(player, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = SW.news.call, how = "Go to a travel desk and pick Saltwind Island." } })
+			tell(player, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = SW.news.call, how = "Open Taxi and choose Saltwind rescue." } })
 		end
 		return ev
 	end

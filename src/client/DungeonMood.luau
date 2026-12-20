@@ -26,7 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local DungeonMood = {}
 
-DungeonMood.LAMP = 0.42 -- (how much of a lamp's brightness is kept)
+DungeonMood.LAMP = 0.64 -- (how much of a lamp's brightness is kept)
 DungeonMood.RANGE = 48 -- (the widest pool of light)
 
 local BLACK = Color3.new(0, 0, 0)
@@ -191,10 +191,6 @@ local function leave()
 	print("[BitLeveling] mood: out of the dungeon")
 end
 
-local themed: { Instance } = {}
-local themedIn: Instance? = nil
-local themedAt = -10
--- which dungeon is this client inside, if any
 local function dungeonNow(): Instance?
 	if forced then
 		return if forced.Parent then forced else nil
@@ -207,30 +203,20 @@ local function dungeonNow(): Instance?
 	end
 	local folder = Workspace:FindFirstChild("Dungeons")
 	local best, bestD = nil, math.huge
-	-- (the themed models are looked for every two seconds, not three times a second: walking
-	-- every part of every dungeon that often cost a laptop frames)
-	if folder ~= themedIn or os.clock() - themedAt > 2 then
-		themedIn, themedAt = folder, os.clock()
-		themed = {}
-		for _, m in (if folder then folder:GetDescendants() else {}) do
-			if m:IsA("Model") and m:GetAttribute("Theme") ~= nil then
-				table.insert(themed, m)
-			end
-		end
-	end
-	for _, m in themed do
-		if m.Parent ~= nil then
+    -- Reuse the stream watcher instead of polling every dungeon's descendants.
+    for m in watched do
+		if m.Parent ~= nil and folder and m:IsDescendantOf(folder) then
 			local ok, at = pcall(function()
 				return m:GetPivot().Position
 			end)
-			local d = if ok then (at - cam.CFrame.Position).Magnitude else math.huge
+			local d = if ok then (at - ch:GetPivot().Position).Magnitude else math.huge
 			if d < bestD then
 				best, bestD = m, d
 			end
 		end
 	end
 	-- (only a dungeon you are really standing in: never the city, the menus or a cutscene)
-	if bestD > 900 then
+	if bestD > 1450 then
 		return nil
 	end
 	return best
@@ -245,17 +231,17 @@ local function hold(dt: number)
 	if not cam then
 		return
 	end
-	local k = math.clamp(dt * 3, 0, 1)
+	local k = 1-math.exp(-dt*12)
 	local coast = active and active.Name == "SaltwindCaldera"
-	Lighting.Ambient = Lighting.Ambient:Lerp(accent:Lerp(BLACK, 0.88):Lerp(Color3.fromRGB(18, 18, 28), 0.5), k)
+	Lighting.Ambient = Lighting.Ambient:Lerp(accent:Lerp(BLACK, 0.88):Lerp(Color3.fromRGB(37, 40, 58), 0.5), k)
 	Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(if coast then Color3.fromRGB(104, 119, 142) else Color3.fromRGB(14, 14, 22), k)
-	Lighting.Brightness = approach(Lighting.Brightness, if coast then 1.65 else 0.25, k)
-	Lighting.ExposureCompensation = approach(Lighting.ExposureCompensation, -0.2, k)
+	Lighting.Brightness = approach(Lighting.Brightness, if coast then 1.65 else 0.53, k)
+	Lighting.ExposureCompensation = approach(Lighting.ExposureCompensation, -.04, k)
 	Lighting.EnvironmentDiffuseScale = approach(Lighting.EnvironmentDiffuseScale, 0.12, k)
 	Lighting.EnvironmentSpecularScale = approach(Lighting.EnvironmentSpecularScale, 0.35, k)
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmo then
-		atmo.Density = approach(atmo.Density, if coast then 0.19 else 0.34, k)
+		atmo.Density = approach(atmo.Density, if coast then 0.19 else 0.26, k)
 		atmo.Haze = approach(atmo.Haze, 2.2, k)
 		atmo.Glare = approach(atmo.Glare, 0, k)
 		atmo.Offset = approach(atmo.Offset, 0, k)
@@ -322,7 +308,7 @@ function DungeonMood.start()
 	local since = 0
 	RunService.RenderStepped:Connect(function(dt)
 		since += dt
-		if since > 0.3 then
+		if since > (if active then .24 else .08) then
 			since = 0
 			local now = dungeonNow()
 			if now ~= active then
@@ -331,6 +317,7 @@ function DungeonMood.start()
 				end
 				if now then
 					enter(now)
+                    hold(.35)
 				end
 			end
 			if now and art ~= false then

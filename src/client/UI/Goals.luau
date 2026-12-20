@@ -60,14 +60,20 @@ local function columnsFor(content: Instance): number
 end
 
 function Goals.open(ctx, layer: Instance)
-	local sheet = Sheets.open(layer, "Goals", nil, { tall = true, wide = true })
+	local sheet = Sheets.open(layer, "Goals", nil, {})
 	local content = sheet.content
 	local life = ctx.state.life
 	if not life then
 		return sheet
 	end
 	local order = 0
-	local function nextOrder()
+	if life.chapter then
+        for i,line in life.chapter do
+            Kit.text({Text=if i==3 then "Next  •  "..line else line,TextSize=if i==1 then 17 else 14,TextWrapped=true,TextColor3=if i==3 then C.accentHi else C.text,FontFace=if i==1 then F.display else F.ui,LayoutOrder=i,ZIndex=2,Parent=content})
+        end
+        order=3
+    end
+    local function nextOrder()
 		order += 1
 		return order
 	end

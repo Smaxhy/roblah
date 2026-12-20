@@ -217,10 +217,10 @@ function WS.install(pack: any): any
 			end
 			return nil
 		end
-		ws.isleY = if Rng.chance(ws, 0.55) then yearFor(17, 50) else nil
-		ws.crownY = if Rng.chance(ws, 0.5) then yearFor(18, 55) else nil
+		ws.isleY = yearFor(16, 18)
+		ws.crownY = yearFor(21, 24)
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
-			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 4)
+			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
 		end
 		ws.strangerName = WS.STRANGERS[Rng.int(ws, 1, #WS.STRANGERS)]
 	end
@@ -520,9 +520,11 @@ function WS.install(pack: any): any
 			end
 		end
 		-- someone asks you along on a raid
-		if hunter and life.age >= 16 and life.age <= 66 and y - (ws.invAt or -99) >= 2 and Rng.chance(ws, 0.3) then
+		if hunter and life.age >= 16 and life.age <= 66 and y - (ws.invAt or -99) >= 4 and Rng.chance(ws, 0.23) then
 			local rel, group = pickInviter(sim, life, ws)
-			local id = "ws_inv_" .. group .. "_" .. l
+			if group==ws.lastInvite then return end
+            local id = "ws_inv_" .. group .. "_" .. l
+            if life.history and life.history[id] then return end
 			if rel then
 				ws.inviter = rel.id
 			else
@@ -530,6 +532,7 @@ function WS.install(pack: any): any
 			end
 			if fits(life, id) then
 				ws.invAt = y
+                ws.lastInvite=group
 				ws.asked = (ws.asked or 0) + 1
 				queue(life, id)
 			end

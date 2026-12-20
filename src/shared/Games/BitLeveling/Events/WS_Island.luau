@@ -20,16 +20,16 @@ local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
 local NOT = { "world_rewritten" }
-local DARK = "Word comes in the middle of the night. A Gate broke open on Saltwind Island, an hour out past the harbour, and a swarm of wasps with wings like broken glass poured out of it. The ferries have stopped. The island's phones have stopped. "
+local DARK = "At 3 a.m. your radio crackles. ‘Saltwind school here. We have thirty kids on the roof. Can anyone see our torch?’ A Gate burst open beside the harbour. Glasswing wasps have grounded the rescue boats. "
 
 local events = {
 	{
 		id = "ws_isle_dark_h", title = "Saltwind Island Goes Dark{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "hunter_riverside",
-		text = DARK .. "The Association is calling every licensed Hunter who will go. The relief force sails in the spring.",
+		text = DARK .. "The dispatcher hands you the radio. ‘Tell them who’s coming.’",
 		when = { form = K.HUNTERS, flags = { "licensed" }, minAge = 16, notFlags = { "ws_isle_on", "world_rewritten" } },
 		choices = {
-			{ label = "Sign up for the relief force", hint = "In the spring you sail, sent where your rank fits.",
+			{ label = "“Keep the light on. I’m coming.”", hint = "Join the rescue. Age up to sail and fight at your rank.",
 				result = { setFlags = { "ws_isle_on", "ws_isle_in" }, willpower = 2, log = "You signed your name on the Association's list. The clerk didn't look up. \"Boats leave in the spring,\" she said. \"Train till then.\"" } },
 			{ label = "Give to the relief fund", hint = "Boats, food and blankets for the islanders.",
 				result = { setFlags = { "ws_isle_on", "ws_isle_gave" }, money = { -6, -2 }, charisma = 1, log = "You gave what you could. The fund bought a boat and named it after nobody in particular." } },

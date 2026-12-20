@@ -675,12 +675,37 @@ function TitleMenu.show(parent: Instance, env: any): any
 			openPage(function(page)
 				sectionTitle(page,1,"CHARACTER SLOTS")
 				for i,label in res.rows do
-					card(page,i+1,"Slot "..i..(if i==res.active then "  •  Active" else ""),label,i==res.active,C.mana,function() on.slots(i) end)
-				end
-			end)
+                    card(page,i*2,"Slot "..i..(if i==res.active then "  •  Active" else ""),label,i==res.active,C.mana,function() on.slots(i) end)
+                    if i~=res.active and label~="Empty" and i<=res.limit then
+                        local wipe
+                        wipe=card(page,i*2+1,"Wipe slot "..i,"Permanently delete this character",false,Color3.fromRGB(255,132,128),function()
+                            wipe.Visible=false
+                            local confirm,cancel
+                            cancel=card(page,i*2+1,"Cancel","Keep "..label,false,C.mana,function()
+                                confirm:Destroy() cancel:Destroy() wipe.Visible=true
+                            end)
+                            confirm=card(page,i*2+1,"Delete slot "..i.." forever?",label,false,Color3.fromRGB(255,110,110),function()
+                                if not confirm.Active then return end
+                                confirm.Active=false
+                                local r=on.slots(i,label,res.ids[tostring(i)])
+                                cancel:Destroy() confirm:Destroy()
+                                openPage(function(p)
+                                    sectionTitle(p,1,if r and r.ok then "Slot cleared" else (r and r.error or "Try again"))
+                                    card(p,2,"Continue","Play your active slot.",false,C.mana,function() on.slots(res.active) end)
+                                end)
+                            end)
+                        end)
+                    end
+                end
+                if res.limit==3 and res.passId>0 then
+                    card(page,20,"Unlock 3 extra slots","Robux pass • Reopen Slots after purchase",false,C.gold,function()
+                        game:GetService("MarketplaceService"):PromptGamePassPurchase(game.Players.LocalPlayer,res.passId)
+                    end)
+                end
+            end)
 		end)
 		if env.hasLife then
-			sounds(tile(trio, 3, "▶", "HUB", Color3.fromRGB(150, 230, 170), function()
+			sounds(tile(trio, 3, "▶", "CITY", Color3.fromRGB(150, 230, 170), function()
 				if on.walk then
 					on.walk()
 				end

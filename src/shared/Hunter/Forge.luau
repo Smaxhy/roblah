@@ -907,11 +907,16 @@ function Forge.ward(life,key)
 	if type(id)~="string" then return 0 end
 	return math.clamp(tonumber(life.flags["lining_"..id.."_"..key]) or 0,0,5)
 end
+function Forge.armorStars(life)
+    local ranks=0
+    for _,w in wards do ranks+=Forge.ward(life,w[1]) end
+    return math.min(5,1+math.floor(ranks/6))
+end
 function Forge.armorView(life,gear)
 	local id=life.gear and life.gear.armor
 	local item=id and gear[id]
 	if not item or item.slot~="armor" then return nil end
-	local out={id=id,name=item.name,rows={}}
+	local out={id=id,name=item.name,stars=Forge.armorStars(life),rows={}}
 	for _,w in wards do
 		local level=Forge.ward(life,w[1])
 		local row:any={key=w[1],name=w[2],text=w[3],level=level}

@@ -1492,7 +1492,17 @@ end
 -- ── the river, its walk and its bridges ──────────────────────────────────────────
 local function buildRiver(root: Model)
 	local m = model("River", root)
-	local waterColor = Color3.fromRGB(58, 104, 132)
+	local waterColor = Color3.fromRGB(31, 107, 137)
+    for side=-1,1,2 do
+        local edge=if side<0 then R.water0 else R.water1
+        for i=1,3 do
+            deco({Name="Shallows",Size=V(Map.WALL*2,.07,6),Position=V(0,R.waterY+.025,edge-side*(i*6-3)),Color=Color3.fromRGB(100,202,193),Transparency=.39+.15*i,Material=Enum.Material.Glass},m)
+        end
+        for i=1,42 do
+            local x=Map.WALL*(2*i/43-1)
+            deco({Name="Current",Size=V(7+i%6*3,.048,.33+i%4*.16),Position=V(x,R.waterY+.1,edge-side*(5+i*37%math.floor((R.water1-R.water0)*.46))),Color=Color3.fromRGB(176,226,226),Transparency=.63,Material=Enum.Material.Neon},m)
+        end
+    end
 	local stone = Color3.fromRGB(140, 136, 128)
 	local zMid = (R.z0 + R.z1) / 2
 	-- the bed and the water, out past the city's walls on both sides
@@ -1601,7 +1611,26 @@ local function bridge(root: Model, k: number, grand: boolean)
 		part({ Name = "Parapet", Size = V(0.8, 3.4, len), Position = V(x + side * (ROAD / 2 + 6.4), 2.3, zMid), Color = Color3.fromRGB(196, 196, 190), Material = Enum.Material.Concrete }, m)
 		deco({ Name = "Fascia", Size = V(1, 2, len), Position = V(x + side * (ROAD / 2 + 6.4), -1.6, zMid), Color = if grand then Color3.fromRGB(200, 70, 60) else Color3.fromRGB(120, 124, 132), Material = METAL }, m)
 	end
-	-- the piers in the water
+	for side=-1,1,2 do
+        local px=x+side*(ROAD/2+6.7)
+        local previous=nil
+        for i=0,18 do
+            local t=i/18
+            local top=V(px,4+math.sin(t*math.pi)*(if grand then 13 else 23),R.z0+t*len)
+            local tint=if grand then Color3.fromRGB(255,167,92) else Color3.fromRGB(118,216,229)
+            if previous then
+                local cf=CFrame.lookAt((previous+top)*.5,top)
+                local length=(previous-top).Magnitude
+                deco({Name="Arch",Size=V(1.2,1.55,length+.15),CFrame=cf,Color=Color3.fromRGB(39,59,78),Material=METAL},m)
+                deco({Name="Edge strip",Size=V(1.26,.18,length+.1),CFrame=cf,Color=tint,Material=Enum.Material.Neon},m)
+            end
+            if i>0 and i<18 and i%2==1 then
+                deco({Name="Hanger",Size=V(.32,top.Y-3,.32),Position=V(px,(top.Y+3)/2,top.Z),Color=tint,Material=METAL},m)
+            end
+            previous=top
+        end
+    end
+    -- the piers in the water
 	for _, z in { R.water0 + (R.water1 - R.water0) * 0.3, R.water0 + (R.water1 - R.water0) * 0.7 } do
 		local h = -2.5 - (R.bedY - 1)
 		part({ Name = "Pier", Size = V(if grand then 64 else ROAD + 6, h, 8), Position = V(x, -2.5 - h / 2, z), Color = Color3.fromRGB(150, 146, 140), Material = Enum.Material.Concrete }, m)
@@ -1842,6 +1871,14 @@ local function railCity(name,origin,accent,tagline,style)
     end
     box("Street",0,-1,0,400,2,400,rgb(53,61,72),mat.Asphalt,true)
     for _,s in {-1,1} do
+        for _,k in {-1,1} do
+            box("Access lane",s*119,.54,k*94,18,.1,149,coal,mat.Asphalt)
+            box("Cross lane",s*78,.55,k*93,99,.08,7,coal,mat.Asphalt)
+            for n=1,9 do
+                box("Dash",s*119,.603,k*(10+n*16),.33,.04,6,cream)
+            end
+            for n=1,6 do box("Crosswalk",s*(109+n*2.8),.62,k*26,1.5,.04,6,cream) end
+        end
         box("Boundary",s*200,55,0,1,120,400,coal,nil,true).Transparency=1
         box("Boundary",0,55,s*200,400,120,1,coal,nil,true).Transparency=1
         for _,z in {-95,95} do
@@ -1865,6 +1902,18 @@ local function railCity(name,origin,accent,tagline,style)
             local facade=color:Lerp(accent,.08*(j+2))
             local x=s*74
             box("Facade",x,h/2+.5,z,64,h,54,facade,if style=="brick" then mat.Brick else mat.Concrete,true)
+            local inset=if style=="brick" then 7 elseif style=="future" then 17 else 10
+            local capHeight=6+math.abs(j)*4
+            box("Penthouse",x+s*4,h+capHeight*.5,z,60-inset,capHeight,42-inset,coal,mat.Metal,true)
+            box("Roof garden",x+s*4,h+capHeight,z,62-inset,1,44-inset,accent,mat.Metal,true)
+            for _,k in {-1,1} do
+                box("Rear glazing",s*106.2,h*.51,z+k*13,.32,h*.73,21,coal,mat.Glass)
+                box("Lantern fin",s*106.5,h*.5,z+k*24,.56,h*.93,.62,accent,mat.Neon)
+                box("Side glazing",x,h*.55,z+k*27.1,48,h*.67,.28,coal,mat.Glass)
+                for n=1,3 do
+                    box("Balcony",x,h*(.25+n*.16),z+k*28,48,.54,3.2,cream,mat.Metal)
+                end
+            end
             box("Cornice",x,h+.85,z,66,.75,56,coal,mat.Metal)
             for level=1,math.floor((h-8)/11) do
                 local y=level*11+4
@@ -2395,6 +2444,13 @@ function Map.build(parent: Instance): Model
         Map.stops.Jeju={pos=city.places.Station,host=host}
     end)
     if not ok then warn("[Jeju] "..tostring(err)) end
+    local salt,errSalt=pcall(function()
+        local island,city,host=require(script.Parent.SaltwindIsland)(V(-6200,0,4200))
+        island.Parent=folder
+        table.insert(Map.routes,city)
+        Map.stops.Saltwind={pos=city.places.Station,host=host}
+    end)
+    if not salt then warn("[Saltwind] "..tostring(errSalt)) end
     local built,why=pcall(function() require(script.Parent.CityArchitecture).seoul(folder,Map.marks) end)
     if not built then warn("[Seoul skyline] "..tostring(why)) end
  end

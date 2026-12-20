@@ -760,12 +760,12 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 
 	local function armorPage()
 		local a=view.armor
-		heading("ARMOUR   /   "..(a and a.name or "Nothing equipped"),GOLD)
+		heading("ARMOUR   /   "..(a and a.name.."  "..string.rep("★",a.stars or 1) or "Nothing equipped"),GOLD)
 		if not a then
 			note("Equip armour in Gear. Try a Raid Vest from the shop or find coats and shells in Gate crystals.",C.text)
 			return
 		end
-		note("Choose an upgrade. It stays with this armour design for this life. Wear it in live combat. Defensive runes reduce monster damage by up to 32% combined.")
+		note("Every 6 rune upgrades add a star, up to 5. Each extra star cuts monster damage by 1.5%. Defensive runes reduce monster damage by up to 32% combined.")
 		for _,row in a.rows do
 			local ok,why=can(row.ok,row.why)
 			local color=if row.level==5 then GOLD elseif ok then C.good else C.sub

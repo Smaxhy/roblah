@@ -20,6 +20,8 @@ Travel.REST = 6 -- seconds out of the fight before a taxi stops for you
 -- mark: a point Map.marks names; district: the district's own sidewalks; snap: to the nearest
 -- sidewalk point (a mark in the middle of a square or a pond is not a place to stand)
 Travel.STOPS = {
+    {id="salt",name="Ferry   /   Saltwind",line="Salt pans • Woods • S-rank ruins",route="Saltwind"},
+    {id="jeju",name="Ferry   /   Jeju",line="Orchards • Volcano • S-rank ridge",route="Jeju"},
 	{ id = "home", name = "Home", line = "The street in front of your home." },
 	{ id = "hq", name = "Hunter HQ", line = "The Association: licences, ranks and the Gate board.", mark = "hq_entrance" },
 	{ id = "plaza", name = "The Plaza", line = "The big square and the news screen.", mark = "plaza", snap = true },
@@ -55,8 +57,12 @@ function Travel.spotFor(Map: any, stop: any, home: CFrame?): Vector3?
 	if not stop then
 		return nil
 	end
-	if stop.id == "home" then
-		return if home then home.Position - Vector3.new(0, 3, 0) else nil
+	if stop.route then
+        local dock=Map.stops and Map.stops[stop.route]
+        return if dock then dock.pos-Vector3.new(0,2,0) else nil
+    end
+    if stop.id == "home" then
+        return if home then home.Position - Vector3.new(0, 3, 0) else nil
 	end
 	if stop.mark then
 		local at = Map.marks and Map.marks[stop.mark]
@@ -135,8 +141,9 @@ function Travel.install(L: any)
 		pcall(function()
 			player:RequestStreamAroundAsync(spot, 3)
 		end)
-		last[player] = os.clock()
-		-- (on the pavement, facing the way you were facing; a home's stop faces the road)
+		if player.Character~=ch or not walking[player] or (L.busy and L.busy(player)) then return {ok=false,error="Trip cancelled."} end
+        last[player] = os.clock()
+        -- (on the pavement, facing the way you were facing; a home's stop faces the road)
 		local look = if stop.id == "home" and home then home.LookVector else root.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
 		if flat.Magnitude < 0.01 then

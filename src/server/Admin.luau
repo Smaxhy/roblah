@@ -32,6 +32,9 @@ local Admin = {}
 
 -- the city's own events (server/HunterLive/Events.start), as the menu names them
 local LIVE_KINDS = {
+    {id="saltwind",name="Saltwind raid"},
+    {id="invasion",name="Old Crowns"},
+    {id="bigHunt",name="Big Hunt"},
 	{ id = "break", name = "Dungeon Break" },
 	{ id = "worldBoss", name = "World boss" },
 	{ id = "gateStorm", name = "Gate storm" },
@@ -941,7 +944,7 @@ function Admin.install(S)
 			return nil, "This game has no weapons."
 		end
 		local grade = math.clamp(math.floor(tonumber(a.grade) or 1), 1, 6)
-		local stars = math.clamp(math.floor(tonumber(a.stars) or 3), 1, 3)
+		local stars = math.clamp(math.floor(tonumber(a.stars) or 3), 1, 5)
 		local cls = if type(a.class) == "string" and table.find(Weapons.CLASSES, a.class) then a.class else nil
 		if not cls then
 			for _, id in Weapons.CLASSES do

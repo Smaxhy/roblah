@@ -166,7 +166,7 @@ function SidePanel:layout()
 	else
 		self.shift = 0
 		self.left, self.right = nil, nil
-		self:makeDrawer(math.min(420, w - 24), h)
+		self:makeDrawer(math.min(354, w - 28), math.min(h,636))
 	end
 	self:render()
 	if self.onWideChanged then
@@ -743,12 +743,15 @@ local MORE = {
 	{ head = "This life" },
 
 	-- (BitLeveling: Gear is in the Hunter hub, client/App's HUNTER HUB; the other packs keep it here)
-	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear", notHunter = true },
+	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
 	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
 
-	{ head = "Other players" },
+	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
+    {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
+    {id="reopenTimeline",name="Restore Gates",line="End the rewritten timeline.",action="reopenTimeline",hunter=true,icon="misc.year"},
+    { head = "Other players" },
 	{ id = "crew", name = "Crew", icon = "tab.crew", line = "Play with friends: start together, raid together.", action = "openCrew" },
 	{ id = "friends", name = "Friends", icon = "tab.friends", line = "Your Roblox friends in this game.", life = "Friends" },
 
@@ -775,7 +778,9 @@ function SidePanel:drawMore(body: Instance, slot: string)
 		if item.id == "store" and not (self.ctx.info and self.ctx.info.storeOpen) then
 			continue
 		end
-		if item.hunter and not (Theme.isHunter() and self.ctx.actions[item.action]) then
+		if item.id=="fastChildhood" and (not self.life or self.life.age>=12) then continue end
+        if item.id=="reopenTimeline" and not (self.life and self.life.hw and self.life.hw.rewritten) then continue end
+        if item.hunter and not (Theme.isHunter() and self.ctx.actions[item.action]) then
 			continue
 		end
 		if item.notHunter and Theme.isHunter() then
@@ -1387,7 +1392,13 @@ function SidePanel:drawStory(body: Instance)
 		Kit.text({ Text = if Theme.isHunter() then "Start a life. Every child gets a story on the way in." else "Start a life. The City hands every child a story on the way in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 		return
 	end
-	-- (v0.13) the part of life this is
+	if Theme.isHunter() and life.chapter then
+        local panel=card(body,nextOrder(),C.accentHi)
+        for i,t in life.chapter do
+            Kit.text({Text=if i==3 then "Next  •  "..t else t,TextWrapped=true,TextSize=if i==1 then 16 else 13,FontFace=if i==1 then F.display else F.ui,TextColor3=if i==3 then C.accentHi else C.text,LayoutOrder=i,ZIndex=2,Parent=panel})
+        end
+    end
+    -- (v0.13) the part of life this is
 	if life.phase then
 		local pc = if life.phase.color then Theme.rgb(life.phase.color) else C.strange
 		local pcard = card(body, nextOrder(), pc)

@@ -31,12 +31,12 @@ local WHO = {
 		"Go in with {inviter}", "{inviter} fights beside you, in the raid and in the walked Gate.",
 		"You and {inviter} came out laughing, covered in dust, splitting the loot on the bonnet of their car.",
 		"Not this time", "{inviter} said it was fine. It sounded a bit less than fine.", "inviter" },
-	{ "family", "Family Business{nc}",
-		"It's {inviterWho} on the phone. They're a Hunter too, and they have a Gate this weekend. \"Come with me,\" they say. \"I'd feel better with family at my back.\"",
-		"Go in together", "Family at your back, and you at theirs.",
-		"You came out side by side. Nobody at dinner could talk about anything else.",
-		"Say you're busy", "They went with a stranger. You didn't sleep until they called to say they were out.", "inviter" },
-	{ "mentor", "Your Mentor's Raid{nc}",
+	{ "family", "Two knocks from inside{nc}",
+        "{inviterWho} sends a recording from a Gate. Knock knock. A pause. Knock. You used that code as kids. ‘I knocked back,’ says {inviter}. ‘Now something in there knows my name.’",
+        "Take the lead with {inviter}", "Fight through the Gate together. You could lose them in battle.",
+        "The knocking stopped when the boss fell. On the way home, {inviter} tapped the code on your sleeve. You tapped back.",
+        "Stay out of the Gate", "You waited by the phone. At dawn, {inviter} sent three words. ‘Safe. Coming home.’", "inviter" },
+    { "mentor", "Your Mentor's Raid{nc}",
 		"{inviterWho} calls, which never happens. \"I've a Gate that needs two,\" they say. \"You've learned enough. Show me.\"",
 		"Go in with your mentor", "Show them what they taught you.",
 		"At the end, {inviter} looked at you for a long time and said, \"Good.\" Just that. It was enough.",
@@ -67,9 +67,9 @@ for r = 1, 6 do
 			when.flags = { "licensed", "gd_member" }
 		end
 		table.insert(events, {
-			id = "ws_inv_" .. w[1] .. "_" .. l, title = w[2], weight = 0, takesSlot = true, cooldown = 2,
+			id = "ws_inv_" .. w[1] .. "_" .. l, title = "Side raid  •  "..w[2], weight = 0, takesSlot = true, cooldown = 2,
 			tags = { "people", "gate" }, art = if w[1] == "family" then "home" else "hunter_plaza",
-			text = w[3],
+			text = w[3].."\n\n"..l.."-rank Gate. You can pass and keep following the main story.",
 			when = when,
 			choices = {
 				{ label = w[4], hint = w[5],

@@ -739,13 +739,14 @@ function ColossusAnim.step(r: any, dt: number, t: number)
 	local last = r.lastPos or p0
 	r.lastPos = p0
 	local inst = if dt > 0 then Vector3.new(p0.X - last.X, 0, p0.Z - last.Z).Magnitude / dt else 0
-	if r.forceSpeed then
+	if inst>85 then inst=0 end
+    if r.forceSpeed then
 		inst = r.forceSpeed
 	end
-	r.speed += (math.min(inst, 60) - r.speed) * math.min(1, dt * 6)
+	r.speed += (math.min(inst, 60) - r.speed) * (1-math.exp(-dt*9))
 	local dying = r.deathT ~= nil
 	local mvg = if dying or r.rising then 0 else math.clamp(r.speed / 6, 0, 1)
-	r.cycle += dt * (0.32 + r.speed * 0.045)
+	r.cycle += math.min(dt,.1)*math.clamp(r.speed/(if r.form=="drake" then 12 else 16),0,1.65)
 	-- the ground thumps at each step (once a stride's swing ends)
 	if mvg > 0.3 then
 		local f = r.form

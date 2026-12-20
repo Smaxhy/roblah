@@ -4063,57 +4063,6 @@ E.lantern_fleet=function(d,I)
 	end
 end
 
-local function finale(I,at,class)
-	local V=Vector3.new
-	local up=V(0,1,0)
-	local side=I.dir:Cross(up)
-	local center=if class=="healer" or class=="tanker" then I.at else at
-	local floor=I.ground(center)+up*.25
-	local core,light=I.pal.core,I.pal.glow
-	local function ray(a,b,width)
-		CombatFx.streak(a,b,core,width,.34)
-		if I.me then CombatFx.streak(a,b,light,width*.32,.21) end
-	end
-	local function ring(p,r,delay)
-		CombatFx.shockRing(p,light,r,{delay=delay,dur=.46,width=.28,r0=.7})
-	end
-	if class=="fighter" then
-		for s=-1,1,2 do
-			local p=floor
-			for i=1,4 do
-				local q=floor+side*(i*3*s)+I.dir*((i%2)*3-1)
-				ray(p,q,.55)
-				p=q
-			end
-		end
-		ring(floor,13,.09)
-	elseif class=="mage" then
-		local peak=center+up*18
-		ring(peak,6,0)
-		CombatFx.bolt(peak,floor,{color=core,width=.65,life=.27})
-		ring(floor,11,.13)
-	elseif class=="assassin" then
-		for s=-1,1,2 do
-			ray(center+side*7*s+up*5,center-side*6*s-up*3,.36)
-			ray(center-I.dir*8+side*4*s,center+I.dir*5,.18)
-		end
-	elseif class=="ranger" then
-		for i=-3,3 do
-			local p=floor+side*i*2+I.dir*math.abs(i)
-			ray(p+up*14-I.dir*8,p,.21)
-		end
-	else
-		local wall=class=="tanker"
-		for i=1,8 do
-			local a=math.pi*i/4
-			local r=V(math.sin(a),0,math.cos(a))
-			ray(floor+r*9,floor+r*(if wall then 8 else 3)+up*(if wall then 6 else 11),if wall then .5 else .19)
-		end
-		ring(floor,10,0)
-		if not wall then ring(floor+up*10,4,.15) end
-	end
-end
-
 function SkillFx.play(d: any): boolean
 	if type(d) ~= "table" or type(d.ability) ~= "string" or not ctx.root then
 		return false
@@ -4121,10 +4070,8 @@ function SkillFx.play(d: any): boolean
 	local ab = Abilities.byId[d.ability]
 	-- a signature move's own effect, or its shape drawn in its element
 	local draw = (ab and ab.fx and E[ab.fx]) or E[d.ability] or (ab and SHAPES[ab.shape]) or (type(d.shape) == "string" and SHAPES[d.shape])
-	if not draw then
-		return false
-	end
 	local I = info(d)
+    if not draw and I.slot~="G" then return false end
 	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
 	-- (a release beat that fails must not take the move's whole drawing with it)
 	local okBeat, beatErr = pcall(releaseBeat, d, I)
@@ -4132,12 +4079,20 @@ function SkillFx.play(d: any): boolean
 		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
 	end
 	soundNow = now
-	local ok, err = pcall(draw, d, I)
+	local ultimate=I.slot=="G"
+    local ok,err
+    if ultimate then
+        local targets,delay=landing(d,I)
+        ok,err=pcall(function() require(script.Parent.UltimateStage)(I,d,targets,delay,part,if Q(12)<10 then 1 else SkillFx.QUALITY) end)
+        if not ok and draw then warn(err) ultimate=false ok,err=pcall(draw,d,I) end
+    else
+        ok,err=pcall(draw,d,I)
+    end
 	soundNow = nil
 	-- (move forms) its body in real parts, by its shape and element: drawn whatever the rest did.
 	-- A move with a hand-made effect of its own gets a lighter one under it.
 	local own = ab ~= nil and ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]
-	local okForm, formed = pcall(MoveForms.play, d, I, { root = ctx.root, quality = SkillFx.QUALITY, share = if own then 0.55 else 1 })
+	local okForm, formed = pcall(function(...) if ultimate then return 0 end return MoveForms.play(...) end, d, I, { root = ctx.root, quality = SkillFx.QUALITY, share = if own then 0.55 else 1 })
 	I.forms = if okForm then formed else 0
 	if ok then
 		-- (v-flash) a move that drew no flourish where it landed still lands: its impact beat
@@ -4145,7 +4100,7 @@ function SkillFx.play(d: any): boolean
 		local list, wait = landing(d, I)
 		-- (vfx layers) one that flies or reaches: its travel layers on the way (a ribbon of light,
 		-- sparks shed, the element's own trail)
-		if I.M and I.M.recipe.travels then
+		if not ultimate and I.M and I.M.recipe.travels then
 			pcall(FxLayers.travel, I.M, handsOf(I), list[1], wait)
 		end
 		task.delay(wait, function()
@@ -4155,7 +4110,7 @@ function SkillFx.play(d: any): boolean
 				end
 			end
 			cinematic(I, list[1])
-			if d.surge and list[1] then finale(I,list[1],d.casterClass) end
+			if d.surge and list[1] then CombatFx.shockRing(I.ground(list[1]),I.pal.glow,18,{dur=.6,width=.4,r0=1}) end
 		end)
 	end
 	if ok and I.me then

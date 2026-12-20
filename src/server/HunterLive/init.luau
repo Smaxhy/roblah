@@ -1929,7 +1929,7 @@ function HunterLive.install(S)
 		if vs then
 			if m and not m.rival then
 				local wearer=lifeOf(vs)
-				local reduction=.02*Forge.ward(wearer,"shell")
+				local reduction=.02*Forge.ward(wearer,"shell")+.015*(Forge.armorStars(wearer)-1)
 				if h.Health<h.MaxHealth*.35 then reduction+=.04*Forge.ward(wearer,"last") end
 				if m.boss or m.worldBoss or m.raidBoss then reduction+=.03*Forge.ward(wearer,"ward") end
 				if blocked or guardOf(victim)<1 then reduction+=.04*Forge.ward(wearer,"brace") end
@@ -5060,6 +5060,7 @@ function HunterLive.install(S)
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
 	local workSteps: { any } = {}
+    table.insert(workSteps,{"Island patrols",require(script.IslandWilds)(Npcs,Map,walking,dropCrystal)})
 	if Npcs.hunters then
 		table.insert(workSteps,{"Bell Reef hunt",require(script.RogueHunt)({
 			S=S,walking=walking,arena=Ar,lifeOf=lifeOf,rankOf=rankOf,Forge=Forge,sim=sim,

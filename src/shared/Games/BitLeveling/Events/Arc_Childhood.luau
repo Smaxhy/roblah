@@ -219,14 +219,14 @@ do
 	card("key","The key with no teeth",
 		"The brass key fits a hole in your lunchbox. A light shines on the ceiling. It shows a tower off Jeju and a bell with two ropes. Which rope will you pull?",
 		{
-			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded far away. Open START HERE in the city and follow the missing ferry."),
-			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here.' The voice was yours. Open START HERE in the city and follow the missing ferry."),
+			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded far away. Open TAXI → Story journal in the city and follow the missing ferry."),
+			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here.' The voice was yours. Open TAXI → Story journal in the city and follow the missing ferry."),
 		})
 	card("reef","Two towers, one shadow",
 		"Iseul sends a picture of the reef. One tower is real. One is a reflection. In the reflection you are the captain. Your ship is sinking.",
 		{
-			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope. Follow the missing ferry in START HERE to meet the other captain."),
-			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass. Follow the missing ferry in START HERE to find its twin."),
+			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope. Follow the missing ferry in TAXI → Story journal to meet the other captain."),
+			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass. Follow the missing ferry in TAXI → Story journal to find its twin."),
 		})
 	card("home","One last crossing",
 		"The morning after you rang the Jeju bell, your old lunchbox opens. Iseul steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",

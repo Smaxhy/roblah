@@ -8,15 +8,15 @@ function Tide.view(life,city,position)
 	if not f.tideHour then
 		key=if city and city.places.Overlook then "Overlook" else "Station"
 		title="1 / 3   The missing ferry"
-		hint=if key=="Station" then "Take a train to Busan. Open START HERE there." else "Climb to the east clock. Open START HERE beside it."
+		hint=if key=="Station" then "Take a train to Busan. Open TAXI → Story journal there." else "Climb to the east clock. Open TAXI → Story journal beside it."
 	elseif not f.tideFruit then
 		key=if jeju then "Orchard" else "Station"
 		title="2 / 3   A parcel for Iseul"
-		hint=if jeju then "Find the orange trees. Open START HERE there." else "Travel to Jeju. Open START HERE on the island."
+		hint=if jeju then "Find the orange trees. Open TAXI → Story journal there." else "Travel to Jeju. Open TAXI → Story journal on the island."
 	else
 		key=if jeju then "Beacon" else "Station"
 		title="3 / 3   The bell at sea"
-		hint=if jeju then "Follow the wharf to the bell. Open START HERE under it." else "Return to Jeju and look for the lighthouse."
+		hint=if jeju then "Follow the wharf to the bell. Open TAXI → Story journal under it." else "Return to Jeju and look for the lighthouse."
 	end
 	local at=city and city.places[key]
 	local near=key~="Station" and at and (at-position).Magnitude<16 and math.abs(at.Y-position.Y)<7
@@ -29,7 +29,7 @@ function Tide.view(life,city,position)
 	return {key=key,title=title,hint=hint,near=near==true,rope=rope}
 end
 function Tide.act(life,step,key,pattern)
-	if not step or not step.near or step.key~=key then return nil,"Get closer and reopen START HERE." end
+	if not step or not step.near or step.key~=key then return nil,"Get closer and reopen TAXI → Story journal." end
 	local f=life.flags
 	if key=="Overlook" then
 		f.tideHour=true
