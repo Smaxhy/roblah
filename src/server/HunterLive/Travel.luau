@@ -20,7 +20,7 @@ Travel.REST = 6 -- seconds out of the fight before a taxi stops for you
 -- mark: a point Map.marks names; district: the district's own sidewalks; snap: to the nearest
 -- sidewalk point (a mark in the middle of a square or a pond is not a place to stand)
 Travel.STOPS = {
-    {id="salt",name="Ferry   /   Saltwind",line="Salt pans • Woods • S-rank ruins",route="Saltwind"},
+    {id="salt",name="Ferry   /   Saltwind",line="Night Crossing • Woods • S-rank ruins",route="Saltwind"},
     {id="jeju",name="Ferry   /   Jeju",line="Orchards • Volcano • S-rank ridge",route="Jeju"},
 	{ id = "home", name = "Home", line = "The street in front of your home." },
 	{ id = "hq", name = "Hunter HQ", line = "The Association: licences, ranks and the Gate board.", mark = "hq_entrance" },

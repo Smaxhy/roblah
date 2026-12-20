@@ -792,13 +792,17 @@ function Server.start()
             if f.ws_isle_end and not f.world_rewritten and (not ws.crown or ws.crown.done) and not f[if f.ws_crown_end then "ws_last_message" else "ws_ferry_message"] then
                 nextStep="Visit Saltwind. Follow the lanterns to the radio and open Taxi → Story journal."
             end
+            if f.ws_isle_end and not f.crossingMedal and not f.world_rewritten and (f.ws_last_message or (f.ws_ferry_message and not ws.crown)) then
+                nextStep="Try Night Crossing at Saltwind’s ferry stop. Play alone or bring up to five friends."
+            end
             local rewards={}
+            if f.crossingMedal then table.insert(rewards,"Night Crossing medal") end
             if f.ws_compass then table.insert(rewards,"Compass · 6% shorter cooldowns") end
             if f.ws_jacket then table.insert(rewards,"Jacket · 6% less damage") end
             if f.ws_dial then table.insert(rewards,"Dial · 7% attack") end
             if f.ws_second then table.insert(rewards,"Second hand · +5% crit") end
             res.life.chapter={title,why,nextStep}
-            if #rewards>0 then table.insert(res.life.chapter,"Live perks  •  "..table.concat(rewards," / ")) end
+            if #rewards>0 then table.insert(res.life.chapter,"Story rewards  •  "..table.concat(rewards," / ")) end
         end
         if report and (report.codexNew or (report.rolls or 0) > 0) then
 			res.meta = metaView(data)

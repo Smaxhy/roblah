@@ -5104,6 +5104,9 @@ function HunterLive.install(S)
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
 	local workSteps: { any } = {}
+    table.insert(workSteps,{"Night crossing",require(script.NightCrossing)({
+        S=S,Map=Map,walking=walking,arena=Ar,world=world,event=event,sim=sim,lifeOf=lifeOf,Forge=Forge,
+    })})
     table.insert(workSteps,{"Island patrols",require(script.IslandWilds)(Npcs,Map,walking,dropCrystal)})
 	if Npcs.hunters then
 		table.insert(workSteps,{"Bell Reef hunt",require(script.RogueHunt)({

@@ -829,6 +829,10 @@ function HunterLive.start(opts: any?)
 		end
 	end
     Event.OnClientEvent:Connect(function(d)
+        if type(d)=="table" and d.crossing then
+            require(script.Parent.FerryLights)(gui,fxRoot,d.crossing,sound,toast)
+            return
+        end
         if type(d)=="table" and (d.raidChoice or d.raidInvite or d.readyInvite) then raidDialog(d) return end
         if type(d)=="table" and d.apartment then
             require(script.Parent.UI.CityBag).home(gui,{house=d.apartment},call)
@@ -3393,6 +3397,7 @@ function HunterLive.start(opts: any?)
      {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
     } elseif res.city=="Saltwind" then {
         {"Radio","Tune to channel 30","Use the radio between the lanterns after each arc. Open the journal beside it to listen.",if (res.places.Radio-player.Character:GetPivot().Position).Magnitude<=12 then "listen" else nil},
+        {"Crossing","Night crossing  •  1–6","Use the receiver by the ferry stop. A player who finished Saltwind can start the bell game."},
         {"Village","Follow the pier","Pass the tiled houses and head inland."},
         {"Saltern","Clear the brine pools","C-rank patrols guard the western salt works."},
         {"Woods","Scout the junipers","B-rank beasts hunt in the eastern forest."},
@@ -3446,7 +3451,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city=="Saltwind" then {"Station","Radio","Village","Saltern","Woods","Sanctuary"} elseif res.city=="Jeju" then {"Station","Village","Beacon","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind" then {"Station","Crossing","Radio","Village","Saltern","Woods","Sanctuary"} elseif res.city=="Jeju" then {"Station","Village","Beacon","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
