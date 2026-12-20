@@ -31,6 +31,20 @@ local function newLife(rank)
     ws.dealt=true ws.invAt=21 ws.farAt=21
     return l
 end
+local clues={}
+for _,tid in {"locket","licence","letter","mark","compass"} do
+ local l=newLife(4)
+ l.flags["ot_t_"..tid]=true
+ local ctx={}
+ api.fillTokens({},l,ctx)
+ assert(ctx.firstSignal and not clues[ctx.firstSignal])
+ clues[ctx.firstSignal]=true
+ for _,key in {"firstSignal","network","shelterClue","lastBell"} do assert(WS.TOKENS[key] and ctx[key]) end
+ l.flags.ws_rollcall=true
+ api.fillTokens({},l,ctx)
+ assert(ctx.lastBell:find("footprints"))
+end
+print("Five childhood callbacks and the roll call passed")
 local paths=0
 local function play(l,arc,mode,correct,action,success,old)
     local ws=l.ws
@@ -69,7 +83,7 @@ local function play(l,arc,mode,correct,action,success,old)
     assert(not l.flags[prefix.."sealed"] or (if arc=="isle" then l.flags.ws_compass or l.flags.ws_jacket else l.flags.ws_second or l.flags.ws_dial))
     paths+=1
 end
-for r=0,6 do for m=1,2 do for _,correct in {true,false} do for a=1,3 do for _,win in {true,false} do
+for r=0,6 do for m=1,2 do for _,correct in {true,false} do for a=1,4 do for _,win in {true,false} do
     local l=newLife(r)
     play(l,"isle",m,correct,a,win,false)
     play(l,"crown",m,correct,a,win,false)

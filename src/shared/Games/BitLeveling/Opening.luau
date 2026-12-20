@@ -506,16 +506,16 @@ function Opening.install(pack: any): any
 		if gates and f.licensed then
 			local cleared = Opening.gatesCleared(life)
 			if cleared == 0 then
-				return goal("gate", "Clear your first Gate", "DO > Hunter > Sign the raid roster, or a public raid in Hunter Hub. Gates give XP, money and loot.")
+				return goal("gate", "Clear your first Gate", "Enter City and look for a Gate. Step out of red marks, clear the hall, then beat the boss.")
 			end
 			for tier = 3, 1, -1 do
 				if f["up_ready_" .. tier] then
-					return goal("upgrade", "Take your class UPGRADE trial", "Your constellation is full. Open Hunter Hub > Level & skill tree.")
+					return goal("upgrade", "Take your class UPGRADE trial", "Your constellation is full. Enter City and open Class.")
 				end
 			end
 			if type(extra) == "table" then
 				if (extra.free or 0) > 0 then
-					return goal("points", string.format("Spend %s", plural(extra.free, "skill point", "skill points")), "Hunter Hub > Level & skill tree. Each star makes you stronger.")
+					return goal("points", string.format("Spend %s", plural(extra.free, "skill point", "skill points")), "Enter City → Skill Tree. Each star makes you stronger.")
 				end
 				if (extra.missing or 0) > 0 and (extra.total or 0) > 0 and (extra.level or 0) >= 12 then
 					return goal("tree", "Fill your skill tree to unlock an UPGRADE", string.format("%s left on your constellation. Level up in Gates to earn points.", plural(extra.missing, "star", "stars")), 1 - extra.missing / extra.total)

@@ -79,6 +79,7 @@ return function(L,inv,IV,Kit,scaleTo)
             local blocked=g.hum.Health<=f.goal
             if not blocked and now<f.channel then return end
             f.channel=nil
+            g.siegeUntil=nil
             f.goal=nil
             g.busyUntil=now+(if blocked then 3 else .5)
             f.castAt=g.busyUntil
@@ -99,6 +100,7 @@ return function(L,inv,IV,Kit,scaleTo)
         if enraged and not f.enraged then
             f.enraged=true
             f.channel=now+8
+            g.siegeUntil=f.channel
             f.goal=math.max(0,g.hum.Health-g.hum.MaxHealth*.08)
             g.busyUntil=f.channel
             for _,p in players do
@@ -193,12 +195,32 @@ return function(L,inv,IV,Kit,scaleTo)
         else B.attack(ev,f,now) end
     end
     local function fail(message) return {ok=false,error=message} end
+    local function waiting(life)
+        local f=life.flags
+        if not f or not f.invasion_won or not f.ws_crown_end or f.channelChoice then return nil end
+        local voice=if f.hc_ujin_first then "Ujin" else "Doyeon"
+        local count=tonumber(f.channelSaved)
+        local question=if count then "We counted "..count.." at the shelter. Somebody’s still tapping on the line." else "The plaza is clear. Somebody’s still tapping on the line."
+        return {voice=voice,line=question.." It’s you, before the first Gate. What should I tell them?"}
+    end
+    local function reply(p,s,life,id)
+        local call=waiting(life)
+        if not call or (id~="shelter" and id~="strike") then return fail("That call is over.") end
+        local note=if id=="shelter" then "“Count the footsteps on the way out.” A child repeats it. Years later, the shelter crew still says it. Your rescues now repair 22 ward health."
+            else "“Break the crown when it rings.” You hear a pencil scratch. The same words are on the back of your hand. You now hit sieging Crowns 20% harder during their eight-second charge."
+        life.flags.channelChoice=id
+        local report=L.sim.newReport()
+        L.sim:push(life,report,{kind="log",text=call.voice.." • "..note})
+        L.S.pushTo(p,L.S.lifeResponse(s,report))
+        return {ok=true,note=note}
+    end
     L.S.handlers.hwSiege=function(p,s,a)
         local life=L.lifeOf(s)
         if not life or not E.inCity(p) or type(a)~="table" then return fail("Enter the city first.") end
         local now=os.clock()
         local ev=inv.ev
-        if a.mode=="view" then return {ok=true,data=ev and snapshot(ev,now)} end
+        if a.mode=="view" then return {ok=true,data=ev and snapshot(ev,now),story=waiting(life)} end
+        if a.mode=="reply" then return reply(p,s,life,a.choice) end
         local why=L.busy(p)
         if why then return fail(why) end
         if a.mode=="start" then

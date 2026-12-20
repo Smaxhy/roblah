@@ -24,9 +24,9 @@ return C.join(
 		cards = {
 			{
 				key = "open",
-				title = "Probation",
-				text = "It's your probation raid: an E-rank Gate kept for new Hunters. Your instructor is Doyeon Maeng, a Ranger who stopped raiding years ago, with a brass pin and a clipboard she never writes on. Six others wait at the tape. One, a Tanker as broad as a door, is trying hard not to look nervous.",
-				dialogue = { { who = "Doyeon", line = "Rule one: nobody here is a hero today. Rule two: whatever you find in there, you show me." } },
+				title = "Seven in, seven out",
+				text = "Seven rookies stand at the tape. Instructor Doyeon Maeng counts you twice. Her radio clicks to channel 30. A voice that sounds like yours says, ‘Eight.’ The big Tanker next to you drops his shield.",
+				dialogue = { { who = "Doyeon", line = "That radio has no battery. Seven in, seven out. If you hear your name in there, look at me before you answer." } },
 				choices = {
 					{
 						label = "Ask her what rookies get wrong",
@@ -59,7 +59,7 @@ return C.join(
 						halls = 1,
 						boss = "hc_brassjaw",
 						stageName = "the goblins",
-						win = { strength = 2, willpower = 1, money = share(1, 1), loot = { rank = 1, chance = 0.6 }, setFlags = { "hc_01_won" }, next = "won", log = "The chieftain went down in a heap of stolen trinkets: keys, spoons, a phone, a bicycle bell. In the middle of it, something brass, shaped like a small bird." },
+						win = { strength = 2, willpower = 1, money = share(1, 1), loot = { rank = 1, chance = 0.6 }, setFlags = { "hc_01_won" }, next = "won", log = "The chieftain went down in a heap of stolen trinkets: keys, spoons, a bicycle bell, a phone playing your voice on repeat. Under it lay a little brass bird." },
 						lose = { vitality = hurt(1, 1), sanity = -3, next = "lost", cause = "Killed on a probation raid", log = "The chieftain was faster than anything that size should be. Doyeon came in at the shout and carried you out over her shoulder like a sack of rice." },
 						fled = { sanity = -2, next = "lost", log = "You backed out of the boss room. Doyeon went past you the other way, and the chieftain was down four arrows later. She didn't say a word about it, which was kind." },
 					}),

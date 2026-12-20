@@ -65,6 +65,7 @@ function E.begin(kind,ev,o)
     return ev
 end
 function E.finish(ev,outcome) ev.state=outcome E.KINDS.invasion.finish(ev,outcome) end
+local function lifeOfPlayer(p)return sessions[p]end
 local Npcs,arcCfg,A={},{},{}
 local scaleTo,news,mark,damage,wreckAt,tell=noop,noop,noop,noop,noop,noop
 local function spawn(ev,kind,rank,pos)return mob(pos)end
@@ -117,6 +118,15 @@ tick(25)
 for _,f in ev.fronts do f.hp=0 end
 tick(150) tick(1)
 assert(ev.state=="lost" and not inv.ev)
+L.sim={newReport=function()return {}end,push=noop}
+S.pushTo=noop S.lifeResponse=noop
+assert(not request(a,{mode="reply",choice="strike"}))
+sessions[a].flags.invasion_won=true
+assert(not request(a,{mode="reply",choice="invalid"}))
+assert(request(a,{mode="reply",choice="shelter"}))
+assert(not request(a,{mode="reply",choice="strike"}))
+assert(sessions[a].flags.channelChoice=="shelter")
+print("Channel 30 locked, invalid and repeated choices passed")
 print("Siege: eligibility, friend rally, stale travel, wave order, rescue, 4 casts, cancellation, win/loss and pressure passed")
 do
 local folder={WaitForChild=function(t,k)return t[k]end}

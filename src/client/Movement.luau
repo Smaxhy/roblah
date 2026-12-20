@@ -301,6 +301,7 @@ function Movement.start(opts: any?)
 			return
 		end
 		flying = nil
+        if f.stop then f.stop() end
         up,down=false,false
 		for _, inst in f.parts do
 			pcall(function()
@@ -343,27 +344,10 @@ function Movement.start(opts: any?)
 			CFrame = root.CFrame.Rotation,
 		}, root)
 		table.insert(parts, ao)
-		-- (a faint trail: a stand-in for the art pass)
-		pcall(function()
-			local a0 = make("Attachment", { Name = "FlyTrail0", Position = Vector3.new(0, 0.8, 0.5) }, root)
-			local a1 = make("Attachment", { Name = "FlyTrail1", Position = Vector3.new(0, -0.8, 0.5) }, root)
-			local tint = ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(190, 215, 255)
-			local trail = make("Trail", {
-				Name = "FlyTrail",
-				Attachment0 = a0,
-				Attachment1 = a1,
-				Lifetime = 0.35,
-				Color = ColorSequence.new(tint),
-				Transparency = NumberSequence.new(0.7, 1),
-				LightEmission = 0.2,
-				FaceCamera = true,
-			}, root)
-			table.insert(parts, a0)
-			table.insert(parts, a1)
-			table.insert(parts, trail)
-		end)
-		flying = { hum = hum, root = root, lv = lv, ao = ao, parts = parts, autoRotate = hum.AutoRotate, base = root.Position.Y }
-		hum.AutoRotate = false
+				flying = { hum = hum, root = root, lv = lv, ao = ao, parts = parts, autoRotate = hum.AutoRotate, base = root.Position.Y }
+		local tint=ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(149,224,255)
+        require(script.Parent.Slipstream)(flying,ch,gui,tint)
+        hum.AutoRotate = false
 		flyButton.Text = "LAND"
 	end
 	local function toggleFly()
@@ -389,7 +373,7 @@ function Movement.start(opts: any?)
 		if not f then
 			return
 		end
-		if not ch or not canFly(ch) or not f.root.Parent or f.hum.Health <= 0 then
+		if not ch or not canFly(ch) or f.root.Parent~=ch or f.hum.Health <= 0 then
 			land()
 			return
 		end
@@ -399,13 +383,13 @@ function Movement.start(opts: any?)
 		local look = if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
 		local vel = move * speed
 		-- (the camera's tilt climbs or dives while moving; Space and C climb and sink)
-		vel += Vector3.new(0, look.Y * move.Magnitude * speed, 0)
+		vel += Vector3.new(0, look.Y * math.clamp(move:Dot(Vector3.new(look.X,0,look.Z))*1.4,-1,1) * speed, 0)
 		local lift = (if up then 1 else 0) - (if down then 1 else 0)
 		vel += Vector3.new(0, lift * speed * 0.7, 0)
 		if f.root.Position.Y > f.base + CEILING and vel.Y > 0 then
 			vel = Vector3.new(vel.X, 0, vel.Z)
 		end
-		local v=f.lv.VectorVelocity:Lerp(vel,1-math.exp(-dt*(if vel.Magnitude<1 then 10 else 5)))
+		local v=f.glide(dt,vel,speed)
         if f.root.Position.Y>f.base+CEILING then v=Vector3.new(v.X,math.min(v.Y,0),v.Z) end
         f.lv.VectorVelocity=v
         local power=math.clamp(v.Magnitude/speed,0,1)
@@ -441,7 +425,7 @@ function Movement.start(opts: any?)
 	local formButton = make("TextButton", {
 		Name = "FormButton",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.36, 46),
+		Position = UDim2.new(1, -85, 0.36, 0),
 		Size = UDim2.fromOffset(66, 40),
 		BackgroundColor3 = Color3.fromRGB(42, 32, 12),
 		BackgroundTransparency = 0.06,
@@ -617,7 +601,32 @@ function Movement.start(opts: any?)
 				Panel.close()
 			end
 		end
-		if d.fx == "upForm" then
+		if d.fx=="crownChange" then
+            local at=v3(d.at)
+            local cam=Workspace.CurrentCamera
+            if not at or not cam or (cam.CFrame.Position-at).Magnitude>170 then return end
+            local tint=ELEMENT_TINT[d.element] or Color3.fromRGB(255,203,100)
+            local audio=require(script.Parent.WorldSfx)
+            audio.play("wind.suck",at,{volume=.52,pitch=1.25})
+            ring(at,tint,19)
+            for i=1,12 do
+                local angle=CFrame.Angles(0,i*math.pi/6,0)
+                local from=CFrame.new(at)*angle*CFrame.new(0,-2,6)
+                local dest=CFrame.new(at)*angle*CFrame.new(0,3.2,1.6)*CFrame.Angles(0,0,math.pi/4)
+                local p=make("Part",{Name="CrownShard",Size=Vector3.new(.3,2,.3),CanTouch=false,CanQuery=false,CanCollide=false,CastShadow=false,Anchored=true,CFrame=from,Material=Enum.Material.Neon,Color=if i%2==0 then tint else Color3.fromRGB(255,234,162)},Workspace)
+                TweenService:Create(p,TweenInfo.new(.46,Enum.EasingStyle.Quart),{CFrame=dest,Size=Vector3.new(.58,.58,.16)}):Play()
+                task.delay(.63,function()
+                    TweenService:Create(p,TweenInfo.new(.45),{CFrame=dest+Vector3.new(0,2,0),Transparency=1}):Play()
+                end)
+                Debris:AddItem(p,1.2)
+            end
+            task.delay(.41,function()
+                local cue=if d.path=="wildheart" then "beast.growl" elseif d.path=="emberwright" then "wind.big" elseif d.path=="beastcaller" then "shield.bang" else "holy.chime"
+                audio.play(cue,at,{volume=.68,pitch=.92})
+                ring(at,tint,31)
+            end)
+        end
+        if d.fx == "upForm" then
 			local at = v3(d.at)
 			if at then
 				ring(at, ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255), 16 + 6 * (tonumber(d.tier) or 1))

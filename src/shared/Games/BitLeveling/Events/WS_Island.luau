@@ -20,7 +20,7 @@ local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
 local NOT = { "world_rewritten" }
-local DARK = "At 3 a.m. your radio crackles. ‘Saltwind school here. We have thirty kids on the roof. Can anyone see our torch?’ A Gate burst open beside the harbour. Glasswing wasps have grounded the rescue boats. "
+local DARK = "At 3 a.m. a girl whispers over the radio. ‘I’m Min. Our teacher’s gone to get help. I’ve counted thirty of us on the school roof. Does anybody see my torch?’\n\n{firstSignal} Glasswing wasps have grounded the boats. "
 
 local events = {
 	{
@@ -144,7 +144,7 @@ do
                 log=if correct then "You catch the rope. Thirty kids pile onto the quay. The other ship opens its mouth." else "Your boot sinks into the deck. Teeth snap shut around the pier. The real ferry is still out there.",
             }})
         end
-        scene("signal"..n,"Undertow","At the harbour, the last ferry drifts in without lights. A child counts heads over the radio. ‘Twenty-nine. Wait. I’m thirty!’ A second ferry slides up beside it. Same faces. Same voice.\n\n"..clue,answers)
+        scene("signal"..n,"Undertow","Min is counting heads. ‘Twenty-nine. Wait. I’m thirty!’ Two ferries emerge from the fog, both carrying the same children. The captain says, ‘It copies a sound once it hears it. Listen for something that can’t be there.’\n\n"..clue,answers)
     end
     for r=0,6 do
         local l=if r==0 then "aid" else C.LETTER[r]
@@ -171,10 +171,10 @@ do
                     lose={setFlags={"ws_isle_blackout"},sanity=-4,log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice."}})
             end
             table.insert(actions,{label="Launch the rafts and abandon the pier",hint="Escape now. The damage will stay.",result={setFlags={"ws_isle_blackout"},log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice."}})
-            scene((if safe then "hunt_" else "risk_")..l,"The Bell Eater",(if safe then "You catch the rope. Thirty kids pile onto the quay. The other ship opens its mouth." else "Your boot sinks into the deck. Teeth snap shut around the pier. The real ferry is still out there.").."\n\nA sea monster has been copying the rescue calls. It’s dragging the harbour underwater.",actions,if r>0 then "hunter_"..l else nil)
+            scene((if safe then "hunt_" else "risk_")..l,"The Bell Eater",(if safe then "You catch the rope. Thirty kids pile onto the quay. The other ship opens its mouth." else "Your boot sinks into the deck. Teeth snap shut around the pier. The real ferry is still out there.").."\n\nThe Bell Eater has swallowed the brass bells from the old rescue line. Each held a message in mana stone. Now the monster can make anything it heard appear on the water. Its next sound is a wave.",actions,if r>0 then "hunter_"..l else nil)
         end
     end
-    scene("reward","Channel 30","The last child hands you a radio. ‘If your phone ever rings and it’s you, ask for our number.’ All thirty shout it at once. The second ferry sinks.\n\nChoose one keepsake for this life.",{
+    scene("reward","Channel 30","Min hands you a radio. ‘If you ever hear two of me, ask for our number.’ Thirty children shout it together. The second ferry sinks.\n\nChoose one keepsake for this life.",{
         {label="Pilot’s compass",hint="Live skill cooldowns drop by 6%.",result={setFlags={"ws_isle_end","ws_compass"},log="Pilot’s compass equipped. Live skill cooldowns drop by 6%."}},
         {label="Rescue jacket",hint="Take 6% less damage in live combat.",result={setFlags={"ws_isle_end","ws_jacket"},log="Rescue jacket equipped. Take 6% less damage in live combat."}},
     })

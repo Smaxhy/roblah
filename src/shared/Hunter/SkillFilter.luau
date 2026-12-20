@@ -190,6 +190,10 @@ function SkillFilter.fits(ab: any, ctx: any): (boolean, string?)
 		return false, "No class yet"
 	end
 	local class = ctx.class
+    if ab.ascendant and ab.upTier==3 and ab.subclass and ctx.has and ctx.has("@selectedCrown") then
+        if ctx.has("@up3") and ctx.has("@crown_"..ab.subclass) then return true end
+        return false,"Switch to that Monarch first"
+    end
 	if ab.class ~= class and ab.class ~= "any" then
 		return false, "Another class's move"
 	end

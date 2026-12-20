@@ -3110,15 +3110,17 @@ SHAPES.legion = function(d, I)
 	local base = tostring(d.player) .. ":" .. d.ability
 	local style = d.style or (I.def.construct and I.def.construct.style) or "knight"
 	local army = math.clamp(tonumber(d.army) or I.def.army or 3, 1, 12)
-	local drawn = math.min(army, if crowded() then 2 else 4)
+	local drawn = math.min(army, if crowded() then 2 elseif I.me and SkillFx.QUALITY>=2 then 10 else 4)
 	for i = 1, drawn do
 		local key = base .. "#" .. i
 		local old = constructs[key]
 		if old then
 			dissolve(old, I)
 		end
-		local side = (i - (drawn + 1) / 2) * 5
-		buildConstruct(key, style, I.to + I.right * side, I, I.duration)
+		local row=math.floor((i-1)/4)
+        local side=((i-1)%4-(math.min(army-row*4,4)-1)/2)*4
+        local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1] else style
+        buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration)
 	end
 	flourish(I, I.to + Vector3.new(0, 1, 0), 1)
 	shake(I.to, 0.8 + I.tier * 0.2, 70)
@@ -4084,7 +4086,11 @@ function SkillFx.play(d: any): boolean
     if ultimate then
         local targets,delay=landing(d,I)
         ok,err=pcall(function() require(script.Parent.UltimateStage)(I,d,targets,delay,part,if Q(12)<10 then 1 else SkillFx.QUALITY) end)
-        if not ok and draw then warn(err) ultimate=false ok,err=pcall(draw,d,I) end
+        if not ok and draw then warn(err) ultimate=false ok,err=pcall(draw,d,I)
+        elseif ok and ab and ab.kind=="construct" and draw then
+            -- The cinematic release does not create persistent combat units.
+            ok,err=pcall(draw,d,I)
+        end
     else
         ok,err=pcall(draw,d,I)
     end
@@ -4155,6 +4161,11 @@ function SkillFx.tick(d: any)
 			return
 		end
 		local key = tostring(d.player) .. ":" .. d.ability
+        if d.hit and d.to and d.unit==1 then
+            local at=v3(d.to)
+            ctx.sound(if d.style=="hawk" then "air.flick" elseif d.style=="wolf" or d.style=="wolfpack" then "beast.attack" else "bell.hit",at,.45,1.1)
+            CombatFx.shockRing(at,I.pal.glow,5,{dur=.32,width=.3,r0=.5})
+        end
 		if type(d.unit) == "number" then
 			-- (a host: one of several units; the ones past those drawn show only their blows)
 			key ..= "#" .. tostring(d.unit)

@@ -17,11 +17,11 @@ local NOT = { "world_rewritten" }
 
 return {
 	{
-		id = "ws_fam_dinner", title = "Sunday Dinners", weight = 3, once = true, tags = { "people", "family" }, art = "home",
-		text = "Every Sunday {mother} cooks far too much food and calls to ask if you're coming. Every Sunday. It's getting hard to fit it round everything else.",
+		id = "ws_fam_dinner", title = "The extra bowl", weight = 3, once = true, tags = { "people", "family" }, art = "home",
+		text = "Every Sunday {mother} sets one extra place. Tonight a stranger in a bus uniform sits there. ‘Your family fed me the night the first Gate opened,’ she says. ‘I’ve been trying to return the bowl for years.’",
 		when = { hasRelation = "mother", minAge = 18, maxAge = 60 },
 		choices = {
-			{ label = "Go every week", result = { relationBond = { kind = "mother", amount = 10 }, willpower = 2, sanity = 5, log = "Sunday became the best day of the week. You always leave with a bag of leftovers." } },
+			{ label = "Go every week", result = { relationBond = { kind = "mother", amount = 10 }, setFlags={"sundayMina"}, willpower = 2, sanity = 5, log = "You learnt her name, Mina. She taught you how to get home from any part of the city on the last bus." } },
 			{ label = "Go when you can", result = { relationBond = { kind = "mother", amount = 3 }, sanity = 2, log = "Most weeks. Not all. {mother} saves you a plate either way." } },
 			{ label = "Use Sundays to train", result = { strength = 2, relationBond = { kind = "mother", amount = -8 }, log = "You got stronger. The phone stopped ringing on Sundays after a while." } },
 		},
@@ -32,7 +32,7 @@ return {
 		when = { hasRelation = "father", minAge = 12, minYear = 3, notFlags = NOT },
 		choices = {
 			{ label = "Ask them about it", clash = K.check("charisma", 2, 5, 3, "a story nobody tells"),
-				win = { relationBond = { kind = "father", amount = 12 }, willpower = 2, setFlags = { "ws_fam_hunter_line" }, log = "They talked until midnight: the Gates they went into, the friends who didn't come out, why they stopped. You'd never heard them talk so long." },
+				win = { relationBond = { kind = "father", amount = 12 }, willpower = 2, setFlags = { "ws_fam_hunter_line" }, log = "They showed you a little brass bell. ‘We rang once for a living person. Twice if we needed a rope. Then the cave started ringing back.’ They put the bell away before you could touch it." },
 				lose = { relationBond = { kind = "father", amount = 2 }, setFlags = { "ws_fam_hunter_line" }, log = "\"Another life,\" they said, and changed the subject. But they kept smiling for the rest of the evening." } },
 			{ label = "Put it back", result = { intelligence = 1, log = "Everyone has things they don't talk about. You'll ask one day." } },
 		},

@@ -86,13 +86,20 @@ local F={}
 local panel,header,brief,chip
 local buttons,skies={},{}
 local state,locked,stamp=nil,false,0
+local story=nil
 function F.clear()
     stamp+=1
     for k,v in skies do v:Destroy() skies[k]=nil end
     if panel then panel.Visible=false chip.Visible=false end
     state=nil
+    story=nil
 end
 function F.on(gui,root,call,toast,sound,d)
+    if d.incoming then
+        sound("bell.ring",nil,.8,.84)
+        toast("Channel 30 • Open Defend City to answer your younger self.")
+        return
+    end
     if d.message then toast(d.message) return end
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
@@ -131,6 +138,21 @@ function F.on(gui,root,call,toast,sound,d)
             buttons[i]=b
             b.Activated:Connect(function()
                 if locked or not b.Visible then return end
+                if story then
+                    if i==3 then panel.Visible=false return end
+                    locked=true
+                    local result=call("hwSiege",{mode="reply",choice=if i==1 then "shelter" else "strike"})
+                    locked=false
+                    if not result or not result.ok then toast(result and result.error or "Try again.") return end
+                    story=nil
+                    if state then toast(result.note) return end
+                    sound("holy.chime",nil,.76,1.08)
+                    header.Text="TRANSMISSION ENDED"
+                    brief.Size=UDim2.fromOffset(314,174)
+                    brief.Text=result.note
+                    for _,other in buttons do other.Visible=false end
+                    return
+                end
                 local row=state and state.rows[i]
                 if row and (row.state=="held" or row.state=="lost") then return end
                 locked=true
@@ -144,12 +166,26 @@ function F.on(gui,root,call,toast,sound,d)
     if d.open then
         local res=call("hwSiege",{mode="view"})
         if not res or not res.ok then toast(res and res.error or "Please try again.") return end
-        d=res.data or {}
+        d=res.data or {story=res.story}
         panel.Visible=true
     end
     stamp+=1
     local token=stamp
     if d.rows then task.delay(6,function() if stamp==token then F.clear() end end) end
+    story=d.story
+    brief.Size=UDim2.fromOffset(314,66)
+    if story then
+        state=nil
+        chip.Visible=false
+        header.Text="CHANNEL 30  /  "..story.voice
+        brief.Text=story.line
+        brief.TextSize=13
+        for i,line in {"Count the footsteps on the way out.\nRescues repair 22 ward HP.","Break the crown when it rings.\n+20% damage during siege charges.","Let it ring. Decide later."} do
+            buttons[i].Text=line buttons[i].Visible=true buttons[i].TextColor3=gold
+        end
+        return
+    end
+    brief.TextSize=14
     state=if d.rows then d else nil
     chip.Visible=state~=nil
     local final=d.phase=="throne"
@@ -157,7 +193,7 @@ function F.on(gui,root,call,toast,sound,d)
     chip.Text=(if final then "PLAZA" else "DEFEND CITY").."   "..math.floor((d.time or 0)/60)..string.format(":%02d",(d.time or 0)%60)
     brief.Text=if not state then "Finished Old Crowns? Call an invasion for this server. Friends can join from Defend City. Hold two districts to reach the plaza."
         elseif final then "Rally to Central Plaza. When both circles glow, stand in the clear strip between them."
-        else "Tap a district to rally. Beat three waves and its Crown. Send people to safety to repair the ward by 14. Hold two districts."
+        else "Tap a district to rally. Beat three waves and its Crown. Send people to safety to repair the ward. Hold two districts."
     local keep={}
     local urgent=false
     for i,b in buttons do

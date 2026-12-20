@@ -852,7 +852,11 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 	if not ab or not class or not trained(ab,has) then
 		return false
 	end
-	if ab.class ~= class and ab.class ~= "any" then
+	if ab.ascendant and ab.upTier==3 and ab.subclass and hasOf(has)("@selectedCrown") then
+        local check=hasOf(has)
+        return check("@up3") and check("@crown_"..ab.subclass) and (not rank or rank>=requiredRank(ab)) and (not ab.unlock or check(ab.unlock))
+    end
+    if ab.class ~= class and ab.class ~= "any" then
 		return false
 	end
 	if ab.classes and not table.find(ab.classes, class) then

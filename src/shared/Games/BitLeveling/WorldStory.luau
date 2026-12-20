@@ -44,7 +44,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 local WS = {}
 
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
-WS.TOKENS = { inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
+WS.TOKENS = { firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
 
 -- the far places (Events/WS_Disasters.luau writes their cards; WorldStoryDungeons their Gates)
 WS.FAR = { "ash", "flood", "frost", "sand", "silent" }
@@ -344,7 +344,26 @@ function WS.install(pack: any): any
 		local lost = ws and ws.lost and sim and sim.relationById and sim:relationById(life, ws.lost)
 		ctx.lost = if lost then lost.first else "them"
 		ctx.lostKind = if lost then kindWord(lost) else "family"
-		ctx.isleYear = tostring((ws and ws.isleAt) or life.year or 0)
+		-- Each life recognises a different trace of the original rescue network.
+        local f=life.flags or {}
+        ctx.lastBell=if f.ws_rollcall then "The herald leaves a pair of small footprints in the dust beside its banner. The lost families are free. The fourth Crown still commands their armies through the city bells."
+            elseif f.ws_crown_champion then "Inside the broken dial lies a brass bird. Its beak opens. Every bell in Seoul repeats the same word. ‘March.’"
+            else "The exchange is dead. Copies of the fourth Crown’s voice are still ringing in the city bells."
+        ctx.firstSignal=if f.ot_t_locket then "Your locket hums the opening notes of the distress call."
+            elseif f.ot_t_letter then "The call sign matches the return address on your childhood letter."
+            elseif f.ot_t_licence then "The operator reads the number on your family’s old licence."
+            elseif f.ot_t_mark then "The little door on your hand glows every time the child speaks."
+            elseif f.ot_t_compass then "Your compass swings towards the island lighthouse."
+            else "The radio hasn’t had a battery in years."
+        ctx.shelterClue=if f.ws_crown_ready then "Your family left the route on the fridge. Following it, you reach the shelter before the first siren."
+            elseif f.ending1 then "Mina has parked her bus across the entrance to shield the people inside."
+            elseif f.hc_ujin_first then "Ujin braces the door with the same shield he dropped on your first raid."
+            else "The shelter warden locks the door behind you."
+        ctx.network=if f.ws_isle_sealed then "A child from Saltwind recognises the sound. ‘That’s the thing that copied our ferry.’"
+            elseif f.ws_isle_end then "It’s the same voice you heard on the raft when the pier went under."
+            elseif f.ending2 then "Nari hears the same breath before every word. ‘Somebody’s playing a recording.’"
+            else "Every phone in the room plays the same breath, down to the tiny cough at the end."
+        ctx.isleYear = tostring((ws and ws.isleAt) or life.year or 0)
 	end
 
 	-- ── once a year ──
@@ -604,7 +623,11 @@ function WS.install(pack: any): any
 	function api.epilogue(sim: any, life: any): { string }
 		local out = {}
 		local flags = life.flags or {}
-		if flags.ws_isle_end then
+		if flags.ws_rollcall then table.insert(out,"There is a book of names beside the harbour bell. The last page holds a child’s muddy footprint.") end
+        if flags.ending1 then table.insert(out,flags.ending1) end
+        if flags.ending2 then table.insert(out,flags.ending2) end
+        if flags.channelChoice then table.insert(out,if flags.channelChoice=="shelter" then "The shelter crew still counted the footsteps on the way out." else "Every new recruit knew when to strike a Crown. Even the youngest wrote it on their hand.") end
+        if flags.ws_isle_end then
             table.insert(out,if flags.ws_isle_sealed then "Thirty children grew up knowing who answered their radio." else "The old pier never came back. The radio still worked.")
         end
         if flags.ws_crown_end then

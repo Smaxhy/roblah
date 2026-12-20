@@ -85,8 +85,9 @@ function Upgrades.install(L: any): any
 		end
 		return Ladder.subclassOf(st, key, Progression, Sub)
 	end
-	local function monarchWord(session: any): string?
-		local s = Sub.byId[U.subOf(session) or ""]
+	U.crowns=require(script.Parent.CrownPaths)(L,U,Sub,L.Abilities)
+    local function monarchWord(session: any): string?
+		local s = Sub.byId[U.crowns.path(session) or U.subOf(session) or ""]
 		return s and s.monarch and (s.monarch.short .. "'s") or nil
 	end
 	local function levelOf(session: any): number
@@ -101,7 +102,9 @@ function Upgrades.install(L: any): any
 			set["@sub_" .. sub] = true
 		end
 		local t = U.tierOf(session)
-		for k = 1, t do
+		local path=U.crowns.path(session)
+        if path then set["@selectedCrown"]=true set["@crown_"..path]=true end
+        for k = 1, t do
 			set["@up" .. k] = true
 		end
 		return set
@@ -172,6 +175,8 @@ function Upgrades.install(L: any): any
 		ch:SetAttribute("UpTier", t)
 		local sub = U.subOf(session)
 		ch:SetAttribute("Subclass", sub)
+        sub=U.crowns.path(session) or sub
+        ch:SetAttribute("CrownPath",if t==3 then sub else nil)
 		local life = lifeOf(session)
 		ch:SetAttribute("ClassTitle", if sub then Ladder.classTitle(Sub, classOf(life), sub, t) else nil)
 		if gate and ch:GetAttribute("Mounted") then
@@ -236,6 +241,7 @@ function Upgrades.install(L: any): any
 			table.insert(subs, { id = x.id, name = x.name, node = x.node, blurb = x.blurb, element = x.element })
 		end
 		out.subs = subs
+        U.crowns.view(out,session)
 		local fly, flyWhy = Ladder.canFly(out.level, out.tier)
 		out.canFly, out.flyWhy = fly, flyWhy
 		-- (the prompt) ready, and the rank allows the next step
@@ -429,7 +435,7 @@ function Upgrades.install(L: any): any
 		end)
 		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and L.fx then
-			local s = Sub.byId[U.subOf(session) or ""]
+			local s = Sub.byId[U.crowns.path(session) or U.subOf(session) or ""]
 			pcall(L.fx, "upForm", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, tier = t, time = time, element = s and s.element or nil })
 		end
 		return { ok = true, toast = string.format("%s FORM: every blow %d%% harder for %d s.", Ladder.TIERS[t].mark, math.floor((Ladder.FORM.power[t] - 1) * 100 + 0.5), time), time = time }

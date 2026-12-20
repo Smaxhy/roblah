@@ -701,7 +701,8 @@ function Arcs.install(L: any): any
 		end
 		f.people -= 1
 		f.saved += 1
-        f.hp=math.min(IV.pointHp,f.hp+14)
+        local saver=lifeOfPlayer(player)
+        f.hp=math.min(IV.pointHp,f.hp+(if saver and saver.flags.channelChoice=="shelter" then 22 else 14))
         f.beacon:SetAttribute("Hp",math.floor(f.hp))
 		local c = E.scoreOf(ev, player)
 		c.pts += IV.points.evac
@@ -983,6 +984,16 @@ function Arcs.install(L: any): any
 					local life = lifeOfPlayer(p)
 					if life then
 						life.flags.invasion_won = true
+                        if life.flags.ws_crown_end and not life.flags.channelChoice then
+                            local savedCount=0
+                            for _,district in ev.fronts do savedCount+=district.saved end
+                            life.flags.channelSaved=savedCount
+                            task.delay(5,function()
+                                if player.Parent and L.walking[player] and lifeOfPlayer(player)==life then
+                                    E.send(player,{siege={incoming=true}})
+                                end
+                            end)
+                        end
 					end
 				end
 			end

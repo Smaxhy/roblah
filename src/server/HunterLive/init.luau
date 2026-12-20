@@ -588,11 +588,12 @@ function HunterLive.install(S)
 	-- the bar: what the player picked (saved with the profile), or the best unlocked per slot
 	local function barOf(session: any, life: any, class: string?): { [string]: string }
 		local saved = session and type(session.profile.Data.hlBar) == "table" and session.profile.Data.hlBar or nil
-		return Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
+		if Up and Up.crowns then saved=Up.crowns.bar(session,life) or saved end
+        return Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
-		if ab.class == class then
+		if ab.class == class or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
 		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
@@ -2235,7 +2236,8 @@ function HunterLive.install(S)
 		if m.hum.Health <= 0 or amount <= 0 then
 			return false
 		end
-		if (m.exposedUntil or 0) > os.clock() then
+        if m.siegeUntil and m.siegeUntil>os.clock() and life and life.flags.channelChoice=="strike" then amount*=1.2 end
+        if (m.exposedUntil or 0) > os.clock() then
 			amount *= m.exposeMult or 1
 		end
 		-- (an armored elite: a light blow glances off; a crit, a heavy blow or a skill gets through)
@@ -2848,7 +2850,9 @@ function HunterLive.install(S)
 		local castRoom=castWalk and castWalk.dungeon
 		local castDuel=Ar and Ar.of(player)
 		local castCharacter=player.Character
+        local castCrown=life.flags.crownPath
 		local function perform()
+            if ab.ascendant and life.flags.crownPath~=castCrown then return end
 			if not castWalk or walking[player]~=castWalk or castWalk.dungeon~=castRoom or player.Character~=castCharacter then return end
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -3471,27 +3475,44 @@ function HunterLive.install(S)
 				-- (a host: several units at once, side by side, each with its share of the blow;
 				-- the client draws each by its unit number)
 				local army = math.clamp(math.floor(tonumber(ab.army) or 1), 1, 16)
+                local claim={}
+                local path=life.flags.crownPath
 				msg.army = if army > 1 then army else nil
 				local share = if army > 1 then 0.6 else 1
 				local side = flat(look:Cross(Vector3.yAxis))
 				for unit = 1, army do
 					local unitTag = if army > 1 then unit else nil
-					local unitAt = spawnAt + side * ((unit - (army + 1) / 2) * 5)
+					local col=(unit-1)%4
+                    local row=math.floor((unit-1)/4)
+                    local lateral=(col-(math.min(army-row*4,4)-1)/2)*4
+                    local unitAt=spawnAt+side*lateral-look*row*4
 					local e: any = { id = ab.id, owner = player, untilT = now + ab.duration, nextT = now + 0.5, tick = ab.tick or 0.5, pos = unitAt, swingT = 0 }
 					e.step = function(self: any, t: number)
-						local target, td = nil, 80
-						for _, m in Npcs.monsters do
-							local mp = not m.watcher and monsterPos(m)
-							if mp then
-								local d = (mp - self.pos).Magnitude
-								if d < td then
-									target, td = m, d
+						if walking[player]~=castWalk or castWalk.dungeon~=castRoom or (Ar and Ar.of(player))~=castDuel or player.Character~=castCharacter or h.Health<=0 or life.flags.crownPath~=path then
+                            self.untilT=t
+                            return
+                        end
+                        local target,td,best=nil,80,math.huge
+                        local anchor=root.Position
+                        if (anchor-self.pos).Magnitude>110 then self.pos=anchor end
+                        for _, m in Npcs.monsters do
+                            local mp=not m.watcher and not m.rival and m.dungeon==castRoom and monsterPos(m)
+                            if mp and (mp-anchor).Magnitude<90 then
+                                local d=(mp-self.pos).Magnitude
+                                local score=d+(claim[m] or 0)*(if m.boss then 2 else 14)-(if m==self.focus then 7 else 0)
+                                if d<80 and score<best then
+                                    target,td,best=m,d,score
 								end
 							end
 						end
-						local hit = nil
-						local moved = false
-						if target then
+						if self.focus~=target then
+                            if self.focus then claim[self.focus]=math.max(0,(claim[self.focus] or 1)-1) end
+                            self.focus=target
+                            if target then claim[target]=(claim[target] or 0)+1 end
+                        end
+                        local hit = nil
+                        local moved = false
+                        if target then
 							local mp = monsterPos(target) :: Vector3
 							local reach = (cfg.reach or 7) + target.def.size * 2
 							if td > reach * 0.8 then
@@ -3499,9 +3520,9 @@ function HunterLive.install(S)
 								self.pos += flat(mp - self.pos) * step
 								moved = true
 							end
-							if td <= reach + 1 and t >= self.swingT then
+							if td <= reach + 1 and t >= self.swingT and (td<.1 or clearDistance(self.pos,(mp-self.pos).Unit,td,target.model)>=td-.1) then
 								self.swingT = t + 0.9
-								hurt(target, dmg * share, life, nil, nil, ab.element)
+								hurt(target, dmg * share, life, nil, true, ab.element)
 								hit = v3t(mp)
 								if ab.slow then
 									slowMonster(target, ab.slow, ab.slowFor or 2)
@@ -3510,8 +3531,9 @@ function HunterLive.install(S)
 						else
 							-- nothing to fight: stay by the one who made it
 							local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-							if r2 and (r2.Position - self.pos).Magnitude > 10 then
-								self.pos += flat(r2.Position - self.pos) * math.min((cfg.speed or 16) * self.tick, (r2.Position - self.pos).Magnitude - 8)
+							local home=anchor+root.CFrame.RightVector*lateral-root.CFrame.LookVector*(6+row*5)
+                            if r2 and (home-self.pos).Magnitude>2 then
+                                self.pos=self.pos:Lerp(home,math.min(1,(cfg.speed or 16)*self.tick/(home-self.pos).Magnitude))
 								moved = true
 							end
 						end
@@ -3743,6 +3765,17 @@ function HunterLive.install(S)
 	do
 		local ok_, err_ = pcall(function()
 			Up = require(script:WaitForChild("Upgrades")).install({
+                Abilities=Abilities,
+                unsafe=function(p)
+                    local ch=p.Character
+                    local hit=lastHurt[p]
+                    return (Ar and Ar.of(p)) or (hit and os.clock()-hit.t<8) or (ch and (ch:GetAttribute("CombatUntil") or 0)>workspace:GetServerTimeNow())
+                end,
+                refresh=function(p,s)
+                    local life=lifeOf(s)
+                    setBarAttributes(p.Character,s,life,classOf(life))
+                    event:FireClient(p,{bar=barView(s)})
+                end,
 				S = S,
 				sim = sim,
 				event = event,
@@ -4358,6 +4391,10 @@ function HunterLive.install(S)
     local w=walking[p]
     return w and not w.dungeon and not (Ar and Ar.of(p)) and not (D and D.of(p)) and p.Character and p.Character.PrimaryPart
    end
+   local stories=require(script.OffDuty)
+   stories.install(S,sim,Map,lifeOf,eligible,Forge)
+   local built,err=pcall(stories.build,Map,world,event)
+   if not built then warn("[City stories]",err) end
    local nextCheck=0
    RunService.Heartbeat:Connect(function()
     local now=os.clock()
@@ -4509,7 +4546,8 @@ function HunterLive.install(S)
 			end
 			local data = session.profile.Data
 			data.hlBar = if type(data.hlBar) == "table" then data.hlBar else {}
-			data.hlBar[slot] = if ab then ab.id else nil
+			local current=(Up and Up.crowns and Up.crowns.bar(session,life)) or data.hlBar
+            current[slot] = if ab then ab.id else nil
 			local cool = cools[player] or {}
 			cools[player] = cool
 			cool[slot] = math.max(cool[slot] or 0, os.clock() + 1.5)

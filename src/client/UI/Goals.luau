@@ -77,6 +77,20 @@ function Goals.open(ctx, layer: Instance)
 		order += 1
 		return order
 	end
+    if life.storyPages and #life.storyPages>0 then
+        local pages={}
+        local expanded=false
+        local toggle=Kit.button({text="Story so far   •   "..#life.storyPages,style="ghost",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=3,onClick=function()
+            expanded=not expanded
+            for _,label in pages do label.Visible=expanded end
+        end})
+        toggle.Parent=content
+        for _,page in life.storyPages do
+            local label=Kit.text({Text=page[1].."  •  "..page[2],Visible=false,TextSize=14,TextWrapped=true,TextColor3=C.text,FontFace=F.ui,LayoutOrder=nextOrder(),ZIndex=2,Parent=content})
+            label.Visible=false
+            table.insert(pages,label)
+        end
+    end
     local quests=Kit.button({text="Quests   ›",style="ghost",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=3,onClick=function()
         sheet.close()
         ctx.actions.openLife("Quests")

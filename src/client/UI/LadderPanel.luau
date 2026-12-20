@@ -156,9 +156,33 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		para(body, string.format("<b>%s</b>  ·  %s", v.monarch.title or "?", v.monarch.blurb or ""), 31, C.gold)
 	end
 
-	-- flight
-	Kit.heading(body, "Flight", 40, nil)
-	para(body, if v.canFly then "You can fly over the city. Press V (or FLY) outside a Gate." else (v.flyWhy or "Not yet."), 41, if v.canFly then C.good else C.sub, 13)
+	if v.paths then
+        Kit.heading(body,"Switch Monarch",32,"SSS+")
+        para(body,"Pick a crown to equip its moves. Your original class stays. Edit each bar in Moves. Switch outside combat every 15 seconds.",33,C.text,13)
+        local switching=false
+        local function choose(id)
+            if switching then return end
+            switching=true
+            local r=call("hwMonarch",{path=id})
+            switching=false
+            if r and r.ok then
+                LadderPanel.close()
+                toast(r.toast,C.gold)
+            else toast(r and r.error or "Try again.",C.warn) end
+        end
+        local function row(id,name,desc,i,selected)
+            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "✓  " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,Font=Enum.Font.GothamBold,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else Color3.fromRGB(27,37,55),Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
+            make("UICorner",{CornerRadius=UDim.new(0,8)},b)
+            b.Activated:Connect(function() if not selected then choose(id) end end)
+        end
+        row("original","Original class bar","Restore your usual moves",0,not v.path)
+        for i,path in v.paths do
+            row(path.id,path.name,if path.id=="beastcaller" then "Q Knights  •  E Hawks  •  G Marching Host" else "Ultimate  •  "..path.ultimate,i,v.path==path.id)
+        end
+    end
+    -- flight
+	Kit.heading(body, "Flight", 80, nil)
+	para(body, if v.canFly then "You can fly over the city. V to fly. Toggle Run to boost. Space climbs, C dives. Release movement to brake." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
 
 	-- the button
 	local foot = make("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -12), Size = UDim2.new(1, -M * 2, 0, 44), ZIndex = Z + 2 }, frame)

@@ -2788,7 +2788,7 @@ function HunterLive.start(opts: any?)
 	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
-        if not on then require(script.Parent.CrownFront).clear() end
+        if not on then require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
 		if on == HunterLive.walking and not on then
 			return
 		end
@@ -3348,6 +3348,29 @@ function HunterLive.start(opts: any?)
    local target,places,order,index=nil,nil,{"Forge","Market","Station","Association","Home","School","Plaza"},0
    local journal=require(script.Parent.TrailJournal)
    local itinerary=nil
+   local storyRoute=nil
+   local function openStories()
+        if dungeon then toast("Finish your Gate first.") return end
+        local nextStory=storyRoute
+        storyRoute=nil
+        require(script.Parent.CityStories).open(gui,call,toast,function(name,wp,id)
+            if name then
+                local view=call("hwPlaces",{})
+                if not view or not view.ok or view.city then toast("Use Taxi to return to Seoul first.") return end
+                target=name
+                places={[name]=wp}
+                itinerary=nil
+                storyRoute=id
+            else target=nil end
+        end,nextStory)
+   end
+   dockButton("STORIES",1,Color3.fromRGB(232,197,145),openStories)
+   Event.OnClientEvent:Connect(function(data)
+       if type(data)=="table" and data.offDuty and HunterLive.walking and not dungeon then
+           storyRoute=data.offDuty
+           openStories()
+       end
+   end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=15,Font=Enum.Font.GothamBold},gui)
    make("UICorner",{CornerRadius=UDim.new(0,9)},nav)
    function HunterLive.route(name)

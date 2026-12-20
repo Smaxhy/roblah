@@ -18,6 +18,13 @@ return function(sessions,lifeOf,rankOf,weaponMult,combatOf)
         table.sort(values)
         local bonus=(values[math.ceil(#values/2)]+values[math.floor(#values/2)+1])/2
         m.pressure=bonus
+        -- B/A/S ranks can answer a prolonged attack with a marked counter.
+        if rank>=4 then
+            m.veteran=rank
+            m.def=table.clone(m.def)
+            m.def.cd=(m.def.cd or 1.5)*(1-.055*(rank-2))
+            m.def.dmg*=1+.055*(rank-2)
+        end
         if bonus<=0 then return end
         m.hum.MaxHealth*=1+bonus
         m.hum.Health=m.hum.MaxHealth

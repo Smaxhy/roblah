@@ -24,7 +24,7 @@ local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
 local NOT = { "world_rewritten" }
-local OMEN = "Your phone rings. The caller is you. ‘Look up.’ Three crowns burn above the city. ‘When the one over the sea goes out, run.’ You hear waves on the line. Then the harbour lights die. The Old Crowns are opening three Gates to invade your world."
+local OMEN = "Your phone rings. The caller is you. ‘Look up. When the light over the sea goes out, run.’ Three crowns burn above Seoul. The harbour goes dark.\n\n{network} The Association is evacuating the coast."
 
 local events = {
 	{
@@ -101,7 +101,7 @@ for r = 1, 6 do
 	table.insert(events, {
 		id = "ws_crown_herald_" .. l, title = "The Herald's Camp{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "park",
-		text = "A year after the crowns came, a Gate opens in the middle of the city park, and something walks out of it in black armour, a crown on its helmet and a horn on its belt. By morning there's a whole camp around it, black banners and all. It says it is the herald of the Old Crowns, and that this world should kneel.",
+		text = "At dawn a black-armoured herald walks out of a Gate in the park. It kneels to set down a tiny pair of shoes. ‘The voice on your line promised our people a way home.’ Behind it stand thousands of empty tents. ‘Give back our cities, or we take yours.’",
 		when = when,
 		choices = {
 			{ label = "Take the camp", hint = "A walked Gate: the black banners, then the herald's tent.",
@@ -136,7 +136,7 @@ for r = 1, 6 do
 	table.insert(events, {
 		id = "ws_crown_war_" .. l, title = "The War of the Old Crowns{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "gate_street",
-		text = "They come through on three fronts in one week. Ismaer, the Drowned Queen, brings the sea up the harbour streets. Dolgrim, the Stone King, digs the mountain towns out from under themselves. Ysolde, the Thorn Mother, turns whole towns into forest. The Association sends its Hunters where their ranks fit, but for once you get to choose your front.",
+		text = "Ismaer floods the harbour to refloat her lost fleet. Dolgrim digs for his buried city under the station. Ysolde tears up the suburbs, looking for the roots of her forest. Each Crown hears its people calling from the other side of a Gate. Choose where to hold the line.",
 		when = when,
 		choices = choices,
 	})
@@ -160,7 +160,7 @@ do
                 log=if correct then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.",
             }})
         end
-        scene("signal"..n,"The last call","The shelter door locks. Every phone rings. Your own voice says, ‘Let me in.’ A second you is pounding on the other side. One of them called to warn you.\n\n"..clue,answers)
+        scene("signal"..n,"The last call","{shelterClue} Every phone rings. Your own voice says, ‘Let me in.’ A second you is pounding on the other side. One of them called to warn you.\n\n"..clue,answers)
     end
     for r=0,6 do
         local l=if r==0 then "aid" else C.LETTER[r]
@@ -186,11 +186,17 @@ do
                     win={setFlags={"ws_crown_sealed"},willpower=4,log="The switch sparks. You steal a minute on the emergency line and warn your younger self."},
                     lose={setFlags={"ws_crown_blackout"},sanity=-4,log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone."}})
             end
+            if safe then
+                table.insert(actions,{label="Let the lost families speak",hint="Use the last minute to send their names home. The bells will fall silent.",result={
+                    setFlags={"ws_crown_sealed","ws_rollcall"},willpower=3,charisma=2,
+                    log="You read the first name. A woman in the drowned fleet answers. Soon a thousand parents are calling across the line. A little boy asks for his shoes. You have just enough time to whisper a warning to yourself."
+                }})
+            end
             table.insert(actions,{label="Cut power to the whole district",hint="Escape now. The damage will stay.",result={setFlags={"ws_crown_blackout"},log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone."}})
-            scene((if safe then "hunt_" else "risk_")..l,"The Borrowed Voice",(if safe then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.").."\n\nThe Crowns left a fourth ruler behind. It lives in the telephone wires.",actions,if r>0 then "hunter_"..l else nil)
+            scene((if safe then "hunt_" else "risk_")..l,"The Borrowed Voice",(if safe then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.").."\n\nA rescue operator’s notebook lies open. “We put a mana stone in every bell so a lost voice could always get home.” The fourth Crown has been playing those voices back to the other three. Now you know why they came.",actions,if r>0 then "hunter_"..l else nil)
         end
     end
-    scene("reward","The first call","You hear your younger self hang up and run. That was the call that started it all. Outside, people are passing phones from hand to hand to tell their families they’re alive.\n\nChoose one keepsake for this life.",{
+    scene("reward","The first call","Your younger self hangs up and runs. You were the warning on the phone. Then a red light comes on beside a map of the streets. {lastBell}\n\nChoose one keepsake for this life.",{
         {label="Storm dial",hint="Live attacks gain 7% power.",result={setFlags={"ws_crown_end","ws_dial"},log="Storm dial equipped. Live attacks gain 7% power."}},
         {label="Second hand",hint="Live critical chance rises by 5 percentage points.",result={setFlags={"ws_crown_end","ws_second"},log="Second hand equipped. Live critical chance rises by 5 percentage points."}},
     })

@@ -870,7 +870,7 @@ function MonsterAI.start(m: any, id: string, tgt: any, ctx: any): boolean
 	end
 	local spec = table.clone(sp)
 	spec.id = id
-	m.cds[id] = ctx.now + sp.cd * (0.85 + math.random() * 0.3)
+	m.cds[id] = ctx.now + sp.cd * (0.85 + math.random() * 0.3) * (if m.veteran then .82 else 1)
 	fn(m, spec, tgt, ctx)
 	return true
 end
@@ -1113,6 +1113,20 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			return ctx.whereIs and ctx.whereIs(kind, target) or pos
 		end,
 	}
+	-- Veterans punish standing still in melee or shooting from a safe distance.
+    -- Use existing marked attacks so guards, interrupts and allies can respond.
+    if m.veteran and not m.summoned and not m.watcher then
+        local elite=m.boss or m.elite or m.mid
+        if not m.counterAt then
+            m.counterAt=now+3.5+ctx.rand()*3
+        elseif now>=m.counterAt and (elite or m.hum.Health<=m.hum.MaxHealth*.62) then
+            local id=if dist<10 then "stomp" elseif dist<=36 then "quake" elseif dist<57 and m.veteran>=5 then "boulder" else nil
+            if id and now>=(m.cds[id] or 0) then
+                m.counterAt=now+(if elite then 8 else 13)
+                if MonsterAI.start(m,id,tgt,ctx) then return end
+            end
+        end
+    end
 	-- a special, if one is ready and fits
 	if now >= (m.nextSpecial or 0) then
 		m.nextSpecial = now + 0.5
@@ -1131,7 +1145,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	end
 	local beh = def.beh
     local lead=Vector3.zero
-    if m.dungeon then
+    if m.dungeon or m.veteran then
         local dt=now-(m.trackAt or now)
         if m.trackTarget==target and dt>.015 and dt<.6 then
             local v=flat(pos-m.trackPos)/dt
@@ -1201,7 +1215,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			m.flanking = nil
 		end
 	end
-    if m.dungeon and dist>def.reach+4 then
+    if (m.dungeon or m.veteran) and dist>def.reach+4 then
         local here=root.CFrame.Position
         if now>=(m.probeAt or 0) then
             if m.probe and flat(here-m.probe).Magnitude<1.1 then

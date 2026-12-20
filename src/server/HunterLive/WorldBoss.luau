@@ -432,7 +432,7 @@ function WorldBoss.kind(E: any, L: any): any
 			spawnAdds(ev, math.clamp(1 + #E.cityPlayers(), 2, 4))
 			calm(1)
 		end
-		ev.nextMove = now + (if pick=="undertide" then 3.4 else math.max(2.15,4.25-.75*phase))
+		ev.nextMove = now + (if pick=="undertide" then 3.4 else math.max(1.95,4.15-.8*phase))
 	end
 	K.pattern = pattern
 
@@ -811,7 +811,7 @@ function WorldBoss.kind(E: any, L: any): any
 			ev.dangerHp = tonumber(dz.bossHp) :: number
 			hp *= ev.dangerHp
 		end
-		hp*=2.4
+		hp*=2.85
 		ev.hum.MaxHealth = hp
 		ev.hum.Health = hp
 		ev.maxHp = hp
@@ -929,7 +929,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if m == ev.proxy and ev.active and not ev.counted[player] then
 			ev.counted[player] = true
 			local r = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-			local add = cfg.hpPerDmg * RANK_DMG[r] * 1.44 * (ev.dangerHp or 1)
+			local add = cfg.hpPerDmg * RANK_DMG[r] * 1.71 * (ev.dangerHp or 1)
 			local hum = ev.hum
 			if hum.Health > 0 then
 				local share = hum.Health / math.max(1, hum.MaxHealth)
