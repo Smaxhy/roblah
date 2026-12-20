@@ -2327,6 +2327,10 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
     if (eye-pivot).Magnitude<R+1 then cardOnly() return end
     P.handBack={face=c}
     local first=len*(if score then .19+score.variant*.105 else .3)
+    if score and score.script then
+        require(script.Parent.BossDance).cues(P,score,foot,side,H,tint,len,call,sound)
+        require(script.Parent.BossDance).shots(P,MOVES,score.script,foot,front,side,H,distance,S.cam.Position,S.camAhead,S.camFov,len,function(at,p) return clearEye(at,p,ignore) end)
+    else
     P:shot(first,MOVES.dolly(S.cam.Position,eye,S.camAhead,pivot),{ease="inOut",fov={S.camFov,65}})
     local radius=Vector3.new(eye.X-foot.X,0,eye.Z-foot.Z).Magnitude
     local endR=math.max(R*1.52+2,distance*.79)
@@ -2342,6 +2346,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
         P:shot((len-first)*split,MOVES.orbit(foot,a,swing,radius,endR,eye.Y-foot.Y,elevation,pivot,face),{ease="smooth",fov={65,49},focus=face})
     end
     P:shot(len-P.length,MOVES.dolly(middle,finish,face,chest),{ease="out",fov={49,60}})
+    end
 	P:at(0, function()
 		sound("gate.surge", c, { rank = rank })
 	end)
@@ -2511,10 +2516,15 @@ DIRECT.worldBoss = function(d, S, P)
 	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3 - side*D*.24, ignore)
 	local spec = { style = "banner", danger = true, rank = rank, color = tint, kicker = "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
 	P.cardSpec = spec
-	P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, base + UP * (H * 0.3), e0), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 72 }, collide = false })
+	if profile and profile.script and not S.short then
+        require(script.Parent.BossDance).cues(P,profile,base,side,H,tint,hold,call,sound)
+        require(script.Parent.BossDance).shots(P,MOVES,profile.script,base,toMe,toMe:Cross(UP).Unit,H,D,S.cam.Position,S.camAhead,S.camFov,hold,function(at,p) return clearEye(at,p,ignore) end)
+    else
+    P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, base + UP * (H * 0.3), e0), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 72 }, collide = false })
 	P:shot(hold * 0.55, MOVES.dolly(e0, e1, base + UP * (H * 0.25), base + UP * (H * 0.6)), { ease = "inOut", fov = { 72, 66 }, roll = { 4, 1 } })
 	P:shot(hold * 0.45 - 0.35, MOVES.dolly(e1, e2, base + UP * (H * 0.6), base + UP * (H * 0.66)), { ease = "smooth", fov = { 66, 62 } })
-	P:at(0.35, function()
+	end
+    P:at(0.35, function()
 		cracks(S.folder, base, tint, math.clamp(H * 1.4, 24, 120), 18)
 		call("CombatFx", "groundRing", base + UP * 0.2, tint, math.clamp(H * 1.6, 20, 140), { dust = true })
 		call("CombatFx", "debris", base, 14, Color3.fromRGB(90, 84, 80), H * 0.6, 1.4)

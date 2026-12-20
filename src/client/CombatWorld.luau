@@ -324,7 +324,10 @@ function CombatWorld.telegraphEnd(d: any)
 		local ground = t.center + Vector3.new(0, 0.1, 0)
 		if t.source == "trap" then
 			pcall(F.trapSpikes, ground, t.reach, d.hit)
-		elseif t.source == "elite" then
+		elseif d.beat then
+            -- The directed impact already follows the damaging shape.
+            return
+        elseif t.source == "elite" then
 			pcall(F.volatileBurst, ground, t.reach)
 		else
 			pcall(F.slam, ground, t.reach, t.color, d.hit)

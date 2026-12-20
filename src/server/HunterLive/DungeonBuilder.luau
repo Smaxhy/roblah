@@ -2188,11 +2188,17 @@ local function planTerrain(room: any, rand: any)
 	elseif shape == "ledge" then
 		-- the high ground: a ledge down one side, two ramps up from the floor
 		local side = if rand() < 0.5 then -1 else 1
-		local depth = 20 + room.rank
+		local depth = math.min(26+room.rank,math.floor(W*.21))
 		local h = 7 + math.floor(room.rank / 2)
 		local z0, z1 = D * 0.18, D * 0.82
 		local run = h * 3
-		plan.ledge = { side = side, depth = depth, h = h, z0 = z0, z1 = z1, run = run, ramps = { z0 + 10, z1 - 10 } }
+        -- A parallel ground route cuts behind the broken outer colonnade.
+        for i=1,4 do
+            local pos=D*(.14+i*.14)
+            local x=-side*(W*.5-25)
+            if free(x,pos,6) then table.insert(plan.pillars,{x=x,z=pos}) end
+        end
+        plan.ledge = { side = side, depth = depth, h = h, z0 = z0, z1 = z1, run = run, ramps = { z0 + 10, z1 - 10 } }
 		local wallSide = if side < 0 then "left" else "right"
 		room.wallAt = function(s: string, along: number): number?
 			if s == wallSide and along >= z0 and along <= z1 then
@@ -2545,7 +2551,19 @@ local function buildTerrain(b: any, room: any)
 			local rx = L.side * (W / 2 - L.depth - L.run / 2)
 			mark(room, b:solid(V3(12, L.h, L.run), room:cf(rx, L.h / 2, z) * CFrame.Angles(0, yaw, 0), dark(S.floor[1], 0.08), S.floor[2], { wedge = true, name = "Ramp", role = false }))
 		end
-		-- a light on the high ground
+		-- Open bays along the elevated route, pillars against the wall only.
+        for i=0,4 do
+            local z=L.z0+len*i/4
+            local rib=room:cf(L.side*(W/2-1),L.h,z)
+            b:deco(V3(3,H-L.h,4),rib*CFrame.new(0,(H-L.h)/2,0),stone,mat,{name="Wall pier"})
+            b:deco(V3(L.depth+1,2,4),rib*CFrame.new(-L.side*L.depth/2, H-L.h-6,0)*CFrame.Angles(0,0,L.side*.23),S.wall[1],S.wall[2],{name="Cantilever"})
+            if i<4 then
+                local window=rib*CFrame.new(-L.side,10,len/8)
+                b:deco(V3(.25,15,len/4-6),window,dark(stone,.48),M.Slate,{name="Recess"})
+                b:deco(V3(.35,10,2),window*CFrame.new(-L.side*.16,0,0),S.light,M.Neon,{name="Arrow slit",transparency=.34})
+            end
+        end
+        -- a light on the high ground
 		b:glow(room:at(L.side * (W / 2 - 3), L.h + 13, (L.z0 + L.z1) / 2), 1.4, S.light, 50, 1.8, BALL, "flame")
 	end
 	buildOutline(b, room)
@@ -2932,7 +2950,7 @@ function DungeonBuilder.plan(info: any): { any }
 		out[2].card = out[1].card
 		for p, st in out do
 			if p>2 and st.kind=="halls" and not st.event and not st.mid then
-                local forms={"gallery","pillars","cavern","alcoves"}
+                local forms={"gallery","ledge","cavern","alcoves","pillars"}
                 st.shape=forms[1+(p+math.floor(info.seed or 1))%#forms]
             end
             st.layout = "double"
@@ -2951,6 +2969,16 @@ function DungeonBuilder.plan(info: any): { any }
 		market={"alcoves","long","pillars"}, street={"long","alcoves","gallery"},
 	}
 	local rhythm = rhythms[info.theme or ""]
+    -- Alternate floor and high-ground encounters in long axial routes.
+    if kind=="descent" or kind=="linear" then
+        local last=0
+        for i,st in out do
+            if i-last>=3 and st.kind=="halls" and not st.event and not st.mid and st.shape~="corridor" then
+                st.shape="ledge"
+                last=i
+            end
+        end
+    end
 	if rhythm and kind == "linear" and not info.layout then
 		for i, st in out do
 			if st.kind=="halls" and not st.mid and not st.event and (st.shape=="hall" or st.shape=="long") then
@@ -4233,7 +4261,19 @@ local function frameAt(b: any, S: any, at: CFrame)
 	end
 	local color, mat = trimOf(S)
 	local depth = WT + 2
-	for side = -1, 1, 2 do
+    if NATURAL[S.wall[2]] then
+        for i=-2,2 do
+            local span=OW*.21
+            local length=3+math.abs(i)*1.25
+            b:deco(V3(span,length,depth+3),at*CFrame.new(i*span,OH+2.4,0)*CFrame.Angles(math.pi,.08*i,.23*i),pale(S.wall[1],.05*(i+2)),S.wall[2],{name="Split lintel",wedge=true})
+        end
+    else
+        for side=-1,1,2 do
+            b:deco(V3(OW*.55,1.55,depth+1),at*CFrame.new(side*OW*.25,OH+4,0)*CFrame.Angles(0,0,-side*.26),color,mat,{name="Pediment"})
+            b:deco(V3(.48,OH*.7,depth+.42),at*CFrame.new(side*(OW*.5+1.5),OH*.5,0),S.light,M.Neon,{name="Inlay",transparency=.27})
+        end
+    end
+    for side = -1, 1, 2 do
 		b:solid(V3(3, OH + 3, depth), at * CFrame.new(side * (OW / 2 + 1.5), (OH + 3) / 2, 0), color, mat, { name = "DoorFrame", cover = true })
 		b:deco(V3(4.4, 1.2, depth + 0.6), at * CFrame.new(side * (OW / 2 + 1.5), OH - 0.6, 0), dark(color, 0.12), mat, { name = "Impost", cover = true, shadow = true })
 	end
@@ -4324,6 +4364,22 @@ local function stair(b: any, S: any, x: number, z0: number, z1: number, y0: numb
 		f:SetAttribute("Floor", true)
 	end
 	local top = yHigh + OH + 5
+    -- Frames follow the slope, with a visible lit lintel on the way down.
+    local bays=math.clamp(math.floor(len/27),1,5)
+    for i=1,bays do
+        local f=(i-.5)/bays
+        local y=y0+rise*f
+        local at=CFrame.new(x,y,z0-len*f)
+        local lintel=OH+math.abs(rise)/math.max(1,len)*2
+        for side=-1,1,2 do
+            local edge=side*(PW/2-.6)
+            b:deco(V3(1.8,lintel+2,2.4),at*CFrame.new(edge,lintel/2,0),dark(S.wall[1],.17),S.wall[2],{name="Rib"})
+            b:deco(V3(4,4,2.6),at*CFrame.new(edge-side,lintel-1,0)*CFrame.Angles(0,0,math.pi/4),S.wall[1],S.wall[2],{name="Spandrel"})
+            b:deco(V3(.25,4,.6),at*CFrame.new(edge-side,5,0),S.light,M.Neon,{name="Descent lamp"})
+        end
+        b:deco(V3(PW,2,2),at*CFrame.new(0,lintel+.5,0),S.wall[1],S.wall[2],{name="Portal"})
+        b:deco(V3(PW*.55,.25,1),at*CFrame.new(0,lintel-.61,0),S.light,M.Neon,{name="Threshold light"})
+    end
 	for s = -1, 1, 2 do
 		b:solid(V3(WT, top - yLow + 1, len), CFrame.new(x + s * (PW / 2 + WT / 2), (yLow - 1 + top) / 2, mid), S.wall[1], S.wall[2], { name = "Wall" })
 	end

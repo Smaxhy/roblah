@@ -1,5 +1,8 @@
 -- One score per encounter. Server and camera use the same timing and palette.
 local Art={}
+-- Encounter ID, choreography and in-game skill name.
+local book=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("BossBook"))
+Art.book=book
 local named={
  goblin_chief=21,bat_matriarch=48,kobold_tunnel_boss=32,brood_mother=54,hob_captain=71,
  bone_captain=36,orc_warlord=13,naga_matriarch=66,elf_huntmaster=47,frost_bear=15,
@@ -11,7 +14,6 @@ local named={
  ashmaw=51,hollowcoil=66,stormcrown=82,winterjarl=15,deepcoil=57,oldmarrow=48,
 }
 local hues={.035,.57,.27,.77,.51,.095,.4,.94}
-local titles={"Breaker","Needle Gate","Earthsplitter","Fang Fan","Starfall","Undertow","Scissors","Crown of Ash"}
 function Art.bind(model,key,theme,rank,move)
  local seed=19
  for i=1,#key do seed=(seed*131+string.byte(key,i))%2147483647 end
@@ -25,57 +27,98 @@ function Art.bind(model,key,theme,rank,move)
     elseif t:find("grove") or t:find("hive") then palette=3 end
  end
  local v=((seed*48271)%2147483647)/2147483647
- local p={key=key,form=form,hue=(hues[palette]+v*.039)%1,arc=.32+.58*v,
+ local act=book[key] or book["mid_"..tostring(theme)] or {"IBG",move or "Heavy Guard"}
+ local p={script=act[1],key=key,form=form,hue=(hues[palette]+v*.039)%1,arc=.32+.58*v,
     sign=if math.floor(seed/8)%2==0 then 1 else -1,variant=v,
     speed=1.54-.06*(rank or 4)+(seed%11)*.023,spread=15+math.floor(seed/31)%9,
-    title=if type(move)=="string" then move else titles[form],rays=3+math.floor(seed/83)%5}
+    title=act[2],rays=3+math.floor(seed/83)%5}
  model:SetAttribute("Overture",workspace:GetServerTimeNow())
+ model:SetAttribute("Dance",p.script)
  model:SetAttribute("ScoreForm",form)
  model:SetAttribute("ScoreTurn",p.sign*p.arc)
  return p
 end
--- Each mark is locked before the wind-up. Later hits leave a route out of the first.
-function Art.cast(p,here,there,dir,emit)
- local f,s,t=p.form,p.spread+p.variant*2,p.speed
- -- Skew the cast relative to the marked target, consistently for this opponent.
- local offset=(p.variant-.5)*.32
- dir=(dir+Vector3.new(-dir.Z,0,dir.X)*offset).Unit
- local side=Vector3.new(-dir.Z,0,dir.X)*p.sign
- local function line(origin,v,len,width,delay)
-    emit("line",origin,{dir=v,length=len,width=width},t+delay)
+-- A score spells a three-beat skill. Each mark locks at announcement.
+-- Call without onlyBeat to preview all three from a single position.
+function Art.cast(p,here,there,dir,emit,onlyBeat)
+ local side=Vector3.new(-dir.Z,0,dir.X)
+ local v=there
+ local t=p.speed
+ local code
+ local struck
+ local function mark(shape,at,o)
+    o.beat=code
+    o.struck=struck
+    emit(shape,at,o,t)
  end
- local function pool(at,r,delay) emit("circle",at,{radius=r},t+delay) end
- local function band(at,r,delay) emit("ring",at,{inner=r,radius=r+8},t+delay) end
- if f==1 then
-    pool(there,s*.58,0)
-    band(there,s*.82,.87)
- elseif f==2 then
-    for i=-1,1 do line(here+side*i*s,dir,88,7,(i+1)*.27) end
- elseif f==3 then
-    line(there-dir*35,dir,70,10,0)
-    for i=-1,1,2 do pool(there+side*s*i,8,.72) end
- elseif f==4 then
-    for i=-1,1 do line(here,(dir+side*i*p.arc).Unit,84,6,math.abs(i)*.54) end
- elseif f==5 then
-    for i=0,3 do
-        local a=p.arc+i*math.pi/2
-        pool(there+(dir*math.cos(a)+side*math.sin(a))*s,7,i*.22)
-    end
-    pool(there,8,1.12)
- elseif f==6 then
-    band(here,s+10,0)
-    band(here,s-1,.73)
-    pool(here,s-6,1.38)
- elseif f==7 then
-    for i=-1,1,2 do
-        local v=(dir+side*i*(.6+p.arc)).Unit
-        line(there-v*40,v,80,8,(i+1)*.39)
-    end
-    pool(there+side*s,7,1.23)
- else
-    band(there,s,0)
-    line(there-side*34,side,68,8,.84)
-    line(there-dir*34,dir,68,8,1.45)
+ local function ray(at,d,len,w)
+    mark("line",at,{dir=d.Unit,length=len,width=w})
  end
+ local function pool(at,r) mark("circle",at,{radius=r}) end
+ local function band(at,a,b) mark("ring",at,{inner=a,radius=b}) end
+ local function fan(at,d,r,a) mark("cone",at,{dir=d.Unit,radius=r,angle=a}) end
+ for i=onlyBeat or 1,onlyBeat or 3 do
+    struck={}
+    code=p.script:sub(i,i)
+    t=p.speed+(if onlyBeat then 0 else (i-1)*.8)
+    if code=="A" then ray(here,dir,110,7)
+    elseif code=="B" then pool(v,10)
+    elseif code=="C" then ray(v-side*32,side,64,9)
+    elseif code=="D" then fan(v+dir*14,-dir,29,42)
+    elseif code=="E" then band(here,17,28)
+    elseif code=="F" then fan(here,dir,45,72)
+    elseif code=="G" then for j=-1,1,2 do ray(here+side*j*12,dir,80,8) end
+    elseif code=="H" then ray(v-(side+dir)*22,side+dir,62,10)
+    elseif code=="I" then pool(here,15)
+    elseif code=="J" then for j=-1,1,2 do fan(v+side*j*21,-side*j,17,65) end
+    elseif code=="K" then for j=-1,1 do pool(v+dir*j*18,6) end
+    elseif code=="L" then fan(here,dir-side*.8,52,70)
+    elseif code=="M" then for j=0,3 do pool(v+side*math.cos(j*math.pi/2)*18+dir*math.sin(j*math.pi/2)*18,7) end
+    elseif code=="N" then fan(here,dir,81,24)
+    elseif code=="O" then band(v,11,20)
+    elseif code=="P" then for j=-1,1,2 do ray(here,dir+side*.48*j,76,6) end
+    elseif code=="Q" then band(here,31,40)
+    elseif code=="R" then fan(here,dir+side*.8,52,70)
+    elseif code=="S" then for j=-1,1,2 do ray(v-side*34+dir*13*j,side,68,6) end
+    elseif code=="T" then for j=0,2 do local a=j*math.pi*2/3 pool(v+(dir*math.cos(a)+side*math.sin(a))*13,6) end
+    elseif code=="U" then pool(v+dir*11,9)
+    elseif code=="V" then for j=-1,1,2 do fan(here,dir+side*j*.9,50,32) end
+    elseif code=="W" then ray(v-dir*28,dir,56,13)
+    elseif code=="X" then ray(v-(dir-side)*24,dir-side,68,8)
+    elseif code=="Y" then for j=0,2 do local a=j*math.pi*2/3 ray(here,dir*math.cos(a)+side*math.sin(a),48,6) end
+    elseif code=="Z" then
+        for j=-1,1 do
+            local k=if j==0 then -1 else 1
+            ray(v+dir*(j*18-9)-side*8*k,dir*18+side*16*k,24,5)
+        end
+    end
+ end
+end
+-- Never move an existing damage mark. A new beat may track a new position.
+-- Static traps stay at the original mark. Projectiles turn toward the target,
+-- hunters pounce ahead of a fleeing player and storms seek the back line.
+function Art.perform(p,here,there,dir,sample,emit)
+ local function step(i)
+    local current,velocity,far=sample()
+    if not current then return end
+    local code=p.script:sub(i,i)
+    local goal=there
+    if string.find("ADHKNPWX",code,1,true) then
+        goal=current
+        if code=="D" or code=="K" or code=="H" then
+            local travel=velocity*.34
+            if travel.Magnitude>7 then travel=travel.Unit*7 end
+            goal+=travel
+        end
+    elseif string.find("MZTU",code,1,true) then
+        goal=far or current
+    end
+    local flat=Vector3.new(goal.X,here.Y,goal.Z)
+    local aim=flat-here
+    Art.cast(p,here,flat,if aim.Magnitude>.5 then aim.Unit else dir,emit,i)
+ end
+ step(1)
+ task.delay(.8,step,2)
+ task.delay(1.6,step,3)
 end
 return Art

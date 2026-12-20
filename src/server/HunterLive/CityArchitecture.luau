@@ -209,6 +209,41 @@ function City.quarter(parent,origin,style,accent)
  local slate=C(51,65,80)
  for _,s in {-1,1} do
     local x=s*145
+    -- The old slab between the two neighbourhoods becomes a walkable terrace.
+    -- Both approaches leave the east-west road and the promenade open.
+    local z=s*19
+    local trim=if style=="brick" or style=="dune" then brass elseif style=="rail" or style=="port" then wood else metal
+    for k=1,14 do
+        local h=.52+k*.72
+        solid("Terrace step",s*(79+2*k),h/2,z,2,h,10,if k%4==0 then trim else ivory,M.Pavement)
+        if k%4==0 then
+            for e=-1,1,2 do
+                b("Guide lamp",s*(79+2*k),h+1,z+e*5,.55,2,.55,trim)
+                b("Opal",s*(79+2*k),h+2,z+e*5,.65,.6,.65,accent,M.Neon)
+            end
+        end
+    end
+    solid("Overlook",s*120,10.05,z,24,1.1,17,trim,M.Metal)
+    for e=-1,1,2 do
+        solid("Balustrade",s*120,12.1,z+e*8.1,24,3,.34,glass,M.Glass).Transparency=.44
+        for j=-1,1,2 do
+            solid("Pavilion pier",s*(120+j*10),10.3,z+e*7,1,20,1,trim)
+        end
+    end
+    solid("End rail",s*131,12,z,.4,3,16,glass,M.Glass).Transparency=.4
+    if style=="port" or style=="dune" then
+        for j=-1,1,2 do b("Canvas wing",s*120,21,z+j*5,26,.3,11,if j<0 then accent else ivory,M.Fabric,A(.24*j,0,0)) end
+    elseif style=="rail" or style=="ice" then
+        for j=-1,1,2 do b("Ridge",s*120,22,z+j*5,27,1,12,if style=="ice" then ivory else metal,M.Slate,A(.49*j,0,0)) end
+        b("Ridge tile",s*120,24.6,z,28,1,1,accent)
+    else
+        for j=-3,3 do b("Pergola",s*(120+j*4),20.5,z,2.8,.6,19,if j%2==0 then trim else accent,M.Metal) end
+    end
+    local marker=b("City lens",s*120,14,z,1.7,2.7,1.7,accent,M.Neon,A(0,.6,.68))
+    for j=0,7 do
+        local a=j*math.pi/4
+        b("Compass",s*120+3*math.sin(a),10.66,z+3*math.cos(a),1.9,.09,.25,accent,M.Neon,A(0,a,0))
+    end
     local deck=if style=="port" then wood elseif style=="dune" then ivory else slate
     solid("Promenade",x,.37,0,26,.48,342,deck,if style=="port" then M.WoodPlanks else M.Pavement)
     for _,k in {-1,1} do

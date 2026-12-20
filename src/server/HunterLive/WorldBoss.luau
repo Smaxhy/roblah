@@ -236,7 +236,8 @@ function WorldBoss.kind(E: any, L: any): any
 				for _, p in E.cityPlayers() do
 					local r = E.rootOf(p)
 					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-					if r and h and h.Health > 0 and inside(shape, ground, o, r.Position) then
+					if r and h and h.Health > 0 and inside(shape, ground, o, r.Position) and not (o.struck and o.struck[p]) then
+                        if o.struck then o.struck[p]=true end
 						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * mult)
 						if took > 0 then
 							hit = true
@@ -265,7 +266,7 @@ function WorldBoss.kind(E: any, L: any): any
 				end
 			end
 			for _, p in E.near(ev.home, 420) do
-				E.send(p, { fx = "telegraphEnd", id = id, hit = hit, motion=if o.score then "overture" else nil,score=o.score,at=msg.at,dir=msg.dir,length=o.length,radius=o.radius,inner=o.inner })
+				E.send(p, { fx = "telegraphEnd", id = id, hit = hit, motion=if o.score then "overture" else nil,score=o.score,beat=o.beat,shape=shape,angle=o.angle,at=msg.at,dir=msg.dir,length=o.length,radius=o.radius,inner=o.inner })
 			end
 		end)
 		return id
@@ -306,12 +307,23 @@ function WorldBoss.kind(E: any, L: any): any
 		face(ev, there)
 		local phase = ev.phase
         ev.scoreBeat=(ev.scoreBeat or 0)+1
-        if ev.score and ev.scoreBeat%3==2 then
+        if ev.score and ev.scoreBeat%3==1 then
             local score=ev.score
+            setAttr(ev,"BossImpact",workspace:GetServerTimeNow()+score.speed)
+            setAttr(ev,"BossMotion","overture")
             setAttr(ev,"MoveLen",score.speed)
             setAttr(ev,"Charging",({"stomp","quake","stomp","sweep","rockfall","shockwave","sweep","cataclysm"})[score.form])
             for _,p in targets do E.send(p,{fx="overture",at=v3t(here),score=score}) end
-            require(script.Parent.EncounterScore).cast(score,here,there,dir,function(shape,at,o,delay)
+            require(script.Parent.EncounterScore).perform(score,here,there,dir,function()
+                if not ev.active or ev.state~="running" or not ev.hum or ev.hum.Health<=0 then return nil end
+                local far=nil
+                for _,p in E.near(here,115) do
+                    local other=E.rootOf(p)
+                    if other and (not far or (other.Position-here).Magnitude>(far-here).Magnitude) then far=other.Position end
+                end
+                local r=E.rootOf(t)
+                return if r then r.Position else there,if r then r.AssemblyLinearVelocity*Vector3.new(1,0,1) else Vector3.zero,far
+            end,function(shape,at,o,delay)
                 o.score=score
                 telegraph(ev,shape,at,o,delay,.155,nil)
             end)

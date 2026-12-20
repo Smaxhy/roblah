@@ -291,6 +291,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 		local visited=0
 		local cities={Busan="Tide Hall",Tokyo="Night Market",Taipei="Orchid House",Reykjavik="North Lights",Singapore="Sky Gallery",Dubai="Sun Court",["New York"]="Central Exchange"}
 		local collected=0
+        local terraces=0
 		local sites={
 			{"Blackstone village",Vector3.new(47,7,431),"Ferry houses above the black sand"},
 			{"Mandarin grove",Vector3.new(230,7,260),"The orchard beyond the dry stone wall"},
@@ -348,7 +349,13 @@ function CityHud.start(isWalking: (() -> boolean)?)
 				CityHud.banner(cities[d.id],if collected==7 then "All seven city stamps found!" else string.format("%s  ·  City stamps %d/7 this session",d.name,collected),d.color)
 				pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.34,pitch=1+.04*collected}) end)
 			end
-			if d and d.id=="Jeju" and d==current and pos then discover(pos-d.center) end
+			if d and pos and cities[d.id] and not stamps["Sky"..d.id] and (pos-d.center-Vector3.new(120,14,19)).Magnitude<7 then
+                stamps["Sky"..d.id]=true
+                terraces+=1
+                CityHud.banner(d.name.." overlook",if terraces==7 then "All seven sky stamps found!" else string.format("Sky stamps  %d / 7",terraces),d.color)
+                pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=1.25}) end)
+            end
+            if d and d.id=="Jeju" and d==current and pos then discover(pos-d.center) end
 			if d ~= current then
 				current = d
 				if d then

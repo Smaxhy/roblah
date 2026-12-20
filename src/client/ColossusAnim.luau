@@ -769,7 +769,8 @@ function ColossusAnim.step(r: any, dt: number, t: number)
 	if fn then
 		fn(r, P, A, t, mvg)
 	end
-	local turn=r.model:GetAttribute("ScoreTurn")
+	if not dying then require(script.Parent.BossDance).motion(r.model,P,add,workspace:GetServerTimeNow()) end
+    local turn=r.model:GetAttribute("ScoreTurn")
     if turn and not dying then
         local f=r.model:GetAttribute("ScoreForm") or 1
         local k=math.clamp((workspace:GetServerTimeNow()-(r.model:GetAttribute("Overture") or 0))/3.2,0,1)

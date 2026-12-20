@@ -1308,7 +1308,7 @@ function Dungeon.install(L: any)
 			hl.DepthMode = Enum.HighlightDepthMode.Occluded
 			hl.Parent = m.model
 		end)
-		inst.boss = { m = m, def = def, name = name, score=require(script.Parent.EncounterScore).bind(m.model,room.champion or ("mid_"..tostring(inst.theme).."_"..tostring(kind)),inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), title = title, phase = 1, phases = 2, nextPattern = os.clock() + 5, maxHp = math.floor(hp), mid = true, room = room.index, kind = kind }
+		inst.boss = { m = m, def = def, name = name, score=require(script.Parent.EncounterScore).bind(m.model,room.champion or ("mid_"..tostring(inst.theme)),inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), title = title, phase = 1, phases = 2, nextPattern = os.clock() + 5, maxHp = math.floor(hp), mid = true, room = room.index, kind = kind }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
@@ -1649,7 +1649,8 @@ function Dungeon.install(L: any)
 					if inside and opts.cover and BossMind and BossMind.covered(opts.from or at, root.Position, opts.cover) then
 						inside = false -- (behind a pillar)
 					end
-					if inside then
+					if inside and not (opts.struck and opts.struck[player]) then
+                        if opts.struck then opts.struck[player]=true end
 						hitAny = true
 						-- (a blow that breaks still ends its mark: nothing is left on the floor)
 						local okStrike, took = pcall(L.strikePlayer, m, player, dmg)
@@ -1671,7 +1672,8 @@ function Dungeon.install(L: any)
 			for _, r in inst.allies or {} do
 				local rr = r.model and r.model.PrimaryPart
 				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly
-				and not (opts.cover and BossMind and BossMind.covered(opts.from or at, rr.Position, opts.cover)) then
+				and not (opts.cover and BossMind and BossMind.covered(opts.from or at, rr.Position, opts.cover)) and not (opts.struck and opts.struck[r]) then
+                    if opts.struck then opts.struck[r]=true end
 					hitAny = true
 					pcall(Npcs.hurtAlly, r, dmg)
 				end
@@ -1684,6 +1686,7 @@ function Dungeon.install(L: any)
                 msg.hit=hitAny
                 msg.motion=opts.motion
                 msg.score=opts.score
+                msg.beat=opts.beat
                 fxTo(inst,"telegraphEnd",msg)
             else
                 fxTo(inst, "telegraphEnd", { id = id, hit = hitAny })
@@ -1894,7 +1897,7 @@ function Dungeon.install(L: any)
 		end
 		-- (a new phase opens with its SIGNATURE: a big blow marked on the floor, by rank)
 		boss.beat=(boss.beat or 0)+1
-        if inst.raid and not boss.signature and boss.beat%3==2 and not (boss.queue and #boss.queue>0) then
+        if inst.raid and not boss.signature and boss.beat%5==2 and not (boss.queue and #boss.queue>0) then
             local family=m.def.family
             local style=if family=="giants" or family=="golems" or family=="constructs" then 1
                 elseif family=="dragonkin" or family=="drakes" or family=="elementals" then 2
@@ -1902,7 +1905,7 @@ function Dungeon.install(L: any)
             local attacks={"fault","prism","eclipse","talons"}
             pick=attacks[1+(style-1+math.floor(boss.beat/3))%4]
         end
-        if boss.score and boss.beat%4==1 and not boss.signature then
+        if boss.score and boss.beat%3==1 and not boss.signature then
             pick="overture"
             boss.queue={}
         end
@@ -1931,10 +1934,19 @@ function Dungeon.install(L: any)
         if pick=="overture" then
             local score=boss.score
             fxTo(inst,"overture",{at=v3t(here),score=score})
-            require(script.Parent.EncounterScore).cast(score,here,there,dir,function(shape,at,opts,delay)
+            require(script.Parent.EncounterScore).perform(score,here,there,dir,function()
+                if inst.done or inst.boss~=boss or hpOf(m)<=0 then return nil end
+                local r=rootOfT(target)
+                local far=nil
+                for _,who in standing(inst) do
+                    local other=rootOfT(who)
+                    if other and (not far or (other.Position-here).Magnitude>(far-here).Magnitude) then far=other.Position end
+                end
+                return if r and r.Parent then r.Position else there,if r and r.Parent then r.AssemblyLinearVelocity*Vector3.new(1,0,1) else Vector3.zero,far
+            end,function(shape,at,opts,delay)
                 opts.motion="overture"
                 opts.score=score
-                telegraph(inst,shape,at,opts,delay,base*1.05,m)
+                telegraph(inst,shape,at,opts,delay,base*.93,m)
             end)
         elseif pick=="fault" then
             -- A line tears open. The two shoulders break later, leaving the centre clear.

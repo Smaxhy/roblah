@@ -1550,6 +1550,17 @@ function CombatHud:moment(m: any)
 	local rule = new("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 51), Size = UDim2.fromOffset(if self.wide then 220 else 150, 2), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f })
 	local sub = label({ Name = "Sub", Text = tostring(m.sub or ""), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 57), Size = UDim2.new(1, 0, 0, 18), FontFace = F.uiBold, TextSize = if self.wide then 14 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.live = { frame = f, shade = shade, title = title, rule = rule, sub = sub, age = 0, hold = m.hold or 1.8 }
+    if m.sequence then
+        local dance=require(script.Parent.Parent.BossDance)
+        local function show(i)
+            if not self.live or self.live.frame~=f or not f.Parent then return end
+            local action=dance.poses[m.sequence:sub(i,i)]
+            sub.Text=string.format("%d / 3    %s",i,action[11])
+        end
+        show(1)
+        task.delay(m.hold-1.68,show,2)
+        task.delay(m.hold-.88,show,3)
+    end
 end
 
 -- A LINE SPOKEN (a story Gate's beats: your party, the boss): a subtitle low in the middle,

@@ -889,9 +889,25 @@ function BUILD.shops(m, center, c)
         plate.Color=tone
         deco({Name="Underlight",Size=V(10,.18,.72),Position=center+V(0,13.4,z),Color=tone},m)
     end
-	fourUp(m, center, c, { lo = 24, hi = 48, glass = 0.08, look = function()
-		return "shops"
-	end })
+	-- Recess the shop fronts so the crossroads is wide enough for a party.
+    -- The canopies face the interior lane and stop before the exterior pavement.
+    local tint=colors[1+(c.i+c.j)%3]
+    for sx=-1,1,2 do
+        for sz=-1,1,2 do
+            local h=heights(24,48)
+            local p=center+V(28*sx,0,26*sz)
+            building(m,p,34,38,h,{look="shops",front=if sz<0 then "n" else "s"})
+            deco({Name="Showroom",Size=V(.3,8,32),Position=center+V(sx*10.6,5,sz*26),Color=ink,Material=Enum.Material.Glass},m)
+            deco({Name="Folded awning",Size=V(6,.45,34),CFrame=CFrame.new(center+V(sx*8,10,sz*26))*CFrame.Angles(0,0,sx*.18),Color=tint,Material=Enum.Material.Fabric},m)
+            deco({Name="Shop light",Size=V(.24,.32,33),Position=center+V(sx*5,9.45,sz*26),Color=Color3.fromRGB(255,217,142),Material=Enum.Material.Neon},m)
+            for k=-1,1 do
+                deco({Name="Display frame",Size=V(.5,8,.38),Position=center+V(sx*10.27,5,sz*26+k*10),Color=tint},m)
+            end
+        end
+    end
+    for _,z in {-29,29} do
+        deco({Name="Gallery skylight",Size=V(23,.5,28),Position=center+V(0,16,z),Color=tint,Material=Enum.Material.Glass,Transparency=.55},m)
+    end
 	vending(center + V(-38, 0.6, -46.3), 0, VENDING[(c.i * 2 + c.j) % #VENDING + 1], m)
 	vending(center + V(38, 0.6, 46.3), 180, VENDING[(c.i + c.j * 3) % #VENDING + 1], m)
 end
@@ -1995,6 +2011,7 @@ local function railCity(name,origin,accent,tagline,style)
         architecture.rail(district,origin,style,accent)
         architecture.quarter(district,origin,style,accent)
         city.places.Promenade=origin+V(145,3,0)
+        city.places.Overlook=origin+V(120,14,19)
     end)
     if not ok then warn("[Rail skyline] "..tostring(err)) end
 end

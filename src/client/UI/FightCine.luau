@@ -2097,6 +2097,9 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 	return play(ctx, layer, "bossIntro", opts, function(film)
 		local room = FightCine.buildRoom(film.folder, { theme = theme, rank = rank, red = red })
 		local key=tostring(boss.id or boss.name or theme)
+        local book=hunterMod("BossBook")
+        local entry=book and book[key]
+        local dance=entry and clientMod("BossDance")
         local seed=19
         for i=1,#key do seed=(seed*131+string.byte(key,i))%2147483647 end
         local v=seed/2147483647
@@ -2209,7 +2212,14 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		end
 		-- the roar, its name
 		local t2 = t1 + dur
-		-- Anticipation, release and falling dust on separate beats.
+        if dance and not film.reduced and b.model and b.model:GetAttribute("Gait") then
+            film:at(t2-.42,function()
+                b.model:SetAttribute("Boss",true)
+                b.model:SetAttribute("Dance",entry[1])
+                b.model:SetAttribute("Overture",workspace:GetServerTimeNow())
+            end)
+        end
+        -- Anticipation, release and falling dust on separate beats.
 		film:at(t2-.29,function()
 			if film.reduced then return end
 			Fx.ring(film,spot,rl,math.min(11,tall*.78),1.6,.29,.12)
@@ -2247,7 +2257,16 @@ function FightCine.bossIntro(ctx: any, layer: Instance, boss: any, opts: any?): 
 		local dHead = fit(tall * 0.8, 40, 0.85)
 		film:shot(t2, t2 + 1.5, function(k: number)
 			local head = b:headPos()
-			local a = math.rad(if film.reduced then -8 else sign*lerp(-15-24*v, 5+v*10, k))
+			if dance and not film.reduced then
+                local seq=entry[1]
+                local t=math.clamp(k*2,0,1.9999)
+                local j=math.floor(t)+1
+                local u,w=dance.poses[seq:sub(j,j)],dance.poses[seq:sub(j+1,j+1)]
+                local a=lerp(u[7],w[7],t%1)*.68
+                local h=lerp(u[8],w[8],t%1)-.58
+                return look(head+V3(math.sin(a)*dHead,h*tall*.5,math.cos(a)*dHead),head-V3(0,tall*.08,0))
+            end
+            local a = math.rad(if film.reduced then -8 else sign*lerp(-15-24*v, 5+v*10, k))
 			return look(head + V3(math.sin(a) * dHead, tall * (if film.reduced then -.12 else -.22+.26*v*k), math.cos(a) * dHead), head - V3(0, tall * 0.08, 0))
 		end, { 40, 44 }, "out")
 		-- the party squares up: seen from behind them, the boss beyond
