@@ -142,6 +142,7 @@ function HunterForge.install(S)
 	end
 	local function forgeView(life: any, player: Player?): any
 		local v = Forge.view(life)
+		v.armor=Forge.armorView(life,Content.gear)
 		v.at = forgeAt(player, life)
 		v.away = if v.at then nil else AWAY
 		v.shop = shopWeapons(life)
@@ -251,6 +252,13 @@ function HunterForge.install(S)
         return response
     end
     function handlers.fgForge(player, session, payload)
+        if type(payload)=="table" and payload.ward then
+            local res=step(player,session,function(life)
+                return Forge.inscribe(life,Content.gear,payload)
+            end,function() return "Armour upgraded. Wear it to use the bonus." end)
+            res.gear=nil
+            return res
+        end
 		local gear = type(payload) == "table" and payload.gear
 		return step(player, session, function(life)
 			return Forge.upgrade(life, gear)

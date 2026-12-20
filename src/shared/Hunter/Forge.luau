@@ -60,7 +60,7 @@ Forge.ECONOMY = {
 	-- what a ★ weapon of each grade is worth (million won): the market's suggested price, and
 	-- what a workshop asks for the plain ones it sells
 	worth = { 3, 12, 45, 180, 800, 4000 },
-	starWorth = { 1, 3.5, 12 },
+	starWorth = { 1, 3.5, 12, 22, 38 },
 	shinyWorth = 4,
 	-- (buffs) a weapon's own buff (Hunter/WeaponBuffs): a named weapon's, or a ★★★ / Shiny one's
 	-- family masterwork, puts this much on its worth
@@ -218,15 +218,17 @@ end
 -- a cost: { money, crystals, cores, coreGrade }
 function Forge.forgeCost(base: string, stars: number, shiny: boolean?): any?
 	local w = Weapons.byId[base]
-	if not w or stars >= 3 then
+	if not w or stars < 1 or stars >= 5 or stars%1~=0 then
 		return nil
 	end
 	local g = w.grade
-	local k = if shiny then E.forge.shiny else 1
+	local rate=({1,1,2.2,4})[stars]
+	local k = (if shiny then E.forge.shiny else 1)*rate
+	stars=math.min(stars,2)
 	return {
 		money = round(E.forge.money[g][stars] * k),
 		crystals = round(E.forge.crystals[g][stars] * k),
-		cores = E.forge.cores[g][stars],
+		cores = math.ceil(E.forge.cores[g][stars]*rate),
 		coreGrade = g,
 	}
 end
@@ -518,7 +520,7 @@ function Forge.upgrade(life: any, gearId: any): (string?, string?)
 	end
 	local cost = Forge.forgeCost(base :: string, stars :: number, shiny)
 	if not cost then
-		return nil, "It's already ★★★: the most a weapon can be."
+		return nil, "This weapon has all five stars."
 	end
 	return commit(life, gearId, Weapons.gearId(base :: string, (stars :: number) + 1, shiny, list), cost)
 end
@@ -890,6 +892,50 @@ Forge.blueprints={
     {base="twin_comets",name="Twin Comets",frames=8,lenses=5,elite=true},
     {base="last_line_aegis",name="Aegis of the Last Line",frames=10,lenses=3,elite=true},
 }
+
+-- Inscription ranks are learned for the equipped armour design for this life.
+local wards={
+	{"shell","Iron lining","2% less monster damage per rank"},
+	{"last","Last stand","4% less monster damage per rank below 35% health"},
+	{"ward","Titan seal","3% less boss damage per rank"},
+	{"brace","Brace","4% less damage per rank while guarding against monsters"},
+	{"light","Light weave","2% faster normal attacks per rank"},
+	{"eye","Scout lens","1% more critical chance per rank"},
+}
+function Forge.ward(life,key)
+	local id=life and life.gear and life.gear.armor
+	if type(id)~="string" then return 0 end
+	return math.clamp(tonumber(life.flags["lining_"..id.."_"..key]) or 0,0,5)
+end
+function Forge.armorView(life,gear)
+	local id=life.gear and life.gear.armor
+	local item=id and gear[id]
+	if not item or item.slot~="armor" then return nil end
+	local out={id=id,name=item.name,rows={}}
+	for _,w in wards do
+		local level=Forge.ward(life,w[1])
+		local row:any={key=w[1],name=w[2],text=w[3],level=level}
+		if level<5 then
+			row.cost={money=4*3^level,crystals=6*2^level,cores=math.max(0,level-1),coreGrade=math.max(1,level)}
+			row.ok,row.why=Forge.afford(life,row.cost)
+		end
+		table.insert(out.rows,row)
+	end
+	return out
+end
+function Forge.inscribe(life,gear,payload)
+	local a=Forge.armorView(life,gear)
+	if not a or a.id~=payload.gear then return nil,"Equip the armour first." end
+	for _,row in a.rows do
+		if row.key==payload.ward and row.level==payload.level and row.cost then
+			if not row.ok then return nil,row.why end
+			Forge.take(life,row.cost)
+			life.flags["lining_"..a.id.."_"..row.key]=row.level+1
+			return a.id
+		end
+	end
+	return nil,"Refresh the forge to see the current rank."
+end
 
 function Forge.view(life: any): any
 	local m = Forge.mats(life)

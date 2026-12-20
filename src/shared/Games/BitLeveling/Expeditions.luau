@@ -19,7 +19,7 @@ local function raid(def)
 		name = def.name, kind = "dungeon", desc = def.desc,
 		minAge = 16, cost = def.cost, cooldown = 1, open = true,
 		when = { form = from(def.minRank), flags = { "licensed" } },
-		crew = { min = 1, max = 4 }, length = 4, start = "entrance",
+		crew = { min = 1, max = 8 }, length = 4, start = "entrance",
 		stages = {
 			entrance = {
 				title = "The Gate",

@@ -40,6 +40,8 @@ Weapons.STARS = {
 	{ stars = 1, label = "★", mult = 1, rarity = "common" },
 	{ stars = 2, label = "★★", mult = 1.35, rarity = "rare" },
 	{ stars = 3, label = "★★★", mult = 1.8, rarity = "epic" },
+	{ stars = 4, label = "★★★★", mult = 2.15, rarity = "legendary" },
+	{ stars = 5, label = "★★★★★", mult = 2.55, rarity = "unreal" },
 }
 -- what a stat is called where a weapon's numbers are written out (the stat with id "willpower" is Mana)
 Weapons.STAT_NAMES = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
@@ -988,7 +990,7 @@ function Weapons.parse(gearId: string?): (string?, number?, boolean?, { any }?)
 		return nil
 	end
 	local n = tonumber(stars) :: number
-	if n < 1 or n > 3 then
+	if n < 1 or n > #Weapons.STARS then
 		return nil
 	end
 	local isShiny = shiny == "_s"
@@ -1063,13 +1065,13 @@ function Weapons.gearList(): { any }
 						fight.coins = 1
 					end
 				elseif fam.shape == "heavy" then
-					clash[stat] = { base = math.max(1, math.floor(base * 0.8)), coinPower = 1 + math.floor(w.grade / 3) + (if st.stars == 3 then 1 else 0) }
+					clash[stat] = { base = math.max(1, math.floor(base * 0.8)), coinPower = 1 + math.floor(w.grade / 3) + (if st.stars >= 3 then 1 else 0) }
 				elseif fam.shape == "sharp" then
 					clash[stat] = { base = base, coinPower = if st.stars >= 2 then 1 else 0 }
 				elseif fam.shape == "guard" then
 					clash[stat] = { base = base }
 				else
-					clash[stat] = { base = base, coinPower = if st.stars == 3 then 1 else 0 }
+					clash[stat] = { base = base, coinPower = if st.stars >= 3 then 1 else 0 }
 				end
 				-- a weapon also helps the fight stat a little if it isn't the fight stat
 				if stat ~= "strength" and stat ~= "vitality" then
@@ -1082,7 +1084,7 @@ function Weapons.gearList(): { any }
 					price = if w.price and st.stars == 1 and not shiny then w.price else 0,
 					unique = not (w.price and st.stars == 1 and not shiny),
 					minAge = if w.id == "shortsword" then 12 else 14,
-					rarity = if shiny then (if st.stars == 3 then "unreal" else "legendary") else st.rarity,
+					rarity = if shiny then (if st.stars >= 3 then "unreal" else "legendary") else st.rarity,
 					desc = w.desc .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,
 					fight = if next(fight) then fight else nil,

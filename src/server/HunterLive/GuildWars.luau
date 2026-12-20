@@ -90,6 +90,8 @@ local function push(war: any, extra: any?)
 	for _, s in { "a", "b" } do
 		for _, p in membersOf(war[s]) do
 			local msg: any = { guildWar = GW.view(war, s, now) }
+			-- Relay flag is part of the live HUD only.
+			if war.beacon and msg.guildWar.points[war.beacon] then msg.guildWar.points[war.beacon].relay=true end
 			for k, v in extra or {} do
 				msg[k] = v
 			end
@@ -230,7 +232,7 @@ local function spawnFoe(war: any, spec: any, at: Vector3, boss: boolean?): any?
 			end
 			if mm.warMaster then
 				war.master = "down"
-				GW.score(war, "a", GW.RULES.masterScore, "masterDown")
+				GW.score(war, "a", GW.RULES.masterScore*(if mm.exile then 2 else 1), "masterDown")
 				news(GW.news("masterDown", war))
 			else
 				GW.score(war, "a", GW.RULES.kill, "kill")
@@ -285,6 +287,21 @@ local function master(war: any)
 	local tier = g.tier or "mid"
 	local rank = GW.masterRank(tier, topRank(war, "a"))
 	local s = GW.STRENGTH[tier] or GW.STRENGTH.mid
+	-- One roll per eligible NPC war, in place of the normal master.
+	if topRank(war,"a")>=5 and not war.rogueRoll then
+		war.rogueRoll=true
+		if math.random(1,200)==1 then
+			local rogue=spawnFoe(war,{name="S • The Exile",class="assassin",rank=6,tier=3,boss=true,strength=3.2,seed="exile:"..war.id},war.field+Vector3.new(0,2,-6),true)
+			if rogue then
+				rogue.warMaster=true
+				rogue.exile=true
+				rogue.model:SetAttribute("Title","Rogue S-rank Hunter")
+				war.master="out"
+				news("ROGUE S-RANK • The Exile has seized the field at "..war.fieldName..". Stay together!")
+				return
+			end
+		end
+	end
 	local m = spawnFoe(war, { rank = rank, class = who.class, name = who.name or (g.short .. "'s master"), boss = true, strength = s.masterStrength, seed = "master:" .. g.id }, war.field + Vector3.new(0, 2, -6), true)
 	if m then
 		m.warMaster = true
@@ -425,6 +442,7 @@ local function goLive(war: any, now: number)
 	war.field, war.fieldName = fieldFor(war.b)
 	war.foes, war.friends = war.foes or {}, war.friends or {}
 	makePoints(war)
+	war.relayStart=now
 	-- (an NPC guild defends its own forecourt: it holds every point at the start)
 	-- (and a defending player guild its own: its NPC members guard them)
 	for _, p in war.points do
@@ -505,10 +523,11 @@ function GuildWars.step(now: number)
 					end
 				end
 				local presence = {}
+				local teams={a=membersOf(war.a),b=membersOf(war.b)}
 				for k, p in war.points do
 					local here = { a = 0, b = 0 }
 					for _, s in { "a", "b" } do
-						for _, pl in membersOf(war[s]) do
+						for _, pl in teams[s] do
 							local r = rootOf(pl)
 							local h = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
 							if r and h and h.Health > 0 and (r.Position - p.at).Magnitude <= POINT_R then
@@ -534,6 +553,29 @@ function GuildWars.step(now: number)
 				local dt = math.clamp(now - (war.lastStep or now), 0, 1)
 				war.lastStep = now
 				local evs = GW.step(war, presence, dt)
+				local active=1+math.floor((now-war.relayStart)/25)%#war.points
+				if war.beacon~=active then
+					war.beacon=active
+					for k,p in war.points do
+						if p.part then
+							p.part.Transparency=if active==k then .16 else .64
+							if not p.halo then
+								local halo=Instance.new("Highlight")
+								halo.DepthMode=Enum.HighlightDepthMode.Occluded
+								halo.FillTransparency=1
+								halo.OutlineColor=Color3.fromRGB(255,211,94)
+								halo.Parent=p.part
+								p.halo=halo
+							end
+							p.halo.Enabled=k==active
+						end
+					end
+				end
+				local point=war.points[active]
+				local side=point.owner
+				if side and presence[active][side]>0 and presence[active][GW.other(side)]==0 then
+					war.score[side]+=GW.RULES.holdScore*dt
+				end
 				if #evs > 0 then
 					paintPoints(war)
 				end

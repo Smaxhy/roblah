@@ -305,7 +305,7 @@ function HunterLive.install(S)
 		c.CanCollide = false
 		c.Size = Vector3.new(0.8, 1.4, 0.8)
 		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
-        c.Color = if enchanted then Color3.fromRGB(255,192,87) else Color3.fromRGB(97,185,218)
+        c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
         if enchanted then
          local spark=Instance.new("Sparkles")
          spark.SparkleColor=c.Color
@@ -318,10 +318,11 @@ function HunterLive.install(S)
             for side=-1,1,2 do
                 local facet=Instance.new("WedgePart")
                 facet.Name="Prism"
+                facet.CastShadow=false
                 facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)
                 facet.CFrame=cf*CFrame.new(0,0,side*.21)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
                 facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
-                facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.Glass
+                facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
                 facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
                 facet.Parent=c
             end
@@ -333,7 +334,7 @@ function HunterLive.install(S)
 		glow.Color = look.color
 		glow.Range = 6 + r * 1.5
 		glow.Brightness = 0.8 + r * 0.15
-		glow.Parent = c
+		if enchanted or r>=5 then glow.Parent=c else glow:Destroy() end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
 		prompt.ObjectText = HW.rankLetter(math.clamp(rank,1,6)).." • Mana crystal"
@@ -342,7 +343,7 @@ function HunterLive.install(S)
 		prompt.MaxActivationDistance = 8
 		prompt.Parent = c
 		c.Parent = crystals
-        if forceCase or math.random() < (if enchanted then .38 else .17) then
+        if forceCase or math.random() < (if enchanted then .31 else .135) then
 			local box = Instance.new("Part")
 			box.Name = "WeaponCache"
 			box.Anchored = true
@@ -768,6 +769,8 @@ function HunterLive.install(S)
 		-- (enchants: Swift, Ruin; Precision and Bulwark came in through the gear def above)
 		local en = enchantsOf(life)
 		out.haste *= en.haste
+		out.haste *= 1-.02*Forge.ward(life,"light")
+		out.crit += .01*Forge.ward(life,"eye")
 		out.critMult += en.critMult
 		-- (builds) the archetype and what's worn
 		local bl = buildLive(life)
@@ -1874,6 +1877,7 @@ function HunterLive.install(S)
 	local onPerfectDodge: ((Player, number) -> ())? = nil
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		if not S.sessions[victim] or not S.sessions[victim].openingFinished then return 0 end
+		if m and m.reefHunt and not m.only("player",victim) then return 0 end
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1923,6 +1927,14 @@ function HunterLive.install(S)
 		amount *= guardOf(victim)
 		local vs = S.sessions[victim]
 		if vs then
+			if m and not m.rival then
+				local wearer=lifeOf(vs)
+				local reduction=.02*Forge.ward(wearer,"shell")
+				if h.Health<h.MaxHealth*.35 then reduction+=.04*Forge.ward(wearer,"last") end
+				if m.boss or m.worldBoss or m.raidBoss then reduction+=.03*Forge.ward(wearer,"ward") end
+				if blocked or guardOf(victim)<1 then reduction+=.04*Forge.ward(wearer,"brace") end
+				amount*=1-math.min(.32,reduction)
+			end
 			amount *= combatOf(lifeOf(vs)).tough * (if Prog then Prog.taken(victim, vs, blocked) else 1)
 			-- (builds) a worn resist against the monster's element
 			if Wear and m and not m.rival and m.def then
@@ -2195,6 +2207,7 @@ function HunterLive.install(S)
 		if m.rival then
 			return Ar ~= nil and Ar.hit(m, amount, life, crit, proc)
 		end
+		if m.reefHunt and not m.hurtBy(life) then return false end
 		if m.hum.Health <= 0 or amount <= 0 then
 			return false
 		end
@@ -2816,6 +2829,8 @@ function HunterLive.install(S)
 			end
 			local surge=if slot=="G" and valid() then Surge.step(walk,class,slot,now,false) else nil
 			local earned=false
+			local runes=enchantsOf(life)
+			local refunded=false
 			local function earn()
 				if earned or not equipped.G or not valid() then return end
 				earned=true
@@ -2845,6 +2860,7 @@ function HunterLive.install(S)
 				up = ab.up, unbound = ab.unbound, form = ab.form,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
+				if m.reefHunt and not m.hurtBy(life) then return end
 				if amount > 0 then
 					-- (combos: an aerial finisher on a launched foe, lightning on a frozen one,
 					-- wind on a burning one)
@@ -2868,7 +2884,16 @@ function HunterLive.install(S)
 					elseif class=="assassin" and behind(m,pos) then amount*=1.18 end
 				end
 				local hit = hurt(m, amount, life, nil, nil, ab.element)
-				if hit and not m.rival and amount>0 then earn() end
+				if hit and not m.rival and amount>0 then
+					earn()
+					if slot=="R" and runes.reprise and not refunded and valid() then
+						refunded=true
+						mana.cur=math.min(mana.max,mana.cur+runes.reprise)
+						showMana(player,session)
+					elseif slot=="G" and runes.undertow and not ab.slow then
+						slowMonster(m,.78,runes.undertow)
+					end
+				end
 				if hit and surge and class=="mage" and not m.rival and amount>0 then
 					if (m.exposedUntil or 0)<=now then
 						m.exposeMult,m.exposedUntil=1.08,now+4
@@ -4186,6 +4211,7 @@ function HunterLive.install(S)
 		end
 		local rank = c:GetAttribute("Rank") or 1
 		local isWeapon = c:GetAttribute("Weapon") == true
+		local inGate=c:GetAttribute("Dungeon")~=nil
 		local trophy, trophyPay = c:GetAttribute("Trophy"), tonumber(c:GetAttribute("TrophyPay")) or 1
 		-- (group) in a Gate, a drop is everyone's own (it stays till each has had theirs), and a
 		-- carried Hunter's is worth their own rank's: Dungeon.claimDrop
@@ -4228,9 +4254,20 @@ function HunterLive.install(S)
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
 		local shards = (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
 		Forge.gain(life, shards)
+		local found=nil
+		if inGate and math.random()<.035 then
+			local id="vault_"..(if math.random(2)==1 then "shell" else "mantle")..math.clamp(rank,1,6)
+			local armor=Content.gear[id]
+			life.stash=life.stash or {}
+			if armor and (not life.gear or life.gear.armor~=id) and not table.find(life.stash,id) and #life.stash<require(Shared.Engine.Bag).cap(life) then
+				table.insert(life.stash,id)
+				found=armor.name.." found! Open Gear to equip it."
+				sim:push(life,report,{kind="log",text=found})
+			end
+		end
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-        res.toast=string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
+        res.toast=found or string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
 		S.pushTo(player, res)
 		-- (Hunter work: the HUD's crystal count, a collection job, a sponsor's extra crystal)
 		for _, fn in (S.HunterLive and S.HunterLive.pickHooks) or {} do
@@ -5023,6 +5060,12 @@ function HunterLive.install(S)
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
 	local workSteps: { any } = {}
+	if Npcs.hunters then
+		table.insert(workSteps,{"Bell Reef hunt",require(script.RogueHunt)({
+			S=S,walking=walking,arena=Ar,lifeOf=lifeOf,rankOf=rankOf,Forge=Forge,sim=sim,
+			npc=Npcs.hunters,world=world,Map=Map,toast=toastAll,
+		})})
+	end
 	if liveCfg.work ~= false then
 		local WL = {
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
@@ -5174,7 +5217,11 @@ function HunterLive.install(S)
 			for _, ws in workSteps do
 				guarded(ws[1], ws[2], now) -- (Hunter work)
 			end
-			-- walking responders (police, staff) stand their ground
+		end
+		if acc < 1 then return end
+		acc = 0
+		-- Drops live for 90 seconds. Expiry only needs one scan per second.
+		do
 			for _, c in crystals:GetChildren() do
 				local e = c:GetAttribute("Expires")
 				if e and now > e then
@@ -5182,10 +5229,7 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		if acc < 1 then
-			return
-		end
-		acc = 0
+		local nearbyTargets=nil
 		-- mana refills; the HUD reads it off the character
 		for player, w in walking do
 			local session = S.sessions[player]
@@ -5203,8 +5247,9 @@ function HunterLive.install(S)
 					-- (out of the fight: no monster within CALM_CLEAR studs either)
 					local root = ch and ch:FindFirstChild("HumanoidRootPart")
 					local near = false
-					if root then
-						for _, m in hittable() do
+					if root and ch:GetAttribute("WeaponBase") then
+						nearbyTargets=nearbyTargets or hittable()
+						for _, m in nearbyTargets do
 							local mr = m.model and m.model.PrimaryPart
 							if mr and m.hum and m.hum.Health > 0 and (mr.Position - root.Position).Magnitude < CALM_CLEAR then
 								near = true

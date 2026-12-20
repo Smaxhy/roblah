@@ -115,13 +115,13 @@ return function(S,Map,world,walking,canVisit)
   local key=g or p
   local ch=p.Character
   if not rooms[key] then
-   local src=world:FindFirstChild("Hunter Residence",true)
+   local src=Map.residenceTemplate
    if not src then return "Residence is loading." end
    local i=1 while slots[i] do i+=1 end
    local m=src:Clone()
    local floor=m:FindFirstChild("Floor")
    if not floor then m:Destroy() return "Floor unavailable." end
-   local pos=Vector3.new(3400+i*84,.6,250)
+   local pos=Vector3.new(3400+i*90,.6,1800)
    m:PivotTo(m:GetPivot()+pos-floor.Position)
    local color=Color3.fromHex(string.format("%06x",palette[g and g.id or 4]))
    local function part(name,at,size,c)
@@ -140,21 +140,10 @@ return function(S,Map,world,walking,canVisit)
    facade("Pavement",0,-.43,0,32,.32,26,"999da2")
    for _,side in {-1,1} do
        facade("Window sill",0,1.28,side*8,20,2.55,.3,"384353")
-       for j=-4,4 do facade("Lane stripe",j*9,-.575,side*20,4,.04,.16,"e9cf87") end
-       for j=-1,1 do
-           local h=30+((j*7+i*5+side*2)%4)*7
-           local x=j*26
-           facade("Townhouse",x,h/2-.6,side*39,24,h,17,({"606975","935f4c","536978"})[j+2],Enum.Material.Brick)
-           facade("Roof edge",x,h-.6,side*39,24.5,.55,17.5,"34414a")
-           for floorN=1,math.floor(h/7) do
-               for col=-1,1 do
-                   facade("Window",x+col*7,floorN*7-3.6,side*30.4,4,3.5,.17,if (col+floorN+j)%5==0 then "dcb779" else "2c4056",Enum.Material.Glass)
-               end
-           end
-       end
-       facade("Side wing",side*34,18.4,0,14,38,53,"677079")
+       -- A single silhouette replaces the inaccessible street of window parts.
+       facade("Neighbouring roofs",0,16,side*36,74,32,12,"39475b")
        for j=-2,2 do
-           for k=0,4 do facade("Bay window",side*26.9,k*7+3,j*10,.15,3.5,6,"354c61",Enum.Material.Glass) end
+           facade("Dormer",j*14,32,side*36,11,3+(j+2)%3*4,12,"475568")
        end
    end
    facade("Porch",13,-.2,0,6,.45,10,"727782")
@@ -251,6 +240,70 @@ return function(S,Map,world,walking,canVisit)
         game:GetService("Debris"):AddItem(notice,3)
      end)
    end
+   -- The front door opens to an enclosed garden, separate from the public map.
+   pane.CanCollide=false
+   pane.Transparency=1
+   pane.CanQuery=false
+   for _,s in {-1,1} do
+       facade("Garden wall",8,8,s*27,38,17,.7,"394e5d")
+       facade("Garden screen",s*26,9,0,.45,19,55,"344452")
+       facade("Lower screen",s*(-18),8,s*27,16,17,.7,"394e5d")
+       facade("Raised border",23,.6,12*s,5,1.8,24,"855344",Enum.Material.Brick)
+       for j=1,6 do
+           local h=2+(j*3)%5
+           facade("Bamboo",23,1.5+h/2,s*j*3.5,.28,h,.28,"687547",Enum.Material.Wood)
+           facade("Crown",23,1.5+h,s*j*3.5,3.4,3.7,3.4,"53876b",Enum.Material.Grass).Shape=Enum.PartType.Ball
+       end
+       facade("Veranda",1,-.25,17*s,24,.5,16,"9e6743",Enum.Material.WoodPlanks)
+       for _,x in {-10,12} do
+           for _,z in {10,24} do facade("Post",x,5,z*s,.6,10,.6,"574139",Enum.Material.Wood) end
+       end
+       if not (g and deed and deed.flags.guildTower and s==1) then for j=-5,5 do facade("Sun shade",1+j*2.15,10,17*s,.65,.55,16,"604a40",Enum.Material.Wood) end end
+       facade("Eave",1,9.7,10*s,24,.6,.7,"ba9457")
+       facade("Pendant",1,8.7,10*s,1,1.5,1,"ffd697",Enum.Material.Neon)
+   end
+   local function tableSet(z)
+       facade("Tea table",1,1.15,z,6,.4,4,"5a3b34",Enum.Material.Wood)
+       for _,s in {-1,1} do
+           facade("Trestle",1,.6,z+s*1.6,5,.9,.4,"544137")
+           facade("Floor cushion",1,.33,z+s*3.5,5,.55,1.9,"397575",Enum.Material.Fabric)
+           facade("Cup",s+1,1.63,z,.48,.54,.48,"fff2cd",Enum.Material.Marble)
+       end
+   end
+   tableSet(-17)
+   if not g then
+       facade("Koi pool",1,.22,17,13,.44,9,"2b777d",Enum.Material.Glass)
+       for j=1,7 do
+           facade("Lily pad",j*1.4-5,.5,17+math.sin(j)*3,1.6,.15,1.35,"6e9852",Enum.Material.Grass).Shape=Enum.PartType.Ball
+       end
+       for _,s in {-1,1} do
+           facade("Stone lip",1,.46,17+s*5,15,.9,1,"5e6267",Enum.Material.Rock)
+           facade("Stone lip",1+s*7,.46,17,1,.9,9,"5e6267",Enum.Material.Rock)
+       end
+   elseif deed and deed.flags.guildTower then
+       -- Stair treads rise 0.7 studs, with an open landing above the war room.
+       for j=1,14 do
+           facade("Tower stair",14, .35*j-.5,7+j,4,.7*j,j==14 and 2 or 1,"ba915d",Enum.Material.Wood)
+       end
+       facade("Watch floor",1,9,17,24,.6,16,"284152",Enum.Material.Metal)
+       for _,s in {-1,1} do
+           facade("Parapet",1,11,17+s*7.6,24,3.5,.7,"556675")
+           for _,x in {-10,12} do
+               facade("Spire",x,15,17+s*7,1,12,1,"d5ad64")
+               part("Standard",V(x,18,17+s*5),V(.16,4,4),color)
+           end
+       end
+       facade("West rail",-10.5,11,17,.6,3.5,15,"556675")
+       facade("East rail",12.6,11,14,.6,3.5,9,"556675")
+       local board=facade("War board",1,10.5,17,8,2.4,5,"624638",Enum.Material.Wood)
+       local plans=Instance.new("ProximityPrompt",board)
+       plans.Name="TowerWarBoard"
+       plans.ObjectText="Command table"
+       plans.ActionText="Guild wars"
+       plans.RequiresLineOfSight=false
+       plans.MaxActivationDistance=9
+       for j=-1,1 do part("Control point",V(1+j*2.5,12,17),V(.8,.8,.8),color).Material=Enum.Material.Neon end
+   else tableSet(17) end
    local plate=part("Crest",V(-9.65,5.8,0),V(.2,5,9),slate)
    local gui=Instance.new("SurfaceGui",plate) gui.Face=Enum.NormalId.Right
    local label=Instance.new("TextLabel",gui) label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1
@@ -311,6 +364,10 @@ return function(S,Map,world,walking,canVisit)
   local g=member[p]
   local life=s.profile.Data.life
   if not life or not life.alive then return fail("Start a life first.") end
+  local pos=p.Character:GetPivot().Position
+  local city=Map.destination(pos)
+  local entry=if city then city.places.Home else Map.home
+  local atDoor=entry~=nil and (pos-entry).Magnitude<=18
   local op=a.op
   if op then
    if os.clock()-(last[p] or -10)<.35 then return fail("Wait a moment.") end
@@ -330,8 +387,20 @@ return function(S,Map,world,walking,canVisit)
     local report=S.sim.newReport()
     S.sim:push(life,report,{kind="log",text="Upgraded your apartment: "..nextTier.name,deltas={money=-nextTier.cost}})
     S.pushTo(p,S.lifeResponse(s,report))
+  elseif op=="tower" then
+   if not g or g.owner~=p or not life.flags.ownsGuildLodge then return fail("Buy a guild lodge first.") end
+   if visits[p] or not atDoor then return fail("Visit a guild entrance first.") end
+   if life.pending or life.battle or life.run or life.duel then return fail("Finish your activity first.") end
+   if life.flags.guildTower then return fail("The watchtower is already built.") end
+   if life.money<120 then return fail("You need 120 million won.") end
+   life.money-=120
+   life.flags.guildTower=true
+   removeRoom(g)
+   local report=S.sim.newReport()
+   S.sim:push(life,report,{kind="log",text="Built a guild watchtower beside the lodge.",deltas={money=-120}})
+   S.pushTo(p,S.lifeResponse(s,report))
   elseif op=="shop" or op=="base" then
-   if visits[p] or not Map.home or (p.Character:GetPivot().Position-Map.home).Magnitude>18 then return fail("Buy property at the residence.") end
+   if visits[p] or not atDoor then return fail("Buy property at the residence.") end
    if life.pending or life.battle or life.run then return fail("Finish the current event first.") end
    local shop=op=="shop"
    local flag=if shop then "ownsCornerShop" else "ownsGuildLodge"
@@ -368,7 +437,7 @@ return function(S,Map,world,walking,canVisit)
   elseif op=="return" then leaveRoom(p)
   elseif op=="flat" or op=="hall" then
    if op=="hall" and not g then return fail("Join a guild first.") end
-   if not Map.home or (p.Character:GetPivot().Position-Map.home).Magnitude>18 then return fail("Follow the Home marker to the residence first.") end
+   if not atDoor then return fail("Follow the Home marker to the residence first.") end
    local err=visit(p,if op=="hall" then g else nil)
    if err then return fail(err) end
   elseif op=="create" or op=="join" then
@@ -394,7 +463,7 @@ return function(S,Map,world,walking,canVisit)
     if op=="accept" and not member[who] then for _,other in groups do other.requests[who]=nil end member[who]=g end
    end
   end
-  local out={ok=true,shop=life.flags.ownsCornerShop,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil,near=Map.home and (p.Character:GetPivot().Position-Map.home).Magnitude<=18,rows={},name=g and names[g.id],leader=g and g.owner==p}
+  local out={ok=true,shop=life.flags.ownsCornerShop,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil,near=atDoor,rows={},name=g and names[g.id],leader=g and g.owner==p}
   out.inHall=visits[p] and visits[p].key~=p or false
   out.level=life.flags.homeTier or 0
   out.offer=upgrades[out.level+1]
@@ -402,6 +471,7 @@ return function(S,Map,world,walking,canVisit)
    local leader=S.sessions[g.owner]
    local deed=leader and leader.profile.Data.life
    out.refinery=deed and deed.flags.ownsGuildLodge
+   out.tower=deed and deed.flags.guildTower
    if g.rally and g.untilAt>os.clock() then
     out.rally=g.rally out.seconds=math.ceil(g.untilAt-os.clock())
     out.ready=g.ready[p]==true

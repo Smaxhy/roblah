@@ -707,7 +707,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 	local tabsBar = new("ScrollingFrame", {
 		Name = "Tabs",
 		Position = UDim2.fromOffset(18, 82),
-		Size = UDim2.new(1, -36, 0, 32),
+		Size = UDim2.new(1, -36, 0, 46),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -721,8 +721,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 	Kit.rowHint(tabsBar, C.panel:Lerp(BLACK, 0.07))
 	local body = new("ScrollingFrame", {
 		Name = "Body",
-		Position = UDim2.fromOffset(14, 122),
-		Size = UDim2.new(1, -28, 1, -134),
+		Position = UDim2.fromOffset(14, 134),
+		Size = UDim2.new(1, -28, 1, -146),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -763,7 +763,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		local b = new("TextButton", {
 			Name = "Tab_" .. id,
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 30),
+			Size = UDim2.fromOffset(0, 42),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = C.panelHi,
 			Text = text,

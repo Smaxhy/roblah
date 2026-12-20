@@ -44,6 +44,22 @@ local list = {
 	{ id = "gw_ride_limo", name = "Chauffeured Limousine", slot = "ride", price = 6000, minAge = 24, rarity = "legendary", desc = "A driver, a bar, a screen between you and the front seat.", effect = "Fast round the city. +1 Charisma a year. Bad years 15% less likely.", citySpeed = 1.6, yearly = { charisma = 1 }, hazardGuard = 0.85 },
 	{ id = "gw_ride_heli", name = "Private Helicopter", slot = "ride", price = 40000, minAge = 25, rarity = "legendary", desc = "A pad on the roof and a pilot on call. Gate sites in minutes.", effect = "The fastest way round the city. +2 Charisma a year. Bad years 20% less likely.", citySpeed = 1.85, yearly = { charisma = 2 }, hazardGuard = 0.8 },
 }
+-- Paired Gate sets. The coat trades some protection for a better critical chance.
+for rank,name in {"Cinder","Moonwell","Ironpine","Stormglass","Ember Court","Eclipse"} do
+	for _,kind in {"mantle","shell"} do
+		local shell=kind=="shell"
+		local reduction=9+4*rank+(if shell then 6 else 0)
+		local crit=if shell then 0 else rank+1
+		table.insert(list,{
+			id="vault_"..kind..rank,name=name..(if shell then " Carapace" else " Mantle"),slot="armor",
+			price=0,unique=true,value=rank*3,rarity=({"common","uncommon","rare","epic","legendary","unreal"})[rank],
+			desc="Found inside a "..Weapons.GRADES[rank].."-rank Gate crystal. Can be enchanted at the Forge.",
+			effect=reduction.."% less damage"..(if shell then "." else " and extra critical chance in live combat."),
+			toughness=1-reduction/100,heads=crit,
+			look={kind=if shell then "jacket" else "coat",color=if shell then {40+rank*12,60+rank*7,90+rank*11} else {95+rank*20,45+rank*8,82+rank*10}},
+		})
+	end
+end
 local weaponItems = Weapons.gearList()
 Forge.priceGear(weaponItems)
 for _, item in weaponItems do

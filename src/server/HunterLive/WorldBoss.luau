@@ -232,7 +232,7 @@ function WorldBoss.kind(E: any, L: any): any
 			local hit = false
 			if ev.state == "running" and ev.active then
 				local now = os.clock()
-				local mult = (1 + 0.12 * (ev.phase - 1)) * (if (ev.proxy.weakUntil or 0) > now then (ev.proxy.weakMult or 1) else 1) * (ev.gameBuff or 1)
+				local mult = (1.22 + 0.19 * (ev.phase - 1)) * (if (ev.proxy.weakUntil or 0) > now then (ev.proxy.weakMult or 1) else 1) * (ev.gameBuff or 1)
 				for _, p in E.cityPlayers() do
 					local r = E.rootOf(p)
 					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -338,6 +338,7 @@ function WorldBoss.kind(E: any, L: any): any
 		end
 		if phase >= 3 then
 			table.insert(pool, "cataclysm")
+			table.insert(pool, "undertide")
 		end
 		if ev.boss.signature then
             table.insert(pool,ev.boss.signature)
@@ -383,7 +384,16 @@ function WorldBoss.kind(E: any, L: any): any
             end
             if phase>=3 then telegraph(ev,"line",here,{length=68,width=8,dir=dir},2.5,.18,angry) end
             calm(2.55)
-        elseif pick == "stomp" then
+        elseif pick=="undertide" then
+			-- Retreat from the first pulse, then cross back into the clear centre.
+			telegraph(ev,"circle",here,{radius=24},1.35,.23,angry)
+			task.delay(1.4,function()
+				if ev.active and ev.state=="running" and ev.hum.Health>0 and not ev.game then
+					telegraph(ev,"ring",here,{inner=20,radius=57},1.4,.22,angry)
+				end
+			end)
+			calm(2.8)
+		elseif pick == "stomp" then
 			local o = M.stomp
 			telegraph(ev, "circle", there, { radius = o.radius + 2 * phase }, o.after * speed, o.share, angry)
 			calm(o.after * speed)
@@ -422,7 +432,7 @@ function WorldBoss.kind(E: any, L: any): any
 			spawnAdds(ev, math.clamp(1 + #E.cityPlayers(), 2, 4))
 			calm(1)
 		end
-		ev.nextMove = now + math.max(2.2, 4.4 - 0.7 * phase)
+		ev.nextMove = now + (if pick=="undertide" then 3.4 else math.max(2.15,4.25-.75*phase))
 	end
 	K.pattern = pattern
 
@@ -801,6 +811,7 @@ function WorldBoss.kind(E: any, L: any): any
 			ev.dangerHp = tonumber(dz.bossHp) :: number
 			hp *= ev.dangerHp
 		end
+		hp*=2.4
 		ev.hum.MaxHealth = hp
 		ev.hum.Health = hp
 		ev.maxHp = hp
@@ -816,7 +827,7 @@ function WorldBoss.kind(E: any, L: any): any
 		end
 		ev.active = true
 		ev.nextMove = now + 2.5
-		ev.nextRoar = now + 24
+		ev.nextRoar = now + math.max(12,21-ev.phase*2)
 		ev.nextWalk = now
 		ev.objective = "Bring it down together. Get out of the marked ground."
 		roar(ev, false)
@@ -902,10 +913,10 @@ function WorldBoss.kind(E: any, L: any): any
 			end)
 		end
 		if now >= ev.nextRoar then
-			ev.nextRoar = now + 24
+			ev.nextRoar = now + math.max(12,21-ev.phase*2)
 			roar(ev, true)
-			if E.alive(ev.monsters) < 3 then
-				spawnAdds(ev, 2)
+			if E.alive(ev.monsters) < 4 then
+				spawnAdds(ev, math.min(4,1+ev.phase))
 			end
 		end
 		if now >= ev.nextMove and not ev.game then
@@ -918,7 +929,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if m == ev.proxy and ev.active and not ev.counted[player] then
 			ev.counted[player] = true
 			local r = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-			local add = cfg.hpPerDmg * RANK_DMG[r] * 0.6 * (ev.dangerHp or 1)
+			local add = cfg.hpPerDmg * RANK_DMG[r] * 1.44 * (ev.dangerHp or 1)
 			local hum = ev.hum
 			if hum.Health > 0 then
 				local share = hum.Health / math.max(1, hum.MaxHealth)

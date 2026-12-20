@@ -72,14 +72,16 @@ local STAR_COLORS = {
 	Color3.fromRGB(150, 178, 220), -- ★ steel blue
 	Color3.fromRGB(178, 120, 255), -- ★★ violet
 	Color3.fromRGB(255, 168, 64), -- ★★★ amber
+	Color3.fromRGB(86,248,236),
+	Color3.fromRGB(255,134,183),
 }
 local GOLD = Color3.fromRGB(255, 214, 110)
 function ItemPreview.rarity(stars: number?, shiny: boolean?): any
-	local n = math.clamp(math.floor(stars or 1), 1, 3)
+	local n = math.clamp(math.floor(stars or 1), 1, 5)
 	if shiny then
 		return { color = GOLD, glow = GOLD, label = string.rep("★", n) .. " SHINY", name = "Shiny", stars = n, shiny = true }
 	end
-	return { color = STAR_COLORS[n], glow = STAR_COLORS[n], label = string.rep("★", n), name = ({ "One-star", "Two-star", "Three-star" })[n], stars = n }
+	return { color = STAR_COLORS[n], glow = STAR_COLORS[n], label = string.rep("★", n), name = ({ "One-star", "Two-star", "Three-star", "Four-star", "Five-star" })[n], stars = n }
 end
 function ItemPreview.gradeColor(grade: number?): Color3
 	return Theme.rankColors[math.clamp(math.floor(grade or 1), 1, 6)]

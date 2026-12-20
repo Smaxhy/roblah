@@ -1,7 +1,7 @@
 --[[
 	Crews: groups of players (in the same server) who go on expeditions together.
 
-	* Anyone can start a crew and invite others (up to 4 people).
+	* Anyone can start a crew and invite others (up to 8 Hunters).
 	* The captain proposes an expedition. Everyone gets a ready check and must
 	  accept within READY_SECONDS, or it's called off.
 	* On the run, EVERYONE chooses (v0.16): each member picks an option, and the run moves
@@ -28,13 +28,13 @@ local Players = game:GetService("Players")
 
 local Crews = {}
 
-local MAX_CREW = 4
 local READY_SECONDS = 60
 local INVITE_SECONDS = 120
 local AGE_WAIT = 20
 local VOTE_WAIT = 20
 
 function Crews.install(S)
+	local MAX_CREW = if S.sim.pack.hunterWorld then 8 else 4
 	local sim = S.sim
 	local Expedition = S.Expedition
 	local handlers = S.handlers

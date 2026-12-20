@@ -3385,7 +3385,7 @@ function App.start()
     if live.openProgress then row("Level & skill tree","Earn XP in combat. Spend points on stars. Rank comes from your exam.",live.openProgress) end
     if ready and live.openLoadout then row("Combat moves & magic","Q starts ready. E, R, T and G need ages 13–16 and levels 3, 5, 8 and 12.",live.openLoadout) end
     row("Settings","Sound, music and screen size.",actions.openMenu)
-    row("Play together","Form a crew to invite friends to raids.",actions.openCrew)
+    row("Play together","Take up to 8 Hunters into a raid. Two Hunters double boss health. More Hunters bring more enemies.",actions.openCrew)
     row("Trade & party finder","Trade with players here, find a party, answer your rival.",function() pcall(function() require(UI:WaitForChild("Together",2)).open(partyGui,call,toast) end) end)
     if ready then
         for _,p in Players:GetPlayers() do

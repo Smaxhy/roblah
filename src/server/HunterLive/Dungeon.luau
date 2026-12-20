@@ -887,10 +887,10 @@ function Dungeon.install(L: any)
 	-- (the owner's raid scaling: alone from C up a Gate is harder, more so the further it is
 	-- above your rank; every extra Hunter inside adds Health; A and S raids are harder again.
 	-- Returns the Health and damage multipliers on top of the rank's curve.)
-	local function raidScale(inst: any): (number, number)
-		local solo=inst.rank>=3 and #standing(inst)<=1 and inst.kind~="practice"
+	local function raidScale(inst: any,asSolo: boolean?): (number, number)
+		local solo=inst.rank>=3 and (asSolo or #standing(inst)<=1) and inst.kind~="practice"
 		local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
-		local peers=math.max(0,playersIn(inst)-1)
+		local peers=if asSolo then 0 else math.max(0,playersIn(inst)-1)
 		local penalty=if solo then 1+math.min(gap,3)*.78 else 1+math.min(peers,5)*.24
 		if inst.rank>=5 and inst.kind~="practice" then penalty*=1+(inst.rank-4)*.16 end
 		return (if solo then 1.32 else 1)*penalty, (if solo then 1.12 else 1)*math.sqrt(penalty)
@@ -1352,7 +1352,14 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hp = m.hum.MaxHealth * BOSS_HP * (1 + 0.6 * (players - 1))
+		local hpScale=1+.6*(players-1)
+		if inst.raid and not story and players>=2 then
+			-- Remove the pack HP multiplier already applied by spawnInto.
+			local solo=raidScale(inst,true)
+			local pack=raidScale(inst)
+			hpScale=solo/pack*(2+.6*(players-2))
+		end
+		local hp=m.hum.MaxHealth*BOSS_HP*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		m.def.dmg *= BOSS_DMG
@@ -1409,7 +1416,7 @@ function Dungeon.install(L: any)
 			end)
 		end
 		inst.boss = { m = m, def = def, id = room.bossId, score=require(script.Parent.EncounterScore).bind(m.model,room.bossId,inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
-			enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
+			scaledPlayers=if inst.raid and not story then players else nil, enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
@@ -1429,7 +1436,7 @@ function Dungeon.install(L: any)
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
-		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + 2 * (players - 1) + math.floor(twist(inst, "pack", 0)))
+		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + (if inst.raid then 3 else 2) * (players - 1) + math.floor(twist(inst, "pack", 0)))
 		if room.kind == "boss" then
 			n = math.max(2, math.floor(n * 0.4))
 		end
@@ -1454,6 +1461,11 @@ function Dungeon.install(L: any)
 			elseif ev == "vault" or ev == "rest" or ev == "quiet" or ev == "rules" then
 				room.waves = {}
 			else
+				-- Overflow arrives later instead of stacking enemies on one spawn.
+				if players>1 and n==#spawns and n>0 and not story and not inst.trial then
+					local extra=math.min(n,math.max(0,PACK[inst.rank]+3*(players-1)+math.floor(twist(inst,"pack",0))-n))
+					if extra>0 then table.insert(room.waves,extra) end
+				end
 				for k = 2, #WAVES[inst.rank] do
 					table.insert(room.waves, math.max(2, math.floor(n * WAVES[inst.rank][k] + 0.5)))
 				end
@@ -5194,6 +5206,22 @@ function Dungeon.install(L: any)
 	end
 	-- someone came in: their record, who is carried now, and the others are told
 	function G.onEnter(inst: any, player: any)
+		-- A late arrival scales remaining health proportionally. Leaving never
+		-- lowers it, and rejoining the same party cannot heal the boss.
+		local boss=inst.boss
+		if boss and boss.scaledPlayers then
+			local count=playersIn(inst)
+			local hum=boss.m and boss.m.hum
+			if hum and hum.Health>0 and count>boss.scaledPlayers then
+				local prior=if boss.scaledPlayers==1 then 1 else 2+.6*(boss.scaledPlayers-2)
+				local factor=(2+.6*(count-2))/prior
+				local remaining=hum.Health
+				hum.MaxHealth*=factor
+				hum.Health=math.min(hum.MaxHealth,remaining*factor)
+				boss.maxHp=math.floor(hum.MaxHealth)
+				boss.scaledPlayers=count
+			end
+		end
 		inst.ever = inst.ever or {}
 		if not inst.ever[player] then
 			inst.ever[player] = true

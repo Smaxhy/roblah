@@ -293,6 +293,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 		local collected=0
         local terraces=0
 		local sites={
+            {"Bell Reef",Vector3.new(-143,10,592),"The bell that calls the lost fleet"},
 			{"Blackstone village",Vector3.new(47,7,431),"Ferry houses above the black sand"},
 			{"Mandarin grove",Vector3.new(230,7,260),"The orchard beyond the dry stone wall"},
 			{"The lava tube",Vector3.new(-362,10,135),"Daylight falls through the vault"},
@@ -308,7 +309,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 				if math.abs(delta.Y)>18 or Vector3.new(delta.X,0,delta.Z).Magnitude>30 then continue end
 				stamps[id]=true
 				visited+=1
-				CityHud.banner(tostring(site[1]),if visited==#sites then "Jeju  ·  All six landmarks found" else
+				CityHud.banner(tostring(site[1]),if visited==#sites then "Jeju  ·  All seven landmarks found" else
 					string.format("Jeju %d/%d  ·  %s",visited,#sites,tostring(site[3])),Color3.fromRGB(102,232,198))
 				pcall(function()
 					require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=.9+visited*.07})
@@ -318,7 +319,12 @@ function CityHud.start(isWalking: (() -> boolean)?)
 		end
 		local acc = 0
 		local inCity = false
+		local skyTick=0
 		RunService.Heartbeat:Connect(function(dt)
+			skyTick+=dt
+			if skyTick<1/15 then return end
+			dt=skyTick
+			skyTick=0
 			local walking = walkingNow() == true
 			local ch = Players.LocalPlayer.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")

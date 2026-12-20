@@ -113,6 +113,9 @@ function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 	-- floor, and a skirting of mats
 	local floor = part(model, "Floor", Vector3.new(S, 2, S), CFrame.new(c + Vector3.new(0, -1, 0)), CONCRETE, Enum.Material.Concrete)
 	model.PrimaryPart = floor
+	if not blood then
+		part(model,"Control",Vector3.new(.045,22,22),CFrame.new(c+Vector3.new(0,.03,0))*CFrame.Angles(0,0,math.pi/2),Color3.fromRGB(57,229,209),Enum.Material.Neon,{Shape=Enum.PartType.Cylinder,Transparency=.53,CanCollide=false,CanTouch=false,CanQuery=false})
+	end
 	for i = 0, 3 do
 		local a = i * math.pi / 2
 		local out = Vector3.new(math.sin(a), 0, math.cos(a))
@@ -481,6 +484,14 @@ function Arena.install(L: any): any
 		local aRank, vRank = inst.sides[attacker].rank, inst.sides[victim].rank
 		local per = amount / math.max(1, L.RANK_DMG[math.clamp(aRank, 1, #L.RANK_DMG)] or 14)
 		local dmg = per * Arena.PER_BLOW * h.MaxHealth * (aRank / vRank) ^ Arena.RANK_EDGE
+		if not inst.blood then
+			local _,aroot=humOf(attacker)
+			local function inside(r)
+				local d=r.Position-inst.center
+				return math.abs(d.Y)<12 and d.X*d.X+d.Z*d.Z<=121
+			end
+			if aroot and inside(aroot) and not inside(root) then dmg*=1.18 end
+		end
 		if (proxy.exposedUntil or 0) > now then
 			dmg *= proxy.exposeMult or 1
 		end

@@ -88,7 +88,7 @@ function WeaponCard.enchantsOf(gearId: string?): { any }
 end
 
 function WeaponCard.stars(n: number?, shiny: boolean?): string
-	return string.format('<font color="#ffc85a">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 3)), if shiny then ' <font color="#ffc85a"><b>SHINY</b></font>' else "")
+	return string.format('<font color="#ffc85a">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 5)), if shiny then ' <font color="#ffc85a"><b>SHINY</b></font>' else "")
 end
 
 -- ── buffs: a weapon's own signature effect, as one short line ──

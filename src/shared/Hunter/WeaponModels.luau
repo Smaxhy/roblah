@@ -2568,10 +2568,10 @@ local AURA = {
 }
 WeaponModels.AURA_ELEMENTS = AURA
 
-local K_SIZE = { 0.75, 1, 1.3 }
-local K_RATE = { 1.5, 3.5, 8 }
-local TRAIL_LIFE = { 0.12, 0.2, 0.3 }
-local TRAIL_ALPHA = { 0.55, 0.35, 0.15 }
+local K_SIZE = { 0.75, 1, 1.3, 1.38, 1.45 }
+local K_RATE = { 1.5, 3.5, 8, 8, 8 }
+local TRAIL_LIFE = { 0.12, 0.2, 0.3, .32, .35 }
+local TRAIL_ALPHA = { 0.55, 0.35, 0.15, .13, .1 }
 -- the families whose weapon is itself a light (a lamp, a censer, a crystal): a faint light at ★
 local LAMPS = { censer = true, thurible = true, crystal = true, orb = true }
 
@@ -2584,11 +2584,12 @@ local function addTrail(part: BasePart, top: Attachment, bottom: Attachment, sta
 	t.FaceCamera = false
 	t.Lifetime = TRAIL_LIFE[stars] + (if shiny then 0.06 else 0)
 	t.MinLength = 0.05
-	t.LightEmission = 0.5 + stars * 0.17
+	t.LightEmission = math.min(1,0.5 + stars * 0.17)
 	t.LightInfluence = 0
 	t.Color = if shiny then cs(gold, e.color) else cs(e.light, e.color)
 	t.Transparency = ns(TRAIL_ALPHA[stars], 1)
-	t.WidthScale = ns(1, 0.25)
+	t.WidthScale = ns(if stars>=4 then 1.15 else 1, 0.25)
+	if stars>=4 then t.Color=cs(if stars==5 then Color3.fromRGB(255,134,183) else Color3.fromRGB(86,248,236),if shiny then gold else e.light) end
 	t.Parent = part
 	return t
 end
@@ -2998,7 +2999,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	if model:GetAttribute("WeaponBase") ~= nil then
 		WeaponModels.detach(model)
 	end
-	local nStars = math.clamp(math.floor(stars or 1), 1, 3)
+	local nStars = math.clamp(math.floor(stars or 1), 1, 5)
 	local isShiny = shiny == true
 	local fam = Weapons.FAMILIES[w.family]
 	local made: { BasePart } = {}
@@ -3126,8 +3127,8 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		light.Name = "WeaponLight"
 		light.Shadows = false
 		light.Color = if isShiny then elementColors.color:Lerp(gold, 0.5) else elementColors.color
-		light.Range = if isShiny then 10 elseif nStars == 3 then 8 elseif nStars == 2 then 5 else 4
-		light.Brightness = if isShiny then 2 elseif nStars == 3 then 1.6 elseif nStars == 2 then 0.7 else 0.5
+		light.Range = if isShiny then 10 elseif nStars >= 3 then 8 elseif nStars == 2 then 5 else 4
+		light.Brightness = if isShiny then 2 elseif nStars >= 3 then 1.6 elseif nStars == 2 then 0.7 else 0.5
 		light.Parent = core
 	end
 
@@ -3265,7 +3266,7 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 	if not list or #list == 0 or type(base) ~= "string" then
 		return {}
 	end
-	local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
+	local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 5)
 	local shiny = model:GetAttribute("WeaponShiny") == true
 	local el = Enchants.element(list)
 	if el and el ~= model:GetAttribute("WeaponElement") then
@@ -3273,7 +3274,7 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 	end
 	local prim = Enchants.primary(list)
 	local col = c3(Enchants.color(prim))
-	local total = Enchants.total(list)
+	local total = math.min(Enchants.total(list),20) -- Cap particles at the old shiny maximum.
 	local parts = weaponParts(model)
 	local foci = {}
 	for _, p in parts do

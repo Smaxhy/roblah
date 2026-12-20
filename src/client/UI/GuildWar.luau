@@ -115,6 +115,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 			return
 		end
 		local rec = d.record or {}
+		row("Gold outline • Hold that point uncontested for double points. It moves every 25 seconds.",nil,mint,56)
 		row(string.format("%s  •  your score %d", tostring(d.season and d.season.name or "This season"), rec.season or 0), nil, mint, 34)
 		row(string.format("Wars won %d  •  lost %d  •  even %d  •  recruits %d", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), nil, nil, 34)
 		-- (the NPC Hunters won in wars: they walk into your Gates with you)
@@ -251,7 +252,7 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	f.Score.Text = string.format("%s %d  —  %d %s%s", a.name, a.score, b.score, b.name, if w.left then string.format("   %d:%02d", math.floor(w.left / 60), w.left % 60) else "")
 	local pts = {}
 	for _, p in w.points or {} do
-		table.insert(pts, string.format('<font color="%s">● %s</font>', colorOf(p.owner), p.name))
+		table.insert(pts, string.format('<font color="%s">● %s</font>', colorOf(p.owner), (if p.relay then "2× " else "")..p.name))
 	end
 	f.Points.Text = table.concat(pts, "   ") .. (if w.master == "out" then '   <font color="rgb(255,200,90)">MASTER</font>' else "")
 	local _ = mine

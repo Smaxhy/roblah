@@ -49,7 +49,7 @@ local Enchants = {}
 Enchants.MAX_LEVEL = 5
 Enchants.ROMAN = { "I", "II", "III", "IV", "V" }
 -- the slots a weapon has, by stars; a shiny one has one more
-Enchants.SLOTS = { 1, 2, 3 }
+Enchants.SLOTS = { 1, 2, 3, 4, 5 }
 Enchants.SHINY_SLOT = 1
 
 -- the elements an Infusion can be (Hunter/Weapons.ELEMENT_LIST without "none"; checked in tests)
@@ -85,6 +85,8 @@ end
 -- id, name, what it does (one line, {n} the level's number), its colour, and `param`:
 -- "element" (Infusion) or "bane" (Bane) for the ones that are about something
 Enchants.LIST = {
+	{ id="undertow",name="Undertow",color={93,224,255},line="Slow monsters for %d tenths of a second on an ultimate hit",per=4 },
+	{ id="reprise",name="Reprise",color={255,187,97},line="Restore %d MP on the first monster hit of a power skill (R)",per=3 },
 	{ id = "keen", name = "Keen", color = { 225, 235, 255 }, line = "+%d%% damage", per = 6 },
 	{ id = "swift", name = "Swift", color = { 150, 255, 205 }, line = "blows %d%% quicker", per = 4 },
 	{ id = "leech", name = "Leech", color = { 230, 60, 90 }, line = "%d%% of damage dealt comes back as Health", per = 2 },
@@ -109,7 +111,7 @@ end
 
 -- the slots a weapon of these stars has
 function Enchants.slots(stars: number?, shiny: boolean?): number
-	return (Enchants.SLOTS[math.clamp(math.floor(stars or 1), 1, 3)] or 1) + (if shiny then Enchants.SHINY_SLOT else 0)
+	return (Enchants.SLOTS[math.clamp(math.floor(stars or 1), 1, 5)] or 1) + (if shiny then Enchants.SHINY_SLOT else 0)
 end
 
 -- one enchant on a weapon: { id, param?, lv }. Its key is id or id_param ("infuse_fire").
@@ -265,7 +267,9 @@ function Enchants.live(list: { any }?): any
 	}
 	for _, e in list or {} do
 		local lv = e.lv
-		if e.id == "keen" then
+		if e.id=="undertow" then out.undertow=lv*.4
+		elseif e.id=="reprise" then out.reprise=lv*3
+		elseif e.id == "keen" then
 			out.dmg += 0.06 * lv
 		elseif e.id == "swift" then
 			out.haste *= 1 - 0.04 * lv

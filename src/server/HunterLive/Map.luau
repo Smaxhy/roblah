@@ -944,7 +944,8 @@ function BUILD.apartments(m, center, c, tall: boolean?)
         Map.home=base+V(2,3,0)
         local home=Instance.new("Model")
         home.Name="Hunter Residence"
-        home.Parent=m
+        if Map.residenceTemplate then Map.residenceTemplate:Destroy() end
+        Map.residenceTemplate=home
         local wood=Color3.fromRGB(150,94,63)
         local slate=Color3.fromRGB(34,52,68)
         local linen=Color3.fromRGB(234,222,194)
@@ -1005,6 +1006,39 @@ function BUILD.apartments(m, center, c, tall: boolean?)
             local leaf=trim("Leaf",7+math.cos(a)*.48,2.6,6+math.sin(a)*.48,.76,2.4,.74,Color3.fromRGB(49,122+i*7,93),Enum.Material.Grass)
             leaf.Shape=Enum.PartType.Ball leaf.CFrame*=CFrame.Angles(0,-a,.4)
         end
+                -- Bedrooms exist only inside a private instance. This is the shared courtyard.
+        local entry=model("Hillside • garden court",m)
+        local function street(n,x,y,z,w,h,d,col,mat)
+            return deco({Name=n,Size=V(w,h,d),Position=base+V(x,y,z),Color=col,Material=mat or Enum.Material.Metal},entry)
+        end
+        street("Pavers",5,.05,0,32,.12,17,linen,Enum.Material.Pavement)
+        for _,s in {-1,1} do
+            street("Arcade",0,10,s*7,32,1,4,slate)
+            street("Cove",0,9.44,s*6,31,.14,.18,warm,Enum.Material.Neon)
+            for j=-1,1 do
+                local x=j*13
+                street("Oak column",x,5,s*7,.9,10,.9,oak,Enum.Material.Wood)
+                street("Foot",x,.6,s*7,1.5,1.2,1.5,slate)
+                street("Capital",x,9,s*7,1.6,1,1.6,wood)
+                street("Garden bed",x+3.6,.65,s*7,5,1.3,3,wood,Enum.Material.WoodPlanks)
+                for k=-1,1 do
+                    street("Boxwood",x+3.6+k*1.4,1.7,s*7,2.4,2+.5*k,2.3,Color3.fromRGB(44,112+k*14,83),Enum.Material.Grass).Shape=Enum.PartType.Ball
+                end
+            end
+        end
+        for j=-7,7 do street("Skylight rib",j*2,10.45,0,.38,.35,13,wood,Enum.Material.Wood) end
+        for j=-2,2 do
+            street("Pendant",j*4,9,0,.09,2,.09,slate)
+            street("Opal",j*4,7.8,0,1.35,1.35,1.35,warm,Enum.Material.Neon).Shape=Enum.PartType.Ball
+        end
+        local door=street("Concierge",1,1.4,-4,5,2.8,1.6,jade)
+        street("Counter",1,2.86,-4,5.3,.2,2,oak)
+        local prompt=Instance.new("ProximityPrompt",door)
+        prompt.Name="CourtEntrance"
+        prompt.ActionText="Homes & guild halls"
+        prompt.ObjectText="Garden Court"
+        prompt.RequiresLineOfSight=false
+        prompt.MaxActivationDistance=12
         local sign=block("Address",10.35,8.7,0,.35,2.1,10,slate)
         signText(sign,Enum.NormalId.Right,"01   /   HOME",linen,slate,Vector2.new(440,96))
     end
@@ -1843,6 +1877,27 @@ local function railCity(name,origin,accent,tagline,style)
             box("Display",s*41.24,4.6,z,.26,7.3,43,rgb(34,54,70),mat.Glass)
             for _,off in {-19,-5,5,19} do box("Mullion",s*41,4.6,z+off,.3,7.5,.4,cream,mat.Metal) end
             local shops={"NORI  /  KITCHEN","ORBIT  /  TECH","MINT  /  PHARMACY","LOOM  /  STUDIO","BEAN  /  COFFEE","NOVA  /  ARCADE","LUX  /  HOTEL","SORA  /  BOOKS"}
+            if s==-1 and j==2 then
+                shops[4]="GUILD  /  RESIDENCES"
+                city.places.Home=origin+V(-34,3,z)
+                local door=box("Guild reception",-39,3.6,z,1,6,7,accent)
+                door.Transparency=1
+                local entrance=Instance.new("ProximityPrompt",door)
+                entrance.Name="CourtEntrance"
+                entrance.MaxActivationDistance=11
+                entrance.RequiresLineOfSight=false
+                entrance.ActionText="Homes & guild halls"
+                entrance.ObjectText=name.." • Guild entrance"
+                for _,side in {-1,1} do
+                    box("Banner",-36.4,17,z+side*10,.32,10,4,accent,mat.Fabric)
+                    box("Banner edge",-36.2,13,z+side*10,.35,.55,4.1,cream,mat.Metal)
+                    box("Pillar",-35,4.5,z+side*10,1.1,8.5,1.1,coal,mat.Metal,true)
+                    box("Crest",-36.1,17,z+side*10,.4,2,2,cream,mat.Metal).CFrame*=CFrame.Angles(math.pi/4,0,0)
+                end
+                for k=0,2 do
+                    box("Guild cornice",-36+k*1.7,23+k*1.3,z,6,1.35,30-k*3,if k==1 then accent else coal,mat.Metal)
+                end
+            end
             local shop=box("Shopfront",s*36.46,10.6,z,.25,2.8,24,coal,mat.Metal)
             signText(shop,if s==1 then Enum.NormalId.Left else Enum.NormalId.Right,shops[(if s==1 then 4 else 0)+(if j<0 then j+3 else j+2)],cream,coal,Vector2.new(640,84))
             local shade=facade:Lerp(coal,.42)

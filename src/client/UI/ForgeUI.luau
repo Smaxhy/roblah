@@ -45,7 +45,7 @@ local RARITY = {
 	legendary = GOLD,
 	unreal = Color3.fromRGB(255, 110, 140),
 }
-local STAR_COLOR = { RARITY.common, RARITY.rare, RARITY.epic }
+local STAR_COLOR = { RARITY.common, RARITY.rare, RARITY.epic, GOLD, RARITY.unreal }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 
 local function num(n: number?): string
@@ -93,6 +93,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local view: any = first
 	local tab = "weapon"
 	local chosen: string? = nil -- the weapon's gear id
+	local filter="All"
 	local picked: string? = nil -- an enchant picked for a free slot (its key)
 	local message: { text: string, good: boolean }? = nil
 	local render: () -> ()
@@ -107,8 +108,13 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 	end
 	local craft: any = nil -- (the CRAFT tab's own view: crView)
+	local working=false
 	local function act(action: string, payload: any)
-		local res = call(action, payload)
+		if working then return end
+		working=true
+		local success,res=pcall(call,action,payload)
+		working=false
+		if not success then say("Could not reach the forge. Try again.",false) render() return end
 		if res and res.forge then
 			view = res.forge
 		end
@@ -142,7 +148,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		local b = new("TextButton", {
 			Name = "Act",
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 32),
+			Size = UDim2.fromOffset(0, 42),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = if enabled then color else C.panelLo,
 			Text = text,
@@ -232,7 +238,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			local side = new("Frame", {
 				Name = "Actions",
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 34),
+				Size = UDim2.new(1, 0, 0, 46),
 				LayoutOrder = 100,
 				Parent = r,
 			}, {
@@ -306,7 +312,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		-- (buffs) its own buff, and the one the next star would bring
 		WeaponCard.buffLine(r, w.buff, { order = 4, textSize = 13 })
-		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(3, (w.stars or 1) + 1))) })
+		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(5, (w.stars or 1) + 1))) })
 		local st = w.stats or {}
 		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = r }, {
 			-- (a phone's column beside the model is narrow: two across in it, not one long stack)
@@ -347,7 +353,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		card(w)
 		-- stars
 		if w.forge then
-			heading(string.format("FORGE A STAR: %s → %s", string.rep("★", w.stars), string.rep("★", w.stars + 1)))
+			heading(string.format("STAR %d OF 5   •   +1 SLOT",w.stars+1),GOLD)
 			local okF, whyF = can(w.forgeOk, w.forgeWhy)
 			local lines: { any } = {
 				{ name = "Preview", text = previewLine(w.stats, w.forgeStats), color = C.text },
@@ -362,8 +368,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end)
 			end)
 		else
-			heading("STARS: ★★★")
-			note("A masterwork: ★★★ is as far as forging goes.", C.faint)
+			heading("★★★★★   /   MASTERWORK",GOLD)
+			note("All five stars unlocked. Choose your enchantments below.", C.faint)
 		end
 		-- the enchants on it
 		heading(string.format("ENCHANTS: %d / %d", #(w.enchants or {}), w.slots or 1))
@@ -409,10 +415,18 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			for _, e in w.enchants or {} do
 				have[e.id] = true
 			end
+			local categories={keen="Hit",swift="Hit",ruin="Hit",precision="Hit",executioner="Hit",bane="Hit",gatebreaker="Hit",vigor="Guard",thorns="Guard",bulwark="Guard",leech="Guard"}
+			local filters=new("Frame",{Size=UDim2.new(1,0,0,46),BackgroundTransparency=1,LayoutOrder=nextOrder(),Parent=body})
+			for i,name in {"All","Hit","Guard","Skills"} do
+				local on=name==filter
+				local b=new("TextButton",{Text=name,FontFace=F.uiBold,TextSize=13,Position=UDim2.fromScale((i-1)*.25,0),Size=UDim2.new(.25,-4,0,42),BackgroundColor3=if on then GOLD else C.panelLo,TextColor3=if on then C.onAccent else C.text,Parent=filters},{Kit.corner(8)})
+				b.Activated:Connect(function() filter=name picked=nil render() end)
+			end
 			local grid = new("Frame", { Name = "Catalog", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-				new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 150 else 196, 34), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+				new("UIGridLayout", { CellSize = UDim2.new(if narrow then .5 else .25,-6,0,46), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			for i, e in (view and view.catalog) or {} do
+				if filter~="All" and (categories[e.id] or "Skills")~=filter then continue end
 				local col = WeaponCard.rgb(e.color)
 				local taken = have[e.id] == true
 				local on = picked == e.key
@@ -474,7 +488,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				note("Pick an enchant above to see what it does on this weapon.", C.faint)
 			end
 		else
-			note("Every slot is full. Forge another star for one more, or take an enchant off.", C.faint)
+			note(if w.forge then "Forge another star to open a slot." else "All slots full. Remove an enchant before choosing another.",C.faint)
 		end
 	end
 
@@ -604,7 +618,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					if w.buff then
 						WeaponCard.buffLine(r, w.buff, { order = i })
 					else
-						WeaponCard.buffLine(r, w.forgeBuff, { order = i, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(3, (w.stars or 1) + 1))) })
+						WeaponCard.buffLine(r, w.forgeBuff, { order = i, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(5, (w.stars or 1) + 1))) })
 					end
 				end,
 			}, function(side)
@@ -744,13 +758,37 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 	end
 
+	local function armorPage()
+		local a=view.armor
+		heading("ARMOUR   /   "..(a and a.name or "Nothing equipped"),GOLD)
+		if not a then
+			note("Equip armour in Gear. Try a Raid Vest from the shop or find coats and shells in Gate crystals.",C.text)
+			return
+		end
+		note("Choose an upgrade. It stays with this armour design for this life. Wear it in live combat. Defensive runes reduce monster damage by up to 32% combined.")
+		for _,row in a.rows do
+			local ok,why=can(row.ok,row.why)
+			local color=if row.level==5 then GOLD elseif ok then C.good else C.sub
+			local lines={
+				{text=row.name.."    "..string.rep("◆ ",row.level)..string.rep("◇ ",5-row.level),color=color,font=F.uiBold,size=15},
+				{text=row.text,color=C.text},
+				{text=if row.cost then costText(row.cost) else "Complete",color=GOLD},
+			}
+			if row.cost and not ok then table.insert(lines,whyLine(why)) end
+			block(color,lines,if row.cost then function(side)
+				button(side,"Upgrade to "..(row.level+1),color,ok,function()
+					act("fgForge",{gear=a.id,ward=row.key,level=row.level})
+				end)
+			end else nil)
+		end
+	end
 	local function rulesPage()
-		heading("NOTHING HERE IS LEFT TO CHANCE")
+		heading("PICK A WEAPON IN BAG")
 		note("Every step at the Forge is certain. You see the cost before the button; pay it and the weapon is changed, every time. No failures, no breaks, nothing sold for Robux.", C.text)
 		heading("STARS")
-		note("★ to ★★ and ★★ to ★★★. Each star makes the weapon stronger (×1.35, ×1.8 of its power) and gives it another enchant slot. A Shiny weapon has one slot more and costs half as much again to forge.")
+		note("Five stars give ×2.55 base power. Each new star opens one more enchant slot. A Shiny weapon has one slot more and costs half as much again to forge.")
 		heading("ENCHANTS")
-		note("Slots: ★ 1, ★★ 2, ★★★ 3, Shiny +1. One of each enchant a weapon. Levels I to V, each dearer than the last (×1, ×2, ×4, ×9, ×20), and dearer on a higher-grade weapon. Taking one off costs too, and nothing comes back. Enchants stay on the weapon wherever it goes: your stash, the Market, an heir.")
+		note("One slot per star, plus one for Shiny. One of each enchant a weapon. Levels I to V, each dearer than the last (×1, ×2, ×4, ×9, ×20), and dearer on a higher-grade weapon. Taking one off costs too, and nothing comes back. Enchants stay on the weapon wherever it goes: your stash, the Market, an heir.")
 		heading("MATERIALS")
 		note("Mana crystals: every Gate has them (a shard of each crystal you collect in the city, chests, cleared Gates, a raid's spoils). Monster cores: a Gate's boss carries one, graded by the Gate; every third chest holds one too. A step on a weapon takes cores of its grade or better (the lowest are used first). The first star (★ to ★★) and enchant levels I and II need no cores at all. The Forge also sells both, on the BUY tab: dear, and only so many a year.")
 		heading("WEAPON LEVELS")
@@ -785,6 +823,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			view.crystals or 0,
 			table.concat(cores, ", ")
 		)
+		if narrow then
+			sub.Text=string.format("%s    •    %d crystals",cash(view.money),view.crystals or 0)
+			note("Cores   "..table.concat(cores,"   "),C.sub)
+		end
 		if message then
 			Kit.text({ Name = "Message", Text = message.text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if message.good then C.good else C.crimsonHi, LayoutOrder = nextOrder(), Parent = body })
 		end
@@ -798,6 +840,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		if tab == "weapon" then
 			weaponPage()
+		elseif tab=="armor" then armorPage()
 		elseif tab=="workshop" then workshop()
 		elseif tab == "craft" then
 			craftPage()
@@ -814,6 +857,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 
 	m.tab("weapon", "WEAPON", function()
 		tab = "weapon"
+		render()
+	end)
+	m.tab("armor","ARMOUR",function()
+		tab="armor"
 		render()
 	end)
 	m.tab("workshop","WORKSHOP",function()

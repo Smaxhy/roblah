@@ -2446,9 +2446,9 @@ function HunterLive.start(opts: any?)
 					id = 100000 + (tonumber(a.id) or 0),
 					kind = "duel",
 					state = state,
-					title = if a.blood then "Blood duel" else "Duel",
+					title = if a.blood then "Blood duel" else "Duel • Ring control",
 					rank = them.rank,
-					objective = if a.state == "count" then string.format("Ready... %d", tonumber(a.count) or 0) elseif a.blood then "To the end." else "First real blood ends it.",
+					objective = if a.state == "count" then string.format("Ready... %d", tonumber(a.count) or 0) elseif a.blood then "To the end." else "Hold the teal circle alone for +18% damage.",
 					opponent = { name = them.name, title = if them.rank then (letters[math.clamp(tonumber(them.rank) or 1, 1, 6)] .. "-rank Hunter") else nil, hp = them.hp, maxHp = them.max, phase = 1, phases = 1 },
 					summary = if type(a.summary) == "table" then { kills = 0, seconds = a.summary.seconds, dealt = a.summary.dealt, taken = a.summary.taken } else nil,
 				}
@@ -2711,7 +2711,10 @@ function HunterLive.start(opts: any?)
                 local hour=Lighting.ClockTime
                 cue=if hour<6 or hour>=18 then "cityNight" else "cityDay"
                 if dungeon then
-                    cue=if dungeon.boss and dungeon.state~="cleared" then "raidBoss" else "raidDepths"
+                    cue=if dungeon.kind=="duel" then "ring" elseif dungeon.boss and dungeon.state~="cleared" then "raidBoss" elseif dungeon.kind=="double" then "deepForest" else "raidDepths"
+                else
+                    local root=player.Character and player.Character.PrimaryPart
+                    if root and (root.Position-Vector3.new(-4200,0,4200)).Magnitude<760 then cue="bellReef" end
                 end
             end
             score.scene(cue)
@@ -3389,6 +3392,7 @@ function HunterLive.start(opts: any?)
      {"Falls","Reach the falls","Follow the west coast past the lava tube."},
      {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
     } elseif res.city then {
+     {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
      {"Overlook","Collect a sky stamp","Go east from the plaza. Take the lit stairs on the south side."},
      {"Promenade","Explore the side streets","From the plaza, walk east. Turn left or right at the coloured paving."},
@@ -3535,6 +3539,13 @@ function HunterLive.start(opts: any?)
            local ch=player.Character
            draw.Text=if ch and ch:GetAttribute("Sheathed") then "DRAW WEAPON" else "SHEATHE"
            task.wait(.25)
+       end
+   end)
+   game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
+       if who==player and prompt.Name=="TowerWarBoard" and HunterLive.walking and not dungeon and gui.Parent then
+           require(script.Parent.UI.GuildWar).open(gui,call,toast)
+       elseif who==player and prompt.Name=="CourtEntrance" and HunterLive.walking and not dungeon and gui.Parent then
+           require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
        end
    end)
    dockButton("HOME",7,C.accentHi,function()

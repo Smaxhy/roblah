@@ -417,7 +417,8 @@ local function enterStage(sim: any, b: any, rng: any, first: boolean?)
 			inIt += 1
 		end
 	end
-	hp += math.floor((def.hp or 100) * 0.18 * up) + math.floor((def.hp or 100) * 0.6 * math.max(0, inIt - 1))
+	local partyBonus=.6*math.max(0,inIt-1)+(if sim.pack.hunterWorld and not b.story and inIt>=2 then .4 else 0)
+	hp += math.floor((def.hp or 100) * 0.18 * up) + math.floor((def.hp or 100) * partyBonus)
 	hp = Battle.turnsHp(b, hp)
 	b.hp, b.maxHp, b.phase = hp, hp, 1
 	if not first then
@@ -500,7 +501,7 @@ function Battle.join(sim: any, hostLife: any, life: any): (any, string?)
 	if not b or b.outcome then
 		return nil, "That fight is over."
 	end
-	if #b.fighters >= MAX_FIGHTERS then
+	if #b.fighters >= (if sim.pack.hunterWorld and not b.story then 8 else MAX_FIGHTERS) then
 		return nil, "There's no room in that fight."
 	end
 	if fighterOf(b, tostring(life.id)) then
@@ -509,7 +510,7 @@ function Battle.join(sim: any, hostLife: any, life: any): (any, string?)
 	local def = Battle.def(sim, b.boss)
 	table.insert(b.fighters, newFighter(life))
 	-- a boss holds out longer against more of you
-	local extra = Battle.turnsHp(b, math.floor((def.hp or 100) * 0.6))
+	local extra = Battle.turnsHp(b, math.floor((def.hp or 100) * (if sim.pack.hunterWorld and not b.story and #b.fighters==2 then 1 else .6)))
 	b.maxHp += extra
 	b.hp += extra
 	life.battleWith = tostring(hostLife.id)
