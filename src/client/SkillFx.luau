@@ -4008,6 +4008,112 @@ function SkillFx.has(id: string): boolean
 	local ab = Abilities.byId[id]
 	return E[id] ~= nil or (ab ~= nil and ((ab.fx ~= nil and E[ab.fx] ~= nil) or SHAPES[ab.shape] ~= nil))
 end
+-- Keep the shape's sound and impact timing, then draw the playable part of the move.
+E.gull_wing=function(d,I)
+	SHAPES.lance(d,I)
+	for s=-1,1,2 do
+		local wing=CFrame.Angles(0,s*.23,0):VectorToWorldSpace(I.dir)
+		local tip=I.at+wing*I.range
+		lance(I.at,tip,I.pal.core,I.pal.glow,1,.36)
+	end
+end
+E.breakers_edge=function(d,I)
+	SHAPES.wave(d,I)
+	local p=I.ground(I.at)
+	for s=-1,1,2 do
+		local a=p+I.right*s*6
+		CombatFx.streak(a+I.dir*18,a+I.dir*32,I.pal.glow,.65,.46)
+	end
+end
+E.undertow_bell=function(d,I)
+	SHAPES.meteor(d,I)
+	local p=I.ground(I.to)
+	for j=1,8 do
+		local a=j*math.pi/4
+		local ray=Vector3.new(math.cos(a),0,math.sin(a))
+		CombatFx.streak(p+ray*I.radius,p+ray*3,I.pal.glow,.29,.52)
+	end
+	task.delay(1,function()
+		CombatFx.bolt(p+Vector3.new(0,24,0),p,{width=.7,color=I.pal.core,life=.28})
+	end)
+end
+E.last_passenger=function(d,I)
+	SHAPES.strike(d,I)
+	for s=-1,1,2 do
+		local p=I.to+I.right*s*4
+		CombatFx.streak(I.at,p,I.pal.core,.18,.24)
+		CombatFx.streak(p,I.to-I.dir*3,I.pal.glow,.32,.3)
+	end
+end
+E.harbour_oath=function(d,I)
+	SHAPES.dome(d,I)
+	for i=1,12 do
+		local a=i*math.pi/6
+		local p=I.ground(I.at)+Vector3.new(math.sin(a),0,math.cos(a))*I.radius
+		CombatFx.streak(p,p+Vector3.new(0,5,0),I.pal.glow,.38,.6)
+	end
+end
+E.lantern_fleet=function(d,I)
+	SHAPES.nova(d,I)
+	for i,t in d.healed or {} do
+		if i>6 then break end
+		local p=v3(t)
+		CombatFx.shockRing(I.ground(p),I.pal.glow,3,{dur=.5,width=.16})
+		CombatFx.streak(p,p+Vector3.new(0,6,0),I.pal.core,.23,.57)
+	end
+end
+
+local function finale(I,at,class)
+	local V=Vector3.new
+	local up=V(0,1,0)
+	local side=I.dir:Cross(up)
+	local center=if class=="healer" or class=="tanker" then I.at else at
+	local floor=I.ground(center)+up*.25
+	local core,light=I.pal.core,I.pal.glow
+	local function ray(a,b,width)
+		CombatFx.streak(a,b,core,width,.34)
+		if I.me then CombatFx.streak(a,b,light,width*.32,.21) end
+	end
+	local function ring(p,r,delay)
+		CombatFx.shockRing(p,light,r,{delay=delay,dur=.46,width=.28,r0=.7})
+	end
+	if class=="fighter" then
+		for s=-1,1,2 do
+			local p=floor
+			for i=1,4 do
+				local q=floor+side*(i*3*s)+I.dir*((i%2)*3-1)
+				ray(p,q,.55)
+				p=q
+			end
+		end
+		ring(floor,13,.09)
+	elseif class=="mage" then
+		local peak=center+up*18
+		ring(peak,6,0)
+		CombatFx.bolt(peak,floor,{color=core,width=.65,life=.27})
+		ring(floor,11,.13)
+	elseif class=="assassin" then
+		for s=-1,1,2 do
+			ray(center+side*7*s+up*5,center-side*6*s-up*3,.36)
+			ray(center-I.dir*8+side*4*s,center+I.dir*5,.18)
+		end
+	elseif class=="ranger" then
+		for i=-3,3 do
+			local p=floor+side*i*2+I.dir*math.abs(i)
+			ray(p+up*14-I.dir*8,p,.21)
+		end
+	else
+		local wall=class=="tanker"
+		for i=1,8 do
+			local a=math.pi*i/4
+			local r=V(math.sin(a),0,math.cos(a))
+			ray(floor+r*9,floor+r*(if wall then 8 else 3)+up*(if wall then 6 else 11),if wall then .5 else .19)
+		end
+		ring(floor,10,0)
+		if not wall then ring(floor+up*10,4,.15) end
+	end
+end
+
 function SkillFx.play(d: any): boolean
 	if type(d) ~= "table" or type(d.ability) ~= "string" or not ctx.root then
 		return false
@@ -4049,6 +4155,7 @@ function SkillFx.play(d: any): boolean
 				end
 			end
 			cinematic(I, list[1])
+			if d.surge and list[1] then finale(I,list[1],d.casterClass) end
 		end)
 	end
 	if ok and I.me then

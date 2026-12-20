@@ -518,6 +518,9 @@ function HunterLive.start(opts: any?)
 			pcall(AbilitySfx[call], ...)
 		end
 	end
+    local surgeLabel=make("TextLabel",{Name="Surge",Visible=false,Size=UDim2.fromOffset(286,26),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.61),BackgroundColor3=C.panel,BackgroundTransparency=.12,TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi},gui)
+    make("UICorner",{CornerRadius=UDim.new(0,8)},surgeLabel)
+    local surgeVersion=0
     local chainLabel=make("TextLabel",{Name="Chain",Visible=false,Size=UDim2.fromOffset(168,27),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.68),BackgroundColor3=C.panel,BackgroundTransparency=.16,TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi},gui)
     make("UICorner",{CornerRadius=UDim.new(0,7)},chainLabel)
     local sequence=0
@@ -996,6 +999,25 @@ function HunterLive.start(opts: any?)
 			step("hunter level", HunterLive.onProg, d.prog)
 		end
 		-- a move, a blow or a potion the server refused, and why
+		if d.walk==false or d.dungeon==false or d.surge then
+			surgeVersion+=1
+			surgeLabel.Visible=false
+			local t=d.surge
+			if t and HunterLive.walking then
+				local v=surgeVersion
+				surgeLabel.Visible=true
+				surgeLabel.TextColor3=if t.first then C.accentHi else Color3.fromRGB(255,211,134)
+				task.spawn(function()
+					local stop=os.clock()+(t.seconds or 2)
+					while v==surgeVersion and os.clock()<stop do
+						local left=math.ceil(stop-os.clock()).."s"
+						surgeLabel.Text=t.spent or (if t.name then "G bonus  •  "..t.name.."   "..left else t.first.." hit!  Hit with another skill or use T   "..left)
+						task.wait(.25)
+					end
+					if v==surgeVersion then surgeLabel.Visible=false end
+				end)
+			end
+		end
 		if type(d.denied) == "table" and type(d.denied.text) == "string" then
 			step("refusals", function(x: any)
 				toast(x.text, { level = "warning", key = "denied|" .. tostring(x.key) })
@@ -3359,6 +3381,7 @@ function HunterLive.start(opts: any?)
     local list=make("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,Position=UDim2.fromOffset(12,52),Size=UDim2.new(1,-24,1,-66),AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ZIndex=96},frame)
     make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,7)},list)
     local options=if res.city=="Jeju" then {
+     {"Beacon","Visit Bell Reef","Go to the far end of the wharf and turn onto the wooden bridge."},
      {"Village","Start by the sea","Find the tiled houses above the ferry."},
      {"Orchard","Find the orange trees","Look for a stone wall and ripe fruit."},
      {"Lava tube","Walk through a cave","Enter from the south. Look for glowing rock."},
@@ -3378,6 +3401,15 @@ function HunterLive.start(opts: any?)
      {"Market","Explore Market Street","Visit the lanterns and find the stalls."}
     }
     table.insert(options,{"Station","Travel somewhere new","Use the station prompt. Pick Jeju for a quiet island walk."})
+    local step=res.tide
+    if step then
+     if step.near and step.key=="Beacon" then
+      table.insert(options,1,{step.key,"Green, gold, gold",step.hint,"Green"})
+      table.insert(options,1,{step.key,"Gold, green, green",step.hint,"Gold"})
+     else
+      table.insert(options,1,{step.key,step.title,step.hint,if step.near then "read" else nil})
+     end
+    end
     for i,row in options do
      if not res.places[row[1]] then continue end
      local b=make("TextButton",{LayoutOrder=i,Text="",Size=UDim2.new(1,-8,0,90),BackgroundColor3=Color3.fromRGB(30,50,70),ZIndex=97},list)
@@ -3385,6 +3417,12 @@ function HunterLive.start(opts: any?)
      word(b,row[2].."   →",13,6,24,15,Color3.fromRGB(117,238,204))
      word(b,row[3],13,28,56,13,Color3.fromRGB(218,229,242))
      b.Activated:Connect(function()
+      if row[4] then
+       frame:Destroy()
+       local reply=call("hwPlaces",{tide=row[1],pattern=row[4]})
+       toast(reply and (reply.note or reply.error) or "Try again.")
+       return
+      end
       places,target=res.places,row[1]
       frame:Destroy()
      end)

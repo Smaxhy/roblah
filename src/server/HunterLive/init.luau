@@ -2734,7 +2734,8 @@ function HunterLive.install(S)
 		end
 		cool._last = now0
 		local set = traitSet(life, session)
-		local id = barOf(session, life, class)[slot]
+		local equipped=barOf(session,life,class)
+		local id=equipped[slot]
 		local ab = id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
@@ -2790,7 +2791,12 @@ function HunterLive.install(S)
 		local stat = (life.stats[CLASS_STAT[class] or "strength"] or 10) + (bl.stats[CLASS_STAT[class] or "strength"] or 0)
 		local base = RANK_DMG[prank] * weaponMult(life) * (1 + stat / 250) * dmgBuffOf(player) * (1 + learned * 0.04 + school * 0.06) * (1 + (bl.skill or 0))
 			* (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) else 1)
+		local castWalk=walking[player]
+		local castRoom=castWalk and castWalk.dungeon
+		local castDuel=Ar and Ar.of(player)
+		local castCharacter=player.Character
 		local function perform()
+			if not castWalk or walking[player]~=castWalk or castWalk.dungeon~=castRoom or player.Character~=castCharacter then return end
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local h = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -2803,9 +2809,34 @@ function HunterLive.install(S)
 			local pos = root.Position
 			local look = faceDir(root, aim, math.clamp(ab.range or ab.radius or 12, 8, 40), player)
 			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
+			local walk=walking[player]
+			local Surge=require(script.Surge) -- cached ModuleScript
+			local function valid()
+				return walking[player]==walk and walk.dungeon==castRoom and player.Character==ch and h.Health>0 and not (Ar and Ar.of(player))
+			end
+			local surge=if slot=="G" and valid() then Surge.step(walk,class,slot,now,false) else nil
+			local earned=false
+			local function earn()
+				if earned or not equipped.G or not valid() then return end
+				earned=true
+				local _,update=Surge.step(walk,class,slot,os.clock(),true)
+				if update then event:FireClient(player,{surge=update}) end
+			end
+			if slot=="T" then earn() end
+			if surge then
+				event:FireClient(player,{surge={spent=surge}})
+				if class=="healer" or class=="tanker" then
+					for _,p in playersIn(pos,26) do
+						if not walking[p.player] or walking[p.player].dungeon~=castRoom or (Ar and Ar.of(p.player)) then continue end
+						if class=="healer" then healPlayer(p,.09) else addGuard(p.player,.72,4) end
+					end
+				elseif class=="assassin" then
+					walk.dodges=math.min(walk.dodgeMax,walk.dodges+1)
+				end
+			end
 			local hits = 0
 			local msg: any = {
-				ability = ab.id, casterClass=class, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = slot, player = player.UserId, rank = prank,
+				surge=surge, ability = ab.id, casterClass=class, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = slot, player = player.UserId, rank = prank,
 				at = v3t(pos), dir = v3t(look), floor = math.floor(floorY * 100) / 100,
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
@@ -2830,7 +2861,19 @@ function HunterLive.install(S)
 				end
 				-- (a skill gets through an armored elite's plating)
 				m.armorOpen = true
+				if surge and not m.rival and amount>0 then
+					if class=="fighter" then amount*=1.14
+					elseif class=="mage" then amount*=1.1
+					elseif class=="ranger" then slowMonster(m,.68,3)
+					elseif class=="assassin" and behind(m,pos) then amount*=1.18 end
+				end
 				local hit = hurt(m, amount, life, nil, nil, ab.element)
+				if hit and not m.rival and amount>0 then earn() end
+				if hit and surge and class=="mage" and not m.rival and amount>0 then
+					if (m.exposedUntil or 0)<=now then
+						m.exposeMult,m.exposedUntil=1.08,now+4
+					end
+				end
 				m.armorOpen = nil
 				if hit then
 					hits += 1
@@ -2918,7 +2961,16 @@ function HunterLive.install(S)
 			if kind == "aoe" then
 				local center = centerOf()
 				msg.to = v3t(center)
+				if ab.id=="undertow_bell" and valid() then
+					for _,m in monstersIn(center,ab.radius) do
+						if not m.rival and not m.def.boss and m.model and m.model.PrimaryPart then
+							local delta=center-m.model.PrimaryPart.Position
+							m.model.PrimaryPart.AssemblyLinearVelocity=Vector3.new(delta.X*2,5,delta.Z*2)
+						end
+					end
+				end
 				local function resolve()
+					if ab.id=="undertow_bell" and (walking[player]~=walk or walk.dungeon~=castRoom or player.Character~=ch or h.Health<=0 or (Ar and Ar.of(player))~=castDuel) then return end
 					local list: { any }
 					if ab.arc then
 						list = {}
@@ -2937,7 +2989,11 @@ function HunterLive.install(S)
 					end
 					if ab.heal then
 						local healed = {}
+						local weakest,ratio=nil,1
 						for _, p in playersIn(center, ab.radius or 10) do
+							if ab.id=="lantern_fleet" and p.hum.Health/p.hum.MaxHealth<ratio then
+								weakest,ratio=p,p.hum.Health/p.hum.MaxHealth
+							end
 							healPlayer(p, ab.heal)
 							table.insert(healed, v3t(p.root.Position))
 						end
@@ -2945,6 +3001,7 @@ function HunterLive.install(S)
 							healNpc(r, ab.heal)
 							table.insert(healed, v3t(r.model.PrimaryPart.Position))
 						end
+						if weakest then healPlayer(weakest,.16) end
 						msg.healed = healed
 					end
 					if ab.element == "holy" then
@@ -2958,9 +3015,28 @@ function HunterLive.install(S)
 				end
 			elseif kind == "beam" then
 				local list = along(pos, look, ab.range, ab.width or 4)
+				if ab.id=="gull_wing" then
+					local seen={}
+					for _,m in list do seen[m]=true end
+					for s=-1,1,2 do
+						local wing=CFrame.Angles(0,s*.23,0):VectorToWorldSpace(look)
+						for _,m in along(pos,wing,ab.range,ab.width) do
+							if not seen[m] then table.insert(list,m) seen[m]=true end
+						end
+					end
+				end
 				msg.to = v3t(pos + look * ab.range)
 				msg.targets = points(list)
 				for _, m in list do
+					if ab.id=="breakers_edge" then
+						local mp=monsterPos(m)
+						local distance=mp and (mp-pos).Magnitude
+						if distance and distance>=18 and distance<=32 then
+							stunMonster(m,.75)
+							apply(m,dmg*1.38,pos)
+							continue
+						end
+					end
 					apply(m, dmg, pos)
 				end
 			elseif kind == "projectile" then
@@ -3032,6 +3108,7 @@ function HunterLive.install(S)
 				local mp = m and monsterPos(m)
 				msg.to = v3t(mp or (pos + look * 5))
 				msg.hits = ab.hits
+				if ab.id=="last_passenger" and mp and #monstersIn(mp,15)==1 then dmg*=1.34 end
 				if m then
 					if ab.delay then
 						task.delay(ab.delay, function()
@@ -3203,6 +3280,13 @@ function HunterLive.install(S)
 				msg.allies = spots
 			elseif kind == "heal" or kind == "shield" then
 				local list = if kind == "heal" then playersIn(pos, ab.radius) else allies()
+				if ab.id=="harbour_oath" then
+					for _,p in list do
+						for _,m in monstersIn(p.root.Position,12) do
+							if not m.rival then provoked[m]={player=player,untilT=now+4} end
+						end
+					end
+				end
 				local spots = {}
 				for _, p in list do
 					if ab.heal and not (kind == "heal" and ab.duration and not ab.guard) then
@@ -4260,13 +4344,28 @@ function HunterLive.install(S)
     return {ok=false,error="Stand inside a City Line stop."}
    end
   end
-  function handlers.hwPlaces(player)
+  function handlers.hwPlaces(player,session,payload)
   if not walking[player] or walking[player].dungeon then return {ok=false,error="Return to the city to view its map."} end
   local root=player.Character and player.Character.PrimaryPart
   local city=root and Map.destination(root.Position)
-  if city then return {ok=true,city=city.name,places=city.places} end
+  local life=lifeOf(session)
+  local Tide=require(script.Tide)
+  local step=life and root and Tide.view(life,city,root.Position)
+  if type(payload)=="table" and payload.tide then
+    local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if not life or not life.alive or not hum or hum.Health<=0 or life.pending or life.battle or life.run or life.duel or (Ar and Ar.of(player)) then
+        return {ok=false,error="Finish your activity first."}
+    end
+    local note,err=Tide.act(life,step,payload.tide,payload.pattern)
+    if not note then return {ok=false,error=err} end
+    local report=sim.newReport()
+    sim:push(life,report,{kind="log",text=note})
+    S.pushTo(player,S.lifeResponse(session,report))
+    return {ok=true,note=note}
+  end
+  if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
-  return {ok=true,places={Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  return {ok=true,tide=step,places={Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
  end
  function handlers.hwLive(_player)
 		local list = {}

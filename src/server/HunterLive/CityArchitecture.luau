@@ -223,6 +223,19 @@ function City.quarter(parent,origin,style,accent)
             end
         end
     end
+    -- A station clock on the east pavilion points to the ferry bell.
+    if s==1 then
+        local _,ring=kit(parent,origin)
+        b("Clock stem",120,27,z,1.45,12,1.45,trim)
+        ring("Tide clock",120,33,z,6,16,.78,brass,M.Metal,true)
+        for i=1,12 do
+            local a=pi*i/6
+            b("Hour",120+4.9*math.sin(a),33+4.9*math.cos(a),z,.42,1,.7,if i%3==0 then accent else ivory,M.Neon,A(0,0,-a))
+        end
+        b("Minute",120,35,z,.36,4,1,accent,M.Neon)
+        b("Hour hand",121.4,33,z,3,.52,1,ivory,M.Metal)
+        b("Hub",120,33,z,1.45,1.45,1.45,brass,M.Metal).Shape=Enum.PartType.Ball
+    end
     solid("Overlook",s*120,10.05,z,24,1.1,17,trim,M.Metal)
     for e=-1,1,2 do
         solid("Balustrade",s*120,12.1,z+e*8.1,24,3,.34,glass,M.Glass).Transparency=.44

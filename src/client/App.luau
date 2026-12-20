@@ -3355,7 +3355,7 @@ function App.start()
         end)
         row("Keep this timeline","Continue living without Gates. You can return here later.",function() end)
     elseif ready then
-        row("Enter city","Use the street stop to reach the market forge or your home.",function() call("hwWalk",{on=true}) end)
+        row("Enter city","Tap START HERE to follow the missing ferry story or explore on your own.",function() call("hwWalk",{on=true}) end)
         do
             row("Public raid","Costs 1 action. Choose Go In on the raid card. Special gates appear by chance.",function()
                 local res=call("publicRaid",{})
@@ -3364,12 +3364,14 @@ function App.start()
         end
     else
         if life.age < 12 then
+            local nextBeat=if life.age<3 then "Age 3 • Find a boat in your lunchbox." elseif life.age<5 then "Age 5 • Look for a message from Iseul." elseif life.age<9 then "Age 9 • Find out where the boat came from." else "Age 12 • Take your Hunter exam."
+            row(if life.pending then "Make your choice" else "Play one year",nextBeat.." Your choices change later events.",actions.ageUp)
             row("Skip to 12  •  Hunter exam","Skip childhood events and rewards. You still take the exam.",function()
                 local res = call("skipChildhood",{})
                 if res and res.ok then applyResponse(res) end
             end)
         end
-        row("Return to your timeline","Age up to 12, finish the exam and collect your licence to unlock raids and the city.",function() end)
+        if life.age>=12 then row("Return to your timeline","Finish the exam and collect your licence to unlock raids and the city.",function() end) end
     end
 
     -- (the owner: "put the gears UI in the hunter hub area instead of the current inventory

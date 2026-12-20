@@ -148,6 +148,7 @@ function Jeju.build(origin,sign)
 	piece("Wharf",dock+V(0,-1.1,84),V(26,3,175),timber,M.WoodPlanks,true)
 	for _,s in {-1,1} do
 		for i=0,9 do
+			if s==-1 and i==8 then continue end -- bridge entrance
 			piece("Pile",dock+V(12*s,-3,i*18),V(1.5,13,1.5),basalt,M.Wood,true)
 		end
 		for _,z in {-6,6} do
@@ -281,9 +282,59 @@ function Jeju.build(origin,sign)
         piece("Lip",p+V(0,h-.25,6),V(2.7,1.4,7),jade,M.Glass,false)
         piece("Foam",p+V(0,.8, -4),V(5,2+i%3,6),white,M.SmoothPlastic,false).Shape=Enum.PartType.Ball
     end
+    -- A bridge from the existing wharf. The tops match the wharf's .4 offset.
+    into=group("Bell Reef")
+    local bell=dock+V(-143,.4,144)
+    piece("Breakwater",dock+V(-58,-.42,144),V(118,1.64,13),timber,M.WoodPlanks,true)
+    for j=1,9 do
+        local at=dock+V(-12*j,.4,144)
+        piece("Deck seam",at,V(.32,.08,13),tile,M.Metal)
+        for s=-1,1,2 do
+            local pile=at+V(0,0,s*6.25)
+            piece("Mooring",pile+V(0,-4,0),V(.9,14,.9),timber,M.Wood,true)
+            piece("Cable",pile+V(0,2,0),V(12,.32,.32),sand,M.Fabric,true)
+            if j%2==0 then disc("Amber",pile+V(0,3,0),1.2,.74,gold,M.Neon) end
+        end
+    end
+    disc("Sea wall",bell-V(0,8,0),79,15,basalt,M.Basalt,true)
+    disc("Bell court",bell-V(0,.5,0),77,1,sand,M.Pavement,true)
+    for j=1,22 do
+        local a=2*pi*j/22
+        local r=V(math.cos(a),0,math.sin(a))
+        if j>1 and j<21 then
+            local h=6+(j*7)%10
+            disc("Sea stack",bell+r*42+V(0,-10,0),12+j%4,h,slate,M.Rock,true)
+            disc("Surf",bell+r*46+V(0,-7.6,0),14+j%4,.2,white,M.SmoothPlastic)
+        end
+        piece("Compass",bell+r*15,V(if j%2==0 then 5 else 2,.1,1),tile,M.Slate,false,A(0,-a,0))
+    end
+    local tower=bell+V(-21,0,0)
+    for j=0,5 do
+        disc("Lighthouse",tower+V(0,5+10*j,0),26-j*2,10,if j%2==0 then white else C(176,61,45),M.Brick,true)
+        disc("Iron band",tower+V(0,10+10*j,0),26.4-j*2,.55,tile,M.Metal)
+    end
+    disc("Gallery",tower+V(0,61,0),24,2,tile,M.Metal,true)
+    disc("Fresnel",tower+V(0,67,0),10,10,gold,M.Neon)
+    for j=1,10 do
+        local a=j*pi/5
+        local r=V(math.cos(a),0,math.sin(a))
+        piece("Frame",tower+r*7+V(0,67,0),V(.55,11,.55),tile,M.Metal)
+        for k=0,2 do
+            local p=tower+r*(13-k*2)+V(0,6+20*k,0)
+            piece("Port",p,V(.42,4,1.8),if j%3==0 then gold else tile,M.Glass,false,A(0,-a,0))
+        end
+    end
+    for j=0,4 do disc("Copper roof",tower+V(0,73+2*j,0),22-j*4,2,jade:Lerp(tile,.55),M.Metal) end
+    for s=-1,1,2 do
+        piece("Bell post",bell+V(0,8,s*6),V(1,16,1),timber,M.Wood,true)
+        piece("Pull",bell+V(1,8,s*3),V(.4,11,.4),if s==1 then gold else jade,M.Fabric)
+    end
+    piece("Bell beam",bell+V(0,15,0),V(2,2,17),timber,M.Wood)
+    for j=0,5 do disc("Bronze bell",bell+V(0,13.5-j,0),3+.15*j*j,1.1,gold,M.Metal) end
+    disc("Clapper",bell+V(0,7.5,0),1.7,1.7,tile,M.Metal)
     local city={id="Jeju",name="Jeju",center=origin,size=V(1400,540,1400),tagline="Black sand, mandarin orchards and the mountain lake",
 		color=jade,order=29,course={},places={
-			Station=origin+dock+V(0,3.8,0),
+			Beacon=origin+bell+V(0,3,0),Station=origin+dock+V(0,3.8,0),
 			Village=origin+point(47,431),Falls=origin+falls,
 			Orchard=origin+point(230,260),
 			["Lava tube"]=origin+point(caveX(135),135),

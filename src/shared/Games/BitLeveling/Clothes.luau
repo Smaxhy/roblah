@@ -39,6 +39,9 @@ local PALETTE = {
 
 Clothes.TOPS = {
 	{ id = "tee", name = "T-shirt", wear = {} },
+	{ id = "tidekeeper", name = "Beacon Keeper", wear = { shirt=DARK, longcoat=1, cuffs={244,181,74}, collar=.72, buttons={241,202,122}, scarf={43,186,171} } },
+	{ id = "regatta", name = "Regatta Jacket", wear = { shirt=LIGHT, jacket=1, lapels=.63, cuffs=LIGHT, scarf={203,69,54} } },
+	{ id = "glassdiver", name = "Reef Diver", wear = { vest=.64, collar=.54, cuffs={93,221,201}, belt=DARK } },
 	{ id = "hoodie", name = "Hoodie", wear = { collar = 0.8 } },
 	{ id = "track", name = "Track Top", wear = { collar = 1.3, cuffs = 1.3 } },
 	{ id = "jacket", name = "Jacket", wear = { shirt = LIGHT, jacket = 1, lapels = 0.8 } },
@@ -52,6 +55,7 @@ Clothes.TOPS = {
 
 Clothes.BOTTOMS = {
 	{ id = "trousers", name = "Trousers", wear = {} },
+	{ id="deckhand", name="Deckhand", wear={ stripe={247,192,99}, belt=DARK, kneepads=.75 } },
 	{ id = "belted", name = "Belt", wear = { belt = { 44, 36, 32 } } },
 	{ id = "track", name = "Track Pants", wear = { stripe = { 236, 236, 236 } } },
 	{ id = "kneepads", name = "Knee Pads", wear = { kneepads = 0.65 } },

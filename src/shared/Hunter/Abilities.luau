@@ -230,6 +230,25 @@ local function add(base: any, rows: { any })
 end
 
 -- ── SIGNATURE MOVES: each class's own (and the first moves of each school), hand-drawn ──
+add({class="fighter",group="fighter"}, {
+	{"breakers_edge","Breaker's Edge","G",5,"wave","Cut a line. Catch foes 18 to 32 studs away for a bigger hit and a stun.",{element="water",range=56,width=6}},
+})
+add({class="mage",group="mage"}, {
+	{"undertow_bell","Undertow Bell","G",5,"meteor","Drag monsters to the bell. One second later, lightning strikes the circle.",{element="lightning",range=76,radius=19,delay=1,power=.94}},
+})
+add({class="assassin",group="assassin"}, {
+	{"last_passenger","Last Passenger","G",5,"strike","Strike one foe. Isolate it from its allies by 15 studs to hit harder.",{element="void",range=19,hits=1,power=.88}},
+})
+add({class="ranger",group="ranger"}, {
+	{"gull_wing","Gull Wing","G",5,"lance","Loose three piercing arrows in a fan. Each foe takes only one hit.",{element="wind",range=98,width=5,power=.83}},
+})
+add({class="tanker",group="tanker"}, {
+	{"harbour_oath","Harbour Oath","G",5,"dome","Shield nearby allies for six seconds. Provoke monsters near each ally.",{element="earth",radius=23,duration=6,guardMul=.84}},
+})
+add({class="healer",group="healer"}, {
+	{"lantern_fleet","Lantern Fleet","G",5,"nova","Heal the group and damage nearby monsters. The most injured ally gets an extra heal.",{element="holy",radius=22,heals=true,healMul=.4,power=.65}},
+})
+
 add({ class = "fighter", group = "fighter", sig = true }, {
 	{ "cleave", "Cleave", "Q", 1, "slash", "A wide cut through everything in front of you.", { element = "physical", range = 13, arc = 0.1 } },
 	{ "rising_cut", "Rising Cut", "Q", 2, "slash", "An upward cut that throws them off their feet.", { element = "physical", unlock = "sk_rising_cut", range = 12, arc = 0.35, launch = true, power = 1.1 } },

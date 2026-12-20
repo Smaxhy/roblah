@@ -810,6 +810,41 @@ end
 -- pending can also be an expedition stage: pending.band = { label, color } replaces the
 -- tone band, pending.step labels the right side, pending.note adds a line under the
 -- text, and pending.readOnly (a crewmate, not the captain) turns taps into onSuggest(index).
+-- Paper cutout of Bell Reef. All positions are relative to the event card.
+local function bellReef(banner,id)
+	local rgb=Color3.fromRGB
+	local dawn=id=="tide_home"
+	local glow=if dawn then rgb(255,220,155) else rgb(127,242,224)
+	local night=rgb(17,35,59)
+	local foam=rgb(220,244,232)
+	local function shape(x,y,w,h,col,z,angle,round)
+		local f=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),Rotation=angle or 0,BorderSizePixel=0,BackgroundColor3=col,ZIndex=z,Parent=banner})
+		if round then new("UICorner",{CornerRadius=UDim.new(1,0),Parent=f}) end
+		return f
+	end
+	local sky=shape(.5,.5,1,1,night,2)
+	new("UIGradient",{Color=ColorSequence.new(if dawn then rgb(244,128,100) else rgb(23,38,86),if dawn then rgb(255,225,155) else rgb(57,163,174)),Rotation=90,Parent=sky})
+	local moon=shape(.24,.36,.15,.42,glow,3,0,true)
+	new("UIAspectRatioConstraint",{AspectRatio=1,Parent=moon})
+	for j=1,16 do shape((.13*j)%1,.08+.032*(j*7%13),.005,.014,foam,3) end
+	shape(.5,.86,1,.37,rgb(17,73,100),4)
+	shape(.81,.69,.37,.19,night,5,-5,true)
+	shape(.78,.43,.061,.45,foam,5)
+	shape(.78,.44,.062,.12,rgb(194,62,52),6)
+	shape(.78,.2,.097,.04,night,6)
+	shape(.78,.13,.059,.105,glow,6)
+	shape(.78,.072,.088,.035,night,6)
+	shape(.6,.16,.31,.059,glow,5,-3).BackgroundTransparency=.52
+	for j=1,13 do shape((.19*j)%1,.72+.02*(j*5%13),.035+j%3*.022,.012,if j%3==1 then glow else rgb(56,144,168),6) end
+	local x=if id=="tide_tin" then .21 elseif dawn then .65 else .43
+	shape(x,.73,.135,.054,foam,7)
+	shape(x,.57,.006,.29,night,7)
+	for j=1,7 do
+		shape(x+.005*j,.41+j*.037,.01*j,.04,glow,7)
+		shape(x-.004*j,.49+j*.029,.008*j,.03,foam,7)
+	end
+end
+
 function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local scrim = Kit.scrim(layer, 1)
 	Kit.tween(scrim, 0.25, { BackgroundTransparency = 0.3 })
@@ -1049,7 +1084,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local sceneBanner: any = nil
 	local layerWide = (layer :: any).AbsoluteSize.X
 	local narrowCard = layerWide > 0 and layerWide < 470
-	if art and pending.art then
+	local tide=string.sub(pending.id or "",1,5)=="tide_"
+	if tide or (art and pending.art) then
 		local banner = new("Frame", {
 			Name = "Scene",
 			BackgroundColor3 = if dark then C.shade else C.ink,
@@ -1066,6 +1102,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		local ok = pcall(function()
 			-- (the card itself goes along: a scene kit reads its hour and season from its words)
+			if tide then bellReef(banner,pending.id) return end
 			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text } })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then

@@ -184,4 +184,56 @@ add(A.arc({
 	},
 }))
 
+-- The bell can also be found in the world by lives that skipped childhood.
+do
+	local function choice(label,stat,flag,log,nextId,gap,cost)
+		local result:any={[stat]=1,setFlags={flag},log=log}
+		if cost then result.sanity=cost end
+		if nextId then result.schedule={event="tide_"..nextId,inYears=gap} end
+		return {label=label,result=result}
+	end
+	local function card(key,title,text,choices)
+		local opening=key=="tin"
+		table.insert(out,{id="tide_"..key,title=title,text=text,choices=choices,
+			weight=if opening then 1 else 0,once=true,takesSlot=true,always=opening,
+			when=if opening then {minAge=3,maxAge=3} else {},tags={"tide"}})
+	end
+	card("tin","The ocean in a lunchbox",
+		"Your lunchbox rings. Inside, a tiny boat sails across your soup. A girl on deck waves both arms. 'Quick! I can only hear you while the soup is hot!'",
+		{
+			choice("Tap a tune on the lid  •  Learn a code","intelligence","tideCode","Two taps. A pause. One more. She tapped back so hard you felt it in your teeth.","radio",2),
+			choice("Fold a paper rescue boat  •  Make a friend","charisma","tideCrew","You gave her a boat made from your drawing. She sent back a wet paper hat signed 'Captain Iseul'.","paper",2),
+		})
+	card("radio","A voice in the pipes",
+		"Every tap in the house plays your old tune. Iseul whispers, 'My lighthouse went out. Can you keep tapping till I reach shore?' You have school in the morning.",
+		{
+			choice("Stay up to guide her  •  Lose some calm","willpower","tideWatch","You fell asleep at breakfast. In your cup lay a warm brass key.", "key",4,-2),
+			choice("Build a tapping clock  •  Risk a wrong turn","intelligence","tideClock","The clock skipped a beat. Iseul landed on a reef and found a second lighthouse.","reef",4),
+		})
+	card("paper","The paper fleet",
+		"Your paper boat comes back through a puddle. Six tiny passengers sit inside. Iseul is still out at sea. Your last sheet of paper is a prize drawing.",
+		{
+			choice("Fold the drawing  •  Lose some calm","willpower","tideFleet","Your prize dragon sailed away. It came back carrying Iseul and a brass key.","key",4,-2),
+			choice("Ask the class for scraps  •  Share the secret","charisma","tideClass","Your whole class launched a fleet. One boat got stuck on a reef beside a second lighthouse.","reef",4),
+		})
+	card("key","The key with no teeth",
+		"The brass key fits a hole in your lunchbox. A light shines on the ceiling. It shows a tower off Jeju and a bell with two ropes. Which rope will you pull?",
+		{
+			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded far away. Open START HERE in the city and follow the missing ferry."),
+			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here.' The voice was yours. Open START HERE in the city and follow the missing ferry."),
+		})
+	card("reef","Two towers, one shadow",
+		"Iseul sends a picture of the reef. One tower is real. One is a reflection. In the reflection you are the captain. Your ship is sinking.",
+		{
+			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope. Follow the missing ferry in START HERE to meet the other captain."),
+			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass. Follow the missing ferry in START HERE to find its twin."),
+		})
+	card("home","One last crossing",
+		"The morning after you rang the Jeju bell, your old lunchbox opens. Iseul steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",
+		{
+			choice("Take the night shift  •  Lose some calm","willpower","tideCaptain","At midnight you heard a spoon on a lid. A little kid needed directions. You knew the tune.",nil,nil,-2),
+			choice("Start a ferry school  •  Teach the tune","charisma","tideSchool","The first lesson was how to fold a boat. The second was how to listen when someone taps back."),
+		})
+end
+
 return out

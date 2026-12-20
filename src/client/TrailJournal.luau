@@ -2,10 +2,11 @@
 -- Checkpoints are guidance only. Server combat, travel and rewards are unchanged.
 local T={}
 T.cities={Busan="Tide Hall",Tokyo="Night Market",Taipei="Orchid House",Reykjavik="North Lights",Singapore="Sky Gallery",Dubai="Sun Court",["New York"]="Central Exchange"}
-T.island={"Village","Orchard","Lava tube","Falls","Crater","Lookout"}
+T.island={"Beacon","Village","Orchard","Lava tube","Falls","Crater","Lookout"}
 T.found={}
 local V=Vector3.new
 local nodes={
+    Wharf=V(0,0,592),Beacon=V(-143,0,592),
     Station=V(0,4,448),Village=V(47,0,431),Lane=V(0,0,430),Cross=V(0,0,320),
     West=V(-312,0,282),Mouth=V(-389,0,260),["Lava tube"]=V(-362,0,135),
     Bend=V(-376,0,5),North=V(-383,0,-161),Coast=V(-278,0,-420),Falls=V(-168,0,-480),
@@ -14,6 +15,7 @@ local nodes={
     Bridge=V(448,0,180),Ramp=V(448,0,-9),Lookout=V(448,0,-64),
 }
 local paths={
+    {"Station","Wharf","Beacon"},
     {"Station","Lane","Village"},{"Lane","Cross","West","Mouth","Lava tube","Bend","North","Coast","Falls"},
     {"Cross","Trail","Rim","Crater"},{"Cross","East","Orchard","Fork","Bridge","Ramp","Lookout"},
     {"Trail","Fork"},
