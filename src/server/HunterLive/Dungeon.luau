@@ -968,7 +968,8 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		m.dungeon = inst.id
+		if inst.kind~="practice" and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank) end
+        m.dungeon = inst.id
         m.doubleRaid=inst.kind=="double"
         m.home = at
 		m.leash = { center = room.layout.center, size = room.layout.size }

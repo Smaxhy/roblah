@@ -525,7 +525,7 @@ function Forge.upgrade(life: any, gearId: any): (string?, string?)
 	return commit(life, gearId, Weapons.gearId(base :: string, (stars :: number) + 1, shiny, list), cost)
 end
 -- an enchant at level I in a free slot. key: "keen", "infuse_fire", "bane_beasts"
-function Forge.addEnchant(life: any, gearId: any, key: any): (string?, string?)
+function Forge.addEnchant(life: any, gearId: any, key: any, replaceId: any?): (string?, string?)
 	local base, stars, shiny, list, why = owned(life, gearId)
 	if not base then
 		return nil, why
@@ -538,7 +538,18 @@ function Forge.addEnchant(life: any, gearId: any, key: any): (string?, string?)
 	if not Enchants.valid(e) then
 		return nil, "That isn't an enchant."
 	end
-	for _, have in list :: { any } do
+	if replaceId~=nil then
+        local keep={}
+        for _,old in list :: { any } do
+            if old.id==replaceId then
+                if Enchants.key(old)==key then return nil,"Choose a different enchant." end
+                e.lv=old.lv
+            else table.insert(keep,old) end
+        end
+        if #keep==#(list :: { any }) then return nil,"That enchant is no longer on this weapon." end
+        list=keep
+    end
+    for _, have in list :: { any } do
 		if have.id == e.id then
 			return nil, "It already has " .. Enchants.byId[e.id].name .. ". Raise it, or take it off first."
 		end
@@ -872,7 +883,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 			v.forgeBuff = { id = nextBuff.id, name = nextBuff.name, text = nextBuff.text, kind = nextBuff.kind }
 		end
 	end
-	if #(list :: { any }) < stats.slots then
+	if stats.slots > 0 then
 		v.add = Forge.discounted(life, Forge.enchantCost(g, 1))
 		v.addOk, v.addWhy = Forge.afford(life, v.add)
 	end

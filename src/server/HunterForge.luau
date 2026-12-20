@@ -270,7 +270,7 @@ function HunterForge.install(S)
 		local gear = type(payload) == "table" and payload.gear
 		local key = type(payload) == "table" and payload.key
 		return step(player, session, function(life)
-			return Forge.addEnchant(life, gear, key)
+			return Forge.addEnchant(life, gear, key, type(payload)=="table" and payload.replaceId or nil)
 		end, function(new)
 			return "Enchanted: " .. nameOf(new) .. "."
 		end)

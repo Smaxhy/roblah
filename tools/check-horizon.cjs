@@ -149,6 +149,33 @@ ${piece('local function clearEye','Cinematics.clearEye =')}
 ${piece('local MOVES =','-- round a centre')}
 ${piece('local Plan = {}','-- the whole plan sped')}
 ${piece('local function bossLook','DIRECT.bossIntro =')}
+local DIRECT={}
+local function lerp(a,b,t)return a+(b-a)*t end
+${piece('function MOVES.whip','function MOVES.hold')}
+${piece('DIRECT.crownRise=','DIRECT.eventStart =')}
+local book=(function()
+${read('src/shared/Hunter/BossBook.luau')}
+end)()
+local count=0
+for key,entry in book do
+    if not (key:match("^ws_echo_") or key:match("^ws_tide_") or key:match("^ws_thorn_") or key:match("^ws_stone_")) then continue end
+    local cam={cam=frame(0,8,0),camAhead=Z*20,camFov=70,root=true,alive=true,me=Z*2}
+    local data={rank=6,at=Z*35,extent=v(20,30,20),center=v(0,15,35),siegeBoss=true,score={form=1,sign=1,hue=.67,variant=.3,arc=.4,script=entry[1]}}
+    for _,kind in {"worldBoss","crownRise"} do
+        local p=newPlan(kind)
+        DIRECT[kind](data,cam,p)
+        assert(#p.shots==3 and #p.cues>=2)
+        for _,shot in p.shots do
+            for _,t in {0,.5,1} do
+                local eye,target=shot.move(t)
+                assert(eye.X==eye.X and (eye-target).Magnitude>1)
+            end
+        end
+    end
+    count+=1
+end
+assert(count==24)
+print("Crown skyline and 24 boss reveals passed")
 for _,mid in {true,false} do
     local cam={cam=frame(0,8,0),camAhead=Z*20,camFov=70,root=true,alive=true,me=Z*2}
     local data={rank=6,at=Z*205,extent=v(11,18,11),center=v(0,9,205),score={form=1,sign=1,hue=.67,variant=.3,arc=.4,script="ABC"}}

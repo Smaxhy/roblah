@@ -689,7 +689,7 @@ function Map.collapseNear(at,seconds)
         b.repairing=nil
     end
     task.delay(seconds,repair)
-    return true
+    return true,b
 end
 
 -- ── the street furniture ──────────────────────────────────────────────────────

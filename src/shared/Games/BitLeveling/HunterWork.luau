@@ -374,11 +374,11 @@ W.INVASION = {
 	guildSquad = 3,
 	evacuate = 4, -- civilians to lead out at each front
 	generals = {
-		{ name = "The Tide Marshal", family = "naga", line = "The first Crown's general" },
-		{ name = "The Stone Warden", family = "golems", line = "The second Crown's general" },
-		{ name = "The Thorn Herald", family = "plants", line = "The third Crown's general" },
+		{ name = "Ismaer, the Drowned Queen", key="tide", kind="naga_tidecaller", family = "naga", line = "Run through the gaps between the waves." },
+		{ name = "Dolgrim, the Stone King", key="stone", kind="dwarf_deepking", family = "golems", line = "Step sideways off the fault lines." },
+		{ name = "Ysolde, the Thorn Mother", key="thorn", kind="elder_treant", family = "plants", line = "Spread apart before the roots erupt." },
 	},
-	general = { hp = 10, perHunter = 0.5, dmg = 1.45, scale = 1.9 },
+	general = { hp = 13, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
 	points = { wave = 2, general = 6, evac = 1.5, held = 3 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 8, rankUp = 1, money = 4, title = "Crownbreaker" },
@@ -387,9 +387,9 @@ W.INVASION = {
 	},
 	reward = { xp = { 550, 780, 1100, 1550, 2200, 3100 }, money = 4.5, shards = 16 },
 	news = {
-		warn = "A herald of the Old Crowns stands in the plaza. Three fronts will open across the city. Get people to the shelters.",
+		warn = "Channel 30 has been hijacked. Open Defend City and choose a district. Save two to reach the plaza.",
 		start = "The Old Crowns' army is in the streets. Hunters and guilds are holding three districts.",
-		won = "The Old Crowns' generals have fallen. The city held.",
+		won = "The Borrowed Voice fell. Seoul held.",
 		lost = "The Old Crowns' army pulled back by itself. Some districts were lost for now.",
 	},
 }

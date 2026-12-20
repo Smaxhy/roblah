@@ -1,0 +1,186 @@
+-- Local skyline and combat effects. Gameplay and building state belong to the server.
+local Tween=game:GetService("TweenService")
+local Debris=game:GetService("Debris")
+local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
+local palette={tide=Color3.fromRGB(72,221,255),stone=Color3.fromRGB(255,156,61),thorn=Color3.fromRGB(147,255,118),echo=Color3.fromRGB(213,130,255)}
+local gold=Color3.fromRGB(255,209,111)
+local function part(parent,cf,size,tint,alpha,mat)
+    local p=Instance.new("Part")
+    p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
+    p.Size=size p.CFrame=cf p.Color=tint p.Transparency=alpha or 0 p.Material=mat or Enum.Material.Neon
+    p.Parent=parent
+    return p
+end
+local function move(p,duration,props,style)
+    Tween:Create(p,TweenInfo.new(duration,style or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props):Play()
+    Debris:AddItem(p,duration+.05)
+end
+local function crown(root,row)
+    local folder=Instance.new("Folder")
+    folder.Name="Crown_"..row.key folder.Parent=root
+    local base=CF(V(unpack(row.at))+V(0,54,0))
+    local tint=palette[row.key]
+    local disk=part(folder,base*A(0,0,math.pi/2),V(.55,38,38),Color3.fromRGB(18,9,37),.12,Enum.Material.SmoothPlastic)
+    disk.Shape=Enum.PartType.Cylinder
+    local rim=part(folder,disk.CFrame,V(.35,40,40),tint,.2)
+    rim.Shape=Enum.PartType.Cylinder
+    Tween:Create(rim,TweenInfo.new(1.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Size=V(.4,46,46),Transparency=.8}):Play()
+    for i=1,12 do
+        local cf=base*A(0,i*math.pi/6,0)*CF(0,0,13)
+        part(folder,cf*CF(0,2,0),V(7.2,3,1),tint,.12)
+        local shard=part(folder,cf*CF(0,6,0)*A(.18,0,math.pi/4),V(4,4,1),if i%2==0 then gold else tint,.18)
+        Tween:Create(shard,TweenInfo.new(1.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{CFrame=shard.CFrame+V(0,if i%2==0 then 4 else 1,0)}):Play()
+    end
+    return folder
+end
+local function effects(root,d,sound)
+    local at=d.star or V(unpack(d.fall or d.impact.at))
+    local tint=palette[d.key] or gold
+    if d.fall then
+        local w,h,z=unpack(d.size)
+        for i=1,7 do
+            local cf=CF(at+V(0,(i-.5)*h/7,0))
+            local slab=part(root,cf,V(w,h/7,z),Color3.fromRGB(66+i*3,76+i*3,95+i*3),0,Enum.Material.Concrete)
+            local dest=CF(at+V(i*.7,1+i*.3,0))*A(.045*i,0,-.071*i)
+            local strip=part(root,cf,V(w+.2,.6,z+.2),tint,.23)
+            local t=.48+i*.12
+            move(slab,t,{CFrame=dest,Transparency=.88},Enum.EasingStyle.Exponential)
+            move(strip,t,{CFrame=dest,Transparency=1})
+        end
+        for i=1,10 do
+            local dust=part(root,CF(at+V(math.sin(i*4)*w*.4,2,math.cos(i*4)*z*.4)),V(3,3,3),Color3.fromRGB(144,135,129),.43,Enum.Material.SmoothPlastic)
+            dust.Shape=Enum.PartType.Ball
+            move(dust,1.65,{Size=V(24,17,24),CFrame=dust.CFrame+V(0,6,0),Transparency=1})
+        end
+        sound("gate.break",at,.85,.66)
+        return
+    end
+    local o=d.impact
+    local n=if d.star then 5 elseif o.shape=="line" then 12 else 18
+    for i=1,n do
+        local a=2*math.pi*i/n
+        local cf=CF(at)*A(0,a,0)
+        local size=V(1,9,1)
+        if d.star then
+            cf=cf*CF(0,0,2.5)*A(.8,0,0)
+            size=V(.38,12,.38)
+        elseif o.shape=="line" then
+            local dir=V(unpack(o.dir))
+            cf=CF.lookAt(at,at+dir)*CF(0,1,-o.length*(i-.5)/n)*A(.25,0,i*.11)
+            size=V(5,9+i%4,4)
+        elseif d.key=="thorn" then
+            cf=cf*CF(0,0,o.radius*(if i%2==0 then .45 else .84))*A(-.45,0,.2)
+            size=V(.9,13,.9)
+        else
+            local r=((o.inner or 0)+o.radius)/2
+            if o.inner==nil then r=o.radius*.9 end
+            cf=cf*CF(0,2,r)*A(-.26,0,0)
+            size=V(r*.36,7,1.4)
+        end
+        local p=part(root,cf,size,tint,.17)
+        move(p,if d.star then .32 else .56,{CFrame=cf+V(0,6,0),Transparency=1,Size=size*1.2})
+    end
+    sound(if d.star then "bell.ring" else "gate.break",at,.4,if d.star then 1.4 else 1)
+end
+local F={}
+local panel,header,brief,chip
+local buttons,skies={},{}
+local state,locked,stamp=nil,false,0
+function F.clear()
+    stamp+=1
+    for k,v in skies do v:Destroy() skies[k]=nil end
+    if panel then panel.Visible=false chip.Visible=false end
+    state=nil
+end
+function F.on(gui,root,call,toast,sound,d)
+    if d.message then toast(d.message) return end
+    if d.star or d.fall or d.impact then effects(root,d,sound) return end
+    if d.closed then F.clear() return end
+    if not panel then
+        local function ui(kind,parent,x,y,w,h,text)
+            local o=Instance.new(kind)
+            o.Size=UDim2.fromOffset(w,h) o.Position=UDim2.fromOffset(x,y)
+            o.BackgroundColor3=Color3.fromRGB(21,25,41) o.BorderSizePixel=0 o.ZIndex=56
+            if text then
+                o.Text=text o.TextColor3=gold o.Font=Enum.Font.GothamBold o.TextSize=14 o.TextWrapped=true
+                if kind=="TextLabel" then o.BackgroundTransparency=1 end
+            end
+            Instance.new("UICorner",o).CornerRadius=UDim.new(0,10)
+            o.Parent=parent
+            return o
+        end
+        chip=ui("TextButton",gui,0,0,180,36,"DEFEND CITY")
+        chip.Visible=false chip.AnchorPoint=Vector2.new(.5,0) chip.Position=UDim2.new(.5,0,0,47)
+        chip.Activated:Connect(function() panel.Visible=not panel.Visible end)
+        panel=ui("Frame",gui,0,0,346,318)
+        panel.AnchorPoint=Vector2.new(.5,.5) panel.Position=UDim2.fromScale(.5,.5) panel.Visible=false
+        local scale=Instance.new("UIScale",panel)
+        local function resize()
+            scale.Scale=math.clamp(math.min(gui.AbsoluteSize.X/362,gui.AbsoluteSize.Y/342),.55,1)
+        end
+        resize()
+        gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+        header=ui("TextLabel",panel,12,10,280,34,"THE OLD CROWNS")
+        header.TextSize=18
+        ui("TextButton",panel,296,6,44,42,"×").Activated:Connect(function() panel.Visible=false end)
+        brief=ui("TextLabel",panel,16,46,314,66,"")
+        brief.TextColor3=Color3.fromRGB(208,219,242)
+        for i=1,3 do
+            local b=ui("TextButton",panel,12,116+(i-1)*65,322,59,"")
+            b.BackgroundColor3=Color3.fromRGB(40,49,73)
+            buttons[i]=b
+            b.Activated:Connect(function()
+                if locked or not b.Visible then return end
+                local row=state and state.rows[i]
+                if row and (row.state=="held" or row.state=="lost") then return end
+                locked=true
+                local res=call("hwSiege",if row then {mode="join",id=state.id,phase=state.phase,index=i} else {mode="start"})
+                locked=false
+                if not res or not res.ok then toast(res and res.error or "Please try again.") return end
+                if res.data then F.on(gui,root,call,toast,sound,res.data) else panel.Visible=false end
+            end)
+        end
+    end
+    if d.open then
+        local res=call("hwSiege",{mode="view"})
+        if not res or not res.ok then toast(res and res.error or "Please try again.") return end
+        d=res.data or {}
+        panel.Visible=true
+    end
+    stamp+=1
+    local token=stamp
+    if d.rows then task.delay(6,function() if stamp==token then F.clear() end end) end
+    state=if d.rows then d else nil
+    chip.Visible=state~=nil
+    local final=d.phase=="throne"
+    header.Text=if final then "THE BORROWED VOICE" else "THE OLD CROWNS"
+    chip.Text=(if final then "PLAZA" else "DEFEND CITY").."   "..math.floor((d.time or 0)/60)..string.format(":%02d",(d.time or 0)%60)
+    brief.Text=if not state then "Finished Old Crowns? Call an invasion for this server. Friends can join from Defend City. Hold two districts to reach the plaza."
+        elseif final then "Rally to Central Plaza. When both circles glow, stand in the clear strip between them."
+        else "Tap a district to rally. Beat three waves and its Crown. Send people to safety to repair the ward by 14. Hold two districts."
+    local keep={}
+    local urgent=false
+    for i,b in buttons do
+        local row=d.rows and d.rows[i]
+        b.Visible=row~=nil or (not state and i==1)
+        if not row then b.Text="CALL INVASION" continue end
+        local done=row.state=="lost" or row.state=="held"
+        if not done then
+            keep[row.key]=true
+            if not skies[row.key] then skies[row.key]=crown(root,row) end
+        end
+        b.TextColor3=if done then Color3.fromRGB(176,185,204) else palette[row.key]
+        if row.siegeTime then
+            local me=game:GetService("Players").LocalPlayer.Character
+            if me and (me:GetPivot().Position-V(unpack(row.at))).Magnitude<170 then
+                chip.Text="Hit "..row.goal.."% HP • "..row.siegeTime.."s"
+                urgent=true
+            end
+        end
+        local info=if done then string.upper(row.state) elseif row.boss then row.boss.."  "..row.percent.."%" elseif row.delay>0 then "Breach in "..row.delay.."s" else "Wave "..math.max(1,row.wave).."/3"
+        b.Text=row.label.."  ·  "..row.count.." here"..(if final or done then "" else "  ·  Ward "..row.hp.."%").."\n"..info
+    end
+    chip.TextColor3=if urgent then Color3.fromRGB(255,132,109) else gold
+    for k,v in skies do if not keep[k] then v:Destroy() skies[k]=nil end end
+end
+return F

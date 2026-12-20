@@ -829,6 +829,10 @@ function HunterLive.start(opts: any?)
 		end
 	end
     Event.OnClientEvent:Connect(function(d)
+        if type(d)=="table" and d.siege then
+            require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,d.siege)
+            return
+        end
         if type(d)=="table" and d.crossing then
             require(script.Parent.FerryLights)(gui,fxRoot,d.crossing,sound,toast)
             return
@@ -2784,6 +2788,7 @@ function HunterLive.start(opts: any?)
 	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
+        if not on then require(script.Parent.CrownFront).clear() end
 		if on == HunterLive.walking and not on then
 			return
 		end
@@ -3636,7 +3641,10 @@ function HunterLive.start(opts: any?)
 	taxiClose.Activated:Connect(function()
 		taxi.Visible = false
 	end)
-	dockButton("TAXI", 6, Color3.fromRGB(250, 214, 90), openTaxi)
+	dockButton("DEFEND CITY",3,Color3.fromRGB(255,169,98),function()
+        require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,{open=true})
+    end)
+    dockButton("TAXI", 6, Color3.fromRGB(250, 214, 90), openTaxi)
 	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)

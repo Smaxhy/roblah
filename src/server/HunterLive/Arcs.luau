@@ -636,6 +636,7 @@ function Arcs.install(L: any): any
 	end
 	local inv: any = { cfg = IV, ev = nil, nextAt = nil }
 	A.invasion = inv
+    local siege=require(script.Parent.CrownSiege)(L,inv,IV,Kit,scaleTo)
 
 	local function huntersAt(ev: any, f: any): number
 		local n = #E.near(f.pos, 120)
@@ -672,7 +673,7 @@ function Arcs.install(L: any): any
 		hide.CanCollide = false
 		hide.Transparency = 1
 		hide.Size = Vector3.new(4, 4, 4)
-		hide.CFrame = CFrame.new(f.pos + Vector3.new(IV.pointRadius + 10, 2, 0))
+		hide.CFrame = CFrame.new(Map.standSpot(f.pos,IV.pointRadius+10,0,3)+Vector3.new(0,2,0))
 		hide.Parent = L.world
 		table.insert(ev.parts, hide)
 		local prompt = Instance.new("ProximityPrompt")
@@ -691,15 +692,17 @@ function Arcs.install(L: any): any
 	end
 	function inv.evacuate(player: any, f: any): boolean
 		local ev = inv.ev
-		if not ev or f.people <= 0 or f.state == "lost" then
+		if not ev or ev.fronts[f.k]~=f or not E.inCity(player) or f.people <= 0 or f.state == "lost" then
 			return false
 		end
 		local root = Kit.rootOf(player)
-		if not root or Kit.flat(root.Position, f.pos) > IV.pointRadius + 30 then
+		if not root or not f.hide or (root.Position-f.hide.Position).Magnitude>16 then
 			return false
 		end
 		f.people -= 1
 		f.saved += 1
+        f.hp=math.min(IV.pointHp,f.hp+14)
+        f.beacon:SetAttribute("Hp",math.floor(f.hp))
 		local c = E.scoreOf(ev, player)
 		c.pts += IV.points.evac
 		c.escort += 1
@@ -740,7 +743,8 @@ function Arcs.install(L: any): any
 			end
 			E.announce(string.format("THE OLD CROWNS: %s has fallen. %s is HELD.", f.def.name, f.label), "good", true)
 		else
-			f.wreck = wreckAt(f.pos, f.label)
+			siege.wreck(f)
+            f.wreck = wreckAt(f.pos, f.label)
 			damage(f.label)
 			E.announce(string.format("THE OLD CROWNS: the defend point at %s broke. %s is LOST for now%s.", f.label, f.label, if f.people > 0 then string.format(", with %d people still hiding there", f.people) else ""), "danger", true)
 		end
@@ -750,7 +754,7 @@ function Arcs.install(L: any): any
 	E.KINDS.invasion = {
 		start = function(ev: any, opts: any)
 			ev.title = "THE OLD CROWNS"
-			ev.sub = "A herald stands in the plaza"
+			ev.sub = "Channel 30 • City emergency"
 			ev.objective = "Three fronts are about to open. Get to one and hold its defend point."
 			ev.phase = "warn"
 			ev.warnUntil = os.clock() + (opts.warn or IV.warn)
@@ -783,8 +787,8 @@ function Arcs.install(L: any): any
 			for k, d in picks do
 				local def = IV.generals[(k - 1) % #IV.generals + 1]
 				-- (on open ground near the district's middle)
-				local pos = d.pos
-				local okS, spot = pcall(Map.standSpot, d.pos, 10, 0)
+				local pos = siege.street(d.pos)
+				local okS, spot = pcall(Map.standSpot, pos, 10, 0, 7)
 				if okS and typeof(spot) == "Vector3" then
 					pos = spot
 				end
@@ -805,10 +809,14 @@ function Arcs.install(L: any): any
 			ev.startText = IV.news.warn
 			ev.tone = "danger"
 			inv.ev = ev
+            ev.noStartCine=true
+            siege.open(ev)
 			news(IV.news.warn, "bad")
 		end,
 		step = function(ev: any, now: number, dt: number)
 			E.sweep(ev)
+            siege.pulse(ev,now)
+            if ev.phase=="throne" then siege.last(ev,now) return end
 			if ev.phase == "warn" then
 				ev.sub = string.format("The fronts open in %d s", math.max(0, math.ceil(ev.warnUntil - now)))
 				if now < ev.warnUntil then
@@ -819,11 +827,11 @@ function Arcs.install(L: any): any
 				ev.objective = "Hold the defend points. Break three waves at a front and its general comes."
 				for _, f in ev.fronts do
 					f.state = "waves"
-					f.nextWave = now + 2
+					f.nextWave = f.arrival + 2
 					local rank = ev.rank
 					for k, sq in f.squads do
 						if Npcs.hunters and Npcs.hunters.squad then
-							local at = f.pos + Vector3.new((k * 2 - 3) * 12, 3, 12)
+							local at = Map.standSpot(f.pos,17,k*math.pi/2,3)+Vector3.new(0,3,0)
 							local ok, list = pcall(Npcs.hunters.squad, rank, if sq.guild then IV.guildSquad else IV.squads, at, { tag = sq.name, name = sq.name })
 							if ok and type(list) == "table" then
 								sq.members = list
@@ -844,6 +852,13 @@ function Arcs.install(L: any): any
 				end
 				if f.state == "waves" or f.state == "general" then
 					open += 1
+                    if now<f.arrival then
+                        if f.k>1 and ev.fronts[f.k-1].state=="held" then f.arrival=now f.nextWave=now+4 else continue end
+                    end
+                    if not f.breached then
+                        f.breached=true
+                        siege.wreck(f)
+                    end
 					-- the point wears down under what stands on it
 					local on = 0
 					for _, m in f.monsters do
@@ -853,7 +868,7 @@ function Arcs.install(L: any): any
 						end
 					end
 					if on > 0 then
-						f.hp -= on * IV.pointLoss * dt
+						f.hp -= math.min(4,on) * IV.pointLoss * dt * (if f.state=="general" then .45 elseif #E.near(f.pos,145)==0 then .22 else .68)
 						pcall(function()
 							f.beacon:SetAttribute("Hp", math.max(0, math.floor(f.hp)))
 						end)
@@ -868,8 +883,9 @@ function Arcs.install(L: any): any
 							local n = math.min(IV.per[f.wave] + #E.near(f.pos, 140), IV.cap - E.alive(ev.monsters))
 							for k = 1, n do
 								local a = k / math.max(1, n) * math.pi * 2 + f.wave
-								local m = spawn(ev, kinds[(k - 1) % #kinds + 1], ev.rank, f.pos + Vector3.new(math.cos(a) * 34, 0, math.sin(a) * 34), f.pos)
+								local m = spawn(ev, kinds[(k - 1) % #kinds + 1], ev.rank, Map.standSpot(f.pos,34,a,3), f.pos)
 								if m then
+                                    L.tuneMob(m,E.near(f.pos,145),ev.rank)
 									table.insert(f.monsters, m)
 								end
 							end
@@ -879,7 +895,7 @@ function Arcs.install(L: any): any
 						elseif f.wave >= IV.waves and #f.monsters == 0 then
 							-- the general
 							local people = huntersAt(ev, f)
-							local g = Kit.boss(L, E, ev, Kit.leader(Monsters, f.def.family, ev.rank), f.pos + Vector3.new(0, 4, -30), {
+							local g = Kit.boss(L, E, ev, f.def.kind, Map.standSpot(f.pos,30,-math.pi/2,8)+Vector3.new(0,4,0), {
 								rank = ev.rank, incident = ev.ownInc, hp = IV.general.hp * (1 + IV.general.perHunter * math.max(0, people - 1)), dmg = IV.general.dmg, scale = IV.general.scale,
 								name = f.def.name, title = f.def.line,
 								take = function(_m: any, _life: any): number
@@ -888,6 +904,8 @@ function Arcs.install(L: any): any
 							})
 							if g then
 								scaleTo(g, ev.rank)
+                                L.tuneMob(g,E.near(f.pos,145),ev.rank)
+                                siege.intro(ev,f,g,now)
 								g.home = f.pos
 								f.general = g
 								f.state = "general"
@@ -895,14 +913,18 @@ function Arcs.install(L: any): any
 								for _, p in E.near(f.pos, 200) do
 									E.scoreOf(ev, p).pts += IV.points.wave
 								end
-								E.announce(string.format("THE OLD CROWNS: %s has come to %s. It can't be fought alone.", f.def.name, f.label), "danger", true)
+								E.announce(string.format("THE OLD CROWNS: %s has come to %s. Rally here!", f.def.name, f.label), "danger", true)
 							else
-								frontEnd(ev, f, "held")
+                                frontEnd(ev,f,"lost")
 							end
 						end
 					elseif f.state == "general" then
 						local g = f.general
-						if not g or g.hum.Health <= 0 or Kit.gone(g.model) then
+						if not g or (g.hum.Health>0 and Kit.gone(g.model)) then
+                            frontEnd(ev,f,"lost")
+                        elseif g.hum.Health>0 then
+                            siege.attack(ev,f,now)
+                        else
 							for _, p in E.near(f.pos, 160) do
 								E.scoreOf(ev, p).pts += IV.points.general
 							end
@@ -923,7 +945,7 @@ function Arcs.install(L: any): any
 				end
 				ev.held = held
 				local won = held * 2 > #ev.fronts
-				E.finish(ev, if won then "won" else "lost", if won then IV.news.won else IV.news.lost)
+				if won then siege.finale(ev,now) else E.finish(ev,"lost",IV.news.lost) end
 			end
 		end,
 		view = function(ev: any, player: any, v: any)
@@ -936,7 +958,8 @@ function Arcs.install(L: any): any
 				end
 			end
 			v.fronts = fronts
-			v.progress = { have = held, need = #ev.fronts, label = "Districts held" }
+			v.progress = { have = held, need = math.floor(#ev.fronts/2)+1, label = "Districts held" }
+            if ev.phase=="throne" then v.progress={have=math.ceil(ev.throne.general.hum.Health),need=math.ceil(ev.throne.general.hum.MaxHealth),label="Borrowed Voice HP"} end
 			local top = {}
 			for i, e in E.standings(ev) do
 				if i <= 5 then
@@ -989,7 +1012,8 @@ function Arcs.install(L: any): any
 			inv.last = { outcome = outcome, held = ev.held or 0, of = #ev.fronts, saved = saved, hiding = hiding, ranking = rows, at = os.time() }
 			for player in L.walking do
 				if player.Parent then
-					tell(player, { arcEnd = { arc = "invasion", title = "THE OLD CROWNS", outcome = outcome, held = ev.held or 0, of = #ev.fronts, saved = saved, ranking = rows, loot = loot[player] } })
+					E.send(player,{siege={closed=true}})
+                    tell(player, { arcEnd = { arc = "invasion", title = "THE OLD CROWNS", outcome = outcome, held = ev.held or 0, of = #ev.fronts, saved = saved, ranking = rows, loot = loot[player] } })
 				end
 			end
 			news(string.format("%s %d of %d districts held, %d people sent to the shelters.", if outcome == "won" then IV.news.won else IV.news.lost, ev.held or 0, #ev.fronts, saved), if outcome == "won" then "good" else "bad")
@@ -1006,7 +1030,7 @@ function Arcs.install(L: any): any
 		local ev = E.begin("invasion", { at = (Map.marks and Map.marks.plaza) or Vector3.new(0, 4, 0), rank = rank }, { warn = o.warn, fronts = o.fronts })
 		if ev then
 			for player in L.walking do
-				tell(player, { arcCall = { arc = "invasion", title = "THE OLD CROWNS", line = IV.news.warn, how = "Follow a beam to a defend point and hold it." } })
+				tell(player, { arcCall = { arc = "invasion", title = "THE OLD CROWNS", line = IV.news.warn, how = "Open DEFEND CITY. Hold two districts, then fight together in the plaza." } })
 			end
 		end
 		return ev

@@ -796,6 +796,8 @@ function Server.start()
                 nextStep="Try Night Crossing at Saltwind’s ferry stop. Play alone or bring up to five friends."
             end
             local rewards={}
+            if f.ws_crown_end and not f.invasion_won then nextStep="Enter City → Defend City. Save two districts with friends, then stop the Borrowed Voice in the plaza." end
+            if f.invasion_won then table.insert(rewards,"Defender of Seoul") end
             if f.crossingMedal then table.insert(rewards,"Night Crossing medal") end
             if f.ws_compass then table.insert(rewards,"Compass · 6% shorter cooldowns") end
             if f.ws_jacket then table.insert(rewards,"Jacket · 6% less damage") end

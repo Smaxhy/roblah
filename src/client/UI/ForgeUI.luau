@@ -94,7 +94,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local tab = "weapon"
 	local chosen: string? = nil -- the weapon's gear id
 	local filter="All"
-	local picked: string? = nil -- an enchant picked for a free slot (its key)
+	local swap:any=nil
+    local picked: string? = nil -- an enchant picked for a free slot (its key)
 	local message: { text: string, good: boolean }? = nil
 	local render: () -> ()
 
@@ -126,6 +127,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			-- (a weapon that changed has a new id: follow it)
 			if res.ok and type(res.gear) == "string" then
 				chosen = res.gear
+                swap=nil
 				picked = nil
 			end
 		end
@@ -369,7 +371,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end)
 		else
 			heading("★★★★★   /   MASTERWORK",GOLD)
-			note("All five stars unlocked. Choose your enchantments below.", C.faint)
+			note("Starfall unlocked • Every fifth direct hit deals 50% extra damage, plus 5% per enchant level on the weapon (up to 150% extra).", C.faint)
 		end
 		-- the enchants on it
 		heading(string.format("ENCHANTS: %d / %d", #(w.enchants or {}), w.slots or 1))
@@ -408,12 +410,26 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end)
 		end
 		local free = (w.slots or 1) - #(w.enchants or {})
-		if free > 0 then
-			note(string.format("%d free slot%s. A new enchant goes on at level I: %s", free, if free == 1 then "" else "s", costText(w.add)), C.text)
+		if swap and swap.gear~=w.gear then swap=nil picked=nil end
+        if #(w.enchants or {})>0 then
+            heading("SWAP • KEEP YOUR LEVEL")
+            note("Tap the enchant to replace, then pick a new one below. Pay the level I price once. Tap again to cancel.",C.text)
+            for _,old in w.enchants do
+                local on=swap and swap.id==old.id
+                local b=new("TextButton",{Text=(if on then "Replacing  " else "Swap  ")..old.name,FontFace=F.uiBold,TextSize=14,Size=UDim2.new(1,0,0,38),LayoutOrder=nextOrder(),BackgroundColor3=if on then GOLD else C.panelLo,TextColor3=if on then C.onAccent else C.text,Parent=body},{Kit.corner(8)})
+                b.Activated:Connect(function()
+                    swap=if on then nil else {id=old.id,lv=old.lv,gear=w.gear,name=old.name,param=old.param}
+                    picked=nil filter="All" render()
+                end)
+            end
+        end
+        if free > 0 or swap then
+            if swap then note("Replacing "..swap.name.." • keep level "..swap.lv,GOLD)
+            else note(string.format("%d free slot%s. A new enchant goes on at level I: %s", free, if free == 1 then "" else "s", costText(w.add)), C.text) end
 			-- the catalog: pick one, then confirm
 			local have = {}
 			for _, e in w.enchants or {} do
-				have[e.id] = true
+				if not swap or swap.id~=e.id then have[e.id] = true end
 			end
 			local categories={keen="Hit",swift="Hit",ruin="Hit",precision="Hit",executioner="Hit",bane="Hit",gatebreaker="Hit",vigor="Guard",thorns="Guard",bulwark="Guard",leech="Guard"}
 			local filters=new("Frame",{Size=UDim2.new(1,0,0,46),BackgroundTransparency=1,LayoutOrder=nextOrder(),Parent=body})
@@ -428,7 +444,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			for i, e in (view and view.catalog) or {} do
 				if filter~="All" and (categories[e.id] or "Skills")~=filter then continue end
 				local col = WeaponCard.rgb(e.color)
-				local taken = have[e.id] == true
+				local taken = have[e.id] == true or (swap and swap.id==e.id and swap.param==e.param)
 				local on = picked == e.key
 				local b = new("TextButton", {
 					Name = "Pick_" .. e.key,
@@ -456,6 +472,13 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end
 			end
 			if p then
+                if swap then
+                    p=table.clone(p)
+                    local enc=WeaponCard.forge().Enchants
+                    p.lv=swap.lv
+                    p.name=enc.name(p)
+                    p.desc=enc.describe(p)
+                end
 				local col = WeaponCard.rgb(p.color)
 				local lines: { any } = {
 					{ name = "Picked", text = string.format('<font color="%s"><b>%s</b></font>: %s', hex(col), p.name, p.desc), color = C.text, size = 14 },
@@ -466,7 +489,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					local okP, after = pcall(function()
 						local base, stars, shiny, list = W.parse(w.gear)
 						local more = table.clone(list or {})
-						table.insert(more, { id = p.id, param = p.param, lv = 1 })
+						if swap then
+                            for i,e in more do if e.id==swap.id then table.remove(more,i) break end end
+                        end
+                        table.insert(more, { id = p.id, param = p.param, lv = if swap then swap.lv else 1 })
 						return Fg.stats(W.gearId(base, stars, shiny, more))
 					end)
 					if okP and after then
@@ -480,15 +506,15 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					table.insert(lines, whyLine(whyE))
 				end
 				block(col, lines, function(side)
-					button(side, "ENCHANT", col, okE, function()
-						act("fgEnchant", { gear = w.gear, key = p.key })
+					button(side, if swap then "SWAP" else "ENCHANT", col, okE, function()
+						act("fgEnchant", { gear = w.gear, key = p.key, replaceId=swap and swap.id })
 					end)
 				end)
 			else
 				note("Pick an enchant above to see what it does on this weapon.", C.faint)
 			end
 		else
-			note(if w.forge then "Forge another star to open a slot." else "All slots full. Remove an enchant before choosing another.",C.faint)
+			note(if w.forge then "Forge another star to open a slot." else "All slots full. Tap a swap button above to change your build.",C.faint)
 		end
 	end
 
@@ -624,6 +650,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			}, function(side)
 				button(side, if on then "CHOSEN" else "FORGE THIS", FORGE, not on, function()
 					chosen = w.gear
+                    swap=nil
 					picked = nil
 					tab = "weapon"
 					m.setTab("weapon")

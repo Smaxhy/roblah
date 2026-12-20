@@ -2282,6 +2282,22 @@ function HunterLive.install(S)
             for p,w in walking do
                 if S.sessions[p] and lifeOf(S.sessions[p])==life then
                     combat(p)
+                    if not proc and m.model and m.model.PrimaryPart then
+                        local id=life.gear and life.gear.weapon
+                        if w.starWeapon~=id then w.starWeapon=id w.starHits=0 end
+                        if id and HW.weapons() then
+                            local _,stars,_,list=HW.weapons().parse(id)
+                            if stars==5 then
+                                w.starHits=(w.starHits or 0)+1
+                                if w.starHits>=5 then
+                                    w.starHits=0
+                                    local levels=math.min(20,Enchants.total(list))
+                                    amount*=1.5+.05*levels
+                                    event:FireClient(p,{siege={star=m.model.PrimaryPart.Position}} )
+                                end
+                            end
+                        end
+                    end
                     local path=life.flags.raidPath
                     if path and not proc and os.clock()>=(w.nextPath or 0) and m.model and m.model.PrimaryPart then
                         local mastery=math.min(5,math.floor((life.flags["wins"..path] or 0)/3))
@@ -3535,6 +3551,7 @@ function HunterLive.install(S)
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
 			D = Dungeon.install({
+                tuneMob=require(script.HunterPressure)(S.sessions,lifeOf,rankOf,weaponMult,combatOf),
 				S = S,
 				sim = sim,
 				HW = HW,
@@ -5116,6 +5133,7 @@ function HunterLive.install(S)
 	end
 	if liveCfg.work ~= false then
 		local WL = {
+            tuneMob=require(script.HunterPressure)(S.sessions,lifeOf,rankOf,weaponMult,combatOf),
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
