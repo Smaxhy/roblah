@@ -142,4 +142,62 @@ for r = 1, 6 do
 	})
 end
 
+-- Resolve the emergency through a fight or a clue. Both routes work without a party.
+do
+    local function scene(id,title,text,choices,form)
+        table.insert(events,{
+            id="ws_crown_"..id,title=title.."{nc}",text=text,weight=0,once=true,takesSlot=true,
+            tags={"danger"},art="night",
+            when={flags={"ws_crown_on"},notFlags=NOT,form=form},choices=choices,
+        })
+    end
+    for n,clue in {"The school radio crackles. ‘Ask for our channel.’ The caller says thirty. The visitor says thirteen. You remember the thirty children on the ferry.","You broke a crown in half in your dream. You wake up holding one half. Through the peephole you see the visitor holding the other. The caller insists it never broke."} do
+        local answers={}
+        for i,label in {"Trust the caller. Bolt the door.","Trust the visitor. Cut the line."} do
+            local correct=n==i
+            table.insert(answers,{label=label,result={
+                setFlags={if correct then "ws_crown_lock" else "ws_crown_trap"},
+                log=if correct then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.",
+            }})
+        end
+        scene("signal"..n,"The last call","The shelter door locks. Every phone rings. Your own voice says, ‘Let me in.’ A second you is pounding on the other side. One of them called to warn you.\n\n"..clue,answers)
+    end
+    for r=0,6 do
+        local l=if r==0 then "aid" else C.LETTER[r]
+        for _,safe in {true,false} do
+            local actions={}
+            if r>0 then
+                table.insert(actions,{
+                    label="Fight the Borrowed Voice",hint="Enter the final Gate. Win for guaranteed gear and a relic.",
+                    go=true,battle="ws_echo_"..l,halls={"halls_"..l},stageName="The switchboard",story="ws_echo",
+                    clash=C.monster(r,if safe then 1.05 else 1.19,"The Borrowed Voice"),
+                    win={setFlags={"ws_crown_sealed","ws_crown_champion"},money=C.share(r,1.25),loot={rank=math.min(6,r+1),chance=1,minStars=3,shinyBoost=12},addTrait="relic_ws_echo",log="The last dial breaks. For one minute you can call the past. Your younger self picks up. ‘Look up,’ you say. Three lights blink out."},
+                    lose={setFlags={"ws_crown_blackout"},vitality=C.HURT(r,.65),log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone.",cause="Lost fighting The Borrowed Voice"},
+                    fled={setFlags={"ws_crown_blackout"},log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone."}
+                })
+            end
+            if safe then
+                table.insert(actions,{label="Put the two voices on the same line",hint="Your clue unlocked a safe way to stop it.",result={
+                    setFlags={"ws_crown_sealed"},charisma=4,log="The echo hears itself. A thousand voices collapse into one. You have sixty seconds to warn your younger self."
+                }})
+            else
+                table.insert(actions,{label="Race down to the main fuse",hint="Risk a rescue before time runs out.",
+                    clash=C.talk("agility",7,"the last ten seconds"),
+                    win={setFlags={"ws_crown_sealed"},willpower=4,log="The switch sparks. You steal a minute on the emergency line and warn your younger self."},
+                    lose={setFlags={"ws_crown_blackout"},sanity=-4,log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone."}})
+            end
+            table.insert(actions,{label="Cut power to the whole district",hint="Escape now. The damage will stay.",result={setFlags={"ws_crown_blackout"},log="You pull the main fuse. The district falls silent and dark. Someone in the next street still has a dial tone."}})
+            scene((if safe then "hunt_" else "risk_")..l,"The Borrowed Voice",(if safe then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.").."\n\nThe Crowns left a fourth ruler behind. It lives in the telephone wires.",actions,if r>0 then "hunter_"..l else nil)
+        end
+    end
+    scene("reward","The first call","You hear your younger self hang up and run. That was the call that started it all. Outside, people are passing phones from hand to hand to tell their families they’re alive.\n\nChoose one keepsake for this life.",{
+        {label="Storm dial",hint="Live attacks gain 7% power.",result={setFlags={"ws_crown_end","ws_dial"},log="Storm dial equipped. Live attacks gain 7% power."}},
+        {label="Second hand",hint="Live critical chance rises by 5 percentage points.",result={setFlags={"ws_crown_end","ws_second"},log="Second hand equipped. Live critical chance rises by 5 percentage points."}},
+    })
+    scene("aftermath","The dark district","The phones stay dead. You spend the night knocking on every shelter door. At dawn one person finally answers in their own voice.",{
+        {label="Start a bicycle message service",result={setFlags={"ws_crown_end","ws_crown_rebuilt"},charisma=3,log="A hand-drawn map replaces the phone book. Your route reaches every family."}},
+        {label="Keep watch through the night",result={setFlags={"ws_crown_end"},willpower=3,log="At sunrise you can pick out every familiar voice by ear."}},
+    })
+end
+
 return events

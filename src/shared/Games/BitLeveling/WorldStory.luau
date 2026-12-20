@@ -57,11 +57,15 @@ WS.STRANGERS = {
 
 -- ── the news: a flag a card sets, and what the news says (once a life) ──────────────
 WS.NEWS = {
+    {"ws_isle_sealed","national","The school ferry has docked. All thirty children are safe.","good"},
+    {"ws_isle_blackout","national","Saltwind lost its pier. Volunteers have launched a night search.","bad"},
+    {"ws_crown_sealed","world","The fourth ruler has gone silent. Emergency lines are clear again.","good"},
+    {"ws_crown_blackout","local","The telephone exchange went dark. Shelter runners are carrying messages.","bad"},
 	{ "ws_isle_on", "national", "A Gate broke open on Saltwind Island. A swarm of glass-winged wasps has cut it off, and the ferries have stopped.", "bad" },
 	{ "ws_isle_beach", "national", "Hunters took the beach on Saltwind Island. The first families came home on the relief boats.", "good" },
 	{ "ws_isle_boats", "national", "The relief boats got two thousand people off Saltwind Island. The Hunters who held the boats are heroes in every port.", "good" },
-	{ "ws_isle_won", "national", "The Glasswing Queen is down. Saltwind Island is free, and {name} was in the hive when it ended.", "good" },
-	{ "ws_isle_saved", "national", "The last islanders were carried out of the hive on Saltwind. Nobody was left behind.", "good" },
+	{ "ws_isle_won", "national", "The Glasswing Queen is down. The hive is clear, but the final ferry has yet to return.", "good" },
+	{ "ws_isle_saved", "national", "The hive was evacuated. Harbour control is tracking two identical ferries.", "good" },
 	{ "ws_crown_on", "world", "Three crowns of light hang in the sky: over the sea, over the mountains, over the forest. A voice in every Gate says the Old Crowns are coming.", "strange" },
 	{ "ws_crown_herald_down", "national", "The Old Crowns' herald fell in its camp in the park. {name} was one of the Hunters who brought it down.", "good" },
 	{ "ws_crown_beat_tide", "world", "The Drowned Queen has fallen. The sea is going back down the streets of the harbour cities.", "good" },
@@ -110,6 +114,8 @@ WS.EPILOGUE = {
 
 -- ── the relics the arcs give (traits, like the Journal's) ───────────────────────────
 WS.RELICS = {
+    ws_breaker={name="Bell Eater's tooth",desc="The deck of a ferry, shrunk to fit on a chain.",effect={stats={vitality=7,willpower=4},toughness=.97}},
+    ws_echo={name="Minute hand",desc="It runs backwards whenever your phone rings.",effect={stats={agility=6,luck=4},fight={base=1}}},
 	ws_glass_crown = { name = "The Glass Crown", desc = "A circlet of wasp glass from the hive on Saltwind Island. It hums when Gates are near.", effect = { stats = { agility = 6, willpower = 6 }, toughness = 0.96 } },
 	ws_crown_shard = { name = "A Shard of an Old Crown", desc = "A piece of a crown that came through a Gate on someone's head. It is always a little warm.", effect = { stats = { strength = 8, vitality = 14, charisma = 4 }, fight = { base = 1 } } },
 	ws_far_medal = { name = "The Far Medal", desc = "A medal from a country you helped, on a ribbon in their colours. People abroad stand up when they see it.", effect = { stats = { charisma = 6, luck = 3 } } },
@@ -200,9 +206,19 @@ function WS.install(pack: any): any
 	-- the arcs' years: dealt once, the first year the director sees the life
 	local function deal(life: any, ws: any)
 		if ws.dealt then
-			return
+            -- Bring old rolls forward once, preserving running and finished chapters.
+            if not ws.signalCalendar then
+                local y=life.year or 0
+                local start=y+math.max(if ws.crown and not life.flags.ws_crown_end then 1 else 0,16-life.age)
+                if not ws.isle then ws.isleY=math.min(ws.isleY or start,start+2) end
+                local invasion=math.max(y+2,start+5)
+                if not ws.crown then ws.crownY=math.min(ws.crownY or invasion,invasion+1) end
+                ws.signalCalendar=true
+            end
+            return
 		end
 		ws.dealt = true
+        ws.signalCalendar=true
 		local born = (life.year or 0) - (life.age or 0)
 		local function yearFor(lo: number, hi: number): number?
 			-- an age the life is at when it comes, in a year an arc can happen in
@@ -217,8 +233,8 @@ function WS.install(pack: any): any
 			end
 			return nil
 		end
-		ws.isleY = yearFor(16, 18)
-		ws.crownY = yearFor(21, 24)
+		ws.isleY = yearFor(16, 18) or math.max(3,life.year or 0,born+16)
+		ws.crownY = yearFor(21, 24) or math.max(3,life.year or 0,born+21)
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
 			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
 		end
@@ -332,7 +348,7 @@ function WS.install(pack: any): any
 	end
 
 	-- ── once a year ──
-	local function arcStep(sim: any, life: any, ws: any, arc: string, stages: { any }): boolean
+	local function arcStep(sim: any, life: any, ws: any, arc: string, stages: { any }, immediate: boolean?): boolean
 		local st = ws[arc]
 		local y = life.year or 0
 		if st == nil then
@@ -350,15 +366,24 @@ function WS.install(pack: any): any
 				ws.isleAt = y
 			end
 		end
-		if st.done or y < st.due then
+		local prefix="ws_"..arc.."_"
+        if life.flags[prefix.."end"] then st.done=true return false end
+        -- Pre-finale saves have already seen a closing card. Resume at the
+        -- emergency without replaying a cleared Gate or its loot.
+        if not st.signalVersion and life.flags[prefix.."on"] and (st.n>=4 or st.done) then
+            st.n,st.done,st.due=3,false,y
+        end
+        st.signalVersion=1
+        if st.done or (not immediate and y < st.due) then
 			return false
 		end
 		while st.n < #stages do
 			st.n += 1
 			local id = stages[st.n](life)
 			if id and fits(life, id) then
-				queue(life, id)
-				st.due = y + 1
+				if immediate then table.insert(life.queue,1,id) else queue(life,id) end
+                st.awaiting=id
+                st.due = y + 1
 				return true
 			end
 		end
@@ -382,14 +407,16 @@ function WS.install(pack: any): any
 		function(life: any): string?
 			return if life.flags.ws_isle_beach or life.flags.ws_isle_boats then ranked("ws_isle_heart")(life) else nil
 		end,
-		function(life: any): string?
-			if life.flags.ws_isle_won or life.flags.ws_isle_saved then
-				return "ws_isle_after_won"
-			elseif life.flags.ws_isle_in or life.flags.ws_isle_gave then
-				return "ws_isle_after_help"
-			end
-			return "ws_isle_after_none"
-		end,
+        function(life)
+            return if life.flags.ws_isle_boats or life.flags.ws_isle_saved then "ws_isle_signal2" else "ws_isle_signal1"
+        end,
+        function(life)
+            local l=if life.flags.licensed then letterOf(life) else nil
+            return (if life.flags.ws_isle_lock then "ws_isle_hunt_" else "ws_isle_risk_")..(l or "aid")
+        end,
+        function(life)
+            return if life.flags.ws_isle_sealed then "ws_isle_reward" else "ws_isle_aftermath"
+        end,
 	}
 	local CROWNS = {
 		function(life: any): string?
@@ -405,7 +432,14 @@ function WS.install(pack: any): any
 			return "ws_crown_war_all"
 		end,
 		function(life: any): string?
-			return if life.flags.ws_crown_slayer then "ws_crown_after_won" else "ws_crown_after"
+			return if life.flags.ws_isle_end then "ws_crown_signal1" else "ws_crown_signal2"
+        end,
+        function(life)
+            local l=if life.flags.licensed then letterOf(life) else nil
+            return (if life.flags.ws_crown_lock then "ws_crown_hunt_" else "ws_crown_risk_")..(l or "aid")
+        end,
+        function(life)
+            return if life.flags.ws_crown_sealed then "ws_crown_reward" else "ws_crown_aftermath"
 		end,
 	}
 	api.ISLE, api.CROWNS = ISLE, CROWNS
@@ -492,12 +526,8 @@ function WS.install(pack: any): any
 		end
 
 		-- the arcs
-		if arcStep(sim, life, ws, "isle", ISLE) then
-			dealt += 1
-		end
-		if arcStep(sim, life, ws, "crown", CROWNS) then
-			dealt += 1
-		end
+		if arcStep(sim, life, ws, "isle", ISLE) then return end
+        if arcStep(sim, life, ws, "crown", CROWNS) then return end
 		if dealt >= 2 or not gatesOn(life) then
 			return
 		end
@@ -545,7 +575,21 @@ function WS.install(pack: any): any
 			return
 		end
 		local ws = state(life)
-		if string.sub(tostring(event.id), 1, 7) == "ws_inv_" and choice and ws.inviter then
+		-- Both ordinary choices and resolved battles reach this hook before Sim:advance.
+        -- Keep the next decision ahead of random yearly cards.
+        if life.alive and not life.flags.world_rewritten then
+            for arc,stages in {isle=ISLE,crown=CROWNS} do
+                local st=ws[arc]
+                local prefix="ws_"..arc.."_"
+                if st and not st.done and life.flags[prefix.."on"] and
+                    (st.awaiting==event.id or (not st.awaiting and st.n==1 and stages[1](life)==event.id)) then
+                    st.awaiting=nil
+                    arcStep(sim,life,ws,arc,stages,true)
+                    break
+                end
+            end
+        end
+        if string.sub(tostring(event.id), 1, 7) == "ws_inv_" and choice and ws.inviter then
 			local rel = sim:relationById(life, ws.inviter)
 			if rel and rel.alive and not ws.bonded then
 				local won = report and report.clash and report.clash.won
@@ -560,7 +604,13 @@ function WS.install(pack: any): any
 	function api.epilogue(sim: any, life: any): { string }
 		local out = {}
 		local flags = life.flags or {}
-		for _, e in WS.EPILOGUE do
+		if flags.ws_isle_end then
+            table.insert(out,if flags.ws_isle_sealed then "Thirty children grew up knowing who answered their radio." else "The old pier never came back. The radio still worked.")
+        end
+        if flags.ws_crown_end then
+            table.insert(out,if flags.ws_crown_sealed then "You were the voice that warned your younger self." else "You knew the long walk between the silent shelters by heart.")
+        end
+        for _, e in WS.EPILOGUE do
 			if flags[e[1]] then
 				table.insert(out, e[2])
 			end

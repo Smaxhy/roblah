@@ -78,7 +78,20 @@ return function(origin)
         if h>20 then build("Crown lintel",x,49,z,40,4,12,"b29465",M.Sandstone,true,a) end
     end
     for i=1,7 do build("Dais",0,3.7+i*.7,-199,72-i*7,1,72-i*7,"e6d0a5",M.Marble,true) end
+    -- The quay radio. Thirty lanterns recall the last school ferry.
+    for _,s in {-1,1} do
+        for i=0,3 do build("Lantern post",12*s,8,309+i*6,.48,9,.48,"68392f",M.Wood,true) end
+        for i=1,15 do
+            local z=308.4+i*1.2
+            local h=11.9-1.1*math.abs(math.sin((z-309)*math.pi/6))
+            build("Passenger lantern",12*s,h,z,.76,1.1,.76,if i%3==0 then "9af8ec" else "ffd18a",M.Neon).Shape=Enum.PartType.Ball
+        end
+    end
+    build("Radio booth",8,5,317,3,2.7,2,"315066",M.Metal,true)
+    build("Dial",8,6.8,317,2.45,1.3,1.6,"233448",M.Metal,true)
+    build("Receiver",7.9,7,317.87,1.8,.22,.1,"8cede0",M.Neon)
+    build("Aerial",8.92,8.7,317,.09,3,.09,"ad9579",M.Metal)
     local city={name="Saltwind",id="Saltwind",order=30,center=origin,size=V(1400,540,1400),course={},color=C("8cede0"),tagline="Salt pans, juniper woods and the broken crown",
-        places={Station=origin+V(0,7,386),Village=origin+V(0,4,245),Saltern=origin+V(-224,4,73),Woods=origin+V(206,4,12),Sanctuary=origin+V(0,9,-199)}}
+        places={Radio=origin+V(8,6,317),Station=origin+V(0,7,386),Village=origin+V(0,4,245),Saltern=origin+V(-224,4,73),Woods=origin+V(206,4,12),Sanctuary=origin+V(0,9,-199)}}
     return root,city,host
 end

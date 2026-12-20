@@ -1929,6 +1929,15 @@ function Dungeon.install(L: any)
             pick="overture"
             boss.queue={}
         end
+        if inst.story=="ws_echo" or inst.story=="ws_breaker" then
+            if boss.beat%3==2 and not boss.signature then
+                pick=if inst.story=="ws_echo" then "redial" else "undertow"
+                boss.queue={}
+                boss.queue={}
+            end
+            boss.recorded=boss.lastSpot or there
+            boss.lastSpot=there
+        end
         if boss.signature then
             pick = boss.signature
 			boss.signature = nil
@@ -1947,7 +1956,7 @@ function Dungeon.install(L: any)
 		end
 		local layout = inst.rooms[inst.at].layout
 		-- Publish the actual impact beat, so the animation can catch up after replication.
-        if pick=="overture" then wait=boss.score.speed end
+        if pick=="overture" then wait=boss.score.speed elseif pick=="undertow" then wait=1.33 elseif pick=="redial" then wait=1.45 end
         m.model:SetAttribute("BossMotion",pick)
         m.model:SetAttribute("BossWind",wait)
         m.model:SetAttribute("BossImpact",workspace:GetServerTimeNow()+wait)
@@ -1968,6 +1977,26 @@ function Dungeon.install(L: any)
                 opts.score=score
                 telegraph(inst,shape,at,opts,delay,base*.93,m)
             end)
+        elseif pick=="redial" then
+            -- The exchange calls your old position. The second ring closes
+            -- everywhere outside the recording. Get back inside after the hit.
+            local spot=boss.recorded
+            fxTo(inst,"story",{who="The Borrowed Voice",line="Leave the small circle, then run back inside it!",tone="danger"})
+            telegraph(inst,"circle",spot,{radius=12,motion=pick},1.45,base*1.15,m)
+            telegraph(inst,"ring",spot,{radius=80,inner=14,motion=pick},3.15,base*1.1,m)
+            big=true
+        elseif pick=="undertow" then
+            -- Two wakes race inward before the keel crushes the centre lane.
+            local side=perp(dir)
+            local start=there-dir*50
+            fxTo(inst,"story",{who="Ferry pilot",line="Stay in the middle. Dodge sideways after the wakes hit!",tone="danger"})
+            for k=1,2 do
+                for _,s in {-1,1} do
+                    telegraph(inst,"line",start+side*s*(37-12*k),{dir=dir,width=11,length=100,motion=pick},.85+k*.48,base*.92,m)
+                end
+            end
+            telegraph(inst,"line",start,{dir=dir,width=14,length=100,motion=pick},3.05,base*1.38,m)
+            big=true
         elseif pick=="fault" then
             -- A line tears open. The two shoulders break later, leaving the centre clear.
             local side=perp(dir)
@@ -2144,6 +2173,7 @@ function Dungeon.install(L: any)
 			gap *= ENRAGE.gap
 		end
 		if pick=="overture" then gap=math.max(gap,wait+1.95) end
+        if pick=="redial" or pick=="undertow" then gap=math.max(gap,4.1) end
         boss.nextPattern = now + gap
 	end
 

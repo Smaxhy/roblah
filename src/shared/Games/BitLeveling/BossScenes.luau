@@ -257,6 +257,7 @@ end
 -- beach and hive, the Old Crowns' fronts, the five places abroad; a Dungeon Break's keeper under
 -- the wrecked district), and stands there as that place's own boss stands, at every rank.
 BossScenes.WORLD_PLACE = {
+    breaker="subway",echo="graveyard",
 	isle_knight = "coral", isle_queen = "hive", herald = "warcamp", tide = "drowned", stone = "quarry", thorn = "thornmaze",
 	far_ash = "caldera", far_flood = "subway", far_frost = "crevasse", far_sand = "saltflat", far_silent = "graveyard",
 	["break"] = "subway",

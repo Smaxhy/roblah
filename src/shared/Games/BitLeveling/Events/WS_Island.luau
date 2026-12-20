@@ -29,11 +29,11 @@ local events = {
 		text = DARK .. "The dispatcher hands you the radio. ‘Tell them who’s coming.’",
 		when = { form = K.HUNTERS, flags = { "licensed" }, minAge = 16, notFlags = { "ws_isle_on", "world_rewritten" } },
 		choices = {
-			{ label = "“Keep the light on. I’m coming.”", hint = "Join the rescue. Age up to sail and fight at your rank.",
-				result = { setFlags = { "ws_isle_on", "ws_isle_in" }, willpower = 2, log = "You signed your name on the Association's list. The clerk didn't look up. \"Boats leave in the spring,\" she said. \"Train till then.\"" } },
+			{ label = "“Keep the light on. I’m coming.”", hint = "Join the rescue. Sail now and fight at your rank.",
+				result = { setFlags = { "ws_isle_on", "ws_isle_in" }, willpower = 2, log = "The dispatcher gives you the last seat. A small voice on the radio asks, ‘Can you see us yet?’" } },
 			{ label = "Give to the relief fund", hint = "Boats, food and blankets for the islanders.",
 				result = { setFlags = { "ws_isle_on", "ws_isle_gave" }, money = { -6, -2 }, charisma = 1, log = "You gave what you could. The fund bought a boat and named it after nobody in particular." } },
-			{ label = "Stay out of it", result = { setFlags = { "ws_isle_on" }, log = "You turned the news off. You turned it back on an hour later." } },
+			{ label = "Stay on shore and monitor the radio", result = { setFlags = { "ws_isle_on" }, log = "The rescue teams sailed. At the harbour, you heard two captains using the same call sign." } },
 		},
 	},
 	{
@@ -46,7 +46,7 @@ local events = {
 			{ label = "Help at the harbour", clash = C.talk("vitality", 5, "the long day at the harbour"),
 				win = { setFlags = { "ws_isle_on", "ws_isle_gave" }, vitality = 1, willpower = 1, log = "You loaded boxes onto the relief boats until it got dark." },
 				lose = { setFlags = { "ws_isle_on" }, sanity = -2, log = "You were sent home after an hour. Too many helpers, the man said. You cried on the bus a bit." } },
-			{ label = "Watch the news", result = { setFlags = { "ws_isle_on" }, log = "You watched the sign on the news over and over. WE ARE STILL HERE." } },
+			{ label = "Watch the news", result = { setFlags = { "ws_isle_on" }, log = "You went to meet the ferry. The arrivals board listed it twice." } },
 		},
 	},
 	{
@@ -102,7 +102,7 @@ for r = 1, 6 do
 				clash = C.check("vitality", r, r * 3, "the swarm over the boats"),
 				win = { money = C.share(r, 0.3), setFlags = { "ws_isle_boats" }, charisma = 2, log = "Boat after boat filled up and pulled away. Not one of them was touched." },
 				lose = { vitality = C.HURT(r, 0.45), setFlags = { "ws_isle_landed" }, log = "The swarm came down on the boats. You held as long as you could.", cause = "Killed holding the boats at Saltwind Island" } },
-			{ label = "Turn back", hint = "Not everyone who signs up gets off the boat.", result = { setFlags = { "ws_isle_out" }, log = "You stayed on the boat. Nobody said anything. That was worse." } },
+			{ label = "Turn back", hint = "Not everyone who signs up gets off the boat.", result = { setFlags = { "ws_isle_out" }, log = "Back at the harbour, a second boat arrives. Its hull has your boat’s number." } },
 		},
 	})
 	table.insert(events, {
@@ -124,6 +124,64 @@ for r = 1, 6 do
 			{ label = "Leave it to the strike teams", result = { log = "You stayed on the beach with the boats. The strike teams went in without you." } },
 		},
 	})
+end
+
+-- Resolve the emergency through a fight or a clue. Both routes work without a party.
+do
+    local function scene(id,title,text,choices,form)
+        table.insert(events,{
+            id="ws_isle_"..id,title=title.."{nc}",text=text,weight=0,once=true,takesSlot=true,
+            tags={"danger"},art="harbor",
+            when={flags={"ws_isle_on"},notFlags=NOT,form=form},choices=choices,
+        })
+    end
+    for n,clue in {"The real captain lost her bell. Only the copy can ring.","The captain broke her horn in the storm. Only the copy can blow it."} do
+        local answers={}
+        for i,label in {"Board the ferry blowing its horn","Board the ferry ringing its bell"} do
+            local correct=n==i
+            table.insert(answers,{label=label,result={
+                setFlags={if correct then "ws_isle_lock" else "ws_isle_trap"},
+                log=if correct then "You catch the rope. Thirty kids pile onto the quay. The other ship opens its mouth." else "Your boot sinks into the deck. Teeth snap shut around the pier. The real ferry is still out there.",
+            }})
+        end
+        scene("signal"..n,"Undertow","At the harbour, the last ferry drifts in without lights. A child counts heads over the radio. ‘Twenty-nine. Wait. I’m thirty!’ A second ferry slides up beside it. Same faces. Same voice.\n\n"..clue,answers)
+    end
+    for r=0,6 do
+        local l=if r==0 then "aid" else C.LETTER[r]
+        for _,safe in {true,false} do
+            local actions={}
+            if r>0 then
+                table.insert(actions,{
+                    label="Fight the Bell Eater",hint="Enter the final Gate. Win for guaranteed gear and a relic.",
+                    go=true,battle="ws_breaker_"..l,halls={"halls_"..l},stageName="Ticket hall at low tide",story="ws_breaker",
+                    clash=C.monster(r,if safe then 1.05 else 1.19,"The Bell Eater"),
+                    win={setFlags={"ws_isle_sealed","ws_isle_champion"},money=C.share(r,1.25),loot={rank=math.min(6,r+1),chance=1,minStars=3,shinyBoost=12},addTrait="relic_ws_breaker",log="You cut the second ferry open. A phone falls out. The screen shows a call from you, dated years from today."},
+                    lose={setFlags={"ws_isle_blackout"},vitality=C.HURT(r,.65),log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice.",cause="Lost fighting The Bell Eater"},
+                    fled={setFlags={"ws_isle_blackout"},log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice."}
+                })
+            end
+            if safe then
+                table.insert(actions,{label="Signal the tugboats to tow the copy out",hint="Your clue unlocked a safe way to stop it.",result={
+                    setFlags={"ws_isle_sealed"},charisma=4,log="The empty ship follows the tug. The captain cuts the rope over the reef. Glass shatters."
+                }})
+            else
+                table.insert(actions,{label="Swim a rope to the real ferry",hint="Risk a rescue before time runs out.",
+                    clash=C.talk("vitality",7,"the last ten seconds"),
+                    win={setFlags={"ws_isle_sealed"},willpower=4,log="The rope holds. The final passenger climbs into your arms."},
+                    lose={setFlags={"ws_isle_blackout"},sanity=-4,log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice."}})
+            end
+            table.insert(actions,{label="Launch the rafts and abandon the pier",hint="Escape now. The damage will stay.",result={setFlags={"ws_isle_blackout"},log="The creature swallows the pier. You drag a life raft ashore. A phone inside rings with your own voice."}})
+            scene((if safe then "hunt_" else "risk_")..l,"The Bell Eater",(if safe then "You catch the rope. Thirty kids pile onto the quay. The other ship opens its mouth." else "Your boot sinks into the deck. Teeth snap shut around the pier. The real ferry is still out there.").."\n\nA sea monster has been copying the rescue calls. It’s dragging the harbour underwater.",actions,if r>0 then "hunter_"..l else nil)
+        end
+    end
+    scene("reward","Channel 30","The last child hands you a radio. ‘If your phone ever rings and it’s you, ask for our number.’ All thirty shout it at once. The second ferry sinks.\n\nChoose one keepsake for this life.",{
+        {label="Pilot’s compass",hint="Live skill cooldowns drop by 6%.",result={setFlags={"ws_isle_end","ws_compass"},log="Pilot’s compass equipped. Live skill cooldowns drop by 6%."}},
+        {label="Rescue jacket",hint="Take 6% less damage in live combat.",result={setFlags={"ws_isle_end","ws_jacket"},log="Rescue jacket equipped. Take 6% less damage in live combat."}},
+    })
+    scene("aftermath","A harbour without a pier","Your raft makes land. Searchlights keep sweeping the water. A voice on the emergency radio whispers, ‘Remember this channel. Thirty.’",{
+        {label="Build a rescue station",result={setFlags={"ws_isle_end","ws_isle_rebuilt"},charisma=3,log="The school gives you a spare radio tuned to channel thirty."}},
+        {label="Keep watch through the night",result={setFlags={"ws_isle_end"},willpower=3,log="You mark the names on every empty raft."}},
+    })
 end
 
 return events

@@ -29,6 +29,21 @@ local TB = {
 -- { name, title, family, temper, cause, hpMul, { move1 }, { move2 }, phase line, last line?, barks }
 -- a move: { id, name, text, status? }
 local DEFS = {
+    breaker={
+        "The Bell Eater", "Undertow", "aquatic", "cunning", "Lost to The Bell Eater", 1.13,
+        {"breaker_one","Keelbreaker","rolls the station over like a boat","tremor"},
+        {"breaker_two","Dead Air","steals the sound of your next breath","sinking"},
+        "Those lights are teeth. Run!","All thirty aboard. Shall I count again?",
+        {start={"All thirty aboard. Shall I count again?"},hurt={"You heard that too?"},phase={"Those lights are teeth. Run!"}},
+    },
+    echo={
+        "The Borrowed Voice", "The last call", "undead", "cunning", "Lost to The Borrowed Voice", 1.13,
+        {"echo_one","Redial","repeats the last scream on the line","rupture"},
+        {"echo_two","Busy Signal","turns every ringing phone into a shock wave","tremor"},
+        "Cut the wires before it learns another voice.","I know what you will say before you say it.",
+        {start={"I know what you will say before you say it."},hurt={"You heard that too?"},phase={"Cut the wires before it learns another voice."}},
+    },
+
 	isle_knight = {
 		"Glasswing Knight", "Guard of the beach on Saltwind Island", "insect", "quick", "Killed on the beach of Saltwind Island", 1.0,
 		{ "lance", "Glass Lance", "dives with its sting held out like a spear", "bleed" },

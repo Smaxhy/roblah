@@ -810,7 +810,61 @@ end
 -- pending can also be an expedition stage: pending.band = { label, color } replaces the
 -- tone band, pending.step labels the right side, pending.note adds a line under the
 -- text, and pending.readOnly (a crewmate, not the captain) turns taps into onSuggest(index).
--- Paper cutout of Bell Reef. All positions are relative to the event card.
+-- Finale artwork is drawn locally, including on devices without scene assets.
+local function lastCall(parent,id)
+    local rgb=Color3.fromRGB
+    local sea=id:find("ws_isle_")==1
+    local gold=rgb(255,204,116)
+    local ink=rgb(14,20,40)
+    local glow=if sea then rgb(106,246,227) else rgb(241,149,246)
+    new("UIGradient",{Rotation=90,Color=ColorSequence.new(ink:Lerp(glow,.08),glow),Parent=parent})
+    parent.BackgroundColor3=Color3.new(1,1,1)
+    local function bar(x,y,w,h,col,z,angle)
+        return new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),
+            BackgroundColor3=col,Rotation=angle or 0,BorderSizePixel=0,ZIndex=z,Parent=parent})
+    end
+    local function blink(p)
+        if not Kit.effects then return end
+        game:GetService("TweenService"):Create(p,TweenInfo.new(.85,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{BackgroundTransparency=.85}):Play()
+    end
+    if sea then
+        local moon=bar(.5,.44,.15,.43,gold,3)
+        new("UICorner",{CornerRadius=UDim.new(1,0),Parent=moon})
+        bar(.5,.79,1,.48,rgb(18,52,73),4)
+        for i=1,16 do
+            bar((i*.37)%1,.59+i%6*.062,.03+i%3*.025,.009,glow,5).BackgroundTransparency=.48
+        end
+        for _,x in {.24,.76} do
+            bar(x,.57,.29,.12,ink,6)
+            bar(x,.45,.21,.13,ink,6)
+            bar(x,.34,.075,.12,ink,6)
+            for j=-2,2 do bar(x+j*.037,.45,.019,.04,gold,7) end
+            blink(bar(x,.265,.015,.04,glow,7))
+            for i=1,4 do
+                bar(x,.62+i*.045,.14-i*.02,.012,gold,6).BackgroundTransparency=.12*i
+            end
+        end
+    else
+        for i=0,23 do
+            local h=.16+(i*17%11)*.033
+            bar(i/23,1-h*.5,.046,h,ink,4)
+            bar(i/23,1-h+.06,.022,.016,gold,5)
+        end
+        for i=0,44 do
+            local h=.025+.23*math.abs(math.sin(i*.55)*math.cos(i*.23))
+            bar(.06+i*.02,.36,.01,h,glow,6)
+        end
+        for _,x in {.24,.5,.76} do
+            local top=bar(x,.36,.085,.095,gold,7)
+            blink(top)
+            for i=-1,1 do bar(x+i*.034,.29,.017,.145,gold,7,16*i) end
+        end
+    end
+    new("TextLabel",{Text=if sea then "SALTWIND   /   CHANNEL 30" else "OLD CROWNS   /   INCOMING CALL",Font=Enum.Font.GothamBold,
+        TextSize=13,TextColor3=glow,BackgroundColor3=ink,BackgroundTransparency=.13,BorderSizePixel=0,
+        Position=UDim2.fromScale(0,.79),Size=UDim2.fromScale(1,.21),ZIndex=8,Parent=parent})
+end
+
 local function bellReef(banner,id)
 	local rgb=Color3.fromRGB
 	local dawn=id=="tide_home"
@@ -1085,7 +1139,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local layerWide = (layer :: any).AbsoluteSize.X
 	local narrowCard = layerWide > 0 and layerWide < 470
 	local tide=string.sub(pending.id or "",1,5)=="tide_"
-	if tide or (art and pending.art) then
+	local emergency=string.match(pending.id or "","^ws_isle_") or string.match(pending.id or "","^ws_crown_")
+    local finale=emergency and (pending.id:find("_signal") or pending.id:find("_hunt_") or pending.id:find("_risk_") or pending.id:find("_reward") or pending.id:find("_aftermath"))
+    if tide or finale or (art and pending.art) then
 		local banner = new("Frame", {
 			Name = "Scene",
 			BackgroundColor3 = if dark then C.shade else C.ink,
@@ -1102,7 +1158,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		local ok = pcall(function()
 			-- (the card itself goes along: a scene kit reads its hour and season from its words)
-			if tide then bellReef(banner,pending.id) return end
+			if finale then lastCall(banner,pending.id) return end
+            if tide then bellReef(banner,pending.id) return end
 			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text } })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then
@@ -1163,7 +1220,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local short = EventCard.shorten(full, 150)
 	if Theme.isHunter() then
 		-- (the Hunter style, for young players: about one sentence, MORE for the rest)
-		short = EventCard.opening(full, 120)
+		short = if emergency then full else EventCard.opening(full, 120)
 	end
 	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 15 else 16, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then

@@ -770,9 +770,9 @@ function Server.start()
             if f.world_rewritten then
                 title,why,nextStep="A world without Gates","You changed history. The monsters never came.","Live this life or restore the Gates in More."
             elseif ws.crown and not ws.crown.done then
-                title,why,nextStep="The Old Crowns","An army is crossing the Gates. Your city's districts are under attack.","Choose how to defend the city. Age up for the next chapter."
+                title,why,nextStep="The Old Crowns","An army is crossing the Gates. Your city's districts are under attack.","Answer the call. Your choices decide who gets through the shelter door."
             elseif ws.isle and not ws.isle.done then
-                title,why,nextStep="Saltwind has gone quiet","The island has stopped answering. A swarm has cut off the escape boats.","Choose how to help the islanders. Age up to see what happens."
+                title,why,nextStep="Saltwind has gone quiet","The island has stopped answering. A swarm has cut off the escape boats.","Follow the rescue call. Listen for clues from the ferry."
             elseif life.age<12 then
                 title,why,nextStep="Before the exam","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
             elseif not f.licensed then
@@ -784,7 +784,21 @@ function Server.start()
             else
                 title,why,nextStep="First patrol","Protect the city by clearing Gates before the monsters escape. Raid invites are optional.","Enter City and find a Gate. Age up to advance the story."
             end
+            if f.ws_crown_end and not f.world_rewritten then
+                why=if f.ws_crown_sealed then "You silenced the Borrowed Voice and warned your younger self." else "The exchange went dark. The city is rebuilding."
+            elseif f.ws_isle_end and not f.world_rewritten and not ws.crown then
+                why=if f.ws_isle_sealed then "The ferry made it home. Remember channel 30 when the phone rings." else "The pier was lost. Remember emergency channel 30."
+            end
+            if f.ws_isle_end and not f.world_rewritten and (not ws.crown or ws.crown.done) and not f[if f.ws_crown_end then "ws_last_message" else "ws_ferry_message"] then
+                nextStep="Visit Saltwind. Follow the lanterns to the radio and open Taxi → Story journal."
+            end
+            local rewards={}
+            if f.ws_compass then table.insert(rewards,"Compass · 6% shorter cooldowns") end
+            if f.ws_jacket then table.insert(rewards,"Jacket · 6% less damage") end
+            if f.ws_dial then table.insert(rewards,"Dial · 7% attack") end
+            if f.ws_second then table.insert(rewards,"Second hand · +5% crit") end
             res.life.chapter={title,why,nextStep}
+            if #rewards>0 then table.insert(res.life.chapter,"Live perks  •  "..table.concat(rewards," / ")) end
         end
         if report and (report.codexNew or (report.rolls or 0) > 0) then
 			res.meta = metaView(data)

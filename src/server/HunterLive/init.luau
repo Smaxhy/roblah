@@ -771,6 +771,11 @@ function HunterLive.install(S)
 		out.haste *= en.haste
 		out.haste *= 1-.02*Forge.ward(life,"light")
 		out.crit += .01*Forge.ward(life,"eye")
+        local keepsakes=life.flags or {}
+        if keepsakes.ws_compass then out.haste*=.94 end
+        if keepsakes.ws_jacket then out.tough*=.94 end
+        if keepsakes.ws_dial then out.attack*=1.07 end
+        if keepsakes.ws_second then out.crit+=.05 end
 		out.critMult += en.critMult
 		-- (builds) the archetype and what's worn
 		local bl = buildLive(life)
@@ -1508,6 +1513,25 @@ function HunterLive.install(S)
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
 		model:SetAttribute("Rank", prank)
+        -- A pair of illuminated service pins follows the torso through outfits.
+        local torso=model:FindFirstChild("Torso") or model:FindFirstChild("UpperTorso")
+        if torso then
+            for _,pin in {{"ws_isle_end","ws_isle_sealed",-.56,Color3.fromRGB(93,242,222)},
+                    {"ws_crown_end","ws_crown_sealed",.56,Color3.fromRGB(222,151,255)}} do
+                if life.flags[pin[1]] then
+                    local medal=Instance.new("Part")
+                    medal.Name="RescueBadge"
+                    medal.Size=Vector3.new(.25,.25,.075)
+                    medal.CFrame=torso.CFrame*CFrame.new(pin[3],.55,-torso.Size.Z/2-.14)*CFrame.Angles(0,0,math.pi/4)
+                    medal.Material=if life.flags[pin[2]] then Enum.Material.Neon else Enum.Material.Metal
+                    medal.Color=if life.flags[pin[2]] then pin[4] else Color3.fromRGB(176,126,84)
+                    medal.Massless=true medal.CanTouch=false medal.CanQuery=false medal.CanCollide=false
+                    local join=Instance.new("WeldConstraint")
+                    join.Part0=torso join.Part1=medal join.Parent=medal
+                    medal.Parent=model
+                end
+            end
+        end
 		-- (builds) what's worn, by slot ("head=wr_...,ear=wr_..."), and the archetype
 		model:SetAttribute("Wearables", wornAttr)
 		model:SetAttribute("Archetype", bl.archetypeName)
@@ -4393,7 +4417,27 @@ function HunterLive.install(S)
     if not life or not life.alive or not hum or hum.Health<=0 or life.pending or life.battle or life.run or life.duel or (Ar and Ar.of(player)) then
         return {ok=false,error="Finish your activity first."}
     end
-    local note,err=Tide.act(life,step,payload.tide,payload.pattern)
+    local note,err
+    if payload.tide=="Radio" then
+        if not root or not city or city.id~="Saltwind" or (root.Position-city.places.Radio).Magnitude>12 then
+            return {ok=false,error="Stand beside the radio between the lanterns."}
+        end
+        local f=life.flags
+        if not f.ws_isle_end then return {ok=false,error="Static. Return after the Saltwind story."} end
+        local key=if f.ws_crown_end then "ws_last_message" else "ws_ferry_message"
+        if f[key] then return {ok=false,error="No new transmissions today."} end
+        local amount=if f.ws_crown_end then 15 else 10
+        if f.ws_crown_end then
+            note=if f.ws_crown_sealed then "‘It’s us. All thirty on the line. Thanks for picking up.’" else "‘No phones? We built a radio network. You’re our first call.’"
+        else
+            note=if f.ws_isle_sealed then "‘Captain, we saved you a seat. Never forget our channel. Thirty.’" else "‘The pier is gone. Channel thirty is still ours.’"
+        end
+        f[key]=true
+        Forge.gain(life,amount)
+        note=note.."  +"..amount.." crystals"
+    else
+        note,err=Tide.act(life,step,payload.tide,payload.pattern)
+    end
     if not note then return {ok=false,error=err} end
     local report=sim.newReport()
     sim:push(life,report,{kind="log",text=note})

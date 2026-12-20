@@ -1,4 +1,17 @@
 local book={
+ ws_breaker_e={"JGB","Hull Splitter"},
+ ws_breaker_d={"JYB","Hull Splitter"},
+ ws_breaker_c={"JQB","Hull Splitter"},
+ ws_breaker_b={"JHB","Hull Splitter"},
+ ws_breaker_a={"JMB","Hull Splitter"},
+ ws_breaker_s={"JNB","Hull Splitter"},
+ ws_echo_e={"PGO","Return Call"},
+ ws_echo_d={"PYO","Return Call"},
+ ws_echo_c={"PWO","Return Call"},
+ ws_echo_b={"PQO","Return Call"},
+ ws_echo_a={"PHO","Return Call"},
+ ws_echo_s={"PMO","Return Call"},
+
  wyvern_queen={"VDF","Skyfire Descent"},
  arcflash={"ZPA","Live Circuit"},
  ashmaw={"FMB","Ashfall"},

@@ -14,6 +14,34 @@
 ]]
 
 return {
+    ws_breaker={
+        theme="subway",title="Undertow",bossName="The Bell Eater",bossTitle="Undertow",
+        bossKind="abyss_serpent",bossScale=3.2,
+        rooms={{name="Ticket hall at low tide",kinds={"reef_crab","merfolk_harpooner"},count=6},{name="Under the false ferry"}},
+        beats={
+            enter={{who="{ally}",line="Water above us. Tracks below. Who built a station under the sea?",tone="party"}},
+            cleared={[1]={{who="{you}",line="Those lights are teeth. Run!"}}},
+            boss={{who="{boss}",line="All thirty aboard. Shall I count again?",tone="boss"}},
+            phase={[2]={{who="{ally}",line="It’s turning the wreck over. Move!",tone="danger"}}},
+            won={{who="{you}",line="There’s a phone inside its jaw. It’s ringing."}},
+            lost={{who="{ally}",line="Grab my hand!",tone="party"}},
+            fled={{who="{you}",line="Everyone out!"}},
+        },
+    },
+    ws_echo={
+        theme="graveyard",title="The last call",bossName="The Borrowed Voice",bossTitle="The last call",
+        bossKind="barrow_wight",bossScale=3.2,
+        rooms={{name="The switchboard",kinds={"skeleton","ghoul"},count=6},{name="The missing minute"}},
+        beats={
+            enter={{who="{ally}",line="Thousands of lines. All calling the same number. Yours.",tone="party"}},
+            cleared={[1]={{who="{you}",line="Cut the wires before it learns another voice."}}},
+            boss={{who="{boss}",line="I know what you will say before you say it.",tone="boss"}},
+            phase={[2]={{who="{ally}",line="The phones are ringing together. Watch the floor!",tone="danger"}}},
+            won={{who="{you}",line="One working phone. One minute. Make it count."}},
+            lost={{who="{ally}",line="Grab my hand!",tone="party"}},
+            fled={{who="{you}",line="Everyone out!"}},
+        },
+    },
 	-- ══ SALTWIND ISLAND ════════════════════════════════════════════════════════
 	ws_isle_beach = {
 		theme = "coral",
