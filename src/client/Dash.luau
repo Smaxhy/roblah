@@ -69,6 +69,13 @@ function Dash.left(): (number, number)
 	local ch = opts.character and opts.character()
 	local max = (ch and tonumber(ch:GetAttribute("DodgeMax"))) or 2
 	local said = (ch and tonumber(ch:GetAttribute("Dodges"))) or max
+    local refund=ch and ch:GetAttribute("DodgeRefund") or 0
+    if st.owner~=ch then
+        st.owner=ch st.refund=refund table.clear(st.back)
+    elseif st.refund~=refund then
+        st.refund=refund
+        if #st.back>0 then table.remove(st.back,1) end
+    end
 	local t = now()
 	for k = #st.back, 1, -1 do
 		if st.back[k] <= t then
@@ -162,7 +169,7 @@ local function go(ch: any, hrp: any, dir: Vector3, kind: string)
 		mover = lv
 		game:GetService("Debris"):AddItem(lv, def.time + 0.1)
 	end)
-	st.move = { dir = dir, left = def.time, time = def.time, mover = mover, root = hrp, speed = speed, kind = kind, fade = def.fade, level = def.level }
+	st.move = { initial=dir, dir = dir, left = def.time, time = def.time, mover = mover, root = hrp, speed = speed, kind = kind, fade = def.fade, level = def.level }
 end
 
 function Dash.step(dt: number)
@@ -185,14 +192,28 @@ function Dash.step(dt: number)
 		stop()
 		return
 	end
-	-- (a slide slows as it goes)
+	-- Bend a slide or air dash with live input while keeping the original speed and duration.
+    if m.kind=="slide" or m.kind=="airdash" then
+        local hum=m.root.Parent:FindFirstChildOfClass("Humanoid")
+        local input=hum and hum.MoveDirection
+        if input and input.Magnitude>.1 then
+            local d=Vector3.new(input.X,0,input.Z)
+            if d.Magnitude>.1 and m.dir:Dot(d.Unit)>-.2 then
+                local blend=m.dir:Lerp(d.Unit,1-math.exp(-dt*7))
+                if m.initial:Dot(blend.Unit)>.56 then m.dir=blend.Unit end
+            end
+        end
+    end
+    -- (a slide slows as it goes)
 	local sp = m.speed
 	if m.fade then
 		sp = m.speed * (1 - m.fade * (1 - m.left / m.time))
 	end
 	pcall(function()
 		if m.mover then
-			if m.fade then
+			if m.level then
+                m.mover.VectorVelocity=m.dir*sp
+            elseif m.fade or m.kind=="slide" then
 				m.mover.PlaneVelocity = Vector2.new(m.dir.X, m.dir.Z) * sp
 			end
 		else

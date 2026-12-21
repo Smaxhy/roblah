@@ -970,6 +970,8 @@ function Dungeon.install(L: any)
 		end
 		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank) end
         m.dungeon = inst.id
+        room.formation=room.formation or setmetatable({},{__mode="k"})
+        m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
         m.home = at
 		m.leash = { center = room.layout.center, size = room.layout.size }
@@ -1178,10 +1180,21 @@ function Dungeon.install(L: any)
 			table.sort(list, function(a: Vector3, b: Vector3): boolean
 				return nearestTo(here, a) > nearestTo(here, b)
 			end)
-			local pick = math.min(#list, math.max(count, math.floor(#list * 0.4)))
-			for i = 1, count do
-				order[i] = list[math.clamp(math.floor((i - 0.5) * pick / count) + 1, 1, #list)]
-			end
+			-- Spread reinforcements across valid pads. Prefer clearance from living
+            -- Hunters, then maximize spacing from the pads already selected.
+            local gaps={}
+            for i=1,math.min(count,#list) do
+                local best,score=1,-math.huge
+                for j,p in list do
+                    local last=order[i-1]
+                    if last then gaps[p]=math.min(gaps[p] or 90,(last-p).Magnitude) end
+                    local clearance=nearestTo(here,p)
+                    local value=math.min(65,clearance)+(gaps[p] or 0)*.8
+                    if clearance<24 then value-=100 end
+                    if value>score then best,score=j,value end
+                end
+                order[i]=table.remove(list,best)
+            end
 		end
 		local kinds = packOf(inst, room, count, w * 7)
         if room.layout.grove then
@@ -1470,13 +1483,21 @@ function Dungeon.install(L: any)
 			elseif ev == "vault" or ev == "rest" or ev == "quiet" or ev == "rules" then
 				room.waves = {}
 			else
-				-- Overflow arrives later instead of stacking enemies on one spawn.
+				-- Reinforce ordinary raids without changing story counts or trials.
+                if not story and not inst.trial and n>0 then
+                    local bonus=math.min(6,1+math.floor(inst.rank/2)+math.floor(players/2))
+                    local opening=math.min(#spawns-n,math.ceil(bonus*.5))
+                    n+=opening room.waves[1]=n
+                    room.reinforce=bonus-opening
+                end
+                -- Overflow arrives later instead of stacking enemies on one spawn.
 				if players>1 and n==#spawns and n>0 and not story and not inst.trial then
 					local extra=math.min(n,math.max(0,PACK[inst.rank]+3*(players-1)+math.floor(twist(inst,"pack",0))-n))
 					if extra>0 then table.insert(room.waves,extra) end
 				end
 				for k = 2, #WAVES[inst.rank] do
-					table.insert(room.waves, math.max(2, math.floor(n * WAVES[inst.rank][k] + 0.5)))
+					local wave=math.max(2,math.floor(n*WAVES[inst.rank][k]+.5))
+                    table.insert(room.waves,math.min(#spawns,wave+(if k==2 then room.reinforce or 0 else 0)))
 				end
 			end
 		end

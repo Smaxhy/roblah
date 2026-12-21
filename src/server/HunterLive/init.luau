@@ -1913,7 +1913,13 @@ function HunterLive.install(S)
 		local now = os.clock()
 		local hp = root.Position
 		if w and (w.invulnUntil or 0) > now then
-			fx("dodged", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
+			local counter=w.dungeon and m and m.dungeon==w.dungeon and not m.rival and (w.dodgeUntil or 0)>now and w.counterDodge~=w.lastDodge
+            if counter then
+                w.counterDodge=w.lastDodge
+                w.counterUntil=now+1.6
+                w.counterRoom=w.dungeon
+            end
+            fx("dodged", { player = victim.UserId, counter=counter==true, at = { hp.X, hp.Y, hp.Z } })
 			-- (a blow slipped in a dodge's own window, not a grace period after a respawn)
 			if (w.dodgeUntil or 0) > now and onPerfectDodge then
 				onPerfectDodge(victim, now)
@@ -2903,7 +2909,11 @@ function HunterLive.install(S)
 				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
 				up = ab.up, unbound = ab.unbound, form = ab.form,
 			}
-			local function apply(m: any, amount: number, from: Vector3)
+			local payoff=0
+            local function apply(m: any, amount: number, from: Vector3)
+                local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
+                local pinned=ab.id=="far_quarry" and (from-pos).Magnitude>28
+                if pinned and not m.rival then amount*=1.25 end
 				if m.reefHunt and not m.hurtBy(life) then return end
 				if amount > 0 then
 					-- (combos: an aerial finisher on a launched foe, lightning on a frozen one,
@@ -2929,6 +2939,18 @@ function HunterLive.install(S)
 				end
 				local hit = hurt(m, amount, life, nil, nil, ab.element)
 				if hit and not m.rival and amount>0 then
+                    if airborne or pinned then
+                        stunMonster(m,if airborne then .85 else .55)
+                    elseif ab.id=="silk_noose" and (m.exposedUntil or 0)>now and payoff==0 and valid() then
+                        payoff=1
+                        walk.dodges=math.min(walk.dodgeMax or 2,(walk.dodges or 0)+1)
+                        ch:SetAttribute("Dodges",walk.dodges)
+                        ch:SetAttribute("DodgeRefund",(ch:GetAttribute("DodgeRefund") or 0)+1)
+                    elseif ab.id=="citadel_turn" and provoked[m] and provoked[m].player==player and provoked[m].untilT>now then
+                        payoff=math.min(6,payoff+1)
+                    elseif ab.id=="haven_lights" and (m.weakUntil or 0)>now then
+                        payoff=1
+                    end
 					earn()
 					if slot=="R" and runes.reprise and not refunded and valid() then
 						refunded=true
@@ -3056,11 +3078,14 @@ function HunterLive.install(S)
 					for _, m in list do
 						apply(m, dmg, center)
 					end
-					if ab.heal then
+					if ab.id=="citadel_turn" and payoff>0 then addGuard(player,.60,payoff) end
+                    msg.payoff=payoff
+                    if ab.heal then
 						local healed = {}
 						local weakest,ratio=nil,1
 						for _, p in playersIn(center, ab.radius or 10) do
-							if ab.id=="lantern_fleet" and p.hum.Health/p.hum.MaxHealth<ratio then
+							if ab.id=="haven_lights" and payoff>0 and p.hum.Health<p.hum.MaxHealth then addGuard(p.player,.65,4) end
+                            if ab.id=="lantern_fleet" and p.hum.Health/p.hum.MaxHealth<ratio then
 								weakest,ratio=p,p.hum.Health/p.hum.MaxHealth
 							end
 							healPlayer(p, ab.heal)
@@ -4188,14 +4213,21 @@ function HunterLive.install(S)
 						-- (class roles) an Assassin's blow from behind: harder, and more often telling
 						local back = class == "assassin" and behind(m, root.Position)
 						local crit = math.random() < cs.crit + (if back then ROLE.backstabCrit else 0)
-						local hpBefore = m.hum.Health / math.max(1, m.hum.MaxHealth)
+						local rawHealth=m.hum.Health
+                        local hpBefore = rawHealth / math.max(1, m.hum.MaxHealth)
 						-- (combos: a plunge on a launched foe; the weapon's element on a frozen or burning one)
 						local edge = roleMult * (if back then ROLE.backstab else 1) * combo(m, element, plunge, player, life, prank)
 						-- (a heavy blow breaks through an armored elite's plating)
-						m.armorOpen = heavy or nil
+						local counter=w.counterRoom and w.counterRoom==m.dungeon and w.dungeon==m.dungeon and not m.rival and (w.counterUntil or 0)>os.clock()
+                        if counter then edge*=1.35 end
+                        m.armorOpen = heavy or counter or nil
 						local landed = hurt(m, base * mult * edge * (if crit then cs.critMult else 1), life, crit, nil, element)
 						m.armorOpen = nil
-						if landed and not first then
+						if counter and landed and m.hum.Health<rawHealth then
+                            w.counterUntil=0
+                            fx("dodged",{player=player.UserId,riposte=true,at=v3t(mr.Position)})
+                        end
+                        if landed and not first then
 							first = { m = m, hp = hpBefore }
 						end
 						if landed and (heavy or plunge or step >= math.min(4, cs.chain)) then
@@ -5162,7 +5194,11 @@ function HunterLive.install(S)
     table.insert(workSteps,{"Night crossing",require(script.NightCrossing)({
         S=S,Map=Map,walking=walking,arena=Ar,world=world,event=event,sim=sim,lifeOf=lifeOf,Forge=Forge,
     })})
-    table.insert(workSteps,{"Island patrols",require(script.IslandWilds)(Npcs,Map,walking,dropCrystal)})
+    table.insert(workSteps,{"Island patrols",require(script.IslandWilds)(Npcs,Map,walking,dropCrystal,{
+        Npcs=Npcs,S=S,lifeOf=lifeOf,walking=walking,sim=sim,event=event,Forge=Forge,strike=strikePlayer,
+        duel=function(p)return Ar and Ar.of(p)end,
+        tune=require(script.HunterPressure)(S.sessions,lifeOf,rankOf,weaponMult,combatOf),
+    })})
 	if Npcs.hunters then
 		table.insert(workSteps,{"Bell Reef hunt",require(script.RogueHunt)({
 			S=S,walking=walking,arena=Ar,lifeOf=lifeOf,rankOf=rankOf,Forge=Forge,sim=sim,

@@ -4011,6 +4011,98 @@ function SkillFx.has(id: string): boolean
 	return E[id] ~= nil or (ab ~= nil and ((ab.fx ~= nil and E[ab.fx] ~= nil) or SHAPES[ab.shape] ~= nil))
 end
 -- Keep the shape's sound and impact timing, then draw the playable part of the move.
+-- Discipline cues use the same endpoints and radius as the server hit tests.
+do
+    local up=Vector3.new(0,1,0)
+    local function mark(I,a,b,w,t)
+        CombatFx.streak(a,b,I.pal.glow,w,t)
+    end
+    E.keel_rise=function(d,I)
+        SHAPES.slash(d,I)
+        for j=-3,3 do
+            local p=I.ground(I.at+I.dir*(11-math.abs(j)*2)+I.right*j*3)
+            mark(I,p,p+up*(9-math.abs(j))+I.dir*2,.48,.31)
+        end
+    end
+    E.anvil_run=function(d,I)
+        SHAPES.dash(d,I)
+        for j=1,5 do
+            local p=I.ground(I.at:Lerp(I.to,j/5))
+            task.delay(.028*j,function()
+                for s=-1,1,2 do mark(I,p+I.right*s*5+up*7,p,.6,.22) end
+            end)
+        end
+    end
+    E.winter_dial=function(d,I)
+        SHAPES.nova(d,I)
+        local p=I.ground(I.to)
+        for j=1,12 do
+            local a=math.pi*j/6
+            local r=Vector3.new(math.sin(a),0,math.cos(a))
+            mark(I,p+r*(if j%3==0 then 8 else 13),p+r*16+up*2,.32,.68)
+        end
+    end
+    E.split_skies=function(d,I)
+        SHAPES.nova(d,I)
+        local fork=I.to+up*18
+        for j,v in d.targets or {} do
+            if j>5 then break end
+            CombatFx.bolt(fork,v3(v),{width=.43,color=I.pal.core,life=.32})
+        end
+    end
+    E.needle_exit=function(d,I)
+        SHAPES.dash(d,I)
+        for s=-1,1,2 do mark(I,I.at+I.right*s*3,I.to-I.right*s*2,.18,.52) end
+    end
+    E.silk_noose=function(d,I)
+        SHAPES.nova(d,I)
+        local last=I.at+I.right*13
+        for j=1,14 do
+            local a=math.pi*j/7
+            local p=I.at+(I.right*math.cos(a)+I.dir*math.sin(a))*(13-j*.56)+up*(j*.26-2)
+            mark(I,last,p,.19,.39) last=p
+        end
+    end
+    E.iron_muster=function(d,I)
+        SHAPES.nova(d,I)
+        for _,t in d.targets or {} do mark(I,v3(t),I.at,.35,.35) end
+    end
+    E.citadel_turn=function(d,I)
+        SHAPES.shockwave(d,I)
+        for j=1,(d.payoff or 0) do
+            local p=I.at+CFrame.Angles(0,j*math.pi/3,0):VectorToWorldSpace(I.dir)*4
+            mark(I,p-up*3,p+up*4,1.4,.8)
+        end
+    end
+    E.kite_wire=function(d,I)
+        SHAPES.dash(d,I)
+        if d.target then
+            local p=v3(d.target)
+            mark(I,I.to,p,.16,.48)
+            for s=-1,1,2 do mark(I,p,I.ground(p+I.right*s*5),.26,.6) end
+        end
+    end
+    E.far_quarry=function(d,I)
+        SHAPES.nova(d,I)
+        for j=1,11 do
+            local p=I.ground(I.to+(I.right*math.sin(j*2.4)+I.dir*math.cos(j*2.4))*math.sqrt(j)*3.6)
+            mark(I,p+up*18-I.dir*9,p,.22,.21+.015*j)
+        end
+    end
+    E.mercy_seal=function(d,I)
+        SHAPES.nova(d,I)
+        local p=I.ground(I.to)
+        for _,axis in {I.right,I.dir} do mark(I,p-axis*9,p+axis*9,1.35,.55) end
+    end
+    E.haven_lights=function(d,I)
+        SHAPES.nova(d,I)
+        for j,t in d.healed or {} do
+            if j>6 then break end
+            local p=v3(t)
+            for s=-1,1,2 do mark(I,p+I.right*s*3-up*2,p+up*5,.42,.65) end
+        end
+    end
+end
 E.gull_wing=function(d,I)
 	SHAPES.lance(d,I)
 	for s=-1,1,2 do

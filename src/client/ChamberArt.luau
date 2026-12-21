@@ -11,13 +11,19 @@ end
 local hues = {ice=C(158,225,255), mine=C(255,177,76), nest=C(193,234,103), hive=C(255,183,64),
 	lair=C(255,99,53),forge=C(255,118,62),crypt=C(163,148,255),ruin=C(87,227,201),throne=C(255,192,87)}
 hues.lavatube,hues.obsidian=hues.lair,hues.forge
-local function draw(root, room, family, id)
+local function draw(root, room, family, id,low)
 	local size, c = room:GetAttribute("ArtSize"),room:GetAttribute("ArtCenter")
 	local w,h,d = size.X/2, size.Y, size.Z/2
 	local rng = Random.new(room:GetAttribute("ArtSeed") or 1)
 	local glow = hues[id] or C(99,212,230)
 	local dark,stone=C(29,34,48),C(62,68,81)
-	local function block(name,x,y,z,s,col,mat,rot,wedge)
+	local count=0
+    local function block(name,x,y,z,s,col,mat,rot,wedge)
+        count+=1
+        if count%24==0 then
+            task.wait()
+            if not root.Parent then error("room changed") end
+        end
 		local p=Instance.new(if wedge then "WedgePart" else "Part")
 		p.Name=name
 		p.Anchored=true
@@ -39,11 +45,12 @@ local function draw(root, room, family, id)
 		e.Rate,e.Lifetime,e.LightEmission=2,NumberRange.new(2,4),.8
 		e.Parent=p
 	end
+    if low and family=="court" then return end
     if family=="forest" then
         for side=-1,1,2 do
-            for i=1,12 do
+            for i=1,12,(if low then 3 else 1) do
                 local z=d*(i-6.5)/6
-                local x=side*rng:NextNumber(23,w-14)
+                local x=side*rng:NextNumber(math.min(w*.28,23),math.max(w*.36,w-14))
                 local y=rng:NextNumber(37,59)
                 block("Needle veil",x,y,z,V(52,18,43),C(32,72,62),M.LeafyGrass,A(.19,i,.2)).Shape=Enum.PartType.Ball
                 for j=1,3 do
@@ -58,7 +65,7 @@ local function draw(root, room, family, id)
     for side=-1,1,2 do
         if family=="court" then
             -- Recessed arcades above the door lintels. The voussoirs form a continuous arch.
-            for bay=-2,2 do
+            for bay=-2,2,2 do
                 local z=d*.37*bay
                 local rad=math.min(d*.155,(h-23)*.69)
                 local y=h-rad-3
@@ -90,7 +97,7 @@ local function draw(root, room, family, id)
 		elseif family=="cave" then
 			-- A wandering fault line framed by tapering clusters of basalt.
 			local phase=rng:NextNumber(0,6)
-			for i=1,10 do
+			for i=1,10,(if low then 2 else 1) do
 				local z=(i-5.5)*d*.18
 				local x=side*w*(.64+.16*math.sin(phase+i*.74))
 				local len=math.min(h-22,rng:NextNumber(6,17))
@@ -182,7 +189,18 @@ function Art.step(model)
 	folder=Instance.new("Folder")
 	folder.Name="ChamberArt"
 	folder.Parent=workspace
-	if family~="coast" then draw(folder,found,family,id) end
+	if family~="coast" then
+        local owner=folder
+        local low=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X<850
+        task.defer(function()
+            if owner~=folder then return end
+            local ok,err=pcall(function()
+                require(script.Parent.ChamberWalls)(owner,found,family,id,hues[id] or model:GetAttribute("RoomTint") or C(99,212,230),low)
+                if owner==folder then draw(owner,found,family,id,low) end
+            end)
+            if not ok and owner==folder then warn("[Chamber detail]",err) end
+        end)
+    end
 	if not seen[found] then
 		seen[found]=true
 		if family=="coast" then

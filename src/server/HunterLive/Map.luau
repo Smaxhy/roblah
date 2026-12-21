@@ -2464,6 +2464,7 @@ function Map.build(parent: Instance): Model
 	spawn.CanCollide = false
 	spawn.Position = Map.spawns[1] or Map.ORIGIN + V(0, 2, 0)
 	spawn.Parent = folder
+	parent:SetAttribute("RiverRoute",V(Map.WALL+100,R.waterY,(R.water0+R.water1)/2))
 	folder.Parent = parent
 	-- the world kit over it: now if the place has it, else whenever it arrives (Hunter/WorldKit)
 	if WorldKit then

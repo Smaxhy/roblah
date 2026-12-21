@@ -59,17 +59,25 @@ local function watch(model: Instance)
 		return
 	end
 	watched[model] = true
-	for _, d in model:GetDescendants() do
-		treat(d)
-	end
 	model.DescendantAdded:Connect(function(d)
-		task.defer(treat, d)
-	end)
+        if d:IsA("Light") or d:IsA("BasePart") then treat(d) end
+    end)
+    task.defer(function()
+        for i,d in model:GetDescendants() do
+            if i%128==0 then
+                task.wait()
+                if not model.Parent then return end
+            end
+            treat(d)
+        end
+    end)
 end
 
 -- the dungeon's own colour: its lamps', averaged
 local function accentOf(model: Instance): Color3
-	local r, g, b, n = 0, 0, 0, 0
+	local direct=model:GetAttribute("RoomTint")
+    if typeof(direct)=="Color3" then return direct end
+    local r, g, b, n = 0, 0, 0, 0
 	for _, d in model:GetDescendants() do
 		if d:IsA("Light") then
 			r += d.Color.R
@@ -203,13 +211,14 @@ local function dungeonNow(): Instance?
 	end
 	local folder = Workspace:FindFirstChild("Dungeons")
 	local best, bestD = nil, math.huge
+    local location=ch:GetPivot().Position
     -- Reuse the stream watcher instead of polling every dungeon's descendants.
     for m in watched do
 		if m.Parent ~= nil and folder and m:IsDescendantOf(folder) then
 			local ok, at = pcall(function()
 				return m:GetPivot().Position
 			end)
-			local d = if ok then (at - ch:GetPivot().Position).Magnitude else math.huge
+			local d = if ok then (at-location).Magnitude else math.huge
 			if d < bestD then
 				best, bestD = m, d
 			end
@@ -280,12 +289,12 @@ function DungeonMood.start()
 	DungeonMood.started = true
 	-- (every dungeon this client sees has its lamps dimmed as it streams in)
 	local function folderWatch(folder: Instance)
-		for _, m in folder:GetDescendants() do
+		for _, m in folder:GetChildren() do
 			if m:IsA("Model") and m:GetAttribute("Theme") ~= nil then
 				watch(m)
 			end
 		end
-		folder.DescendantAdded:Connect(function(m)
+		folder.ChildAdded:Connect(function(m)
 			if m:IsA("Model") then
 				task.defer(function()
 					if m:GetAttribute("Theme") ~= nil then

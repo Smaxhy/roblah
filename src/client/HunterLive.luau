@@ -153,6 +153,7 @@ function HunterLive.start(opts: any?)
 	started = true
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
+	task.defer(function() require(script.Parent.RiverTraffic)() end)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
 		if obj:IsA("ProximityPrompt") and obj.Name=="DuelPrompt" then
@@ -829,6 +830,34 @@ function HunterLive.start(opts: any?)
 		end
 	end
     Event.OnClientEvent:Connect(function(d)
+        if type(d)=="table" and d.islandWatch then
+            local data=d.islandWatch
+            local label=gui:FindFirstChild("IslandHunt")
+            if data.clear or data.note then
+                if label then label:Destroy() end
+                if data.note then toast(data.note) sound("bell.chime",nil,.6,1.1) end
+                return
+            end
+            if not HunterLive.walking then return end
+            if not label then
+                label=make("TextLabel",{Name="IslandHunt",TextWrapped=true,AnchorPoint=Vector2.new(.5,0),
+                    Size=UDim2.new(.58,0,0,36),Position=UDim2.fromScale(.5,.21),ZIndex=5,
+                    TextColor3=Color3.fromRGB(255,219,152),Font=Enum.Font.GothamBold,TextSize=13,
+                    BackgroundColor3=Color3.fromRGB(15,27,43),BackgroundTransparency=.16},gui)
+                make("UISizeConstraint",{MaxSize=Vector2.new(350,36)},label)
+                make("UICorner",{CornerRadius=UDim.new(0,9)},label)
+            end
+            local more=""
+            if data.at and player.Character and Workspace.CurrentCamera then
+                local gap=(data.at-player.Character:GetPivot().Position)*Vector3.new(1,0,1)
+                local dir=Workspace.CurrentCamera.CFrame:VectorToObjectSpace(gap)
+                local arrow=({"↑","↗","→","↘","↓","↙","←","↖"})[math.floor(math.atan2(dir.X,-dir.Z)*4/math.pi+.5)%8+1]
+                if gap.Magnitude>22 then more="   "..arrow.."  "..math.floor(gap.Magnitude).." studs" end
+            end
+            label.Text=data.line..more
+            label.Visible=not Cinematics.active()
+            return
+        end
         if type(d)=="table" and d.siege then
             require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,d.siege)
             return
@@ -2164,7 +2193,12 @@ function HunterLive.start(opts: any?)
 	-- a blow that passed through a dodge: { player, at }
 	function COMBAT_FX.dodged(d: any)
 		if d.at and near(d.at) then
-			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "DODGED", C.accentHi)
+			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
+            CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0),label,C.accentHi)
+            if d.riposte then
+                pcall(CombatFx.emitAt,"ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
+                if d.player==player.UserId then sound("bell.chime",nil,.32,1.42) end
+            end
 			pcall(CombatFx.emitAt, "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
 		end
 	end
@@ -2788,6 +2822,7 @@ function HunterLive.start(opts: any?)
 	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
+        if not on and gui:FindFirstChild("IslandHunt") then gui.IslandHunt:Destroy() end
         if not on then require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
 		if on == HunterLive.walking and not on then
 			return

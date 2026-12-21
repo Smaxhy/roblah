@@ -340,6 +340,32 @@ add({ class = "any", group = "craft", sig = true }, {
 	{ "mana_armour", "Mana Armour", "T", 2, "ward", "Pull your mana tight over your skin.", { element = "mana", unlock = "sk_mana_armour", duration = 6 } },
 })
 -- the schools' first signature moves
+-- Paired disciplines. Each opener works alone and also sets up its class finisher.
+add({class="fighter",group="fighter",rankMove=true},{
+    {"keel_rise","Keel Rise","E",3,"slash","Sweep enemies into the air. Follow with a dash.",{element="wind",arc=-.15,range=15,launch=true}},
+    {"anvil_run","Anvil Run","R",5,"dash","Charge through the pack. Airborne enemies take a bigger hit and land stunned.",{element="earth",range=31,width=7,aerial=true}},
+})
+add({class="mage",group="mage",rankMove=true},{
+    {"winter_dial","Winter Dial","E",4,"nova","Place a frost circle. Slowed monsters stay chilled for 4 seconds.",{element="frost",center="aim",range=58,radius=16,slow=.48,slowFor=4}},
+    {"split_skies","Split Skies","R",6,"nova","Lightning strikes a circle. Shatter chilled monsters for extra damage.",{element="lightning",center="aim",range=60,radius=20}},
+})
+add({class="assassin",group="assassin",rankMove=true},{
+    {"needle_exit","Needle Exit","E",3,"dash","Slip behind a target and expose it to your team for 4 seconds.",{element="venom",center="target",range=28,width=4,expose=1.15,duration=4}},
+    {"silk_noose","Silk Noose","R",5,"nova","Cut all around you. Hit an exposed monster to recover one dodge.",{element="void",radius=13}},
+})
+add({class="tanker",group="tanker",rankMove=true},{
+    {"iron_muster","Iron Muster","E",4,"nova","Call enemies to you and provoke them for 5 seconds.",{element="earth",radius=23,taunt=5,pull=true}},
+    {"citadel_turn","Citadel Turn","R",6,"shockwave","Push the pack back. Each enemy you provoked adds a second of protection, up to 6.",{element="holy",radius=21,knock=46}},
+})
+add({class="ranger",group="ranger",rankMove=true},{
+    {"kite_wire","Kite Wire","E",3,"dash","Leap back and slow the enemy in your sights.",{element="wind",range=19,back=true,slow=.55,slowFor=4}},
+    {"far_quarry","Far Quarry","R",5,"nova","Drop a volley. Beyond 28 studs it hits harder and pins enemies briefly.",{element="physical",center="aim",range=82,radius=13}},
+})
+add({class="healer",group="healer",rankMove=true},{
+    {"mercy_seal","Mercy Seal","E",4,"nova","Weaken enemies in the circle and heal teammates inside it.",{element="holy",center="aim",range=45,radius=15,weaken=.7,duration=5,heals=true,healMul=.55}},
+    {"haven_lights","Haven Lights","R",6,"nova","Heal everyone close. Hit a weakened monster to shield injured teammates too.",{element="holy",radius=24,heals=true,healMul=.8}},
+})
+
 local function school(id: string, sig: boolean?): any
 	return { class = "any", school = id, group = id, sig = sig == true }
 end

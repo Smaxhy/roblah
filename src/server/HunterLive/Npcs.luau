@@ -1066,6 +1066,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	aiCtx.now = now
 	aiCtx.onHit = onHit
 	pcall(MonsterAI.update, Npcs.monsters, aiCtx)
+    local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart
 		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done)
@@ -1111,7 +1112,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		else
 			-- (a Hunter carried through a Gate over their rank counts as further off than they are:
 			-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)
-			local bs = bd
+			local bs = if m.formation then math.huge else bd
 			for _, v in Npcs.targetsNear(root.CFrame.Position, bd) do
 				-- (a hostile NPC Hunter goes only after those it was sent against)
 				if m.only and not m.only(v.kind, v.victim) then
@@ -1123,14 +1124,20 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 					local ch = v.victim.Character
 					if ch and ch:GetAttribute("Carried") then
 						s = d * Npcs.CARRIED_AGGRO
-					end
+                    end
+                    if m.formation and not m.boss then
+                        s+=math.min(38,(focusCount[v.victim] or 0)*9)
+                        if m.target==v.victim then s-=7 end
+                    end
 				end
 				if s < bs then
 					best, bd, bs, bk = v.victim, d, s, v.kind
 				end
 			end
 		end
-		local pos = if best then (rootOf(bk, best) :: BasePart).CFrame.Position else nil
+		if m.formation or m.only then m.target=best end
+        if best and bk=="player" and m.formation then focusCount[best]=(focusCount[best] or 0)+1 end
+        local pos = if best then (rootOf(bk, best) :: BasePart).CFrame.Position else nil
 		local ok, err = pcall(MonsterAI.step, m, best, bk, pos, bd, aiCtx)
 		if not ok then
 			-- (if its own way of fighting fails, it still chases and strikes)

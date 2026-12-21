@@ -1010,6 +1010,40 @@ local function guardedFront(kind: string?, victim: any): (boolean, Vector3?)
 end
 MonsterAI.guardedFront = guardedFront
 
+-- Lease approaches per opponent. Vacancies open on death, target change or retreat.
+local function approach(m,target,away,now,ranged)
+    local group=m.formation
+    local lanes=group[target]
+    if not lanes then lanes={nextSwing=0,nextShot=0} group[target]=lanes end
+    local first,last=if ranged then 19 else 1,if ranged then 30 else 18
+    local best,value=nil,-math.huge
+    for i=first,last do
+        local lease=lanes[i]
+        local old=lease and lease.owner
+        if old and (lease.untilAt<now or old.lane~=lease or old.hum.Health<=0 or not old.model.Parent) then
+            lanes[i]=nil old=nil
+        end
+        if not old or old==m then
+            local reserve=i>6 and not ranged
+            local a=math.pi*2*(if ranged then (i-19)/12 elseif reserve then (i-6.5)/12 else (i-1)/6)
+            local dir=Vector3.new(math.cos(a),0,math.sin(a))
+            local score=away:Dot(dir)+(if old then 3 else 0)-(if reserve then 7 else 0)
+            if score>value then best,value=i,score end
+        end
+    end
+    if not best then m.lane=nil return nil end
+    local lease=lanes[best] or {owner=m}
+    lanes[best]=lease m.lane=lease lease.untilAt=now+1.25
+    local reserve=best>6 and not ranged
+    local a=math.pi*2*(if ranged then (best-19)/12 elseif reserve then (best-6.5)/12 else (best-1)/6)
+    local dir=Vector3.new(math.cos(a),0,math.sin(a))
+    -- Walk around the player to the far side, never aim through their feet.
+    local delta=math.atan2(away.X*dir.Z-away.Z*dir.X,away:Dot(dir))
+    local turn=math.clamp(delta,-1.02,1.02)
+    local side=Vector3.new(-away.Z,0,away.X)
+    return away*math.cos(turn)+side*math.sin(turn),lanes,reserve,math.abs(delta)
+end
+
 function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist: number, ctx: any)
 	local now = ctx.now
 	local def = m.def
@@ -1159,13 +1193,19 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     end
     local away = flat(root.CFrame.Position - pos)
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-	-- the ones that keep their distance: back off, close in, or hold and shoot
+	local lane,group,reserve,angle
+    if m.formation and not m.boss and kind=="player" and dist<math.max(65,(def.range or 0)+10) then
+        lane,group,reserve,angle=approach(m,target,away,now,KEEP_AWAY[beh])
+    end
+    -- the ones that keep their distance: back off, close in, or hold and shoot
 	if KEEP_AWAY[beh] then
 		local band = math.max(14, def.range)
 		local basic = def.basic and S[def.basic]
 		-- (a Gate's, at A and S, keep running: they back off sooner, and further)
 		local kite = tac and tac.kite
-		if dist < band * (if kite then 0.6 else 0.45) then
+		if lane and angle>.28 then
+            go(pos+lane*band*.84)
+        elseif dist < band * (if kite then 0.6 else 0.45) then
 			go(root.CFrame.Position + away * (if kite then 20 else 14))
 		elseif dist > band then
 			go(pos + lead + away * band * 0.8)
@@ -1174,7 +1214,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			local side = Vector3.new(-away.Z, 0, away.X) * (if m.flank > 0 then 1 else -1)
 			go(root.CFrame.Position + side * 4)
 		end
-		if basic and dist <= basic.range and now > m.cool then
+		if basic and dist <= basic.range and now > m.cool and (not group or now>=group.nextShot) then
+            if group then group.nextShot=now+.32 end
 			m.cool = now + def.cd * 1.8
 			local spec = table.clone(basic)
 			spec.id = def.basic
@@ -1191,7 +1232,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	end
 	-- the rest close in; near the target, a pack spreads around it
 	local goal = pos+lead
-	if dist < 30 and dist > def.reach * 0.6 then
+	if lane then
+        local radius=if reserve then def.reach+8 elseif angle>1 then math.max(10,def.reach+3) else def.reach*.78
+        goal=pos+lead*.5+lane*radius
+    elseif dist < 30 and dist > def.reach * 0.6 then
 		-- (a Gate's pack from C up spreads further round, at A and S all the way round)
 		local a = m.flank * (1 + (if tac then tac.flank or 0 else 0) * 1.4)
 		local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
@@ -1202,7 +1246,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		goal = pos + away * 12
 	end
 	-- (a Hunter with their guard up: go round behind them, the pack to both sides)
-	if T.flankWhenGuarded then
+	if T.flankWhenGuarded and not lane then
 		local guarded, look = guardedFront(kind, target)
 		if guarded and look then
 			local side = if m.flank > 0 then 1 else -1
@@ -1228,6 +1272,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     end
     go(goal)
     if dist < def.reach and now > m.cool then
+        if group then
+            if group.nextSwing>now or (reserve and dist>def.reach*.55) then return end
+            group.nextSwing=now+.24
+        end
 		if T.hitAndRun[def.beh] then
 			m.dartUntil = now + def.cd * 0.7 + 0.5
 		end

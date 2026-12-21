@@ -2316,7 +2316,21 @@ function DungeonBuilder.planOutline(room: any, rand: any)
 			cut = { nl = base * 0.8, nr = base * 0.8, fl = base * 0.8, fr = base * 0.8 }
 		end
 	end
-	-- (never in front of a way in or out: a cut stops short of every gap in its two walls)
+	-- Alternating shoulders open opposite flanking pockets. The same clearance
+    -- checks below protect side entrances and reserved terrain.
+    if room.kind=="halls" and not room.event and not room.midSpot and kind~="vault" and W>=114 and D>=110 then
+        local deep=math.min(57,W*.32,D*.32)
+        local small=math.max(12,base*.62)
+        local pattern=(room.index+math.floor(W/9))%4
+        if pattern==0 then
+            cut={nl=deep,nr=small,fl=small,fr=deep}
+        elseif pattern==1 then
+            cut={nl=small,nr=deep,fl=deep,fr=small}
+        elseif pattern==2 and natural then
+            cut={nl=small,nr=small,fl=deep,fr=deep}
+        end
+    end
+    -- (never in front of a way in or out: a cut stops short of every gap in its two walls)
 	local gaps = room.gaps
 	local function gapsOn(side: string): { number }
 		if gaps then
@@ -4563,6 +4577,7 @@ function DungeonBuilder.build(spec: any): any
 	local model = Instance.new("Model")
 	model.Name = "Dungeon_" .. id
 	model:SetAttribute("Theme", id)
+    model:SetAttribute("RoomTint",if red then accent else S.light or accent)
 	model:SetAttribute("Rank", rank)
 	model:SetAttribute("Layout", kindOf)
 	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model }, Builder)
@@ -5000,6 +5015,15 @@ function DungeonBuilder.build(spec: any): any
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
 		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
 		holder:SetAttribute("ArtSeed", seed + 701 * i)
+        -- Offsets in client wall coordinates. Room:at reverses local Z.
+        for _,side in {"near","far","left","right"} do
+            local cuts={}
+            for _,off in (room.gaps and room.gaps[side]) or {} do
+                table.insert(cuts,tostring(if side=="near" or side=="far" then off else room.D/2-off))
+            end
+            if #cuts==0 and (side=="near" or side=="far") then cuts={"0"} end
+            holder:SetAttribute("Open_"..side,table.concat(cuts,","))
+        end
 		-- the circles a monster steers round (server/HunterLive/MonsterAI), and the high ground
 		local obstacles = {}
 		for _, box in room.blocks do
