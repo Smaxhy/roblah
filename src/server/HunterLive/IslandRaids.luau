@@ -70,7 +70,8 @@ return function(L)
         m.model:SetAttribute("Dance",score.script)
         s.castAt=now+(if hot then 6.5 else 9)
         m.busyUntil=now+3
-        m.model:SetAttribute("Overture",workspace:GetServerTimeNow())
+        m.model:SetAttribute("BossMotion","overture")
+        m.model:SetAttribute("BossImpact",workspace:GetServerTimeNow()+score.speed)
         for _,p in team do send(p,{fx="overture",score=score,at=pack(here)}) end
         local function live()
             return s.boss==m and m.model.Parent and m.hum.Health>0

@@ -53,14 +53,37 @@ local function treat(d: Instance)
 	end
 end
 
+-- Only cull lamps created by the map builder. Never touch a spell's own light.
+local lamps=setmetatable({},{__mode="k"})
+local function budget(model,at)
+    local list=lamps[model]
+    if not list then return end
+    for light,holder in list do
+        if not light.Parent or not holder.Parent then
+            list[light]=nil
+        else
+            local distance=(holder.Position-at).Magnitude
+            local on=distance<(if light.Enabled then 182 else 158)
+            if light.Enabled~=on then light.Enabled=on end
+        end
+    end
+end
 local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function watch(model: Instance)
 	if watched[model] then
 		return
 	end
 	watched[model] = true
+    local list=setmetatable({},{__mode="k"})
+    lamps[model]=list
+    local function register(d)
+        treat(d)
+        if d:IsA("PointLight") and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
+            list[d]=d.Parent
+        end
+    end
 	model.DescendantAdded:Connect(function(d)
-        if d:IsA("Light") or d:IsA("BasePart") then treat(d) end
+        if d:IsA("Light") or d:IsA("BasePart") then register(d) end
     end)
     task.defer(function()
         for i,d in model:GetDescendants() do
@@ -68,7 +91,7 @@ local function watch(model: Instance)
                 task.wait()
                 if not model.Parent then return end
             end
-            treat(d)
+            register(d)
         end
     end)
 end
@@ -178,7 +201,12 @@ end
 local art: any
 local function leave()
 	if art then art.clear() end
-	active = nil
+    if active then
+        for light in lamps[active] or {} do
+            if light.Parent then light.Enabled=true end
+        end
+    end
+    active = nil
 	for _, i in made do
 		i:Destroy()
 	end
@@ -329,7 +357,8 @@ function DungeonMood.start()
                     hold(.35)
 				end
 			end
-			if now and art ~= false then
+			if now and Workspace.CurrentCamera then budget(now,Workspace.CurrentCamera.CFrame.Position) end
+            if now and art ~= false then
 				local ok, err = pcall(function()
 					art = art or require(script.Parent.ChamberArt)
 					art.step(now)

@@ -359,7 +359,9 @@ function Arcs.install(L: any): any
 			ev.data = { n = 1, phase = 1 }
 			ev.spawnSeq = 0
 			swWave(ev, room, { "guard" }, st.guards)
-			E.cine(onIslandPlayers(), { kind = "worldBoss", kind2 = "saltwind", at = Kit.v3t(q.model.PrimaryPart.Position), title = string.upper(SW.queen.name), sub = "SALTWIND ISLAND", rank = ev.rank, hold = 3 })
+			local profile=require(script.Parent.EncounterScore).bind(q.model,"ws_isle_queen_"..string.sub("edcbas",ev.rank,ev.rank),"hive",ev.rank)
+            q.busyUntil=math.max(q.busyUntil or 0,os.clock()+3.4)
+            E.cine(onIslandPlayers(), { kind = "worldBoss", kind2 = "saltwind",body=q.model,score=profile, at = Kit.v3t(q.model.PrimaryPart.Position), title = string.upper(SW.queen.name), sub = "SALTWIND ISLAND", rank = ev.rank, hold = 3 })
 		end
 		swObjective(ev)
 		for _, p in onIslandPlayers() do
@@ -515,6 +517,7 @@ function Arcs.install(L: any): any
 				local want = if share <= 1 / 3 then 3 elseif share <= 2 / 3 then 2 else 1
 				if want > d.phase then
 					d.phase = want
+                    q.model:SetAttribute("Overture",workspace:GetServerTimeNow())
 					swWave(ev, ev.room, { "soldier", "flier", "guard" }, SW.queen.adds + (swCount(ev) - 1))
 					for _, p in here do
 						tell(p, { fx = "bossPhase", phase = want, name = SW.queen.name, line = "She calls the swarm to her." })

@@ -738,6 +738,9 @@ meta.__index = function(p, key)
 			return real.Name
 		end
 	end
+	-- The open-floor mock has no obstruction geometry. Pursuit tests supply blocked rays.
+	if key == "Raycast" and cls == "Workspace" then return function()return nil end end
+	if key == "GetServerTimeNow" and cls == "Workspace" then return function()return now end end
 	if key == "CurrentCamera" then
 		if cls == "Workspace" then
 			return wrap(workspaceCamera)

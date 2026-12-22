@@ -152,7 +152,7 @@ local function scene(id,title,text,choices,art)
         weight=0,once=true,takesSlot=true,tags={"people","family"},when={notFlags={"world_rewritten"}}})
 end
 local function go(label,id,hint)
-    return {label=label,hint=hint,result={trigger="ws_case_"..id}}
+    return {label=label,hint=hint,result={trigger="ws_case_"..id,log="I decided to "..string.lower(string.sub(label,1,1))..string.sub(label,2).."."}}
 end
 local function endCase(label,key,log,bonus,delay)
     bonus.log=log

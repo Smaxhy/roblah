@@ -623,7 +623,7 @@ function WS.install(pack: any): any
 			return
 		end
 		local ws = state(life)
-		if string.sub(event.id or "",1,8)=="ws_case_" and choice and choice.result and choice.result.log then
+		if string.sub(event.id or "",1,8)=="ws_case_" and choice and choice.result and choice.result.log and not choice.result.trigger then
             ws.casePages=ws.casePages or {}
             if #ws.casePages<12 then table.insert(ws.casePages,{event.title,choice.result.log}) end
             if ws.missing and choice.result.schedule and choice.result.schedule.event=="ws_case_keys" and sim.relationById then

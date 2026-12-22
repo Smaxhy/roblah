@@ -18,6 +18,7 @@ local Vector3={new=v,zero=v(0,0,0)}
 local CFrame={new=function(x)return setmetatable({Position=x},{__mul=function(x)return x end}) end,Angles=noop,lookAt=function(x)return {Position=x}end}
 local Color3={fromRGB=v}
 local Enum={Material={},PartType={}}
+local workspace={GetServerTimeNow=os.clock}
 local Instance={new=function() return {SetAttribute=noop,Destroy=noop} end}
 local queue={}
 local task={delay=function(_,fn)table.insert(queue,fn)end}
@@ -42,7 +43,7 @@ local function same(x)return x end
 local function rank()return 3 end
 local tune=pressure(sessions,same,rank,function(s)return s.mult end,function()return {attack=1,haste=1}end)
 local function mob(pos)
-    return {hum={MaxHealth=100,Health=100},def={dmg=100},guard=same,model={PrimaryPart={Position=pos},GetBoundingBox=function()return {Position=pos},v(10,20,10)end}}
+    return {hum={MaxHealth=100,Health=100},def={dmg=100},guard=same,model={SetAttribute=noop,PrimaryPart={Position=pos},GetBoundingBox=function()return {Position=pos},v(10,20,10)end}}
 end
 for _,pair in {{{a},100},{{b},235},{{a,b},167.5},{{a,a,b},100}} do
     local m=mob()

@@ -1494,6 +1494,7 @@ function Cinematics.step(dt: number)
 			return
 		end
 		local sh, k, eye, at, fov, roll = sample(plan, cur.t)
+        if plan.stage then plan.stage(table.find(plan.shots,sh),k) end
 		if sh.collide then
 			eye = clearEye(sh.focus or at, eye, plan.ignore)
 		end

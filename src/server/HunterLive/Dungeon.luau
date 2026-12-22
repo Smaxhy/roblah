@@ -883,9 +883,15 @@ function Dungeon.install(L: any)
             local body=inst.boss.m.model
             data.encounter=game:GetService("HttpService"):GenerateGUID(false)
             data.body=body
-            local frame,size=body:GetBoundingBox()
-            data.center=v3t(frame.Position)
-            data.extent=v3t(size)
+            -- A rig being replaced should not interrupt room activation.
+            local ok,frame,size=pcall(function()return body:GetBoundingBox()end)
+            if ok and frame and size and size.Magnitude>0 then
+                data.center=v3t(frame.Position)
+                data.extent=v3t(size)
+            elseif body.PrimaryPart then
+                data.center=v3t(body.PrimaryPart.Position)
+                data.extent=v3t(body.PrimaryPart.Size)
+            end
         end
 		for player, st in inst.players do
 			if st ~= "fled" and player.Parent then
@@ -1989,12 +1995,20 @@ function Dungeon.install(L: any)
 		end
 		local layout = inst.rooms[inst.at].layout
 		-- Publish the actual impact beat, so the animation can catch up after replication.
-        if pick=="overture" then wait=boss.score.speed elseif pick=="undertow" then wait=1.33 elseif pick=="redial" then wait=1.45 end
+        local activeScore=boss.score
+        if pick=="overture" and phase>=2 then
+            boss.reprise=not boss.reprise
+            if boss.reprise then activeScore=require(script.Parent.EncounterScore).encore(activeScore) end
+        end
+        if pick=="overture" then
+            m.model:SetAttribute("Dance",activeScore.script)
+            wait=activeScore.speed
+        elseif pick=="undertow" then wait=1.33 elseif pick=="redial" then wait=1.45 end
         m.model:SetAttribute("BossMotion",pick)
         m.model:SetAttribute("BossWind",wait)
         m.model:SetAttribute("BossImpact",workspace:GetServerTimeNow()+wait)
         if pick=="overture" then
-            local score=boss.score
+            local score=activeScore
             fxTo(inst,"overture",{at=v3t(here),score=score})
             require(script.Parent.EncounterScore).perform(score,here,there,dir,function()
                 if inst.done or inst.boss~=boss or hpOf(m)<=0 then return nil end

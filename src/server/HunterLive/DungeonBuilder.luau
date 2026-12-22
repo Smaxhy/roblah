@@ -311,6 +311,7 @@ function Builder:light(holder: BasePart, color: Color3, range: number, brightnes
 	l.Range = math.min(60, range)
 	l.Brightness = brightness or 1.2
 	l.Shadows = false
+    l:SetAttribute("DungeonLamp",true)
 	l.Parent = holder
 	self.lights += 1
 	return l
@@ -2128,7 +2129,33 @@ local function planTerrain(room: any, rand: any)
 		end
 		return true
 	end
-	if room.kind=="halls" and not room.event and not room.midSpot and not room.annex and W>=130 and D>=150 and (shape=="hall" or shape=="gallery" or shape=="cavern") then
+	local open = room.kind == "halls" and not room.event and not room.midSpot and not room.annex and not room.islands
+	local broad = shape == "hall" or shape == "gallery" or shape == "cavern"
+	local junction = room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)
+	if open and not junction and (broad or shape == "long") and W >= 160 and D >= 166 and rand() < 0.44 then
+		-- A freestanding terrace divides the hall into a high firing line,
+		-- a sheltered back way and an open court opposite the ramps.
+		local side = if rand() < 0.5 then 1 else -1
+		local z0 = math.max(if room.index == 1 then 58 else 36, D * 0.2)
+		local z1 = D - math.max(36, D * 0.2)
+		local depth = math.min(26, math.floor(W * 0.115))
+		plan.ledge = { side = side, inset = 22, depth = depth, h = 7, run = 21,
+			z0 = z0, z1 = z1, ramps = { z0 + 10, z1 - 10 } }
+		plan.ribs = {}
+		local n = math.clamp(math.floor((z1 - z0) / 35), 2, 5)
+		for j = 0, n do
+			local z = z0 + (z1 - z0) * j / n
+			local x = -side * (W * 0.33 - math.sin(math.pi * j / n) * 19)
+			if free(x, z, 7) then
+				table.insert(plan.pillars, { x = x, z = z })
+				table.insert(plan.ribs, { x = x, z = z })
+			end
+			if j > 0 and j < n and free(x - side * 20, z, 7) then
+				table.insert(plan.covers, { x = x - side * 20, z = z, yaw = side * 0.55 })
+			end
+		end
+		return -- leave the entire outer passage clear of outline buttresses
+	elseif open and W >= 130 and D >= 150 and broad then
         -- Keep the axial lane, entrances and side junctions clear. Each buttress
         -- is registered separately to leave navigable pockets and cover.
         local mode=(room.index+math.floor(W)+room.rank)%3
@@ -2553,16 +2580,36 @@ local function buildTerrain(b: any, room: any)
 	end
 	local L = plan.ledge
 	if L then
-		local x = L.side * (W / 2 - L.depth / 2)
+		local edge = W / 2 - (L.inset or 0)
+		local x = L.side * (edge - L.depth / 2)
 		local len = L.z1 - L.z0
 		local top = mark(room, b:solid(V3(L.depth, L.h, len), room:cf(x, L.h / 2, (L.z0 + L.z1) / 2), S.wall[1], S.wall[2], { name = "Ledge", role = false }))
 		top:SetAttribute("Ledge", true)
 		-- its lip, in the place's trim
-		b:deco(V3(1.2, 1, len), room:cf(L.side * (W / 2 - L.depth + 0.4), L.h + 0.5, (L.z0 + L.z1) / 2), stone, mat, { name = "Course" })
+		b:deco(V3(1.2, 0.5, len), room:cf(L.side * (edge - L.depth + 0.4), L.h - 0.25, (L.z0 + L.z1) / 2), stone, mat, { name = "Course" })
+		if L.inset then
+			local lane = L.side * (edge + L.inset / 2)
+			local cave = NATURAL[S.wall[2]]
+			for j = 0, 4 do
+				local z = L.z0 + j * len / 4
+				local cf = room:cf(lane, 15, z)
+				if cave then
+					b:deco(V3(L.inset + 4, 7, 11), cf * CFrame.Angles(0, j * 0.04, L.side * 0.18), S.wall[1], S.wall[2], { wedge = true, name = "Basalt shelf" })
+					b:deco(V3(3, 5, 3), cf * CFrame.new(3, -3, 0) * CFrame.Angles(0, j, 0.4), S.light, M.Neon, { wedge = true, name = "Hanging geode", transparency = 0.32 })
+				else
+					b:deco(V3(L.inset + 4, 2, 4), cf, stone, mat, { name = "Arcade lintel" })
+					b:deco(V3(2, 8, 4), cf * CFrame.new(-L.side * L.inset / 2, -4, 0), stone, mat, { name = "Arcade pier" })
+					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -1, 0), S.light, M.Neon, { name = "Undercroft light" })
+				end
+			end
+			for _, z in L.ramps do
+				b:deco(V3(L.run, 0.08, 1), room:cf(L.side * (edge - L.depth - L.run * 1.5), 0.04, z), S.light, M.Neon, { name = "Ramp inlay", transparency = 0.55 })
+			end
+		end
 		-- ramps from the floor up to it, the high end against the ledge (a wedge rises toward its +Z)
 		local yaw = if L.side > 0 then math.pi / 2 else -math.pi / 2
 		for _, z in L.ramps do
-			local rx = L.side * (W / 2 - L.depth - L.run / 2)
+			local rx = L.side * (edge - L.depth - L.run / 2)
 			mark(room, b:solid(V3(12, L.h, L.run), room:cf(rx, L.h / 2, z) * CFrame.Angles(0, yaw, 0), dark(S.floor[1], 0.08), S.floor[2], { wedge = true, name = "Ramp", role = false }))
 		end
 		-- Open bays along the elevated route, pillars against the wall only.
@@ -4476,6 +4523,9 @@ local function planIslands(room: any, rand: any)
 	for r = 1, rows do
 		local zz = z0 + (r - 1) * (id + GAPJUMP)
 		local drop = if rand() < 0.45 then (if rand() < 0.5 then -1 else 1) else 0
+		-- Give the party a choice of flank each row. Keep the jumps along
+		-- the middle file, and only span to an island that actually exists.
+		local flank = if drop == 0 then (if r % 2 == 0 then 1 else -1) else -drop
 		for c = -1, 1 do
 			if c ~= 0 and c == drop then
 				continue
@@ -4484,6 +4534,11 @@ local function planIslands(room: any, rand: any)
 			-- (a little ragged: not every island is the same)
 			local shrink = if c == 0 then 0 else rand(0, 4)
 			table.insert(list, { x0 = x - iw / 2 + shrink, x1 = x + iw / 2 - shrink, z0 = zz + rand(0, 2), z1 = zz + id - rand(0, 2) })
+			if c == flank and id >= 15 then
+				local a, b = c * iw / 2, c * (iw / 2 + GAPJUMP + shrink)
+				table.insert(list, { x0 = math.min(a,b), x1 = math.max(a,b),
+					z0 = zz + id / 2 - 4, z1 = zz + id / 2 + 4, crossing = true })
+			end
 		end
 	end
 	room.islands = list
@@ -4495,6 +4550,18 @@ local function buildIslands(b: any, room: any, S: any)
 	for _, isl in room.islands do
 		local w, d = isl.x1 - isl.x0, isl.z1 - isl.z0
 		local cx, cz = (isl.x0 + isl.x1) / 2, (isl.z0 + isl.z1) / 2
+		if isl.crossing then
+			local deck = b:solid(V3(w, 0.8, d), room:cf(cx, -0.4, cz), dark(top, 0.18), M.WoodPlanks, { name = "Floor" })
+			deck:SetAttribute("Floor", true)
+			deck:SetAttribute("Island", true)
+			deck:SetAttribute("Bridge", true)
+			for side = -1, 1, 2 do
+				local edge = cz + side * (d / 2 - 0.3)
+				b:deco(V3(w + 3, 1, 0.7), room:cf(cx, -0.55, edge), dark(top, 0.4), M.Metal, { name = "Bridge girder" })
+				b:deco(V3(w + 2, 0.12, 0.28), room:cf(cx, 0.05, edge), S.light, M.Neon, { name = "Guide strip" })
+			end
+			continue
+		end
 		local p = b:solid(V3(w, 4, d), room:cf(cx, -2, cz), top, mat, { name = "Floor" })
 		p:SetAttribute("Floor", true)
 		p:SetAttribute("Island", true)
@@ -5011,6 +5078,9 @@ function DungeonBuilder.build(spec: any): any
 		end
 		if room.grove then name="Blackpine • Survive the hunt" holder:SetAttribute("Grove",true) end
         if room.level==2 and kindOf=="double" then holder:SetAttribute("Hollow",true) end
+		if room.plan and room.plan.ledge and room.plan.ledge.inset then
+			name = if NATURAL[S.wall[2]] then "The Geode Narrows" else "The Sunken Arcade"
+		end
         holder:SetAttribute("RoomName", name)
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
 		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
@@ -5029,6 +5099,17 @@ function DungeonBuilder.build(spec: any): any
 		for _, box in room.blocks do
 			local p = box.cf.Position
 			local reach = math.max(box.half.X, box.half.Z)
+			if box.part and box.part.Name == "Ramp" then continue end
+			if box.part and box.part.Name == "Ledge" then
+				-- One large avoidance radius used to swallow both approach lanes.
+				local radius = box.half.X
+				local span = math.max(0, box.half.Z - radius)
+				local count = math.max(1, math.ceil(2 * span / radius))
+				for j = 0, count do
+					table.insert(obstacles, { x = p.X, z = p.Z - span + 2 * span * j / count, r = radius })
+				end
+				continue
+			end
 			if box.part and box.part:IsA("Part") and (box.part :: Part).Shape == CYL then
 				reach = math.max(box.half.Y, box.half.Z)
 			end
@@ -5039,17 +5120,18 @@ function DungeonBuilder.build(spec: any): any
 		local ledge = nil
 		local L = room.plan and room.plan.ledge
 		if L then
-			local inner = room.cx + L.side * (room.W / 2 - L.depth)
+			local edge = room.W / 2 - (L.inset or 0)
+			local inner = room.cx + L.side * (edge - L.depth)
 			local ramps = {}
 			for _, z in L.ramps do
 				table.insert(ramps, {
-					foot = room:at(L.side * (room.W / 2 - L.depth - L.run - 3), 0, z),
-					top = room:at(L.side * (room.W / 2 - L.depth + 4), L.h, z),
+					foot = room:at(L.side * (edge - L.depth - L.run - 3), 0, z),
+					top = room:at(L.side * (edge - L.depth + 4), L.h, z),
 				})
 			end
 			ledge = {
 				side = L.side,
-				x0 = math.min(inner, room.cx + L.side * room.W / 2), x1 = math.max(inner, room.cx + L.side * room.W / 2),
+				x0 = math.min(inner, room.cx + L.side * edge), x1 = math.max(inner, room.cx + L.side * edge),
 				z0 = room.zNear - L.z1, z1 = room.zNear - L.z0,
 				y = room.floorY + L.h, ramps = ramps,
 			}
@@ -5059,7 +5141,7 @@ function DungeonBuilder.build(spec: any): any
 			high = {}
 			local z = L.z0 + 18
 			while z < L.z1 - 8 do
-				table.insert(high, room:at(L.side * (room.W / 2 - L.depth / 2 + 1), L.h, z))
+				table.insert(high, room:at(L.side * (room.W / 2 - (L.inset or 0) - L.depth / 2 + 1), L.h, z))
 				z += 22
 			end
 		end

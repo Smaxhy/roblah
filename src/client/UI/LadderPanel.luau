@@ -182,7 +182,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
     end
     -- flight
 	Kit.heading(body, "Flight", 80, nil)
-	para(body, if v.canFly then "You can fly over the city. V to fly. Toggle Run to boost. Space climbs, C dives. Release movement to brake." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
+	para(body, if v.canFly then "V flies or lands. Aim up or down as you move. Space climbs, Y dives, Run boosts, N brakes. On a pad use left to fly, right to climb and down to dive." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
 
 	-- the button
 	local foot = make("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -12), Size = UDim2.new(1, -M * 2, 0, 44), ZIndex = Z + 2 }, frame)

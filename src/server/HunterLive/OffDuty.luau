@@ -177,7 +177,7 @@ function Stories.build(Map,parent,event)
         local pos=Map.standSpot(point,14,if i==1 then .4 else 2.2,5)
         local face=V(point.X,pos.Y,point.Z)
         if (pos-face).Magnitude<4 then continue end
-        local base=CF.lookAt(pos,face)
+        local base=CFrame.lookAt(pos,face)
         local model=Instance.new("Model")
         model.Name=series[i].name
         local function part(label,size,x,y,z,color,mat,rotation)

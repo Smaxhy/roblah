@@ -132,7 +132,9 @@ function ShiftLock.step(dt: number, camera: Camera?, character: Model?, blocked:
 	end
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hum and root and not hasTarget then
+	if root and root:FindFirstChild("FlightFacing") then
+		st.turned=false
+	elseif hum and root and not hasTarget then
 		local look = camera.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
 		if flat.Magnitude > 0.05 then

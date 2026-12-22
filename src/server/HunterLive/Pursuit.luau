@@ -116,7 +116,7 @@ function Nav.bias(r,m,class,hp,now)
         local role=m.model:GetAttribute("Class")
         if role=="healer" or role=="mage" then score-=19 end
     end
-    if type(m.target)=="table" and m.target.kind=="hunter" and m.target.class=="healer" and class=="tanker" then
+    if type(m.target)=="table" and rawget(m.target,"kind")=="hunter" and m.target.class=="healer" and class=="tanker" then
         score-=35
     end
     return score

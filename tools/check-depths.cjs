@@ -12,7 +12,7 @@ local task={delay=function(_,f)table.insert(queue,f)end}
 local function flush() for _,f in queue do f() end table.clear(queue) end
 local function require(x)return x end
 local script={Parent={Jeju={height=function()return 5 end},WorldBoss={inside=function()return true end},
- EncounterScore={island=function(p)return {script="ABC"}end,bind=function(_,id)return id end,perform=function(_,at,_,_,_,emit)
+ EncounterScore={island=function(p)return {script="ABC",speed=1.36}end,bind=function(_,id)return id end,perform=function(_,at,_,_,_,emit)
  local o={struck={},radius=10} emit("circle",at,o,1) emit("circle",at,o,1)
  end}}}
 local build=(function()

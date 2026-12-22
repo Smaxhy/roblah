@@ -86,6 +86,21 @@ return function(model,eye,dt,t)
         set(r,"RootJoint",CFrame.new(0,-1.26,0)*A(-.81+breathe,0,.15))
         return
     end
+    if model:GetAttribute("WarDance") then
+        local pose={}
+        require(script.Parent.BossDance).motion(model,pose,function(out,joint,cf)
+            out[joint]=cf
+        end,workspace:GetServerTimeNow())
+        if pose.Torso then
+            set(r,"RootJoint",pose.Torso)
+            set(r,"Neck",pose.Head)
+            set(r,"Right Shoulder",pose.ArmR)
+            set(r,"Left Shoulder",pose.ArmL)
+            set(r,"Right Hip",pose.LegR)
+            set(r,"Left Hip",pose.LegL)
+            return
+        end
+    end
     set(r,"Right Hip",CFrame.new(0,math.max(0,lift),0)*A(if jump then .74 else stride,0,.04+strafe))
     set(r,"Left Hip",CFrame.new(0,math.max(0,-lift),0)*A(if jump then -.4 else -stride,0,-.04-strafe))
     local swing=stride*.83*(1-power)

@@ -4,7 +4,7 @@
 	  - FLIGHT over the walked city: the server sets the character's CanFly (Hunter Level 250 or
 	    the SS+ class upgrade, never inside a Gate) and FlySpeed. V (or the FLY button on a phone)
 	    takes off and lands; the move keys or the stick steer, the camera's tilt climbs and dives,
-	    Space climbs and C sinks. Leaving the city or entering a Gate lands you at once.
+	    Space climbs and Y sinks. Leaving the city or entering a Gate lands you at once.
 	  - A SUMMONER'S MOUNT: a move with `mount` sets the character's Mounted attribute for its
 	    duration; every client draws a plain placeholder beast under that rider (the server gives
 	    the speed). The rider sits higher while it lasts.
@@ -113,6 +113,29 @@ local function buildMount(ch: Model, kind: string): Model?
 	end
 	model.Parent = ch
 	return model
+end
+
+-- Pure flight controls. A manual climb overrides aim pitch and never reverses
+-- when the player backs up. Only the forward stick component follows the camera.
+function Movement.intent(move,look,lift,speed)
+    local V=Vector3.new
+    local flat=V(move.X,0,move.Z)
+    local face=V(look.X,0,look.Z)
+    local input=math.min(1,flat.Magnitude)
+    if input>.001 then flat=flat.Unit*input end
+    if lift~=0 then
+        local target=flat+V(0,lift*.89,0)
+        return target*(speed/math.max(1,target.Magnitude))
+    end
+    if input<.025 or face.Magnitude<.001 then return flat*speed end
+    local forward=math.max(0,flat:Dot(face.Unit))
+    local vertical=math.clamp((math.abs(look.Y)-.09)/.91,0,1)
+    vertical*=math.sign(look.Y)
+    local target=flat+face.Unit*(forward*(math.sqrt(math.max(0,1-vertical*vertical))-1))+V(0,forward*vertical,0)
+    return target*speed
+end
+function Movement.descent(distance,speed)
+    return -math.min(math.clamp(speed*.81,28,82),math.max(3,(distance-3)*3.8))
 end
 
 function Movement.start(opts: any?)
@@ -269,31 +292,27 @@ function Movement.start(opts: any?)
 		ZIndex = 4,
 	}, gui)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, flyButton)
-	local touchLift={}
-    for _,sign in {-1,1} do
+	local touchLift,held={},{}
+    UserInputService.InputEnded:Connect(function(input) held[input]=nil end)
+    UserInputService.WindowFocusReleased:Connect(function()
+        table.clear(held)
+        up,down=false,false
+    end)
+    for name,pos in {Climb={-12,-47},Dive={-12,47},Boost={-85,-47},Brake={-85,47}} do
         local b=flyButton:Clone()
-        b.Name=if sign==1 then "Climb" else "Dive"
-        b.Text=string.upper(b.Name)
-        b.Position=UDim2.new(1,-12,.36,-47*sign)
+        b.Name=name
+        b.Text=string.upper(name)
+        b.Position=UDim2.new(1,pos[1],.36,pos[2])
         b.Parent=gui
-        touchLift[sign]=b
+        touchLift[name]=b
         b.InputBegan:Connect(function(input)
-            if input.UserInputType~=Enum.UserInputType.Touch then return end
-            if sign==1 then up=true else down=true end
-            input:GetPropertyChangedSignal("UserInputState"):Once(function()
-                if input.UserInputState==Enum.UserInputState.End or input.UserInputState==Enum.UserInputState.Cancel then
-                    if sign==1 then up=false else down=false end
-                end
-            end)
-        end)
-        b.InputEnded:Connect(function(input)
-            if input.UserInputType==Enum.UserInputType.Touch then
-                if sign==1 then up=false else down=false end
+            if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then
+                held[input]=name
             end
         end)
     end
     local function canFly(ch: Model?): boolean
-		return ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("CanFly") == true and ch:GetAttribute("InGate") ~= true
+		return ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("CanFly") == true and ch:GetAttribute("InGate") ~= true and ch:GetAttribute("Dungeon")==nil and not ch:GetAttribute("Arena")
 	end
 	local function land()
 		local f = flying
@@ -301,7 +320,8 @@ function Movement.start(opts: any?)
 			return
 		end
 		flying = nil
-        if f.stop then f.stop() end
+        table.clear(held)
+        if f.stop then pcall(f.stop) end
         up,down=false,false
 		for _, inst in f.parts do
 			pcall(function()
@@ -310,7 +330,7 @@ function Movement.start(opts: any?)
 		end
 		pcall(function()
 			if f.hum.Parent then
-				f.hum.AutoRotate = f.autoRotate
+				f.hum.AutoRotate = true
 			end
 		end)
 		flyButton.Text = "FLY"
@@ -319,7 +339,7 @@ function Movement.start(opts: any?)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not ch or not hum or not root or hum.Health <= 0 or not canFly(ch) then
+		if not ch or not hum or not root or root.Anchored or hum.SeatPart or hum.Health <= 0 or not canFly(ch) then
 			return
 		end
 		land()
@@ -344,21 +364,27 @@ function Movement.start(opts: any?)
 			CFrame = root.CFrame.Rotation,
 		}, root)
 		table.insert(parts, ao)
-				flying = { hum = hum, root = root, lv = lv, ao = ao, parts = parts, autoRotate = hum.AutoRotate, base = root.Position.Y }
+				flying = { hum = hum, root = root, lv = lv, ao = ao, parts = parts, base = root.Position.Y, launch=.26, clearance=math.max(3,hum.HipHeight+root.Size.Y*.5) }
 		local tint=ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(149,224,255)
         require(script.Parent.Slipstream)(flying,ch,gui,tint)
         hum.AutoRotate = false
 		flyButton.Text = "LAND"
 	end
-	local function toggleFly()
+	local function inScene()
+        return Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType==Enum.CameraType.Scriptable
+    end
+    local function toggleFly()
+        if inScene() then return end
 		if flying then
-			land()
+            flying.landing=not flying.landing
+            flying.launch=0
+            flyButton.Text=if flying.landing then "CANCEL" else "LAND"
 		else
 			local ch = player.Character
 			if canFly(ch) then
 				takeOff()
 			elseif ch and ch:GetAttribute("HunterLive") == true then
-				toast(if ch:GetAttribute("InGate") == true then "You can't fly inside a Gate." else "Flight comes at Hunter Level 250, or with the SS+ upgrade.")
+				toast(if ch:GetAttribute("Arena") then "Land before an arena fight." elseif ch:GetAttribute("InGate") == true or ch:GetAttribute("Dungeon")~=nil then "You can't fly inside a Gate." else "Flight comes at Hunter Level 250, or with the SS+ upgrade.")
 			end
 		end
 	end
@@ -366,27 +392,66 @@ function Movement.start(opts: any?)
 
 	RunService.RenderStepped:Connect(function(dt)
 		local ch = player.Character
-		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		flyButton.Visible = touch and canFly(ch)
+		local touch = UserInputService.TouchEnabled
+		flyButton.Visible = touch and canFly(ch) and not inScene()
         for _,b in touchLift do b.Visible=flyButton.Visible and flying~=nil end
 		local f = flying
 		if not f then
 			return
 		end
-		if not ch or not canFly(ch) or f.root.Parent~=ch or f.hum.Health <= 0 then
+		if not ch or not canFly(ch) or f.root.Parent~=ch or f.hum.Parent~=ch or f.hum.Health <= 0 or f.hum.SeatPart or not f.lv.Parent or not f.ao.Parent then
 			land()
 			return
 		end
-		local speed = math.clamp(tonumber(ch:GetAttribute("FlySpeed")) or 46, 10, 120)
+		if f.root.Anchored or inScene() then
+            table.clear(held)
+            up,down=false,false
+            f.lv.VectorVelocity=Vector3.zero
+            f.power,f.surge=0,false
+            f.ao.Enabled=false
+            for _,obj in f.parts do if obj:IsA("Trail") then obj.Enabled=false end end
+            if f.meter then f.meter.Visible=false end
+            return
+        end
+        f.hum.AutoRotate=false
+        if f.meter then f.meter.Visible=true end
+        f.ao.Enabled=true
+        local speed = math.clamp(tonumber(ch:GetAttribute("FlySpeed")) or 46, 10, 120)
 		local move = f.hum.MoveDirection
 		local cam = Workspace.CurrentCamera
 		local look = if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
-		local vel = move * speed
-		-- (the camera's tilt climbs or dives while moving; Space and C climb and sink)
-		vel += Vector3.new(0, look.Y * math.clamp(move:Dot(Vector3.new(look.X,0,look.Z))*1.4,-1,1) * speed, 0)
-		local lift = (if up then 1 else 0) - (if down then 1 else 0)
-		vel += Vector3.new(0, lift * speed * 0.7, 0)
-		if f.root.Position.Y > f.base + CEILING and vel.Y > 0 then
+		local active={}
+        for _,action in held do active[action]=true end
+        for action,b in touchLift do b.BackgroundTransparency=if active[action] then .45 else .06 end
+        local lift=(if up or active.Climb then 1 else 0)-(if down or active.Dive then 1 else 0)
+        if f.landing and (lift>0 or active.Brake) then
+            f.landing=false
+            flyButton.Text="LAND"
+        end
+        f.braking=active.Brake
+        f.boost=active.Boost
+        local vel=Movement.intent(move,look,lift,speed)
+        f.launch=math.max(0,f.launch-dt)
+        if f.landing then
+            local distance=f.probe()
+            if distance and distance<=f.clearance+.75 then
+                f.touchdown=true
+                land()
+                return
+            end
+            if f.root.Position.Y < Workspace.FallenPartsDestroyHeight+40 then
+                f.landing=false
+                flyButton.Text="LAND"
+                vel=Vector3.new(0,speed,0)
+            else
+                vel=move*(speed*.25)+Vector3.new(0,Movement.descent((distance or 200)-f.clearance+3,speed),0)
+            end
+        elseif f.braking then
+            vel=Vector3.zero
+        elseif f.launch>0 and lift==0 then
+            vel=Vector3.new(vel.X,math.max(vel.Y,22),vel.Z)
+        end
+        if f.root.Position.Y > f.base + CEILING and vel.Y > 0 then
 			vel = Vector3.new(vel.X, 0, vel.Z)
 		end
 		local v=f.glide(dt,vel,speed)
@@ -403,8 +468,9 @@ function Movement.start(opts: any?)
 		if flat.Magnitude > 0.05 then
 			local turn=f.root.CFrame.RightVector:Dot(flat.Unit)
             local pitch=math.atan2(v.Y,math.max(18,Vector3.new(v.X,0,v.Z).Magnitude))
-            local bank=math.clamp(-turn*.9,-.68,.68)*power
-            f.ao.CFrame=CFrame.lookAt(Vector3.zero,flat.Unit)*CFrame.Angles(pitch*.65-power*.85,0,bank)
+            local bank=(f.bank or 0)*math.exp(-dt*8)+math.clamp(-turn*1.22,-.86,.86)*power*(1-math.exp(-dt*8))
+            f.bank=bank
+            f.ao.CFrame=CFrame.lookAt(Vector3.zero,flat.Unit)*CFrame.Angles(pitch*.65-power*(if f.landing then .12 elseif f.surge then 1.03 else .75),0,bank)
 		end
 	end)
 
@@ -441,7 +507,7 @@ function Movement.start(opts: any?)
 	formButton.Activated:Connect(goForm)
 	RunService.Heartbeat:Connect(function()
 		local ch = player.Character
-		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		local touch = UserInputService.TouchEnabled
 		formButton.Visible = touch and ch ~= nil and ch:GetAttribute("HunterLive") == true and (tonumber(ch:GetAttribute("UpTier")) or 0) > 0
 	end)
 
@@ -457,26 +523,29 @@ function Movement.start(opts: any?)
 		pcall(function()
 			Binds = require(script.Parent:FindFirstChild("Binds") :: any)
 		end)
-		local function is(id: string, default: string): boolean
+		if Binds and Binds.capturing then return end
+        local function is(id: string, default: string): boolean
 			return name == (if Binds then Binds.keyName(id) else default)
 		end
-		if is("fly", "V") then
+		if is("fly", "V") or key == Enum.KeyCode.DPadLeft then
 			toggleFly()
 		elseif is("form", "Z") then
 			task.spawn(goForm)
 		elseif is("upgrade", "U") then
 			openPanel()
-		elseif key == Enum.KeyCode.Space then
+		elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.DPadRight then
 			up = true
-		elseif key == Enum.KeyCode.C then
+		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then
 			down = true
+        elseif flying and key==Enum.KeyCode.N then
+            held[input]="Brake"
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		local key = input.KeyCode
-		if key == Enum.KeyCode.Space then
+		if key == Enum.KeyCode.Space or key == Enum.KeyCode.DPadRight then
 			up = false
-		elseif key == Enum.KeyCode.C then
+		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then
 			down = false
 		end
 	end)

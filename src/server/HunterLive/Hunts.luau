@@ -354,7 +354,9 @@ function Hunts.install(L: any): any
 			standSquad(sq, at + Vector3.new(math.cos(a) * 26, 3, math.sin(a) * 26), 2)
 		end
 		pcall(Npcs.react, at, 220, Map.shelters, Map.waypoints)
-		E.cine(E.cityPlayers(), { kind = "worldBoss", kind2 = "bigHunt", at = Kit.v3t(at), title = string.upper(h.bossName), sub = "THE BIG HUNT", rank = h.rank, hold = 3 })
+		local profile=require(script.Parent.EncounterScore).bind(m.model,"ws_herald_"..string.sub("edcbas",h.rank,h.rank),"street",h.rank)
+        m.busyUntil=math.max(m.busyUntil or 0,now+3.4)
+        E.cine(E.cityPlayers(), { kind = "worldBoss", kind2 = "bigHunt",body=m.model,score=profile, at = Kit.v3t(at), title = string.upper(h.bossName), sub = "THE BIG HUNT", rank = h.rank, hold = 3 })
 		E.announce(string.format("BIG HUNT: every Gate is cleared, and %s has come out at the plaza. It can't be fought alone: every Hunter to it!", h.bossName), "danger")
 		tellAll(false)
 		local _ = now

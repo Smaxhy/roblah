@@ -89,6 +89,8 @@ return function(L,Kit,spawn,street)
             local audience=E.near(ev.at,155)
             local score={script=({"GIB","EQO","HXC","IVQ"})[ev.chapter],form=ev.chapter,sign=if ev.chapter%2==0 then 1 else -1,
                 hue=({.08,.71,.36,.52})[ev.chapter],rays=5,arc=.46,variant=.5,speed=1.4,title=s.leader}
+            m.model:SetAttribute("WarDance",score.script)
+            m.model:SetAttribute("Dance",score.script)
             for _,actor in ev.monsters do
                 actor.busyUntil=math.max(actor.busyUntil or 0,release)
             end
@@ -161,6 +163,7 @@ local function technique(ev,g,team,now)
     local speed=if ev.rage then 1.1 else 1.55
     ev.attackAt=now+(if ev.rage then 6 else 9)
     g.busyUntil=now+speed+.6
+    g.model:SetAttribute("Overture",workspace:GetServerTimeNow())
     g.model:SetAttribute("ActionPose","ultimate")
     g.model:SetAttribute("ActionAt",workspace:GetServerTimeNow())
     g.hum:MoveTo(here)

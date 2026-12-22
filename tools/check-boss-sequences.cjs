@@ -84,6 +84,36 @@ local task={delay=function(t,fn,i) table.insert(queue,{t,fn,i}) end}
   'for key in scenes.bosses do if not table.find(keys,key) then table.insert(keys,key) end end',
   "local dance="+wrap(read("client/BossDance")),
 String.raw`Vector3.yAxis=Y
+local routes={}
+local total=0
+for seq,route in dance.routes do
+    assert(not routes[route],route)
+    routes[route]=true
+    total+=1
+    local actor={GetAttribute=function()return nil end}
+    local plan={subject=actor}
+    dance.direct(plan,seq,O,X,15,Y)
+    for beat=1,3 do
+        for _,k in {0,.23,.5,.84,1} do
+            plan.stage(beat,k)
+            assert(#plan.props==12)
+            for _,part in plan.props do
+                assert(part.Size.X>0 and part.Size.Y>0 and part.Size.Z>0)
+                assert(part.CFrame.Position.Magnitude<45)
+                assert(part.Transparency>=0 and part.Transparency<=1)
+            end
+        end
+    end
+    plan.stage(2,.45)
+    local moved=0
+    dance.motion(actor,{},function()moved+=1 end,10)
+    assert(moved>0)
+    for _,clean in plan.cleanup do clean() end
+    assert(plan.props[1].Parent.dead)
+    dance.motion(actor,{},function()error("pose after skip")end,10)
+end
+assert(total==375)
+print("Scene geometry, actor timing and skip cleanup",total)
 local found={}
 for _,theme in types.list do table.insert(keys,"mid_"..theme.id) end
 local seen={}
@@ -91,9 +121,20 @@ for _,id in keys do
  local model=Instance.new("Model")
  local p=score.bind(model,id,"ice",6)
  assert(score.book[id],id)
+ local alt=score.encore(p)
+ if alt.reprise then
+    assert(alt.script~=p.script and dance.routes[alt.script] and #alt.hints==3)
+    local hits={}
+    score.cast(alt,O,Z*25,Z,function(shape,at,o,t)
+        assert(t>=1 and at.Magnitude<150)
+        hits[o.struck]=true
+    end)
+    local n=0 for _ in hits do n+=1 end assert(n==3)
+ end
+ assert(p.hints and #p.hints==3,id)
  assert(not found[p.script],id)
  found[p.script]=true
- assert(dance.hint(p.script))
+ assert(dance.hint(p.script) and dance.routes[p.script])
  local n=0
  local stub={shot=function(_,t,move) n+=1 assert(t>0) end}
  dance.shots(stub,{dolly=function(a,b,c,d) assert((b-d).Magnitude>1) end},p.script,O,Z,X,16,28,X,Y,70,2.4,function(_,p)return p end)

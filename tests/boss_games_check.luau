@@ -68,13 +68,17 @@ local function newInstance(class: string, parent: any?): any
 	end
 	return x
 end
+local sceneId=0
 Loader.globals = {
+	workspace = {GetServerTimeNow = function() return T.now end},
 	Instance = { new = newInstance }, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = Vector3,
 	CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 	game = { GetService = function(_, name)
-		if name == "ReplicatedStorage" then
+		if name == "HttpService" then
+			return {GenerateGUID=function() sceneId+=1 return "scene_"..sceneId end}
+		elseif name == "ReplicatedStorage" then
 			return replicated
 		elseif name == "Workspace" then
 			return workspace
@@ -634,6 +638,7 @@ function Npcs.spawnMonster(rank: number, at: any, incident: number, kind: string
 	local model = I.new("Model")
 	model.Name = kind :: string
 	local root = I.new("Part")
+	root.AssemblyLinearVelocity = Vector3.zero
 	root.Name = "HumanoidRootPart"
 	root.Size = Vector3.new(2, 2, 1) * def.size
 	put(root, CFrame.new(at + Vector3.new(0, 4 * def.size + 1, 0)))
@@ -658,6 +663,7 @@ end
 function Npcs.responder(kind: string, at: any, _face: any, _look: any?): any
 	local model = I.new("Model")
 	local root = I.new("Part")
+	root.AssemblyLinearVelocity = Vector3.zero
 	root.Name = "HumanoidRootPart"
 	put(root, CFrame.new(at))
 	root.Parent = model
@@ -712,7 +718,8 @@ local L: any = {
 		local ch = I.new("Model")
 		ch.Name = player.Name
 		local root = I.new("Part")
-		root.Name = "HumanoidRootPart"
+		root.AssemblyLinearVelocity = Vector3.zero
+	root.Name = "HumanoidRootPart"
 		put(root, cf or CFrame.new(0, 3, 0))
 		root.Parent = ch
 		ch.PrimaryPart = root

@@ -414,12 +414,13 @@ function HunterRanksServer.install(L: any): any
 			-- (the back face follows the front)
 			pcall(function()
 				local lbl = back:FindFirstChildOfClass("TextLabel")
-				if lbl and boardText then
-					boardText:GetPropertyChangedSignal("Text"):Connect(function()
-						lbl.Text = (boardText :: TextLabel).Text
-					end)
-					lbl.Text = (boardText :: TextLabel).Text
-				end
+				if lbl and lbl~=t then
+                    local function sync()
+                        if lbl.Text~=t.Text then lbl.Text=t.Text end
+                    end
+                    t:GetPropertyChangedSignal("Text"):Connect(sync)
+                    sync()
+                end
 			end)
 		end)
 	end

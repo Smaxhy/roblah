@@ -108,6 +108,7 @@ return function(L,inv,IV,Kit,scaleTo)
             end
             return
         end
+        g.model:SetAttribute("Overture",workspace:GetServerTimeNow())
         f.castAt=now+(if enraged then 6 else 9)
         local key=f.def.key
         local struck={}

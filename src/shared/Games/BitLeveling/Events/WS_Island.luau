@@ -131,7 +131,7 @@ do
     local function scene(id,title,text,choices,form)
         table.insert(events,{
             id="ws_isle_"..id,title=title.."{nc}",text=text,weight=0,once=true,takesSlot=true,
-            tags={"danger"},art="harbor",
+            tags={"danger"},art="hunter_riverside",
             when={flags={"ws_isle_on"},notFlags=NOT,form=form},choices=choices,
         })
     end

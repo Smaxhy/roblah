@@ -2062,6 +2062,7 @@ function HunterLive.start(opts: any?)
             end,function(id,at) if i==1 then sound(id,at,.46) end end)
         end
     end
+    local nextAccent=0
     local lastImpact=-1
     function COMBAT_FX.telegraphEnd(d: any)
         CombatWorld.telegraphEnd(d)
@@ -2070,6 +2071,16 @@ function HunterLive.start(opts: any?)
         if d.score then
             local tint=Color3.fromHSV(d.score.hue,.72,1)
             local beat=d.beat or "B"
+            if d.score.script and os.clock()>=nextAccent then
+                local index=string.find(d.score.script,beat,1,true)
+                if index and index<=3 and Workspace.CurrentCamera then
+                    nextAccent=os.clock()+.17
+                    local right=Workspace.CurrentCamera.CFrame.RightVector
+                    require(script.Parent.BossDance).accent(d.score.script,index,p,right,math.clamp(d.radius or d.width or 6,4,10),tint,function(_,name,...)
+                        CombatFx[name](...)
+                    end)
+                end
+            end
             if d.shape=="cone" then
                 local dir=v3(d.dir)
                 local side=Vector3.new(-dir.Z,0,dir.X)
@@ -2700,6 +2711,7 @@ function HunterLive.start(opts: any?)
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local troot = if target and target.locked then targetRoot() else nil
+		if hrp and hrp:FindFirstChild("FlightFacing") then turned=false return end
 		if hum and hrp and troot then
 			local to = Vector3.new(troot.Position.X - hrp.Position.X, 0, troot.Position.Z - hrp.Position.Z)
 			if to.Magnitude > 1 then

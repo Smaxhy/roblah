@@ -309,6 +309,11 @@ function WorldBoss.kind(E: any, L: any): any
         ev.scoreBeat=(ev.scoreBeat or 0)+1
         if ev.score and ev.scoreBeat%3==1 then
             local score=ev.score
+            if phase>=2 then
+                ev.reprise=not ev.reprise
+                if ev.reprise then score=require(script.Parent.EncounterScore).encore(score) end
+            end
+            setAttr(ev,"Dance",score.script)
             setAttr(ev,"BossImpact",workspace:GetServerTimeNow()+score.speed)
             setAttr(ev,"BossMotion","overture")
             setAttr(ev,"MoveLen",score.speed)
