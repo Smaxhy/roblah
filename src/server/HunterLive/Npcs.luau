@@ -209,6 +209,7 @@ local function spawnRig(look: any, at: Vector3, name: string, civilian: boolean,
 	local model = R6Rig.build(look, { name = name, npc = true, civilian = civilian, weapon = weapon })
 	-- (the rig's pivot is its root, three studs above its feet)
 	R6Rig.pose(model, CFrame.new(at + Vector3.new(0, 3.2, 0)))
+    model:SetAttribute("StreetRig",true)
 	streamWhole(model)
 	model.Parent = folder
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -1025,7 +1026,10 @@ function Npcs.targetsNear(pos: Vector3, radius: number): { any }
 end
 
 -- the one context MonsterAI works with (one object: what's in flight reads its clock)
+local Nav=require(script.Parent.Pursuit)
+Npcs.nav=Nav
 local aiCtx: any = {
+    navigation=Nav,
 	now = 0,
 	onHit = function() end,
 	targets = Npcs.targetsNear,
@@ -1063,6 +1067,7 @@ Npcs.aiCtx = aiCtx
 -- hits: a callback the director gives, (attacker, victimKind, victim) -> ()
 function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	local now = os.clock()
+	Nav.begin(folder)
 	aiCtx.now = now
 	aiCtx.onHit = onHit
 	pcall(MonsterAI.update, Npcs.monsters, aiCtx)
@@ -1125,9 +1130,13 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 					if ch and ch:GetAttribute("Carried") then
 						s = d * Npcs.CARRIED_AGGRO
                     end
-                    if m.formation and not m.boss then
-                        s+=math.min(38,(focusCount[v.victim] or 0)*9)
-                        if m.target==v.victim then s-=7 end
+                end
+                if m.formation and not m.boss then
+                    if m.occluded==v.victim then s+=32 end
+                    s+=math.min(38,(focusCount[v.victim] or 0)*9)
+                    if m.target==v.victim then s-=7 end
+                    if m.npcHunter and v.kind=="responder" and v.victim.class=="healer" then
+                        s-=if m.model:GetAttribute("Class")=="assassin" then 18 else 3
                     end
 				end
 				if s < bs then
@@ -1136,7 +1145,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			end
 		end
 		if m.formation or m.only then m.target=best end
-        if best and bk=="player" and m.formation then focusCount[best]=(focusCount[best] or 0)+1 end
+        if best and m.formation then focusCount[best]=(focusCount[best] or 0)+1 end
         local pos = if best then (rootOf(bk, best) :: BasePart).CFrame.Position else nil
 		local ok, err = pcall(MonsterAI.step, m, best, bk, pos, bd, aiCtx)
 		if not ok then

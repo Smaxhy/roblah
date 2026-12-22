@@ -847,32 +847,8 @@ local function heights(lo: number, hi: number): number
 end
 
 -- four buildings with alleys between them (offices, shops, flats over shops)
-local function fourUp(m: Model, center: Vector3, c: any, opts: any)
-	local w = INNER / 2 - 2
-	for b = 1, 4 do
-		local east = b % 2 == 0
-		local south = b > 2
-		local dx = if east then w / 2 + 2 else -w / 2 - 2
-		local dz = if south then w / 2 + 2 else -w / 2 - 2
-		local h = heights(opts.lo, opts.hi)
-		local glass = rng:NextNumber() < (opts.glass or 0)
-		local look = if glass then "office" else opts.look(b)
-		building(m, center + V(dx, 0, dz), w, w, h, {
-			style = if glass then "glass" else nil,
-			look = look,
-			front = if south then "s" else "n",
-			hide = { [if east then "w" else "e"] = true, [if south then "n" else "s"] = true },
-			floor = if glass and h > 100 then 12 else nil,
-		})
-	end
-	local _ = c
-end
-
-function BUILD.office(m, center, c)
-	local hi = if c.district.id == "downtown" then 120 elseif c.district.id == "guild" then 110 else 80
-	fourUp(m, center, c, { lo = 40, hi = hi, glass = 0.45, look = function(b)
-		return if b % 2 == 0 then "brick" else "apartment"
-	end })
+function BUILD.office(m,center,c)
+    require(script.Parent.CityBlocks).court(m,center,c,building,deco,heights)
 end
 
 function BUILD.shops(m, center, c)
@@ -928,10 +904,11 @@ function BUILD.tower(m, center, c)
 			planter(center + V(0, 0.6, 0) + s, false, m)
 		end
 	else
-		-- two slabs, back to back across an alley
+		-- Two towers with a through lane.
+        require(script.Parent.CityBlocks).street(m,center,c,deco,false)
 		for side = -1, 1, 2 do
 			local h = heights(90, 170)
-			building(m, center + V(side * 23, 0, 0), 42, INNER - 4, h, { style = if rng:NextNumber() < 0.7 then "glass" else nil, look = "office", front = if side < 0 then "w" else "e", hide = { [if side < 0 then "e" else "w"] = true }, floor = 12 })
+			building(m, center + V(side * 27, 0, 0), 36, INNER - 4, h, { style = if rng:NextNumber() < 0.7 then "glass" else nil, look = "office", front = if side < 0 then "w" else "e", hide = { [if side < 0 then "e" else "w"] = true }, floor = 12 })
 		end
 	end
 end
@@ -1055,6 +1032,14 @@ function BUILD.apartments(m, center, c, tall: boolean?)
    deco({Name="Shop window",Size=V(.15,3.6,3),Position=front+V(7.1,2.9,z),Color=Color3.fromRGB(255,201,129),Material=Enum.Material.Neon},m)
   end
  end
+    -- The starter parcel retains its exact street, entry and home template.
+    if (center-Map.home).Magnitude>20 then
+        require(script.Parent.CityBlocks).residential(m,center,c,tall,building,part,deco,tree,bench,heights)
+        if hash(c.i,c.j,5)<.35 then
+            addSite("courtyard_"..c.key,"residential",center+V(0,.6,0),"an apartment courtyard in "..c.district.name)
+        end
+        return
+    end
  local lo, hi = if tall then 110 else 60, if tall then 170 else 110
 	for side = -1, 1, 2 do
 		local h = heights(lo, hi)
@@ -1064,13 +1049,9 @@ function BUILD.apartments(m, center, c, tall: boolean?)
 	end
 	-- the courtyard between: trees and benches
 	for _, x in { -30, 30 } do
-		if x>0 or (center-Map.home).Magnitude>20 then tree(center + V(x, 0.6, 0), 0.9 + hash(c.i, c.j, x) * 0.4, m) end
+		if x>0 then tree(center + V(x, 0.6, 0), 0.9 + hash(c.i, c.j, x) * 0.4, m) end
 	end
-	if (center-Map.home).Magnitude>20 then bench(center + V(-15, 0.6, 0), true, m) end
-	bench(center + V(15, 0.6, 0), true, m)
-	if (center-Map.home).Magnitude>20 and hash(c.i, c.j, 5) < 0.35 then
-		addSite("courtyard_" .. c.key, "residential", center + V(0, 0.6, 0), "an apartment courtyard in " .. c.district.name)
-	end
+	bench(center + V(19, 0.6, 6), true, m)
 end
 
 function BUILD.highrise(m, center, c)
@@ -1110,38 +1091,40 @@ function BUILD.lowrise(m, center, c)
 end
 
 function BUILD.warehouse(m, center, c)
-	for side = -1, 1, 2 do
-		local h = heights(24, 32)
-		local w = building(m, center + V(side * 23, 0, 0), 42, INNER - 6, h, { look = "warehouse", front = if side < 0 then "w" else "e", hide = { [if side < 0 then "e" else "w"] = true }, awning = Color3.fromRGB(80, 84, 90) })
-		local _ = w
-	end
-	container(center + V(0, 0.6, -38), 0, 0, m)
-	if hash(c.i, c.j, 3) < 0.4 then
+    require(script.Parent.CityBlocks).street(m,center,c,deco,false)
+    for side=-1,1,2 do
+        local h=heights(23,32)
+        local shed=building(m,center+V(side*28,0,side*10),34,68,h,{look="warehouse",front=if side<0 then "w" else "e"})
+        for j=-1,1 do
+            local z=side*10+j*21
+            deco({Name="Rolling shutter",Size=V(.35,12,15),Position=center+V(side*10.8,6.6,z),Color=Color3.fromRGB(53,66,78),Material=Enum.Material.DiamondPlate},shed)
+            deco({Name="Loading strip",Size=V(.48,.7,15),Position=center+V(side*10.55,13,z),Color=Color3.fromRGB(228,164,65)},shed)
+            deco({Name="Sawtooth roof",Size=V(34,1,21),CFrame=CFrame.new(center+V(side*28,h+3,z))*CFrame.Angles(.21,0,0),Color=Color3.fromRGB(68,84,97),Material=Enum.Material.Metal},shed)
+            deco({Name="Clerestory",Size=V(33,4.4,.52),Position=center+V(side*28,h+2.8,z-10),Color=Color3.fromRGB(129,174,181),Material=Enum.Material.Glass},shed)
+        end
+        container(center+V(28*side,.6,-side*35),math.pi*.5,0,m)
+    end
+    if hash(c.i, c.j, 3) < 0.4 then
 		addSite("warehouse_" .. c.key, "industrial", center + V(0, 0.6, 46), "a warehouse row in " .. c.district.name)
 	end
 end
 
 function BUILD.station(m, center, c)
-	building(m, center + V(0, 0, 18), INNER, INNER * 0.55, 46, { look = "brick" })
-	local entrance = role(part({ Name = "SubwayEntrance", Size = V(16, 8, 10), Position = center + V(0, 4.6, -24), Color = Color3.fromRGB(40, 44, 52), Material = METAL }, m), "subway_entrance")
-	local plate = role(deco({ Name = "SubwaySign", Size = V(14, 2.6, 0.3), Position = center + V(0, 10, -29.2), Color = Color3.fromRGB(30, 120, 70) }, m), "sign_frame")
-	signText(plate, Enum.NormalId.Front, "SUBWAY", Color3.new(1, 1, 1), Color3.fromRGB(30, 120, 70))
-	table.insert(Map.shelters, center + V(0, 0.7, -30))
-	local _ = entrance
+    require(script.Parent.CityBlocks).station(m,center,c,building,deco,signText)
+    local kiosk=part({Name="Route kiosk",Position=center+V(-12,3,-32),Size=V(4,5,.8),Color=Color3.fromRGB(22,42,60)},m)
+    signText(kiosk,Enum.NormalId.Front,"TAXI",Color3.new(1,1,1),Color3.fromRGB(25,95,91))
+    local prompt=Instance.new("ProximityPrompt")
+    prompt.Name="MetroRoutes" prompt.ActionText="Choose a stop" prompt.ObjectText="Taxi and ferry"
+    prompt.MaxActivationDistance=10 prompt.RequiresLineOfSight=false prompt.Parent=kiosk
+    table.insert(Map.shelters, center + V(0, 0.7, -30))
 	addSite("station_" .. c.key, "station", center + V(0, 0.6, -40), "the subway entrance in " .. c.district.name)
 	Map.marks["subway_" .. c.district.id] = center + V(0, 4, -24)
+    Map.marks.lineNine=Map.marks.lineNine or center+V(0,.7,-41)
 end
 
 function BUILD.parking(m, center, c)
 	deco({ Name = "Lot", Size = V(BLOCK - 6, 0.1, BLOCK - 6), Position = center + V(0, 0.62, 0), Color = Color3.fromRGB(56, 58, 62), Material = Enum.Material.Asphalt }, m)
-	for row = -2, 2 do
-		for col = -3, 3 do
-			if hash(c.i * 7 + col, c.j * 5 + row, 4) < 0.45 then
-				car(center + V(col * 12, 0.6, row * 18), if row % 2 == 0 then 0 else math.pi, nil, nil, m)
-			end
-			deco({ Name = "Line", Size = V(0.4, 0.05, 14), Position = center + V(col * 12 + 6, 0.68, row * 18), Color = Color3.fromRGB(230, 230, 230) }, m)
-		end
-	end
+    require(script.Parent.CityBlocks).parking(m,center,c,part,deco,car,hash)
 	addSite("parking_" .. c.key, "parking", center + V(0, 0.6, 0), "the parking lot in " .. c.district.name)
 end
 
@@ -2522,8 +2505,14 @@ function Map.buildWalks(cells: { [string]: any })
 				-- through the middle: walk-up lanes, playgrounds, the open places (but where
 				-- something stands in the middle: the fountain, the pond, the TV tower, a tower frame)
 				local open = c.lanes or c.center or (c.group and (c.group.kind == "plaza" or c.group.kind == "park" or c.group.kind == "school"))
-				if open then
-					local mid = center + V(0, 0.7, 0)
+				if c.crossWalk then
+                    local hub=add(center+V(0,.7,0))
+                    join(hub,ring[4]) join(hub,ring[8])
+                elseif c.spine then
+                    local hub=add(center+V(0,.7,0))
+                    join(hub,ring[2]) join(hub,ring[6])
+                elseif open then
+                    local mid = center + V(0, 0.7, 0)
 					local blocked = false
 					for _, lm in { Map.marks.pond, Map.marks.tv_tower, Map.marks.plaza } do
 						if lm and V(lm.X - mid.X, 0, lm.Z - mid.Z).Magnitude < 46 then

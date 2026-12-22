@@ -44,7 +44,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 local WS = {}
 
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
-WS.TOKENS = { firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
+WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
 
 -- the far places (Events/WS_Disasters.luau writes their cards; WorldStoryDungeons their Gates)
 WS.FAR = { "ash", "flood", "frost", "sand", "silent" }
@@ -342,7 +342,9 @@ function WS.install(pack: any): any
 			ctx.inviterWho = ctx.inviter
 		end
 		local lost = ws and ws.lost and sim and sim.relationById and sim:relationById(life, ws.lost)
-		ctx.lost = if lost then lost.first else "them"
+		local missing=ws and ws.missing and sim and sim.relationById and sim:relationById(life,ws.missing)
+        ctx.missingPerson=if missing then "your "..kindWord(missing).." "..missing.first else (ws and ws.missingName) or "someone from your family"
+        ctx.lost = if lost then lost.first else "them"
 		ctx.lostKind = if lost then kindWord(lost) else "family"
 		-- Each life recognises a different trace of the original rescue network.
         local f=life.flags or {}
@@ -547,7 +549,34 @@ function WS.install(pack: any): any
 		-- the arcs
 		if arcStep(sim, life, ws, "isle", ISLE) then return end
         if arcStep(sim, life, ws, "crown", CROWNS) then return end
-		if dealt >= 2 or not gatesOn(life) then
+		        -- Rotate without replacement. Each life has its own shuffled case order.
+        if dealt==0 and life.age>=10 and not flags.world_rewritten and life.age>=(ws.caseAge or 10) then
+            local pool={}
+            local family={}
+            for _,r in fam do
+                if r.alive and r.first and r.id then table.insert(family,r) end
+            end
+            for _,name in {"whale","double","empty","court","auction","mutiny"} do
+                local allowed=if name=="empty" then #family>0 and life.age>=13
+                    elseif name=="mutiny" then flags.gd_member
+                    elseif name=="court" or name=="auction" then life.age>=16 else true
+                local id="ws_case_"..name
+                if allowed and fits(life,id) then table.insert(pool,id) end
+            end
+            if #pool>0 then
+                local id=pool[Rng.int(ws,1,#pool)]
+                if #family>0 and life.age>=13 and fits(life,"ws_case_empty") then
+                    id="ws_case_empty"
+                    local member=family[Rng.int(ws,1,#family)]
+                    ws.missing=member.id
+                    ws.missingName=member.first
+                end
+                ws.caseAge=life.age+Rng.int(ws,2,4)
+                queue(life,id)
+                return
+            end
+        end
+        if dealt >= 2 or not gatesOn(life) then
 			return
 		end
 
@@ -594,7 +623,16 @@ function WS.install(pack: any): any
 			return
 		end
 		local ws = state(life)
-		-- Both ordinary choices and resolved battles reach this hook before Sim:advance.
+		if string.sub(event.id or "",1,8)=="ws_case_" and choice and choice.result and choice.result.log then
+            ws.casePages=ws.casePages or {}
+            if #ws.casePages<12 then table.insert(ws.casePages,{event.title,choice.result.log}) end
+            if ws.missing and choice.result.schedule and choice.result.schedule.event=="ws_case_keys" and sim.relationById then
+                local rescued=sim:relationById(life,ws.missing)
+                if rescued and rescued.alive then rescued.bond=math.min(100,(rescued.bond or 50)+14) end
+                ws.missing=nil
+            end
+        end
+        -- Both ordinary choices and resolved battles reach this hook before Sim:advance.
         -- Keep the next decision ahead of random yearly cards.
         if life.alive and not life.flags.world_rewritten then
             for arc,stages in {isle=ISLE,crown=CROWNS} do

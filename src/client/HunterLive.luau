@@ -830,6 +830,12 @@ function HunterLive.start(opts: any?)
 		end
 	end
     Event.OnClientEvent:Connect(function(d)
+        if type(d)=="table" and d.streetWar then
+            if HunterLive.walking and (d.streetWar.clear or not (player.Character and player.Character:GetAttribute("Dungeon"))) then
+                require(script.Parent.WarDesk).update(gui,fxRoot,call,toast,sound,d.streetWar)
+            end
+            return
+        end
         if type(d)=="table" and d.islandWatch then
             local data=d.islandWatch
             local label=gui:FindFirstChild("IslandHunt")
@@ -2047,7 +2053,7 @@ function HunterLive.start(opts: any?)
         local p=v3(d.at)
         local score=d.score
         local tint=Color3.fromHSV(score.hue,.66,1)
-        hud:moment({title=score.title,sequence=score.script,color=tint,hold=score.speed+1.72})
+        hud:moment({title=score.title,sequence=score.script,hints=score.hints,color=tint,hold=score.speed+1.72})
         local right=if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame.RightVector else Vector3.xAxis
         local dance=require(script.Parent.BossDance)
         for i=1,3 do
@@ -2311,7 +2317,20 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- the boss changes: { phase, name, line }
-	function COMBAT_FX.bossPhase(d: any)
+	function COMBAT_FX.breakGuard(d)
+        local p=v3(d.at)
+        hud:moment({title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
+        sound("frost.shatter",p,.84,.82)
+        local gold=Color3.fromRGB(255,194,91)
+        CombatFx.groundRing(p-Vector3.yAxis*2,gold,14,{dust=true})
+        CombatFx.sparks(p,gold,14)
+        for i=1,8 do
+            local a=i*math.pi/4
+            local r=Vector3.new(math.cos(a),.35,math.sin(a))
+            CombatFx.streak(p+r*3,p+r*10,gold,.38,.32)
+        end
+    end
+    function COMBAT_FX.bossPhase(d: any)
 		local phase = tonumber(d.phase) or 0
 		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
@@ -2503,6 +2522,7 @@ function HunterLive.start(opts: any?)
 			local was = dungeon
    if d.dungeon and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
 			dungeon = if type(d.dungeon) == "table" then d.dungeon else nil
+            if dungeon then require(script.Parent.WarDesk).clear() end
 			-- (a room cleared or a new phase is said once: by this message or by its fx,
 			-- whichever comes first)
 			local silent = false
@@ -2823,7 +2843,7 @@ function HunterLive.start(opts: any?)
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
         if not on and gui:FindFirstChild("IslandHunt") then gui.IslandHunt:Destroy() end
-        if not on then require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
+        if not on then require(script.Parent.WarDesk).clear() require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
 		if on == HunterLive.walking and not on then
 			return
 		end
@@ -3433,7 +3453,7 @@ function HunterLive.start(opts: any?)
         places[target]=v3(closest.pos)
         toast("Route set. Approach the gate and hold E to choose your party.",C.good)
    end
-   local function ferryGuide()
+   function HunterLive.ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")
     if prev then prev:Destroy() return end
     local res=call("hwPlaces",{})
@@ -3612,7 +3632,9 @@ function HunterLive.start(opts: any?)
    end)
   end
    game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
-       if who==player and prompt.Name=="TowerWarBoard" and HunterLive.walking and not dungeon and gui.Parent then
+       if who==player and prompt.Name=="MetroRoutes" and HunterLive.walking and not dungeon and HunterLive.openTaxi then
+           HunterLive.openTaxi()
+       elseif who==player and prompt.Name=="TowerWarBoard" and HunterLive.walking and not dungeon and gui.Parent then
            require(script.Parent.UI.GuildWar).open(gui,call,toast)
        elseif who==player and prompt.Name=="CourtEntrance" and HunterLive.walking and not dungeon and gui.Parent then
            require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
@@ -3667,7 +3689,7 @@ function HunterLive.start(opts: any?)
             toast((r and (r.toast or r.error)) or "Wait for the rescue call.",C.accentHi)
         end)
         local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="Missing ferry  •  Story journal",TextColor3=C.accentHi,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
-        story.Activated:Connect(function() taxi.Visible=false ferryGuide() end)
+        story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
         for i, st in res.stops or {} do
 			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
@@ -3699,7 +3721,10 @@ function HunterLive.start(opts: any?)
 	taxiClose.Activated:Connect(function()
 		taxi.Visible = false
 	end)
-	dockButton("DEFEND CITY",3,Color3.fromRGB(255,169,98),function()
+	dockButton("STREET WAR",3,Color3.fromRGB(255,190,123),function()
+        require(script.Parent.WarDesk).open(gui,call,toast)
+    end)
+    dockButton("DEFEND CITY",3,Color3.fromRGB(255,169,98),function()
         require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,{open=true})
     end)
     dockButton("TAXI", 6, Color3.fromRGB(250, 214, 90), openTaxi)

@@ -822,25 +822,26 @@ end
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 ColossusAnim.tracked = tracked
 local FAR, NEAR = 900, 320
-local frame = 0
+local retry=setmetatable({},{__mode="k"})
 function ColossusAnim.drive(model: Model, dt: number, t: number, eye: Vector3)
 	local r = tracked[model]
-	if r == nil then
-		r = ColossusAnim.rig(model) or false
-		tracked[model] = r
-	end
-	if not r then
-		return
-	end
-	frame += 1
+	if r and (not r.root.Parent or (model.PrimaryPart and model.PrimaryPart~=r.root)) then
+        r=nil tracked[model]=nil retry[model]=nil
+    end
+    if not r then
+        if (retry[model] or 0)>t then return end
+        r=ColossusAnim.rig(model)
+        if not r or not next(r.joints) then retry[model]=t+.25 return end
+        tracked[model]=r retry[model]=nil
+    end
 	local dist = (r.root.CFrame.Position - eye).Magnitude
 	if dist < NEAR or r.deathT then
 		ColossusAnim.step(r, dt + (r.skipped or 0), t)
 		r.skipped = 0
 	elseif dist < FAR then
-		-- (further off: every other frame, with the time that passed)
+		-- Each boss accrues its own time, independent of traversal order.
 		r.skipped = (r.skipped or 0) + dt
-		if frame % 2 == 0 then
+		if r.skipped>=1/30-.0001 then
 			ColossusAnim.step(r, r.skipped, t)
 			r.skipped = 0
 		end

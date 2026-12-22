@@ -637,6 +637,8 @@ function Arcs.install(L: any): any
 	local inv: any = { cfg = IV, ev = nil, nextAt = nil }
 	A.invasion = inv
     local siege=require(script.Parent.CrownSiege)(L,inv,IV,Kit,scaleTo)
+    local operation=require(script.Parent.StreetWar)(L,Kit,spawn,siege.street)
+    local operationAt=os.clock()+125
 
 	local function huntersAt(ev: any, f: any): number
 		local n = #E.near(f.pos, 120)
@@ -989,8 +991,8 @@ function Arcs.install(L: any): any
                             for _,district in ev.fronts do savedCount+=district.saved end
                             life.flags.channelSaved=savedCount
                             task.delay(5,function()
-                                if player.Parent and L.walking[player] and lifeOfPlayer(player)==life then
-                                    E.send(player,{siege={incoming=true}})
+                                if p.Parent and L.walking[p] and lifeOfPlayer(p)==life then
+                                    E.send(p,{siege={incoming=true}})
                                 end
                             end)
                         end
@@ -1162,7 +1164,7 @@ function Arcs.install(L: any): any
 		end
 		local busy = false
 		for _, ev in E.list do
-			if ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "invasion" or ev.kind == "bigHunt" then
+			if ev.kind == "streetWar" or ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "invasion" or ev.kind == "bigHunt" then
 				busy = true
 			end
 		end
@@ -1171,7 +1173,11 @@ function Arcs.install(L: any): any
 		if busy or (E.bigFree and not E.bigFree(now)) then
 			return
 		end
-		if now >= sw.nextAt then
+		if now>=operationAt then
+            operationAt=now+840
+            if operation(now) then return end
+        end
+        if now >= sw.nextAt then
 			sw.nextAt = now + 600
 			if E.bigTake then
 				E.bigTake(now, "saltwind")

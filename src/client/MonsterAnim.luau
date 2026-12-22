@@ -140,7 +140,8 @@ function MonsterAnim.rig(model: Model): any?
 			end
 		end
 	end
-	local legsR, legsL = {}, {}
+	if not next(joints) then return nil end
+    local legsR, legsL = {}, {}
 	for k = 1, 8 do
 		if joints["LegR" .. k] then
 			legsR[k] = joints["LegR" .. k]
@@ -173,7 +174,7 @@ function MonsterAnim.rig(model: Model): any?
 		family = model:GetAttribute("Family") or "",
 		beh = model:GetAttribute("Behaviour") or "melee",
 		atk = model:GetAttribute("Attack") or "swing",
-		size = if type(size) == "number" then size else math.max(0.6, root.Size.Y / 2),
+		size = if type(size) == "number" then size*model:GetScale() else math.max(0.6, root.Size.Y / 2),
 		hip = if hum then hum.HipHeight else root.Size.Y,
 		phase = math.random() * 10,
 		seed = math.random() * 100,
@@ -326,6 +327,7 @@ local function animate(r: any, dt: number, t: number)
 	readState(r, t)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
+        r.lastPos=r.root.Position
 		return
 	end
 	local j = r.joints
@@ -335,7 +337,19 @@ local function animate(r: any, dt: number, t: number)
 	local p0 = r.root.CFrame.Position
 	local last = r.lastPos or p0
 	r.lastPos = p0
-	local step = Vector3.new(p0.X - last.X, 0, p0.Z - last.Z).Magnitude
+	local delta=Vector3.new(p0.X-last.X,0,p0.Z-last.Z)
+    local step=delta.Magnitude
+    -- Resolve lateral motion in the rig's own frame so a flank reads as a side step.
+    local lateral,forward=0,1
+    if step>.005 and step<math.max(6,dt*80) then
+        local relative=r.root.CFrame:VectorToObjectSpace(delta.Unit)
+        lateral,forward=relative.X,-relative.Z
+    elseif step<=.005 then
+        lateral,forward=r.lateral or 0,r.forward or 1
+    end
+    local blend=1-math.exp(-dt*14)
+    r.lateral=(r.lateral or 0)+(lateral-(r.lateral or 0))*blend
+    r.forward=(r.forward or 1)+(forward-(r.forward or 1))*blend
 	local inst = if dt > 0 and step<math.max(6,dt*80) then step / dt else 0
 	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * (1-math.exp(-dt*9))
 	local speed = r.speed
@@ -383,12 +397,15 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "JawM", rx((math.sin(t * 9) * 0.5 + 0.5) * 0.18 * moving))
 		else
 			local lift=.21*math.min(s,3)*moving
-            layer(pose,"LegR",pos(0,math.max(0,math.cos(p))*lift,0)*rx(legs))
-            layer(pose,"LegL",pos(0,math.max(0,-math.cos(p))*lift,0)*rx(-legs))
+            local strafe=legs*r.lateral*.74
+            local reach=legs*r.forward
+            layer(pose,"LegR",pos(0,math.max(0,math.cos(p))*lift,0)*rx(reach)*rz(strafe))
+            layer(pose,"LegL",pos(0,math.max(0,-math.cos(p))*lift,0)*rx(-reach)*rz(-strafe))
+            legs=reach
 		end
 		local bob = math.abs(math.cos(p)) * (if gait == "stomp" then 0.16 else 0.08) * s * moving
 		local sway = math.sin(p) * (if gait == "stomp" then 0.07 else 0.04) * moving
-		layer(pose, "Torso", pos(0, bob, 0) * ry(-sway * 1.5) * rz(sway) * rx(breathe))
+		layer(pose, "Torso", pos(0, bob, 0) * ry(-sway * 1.5) * rz(sway-r.lateral*moving*.105) * rx(breathe))
 		layer(pose, "Head", ry(sway * 1.2 + (1 - moving) * math.sin(t * 0.4 + r.seed) * 0.22) * rx(-breathe * 0.6))
 		-- arms swing against the legs (an archer keeps the bow up, a caster the staff ready)
 		local armAmp = if gait == "golem" then 0.55 elseif gait == "stomp" then 0.75 else 0.8
@@ -1686,10 +1703,9 @@ function MonsterAnim.start(folderName: string?)
 			end)
 		end
 	end)
-	local frame = 0
-	RunService.RenderStepped:Connect(function(dt)
-		frame += 1
-		MonsterAnim.stepFx(dt)
+	local human=require(script.Parent.StreetMotion)
+    RunService.RenderStepped:Connect(MonsterAnim.stepFx)
+    RunService.PreSimulation:Connect(function(dt)
 		if not folder or not folder.Parent then
 			find()
 			if not folder then
@@ -1705,7 +1721,9 @@ function MonsterAnim.start(folderName: string?)
 				if CA then
 					pcall(CA.drive, model, dt, t, eye)
 				end
-			elseif model:IsA("Model") and model:GetAttribute("Gait") then
+			elseif model:IsA("Model") and model:GetAttribute("StreetRig") then
+                human(model,eye,dt,t)
+            elseif model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
                 if r==false and t>=(retry[model] or 0) then r=nil end
                 if r and (not r.root.Parent or model.PrimaryPart and model.PrimaryPart~=r.root) then r=nil end
@@ -1729,13 +1747,14 @@ function MonsterAnim.start(folderName: string?)
 				end
 				if r then
 					local dist = (r.root.CFrame.Position - eye).Magnitude
-					if dist < NEAR then
-						animate(r, dt, t)
+					if dist < NEAR or (dist<FAR and model:GetAttribute("Boss")) then
+                        animate(r,dt+(r.skipped or 0),t)
+                        r.skipped=0
 					elseif dist < FAR then
 						-- (further off: every other frame, with the time that passed)
 						r.skipped = (r.skipped or 0) + dt
-						if frame % 2 == 0 then
-							animate(r, math.min(.09,r.skipped), t)
+						if r.skipped>=1/30-.0001 then
+							animate(r, math.min(.14,r.skipped), t)
 							r.skipped = 0
 						end
 					end

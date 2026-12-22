@@ -228,7 +228,7 @@ return function(L,inv,IV,Kit,scaleTo)
             if not (life.flags and life.flags.ws_crown_end) then return fail("Finish Old Crowns in your life story to call the invasion. Anyone in the city can join one.") end
             if now<ready then return fail("City repairs in progress. Try again in "..math.ceil(ready-now).."s.") end
             for _,other in E.list do
-                if ({worldBoss=true,saltwind=true,bigHunt=true,invasion=true})[other.kind] then return fail("Finish the current city event first.") end
+                if ({worldBoss=true,saltwind=true,bigHunt=true,invasion=true,streetWar=true})[other.kind] then return fail("Finish the current city event first.") end
             end
             if not E.bigFree(now) then return fail("Another major event just happened. Try again in "..math.ceil(E.bigWait(now)).."s.") end
             ev=inv.start({warn=24})

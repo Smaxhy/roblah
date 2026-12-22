@@ -704,6 +704,9 @@ function Dungeon.install(L: any)
 		local boss = nil
 		if inst.boss then
 			boss = { name = inst.boss.name, title = inst.boss.title, hp = math.max(0, math.floor(hpOf(inst.boss.m))), maxHp = inst.boss.maxHp or 1, phase = inst.boss.phase, phases = inst.boss.phases, mid = inst.boss.mid or nil }
+            if not inst.game then
+                boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
+            end
 		end
 		local objective = "Clear the room"
 		local timer = nil
@@ -866,7 +869,15 @@ function Dungeon.install(L: any)
 	end
 	-- a cutscene for everyone still in it (the cinematics client plays it; see the "cine" contract
 	-- in docs/DUNGEONS.md). Anyone who pulled out isn't shown what they left.
-	local function cineTo(inst: any, data: any)
+	function D.pressGuard(player,m,points)
+        local inst=byPlayer[player]
+        if require(script.Parent.GuardBreak).hit(inst,m,player,points,os.clock()) then
+            local root=m.model.PrimaryPart
+            if root then fxTo(inst,"breakGuard",{at=v3t(root.Position),rank=inst.rank}) end
+            tell(inst)
+        end
+    end
+    local function cineTo(inst: any, data: any)
 		data.fx = "cine"
         if (data.kind=="bossIntro" or data.kind=="midBoss") and inst.boss then
             local body=inst.boss.m.model
@@ -5017,10 +5028,12 @@ function Dungeon.install(L: any)
 				if BossGames and not boss.mid and (inst.game or inst.gameAt) then
 					stepGame(inst, boss, now)
 				end
-				if now >= boss.nextPattern and not inst.game then
+				if now >= boss.nextPattern and not inst.game and now>=(boss.open or 0)-1.2 then
 					bossPattern(inst, now)
 				end
-				if now - (inst.toldAt or 0) > 0.25 and inst.bossHp ~= math.floor(bossHp) then
+				local _,status=require(script.Parent.GuardBreak).read(boss,now)
+                if now - (inst.toldAt or 0) > 0.25 and (inst.bossHp ~= math.floor(bossHp) or status~=boss.lastStatus) then
+                    boss.lastStatus=status
 					inst.bossHp = math.floor(bossHp)
 					inst.toldAt = now
 					tell(inst)

@@ -281,7 +281,8 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 	if not root then
 		return
 	end
-	local wind = windOf(m)
+	if m.npcHunter then m.model:SetAttribute("ActionPose","strike") m.model:SetAttribute("ActionAt",workspace:GetServerTimeNow()) end
+    local wind = windOf(m)
 	face(m, tgt.pos)
 	ctx.move(m, root.CFrame.Position)
 	setTele(m, "Charging", "blow")
@@ -303,7 +304,8 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 		end
 		local r = m.model.PrimaryPart :: BasePart
 		local p = tgt.live and tgt.live() or tgt.pos
-		if r and p and (flat(p - r.CFrame.Position)).Magnitude <= reach then
+		if r and p and (flat(p - r.CFrame.Position)).Magnitude <= reach
+            and (not m.formation or not ctx.navigation or ctx.navigation.visible(r.CFrame.Position,p)) then
 			m.landed = (m.landed or 0) + 1
 			strike(m, tgt, mult, ctx)
 		else
@@ -318,7 +320,8 @@ local START: { [string]: (any, any, any, any) -> () } = {}
 
 -- shots and lobs: wind up, loose it at where the target stands, it lands later
 START.shot = function(m, sp, tgt, ctx)
-	local windup = sp.windup * (if sp.basic then 0.75 else 1)
+	if m.npcHunter then m.model:SetAttribute("ActionPose","spell") m.model:SetAttribute("ActionAt",workspace:GetServerTimeNow()) end
+    local windup = sp.windup * (if sp.basic then 0.75 else 1)
 	face(m, tgt.pos)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
 	schedule(ctx.now + windup, function()
@@ -333,7 +336,11 @@ START.shot = function(m, sp, tgt, ctx)
 				aim = p
 			end
 		end
-		local travel = math.max(0.1, (aim - from).Magnitude / sp.speed)
+		if m.formation and ctx.navigation and not ctx.navigation.visible(from,aim) then
+            done(m,sp)
+            return
+        end
+        local travel = math.max(0.1, (aim - from).Magnitude / sp.speed)
 		local lob = sp.mech == "lob" or sp.lob == true
 		fx(ctx, { what = "shot", at = v3(from), to = v3(aim), t = travel, kind = sp.kind, size = (sp.size or 1) * math.max(1, m.def.size * 0.6), c = sp.c, lob = lob })
 		if sp.mech == "lob" then
@@ -868,7 +875,17 @@ function MonsterAI.start(m: any, id: string, tgt: any, ctx: any): boolean
 	if not fn then
 		return false
 	end
-	local spec = table.clone(sp)
+	if m.formation and not m.boss and not m.mid and (tgt.kind=="player" or tgt.kind=="responder") then
+        local times=m.formation.specials or {}
+        m.formation.specials=times
+        if (times[tgt.victim] or 0)>ctx.now then return false end
+        times[tgt.victim]=ctx.now+math.clamp((sp.windup or .65)*.85,.55,1.25)
+    end
+    if m.npcHunter then
+        m.model:SetAttribute("ActionPose",if m.boss then "ultimate" else "spell")
+        m.model:SetAttribute("ActionAt",workspace:GetServerTimeNow())
+    end
+    local spec = table.clone(sp)
 	spec.id = id
 	m.cds[id] = ctx.now + sp.cd * (0.85 + math.random() * 0.3) * (if m.veteran then .82 else 1)
 	fn(m, spec, tgt, ctx)
@@ -1139,7 +1156,18 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		go(pos + away * (def.reach + 8))
 		return
 	end
-	local tgt = {
+	if m.formation and (m.npcHunter or (not m.boss and not m.mid)) and (kind=="player" or kind=="responder") and ctx.navigation then
+        local blocked,waypoint,routed=ctx.navigation.pursue(m,target,root.Position,pos,now)
+        m.occluded=if blocked then target else nil
+        if blocked then
+            m.lane=nil
+            if routed then ctx.move(m,waypoint)
+            elseif waypoint then go(waypoint)
+            else go(ctx.navigation.rally(m,root.Position,now)) end
+            return
+        end
+    end
+    local tgt = {
 		kind = kind,
 		victim = target,
 		pos = pos,
@@ -1172,8 +1200,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		for _, id in order do
 			local sp = S[id]
 			if sp and sp.mech ~= "passive" and (m.cds[id] or 0) <= now and usable(m, id, sp, dist, ctx) and ctx.rand() < 0.7 then
-				MonsterAI.start(m, id, tgt, ctx)
-				return
+				if MonsterAI.start(m, id, tgt, ctx) then return end
 			end
 		end
 	end
@@ -1194,7 +1221,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     local away = flat(root.CFrame.Position - pos)
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
 	local lane,group,reserve,angle
-    if m.formation and not m.boss and kind=="player" and dist<math.max(65,(def.range or 0)+10) then
+    if m.formation and not m.boss and (kind=="player" or kind=="responder") and dist<math.max(65,(def.range or 0)+10) then
         lane,group,reserve,angle=approach(m,target,away,now,KEEP_AWAY[beh])
     end
     -- the ones that keep their distance: back off, close in, or hold and shoot

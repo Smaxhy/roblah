@@ -832,6 +832,11 @@ function Server.start()
             if f.ending1 then page("The last table",f.ending1) end
             if f.ending2 then page("Side B",f.ending2) end
             if f.licensed then page("After hours","City → Stories lets you run a noodle stall or play a street concert. No birthday needed.") end
+            for i,name in {"The Last Train","Dead Air","The Badge Market","The Ninth Bell"} do
+                if f["lineReport"..i] then page("Line Nine • "..name,f["lineReport"..i]) end
+            end
+            if f.lineNinePath then page("The missing tape",if f.lineNinePath=="hunter" then "Hunter HQ found a weak point. You deal 14% more damage to rogue leaders in Street War." else "The station crew showed you a shortcut. Your team fills Street War objectives 22% faster when you help.") end
+            for _,note in (life.ws and life.ws.casePages) or {} do page(note[1],note[2]) end
             res.life.storyPages=pages
             if #rewards>0 then table.insert(res.life.chapter,"Story rewards  •  "..table.concat(rewards," / ")) end
         end
@@ -1419,6 +1424,7 @@ startHunterRecord(data)
 		elseif payload.key == "cutscenes" and (payload.value == "full" or payload.value == "short" or payload.value == "fights" or payload.value == "off") then
 			-- (v0.14) the 3D cutscenes: all of them, fights only, or none
 			data.settings.cutscenes = payload.value
+            data.settings.cineLength=if payload.value=="short" or payload.value=="fights" then "short" else "full"
 		elseif payload.key == "cineLength" and (payload.value == "full" or payload.value == "short") then
 			-- (BitLeveling) the live cutscenes: whole, or cut short
 			data.settings.cineLength = payload.value

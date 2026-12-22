@@ -290,8 +290,12 @@ function Allies.install(L: any): any
 	end
 	local function draw(r: any, ab: any, at: Vector3, to: Vector3, targets: { Vector3 }?, extra: any?)
 		if not ab then
-			return
-		end
+            return
+        end
+        if r.model and r.model:GetAttribute("StreetRig") then
+            r.model:SetAttribute("ActionPose",if ab.slot=="G" then "ultimate" elseif r.class=="healer" then "heal" else "spell")
+            r.model:SetAttribute("ActionAt",workspace:GetServerTimeNow())
+        end
 		local msg: any = {
 			ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, rank = r.rank,
 			at = v3t(at), dir = v3t(flat(to - at)), floor = math.floor((at.Y - 3) * 100) / 100, to = v3t(to),
@@ -311,7 +315,7 @@ function Allies.install(L: any): any
 	end
 
 	-- ── who to fight: smart targeting by class ──
-	local function pickTarget(r: any, pos: Vector3, scan: number, weak: any?): any
+	local function pickTarget(r: any, pos: Vector3, scan: number, weak: any?, now: number): any
 		local class = classOf(r)
 		local best, bestScore = nil, math.huge
 		local list = monstersNear(r, pos, scan)
@@ -348,7 +352,8 @@ function Allies.install(L: any): any
 			else
 				score = d - (if onWeak then 20 else 0)
 			end
-			if score < bestScore then
+			if Npcs.nav then score+=Npcs.nav.bias(r,m,class,hp,now) end
+            if score < bestScore then
 				best, bestScore = m, score
 			end
 		end
@@ -552,7 +557,8 @@ function Allies.install(L: any): any
 		end
 		-- 4. a target
 		local scan = if r.dungeon then 80 else 160
-		local target = pickTarget(r, pos, scan, weak)
+		local target = pickTarget(r, pos, scan, weak, now)
+        if Npcs.nav then Npcs.nav.claim(r,target,now) end
 		if not target then
 			-- (the fight is over: the next one has its own second wind)
 			if r.winded and now - r.winded > 20 then
@@ -567,7 +573,15 @@ function Allies.install(L: any): any
 			return
 		end
 		local tp = (target.model.PrimaryPart :: BasePart).Position
-		local dist = (tp - pos).Magnitude
+		if Npcs.nav then
+            local hidden,point=Npcs.nav.pursue(r,target,pos,tp,now)
+            r.blocked=if hidden then target else nil
+            if hidden then
+                r.hum:MoveTo(point or Npcs.nav.rally(r,pos,now))
+                return
+            end
+        end
+        local dist = (tp - pos).Magnitude
 		local reach = cls.reach + (target.def.size or 1) * 2
 		-- move: melee closes in; ranged keeps its distance (and steps back from what closes in)
 		if cls.ranged then
@@ -622,7 +636,8 @@ function Allies.install(L: any): any
 			end
 			if worth then
 				r.ults = (r.ults or 0) + 1
-				r.ultAt = now + Allies.ULT_EVERY
+
+                r.ultAt = now + Allies.ULT_EVERY
 				local spots = {}
 				if class == "healer" then
 					for _, f in friends(r, pos, 34) do
@@ -651,6 +666,7 @@ function Allies.install(L: any): any
 		end
 		-- 6. the class's skill
 		if now >= r.skillAt and dist <= reach + 4 then
+
 			r.skillAt = now + cls.skillCd
 			local spots = {}
 			if class == "tanker" then
@@ -737,6 +753,7 @@ function Allies.install(L: any): any
 		end
 		-- 7. its blow
 		if dist <= reach + 1 and now >= r.cool then
+            r.model:SetAttribute("ActionPose","strike") r.model:SetAttribute("ActionAt",workspace:GetServerTimeNow())
 			r.cool = now + cls.cd * ((r.arch and r.arch.cd) or 1)
 			local amount = b
 			if class == "assassin" then

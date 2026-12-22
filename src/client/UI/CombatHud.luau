@@ -828,7 +828,9 @@ function CombatHud:buildBoss()
 	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = C.crimsonHi, LayoutOrder = 0, Parent = phases })
 	self.bossPhases = phases
 	self.bossBar = meter(f, { name = "Health", color = K.danger, height = 12, position = UDim2.new(0, 10, 1, -19), size = UDim2.new(1, -20, 0, 12) })
-	self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.track })
+	self.breakTrack=new("Frame",{Name="Guard",BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(54,60,79),Size=UDim2.new(1,-20,0,3),Position=UDim2.new(0,10,1,-5),Visible=false,Parent=f})
+    self.breakFill=new("Frame",{Name="Progress",BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(247,187,94),Size=UDim2.fromScale(0,1),Parent=self.breakTrack})
+    self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.track })
 	self.bossHp = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 23), Size = UDim2.new(0.3, 0, 0, 12), FontFace = F.title, TextSize = 11, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	self.boss = f
 end
@@ -845,7 +847,14 @@ function CombatHud:paintBoss()
 	self.boss.Visible = true
 	self.bossName.Text = string.upper(tostring(b.name or "?"))
 	self.bossTitle.Text = if duel then "DUEL" .. (if b.title then "  ·  " .. tostring(b.title) else "") else tostring(b.title or "")
-	local stroke = self.boss:FindFirstChildOfClass("UIStroke")
+	self.breakTrack.Visible=b.pressure~=nil and not duel
+    if self.breakTrack.Visible then
+        local open=b.guardState=="open"
+        self.breakFill.BackgroundColor3=if open then K.heal else Color3.fromRGB(247,187,94)
+        self.breakFill.Size=UDim2.fromScale(math.clamp(b.pressure/100,0,1),1)
+        self.bossTitle.Text=if open then "Attack now! +25% damage" elseif b.guardState=="rest" then "Guard recovering" elseif b.pressure>0 then "Break guard  "..b.pressure.."%   •   Heavy hit" else "Heavy hits break guard"
+    end
+    local stroke = self.boss:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Color = if duel then K.guard else K.danger
 	end
@@ -1555,7 +1564,7 @@ function CombatHud:moment(m: any)
         local function show(i)
             if not self.live or self.live.frame~=f or not f.Parent then return end
             local action=dance.poses[m.sequence:sub(i,i)]
-            sub.Text=string.format("%d / 3    %s",i,action[11])
+            sub.Text=string.format("%d / 3    %s",i,(m.hints and m.hints[i]) or action[11])
         end
         show(1)
         task.delay(m.hold-1.68,show,2)

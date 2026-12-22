@@ -1969,6 +1969,7 @@ function Events.install(L: any): any
 		return math.max(0, E.stagger.last + (tonumber(cfg.gap) or 240) - now)
 	end
 	function E.bigFree(now: number): boolean
+        for _,ev in E.list do if ev.kind=="streetWar" then return false end end
 		return E.bigWait(now) <= 0
 	end
 	function E.bigTake(now: number, what: string?)

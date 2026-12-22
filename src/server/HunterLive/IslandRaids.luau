@@ -3,11 +3,11 @@ local V=Vector3.new
 local Score=require(script.Parent.EncounterScore)
 local inside=require(script.Parent.WorldBoss).inside
 local spec={
-    Saltwind={name="Vesra, Queen of Glass",kind="wasp_matriarch",score="hive_matron",rank=5,
-        line="Break the swarm. Keep moving when the seals track you.",x=37,z=-214,
+    Saltwind={name="Vesra, Queen of Glass",kind="wasp_matriarch",score="vesra",rank=5,
+        line="Stay inside the glass ring, then dash out.",x=37,z=-214,
         camps={{-221,68,"Salt pans"},{165,52,"Juniper trail"},{45,-180,"Sanctuary"}}},
-    Jeju={name="Haeryun, the Cinder Drake",kind="dragonkin_flamecaller",score="last_furnace",rank=6,
-        line="Leave the falling ash. Dodge across the burning lines.",x=37,z=-46,
+    Jeju={name="Haeryun, the Cinder Drake",kind="dragonkin_flamecaller",score="haeryun",rank=6,
+        line="Stay between the cracks, then dodge sideways.",x=37,z=-46,
         camps={{160,278,"Orchard"},{-265,115,"West cliffs"},{-140,-176,"Caldera"}}},
 }
 local function point(city,x,z)
@@ -65,8 +65,9 @@ return function(L)
         local target=team[1]
         local focus=rooted(s,target)
         if not focus then return end
-        local score=s.score
         local hot=m.hum.Health<=m.hum.MaxHealth*.45
+        local score=Score.island(s.score,hot)
+        m.model:SetAttribute("Dance",score.script)
         s.castAt=now+(if hot then 6.5 else 9)
         m.busyUntil=now+3
         m.model:SetAttribute("Overture",workspace:GetServerTimeNow())
@@ -139,10 +140,11 @@ return function(L)
             if s.boss~=m or m.hum.Health<=0 or os.clock()<now+4.6 or not credit(s,life,m) then return 0,true end
             return amount
         end
-        s.score=Score.bind(m.model,d.score,d.kind,d.rank,nil)
+        s.score=Score.island(Score.bind(m.model,d.score,d.kind,d.rank,nil),false)
+        m.model:SetAttribute("Dance",s.score.script)
         local cf,size=m.model:GetBoundingBox()
         for _,p in team do
-            send(p,{fx="cine",kind="worldBoss",title=d.name,sub=d.line,rank=d.rank,hold=4,scale=2.55,body=m.model,
+            send(p,{fx="cine",kind="worldBoss",island=s.city.id,title=d.name,sub=d.line,rank=d.rank,hold=4,scale=2.55,body=m.model,
                 at=pack(m.model.PrimaryPart.Position),center=pack(cf.Position),extent=pack(size),score=s.score})
         end
     end

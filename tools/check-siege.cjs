@@ -27,6 +27,9 @@ ${between(read('shared/Games/BitLeveling/HunterWork'),'W.INVASION =','W.WORLDBOS
 local mods={WorldBoss={inside=function() return true end},EncounterScore={bind=function(_,key)return {script=key} end}}
 local script={Parent=mods}
 local function require(mod)return mod end
+mods.StreetWar=(function()
+${server('StreetWar')}
+end)()
 mods.CrownSiege=(function()
 ${server('CrownSiege')}
 end)()
@@ -48,7 +51,7 @@ for _,pair in {{{a},100},{{b},235},{{a,b},167.5},{{a,a,b},100}} do
 end
 local S={handlers={},sessions=sessions}
 local impacts,falls,cutscenes=0,0,0
-local L={S=S,lifeOf=same,walking={},busy=noop,leaveHome=noop,tuneMob=tune,strikePlayer=function() impacts+=1 end}
+local L={Npcs={},S=S,lifeOf=same,walking={},busy=noop,leaveHome=noop,tuneMob=tune,strikePlayer=function() impacts+=1 end}
 local Kit={v3t=function(p)return {p.X,p.Y,p.Z}end,rootOf=function(p)return p.Character.root end,flat=function(x,y)return (x-y).Magnitude end,
     boss=function(_,_,_,kind,pos) return mob(pos) end,gone=function()return false end,kindsOf=function()return {"grunt"}end,topLoot=function()return {} end,schedule=noop}
 for _,p in {a,b} do p.Character={root={Position=v(0,0,0)},FindFirstChildOfClass=function()return {MaxHealth=100,Health=100}end,PivotTo=function(ch,cf)ch.root.Position=cf.Position end} end

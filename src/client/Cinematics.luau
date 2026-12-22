@@ -228,6 +228,7 @@ function Cinematics.syncPrefs()
 	end
 end
 local function isShort(): boolean
+	if Cinematics.settings().cutscenes=="full" then return false end
 	if Cinematics.mode() == "short" then
 		return true
 	end
@@ -1467,7 +1468,7 @@ function Cinematics.step(dt: number)
 		local plan = cur.plan
 		cur.t += dt
 		-- the player's character went (a respawn): a cutscene about them ends
-		if plan.followsMe and cur.char then
+		if (plan.followsMe or cur.kind=="bossIntro" or cur.kind=="midBoss" or cur.kind=="worldBoss") and cur.char then
 			local ch, _, hum = me()
 			if ch ~= cur.char or (hum and hum.Health <= 0) then
 				finish(true)
@@ -1578,6 +1579,21 @@ function Cinematics.undo()
 end
 
 local played: { [string]: number } = {}
+local sceneGeneration=0
+local function retryBoss(d,seconds)
+    local generation=sceneGeneration
+    local char=me()
+    local where=cfg.where and cfg.where()
+    task.delay(seconds,function()
+        if generation~=sceneGeneration or char~=me() then return end
+        if where=="dungeon" and cfg.where and cfg.where()~="dungeon" then return end
+        if cfg.walking and not cfg.walking() then return end
+        local pos=v3(d.at)
+        if pos then d.body=modelNear(pos,"Boss",45) end
+        local ok,why=pcall(Cinematics.play,d)
+        if not ok then warn("[Cinematics] delayed boss",why) Cinematics.abort() end
+    end)
+end
 -- (tests: every boss is new again)
 function Cinematics.forget()
 	table.clear(played)
@@ -1607,13 +1623,10 @@ function Cinematics.play(data: any): (boolean, string)
 	if mode == "off" then
 		return false, "off"
 	end
-	if d.siegeBoss and mode=="full" and not d.body and not d._waited and d.at then
+	if (d.kind=="bossIntro" or d.kind=="midBoss" or d.kind=="worldBoss") and not d._again and not d._waited then sceneGeneration+=1 end
+    if d.kind=="worldBoss" and mode=="full" and not d.body and not d._waited and d.at then
         d._waited=true
-        task.delay(.24,function()
-            local pos=v3(d.at)
-            if pos then d.body=modelNear(pos,"Boss",45) end
-            pcall(Cinematics.play,d)
-        end)
+        retryBoss(d,.24)
         return true,"waiting"
     end
     -- (a boss is introduced once: the same one again within the minute is not played again)
@@ -1633,13 +1646,12 @@ function Cinematics.play(data: any): (boolean, string)
 		if mode == "full" and at and not d.body and not modelNear(at, "Boss", 45) and (d._tries or 0) < (if d.center then 2 else 5) then
 			d._tries = (d._tries or 0) + 1
 			d._again = true
-			task.delay(0.15, function()
-				pcall(Cinematics.play, d)
-			end)
+			retryBoss(d,.15)
 			return true, "waiting"
 		end
 		if d._first and d.hold then
 			d.hold = math.max(0, (tonumber(d.hold) or 3) - (now - d._first))
+            if d.hold<1.5 then return false,"expired" end
 		end
 	end
 	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
@@ -1747,6 +1759,7 @@ function Cinematics.cut(kind: string?): boolean
 end
 -- everything back at once (walking ended, or something broke)
 function Cinematics.abort()
+    sceneGeneration+=1
 	local was = cur
 	cur = nil
 	table.clear(queue)
@@ -2546,7 +2559,7 @@ DIRECT.worldBoss = function(d, S, P)
         if center and size then B={center=center,size=size,bottom=center.Y-size.Y*.5,top=center.Y+size.Y*.5} end
     end
     P.subject=model
-	local H = if B and (B.top - B.bottom) > 12 then B.top - B.bottom else 32 * math.max(0.5, tonumber(d.scale) or 1)
+	local H = if B and (B.top - B.bottom) > 3 then B.top - B.bottom else 32 * math.max(0.5, tonumber(d.scale) or 1)
 	local floor = if B then B.bottom else groundY(at, S.ignore)
 	local base = Vector3.new(at.X, floor, at.Z)
 	local toMe = flat(S.me - at) or -S.facing
@@ -2559,7 +2572,7 @@ DIRECT.worldBoss = function(d, S, P)
 	local e0 = clearEye(base + UP * (H * 0.4), base + toMe * D + side * (D * (if profile then profile.arc else .25)) + UP * 2, ignore)
 	local e1 = clearEye(base+UP*H*.5,e0+UP*H*(if profile then .12+profile.variant*.46 else .2)-side*D*.26,ignore)
 	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3 - side*D*.24, ignore)
-	local spec = { style = "banner", danger = true, rank = rank, color = tint, kicker = if d.siegeBoss then "THE OLD CROWNS" else "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
+	local spec = { style = "banner", danger = true, rank = rank, color = tint, kicker = if d.war then "ROGUE HUNTER" elseif d.siegeBoss then "THE OLD CROWNS" elseif d.island then "ISLAND GUARDIAN" else "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
 	P.cardSpec = spec
 	if profile and profile.script and not S.short then
         require(script.Parent.BossDance).cues(P,profile,base,side,H,tint,hold,call,sound)

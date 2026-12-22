@@ -15,7 +15,7 @@ local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local HUNTERS = K.HUNTERS
 local NOT = { "world_rewritten" }
 
-return {
+local events={
 	{
 		id = "ws_fam_dinner", title = "The extra bowl", weight = 3, once = true, tags = { "people", "family" }, art = "home",
 		text = "Every Sunday {mother} sets one extra place. Tonight a stranger in a bus uniform sits there. ‘Your family fed me the night the first Gate opened,’ she says. ‘I’ve been trying to return the bowl for years.’",
@@ -145,3 +145,110 @@ return {
 		},
 	},
 }
+
+-- Personal mysteries. Forced cards always lead to a decision, never a random roll.
+local function scene(id,title,text,choices,art)
+    table.insert(events,{id="ws_case_"..id,title=title,text=text,choices=choices,art=art or "home",
+        weight=0,once=true,takesSlot=true,tags={"people","family"},when={notFlags={"world_rewritten"}}})
+end
+local function go(label,id,hint)
+    return {label=label,hint=hint,result={trigger="ws_case_"..id}}
+end
+local function endCase(label,key,log,bonus,delay)
+    bonus.log=log
+    bonus.setFlags={key}
+    if delay then bonus.schedule={event="ws_case_"..delay,inYears=2} end
+    return {label=label,result=bonus}
+end
+scene("empty","One shoe on the stairs","Someone has kidnapped {missingPerson}. The caller wants the family photo from your hall. No money. No police. Just the photo.\n\nBehind his voice you hear three notes. A bus door closing. Then the same three notes again.",{
+    go("Play the call to Mina","depot","The bus driver might know that sound."),
+    go("Take the photo out of its frame","negative","There’s a second picture behind it."),
+})
+scene("depot","A bus that never stops","Mina taps the dashboard. ‘That chime? Old line nine. We retired those buses years ago.’ A bus rolls into the depot with every window painted black. A hand wipes a tiny circle in the paint.",{
+    go("Get Mina to block the exit","witness"),
+    go("Answer the tapping on the glass","taps"),
+})
+scene("negative","The stranger at the table","In the older picture a man sits beside you. He’s worn a hole through the paper trying to scratch his face away. The back says ‘If I forget again, take me to my daughter.’",{
+    go("Bring the picture to the depot","witness"),
+    go("Call him back and ask about his daughter","daughter"),
+})
+scene("witness","Twelve people on board","The doors open. Your family runs to you. Eleven strangers stumble out behind them, each carrying a picture of the same kitchen. The driver hands you the keys. ‘I never touched the wheel.’",{
+    endCase("Give the keys to the investigators","caseWitness","The depot crew opened every abandoned bus in Seoul. Six more families came home.",{charisma=3,willpower=2},"keys"),
+    endCase("Let Mina drive them all home","caseDriver","At every stop a family joins the ride. Nobody wants the bus to be empty again.",{sanity=7,charisma=2},"keys"),
+})
+scene("taps","Your secret knock","Two taps. A pause. Three quick ones. You used that knock as a kid when the doorbell broke. Your family is pointing down at a little red lever under the door.",{
+    endCase("Pull it and catch them","caseLeap","You roll across the depot floor together. At breakfast, nobody lets go of your sleeve.",{agility=4,sanity=4},"keys"),
+    endCase("Get everyone to pull at once","caseAll","All twelve windows swing open. The empty bus drives into the wall and comes out as a toy.",{willpower=3,charisma=3},"keys"),
+})
+scene("daughter","The price of a face","‘I took them,’ he says. ‘Every time a family gets off my bus, I remember a little more of mine.’ He lets your family go. The girl in the picture turns to face you.",{
+    endCase("Tell him the girl’s name","caseMercy","The little girl takes his hand. Mina finds the bus abandoned the next morning, full of fresh flowers.",{sanity=6,charisma=3},"keys"),
+    endCase("Make him face the other families","caseTrial","Your family testifies beside you. The first person in the public gallery is his daughter.",{willpower=4,charisma=2},"keys"),
+})
+scene("keys","Lost property","Two years after the kidnapping, Mina brings you a box of bus tickets. The last passenger has your name. The ticket is dated nine years from now.",{
+    endCase("Keep it for the last train","caseFare","You stitched the ticket inside your jacket. It gets warm near a station.",{willpower=2}),
+    endCase("Give it to a family still waiting","caseGift","The next train brings home a woman who hasn’t aged a day.",{charisma=3}),
+})
+scene("double","Someone already spent your birthday","Your friends send photos of a party you never went to. In every one, someone wearing your face is laughing harder than you ever do. They just invited you to the roof.",{
+    go("Meet the other you","roof"),go("Ask your best friend to test them","password"),
+})
+scene("roof","The wish you forgot","‘I got all the days you wished would end,’ your double says. ‘I did the homework. I sat through the arguments. Can I keep one good day?’",{
+    endCase("Give them every birthday morning","caseTwins","Every birthday you wake up at noon with cake on your shirt and a new photograph.",{sanity=8},"birthday"),
+    endCase("Invite them to stay for dinner","caseGuest","You introduced your double as a cousin. For once, the family believed the stranger story.",{charisma=4},"birthday"),
+})
+scene("password","One wrong answer","Your friend asks which of you broke the classroom window. You both say ‘Me.’ Your friend looks horrified. ‘Neither of you. It was me.’",{
+    endCase("Admit you took the blame","caseBlame","Your friend remembers who stood up for them. Your double gives you the rest of your birthday back.",{willpower=3,sanity=4}),
+    endCase("Let your double tell their version","caseMirror","In their world the ball went through a mirror. They wrote you directions home in backward letters.",{intelligence=4},"birthday"),
+})
+scene("birthday","A present from next year","A second cake arrives. The candles burn downward, each flame spelling a name. One is yours. One belongs to someone you haven’t met yet.",{
+    endCase("Save a slice for them","caseSlice","A stranger knocks that evening. ‘I think I’m meant to be here.’",{charisma=2}),
+    endCase("Blow out both candles","caseWish","For one whole afternoon the two of you remember exactly the same childhood.",{sanity=5}),
+})
+scene("court","Wanted for saving the city","A news clip shows you opening a Gate in the market. The police have fourteen witnesses. You remember closing it. In the corner of the video, rain is falling up.",{
+    go("Ask to see the original film","projector"),go("Find the first witness","vendor"),
+})
+scene("projector","Eight seconds missing","The footage runs backwards. In the missing seconds, a masked Hunter pushes a little boy through the Gate. The prosecutor quietly asks if you recognise the mask.",{
+    endCase("Show the whole courtroom","caseExpose","The boy steps out of the screen. He points at the prosecutor. ‘You left me in there.’",{willpower=4,charisma=2}),
+    endCase("Take the boy’s hand","caseFilm","You pull him into the courtroom. The film burns to ash and every witness stands up for you.",{strength=3,sanity=4}),
+})
+scene("vendor","The fishmonger’s alibi","The fishmonger hands you a bag of melting ice. ‘The man who paid me to lie said this would never melt.’ Inside is a tiny frozen street. A tiny version of you waves for help.",{
+    endCase("Melt it in the courtroom","caseThaw","The courtroom fills with market stalls. A hundred shoppers give you an alibi.",{charisma=4}),
+    endCase("Trade it for the name of his buyer","caseBuyer","The buyer turns out to be you, ten years older. Your older self pays the fine and refuses to explain.",{intelligence=4}),
+})
+scene("whale","A whale above the flats","A huge shadow crosses the laundry. A whale the size of a block is swimming through the clouds, trailing a fishing net full of apartment balconies. Yours just came loose.",{
+    go("Climb the net","cloud"),go("Tune the old radio to its song","song"),
+})
+scene("cloud","A lighthouse in the clouds","At the top, a lighthouse keeper is winding a giant reel. ‘The sea was here yesterday,’ she says. On her chart your city is still underwater.",{
+    endCase("Help her redraw the coast","caseCoast","The whale follows your pencil out to sea. For weeks it brings lost fishing boats home.",{intelligence=3,willpower=2}),
+    endCase("Cut the net before it tightens","caseNet","Balconies drift gently home. Your neighbour gets a much bigger one with a piano.",{agility=4}),
+})
+scene("song","The loneliest frequency","A second song answers from the water tower. A calf is trapped inside. You can open the hatch, but the whole neighbourhood will lose water.",{
+    endCase("Open it and warn the neighbours","caseCalf","Everyone brings buckets. The calf sneezes, and for a minute it rains over one street.",{charisma=3,sanity=4}),
+    endCase("Get the fire crew to build a slide","caseSlide","The calf races down a canvas slide. A firefighter asks for another turn.",{intelligence=3,charisma=2}),
+})
+scene("auction","The memory auction","A stranger offers you a seat at a midnight auction. Lot 17 is the happiest five minutes of your life. The highest bidder is a tired nurse in a borrowed coat.",{
+    go("Ask her why she needs it","nurse"),go("Sneak backstage","vault"),
+})
+scene("nurse","Five minutes without fear","She works in a Gate shelter. ‘The lights go out every night at ten. Five minutes of happiness would get the kids through it.’ You remember what it felt like in there.",{
+    endCase("Give them the memory","caseDonate","You forget the punchline of a favourite joke. Three hundred children suddenly start laughing.",{charisma=5,sanity=-2},"refund"),
+    endCase("Go to the shelter at ten","caseJoke","You tell a terrible joke in the dark. The groans are so loud nobody hears the monsters.",{charisma=3,willpower=2},"refund"),
+})
+scene("vault","A shelf of firsts","First steps. First wins. First days at school. Each memory is a little bottle. The owner keeps the corks in his pocket.",{
+    endCase("Switch the labels","caseSwap","The richest man in town spends the morning remembering how to ride a bicycle.",{intelligence=4},"refund"),
+    endCase("Open every bottle","caseRain","All night, warm memories fall like snow. A street cleaner remembers her son’s voice.",{willpower=4},"refund"),
+})
+scene("refund","A refund in a paper bag","You get a memory back. It belongs to the person who first held you. You were very small. They were terrified.",{
+    endCase("Watch until the end","caseHeld","You finally understand that nobody felt ready. They loved you anyway.",{sanity=6}),
+    endCase("Pass it to someone starting a family","casePass","The new parents stop apologising for getting everything wrong.",{charisma=3}),
+})
+scene("mutiny","Your guild just voted you out","A rogue Hunter has copied your signature onto a surrender order. Half the team is missing. The other half thinks you sold them out.",{
+    go("Challenge the new captain","duel"),go("Follow the supply truck","cargo"),
+})
+scene("duel","A duel with no weapons","The captain takes off her gloves. Your signature is tattooed on her wrist. ‘They print these on every clone. Which one of us do you think came first?’",{
+    endCase("Call off the duel and compare scars","caseClone","She has your scars. You have her childhood. Between you, you remember where the missing team is locked up.",{intelligence=3,willpower=2}),
+    endCase("Ask the team who they want leading","caseCaptain","They pick the medic. She finds the missing team and puts both of you on kitchen duty.",{charisma=4}),
+})
+scene("cargo","A truck full of uniforms","A sleeve grabs your wrist. The missing Hunters are invisible. Their uniforms are all you can see. Dawn is six minutes away and sunlight will make it permanent.",{
+    endCase("Drive into the nearest tunnel","caseTunnel","In the dark the team turns visible again. Nobody ever teases you about your driving after that.",{agility=3,willpower=2}),
+    endCase("Cover the windows with your cape","caseCape","The team stitches a tiny sunrise into your torn cape. The rogue captain is waiting when you get back.",{strength=3,charisma=2}),
+})
+return events

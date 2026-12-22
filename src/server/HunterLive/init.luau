@@ -2242,6 +2242,8 @@ function HunterLive.install(S)
 		if m.hum.Health <= 0 or amount <= 0 then
 			return false
 		end
+        if m.lineNineBoss and life and life.flags.lineNinePath=="hunter" then amount*=1.14 end
+        if m.breakUntil and os.clock()<m.breakUntil then amount*=1.25 end
         if m.siegeUntil and m.siegeUntil>os.clock() and life and life.flags.channelChoice=="strike" then amount*=1.2 end
         if (m.exposedUntil or 0) > os.clock() then
 			amount *= m.exposeMult or 1
@@ -4223,7 +4225,10 @@ function HunterLive.install(S)
                         m.armorOpen = heavy or counter or nil
 						local landed = hurt(m, base * mult * edge * (if crit then cs.critMult else 1), life, crit, nil, element)
 						m.armorOpen = nil
-						if counter and landed and m.hum.Health<rawHealth then
+						if (last or counter) and (m.boss or m.mid) and landed and m.hum.Health<rawHealth and D and D.pressGuard then
+                            D.pressGuard(player,m,if counter then 4 elseif heavy or plunge then 2 else 1)
+                        end
+                        if counter and landed and m.hum.Health<rawHealth then
                             w.counterUntil=0
                             fx("dodged",{player=player.UserId,riposte=true,at=v3t(mr.Position)})
                         end

@@ -97,10 +97,73 @@ end
 -- Never move an existing damage mark. A new beat may track a new position.
 -- Static traps stay at the original mark. Projectiles turn toward the target,
 -- hunters pounce ahead of a fleeing player and storms seek the back line.
+-- Vesra builds a glass prison at the original mark. Haeryun cuts a
+-- corridor through the crater, then floods it from the far end.
+local islands={
+    vesra={script="YOB",hot="SMO",name="Glass Prison",rage="Queen's Lattice",hue=.48,
+        hints={"Slip between spokes","Wait in the middle","Leave the nest"},
+        late={"Stay between rails","Leave the marked nests","Keep inside the ring"}},
+    haeryun={script="GIK",hot="PWF",name="Caldera Rush",rage="Mountain Splitter",hue=.047,
+        hints={"Move between cracks","Back away from the drake","Dodge the lava trail"},
+        late={"Stay between the cracks","Leave the centre lane","Run behind the drake"}},
+}
+function Art.island(p,hot)
+    local row=islands[p.key]
+    if not row then return p end
+    local q=table.clone(p)
+    q.script=if hot then row.hot else row.script
+    q.hints=if hot then row.late else row.hints
+    q.title=if hot then row.rage else row.name
+    q.hue=row.hue q.hot=hot
+    q.speed=if hot then 1.12 else 1.36
+    return q
+end
+local function islandBeat(p,i,here,there,dir,far,emit)
+    local offset=Vector3.new(there.X-here.X,0,there.Z-here.Z)
+    local forward=if offset.Magnitude>.1 then offset.Unit else dir
+    local side=Vector3.new(-forward.Z,0,forward.X)
+    local struck={}
+    local function put(shape,at,options)
+        options.beat=p.script:sub(i,i)
+        options.struck=struck
+        emit(shape,at,options,p.speed)
+    end
+    local function line(a,d,len,width) put("line",a,{dir=d.Unit,length=len,width=width}) end
+    local function fire(a,r) put("circle",a,{radius=r}) end
+    local function ring(a,r,R) put("ring",a,{inner=r,radius=R}) end
+    if p.key=="vesra" then
+        if p.hot then
+            if i==1 then
+                for j=-1,1,2 do line(there+side*j*11-forward*31,forward,62,7) end
+            elseif i==2 then
+                fire(there,10)
+                if far and (far-there).Magnitude>14 then fire(far,10) end
+            else ring(there,17,37) end
+        elseif i==1 then
+            for j=0,5 do
+                local a=j*math.pi/3
+                local ray=forward*math.cos(a)+side*math.sin(a)
+                line(there+ray*10,ray,32,5)
+            end
+        elseif i==2 then ring(there,10,27)
+        else fire(there,11) end
+    elseif p.hot then
+        if i==1 then
+            for j=-1,1,2 do line(here+side*j*5,forward+side*.32*j,91,9) end
+        elseif i==2 then line(here,forward,84,15)
+        else put("cone",here,{dir=forward,angle=116,radius=48}) end
+    elseif i==1 then
+        for j=-1,1,2 do line(here+side*j*15,forward,93,9) end
+    elseif i==2 then fire(here,21)
+    else
+        for j=1,4 do fire(here+forward*j*18,10) end
+    end
+end
 function Art.perform(p,here,there,dir,sample,emit)
  local function step(i)
     local current,velocity,far=sample()
     if not current then return end
+    if islands[p.key] then islandBeat(p,i,here,there,dir,far,emit) return end
     local code=p.script:sub(i,i)
     local goal=there
     if string.find("ADHKNPWX",code,1,true) then
