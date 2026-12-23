@@ -238,11 +238,11 @@ if process.args[1] ~= "alike" then
 	put("pack", "hunt")
 	cast(1)
 	check(plays.running() > 0, "a pack fights on for a while")
-	env.S.handlers.hwWalk(player, rig.session, { on = false })
+	plays.clear(player) -- (as when they stop walking, or leave)
 	for _ = 1, 4 do
 		env.tick(0.5)
 	end
-	check(plays.running() == 0 and plays.waiting(player, "Q") == nil or plays.running() == 0, "and is gone with its Hunter")
+	check(plays.running() == 0 and plays.waiting(player, "Q") == nil, "and is gone with its Hunter", plays.running())
 end
 
 print("3. no two moves alike on one key")

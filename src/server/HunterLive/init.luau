@@ -1813,6 +1813,9 @@ function HunterLive.install(S)
 		end
 		walking[player] = nil
 		gearKey[player] = nil
+		if PW.plays then
+			PW.plays.clear(player)
+		end
 		local ch = player.Character
 		if ch and ch:GetAttribute("HunterLive") then
 			ch:Destroy()
