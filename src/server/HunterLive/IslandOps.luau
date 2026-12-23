@@ -197,6 +197,58 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		g.list = {}
 	end
+	-- THE GROUND HAS LEDGES, and a monster only walks: one that wants a Hunter and gets nowhere for
+	-- two looks leaps up (or down) the step in its way; if that didn't do it, it is put on top of it
+	local function climb(m: any, root: any)
+		local now = os.clock()
+		if m.raidBoss or m.lookAt and now - m.lookAt < 1.2 then
+			return
+		end
+		local pos = root.Position
+		local was = m.lookPos
+		m.lookAt, m.lookPos = now, pos
+		if not was or Kit.flat(pos, was) > 2 then
+			m.held = 0
+			return
+		end
+		local to, best = nil, 90
+		for _, p in ashore() do
+			local r = Kit.rootOf(p)
+			local d = r and Kit.flat(r.Position, pos) or math.huge
+			if d < best and d > 12 then
+				to, best = r.Position, d
+			end
+		end
+		if not to then
+			m.held = 0
+			return
+		end
+		m.held = (m.held or 0) + 1
+		if m.held < 2 then
+			return
+		end
+		local dir = V(to.X - pos.X, 0, to.Z - pos.Z).Unit
+		local land = run.land
+		local lx, lz = pos.X - run.origin.X, pos.Z - run.origin.Z
+		for _, reach in { 10, 16 } do
+			local x, z = lx + dir.X * reach, lz + dir.Z * reach
+			if land.isLand(x, z) and land.roofed(x, z) == land.roofed(lx, lz) then
+				local rise = land.floor(x, z) - land.floor(lx, lz)
+				if math.abs(rise) > 2 and math.abs(rise) <= 18 then
+					if m.held < 4 then
+						local up = math.sqrt(2 * 196.2 * (math.max(0, rise) + 5))
+						m.hum.Jump = true
+						root.AssemblyLinearVelocity = dir * (reach / (up / 196.2 * 1.5)) + V(0, up, 0)
+					else
+						m.held = 0
+						m.model:PivotTo(CFrame.new(run.origin + V(x, land.floor(x, z) + 4, z)) * m.model:GetPivot().Rotation)
+					end
+					return
+				end
+			end
+		end
+	end
+	ops.climb = climb
 	local function prune(g: any)
 		for i = #g.list, 1, -1 do
 			local m = g.list[i]
@@ -212,6 +264,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					pcall(function()
 						m.model:PivotTo(CFrame.new(m.home + V(0, 5, 0)))
 					end)
+				elseif root and ev then
+					pcall(climb, m, root)
 				end
 			end
 		end

@@ -1491,10 +1491,13 @@ The islands are **not** places to travel to. They exist only while their arc run
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
-  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`). 6 min before, the patrol
-  boats leave and the island is built out at sea, 45 parts a frame. On the hour the boats take whoever says
-  yes. 50 min of operation, then up to 6 quiet minutes, then everyone is brought home and the ground is taken
-  away, 90 parts a frame.
+  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
+  `pacer` in `IslandArcs` gives it about a millisecond of work, then a rest of 0.12 s (4 ms every frame when a
+  server is late or the mod menu asks). 6 min before, the patrol boats leave. On the hour the boats take whoever
+  says yes. 50 min of operation; the way to the boss opens by itself after 30; a boss still standing at the end
+  gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
+  taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
+  least four minutes before the end, plus the grace.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
@@ -1504,12 +1507,19 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
-  Saltwind: about 5,200 parts, 1.9 million studs squared. Jeju: about 5,500 parts, 3.1 million. The land is
+  Saltwind: about 7,500 parts (3,550 solid), 1.9 million studs squared. Jeju: about 7,400 (4,200), 3.1 million. The land is
   persistent for whoever is ashore (PersistentPerPlayer); the props stream.
 - **Nothing floats**: a standing piece (`Land.FEET`, by name) grows down until every corner of its foot is in the
   earth; slopes get a bank of rock under them; things the operation sets down rest on the ground and are dressed
   (`DRESS`). `lune run tests/island_seat_check` measures every piece's real corners. Offline, use
   `tests/cframe.luau` for `CFrame`: Lune's own `lookAt` comes out transposed.
+- **Up close**: `Props.trail` wears a track into every path, lets turf creep over its edges and plants what grows
+  beside it (each island's own `grow`); `Props.vault` and `Props.tunnels` are the ribs, egg walls and frames of the
+  chambers; `Props.sea` runs water out to the horizon and stands the mainland's hills where it has to stop
+  (`Island.east`, `Island.north`). All of that is loose detail: not solid, no shadow, no raycasts.
+- **Getting about**: the furthest task is 78 s from the camp at a new Hunter's sprint (`island_ground_check`
+  measures every one). From the third stage a relief runner in the camp takes whoever asks to the front, once a
+  minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
 - **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
   (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
   heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each

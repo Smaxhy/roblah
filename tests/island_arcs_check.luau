@@ -23,6 +23,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local hana, jun, ari = t.who[1], t.who[2], t.who[3]
 	local A, E, T = S.HunterLive.arcs, S.HunterLive.events, S.HunterLive.travel
 	local Vector3 = t.Vector3
+	local CFrame = Loader.globals.CFrame
 	local R = A.islands
 	check(R ~= nil, "the islands are arcs")
 	if not R then
@@ -342,6 +343,35 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		local pk = kg.packs[i]
 		t.put(hana.p, pk.at + Vector3.new(24, 4, 0))
 		t.wait(2.2)
+		-- (a ledge between it and her: it gets up there)
+		local m = pk.group.list[1]
+		if i == 1 and m then
+			local land, o = run.land, run.origin
+			local lo, hi = nil, nil
+			for x = 200, 400, 24 do
+				for z = 0, 200, 24 do
+					local a, b = land.floor(x, z), land.floor(x + 24, z)
+					if not lo and land.isLand(x, z) and land.isLand(x + 24, z) and not land.roofed(x, z) and b - a > 6 and b - a < 12 then
+						lo, hi = Vector3.new(x + 4, a, z), Vector3.new(x + 28, b, z)
+					end
+				end
+			end
+			check(lo ~= nil, "a ledge in the jungle to try it on")
+			if lo then
+				m.model:PivotTo(CFrame.new(o + lo + Vector3.new(0, 3, 0)))
+				t.put(hana.p, o + hi + Vector3.new(3, 4, 0))
+				local root = m.model.PrimaryPart
+				m.lookAt, m.lookPos, m.held = nil, nil, 0
+				for _ = 1, 6 do
+					m.model:PivotTo(if root.Position.Y - o.Y > lo.Y + 5 then m.model:GetPivot() else CFrame.new(o + lo + Vector3.new(0, 3, 0)))
+					ops.climb(m, root)
+					m.lookAt = -99
+				end
+				check(root.Position.Y - o.Y > hi.Y + 1, string.format("a monster that is held up by a ledge gets up it (%d to %d)", lo.Y, hi.Y), root.Position.Y - o.Y)
+			end
+			t.put(hana.p, pk.at + Vector3.new(24, 4, 0))
+			t.wait(1.2)
+		end
 		kill(pk.group.list)
 		t.wait(2.4)
 		heal()
