@@ -177,24 +177,66 @@ def night_needle():
     G = 0.52
     T = Trace((286, 226), 326)
     up = lambda g: g.move(y=G)
-    st = [(372, 6, 4), (384, 22, 9), (398, 27, 11), (430, 21, 12), (470, 22, 13), (511, 32, 15), (532, 22, 13), (700, 15, 10), (880, 8, 6), (1000, 3, 3), (1050, 0.3, 0.3)]
+    st = [(366, 13, 9), (384, 24, 12), (402, 27, 13), (430, 23, 13), (462, 21, 14), (490, 25, 15), (511, 34, 16), (532, 23, 14), (585, 20, 13), (640, 18, 12), (700, 15, 10), (770, 12, 8.5), (850, 9, 7), (930, 6, 5), (1000, 3.4, 3), (1050, 0.3, 0.3)]
     rings = []
-    for px, hw, hx in st:
+    ridge = []
+    for k, (px, hw, hx) in enumerate(st):
         y = (px - 286) / 326
-        rings.append([[0, y, -hw / 326], [hx / 326, y, -hw * 0.06 / 326], [0, y, hw / 326], [-hx / 326, y, -hw * 0.06 / 326]])
-    bl = loft(rings, tones=None).paint(lambda c, n, t: (0.66, 0.55, 0.86) if n[2] > 0 else (0.9, 0.8, 1.0))
-    d.add("glow", up(bl), wear={"w": 0.014, "angle": 14, "least": 0.15, "lift": 0.003})
+        # (the ridge wanders a little: the facets are cut by hand)
+        m = -hw * (0.06, 0.16, -0.12, 0.1, -0.14, 0.05)[k % 6] / 326
+        rings.append([[0, y, -hw / 326], [hx / 326, y, m], [0, y, hw / 326], [-hx / 326, y, m]])
+        ridge.append((hx / 326, y, m))
+    # each facet cut in two, each half its own depth of violet
+    bl = Geo()
+    for a, b, k in zip(rings[:-1], rings[1:], range(99)):
+        for q in range(4):
+            r = (q + 1) % 4
+            tri = [[a[q], b[q], b[r]], [a[q], b[r], a[r]]] if (k + q) % 2 else [[a[q], b[q], a[r]], [b[q], b[r], a[r]]]
+            bl += Geo([p for t in tri for p in t], [[0, 1, 2], [3, 4, 5]])
+    fl = []
+    for q in bl.f:
+        p = np.array([bl.v[i] for i in q])
+        n, c = normal(p), p.mean(0)
+        fl.append(q if n[0] * c[0] + n[2] * c[2] >= 0 else q[::-1])
+    bl.f = fl
+    rnd = random.Random(7)
+
+    def facet(c, n, t):
+        k = rnd.choice((0.0, 0.12, 0.26, 0.42, 0.6))
+        k += 0.16 if n[2] > 0 else 0.0
+        near = max(0.0, 1 - (c[1] - 0.3) / 0.3) * 0.35  # (darkest where it leaves the guard)
+        k = max(0.0, k - near)
+        return (0.52 + 0.7 * k, 0.34 + 0.86 * k, 0.62 + 0.5 * k)
+
+    d.col("blade", (150, 74, 236), "SmoothPlastic", 0.12)
+    d.add("blade", up(bl.paint(facet)))
+    # the light in it: the ridge, veins branching off it to the edges, the edges themselves
+    lift = lambda p, k=0.004: (p[0] + k, p[1], p[2])
+    veins = [[lift(p) for p in ridge[1:-1]]]
+    for i, sg, u, v in ((1, 1, 0.8, 0.5), (2, -1, 0.7, 0.75), (4, 1, 0.75, 0.6), (5, -1, 0.8, 0.8), (7, 1, 0.7, 0.55), (7, -1, 0.75, 0.9), (8, 1, 0.8, 0.8), (9, -1, 0.7, 0.6), (10, 1, 0.75, 0.75), (11, -1, 0.8, 0.7), (12, 1, 0.7, 0.8)):
+        a, b = np.array(ridge[i]), np.array(ridge[i + 1])
+        e0, e1 = np.array(rings[i][2 if sg > 0 else 0]), np.array(rings[i + 1][2 if sg > 0 else 0])
+        s0 = a
+        m1 = (a + (b - a) * 0.45) * (1 - u * 0.55) + (e0 + (e1 - e0) * 0.45) * u * 0.55
+        m2 = (a + (b - a) * 0.6) * (1 - u * 0.6) + (e0 + (e1 - e0) * 0.6) * u * 0.6
+        m3 = (a + (b - a) * v) * (1 - u) + (e0 + (e1 - e0) * v) * u
+        m2 = m2 + np.array([0, 0.03, 0])
+        veins.append([lift(p, 0.004) for p in (s0, m1, m2, m3)])
+    d.add("glow", up(ribs(veins, 0.013, 0.007)), tone=(1.0, 0.9, 1.0))
+    ed = [[(0.004, r[q][1], r[q][2]) for r in rings[1:-1]] for q in (0, 2)]
+    d.add("glow", up(ribs(ed, 0.014, 0.006)), tone=(0.86, 0.72, 1.0))
     R = lambda *p: [(286 - (x - 286), y) for x, y in p]  # (the sheet has the tip to the right)
+    big = [spine(T, R((372, 226), (345, 208), (322, 180), (292, 170), (268, 178), (244, 200)), (20, 21, 20, 16, 10, 1)), spine(T, R((294, 172), (288, 158), (284, 138)), (12, 8, 1)),
+           spine(T, R((322, 184), (336, 150), (352, 126), (380, 104), (424, 84)), (20, 19, 18, 12, 1)), spine(T, R((354, 124), (334, 116), (304, 114)), (14, 9, 1)), spine(T, R((350, 134), (362, 150), (374, 172), (362, 196)), (12, 10, 10, 12)),
+           spine(T, R((360, 222), (372, 188), (400, 158), (446, 156), (496, 186)), (19, 18, 17, 12, 1)), spine(T, R((400, 160), (392, 146), (388, 128)), (12, 8, 1))]
     thorns = Geo()
-    big = [spine(T, R((372, 226), (345, 208), (322, 180), (292, 176), (274, 188), (262, 200)), (17, 17, 16, 12, 7, 1)), spine(T, R((290, 178), (286, 168), (284, 158)), (9, 6, 1)),
-           spine(T, R((322, 182), (338, 152), (352, 132), (376, 118), (406, 107)), (15, 14, 13, 8, 1)), spine(T, R((352, 132), (336, 128), (317, 126)), (11, 7, 1)), spine(T, R((350, 134), (362, 150), (374, 172), (362, 196)), (10, 8, 8, 10)),
-           spine(T, R((360, 222), (372, 190), (398, 166), (436, 164), (472, 186)), (15, 14, 13, 9, 1)), spine(T, R((398, 166), (392, 160), (386, 151)), (9, 6, 1))]
     for g in big:
         thorns += g
-    low = thorns.scale(1, 1, -1)
-    d.add("steel", up(thorns + low), wear={"to": "edge", "w": 0.011, "angle": 30, "least": 0.05})
+    # (below it they run longer, and lean another way: no two the same)
+    low = big[0].scale(1, 1.06, -1.12) + big[1].scale(1, 1.02, -1.18) + big[2].rot("x", 5).scale(1, 1.0, -1.3) + big[3].rot("x", 3).scale(1, 1.0, -1.26) + big[4].scale(1, 1, -1.05) + big[5].scale(1, 1.1, -0.94) + big[6].scale(1, 1.06, -1.1)
+    d.add("steel", up(thorns + low), wear={"to": "edge", "w": 0.012, "angle": 30, "least": 0.05})
     side = big[0] + big[5]
-    side = side.scale(1, 0.94, 0.62)
+    side = side.scale(1, 0.94, 0.6)
     d.add("steel", up(side.rot("y", 90) + side.rot("y", -90)), wear={"to": "edge", "w": 0.011, "angle": 30, "least": 0.05})
     # the cup, its rings, the pommel
     P = lambda *p: [((x - 286) / 326 + G, r / 326) for x, r in p]
@@ -863,79 +905,113 @@ def iron_vow():
 # ── W6: AEGIS ─────────────────────────────────────────────────────────────────
 def aegis():
     """a pair of great closed fists: worn over the arm's end (0; +Y up the arm, -Y the knuckles; +X the
-    back of the hand, turned outward)"""
+    back of the hand, turned outward; the thumb toward -Z). The bulk stands outward, clear of the leg"""
     d = Design("aegis", hold="worn")
-    d.col("steel", (52, 92, 226), "SmoothPlastic", 0.08).col("edge", (204, 200, 210), "SmoothPlastic", 0.12).col("dark", (48, 46, 60)).col("glow", (96, 206, 255), "Neon")
-    # the glove inside, up the arm
-    d.add("dark", box(1.14, 0.95, 1.14, 0.1).move(y=0.28), tone=0.9)
-    # the back of the hand and the cuff: blue plates in a shell round it, silver between them
-    shell = lambda y0, y1, w0, w1, ch: loft([[[-w0 + ch, y0, -w0], [-w0, y0, -w0 + ch], [-w0, y0, w0 - ch], [-w0 + ch, y0, w0], [w0 - ch, y0, w0], [w0, y0, w0 - ch], [w0, y0, -w0 + ch], [w0 - ch, y0, -w0]], [[-w1 + ch, y1, -w1], [-w1, y1, -w1 + ch], [-w1, y1, w1 - ch], [-w1 + ch, y1, w1], [w1 - ch, y1, w1], [w1, y1, w1 - ch], [w1, y1, -w1 + ch], [w1 - ch, y1, -w1]]])
-    d.add("steel", shell(-0.12, 0.2, 0.66, 0.64, 0.2), wear={"to": "edge", "w": 0.012, "least": 0.2})
-    d.add("steel", shell(0.24, 0.72, 0.64, 0.67, 0.2), tone=0.92)
+    d.col("steel", (48, 86, 224), "SmoothPlastic", 0.08).col("edge", (206, 200, 206), "SmoothPlastic", 0.12).col("dark", (52, 50, 66)).col("glow", (104, 214, 255), "Neon")
+    # (picture points of the sheet's left fist: 150 to a stud)
+    Y, Z = lambda py: (258 - py) / 150, lambda px: (165 - px) / 150
+    IN, CH = -0.58, 0.24
+    PY, PX, PW = (-0.52, 0.0, 0.6, 1.08), (0.98, 0.94, 0.86, 0.7), (0.86, 0.9, 0.84, 0.66)
+    X = lambda y: float(np.interp(y, PY, PX))
+    W = lambda y: float(np.interp(y, PY, PW))
 
-    def band(ylo, yhi, w, ch=0.2, t=0.07, zig=0.0, n=3, seed=0):
-        """a silver band round the arm, its edges running up and down in points"""
-        ring = [(w - ch, -w), (w, -w + ch), (w, 0.0), (w, w - ch), (w - ch, w), (0, w), (-w + ch, w), (-w, w - ch), (-w, 0.0), (-w, -w + ch), (-w + ch, -w), (0, -w)]
-        rings = []
-        for i, (x, z) in enumerate(ring):
-            u = zig if i % 2 == 0 else -zig * 0.6
-            l = math.hypot(x, z)
-            o = np.array([x / l, z / l]) * t
-            a, b = ylo + u, yhi + u
-            rings.append([[x * 0.97, a, z * 0.97], [x + o[0] * 0.7, a + 0.02, z + o[1] * 0.7], [x + o[0], (a + b) / 2, z + o[1]], [x + o[0] * 0.7, b - 0.02, z + o[1] * 0.7], [x * 0.97, b, z * 0.97]])
-        V = [p for r in rings for p in r]
-        m, k = len(rings), 5
-        F = []
-        for i in range(m):
-            j = (i + 1) % m
-            for q in range(k):
-                F.append([i * k + q, i * k + (q + 1) % k, j * k + (q + 1) % k, j * k + q])
-        return outward(Geo(V, F))
+    def ring(y, k=0.0):
+        x, w = X(y) + k, W(y) + k
+        return [[IN, y, -w], [x - CH, y, -w], [x, y, -w + CH], [x, y, w - CH], [x - CH, y, w], [IN, y, w]]
 
-    d.add("edge", band(0.08, 0.27, 0.64, zig=0.06, t=0.09) + band(-0.24, -0.06, 0.64, zig=0.07, t=0.08) + band(0.6, 0.74, 0.65, zig=0.05, t=0.08))
-    # horns of the cuff, standing up the arm at its corners
-    for a in (35, 145, 215, 325):
-        h = horn([(0.7, 0.55, 0), (0.78, 0.78, 0), (0.72, 1.08, 0)], [0.16, 0.2, 0.004], [0.2, 0.2, 0.004])
-        d.add("edge", h.rot("y", a))
-    # the hexagon on the back of the hand: a silver frame, a sunk blue plate, a bright arrow cross
-    hexa = lambda r: [(r * math.cos(math.radians(a)) * 1.08, r * math.sin(math.radians(a))) for a in range(0, 360, 60)]
-    h0 = 0.42
-    fr = plate(hexa(0.47), 0.04, 0.15, 0.08, [hexa(0.33)], two=False, hole_bevel=0.04)
-    pl = relief(hexa(0.34), [(p[0], p[1], 0.045) for p in hexa(0.24)] + [(0, 0, 0.055)], [(i, (i + 1) % 6) for i in range(6)], rim=0.09, two=False)
+    def on(u, y):
+        """a place on the shell: u -1..1 across the back of the hand (+ the outer side), then round
+        the corner (1.4) and along the side to the palm (2.4); and the way out from it"""
+        x, w, a, sg = X(y), W(y), abs(u), 1 if u > 0 else -1
+        if a <= 1:
+            return np.array([x, y, u * (w - CH)]), np.array([1.0, 0, 0.42 * sg * max(0, a - 0.75) / 0.25])
+        if a <= 1.4:
+            k = (a - 1) / 0.4
+            return np.array([x - CH * k, y, sg * (w - CH + CH * k)]), np.array([1 - k * 0.58, 0, sg * (0.42 + 0.58 * k)])
+        k = a - 1.4
+        return np.array([x - CH + (IN - x + CH) * k, y, sg * w]), np.array([0.42 * max(0, 1 - 4 * k), 0, sg * 1.0])
+
+    def band(rows, t=0.1):
+        """a silver strap laid on the shell: (u, its lower edge, its upper edge) along it, bevelled"""
+        rs = []
+        for u, lo, hi in rows:
+            r = []
+            for f, h in ((0.0, -0.05), (0.0, t * 0.55), (0.24, t), (0.76, t), (1.0, t * 0.55), (1.0, -0.05)):
+                q, n = on(u, lo + (hi - lo) * f)
+                r.append((q + n / np.linalg.norm(n) * h).tolist())
+            rs.append(r)
+        return outward(loft(rs))
+
+    # the arm's sleeve, its silver cuff up on the thumb's side
+    d.add("dark", box(1.2, 0.62, 1.2, 0.12).move(x=0.02, y=0.92), tone=0.8)
+    d.add("edge", box(1.34, 0.24, 0.8, 0.09).move(x=0.02, y=1.12, z=-0.3), wear={"w": 0.014, "least": 0.2})
+    d.add("dark", box(1.2, 0.02, 1.0, 0.0).move(x=0.02, y=1.24), tone=0.45)
+    # the back of the hand: three blue plates, each lapping the next
+    for a, b, k, tn in ((0.42, 1.06, -0.03, 0.9), (-0.12, 0.5, 0.0, 1.0), (-0.52, -0.04, 0.03, 0.9)):
+        d.add("steel", outward(loft([ring(a, k), ring((a + b) / 2, k + 0.015), ring(b, k - 0.03)])), tone=None if tn == 1 else tn, wear={"w": 0.013, "least": 0.2, "tone": (1.5, 1.4, 1.2), "most": 12})
+    # a blue plate standing up the arm's back
+    d.add("steel", plate([(0.8, -0.22), (1.36, -0.16), (1.38, 0.16), (0.8, 0.3)], 0.05, 0.1, 0.06, two=False).move(x=0.62), wear=0.013)
+    # the straps: one down from the jewel round the thumb's side, a great chevron, a scalloped one
+    # over the knuckles
+    d.add("edge", band([(2.3, 0.46, 0.68), (1.9, 0.46, 0.7), (1.5, 0.46, 0.72)]) + band([(0.12, 0.72, 0.98), (-0.3, 0.6, 0.84), (-0.8, 0.44, 0.66), (-1.0, 0.4, 0.6), (-1.4, 0.36, 0.56), (-2.3, 0.36, 0.54)]), wear={"w": 0.014, "least": 0.15})
+    d.add("edge", band([(2.3, -0.06, 0.14), (1.4, -0.06, 0.16), (1.0, -0.04, 0.16), (0.56, -0.3, 0.04), (0.02, 0.0, 0.26), (-0.76, -0.06, 0.16), (-1.0, -0.1, 0.1), (-1.4, -0.14, 0.08), (-2.3, -0.14, 0.06)], 0.13), wear={"w": 0.014, "least": 0.15})
+    d.add("edge", band([(2.3, -0.56, -0.36), (1.4, -0.58, -0.36), (1.0, -0.6, -0.36), (0.72, -0.44, -0.22), (0.42, -0.52, -0.28), (0.0, -0.38, -0.1), (-0.42, -0.52, -0.28), (-0.72, -0.44, -0.22), (-1.0, -0.6, -0.36), (-1.4, -0.58, -0.38), (-2.3, -0.56, -0.38)], 0.12), wear={"w": 0.014, "least": 0.15})
+    # the jewel on the outer side: a silver frame, a cut blue stone in it, a bright arrow cross
+    hexa = lambda r: [(r * math.cos(math.radians(a)) * 1.06, r * math.sin(math.radians(a)) * 0.96) for a in range(0, 360, 60)]
+    fr = plate(hexa(0.53), 0.05, 0.2, 0.06, [hexa(0.37)], two=False, hole_bevel=0.05)
+    pl = relief(hexa(0.38), [(p[0], p[1], 0.12) for p in hexa(0.25)] + [(0, 0, 0.13)], [(i, (i + 1) % 6) for i in range(6)], rim=0.05, two=False)
+    facet = (1.5, 1.05, 0.72, 0.6, 0.9, 1.3)
+    pl = pl.paint(lambda c, n, t: (0.9, 1.5, 1.14) if n[0] > 0.995 else tuple(facet[int((math.degrees(math.atan2(c[2], c[1])) % 360) // 60)] * k for k in (0.9, 1.15, 1.06)))
     ar = Geo()
-    for o in ([(0.24, 0.0), (0.12, 0.07), (0.13, 0.02), (-0.06, 0.02), (-0.12, 0.09), (-0.24, 0.0), (-0.12, -0.09), (-0.06, -0.02), (0.13, -0.02), (0.12, -0.07)], [(0.07, 0.19), (0.12, 0.1), (0.075, 0.12), (0.04, 0.0), (0.075, -0.12), (0.12, -0.1), (0.07, -0.19), (0.0, -0.12), (0.035, -0.12), (0.0, 0.0), (0.035, 0.12), (0.0, 0.12)]):
+    for o in ([(0.28, 0.0), (0.14, 0.075), (0.15, 0.022), (-0.1, 0.022), (-0.13, 0.06), (-0.29, 0.0), (-0.13, -0.06), (-0.1, -0.022), (0.15, -0.022), (0.14, -0.075)], [(0.0, 0.19), (0.075, 0.12), (0.06, 0.05), (0.09, 0.0), (0.06, -0.05), (0.075, -0.12), (0.0, -0.19), (0.03, -0.1), (0.04, 0.0), (0.03, 0.1)]):
         ar += relief(o, [], [], rim=0.02, two=False)
-    put = lambda g, x: g.move(x=x, y=h0)
-    d.add("edge", put(fr, 0.68), wear=0.014)
-    d.add("steel", put(pl, 0.68), wear={"w": 0.01})
-    d.add("glow", put(ar, 0.725), tone=(0.9, 1.0, 1.0))
-    # runes down the front and the back
-    def rune(k):
-        shapes = [[(0.05, -0.03), (0.0, 0.03), (-0.05, -0.03), (0.0, -0.03), (0.05, -0.03)], [(0.05, 0.0), (0.0, 0.035), (-0.05, 0.0), (0.02, -0.03)], [(0.05, -0.03), (0.05, 0.03), (-0.01, -0.03), (-0.05, 0.03), (-0.05, -0.03)]]
-        return shapes[k % 3]
-
+    y0, z0 = 0.58, 0.44
+    put = lambda g, x: g.move(x=x).rot("y", -20).move(x=X(y0) - 0.06, y=y0, z=z0)
+    d.add("edge", put(fr, 0.0), wear=0.016)
+    d.add("steel", put(pl, 0.0), wear={"w": 0.01, "tone": (1.5, 1.7, 1.2)})
+    d.add("glow", put(ar, 0.125), tone=(0.9, 1.0, 1.0))
+    # the one swept fin, from the frame up past the cuff; its other end down beside the stone
+    fin = [(0.86, 0.36), (1.12, 0.3), (1.32, 0.26), (1.72, 0.22), (1.36, 0.1), (1.2, 0.0), (1.12, -0.16), (0.72, -0.16), (0.66, -0.02), (0.92, 0.02)]
+    d.add("edge", plate(fin, 0.05, 0.13, 0.05, two=False, base=-0.05).move(x=X(0.8) + 0.03), wear={"w": 0.016, "least": 0.1})
+    # runes: a column on the back of the hand, slits of light down the outer side
+    tri = [[(0.055, 0.0), (-0.045, 0.05), (-0.045, -0.05), (0.055, 0.0)], [(0.05, 0.045), (-0.05, -0.045), (0.05, -0.045), (0.05, 0.045)], [(0.05, -0.05), (-0.05, 0.05), (0.05, 0.05), (-0.05, -0.05), (0.05, -0.05)]]
     rn = Geo()
     for i in range(3):
-        rn += ribs([[(0.0, y + 0.52 - i * 0.12, z) for y, z in rune(i)]], 0.02, 0.014, two=False).move(x=0.675)
-    d.add("glow", rn.rot("y", 90) + rn.rot("y", -90) + rn.rot("y", 180))
-    # the fist: four thick fingers folded under, plated, each plate with its mark; the thumb across them
-    zz = [-0.42, -0.14, 0.14, 0.42]
+        rn += ribs([[(X(0.5 - i * 0.14) + 0.0, y + 0.5 - i * 0.14, z - 0.22) for y, z in tri[i]]], 0.022, 0.03, two=False)
+    for y in (-0.26, 0.34):
+        g = ribs([[(0, 0.1, 0), (0, -0.12, 0.0)]], 0.05, 0.02, two=False)
+        d.add("glow", g.rot("y", -90).move(x=0.4, y=y, z=W(y) + 0.02) + g.rot("y", 90).move(x=0.4, y=y, z=-W(y) - 0.02))
+    d.add("glow", rn)
+    # THE FIST, the biggest thing: four thick fingers folded under, each two plates and a pad
+    zz = [-0.645, -0.215, 0.215, 0.645]
+    d.add("dark", box(1.36, 0.5, 1.64, 0.1).move(x=0.12, y=-0.62), tone=0.7)
     for i, z in enumerate(zz):
-        dy = -0.03 * abs(i - 1.5)
-        k1 = loft([[[0.18, -0.2, z - 0.125], [0.18, -0.2, z + 0.125], [0.66, -0.2, z + 0.125], [0.66, -0.2, z - 0.125]], [[0.16, -0.5 - dy, z - 0.13], [0.16, -0.5 - dy, z + 0.13], [0.7, -0.44 - dy, z + 0.13], [0.7, -0.44 - dy, z - 0.13]], [[0.14, -0.66 - dy, z - 0.11], [0.14, -0.66 - dy, z + 0.11], [0.52, -0.66 - dy, z + 0.11], [0.52, -0.66 - dy, z - 0.11]]])
-        k2 = box(0.4, 0.3, 0.25, 0.05).move(-0.08, -0.5 - dy, z)
-        k3 = box(0.32, 0.3, 0.24, 0.05).move(-0.38, -0.36, z)
-        d.add("dark", k2 + k3 + box(0.4, 0.3, 0.27, 0.03).move(0.36, -0.36, z), tone=1.0)
-        d.add("steel", outward(k1).scale(1.0, 1.0, 1.0), wear={"to": "edge", "w": 0.014, "least": 0.1})
-        d.add("steel", box(0.3, 0.05, 0.22, 0.02).move(-0.08, -0.665 - dy, z), tone=0.8)
-        mk = ribs([[(0, 0.08, 0.02), (0, -0.08, -0.02)], [(0, 0.03, -0.045), (0, 0.0, 0.0), (0, 0.035, 0.05)], [(0, -0.05, -0.05), (0, -0.02, -0.005), (0, -0.05, 0.035)]], 0.018, 0.012, two=False)
-        d.add("glow", mk.rot("z", -8).move(0.7, -0.33 - dy, z))
-    th = box(0.26, 0.24, 0.3, 0.05).move(0, 0, -0.68).move(x=0.05, y=-0.18) + box(0.42, 0.24, 0.22, 0.05).move(-0.16, -0.36, -0.66)
-    d.add("dark", th)
-    d.add("steel", box(0.24, 0.2, 0.08, 0.03).move(0.05, -0.18, -0.83) + box(0.36, 0.2, 0.08, 0.03).move(-0.17, -0.36, -0.77), wear={"to": "edge", "w": 0.012})
+        dy = 0.05 * abs(i - 1.5) - 0.025
+        w = 0.2
+
+        def seg(prof, w, ch=0.045):
+            """a finger's joint: its outline in x, y, thick across z, its long edges bevelled"""
+            c = np.mean(prof, 0)
+            small = [((x - c[0]) * (1 - ch * 2.4) + c[0], (y - c[1]) * (1 - ch * 2.4) + c[1]) for x, y in prof]
+            r = lambda pr, zz_: [[x, y + dy, z + zz_] for x, y in pr]
+            return outward(loft([r(small, -w), r(prof, -w + ch), r(prof, w - ch), r(small, w)]))
+
+        a = seg([(0.55, -0.42), (0.98, -0.42), (1.12, -0.52), (1.16, -0.86), (1.0, -0.92), (0.55, -0.86)], w)
+        b = seg([(0.5, -0.9), (1.0, -0.95), (1.12, -0.9), (1.02, -1.2), (0.86, -1.3), (0.34, -1.3), (0.3, -0.95)], w)
+        c = seg([(0.26, -0.8), (0.28, -1.28), (-0.4, -1.2), (-0.56, -1.04), (-0.56, -0.76)], w - 0.01)
+        d.add("steel", a, wear={"w": 0.016, "least": 0.1, "tone": (1.6, 1.5, 1.24)})
+        d.add("steel", b, tone=0.72, wear={"w": 0.014, "least": 0.12, "tone": (1.2, 1.15, 1.05), "most": 10})
+        d.add("dark", c, tone=1.0)
+        mk = ribs([[(0, 0.13, -0.015), (0, -0.13, 0.02)], [(0, 0.07, -0.08), (0, 0.01, 0.0), (0, 0.08, 0.075)] if i % 2 else [(0, 0.03, -0.075), (0, 0.06, 0.0), (0, -0.01, 0.07)], [(0, -0.07, -0.06), (0, -0.03, 0.0), (0, -0.09, 0.06)]], 0.026, 0.014, two=False)
+        d.add("glow", mk.rot("z", 6.7).move(1.145, -0.69 + dy, z))
+    # the thumb, bent down across the first finger's side
+    d.add("dark", box(0.44, 0.4, 0.3, 0.07).rot("x", 14).move(0.42, -0.24, -0.98) + box(0.4, 0.42, 0.3, 0.07).rot("x", -6).move(0.5, -0.64, -1.04))
+    d.add("steel", box(0.1, 0.34, 0.26, 0.04).rot("x", 14).move(0.66, -0.24, -0.98) + box(0.1, 0.36, 0.26, 0.04).rot("x", -6).move(0.72, -0.64, -1.04), wear={"w": 0.012, "least": 0.15})
     for (lb, grp, pv), g in list(d.groups.items()):
+        g = g.scale(1, 1.04, 0.86)
+        d.groups[("R", grp, pv)] = g
         d.groups[("L", grp, pv)] = g.scale(-1, 1, 1)
-    d.point("KnuckleR", (0.2, -0.68, 0)).point("KnuckleL", (-0.2, -0.68, 0), "L").point("Core", (0.76, h0, 0)).point("Tip", (0.2, -0.72, 0)).point("EdgeTip", (0.2, -0.68, 0.42)).point("EdgeBase", (0.2, -0.68, -0.42))
+    d.point("KnuckleR", (0.75, -1.2, 0)).point("KnuckleL", (-0.75, -1.2, 0), "L").point("Core", (X(y0) + 0.2, y0, z0)).point("Tip", (0.6, -1.32, 0)).point("EdgeTip", (0.7, -1.2, 0.7)).point("EdgeBase", (0.7, -1.2, -0.7))
     d.info["view"] = "face"
     d.info["pair"] = True
     return d

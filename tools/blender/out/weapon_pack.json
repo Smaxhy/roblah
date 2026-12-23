@@ -10,9 +10,9 @@
 "boxes": 9
 },
 "night_needle": {
-"tris": 2236,
-"parts": 4,
-"boxes": 7
+"tris": 3092,
+"parts": 5,
+"boxes": 8
 },
 "sunder": {
 "tris": 3202,
@@ -50,9 +50,9 @@
 "boxes": 11
 },
 "aegis": {
-"tris": 5632,
+"tris": 7216,
 "parts": 8,
-"boxes": 12
+"boxes": 14
 },
 "redline": {
 "tris": 3216,
