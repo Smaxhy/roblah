@@ -17,7 +17,9 @@ local function make(parent,kind,props)
     obj.Parent=parent
     return obj
 end
-local function begin(gui,folder,O)
+local function begin(gui,folder,O,sea)
+    -- (sea: how far the water lies below the bells' own level)
+    sea=sea or 0
     local ink=Color3.fromRGB(15,27,45)
     local white=Color3.fromRGB(243,247,255)
     local ui=make(gui,"Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.095),
@@ -49,7 +51,7 @@ local function begin(gui,folder,O)
     local ship=make(model,"Model",{Name="Channel 30"})
     local function piece(x,y,z,w,h,d,color,light,angle)
         return make(ship,"Part",{Anchored=true,CastShadow=false,CanCollide=false,CanTouch=false,CanQuery=false,
-            Size=V(w,h,d),CFrame=F(O+V(x,y,z+542))*A(0,angle or 0,0),Color=color,
+            Size=V(w,h,d),CFrame=F(O+V(x,y+sea,z+542))*A(0,angle or 0,0),Color=color,
             Material=if light then Enum.Material.Neon else Enum.Material.SmoothPlastic})
     end
     local hull=piece(0,1.5,0,17,4,32,ink)
@@ -83,14 +85,14 @@ local function begin(gui,folder,O)
         end
         s.progress+=(s.goal-s.progress)*(1-math.exp(-dt*1.45))
         local k=s.progress
-        ship:PivotTo(F(O+V(6*math.sin(k*math.pi),1.5+.24*math.sin(now*2),542-85*k))*A(0,-.12*math.sin(k*math.pi),.025*math.sin(now*1.75)))
+        ship:PivotTo(F(O+V(6*math.sin(k*math.pi),1.5+sea+.24*math.sin(now*2),542-85*k))*A(0,-.12*math.sin(k*math.pi),.025*math.sin(now*1.75)))
     end)
     return s
 end
 return function(gui,folder,d,sound,toast)
     if d.mode=="clear" then close() return end
     if d.mode=="note" then toast(d.text) return end
-    if not state then state=begin(gui,folder,d.origin) end
+    if not state then state=begin(gui,folder,d.origin,d.sea) end
     local s=state
     local done=d.mode=="win" or d.mode=="lost"
     s.tag=if done then "RETURN" elseif d.round==0 then "BOARDING" else d.round.."/3   •   "..(3-d.errors).." lives"

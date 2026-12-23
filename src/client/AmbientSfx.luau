@@ -101,7 +101,7 @@ end
 -- weather ("clear", "rain", "fog"), afterRain (the rain stopped a moment ago)
 function AmbientSfx.cityBeds(district: string?, clock: number?, night: boolean?, weather: string?, afterRain: boolean?): { any }
 	local zones: {[string]: string} = {Busan="harbor",Tokyo="market",["New York"]="downtown",Reykjavik="river",
-		Dubai="market",Singapore="newtown",Taipei="park",Jeju="harbor"}
+		Dubai="market",Singapore="newtown",Taipei="park",Jeju="harbor",Saltwind="harbor"}
 	local d = DISTRICT[zones[district or ""] or district or ""] or DISTRICT.streets
 	local c = tonumber(clock) or 12
 	local out = {}
@@ -327,11 +327,21 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 					local zone=d and d.id
 					if zone=="Jeju" then
 						local p=pos-d.center
-						if math.abs(p.X+376)<26 and p.Z >= -120 and p.Z <= 241 and p.Y < 47 then
+						-- (the lava tube; the divers' cave; the high mountain)
+						if p.X>-620 and p.X< -300 and p.Z> -100 and p.Z<230 and p.Y<62 or p.X>-690 and p.X< -560 and p.Z>510 and p.Z<610 and p.Y<20 then
 							list={{"amb.cave",.94},{"amb.drips",.78},{"amb.wind",.2}}
 						elseif p.Y > 122 then
 							list={{"amb.wind.cold",.68},{"amb.water.lap",.39},{"amb.wind",.29}}
-						elseif p.Z<350 and p.Magnitude<490 then zone="park" end
+						elseif p.Z<430 and math.abs(p.X)<900 then zone="park" end
+					elseif zone=="Saltwind" then
+						local p=pos-d.center
+						-- (inside the hollow mountain; its bare flanks; the green between)
+						local under=Vector3.new(p.X-90,0,p.Z+330).Magnitude<310 and p.Y<62 and p.Z<20
+						if under then
+							list={{"amb.cave",.94},{"amb.drips",.6},{"amb.wind",.16}}
+						elseif p.Y > 110 then
+							list={{"amb.wind.cold",.6},{"amb.wind",.34}}
+						elseif p.Z<330 then zone="park" end
 					end
 					if #list==0 and (d or (math.abs(pos.X)<extent/2+80 and math.abs(pos.Z)<extent/2+80)) then
 						list = AmbientSfx.cityBeds(zone, tonumber(folder:GetAttribute("Clock")), folder:GetAttribute("Night") == true, weather, os.clock() - rainStopped < AmbientSfx.AFTER_RAIN)

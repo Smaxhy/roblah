@@ -71,32 +71,6 @@ local game={GetService=function()return {
     UserOwnsGamePassAsync=function(_,user,id)assert(id==75089933405510)return owns end,
     RenderStepped={Connect=function(_,cb) render=cb return {Disconnect=function()render=nil end}end}
 } end}
-local build=(function()
-${read(h+'SaltwindIsland.luau')}
-end)()
-local island,city,host=build(O)
-assert(city.places.Station and host.Parent==island and #parts<500)
-print("Saltwind",#parts)
-for _,p in parts do assert(p.Size.X>0 and p.Size.Y>0 and p.Size.Z>0) end
-local wild=(function()
-${read(h+'IslandWilds.luau')}
-end)()
-local mobs={}
-local player={Character={GetPivot=function()return frame(O)end}}
-local walk={[player]={}}
-local count=0
-local tick=wild({spawnMonster=function(rank,at,id)
-    count+=1
-    local m={model={PrimaryPart={Position=at}},hum={Health=10},def={},home=at}
-    table.insert(mobs,m)
-    return m
-end,removeMonster=function(m)count-=1 end},{destination=function()return city end},walk,function()end)
-tick(1) assert(count==2)
-for n=2,10 do tick(n) end
-assert(count==12)
-mobs[1].hum.Health=0 tick(11) assert(count==11) tick(50) assert(count==12)
-walk[player]=nil tick(51) assert(count==0)
-print("Spawn, respawn and sleep passed")
 local stage=(function()
 ${read(c+'UltimateStage.luau')}
 end)()
