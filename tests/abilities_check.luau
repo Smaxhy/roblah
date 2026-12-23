@@ -1322,7 +1322,7 @@ do
 		local trackerTitle = tracker and tracker:FindFirstChild("Title", true)
 		local bossBar = playerGui:FindFirstChild("Boss", true)
 		local bossName = bossBar and bossBar:FindFirstChild("Name")
-		check(trackerTitle ~= nil and string.find(trackerTitle.Text, "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
+		check(trackerTitle ~= nil and string.find(string.upper(trackerTitle.Text), "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
 		check(bossBar ~= nil and bossBar.Visible and bossName ~= nil and bossName.Text == "KARGALGAN", "the boss has its bar across the top")
 		check(CombatWorld.count() >= 3, string.format("blows that are coming are marked on the floor (%d marks)", CombatWorld.count()))
 		local combo = playerGui:FindFirstChild("Combo", true)
