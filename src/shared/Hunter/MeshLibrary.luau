@@ -57,7 +57,13 @@ MeshLibrary.conceal = nil :: ((BasePart, BasePart?) -> ())?
 MeshLibrary.coming = nil :: ((string) -> boolean)?
 -- (Hunter/KitFromData, a client's) the weapon meshes built so far, and the call that builds one more
 MeshLibrary.arms = nil :: Instance?
-MeshLibrary.arm = nil :: ((string) -> ())?
+MeshLibrary.arm = nil :: ((string, boolean?) -> ())?
+-- how much of a weapon to draw (client/KitDresser sets it as it dresses): "full" (yours, a menu's),
+-- "lite" (someone else's: a very fine piece's lighter mesh), "none" (far off: its plain blocks)
+MeshLibrary.armLevel = "full"
+MeshLibrary.missed = false -- (a dress asked for a weapon's mesh that isn't built yet)
+MeshLibrary.worn = {} :: { [string]: number } -- a weapon's mesh -> how many are drawn with it now
+MeshLibrary.wornAt = {} :: { [string]: number }
 
 -- every role the Blender kit makes (tools/blender/kit.py builds one mesh per entry)
 MeshLibrary.ROLES = {
@@ -765,6 +771,24 @@ local function template(role: string): MeshPart?
 	return nil
 end
 
+-- (a weapon's mesh no one wears, let go: Hunter/KitFromData.armsTrim)
+function MeshLibrary.forget(role: string)
+	templates[role] = nil
+	local own = MeshLibrary.arms and MeshLibrary.arms:FindFirstChild(role)
+	if own then
+		own:Destroy()
+	end
+end
+local function wear(role: string, m: BasePart)
+	MeshLibrary.worn[role] = (MeshLibrary.worn[role] or 0) + 1
+	MeshLibrary.wornAt[role] = os.clock()
+	pcall(function()
+		m.Destroying:Once(function()
+			MeshLibrary.worn[role] -= 1
+		end)
+	end)
+end
+
 -- server: fetch the kit by asset id (MeshAssets.kit) if the place doesn't have it
 function MeshLibrary.load(): boolean
 	if MeshLibrary.ready() then
@@ -972,11 +996,22 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
         local profile=p:GetAttribute("Profile")
         local custom=profile and profiles.ready[profile]
         if custom then role=profile end
+		local weapon = p:GetAttribute("KitWeapon")
+		if weapon then
+			if MeshLibrary.armLevel == "none" then
+				continue
+			end
+			local lite = MeshLibrary.armLevel == "lite" and p:GetAttribute("MeshLite")
+			if type(lite) == "string" then
+				role = lite
+			end
+		end
         local t=custom or (role and template(role))
-		if role and not t and p:GetAttribute("KitWeapon") then
+		if role and not t and weapon then
 			-- (a weapon's piece: only its own mesh will do. Asked for; its blocks show until it comes)
 			if MeshLibrary.arm then
-				MeshLibrary.arm(role)
+				MeshLibrary.missed = true
+				MeshLibrary.arm(role, MeshLibrary.armLevel == "full")
 			end
 			continue
 		end
@@ -1011,6 +1046,9 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			local fromSize = m.Size
 			m.Name = p.Name .. "Mesh"
 			m:SetAttribute("KitRole", role)
+			if weapon then
+				wear(role :: string, m)
+			end
 			m.Anchored = false
 			m.CanCollide = false
 			m.CanTouch = false

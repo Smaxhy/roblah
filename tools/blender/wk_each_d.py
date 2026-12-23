@@ -514,7 +514,7 @@ def _(d):  # a riot plate the length of the arm, one spike in the middle
 # ── thrown ────────────────────────────────────────────────────────────────────
 @w("steel_ring_chakrams", "chakram", 2)
 def _(d):  # a flat ring, saw-cut at the quarters
-    y, r = 1.0, 0.54
+    y, r = 0.46, 0.54
     o = []
     for i in range(16):
         a = 22.5 * i
@@ -522,8 +522,8 @@ def _(d):  # a flat ring, saw-cut at the quarters
         if i % 4 == 2:
             o += [(y + r * 0.86 * math.cos(math.radians(a + 6)), r * 0.86 * math.sin(math.radians(a + 6))), (y + r * math.cos(math.radians(a + 13)), r * math.sin(math.radians(a + 13)))]
     BL(d, o, 0.035, 0.04, holes=[NG(14, r * 0.74, y, 0)], hb=0.02)
-    d.add("grip", box(0.12, 0.16, 0.5, 0.05).move(y=y - r * 0.86) + box(0.1, 0.44, 0.16, 0.04).move(y=0.24))
-    points(d, 0.6, y + r)
+    RIMGRIP(d, y - r * 0.87, 0.14)
+    points(d, y - 0.55 * r, y + r, -0.7 * r)
 
 
 @w("rope_bolas", "bolas", 2)
