@@ -73,6 +73,11 @@ function Power.install(L: any): any
 	function PW.perk(session: any, id: string): boolean
 		return session ~= nil and Milestones.has(levelOf(session), id)
 	end
+	-- how many Gates this Hunter has walked into and cleared, in any life (Scaling.first)
+	function PW.gatesCleared(session: any): number
+		local st = recordOf(session)
+		return (st and type(st.stats) == "table" and tonumber(st.stats.gates)) or 0
+	end
 	local function classKey(life: any): string?
 		local c = L.classOf(life)
 		return if c then Progression.classKey(c) else nil

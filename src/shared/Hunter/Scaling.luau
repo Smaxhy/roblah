@@ -285,14 +285,34 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 47, 45, 55, 59, 68, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
-	story = 0.9, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = { 1.3, 1.22, 1.13, 1.18, 1.12, 1.18 }, -- (on top of its kind's, which hits harder already)
+	hp = { 50, 51, 62, 66, 80, 76 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	story = 0.9, -- (a story Gate's boss: this much of it)
+	practice = 0.45, -- (the Association's sparring construct: a drill, not a siege)
+	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
+	party = { 1, 1.45, 1.85, 2.25, 2.65, 3.05 }, -- (its Health for one Hunter, two, three...)
+	dmg = { 1.25, 1.15, 1.05, 1.1, 1.05, 1.1 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
-	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
+	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
 	elite = 3.5, eliteDmg = 1.35,
 }
+-- its Health for so many Hunters, over what one of them faces
+function Scaling.bossParty(players: number): number
+	local list = Scaling.BOSS.party
+	local n = math.max(1, math.floor(players))
+	return list[n] or list[#list] + 0.4 * (n - #list)
+end
+-- THE FIRST GATES: a new Hunter's first three (on the account's record), E and D only, are gentler,
+-- and less so each time: Health and blows of everything inside, by how many were cleared before
+Scaling.FIRST = { hp = { 0.55, 0.7, 0.85 }, dmg = { 0.6, 0.75, 0.9 }, upto = 2 }
+function Scaling.first(cleared: number?, gateRank: number): (number, number)
+	local F = Scaling.FIRST
+	local i = math.floor(tonumber(cleared) or 0) + 1
+	if gateRank > F.upto or i > #F.hp then
+		return 1, 1
+	end
+	return F.hp[i], F.dmg[i]
+end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }

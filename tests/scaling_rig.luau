@@ -173,7 +173,7 @@ function Rig.new(opts: any?): any
 			local d = Skills.traits[id]
 			if d and d.category == "skill" and (d.rank or 1) <= rank then
 				local mine = d.class == class or (best and (d.craft or (type(d.classes) == "table" and table.find(d.classes, class) ~= nil)))
-				if mine and (best or (d.step or 1) <= 6) then
+				if mine and (best or (d.step or 1) <= (if o.green then 1 else 6)) then
 					table.insert(life.traits, id)
 				end
 			end
@@ -207,7 +207,7 @@ function Rig.new(opts: any?): any
 			end
 			life.weaponXp[gear] = xp
 		end
-		life.gear.armor = if best then "vault_mantle" .. math.min(6, rank + (if o.over then 1 else 0)) else "vault_shell" .. math.max(1, rank - 1)
+		life.gear.armor = if o.green then nil elseif best then "vault_mantle" .. math.min(6, rank + (if o.over then 1 else 0)) else "vault_shell" .. math.max(1, rank - 1)
 		-- what's worn: the pieces with the most damage on them (best), a plain set a grade down (typical)
 		for _, slot in Wear.SLOTS do
 			local top, score = nil, -1
@@ -227,7 +227,7 @@ function Rig.new(opts: any?): any
 					end
 				end
 			end
-			if top and (best or slot.id == "head" or slot.id == "neck" or slot.id == "hands" or slot.id == "ring") then
+			if top and not o.green and (best or slot.id == "head" or slot.id == "neck" or slot.id == "hands" or slot.id == "ring") then
 				life.gear[slot.id] = top
 			end
 		end
