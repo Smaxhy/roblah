@@ -150,7 +150,7 @@ function HALL.trestle(b, room, S, r)
 		b:deco(V3(room.W * 0.24, 1.2, 1.2), room:cf(s * room.W * 0.37, y - 5.4, z) * A(0, 0, s * 0.66), dark(wood, 0.2), M.Wood, { name = "TrestleBrace", role = false })
 		-- lanterns hung from it
 		b:deco(V3(0.3, 4, 0.3), room:cf(s * room.W * 0.2, y - 2.6, z + 4), iron, M.Metal, { name = "Chain", role = false })
-		b:glow((room:cf(s * room.W * 0.2, y - 5.4, z + 4)).Position, 1.8, WARM, 46, 1.9, nil, "lantern")
+		b:glow((room:cf(s * room.W * 0.2, y - 5.4, z + 4)).Position, 1.8, WARM, 46, 1.9, nil, "lantern_cage")
 	end
 	local x = r(-0.2, 0.2) * room.W
 	b:deco(V3(9, 5, 6), room:cf(x, y + 4.4, z), dark(iron, 0.1), M.CorrodedMetal, { name = "Cart", shadow = true, role = false })
@@ -194,7 +194,7 @@ function HALL.ribs(b, room, S, r)
 		end
 	end
 	b:deco(V3(4.4, 4.4, room.D * 0.48), room:cf(0, h + 1, room.D * 0.61), dark(bone, 0.14), M.Limestone, { name = "Spine", shadow = true, role = false })
-	b:glow((room:cf(0, h - 4, room.D * 0.61)).Position, 2, second(S.light), 52, 2, BALL, "lantern")
+	b:glow((room:cf(0, h - 4, room.D * 0.61)).Position, 2, second(S.light), 52, 2, BALL, "lantern_cage")
 end
 
 -- lava down both walls into pools, black shelves broken off above them
@@ -318,7 +318,7 @@ function HALL.overpass(b, room, S, r)
 			b:deco(V3(r(5, 9), 0.4, 0.4), cf * CFrame.new(-s * (w / 2 + 2.6), 0, k * 5) * A(0, r(-0.3, 0.3), -s * r(0.1, 0.5)), rgb(120, 72, 50), M.CorrodedMetal, { name = "Rebar", role = false })
 		end
 		b:deco(V3(5, y, 6), room:cf(s * (room.W / 2 - 4), y / 2, z), dark(concrete, 0.1), M.Concrete, { name = "Pier", role = false })
-		b:glow((cf * CFrame.new(-s * w * 0.3, -2.4, 0)).Position, 1.6, if s < 0 then WARM else S.light, 46, 1.9, nil, "lantern")
+		b:glow((cf * CFrame.new(-s * w * 0.3, -2.4, 0)).Position, 1.6, if s < 0 then WARM else S.light, 46, 1.9, nil, "lantern_cage")
 	end
 end
 

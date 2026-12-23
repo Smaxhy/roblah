@@ -445,7 +445,7 @@ def chandelier():
 
 @remake("lantern_cage", (2.4, 3.4, 2.4), covers=True, smooth=14)
 def lantern_cage():
-    cage = merge(box(2.7, 0.5, 2.7, 0, -1.6, 0, r=0.12), box(2.7, 0.4, 2.7, 0, 1.2, 0, r=0.12), box(1.7, 0.7, 1.7, 0, 1.7, 0, r=0.22), *[box(0.32, 2.6, 0.32, sx * 1.1, -0.2, sz * 1.1) for sx in (-1, 1) for sz in (-1, 1)], ring(0.42, 0.13, 0, 2.4, 0, axis="z", seg=8, sides=4))
+    cage = merge(box(2.7, 0.5, 2.7, 0, -1.6, 0, r=0.12), box(3.2, 0.5, 3.2, 0, 1.3, 0, r=0.21), box(2.2, 0.7, 2.2, 0, 1.9, 0, r=0.24), *[box(0.32, 2.6, 0.32, sx * 1.1, -0.2, sz * 1.1) for sx in (-1, 1) for sz in (-1, 1)], ring(0.42, 0.13, 0, 2.6, 0, axis="z", seg=8, sides=4))
     return [("self", box(1.7, 2.4, 1.7, 0, -0.2, 0, r=0.3)), ("iron", cage, "cage")]
 
 
@@ -555,9 +555,10 @@ def foliage_mass():
 
 @remake("stone_lantern", (2.2, 4.4, 2.2), covers=True, smooth=14)
 def stone_lantern():
-    v = merge(box(2.8, 0.7, 2.8, 0, -1.9, 0, r=0.22), box(1.2, 1.7, 1.2, 0, -0.8, 0, r=0.22), box(2.5, 0.5, 2.5, 0, 0.2, 0, r=0.2), *[box(0.4, 1.3, 0.4, sx * 0.85, 1.0, sz * 0.85) for sx in (-1, 1) for sz in (-1, 1)],
-              loft([[[x * w, y, z * w] for (x, z) in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for (w, y) in ((1.9, 1.6), (1.8, 1.95), (0.5, 2.9))], True, True), box(0.7, 0.6, 0.7, 0, 3.0, 0, r=0.2))
-    return [("self", v), ("lamp", box(1.4, 1.1, 1.4, 0, 1.0, 0), "lamp")]
+    # (the part is the post; the lamp's light is the builder's, between the four posts over it)
+    v = merge(box(3.4, 0.8, 3.4, 0, -1.8, 0, r=0.24), box(2.4, 0.5, 2.4, 0, -1.2, 0, r=0.2), box(1.3, 2.8, 1.3, 0, 0.3, 0, r=0.24), box(3.0, 0.6, 3.0, 0, 1.9, 0, r=0.24), *[box(0.5, 1.9, 0.5, sx * 1.1, 3.2, sz * 1.1) for sx in (-1, 1) for sz in (-1, 1)],
+              loft([[[x * w, y, z * w] for (x, z) in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for (w, y) in ((2.4, 4.2), (2.3, 4.7), (0.7, 6.0))], True, True), box(0.9, 0.9, 0.9, 0, 6.3, 0, r=0.24))
+    return [("self", v)]
 
 
 @remake("torii", (48, 2.2, 3.2), covers=True, smooth=14)
@@ -581,8 +582,150 @@ def gear():
 
 @remake("anvil", (4.4, 2.6, 3.4), covers=True, smooth=14)
 def anvil():
-    v = merge(box(4.0, 0.7, 2.8, 0, -0.95, 0, r=0.22), box(1.9, 1.0, 1.5, 0, -0.2, 0), box(4.2, 1.0, 1.9, 0.2, 0.8, 0, r=0.22), at(rot(cyl(0.75, 2.0, seg=4, r2=0.08), "z", 90), -2.7, 0.85, 0))
-    return [("self", v), ("wood", box(3.4, 2.0, 3.4, 0, -2.1, 0, r=0.3), "stump")]
+    # (the part is the stump; the anvil stands on it)
+    v = merge(box(3.4, 0.7, 2.4, 0.3, 1.55, 0, r=0.22), box(1.9, 0.7, 1.4, 0.3, 2.1, 0), box(4.6, 1.1, 2.4, 0.6, 2.95, 0, r=0.24), at(rot(cyl(1.0, 2.4, seg=4, r2=0.08), "z", 90), -2.8, 3.0, 0))
+    return [("self", v), ("wood", merge(box(4.2, 2.5, 3.3, 0, -0.05, 0, r=0.35), box(4.5, 0.5, 3.6, 0, 0.5, 0)), "stump")]
+
+
+# ══ the places' own arches and big pieces ═══════════════════════════════════════════
+@remake("arch_organic", (26, 3, 10), covers=True, smooth=14)
+def arch_organic():
+    # a mouth of grown plates: ribs either side, a brow over it, blunt teeth
+    parts, teeth = [], []
+    for s in (-1, 1):
+        for k in range(4):
+            parts.append(at(rot(box(4.6 - 0.35 * k, 4.9, 10.6 - (k % 2) * 1.4, r=1.0), "z", s * (4 - 3 * k)), s * (12.2 - 0.2 * k), FLOOR + 2.3 + 4.3 * k, 0))
+            teeth.append(at(rot(crystal(0.8, 2.6, 4, 0.7, k), "z", s * 78), s * 9.4, FLOOR + 5.0 + 3.9 * k, -3.6))
+    for k in range(5):
+        parts.append(at(rot(box(6.2, 4.2, 10.4 - (k % 2) * 1.2, r=1.0), "z", (2 - k) * 11), -10.6 + 5.3 * k, 0.8 + 1.5 * math.cos((k - 2) * 0.7), 0))
+    for k in range(4):
+        teeth.append(at(rot(crystal(0.8, 2.8, 4, 0.7, k + 9), "z", 180), -6.6 + 4.4 * k, -2.0, -3.6))
+    return [("self", merge(*parts)), ("bone", merge(*teeth), "teeth")]
+
+
+@remake("arch_shrine", (26, 3, 10), covers=True, smooth=14)
+def arch_shrine():
+    parts, black = [], []
+    for z in (-3.7, 3.7):
+        for s in (-1, 1):
+            parts.append(box(2.5, 18.2, 2.5, s * 11.7, FLOOR + 9.1, z, r=0.5))
+            black.append(box(3.4, 2.0, 3.4, s * 11.7, FLOOR + 1.0, z, r=0.4))
+        parts.append(at(slab_xy([(-15, -0.6), (15, -0.6), (16, 1.3), (12.5, 0.8), (-12.5, 0.8), (-16, 1.3)], 2.6, z), 0, 0.4, 0))
+        black.append(at(slab_xy([(-16.4, 1.3), (-12.5, 0.8), (12.5, 0.8), (16.4, 1.3), (16.4, 2.3), (12.5, 1.7), (-12.5, 1.7), (-16.4, 2.3)], 3.4, z), 0, 0.4, 0))
+        parts.append(box(27.6, 1.5, 1.7, 0, -3.8, z, r=0.25))
+        parts.append(box(2.6, 2.8, 1.3, 0, -1.7, z, r=0.22))
+    black += [box(1.0, 1.0, 7.4, s * 11.7, -5.6, 0) for s in (-1, 1)]
+    return [("self", merge(*parts)), ("black", merge(*black), "caps")]
+
+
+@remake("arch_steel", (26, 3, 2), covers=True, smooth=14)
+def arch_steel():
+    parts = [box(26.8, 3.0, 2.2, 0, 0, 0, r=0.24)]
+    for s in (-1, 1):
+        parts += [box(3.2, 18.4, 0.6, s * 11.6, FLOOR + 8.2, z) for z in (-0.9, 0.9)] + [box(1.0, 18.4, 1.6, s * 11.6, FLOOR + 8.2, 0), box(4.0, 1.2, 3.0, s * 11.6, FLOOR + 0.6, 0, r=0.24)]
+        parts += [box(3.6, 0.7, 2.6, s * 11.6, FLOOR + y, 0) for y in (6.0, 11.6)] + [span((s * 10.2, -5.0, 0), (s * 6.0, -1.2, 0), 0.9, 1.4)]
+    hz = merge(*[slab_xy([(x - 1.0, -1.1), (x + 0.4, -1.1), (x + 1.5, 1.1), (x + 0.1, 1.1)], 0.16, z) for x in (-10.5, -7.0, -3.5, 0, 3.5, 7.0, 10.5) for z in (-1.15, 1.15)])
+    return [("self", merge(*parts)), ("hazard", hz, "stripes")]
+
+
+@remake("shrine", (14, 9, 6), covers=True, smooth=14)
+def shrine():
+    v = [box(15.4, 1.0, 7.4, 0, -4.2, 0, r=0.25), box(12.6, 7.4, 0.5, 0, 0, 2.6), box(14.4, 0.9, 6.6, 0, 4.4, 0, r=0.2)]
+    v += [box(1.1, 8.6, 1.1, sx * 6.3, 0, sz * 2.6, r=0.22) for sx in (-1, 1) for sz in (-1, 1)] + [box(0.5, 7.4, 4.6, s * 6.3, 0, 0) for s in (-1, 1)]
+    v += [box(0.4, 6.0, 0.4, x, 0.4, -2.7) for x in (-4.6, -3.2, 3.2, 4.6)] + [box(4.6, 0.4, 0.5, s * 3.9, y, -2.7) for s in (-1, 1) for y in (-1.6, 1.2, 3.2)]
+    poly = [(-7.4, 4.6), (-7.0, 5.6), (-2.0, 8.0), (2.0, 8.0), (7.0, 5.6), (7.4, 4.6)]
+    q, f = prism(poly[::-1], -11, 11)
+    roof = ([[p[2], p[1], p[0]] for p in q], [list(reversed(g)) for g in f])
+    ribs = merge(*[merge(span((x, 5.7, s * 7.2), (x, 8.2, s * 2.0), 0.6, 0.5)) for x in (-9.6, -4.8, 0, 4.8, 9.6) for s in (-1, 1)])
+    return [("self", merge(*v)), ("lacquer", merge(roof, ribs), "roof"), ("black", merge(box(23.4, 1.2, 1.8, 0, 8.4, 0, r=0.3), *[box(1.4, 2.2, 2.4, s * 11.2, 8.8, 0, r=0.3) for s in (-1, 1)]), "ridge")]
+
+
+@remake("ice_fall", (7.4, 36, 3.3), smooth=12)
+def ice_fall():
+    v = []
+    for (x, w, y0, z, d) in ((-2.7, 2.1, -18.0, 0.2, 2.2), (-0.9, 2.2, -15.0, -0.4, 2.8), (0.9, 2.1, -18.0, 0.1, 2.4), (2.6, 2.2, -13.0, -0.2, 2.2)):
+        h = 18 - y0
+        q, f = lathe_at([(y0, w * 0.2), (y0 + h * 0.12, w * 0.42), (y0 + h * 0.5, w * 0.62), (18, w * 0.68)], 6, x, 0, z)
+        v.append(([[p[0], p[1], z + (p[2] - z) * d / w] for p in q], f))
+    return [("self", merge(*v, *[at(cut(3.0, 2.4, 2.6, 60 + k), -2.4 + 2.4 * k, -17.0, -0.6) for k in range(3)]))]
+
+
+@remake("ice_monolith", (5, 20, 3.4), smooth=10)
+def ice_monolith():
+    return [("self", merge(at(crystal(2.4, 20, 5, 0.34, 1.0), 0, 0, 0), at(crystal(1.4, 11, 5, 0.4, 2.0, 0.06), -1.7, -4.5, -0.6), at(crystal(1.2, 8, 5, 0.4, 3.0, -0.08), 1.8, -6.0, -0.7)))]
+
+
+@remake("pine_dead", (22, 1.6, 1.6), smooth=12)
+def pine_dead():
+    stubs = []
+    for k in range(9):
+        y, a = -5.5 + 15 * k / 8, k * 2.4
+        ln = 2.2 * (1 - (y + 6) / 20) + 0.6
+        stubs.append(span((0, y + 0.3, 0), (ln * math.cos(a), y - ln * 0.35, ln * math.sin(a)), 0.32))
+    return [("self", xup(merge(lathe_at([(-11, 1.25), (-9.8, 0.85), (8, 0.4), (11, 0.05)], 6), *stubs)))]
+
+
+@remake("tree_dead", (1.8, 17, 1.8), smooth=12)
+def tree_dead():
+    v = [span((0.1, -8.5, 0), (0.35, -2.5, 0.1), 1.7), span((0.35, -3.0, 0.1), (-0.25, 3.0, -0.1), 1.3), span((-0.25, 2.6, -0.1), (0.3, 8.6, 0.2), 0.8)]
+    v += [span((-0.1, 1.6, 0), (-2.2, 5.0, -0.7), 0.6), span((-1.8, 4.4, -0.6), (-2.0, 7.0, -0.4), 0.36), span((0.0, 3.8, 0), (1.9, 6.8, 0.8), 0.55), span((0.2, -1.2, 0), (1.5, 1.2, -0.9), 0.45)]
+    v += [rot(at(cut(0.9, 1.6, 1.5, 70 + k, top=0.3), 0, -7.9, -0.9), "y", 90 * k + 20) for k in range(4)]
+    return [("self", merge(*v))]
+
+
+@remake("egg_sac", (3, 3, 3), smooth=14)
+def egg_sac():
+    body = lathe_at([(-1.7, 0.7), (-1.0, 1.3), (0.1, 1.5), (1.1, 1.1), (1.75, 0.35)], 8)
+    wraps = merge(*[rot(at(box(0.3, 2.9, 0.34), 0, -0.1, -1.36), "y", a) for a in (20, 140, 262)], box(2.4, 0.4, 2.4, 0, -1.6, 0, r=0.18), at(cut(1.1, 0.8, 1.0, 80), 1.1, -1.4, -0.8))
+    return [("self", body), ("pale", wraps, "wraps")]
+
+
+@remake("cocoon", (6.5, 3, 3), smooth=14)
+def cocoon():
+    body = lathe_at([(-3.25, 0.2), (-2.4, 1.1), (-0.4, 1.5), (1.4, 1.35), (2.5, 0.8), (3.25, 0.15)], 7)
+    bands = merge(*[rot(at(lathe_at([(-0.2, r), (0.2, r)], 7), 0, y, 0), "z", t) for (y, r, t) in ((-1.6, 1.38, 8), (0.1, 1.6, -7), (1.6, 1.36, 9))])
+    return [("self", xup(body)), ("pale", xup(bands), "bands")]
+
+
+@remake("tent_hide", (5, 1, 9), smooth=14)
+def tent_hide():
+    v = merge(box(5, 0.36, 9.2), *[box(1.9, 0.3, 2.6, x, 0.28, z) for (x, z) in ((-1.1, -2.4), (1.0, 1.0), (-0.9, 3.0))])
+    poles = merge(*[box(5.6, 0.5, 0.5, 0, -0.3, z) for z in (-4.0, 0, 4.0)])
+    return [("self", v), ("wood", poles, "poles"), ("dark", merge(*[box(0.3, 0.44, 9.3, x, 0.1, 0) for x in (-2.3, 2.3)]), "seams")]
+
+
+@remake("log_wall", (13, 24, 2.4), smooth=14)
+def log_wall():
+    logs = [lathe_at([(-12, 1.3), (10.4 + 0.5 * (k % 2), 1.3), (12.2 + 0.5 * (k % 2), 0.15)], 7, -5.2 + 2.6 * k, 0, 0) for k in range(5)]
+    bars = [box(14.6, 1.7, 1.2, 0, y, -1.4, r=0.24) for y in (-6, 6)]
+    return [("self", merge(*logs, *bars)), ("rope", merge(*[box(0.8, 2.1, 1.7, x, y, -1.4) for x in (-5.2, 0, 5.2) for y in (-6, 6)]), "lashing")]
+
+
+@remake("palisade_log", (40, 4.6, 4.6), smooth=14)
+def palisade_log():
+    return [("self", xup(merge(lathe_at([(-20, 2.6), (-18.6, 2.35), (16.6, 2.25), (20, 0.2)], 8), at(box(0.7, 2.6, 0.7), 2.1, -4, 0.6), at(box(0.6, 1.9, 0.6), -1.6, 3, -1.6)))), ("rope", xup(merge(*[lathe_at([(y, 2.55), (y + 0.7, 2.55)], 8) for y in (5.0, 6.4)])), "lashing")]
+
+
+@remake("mirror_frame", (11.4, 20, 0.6), smooth=14)
+def mirror_frame():
+    W, H = 11.4, 20.0
+    v = merge(frame(W + 0.6, H + 0.6, 1.4, 1.2), *[box(2.2, 2.2, 1.6, sx * (W / 2 - 0.3), sy * (H / 2 - 0.3), 0, r=0.3) for sx in (-1, 1) for sy in (-1, 1)], at(rot(box(3.0, 3.0, 1.4, r=0.3), "z", 45), 0, H / 2 + 0.6, 0))
+    return [("self", v)]
+
+
+@remake("coral_branch", (1.4, 6, 1.4), smooth=12)
+def coral_branch():
+    v = merge(span((0, -3, 0), (0.1, 0.2, 0), 0.9), span((0.1, 0.0, 0), (-0.1, 2.8, 0.1), 0.62), span((0, -1.0, 0), (1.1, 0.6, 0.2), 0.5), span((1.05, 0.4, 0.2), (1.15, 2.2, 0.3), 0.42), span((0, 0.4, 0), (-1.0, 1.5, -0.2), 0.46), span((-0.95, 1.3, -0.2), (-0.95, 2.6, -0.2), 0.38), box(1.7, 0.6, 1.7, 0, -2.8, 0, r=0.24))
+    return [("self", v), ("pale", merge(*[at(box(0.8, 0.7, 0.8, r=0.24), x, y, z) for (x, y, z) in ((-0.1, 2.9, 0.1), (1.15, 2.3, 0.3), (-0.95, 2.7, -0.2))]), "tips")]
+
+
+@remake("root_column", (6, 40, 5), smooth=12)
+def root_column():
+    v = []
+    for (dx, dz, w, ph) in ((0.0, 0.4, 3.6, 0.0), (1.9, -0.9, 2.0, 1.5), (-1.9, -0.7, 1.8, 3.1)):
+        pts = [(dx + 0.8 * math.sin(i * 1.1 + ph), -20 + i * 8, dz + 0.4 * math.cos(i * 0.9 + ph)) for i in range(6)]
+        v += [span(a, (b[0], b[1] + 0.6, b[2]), w * (1.05 - 0.05 * i), w * 0.86) for i, (a, b) in enumerate(zip(pts, pts[1:]))]
+    return [("self", merge(*v, *[at(cut(3.4, 3.4, 3.0, 90 + k, top=0.3), x, -18.6, -1.4) for k, x in enumerate((-2.6, 2.4))]))]
 
 
 # ══ the rest, cut the same way ══════════════════════════════════════════════════════

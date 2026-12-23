@@ -771,3 +771,65 @@ def stall_canopy():
             (a if i % 2 == 0 else b).append(slab_xy([(x0, 0.25), (x0, -0.6), (x0 + cw / 2, -1.05), (x0 + cw, -0.6), (x0 + cw, 0.25)], 0.16, s * 3.3))
     poles = merge(*[box(0.42, 8.6, 0.42, sx * 5.7, -4.2, sz * 2.7) for sx in (-1, 1) for sz in (-1, 1)], box(12.6, 0.3, 0.3, 0, 1.6, 0))
     return [("self", merge(*a)), ("white", merge(*b), "stripes"), ("wood", poles, "poles")]
+
+
+# ══ the yard, the site, the station, the old lamps ══════════════════════════════════
+@remake("crane_mast", (3, 90, 3), smooth=14)
+def crane_mast():
+    h, c = 90, 1.35
+    v = [box(0.6, h, 0.6, sx * c, 0, sz * c) for sx in (-1, 1) for sz in (-1, 1)]
+    n = 14
+    for i in range(n):
+        y0, y1 = -h / 2 + h * i / n, -h / 2 + h * (i + 1) / n
+        d = 1 if i % 2 == 0 else -1
+        v += [span((-c * d, y0, z), (c * d, y1, z), 0.32) for z in (-c, c)] + [span((x, y0, c * d), (x, y1, -c * d), 0.32) for x in (-c, c)]
+    return [("self", merge(*v)), ("concrete", box(5.4, 3.0, 5.4, 0, -h / 2 + 1.4, 0, r=0.4), "foot")]
+
+
+@remake("crane_jib", (70, 3, 3), smooth=14)
+def crane_jib():
+    L = 70
+    v = [box(L, 0.55, 0.55, 0, -1.3, z) for z in (-1.3, 1.3)] + [box(L * 0.94, 0.55, 0.55, 0, 1.3, 0)]
+    n = 12
+    for i in range(n):
+        x0, x1 = -L / 2 + L * i / n, -L / 2 + L * (i + 1) / n
+        for s in (-1, 1):
+            v.append(span((x0, -1.3, s * 1.3), ((x0 + x1) / 2, 1.3, 0), 0.3))
+            v.append(span(((x0 + x1) / 2, 1.3, 0), (x1, -1.3, s * 1.3), 0.3))
+    v += [box(0.5, 9.0, 0.5, -26, 5.2, 0), span((-26, 9.4, 0), (10, 1.4, 0), 0.24), span((-26, 9.4, 0), (-34, 1.4, 0), 0.24)]
+    cab = merge(box(3.4, 3.4, 3.0, -26.4, -3.6, 2.4, r=0.24))
+    hook = merge(box(2.6, 1.0, 3.0, 14, -2.0, 0, r=0.2), box(0.2, 21, 0.2, 14, -13, 0), box(1.6, 1.8, 1.2, 14, -24.2, 0, r=0.24), box(0.5, 1.6, 0.5, 14.3, -25.8, 0), box(1.3, 0.5, 0.5, 13.8, -26.5, 0))
+    return [("self", merge(*v)), ("concrete", merge(*[box(2.4, 4.2, 3.2, -33.6 + 2.7 * k, -3.4, 0, r=0.24) for k in range(2)]), "weights"),
+            ("white", cab, "cab"), ("glass", box(3.6, 1.6, 2.4, -26.3, -3.1, 2.3), "glass"), ("iron", hook, "hook")]
+
+
+@remake("subway_entrance", (16, 8, 10), smooth=14)
+def subway_entrance():
+    v = [box(0.8, 7.8, 0.8, sx * 7.5, -0.1, sz * 4.5, r=0.16) for sx in (-1, 1) for sz in (-1, 1)]
+    v += [box(17.6, 0.9, 11.4, 0, 3.7, 0, r=0.25), box(1.2, 3.2, 9.8, -7.5, -2.4, 0, r=0.24), box(1.2, 3.2, 9.8, 7.5, -2.4, 0, r=0.24), box(16, 3.2, 1.2, 0, -2.4, 4.5, r=0.24)]
+    glass = merge(box(14.2, 4.0, 0.3, 0, 1.2, 4.5), *[box(0.3, 4.0, 8.2, s * 7.5, 1.2, 0) for s in (-1, 1)])
+    bars = [box(0.3, 4.2, 0.6, x, 1.2, 4.5) for x in (-3.6, 0, 3.6)] + [box(0.6, 4.2, 0.3, s * 7.5, 1.2, 0) for s in (-1, 1)]
+    steps = merge(*[box(12.6, 0.5, 1.3, 0, -3.7 + 0.42 * (5 - k), -4.0 + 1.3 * k) for k in range(6)])
+    rails = merge(*[box(0.3, 0.3, 8.6, x, -0.5, 0) for x in (-6.5, 0, 6.5)], *[box(0.3, 1.6, 0.3, x, -1.2, z) for x in (-6.5, 0, 6.5) for z in (-3.6, 3.6)])
+    return [("self", merge(*v, *bars)), ("glass", glass, "glass"), ("black", box(12.8, 5.4, 1.0, 0, -0.8, 3.6), "pit"), ("concrete", steps, "steps"), ("chrome", rails, "rails"),
+            ("green", merge(box(17.8, 0.7, 0.4, 0, 3.7, -5.7), box(2.2, 2.2, 0.5, -6.6, 5.4, -5.2, r=0.2)), "band")]
+
+
+@remake("fountain", (2, 22, 22), smooth=14)
+def fountain():
+    n = 12
+    rim = lathe_at([(-1.0, 11.3), (0.6, 11.3), (0.6, 11.9), (1.35, 11.9), (1.35, 10.2), (-0.5, 10.0), (-0.5, 0.0)], n)
+    blocks = merge(*[rot(at(box(1.8, 2.7, 1.0, r=0.2), 0, 0.1, -11.4), "y", 360 / n * (k + 0.5)) for k in range(n)])
+    col = merge(lathe_at([(-0.6, 2.6), (0.6, 2.2), (0.8, 1.3), (2.8, 1.0), (3.1, 4.4), (3.9, 4.8), (3.9, 4.0), (3.5, 3.6), (3.5, 0.9), (5.6, 0.7), (5.9, 2.4), (6.6, 2.7), (6.6, 2.0), (6.2, 0.6), (8.2, 0.4)], 8), at(rot(box(1.3, 1.3, 1.3, r=0.2), "y", 45), 0, 8.8, 0))
+    return [("self", xup(merge(rim, blocks, col)))]
+
+
+@remake("lamp_post", (17, 0.9, 0.9), smooth=14)
+def lamp_post():
+    return [("self", xup(merge(box(1.9, 1.4, 1.9, 0, -7.8, 0, r=0.24), box(1.3, 1.2, 1.3, 0, -6.5, 0, r=0.22), box(0.7, 14.0, 0.7, 0, 0.6, 0, r=0.16), box(1.1, 0.5, 1.1, 0, 2.6, 0), box(1.1, 0.6, 1.1, 0, 7.8, 0, r=0.2))))]
+
+
+@remake("scaffold_pole", (1, 50, 1), smooth=14)
+def scaffold_pole():
+    v = [box(0.6, 50, 0.6), box(1.8, 0.4, 1.8, 0, -24.8, 0)] + [box(1.0, 0.8, 1.0, 0, y, 0) for y in (-15, -5, 5, 15, 24)]
+    return [("self", merge(*v))]
