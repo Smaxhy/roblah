@@ -518,7 +518,7 @@ local signal = { Connect = function()
 end }
 local emitted = 0
 -- (@lune/roblox has real classes and properties but no events and no Emit: a thin proxy answers those)
-local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true }
+local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, InputBegan = true, InputChanged = true, InputEnded = true, SelectionGained = true, SelectionLost = true, MouseButton1Down = true, MouseButton1Up = true, ChildAdded = true, ChildRemoved = true, Destroying = true, Heartbeat = true }
 -- what the server says to clients, and the handler it listens with (the live server test)
 local serverLog = { all = {}, one = {}, onServer = nil, died = {} }
 REMOTE = {
