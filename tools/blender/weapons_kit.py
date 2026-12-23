@@ -1126,27 +1126,16 @@ def look(ids, ref_dir, out, px=900, angles=((0, 0), (-35, 25))):
     print("wrote", out)
 
 
-def used_tiers():
-    """the (family, tier) pairs the game has a weapon for (Hunter/Weapons, WeaponsMore)"""
-    import re
-
-    H = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "shared", "Hunter")
-    tier = (1, 2, 3, 4, 4, 5)
-    out = set()
-    for f in ("Weapons.luau", "WeaponsMore.luau"):
-        for ln in open(os.path.join(H, f)):
-            for m in re.finditer(r'family\s*=\s*"(\w+)"\s*,\s*grade\s*=\s*(\d)', ln):
-                if "kit = " not in ln:
-                    out.add((m.group(1), tier[int(m.group(2)) - 1]))
-    return out
-
-
 def everything():
     """every design the game uses: the named weapons, then each family's tiers"""
     import wk_families as F
 
     out = dict(NAMED)
-    for fam, t in sorted(used_tiers()):
+    own = every()
+    out.update(own)
+    tier = (1, 2, 3, 4, 4, 5)
+    # (a family's own body only where a weapon hasn't its own yet)
+    for fam, t in sorted({(x["family"], tier[x["grade"] - 1]) for x in weapon_list() if not x.get("kit") and x["id"] not in own}):
         if fam in F.FAMILY:
             fn = F.FAMILY[fam]
 
@@ -1183,6 +1172,97 @@ def tiers(fams, out, px=300):
     print("wrote", out)
 
 
+def weapon_list():
+    """every weapon in the game (tools/blender/wk_list.luau, run here when lune is on the PATH)"""
+    import json
+    import shutil
+    import subprocess
+
+    f = os.path.join(OUT, "weapon_list.json")
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    if shutil.which("lune"):
+        subprocess.run(["lune", "run", "tools/blender/wk_list.luau", os.path.relpath(f, root)], cwd=root, check=True)
+    return json.load(open(f))
+
+
+def every():
+    """each weapon's own maker (wk_each_*.py)"""
+    import importlib
+
+    import wk_each
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    for k in "sabcdef":
+        if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
+            importlib.import_module("wk_each_%s" % k)
+    return wk_each.EACH
+
+
+def clip_head(d, y0):
+    """a design's right hand from y0 up (to frame it)"""
+    q = Design(d.id, d.hold, d.both)
+    q.info, q.colours, q.mats = d.info, d.colours, d.mats
+    for (lb, g_, pv), g in d.groups.items():
+        fs = [(f, t) for f, t in zip(g.f, g.t) if lb == "R" and max(g.v[i][1] for i in f) > y0]
+        used = sorted({i for f, _ in fs for i in f})
+        at = {i: k for k, i in enumerate(used)}
+        if fs:
+            q.groups[(lb, g_, pv)] = Geo([[g.v[i][0], max(y0, g.v[i][1]), g.v[i][2]] for i in used], [[at[i] for i in f] for f, _ in fs], [t for _, t in fs])
+    return q
+
+
+def each(which, out, px=330, cols=6):
+    """a sheet of weapons as themselves, in their own colours: a grade's letter, or ids"""
+    from wk_quick import auto, fit, paint, view
+    from wk_render import sheet as contact
+
+    E = every()
+    L = weapon_list()
+    if len(which) == 1 and which[0] in list("edcbas"):
+        g = "edcbas".index(which[0]) + 1
+        rows = [x for x in L if x["grade"] == g and not x.get("kit")]
+    else:
+        by = {x["id"]: x for x in L}
+        rows = [by[i] for i in which]
+    tiles = []
+    for x in rows:
+        if x["id"] not in E:
+            continue
+        try:
+            d = E[x["id"]]().finish()
+        except Exception as e:
+            import traceback
+
+            traceback.print_exc(limit=-3)
+            print("!!", x["id"], e)
+            continue
+        c = dict(zip(("blade", "grip", "trim", "glow"), x["c"]))
+        for k, v in list(d.colours.items()):
+            if isinstance(v, str):
+                b = c[v.rstrip("+-")]
+                d.colours[k] = tuple(q * 0.5 for q in b) if v[-1] == "-" else tuple(q + (255 - q) * 0.45 for q in b) if v[-1] == "+" else b
+        vw = d.info.get("view")
+        M = VIEWS["front"] if vw == "front" else np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float) if vw in ("face", "faceup") else np.array([[0, 0.94, -0.34], [0, 0.34, 0.94], [1, 0, 0]], float) if vw == "bow" else np.array([[0, 0.8, -0.6], [0, 0.6, 0.8], [1, 0, 0]], float)
+        if d.hold == "hang":
+            M = M @ np.diag([1.0, -1.0, 1.0])
+            M[:, 0] *= -1
+        sh = shapes_of(d, M)
+        ys = [p[1] for (lb, _, _), g in d.groups.items() if lb == "R" for p in g.v]
+        if d.hold in ("pole", "maul") and max(ys) - min(ys) > 3.6:
+            # (a pole's head, close; its whole length small in the corner)
+            R = view(-22, 10)
+            near = [(v, f, t, c_, m) for v, f, t, c_, m in shapes_of(clip_head(d, max(ys) - 2.5), M)]
+            lo, hi = fit(near, R)
+            sc = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.06
+            im = paint(sh, px, px, sc, R.T @ ((lo + hi) / 2), R)
+            im.paste(auto(sh, px * 3 // 10, px * 3 // 10, -22, 10), (px - px * 3 // 10, px - px * 3 // 10))
+        else:
+            im = auto(sh, px, px, -22, 10)
+        tiles.append((im, "%s (%s) %d" % (x["name"][:30], x["family"], d.tris())))
+    contact(tiles, cols, px, px, out)
+    print("wrote", out, len(tiles))
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "look":
@@ -1194,3 +1274,5 @@ if __name__ == "__main__":
         wk_pack.main(everything())
     elif a and a[0] == "tiers":
         tiers(a[1:], os.environ.get("WK_OUT", os.path.join(OUT, "wk_tiers.png")), int(os.environ.get("WK_PX", "300")))
+    elif a and a[0] == "each":
+        each(a[1:], os.environ.get("WK_OUT", os.path.join(OUT, "wk_each.png")), int(os.environ.get("WK_PX", "330")), int(os.environ.get("WK_COLS", "6")))

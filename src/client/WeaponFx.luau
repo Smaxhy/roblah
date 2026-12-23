@@ -354,10 +354,12 @@ local function attachmentPos(a: Attachment): Vector3
 end
 -- the tip of the weapon (TrailTop), the base (TrailBottom), and where it glows (its aura)
 local function weaponPoints(model: Instance): (Vector3?, Vector3?, Vector3?)
-	local tip, base, focus
+	local tip, base, focus, mark
 	for _, d in model:GetDescendants() do
 		if d:IsA("Attachment") then
-			if d.Name == "TrailTop" and not tip then
+			if (d.Name == "Muzzle" or d.Name == "Focus") and not mark then
+				mark = attachmentPos(d) -- (Hunter/WeaponKit: the arrow's point, or the caster's light)
+			elseif d.Name == "TrailTop" and not tip then
 				tip = attachmentPos(d)
 			elseif d.Name == "TrailBottom" and not base then
 				base = attachmentPos(d)
@@ -369,7 +371,7 @@ local function weaponPoints(model: Instance): (Vector3?, Vector3?, Vector3?)
 			end
 		end
 	end
-	return tip, base, focus or tip
+	return tip, base, mark or focus or tip
 end
 
 -- the weapon's own Trail, tuned for a swing once: a tapered, brighter ribbon (with the
