@@ -601,6 +601,21 @@ end
 function Methods.ClearAllChildren(p)
 	realOf[p]:ClearAllChildren()
 end
+-- (a model's box, on the world's axes: enough for staging and effects)
+function Methods.GetBoundingBox(p)
+	local lo, hi = nil, nil
+	local real = unwrap(p)
+	for _, d in real:GetDescendants() do
+		if d:IsA("BasePart") then
+			local a = d.CFrame.Position - d.Size / 2
+			local b = d.CFrame.Position + d.Size / 2
+			lo = if lo then roblox.Vector3.new(math.min(lo.X, a.X), math.min(lo.Y, a.Y), math.min(lo.Z, a.Z)) else a
+			hi = if hi then roblox.Vector3.new(math.max(hi.X, b.X), math.max(hi.Y, b.Y), math.max(hi.Z, b.Z)) else b
+		end
+	end
+	lo, hi = lo or roblox.Vector3.new(0, 0, 0), hi or roblox.Vector3.new(0, 0, 0)
+	return roblox.CFrame.new((lo + hi) / 2), hi - lo
+end
 function Methods.FillBlock(_, cf, size, material)
 	assert(luneTypeof(cf) == "CFrame" and luneTypeof(size) == "Vector3" and luneTypeof(material) == "EnumItem", "bad FillBlock args")
 end
