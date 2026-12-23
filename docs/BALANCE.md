@@ -42,7 +42,7 @@ One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there
 | Trash at an even rank | 3 to 6 blows | 3.4 to 5.2 (a Healer's hand up to 7.4) |
 | An elite | 12 to 20 blows | 11.8 to 18.3 |
 | A boss of your rank, alone | 2.5 to 5 minutes | 2.1 to 5.0 minutes, won 90% of the time |
-| One rank over, alone, typical | a struggle | won 0%; by someone who reads almost every mark 90%; with the best gear 76% |
+| One rank over, alone, typical | a struggle | won 0%; by someone who reads almost every mark 12%; with the best gear 76% |
 | Two ranks over | usually lost | won 0% |
 | A perfect build against a boss of its rank | still a fight | at least 61 seconds |
 
