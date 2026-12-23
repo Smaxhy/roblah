@@ -429,7 +429,7 @@ local function animate(r: any, dt: number, t: number)
 		-- (drawn back over its own time, further and trembling as it is about to come)
 		local k = math.clamp((t - r.chargeT) / math.max(0.15, (r.model:GetAttribute("BlowTime") or 0.45) * 0.82), 0, 1)
 		a = 0.42 * k
-		wind = ease(k) * (1 + 0.12 * k * k) + (if k >= 1 then math.sin(t * 46) * 0.025 else 0)
+		wind = ease(k) * (1 + 0.03 * k * k) + (if k >= 1 then math.sin(t * 46) * 0.025 else 0)
 	elseif t - (r.looseT or -99) < aDur * 0.56 then
 		a = 0.45 + (t - r.looseT) / aDur
 		wind, strike = blow(math.min(a, 0.999))
@@ -736,6 +736,11 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "ArmR", rx(0.45 * wind) * pos(0, 0, wind * 0.35 * s))
 			layer(pose, "Torso", ry(wind * 0.25))
 			layer(pose, "Head", rx(-strike * 0.15))
+			if not j.ArmR then
+				-- (it spits: the whole body rears back and throws itself forward behind it)
+				layer(pose, "Body", pos(0, (wind * 0.12 - strike * 0.06) * s, (wind * 0.22 - strike * 0.36) * s) * rx(wind * 0.26 - strike * 0.3))
+				layer(pose, "Head", rx(wind * 0.35 - strike * 0.4))
+			end
 		elseif st == "cast" then
 			layer(pose, "ArmR", rx(wind * 1.4 + strike * 1.6))
 			layer(pose, "ArmL", rx(wind * 1.4 + strike * 1.6))
@@ -748,7 +753,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			layer(pose, "ArmR", rx(wind * 0.4))
 			layer(pose, "ArmL", rx(wind * 0.4))
-			layer(pose, "Body", rx(-strike * 0.1))
+			layer(pose, "Body", pos(0, 0, (wind * 0.18 - strike * 0.42) * s) * rx(wind * 0.14 - strike * 0.24))
 		elseif st == "whip" then
 			for k = 1, 10 do
 				layer(pose, "Tent" .. k, rx(wind * 0.7 - strike * 1.1))

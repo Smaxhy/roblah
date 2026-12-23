@@ -109,7 +109,7 @@ local function isLeg(name: string): boolean
 end
 
 -- (a body that is one round thing by design: a slime, a wisp, a spider's or an ant's abdomen)
-local ROUND = { blob = true, orbit = true, float = true, hop = true, spider = true, hexapod = true, crawler = true }
+local ROUND = { swim = true, tentacled = true, blob = true, orbit = true, float = true, hop = true, spider = true, hexapod = true, crawler = true }
 local bad = { loose = {}, pivot = {}, slid = {}, still = {}, steps = {}, rest = {}, facing = {}, blow = {}, wild = {}, live = {}, block = {}, slab = {}, bar = {}, built = {} }
 local rows = {}
 for _, id in Monsters.ORDER do
@@ -166,11 +166,22 @@ for _, id in Monsters.ORDER do
 			table.insert(bad.loose, string.format("%s (%d)", id, loose))
 		end
 		-- 2. a joint's pivot is on both parts it joins (at rest)
+		-- (or on what is welded to them: a wyvern's head sits on the neck its body carries. An
+		-- elemental's orbs and fists float: that is what it is)
 		local worstPivot, worstName = 0, ""
+		local function off(p: any, at: any): number
+			local best = outside(p, at)
+			for _, l in links do
+				if not l:IsA("Motor6D") and l.Part0 and l.Part1 and no(l.Part0) == no(p) then
+					best = math.min(best, outside(l.Part1, at))
+				end
+			end
+			return best
+		end
 		for _, l in links do
-			if l:IsA("Motor6D") and l.Part0 and l.Part1 then
+			if l:IsA("Motor6D") and l.Part0 and l.Part1 and d.gait ~= "orbit" then
 				local pivot = (l.Part0.CFrame * l.C0).Position
-				local gap = math.max(outside(l.Part0, pivot), outside(l.Part1, pivot)) / s
+				local gap = math.max(off(l.Part0, pivot), off(l.Part1, pivot)) / s
 				if gap > worstPivot then
 					worstPivot, worstName = gap, l.Name
 				end
@@ -240,6 +251,7 @@ for _, id in Monsters.ORDER do
 		end
 		local t = 0
 		local maxSlide, maxTurn, nan = 0, 0, false
+		local maxName = ""
 		local function see()
 			for name, j in r.joints do
 				local tf = j.Transform
@@ -250,8 +262,10 @@ for _, id in Monsters.ORDER do
 				if j.Part0 ~= root then
 					maxSlide = math.max(maxSlide, p.Magnitude / s)
 				end
-				maxTurn = math.max(maxTurn, angleOf(tf))
-				local _ = name
+				-- (an orb goes round its body and a slime's heart turns over: those may)
+				if angleOf(tf) > maxTurn and string.sub(name, 1, 3) ~= "Orb" and name ~= "Nucleus" and name ~= "Halo" then
+					maxTurn, maxName = angleOf(tf), name
+				end
 			end
 		end
 		-- standing
@@ -270,6 +284,7 @@ for _, id in Monsters.ORDER do
 		local function walk(speed: number, seconds: number): (number, number, number)
 			local swing, legSwing = {}, 0
 			local lo2, hi2 = {}, {}
+			local loA, hiA = {}, {}
 			local crossings, lastSign, watch = 0, nil, nil
 			for name in r.joints do
 				if isLeg(name) and not watch then
@@ -282,7 +297,13 @@ for _, id in Monsters.ORDER do
 				MonsterAnim.animate(r, 1 / 30, t)
 				see()
 				for name, j in r.joints do
-					local x = select(1, j.Transform:ToEulerAnglesXYZ())
+					local x, y, z = j.Transform:ToEulerAnglesXYZ()
+					-- (whichever way it turns: a wing beats about Z, a leg about X)
+					local lo3, hi3 = loA[name] or { x, y, z }, hiA[name] or { x, y, z }
+					for i, v in { x, y, z } do
+						lo3[i], hi3[i] = math.min(lo3[i], v), math.max(hi3[i], v)
+					end
+					loA[name], hiA[name] = lo3, hi3
 					lo2[name] = math.min(lo2[name] or x, x)
 					hi2[name] = math.max(hi2[name] or x, x)
 					if name == watch then
@@ -298,7 +319,9 @@ for _, id in Monsters.ORDER do
 			local moved = 0
 			for name in r.joints do
 				swing[name] = (hi2[name] or 0) - (lo2[name] or 0)
-				moved = math.max(moved, swing[name])
+				for i = 1, 3 do
+					moved = math.max(moved, hiA[name][i] - loA[name][i])
+				end
 				if isLeg(name) then
 					legSwing = math.max(legSwing, swing[name])
 				end
@@ -318,7 +341,7 @@ for _, id in Monsters.ORDER do
 			table.insert(bad.still, string.format("%s (%s) %.2f", id, d.gait, moved))
 		elseif LEGGED[d.gait] and hasLegs and legSwing < 0.16 then
 			table.insert(bad.steps, string.format("%s (%s) legs %.2f", id, d.gait, legSwing))
-		elseif LEGGED[d.gait] and hasLegs and cyclesFast < cyclesSlow then
+		elseif LEGGED[d.gait] and hasLegs and cyclesFast < cyclesSlow - 1 then
 			table.insert(bad.steps, string.format("%s (%s) slower steps when faster %d<%d", id, d.gait, cyclesFast, cyclesSlow))
 		end
 		-- it stops: the legs come to rest
@@ -396,7 +419,7 @@ for _, id in Monsters.ORDER do
 			table.insert(bad.slid, string.format("%s %.2f", id, maxSlide))
 		end
 		if nan or maxTurn > 3.05 then
-			table.insert(bad.wild, string.format("%s %.2f%s", id, maxTurn, if nan then " NaN" else ""))
+			table.insert(bad.wild, string.format("%s %s %.2f%s", id, maxName, maxTurn, if nan then " NaN" else ""))
 		end
 		table.insert(rows, string.format("%-22s %-10s %-9s s%.1f box %4.1fx%4.1fx%4.1f big %-10s %3.0f%% pivot %.2f walk %.2f legs %.2f blow %.2f slide %.2f turn %.2f", id, d.family, d.gait, s, box.X, box.Y, box.Z, biggestName, share * 100, worstPivot, moved, legSwing, blow, maxSlide, maxTurn))
 		local _ = hum

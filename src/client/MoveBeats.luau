@@ -64,6 +64,7 @@ function MoveBeats.ready(): boolean
 	return s ~= nil and s.has ~= nil and s.has("hitstar") and s.has("puff")
 end
 
+local lit: (number) -> number
 local LEVEL = {
 	{ force = 0.7, body = 0.55 }, { force = 1, body = 0.7 }, { force = 1.4, body = 0.85, ring = true, floor = 0.6 },
 	{ force = 1.8, body = 1, ring = true, floor = 0.85 }, { force = 2.3, body = 1.15, ring = true, floor = 1, lines = true, second = true },
@@ -83,10 +84,15 @@ function MoveBeats.level(M: any): any
 	M.level = L
 	return L
 end
+-- (how far past white a picture is lit: enough to glow, not so far that its colour burns out. The
+-- white belongs to the first two frames of a hit, which client/BlowFx draws)
+function lit(x: number): number
+	return F().bright(1 + (x - 1) * 0.5)
+end
 -- the colours: hot (near white), core, edge (deep) and, awakened, the second one behind
 local function tones(M: any): (Color3, Color3, Color3)
 	local core = M.pal.core
-	return WHITE:Lerp(M.pal.glow, 0.45), core, core:Lerp(M.pal.dark, 0.55)
+	return WHITE:Lerp(M.pal.glow, 0.68), core, core:Lerp(M.pal.dark, 0.55)
 end
 
 -- ── drawn in ──
@@ -97,8 +103,8 @@ function MoveBeats.gather(M: any, at: Vector3, t: number): boolean
 	end
 	local hot, core = tones(M)
 	local R = 1.6 * M.s
-	s.emit("speedlines", { at = at, life = t, size = { { 0, R * 4.2 }, { 1, R * 1.1 } }, alpha = { { 0, 0 }, { 0.5, 0.75 }, { 1, 0.95 } }, color = core, color1 = hot, bright = F().bright(1.7), rot = math.random() * 360, spin = 90 })
-	s.emit("glow", { at = at, life = t, size = { { 0, R * 2.6 }, { 1, R * 0.5 } }, alpha = { { 0, 0.2 }, { 1, 0.9 } }, color = core, bright = F().bright(1.8) })
+	s.emit("speedlines", { at = at, life = t, size = { { 0, R * 4.2 }, { 1, R * 1.1 } }, alpha = { { 0, 0 }, { 0.5, 0.75 }, { 1, 0.95 } }, color = core, color1 = hot, bright = lit(1.7), rot = math.random() * 360, spin = 90 })
+	s.emit("glow", { at = at, life = t, size = { { 0, R * 2.6 }, { 1, R * 0.5 } }, alpha = { { 0, 0.2 }, { 1, 0.9 } }, color = core, bright = lit(1.8) })
 	return true
 end
 
@@ -115,7 +121,7 @@ function BODY.fire(M, s, at, R)
 		local out = around(i, c, 0.8)
 		local h = R * (0.75 + math.random() * 0.55)
 		s.emit("tongue", { at = at + out * R * 0.32 + UP * h * 0.32, vel = out * R * 0.9 + UP * R * 1.1, drag = 3.4, delay = math.random() * 0.05, life = 0.34 + math.random() * 0.26, size = { { 0, h * 0.3 }, { 0.3, h * 1.15 }, { 1, h * 0.75 } }, aspect = 0.78, alpha = { { 0, 1 }, { 0.6, 0.95 }, { 1, 0 } },
-			color = if i % 3 == 0 then hot else WHITE:Lerp(core, 0.62), color1 = edge, bright = F().bright(2), rot = (math.random() - 0.5) * 34 })
+			color = if i % 3 == 0 then hot else WHITE:Lerp(core, 0.62), color1 = edge, bright = lit(2), rot = (math.random() - 0.5) * 34 })
 	end
 	s.burst("puff", at + UP * R * 0.4, n(M, 2 + floor(M.tier / 2)), { dir = UP, spread = 0.8, speed = { R * 1.2, R * 2.2 }, drag = 2.6, delay = 0.12, size = { { 0, R * 0.4 }, { 0.4, R * 0.9 }, { 1, R * 1.15 } }, sizeRange = { 0.7, 1.1 }, lifeRange = { 0.5, 0.95 }, alpha = { { 0, 0 }, { 0.2, 0.62 }, { 1, 0 } },
 		color = edge:Lerp(Color3.fromRGB(70, 58, 54), 0.45), color1 = Color3.fromRGB(54, 48, 50), rot = "random", spin = { -50, 50 }, dark = true })
@@ -126,7 +132,7 @@ local function shardy(M, s, at, R)
 	for i = 1, c do
 		local out = (around(i, c, 0.9) + UP * (0.25 + math.random() * 0.9)).Unit
 		local h = R * (0.55 + math.random() * 0.6)
-		s.emit("shard", { at = at + out * R * 0.2, vel = out * R * (2.6 + math.random() * 2.4), drag = 5, accel = V(0, -7, 0), align = true, life = 0.32 + math.random() * 0.3, size = { { 0, h * 0.5 }, { 0.2, h * 1.1 }, { 1, h * 0.45 } }, aspect = 0.4, alpha = { { 0, 1 }, { 0.7, 0.95 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.55), color1 = core, bright = F().bright(1.5) })
+		s.emit("shard", { at = at + out * R * 0.2, vel = out * R * (2.6 + math.random() * 2.4), drag = 5, accel = V(0, -7, 0), align = true, life = 0.32 + math.random() * 0.3, size = { { 0, h * 0.5 }, { 0.2, h * 1.1 }, { 1, h * 0.45 } }, aspect = 0.4, alpha = { { 0, 1 }, { 0.7, 0.95 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.55), color1 = core, bright = lit(1.5) })
 	end
 	s.burst("puff", at, n(M, 3), { spread = 1, speed = { R * 1.2, R * 2 }, drag = 4, size = { { 0, R * 0.35 }, { 1, R * 0.95 } }, lifeRange = { 0.3, 0.6 }, alpha = { { 0, 0.5 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.3), rot = "random", spin = { -40, 40 } })
 	local _ = edge
@@ -140,24 +146,26 @@ function BODY.storm(M, s, at, R)
 				local out = (around(i, 4, 1) + UP * (math.random() * 0.9 - 0.15)).Unit
 				F().bolt(at, at + out * R * (0.9 + math.random() * 0.6), { color = if k == 0 then hot else core, width = 0.16 + M.tier * 0.02, life = 0.16, jitter = 0.24 })
 			end
-			s.emit("arc", { at = at, life = 0.1, size = R * (1.8 + k * 0.5), alpha = { { 0, 1 }, { 1, 0.2 } }, color = hot, bright = F().bright(2.6), rot = math.random() * 360 })
+			s.emit("arc", { at = at, life = 0.1, size = R * (1.8 + k * 0.5), alpha = { { 0, 1 }, { 1, 0.2 } }, color = hot, bright = lit(2.6), rot = math.random() * 360 })
 		end)
 	end
-	s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.2 }, { 1, R * 2.4 } }, alpha = { { 0, 0.6 }, { 1, 0 } }, color = core, bright = F().bright(1.6) })
+	s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.2 }, { 1, R * 2.4 } }, alpha = { { 0, 0.6 }, { 1, 0 } }, color = core, bright = lit(1.6) })
 end
 function BODY.void(M, s, at, R)
 	local hot, core, edge = tones(M)
 	-- (light round nothing: a black heart, its rim the only bright thing)
-	s.emit("speedlines", { at = at, life = 0.26, size = { { 0, R * 3.4 }, { 1, R * 1.4 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = core, bright = F().bright(1.5), rot = math.random() * 360 })
-	s.emit("vortex", { at = at, life = 0.6, size = { { 0, R * 2.4 }, { 0.3, R * 2 }, { 1, R * 0.7 } }, alpha = { { 0, 0.9 }, { 0.6, 0.8 }, { 1, 0 } }, color = core, bright = F().bright(1.7), spin = 420 })
+	s.emit("speedlines", { at = at, life = 0.26, size = { { 0, R * 3.4 }, { 1, R * 1.4 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = core, bright = lit(1.5), rot = math.random() * 360 })
+	s.emit("vortex", { at = at, life = 0.6, size = { { 0, R * 2.4 }, { 0.3, R * 2 }, { 1, R * 0.7 } }, alpha = { { 0, 0.9 }, { 0.6, 0.8 }, { 1, 0 } }, color = core, bright = lit(1.7), spin = 420 })
 	s.emit("dot", { at = at, life = 0.55, size = { { 0, R * 0.8 }, { 0.3, R * 2.1 }, { 1, R * 0.2 } }, alpha = { { 0, 1 }, { 0.8, 1 }, { 1, 0 } }, color = Color3.fromRGB(8, 4, 14) })
-	s.emit("ring", { at = at, life = 0.5, delay = 0.03, size = { { 0, R * 0.7 }, { 0.3, R * 1.75 }, { 1, R * 0.4 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = hot, bright = F().bright(2.2), spin = -200 })
+	s.emit("ring", { at = at, life = 0.5, delay = 0.03, size = { { 0, R * 0.7 }, { 0.3, R * 1.75 }, { 1, R * 0.4 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = hot, bright = lit(2.2), spin = -200 })
 	local _ = edge
 end
 function BODY.light(M, s, at, R)
 	local hot, core = tones(M)
-	s.emit("star4", { at = at, life = 0.42, size = { { 0, R }, { 0.16, R * 3.4 }, { 1, R * 0.5 } }, aspect = 0.5, alpha = { { 0, 1 }, { 0.6, 0.95 }, { 1, 0 } }, color = hot, bright = F().bright(2.4) })
-	s.emit("rays", { at = at, delay = 0.04, life = 0.6, size = { { 0, R * 1.2 }, { 1, R * 3.6 } }, alpha = { { 0, 0.75 }, { 1, 0 } }, color = core, bright = F().bright(1.5), rot = math.random() * 360, spin = 26 })
+	-- (a star, not a wall: on a wide move it stays a star's size and the rays do the width)
+	local q = min(R, 3)
+	s.emit("star4", { at = at, life = 0.36, size = { { 0, q }, { 0.16, q * 3 }, { 1, R * 0.5 } }, aspect = 0.5, alpha = { { 0, 1 }, { 0.6, 0.95 }, { 1, 0 } }, color = hot, bright = lit(2.4) })
+	s.emit("rays", { at = at, delay = 0.04, life = 0.6, size = { { 0, R * 1.2 }, { 1, R * 3.6 } }, alpha = { { 0, 0.75 }, { 1, 0 } }, color = core, bright = lit(1.5), rot = math.random() * 360, spin = 26 })
 	for i = 1, n(M, 2 + floor(M.tier / 2)) do
 		local p = at + around(i, 5, 0.8) * R * 0.7
 		F().streak(p - UP * R * 0.4, p + UP * R * (1.6 + math.random()), hot, 0.22, 0.3)
@@ -165,9 +173,9 @@ function BODY.light(M, s, at, R)
 end
 local function wet(M, s, at, R)
 	local hot, core, edge = tones(M)
-	s.burst("drip", at, n(M, 8 + M.tier), { dir = UP, spread = 0.85, speed = { R * 2.4, R * 5 }, drag = 1.2, accel = V(0, -46, 0), align = true, aspect = 0.6, size = { { 0, R * 0.42 }, { 1, R * 0.2 } }, sizeRange = { 0.5, 1.2 }, lifeRange = { 0.35, 0.7 }, floor = M.floor + 0.1, alpha = { { 0, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.5), color1 = core, bright = F().bright(1.4) })
+	s.burst("drip", at, n(M, 8 + M.tier), { dir = UP, spread = 0.85, speed = { R * 2.4, R * 5 }, drag = 1.2, accel = V(0, -46, 0), align = true, aspect = 0.6, size = { { 0, R * 0.42 }, { 1, R * 0.2 } }, sizeRange = { 0.5, 1.2 }, lifeRange = { 0.35, 0.7 }, floor = M.floor + 0.1, alpha = { { 0, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.5), color1 = core, bright = lit(1.4) })
 	s.burst("puff", at, n(M, 3), { dir = UP, spread = 1, speed = { R, R * 1.8 }, drag = 3.4, size = { { 0, R * 0.5 }, { 0.4, R * 1.1 }, { 1, R * 1.3 } }, lifeRange = { 0.4, 0.8 }, alpha = { { 0, 0.7 }, { 0.5, 0.45 }, { 1, 0 } }, color = core:Lerp(edge, 0.3), color1 = edge, rot = "random", spin = { -40, 40 } })
-	s.emit("bubble", { at = at, life = 0.26, size = { { 0, R }, { 1, R * 2.3 } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = hot, bright = F().bright(1.3) })
+	s.emit("bubble", { at = at, life = 0.26, size = { { 0, R }, { 1, R * 2.3 } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = hot, bright = lit(1.3) })
 end
 BODY.water, BODY.poison = wet, wet
 function BODY.earth(M, s, at, R)
@@ -178,33 +186,33 @@ end
 function BODY.wind(M, s, at, R)
 	local hot, core = tones(M)
 	for i = 0, 1 do
-		s.plane("swirl", { at = at + UP * (0.2 + i * R * 0.35), normal = UP, faceCamera = true, delay = i * 0.05, life = 0.42, size = { { 0, R * 0.9 }, { 0.5, R * (2.4 + i * 0.5) }, { 1, R * (2.9 + i * 0.5) } }, alpha = { { 0, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then hot else core, bright = F().bright(1.6), rot = math.random() * 360, spin = 520 })
+		s.plane("swirl", { at = at + UP * (0.2 + i * R * 0.35), normal = UP, faceCamera = true, delay = i * 0.05, life = 0.42, size = { { 0, R * 0.9 }, { 0.5, R * (2.4 + i * 0.5) }, { 1, R * (2.9 + i * 0.5) } }, alpha = { { 0, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then hot else core, bright = lit(1.6), rot = math.random() * 360, spin = 520 })
 	end
-	s.burst("streak", at, n(M, 7), { spread = 1, speed = { R * 5, R * 9 }, drag = 6, align = true, aspect = 0.12, size = R * 0.9, lifeRange = { 0.2, 0.34 }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = hot, bright = F().bright(1.6) })
+	s.burst("streak", at, n(M, 7), { spread = 1, speed = { R * 5, R * 9 }, drag = 6, align = true, aspect = 0.12, size = R * 0.9, lifeRange = { 0.2, 0.34 }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = hot, bright = lit(1.6) })
 end
 function BODY.steel(M, s, at, R)
 	local hot, core = tones(M)
 	local a0 = math.random() * 180
 	for i = 1, min(4, 1 + floor(M.tier / 2)) do
-		s.emit("cut", { at = at, delay = (i - 1) * 0.05, life = 0.2, size = { { 0, R * 0.3 }, { 0.2, R * 0.72 }, { 1, R * 0.05 } }, aspect = 6, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.35), bright = F().bright(2.5), rot = a0 + i * 64 })
+		s.emit("cut", { at = at, delay = (i - 1) * 0.05, life = 0.2, size = { { 0, R * 0.3 }, { 0.2, R * 0.72 }, { 1, R * 0.05 } }, aspect = 6, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.35), bright = lit(2.5), rot = a0 + i * 64 })
 	end
 	F().sparkSpray(at, core, n(M, 6 + M.tier), { spread = 1, speed = 16 + R * 2, len = 0.8, floor = M.floor + 0.1 })
 end
 function BODY.life(M, s, at, R)
 	local hot, core, edge = tones(M)
-	s.burst("leaf", at, n(M, 7 + M.tier), { dir = UP, spread = 0.9, speed = { R * 1.4, R * 3.2 }, drag = 2.4, accel = V(0, -2, 0), size = R * 0.36, sizeRange = { 0.6, 1.3 }, lifeRange = { 0.5, 1 }, rot = "random", spin = { -320, 320 }, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.55), color1 = edge, bright = F().bright(1.3) })
-	s.emit("rays", { at = at, life = 0.5, size = { { 0, R }, { 1, R * 2.6 } }, alpha = { { 0, 0.5 }, { 1, 0 } }, color = hot, bright = F().bright(1.4), spin = 30 })
+	s.burst("leaf", at, n(M, 7 + M.tier), { dir = UP, spread = 0.9, speed = { R * 1.4, R * 3.2 }, drag = 2.4, accel = V(0, -2, 0), size = R * 0.36, sizeRange = { 0.6, 1.3 }, lifeRange = { 0.5, 1 }, rot = "random", spin = { -320, 320 }, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.55), color1 = edge, bright = lit(1.3) })
+	s.emit("rays", { at = at, life = 0.5, size = { { 0, R }, { 1, R * 2.6 } }, alpha = { { 0, 0.5 }, { 1, 0 } }, color = hot, bright = lit(1.4), spin = 30 })
 end
 function BODY.mana(M, s, at, R)
 	local hot, core = tones(M)
-	s.emit("glyph_ring", { at = at, life = 0.5, size = { { 0, R * 0.8 }, { 0.25, R * 2.2 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.7 }, { 1, 0 } }, color = core, bright = F().bright(1.8), rot = math.random() * 360, spin = 140 })
-	s.emit("star4", { at = at, life = 0.28, size = { { 0, R * 0.8 }, { 0.2, R * 2.3 }, { 1, R * 0.3 } }, aspect = 0.8, alpha = { { 0, 1 }, { 1, 0 } }, color = hot, bright = F().bright(2.2), spin = 90 })
-	s.burst("dot", at, n(M, 6 + M.tier), { spread = 1, speed = { R * 1.5, R * 3.4 }, drag = 3, accel = V(0, 3, 0), size = { { 0, 0.4 }, { 1, 0.08 } }, lifeRange = { 0.4, 0.8 }, alpha = { { 0, 1 }, { 1, 0 } }, color = core, bright = F().bright(2) })
+	s.emit("glyph_ring", { at = at, life = 0.5, size = { { 0, R * 0.8 }, { 0.25, R * 2.2 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.7 }, { 1, 0 } }, color = core, bright = lit(1.8), rot = math.random() * 360, spin = 140 })
+	s.emit("star4", { at = at, life = 0.28, size = { { 0, R * 0.8 }, { 0.2, R * 2.3 }, { 1, R * 0.3 } }, aspect = 0.8, alpha = { { 0, 1 }, { 1, 0 } }, color = hot, bright = lit(2.2), spin = 90 })
+	s.burst("dot", at, n(M, 6 + M.tier), { spread = 1, speed = { R * 1.5, R * 3.4 }, drag = 3, accel = V(0, 3, 0), size = { { 0, 0.4 }, { 1, 0.08 } }, lifeRange = { 0.4, 0.8 }, alpha = { { 0, 1 }, { 1, 0 } }, color = core, bright = lit(2) })
 end
 function BODY.sound(M, s, at, R)
 	local hot, core = tones(M)
 	for i = 0, min(3, 1 + floor(M.tier / 2)) do
-		s.emit("shockring", { at = at, delay = i * 0.06, life = 0.3, size = { { 0, R * 0.6 }, { 1, R * (2 + i * 0.6) } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = F().bright(1.7), rot = i * 90 })
+		s.emit("shockring", { at = at, delay = i * 0.06, life = 0.3, size = { { 0, R * 0.6 }, { 1, R * (2 + i * 0.6) } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = lit(1.7), rot = i * 90 })
 	end
 end
 MoveBeats.BODY = BODY
@@ -221,6 +229,7 @@ function MoveBeats.body(M: any, at: Vector3, R: number, t0: number?): boolean
 end
 
 -- ── where it lands ──
+local SWIFT = { steel = true, storm = true, sound = true }
 local KIND = { steel = "cut", storm = "bolt", void = "bolt", light = "bolt", mana = "bolt", sound = "bolt" }
 function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 	o = o or {}
@@ -244,20 +253,22 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 			local d = S("dot")
 			if d then
 				d.emit("dot", { at = at, life = 0.26, size = { { 0, R * 0.4 }, { 0.3, R * 1.1 }, { 1, 0.1 } }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = BLACK:Lerp(core, 0.08) })
-				d.emit("shockring", { at = at, delay = 0.05, life = 0.36, size = { { 0, R * 1.2 }, { 1, R * 3.4 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = M.pal.glow, bright = Fx.bright(1.8), rot = math.random() * 360 })
+				d.emit("shockring", { at = at, delay = 0.05, life = 0.36, size = { { 0, R * 1.2 }, { 1, R * 3.4 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = M.pal.glow, bright = lit(1.8), rot = math.random() * 360 })
 			end
 		end
-		if L.lines and not o.small and not low() then
+		-- (lines of speed belong to what is quick: steel, a storm, a sound; and to an awakened hand.
+		-- On everything they were the same picture on every skill)
+		if L.lines and not o.small and not low() and (L.dark or SWIFT[M.style]) then
 			local sp = S("speedlines")
 			if sp then
-				sp.emit("speedlines", { at = at, life = 0.17, size = { { 0, R * 3.7 }, { 1, R * 2.5 } }, alpha = { { 0, 0.85 }, { 1, 0 } }, color = hot, bright = Fx.bright(1.6), rot = math.random() * 360 })
+				sp.emit("speedlines", { at = at, life = 0.17, size = { { 0, R * 3.7 }, { 1, R * 2.5 } }, alpha = { { 0, 0.6 }, { 1, 0 } }, color = hot, bright = lit(1.6), rot = math.random() * 360 })
 			end
 		end
 		if s and L.ring and near then
 			local rr = R * (if o.small then 1.5 else 2.1)
-			s.plane("shockring", { at = V(at.X, gy + 0.1, at.Z), normal = UP, delay = 0.05, life = 0.34, size = { { 0, R * 0.8 }, { 0.4, rr * 1.7 }, { 1, rr * 2 } }, alpha = { { 0, 0.95 }, { 0.4, 0.7 }, { 1, 0 } }, color = hot, bright = Fx.bright(1.7), rot = math.random() * 360 })
+			s.plane("shockring", { at = V(at.X, gy + 0.1, at.Z), normal = UP, delay = 0.05, life = 0.34, size = { { 0, R * 0.8 }, { 0.4, rr * 1.7 }, { 1, rr * 2 } }, alpha = { { 0, 0.95 }, { 0.4, 0.7 }, { 1, 0 } }, color = hot, bright = lit(1.7), rot = math.random() * 360 })
 			if L.second and not o.small then
-				s.plane("shockring", { at = V(at.X, gy + 0.09, at.Z), normal = UP, delay = 0.13, life = 0.42, size = { { 0, R }, { 0.4, rr * 2.3 }, { 1, rr * 2.7 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = core, bright = Fx.bright(1.4), rot = math.random() * 360 })
+				s.plane("shockring", { at = V(at.X, gy + 0.09, at.Z), normal = UP, delay = 0.13, life = 0.42, size = { { 0, R }, { 0.4, rr * 2.3 }, { 1, rr * 2.7 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = core, bright = lit(1.4), rot = math.random() * 360 })
 			end
 		end
 		if L.floor and near and not o.noFloor and not o.small then
@@ -269,15 +280,16 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 	end)
 	MoveBeats.body(M, at, R, t0 + 0.035)
 	if L.twice and not o.small then
+		local wide = min(R, 4.5)
 		-- (S-rank: a breath, then it goes again, half as big again)
 		Fx.later(t0 + 0.17, function()
 			land(L.force, 1.5)
 			local s = S("shockring")
 			if s then
-				s.emit("shockring", { at = at, life = 0.32, size = { { 0, R * 1.4 }, { 0.4, R * 4 }, { 1, R * 5 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.4), bright = Fx.bright(2), rot = math.random() * 360 })
+				s.emit("shockring", { at = at, life = 0.32, size = { { 0, wide * 1.4 }, { 0.4, wide * 3.4 }, { 1, wide * 4 } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.4), bright = lit(2), rot = math.random() * 360 })
 			end
 		end)
-		MoveBeats.body(M, at + UP * R * 0.25, R * 1.45, t0 + 0.2)
+		MoveBeats.body(M, at + UP * R * 0.25, R * (if R > 4 then 1.1 else 1.4), t0 + 0.2)
 	end
 	local _ = edge
 	return S("hitstar") ~= nil
@@ -295,10 +307,10 @@ function MoveBeats.floor(M: any, at: Vector3, r0: number, r1: number, t0: number
 	local _, core, edge = tones(M)
 	local a = alpha or 0.5
 	local dark = M.style == "fire" or M.style == "earth"
-	s.plane(tex, { at = at + V(0, 0.05, 0), normal = UP, delay = t0, life = life, size = { { 0, r0 * 2 }, { min(0.4, 0.25 / math.max(0.3, life)), r1 * 2 }, { 1, r1 * 2.04 } }, alpha = { { 0, 0 }, { 0.08, a }, { 0.75, a * 0.8 }, { 1, 0 } }, color = if dark then BLACK:Lerp(edge, 0.3) else core, bright = F().bright(1.25), rot = math.random() * 360, spin = TURN[M.style] or 0, dark = dark })
+	s.plane(tex, { at = at + V(0, 0.05, 0), normal = UP, delay = t0, life = life, size = { { 0, r0 * 2 }, { min(0.4, 0.25 / math.max(0.3, life)), r1 * 2 }, { 1, r1 * 2.04 } }, alpha = { { 0, 0 }, { 0.08, a }, { 0.75, a * 0.8 }, { 1, 0 } }, color = if dark then BLACK:Lerp(edge, 0.3) else core, bright = lit(1.25), rot = math.random() * 360, spin = TURN[M.style] or 0, dark = dark })
 	if not low() and life > 0.8 and M.style ~= "mana" and M.style ~= "light" then
 		-- (its edge, thin: where the zone ends)
-		s.plane("ring", { at = at + V(0, 0.07, 0), normal = UP, delay = t0, life = life, size = { { 0, r0 * 2.4 }, { min(0.4, 0.25 / math.max(0.3, life)), r1 * 2.44 } , { 1, r1 * 2.44 } }, alpha = { { 0, 0 }, { 0.08, a * 0.8 }, { 0.8, a * 0.6 }, { 1, 0 } }, color = core, bright = F().bright(1.3) })
+		s.plane("ring", { at = at + V(0, 0.07, 0), normal = UP, delay = t0, life = life, size = { { 0, r0 * 2.4 }, { min(0.4, 0.25 / math.max(0.3, life)), r1 * 2.44 } , { 1, r1 * 2.44 } }, alpha = { { 0, 0 }, { 0.08, a * 0.8 }, { 0.8, a * 0.6 }, { 1, 0 } }, color = core, bright = lit(1.3) })
 	end
 	return true
 end
@@ -315,7 +327,7 @@ function MoveBeats.shell(M: any, c: Vector3, R: number, seconds: number): boolea
 		local a = i / count * 2 * pi
 		local out = V(cos(a), 0, sin(a))
 		local near = R < 4
-		s.plane("hexplate", { at = c + out * R * 0.97 + UP * (if near then 1.6 + (i % 2) * 2 else 2.4 + (i % 2) * 2.2), normal = out + UP * 0.25, faceCamera = true, delay = i * 0.025, life = seconds, size = if near then { { 0, 0.8 }, { 0.2, 2 }, { 1, 2.1 } } else { { 0, 2 }, { min(0.3, 0.2 / seconds), 4.6 }, { 1, 4.8 } }, alpha = { { 0, 0 }, { 0.05, 0.75 }, { 0.25, 0.3 }, { 0.85, 0.25 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = F().bright(1.3) })
+		s.plane("hexplate", { at = c + out * R * 0.97 + UP * (if near then 1.6 + (i % 2) * 2 else 2.4 + (i % 2) * 2.2), normal = out + UP * 0.25, faceCamera = true, delay = i * 0.025, life = seconds, size = if near then { { 0, 0.8 }, { 0.2, 2 }, { 1, 2.1 } } else { { 0, 2 }, { min(0.3, 0.2 / seconds), 4.6 }, { 1, 4.8 } }, alpha = { { 0, 0 }, { 0.05, 0.75 }, { 0.25, 0.3 }, { 0.85, 0.25 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = lit(1.3) })
 	end
 	return true
 end
@@ -345,17 +357,17 @@ function MoveBeats.shaft(M: any, a: Vector3, b: Vector3, w: number, t0: number, 
 		local rot = B().angle(dir)
 		-- its mouth: the air opening, twice; and streaks running down it
 		for i = 0, 1 do
-			s.plane("shockring", { at = a + dir * (0.6 + i * 1.6), normal = dir, faceCamera = true, delay = i * 0.05, life = 0.3, size = { { 0, w * 1.4 }, { 0.4, w * (4.4 - i) }, { 1, w * (5.4 - i) } }, alpha = { { 0, 1 }, { 1, 0 } }, color = if i == 0 then hot else core, bright = Fx.bright(1.8), rot = math.random() * 360 })
+			s.plane("shockring", { at = a + dir * (0.6 + i * 1.6), normal = dir, faceCamera = true, delay = i * 0.05, life = 0.3, size = { { 0, w * 1.4 }, { 0.4, w * (4.4 - i) }, { 1, w * (5.4 - i) } }, alpha = { { 0, 1 }, { 1, 0 } }, color = if i == 0 then hot else core, bright = lit(1.8), rot = math.random() * 360 })
 		end
 		local steps = max(2, min(7, floor(L / 6)))
 		for i = 1, steps do
 			local u = (i - 0.5) / steps
-			s.emit("smear", { at = a + dir * L * u, vel = dir * 26, delay = u * 0.07, life = hold * 0.7 + 0.1, size = { { 0, w * 1.7 }, { 0.5, w * 1.2 }, { 1, w * 0.3 } }, aspect = (L / steps) * 1.5 / max(0.5, w * 1.7), alpha = { { 0, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.6), bright = Fx.bright(1.9), rot = rot })
+			s.emit("smear", { at = a + dir * L * u, vel = dir * 26, delay = u * 0.07, life = hold * 0.7 + 0.1, size = { { 0, w * 1.7 }, { 0.5, w * 1.2 }, { 1, w * 0.3 } }, aspect = (L / steps) * 1.5 / max(0.5, w * 1.7), alpha = { { 0, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 2 == 0 then hot else WHITE:Lerp(core, 0.6), bright = lit(1.9), rot = rot })
 		end
 		-- its end: held, flickering, for as long as it burns
 		local beats = max(1, floor(hold / 0.09))
 		for i = 0, beats do
-			s.emit("hitstar", { at = b, delay = 0.05 + i * 0.09, life = 0.1, size = w * (3.4 + math.random() * 1.2), alpha = { { 0, 1 }, { 1, 0.3 } }, color = hot, bright = Fx.bright(2.2), rot = math.random() * 360 })
+			s.emit("hitstar", { at = b, delay = 0.05 + i * 0.09, life = 0.1, size = w * (3.4 + math.random() * 1.2), alpha = { { 0, 1 }, { 1, 0.3 } }, color = hot, bright = lit(2.2), rot = math.random() * 360 })
 		end
 	end)
 	return true
@@ -377,9 +389,9 @@ function MoveBeats.rise(feet: Vector3, o: any): boolean
 	local Fx = F()
 	local chest = feet + UP * 3
 	if s then
-		s.plane("ring", { at = feet + UP * 0.08, normal = UP, life = wait, size = { { 0, 26 }, { 1, 5 } }, alpha = { { 0, 0 }, { 0.3, 0.6 }, { 1, 1 } }, color = color, bright = Fx.bright(1.6) })
-		s.plane("magic_circle", { at = feet + UP * 0.05, normal = UP, life = wait + 1.4, size = { { 0, 5 }, { wait / (wait + 1.4), 12 }, { 1, 15 } }, alpha = { { 0, 0 }, { 0.2, 0.55 }, { 0.8, 0.45 }, { 1, 0 } }, color = color, bright = Fx.bright(1.3), spin = 24 })
-		s.emit("speedlines", { at = chest, life = wait, size = { { 0, 17 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.7, 0.6 }, { 1, 1 } }, color = color, bright = Fx.bright(1.4), spin = 40 })
+		s.plane("ring", { at = feet + UP * 0.08, normal = UP, life = wait, size = { { 0, 26 }, { 1, 5 } }, alpha = { { 0, 0 }, { 0.3, 0.6 }, { 1, 1 } }, color = color, bright = lit(1.6) })
+		s.plane("magic_circle", { at = feet + UP * 0.05, normal = UP, life = wait + 1.4, size = { { 0, 5 }, { wait / (wait + 1.4), 12 }, { 1, 15 } }, alpha = { { 0, 0 }, { 0.2, 0.55 }, { 0.8, 0.45 }, { 1, 0 } }, color = color, bright = lit(1.3), spin = 24 })
+		s.emit("speedlines", { at = chest, life = wait, size = { { 0, 17 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.7, 0.6 }, { 1, 1 } }, color = color, bright = lit(1.4), spin = 40 })
 	end
 	local lines = if low() then 5 else 8 + tier
 	for i = 1, lines do
@@ -397,9 +409,9 @@ function MoveBeats.rise(feet: Vector3, o: any): boolean
 	local M = record(color, feet.Y, STYLE_OF[o.element or ""] or "light", tier)
 	Fx.later(wait, function()
 		if s then
-			s.emit("star4", { at = chest + UP * 1.5, life = 0.7, size = { { 0, 2 }, { 0.12, 10 + tier }, { 1, 1 } }, aspect = 0.5, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.3), bright = Fx.bright(2.6) })
+			s.emit("star4", { at = chest + UP * 1.5, life = 0.7, size = { { 0, 2 }, { 0.12, 10 + tier }, { 1, 1 } }, aspect = 0.5, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.3), bright = lit(2.6) })
 			for i = 0, 1 do
-				s.plane("shockring", { at = feet + UP * 0.1, normal = UP, delay = i * 0.12, life = 0.6, size = { { 0, 4 }, { 0.4, 20 + i * 12 }, { 1, 26 + i * 14 } }, alpha = { { 0, 1 }, { 0.4, 0.7 }, { 1, 0 } }, color = if i == 0 then WHITE:Lerp(color, 0.4) else color, bright = Fx.bright(1.8), rot = i * 140 })
+				s.plane("shockring", { at = feet + UP * 0.1, normal = UP, delay = i * 0.12, life = 0.6, size = { { 0, 4 }, { 0.4, 20 + i * 12 }, { 1, 26 + i * 14 } }, alpha = { { 0, 1 }, { 0.4, 0.7 }, { 1, 0 } }, color = if i == 0 then WHITE:Lerp(color, 0.4) else color, bright = lit(1.8), rot = i * 140 })
 			end
 		end
 		MoveBeats.body(M, chest, 3.2, 0.03)
@@ -459,7 +471,7 @@ function MoveBeats.fall(pos: Vector3, floorY: number, color: Color3, size: numbe
 		Fx.motes(pos, WHITE:Lerp(color, 0.4), if low() then 8 else 22, 1.6)
 		local s = S("rays")
 		if s then
-			s.emit("rays", { at = pos, life = 1.4, size = { { 0, R }, { 1, R * 5 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = color, bright = Fx.bright(1.4), spin = 14 })
+			s.emit("rays", { at = pos, life = 1.4, size = { { 0, R }, { 1, R * 5 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = color, bright = lit(1.4), spin = 14 })
 		end
 	end)
 	return true

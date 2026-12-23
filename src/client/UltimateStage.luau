@@ -216,16 +216,17 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 				local slam = math.clamp((t - 0.16) / 0.07, 0, 1)
 				return base * A(0, a, 0) * F(0, -5 + rise * 9 - slam * slam * 4.4, -r * 0.62)
 			end
-			piece("Wall", V(r * 0.5, 7, 0.5), dark, Enum.Material.Metal, nil, function(t)
-				return wall(t), if t > 0.3 then math.clamp((t - 0.3) * 1.4, 0, 1) else 0.05
+			-- (low enough and thin enough to fight through: what stands behind one still shows)
+			piece("Wall", V(r * 0.46, 5, 0.4), dark:Lerp(core, 0.25), Enum.Material.Glass, nil, function(t)
+				return wall(t), if t > 0.3 then math.clamp(0.45 + (t - 0.3) * 1.4, 0, 1) else 0.45
 			end)
-			piece("Rim", V(r * 0.5, 0.24, 0.6), hot, Enum.Material.Neon, nil, function(t)
-				return wall(t) * F(0, 3.6, 0), if t > 0.3 then math.clamp((t - 0.3) * 1.4, 0, 1) else 0.05
+			piece("Rim", V(r * 0.46, 0.18, 0.46), hot, Enum.Material.Neon, nil, function(t)
+				return wall(t) * F(0, 2.55, 0), if t > 0.3 then math.clamp((t - 0.3) * 1.4, 0, 1) else 0.05
 			end)
 			at(-0.12, function()
 				if can("hexplate", "plane") then
 					local w = wall(-0.02)
-					S.plane("hexplate", { at = w.Position + w.LookVector * 0.5 + UP * 0.4, normal = w.LookVector, faceCamera = true, life = 0.5, size = { { 0, 3 }, { 0.3, 6 }, { 1, 6.4 } }, alpha = { { 0, 1 }, { 0.6, 0.7 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.45), bright = Fx.bright(2) })
+					S.plane("hexplate", { at = w.Position + w.LookVector * 0.5 + UP * 0.4, normal = w.LookVector, faceCamera = true, life = 0.5, size = { { 0, 2 }, { 0.3, 4 }, { 1, 4.2 } }, alpha = { { 0, 1 }, { 0.6, 0.7 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.45), bright = Fx.bright(2) })
 				end
 			end)
 		end

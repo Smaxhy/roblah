@@ -500,11 +500,11 @@ QUIET.glyph = function(M, L, at, k)
 	if signs(M) then
 		S.plane(if M.tier >= 4 then "magic_circle" else "glyph_ring", { at = at + Vector3.new(0, 0.04, 0), normal = UP, life = t, size = { { 0, R * 1.1 }, { 0.25, R * 2 }, { 1, R * 2.1 } }, alpha = { { 0, 0 }, { 0.2, 0.7 }, { 0.8, 0.6 }, { 1, 0 } }, color = core, bright = 1.3, rot = math.random() * 360, spin = 40 })
 	else
-		S.plane("shockring", { at = at + Vector3.new(0, 0.05, 0), normal = UP, life = t, size = { { 0, R * 3.4 }, { 1, R * 1.1 } }, alpha = { { 0, 0 }, { 0.3, 0.55 }, { 1, 0.8 } }, color = glow, bright = 1.3, rot = math.random() * 360, spin = -120 })
+		S.plane("shockring", { at = at + Vector3.new(0, 0.05, 0), normal = UP, life = t, size = { { 0, R * 3.4 }, { 1, R * 1.1 } }, alpha = { { 0, 0 }, { 0.3, 0.35 }, { 1, 0.6 } }, color = glow, bright = 1.1, rot = math.random() * 360, spin = -120 })
 		CombatFx.dustKick(at, math.floor(2 + M.tier * 0.7), 1.1)
 	end
 	if L.closing then
-		S.plane("ring", { at = at + Vector3.new(0, 0.06, 0), normal = UP, life = t, size = { { 0, 18 + M.tier * 2 }, { 1, 4 } }, alpha = { { 0, 0 }, { 0.4, 0.6 }, { 1, 0.9 } }, color = glow, bright = 1.5 })
+		S.plane("ring", { at = at + Vector3.new(0, 0.06, 0), normal = UP, life = t, size = { { 0, 12 + M.tier }, { 1, 3.4 } }, alpha = { { 0, 0 }, { 0.4, 0.28 }, { 1, 0.6 } }, color = glow, bright = 1.15 })
 	end
 	CombatFx.light(at + Vector3.new(0, 1, 0), glow, 1.6, 6 + M.tier, 9 + M.tier * 1.5, t)
 end
