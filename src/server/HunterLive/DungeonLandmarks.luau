@@ -401,7 +401,10 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 			local high = if S.sky then math.min(room.H, 40) * 0.8 else room.H
 			local turn = A(0, sx * (if sz == 0 then 1 else -1) * math.pi / 4, 0)
 			local foot = room:cf(sx * (room.W / 2 - 9), 0, if sz == 0 then 9 else room.D - 9) * turn
-			b:solid(V3(36, high, 13), foot * CFrame.new(0, high / 2, 0), pale(S.wall[1], 0.04), S.wall[2], { name = "ArenaCorner", role = if cave then "rock_mass" else false })
+			local mass = b:solid(V3(36, high, 13), foot * CFrame.new(0, high / 2, 0), pale(S.wall[1], 0.04), S.wall[2], { name = "ArenaCorner", role = if cave then "rock_mass" else false })
+			-- (it stands in the floor: monsters steer round it, see DungeonBuilder's terrain)
+			mass:SetAttribute("Terrain", true)
+			table.insert(room.blocks, { cf = mass.CFrame, half = mass.Size / 2, part = mass })
 			if cave then
 				for k = -1, 1, 2 do
 					b:deco(V3(14, high * rand(0.4, 0.66), 18), foot * CFrame.new(k * 12, high * 0.24, 0) * A(0, k * 0.4, k * 0.05), dark(S.wall[1], 0.1), S.wall[2], { name = "ArenaCorner", shadow = true, role = "rock_mass" })

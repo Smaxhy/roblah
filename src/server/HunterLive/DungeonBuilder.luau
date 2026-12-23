@@ -5190,7 +5190,11 @@ function DungeonBuilder.build(spec: any): any
 			if box.part and box.part:IsA("Part") and (box.part :: Part).Shape == CYL then
 				reach = math.max(box.half.Y, box.half.Z)
 			end
-			if p.Y - room.floorY < 40 then
+			local corner = box.part ~= nil and box.part.Name == "ArenaCorner"
+			if corner then
+				reach = 12 -- (set across the room's corner: only what sticks out of it is in anyone's way)
+			end
+			if corner or p.Y - room.floorY < 40 then
 				table.insert(obstacles, { x = p.X, z = p.Z, r = reach })
 			end
 		end
