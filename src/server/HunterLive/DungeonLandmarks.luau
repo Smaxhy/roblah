@@ -63,7 +63,7 @@ end
 
 -- THE FLOOR STAYS CLEAR: whatever a landmark draws below head height inside the room, away from its
 -- walls, is lifted over it, or left out (tests/dungeon_build_check holds every room to this).
-local CLEAR, EDGE = 14.4, 11.6
+local CLEAR, EDGE = 14.4, 11.3
 -- (its own rolls, from where the room is: the builder's go on as they would have, so the same Gate's
 -- rooms are dressed the same with or without this)
 local function rolls(room: any): (number?, number?) -> number

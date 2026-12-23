@@ -690,6 +690,53 @@ def cliff_face():
     return [("self", merge(core, *pale)), ("trim", merge(*dark), "dark")]
 
 
+
+# ══ the pieces the first kit left as plain parts ════════════════════════════════════
+@remake("sign_fascia", (22, 2.2, 0.4), keep=True)
+def sign_fascia():
+    # a shop's name board: a moulded surround, a cap, two brackets with a lamp over it (the board is the part)
+    w, h = 22, 2.2
+    edge = merge(box(w + 1.0, 0.42, 0.9, 0, h / 2 + 0.16, 0.05), box(w + 0.8, 0.34, 0.7, 0, -h / 2 - 0.12, 0.05), box(0.5, h, 0.7, -w / 2 - 0.12, 0, 0.05), box(0.5, h, 0.7, w / 2 + 0.12, 0, 0.05))
+    lamps = merge(*[merge(box(0.2, 0.2, 1.2, x, h / 2 + 0.6, -0.6), box(1.7, 0.3, 0.44, x, h / 2 + 0.5, -1.2)) for x in (-w * 0.28, w * 0.28)])
+    return [("steel", edge), ("iron", lamps, "lamps")]
+
+
+@remake("roof_saw", (34, 1, 21))
+def roof_saw():
+    # a ribbed metal pitch, a ridge cap and a gutter
+    ribs = merge(*[box(0.5, 0.5, 21, -15.4 + 30.8 * k / 7, 0.6, 0) for k in range(8)])
+    return [("self", merge(box(34, 0.7, 21), ribs)), ("steel", merge(box(35, 0.9, 1.0, 0, 0.6, -10.4), box(35, 1.0, 1.0, 0, -0.1, 10.5)), "caps")]
+
+
+@remake("post_arcade", (0.85, 11.5, 0.85))
+def post_arcade():
+    return [("self", merge(box(0.85, 11.5, 0.85, r=0.18), box(1.5, 1.3, 1.5, 0, -5.1, 0, r=0.24), box(1.2, 0.4, 1.2, 0, -4.2, 0), box(1.5, 0.7, 1.5, 0, 5.3, 0, r=0.2), box(1.1, 0.36, 1.1, 0, 4.5, 0)))]
+
+
+@remake("planter_long", (2.8, 1.1, 9))
+def planter_long():
+    return [("self", merge(box(2.6, 1.0, 8.8, 0, -0.1, 0, r=0.22), box(3.1, 0.34, 9.3, 0, 0.4, 0), *[box(3.0, 0.5, 0.8, 0, -0.4, z) for z in (-3.4, 0, 3.4)])), ("soil", box(2.2, 0.2, 8.4, 0, 0.52, 0), "soil")]
+
+
+@remake("hedge_box", (12, 2.4, 12))
+def hedge_box():
+    # a clipped hedge: a square mass with a lighter top course, its corners knocked off
+    top = merge(*[at(rot(box(5.6, 0.9, 5.6, r=0.3), "y", 7 * ((i * 3 + k) % 4)), -2.9 + 5.8 * i, 1.0, -2.9 + 5.8 * k) for i in range(2) for k in range(2)])
+    return [("self", merge(box(11.8, 2.0, 11.8, 0, -0.2, 0, r=0.45), top))]
+
+
+@remake("lantern_ball", (2.6, 4, 2.6))
+def lantern_ball():
+    # a paper lantern in flats, its caps, a tassel
+    body = lathe_at([(-1.5, 0.75), (-0.9, 1.25), (0.0, 1.45), (0.9, 1.25), (1.5, 0.75)], 8)
+    return [("self", body), ("wood", merge(box(1.3, 0.4, 1.3, 0, 1.65, 0), box(1.2, 0.36, 1.2, 0, -1.65, 0), box(0.22, 0.9, 0.22, 0, 2.2, 0), box(0.4, 1.1, 0.4, 0, -2.3, 0)), "caps")]
+
+
+@remake("turnstile", (1.2, 3.2, 5))
+def turnstile():
+    return [("self", merge(box(1.2, 2.9, 4.6, 0, -0.1, 0, r=0.24), box(1.4, 0.4, 5.0, 0, 1.4, 0, r=0.12), box(1.4, 0.4, 5.0, 0, -1.45, 0))), ("steel", merge(*[rot(at(box(0.3, 2.0, 0.3), 0, 0.9, -1.0), "x", 0) for _ in (0,)], box(2.2, 0.26, 0.26, 1.2, 0.7, 0.0), box(0.9, 0.5, 0.9, 0.7, 0.7, 0, r=0.12)), "arm")]
+
+
 # ══ the market ══════════════════════════════════════════════════════════════════════
 @remake("stall_counter", (10, 3.4, 5))
 def stall_counter():

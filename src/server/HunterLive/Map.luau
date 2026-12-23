@@ -2253,6 +2253,7 @@ function Map.build(parent: Instance): Model
 			if kind ~= "river" and not c.group then
 				local center = Map.blockCenter(i, j)
 				local m = model("Block_" .. c.key, folder)
+				m:SetAttribute("CellX", center.X)
 				slab(m, center, BLOCK, BLOCK, CONCRETE, Enum.Material.Concrete)
 				local build = BUILD[kind]
 				if build then
@@ -2527,6 +2528,8 @@ function Map.build(parent: Instance): Model
 	spawn.Parent = folder
 	parent:SetAttribute("RiverRoute",V(Map.WALL+22,R.waterY,(R.water0+R.water1)/2))
 	folder.Parent = parent
+	-- the world kit's meshes for the older pieces that were plain parts
+	CityDetail.roles(folder)
 	-- the world kit over it: now if the place has it, else whenever it arrives (Hunter/WorldKit)
 	if WorldKit then
 		pcall(WorldKit.watch, folder)

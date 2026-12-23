@@ -293,4 +293,55 @@ function CityDetail.streets(m: Instance, center: Vector3, c: any, edge: number, 
 	end
 end
 
+-- the plain parts of the older pieces, given the kit's meshes by name (Hunter/WorldKit): the names of
+-- CityArchitecture, CityBlocks and Map that no role was given to. { role, degrees or how to turn it }
+local ROLE: { [string]: { any } } = {
+	["Rolling shutter"] = { "shutter_roll", "x" }, ["Sawtooth roof"] = { "roof_saw" }, ["Clerestory"] = { "windows_office" },
+	["Showroom"] = { "windows_shop", "x" }, ["Atrium windows"] = { "windows_office", "x" }, ["Ticket window"] = { "windows_shop" },
+	["Arcade rib"] = { "post_arcade" }, ["ArcadeColumn"] = { "post_arcade" }, ["Truss column"] = { "post_arcade" },
+	["Garden bed"] = { "planter_long", "long" }, ["Boxwood"] = { "hedge_box" }, ["GardenHedge"] = { "hedge_box" }, ["Hedge"] = { "hedge_box" },
+	["Paper lantern"] = { "lantern_ball" }, ["StreetTrunk"] = { "tree_trunk" }, ["TreeTrunk"] = { "tree_trunk" }, ["Turnstile"] = { "turnstile" },
+	["ShopFront"] = { "sign_fascia" }, ["Arcade"] = { "sign_fascia" }, ["ShopSign"] = { "sign_fascia" }, ["Folded awning"] = { "awning", "x" },
+}
+function CityDetail.roles(root: Instance): number
+	local n = 0
+	for _, p in root:GetDescendants() do
+		local def = p:IsA("BasePart") and ROLE[p.Name]
+		if def and p:GetAttribute("WorldRole") == nil and not p:GetAttribute("WorldCover") then
+			local size = (p :: BasePart).Size
+			local turn = 0
+			if def[2] == "x" and size.X < size.Z then
+				-- (thin along X: it looks out along X, away from the middle of the building it's on)
+				local host: BasePart? = nil
+				for _, s in (p.Parent :: Instance):GetChildren() do
+					if s:IsA("BasePart") and s:GetAttribute("WorldHost") == true then
+						host = s
+						break
+					end
+				end
+				local x = (p :: BasePart).CFrame.Position.X
+				local out = if host then x - host.CFrame.Position.X else 1
+				-- (a market street's fronts look into the lane between them)
+				if not host then
+					local cell = p.Parent and p.Parent:GetAttribute("CellX")
+					out = if type(cell) == "number" then cell - x else out
+				end
+				turn = if out > 0 then -90 else 90
+			elseif def[2] == "long" and size.X > size.Z then
+				turn = 90
+			elseif def[1] == "sign_fascia" then
+				-- (its words say which way it looks)
+				local gui = p:FindFirstChildOfClass("SurfaceGui")
+				turn = if not gui then 0 elseif gui.Face == Enum.NormalId.Back then 180 elseif gui.Face == Enum.NormalId.Right then -90 elseif gui.Face == Enum.NormalId.Left then 90 else 0
+			end
+			p:SetAttribute("WorldRole", def[1])
+			if turn ~= 0 then
+				p:SetAttribute("WorldTurn", turn)
+			end
+			n += 1
+		end
+	end
+	return n
+end
+
 return CityDetail
