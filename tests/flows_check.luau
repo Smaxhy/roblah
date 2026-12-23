@@ -480,7 +480,7 @@ Rig.run(h, function()
 		h.wait(0.8)
 		local stops = {}
 		for _, d in h.realPlayerGui:GetDescendants() do
-			if d:IsA("TextButton") and string.sub(d.Name, 1, 5) == "Stop_" and h.visible(d) then
+			if d:IsA("TextButton") and string.sub(d.Name, 1, 5) == "Stop_" and d.Name ~= "Stop_saltwind" and d.Name ~= "Stop_jeju" and h.visible(d) then
 				table.insert(stops, d)
 			end
 		end
@@ -493,6 +493,10 @@ Rig.run(h, function()
 			h.wait(1)
 		end
 		local after = root and root.CFrame.Position
+		if before and after and (after - before).Magnitude <= 20 then
+			local r = pick and S.handlers.hwTravel(p1, S.sessions[p1], { to = string.sub(pick.Name, 6) })
+			print("    (" .. tostring(pick and pick.Name) .. ": " .. tostring(r and (r.error or r.toast)) .. ")")
+		end
 		check(before and after and (after - before).Magnitude > 20, "a ride takes the Hunter there", before and after and (after - before).Magnitude)
 	end)
 

@@ -26,8 +26,8 @@ A short map of what exists now. The sections below go deeper.
 | Crafting | mana crystals as materials: refine, craft scrolls and gear parts, use them | `Games/BitLeveling/Crafting.luau`, `server/HunterEstate.luau` (`crView`, `crCraft`, `crRefine`, `crUse`) | `crafting_check` |
 | Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
-| Travel | the taxi and the City Line in the city; other cities and Saltwind Island by the travel desk | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `SaltwindCoast.luau` | `travel_check`, `world_travel_check` |
-| Arcs | open-world raids for the whole server: Saltwind Island (the Glasswing Queen) and the Old Crowns invasion | `server/HunterLive/Arcs.luau`, data in `HunterWork.luau` | `arcs_check`, `arcs_live_check` |
+| Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
+| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
 | Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and answering a strong party. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
@@ -1489,3 +1489,40 @@ The offline pictures use the game's own numbers but not Roblox's renderer. Check
 night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains (`air.density`, `air.haze`:
 the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
 (`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.
+
+## 17. The island arcs (Saltwind and Jeju)
+
+The islands are **not** places to travel to. They exist only while their arc runs.
+
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.slots`: six openings a week in UTC (three each), the
+  same on every server, nothing rolled. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+  next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
+  keep both shut.
+- **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
+  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`). 6 min before, the patrol
+  boats leave and the island is built out at sea, 45 parts a frame. On the hour the boats take whoever says
+  yes. 50 min of operation, then up to 6 quiet minutes, then everyone is brought home and the ground is taken
+  away, 90 parts a frame.
+- **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
+  gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
+  while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
+  before until it is over.
+- **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
+  `HunterLive/init`'s `Died`): the camp if the doctor stayed, else the city.
+- **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
+  into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
+  module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
+  Saltwind: about 5,200 parts, 1.9 million studs squared. Jeju: about 5,500 parts, 3.1 million. The land is
+  persistent for whoever is ashore (PersistentPerPlayer); the props stream.
+- **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
+  (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
+  heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
+  finished task changes the finale (`effect` in the data).
+- **Loot**: Glasswing shards and Heartstone chips (`Crafting.PARTS`), six arms no Gate drops
+  (`WeaponsMore.ISLAND`), a mantle for a first win, the titles Queensbane and First Light. Paid once for each
+  arc on each record (`profile.Data.islandPaid`).
+- **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
+  "islandNext" | "islandEnd")`).
+- **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
+- The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
+  personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.

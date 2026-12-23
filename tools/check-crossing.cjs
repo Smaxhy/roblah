@@ -21,7 +21,7 @@ end}
 local start=(function()
 ${src}
 end)()
-local L={Map={routes={{id="Saltwind",center=v(0,0,0),places={}}}},S={sessions={},lifeResponse=function()return {} end,pushTo=function()end},
+local L={Map={harbour={origin=v(0,0,0),places={},sea=0}},S={sessions={},lifeResponse=function()return {} end,pushTo=function()end},
 world={},event={},walking={},sim={newReport=function()return {}end,push=function()end},
 Forge={gain=function(life,n,r)life.paid+=n if r then life.core+=1 end end},lifeOf=function(s)return s end}
 local function player(done)
