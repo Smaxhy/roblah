@@ -235,6 +235,7 @@ function GROUP.camp(c, cf)
 		c.deco(V3(7.8, 0.5, 9.6), cf * CFrame.new(-6 + s * 2.2, 3.4, 3) * A(0, 0, -s * 1.02), rgb(148, 124, 86), M.Fabric, "Tent", true)
 	end
 	c.deco(V3(0.7, 0.7, 11), cf * CFrame.new(-6, 6.9, 3), WOOD, M.Wood, "TentPole")
+	c.solid(V3(4, 0.9, 4), cf * CFrame.new(3.4, 0.4, -1), rgb(58, 54, 54), M.Slate, "FirePit", nil, { role = false })
 	for k = 0, 4 do
 		local a = k * 1.257
 		c.deco(V3(1.7, 1.2, 1.5), cf * CFrame.new(3.4 + math.cos(a) * 2.4, 0.5, -1 + math.sin(a) * 2.4) * A(0, -a, 0), dark(c.trim, 0.1), M.Slate, "FireStone")
@@ -436,6 +437,19 @@ function Spaces.build(b: any, room: any, S: any, mark: any, arch: string, spare:
 		return mark(room, b:solid(size, cf, color, mat, opts))
 	end
 	c.deco = function(size, cf, color, mat, name, shadow, shape, role): BasePart
+		-- (a thing you could walk through, further from anything solid than a stride or two, is made solid itself)
+		local reach = (size / 2).Magnitude
+		local at = cf.Position
+		if at.Y - reach < room.floorY + 14.5 and at.Y + size.Y / 2 > room.floorY + 0.7 then
+			local near = math.huge
+			for _, box in room.blocks do
+				local l = box.cf:PointToObjectSpace(at)
+				near = math.min(near, V3(math.max(math.abs(l.X) - box.half.X, 0), math.max(math.abs(l.Y) - box.half.Y, 0), math.max(math.abs(l.Z) - box.half.Z, 0)).Magnitude)
+			end
+			if near > 6.8 then
+				return mark(room, b:solid(size, cf, color, mat, { name = name, shape = shape, role = role }))
+			end
+		end
 		return b:deco(size, cf, color, mat, { name = name, shadow = shadow, shape = shape, role = role })
 	end
 	c.lamp = function(cf, size, color, range, role)
