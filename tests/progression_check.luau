@@ -724,6 +724,7 @@ do
 		return proxy
 	end
 	local services = {
+		Debris = { AddItem = function() end }, -- (a building brought down in the invasion smokes for a while)
 		Players = { GetPlayers = function()
 			return { player }
 		end, GetPlayerByUserId = function(_, uid)

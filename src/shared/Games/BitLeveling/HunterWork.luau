@@ -10,12 +10,11 @@
 		W.MISSIONS  the Association's missions board: kinds, pay, reputation
 		W.EXAMS     work-licence exams (grades), W.REP (reputation tiers), W.SPONSORS
 		W.CRYSTALS  what a mana crystal is, in plain words (the HUD chip's card)
-		W.SALTWIND  the Saltwind Island raid: the swarm, the four stages
 		W.INVASION  the Old Crowns' invasion of the city: districts, waves, generals
 		W.WORLDBOSS what a world boss does to the city
 
 	Everything here is this game's own. Canon's island raid and war are only ever on the news;
-	Saltwind Island, the Glasswing swarm and the Old Crowns are original.
+	The Old Crowns are original. (The island arcs' data is Games/BitLeveling/IslandArcs.)
 ]]
 
 local W = {}
@@ -69,7 +68,7 @@ W.HUNT = {
 	first = 600, -- seconds after the city wakes before the first is posted
 	every = { 1500, 2400 },
 	signup = 150, -- seconds the board stays open
-	maxSeconds = 720,
+	maxSeconds = 1200,
 	gates = { 2, 4 }, -- hunt Gates: two, and one more for every three Hunters signed up
 	squads = { 2, 4 }, -- NPC Hunter squads that sign up
 	squadSize = 3,
@@ -77,6 +76,7 @@ W.HUNT = {
 	gatePoints = 12, -- a hunt Gate cleared by a party: shared between its Hunters
 	bossHp = 48, -- x its kind's Health, and more for every Hunter and squad
 	bossPerHunter = 0.6,
+	bossPart = 1, -- (its Health is a crowd's fight: Hunter/Scaling.OPEN)
 	bossDmg = 1.5,
 	bossScale = 2.2,
 	take = { 0.35, 0.7, 1 }, -- a lone Hunter's blows on the Hunt boss bite this much (two, three or more)
@@ -109,9 +109,10 @@ W.TRAVEL = {
 	presenceEvery = 45, -- seconds between "where I am" notes for friends on other servers
 	presenceTtl = 150,
 	friendsMax = 30,
-	-- places that aren't cities: open only while their arc runs
+	-- the arc islands: open only while their arc runs (Games/BitLeveling/IslandArcs)
 	special = {
-		saltwind = { name = "Saltwind Island", country = "sea", line = "The relief boats leave from the harbor. The swarm holds the island." },
+		saltwind = { name = "Saltwind Island", country = "sea", line = "The relief boats are taking crews. The swarm holds the island." },
+		jeju = { name = "Jeju", country = "sea", line = "The relief boats are taking crews. The mountain is breathing ash." },
 	},
 }
 
@@ -317,51 +318,13 @@ W.CRYSTALS = {
 	first = "You picked up a mana crystal. It was sold for you, and you kept a Forge crystal. Use Forge crystals at the Forge.",
 }
 
--- ── SALTWIND ISLAND ──────────────────────────────────────────────────────────
--- The Glasswing swarm: workers, soldiers, spitters, fliers, diggers, elite guards, a queen.
-W.SALTWIND = {
-	name = "Saltwind Island",
-	first = 95,
-    every = { 920, 1300 },
-	call = 55, -- seconds the relief boats wait before the landing starts
-	maxSeconds = 1080,
-	rankFloor = 2,
-	cap = 22, -- monsters alive at once on the island
-	swarm = {
-		worker = "wasp_drone", soldier = "wasp_lancer", spitter = "wasp_spitter", flier = "winged_ant",
-		digger = "ant_worker", guard = "wasp_hornet_guard", queen = "wasp_matriarch",
-	},
-	stages = {
-		{ id = "beach", name = "HOLD THE BEACH", objective = "Hold the landing. Break {n} waves.", waves = 3, mix = { "worker", "worker", "soldier", "flier" }, per = 6 },
-		{ id = "eggs", name = "BURN THE EGG CHAMBERS", objective = "Burn the egg chambers ({done} of {n}). Guards wake when you light one.", chambers = 4, hold = 2, mix = { "soldier", "spitter", "worker" }, per = 3 },
-		{ id = "tunnels", name = "CLEAR THE TUNNELS", objective = "Clear the tunnels: {left} of the swarm left.", total = 18, mix = { "digger", "digger", "soldier", "spitter", "guard" }, per = 6 },
-		{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring down the queen. She can't be fought alone.", guards = 4 },
-	},
-	queen = { name = "The Glasswing Queen", hp = 62, perHunter = 0.7, dmg = 1.6, scale = 2.4, phases = 3, adds = 4 },
-	points = { wave = 2, chamber = 3, stage = 4 },
-	topLoot = {
-		{ minStars = 3, shinyBoost = 10, rankUp = 1, money = 4, title = "Queensbane" },
-		{ minStars = 3, shinyBoost = 4, rankUp = 0, money = 2.5 },
-		{ minStars = 2, shinyBoost = 2, rankUp = 0, money = 2 },
-	},
-	reward = { xp = { 600, 850, 1200, 1700, 2400, 3400 }, money = 5, shards = 18 },
-	news = {
-		call = "A Gate broke open on Saltwind Island. The Glasswing swarm has cut it off. Relief boats leave from every travel desk.",
-		beach = "The relief force holds the beach at Saltwind.",
-		eggs = "The egg chambers at Saltwind are burning.",
-		tunnels = "The tunnels under Saltwind are clear.",
-		won = "The Glasswing Queen has fallen. Saltwind Island is free.",
-		lost = "The relief force pulled back from Saltwind. The swarm still holds the island.",
-	},
-}
-
 -- ── THE OLD CROWNS' INVASION ─────────────────────────────────────────────────
 W.INVASION = {
 	name = "The Old Crowns",
 	first = 430,
     every = { 1100, 1450 },
 	warn = 35, -- seconds between the herald's warning and the first wave
-	maxSeconds = 900,
+	maxSeconds = 1500,
 	fronts = 3, -- districts hit at once
 	waves = 3, -- at each front, then its general
 	waveEvery = 23,
@@ -378,7 +341,7 @@ W.INVASION = {
 		{ name = "Dolgrim, the Stone King", key="stone", kind="dwarf_deepking", family = "golems", line = "Step sideways off the fault lines." },
 		{ name = "Ysolde, the Thorn Mother", key="thorn", kind="elder_treant", family = "plants", line = "Spread apart before the roots erupt." },
 	},
-	general = { hp = 38, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
+	general = { hp = 38, perHunter = 0.55, part = 0.8, floor = 2, dmg = 1.45, scale = 2.85 }, -- (a front is held by a few: its fight is set for two at least)
 	points = { wave = 2, general = 6, evac = 1.5, held = 3 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 8, rankUp = 1, money = 4, title = "Crownbreaker" },

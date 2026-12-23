@@ -310,7 +310,7 @@ end
 
 function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?)
 	AuctionUI.close()
-	local m = HunterUi.modal(gui, { name = "Market", title = "AUCTION HOUSE", color = GOLD, maxSize = Vector2.new(1000, 760), zIndex = 25, onClose = AuctionUI.close })
+	local m = HunterUi.modal(gui, { name = "Market", title = "Auction House", color = GOLD, maxSize = Vector2.new(1000, 760), zIndex = 25, onClose = AuctionUI.close })
 	local sub, body = m.sub, m.body
 	local frame = m.frame
 	open = frame
@@ -408,7 +408,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		return orderN
 	end
 	local function heading(text: string, color: Color3?, parent: Instance?)
-		return Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = color or GOLD, LayoutOrder = nextOrder(), Parent = parent or body })
+		return Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
 	local function note(text: string, color: Color3?, parent: Instance?)
 		return Kit.text({ Name = "Note", Text = text, RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = parent or body })
@@ -422,17 +422,17 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local b = new("TextButton", {
 			Name = name or "Act",
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 32),
+			Size = UDim2.fromOffset(0, 36),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if enabled then color else C.panelLo,
+			BackgroundColor3 = (Kit.face(color, enabled)),
 			Text = text,
-			TextColor3 = ink,
+			TextColor3 = select(2, Kit.face(color, enabled)),
 			FontFace = F.display,
 			TextSize = 12,
 			LayoutOrder = order or 2,
 			ZIndex = Z,
 			Parent = parent,
-		}, { Kit.round(), Kit.padding(0, 12, 0, 12), Kit.stroke(if enabled then color else C.stroke, 1, 0.4) })
+		}, { Kit.corner(8), Kit.padding(0, 12, 0, 12) })
 		Motion.attach(b, { sound = sound or "confirm" })
 		Motion.setEnabled(b, enabled)
 		b.Activated:Connect(function()
@@ -449,15 +449,15 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			AutoButtonColor = false,
 			Size = UDim2.fromOffset(0, 28),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if on then GOLD else C.panelHi,
+			BackgroundColor3 = (Kit.pickFace(on)),
 			Text = text,
-			TextColor3 = if on then C.onAccent else C.text,
+			TextColor3 = select(2, Kit.pickFace(on)),
 			FontFace = F.displayMed or F.display,
 			TextSize = 11,
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
-		}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(if on then GOLD else C.stroke, 1, 0.3) })
+		}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 		Motion.attach(b, { sound = "confirm" })
 		b.Activated:Connect(function()
 			Motion.run(b, onClick)
@@ -495,7 +495,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
-		}, { Kit.corner(8), Kit.stroke(GOLD, 1, 0.55) }) :: TextBox
+		}, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.75) }) :: TextBox
 	end
 	local function numberIn(b: TextBox): number?
 		return tonumber((string.gsub(b.Text, "[^%d]", "")))
@@ -666,7 +666,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local least = v.minBid or v.price or 1
 		local money = market and market.money or 0
 		confirm({
-			title = "PLACE A BID",
+			title = "Place a bid",
 			item = v,
 			color = MANA,
 			pay = {
@@ -695,7 +695,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local money = market and market.money or 0
 		local after = money - price
 		confirm({
-			title = "BUY IT NOW",
+			title = "Buy it now",
 			item = v,
 			color = C.good,
 			pay = {
@@ -967,7 +967,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 3, "Buy")
 			end
 		end
-		button(side, "VIEW", Color3.fromRGB(58, 66, 92), true, function()
+		button(side, "VIEW", C.stroke, true, function()
 			openDetail(v)
 		end, 4, "View")
 	end
@@ -1543,7 +1543,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			label(acts, "Leading", "YOU HAVE THE HIGH BID", 14, GOOD, F.display, 1, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextWrapped = false })
 		else
 			if v.mode == "auction" then
-				button(acts, "PLACE BID", MANA, true, function()
+				button(acts, "PLACE BID", GOLD, true, function()
 					askBid(v)
 				end, 1, "Bid")
 			end

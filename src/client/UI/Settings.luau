@@ -33,12 +33,12 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		ZIndex = 2,
 		Parent = parent,
 	})
-	local title = Kit.caps({ Text = label, FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(1, -50, 0, 18), ZIndex = 2, Parent = holder })
+	local title = new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Text = label, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(2, 0), Size = UDim2.new(1, -52, 0, 20), ZIndex = 2, Parent = holder })
 	local readout = Kit.caps({
 		Text = "",
-		FontFace = F.mono,
-		TextSize = 13,
-		TextColor3 = C.accentHi,
+		FontFace = F.title,
+		TextSize = 14,
+		TextColor3 = C.sub,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
@@ -52,15 +52,20 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		Text = "",
 		BackgroundColor3 = C.panelLo,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0, 40, 0, 26),
-		Size = UDim2.new(1, -80, 0, 22),
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 40, 0, 22),
+		Size = UDim2.new(1, -80, 0, 30),
 		ZIndex = 2,
 		Parent = holder,
-	}, { Kit.corner(2), Kit.stroke(C.stroke, 1, 0.3) })
-	local fill = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 2, Parent = track }, { Kit.corner(2) })
+	})
+	-- (a thin line with a knob: the whole height answers a finger)
+	local line = new("Frame", { Name = "Line", BackgroundColor3 = C.stroke, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(1, 0, 0, 6), ZIndex = 2, Parent = track }, { Kit.round() })
+	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 3, Parent = line }, { Kit.round() })
+	local knob = new("Frame", { Name = "Knob", BackgroundColor3 = C.text, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(16, 16), ZIndex = 4, Parent = line }, { Kit.round() })
 	local v = math.clamp(value, 0, 1)
 	local function show()
 		fill.Size = UDim2.fromScale(v, 1)
+		knob.Position = UDim2.fromScale(v, 0.5)
 		readout.Text = if format then format(v) else math.floor(v * 100 + 0.5) .. "%"
 	end
 	local function set(nv: number, commit: boolean)
@@ -98,8 +103,8 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		name = "Less",
 		text = "-",
 		style = "ghost",
-		size = UDim2.fromOffset(32, 22),
-		position = UDim2.new(0, 0, 0, 26),
+		size = UDim2.fromOffset(32, 30),
+		position = UDim2.new(0, 0, 0, 22),
 		textSize = 16,
 		zIndex = 2,
 		onClick = function()
@@ -110,8 +115,8 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		name = "More",
 		text = "+",
 		style = "ghost",
-		size = UDim2.fromOffset(32, 22),
-		position = UDim2.new(1, -32, 0, 26),
+		size = UDim2.fromOffset(32, 30),
+		position = UDim2.new(1, -32, 0, 22),
 		textSize = 16,
 		zIndex = 2,
 		onClick = function()
@@ -122,37 +127,75 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 	return holder, title
 end
 
--- A row of mutually exclusive choices.
+-- A setting on one line: its name at the left, its choices at the right as one control with the
+-- picked part filled. Two choices called On and Off are a switch. Where the name and the choices
+-- don't fit side by side (a phone, four choices), the choices go under it.
 function Settings.choice(parent: Instance, order: number, label: string, options, current: string, onPick)
-	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 2, Parent = parent }, { Kit.list(6) })
-	Kit.caps({ Text = label, FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = holder })
-	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 2, ZIndex = 2, Parent = holder }, {
-		Kit.list(6, Enum.FillDirection.Horizontal),
+	local switch = #options == 2 and options[1].id == "on" and options[2].id == "off"
+	local width = 0
+	pcall(function()
+		width = (parent :: any).AbsoluteSize.X
+	end)
+	local room = if width > 0 then width else 360
+	local letters = 0
+	for _, opt in options do
+		letters += #opt.name
+	end
+	local controlW = if switch then 48 else math.max(#options * 56, letters * 9 + #options * 24)
+	local under = not switch and controlW + #label * 8 + 24 > room
+	local holder = new("Frame", { Name = "Setting", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if under then 66 else 40), LayoutOrder = order, ZIndex = 2, Parent = parent })
+	new("TextLabel", {
+		Name = "Label", BackgroundTransparency = 1, Text = label, TextWrapped = true, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(2, 0), Size = if under then UDim2.new(1, -4, 0, 26) else UDim2.new(1, -controlW - 16, 1, 0), ZIndex = 2, Parent = holder,
+	})
+	local picked = current
+	if switch then
+		-- (a press anywhere on the line turns it; the pad's focus lands on the line too)
+		local b = new("TextButton", { Name = "Choice_switch", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = holder })
+		local track = new("Frame", { Name = "Track", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), Size = UDim2.fromOffset(46, 26), BorderSizePixel = 0, ZIndex = 3, Parent = b }, { Kit.round() })
+		local knob = new("Frame", { Name = "Knob", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(20, 20), BorderSizePixel = 0, ZIndex = 4, Parent = track }, { Kit.round() })
+		local function paint()
+			local on = picked == "on"
+			b:SetAttribute("Value", picked)
+			track.BackgroundColor3 = if on then C.accent else C.stroke
+			knob.BackgroundColor3 = if on then C.onAccent else C.text
+			knob.Position = if on then UDim2.new(1, -23, 0.5, 0) else UDim2.new(0, 3, 0.5, 0)
+		end
+		b.Activated:Connect(function()
+			picked = if picked == "on" then "off" else "on"
+			paint()
+			onPick(picked)
+		end)
+		paint()
+		return holder
+	end
+	local row = new("Frame", { Name = "Choices", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if under then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if under then UDim2.new(0, 0, 1, -2) else UDim2.new(1, 0, 0.5, 0), Size = if under then UDim2.new(1, 0, 0, 36) else UDim2.fromOffset(controlW, 34), ZIndex = 2, Parent = holder }, {
+		Kit.corner(8),
+		Kit.padding(3, 3, 3, 3),
+		Kit.list(0, Enum.FillDirection.Horizontal),
 	})
 	local buttons = {}
-	local function paint(sel: string)
+	local function paint()
 		for id, b in buttons do
-			b.BackgroundColor3 = if id == sel then C.accent else C.panelLo
-			b.TextColor3 = if id == sel then C.ink else C.sub
+			local on = id == picked
+			b.BackgroundColor3 = C.accent
+			b.BackgroundTransparency = if on then 0 else 1
+			b.TextColor3 = if on then C.onAccent else C.sub
 		end
 	end
 	for i, opt in options do
-		buttons[opt.id] = Kit.button({
-			name = "Choice_" .. opt.id,
-			text = opt.name,
-			style = "ghost",
-			size = UDim2.new(1 / #options, -6 + 6 / #options, 1, 0),
-			order = i,
-			textSize = 13,
-			zIndex = 2,
-			onClick = function()
-				paint(opt.id)
-				onPick(opt.id)
-			end,
-		})
-		buttons[opt.id].Parent = row
+		local b = new("TextButton", {
+			Name = "Choice_" .. opt.id, AutoButtonColor = false, BorderSizePixel = 0, Text = opt.name, FontFace = F.uiBold, TextSize = 13,
+			Size = UDim2.new(1 / #options, 0, 1, 0), LayoutOrder = i, ZIndex = 3, Parent = row,
+		}, { Kit.corner(6) })
+		buttons[opt.id] = b
+		b.Activated:Connect(function()
+			picked = opt.id
+			paint()
+			onPick(opt.id)
+		end)
 	end
-	paint(current)
+	paint()
 	return holder
 end
 
@@ -220,7 +263,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 		local picking = listening ~= nil and listening.id == id
 		r.key.Text = if picking then "PRESS A KEY" else Binds.label(id)
 		r.key.BackgroundColor3 = if picking then C.accent elseif clash then Color3.fromRGB(72, 26, 30) else C.panelLo
-		r.key.TextColor3 = if picking then C.ink else C.text
+		r.key.TextColor3 = if picking then C.onAccent else C.text
 		r.stroke.Color = if clash then C.crimsonHi elseif picking then C.accentHi else C.stroke
 		r.note.Text = r.error or clash or r.hint or ""
 		r.note.TextColor3 = if r.error or clash then C.crimsonHi else C.faint
@@ -242,9 +285,9 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 			for _, a in Rules.ACTIONS do
 				if a.group == group then
 					local holder = new("Frame", {
-						Name = "Bind_" .. a.id, BackgroundColor3 = Color3.fromRGB(27, 30, 37), BorderSizePixel = 0,
+						Name = "Bind_" .. a.id, BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
 						Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
-					}, { Kit.corner(5), Kit.padding(8, 12, 8, 12) })
+					}, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
 					local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -116, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = holder }, { Kit.list(2) })
 					Kit.text({ Name = "Name", Text = a.name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = words })
 					local note = Kit.text({ Name = "Note", Text = a.hint or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, TextWrapped = true, LayoutOrder = 2, ZIndex = 2, Parent = words })

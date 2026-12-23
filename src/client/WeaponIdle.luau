@@ -7,7 +7,8 @@
 	KEPT CHEAP: only weapons within RANGE of the camera, at most MAX joints, 30 times a second (Low
 	graphics: 12, and half the range); a joint with the attribute Held (an effect has it: a spell
 	throwing the ring open) is left alone until it is cleared. What hangs (a lantern, a flail's ball,
-	a whip's coil: Level, the way of it that is down) hangs straight however the arm is held.
+	a whip's coil: Level, the way of it that is down) hangs straight however the arm is held. A bow's
+	arrow (Rest) lies along the bow and comes onto the string when the bow is held upright to shoot.
 
 		WeaponIdle.start()             -- watch the Workspace
 		WeaponIdle.step(joint, t)      -- one joint at time t (tests, a menu's own rig)
@@ -35,8 +36,35 @@ function WeaponIdle.pose(spin: any, sway: any, bob: any, period: any, t: number)
 	return cf
 end
 
+-- an arrow: on the string while the bow is held up to shoot, along the bow otherwise
+function WeaponIdle.nock(j: Motor6D, rest: Vector3)
+	local host = j.Part0 :: BasePart
+	local model = host:FindFirstAncestorOfClass("Model")
+	local up = (host.CFrame * j.C0).UpVector.Y > 0.93 and not (model and model:GetAttribute("Sheathed") == true)
+	local want = if up then CFrame.identity else CFrame.Angles(rad(rest.X), rad(rest.Y), rad(rest.Z)):Inverse()
+	local off = (j.C1.LookVector - want.LookVector).Magnitude + (j.C1.UpVector - want.UpVector).Magnitude
+	if off > 0.02 then
+		j.C1 = j.C1:Lerp(want, 0.4)
+	elseif off > 0 then
+		j.C1 = want
+	end
+end
+
 function WeaponIdle.step(j: Motor6D, t: number)
 	if j:GetAttribute("Held") then
+		return
+	end
+	local rest = j:GetAttribute("Rest")
+	if typeof(rest) == "Vector3" and j.Part0 then
+		WeaponIdle.nock(j, rest)
+		return
+	end
+	-- (stones that circle the hand rest at the belt while they're put away)
+	local model = j.Part0 and j.Part0:FindFirstAncestorOfClass("Model")
+	if model and model:GetAttribute("Sheathed") == true and model:GetAttribute("WeaponFamily") == "runestones" then
+		if j.C1 ~= CFrame.identity then
+			j.C1 = CFrame.identity
+		end
 		return
 	end
 	local cf = WeaponIdle.pose(j:GetAttribute("Spin"), j:GetAttribute("Sway"), j:GetAttribute("Bob"), j:GetAttribute("Period"), t)
@@ -54,7 +82,7 @@ function WeaponIdle.step(j: Motor6D, t: number)
 end
 
 function WeaponIdle.moves(j: Instance): boolean
-	return j:IsA("Motor6D") and string.sub(j.Name, -5) == "Float" and (j:GetAttribute("Spin") ~= nil or j:GetAttribute("Sway") ~= nil or j:GetAttribute("Bob") ~= nil)
+	return j:IsA("Motor6D") and string.sub(j.Name, -5) == "Float" and (j:GetAttribute("Spin") ~= nil or j:GetAttribute("Sway") ~= nil or j:GetAttribute("Bob") ~= nil or j:GetAttribute("Rest") ~= nil)
 end
 
 local started = false

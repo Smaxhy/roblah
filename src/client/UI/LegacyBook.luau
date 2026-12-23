@@ -26,8 +26,7 @@ local new = Kit.new
 local LegacyBook = {}
 local open: Frame? = nil
 
-local GOLD = Color3.fromRGB(255, 206, 110)
-local INK = Color3.fromRGB(236, 196, 120)
+local GOLD = C.money
 local GOOD = Color3.fromRGB(122, 194, 140)
 local PERK = Color3.fromRGB(200, 150, 255)
 
@@ -47,7 +46,7 @@ end
 function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	LegacyBook.close()
 	local o = opts or {}
-	local m = HunterUi.modal(gui, { name = "LegacyBook", title = "THE LEGACY BOOK", color = GOLD, maxSize = Vector2.new(880, 720), zIndex = 25, onClose = LegacyBook.close })
+	local m = HunterUi.modal(gui, { name = "LegacyBook", title = "The Legacy Book", color = GOLD, maxSize = Vector2.new(880, 720), zIndex = 25, onClose = LegacyBook.close })
 	local sub, body = m.sub, m.body
 	open = m.frame
 	local narrow = false
@@ -73,7 +72,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		return orderN
 	end
 	local function heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = color or GOLD, LayoutOrder = nextOrder(), Parent = body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -97,7 +96,6 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function housePage()
 		local h = view.house or {}
 		local top = card(GOLD)
-		HunterUi.glow(top, GOLD, 0.1)
 		Kit.text({ Name = "House", Text = string.format("The %s house", h.name or "unnamed"), FontFace = F.title, TextSize = 24, TextColor3 = GOLD, LayoutOrder = 1, Parent = top })
 		local chips = Journal.chipRow(top, 2)
 		Journal.chip(chips, string.upper(h.tier or "Unknown"), GOLD, 1, true)
@@ -121,13 +119,13 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		})
 		for i, t in view.tiers or {} do
 			local here = t.name == h.tier
-			local cell = new("Frame", { Name = "Tier_" .. i, BackgroundColor3 = if here then Color3.fromRGB(52, 40, 18) else C.panelHi, BackgroundTransparency = if t.reached then 0 else 0.4, LayoutOrder = i, Parent = ladder }, {
+			local cell = new("Frame", { Name = "Tier_" .. i, BackgroundColor3 = C.panelHi, BackgroundTransparency = if t.reached then 0 else 0.4, LayoutOrder = i, Parent = ladder }, {
 				Kit.corner(8),
 				Kit.padding(6, 8, 6, 8),
-				Kit.stroke(if here then GOLD elseif t.reached then INK else C.stroke, if here then 1.5 else 1, if t.reached then 0.3 else 0.6),
+				Kit.stroke(C.accent, 1, if here then 0.2 else 1),
 				new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " (reached)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then GOLD else C.sub, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " (reached)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then C.text else C.sub, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Unlock", Text = t.unlock or "", FontFace = F.ui, TextSize = 11, TextColor3 = if t.reached then C.text else C.faint, LayoutOrder = 2, Parent = cell })
 		end
 
@@ -150,12 +148,12 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Name = "Perk_" .. p.id,
 				AutoButtonColor = false,
 				Text = "",
-				BackgroundColor3 = if p.chosen then Color3.fromRGB(52, 40, 18) else C.panelHi,
+				BackgroundColor3 = C.panelHi,
 				BackgroundTransparency = if p.unlocked then 0 else 0.45,
 				LayoutOrder = i,
 				Parent = grid,
-			}, { Kit.corner(8), Kit.stroke(color, if p.chosen then 1.5 else 1, if p.unlocked then 0.3 else 0.7), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
-			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", p.name, if p.chosen then "  ·  CHOSEN" elseif not p.unlocked then "  ·  not yet found" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = color, LayoutOrder = 1, Parent = b })
+			}, { Kit.corner(8), Kit.stroke(C.accent, 1, if p.chosen then 0.2 else 1), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", p.name, if p.chosen then "  ·  chosen" elseif not p.unlocked then "  ·  not yet found" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = color, LayoutOrder = 1, Parent = b })
 			Kit.text({ Name = "Desc", Text = p.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = if p.unlocked then C.sub else C.faint, LayoutOrder = 2, Parent = b })
 			Journal.motion(b)
 			b.Activated:Connect(function()
@@ -218,14 +216,14 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					AutoButtonColor = false,
 					Size = UDim2.fromOffset(0, 28),
 					AutomaticSize = Enum.AutomaticSize.X,
-					BackgroundColor3 = if on then GOLD else C.panelHi,
+					BackgroundColor3 = (Kit.pickFace(on)),
 					Text = name,
 					TextColor3 = if on then C.onAccent else C.text,
 					FontFace = F.uiMedium,
 					TextSize = 12,
 					LayoutOrder = order,
 					Parent = row,
-				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(if on then GOLD else C.stroke, 1, 0.4) })
+				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 				Journal.motion(b)
 				b.Activated:Connect(function()
 					choose({ birthplace = id or "" })
@@ -263,13 +261,13 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), Parent = body }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Journal.button(backRow, "BackToBook", "‹ ALL SECTIONS", INK, true, function()
+			Journal.button(backRow, "BackToBook", "‹ ALL SECTIONS", C.accent, true, function()
 				section = nil
 				render()
 			end)
-			local top = card(if s.pct >= 100 then GOLD else INK)
+			local top = card(if s.pct >= 100 then GOLD else C.accent)
 			Kit.text({ Name = "SectionName", Text = string.format("<b>%s</b>  ·  %d of %d  ·  %d%%", s.name, s.have, s.total, s.pct), FontFace = F.uiMedium, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, Parent = top })
-			HunterUi.bar(top, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else INK, height = 8, order = 2 })
+			HunterUi.bar(top, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 8, order = 2 })
 			markChips(top, s, 3)
 			local cellW = if narrow then 0.5 else 0.25
 			local grid = new("Frame", { Name = "Entries", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
@@ -278,8 +276,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			for i, e in s.entries or {} do
 				local cell = new("Frame", { Name = "Entry_" .. tostring(e.id), BackgroundColor3 = if e.have then C.panelHi else C.panelLo, BackgroundTransparency = if e.have then 0 else 0.3, LayoutOrder = i, Parent = grid }, {
 					Kit.corner(6),
-					Kit.stroke(if e.have then (if e.pending then C.sub else INK) else C.stroke, 1, if e.have then 0.4 else 0.75),
-					Kit.padding(4, 8, 4, 8),
+										Kit.padding(4, 8, 4, 8),
 				})
 				new("TextLabel", {
 					Name = "Name",
@@ -321,12 +318,12 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 1, Parent = r })
 			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -110, 1, 0), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 15, TextColor3 = if s.pct >= 100 then GOLD else C.text, Parent = head })
 			new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 110, 1, 0), Text = string.format("%d / %d  ·  %d%%", s.have, s.total, s.pct), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Parent = head })
-			HunterUi.bar(r, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else INK, height = 7, order = 2 })
+			HunterUi.bar(r, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 7, order = 2 })
 			markChips(r, s, 3)
 			local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, Parent = r }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Journal.button(act, "Open_" .. s.id, "OPEN", INK, true, function()
+			Journal.button(act, "Open_" .. s.id, "OPEN", C.accent, true, function()
 				section = s.id
 				render()
 			end)
@@ -351,15 +348,14 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		})
 		for i, r in view.records or {} do
 			local color = if r.have then GOLD else C.faint
-			local cell = new("Frame", { Name = "Record_" .. r.id, BackgroundColor3 = if r.have then Color3.fromRGB(46, 36, 18) else C.panelHi, BackgroundTransparency = if r.have then 0 else 0.35, LayoutOrder = if r.have then i else 100 + i, Parent = grid }, {
+			local cell = new("Frame", { Name = "Record_" .. r.id, BackgroundColor3 = C.panelHi, BackgroundTransparency = if r.have then 0 else 0.35, LayoutOrder = if r.have then i else 100 + i, Parent = grid }, {
 				Kit.corner(8),
-				Kit.stroke(color, 1, if r.have then 0.3 else 0.7),
 				Kit.padding(6, 10, 6, 10),
 				new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then " (have)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if r.have then GOLD else C.text, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then " (have)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Desc", Text = r.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 2, Parent = cell })
-			Kit.text({ Name = "Pays", Text = string.format("+%d renown%s", r.renown or 0, if r.perk then "  ·  perk: " .. r.perk else ""), FontFace = F.ui, TextSize = 11, TextColor3 = if r.have then INK else C.faint, LayoutOrder = 3, Parent = cell })
+			Kit.text({ Name = "Pays", Text = string.format("+%d renown%s", r.renown or 0, if r.perk then "  ·  perk: " .. r.perk else ""), FontFace = F.ui, TextSize = 11, TextColor3 = if r.have then C.accent else C.faint, LayoutOrder = 3, Parent = cell })
 		end
 	end
 

@@ -63,7 +63,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 	return new("TextLabel", {
 		Name = "Pill",
 		BackgroundColor3 = color,
-		BackgroundTransparency = 0.8,
+		BackgroundTransparency = 0.86,
 		Size = UDim2.fromOffset(width or 0, 20),
 		AutomaticSize = if width then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		Text = text,
@@ -72,7 +72,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		TextSize = 11,
 		LayoutOrder = order or 0,
 		Parent = parent,
-	}, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.45) })
+	}, { Kit.corner(5), Kit.padding(0, 8, 0, 8) })
 end
 
 -- a row with a mark on the left (a badge, a pill), its words, and an optional second line
@@ -110,7 +110,7 @@ end
 
 function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any }?, opts: any?)
 	Board.close()
-	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "HUNTER NEWS", color = C.accent, zIndex = 20, onClose = Board.close })
+	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "Hunter News", color = C.accent, zIndex = 20, onClose = Board.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading..."

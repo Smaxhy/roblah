@@ -136,10 +136,22 @@ local function licenceWay(life: any, index: number): boolean
 	end
 	return false
 end
+-- (a word the game forgot to fill in, on any card a player is shown, would reach them as "{gRank}")
+local BARE: { string } = {}
 local view = sim.view
 local kindNow = "e"
 sim.view = function(self: any, life: any)
 	local v = view(self, life)
+	if v.pending then
+		local shown = tostring(v.pending.title) .. "|" .. tostring(v.pending.text)
+		for _, c in v.pending.choices do
+			shown ..= "|" .. tostring(c.label)
+		end
+		local bare = string.match(shown, "{%w+}")
+		if bare then
+			table.insert(BARE, tostring(life.pending) .. " " .. bare)
+		end
+	end
 	if v.pending and kindNow == "civ" then
 		for _, c in v.pending.choices do
 			if licenceWay(life, c.index) then
@@ -458,6 +470,7 @@ do
 	check(gates / math.max(1, cards) <= 0.2, string.format("Gates are %d of the %d cards of grown lives (%.0f%%, at most 20%%)", gates, cards, 100 * gates / math.max(1, cards)))
 	check(#crowd == 0, "a year has room for three", crowd[1])
 	check(#twice == 0, "nothing comes twice in a life", twice[1])
+	check(#BARE == 0, "every word is filled in on every card a player is shown", BARE[1])
 	check(cards / years >= 1.2 and cards / years <= 3.2, string.format("%.1f cards a grown year", cards / years))
 end
 

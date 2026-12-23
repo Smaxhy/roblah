@@ -24,22 +24,22 @@ function NextGoal.heightOf(hud: any): number
 	return if strip then strip.Size.Y.Offset else NextGoal.HEIGHT
 end
 
-local GOLD = Color3.fromRGB(255, 206, 110)
+-- (docs/GUI.md) a plain graphite strip: the accent on its edge and its label
 
 function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	local strip = new("TextButton", {
 		Name = "NextGoal",
 		AutoButtonColor = false,
-		BackgroundColor3 = C.panelLo,
+		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, NextGoal.HEIGHT),
 		Text = "",
 		Visible = false,
 		ClipsDescendants = true,
 		Parent = root,
-	}, { Kit.corner(3) })
-	Kit.stroke(GOLD, 1, 0.55).Parent = strip
-	new("Frame", { Name = "Bar", BackgroundColor3 = GOLD, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, 0), Parent = strip })
+	}, { Kit.corner(8) })
+	Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = strip
+	new("Frame", { Name = "Bar", BackgroundColor3 = C.accent, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 9), Size = UDim2.new(0, 3, 1, -18), Parent = strip }, { Kit.round() })
 	new("TextLabel", {
 		Name = "Kicker",
 		BackgroundTransparency = 1,
@@ -48,7 +48,7 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 		Text = "NEXT GOAL",
 		FontFace = F.display,
 		TextSize = 12,
-		TextColor3 = GOLD,
+		TextColor3 = C.accent,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = strip,
 	})
@@ -87,12 +87,12 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 		Text = "",
 		FontFace = F.displayMed or F.display,
 		TextSize = 12,
-		TextColor3 = C.good or GOLD,
+		TextColor3 = C.sub,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = strip,
 	})
-	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -4, 0, 3), Visible = false, Parent = strip })
-	new("Frame", { Name = "Fill", BackgroundColor3 = GOLD, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), Parent = track })
+	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -4, 0, 3), Visible = false, Parent = strip })
+	new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), Parent = track })
 	strip.Activated:Connect(function()
 		if ctx.actions and ctx.actions.openGoals then
 			ctx.actions.openGoals()
@@ -197,8 +197,8 @@ function NextGoal.set(hud: any, goal: any)
 	-- a new goal: one pulse, so the eye finds it
 	local key = tostring(goal.id) .. "|" .. goal.text
 	if hud.goalKey ~= nil and hud.goalKey ~= key then
-		strip.BackgroundColor3 = GOLD:Lerp(C.panelLo, 0.55)
-		Kit.tween(strip, 0.8, { BackgroundColor3 = C.panelLo })
+		strip.BackgroundColor3 = C.accent:Lerp(C.panel, 0.7)
+		Kit.tween(strip, 0.8, { BackgroundColor3 = C.panel })
 	end
 	hud.goalKey = key
 end

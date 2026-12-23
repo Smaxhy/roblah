@@ -1894,6 +1894,7 @@ Progression.TITLES = {
 	{ id = "life_leveler", name = "The Leveler", how = "Walk the city as the Leveler: the life the orb could not read.", need = { lifeLeveler = 1 }, bonus = { xp = 0.1, dmg = 0.03, mastery = 0.05 }, points = 3, group = "life" },
 	-- the open world's arcs, the Big Hunt and the stranger Gates (server/HunterLive/Arcs, Hunts, Dungeon)
 	{ id = "queensbane", name = "Queensbane", how = "Come first on Saltwind Island when the Glasswing Queen falls.", need = { queensbane = 1 }, bonus = { dmg = 0.04, crit = 0.01 }, points = 2, group = "bosses" },
+	{ id = "firstlight", name = "First Light", how = "Come first on Jeju when the Cinder Drake falls.", need = { firstlight = 1 }, bonus = { dmg = 0.04, tough = 0.01 }, points = 2, group = "bosses" },
 	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defence of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
 	{ id = "hunt_top3", name = "Hunt Podium", how = "Finish in the top three Hunters of a Big Hunt that was won.", need = { huntTop3 = 1 }, bonus = { dmg = 0.02, xp = 0.03 }, group = "bosses" },
 	{ id = "red_clear_1", name = "Out of the Red", how = "Clear a Red Gate from the inside for the first time.", need = { redClears = 1 }, bonus = { tough = 0.03, dmg = 0.02 }, group = "gates" },

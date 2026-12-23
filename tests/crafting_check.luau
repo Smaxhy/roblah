@@ -81,6 +81,9 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 			end
 			for id in r.needs.parts or {} do
 				local maker = makes[id]
+				if not maker and C.PARTS[id] and C.PARTS[id].from then
+					continue -- (it says where it comes from instead: an island arc)
+				end
 				if not maker then
 					table.insert(bad, r.id .. ": no recipe makes " .. id)
 				else

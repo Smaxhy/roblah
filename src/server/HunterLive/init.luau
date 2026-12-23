@@ -744,6 +744,13 @@ function HunterLive.install(S)
 		elseif mult == old then
 			guardUntil[player] = math.max(guardUntil[player] or 0, now + seconds)
 		end
+		-- (shown by the fight HUD's guard meter: how much a guard takes, how long it has left)
+		local ch = player.Character
+		if ch then
+			ch:SetAttribute("GuardCut", math.floor((1 - (guardMult[player] or 1)) * 100 + 0.5))
+			ch:SetAttribute("GuardLeft", math.max(0, (guardUntil[player] or 0) - now))
+			ch:SetAttribute("GuardAt", workspace:GetServerTimeNow())
+		end
 	end
 	-- (the long game, server/HunterLive/Progress.luau: installed below, asked by the fight)
 	local Prog: any = nil
@@ -1647,6 +1654,13 @@ function HunterLive.install(S)
 			end
             if Ar then Ar.onDown(player) end
 			if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then return end
+            -- (on an arc island the medics bring you back: it is never the end of a life)
+            if S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position) then
+                local home=Map.harbour and CFrame.new(Map.harbour.pos+Vector3.new(0,4,12)) or nil
+                spawnCharacter(player,session,home)
+                S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
+                return
+            end
             local report = sim.newReport()
             -- (the record says how it happened out here, and what it costs: Engine/HunterWorld)
             local where = tostring(model:GetAttribute("LastHitAt") or "the street")
@@ -2314,7 +2328,7 @@ function HunterLive.install(S)
 		end
         local target = edge or 0
         if m.lineNineBoss and life and life.flags.lineNinePath=="hunter" then target+=.14 end
-        if m.breakUntil and os.clock()<m.breakUntil then target+=.3 end
+        if m.breakUntil and os.clock()<m.breakUntil then target+=.25 end
         if m.siegeUntil and m.siegeUntil>os.clock() and life and life.flags.channelChoice=="strike" then target+=.2 end
         if (m.exposedUntil or 0) > os.clock() then
 			target += (m.exposeMult or 1) - 1
@@ -4328,7 +4342,7 @@ function HunterLive.install(S)
 			rise = if Up then Up.rise(session) else 0,
 			moment = (dmgBuffOf(player) - 1) + (pas.dmg - 1) + (cs.moment or 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
 		}) * weakened.of(player)
-		local mult = if heavy then 2.6 elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
+		local mult = if heavy then PW.heavyBlow(feelFamily, ch:GetAttribute("WeaponBase")) elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
 		local element, power = "none", 1
@@ -4357,9 +4371,10 @@ function HunterLive.install(S)
 				mends = (fam ~= nil and fam.fx == "heal") or grip.heal == true
 			end
 		end
-		-- (v-grips) a healing weapon's blow is a light bonk: the mending is what it's for
-		if mends and not ranged then
-			mult *= 0.85
+		-- (a Healer's bar mends more than it burns, so their plain blow carries a little more: alone,
+		-- they have to put things down too)
+		if mends then
+			mult *= Scaling.HEALER_BLOW
 		end
 		local hbReach = WeaponGrips.hitbox(gripFamily, heavy)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
@@ -4726,6 +4741,11 @@ function HunterLive.install(S)
    function handlers.hwTrain(p,s,a)
     local root=eligible(p)
     local to=type(a)=="table" and Map.stops[a.to]
+    -- (the arc islands: only the relief boats go there, and only while an arc takes crews)
+    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind") and S.HunterLive.arcs and S.HunterLive.arcs.board then
+        if not root then return {ok=false,error="Unavailable."} end
+        return S.HunterLive.arcs.board(p,string.lower(a.to))
+    end
     if not root or not to then return {ok=false,error="Unavailable."} end
     local w=walking[p]
     if os.clock()-(w.trip or -20)<3 or (w.lastAttack>0 and os.clock()-w.lastAttack<5) then return {ok=false,error="Wait a few seconds."} end
@@ -4749,7 +4769,7 @@ function HunterLive.install(S)
   local city=root and Map.destination(root.Position)
   local life=lifeOf(session)
   local Tide=require(script.Tide)
-  local step=life and root and Tide.view(life,city,root.Position)
+  local step=life and root and Tide.view(life,city,root.Position,Map.harbour and Map.harbour.places)
   if type(payload)=="table" and payload.tide then
     local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
     if not life or not life.alive or not hum or hum.Health<=0 or life.pending or life.battle or life.run or life.duel or (Ar and Ar.of(player)) then
@@ -4757,7 +4777,8 @@ function HunterLive.install(S)
     end
     local note,err
     if payload.tide=="Radio" then
-        if not root or not city or city.id~="Saltwind" or (root.Position-city.places.Radio).Magnitude>12 then
+        local radio=Map.harbour and Map.harbour.places.Radio
+        if not root or not radio or (root.Position-radio).Magnitude>12 then
             return {ok=false,error="Stand beside the radio between the lanterns."}
         end
         local f=life.flags
@@ -4784,7 +4805,8 @@ function HunterLive.install(S)
   end
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
-  return {ok=true,tide=step,places={Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  local hb=Map.harbour and Map.harbour.places or {}
+  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
  end
  function handlers.hwLive(_player)
 		local list = {}
@@ -4872,6 +4894,12 @@ function HunterLive.install(S)
         local target = other.Character
         if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
         local pos=target:GetPivot()
+        local isle=S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(pos.Position)
+        if isle then
+            -- (a friend on an arc island: the same relief boat as everybody, and only while they sail)
+            if not walking[player] then return {ok=false,error="Your friend is on an island. Walk out into the city, then take the relief boat."} end
+            return S.HunterLive.arcs.board(player,isle)
+        end
         if (pos.Position - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos.Position) then return {ok=false,error="Friend is outside the city."} end
         if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,pos.Position,2) end
         if other.Character~=target or not walking[other] or walking[other].dungeon or target:GetAttribute("Arena") or (target:GetPivot().Position-pos.Position).Magnitude>25 then return {ok=false,error="Friend moved. Try again."} end
@@ -5398,6 +5426,9 @@ function HunterLive.install(S)
 	do
 		local okT, errT = pcall(Travel.install, {
 			handlers = handlers, Map = Map, walking = walking, busy = busyWhy,
+			arcs = function(): any
+				return S.HunterLive.arcs
+			end,
 			home = function(player: Player): CFrame?
 				local session = S.sessions[player]
 				local life = session and lifeOf(session)
@@ -5439,20 +5470,6 @@ function HunterLive.install(S)
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
 	local workSteps: { any } = {}
-    table.insert(workSteps,{"Night crossing",require(script.NightCrossing)({
-        S=S,Map=Map,walking=walking,arena=Ar,world=world,event=event,sim=sim,lifeOf=lifeOf,Forge=Forge,
-    })})
-    table.insert(workSteps,{"Island patrols",require(script.IslandWilds)(Npcs,Map,walking,dropCrystal,{
-        Npcs=Npcs,S=S,lifeOf=lifeOf,walking=walking,sim=sim,event=event,Forge=Forge,strike=strikePlayer,
-        duel=function(p)return Ar and Ar.of(p)end,
-        tune=require(script.HunterPressure)(S.sessions,PW,Scaling),
-    })})
-	if Npcs.hunters then
-		table.insert(workSteps,{"Bell Reef hunt",require(script.RogueHunt)({
-			S=S,walking=walking,arena=Ar,lifeOf=lifeOf,rankOf=rankOf,Forge=Forge,sim=sim,
-			npc=Npcs.hunters,world=world,Map=Map,toast=toastAll,
-		})})
-	end
 	if liveCfg.work ~= false then
 		local WL = {
             tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling),
@@ -5503,6 +5520,31 @@ function HunterLive.install(S)
 					end
 				end
 			end
+		end
+	end
+
+	-- (at the ferry harbour, which the arcs built: the bells of the Night Crossing; and on Jeju,
+	-- once in each of its arcs, the rogue at the cape light)
+	do
+		local okN, stepN = pcall(function()
+			return require(script.NightCrossing)({
+				S = S, Map = Map, walking = walking, arena = Ar, world = world, event = event, sim = sim, lifeOf = lifeOf, Forge = Forge,
+			})
+		end)
+		if okN and stepN then
+			table.insert(workSteps, { "Night crossing", stepN })
+		else
+			warn("[HunterLive] night crossing: " .. tostring(stepN))
+		end
+		if Npcs.hunters then
+			table.insert(workSteps, { "Cape light hunt", require(script.RogueHunt)({
+				S = S, walking = walking, arena = Ar, lifeOf = lifeOf, rankOf = rankOf, Forge = Forge, sim = sim,
+				npc = Npcs.hunters, world = world, Map = Map, toast = toastAll,
+				run = function()
+					local isles = S.HunterLive.arcs and S.HunterLive.arcs.islands
+					return isles and isles.run
+				end,
+			}) })
 		end
 	end
 

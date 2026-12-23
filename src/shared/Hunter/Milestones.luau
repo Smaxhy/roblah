@@ -2,7 +2,7 @@
 	WHAT A HUNTER LEVEL BRINGS (BitLeveling). Every level gives a star point and, to 100, a build
 	point (Hunter/Progression, Hunter/Attributes). This is the rest of it: something real every few
 	levels, so there is always a next thing close by and no long empty stretch. Every 5 levels to
-	100, every 10 to 300, every 25 to 1,000.
+	300; past that a level is five Gates' work or more, so every one of them brings something.
 
 		PERKS    a change in how a fight goes, for good: { level, id, name, line }
 		GIFTS    between them: mana crystals for the Forge, shards, and a core now and then
@@ -57,21 +57,16 @@ function M.has(level: number?, id: string): boolean
 	local p = perkById[id]
 	return p ~= nil and (tonumber(level) or 0) >= p.level
 end
--- the levels that bring a gift: every 5 to 100, every 10 to 300, every 25 to 1,000
-local function step(level: number): boolean
-	if level <= 100 then
-		return level % 5 == 0
-	elseif level <= 300 then
-		return level % 10 == 0
-	end
-	return level % 25 == 0
-end
+-- the levels that bring a gift: every 5 to 300, then every one (a level costs 5 S-rank Gates at 300)
 function M.gift(level: number): any?
-	if level < 5 or level > 1000 or not step(level) then
+	if level < 5 or level > 1000 or (level <= 300 and level % 5 ~= 0) then
 		return nil
 	end
+	if level % 5 ~= 0 then
+		return { crystals = 10 + level // 50, shards = 2, core = false }
+	end
 	return {
-		crystals = if level <= 100 then 5 + level // 5 * 2 elseif level <= 300 then 30 + level // 5 else 80 + level // 5,
+		crystals = if level <= 100 then 5 + level // 5 * 2 elseif level <= 300 then 15 + level // 10 else 40 + level // 10,
 		shards = 3 + level // 25,
 		core = level % 25 == 0,
 	}

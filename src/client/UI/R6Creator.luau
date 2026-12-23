@@ -49,12 +49,14 @@ Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
 local conns: { any } = {}
 
-local ACCENT = Color3.fromRGB(200, 170, 255)
-local ACCENT_DEEP = Color3.fromRGB(98, 72, 176)
-local INK = Color3.fromRGB(10, 12, 20)
-local CARD = Color3.fromRGB(22, 25, 36)
-local CARD_HI = Color3.fromRGB(34, 38, 56)
-local GOLDISH = Color3.fromRGB(240, 210, 130)
+-- (the interface's own colours, docs/GUI.md: graphite, silver, and the class's one accent, which
+-- can change between two openings, so they are read again each time: skin)
+local ACCENT, ACCENT_DEEP, CARD_HI = C.accent, C.accentLo, C.panelHi
+local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money or C.gold
+local function skin()
+	ACCENT, ACCENT_DEEP = C.accent, C.accentLo
+	INK, CARD, CARD_HI = C.shade, C.panelHi, C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08)
+end
 
 local function make(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
@@ -117,6 +119,7 @@ local NOT_OFFERED = { gear = true, weapon = true }
 
 function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, opts: any?)
 	Creator.close()
+	skin()
 	opts = opts or {}
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Looks = require(Shared:WaitForChild("Hunter"):WaitForChild("Looks"))
@@ -202,19 +205,15 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(1240, 800) }, frame)
 	corner(frame, 10)
-	stroke(frame, ACCENT, 0.35, 1.5)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 205)) }, frame)
+	stroke(frame, C.strokeHi, 0.72, 1)
 	open = frame
-	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "WARDROBE", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
+	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "Wardrobe", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.title, TextSize = if narrow then 20 else 26 }, frame)
 	if not narrow then
 		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
 	end
-	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 8 else 16), Size = UDim2.fromOffset(0, if narrow then 24 else 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = CARD, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 11 else 15 }, frame)
-	pad(rankChip, if narrow then 10 else 14, 0)
-	corner(rankChip, 100)
-	stroke(rankChip, ACCENT, 0.5)
+	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 8 else 16), Size = UDim2.fromOffset(0, if narrow then 24 else 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 11 else 15 }, frame)
 	-- your Mana (what BUY pays with)
-	local manaChip = make("TextLabel", { Name = "Mana", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 36 else 50), Size = UDim2.fromOffset(0, if narrow then 18 else 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 200, 255), FontFace = F.display, TextSize = if narrow then 11 else 13 }, frame)
+	local manaChip = make("TextLabel", { Name = "Mana", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 36 else 50), Size = UDim2.fromOffset(0, if narrow then 18 else 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 11 else 13 }, frame)
 
 	-- ── the stage ──
 	local LEFT = 0.5
@@ -222,8 +221,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local STAGE_H = 290
 	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -136), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
 	corner(stage, 10)
-	stroke(stage, ACCENT, 0.55)
-	local stageGrad = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(44, 34, 86), Color3.fromRGB(8, 9, 16)) }, stage)
+	stroke(stage, C.stroke, 0.35)
+	local stageGrad = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(48, 52, 60), Color3.fromRGB(12, 13, 16)) }, stage)
 	-- a spotlight behind the rig: soft rings of light
 	local spots = {}
 	for i, s in { 0.95, 0.7, 0.46 } do
@@ -237,16 +236,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	view.CurrentCamera = cam
 	-- the dais: a dark disc on a ring of light (the ring takes the outfit's trim colour)
 	local up = CFrame.Angles(0, 0, math.rad(90))
-	make("Part", { Name = "Dais", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7.4, 7.4), CFrame = CFrame.new(0, -0.18, 0) * up, Color = Color3.fromRGB(26, 26, 36), Material = Enum.Material.Metal }, worldModel)
+	make("Part", { Name = "Dais", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7.4, 7.4), CFrame = CFrame.new(0, -0.18, 0) * up, Color = Color3.fromRGB(30, 32, 37), Material = Enum.Material.Metal }, worldModel)
 	local ring = make("Part", { Name = "DaisRing", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.34, 6.5, 6.5), CFrame = CFrame.new(0, -0.14, 0) * up, Color = ACCENT, Material = Enum.Material.Neon }, worldModel)
-	make("Part", { Name = "DaisTop", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.38, 6.1, 6.1), CFrame = CFrame.new(0, -0.12, 0) * up, Color = Color3.fromRGB(18, 18, 26), Material = Enum.Material.Glass }, worldModel)
+	make("Part", { Name = "DaisTop", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.38, 6.1, 6.1), CFrame = CFrame.new(0, -0.12, 0) * up, Color = Color3.fromRGB(20, 21, 25), Material = Enum.Material.Glass }, worldModel)
 	-- the backdrop: a curved wall of dark panels behind the dais, lines of light along it, a floor
-	make("Part", { Name = "Floor", Anchored = true, Size = Vector3.new(60, 0.2, 60), CFrame = CFrame.new(0, -0.45, 0), Color = Color3.fromRGB(14, 14, 22), Material = Enum.Material.SmoothPlastic }, worldModel)
+	make("Part", { Name = "Floor", Anchored = true, Size = Vector3.new(60, 0.2, 60), CFrame = CFrame.new(0, -0.45, 0), Color = Color3.fromRGB(15, 16, 19), Material = Enum.Material.SmoothPlastic }, worldModel)
 	local wallLines = {}
 	for k = -5, 5 do
 		local a = math.rad(k * 13)
 		local at = CFrame.Angles(0, a, 0) * CFrame.new(0, 5, 13)
-		make("Part", { Name = "Wall", Anchored = true, Size = Vector3.new(3.1, 11, 0.4), CFrame = at, Color = Color3.fromRGB(22, 20, 34), Material = Enum.Material.SmoothPlastic }, worldModel)
+		make("Part", { Name = "Wall", Anchored = true, Size = Vector3.new(3.1, 11, 0.4), CFrame = at, Color = Color3.fromRGB(26, 28, 33), Material = Enum.Material.SmoothPlastic }, worldModel)
 		table.insert(wallLines, make("Part", { Name = "WallLine", Anchored = true, Size = Vector3.new(0.12, 9, 0.1), CFrame = at * CFrame.new(1.55, 0, -0.22), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 0.35 }, worldModel))
 	end
 	-- the rank's presence, previewed (particles don't show in a viewport: a ring of light at the
@@ -257,7 +256,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		table.insert(motes, make("Part", { Name = "AuraMote", Anchored = true, Shape = Enum.PartType.Ball, Size = Vector3.one * 0.22, CFrame = CFrame.new(0, -5, 0), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 1 }, worldModel))
 	end
 	local auraRank, auraColor = 0, ACCENT
-	local hint = make("TextLabel", { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "DRAG TO TURN  ·  SCROLL OR PINCH TO ZOOM", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 180, 230), TextTransparency = 0.2, FontFace = F.displayMed, TextSize = 12 }, stage)
+	local hint = make("TextLabel", { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "Drag to turn. Scroll or pinch to zoom", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, TextTransparency = 0.2, FontFace = F.displayMed, TextSize = 12 }, stage)
 	local _ = hint
 	local outfitName = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.new(1, -24, 0, 22), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 20, TextStrokeTransparency = 0.6 }, stage)
 	local outfitSub = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, stage)
@@ -272,7 +271,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function camButton(text: string, onClick: () -> ())
 		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
-		stroke(b, ACCENT, 0.6)
+		stroke(b, C.stroke, 0.3)
 		b.Activated:Connect(function()
 			lastTouch = os.clock()
 			onClick()
@@ -319,7 +318,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			b.BackgroundColor3 = if on then ACCENT_DEEP else CARD
 		end
 	end
-	make("TextLabel", { LayoutOrder = 0, Size = UDim2.fromOffset(if narrow then 36 else 44, 22), BackgroundTransparency = 1, Text = "RANK", TextColor3 = Color3.fromRGB(190, 180, 230), FontFace = F.displayMed, TextSize = 11 }, rankBar)
+	make("TextLabel", { LayoutOrder = 0, Size = UDim2.fromOffset(if narrow then 36 else 44, 22), BackgroundTransparency = 1, Text = "RANK", TextColor3 = C.sub, FontFace = F.displayMed, TextSize = 11 }, rankBar)
 	for i, letter in { "E", "D", "C", "B", "A", "S" } do
 		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
 		corner(b, 100)
@@ -333,7 +332,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	for k, t in { { "pose", "STANCE" } } do
 		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 11, AutoButtonColor = true }, rankBar)
 		corner(b, 100)
-		stroke(b, ACCENT, 0.5)
+		stroke(b, C.stroke, 0.3)
 		toggles[t[1]] = b
 		b.Activated:Connect(function()
 			posing = not posing
@@ -509,7 +508,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - (BAR_H + 34)) else UDim2.new(1 - LEFT, -18, 1, -174), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
 	corner(panel, 10)
 	stroke(panel, C.stroke, 0.2)
-	local body = make("ScrollingFrame", { Name = "Options", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = ACCENT, BorderSizePixel = 0 }, panel)
+	local body = make("ScrollingFrame", { Name = "Options", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.strokeHi, BorderSizePixel = 0 }, panel)
 	pad(body, 12, 10, 14, 14)
 	make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, body)
 
@@ -596,7 +595,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- ── small pieces ──
 	local function header(parent: Instance, text: string, order: number, sub: string?)
 		local h = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1 }, parent)
-		make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = string.upper(text), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLDISH, FontFace = F.display, TextSize = 14 }, h)
+		make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = string.upper(text), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.display, TextSize = 12 }, h)
 		-- (no room beside the heading on a narrow screen: the note goes)
 		if sub and not narrow then
 			make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.6, 0, 1, 0), BackgroundTransparency = 1, Text = sub, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, h)
@@ -606,11 +605,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function chip(parent: Instance, text: string, on: boolean, color: Color3?, onClick: () -> (), order: number?)
 		-- (a label longer than its cell, HAIR JEWELS 0/1 or ASSOCIATION on a phone, gives a point or
 		-- two of size instead of running past the pill's ends)
-		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT_DEEP):Lerp(Color3.new(0, 0, 0), 0.25) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, TextScaled = true, AutoButtonColor = true }, parent)
+		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT_DEEP):Lerp(Color3.new(0, 0, 0), 0.15) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, TextScaled = true, AutoButtonColor = true }, parent)
 		make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9 }, b)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, b)
-		corner(b, 100)
-		stroke(b, color or ACCENT, if on then 0 else 0.65, if on then 2 else 1)
+		corner(b, 8)
+		stroke(b, if on then color or ACCENT else C.stroke, if on then 0 else 0.4, 1)
 		b.Activated:Connect(onClick)
 		return b
 	end
@@ -644,7 +643,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		b:SetAttribute("Option", tostring(o.id))
 		b:SetAttribute("Locked", shut)
 		corner(b, 6)
-		stroke(b, if on then Color3.new(1, 1, 1) else (if shut then GOLDISH else ACCENT), if on then 0.1 else 0.85)
+		stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.7)
 		if shut then
 			-- (locked: the name, and under it a lock and the short way to get it; a long name
 			-- gives a point or two of size; the whole way shows when it is tried on)
@@ -864,7 +863,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			b:SetAttribute("Accessory", a.id)
 			b:SetAttribute("Locked", shut)
 			corner(b, 8)
-			stroke(b, if on then Color3.new(1, 1, 1) else (if shut then GOLDISH else rankColor(a.grade)), if on then 0 else 0.6, if on then 2 else 1)
+			stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.6, 1)
 			if shut then
 				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -4), Size = UDim2.new(1, -46, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 10, ZIndex = 2 }, b)
 			end
@@ -930,7 +929,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 						b:SetAttribute("Set", cls .. ":" .. letter .. (if style > 1 then ":" .. style else ""))
 						b:SetAttribute("Locked", not mine)
 						corner(b, 8)
-						stroke(b, if mine then rankColor(letter) else GOLDISH, if mine then 0.3 else 0.65, if mine then 2 else 1)
+						stroke(b, C.stroke, if mine then 0.2 else 0.75, 1)
 						local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
 						corner(badge, 100)
 						-- (a long name gives a point or two of size on a phone)
@@ -982,11 +981,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local onButton: TextButton? = nil
 		for i, t in TABS do
 			local on = currentTab == t
-			local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = string.upper(t.name), TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = F.display, TextSize = 14, AutoButtonColor = true }, tabs)
+			local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = string.upper(t.name), TextColor3 = if on then C.text else C.sub, FontFace = F.display, TextSize = 14, AutoButtonColor = true }, tabs)
 			pad(b, 14, 0)
 			corner(b, 6)
 			if on then
-				make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, b)
+				make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, b)
 				onButton = b
 			end
 			b.Activated:Connect(function()
@@ -1013,14 +1012,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -500, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
 	end
 	local function button(order: number, text: string, color: Color3, w: number, onClick: () -> ())
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, BAR_H), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, TextScaled = narrow, AutoButtonColor = true }, bar)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, BAR_H), BackgroundColor3 = color, Text = text, TextColor3 = if color == ACCENT then C.onAccent else C.text, FontFace = F.display, TextSize = if narrow then 13 else 15, TextScaled = narrow, AutoButtonColor = true }, bar)
 		if narrow then
 			-- (a quarter of a phone: a long word steps down a size rather than touch the edges)
 			make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 10 }, b)
 			make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, b)
 		end
 		corner(b, 8)
-		stroke(b, Color3.new(1, 1, 1), 0.85)
 		b.Activated:Connect(onClick)
 		return b
 	end
@@ -1031,11 +1029,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			status.Text = "Undone."
 		end
 	end)
-	button(3, "RANDOM", Color3.fromRGB(62, 84, 140), 110, function()
+	button(3, "RANDOM", C.panelHi, 110, function()
 		surprise()
 		status.Text = "A whole new Hunter, face and all."
 	end)
-	button(4, "SAVE", Color3.fromRGB(96, 70, 178), 110, function()
+	button(4, "SAVE", ACCENT, 110, function()
 		status.Text = "Saving..."
 		local res = call("r6Save", { look = look })
 		if res and res.ok then
@@ -1062,14 +1060,14 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- (over the piece's name under the figure, which it says itself, so the figure stays in sight)
 	local buyCard = make("Frame", { Name = "BuyCard", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -36), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, BackgroundTransparency = 0.1, Visible = false, ZIndex = 5 }, stage)
 	corner(buyCard, 8)
-	stroke(buyCard, GOLDISH, 0.4)
+	stroke(buyCard, C.stroke, 0.2)
 	pad(buyCard, 8, 6)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, buyCard)
-	local buyText = make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 5 }, buyCard)
+	local buyText = make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, ZIndex = 5 }, buyCard)
 	local buyRow = make("Frame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, ZIndex = 5 }, buyCard)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, buyRow)
 	local function buyButton(order: number, name: string, pay: string): TextButton
-		local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(70, 110, 190), Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 13, AutoButtonColor = true, ZIndex = 5 }, buyRow)
+		local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = ACCENT, Text = "", TextColor3 = C.onAccent, FontFace = F.display, TextSize = 13, AutoButtonColor = true, ZIndex = 5 }, buyRow)
 		pad(b, 12, 0)
 		corner(b, 6)
 		b.Activated:Connect(function()

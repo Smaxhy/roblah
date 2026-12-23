@@ -29,7 +29,7 @@ local Lobby = {}
 
 local FOOT = 76
 local SEAT_H = 66
-local ROW_BG = Color3.fromRGB(27, 30, 37)
+local ROW_BG = C.panel
 
 local function heading(parent: Instance, text: string, order: number, color: Color3?, right: string?)
 	local row = new("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = order, ZIndex = 3, Parent = parent })

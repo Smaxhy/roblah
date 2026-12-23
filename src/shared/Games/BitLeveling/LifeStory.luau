@@ -1429,7 +1429,8 @@ function LS.install(pack: any): any
 			if text == nil or string.find(text, "{mem", 1, true) then
 				memory.fillTokens(sim, life, ctx)
 			end
-			if text == nil or string.find(text, "{ls", 1, true) then
+			-- ({g...}: a Gate's or a guild's word on a card shown outside one; {firstSignal}: Saltwind)
+			if text == nil or string.find(text, "{ls", 1, true) or string.find(text, "{g", 1, true) or string.find(text, "{firstSignal", 1, true) then
 				api.fillTokens(sim, life, ctx)
 			end
 		end

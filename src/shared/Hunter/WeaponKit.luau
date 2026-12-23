@@ -14,8 +14,12 @@
 	the arm's end is the fist, the guard sits just in front of it and the pommel just behind.
 
 	WHAT THE EFFECTS CAN USE: Attachments on the pieces, by name (WeaponKit.point finds one):
-		EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace, HammerCore, KnuckleL,
-		KnuckleR, RingPivot, Spine, Halo, Furnace, OffGrip
+		every weapon: Tip (its far end), EdgeBase and EdgeTip (the striking part), Grip (the hand)
+		what shoots: Muzzle (the arrow's point with the bow drawn); what casts: Focus (its light)
+		some: Gem, Star, Core, StrikeFace, ShieldFace, HammerCore, KnuckleL, KnuckleR, RingPivot,
+		Spine, Halo, Furnace, OffGrip
+	A mark's LookVector is the way its effect goes (out past the tip, ahead of a fist, out of a
+	shield, along the arrow). The left hand's weapon has the same names again, on its own pieces.
 	WHAT FLOATS (and the arrow, which has a Rest turn and lies along its bow): each pivot is an unseen part "WeaponPivot<Name>" on a Motor6D ("<Name>Float") whose
 	attributes say how it idles: Spin and Sway (degrees a second; degrees), Bob (studs), Period.
 	client/WeaponIdle moves them; anything else may turn the joint's C1 (Transform is left alone).
@@ -140,7 +144,8 @@ WeaponKit.HOLDS = {
 	worn = { at = CFrame.new(0, -1, 0) },
 	-- a bow in front of the left arm's end; it shoots out to the left here, and ahead once the
 	-- archer's stance (side on, the arm up) has turned it. Slanted, so a long one clears the floor
-	bow = { at = CFrame.new(-0.34, -1.0, -0.56) * CFrame.Angles(rad(-44), 0, 0) * CFrame.Angles(0, rad(90), 0) },
+	-- (turned 26 more about its own length: the stance holds the arm across, so the arrow flew out to the left)
+	bow = { at = CFrame.new(-0.34, -1.0, -0.56) * CFrame.Angles(rad(-44), 0, 0) * CFrame.Angles(0, rad(64), 0) },
 	-- strapped on the outside of the left forearm, its face out
 	shield = { at = CFrame.new(-0.82, -0.45, -0.05) * CFrame.Angles(0, rad(180), 0) },
 }
@@ -179,7 +184,7 @@ function WeaponKit.of(w: any): any?
 	if type(w) ~= "table" then
 		return nil
 	end
-	return WeaponKit.design(w.kit) or WeaponKit.design(w.family .. "_" .. (WeaponKit.TIERS[w.grade or 1] or 1))
+	return WeaponKit.design(w.kit) or WeaponKit.design(w.id) or WeaponKit.design(w.family .. "_" .. (WeaponKit.TIERS[w.grade or 1] or 1))
 end
 
 local MATS: { [string]: Enum.Material } = {}
@@ -208,6 +213,9 @@ local function pieceName(g: string): string
 	return string.upper(string.sub(g, 1, 1)) .. string.sub(g, 2)
 end
 
+-- (a mark's LookVector is the way its effect goes: turned from the design's own space)
+local UP, DOWN = CFrame.Angles(rad(90), 0, 0), CFrame.Angles(rad(-90), 0, 0)
+local LOOKS: { [string]: CFrame } = { StrikeFace = CFrame.identity, ShieldFace = CFrame.Angles(0, rad(-90), 0) }
 local LIT = { palm = true, palmpair = true, book = true, hang = true, pole = true, wand = true, hover = true }
 local function unseen(p: BasePart)
 	p.Transparency = 1
@@ -351,24 +359,37 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 		-- where the effects start
 		local host = main or first
 		if host then
-			local base, tip
+			local base, tip, muzzle
+			local function mark(name: string, cf: CFrame, on: BasePart)
+				local a = Instance.new("Attachment")
+				a.Name = name
+				a.CFrame = on.CFrame:ToObjectSpace(limb.CFrame * cf)
+				a.Parent = on
+			end
+			-- (which way a mark looks: out past the tip; ahead of a fist; along a bow's arrow)
+			local shield = tag == "L" and string.sub(d.hold, 1, 6) == "shield"
+			local ahead = if d.hold == "bow" then CFrame.identity elseif shield then LOOKS.ShieldFace elseif d.hold == "worn" or d.hold == "shieldfist" or (d.hold == "chain" and tag == "L") then DOWN else UP
 			for name, pt in d.points do
 				if pt.arm == tag then
-					local cf = at * CFrame.new(pt.at[1], pt.at[2], pt.at[3])
-					if name == "EdgeBase" then
+					local plain = string.gsub(name, "@L$", "")
+					local cf = at * CFrame.new(pt.at[1], pt.at[2], pt.at[3]) * (LOOKS[plain] or ahead)
+					if plain == "EdgeBase" then
 						base = cf
-					elseif name == "EdgeTip" then
+					elseif plain == "EdgeTip" then
 						tip = cf
+					elseif plain == "Muzzle" then
+						muzzle = cf
 					end
-					local on = pivots[name] or (name == "Star" and pivots.Star) or host
-					local a = Instance.new("Attachment")
-					a.Name = name
-					a.CFrame = on.CFrame:ToObjectSpace(limb.CFrame * cf)
-					a.Parent = on
+					mark(plain, cf, pivots[plain] or (plain == "Focus" and (pivots.Star or pivots.Core)) or host)
 				end
 			end
-			local top = tip or (d.points.Tip and d.points.Tip.arm == tag and at * CFrame.new(d.points.Tip.at[1], d.points.Tip.at[2], d.points.Tip.at[3])) or at * CFrame.new(0, d.tip, 0)
-			ctx.trail(limb, host, top, base or at * CFrame.new(0, if d.tip < 1 then -d.tip * 0.6 else math.min(0.6, d.tip * 0.3), 0))
+			local h = WeaponKit.HOLDS[d.hold]
+			local hand = at * CFrame.new(0, d.hand or (h and h.hand) or 0, 0) * ahead
+			if not shield then
+				mark("Grip", hand, host)
+			end
+			-- (the ribbon a swing leaves; what shoots draws it along the shot, not across its limbs)
+			ctx.trail(limb, host, muzzle or tip or at * CFrame.new(0, d.tip, 0), if muzzle then hand else base or hand)
 			ctx.focus(glow or host)
 		end
 	end
