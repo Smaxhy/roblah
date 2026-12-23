@@ -278,6 +278,17 @@ def floor(cv, cam):
     cv.over(img, 0, 0)
 
 
+# a solid's corners (half sizes) and its faces: a block, a wedge (its tall side at the back, +Z), a
+# corner wedge (its point over the +X, -Z corner)
+_BOX = [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+SOLID = {
+    "Block": (_BOX, [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)]),
+    "Wedge": ([(-1, -1, -1), (1, -1, -1), (-1, -1, 1), (1, -1, 1), (-1, 1, 1), (1, 1, 1)], [(0, 1, 3, 2), (2, 3, 5, 4), (0, 1, 5, 4), (0, 2, 4), (1, 3, 5)]),
+    "CornerWedge": ([(-1, -1, -1), (1, -1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, -1)], [(0, 1, 3, 2), (0, 1, 4), (1, 3, 4), (3, 2, 4), (2, 0, 4)]),
+}
+LIGHT = np.array([0.35, 0.8, 0.45]) / np.linalg.norm([0.35, 0.8, 0.45])
+
+
 def draw_part(cv, cam, pt):
     # (a tween offline can land on a CFrame with no number in it: left out)
     if any(v is None for v in pt["cf"]) or any(v is None for v in pt["size"]):
@@ -297,6 +308,8 @@ def draw_part(cv, cam, pt):
     else:
         if shape == "Cylinder":
             local = [(sx / 2 * s, math.cos(a) * sy / 2, math.sin(a) * sz / 2) for s in (-1, 1) for a in np.linspace(0, 2 * math.pi, 16)]
+        elif shape in SOLID:
+            local = [(sx / 2 * a, sy / 2 * b, sz / 2 * c) for a, b, c in SOLID[shape][0]]
         else:
             local = [(sx / 2 * a, sy / 2 * b, sz / 2 * c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
         for l in local:
@@ -308,6 +321,25 @@ def draw_part(cv, cam, pt):
             return None
         depth = float(np.mean([p[2] for p in pts]))
         poly = hull([(p[0], p[1]) for p in pts])
+        if shape in SOLID and len(pts) == len(SOLID[shape][0]) and pt["mat"] != "Neon":
+            # (its faces one by one, each lit from above and to the side, so a body reads as a body)
+            world = [pos + rot @ np.array(l) for l in local]
+            mid = np.mean(world, axis=0)
+            faces = []
+            for f in SOLID[shape][1]:
+                a, b, c = world[f[0]], world[f[1]], world[f[2]]
+                nrm = np.cross(b - a, c - a)
+                ln = np.linalg.norm(nrm)
+                if ln < 1e-9:
+                    continue
+                nrm = nrm / ln
+                fc = np.mean([world[i] for i in f], axis=0)
+                if nrm @ (fc - mid) < 0:
+                    nrm = -nrm
+                if nrm @ (cam.eye - fc) <= 0:
+                    continue
+                faces.append(([(pts[i][0], pts[i][1]) for i in f], 0.62 + 0.5 * max(0.0, float(nrm @ LIGHT))))
+            pt["_faces"] = faces
         # (how near its nearest corner comes: a long pillar reaching into the focus is drawn sharp)
         return (depth, "part", (poly, pt), float(min(p[2] for p in pts)))
     return (depth, "part", (poly, pt))
@@ -338,11 +370,16 @@ def paint_part(cv, item):
     if alpha <= 0.01:
         return
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(img).polygon(poly, fill=(int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255))
+    dr = ImageDraw.Draw(img)
+    dr.polygon(poly, fill=(int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255))
+    for fpoly, lit in pt.get("_faces") or []:
+        dr.polygon(fpoly, fill=tuple(int(min(1, c * lit) * 255) for c in col[:3]) + (255,))
     if pt["mat"] == "Neon":
         cv.add(img, 0, 0, scale=alpha * 1.1, glow=0.8)
     elif pt["mat"] in ("ForceField", "Glass", "Ice"):
         cv.add(img, 0, 0, scale=alpha * 0.45, glow=0.3)
+    elif pt.get("_faces"):
+        cv.over(img, 0, 0, alpha_scale=alpha)
     else:
         shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(shade).polygon(poly, fill=(int(col[0] * 150), int(col[1] * 150), int(col[2] * 150), 255))
@@ -577,6 +614,18 @@ def paint_plane(cv, cam, item):
     tex = sprite_image(sp)
     side = 256
     tex = tex.resize((side, side), Image.BILINEAR)
+    if sp.get("wipe"):
+        # (a UIGradient's: drawn on from the left to `head`, gone from the left up to `tail`)
+        head, tail = sp["wipe"][:2]
+        u = (np.arange(side) + 0.5) / side
+        on = np.clip((u - tail + 0.02) / 0.36, 0, 1) if tail > 0 else np.ones(side)
+        if head < 1.05:
+            on = on * np.clip((head - u) / 0.05, 0, 1)
+        if len(sp["wipe"]) > 2 and sp["wipe"][2]:
+            on = on[::-1]
+        a = np.asarray(tex.getchannel("A"), float) * on[None, :]
+        tex = tex.copy()
+        tex.putalpha(Image.fromarray(a.astype(np.uint8)))
     if abs(sp.get("rot", 0)) > 0.5:
         tex = tex.rotate(-sp["rot"], expand=False, resample=Image.BILINEAR)
     xs, ys = [q[0] for q in qs], [q[1] for q in qs]

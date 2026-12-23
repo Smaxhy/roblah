@@ -455,8 +455,12 @@ local function render(plan,code,k,base,side,h,tint)
         p.CanTouch=false
         p.CanQuery=false
         p.CastShadow=false
-        p.Material=Enum.Material.Neon
-        p.Color=if i%3==0 then tint:Lerp(Color3.new(1,1,1),.63) else tint
+        -- (splinters that taper to a point: most are dark stone with the boss's colour in it, every
+        -- third one lit. They were twelve glowing rods.)
+        local lit=i%3==0
+        p.Shape=if i%2==0 then Enum.PartType.CornerWedge else Enum.PartType.Wedge
+        p.Material=if lit then Enum.Material.Neon else Enum.Material.Slate
+        p.Color=if lit then tint:Lerp(Color3.new(1,1,1),.35) else tint:Lerp(Color3.new(.05,.05,.08),.66)
         p.Parent=folder
         plan.props[i]=p
     end
@@ -467,9 +471,9 @@ local function render(plan,code,k,base,side,h,tint)
  for i,p in plan.props do
     local f=math.clamp(k*1.18-(i%4)*.06,0,1)
     local x,y,z,l,rx,rz=path(code,i,12,f)
-    p.Size=Vector3.new(width,l,.024)*h
+    p.Size=Vector3.new(if i%3==0 then width*.7 else width*1.35,l,if i%3==0 then .024 else width*.8)*h
     p.CFrame=basis*CFrame.new(-x*h,y*h,z*h)*CFrame.Angles(rx,0,rz)
-    p.Transparency=1-.73*math.min(1,5*f,5*(1-f))
+    p.Transparency=1-(if i%3==0 then .8 else 1)*math.min(1,5*f,5*(1-f))
  end
 end
 local performing=setmetatable({},{__mode="k"})
