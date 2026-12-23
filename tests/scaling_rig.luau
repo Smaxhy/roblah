@@ -1,0 +1,357 @@
+--[[
+	HUNTERS TO MEASURE (a rig for tests/scaling_check and tools/scaling_table): a typical and a
+	best-in-slot Hunter of any class and rank, put into a life on the live server (tests/live_rig),
+	and what their blows and moves really do to a practice dummy there. Nothing here works out
+	damage: every number is read from the server's own "dmg" messages.
+
+		local Rig = require("./scaling_rig")
+		local rig = Rig.new()                          boots the live server
+		rig.dress({ class, rank, kind = "typical" | "best", up = 0..3 })
+		rig.measure()  -> { blow, chain, heavy, crit, Q, R, G, health, taken, mult }
+]]
+local LiveRig = require("./live_rig")
+local process = require("@lune/process")
+
+local Rig = {}
+local LETTER = { "E", "D", "C", "B", "A", "S" }
+Rig.LETTER = LETTER
+Rig.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+Rig.MAIN = { fighter = "strength", mage = "intelligence", assassin = "agility", tanker = "vitality", ranger = "agility", healer = "willpower" }
+Rig.SECOND = { fighter = "vitality", mage = "willpower", assassin = "strength", tanker = "strength", ranger = "intelligence", healer = "intelligence" }
+-- a weapon family a class is likely to hold
+Rig.FAMILY = { fighter = "sword", mage = "staff", assassin = "daggers", tanker = "hammer", ranger = "bow", healer = "rod" }
+Rig.LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
+
+function Rig.new(opts: any?): any
+	process.env.LIFESIM_PACK = "BitLeveling"
+	local env = LiveRig.boot({ players = 1, civilians = 1 })
+	env.Config.hunterLive.events = false -- (no city events in the middle of a measurement)
+	local ok, err = env.install()
+	assert(ok, tostring(err))
+	env.flush()
+	local L, shared = env.Loader, env.shared
+	local P = L.require(shared.Hunter.Progression)
+	local Weapons = L.require(shared.Hunter.Weapons)
+	local Abilities = L.require(shared.Hunter.Abilities)
+	local Wear = L.require(shared.Hunter.Wearables)
+	local Builds = L.require(shared.Hunter.Builds)
+	local Sub = L.require(shared.Hunter.Subclasses)
+	local Skills = L.require(shared.Games.BitLeveling.Skills)
+	local WL = L.require(shared.Hunter.WeaponLevels)
+	local Npcs = L.require(env.server.HunterLive.Npcs)
+	local rig: any = { env = env, P = P, Weapons = Weapons, Abilities = Abilities, Npcs = Npcs, Wear = Wear, Builds = Builds }
+	local sim, S = env.sim, env.S
+	local player, session = env.players[1], env.sessions[1]
+	local V3 = env.roblox.Vector3
+	rig.player, rig.session = player, session
+
+	local function capOf(rank: number): number
+		return if rank >= 6 then 500 else 100 + ({ 25, 55, 95, 150, 230 })[rank]
+	end
+	rig.capOf = capOf
+	-- a weapon of a family and grade (the family's nearest)
+	function rig.weapon(family: string, grade: number): string
+		local best, gap = nil, 99
+		for _, w in Weapons.list do
+			if w.family == family and not w.unique then
+				local d = math.abs(w.grade - grade)
+				if d < gap then
+					best, gap = w.id, d
+				end
+			end
+		end
+		return best :: string
+	end
+	-- the weapon whose own grade is the best for this class
+	local function weaponOfClass(class: string, grade: number, want: string?): string
+		local fam = want or Rig.FAMILY[class]
+		local id = rig.weapon(fam, grade)
+		if Weapons.byId[id].grade == grade then
+			return id
+		end
+		for _, w in Weapons.list do
+			if w.class == class and w.grade == grade and not w.unique then
+				return w.id
+			end
+		end
+		return id
+	end
+
+	local function chart(level: number, key: string, up: number, best: boolean): any
+		local st = P.newState()
+		st.xp = P.totalFor(level)
+		if best then
+			for id in P.titleById do
+				st.titles[id] = 1
+			end
+			st.title = "sss_crown"
+			local top, score = nil, -1
+			for id, t in P.titleById do
+				local s = (t.bonus and (t.bonus.dmg or 0) or 0)
+				if s > score then
+					top, score = id, s
+				end
+			end
+			st.title = top
+		end
+		st.up = { [key] = up }
+		-- the class first, damage first, then the Gate's
+		local function worth(id: string): number
+			local n = P.nodes[id]
+			local w = 0
+			for k, v in n.effect or {} do
+				if string.sub(k, 1, 3) == "dmg" or k == "attack" or k == "crit" then
+					if type(v) == "table" then
+						for _, x in v do
+							w += x
+						end
+					else
+						w += v
+					end
+				end
+			end
+			return w / (n.cost or 1)
+		end
+		for _, tree in { key, "general" } do
+			local list = table.clone(P.trees[tree].nodes)
+			table.sort(list, function(a, b)
+				local wa, wb = worth(a), worth(b)
+				return if wa ~= wb then wa > wb else a < b
+			end)
+			local again = true
+			while again do
+				again = false
+				for _, id in list do
+					if P.canAllocate(st, key, id) and P.allocate(st, key, id) then
+						again = true
+						break
+					end
+				end
+			end
+		end
+		if best then
+			for _ = 1, 400 do
+				local took = false
+				for id, star in P.ascendant do
+					if P.canAscend(st, key, id) and P.ascend(st, key, id) then
+						took = true
+					end
+				end
+				if not took then
+					break
+				end
+			end
+		end
+		return st
+	end
+
+	-- put a Hunter together and walk them into the city
+	function rig.dress(o: any): any
+		local class, rank, best = o.class, o.rank, o.kind == "best"
+		local up = o.up or 0
+		local life = env.newLife(4000 + rank * 10)
+		life.alive, life.age = true, 30
+		life.pending, life.battle = nil, nil
+		for _, c in Rig.CLASSES do
+			life.flags["class_" .. c] = nil
+		end
+		life.flags["class_" .. class] = true
+		life.flags.licensed = true
+		life.flags.classKitIssued = true
+		life.form = "hunter_" .. string.lower(LETTER[rank])
+		life.traits = {}
+		life.talent = nil
+		local main, second = Rig.MAIN[class], Rig.SECOND[class]
+		local cap = capOf(rank)
+		for _, k in { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" } do
+			life.stats[k] = math.floor(cap * (o.stats or (if best then 1 elseif k == main then 0.5 elseif k == second then 0.35 else 0.22)))
+		end
+		life.stats.vitality = math.max(life.stats.vitality, 100)
+		-- skills: everything the rank allows (best), or the class's first path (typical)
+		for _, id in Skills.traits.order do
+			local d = Skills.traits[id]
+			if d and d.category == "skill" and (d.rank or 1) <= rank then
+				local mine = d.class == class or (best and (d.craft or (type(d.classes) == "table" and table.find(d.classes, class) ~= nil)))
+				if mine and (best or (d.step or 1) <= 6) then
+					table.insert(life.traits, id)
+				end
+			end
+		end
+		-- the build it was dealt: the class's own
+		life.build = { v = 1, p = main, w = "charisma" }
+		local arch = Builds.archetypeFor(class, life.build)
+		if arch then
+			life.build.arch = arch.id
+			table.insert(life.traits, Builds.traitId(arch.id))
+		end
+		-- the weapon
+		local base = weaponOfClass(class, o.grade or (if best then 6 else rank), o.family)
+		local gear
+		if best then
+			gear = Weapons.gearId(base, 5, true, {
+				{ id = "keen", lv = 5 }, { id = "infuse", param = "fire", lv = 5 }, { id = "ruin", lv = 5 }, { id = "precision", lv = 5 }, { id = "gatebreaker", lv = 5 }, { id = "momentum", lv = 5 },
+			})
+		else
+			gear = Weapons.gearId(base, if rank >= 4 then 2 else 1, false, if rank >= 3 then { { id = "keen", lv = 1 } } else nil)
+		end
+		if o.weapon ~= nil then
+			gear = o.weapon or nil
+		end
+		life.gear = { weapon = gear }
+		life.weaponXp = {}
+		if gear then
+			local xp = 0
+			for lv = 1, (if best then WL.MAX else 2 + rank) - 1 do
+				xp += WL.need(lv)
+			end
+			life.weaponXp[gear] = xp
+		end
+		life.gear.armor = if best then "vault_mantle" .. math.min(6, rank + (if o.over then 1 else 0)) else "vault_shell" .. math.max(1, rank - 1)
+		-- what's worn: the pieces with the most damage on them (best), a plain set a grade down (typical)
+		for _, slot in Wear.SLOTS do
+			local top, score = nil, -1
+			for _, w in Wear.list do
+				local g = if best then math.min(6, rank + 1) else math.max(1, rank - 1)
+				if w.slot == slot.kind and w.grade <= g and (w.class == class or w.class == "any") and life.gear["ear"] ~= w.id and life.gear["ring"] ~= w.id then
+					local def = env.pack.gear[w.id]
+					local s
+					if best then
+						local lv = def.live or {}
+						s = (lv.dmg or 0) * 6 + (lv.crit or 0) * 4 + (lv.critMult or 0) * 2 + (lv.skill or 0) * 5 + ((def.wear and def.wear[main]) or 0) * 0.02 + (if w.synergy and life.build.arch == w.synergy then 1 else 0)
+					else
+						s = if w.grade == g and w.rarity == "common" then 1 else 0
+					end
+					if s > score then
+						top, score = w.id, s
+					end
+				end
+			end
+			if top and (best or slot.id == "head" or slot.id == "neck" or slot.id == "hands" or slot.id == "ring") then
+				life.gear[slot.id] = top
+			end
+		end
+		local key = P.classKey(class)
+		local level = o.level or (if best then Rig.LEVEL.best[rank] else Rig.LEVEL.typical[rank])
+		local st = chart(level, key, up, best)
+		local mastery = if best then 7500 else ({ 20, 60, 140, 200, 300, 300 })[rank]
+		for _, ab in Abilities.list do
+			st.mastery[ab.id] = mastery
+		end
+		session.profile.Data.hlProg = st
+		session.profile.Data.hlBar = nil
+		if rig.onDress then
+			rig.onDress(life, st, o)
+		end
+		if player.Character then
+			S.handlers.hwWalk(player, session, { on = false })
+			env.flush()
+			player.Character = nil
+		end
+		env.setLife(1, life)
+		local r = S.handlers.hwWalk(player, session, { on = true })
+		assert(r and r.ok, tostring(r and r.error))
+		for _ = 1, 4 do
+			env.tick(0.5)
+		end
+		player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+		rig.life, rig.o = life, o
+		return life
+	end
+
+	local function clear()
+		for _, m in table.clone(Npcs.monsters) do
+			pcall(Npcs.removeMonster, m)
+		end
+		table.clear(Npcs.monsters)
+	end
+	-- a dummy that never dies and never hits, `d` studs ahead
+	function rig.dummy(rank: number, d: number?, kind: string?): any
+		clear()
+		local m = Npcs.spawnMonster(rank, V3.new(3000, 1, 3000 - (d or 6)), 1, kind or "orc", true)
+		m.rank = rank
+		m.hum.MaxHealth, m.hum.Health = 1e13, 1e13
+		m.def = table.clone(m.def)
+		m.def.dmg = 0
+		return m
+	end
+	local function sumDmg(from: number, plainOnly: boolean?): (number, number, number)
+		local total, n, top = 0, 0, 0
+		for i = from, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "dmg" and e.kind == "monster" and not (plainOnly and e.crit) then
+				total += e.amount
+				n += 1
+				top = math.max(top, e.amount)
+			end
+		end
+		return total, n, top
+	end
+	rig.sumDmg = sumDmg
+	-- everything this Hunter does, on a dummy of their own rank (or `rank`)
+	function rig.measure(rank: number?): any
+		local out: any = {}
+		local r = rank or rig.o.rank
+		local send = env.serverLog.onServer
+		local ch = player.Character
+		out.health = math.floor(ch:FindFirstChildOfClass("Humanoid").MaxHealth)
+		-- plain chain: four blows, crits left out
+		local real = math.random
+		local per = {}
+		local critTop = 0
+		for step = 1, 40 do
+			local m = rig.dummy(r)
+			m.hum.Health = m.hum.MaxHealth
+			local at = #env.serverLog.all + 1
+			send(player, "attack", { aim = { 3000, 4, 2990 } })
+			local st = ch:GetAttribute("Combo")
+			env.tick(0.35)
+			env.tick(0.35)
+			for i = at, #env.serverLog.all do
+				local e = env.serverLog.all[i]
+				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 then
+					if e.crit then
+						critTop = math.max(critTop, e.amount)
+					elseif st and st >= 1 and not per[st] then
+						per[st] = e.amount
+					end
+					break
+				end
+			end
+			env.tick(0.12)
+		end
+		local _ = real
+		local sum, n = 0, 0
+		for k = 1, 4 do
+			if per[k] then
+				sum += per[k]
+				n += 1
+			end
+		end
+		out.blow = if n > 0 then sum / n else 0
+		out.per = per
+		out.crit = critTop
+		-- the bar's best move of each slot
+		local names = {}
+		for _, slot in { "Q", "E", "R", "G" } do
+			local m = rig.dummy(r, 9)
+			for _ = 1, 60 do
+				env.tick(1)
+			end
+			m.exposedUntil, m.weakUntil = 0, 0
+			local at = #env.serverLog.all + 1
+			send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
+			for _ = 1, 60 do
+				env.tick(0.25)
+			end
+			local total, _, top = sumDmg(at)
+			out[slot] = total
+			out[slot .. "top"] = top
+			names[slot] = ch:GetAttribute("AbilityId" .. slot)
+		end
+		out.names = names
+		clear()
+		return out
+	end
+	return rig
+end
+return Rig

@@ -202,12 +202,32 @@ function Scaling.typicalBlow(rank: number): number
 	return Scaling.typicalUnit(rank) * AVERAGE_BLOW
 end
 
--- how a walked raid's monsters sit on their kinds' own numbers (Hunter/Monsters), by the Gate's
--- rank; a story or practice Gate, and a break in the street, use the softer pair
-Scaling.CURVE_HP = { 1, 1.05, 1.15, 1.3, 1.5, 1.85 }
-Scaling.CURVE_DMG = { 1.15, 1.2, 1.25, 1.3, 1.4, 1.5 }
-Scaling.SOFT_HP = { 1, 1, 1.05, 1.15, 1.3, 1.5 }
+-- every rank's typical unit (what a duel, a world boss and an event's score are measured in)
+function Scaling.units(): { number }
+	local out = {}
+	for r = 1, 6 do
+		out[r] = Scaling.typicalUnit(r)
+	end
+	return out
+end
+-- an NPC Hunter's blow before their class's own factor (server/HunterLive/Allies): a party of
+-- three beside you is worth about as much as you are
+Scaling.ALLY = 0.2
+function Scaling.allyDamage(): { number }
+	local out = {}
+	for r = 1, 6 do
+		out[r] = Scaling.typicalUnit(r) * Scaling.ALLY
+	end
+	return out
+end
+
+-- every monster's own numbers (Hunter/Monsters), by rank, wherever it stands: a street, an
+-- island, a story's Gate. Three typical blows for an ordinary fighter of the rank.
+Scaling.SOFT_HP = { 1, 1.05, 1.1, 1.4, 1.9, 2.6 }
 Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
+-- a walked raid's, on top (server/HunterLive/Dungeon CURVE_HP, CURVE_DMG): four to five
+Scaling.RAID_HP = { 1.25, 1.3, 1.3, 1.4, 1.45, 1.45 }
+Scaling.RAID_DMG = { 1.15, 1.2, 1.2, 1.2, 1.25, 1.25 }
 
 -- ── PRESSURE: monsters answer a strong party ──
 -- lead: the party's unit over a typical one's (the median Hunter's). A quarter stronger than
@@ -235,11 +255,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 42, 44, 46, 48, 50, 52 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = 46, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	story = 0.7, -- (a story's or a practice Gate's boss: this much of it)
 	dmg = 1.7,
+	phases = 1.6, -- (its last phase hits this much harder than its first)
+	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
 	elite = 3, eliteDmg = 1.35,
-	peer = 0.8, -- (more of a boss for every Hunter past the first)
 }
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow

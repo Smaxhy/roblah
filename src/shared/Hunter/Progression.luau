@@ -46,7 +46,6 @@
 ]]
 
 local Abilities = require(script.Parent:WaitForChild("Abilities"))
-local Attributes = require(script.Parent:WaitForChild("Attributes"))
 
 local Progression = {}
 
@@ -1037,10 +1036,17 @@ function Progression.clean(raw: any): any
 			s.up[key] = math.clamp(math.floor(t), 1, 3)
 		end
 	end
-	-- (the build points spent, by class: Hunter/Attributes says how many a level gives)
+	-- (the build points spent, by class: whole numbers by stat; server/HunterLive/Power holds
+	-- them to what the level and the rank give, Hunter/Attributes.clean)
 	for key, pts_ in (if type(raw.pts) == "table" then raw.pts else {}) do
-		if type(key) == "string" and Progression.trees[key] and key ~= "general" then
-			s.pts[key] = Attributes.clean(pts_, (Progression.levelOf(s.xp)))
+		if type(key) == "string" and Progression.trees[key] and key ~= "general" and type(pts_) == "table" then
+			local own = {}
+			for stat, n_ in pts_ do
+				if type(stat) == "string" and #stat <= 16 and type(n_) == "number" and n_ == n_ and n_ >= 1 then
+					own[stat] = math.floor(math.min(n_, 400))
+				end
+			end
+			s.pts[key] = own
 		end
 	end
 	for key, v in (if type(raw.stats) == "table" then raw.stats else {}) do

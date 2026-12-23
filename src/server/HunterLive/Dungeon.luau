@@ -68,8 +68,10 @@ local RANK_LETTER = { "E", "D", "C", "B", "A", "S" }
 local PACK = { 6, 7, 8, 10, 11, 13 }
 local PACK_STORY = { 6, 7, 8, 9, 10, 11 }
 local WAVES = { { 1, 0.5 }, { 1, 0.5 }, { 1, 0.5 }, { 1, 0.55 }, { 1, 0.55, 0.4 }, { 1, 0.6, 0.45 } }
-local CURVE_HP = { 1, 1.1, 1.3, 1.65, 2.2, 3.2 }
-local CURVE_DMG = { 1, 1, 1.04, 1.12, 1.22, 1.36 }
+-- (the numbers are Hunter/Scaling's, with the rest of the damage model: docs/BALANCE.md)
+local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+local CURVE_HP = Scaling.RAID_HP
+local CURVE_DMG = Scaling.RAID_DMG
 -- elites: the most a hall holds (one more in a Red Gate or a Double Dungeon), the chance of each,
 -- and the affixes a rank's elites can have (an S-rank elite has two)
 local ELITES = { 0, 1, 1, 2, 2, 3 }
@@ -102,13 +104,13 @@ local BREATH = { 0.18, 0.2, 0.22, 0.25, 0.28, 0.3 }
 -- a boss: its kind's Health (after the curve) and blow, times these (and more Health for every
 -- extra player); a walked raid's boss has at least BOSS_PHASES[rank] phases
 -- (the user: "bosses much harder: more phases, telegraphed big attacks, enrage, adds")
-local BOSS_HP = 12
-local BOSS_DMG = 1.6
+local BOSS_HP = Scaling.BOSS.hp
+local BOSS_DMG = Scaling.BOSS.dmg
 local BOSS_SCALE = 1.9
 local BOSS_PHASES = { 3, 3, 4, 4, 5, 6 }
 -- ENRAGE: a boss fight that has gone on this long (seconds, by rank), or a boss nearly down,
 -- and it stops holding back: harder blows, faster, its moves come quicker and land sooner
-local ENRAGE_AFTER = { 110, 120, 140, 160, 190, 230 }
+local ENRAGE_AFTER = Scaling.BOSS.enrage
 local ENRAGE = { dmg = 1.45, speed = 1.2, gap = 0.6, wait = 0.8, at = 0.12 }
 -- ADDS at every new phase (and a telegraphed signature blow: a big one, marked on the floor)
 local PHASE_ADDS = { 2, 2, 3, 3, 4, 5 }
@@ -134,8 +136,8 @@ pcall(function()
 end)
 Dungeon.RED = RED
 -- a mid-boss (B and up): a named elite of the place (Bosses.luau mid_<theme>), half a boss
-local MID_HP = 4.5
-local MID_DMG = 1.3
+local MID_HP = Scaling.BOSS.mid
+local MID_DMG = Scaling.BOSS.midDmg
 local MID_SCALE = 1.55
 -- how long the camera has a boss (and a mid-boss) to itself when its room wakes: its pack and it
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
@@ -913,12 +915,9 @@ function Dungeon.install(L: any)
 	-- above your rank; every extra Hunter inside adds Health; A and S raids are harder again.
 	-- Returns the Health and damage multipliers on top of the rank's curve.)
 	local function raidScale(inst: any,asSolo: boolean?): (number, number)
-		local solo=inst.rank>=3 and (asSolo or #standing(inst)<=1) and inst.kind~="practice"
+		if inst.kind=="practice" then return 1, 1 end
 		local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
-		local peers=if asSolo then 0 else math.max(0,playersIn(inst)-1)
-		local penalty=if solo then 1+math.min(gap,3)*.78 else 1+math.min(peers,5)*.24
-		if inst.rank>=5 and inst.kind~="practice" then penalty*=1+(inst.rank-4)*.16 end
-		return (if solo then 1.32 else 1)*penalty, (if solo then 1.12 else 1)*math.sqrt(penalty)
+		return Scaling.party(inst.rank, gap, if asSolo then 0 else playersIn(inst)-1, asSolo or #standing(inst)<=1)
 	end
 	D.raidScale = raidScale
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
@@ -1398,7 +1397,7 @@ function Dungeon.install(L: any)
 			local pack=raidScale(inst)
 			hpScale=solo/pack*(2+.6*(players-2))
 		end
-		local hp=m.hum.MaxHealth*BOSS_HP*hpScale
+		local hp=m.hum.MaxHealth*BOSS_HP*(if inst.raid then 1 else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		m.def.dmg *= BOSS_DMG
@@ -2352,9 +2351,9 @@ function Dungeon.install(L: any)
 		end
 		m.elite = affix
 		m.affixes = { affix, second }
-		m.hum.MaxHealth *= 3
+		m.hum.MaxHealth *= Scaling.BOSS.elite
 		m.hum.Health = m.hum.MaxHealth
-		m.def.dmg *= 1.4
+		m.def.dmg *= Scaling.BOSS.eliteDmg
 		local now = os.clock()
 		for _, af in m.affixes do
 			if af == "armored" then
@@ -5013,7 +5012,8 @@ function Dungeon.install(L: any)
 				end
 				if want > boss.phase then
 					boss.phase = want
-					m.def.dmg *= 1.2
+					-- (its blows grow with its phases: by Scaling.BOSS.phases in all, however many it has)
+					m.def.dmg *= Scaling.BOSS.phases ^ (1 / math.max(1, (boss.phases or 2) - 1))
 					m.enraged = true
 					m.hum.WalkSpeed *= 1.12
 					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)

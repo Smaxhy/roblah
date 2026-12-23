@@ -14,7 +14,9 @@
 		                                                Health, full of MP)
 		P.combat(player, session, cs) -> cs             a blow's numbers (init's combatOf) with the
 		                                                stars' and the title's damage and telling blows
-		P.taken(player, session, blocked) -> x          how much of a blow still lands on this Hunter
+		P.taken(player, session) -> x                   how much of a blow the stars let through
+		P.blocked(session, blocked) -> x                a raised guard, with the stars' guard
+		P.shares(session) -> blow, move                 the stars' damage as shares (Hunter/Scaling)
 		P.mana(session, max, regen) -> max, regen       the pool, with the stars'
 		P.joined(player, session, model)                a body in the city: its Health and pace, the
 		                                                life's titles, the record to the client
@@ -62,6 +64,7 @@ function Progress.install(L: any): any
 	local walking = L.walking
 	local lifeOf, rankOf, classOf, barOf = L.lifeOf, L.rankOf, L.classOf, L.barOf
 	local Npcs = L.Npcs
+	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local Progression = L.Progression or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Progression"))
 	local XP = Progression.XP
 	local M = Progression.MASTERY
@@ -584,11 +587,26 @@ function Progress.install(L: any): any
 			local m = L.manaOf(player, session)
 			share = if m and m.max > 0 then m.cur / m.max else 0
 		end
-		out.attack = cs.attack * math.max(0.25, 1 + B.dmg + B.attack) * P.edge(player, session, share)
-		out.crit = math.clamp(cs.crit + B.crit, 0, 0.75)
+		-- (sums for Hunter/Scaling's groups: what was charted is training, the moment's is apart)
+		out.training = (cs.training or 0) + B.dmg + B.attack
+		out.moment = P.edge(player, session, share) - 1
+		out.critSum = (cs.critSum or 0) + B.crit
+		out.crit = Scaling.critChance(out.critSum)
 		return out
 	end
-	function P.taken(player: Player, session: any, blocked: boolean?): number
+	-- what the chart, the title and the upgrade add to a blow and to a move, as shares
+	function P.shares(session: any): (number, number)
+		local B, _, plain = bonusesOf(session)
+		if plain then
+			return 0, 0
+		end
+		return B.dmg + B.attack, B.dmg + B.dmgOwn
+	end
+	function P.healthShare(session: any): number
+		return bonusesOf(session).health
+	end
+	-- how much of a blow the stars let through (one factor of several: Scaling.through)
+	function P.taken(player: Player, session: any): number
 		local B, _, plain = bonusesOf(session)
 		if plain then
 			return 1
@@ -597,13 +615,15 @@ function Progress.install(L: any): any
 		if B.toughLow ~= 0 and healthShare(player) < 0.35 then
 			x -= B.toughLow
 		end
-		x = math.max(0.2, x)
-		-- a raised guard turns aside 70% of a blow from the front; the stars' guard, more
-		if blocked and B.guard ~= 0 then
-			local aside = math.clamp(0.7 * (1 + B.guard), 0.3, 0.9)
-			x *= (1 - aside) / 0.3
+		return math.max(0.2, x)
+	end
+	-- a raised guard turns aside 70% of a blow from the front; the stars' guard, more
+	function P.blocked(session: any, blocked: boolean?): number
+		local B, _, plain = bonusesOf(session)
+		if plain or not blocked or B.guard == 0 then
+			return 1
 		end
-		return x
+		return (1 - math.clamp(0.7 * (1 + B.guard), 0.3, 0.9)) / 0.3
 	end
 	function P.mana(session: any, max: number, regen: number): (number, number)
 		local B, _, plain = bonusesOf(session)
@@ -622,7 +642,7 @@ function Progress.install(L: any): any
 		end
 		local B = bonusesOf(session)
 		local prank = rankOf(session)
-		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) * (if L.hpMult then L.hpMult(session) else 1) + 0.5))
+		local maxHp = if L.bodyHealth then L.bodyHealth(session) else math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) + 0.5))
 		local pace = (L.RANK_SPEED[prank] or 16) * math.clamp(1 + B.speed, 0.5, 1.5) * (if L.speedMult then L.speedMult(session) else 1)
 		if fresh then
 			hum.MaxHealth = maxHp

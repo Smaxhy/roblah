@@ -1,0 +1,7 @@
+local LiveRig = require("./live_rig")
+local env = LiveRig.boot({ players = 1, civilians = 1 })
+print("a")
+env.Loader.require(env.shared.Hunter.Abilities)
+print("b")
+env.Loader.require(env.shared.Hunter.Attributes)
+print("c")

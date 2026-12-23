@@ -32,6 +32,7 @@
 ]]
 
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+local Scaling = require(script.Parent:WaitForChild("Scaling")) :: any
 
 local Monsters = {}
 
@@ -44,6 +45,12 @@ local V = Vector3.new
 -- a rank's ordinary fighter (the 24 first kinds kept their own numbers; these sit on them)
 Monsters.RANK_HP = { 60, 135, 300, 600, 1100, 2400 }
 Monsters.RANK_DMG = { 7, 14, 24, 40, 64, 115 }
+-- (the one damage model, Hunter/Scaling: every kind's Health and blow, these and the ones written
+-- in its own row, times its rank's share, so an even fight is three to six blows a monster)
+for r = 1, 6 do
+	Monsters.RANK_HP[r] *= Scaling.SOFT_HP[r]
+	Monsters.RANK_DMG[r] *= Scaling.SOFT_DMG[r]
+end
 -- what a role does to the numbers, and how often it swings (seconds)
 Monsters.ROLES = {
 	warrior = { hp = 1, dmg = 1, spd = 0, cd = 1.1 },
@@ -496,8 +503,8 @@ for _, o in ROWS do
 		b[k] = v
 	end
 	local s = o.s or 1
-	local hp = o.hp or math.max(20, math.floor(Monsters.RANK_HP[r] * role.hp * (fs.hp or 1) / 5 + 0.5) * 5)
-	local dmg = o.dmg or math.floor(Monsters.RANK_DMG[r] * role.dmg * (fs.dmg or 1) * 2 + 0.5) / 2
+	local hp = if o.hp then math.floor(o.hp * Scaling.SOFT_HP[r] + 0.5) else math.max(20, math.floor(Monsters.RANK_HP[r] * role.hp * (fs.hp or 1) / 5 + 0.5) * 5)
+	local dmg = if o.dmg then math.floor(o.dmg * Scaling.SOFT_DMG[r] * 2 + 0.5) / 2 else math.floor(Monsters.RANK_DMG[r] * role.dmg * (fs.dmg or 1) * 2 + 0.5) / 2
 	local speed = o.speed or math.clamp(16 + role.spd + (fs.spd or 0), 8, 30)
 	local gait = o.gait or fam.gait
 	local d = {
