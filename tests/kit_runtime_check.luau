@@ -336,6 +336,18 @@ local function fakeAssets(o)
 			corners(f, ids, em.n, "normals")
 			em.faceN += 1
 		end
+		-- (painted meshes, the weapons: a colour a face, each a Color3 and an alpha)
+		em.colours, em.faceColour = 0, 0
+		function em:AddColor(c, alpha)
+			assert(typeof(c) == "Color3" and type(alpha) == "number", "a colour is a Color3 and an alpha")
+			em.colours += 1
+			em.pendingKind = "colour"
+			return em.colours
+		end
+		function em:SetFaceColors(f, ids)
+			corners(f, ids, em.colours, "colours")
+			em.faceColour += 1
+		end
 		function em:SetFaceUVs(f, ids)
 			corners(f, ids, em.uv, "uvs")
 			em.faceUV += 1
@@ -640,7 +652,12 @@ do
 	for _, f in fs.readDir("src/shared/Hunter/KitPack") do
 		bytes += #fs.readFile("src/shared/Hunter/KitPack/" .. f)
 	end
-	print(string.format("        the place carries %.2f MB of packed meshes (Hunter/KitPack)", bytes / 1e6))
+	local arms = 0
+	for _, f in fs.readDir("src/shared/Hunter/WeaponPack") do
+		arms += #fs.readFile("src/shared/Hunter/WeaponPack/" .. f)
+	end
+	print(string.format("        the place carries %.2f MB of packed meshes (Hunter/KitPack), and %.2f MB of weapons (WeaponPack)", bytes / 1e6, arms / 1e6))
+	check(arms < 2.8e6, string.format("the weapons' pack stays small enough to carry (%.2f MB < 2.8 MB)", arms / 1e6))
 	check(bytes < 4e6, string.format("the packed meshes stay a size the place can carry (%.2f MB < 4 MB)", bytes / 1e6))
 end
 
@@ -1094,6 +1111,18 @@ local function asServer(fn)
 end
 MeshLibrary.setKit(kit)
 WorldKit.setKit(world)
+
+-- (the weapons' own meshes, which a client builds as it sees each weapon: Hunter/KitFromData.arm;
+-- all of them here at once. tests/weapon_kit_check has them on their own)
+do
+	local rows = {}
+	for _, e in KitCodec.arms() do
+		table.insert(rows, e)
+	end
+	local arms, rep = build("kit", fakeAssets({ opaque = true }), { entries = rows })
+	check(arms ~= nil and rep.made == #rows, string.format("the weapons' meshes build too (%d of %d)", rep.made, #rows), rep.why)
+	MeshLibrary.arms = arms
+end
 
 -- R6 Hunters: every preset, every class with a weapon of every family, townsfolk
 local looks = {}

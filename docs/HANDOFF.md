@@ -804,6 +804,23 @@ been dragged into the place. What changed (each with a line in the Studio health
 - **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
+- **Weapon models**: every weapon is a Blender model, packed in the place (`Hunter/WeaponPack`, 2.5 MB,
+  its own folder: `pack_kit.py` never touches it). `tools/blender/weapons_kit.py` has the twelve
+  RaidKit arms (Rift Fangs ... Redline), `wk_families.py` the ninety families in five tiers (E plain,
+  D worn, C crafted, B and A ornate, S awakened), `wk_core.py` the modelling tools. After a change:
+  `<bpy venv>/bin/python tools/blender/weapons_kit.py pack` (run it again after merging, never merge the
+  pack by hand). Look while modelling: `weapons_kit.py look kiln`, `weapons_kit.py tiers sword axe`; in the
+  game's hands: `lune run tools/blender/wk_dump.luau out.json kiln:rest,stance,carry` then `wk_shots.py`.
+  `Hunter/WeaponKit` builds a design: a few pieces, one a colour, each an unseen socket its mesh is laid
+  over, and at most 14 plain blocks that show until then (or for good without EditableMesh). A client
+  builds a weapon's meshes when it first sees that weapon (`KitFromData.arm`). Where effects start:
+  `WeaponKit.point(model, "EdgeTip")` (EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace,
+  HammerCore, KnuckleL/R, RingPivot, Spine, Halo, Furnace, OffGrip). What floats is on a Motor6D
+  "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
+  lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check`.
+- **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
+  backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
+  (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.
 - **Weapons in the hand**: the grip at the arm's end is in `WeaponModels.attach` (a weapon swapped
   mid-walk sits right too). A pole, staff, axe or mace whose hold is pitched gets a **wrist**: an
   unseen part on a Motor6D ("Right Wrist"/"Left Wrist", C0 = the arm's end) that `PlayerAnim` aims
@@ -814,7 +831,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   one or two hands (the off hand's place on the haft), whether the wrist aims it, the stance, the
   M1 chain (slash, cleave, chop, smash, thrust, lance, polearm, stab, punch, cast, crossbow,
   heal...), the M1's reach / arc / width (`inReach`: spears and lances a long narrow line, maces
-  short and wide) and the carry slot (hipL, hipR, hipUp, back, backPole, backX, hips, backFlat).
+  short and wide) and the carry slot (see Holsters, above).
   `WeaponModels.attach` measures each mesh (its long axis, flat side, edge) for the wrist;
   `WeaponModels.sheathe` moves it to a "Right/Left Carry" joint that rests it on the back or hip.
   `PlayerAnim` aims each wrist by direction, pulls a two-handed weapon's off hand onto the haft
@@ -1383,7 +1400,36 @@ led by `Humanoid.MoveDirection`, and starts blend in fast (stops still ease out)
 works out the weapon's chain and poses at spawn. `PlayerAnim.PREDICT = false` turns it all off.
 Checked at the end of `tests/anim_check`.
 
-## 15. One life, one story (chapters, memory, and a limit on Gate errands)
+## 15. How a blow feels: weight, contact, and effects in beats
+
+**One timetable.** `Hunter/WeaponFeel.luau` says how long each family's blow takes, when it lands, how hard
+it stops, knocks and kicks the picture, and which signature its strong attack is. The server
+(`HunterLive/init.luau`) times the damage from it and the client poses from it, so the two cannot drift:
+to change a weapon's rhythm, change it there. A slower weapon hits as much harder as it is slower.
+
+**Who does what on a hit.** `client/PlayerAnim` is the timeline: it calls out "strike" when the weapon
+starts to move and "contact" when it lands. `client/HitFeel` answers: the cut in the air on the strike;
+on contact the short stop (you and what you hit), the knock, the shape at the contact point
+(`client/BlowFx`), the sound and the camera's nudge. The server's "swing" message only says who was hit;
+the blow hangs at contact for up to 0.11 s waiting for it, then goes on. Presses made too soon are kept
+for 0.42 s (`client/AttackBuffer`).
+
+**Poses.** `client/WeaponMoves` holds the key poses: a chain by weight for every family, and a strong attack
+of its own for each of the Raid Kit's weapons. `client/SignatureFx` draws those.
+
+**Moves and scenes.** `client/MoveBeats` gives every move the same beats (draw in, flash, body in its element,
+ring, broken floor) and scales them by rank and awakening. Boss turns, boss falls, rank-ups and class
+upgrades use it too. Pictures are drawn at run time (`tools/vfx/make_textures.py`, then
+`tools/vfx/pack_textures.py`, never by hand); where a place may not draw them, the older parts stand in.
+
+**Monsters.** An ordinary blow is one motion: drawn back while the server counts (`BlowTime`), struck when it
+lands (`BlowOut`), hit or miss.
+
+**See it without Studio.** `lune run tools/vfx/feel_sheet <name> <weapon>:<blow>` and
+`lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
+`tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
+
+## 16. One life, one story (chapters, memory, and a limit on Gate errands)
 
 Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
 

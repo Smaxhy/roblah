@@ -55,6 +55,9 @@ MeshLibrary.KIT_NAME = "BitLevelingMeshKit"
 -- (set from outside while dressing, or while a kit is built: see the header)
 MeshLibrary.conceal = nil :: ((BasePart, BasePart?) -> ())?
 MeshLibrary.coming = nil :: ((string) -> boolean)?
+-- (Hunter/KitFromData, a client's) the weapon meshes built so far, and the call that builds one more
+MeshLibrary.arms = nil :: Instance?
+MeshLibrary.arm = nil :: ((string) -> ())?
 
 -- every role the Blender kit makes (tools/blender/kit.py builds one mesh per entry)
 MeshLibrary.ROLES = {
@@ -409,6 +412,9 @@ local function drawable(part: BasePart): boolean
 	if part:IsA("MeshPart") or part.Name=="FaceBit" or part.Name=="TrouserPanel" or part.Name=="ShoulderYoke" or part.Name=="WovenTabard" or part.Name=="Braid" then
   return false
 	end
+	if part:GetAttribute("KitBlock") then
+		return false -- (a weapon's plain block: its own meshes take its place, nothing else does)
+	end
 	return part.Transparency < 0.95 or part:GetAttribute("KitOnly") == true or type(part:GetAttribute("MeshId"))=="string"
 end
 
@@ -429,6 +435,9 @@ function MeshLibrary.roleOf(part: BasePart, gait: string?): string?
 	end
 	-- a builder can ask for a mesh by name (WeaponModels and R6Rig set MeshRole on a part)
 	local asked = part:GetAttribute("MeshRole")
+	if type(asked) == "string" and part:GetAttribute("KitWeapon") then
+		return asked -- (a weapon's own mesh, Hunter/WeaponPack)
+	end
 	if type(asked) == "string" and ROLE_SET[asked] then
 		return asked
 	end
@@ -740,6 +749,13 @@ local function template(role: string): MeshPart?
 	if t and t.Parent then
 		return t
 	end
+	-- (a weapon's own meshes, built as they're seen: Hunter/KitFromData.arm)
+	local arms = MeshLibrary.arms
+	local own = arms and arms:FindFirstChild(role)
+	if own and own:IsA("MeshPart") then
+		templates[role] = own
+		return own
+	end
 	for _, d in kit:GetDescendants() do
 		if d:IsA("MeshPart") and d.Name == role then
 			templates[role] = d
@@ -914,7 +930,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 	end
 	-- (and a rig's part with CoveredBy = "<name>" stands in for detail that part's mesh has: R6Rig)
 	local function order(p: Instance): number
-		return if p:GetAttribute("MeshId") ~= nil then 0 elseif p:GetAttribute("CoveredBy") ~= nil or p:GetAttribute("MeshCover") ~= nil then 2 else 1
+		return if p:GetAttribute("KitWeapon") then -1 elseif p:GetAttribute("MeshId") ~= nil then 0 elseif p:GetAttribute("CoveredBy") ~= nil or p:GetAttribute("MeshCover") ~= nil then 2 else 1
 	end
 	table.sort(parts, function(a, b)
 		return order(a) < order(b)
@@ -949,11 +965,21 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			p:SetAttribute("Dressed", true)
 			continue
 		end
+		if p:GetAttribute("KitBlock") then
+			continue
+		end
 		local role = MeshLibrary.roleOf(p, gait)
         local profile=p:GetAttribute("Profile")
         local custom=profile and profiles.ready[profile]
         if custom then role=profile end
         local t=custom or (role and template(role))
+		if role and not t and p:GetAttribute("KitWeapon") then
+			-- (a weapon's piece: only its own mesh will do. Asked for; its blocks show until it comes)
+			if MeshLibrary.arm then
+				MeshLibrary.arm(role)
+			end
+			continue
+		end
 		if role and not t and coming and coming(role) then
 			-- (its mesh is still being made: it waits for it, rather than take another)
 			continue
