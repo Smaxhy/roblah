@@ -165,6 +165,23 @@ do
 	check(spread < 9, string.format("but no build is worth more than nine typical ones (most %.1f; it was 1,000)", spread), spread)
 end
 
+-- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
+local levels = {}
+do
+	local first, last, ok = nil, 0, true
+	for _, lv in { 1, 50, 100, 200, 400, 700, 1000 } do
+		rig.dress({ class = "fighter", rank = 6, kind = "typical", level = lv })
+		local m = rig.measure()
+		table.insert(levels, { level = lv, blow = m.blow, G = m.G, health = m.health })
+		if m.blow < last * 0.99 then
+			ok = false
+		end
+		first = first or m.blow
+		last = m.blow
+	end
+	check(ok and last > first * 1.5 and last < first * 3.5, string.format("Hunter Level 1,000 makes an S-rank's blow %.1f times level 1's, rising all the way", last / first))
+end
+
 -- ── 3. blows to kill ──
 print("3. blows to kill, at an even rank")
 do
@@ -204,6 +221,7 @@ local function rng(seed: number): () -> number
 end
 local STEP = { 0.34, 0.38, 0.44, 0.78 }
 local SHARE = { 1, 1.1, 1.3, 1.8 }
+local EXPERT = { swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
 local SKILLED = { swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
 -- one boss: won, seconds, Health left (a share)
 local function boss(m: any, gate: number, seed: number, start: number): (boolean, number, number)
@@ -273,7 +291,9 @@ NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.5, ranger = 0.4, healer
 local N = 40
 -- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
-local function fights(m: any, gate: number): (number, number)
+local function fights(m: any, gate: number, hands: any?): (number, number)
+	local was = SKILLED
+	SKILLED = hands or SKILLED
 	local own = table.clone(m)
 	own.health = m.health * SELF[m.class]
 	local won, time, w = 0, 0, 0
@@ -285,10 +305,11 @@ local function fights(m: any, gate: number): (number, number)
 			w += 1
 		end
 	end
+	SKILLED = was
 	return won / N, if w > 0 then time / w else 0
 end
 print("4. bosses, alone, " .. N .. " fights each with fixed seeds")
-local even, over, over2, bover = {}, {}, {}, {}
+local even, over, over2, bover, expert = {}, {}, {}, {}, {}
 for r = 1, 6 do
 	local cells = {}
 	for _, class in Rig.CLASSES do
@@ -305,6 +326,7 @@ for r = 1, 6 do
 		table.insert(even, { rate = rate, time = time, class = class, rank = r, best = brate, btime = btime })
 		if o1 then
 			table.insert(over, o1)
+			table.insert(expert, (fights(m, r + 1, EXPERT)))
 		end
 		if o2 then
 			table.insert(over2, o2)
@@ -336,6 +358,8 @@ do
 	end
 	local a1, a2 = avg(over), avg(over2)
 	local ab = avg(bover)
+	local ae = avg(expert)
+	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
 	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
 	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
 	check(a2 <= 0.08, string.format("two over: usually lost (%.0f%% won)", a2 * 100))
@@ -368,6 +392,10 @@ do
 end
 
 if wantTable then
+	print("\nlevel | a blow | ultimate | Health   (a typical S-rank Fighter)")
+	for _, r in levels do
+		print(string.format("| %d | %d | %d | %d |", r.level, r.blow, r.G, r.health))
+	end
 	print("\nclass | rank | build | a blow | a crit | Q | R | ultimate | Health | gets through | trash: blows")
 	for _, class in Rig.CLASSES do
 		for r = 1, 6 do

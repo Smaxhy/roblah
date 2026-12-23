@@ -27,7 +27,7 @@ local gates: { [string]: any } = {
 		bossTitle = "It has stood at the first door for a hundred years",
 		bossKind = "rune_sentinel",
 		bossScale = 2.6,
-		trial = { tier = 1, hp = 1.12, dmg = 1.15, line = "Everything in here was put here to stop you. It is stronger than an S-rank Gate's monsters." },
+		trial = { tier = 1, hp = 1.7, dmg = 1.5, line = "Everything in here was put here to stop you. It is stronger than an S-rank Gate's monsters." },
 		rooms = {
 			{ name = "The Hall of First Steps" },
 			{ name = "The Long Corridor" },
@@ -55,7 +55,7 @@ local gates: { [string]: any } = {
 		bossTitle = "It fights with everything you brought in",
 		bossKind = "crystal_golem",
 		bossScale = 2.8,
-		trial = { tier = 2, hp = 1.25, dmg = 1.3, line = "The second Gate is harder than the first. Every monster here has been waiting years for someone like you." },
+		trial = { tier = 2, hp = 2, dmg = 1.8, line = "The second Gate is harder than the first. Every monster here has been waiting years for someone like you." },
 		rooms = {
 			{ name = "The Frozen Stair" },
 			{ name = "The Hall of Reflections" },
@@ -83,7 +83,7 @@ local gates: { [string]: any } = {
 		bossTitle = "It waited for a Monarch, and never got one",
 		bossKind = "colossus",
 		bossScale = 2.2,
-		trial = { tier = 3, hp = 1.4, dmg = 1.45, line = "The last Gate. Nothing in the world is stronger than what lives in here. Clear it and you are a Monarch." },
+		trial = { tier = 3, hp = 2.4, dmg = 2.2, line = "The last Gate. Nothing in the world is stronger than what lives in here. Clear it and you are a Monarch." },
 		rooms = {
 			{ name = "The Road of Kings" },
 			{ name = "The Hall of Empty Thrones" },

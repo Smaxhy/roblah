@@ -2807,6 +2807,12 @@ function HunterLive.install(S)
 		if paid then
 			paid.combo = c
 		end
+		-- (its name, for the HUD: the character's ComboName, and ComboCount so the same one twice shows)
+		local who = player.Character
+		if who then
+			who:SetAttribute("ComboName", c.name)
+			who:SetAttribute("ComboCount", (tonumber(who:GetAttribute("ComboCount")) or 0) + 1)
+		end
 		local mp = monsterPos(m)
 		if c.needs == "frozen" then
 			m.frozenUntil = 0

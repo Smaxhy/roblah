@@ -525,11 +525,19 @@ function HunterLive.start(opts: any?)
     -- FOCUS (Hunter/SkillKit): the points build moves gave, for the next spend move. A plain line for
     -- now; the character's Focus, FocusMax and FocusUntil attributes are all a HUD needs
     local focusLabel=make("TextLabel",{Name="Focus",Visible=false,BackgroundTransparency=1,Size=UDim2.fromOffset(200,20),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.575),TextSize=14,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,Text=""},gui)
+    local comboSeen,comboUntil=0,0
     function HunterLive.seeFocus(ch: any)
         local n,most=tonumber(ch and ch:GetAttribute("Focus")) or 0,tonumber(ch and ch:GetAttribute("FocusMax")) or 4
-        local on=n>0 and HunterLive.walking==true
+        -- (a combo paid off says its name here for a moment: SHATTER, WILDFIRE...)
+        local count=tonumber(ch and ch:GetAttribute("ComboCount")) or 0
+        if count~=comboSeen then
+            comboSeen,comboUntil=count,if count>0 then os.clock()+1.1 else 0
+        end
+        local named=os.clock()<comboUntil and tostring(ch:GetAttribute("ComboName") or "") or ""
+        local on=(n>0 or named~="") and HunterLive.walking==true
         focusLabel.Visible=on
-        if on then focusLabel.Text=(if n>=most then "FOCUS FULL  " else "FOCUS  ")..string.rep("●",n)..string.rep("○",math.max(0,most-n)) end
+        if on and named~="" then focusLabel.Text=named
+        elseif on then focusLabel.Text=(if n>=most then "FOCUS FULL  " else "FOCUS  ")..string.rep("●",n)..string.rep("○",math.max(0,most-n)) end
     end
     local chainLabel=make("TextLabel",{Name="Chain",Visible=false,Size=UDim2.fromOffset(168,27),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.68),BackgroundColor3=C.panel,BackgroundTransparency=.16,TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi},gui)
     make("UICorner",{CornerRadius=UDim.new(0,7)},chainLabel)

@@ -274,7 +274,7 @@ end
 -- ── going in alone, or together ──
 -- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
 -- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.08, gapDmg = 0.06, peer = 0.34, peerDmg = 0.07, most = 5 }
+Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.34, peerDmg = 0.07, most = 5 }
 function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
 	local P = Scaling.PARTY
 	local g = math.clamp(gap, 0, 3)
@@ -285,9 +285,9 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 41, 43, 56, 60, 66, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
-	story = 0.7, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = { 1.3, 1.25, 1.2, 1.2, 1.2, 1.15 }, -- (on top of its kind's, which hits harder already)
+	hp = { 47, 45, 55, 59, 64, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	story = 0.9, -- (a story's or a practice Gate's boss: this much of it)
+	dmg = { 1.3, 1.22, 1.15, 1.15, 1.08, 1.02 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,

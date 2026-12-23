@@ -57,6 +57,7 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 		t.Dungeon = Dungeon
 	end
 	t.W = h.require(h.sharedRoot.Games.BitLeveling.HunterWork)
+	t.Scaling = h.require(h.sharedRoot.Hunter.Scaling)
 	local roblox = h.roblox
 	local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 	t.Vector3, t.CFrame, t.roblox = Vector3, CFrame, roblox
