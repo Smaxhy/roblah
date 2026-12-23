@@ -43,10 +43,14 @@ function Outfit.dress(ctx: any, Looks: any)
 	ctx.body = Garb.body(look.build, look.figure)
 	-- the figure: a shaped body under the clothes (the square limbs go unseen once its mesh is up)
 	local skin = { main = ctx.skin }
+	-- (a covered leg is the cloth's colour underneath: its top and its sole show in a stride)
+	local d = ctx.bottom
+	local bare = d.short or d.skirt == "pleat" or d.wraps or look.shoes == "sandals" or look.shoes == "geta"
+	local leg = if bare then skin else { main = ctx.bottomCol:Lerp(Color3.new(0, 0, 0), 0.35) }
 	Garb.put(ctx, ctx.parts.Torso, "body_torso", skin, { body = true })
 	for _, side in { "Left", "Right" } do
 		Garb.put(ctx, ctx.parts[side .. " Arm"], "body_arm", skin, { body = true })
-		Garb.put(ctx, ctx.parts[side .. " Leg"], "body_leg", skin, { body = true })
+		Garb.put(ctx, ctx.parts[side .. " Leg"], "body_leg", leg, { body = true })
 	end
 	for _, limb in ctx.parts do
 		if limb.Name ~= "Head" then

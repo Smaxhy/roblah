@@ -4,6 +4,8 @@
 		lune run tools/avatar/garb_scene.luau -- <looks.json> <scene.json>
 	looks.json: { { label, look, opts? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
 		pose = { ra, la, rl, ll, head = { degrees forward, degrees out } }: the limbs turned at their joints
+		act = "sprint", frame = 20, family = "sword"?: or in the middle of one of the game's own moves
+		(tests/pose_lib's names, frames of a thirtieth); mount = true: on client/Movement's beast
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -11,13 +13,8 @@ local serde = require("@lune/serde")
 local process = require("@lune/process")
 local Loader = require("../../tests/loader")
 local I = roblox.Instance
-Loader.globals = {
-	Instance = I, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
-	UDim = roblox.UDim, UDim2 = roblox.UDim2, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
-	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
-	game = { GetService = function() return {} end },
-}
-local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local Lib = require("../../tests/pose_lib")
+local shared = Lib.setup()
 local Looks = Loader.require(shared.Hunter.Looks)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
 local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
@@ -66,10 +63,28 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 			turn[name] = at * roblox.CFrame.Angles(math.rad(a[1]), 0, math.rad((a[2] or 0) * l[2])) * at:Inverse()
 		end
 	end
+	if e.act then
+		if e.family then rig:SetAttribute("WeaponFamily", e.family) end
+		local acts = Lib.acts(e.family)
+		for _, a in Lib.shared() do table.insert(acts, a) end
+		for _, a in acts do
+			if a.name ~= e.act then continue end
+			local was = {}
+			for _, c in rig:GetChildren() do
+				if c:IsA("BasePart") then was[c.Name] = c.CFrame end
+			end
+			Lib.play(rig, a, function(k, joints)
+				if k == (e.frame or 1) or a.classic then
+					for limb, cf in Lib.frames(joints, rig) do turn[limb] = cf * was[limb]:Inverse() end
+				end
+			end)
+		end
+		assert(next(turn), "no such move: " .. e.act)
+	end
 	local function turnOf(p)
 		for _ = 1, 12 do
 			if p == nil then return nil end
-			if LIMB[p.Name] and p.Parent == rig then return turn[p.Name] end
+			if (LIMB[p.Name] or p.Name == "Torso") and p.Parent == rig then return turn[p.Name] end
 			local w = p:FindFirstChildWhichIsA("WeldConstraint") or p:FindFirstChildWhichIsA("Weld")
 			p = if w then (if w.Part0 ~= p then w.Part0 else nil) else nil
 		end
@@ -117,6 +132,14 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 			if sm then rec.s = { r5(p.Size.X * sm.Scale.X), r5(p.Size.Y * sm.Scale.Y), r5(p.Size.Z * sm.Scale.Z) } end
 		end
 		table.insert(parts, rec)
+	end
+	if e.mount then
+		local root = rig:FindFirstChild("HumanoidRootPart").CFrame
+		for _, m in { { 2.2, 1.8, 4.6, 0, -2.7, 0.2, 0 }, { 1.1, 2, 1.1, 0, -1.5, -2.1, -25 }, { 1.1, 1, 1.8, 0, -0.6, -2.9, 0 }, { 2.3, 0.3, 1.6, 0, -1.75, 0.3, 0 }, { 0.5, 2, 0.5, 0.75, -4.55, -1.6, 0 }, { 0.5, 2, 0.5, -0.75, -4.55, -1.6, 0 }, { 0.5, 2, 0.5, 0.75, -4.55, 1.9, 0 }, { 0.5, 2, 0.5, -0.75, -4.55, 1.9, 0 } } do
+			local cf = {}
+			for i, x in { (root * roblox.CFrame.new(m[4], m[5], m[6]) * roblox.CFrame.Angles(math.rad(m[7]), 0, 0)):GetComponents() } do cf[i] = r5(x) end
+			table.insert(parts, { n = "Mount", cf = cf, s = { m[1], m[2], m[3] }, c = { 0.47, 0.43, 0.39 }, m = "SmoothPlastic", t = 0, r = 0, sh = "Block" })
+		end
 	end
 	table.insert(cells, { label = e.label or "", parts = parts })
 	rig:Destroy()
