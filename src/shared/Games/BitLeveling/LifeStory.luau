@@ -275,6 +275,8 @@ function LS.install(pack: any): any
 			ws[i] = stale(life, "lsr_" .. line .. "_1")
 		end
 		ls.rivalLine = RIVAL_LINES[Rng.weighted(ls, ws) or 1]
+		-- (the last bus at eight, and what came of it at thirteen: a secret some friends have)
+		life.flags.ls_station = if Rng.chance(ls, 0.4 * stale(life, "station_key")) then true else nil
 		return ls
 	end
 
@@ -408,6 +410,17 @@ function LS.install(pack: any): any
 	end
 	api.crewOf = crewOf
 
+	-- one of the ways a scene can happen (<id>, <id>_2, <id>_3), leaning away from recent lives'
+	local function oneOf(life: any, id: string): string?
+		local ids, ws = {}, {}
+		for _, x in { id, id .. "_2", id .. "_3" } do
+			if fits(life, x) then
+				table.insert(ids, x)
+				table.insert(ws, stale(life, x))
+			end
+		end
+		return ids[Rng.weighted(life.ls, ws) or 1]
+	end
 	local function goneOrGrudge(rel: any): boolean
 		return rel == nil or not rel.alive
 	end
@@ -461,7 +474,7 @@ function LS.install(pack: any): any
 			else
 				id, pal.rank = "ls_walk_same", r
 			end
-			return if fits(life, id) then id else nil
+			return oneOf(life, id)
 		elseif k == "rival1" or k == "rival2" or k == "rival3" then
 			local rival = if k == "rival1" then ensure(sim, life, "rival") else alive(sim, life, "rival")
 			local id = "lsr_" .. ls.rivalLine .. "_" .. string.sub(k, 6)
@@ -479,7 +492,7 @@ function LS.install(pack: any): any
 		elseif k == "door" or k == "pocket" then
 			ensure(sim, life, "mentor")
 			local id = "ls_" .. k .. "_" .. (if path == "h" then "h" elseif path == "q" or life.year < 1 then "q" else "c")
-			return if fits(life, id) then id else nil
+			return oneOf(life, id)
 		elseif k == "city" then
 			local ids, ws = {}, {}
 			for _, id in CITY do
@@ -500,7 +513,7 @@ function LS.install(pack: any): any
 			local pal, mentor, kin = alive(sim, life, "pal"), alive(sim, life, "mentor"), alive(sim, life, "kin")
 			offer("ls_cost_pal", if pal then 1 else 0)
 			-- (someone who put a rookie on the tape goes back in for people, too)
-			offer("ls_cost_mentor", if mentor and path == "h" and life.history.ls_door_h then 1.2 else 0)
+			offer("ls_cost_mentor", if mentor and path == "h" and (life.history.ls_door_h or life.history.ls_door_h_2 or life.history.ls_door_h_3) then 1.2 else 0)
 			offer("ls_cost_street", 1)
 			offer("ls_cost_hand", if path == "h" and kin then 1 else 0)
 			offer("ls_cost_two", if kin then (if f.ls_rival_ally then 2 else 1) else 0)

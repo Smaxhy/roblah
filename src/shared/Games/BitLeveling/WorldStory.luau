@@ -238,6 +238,14 @@ function WS.install(pack: any): any
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
 			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
 		end
+		-- (a player whose last lives had one of them doesn't get it every time)
+		local stale = life.stale or {}
+		if (stale.ws_isle_dark_h or stale.ws_isle_dark_c) and Rng.chance(ws, 0.6) then
+			ws.isleY = nil
+		end
+		if (stale.ws_crown_omen_h or stale.ws_crown_omen_c) and ws.isleY and Rng.chance(ws, 0.5) then
+			ws.crownY = nil
+		end
 		ws.strangerName = WS.STRANGERS[Rng.int(ws, 1, #WS.STRANGERS)]
 	end
 

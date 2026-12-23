@@ -207,7 +207,9 @@ do
 				local ok = false
 				for _, f in n[3] do
 					if f == "WALK" then
-						ok = life.history.ls_walk_high ~= nil or life.history.ls_walk_low ~= nil or life.history.ls_walk_same ~= nil
+						for id in life.history do
+							ok = ok or starts(id, "ls_walk_")
+						end
 					elseif f == "COST" then
 						ok = life.ls.cost ~= nil and life.history[life.ls.cost] ~= nil
 					else
