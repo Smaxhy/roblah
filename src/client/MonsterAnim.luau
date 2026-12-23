@@ -1277,6 +1277,17 @@ DRAW.shot = function(d)
 		end
 	end)
 end
+-- (the landing's body and the broken floor: client/MoveBeats, when the place may draw pictures)
+local function landed(at: Vector3, c: Color3, r: number, breakFloor: boolean?): boolean
+	local F = cfx()
+	if not F then
+		return false
+	end
+	local ok, drew = pcall(function()
+		return (require(script.Parent.MoveBeats) :: any).monster(at, ground(at).Y - 0.12, c, F.elementOfColor(c), r, breakFloor)
+	end)
+	return ok and drew == true
+end
 -- a burst where something landed
 DRAW.burst = function(d)
 	local at, r = v3(d.at), d.r or 5
@@ -1287,6 +1298,9 @@ DRAW.burst = function(d)
 		local el = F.elementOfColor(c)
 		pcall(F.impact, at, { color = c, element = el, weight = math.clamp(r / 5, 0.6, 2.6), scale = math.clamp(r / 6, 0.7, 2) })
 		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, r, { dust = r >= 6 })
+		if r >= 4 then
+			landed(at, c, r)
+		end
 		return
 	end
 	local ball = fxPart(Vector3.one, CFrame.new(at), c, Enum.Material.Neon, Enum.PartType.Ball, 0.2)
@@ -1325,6 +1339,10 @@ DRAW.cone = function(d)
 			end)
 		end
 		pcall(F.light, at + dir * len * 0.4, c, 4, len * 0.5, len * 0.9, life)
+		-- (three bodies of it marching out from the mouth, each wider than the last)
+		for i = 1, 3 do
+			task.delay((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
+		end
 		return
 	end
 	local parts, dirs = {}, {}
@@ -1468,6 +1486,9 @@ DRAW.quake = function(d)
 		for k = 1, 7 do
 			task.delay(k * 0.05, function()
 				pcall(F.dust, a0:Lerp(b0, k / 7), 1.6, 4)
+				if k % 2 == 1 then
+					landed(a0:Lerp(b0, k / 7), c, 3.4)
+				end
 			end)
 		end
 		pcall(F.streak, a0 + Vector3.new(0, 0.15, 0), b0 + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 150, 80), 0.5, 0.9)
@@ -1533,8 +1554,8 @@ end
 DRAW.summon = function(d)
 	local at = ground(v3(d.at))
 	local c = col(d.c, Color3.fromRGB(170, 90, 255))
-	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.55)
-	local col_ = fxPart(Vector3.new(2, 1, 2), CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.4)
+	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, if cfx() then 0.88 else 0.55)
+	local col_ = if cfx() then nil else fxPart(Vector3.new(2, 1, 2), CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.4)
 	effect(d.t or 1.2, { disc, col_ }, function(a, ps)
 		local r = (d.r or 6) * math.min(1, a * 3)
 		ps[1].Size = Vector3.new(0.15, r * 2, r * 2)
@@ -1548,7 +1569,7 @@ DRAW.summon = function(d)
 	-- (v-fx) turning rings of runes over it, motes drawn up into the circle
 	local F = cfx()
 	if F then
-		pcall(F.emitAt, "runes", CFrame.new(at + Vector3.new(0, 0.2, 0)), 1, c, (d.r or 6) * 0.45)
+		pcall(F.glyph, at + Vector3.new(0, 0.05, 0), c, d.r or 6, (d.t or 1.2) + 0.3)
 		pcall(F.puff, "inward", CFrame.new(at + Vector3.new(0, 2, 0)), 14, c, 1.2)
 	end
 end

@@ -427,6 +427,22 @@ function MoveBeats.turn(pos: Vector3, floorY: number, color: Color3, size: numbe
 	end)
 	return true
 end
+-- WHAT A MONSTER LANDS (client/MonsterAnim's bursts, breaths, quakes): the element's own body where
+-- it hit and the floor broken to the size it reached. The impact itself is CombatFx's.
+function MoveBeats.monster(at: Vector3, floorY: number, color: Color3, element: string?, r: number, breakFloor: boolean?): boolean
+	if not MoveBeats.ready() or F().share(at) <= 0 then
+		return false
+	end
+	local style = STYLE_OF[element or ""]
+	local M = record(color, floorY, style or "earth", if r >= 10 then 4 elseif r >= 6 then 3 else 2)
+	if style then
+		MoveBeats.body(M, at, math.clamp(r * 0.55, 1.6, 6), 0)
+	end
+	if breakFloor ~= false and at.Y - floorY < 6 then
+		B().ground(V(at.X, floorY, at.Z), { radius = math.clamp(r * 0.8, 2, 12), color = if style then color else nil, life = 1.6, rocks = math.clamp(math.floor(r), 3, 12) })
+	end
+	return true
+end
 -- A BOSS FALLS: one line through it, a breath, then it goes: three beats, each wider
 function MoveBeats.fall(pos: Vector3, floorY: number, color: Color3, size: number?): boolean
 	local Fx, Bl = F(), B()
