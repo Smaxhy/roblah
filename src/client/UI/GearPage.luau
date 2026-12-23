@@ -327,12 +327,18 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		local leftW = if wide then width - 314 else width
 		local gap = if wide then 8 else 6
-		local px = if wide then math.floor(math.min(72, (H - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
+		local px = if wide then math.floor(math.min(84, (H - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
 		local tall = px * 6 + gap * 5
 		local midW = leftW - 2 * (px + 14)
 		local fpx = math.floor(math.min(px, (midW - gap * math.max(0, #foot - 1)) / math.max(1, #foot)))
 		local slots = new("Frame", { Name = "WornSlots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, tall), ZIndex = 2, Parent = left })
 		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, tall - fpx - gap), framing = "full", chart = true, zIndex = 2 })
+		-- (a floor of your class's colour under your feet)
+		new("Frame", { Name = "Floor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(px + 14, 0), Size = UDim2.new(1, -2 * (px + 14), 0, tall - fpx - gap), ZIndex = 1, Parent = slots }, {
+			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo), ColorSequenceKeypoint.new(0.45, C.panelLo), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(C.accent, 0.4)) }) }),
+		})
+		figure.frame.BackgroundTransparency = 1
 		figure.frame.Position = UDim2.fromOffset(px + 14, 0)
 		figure.frame.Size = UDim2.new(1, -2 * (px + 14), 0, tall - fpx - gap)
 		figure.frame.Parent = slots

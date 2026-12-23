@@ -83,9 +83,9 @@ function LifeStrip.read(life: any): any
 	if home then
 		out.home = { value = tostring(home.name), tip = tostring(home.desc or "") }
 	elseif age < 18 then
-		out.home = { value = if #parents > 0 then "With family" else "In care", tip = "Your own home comes later: buy one in a shop." }
+		out.home = { value = if #parents > 0 then "At home" else "In care", tip = "Your own home comes later: buy one in a shop." }
 	else
-		out.home = { value = "Not yours yet", quiet = true, tip = "Buy a home of your own in a shop. It makes your bag bigger." }
+		out.home = { value = "None yet", quiet = true, tip = "Buy a home of your own in a shop. It makes your bag bigger." }
 	end
 	-- MOOD: what is wrong comes first, then what kind of year it is
 	local lines, bad, good = {}, nil, nil

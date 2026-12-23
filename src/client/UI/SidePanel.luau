@@ -1282,7 +1282,7 @@ function SidePanel:drawCity(body: Instance)
 	local function nameRow(row: Instance, emblem: string?, name: string, right: string, rightColor: Color3, size: number)
 		local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, size + 2), LayoutOrder = 1, ZIndex = 2, Parent = row })
 		if emblem then
-			local icon = Emblem.make(emblem, size)
+			local icon = Emblem.make(emblem, size, if Theme.flags.graphite and string.sub(emblem, 1, 4) ~= "cur." then C.accentHi else nil)
 			icon.ZIndex = 3
 			icon.Parent = head
 		end
