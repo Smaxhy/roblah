@@ -251,6 +251,11 @@ function CombatFx._initTextures()
 		local T = sibling("FxTextures")
 		if T and T.start and ctx.textures ~= false then
 			T.start({ tier = if quality().tier == "high" then "high" else "base" })
+			-- (and the faceted shapes: client/GemMesh)
+			local G = sibling("GemMesh")
+			if G then
+				G.start()
+			end
 		end
 	end)
 end
@@ -1293,7 +1298,18 @@ local function room(): number
 	return math.clamp(1 - partsOut / math.max(1, partCap()), 0, 1)
 end
 CombatFx.room = room
+-- (props.Gem: one of client/GemMesh's faceted shapes in place of the plain one, where they're built)
+function CombatFx.gems(): boolean
+	local G = sibling("GemMesh")
+	return G ~= nil and G.ready()
+end
+local gemOf: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
 local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
+	local gem: BasePart? = nil
+	if props.Gem then
+		local G = sibling("GemMesh")
+		gem = G and G.template(props.Gem)
+	end
 	local pf = pool()
 	if not pf then
 		return nil
@@ -1308,13 +1324,22 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 	local found = nil
 	for i = #partPool, 1, -1 do
 		local p = partPool[i]
-		if p.Shape == (shape or Enum.PartType.Block) then
+		local is = gemOf[p]
+		if (gem and is == props.Gem) or (not gem and not is and (p :: Part).Shape == (shape or Enum.PartType.Block)) then
 			found = table.remove(partPool, i)
 			break
 		end
 	end
 	if not found then
-		local ok, p = pcall(newPart, { Name = "FxPart", Shape = shape or Enum.PartType.Block }, pf)
+		local ok, p = pcall(function(): BasePart
+			if gem then
+				local c = gem:Clone()
+				gemOf[c] = props.Gem
+				c.Parent = pf
+				return c
+			end
+			return newPart({ Name = "FxPart", Shape = shape or Enum.PartType.Block }, pf)
+		end)
 		if not ok then
 			return nil
 		end

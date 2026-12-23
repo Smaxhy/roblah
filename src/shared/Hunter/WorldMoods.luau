@@ -77,9 +77,9 @@ local DAY = {
 local PLACES: { [string]: any } = {
 	city = {},
 	-- the green island: clear, bright and blue
-	jeju = { air = rgb(176, 226, 236), airK = 0.34, tint = rgb(246, 255, 252), density = -0.03, saturation = 0.05, outdoor = rgb(180, 206, 206), outdoorK = 0.2 },
+	jeju = { air = rgb(176, 226, 236), airK = 0.34, tint = rgb(246, 255, 252), density = -0.055, saturation = 0.05, outdoor = rgb(180, 206, 206), outdoorK = 0.2 },
 	-- the salt coast: pale, dry, a low gold in the haze
-	saltwind = { air = rgb(255, 228, 188), airK = 0.32, tint = rgb(255, 249, 234), density = 0, saturation = 0.02, outdoor = rgb(202, 190, 168), outdoorK = 0.24 },
+	saltwind = { air = rgb(255, 228, 188), airK = 0.32, tint = rgb(255, 249, 234), density = -0.045, saturation = 0.02, outdoor = rgb(202, 190, 168), outdoorK = 0.24 },
 	busan = { air = rgb(178, 224, 230), airK = 0.25, tint = rgb(247, 255, 253) },
 	tokyo = { air = rgb(246, 196, 210), airK = 0.22, tint = rgb(255, 246, 246) },
 	taipei = { air = rgb(206, 210, 240), airK = 0.22, tint = rgb(250, 248, 255) },

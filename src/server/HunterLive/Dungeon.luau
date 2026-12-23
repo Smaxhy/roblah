@@ -920,8 +920,19 @@ function Dungeon.install(L: any)
 	-- Returns the Health and damage multipliers on top of the rank's curve.)
 	local function raidScale(inst: any,asSolo: boolean?): (number, number)
 		if inst.kind=="practice" then return 1, 1 end
-		local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
-		return Scaling.party(inst.rank, gap, if asSolo then 0 else playersIn(inst)-1, asSolo or #standing(inst)<=1)
+		local own=HW.playerRank(sim,inst.hostLife) or 1
+		local hp,dmg=Scaling.party(inst.rank, math.max(0,inst.rank-own), if asSolo then 0 else playersIn(inst)-1, asSolo or #standing(inst)<=1)
+		-- (UNDERDOGS: one rank over the strongest of them, and not alone)
+		local best=own
+		for _, who in standing(inst) do
+			local session=S.sessions[who]
+			local ok,r=pcall(function() return session and L.rankOf and L.rankOf(session) end)
+			if ok and type(r)=="number" then best=math.max(best,r) end
+		end
+		local b=inst.hostLife and inst.hostLife.battle
+		local npcs=math.max(#(inst.allies or {}), if b and type(b.allies)=="table" then #b.allies else 0)
+		local uhp,udmg=Scaling.underdog(inst.rank, inst.rank-best, playersIn(inst), npcs)
+		return hp*uhp, dmg*udmg
 	end
 	D.raidScale = raidScale
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
@@ -1394,17 +1405,26 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hpScale=1+.6*(players-1)
+		local hpScale=Scaling.bossParty(players)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			local solo=raidScale(inst,true)
 			local pack=raidScale(inst)
-			hpScale=solo/pack*(2+.6*(players-2))
+			hpScale*=solo/pack
 		end
-		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 else Scaling.BOSS.story)*hpScale
+		-- (a boss is a boss of this Gate, whatever body it wears: a B-rank Gate's isn't softer for being
+		-- a C-rank's chief. Its kind's own size counts, between Scaling.BOSS.kind's two ends)
+		local own=Monsters.DEFS[m.kind]
+		if own then
+			local share=own.hp/Monsters.RANK_HP[own.rank]
+			hpScale*=math.clamp(share,Scaling.BOSS.kind[1],Scaling.BOSS.kind[2])*Monsters.RANK_HP[inst.rank]/own.hp
+			m.def.dmg*=math.clamp(own.dmg/Monsters.RANK_DMG[own.rank],1.1,1.4)*Monsters.RANK_DMG[inst.rank]/own.dmg
+		end
+		local drill=type(inst.story)=="string" and string.sub(inst.story,1,9)=="practice_"
+		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]
+		m.def.dmg *= BOSS_DMG[inst.rank]*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
@@ -4222,6 +4242,16 @@ function Dungeon.install(L: any)
 				end
 			end
 			bringAllies(inst)
+			-- (UNDERDOGS: said once, so a Gate a rank up is a choice and not a surprise)
+			if inst.raid and not storyOf(inst) and not inst.underdogSaid then
+				inst.underdogSaid = true
+				local over = inst.rank - (HW.playerRank(sim, inst.hostLife) or 1)
+				if over >= 1 then
+					fxTo(inst, "story", { who = "Gate reading", tone = "info", line = if over >= 2 then "This Gate is two ranks over you. Nobody would blame you for walking out."
+						elseif #(inst.allies or {}) + playersIn(inst) >= 2 then "This Gate is a rank over you. You aren't alone in it: what's inside has to watch all of you."
+						else "This Gate is a rank over you, and you're alone. Read every mark. Leave if it turns." })
+				end
+			end
 			-- (a story Gate: what's said on the way in)
 			local st = storyOf(inst)
 			if st and st.beats and not inst.enterSaid then
@@ -5314,8 +5344,7 @@ function Dungeon.install(L: any)
 			local count=playersIn(inst)
 			local hum=boss.m and boss.m.hum
 			if hum and hum.Health>0 and count>boss.scaledPlayers then
-				local prior=if boss.scaledPlayers==1 then 1 else 2+.6*(boss.scaledPlayers-2)
-				local factor=(2+.6*(count-2))/prior
+				local factor=Scaling.bossParty(count)/Scaling.bossParty(boss.scaledPlayers)
 				local remaining=hum.Health
 				hum.MaxHealth*=factor
 				hum.Health=math.min(hum.MaxHealth,remaining*factor)
@@ -5829,6 +5858,7 @@ function Dungeon.install(L: any)
 		local down = inst.players[player] == "down"
 		if down then
 			out.down = true
+			out.downLeft = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock())) -- (shown by the fight HUD)
 		end
 		if not G.isGroup(inst) then
 			return

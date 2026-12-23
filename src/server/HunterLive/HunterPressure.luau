@@ -19,9 +19,17 @@ return function(sessions, PW, Scaling)
 			return
 		end
 		table.sort(leads)
+		-- (the first three Gates of a new Hunter alone, or of a party as new: gentler)
+		local eldest = 0
+		for _, p in players do
+			eldest = math.max(eldest, sessions[p] and PW.gatesCleared(sessions[p]) or 0)
+		end
+		local easyHp, easyDmg = Scaling.first(eldest, rank)
 		local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
 		local hp, dmg = Scaling.pressure(lead)
 		m.pressure = hp - 1
+		hp *= easyHp
+		dmg *= easyDmg
 		m.def = table.clone(m.def)
 		m.def.dmg *= dmg
 		-- (B, A and S ranks come at you a little faster, and can answer a long attack with a
@@ -30,7 +38,7 @@ return function(sessions, PW, Scaling)
 			m.veteran = rank
 			m.def.cd = (m.def.cd or 1.5) * (1 - 0.05 * (rank - 2))
 		end
-		if hp > 1 then
+		if hp ~= 1 then
 			m.hum.MaxHealth *= hp
 			m.hum.Health = m.hum.MaxHealth
 		end

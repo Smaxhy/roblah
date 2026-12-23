@@ -134,7 +134,9 @@ local function spawn(s,at,o)
 end
 local p={Character={PrimaryPart={Position=O},FindFirstChildOfClass=function()return {Health=100}end}}
 local l={alive=true,rank=4}
-local step=create({walking={[p]={}},Map={routes={{id="Jeju",places={Beacon=O}}}},S={sessions={[p]=l},lifeResponse=function()return {}end,pushTo=function()end},lifeOf=function(s)return s end,rankOf=function(s)return s.rank end,npc={spawn=spawn,remove=function()removed+=1 end},Forge={gain=function(_,n)amount+=n end},sim={newReport=function()return {}end,push=function()end},toast=function()end})
+local function arc()return {arc="jeju",ops={stage=2},places={["Cape light"]=O}}end
+local run=arc()
+local step=create({walking={[p]={}},run=function()return run end,Map={},S={sessions={[p]=l},lifeResponse=function()return {}end,pushTo=function()end},lifeOf=function(s)return s end,rankOf=function(s)return s.rank end,npc={spawn=spawn,remove=function()removed+=1 end},Forge={gain=function(_,n)amount+=n end},sim={newReport=function()return {}end,push=function()end},toast=function()end})
 step(181)
 assert(not npc)
 l.rank=5
@@ -152,6 +154,8 @@ step(364)
 opts.onDeath()
 assert(amount==30)
 step(965)
+run=arc()
+step(966)
 join(p)
 step(1266)
 assert(removed==1 and amount==30)

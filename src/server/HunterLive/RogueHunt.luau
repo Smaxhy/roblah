@@ -1,6 +1,7 @@
--- A single encounter per server. Joining is explicit and tied to this life.
+-- One encounter in each of Jeju's arcs: a rogue S-rank waits at the cape light from the second part
+-- on (server/HunterLive/IslandArcs, IslandOps). Joining is explicit and tied to this life.
 return function(L)
-	local nextRoll=os.clock()+180
+	local met=nil -- (the arc it already came to)
 	local active=nil
 	local function hunter(p)
 		local session=L.S.sessions[p]
@@ -21,13 +22,12 @@ return function(L)
 		if active~=e then return end
 		active=nil
 		e.prompt:Destroy()
-		nextRoll=os.clock()+600
 		if not won then L.npc.remove(e.m) end
 		for p,life in e.team do
 			if won and e.hit[p] and inside(e,p) then
 				L.Forge.gain(life,30,6,1)
 				local report=L.sim.newReport()
-				local msg="Bell Reef secured! You earned 30 crystals and an S-rank core."
+				local msg="The cape is clear! You earned 30 crystals and an S-rank core."
 				L.sim:push(life,report,{kind="log",text=msg})
 				local res=L.S.lifeResponse(L.S.sessions[p],report)
 				res.toast=msg
@@ -72,8 +72,8 @@ return function(L)
 			e.team[p]=nil
 			e.hit[p]=nil
 			h.Health=math.max(1,h.MaxHealth*.25)
-			if p.Character then p.Character:PivotTo(CFrame.new(at+Vector3.new(52,2,0))) end
-			L.S.pushTo(p,{toast="Rescued on the bridge. Return to the bell to try again."})
+			if p.Character then p.Character:PivotTo(CFrame.new(at+Vector3.new(46,3,8))) end
+			L.S.pushTo(p,{toast="You were dragged clear. Go back to the red crystal to try again."})
 			return true
 		end
 		local marker=Instance.new("Part")
@@ -94,12 +94,12 @@ return function(L)
 			local l,r=hunter(p)
 			if not l or active~=e or e.team[p]==l or (r.Position-marker.Position).Magnitude>prompt.MaxActivationDistance then return end
 			e.team[p]=l
-			L.S.pushTo(p,{toast="Hunt joined. Hit the rogue and stay near Bell Reef for loot."})
+			L.S.pushTo(p,{toast="Hunt joined. Hit the rogue and stay near the cape light for loot."})
 		end)
 		e.prompt=marker
 		active=e
 		marker.Parent=L.world
-		L.toast("Rare S-rank rogue at Jeju's Beacon! A and S ranks can join at the red crystal for 5 minutes.",true)
+		L.toast("Jeju: a rogue S-rank is waiting at the cape light. A and S ranks can join at the red crystal for 5 minutes.",true)
 	end
 	return function(now)
 		if active then
@@ -111,15 +111,17 @@ return function(L)
 					if not inside(e,p) then e.team[p],e.hit[p]=nil,nil end
 				end
 			end
-		elseif now>=nextRoll then
-			nextRoll=now+180
+		else
+			local run=L.run and L.run()
+			if not run or run.arc~="jeju" or run.over or not run.ops or (run.ops.stage or 0)~=2 or met==run then return end
+			local at=run.places and run.places["Cape light"]
+			if not at then return end
+			-- (only for a Hunter who could take it: it waits until one is ashore)
 			for p in L.walking do
-				if hunter(p) then
-					if math.random(100)==1 then
-						for _,city in L.Map.routes do
-							if city.id=="Jeju" and city.places.Beacon then open(city.places.Beacon,now) break end
-						end
-					end
+				local life,root=hunter(p)
+				if life and (root.Position-at).Magnitude<2600 then
+					met=run
+					open(at+Vector3.new(12,-3,34),now)
 					break
 				end
 			end

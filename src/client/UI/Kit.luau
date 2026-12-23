@@ -73,6 +73,49 @@ end
 
 local new = Kit.new
 
+-- THE ACCENT CHANGED (you got a class): everything on the screen drawn in the old accent takes
+-- the new one. Once per class, so a plain walk over the player's screens is cheap enough.
+local ACCENT_PROPS = {
+	{ "GuiObject", { "BackgroundColor3" } },
+	{ "TextLabel", { "TextColor3" } },
+	{ "TextButton", { "TextColor3" } },
+	{ "TextBox", { "TextColor3" } },
+	{ "ImageLabel", { "ImageColor3" } },
+	{ "ScrollingFrame", { "ScrollBarImageColor3" } },
+	{ "UIStroke", { "Color" } },
+}
+function Kit.repaint(root: Instance, from: any, to: any): number
+	local n = 0
+	local function near(a: Color3, b: Color3): boolean
+		return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.006
+	end
+	for _, d in root:GetDescendants() do
+		for _, row in ACCENT_PROPS do
+			if d:IsA(row[1]) then
+				for _, prop in row[2] do
+					for key, old in from do
+						if to[key] and near((d :: any)[prop], old) then
+							(d :: any)[prop] = to[key]
+							n += 1
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+Theme.onAccent(function(from, to)
+	pcall(function()
+		local lp = game:GetService("Players").LocalPlayer
+		local gui = lp and lp:FindFirstChildOfClass("PlayerGui")
+		if gui then
+			Kit.repaint(gui, from, to)
+		end
+	end)
+end)
+
 function Kit.tween(inst: Instance, time: number, props, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
 	-- (UI/Motion) with reduced motion things that move get there at once; Lite moves them faster
 	if Motion.level ~= "full" then
@@ -85,6 +128,10 @@ end
 
 function Kit.corner(radius: number?)
 	local r = radius or Theme.sizes.corner
+	-- (graphite) one family of corners: a tag 5, a row or a button 8, a window 12
+	if Theme.flags.graphite then
+		r = if r <= 2 then 3 elseif r <= 4 then math.max(r + 2, 5) else math.min(r, 14)
+	end
 	-- (Theme.flags.glow) the rounded style: the kit's hard 2-4 px corners all come out soft
 	if Theme.flags.glow and not Theme.flags.system and r < 6 then
 		r = 6
@@ -212,6 +259,20 @@ local function glowTicks(frame: GuiObject, color: Color3, len: number)
 end
 
 function Kit.brackets(frame: GuiObject, color: Color3?, len: number?, thick: number?, inset: number?)
+	if Theme.flags.graphite then
+		-- (no corner brackets: a panel that is marked out gets its keyline in that colour, thin)
+		local line = frame:FindFirstChildOfClass("UIStroke")
+		if color and color ~= C.accent and color ~= C.accentHi and color ~= C.stroke and color ~= C.strokeHi and color ~= C.ink then
+			if line then
+				line.Color = color
+				line.Transparency = 0.45
+			else
+				Kit.stroke(color, 1, 0.45).Parent = frame
+			end
+		end
+		local layer = new("Folder", { Name = "BracketsLayer", Parent = frame })
+		return new("Frame", { Name = "Brackets", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = layer })
+	end
 	if Theme.flags.glow and not Theme.flags.system then
 		return glowTicks(frame, color or C.accent, len or 10)
 	end
@@ -327,15 +388,19 @@ end
 -- (A UIGradient multiplies, so it can only darken: surfaces that want depth start a little
 -- lighter than the flat color they replace.)
 local DEPTH_PANEL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 152, 162))
+local DEPTH_FLAT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 233, 238))
 local DEPTH_SOFT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(204, 204, 210))
 local PANEL_TOP = Color3.fromRGB(21, 24, 30)
 
 function Kit.depth(frame: Instance, soft: boolean?)
-	return new("UIGradient", { Name = "Depth", Rotation = 90, Color = if soft then DEPTH_SOFT else DEPTH_PANEL, Parent = frame })
+	return new("UIGradient", { Name = "Depth", Rotation = 90, Color = if Theme.flags.graphite then DEPTH_FLAT elseif soft then DEPTH_SOFT else DEPTH_PANEL, Parent = frame })
 end
 
 -- a hairline of light along a frame's top edge (kept on the real edge, padding or not)
 function Kit.sheen(frame: GuiObject, strength: number?)
+	if Theme.flags.graphite then
+		return nil -- (graphite is lit by its keyline alone)
+	end
 	local layer = new("Folder", { Name = "SheenLayer", Parent = frame })
 	local holder = new("Frame", { Name = "Sheen", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = frame.ZIndex, Parent = layer })
 	new("Frame", {
@@ -382,6 +447,9 @@ end
 
 -- (system) a line of blue light across a window's top edge, brightest in the middle
 function Kit.headline(frame: GuiObject, color: Color3?)
+	if Theme.flags.graphite then
+		return nil
+	end
 	local layer = new("Folder", { Name = "HeadlineLayer", Parent = frame })
 	local holder = new("Frame", { Name = "Headline", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = (frame.ZIndex or 1) + 1, Parent = layer })
 	new("Frame", {
@@ -412,6 +480,9 @@ function Kit.headline(frame: GuiObject, color: Color3?)
 	return holder
 end
 
+-- how faint a panel's silver keyline is (a selected row's is 0.35)
+Kit.KEYLINE = 0.8
+
 -- Panel: a dark box lit from above, with a hairline border (and optional brackets).
 function Kit.panel(props, children, bracketColor: Color3?)
 	-- (solid: a panel that lets even a little through shows ghosts of whatever is under it)
@@ -426,12 +497,18 @@ function Kit.panel(props, children, bracketColor: Color3?)
 		defaults[k] = v
 	end
 	local lit = defaults.BackgroundTransparency ~= 1
-	local top = if Theme.style then C.panel:Lerp(C.panelHi, 0.55) else PANEL_TOP
+	local top = if Theme.flags.graphite then C.panel elseif Theme.style then C.panel:Lerp(C.panelHi, 0.55) else PANEL_TOP
 	if lit and defaults.BackgroundColor3 == C.panel then
 		defaults.BackgroundColor3 = top
 	end
 	local frame = new("Frame", defaults, children)
-	if Theme.flags.system then
+	if Theme.flags.graphite then
+		-- one graphite pane and one thin silver keyline
+		Kit.corner(Theme.sizes.corner).Parent = frame
+		if lit then
+			Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = frame
+		end
+	elseif Theme.flags.system then
 		-- a status window: navy glass, a glowing blue edge, a light-line across its top and
 		-- bright L-brackets in its corners
 		Kit.corner(Theme.sizes.corner).Parent = frame
@@ -477,6 +554,16 @@ local function styleOf(name: string?)
 	if not Theme.style then
 		return KIT_STYLES[name or "secondary"] or KIT_STYLES.secondary
 	end
+	if Theme.flags.graphite then
+		if name == "primary" then
+			return { bg = C.accent, text = C.onAccent, stroke = C.accentHi, rest = 1 }
+		elseif name == "ghost" then
+			return { bg = C.panel, text = C.sub, stroke = C.strokeHi, rest = 0.8 }
+		elseif name == "danger" then
+			return { bg = C.crimsonLo, text = C.crimsonHi, stroke = C.crimson, rest = 0.6 }
+		end
+		return { bg = C.panelHi, text = C.text, stroke = C.strokeHi, rest = 0.86 }
+	end
 	if name == "primary" and Theme.flags.system then
 		-- (a status window's button: deep blue, a bright glowing edge, white capitals)
 		return { bg = C.accentLo, text = C.text, stroke = C.accentHi }
@@ -514,6 +601,41 @@ local function kindOf(opts): string?
 end
 Kit.soundKind = kindOf
 
+-- A SMALL ACTION IN A ROW (BUY, SELL 1, CLAIM...): what it is filled with and its words' colour,
+-- from the colour its screen used to paint it. Gold, orange and green said "this is the thing to
+-- press": the accent. Red is a danger. The rest are a lighter graphite.
+function Kit.face(color: Color3?, enabled: boolean?): (Color3, Color3)
+	if enabled == false then
+		return C.panel, C.faint
+	end
+	local c = color or C.panelHi
+	local warm = c.R > 0.75 and c.G > 0.5 and c.B < 0.62
+	local green = c.G > 0.72 and c.R < 0.7 and c.B < 0.75
+	if c == C.accent or warm or green then
+		return C.accent, C.onAccent
+	elseif c.R > 0.7 and c.G < 0.5 then
+		return C.crimsonLo, C.crimsonHi
+	end
+	return C.panelHi:Lerp(Color3.new(1, 1, 1), 0.1), C.text
+end
+-- a chip that can be picked: on, it wears the accent's tint; off, plain graphite
+function Kit.pickFace(on: boolean?): (Color3, Color3)
+	if on then
+		return C.panelHi:Lerp(C.accent, 0.28), C.text
+	end
+	return C.panelHi, C.sub
+end
+
+-- every button filled with the accent follows it when it changes (you got a class)
+local primaries: { [Instance]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+Theme.onAccent(function()
+	for b, fn in primaries do
+		if Kit.alive(b) then
+			pcall(fn)
+		end
+	end
+end)
+
 -- Button with press feedback. Returns the button, a setEnabled(bool) function and a
 -- setLoading(bool) function. Labels are set in condensed caps unless opts.plain is true.
 -- (UI/Motion) every one lifts and lights on hover, squashes on a press with a ripple from the
@@ -524,6 +646,7 @@ Kit.soundKind = kindOf
 -- submit from being pressed again straight after.
 function Kit.button(opts)
 	local style = styleOf(opts.style or "secondary")
+	local custom = opts.bg or opts.strokeColor or opts.textColor
 	-- (opts.bg / opts.strokeColor / opts.textColor: a button in a color of its own, a move card
 	-- tinted by what it does, still lit on hover and sunk on a press)
 	if opts.bg or opts.strokeColor or opts.textColor then
@@ -552,7 +675,7 @@ function Kit.button(opts)
 	Kit.corner(opts.corner or Theme.sizes.corner).Parent = btn
 	-- (glow) the outline is the style's own color, brighter on hover; a primary button is lit
 	-- top to bottom like the title's PLAY
-	local restStroke = if Theme.flags.system then 0.2 elseif glow then 0.45 else 0.2
+	local restStroke = if Theme.flags.graphite then (if opts.strokeColor then 0.55 else style.rest or 0.86) elseif Theme.flags.system then 0.2 elseif glow then 0.45 else 0.2
 	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
 	if Theme.flags.system and (opts.style or "secondary") == "primary" then
@@ -584,14 +707,20 @@ function Kit.button(opts)
 	end
 	apply()
 
-	local pressed = style.bg:Lerp(Color3.new(1, 1, 1), 0.16)
-	local hover = style.bg:Lerp(Color3.new(1, 1, 1), 0.07)
+	if not custom and Theme.flags.graphite then
+		-- (the accent can change under it: the face's colour is read when it's needed)
+		style = setmetatable({}, {
+			__index = function(_, k)
+				return styleOf(opts.style or "secondary")[k]
+			end,
+		}) :: any
+	end
 	local over = false
 	-- the face lightens and the edge brightens with the lift (hover, or a pad's or a key's focus)
 	local function lit(on: boolean)
 		if on and enabled then
-			Kit.tween(btn, 0.1, { BackgroundColor3 = hover })
-			stroke.Transparency = 0
+			Kit.tween(btn, 0.1, { BackgroundColor3 = style.bg:Lerp(Color3.new(1, 1, 1), if Theme.flags.graphite and (opts.style == "primary") then 0.22 else 0.07) })
+			stroke.Transparency = if Theme.flags.graphite then 0.35 else 0
 			if glow then
 				Kit.tween(stroke, 0.12, { Thickness = 2 })
 			end
@@ -621,11 +750,11 @@ function Kit.button(opts)
 	end)
 	btn.MouseButton1Down:Connect(function()
 		if enabled and not loading then
-			Kit.tween(btn, 0.06, { BackgroundColor3 = pressed })
+			Kit.tween(btn, 0.06, { BackgroundColor3 = style.bg:Lerp(Color3.new(1, 1, 1), 0.16) })
 		end
 	end)
 	btn.MouseButton1Up:Connect(function()
-		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then hover else style.bg })
+		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then style.bg:Lerp(Color3.new(1, 1, 1), 0.07) else style.bg })
 	end)
 	btn.Activated:Connect(function()
 		if enabled and not loading and opts.onClick then
@@ -649,6 +778,12 @@ function Kit.button(opts)
 	if not enabled then
 		Motion.setEnabled(btn, false)
 	end
+	if not custom and opts.style == "primary" and Theme.flags.graphite then
+		primaries[btn] = function()
+			btn.BackgroundColor3 = style.bg
+			btn.TextColor3 = style.text
+		end
+	end
 	if opts.parent then
 		btn.Parent = opts.parent
 	end
@@ -657,6 +792,24 @@ end
 
 -- Small hard-edged tag.
 function Kit.chip(text: string, color: Color3?, order: number?)
+	if Theme.flags.graphite then
+		-- (a word in its colour on a tint of it: no edge)
+		local tone = color or C.sub
+		local tag = new("TextLabel", {
+			BackgroundColor3 = C.panelHi:Lerp(tone, 0.14),
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 0, 22),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = string.upper(text),
+			FontFace = F.displayMed,
+			TextSize = 12,
+			TextColor3 = tone:Lerp(Color3.new(1, 1, 1), 0.18),
+			LayoutOrder = order or 0,
+		})
+		Kit.corner(4).Parent = tag
+		Kit.padding(0, 8, 0, 8).Parent = tag
+		return tag
+	end
 	local chip = new("TextLabel", {
 		BackgroundColor3 = C.panelLo,
 		BackgroundTransparency = 0.05,
@@ -1019,6 +1172,489 @@ function Kit.rowHint(row: ScrollingFrame, bg: Color3)
 	update()
 	task.defer(update)
 	return ends
+end
+
+-- ── THE PARTS EVERY SCREEN IS MADE OF (docs/GUI.md) ─────────────────────────
+-- A new screen or a new row uses these and gets the look for nothing:
+--
+--   local w = Kit.window({ parent = gui, name = "WarDesk", title = "Guild war", sub = "...",
+--                          onClose = fn, size = Vector2.new(520, 620), zIndex = 40 })
+--       w.frame, w.title, w.sub, w.body (a list that scrolls), w.foot(height) (a bar for buttons
+--       under the list), w.tabs({ { id, text } }, onPick) -> setTab(id), w.clear(), w.close()
+--   Kit.section(w.body, "MEMBERS", order, "3 of 4")       a label, with an optional note
+--   Kit.row({ parent, order, title, sub, value, icon, color, onClick, open, selected, enabled })
+--   Kit.note(w.body, "One plain sentence.", order)         a sentence
+--   Kit.bar({ parent, order, value = 0.4, color, height }) a bar: { frame, fill, set(v, animate) }
+--   Kit.meter({ parent, order, label, value, max, color }) a label, a number and a bar
+--   Kit.empty(w.body, "No one here yet. Ask a friend.")    what a list says with nothing in it
+--   Kit.status(row, "Ready", "good")                       a word at a row's right end
+
+local PARTS_Z = 40
+
+function Kit.section(parent: Instance?, text: string, order: number?, note: string?): Frame
+	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	local holder = new("Frame", { Name = "Section", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order or 0, ZIndex = z, Parent = parent })
+	Kit.caps({ Name = "Label", Text = text, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(0.7, 0, 0, 16), TextSize = 12, FontFace = F.display, TextColor3 = C.sub, ZIndex = z, Parent = holder })
+	if note then
+		new("TextLabel", { Name = "Note", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Size = UDim2.new(0.5, 0, 0, 16), Text = note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = holder })
+	end
+	return holder
+end
+
+function Kit.note(parent: Instance?, text: string, order: number?, color: Color3?): TextLabel
+	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	return Kit.text({ Name = "Note", Text = text, FontFace = F.ui, TextSize = 14, TextColor3 = color or C.sub, LayoutOrder = order or 0, ZIndex = z, Parent = parent })
+end
+
+function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
+	local t = Kit.note(parent, text, order, C.faint)
+	t.Name = "Empty"
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	Kit.padding(20, 16, 20, 16).Parent = t
+	return t
+end
+
+-- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
+-- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
+function Kit.row(o: any): GuiObject
+	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	local click = o.onClick ~= nil
+	local enabled = o.enabled ~= false
+	local tall = o.height or (if o.sub and o.sub ~= "" then 58 else 48)
+	local row = new(if click then "TextButton" else "Frame", {
+		Name = o.name or "Row",
+		BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi,
+		BackgroundTransparency = if o.plain then 1 else 0,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, tall),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = o.parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+	})
+	if o.selected then
+		Kit.stroke(C.accent, 1.2, 0.25).Parent = row
+	end
+	local left = 14
+	if o.icon then
+		local icon = o.icon
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 14, 0.5, 0)
+		icon.Parent = row
+		Kit.raise(icon, z + 1)
+		left = 14 + math.max(20, icon.Size.X.Offset) + 12
+	end
+	local right = 14
+	if o.open and click then
+		local ch = Kit.chevron(row, 14, C.faint, "right", z + 1)
+		ch.AnchorPoint = Vector2.new(1, 0.5)
+		ch.Position = UDim2.new(1, -12, 0.5, 0)
+		right = 34
+	end
+	local valueW = 0
+	if o.value ~= nil and o.value ~= "" then
+		local text = tostring(o.value)
+		valueW = math.clamp(o.valueWidth or (#text * 8 + 10), 44, 170)
+		new("TextLabel", {
+			Name = "Value",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -right, 0.5, 0),
+			Size = UDim2.new(0, valueW, 0, 32),
+			Text = text,
+			TextWrapped = true,
+			FontFace = F.display,
+			TextSize = 15,
+			TextColor3 = o.valueColor or C.text,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = z + 1,
+			Parent = row,
+		})
+	end
+	local words = new("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(left, 0),
+		Size = UDim2.new(1, -left - right - (if valueW > 0 then valueW + 8 else 0), 0, tall),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = z,
+		Parent = row,
+	}, {
+		Kit.list(2, nil, nil, Enum.VerticalAlignment.Center),
+		Kit.padding(9, 0, 9, 0),
+	})
+	Kit.text({ Name = "Title", Text = o.title or "", FontFace = F.uiBold, TextSize = 14, TextColor3 = if o.danger then C.crimsonHi elseif not enabled then C.faint else o.color or C.text, LayoutOrder = 1, ZIndex = z + 1, Parent = words })
+	if o.sub and o.sub ~= "" then
+		Kit.text({ Name = "Sub", Text = o.sub, FontFace = F.ui, TextSize = 12, TextColor3 = if enabled then C.sub else C.faint, LayoutOrder = 2, ZIndex = z + 1, Parent = words })
+	end
+	if click then
+		local b = row :: any
+		b.Text = ""
+		b.AutoButtonColor = false
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.01, press = 0.98, sound = o.sound })
+		if enabled then
+			b.MouseEnter:Connect(function()
+				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.06) })
+			end)
+			b.MouseLeave:Connect(function()
+				Kit.tween(b, 0.14, { BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi })
+			end)
+			b.Activated:Connect(function()
+				Motion.run(b, o.onClick, { cooldown = o.cooldown })
+			end)
+		else
+			Motion.setEnabled(b, false)
+		end
+	end
+	return row
+end
+
+-- a word at a row's right end, in what it means
+function Kit.status(row: GuiObject, text: string, tone: string?): TextLabel
+	local color = (C :: any)[tone or "sub"] or C.sub
+	local tag = Kit.chip(text, color)
+	tag.AnchorPoint = Vector2.new(1, 0.5)
+	tag.Position = UDim2.new(1, -14, 0.5, 0)
+	tag.ZIndex = row.ZIndex + 2
+	tag.Parent = row
+	return tag
+end
+
+function Kit.bar(o: any): any
+	local h = o.height or 6
+	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	local track = new("Frame", {
+		Name = o.name or "Bar",
+		BackgroundColor3 = o.track or C.panelLo,
+		BorderSizePixel = 0,
+		Size = o.size or UDim2.new(1, 0, 0, h),
+		Position = o.position,
+		AnchorPoint = o.anchor,
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = o.parent,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	local fill = new("Frame", {
+		Name = "Fill",
+		BackgroundColor3 = o.color or C.accent,
+		BorderSizePixel = 0,
+		ZIndex = z + 1,
+		Parent = track,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	local function goal(v: number): UDim2
+		local x = math.clamp(v, 0, 1)
+		-- (never narrower than it is tall: a sliver of a round bar is a dot)
+		return UDim2.new(x, if x > 0 and x < 0.06 then math.floor(h * (1 - x / 0.06)) else 0, 1, 0)
+	end
+	fill.Size = goal(o.value or 0)
+	return {
+		frame = track,
+		fill = fill,
+		set = function(v: number, animate: boolean?)
+			if animate then
+				Kit.tween(fill, 0.35, { Size = goal(v) }, Enum.EasingStyle.Quart)
+			else
+				fill.Size = goal(v)
+			end
+		end,
+	}
+end
+
+function Kit.meter(o: any): any
+	local z = if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2
+	local top = o.max or 100
+	local holder = new("Frame", { Name = o.name or "Meter", BackgroundTransparency = 1, Size = o.size or UDim2.new(1, 0, 0, 28), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent })
+	Kit.caps({ Name = "Label", Text = o.label or "", Size = UDim2.new(0.6, 0, 0, 16), TextSize = 12, ZIndex = z, Parent = holder })
+	local number = new("TextLabel", { Name = "Number", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, 0, 0, 16), FontFace = F.display, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = holder })
+	local bar = Kit.bar({ parent = holder, position = UDim2.fromOffset(0, 20), color = o.color, height = 5, zIndex = z })
+	local function set(v: number, animate: boolean?)
+		number.Text = if o.text then o.text(v) elseif o.max and o.max ~= 100 then string.format("%d/%d", v, o.max) else tostring(math.floor(v + 0.5))
+		bar.set(v / math.max(1, top), animate)
+	end
+	set(o.value or 0)
+	return { frame = holder, bar = bar, set = set }
+end
+
+-- A STRIP OF TABS: words on a line, the one you are on bright with the accent under it. On a
+-- phone it scrolls, and says so at its end. Returns { frame, set(id) }.
+function Kit.tabs(o: any): any
+	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	local strip = new("ScrollingFrame", {
+		Name = o.name or "Tabs",
+		Position = o.position,
+		Size = o.size or UDim2.new(1, 0, 0, 44),
+		LayoutOrder = o.order or 0,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 0,
+		ZIndex = z,
+		Parent = o.parent,
+	}, { Kit.list(4, Enum.FillDirection.Horizontal) })
+	Kit.rowHint(strip, o.bg or C.panel)
+	local made: { [string]: TextButton } = {}
+	local count = 0
+	local api = { frame = strip, buttons = made }
+	function api.set(id: string)
+		for tid, b in made do
+			local on = tid == id
+			b.TextColor3 = if on then C.text else C.sub
+			local line = b:FindFirstChild("Line")
+			if line and line:IsA("Frame") then
+				line.BackgroundColor3 = C.accent
+				line.Visible = on
+			end
+		end
+		if made[id] then
+			Kit.showInRow(strip, made[id])
+		end
+	end
+	function api.add(id: string, text: string, onPick: (string) -> ()): TextButton
+		count += 1
+		local b = new("TextButton", {
+			Name = "Tab_" .. id,
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 0, 44),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = text,
+			FontFace = F.display,
+			TextSize = 14,
+			TextColor3 = C.sub,
+			LayoutOrder = count,
+			ZIndex = z + 1,
+			Parent = strip,
+		}, { Kit.padding(0, 12, 0, 12) })
+		-- (over the padding, so the line runs under the word and its margins)
+		new("Frame", { Name = "Line", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 2), Visible = false, ZIndex = z + 2, Parent = b }, { Kit.round() })
+		b.MouseEnter:Connect(function()
+			if b.TextColor3 == C.sub then
+				b.TextColor3 = C.accentHi
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			local line = b:FindFirstChild("Line") :: any
+			b.TextColor3 = if line and line.Visible then C.text else C.sub
+		end)
+		b.Activated:Connect(function()
+			api.set(id)
+			onPick(id)
+		end)
+		made[id] = b
+		return b
+	end
+	for _, t in o.items or {} do
+		api.add(t.id, t.text, o.onPick)
+	end
+	if o.at then
+		api.set(o.at)
+	end
+	return api
+end
+
+-- THE WINDOW: the one frame with a title. It dims what is behind it, opens fast and closes
+-- faster. The X is top right, always.
+function Kit.window(o: any): any
+	local z = o.zIndex or PARTS_Z
+	local max = o.size or Vector2.new(520, 640)
+	local w: any = {}
+	if o.scrim ~= false then
+		w.scrim = new("TextButton", {
+			Name = (o.name or "Window") .. "Scrim",
+			Text = "",
+			AutoButtonColor = false,
+			Active = true,
+			BackgroundColor3 = C.shade,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 1, 160),
+			Position = UDim2.fromOffset(0, -80),
+			ZIndex = z - 1,
+			Parent = o.parent,
+		})
+		Kit.tween(w.scrim, 0.16, { BackgroundTransparency = 0.42 })
+	end
+	local frame = new("Frame", {
+		Name = o.name or "Window",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = o.fit and UDim2.new(0.94, 0, 0, 0) or UDim2.fromScale(0.94, 0.88),
+		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
+		BackgroundColor3 = C.panel,
+		BorderSizePixel = 0,
+		Active = true,
+		ZIndex = z,
+		Parent = o.parent,
+	}, {
+		new("UISizeConstraint", { MaxSize = max }),
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+	})
+	Kit.stroke(C.strokeHi, 1, 0.72).Parent = frame
+	w.frame = frame
+	w.title = new("TextLabel", {
+		Name = "Title",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(18, 12),
+		Size = UDim2.new(1, -78, 0, 30),
+		Text = o.title or "",
+		FontFace = F.title,
+		TextSize = 22,
+		TextScaled = true,
+		TextColor3 = C.text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = z + 1,
+		Parent = frame,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 15 }) })
+	w.sub = new("TextLabel", {
+		Name = "Sub",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(18, 42),
+		Size = UDim2.new(1, -78, 0, 18),
+		Text = o.sub or "",
+		RichText = true,
+		FontFace = F.ui,
+		TextSize = 13,
+		TextColor3 = C.sub,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = o.sub ~= nil and o.sub ~= "",
+		ZIndex = z + 1,
+		Parent = frame,
+	})
+	-- (a screen that is cleared away whole, by a walk into a Gate, takes its shade with it)
+	pcall(function()
+		frame.Destroying:Connect(function()
+			if w.scrim and not w.leaving then
+				w.scrim:Destroy()
+			end
+		end)
+	end)
+	local gone = false
+	function w.close(quiet: boolean?)
+		if gone then
+			return
+		end
+		gone = true
+		w.leaving = true
+		local s = w.scrim
+		if s then
+			s.Active = false
+			Kit.tween(s, 0.12, { BackgroundTransparency = 1 })
+			task.delay(0.14, function()
+				s:Destroy()
+			end)
+		end
+		frame:Destroy()
+		if o.onClose and not quiet then
+			o.onClose()
+		end
+	end
+	local x = Kit.closeButton(frame, function()
+		w.close()
+	end, z + 2)
+	x.Name = "Close"
+	w.x = x
+	-- (the scrim closes it: the way out a phone's thumb looks for)
+	if w.scrim and o.tapOut ~= false then
+		w.scrim.Activated:Connect(function()
+			w.close()
+		end)
+	end
+	local top = if o.sub and o.sub ~= "" then 68 else 52
+	local rule = new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 1, Parent = frame })
+	local body = new(if o.fit then "Frame" else "ScrollingFrame", {
+		Name = "Body",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, top + 1),
+		Size = if o.fit then UDim2.new(1, 0, 0, 0) else UDim2.new(1, 0, 1, -top - 2),
+		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
+		ZIndex = z + 1,
+		Parent = frame,
+	}, { Kit.list(8), Kit.padding(12, 18, 18, 18) })
+	if not o.fit then
+		body.CanvasSize = UDim2.new()
+		body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		body.ScrollBarThickness = 3
+		body.ScrollBarImageColor3 = C.strokeHi
+		body.ScrollingDirection = Enum.ScrollingDirection.Y
+	end
+	w.body = body
+	local footH = 0
+	local function place()
+		rule.Position = UDim2.fromOffset(0, top)
+		body.Position = UDim2.fromOffset(0, top + 1)
+		if not o.fit then
+			body.Size = UDim2.new(1, 0, 1, -top - 2 - footH)
+		end
+	end
+	function w.tabs(items: any, onPick: (string) -> (), at: string?)
+		local strip = Kit.tabs({ parent = frame, position = UDim2.fromOffset(8, top - 2), size = UDim2.new(1, -16, 0, 44), items = items, onPick = onPick, at = at, zIndex = z + 2 })
+		top += 42
+		place()
+		return strip.set
+	end
+	function w.foot(height: number?)
+		footH = height or 68
+		place()
+		local f = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, footH), ZIndex = z + 1, Parent = frame }, { Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center), Kit.padding(12, 18, 12, 18) })
+		return f
+	end
+	function w.clear()
+		for _, c in body:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		if body:IsA("ScrollingFrame") then
+			body.CanvasPosition = Vector2.new(0, 0)
+		end
+	end
+	Motion.enter(frame, 0.98)
+	return w
+end
+
+-- A PILL OF THE TOP BAR (JOURNAL, ALERTS, STORE): a quiet graphite tag; a count in it is bright
+function Kit.topPill(o: any): TextButton
+	return new("TextButton", {
+		Name = o.name,
+		AutoButtonColor = true,
+		BackgroundColor3 = C.panel,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = o.text or "",
+		RichText = true,
+		FontFace = F.display,
+		TextSize = 13,
+		TextColor3 = C.sub,
+		LayoutOrder = o.order or 0,
+		Visible = o.visible ~= false,
+		Parent = o.parent,
+	}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE), Kit.padding(0, 12, 0, 12) })
+end
+function Kit.count(n: number): string
+	return string.format('<font color="#%s">%d</font>', C.text:ToHex(), n)
+end
+
+-- the X of every window and sheet: drawn with two bars, 40 px to press
+function Kit.closeButton(parent: Instance, onClick: () -> (), z: number?): TextButton
+	local b = Kit.button({ name = "Close", text = "", style = "ghost", size = UDim2.fromOffset(40, 40), position = UDim2.new(1, -10, 0, 10), anchor = Vector2.new(1, 0), zIndex = z or 3, sound = "back", onClick = onClick, parent = parent })
+	b.BackgroundTransparency = 1
+	local st = b:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Transparency = 1
+	end
+	for _, r in { 45, -45 } do
+		new("Frame", { Name = "Bar", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 2), Rotation = r, ZIndex = (z or 3) + 1, Parent = b }, { Kit.round() })
+	end
+	return b
 end
 
 -- Shakes a GuiObject around its current position.

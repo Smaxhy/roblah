@@ -14,6 +14,7 @@
 	         "craft"    made on the Forge's CRAFT tab (Games/BitLeveling/Crafting)
 	         "assoc"    the Association gives it with a medal or a tier (Association.GIFTS)
 	         "auction"  the grand auction's equipment lot (Assets.GEAR_LOTS)
+	         "arc"      an island arc won for the first time (Games/BitLeveling/IslandArcs), or made from its material
 ]]
 
 local More = {}
@@ -125,6 +126,9 @@ More.PIECES = {
 	{ "quiet_hour_shroud", "Shroud of the Quiet Hour", "cape", 5, "epic", "assassin", { "agi", "crit", "lck" }, "It is hard to look straight at.", nil, "drop", "acc_shade_shroud" },
 	{ "warlord_crimson_cape", "Warlord's Crimson Cape", "cape", 6, "legendary", "fighter", { "str", "hp", "critDmg" }, "Three layers of red, each from a different war.", "berserker", "auction", "acc_warlord_cape" },
 	{ "honour_guard_cape", "Honour Guard's Cape", "cape", 6, "epic", "any", { "vit", "hp", "guard" }, "Worn by the Hunters who stand beside the Chairwoman.", nil, "assoc", "acc_commander_cape" },
+	-- (the island arcs': Games/BitLeveling/IslandArcs; the look ids are the art side's to change)
+	{ "glasswing_mantle", "Glasswing Mantle", "cape", 6, "legendary", "any", { "agi", "crit", "hp" }, "Four panes of hive glass that fold like cloth. Worn by Hunters who were under Saltwind's mountain.", nil, "arc", "acc_feather_cloak" },
+	{ "mandarin_cloak", "Mandarin Dawn Cloak", "cape", 6, "legendary", "any", { "vit", "hp", "rFire" }, "Dyed with tangerine peel by the women of a Jeju village, for the ones who climbed.", nil, "arc", "acc_dawn_cape" },
 	-- ── boots ──
 	{ "rookie_trail_boots", "Rookie's Trail Boots", "feet", 1, "common", "any", { "agi", "vit" }, "Already scuffed when you got them.", nil, "drop" },
 	{ "courier_runners", "Courier's Runners", "feet", 2, "uncommon", "any", { "agi", "lck" }, "Bright laces, so you can find your own pair.", nil, "drop" },

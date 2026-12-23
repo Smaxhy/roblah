@@ -20,13 +20,13 @@ local new = Kit.new
 
 local OpeningPanel = {}
 
-local GOLD = Color3.fromRGB(255, 206, 110)
-local MYSTERY = Color3.fromRGB(150, 170, 255)
+local GOLD = C.sub -- (a heading is grey: docs/GUI.md)
+local MYSTERY = C.sub
 
-local function card(parent: Instance, order: number, color: Color3, name: string): Frame
+local function card(parent: Instance, order: number, _color: Color3, name: string): Frame
 	return new("Frame", {
 		Name = name,
-		BackgroundColor3 = C.panelLo,
+		BackgroundColor3 = C.panelHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -34,8 +34,7 @@ local function card(parent: Instance, order: number, color: Color3, name: string
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(6),
-		Kit.stroke(color, 1, 0.35),
+		Kit.corner(8),
 		Kit.padding(10, 14, 10, 14),
 		Kit.list(4),
 	})
@@ -66,7 +65,7 @@ function OpeningPanel.goals(ctx: any, content: Instance, nextOrder: () -> number
 			line(c, goal.why, 3, 13, C.sub)
 		end
 		if type(goal.progress) == "number" then
-			bar(c, goal.progress, GOLD, 4)
+			bar(c, goal.progress, C.accent, 4)
 		end
 		if goal.reward then
 			line(c, "Reward: " .. goal.reward, 5, 12, C.good)

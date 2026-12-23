@@ -48,13 +48,13 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 2, 0),
 		Size = UDim2.new(1, 0, if opts and opts.center then 0.86 elseif opts and opts.tall then 0.89 else 0.75, 0),
-		BackgroundColor3 = Color3.fromRGB(21, 24, 30),
+		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = layer,
 	}, {
-		Kit.corner(4),
-		Kit.stroke(C.strokeHi, 1, 0.35),
+		Kit.corner(12),
+		Kit.stroke(C.strokeHi, 1, 0.72),
 		Kit.depth(nil :: any),
 	})
 	if opts and opts.wide then
@@ -93,6 +93,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.new(1, 0, 0, 58),
+		Visible = not Theme.flags.graphite,
 		ZIndex = 2,
 		Parent = panel,
 	}, {
@@ -101,13 +102,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	})
 	new("Frame", {
 		Name = "HeadRule",
-		BackgroundColor3 = C.accent,
+		BackgroundColor3 = C.strokeHi,
+		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(16, 57),
-		Size = UDim2.new(1, -32, 0, 1),
+		Position = UDim2.fromOffset(0, 57),
+		Size = UDim2.new(1, 0, 0, 1),
 		ZIndex = 2,
 		Parent = panel,
-	}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.9) }) }) })
+	}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.6) }) }) })
 	local header = new("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, 0, 0, 6),
@@ -122,16 +124,17 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
 		Size = UDim2.fromOffset(4, 22),
+		Visible = not Theme.flags.graphite,
 		ZIndex = 2,
 		Parent = header,
 	})
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 0),
+		Position = UDim2.fromOffset(if Theme.flags.graphite then 0 else 14, 0),
 		Size = UDim2.new(1, -64, 1, 0),
-		Text = string.upper(title),
+		Text = if Theme.flags.graphite then title else string.upper(title),
 		FontFace = F.display,
-		TextSize = 24,
+		TextSize = 22,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 2,
@@ -163,18 +166,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end)
 	end
 
-	local closeButton = Kit.button({
-		text = "X",
-		style = "ghost",
-		size = UDim2.fromOffset(36, 36),
-		position = UDim2.new(1, 0, 0.5, 0),
-		anchor = Vector2.new(1, 0.5),
-		corner = 2,
-		textSize = 14,
-		zIndex = 2,
-		onClick = close,
-	})
-	closeButton.Parent = header
+	local closeButton = Kit.closeButton(header, close, 2)
+	closeButton.AnchorPoint = Vector2.new(1, 0.5)
+	closeButton.Position = UDim2.new(1, 6, 0.5, 0)
 	-- (a computer) Backspace closes it too (client/App): the key cap says so, beside the X.
 	-- Not Esc: Roblox opens its own menu on Esc, so that key stays the menu's
 	if Keys.shown() then
@@ -233,7 +227,7 @@ Sheets.clear = clear
 -- A tappable row with a title, a description and a meta line.
 local function row(parent, order: number, opts)
 	local enabled = opts.enabled ~= false
-	local base = if opts.highlight then Color3.fromRGB(38, 36, 34) else Color3.fromRGB(27, 30, 37)
+	local base = if opts.highlight then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi
 	local btn = new("TextButton", {
 		AutoButtonColor = false,
 		BackgroundColor3 = base,
@@ -246,26 +240,22 @@ local function row(parent, order: number, opts)
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(5),
-		Kit.padding(12, 14, 12, 16),
+		Kit.corner(8),
+		Kit.padding(12, 14, 12, 14),
 		Kit.list(4),
-		Kit.depth(nil :: any, true),
 	})
-	local edgeColor = if opts.highlight then C.accent elseif opts.accent then opts.accent else nil
-	local rowStroke = Kit.stroke(edgeColor or C.stroke, 1, if opts.highlight then 0.2 else 0.45)
+	-- (a row stands on its own tone; an edge only for the one that matters or the way out)
+	local rowStroke = Kit.stroke(if opts.highlight then C.accent else C.strokeHi, 1, if opts.highlight then 0.35 else 1)
 	rowStroke.Parent = btn
-	if edgeColor then
-		Kit.edge(btn, edgeColor, 3)
-	end
 	if enabled and opts.onClick then
 		-- it can be pressed: it answers the pointer
 		btn.MouseEnter:Connect(function()
 			btn.BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.06)
-			rowStroke.Transparency = 0.1
+			rowStroke.Transparency = if opts.highlight then 0.2 else 0.6
 		end)
 		btn.MouseLeave:Connect(function()
 			btn.BackgroundColor3 = base
-			rowStroke.Transparency = if opts.highlight then 0.2 else 0.45
+			rowStroke.Transparency = if opts.highlight then 0.35 else 1
 		end)
 	end
 	local dim = if enabled then 0 else 0.45
@@ -321,16 +311,21 @@ local function row(parent, order: number, opts)
 end
 Sheets.row = row
 
+-- (a list's heading: the one quiet label every screen has, Kit.section's words without its frame,
+-- so a caller can still change its text)
 local function sectionTitle(parent, text: string, order: number)
-	return Kit.text({
+	local t = Kit.text({
+		Name = "Section",
 		Text = string.upper(text),
 		FontFace = F.display,
 		TextSize = 12,
-		TextColor3 = C.crimsonHi,
+		TextColor3 = C.sub,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
 	})
+	Kit.padding(10, 0, 0, 2).Parent = t
+	return t
 end
 Sheets.sectionTitle = sectionTitle
 
@@ -1413,10 +1408,10 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		-- (your look: one tap from here, two from the life screen)
 		local wardrobe = Kit.button({
 			name = "Wardrobe",
-			text = "Wardrobe: your look and gear",
+			text = "Wardrobe: change how you look",
 			style = "secondary",
 			size = UDim2.new(1, 0, 0, 40),
-			order = -1,
+			order = 2,
 			zIndex = 2,
 			onClick = function()
 				ctx.actions.openWardrobe()
@@ -1424,23 +1419,12 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		})
 		wardrobe.Parent = sheet.content
 	end
-	-- Seven tabs: one row when there's room, two on a phone. Never hidden off the edge.
-	local tabs = new("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 0,
-		ZIndex = 2,
-		Parent = sheet.content,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Wraps = true,
-			HorizontalFlex = Enum.UIFlexAlignment.Fill,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
+	-- one row of words, the one you're on underlined; the sheet is named after it
+	local select: (string) -> ()
+	local TITLE = if Theme.isHunter() then { Career = "Job", Ledger = "Records" } else {}
+	local tabs = Kit.tabs({ parent = sheet.content, name = "LifeTabs", order = 0, zIndex = 2, onPick = function(name)
+		select(name)
+	end })
 	local body = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -1450,23 +1434,16 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		Parent = sheet.content,
 	}, { Kit.list(10) })
 
-	local buttons = {}
 	local current = startTab or "Career"
 	local shownOnce = false
-	local function select(name: string)
+	local heading = sheet.header:FindFirstChildOfClass("TextLabel")
+	select = function(name: string)
 		local from = table.find(TABS, current) or 1
 		local to = table.find(TABS, name) or 1
 		current = name
-		-- (UI/Motion) the picked tab warms up and its underline grows as the old one's shrinks;
-		-- the page slides in from the side you moved toward
-		for tabName, b in buttons do
-			local on = tabName == name
-			Kit.tween(b, 0.16, { BackgroundColor3 = if on then C.accent else C.panelHi })
-			b.TextColor3 = if on then C.ink else C.sub
-			local line = b:FindFirstChild("TabLine", true)
-			if line then
-				Motion.tween(line, 0.22, { Size = if on then UDim2.new(1, -16, 0, 2) else UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Quint)
-			end
+		tabs.set(name)
+		if heading and Theme.isHunter() then
+			heading.Text = TITLE[name] or name
 		end
 		clear(body)
 		if name == "Career" then
@@ -1505,31 +1482,8 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		end
 		shownOnce = true
 	end
-	for i, name in TABS do
-		local b = Kit.button({
-			-- (the Hunter style's ledger of past lives is its Records)
-			text = if Theme.isHunter() and name == "Ledger" then "Records" elseif Theme.isHunter() and name == "Career" then "Job" else name,
-			style = "secondary",
-			size = UDim2.new(0, 68, 0, 34),
-			order = i,
-			textSize = 13,
-			zIndex = 2,
-			onClick = function()
-				select(name)
-			end,
-		})
-		b.Parent = tabs
-		buttons[name] = b
-		new("Frame", {
-			Name = "TabLine",
-			BackgroundColor3 = C.ink,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -3),
-			Size = UDim2.new(0, 0, 0, 2),
-			ZIndex = 3,
-			Parent = new("Folder", { Name = "TabLineLayer", Parent = b }),
-		}, { Kit.round() })
+	for _, name in TABS do
+		tabs.add(name, string.upper(TITLE[name] or name), select)
 	end
 	select(current)
 	return sheet

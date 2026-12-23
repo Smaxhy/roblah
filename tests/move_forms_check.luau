@@ -172,7 +172,8 @@ for i, ab in list do
 	end
 	local T = h.now()
 	h.advance(T + 0.35)
-	if n < MIN then
+	-- (an ultimate stages its own pieces instead: client/UltimateStage)
+	if n < MIN and SkillFx.made - before < MIN then
 		table.insert(thin, string.format("%s (%s/%s): %d", ab.id, ab.shape, ab.element, n))
 	end
 	if SkillFx.made == before and n == 0 then
@@ -184,7 +185,7 @@ for i, ab in list do
 	-- (what's out a third of a second in: nothing big in Neon, nothing in ForceField)
 	if i % 5 == 0 then
 		for _, p in poolParts() do
-			if p.Material == roblox.Enum.Material.Neon and NeonRule.big(p.Size, p.Color, p.Transparency, p.Shape) then
+			if p.Material == roblox.Enum.Material.Neon and NeonRule.big(p.Size, p.Color, p.Transparency, if p:IsA("Part") then p.Shape else nil) then
 				table.insert(bigNeon, string.format("%s %s", ab.id, tostring(p.Size)))
 				break
 			end
@@ -216,29 +217,29 @@ do
 	local parts = castAt(Abilities.byId.crystal_magic_prison, 0.7)
 	local glass, near, ff = 0, 0, 0
 	for _, p in parts do
-		if p.Material == roblox.Enum.Material.Glass and p.Size.Y > 3 then
+		if (p.Material == roblox.Enum.Material.Glass or p:GetAttribute("Gem")) and p.Size.Y > 3 then
 			glass += 1
 			local dx, dz = p.CFrame.Position.X - TARGET.X, p.CFrame.Position.Z - TARGET.Z
 			if math.sqrt(dx * dx + dz * dz) < 6 then
 				near += 1
 			end
 		end
-		if p.Material == roblox.Enum.Material.ForceField and p.Size.Y > 3 and p.Shape == roblox.Enum.PartType.Block then
+		if p.Material == roblox.Enum.Material.ForceField and p.Size.Y > 3 and p:IsA("Part") and p.Shape == roblox.Enum.PartType.Block then
 			ff += 1
 		end
 	end
-	check(glass >= 6 and near >= 6, "Crystal Prison, 0.7 s in: tall Glass shards stand round the target", string.format("%d glass, %d near", glass, near))
+	check(glass >= 6 and near >= 6, "Crystal Prison, 0.7 s in: tall shards (faceted ones where they can be built) stand round the target", string.format("%d glass, %d near", glass, near))
 	local held = castAt(Abilities.byId.crystal_magic_prison, 1.6)
 	local after = castAt(Abilities.byId.crystal_magic_prison, 6)
 	check(#held >= 6 and #after == 0, "it holds for the stun, then breaks and is gone", string.format("%d held, %d after", #held, #after))
 	local wall = castAt(Abilities.byId.crystal_magic_crystal_wall, 1)
 	local tall = 0
 	for _, p in wall do
-		if p.Material == roblox.Enum.Material.Glass and p.Size.Y > 3 then
+		if (p.Material == roblox.Enum.Material.Glass or p:GetAttribute("Gem")) and p.Size.Y > 3 then
 			tall += 1
 		end
 	end
-	check(tall >= 6, "Crystal Wall stands as tall Glass pieces", tall)
+	check(tall >= 6, "Crystal Wall stands as tall pieces of crystal", tall)
 	-- (the quality knob)
 	local counts = {}
 	for q = 0, 2 do

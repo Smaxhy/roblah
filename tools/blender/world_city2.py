@@ -202,8 +202,8 @@ def window_row(style, n, band_d=0.2):
         elif style == "shop":
             # a deep shop window: a lit head, one great pane, a panelled foot, goods on the step
             pane.append(box(BAY - 1.0, 5.3, 0.12, x, -0.8, z0 - 0.05))
-            bars.append(box(1.0, 7.8, 1.0, x - BAY / 2 + 0.2, -0.6, z0 - 0.45, r=0.12))
-            bars.append(box(BAY - 0.8, 1.0, 0.8, x, -4.0, z0 - 0.36))
+            bars.append(box(1.0, 8.3, 1.0, x - BAY / 2 + 0.2, -0.85, z0 - 0.45, r=0.12))
+            bars.append(box(BAY - 0.8, 1.5, 0.8, x, -4.25, z0 - 0.36))
             bars.append(box(BAY - 0.8, 0.9, 1.0, x, 2.6, z0 - 0.45))
             extra.append(box(BAY - 1.6, 0.28, 0.4, x, 2.02, z0 - 0.62))
         elif style == "brick":
@@ -229,6 +229,10 @@ def window_row(style, n, band_d=0.2):
                     extra.append(box(0.34, 1.9, 2.2, x + s * (w / 2 + 0.93), -h / 2 + 0.45, z0 - 1.2))
     if style in ("office", "shop"):
         bars.append(box(0.9, 7.6, 1.0, W / 2 - 0.2, -0.3, z0 - 0.45))
+    if style == "shop":
+        # (its end posts go on round the building's corner and meet the next face's: no slot between them)
+        for s in (-1, 1):
+            bars.append(box(1.9, 8.3, 1.02, s * (W / 2 + 0.5), -0.85, z0 - 0.45, r=0.1))
     looks = {"office": ("host_trim", "host_pale"), "shop": ("iron", "lamp"), "brick": ("white", "host_trim"), "apartment": ("host_pale", "host_trim")}[style]
     out = [("self", merge(*pane)), (looks[0], merge(*bars), "frame")]
     if extra:
@@ -377,7 +381,7 @@ def sign_frame():
     w, h = 30, 5
     edge = merge(box(w + 1.6, 0.8, 1.1, 0, h / 2 + 0.36, 0.1, r=0.14), box(w + 1.6, 0.8, 1.1, 0, -h / 2 - 0.36, 0.1, r=0.14),
                  box(0.8, h + 0.4, 1.1, w / 2 + 0.36, 0, 0.1), box(0.8, h + 0.4, 1.1, -w / 2 - 0.36, 0, 0.1))
-    lamps = merge(*[merge(box(0.3, 0.3, 1.5, x, h / 2 + 1.0, -0.8), box(1.8, 0.4, 0.5, x, h / 2 + 0.9, -1.5, r=0.1)) for x in (-w * 0.32, 0, w * 0.32)])
+    lamps = merge(*[merge(box(0.3, 0.7, 1.5, x, h / 2 + 0.8, -0.8), box(1.8, 0.4, 0.5, x, h / 2 + 0.9, -1.5, r=0.1)) for x in (-w * 0.32, 0, w * 0.32)])
     return [("steel", edge), ("iron", lamps, "lamps")]
 
 
@@ -444,7 +448,7 @@ def bus_shelter():
     roof = merge(box(13.4, 0.7, 5.4, 0, 0.3, -0.2, r=0.2), box(12.4, 0.5, 4.2, 0, 0.8, 0, r=0.15))
     posts = merge(*[box(0.55, 7.2, 0.55, sx * 5.9, -3.7, 1.9, r=0.1) for sx in (-1, 0, 1)], box(0.5, 7.2, 0.5, 5.9, -3.7, -1.9, r=0.1), box(12.2, 0.5, 0.5, 0, -6.9, 1.9))
     glass = merge(box(5.4, 5.2, 0.14, -2.95, -3.9, 1.9), box(5.4, 5.2, 0.14, 2.95, -3.9, 1.9))
-    ad = box(0.3, 5.0, 2.8, 5.9, -3.8, 0.0, r=0.1)
+    ad = box(0.3, 5.0, 3.5, 5.9, -3.8, 0.0, r=0.1)
     seat = merge(box(8.0, 0.4, 1.4, -0.8, -5.7, 1.0, r=0.12), box(8.0, 1.2, 0.3, -0.8, -4.5, 1.7, r=0.1))
     legs = merge(*[box(0.5, 1.4, 1.0, x - 0.8, -6.5, 1.0) for x in (-3.0, 3.0)])
     sign = merge(cyl(0.18, 9.2, -7.5, -2.9, -2.0, seg=6), box(1.2, 0.5, 1.2, -7.5, -7.3, -2.0, r=0.1))
@@ -522,7 +526,7 @@ def shipping_container():
     fr = [box(0.9, h, 0.9, sx * (w / 2 - 0.4), 0, sz * (d / 2 - 0.4), r=0.12) for sx in (-1, 1) for sz in (-1, 1)]
     fr += [box(w, 0.7, 0.7, 0, sy * (h / 2 - 0.35), sz * (d / 2 - 0.35)) for sy in (-1, 1) for sz in (-1, 1)]
     fr += [box(0.7, 0.7, d, sx * (w / 2 - 0.35), sy * (h / 2 - 0.35), 0) for sx in (-1, 1) for sy in (-1, 1)]
-    bars = merge(*[box(0.24, h - 1.4, 0.3, x, 0, -d / 2 + 0.05) for x in (-2.7, -1.0, 1.0, 2.7)], *[box(0.9, 0.3, 0.4, x, -0.6, -d / 2 - 0.1) for x in (-1.8, 1.8)], box(0.3, h - 1.2, 0.2, 0, 0, -d / 2 + 0.1))
+    bars = merge(*[box(0.24, h - 1.4, 0.3, x, 0, -d / 2 + 0.05) for x in (-2.7, -1.0, 1.0, 2.7)], *[box(1.6, 0.3, 0.4, x, -0.6, -d / 2 + 0.02) for x in (-1.8, 1.8)], box(0.3, h - 1.2, 0.2, 0, 0, -d / 2 + 0.1))
     return [("self", merge(core, *ribs)), ("trim", merge(*fr), "frame"), ("steel", bars, "bars")]
 
 
@@ -755,7 +759,7 @@ def stall_tray():
     return [("self", heap), ("wood", tray, "tray")]
 
 
-@remake("stall_canopy", (12, 0.4, 6))
+@remake("stall_canopy", (12, 0.4, 6), covers=True)
 def stall_canopy():
     # a pitched cloth roof over a frame of poles, striped, its edges scalloped
     n = 6
@@ -797,7 +801,7 @@ def crane_jib():
             v.append(span((x0, -1.3, s * 1.3), ((x0 + x1) / 2, 1.3, 0), 0.3))
             v.append(span(((x0 + x1) / 2, 1.3, 0), (x1, -1.3, s * 1.3), 0.3))
     v += [box(0.5, 9.0, 0.5, -26, 5.2, 0), span((-26, 9.4, 0), (10, 1.4, 0), 0.24), span((-26, 9.4, 0), (-34, 1.4, 0), 0.24)]
-    cab = merge(box(3.4, 3.4, 3.0, -26.4, -3.6, 2.4, r=0.24))
+    cab = merge(box(3.4, 3.8, 3.0, -26.4, -3.35, 2.4, r=0.24))
     hook = merge(box(2.6, 1.0, 3.0, 14, -2.0, 0, r=0.2), box(0.2, 21, 0.2, 14, -13, 0), box(1.6, 1.8, 1.2, 14, -24.2, 0, r=0.24), box(0.5, 1.6, 0.5, 14.3, -25.8, 0), box(1.3, 0.5, 0.5, 13.8, -26.5, 0))
     return [("self", merge(*v)), ("concrete", merge(*[box(2.4, 4.2, 3.2, -33.6 + 2.7 * k, -3.4, 0, r=0.24) for k in range(2)]), "weights"),
             ("white", cab, "cab"), ("glass", box(3.6, 1.6, 2.4, -26.3, -3.1, 2.3), "glass"), ("iron", hook, "hook")]

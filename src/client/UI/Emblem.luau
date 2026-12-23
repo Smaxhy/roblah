@@ -1294,7 +1294,7 @@ local function part(fr: FrameSpec, S: number, ink: Ink, z: number, name: string)
 	return frame
 end
 
-local function render(def: Def, size: number, inks: { [string]: Ink }, name: string): Frame
+local function render(def: Def, size: number, inks: { [string]: Ink }, name: string, plain: boolean?): Frame
 	local S = math.max(1, math.floor(size + 0.5))
 	local W = weights(S)
 	local root = new("Frame", {
@@ -1304,7 +1304,7 @@ local function render(def: Def, size: number, inks: { [string]: Ink }, name: str
 		Size = UDim2.fromOffset(S, S),
 	}) :: Frame
 	for n, op in def.ops do
-		part(frameOf(op, S, W), S, inkOf(op.i, inks), n, string.format("%s%02d", op.t, n)).Parent = root
+		part(frameOf(op, S, W), S, if plain and type(op.i) == "table" then inks.a else inkOf(op.i, inks), n, string.format("%s%02d", op.t, n)).Parent = root
 	end
 	return root
 end
@@ -1347,11 +1347,23 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	end
 	local def = DEFS[id] or FALLBACK
 	local accent = if color then toRGB(color) else def.c
+	-- (graphite, docs/GUI.md) an interface icon is one silver line; colour is kept for ranks,
+	-- classes and whatever a screen asks for by name
+	if Theme.flags.graphite and color == nil and ink == nil then
+		local set = string.match(id, "^(%a+)%.")
+		if set == "stat" or set == "tab" or set == "act" or set == "misc" or set == "thread" then
+			local f = render(def, size, inksOf({ 150, 158, 172 }, { 218, 223, 231 }), "Emblem", true)
+			f:SetAttribute("EmblemId", id)
+			return f
+		end
+	end
 	local line
 	if ink then
 		line = toRGB(ink)
 	elseif color == nil and def.ink then
 		line = def.ink
+	elseif Theme.flags.graphite then
+		line = accent -- (asked for in a colour, it is that colour, on a light button too)
 	else
 		line = mix(accent, BONE, INK_MIX)
 	end

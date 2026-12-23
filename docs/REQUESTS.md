@@ -19,6 +19,7 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: Every life feels new.
 - NOW: More events and server-wide events.
 - DONE: An original island arc (Saltwind Island) and an original invasion arc (the Old Crowns), in the life sim and as live server-wide raids, with top loot.  TEST in Studio.
+- DONE: The islands are much bigger and properly built, and open only for a big announced arc (server/HunterLive/IslandArcs): never at random, never as everyday travel.  TEST in Studio.
 - NOW: Disasters, and helping other countries.
 - NOW: Guild wars, and Hunters who can kill S-ranks.
 - NOW: More than dungeon spam: family that matters, and people asking you to hunt with them.

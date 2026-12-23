@@ -94,6 +94,16 @@ local function rigged(model)
 			for _, r in rides do
 				r.child.CFrame = r.host.CFrame * r.rel
 			end
+			-- (a weapon's floating pieces: Hunter/WeaponKit's "...Float" joints)
+			for n, ms in motors do
+				if not table.find(ORDER, n) then
+					for _, m in ms do
+						if m.Part0 and m.Part1 then
+							m.Part1.CFrame = m.Part0.CFrame * m.C0 * m.C1:Inverse()
+						end
+					end
+				end
+			end
 		end
 	end
 end
