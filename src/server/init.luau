@@ -811,9 +811,18 @@ function Server.start()
             if f.ws_jacket then table.insert(rewards,"Jacket · 6% less damage") end
             if f.ws_dial then table.insert(rewards,"Dial · 7% attack") end
             if f.ws_second then table.insert(rewards,"Second hand · +5% crit") end
+            -- (one life, one story) the chapter this life is in heads the sheet; a big arc that's
+            -- running right now, or a city left to defend, still says so itself (LifeStory.header)
+            local spine=Content.lifeStory
+            local arcNow=(ws.isle and not ws.isle.done) or (ws.crown and not ws.crown.done) or (f.ws_crown_end and not f.invasion_won)
+            local head=if spine and not arcNow then spine.header(sim,life) else nil
+            if head then title,why,nextStep=head[1],head[2],head[3] end
             res.life.chapter={title,why,nextStep}
             local pages={}
             local function page(heading,line)table.insert(pages,{heading,line}) end
+            if spine then
+                for _,p in spine.storyPages(life) do page(p[1],p[2]) end
+            end
             if f.ot_open then
                 local clue=if f.ot_t_locket then "A locket hummed three notes. Your baby monitor played a fourth."
                     elseif f.ot_t_letter then "Someone knew your birthday and mailed a letter from the coast without a stamp."

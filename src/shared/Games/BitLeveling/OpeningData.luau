@@ -62,7 +62,7 @@ D.THREADS = {
 		open = "The locket still hums. Nobody ever found out why.",
 		heir = "{heir} still carries the locket. It hums when Gates are near.",
 		beats = {
-			[0] = beat("The Humming Locket", "{opKinC} hangs an old silver locket over your cot. It hums three notes whenever a train passes. One night a fourth note answers from the baby monitor. Nobody can open the locket.", {
+			[0] = beat("The Humming Locket", "{opKinC} hangs an old locket over your cot. It hums when a train goes by. One night, something hums back. Nobody can open it.", {
 				pick("Grab the locket", { luck = 2, log = "Your tiny fist closes round it. The humming stops, as if it's listening. {opTease}" }),
 				pick("Fall asleep to the hum", { willpower = 2, log = "The hum sounds like a lullaby. You sleep better than any baby on the street. {opTease}" }),
 			}),
@@ -92,7 +92,7 @@ D.THREADS = {
 		open = "The clock tower's door still waits for a knock.",
 		heir = "{heir} keeps the old letters in a tin. The tower is still there.",
 		beats = {
-			[0] = beat("The Sealed Letter", "{opKinC} tucks a sealed letter into your baby book. On the front, in neat writing: ‘For your twelfth birthday. Not one day sooner.’ No stamp. Just a tower drawn in blue ink and a return address on the coast.", {
+			[0] = beat("The Sealed Letter", "There’s a sealed letter in your baby book. On the front: ‘For your twelfth birthday. Not one day sooner.’ No stamp. Just a small blue tower.", {
 				pick("Chew the corner", { luck = 2, log = "{opKinC} saves the letter just in time. One corner stays a little bent forever. {opTease}" }),
 				pick("Smile at {opKin}", { charisma = 2, log = "{opKinC} smiles back and puts the letter up high. {opTease}" }),
 			}),
@@ -124,7 +124,7 @@ D.THREADS = {
 		open = "Somewhere, {opLost} may still be out there.",
 		heir = "{heir} keeps the old licence on a shelf, next to the family photos.",
 		beats = {
-			[0] = beat("The Missing Licence", "{opKinC} keeps an old Hunter's licence in a shoebox. It belonged to {opLost}, who went missing on a Gate job. Someone scratched a tiny bell beside the licence number.", {
+			[0] = beat("The Missing Licence", "{opKinC} keeps an old Hunter's licence in a shoebox. It belonged to {opLost}, who never came back from a Gate. Someone has scratched a tiny bell on it.", {
 				pick("Reach for the photo", { luck = 2, log = "You grab the photo and won't let go. {opKinC} laughs for the first time in weeks. {opTease}" }),
 				pick("Fall asleep on the box", { vitality = 2, log = "You fall asleep with your cheek on the lid. The box stays by your bed after that. {opTease}" }),
 			}),
@@ -154,7 +154,7 @@ D.THREADS = {
 		open = "Somewhere, six other people still carry the same mark.",
 		heir = "{heir} was born with a pale mark on one hand. Just like yours.",
 		beats = {
-			[0] = beat("The Mark on Your Hand", "You're born with a pale mark on your left hand, like a tiny open door. When the nurse closes the nursery door, the mark fades. She opens it. The mark comes back.", {
+			[0] = beat("The Mark on Your Hand", "You're born with a pale mark on your hand, like a tiny open door. When somebody shuts a door, it fades. When they open it, it comes back.", {
 				pick("Grab {opKin}'s finger", { vitality = 2, log = "You grip hard. {opKinC} laughs. 'Strong already.' {opTease}" }),
 				pick("Wave the hand around", { luck = 2, log = "The mark catches the light like silver. Just for a second. {opTease}" }),
 			}),
@@ -184,7 +184,7 @@ D.THREADS = {
 		open = "The compass still points east, at a lighthouse nobody opened.",
 		heir = "{heir} has the old compass now. It still never points north.",
 		beats = {
-			[0] = beat("The Wrong-Way Compass", "{opKinC} puts an old brass compass in your cot. The needle ignores north. In the family video, {opKin} turns the cot around twice. Each time the needle finds the same stretch of sea.", {
+			[0] = beat("The Wrong-Way Compass", "{opKinC} puts an old brass compass in your cot. It won't point north. Turn the cot round, and it still finds the same bit of sea.", {
 				pick("Shake the compass", { luck = 2, log = "The needle wobbles, then swings back to the same spot. Stubborn, like you. {opTease}" }),
 				pick("Watch the needle", { intelligence = 2, log = "You stare at the needle for an hour. {opKinC} says you'll be a thinker. {opTease}" }),
 			}),

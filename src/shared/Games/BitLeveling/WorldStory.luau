@@ -531,10 +531,16 @@ function WS.install(pack: any): any
 				local deltas = {}
 				bump("willpower", 1, deltas)
 				bump("charisma", 1, deltas)
-				local text = close.first .. " has your back, always. Knowing that makes the hard days lighter."
+				-- (said once in a while, and never the same way twice running)
+				local CLOSE = {
+					" rang about nothing, and stayed on the phone for an hour.", " saved you the crispy bit.", " still waits up. They say they were awake anyway.",
+					" told a stranger all about you, on a bus, with you sitting next to them.", " sent you a parcel. Socks, and a pear.", " doesn't ask how it went any more. They look, and put the kettle on.",
+				}
+				ws.closeN = (ws.closeN or Rng.int(ws, 0, 5)) + 1
+				local text = close.first .. CLOSE[ws.closeN % #CLOSE + 1]
 				if (close.rank or 0) > 0 and letterOf(life) and flags.licensed then
 					bump(if Rng.chance(ws, 0.5) then "strength" else "agility", 1, deltas)
-					text = close.first .. " is a Hunter too, and trains with you on Sundays. You're both better for it."
+					text = close.first .. ({ " beat you to the top of the hill on Sunday, in their Gate boots, and was sick, and denied it.", " is a Hunter too. On Sundays you train, and argue about whose turn it is to fall over.", " checked your straps without asking. You checked theirs." })[ws.closeN % 3 + 1]
 				end
 				sim:push(life, report, { kind = "log", text = text, deltas = deltas, thread = "people" })
 			elseif cold then
@@ -542,7 +548,7 @@ function WS.install(pack: any): any
 				local deltas = {}
 				bump("willpower", -1, deltas)
 				bump("charisma", -1, deltas)
-				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. It sits on you, all year.", deltas = deltas, thread = "people" })
+				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. You wrote a message, and looked at it, and put the phone down.", deltas = deltas, thread = "people" })
 			end
 		end
 
@@ -550,7 +556,9 @@ function WS.install(pack: any): any
 		if arcStep(sim, life, ws, "isle", ISLE) then return end
         if arcStep(sim, life, ws, "crown", CROWNS) then return end
 		        -- Rotate without replacement. Each life has its own shuffled case order.
-        if dealt==0 and life.age>=10 and not flags.world_rewritten and life.age>=(ws.caseAge or 10) then
+        -- (two a life: one growing up, one grown. A life with all six is the same life every time.)
+        if ws.caseFirst==nil then ws.caseFirst=Rng.int(ws,10,15) ws.caseSecond=Rng.int(ws,27,45) ws.cases=0 end
+        if dealt==0 and not flags.world_rewritten and ws.cases<2 and life.age>=(if ws.cases==0 then ws.caseFirst else ws.caseSecond) then
             local pool={}
             local family={}
             for _,r in fam do
@@ -559,19 +567,18 @@ function WS.install(pack: any): any
             for _,name in {"whale","double","empty","court","auction","mutiny"} do
                 local allowed=if name=="empty" then #family>0 and life.age>=13
                     elseif name=="mutiny" then flags.gd_member
-                    elseif name=="court" or name=="auction" then life.age>=16 else true
+                    elseif name=="court" or name=="auction" then life.age>=16 and (life.year or 0)>=2 else true
                 local id="ws_case_"..name
                 if allowed and fits(life,id) then table.insert(pool,id) end
             end
             if #pool>0 then
                 local id=pool[Rng.int(ws,1,#pool)]
-                if #family>0 and life.age>=13 and fits(life,"ws_case_empty") then
-                    id="ws_case_empty"
+                if id=="ws_case_empty" then
                     local member=family[Rng.int(ws,1,#family)]
                     ws.missing=member.id
                     ws.missingName=member.first
                 end
-                ws.caseAge=life.age+Rng.int(ws,2,4)
+                ws.cases+=1
                 queue(life,id)
                 return
             end
