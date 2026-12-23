@@ -365,7 +365,7 @@ function LS.install(pack: any): any
 		for _, x in Memory.find(life, { k = { "saved", "debt", "kind" } }) do
 			local rel = x.rel and sim:relationById(life, x.rel)
 			local grown = not x.kid or life.age - x.age >= 9
-			local near = rel ~= nil or (asked and x.n % 2 == 0) or (x.n % 4 == 0)
+			local near = rel ~= nil or (asked and x.n % 3 ~= 0) or (x.n % 4 == 0)
 			if grown and near and (rel == nil or rel.alive) then
 				local why = if x.k == "saved" then "who you got out of " .. (x.where or "a Gate")
 					elseif x.k == "debt" then "who carried you out of " .. (x.where or "a Gate") .. ", once"

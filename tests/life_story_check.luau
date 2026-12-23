@@ -288,7 +288,7 @@ do
 	check(life.stats[sim.vital] > 20, "and they get you out when it goes wrong")
 	-- the long night: who comes is who was helped
 	local alone = api.crewOf(sim, life)
-	for k = 1, 6 do
+	for k = 1, 9 do
 		Memory.add(sim, life, { k = "kind", what = "someone with a ladder", where = "the stairs" })
 	end
 	life.flags.ls_fc_people = true
