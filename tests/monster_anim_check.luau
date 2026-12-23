@@ -263,7 +263,7 @@ for _, id in Monsters.ORDER do
 					maxSlide = math.max(maxSlide, p.Magnitude / s)
 				end
 				-- (an orb goes round its body and a slime's heart turns over: those may)
-				if angleOf(tf) > maxTurn and string.sub(name, 1, 3) ~= "Orb" and name ~= "Nucleus" and name ~= "Halo" then
+				if angleOf(tf) > maxTurn and string.sub(name, 1, 3) ~= "Orb" and not string.find(name, "^Whirl") and not string.find(name, "^Tumble") and name ~= "Nucleus" and name ~= "Halo" then
 					maxTurn, maxName = angleOf(tf), name
 				end
 			end

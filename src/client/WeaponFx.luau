@@ -486,7 +486,7 @@ STYLE.slash = function(s)
 	-- (v-flash) 1 a diagonal, 2 the backhand, 3 rising near upright, 4 the finisher flat across
 	local step = s.step
 	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 89 else (if math.random() < 0.5 then -28 else 28)
-	if s.family=="katana" then tiltDeg=if step%2==1 then 12 else -18
+	if s.family=="katana" then tiltDeg=if (step or 1)%2==1 then 12 else -18
     elseif s.family=="odachi" or s.family=="greatsword" then tiltDeg=if s.heavy then 86 else 51
     elseif s.family=="scythe" then tiltDeg=-9 end
     local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))

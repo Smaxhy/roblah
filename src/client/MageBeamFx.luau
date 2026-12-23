@@ -23,6 +23,7 @@ local MageBeams = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild
 
 local MageBeamFx = {}
 MageBeamFx.MAX_PARTS = 30
+MageBeamFx.pictures = true -- (false: solid pieces only; tests/mage_beams_check counts those)
 MageBeamFx.made = 0
 
 local V = Vector3.new
@@ -86,7 +87,7 @@ local okS, Sprites = pcall(function()
 	return require(script.Parent:WaitForChild("FxSprites")) :: any
 end)
 local function picture(name: string, kind: string?): any
-	if not okS or type(Sprites) ~= "table" then
+	if not MageBeamFx.pictures or not okS or type(Sprites) ~= "table" then
 		return nil
 	end
 	local ok, yes = pcall(Sprites.can, name, kind)
