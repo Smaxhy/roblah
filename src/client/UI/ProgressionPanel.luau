@@ -55,7 +55,6 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
-local SystemKit = require(script.Parent:WaitForChild("Kit")) :: any
 local C = Kit.C
 local make = Kit.make
 
@@ -417,8 +416,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local titleLabel = fact("Worn", C.sub, 3)
 	-- (the soft ceiling of the life's rank: past it a tenth of the XP counts; the Leveler has none)
 	local ceilLabel = fact("Ceiling", C.sub, 4)
-	local closeBtn = SystemKit.closeButton(header, ProgressionPanel.close, Z + 4)
-	closeBtn.Position = UDim2.new(1, 6, 0, -4)
+	local closeBtn = Kit.close(header, ProgressionPanel.close, Z + 4)
 
 	-- the tabs
 	local tabsY = (if narrow then 8 else 12) + headH + (if narrow then -22 else 2)

@@ -82,7 +82,7 @@ end
 
 function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?)
 	ForgeUI.close()
-	local m = HunterUi.modal(gui, { name = "Forge", title = "THE FORGE", color = FORGE, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = ForgeUI.close })
+	local m = HunterUi.modal(gui, { name = "Forge", title = "The Forge", color = FORGE, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = ForgeUI.close })
 	local sub, body = m.sub, m.body
 	open = m.frame
 	local narrow = false

@@ -466,7 +466,7 @@ end
 function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: any?)
 	GuildUi.close()
 	opts = opts or {}
-	local m = HunterUi.modal(gui, { name = "HunterApp", title = "HUNTER APP", color = C.accent, zIndex = 20, onClose = GuildUi.close })
+	local m = HunterUi.modal(gui, { name = "HunterApp", title = "Hunter App", color = C.accent, zIndex = 20, onClose = GuildUi.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading your alerts..."

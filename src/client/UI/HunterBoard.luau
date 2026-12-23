@@ -110,7 +110,7 @@ end
 
 function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any }?, opts: any?)
 	Board.close()
-	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "HUNTER NEWS", color = C.accent, zIndex = 20, onClose = Board.close })
+	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "Hunter News", color = C.accent, zIndex = 20, onClose = Board.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading..."

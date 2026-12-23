@@ -69,7 +69,7 @@ end
 function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	GuildSheet.close()
 	opts = opts or {}
-	local m = HunterUi.modal(gui, { name = "GuildSheet", title = "GUILDS", color = Color3.fromRGB(200, 232, 255), maxSize = Vector2.new(980, 760), zIndex = 20, onClose = GuildSheet.close })
+	local m = HunterUi.modal(gui, { name = "GuildSheet", title = "Guilds", color = Color3.fromRGB(200, 232, 255), maxSize = Vector2.new(980, 760), zIndex = 20, onClose = GuildSheet.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	local narrow = false

@@ -84,9 +84,9 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	local M = if narrow then 10 else 18
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, 12), Size = UDim2.new(1, -M * 2, 0, 56), ZIndex = Z + 2 }, frame)
-	Kit.label(header, { Name = "Title", Text = "CLASS UPGRADE", FontFace = F.display, TextSize = if narrow then 22 else 26, TextColor3 = C.manaHi, Size = UDim2.new(1, -110, 0, 30), ZIndex = Z + 3 })
-	Kit.label(header, { Name = "Class", Text = string.upper(v.title or "No class yet"), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.gold, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3 })
-	Kit.button(header, "CLOSE", C.mana, LadderPanel.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 0), size = UDim2.fromOffset(96, 32), zIndex = Z + 4 })
+	Kit.label(header, { Name = "Title", Text = "Class upgrade", FontFace = F.title, TextSize = 22, TextColor3 = C.text, Size = UDim2.new(1, -110, 0, 30), ZIndex = Z + 3 })
+	Kit.label(header, { Name = "Class", Text = v.title or "No class yet", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3 })
+	Kit.close(header, LadderPanel.close, Z + 4)
 
 	local body = make("ScrollingFrame", {
 		Name = "Body",

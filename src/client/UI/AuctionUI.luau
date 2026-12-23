@@ -310,7 +310,7 @@ end
 
 function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?)
 	AuctionUI.close()
-	local m = HunterUi.modal(gui, { name = "Market", title = "AUCTION HOUSE", color = GOLD, maxSize = Vector2.new(1000, 760), zIndex = 25, onClose = AuctionUI.close })
+	local m = HunterUi.modal(gui, { name = "Market", title = "Auction House", color = GOLD, maxSize = Vector2.new(1000, 760), zIndex = 25, onClose = AuctionUI.close })
 	local sub, body = m.sub, m.body
 	local frame = m.frame
 	open = frame
@@ -666,7 +666,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local least = v.minBid or v.price or 1
 		local money = market and market.money or 0
 		confirm({
-			title = "PLACE A BID",
+			title = "Place a bid",
 			item = v,
 			color = MANA,
 			pay = {
@@ -695,7 +695,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local money = market and market.money or 0
 		local after = money - price
 		confirm({
-			title = "BUY IT NOW",
+			title = "Buy it now",
 			item = v,
 			color = C.good,
 			pay = {

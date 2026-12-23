@@ -331,7 +331,7 @@ Journal.tileLine = tileLine
 function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	Journal.close()
 	local o = opts or {}
-	local m = HunterUi.modal(gui, { name = "Journal", title = "HUNTER'S JOURNAL", color = INK, maxSize = Vector2.new(860, 720), zIndex = 25, onClose = Journal.close })
+	local m = HunterUi.modal(gui, { name = "Journal", title = "Hunter's Journal", color = INK, maxSize = Vector2.new(860, 720), zIndex = 25, onClose = Journal.close })
 	local sub, body = m.sub, m.body
 	open = m.frame
 	callRef = call

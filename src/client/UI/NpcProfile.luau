@@ -197,6 +197,13 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 	end)
 	return b
 end
+-- the window's way out: the same plain cross every window has (UI/Kit), in its top corner
+function Kit.close(header: Instance, onClick: () -> (), z: number): any
+	local System = require(script.Parent:WaitForChild("Kit")) :: any
+	local b = System.closeButton(header, onClick, z)
+	b.Position = UDim2.new(1, 6, 0, -4)
+	return b
+end
 function Kit.chip(parent: Instance, text: string, color: Color3, order: number?): any
 	local c = make("TextLabel", {
 		Name = "Chip",
@@ -476,7 +483,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, 52), ZIndex = Z }, frame)
 	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.display, TextSize = if narrow then 22 else 28, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, if narrow then -94 else -110, 0, 32), ZIndex = Z })
 	local kindLabel = Kit.label(header, { Name = "Kind", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, if narrow then 0 else -110, 0, 18), ZIndex = Z })
-	Kit.button(header, "CLOSE", C.mana, NpcProfile.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, if narrow then 0 else 4), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(96, 32), zIndex = Z })
+	Kit.close(header, NpcProfile.close, Z)
 
 	-- left: them
 	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 68 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
@@ -552,8 +559,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			end
 		end
 		if rank > 0 then
-			local pips = string.rep("■", p.power or 0) .. string.rep("□", 5 - (p.power or 0))
-			Kit.label(info, { Name = "Power", Text = "TRAINED UP " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
+			Kit.label(info, { Name = "Power", Text = string.format("Trained up %d of 5", p.power or 0), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
 		end
 		local what = p.work or p.role
 		if what then

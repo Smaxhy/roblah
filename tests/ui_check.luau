@@ -627,7 +627,7 @@ EXPECT.activities = function(h)
 end
 EXPECT.board = function(h)
 	if HUNTER then
-		check(#texts(h, "HUNTER NEWS") > 0, "Hunter News opens")
+		check(#texts(h, "Hunter News") > 0, "Hunter News opens")
 	end
 end
 EXPECT.incidents = function(h)
@@ -642,7 +642,7 @@ EXPECT.endings = function(h)
 end
 EXPECT.market = function(h)
 	if HUNTER then
-		check(#texts(h, "AUCTION HOUSE") > 0, "the Auction House opens (the market's way in)")
+		check(#texts(h, "Auction House") > 0, "the Auction House opens (the market's way in)")
 		check(#named(h, "Listing") >= 4, "with listings from other Hunters and yours")
 		check(h.has("FilterKind") and h.has("FilterSort") and (h.has("FilterClass") or h.has("FilterToggle")), "with its filters (folded on a phone) and sort")
 		check(#named(h, "Enchants") > 0 and #named(h, "Timer") > 0, "weapons carry their enchant chips, listings their timers")

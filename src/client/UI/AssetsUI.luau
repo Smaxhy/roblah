@@ -32,7 +32,7 @@ end
 
 function AssetsUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?)
 	AssetsUI.close()
-	local m = HunterUi.modal(gui, { name = "Assets", title = "ASSETS", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssetsUI.close })
+	local m = HunterUi.modal(gui, { name = "Assets", title = "Assets", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssetsUI.close })
 	open = m.frame
 	local narrow = false
 	pcall(function()

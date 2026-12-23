@@ -27,8 +27,8 @@ local function tick(b: GuiObject, color: Color3?)
 	pcall(function()
 		local icon = Emblem.make("misc.check", 18, color)
 		icon.Name = "Tick"
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 8, 0.5, 0)
+		icon.AnchorPoint = Vector2.new(1, 0.5)
+		icon.Position = UDim2.new(1, -8, 0.5, 0)
 		-- (above the row whichever way the screen orders its layers)
 		for _, d in icon:GetDescendants() do
 			if d:IsA("GuiObject") then
@@ -158,7 +158,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 				for _, it in s.items or {} do
 					table.insert(bits, it.name)
 				end
-				return (if #bits > 0 then table.concat(bits, ", ") else "nothing yet") .. (if s.confirmed then "   (confirmed)" else "")
+				return (if #bits > 0 then table.concat(bits, ", ") else "nothing yet") .. (if s.confirmed then ". Confirmed" else "")
 			end
 			local mineRow = row("You give: " .. sideText(t.me), nil, nil, 52)
 			local theirRow = row(t.them.name .. " gives: " .. sideText(t.them), nil, nil, 52)

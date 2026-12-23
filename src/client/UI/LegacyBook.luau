@@ -47,7 +47,7 @@ end
 function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	LegacyBook.close()
 	local o = opts or {}
-	local m = HunterUi.modal(gui, { name = "LegacyBook", title = "THE LEGACY BOOK", color = GOLD, maxSize = Vector2.new(880, 720), zIndex = 25, onClose = LegacyBook.close })
+	local m = HunterUi.modal(gui, { name = "LegacyBook", title = "The Legacy Book", color = GOLD, maxSize = Vector2.new(880, 720), zIndex = 25, onClose = LegacyBook.close })
 	local sub, body = m.sub, m.body
 	open = m.frame
 	local narrow = false
