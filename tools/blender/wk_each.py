@@ -377,6 +377,13 @@ def HA(d, top, r=0.085, G=0.52, pom=None):
     return top
 
 
+def RIMGRIP(d, y, w, L=0.52):
+    """a ring's lowest stretch, `w` wide, bound for the hand"""
+    d.add("grip", grip(L, 0.075, 5, 8, sz=(w / 2 + 0.03) / 0.075).rot("x", 90).move(y=y))
+    for z in (L / 2 - 0.02, 0.02 - L / 2):
+        d.add("cap", box(0.19, w + 0.08, 0.05, 0.02).move(y=y, z=z))
+
+
 def FL(d, name="Core", at=(0, 0, 0), limb="R", **kw):
     """a pivot; its name back, for pivot="""
     d.pivot(name, at, limb, **kw)

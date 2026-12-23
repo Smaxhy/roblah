@@ -135,14 +135,14 @@ for r = 1, 6 do
 		label = "Get clear of the cordon",
 		hint = "Do what the officers say. Nobody's a hero for walking.",
 		hw = "evacuated",
-		result = { sanity = -1 - math.floor(r / 2), log = "You walked out past the tape with everyone else and didn't look back until you were three streets away." },
+		result = { sanity = -1 - math.floor(r / 2), log = { "You walked out past the tape with everyone else and didn't look back until you were three streets away.", "You left with the crowd. A man beside you was carrying a fish tank. Nobody asked him about it, and nobody asked you anything either.", "You went home by the long way. The kettle had boiled before you noticed your hands.", "You were on the first bus out. It was very quiet on that bus.", "You walked, then you walked faster. At the corner you looked back. Someone was going the other way." } },
 	}
 	local cityCrowd = {
 		label = "Keep the crowd moving",
 		hint = "Somebody has to stop the crush at the crossing.",
 		hw = "helped",
 		clash = party(check("charisma", r, 2 + r, "A panicking crowd"), r, "city"),
-		win = { charisma = 2, sanity = 2, meet = { role = "someone you got through the crush at the {gRank} Gate in {gCity}", chance = 0.3, bond = { 26, 40 } }, log = "You got an old man, two kids and a stroller through the crush. A patrol officer nodded at you on the way past." },
+		win = { charisma = 2, sanity = 2, meet = { role = "someone you got through the crush at the {gRank} Gate in {gCity}", chance = 0.3, bond = { 26, 40 } }, log = { "You got an old man, two kids and a stroller through the crush. A patrol officer nodded at you on the way past.", "'This way,' you said, forty or fifty times. By the end your voice had gone, and they were following your hands.", "Someone fell. You stood over them like a gatepost until there was a gap, and then you got them up.", "You found out that if you say 'one at a time, please' in the right voice, four hundred people will do it." } },
 		lose = { vitality = { -12, -4 }, sanity = -3, log = "The crowd surged. You went down on the curb and someone stepped on your hand.", cause = "Crushed in a crowd fleeing a Gate" },
 	}
 	local cityCards = {
@@ -154,14 +154,14 @@ for r = 1, 6 do
 				hint = if r >= 4 then "This close to a Gate this strong, the mana itself is a weight on your chest." else "Everyone else is.",
 				hw = "filmed",
 				clash = check("willpower", r, r * 2, "The pressure off the Gate"),
-				win = { charisma = 1, money = { 0, 1 }, log = "The clip got passed around for a week. You can see your own hand shaking in it." },
+				win = { charisma = 1, money = { 0, 1 }, log = { "The clip got passed around for a week. You can see your own hand shaking in it.", "You filmed your thumb for four minutes. The sound is good, though.", "In the background of your clip a man is calmly eating a sandwich. He's famous now.", "You watched it back that night with the sound off. You hadn't noticed the little girl. She's all right. You checked, frame by frame." } },
 				lose = { vitality = hurt(r, 0.18), sanity = -4, log = "The air went heavy. You woke up on the pavement with a paramedic shining a light in your eyes.", cause = "Collapsed beside a Gate" },
 			},
 			{
 				label = "Call it in to the Association hotline",
 				hint = "Location, size, colour. They'll want a reading.",
 				hw = "reported",
-				result = { intelligence = 1, log = "You gave the operator the street, the size and the colour. A measurement team was there in minutes." },
+				result = { intelligence = 1, log = { "You gave the operator the street, the size and the colour. A measurement team was there in minutes.", "'Is it humming?' asked the operator. You held the phone out. 'Ah,' she said. 'Walk away now, please.'", "You were the forty-first person to ring. They thanked you anyway. They send you a calendar every year.", "You read out the street name and the operator went quiet. 'That's mine,' she said. 'What number are you near?'" } },
 			},
 		} },
 		{ suffix = "_h", choices = {
@@ -170,7 +170,7 @@ for r = 1, 6 do
 				hint = "Keep people back until {gAssoc} arrives.",
 				hw = "held",
 				clash = party(check("willpower", r, 1 + r, "Holding a cordon"), r, "city"),
-				win = { charisma = 2, money = share(pay, 0.1), meet = { role = "a measurement technician from the {gRank} Gate in {gCity}", rank = 0, work = "Gate measurement technician", chance = 0.3, bond = { 24, 36 }, age = { 23, 50 } }, log = "You held the line at the tape until the Association's van pulled up. They thanked you and took your licence number." },
+				win = { charisma = 2, money = share(pay, 0.1), meet = { role = "a measurement technician from the {gRank} Gate in {gCity}", rank = 0, work = "Gate measurement technician", chance = 0.3, bond = { 24, 36 }, age = { 23, 50 } }, log = { "You held the line at the tape until the Association's van pulled up. They thanked you and took your licence number.", "A woman tried to duck under the tape for her shopping. You went and got it for her. That was the bravest thing anyone did all day.", "Two hours, one roll of tape, and a small boy who asked you nineteen questions about Gates. You knew eleven of the answers.", "Nobody got past you. A TV crew tried twice. A pigeon managed it.", "You stood there till your feet went numb, and nothing happened, and that was the whole point of you standing there." } },
 				lose = { sanity = -3, log = "People pushed past you to get a look. The Association team arrived to a mess, and said so." },
 			},
 			{
@@ -296,7 +296,7 @@ for r = 1, 6 do
 		hint = "Carry, mine crystals, watch the flanks behind the strikers. Safer, and it pays less.",
 		hw = "raided",
 		clash = party(check("intelligence", r, r * 2, "The dungeon's stragglers"), r, "raid"),
-		win = { intelligence = 1, money = share(pay, 0.35), loot = { rank = r, chance = 0.15 }, meet = { role = "a porter from the collection team at {gPlace}", rank = 1, chance = 0.35, bond = { 26, 38 }, age = { 18, 40 }, work = "Porter" }, log = "You mined the boss room's crystals while the strikers rested. Honest work, and nobody bled for it." },
+		win = { intelligence = 1, money = share(pay, 0.35), loot = { rank = r, chance = 0.15 }, meet = { role = "a porter from the collection team at {gPlace}", rank = 1, chance = 0.35, bond = { 26, 38 }, age = { 18, 40 }, work = "Porter" }, log = { "You mined the boss room's crystals while the strikers rested. Honest work, and nobody bled for it.", "You carried crates for six hours. On the way out one of the strikers held a door for you, which they don't usually.", "The crystals sing a bit when you cut them. Nobody tells you that. You hummed along, and so did the man next to you.", "You came out behind everyone else with a full crate, a blister, and a very good story about the healer." } },
 		lose = { vitality = hurt(r, 0.35), sanity = -3, log = "A straggler came out of a side tunnel at the collection team. You took the worst of it.", cause = "Killed on a collection team" },
 	}
 	local fee = FEE[r]
@@ -309,7 +309,7 @@ for r = 1, 6 do
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
 			}),
 			rear,
-			{ label = "Leave your name off the roster", hint = "There'll be other Gates.", hw = "declined", result = { sanity = 1, log = "You didn't sign. The raid went in without you." } },
+			{ label = "Leave your name off the roster", hint = "There'll be other Gates.", hw = "declined", result = { sanity = 1, log = { "You didn't sign. The raid went in without you.", "You read the list twice and put the pen back. It was somebody else's name by lunch.", "You had dinner instead. The raid was on the news at ten, and all of them walked out of it.", "You said no. The clerk said, 'Fair enough,' and seemed to mean it." } } },
 		} },
 		-- your guild bought the licence
 		{ suffix = "_guild", title = "Guild Raid: {gRank} Gate at {gPlace}", choices = {
@@ -319,7 +319,7 @@ for r = 1, 6 do
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
 			}),
 			rear,
-			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = "You asked off the list. The guild master said fine in the voice that means it has been noted." } },
+			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = { "You asked off the list. The guild master said fine in the voice that means it has been noted.", "You said you had a thing. Everybody knew there wasn't a thing. They went without you, and brought you back a rock.", "'Fair enough,' said the guild master, and crossed you off, and wrote the rookie in. You rang at eight to see if the rookie was home. He was.", "You swapped with someone who wanted the money more. She sent you a photo of the boss with its tongue out." } } },
 		} },
 		-- your own guild: the licence is yours to buy
 		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
@@ -333,10 +333,10 @@ for r = 1, 6 do
 				hint = string.format("The licence is %s. You run it from the Gate's mouth, on a radio that stops working ten metres in.", cash(fee)),
 				hw = "raided",
 				clash = party(check("charisma", r, r * 2, "A raid you can't see"), r, "raid"),
-				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking." },
+				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = { "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking.", "You waited by the phone and tidied the same shelf three times. They came back loud, and hungry, and all of them." } },
 				lose = { money = -fee, sanity = -6, charisma = -1, log = "They came out early, carrying two of their own, with nothing. The licence was wasted, and you were the one who had sent them." },
 			},
-			{ label = "Let another guild have it", hint = "The licence goes to auction in the morning.", hw = "declined", result = { sanity = 1, log = "You passed. A bigger guild bought it by lunch." } },
+			{ label = "Let another guild have it", hint = "The licence goes to auction in the morning.", hw = "declined", result = { sanity = 1, log = { "You passed. A bigger guild bought it by lunch.", "You let it go. You saw their van go past on the way there, and they waved.", "You put the printout in the bin. Your vice-master took it out again, and sighed, and put it back.", "Not this one. You kept the money, and slept." } } },
 		} },
 	}
 	for _, v in raidCards do

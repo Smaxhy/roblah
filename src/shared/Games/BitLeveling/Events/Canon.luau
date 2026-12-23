@@ -83,7 +83,7 @@ return {
 		tags = { "gate", "danger", "strange" },
 		choices = {
 			{ label = "Leave with your family", result = { sanity = -8, log = "You packed what fit in the car and drove south with the whole city. You kept looking at it in the mirror." } },
-			{ label = "Help at an evacuation point", clash = { stat = "charisma", foe = "Ten million frightened people", coins = 2, base = 10, coinPower = 4, fixed = true }, win = { charisma = 3, willpower = 2, sanity = -6, log = "You handed out water and wristbands for three days. You left on the last bus from your station." }, lose = { sanity = -12, vitality = { -12, -4 }, log = "You worked until you collapsed. Someone carried you onto a bus." } },
+			{ label = "Help at an evacuation point", clash = { stat = "charisma", foe = "Ten million frightened people", coins = 2, base = 10, coinPower = 4, fixed = true }, win = { charisma = 3, willpower = 2, sanity = -6, remember = { k = "kind", what = "someone in the queue for water", where = "the evacuation" }, log = "You handed out water and wristbands for three days. You left on the last bus from your station." }, lose = { sanity = -12, vitality = { -12, -4 }, log = "You worked until you collapsed. Someone carried you onto a bus." } },
 			{ label = "Report for duty", hint = "Hunters only. Every licensed Hunter in Korea has been called.", requires = { form = HUNTERS }, result = { willpower = 3, sanity = -6, setFlags = { "seoul_duty" }, log = "You reported to the Association's command post under it. Nobody there could tell you what was going to come out." } },
 		},
 	}),

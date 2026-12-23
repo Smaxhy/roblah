@@ -1087,6 +1087,8 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 		end
 		return cardFor(cfg, sim, cards.raid, rank)
 	end
+	-- (a rank card is not a licence: without one, nobody asks to see it)
+	local active = prank > 0 and (life.flags.licensed == true or cfg.awakening == nil)
 	local sameDistrict = inc.district == life.district
 	if not sameDistrict then
 		return nil, nil, 0
@@ -1114,14 +1116,14 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 	if inc.broke and inc.urban then
 		local p = mode.breakExposure * math.min(1, inc.pop) * minor
 		if Rng.chance(life, p) then
-			return cardFor(cfg, sim, cards.breakOut, inc.rank, prank > 0), if prank > 0 then "hunter" else "civilian", 80
+			return cardFor(cfg, sim, cards.breakOut, inc.rank, active), if active then "hunter" else "civilian", 80
 		end
 	end
 	-- a Gate opens in the street in front of you
 	if inc.urban and not inc.unseen then
 		local p = mode.exposure * math.min(1, inc.pop) * minor
 		if Rng.chance(life, p) then
-			return cardFor(cfg, sim, cards.cityGate, inc.readRank, prank > 0), if prank > 0 then "hunter" else "civilian", 60
+			return cardFor(cfg, sim, cards.cityGate, inc.readRank, active), if active then "hunter" else "civilian", 60
 		end
 	end
 	return nil, nil, 0
@@ -1367,7 +1369,8 @@ function HW.year(sim: any, life: any, report: any)
 	local dmg = gw.damage[life.district] or 0
 	if dmg >= 12 then
 		sim:changeSanity(life, -math.min(4, math.floor(dmg / 12)), nil)
-		if dmg >= 24 then
+		if dmg >= 24 and life.age - (gw.saidRebuild or -99) >= 6 then
+			gw.saidRebuild = life.age
 			sim:push(life, report, { kind = "system", tone = "danger", text = (district.name or "The city") .. " is still rebuilding. Half the streets are cordoned off." })
 		end
 	end

@@ -713,13 +713,66 @@ function Island.build(B: any, sign: any)
 	Props.vault(B, land, roomOf.nursery, { ribs = 7, turn = 0.5, color = BONE, vein = RESIN, thick = 5.5, steps = { { 0.93, 2.4, 12 } }, stepColor = C(128, 90, 58), mat = M.SmoothPlastic, bay = eggWall(3, 3, 5.4) })
 	Props.vault(B, land, roomOf.comb, { ribs = 7, turn = 0.1, color = BONE:Lerp(WAX, 0.4), thick = 6, steps = { { 0.94, 2.4, 11 } }, stepColor = C(134, 96, 60), mat = M.SmoothPlastic })
 	Props.tunnels(B, land, { every = 42, color = BONE:Lerp(C(70, 46, 34), 0.4), vein = RESIN, mat = M.SmoothPlastic })
-	-- the hall's floor: worn wax cells, tighter towards her seat
-	for ringN = 1, 3 do
+	-- the hall's floor: comb underfoot in patches, ridges of resin running in to her seat, and low
+	-- broken walls of cells to fight round (low enough to jump; her own legs step over them)
+	do
 		local h = roomOf.hall
-		for k = 0, 5 + ringN * 3 do
-			local a = k / (6 + ringN * 3) * pi * 2 + ringN * 0.4
-			local x, z = h.x + math.cos(a) * h.rx * ringN * 0.22, h.z + math.sin(a) * h.rz * ringN * 0.22
-			B.put("HallCell", V(x, h.floor + 0.08, z), V(15, 0.34, 13), C(164, 116, 68):Lerp(C(112, 74, 46), hash(k, ringN)), M.SmoothPlastic, false, A(0, a + hash(k, ringN, 2), 0))
+		local seatX, seatZ = 150, -372
+		local function clearOf(x: number, z: number, m: number): boolean
+			if not land.roofed(x, z) or math.abs(land.floor(x, z) - h.floor) > 0.6 or (x - seatX) ^ 2 + (z - seatZ) ^ 2 < 36 ^ 2 then
+				return false
+			end
+			for _, p in land.paths do
+				if p.cave and Land.onPath(p, x, z) < p.w / 2 + m then
+					return false
+				end
+			end
+			return ((x - h.x) / h.rx) ^ 2 + ((z - h.z) / h.rz) ^ 2 < 0.8 ^ 2
+		end
+		-- (hexagons on a true comb grid: three crossed slabs would be three parts each, one turned square
+		-- in two sizes reads the same from standing height)
+		for i = -6, 6 do
+			for k = -6, 6 do
+				local x, z = h.x + i * 15.6 + (k % 2) * 7.8, h.z + k * 13.5
+				local n = hash(i, k, 41)
+				if n > 0.3 and Land.roll(x, z, 70, 43) > 0.34 and clearOf(x, z, -99) then
+					local tint = C(214, 156, 84):Lerp(C(120, 80, 48), n)
+					for q = 0, 1 do
+						B.put("HallCell", V(x, h.floor + 0.05 + q * 0.03, z), V(12.6, 0.3, 7.3), tint, M.SmoothPlastic, false, A(0, q * pi / 3 + pi / 6, 0))
+					end
+					if n > 0.86 then
+						B.put("HoneyCell", V(x, h.floor + 0.12, z), V(6, 0.34, 6), C(255, 190, 90), M.Neon, false, A(0, n * 9, 0))
+					end
+				end
+			end
+		end
+		for k = 0, 8 do
+			local a = k / 9 * pi * 2 + 0.2
+			local px, pz = seatX + math.cos(a) * 38, seatZ + math.sin(a) * 38
+			for i = 1, 5 do
+				local b = a + math.sin(i * 1.3 + k) * 0.34
+				local qx, qz = px + math.cos(b) * 19, pz + math.sin(b) * 19
+				local cx, cz = (px + qx) / 2, (pz + qz) / 2
+				if clearOf(cx, cz, -30) and clearOf(qx, qz, -30) then
+					local tall = 1.7 - i * 0.2
+					B.put("ResinRidge", V(cx, h.floor + tall / 2 - 0.2, cz), V(3.6 - i * 0.4, tall, 21), RESIN:Lerp(C(96, 58, 36), 0.45 + (i % 2) * 0.12), M.SmoothPlastic, false, A(0, math.atan2(qx - px, qz - pz), 0))
+				end
+				px, pz = qx, qz
+			end
+		end
+		for k = 0, 8 do
+			local a = k / 9 * pi * 2 + 0.5
+			local r = 58 + (k % 3) * 12
+			local x, z = h.x - 8 + math.cos(a) * r, h.z + 8 + math.sin(a) * r
+			if clearOf(x, z, 10) then
+				local turn = math.atan2(math.cos(a), math.sin(a)) + (hash(k, 5) - 0.5) * 0.7
+				local cf = CFrame.new(x, h.floor, z) * A(0, turn, 0)
+				for i = -1, 1 do
+					local tall = 4.4 - math.abs(i) * 1.1 - hash(i, k) * 0.8
+					B.put("CellWall", cf:PointToWorldSpace(V(i * 5.8, tall / 2 - 0.4, math.abs(i) * 1.2)), V(6.4, tall + 0.8, 4.4), WAX:Lerp(C(96, 62, 40), 0.35 + hash(k, i, 3) * 0.3), M.SmoothPlastic, true, A(0, turn - i * 0.22, 0))
+					B.put("CellMouth", cf:PointToWorldSpace(V(i * 5.8, tall * 0.5, math.abs(i) * 1.2 - 2.1)), V(3, tall * 0.5, 0.6), if (k + i) % 3 == 0 then C(255, 190, 90) else C(70, 44, 32), if (k + i) % 3 == 0 then M.Neon else M.SmoothPlastic, false, A(0, turn - i * 0.22, 0))
+				end
+			end
 		end
 	end
 	-- what everybody walks towards: the amber heart over her seat, held in glass claws, and the

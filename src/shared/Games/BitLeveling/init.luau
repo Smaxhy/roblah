@@ -39,6 +39,10 @@ require(script:WaitForChild("Opening")).install(pack)
 -- calls from abroad, people who ask you along on raids, family, the news, and the server's own
 -- world events and chronicle (WorldStory.luau, Events/WS_*.luau)
 require(script:WaitForChild("WorldStory")).install(pack)
+-- (one life, one story) the eight chapters every other story hangs off, the cast, what a life
+-- remembers and who comes because of it, and how much a year may hold (LifeStory.luau,
+-- Memory.luau, Events/Life_*.luau)
+require(script:WaitForChild("LifeStory")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)

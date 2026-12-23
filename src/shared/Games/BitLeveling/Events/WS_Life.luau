@@ -49,7 +49,7 @@ return {
 		when = { minAge = 7, maxAge = 15, minYear = 2 },
 		choices = {
 			{ label = "Sit with them", result = { charisma = 2, addRelation = { kind = "friend", bond = 62 }, log = "They didn't talk for a week. Then they didn't stop. You have a best friend now: {newRelation}." } },
-			{ label = "Say hello in the hall", result = { charisma = 1, log = "They said hello back. It's a start." } },
+			{ label = "Say hello in the hall", result = { charisma = 1, remember = { k = "kind", what = "the new kid", where = "the school hall" }, log = "They said hello back. It's a start." } },
 			{ label = "Leave them be", result = { log = "Someone else sat with them in the end." } },
 		},
 	},

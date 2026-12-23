@@ -60,7 +60,7 @@ for i = 1, 24 do
 			made += 1
 		end
 	end
-	if made == 3 then
+	if made == 4 then
 		peopleOk += 1
 	end
 	local rec = V.playLife(ctx, life, i * 31 + 7, { maxAge = 8 })
@@ -72,7 +72,7 @@ for i = 1, 24 do
 end
 check(dealOk == 24, "every life is dealt a beginning and three twists", dealOk .. " of 24")
 check(namesOk == 24, "the twists' names have their places and guilds filled in", namesOk .. " of 24")
-check(peopleOk == 24, "every life has three made people with names", peopleOk .. " of 24")
+check(peopleOk == 24, "every life has its four people with names", peopleOk .. " of 24")
 check(twins == 0, "no two lives open with the same first 5 cards", twins .. " repeats")
 
 -- ── two players ──
