@@ -468,10 +468,22 @@ def lua_num(x):
 def write_modules(packs):
     """packs: [(kitName, order, {name: info})] -> the index module and the data modules"""
     os.makedirs(DEST, exist_ok=True)
+    # (a data module this script didn't write, like Tailor.luau, made in Studio over the kit's own
+    # clothes: it stays, with its lines of the index, in place of the kit's meshes of those names)
+    own, keep = re.compile(r"^(Kit|World)\d+$"), {}
+    try:
+        for line in open(os.path.join(DEST, "init.luau")):
+            m = re.match(r'^\t\t\{ "([^"]+)", "([^"]+)",.*\},\s*$', line)
+            if m and not own.match(m.group(2)):
+                keep[m.group(1)] = (m.group(2), line.rstrip("\n"))
+    except FileNotFoundError:
+        pass
+    kept = sorted({mod for (mod, _) in keep.values() if os.path.exists(os.path.join(DEST, mod + ".luau"))})
+    keep = {name: v for name, v in keep.items() if v[0] in kept}
     for f in os.listdir(DEST):
-        if f.endswith(".luau"):
+        if own.match(f[:-5]) or f == "init.luau":
             os.remove(os.path.join(DEST, f))
-    modules = []
+    modules = list(kept)
     index_lines = []
     total_text = 0
     for kit, order, infos in packs:
@@ -494,6 +506,8 @@ def write_modules(packs):
             chunk, size = [], 0
 
         for name in order:
+            if kit == "kit" and name in keep:
+                continue
             if size + len(infos[name]["text"]) > MODULE_BYTES and chunk:
                 flush()
             chunk.append(name)
@@ -501,7 +515,12 @@ def write_modules(packs):
             total_text += len(infos[name]["text"])
         flush()
         index_lines.append("\t%s = {" % kit)
+        if kit == "kit":
+            index_lines += [line for name, (_, line) in keep.items() if name not in infos]
         for name in order:
+            if kit == "kit" and name in keep:
+                index_lines.append(keep[name][1])
+                continue
             i = infos[name]
             extra = ""
             if i.get("bones"):

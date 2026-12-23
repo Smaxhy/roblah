@@ -41,6 +41,9 @@ local players = { GetPlayers = function()
 end, LocalPlayer = localPlayer }
 local lighting = I.new("Lighting")
 Loader.globals = {
+	RaycastParams = { new = function()
+		return {}
+	end },
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
@@ -144,7 +147,48 @@ local area = Map.EXTENT * Map.EXTENT
 local oldArea = Map.OLD_EXTENT * Map.OLD_EXTENT
 check(Map.EXTENT >= 2000 and Map.EXTENT <= 2800, string.format("the city is %d studs across (2,000 to 2,800)", Map.EXTENT))
 check(area >= oldArea * 10, string.format("%.1fx the old city's area", area / oldArea))
-check(parts <= 30000, string.format("the part budget: %d parts (30,000 at most)", parts))
+-- (the city that streams round you, and each far place on its own: nobody is in two at once)
+do
+	local far, core = {}, 0
+	for _, p in allParts do
+		local cf = p.CFrame.Position
+		local place = nil
+		if math.abs(cf.X) > 2300 or math.abs(cf.Z) > 2300 then
+			for _, c in Map.routes do
+				if math.abs(cf.X - c.center.X) < 1000 and math.abs(cf.Z - c.center.Z) < 1000 then
+					place = c.id
+				end
+			end
+			place = place or "open sea"
+		end
+		if place then
+			far[place] = (far[place] or 0) + 1
+		else
+			core += 1
+		end
+	end
+	check(core <= 35000, string.format("the part budget: %d parts in the city and its mountains (35,000 at most)", core))
+	local over, most, isles = {}, 0, 0
+	for place, n in far do
+		if place == "Jeju" or place == "Saltwind" or place == "open sea" then
+			-- (the islands have a budget of their own)
+			isles += n
+			continue
+		end
+		most = math.max(most, n)
+		if n > 3200 then
+			table.insert(over, place .. " " .. n)
+		end
+	end
+	check(#over == 0, string.format("each far city is 3,200 parts or less (the biggest %d)", most), list(over))
+	check(parts - isles <= 43500, string.format("%d parts altogether, the islands aside (43,500 at most: the server holds them all)", parts - isles))
+	local always = 0
+	for _, name in { "Mountains", "OpenSea" } do
+		local m = city:FindFirstChild(name, true)
+		always += if m then #m:GetDescendants() else 9999
+	end
+	check(always <= 1100, string.format("the mountains and the sea every client always has are %d parts (1,100 at most)", always))
+end
 local tooBig = {}
 for _, p in allParts do
 	if p.Size.X > 2048 or p.Size.Y > 2048 or p.Size.Z > 2048 then
@@ -381,7 +425,7 @@ for _, n in guildNames do
 	end
 end
 check(#canonHit == 0, "the guilds are the game's own, none from canon: " .. table.concat(guildNames, ", "), list(canonHit))
-local persistentWant = { "AssociationHQ", "TVTower", "GrandBridge", "Skyline" }
+local persistentWant = { "AssociationHQ", "TVTower", "GrandBridge", "Mountains", "HillsidePagoda", "HarborLighthouse", "SouthClock" }
 for _, g in Map.GUILDS do
 	table.insert(persistentWant, "GuildTower_" .. g.id)
 end
@@ -594,7 +638,7 @@ check(okStart, "the city's life starts", errStart)
 local pub = rs:FindFirstChild("BitLevelingCity")
 local pubDistricts = pub and pub:FindFirstChild("Districts")
 local pubMarks = pub and pub:FindFirstChild("Landmarks")
-check(pubDistricts and #pubDistricts:GetChildren() == #Map.districts and pubMarks and pubMarks:GetAttribute("tv_tower") ~= nil and pub:GetAttribute("Clock") ~= nil, "it publishes the districts, the landmarks and the clock for the clients (ReplicatedStorage.BitLevelingCity)")
+check(pubDistricts and #pubDistricts:GetChildren() == #Map.districts + #Map.routes and pubMarks and pubMarks:GetAttribute("tv_tower") ~= nil and pub:GetAttribute("Clock") ~= nil, "it publishes the districts, the landmarks and the clock for the clients (ReplicatedStorage.BitLevelingCity)")
 local function lit(): number
 	local n = 0
 	for _, l in Map.lights do
@@ -828,7 +872,7 @@ local okHud, CityHud = pcall(Loader.require, client.CityHud)
 check(okHud, "client/CityHud loads", CityHud)
 if okHud then
 	local dlist = CityHud.read(pub)
-	check(#dlist == #Map.districts, "it reads the districts the server published")
+	check(#dlist == #Map.districts + #Map.routes, "it reads the districts the server published")
 	local wrong = {}
 	for name, want in { plaza = "downtown", tv_tower = "park", grand_bridge = "river", market_gate = "market", school = "southbank", new_town_site = "newtown", guild_skyforge = "guild" } do
 		local d = CityHud.districtAt(dlist, Map.marks[name])
@@ -841,7 +885,8 @@ if okHud then
 	local gui = playerGui:FindFirstChild("CityBanner")
 	local label = gui and gui:FindFirstChild("District", true)
 	check(okBanner and label and label.Text == "DOWNTOWN" and gui.ResetOnSpawn == false, "a district's banner builds on real GUI instances", errBanner)
-	check(CityHud.WEATHER.clear and CityHud.WEATHER.rain and CityHud.WEATHER.fog, "it has a sky for each weather")
+	local Moods = Loader.require(shared.Hunter.WorldMoods)
+	check(Moods.WEATHER.clear and Moods.WEATHER.rain and Moods.WEATHER.fog, "there is a sky for each weather (Hunter/WorldMoods)")
 	local hook = fs.readFile("src/client/HunterLive.luau")
 	check(string.find(hook, 'WaitForChild("CityHud")', 1, true) ~= nil, "client/HunterLive starts it")
 	local gate = fs.readFile("src/client/GateVfx.luau")

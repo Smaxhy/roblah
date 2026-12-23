@@ -30,6 +30,9 @@ A short map of what exists now. The sections below go deeper.
 | Arcs | open-world raids for the whole server: Saltwind Island (the Glasswing Queen) and the Old Crowns invasion | `server/HunterLive/Arcs.luau`, data in `HunterWork.luau` | `arcs_check`, `arcs_live_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
+| Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and answering a strong party. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
+| Stats and builds | seven stats that each do something in a Gate and in life; weapon letters (S to E) and requirements; armour weight and load; build points by Hunter Level, taken back for a fee; 18 named builds. The STATS tab of the skills screen (`client/UI/BuildPanel.luau`) | `Hunter/Attributes.luau`, `server/HunterLive/Power.luau` (`hwBuild`, `hwBuildSpend`, `hwBuildReset`, `hwBuildPick`, `hwBuildWeapon`) | `build_check` |
+| Skill jobs, Focus, combos, the road | every move opens, builds, spends, controls, guards or finishes; Focus; twelve combos between states; mastery III twists and VIII encores; something every few Hunter Levels | `Hunter/SkillKit.luau`, `Hunter/Milestones.luau`, `server/HunterLive/init.luau` (`combo`, `PW.focus`) | `build_check` |
 | Weapons | 90 families, stars and Shiny, elements, enchants, weapon levels, how each is held and carried | `Hunter/Weapons.luau`, `WeaponGrips.luau`, `WeaponLevels.luau`, `WeaponModels.luau`, `Forge.luau` | `weapons_check`, `weapon_grip_check`, `forge_check`, `enchant_check` |
 | Items | capes and boots as slots, sets, the Gear page (opens from the Hunter hub) | `Hunter/Wearables.luau`, `WearablesMore.luau`, `Builds.luau` | `items_check`, `builds_check` |
 | NPC AI | NPC Hunters with real movesets on both sides, party roles, bosses that read the fight, Hunter-killers | `Hunter/NpcHunter.luau`, `NpcMoveset.luau`, `server/HunterLive/NpcHunters.luau`, `Allies.luau`, `MonsterAI.luau`, `BossMind.luau`, `Killers.luau` | `npc_ai_check`, `coop_check` |
@@ -1428,3 +1431,53 @@ lands (`BlowOut`), hit or miss.
 **See it without Studio.** `lune run tools/vfx/feel_sheet <name> <weapon>:<blow>` and
 `lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
 `tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
+
+**Where a hit lands** each kind of weapon and element leaves its own mark (`client/BlowFx.SHAPE`: a thrust's
+line, a blade's slant, a hammer's cracked ring, a healer's petals, a staff's star, an orb's collapse, a
+gauntlet's hex...). `client/HitFeel` picks it by family. The big gold star means a crit and nothing else.
+
+**Solid crystals.** `client/GemMesh` builds five faceted shapes at start (spire, double, cluster, icicle,
+boulder); `client/MoveForms` makes crystal, frost, earth and mana moves out of them.
+
+**A new monster body, so it moves** (`client/MonsterAnim`). Joints are Motor6Ds named `<Name>Joint`; the
+animator writes `Transform` only, so C0 and C1 are the rest pose. Hang the body off HumanoidRootPart with
+`Body` or `Torso`; everything else hangs off that. Turns are about the joint's own axes: +X lifts an arm or
+leg forward (the monster faces -Z), +Z lifts a right limb out (the left one gets the mirror), so leave the
+joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the motion. Then run
+`lune run tests/monster_anim_check -- --list`.
+
+## 16. The world pass: light, the mountains, the city and the dungeons' pieces
+
+### One place decides the light
+- `Hunter/WorldMoods.luau` holds every mood: the city by hour and weather (`DAY`, `outdoor`), each place's
+  lean (`place`), special stages (`stage`, `STAGES`: storm, siege, dread, dawn, victory), interiors
+  (`interior`) and every dungeon theme (`THEMES`, `dungeon`). `client/WorldLight.luau` is the only thing
+  that writes Lighting while you walk. To hold a stage for a whole island:
+  `ReplicatedStorage.BitLevelingCity:SetAttribute("LightStage_saltwind", "storm")` (nil: the everyday).
+- No ground you walk on may be darker than `WorldMoods.FLOOR` with no lamp near, or `LIT` under its lamps.
+  `tests/world_light_check` works that out for every place, hour, weather, stage and theme.
+
+### The edge
+- `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
+  range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
+  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+
+### The city
+- `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
+  shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
+  that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
+- `HomeFurnish.luau`: what is in a home, by its size.
+
+### The world kit, remade
+- `tools/blender/world_city2.py` and `world_dungeon2.py` remodel the first kit's roles under the same names
+  and sizes (`remake`), and cut what is left of it in the same flat facets (`facet`). Order: `world.py`, then
+  `pack_kit.py`, then `tests/world_kit_check`, `kit_runtime_check`, `kit_coverage_check`.
+- `pack_kit.py` keeps any module in `Hunter/KitPack` that it didn't write (`Tailor.luau`, made in Studio).
+- Pictures without Studio: `lune run tools/blender/world_shots.luau out.json city` (or `homes`, or theme
+  names), then `world_shots.py out.json folder shots moods places`.
+
+### To look at in Studio
+The offline pictures use the game's own numbers but not Roblox's renderer. Check, in this order: exposure at
+night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains (`air.density`, `air.haze`:
+the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
+(`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.

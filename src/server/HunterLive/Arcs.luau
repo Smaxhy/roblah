@@ -75,17 +75,17 @@ function Arcs.install(L: any): any
 		end
 	end
 	-- a monster of the swarm (or an army) brought to the event's rank
-	local HP_CURVE = { 1, 1.6, 2.6, 4.2, 7, 12 }
+	-- (by what an ordinary monster of each rank has: Hunter/Monsters, on Hunter/Scaling's numbers)
 	local function scaleTo(m: any, rank: number)
 		local own = math.clamp(m.rank or 1, 1, 6)
 		local want = math.clamp(rank, 1, 6)
 		if want == own then
 			return
 		end
-		local hp = m.hum.MaxHealth * HP_CURVE[want] / HP_CURVE[own]
+		local hp = m.hum.MaxHealth * Monsters.RANK_HP[want] / Monsters.RANK_HP[own]
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		local RD = L.RANK_DMG or { 14, 26, 50, 95, 170, 380 }
+		local RD = Monsters.RANK_DMG
 		m.def.dmg = (m.def.dmg or RD[own]) * RD[want] / RD[own]
 		m.rank = want
 	end

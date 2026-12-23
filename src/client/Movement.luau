@@ -30,6 +30,7 @@ local Debris = game:GetService("Debris")
 
 local Movement = {}
 
+local SkyEdge: any = require(script.Parent:WaitForChild("SkyEdge") :: ModuleScript)
 local CEILING = 420 -- (studs above where you took off: over the rooftops, not into space)
 local ELEMENT_TINT = {
 	fire = Color3.fromRGB(255, 150, 80),
@@ -456,6 +457,8 @@ function Movement.start(opts: any?)
 		end
 		local v=f.glide(dt,vel,speed)
         if f.root.Position.Y>f.base+CEILING then v=Vector3.new(v.X,math.min(v.Y,0),v.Z) end
+        -- (out over the mountains or the open sea: turned back gently, never a wall: client/SkyEdge)
+        v=SkyEdge.turn(f.root.Position,v,speed)
         f.lv.VectorVelocity=v
         local power=math.clamp(v.Magnitude/speed,0,1)
         for _,obj in f.parts do

@@ -210,9 +210,10 @@ do
 	end
 	check(bigger and v5.mult > v3.mult, "and it's bigger and stronger")
 	-- (the user: "a new mode that is much bigger and stronger") half again as big, at least half
-	-- again as strong as rank I, more of it, longer stuns
+	-- again as strong as rank I, more of it, longer stuns (since the one damage model, Hunter/Scaling:
+	-- half again as big, more of it, and three tenths stronger, so no build runs away)
 	local v1 = P.effective(cleave, nil, nil, 1, "fighter")
-	local much = v5.mult >= v1.mult * 1.5 and (v5.range or 0) >= (v1.range or 0) * 1.45 and v5.awakenedMode == true
+	local much = v5.mult >= v1.mult * 1.25 and (v5.range or 0) >= (v1.range or 0) * 1.45 and v5.awakenedMode == true
 	check(much, string.format("the awakened mode is MUCH bigger and stronger (x%.2f damage, x%.2f reach)", v5.mult / v1.mult, (v5.range or 1) / (v1.range or 1)))
 	local volley = nil
 	for _, ab in Abilities.list do
@@ -836,7 +837,7 @@ do
 	check(ch ~= nil and hum ~= nil and root ~= nil, "a Hunter walks out into the city")
 	local joined = progMsgs(n0)
 	check(#joined >= 1 and type(joined[1].view) == "table" and joined[1].view.level == 1, "and the client is sent the record")
-	check(hum.MaxHealth == 420, "with nothing charted a C-rank's body is a C-rank's (" .. hum.MaxHealth .. ")")
+	check(hum.MaxHealth >= 420 and hum.MaxHealth < 420 * 1.4, "with nothing charted a C-rank's body is a C-rank's, and what its Vitality adds (" .. hum.MaxHealth .. ")")
 
 	-- a kill
 	for _, m in table.clone(Npcs.monsters) do

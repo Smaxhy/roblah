@@ -431,7 +431,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
 	local page: Instance? = nil
-	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
+	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "build", "STATS", "STATS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
 	for i, t in TABS do
 		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
 		Kit.corner(b, 6)
@@ -1887,6 +1887,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			buildMastery(holder)
 		elseif id == "ascend" then
 			buildAscend(holder)
+		elseif id == "build" then
+			-- (stats, build points, requirements and the three builds: client/UI/BuildPanel)
+			require(script.Parent:WaitForChild("BuildPanel")).page(holder, { call = call, toast = toast, narrow = narrow, z = Z + 3 })
 		elseif id == "bounties" then
 			buildBounties(holder)
 		else
@@ -1954,7 +1957,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		elseif key == Enum.KeyCode.ButtonX and tab == "sky" then
 			chartFocused()
 		elseif key == Enum.KeyCode.ButtonY then
-			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "ascend" elseif tab == "ascend" then "bounties" else "sky")
+			setTab(if tab == "sky" then "build" elseif tab == "build" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "ascend" elseif tab == "ascend" then "bounties" else "sky")
 		elseif (key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1) and tab == "sky" and card.order then
 			local at = if card.onBoard and table.find(card.order, "sub") then "sub" else showTree
 			local i = table.find(card.order, at) or 1
