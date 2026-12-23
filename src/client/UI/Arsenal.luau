@@ -116,11 +116,10 @@ local function clear(frame: Instance)
 	end
 end
 
-local function heading(parent, text: string, order: number, color: Color3?)
-	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order, ZIndex = 2, Parent = parent })
-	Kit.caps({ Text = string.upper(text), Size = UDim2.new(1, 0, 1, 0), FontFace = F.display, TextSize = 13, TextColor3 = color or C.crimsonHi, ZIndex = 2, Parent = row })
-	new("Frame", { BackgroundColor3 = color or C.crimsonHi, BackgroundTransparency = 0.6, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), ZIndex = 2, Parent = row })
-	return row
+local function heading(parent, text: string, order: number, _color: Color3?)
+	-- ("Stash  ·  4": the words, and the count at the other end)
+	local words, count = string.match(text, "^(.-)  ·  (.+)$")
+	return Kit.section(parent, words or text, order, count)
 end
 
 -- one item, framed in its rarity: { name, rarity, slot, effect, desc, set, price?, value?, ... }
@@ -130,7 +129,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	local r = Arsenal.rarity(item.rarity)
 	local tile = new("Frame", {
 		Name = "Item",
-		BackgroundColor3 = C.panelLo,
+		BackgroundColor3 = C.panelHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -138,22 +137,15 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(6),
-		Kit.stroke(r.color, if opts.carried then 2 else 1, if opts.dim then 0.6 else 0.15),
-		Kit.padding(10, 12, 10, 12),
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.padding(12, 14, 12, 14),
 		Kit.list(5),
-	})
-	-- the rarity glow along the top
-	local glowLayer = new("Folder", { Name = "Glow", Parent = tile })
-	new("Frame", { BackgroundColor3 = r.color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if opts.big then 44 else 30), ZIndex = 2, Parent = glowLayer }, {
-		Kit.corner(6),
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if opts.dim then 0.85 else 0.62), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }),
 	})
 	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if opts.big then 30 else 24), LayoutOrder = 1, ZIndex = 3, Parent = tile }, {
 		Kit.list(8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 	})
 	local slot = SLOT[item.slot or "tool"] or SLOT.tool
-	local mark = Emblem.make(slot.icon, if opts.big then 22 else 18, r.color, r.color)
+	local mark = Emblem.make(slot.icon, if opts.big then 22 else 18)
 	mark.LayoutOrder = 1
 	mark.ZIndex = 3
 	mark.Parent = head
@@ -192,7 +184,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	-- (fixed-height text areas, so every tile in a grid lines up and nothing spills)
 	local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
 	if effect and effect ~= "" then
-		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if opts.dim then C.faint else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 4, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if opts.dim then C.faint else C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if opts.big and item.desc and item.desc ~= "" and #enchants == 0 then
 		Kit.text({ Text = Format.escape(item.desc), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, ZIndex = 3, Parent = tile })
@@ -313,19 +305,18 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				asks = if slot == "weapon" then item.id else nil,
 				-- (v-grips) how the weapon in your hand fights
 				note = if slot == "weapon" and okCard and WeaponCard and WeaponCard.fightsWith then WeaponCard.fightsWith(item.id) else nil,
-				noteColor = C.accentHi,
+				noteColor = C.sub,
 			})
 		else
 			if not empties then
-				empties = grid(content, emptyOrder, columnsFor(content), 96)
+				empties = grid(content, emptyOrder, columnsFor(content), 78)
 			end
-			local empty = new("Frame", { BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.4, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = empties }, {
-				Kit.corner(6),
-				Kit.stroke(C.stroke, 1, 0.4),
+			local empty = new("Frame", { BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = empties }, {
+				new("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				Kit.padding(12, 12, 12, 12),
 			})
 			Kit.caps({ Text = string.upper((SLOT[slot] or SLOT.tool).name) .. "  ·  EMPTY", Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
-			Kit.text({ Text = if slot == "arm" then "Your own arm, for now. Workshops and clinics fit augment arms from 18: each brings its own way of fighting." else (if Theme.isHunter() then "Nothing here yet. A shop, a Gate or a fight could change that." else "Nothing here yet. A Workshop, a delve or a fight could change that."), Position = UDim2.fromOffset(0, 22), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
+			Kit.text({ Text = if slot == "arm" then "Your own arm, for now. Workshops and clinics fit augment arms from 18: each brings its own way of fighting." else (if Theme.isHunter() then "Nothing here yet. A shop, a Gate or a fight could change that." else "Nothing here yet. A Workshop, a delve or a fight could change that."), Position = UDim2.fromOffset(0, 22), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
 		end
 	end
 	-- (nothing carried at all: only the empty lines, no gap where the full ones would be)
@@ -465,9 +456,8 @@ function Arsenal.gear(ctx, content, refresh, layer)
 			for _, sk in skills do
 				local open = (sk.wlevel or 0) <= lv
 				local need = sk.rank .. "-rank" .. (if sk.wlevel then "  ·  weapon Lv " .. tostring(sk.wlevel) else "") .. (if sk.mastery then "  ·  Weapon Mastery" else "")
-				local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-					Kit.corner(6),
-					Kit.stroke(if open then C.accentHi else C.stroke, 1, 0.4),
+				local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelHi, BackgroundTransparency = if open then 0 else 0.5, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
+					new("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				})
 				Kit.caps({ Text = sk.slot, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 26, 1, 0), TextSize = 16, TextColor3 = if open then C.accentHi else C.faint or C.sub, ZIndex = 2, Parent = row })
 				Kit.text({ Text = Format.escape(sk.name), FontFace = F.uiBold or F.uiMedium, TextSize = 14, TextColor3 = C.text, Position = UDim2.fromOffset(42, 5), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -50, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
@@ -481,9 +471,9 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		heading(content, "Loadouts", nextOrder())
 		Kit.text({ Text = "Save what you carry now as a set, then switch back to it in one tap. Works in a Gate too, between blows.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 		for _, lo in life.loadouts do
-			local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-				Kit.corner(6),
-				Kit.stroke(if lo.worn and lo.pieces > 0 then C.accentHi else C.stroke, 1, 0.3),
+			local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
+				new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				if lo.worn and lo.pieces > 0 then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any,
 			})
 			local label = if lo.pieces == 0 then string.format("SET %d  ·  EMPTY", lo.n) else string.format("SET %d  ·  %s  ·  %d PIECE%s", lo.n, string.upper(lo.weapon or "NO WEAPON"), lo.pieces, if lo.pieces == 1 then "" else "S")
 			Kit.caps({ Text = Format.escape(label), Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -230, 1, 0), TextSize = 12, TextColor3 = if lo.worn and lo.pieces > 0 then C.accentHi else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
@@ -556,24 +546,17 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 	local dim = item ~= nil and item.canWear == false
 	local tile = new("Frame", {
 		Name = if item then "Worn" else "Empty",
-		BackgroundColor3 = C.panelLo,
-		BackgroundTransparency = if item then 0 else 0.4,
+		BackgroundColor3 = C.panelHi,
+		BackgroundTransparency = if item then 0 else 0.5,
 		BorderSizePixel = 0,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(6),
-		Kit.stroke(if item then r.color else C.stroke, 1, if item and not dim then 0.15 else 0.5),
-		Kit.padding(6, 8, 6, 8),
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.padding(10, 12, 10, 12),
 		Kit.list(4),
 	})
-	if item then
-		new("Frame", { BackgroundColor3 = r.color, BorderSizePixel = 0, Size = UDim2.new(1, 16, 0, 22), Position = UDim2.fromOffset(-8, -6), ZIndex = 2, Parent = new("Folder", { Name = "Glow", Parent = tile }) }, {
-			Kit.corner(6),
-			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }),
-		})
-	end
 	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)
 	Kit.caps({
 		Text = string.upper(slotName) .. (if item then "  ·  " .. (item.grade or "?") .. "  ·  " .. string.upper(r.name) else "  ·  EMPTY"),
@@ -592,7 +575,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		if item.setName then
 			effect = item.setName .. ". " .. effect
 		end
-		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = if dim then C.faint elseif item.synergyOn then C.strange else C.accentHi, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if dim then C.faint elseif item.synergyOn then C.accentHi else C.sub, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
 	else
 		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	end
@@ -600,11 +583,11 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 11, TextColor3 = noteColor or C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if buttons and #buttons > 0 then
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 5, ZIndex = 3, Parent = tile }, {
+		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 5, ZIndex = 3, Parent = tile }, {
 			Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right),
 		})
 		for i, b in buttons do
-			local btn = Kit.button({ text = b.text, style = b.style or "ghost", size = UDim2.new(0, b.width or 74, 0, 22), order = i, zIndex = 3, textSize = 11, enabled = b.enabled ~= false, onClick = b.onClick })
+			local btn = Kit.button({ text = b.text, style = b.style or "ghost", size = UDim2.new(0, b.width or 82, 0, 32), order = i, zIndex = 3, textSize = 12, enabled = b.enabled ~= false, onClick = b.onClick })
 			btn.Parent = row
 		end
 	end
@@ -676,14 +659,26 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	end
 	local cols = wearColumns(content)
 	local g, addTile = wearGrid(content, nextOrder(), cols, "WornSlots")
+	local bare = {}
 	for i, s in W.slots do
 		local buttons = nil
-		if s.item then
+		if not s.item then
+			table.insert(bare, s.name)
+			continue
+		end
+		do
 			buttons = { { text = "Take off", onClick = function()
 				ctx.actions.wear("wearRemove", { slot = s.id }, refresh)
 			end } }
 		end
-		addTile(i, wearTile(g, s.item, s.name, i, buttons))
+		addTile(i - #bare, wearTile(g, s.item, s.name, i, buttons))
+	end
+	if worn == 0 then
+		g:Destroy()
+	end
+	-- (the empty places in one line, not a box each)
+	if #bare > 0 then
+		Kit.text({ Name = "Bare", Text = "Nothing on: " .. table.concat(bare, ", ") .. ". Gates, chests, the Jeweller and quests have them.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	end
 	-- the archetype's synergies
 	for _, syn in W.synergies or {} do

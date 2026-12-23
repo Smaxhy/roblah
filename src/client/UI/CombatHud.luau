@@ -1313,7 +1313,7 @@ end
 -- FOCUS: what your build moves have gathered for a spend move. Small diamonds over the moves (on
 -- touch under your bars), lit one by one, white when they are full; gone when there are none.
 function CombatHud:buildFocus()
-	local at = if self.touch then { parent = self.vitals, anchor = Vector2.zero, pos = UDim2.fromOffset(44, self.reserveY + 1), align = Enum.HorizontalAlignment.Left } else { parent = self.root, anchor = Vector2.new(0.5, 1), pos = UDim2.new(0.5, 0, 1, -self.m - 67), align = Enum.HorizontalAlignment.Center }
+	local at = if self.touch then { parent = self.vitals, anchor = Vector2.zero, pos = UDim2.fromOffset(44, self.reserveY + 1), align = Enum.HorizontalAlignment.Left } else { parent = self.root, anchor = Vector2.new(0.5, 1), pos = UDim2.new(0.5, 0, 1, -self.m - 69), align = Enum.HorizontalAlignment.Center }
 	local f = new("Frame", { Name = "Focus", BackgroundTransparency = 1, AnchorPoint = at.anchor, Position = at.pos, Size = UDim2.fromOffset(160, 12), Visible = false, Parent = at.parent }, { Kit.list(2, Enum.FillDirection.Horizontal, at.align, Enum.VerticalAlignment.Center) })
 	self.focus = f
 	self.focusKey = nil
@@ -1443,7 +1443,7 @@ end
 
 -- the strip over the moves: every other control, the key it's on, and how it stands
 function CombatHud:buildStrip()
-	local f = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -self.m - 80), Size = UDim2.new(1, -2 * self.m, 0, 26), Parent = self.root }, {
+	local f = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -self.m - 84), Size = UDim2.new(1, -2 * self.m, 0, 26), Parent = self.root }, {
 		Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 	})
 	self.chips = {}
