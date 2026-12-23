@@ -207,6 +207,17 @@ def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, w
     if belly and belly != slot:
         b = b.slot(lambda c, n, s: belly if n[1] < -0.35 else s)
     m.add("Body", b)
+
+    def section(z):
+        """the trunk at z: its middle's height, half width, half depth"""
+        q = sorted(zip([p[2] for p in path], [p[1] for p in path], rr))
+        z = max(q[0][0], min(q[-1][0], z))
+        for a_, b_ in zip(q[:-1], q[1:]):
+            if z <= b_[0]:
+                u = (z - a_[0]) / max(1e-6, b_[0] - a_[0])
+                return a_[1] + (b_[1] - a_[1]) * u, a_[2][0] + (b_[2][0] - a_[2][0]) * u, a_[2][1] + (b_[2][1] - a_[2][1]) * u
+
+    m.F["section"] = section
     # the neck, up and ahead (it belongs to the body: the head turns on its end)
     n0 = A((0, y + H * 0.10 + hump * 0.25, zf - L * 0.06))
     n1 = n0 + A((0, neck[0], -neck[1]))
