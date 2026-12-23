@@ -220,7 +220,7 @@ end
 function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local w = payload.guildWar
 	if payload.guildWarOffer and not payload.toast then
-		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home and guild to answer.")
+		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home and guild to answer.", { notice = "important", title = "GUILD WAR", key = "guildwar" })
 	end
 	if type(w) ~= "table" then
 		return
@@ -245,7 +245,7 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 			if o.lost then
 				table.insert(bits, o.lost)
 			end
-			toast(table.concat(bits, "  •  "))
+			toast(table.concat(bits, "  ·  "), { notice = "important", title = "THE WAR IS OVER", key = "guildwar" })
 		end
 		return
 	end
