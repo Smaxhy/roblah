@@ -278,7 +278,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		b:SetAttribute("Item", item.id)
 		local rest = b.BackgroundTransparency
 		local tone = if item.danger then C.crimsonHi else C.text
-		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else nil)
+		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else C.accentHi)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = if tile then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0, if size then 19 else 22, 0.5, 0)
 		icon.Parent = b

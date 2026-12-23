@@ -171,7 +171,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 					if r.busy then
 						Kit.status(Kit.row({ parent = list, order = nextOrder(), title = r.short }), "At war", "sub")
 					else
-						confirm(string.format("%s (%s), led by %s", r.short or r.name, string.upper(string.sub(r.tier or "", 1, 1)) .. string.sub(r.tier or "", 2), tostring(r.master or "?")), function()
+						confirm(string.format("%s (%s), %s", r.short or r.name, string.upper(string.sub(r.tier or "", 1, 1)) .. string.sub(r.tier or "", 2), if r.master then "led by " .. tostring(r.master) else "no master yet"), function()
 							act("gwDeclare", { rival = r.id }, true)
 						end)
 					end
@@ -199,10 +199,11 @@ local function hud(parent: Instance): any
 	if f then
 		return f
 	end
-	f = make("Frame", { Name = "GuildWarHud", Size = UDim2.fromOffset(320, 58), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 60 }, parent)
+	f = make("Frame", { Name = "GuildWarHud", Size = UDim2.new(1, -24, 0, 54), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 60 }, parent)
+	make("UISizeConstraint", { MaxSize = Vector2.new(420, 54) }, f)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
 	make("UIStroke", { Color = C.strokeHi, Transparency = Kit.KEYLINE }, f)
-	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.display, TextSize = 16, Text = "", ZIndex = 61 }, f)
+	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.title, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 61 }, f)
 	make("TextLabel", { Name = "Points", Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 30), BackgroundTransparency = 1, TextColor3 = C.sub, FontFace = Theme.fonts.uiMedium, TextSize = 12, RichText = true, Text = "", ZIndex = 61 }, f)
 	return f
 end
@@ -251,12 +252,12 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local f = hud(parent)
 	local mine = w.side or "a"
 	local a, b = w.a, w.b
-	f.Score.Text = string.format("%s %d  —  %d %s%s", a.name, a.score, b.score, b.name, if w.left then string.format("   %d:%02d", math.floor(w.left / 60), w.left % 60) else "")
+	f.Score.Text = string.format("%s %d : %d %s%s", a.name, a.score, b.score, b.name, if w.left then string.format(" · %d:%02d", math.floor(w.left / 60), w.left % 60) else "")
 	local pts = {}
 	for _, p in w.points or {} do
 		table.insert(pts, string.format('<font color="%s">● %s</font>', colorOf(p.owner), (if p.relay then "2× " else "")..p.name))
 	end
-	f.Points.Text = table.concat(pts, "   ") .. (if w.master == "out" then '   <font color="rgb(255,200,90)">MASTER</font>' else "")
+	f.Points.Text = table.concat(pts, " ") .. (if w.master == "out" then ' <font color="rgb(255,200,90)">Master out</font>' else "")
 	local _ = mine
 end
 
