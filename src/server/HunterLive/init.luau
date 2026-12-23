@@ -5517,7 +5517,7 @@ function HunterLive.install(S)
 		end
 		return {
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
-			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm } else nil, worn = worn,
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
 			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
 		}

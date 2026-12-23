@@ -5,7 +5,7 @@
 	  1. a cape's bones hang still when its wearer stands still (it settles near its rest shape)
 	  2. when the wearer runs forward, the cape trails behind; when they stop, it swings back
 	  3. a resized skinned mesh's bones move with it (fitBones)
-	  4. a cape on a rig gets the skinned mesh, tagged for physics the way SmartBone expects
+	  4. a cape on a rig (a modelled piece, Hunter/Garb) streams behind on the run and hangs when still
 ]]
 
 local roblox = require("@lune/roblox")
@@ -119,28 +119,46 @@ end
 local child = root and root:FindFirstChild("b1")
 check(rootX ~= nil and math.abs(rootX - 1.4) < 1e-3 and child and math.abs(child.CFrame.Position.Y + 1.5) < 1e-3, "a resized skinned mesh's bones scale with it")
 
--- 4. a cape on a rig gets the skinned mesh, tagged for physics
-local kit = I.new("Model")
-kit.Name = MeshLibrary.KIT_NAME
-for _, role in MeshLibrary.ROLES do
-	local tm = if role == "cape_skinned" then cape() else I.new("MeshPart")
-	tm.Name = role
-	tm.Parent = kit
-end
-MeshLibrary.setKit(kit)
-local rig = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "striker"), { rank = 3 })
-MeshLibrary.setKit(nil)
-local capeMesh = nil
+-- 4. a person's cape is a modelled piece that swings from its top edge (Hunter/Garb)
+local Garb = Loader.require(shared.Hunter.Garb)
+local rig = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tier_fighter_a"), { rank = 3 })
+local hung = 0
 for _, d in rig:GetDescendants() do
-	if d:IsA("MeshPart") and d:FindFirstChildWhichIsA("Bone") then
-		capeMesh = d
+	if d:GetAttribute("GarbSway") == "cape" then
+		hung += 1
 	end
 end
-check(capeMesh ~= nil, "the rig's cape wears the skinned cloth (it has bones)")
-local tagged = capeMesh and pcall(function()
-	assert(capeMesh:HasTag("SmartBone"))
-end)
-check(capeMesh ~= nil and capeMesh:GetAttribute("Roots") ~= nil and tagged, "it's tagged for physics the way SmartBone expects (tag, Roots)")
+check(hung > 0, "a rig's cape is marked to swing")
+do
+	local part: any = { Parent = rig, CFrame = CF.new(), AssemblyLinearVelocity = V3.new(0, 0, -20) }
+	local e: any = { part = part, weld = { Parent = rig }, top = 1.5, front = false, k = 1, pitch = 0, vel = 0, seed = 0 }
+	table.insert(Garb.swaying, e)
+	for _ = 1, 90 do Garb.swayStep(1 / 60) end
+	local out = e.pitch
+	local tip = (e.weld.C0 * V3.new(0, -1.5, 0)).Z
+	part.AssemblyLinearVelocity = V3.zero
+	for _ = 1, 180 do Garb.swayStep(1 / 60) end
+	check(out > 0.4 and tip > 0.3, string.format("running, it streams out behind (%.0f degrees, its hem %.2f studs back)", math.deg(out), tip))
+	check(math.abs(e.pitch) < 0.12, string.format("stopped, it falls back to hang (%.0f degrees)", math.deg(e.pitch)))
+end
+
+-- 5. a figure's small pieces aren't drawn from far away (Hunter/Garb.thin; the distance is Graphics')
+do
+	local function piece(size: any, z: number): any
+		local e: any = { mesh = { Parent = true, LocalTransparencyModifier = 0 }, part = { Parent = true, Position = V3.new(0, 0, z), IsDescendantOf = function() return z < 1000 end }, grade = Garb.grade(size), off = false }
+		table.insert(Garb.fine, e)
+		return e
+	end
+	Garb.fine, Garb.near = {}, 60
+	local buckle, trim, coat = piece(V3.new(0.3, 0.3, 0.1), 80), piece(V3.new(1.2, 1, 0.1), 80), Garb.grade(V3.new(2, 2, 1))
+	local near, shown = piece(V3.new(0.3, 0.3, 0.1), 20), piece(V3.new(0.3, 0.3, 0.1), 5000)
+	Garb.thin(V3.zero, 8)
+	check(buckle.off and not trim.off and coat == 0 and not near.off and not shown.off, "from far off a figure's buckles aren't drawn, its trims and cloth still are, and one in a picture on screen keeps them all")
+	trim.part.Position = V3.new(0, 0, 200)
+	buckle.part.Position = V3.new(0, 0, 10)
+	Garb.thin(V3.zero, 8)
+	check(trim.off and not buckle.off and buckle.mesh.LocalTransparencyModifier == 0, "further still the thin trims go too, and all of it is back up close")
+end
 
 if failures > 0 then
 	process.exit(1)
