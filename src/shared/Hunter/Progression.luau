@@ -46,6 +46,7 @@
 ]]
 
 local Abilities = require(script.Parent:WaitForChild("Abilities"))
+local Attributes = require(script.Parent:WaitForChild("Attributes"))
 
 local Progression = {}
 
@@ -973,7 +974,7 @@ end
 
 -- ── a player's record ──
 function Progression.newState(): any
-	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {} }
+	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {} }
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
@@ -1034,6 +1035,12 @@ function Progression.clean(raw: any): any
 	for key, t in (if type(raw.up) == "table" then raw.up else {}) do
 		if type(key) == "string" and Progression.trees[key] and key ~= "general" and type(t) == "number" and t == t and t >= 1 then
 			s.up[key] = math.clamp(math.floor(t), 1, 3)
+		end
+	end
+	-- (the build points spent, by class: Hunter/Attributes says how many a level gives)
+	for key, pts_ in (if type(raw.pts) == "table" then raw.pts else {}) do
+		if type(key) == "string" and Progression.trees[key] and key ~= "general" then
+			s.pts[key] = Attributes.clean(pts_, (Progression.levelOf(s.xp)))
 		end
 	end
 	for key, v in (if type(raw.stats) == "table" then raw.stats else {}) do
@@ -1253,7 +1260,7 @@ local function addEffect(B: any, effect: any, f: number?)
 	end
 end
 -- (class upgrades) how much a class constellation's stars count at an upgrade tier (Hunter/Ladder)
-Progression.TREE_UP = { 1.5, 2.0, 3.0 }
+Progression.TREE_UP = { 1.15, 1.3, 1.5 }
 -- cap: the upgrade tier this life may use (nil: all the record holds)
 function Progression.bonuses(state: any, classKey: string, cap: number?): (any, { any })
 	local B: any = {}
@@ -1305,7 +1312,7 @@ Progression.MASTERY = {
 	need = { 0, 20, 60, 140, 300, 700, 1400, 2600, 4500, 7500 }, -- mastery points to stand at each rank
 	perCast = { Q = 1, E = 1.5, R = 2.5, T = 4, G = 10 }, -- a use in a fight, by slot (an ultimate comes back slowly)
 	landed = 1.5, -- x when it hurt, healed or covered something
-	power = { 1, 1.05, 1.10, 1.15, 1.60, 1.66, 1.72, 1.80, 1.90, 2.0 }, -- what it does, by rank
+	power = { 1, 1.04, 1.08, 1.12, 1.25, 1.28, 1.31, 1.34, 1.37, 1.4 }, -- what it does, by rank (added to a class upgrade's, Hunter/Scaling RISE)
 	cd = { 1, 0.98, 0.96, 0.94, 0.85, 0.84, 0.83, 0.82, 0.81, 0.80 }, -- how soon it comes back
 	-- at V it AWAKENS: a new mode of the move, half again as big, lasting longer, more of it
 	-- (more arrows, more jumps, more blows), longer stuns and slows, far stronger (power[5]), in
@@ -1673,6 +1680,10 @@ function Progression.effective(ab: any, B: any?, mods: { any }?, rank: number?, 
 	-- no mastery and no title casts every move exactly as Hunter/Abilities wrote it)
 	dm = math.max(0.25, dm)
 	local hit = dm * power
+	-- (for the one damage model, Hunter/Scaling: the move's own numbers, and what was charted and
+	-- mastered as shares, so the server can add them where they belong instead of multiplying)
+	v.raw, v.rawBurn = v.mult, v.burn
+	v.train, v.mast = dm - 1, power - 1
 	if (v.mult or 0) > 0 and hit ~= 1 then
 		v.mult = round(v.mult * hit, 4)
 	end
