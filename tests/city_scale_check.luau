@@ -41,6 +41,9 @@ local players = { GetPlayers = function()
 end, LocalPlayer = localPlayer }
 local lighting = I.new("Lighting")
 Loader.globals = {
+	RaycastParams = { new = function()
+		return {}
+	end },
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,

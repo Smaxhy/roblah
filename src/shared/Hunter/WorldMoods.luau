@@ -103,7 +103,7 @@ WorldMoods.PLACES = PLACES
 WorldMoods.STAGES = {
 	storm = { hour = 18.4, weather = "rain", air = { density = 0.34, haze = 1.6, color = rgb(122, 134, 162) }, grade = { tint = rgb(236, 242, 255), saturation = 0.04 } },
 	siege = { hour = 18.6, air = { density = 0.29, haze = 1.8, color = rgb(214, 104, 72), glare = 0.24 }, grade = { tint = rgb(255, 234, 222), contrast = 0.09 } },
-	dread = { hour = 0.5, exposure = 0.22, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
+	dread = { hour = 0.5, exposure = 0.3, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
 	dawn = { hour = 6.6, weather = "clear", air = { haze = 1, color = rgb(252, 206, 176) } },
 	victory = { hour = 16.6, weather = "clear", air = { density = 0.22, haze = 0.6 }, grade = { saturation = 0.15 } },
 }

@@ -96,11 +96,11 @@ function CityDetail.forecourt(parent: Instance, center: Vector3, face: number, e
 
 	-- hedges with a bench before each, facing the court; flags at the court's corners
 	for s = -1, 1, 2 do
-		b("HedgeBed", s * 38, 1.1, mid - 2, 5, 1, 15, STONE, M.Concrete, nil, true)
-		b("Hedge", s * 38, 2.3, mid - 2, 4.2, 1.8, 14.2, C(66, 118, 70), M.LeafyGrass)
-		b("CourtBench", s * 33.6, 1.7, mid - 2, 2, 0.4, 11, C(142, 100, 66), M.WoodPlanks, nil, true)
+		b("HedgeBed", s * 38, 1.1, mid + 2, 5, 1, 15, STONE, M.Concrete, nil, true)
+		b("Hedge", s * 38, 2.3, mid + 2, 4.2, 1.8, 14.2, C(66, 118, 70), M.LeafyGrass)
+		b("CourtBench", s * 33.6, 1.7, mid + 2, 2, 0.4, 11, C(142, 100, 66), M.WoodPlanks, nil, true)
 		for k = -1, 1, 2 do
-			b("BenchLeg", s * 33.6, 1.1, mid - 2 + k * 4, 1.6, 0.9, 0.5, INK, M.Metal)
+			b("BenchLeg", s * 33.6, 1.1, mid + 2 + k * 4, 1.6, 0.9, 0.5, INK, M.Metal)
 		end
 		round("FlagPole", s * 42, 15, edge + 9.4, 0.6, 29, C(206, 210, 216), M.Metal)
 		b("Flag", s * 42 - s * 3.6, 25.6, edge + 9.4, 6.6, 7, 0.2, if s < 0 then BLUE else PEARL, M.Fabric)
