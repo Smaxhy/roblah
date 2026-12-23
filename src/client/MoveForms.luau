@@ -80,6 +80,15 @@ local STYLE: { [string]: any } = {
 	sound = { piece = "ripple", mat = M_.Glass, tr = 0.6, glow = false, spin = 0, fin = "pop", lean = 0, squat = 0.2 },
 }
 MoveForms.STYLE = STYLE
+-- WHAT A STYLE'S PIECES ARE where this device can build solid shapes (client/GemMesh): what stands, what
+-- flies or breaks off, and what a big one is. Crystal is thick cut prisms with a pale edge; frost is thin
+-- crooked needles; earth is broken stone; mana a small stone with a point at each end.
+local GEM: { [string]: any } = {
+	crystal = { stand = "spire", fly = "double", big = "cluster", tr = 0.12, refl = 0.16, w = 1.7, h = 1.3 },
+	frost = { stand = "icicle", fly = "icicle", big = "icicle", tr = 0.06, refl = 0.04, w = 2.1, h = 1.5 },
+	earth = { stand = "boulder", fly = "boulder", big = "boulder", tr = 0, refl = 0, w = 1.8, h = 1.35 },
+	mana = { fly = "double", stand = "double", big = "double", tr = 0.2, refl = 0.1, w = 0.8, h = 1.2 },
+}
 local ELEMENT_STYLE = {
 	physical = "steel", fire = "fire", frost = "frost", lightning = "storm", wind = "wind", earth = "earth", water = "water",
 	holy = "light", void = "void", venom = "poison", life = "life", mana = "mana", sound = "sound",
@@ -230,8 +239,14 @@ local function wear(M: any, sx: number, sy: number, sz: number): Enum.Material
 	return if b <= 0.45 or a * b <= 5 then M_.Neon else M_.SmoothPlastic
 end
 -- one piece's shape and size from a width and a height, and the turn that stands it up
-local function shapeOf(M: any, w: number, h: number): (Enum.PartType, Vector3, CFrame)
+-- (and, where they're built, which faceted shape it is)
+local function shapeOf(M: any, w: number, h: number, role: string?): (Enum.PartType, Vector3, CFrame, string?)
 	local piece = M.S.piece
+	local G = M.gem
+	if G then
+		local wide = w * G.w
+		return CORNER, V(wide, h * G.h, wide), CFrame.new(), if role == "fly" then G.fly elseif w >= 1.25 then G.big else G.stand
+	end
 	if piece == "shard" then
 		return CORNER, V(w * 1.15, h * 1.25, w * 1.15), CFrame.Angles(0, pi / 4, 0)
 	elseif piece == "arc" then
@@ -243,7 +258,7 @@ local function shapeOf(M: any, w: number, h: number): (Enum.PartType, Vector3, C
 	elseif piece == "ray" then
 		return BLOCK, V(w * 0.28, h * 2, w * 0.28), CFrame.new()
 	elseif piece == "bubble" or piece == "drop" then
-		local s = (w + h) * 0.85
+		local s = min((w + h) * 0.85, 4.4) -- (a tall one is a bigger bubble, never a dome over the fight)
 		return BALL, V(s, s, s), CFrame.new()
 	elseif piece == "rock" then
 		return CORNER, V(w * 1.5, h * 1.2, w * 1.3), CFrame.Angles(0, 0.6, 0)
@@ -296,7 +311,7 @@ end
 local function stand(M: any, base: Vector3, o: any): boolean
 	local S = M.S
 	local w, h = o.w, o.h
-	local shape, size, turn = shapeOf(M, w, h)
+	local shape, size, turn, gem = shapeOf(M, w, h)
 	local rise = o.rise or 0.22
 	local hold = o.hold or 0.6
 	local fade = o.fade or 0.35
@@ -310,7 +325,7 @@ local function stand(M: any, base: Vector3, o: any): boolean
 	local flat = flatPiece(M)
 	local lift = if flat then (o.float or h * 0.5) else 0
 	local i = o.i or 1
-	return raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size }, o.t0 or 0, life, function(p, u)
+	return raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size, Gem = gem }, o.t0 or 0, life, function(p, u)
 		local g, f = swell(u, a, b)
 		local sxz, sy, up, fa = ending(M, f)
 		local y = size.Y * (if flat then 1 else g * sy)
@@ -339,11 +354,11 @@ local function chips(M: any, at: Vector3, n: number, power: number, t0: number, 
 		local dir = V(cos(a), 0.5 + rnd() * 0.9, sin(a))
 		local sp = power * (0.5 + rnd() * 0.7)
 		local s = (size or 0.45) * (0.6 + rnd() * 0.8) * M.s
-		local shape, sz, turn = shapeOf(M, s, s * min(S.squat, 2.2))
+		local shape, sz, turn, gem = shapeOf(M, s, s * min(S.squat, 2.2), "fly")
 		local rot = CFrame.Angles(rnd() * 6, rnd() * 6, rnd() * 6)
 		local life = 0.45 + rnd() * 0.3
 		local grav = if S.fin == "rise" or S.fin == "lick" then 6 else -26
-		if not raw(M, shape, { Material = wear(M, sz.X, sz.Y, sz.Z), Color = pick(M, i), Size = sz }, t0, life, function(p, u)
+		if not raw(M, shape, { Material = wear(M, sz.X, sz.Y, sz.Z), Color = pick(M, i), Size = sz, Gem = gem }, t0, life, function(p, u)
 			local t = u * life
 			p.CFrame = CFrame.new(at + dir * sp * t + V(0, 0.5 * grav * t * t, 0)) * rot * CFrame.Angles(u * 7, u * 5, 0) * turn
 			p.Size = sz * max(0.1, 1 - u * 0.7)
@@ -356,7 +371,7 @@ end
 -- a piece flying from a to b (o: { w, h, t0, dur, arc? (height), side? (sideways bow), i?, done? })
 local function fly(M: any, a: Vector3, b: Vector3, o: any): boolean
 	local S = M.S
-	local shape, size, turn = shapeOf(M, o.w, o.h)
+	local shape, size, turn, gem = shapeOf(M, o.w, o.h, "fly")
 	local along = b - a
 	local dirn = if along.Magnitude > 1e-3 then along.Unit else V(0, 0, -1)
 	local sideV = dirn:Cross(UP)
@@ -366,7 +381,7 @@ local function fly(M: any, a: Vector3, b: Vector3, o: any): boolean
 	-- (a tall piece flies point first: its long axis laid along the path)
 	local lay = if flatPiece(M) or shape == BALL then CFrame.new() else CFrame.Angles(-pi / 2, 0, 0)
 	local landed = false
-	return raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, o.i or 1), Size = size }, o.t0 or 0, o.dur, function(p, u)
+	return raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, o.i or 1), Size = size, Gem = gem }, o.t0 or 0, o.dur, function(p, u)
 		local pos = a + along * u + UP * (arc * sin(u * pi)) + sideV * (side * sin(u * pi))
 		local ahead = a + along * min(1, u + 0.03) + UP * (arc * sin(min(1, u + 0.03) * pi)) + sideV * (side * sin(min(1, u + 0.03) * pi))
 		local look = if (ahead - pos).Magnitude > 1e-3 then CFrame.lookAt(pos, ahead) else CFrame.new(pos)
@@ -412,9 +427,9 @@ local function circle(M: any, centerOf: () -> Vector3, n: number, radius: number
 	local climb = (o and o.climb) or 0
 	n = countOf(M, n)
 	for i = 1, n do
-		local shape, size, turn = shapeOf(M, w, h)
+		local shape, size, turn, gem = shapeOf(M, w, h, "fly")
 		local ph = (i - 1) / n * pi * 2
-		if not raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size }, (o and o.t0) or 0, seconds, function(p, u)
+		if not raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size, Gem = gem }, (o and o.t0) or 0, seconds, function(p, u)
 			local t = u * seconds
 			local a = ph + t * speed
 			local c = centerOf()
@@ -620,8 +635,8 @@ B.wave = function(M)
 		local off = M.I.right * u * w - M.I.dir * math.abs(u) * w * 0.45
 		local pw = 0.7 * M.s
 		local h = pw * min(M.S.squat, 3) * (1.2 - math.abs(u) * 0.5)
-		local shape, size, turn = shapeOf(M, pw, h)
-		raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size }, 0, T + 0.25, function(p, k)
+		local shape, size, turn, gem = shapeOf(M, pw, h)
+		raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size, Gem = gem }, 0, T + 0.25, function(p, k)
 			local t = min(1, k * (T + 0.25) / T)
 			local g = min(1, k * 6)
 			local f = max(0, (k * (T + 0.25) - T) / 0.25)
@@ -706,8 +721,8 @@ local function ringOf(M: any, c: Vector3, R: number, n: number, tall: number, t0
 		local dirn = V(cos(a), 0, sin(a))
 		local w = 0.6 * M.s
 		local h = w * min(M.S.squat, 3) * tall
-		local shape, size, turn = shapeOf(M, w, h)
-		if not raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size }, t0, T, function(p, u)
+		local shape, size, turn, gem = shapeOf(M, w, h)
+		if not raw(M, shape, { Material = wear(M, size.X, size.Y, size.Z), Color = pick(M, i), Size = size, Gem = gem }, t0, T, function(p, u)
 			local r = 1 + (R - 1) * (1 - (1 - u) ^ 2.2)
 			local g = sin(min(1, u * 1.15) * pi) ^ 0.6
 			local y = max(0.05, size.Y * g)
@@ -794,14 +809,21 @@ B.rain = function(M)
 	local c = ground(M, if M.def.center == "self" then M.I.at else M.I.to)
 	local R = clamp(M.I.radius, 5, 26)
 	local secs = clamp(M.I.duration, 1.2, 3.2)
-	local n = countOf(M, 16 + M.tier * 2)
+	-- (what falls solid falls bigger and slower, stands where it struck, then breaks)
+	local solid = M.gem ~= nil and M.style ~= "mana"
+	local n = countOf(M, if solid then 9 + M.tier * 1.5 else 16 + M.tier * 2)
 	for i = 1, n do
 		local a = rnd() * pi * 2
 		local r = R * math.sqrt(rnd())
 		local at = c + V(cos(a) * r, 0, sin(a) * r)
 		local t0 = (i / n) * secs
-		local w = 0.45 * M.s
-		fly(M, at + V(3, 26, -2), at, { w = w, h = w * min(M.S.squat, 3.5), t0 = t0, dur = 0.3, i = i })
+		local w = (if solid then 0.85 + (i % 3) * 0.25 else 0.45) * M.s
+		local fall = if solid then 0.42 else 0.3
+		fly(M, at + V(3, 26, -2), at, { w = w, h = w * min(M.S.squat, 3.5), t0 = t0, dur = fall, i = i })
+		if solid then
+			stand(M, at - UP * 0.4, { w = w * 1.05, h = w * min(M.S.squat, 3.2), t0 = t0 + fall - 0.02, rise = 0.05, hold = 0.45, fade = 0.3, i = i, lean = 14 })
+			t0 += 0.12
+		end
 		if i % 3 == 0 then
 			chips(M, at + UP * 0.4, 2, 6 * M.s, t0 + 0.3)
 			MoveBeats.hit(M, at + UP * 0.8, { small = true, t0 = t0 + 0.3, noFloor = true, dir = UP })
@@ -1187,6 +1209,12 @@ function MoveForms.play(d: any, I: any, opts: any?): number
 		n = 0, lights = 0, reserve = MoveForms.RESERVE[tierName],
 		hands = I.caster() + V(0, 1.2, 0) + I.dir * 1.2,
 	}
+	local Gems = GEM[styleName]
+	if Gems and CombatFx.gems and CombatFx.gems() then
+		M.gem = Gems
+		M.S = table.clone(M.S)
+		M.S.mat, M.S.tr, M.S.refl = if styleName == "earth" then M.S.mat else M_.SmoothPlastic, Gems.tr, Gems.refl
+	end
 	local ok, err = pcall(B[name], M)
 	if not ok then
 		warn("[MoveForms] " .. tostring(d.ability) .. " (" .. name .. "): " .. tostring(err))

@@ -89,7 +89,7 @@ for _, mode in { "high", "low", "bare" } do
 			end
 		end
 		check(#bad == 0, "every family's heavy attack has its poses, and they land when the server lands it", table.concat(bad, "; "))
-		local want = { { "daggers", "rift_fangs", "crossSlash" }, { "rapier", "night_needle", "needleThrust" }, { "scepter", "dawnbloom", "bloomRings" }, { "codex", "seraph", "pageSweep" }, { "staff", "orbit", "starBolt" }, { "orb", "eclipse", "orbThrow" }, { "greatsword", "kiln", "floorSlam" }, { "sword", "sunder", "risingCut" }, { "shield", "bastion", "shieldBash" }, { "warhammer", "iron_vow", "groundStrike" }, { "gauntlets", "aegis", "jabPair" }, { "longbow", "redline", "redlineShot" }, { "shield", "aegis_wall", "shieldBash" } }
+		local want = { { "daggers", "rift_fangs", "crossSlash" }, { "rapier", "night_needle", "needleThrust" }, { "scepter", "dawnbloom", "bloomRings" }, { "mirror", "seraph_book", "pageSweep" }, { "staff", "orbit_staff", "starBolt" }, { "orb", "eclipse_orb", "orbThrow" }, { "greatsword", "kiln", "floorSlam" }, { "katana", "sunder", "risingCut" }, { "towershield", "bastion", "shieldBash" }, { "hammer", "iron_vow", "groundStrike" }, { "gauntlets", "aegis", "jabPair" }, { "longbow", "redline_bow", "redlineShot" }, { "shield", "aegis_wall", "shieldBash" } }
 		bad = {}
 		for _, w in want do
 			local id = feel.signatureOf(w[1], w[2])
