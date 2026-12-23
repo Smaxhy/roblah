@@ -2878,7 +2878,8 @@ function HunterLive.start(opts: any?)
 	})
 
 	local hidden: { ScreenGui } = {}
-	local savedLighting: any = nil
+	local WorldLight = require(script.Parent:WaitForChild("WorldLight") :: ModuleScript) :: any
+	WorldLight.start()
 	local playerList: boolean? = nil
 	-- the life's screens that stay up while you walk: the alerts (UI/Alerts lives in LifeSimToast,
 	-- and every toast in the city goes there: a Gate that won't let you in, not enough MP, what you
@@ -2997,34 +2998,8 @@ function HunterLive.start(opts: any?)
 					end
 				end
 			end
-			savedLighting = { Ambient=Lighting.Ambient,OutdoorAmbient=Lighting.OutdoorAmbient, ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
-            Lighting.ClockTime=16.15
-            Lighting.Ambient=Color3.fromRGB(66,72,93)
-            Lighting.OutdoorAmbient=Color3.fromRGB(128,142,163)
-            Lighting.Brightness=1.84
-            Lighting.FogStart=360 Lighting.FogEnd=1950
-            local atmosphere=Lighting:FindFirstChildOfClass("Atmosphere")
-            if not atmosphere then
-                atmosphere=Instance.new("Atmosphere")
-                atmosphere.Name="CityAir"
-                atmosphere.Color=Color3.fromRGB(202,224,251)
-                atmosphere.Decay=Color3.fromRGB(243,180,132)
-                atmosphere.Glare=.14 atmosphere.Haze=1.05 atmosphere.Offset=.12
-                atmosphere.Parent=Lighting
-                savedLighting.air=atmosphere
-            else savedLighting.density=atmosphere.Density end
-            atmosphere.Density=.246
-            if not Lighting:FindFirstChildOfClass("Sky") then
-                local sky=Instance.new("Sky")
-                sky.Name="CitySky" sky.SunAngularSize=9 sky.StarCount=1800
-                sky.Parent=Lighting savedLighting.sky=sky
-            end
-            if not Workspace.Terrain:FindFirstChildOfClass("Clouds") then
-                local clouds=Instance.new("Clouds")
-                clouds.Name="CityClouds" clouds.Cover=.32 clouds.Density=.42
-                clouds.Color=Color3.fromRGB(255,244,227)
-                clouds.Parent=Workspace.Terrain savedLighting.clouds=clouds
-            end
+			-- (the light of the world while you walk is client/WorldLight's, all of it)
+			WorldLight.begin()
 			local cam = Workspace.CurrentCamera
 			local ch = player.Character
 			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -3053,20 +3028,7 @@ function HunterLive.start(opts: any?)
 				end)
 			end
 			table.clear(keptOrder)
-			if savedLighting then
-				Lighting.Ambient=savedLighting.Ambient
-   Lighting.OutdoorAmbient=savedLighting.OutdoorAmbient
-   Lighting.ClockTime = savedLighting.ClockTime
-				Lighting.Brightness = savedLighting.Brightness
-				Lighting.FogEnd = savedLighting.FogEnd
-				Lighting.FogStart = savedLighting.FogStart
-				local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-				if atmo and savedLighting.density then
-					atmo.Density = savedLighting.density
-				end
-                for _,obj in {savedLighting.air,savedLighting.clouds,savedLighting.sky} do obj:Destroy() end
-                savedLighting=nil
-			end
+			WorldLight.finish()
 		end
 	end
 

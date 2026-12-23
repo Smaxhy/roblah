@@ -141,6 +141,134 @@ local function accent(S: any, pos: Vector3, el: string, color: Color3, R: number
 	end
 end
 
+-- WHAT EACH KIND OF WEAPON LEAVES WHERE IT LANDS. Told apart by outline alone: a line, a slant, a
+-- broken ring, petals, a point of light, a dark that closes, a plate. c = { S, F, pos, R (size), f
+-- (force), color, light, dir, rot, cutRot, life, low, floor }
+local SHAPE: { [string]: (any) -> () } = {}
+BlowFx.SHAPE = SHAPE
+local NO_SPARKS = { petals = true, pages = true, collapse = true, shards = true, splash = true, swirl = true, rings = true }
+local OWN_RING = { blunt = true, ripple = true, petals = true, collapse = true, hex = true, rings = true, splash = true, swirl = true }
+local FADE = { { 0, 1 }, { 0.55, 0.9 }, { 1, 0 } }
+local function ringOn(c: any, r0: number, r1: number, life: number, delay: number, color: Color3, alpha: number?)
+	c.S.plane("shockring", { at = c.pos, normal = c.dir or V(0, 1, 0), faceCamera = true, delay = delay, life = life, size = { { 0, r0 }, { 0.45, r1 * 0.85 }, { 1, r1 } }, alpha = { { 0, alpha or 0.95 }, { 0.4, (alpha or 0.95) * 0.75 }, { 1, 0 } }, color = color, bright = c.F.bright(1.6), rot = math.random() * 360 })
+end
+-- a thrust: a hair of light clean through it, and the small hole it opened
+SHAPE.pierce = function(c)
+	local d = c.dir or V(0, 0, -1)
+	local a = BlowFx.angle(d)
+	c.S.emit("smear", { at = c.pos + d * c.R * 1.1, life = c.life, size = { { 0, c.R * 0.42 }, { 0.2, c.R * 0.6 }, { 1, c.R * 0.08 } }, aspect = 12, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2.6), rot = a })
+	ringOn(c, c.R * 0.5, c.R * 2.3, 0.18, 0.015, c.light)
+	c.S.emit("star4", { at = c.pos, life = 0.09, size = { { 0, c.R * 0.6 }, { 1, c.R * 1.3 } }, aspect = 0.5, alpha = { { 0, 1 }, { 1, 0 } }, color = c.light, bright = c.F.bright(2), rot = a })
+	if c.f >= 1.4 then
+		c.S.plane("shockring", { at = c.pos + d * c.R * 1.4, normal = d, faceCamera = true, delay = 0.05, life = 0.18, size = { { 0, c.R * 0.3 }, { 1, c.R * 2.3 } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.4), rot = 0 })
+	end
+end
+-- a blade: one slanted cut, thin at both ends, and its shadow a hair behind
+SHAPE.cut = function(c)
+	local L = c.R * 5.4
+	if not c.low then
+		c.S.emit("cut", { at = c.pos, delay = 0.012, life = c.life * 1.25, size = { { 0, L * 0.15 }, { 0.3, L * 0.23 }, { 1, L * 0.12 } }, aspect = 4.4, alpha = { { 0, 0.8 }, { 0.5, 0.65 }, { 1, 0 } }, color = ink(c.color), rot = c.cutRot + 3 })
+	end
+	c.S.emit("cut", { at = c.pos, life = c.life, size = { { 0, L * 0.12 }, { 0.22, L * 0.18 }, { 1, L * 0.025 } }, aspect = 5.4, alpha = { { 0, 1 }, { 0.65, 1 }, { 1, 0 } }, color = c.light, color1 = c.color, bright = c.F.bright(2.6), rot = c.cutRot })
+	if c.f >= 1.6 then
+		c.S.emit("cut", { at = c.pos, delay = 0.03, life = c.life, size = { { 0, L * 0.07 }, { 0.3, L * 0.13 }, { 1, L * 0.02 } }, aspect = 7, alpha = FADE, color = c.color, bright = c.F.bright(2), rot = c.cutRot - 9 })
+	end
+end
+SHAPE.claw = function(c)
+	c.S.emit("claws", { at = c.pos, life = 0.18, size = { { 0, c.R * 2.6 }, { 0.3, c.R * 3.6 }, { 1, c.R * 3.8 } }, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2.4), rot = c.cutRot })
+end
+-- a hammer, a mace: the air cracks in a ring, chips and dust thrown back out of it
+SHAPE.blunt = function(c)
+	c.S.emit("fissure", { at = c.pos, delay = 0.01, life = c.life * 1.5, size = { { 0, c.R * 2 }, { 0.2, c.R * 3.6 }, { 1, c.R * 3.8 } }, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = c.light, color1 = c.color, bright = c.F.bright(1.9), rot = math.random() * 360 })
+	ringOn(c, c.R * 1.3, c.R * 4.3, 0.2 + c.f * 0.03, 0.02, c.light)
+	if not c.low then
+		c.S.burst("puff", c.pos, math.floor(2 + c.f * 1.6), { dir = c.dir and -c.dir + V(0, 0.4, 0) or V(0, 1, 0), spread = 0.95, speed = { 7, 13 }, drag = 5, size = { { 0, c.R * 0.35 }, { 0.3, c.R * 0.85 }, { 1, c.R * 1.1 } }, sizeRange = { 0.7, 1.15 }, lifeRange = { 0.26, 0.5 }, alpha = { { 0, 0.85 }, { 0.45, 0.55 }, { 1, 0 } }, color = Color3.fromRGB(140, 130, 122):Lerp(c.color, 0.14), rot = "random", spin = { -60, 60 }, dark = true })
+	end
+end
+-- a fist: short, fat, close: a knuckle's ring and four stubs of force round it
+SHAPE.fist = function(c)
+	ringOn(c, c.R * 1.2, c.R * 3.4, 0.18, 0, c.light)
+	for i = 0, 3 do
+		c.S.emit("smear", { at = c.pos, life = c.life * 0.8, size = { { 0, c.R * 0.4 }, { 0.3, c.R * 0.6 }, { 1, c.R * 0.14 } }, aspect = 6.4 - (i % 2) * 2.2, alpha = FADE, color = if i % 2 == 0 then c.light else c.color, bright = c.F.bright(2), rot = c.rot + 45 * i })
+	end
+end
+-- (Aegis) a hex plate stamped on it
+SHAPE.hex = function(c)
+	c.S.plane("hexplate", { at = c.pos, normal = c.dir or V(0, 1, 0), faceCamera = true, life = 0.2 + c.f * 0.03, size = { { 0, c.R * 0.7 }, { 0.35, c.R * 2.7 }, { 1, c.R * 3 } }, alpha = { { 0, 1 }, { 0.6, 0.85 }, { 1, 0 } }, color = c.light, bright = c.F.bright(2), rot = 30 })
+	c.S.plane("hexplate", { at = c.pos, normal = c.dir or V(0, 1, 0), faceCamera = true, delay = 0.04, life = 0.22, size = { { 0, c.R }, { 1, c.R * 4.2 } }, alpha = { { 0, 0.6 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.5) })
+end
+-- a shield's face: ripples running out flat, one behind another
+SHAPE.ripple = function(c)
+	for i = 0, 2 do
+		ringOn(c, c.R * 1.2, c.R * (3.2 + i * 1.1), 0.22, i * 0.035, if i == 0 then c.light else c.color, 0.95 - i * 0.22)
+	end
+end
+-- a healer's: petals opening off it, a thin ring, no spark in it
+SHAPE.petals = function(c)
+	local d = c.dir or V(0, 0, -1)
+	local x = d:Cross(V(0, 1, 0))
+	x = if x.Magnitude > 1e-3 then x.Unit else V(1, 0, 0)
+	local y = x:Cross(d)
+	local n = if c.low then 5 else 8
+	for i = 1, n do
+		local a = i / n * 2 * math.pi
+		local o = x * math.cos(a) + y * math.sin(a)
+		c.S.emit("leaf", { at = c.pos + o * c.R * 0.3, vel = o * c.R * 7, drag = 6, life = 0.42, size = { { 0, c.R * 0.5 }, { 0.3, c.R * 0.95 }, { 1, c.R * 0.6 } }, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(1.5), rot = BlowFx.angle(o), spin = 40 })
+	end
+	ringOn(c, c.R * 0.6, c.R * 3, 0.3, 0.03, c.color, 0.7)
+end
+-- a staff, a wand: one point of light, four arms, that turns as it goes
+SHAPE.star = function(c)
+	c.S.emit("star4", { at = c.pos, life = c.life * 1.35, size = { { 0, c.R * 0.8 }, { 0.22, c.R * 2.7 }, { 1, c.R * 0.3 } }, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2.2), rot = 0, spin = 120 })
+	c.S.burst("star4", c.pos, if c.low then 3 else 6, { dir = c.dir and -c.dir, spread = 1, speed = { 6, 12 }, drag = 4, size = { { 0, c.R * 0.5 }, { 1, c.R * 0.1 } }, lifeRange = { 0.2, 0.36 }, alpha = { { 0, 1 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.9), rot = "random" })
+end
+-- an orb: it does not burst, it closes: the ring runs inward to a black point, then a wink
+SHAPE.collapse = function(c)
+	c.S.emit("vortex", { at = c.pos, life = 0.26, size = { { 0, c.R * 3.4 }, { 1, c.R * 0.5 } }, alpha = { { 0, 0.4 }, { 0.3, 1 }, { 1, 0.7 } }, color = c.color, bright = c.F.bright(1.7), spin = 620 })
+	c.S.emit("ring", { at = c.pos, life = 0.24, size = { { 0, c.R * 4 }, { 1, c.R * 0.6 } }, alpha = { { 0, 0.3 }, { 0.5, 1 }, { 1, 1 } }, color = c.light, bright = c.F.bright(1.8) })
+	c.S.emit("dot", { at = c.pos, life = 0.28, size = { { 0, c.R * 0.4 }, { 0.4, c.R * 1.5 }, { 1, 0.05 } }, alpha = { { 0, 1 }, { 1, 1 } }, color = Color3.fromRGB(10, 5, 18) })
+	c.S.emit("star4", { at = c.pos, delay = 0.25, life = 0.12, size = { { 0, c.R * 0.6 }, { 0.3, c.R * 1.8 }, { 1, 0.1 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = c.light, bright = c.F.bright(2) })
+end
+-- a book: a ring of signs that turns once and lets go of its motes
+SHAPE.pages = function(c)
+	c.S.emit("glyph_ring", { at = c.pos, life = 0.34, size = { { 0, c.R * 1.1 }, { 0.25, c.R * 3 }, { 1, c.R * 3.3 } }, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(1.7), spin = 260 })
+	c.S.burst("dot", c.pos, if c.low then 5 else 12, { dir = V(0, 1, 0), spread = 0.8, speed = { 3, 8 }, drag = 2, accel = V(0, 3, 0), size = { { 0, c.R * 0.2 }, { 1, 0.04 } }, lifeRange = { 0.35, 0.7 }, alpha = { { 0, 1 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.9) })
+end
+-- a bell, a harp, a cry: rings one inside another, each thinner
+SHAPE.rings = function(c)
+	for i = 0, 2 do
+		c.S.emit("shockring", { at = c.pos, delay = i * 0.055, life = 0.26, size = { { 0, c.R * 0.7 }, { 1, c.R * (2.6 + i * 0.7) } }, alpha = { { 0, 0.95 - i * 0.25 }, { 1, 0 } }, color = if i == 0 then c.light else c.color, bright = c.F.bright(1.6), rot = i * 120 })
+	end
+end
+SHAPE.swirl = function(c)
+	for i = 0, 1 do
+		c.S.emit("swirl", { at = c.pos, delay = i * 0.04, life = 0.28, size = { { 0, c.R }, { 1, c.R * (3 + i) } }, alpha = { { 0, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then c.light else c.color, bright = c.F.bright(1.5), rot = i * 150, spin = 560 })
+	end
+end
+-- the elements' own, for skills (client/MoveBeats)
+SHAPE.flame = function(c)
+	c.S.emit("burst", { at = c.pos, life = c.life, size = { { 0, c.R * 1.5 }, { 0.3, c.R * 2.9 }, { 1, c.R * 3.1 } }, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2), rot = math.random() * 360 })
+end
+SHAPE.spark = function(c)
+	c.S.emit("arc", { at = c.pos, life = 0.09, size = c.R * 3, alpha = { { 0, 1 }, { 1, 0.3 } }, color = c.light, bright = c.F.bright(2.2), rot = math.random() * 360 })
+	c.S.emit("arc", { at = c.pos, delay = 0.07, life = 0.09, size = c.R * 3.8, alpha = { { 0, 1 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.9), rot = math.random() * 360 })
+end
+SHAPE.shards = function(c)
+	local n = if c.low then 5 else 9
+	for i = 1, n do
+		local a = c.rot + i / n * 360
+		c.S.emit("shard", { at = c.pos, life = c.life * 1.3, size = { { 0, c.R * 0.8 }, { 0.25, c.R * (1.5 + (i % 3) * 0.5) }, { 1, c.R * 0.6 } }, aspect = 0.3, alpha = FADE, color = if i % 2 == 0 then c.light else c.color, bright = c.F.bright(1.5), rot = a })
+	end
+end
+SHAPE.splash = function(c)
+	c.S.emit("bubble", { at = c.pos, life = 0.22, size = { { 0, c.R }, { 1, c.R * 3.2 } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = c.light, bright = c.F.bright(1.4) })
+	c.S.burst("drip", c.pos, if c.low then 4 else 8, { dir = V(0, 1, 0), spread = 0.9, speed = { 8, 16 }, drag = 1, accel = V(0, -44, 0), align = true, aspect = 0.6, size = { { 0, c.R * 0.4 }, { 1, c.R * 0.16 } }, lifeRange = { 0.25, 0.45 }, alpha = { { 0, 1 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.4) })
+end
+SHAPE.ray = function(c)
+	c.S.emit("star4", { at = c.pos, life = c.life * 1.4, size = { { 0, c.R }, { 0.2, c.R * 3.6 }, { 1, c.R * 0.3 } }, aspect = 0.34, alpha = FADE, color = c.light, bright = c.F.bright(2.2) })
+end
+SHAPE.bolt = SHAPE.star
+
 function BlowFx.struck(pos: Vector3, o: any?): boolean
 	o = o or {}
 	local F = C()
@@ -181,32 +309,32 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 		return true
 	end
 
-	-- 1. the white frames
-	local flat = if kind == "pierce" then 0.62 elseif kind == "cut" then 0.74 else 1
-	S.emit("hitstar", { at = pos, life = 0.065 + f * 0.008, size = { { 0, R * 1.7 }, { 1, R * 2.5 } }, aspect = 1 / flat, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.1), bright = F.bright(2.4), rot = rot })
-	-- 2. the colour over its dark
-	local life = 0.12 + f * 0.03
-	if not q.low then
-		S.emit("hitstar", { at = pos, delay = 0.012, life = life * 1.12, size = { { 0, R * 2.5 }, { 0.35, R * 3.7 }, { 1, R * 3.9 } }, aspect = 1 / flat, alpha = { { 0, 0.75 }, { 0.55, 0.6 }, { 1, 0 } }, color = ink(color), rot = rot + 4 })
-	end
-	S.emit("hitstar", { at = pos, delay = 0.016, life = life, size = { { 0, R * 2.2 }, { 0.35, R * 3.2 }, { 1, R * 3.0 } }, aspect = 1 / flat, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = hot:Lerp(color, 0.55), color1 = color, bright = F.bright(2.3), rot = rot + 4 })
-	-- 3. what struck it
-	if kind == "cut" or crit then
-		local L = R * (if crit then 6.4 else 5)
-		S.emit("cut", { at = pos, life = 0.13 + f * 0.03, size = { { 0, L * 0.13 }, { 0.25, L * 0.2 }, { 1, L * 0.045 } }, aspect = 4.6, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.2), bright = F.bright(3), rot = cutRot })
-		if crit then
-			S.emit("cut", { at = pos, delay = 0.035, life = 0.17, size = { { 0, L * 0.11 }, { 0.25, L * 0.18 }, { 1, L * 0.04 } }, aspect = 4.6, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = GOLD, bright = F.bright(3), rot = cutRot + 68 })
+	-- 1. contact: white for two frames, small, right where it touched
+	S.emit("dot", { at = pos, life = 0.045 + f * 0.006, size = { { 0, R * 1.15 }, { 1, R * 0.7 } }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.08), bright = F.bright(2) })
+	-- 2. what struck it: a shape of its own for each kind of weapon, in its colour
+	local life = 0.13 + f * 0.03
+	local shape = SHAPE[o.shape or kind] or SHAPE.blunt
+	shape({ S = S, F = F, pos = pos, R = R, f = f, color = color, light = WHITE:Lerp(color, 0.5), dir = dir, rot = rot, cutRot = cutRot, life = life, low = q.low, floor = floorY })
+	-- 3. a crit, and only a crit: the gold star over its own dark, a second line across
+	if crit then
+		local L = R * 6
+		if not q.low then
+			S.emit("hitstar", { at = pos, delay = 0.012, life = life * 1.2, size = { { 0, R * 2.4 }, { 0.35, R * 3.5 }, { 1, R * 3.7 } }, alpha = { { 0, 0.75 }, { 0.55, 0.6 }, { 1, 0 } }, color = ink(color), rot = rot + 4 })
 		end
-	elseif kind == "claw" then
-		S.emit("claws", { at = pos, life = 0.18, size = { { 0, R * 2.6 }, { 0.3, R * 3.6 }, { 1, R * 3.8 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = hot:Lerp(color, 0.5), bright = F.bright(2.6), rot = cutRot })
-	elseif kind == "pierce" and dir then
-		S.emit("smear", { at = pos + dir * R * 0.9, life = 0.11, size = { { 0, R * 1.1 }, { 1, R * 0.5 } }, aspect = 3.6, alpha = { { 0, 1 }, { 1, 0 } }, color = hot, bright = F.bright(2.6), rot = BlowFx.angle(dir) })
+		S.emit("hitstar", { at = pos, delay = 0.016, life = life * 1.05, size = { { 0, R * 2 }, { 0.35, R * 3 }, { 1, R * 2.8 } }, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(GOLD, 0.6), color1 = GOLD, bright = F.bright(2.3), rot = rot + 4 })
+		for c = 0, 1 do
+			S.emit("cut", { at = pos, delay = c * 0.035, life = 0.17, size = { { 0, L * 0.12 }, { 0.25, L * 0.18 }, { 1, L * 0.04 } }, aspect = 4.6, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = if c == 0 then WHITE:Lerp(GOLD, 0.35) else GOLD, bright = F.bright(3), rot = cutRot + c * 68 })
+		end
 	end
 	if crit and not q.low then
 		S.emit("speedlines", { at = pos, delay = 0.01, life = 0.15, size = { { 0, R * 5.6 }, { 1, R * 3.8 } }, alpha = { { 0, 0.95 }, { 0.6, 0.7 }, { 1, 0 } }, color = GOLD:Lerp(WHITE, 0.3), bright = F.bright(1.8), rot = math.random() * 360 })
 	end
 	-- 4. sparks, the way it went
+	if NO_SPARKS[o.shape or kind] then
+		-- (petals, pages and a dark that closes throw no sparks)
+	else
 	F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * k * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })
+	end
 	if el ~= "physical" and el ~= "none" then
 		F.later(0.03, function()
 			accent(S, pos, el, color, R, dir, if q.low then 1 else math.floor(1.4 + f * 0.9))
@@ -214,7 +342,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	end
 	-- 5. a heavy one: the ring across the blow, its smoke, the floor under it
 	-- (a cut opens a line, not a ring: only the heaviest push the air as well)
-	if crit or f >= (if kind == "cut" or kind == "claw" then 2.1 else 1.2) then
+	if (crit or f >= (if kind == "cut" or kind == "claw" or kind == "pierce" then 2.1 else 1.5)) and not OWN_RING[o.shape or kind] then
 		S.plane("shockring", { at = pos, normal = dir or V(0, 1, 0), faceCamera = true, delay = 0.045, life = 0.2 + f * 0.03, size = { { 0, R * 1.6 }, { 0.4, R * 3.9 }, { 1, R * 4.8 } }, alpha = { { 0, 0.95 }, { 0.35, 0.75 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.5), bright = F.bright(1.7), rot = math.random() * 360 })
 	end
 	if f >= 1.2 then

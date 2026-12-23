@@ -100,25 +100,14 @@ local SIG_KIND = {
 	thrown = "fanThrow", staff = "starBolt", wand = "starBolt", focus = "orbThrow", healstaff = "bloomRings", healwand = "bloomRings", healfocus = "bloomRings",
 }
 local SIG_FAMILY = { rapier = "needleThrust", tome = "pageSweep", codex = "pageSweep", tablet = "pageSweep", mirror = "pageSweep", warfan = "gustFan", featherfan = "gustFan", blowgun = "redlineShot", kusarigama = "lashCrack", spikeshield = "jabPair" }
--- the Raid Kit's own weapons, by a piece of their id or name (whatever family they are filed in)
+-- the Raid Kit's own weapons (Hunter/WeaponsMore) and the strong attack each one has, whatever its family
 WeaponFeel.KIT = {
-	{ "rift", "fang", "crossSlash" }, { "night", "needle", "needleThrust" }, { "dawnbloom", "", "bloomRings" }, { "seraph", "", "pageSweep" },
-	{ "orbit", "", "starBolt" }, { "eclipse", "", "orbThrow" }, { "kiln", "", "floorSlam" }, { "sunder", "", "risingCut" }, { "bastion", "", "shieldBash" },
-	{ "iron", "vow", "groundStrike" }, { "aegis", "", "jabPair" }, { "redline", "", "redlineShot" },
+	rift_fangs = "crossSlash", night_needle = "needleThrust", dawnbloom = "bloomRings", seraph_book = "pageSweep", orbit_staff = "starBolt", eclipse_orb = "orbThrow",
+	kiln = "floorSlam", sunder = "risingCut", bastion = "shieldBash", iron_vow = "groundStrike", aegis = "jabPair", redline_bow = "redlineShot",
 }
--- the kit weapons whose move doesn't fit another way of holding (a shield named Aegis still bashes)
-local NEEDS = { jabPair = { fists = true }, shieldBash = { shield = true }, redlineShot = { bow = true, crossbow = true }, crossSlash = { knives = true, pair = true }, orbThrow = { focus = true }, pageSweep = { focus = true, healfocus = true } }
--- one of the kit's own (it keeps its own colours when it has no element)
+-- one of the kit's own (it keeps its own colours)
 function WeaponFeel.isKit(weaponId: string?): boolean
-	if type(weaponId) == "string" and weaponId ~= "" then
-		local id = string.lower(weaponId)
-		for _, k in WeaponFeel.KIT do
-			if string.find(id, k[1], 1, true) and string.find(id, k[2], 1, true) then
-				return true
-			end
-		end
-	end
-	return false
+	return type(weaponId) == "string" and WeaponFeel.KIT[weaponId] ~= nil
 end
 -- how long a shot of it is in the air over `studs` (the server has already landed it: quick)
 function WeaponFeel.flight(sig: string?, arrow: boolean?, studs: number): number
@@ -135,13 +124,9 @@ function WeaponFeel.flight(sig: string?, arrow: boolean?, studs: number): number
 end
 function WeaponFeel.signatureOf(family: string?, weaponId: string?): (string, any)
 	local kind = WeaponGrips.of(family).kind
-	if type(weaponId) == "string" and weaponId ~= "" then
-		local id = string.lower(weaponId)
-		for _, k in WeaponFeel.KIT do
-			if string.find(id, k[1], 1, true) and string.find(id, k[2], 1, true) and (NEEDS[k[3]] == nil or NEEDS[k[3]][kind]) then
-				return k[3], WeaponFeel.SIGNATURES[k[3]]
-			end
-		end
+	local own = weaponId and WeaponFeel.KIT[weaponId]
+	if own then
+		return own, WeaponFeel.SIGNATURES[own]
 	end
 	local id = (family and SIG_FAMILY[family]) or SIG_KIND[kind] or "risingCut"
 	return id, WeaponFeel.SIGNATURES[id]

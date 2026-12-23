@@ -6,7 +6,7 @@
 	     rooms, more rooms with something in them and no quiet room below S; the way in and the HUD
 	     say HIGH-DANGER; a Normal life's Gate is exactly as it was
 	  2. a Double Dungeon planned and built: the quiet hall, the black door, the long stair down,
-	     the Hollow (its own palette), the room of three rules (the board, three lamps, a bell,
+	     the Hollow (its own palette), the room of three rules (the board, four lamps, a bell,
 	     four watchers), within the part budget; the rules short and original
 	  3. walked by two: nothing in the quiet hall, no way out, the black door pushed, the way back
 	     closing behind them (cine doorCloses; a straggler brought through), the rules read out and
@@ -14,6 +14,8 @@
 	     out), the lamps lit in order to open the way, the Hollow's halls and boss, the Hollow Cache
 	     opened by each for themselves, each life's own line on its record
 	  4. the party falls in the rules room: no way out till then, and the watchers go with it
+	  5. the Double Dungeons that open on the Blackpine instead: three S-rank packs in the forest,
+	     then the black door
 		lune run tests/walked_check
 	Exit code 1 on any failure.
 ]]
@@ -71,11 +73,20 @@ Loader.globals = {
 	CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+	-- (the server's own clock: a boss's entrance is timed by it)
+	workspace = { GetServerTimeNow = function()
+		return T.now
+	end },
 	game = { GetService = function(_, name)
 		if name == "ReplicatedStorage" then
 			return replicated
 		elseif name == "Workspace" then
 			return workspace
+		elseif name == "HttpService" then
+			return { GenerateGUID = function()
+				T.guid = (T.guid or 0) + 1
+				return "guid-" .. T.guid
+			end }
 		end
 		return {}
 	end },
@@ -659,7 +670,7 @@ do
 			end
 			-- the rules room's set
 			local R = r2.rules
-			if not R or not R.board or #R.lamps ~= 3 or not R.bell or #R.watchers ~= 4 then
+			if not R or not R.board or #R.lamps ~= 4 or #(R.order or {}) ~= 4 or not R.bell or #R.watchers ~= 4 then
 				okBuilt = false
 			else
 				local gui = R.board:FindFirstChild("Rules")
@@ -674,7 +685,10 @@ do
 				end
 				-- (never standing in the order they're lit in)
 				local ord = R.order or DOUBLE.lamps
-				local inOrder = R.lamps[1].id == ord[1] and R.lamps[2].id == ord[2] and R.lamps[3].id == ord[3]
+				local inOrder = true
+				for k = 1, 4 do
+					inOrder = inOrder and R.lamps[k].id == ord[k]
+				end
 				if inOrder then
 					okBuilt = false
 				end
@@ -704,24 +718,47 @@ do
 			end
 		end
 	end
-	check(okBuilt, "built: the quiet hall up top with the black door, a long stair down (40 studs or more), the rules room with its board (three rules), three lamps (never in order), a bell and four watchers' plinths")
+	check(okBuilt, "built: the quiet hall up top with the black door, a long stair down (40 studs or more), the rules room with its board (three rules), four lamps (never in order), a bell and four watchers' plinths")
 	check(okLook, "the Hollow has its own palette (black stone, cold light, silver), the quiet hall the place's own")
 	check(#over == 0, string.format("within the part budget (the most: E %d, C %d, S %d parts)", partsBy[1] or 0, partsBy[3] or 0, partsBy[6] or 0), table.concat(over, "; "))
+end
+
+-- (a Double Dungeon opens on the quiet hall or on the Blackpine, by its Gate's own roll: Gates are
+-- walked until one opens the way a section needs; the ones that don't, their Hunter falls in)
+local function doubleGate(base: number, rank: number, grove: boolean): any
+	for k = 0, 15 do
+		local life = raidLife(base + k * 7, rank, "hw_double_")
+		local p0, n0 = #prompts, #W.sent
+		local inst, player = goIn(life, rank)
+		if inst and (inst.rooms[1].layout.grove == true) == grove then
+			return { inst = inst, player = player, life = life, p0 = p0, n0 = n0 }
+		elseif inst then
+			player.Character.Humanoid.Health = 0
+			D.onDown(player)
+			for _ = 1, 40 do
+				if inst.done then
+					break
+				end
+				step(4)
+			end
+			T.now += 60
+			step(4)
+		end
+	end
+	return nil
 end
 
 -- ── 3. A DOUBLE DUNGEON, WALKED BY TWO ───────────────────────────────────────────
 print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, the way on, the reward")
 ;(function()
-	local hostLife = raidLife(9500, 3, "hw_double_")
-	local p0 = #prompts
-	local n0 = #W.sent
-	local inst, host = goIn(hostLife, 3)
+	local G = doubleGate(9500, 3, false)
+	local inst, host, hostLife, p0, n0 = G and G.inst, G and G.player, G and G.life, G and G.p0, G and G.n0
 	check(inst ~= nil and inst.kind == "double" and inst.layoutKind == "double", "a Double Dungeon's card walked in: a Double Dungeon, laid out as one", inst and inst.layoutKind)
 	if not inst then
 		return
 	end
 	-- a second Hunter comes in with the host
-	local friendLife = hunter(9501, 3)
+	local friendLife = hunter(9499, 3)
 	friendLife.battleWith = tostring(hostLife.id)
 	local inst2, friend = goIn(friendLife, 3)
 	check(inst2 == inst, "a second Hunter walks in with the host")
@@ -870,7 +907,7 @@ print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, th
 	for k, id in ORDER do
 		D.double.light(inst, r2, id, if k == 2 then friend else host)
 	end
-	check(r2.solved and st.lit == 3 and #st.watchers == 0, "the lamps lit in order (by either Hunter): solved, and the watchers crumble")
+	check(r2.solved and st.lit == #ORDER and #ORDER == 4 and #st.watchers == 0, "the lamps lit in order (by either Hunter): solved, and the watchers crumble")
 	step(4)
 	check(r2.state == "cleared" and r2.door == nil, "the way on opens")
 	-- the Hollow's halls and its boss
@@ -927,9 +964,8 @@ end)()
 -- ── 4. a Double Dungeon lost in the rules room: nothing left behind ───────────────
 print("4. a Double Dungeon where the party falls: no way out till then, nothing left behind")
 ;(function()
-	local life = raidLife(9600, 2, "hw_double_")
-	local p0 = #prompts
-	local inst, player = goIn(life, 2)
+	local G = doubleGate(9650, 2, false)
+	local inst, player, p0 = G and G.inst, G and G.player, G and G.p0
 	if not inst then
 		check(false, "a Double Dungeon to walk")
 		return
@@ -963,6 +999,54 @@ print("4. a Double Dungeon where the party falls: no way out till then, nothing 
 		end
 	end
 	check(left == 0, "the watchers go with the Gate")
+end)()
+
+-- ── 5. Blackpine: the other first floor of a Double Dungeon ───────────────────────
+print("5. Blackpine: a Double Dungeon that starts in the forest, S-rank whatever the card says")
+;(function()
+	local G = doubleGate(9800, 2, true)
+	local inst, player = G and G.inst, G and G.player
+	check(inst ~= nil, "some Double Dungeons open on the Blackpine")
+	if not inst then
+		return
+	end
+	local p0 = #prompts
+	step(14)
+	local r1 = inst.rooms[1]
+	local low, seen, waves = {}, 0, {}
+	local function look()
+		for _, m in alive(r1) do
+			seen += 1
+			waves[m.wave or 0] = true
+			if (tonumber(m.model:GetAttribute("Rank")) or m.rank or 0) < 6 then
+				table.insert(low, tostring(m.kind or m.model.Name) .. " " .. tostring(m.model:GetAttribute("Rank")))
+			end
+		end
+	end
+	look()
+	check(#(r1.waves or {}) == 3 and seen >= 4, string.format("three packs, the first of %d", seen))
+	check(not D.double.push(inst, r1, player), "the black door can't be pushed while they hunt you")
+	for _ = 1, 60 do
+		if r1.huntDone then
+			break
+		end
+		player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
+		for _, m in alive(r1) do
+			m.hum.Health = 0
+		end
+		T.now += 1
+		step(2)
+		look()
+	end
+	check(r1.huntDone and waves[1] and waves[2] and waves[3], "all three come, one after another, and end")
+	check(#low == 0, "every one of them is S-rank", low[1])
+	local push = promptNamed("Push the black door", p0)
+	check(push ~= nil and push.fire ~= nil, "then the black door has its prompt")
+	if push then
+		push.fire(player)
+		step(4)
+		check(r1.pushed, "and opens")
+	end
 end)()
 
 print(if failures == 0 then "\nall walked-Gate checks passed" else string.format("\n%d FAILED", failures))

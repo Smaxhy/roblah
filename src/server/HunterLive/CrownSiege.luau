@@ -28,10 +28,12 @@ return function(L,inv,IV,Kit,scaleTo)
         local rows={}
         for _,f in targets(ev) do
             local g=f.general
+            -- (a fallen general's body is gone a moment later: its row stays, without its health)
+            if g and Kit.gone(g.model) then g=nil end
             table.insert(rows,{label=f.label,at=Kit.v3t(f.pos),state=f.state,wave=f.wave,
                 delay=math.max(0,math.ceil((f.arrival or ev.warnUntil)-now)),key=f.def.key,
                 hp=math.ceil(math.max(0,f.hp)),people=f.people,count=#E.near(f.pos,125),
-                siegeTime=f.channel and math.max(0,math.ceil(f.channel-now)),goal=f.goal and math.floor(100*f.goal/g.hum.MaxHealth),
+                siegeTime=f.channel and math.max(0,math.ceil(f.channel-now)),goal=f.goal and g and math.floor(100*f.goal/g.hum.MaxHealth),
                 boss=g and f.def.name,percent=g and math.ceil(g.hum.Health/g.hum.MaxHealth*100)})
         end
         return {id=ev.id,rows=rows,phase=ev.phase,time=math.max(0,math.ceil(ev.endsAt-now))}

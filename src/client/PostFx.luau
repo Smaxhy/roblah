@@ -202,6 +202,7 @@ local function neutral()
 	pcall(function()
 		if st.exposureWrote ~= 0 then
 			Lighting.ExposureCompensation -= st.exposureWrote
+			Lighting:SetAttribute("PunchExposure", 0)
 		end
 	end)
 	st.exposureWrote = 0
@@ -376,7 +377,8 @@ function PostFx.step(dt: number)
 	pcall(function()
 		-- (what's ours is added on the place's own exposure, inside the guard's ceiling: a clamp
 		-- never eats the place's own, and taking ours off never leaves it lower than it was)
-		local base = Lighting.ExposureCompensation - st.exposureWrote
+		-- (while you walk, client/WorldLight says what the place's own is)
+		local base = guard("PlaceExposure") or Lighting.ExposureCompensation - st.exposureWrote
 		local gExp = guard("GuardExposureMax")
 		local add = st.exposure
 		if gExp then
@@ -385,6 +387,11 @@ function PostFx.step(dt: number)
 		if math.abs(add - st.exposureWrote) > 1e-3 then
 			Lighting.ExposureCompensation = base + add
 			st.exposureWrote = add
+			Lighting:SetAttribute("PunchExposure", add)
+		elseif add < 1e-3 and st.exposureWrote ~= 0 then
+			Lighting.ExposureCompensation = base
+			st.exposureWrote = 0
+			Lighting:SetAttribute("PunchExposure", 0)
 		end
 	end)
 	-- the focus
