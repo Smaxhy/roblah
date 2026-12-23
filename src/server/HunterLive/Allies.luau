@@ -64,10 +64,11 @@ Allies.CLASS = {
 	assassin = { hp = 1.0, takes = 0.5, dmg = 1.6, cd = 0.62, reach = 7, skillCd = 6, crit = 0.25 },
 	ranger = { hp = 1.0, takes = 0.5, dmg = 1.45, cd = 0.95, reach = 55, ranged = true, skillCd = 8, crit = 0.15 },
 	mage = { hp = 0.95, takes = 0.5, dmg = 1.6, cd = 1.3, reach = 46, ranged = true, skillCd = 7, crit = 0.1 },
-	healer = { hp = 1.1, takes = 0.45, dmg = 0.7, cd = 1.2, reach = 38, ranged = true, skillCd = 2.4, crit = 0.05 },
+	healer = { hp = 1.1, takes = 0.45, dmg = 0.7, cd = 1.2, reach = 38, ranged = true, skillCd = 4, crit = 0.05 },
 }
 -- a heal: a share of the friend's maximum Health, by the healer's rank
-Allies.HEAL = { 0.12, 0.13, 0.14, 0.15, 0.17, 0.2 }
+-- (it keeps a careful Hunter going and doesn't stand in for care: docs/BALANCE.md)
+Allies.HEAL = { 0.06, 0.06, 0.065, 0.07, 0.075, 0.08 }
 Allies.ULT_EVERY = 24 -- seconds between an ally's ultimates
 Allies.KNOCK_FOR = 30 -- a knocked-down party member dies if nobody helps it up in this time
 Allies.REVIVE_TIME = { healer = 1.8, other = 3.2 }

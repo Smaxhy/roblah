@@ -75,7 +75,8 @@ local WeaponGrips = Loader.require(shared.Hunter.WeaponGrips)
 local PlayerAnim = Loader.require(client.PlayerAnim)
 PlayerAnim.useGrips(WeaponGrips)
 
--- the first weapon of each family
+-- the first weapon of each family (with -- all, every weapon's grip and carry: sections 2-5 on each)
+local everyOne = table.find(process.args, "all") ~= nil
 local firstOf = {}
 for _, w in Weapons.list do
 	if not firstOf[w.family] and not w.unique then
@@ -84,6 +85,15 @@ for _, w in Weapons.list do
 end
 for _, w in Weapons.list do
 	firstOf[w.family] = firstOf[w.family] or w
+end
+
+local TRY = {}
+if everyOne then
+	TRY = Weapons.list
+else
+	for _, fam in Weapons.FAMILY_ORDER do
+		table.insert(TRY, firstOf[fam])
+	end
 end
 
 -- ── 1. every family has a grip entry ──
@@ -253,8 +263,8 @@ end
 do
 	local noWrist, oneArm, through, inward = {}, {}, {}, {}
 	local twoHanded = 0
-	for _, fam in Weapons.FAMILY_ORDER do
-		local w = firstOf[fam]
+	for _, w in TRY do
+		local fam = w.family
 		local g = WeaponGrips.of(fam)
 		local rig = build(w.id)
 		local wrists = wristsOf(rig)
@@ -289,7 +299,7 @@ do
 					local along = math.clamp((endAt - o):Dot(dir), -tail - 0.3, tip)
 					local gap = (endAt - (o + dir * along)).Magnitude
 					if gap > 0.75 then
-						table.insert(oneArm, string.format("%s %s (%.2f off)", fam, label, gap))
+						table.insert(oneArm, string.format("%s %s (%.2f off)", w.id, label, gap))
 					end
 				end
 			end
@@ -307,7 +317,7 @@ do
 					for _, name in BODY do
 						local part = rig:FindFirstChild(name)
 						if part and inside(part, q, 0.08) then
-							table.insert(through, string.format("%s %s %s: %s", fam, label, wr.Name, name))
+							table.insert(through, string.format("%s %s %s: %s", w.id, label, wr.Name, name))
 							break
 						end
 					end
@@ -318,7 +328,7 @@ do
 				if grip and tip and torso then
 					local chest = torso.CFrame.Position
 					if (tip - chest).Magnitude < (grip - chest).Magnitude - 0.05 then
-						table.insert(inward, string.format("%s %s %s (tip %.2f, grip %.2f from the chest)", fam, label, wr.Name, (tip - chest).Magnitude, (grip - chest).Magnitude))
+						table.insert(inward, string.format("%s %s %s (tip %.2f, grip %.2f from the chest)", w.id, label, wr.Name, (tip - chest).Magnitude, (grip - chest).Magnitude))
 					end
 				end
 			end
@@ -333,7 +343,7 @@ do
 		end
 	end
 	check(#noWrist == 0, "every held weapon gets a wrist at the end of each arm that holds it (R6 has no hands)", first(noWrist))
-	check(#oneArm == 0 and twoHanded >= 10, string.format("two-handed families (%d) use both arms: the left hand is on the weapon in the stance and every blow", twoHanded), first(oneArm))
+	check(#oneArm == 0 and (twoHanded >= 10), string.format("two-handed families (%d) use both arms: the left hand is on the weapon in the stance and every blow", twoHanded), first(oneArm))
 	check(#through == 0, "no weapon goes through the torso, the head or the legs in its stance or any M1 blow", first(through))
 	check(#inward == 0, "the tip points away from the body (further from the chest than the grip) in the stance and every blow", first(inward))
 end
@@ -341,12 +351,13 @@ end
 -- ── 5. put away: on the back or the hip, off the body, not floating; drawn: back in hand ──
 do
 	local noSlot, clip, floating, notBack = {}, {}, {}, {}
-	for _, fam in Weapons.FAMILY_ORDER do
+	for _, w in TRY do
+		local fam = w.family
 		local g = WeaponGrips.of(fam)
 		if g.carry == "worn" then
 			continue
 		end
-		local rig = build(firstOf[fam].id)
+		local rig = build(w.id)
 		local wrists = wristsOf(rig)
 		local held = {}
 		for _, wr in wrists do
@@ -366,7 +377,10 @@ do
 			-- (through the body: any corner of any of its pieces inside the torso, the head or a leg)
 			for _, piece in rig:GetChildren() do
 				local wc = piece:IsA("BasePart") and piece:FindFirstChildOfClass("WeldConstraint")
-				if wc and on(wc.Part0, wr) and piece.Transparency < 1 then
+				-- (a ring or motes that turn round it aren't laid on the body)
+				local fl = wc and wc.Part0 and wc.Part0:FindFirstChildOfClass("Motor6D")
+				local about = fl and (string.find(fl.Name, "Ring") or string.find(fl.Name, "Shards") or string.find(fl.Name, "Halo"))
+				if wc and on(wc.Part0, wr) and not about and piece.Transparency < 1 then
 					local h = piece.Size / 2
 					for _, sx in { -1, 1 } do
 						for _, sy in { -1, 1 } do
@@ -375,7 +389,7 @@ do
 								for _, name in BODY do
 									local part = rig:FindFirstChild(name)
 									if part and inside(part, q, 0.06) then
-										table.insert(clip, string.format("%s %s %s: %s", fam, wr.Name, piece.Name, name))
+										table.insert(clip, string.format("%s %s %s: %s", w.id, wr.Name, piece.Name, name))
 									end
 								end
 							end
@@ -413,7 +427,7 @@ do
 				end
 			end
 			if near > 0.4 then
-				table.insert(floating, string.format("%s %s (%.2f off)", fam, wr.Name, near))
+				table.insert(floating, string.format("%s %s (%.2f off)", w.id, wr.Name, near))
 			end
 		end
 		WeaponModels.sheathe(rig, false)

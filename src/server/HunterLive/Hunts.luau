@@ -343,6 +343,13 @@ function Hunts.install(L: any): any
 			E.finish(ev, "over", "The Big Hunt was called off.")
 			return
 		end
+		Kit.fit(L, m, { rank = h.rank, near = signedList(h), part = cfg.bossPart, extra = function()
+			local squads = 0
+			for _, sq in h.squads do
+				squads += if #sq.members > 0 then 0.5 else 0
+			end
+			return squads
+		end })
 		h.boss, h.bossMax = m, m.hum.MaxHealth
 		h.stage = "boss"
 		ev.at = at
@@ -495,7 +502,7 @@ function Hunts.install(L: any): any
 			end
 			v.progress = { have = done, need = #h.gates, label = "Gates cleared" }
 			if h.boss and h.boss.hum and h.stage == "boss" then
-				v.boss = { name = h.bossName, hp = math.max(0, math.floor(h.boss.hum.Health)), maxHp = math.floor(h.bossMax or 1), phase = 1, phases = 1 }
+				v.boss = { name = h.bossName, hp = math.max(0, math.floor(h.boss.hum.Health)), maxHp = math.floor(math.max(1, h.boss.hum.MaxHealth)), phase = 1, phases = 1 }
 			end
 			local top = {}
 			for i, e in ranking(h) do
@@ -718,7 +725,7 @@ function Hunts.install(L: any): any
 				-- (not on top of another big event)
 				local busy = false
 				for _, ev in E.list do
-					if ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "invasion" then
+					if ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "invasion" then
 						busy = true
 					end
 				end

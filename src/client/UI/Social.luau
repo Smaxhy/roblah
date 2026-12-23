@@ -45,7 +45,7 @@ local function tabRow(parent, names, order: number, onPick)
 	local function select(id)
 		for key, b in buttons do
 			b.BackgroundColor3 = if key == id then C.accent else C.panelHi
-			b.TextColor3 = if key == id then C.ink else C.sub
+			b.TextColor3 = if key == id then C.onAccent else C.sub
 		end
 		onPick(id)
 	end
@@ -321,20 +321,16 @@ function Social.store(ctx, layer: Instance)
 		-- ── the front of the shop ──
 		local hero = new("Frame", {
 			Name = "StoreHero",
-			BackgroundColor3 = Color3.fromRGB(26, 16, 22),
+			BackgroundColor3 = C.panelHi,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = -3,
 			ZIndex = 2,
 			Parent = content,
-		}, { Kit.corner(8), Kit.padding(16, 18, 16, 18), Kit.stroke(GOLD, 1.5, 0.25), Kit.list(10) })
-		new("UIGradient", { Rotation = 18, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(96, 30, 52)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(40, 16, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 10, 18)) }), Parent = hero })
-		-- (a narrow screen wraps the line under the title onto a third line: room for it)
-		local titleRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 52 else 74), LayoutOrder = 1, ZIndex = 3, Parent = hero })
-		emblem(titleRow, "tab.store", 48, UDim2.fromOffset(0, 2), nil, GOLD)
-		Kit.text({ Text = if Theme.isHunter() then "THE STORE" else "THE CITY STORE", FontFace = F.display, TextSize = if wide then 34 else 26, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, 36), ZIndex = 3, Parent = titleRow })
-		Kit.text({ Text = (if Theme.isHunter() then premium .. ", boosts" else "Lunacy, passes") .. " and looks for every life you live. Odds are shown before anything random.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(60, 34), Size = UDim2.new(1, -60, 0, if wide then 18 else 40), ZIndex = 3, Parent = titleRow })
+		}, { Kit.corner(8), Kit.padding(14, 16, 14, 16), Kit.list(10) })
+		-- (the window already says Store: here, what it is in one line)
+		Kit.text({ Text = (if Theme.isHunter() then premium .. ", boosts" else "Lunacy, passes") .. " and looks for every life you live. Odds are shown before anything random.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 3, Parent = hero })
 		-- the wallet
 		local walletRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 2, ZIndex = 3, Parent = hero }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
@@ -343,8 +339,8 @@ function Social.store(ctx, layer: Instance)
 			{ "cur.lunacy", string.upper(premium), meta.lunacy or 0, LUNACY },
 			{ "cur.light", string.upper((ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"), meta.glow or 0, GOLD },
 		} do
-			local pill = new("Frame", { Name = "Wallet_" .. i, BackgroundColor3 = Color3.fromRGB(12, 10, 14), BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, ZIndex = 3, Parent = walletRow }, {
-				Kit.corner(18), Kit.stroke(w[4], 1, 0.3), Kit.padding(0, 14, 0, 40),
+			local pill = new("Frame", { Name = "Wallet_" .. i, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, ZIndex = 3, Parent = walletRow }, {
+				Kit.corner(18), Kit.padding(0, 14, 0, 40),
 			})
 			emblem(pill, w[1], 24, UDim2.new(0, -32, 0.5, 0), Vector2.new(0, 0.5), w[4])
 			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
@@ -353,7 +349,7 @@ function Social.store(ctx, layer: Instance)
 		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, ZIndex = 3, Parent = hero })
 		local codeBox = new("TextBox", {
 			Name = "CodeBox",
-			BackgroundColor3 = Color3.fromRGB(10, 8, 12),
+			BackgroundColor3 = C.panelLo,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, -128, 1, 0),
 			Text = "",
@@ -421,15 +417,15 @@ function Social.store(ctx, layer: Instance)
 				fill(lastStore, lastNote)
 			end })
 			b.Parent = aisles
-			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.ink else GOLD)
+			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.onAccent else C.sub)
 			-- (a short word on the button: "All" for everything; a long aisle name takes two lines)
-			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
+			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.onAccent else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
 		end
 
 		-- the promise, up front
-		local promise = new("Frame", { Name = "Promise", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -1, ZIndex = 2, Parent = content }, { Kit.corner(4), Kit.padding(10, 12, 10, 12), Kit.stroke(C.strange, 1, 0.3) })
+		local promise = new("Frame", { Name = "Promise", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -1, ZIndex = 2, Parent = content }, { Kit.padding(2, 2, 2, 2) })
 		Kit.text({
-			Text = if looks then Format.color("LOOKS ONLY: ", C.strange) .. Format.escape(note or "Nothing here changes your odds, your money or your score.") else Format.color("HOW IT WORKS: ", C.strange) .. Format.escape(note or ""),
+			Text = if looks then Format.color("Looks only. ", C.text) .. Format.escape(note or "Nothing here changes your odds, your money or your score.") else Format.color("How it works. ", C.text) .. Format.escape(note or ""),
 			FontFace = F.uiMedium,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -465,17 +461,14 @@ function Social.store(ctx, layer: Instance)
 			local accent = if item.kind == "pass" then GOLD elseif inLunacy then LUNACY else C.accentHi
 			local card = new("Frame", {
 				Name = "StoreItem",
-				BackgroundColor3 = if big then Color3.fromRGB(30, 22, 30) else C.panel,
+				BackgroundColor3 = C.panelHi,
 				BorderSizePixel = 0,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				LayoutOrder = nextOrder(),
 				ZIndex = 2,
 				Parent = parent,
-			}, { Kit.corner(8), Kit.stroke(accent, if big then 2 else 1, if big then 0.15 else 0.5), Kit.padding(14, 14, 14, if big then 120 else 92) })
-			if big then
-				new("UIGradient", { Rotation = 25, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 150, 170)), Parent = card })
-			end
+			}, { Kit.corner(8), Kit.stroke(if big then C.strokeHi else C.stroke, 1, if big then 0.5 else 0.6), Kit.padding(14, 14, 14, if big then 120 else 92) })
 			-- (v0.18) pointing at a card lights it and its edge up, on a spring
 			Spring.hover(card, { lighten = if big then 0.08 else 0.06 })
 			-- the picture: the item on you, a swatch, or its icon in a glowing disc
@@ -490,7 +483,7 @@ function Social.store(ctx, layer: Instance)
 				local mini = new("Frame", { Name = "FrameSwatch", Position = UDim2.new(0, -82, 0, 6), Size = UDim2.fromOffset(70, 50), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = 3, Parent = card }, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.2) })
 				Kit.brackets(mini, swatch, 12, 3, 3)
 			else
-				local disc = new("Frame", { Name = "Icon", BackgroundColor3 = accent, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = UDim2.new(0, if big then -106 else -80, 0, 0), Size = UDim2.fromOffset(if big then 92 else 68, if big then 92 else 68), ZIndex = 3, Parent = card }, { Kit.corner(46), Kit.stroke(accent, 1.5, 0.35) })
+				local disc = new("Frame", { Name = "Icon", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0, BorderSizePixel = 0, Position = UDim2.new(0, if big then -106 else -80, 0, 0), Size = UDim2.fromOffset(if big then 92 else 68, if big then 92 else 68), ZIndex = 3, Parent = card }, { Kit.corner(12) })
 				emblem(disc, iconOf(item), if big then 56 else 40, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), accent)
 			end
 			local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 3, Parent = card }, { Kit.list(6) })
@@ -524,7 +517,7 @@ function Social.store(ctx, layer: Instance)
 			if nTags == 0 then
 				tags:Destroy()
 			end
-			Kit.text({ Text = string.upper(Format.escape(item.name)), FontFace = F.display, TextSize = if big then 24 else 17, TextColor3 = if big then GOLD else C.text, LayoutOrder = 1, ZIndex = 3, Parent = body })
+			Kit.text({ Text = Format.escape(item.name), FontFace = F.title, TextSize = if big then 22 else 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 3, Parent = body })
 			Kit.text({ Text = Format.escape(item.desc), FontFace = F.serif, TextSize = if big then 15 else 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 3, Parent = body })
 			local n = lunacyOf(item)
 			if n and (item.price or 0) > 0 then
@@ -562,8 +555,9 @@ function Social.store(ctx, layer: Instance)
 		end
 
 		local function grid(name: string)
+			-- (two across on a wide screen; on a phone one under the other, each as tall as its words)
 			return new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-				new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.5 else 1, -6, 0, if wide then 236 else 246), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+				if wide then new("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, 200), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }) else Kit.list(8),
 			})
 		end
 		local function heading(text: string, icon: string)

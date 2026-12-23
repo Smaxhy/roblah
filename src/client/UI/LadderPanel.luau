@@ -84,9 +84,9 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	local M = if narrow then 10 else 18
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, 12), Size = UDim2.new(1, -M * 2, 0, 56), ZIndex = Z + 2 }, frame)
-	Kit.label(header, { Name = "Title", Text = "CLASS UPGRADE", FontFace = F.display, TextSize = if narrow then 22 else 26, TextColor3 = C.manaHi, Size = UDim2.new(1, -110, 0, 30), ZIndex = Z + 3 })
-	Kit.label(header, { Name = "Class", Text = string.upper(v.title or "No class yet"), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.gold, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3 })
-	Kit.button(header, "CLOSE", C.mana, LadderPanel.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 0), size = UDim2.fromOffset(96, 32), zIndex = Z + 4 })
+	Kit.label(header, { Name = "Title", Text = "Class upgrade", FontFace = F.title, TextSize = 22, TextColor3 = C.text, Size = UDim2.new(1, -110, 0, 30), ZIndex = Z + 3 })
+	Kit.label(header, { Name = "Class", Text = v.title or "No class yet", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3 })
+	Kit.close(header, LadderPanel.close, Z + 4)
 
 	local body = make("ScrollingFrame", {
 		Name = "Body",
@@ -171,7 +171,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
             else toast(r and r.error or "Try again.",C.warn) end
         end
         local function row(id,name,desc,i,selected)
-            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "✓  " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,Font=Enum.Font.GothamBold,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else Color3.fromRGB(27,37,55),Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
+            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "Chosen: " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
             make("UICorner",{CornerRadius=UDim.new(0,8)},b)
             b.Activated:Connect(function() if not selected then choose(id) end end)
         end

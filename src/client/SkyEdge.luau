@@ -1,7 +1,8 @@
 --[[
 	THE EDGE OF THE SKY (BitLeveling, client). The city ends in mountains and the islands in the
-	sea, and a flyer can go over both: so past the first hills the wind turns you round. Out from
-	the edge your outward speed fades to nothing and a breeze carries you home, stronger the
+	sea, and a flyer can go over both: over the ridge, down into the valley behind it, up onto any
+	top. Only far behind that, over the last range, does the wind turn you round: out from there
+	your outward speed fades to nothing and a breeze carries you home, stronger the
 	further you are. There is no wall to hit.
 
 		SkyEdge.turn(pos, velocity, speed) -> velocity     client/Movement, each frame of flight
@@ -12,8 +13,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SkyEdge = {}
 
--- studs past a place's edge where the wind starts, and where it has turned you
-SkyEdge.FROM, SkyEdge.FULL = 150, 420
+-- studs past a place's edge where the wind starts, and where it has turned you: round the city it is
+-- behind the far range (server/HunterLive/Mountains), round a small place behind its second hills
+SkyEdge.FROM, SkyEdge.FULL = 1030, 1300
+SkyEdge.SMALL_FROM, SkyEdge.SMALL_FULL = 440, 680
 SkyEdge.TOLD = 12 -- seconds between two words about it
 
 local regions: { any }? = nil
@@ -27,7 +30,7 @@ local function read(): { any }?
 		return nil
 	end
 	local half = (tonumber(folder:GetAttribute("Extent")) or 2554) / 2
-	local list = { { center = Vector3.zero, half = Vector3.new(half, 0, half) } }
+	local list = { { center = Vector3.zero, half = Vector3.new(half, 0, half), from = SkyEdge.FROM, full = SkyEdge.FULL } }
 	for _, c in ds:GetChildren() do
 		local center, size = c:GetAttribute("Center"), c:GetAttribute("Size")
 		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and center.Magnitude > 3000 then
@@ -38,20 +41,22 @@ local function read(): { any }?
 end
 
 function SkyEdge.push(pos: Vector3, list: { any }): (Vector3?, number)
-	local best, bestD = nil, math.huge
+	-- (the place whose own wind you are least out in: between two of them you belong to that one)
+	local best, bestU = nil, math.huge
 	for _, r in list do
 		local dx = math.max(0, math.abs(pos.X - r.center.X) - r.half.X)
 		local dz = math.max(0, math.abs(pos.Z - r.center.Z) - r.half.Z)
-		local d = math.sqrt(dx * dx + dz * dz)
-		if d < bestD then
-			best, bestD = r, d
+		local from, full = r.from or SkyEdge.SMALL_FROM, r.full or SkyEdge.SMALL_FULL
+		local u = (math.sqrt(dx * dx + dz * dz) - from) / (full - from)
+		if u < bestU then
+			best, bestU = r, u
 		end
 	end
-	if not best or bestD <= SkyEdge.FROM then
+	if not best or bestU <= 0 then
 		return nil, 0
 	end
 	local home = Vector3.new(best.center.X - pos.X, 0, best.center.Z - pos.Z)
-	return home.Unit, math.clamp((bestD - SkyEdge.FROM) / (SkyEdge.FULL - SkyEdge.FROM), 0, 1)
+	return home.Unit, math.clamp(bestU, 0, 1)
 end
 
 function SkyEdge.turn(pos: Vector3, v: Vector3, speed: number): Vector3

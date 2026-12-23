@@ -475,20 +475,21 @@ function App.start()
 		local pill = new("TextButton", {
 			Name = "Party",
 			AutoButtonColor = true,
-			BackgroundColor3 = Color3.fromRGB(14, 24, 52),
+			BackgroundColor3 = C.panelHi,
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = "PARTY",
 			RichText = true,
 			FontFace = F.display,
 			TextSize = 12,
-			TextColor3 = Color3.fromRGB(150, 206, 255),
+			TextColor3 = C.sub,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
 			LayoutOrder = 3,
 			Visible = false,
 			Parent = hud.yearStrip,
 		}, {
-			Kit.corner(3),
-			Kit.stroke(Color3.fromRGB(84, 170, 255), 1, 0.2),
+			Kit.corner(5),
 			Kit.padding(0, 10, 0, 10),
 		})
 		Tip.attach(pill, "PARTY", "Up to four people who follow you into the Gates. Ask anyone you know: they say yes or no.")
@@ -581,6 +582,11 @@ function App.start()
 			opts[k] = v -- (sound: the cue it plays, hold: how long it stays)
 		end
 		Celebrate.banner(ctx, toastColumn, opts)
+	end
+	-- the big moments of a life, on the one stage (UI/Moments: docs/GUI.md)
+	ctx.moment = function(opts: any): any
+		local layer = opts.layer or cinemaGui
+		return require(script.Parent:WaitForChild("UI"):WaitForChild("Moments")).play(layer, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
 	ctx.sfx = function(name: string, opts: any?)
@@ -1514,56 +1520,12 @@ function App.start()
 	function applyResponse(res)
         if res.grade then
             local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
-            local rank=tostring(res.grade)
-            local rgb=Color3.fromRGB
-            local tint=({S=rgb(255,200,91),A=rgb(216,143,255),B=rgb(108,167,255),C=rgb(89,233,193),D=rgb(154,205,225)})[rank] or rgb(192,202,223)
-            local reduced=state.meta and state.meta.settings and state.meta.settings.motion=="reduced"
-            local bg=new("TextButton",{Size=UDim2.fromScale(1,1),Text="",AutoButtonColor=false,BackgroundColor3=rgb(5,10,23),Parent=scene})
-            local function tween(o,t,props)
-                game:GetService("TweenService"):Create(o,TweenInfo.new(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),props):Play()
-            end
-            local function caption(t,y,h)
-                local a=new("TextLabel",{Text=t,TextColor3=tint,BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextScaled=true,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,y),Size=UDim2.fromScale(.84,h),Parent=bg,ZIndex=5})
-                return a
-            end
-            caption("H U N T E R   /   A S S O C I A T I O N",.12,.025)
-            local status=caption("READING MANA",.81,.035)
-            local seal=new("Frame",{Position=UDim2.fromScale(.5,.46),AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromScale(.62,.44),BackgroundTransparency=1,Parent=bg})
-            new("UIAspectRatioConstraint",{AspectRatio=1,Parent=seal})
-            local grade=caption("·",.46,.21)
-            grade.Font=Enum.Font.GothamBlack
-            for i=1,3 do
-                local ring=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.58+i*.12,.58+i*.12),Rotation=if reduced then 45 else i*100,BackgroundTransparency=1,Parent=seal})
-                new("UICorner",{CornerRadius=UDim.new(if i==2 then .5 else .08,0),Parent=ring})
-                new("UIStroke",{Color=tint,Thickness=if i==2 then 3 else 1,Transparency=.18*i,Parent=ring})
-                if not reduced then tween(ring,1.52,{Rotation=if i==1 then -135 else 45}) end
-            end
-            local ready=false
-            bg.Activated:Connect(function() if ready then scene:Destroy() end end)
-            task.spawn(function()
-                if not reduced then
-                    for i=1,12 do
-                        if not scene.Parent then return end
-                        grade.Text=string.format("%02d",i*8)
-                        task.wait(.052+i*.008)
-                    end
-                end
-                if not scene.Parent then return end
-                ready=true
-                grade.Text=rank
-                status.Text="RANK  "..rank.."    /    LICENCE GRANTED"
-                caption("TAP TO CONTINUE",.92,.021)
-                if reduced then return end
-                local scale=new("UIScale",{Scale=1.65,Parent=grade})
-                tween(scale,.42,{Scale=1})
-                bg.BackgroundColor3=tint:Lerp(rgb(5,10,23),.74)
-                tween(bg,.8,{BackgroundColor3=rgb(5,10,23)})
-                for i=1,32 do
-                    local a=i*math.pi/16
-                    local ray=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Rotation=i*11.25,Size=UDim2.fromOffset(18+i%4*7,2),BorderSizePixel=0,BackgroundColor3=tint,Parent=seal})
-                    tween(ray,.55+i%5*.08,{Position=UDim2.fromScale(.5+math.cos(a),.5+math.sin(a)),BackgroundTransparency=1})
-                end
-            end)
+            local rank=string.upper(string.sub(tostring(res.grade),1,1))
+            -- (the exam's result, on the one stage: UI/Moments)
+            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter exam",title=rank.."-rank Hunter",sub="Your licence is granted.",color=Theme.rankColor(rank),sound="rankUp",
+                badge=function(px) return require(script.Parent.UI.HunterUi).rankBadge(rank,px) end,
+                onDone=function() scene:Destroy() end})
+            if not ok then scene:Destroy() end
             game:GetService("Debris"):AddItem(scene,10)
         end
 		state.applying = true
@@ -2095,6 +2057,10 @@ function App.start()
 		pcall(function()
 			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 			HL.openGear = actions.openGear
+			-- (the settings, over the city or a fight, on the same layer)
+			HL.openSettings = function()
+				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
+			end
 			-- (the dock's MENU: back to the title; actions.toMainMenu is set further down)
 			HL.toMainMenu = function()
 				if actions.toMainMenu then
@@ -2298,6 +2264,13 @@ function App.start()
 	end
 
 	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
+	-- (the Build page's view, for the Gear page's "needs": server/HunterLive/Power)
+	function actions.buildView(): any
+		local ok, res = pcall(function()
+			return Request:InvokeServer("hwBuild")
+		end)
+		return if ok and type(res) == "table" then res.build else nil
+	end
 	function actions.saveLoadout(n: number, after)
 		local res = call("saveLoadout", { n = n })
 		if res then
@@ -3534,23 +3507,9 @@ end
 		end)
 		fitTopbar()
 		local function pill(name: string, text: string, color: Color3, order: number, icon: string, onClick)
-			local b = new("TextButton", {
-				Name = name,
-				AutoButtonColor = true,
-				BackgroundColor3 = Color3.fromRGB(14, 12, 16),
-				BackgroundTransparency = 0.1,
-				BorderSizePixel = 0,
-				Size = UDim2.new(0, 0, 1, 0),
-				AutomaticSize = Enum.AutomaticSize.X,
-				Text = if small then "" else text,
-				FontFace = Theme.fonts.display,
-				TextSize = 14,
-				TextColor3 = color,
-				LayoutOrder = order,
-				Parent = bar,
-			}, { Kit.corner(17), Kit.stroke(color, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+			local b = Kit.topPill({ name = name, text = if small then "" else text, order = order, parent = bar })
 			if small then
-				Emblem.iconPill(b, icon, color)
+				Emblem.iconPill(b, icon)
 				Tip.attach(b, text)
 			end
 			b.Activated:Connect(onClick)

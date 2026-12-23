@@ -158,7 +158,7 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "loadout", "bag", "progress", "shiftlock", "mount" } do
+for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount" } do
 	KEY_ACTION[id] = function()
 		act(id)
 	end
@@ -197,6 +197,8 @@ local function began(input: any, processed: boolean?)
 		act("block", { on = true })
 	elseif key == Enum.KeyCode.DPadUp then
 		act("potion")
+	elseif key == Enum.KeyCode.DPadRight then
+		act("menu")
 	elseif key == Enum.KeyCode.ButtonR3 then
 		act("lock")
 	-- the mouse

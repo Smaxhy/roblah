@@ -28,10 +28,11 @@ local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Movement = {}
 
 local SkyEdge: any = require(script.Parent:WaitForChild("SkyEdge") :: ModuleScript)
-local CEILING = 420 -- (studs above where you took off: over the rooftops, not into space)
+local CEILING = 700 -- (studs above where you took off: over the highest peak round the city, not into space)
 local ELEMENT_TINT = {
 	fire = Color3.fromRGB(255, 150, 80),
 	frost = Color3.fromRGB(160, 230, 255),
@@ -179,11 +180,11 @@ function Movement.start(opts: any?)
 			Position = UDim2.new(0.5, 0, 0, 104),
 			Size = UDim2.fromOffset(0, 30),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = Color3.fromRGB(10, 16, 34),
+			BackgroundColor3 = Theme.colors.panel,
 			BackgroundTransparency = 0.15,
 			Text = text,
-			TextColor3 = color or Color3.fromRGB(230, 238, 255),
-			Font = Enum.Font.GothamBold,
+			TextColor3 = color or Theme.colors.text,
+			FontFace = Theme.fonts.display,
 			TextSize = 14,
 			ZIndex = 5,
 		}, gui)
@@ -205,17 +206,17 @@ function Movement.start(opts: any?)
 		Position = UDim2.new(0.5, 0, 0, 62),
 		Size = UDim2.fromOffset(0, 34),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(46, 36, 12),
+		BackgroundColor3 = Theme.colors.panel,
 		AutoButtonColor = true,
 		Text = "UPGRADE",
-		TextColor3 = Color3.fromRGB(255, 222, 140),
-		Font = Enum.Font.GothamBold,
+		TextColor3 = Theme.colors.text,
+		FontFace = Theme.fonts.display,
 		TextSize = 15,
 		Visible = false,
 		ZIndex = 4,
 	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 17) }, pill)
-	make("UIStroke", { Color = Color3.fromRGB(255, 208, 100), Thickness = 1.5, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, pill)
+	make("UIStroke", { Color = Theme.colors.accent, Thickness = 1.2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, pill)
 	-- (inside a Gate, a trial's too, it is put away: it sat over the boss's and the target's bar)
 	local function inGate(): boolean
@@ -231,7 +232,7 @@ function Movement.start(opts: any?)
 			pcall(function()
 				short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
 			end)
-			pill.Text = (if short then "UP  ·  " else "UPGRADE  ·  ") .. tostring(ladder.nextMark or "")
+			pill.Text = (if short then "UP " else "UPGRADE ") .. tostring(ladder.nextMark or "")
 			pill.TextSize = if short then 13 else 15
 		end
 	end
@@ -276,18 +277,21 @@ function Movement.start(opts: any?)
 
 	-- ── flight ──
 	local flying: any = nil
+	function Movement.isFlying(): boolean
+		return flying ~= nil and flying ~= false
+	end
 	local up, down = false, false
 	local flyButton = make("TextButton", {
 		Name = "FlyButton",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.36, 0),
 		Size = UDim2.fromOffset(66, 40),
-		BackgroundColor3 = Color3.fromRGB(15, 27, 42),
+		BackgroundColor3 = Theme.colors.panel,
 		BackgroundTransparency = 0.06,
 		AutoButtonColor = true,
 		Text = "FLY",
-		TextColor3 = Color3.fromRGB(200, 230, 255),
-		Font = Enum.Font.GothamBold,
+		TextColor3 = Theme.colors.text,
+		FontFace = Theme.fonts.display,
 		TextSize = 14,
 		Visible = false,
 		ZIndex = 4,
@@ -496,12 +500,12 @@ function Movement.start(opts: any?)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -85, 0.36, 0),
 		Size = UDim2.fromOffset(66, 40),
-		BackgroundColor3 = Color3.fromRGB(42, 32, 12),
+		BackgroundColor3 = Theme.colors.panel,
 		BackgroundTransparency = 0.06,
 		AutoButtonColor = true,
 		Text = "FORM",
-		TextColor3 = Color3.fromRGB(255, 222, 140),
-		Font = Enum.Font.GothamBold,
+		TextColor3 = Theme.colors.text,
+		FontFace = Theme.fonts.display,
 		TextSize = 14,
 		Visible = false,
 		ZIndex = 4,

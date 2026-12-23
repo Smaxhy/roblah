@@ -163,13 +163,14 @@ return function(L,inv,IV,Kit,scaleTo)
         if not g then E.finish(ev,"over","The plaza could not open.") return end
         scaleTo(g,ev.rank)
         L.tuneMob(g,E.near(pos,600),ev.rank)
+        Kit.fit(L,g,{rank=ev.rank,near=E.near(pos,600)})
         g.home=pos
         f.general=g
         ev.phase="throne"
         ev.throne=f
         ev.at=pos
         ev.marks={pos}
-        ev.endsAt=now+300
+        ev.endsAt=now+780
         ev.sub="The Borrowed Voice • Central Plaza"
         ev.objective="Open DEFEND CITY and rally to the plaza. Stand in the clear band when the circles appear."
         E.announce("The emergency channel is speaking in your voice. Rally to Central Plaza!","danger",true)
@@ -231,7 +232,7 @@ return function(L,inv,IV,Kit,scaleTo)
             if not (life.flags and life.flags.ws_crown_end) then return fail("Finish Old Crowns in your life story to call the invasion. Anyone in the city can join one.") end
             if now<ready then return fail("City repairs in progress. Try again in "..math.ceil(ready-now).."s.") end
             for _,other in E.list do
-                if ({worldBoss=true,saltwind=true,bigHunt=true,invasion=true,streetWar=true})[other.kind] then return fail("Finish the current city event first.") end
+                if ({worldBoss=true,saltwind=true,jeju=true,bigHunt=true,invasion=true,streetWar=true})[other.kind] then return fail("Finish the current city event first.") end
             end
             if not E.bigFree(now) then return fail("Another major event just happened. Try again in "..math.ceil(E.bigWait(now)).."s.") end
             ev=inv.start({warn=24})

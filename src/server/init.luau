@@ -778,7 +778,7 @@ function Server.start()
             elseif not f.licensed then
                 title,why,nextStep="Your first licence","You need a licence to enter Gates.","Finish your exam on the timeline. Then open City."
             elseif ws.crown and ws.crown.done then
-                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More or explore Jeju by ferry."
+                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or see the Ferry Harbour's board for the next island arc."
             elseif ws.isle and ws.isle.done then
                 title,why,nextStep="The quiet after Saltwind","The rescue is over. The next threat will reach the mainland.","Upgrade equipment in the forge. Age up to continue."
             else
@@ -792,10 +792,10 @@ function Server.start()
                 why=if f.ws_isle_sealed then "The ferry made it home. Remember channel 30 when the phone rings." else "The pier was lost. Remember emergency channel 30."
             end
             if f.ws_isle_end and not f.world_rewritten and (not ws.crown or ws.crown.done) and not f[if f.ws_crown_end then "ws_last_message" else "ws_ferry_message"] then
-                nextStep="Visit Saltwind. Follow the lanterns to the radio and open Taxi → Story journal."
+                nextStep="Go to the Ferry Harbour (Taxi). Follow the lanterns to the radio and open Taxi → Story journal."
             end
             if f.ws_isle_end and not f.crossingMedal and not f.world_rewritten and (f.ws_last_message or (f.ws_ferry_message and not ws.crown)) then
-                nextStep="Try Night Crossing at Saltwind’s ferry stop. Play alone or bring up to five friends."
+                nextStep="Try Night Crossing at the Ferry Harbour. Play alone or bring up to five friends."
             end
             local rewards={}
             if f.ws_crown_end and f.invasion_won and not f.world_rewritten then

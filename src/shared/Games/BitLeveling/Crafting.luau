@@ -231,11 +231,14 @@ C.PARTS = {
 	ink = { name = "Rune ink", line = "Shade and ember crystals ground into ink." },
 	paper = { name = "Scroll paper", line = "Frost crystals pressed flat." },
 	focus = { name = "Crystal focus", line = "A cut radiant crystal set on a monster core." },
+	-- (what the island arcs leave: only there, Games/BitLeveling/IslandArcs)
+	sea_glass = { name = "Glasswing shard", line = "Hive glass from under Saltwind's mountain. Only an island arc has it.", from = "They come home with whoever fights in Saltwind's arc. The Ferry Harbour's board says when." },
+	heartstone = { name = "Heartstone chip", line = "A warm chip of Jeju's mountain. Only an island arc has it.", from = "They come home with whoever fights in Jeju's arc. The Ferry Harbour's board says when." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
 	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
 	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
 }
-C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "frames", "lenses" }
+C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "sea_glass", "heartstone", "frames", "lenses" }
 local function partsOf(life: any): any
 	C.bag(life)
 	return life.mats.parts
@@ -586,6 +589,25 @@ do
 		end
 	end
 end
+-- THE ISLANDS' OWN: each arc's three arms and its mantle, from what that arc leaves (IslandArcs)
+do
+	local MORE = require(hunter:WaitForChild("WeaponsMore")) :: any
+	local PART = { saltwind = "sea_glass", jeju = "heartstone" }
+	for _, w in MORE.ISLAND or {} do
+		local cls = Weapons.byId[w.id].class
+		table.insert(C.RECIPES, R("iw_" .. w.id, "weapon", w.name, { gear = Weapons.gearId(w.id, 2, false) }, {
+			parts = { [PART[w.arc]] = 14, ingot = 8, focus = 2 }, crystals = { { CLASS_KIND[cls] or "any", 5, 8 } }, cores = { 5, 2 }, money = math.floor(Forge.ECONOMY.worth[6] * 0.8),
+		}, { class = cls, family = w.family }))
+	end
+	local okW, Wearables = pcall(function()
+		return require(hunter:WaitForChild("Wearables")) :: any
+	end)
+	for k, id in (okW and Wearables.FROM.arc) or {} do
+		table.insert(C.RECIPES, R("ic_" .. string.sub(id, 4), "charm", Wearables.byId[id].name, { gear = id }, {
+			parts = { [if k == 1 then "sea_glass" else "heartstone"] = 10, thread = 8, focus = 1 }, crystals = { { "any", 5, 6 } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.3 + 0.5)),
+		}, {}))
+	end
+end
 C.RECIPE_BY_ID = {}
 for i, r in C.RECIPES do
 	r.order = i
@@ -666,7 +688,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	for id, n in needs.parts or {} do
 		local have = C.part(life, id)
 		if have < n then
-			table.insert(out, string.format("%d more %s (you have %d of %d). Craft it under PARTS.", n - have, string.lower(C.PARTS[id].name), have, n))
+			table.insert(out, string.format("%d more %s (you have %d of %d). %s", n - have, string.lower(C.PARTS[id].name), have, n, C.PARTS[id].from or "Craft it under PARTS."))
 		end
 	end
 	if needs.cores then
