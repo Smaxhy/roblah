@@ -79,17 +79,21 @@ local function first(m: any, names: { string }): Vector3?
 	return nil
 end
 local function colorOf(model: any, id: string, pal: any?): Color3
-	local el = model:GetAttribute("WeaponElement")
-	if type(el) == "string" and el ~= "none" and el ~= "physical" and pal then
-		return pal.color
-	end
-	-- (the kit's own weapons keep their own colour; any other plain one is steel)
+	-- (the kit's own weapons keep their own colour; any other is its element's, a plain one steel)
 	local PA = mod("PlayerAnim")
 	local F = PA and PA.feel and PA.feel()
 	if F and F.isKit and not F.isKit(model:GetAttribute("WeaponBase")) and pal and pal.color then
 		return pal.color
 	end
 	return OWN[id] or WHITE
+end
+SignatureFx.colorOf = colorOf
+-- the colour of one of the Raid Kit's own weapons (nil: any other weapon)
+function SignatureFx.hue(model: any): Color3?
+	local PA = mod("PlayerAnim")
+	local F = PA and PA.feel and PA.feel()
+	local id = model:GetAttribute("WeaponBase")
+	return if F and F.isKit and F.isKit(id) then OWN[(F.signatureOf(model:GetAttribute("WeaponFamily"), id))] else nil
 end
 local function S(): any
 	local F = mod("CombatFx")
@@ -171,7 +175,7 @@ function STRIKE.pageSweep(c)
 end
 function STRIKE.starBolt(c)
 	-- (gathered in the ring, then loosed: SignatureFx.shot flies it)
-	c.F.later(c.info.time * 0.8, function()
+	c.F.later(c.info.time * 0.97, function()
 		local star = first(marks(c.model), { "Star", "Core", "Tip", "TrailTop" }) or c.chest + c.dir * 3
 		if c.S then
 			c.S.emit("star4", { at = star, life = 0.16, size = { { 0, 0.6 }, { 0.4, 3.4 }, { 1, 0.3 } }, aspect = 0.75, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(c.color, 0.3), bright = c.F.bright(3.2), spin = 120 })
@@ -192,8 +196,13 @@ function STRIKE.orbThrow(c)
 	return c.dir
 end
 function STRIKE.floorSlam(c)
-	local at = first(c.m, { "Furnace", "EdgeBase" }) or c.chest
-	c.F.glowAt(at, c.color, 3, 0.22, { bright = 2.4 })
+	-- (the furnace breathes as the blade comes over: read each time, so it stays in the blade)
+	for i = 0, 3 do
+		c.F.later(c.info.time * i / 4, function()
+			local at = first(marks(c.model), { "Furnace", "EdgeBase" }) or c.chest
+			c.F.glowAt(at, c.color, 1.6 + i * 0.5, 0.09, { bright = 2.2 })
+		end)
+	end
 	return true
 end
 function STRIKE.groundStrike(c)
@@ -254,9 +263,15 @@ function STRIKE.jabPair(c)
 end
 function STRIKE.redlineShot(c)
 	local m = c.m
-	local grip = first(m, { "Grip", "EdgeBase" }) or c.chest + c.dir * 1.4
+	-- (a bow's EdgeTip and EdgeBase are the ends of its limbs: the string runs between them)
+	local top, low = m.EdgeTip, m.EdgeBase
+	local grip = if top and low then (top + low) / 2 else first(m, { "Grip", "Gem" }) or c.chest + c.dir * 1.4
 	c.F.later(c.info.time * 0.5, function()
-		c.F.streak(grip + V(0, 1.7, 0), grip - V(0, 1.7, 0), c.color, 0.09, 0.14)
+		if top and low then
+			c.F.streak(top, low, c.color, 0.09, 0.14)
+		else
+			c.F.streak(grip + V(0, 1.7, 0), grip - V(0, 1.7, 0), c.color, 0.09, 0.14)
+		end
 		if c.S then
 			c.S.plane("shockring", { at = grip + c.dir * 1.4, normal = c.dir, faceCamera = true, life = 0.24, size = { { 0, 0.6 }, { 0.4, 2.8 }, { 1, 3.5 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = c.color, bright = c.F.bright(2), rot = math.random() * 360 })
 		end
@@ -269,7 +284,7 @@ function STRIKE.lashCrack(c)
 		c.F.slashArc(CFrame.fromMatrix(from:Lerp(to, 0.02) + c.dir * 3.5, c.dir:Cross(c.right), c.right, -c.dir), { radius = 4.2, span = 120, width = 0.34, color = c.color, core = WHITE, dur = 0.2, sweep = 0.06, plane = false })
 		c.B.lance(from, to, { color = c.color, force = 1.2, width = 0.2, dur = 0.16 })
 		c.F.later(0.05, function()
-			c.B.struck(to, { force = 0.9, kind = "pierce", dir = c.dir, color = c.color, mine = c.me })
+			c.B.struck(to, { force = 0.9, kind = "pierce", shape = if c.info and c.info.id == "starBolt" then "star" else nil, dir = c.dir, color = c.color, mine = c.me })
 		end)
 	end)
 	return c.dir

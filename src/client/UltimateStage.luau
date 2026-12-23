@@ -278,6 +278,83 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 				Fx.shake(0.2)
 			end
 		end)
+	elseif M.style == "crystal" then
+		-- CRYSTAL, OUT OF THE SKY: pieces falling one after another round the edge, each standing where it
+		-- struck; then the great one, straight down in the middle; then all of them break. A move that
+		-- isn't a rain has it grow out of the ground instead, from the edge in to the middle.
+		local falls = I.def.shape == "rain" or I.def.shape == "storm" or I.def.shape == "meteor"
+		local solid = Fx.gems and Fx.gems()
+		local holder = part({ Name = "CrystalRoot", Size = V(0.1, 0.1, 0.1), Transparency = 1, CFrame = base }, length + 0.2)
+		local function gem(name: string, size: Vector3, color: Color3, pose: (number) -> (CFrame, number?))
+			local tpl = if solid then require(script.Parent:WaitForChild("GemMesh")).template(name) else nil
+			if tpl then
+				local p = tpl:Clone()
+				p.Name, p.Size, p.Color, p.Transparency, p.Reflectance, p.CFrame = "Crystal", size, color, 1, 0.14, base
+				p.Parent = holder.Parent
+				game:GetService("Debris"):AddItem(p, length + 0.2)
+				table.insert(tracks, { p, pose })
+			else
+				piece("Crystal", size * V(0.7, 1, 0.7), color, Enum.Material.Glass, CORNER, pose)
+			end
+		end
+		local rose = core:Lerp(Color3.fromRGB(255, 150, 210), 0.55)
+		local pale = if falls then core:Lerp(Color3.fromRGB(255, 214, 120), 0.7) else WHITE:Lerp(core, 0.45)
+		local n = if few then 6 else 11
+		local breaks = 0.62
+		for i = 1, n do
+			local a = i * 2.4
+			local dist = r * (0.42 + (i % 4) * 0.15)
+			local h = 5 + (i % 3) * 2
+			local dst = foot + V(cos(a) * dist, -h * 0.12, sin(a) * dist)
+			local t1 = -wait * 0.75 + (wait * 0.75 - 0.03) * i / n
+			local lean = A(rad((i * 53 % 26) - 13), a, rad((i * 31 % 26) - 13))
+			gem(if falls then "double" else "spire", V(h * 0.46, h * 1.25, h * 0.46), if i % 3 == 0 then rose elseif i % 3 == 1 then pale else core, function(t)
+				if not falls then
+					local g = up01(t, t1, 0.16)
+					return CFrame.new(dst + UP * h * (g * 1.1 - 0.6)) * lean, if t < t1 or t > breaks + 0.05 then 1 else 0.16
+				end
+				local k = math.clamp((t - (t1 - 0.3)) / 0.3, 0, 1)
+				-- (it falls point down and stands where it struck, sunk a little and shivering)
+				local y = (1 - k * k) * 42
+				local shiver = if k >= 1 then math.exp(-(t - t1) * 14) * sin((t - t1) * 70) * 0.05 else 0
+				return CFrame.new(dst + UP * (y + h * 0.5)) * lean * A(shiver, 0, 0), if k <= 0 or t > breaks + 0.05 then 1 else 0.16
+			end)
+			if i % 3 == 0 then
+				-- (and more of it grows out of the ground round the foot of it)
+				local wide = h * 0.95
+				gem("cluster", V(wide, h * 0.6, wide), core, function(t)
+					local k = up01(t, t1 + 0.03, 0.14)
+					return CFrame.new(dst + UP * (h * 0.12 + h * 0.3 * k - h * 0.3)) * A(0, a, 0), if t < t1 + 0.03 or t > breaks + 0.05 then 1 else 0.16
+				end)
+			end
+			at(t1, function()
+				Beats.hit(M, dst + UP, { small = true, noFloor = i % 3 ~= 0, dir = UP })
+			end)
+			at(breaks + (i % 4) * 0.02, function()
+				Beats.body(M, dst + UP * h * 0.45, h * 0.32, 0)
+			end)
+		end
+		local H = math.clamp(r * 1.25, 12, 20)
+		gem(if falls then "double" else "spire", V(H * 0.4, H, H * 0.4), WHITE:Lerp(core, 0.3), function(t)
+			local k = math.clamp((t + 0.2) / 0.2, 0, 1)
+			if not falls then
+				return CFrame.new(foot + UP * H * (up01(t, -0.04, 0.2) * 0.95 - 0.5)) * A(rad(4), 0.4, rad(-3)), if t < -0.04 or t > breaks + 0.05 then 1 else 0.05
+			end
+			return CFrame.new(foot + UP * ((1 - k * k) * 46 + H * 0.4)) * A(rad(4), 0.4, rad(-3)), if k <= 0 or t > breaks + 0.05 then 1 else 0.05
+		end)
+		blow(1.1, UP)
+		at(0.02, function()
+			Bl.ground(foot, { radius = r * 0.85, color = core, life = 2.4, rocks = if few then 5 else 9 })
+		end)
+		at(breaks, function()
+			Beats.body(M, foot + UP * H * 0.3, 4.4, 0)
+			Beats.body(M, foot + UP * H * 0.6, 3.4, 0.03)
+			Fx.light(mid, core, 12, 10, 40, 0.5)
+			if I.me then
+				Fx.impactFrame("white")
+				Fx.shake(0.4)
+			end
+		end)
 	else
 		-- the black sun: it hangs, everything falls to it, it closes, it goes
 		local sun = foot + UP * 6

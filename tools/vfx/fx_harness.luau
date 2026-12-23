@@ -300,6 +300,18 @@ function H.new(opts: any?)
 			error("EditableImage not allowed")
 		end
 		return editableImage(o.Size)
+	end, CreateEditableMesh = function()
+		if O.noImages then
+			error("EditableMesh not allowed")
+		end
+		local n = 0
+		local function id()
+			n += 1
+			return n
+		end
+		return { AddVertex = id, AddNormal = id, AddColor = id, AddTriangle = id, SetFaceNormals = function() end, SetFaceColors = function() end }
+	end, CreateMeshPartAsync = function()
+		return ProxyInstance.new("MeshPart")
 	end }
 	local lookAt = function(at, target, up)
 		up = up or roblox.Vector3.new(0, 1, 0)
@@ -436,6 +448,7 @@ function H.new(opts: any?)
 	end
 	h.FxSprites = optional("FxSprites")
 	h.PostFx = optional("PostFx")
+	h.GemMesh = optional("GemMesh")
 	h.Abilities = Loader.require(shared.Hunter.Abilities)
 	h.R6Rig = Loader.require(shared.Hunter.R6Rig)
 
@@ -689,10 +702,25 @@ function H.new(opts: any?)
 	-- every visible part and beam in the workspace, the textured sprites and planes, the
 	-- post-processing, the counts. The bursts emitted so far are in h.bursts (h.capture on).
 	function h.dump(tag: string): any
-		local parts, beams = {}, {}
+		local parts, beams, gems = {}, {}, {}
 		for _, d in workspace:GetDescendants() do
 			if d:IsA("BasePart") and d.Transparency < 0.99 then
 				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
+				local gem = d:GetAttribute("Gem")
+				if gem and h.GemMesh then
+					shape = "gem:" .. gem
+					if not gems[gem] then
+						local list = {}
+						for _, f in h.GemMesh.geometry(gem) do
+							local c = {}
+							for _, v in f.corners do
+								table.insert(c, { v.X, v.Y, v.Z })
+							end
+							table.insert(list, { c = c, s = f.shade })
+						end
+						gems[gem] = list
+					end
+				end
 				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
 			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
 				local a0, a1 = d.Attachment0, d.Attachment1
@@ -706,7 +734,7 @@ function H.new(opts: any?)
 				})
 			end
 		end
-		local out: any = { tag = tag, parts = parts, beams = beams, now = now, t = now }
+		local out: any = { tag = tag, parts = parts, beams = beams, gems = gems, now = now, t = now }
 		if h.FxSprites and h.FxSprites.live then
 			local ok, live = pcall(h.FxSprites.live)
 			out.sprites = if ok then live else nil
