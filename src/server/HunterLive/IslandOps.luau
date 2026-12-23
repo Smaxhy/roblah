@@ -1591,7 +1591,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			v.objective = "Get up to the camp. " .. (if run.arc == "jeju" then "The village is burning." else "They come from the ravine and the jungle.")
 			return
 		end
-		local marks = {}
+		-- (names beside them, in a list of its own: a remote can't carry a point with a name in it)
+		local marks, names = {}, {}
 		local st = def.stages[ops.stage]
 		if st.id == "landing" then
 			v.progress = { have = ev.data.done, need = ev.data.n, label = if st.fires then "Fires out" else "Waves broken" }
@@ -1625,9 +1626,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						end
 					end
 				end
-				local mark: any = Kit.v3t(pos)
-				mark.name = g.def.name
-				table.insert(list, { id = g.def.id, name = g.def.name, task = g.def.task, effect = g.def.effect, done = g.state == "done", busy = g.state == "busy" or nil, have = math.floor(g.have), need = g.n, at = mark, far = root and math.floor((pos - root.Position).Magnitude) or 0 })
+				table.insert(list, { id = g.def.id, name = g.def.name, task = g.def.task, effect = g.def.effect, done = g.state == "done", busy = g.state == "busy" or nil, have = math.floor(g.have), need = g.n, at = Kit.v3t(pos), far = root and math.floor((pos - root.Position).Magnitude) or 0 })
 			end
 			table.sort(list, function(a, b)
 				if a.done ~= b.done then
@@ -1641,6 +1640,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				for _, g in list do
 					if not g.done and string.sub(g.id, 1, 6) == "statue" then
 						table.insert(marks, g.at)
+						names[#marks] = g.name
 					end
 				end
 				v.objective = "Carry the heartstone to a sleeping grandfather."
@@ -1648,12 +1648,12 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				for i = 1, math.min(3, #list) do
 					if not list[i].done then
 						table.insert(marks, list[i].at)
+						names[#marks] = list[i].name
 					end
 				end
 				for _, s in ops.stones do
-					local m: any = Kit.v3t(s.at)
-					m.name = "Heartstone"
-					table.insert(marks, m)
+					table.insert(marks, Kit.v3t(s.at))
+					names[#marks] = "Heartstone"
 				end
 			end
 			v.camp = { hp = math.floor(camp.hp), lost = camp.lost or nil }
@@ -1665,6 +1665,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			table.insert(marks, Kit.v3t(ev.at))
 		end
 		v.marks = marks
+		if #names > 0 and #names == #marks then
+			v.markNames = names
+		end
 		if def.ash and ash.state ~= "clear" then
 			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
 		end

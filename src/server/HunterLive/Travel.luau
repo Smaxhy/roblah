@@ -85,19 +85,22 @@ function Travel.spotFor(Map: any, stop: any, home: CFrame?): Vector3?
 	return nil
 end
 
--- the arc islands, at the head of the list: the relief boat while an arc takes crews, else why
--- not and when next (server/HunterLive/IslandArcs). A taxi never goes there.
+-- the arc islands: at the head of the list while an arc takes crews (the relief boat), else at its
+-- foot, closed, with why and when next (server/HunterLive/IslandArcs). A taxi never goes there.
 Travel.ISLANDS = { { id = "saltwind", name = "Relief boat   /   Saltwind" }, { id = "jeju", name = "Relief boat   /   Jeju" } }
 function Travel.list(Map: any, home: CFrame?, arcs: any?): { any }
-	local out = {}
+	local out, shut = {}, {}
 	for _, s in if arcs and arcs.islandWhy then Travel.ISLANDS else {} do
 		local open = arcs.islandOpen(s.id)
-		table.insert(out, { id = s.id, name = s.name, line = if open then "Boats are taking crews now. Tap to go." else arcs.islandWhy(s.id), closed = not open or nil, island = true })
+		table.insert(if open then out else shut, { id = s.id, name = s.name, line = if open then "Boats are taking crews now. Tap to go." else arcs.islandWhy(s.id), closed = not open or nil, island = true })
 	end
 	for _, s in Travel.STOPS do
 		if Travel.spotFor(Map, s, home) then
 			table.insert(out, { id = s.id, name = s.name, line = s.line })
 		end
+	end
+	for _, s in shut do
+		table.insert(out, s)
 	end
 	return out
 end

@@ -3683,10 +3683,10 @@ function HunterLive.start(opts: any?)
         local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="Missing ferry  •  Story journal",TextColor3=C.accentHi,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
         story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
         for i, st in res.stops or {} do
-			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
+			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, if st.closed then 84 else 52), BackgroundTransparency = if st.closed then 0.45 else 0, BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
-			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, if st.closed then 52 else 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = st.closed == true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			b.Activated:Connect(function()
 				local r = call("hwTravel", { to = st.id })
 				if r and r.ok then

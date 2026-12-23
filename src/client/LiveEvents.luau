@@ -350,7 +350,7 @@ local function setEvents(list: { any })
 					if p then
 						local key = v.id .. ":" .. i
 						marks[key] = true
-						marker(key, v.id, p, K.color, tostring((type(at) == "table" and at.name) or v.title or K.word))
+						marker(key, v.id, p, K.color, tostring((type(v.markNames) == "table" and v.markNames[i]) or v.title or K.word))
 					end
 				end
 			else
