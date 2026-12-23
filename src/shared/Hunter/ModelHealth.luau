@@ -109,6 +109,17 @@ function ModelHealth.run(Health: any, hunter: Instance, side: string)
 		local n = dressed(m, function(p)
 			return p:GetAttribute("WeaponPiece") == true
 		end)
+		-- (the weapons' own meshes are built when a weapon is first seen: Hunter/KitFromData.arm)
+		if n == 0 then
+			local okA, KitFromData = pcall(need, "KitFromData")
+			if okA and KitFromData.arms and KitFromData.arms() then
+				for _, p in m:GetChildren() do
+					if p:GetAttribute("KitWeapon") then
+						n += 1
+					end
+				end
+			end
+		end
 		local wrist = m:GetAttribute("WeaponAim") ~= nil
 		m:Destroy()
 		return n, if wrist then "the mace turns at the wrist" else "no wrist on the mace"

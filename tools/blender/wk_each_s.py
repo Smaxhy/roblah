@@ -446,7 +446,7 @@ def _(d):  # a flower that never stops opening: five rings of petals, wider and 
     for k, (op, h, wd, n, tn) in enumerate(((0.55, 0.78, 0.16, 5, 1.0), (1.1, 0.68, 0.2, 6, 0.97), (1.8, 0.52, 0.22, 8, 0.93), (2.6, 0.32, 0.22, 9, 0.88), (3.3, 0.06, 0.2, 10, 0.82))):
         b = top + 0.06 - 0.03 * k
         P, lip = petal([(0.05, b), (0.17 * op, b + h * 0.18), (0.25 * op, b + h * 0.5), (0.26 * op, b + h)], [0.06, wd, wd * 0.95, 0.006], cup=0.3, thick=0.012, lip=0.01 if k < 3 else None)
-        d.add("blade", round__(P.paint(lambda c, nn, t, tn=tn: tn * (0.8 + 0.2 * max(0, nn[1]))), n, k * 21))
+        d.add("blade", round__(P.paint(lambda c, nn, t, tn=tn: tn * (0.9 + 0.1 * max(0, nn[1]))), n, k * 21))
         if k < 3:
             d.add("trim", round__(lip, n, k * 21))
     p = FL(d, "Star", (0, top + 0.62, 0), spin=(0, 34, 0), bob=0.04, period=3)
@@ -1299,7 +1299,7 @@ def _(d):  # a sun held still: prominences looping off it, a plain band to hold 
 
 @w("hollow_star_orb", "orb")
 def _(d):  # a black shell with one hole in it, and through the hole one far star
-    p = FL(d, "Core", (0, 0, 0), sway=(0, 24, 0), bob=0.05, period=6)
+    p = FL(d, "Core", (0, 0, 0), spin=(0, 16, 0), bob=0.05, period=6)
     s = ico(0.42, 2)
     keep, inn = [], []
     for f in s.f:

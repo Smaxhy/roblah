@@ -285,11 +285,11 @@ do
 	end
 	local two = true
 	for _, cls in Weapons.CLASSES do
-		if perClass[cls] ~= 2 then
+		if (perClass[cls] or 0) < 2 then
 			two = false
 		end
 	end
-	check(#Weapons.MORE == 12 and two, "twelve named weapons, two for each class")
+	check(#Weapons.MORE == 24 and two, "twelve named weapons, two or more for each class, and the twelve Raid Kit arms")
 	check(#bad == 0, "each in a family its class holds (Hunter/SkillFilter), with a buff of its own at every star, as real gear", table.concat(bad, ", "))
 	local pools = Forge.shelfPools()
 	local onShelf = 0

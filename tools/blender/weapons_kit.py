@@ -1198,9 +1198,22 @@ def every():
     return wk_each.EACH
 
 
+def clip_head(d, y0):
+    """a design's right hand from y0 up (to frame it)"""
+    q = Design(d.id, d.hold, d.both)
+    q.info, q.colours, q.mats = d.info, d.colours, d.mats
+    for (lb, g_, pv), g in d.groups.items():
+        fs = [(f, t) for f, t in zip(g.f, g.t) if lb == "R" and max(g.v[i][1] for i in f) > y0]
+        used = sorted({i for f, _ in fs for i in f})
+        at = {i: k for k, i in enumerate(used)}
+        if fs:
+            q.groups[(lb, g_, pv)] = Geo([[g.v[i][0], max(y0, g.v[i][1]), g.v[i][2]] for i in used], [[at[i] for i in f] for f, _ in fs], [t for _, t in fs])
+    return q
+
+
 def each(which, out, px=330, cols=6):
     """a sheet of weapons as themselves, in their own colours: a grade's letter, or ids"""
-    from wk_quick import auto
+    from wk_quick import auto, fit, paint, view
     from wk_render import sheet as contact
 
     E = every()
@@ -1230,7 +1243,22 @@ def each(which, out, px=330, cols=6):
                 d.colours[k] = tuple(q * 0.5 for q in b) if v[-1] == "-" else tuple(q + (255 - q) * 0.45 for q in b) if v[-1] == "+" else b
         vw = d.info.get("view")
         M = VIEWS["front"] if vw == "front" else np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float) if vw in ("face", "faceup") else np.array([[0, 0.94, -0.34], [0, 0.34, 0.94], [1, 0, 0]], float) if vw == "bow" else np.array([[0, 0.8, -0.6], [0, 0.6, 0.8], [1, 0, 0]], float)
-        tiles.append((auto(shapes_of(d, M), px, px, -22, 10), "%s (%s) %d" % (x["name"][:30], x["family"], d.tris())))
+        if d.hold == "hang":
+            M = M @ np.diag([1.0, -1.0, 1.0])
+            M[:, 0] *= -1
+        sh = shapes_of(d, M)
+        ys = [p[1] for (lb, _, _), g in d.groups.items() if lb == "R" for p in g.v]
+        if d.hold in ("pole", "maul") and max(ys) - min(ys) > 3.6:
+            # (a pole's head, close; its whole length small in the corner)
+            R = view(-22, 10)
+            near = [(v, f, t, c_, m) for v, f, t, c_, m in shapes_of(clip_head(d, max(ys) - 2.5), M)]
+            lo, hi = fit(near, R)
+            sc = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.06
+            im = paint(sh, px, px, sc, R.T @ ((lo + hi) / 2), R)
+            im.paste(auto(sh, px * 3 // 10, px * 3 // 10, -22, 10), (px - px * 3 // 10, px - px * 3 // 10))
+        else:
+            im = auto(sh, px, px, -22, 10)
+        tiles.append((im, "%s (%s) %d" % (x["name"][:30], x["family"], d.tris())))
     contact(tiles, cols, px, px, out)
     print("wrote", out, len(tiles))
 
