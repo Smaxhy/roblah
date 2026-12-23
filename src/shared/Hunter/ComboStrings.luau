@@ -54,13 +54,30 @@ Strings.MASH = 0.95 -- seconds three early presses have to fall in to be mashing
 Strings.DASH = 0.5 -- a press this soon after a dash strikes out of it
 Strings.COUNTER = 1.8 -- how long a perfect dodge or a parry holds the counter string open
 Strings.AIR = 1.5 -- how long a launched foe hangs for the air blows
-Strings.FLOW = { most = 5, each = 0.04, hold = 7 }
-Strings.STALE = { 1, 0.65, 0.4, 0.2 }
 Strings.STALE_FOR = 9
-Strings.FLAIL = { mult = 0.72, wait = 1.35, dur = 1.15 }
 Strings.WHIFF = 0.34 -- (times the tempo) an ender or a heavy that hits nothing stands there this much longer
 
-Strings.ENDER = 0.92 -- (all the enders' damage: with Flow, good play comes to about a fifth over the plain chain)
+
+-- ── WHAT STRINGS ARE WORTH: every damage number of theirs is in this one table (shares of one
+-- blow of the weapon, at a medium tempo; tests/combo_check says what they come to) ─────────────
+Strings.WORTH = {
+	chain = { 1, 1.1, 1.3, 1.8 }, -- L, LL, LLL, LLLL: the plain chain, what everything else is measured by
+	ender = 0.92, -- times every LH, LLH, LLLH and HH: turn this one to make strings worth more or less
+	flail = { mult = 0.72, wait = 1.35, dur = 1.15 }, -- a mashed blow: its share, and how much slower
+	flow = { most = 5, each = 0.04, hold = 7 }, -- different endings one after another: steps, damage a step, seconds it holds
+	stale = { 1, 0.65, 0.4, 0.2 }, -- the stagger of the same ending on the same foe, time after time
+	farCounter = 3.1, -- a ranged weapon's CH
+	moves = {
+		launchCut = 1.75, launchHeave = 1.85, launchFist = 1.75, launchPole = 1.75, closeLunge = 1.95,
+		closeSlip = 1.95, closeShoulder = 1.9, gatherHook = 1.9, areaWheel = 2.75, areaQuake = 3.05,
+		flurry = 3.0, breakCleave = 2.7, breakCross = 2.6, breakDrill = 2.6, breakKick = 2.5,
+		pushShot = 1.9, pinShot = 1.8, pillarShot = 1.75, gatherShot = 1.75, burstShot = 2.75,
+		rainShot = 2.85, volleyShot = 2.9, pierceShot = 2.6, mendBloom = 1.5, mendTide = 2.6,
+		airCut = 1.25, airCutBack = 1.35, airSlam = 2.6, airShot = 1.2, dashCut = 1.35,
+		dashShot = 1.3, counterCut = 1.6, counterShot = 1.5, counterTurn = 1.8, verdict = 3.2,
+	},
+}
+Strings.ENDER, Strings.FLAIL, Strings.FLOW, Strings.STALE = Strings.WORTH.ender, Strings.WORTH.flail, Strings.WORTH.flow, Strings.WORTH.stale
 
 -- what an ender is for, in one word and one line
 Strings.DOES = {
@@ -85,49 +102,49 @@ Strings.DOES = {
 -- ── the moves: what each does, and when (frames at 30 a second at a medium weapon's tempo:
 -- wound up / lands / over). The poses are client/WeaponMoves.STRINGS, the same ids. ─────────
 local M: { [string]: any } = {}
-local function move(id: string, does: string, wind: number, hit: number, total: number, mult: number, more: any?)
+local function move(id: string, does: string, wind: number, hit: number, total: number, more: any?)
 	local m = more or {}
-	m.id, m.does, m.wind, m.hit, m.total, m.mult = id, does, wind / 30, hit / 30, total / 30, mult
+	m.id, m.does, m.wind, m.hit, m.total, m.mult = id, does, wind / 30, hit / 30, total / 30, Strings.WORTH.moves[id]
 	M[id] = m
 end
 -- (stun: seconds at first; guard: what it is worth on a boss's guard; lead: studs you may be carried)
-move("launchCut", "launch", 7, 11, 22, 1.75, { stun = 0.5, guard = 1, lead = 5, arc = 0.2 })
-move("launchHeave", "launch", 9, 14, 27, 1.85, { stun = 0.6, guard = 2, lead = 4, arc = 0 })
-move("launchFist", "launch", 6, 10, 21, 1.75, { stun = 0.5, guard = 1, lead = 5, arc = 0.3 })
-move("launchPole", "launch", 7, 11, 23, 1.75, { stun = 0.5, guard = 1, lead = 3, arc = 0.2, width = 4 })
-move("closeLunge", "close", 6, 11, 23, 1.95, { stun = 0.35, guard = 1, lead = 15, knock = 14, more = 2 })
-move("closeSlip", "close", 5, 9, 20, 1.95, { stun = 0.35, guard = 1, lead = 15, knock = 6, more = 1 })
-move("closeShoulder", "stagger", 7, 12, 25, 1.9, { stun = 0.95, guard = 2, lead = 11, knock = 24, arc = 0.2 })
-move("gatherHook", "gather", 8, 13, 27, 1.9, { stun = 0.55, guard = 1, reach = 15, arc = -0.1, pull = true })
-move("areaWheel", "area", 9, 14, 30, 2.75, { stun = 0.7, guard = 2, all = true, more = 1.5, knock = 24 })
-move("areaQuake", "area", 13, 19, 36, 3.05, { stun = 0.9, guard = 2, reach = 12, arc = -0.3, knock = 26, floor = true })
-move("flurry", "flurry", 6, 9, 32, 3.0, { stun = 0.7, guard = 2, more = 1, hits = { { 9, 0.14 }, { 12, 0.14 }, { 15, 0.14 }, { 18, 0.16 }, { 23, 0.42 } }, lead = 5 })
-move("breakCleave", "break", 10, 15, 31, 2.7, { stun = 0.7, guard = 5, lead = 5, knock = 18, floor = true })
-move("breakCross", "break", 8, 12, 27, 2.6, { stun = 0.7, guard = 5, lead = 6, knock = 18 })
-move("breakDrill", "break", 9, 13, 28, 2.6, { stun = 0.7, guard = 5, lead = 8, knock = 20, more = 1 })
-move("breakKick", "break", 7, 11, 25, 2.5, { stun = 0.8, guard = 5, lead = 6, knock = 30 })
+move("launchCut", "launch", 7, 11, 22, { stun = 0.5, guard = 1, lead = 5, arc = 0.2 })
+move("launchHeave", "launch", 9, 14, 27, { stun = 0.6, guard = 2, lead = 4, arc = 0 })
+move("launchFist", "launch", 6, 10, 21, { stun = 0.5, guard = 1, lead = 5, arc = 0.3 })
+move("launchPole", "launch", 7, 11, 23, { stun = 0.5, guard = 1, lead = 3, arc = 0.2, width = 4 })
+move("closeLunge", "close", 6, 11, 23, { stun = 0.35, guard = 1, lead = 15, knock = 14, more = 2 })
+move("closeSlip", "close", 5, 9, 20, { stun = 0.35, guard = 1, lead = 15, knock = 6, more = 1 })
+move("closeShoulder", "stagger", 7, 12, 25, { stun = 0.95, guard = 2, lead = 11, knock = 24, arc = 0.2 })
+move("gatherHook", "gather", 8, 13, 27, { stun = 0.55, guard = 1, reach = 15, arc = -0.1, pull = true })
+move("areaWheel", "area", 9, 14, 30, { stun = 0.7, guard = 2, all = true, more = 1.5, knock = 24 })
+move("areaQuake", "area", 13, 19, 36, { stun = 0.9, guard = 2, reach = 12, arc = -0.3, knock = 26, floor = true })
+move("flurry", "flurry", 6, 9, 32, { stun = 0.7, guard = 2, more = 1, hits = { { 9, 0.14 }, { 12, 0.14 }, { 15, 0.14 }, { 18, 0.16 }, { 23, 0.42 } }, lead = 5 })
+move("breakCleave", "break", 10, 15, 31, { stun = 0.7, guard = 5, lead = 5, knock = 18, floor = true })
+move("breakCross", "break", 8, 12, 27, { stun = 0.7, guard = 5, lead = 6, knock = 18 })
+move("breakDrill", "break", 9, 13, 28, { stun = 0.7, guard = 5, lead = 8, knock = 20, more = 1 })
+move("breakKick", "break", 7, 11, 25, { stun = 0.8, guard = 5, lead = 6, knock = 30 })
 -- (what is fired: `at`: what happens where the shot lands)
-move("pushShot", "push", 7, 11, 24, 1.9, { stun = 0.45, guard = 1, reach = 15, arc = 0.35, near = true, knock = 44, back = 9 })
-move("pinShot", "pin", 7, 11, 23, 1.8, { stun = 1.3, guard = 1 })
-move("pillarShot", "launch", 9, 14, 27, 1.75, { stun = 0.5, guard = 1, splash = 5 })
-move("gatherShot", "gather", 8, 13, 28, 1.75, { stun = 0.55, guard = 1, splash = 13, pull = true })
-move("burstShot", "area", 12, 17, 33, 2.75, { stun = 0.7, guard = 2, splash = 9, knock = 24 })
-move("rainShot", "area", 10, 15, 34, 2.85, { stun = 0.6, guard = 2, splash = 9, knock = 8, hits = { { 17, 0.22 }, { 21, 0.22 }, { 25, 0.22 }, { 29, 0.34 } } })
-move("volleyShot", "flurry", 9, 13, 30, 2.9, { stun = 0.6, guard = 2, hits = { { 13, 0.3 }, { 17, 0.3 }, { 22, 0.4 } }, splash = 4 })
-move("pierceShot", "break", 12, 17, 32, 2.6, { stun = 0.7, guard = 5, line = 3, knock = 22 })
-move("mendBloom", "mend", 9, 14, 28, 1.5, { stun = 0.4, guard = 1, all = true, more = 3, knock = 10, heal = 2.4 })
-move("mendTide", "area", 11, 17, 33, 2.6, { stun = 0.6, guard = 2, all = true, more = 5, knock = 18, heal = 1.8 })
+move("pushShot", "push", 7, 11, 24, { stun = 0.45, guard = 1, reach = 15, arc = 0.35, near = true, knock = 44, back = 9 })
+move("pinShot", "pin", 7, 11, 23, { stun = 1.3, guard = 1 })
+move("pillarShot", "launch", 9, 14, 27, { stun = 0.5, guard = 1, splash = 5 })
+move("gatherShot", "gather", 8, 13, 28, { stun = 0.55, guard = 1, splash = 13, pull = true })
+move("burstShot", "area", 12, 17, 33, { stun = 0.7, guard = 2, splash = 9, knock = 24 })
+move("rainShot", "area", 10, 15, 34, { stun = 0.6, guard = 2, splash = 9, knock = 8, hits = { { 17, 0.22 }, { 21, 0.22 }, { 25, 0.22 }, { 29, 0.34 } } })
+move("volleyShot", "flurry", 9, 13, 30, { stun = 0.6, guard = 2, hits = { { 13, 0.3 }, { 17, 0.3 }, { 22, 0.4 } }, splash = 4 })
+move("pierceShot", "break", 12, 17, 32, { stun = 0.7, guard = 5, line = 3, knock = 22 })
+move("mendBloom", "mend", 9, 14, 28, { stun = 0.4, guard = 1, all = true, more = 3, knock = 10, heal = 2.4 })
+move("mendTide", "area", 11, 17, 33, { stun = 0.6, guard = 2, all = true, more = 5, knock = 18, heal = 1.8 })
 -- in the air, out of a dash, off a counter
-move("airCut", "air", 4, 7, 14, 1.25, { air = true, guard = 0, more = 3, lead = 8 })
-move("airCutBack", "air", 4, 7, 15, 1.35, { air = true, guard = 0, more = 3, lead = 8 })
-move("airSlam", "slam", 8, 12, 25, 2.6, { air = true, stun = 0.9, guard = 2, more = 4, lead = 6, knock = 20, floor = true, slam = true })
-move("airShot", "air", 4, 7, 14, 1.2, { air = true, guard = 0 })
-move("dashCut", "dash", 3, 6, 15, 1.35, { guard = 1, lead = 12, more = 1.5, knock = 10 })
-move("dashShot", "dash", 4, 7, 16, 1.3, { guard = 1 })
-move("counterCut", "counter", 3, 6, 14, 1.6, { stun = 0.5, guard = 4, lead = 12, more = 1.5 })
-move("counterShot", "counter", 4, 7, 16, 1.5, { stun = 0.5, guard = 4 })
-move("counterTurn", "counter", 5, 9, 19, 1.8, { stun = 0.6, guard = 2, lead = 8, more = 1, all = true })
-move("verdict", "counter", 9, 14, 30, 3.2, { stun = 1.2, guard = 5, lead = 10, knock = 34, more = 2, floor = true })
+move("airCut", "air", 4, 7, 14, { air = true, guard = 0, more = 3, lead = 8 })
+move("airCutBack", "air", 4, 7, 15, { air = true, guard = 0, more = 3, lead = 8 })
+move("airSlam", "slam", 8, 12, 25, { air = true, stun = 0.9, guard = 2, more = 4, lead = 6, knock = 20, floor = true, slam = true })
+move("airShot", "air", 4, 7, 14, { air = true, guard = 0 })
+move("dashCut", "dash", 3, 6, 15, { guard = 1, lead = 12, more = 1.5, knock = 10 })
+move("dashShot", "dash", 4, 7, 16, { guard = 1 })
+move("counterCut", "counter", 3, 6, 14, { stun = 0.5, guard = 4, lead = 12, more = 1.5 })
+move("counterShot", "counter", 4, 7, 16, { stun = 0.5, guard = 4 })
+move("counterTurn", "counter", 5, 9, 19, { stun = 0.6, guard = 2, lead = 8, more = 1, all = true })
+move("verdict", "counter", 9, 14, 30, { stun = 1.2, guard = 5, lead = 10, knock = 34, more = 2, floor = true })
 Strings.MOVES = M
 
 -- ── what each way of holding a weapon does with the branches: { move, its name } ──────────────
@@ -185,7 +202,7 @@ Strings.FAMILY = FAMILY
 
 -- ── a family's tree, at its own tempo ─────────────────────────────────────────────────────
 local LIGHTS = { "L", "LL", "LLL", "LLLL" }
-local CHAIN_MULT = { 1, 1.1, 1.3, 1.8 }
+local CHAIN_MULT = Strings.WORTH.chain
 Strings.CHAIN_MULT = CHAIN_MULT
 local built: { [string]: any } = {}
 local function ranged(g: any): boolean
@@ -253,7 +270,7 @@ function Strings.of(family: string?): any
 	tree.CL = made(if far then "counterShot" else "counterTurn", "CL", "Second Answer", quick)
 	tree.CH = made(if far then "pierceShot" else "verdict", "CH", "Verdict", quick)
 	if far then
-		tree.CH.does, tree.CH.stun, tree.CH.mult = "counter", 1.2, 3.1 * quick
+		tree.CH.does, tree.CH.stun, tree.CH.mult = "counter", 1.2, Strings.WORTH.farCounter * quick
 	end
 	for path, m in tree do
 		if (path == "^L" or path == "^LL" or path == "^H" or path == "D" or string.sub(path, 1, 1) == "C") then

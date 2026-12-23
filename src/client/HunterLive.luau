@@ -2440,7 +2440,10 @@ function HunterLive.start(opts: any?)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
         local root=player.Character and player.Character.PrimaryPart
         local toward=if root then root.Position-p else nil
-        pcall((require(script.Parent.BlowFx) :: any).guardBreak,p,toward,gold)
+        do
+            local okB,tint,how=pcall((require(script.Parent.HitFeel) :: any).breaks,player.Character)
+            pcall((require(script.Parent.BlowFx) :: any).guardBreak,p,toward,if okB then tint else gold,if okB then how else nil)
+        end
         pcall(CombatFx.groundRing,p-Vector3.yAxis*2,gold,11,{dust=true})
         if near(d.at,60) then
             local who=CombatFx.nearestModel(p)

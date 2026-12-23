@@ -1127,7 +1127,7 @@ function CombatFx.slashArc(cf: CFrame, o: any?)
             local delta=follow.CFrame.Position-startPos
             if delta.Magnitude<18 then r.part.CFrame=cf+delta end
         end
-		local head = math.clamp(t * dur / sweep, 0, 1) * 2 -- (0..2 across the two beams)
+		local head = math.clamp(if o.headAt then o.headAt(t * dur) else t * dur / sweep, 0, 1) * 2 -- (0..2 across the two beams)
 		local fade = math.clamp((t * dur - sweep) / math.max(0.01, dur - sweep), 0, 1)
 		for i = 1, 2 do
 			local hh = head - (i - 1)
@@ -1506,7 +1506,7 @@ function CombatFx.spriteTrail(posOf: () -> Vector3?, color: Color3, dur: number,
 	local q = quality()
 	local every = ((o :: any).every or 0.02) * (if q.tier == "high" then 1 elseif q.low then 2.5 else 1.5)
 	local size = (o :: any).size or 0.8
-	return S.trail(posOf, { tex = (o :: any).tex or "glow", dur = dur, every = every, sprite = {
+	return S.trail(posOf, { tex = (o :: any).tex or "glow", dur = dur, every = every, line = if q.tier == "high" then 7 elseif q.low then nil else 4, sprite = {
 		life = (o :: any).life or 0.22, size = { { 0, size }, { 1, size * ((o :: any).shrink or 0.25) } }, aspect = (o :: any).aspect,
 		align = (o :: any).align, velScale = (o :: any).velScale, alpha = { { 0, (o :: any).alpha or 0.9 }, { 1, 0 } },
 		color = WHITE:Lerp(color, 0.3), color1 = (o :: any).color1 or color, bright = bright((o :: any).bright or 2.6),

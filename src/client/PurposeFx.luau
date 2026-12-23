@@ -6,7 +6,7 @@
 	  launch     a rip going straight up from the floor
 	  gather     lines and a ring closing in on one point
 	  area       a ring over the floor, as wide as the blow truly reaches
-	  break      a plate split across, gold, its pieces thrown on
+	  break      the guard broken as its weapon breaks it: a split, a shatter, a burst
 	  close      a long low line from where you were to where you stand
 	  flurry     small cuts, each at its own slant, the last one long
 	  push       a cone of air going away from you
@@ -33,7 +33,7 @@ local UP = V(0, 1, 0)
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local GOLD, GREEN, STEEL = Color3.fromRGB(255, 208, 98), Color3.fromRGB(118, 255, 178), Color3.fromRGB(176, 214, 255)
 local GUARD = Color3.fromRGB(255, 176, 84)
-PurposeFx.COLOR = { ["break"] = GOLD, mend = GREEN, counter = Color3.fromRGB(236, 246, 255) }
+PurposeFx.COLOR = { mend = GREEN, counter = Color3.fromRGB(236, 246, 255) }
 
 local mods: { [string]: any } = {}
 local function mod(name: string): any
@@ -120,19 +120,6 @@ local function pull(center: Vector3, r: number, color: Color3)
 	local S = sprites("vortex", "plane")
 	if S then
 		S.plane("vortex", { at = center + V(0, 0.1, 0), normal = UP, life = 0.36, size = { { 0, r * 1.9 }, { 1, r * 0.5 } }, alpha = { { 0, 0 }, { 0.2, 0.7 }, { 1, 0 } }, color = color, bright = F.bright(1.4), spin = 520 })
-	end
-end
--- a plate split across: two hard lines and flat pieces thrown on
-local function plate(spot: Vector3, dir: Vector3, color: Color3, k: number, whole: boolean?)
-	local F, B = mod("CombatFx"), mod("BlowFx")
-	local side = flat(dir):Cross(UP)
-	F.streak(spot + (side * 1.7 + UP * 1.5) * k, spot - (side * 1.7 + UP * 1.5) * k, WHITE:Lerp(color, 0.3), 0.26 * k, 0.17)
-	F.streak(spot + (side * 1.3 - UP * 1.1) * k, spot - (side * 1.3 - UP * 1.1) * k, color, 0.16 * k, 0.14)
-	if whole and B then
-		B.guardBreak(spot, dir, color) -- (a guard really was there)
-	else
-		F.sparkSpray(spot, color, if F.quality().low then 3 else 7, { dir = dir, spread = 0.7, speed = 24, len = 1, life = 0.8 })
-		F.debris(spot, 3, color:Lerp(BLACK, 0.45), 4, 0.4)
 	end
 end
 local function cone(at: Vector3, dir: Vector3, r: number, color: Color3)
@@ -235,7 +222,7 @@ function PurposeFx.hit(spot: Vector3, move: any, o: any)
 	elseif does == "gather" then
 		F.streak(spot, spot - dir * 4, color, 0.2, 0.16)
 	elseif does == "break" then
-		plate(spot, dir, GOLD, 1.1)
+		B.broken(spot, -dir, { kind = o.breaks, color = o.color or STEEL, k = if o.mine == false then 0.8 else 1 })
 	elseif does == "close" or does == "stagger" then
 		F.streak(spot - dir * 2.6, spot + dir * 4.4, WHITE:Lerp(color, 0.3), 0.3, 0.17)
 	elseif does == "dash" or does == "air" then
@@ -295,20 +282,26 @@ function PurposeFx.shot(model: any, a: Vector3, b: Vector3, d: any): boolean
 		return false
 	end
 	local pal = F.palette(if type(d.element) == "string" and d.element ~= "none" then d.element else nil)
-	local color = if d.heal then GREEN else pal.core
+	local color = if d.heal then GREEN elseif d.element == nil or d.element == "none" or d.element == "physical" then (if d.arrow then STEEL else Color3.fromRGB(170, 150, 255)) else pal.core
+	local how = "burst"
+	local H = mod("HitFeel")
+	if H and H.breaks and not d.heal then
+		-- (the weapon's own colour, as its blows are)
+		color, how = H.breaks(model, d.element)
+	end
 	local _, _, y = B.surface(b)
 	local floor = V(b.X, y, b.Z)
 	local beat = tonumber(d.beat) or 1
 	local muzzle = function(k: number)
-		F.coreFlash(a, color, 1.1 * k, 0.09)
+		F.coreFlash(a, color, 0.6 * k, 0.08)
 	end
 	if move.id == "pierceShot" then
 		-- (one line clean through all of it, its air opening behind it)
 		local dir = (b - a).Magnitude > 0.1 and (b - a).Unit or V(0, 0, -1)
 		local over = b + dir * 5
 		muzzle(1.6)
-		F.streak(a, over, WHITE:Lerp(GOLD, 0.25), 0.42, 0.22)
-		B.lance(a, over, { color = GOLD, force = 2.2, dur = 0.2 })
+		F.streak(a, over, WHITE:Lerp(color, 0.55), 0.3, 0.18)
+		B.lance(a, over, { color = color, force = 1.7, dur = 0.18 })
 		return true
 	elseif move.id == "pillarShot" then
 		muzzle(1)
@@ -327,7 +320,7 @@ function PurposeFx.shot(model: any, a: Vector3, b: Vector3, d: any): boolean
 		muzzle(1.7)
 		local T = dart(a, b, color, 2.1, 240)
 		F.later(T, function()
-			F.coreFlash(b, color, 3.2, 0.16)
+			F.coreFlash(b, color, 1.7, 0.14)
 			floorRing(floor, 2, move.splash or 9, 0.3, color, 0.85)
 			F.elementBurst(b, d.element, 0.8, { color = color })
 		end)
@@ -385,8 +378,19 @@ function PurposeFx.answer(d: any)
 		local toward = if d.from then flat(v3(d.from) - at) else nil
 		B.guard(at + (toward or V(0, 0, 1)) * 2, toward, GUARD, false)
 	elseif d.fx == "guardSmash" then
-		plate(at + UP, V(0, 0, -1), GOLD, 1.7, true)
-		F.light(at, GOLD, 8, 8, 18, 0.25)
+		-- (its guard really was up: the same break again, a size over the blow's own)
+		local who = d.model
+		pcall(function()
+			who = who or (game:GetService("Players") :: any):GetPlayerByUserId(d.player).Character
+		end)
+		local H = mod("HitFeel")
+		local tint, how = GOLD, "split"
+		if H and H.breaks then
+			tint, how = H.breaks(who)
+		end
+		local root = who and who:FindFirstChild("HumanoidRootPart")
+		B.broken(at + UP * 0.6, if root then flat(root.Position - at) else nil, { kind = how, color = tint, k = 1.35 })
+		F.light(at, tint, 7, 5, 16, 0.22)
 	elseif d.fx == "answers" then
 		if d.what == "guard" or d.what == "hard" then
 			local tint = if d.what == "hard" then Color3.fromRGB(255, 120, 92) else GUARD

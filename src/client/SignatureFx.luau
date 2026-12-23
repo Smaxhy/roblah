@@ -209,8 +209,8 @@ function STRIKE.groundStrike(c)
 	return true
 end
 function STRIKE.risingCut(c)
-	-- (its echo, a step behind and wider)
-	c.F.later(c.info.time * 0.6, function()
+	-- (its echo, a step behind and wider: never before the blade)
+	c.F.later(c.info.time + 0.03, function()
 		local up = V(0, 1, 0)
 		local axis = c.right
 		local ahead = (c.dir * 0.8 + up * 0.5).Unit
@@ -357,9 +357,9 @@ local function showOrb(model: any, on: boolean)
 	local list = hidden[model]
 	if on then
 		if list then
-			for _, p in list do
+			for _, e in list do
 				pcall(function()
-					p.LocalTransparencyModifier = 0
+					e[1].LocalTransparencyModifier = e[2]
 				end)
 			end
 			hidden[model] = nil
@@ -371,9 +371,10 @@ local function showOrb(model: any, on: boolean)
 	end
 	list = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and string.sub(d.Name, 1, 11) ~= "WeaponWrist" then
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and string.sub(d.Name, 1, 11) ~= "WeaponWrist" and d.LocalTransparencyModifier < 1 then
+			-- (what a mesh stands in for is unseen already, and stays so: client/KitDresser)
+			table.insert(list, { d, d.LocalTransparencyModifier })
 			d.LocalTransparencyModifier = 1
-			table.insert(list, d)
 		end
 	end
 	hidden[model] = list

@@ -128,6 +128,9 @@ local SIG_MARK = { bloomRings = "petals", pageSweep = "pages", starBolt = "star"
 local PLAIN = { cut = Color3.fromRGB(176, 214, 255), pierce = Color3.fromRGB(196, 240, 255), blunt = Color3.fromRGB(255, 196, 120), fist = Color3.fromRGB(255, 206, 150), claw = Color3.fromRGB(255, 150, 140),
 	petals = Color3.fromRGB(118, 255, 178), star = Color3.fromRGB(170, 150, 255), collapse = Color3.fromRGB(160, 84, 255), pages = Color3.fromRGB(255, 214, 110), rings = Color3.fromRGB(255, 220, 150), shards = Color3.fromRGB(150, 220, 255), swirl = Color3.fromRGB(160, 255, 216), ripple = Color3.fromRGB(110, 178, 255), hex = Color3.fromRGB(84, 170, 255) }
 HitFeel.MARK = MARK
+-- how a weapon breaks a guard (client/BlowFx.broken): a blade splits it, a hammer shatters it, what
+-- casts or fires bursts it
+local BREAKS = { cut = "split", pierce = "split", claw = "split", blunt = "shatter", fist = "shatter", hex = "shatter", ripple = "shatter" }
 local CLAW = { claws = true, katar = true }
 local SIG_KIND = { crossSlash = "cut", needleThrust = "pierce", floorSlam = "blunt", risingCut = "cut", shieldBash = "blunt", groundStrike = "blunt", jabPair = "fist", driveThrust = "pierce", reapSweep = "cut", lashCrack = "cut" }
 HitFeel.KIND = KIND
@@ -158,6 +161,28 @@ local function whoosh(model: any, info: any, at: Vector3, mine: boolean)
 	if (w == "heavy" or w == "crushing") and (mine or info.heavy) and W.play then
 		pcall(W.play, "wind.big", at, { volume = gain * (if w == "crushing" then 0.34 else 0.22), pitch = if info.heavy then 0.7 else 0.92 })
 	end
+end
+
+-- a Hunter's weapon as a guard feels it: the colour it strikes in, and how it breaks one
+function HitFeel.breaks(ch: any, element: string?): (Color3, string)
+	local F, WF = mod("CombatFx"), feel()
+	local style = ch and ch:GetAttribute("WeaponStyle")
+	local family = ch and ch:GetAttribute("WeaponFamily")
+	local base = ch and ch:GetAttribute("WeaponBase")
+	local kind = if CLAW[family or ""] then "claw" elseif family == nil then "fist" else KIND[style or "slash"] or "cut"
+	local shape = MARK[family or ""] or (if kind == "bolt" then STYLE_MARK[style or ""] or "star" else nil)
+	local el = element or (ch and ch:GetAttribute("WeaponElement"))
+	local color = PLAIN[shape or kind] or PLAIN.cut
+	if type(el) == "string" and el ~= "none" and el ~= "physical" and F then
+		color = F.palette(el).core
+	end
+	if WF and WF.isKit and WF.isKit(base) then
+		local Sig = mod("SignatureFx")
+		color = Sig and Sig.OWN and Sig.OWN[WF.signatureOf(family, base) or ""] or color
+	end
+	-- (its hands' kind first: a hammer that glows is still a hammer)
+	local how = BREAKS[kind] or BREAKS[shape or ""] or "burst"
+	return color, how
 end
 
 -- the weapon starts to come for something
@@ -391,7 +416,7 @@ function HitFeel.landed(d: any, now: boolean?)
 			local P = mod("PurposeFx")
 			local okP, why = true, nil
 			if P then
-				okP, why = pcall(P.hit, spot, mv, { dir = way, color = color, foe = at, floor = from.Y - 3, beat = d.beat, last = d.closing ~= false, mine = mine })
+				okP, why = pcall(P.hit, spot, mv, { dir = way, color = color, breaks = select(2, HitFeel.breaks(ch, el)), foe = at, floor = from.Y - 3, beat = d.beat, last = d.closing ~= false, mine = mine })
 			end
 			if not okP then
 				warn("[PurposeFx] " .. tostring(d.move) .. ": " .. tostring(why))
