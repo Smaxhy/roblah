@@ -484,7 +484,8 @@ function CombatHud:paintIdentity()
 	self.subLabel.Visible = rank < 1
 	self.hunter = rank >= 1
 	self.mp.track.Visible = id.class ~= nil
-	self.vitals.Reserves.Visible = rank >= 1 or id.class ~= nil
+	-- (on touch the DASH and POTION buttons carry their own counts; the MP number has the line)
+	self.vitals.Reserves.Visible = not (self.touch and id.class ~= nil) and (rank >= 1 or id.class ~= nil)
 	self:paintActions()
 end
 
@@ -843,7 +844,8 @@ function CombatHud:paintTracker()
 		-- same Gear page in a Gate)
 		self.gearBtn.Visible = false
 		self.backBtn.Visible = false
-		self.leaveBtn.Visible = inside and not d.exitLocked and d.kind ~= "duel"
+		-- (pulling out is in the fight menu, UI/CityMenu; the way home after a clear is here)
+		self.leaveBtn.Visible = false
 		if self.trackMid then
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
 		end
@@ -851,7 +853,7 @@ function CombatHud:paintTracker()
 		-- (cleared: the button is the way home, green, one press)
 		self.gateCleared = d.state == "won"
 		if self.gateCleared then
-			self.leaveBtn.Visible = inside and d.kind ~= "duel"
+			self.leaveBtn.Visible = d.kind ~= "duel"
 			self.leaveBtn.Text = if self.wide then "EXIT GATE" else "EXIT"
 			self.leaveBtn.BackgroundColor3 = C.accent
 			self.leaveBtn.TextColor3 = C.onAccent
@@ -1206,7 +1208,7 @@ end
 
 -- ── the party: who is in there with you [4] ───────────────────────────────────
 function CombatHud:buildParty()
-	local w = if self.wide then 186 else 140
+	local w = if self.wide then 186 else 156
 	local f = new("Frame", { Name = "Party", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m + (if self.wide then 100 else 104)), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = self.root }, { Kit.list(3) })
 	self.party = f
 end
@@ -1925,7 +1927,7 @@ function CombatHud:paintAll()
 	self:paintDown()
 	local s = self.s
 	self.comboNumber.Text = tostring(s.hits)
-	self.combo.Visible = s.hits >= 2 and s.hitAge < 2.2
+	self.combo.Visible = s.hits >= 2 and s.hitAge < 2.2 and not self.downPlate.Visible
 end
 
 -- ── every frame ───────────────────────────────────────────────────────────────

@@ -364,6 +364,11 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		local it = table.clone(item)
 		it.id = id
 		it.onClick = function() end
+		if id == "more" then
+			it.fightShow = function(v)
+				return v.inGate ~= true
+			end
+		end
 		menu.add(it)
 	end
 	menu.setCorner(true, sceneName ~= "city")

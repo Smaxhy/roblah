@@ -222,6 +222,10 @@ Rig.run(h, function()
 		if not h.has("CityMenu") then
 			h.press("Corner_menu")
 			h.wait(0.2)
+			if h.has("Menu_more") then
+				h.press("Menu_more") -- (in a street fight the small menu comes first)
+				h.wait(0.2)
+			end
 		end
 		return h.press("Menu_" .. ENTRY[order])
 	end

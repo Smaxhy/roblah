@@ -3876,6 +3876,10 @@ function HunterLive.start(opts: any?)
 			return string.format("Potion (%d)", tonumber(n) or 0)
 		end,
 	})
+	-- (a fight in the street: the whole menu is one more press away)
+	place("more", menu.open, { fightShow = function(v)
+		return v.inGate ~= true
+	end })
 	local outArmed = -10
 	place("pullout", function()
 		if (dungeon and dungeon.state == "won") or os.clock() - outArmed < 3 then

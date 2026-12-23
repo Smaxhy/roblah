@@ -51,7 +51,7 @@ CityMenu.HARD_HIT = 0.12 -- (this much of your Health in one blow closes the fig
 -- WHAT IS IN IT: each entry's page, name, a few words, its icon, the action whose key it shows, and
 -- its place in the corner and in the fight menu. client/HunterLive gives each its doing.
 CityMenu.PLACES = {
-	bag = { group = "hunter", title = "Bag and gear", sub = "What you carry and wear", icon = "act.shield", key = "bag", corner = 8, fight = 2 },
+	bag = { group = "hunter", title = "Bag and gear", sub = "What you carry and wear", icon = "act.shield", key = "bag", corner = 8, fight = 2, short = "Gear" },
 	moves = { group = "hunter", title = "Moves", sub = "What each skill key does", icon = "misc.fight", key = "loadout", fight = 3 },
 	tree = { group = "hunter", title = "Skill tree", sub = "Spend your points", icon = "misc.star", key = "progress" },
 	class = { group = "hunter", title = "Class", sub = "Yours, and what comes next", icon = "tab.ranks", key = "upgrade" },
@@ -67,15 +67,16 @@ CityMenu.PLACES = {
 	together = { group = "friends", title = "Trade, team up", sub = "With players here", icon = "tab.friends" },
 	invite = { group = "friends", title = "Invite friends", sub = "Or go to them", icon = "tab.people" },
 	settings = { group = "system", title = "Settings", sub = "Sound, screen, effects", icon = "act.tv", fight = 5 },
-	controls = { group = "system", title = "Keys and camera", sub = "Change any key", icon = "act.gamepad", fight = 4 },
+	controls = { group = "system", title = "Keys and camera", sub = "Change any key", icon = "act.gamepad", fight = 4, short = "Keys" },
 	leave = { group = "system", title = "Leave the city", sub = "Back to your life", icon = "misc.cross" },
 	title = { group = "system", title = "Main menu", sub = "Back to the title", icon = "tab.menu" },
 	-- (in the fight menu alone)
 	potion = { group = "none", title = "Potion", icon = "act.heal", key = "potion", fight = 1, stay = true },
+	more = { group = "none", title = "City menu", icon = "tab.menu", fight = 8 },
 	pullout = { group = "none", title = "Pull out of the Gate", icon = "misc.cross", danger = true, fight = 9, fightWide = true, stay = true },
 }
 
-CityMenu.ORDER = { "menu", "bag", "moves", "tree", "class", "ride", "map", "taxi", "home", "work", "stories", "battles", "help", "party", "together", "invite", "settings", "controls", "leave", "title", "potion", "pullout" }
+CityMenu.ORDER = { "menu", "bag", "moves", "tree", "class", "ride", "map", "taxi", "home", "work", "stories", "battles", "help", "party", "together", "invite", "settings", "controls", "leave", "title", "potion", "more", "pullout" }
 
 local function touchOnly(): boolean
 	local ok, v = pcall(function()
@@ -244,6 +245,9 @@ function CityMenu.new(gui: Instance, o: any): any
 		end
 		return item.title
 	end
+	local function shortOf(item: any): string
+		return item.short or titleOf(item)
+	end
 	local function shown(item: any): boolean
 		if item.id == "menu" then
 			return false
@@ -285,7 +289,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			local x = if size then 36 else 44
 			local sub = if size then nil else item.sub
 			local keyW = if h then 14 + #h * 8 else 0
-			item.titleLabel = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if sub then 7 else 0), Size = UDim2.new(1, -x - 8 - keyW, if sub then 0 else 1, if sub then 19 else 0), Text = titleOf(item), FontFace = F.uiBold, TextSize = if size then 13 else 14, TextColor3 = tone, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
+			item.titleLabel = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if sub then 7 else 0), Size = UDim2.new(1, -x - 8 - keyW, if sub then 0 else 1, if sub then 19 else 0), Text = if size then shortOf(item) else titleOf(item), FontFace = F.uiBold, TextSize = if size then 13 else 14, TextColor3 = tone, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
 			if sub then
 				new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x - 8, 0, 16), Text = sub, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
 			end
@@ -352,7 +356,8 @@ function CityMenu.new(gui: Instance, o: any): any
 	end
 
 	-- ── the city menu ──
-	local function headLine(parent: Instance, z: number)
+	-- (what you carry has a line of its own on a phone)
+	local function headLine(parent: Instance, z: number, wide: boolean)
 		local who: any = {}
 		pcall(function()
 			who = (o.who and o.who()) or {}
@@ -364,7 +369,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		mark.Parent = parent
 		Kit.raise(mark, z)
 		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 12), Size = UDim2.new(1, -128, 0, 26), Text = tostring(who.name or "Menu"), FontFace = F.title, TextSize = 21, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = parent })
-		local bits = {}
+		local bits, purse = {}, {}
 		local rank = Theme.rankIndex(who.rank)
 		if rank then
 			table.insert(bits, Theme.rankLetters[rank] .. "-rank " .. (if def then def.name else "Hunter"))
@@ -375,12 +380,15 @@ function CityMenu.new(gui: Instance, o: any): any
 			table.insert(bits, "Level " .. tostring(who.level))
 		end
 		if who.money then
-			table.insert(bits, tostring(who.money))
+			table.insert(if wide then bits else purse, tostring(who.money))
 		end
 		if who.crystals then
-			table.insert(bits, tostring(who.crystals) .. " crystals")
+			table.insert(if wide then bits else purse, tostring(who.crystals) .. " crystals")
 		end
 		new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 37), Size = UDim2.new(1, -128, 0, 18), Text = table.concat(bits, "    "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = parent })
+		if #purse > 0 then
+			new("TextLabel", { Name = "Purse", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 55), Size = UDim2.new(1, -84, 0, 18), Text = table.concat(purse, "    "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = parent })
+		end
 	end
 
 	function menu.open()
@@ -400,7 +408,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
 			Position = if wide then UDim2.fromScale(0.5, 0.52) else UDim2.new(0.5, 0, 1, -8),
-			Size = if wide then UDim2.fromOffset(math.min(size.X - 80, 980), math.min(size.Y - 120, 452)) else UDim2.new(1, -16, 1, -72),
+			Size = if wide then UDim2.fromOffset(math.min(size.X - 80, 980), math.min(size.Y - 110, 474)) else UDim2.new(1, -16, 1, -72),
 			BackgroundColor3 = C.panel,
 			BorderSizePixel = 0,
 			Active = true,
@@ -410,15 +418,16 @@ function CityMenu.new(gui: Instance, o: any): any
 		if not wide then
 			new("UISizeConstraint", { MaxSize = Vector2.new(560, 640), Parent = frame })
 		end
-		headLine(frame, Z + 1)
+		headLine(frame, Z + 1, wide)
+		local headH = if wide then 68 else 82
 		Kit.closeButton(frame, menu.close, Z + 3).Position = UDim2.new(1, -10, 0, 14)
-		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 1), ZIndex = Z + 1, Parent = frame })
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, headH), Size = UDim2.new(1, 0, 0, 1), ZIndex = Z + 1, Parent = frame })
 		local body = new("ScrollingFrame", {
 			Name = "Body",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(0, 69),
-			Size = UDim2.new(1, 0, 1, -70),
+			Position = UDim2.fromOffset(0, headH + 1),
+			Size = UDim2.new(1, 0, 1, -headH - 2),
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -501,7 +510,8 @@ function CityMenu.new(gui: Instance, o: any): any
 		end
 		local z = p.z + 1
 		if v.objective or v.title then
-			Kit.section(p.body, v.title or "Now", 1, v.left)
+			local head = Kit.section(p.body, v.title or "Now", 1, v.left)
+			head.Size = UDim2.new(1, -34, head.Size.Y.Scale, head.Size.Y.Offset) -- (clear of the X)
 			Kit.text({ Name = "Objective", Text = v.objective or "Fight on.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = z, Parent = p.body })
 		end
 		if #(v.party or {}) > 0 then
@@ -562,7 +572,6 @@ function CityMenu.new(gui: Instance, o: any): any
 			Size = if wide then UDim2.fromOffset(330, 0) else UDim2.new(1, -16, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = C.panel,
-			BackgroundTransparency = 0.05,
 			BorderSizePixel = 0,
 			Active = true,
 			ZIndex = Z,

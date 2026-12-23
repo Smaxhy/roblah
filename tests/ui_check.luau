@@ -305,8 +305,6 @@ EXPECT["combat-raid"] = function(h)
 	combatBasics(h)
 	local root = combatHud(h) :: any
 	local tracker = root and root:FindFirstChild("Tracker")
-	local leave = tracker and tracker:FindFirstChild("Leave", true) :: any
-	check(leave ~= nil and leave.Visible, "inside a Gate the tracker has the way out")
 	check(tracker ~= nil and #textsIn(tracker, "%d+ LEFT") == 1, "and counts the monsters left in the room")
 	check(root ~= nil and root.Target.Visible and #textsIn(root.Target, "^LOCKED$") == 1, "the locked target has its plate")
 	local members = 0
@@ -317,6 +315,44 @@ EXPECT["combat-raid"] = function(h)
 	end
 	check(root ~= nil and root.Party.Visible and members == 3, "the party's frames (3)")
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
+end
+-- the city's one menu and the small fight menu (client/UI/CityMenu)
+EXPECT["city-idle"] = function(h)
+	if not HUNTER then
+		return
+	end
+	check(h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "three small buttons in the corner: menu, bag, map")
+	local n = 0
+	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
+		if d:IsA("TextButton") and d.Visible then
+			n += 1
+		end
+	end
+	check(n <= 4, "and no more than four (" .. n .. ")")
+	local root = combatHud(h) :: any
+	local bar = root and root:FindFirstChild("SkillBar", true)
+	check(bar ~= nil and not bar.Visible, "with nothing to fight the moves are put away")
+end
+EXPECT["city-menu"] = function(h)
+	if not HUNTER then
+		return
+	end
+	check(h.has("CityMenu"), "the menu opens")
+	for _, id in { "bag", "moves", "tree", "class", "map", "taxi", "home", "work", "stories", "party", "together", "settings", "controls", "leave", "title" } do
+		check(h.realPlayerGui:FindFirstChild("Menu_" .. id, true) ~= nil, "the menu has " .. id)
+	end
+end
+EXPECT["fight-menu"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local m = h.find("FightMenu")
+	check(m ~= nil, "in a Gate the same key opens the small fight menu")
+	for _, id in { "potion", "bag", "moves", "settings", "pullout" } do
+		check(h.has("Menu_" .. id), "it has " .. id)
+	end
+	local shade = h.realPlayerGui:FindFirstChild("FightMenuShade", true) :: any
+	check(shade ~= nil and shade.Active == false and shade.BackgroundTransparency > 0.6, "the fight stays in sight behind it, and in hand")
 end
 EXPECT["combat-boss"] = function(h)
 	if not HUNTER then
