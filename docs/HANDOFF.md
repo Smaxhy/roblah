@@ -1432,7 +1432,6 @@ lands (`BlowOut`), hit or miss.
 `lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
 `tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
 
-=======
 **Where a hit lands** each kind of weapon and element leaves its own mark (`client/BlowFx.SHAPE`: a thrust's
 line, a blade's slant, a hammer's cracked ring, a healer's petals, a staff's star, an orb's collapse, a
 gauntlet's hex...). `client/HitFeel` picks it by family. The big gold star means a crit and nothing else.
@@ -1447,21 +1446,6 @@ leg forward (the monster faces -Z), +Z lifts a right limb out (the left one gets
 joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the motion. Then run
 `lune run tests/monster_anim_check -- --list`.
 
-<<<<<<< HEAD
-## 17. One life, one story (chapters, memory, and a limit on Gate errands)
-
-Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
-
-| What | Where |
-| --- | --- |
-| Eight chapters, the cast, the steps in NEXT GOAL, the yearly director | `Games/BitLeveling/LifeStory.luau` (`pack.lifeStory`), one line in `Engine/Sim.luau` (`pack.lifeStory.direct`) |
-| What a life remembers; who is at a later Gate because of it | `Games/BitLeveling/Memory.luau` (`pack.memory`) |
-| The cards | `Events/Life_Family`, `Life_Rival`, `Life_Chapters`, `Life_City`, `Life_Echoes` |
-| For the screens | `life.opening.chapter` = `{ n, of, name, line, steps = { { text, why, done } }, people = { { role, id, name, alive } }, turned }`; a new chapter is a feed entry `kind = "chapter"` (the chapter card); `life.chapter` and `life.storyPages` feed the Goals sheet |
-| Tests | `tests/life_story_check` (goals, payoffs, memory, caps, two lives differ); `tests/_life` prints a whole life to read |
-
-Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
-Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
 ### One place decides the light
@@ -1497,4 +1481,18 @@ The offline pictures use the game's own numbers but not Roblox's renderer. Check
 night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains (`air.density`, `air.haze`:
 the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
 (`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.
->>>>>>> claude/ecstatic-davinci-cwtaud
+
+## 17. One life, one story (chapters, memory, and a limit on Gate errands)
+
+Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
+
+| What | Where |
+| --- | --- |
+| Eight chapters, the cast, the steps in NEXT GOAL, the yearly director | `Games/BitLeveling/LifeStory.luau` (`pack.lifeStory`), one line in `Engine/Sim.luau` (`pack.lifeStory.direct`) |
+| What a life remembers; who is at a later Gate because of it | `Games/BitLeveling/Memory.luau` (`pack.memory`) |
+| The cards | `Events/Life_Family`, `Life_Rival`, `Life_Chapters`, `Life_City`, `Life_Echoes` |
+| For the screens | `life.opening.chapter` = `{ n, of, name, line, steps = { { text, why, done } }, people = { { role, id, name, alive } }, turned }`; a new chapter is a feed entry `kind = "chapter"` (the chapter card); `life.chapter` and `life.storyPages` feed the Goals sheet |
+| Tests | `tests/life_story_check` (goals, payoffs, memory, caps, two lives differ); `tests/_life` prints a whole life to read |
+
+Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
+Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
