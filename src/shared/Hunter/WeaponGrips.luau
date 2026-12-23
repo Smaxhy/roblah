@@ -52,7 +52,7 @@ local WeaponGrips = {}
 WeaponGrips.HOLDS = { "one", "two", "pole", "dual", "shield", "fist", "bow", "focus", "thrown" }
 WeaponGrips.STANCES = { "blade", "twohand", "dual", "spear", "lance", "heavy", "dagger", "bow", "staff", "wand", "focus", "shield", "fists", "thrown" }
 WeaponGrips.M1S = { "slash", "cleave", "chop", "smash", "thrust", "lance", "polearm", "stab", "dual", "punch", "lash", "bash", "shot", "throw", "cast", "gust", "heal" }
-WeaponGrips.CARRIES = { "hipL", "hipR", "hips", "lowBack", "backUp", "back", "backPole", "backX", "backFlat", "worn" }
+WeaponGrips.CARRIES = { "hipL", "hipR", "hips", "beltR", "lowBack", "backUp", "back", "backPole", "backX", "backFlat", "worn" }
 
 -- the shared shapes, then each family as one of them with its own numbers on top
 local KINDS = {
@@ -301,6 +301,8 @@ WeaponGrips.CARRY = {
 	hipR = { dir = unit(0, -0.99, 0.12), flat = v3(1, 0, 0), place = { side = 1, maxY = -1.06, z = 0 } },
 	-- a pair of small things, one down each thigh
 	hips = { dir = unit(0, -0.99, 0.12), flat = v3(1, 0, 0), place = { side = 1, maxY = -1.06, z = 0 } },
+	-- a book, an orb, a cup at the right hip, the right way up, below the hand
+	beltR = { dir = unit(0, 1, 0), flat = v3(1, 0, 0), place = { side = 1, maxY = -1.06, z = 0 } },
 	-- a dagger or a pair of them across the small of the back, a handle out past each side
 	lowBack = { dir = unit(-0.95, -0.3, 0), flat = v3(0, 0, 1), place = { x = 0.12, y = -0.66 } },
 	-- an axe or a mace across the back, its head up behind the right shoulder

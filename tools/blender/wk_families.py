@@ -29,7 +29,7 @@ def base(id, t, hold, both=False):
     d = Design("%s_%d" % (id, t), hold, both)
     d.col("blade", "blade", "SmoothPlastic", 0.03 + 0.03 * t).col("edge", "blade+", "SmoothPlastic", 0.05).col("dark", "blade-", "SmoothPlastic", 0.03)
     d.col("trim", "trim", "SmoothPlastic", 0.06 + 0.03 * t).col("cap", "trim", "SmoothPlastic", 0.06 + 0.03 * t).col("grip", "grip").col("wood", "grip").col("glow", "glow", "Neon").col("cloth", "glow")
-    d.info["tier"] = 5  # (built when a weapon asks for them: Hunter/KitFromData)
+    d.info["worn"] = 30
     d.t = t
     return d
 
@@ -1095,7 +1095,7 @@ def flail(t):
     r = 0.22 + 0.018 * t if heads == 1 else 0.19
     for h in range(heads):
         nm = "Ball%d" % h if h else "Ball"
-        d.pivot(nm, (0, y + 0.08, 0), sway=(9 + 3 * h, 0, 7), period=2.2 + 0.4 * h)
+        d.pivot(nm, (0, y + 0.08, 0), sway=(9 + 3 * h, 0, 7), period=2.2 + 0.4 * h, level=(0, 0.3, -0.95))
         dx = 0 if heads == 1 else (h - (heads - 1) / 2) * 0.34
         L = 0.62 + 0.13 * h
         e = (dx, y + 0.3, -L)
@@ -1533,10 +1533,10 @@ def whip(t):
     put_grip(d, t, -0.52, 0.52, 0.085)
     pommel(d, t, -0.52, 0.1)
     d.add("trim", lathe([(0.48, 0.09), (0.54, 0.13), (0.62, 0.12), (0.72, 0.05)], 8), wear=None if t < 3 else 0.012)
-    d.pivot("Coil", (0, 0.7, 0), sway=(7, 0, 5), period=2.8)
+    d.pivot("Coil", (0, 0.7, 0), sway=(7, 0, 5), period=2.8, level=(0, 0, -1))
     # (the coil hangs down: the edge side, -Z)
     r = 0.4 + 0.02 * t
-    turns = 2.4 + 0.25 * t
+    turns = 2.5 if t < 4 else 3.5
     cz, cy = -0.34 - r, 0.86
     pts = [(0, 0.68, 0), (0, 0.84, -0.04), (0, 0.93, -0.18)]
     N = int(turns * 12)
@@ -1545,7 +1545,7 @@ def whip(t):
         u = i / N
         rr = r * (1 - 0.1 * math.sin(u * 9))
         pts.append((0.055 * (i / 12 - turns / 2) + 0.02 * math.sin(i * 1.7), cy + rr * math.cos(a) * 0.86, cz + rr * math.sin(a)))
-    pts += [(0.05, cy + 0.32, cz - r * 0.6), (0.03, cy + 0.42, cz - r * 1.25), (0.0, cy + 0.36, cz - r * 1.8)]
+    pts += [(0.05, cy + 0.12, cz - r * 1.12), (0.03, cy + 0.3, cz - r * 1.35), (0.0, cy + 0.34, cz - r * 1.8)]
     n = len(pts)
     if t in (1, 2, 4):
         d.add("grip" if t < 3 else "blade", tube(pts, [0.05 - 0.028 * i / n for i in range(n)], 5), pivot="Coil")
@@ -1572,7 +1572,7 @@ def kusarigama(t):
     for (lb, g_, pv), g in s.groups.items():
         d.add(g_, g)
     d.point("EdgeBase", s.points["EdgeBase"][1]).point("EdgeTip", s.points["EdgeTip"][1]).point("Tip", s.points["Tip"][1])
-    d.pivot("Weight", (0, 0, 0), limb="L", sway=(8, 0, 6), period=2.4)
+    d.pivot("Weight", (0, 0, 0), limb="L", sway=(8, 0, 6), period=2.4, level=(0, -1, 0))
     for k in range(2 if t < 4 else 3):
         r = 0.34 + 0.06 * k
         pts = [((k - 1) * 0.09, -0.1 - r + r * math.cos(a), r * 0.75 * math.sin(a)) for a in [2 * math.pi * i / 12 for i in range(13)]]
@@ -1695,7 +1695,7 @@ def bolas(t):
     r = 0.15 + 0.012 * t
     for i, (a, L) in enumerate(((20, 1.0), (140, 1.3), (260, 1.55))):
         nm = "Ball%d" % i if i else "Ball"
-        d.pivot(nm, (0, 0.28, 0), sway=(7 + 2 * i, 0, 9 - 2 * i), period=2.2 + 0.3 * i)
+        d.pivot(nm, (0, 0.28, 0), sway=(7 + 2 * i, 0, 9 - 2 * i), period=2.2 + 0.3 * i, level=(0, 1, 0))
         x, z = 0.16 * math.cos(math.radians(a)), 0.16 * math.sin(math.radians(a))
         if t < 3:
             d.add("grip", tube([(0, 0.26, 0), (x * 0.5, L * 0.6, z * 0.5), (x, L, z)], 0.022, 4), pivot=nm)
@@ -1719,7 +1719,7 @@ def sling(t):
     """a cord doubled through the fist, a cradle and its stone hanging at the end"""
     d = base("sling", t, "hang")
     put_grip(d, max(t, 2), -0.26, 0.26, 0.085)
-    d.pivot("Cradle", (0, 0.24, 0), sway=(11, 0, 6), period=2.4)
+    d.pivot("Cradle", (0, 0.24, 0), sway=(11, 0, 6), period=2.4, level=(0, 1, 0))
     L = 1.15 + 0.05 * t
     for s in (1, -1):
         c = [(0, 0.22, 0), (0, L * 0.6, s * 0.1), (0, L, s * 0.2)]
@@ -1946,4 +1946,989 @@ def arbalest(t):
 def handbows(t):
     d = base("handbows", t, "blade", True)
     crossbow_(d, t, 0.8, stock=False)
+    return d
+
+
+# ── staffs ────────────────────────────────────────────────────────────────────
+def crystal_in(d, y, w, h, t, pivot="Star", name_pt="Star"):
+    """a stone floating in a head, turning"""
+    d.pivot(pivot, (0, y, 0), spin=(0, 34, 0), bob=0.03, period=3.2)
+    d.add("glow", gem(w, h, w, 6 if t > 2 else 4, low=0.45).move(y=y).paint(lambda c, n, tt: 1.0 if n[0] > 0 else 0.76), pivot=pivot, wear={"w": 0.012, "tone": 1.0, "angle": 12, "least": 0.08})
+    d.point(name_pt, (0, y, 0)).point("Core", (0, y, 0))
+
+
+def prongs(d, group, n, pts, w, th, start=0.0, wear=None):
+    h = horn([(x, y, 0) for x, y in pts], [w * k for k in ([1.0, 1.1, 0.8, 0.02] if len(pts) == 4 else [1.0, 1.15, 1.0, 0.65, 0.02])], [th * k for k in ([1.0, 1.0, 0.7, 0.02] if len(pts) == 4 else [1.0, 1.0, 0.9, 0.6, 0.02])])
+    d.add(group, round__(h, n, start), wear=wear)
+
+
+@family("staff")
+def staff(t):
+    d = base("staff", t, "pole")
+    top = 2.35 + 0.05 * t
+    shaft(d, t, -1.85, top, 0.085)
+    y = top + 0.42
+    if t == 1:
+        # a crook of wood round a rough stone
+        d.add("wood", tube([(0, top - 0.05, 0), (0, top + 0.12, 0.16), (0, top + 0.42, 0.26), (0, top + 0.72, 0.12), (0, top + 0.76, -0.14)], [0.085, 0.085, 0.08, 0.065, 0.03], 6))
+        d.add("glow", gem(0.2, 0.32, 0.2, 5).move(y=top + 0.42))
+        d.point("Star", (0, top + 0.42, 0))
+    else:
+        collar(d, t, top + 0.02, 0.095)
+        r = 0.26 + 0.03 * t
+        n = {2: 3, 3: 4, 4: 4, 5: 4}[t]
+        prongs(d, "blade" if t in (2, 3) else "trim", n, [(0.05, top), (r, top + 0.14), (r * 1.08, y + 0.06), (r * 0.72, y + 0.34 + 0.04 * t)] if t < 5 else [(0.05, top), (r * 1.1, top + 0.06), (r * 1.5, y - 0.02), (r * 1.2, y + 0.4), (r * 0.66, y + 0.78)], 0.15, 0.11, 90, None if t < 3 else 0.013)
+        if t >= 4:
+            prongs(d, "blade", n, [(0.07, top + 0.02), (r * 0.9, top - 0.12), (r * 1.6, top + 0.02), (r * 1.7, top + 0.32)], 0.12, 0.09, 45, {"to": "edge", "w": 0.012, "angle": 28})
+        crystal_in(d, y + 0.02, 0.24 + 0.02 * t, 0.46 + 0.05 * t, t)
+        if t == 5:
+            d.pivot("RingPivot", (0, y, 0), sway=(14, 0, 10), period=5.0)
+            d.add("trim", hoop(0.66, 0.07, 0.035, 22, 10, 160, axis="x", taper=True).move(y=y) + hoop(0.66, 0.07, 0.035, 22, 190, 340, axis="x", taper=True).move(y=y), pivot="RingPivot", wear=None)
+            for a in (85, 265):
+                d.add("glow", gem(0.08, 0.24, 0.08).move(y=0.66).rot("x", a + 90).move(y=y), pivot="RingPivot")
+            d.point("RingPivot", (0, y, 0))
+    d.point("Tip", (0, y + 0.4, 0)).point("Gem", (0.1, top, 0)).point("OffGrip", (0, 0.85, 0))
+    return d
+
+
+@family("rod")
+def rod(t):
+    """a healer's rod: a shorter pole, a ring at its head with a drop of light hung in it"""
+    d = base("rod", t, "pole")
+    top = 1.95 + 0.06 * t
+    shaft(d, t, -1.8, top, 0.08)
+    collar(d, t, top + 0.02, 0.09)
+    r = 0.36 + 0.03 * t
+    y = top + 0.1 + r
+    if t <= 3:
+        d.add("trim", hoop(r, 0.09, 0.08, 14 if t < 3 else 18, axis="x").move(y=y), wear=None if t < 3 else 0.012)
+    else:
+        for a0, a1 in ((-60, 60), (120, 240)):
+            d.add("trim", hoop(r, 0.11, 0.1, 10, a0 + 0, a1 + 0, axis="x").move(y=y), wear=0.012)
+        for a in (90, 270) if t == 4 else (45, 90, 135, 225, 270, 315):
+            b = math.radians(a)
+            p = np.array([0, y + r * math.sin(b), r * math.cos(b)])
+            v = np.array([0, math.sin(b), math.cos(b)])
+            d.add("trim", horn([tuple(p - v * 0.04), tuple(p + v * 0.1), tuple(p + v * (0.24 + 0.03 * t))], [0.18, 0.12, 0.004], [0.12, 0.09, 0.004]), wear=0.012)
+    if t >= 2:
+        for s in (1, -1):
+            d.add("blade", plate([(top + 0.02, s * 0.06), (top + 0.1, s * 0.3), (top + 0.36, s * (0.46 + 0.04 * t)), (top + 0.24, s * 0.24), (top + 0.2, s * 0.08)], 0.02, 0.05, 0.02), wear=wearing(t))
+    crystal_in(d, y, 0.2 + 0.02 * t, 0.36 + 0.04 * t, t)
+    d.point("Tip", (0, y + r, 0)).point("OffGrip", (0, 0.85, 0))
+    return d
+
+
+@family("crescent")
+def crescent(t):
+    d = base("crescent", t, "pole")
+    top = 2.4 + 0.05 * t
+    shaft(d, t, -1.85, top, 0.085)
+    collar(d, t, top + 0.02, 0.095)
+    r = 0.5 + 0.04 * t
+    cy = top + 0.1 + r
+    o = crescent_blade(cy, 0.0, r, 0.2 + 0.02 * t, -100, 95, 9)
+    # (a moon lying open to one side, its horns either side of the light)
+    a = [(cy + r * math.sin(math.radians(q)), r * math.cos(math.radians(q))) for q in range(-150, 91, 20)]
+    b = [(cy + 0.06 + (r * 0.78) * math.sin(math.radians(q)), 0.06 * r - 0.0 + (r * 0.74) * math.cos(math.radians(q)) - 0.09) for q in range(80, -150, -20)]
+    d.add("blade", plate(a + b, 0.035, 0.07, 0.02), wear=wearing(t))
+    if t >= 4:
+        m = [(0.072, cy + r * 0.9 * math.sin(math.radians(q)), r * 0.9 * math.cos(math.radians(q)) - 0.02) for q in range(-130, 71, 20)]
+        d.add("glow", ribs([m], 0.04, 0.01))
+    if t >= 3:
+        for q in ((-20,) if t == 3 else (-50, -10, 30)):
+            w = math.radians(q)
+            p, v = np.array([0, cy + r * math.sin(w), r * math.cos(w)]), np.array([0, math.sin(w), math.cos(w)])
+            d.add("trim", horn([tuple(p - v * 0.04), tuple(p + v * 0.1), tuple(p + v * (0.2 + 0.03 * t))], [0.2, 0.13, 0.004], [0.11, 0.08, 0.004]), wear=0.012)
+    crystal_in(d, cy + 0.02, 0.18 + 0.02 * t, 0.3 + 0.04 * t, t)
+    if t >= 2:
+        d.pivot("Tassel", (0, cy + r * 0.62, -r * 0.62), sway=(9, 0, 5), period=2.8)
+        d.add("trim", chain([(0, cy + r * 0.62, -r * 0.6), (0, cy + r * 0.62 - 0.3, -r * 0.6)], 0.1, 0.014, 3, 6), pivot="Tassel")
+        d.add("glow", gem(0.09, 0.18, 0.09, 4).move(y=cy + r * 0.62 - 0.38, z=-r * 0.6), pivot="Tassel")
+    d.point("Tip", (0, cy + r, 0)).point("OffGrip", (0, 0.85, 0))
+    return d
+
+
+@family("lotus")
+def lotus(t):
+    """a flower at a staff's head, its leaves under it: a bud, then open, then alight"""
+    d = base("lotus", t, "pole")
+    d.soft |= {"blade", "leaf"}
+    d.col("leaf", (86, 158, 112))
+    top = 2.35 + 0.05 * t
+    shaft(d, t, -1.85, top, 0.08)
+    d.add("trim", lathe([(top - 0.12, 0.085), (top - 0.05, 0.13), (top + 0.03, 0.1)], 8), wear=None if t < 3 else 0.012)
+    from weapons_kit import petal
+
+    n = {1: 5, 2: 6, 3: 6, 4: 8, 5: 8}[t]
+    k = 0.9 + 0.09 * t
+    P = lambda open_, h, w: petal([(0.04, top), (0.17 * k * open_, top + h * 0.2), (0.27 * k * open_, top + h * 0.5), (0.26 * k * open_, top + h * 0.78), (0.2 * k * open_, top + h)], [0.08, w * 0.8, w, w * 0.66, 0.005], cup=0.35, thick=0.016, lip=0.014 if t >= 3 else None)
+    inner, li = P(0.8, 0.72 * k, 0.26 * k)
+    outer, lo = P(1.5 if t > 1 else 1.05, 0.56 * k, 0.3 * k)
+    d.add("blade", round__(inner, n)).add("blade", round__(outer, n, 180 / n))
+    if t >= 3:
+        d.add("trim", round__(li, n)).add("trim", round__(lo, n, 180 / n))
+    if t >= 4:
+        wide, lw = P(2.3, 0.34 * k, 0.32 * k)
+        d.add("blade", round__(wide, n)).add("trim", round__(lw, n))
+    # the leaves: broad pads on stems, below the flower
+    lf, ll = petal([(0.06, top - 0.16), (0.2, top - 0.22), (0.4 + 0.03 * t, top - 0.2), (0.56 + 0.04 * t, top - 0.1), (0.66 + 0.05 * t, top + 0.06)], [0.05, 0.3, 0.4, 0.27, 0.005], cup=0.2, thick=0.014)
+    m = {1: 2, 2: 3, 3: 3, 4: 4, 5: 4}[t]
+    d.add("leaf", round__(lf, m, 30))
+    if t >= 2:
+        lf2 = lf.scale(0.7, 0.7, 0.7).move(y=(top - 0.16) * 0.3 - 0.55)
+        d.add("leaf", round__(lf2, 2, 100))
+        d.add("leaf", tube([(0.09 * math.cos(u * 9), top - 0.2 - 0.85 * u, 0.09 * math.sin(u * 9)) for u in [i / 8 for i in range(9)]], 0.018, 4))
+    y = top + 0.4 * k
+    crystal_in(d, y, 0.15 + 0.02 * t, 0.3 + 0.05 * t, t)
+    if t == 5:
+        d.pivot("RingPivot", (0, y, 0), spin=(0, 24, 0), bob=0.05, period=4.0)
+        d.add("glow", round__(gem(0.07, 0.2, 0.07).move(0.72, y + 0.12, 0), 3), pivot="RingPivot")
+    d.point("Tip", (0, top + 0.8 * k, 0)).point("OffGrip", (0, 0.85, 0))
+    return d
+
+
+@family("parasol")
+def parasol(t):
+    """a parasol, closed: its cloth folded in pleats round the shaft, a hooked handle"""
+    d = base("parasol", t, "blade")
+    d.soft |= {"cloth2"}
+    d.col("cloth2", "blade")
+    put_grip(d, t, -0.52, 0.52, 0.075)
+    d.add("wood", lathe([(0.48, 0.045), (2.9, 0.035)], 6))
+    if t < 4:
+        d.add("wood" if t == 1 else "trim", tube([(0, -0.5, 0), (0, -0.7, 0), (0, -0.86, -0.08), (0, -0.9, -0.22), (0, -0.8, -0.32)], [0.07, 0.065, 0.06, 0.055, 0.045], 6))
+    else:
+        pommel(d, t, -0.52, 0.085)
+    y0, y1 = 0.66, 2.5 + 0.06 * t
+    n = 8 if t < 3 else 10
+    # pleats: a star in section, fuller at the foot, drawn in by a tie, closed at the top
+    rings = []
+    for u, r in ((0, 0.2), (0.04, 0.25), (0.3, 0.21), (0.4, 0.14), (0.5, 0.17), (0.8, 0.1), (1.0, 0.045)):
+        rings.append([[r * (1 if k % 2 == 0 else 0.52) * math.cos(math.pi * k / n + u * 0.7), y0 + (y1 - y0) * u - (0.06 if k % 2 == 0 and u < 0.02 else 0), r * (1 if k % 2 == 0 else 0.52) * math.sin(math.pi * k / n + u * 0.7)] for k in range(2 * n)])
+    d.add("cloth2", loft(rings).paint(lambda c, nn, tt: 1.0))
+    yt = y0 + (y1 - y0) * 0.4
+    d.add("trim", lathe([(yt - 0.05, 0.13), (yt, 0.16), (yt + 0.05, 0.14)], n), wear=None if t < 3 else 0.011)
+    if t >= 2:
+        # the hem's border, the ribs' tips showing below it
+        d.add("glow" if t >= 4 else "trim", tube([(0.255 * math.cos(math.pi * 2 * k / n + 0.03), y0 - 0.02, 0.255 * math.sin(math.pi * 2 * k / n + 0.03)) for k in range(n)], 0.018, 3, closed=True))
+        for k in range(0, n, 2):
+            a = 360 * k / n
+            d.add("trim", lathe([(y0 - 0.14, 0.004), (y0 - 0.06, 0.022), (y0 + 0.02, 0.018)], 4).move(x=0.24).rot("y", a))
+    d.add("trim", lathe([(y1 - 0.06, 0.06), (y1, 0.08), (y1 + 0.06, 0.05), (y1 + 0.34 + 0.06 * t, 0.004)], 6), wear=None if t < 3 else 0.011)
+    if t >= 3:
+        d.add("glow", stone(yt, 0, 0.06, 0.05, 0.15, 0.03))
+        tassel(d, -0.62, -0.1, 0.4, 5)
+    if t == 5:
+        for a in range(0, 360, 90):
+            d.add("trim", horn([(0.05, y1 - 0.02, 0), (0.22, y1 + 0.02, 0), (0.2, y1 + 0.26, 0)], [0.12, 0.09, 0.004], [0.08, 0.06, 0.004]).rot("y", a), wear=0.011)
+        P = [(0.2 * (1 - u * 0.7) * math.cos(u * 8), y0 + 0.2 + u * (y1 - y0 - 0.3), 0.2 * (1 - u * 0.7) * math.sin(u * 8)) for u in [i / 14 for i in range(15)]]
+        d.add("glow", tube(P, 0.018, 3))
+    points(d, y0, y1 + 0.4)
+    return d
+
+
+# ── wands and scepters ────────────────────────────────────────────────────────
+@family("wand")
+def wand(t):
+    d = base("wand", t, "wand")
+    put_grip(d, t, -0.45, 0.45, 0.07)
+    pommel(d, t, -0.45, 0.08)
+    L = 0.62 + 0.04 * t
+    y = 0.44
+    d.add("wood", lathe([(y, 0.065), (y + 0.06, 0.08), (y + 0.12, 0.055), (y + L, 0.03)], 6))
+    top = y + L
+    if t == 1:
+        d.add("wood", horn([(0, top - 0.24, 0), (0, top - 0.12, 0.12), (0, top + 0.05, 0.14)], [0.06, 0.05, 0.004], [0.06, 0.05, 0.004]))
+        d.add("glow", gem(0.09, 0.16, 0.09, 4).move(y=top + 0.04))
+    else:
+        d.add("trim", lathe([(top - 0.08, 0.04), (top - 0.03, 0.075), (top + 0.02, 0.05)], 6), wear=None if t < 3 else 0.01)
+        k = 0.1 + 0.015 * t
+        prongs(d, "trim", {2: 2, 3: 3, 4: 4, 5: 4}[t], [(0.03, top - 0.01), (k, top + 0.06), (k * 1.1, top + 0.2), (k * 0.5, top + 0.34 + 0.02 * t)], 0.065, 0.055, 90)
+        crystal_in(d, top + 0.16, 0.11 + 0.012 * t, 0.24 + 0.03 * t, t)
+    if t >= 4:
+        d.add("glow", tube([(0.06 * math.cos(u * 9), y + 0.14 + u * (L - 0.24), 0.06 * math.sin(u * 9)) for u in [i / 12 for i in range(13)]], 0.012, 3))
+        d.add("trim", round__(horn([(0.05, y + 0.02, 0), (0.17, y + 0.04, 0), (0.2, y + 0.2, 0)], [0.09, 0.07, 0.004], [0.06, 0.05, 0.004]), 2, 90), wear=0.01)
+    if t == 5:
+        d.pivot("RingPivot", (0, top + 0.16, 0), sway=(16, 0, 12), spin=None, period=4.0)
+        d.add("trim", hoop(0.3, 0.05, 0.025, 18, 0, 150, taper=True).move(y=top + 0.16) + hoop(0.3, 0.05, 0.025, 18, 180, 330, taper=True).move(y=top + 0.16), pivot="RingPivot")
+    points(d, y, top + 0.4)
+    return d
+
+
+@family("scepter")
+def scepter(t):
+    d = base("scepter", t, "rod")
+    haft(d, t, 0, 0.95 + 0.04 * t, 0.082)
+    y = 0.95 + 0.04 * t
+    collar(d, t, y, 0.09)
+    r = 0.2 + 0.018 * t
+    c = y + 0.14 + r
+    if t <= 2:
+        d.add("trim", ico(r, 1).move(y=c), wear=None if t == 1 else {"to": None, "w": 0.01, "angle": 20, "least": 0.08, "most": 20})
+        d.add("glow", gem(0.13, 0.22, 0.13, 4).move(y=c + r + 0.04))
+    else:
+        # a crown of arches over a stone
+        n = {3: 4, 4: 6, 5: 6}[t]
+        prongs(d, "trim", n, [(0.06, y + 0.06), (r * 1.25, y + 0.16), (r * 1.4, c + 0.05), (r * 0.9, c + r * 0.95), (r * 0.25, c + r * 1.5)], 0.11, 0.08, 0, 0.011)
+        crystal_in(d, c, r * 1.15, r * 2.1, t, "Core")
+        d.add("trim", star(4, 0.03, 0.08, 0.035, up=0.17).move(y=c + r * 1.5 + 0.1), wear=0.01)
+    if t >= 2:
+        w = 0.26 + 0.07 * t
+        for s in (1, -1):
+            o = [(y + 0.02, s * 0.07), (y + 0.06, s * w * 0.6), (y + 0.26, s * w), (y + 0.42 + 0.03 * t, s * w * (1.1 if t > 3 else 0.9)), (y + 0.24, s * w * 0.62), (y + 0.3, s * w * 0.44), (y + 0.14, s * 0.09)]
+            d.add("blade", plate(o, 0.02, 0.05, 0.02), wear=wearing(t))
+    if t == 5:
+        d.pivot("Halo", (0, c + r * 1.5 + 0.16, 0), spin=(0, 30, 0), bob=0.03, period=4.0)
+        d.add("trim", hoop(0.34, 0.05, 0.035, 20).move(y=c + r * 1.5 + 0.12), pivot="Halo")
+        d.point("Halo", (0, c + r * 1.5 + 0.12, 0))
+    points(d, y, c + r * 1.8)
+    d.point("StrikeFace", (0, c, -r))
+    return d
+
+
+@family("dewwand")
+def dewwand(t):
+    """a green stem, leaves, a bell of petals with a drop of dew in it"""
+    d = base("dewwand", t, "wand")
+    d.soft |= {"blade", "leaf"}
+    d.col("leaf", (92, 166, 116))
+    from weapons_kit import petal
+
+    put_grip(d, t, -0.45, 0.45, 0.066)
+    pommel(d, t if t > 1 else 1, -0.45, 0.075)
+    y = 0.44
+    L = 0.6 + 0.04 * t
+    stem = [(0, y, 0), (0, y + L * 0.4, 0.05), (0, y + L * 0.8, 0.02), (0, y + L, -0.05)]
+    d.add("leaf", tube(smooth(stem, 2), [0.05, 0.05, 0.045, 0.045, 0.04, 0.035, 0.03], 5))
+    top = y + L
+    n = {1: 3, 2: 4, 3: 5, 4: 6, 5: 6}[t]
+    k = 0.8 + 0.09 * t
+    p, l = petal([(0.02, top), (0.12 * k, top + 0.08 * k), (0.2 * k, top + 0.2 * k), (0.21 * k, top + 0.34 * k), (0.3 * k, top + 0.44 * k)], [0.05, 0.17 * k, 0.21 * k, 0.17 * k, 0.005], cup=0.35, thick=0.012, lip=0.011 if t >= 3 else None)
+    d.add("blade", round__(p, n).move(z=-0.05))
+    if t >= 3:
+        d.add("trim", round__(l, n).move(z=-0.05))
+    lf, _ = petal([(0.03, y + L * 0.35), (0.14, y + L * 0.42), (0.26 * k, y + L * 0.6), (0.36 * k, y + L * 0.86)], [0.03, 0.12, 0.12, 0.004], cup=0.2, thick=0.012)
+    d.add("leaf", round__(lf, min(3, t + 1), 60))
+    d.pivot("Core", (0, top + 0.24 * k, -0.05), bob=0.03, spin=(0, 20, 0), period=2.8)
+    r = 0.08 + 0.012 * t
+    d.add("glow", lathe([(-r, r * 0.4), (-r * 0.5, r), (r * 0.3, r * 0.86), (r * 1.6, 0.004)], 6).move(y=top + 0.24 * k, z=-0.05), pivot="Core", wear={"w": 0.01, "tone": 1.0, "angle": 12, "least": 0.05})
+    if t >= 4:
+        d.pivot("RingPivot", (0, top + 0.24 * k, -0.05), spin=(0, 40, 0), bob=0.02, period=3.0)
+        d.add("glow", round__(gem(0.05, 0.12, 0.05).move(0.36 * k, top + 0.24 * k, 0), 3).move(z=-0.05), pivot="RingPivot")
+        if t == 5:
+            d.add("trim", hoop(0.36 * k, 0.045, 0.02, 20, 0, 280, taper=True).move(y=top + 0.24 * k, z=-0.05), pivot="RingPivot")
+    points(d, y, top + 0.45 * k)
+    d.point("Core", (0, top + 0.24 * k, -0.05))
+    return d
+
+
+@family("quill")
+def quill(t):
+    """a great feather for a pen: its vane barbed, its nib alight"""
+    d = base("quill", t, "wand")
+    d.soft.add("blade")
+    put_grip(d, max(t, 2), -0.45, 0.4, 0.062)
+    # (the nib forward, the feather swept back over the hand)
+    d.add("trim", lathe([(0.36, 0.06), (0.42, 0.085), (0.5, 0.06)], 6), wear=None if t < 3 else 0.01)
+    nib = [(0.46, 0.0), (0.5, 0.06), (0.7, 0.07), (0.92 + 0.02 * t, 0.0)]
+    d.add("trim" if t < 4 else "glow", relief(sym(nib[1:]), [(0.56, 0, 0.045), (0.76, 0, 0.03)], [(0, 1)], rim=0.01), wear={"w": 0.01, "angle": 14} if t >= 4 else None)
+    L = 1.35 + 0.12 * t
+    w = 0.2 + 0.03 * t
+    q = lambda u: (-0.42 - L * u * 0.92, 0.05 + 0.6 * u * u)  # the shaft of the feather: back and up
+    top_, low = [], []
+    m = 9
+    for i in range(m + 1):
+        u = i / m
+        c = q(u)
+        g = math.sin(math.pi * min(1, u * 0.86 + 0.14)) ** 0.7
+        notch = 0.72 if (i % 3 == 2 and t >= 2) else 1.0
+        top_.append((c[0] - 0.05, c[1] + w * g * notch * 0.8))
+        low.append((c[0] + 0.05, c[1] - w * g * notch))
+    o = top_[:-1] + [q(1.04)] + low[:-1][::-1]
+    d.add("blade", relief(o, [(*q(u), 0.03) for u in (0.12, 0.4, 0.7, 0.92)], [(0, 1), (1, 2), (2, 3)], rim=0.006), wear=wearing(t))
+    sh = [(0, *q(u)) for u in (0, 0.25, 0.5, 0.75, 0.96)]
+    d.add("trim" if t < 4 else "glow", tube([(0, -0.4, 0)] + sh, [0.05, 0.04, 0.034, 0.03, 0.022, 0.012], 5))
+    if t >= 3:
+        ln = []
+        for u in (0.3, 0.5, 0.7):
+            c = q(u)
+            ln += [[(0.026, *c), (0.012, c[0] - 0.16, c[1] + w * 0.6)], [(0.026, *c), (0.012, c[0] - 0.12, c[1] - w * 0.75)]]
+        d.add("dark" if t < 5 else "glow", ribs(ln, 0.018, 0.008))
+    points(d, 0.4, 0.95)
+    return d
+
+
+def fan_(d, t, k, feather):
+    """a fan spread from its rivet: folded paper on ribs, or feathers"""
+    n = {1: 5, 2: 6, 3: 7, 4: 7, 5: 9}[t]
+    spread = 64 + 6 * t
+    y0 = 0.5
+    R = k
+    pts = []
+    for i in range(n):
+        a = -spread + 2 * spread * i / (n - 1)
+        rib = lathe([(0.0, 0.035), (R * 0.62, 0.02)], 4).scale(0.7, 1, 1)
+        x = 0.012 * (i - n / 2)
+        if feather:
+            from_ = R * 0.22
+            fw = R * 0.32
+            o = [(from_, 0.0), (R * 0.45, fw * 0.36), (R * 0.8, fw * 0.5), (R * 0.96, fw * 0.3), (R * 1.06, 0.0), (R * 0.96, -fw * 0.3), (R * 0.8, -fw * 0.5), (R * 0.45, -fw * 0.36)]
+            d.add("blade", relief(o, [(R * 0.4, 0, 0.022), (R * 0.9, 0, 0.018)], [(0, 1)], rim=0.005).rot("x", a).move(x=x, y=y0), wear=None if t < 2 else {"to": "edge", "w": 0.01, "angle": 8, "least": 0.2, "most": 8})
+            if t >= 2:
+                e = [(R * 0.84, 0.0), (R * 0.91, fw * 0.2), (R * 0.99, 0.0), (R * 0.91, -fw * 0.2)]
+                d.add("glow" if t >= 3 else "trim", on_face(relief(e, [], [], rim=0.006, two=False), 0.017).rot("x", a).move(x=x, y=y0))
+            d.add("trim", rib.scale(0.9, 1.35, 0.9).rot("x", a).move(x=x, y=y0))
+        else:
+            d.add("trim" if t > 1 else "wood", rib.scale(1, 1.62, 1.2).rot("x", a).move(y=y0))
+            pts.append(a)
+    if not feather:
+        # the leaf: a zigzag of paper between the ribs, its border, and blades at the rib ends
+        V, F = [], []
+        m = (n - 1) * 2
+        for i in range(m + 1):
+            a = math.radians(-spread + 2 * spread * i / m)
+            x = 0.028 if i % 2 == 0 else -0.028
+            for r in (R * 0.42, R * 0.98):
+                V.append([x, y0 + r * math.cos(a), r * math.sin(a)])
+        for i in range(m):
+            q = [2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2]
+            F += [q, q[::-1]]
+        d.add("blade", Geo(V, F, [0.95 if (i // 2) % 2 else 0.72 for i in range(len(F))]))
+        rim_ = [(0.0, y0 + R * 0.98 * math.cos(math.radians(-spread + 2 * spread * i / 14)), R * 0.98 * math.sin(math.radians(-spread + 2 * spread * i / 14))) for i in range(15)]
+        d.add("trim", tube(rim_, 0.028, 4))
+        if t >= 3:
+            for a in pts:
+                tip = [(R * 0.94, 0.07), (R * 1.0, 0.09), (R * (1.16 + 0.03 * t), 0.0), (R * 1.0, -0.09), (R * 0.94, -0.07)]
+                d.add("blade" if t < 5 else "glow", relief(tip, [(R * 1.02, 0, 0.035)], [], rim=0.006).rot("x", a).move(y=y0), wear=None)
+        if t >= 2:
+            arc = [(0.035, y0 + R * 0.7 * math.cos(math.radians(q)), R * 0.7 * math.sin(math.radians(q))) for q in range(-spread + 8, spread - 6, 12)]
+            d.add("glow", ribs([arc], 0.05, 0.012))
+    d.add("trim", lathe([(-0.07, 0.07), (-0.05, 0.1), (0.05, 0.1), (0.07, 0.07)], 8).rot("z", 90).move(y=y0), wear=None if t < 3 else 0.01)
+    if t >= 3:
+        d.add("glow", stone(y0, 0, 0.06, 0.06, 0.07, 0.03))
+
+
+@family("warfan")
+def warfan(t):
+    d = base("warfan", t, "blade")
+    put_grip(d, t, -0.52, 0.46, 0.075)
+    pommel(d, t, -0.52, 0.09)
+    fan_(d, t, 1.0 + 0.07 * t, False)
+    if t >= 3:
+        tassel(d, -0.62, -0.08, 0.4, 5)
+    points(d, 0.7, 1.6 + 0.07 * t)
+    return d
+
+
+@family("featherfan")
+def featherfan(t):
+    d = base("featherfan", t, "blade")
+    d.soft.add("blade")
+    put_grip(d, t, -0.52, 0.46, 0.07)
+    pommel(d, t, -0.52, 0.085)
+    fan_(d, t, 1.0 + 0.07 * t, True)
+    if t >= 3:
+        tassel(d, -0.62, -0.08, 0.36, 4)
+    points(d, 0.7, 1.6 + 0.07 * t)
+    return d
+
+
+# ── things that float over the palm ───────────────────────────────────────────
+def floats(id, t, carry="lowBack"):
+    d = base(id, t, "palm")
+    d.info["view"] = "front"
+    return d
+
+
+def ring_set(d, t, r, tilt=18, n=1, name="RingPivot", spin=26):
+    d.pivot(name, (0, 0, 0), spin=(0, spin, 0), bob=0.03, period=4.0)
+    g = hoop(r, 0.07 + 0.005 * t, 0.035, 22)
+    d.add("trim", g.rot("x", tilt), pivot=name, wear=None if t < 3 else {"w": 0.01, "angle": 24, "least": 0.05, "most": 90})
+    if t >= 4:
+        for a in (30, 150, 270):
+            d.add("trim", star(4, 0.035, 0.07, 0.035, up=0.14).move(x=r + 0.02).rot("y", a).rot("x", tilt), pivot=name)
+    d.point("RingPivot", (0, 0, 0))
+
+
+@family("orb")
+def orb(t):
+    d = floats("orb", t)
+    r = 0.3 + 0.025 * t
+    d.pivot("Core", (0, 0, 0), spin=(0, 16, 0), bob=0.05, period=3.6)
+    if t <= 2:
+        d.add("glow", ico(r, 1).paint(lambda c, n, tt: 1.0 if n[1] > 0.2 else 0.72), pivot="Core")
+    else:
+        rng = random.Random(t)
+        d.add("dark", ico(r, 2).paint(lambda c, n, tt: rng.choice([0.7, 0.85, 1.0])), pivot="Core")
+        lv = ico(1.0, 1)
+        cs = [np.mean([lv.v[i] for i in q], 0) for q in lv.f]
+        cs = [c / np.linalg.norm(c) for c in cs]
+        ed = {}
+        for fi, q in enumerate(lv.f):
+            for i in range(3):
+                ed.setdefault((min(q[i], q[(i + 1) % 3]), max(q[i], q[(i + 1) % 3])), []).append(fi)
+        g = Geo()
+        for fs in ed.values():
+            if rng.random() < 0.34 + 0.06 * t:
+                g = g + tube([cs[fs[0]] * (r + 0.002), cs[fs[1]] * (r + 0.002)], 0.012 + 0.002 * t, 3)
+        d.add("glow", g, pivot="Core")
+    # what holds it: a claw, a ring, two rings
+    if t == 1:
+        prongs(d, "trim", 3, [(0.03, -r - 0.16), (r * 0.8, -r - 0.06), (r * 1.12, -r * 0.3), (r * 1.02, r * 0.2)], 0.09, 0.07)
+    else:
+        ring_set(d, t, r * 1.55, 18)
+        if t >= 4:
+            ring_set(d, t, r * 1.3, 64, name="RingPivot2", spin=-20)
+    if t == 5:
+        d.pivot("Shards", (0, 0, 0), spin=(0, -14, 0), bob=0.07, period=5.0)
+        for i, a in enumerate((10, 75, 140, 210, 275, 330)):
+            d.add("glow", gem(0.08, 0.22, 0.08).move(r * 2.0, (-0.24, 0.3, 0.0, 0.34, -0.3, 0.1)[i], 0).rot("y", a), pivot="Shards")
+    d.point("Core", (0, 0, 0)).point("Tip", (0, r, 0))
+    return d
+
+
+@family("twinorbs")
+def twinorbs(t):
+    d = base("twinorbs", t, "palmpair", True)
+    d.info["view"] = "front"
+    r = 0.2 + 0.018 * t
+    d.pivot("Core", (0, 0, 0), spin=(0, 18, 0), bob=0.04, period=3.0)
+    d.add("glow", ico(r, 1).paint(lambda c, n, tt: 1.0 if n[1] > 0.1 else 0.7), pivot="Core")
+    if t == 1:
+        prongs(d, "trim", 3, [(0.03, -r - 0.12), (r * 0.8, -r - 0.04), (r * 1.15, -r * 0.3), (r * 1.02, r * 0.2)], 0.08, 0.06)
+    else:
+        ring_set(d, t, r * 1.6, 22)
+    if t >= 4:
+        for a in range(0, 360, 90):
+            d.add("trim", horn([(r * 1.6, 0.0, 0), (r * 2.1, 0.06, 0), (r * 2.2, 0.26, 0)], [0.1, 0.08, 0.004], [0.07, 0.05, 0.004]).rot("y", a + 45), pivot="RingPivot")
+    if t == 5:
+        d.add("dark", round__(petal_plate(r), 4), pivot="Core")
+    d.point("Core", (0, 0, 0)).point("Tip", (0, r, 0))
+    return d
+
+
+def petal_plate(r):
+    return horn([(r * 0.5, -r * 1.1, 0), (r * 1.12, -r * 0.5, 0), (r * 1.18, r * 0.3, 0), (r * 0.5, r * 1.2, 0)], [0.06, r * 0.9, r * 0.8, 0.004], [0.03, 0.05, 0.05, 0.004]).rot("y", 45)
+
+
+@family("crystal")
+def crystal(t):
+    d = floats("crystal", t)
+    k = 0.85 + 0.07 * t
+    d.pivot("Core", (0, 0, 0), spin=(0, 14, 0), bob=0.05, period=4.0)
+    main = gem(0.4 * k, 1.05 * k, 0.4 * k, 6, low=0.36, waist=0.3 * k)
+    lt = lambda c, n, tt: 1.0 if n[0] > 0.2 else 0.66 if n[0] < -0.4 else 0.84
+    d.add("glow", main.paint(lt), pivot="Core", wear={"w": 0.013, "tone": 1.0, "angle": 20, "least": 0.12})
+    for i in range({1: 2, 2: 3, 3: 4, 4: 5, 5: 6}[t]):
+        a = 360 * i / {1: 2, 2: 3, 3: 4, 4: 5, 5: 6}[t]
+        s = gem(0.18 * k, 0.5 * k, 0.18 * k, 5, low=0.3, waist=0.12).move(y=0.05).rot("z", -26 - 6 * (i % 2)).move(0.17 * k, -0.3 * k, 0).rot("y", a)
+        d.add("glow", s.paint(lambda c, n, tt: 0.86 if n[1] > 0 else 0.6), pivot="Core")
+    # a base of rock, then a gold cradle
+    if t <= 2:
+        d.add("blade", ico(0.24 * k, 1).scale(1.1, 0.6, 1.1).move(y=-0.5 * k), pivot="Core", wear=wearing(t))
+    else:
+        d.add("trim", lathe([(-0.74 * k, 0.05), (-0.66 * k, 0.16 * k), (-0.56 * k, 0.24 * k), (-0.44 * k, 0.28 * k), (-0.42 * k, 0.2 * k)], 6), wear=0.012)
+        prongs(d, "trim", 3 if t == 3 else 6, [(0.2 * k, -0.52 * k), (0.42 * k, -0.4 * k), (0.48 * k, -0.08 * k), (0.36 * k, 0.24 * k + 0.03 * t)], 0.12, 0.08, 0, 0.012)
+        d.add("glow", gem(0.12, 0.22, 0.12).move(y=-0.82 * k))
+    if t >= 4:
+        ring_set(d, t, 0.62 * k, 14)
+    d.point("Core", (0, 0, 0)).point("Tip", (0, 0.6 * k, 0))
+    return d
+
+
+@family("prism")
+def prism(t):
+    d = floats("prism", t)
+    k = 0.8 + 0.07 * t
+    d.pivot("Core", (0, 0, 0), spin=(0, 30, 0), bob=0.05, period=3.4)
+    tri = [[0.42 * k * math.cos(a), -0.36 * k, 0.42 * k * math.sin(a)] for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
+    d.add("glow", outward(Geo(tri + [[0, 0.44 * k, 0]], [[0, 1, 2], [0, 1, 3], [1, 2, 3], [2, 0, 3]])).paint(lambda c, n, tt: 1.0 if n[0] > 0.2 else 0.62 if n[0] < -0.2 else 0.8), pivot="Core")
+    # its frame: bars along the edges, knobs, then a second frame turned round it
+    e = tri + [[0, 0.44 * k, 0]]
+    for a, b in ((0, 1), (1, 2), (2, 0), (0, 3), (1, 3), (2, 3)):
+        d.add("trim", tube([tuple(np.array(e[a]) * 1.04), tuple(np.array(e[b]) * 1.04)], 0.026 + 0.003 * t, 4), pivot="Core", wear=None)
+    if t >= 2:
+        for v in e:
+            d.add("trim", ico(0.06 + 0.005 * t, 0).move(*(np.array(v) * 1.06)), pivot="Core")
+    if t >= 3:
+        d.pivot("RingPivot", (0, 0, 0), spin=(0, -22, 0), bob=0.05, period=3.4)
+        for v in e:
+            v = -np.array(v) * 1.5
+            u = v / np.linalg.norm(v)
+            d.add("blade", horn([tuple(v * 0.82), tuple(v * 0.95 + np.array([1e-3, 0, 1e-3])), tuple(v * (1.12 + 0.05 * t))], [0.16, 0.13, 0.004], [0.16, 0.12, 0.004]), pivot="RingPivot", wear={"to": "edge", "w": 0.011})
+        d.point("RingPivot", (0, 0, 0))
+    if t >= 4:
+        ring_set(d, t, 0.74 * k, 20, name="RingPivot2", spin=34)
+    if t == 5:
+        d.add("glow", round__(gem(0.07, 0.24, 0.07).move(0.74 * k, 0, 0), 3).rot("x", 20), pivot="RingPivot2")
+    d.point("Core", (0, 0, 0)).point("Tip", (0, 0.5 * k, 0))
+    return d
+
+
+@family("hourglass")
+def hourglass(t):
+    d = floats("hourglass", t)
+    k = 0.8 + 0.07 * t
+    d.pivot("Core", (0, 0, 0), sway=(0, 14, 6), bob=0.04, period=5.0)
+    H = 0.56 * k
+    d.add("glow", lathe([(-H * 0.86, 0.27 * k), (-H * 0.5, 0.29 * k), (-H * 0.2, 0.12 * k), (0, 0.035), (H * 0.2, 0.12 * k), (H * 0.34, 0.2 * k)], 8).paint(lambda c, n, tt: 1.0 if c[1] > 0 else 0.8), pivot="Core")
+    d.add("blade", lathe([(H * 0.34, 0.215 * k), (H * 0.5, 0.29 * k), (H * 0.86, 0.27 * k)], 8), pivot="Core", tone=0.95)
+    n = {1: 4, 2: 6, 3: 6, 4: 8, 5: 8}[t]
+    for s in (1, -1):
+        c = lathe([(H * 0.84, 0.36 * k), (H * 0.9, 0.42 * k), (H * 1.04, 0.42 * k), (H * 1.1, 0.34 * k)], n)
+        d.add("wood" if t == 1 else "trim", c if s > 0 else c.scale(1, -1, 1), pivot="Core", wear=None if t < 3 else 0.012)
+    m = {1: 3, 2: 3, 3: 4, 4: 4, 5: 4}[t]
+    if t < 4:
+        d.add("wood" if t == 1 else "trim", round__(lathe([(-H, 0.032), (-0.03, 0.045), (0.03, 0.045), (H, 0.032)], 5).move(x=0.36 * k), m, 45), pivot="Core")
+    else:
+        p = horn([(0.36 * k, -H, 0), (0.46 * k, -H * 0.5, 0), (0.3 * k, 0, 0), (0.46 * k, H * 0.5, 0), (0.36 * k, H, 0)], [0.1, 0.12, 0.09, 0.12, 0.1], [0.07, 0.08, 0.07, 0.08, 0.07])
+        d.add("trim", round__(p, m, 45), pivot="Core", wear={"w": 0.011, "most": 40, "least": 0.15})
+        for s in (1, -1):
+            d.add("glow", gem(0.13, 0.26, 0.13).move(y=s * (H * 1.1 + 0.13)), pivot="Core")
+    if t == 5:
+        ring_set(d, t, 0.7 * k, 12)
+    d.point("Core", (0, 0, 0)).point("Tip", (0, H, 0))
+    return d
+
+
+@family("runestones")
+def runestones(t):
+    d = floats("runestones", t)
+    n = {1: 3, 2: 4, 3: 5, 4: 5, 5: 7}[t]
+    d.pivot("RingPivot", (0, 0, 0), spin=(0, 22, 0), bob=0.05, period=4.0)
+    rng = random.Random(3)
+    k = 0.9 + 0.06 * t
+    R = (0.3 + 0.05 * n) * k
+    for i in range(n):
+        a = 360 * i / n
+        h = (0.5 + 0.05 * t) * rng.uniform(0.85, 1.1) * (1 if t < 5 or i else 1)
+        w = 0.24 * k
+        o = [(-h / 2, w * 0.35), (-h * 0.4, w * 0.5), (h * 0.3, w * 0.46), (h / 2, w * (0.16 if t >= 3 else 0.34)), (h / 2, -w * (0.16 if t >= 3 else 0.34)), (h * 0.3, -w * 0.46), (-h * 0.4, -w * 0.5), (-h / 2, -w * 0.35)]
+        dy = rng.uniform(-0.12, 0.12)
+        g = plate(o, 0.03, 0.07, 0.04)
+        rune = [[[(0.072, h * 0.24, 0), (0.072, -h * 0.26, 0)], [(0.072, h * 0.2, 0), (0.072, h * 0.02, w * 0.26)]], [[(0.072, h * 0.22, -w * 0.2), (0.072, 0, w * 0.2), (0.072, -h * 0.22, -w * 0.2)]], [[(0.072, h * 0.22, 0), (0.072, 0, w * 0.24), (0.072, -h * 0.2, 0), (0.072, 0, -w * 0.24), (0.072, h * 0.22, 0)]]][i % 3]
+        put = lambda q: q.rot("z", rng.uniform(-3, 3)).move(R, dy, 0).rot("y", a)
+        d.add("blade", put(g), pivot="RingPivot", wear=wearing(max(t, 2)))
+        d.add("glow", put(ribs(rune, 0.034 + 0.003 * t, 0.012)), pivot="RingPivot")
+        if t >= 4:
+            d.add("trim", put(plate([(-h / 2 - 0.02, w * 0.4), (-h * 0.3, w * 0.55), (-h * 0.3, -w * 0.55), (-h / 2 - 0.02, -w * 0.4)], 0.015, 0.085, 0.06)), pivot="RingPivot")
+    if t >= 3:
+        d.pivot("Core", (0, 0, 0), spin=(0, -30, 0), bob=0.04, period=3.0)
+        d.add("glow", gem(0.16 + 0.02 * t, 0.36 + 0.04 * t, 0.16 + 0.02 * t, 6), pivot="Core", wear={"w": 0.011, "tone": 1.0, "angle": 14, "least": 0.08})
+    d.point("Core", (0, 0, 0)).point("RingPivot", (0, 0, 0)).point("Tip", (0, 0.3, 0))
+    return d
+
+
+def book_cover(d, t, W, H, x, pivot=None, group="blade"):
+    """one board of a book: +Z from the spine, its outer face to +X"""
+    o = [(-H / 2, 0.03), (H / 2, 0.03), (H / 2, W), (-H / 2, W)]
+    g = [(group, plate(o, 0.018, 0.035, 0.022), wearing(t) if t > 1 else None)]
+    if t >= 2:
+        for s in (1, -1):
+            c = [(s * H / 2 * 1.03, W * 0.68), (s * H / 2 * 1.03, W * 1.03), (s * H * 0.24, W * 1.03), (s * H * 0.36, W * 0.84)]
+            if t >= 4:
+                c[1:2] = [(s * H / 2 * 1.14, W * 0.9), (s * H / 2 * 1.16, W * 1.14), (s * H * 0.36, W * 1.08)]
+            g.append(("trim", plate(c, 0.016, 0.055, 0.04), None if t < 3 else {"w": 0.011}))
+    if t >= 3:
+        fr = [(-H * 0.36, W * 0.2), (H * 0.36, W * 0.2), (H * 0.36, W * 0.8), (-H * 0.36, W * 0.8)]
+        g.append(("trim", on_face(ribs([[(0.0, *p) for p in fr + fr[:1]]], 0.03, 0.014, two=False), 0.036, two=False), None))
+    c = (0, W * 0.5)
+    if t <= 2:
+        g.append(("glow", on_face(ribs([[(0, 0.12, W * 0.5), (0, 0, W * 0.64), (0, -0.12, W * 0.5), (0, 0, W * 0.36), (0, 0.12, W * 0.5)]], 0.028, 0.012, two=False), 0.036, two=False), None))
+    else:
+        g.append(("trim", star(4, 0.06, 0.17, 0.05, up=0.25 + 0.02 * t).move(x=0.03, z=W * 0.5), {"w": 0.011}))
+        g.append(("glow", gem(0.09, 0.2, 0.12, 4).move(x=0.075, z=W * 0.5), None))
+    return g
+
+
+@family("tome")
+def tome(t):
+    """a heavy book, clasped, its cover to the front"""
+    d = base("tome", t, "book")
+    d.info["view"] = "face"
+    d.info["carry"] = "beltR"
+    k = 0.9 + 0.05 * t
+    W, H, D = 0.86 * k, 1.12 * k, 0.26 + 0.02 * t
+    for s in (1, -1):
+        for g_, g, wr in book_cover(d, t, W, H, 0):
+            g = g.move(x=D / 2, z=-W / 2)
+            d.add(g_, g if s > 0 else g.scale(-1, 1, 1), wear=wr)
+    d.add("blade", box(D + 0.07, H, 0.09, 0.03).move(z=-W / 2 + 0.02), wear=wearing(t))
+    d.col("paper", (236, 226, 200))
+    pg = box(D * 0.94, H * 0.93, W * 0.92).move(z=0.02)
+    d.add("paper" if t < 5 else "glow", pg.paint(lambda c, n, tt: 0.9 if t < 5 else 0.85))
+    for y in ((0.0,) if t < 3 else (H * 0.26, -H * 0.26)):
+        d.add("trim", box(D + 0.12, 0.13, 0.1, 0.03).move(y=y, z=W / 2 - 0.01), wear=None if t < 3 else 0.011)
+    for y in (-H * 0.3, 0, H * 0.3):
+        d.add("trim", box(D * 0.6, 0.06, 0.05, 0.015).move(y=y, z=-W / 2 - 0.03))
+    if t >= 4:
+        for s in (1, -1):
+            d.add("trim", horn([(0, s * H * 0.46, -W * 0.46), (0, s * H * 0.6, -W * 0.56), (0, s * H * 0.72, -W * 0.42)], [0.16, 0.12, 0.004], [0.12, 0.09, 0.004]), wear=0.011)
+    if t == 5:
+        d.pivot("RingPivot", (0, 0, 0), spin=(0, 26, 0), bob=0.03, period=4.0)
+        d.add("glow", round__(gem(0.07, 0.2, 0.07).move(0.78 * k, 0.1, 0), 4), pivot="RingPivot")
+        d.point("RingPivot", (0, 0, 0))
+    d.point("Core", (D / 2 + 0.1, 0, 0)).point("Tip", (0, H / 2, 0)).point("Spine", (0, 0, -W / 2))
+    return d
+
+
+@family("codex")
+def codex(t):
+    """a floating grimoire, open, its leaves lifting"""
+    d = base("codex", t, "book")
+    d.info["view"] = "face"
+    d.col("paper", (240, 232, 210))
+    d.soft.add("paper")
+    k = 0.88 + 0.05 * t
+    W, H = 0.78 * k, 0.98 * k
+    for s in (1, -1):
+        turn = lambda q: (q if s > 0 else q.scale(1, 1, -1)).rot("y", -24 * s).move(x=0.04)
+        for g_, g, wr in book_cover(d, t, W, H, 0):
+            d.add(g_, turn(g), wear=wr)
+        # the block of pages, and leaves lifting off it
+        for i in range(2 + (t >= 3) + (t >= 5)):
+            lift = 0.04 + 0.075 * i
+            us = (0, 0.3, 0.65, 1.0)
+            R_ = [(-0.045 - lift * math.sin(math.pi * min(1, u * 0.7 + 0.12)), 0.03 + (W * (0.95 - 0.05 * i)) * u) for u in us]
+            V = [[x, -H * 0.46, z] for x, z in R_] + [[x, H * (0.46 + 0.02 * i), z] for x, z in R_]
+            F = [[j, j + 1, 5 + j, 4 + j] for j in range(3)]
+            F += [q[::-1] for q in F]
+            gl = t >= 4 and i >= 1
+            d.add("glow" if gl else "paper", turn(Geo(V, F, [0.9 - 0.1 * i] * len(F) if not gl else [0.66 + 0.1 * i] * len(F))))
+            if i == 1 + (t >= 3) + (t >= 5):
+                for r_ in range(4):
+                    y = H * (0.3 - 0.18 * r_)
+                    pts = [(R_[1][0] - 0.012, y, R_[1][1]), (R_[2][0] - 0.012, y, R_[2][1]), ((R_[2][0] + R_[3][0]) / 2 - 0.012, y, (R_[2][1] + R_[3][1]) / 2)]
+                    d.add("dark" if t < 3 else "glow" if t == 3 else "dark", turn(tube(pts, 0.009, 3)))
+    d.add("trim", lathe([(-H / 2 - 0.03, 0.05), (-H / 2 + 0.02, 0.07), (H / 2 - 0.02, 0.07), (H / 2 + 0.03, 0.05)], 6).move(x=0.05), wear=None if t < 3 else 0.011)
+    if t >= 4:
+        for s in (1, -1):
+            d.add("glow", gem(0.1, 0.2, 0.1).move(x=0.05, y=s * (H / 2 + 0.12)))
+    if t >= 3:
+        d.pivot("Halo", (-0.3, 0, 0), spin=(20, 0, 0), bob=0.03, period=4.4)
+        r = 0.24 + 0.03 * t
+        d.add("glow", hoop(r, 0.02, 0.022, 20, axis="x").move(x=-0.42) + star(4, 0.03, r * 0.9, 0.012).move(x=-0.42), pivot="Halo")
+        d.point("Halo", (-0.42, 0, 0))
+    if t == 5:
+        d.pivot("Shards", (0, 0, 0), spin=(0, 18, 0), bob=0.06, period=5.0)
+        for i, a in enumerate((20, 90, 160, 230, 300)):
+            d.add("trim", box(0.012, 0.22, 0.15).rot("x", 12 * i).move(1.0 * k, 0.12 * ((i * 2) % 5 - 2), 0).rot("y", a), pivot="Shards")
+    d.point("Core", (-0.2, 0, 0)).point("Tip", (0, H / 2, 0)).point("Spine", (0, 0, 0))
+    return d
+
+
+@family("tablet")
+def tablet(t):
+    """a slab of carved stone, its lines alight"""
+    d = base("tablet", t, "book")
+    d.info["view"] = "face"
+    k = 0.92 + 0.06 * t
+    W, H = 0.5 * k, 0.62 * k
+    o = {1: [(H, -W * 0.7), (H * 0.92, W * 0.2), (H * 0.6, W * 0.9), (-H * 0.7, W), (-H, W * 0.6), (-H * 0.94, -W * 0.8), (-H * 0.4, -W), (H * 0.6, -W * 0.92)],
+         2: [(H, -W * 0.6), (H, W * 0.6), (H * 0.8, W), (-H * 0.8, W), (-H, W * 0.7), (-H, -W * 0.7), (-H * 0.8, -W), (H * 0.8, -W)],
+         3: [(H * 1.1, 0), (H * 0.9, W * 0.8), (H * 0.6, W), (-H * 0.7, W), (-H * 1.05, W * 0.6), (-H * 1.05, -W * 0.6), (-H * 0.7, -W), (H * 0.6, -W), (H * 0.9, -W * 0.8)],
+         4: [(H * 1.24, 0), (H * 0.94, W * 0.4), (H * 1.08, W * 0.94), (H * 0.5, W), (-H * 0.6, W), (-H * 1.0, W * 0.8), (-H * 1.16, 0), (-H * 1.0, -W * 0.8), (-H * 0.6, -W), (H * 0.5, -W), (H * 1.08, -W * 0.94), (H * 0.94, -W * 0.4)],
+         5: [(H * 1.4, 0), (H * 0.96, W * 0.34), (H * 1.24, W * 1.0), (H * 0.6, W * 0.96), (H * 0.3, W * 1.24), (H * 0.0, W), (-H * 0.7, W), (-H * 0.96, W * 0.7), (-H * 1.36, 0), (-H * 0.96, -W * 0.7), (-H * 0.7, -W), (H * 0.0, -W), (H * 0.3, -W * 1.24), (H * 0.6, -W * 0.96), (H * 1.24, -W * 1.0), (H * 0.96, -W * 0.34)]}[t]
+    d.add("blade", plate(o, 0.05, 0.09, 0.05), wear=wearing(max(t, 2)))
+    ln = []
+    for i in range(4 if t < 4 else 5):
+        y = H * (0.62 - 0.3 * i)
+        w = W * (0.62 if i % 2 == 0 else 0.44)
+        ln.append([(0.092, y, -w), (0.092, y, -w * 0.3), (0.092, y - 0.06, -w * 0.1), (0.092, y, w * 0.1), (0.092, y, w)])
+    d.add("glow", ribs(ln, 0.034, 0.012))
+    if t >= 3:
+        d.add("trim", on_face(plate([(p[0] * 0.96, p[1] * 0.94) for p in o], 0.01, 0.03, 0.02, [[(p[0] * 0.84, p[1] * 0.8) for p in o]], two=False), 0.085), wear=0.011)
+    if t >= 4:
+        d.add("trim", star(4, 0.05, 0.14, 0.05, up=0.2).move(x=0.1, y=H * 1.0) + star(4, 0.05, 0.14, 0.05, up=0.2).move(x=-0.1, y=H * 1.0), wear=0.01)
+        d.add("glow", gem(0.3, 0.16, 0.1).move(y=H))
+        # broken off, held near by whatever is written on it
+        d.pivot("Shards", (0, 0, 0), sway=(0, 0, 5), bob=0.05, period=3.6)
+        for y, z, q in ((-H * 1.45, W * 0.3, 0.24), (-H * 1.35, -W * 0.6, 0.18), (H * 0.2, W * 1.7, 0.2), (H * 0.5, -W * 1.7, 0.22)):
+            d.add("blade", gem(0.12, q, q * 0.8, 5).move(y=y, z=z), pivot="Shards", wear={"to": "edge", "w": 0.011})
+    d.point("Core", (0.1, 0, 0)).point("Tip", (0, H, 0))
+    return d
+
+
+@family("mirror")
+def mirror(t):
+    """a moon mirror: a disc of light in a frame that waxes"""
+    d = base("mirror", t, "book")
+    d.info["view"] = "face"
+    k = 0.92 + 0.05 * t
+    r = 0.44 * k
+    ring_ = lambda q, n=16: [(q * math.cos(2 * math.pi * i / n), q * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    d.add("glow", relief(ring_(r), [(0, 0, 0.05), (r * 0.3, -r * 0.3, 0.05)], [], rim=0.04).paint(lambda c, n, tt: (0.9, 0.96, 1.0) if c[1] > c[2] else (0.68, 0.78, 0.9)))
+    d.add("trim", plate(ring_(r * 1.24), 0.03, 0.075, 0.05, [ring_(r * 0.96)]), wear=None if t < 3 else 0.012)
+    # the crescent on the frame
+    o = [(r * 1.28 * math.cos(math.radians(a)), r * 1.28 * math.sin(math.radians(a))) for a in range(-110, 111, 20)]
+    w = 0.1 + 0.05 * t
+    i_ = [((r * 1.28 + w * math.cos(math.radians(a) * 0.8)) * math.cos(math.radians(a)), (r * 1.28 + w * math.cos(math.radians(a) * 0.8)) * math.sin(math.radians(a))) for a in range(100, -101, -20)]
+    if t >= 2:
+        d.add("blade", plate([(-p[0], p[1]) for p in o + i_], 0.022, 0.06, 0.02), wear=wearing(t))
+    # a handle under it
+    d.add("grip", lathe([(-r * 1.3 - 0.46, 0.05), (-r * 1.26, 0.06)], 8))
+    d.add("cap", lathe([(-r * 1.3 - 0.56, 0.03), (-r * 1.3 - 0.5, 0.08), (-r * 1.3 - 0.42, 0.05)], 6))
+    if t >= 3:
+        d.add("trim", star(4, 0.05, 0.13, 0.06, up=0.24).move(y=r * 1.42), wear=0.01)
+        d.add("glow", gem(0.14, 0.16, 0.09).move(y=r * 1.42))
+    if t >= 4:
+        for a in ((60, 120, 240, 300) if t == 4 else (40, 75, 105, 140, 220, 255, 285, 320)):
+            b = math.radians(a)
+            p, v = np.array([0, r * 1.2 * math.cos(b), r * 1.2 * math.sin(b)]), np.array([0, math.cos(b), math.sin(b)])
+            d.add("trim", horn([tuple(p), tuple(p + v * 0.12), tuple(p + v * (0.22 + 0.03 * t))], [0.13, 0.09, 0.004], [0.09, 0.06, 0.004]))
+    if t == 5:
+        d.pivot("RingPivot", (0, 0, 0), spin=(16, 0, 0), period=4.0)
+        d.add("glow", hoop(r * 1.9, 0.03, 0.03, 24, 0, 120, axis="x", taper=True) + hoop(r * 1.9, 0.03, 0.03, 24, 180, 300, axis="x", taper=True), pivot="RingPivot")
+        d.point("RingPivot", (0, 0, 0))
+    d.point("Core", (0.08, 0, 0)).point("Tip", (0, r * 1.5, 0))
+    return d
+
+
+@family("sundisc")
+def sundisc(t):
+    d = base("sundisc", t, "book")
+    d.info["view"] = "face"
+    k = 0.9 + 0.06 * t
+    r = 0.42 * k
+    ring_ = lambda q, n=16: [(q * math.cos(2 * math.pi * i / n), q * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    d.add("trim", plate(ring_(r), 0.05, 0.09, 0.05, [ring_(r * 0.5, 12)]), wear=None if t < 3 else 0.012)
+    d.pivot("Core", (0, 0, 0), spin=(10, 0, 0), period=4.0)
+    d.add("glow", relief(ring_(r * 0.5, 12), [(0, 0, 0.1)], [], rim=0.05).paint(lambda c, n, tt: 1.0 if n[1] > 0 else 0.8))
+    n = {1: 8, 2: 8, 3: 12, 4: 12, 5: 16}[t]
+    for i in range(n):
+        a = 360 * i / n
+        L = (0.26 + 0.05 * t) * k * (1 if i % 2 == 0 or t == 1 else 0.62)
+        w = 0.15 * k if t < 5 else 0.12 * k
+        o = [(r * 0.92, w * 0.8), (r + L * 0.35, w * 0.7), (r + L, 0.0 if t < 3 else w * 0.12), (r + L * 0.35, -w * 0.7), (r * 0.92, -w * 0.8)]
+        g = relief(o, [(r * 0.95, 0, 0.06), (r + L * 0.7, 0, 0.035)], [(0, 1)], rim=0.012).rot("x", a)
+        d.add("blade" if i % 2 == 0 or t < 4 else "glow", g, pivot="Core", wear=None if t < 2 else {"to": "edge", "w": 0.01, "least": 0.12, "angle": 14, "most": 8})
+    if t >= 3:
+        q = [(0.092, *p) for p in ring_(r * 0.76, 16)]
+        d.add("glow", ribs([q + q[:1]], 0.03, 0.01))
+    if t >= 4:
+        d.pivot("RingPivot", (0, 0, 0), spin=(-16, 0, 0), period=4.0)
+        R = r + 0.5 * k
+        d.add("trim", hoop(R, 0.08, 0.04, 26, axis="x"), pivot="RingPivot", wear={"w": 0.01, "angle": 24, "least": 0.05, "most": 60})
+        for a in range(0, 360, 90 if t == 4 else 45):
+            d.add("trim" if t == 4 else "glow", gem(0.09, 0.26, 0.12).move(y=R).rot("x", a), pivot="RingPivot")
+        d.point("RingPivot", (0, 0, 0))
+    d.point("Core", (0.1, 0, 0)).point("Tip", (0, r, 0))
+    return d
+
+
+@family("vessel")
+def vessel(t):
+    """a cup of light, brimming"""
+    d = base("vessel", t, "palm")
+    d.info["view"] = "front"
+    k = 0.92 + 0.06 * t
+    n = {1: 8, 2: 8, 3: 8, 4: 8, 5: 6}[t]
+    P = [(-0.44, 0.22), (-0.38, 0.24), (-0.34, 0.1), (-0.2, 0.06), (-0.12, 0.09), (-0.02, 0.3), (0.16, 0.4), (0.3, 0.38)] if t > 1 else [(-0.3, 0.2), (-0.24, 0.3), (0.0, 0.38), (0.2, 0.34)]
+    d.add("blade", lathe([(y * k, r * k) for y, r in P], n), wear=wearing(t))
+    top = P[-1][0] * k
+    R = P[-1][1] * k
+    d.add("trim", lathe([(top - 0.05, R * 1.02), (top, R * 1.12), (top + 0.05, R * 1.06), (top + 0.05, R * 0.9)], n), wear=None if t < 3 else 0.012)
+    d.add("glow", lathe([(top + 0.03, R * 0.92), (top + 0.07, R * 0.6), (top + 0.1, 0.02)], n))
+    if t >= 2:
+        for s in (1, -1):
+            h = tube(smooth([(s * R * 0.95, top - 0.06, 0), (s * R * 1.5, top - 0.02, 0), (s * R * 1.44, top - 0.3 * k, 0), (s * R * 0.72, top - 0.36 * k, 0)], 2), 0.035 + 0.003 * t, 5)
+            d.add("trim", h)
+    if t >= 3:
+        for a in range(0, 360, 90):
+            d.add("glow", gem(0.05, 0.16, 0.1).move(x=R * 1.0, y=top - 0.17 * k).rot("y", a + 45))
+    if t >= 4:
+        prongs(d, "trim", 6, [(R * 0.9, top - 0.02), (R * 1.15, top + 0.08), (R * 1.2, top + 0.2), (R * 1.0, top + 0.32 + 0.03 * t)], 0.12, 0.06, 30)
+    d.pivot("Core", (0, top + 0.34, 0), spin=(0, 30, 0), bob=0.05, period=3.0)
+    if t >= 2:
+        d.add("glow", gem(0.13 + 0.015 * t, 0.26 + 0.03 * t, 0.13 + 0.015 * t, 5).move(y=top + 0.36), pivot="Core", wear={"w": 0.01, "tone": 1.0, "angle": 12, "least": 0.06})
+    if t == 5:
+        d.add("trim", hoop(0.32, 0.05, 0.03, 20, 0, 290, taper=True).rot("x", 14).move(y=top + 0.36), pivot="Core")
+        d.add("glow", round__(gem(0.06, 0.16, 0.06).move(0.5, top + 0.36, 0), 3), pivot="Core")
+    d.point("Core", (0, top + 0.36, 0)).point("Tip", (0, top + 0.5, 0))
+    return d
+
+
+@family("harp")
+def harp(t):
+    d = base("harp", t, "book")
+    d.info["view"] = "face"
+    k = 0.92 + 0.06 * t
+    # the pillar, the neck's curve, the sounding board; strings of light between
+    A, B, C = (-0.62 * k, -0.34 * k), (0.62 * k, -0.42 * k), (0.42 * k, 0.5 * k)
+    d.add("wood" if t < 3 else "trim", tube([(0, *A), (0, 0, -0.42 * k), (0, *B)], [0.06, 0.05, 0.065], 6))
+    neck = smooth([(0, *B), (0, 0.5 * k, -0.12 * k), (0, 0.4 * k, 0.12 * k), (0, 0.5 * k, 0.36 * k), (0, *C)], 2)
+    d.add("wood" if t < 2 else "blade", horn(neck, [0.14] * (len(neck) - 1) + [0.1], [0.12] * len(neck), flat=0.5), wear=wearing(t))
+    d.add("wood", horn([(0, *A), (0, -0.2 * k, 0.12 * k), (0, *C)], [0.13, 0.2, 0.11], [0.2, 0.17, 0.11], flat=0.5))
+    n = 5 + t
+    for i in range(n):
+        u = (i + 0.8) / (n + 0.6)
+        j = u * (len(neck) - 1)
+        a = np.array(neck[int(j)]) + (np.array(neck[min(len(neck) - 1, int(j) + 1)]) - np.array(neck[int(j)])) * (j % 1)
+        q = np.array([0, *A]) + (np.array([0, *C]) - np.array([0, *A])) * (0.06 + 0.86 * u)
+        d.add("glow", tube([tuple(a), tuple(q)], 0.009 + 0.001 * t, 3))
+    # the head of the pillar: a scroll, then a wing, then a wing of light
+    if t >= 2:
+        h = [(0, *B), (0, B[0] + 0.14, B[1] - 0.1), (0, B[0] + 0.12, B[1] - 0.26), (0, B[0] - 0.02, B[1] - 0.26)]
+        d.add("trim", horn(h, [0.14, 0.13, 0.1, 0.004], [0.13, 0.11, 0.08, 0.004]), wear=None if t < 3 else 0.012)
+    if t >= 3:
+        for i in range(t - 1):
+            L = (0.7 - 0.12 * i) * k
+            a = math.radians(38 - 17 * i)
+            b = np.array([B[0] - 0.04 - 0.13 * i, B[1] - 0.05])
+            v, w = np.array([math.sin(a), -math.cos(a)]), np.array([math.cos(a), math.sin(a)])
+            o = [tuple(b + w * 0.05), tuple(b + v * L * 0.6 + w * 0.08), tuple(b + v * L), tuple(b + v * L * 0.5 - w * 0.06), tuple(b - w * 0.04)]
+            d.add("blade" if t < 5 else "trim", plate(o, 0.018, 0.045, 0.012).move(x=0.012 * i), wear={"to": "edge", "w": 0.01} if t < 5 else 0.01)
+        d.add("glow", stone(B[0] - 0.02, B[1] + 0.02, 0.09, 0.06, 0.065, 0.04))
+    if t >= 4:
+        d.add("trim", horn([(0, *C), (0, C[0] + 0.06, C[1] + 0.14), (0, C[0] + 0.26, C[1] + 0.18)], [0.13, 0.1, 0.004], [0.1, 0.08, 0.004]))
+        d.add("trim", lathe([(A[0] - 0.2, 0.004), (A[0] - 0.06, 0.1), (A[0] + 0.05, 0.08)], 6).move(z=A[1]), wear=0.011)
+    if t == 5:
+        d.pivot("RingPivot", (0, 0, 0), spin=(0, 22, 0), bob=0.05, period=4.0)
+        d.add("glow", round__(gem(0.06, 0.18, 0.06).move(0.8, 0.2, 0), 4), pivot="RingPivot")
+        d.point("RingPivot", (0, 0, 0))
+    d.point("Core", (0, 0.05, 0)).point("Tip", (0, 0.7 * k, 0))
+    return d
+
+
+# ── things that hang from the fist (+Y runs down) ──────────────────────────────
+@family("censer")
+def censer(t):
+    """a lantern on a ring and a short chain"""
+    d = base("censer", t, "hang")
+    d.info["view"] = "front"
+    d.add("trim", hoop(0.16, 0.06, 0.05, 10, axis="z").move(y=0.06))
+    d.pivot("Lamp", (0, 0.2, 0), sway=(7, 0, 7), period=2.8, level=(0, 1, 0))
+    d.add("trim", chain([(0, 0.18, 0), (0, 0.5, 0)], 0.15, 0.022, 3, 6), pivot="Lamp")
+    k = 0.92 + 0.06 * t
+    n = {1: 4, 2: 4, 3: 6, 4: 6, 5: 8}[t]
+    y0, h = 0.72, 0.66 * k
+    r = 0.3 * k
+    d.add("glow", lathe([(y0 + 0.04, r * 0.7), (y0 + h - 0.04, r * 0.76)], n).paint(lambda c, nn, tt: 1.0 if nn[0] > 0 else 0.8), pivot="Lamp")
+    # (upside down here: the roof is at the small end of Y)
+    roof = lathe([(y0 - 0.2 - 0.03 * t, 0.04), (y0 - 0.12, r * 0.6), (y0, r * 1.22), (y0 + 0.05, r * 1.18)], n)
+    foot = lathe([(y0 + h - 0.05, r * 1.1), (y0 + h, r * 1.16), (y0 + h + 0.1, r * 0.8), (y0 + h + 0.14 + 0.05 * t, 0.03)], n)
+    d.add("trim", roof + foot, pivot="Lamp", wear=None if t < 3 else 0.012)
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        d.add("trim", tube([(r * 0.96 * math.cos(a), y0, r * 0.96 * math.sin(a)), (r * 0.96 * math.cos(a), y0 + h, r * 0.96 * math.sin(a))], 0.03, 4), pivot="Lamp")
+    if t >= 3:
+        for y in (y0 + h * 0.3, y0 + h * 0.7) if t >= 4 else (y0 + h * 0.5,):
+            d.add("trim", tube(ring_pts(r * 0.96, r * 0.96, y, n, 0.5), 0.02, 4, closed=True), pivot="Lamp")
+    if t >= 4:
+        d.add("trim", round__(horn([(r * 1.1, y0, 0), (r * 1.5, y0 + 0.02, 0), (r * 1.6, y0 - 0.2 - 0.02 * t, 0)], [0.12, 0.1, 0.004], [0.09, 0.07, 0.004]), n if t == 4 else 4, 180 / n), pivot="Lamp", wear=0.011)
+        d.add("glow", gem(0.13, 0.24, 0.13).move(y=y0 + h + 0.42), pivot="Lamp")
+    if t == 5:
+        d.pivot("RingPivot", (0, y0 + h / 2, 0), spin=(0, 30, 0), bob=0.03, period=4.0)
+        d.add("trim", hoop(r * 1.8, 0.07, 0.03, 24, 0, 160, taper=True).move(y=y0 + h / 2) + hoop(r * 1.8, 0.07, 0.03, 24, 180, 340, taper=True).move(y=y0 + h / 2), pivot="RingPivot")
+        d.point("RingPivot", (0, y0 + h / 2, 0))
+    d.point("Core", (0, y0 + h / 2, 0)).point("Tip", (0, y0 + h, 0))
+    return d
+
+
+@family("thurible")
+def thurible(t):
+    """a pierced bowl on three chains, smoke-lit from inside"""
+    d = base("thurible", t, "hang")
+    d.info["view"] = "front"
+    d.add("trim", hoop(0.15, 0.06, 0.05, 10, axis="z").move(y=0.06))
+    d.pivot("Lamp", (0, 0.2, 0), sway=(11, 0, 6), period=2.6, level=(0, 1, 0))
+    d.add("trim", lathe([(0.2, 0.03), (0.26, 0.11), (0.3, 0.1)], 6), pivot="Lamp")
+    k = 0.92 + 0.05 * t
+    y = 1.02
+    r = 0.3 * k
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.5
+        d.add("trim", chain([(0.08 * math.cos(a), 0.3, 0.08 * math.sin(a)), (r * 0.98 * math.cos(a), y - 0.02, r * 0.98 * math.sin(a))], 0.13, 0.017, 3, 6), pivot="Lamp")
+    n = 8
+    d.add("blade", lathe([(y + 0.02, r), (y + 0.16 * k, r * 0.94), (y + 0.3 * k, r * 0.6), (y + 0.34 * k, r * 0.3), (y + 0.42 * k, r * 0.34), (y + 0.46 * k, r * 0.2)], n), pivot="Lamp", wear=wearing(t))
+    lid = [(y - 0.36 * k, 0.03), (y - 0.3 * k, r * 0.22), (y - 0.2 * k, r * 0.6), (y - 0.04, r * 0.98)]
+    if t < 3:
+        d.add("blade", lathe(lid, n), pivot="Lamp", wear=wearing(t))
+        for i in range(6):
+            d.add("glow", stone(0, 0, 0.05, 0.035, 0.0, 0.02).move(x=r * 0.9).rot("z", 20).rot("y", 60 * i).move(y=y - 0.12), pivot="Lamp")
+    else:
+        d.add("glow", lathe([(y_, q * 0.86) for y_, q in lid], n), pivot="Lamp")
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5) / n
+            d.add("trim", tube([(q * math.cos(a), y_, q * math.sin(a)) for y_, q in lid], 0.022, 3), pivot="Lamp")
+        d.add("trim", tube(ring_pts(r * 0.62, r * 0.62, y - 0.19 * k, n, 0.5), 0.02, 3, closed=True), pivot="Lamp")
+    d.add("trim", lathe([(y - 0.05, r * 1.04), (y, r * 1.12), (y + 0.05, r * 1.04)], n), pivot="Lamp", wear=None if t < 3 else 0.012)
+    if t >= 4:
+        d.add("trim", round__(horn([(r * 1.05, y, 0), (r * 1.4, y + 0.02, 0), (r * 1.46, y - 0.22, 0)], [0.12, 0.09, 0.004], [0.08, 0.06, 0.004]), 4 if t == 4 else 6), pivot="Lamp", wear=0.011)
+        d.add("glow", gem(0.12, 0.3, 0.12).move(y=y + 0.62 * k), pivot="Lamp")
+    if t == 5:
+        d.pivot("RingPivot", (0, y, 0), spin=(0, -26, 0), bob=0.03, period=4.0)
+        d.add("glow", round__(gem(0.07, 0.18, 0.07).move(r * 2.0, y, 0), 5), pivot="RingPivot")
+    d.point("Core", (0, y, 0)).point("Tip", (0, y + 0.4, 0))
+    return d
+
+
+@family("bell")
+def bell(t):
+    """a handbell: the grip through the fist, the bell's mouth below"""
+    d = base("bell", t, "hang")
+    d.info["view"] = "front"
+    d.info["rotgrip"] = True
+    put_grip(d, t, -0.34, 0.34, 0.08)
+    pommel(d, min(t, 3), -0.34, 0.09)
+    k = 0.92 + 0.06 * t
+    y = 0.36
+    n = 10 if t < 4 else 8
+    P = [(y, 0.09), (y + 0.06, 0.16 * k), (y + 0.16, 0.23 * k), (y + 0.42 * k, 0.28 * k), (y + 0.6 * k, 0.38 * k), (y + 0.7 * k, 0.45 * k)]
+    d.add("trim" if t > 1 else "blade", lathe(P + [(y + 0.7 * k, 0.36 * k)], n), wear=None if t < 3 else {"w": 0.012, "angle": 24, "most": 40})
+    for yy, r in ((y + 0.2, 0.25), (y + 0.52 * k, 0.345)):
+        d.add("blade", lathe([(yy - 0.03, r * k * 1.02), (yy, r * k * 1.09), (yy + 0.03, r * k * 1.05)], n))
+    d.pivot("Core", (0, y + 0.3, 0), sway=(12, 0, 9), period=1.8)
+    d.add("glow" if t >= 3 else "blade", lathe([(y + 0.3, 0.02), (y + 0.64 * k, 0.02)], 5) + ico(0.09 * k, 0).move(y=y + 0.72 * k), pivot="Core")
+    if t >= 3:
+        for a in range(0, 360, 60):
+            d.add("glow", gem(0.05, 0.17 * k, 0.09).rot("z", 10).move(x=0.3 * k, y=y + 0.37 * k).rot("y", a))
+    if t >= 4:
+        d.add("trim", round__(horn([(0.13, y + 0.04, 0), (0.34 * k, y + 0.02, 0), (0.42 * k, y - 0.18 - 0.02 * t, 0)], [0.13, 0.1, 0.004], [0.09, 0.07, 0.004]), 4), wear=0.011)
+        for a in (0, 120, 240):
+            d.pivot("Chime%d" % a, (0, y + 0.7 * k, 0), sway=(6, 0, 9), period=2.0 + a / 200)
+            q = lathe([(0, 0.012), (0.12, 0.012), (0.13, 0.04), (0.28, 0.06)], 6).move(x=0.42 * k, y=y + 0.7 * k).rot("y", a)
+            d.add("trim", q, pivot="Chime%d" % a)
+    if t == 5:
+        d.pivot("RingPivot", (0, y + 0.45 * k, 0), spin=(0, 24, 0), bob=0.03, period=4.0)
+        d.add("trim", hoop(0.66 * k, 0.07, 0.03, 24, 0, 160, taper=True).move(y=y + 0.45 * k) + hoop(0.66 * k, 0.07, 0.03, 24, 180, 340, taper=True).move(y=y + 0.45 * k), pivot="RingPivot")
+    d.point("Core", (0, y + 0.6 * k, 0)).point("Tip", (0, y + 0.8 * k, 0))
+    return d
+
+
+@family("beads")
+def beads(t):
+    """a loop of prayer beads over the fist, a great bead and a tassel at its foot"""
+    d = base("beads", t, "hang")
+    d.info["view"] = "front"
+    d.pivot("Loop", (0, 0.0, 0), sway=(8, 0, 7), period=3.0, level=(0, 1, 0))
+    k = 0.94 + 0.05 * t
+    R, H = 0.36 * k, 0.62 * k
+    n = 16
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        big = i % 4 == 0 and t >= 2
+        r = (0.085 if not big else 0.11) * k
+        p = (R * math.sin(a), H - H * math.cos(a) - 0.02, 0.05 * math.sin(2 * a))
+        g = ico(r, 0 if t < 3 else 1) if not (big and t >= 4) else gem(r * 2, r * 2.6, r * 2, 6)
+        d.add("glow" if big and t >= 3 else "trim" if big else "wood" if t < 3 else "blade", g.move(*p), pivot="Loop", wear=None)
+    y = 2 * H + 0.12
+    d.add("trim", lathe([(y - 0.06, 0.05), (y, 0.13 * k), (y + 0.09, 0.13 * k), (y + 0.15, 0.05)], 6), pivot="Loop", wear=None if t < 3 else 0.011)
+    d.add("glow", ico(0.13 * k, 1 if t < 4 else 0).move(y=y + 0.26), pivot="Loop")
+    if t >= 3:
+        d.add("trim", star(4, 0.05, 0.12, 0.03, up=0.2).rot("y", 90).move(y=y + 0.26, z=0.0), pivot="Loop", wear=0.01)
+    g = Geo()
+    m = 5 if t < 3 else 7
+    for i in range(m):
+        a = 2 * math.pi * i / m
+        g = g + tube([(0.03 * math.cos(a), y + 0.38, 0.03 * math.sin(a)), (0.08 * math.cos(a), y + 0.6, 0.08 * math.sin(a)), (0.07 * math.cos(a), y + 0.82, 0.07 * math.sin(a))], [0.016, 0.026, 0.018], 4)
+    d.add("cloth", g.paint(lambda c, nn, tt: 0.8), pivot="Loop")
+    if t >= 4:
+        for s in (1, -1):
+            o = [(y + 0.1, s * 0.1), (y - 0.02, s * 0.36), (y - 0.26, s * (0.46 + 0.05 * t)), (y - 0.12, s * 0.28), (y - 0.1, s * 0.12)]
+            d.add("trim", plate(o, 0.018, 0.04, 0.015).rot("y", 90), pivot="Loop", wear=0.01)
+    if t == 5:
+        d.pivot("RingPivot", (0, H, 0), spin=(0, 24, 0), bob=0.03, period=4.0)
+        d.add("glow", round__(gem(0.07, 0.2, 0.07).move(0.66, H, 0), 4), pivot="RingPivot")
+    d.point("Core", (0, y + 0.26, 0)).point("Tip", (0, y + 0.8, 0))
     return d

@@ -657,6 +657,9 @@ class Design:
             g = g.tone(tone)
         if wear:
             o = {"w": wear} if not isinstance(wear, dict) else dict(wear)
+            if self.info.get("worn"):  # (a family's: the longest edges say it, the small ones only weigh)
+                o["most"] = min(o.get("most", 400), self.info["worn"])
+                o["least"] = max(o.get("least", 0.09), 0.1)
             to = o.pop("to", None)
             e = worn(g, **o)
             if to is None:
@@ -671,9 +674,9 @@ class Design:
         self.points[name] = (limb, tuple(float(x) for x in p))
         return self
 
-    def pivot(self, name, at, limb="R", spin=None, bob=0.0, sway=None, period=4.0, rest=None):
+    def pivot(self, name, at, limb="R", spin=None, bob=0.0, sway=None, period=4.0, rest=None, level=None):
         """floats: turns round its axis (spin: (x, y, z) degrees a second), rises and falls (bob)"""
-        self.pivots[name] = {"limb": limb, "at": at, "spin": spin, "bob": bob, "sway": sway, "period": period, "rest": rest}
+        self.pivots[name] = {"limb": limb, "at": at, "spin": spin, "bob": bob, "sway": sway, "period": period, "rest": rest, "level": level}
         return self
 
     def finish(self):

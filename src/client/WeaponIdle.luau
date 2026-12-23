@@ -6,7 +6,8 @@
 
 	KEPT CHEAP: only weapons within RANGE of the camera, at most MAX joints, 30 times a second (Low
 	graphics: 12, and half the range); a joint with the attribute Held (an effect has it: a spell
-	throwing the ring open) is left alone until it is cleared.
+	throwing the ring open) is left alone until it is cleared. What hangs (a lantern, a flail's ball,
+	a whip's coil: Level, the way of it that is down) hangs straight however the arm is held.
 
 		WeaponIdle.start()             -- watch the Workspace
 		WeaponIdle.step(joint, t)      -- one joint at time t (tests, a menu's own rig)
@@ -38,7 +39,18 @@ function WeaponIdle.step(j: Motor6D, t: number)
 	if j:GetAttribute("Held") then
 		return
 	end
-	j.C1 = WeaponIdle.pose(j:GetAttribute("Spin"), j:GetAttribute("Sway"), j:GetAttribute("Bob"), j:GetAttribute("Period"), t):Inverse()
+	local cf = WeaponIdle.pose(j:GetAttribute("Spin"), j:GetAttribute("Sway"), j:GetAttribute("Bob"), j:GetAttribute("Period"), t)
+	local down = j:GetAttribute("Level")
+	if typeof(down) == "Vector3" and j.Part0 then
+		-- (it hangs: turned the least way that points it at the floor, however the arm is held)
+		local want = (j.Part0.CFrame * j.C0):VectorToObjectSpace(Vector3.new(0, -1, 0))
+		local axis = down:Cross(want)
+		local m = axis.Magnitude
+		if m > 1e-3 then
+			cf = CFrame.fromAxisAngle(axis / m, math.min(math.atan2(m, down:Dot(want)), 1.9)) * cf
+		end
+	end
+	j.C1 = cf:Inverse()
 end
 
 function WeaponIdle.moves(j: Instance): boolean

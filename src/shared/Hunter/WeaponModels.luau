@@ -3225,7 +3225,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		local pts = corners(solid, wrist.CFrame)
 		local axis, flat, tip, tail = measure(solid, wrist.CFrame)
 		local edge, oneEdge = edgeOf(pts, axis, flat)
-		if design and design.hold ~= "worn" then
+		if design and design.hold ~= "worn" and design.hold ~= "shieldfist" then
 			-- (it knows its own line: +Y to the tip, X the flat, -Z the edge)
 			local f = wrist.CFrame:ToObjectSpace(limb.CFrame * WeaponKit.frame(design, if side == "Left" and not design.both then "L" else "R"))
 			axis, flat, edge = f.UpVector, f.RightVector, f.LookVector
@@ -3259,7 +3259,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 			aim = pitch
 		end
 		if torso and torso:IsA("BasePart") then
-			giveCarry(model, wrist, side, w.family, design and design.carry, tip + tail, design ~= nil)
+			giveCarry(model, wrist, side, w.family, design and WeaponKit.carry(design), tip + tail, design ~= nil)
 		end
 	end
 	model:SetAttribute("WeaponAim", if aim then math.floor(aim + 0.5) else nil)

@@ -4,13 +4,15 @@ src/shared/Hunter/WeaponPack: Weapons01.luau.. (the meshes' text), Designs.luau 
 made of) and init.luau (the index, the same rows as Hunter/KitPack's). Its own folder, so the
 character kit's packer (pack_kit.py) and this one never touch each other's files.
 
-A weapon mesh is Hunter/KitCodec's format with two more flags:
-    flags 8    flat: no normals are stored, each face's is worked out from its corners
-    flags 16   painted: after the triangles, u8 colours (count), count x (r, g, b), then one u8 a
-               triangle (which colour): multipliers over the MeshPart's own Color
-    flags 32   f32 x 3 after the counts: its size in studs (it's built at that size, so its faces
-               light right without the engine stretching their normals)
-Identical meshes (a pair, a guard two families share) are stored once.
+A weapon mesh (Hunter/KitCodec reads it: version 2), before deflating, little-endian:
+    u8 version (2), u8 0, u16 pairs, u16 vertices, u16 triangles, f32 x 3 its size in studs
+    positions on a grid of 4096 in its box, each the step from the vertex before (mod 4096), as
+    planes: the low bytes of every X, then Y, then Z, then their high bytes
+    indices: 3 per triangle, each a varint: 0 = the next new vertex, k = (the next new one) - k
+    u8 colours, r g b each (multipliers over the MeshPart's own Color), then one u8 a triangle
+The first `pairs` triangles stand for two: themselves and their mirror across X (a blade's other
+side), which the reader adds. Faces are flat: no normals are stored. Identical meshes (a pair's, a
+guard two families share) are stored once. The meshes are named w1, w2... in the index's order.
 """
 
 import gzip
@@ -39,7 +41,7 @@ def flat_mesh(g):
     pal, pi = [], {}
     for f, t in zip(g.f, g.t):
         c = t if isinstance(t, (tuple, list, np.ndarray)) else (t, t, t)
-        c = tuple(int(round(max(0, min(1, x)) * 24)) * 255 // 24 for x in c)
+        c = tuple(int(round(max(0, min(1, x)) * 18)) * 255 // 18 for x in c)
         if c not in pi:
             if len(pal) >= 200:
                 c = min(pal, key=lambda p: sum((a - b) ** 2 for a, b in zip(p, c)))
@@ -67,7 +69,39 @@ def flat_mesh(g):
     return (v - mid) / size, t, pal, cols, mid, size
 
 
+GRID = 4095
+
+
 def encode(v, t, pal, cols, size):
+    """-> the bytes, and what a reader gets back (vertices in the unit box, triangles, colours)"""
+    q = np.clip(np.round((v + 0.5) * GRID), 0, GRID).astype(np.int64)
+    # the pairs: a triangle and its mirror image across X
+    ids = {}
+    for i, p in enumerate(q):
+        ids.setdefault(tuple(p), i)
+    near = {}
+    for p, i in ids.items():
+        for dx in (0, -1, 1):
+            near.setdefault((p[0] + dx, p[1], p[2]), i)
+    rep = [ids[tuple(p)] for p in q]
+    mir = [near.get((GRID - p[0], p[1], p[2])) for p in q]
+    faces = {}
+    for k, tri in enumerate(t.tolist()):
+        faces.setdefault(frozenset(rep[i] for i in tri), k)
+    used, pairs, rest = set(), [], []
+    for k, tri in enumerate(t.tolist()):
+        if k in used:
+            continue
+        m = [mir[i] for i in tri]
+        o = faces.get(frozenset(m)) if None not in m and len(set(m)) == 3 else None
+        if o is not None and o != k and o not in used and frozenset(m) != frozenset(rep[i] for i in tri):
+            used |= {k, o}
+            pairs.append(k if q[tri].mean(0)[0] >= GRID / 2 else o)
+        else:
+            rest.append(k)
+    keep = sorted(pairs) + rest
+    t = t[keep]
+    cols = [cols[k] for k in keep]
     order, seen = [], {}
     for i in t.reshape(-1).tolist():
         if i not in seen:
@@ -75,11 +109,16 @@ def encode(v, t, pal, cols, size):
             order.append(i)
     remap = np.full(len(v), -1, dtype=np.int64)
     remap[order] = np.arange(len(order))
-    v, t = v[order], remap[t]
-    out = bytearray(struct.pack("<BBHII3f", 1, 8 | 16 | 32, 0, len(v), len(t), *size))
-    q = np.clip(np.round((v + 0.5) * 65535), 0, 65535).astype("<u2")
+    q, t = q[order], remap[t]
+    pu = sorted(set(cols))
+    pal = [pal[c] for c in pu]
+    cols = [pu.index(c) for c in cols]
+    out = bytearray(struct.pack("<BBHHH3f", 2, 0, len(pairs), len(q), len(t), *size))
+    d = np.diff(np.concatenate([np.zeros((1, 3), np.int64), q]), axis=0) % (GRID + 1)
     for k in range(3):
-        out += q[:, k].tobytes()
+        out += (d[:, k] & 255).astype(np.uint8).tobytes()
+    for k in range(3):
+        out += (d[:, k] >> 8).astype(np.uint8).tobytes()
     nxt = 0
     for i in t.reshape(-1).tolist():
         if i == nxt:
@@ -91,7 +130,24 @@ def encode(v, t, pal, cols, size):
     for c in pal:
         out += bytes(c)
     out += bytes(cols)
-    return bytes(out), v, t
+    # as the reader has it: the mirrors after, their vertices new but for those on the middle
+    V = [list(p) for p in q]
+    T = t.tolist()
+    C = list(cols)
+    mp = {}
+    for k in range(len(pairs)):
+        m = []
+        for i in t[k]:
+            if abs(2 * q[i][0] - GRID) <= 1:
+                m.append(int(i))
+            else:
+                if i not in mp:
+                    mp[i] = len(V)
+                    V.append([GRID - q[i][0], q[i][1], q[i][2]])
+                m.append(mp[i])
+        T.append([m[0], m[2], m[1]])
+        C.append(cols[k])
+    return bytes(out), np.array(V) / GRID - 0.5, np.array(T), pal, C
 
 
 def comps(g):
@@ -194,22 +250,20 @@ def num(x):
     return "0" if s in ("-0", "") else s
 
 
-def lua(x):
-    if isinstance(x, bool):
-        return "true" if x else "false"
-    if isinstance(x, (int, float, np.floating, np.integer)):
-        return num(float(x))
-    if isinstance(x, str):
-        return '"' + x + '"'
-    if isinstance(x, dict):
-        return "{ " + ", ".join("%s = %s" % (k, lua(v)) for k, v in x.items() if v is not None) + " }"
-    return "{ " + ", ".join(lua(v) for v in x) + " }"
-
-
 HEAD = """--[[
 	%s (generated by tools/blender/weapons_kit.py pack: don't edit by hand).
 %s]]
 """
+MATS = ["SmoothPlastic", "Neon", "Metal", "Fabric"]
+
+
+def n3(x):
+    """a length in thousandths of a stud"""
+    return str(int(round(float(x) * 1000)))
+
+
+def col_text(c):
+    return c if isinstance(c, str) else "%02x%02x%02x" % tuple(int(x) for x in c)
 
 
 def main(designs):
@@ -221,59 +275,56 @@ def main(designs):
         d = fn().finish()
         rows, boxes = [], []
         ymin, ymax = 1e9, -1e9
-        keys = sorted(d.groups, key=lambda k: (k[0], k[2] or "", k[1]))
-        for key in keys:
+        for key in sorted(d.groups, key=lambda k: (k[0], k[2] or "", k[1])):
             limb, grp, pv = key
             g = d.groups[key]
+            if not g.f:
+                continue
             v, t, pal, cols, mid, size = flat_mesh(g)
-            raw, v2, t2 = encode(v, t, pal, cols, size)
+            raw, V, T, pal2, C = encode(v, t, pal, cols, size)
             h = hashlib.md5(raw).hexdigest()
             if h not in by_hash:
-                name = "wk_%s_%s" % (id, grp) + ("_" + pv.lower() if pv else "") + ("_l" if limb == "L" and not d.both else "")
-                name = d.info.get("names", {}).get(key, name)
-                while name in meshes:
-                    name += "x"
+                name = "w%d" % (len(order) + 1)
                 packed = pk.deflate(raw)
-                meshes[name] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(v2), "nt": len(t2), "tier": d.info.get("tier", 2)}
-                pics[name] = {"v": np.round(v2, 5).reshape(-1).tolist(), "t": t2.reshape(-1).tolist(), "pal": pal, "c": cols}
+                meshes[name] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(V), "nt": len(T), "group": grp}
+                pics[name] = {"v": np.round(V, 5).reshape(-1).tolist(), "t": T.reshape(-1).tolist(), "pal": pal2, "c": C}
                 order.append(name)
                 by_hash[h] = name
             col = d.colours[grp]
-            row = [by_hash[h], limb, *mid, *size, col if isinstance(col, str) else [int(c) for c in col], d.mats[grp], d.refl[grp]]
-            row += [pv or "", grp, 1 if grp == "edge" else 0]  # (fine: left out of the shadow and the parts-only look)
-            rows.append(row)
-            if grp not in ("edge",) and grp not in d.info.get("nobox", ()):
+            rows.append(" ".join([by_hash[h], limb, *map(n3, mid), *map(n3, size), col_text(col), str(MATS.index(d.mats[grp])), str(int(round(d.refl[grp] * 100))), pv or "-", grp, "1" if grp == "edge" else "0"]))
+            if grp != "edge" and grp not in d.info.get("nobox", ()):
                 small = pv or d.mats[grp] == "Neon"
                 most = d.slices.get(grp, 2 if small else 5)
                 for m, s in boxes_of(g, most, d.info.get("blocks", {}).get(grp, 2 if pv else 3 if small else 5)):
-                    boxes.append([limb, *m, *s, col if isinstance(col, str) else [int(c) for c in col], d.mats[grp], pv or ""])
+                    boxes.append((s[0] * s[1] * s[2], " ".join([limb, *map(n3, m), *map(n3, s), col_text(col), str(MATS.index(d.mats[grp])), pv or "-"])))
             if not pv:
                 ymin, ymax = min(ymin, mid[1] - size[1] / 2), max(ymax, mid[1] + size[1] / 2)
-        pts = {k: [lb, *p] for k, (lb, p) in d.points.items()}
-        pvs = {k: {"limb": p["limb"], "at": list(p["at"]), "spin": list(p["spin"]) if p["spin"] else None, "sway": list(p["sway"]) if p["sway"] else None, "rest": list(p["rest"]) if p["rest"] else None, "bob": p["bob"] or None, "period": p["period"]} for k, p in d.pivots.items()}
-        info = {"hold": d.hold, "both": d.both or None, "tip": ymax, "tail": -ymin}
-        for k in ("oneEdge", "hand", "tilt", "carry"):
-            if k in d.info:
-                info[k] = d.info[k]
-        lines.append("\t%s = {\n\t\t%s,\n\t\tmeshes = {\n%s\n\t\t},\n\t\tboxes = {\n%s\n\t\t},\n\t\tpoints = %s,\n\t\tpivots = %s,\n\t}," % (
-            id, ", ".join("%s = %s" % (k, lua(v)) for k, v in info.items() if v is not None),
-            "\n".join("\t\t\t%s," % lua(r) for r in rows), "\n".join("\t\t\t%s," % lua(b) for b in boxes), lua(pts) if pts else "{}", lua(pvs) if pvs else "{}"))
-        stats[id] = {"tris": sum(meshes[r[0]]["nt"] for r in rows), "parts": len(rows), "boxes": len(boxes)}
+        if ymin > ymax:
+            ymin, ymax = -0.4, 0.4
+        # (at most fourteen plain blocks: the biggest)
+        boxes.sort(key=lambda b: -b[0])
+        boxes = [b[1] for b in boxes[: d.info.get("maxblocks", 14)]]
+        pts = [" ".join([k, lb, *map(n3, p)]) for k, (lb, p) in d.points.items()]
+        v3 = lambda q: ",".join(num(x) for x in q) if q else "-"
+        pvs = [" ".join([k, p["limb"], *map(n3, p["at"]), v3(p["spin"]), v3(p["sway"]), v3(p["rest"]), v3(p.get("level")), num(p["bob"] or 0), num(p["period"])]) for k, p in d.pivots.items()]
+        info = ["hold=" + d.hold, "tip=" + n3(ymax), "tail=" + n3(-ymin)] + (["both=1"] if d.both else []) + ["%s=%s" % (k, "1" if d.info[k] is True else d.info[k]) for k in ("oneEdge", "hand", "tilt", "carry") if d.info.get(k)]
+        lines.append('\t%s = "%s",' % (id, "|".join([" ".join(info), ";".join(rows), ";".join(boxes), ";".join(pts), ";".join(pvs)])))
+        stats[id] = {"tris": sum(meshes[r.split(" ")[0]]["nt"] for r in rows), "parts": len(rows), "boxes": len(boxes)}
     for f in os.listdir(DEST):
         if f.endswith(".luau"):
             os.remove(os.path.join(DEST, f))
-    mods, chunk, size = [], [], 0
+    mods, chunk, size, first = [], [], 0, []
 
     def flush():
         nonlocal chunk, size
         if chunk:
             mod = "Weapons%02d" % (len(mods) + 1)
-            body = [HEAD % ("THE WEAPONS' MESHES, PACKED", "\tHunter/KitCodec unpacks them; Hunter/KitFromData builds them into EditableMeshes on each client.\n"), "return {"]
+            body = [HEAD % ("THE WEAPONS' MESHES, PACKED", "\tHunter/KitCodec unpacks them; Hunter/KitFromData builds a weapon's when it is seen.\n"), "return {"]
             for n in chunk:
                 body.append("\t%s = [[%s]]," % (n, meshes[n]["text"]))
-                meshes[n]["module"] = mod
             open(os.path.join(DEST, mod + ".luau"), "w").write("\n".join(body) + "\n}\n")
             mods.append(mod)
+            first.append(int(chunk[0][1:]))
             chunk, size = [], 0
 
     for n in order:
@@ -282,25 +333,30 @@ def main(designs):
         chunk.append(n)
         size += len(meshes[n]["text"])
     flush()
-    idx = [HEAD % ("THE WEAPONS INSIDE THE PLACE: the index", "\tEach row as Hunter/KitPack's: { name, module, packed bytes, unpacked bytes, vertices, triangles, tier }.\n\tDesigns.luau beside this is what each weapon is made of (Hunter/WeaponKit builds it).\n"),
-           "return {", "\tformat = 1,", "\tmodules = %s," % lua(mods), "\tkit = {"]
-    for n in order:
-        m = meshes[n]
-        idx.append('\t\t{ "%s", "%s", %d, %d, %d, %d, %d },' % (n, m["module"], m["bytes"], m["raw"], m["nv"], m["nt"], m["tier"]))
-    idx += ["\t},", "}"]
-    open(os.path.join(DEST, "init.luau"), "w").write("\n".join(idx) + "\n")
-    top = HEAD % ("WHAT EACH WEAPON IS MADE OF", """	In design space (studs): the grip's middle is 0, +Y the tip, X the thin way, -Z the edge.
-	meshes   { mesh, limb "R"/"L", middle x y z, size x y z, colour (r g b, or a slot of the weapon's
-	         own colours: "blade", "grip", "trim", "glow"), material, reflectance, pivot, piece, fine 1/0 }
-	boxes    { limb, middle x y z, size x y z, colour, material, pivot }: the plain parts that show
-	         without the meshes, and what a holster rests on the body
-	points   where the effects start: { limb, x, y, z }     pivots   what floats, and how it moves
+    rows = ["%d,%d,%d,%d" % (meshes[n]["bytes"], meshes[n]["raw"], meshes[n]["nv"], meshes[n]["nt"]) for n in order]
+    text = "\n".join("\t\t.. " * (i > 0) + '"%s;"' % ";".join(rows[i:i + 60]) for i in range(0, len(rows), 60)) if rows else '""'
+    open(os.path.join(DEST, "init.luau"), "w").write(HEAD % ("THE WEAPONS INSIDE THE PLACE: the index", "\tMesh w1, w2...: its packed bytes, unpacked bytes, vertices, triangles (Hunter/KitCodec.arms reads\n\tthem); modules: { name, the first mesh in it }. Designs.luau beside this is what each weapon is\n\tmade of (Hunter/WeaponKit builds it).\n")
+           + "return {\n\tformat = 2,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (", ".join('{ "%s", %d }' % m for m in zip(mods, first)), text))
+    top = HEAD % ("WHAT EACH WEAPON IS MADE OF", """	Hunter/WeaponKit reads a line when its weapon is first built. In design space (thousandths of a
+	stud): the grip's middle is 0, +Y the tip, X the thin way, -Z the edge. Its parts, between bars:
+	what it is (hold, tip, tail...); its pieces (mesh, arm, middle, size, colour or colour slot,
+	material, reflectance, pivot, piece, fine); its plain blocks (arm, middle, size, colour, material,
+	pivot), which show without the meshes and are what a holster lays on the body; the points effects
+	start from (name, arm, place); the pivots of what floats (name, arm, place, spin, sway, rest,
+	level, bob, period).
 """)
     open(os.path.join(DEST, "Designs.luau"), "w").write(top + "return {\n" + "\n".join(lines) + "\n}\n")
     with gzip.open(os.path.join(OUT, "weapon_mesh.json.gz"), "wt", compresslevel=9) as f:
         json.dump(pics, f, separators=(",", ":"))
     tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST))
     print("%d designs, %d meshes, %d triangles, %.0f KB of Luau in %s" % (len(stats), len(order), sum(m["nt"] for m in meshes.values()), tot / 1e3, os.path.relpath(DEST, ROOT)))
+    by = {}
+    for m in meshes.values():
+        by.setdefault(m["group"], [0, 0, 0])
+        by[m["group"]][0] += 1
+        by[m["group"]][1] += m["nt"]
+        by[m["group"]][2] += len(m["text"])
+    print("  " + ", ".join("%s %d/%dk/%dKB" % (k, a, b // 1000, c // 1000) for k, (a, b, c) in sorted(by.items(), key=lambda e: -e[1][2])))
     for id, s in list(stats.items())[:12]:
         print("  %-16s %5d triangles, %2d MeshParts, %2d plain parts" % (id, s["tris"], s["parts"], s["boxes"]))
     json.dump(stats, open(os.path.join(OUT, "weapon_pack.json"), "w"), indent=0)

@@ -851,6 +851,63 @@ end
 local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
 local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
 
+-- THE WEAPONS, AS THEY'RE SEEN (Hunter/WeaponPack, about a thousand small meshes: nobody needs
+-- them all). MeshLibrary asks for a weapon's meshes when it dresses that weapon; they're built a
+-- few at a time, apart from the character kit (with a published kit too: it hasn't these), and the
+-- people on screen are dressed again. Until then, and if they can't be, the weapon's plain blocks show.
+local armsQueue: { string } = {}
+local armsAsked: { [string]: boolean } = {}
+local armsBusy, armsOff = false, false
+KitFromData.armsMade = 0
+function KitFromData.arms(): boolean
+	return not armsOff and next(KitCodec.arms()) ~= nil
+end
+function KitFromData.arm(name: string)
+	if armsAsked[name] or armsOff then
+		return
+	end
+	local row = KitCodec.arms()[name]
+	if not row then
+		return
+	end
+	armsAsked[name] = true
+	table.insert(armsQueue, name)
+	if armsBusy then
+		return
+	end
+	armsBusy = true
+	task.spawn(function()
+		local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+		if not MeshLibrary.arms then
+			local box = Instance.new("Folder")
+			box.Name = "WeaponMeshes"
+			MeshLibrary.arms = box
+		end
+		task.wait() -- (a whole rig asks at once: one batch)
+		while #armsQueue > 0 and not armsOff do
+			local batch = {}
+			while #armsQueue > 0 and #batch < 20 do
+				table.insert(batch, KitCodec.arms()[table.remove(armsQueue, 1) :: string])
+			end
+			local ok, model, rep = pcall(KitFromData.build, "kit", { entries = batch, healthy = healthy, kept = kept, atOnce = 2 })
+			if ok and model then
+				for _, p in model:GetChildren() do
+					p.Parent = MeshLibrary.arms
+					KitFromData.armsMade += 1
+				end
+				model:Destroy()
+			end
+			if not ok or (rep and rep.made == 0) then
+				armsOff = true
+				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(if ok then rep and rep.why else model))
+			end
+			emit("kit", "progress")
+			task.wait()
+		end
+		armsBusy = false
+	end)
+end
+
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
 -- a published kit's count against what the game carries: made, missing, total
 local function publishedCount(kitName: string): (number, number, number)
@@ -1053,6 +1110,9 @@ function KitFromData.start()
 	end
 	started = true
 	memBase = memNow()
+	if KitFromData.arms() then
+		require(script.Parent:WaitForChild("MeshLibrary")).arm = KitFromData.arm
+	end
 	pcall(function()
 		local UIS = game:GetService("UserInputService")
 		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
