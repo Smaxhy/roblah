@@ -1849,11 +1849,12 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				FontFace = F.displayMed,
 				TextSize = 11,
 				TextWrapped = true,
-				TextColor3 = C.accentHi,
+				TextColor3 = C.text,
 				LayoutOrder = i,
 				ZIndex = 5,
 				Parent = bar,
-			}, { Kit.corner(2), Kit.stroke(C.accentLo, 1, 0.3), Kit.padding(2, 4, 2, 4) })
+			}, { Kit.corner(6), Kit.padding(2, 4, 2, 4) })
+			Motion.attach(b, { hover = 1.03, press = 0.95 })
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
 			if act.scene then
@@ -1880,10 +1881,10 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	if alive then
 		row.MouseEnter:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
+			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
 		end)
 		row.MouseLeave:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = C.stroke, Transparency = 0.3 })
+			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 1 })
 		end)
 		row.Activated:Connect(function()
 			if self.drawer then

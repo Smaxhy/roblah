@@ -1485,12 +1485,21 @@ function Kit.window(o: any): any
 		ZIndex = z + 1,
 		Parent = frame,
 	})
+	-- (a screen that is cleared away whole, by a walk into a Gate, takes its shade with it)
+	pcall(function()
+		frame.Destroying:Connect(function()
+			if w.scrim and not w.leaving then
+				w.scrim:Destroy()
+			end
+		end)
+	end)
 	local gone = false
 	function w.close(quiet: boolean?)
 		if gone then
 			return
 		end
 		gone = true
+		w.leaving = true
 		local s = w.scrim
 		if s then
 			s.Active = false

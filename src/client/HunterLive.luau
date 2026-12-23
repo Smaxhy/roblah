@@ -3147,6 +3147,9 @@ function HunterLive.start(opts: any?)
 						dodgeMax = ch:GetAttribute("DodgeMax"),
 						dashCd = (Dash.cooldown()),
 						blocking = ch:GetAttribute("Blocking"),
+						guardCut = ch:GetAttribute("GuardCut"),
+						guardLeft = if ch:GetAttribute("GuardAt") then math.max(0, (ch:GetAttribute("GuardLeft") or 0) - (workspace:GetServerTimeNow() - ch:GetAttribute("GuardAt"))) else 0,
+						guardTime = ch:GetAttribute("GuardLeft"),
 						combo = ch:GetAttribute("Combo"),
 						status = ch:GetAttribute("Status"),
 					})

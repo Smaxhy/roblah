@@ -82,7 +82,7 @@ end
 local function homeTab(name: string)
 	local panel = h.realPlayerGui:FindFirstChild("Residences", true)
 	for _, d in (if panel then panel:GetDescendants() else {}) do
-		if d:IsA("TextButton") and d.Text == name then
+		if d:IsA("TextButton") and string.upper(d.Text) == string.upper(name) then
 			h.press(h.wrap(d))
 			h.wait(0.6)
 			return
@@ -532,8 +532,8 @@ Rig.run(h, function()
 		end
 		dock(7)
 		h.wait(0.6)
-		homeTab("Roster")
-		check(pressRow("Accept  Mina"), "the leader sees Accept Mina")
+		homeTab("Members")
+		check(pressRow("let them in"), "the leader sees Mina ask to join, and lets her in")
 		h.wait(0.6)
 		check(S.cityGuild(p2) == g, "Mina is in the guild")
 		local leave = call2("hwGuildHome", { op = "leave" })

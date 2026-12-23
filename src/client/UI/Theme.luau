@@ -202,7 +202,9 @@ function Theme.accentOf(id: string?): any
 	if light < 0.56 then
 		c = c:Lerp(Color3.new(1, 1, 1), (0.56 - light) / (1 - light))
 	end
-	return { accent = c, accentHi = c:Lerp(Color3.new(1, 1, 1), 0.32), accentLo = c:Lerp(Color3.fromRGB(23, 25, 29), 0.68) }
+	-- (accentHi is mostly white and accentLo mostly graphite: labels and edges drawn in them stay
+	-- quiet, and the accent itself is the only strong colour on a screen)
+	return { accent = c, accentHi = c:Lerp(Color3.fromRGB(240, 242, 246), 0.72), accentLo = c:Lerp(Color3.fromRGB(52, 56, 64), 0.78) }
 end
 function Theme.setClass(id: string?)
 	if not Theme.flags.graphite then

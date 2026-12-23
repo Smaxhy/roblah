@@ -20,12 +20,12 @@
 local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
 local GuildWar = {}
 
-local ink = Color3.fromRGB(18, 25, 39)
-local mint = Color3.fromRGB(119, 232, 210)
-local white = Color3.fromRGB(232, 239, 255)
-local blue = Color3.fromRGB(90, 200, 255)
-local red = Color3.fromRGB(255, 110, 100)
-local dim = Color3.fromRGB(35, 47, 67)
+local Theme = require(script.Parent.Theme)
+local Kit = require(script.Parent.Kit)
+local C = Theme.colors
+-- (the two sides of a war keep one colour each: yours blue, theirs red, with the names beside)
+local blue = Color3.fromRGB(104, 172, 244)
+local red = Color3.fromRGB(240, 110, 108)
 
 local function make(class: string, props: any, par: Instance?): any
 	local v = Instance.new(class)
@@ -42,32 +42,26 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		old:Destroy()
 		return
 	end
-	local panel = make("Frame", { Name = "GuildWar", Size = UDim2.fromScale(0.88, 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = ink, ZIndex = 85 }, parent)
-	make("UISizeConstraint", { MaxSize = Vector2.new(440, 580) }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 14) }, panel)
-	make("UIStroke", { Color = mint, Transparency = 0.55 }, panel)
-	local list = make("ScrollingFrame", { Size = UDim2.new(1, -26, 1, -70), Position = UDim2.fromOffset(14, 56), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 86 }, panel)
+	local w0 = Kit.window({ parent = parent, name = "GuildWar", title = "Guild war", size = Vector2.new(480, 620), zIndex = 85 })
+	local panel, list = w0.frame, w0.body
 	local order = 0
-	local function row(txt: string, fn: any?, c: Color3?, h: number?): any
+	local function nextOrder(): number
 		order += 1
-		local b = make(if fn then "TextButton" else "TextLabel", { LayoutOrder = order, Size = UDim2.new(1, -6, 0, h or 52), BackgroundTransparency = if fn then 0 else 1, BackgroundColor3 = dim, TextColor3 = c or white, Font = Enum.Font.GothamMedium, TextSize = 15, TextWrapped = true, Text = txt, ZIndex = 87 }, list)
+		return order
+	end
+	-- a line of the page: words, or with `fn` a button; "danger" for what starts or ends a war
+	local function row(txt: string, fn: any?, style: string?): any
 		if fn then
-			make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
-			b.Activated:Connect(fn)
+			return (Kit.button({ text = txt, plain = true, style = style or "secondary", size = UDim2.new(1, 0, 0, 44), textSize = 14, order = nextOrder(), zIndex = list.ZIndex + 1, parent = list, onClick = fn }))
 		end
-		return b
+		return Kit.note(list, txt, nextOrder())
+	end
+	local function head(txt: string, right: string?)
+		return Kit.section(list, txt, nextOrder(), right)
 	end
 	local function close()
-		panel:Destroy()
+		w0.close()
 	end
-	local x = row("Close  ×", close, mint)
-	x.Parent = panel
-	x.Size = UDim2.fromOffset(83, 34)
-	x.Position = UDim2.new(1, -96, 0, 11)
-	local title = row("GUILD WAR", nil, mint)
-	title.Parent = panel
-	title.Position = UDim2.fromOffset(10, 8)
-	title.Size = UDim2.new(1, -112, 0, 40)
 	local busy = false
 	local paint
 	local function act(name: string, payload: any?, closeAfter: boolean?)
@@ -89,7 +83,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		paint()
 	end
 	-- a button that asks for a second tap
-	local function confirm(txt: string, fn: any, c: Color3?)
+	local function confirm(txt: string, fn: any, style: string?)
 		local armed = false
 		local b
 		b = row(txt, function()
@@ -99,7 +93,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				armed = true
 				b.Text = "Tap again: " .. txt
 			end
-		end, c or mint)
+		end, style)
 		return b
 	end
 	paint = function()
@@ -107,84 +101,92 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		if not panel.Parent then
 			return
 		end
-		list:ClearAllChildren()
+		w0.clear()
 		order = 0
-		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		if not d or not d.ok then
 			row((d and d.error) or "Couldn't load the war screen. Try again.")
 			return
 		end
 		local rec = d.record or {}
-		row("Gold outline • Hold that point uncontested for double points. It moves every 25 seconds.",nil,mint,56)
-		row(string.format("%s  •  your score %d", tostring(d.season and d.season.name or "This season"), rec.season or 0), nil, mint, 34)
-		row(string.format("Wars won %d  •  lost %d  •  even %d  •  recruits %d", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), nil, nil, 34)
+		head(if d.season and d.season.name then tostring(d.season.name) else "This season", string.format("Your score %d", rec.season or 0))
+		local mine = Kit.row({ parent = list, order = nextOrder(), title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0) })
+		if d.guild then
+			Kit.status(mine, if d.leader then "Leader" else "Member", "accent")
+		end
 		-- (the NPC Hunters won in wars: they walk into your Gates with you)
+		if #(d.roster or {}) > 0 then
+			head("Hunters you won")
+		end
 		for i, r in d.roster or {} do
-			row(string.format("%s  •  %s-rank %s  •  from %s%s", tostring(r.name), ({ "E", "D", "C", "B", "A", "S" })[r.rank or 1] or "E", string.upper(string.sub(tostring(r.class or "fighter"), 1, 1)) .. string.sub(tostring(r.class or "fighter"), 2), tostring(r.from or "a rival guild"), if i <= (d.raidRecruits or 2) then "  •  raids with you" else ""), nil, nil, 30)
+			local class = tostring(r.class or "fighter")
+			local line = Kit.row({ parent = list, order = nextOrder(), title = tostring(r.name), sub = string.format("%s-rank %s from %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank or 1] or "E", string.upper(string.sub(class, 1, 1)) .. string.sub(class, 2), tostring(r.from or "a rival guild")) })
+			if i <= (d.raidRecruits or 2) then
+				Kit.status(line, "Raids with you", "good")
+			end
 		end
 		if not d.guild then
-			row("You need a guild to go to war. Make one or join one in Home / Guild.")
+			row("You need a guild to go to war. Make or join one in Home and guild.")
 			return
 		end
-		row(d.guild .. "   /   " .. (if d.leader then "Leader" else "Member"), nil, mint, 34)
 		local w = d.war
 		if w and w.state == "declared" then
 			if d.offer then
-				row(w.a.name .. " declared war on your guild.", nil, red)
+				head(w.a.name .. " declared war on your guild")
 				confirm("Accept the war", function()
 					act("gwRespond", { accept = true })
-				end, red)
+				end, "danger")
 				row("Refuse", function()
 					act("gwRespond", { accept = false })
 				end)
 			else
-				row("Waiting for " .. w.b.name .. " to answer...", nil, mint)
+				row("Waiting for " .. w.b.name .. " to answer.")
 			end
 		elseif w and w.state == "live" then
-			row(string.format("%s %d   vs   %d %s", w.a.name, w.a.score, w.b.score, w.b.name), nil, white, 40)
-			local held = {}
+			head("The war", if w.left then tostring(w.left) .. " s left" else nil)
+			local target = math.max(1, w.target or 300)
+			Kit.meter({ parent = list, order = nextOrder(), label = w.a.name, value = w.a.score, max = target, color = if (w.side or "a") == "a" then blue else red })
+			Kit.meter({ parent = list, order = nextOrder(), label = w.b.name, value = w.b.score, max = target, color = if (w.side or "a") == "a" then red else blue })
 			for _, p in w.points or {} do
-				table.insert(held, p.name .. ": " .. (if p.owner == "a" then w.a.name elseif p.owner == "b" then w.b.name else "nobody"))
+				Kit.row({ parent = list, order = nextOrder(), title = p.name, value = if p.owner == "a" then w.a.name elseif p.owner == "b" then w.b.name else "Nobody" })
 			end
-			row(table.concat(held, "\n"), nil, nil, 64)
-			row(string.format("First to %d, or the most when time runs out (%ss left).%s", w.target or 300, tostring(w.left or "?"), if w.master == "out" then " Their guild master is fighting!" else ""), nil, nil, 44)
+			row(string.format("First to %d wins, or the most when time runs out.%s", target, if w.master == "out" then " Their guild master is fighting." else ""))
 			row("Go to the battle", function()
 				act("gwGo", {}, true)
-			end, mint)
-			row("Stand on a glowing point to take it. Hold points to score. Beat their Hunters and their guild master.", nil, nil, 56)
+			end, "primary")
+			row("Stand on a glowing point to take it. A point with a gold outline gives double and moves every 25 seconds. Beat their Hunters and their guild master.")
 			if d.leader then
-				row("Offer peace:", nil, mint, 28)
+				head("Offer peace")
 				for _, t in d.terms or {} do
-					confirm(t.name .. "  •  " .. t.text, function()
+					confirm(t.name .. ": " .. t.text, function()
 						act("gwPeace", { term = t.id })
-					end, Color3.fromRGB(255, 200, 150))
+					end)
 				end
 			end
 		else
 			if not d.leader then
 				row("Only your guild leader can declare a war. When your guild fights, it shows here.")
 			else
-				row("Declare war on a guild of the Guild Quarter:", nil, mint, 30)
+				head("Declare war", "Guild Quarter")
 				for _, r in d.rivals or {} do
 					if r.busy then
-						row(r.short .. "  •  already at war")
+						Kit.status(Kit.row({ parent = list, order = nextOrder(), title = r.short }), "At war", "sub")
 					else
-						confirm(string.format("%s  •  %s  •  master %s", r.short or r.name, string.upper(string.sub(r.tier or "", 1, 1)) .. string.sub(r.tier or "", 2), tostring(r.master or "?")), function()
+						confirm(string.format("%s (%s), led by %s", r.short or r.name, string.upper(string.sub(r.tier or "", 1, 1)) .. string.sub(r.tier or "", 2), tostring(r.master or "?")), function()
 							act("gwDeclare", { rival = r.id }, true)
-						end, red)
+						end)
 					end
 				end
 				if #(d.guilds or {}) > 0 then
-					row("Or another player guild in this server (they must accept):", nil, mint, 30)
+					head("Player guilds here", "They must accept")
 					for _, g in d.guilds do
 						if not g.busy then
 							confirm(tostring(g.name), function()
 								act("gwDeclare", { guild = g.id })
-							end, red)
+							end)
 						end
 					end
 				end
-				row("Win: money, your guild's standing, and that district's Gate rights for the season. Nobody dies in a guild war: a Hunter who goes down is carried off the field.", nil, nil, 72)
+				row("Win: money, your guild's standing, and that district's Gate rights for the season. Nobody dies in a guild war: a Hunter who goes down is carried off the field.")
 			end
 		end
 	end
@@ -197,11 +199,11 @@ local function hud(parent: Instance): any
 	if f then
 		return f
 	end
-	f = make("Frame", { Name = "GuildWarHud", Size = UDim2.fromOffset(320, 58), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), BackgroundColor3 = ink, BackgroundTransparency = 0.15, ZIndex = 60 }, parent)
+	f = make("Frame", { Name = "GuildWarHud", Size = UDim2.fromOffset(320, 58), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 60 }, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
-	make("UIStroke", { Color = mint, Transparency = 0.6 }, f)
-	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = white, Font = Enum.Font.GothamBold, TextSize = 15, Text = "", ZIndex = 61 }, f)
-	make("TextLabel", { Name = "Points", Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 30), BackgroundTransparency = 1, TextColor3 = white, Font = Enum.Font.Gotham, TextSize = 13, RichText = true, Text = "", ZIndex = 61 }, f)
+	make("UIStroke", { Color = C.strokeHi, Transparency = Kit.KEYLINE }, f)
+	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.display, TextSize = 16, Text = "", ZIndex = 61 }, f)
+	make("TextLabel", { Name = "Points", Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 30), BackgroundTransparency = 1, TextColor3 = C.sub, FontFace = Theme.fonts.uiMedium, TextSize = 12, RichText = true, Text = "", ZIndex = 61 }, f)
 	return f
 end
 
@@ -211,13 +213,13 @@ local function colorOf(side: string?): string
 	elseif side == "b" then
 		return string.format("rgb(%d,%d,%d)", red.R * 255, red.G * 255, red.B * 255)
 	end
-	return "rgb(200,200,210)"
+	return "rgb(178,184,194)"
 end
 
 function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local w = payload.guildWar
 	if payload.guildWarOffer and not payload.toast then
-		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home / Guild / Guild war to answer.")
+		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home and guild to answer.")
 	end
 	if type(w) ~= "table" then
 		return
