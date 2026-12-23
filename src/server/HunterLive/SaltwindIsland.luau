@@ -13,6 +13,11 @@ return function(origin)
     end
     local sea=build("Sapphire shelf",0,-2,0,1500,4,1500,"19668a",M.Glass,true)
     sea.Reflectance=.17
+    -- (the last line of the shallows: the reef stands in front of it, server/HunterLive/Mountains)
+    for _,s in {-1,1} do
+        build("Current",s*728,115,0,3,240,1460,"19668a",M.SmoothPlastic,true).Transparency=1
+        build("Current",0,115,s*728,1460,240,3,"19668a",M.SmoothPlastic,true).Transparency=1
+    end
     -- Low, continuous sand bars shelter a deep inlet in the east.
     for i=-10,10 do
         local x=i*48

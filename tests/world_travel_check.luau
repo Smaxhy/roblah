@@ -38,11 +38,12 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	check((modes["local"] or 0) >= 3 and (modes.closed or 0) >= 1, string.format("%d this server has built, %d not open yet", modes["local"] or 0, modes.closed or 0))
 	local hasIsland = false
 	for _, c in r0.travel.cities do
-		if c.id == "saltwind" then
+		-- (the everyday ferry to Saltwind is always there; the raid's relief boat is the special one)
+		if c.id == "saltwind" and c.special then
 			hasIsland = true
 		end
 	end
-	check(not hasIsland, "Saltwind Island isn't on the list while nothing is happening there")
+	check(not hasIsland, "the relief boat to Saltwind isn't on the list while no raid is on")
 	check(W.fare("korea", "korea") < W.fare("korea", "japan"), "another country costs more than your own")
 
 	print("2. a city this server has built")

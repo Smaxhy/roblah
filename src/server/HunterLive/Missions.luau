@@ -885,7 +885,7 @@ function Missions.install(L: any): any
 			return
 		end
 		Kit.board(L.world, {
-			name = "MissionBoard", at = at + Vector3.new(0, 3, 9), text = "MISSIONS\nBOARD", color = Color3.fromRGB(140, 230, 170),
+			name = "MissionBoard", at = Map.boardSpots and Map.boardSpots.missions or at + Vector3.new(0, 3, 9), text = "MISSIONS\nBOARD", color = Color3.fromRGB(140, 230, 170),
 			action = "Missions board", object = "Jobs · exams · sponsors",
 			onUse = function(player: any)
 				tell(player, { workBoard = M.view(player), open = true })

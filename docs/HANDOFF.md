@@ -1432,6 +1432,7 @@ lands (`BlowOut`), hit or miss.
 `lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
 `tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
 
+<<<<<<< HEAD
 ## 16. One life, one story (chapters, memory, and a limit on Gate errands)
 
 Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
@@ -1446,3 +1447,40 @@ Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
 
 Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
 Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
+=======
+## 16. The world pass: light, the mountains, the city and the dungeons' pieces
+
+### One place decides the light
+- `Hunter/WorldMoods.luau` holds every mood: the city by hour and weather (`DAY`, `outdoor`), each place's
+  lean (`place`), special stages (`stage`, `STAGES`: storm, siege, dread, dawn, victory), interiors
+  (`interior`) and every dungeon theme (`THEMES`, `dungeon`). `client/WorldLight.luau` is the only thing
+  that writes Lighting while you walk. To hold a stage for a whole island:
+  `ReplicatedStorage.BitLevelingCity:SetAttribute("LightStage_saltwind", "storm")` (nil: the everyday).
+- No ground you walk on may be darker than `WorldMoods.FLOOR` with no lamp near, or `LIT` under its lamps.
+  `tests/world_light_check` works that out for every place, hour, weather, stage and theme.
+
+### The edge
+- `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
+  range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
+  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+
+### The city
+- `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
+  shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
+  that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
+- `HomeFurnish.luau`: what is in a home, by its size.
+
+### The world kit, remade
+- `tools/blender/world_city2.py` and `world_dungeon2.py` remodel the first kit's roles under the same names
+  and sizes (`remake`), and cut what is left of it in the same flat facets (`facet`). Order: `world.py`, then
+  `pack_kit.py`, then `tests/world_kit_check`, `kit_runtime_check`, `kit_coverage_check`.
+- `pack_kit.py` keeps any module in `Hunter/KitPack` that it didn't write (`Tailor.luau`, made in Studio).
+- Pictures without Studio: `lune run tools/blender/world_shots.luau out.json city` (or `homes`, or theme
+  names), then `world_shots.py out.json folder shots moods places`.
+
+### To look at in Studio
+The offline pictures use the game's own numbers but not Roblox's renderer. Check, in this order: exposure at
+night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains (`air.density`, `air.haze`:
+the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
+(`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.
+>>>>>>> claude/ecstatic-davinci-cwtaud

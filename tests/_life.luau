@@ -99,6 +99,17 @@ local weights = ctx.pack.hunterWorld.awakening.rankDay.weights
 local stock = table.clone(weights)
 local LET = { "e", "d", "c", "b", "a", "s" }
 -- (a civilian is someone who was read by the orb and said no to the licence)
+-- (every card that would hand out a licence: a civilian here says no to all of them)
+local function licenceWay(life: any, index: number): boolean
+	local e = sim.eventsById[life.pending]
+	local c = e and e.choices and e.choices[index]
+	for _, r in { (c and c.result) or false, (c and c.win) or false, (c and c.lose) or false } do
+		if type(r) == "table" and r.setFlags and table.find(r.setFlags, "licensed") then
+			return true
+		end
+	end
+	return false
+end
 local isEnabledView = sim.view
 local state = sim.activityState
 sim.activityState = function(self: any, life: any, act: any)
@@ -116,8 +127,12 @@ for i = 3, #process.args do
 	end
 	sim.view = function(self: any, life: any)
 		local v = isEnabledView(self, life)
-		if want == "civ" and v.pending and life.pending == "rd_licence" then
-			v.pending.choices[1].enabled = false
+		if want == "civ" and v.pending then
+			for _, c in v.pending.choices do
+				if licenceWay(life, c.index) then
+					c.enabled = false
+				end
+			end
 		end
 		return v
 	end

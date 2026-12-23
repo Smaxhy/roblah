@@ -53,6 +53,7 @@ return {
 	card("mem_debt_2", "clinic", "Bed Four", "You're visiting somebody else when you see the name on the board. {memWho}, bed four. The one who carried you out of {memWhere}. The bill is clipped to the end of the bed, and it's a long one. They're asleep.", {
 		{ "Pay it. Don't say.", { money = -12, sanity = 4, person = { role = "mem", kind = "friend", bond = 60 }, page = "You paid {memWho}'s hospital bill, and never said.", log = "They worked it out in a week. There was a bag of oranges on your step, and a note: 'I KNOW IT WAS YOU. WE ARE NOT EVEN.'" }, "-12 million won", { min = { money = 12 } } },
 		{ "Sit with them till they wake", { sanity = 3, charisma = 1, person = { role = "mem", kind = "friend", bond = 64 }, page = "You sat with {memWho}, who'd once carried you out of {memWhere}.", log = "'Am I dead?' they said. 'No,' you said. 'Oh, good,' said {memWho}. 'You're heavy. I've been meaning to tell you for years.'" } },
+		{ "Leave before they see you", { sanity = -4, willpower = 1, page = "You saw {memWho}'s name over a hospital bed, and left.", log = "You were in the car park before you knew you'd decided. You sat there with the engine off, looking for the right window." } },
 	}, { minAge = 16 }),
 
 	-- the team that went in without you
@@ -70,6 +71,7 @@ return {
 	card("mem_kind_2", "office", "They Could Use Someone", "{memWho} rings. You haven't spoken since {memWhere}. 'I've got a business now,' they say. 'It's small. It's doing all right. I'd like you to own a bit of it, because you were there before it was.'", {
 		{ "Buy in", { money = { -8, 40 }, luck = 1, person = { role = "mem", kind = "friend", bond = 58 }, page = "You own a small bit of {memWho}'s business.", log = "You own six per cent of it. You've never understood what it makes. Every month there's an envelope, and a drawing of a graph with a smile on it." }, "It could go either way.", { min = { money = 8 } } },
 		{ "'Give my share to the staff.'", { charisma = 2, sanity = 2, page = "{memWho} offered you a share of the business. You gave it to the staff.", log = "They named the break room after you. It's got a kettle and one chair. You've never been so proud of a room." } },
+		{ "'I'd only break it. Tell me about it.'", { sanity = 4, person = { role = "mem", kind = "friend", bond = 56 }, page = "{memWho} offered you a share of the business. You asked for the story instead.", log = "It took two hours. You still don't know what it makes. You know the names of everyone who works there, and which one of them sings." } },
 	}, { minAge = 22 }),
 	card("mem_kind_kid", "school", "My Hero, by {memWho}", "The school has a wall of essays. One is about you. 'My Hero', by {memWho}, from {memWhere}. It says you're ten feet tall. It says you're never scared. The teacher asks if you'd say a few words. They're all looking at you.", {
 		{ "Tell them you're scared a lot", { willpower = 2, sanity = 3, person = { role = "mem", kind = "friend", bond = 60 }, page = "{memWho} wrote an essay about you. You put the record straight.", log = "Thirty hands went up. They were all scared of something. {memWho}'s was geese. You talked about geese for forty minutes." } },

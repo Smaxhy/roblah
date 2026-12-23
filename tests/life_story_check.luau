@@ -115,6 +115,8 @@ do
 		end
 	end
 	check(#shut == 0 and next(unknown) == nil, string.format("every named build has a way of its own somewhere (%d builds); %d ways need a stat, %d a job", #Attributes.BUILDS, statWays, jobs), table.concat(shut, " ") .. " / " .. tostring((next(unknown))))
+	local issues = ctx.Engine.Validate.run(pack)
+	check(#issues.errors == 0, "the pack validates", issues.errors[1])
 	check(ownCount >= 90, string.format("%d cards of the life's own story", ownCount))
 	check(#bad == 0, "every one reads well and leads somewhere", table.concat(bad, "; "))
 end
@@ -123,12 +125,27 @@ end
 local weights = pack.hunterWorld.awakening.rankDay.weights
 local stock = table.clone(weights)
 local LET = { "e", "d", "c", "b", "a", "s" }
+-- (every card that would hand out a licence: a civilian here says no to all of them)
+local function licenceWay(life: any, index: number): boolean
+	local e = sim.eventsById[life.pending]
+	local c = e and e.choices and e.choices[index]
+	for _, r in { (c and c.result) or false, (c and c.win) or false, (c and c.lose) or false } do
+		if type(r) == "table" and r.setFlags and table.find(r.setFlags, "licensed") then
+			return true
+		end
+	end
+	return false
+end
 local view = sim.view
 local kindNow = "e"
 sim.view = function(self: any, life: any)
 	local v = view(self, life)
-	if v.pending and kindNow == "civ" and life.pending == "rd_licence" then
-		v.pending.choices[1].enabled = false
+	if v.pending and kindNow == "civ" then
+		for _, c in v.pending.choices do
+			if licenceWay(life, c.index) then
+				c.enabled = false
+			end
+		end
 	end
 	-- (the world lets the Gates go, in the lives that are about that)
 	if v.pending and kindNow == "quiet" and life.pending == "cn_rewrite" and #v.pending.choices > 1 then
