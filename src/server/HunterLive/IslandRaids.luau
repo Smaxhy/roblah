@@ -124,7 +124,7 @@ return function(L)
         m.home=at m.boss=true m.raidBoss=true m.busyUntil=now+4.6
         m.def.aggro=130 m.def.reach*=2.1 m.def.size*=2.55
         m.def.dmg*=1.45
-        m.hum.MaxHealth*=16+6*math.min(7,#team-1)
+        m.hum.MaxHealth*=52+22*math.min(7,#team-1)
         m.hum.Health=m.hum.MaxHealth
         L.tune(m,team,d.rank)
         m.hum.DisplayName=d.name

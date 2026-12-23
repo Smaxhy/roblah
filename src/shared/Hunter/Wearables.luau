@@ -1523,6 +1523,11 @@ function hooks.clash(sim: any, life: any, statKey: string?, fight: boolean?): an
 	for _, st in sim:activeSets(life) do
 		add(st.bonus, true)
 	end
+	-- (the build points a Hunter Level gave, Hunter/Attributes: a trained stat is trained at the
+	-- kitchen table too. Half of each, so a life's own years still count for most)
+	if statKey and type(life.trained) == "table" then
+		out.stat += math.floor((tonumber(life.trained[statKey]) or 0) / 2)
+	end
 	out.heads = math.min(Wearables.CAPS.heads, out.heads)
 	return out
 end

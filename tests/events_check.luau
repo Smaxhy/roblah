@@ -849,7 +849,7 @@ do
 	check(ev.hum.Health == hp0, "a blow in the hold does nothing")
 	step(E.cfg.worldBoss.hold + 0.5)
 	check(ev.active and table.find(Npcs.monsters, ev.proxy) ~= nil and ev.root.Anchored == false, "risen, it can be fought")
-	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
+	local RANK_DMG = Loader.require(shared.Hunter.Scaling).units() -- (a typical Hunter's share of damage)
 	local want = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
 	-- (the owner's Studio world bosses: one in four rises ENCHANTED, with far more Health)
 	if ev.enchanted then
@@ -1329,7 +1329,7 @@ do
 	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
 	local wb = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
-	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
+	local RANK_DMG = Loader.require(shared.Hunter.Scaling).units() -- (a typical Hunter's share of damage)
 	local normalHp = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
 	-- (an enchanted one, one in four, has far more to begin with: the owner's Studio rule)
 	if wb and wb.enchanted then

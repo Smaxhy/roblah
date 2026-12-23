@@ -1,0 +1,551 @@
+--[[
+	WHAT A HUNTER BRINGS TO A FIGHT (server side of Hunter/Scaling and Hunter/Attributes). This
+	gathers a life's stats, points, weapon, armour, skills and build once, keeps the answer for
+	half a second, and hands it to everything that needs a number: the blows and moves in
+	server/HunterLive/init.luau, the monsters' answer to the party (HunterPressure), a body's
+	Health (init and Progress), damage taken, and the Build page.
+
+		local PW = Power.install(L)      L: { S, sim, HW, lifeOf, rankOf, classOf, live, skills,
+		                                 schools, prog, up }  (live: what is worn and dealt)
+		PW.sheet(life) -> sheet          everything below, for this life now
+		PW.unit(life, kind, more)        one share of damage: kind "attack" | "skill";
+		                                 more = { training, rise, moment } (sums of shares)
+		PW.live(life)                    what is worn, dealt and completed (init's buildLive)
+		PW.lead(session, rank)           this Hunter's unit over a typical one's of that rank
+		PW.health(session)               a body's Health
+		PW.taken(life, more)             the share of a blow that gets through (points in more)
+		PW.ceiling(life)                 rank and upgrade, for Scaling.landed
+		PW.sync(session)                 the points spent, onto the life (life.trained)
+		PW.view(session)                 the Build page
+		PW.compare(life, gearId)         what another weapon would do for this Hunter
+
+	Handlers: hwBuild -> { ok, build = view }, hwBuildSpend { stat, n }, hwBuildReset,
+	hwBuildPick { id } (which complete build is on),
+	hwBuildWeapon { id } -> { ok, weapon }. Every payload is checked here.
+
+	FOR THE STORY'S CARDS (Games/BitLeveling/Events), nothing new to learn:
+		result.strength = 4               raises the stat a weapon scales on, as it always did
+		when.min = { charisma = 60 }      the life's own stat and half its trained points
+		when.build = "warleader"          a named build complete (a list, or true for any)
+		life.trained, life.buildOn        the points spent, and the build that is on
+		Attributes.LINES[stat]            what a stat is for, in a Gate and in life, in words
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Power = {}
+
+function Power.install(L: any): any
+	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Scaling = require(hunter:WaitForChild("Scaling")) :: any
+	local Attributes = require(hunter:WaitForChild("Attributes")) :: any
+	local Progression = require(hunter:WaitForChild("Progression")) :: any
+	local Forge = require(hunter:WaitForChild("Forge")) :: any
+	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
+	local Enchants = Forge.Enchants
+	local S, sim, HW = L.S, L.sim, L.HW
+	local PW: any = { Scaling = Scaling, Attributes = Attributes }
+
+	local VITAL_SHARE = 0.22 -- (the life's Vitality is its body, 100 to 800: this much of its ceiling is the stat)
+	local cache: any = setmetatable({}, { __mode = "k" })
+	local sessionOfLife: any = setmetatable({}, { __mode = "k" })
+	local function sessionOf(life: any): any
+		local hit = sessionOfLife[life]
+		if hit and L.lifeOf(hit) == life then
+			return hit
+		end
+		for _, session in S.sessions do
+			if L.lifeOf(session) == life then
+				sessionOfLife[life] = session
+				return session
+			end
+		end
+		return nil
+	end
+	local function recordOf(session: any): any
+		return session and session.profile and session.profile.Data.hlProg
+	end
+	local function levelOf(session: any): number
+		local st = recordOf(session)
+		return (Progression.levelOf(st and st.xp or 0))
+	end
+	PW.sessionOf, PW.levelOf = sessionOf, levelOf
+	-- does this Hunter's level hold a perk (Hunter/Milestones)?
+	function PW.perk(session: any, id: string): boolean
+		return session ~= nil and Milestones.has(levelOf(session), id)
+	end
+	local function classKey(life: any): string?
+		local c = L.classOf(life)
+		return if c then Progression.classKey(c) else nil
+	end
+	-- the points spent, as this rank may use them, onto the life (so the life's checks count them)
+	function PW.sync(session: any)
+		local life = L.lifeOf(session)
+		if not life then
+			return
+		end
+		local st = recordOf(session)
+		local key = classKey(life)
+		local pts = st and key and type(st.pts) == "table" and st.pts[key] or nil
+		life.trained = if pts and next(pts) ~= nil then Attributes.clean(pts, levelOf(session), L.rankOf(session)) else nil
+		cache[life] = nil
+		-- (which build is complete, for the life's cards: Engine/Conditions `build`)
+		local on = PW.sheet(life).build
+		life.buildOn = on and on.id or nil
+	end
+	function PW.clear(life: any)
+		if life then
+			cache[life] = nil
+		end
+	end
+
+	-- the stats a fight counts: the life's own, what is worn, the points
+	local function statsOf(life: any, live: any): any
+		local out = {}
+		local worn = live.stats or {}
+		local trained = life.trained or {}
+		for _, k in Attributes.STATS do
+			local own = math.max(0, tonumber(life.stats and life.stats[k]) or 0)
+			if k == "vitality" then
+				local ok, max = pcall(function()
+					return sim:maxHealthOf(life)
+				end)
+				own = (if ok then max else 100) * VITAL_SHARE
+			end
+			out[k] = own + (tonumber(worn[k]) or 0) + (tonumber(trained[k]) or 0)
+		end
+		return out
+	end
+	-- a weapon id read for this Hunter: its letters, what it asks, what is missing, its group
+	local function weaponOf(life: any, id: any, stats: any): any
+		local Weapons = HW.weapons()
+		local base, stars, shiny, list = nil, nil, nil, nil
+		if Weapons and type(id) == "string" then
+			base, stars, shiny, list = Weapons.parse(id)
+		end
+		if not base then
+			return { letters = Attributes.BARE, needs = {}, short = 0, power = 0, level = 0, enchant = 0 }
+		end
+		local def = Weapons.byId[base]
+		local fam = Weapons.FAMILIES[def.family]
+		local letters = Attributes.letters(def.family, fam)
+		local needs = Attributes.weaponNeeds(letters, def.grade, stars)
+		local short, why = Attributes.short(needs, stats)
+		local en = Enchants.live(list)
+		return {
+			id = id, base = base, stars = stars, grade = def.grade, family = def.family, shape = fam.shape, class = def.class,
+			letters = letters, needs = needs, short = short, why = why,
+			power = Weapons.power(base, stars, shiny),
+			level = if Forge.Levels then Forge.Levels.mult(life, id) - 1 else 0,
+			enchant = en.dmg - 1,
+		}
+	end
+	local function scrollOf(life: any): number
+		local ok, v = pcall(function()
+			return if sim.pack.estate then sim.pack.estate.Crafting.damageMult(life) - 1 else 0
+		end)
+		return if ok and type(v) == "number" then v else 0
+	end
+	local function gearOf(life: any, w: any): number
+		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, short = w.short, scroll = scrollOf(life) })
+	end
+	-- the armour worn: its weight, what it asks
+	local function armourOf(life: any, stats: any): any
+		local ar = Attributes.armourOf(life.gear and life.gear.armor)
+		if not ar then
+			return nil
+		end
+		local needs = Attributes.armourNeeds(ar, stats)
+		local short, why = Attributes.short(needs, stats)
+		return { kind = ar.kind, grade = ar.grade, weight = ar.weight, needs = needs, short = short, why = why }
+	end
+
+	-- what is worn and dealt, with the named build's part and the load's on top (the same keys,
+	-- held to the same caps: Hunter/Wearables LIVE_CAP). Everything in the fight reads this one.
+	local function merged(raw: any, build: any, load: any): any
+		local out = table.clone(raw)
+		local caps = L.caps or {}
+		for k, v in (build and build.live) or {} do
+			out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + v)
+		end
+		if load.haste ~= 0 then
+			out.haste = (out.haste or 0) + load.haste
+			out.speed = (out.speed or 0) + load.speed
+			out.dodge = (out.dodge or 0) + load.dodge
+		end
+		return out
+	end
+	local NONE: any = nil
+	local function make(life: any): any
+		local raw = L.live(life)
+		local stats = statsOf(life, raw)
+		local rank = HW.playerRank(sim, life)
+		local class = L.classOf(life)
+		local w = weaponOf(life, life.gear and life.gear.weapon, stats)
+		local ar = armourOf(life, stats)
+		local ctx = { rank = rank, stats = stats, letters = w.letters, shape = w.shape, armour = ar and ar.kind }
+		local build = if class and rank > 0 then Attributes.complete(class, ctx, life.buildPick) else nil
+		local main = class and Attributes.CLASS_MAIN[class] or "strength"
+		local blow = Scaling.statGroup(w.letters, stats)
+		local load = Attributes.load(ar, w.shape, stats)
+		return {
+			live = merged(raw, build, load),
+			rank = rank, class = class, stats = stats, weapon = w, armour = ar, ctx = ctx, build = build,
+			effects = Attributes.effects(stats),
+			load = load,
+			blowStat = blow,
+			-- (a move is half the Hunter's own craft, half the weapon it goes through)
+			moveStat = 0.5 * blow + 0.5 * (Scaling.LETTER.S * Scaling.curve(stats[main]) + Scaling.LETTER.D * Scaling.curve(stats.willpower)),
+			gear = gearOf(life, w),
+		}
+	end
+	function PW.sheet(life: any): any
+		if type(life) ~= "table" then
+			if not NONE then
+				NONE = { live = { resist = {}, stats = {}, guard = 1 }, rank = 1, stats = {}, weapon = { letters = Attributes.BARE, needs = {}, short = 0 }, effects = Attributes.effects({}), load = Attributes.LOADS[2], blowStat = 0, moveStat = 0, gear = 0 }
+			end
+			return NONE
+		end
+		local now = os.clock()
+		local hit = cache[life]
+		local gear = life.gear or {}
+		if hit and now - hit.at < 0.5 and hit.weapon == gear.weapon and hit.armor == gear.armor and hit.form == life.form then
+			return hit.v
+		end
+		local ok, v = pcall(make, life)
+		if not ok then
+			warn("[BitLeveling] power: " .. tostring(v))
+			return PW.sheet(nil)
+		end
+		cache[life] = { at = now, weapon = gear.weapon, armor = gear.armor, form = life.form, v = v }
+		return v
+	end
+	function PW.live(life: any): any
+		return PW.sheet(life).live
+	end
+	-- what is left on a foe lasts this much longer (Mana, and some builds); a heavy blow staggers
+	-- this much longer (Strength, and some builds)
+	function PW.statusOf(life: any): number
+		local sh = PW.sheet(life)
+		return 1 + (sh.effects.status or 0) + (sh.live.status or 0)
+	end
+	function PW.staggerOf(life: any): number
+		local sh = PW.sheet(life)
+		return 1 + (sh.effects.stagger or 0) + (sh.live.stagger or 0)
+	end
+	-- does the weapon in hand (the armour worn) give its special effect?
+	function PW.meets(life: any): boolean
+		return PW.sheet(life).weapon.short <= 0
+	end
+
+	local function training(life: any, sh: any, kind: string): number
+		local live = sh.live
+		local n = (live.dmg or 0)
+		if kind == "skill" then
+			n += (live.skill or 0)
+			if sh.class then
+				n += L.skills(life, sh.class) * 0.03
+			end
+		else
+			n += (live.attack or 0)
+		end
+		return n
+	end
+	function PW.unit(life: any, kind: string, more: any?): (number, any)
+		local sh = PW.sheet(life)
+		local m = more or {}
+		return Scaling.unit({
+			rank = math.max(1, m.rank or sh.rank),
+			stat = if kind == "skill" then sh.moveStat else sh.blowStat,
+			gear = sh.gear,
+			training = training(life, sh, kind) + (m.training or 0),
+			rise = m.rise or 0,
+			moment = m.moment or 0,
+		})
+	end
+	-- the shares a fight's own numbers add (init's combatOf, the stars, the upgrade)
+	local function standing(session: any, life: any): (number, number, number)
+		local cs = L.combat(life)
+		local attack = cs.training or 0
+		local skill = 0
+		local Prog, Up = L.prog(), L.up()
+		if Prog and Prog.shares then
+			local a, b = Prog.shares(session)
+			attack += a
+			skill += b
+		end
+		local rise = 0
+		if Up then
+			rise = Up.rise(session)
+		end
+		return attack, skill, rise
+	end
+	-- this Hunter's strength over a typical one's of `rank` (1: just what the Gate is made for)
+	function PW.lead(session: any, rank: number): number
+		local life = L.lifeOf(session)
+		if not life then
+			return 1
+		end
+		local attack, skill, rise = standing(session, life)
+		local a = PW.unit(life, "attack", { training = attack, rise = rise })
+		local b = PW.unit(life, "skill", { training = skill, rise = rise + 0.1 })
+		-- (quick hands and telling blows count as strength too; a typical Hunter's are taken off)
+		local cs = L.combat(life)
+		local sure = (1 + cs.crit * (cs.critMult - 1)) / 1.13 * (0.95 / math.max(0.5, cs.haste))
+		return (a + b) / 2 * math.max(1, sure) / Scaling.typicalUnit(rank)
+	end
+
+	function PW.health(session: any): number
+		local life = L.lifeOf(session)
+		local sh = PW.sheet(life)
+		if not life then
+			return Scaling.health(0, 0, 0)
+		end
+		local more = (sh.live.hp or 0) + (L.enchants(life).hp - 1)
+		local Prog, Up = L.prog(), L.up()
+		if Prog and Prog.healthShare then
+			more += Prog.healthShare(session)
+		end
+		if Up then
+			more += Up.body(session).health - 1
+		end
+		if life.flags and life.flags.raidPath == "Vanguard" then
+			more += 0.1
+		end
+		more += (if PW.perk(session, "body") then 0.05 else 0) + (if PW.perk(session, "body2") then 0.05 else 0)
+		return Scaling.health(sh.rank, sh.stats.vitality, more)
+	end
+	-- factors: a list of "this much gets through" factors (0.85: 15% less); each becomes points
+	function PW.taken(life: any, factors: { number }): number
+		local points = 0
+		for _, f in factors do
+			points += Scaling.points(f)
+		end
+		points += PW.sheet(life).live.guardPts or 0
+		return Scaling.through(points)
+	end
+	function PW.ceiling(life: any): (number, number)
+		local session = sessionOf(life)
+		local Up = L.up()
+		return math.max(1, PW.sheet(life).rank), if session and Up then Up.tierOf(session) else 0
+	end
+
+	-- ══ the Build page ═══════════════════════════════════════════════════════════════════════
+	local function pct(x: number): number
+		return math.floor(x * 1000 + 0.5) / 10
+	end
+	local function blowOf(session: any, life: any, sh: any): number
+		local attack, _, rise = standing(session, life)
+		return Scaling.unit({ rank = math.max(1, sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise })
+	end
+	local function moveOf(session: any, life: any, sh: any): number
+		local _, skill, rise = standing(session, life)
+		return Scaling.unit({ rank = math.max(1, sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise })
+	end
+	-- what a weapon would do in this Hunter's hands: { name?, letters, needs, why, blow, now, change }
+	function PW.compare(life: any, gearId: any): any
+		local session = sessionOf(life)
+		local sh = PW.sheet(life)
+		if not session or type(gearId) ~= "string" or not sim.pack.gear[gearId] then
+			return nil
+		end
+		local w = weaponOf(life, gearId, sh.stats)
+		if not w.base then
+			return nil
+		end
+		local other = table.clone(sh)
+		other.weapon = w
+		other.blowStat = Scaling.statGroup(w.letters, sh.stats)
+		other.moveStat = sh.moveStat + 0.5 * (other.blowStat - sh.blowStat)
+		other.gear = gearOf(life, w)
+		local now, would = blowOf(session, life, sh), blowOf(session, life, other)
+		local nowMove, wouldMove = moveOf(session, life, sh), moveOf(session, life, other)
+		local need = {}
+		for _, k in Attributes.STATS do
+			if w.needs[k] then
+				table.insert(need, { stat = k, name = Attributes.NAMES[k], need = w.needs[k], have = math.floor(sh.stats[k]), ok = sh.stats[k] >= w.needs[k] })
+			end
+		end
+		return {
+			id = gearId, letters = Attributes.lettersText(w.letters), needs = need, met = w.short <= 0, why = w.why,
+			lost = if w.short > 0 then math.floor(Scaling.lost(w.short) * 100 + 0.5) else nil,
+			blow = math.floor(would + 0.5), now = math.floor(now + 0.5),
+			change = pct(would / math.max(1, now) - 1), moveChange = pct(wouldMove / math.max(1, nowMove) - 1),
+		}
+	end
+	function PW.view(session: any): any
+		local life = L.lifeOf(session)
+		if not life then
+			return nil
+		end
+		PW.sync(session)
+		local sh = PW.sheet(life)
+		local level = levelOf(session)
+		local key = classKey(life)
+		local pts = life.trained or {}
+		local total, spent = Attributes.points(level), Attributes.spent(pts)
+		local cap = Attributes.CAP[math.clamp(sh.rank, 0, 6)]
+		local rows = {}
+		local blow, move, hp = blowOf(session, life, sh), moveOf(session, life, sh), PW.health(session)
+		for _, k in Attributes.STATS do
+			-- what +1 gives: every number worked out again with one more
+			local more = table.clone(sh)
+			more.stats = table.clone(sh.stats)
+			more.stats[k] += 10
+			more.blowStat = Scaling.statGroup(sh.weapon.letters, more.stats)
+			local main = sh.class and Attributes.CLASS_MAIN[sh.class] or "strength"
+			more.moveStat = 0.5 * more.blowStat + 0.5 * (Scaling.LETTER.S * Scaling.curve(more.stats[main]) + Scaling.LETTER.D * Scaling.curve(more.stats.willpower))
+			local gives = {}
+			local db, dm = blowOf(session, life, more) / math.max(0.001, blow) - 1, moveOf(session, life, more) / math.max(0.001, move) - 1
+			if db > 0.0005 then
+				table.insert(gives, string.format("weapon blows +%.1f%%", db * 100))
+			end
+			if dm > 0.0005 then
+				table.insert(gives, string.format("moves +%.1f%%", dm * 100))
+			end
+			local a, b = Attributes.effects(more.stats), sh.effects
+			local function add(field: string, text: string)
+				local d = a[field] - b[field]
+				if d > 0.0004 then
+					table.insert(gives, string.format(text, d * 100))
+				end
+			end
+			if k == "vitality" then
+				local dh = Scaling.health(sh.rank, more.stats.vitality, 0) - Scaling.health(sh.rank, sh.stats.vitality, 0)
+				if dh > 0 then
+					table.insert(gives, string.format("Health +%d", dh))
+				end
+			end
+			if k == "intelligence" then
+				table.insert(gives, "MP +4%") -- (Hunter/Abilities.manaPool: a 250th more a point)
+			end
+			add("crit", "crit chance +%.1f%%")
+			add("haste", "blows %.1f%% quicker")
+			add("cool", "moves back %.1f%% sooner")
+			add("heal", "healing +%.1f%%")
+			add("status", "burns and slows %.1f%% longer")
+			add("stagger", "stuns %.1f%% longer")
+			add("resist", "bad effects %.1f%% shorter")
+			add("ally", "Hunters beside you +%.1f%%")
+			add("fortune", "crystals sell for +%.1f%%")
+			if a.carry - b.carry > 0.1 then
+				table.insert(gives, string.format("carry +%.1f", a.carry - b.carry))
+			end
+			table.insert(rows, {
+				id = k, name = Attributes.NAMES[k], short = Attributes.SHORT[k], value = math.floor(sh.stats[k] + 0.5),
+				points = pts[k] or 0, cap = cap, letter = sh.weapon.letters[k],
+				gate = Attributes.LINES[k][1], life = Attributes.LINES[k][2],
+				ten = if #gives > 0 then table.concat(gives, ", ") else "Nothing more for this weapon.",
+			})
+		end
+		local builds = {}
+		for _, b in Attributes.buildsOf(sh.class) do
+			local done, conditions, share = Attributes.checkBuild(b, sh.ctx)
+			table.insert(builds, { id = b.id, name = b.name, how = b.how, bonus = Attributes.buildText(b), rows = conditions, share = share, done = done, on = sh.build ~= nil and sh.build.id == b.id })
+		end
+		local wid = life.gear and life.gear.weapon
+		return {
+			level = level, road = Milestones.road(level, 3), class = sh.class, classKey = key, rank = sh.rank,
+			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = Attributes.nextPoint(level), reset = if spent <= 0 then nil elseif PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] },
+			stats = rows, builds = builds,
+			build = sh.build and { id = sh.build.id, name = sh.build.name, bonus = Attributes.buildText(sh.build) } or nil,
+			weapon = if type(wid) == "string" then PW.compare(life, wid) else nil,
+			armour = sh.armour and { kind = sh.armour.kind, met = sh.armour.short <= 0, why = sh.armour.why, lost = if sh.armour.short > 0 then math.floor(Scaling.lost(sh.armour.short) * 100 + 0.5) else nil } or nil,
+			load = sh.load,
+			totals = { blow = math.floor(blow * 1.3 + 0.5), move = math.floor(move + 0.5), health = hp },
+		}
+	end
+
+	local handlers = S.handlers
+	local function answer(session: any, extra: any?): any
+		local out: any = { ok = true, build = PW.view(session) }
+		for k, v in extra or {} do
+			out[k] = v
+		end
+		return out
+	end
+	local function changed(player: Player, session: any)
+		PW.sync(session)
+		if L.changed then
+			L.changed(player, session)
+		end
+	end
+	function handlers.hwBuild(_player, session)
+		if not L.lifeOf(session) then
+			return { ok = false, error = "No life to look at." }
+		end
+		return answer(session)
+	end
+	function handlers.hwBuildSpend(player, session, payload)
+		local life = L.lifeOf(session)
+		local st = recordOf(session)
+		local key = life and classKey(life)
+		local stat = type(payload) == "table" and payload.stat or nil
+		local n = math.clamp(math.floor(tonumber(type(payload) == "table" and payload.n) or 1), 1, 50)
+		if not life or not st or not key or L.rankOf(session) <= 0 then
+			return { ok = false, error = "Awaken and get a class first." }
+		end
+		if type(stat) ~= "string" or not Attributes.NAMES[stat] then
+			return { ok = false, error = "No such stat." }
+		end
+		st.pts = type(st.pts) == "table" and st.pts or {}
+		local pts = Attributes.clean(st.pts[key], levelOf(session))
+		local left = Attributes.points(levelOf(session)) - Attributes.spent(pts)
+		if left <= 0 then
+			return { ok = false, error = "No points left. The next comes with your Hunter Level.", build = PW.view(session) }
+		end
+		local cap = Attributes.CAP[math.clamp(L.rankOf(session), 0, 6)]
+		local room = cap - (pts[stat] or 0)
+		if room <= 0 then
+			return { ok = false, error = string.format("%s can take %d points at your rank.", Attributes.NAMES[stat], cap), build = PW.view(session) }
+		end
+		n = math.min(n, left, room)
+		pts[stat] = (pts[stat] or 0) + n
+		st.pts[key] = pts
+		changed(player, session)
+		return answer(session, { toast = string.format("%s +%d.", Attributes.NAMES[stat], n) })
+	end
+	function handlers.hwBuildReset(player, session)
+		local life = L.lifeOf(session)
+		local st = recordOf(session)
+		local key = life and classKey(life)
+		if not life or not st or not key or type(st.pts) ~= "table" or Attributes.spent(st.pts[key]) <= 0 then
+			return { ok = false, error = "Nothing is spent." }
+		end
+		if life.pending or life.battle then
+			return { ok = false, error = "Finish what's on your card first." }
+		end
+		local cost = if PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(L.rankOf(session), 0, 6)]
+		if (tonumber(life.money) or 0) < cost then
+			return { ok = false, error = "That takes " .. Forge.cash(cost) .. "." }
+		end
+		local n = Attributes.spent(st.pts[key])
+		life.money -= cost
+		st.pts[key] = {}
+		changed(player, session)
+		return answer(session, { toast = if cost > 0 then string.format("%d points back, for %s.", n, Forge.cash(cost)) else string.format("%d points back.", n) })
+	end
+	-- which of the complete builds is on (none: the one this Hunter leans to most)
+	function handlers.hwBuildPick(player, session, payload)
+		local life = L.lifeOf(session)
+		local id = type(payload) == "table" and payload.id or nil
+		local b = type(id) == "string" and Attributes.buildById[id] or nil
+		if not life or not b or b.class ~= L.classOf(life) then
+			return { ok = false, error = "No such build." }
+		end
+		life.buildPick = b.id
+		changed(player, session)
+		return answer(session, { toast = b.name .. " it is." })
+	end
+	function handlers.hwBuildWeapon(_player, session, payload)
+		local life = L.lifeOf(session)
+		local id = type(payload) == "table" and payload.id or nil
+		if not life or type(id) ~= "string" or #id > 200 then
+			return { ok = false, error = "No such weapon." }
+		end
+		local w = PW.compare(life, id)
+		return if w then { ok = true, weapon = w } else { ok = false, error = "No such weapon." }
+	end
+	return PW
+end
+
+return Power

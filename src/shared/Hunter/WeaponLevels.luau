@@ -3,7 +3,7 @@
 
 	A weapon grows with use: every blow that lands, every monster it finishes, every Gate it
 	clears and every raid it comes home from gives it XP, and XP makes levels (1 to WL.MAX). A
-	level is a modest gain: +1% damage for each level past the first (+19% at level 20), on top of
+	level is a modest gain: +1% weapon power for each level past the first (+19% at level 20), on top of
 	its stars, its shine and its enchants, which all stay as they are.
 
 	The XP is the life's, kept by the weapon's own id (life.weaponXp[gearId]): two copies of a
@@ -129,15 +129,15 @@ function WL.view(life: any, id: any): any?
 	}
 end
 
--- "Lv 4 (+3% damage)"
+-- "Lv 4 (+3% weapon power)" (added to its grade and stars: Hunter/Scaling GEAR)
 function WL.label(v: any?): string
 	if not v then
 		return ""
 	end
 	if v.level >= (v.max or WL.MAX) then
-		return string.format("Lv %d (max, +%d%% damage)", v.level, v.bonus)
+		return string.format("Lv %d (max, +%d%% weapon power)", v.level, v.bonus)
 	end
-	return string.format("Lv %d (+%d%% damage)", v.level, v.bonus)
+	return string.format("Lv %d (+%d%% weapon power)", v.level, v.bonus)
 end
 
 return WL
