@@ -90,6 +90,18 @@ local function colossusAnim(): any
 	return CAnim or nil
 end
 
+-- (how each family strikes and is hurt, and the joints the remade models have: client/MonsterMoves)
+local Moves: any = nil
+local function moves(): any
+	if Moves == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterMoves") :: any)
+		end)
+		Moves = if ok and mod then mod else false
+	end
+	return Moves or nil
+end
+
 local FAR, NEAR = 260, 110
 local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -673,7 +685,9 @@ local function animate(r: any, dt: number, t: number)
 	end
 
 	-- ── an attack (its own move by style) ──
-	if wind > 0 or strike > 0 then
+	local Mv = if r.model:GetAttribute("MonsterDesign") ~= nil then moves() else nil
+	local ownBlow = Mv ~= nil and (wind > 0 or strike > 0) and Mv.attack(r, pose, layer, atkStyle, wind, strike)
+	if (wind > 0 or strike > 0) and not ownBlow then
 		local st = atkStyle
         if r.look or heavy then
             local turn=if st=="slam" then 0 else .19*wind-.26*strike
@@ -812,12 +826,14 @@ local function animate(r: any, dt: number, t: number)
 		local e = hurt / hurtDur
 		-- (snapped back at once, eased home)
 		local k = (if e < 0.18 then e / 0.18 else 1 - ease((e - 0.18) / 0.82)) * hw
+		if not (Mv and Mv.hurt(r, pose, layer, k)) then
 		layer(pose, "Torso", rx(0.26 * k) * rz(0.08 * k))
 		layer(pose, "Body", rx(0.14 * k) * pos(0, 0, 0.18 * s * k))
 		layer(pose, "Head", rx(0.34 * k) * rz(0.1 * k))
 		layer(pose, "Neck", rx(0.14 * k))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
+		end
 	end
 	-- (strings) hung in the air: back arched, head and limbs thrown loose. And braced behind a guard:
 	-- arms crossed high, head down. Both ease in and out, never snapping
@@ -940,6 +956,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	if Mv then
+		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
+	end
 	-- ── set the joints ──
 	for name, jt in j do
 		jt.Transform = pose[name] or IDENT

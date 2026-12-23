@@ -35,7 +35,7 @@ def shapes(m, pose=None, rank=9, phase=0, black=False):
     M = posed(m, pose or {})
     res = []
     for j, g, r, p, _ in m.pieces:
-        if r > rank or p > phase:
+        if r > rank or p not in (0, phase or 10):
             continue
         T = M[j]
         v = (np.array(g.v) @ T[:3, :3].T + T[:3, 3]) * FLIP

@@ -24,7 +24,7 @@ def bull_body(m, fur="hair", shag=1.0, **o):
     for i in range(6):
         for s in (1, -1):
             p = F["spine"](1.0 - 0.09 * i) + F["back"] * F["td"] * 0.46 + A((s * (0.16 + 0.05 * i), 0, 0))
-            m.add("Torso", tuft(fur, p, A((s * 0.35, -0.7, 0)) + F["back"] * 0.9, 0.75 * shag, 0.50, 0.05))
+            m.add(F["chestJ"], tuft(fur, p, A((s * 0.35, -0.7, 0)) + F["back"] * 0.9, 0.75 * shag, 0.50, 0.05))
     m.joint("Tail", "Torso", F["hip"] + A((0, 0.15, F["td"] * 0.42)))
     p = F["hip"] + A((0, 0.12, F["td"] * 0.40))
     m.add("Tail", limb("skin", [p, p + A((0, -0.15, 0.55)), p + A((0, -1.0, 0.75))], [0.10, 0.08, 0.06], n=6, sq=0))
@@ -38,9 +38,9 @@ def grand_champion(k):
     """the arena's undefeated: laurel and gold, a gladiator's one great pauldron, the champion's belt,
     a round shield with a sun on it and an axe the height of a man; hurt, the plume and pauldron burn"""
     m = new(k, skin=(122, 76, 52), skin2=(74, 48, 40), hair=(58, 34, 30), claw=(52, 44, 46), horn=(226, 214, 184), metal=(176, 132, 62), edge=(250, 222, 150), trim=(226, 178, 80), cloth=(156, 34, 40), leather=(84, 54, 40), leaf=(214, 188, 92), eye=(255, 96, 60), steel=(150, 154, 166), glow=(255, 150, 60))
-    bull_body(m, th=2.7, tw=3.35, armw=1.12)
+    bull_body(m, th=2.7, tw=3.35, armw=1.12, waist_=True, neck_=True, wrist=True)
     F = m.F
-    H.bull(m, horns=1.12, mane="hair", low="skin2")
+    H.bull(m, horns=1.12, mane="hair", low="skin2", snap="L")
     h, r = F["headc"], F["headr"]
     # the laurel, gold, round the brow behind the horns
     for i in range(7):
@@ -81,22 +81,38 @@ def grand_champion(k):
     # wraps on the fighting arm, a bracer on the other, old scars
     bracers(m, "leather", "trim", k=0.72)
     for (x, y, a) in ((0.62, 0.05, 25), (0.72, -0.12, 25), (-0.66, -0.55, -20)):
-        m.add("Torso", limb("skin2", [F["chest"] + A((x - 0.24, y - 0.10, -td * 0.60)), F["chest"] + A((x + 0.20, y + 0.12, -td * 0.52))], [(0.03, 0.05), (0.02, 0.03)], n=4, box=0))
+        m.add("Chest", limb("skin2", [F["chest"] + A((x - 0.24, y - 0.10, -td * 0.60)), F["chest"] + A((x + 0.20, y + 0.12, -td * 0.52))], [(0.03, 0.05), (0.02, 0.03)], n=4, box=0))
     # the shield: a sun of gold on red, held out on the left arm
     g = X.shield("round", 1.30, "cloth", "metal", "trim", spikes=0)
     for i in range(12):
         a = 2 * math.pi * i / 12
         d = A((math.cos(a), math.sin(a), 0))
         g = g + plate("trim", [(-0.10, 0.34), (0.10, 0.34), (0, 0.98 if i % 2 == 0 else 0.74)], (0, 0, -0.17), unit(np.cross(d, A((0, 0, 1)))), d, 0.03, 0.02, box=0)
-    off(m, g, at=(0.42, -0.05, -0.18), turn=(0, -32, 0))
+    off(m, g, at=(0.42, -0.05, -0.18), turn=(0, -32, 0), until=2)
+    # (split: the half that is left of it, hanging off the arm)
+    o = [(-1.12, -0.62), (-0.44, -1.16), (-0.10, -0.80), (-0.26, -0.42), (0.10, -0.12), (-0.16, 0.22), (0.16, 0.52), (-0.10, 0.86), (-0.44, 1.18), (-1.10, 0.66), (-1.28, 0.02)]
+    g = plate("cloth", o, (0, 0, 0), (-1, 0, 0), (0, 1, 0), 0.06, 0.06, edge="metal", edge_w=0.18, crown=0.18) + X.cracks([[(0.24, 0.95, -0.24), (0.02, 0.5, -0.30), (0.26, 0.1, -0.30), (0.06, -0.35, -0.3), (0.3, -0.85, -0.22)]], 0.09)
+    off(m, g, at=(0.42, -0.25, -0.18), turn=(0, -32, 24), phase=2)
     # the axe: two moons on a long haft
     g = X.axe(4.4, 1.55, 1.95, "steel", True, "wood", 0.10, True, "edge", "trim", down=1.5, big=1.0)
     hold(m, g, tilt=38)
-    # (hurt: the axe's edge, the eyes' smoke and the pauldron's horns burn)
+    # (hurt: a horn gone, the shield split, the pauldron's spikes and the mane on fire, the hide
+    # splitting over what burns inside)
+    ch, D = F["chest"], td
     for i in range(3):
         b = sh + A((0.02 + 0.30 * i, 0.70 - 0.20 * i, 0))
-        m.add("ArmR", X.K_flame(b + A((0.1 + 0.2 * i, 0.55 - 0.1 * i, 0)), 0.8) if hasattr(X, "K_flame") else spike("flame", b, b + A((0.3 + 0.2 * i, 1.35 - 0.2 * i, 0.1)), 0.22, n=5), phase=2)
+        m.add("ArmR", X.fire(b, 1.7 - 0.3 * i, 0.55, 3, (0.15, 0, 0.35), seed=i), phase=2)
+    for i in range(4):
+        p = h + A((0, r * (0.75 - 0.34 * i), r * (0.35 + 0.22 * i)))
+        m.add("Head", X.fire(p, 1.5 - 0.1 * i, 0.50, 3, (0, 0, 0.7), seed=9 + i), phase=2)
+    m.add("Chest", X.cracks([
+        [ch + A((-1.10, 0.42, -D * 0.50)), ch + A((-0.70, 0.20, -D * 0.66)), ch + A((-0.52, -0.15, -D * 0.68)), ch + A((-0.10, -0.22, -D * 0.62)), ch + A((0.05, -0.62, -D * 0.62)), ch + A((0.40, -0.85, -D * 0.60))],
+        [ch + A((-0.52, -0.12, -D * 0.68)), ch + A((-0.66, -0.55, -D * 0.60)), ch + A((-0.50, -0.95, -D * 0.52))],
+        [ch + A((1.15, 0.15, -D * 0.52)), ch + A((0.78, -0.02, -D * 0.67)), ch + A((0.62, -0.42, -D * 0.60)), ch + A((0.86, -0.72, -D * 0.46))]], 0.13), phase=2)
+    e, w, aw = F["el"], F["wr"], F["armw"]
+    m.add("ArmL", X.cracks([[sh + A((0.05, 0.25, -aw * 0.55)), sh + A((0.16, -0.25, -aw * 0.62)), sh + A((-0.02, -0.6, -aw * 0.56)), e + A((0.0, 0.2, -aw * 0.45))]], 0.11).mirror(), phase=2)
+    kn = F["knee"]
+    m.pair("Leg", X.cracks([[lerp(F["hip"], kn, 0.35) + A((F["stance"] * 0.7, 0, -F["legw"] * 0.70)), lerp(F["hip"], kn, 0.65) + A((F["stance"] * 0.2, 0, -F["legw"] * 0.62)), kn + A((0.05, 0.12, -F["legw"] * 0.40))]], 0.09), phase=2)
     for s in (1, -1):
-        for i in range(3):
-            m.add("Head", spike("flame", h + A((s * 0.5 * r, 0.2 * r, -0.5 * r)), h + A((s * (0.9 + 0.2 * i) * r, (0.5 + 0.35 * i) * r, (0.3 + 0.4 * i) * r)), 0.10 * r, n=4), phase=2)
+        m.add("Head", spike("flame", h + A((s * 0.5 * r, 0.2 * r, -0.5 * r)), h + A((s * 1.2 * r, 1.0 * r, 0.2 * r)), 0.18 * r, n=4), phase=2)
     return m

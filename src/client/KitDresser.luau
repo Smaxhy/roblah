@@ -326,6 +326,7 @@ local function serverDressed(unit: Instance): boolean
 	return false
 end
 
+local MonsterKit: any = nil -- (Hunter/MonsterKit: monsters with a design of their own)
 local function fromData(): boolean
 	return KitFromData ~= nil and KitFromData.source() == "data"
 end
@@ -333,7 +334,7 @@ end
 -- (a weapon's own meshes are always this client's, with a published kit too: Hunter/KitFromData.arm;
 -- what the server dressed is marked Dressed, and is left as it is)
 local function armed(unit: Instance): boolean
-	return unit:GetAttribute("WeaponBase") ~= nil and KitFromData ~= nil and KitFromData.arms ~= nil and KitFromData.arms()
+	return (unit:GetAttribute("WeaponBase") ~= nil or unit:GetAttribute("MonsterDesign") ~= nil) and KitFromData ~= nil and KitFromData.arms ~= nil and KitFromData.arms()
 end
 
 local function posOf(i: Instance): Vector3?
@@ -519,6 +520,9 @@ local function undressUnit(u: any)
 		end)
 	end
 	u.recs = {}
+	if MonsterKit then
+		pcall(MonsterKit.strip, u.unit) -- (a monster's own meshes: Hunter/MonsterKit)
+	end
 	if units[u.key] then
 		units[u.key] = nil
 		unitCount -= 1
@@ -526,7 +530,8 @@ local function undressUnit(u: any)
 end
 
 local function unitRadius(unit: Instance): number
-	return if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
+	local far = if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
+	return if MonsterKit then MonsterKit.reach(unit, far, KitDresser.UNIT_RADIUS < 200) else far
 end
 
 -- may this live unit be dressed now? (near enough, and room for it)
@@ -1049,6 +1054,10 @@ function KitDresser.start(opts: any?)
 		return require(hunter:WaitForChild("Monsters"))
 	end)
 	Monsters = if okM then M else nil
+	local okK, MK = pcall(function()
+		return require(hunter:WaitForChild("MonsterKit"))
+	end)
+	MonsterKit = if okK then MK else nil
 	-- a phone: a smaller radius and cap
 	pcall(function()
 		local UIS = game:GetService("UserInputService")

@@ -106,6 +106,19 @@ if args.shots then
 		if MK and MK.sockets then
 			MK.sockets(model, true)
 		end
+		-- (a remade monster: how far each joint's part is from where it rests, to pose its meshes by)
+		local rest = {}
+		if model:GetAttribute("MonsterDesign") then
+			for _, j in model:GetDescendants() do
+				if j:IsA("Motor6D") then
+					rest[(string.gsub(j.Name, "Joint$", ""))] = { j.Part1, j.Part1.CFrame }
+				end
+			end
+		end
+		if pose == "rage" then
+			model:SetAttribute("Boss", true)
+			model:SetAttribute("Enraged", true)
+		end
 		if pose ~= "rest" then
 			local r = MonsterAnim.rig(model)
 			r.phase, r.seed = 1, 7
@@ -130,6 +143,8 @@ if args.shots then
 				end
 			end
 			if pose == "cast" then model:SetAttribute("Casting", "x") run(14) end
+			if pose == "hurt" then r.hurtT = t run(3) end
+			if pose == "rage" then run(30) end
 			-- the joints' Transform carried down the tree (nothing simulates here)
 			local kids, order = {}, {}
 			for _, j in model:GetDescendants() do
@@ -159,7 +174,12 @@ if args.shots then
 			local back = CF.new(-model.PrimaryPart.CFrame.X, 0, -model.PrimaryPart.CFrame.Z)
 			for _, p in model:GetDescendants() do if p:IsA("BasePart") then p.CFrame = back * p.CFrame end end
 		end
-		table.insert(shots, { id = boss or id, kind = id, pose = pose, size = Monsters.DEFS[id].size, parts = parts(model) })
+		local jt = {}
+		for n, x in rest do
+			jt[n] = { (x[1].CFrame * x[2]:Inverse()):GetComponents() }
+		end
+		local sz = model.PrimaryPart.Size.Y
+		table.insert(shots, { id = boss or id, kind = id, pose = pose, size = Monsters.DEFS[id].size, rootH = sz, parts = if args.noparts then {} else parts(model), jt = if next(jt) then jt else nil })
 	end
 	local list = {}
 	if args.shots == "all" then list = Monsters.ORDER else for id in string.gmatch(args.shots, "[^,]+") do table.insert(list, id) end end

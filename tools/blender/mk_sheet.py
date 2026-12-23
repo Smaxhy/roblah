@@ -31,6 +31,24 @@ A2 = {
 A2["swim"] = A2["serpent"] = A2["default"]
 
 
+LIVE = {}  # (id, pose) -> each joint's own turn and place, from the game's animator (mk_dump.luau --shots)
+
+
+def live(m, c):
+    """a pose as client/MonsterAnim gives it: walk, wind, blow, hurt, rage"""
+    L = LIVE.get((m.id, c))
+    if not L or not L.get("jt"):
+        return None
+    s = L["rootH"] / m.root[1]
+    out = {}
+    for j, q in L["jt"].items():
+        T = np.eye(4)
+        T[:3, :3] = np.array(q[3:12], float).reshape(3, 3)
+        T[:3, 3] = np.array(q[:3], float) / s
+        out[j] = T
+    return out
+
+
 def poses(m):
     g = m.kind.get("gait", "biped")
     a, h = A2.get(g, A2["default"])
@@ -38,10 +56,10 @@ def poses(m):
 
 
 def shapes(m, pose=None, rank=9, phase=0, black=False, k=1.0):
-    M = posed(m, pose or {})
+    M = pose if pose and isinstance(next(iter(pose.values())), np.ndarray) else posed(m, pose or {})
     res = []
     for j, g, r, p, _ in m.pieces:
-        if r > rank or p > phase:
+        if r > rank or p not in (0, phase or 10):
             continue
         T = M[j]
         v = (np.array(g.v) @ T[:3, :3].T + T[:3, 3]) * FLIP * k
@@ -116,7 +134,7 @@ def row(m, scale_k, px, cols, old=None, cap=None):
             y = min(float(s[0][:, 1].min()) for s in sh)
             sh = [(np.asarray(s[0]) - np.array([0, y, 0]),) + tuple(s[1:]) for s in sh]
         else:
-            sh = shapes(m, att if c == "attack" else hurt if c == "hurt" else None, phase=ph, black=c == "black", k=scale_k)
+            sh = shapes(m, live(m, "rage" if c == "phase" else c) or (att if c in ("attack", "blow") else hurt if c == "hurt" else None), phase=ph, black=c == "black", k=scale_k)
             sh = [(np.asarray(s[0]) - np.array([0, lo0, 0]),) + tuple(s[1:]) for s in sh]
         R = Q.view(*v)
         if c == "idle":
@@ -168,7 +186,7 @@ def main(ids, out, px=300, cols=("old", "idle", "front", "side", "attack", "hurt
         x = 10
         for c, im in ims:
             r.paste(im, (x, 40))
-            d.text((x + 4, 24), {"old": "BEFORE", "black": "outline", "phase": "hurt badly (phase 2)"}.get(c, c), fill=(150, 40, 40) if c == "old" else (90, 90, 120), font=fs)
+            d.text((x + 4, 24), {"old": "BEFORE", "black": "outline", "phase": "hurt badly (phase 2)", "wind": "winds up", "blow": "strikes"}.get(c, c), fill=(150, 40, 40) if c == "old" else (90, 90, 120), font=fs)
             x += im.width + 10
         rows.append(r)
     W = max(r.width for r in rows)
@@ -190,4 +208,7 @@ if __name__ == "__main__":
     a = dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x)
     import mk_kinds as MK
 
+    if "live" in a:
+        for x in json.load(open(os.path.join(HERE, "out", a["live"]))):
+            LIVE[(MK.design_of(x["id"]), x["pose"])] = x
     main(MK.expand(sys.argv[1]), sys.argv[2], int(a.get("px", 300)), a.get("cols", "old,idle,front,side,attack,hurt,black").split(","), [f for f in a.get("old", "").split(",") if f], a.get("title"), int(a["width"]) if "width" in a else None, int(a["fill"]) if "fill" in a else None)

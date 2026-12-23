@@ -1,0 +1,815 @@
+--!optimize 2
+--[[
+	THE MONSTERS' OWN MODELS (BitLeveling). tools/blender/mk_*.py models every kind, boss and mount
+	and packs them into Hunter/MonsterPack: what each is made of (Designs) and the meshes it needs.
+
+	ON THE SERVER a monster is its joints (the Motor6Ds client/MonsterAnim turns) and about twenty plain
+	blocks shaped like it: what a client shows far off, where a place may not build meshes, and until
+	the meshes are there. Hunter/Monsters.build and Hunter/BossLooks.apply come here when the kind or the
+	boss has a design:
+		MonsterKit.has(id)                   -- is there a design of this name?
+		MonsterKit.forBoss(bossId)           -- the design a boss wears (tb_colosseum_c: tb_colosseum's)
+		MonsterKit.body(model, id, s, cf)    -- the root and the body, at size s, its ground's middle at cf
+		MonsterKit.rebody(model, id, rank)   -- a boss's own body in place of its kind's
+
+	ON A CLIENT Hunter/MeshLibrary.dress (client/KitDresser, the menus' stages) comes here for a model
+	with the attribute MonsterDesign:
+		MonsterKit.dress(model)              -- its meshes over its blocks; builds them the first time a
+		                                        kind is seen, a few milliseconds a frame
+		MonsterKit.strip(model)              -- its blocks again (far away: KitDresser)
+	Everything of one joint is one mesh, painted, however many pieces it was packed in; what glows is
+	another. A boss's design may have pieces that come off or appear once it is badly hurt (the model's
+	Enraged, or Phase 2 and up).
+]]
+
+local MonsterKit = {}
+
+MonsterKit.REACH = 125 -- studs: an ordinary monster wears its meshes within this, its blocks beyond
+MonsterKit.REACH_PHONE = 80
+MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
+
+local V3 = Vector3.new
+local readu8, readu16, readi16, readf32 = buffer.readu8, buffer.readu16, buffer.readi16, buffer.readf32
+
+-- ── the pack ─────────────────────────────────────────────────────────────────
+local function sibling(name: string): any
+	local ok, m = pcall(function()
+		local i = script.Parent:FindFirstChild(name)
+		return i and require(i)
+	end)
+	return if ok then m else nil
+end
+local function packFolder(): any
+	local ok, f = pcall(function()
+		return script.Parent:FindFirstChild("MonsterPack")
+	end)
+	return if ok then f else nil
+end
+
+local index: any = nil
+local rows: { any } = {}
+local texts: any = nil
+local function words(s: string): { string }
+	local out = {}
+	for w in string.gmatch(s, "%S+") do
+		table.insert(out, w)
+	end
+	return out
+end
+local function pack(): any
+	if index == nil then
+		index = false
+		local f = packFolder()
+		local ok, own = pcall(function()
+			return f and require(f)
+		end)
+		if ok and type(own) == "table" and own.format == 2 then
+			index = { slots = words(own.slots), joints = words(own.joints), points = words(own.points), modules = own.modules }
+			local i, m = 0, 1
+			for line in string.gmatch(own.meshes, "[^;]+") do
+				i += 1
+				while own.modules[m + 1] and own.modules[m + 1][2] <= i do
+					m += 1
+				end
+				local a, b, c, d = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
+				rows[i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
+			end
+			local okD, D = pcall(function()
+				return require(f:FindFirstChild("Designs"))
+			end)
+			texts = if okD and type(D) == "table" then D else {}
+		end
+	end
+	return index or nil
+end
+
+function MonsterKit.has(id: string?): boolean
+	return id ~= nil and pack() ~= nil and texts[id] ~= nil
+end
+function MonsterKit.ids(): { string }
+	local out = {}
+	if pack() then
+		for id in texts do
+			table.insert(out, id)
+		end
+		table.sort(out)
+	end
+	return out
+end
+-- a boss: its own, or the one it shares with itself at other Gate ranks
+function MonsterKit.forBoss(bossId: string?): string?
+	if not bossId then
+		return nil
+	end
+	if MonsterKit.has(bossId) then
+		return bossId
+	end
+	local one = string.match(bossId, "^(.+)_%l$")
+	return if one and MonsterKit.has(one) then one else nil
+end
+
+local SHAPE = { "Block", "Ball", "Cylinder", "Wedge" }
+local designs: { [string]: any } = {}
+-- a design, read once (all in studs at the kind's size 1, the ground's middle the origin)
+function MonsterKit.design(id: string): any
+	local d = designs[id]
+	if d then
+		return d
+	end
+	local ix = pack()
+	local row = ix and texts[id]
+	if not row then
+		return nil
+	end
+	local Codec = sibling("KitCodec")
+	local b = Codec.inflate(Codec.fromText(row[3]), row[1], row[2])
+	local o = 0
+	local function u8(): number
+		o += 1
+		return readu8(b, o - 1)
+	end
+	local function i16(): number
+		o += 2
+		return readi16(b, o - 2) / 1000
+	end
+	local function u16(): number
+		o += 2
+		return readu16(b, o - 2) / 1000
+	end
+	local function at3(): Vector3
+		local x, y, z = i16(), i16(), i16()
+		return V3(x, y, z)
+	end
+	local function size3(): Vector3
+		local x, y, z = u16(), u16(), u16()
+		return V3(x, y, z)
+	end
+	d = { id = id }
+	d.rootY = i16()
+	d.root = size3()
+	d.hip = i16()
+	d.joints = {}
+	for k = 1, u8() do
+		local name, parent = u8(), u8()
+		d.joints[k] = { name = ix.joints[name + 1], parent = parent, at = at3() }
+	end
+	d.colours = {}
+	for _ = 1, u8() do
+		local s = u8()
+		local r, g, bl = u8(), u8(), u8()
+		d.colours[s] = { r, g, bl }
+	end
+	d.meshes = {}
+	for k = 1, u8() do
+		local m = readu16(b, o)
+		o += 2
+		local j, w, s, rp = u8(), u8(), u8(), u8()
+		d.meshes[k] = { mesh = m // 2, mirror = m % 2 == 1, joint = j, what = w % 16, clear = (w // 16) / 15, slot = s, rank = rp // 16, phase = rp % 16, at = at3(), size = size3() }
+	end
+	d.blocks = {}
+	for k = 1, u8() do
+		local j, s, t, sh, rp = u8(), u8(), u8(), u8(), u8()
+		local c, z = at3(), size3()
+		local x, y, zz = readi16(b, o) / 10000, readi16(b, o + 2) / 10000, readi16(b, o + 4) / 10000
+		o += 6
+		d.blocks[k] = { joint = j, slot = s, tone = t / 126, shape = SHAPE[sh % 4 + 1], what = (sh // 4) % 4, own = sh // 16 == 1, rank = rp // 16, phase = rp % 16, size = z,
+			cf = CFrame.new(c) * CFrame.fromEulerAnglesYXZ(x, y, zz) }
+	end
+	d.points = {}
+	for _ = 1, u8() do
+		local n, j = u8(), u8()
+		d.points[ix.points[n + 1]] = { joint = j, at = at3() }
+	end
+	-- (where each joint's own part rests: what its meshes are held to)
+	for _, x in d.blocks do
+		if x.own then
+			d.joints[x.joint].rest = x.cf
+		end
+	end
+	designs[id] = d
+	return d
+end
+
+-- the colour of a slot at a tone: darker toward a cool shade, lighter toward a warm white
+local function shade(c: { number }, t: number): (number, number, number)
+	local r, g, b = c[1] / 255, c[2] / 255, c[3] / 255
+	if t <= 1 then
+		local k = 1 - t
+		r, g, b = r * (1 - 1.08 * k), g * (1 - 1.04 * k), b * (1 - 0.90 * k)
+	else
+		local k = math.min(1, (t - 1) * 1.15)
+		r, g, b = r + (1 - r) * k, g + (0.98 - g) * k, b + (0.92 - b) * k
+	end
+	return math.clamp(r, 0, 1), math.clamp(g, 0, 1), math.clamp(b, 0, 1)
+end
+MonsterKit.shade = shade
+
+-- ── the body, in blocks (the server's) ───────────────────────────────────────
+local function hurtNow(model: Instance): boolean
+	local ph = model:GetAttribute("Phase")
+	return model:GetAttribute("Enraged") == true or (type(ph) == "number" and ph >= 2)
+end
+local function shows(phase: number, hurt: boolean): boolean
+	return phase == 0 or (phase >= 8) ~= hurt
+end
+MonsterKit.hurtNow, MonsterKit.shows = hurtNow, shows
+
+-- (what is on: once it is badly hurt, or healed, the blocks that go with that)
+local function phaseBlocks(model: Model)
+	local hurt = hurtNow(model)
+	for _, p in model:GetChildren() do
+		local ph = p:GetAttribute("MKPhase")
+		if ph and p:IsA("BasePart") then
+			p.Transparency = if shows(ph, hurt) then p:GetAttribute("MKClear") or 0 else 1
+		end
+	end
+end
+
+local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart, rank: number)
+	local parts: { [number]: BasePart } = {}
+	local changes = false
+	local hurt = hurtNow(model)
+	for _, x in d.blocks do
+		if x.rank <= rank then
+			local p = Instance.new("Part")
+			local j = d.joints[x.joint]
+			p.Name = if x.own then j.name else "Piece"
+			local size = x.size * s
+			if x.shape ~= "Block" then
+				p.Shape = (Enum.PartType :: any)[x.shape]
+			end
+			p.Size = V3(math.max(0.05, size.X), math.max(0.05, size.Y), math.max(0.05, size.Z))
+			local at = x.cf
+			p.CFrame = base * (CFrame.new(at.Position * s) * at.Rotation)
+			local c = d.colours[x.slot]
+			if c then
+				p.Color = Color3.new(shade(c, x.tone))
+			else
+				p.Transparency = 1
+			end
+			p.Material = if x.what == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			if x.what == 2 then
+				p.Transparency = 0.45
+			end
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+			p.Massless = true
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.CastShadow = x.own and x.size.X * x.size.Y > 0.3
+			if x.phase ~= 0 then
+				p:SetAttribute("MKPhase", x.phase)
+				p:SetAttribute("MKClear", p.Transparency)
+				changes = true
+				if not shows(x.phase, hurt) then
+					p.Transparency = 1
+				end
+			end
+			p.Parent = model
+			if x.own then
+				parts[x.joint] = p
+			else
+				-- (held to its joint's part: the packer lists those first)
+				local host = parts[x.joint]
+				local w = Instance.new("Weld")
+				w.Part0, w.Part1 = host, p
+				w.C0 = host.CFrame:ToObjectSpace(p.CFrame)
+				w.Parent = p
+			end
+		end
+	end
+	for k, j in d.joints do
+		local to = if j.parent == 0 then root else parts[j.parent]
+		local part = parts[k]
+		local at = base * CFrame.new(j.at * s)
+		local m = Instance.new("Motor6D")
+		m.Name = j.name .. "Joint"
+		m.Part0, m.Part1 = to, part
+		m.C0 = to.CFrame:ToObjectSpace(at)
+		m.C1 = part.CFrame:ToObjectSpace(at)
+		m.Parent = part
+	end
+	for name, pt in d.points do
+		local host = parts[pt.joint]
+		if host then
+			local a = Instance.new("Attachment")
+			a.Name = name
+			a.CFrame = host.CFrame:ToObjectSpace(base * CFrame.new(pt.at * s))
+			a.Parent = host
+		end
+	end
+	model:SetAttribute("MonsterDesign", d.id)
+	model:SetAttribute("BossDetail", true) -- (the old kit's extra pieces don't come on top of it)
+	if changes then
+		model:GetAttributeChangedSignal("Enraged"):Connect(function()
+			phaseBlocks(model)
+		end)
+		model:GetAttributeChangedSignal("Phase"):Connect(function()
+			phaseBlocks(model)
+		end)
+	end
+end
+
+-- a kind's root and body into an empty model, standing on cf. Returns the root and its HipHeight.
+function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (BasePart, number)
+	local d = MonsterKit.design(id)
+	local base = cf or CFrame.identity
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = d.root * s
+	root.CFrame = base * CFrame.new(0, d.rootY * s, 0)
+	root.Transparency = 1
+	root.CanCollide = true
+	root.CastShadow = false
+	root.TopSurface, root.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	root.Parent = model
+	model.PrimaryPart = root
+	lay(model, d, s, base, root, 9)
+	return root, math.max(0.1, d.hip * s)
+end
+
+-- a boss's own body in place of the one its kind gave it, on the same root (hit where it was hit)
+function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
+	local d = MonsterKit.design(id)
+	local root = model.PrimaryPart
+	if not (d and root) then
+		return false
+	end
+	for _, x in model:GetChildren() do
+		if x:IsA("BasePart") and x ~= root or x:IsA("Model") or x:IsA("Folder") then
+			x:Destroy()
+		end
+	end
+	for _, x in root:GetChildren() do
+		if x:IsA("Motor6D") or x:IsA("Weld") then
+			x:Destroy()
+		end
+	end
+	local s = root.Size.Y / d.root.Y
+	lay(model, d, s, root.CFrame * CFrame.new(0, -d.rootY * s, 0), root, rank or 9)
+	model:SetAttribute("MonsterRank", rank)
+	return true
+end
+
+-- ── the meshes (a client's) ──────────────────────────────────────────────────
+-- a packed mesh (version 3: tools/blender/mk_pack.py), whole: its corners as planes on a grid of
+-- 4096, three corner numbers a triangle, (slot, tone) of each. Kept a while: a family shares them.
+local shapes: { [number]: any } = {}
+local shapeCount = 0
+local function shapeOf(n: number): any
+	local got = shapes[n]
+	if got then
+		return got
+	end
+	local row = rows[n]
+	local mod = packFolder():FindFirstChild(row[1])
+	local text = require(mod)["m" .. n]
+	local Codec = sibling("KitCodec")
+	local buf = Codec.inflate(Codec.fromText(text), row[2], row[3])
+	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
+	local size = V3(readf32(buf, 8), readf32(buf, 12), readf32(buf, 16))
+	local plane = readu16(buf, 20)
+	local off = 22
+	local X, Y, Z = table.create(nv * 2), table.create(nv * 2), table.create(nv * 2)
+	for k, a in { X, Y, Z } do
+		local q = 0
+		local lo, hi = off + (k - 1) * nv, off + (k + 2) * nv
+		for i = 0, nv - 1 do
+			q = (q + readu8(buf, lo + i) + readu8(buf, hi + i) * 256) % 4096
+			a[i + 1] = q
+		end
+	end
+	off += 6 * nv
+	local total = nt + pairs_
+	local tri = table.create(total * 3)
+	local nextNew = 0
+	for k = 1, nt * 3 do
+		local code = readu8(buf, off)
+		off += 1
+		if code >= 128 then
+			code = code - 128 + readu8(buf, off) * 128
+			off += 1
+		end
+		if code == 0 then
+			nextNew += 1
+			tri[k] = nextNew
+		else
+			tri[k] = nextNew + 1 - code
+		end
+	end
+	local n2 = readu8(buf, off)
+	local pal = table.create(n2)
+	for i = 0, n2 - 1 do
+		pal[i + 1] = { readu8(buf, off + 1 + i * 2), readu8(buf, off + 2 + i * 2) }
+	end
+	off += 1 + n2 * 2
+	local which = table.create(total)
+	for k = 1, nt do
+		which[k] = readu8(buf, off + k - 1) + 1
+	end
+	local count = nv
+	local made: { [number]: number } = {}
+	local function other(i: number): number
+		local x = X[i]
+		if math.abs(2 * x - plane) <= 1 then
+			return i
+		end
+		local m = made[i]
+		if not m then
+			count += 1
+			m = count
+			made[i] = m
+			X[m], Y[m], Z[m] = plane - x, Y[i], Z[i]
+		end
+		return m
+	end
+	for k = 1, pairs_ do
+		local a = (nt + k - 1) * 3
+		local f = (k - 1) * 3
+		tri[a + 1], tri[a + 3], tri[a + 2] = other(tri[f + 1]), other(tri[f + 2]), other(tri[f + 3])
+		which[nt + k] = which[k]
+	end
+	got = { X = X, Y = Y, Z = Z, nv = count, nt = total, tri = tri, which = which, pal = pal, size = size }
+	shapes[n] = got
+	shapeCount += 1
+	if shapeCount > 160 then
+		shapes, shapeCount = { [n] = got }, 1
+	end
+	return got
+end
+MonsterKit.shapeOf = shapeOf
+
+-- the meshes a client makes of a design: a joint's painted pieces as one, each glow or glass its own
+function MonsterKit.groups(id: string): { any }
+	local d = MonsterKit.design(id)
+	if d.groups then
+		return d.groups
+	end
+	local by: { [string]: any } = {}
+	local out = {}
+	for _, m in d.meshes do
+		local kind = if m.what == 1 or m.what == 2 then m.what else 0
+		local key = table.concat({ m.joint, kind, if kind ~= 0 then m.slot else 0, m.rank, m.phase }, "_")
+		local g = by[key]
+		if not g then
+			g = { name = id .. "/" .. key, joint = m.joint, what = kind, slot = m.slot, clear = m.clear, rank = m.rank, phase = m.phase, list = {}, nv = 0, nt = 0 }
+			by[key] = g
+			table.insert(out, g)
+		end
+		table.insert(g.list, m)
+		g.nv += rows[m.mesh][4]
+		g.nt += rows[m.mesh][5]
+	end
+	for _, g in out do
+		local lo, hi = V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)
+		for _, m in g.list do
+			lo, hi = lo:Min(m.at - m.size / 2), hi:Max(m.at + m.size / 2)
+		end
+		g.at, g.size = (lo + hi) / 2, hi - lo
+	end
+	d.groups = out
+	return out
+end
+
+-- one of those, as Hunter/KitCodec's meshes are, ready for Hunter/KitFromData.fill
+function MonsterKit.mesh(d: any, g: any): any
+	local nv, nt = 0, 0
+	local list = {}
+	for i, m in g.list do
+		local s = shapeOf(m.mesh)
+		list[i] = s
+		nv += s.nv
+		nt += s.nt
+	end
+	local buf = buffer.create(nv * 6)
+	local tri = buffer.create(nt * 12)
+	local which = buffer.create(nt)
+	local colours = {}
+	local known: { [number]: number } = {}
+	local v0, t0 = 0, 0
+	local writeu16, writeu32, writeu8 = buffer.writeu16, buffer.writeu32, buffer.writeu8
+	local lo, size = g.at - g.size / 2, g.size
+	for i, m in g.list do
+		local s = list[i]
+		for k, a in { s.X, s.Y, s.Z } do
+			local axis = if k == 1 then "X" elseif k == 2 then "Y" else "Z"
+			local from = (((m.at :: any)[axis] - (m.size :: any)[axis] / 2) - (lo :: any)[axis]) / (size :: any)[axis] * 65535
+			local by = (m.size :: any)[axis] / 4095 / (size :: any)[axis] * 65535
+			local o = (k - 1) * 2 * nv + v0 * 2
+			local flip = k == 1 and m.mirror
+			for q = 1, s.nv do
+				local x = a[q]
+				if flip then
+					x = 4095 - x
+				end
+				writeu16(buf, o, math.clamp(math.floor(from + x * by + 0.5), 0, 65535))
+				o += 2
+			end
+		end
+		local T = s.tri
+		local o = t0 * 12
+		for k = 1, s.nt * 3, 3 do
+			writeu32(tri, o, T[k] - 1 + v0)
+			if m.mirror then
+				writeu32(tri, o + 4, T[k + 2] - 1 + v0)
+				writeu32(tri, o + 8, T[k + 1] - 1 + v0)
+			else
+				writeu32(tri, o + 4, T[k + 1] - 1 + v0)
+				writeu32(tri, o + 8, T[k + 2] - 1 + v0)
+			end
+			o += 12
+		end
+		-- its tones, of this kind's colours
+		local map = {}
+		for k, p in s.pal do
+			local key = p[1] * 256 + p[2]
+			local at = known[key]
+			if not at then
+				local r, gr, b
+				if p[1] == 255 then
+					r = math.clamp(p[2] / 126, 0, 1)
+					gr, b = r, r
+				else
+					r, gr, b = shade(d.colours[p[1]] or { 200, 200, 200 }, p[2] / 126)
+				end
+				table.insert(colours, { math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5) })
+				at = #colours
+				known[key] = at
+			end
+			map[k] = at - 1
+		end
+		for k = 1, s.nt do
+			writeu8(which, t0 + k - 1, math.min(255, map[s.which[k]]))
+		end
+		v0 += s.nv
+		t0 += s.nt
+	end
+	return {
+		buf = buf, nv = nv, nt = nt, flags = 8 + 16 + 32, scale = { size.X, size.Y, size.Z },
+		offX = 0, offY = 2 * nv, offZ = 4 * nv, offI = 0, tri = tri, colours = colours, which = which,
+	}
+end
+
+-- the finished MeshParts of a design, by group name; false while they are being made
+local ready: { [string]: any } = {}
+local order: { string } = {}
+local asked: { [string]: boolean } = {}
+local queue: { string } = {}
+local waiting: { [string]: { [any]: boolean } } = {}
+local busy, off = false, false
+MonsterKit.stats = { kinds = 0, meshes = 0, tris = 0, seconds = 0, worst = 0 }
+
+function MonsterKit.off(): boolean
+	return off
+end
+
+local function client(): boolean
+	local ok, yes = pcall(function()
+		return game:GetService("RunService"):IsClient()
+	end)
+	return ok and yes == true
+end
+
+local function build(id: string)
+	local d = MonsterKit.design(id)
+	local From = sibling("KitFromData")
+	local gs = MonsterKit.groups(id)
+	local entries = {}
+	for _, g in gs do
+		table.insert(entries, { g.name, "", 0, 0, g.nv, g.nt, 3, make = function()
+			local t = os.clock()
+			local m = MonsterKit.mesh(d, g)
+			t = os.clock() - t
+			MonsterKit.stats.seconds += t
+			MonsterKit.stats.worst = math.max(MonsterKit.stats.worst, t)
+			return m
+		end })
+	end
+	local model, rep = From.extra(entries)
+	if not model then
+		return nil, rep and rep.why
+	end
+	local out = {}
+	for _, g in gs do
+		local p = model:FindFirstChild(g.name)
+		if p then
+			p.Name = "Mesh"
+			p.Size = g.size
+			local slot = d.colours[g.slot]
+			if g.what ~= 0 and slot then
+				p.Color = Color3.fromRGB(slot[1], slot[2], slot[3])
+			else
+				p.Color = Color3.new(1, 1, 1)
+			end
+			p.Material = if g.what == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.Transparency = if g.what == 2 then g.clear else 0
+			p.CastShadow = g.what == 0 and g.nt > 220
+			p.Anchored = false
+			p.Massless = true
+			p:SetAttribute("KitRole", "monster")
+			p:SetAttribute("KitClient", true)
+			p.Parent = nil
+			table.insert(out, { part = p, g = g })
+			MonsterKit.stats.meshes += 1
+			MonsterKit.stats.tris += g.nt
+		end
+	end
+	model:Destroy()
+	MonsterKit.stats.kinds += 1
+	-- (one missing piece is worse than plain blocks: then the kind stays blocks)
+	return if #out == #gs then out else nil, "some of its meshes couldn't be made"
+end
+
+-- build a kind's meshes now (a Gate's, before its monsters come out: nothing pops in)
+function MonsterKit.arm(id: string?)
+	if off or not id or asked[id] or not MonsterKit.has(id) or not client() then
+		return
+	end
+	asked[id] = true
+	table.insert(queue, id)
+	if busy then
+		return
+	end
+	busy = true
+	task.spawn(function()
+		task.wait()
+		while #queue > 0 and not off do
+			-- (the ones somebody is looking at first)
+			local at = 1
+			for i, q in queue do
+				if waiting[q] then
+					at = i
+					break
+				end
+			end
+			local one = table.remove(queue, at) :: string
+			local ok, made, why = pcall(build, one)
+			if ok and made then
+				ready[one] = made
+				table.insert(order, one)
+				if #order > MonsterKit.KEEP then
+					local old = table.remove(order, 1) :: string
+					ready[old], asked[old] = nil, nil
+				end
+				local w = waiting[one]
+				waiting[one] = nil
+				for model in w or {} do
+					if model.Parent then
+						pcall(MonsterKit.dress, model)
+					end
+				end
+			else
+				waiting[one] = nil
+				if MonsterKit.stats.meshes == 0 then
+					off = true
+					warn("[BitLeveling] kit: the monsters stay plain blocks: " .. tostring(if ok then why else made))
+				end
+			end
+			task.wait()
+		end
+		busy = false
+	end)
+end
+
+local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+
+local function hide(p: BasePart, on: boolean)
+	if on then
+		if p:GetAttribute("MKShown") == nil then
+			p:SetAttribute("MKShown", p.Transparency)
+		end
+		p.Transparency = 1
+	else
+		local t = p:GetAttribute("MKShown")
+		p:SetAttribute("MKShown", nil)
+		if type(t) == "number" then
+			p.Transparency = t
+		end
+	end
+end
+
+local function phaseMeshes(model: Model, w: any)
+	local hurt = hurtNow(model)
+	for _, x in w.parts do
+		if x.phase ~= 0 then
+			x.part.Transparency = if shows(x.phase, hurt) then x.clear else 1
+		end
+	end
+	-- (its blocks for it came or went on the server: they stay hidden under the meshes)
+	for _, p in w.blocks do
+		if p.Transparency < 1 then
+			p:SetAttribute("MKShown", p.Transparency)
+			p.Transparency = 1
+		end
+	end
+end
+
+function MonsterKit.dress(model: Model): number
+	local id = model:GetAttribute("MonsterDesign")
+	if off or type(id) ~= "string" or worn[model] or model:GetAttribute("MonsterDressed") or not client() then
+		return 0
+	end
+	local d = MonsterKit.design(id)
+	if not d then
+		return 0
+	end
+	local set = ready[id]
+	if not set then
+		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
+		waiting[id][model] = true
+		MonsterKit.arm(id)
+		return 0
+	end
+	local hosts = {}
+	for _, x in d.joints do
+		local p = model:FindFirstChild(x.name)
+		if not p then
+			return 0 -- (still streaming in)
+		end
+		table.insert(hosts, p)
+	end
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	local s = if root then root.Size.Y / d.root.Y else 1
+	local rank = model:GetAttribute("MonsterRank") or 9
+	local w: any = { parts = {}, blocks = {}, conns = {} }
+	local hurt = hurtNow(model)
+	local stone = model:GetAttribute("Watcher") == true
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil then
+			table.insert(w.blocks, p)
+		end
+	end
+	local n = 0
+	for _, x in set do
+		local g = x.g
+		if g.rank <= rank then
+			local host = hosts[g.joint] :: BasePart
+			local p = x.part:Clone()
+			p.Size = g.size * s
+			local rest = d.joints[g.joint].rest
+			local to = rest:ToObjectSpace(CFrame.new(g.at))
+			to = CFrame.new(to.Position * s) * to.Rotation
+			p.CFrame = host.CFrame * to
+			if stone then
+				p.Color, p.Material = Color3.fromRGB(120, 126, 144), Enum.Material.Slate
+			end
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1, weld.C0 = host, p, to
+			weld.Parent = p
+			p.Anchored = host.Anchored
+			local clear = p.Transparency
+			if not shows(g.phase, hurt) then
+				p.Transparency = 1
+			end
+			p.Parent = model
+			n += 1
+			table.insert(w.parts, { part = p, phase = g.phase, clear = clear })
+		end
+	end
+	for _, p in w.blocks do
+		hide(p, true)
+	end
+	worn[model] = w
+	model:SetAttribute("MonsterDressed", true)
+	for _, a in { "Enraged", "Phase" } do
+		table.insert(w.conns, model:GetAttributeChangedSignal(a):Connect(function()
+			phaseMeshes(model, w)
+			task.delay(0.2, phaseMeshes, model, w)
+		end))
+	end
+	return n
+end
+
+function MonsterKit.strip(model: Model)
+	local w = worn[model]
+	if not w then
+		return
+	end
+	worn[model] = nil
+	for _, c in w.conns do
+		c:Disconnect()
+	end
+	for _, x in w.parts do
+		pcall(x.part.Destroy, x.part)
+	end
+	for _, p in w.blocks do
+		if p.Parent then
+			hide(p, false)
+		end
+	end
+	if model.Parent then
+		model:SetAttribute("MonsterDressed", nil)
+		phaseBlocks(model)
+	end
+end
+
+-- how near a unit wears its meshes (client/KitDresser)
+function MonsterKit.reach(model: Instance, base: number, phone: boolean?): number
+	if model:GetAttribute("MonsterDesign") == nil or model:GetAttribute("Boss") then
+		return base
+	end
+	return math.min(base, if phone then MonsterKit.REACH_PHONE else MonsterKit.REACH)
+end
+
+return MonsterKit

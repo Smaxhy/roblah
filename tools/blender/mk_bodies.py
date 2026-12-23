@@ -56,7 +56,7 @@ BUILDS = {
 }
 
 
-def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", claws=None, fclaws=None, digi=False, gut=0.0, arms=True, legs=True, sleeve=None, legslot=None, footslot=None, torsoslot=None, handslot=None, pecs=True, armbend=0.0, armout=0.10, toes=3, fingers=3, flesh=True, headz=0.0, grip=True, **over):
+def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", claws=None, fclaws=None, digi=False, gut=0.0, arms=True, legs=True, sleeve=None, legslot=None, footslot=None, torsoslot=None, handslot=None, pecs=True, armbend=0.0, armout=0.10, toes=3, fingers=3, flesh=True, headz=0.0, grip=True, elbows=True, knees=True, waist_=False, neck_=False, wrist=False, **over):
     P = dict(BUILDS[build])
     P.update(over)
     leg, legw, tw, th, td = P["leg"], P["legw"], P["tw"], P["th"], P["td"]
@@ -72,6 +72,10 @@ def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", c
     back = A((0, math.sin(h), math.cos(h)))
     chest, neck = spine(0.70), spine(1.0)
     m.joint("Torso", None, hip)
+    CJ = "Torso"
+    if waist_:  # (a boss's: the chest turns on the hips)
+        CJ = "Chest"
+        m.joint("Chest", "Torso", spine(0.34))
     if flesh:
         rr = [(tw * 0.36, td * 0.42), (tw * 0.40 * wst, td * (0.40 + gut * 0.5)), (tw * 0.50, td * 0.52), (tw * 0.40, td * 0.42)]
         pts = [hip - A((0, legw * 0.16, 0)), spine(0.36) - back * td * gut * 0.45, chest, spine(0.95)]
@@ -81,22 +85,30 @@ def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", c
                 f = -n[2] * math.cos(h) - n[1] * math.sin(h) * 0.4
                 return belly if n[2] < -0.52 and abs(c[0]) < tw * 0.30 and c[1] < neck[1] - th * 0.10 else s
             t = t.slot(bl)
-        m.add("Torso", t)
+        if waist_:
+            m.add("Torso", limb(ts, [pts[0], spine(0.20) - back * td * gut * 0.3, spine(0.40) - back * td * gut * 0.2], [rr[0], (tw * 0.38 * (0.5 + 0.5 * wst), td * (0.42 + gut * 0.35)), (tw * 0.36 * wst, td * 0.38)], n=10, sq=0.30, cap=(0.35, 0.3)))
+            t = limb(ts, [spine(0.26) - back * td * gut * 0.40, pts[1], chest, pts[3]], [(tw * 0.35 * wst, td * (0.36 + gut * 0.4)), rr[1], rr[2], rr[3]], n=10, sq=0.30, cap=(0.35, 0.5), mid=1)
+            if belly and belly != ts:
+                t = t.slot(bl)
+        m.add(CJ, t)
         if pecs:
             for sd in (1, -1):
-                m.add("Torso", blob(ts, chest + A((sd * tw * 0.235, th * 0.02, 0)) - back * td * 0.43, (tw * 0.25, th * 0.15, td * 0.15), seg=(4, 7), k=2.8, R=euler(x=-hunch, z=-sd * 8), tone=1.05, box=0))
+                m.add(CJ, blob(ts, chest + A((sd * tw * 0.235, th * 0.02, 0)) - back * td * 0.43, (tw * 0.25, th * 0.15, td * 0.15), seg=(4, 7), k=2.8, R=euler(x=-hunch, z=-sd * 8), tone=1.05, box=0))
                 # (the great back muscles, and the slope up to the neck)
-                m.add("Torso", blob(ts, spine(0.90) + A((sd * tw * 0.23, 0.0, 0)) + back * td * 0.08, (tw * 0.25, th * 0.15, td * 0.40), seg=(4, 7), k=2.4, R=euler(x=-hunch, z=sd * -14), box=0))
-        m.add("Torso", limb(skin, [spine(0.92), neck + A((0, 0.12, -math.sin(h) * 0.16))], [(nk * 1.35, nk * 1.35), (nk, nk)], n=7, cap=(0, 0.2), box=0))
+                m.add(CJ, blob(ts, spine(0.90) + A((sd * tw * 0.23, 0.0, 0)) + back * td * 0.08, (tw * 0.25, th * 0.15, td * 0.40), seg=(4, 7), k=2.4, R=euler(x=-hunch, z=sd * -14), box=0))
+        m.add(CJ, limb(skin, [spine(0.92), neck + A((0, 0.12, -math.sin(h) * 0.16))], [(nk * 1.35, nk * 1.35), (nk, nk)], n=7, cap=(0, 0.2), box=0))
     # the head's joint, at the top of the neck
     hd = neck + A((0, 0.05, -0.10 * math.sin(h) - headz))
-    m.joint("Head", "Torso", hd)
+    if neck_:
+        m.joint("Neck", CJ, spine(0.93))
+        m.add("Neck", limb(skin, [spine(0.90), neck + A((0, 0.12, -math.sin(h) * 0.16))], [(nk * 1.30, nk * 1.30), (nk * 0.98, nk * 0.98)], n=7, cap=(0.2, 0.2), box=0.3))
+    m.joint("Head", "Neck" if neck_ else CJ, hd)
     # the arms
     sh = spine(0.90) + A((tw * 0.5 + armw * 0.12, -armw * 0.02, 0)) + back * td * 0.02
     F = m.F
-    F.update(P=P, hip=hip, chest=chest, neck=neck, head=hd, hr=hr, sh=sh, back=back, hunch=hunch, spine=spine, tw=tw, td=td, th=th, leg=leg, legw=legw, arm=arm, armw=armw, stance=st)
+    F.update(chestJ=CJ, armJ="Arm", handJ="Arm", shinJ="Leg", P=P, hip=hip, chest=chest, neck=neck, head=hd, hr=hr, sh=sh, back=back, hunch=hunch, spine=spine, tw=tw, td=td, th=th, leg=leg, legw=legw, arm=arm, armw=armw, stance=st)
     if arms:
-        m.jpair("Arm", "Torso", sh - A((armw * 0.12, 0, 0)))
+        m.jpair("Arm", CJ, sh - A((armw * 0.12, 0, 0)))
         fw = math.radians(armbend)
         el = sh + A((armout * 1.3 + armw * 0.10, -arm * 0.46, 0.05))
         wr = el + A((armout * 0.2, -arm * 0.40 * math.cos(fw), -arm * 0.40 * math.sin(fw) - 0.09))
@@ -104,9 +116,20 @@ def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", c
         F.update(el=el, wr=wr, hand=hc, grip=hc + A((0, -armw * 0.55, -0.02)))
         a = sleeve or skin
         if flesh:
-            g = limb(a, [sh + A((0, 0.02, 0)), lerp(sh, el, 0.5), el, lerp(el, wr, 0.36), wr], [(armw * 0.60, armw * 0.62), (armw * 0.50, armw * 0.54), (armw * 0.40, armw * 0.42), (armw * 0.50, armw * 0.52), (armw * 0.33, armw * 0.35)], n=8, sq=0.22, cap=(0.6, 0.1))
-            m.pair("Arm", g)
-            m.pair("Arm", hand(handslot or skin, hc, armw * 0.62, claws, fingers, grip=grip or not claws))
+            up = limb(a, [sh + A((0, 0.02, 0)), lerp(sh, el, 0.5), el], [(armw * 0.60, armw * 0.62), (armw * 0.50, armw * 0.54), (armw * 0.40, armw * 0.42)], n=8, sq=0.22, cap=(0.6, 0.5))
+            lo = limb(a, [el + unit(sh - el) * armw * 0.02, lerp(el, wr, 0.36), wr], [(armw * 0.39, armw * 0.41), (armw * 0.50, armw * 0.52), (armw * 0.33, armw * 0.35)], n=8, sq=0.22, cap=(0.6, 0.1))
+            FJ = "Arm"
+            if elbows:
+                FJ = "Fore"
+                m.jpair("Fore", "Arm*", el)
+            m.pair("Arm", up)
+            m.pair(FJ, lo)
+            HJ = FJ
+            if wrist:
+                HJ = "Hand"
+                m.jpair("Hand", FJ + "*", wr)
+            F.update(armJ=FJ, handJ=HJ)
+            m.pair(HJ, hand(handslot or skin, hc, armw * 0.62, claws, fingers, grip=grip or not claws))
     if legs:
         hp = A((st, leg + 0.02, 0))
         m.jpair("Leg", None, hp)
@@ -116,19 +139,25 @@ def biped(m, build="normal", skin="skin", belly="skin2", hunch=6, feet="bare", c
             kn = A((st + 0.05, leg * 0.60, -legw * 0.55))
             hk = A((st + 0.05, leg * 0.30, legw * 0.52))
             an = A((st + 0.05, fh * 0.9, -legw * 0.05))
-            g = limb(ls, [hp, lerp(hp, kn, 0.45) + A((0.02, 0, -legw * 0.06)), kn], [(legw * 0.56, legw * 0.62), (legw * 0.60, legw * 0.72), (legw * 0.36, legw * 0.40)], n=8, cap=(0.4, 0.4))
-            g = g + limb(ls, [kn + A((0, 0.05, 0.02)), hk], [(legw * 0.36, legw * 0.42), (legw * 0.24, legw * 0.26)], n=7, cap=(0.3, 0.5), box=0.6)
+            g0 = limb(ls, [hp, lerp(hp, kn, 0.45) + A((0.02, 0, -legw * 0.06)), kn], [(legw * 0.56, legw * 0.62), (legw * 0.60, legw * 0.72), (legw * 0.36, legw * 0.40)], n=8, cap=(0.4, 0.4))
+            g = limb(ls, [kn + A((0, 0.05, 0.02)), hk], [(legw * 0.36, legw * 0.42), (legw * 0.24, legw * 0.26)], n=7, cap=(0.3, 0.5), box=0.6)
             g = g + limb(ls, [hk, an], [(legw * 0.24, legw * 0.25), (legw * 0.26, legw * 0.27)], n=7, cap=(0.4, 0.2), box=0.6)
             fz = an[2]
         else:
             kn = A((st + 0.04, leg * 0.50, -0.05))
             an = A((st + 0.05, fh * 0.9, 0.04))
-            g = limb(ls, [hp, lerp(hp, kn, 0.45), kn, lerp(kn, an, 0.35) + A((0, 0, 0.04)), an], [(legw * 0.54, legw * 0.58), (legw * 0.55, legw * 0.62), (legw * 0.42, legw * 0.44), (legw * 0.45, legw * 0.50), (legw * 0.32, legw * 0.34)], n=8, sq=0.22, cap=(0.3, 0.1))
+            g0 = limb(ls, [hp, lerp(hp, kn, 0.45), kn], [(legw * 0.54, legw * 0.58), (legw * 0.55, legw * 0.62), (legw * 0.42, legw * 0.44)], n=8, sq=0.22, cap=(0.3, 0.5))
+            g = limb(ls, [kn + A((0, 0.02, 0)), lerp(kn, an, 0.35) + A((0, 0, 0.04)), an], [(legw * 0.41, legw * 0.43), (legw * 0.45, legw * 0.50), (legw * 0.32, legw * 0.34)], n=8, sq=0.22, cap=(0.5, 0.1))
             fz = an[2]
-        F.update(knee=kn, ankle=an)
+        SJ = "Leg"
+        if knees:
+            SJ = "Shin"
+            m.jpair("Shin", "Leg*", kn)
+        F.update(knee=kn, ankle=an, shinJ=SJ)
         if flesh:
-            m.pair("Leg", g)
-            m.pair("Leg", foot(fs, an[0], fz, legw * (1.35 if feet != "hoof" else 1.0), legw * (0.95 if feet != "hoof" else 0.85), fh * (1.0 if feet != "hoof" else 1.5), toes, fclaws or claws, kind=feet))
+            m.pair("Leg", g0)
+            m.pair(SJ, g)
+            m.pair(SJ, foot(fs, an[0], fz, legw * (1.35 if feet != "hoof" else 1.0), legw * (0.95 if feet != "hoof" else 0.85), fh * (1.0 if feet != "hoof" else 1.5), toes, fclaws or claws, kind=feet))
     return m
 
 
@@ -165,7 +194,7 @@ def tail(m, parent, at, d, n=2, L=0.8, r=0.2, slot="skin", droop=0.25, tip=None,
 
 
 # ── four-legged ──────────────────────────────────────────────────────────────
-def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, waist=0.74, neck=(0.5, 0.75), nr=0.40, slot="skin", belly="skin2", legslot=None, paw="paw", claws="claw", pawslot=None, hump=0.0, back=0.0, stance=0.36, rump=0.0, hock=0.24, front=1.0, tone=1.0, neckslot=None, thigh=1.0, forelen=1.0):
+def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, waist=0.74, neck=(0.5, 0.75), nr=0.40, slot="skin", belly="skin2", legslot=None, paw="paw", claws="claw", pawslot=None, hump=0.0, back=0.0, stance=0.36, rump=0.0, hock=0.24, front=1.0, tone=1.0, neckslot=None, thigh=1.0, forelen=1.0, knees=True):
     """Body (chest to hips), LegR1/L1 in front, LegR2/L2 behind; m.F.head: where the head's joint
     goes. H, W_: how deep and wide it is; leg: the belly's height; hump: raised at the shoulders."""
     y = leg + H * 0.42
@@ -191,9 +220,14 @@ def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, w
     ff = A((fx + 0.03, 0.12, zf - 0.02))
     lw = legw
     g = blob(ls, (fx - 0.02, fy - 0.02, zf), (lw * 0.62, H * 0.40 * front, lw * 1.05), seg=(5, 7), k=2.4, box=0, tone=tone)
-    g = g + limb(ls, [(fx, fy - H * 0.10, zf), fk, lerp(fk, ff, 0.45), ff], [(lw * 0.60 * front, lw * 0.80 * front), (lw * 0.46 * front, lw * 0.52 * front), (lw * 0.40 * front, lw * 0.42 * front), (lw * 0.42, lw * 0.42)], n=7, cap=(0.4, 0.1), tone=tone)
+    g = g + limb(ls, [(fx, fy - H * 0.10, zf), fk], [(lw * 0.60 * front, lw * 0.80 * front), (lw * 0.46 * front, lw * 0.52 * front)], n=7, cap=(0.4, 0.5), tone=tone)
+    if knees:
+        m.jpair("Shin*1", "Leg*1", fk)
+        m.pair("Leg*1", g)
+        g = G()
+    g = g + limb(ls, [fk, lerp(fk, ff, 0.45), ff], [(lw * 0.45 * front, lw * 0.51 * front), (lw * 0.40 * front, lw * 0.42 * front), (lw * 0.42, lw * 0.42)], n=7, cap=(0.5, 0.1), tone=tone)
     g = g + _paw(paw, pawslot or ls, fx + 0.03, ff[2], lw * 1.12 * (0.5 + 0.5 * front), claws, tone)
-    m.pair("Leg*1", g)
+    m.pair("Shin*1" if knees else "Leg*1", g)
     # back legs: a big thigh, the hock behind, the foot
     hx = W_ * stance * hips * 1.05
     hy = y + H * 0.04 + back * 0.7
@@ -202,10 +236,14 @@ def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, w
     hk = A((hx + 0.04, hy * 0.34, zb + hock))
     ft = A((hx + 0.04, 0.12, zb + hock * 0.55))
     g = limb(ls, [(hx - 0.02, hy + H * 0.06, zb + 0.02), lerp((hx, hy, zb), kn, 0.55), kn], [(lw * 0.66 * thigh, lw * 1.05 * thigh), (lw * 0.66 * thigh, lw * 0.98 * thigh), (lw * 0.40, lw * 0.50)], n=8, cap=(0.5, 0.5), tone=tone)
+    if knees:
+        m.jpair("Shin*2", "Leg*2", kn)
+        m.pair("Leg*2", g)
+        g = G()
     g = g + limb(ls, [kn + A((0, 0.05, 0.03)), hk], [(lw * 0.42, lw * 0.52), (lw * 0.27, lw * 0.30)], n=6, cap=(0.3, 0.6), tone=tone, box=0.5)
     g = g + limb(ls, [hk, ft], [(lw * 0.28, lw * 0.32), (lw * 0.36, lw * 0.36)], n=6, cap=(0.5, 0.1), tone=tone, box=0.5)
     g = g + _paw(paw, pawslot or ls, ft[0], ft[2], lw * 1.05, claws, tone)
-    m.pair("Leg*2", g)
+    m.pair("Shin*2" if knees else "Leg*2", g)
     m.joint("Head", "Body", n1)
     m.F.update(y=y, L=L, W=W_, H=H, zf=zf, zb=zb, head=n1, n0=n0, leg=leg, legw=legw, nr=nr, hump=hump, back=back,
                top=lambda z: y + (H * 0.52 if abs(z) < L * 0.4 else H * 0.4) * (chest if z < 0 else hips) + (hump * 0.45 if z < 0 else back * 0.8))

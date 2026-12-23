@@ -342,3 +342,31 @@ def banner(H=3.4, w=1.0, L=1.7, slot="cloth", pole="wood", top="bone", mark="bon
     else:
         g = g + gem(trim, (0, H + 0.16, 0), 0.16, 0.4)
     return g
+
+
+# ── what a boss shows once it is badly hurt (or a burning thing all along) ───
+def fire(c, h=0.8, w=0.35, n=3, lean=(0, 0, 0.2), slot="flame", core="flame2", seed=1):
+    """tongues of flame from c, a paler heart in each"""
+    rng = random.Random(seed)
+    g = G()
+    c = A(c)
+    for i in range(n):
+        a = i * 2.4 + 0.5
+        o = A((math.cos(a), 0, math.sin(a))) * w * (0.0 if i == 0 else 0.62)
+        k = 1.0 if i == 0 else rng.uniform(0.5, 0.75)
+        t = c + o * 1.2 + A((0, h * k, 0)) + A(lean) * h * k
+        b = o * 0.4 + A((rng.uniform(-0.1, 0.1), 0, 0)) * h
+        g = g + spike(slot, c + o - A((0, h * 0.08, 0)), t, w * (0.62 if i == 0 else 0.42), n=5, bend=b, box=0.5 if i == 0 else 0)
+        if core and i == 0:
+            g = g + spike(core, c + o - A((0, 0, w * 0.34)), lerp(c + o, t, 0.62) - A((0, 0, w * 0.2)), w * 0.36, n=4, bend=b, box=0)
+    return g
+
+
+def cracks(paths, w=0.06, slot="flame"):
+    """glowing splits along the skin: each path a list of points lying on it, thinning to its ends"""
+    g = G()
+    for P in paths:
+        n = len(P)
+        r = [(w * (0.25 + 0.75 * math.sin(math.pi * (i + 0.6) / (n + 0.2))), w * 0.6) for i in range(n)]
+        g = g + limb(slot, P, r, n=4, sq=0, cap=(0, 0), box=0)
+    return g

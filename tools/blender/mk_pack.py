@@ -10,12 +10,13 @@ limb is its right one mirrored: the row's low bit. Meshes are named m1, m2... in
 
 A design, before deflating (little-endian; Hunter/MonsterKit reads it; places in thousandths of a
 stud at the kind's size 1, joints' from the ground's middle, all else in the same space):
-    i16 the root's height, u16 x 3 its size, i16 the lowest point
+    i16 the root's height, u16 x 3 its size, i16 the Humanoid's HipHeight
     u8 joints:  u8 name, u8 parent (0 the root), i16 x 3
     u8 colours: u8 slot, u8 x 3
     u8 meshes:  u16 mesh * 2 + mirrored, u8 joint, u8 what (0 painted, 1 glowing, 2 clear, 3 metal),
                 u8 slot, u8 rank * 16 + phase, i16 x 3 middle, u16 x 3 size
-    u8 blocks:  u8 joint, u8 slot, u8 tone * 128, u8 shape + what * 4 + the joint's own * 16,
+                (phase 2: only from phase 2; 10: only until then)
+    u8 blocks:  u8 joint, u8 slot, u8 tone * 126, u8 shape + what * 4 + the joint's own * 16,
                 u8 rank * 16 + phase, i16 x 3 middle, u16 x 3 size, i16 x 3 turn (radians * 10000)
     u8 points:  u8 name, u8 joint, i16 x 3
 """
@@ -252,7 +253,7 @@ def main(designs, make, only=None):
     out, stats = [], {}
     for id, m in ms.items():
         gr = groups[id]
-        b = bytearray(struct.pack("<h3Hh", i16(m.rootY), *map(u16, m.root), i16(m.bounds(9, 0)[0][1])))
+        b = bytearray(struct.pack("<h3Hh", i16(m.rootY), *map(u16, m.root), i16(m.kind["hip"] / m.size + m.rootY - m.kind["rootY"] / m.size)))
         b.append(len(m.order))
         for n in m.order:
             j = m.joints[n]
@@ -278,7 +279,7 @@ def main(designs, make, only=None):
         rows, extra = [], []
         for ji in range(len(m.order)):
             L = sorted(bx.get(ji, []), key=lambda q: -q[0])
-            own = next((q for q in L if not q[6] and not q[7]), None)
+            own = next((q for q in L if not q[6] and q[7] in (0, 10)), None)
             if own is None:
                 own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
             rows.append((ji, own, 1))

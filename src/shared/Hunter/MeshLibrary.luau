@@ -915,6 +915,13 @@ local profiles=require(script.Parent:WaitForChild("TailoredMeshes"))
 local okClient, onClient = pcall(function() return game:GetService("RunService"):IsClient() end)
 if okClient and onClient == true then profiles.start() end
 function MeshLibrary.dress(model: Instance, gait: string?): number
+	if model:GetAttribute("MonsterDesign") ~= nil then
+		-- (a monster with a model of its own: Hunter/MonsterKit)
+		local ok, n = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterKit") :: any).dress(model)
+		end)
+		return if ok then n else 0
+	end
 	if not MeshLibrary.ready() then
 		return 0
 	end

@@ -237,7 +237,7 @@ def beast(m, c=None, r=None, J="Head", slot="skin", muzzle=1.0, mw=1.0, ears="wo
     return m
 
 
-def bull(m, c=None, r=None, J="Head", slot="skin", low="skin2", horns=1.0, horn_=None, style="wide", ring_=True, mane=None, eslant=20, wide=1.0, muzzle=1.0):
+def bull(m, c=None, r=None, J="Head", slot="skin", low="skin2", horns=1.0, horn_=None, style="wide", ring_=True, mane=None, eslant=20, wide=1.0, muzzle=1.0, snap=None):
     """a bull's: a block of a brow, a long blunt muzzle, ears under the horns"""
     c, r, h = _at(m, c, r, J, 0.42, -0.42)
     k = r
@@ -267,7 +267,20 @@ def bull(m, c=None, r=None, J="Head", slot="skin", low="skin2", horns=1.0, horn_
     p = [h + A((x * k * (wide if i == 0 else 1), y * k, z * k)) for i, (x, y, z) in enumerate(p)]
     q = horn(hs, p, 0.27 * k, 0.03, n=7, rings=0.10, mid=2, tip="bone" if hs != "bone" else None)
     q = q + band(low if horn_ else slot, p[0] + A((0.05 * k, 0.02, 0)), 0.29 * k, 0.29 * k, 0.16 * k, 0.03, R=basis(p[1] - p[0]), n=7, box=0, tone=0.85)
-    g = g + q + q.mirror()
+    if snap:  # (one horn breaks off once it is badly hurt: a jagged stump)
+        whole, side = (q, 1) if snap == "R" else (q.mirror(), -1)
+        g = g + (q.mirror() if snap == "R" else q)
+        m.add(J, whole, until=2)
+        b, e = p[0], lerp(p[0], p[1], 0.75)
+        st = limb(hs, [b, e], [0.27 * k, 0.22 * k], n=7, sq=0, cap=(0, 0))
+        for i in range(4):
+            a = i * 1.57
+            o = A((0, math.cos(a), math.sin(a))) * 0.13 * k
+            st = st + spike("bone", e + o - A((0.05 * k, 0, 0)), e + o + A((0.16 + 0.10 * (i % 2), 0.05, 0)) * k, 0.10 * k, n=4, box=0)
+        st = st + band(low, p[0] + A((0.05 * k, 0.02, 0)), 0.29 * k, 0.29 * k, 0.16 * k, 0.03, R=basis(p[1] - p[0]), n=7, box=0, tone=0.85)
+        m.add(J, st if side > 0 else st.mirror(), phase=2)
+    else:
+        g = g + q + q.mirror()
     if mane:
         for i in range(6):
             g = g + tuft(mane, h + A((0, (0.86 - 0.04 * i) * k, (-0.45 + 0.24 * i) * k)), (0, 0.55, -0.5 + 0.35 * i), 0.62 * k, 0.50 * k, 0.2, up=(1, 0, 0))

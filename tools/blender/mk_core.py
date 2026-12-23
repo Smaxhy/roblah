@@ -721,8 +721,10 @@ class Mon:
         self.joints[name] = {"parent": parent, "at": A(at), "part": part or name}
         return self
 
-    def add(self, joint, g, rank=0, phase=0, gear=False):
-        """rank: only from this Gate rank up (a boss's); phase: only from this phase"""
+    def add(self, joint, g, rank=0, phase=0, gear=False, until=0):
+        """rank: only from this Gate rank up (a boss's); phase=2: only once it is badly hurt;
+        until=2: only before that (what breaks off then)"""
+        phase = phase or (8 + until if until else 0)
         assert joint in self.joints, joint
         if g.f:
             self.pieces.append((joint, g, rank, phase, gear))
@@ -736,6 +738,7 @@ class Mon:
         return self
 
     def jpair(self, joint, parent, at, part=None):
+        joint = joint[:-1] if joint.endswith("*") else joint
         r, l = (joint.replace("*", "R"), joint.replace("*", "L")) if "*" in joint else (joint + "R", joint + "L")
         pr = parent.replace("*", "R") if parent else parent
         pl = parent.replace("*", "L") if parent else parent
@@ -753,7 +756,7 @@ class Mon:
     def bounds(self, rank=9, phase=0):
         lo, hi = np.full(3, 1e9), np.full(3, -1e9)
         for _, g, r, p, _ in self.pieces:
-            if r <= rank and p <= phase:
+            if r <= rank and p in (0, phase or 10):
                 a, b = g.bounds()
                 lo, hi = np.minimum(lo, a), np.maximum(hi, b)
         return lo, hi

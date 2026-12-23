@@ -1,33 +1,15 @@
 {
 "goblin": {
-"tris": 3888,
-"meshes": 10,
-"blocks": 17,
-"joints": 7
+"tris": 4064,
+"meshes": 15,
+"blocks": 18,
+"joints": 11
 },
 "ogre": {
-"tris": 4552,
-"meshes": 10,
-"blocks": 17,
-"joints": 7
-},
-"wraith": {
-"tris": 3482,
-"meshes": 7,
-"blocks": 16,
-"joints": 4
-},
-"stone_golem": {
-"tris": 3310,
-"meshes": 12,
-"blocks": 17,
-"joints": 6
-},
-"tb_colosseum": {
-"tris": 8428,
-"meshes": 13,
-"blocks": 28,
-"joints": 8
+"tris": 4728,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
 },
 "spider": {
 "tris": 3513,
@@ -36,9 +18,27 @@
 "joints": 12
 },
 "grey_wolf": {
-"tris": 3181,
-"meshes": 10,
-"blocks": 18,
-"joints": 9
+"tris": 3257,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"stone_golem": {
+"tris": 3310,
+"meshes": 12,
+"blocks": 17,
+"joints": 6
+},
+"wraith": {
+"tris": 3482,
+"meshes": 7,
+"blocks": 16,
+"joints": 4
+},
+"tb_colosseum": {
+"tris": 10100,
+"meshes": 34,
+"blocks": 31,
+"joints": 16
 }
 }

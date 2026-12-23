@@ -57,6 +57,11 @@ def bossids(id):
     return [b for b in BOSSES if b == id or (b.startswith(id + "_") and len(b) == len(id) + 2)]
 
 
+def design_of(id):
+    """the design a kind or a boss id wears"""
+    return id if id in DESIGNS else id[:-2] if id[:-2] in DESIGNS else id
+
+
 def bossrow(id):
     """a boss's row: the kind it is, in its own colours"""
     b = BOSSES[bossids(id)[0]]

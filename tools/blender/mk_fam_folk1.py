@@ -14,14 +14,14 @@ def hold(m, g, tilt=52, side="R", out=0, roll=0, at=None):
     q = g.turn(R).move(p)
     if side == "L":
         q = g.turn(R).move(p).mirror()
-    m.add("Arm" + side, q, gear=True)
+    m.add(m.F.get("handJ", "Arm") + side, q, gear=True)
 
 
-def off(m, g, at=(0.3, 0.25, -0.12), turn=(0, 0, 0)):
+def off(m, g, at=(0.3, 0.25, -0.12), turn=(0, 0, 0), **o):
     """something strapped to the left forearm (g's face toward -Z), given for a right arm and mirrored"""
     F = m.F
     p = lerp(F["el"], F["wr"], 0.6) + A((F["armw"] * at[0], at[1], at[2] - F["armw"] * 0.4))
-    m.add("ArmL", g.turn(euler(*turn)).move(p).mirror(), gear=True)
+    m.add(F.get("armJ", "Arm") + "L", g.turn(euler(*turn)).move(p).mirror(), gear=True, **o)
 
 
 def rags(m, slot="cloth", L=0.75, belt="leather", back=True, bk=True, w=0.62, rag=0.35, seed=1, trim=None):
@@ -49,16 +49,16 @@ def strap(m, slot="leather", side=1, w=0.09, t=0.035, fr=0.53):
     f = [a + bk * 0.0 + A((0, 0.06, 0)), lerp(a, b, 0.30) - bk * td * fr, lerp(a, b, 0.62) - bk * td * fr, b - bk * td * 0.30]
     r = [a + A((0, 0.06, 0)), lerp(a, b, 0.30) + bk * td * 0.56, lerp(a, b, 0.62) + bk * td * 0.54, b + bk * td * 0.30]
     for P in (f, r):
-        m.add("Torso", limb(slot, P, (t, w), n=6, sq=0.6, cap=(0, 0), ref=F["back"], box=0), gear=True)
+        m.add(F.get("chestJ", "Torso"), limb(slot, P, (t, w), n=6, sq=0.6, cap=(0, 0), ref=F["back"], box=0), gear=True)
 
 
 def greaves(m, slot="leather", trim=None):
     F = m.F
     kn, an, lw = F["knee"], F["ankle"], F["legw"]
     p = lerp(kn, an, 0.42) + A((0, 0, 0.03))
-    m.pair("Leg", band(slot, p, lw * 0.44, lw * 0.48, abs(kn[1] - an[1]) * 0.62, 0.05, n=8, box=0.5), gear=True)
+    m.pair(F.get("shinJ", "Leg"), band(slot, p, lw * 0.44, lw * 0.48, abs(kn[1] - an[1]) * 0.62, 0.05, n=8, box=0.5), gear=True)
     if trim:
-        m.pair("Leg", band(trim, p + A((0, abs(kn[1] - an[1]) * 0.27, 0)), lw * 0.47, lw * 0.51, 0.09, 0.05, n=8, box=0), gear=True)
+        m.pair(F.get("shinJ", "Leg"), band(trim, p + A((0, abs(kn[1] - an[1]) * 0.27, 0)), lw * 0.47, lw * 0.51, 0.09, 0.05, n=8, box=0), gear=True)
 
 
 def bracers(m, slot="leather", trim=None, k=0.6, spikes=None):
@@ -73,7 +73,7 @@ def bracers(m, slot="leather", trim=None, k=0.6, spikes=None):
     if spikes:
         for i in (-1, 1):
             g = g + spike(spikes, (aw * 0.5, i * L * 0.12, 0), (aw * 1.15, i * L * 0.12 + 0.1, 0), aw * 0.14, n=4, box=0)
-    m.pair("Arm", g.turn(basis(-d, x=(1, 0, 0))).move(p), gear=True)
+    m.pair(F.get("armJ", "Arm"), g.turn(basis(-d, x=(1, 0, 0))).move(p), gear=True)
 
 
 def goblin_body(m, **o):
