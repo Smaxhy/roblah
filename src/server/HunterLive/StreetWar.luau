@@ -76,7 +76,7 @@ return function(L,Kit,spawn,street)
         if L.tuneMob then L.tuneMob(m,E.near(ev.at,165),ev.rank) end
         if chief then
             m.lineNineBoss=true
-            m.hum.MaxHealth*=3+math.min(7,#E.near(ev.at,140))*.85
+            m.hum.MaxHealth*=6+math.min(7,#E.near(ev.at,140))*2.2
             m.hum.Health=m.hum.MaxHealth
             m.busyUntil=os.clock()+4.25
             local old=m.guard

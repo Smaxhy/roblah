@@ -232,10 +232,13 @@ function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
 		end
 		part(m, { Name = "Mat", Size = V(30, 0.2, 16), Position = at + p.training + V(0, 0.1, 0), Color = Color3.fromRGB(60, 80, 120), Material = Enum.Material.Fabric })
 	end
-	-- a rug and a sofa in the front room
-	part(m, { Name = "Rug", Size = V(math.min(16, w * 0.4), 0.1, math.min(10, d * 0.3)), Position = at + V(0, 0.05, d * 0.18), Color = Color3.fromRGB(120, 60, 60), Material = Enum.Material.Fabric })
-	part(m, { Name = "Sofa", Size = V(8, 2, 3), Position = at + V(0, 1, d * 0.18 - 6), Color = Color3.fromRGB(70, 80, 100), Material = Enum.Material.Fabric })
-	part(m, { Name = "Sofa", Size = V(8, 3, 1), Position = at + V(0, 2.5, d * 0.18 - 7.5), Color = Color3.fromRGB(70, 80, 100), Material = Enum.Material.Fabric })
+	-- the furniture, by the home's size (server/HunterLive/HomeFurnish)
+	local okF, errF = pcall(function()
+		require(script.Parent:WaitForChild("HomeFurnish") :: ModuleScript)(m, at, p, p.tier)
+	end)
+	if not okF then
+		warn("[Homes] furniture: " .. tostring(errF))
+	end
 	-- the lamps
 	for _, lp in p.lamps do
 		local lamp = part(m, { Name = "Lamp", Size = V(2.4, 0.4, 2.4), Position = at + lp, Color = Color3.fromRGB(255, 240, 214), Material = Enum.Material.Neon, CanCollide = false })

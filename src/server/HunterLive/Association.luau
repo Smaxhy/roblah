@@ -97,14 +97,14 @@ function Mod.install(L: any): any
 		end
 		local at = hq()
 		local desk = Kit.board(L.world, {
-			name = "AssociationDesk", at = at + Vector3.new(10, 3, 9), text = "ASSOCIATION\nDESK", color = Color3.fromRGB(255, 206, 110),
+			name = "AssociationDesk", at = Map.boardSpots and Map.boardSpots.desk or at + Vector3.new(10, 3, 9), text = "ASSOCIATION\nDESK", color = Color3.fromRGB(255, 206, 110),
 			action = "Association desk", object = "Permits · exchange · licence · quests",
 			onUse = function(player: any)
 				pcall(S.pushTo, player, { openAssoc = true, assoc = deskView(player) })
 			end,
 		})
 		local bench = Kit.board(L.world, {
-			name = "AssociationBench", at = at + Vector3.new(-10, 3, 9), text = "CRAFTING\nBENCH", color = Color3.fromRGB(150, 220, 255),
+			name = "AssociationBench", at = Map.boardSpots and Map.boardSpots.bench or at + Vector3.new(-10, 3, 9), text = "CRAFTING\nBENCH", color = Color3.fromRGB(150, 220, 255),
 			action = "Crafting bench", object = "Scrolls · parts · refining",
 			onUse = function(player: any)
 				pcall(S.pushTo, player, { openCraft = true })

@@ -7,8 +7,9 @@
 	     (who can't be fought alone), a door opening after each, the news at each
 	  3. the end: the ranking, top loot, a mark on the life and one in the city, the boats home
 	  4. nobody comes: the boats wait once, then it's called off
-	  5. the Old Crowns: three fronts, defend points, NPC Hunters and guilds, waves, generals,
-	     people sent to the shelters; a front held and a front lost; the city's marks
+	  5. the Old Crowns: three fronts, opening one after another, defend points, NPC Hunters and
+	     guilds, waves, generals, people sent to the shelters; a front held and a front lost; the
+	     last fight in the plaza; the city's marks
 	  6. a world boss in the city: shops shut, streets wrecked, relief for everyone, a marker
 ]]
 local Rig = require("./work_rig")
@@ -188,11 +189,12 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	check(#t.named("SaltwindIsland") == 0 and not A.onIsland(t.rootPos(hana.p)) and T.where(hana.p) == "Seoul", "the boats bring everyone home and the island is gone")
 	local still = false
 	for _, c in hana.call("hwWorldTravel", { list = true }).travel.cities do
-		if c.id == "saltwind" then
+		-- (the ferry to Saltwind runs every day, on the Taxi's list: only the raid's own boat goes)
+		if c.id == "saltwind" and c.special then
 			still = true
 		end
 	end
-	check(not still, "and it's off the travel desks")
+	check(not still, "and the relief boat is off the travel desks (the everyday ferry still runs)")
 
 	print("4. nobody comes")
 	local ev2 = A.saltwind.call({ rank = 2, call = 5 })
@@ -213,7 +215,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 		return
 	end
 	check(#t.named("DefendPoint") == 3 and #t.named("Evacuees") == 3, "each front has a defend point, and people hiding near it")
-	check(t.said(hana.p, m3, "herald of the Old Crowns") and #t.fxTo(hana.p, "arcCall", m3) == 1, "the city is warned")
+	check(t.said(hana.p, m3, string.sub(IV.news.warn, 1, 24)) and #t.fxTo(hana.p, "arcCall", m3) == 1, "the city is warned")
 	local apart = true
 	for i = 1, #iv.fronts do
 		for j = i + 1, #iv.fronts do
@@ -247,35 +249,22 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	check(#iv.monsters <= IV.cap, "never more than the cap alive")
 	-- evacuation
 	check(A.invasion.evacuate(hana.p, f1) == false, "too far to help the people hiding")
-	t.put(hana.p, f1.pos + Vector3.new(4, 3, 0))
+	t.put(hana.p, f1.hide.Position + Vector3.new(3, 1, 0))
 	local people0 = f1.people
-	check(A.invasion.evacuate(hana.p, f1) and f1.people == people0 - 1 and f1.saved == 1, "at the front: someone is sent to the shelter")
-	-- front 2: the point breaks
-	local hp0 = f2.hp
-	local on = f2.monsters[1]
-	if on then
-		on.model:PivotTo(t.CFrame.new(f2.pos + Vector3.new(2, 3, 0)))
-	end
-	t.wait(3)
-	check(f2.hp < hp0, "a monster standing on a defend point wears it down")
+	check(A.invasion.evacuate(hana.p, f1) and f1.people == people0 - 1 and f1.saved == 1, "beside them: someone is sent to the shelter")
 	check(f1.hp == IV.pointHp, "a point nobody stands on holds")
-	local wrecks0 = #E.wrecks
-	f2.hp = 0
-	local m4 = t.mark()
-	t.wait(2)
-	check(f2.state == "lost" and #E.wrecks == wrecks0 + 1 and t.said(hana.p, m4, "is LOST"), f2.label .. " is lost: its street is left wrecked")
-	local lines = {}
-	E.screenLines(lines)
-	check(t.findText(lines, "DAMAGED: " .. f2.label), "the plaza screen lists it as damaged")
-	-- fronts 1 and 3: waves, then the general
+	-- the fronts open one after another, so one party can answer each in turn
+	check(f2.arrival > f1.arrival and f3.arrival > f2.arrival and #f2.monsters == 0 and #f3.monsters == 0, string.format("the fronts are staggered: the second opens %d s after the first, or as soon as it is held", f2.arrival - f1.arrival))
+	-- fronts are won by breaking three waves, then the general
 	local function win(f: any)
-		for _ = 1, 120 do
+		for _ = 1, 200 do
 			if f.state ~= "waves" then
 				break
 			end
 			for _, m in f.monsters do
 				m.hum.Health = 0
 			end
+			f.hp = IV.pointHp
 			t.wait(2)
 		end
 	end
@@ -290,7 +279,12 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 		t.put(jun.p, Vector3.new(900, 5, 900))
 		t.put(ari.p, Vector3.new(900, 5, 930))
 		t.put(hana.p, f1.pos + Vector3.new(4, 3, 0))
-		check(math.abs(f1.general.guard(f1.general, 1000, false, hana.life) - 1000 * W.raidTake(1)) < 1, "a general can't be fought alone either")
+		local early = f1.general.guard(f1.general, 1000, false, hana.life)
+		check(early == 0, "nothing hurts it while it makes its entrance")
+		t.wait(6)
+		if f1.general.hum.Health > 0 then
+			check(math.abs(f1.general.guard(f1.general, 1000, false, hana.life) - 1000 * W.raidTake(1)) < 1, "a general can't be fought alone either")
+		end
 		for sq, list in kept do
 			sq.members = list
 		end
@@ -299,13 +293,42 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 		t.wait(2)
 		check(f1.state == "held", f1.label .. " is HELD")
 	end
+	-- front 2 opens at once; its point breaks
+	t.wait(7)
+	check(#f2.monsters > 0 and f2.wave >= 1, "with the first held, the second opens at once")
+	local hp0 = f2.hp
+	local on = f2.monsters[1]
+	if on then
+		on.model:PivotTo(t.CFrame.new(f2.pos + Vector3.new(2, 3, 0)))
+	end
+	t.wait(3)
+	check(f2.hp < hp0, "a monster standing on a defend point wears it down")
+	local wrecks0 = #E.wrecks
+	f2.hp = 0
+	local m4 = t.mark()
+	t.wait(2)
+	check(f2.state == "lost" and #E.wrecks == wrecks0 + 1 and t.said(hana.p, m4, "is LOST"), f2.label .. " is lost: its street is left wrecked")
+	local lines = {}
+	E.screenLines(lines)
+	check(t.findText(lines, "DAMAGED: " .. f2.label), "the plaza screen lists it as damaged")
+	-- front 3, then the plaza
 	win(f3)
 	local m5 = t.mark()
 	if f3.general then
 		f3.general.hum.Health = 0
 	end
 	t.wait(3)
-	check(A.invasion.ev == nil and A.invasion.last and A.invasion.last.outcome == "won" and A.invasion.last.held == 2, "two of three held: the city held")
+	check(iv.phase == "throne" and iv.throne and iv.throne.general and iv.held == 2, "two of three held: the Borrowed Voice takes the plaza, and everyone is called there")
+	if iv.throne and iv.throne.general then
+		check(iv.throne.general.guard(iv.throne.general, 1000, false, hana.life) == 0, "it can't be hurt before it wakes")
+		t.put(hana.p, iv.throne.pos + Vector3.new(20, 3, 0))
+		t.wait(8)
+		check(iv.throne.wakeAt == nil, "it wakes when the first Hunter reaches the plaza")
+		E.hurt(iv.throne.general, 300, hana.life)
+		iv.throne.general.hum.Health = 0
+	end
+	t.wait(3)
+	check(A.invasion.ev == nil and A.invasion.last and A.invasion.last.outcome == "won" and A.invasion.last.held == 2, "it falls: the city held")
 	local ends2 = t.fxTo(hana.p, "arcEnd", m5)
 	check(#ends2 == 1 and ends2[1].arcEnd.arc == "invasion" and ends2[1].arcEnd.saved == 1 and ends2[1].arcEnd.loot ~= nil, "the end card: districts held, people saved, the ranking, top loot")
 	check(hana.life.flags.invasion_won, "the life remembers it")

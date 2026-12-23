@@ -109,11 +109,11 @@ function City.rail(parent,origin,style,accent)
 			local z=35+j*27
 			local x=s*147
 			b("Gallery",x,8,z,6,.6,24,trim)
-			for k=-2,2 do
-				b("Pennant",x+s*3,7,z+k*4,1,2,3.8,if k%2==0 then accent else ivory,M.Fabric)
+			for k=-1,1 do
+				b("Pennant",x+s*3,7,z+k*6.8,1,2,6.4,if k%2==0 then accent else ivory,M.Fabric)
 			end
 			b("Stand",x,1.8,z,4,3.6,21,wood,M.WoodPlanks).CanCollide=true
-			for k=-2,2 do b("Produce",x,4,z+4*k,3,1.6,3,if k%2==0 then accent else brass,M.Fabric) end
+			for k=-1,1 do b("Produce",x,4,z+6.6*k,3,1.6,5.6,if k%2==0 then accent else brass,M.Fabric) end
 		end
 	end
 	local fascia=b("Destination",0,cap,-155,48,4,.7,trim)

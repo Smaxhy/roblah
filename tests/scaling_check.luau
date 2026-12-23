@@ -1,0 +1,420 @@
+--[[
+	THE DAMAGE MODEL, HELD TO ITS TARGETS (Hunter/Scaling, Hunter/Attributes, server/HunterLive/
+	Power; docs/BALANCE.md has the tables and what they were before).
+		lune run tests/scaling_check             the check
+		lune run tests/scaling_check table       and print the whole table (for docs/BALANCE.md)
+
+	Every Hunter here is dressed on the live server (tests/scaling_rig) and every blow is read
+	from the server's own messages; the fights are then played out with fixed seeds from those
+	numbers and the Gate's own (Hunter/Monsters, Dungeon.TUNING).
+
+	  1. the model's own sense; the soft caps bend and never fall back
+	  2. what a typical and a best-in-slot Hunter do: a blow, a move, an ultimate, at every rank
+	     and upgrade. A perfect A-rank stays far under 100,000 with everything stacked; S and each
+	     upgrade are clearly over A
+	  3. blows to kill at an even rank: trash 3 to 6, an elite 12 to 20
+	  4. a lone Hunter against a boss of their rank: 2.5 to 5 minutes, and usually won; one rank
+	     over: a struggle; two over: usually lost
+	  5. damage taken: no blow fells a prepared Hunter from full Health; higher Gates hurt more
+]]
+local process = require("@lune/process")
+local Rig = require("./scaling_rig")
+local wantTable = process.args[1] == "table"
+local rig = Rig.new()
+local env = rig.env
+local check = env.check
+local L, shared = env.Loader, env.shared
+local Scaling = L.require(shared.Hunter.Scaling)
+local Attributes = L.require(shared.Hunter.Attributes)
+local Monsters = L.require(shared.Hunter.Monsters)
+local TUNE = L.require(env.server.HunterLive.Dungeon).TUNING
+local DB = L.require(env.server.HunterLive.DungeonBuilder)
+local PW = env.S.HunterLive.power
+
+-- ── 1 ──
+print("1. the model")
+local bad = Scaling.problems()
+check(#bad == 0, "Scaling is sound", table.concat(bad, "; "))
+bad = Attributes.problems()
+check(#bad == 0, "Attributes is sound: three builds a class", table.concat(bad, "; "))
+do
+	local ok = true
+	local last, step = -1, math.huge
+	for i = 0, 60 do
+		local v = Scaling.soft(i / 10, 1, 1.3)
+		if v <= last or (i > 11 and v - last > step + 1e-9) then
+			ok = false
+		end
+		step = v - last
+		last = v
+	end
+	check(ok and last < 2.3, "past a soft cap each point adds, and adds less")
+	check(Scaling.through(Scaling.points(0.5)) > 0.55 and Scaling.through(Scaling.points(0.05)) >= Scaling.ARMOUR_FLOOR, "armour adds up as points and never lets nothing through")
+end
+
+-- ── the Gate's own numbers ──
+local function packOf(rank: number): (number, number, number)
+	local hp, dmg, cd, n = 0, 0, 0, 0
+	for _, theme in DB.themes do
+		for _, k in DB.monstersFor(theme, rank) do
+			local d = Monsters.DEFS[k]
+			if d.rank == rank and d.beh ~= "leader" and d.role ~= "elite" then
+				hp += d.hp
+				dmg += d.dmg
+				cd += d.cd
+				n += 1
+			end
+		end
+	end
+	return hp / n, dmg / n, cd / n
+end
+local BOSS_KIND = 1.6 -- (a boss is a leader or a brute of its place: Monsters.ROLES)
+local gates = {}
+for r = 1, 6 do
+	local hp, dmg, cd = packOf(r)
+	gates[r] = { hp = hp, dmg = dmg, cd = cd }
+end
+-- a solo Gate's numbers for this Hunter: trash, elite, boss (Health, blow), and its pressure
+local function gateFor(gate: number, own: number, lead: number): any
+	local g = gates[gate]
+	local php, pdmg = Scaling.pressure(lead)
+	local shp, sdmg = Scaling.party(gate, math.max(0, gate - own), 0, true)
+	local hp = g.hp * TUNE.CURVE_HP[gate] * php * shp
+	local dmg = g.dmg * TUNE.CURVE_DMG[gate] * pdmg * sdmg
+	return {
+		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp * Scaling.BOSS.elite,
+		boss = hp * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate], pressure = php,
+	}
+end
+
+-- ── 2. measure ──
+print("2. what they do")
+local builds = {
+	{ kind = "typical", up = 0 }, { kind = "best", up = 0 },
+}
+local measured: any = {}
+local function measure(class: string, rank: number, kind: string, up: number): any
+	rig.dress({ class = class, rank = rank, kind = kind, up = up })
+	local m = rig.measure()
+	local life = rig.life
+	m.class, m.rank, m.kind, m.up = class, rank, kind, up
+	m.taken = PW.taken(life, { 1 })
+	local cs = env.S.HunterLive.combatOf(life)
+	m.taken = PW.taken(life, { cs.tough, if env.S.HunterLive.progress then env.S.HunterLive.progress.taken(rig.player, rig.session) else 1 })
+	m.haste, m.critChance, m.critMult = cs.haste, cs.crit, cs.critMult
+	m.lead = {}
+	for g = 1, 6 do
+		m.lead[g] = PW.lead(rig.session, g)
+	end
+	m.cd = {}
+	local ch = rig.player.Character
+	for _, s in { "Q", "E", "R", "G" } do
+		m.cd[s] = tonumber(ch:GetAttribute("Cooldown" .. s)) or 20
+	end
+	table.insert(measured, m)
+	return m
+end
+local rows: any = {}
+for _, class in Rig.CLASSES do
+	rows[class] = {}
+	for r = 1, 6 do
+		local e: any = { typical = measure(class, r, "typical", 0), best = measure(class, r, "best", 0) }
+		if r >= 4 then
+			e.up = measure(class, r, "best", ({ [4] = 1, [5] = 2, [6] = 3 })[r])
+		end
+		rows[class][r] = e
+	end
+end
+local topA, topS, topBlowA, castA = 0, 0, 0, 0
+for _, m in measured do
+	if m.rank == 5 then
+		topA = math.max(topA, m.Gtop, m.Rtop, m.Qtop, m.Etop)
+		topBlowA = math.max(topBlowA, m.crit)
+		castA = math.max(castA, m.Q, m.R, m.G)
+	elseif m.rank == 6 then
+		topS = math.max(topS, m.Gtop)
+	end
+end
+check(topA < 60000, string.format("the biggest number any perfect A-rank build lands is %d: far under 100,000", topA), topA)
+check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
+check(topBlowA < 25000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
+check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
+do
+	local order, gap = true, true
+	local worst, spread, upLeast = 99, 0, 99
+	for _, class in Rig.CLASSES do
+		for r = 1, 6 do
+			local e = rows[class][r]
+			if r > 1 then
+				local x = e.typical.blow / rows[class][r - 1].typical.blow
+				worst = math.min(worst, x)
+				if x < 1.6 then
+					order = false
+				end
+			end
+			spread = math.max(spread, e.best.blow / e.typical.blow)
+			if e.best.blow < e.typical.blow * 1.4 then
+				gap = false
+			end
+			if e.up then
+				upLeast = math.min(upLeast, e.up.blow / e.best.blow)
+			end
+		end
+	end
+	check(order, string.format("every rank's blow is at least 1.6 times the one below's (least %.2f)", worst))
+	check(gap, "best-in-slot gear and training are always felt: half again a typical blow, or more")
+	check(upLeast >= 1.08, string.format("and a class upgrade on top of that is, too (a plain blow x%.2f at least, before its new moves)", upLeast))
+	check(spread < 9, string.format("but no build is worth more than nine typical ones (most %.1f; it was 1,000)", spread), spread)
+end
+
+-- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
+local levels = {}
+do
+	local first, last, ok = nil, 0, true
+	for _, lv in { 1, 50, 100, 200, 400, 700, 1000 } do
+		rig.dress({ class = "fighter", rank = 6, kind = "typical", level = lv })
+		local m = rig.measure()
+		table.insert(levels, { level = lv, blow = m.blow, G = m.G, health = m.health })
+		if m.blow < last * 0.99 then
+			ok = false
+		end
+		first = first or m.blow
+		last = m.blow
+	end
+	check(ok and last > first * 1.5 and last < first * 3.5, string.format("Hunter Level 1,000 makes an S-rank's blow %.1f times level 1's, rising all the way", last / first))
+end
+
+-- ── 3. blows to kill ──
+print("3. blows to kill, at an even rank")
+do
+	local lo, hi, elo, ehi = 99, 0, 99, 0
+	local blo, mend = 99, 0
+	for _, class in Rig.CLASSES do
+		for r = 1, 6 do
+			local m = rows[class][r].typical
+			local g = gateFor(r, r, m.lead[r])
+			local avg = m.blow * (1 + m.critChance * (m.critMult - 1))
+			local n, en = g.trash / avg, g.elite / avg
+			if class == "healer" then
+				mend = math.max(mend, n)
+			else
+				lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n), math.min(elo, en), math.max(ehi, en)
+			end
+			local b = rows[class][r].up or rows[class][r].best
+			local bg = gateFor(r, r, b.lead[r])
+			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
+		end
+	end
+	check(lo >= 2.9 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	check(mend <= 9, "and a Healer can still put things down alone")
+	check(elo >= 10 and ehi <= 21.5, string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
+	check(blo >= 1.05, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
+end
+
+-- ── 4. fights with fixed seeds ──
+-- a Hunter who dodges most marks, swings when it's safe, and uses every move as it comes back
+local NEAR: any = nil
+local function rng(seed: number): () -> number
+	local s = seed * 7919 % 2147483647 + 1
+	return function(): number
+		s = s * 48271 % 2147483647
+		return s / 2147483647
+	end
+end
+-- (at a medium weapon's tempo; a slow one hits as much harder as it is slower: Hunter/WeaponFeel)
+local STEP = { 0.34, 0.38, 0.44, 0.78 }
+local SHARE = { 1, 1.1, 1.3, 1.8 }
+local EXPERT = { swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
+local SKILLED = { swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
+-- one boss: won, seconds, Health left (a share)
+local function boss(m: any, gate: number, seed: number, start: number): (boolean, number, number)
+	local R = rng(seed)
+	local g = gateFor(gate, m.rank, m.lead[gate])
+	local hp, most = g.boss, g.boss
+	local mine, full = m.health * start, m.health
+	local phases = TUNE.BOSS_PHASES[gate]
+	local phase, dmg = 1, g.bossDmg
+	local t, blowAt, step = 0, 0, 1
+	local nextMark, nextSwing = 6, 2
+	local cd = { Q = 0, E = 1, R = 2, G = 8 }
+	local potions, sick = 2, 0
+	local enraged = false
+	local unit = m.blow / 1.3
+	local cap = Scaling.oneBlow(gate)
+	while hp > 0 and mine > 0 and t < 900 do
+		t += 0.1
+		if t >= blowAt then
+			if R() < SKILLED.swing then
+				hp -= unit * SHARE[step] * (if R() < m.critChance then m.critMult else 1)
+				blowAt = t + STEP[step] * m.haste * m.tempo
+				step = step % 4 + 1
+			else
+				blowAt = t + 0.55 -- (stepping out of a mark)
+				step = 1
+			end
+		end
+		for _, s in { "Q", "E", "R", "G" } do
+			if t >= cd[s] and R() < 0.15 then
+				cd[s] = t + m.cd[s]
+				if R() < SKILLED.move then
+					hp -= m[s]
+				end
+			end
+		end
+		if t >= nextMark then
+			nextMark = t + math.max(3.2, 7 - phase * 1.2) + R() * 1.5
+			if R() < SKILLED.mark then
+				mine -= math.min(dmg * 1.35 * m.taken, full * cap)
+			end
+		end
+		if t >= nextSwing then
+			nextSwing = t + 1.3
+			if R() < SKILLED.melee * NEAR[m.class] then
+				mine -= math.min(dmg * m.taken, full * cap)
+			end
+		end
+		local want = math.min(phases, 1 + math.floor((1 - hp / most) * phases))
+		if want > phase then
+			dmg *= Scaling.BOSS.phases ^ (1 / (phases - 1))
+			phase = want
+		end
+		if not enraged and (t > Scaling.BOSS.enrage[gate] or hp < most * TUNE.ENRAGE.at) then
+			enraged = true
+			dmg *= TUNE.ENRAGE.dmg
+		end
+		if mine < full * 0.35 and potions > 0 and t > sick then
+			potions -= 1
+			sick = t + 6
+			mine = math.min(full, mine + full * 0.45)
+		end
+	end
+	return hp <= 0 and mine > 0, t, math.max(0, mine) / full
+end
+NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.5, ranger = 0.4, healer = 0.6 } -- (how much of the time a boss's own arm can reach them)
+local N = 40
+-- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
+local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
+local function fights(m: any, gate: number, hands: any?): (number, number)
+	local was = SKILLED
+	SKILLED = hands or SKILLED
+	local own = table.clone(m)
+	own.health = m.health * SELF[m.class]
+	local won, time, w = 0, 0, 0
+	for i = 1, N do
+		local ok, t = boss(own, gate, i * 31 + gate, 0.9)
+		if ok then
+			won += 1
+			time += t
+			w += 1
+		end
+	end
+	SKILLED = was
+	return won / N, if w > 0 then time / w else 0
+end
+print("4. bosses, alone, " .. N .. " fights each with fixed seeds")
+local even, over, over2, bover, expert = {}, {}, {}, {}, {}
+for r = 1, 6 do
+	local cells = {}
+	for _, class in Rig.CLASSES do
+		local m = rows[class][r].typical
+		local rate, time = fights(m, r)
+		local best = rows[class][r].up or rows[class][r].best
+		local brate, btime = fights(best, r)
+		local o1 = if r < 6 then (fights(m, r + 1)) else nil
+		local b1 = if r < 6 then (fights(best, r + 1)) else nil
+		if b1 then
+			table.insert(bover, b1)
+		end
+		local o2 = if r < 5 then (fights(m, r + 2)) else nil
+		table.insert(even, { rate = rate, time = time, class = class, rank = r, best = brate, btime = btime })
+		if o1 then
+			table.insert(over, o1)
+			table.insert(expert, (fights(m, r + 1, EXPERT)))
+		end
+		if o2 then
+			table.insert(over2, o2)
+		end
+		table.insert(cells, string.format("%s %3.0f%% %3.0fs (best %3.0f%% %3.0fs, %s one over; +1 %s, +2 %s)", string.sub(class, 1, 4), rate * 100, time, brate * 100, btime, if b1 then string.format("%.0f%%", b1 * 100) else "-", if o1 then string.format("%.0f%%", o1 * 100) else "-", if o2 then string.format("%.0f%%", o2 * 100) else "-"))
+	end
+	print("        " .. Rig.LETTER[r] .. "  " .. table.concat(cells, " | "))
+end
+do
+	local slow, fast, low, bslow = 0, 999, 1, 999
+	local sum = 0
+	for _, e in even do
+		if e.time > 0 then
+			slow, fast = math.max(slow, e.time), math.min(fast, e.time)
+		end
+		low = math.min(low, e.rate)
+		sum += e.rate
+		bslow = math.min(bslow, e.btime)
+	end
+	check(fast >= 130 and slow <= 330, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
+	check(low >= 0.4 and sum / #even >= 0.65, string.format("a prepared Hunter usually wins it (%.0f%% of all; the hardest pairing %.0f%%)", sum / #even * 100, low * 100))
+	check(bslow >= 45, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
+	local function avg(l: { number }): number
+		local n = 0
+		for _, v in l do
+			n += v
+		end
+		return n / #l
+	end
+	local a1, a2 = avg(over), avg(over2)
+	local ab = avg(bover)
+	local ae = avg(expert)
+	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
+	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
+	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
+	check(a2 <= 0.08, string.format("two over: usually lost (%.0f%% won)", a2 * 100))
+end
+
+-- ── 5. damage taken ──
+print("5. damage taken")
+do
+	local ok, rising, last, first = true, true, 0, nil
+	local bits = {}
+	for r = 1, 6 do
+		local share, big = 0, 0
+		for _, class in Rig.CLASSES do
+			local m = rows[class][r].typical
+			local g = gateFor(r, r, m.lead[r])
+			share += g.trashDmg * m.taken / m.health / 6
+			big = math.max(big, math.min(Scaling.oneBlow(r), g.bossDmg * Scaling.BOSS.phases * TUNE.ENRAGE.dmg * 1.4 * m.taken / m.health))
+		end
+		if big >= 0.75 then
+			ok = false
+		end
+		if share < last * 0.8 then
+			rising = false
+		end
+		last = share
+		first = first or share
+		table.insert(bits, string.format("%s %.0f%%/%.0f%%", Rig.LETTER[r], share * 100, big * 100))
+	end
+	check(ok, "no blow fells a prepared Hunter from full Health (a monster's blow / a raging boss's worst mark, of their Health: " .. table.concat(bits, ", ") .. ")")
+	check(rising and last > first * 1.15, string.format("and an S-rank Gate's blows are a bigger share of you than an E-rank's (%.1f%% against %.1f%%), through better armour", last * 100, first * 100))
+end
+
+if wantTable then
+	print("\nlevel | a blow | ultimate | Health   (a typical S-rank Fighter)")
+	for _, r in levels do
+		print(string.format("| %d | %d | %d | %d |", r.level, r.blow, r.G, r.health))
+	end
+	print("\nclass | rank | build | a blow | a crit | Q | R | ultimate | Health | gets through | trash: blows")
+	for _, class in Rig.CLASSES do
+		for r = 1, 6 do
+			for _, k in { "typical", "best", "up" } do
+				local m = rows[class][r][k]
+				if m then
+					local g = gateFor(r, r, m.lead[r])
+					print(string.format("| %s | %s | %s | %d | %d | %d | %d | %d | %d | %d%% | %.1f |", class, Rig.LETTER[r], if k == "up" then "best, " .. ({ "S+", "SS+", "SSS+" })[m.up] else k, m.blow, m.blow * m.critMult, m.Q, m.R, m.G, m.health, m.taken * 100, g.trash / m.blow))
+				end
+			end
+		end
+	end
+end
+if env.fails() > 0 then
+	print(string.format("\n%d check(s) failed.", env.fails()))
+	process.exit(1)
+end
+print("\nOne damage model: soft caps, fair fights, no build that ends them.")

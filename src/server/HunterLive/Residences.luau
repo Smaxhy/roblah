@@ -115,7 +115,7 @@ return function(S,Map,world,walking,canVisit)
             gate.Transparency=.43
             for _,s in {-1,1} do fit("Rune gate",2.25*s,y,z,.48,6.7,.62,"ab926a",Enum.Material.Metal) end
             local p=Instance.new("ProximityPrompt",gate)
-            p.ActionText=title p.MaxActivationDistance=6 p.RequiresLineOfSight=false p.HoldDuration=.28
+            p.ActionText=title p.ObjectText="Rune doorway" p.MaxActivationDistance=6 p.RequiresLineOfSight=false p.HoldDuration=.28
             p.Triggered:Connect(function(who)
                 if ownsRoom(who,room,8,gate.Position) then who.Character:PivotTo(CFrame.new(room.pos+dest)) end
             end)
@@ -139,7 +139,7 @@ return function(S,Map,world,walking,canVisit)
         room.altar=gem
         local glow=Instance.new("PointLight",gem) glow.Range=17 glow.Brightness=2 glow.Color=gem.Color
         local prompt=Instance.new("ProximityPrompt",gem)
-        prompt.ActionText="Inscribe gear" prompt.MaxActivationDistance=6 prompt.RequiresLineOfSight=false
+        prompt.ActionText="Inscribe gear" prompt.ObjectText="Enchanting prism" prompt.MaxActivationDistance=6 prompt.RequiresLineOfSight=false
         prompt.Triggered:Connect(function(who)
             local session=S.sessions[who]
             if session and ownsRoom(who,room,8,gem.Position) and S.atPrivateForge(who,session.profile.Data.life) then S.HunterForge.openFor(who) end

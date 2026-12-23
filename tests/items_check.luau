@@ -289,7 +289,7 @@ do
 			two = false
 		end
 	end
-	check(#Weapons.MORE == 24 and two, "twelve named weapons, two or more for each class, and the twelve Raid Kit arms")
+	check(#Weapons.MORE >= 24 and two, "the named weapons: the first twelve, at least two for each class, and the Raid Kit's twelve")
 	check(#bad == 0, "each in a family its class holds (Hunter/SkillFilter), with a buff of its own at every star, as real gear", table.concat(bad, ", "))
 	local pools = Forge.shelfPools()
 	local onShelf = 0

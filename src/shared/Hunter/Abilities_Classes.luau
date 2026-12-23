@@ -65,7 +65,7 @@ return {
 				{ "hidden_blades", "Hidden Blades", "R", 1, "volley", "Three knives from nowhere.", { element = "physical", arc = 0.65 } },
 				{ "shadow_cloak", "Shadow Cloak", "T", 1, "ward", "Wrap yourself in shadow; blows slide off.", { element = "void", duration = 5 } },
 				{ "unseen_pace", "Unseen Pace", "T", 2, "haste", "Quiet, quick steps nobody follows.", { element = "wind", unlock = "sk_stealth" } },
-				{ "smoke_veil", "Smoke Veil", "T", 4, "field", "A thick cloud where monsters lose their way.", { element = "physical", center = "self", radius = 14, slow = 0.4, slowFor = 1, hit = false } },
+				{ "smoke_veil", "Smoke Veil", "T", 4, "field", "A thick cloud where monsters lose their way.", { element = "physical", center = "self", radius = 14, slow = 0.4, slowFor = 1, hit = false, guards = true } },
 				{ "knife_storm", "Knife Storm", "G", 3, "volley", "Six knives at once, then six more.", { element = "physical", count = 6, arc = 0.55 } },
 				{ "crescent_waltz", "Crescent Waltz", "G", 4, "chain", "Dance from foe to foe, cutting each.", { element = "void", chains = 4, jump = 18 } },
 			},
