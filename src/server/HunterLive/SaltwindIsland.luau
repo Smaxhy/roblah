@@ -735,8 +735,8 @@ function Island.build(B: any, sign: any)
 			for k = -6, 6 do
 				local x, z = h.x + i * 15.6 + (k % 2) * 7.8, h.z + k * 13.5
 				local n = hash(i, k, 41)
-				if n > 0.3 and Land.roll(x, z, 70, 43) > 0.4 and clearOf(x, z, -4) then
-					local tint = C(176, 126, 72):Lerp(C(108, 72, 46), n)
+				if n > 0.3 and Land.roll(x, z, 70, 43) > 0.34 and clearOf(x, z, -99) then
+					local tint = C(214, 156, 84):Lerp(C(120, 80, 48), n)
 					for q = 0, 1 do
 						B.put("HallCell", V(x, h.floor + 0.05 + q * 0.03, z), V(12.6, 0.3, 7.3), tint, M.SmoothPlastic, false, A(0, q * pi / 3 + pi / 6, 0))
 					end

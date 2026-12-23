@@ -1521,7 +1521,7 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
-  Saltwind: about 7,500 parts (3,550 solid), 1.9 million studs squared. Jeju: about 7,400 (4,200), 3.1 million. The land is
+  Saltwind: about 8,000 parts (3,575 solid), 1.9 million studs squared. Jeju: about 8,200 (4,230), 3.1 million; the test stops it there. The land is
   persistent for whoever is ashore (PersistentPerPlayer); the props stream.
 - **Nothing floats**: a standing piece (`Land.FEET`, by name) grows down until every corner of its foot is in the
   earth; slopes get a bank of rock under them; things the operation sets down rest on the ground and are dressed

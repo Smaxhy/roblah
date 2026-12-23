@@ -435,7 +435,8 @@ function Props.trail(B: any, land: any, o: any)
 				end
 				local sway = (h - 0.5) * p.w * (if wide then 0.5 else 0.22)
 				local base = p.look or C(150, 126, 92)
-				B.put("Track", on(t, sway) + nrm * 0.02, V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.2, len / n * 1.1), base:Lerp(C(74, 58, 44), 0.09 + h * 0.05), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.12, 0))
+				B.put("Track", on(t, sway) + nrm * (0.01 + (k % 2) * 0.06), -- (no two level where they overlap)
+					 V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.2, len / n * 1.1), base:Lerp(C(74, 58, 44), 0.09 + h * 0.05), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.12, 0))
 				if crossed then
 					continue
 				end
@@ -613,7 +614,7 @@ function Props.sea(B: any, land: any, o: any)
 				if wet and not from then
 					from = i
 				elseif from and not wet then
-					B.put("Shallows", V((from + i - 1) / 2 * cell, -0.5 + band * 0.06, j * cell), V((i - from) * cell, 0.1, cell), o.color:Lerp(C(150, 226, 214), band * 0.17), M.SmoothPlastic, false)
+					B.put("Shallows", V((from + i - 1) / 2 * cell, -0.52 + band * 0.12, j * cell), V((i - from) * cell, 0.1, cell), o.color:Lerp(C(150, 226, 214), band * 0.17), M.SmoothPlastic, false)
 					from = nil
 				end
 			end

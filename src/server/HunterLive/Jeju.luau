@@ -631,9 +631,16 @@ function Island.build(B: any, sign: any)
 			Props.columns(B, V(x, land.floor(x, z) - 1, z), 3, 7, h, k * 0.4, C(66, 66, 76):Lerp(C(96, 90, 96), math.abs(k) * 0.2))
 		end
 	end
-	local ember = B.put("DrakeHeart", V(0, 234 + 40, -238), V(12, 16, 8), C(255, 128, 52), M.Neon, false, A(0.2, 0.5, 0.7))
+	-- (the heart sits in a cleft of the ranks and runs down their face into the water)
+	local ember = B.put("DrakeHeart", V(1, 234 + 27, -239), V(9, 11, 8), C(255, 150, 70), M.Neon, false, A(0.3, 0.5, 0.2))
 	B.lamp(ember, C(255, 140, 70), 60, 3)
-	B.put("DrakeHeart", V(0, 234 + 20, -240), V(3, 34, 2), C(255, 128, 52), M.Neon, false)
+	for k, q in { { 0, 12, 8.4, 25 }, { -4.6, 8.5, 5, 18 }, { 5, 6.5, 4, 14 }, { 9, 4, 2.4, 9 } } do
+		B.put("MoltenFall", V(q[1], 234 + q[2], -239.4 + (k % 2) * 0.5), V(q[3], q[4], 3), C(255, 116 + k * 9, 44), M.Neon, false, A(0.05, 0, (k % 3 - 1) * 0.05))
+	end
+	B.put("MoltenPool", V(1, 234.3, -230), V(26, 0.9, 13), C(255, 128, 50), M.Neon, false, A(0, 0.2, 0))
+	for s = -1, 1, 2 do
+		B.put("Basalt", V(s * 10, 234 + 17, -240), V(8, 38 + s * 4, 8), C(62, 62, 72), M.Basalt, true, A(0.08, s * 0.4, s * 0.06), { shadow = true })
+	end
 	local function level(x: number, z: number): boolean
 		for _, o in { { -6, -6 }, { 6, -6 }, { -6, 6 }, { 6, 6 } } do
 			if math.abs(land.ledge(x + o[1], z + o[2]) - 234) > 1 then
@@ -666,7 +673,7 @@ function Island.build(B: any, sign: any)
 		for k = -3, 3 do
 			local x, z = i * 25 + (k % 2) * 12, -138 + k * 23
 			if hash(i, k, 61) > 0.35 and level(x, z) and (math.abs(x) > 50 or z < -140) and (x ^ 2 + (z + 186) ^ 2) > 60 ^ 2 then
-				B.put("FloorPlate", V(x, F - 0.02, z), V(20 + hash(i, k, 2) * 8, 0.3, 17 + hash(i, k, 3) * 7), C(58, 54, 60):Lerp(C(112, 100, 98), hash(i, k, 4)), M.Slate, false, A(0, hash(i, k, 5) * 3, 0))
+				B.put("FloorPlate", V(x, F - 0.06 + (i + 2 * k) % 4 * 0.04, z), V(20 + hash(i, k, 2) * 8, 0.3, 17 + hash(i, k, 3) * 7), C(58, 54, 60):Lerp(C(112, 100, 98), hash(i, k, 4)), M.Slate, false, A(0, hash(i, k, 5) * 3, 0))
 			end
 		end
 	end
@@ -783,7 +790,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 	print(string.format("  jeju: %d parts, %d real lights, ground %.2f million studs squared, peak %d", B.count, B.lights, land.area / 1e6, land.peak))
 	return root, nil, {
 		shot("sea", V(430, 34, 968), V(-60, 96, 0)), shot("beach", V(0, 12, 730), V(0, 60, 300)), shot("town", at(4, 640, 6), at(0, 480, 26)), shot("mid", at(-60, 400, 8), V(20, 110, 100)),
-		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(790, 40, 8), at(1060, -120, 30)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
+		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(980, -60, 9), at(1090, -130, 22)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
 		shot("throat", at(-446, 118, 8), at(-370, 50, 9), 80), shot("statue", at(-196, -700, 10), at(-196, -640, 22)), shot("falls", V(-196, 14, -850), V(-190, 30, -740)), shot("crater", V(0, 244, -62), V(0, 240, -230), 80), shot("cape", at(-980, 220, 8), at(-1140, 250, 30)),
 		shot("peak", V(96, 330, -40), V(420, 30, 620)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}
