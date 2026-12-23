@@ -1127,7 +1127,7 @@ function CombatFx.slashArc(cf: CFrame, o: any?)
             local delta=follow.CFrame.Position-startPos
             if delta.Magnitude<18 then r.part.CFrame=cf+delta end
         end
-		local head = math.clamp(t * dur / sweep, 0, 1) * 2 -- (0..2 across the two beams)
+		local head = math.clamp(if o.headAt then o.headAt(t * dur) else t * dur / sweep, 0, 1) * 2 -- (0..2 across the two beams)
 		local fade = math.clamp((t * dur - sweep) / math.max(0.01, dur - sweep), 0, 1)
 		for i = 1, 2 do
 			local hh = head - (i - 1)
@@ -1506,7 +1506,7 @@ function CombatFx.spriteTrail(posOf: () -> Vector3?, color: Color3, dur: number,
 	local q = quality()
 	local every = ((o :: any).every or 0.02) * (if q.tier == "high" then 1 elseif q.low then 2.5 else 1.5)
 	local size = (o :: any).size or 0.8
-	return S.trail(posOf, { tex = (o :: any).tex or "glow", dur = dur, every = every, sprite = {
+	return S.trail(posOf, { tex = (o :: any).tex or "glow", dur = dur, every = every, line = if q.tier == "high" then 7 elseif q.low then nil else 4, sprite = {
 		life = (o :: any).life or 0.22, size = { { 0, size }, { 1, size * ((o :: any).shrink or 0.25) } }, aspect = (o :: any).aspect,
 		align = (o :: any).align, velScale = (o :: any).velScale, alpha = { { 0, (o :: any).alpha or 0.9 }, { 1, 0 } },
 		color = WHITE:Lerp(color, 0.3), color1 = (o :: any).color1 or color, bright = bright((o :: any).bright or 2.6),
@@ -2269,6 +2269,12 @@ local function shakeScale(): number
 	return (if s then math.clamp(s, 0, 1.5) else 1) * g
 end
 CombatFx.shakeScale = shakeScale
+-- one blow asks for the shake several times over (its floor, its hit, its crit), and a string is a
+-- blow every half second: the strongest counts whole and the rest a third, or the picture never stands
+local function stacked(was: number, more: number): number
+	return math.max(was, more) + math.min(was, more) * 0.32
+end
+CombatFx.stacked = stacked
 function CombatFx.shake(amount: number)
 	local q = quality()
 	if not q.effects or q.reduced or worldStageUp() then
@@ -2279,7 +2285,7 @@ function CombatFx.shake(amount: number)
 		return
 	end
 	bindCamera()
-	cam.trauma = math.min(1.3, math.max(cam.trauma, 0) + amount * k)
+	cam.trauma = math.min(1.3, stacked(math.max(cam.trauma, 0), amount * k))
 end
 function CombatFx.shakeAt(pos: Vector3, amount: number, radius: number)
 	local ok, hrp = pcall(function()
@@ -2320,7 +2326,7 @@ function CombatFx.punch(deg: number)
 		return
 	end
 	bindCamera()
-	cam.punch = math.clamp(cam.punch + deg, -12, 12)
+	cam.punch = math.clamp(if cam.punch * deg > 0 then (if deg > 0 then 1 else -1) * stacked(math.abs(cam.punch), math.abs(deg)) else cam.punch + deg, -12, 12)
 end
 
 -- the screen: impact frames, tints, a vignette

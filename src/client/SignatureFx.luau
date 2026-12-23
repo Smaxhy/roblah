@@ -83,7 +83,9 @@ local function colorOf(model: any, id: string, pal: any?): Color3
 	local PA = mod("PlayerAnim")
 	local F = PA and PA.feel and PA.feel()
 	if F and F.isKit and not F.isKit(model:GetAttribute("WeaponBase")) and pal and pal.color then
-		return pal.color
+		local el = model:GetAttribute("WeaponElement")
+		local H = (el == nil or el == "none" or el == "physical") and mod("HitFeel")
+		return if H and H.breaks then (H.breaks(model)) else pal.color
 	end
 	return OWN[id] or WHITE
 end
@@ -209,8 +211,8 @@ function STRIKE.groundStrike(c)
 	return true
 end
 function STRIKE.risingCut(c)
-	-- (its echo, a step behind and wider)
-	c.F.later(c.info.time * 0.6, function()
+	-- (its echo, a step behind and wider: never before the blade)
+	c.F.later(c.info.time + 0.03, function()
 		local up = V(0, 1, 0)
 		local axis = c.right
 		local ahead = (c.dir * 0.8 + up * 0.5).Unit
@@ -302,7 +304,7 @@ function STRIKE.gustFan(c)
 	for i = 0, 1 do
 		c.F.later(i * 0.05, function()
 			local cf = CFrame.fromMatrix(c.chest + c.dir * (0.6 + i * 1.6) - V(0, 0.3 * i, 0), c.dir:Cross(V(0, 1, 0)), V(0, 1, 0), -c.dir) * CFrame.Angles(0, 0, math.rad(if i == 0 then 16 else -12))
-			c.B.crescent(cf, { radius = 5 + i * 3, span = 150, width = 0.4, color = c.color, light = WHITE, force = 1.2, sweep = 0.1, dur = 0.32, follow = c.follow })
+			c.B.crescent(cf, { radius = 5 + i * 3, span = 150, width = 0.4, color = c.color, light = WHITE:Lerp(c.color, 0.5), force = 1.2, sweep = 0.1, dur = 0.32, follow = c.follow })
 		end)
 	end
 	c.F.dustKick(c.floor + c.dir * 4, 7, 1.8)
@@ -357,9 +359,9 @@ local function showOrb(model: any, on: boolean)
 	local list = hidden[model]
 	if on then
 		if list then
-			for _, p in list do
+			for _, e in list do
 				pcall(function()
-					p.LocalTransparencyModifier = 0
+					e[1].LocalTransparencyModifier = e[2]
 				end)
 			end
 			hidden[model] = nil
@@ -371,9 +373,10 @@ local function showOrb(model: any, on: boolean)
 	end
 	list = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and string.sub(d.Name, 1, 11) ~= "WeaponWrist" then
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and string.sub(d.Name, 1, 11) ~= "WeaponWrist" and d.LocalTransparencyModifier < 1 then
+			-- (what a mesh stands in for is unseen already, and stays so: client/KitDresser)
+			table.insert(list, { d, d.LocalTransparencyModifier })
 			d.LocalTransparencyModifier = 1
-			table.insert(list, d)
 		end
 	end
 	hidden[model] = list
