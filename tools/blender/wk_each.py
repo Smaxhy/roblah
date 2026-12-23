@@ -383,3 +383,167 @@ def FL(d, name="Core", at=(0, 0, 0), limb="R", **kw):
 def clones(d, fn, n, pivot=None, g="glow"):
     for i in range(n):
         d.add(g, fn(i), pivot=pivot)
+
+
+# ── shields and fists ─────────────────────────────────────────────────────────
+def SH(d, o, x=0.09, b=0.06, rim=0.05, g="blade", holes=(), curve=0.12, grip_=True):
+    """a shield's plate on the left arm: its outline (y up, z across)"""
+    i = best_inset(o, b)
+    geo = relief(o, [(p[0], p[1], x) for p in i], [(k, (k + 1) % len(i)) for k in range(len(i))], holes, rim=rim, two=False, cap=True)
+    d.add(g, geo, "L", wear=wearing(d.t) if g == "blade" else None)
+    if grip_:
+        shield_back(d, d.t, 1)
+    d.info["_curve"] = curve
+    d.point("ShieldFace", (0.3, 0, 0), "L")
+
+
+def SF(d, g, o, x, t=0.05, b=0.025, rim=0.02, holes=(), wear=True, tone=None):
+    """a plate on a shield's face, its foot at x"""
+    i = best_inset(o, b)
+    inner = [(p[0], p[1], t) for p in i] if i else []
+    e = [(k, (k + 1) % len(inner)) for k in range(len(inner))]
+    for h in holes:
+        r = inset(h, -b * 0.7)
+        s = len(inner)
+        inner += [(p[0], p[1], t) for p in r]
+        e += [(s + k, s + (k + 1) % len(r)) for k in range(len(r))]
+    d.add(g, relief(o, inner, e, holes, rim=rim if i else t * 0.7, two=False).move(x=x), "L", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > 1 and g not in ("glow", "wood", "dark") else None)
+
+
+def RIM(d, o, w=0.13, x=0.06, t=0.09, g="trim"):
+    """a raised rim inside a shield's outline"""
+    i = best_inset(o, w)
+    if i:
+        d.add(g, plate(o, w * 0.22, t, t * 0.8, [i], two=False, hole_bevel=w * 0.22).move(x=x), "L", wear=0.013 if d.t > 1 else None)
+
+
+def BEND(d):
+    """a shield's plate curved back at its sides (call last)"""
+    k = d.info.pop("_curve", 0)
+    for (lb, g_, pv), g in d.groups.items():
+        if lb == "L" and not pv:
+            for p in g.v:
+                p[0] -= k * p[2] ** 2
+
+
+def LL(d, *lines, x=0.1, w=0.04, g="glow", lift=0.012, tone=None):
+    """lines on a shield's face"""
+    d.add(g, ribs([[(x, *p) for p in ln] for ln in lines], w, lift, two=False), "L", tone=tone)
+
+
+def GL(d, y, z, r, x, k=1.3, limb="L"):
+    """a stone in a collar on a shield's (or a hand's) face"""
+    d.add("cap", plate([(y + (p[0] - y) * k, p[1]) for p in NG(8, r * 1.42, y, z, 22.5)], r * 0.3, 0.05, 0.02, two=False).move(x=x), limb, wear=0.011 if d.t > 2 else None)
+    d.add("glow", relief([(y + r * k, z), (y, z + r), (y - r * k, z), (y, z - r)], [(y, z, 0.06)], [(0, ("o", i)) for i in range(4)], rim=0.0, two=False).move(x=x + 0.045), limb)
+
+
+def KN(d, w=0.6, sleeve=0.66, big=0.0):
+    """a gauntlet's body: sleeve, plates, four closed fingers (mirrored onto the left hand)"""
+    fist_shell(d, d.t, "R", big)
+    d.info["mirror"] = True
+    q = 0.565 + 0.012 * d.t + big
+    d.point("KnuckleR", (q * 0.6, -0.34, 0)).point("Tip", (q * 0.6, -0.34, 0)).point("EdgeTip", (q * 0.6, -0.3, 0.4)).point("EdgeBase", (q * 0.6, -0.3, -0.4))
+    return q
+
+
+def BK(d, g, o, x, t=0.06, b=0.025, rim=0.03, wear=True, holes=(), tone=None):
+    """a plate on the back of the hand (+X), its foot at x: (y, z)"""
+    i = best_inset(o, b)
+    inner = [(p[0], p[1], t) for p in i] if i else []
+    d.add(g, relief(o, inner, [(k, (k + 1) % len(inner)) for k in range(len(inner))], holes, rim=rim if i else t * 0.7, two=False).move(x=x), "R", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > 1 and g not in ("glow", "grip") else None)
+
+
+# ── bows ──────────────────────────────────────────────────────────────────────
+def LIMB(d, pts, ws, th=0.12, g="blade", flat=0.5, wear=True):
+    """both limbs along (y, z) from the grip to the tip (-Z ahead)"""
+    P = [(0, y, z) for y, z in pts]
+    if len(ws) != len(P):
+        ws = [float(np.interp(i / (len(P) - 1), np.linspace(0, 1, len(ws)), ws)) for i in range(len(P))]
+    q = horn(P, ws, [th * (0.5 + 0.5 * w_ / max(ws)) for w_ in ws], flat=flat)
+    d.add(g, q + q.scale(1, -1, 1), wear=wearing(d.t) if wear and d.t > 1 else None)
+
+
+def BOTH(d, g, geo, wear=True, pivot=None, tone=None):
+    """a piece and its twin on the other limb"""
+    d.add(g, geo + geo.scale(1, -1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "grip", "wood") else None)
+
+
+def FP(o, t=0.06, b=0.025, rim=0.02, holes=()):
+    """a flat plate as geometry"""
+    i = best_inset(o, b)
+    inner = [(p[0], p[1], t) for p in i] if i else []
+    e = [(k, (k + 1) % len(inner)) for k in range(len(inner))]
+    return relief(o, inner, e, holes, rim=rim if i else t * 0.7)
+
+
+def BOW(d, H, zs, tip=None, grip_len=0.62, L=1.9, r=0.085):
+    """a bow's grip, string and arrow; its string at zs, tied at (y, z) = tip"""
+    d.add("grip", grip(grip_len, r, 5, 8, sz=1.15) if d.t > 1 else lathe([(-0.3, r), (0.3, r)], 8, sz=1.2))
+    y, z = tip or (H, zs)
+    if abs(z - zs) > 0.02:  # (the string runs over the limb's back)
+        pass
+    F.bow_string(d, y, zs)
+    F.arrow(d, d.t, zs, L)
+    d.point("EdgeBase", (0, -H, zs)).point("EdgeTip", (0, H, zs)).point("Tip", (0, 0, zs - L - 0.2)).point("Core", (0, 0, 0))
+
+
+def XB(d, k=1.0, limb="R", stock=True, prod=None, body=None, barrel=True):
+    """a crossbow's works (stock, string, bolt, lock) for a bow of its own: prod = [(x, y)...] one
+    side's outline path and its widths, in the X-Y plane"""
+    y1 = 1.15 * k
+    y0 = -0.95 * k if stock else -0.55
+    o = body or ([(y0, 0.12 * k), (y0, -0.2 * k), (y0 + 0.24 * k, -0.18 * k), (-0.5, -0.08), (0.5, -0.09), (y1 - 0.2, -0.1), (y1, -0.03), (y1, 0.09), (0.5, 0.1), (-0.5, 0.08)] if stock else [(-0.55, 0.08), (-0.55, -0.09), (0.5, -0.09), (y1 - 0.1, -0.1), (y1, -0.03), (y1, 0.09), (0.5, 0.1)])
+    PL(d, "wood", o, 0.03, 0.085, 0.05, limb=limb, wear=False)
+    d.add("grip", lathe([(-0.5, 0.1), (0.5, 0.1)], 8, sz=1.1), limb, tone=0.8)
+    path, ws, th = prod
+    P = [(x, y, 0.05) for x, y in path]
+    ws = [float(np.interp(i / (len(P) - 1), np.linspace(0, 1, len(ws)), ws)) for i in range(len(P))]
+    q = horn(P, ws, [th] * len(P), flat=0.4)
+    d.add("blade", q + q.scale(-1, 1, 1), limb, wear=wearing(max(2, d.t)))
+    px, ys = max(path, key=lambda p: p[0])
+    d.add("glow" if d.t >= 4 else "dark", tube([(-px, ys, 0.09), (0, ys - 0.24 * k, 0.12), (px, ys, 0.09)], 0.013, 4), limb)
+    d.add("trim", lathe([(ys - 0.24 * k, 0.018), (y1 + 0.1, 0.018), (y1 + 0.12, 0.05), (y1 + 0.3, 0.003)], 5).move(z=0.15), limb)
+    d.add("cap", box(0.13, 0.16, 0.12, 0.03).move(y=ys - 0.3 * k, z=0.12) + box(0.03, 0.05, 0.2, 0.01).rot("x", 20).move(y=0.56, z=-0.17), limb)
+    d.info["flat"] = "z"
+    d.point("EdgeBase", (-px, ys, 0.09), limb).point("EdgeTip", (px, ys, 0.09), limb).point("Tip", (0, y1 + 0.3, 0.12), limb)
+    return y1
+
+
+def XP(d, g, o, limb="R", z=0.05, t=0.06, b=0.025, rim=0.02, both=True, wear=True, holes=()):
+    """a plate lying in the X-Y plane (a crossbow's): (y, x) outline, and its mirror"""
+    q = FP(o, t, b, rim, holes).rot("y", -90).move(z=z)
+    d.add(g, q + q.scale(-1, 1, 1) if both else q, limb, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "grip", "wood") else None)
+
+
+# ── what floats, and books ────────────────────────────────────────────────────
+def BOOK(d, W=0.95, H=1.25, D=0.34, front=None, cover="blade", pages="paper", spine=True):
+    """a closed book, its cover ahead: front(x) adds to the board's face"""
+    d.info["view"] = "face"
+    o = front or [(-H / 2, 0.03 - W / 2), (H / 2, 0.03 - W / 2), (H / 2, W / 2), (-H / 2, W / 2)]
+    g = FP(o, 0.035, 0.018, 0.022).move(x=D / 2)
+    d.add(cover, g + g.scale(-1, 1, 1), wear=wearing(d.t))
+    if spine:
+        d.add(cover, box(D + 0.07, H, 0.09, 0.03).move(z=-W / 2 + 0.02), wear=wearing(d.t))
+    d.col("paper", (236, 226, 200))
+    d.add(pages, box(D * 0.94, H * 0.93, W * 0.92).move(z=0.02).paint(lambda c, n, t: 0.9 if pages == "paper" else 0.85))
+    d.point("Core", (D / 2 + 0.1, 0, 0)).point("Tip", (0, H / 2, 0)).point("Spine", (0, 0, -W / 2))
+    return D / 2 + 0.035
+
+
+def FX(d, g, o, x, t=0.04, b=0.02, rim=0.015, wear=True, holes=(), pivot=None, tone=None):
+    """a plate on both faces of a book or a slab, its foot at x"""
+    i = best_inset(o, b)
+    inner = [(p[0], p[1], t) for p in i] if i else []
+    e = [(k, (k + 1) % len(inner)) for k in range(len(inner))]
+    q = relief(o, inner, e, holes, rim=rim if i else t * 0.7, two=False).move(x=x)
+    d.add(g, q + q.scale(-1, 1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "dark") else None)
+
+
+def ORBIT(d, n, r, make, name="RingPivot", g="glow", spin=26, y=0.0, bob=0.04, tilt=0, limb="R", start=0):
+    """things circling: make(i) -> Geo about (0, 0, 0)"""
+    p = FL(d, name, (0, 0, 0), limb, spin=(0, spin, 0), bob=bob, period=4.0)
+    q = Geo()
+    for i in range(n):
+        q += make(i).move(x=r).rot("y", start + 360 * i / n)
+    d.add(g, q.rot("z", tilt).move(y=y), limb, p, wear=0.01 if g not in ("glow", "dark") and d.t > 1 else None)
+    return p
