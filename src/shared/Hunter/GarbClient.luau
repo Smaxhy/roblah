@@ -1,0 +1,755 @@
+--[[
+	GARB, ON THE CLIENT: builds the modelled clothes over the parts the server tagged (Hunter/Garb),
+	and draws each figure with no more than it needs.
+
+	THREE STEPS. Near: every piece its own mesh, each with its material. Mid range and far: one mesh
+	a limb, joined from simpler shapes in the figure's own colours (Hunter/GarbFar). Which step a
+	figure gets is by its distance (Garb.near, set by client/Graphics) and by how many are nearer:
+	a crowd of forty has the closest few in full and the rest simple, so a full street costs about
+	what a small party used to.
+		step     within               at most (besides your own figure)
+		full     Garb.near            Garb.near / 7      (High 9, Medium 6, Low 3)
+		mid      Garb.near x 2.4      Garb.near / 4      (High 15, Medium 10, Low 5)
+		far      anything further
+	Your own figure, and anyone shown in a menu's picture, is always full.
+
+	NEVER A STUTTER. Everything here (reading a packed mesh, filling it, laying a hundred pieces on
+	someone who just joined) is done in slices: BUDGET seconds a frame, then it waits for the next
+	one. Who's nearest goes first, and a newcomer shows in the far shape within a few frames while
+	the full one is made. Two people dressed alike share their meshes.
+
+	If this client can't make meshes at all (EditableMesh not allowed), the pieces near enough to
+	boxes show as their plain parts, over limbs in the clothes' colours.
+]]
+local Garb: any = require(script.Parent:WaitForChild("Garb"))
+local GarbFar: any = require(script.Parent:WaitForChild("GarbFar"))
+
+local function service(name: string): any
+	local ok, s = pcall(function() return game:GetService(name) end)
+	return if ok then s else nil
+end
+local CollectionService = service("CollectionService")
+local RunService = service("RunService")
+local AssetService = service("AssetService")
+local Players = service("Players")
+
+local C = {}
+C.ready = false -- (it has built at least one mesh)
+C.failed = false -- (this client can't: the plain parts show)
+C.why = nil :: string?
+C.BUDGET = 0.0025 -- seconds of work a frame
+C.HURRY = 0.005 -- the same while you, or someone in a picture on the screen, aren't fully dressed
+C.AT_ONCE = 3 -- figures being worked on at once
+C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
+C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
+C.KEEP = 48 -- far figures kept made after nobody wears them
+C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
+C.SLACK = 1.12 -- (a step out is taken this much later than a step in, so nobody flickers between two)
+
+local GLOW = Enum.Material.Neon
+
+-- ── work in slices ────────────────────────────────────────────────────────────
+local frameEnd = math.huge -- (this frame's work is over at this time)
+local parked: { thread } = {}
+local function breathe()
+	while os.clock() > frameEnd do
+		table.insert(parked, coroutine.running())
+		coroutine.yield()
+	end
+end
+C.breathe = breathe
+local function resume()
+	local list = parked
+	parked = {}
+	for _, t in list do
+		task.spawn(t)
+	end
+end
+
+-- ── a mesh ────────────────────────────────────────────────────────────────────
+-- a list of positions (Vector3), a normal and a colour id for each corner of each triangle
+local function batch(em: any): any
+	local ok, E = pcall(function()
+		return if em.BatchAdd ~= nil and em.BatchSetFaceAttributes ~= nil and Enum.MeshAttribute.Face ~= nil then Enum.MeshAttribute else nil
+	end)
+	return if ok then E else nil
+end
+local STEP = 64 -- (calls between two looks at the clock)
+
+-- s: { nv, nt, pos(i), nrm(i) or nil (then each face has its own), col(i) -> key, Color3; corner(k) -> 1-based vertex }
+local function fill(em: any, nv: number, nt: number, pos: { Vector3 }, nrm: { Vector3 }?, colorOf: (number) -> (any, Color3), corner: (number) -> (number, number, number)): number
+	local E = batch(em)
+	local vids: { number }
+	if E then
+		vids = em:BatchAdd(E.Vertex, pos)
+	else
+		vids = table.create(nv)
+		for i = 1, nv do
+			vids[i] = em:AddVertex(pos[i])
+			if i % STEP == 0 then breathe() end
+		end
+	end
+	breathe()
+	local nids: { number } = table.create(nv)
+	if nrm then
+		pcall(function()
+			if E then
+				nids = em:BatchAdd(E.Normal, nrm)
+			else
+				for i = 1, nv do
+					nids[i] = em:AddNormal(nrm[i])
+					if i % STEP == 0 then breathe() end
+				end
+			end
+		end)
+		breathe()
+	end
+	local cids: { number } = table.create(nv)
+	pcall(function()
+		local seen: { [any]: number } = {}
+		for i = 1, nv do
+			local key, c = colorOf(i)
+			local id = seen[key]
+			if not id then
+				id = em:AddColor(c, 1)
+				seen[key] = id
+			end
+			cids[i] = id
+			if i % STEP == 0 then breathe() end
+		end
+	end)
+	breathe()
+	local made = 0
+	for t = 1, nt do
+		local a, b, c = corner(t)
+		if a ~= b and b ~= c and a ~= c then
+			local f = em:AddTriangle(vids[a], vids[b], vids[c])
+			made += 1
+			if nrm then
+				if nids[a] and nids[b] and nids[c] then em:SetFaceNormals(f, { nids[a], nids[b], nids[c] }) end
+			else
+				local n = (pos[b] - pos[a]):Cross(pos[c] - pos[a])
+				if n.Magnitude > 1e-9 then
+					local id = em:AddNormal(n.Unit)
+					em:SetFaceNormals(f, { id, id, id })
+				end
+			end
+			if cids[a] and cids[b] and cids[c] then em:SetFaceColors(f, { cids[a], cids[b], cids[c] }) end
+		end
+		if t % STEP == 0 then breathe() end
+	end
+	return made
+end
+C.fill = fill
+
+local making = 0
+local function toPart(em: any): any
+	local content = Content.fromObject(em)
+	-- (baked into opaque content, so the EditableMesh can be let go: they share a small budget)
+	local okO, result, opaque = pcall(function() return AssetService:CreateDataModelContentAsync(content) end)
+	local baked = okO and opaque ~= nil and result == Enum.CreateContentResult.Success
+	local ok, part = pcall(function()
+		return AssetService:CreateMeshPartAsync(if baked then opaque else content, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
+	end)
+	if baked or not ok or not part then
+		em:Destroy()
+	end
+	if not ok or not part then
+		C.why = tostring(part)
+		return nil
+	end
+	return part
+end
+local built, lost = 0, 0
+local plainAll: () -> ()
+-- (every mesh goes through here: counts what works, and gives up when nothing does)
+local function make(fn: (any) -> ()): any
+	while making >= C.MESHES do
+		task.wait()
+	end
+	if C.failed then
+		return nil
+	end
+	making += 1
+	local ok, part = pcall(function()
+		local em = AssetService:CreateEditableMesh()
+		if not em then
+			return nil
+		end
+		fn(em)
+		return toPart(em)
+	end)
+	making -= 1
+	if ok and part then
+		built += 1
+		C.ready = true
+		return part
+	end
+	lost += 1
+	if not ok then C.why = tostring(part) end
+	if built == 0 and lost >= C.GIVE_UP and not C.failed then
+		C.failed = true
+		warn("[BitLeveling] garb: meshes can't be made here, plain parts show: " .. tostring(C.why))
+		plainAll()
+	end
+	return nil
+end
+
+-- ── full: a mesh for each slot of each piece ──────────────────────────────────
+local templates: { [string]: any } = {} -- (a MeshPart; false: it failed; "wait": being made)
+local function template(key: string): any
+	while templates[key] == "wait" do
+		task.wait()
+	end
+	local t = templates[key]
+	if t ~= nil then
+		return t or nil
+	end
+	templates[key] = "wait"
+	local ok, part = pcall(make, function(em)
+		local s = Garb.shape(key, breathe)
+		breathe()
+		local readu32 = buffer.readu32
+		fill(em, s.nv, s.nt, s.pos, s.nrm, function(i)
+			local c = s.col[i]
+			return math.floor(c.R * 255) * 65536 + math.floor(c.G * 255) * 256 + math.floor(c.B * 255), c
+		end, function(t)
+			local at = (t - 1) * 12
+			local a, b, c = readu32(s.tri, at) + 1, readu32(s.tri, at + 4) + 1, readu32(s.tri, at + 8) + 1
+			if s.mirror then return a, c, b end
+			return a, b, c
+		end)
+	end)
+	part = if ok then part else nil
+	if part then
+		part.Name = "GarbMesh"
+		C.dressUp(part)
+	end
+	templates[key] = part or false
+	return part
+end
+C.template = template
+
+C.swaying = {}
+local function dressUp(m: BasePart)
+	m.Anchored = false
+	m.CanCollide = false
+	m.CanTouch = false
+	m.CanQuery = false
+	m.Massless = true
+	m:SetAttribute("GarbLaid", true)
+	m:SetAttribute("Dressed", true)
+	m:SetAttribute("KitOnly", true)
+	m:SetAttribute("WorldPiece", "garb") -- (client/KitDresser: a mesh laid here, nothing to dress)
+end
+C.dressUp = dressUp
+local function pin(p: BasePart, m: BasePart)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = p
+	w.Part1 = m
+	w.Parent = m
+end
+
+local function lay(fig: any, p: BasePart, t: any, hidden: boolean): any
+	local m = t:Clone()
+	local s = p.Size
+	-- (a buckle, a gem, a thin trim: no shadow)
+	local area = s.X * s.Y * s.Z / math.max(1e-6, math.min(s.X, s.Y, s.Z))
+	m.CastShadow = p.Material ~= GLOW and area >= 1.6
+	m.Size = s
+	m.CFrame = p.CFrame
+	m.Color = p.Color
+	m.Material = p.Material
+	m.Reflectance = p.Reflectance
+	m.Transparency = math.max(p:GetAttribute("GarbClear") or 0, fig.fade)
+	if hidden then m.LocalTransparencyModifier = 1 end
+	local sway = p:GetAttribute("GarbSway")
+	if sway then
+		-- (hung from its top edge on a weld the sway loop turns)
+		local w = Instance.new("Weld")
+		w.Part0 = p
+		w.Part1 = m
+		w.Parent = m
+		table.insert(C.swaying, { part = p, weld = w, top = s.Y / 2, front = p.Name:find("front", 1, true) ~= nil, k = if sway == "cape" then 1 else 0.45, pitch = 0, vel = 0, seed = math.random() * 6 })
+	else
+		pin(p, m)
+	end
+	m.Parent = p
+	p:SetAttribute("GarbDressed", true)
+	p.Transparency = 1
+	return m
+end
+
+-- capes and coat tails swing: back as you run, up as you fall, a slow breath of wind standing still
+function C.swayStep(dt: number)
+	local now = os.clock()
+	local list = C.swaying
+	for i = #list, 1, -1 do
+		local e = list[i]
+		local part: BasePart = e.part
+		if not part.Parent or not e.weld.Parent then
+			table.remove(list, i)
+			continue
+		end
+		local v = part.AssemblyLinearVelocity
+		local loc = part.CFrame:VectorToObjectSpace(v)
+		-- (forward is -Z: running forward lifts the back of a cape; a front panel is pressed to the legs)
+		local target = math.clamp(-loc.Z * 0.045 + math.max(0, -v.Y) * 0.02, if e.front then -0.05 else -0.08, if e.front then 0.06 else 1.1) * e.k
+		target += (math.sin(now * 1.7 + e.seed) * 0.035 + math.sin(now * 3.1 + e.seed * 2) * 0.012 * (1 + math.abs(loc.Z) * 0.1)) * e.k
+		e.vel += ((target - e.pitch) * 60 - e.vel * 9) * dt
+		e.pitch += e.vel * dt
+		local roll = math.clamp(loc.X * 0.02, -0.25, 0.25) * e.k
+		e.weld.C0 = CFrame.new(0, e.top, 0) * CFrame.Angles(-e.pitch, 0, roll) * CFrame.new(0, -e.top, 0)
+	end
+end
+
+-- ── far: a mesh a limb, shared by people dressed alike ────────────────────────
+local joined: { [string]: any } = {} -- (key -> { parts = { { limb, part, mid, glow } }, users, at })
+local function joinedFor(look: any, level: number): any
+	local key = GarbFar.key(look, level)
+	local j = joined[key]
+	if not j then
+		j = { users = 0, at = os.clock(), parts = nil }
+		joined[key] = j
+		local parts = {}
+		for limb, g in GarbFar.join(look, level, breathe) do
+			for lane = 1, 2 do
+				local m = g[lane]
+				if m and m.nt > 0 then
+					local mid = m.mid
+					local pos = table.create(#m.pos)
+					for i, v in m.pos do pos[i] = v - mid end
+					breathe()
+					local part = make(function(em)
+						fill(em, #pos, m.nt, pos, nil, function(i)
+							local c = m.col[i]
+							return c, Color3.fromRGB(c // 65536, c // 256 % 256, c % 256)
+						end, function(t)
+							return m.tri[t * 3 - 2], m.tri[t * 3 - 1], m.tri[t * 3]
+						end)
+					end)
+					if not part then
+						j.parts = false
+						return nil
+					end
+					part.Size = m.size
+					part.Color = Color3.new(1, 1, 1)
+					part.Material = if lane == 2 then GLOW else Enum.Material.SmoothPlastic
+					part.CastShadow = lane == 1 and (level == 1 or limb == "Torso" or limb:sub(-3) == "Leg")
+					part.Name = "GarbFar"
+					dressUp(part)
+					table.insert(parts, { limb = limb, part = part, mid = mid })
+				end
+			end
+		end
+		j.parts = parts
+		-- (the ones nobody wears any more go, oldest first, past KEEP)
+		local idle = {}
+		for k, x in joined do
+			if x.users <= 0 and x ~= j and x.parts ~= nil then table.insert(idle, { k, x.at }) end
+		end
+		if #idle > C.KEEP then
+			table.sort(idle, function(a, b) return a[2] < b[2] end)
+			for i = 1, #idle - C.KEEP do
+				for _, x in joined[idle[i][1]].parts or {} do x.part:Destroy() end
+				joined[idle[i][1]] = nil
+			end
+		end
+	end
+	while j.parts == nil do
+		task.wait() -- (someone dressed alike is having it made)
+	end
+	return if j.parts then j else nil
+end
+
+-- ── figures ───────────────────────────────────────────────────────────────────
+local figs: { [Instance]: any } = {}
+C.figs = figs
+
+local function conn(fig: any, signal: any, fn: (...any) -> ())
+	table.insert(fig.conns, signal:Connect(fn))
+end
+-- everything of the figure that shows, at once
+local function eachMesh(fig: any, fn: (BasePart, BasePart?) -> ())
+	for p, m in fig.laid do fn(m, p) end
+	for _, m in fig.far or {} do fn(m, nil) end
+end
+local function setFade(fig: any, t: number)
+	if fig.fade == t then
+		return
+	end
+	fig.fade = t
+	eachMesh(fig, function(m, p)
+		m.Transparency = math.max(if p then p:GetAttribute("GarbClear") or 0 else 0, t)
+	end)
+end
+-- the square limbs go unseen under what's drawn on them; a fade put on them later (knocked down, a
+-- vanish) is shown by the whole figure instead
+local function hideLimbs(fig: any)
+	for _, name in GarbFar.LIMBS do
+		local limb = if name ~= "Head" then fig.model:FindFirstChild(name) else nil
+		if limb and limb:IsA("BasePart") and not fig.limbs[limb] then
+			fig.limbs[limb] = true
+			local function hide()
+				local t = limb.Transparency
+				if t < 1 then
+					setFade(fig, t)
+					limb.Transparency = 1
+				end
+			end
+			hide()
+			conn(fig, limb:GetPropertyChangedSignal("Transparency"), hide)
+		end
+	end
+end
+-- the plain face and hair: seen near, in the joined mesh further off
+local function hideSmall(fig: any, off: boolean)
+	if off == (fig.small == true) and not off then
+		return
+	end
+	fig.small = off
+	for _, p in fig.model:GetChildren() do
+		if p:IsA("BasePart") and GarbFar.small(p) and (off or not p:GetAttribute("KitHidden")) then
+			p.LocalTransparencyModifier = if off then 1 else 0
+		end
+	end
+	if off and not fig.watch then
+		-- (the haircut's mesh comes from client/KitDresser, maybe later)
+		fig.watch = true
+		conn(fig, fig.model.ChildAdded, function(p)
+			if fig.small and p:IsA("BasePart") and GarbFar.small(p) then
+				p.LocalTransparencyModifier = 1
+			end
+		end)
+	end
+end
+
+local function plain(p: BasePart)
+	local e = Garb.row(p:GetAttribute("GarbMesh") or "")
+	if e and Garb.boxy(e) and not p:GetAttribute("GarbBody") then
+		p.Transparency = 0
+	end
+end
+plainAll = function()
+	for _, fig in figs do
+		for p in fig.parts do pcall(plain, p) end
+	end
+end
+
+local function dropFar(fig: any)
+	for _, m in fig.far or {} do m:Destroy() end
+	fig.far = nil
+	if fig.worn then
+		fig.worn.users -= 1
+		fig.worn.at = os.clock()
+		fig.worn = nil
+	end
+end
+local function dropFull(fig: any)
+	local n = 0
+	for p, m in fig.laid do
+		fig.laid[p] = nil
+		m:Destroy()
+		if p.Parent then p:SetAttribute("GarbDressed", nil) end
+		n += 1
+		if n % 12 == 0 then breathe() end
+	end
+end
+
+local function alive(fig: any): boolean
+	return figs[fig.model] == fig and fig.model.Parent ~= nil
+end
+
+local function showFar(fig: any, level: number): boolean
+	local look = GarbFar.read(fig.model)
+	breathe()
+	local j = joinedFor(look, level)
+	if not j or not alive(fig) then
+		return false
+	end
+	j.users += 1
+	local new = {}
+	for _, x in j.parts do
+		local limb = fig.model:FindFirstChild(x.limb)
+		if limb then
+			local m = x.part:Clone()
+			m.CFrame = limb.CFrame * CFrame.new(x.mid)
+			m.Transparency = fig.fade
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = limb, m, CFrame.new(x.mid)
+			w.Parent = m
+			table.insert(new, m)
+		end
+	end
+	-- (all in one go: the old shape off, the new one on)
+	dropFar(fig)
+	for _, m in new do m.Parent = fig.model end
+	fig.far, fig.worn, fig.shown = new, j, level
+	hideLimbs(fig)
+	hideSmall(fig, true)
+	for _, m in fig.laid do m.LocalTransparencyModifier = 1 end
+	dropFull(fig)
+	return true
+end
+
+local function showFull(fig: any): boolean
+	local covered = fig.far ~= nil
+	local list = {}
+	for p in fig.parts do
+		if p.Parent == nil then
+			fig.parts[p] = nil
+		elseif not fig.laid[p] or fig.laid[p].Parent ~= p then
+			table.insert(list, p)
+		end
+	end
+	-- (the body and the big pieces first)
+	table.sort(list, function(a, b)
+		local ba, bb = a:GetAttribute("GarbBody") == true, b:GetAttribute("GarbBody") == true
+		if ba ~= bb then return ba end
+		return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z
+	end)
+	-- (two more hands making the meshes that are missing, in the same slices)
+	local at = 0
+	for _ = 1, 2 do
+		task.spawn(function()
+			while at < #list and alive(fig) and fig.want == 0 and not C.failed do
+				at += 1
+				local key = list[at]:GetAttribute("GarbMesh")
+				if key and templates[key] == nil then pcall(template, key) end
+				breathe()
+			end
+		end)
+	end
+	for _, p in list do
+		breathe()
+		if not alive(fig) or fig.want ~= 0 then
+			return false
+		end
+		local t = template(p:GetAttribute("GarbMesh"))
+		if t and p.Parent and not fig.laid[p] then
+			fig.laid[p] = lay(fig, p, t, covered)
+			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end
+		elseif C.failed then
+			pcall(plain, p)
+		end
+	end
+	if not alive(fig) then
+		return false
+	end
+	hideLimbs(fig)
+	dropFar(fig)
+	for _, m in fig.laid do
+		if m.LocalTransparencyModifier == 1 then m.LocalTransparencyModifier = 0 end
+	end
+	hideSmall(fig, false)
+	fig.shown = 0
+	return true
+end
+
+-- a newcomer whose clothes aren't made yet: the far shape first, it takes a moment
+local function fresh(fig: any): boolean
+	local missing = 0
+	for p in fig.parts do
+		if not templates[p:GetAttribute("GarbMesh")] then missing += 1 end
+	end
+	return missing > 12
+end
+
+-- one figure's work, start to end (its own thread); again if it changed meanwhile
+local function work(fig: any)
+	fig.busy = true
+	local ok, err = pcall(function()
+		repeat
+			fig.dirty = false
+			local want = fig.want
+			if C.failed then
+				for p in fig.parts do pcall(plain, p) end
+				fig.shown = want
+				return
+			end
+			if fig.shown == nil and fig.live and want ~= 2 and fresh(fig) and showFar(fig, 2) then
+				return -- (it's dressed; the rest after everyone else is too)
+			end
+			if want == 0 then
+				showFull(fig)
+			elseif not showFar(fig, want) and not C.failed then
+				fig.want = 0 -- (its far shape can't be made: the pieces)
+				fig.stuck = true
+				showFull(fig)
+			end
+		until not alive(fig) or (not fig.dirty and fig.want == fig.shown) or C.failed
+	end)
+	fig.busy = false
+	if not ok then
+		fig.tries = (fig.tries or 0) + 1
+		C.why = tostring(err)
+	end
+end
+C.work = work
+
+local owner: { [Instance]: any } = {}
+function C.adopt(p: Instance)
+	if not p:IsA("BasePart") or not p.Parent then
+		return
+	end
+	local model = p.Parent :: Instance
+	local fig = figs[model]
+	if not fig then
+		fig = { model = model, parts = {}, laid = {}, limbs = {}, conns = {}, fade = 0, want = 0, shown = nil, dirty = true, born = os.clock() }
+		figs[model] = fig
+	end
+	if fig.parts[p] then
+		return
+	end
+	fig.parts[p] = true
+	owner[p] = fig
+	fig.dirty = true
+	conn(fig, p:GetPropertyChangedSignal("Color"), function()
+		local m = fig.laid[p]
+		if m then m.Color = p.Color end
+		if fig.far then fig.dirty = true end
+	end)
+end
+local function forget(p: Instance)
+	local fig = owner[p]
+	owner[p] = nil
+	if fig then
+		fig.parts[p] = nil
+		fig.laid[p] = nil
+		fig.dirty = true
+	end
+end
+local function lose(fig: any)
+	for _, c in fig.conns do c:Disconnect() end
+	for p in fig.parts do owner[p] = nil end
+	dropFar(fig)
+	figs[fig.model] = nil
+end
+
+-- your own figure (and whoever is in a picture on the screen) is always full
+local function isMine(model: Instance): boolean
+	local me = Players and Players.LocalPlayer
+	local ch = me and me.Character
+	return ch ~= nil and (model == ch or model:IsDescendantOf(ch))
+end
+
+--[[ who is drawn how: the figures nearest `eye` (zoom: how much closer the lens brings them) in
+	full while there's room, then mid range, then far. Pure but for reading places: also the tests'. ]]
+function C.sort(list: { any }, near: number): ()
+	-- (who's in full counts as a little nearer: two people side by side don't trade places)
+	table.sort(list, function(a, b)
+		return a.dist * (if a.shown == 0 then 0.9 else 1) < b.dist * (if b.shown == 0 then 0.9 else 1)
+	end)
+	local full, mid = math.floor(near * C.FULL_SHARE + 0.5), math.floor(near * C.MID_SHARE + 0.5)
+	for _, f in list do
+		if f.always then
+			f.want = 0
+			continue
+		end
+		local now = f.shown or 2
+		local k = if now == 0 then C.SLACK else 1
+		local k2 = if now <= 1 then C.SLACK else 1
+		if f.stuck or (full > 0 and f.dist < near * k) then
+			f.want = 0
+			full -= 1
+		elseif mid > 0 and f.dist < near * C.MID * k2 then
+			f.want = 1
+			mid -= 1
+		else
+			f.want = 2
+		end
+	end
+end
+
+local list: { any } = {}
+function C.look(eye: Vector3?, zoom: number?)
+	table.clear(list)
+	for model, fig in figs do
+		if model.Parent == nil then
+			if not fig.busy then
+				-- (a moment's grace: a rig is moved through nil as it's set up)
+				fig.goneAt = fig.goneAt or os.clock()
+				if os.clock() - fig.goneAt > 2 then lose(fig) end
+			end
+			continue
+		end
+		fig.goneAt = nil
+		fig.live = model:IsDescendantOf(workspace)
+		fig.mine = isMine(model)
+		fig.always = not fig.live or fig.mine
+		fig.dist = 0
+		if eye and not fig.always then
+			local at = (model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Torso")) :: BasePart?
+			fig.dist = if at then (at.Position - eye).Magnitude / (zoom or 1) else math.huge
+		end
+		table.insert(list, fig)
+	end
+	C.sort(list, Garb.near)
+end
+
+-- start the work there's room for, the nearest first (your own before all)
+function C.assign()
+	local busy = 0
+	C.hurry = false
+	for _, fig in list do
+		if fig.busy then busy += 1 end
+		if fig.always and fig.shown ~= 0 and (fig.tries or 0) < 3 then C.hurry = true end
+	end
+	-- (yours, then whoever isn't dressed at all, then the rest)
+	for pass = 1, 3 do
+		for _, fig in list do
+			if busy >= C.AT_ONCE then
+				return
+			end
+			if pass == (if fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) then
+				busy += 1
+				task.spawn(work, fig)
+			end
+		end
+	end
+end
+
+-- one frame (also called by the tests)
+local lookAt = 0
+function C.step(now: number?)
+	local t = now or os.clock()
+	frameEnd = os.clock() + (if C.hurry then C.HURRY else C.BUDGET)
+	resume()
+	if t >= lookAt then
+		lookAt = t + 0.2
+		local camera = workspace.CurrentCamera
+		-- (a long lens brings far people close: 70 degrees is the game's own)
+		C.look(camera and camera.CFrame.Position, camera and math.tan(math.rad(35)) / math.tan(math.rad(camera.FieldOfView) / 2))
+	end
+	C.assign()
+end
+
+function C.start()
+	GarbFar.use(Garb.row, Garb.bend)
+	for _, p in CollectionService:GetTagged(Garb.TAG) do
+		C.adopt(p)
+	end
+	CollectionService:GetInstanceAddedSignal(Garb.TAG):Connect(function(p)
+		C.adopt(p)
+	end)
+	CollectionService:GetInstanceRemovedSignal(Garb.TAG):Connect(function(p)
+		task.defer(function()
+			if p.Parent == nil then forget(p) end
+		end)
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		C.step()
+		C.swayStep(math.min(dt, 1 / 20))
+	end)
+end
+
+function C.stats(): any
+	local n = { full = 0, mid = 0, far = 0, undressed = 0 }
+	for _, f in figs do
+		local k = if f.shown == 0 then "full" elseif f.shown == 1 then "mid" elseif f.shown == 2 then "far" else "undressed"
+		n[k] += 1
+	end
+	return { built = built, failed = lost, why = C.why, figures = n }
+end
+
+return C

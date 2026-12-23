@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE BLENDER KITS' MESHES, UNPACKED (BitLeveling). tools/blender/pack_kit.py packs every mesh of
 	the character kit (out/kit_mesh.json) and the world kit (out/world_mesh.json.gz) into Luau
@@ -73,7 +75,7 @@ do
 end
 KitCodec.ALPHABET_SIZE = 85
 
-function KitCodec.fromText(text: string): buffer
+function KitCodec.fromText(text: string, breathe: (() -> ())?): buffer
 	local groups = #text // 5
 	local out = buffer.create(groups * 4)
 	local byte = string.byte
@@ -83,6 +85,7 @@ function KitCodec.fromText(text: string): buffer
 		local a, b, c, d, e = byte(text, i, i + 4)
 		writeu32(out, o, (((V[a + 1] * 85 + V[b + 1]) * 85 + V[c + 1]) * 85 + V[d + 1]) * 85 + V[e + 1])
 		o += 4
+		if breathe and o % 2048 == 0 then breathe() end
 	end
 	return out
 end
@@ -179,7 +182,8 @@ local function fixedTables(): (Huff, Huff)
 	return fixedLit :: Huff, fixedDist :: Huff
 end
 
-function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
+-- (breathe: called now and then on the way, so a client's frame can be let go: Hunter/GarbClient)
+function KitCodec.inflate(src: buffer, n: number, outLen: number, breathe: (() -> ())?): buffer
 	local out = buffer.create(outLen)
 	local o = 0
 	local pos = 0
@@ -291,8 +295,11 @@ function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
 				table.move(lengths, hlit + 1, hlit + hdist, 1, dl)
 				lit, dist = huffman(ll, hlit), huffman(dl, hdist)
 			end
+			local turns = 0
 			while true do
 				local sym = decode(lit)
+				turns += 1
+				if breathe and turns % 512 == 0 then breathe() end
 				if sym < 256 then
 					writeu8(out, o, sym)
 					o += 1
@@ -471,9 +478,9 @@ function KitCodec.parse(buf: buffer): Mesh
 	return m
 end
 
-function KitCodec.unpack(text: string, packed: number, raw: number): Mesh
-	local bytes = KitCodec.fromText(text)
-	local plain = KitCodec.inflate(bytes, packed, raw)
+function KitCodec.unpack(text: string, packed: number, raw: number, breathe: (() -> ())?): Mesh
+	local bytes = KitCodec.fromText(text, breathe)
+	local plain = KitCodec.inflate(bytes, packed, raw, breathe)
 	return KitCodec.parse(plain)
 end
 

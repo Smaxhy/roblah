@@ -307,6 +307,8 @@ local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3
 	if (look.brows or "straight") ~= "none" then
 		local raised = if ex.raise and side == 1 then 0.035 else 0
 		local by = EYE_Y + 0.235 + (b.lift or 0) * 0.8 + (ex.brow and ex.brow[1] or 0) + raised
+		-- (however high they're raised, they stay under the hairline and the fringes)
+		by = EYE_Y + 0.235 + (if by > EYE_Y + 0.235 then math.min(0.02, (by - EYE_Y - 0.235) * 0.3) else by - EYE_Y - 0.235)
 		local brot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
 		local bslope = math.tan(math.rad(brot))
 		local bt = b.t * 0.62
@@ -457,7 +459,7 @@ local function drawPrinted(F: FaceCtx, id: string, glowC: Color3?, browless: boo
 		bit(F, if glowC then "glow" else "pupil", side * u0, y0, w, h, glowC or ink, LAYER.pupil, 0, nil, nil, glowC ~= nil)
 		if P.brow and not browless then
 			-- (a slab over the eye, its inner end down)
-			bit(F, "brow", side * (u0 + 0.02), y0 + h * 0.5 + 0.05, 0.19, 0.042, ink, LAYER.brow, -side * P.brow, nil, "bar")
+			bit(F, "brow", side * (u0 + 0.02), y0 + h * 0.5 + 0.04, 0.19, 0.042, ink, LAYER.brow, -side * P.brow, nil, "bar")
 		end
 		if P.lash then
 			for k = 0, 2 do
@@ -524,9 +526,9 @@ R6Rig.HAIR = {
 	["hair_undercut"] = { size = Vector3.new(1.3256, 1.2991, 1.4990), centre = Vector3.new(0.0000, 0.3742, -0.0761) },
 	["hair_pompadour"] = { size = Vector3.new(1.6036, 1.4593, 1.6568), centre = Vector3.new(-0.0001, 0.4543, -0.0271) },
 	["hair_curtain"] = { size = Vector3.new(1.8400, 1.3820, 1.7046), centre = Vector3.new(0.0131, 0.2656, 0.0283) },
-	["hair_long_straight"] = { size = Vector3.new(1.8894, 2.5679, 1.7772), centre = Vector3.new(-0.0001, -0.5006, 0.0671) },
+	["hair_long_straight"] = { size = Vector3.new(1.8894, 2.5691, 1.7775), centre = Vector3.new(-0.0001, -0.4999, 0.0670) },
 	["hair_long_wavy"] = { size = Vector3.new(2.0873, 2.6456, 1.8855), centre = Vector3.new(0.0117, -0.3837, 0.1245) },
-	["hair_bob"] = { size = Vector3.new(1.8658, 1.4137, 1.7580), centre = Vector3.new(0.0024, 0.2065, 0.0573) },
+	["hair_bob"] = { size = Vector3.new(1.8658, 1.4137, 1.7581), centre = Vector3.new(0.0024, 0.2065, 0.0573) },
 	["hair_pixie"] = { size = Vector3.new(1.7829, 1.2965, 1.6702), centre = Vector3.new(0.0080, 0.2669, 0.0139) },
 	["hair_spiky"] = { size = Vector3.new(1.8975, 1.9212, 1.8590), centre = Vector3.new(0.0000, 0.5345, 0.0846) },
 	["hair_messy"] = { size = Vector3.new(2.0521, 1.3797, 1.9946), centre = Vector3.new(-0.0365, 0.2862, -0.0778) },
@@ -538,12 +540,12 @@ R6Rig.HAIR = {
 	["hair_ponytail_low"] = { size = Vector3.new(1.5736, 2.5999, 1.9408), centre = Vector3.new(-0.0000, -0.4364, 0.1819) },
 	["hair_twin_buns"] = { size = Vector3.new(1.9553, 1.7577, 1.5609), centre = Vector3.new(-0.0024, 0.2788, -0.0050) },
 	["hair_braid"] = { size = Vector3.new(1.6384, 3.5206, 2.0439), centre = Vector3.new(0.0000, -0.7819, 0.2203) },
-	["hair_hime"] = { size = Vector3.new(1.8450, 2.5231, 1.7697), centre = Vector3.new(0.0000, -0.4789, 0.0427) },
+	["hair_hime"] = { size = Vector3.new(1.8450, 2.5254, 1.7631), centre = Vector3.new(0.0000, -0.4778, 0.0460) },
 	["hair_afro"] = { size = Vector3.new(1.9794, 1.5889, 1.7647), centre = Vector3.new(-0.0071, 0.3023, 0.1630) },
 	["hair_locs"] = { size = Vector3.new(1.6009, 1.7902, 1.4836), centre = Vector3.new(0.0005, -0.0949, 0.0670) },
 	["hair_topknot"] = { size = Vector3.new(1.3435, 1.6464, 1.3440), centre = Vector3.new(-0.0000, 0.5478, 0.0096) },
 	["hair_slick"] = { size = Vector3.new(1.6045, 1.4254, 1.4591), centre = Vector3.new(0.0000, 0.2327, 0.0630) },
-	["hair_twintails"] = { size = Vector3.new(2.8334, 2.1502, 1.5776), centre = Vector3.new(0.0169, -0.2458, -0.0329) },
+	["hair_twintails"] = { size = Vector3.new(2.8334, 2.1502, 1.5777), centre = Vector3.new(0.0169, -0.2458, -0.0329) },
 	["hair_side_swept"] = { size = Vector3.new(1.9362, 1.2093, 1.8284), centre = Vector3.new(-0.0030, 0.3540, 0.0652) },
 	["hair_shaggy"] = { size = Vector3.new(2.1518, 1.7245, 1.9642), centre = Vector3.new(-0.0128, 0.0950, 0.0369) },
 }
@@ -1384,20 +1386,7 @@ R6Rig.headScale = headScale
 -- the haircut a look shows: its block style and its sculpted cut (what's worn on the head decides:
 -- a helm or a hood has the close crop under it, a hat with a brim the cut made to show under one)
 local function cutOf(look: any, hairDef: any, hw: any): (string, string)
-	local style, kit = hairDef.fallback or "messy", hairDef.kit
-	if not kit then
-		local alias = { crop = "undercut", sidecut = "sideswept", bun = "topknot", curls = "messy" }
-		style = alias[style] or style
-		for _, entry in Looks.HAIR do
-			if entry.kit and entry.fallback == style then
-				kit = entry.kit
-				break
-			end
-		end
-	end
-	if not kit then
-		style, kit = "messy", "hair_messy"
-	end
+	local style, kit = hairDef.fallback or "messy", hairDef.kit or hairDef.cut or "hair_messy"
 	if hw and hw.hidesHair then
 		return "buzz", "hair_buzz"
 	end

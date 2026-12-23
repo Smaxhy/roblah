@@ -12,6 +12,10 @@
 	  4. the eyes are seen under every cut, bare-headed or under a hat: at least one of them clear
 	     (a lock's point may cross its top), and the other never wholly covered
 	  5. a halo floats clear above every cut
+  6. the brows are seen under every cut, whichever brows and whatever mood: at least one of the two
+  7. what's worn on the face (glasses, masks, visors, veils, patches) lies on it, not in it and not
+     out in the air, on every face; no fringe comes through its front
+  8. every head and face accessory, and every band worn as an extra: seen on every cut, touching it
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -35,6 +39,7 @@ local R6Rig = Loader.require(shared.Hunter.R6Rig)
 local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
 local Garb = Loader.require(shared.Hunter.Garb)
 local GarbSets = Loader.require(shared.Hunter.GarbSets)
+local Accessories = Loader.require(shared.Hunter.Accessories)
 
 local fails = 0
 local function check(ok: boolean, what: string, detail: string?)
@@ -309,6 +314,216 @@ end
 check(#buried == 0, string.format("every band and crown is seen on every cut (%d bands, %d cuts)", #bands, #cuts), list(buried))
 check(#sunk == 0, "a halo floats clear of every cut", list(sunk))
 check(#blind == 0, "the eyes are seen under every cut", list(blind))
+
+-- 6. the brows: rays from straight ahead at each brow the face can have
+local cutTris = {}
+for _, h in cuts do
+	local rig = R6Rig.build({ hair = h.id }, { weapon = false })
+	local _, pts, tris = hairOf(rig)
+	local out = {}
+	for i = 1, #(tris :: any), 3 do
+		local a, b, c = (pts :: any)[(tris :: any)[i] + 1], (pts :: any)[(tris :: any)[i + 1] + 1], (pts :: any)[(tris :: any)[i + 2] + 1]
+		table.insert(out, { a, b, c })
+	end
+	cutTris[h.id] = { tris = out, map = reach(out), kit = h.kit }
+end
+local function frontOf(tris: { any }, x: number, y: number): number
+	-- (the nearest thing to someone looking straight at it: its z, or 9)
+	local best = 9
+	for _, t in tris do
+		local a, b, c = t[1], t[2], t[3]
+		if a.Z < 0.2 and math.min(a.Y, b.Y, c.Y) <= y and math.max(a.Y, b.Y, c.Y) >= y and math.min(a.X, b.X, c.X) <= x and math.max(a.X, b.X, c.X) >= x then
+			local d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y)
+			if math.abs(d) > 1e-9 then
+				local l1 = ((b.Y - c.Y) * (x - c.X) + (c.X - b.X) * (y - c.Y)) / d
+				local l2 = ((c.Y - a.Y) * (x - c.X) + (a.X - c.X) * (y - c.Y)) / d
+				if l1 >= 0 and l2 >= 0 and l1 + l2 <= 1 then
+					best = math.min(best, l1 * a.Z + l2 * b.Z + (1 - l1 - l2) * c.Z)
+				end
+			end
+		end
+	end
+	return best
+end
+do
+	local brows: { [string]: any } = {}
+	for _, f in Looks.FACE do
+		for _, b in Looks.BROWS do
+			local rig = R6Rig.build({ face = f.id, brows = b.id }, { weapon = false })
+			local head = rig:FindFirstChild("Head")
+			for _, p in rig:GetChildren() do
+				if p.Name == "FaceBit" and p:GetAttribute("FaceKind") == "brow" then
+					local rel = head.CFrame:ToObjectSpace(p.CFrame)
+					local c = rel.Position
+					local key = string.format("%.2f,%.2f,%.2f", c.X, c.Y, p.Size.X)
+					if not brows[key] then
+						local at = {}
+						for u = -0.4, 0.4, 0.2 do table.insert(at, rel * V3.new(u * p.Size.X, 0, -0.02)) end
+						brows[key] = { at = at, side = if c.X < 0 then 1 else 2, who = f.id .. "/" .. tostring(b.id) }
+					end
+				end
+			end
+		end
+	end
+	local hidden, n = {}, 0
+	for _ in brows do n += 1 end
+	for _, h in cuts do
+		local worst = { 1, 1 }
+		local whose = ""
+		for _, b in brows do
+			local seen = 0
+			for _, q in b.at do
+				if frontOf(cutTris[h.id].tris, q.X, q.Y) > q.Z then seen += 1 end
+			end
+			local k = seen / #b.at
+			if k < worst[b.side] then
+				worst[b.side] = k
+				whose = b.who
+			end
+		end
+		if math.max(worst[1], worst[2]) < 0.6 then
+			table.insert(hidden, string.format("%s: %d%% and %d%% (%s)", h.kit, worst[1] * 100, worst[2] * 100, whose))
+		end
+	end
+	check(#hidden == 0, string.format("a brow is seen under every cut (%d brows)", n), list(hidden))
+end
+
+-- 7 and 8: what else is worn on the head
+do
+	local function garbSet(rig: any): { [string]: boolean }
+		local s = {}
+		for _, p in rig:GetDescendants() do
+			local g = p:GetAttribute("GarbMesh")
+			if type(g) == "string" then s[string.match(g, "^([^%.]+)") :: string] = true end
+		end
+		return s
+	end
+	local bare = garbSet(R6Rig.build({ hair = cuts[1].id }, { weapon = false }))
+	local items = {}
+	local function item(label: string, look: any, kind: string)
+		look.hair = cuts[1].id
+		local rig = R6Rig.build(look, { weapon = false })
+		local new = {}
+		for g in garbSet(rig) do
+			local d = Garb.info(g)
+			if not bare[g] and d and d.limb == "head" then new[g] = true end
+		end
+		if next(new) then table.insert(items, { label = label, tris = trisOf(rig, new), kind = kind }) end
+	end
+	local FACEWEAR = { glasses = true, round_glasses = true, shades = true, monocle = true, visor = true, eyepatch = true, mask = true, medical = true, half_mask = true, demon_mask = true, face_veil = true, respirator = true, bandage = true, nose_band = true }
+	for _, x in Looks.EXTRAS do
+		if FACEWEAR[x.id] then item(x.id, { extra = x.id }, "face") elseif x.id ~= "cap" and x.id ~= "beanie" and x.id ~= "none" then item(x.id, { extra = x.id }, "head") end
+	end
+	for _, h in Looks.HEADWEAR do
+		if h.id ~= "none" and not h.hidesHair and not GarbSets.BAND[h.id] and GarbSets.hatCut(h.id, nil, "hair_messy") == nil and not h.raid then
+			item(h.id, { headwear = h.id }, "head")
+		end
+	end
+	for _, a in Accessories.list do
+		local slot = a.slot or a.spot
+		if a.spot == "head" or a.spot == "face" or a.spot == "ear" or a.spot == "ears" then
+			item(a.id, { accessories = { a.id } }, if a.spot == "face" then "face" else "head")
+		end
+	end
+	local headMap = reach(headTris)
+	local off, inside, covered, buriedToo, adrift = {}, {}, {}, {}, {}
+	local nf, nh = 0, 0
+	for _, it in items do
+		if it.kind == "face" then
+			nf += 1
+			-- (its back against the head's front, column by column, where it covers the face)
+			local n, far, deep, seenBy = 0, 0, 0, {}
+			local at = {}
+			for x = -0.45, 0.45, 0.05 do
+				for y = -0.5, 0.5, 0.05 do
+					local z = frontOf(it.tris, x, y)
+					local zh = frontOf(headTris, x, y)
+					if z < 9 and zh < 9 then
+						n += 1
+						local gap = zh - z -- (its front this far out from the skin)
+						if gap > 0.22 then far += 1 end
+						if gap < 0.004 then deep += 1 end
+						table.insert(at, { x, y, z })
+					end
+				end
+			end
+			if n == 0 then
+				table.insert(off, it.label .. ": not on the face")
+				continue
+			end
+			if far / n > 0.12 then table.insert(off, string.format("%s: %d%% of it stands off", it.label, far / n * 100)) end
+			if deep / n > 0.25 then table.insert(inside, string.format("%s: %d%% of it is in the head", it.label, deep / n * 100)) end
+			for _, h in cuts do
+				local hid = 0
+				for _, q in at do
+					if frontOf(cutTris[h.id].tris, q[1], q[2]) < q[3] then hid += 1 end
+				end
+				if hid / n > 0.5 then table.insert(covered, string.format("%s under %s: %d%% hidden", it.label, h.kit, hid / n * 100)) end
+			end
+		else
+			nh += 1
+			for _, h in cuts do
+				local seen, all, near = 0, 0, 9
+				for _, t in it.tris do
+					for _, q in t do
+						local d = q - C
+						local x, y = cell(d)
+						local e = cutTris[h.id].map[x * 100 + y]
+						local hd = headMap[x * 100 + y]
+						local r = math.max(if e then e[2] else 0, if hd then hd[2] else 0)
+						all += 1
+						if d.Magnitude > r - 0.01 then seen += 1 end
+						near = math.min(near, d.Magnitude - r)
+					end
+				end
+				if seen / all < 0.25 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
+				if near > 0.12 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
+			end
+		end
+	end
+	check(#off == 0 and #inside == 0, string.format("what's worn on the face lies on it (%d pieces)", nf), list(off) .. " / " .. list(inside))
+	check(#covered == 0, "and shows under every fringe", list(covered))
+	check(#buriedToo == 0, string.format("everything else worn on the head is seen on every cut (%d pieces)", nh), list(buriedToo))
+	check(#adrift == 0, "and rests on it", list(adrift))
+end
+-- 9. lives saved before the sculpted cuts: every hair ever sold here still shows hair, the cut nearest
+-- it, in the colour it had
+do
+	local ids = serde.decode("json", fs.readFile("tools/hair/roblox_hairs.json")).hairs
+	local bald, wrong, n = {}, {}, 0
+	local plain = {}
+	for _, h in ids do
+		for _, save in { h.id, tostring(h.id) } do
+			n += 1
+			local rig = R6Rig.build({ hair = save, hairDye = "natural" }, { weapon = false })
+			local role = hairOf(rig)
+			local def = Looks.find("HAIR", h.id)
+			if not role or not def or not def.cut then
+				table.insert(bald, h.name)
+			elseif role ~= def.cut then
+				table.insert(wrong, h.name .. " shows " .. role)
+			else
+				plain[role] = true
+			end
+			local dyed = R6Rig.build({ hair = save, hairDye = "pink" }, { weapon = false })
+			local pink = Looks.color("HAIR_DYES", "pink")
+			for who, r in { [dyed] = pink, [rig] = def and def.natural or false } do
+				local shell = who:FindFirstChild("HairShell")
+				if shell and r and math.abs(shell.Color.R * 255 - r[1]) + math.abs(shell.Color.G * 255 - r[2]) + math.abs(shell.Color.B * 255 - r[3]) > 3 then
+					table.insert(wrong, h.name .. " is the wrong colour")
+				end
+			end
+		end
+	end
+	for _, odd in { "k_nothing", 12, false, {} } do
+		if not hairOf(R6Rig.build({ hair = odd }, { weapon = false })) then table.insert(bald, "an unknown id (" .. tostring(odd) .. ")") end
+	end
+	if hairOf(R6Rig.build({ hair = 0 }, { weapon = false })) then table.insert(wrong, "someone who shaved their head has hair") end
+	local kinds = 0
+	for _ in plain do kinds += 1 end
+	check(#bald == 0 and #wrong == 0 and kinds >= 14, string.format("%d saves with the old catalog hair: none bald, each its nearest cut (%d of them), dyed and undyed in the right colour", n, kinds), list(bald) .. " / " .. list(wrong))
+end
+
 MeshLibrary.setKit(nil)
 print(if fails == 0 then "\nHair and hats: all good." else string.format("\n%d check(s) failed.", fails))
 process.exit(if fails == 0 then 0 else 1)

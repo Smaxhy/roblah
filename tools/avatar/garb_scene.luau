@@ -3,6 +3,7 @@
 	shows, for tools/blender/garb/shot.py to draw with the modelled garments' own meshes.
 		lune run tools/avatar/garb_scene.luau -- <looks.json> <scene.json>
 	looks.json: { { label, look, opts? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
+		pose = { ra, la, rl, ll, head = { degrees forward, degrees out } }: the limbs turned at their joints
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -55,11 +56,52 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 			hide[p:FindFirstChild("Fit").Part0.Name] = true
 		end
 	end
+	-- a pose: everything that rides a limb turns with it at the joint
+	local LIMB = { ["Right Arm"] = { "ra", 1, -0.5, 0.5 }, ["Left Arm"] = { "la", -1, 0.5, 0.5 }, ["Right Leg"] = { "rl", 1, 0, 1 }, ["Left Leg"] = { "ll", -1, 0, 1 }, Head = { "head", 1, 0, -0.5 } }
+	local turn = {}
+	for name, l in LIMB do
+		local a, part = (e.pose or {})[l[1]], rig:FindFirstChild(name)
+		if a and part then
+			local at = roblox.CFrame.new((part.CFrame * roblox.CFrame.new(l[3], l[4], 0)).Position)
+			turn[name] = at * roblox.CFrame.Angles(math.rad(a[1]), 0, math.rad((a[2] or 0) * l[2])) * at:Inverse()
+		end
+	end
+	local function turnOf(p)
+		for _ = 1, 12 do
+			if p == nil then return nil end
+			if LIMB[p.Name] and p.Parent == rig then return turn[p.Name] end
+			local w = p:FindFirstChildWhichIsA("WeldConstraint") or p:FindFirstChildWhichIsA("Weld")
+			p = if w then (if w.Part0 ~= p then w.Part0 else nil) else nil
+		end
+		return nil
+	end
 	local parts = {}
+	-- far = 1 or 2: as it's drawn from across the street (Hunter/GarbFar), a joined mesh a limb
+	local far = nil
+	if e.far then
+		local GarbFar, Garb = Loader.require(shared.Hunter.GarbFar), Loader.require(shared.Hunter.Garb)
+		GarbFar.use(Garb.row, Garb.bend)
+		far = GarbFar
+		local look = GarbFar.read(rig)
+		for limb, g in GarbFar.join(look, e.far) do
+			for lane, m in g do
+				local pos, col = {}, {}
+				local at = look.limbs[limb].CFrame
+				at = if turn[limb] then turn[limb] * at else at
+				for i, v in m.pos do
+					local w = at * v
+					pos[i] = { r5(w.X), r5(w.Y), r5(w.Z) }
+				end
+				table.insert(parts, { n = "Far" .. limb, cf = { 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, s = { 1, 1, 1 }, c = { 1, 1, 1 }, m = if lane == 2 then "Neon" else "SmoothPlastic", mesh = { pos, m.col, m.tri } })
+			end
+		end
+	end
 	for _, p in rig:GetDescendants() do
+		if far and p:IsA("BasePart") and (p:GetAttribute("GarbMesh") or far.small(p) or (p.Parent == rig and p.Name ~= "Head")) then continue end
 		if not p:IsA("BasePart") or p.Name == "HumanoidRootPart" or (hide[p.Name] and p.Parent == rig) then continue end
 		local cf = {}
-		for i, x in { p.CFrame:GetComponents() } do cf[i] = r5(x) end
+		local tn = turnOf(p)
+		for i, x in { (if tn then tn * p.CFrame else p.CFrame):GetComponents() } do cf[i] = r5(x) end
 		local rec: any = { n = p.Name, cf = cf, s = { r5(p.Size.X), r5(p.Size.Y), r5(p.Size.Z) }, c = { r5(p.Color.R), r5(p.Color.G), r5(p.Color.B) }, m = p.Material.Name, t = p.Transparency, r = p.Reflectance }
 		local g, role = p:GetAttribute("GarbMesh"), p:GetAttribute("KitRole")
 		if type(g) == "string" then

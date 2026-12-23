@@ -233,12 +233,12 @@
 {
 "kit": "kit",
 "name": "hair_wolf",
-"tris_source": 3384,
-"tris": 3384,
-"verts": 4610,
-"raw": 60874,
-"packed": 39804,
-"text": 49755
+"tris_source": 3372,
+"tris": 3372,
+"verts": 4582,
+"raw": 60530,
+"packed": 39473,
+"text": 49345
 },
 {
 "kit": "kit",
@@ -275,10 +275,10 @@
 "name": "hair_long_straight",
 "tris_source": 2640,
 "tris": 2640,
-"verts": 3298,
-"raw": 44210,
-"packed": 28699,
-"text": 35875
+"verts": 3301,
+"raw": 44243,
+"packed": 28762,
+"text": 35955
 },
 {
 "kit": "kit",
@@ -297,8 +297,8 @@
 "tris": 3364,
 "verts": 4277,
 "raw": 57151,
-"packed": 36784,
-"text": 45980
+"packed": 36709,
+"text": 45890
 },
 {
 "kit": "kit",
@@ -323,12 +323,12 @@
 {
 "kit": "kit",
 "name": "hair_messy",
-"tris_source": 3256,
-"tris": 3256,
-"verts": 4430,
-"raw": 58510,
-"packed": 38096,
-"text": 47620
+"tris_source": 3234,
+"tris": 3234,
+"verts": 4405,
+"raw": 58169,
+"packed": 37939,
+"text": 47425
 },
 {
 "kit": "kit",
@@ -395,10 +395,10 @@
 "name": "hair_hime",
 "tris_source": 2820,
 "tris": 2820,
-"verts": 3367,
-"raw": 45509,
-"packed": 26025,
-"text": 32535
+"verts": 3388,
+"raw": 45740,
+"packed": 26203,
+"text": 32755
 },
 {
 "kit": "kit",
@@ -445,10 +445,10 @@
 "name": "hair_twintails",
 "tris_source": 4416,
 "tris": 3599,
-"verts": 2016,
-"raw": 26937,
-"packed": 18504,
-"text": 23130
+"verts": 2009,
+"raw": 26881,
+"packed": 18406,
+"text": 23010
 },
 {
 "kit": "kit",
@@ -463,12 +463,12 @@
 {
 "kit": "kit",
 "name": "hair_shaggy",
-"tris_source": 3634,
-"tris": 3600,
-"verts": 1911,
-"raw": 26100,
-"packed": 16108,
-"text": 20135
+"tris_source": 3594,
+"tris": 3594,
+"verts": 4762,
+"raw": 63176,
+"packed": 41258,
+"text": 51575
 },
 {
 "kit": "kit",
