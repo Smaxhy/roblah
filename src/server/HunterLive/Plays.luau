@@ -1222,7 +1222,7 @@ function Plays.install(H: any): any
 			end)
 		end
 		local spot = at
-		local function smash(early: boolean)
+		local function smash()
 			if over then
 				return
 			end
@@ -1232,8 +1232,11 @@ function Plays.install(H: any): any
 				c.all(H.monstersIn(at, ab.reach * 0.8), 1, at)
 			else
 				local seen = {}
+				-- (a wall that stands: whoever got to this side of it is caught too)
+				local from = if form == "march" then spot else spot - look * math.max(0, ab.range - 1)
+				local far = if form == "march" then ab.reach * 0.6 else ab.reach + math.max(0, ab.range - 1)
 				for i = -1, 1 do
-					for _, m in H.along(spot, turn(look, i * 0.3), if form == "march" then ab.reach * 0.6 else ab.reach, ab.width * 0.4) do
+					for _, m in H.along(from, turn(look, i * 0.3), far, ab.width * 0.4) do
 						if not seen[m] then
 							seen[m] = true
 							c.hit(m, if form == "march" then 0.6 else 1, spot)
@@ -1241,7 +1244,6 @@ function Plays.install(H: any): any
 					end
 				end
 			end
-			local _ = early
 			c.say("smash", { at = spot, dir = look, radius = ab.reach })
 		end
 		if form == "march" then
@@ -1269,16 +1271,16 @@ function Plays.install(H: any): any
 				return walked < ab.reach
 			end, function(ok: boolean)
 				if ok then
-					smash(false)
+					smash()
 				end
 			end)
 		else
 			c.after(ab.duration, function()
-				smash(false)
+				smash()
 			end)
 		end
 		c.again(ab.duration, "BREAK IT", function()
-			smash(true)
+			smash()
 		end)
 	end
 
@@ -2634,6 +2636,12 @@ function Plays.install(H: any): any
 	end
 	function P.clear(player: any)
 		waiting[player], blows[player], guards[player], steers[player] = nil, nil, nil, nil
+		-- (what they left standing goes with them, on the next step)
+		for _, e in live do
+			if e.owner == player then
+				e.untilT = 0
+			end
+		end
 	end
 	function P.waiting(player: any, slot: string): any
 		return waiting[player] and waiting[player][slot]
