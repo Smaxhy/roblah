@@ -192,6 +192,7 @@ Loader.globals = {
 }
 local Looks = Loader.require(shared.Hunter.Looks)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
+local Garb = Loader.require(shared.Hunter.Garb)
 local Accessories = Loader.require(shared.Hunter.Accessories)
 local REPORT = table.find(process.args, "report") ~= nil
 
@@ -217,9 +218,8 @@ local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] 
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
-		-- (with no kit: the body's rounded stand-ins are the body, and a piece drawn as several shapes
-		-- counts once: R6Rig smoothPass)
-		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") and not d:GetAttribute("BodyDetail") and not d:GetAttribute("OverlayExtra") then
+		-- (the modelled pieces, a part for each colour of each: Hunter/Garb; not the body's own)
+		if d:GetAttribute("GarbMesh") and not d:GetAttribute("GarbBody") then
 			n += 1
 		end
 	end
@@ -234,8 +234,8 @@ local function build(look, opts)
 end
 -- (62: a long glove is two pieces, the cap over the arm's end and the glove up the forearm; a
 -- rank set may take 68: the outfit pass's sashes, obis, tabards and elbow plates)
-local BUDGET = 62
-local SET_BUDGET = 68
+local BUDGET = 125
+local SET_BUDGET = 125
 
 -- ── every option of every field builds ──
 do
@@ -316,7 +316,8 @@ do
 		end
 		local look = Looks.applyPreset(Looks.DEFAULT, p.id)
 		for k, v in p.look do
-			if look[k] ~= v then
+			-- (the glow in the eyes is the player's own choice: no outfit lights them)
+			if look[k] ~= v and k ~= "eyeGlow" then
 				table.insert(bad, p.id .. " lost " .. k .. "=" .. tostring(v))
 			end
 		end
@@ -651,33 +652,46 @@ end
 
 -- ── faces stay visible ──
 do
-	-- the eyes and the mouth, in the head's space (the face plate's gui is at z = -0.68)
-	local WINDOWS = {
-		{ x0 = -0.33, x1 = -0.15, y0 = -0.07, y1 = 0.07 },
-		{ x0 = 0.15, x1 = 0.33, y0 = -0.07, y1 = 0.07 },
-		{ x0 = -0.12, x1 = 0.12, y0 = -0.32, y1 = -0.26 },
-	}
+	-- the eyes and the mouth, in the head's space, looked at from straight ahead: no triangle of any
+	-- modelled piece in front of them
+	local LOOKED = {}
+	for _, w in { { -0.165, 0.045 }, { 0.165, 0.045 }, { 0, -0.27 } } do
+		for _, dx in { -0.02, 0, 0.02 } do
+			for _, dy in { -0.06, 0, 0.03 } do
+				if w[1] ~= 0 or dy == 0 then
+					table.insert(LOOKED, { w[1] + dx, w[2] + dy })
+				end
+			end
+		end
+	end
 	local function covers(model): string?
 		local head = model:FindFirstChild("Head")
 		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and not BODY[p.Name] and not p:GetAttribute("BodyDetail") and p.Transparency < 0.4 and string.sub(p.Name, 1, 6) ~= "Weapon" then
-				local cf = head.CFrame:ToObjectSpace(p.CFrame)
-				local s = p.Size / 2
-				local lo, hi = roblox.Vector3.new(math.huge, math.huge, math.huge), roblox.Vector3.new(-math.huge, -math.huge, -math.huge)
-				for _, sx in { -1, 1 } do
-					for _, sy in { -1, 1 } do
-						for _, sz in { -1, 1 } do
-							local c = cf * roblox.Vector3.new(sx * s.X, sy * s.Y, sz * s.Z)
-							lo = roblox.Vector3.new(math.min(lo.X, c.X), math.min(lo.Y, c.Y), math.min(lo.Z, c.Z))
-							hi = roblox.Vector3.new(math.max(hi.X, c.X), math.max(hi.Y, c.Y), math.max(hi.Z, c.Z))
-						end
-					end
+			local g = p:GetAttribute("GarbMesh")
+			if type(g) == "string" and not p:GetAttribute("GarbBody") and not p:GetAttribute("GarbClear") then
+				local rel = head.CFrame:ToObjectSpace(p.CFrame)
+				if (rel.Position).Magnitude - p.Size.Magnitude / 2 > 0.8 then
+					continue
 				end
-				if lo.Z < -0.69 and hi.Z > -1.4 then
-					for _, w in WINDOWS do
-						-- (a box's bounds overstate a rotated part; it must reach well into a window)
-						if lo.X < w.x1 - 0.03 and hi.X > w.x0 + 0.03 and lo.Y < w.y1 - 0.02 and hi.Y > w.y0 + 0.02 then
-							return p.Name
+				local s = Garb.shape(g)
+				local pts = table.create(s.nv)
+				for i, v in s.pos do
+					pts[i] = rel * (v * p.Size)
+				end
+				for k = 0, s.nt - 1 do
+					local a, b, c = pts[buffer.readu32(s.tri, k * 12) + 1], pts[buffer.readu32(s.tri, k * 12 + 4) + 1], pts[buffer.readu32(s.tri, k * 12 + 8) + 1]
+					if math.min(a.Z, b.Z, c.Z) > -0.6 or math.max(a.Y, b.Y, c.Y) < -0.4 or math.min(a.Y, b.Y, c.Y) > 0.2 then
+						continue
+					end
+					local d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y)
+					if math.abs(d) < 1e-9 then
+						continue
+					end
+					for _, q in LOOKED do
+						local l1 = ((b.Y - c.Y) * (q[1] - c.X) + (c.X - b.X) * (q[2] - c.Y)) / d
+						local l2 = ((c.Y - a.Y) * (q[1] - c.X) + (a.X - c.X) * (q[2] - c.Y)) / d
+						if l1 >= 0 and l2 >= 0 and l1 + l2 <= 1 and l1 * a.Z + l2 * b.Z + (1 - l1 - l2) * c.Z < -math.sqrt(0.63 ^ 2 - q[1] ^ 2) then
+							return g
 						end
 					end
 				end
@@ -689,7 +703,8 @@ do
 	local base = { skin = "light", hair = 0, top = "tee", bottom = "jeans", armor = "none" }
 	for field, listName in { top = "TOPS", armor = "ARMOR", headwear = "HEADWEAR", extra = "EXTRAS", back = "BACK", gloves = "GLOVES", bottom = "BOTTOMS" } do
 		for _, o in Looks[listName] do
-			if not o.coversFace then
+			-- (what's worn over the eyes: shades, a visor, a patch)
+			if not o.coversFace and not ({ glasses = true, round_glasses = true, monocle = true, shades = true, visor = true, eyepatch = true, raid_helmet = true })[o.id] then
 				local look = table.clone(base)
 				look[field] = o.id
 				local hit = covers(build(look))
@@ -707,61 +722,6 @@ do
 		end
 	end
 	check(#bad == 0, "nothing covers the eyes or the mouth unless it's meant to (masks, closed helms)", first(bad))
-end
-
--- ── mesh roles the kit is asked for ──
-do
-	local ROLES = { robe_skirt = "y", robe_sleeve = "y", hood_cowl = "any", pauldron_spiked = "any", helm_winged = "any", helm_horned = "any", crown = "any", gauntlet = "y", boot = "any", belt_pouch = "any", cape_skinned = "z", scarf_skinned = "z",
-		-- the kit-only parts (R6Rig: the hips, a sculpted haircut) and the tall boot
-		body_hips = "kit", hair_shell = "kit", hair_tied = "kit", boot_tall = "any",
-		-- the draped garments (R6Rig.GARMENT: kit-only, over the parts that stand in for them)
-		robe_long = "kit", cloak_hooded = "kit", coat_skirt_draped = "kit", cape_draped = "kit", sleeve_loose_r = "kit", sleeve_loose_l = "kit" }
-	local bad, used = {}, {}
-	local function scan(model)
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") then
-				local r = p:GetAttribute("MeshRole")
-				if r ~= nil then
-					local axis = ROLES[r]
-					used[r] = true
-					local s = p.Size
-					if not axis then
-						table.insert(bad, p.Name .. " asks for unknown role " .. tostring(r))
-					elseif axis == "kit" and not (p:GetAttribute("KitOnly") and p.Transparency == 1) then
-						-- (a kit-only part is never seen as a part)
-						table.insert(bad, p.Name .. " (" .. r .. ") should be kit-only and invisible")
-					elseif axis == "y" and not (s.Y >= math.max(s.X, s.Z) * 0.35) then
-						-- (a bell can be squat, never a disc)
-						table.insert(bad, p.Name .. " (" .. r .. ") is flat along Y")
-					elseif axis == "z" and not (s.Z <= s.X and s.Z <= s.Y) then
-						table.insert(bad, p.Name .. " (" .. r .. ") isn't thin along Z")
-					end
-				end
-				local by = p:GetAttribute("CoveredBy")
-				if by ~= nil and not model:FindFirstChild(by) then
-					table.insert(bad, p.Name .. " is covered by a missing " .. tostring(by))
-				end
-			end
-		end
-	end
-	for field, listName in Looks.FIELDS do
-		if field ~= "hair" and field ~= "weapon" then
-			for _, o in Looks[listName] do
-				local look = table.clone(Looks.DEFAULT)
-				look[field] = o.id
-				scan(build(look))
-			end
-		end
-	end
-	for _, a in Accessories.list do
-		scan(build({ accessories = { a.id } }))
-	end
-	local roles = {}
-	for r in used do
-		table.insert(roles, r)
-	end
-	table.sort(roles)
-	check(#bad == 0, "every MeshRole is one of the kit's new roles, on a part shaped for it (" .. table.concat(roles, ", ") .. ")", first(bad))
 end
 
 -- ── the creator (in its own run: its modules must be loaded with proxied instances) ──

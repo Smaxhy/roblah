@@ -80,8 +80,8 @@ MeshLibrary.ROLES = {
 	-- the second set, asked for by a part's MeshRole attribute (weapons and outfits set it)
 	"shield_round", "shield_kite", "shield_tower", "shield_buckler", "blade_curved", "blade_wide", "axe_double",
 	"spear_leaf", "trident_head", "mace_flanged", "orb_cage", "staff_crescent", "fan_blade",
-	"robe_skirt", "robe_sleeve", "hood_cowl", "pauldron_spiked", "helm_winged", "helm_horned", "crown",
-	"gauntlet", "boot", "belt_pouch",
+	"robe_skirt", "robe_sleeve", "hood_cowl", "pauldron_spiked", "crown",
+	"gauntlet",
 	-- cloth with bones: it swings (client/ClothPhysics, SmartBone-compatible)
 	"cape_skinned", "scarf_skinned",
 	-- the third set: monster families (Hunter/Monsters asks for them with MeshRole)
@@ -96,8 +96,8 @@ MeshLibrary.ROLES = {
 	"ear_gremlin_r", "ear_gremlin_l", "teeth_gremlin", "braid_dwarf", "ring_x",
 	-- the fourth set: R6 characters (Hunter/R6Rig): the body on its torso, arms and legs (the head is
 	-- the round Roblox head, and there are no hands), the kit-only hips, shoes and boots
-	"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l", "body_hips",
-	"shoe", "shoe_low", "boot_tall", "sole", "toe_cap",
+	"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l",
+	"shoe", "sole", "toe_cap",
 	-- the clothes (rigRole: by the piece's name and its proportions)
 	"band", "band_cord", "band_wide", "band_flare", "band_roll", "tube", "tube_plate", "bracer", "tube_flare", "sleeve_cap", "sleeve_long",
 	"torso_shell", "mantle", "collar", "hood_down", "skirt_pleat", "panel", "panel_x", "plate", "plate_x", "pocket", "pocket_x",
@@ -118,25 +118,17 @@ MeshLibrary.ROLES = {
 	-- tiers' plate, helms, hoods, circlets and hats; long coat skirts; the accessories' crystal
 	-- pendant, guild badge and licence card; a body for each build; the cap over the arm's end (a
 	-- glove, the skin below a sleeve); and the sculpted haircuts (Looks.HAIR's kit entries)
-	"cuirass_muscle", "cuirass_ornate", "pauldron_round", "pauldron_layered", "pauldron_winged", "gorget", "tassets",
-	"greave", "belt_ornate", "helm_crested", "helm_great", "hood_peaked", "mask_half", "circlet_ornate", "mitre",
-	"hat_pointed", "coat_skirt", "crystal_pendant", "guild_badge", "licence_card", "halo_ring",
-	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy", "body_arm_r_thick", "body_arm_l_thick",
-	"arm_cap",
+	"cuirass_muscle", "helm_great", "mitre", "hat_pointed", "crystal_pendant", "guild_badge",
+	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy",
 	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
 	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
 	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
-	"hair_side_swept", "hair_shaggy",
-	-- the eighth set: wearable accessories (Hunter/Accessories): a ring's band, a drop, a round
-	-- medallion (lockets, holy suns, coins, brooches, medals), a necklace's chain, a torc, goggles,
-	-- an eye mask, a visor
-	"ring_band", "pendant_drop", "medallion", "chain_v", "torc", "goggles", "mask_domino", "visor_band",
-	-- the ninth set: draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and
-	-- draped on the R6 body; kit.py takes them from out/garments.json). R6Rig.GARMENT holds each one's
-	-- box on its part: a long robe, a hooded cloak, a coat's skirt, a cape, loose sleeves
-	"robe_long", "cloak_hooded", "coat_skirt_draped", "cape_draped", "sleeve_loose_r", "sleeve_loose_l",
+	"hair_side_swept", "hair_shaggy", "hair_hat", "hair_hat_long", -- (the last two: what shows under a hat)
+	-- a chain, a torc and goggles (bosses wear them too). What people wear is Hunter/Garb's own
+	-- pieces (tools/blender/garb), not roles of this kit
+	"chain_v", "torc", "goggles",
 }
--- the seventh to ninth sets' roles (the player's model and what it wears): tests/player_look_check
+-- the seventh and eighth sets' roles (the player's model and what it wears): tests/player_look_check
 -- checks each has a mesh
 MeshLibrary.PLAYER_ROLES = {}
 do
