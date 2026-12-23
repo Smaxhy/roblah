@@ -1379,6 +1379,27 @@ local HEADWEAR = {
 }
 Outfit.HEADWEAR = HEADWEAR
 
+-- glasses, masks, scarves, tags, caps (Looks.EXTRAS)
+function Outfit.extra(ctx: any, Looks: any): boolean
+	local hw = Looks.find("HEADWEAR", ctx.look.headwear)
+	if ctx.civilian and hw and hw.combat then hw = nil end
+	local r, onChest = GarbSets.extra(ctx.look.extra or "none", hw)
+	if not r then
+		return false
+	end
+	ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
+	if onChest and ctx.chestZ then
+		-- (over a breastplate: out on it)
+		for i, e in r do
+			local c = table.clone(e)
+			c.shift = { 0, 0, math.min(0, ctx.chestZ + 0.60) }
+			r[i] = c
+		end
+	end
+	Garb.wear(ctx, r)
+	return true
+end
+
 function Outfit.headwear(ctx: any, Looks: any): boolean
 	do
 		local r = GarbSets.headwear(ctx.look.headwear or "none")

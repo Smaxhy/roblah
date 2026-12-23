@@ -160,12 +160,12 @@ def ivory(p, side):
     S = SK.L.at(side)
     k = 1 if side == "f" else -1
     e = lambda s, y: (k * s, y)
-    poly = ccw([e(0.06, 1.02), e(0.62, 1.02), e(1.04, -0.60), e(0.54, -0.86), e(0.14, -0.64)])
+    poly = ccw([e(0.06, 1.02), e(0.84, 1.02), e(1.36, -0.52), e(0.82, -0.98), e(0.26, -0.70)])
     cv = [0.6, 0.2, -0.2, -0.5]
     p.add(sheet(poly, S, t=0.045, b=0.012, off=0.015, cv=cv, back=True), "cloth", flat=0.93)
     p.add(border(poly, S, w=0.05, t=0.022, b=0.008, off=0.055, cv=cv), "gold")
-    c = e(0.52, -0.02)
-    for q in blade_sigil(1.05):
+    c = e(0.70, -0.05)
+    for q in blade_sigil(1.25):
         p.add(sheet(at(q, *c), S, t=0.012, b=0.004, off=0.058), "mark")
 
 
@@ -176,7 +176,7 @@ piece("sable_skirt_back", "leg", G, sway="tail")(lambda p: ivory(p, "b"))
 @piece("sable_side", "leg", G, sway="tail")
 def _(p):
     S = SK.S
-    poly = ccw([(-0.36, 1.02), (0.36, 1.02), (0.52, -0.16), (0.0, -0.46), (-0.52, -0.16)])
+    poly = ccw([(-0.42, 1.02), (0.42, 1.02), (0.72, -0.42), (0.0, -0.84), (-0.72, -0.42)])
     p.add(sheet(poly, S, t=0.04, b=0.012, off=-0.03, cv=3, back=True), "cloth", flat=0.88)
     p.add(border(poly, S, w=0.05, t=0.02, b=0.008, off=0.01, cv=3), "gold")
 

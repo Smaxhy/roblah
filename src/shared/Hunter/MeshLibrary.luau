@@ -120,7 +120,7 @@ MeshLibrary.ROLES = {
 	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
 	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
 	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
-	"hair_side_swept", "hair_shaggy",
+	"hair_side_swept", "hair_shaggy", "hair_hat", "hair_hat_long", -- (the last two: what shows under a hat)
 	-- the eighth set: wearable accessories (Hunter/Accessories): a ring's band, a drop, a round
 	-- medallion (lockets, holy suns, coins, brooches, medals), a necklace's chain, a torc, goggles,
 	-- an eye mask, a visor

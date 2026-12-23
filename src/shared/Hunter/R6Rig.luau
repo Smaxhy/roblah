@@ -547,12 +547,14 @@ R6Rig.HAIR = {
 	["hair_pixie"] = { size = Vector3.new(1.7865, 1.2968, 1.6728), centre = Vector3.new(0.0071, 0.2668, 0.0152) },
 	["hair_spiky"] = { size = Vector3.new(1.9001, 1.9225, 1.8602), centre = Vector3.new(0.0000, 0.5350, 0.0852) },
 	["hair_messy"] = { size = Vector3.new(2.0556, 1.3799, 2.0010), centre = Vector3.new(-0.0352, 0.2861, -0.0775) },
+	["hair_hat"] = { size = Vector3.new(1.7147, 1.0207, 1.7011), centre = Vector3.new(0.0000, 0.1269, 0.0194) },
+	["hair_hat_long"] = { size = Vector3.new(1.8129, 2.1471, 1.7686), centre = Vector3.new(0.0000, -0.4363, 0.0532) },
 	["hair_buzz"] = { size = Vector3.new(1.2675, 0.9477, 1.2649), centre = Vector3.new(-0.0001, 0.1811, 0.0085) },
 	["hair_mohawk"] = { size = Vector3.new(1.2710, 1.5561, 1.8107), centre = Vector3.new(0.0000, 0.5027, 0.1568) },
 	["hair_ponytail_high"] = { size = Vector3.new(1.5727, 2.2427, 2.3330), centre = Vector3.new(0.0000, 0.0117, 0.3422) },
 	["hair_ponytail_low"] = { size = Vector3.new(1.5736, 2.6010, 1.9408), centre = Vector3.new(-0.0000, -0.4369, 0.1819) },
 	["hair_twin_buns"] = { size = Vector3.new(1.9529, 1.7745, 1.5609), centre = Vector3.new(-0.0079, 0.2867, -0.0050) },
-	["hair_braid"] = { size = Vector3.new(1.5795, 3.5217, 2.0128), centre = Vector3.new(0.0000, -0.7819, 0.2401) },
+	["hair_braid"] = { size = Vector3.new(1.5795, 3.5217, 2.0588), centre = Vector3.new(0.0000, -0.7819, 0.2172) },
 	["hair_hime"] = { size = Vector3.new(1.8450, 2.5231, 1.7697), centre = Vector3.new(0.0000, -0.4789, 0.0427) },
 	["hair_afro"] = { size = Vector3.new(1.9794, 1.5889, 1.7647), centre = Vector3.new(-0.0071, 0.3023, 0.1630) },
 	["hair_locs"] = { size = Vector3.new(1.6009, 1.7902, 1.4836), centre = Vector3.new(0.0005, -0.0949, 0.0670) },
@@ -6007,7 +6009,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			weaponOn(model, parts, look, opts.weapon)
 		end
 	end
-	extraOn(ctx)
+	if not (outfitOk and Outfit.extra(ctx, Looks)) then
+		extraOn(ctx)
+	end
 	local hwDef = Looks.find("HEADWEAR", look.headwear)
 	if not (opts.civilian and hwDef and hwDef.combat) then
 		if not (outfitOk and Outfit.headwear(ctx, Looks)) then
@@ -6055,7 +6059,12 @@ function R6Rig.build(rawLook: any, opts: any?): Model
             end
         end
         if not kit then kit="hair_messy" style="messy" end
-        if hw and hw.hidesHair then kit="hair_buzz" style="buzz" end
+        if hw and hw.hidesHair then
+            kit="hair_buzz" style="buzz"
+        elseif outfitOk then
+            -- (a hat with a brim: the cut that's made to show under one)
+            kit=GarbSets.hatCut(look.headwear,look.extra,kit) or kit
+        end
         blockHair(model,head,style,c3(dye),kit)
     end
 	-- (what's on the head, fitted over the hair: R6Rig.fitHead; opts.kit says whether the kit will

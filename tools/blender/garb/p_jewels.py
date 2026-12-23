@@ -417,14 +417,16 @@ def _(p):
 
 @j_("f_rune")
 def _(p):
-    c = V(0, 0.95, 0.98)
-    p.add(hoop(c, 0.80, k=0.03, n=20, m=4), "gem")
-    p.add(hoop(c, 0.60, k=0.018, n=16, m=4), "gem")
-    for i in range(6):
-        a = math.pi * i / 3
-        p.add(shard(c + V(math.sin(a), math.cos(a), 0) * 0.70, 0.045, 0.085, 0.03, -math.degrees(a)), "gold")
-    q = [(0.42 * math.sin(math.pi * 2 * k / 3), 0.42 * math.cos(math.pi * 2 * k / 3)) for k in range(3)]
-    p.add(line(q, plane(tuple(c), (1, 0, 0), (0, 1, 0)), w=0.018, t=0.02, closed=True, step=None), "gem")
+    """a floating rune stone by the right shoulder: a solid six-sided slab, a gold rim, a lit mark"""
+    c = V(1.12, 1.42, 0.80)
+    hexa = [(0.34 * math.sin(math.pi * k / 3), 0.40 * math.cos(math.pi * k / 3)) for k in range(6)]
+    for s in (1, -1):
+        S = plane(tuple(c), (-s, 0, 0), (0, 1, 0))
+        p.add(sheet(hexa, S, t=0.07, b=0.03), "main", flat=0.62)
+        p.add(border(hexa, S, w=0.07, t=0.035, b=0.012, off=0.065), "gold")
+        p.add(sheet(at(star4(0.15, 0.22, 0.26), 0, 0), S, t=0.03, b=0.012, off=0.068), "gem")
+    for k in (-1, 1):
+        p.add(shard(c + V(0, k * 0.58, 0), 0.045, 0.08, 0.045), "gem")
 
 
 @j_("f_blades")

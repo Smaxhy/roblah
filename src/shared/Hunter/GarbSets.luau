@@ -573,6 +573,8 @@ function GarbSets.jewel(spot: string, kind: string): { string }?
 		if kind == "mantle" or kind == "veil" then return { "w_mantle", "w_mantle_arm" } end
 		if kind == "stole" then return { "w_stole", "w_stole_end" } end
 		return nil
+	elseif spot == "ear" then
+		return { if kind == "stud" or kind == "hoop" or kind == "cuff" or kind == "feather" then "h_ear_" .. kind else "h_ear_drop" }
 	end
 	local piece = JEWEL[spot] and JEWEL[spot][kind]
 	return if piece then { "j_" .. piece } else nil
@@ -606,8 +608,94 @@ local HAT: { [string]: any } = {
 	fur_hat = { { "h_fur", { main = "back", trim = "#cdbda4" } } },
 	feather_cap = { { "h_tricorn", { main = "top", trim = "trim" } }, { "h_feather", { main = "white", trim = "trim", metal = "gold~m" } } },
 }
+-- worn over the hair (LID: a hat with a brim, over the short cut for under hats: GarbSets.hatCut)
+local GOLD_M, SILVER_M = "gold~m", "silver~m"
+local OVER: { [string]: any } = {
+	bandana = { { "h_bandana", { main = "trim*0.9", trim = "white" } } },
+	beret = { { "h_beret", { main = "top", trim = "top*0.6", metal = GOLD_M } } },
+	gat = { { "h_gat", { main = "#23232b", trim = "ink", metal = "#e0b45a" } } },
+	sedge_hat = { { "h_sedge", { main = "#cdb079", trim = "#a07f4a", leather = "leather" } } },
+	mage_hat = { { "h_witch", { main = "top*0.92", trim = "trim", leather = "leather", metal = GOLD_M } } },
+	pointed_hat = { { "h_pointed", { main = "top", trim = "trim", glow = "trim~g", metal = GOLD_M } } },
+	mitre = { { "h_mitre", { main = "white", trim = GOLD_M } } },
+	healer_veil = { { "h_veil", { main = "white", trim = GOLD_M, glow = "trim~g" } } },
+	circlet = { { "h_circlet", { metal = SILVER_M, glow = "trim~g" } } },
+	tiara = { { "h_tiara", { metal = SILVER_M, glow = "trim~g" } } },
+	ornate_circlet = { { "h_ornate", { metal = GOLD_M, glow = "trim~g" } } },
+	leaf_circlet = { { "h_leaves", { main = "#5f9a4a", trim = "#7fbf5a", metal = GOLD_M, glow = "#ffe08a~g" } } },
+	crown = { { "h_king", { metal = GOLD_M, trim = "white", glow = "#e2405a~g" } } },
+	spectral_crown = { { "h_spectral", { metal = SILVER_M, glow = "trim~g" } } },
+	star_crown = { { "h_starcrown", { metal = "#33406e~m", glow = "trim~g" } } },
+	war_crown = { { "h_warcrown", { main = "#d9cdb4", metal = "iron~m", glow = "trim~g" } } },
+	dawn_crown = { { "h_dawncrown", { metal = GOLD_M, glow = "#ffe7a0~g" } } },
+	halo = { { "h_halo", { metal = GOLD_M, glow = "#fff0c0~g" } } },
+	horns = { { "h_demonhorns", { main = "#3a2f36", trim = "trim*0.8" } } },
+	headphones = { { "h_headphones", { main = "trim", trim = "white", dark = "ink" } } },
+	hairpin = { { "h_hairpin", { metal = SILVER_M, glow = "trim~g" } } },
+	ribbon = { { "h_ribbon", { main = "trim", trim = "trim*1.3" } } },
+	festival_mask = { { "h_foxmask", { white = "#f4efe6", trim = "#cf3a3f", dark = "ink" } } },
+	goggles = { { "h_browgoggles", { leather = "leather", metal = "brass~m", glass = "#8fd8ff" } } },
+}
+local LID = { bandana = true, beret = true, gat = true, sedge_hat = true, mage_hat = true, pointed_hat = true, mitre = true, healer_veil = true }
 function GarbSets.headwear(id: string): { any }?
-	return S.HEADWEAR[id] or HAT[id]
+	return S.HEADWEAR[id] or HAT[id] or OVER[id]
+end
+
+-- on the face, the ears and round the neck (Looks.EXTRAS); at: "face" (left off under a covered
+-- face), "hat" (a hat of its own: left off under another), "head" (left off under a helm)
+local EXTRA: { [string]: any } = {
+	glasses = { at = "face", { "h_glasses", { main = "ink", metal = "ink", glass = "#cfe2f2" } } },
+	round_glasses = { at = "face", { "h_roundglasses", { main = GOLD_M, metal = GOLD_M, glass = "#d8e6f0" } } },
+	shades = { at = "face", { "h_shades", { main = "ink", metal = "ink", dark = "#15161c~m" } } },
+	monocle = { at = "face", { "h_monocle", { main = GOLD_M, glass = "#d8e6f0" } } },
+	visor = { at = "face", { "j_visor", { main = "ink", gem = "trim~g", trim = "trim" } } },
+	eyepatch = { at = "face", { "h_eyepatch", { main = "ink", metal = SILVER_M } } },
+	mask = { at = "face", { "h_clothmask", { main = "#2b2c33" } } },
+	medical = { at = "face", { "h_medmask", { white = "#dfeef4" } } },
+	half_mask = { at = "face", { "h_halfmask", { main = "#33323c", trim = "trim~g", dark = "ink" } } },
+	demon_mask = { at = "face", { "h_demonmask", { main = "#a8252f", trim = "#e0b45a", dark = "ink", white = "#efe6d0" } } },
+	face_veil = { at = "face", { "h_faceveil", { main = "trim*0.8", metal = GOLD_M } } },
+	respirator = { at = "face", { "h_respirator", { main = "#59604f", metal = "steel~m", dark = "ink", leather = "leather" } } },
+	gaiter = { { "b_gaiter", { main = "top*0.7" } } },
+	scarf = { { "b_scarf", { main = "trim*0.9", trim = "white" } } },
+	headband = { at = "head", { "h_headband", { main = "trim", metal = "steel~m" } } },
+	cap = { at = "hat", { "h_ballcap", { main = "trim*0.85", trim = "trim*0.55", metal = "white" } } },
+	beanie = { at = "hat", { "h_beanie", { main = "trim*0.75", trim = "trim" } } },
+	earpiece = { at = "head", { "h_comm", { dark = "ink", metal = "steel~m", glow = "trim~g" } } },
+	headset = { at = "head", { "h_headphones", { main = "#2b2d35", trim = "trim", dark = "ink" } }, { "h_mic", { dark = "ink" } } },
+	earrings = { at = "head", { "h_ear_stud", { main = GOLD_M, gold = GOLD_M } } },
+	crystal_earring = { at = "head", { "h_ear_drop", { gem = "trim~g", gold = GOLD_M } } },
+	ear_cuffs = { at = "head", { "h_ear_cuff", { main = SILVER_M, gem = "trim" } } },
+	choker = { { "j_choker", { main = "ink", gem = "trim", gold = GOLD_M } } },
+	necklace = { chest = true, { "j_links", { main = GOLD_M, gem = "trim~g", gold = GOLD_M } }, { "j_amulet", { main = GOLD_M, gem = "trim~g", gold = GOLD_M } } },
+	bead_necklace = { chest = true, { "j_cord", { main = "#7a4a34", leather = "leather" } }, { "j_token", { main = "#a5673f", gem = GOLD_M, gold = GOLD_M } } },
+	dog_tags = { chest = true, { "b_tags", { metal = SILVER_M } } },
+	lanyard = { chest = true, { "b_lanyard", { main = "trim", white = "white", dark = "ink" } } },
+	bandage = { at = "face", { "h_bandagecheek", { white = "#f4f0e8", main = "#e2d8c8" } } },
+	nose_band = { at = "face", { "h_plaster", { main = "#e6b98c", white = "#f4e6d4" } } },
+}
+function GarbSets.extra(id: string, headwear: any?): ({ any }?, boolean?)
+	local e = EXTRA[id]
+	if not e then
+		return if id == "none" then {} else nil
+	end
+	local hat = headwear and headwear.id ~= "none"
+	if e.at and hat then
+		if headwear.hidesHair and (e.at ~= "face" or headwear.coversFace) or e.at == "hat" or (e.at == "head" and LID[headwear.id] and id == "headband") then
+			return {}
+		end
+	end
+	return table.move(e, 1, #e, 1, {}), e.chest
+end
+
+-- the haircut that shows under a hat with a brim (nil: the look's own cut shows)
+local LONG = { hair_long_straight = true, hair_long_wavy = true, hair_hime = true, hair_twintails = true, hair_ponytail_low = true, hair_braid = true, hair_wolf = true, hair_locs = true }
+function GarbSets.hatCut(headwear: string?, extra: string?, kit: string?): string?
+	local own = headwear ~= nil and headwear ~= "none"
+	if LID[headwear or ""] or (not own and (extra == "cap" or extra == "beanie")) then
+		return if kit == "hair_buzz" then kit elseif LONG[kit or ""] then "hair_hat_long" else "hair_hat"
+	end
+	return nil
 end
 
 local CAPE: { [string]: any } = {
@@ -616,9 +704,34 @@ local CAPE: { [string]: any } = {
 	war_cape = { "w_cape_long", fur = true, trim = "gold" }, rune_cape = { "w_cape", glow = true }, star_cloak = { "w_cape_long", glow = true },
 	shade_shroud = { "w_cape_torn", hood = true }, feather_cloak = { "w_cape_torn", fur = true }, dawn_cape = { "w_cape_long", glow = true, trim = "gold" },
 }
+-- carried on the back
+local WOODY = { main = "back", leather = "leather", metal = "steel~m", trim = "trim", glow = "trim~g", wood = "#8a5a36", dark = "ink", white = "white", paper = "paper" }
+local function carry(name: string, over: any?): { any }
+	local p = table.clone(WOODY)
+	for k, v in over or {} do p[k] = v end
+	return { { "b_" .. name, p } }
+end
+local CARRY: { [string]: any } = {
+	pack = carry("pack"), school_bag = carry("satchelback", { metal = GOLD_M }), guitar_case = carry("guitar", { main = "back*0.8" }),
+	scrolls = carry("scrolls"), crystal_crate = carry("crate", { leather = "#8a5f3a", glow = "#6fd0ff~g" }),
+	banner = carry("banner", { leather = "#7a5232", metal = GOLD_M }), quiver = carry("quiver", { main = "back", trim = "trim" }),
+	bow = carry("bow", { main = "#8a5a36", trim = "trim~m" }), spear = carry("spear", { main = "trim", trim = GOLD_M }),
+	sheath = carry("sheath", { trim = GOLD_M }), twin_sheaths = carry("twinsheath"),
+	greatsword = carry("greatsword", { main = "steel*0.6~m", trim = GOLD_M }),
+	shield = carry("kite", { main = "armor~m", metal = "steel~m", trim = "trim~m" }), round_shield = carry("round", { main = "back", metal = "steel~m", trim = GOLD_M }),
+	tower_shield = carry("tower", { main = "armor~m", metal = "armor*1.4~m", trim = "trim~m" }),
+	staff = carry("staff", { metal = GOLD_M }), grimoire = carry("tome", { metal = GOLD_M }), lantern = carry("lantern", { metal = "brass~m", glow = "#ffd98a~g" }),
+	rune_ring = carry("runering", { metal = GOLD_M }), mana_wings = carry("lightwings", { main = "trim*1.3", metal = GOLD_M }),
+	shadow_wings = { { "s_night_wings", { main = "#1f1b2a", armor = "#322b42", glow = "trim~g" } } },
+	long_scarf = { { "b_scarf_long", { main = "back", trim = "trim" } }, { "b_scarf", { main = "back", trim = "trim" } } },
+	medic_pack = { { "b_pack", { main = "#e9eee9", trim = "back", leather = "leather", metal = "steel~m" } }, { "b_cross", { main = "#2ea068" } } },
+}
 function GarbSets.back(id: string, headwear: string?): { any }?
 	if S.BACK[id] then
 		return S.BACK[id]
+	end
+	if CARRY[id] then
+		return CARRY[id]
 	end
 	local c = CAPE[id]
 	if not c then
