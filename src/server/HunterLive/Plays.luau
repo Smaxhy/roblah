@@ -1779,20 +1779,19 @@ function Plays.install(H: any): any
 	end
 
 	-- foes go for a double instead of the Hunter
-	local function lure(at: Vector3, radius: number, seconds: number, c: any)
+	local function lure(at: Vector3, radius: number, seconds: number)
 		for _, m in H.monstersIn(at, radius) do
 			if not m.rival and not m.boss then
 				H.lure(m, at, seconds)
 			end
 		end
-		local _ = c
 	end
 	function R.decoy(c, ab, form)
 		local pos, look = c.root.Position, c.look
 		if form == "burst" then
 			local dest = go(c, pos - look * ab.range, look)
 			c.say("double", { at = pos, to = dest, left = ab.duration })
-			lure(pos, ab.radius * 2, ab.duration, c)
+			lure(pos, ab.radius * 2, ab.duration)
 			c.after(ab.duration, function()
 				c.all(H.monstersIn(pos, ab.radius), 1, pos)
 				c.say("burst", { at = pos, radius = ab.radius })
@@ -1803,7 +1802,7 @@ function Plays.install(H: any): any
 		c.say("double", { at = at, left = ab.duration, radius = ab.radius })
 		c.all(H.monstersIn(at, ab.radius * 0.5), 0.4, at)
 		c.run(ab.duration, 0.5, function()
-			lure(at, ab.radius, 0.8, c)
+			lure(at, ab.radius, 0.8)
 			return true
 		end, function()
 			c.all(H.monstersIn(at, ab.radius * 0.45), 0.6, at)

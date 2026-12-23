@@ -1134,7 +1134,7 @@ function Abilities.problems(): { string }
 		if ab.kind == "aoe" and not ab.play and ab.radius == nil and ab.range == nil then
 			table.insert(out, where .. ": an aoe needs a radius or a range")
 		end
-		if ab.tick and ab.tick < 0.25 then
+		if ab.tick and not ab.play and ab.tick < 0.25 then
 			table.insert(out, where .. ": nothing can tick faster than the server steps (0.25 s)")
 		end
 		if ab.guard ~= nil and (ab.guard <= 0 or ab.guard >= 1) then

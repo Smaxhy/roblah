@@ -7,6 +7,9 @@
 	     than two of: form, timing, what it asks, what it does to foes, what it does for you)
 	  4. every subclass and every weapon family has moves that play like nobody else's
 	Run: lune run tests/move_play_check [table]
+	     lune run tests/move_play_check alike        sections 3 and 4 only (seconds)
+	     lune run tests/move_play_check beats FILE   section 1's messages to the client, for
+	                                                 tests/play_fx_check to draw
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -46,6 +49,9 @@ local function put(play: string, form: string, touch: string?): any
 	return A.byId[mine]
 end
 local AIM = { 3000, 4, 2993 }
+local BEATS = process.args[1] == "beats" and process.args[2]
+local heard: any = nil
+local takes: any = {}
 local function home()
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 end
@@ -66,8 +72,18 @@ local function cast(seconds: number, hands: ((number) -> ())?, foes: any?): (num
 	player.Character:FindFirstChildOfClass("Humanoid").Health = player.Character:FindFirstChildOfClass("Humanoid").MaxHealth
 	local at = #env.serverLog.all + 1
 	send(player, "skill", { slot = "Q", aim = AIM })
+	local stamped = at
 	for k = 1, math.floor(seconds * 10) do
 		env.tick(0.1)
+		if heard then
+			for i = stamped, #env.serverLog.all do
+				local e = env.serverLog.all[i]
+				if e.fx == "play" or e.fx == "ability" then
+					table.insert(heard, { t = k / 10, d = e })
+				end
+			end
+			stamped = #env.serverLog.all + 1
+		end
 		if hands then
 			hands(k / 10)
 		end
@@ -83,7 +99,7 @@ local function cast(seconds: number, hands: ((number) -> ())?, foes: any?): (num
 	end
 	return t, m
 end
-do
+if process.args[1] ~= "alike" then
 	local w0 = #(env.warnings or {})
 	local pw = env.S.HunterLive.combatOf(rig.life)
 	rig.crit = pw.critMult
@@ -106,6 +122,7 @@ do
 			local long = (d.duration or 4) * 1.4 + (d.stays or 0)
 			local alone = cast(long + 3)
 			local pressed = 0
+			heard = if BEATS then {} else nil
 			local again = cast(long + 3, function(t)
 				if p.timing == "hold" then
 					if math.abs(t - 1.3) < 0.01 then
@@ -116,6 +133,10 @@ do
 					send(player, "skill", { slot = "Q", aim = AIM })
 				end
 			end)
+			if heard then
+				table.insert(takes, { play = play, form = form, row = d, beats = heard })
+				heard = nil
+			end
 			local a, b = alone / unit / p.dmg, again / unit / p.dmg
 			if p.dmg == 0 then
 				a, b = alone / unit, again / unit
@@ -154,8 +175,12 @@ do
 	check(#quiet == 0, "each does its work on one foe", table.concat(quiet, ", "))
 	check(#wide == 0, "none does more than the move is worth", table.concat(wide, ", "))
 end
+if BEATS then
+	require("@lune/fs").writeFile(BEATS, require("@lune/serde").encode("json", takes))
+	process.exit(0)
+end
 print("2. what is pressed again, let go, struck and taken")
-do
+if process.args[1] ~= "alike" then
 	local plays = env.S.HunterLive.power.plays
 	local hum = player.Character:FindFirstChildOfClass("Humanoid")
 	-- held longer, it does more
@@ -231,7 +256,7 @@ end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true }
 do
 	for _, class in F.CLASSES do
-		local fams, subs = {}, {}
+		local fams = {}
 		for _, w in W.list do
 			if w.class == class or w.class == "any" or w.class == nil then
 				fams[w.family] = true
@@ -282,7 +307,6 @@ do
 						table.insert(stuck, string.format("%s %s %d of %d", s.id, fam, moving, #l))
 					end
 				end
-				-- (and on the bar a new Hunter is dealt, five keys play five ways)
 			end
 		end
 		local line = {}
@@ -294,7 +318,6 @@ do
 		check(#bad == 0, class .. ": no two alike (" .. paths .. " paths)", #bad .. ": " .. table.concat(bad, "; ", 1, math.min(6, #bad)))
 		check(#dashy == 0, class .. ": E is a plain dash no more than one time in three", dashy[1])
 		check(#stuck == 0, class .. ": and still moves you nearly one time in three", stuck[1])
-		local _ = subs
 	end
 end
 
