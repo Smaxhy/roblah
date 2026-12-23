@@ -144,7 +144,8 @@ WeaponKit.HOLDS = {
 	worn = { at = CFrame.new(0, -1, 0) },
 	-- a bow in front of the left arm's end; it shoots out to the left here, and ahead once the
 	-- archer's stance (side on, the arm up) has turned it. Slanted, so a long one clears the floor
-	bow = { at = CFrame.new(-0.34, -1.0, -0.56) * CFrame.Angles(rad(-44), 0, 0) * CFrame.Angles(0, rad(90), 0) },
+	-- (turned 26 more about its own length: the stance holds the arm across, so the arrow flew out to the left)
+	bow = { at = CFrame.new(-0.34, -1.0, -0.56) * CFrame.Angles(rad(-44), 0, 0) * CFrame.Angles(0, rad(64), 0) },
 	-- strapped on the outside of the left forearm, its face out
 	shield = { at = CFrame.new(-0.82, -0.45, -0.05) * CFrame.Angles(0, rad(180), 0) },
 }
