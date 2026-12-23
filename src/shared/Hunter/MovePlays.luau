@@ -451,7 +451,7 @@ return {
 	wall_of_titans = "pack guard held",
 	aegis = "lend friend",
 	bastion = "riposte store held",
-	unbroken_sky = "lob high mends",
+	unbroken_sky = "called stones mends",
 	-- tanker: subclasses
 	sc_bulwark_shield_tap = "echo shade",
 	sc_bulwark_bright_bash = "boomerang straight held",
@@ -1317,6 +1317,7 @@ return {
 	wt_hammer_ground_slam = "charge quake shoved",
 	wa_hammer_quake = "pulse columns shoved",
 	wt_hammer_sky_drop = "skyfall dive held",
+	wx_hammer_forge_fall = "lob cluster shoved",
 	wa_handbows_twin = "boomerang twin blunted",
 	wt_handbows_step_back = "trap foot opened",
 	wa_handbows_dance = "facing shot slowed",
