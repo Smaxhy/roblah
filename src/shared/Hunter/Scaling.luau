@@ -50,7 +50,7 @@ end
 local soft = Scaling.soft
 
 -- what a rank's bare hands are worth (E..S)
-Scaling.BASE = { 6.5, 12, 22, 40, 72, 150 }
+Scaling.BASE = { 5.7, 10.3, 18.4, 32.5, 57, 120 }
 -- the groups: where each starts to give less, and the most it can still add past that
 Scaling.GROUPS = {
 	gear = { knee = 1.0, room = 1.3 },
@@ -70,9 +70,9 @@ Scaling.group = group
 -- a stat's worth before its letter: quick to 150, slower to 300, slow after
 function Scaling.curve(stat: number?): number
 	local s = math.max(0, tonumber(stat) or 0)
-	local a = math.min(s, 150) * 0.0055
-	local b = math.clamp(s - 150, 0, 150) * 0.003
-	local c = math.max(0, s - 300) * 0.0012
+	local a = math.min(s, 150) * 0.008
+	local b = math.clamp(s - 150, 0, 150) * 0.0045
+	local c = math.max(0, s - 300) * 0.002
 	return a + b + c
 end
 Scaling.LETTER = { S = 1.0, A = 0.82, B = 0.62, C = 0.42, D = 0.25, E = 0.12 }
@@ -95,10 +95,14 @@ function Scaling.lost(short: number?): number
 	local s = math.clamp(tonumber(short) or 0, 0, 1)
 	return if s <= 0 then 0 else math.min(0.7, 0.1 + 1.2 * s)
 end
--- g: { power, level (share), enchant (share), scroll (share), worn (share), short }
+-- and how much of a weapon a body of each rank can put to use: an S-rank blade in an E-rank's
+-- hands is still held by an E-rank
+Scaling.CHANNEL = { 0.8, 1.2, 1.8, 2.6, 3.6, 6 }
+-- g: { rank, power, level (share), enchant (share), scroll (share), worn (share), short }
 function Scaling.gearGroup(g: any): number
 	g = g or {}
 	local own = ((g.power or 0) / Scaling.POWER_UNIT + (g.level or 0) + (g.enchant or 0)) * (1 - Scaling.lost(g.short))
+	own = math.min(own, Scaling.CHANNEL[math.clamp(math.floor(g.rank or 6), 1, 6)])
 	return group("gear", own + (g.scroll or 0) + (g.worn or 0))
 end
 
@@ -153,8 +157,8 @@ end
 -- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──
 -- one hit of such a move (ab: as this Hunter casts it; base: Hunter/Abilities' own). What all of
 -- its hits come to is what the move was written for; the upgrades that make it last longer, or
--- call up more of them, add half as much again at the very most (they used to multiply)
-Scaling.OVER_TIME = { host = 1.2, most = 1.5, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
+-- call up more of them, add a fifth at the very most (they used to multiply)
+Scaling.OVER_TIME = { host = 1.2, most = 1.2, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
 function Scaling.perHit(ab: any, base: any?): number
 	local raw = ab.raw or ab.mult or 0
 	if raw <= 0 or (ab.kind ~= "zone" and ab.kind ~= "construct") or not ab.tick or not ab.duration then
@@ -192,7 +196,7 @@ end
 
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
-Scaling.VIT_HEALTH = 0.35 -- (x the stat's curve: Vitality 150 is +29%, 500 is +53%)
+Scaling.VIT_HEALTH = 0.25 -- (x the stat's curve: Vitality 150 is +30%, 500 is +57%)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
 function Scaling.health(rank: number, vitality: number?, more: number?): number
 	local base = Scaling.RANK_HP[math.clamp(math.floor(rank or 0), 0, 6)] or 100
@@ -281,13 +285,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 41, 42, 46, 50, 55, 58 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 41, 43, 56, 60, 66, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.7, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = { 1.3, 1.15, 1.05, 1.05, 1.0, 0.95 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.3, 1.25, 1.2, 1.2, 1.2, 1.15 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
-	elite = 3, eliteDmg = 1.35,
+	elite = 3.5, eliteDmg = 1.35,
 }
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow

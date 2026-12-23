@@ -1,0 +1,338 @@
+--[[
+	STATS, BUILDS, SKILL JOBS AND THE ROAD (Hunter/Attributes, SkillKit, Milestones; server/HunterLive/
+	Power), on the live server:
+		lune run tests/build_check
+	  1. every weapon family has letters on one or two stats; a high-grade weapon asks for them
+	  2. each stat does something in a fight: ten more of it changes a number the server uses
+	  3. short of what a weapon asks: it can be held, loses part of its power, its special effect
+	     sleeps, and the reason is given; the same for armour
+	  4. build points: one a level, spent and refused by the rules, taken back for a fee; they count
+	     in the life's own checks
+	  5. three builds a class can really be completed, by a Hunter of that rank, and give their bonus
+	  6. every move has a job; the default bar covers open, build, spend, guard and finish for every
+	     class at every rank; every combo pays off on the server; Focus is built and spent
+	  7. mastery III changes how a move behaves; the road has something every few levels
+]]
+local process = require("@lune/process")
+local Rig = require("./scaling_rig")
+local rig = Rig.new()
+local env = rig.env
+local check, L, shared, S = env.check, env.Loader, env.shared, env.S
+local A = L.require(shared.Hunter.Attributes)
+local Scaling = L.require(shared.Hunter.Scaling)
+local Kit = L.require(shared.Hunter.SkillKit)
+local Milestones = L.require(shared.Hunter.Milestones)
+local Abilities, Weapons, P = rig.Abilities, rig.Weapons, rig.P
+local PW = S.HunterLive.power
+local player, session = rig.player, rig.session
+
+print("1. letters and needs")
+do
+	local bad, even, n = {}, 0, 0
+	for id, fam in Weapons.FAMILIES do
+		local l = A.letters(id, fam)
+		local c, sum = 0, 0
+		for _, letter in l do
+			c += 1
+			sum += Scaling.LETTER[letter]
+		end
+		n += 1
+		if c < 1 or c > 2 or sum < 1.15 or sum > 1.3 then
+			table.insert(bad, id .. " " .. A.lettersText(l))
+		end
+		if c == 2 then
+			even += 1
+		end
+	end
+	check(#bad == 0 and n == 90, n .. " families scale on one or two stats, none worth much more than another", table.concat(bad, ", "))
+	local e = A.weaponNeeds(A.letters("sword", Weapons.FAMILIES.sword), 1, 1)
+	local s = A.weaponNeeds(A.letters("sword", Weapons.FAMILIES.sword), 6, 1)
+	check(next(e) == nil and s.strength == 240 and s.agility and s.agility < s.strength, "an E-grade sword asks nothing; an S-grade one Strength 240 and some Agility")
+	local item = env.pack.gear[Weapons.gearId(rig.weapon("sword", 6), 1, false)]
+	check(string.find(item.effect, "Scales on STR A", 1, true) ~= nil and string.find(item.effect, "Needs Strength 240", 1, true) ~= nil, "and its card says so", item.effect)
+end
+
+print("2. what each stat does")
+do
+	rig.dress({ class = "fighter", rank = 4, kind = "typical" })
+	local v = PW.view(session)
+	local dull = {}
+	for _, s in v.stats do
+		if s.ten == "" or string.find(s.ten, "Nothing", 1, true) then
+			table.insert(dull, s.name)
+		end
+	end
+	check(#v.stats == 7 and #dull == 0, "ten more of any stat gives something, in numbers", table.concat(dull, ", "))
+	for _, s in v.stats do
+		print("        10 more " .. s.name .. ": " .. s.ten)
+	end
+	-- (the same claim, from the server's own fight numbers)
+	local life = rig.life
+	local function numbers(stat: string?): any
+		life.stats[stat or "none"] = if stat then (life.stats[stat] or 0) + 60 else nil
+		PW.clear(life)
+		local cs = S.HunterLive.combatOf(life)
+		local out = { blow = PW.unit(life, "attack"), haste = cs.haste, crit = cs.crit, heal = PW.sheet(life).effects.heal, ally = PW.sheet(life).effects.ally, stagger = PW.staggerOf(life), status = PW.statusOf(life), mana = env.Engine.HunterWorld.mana(env.sim, life).max }
+		if stat then
+			life.stats[stat] -= 60
+		end
+		PW.clear(life)
+		return out
+	end
+	local base = numbers(nil)
+	local str, agi, int, mp, luck, cha = numbers("strength"), numbers("agility"), numbers("intelligence"), numbers("willpower"), numbers("luck"), numbers("charisma")
+	check(str.blow > base.blow * 1.05 and str.stagger > base.stagger, string.format("60 more Strength: a sword hits %.0f%% harder and staggers longer", (str.blow / base.blow - 1) * 100))
+	check(agi.haste < base.haste and agi.blow > base.blow, "Agility: quicker blows, and a sword's second letter")
+	check(int.mana > base.mana, "Intelligence: more MP")
+	check(mp.heal > base.heal and mp.status > base.status, "Mana: better healing, longer burns and slows")
+	check(luck.crit > base.crit, "Luck: more crits")
+	check(cha.ally > base.ally, "Charisma: the Hunters beside you hit harder")
+end
+
+print("3. short of what it asks")
+do
+	rig.dress({ class = "fighter", rank = 2, kind = "typical", grade = 6 })
+	local life = rig.life
+	local w = PW.sheet(life).weapon
+	check(w.short > 0 and type(w.why) == "string", "a D-rank with an S-grade blade is short: " .. tostring(w.why))
+	local low = PW.unit(life, "attack")
+	life.stats.strength, life.stats.agility = 400, 400
+	PW.clear(life)
+	check(PW.sheet(life).weapon.short == 0, "and isn't once the stats are there")
+	life.stats.strength, life.stats.agility = 77, 37
+	PW.clear(life)
+	check(low > Scaling.typicalUnit(2) * 0.6 and Scaling.lost(w.short) > 0.2 and Scaling.lost(1) <= 0.7, string.format("it still works, %d%% of its power gone (never more than 70%%)", Scaling.lost(w.short) * 100))
+	local cmp = PW.compare(life, life.gear.weapon)
+	check(cmp and not cmp.met and cmp.lost and #cmp.needs > 0, "the Build page shows what is missing and what is lost")
+	local res = S.handlers.hwBuildWeapon(player, session, { id = Weapons.gearId(rig.weapon("sword", 2), 1, false) })
+	check(res.ok and res.weapon.met and type(res.weapon.change) == "number", string.format("and what another weapon would do for you (%s%% a blow)", tostring(res.weapon and res.weapon.change)))
+	check(S.handlers.hwBuildWeapon(player, session, { id = "w_nothing_1" }).ok == false and S.handlers.hwBuildWeapon(player, session, 5).ok == false, "a made-up weapon is refused")
+	life.gear.armor = "vault_shell6"
+	PW.clear(life)
+	local ar = PW.sheet(life).armour
+	check(ar and ar.short > 0 and string.find(ar.why or "", "Vitality", 1, true) ~= nil and PW.sheet(life).load.id ~= "light", "heavy S-grade armour asks for Vitality, and weighs (" .. PW.sheet(life).load.name .. ")")
+end
+
+print("4. build points")
+do
+	rig.dress({ class = "fighter", rank = 3, kind = "typical", unspent = true, level = 70 })
+	local life = rig.life
+	life.money, life.pending, life.battle = 100, nil, nil
+	local v = S.handlers.hwBuild(player, session).build
+	check(v.points.left == 70 and v.points.spent == 0, "level 70: 70 points", v.points.left)
+	local before = PW.unit(life, "attack")
+	local r = S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 50 })
+	check(r.ok and life.trained and life.trained.strength == 50 and PW.unit(life, "attack") > before * 1.1, "50 into Strength: every blow is a tenth harder or more", r.error)
+	check(S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 50 }).build.points.left == 0 and life.trained.strength == 70, "a stat takes what is left, up to its cap")
+	check(S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 1 }).ok == false, "and then there is nothing left to spend")
+	check(S.handlers.hwBuildSpend(player, session, { stat = "greed", n = 1 }).ok == false and S.handlers.hwBuildSpend(player, session, "x").ok == false and S.handlers.hwBuildSpend(player, session, { stat = "luck", n = -5 }).ok == false, "nonsense is refused")
+	local need = env.pack.wearables.clash(env.sim, life, "strength", false).stat
+	check(need >= 35, "half of each counts in the life's own checks (" .. need .. ")")
+	life.money = 0
+	check(S.handlers.hwBuildReset(player, session).ok == false, "taking them back costs a little")
+	life.money = 100
+	r = S.handlers.hwBuildReset(player, session)
+	check(r.ok and life.money == 100 - A.RESPEC[3] and r.build.points.left == 70 and life.trained == nil, "and gives every one back (" .. A.RESPEC[3] .. " million won at C-rank)")
+	-- (an edited save: more points than the level gives)
+	session.profile.Data.hlProg.pts.fighter = { strength = 9999, luck = 0 / 0, evil = 5 }
+	PW.sync(session)
+	check(life.trained.strength == math.min(70, A.CAP[3]) and life.trained.evil == nil, "a tampered record is held to the rules")
+	check(A.points(100) == 100 and A.points(1000) == 400 and A.nextPoint(100) == 103, "one a level to 100, then one every three (400 at 1,000)")
+end
+
+print("5. builds")
+do
+	local missing = {}
+	local made = {}
+	for _, b in A.BUILDS do
+		-- a Hunter of B-rank who means it: the two stats, the weapon, the coat
+		rig.dress({ class = b.class, rank = 4, kind = "typical", unspent = true, level = 130 })
+		local life = rig.life
+		for _, k in A.STATS do
+			life.stats[k] = 40
+		end
+		life.stats[b.main] = 125
+		life.stats[b.second] = 70
+		session.profile.Data.hlProg.pts = { [P.classKey(b.class)] = { [b.main] = 75, [b.second] = 35 } }
+		PW.sync(session)
+		local done = false
+		for _, w in Weapons.list do
+			if not done and w.grade <= 4 and w.class == b.class then
+				life.gear.weapon = Weapons.gearId(w.id, 1, false)
+				for _, kind in { "gw_nightsilk", "gw_bear_coat", "gw_plate" } do
+					life.gear.armor = kind
+					PW.clear(life)
+					local sh = PW.sheet(life)
+					if A.checkBuild(b, sh.ctx) then
+						done = true
+						made[b.id] = sh
+						break
+					end
+				end
+			end
+		end
+		if not done then
+			table.insert(missing, b.name)
+		else
+			local sh = made[b.id]
+			local key, v = next(b.live)
+			if sh.build == nil or (sh.live[key] or 0) < v * 0.99 then
+				table.insert(missing, b.name .. " (its bonus isn't on: " .. tostring(sh.build and sh.build.name) .. ")")
+			end
+		end
+	end
+	check(#missing == 0, #A.BUILDS .. " builds can all be completed at B-rank, and the bonus is on", table.concat(missing, ", "))
+	rig.dress({ class = "fighter", rank = 4, kind = "typical" })
+	local v = PW.view(session)
+	check(#v.builds == 3 and #v.builds[1].rows == 4 and v.builds[1].bonus ~= "", "the page shows the class's three, each condition ticked or not")
+end
+
+print("6. jobs, combos, Focus")
+do
+	local bad = Kit.problems(Abilities.list)
+	check(#bad == 0, "every move has a job", table.concat(bad, "; "))
+	local holes = {}
+	for _, class in Rig.CLASSES do
+		for r = 1, 6 do
+			rig.dress({ class = class, rank = r, kind = "typical" })
+			local ch = player.Character
+			local jobs, hurts = {}, 0
+			for _, slot in Abilities.SLOTS do
+				local ab = Abilities.byId[ch:GetAttribute("AbilityId" .. slot) or ""]
+				if ab then
+					jobs[Kit.jobOf(ab)] = true
+					if (ab.mult or 0) > 0 then
+						hurts += 1
+					end
+				end
+			end
+			for _, j in { "build", "guard", "finish" } do
+				if not jobs[j] then
+					table.insert(holes, class .. " " .. Rig.LETTER[r] .. " has nothing to " .. j)
+				end
+			end
+			if not jobs.open and not jobs.control then
+				table.insert(holes, class .. " " .. Rig.LETTER[r] .. " can't open")
+			end
+			if hurts < 2 then
+				table.insert(holes, class .. " " .. Rig.LETTER[r] .. " can't fight alone")
+			end
+		end
+	end
+	check(#holes == 0, "every class's own bar, at every rank, opens, builds, guards and finishes, and can fight alone", table.concat(holes, "; "))
+	-- the combos, on the server
+	rig.dress({ class = "mage", rank = 5, kind = "typical" })
+	local ch = player.Character
+	local send = env.serverLog.onServer
+	local bar = {}
+	local function cast(slot: string, set: (any) -> ()): (number, boolean)
+		for _ = 1, 90 do
+			env.tick(1)
+		end
+		local m = rig.dummy(5, 8)
+		set(m)
+		local at = #env.serverLog.all + 1
+		send(player, "skill", { slot = slot, aim = { 3000, 4, 2992 } })
+		for _ = 1, 24 do
+			env.tick(0.25)
+		end
+		local top, combo = 0, false
+		for i = at, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "dmg" and e.kind == "monster" and not e.crit then
+				top = math.max(top, e.amount)
+			elseif e.fx == "proc" and e.combo then
+				combo = true
+			end
+		end
+		return top, combo
+	end
+	local _ = bar
+	local spend = Abilities.byId[ch:GetAttribute("AbilityIdR") or ""]
+	if spend and Kit.jobOf(spend) == "spend" then
+		ch:SetAttribute("x", nil)
+		local plain = cast("R", function() end)
+		local marked, paid = cast("R", function(m)
+			m.exposedUntil, m.exposeMult = env.now() + 30, 1.0001
+		end)
+		check(paid and marked > plain * 1.12, string.format("%s on a marked foe: %d, against %d", spend.name, marked, plain))
+	end
+	local rows = {}
+	for _, c in Kit.COMBOS do
+		local hit = { element = c.by.element, job = c.by.job, heavy = c.by.heavy, aerial = c.by.aerial }
+		if Kit.payoff({ [c.needs] = true }, hit) ~= c then
+			table.insert(rows, c.id)
+		end
+	end
+	check(#rows == 0, #Kit.COMBOS .. " combos, each reached by its own state and move", table.concat(rows, ", "))
+	-- Focus from the chain's last blow
+	for _ = 1, 20 do
+		env.tick(1)
+	end
+	ch:SetAttribute("Focus", 0)
+	rig.dress({ class = "fighter", rank = 4, kind = "typical" })
+	ch = player.Character
+	rig.dummy(4, 5)
+	for _ = 1, 8 do
+		send(player, "attack", { aim = { 3000, 4, 2990 } })
+		env.tick(0.45)
+		env.tick(0.45)
+	end
+	check((ch:GetAttribute("Focus") or 0) >= 1 and (ch:GetAttribute("FocusMax") or 0) >= 4, "the last blow of a chain gives Focus (" .. tostring(ch:GetAttribute("Focus")) .. " of " .. tostring(ch:GetAttribute("FocusMax")) .. ")")
+end
+
+print("7. mastery and the road")
+do
+	local flat, seen = {}, {}
+	for _, id in { "mana_bolt", "piercing_arrow", "slam", "blade_flurry", "arc_jump", "shoulder_charge", "arcane_step", "whirlwind", "mend", "mana_shield", "war_cry", "provoke", "arcane_guardian" } do
+		local ab = Abilities.byId[id]
+		if ab then
+			local two, three = P.effective(ab, nil, nil, 2, ab.class), P.effective(ab, nil, nil, 3, ab.class)
+			seen[ab.kind] = true
+			local moved = false
+			for k, v in three do
+				if k ~= "mult" and k ~= "rank" and k ~= "mast" and k ~= "twist" and k ~= "cd" and k ~= "heal" and k ~= "guard" and two[k] ~= v then
+					moved = true
+				end
+			end
+			if not moved or type(three.twist) ~= "string" then
+				table.insert(flat, id)
+			end
+		end
+	end
+	check(#flat == 0, "at mastery III a move behaves differently, not only harder", table.concat(flat, ", "))
+	check(Milestones.longestGap(100) <= 5 and Milestones.longestGap(300) <= 10 and Milestones.longestGap(1000) <= 25, "something real every 5 levels to 100, every 10 to 300, every 25 to 1,000")
+	local x = Milestones.next(57)
+	check(x and x.level == 60 and #x.text > 5, "and the next thing is always named: level " .. tostring(x and x.level) .. ", " .. tostring(x and x.text))
+	-- the server gives it
+	rig.dress({ class = "fighter", rank = 3, kind = "typical", level = 24 })
+	local life = rig.life
+	life.mats = nil
+	local st = session.profile.Data.hlProg
+	st.xp = P.totalFor(25) - 5
+	local n = #env.serverLog.one
+	S.HunterLive.progress.grant(player, session, 50, "test")
+	local msg = nil
+	for i = n + 1, #env.serverLog.one do
+		local d = env.serverLog.one[i].data
+		if d.prog and d.prog.levelUp then
+			msg = d.prog
+		end
+	end
+	local g = Milestones.gift(25)
+	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 30, "level 25 brings its crystals and its core, and says what level 30 will", msg and table.concat(msg.brought or {}, "; "))
+	check(PW.perk(session, "dodge_focus") and not PW.perk(session, "potion"), "perks come at their level and not before")
+end
+
+local loud = {}
+for _, w in env.warnings do
+	if string.find(w, "power:", 1, true) or string.find(w, "ability", 1, true) or string.find(w, "HunterLive]", 1, true) and not string.find(w, "destroyed", 1, true) then
+		table.insert(loud, string.sub(w, 1, 200))
+	end
+end
+check(#loud == 0, "and nothing complained", loud[1])
+if env.fails() > 0 then
+	print(string.format("\n%d check(s) failed.", env.fails()))
+	process.exit(1)
+end
+print("\nStats that matter, builds that can be finished, moves that know what they're for.")

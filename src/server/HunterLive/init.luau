@@ -1890,27 +1890,29 @@ function HunterLive.install(S)
 			return
 		end
 		local now = os.clock()
+		-- (Vitality: it wears off sooner, Hunter/Attributes)
+		local dur = dur * (1 - math.min(0.5, PW.sheet(lifeOf(S.sessions[player])).effects.resist or 0))
 		w.status = w.status or {}
 		local st = w.status[kind :: string]
 		local dps = if def.dot then hit * def.dot else 0
 		if st and st.untilT > now then
-			st.untilT = now + def.dur
+			st.untilT = now + dur
 			st.dps = math.max(st.dps, dps)
 		else
-			w.status[kind :: string] = { untilT = now + def.dur, dps = dps, acc = 0, shown = 0 }
+			w.status[kind :: string] = { untilT = now + dur, dps = dps, acc = 0, shown = 0 }
 		end
 		if def.stun then
-			w.stunUntil = math.max(w.stunUntil or 0, now + def.dur)
+			w.stunUntil = math.max(w.stunUntil or 0, now + dur)
 		end
 		if def.weak then
-			weakened[player] = { untilT = now + def.dur, mult = def.weak }
+			weakened[player] = { untilT = now + dur, mult = def.weak }
 		end
 		refreshSpeed(player)
 		showStatus(player)
 		local ch = player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
-			fx("status", { player = player.UserId, kind = kind, name = def.name, dur = def.dur, at = { root.Position.X, root.Position.Y, root.Position.Z } })
+			fx("status", { player = player.UserId, kind = kind, name = def.name, dur = dur, at = { root.Position.X, root.Position.Y, root.Position.Z } })
 		end
 	end
 	local function stepStatuses(now: number)
@@ -4553,7 +4555,7 @@ function HunterLive.install(S)
 		end
 		-- (a collector's eye on the chart sells it for more)
 		local fortune = enchantsOf(life).fortune + (buildLive(life).fortune or 0) -- (builds)
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) * mult * trophyPay + 0.5))
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune + PW.sheet(life).effects.fortune) * mult * trophyPay + 0.5))
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end

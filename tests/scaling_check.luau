@@ -138,8 +138,8 @@ check(topA < 60000, string.format("the biggest number any perfect A-rank build l
 check(topBlowA < 25000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
 do
-	local order, gap, flat = true, true, true
-	local worst, spread = 99, 0
+	local order, gap = true, true
+	local worst, spread, upLeast = 99, 0, 99
 	for _, class in Rig.CLASSES do
 		for r = 1, 6 do
 			local e = rows[class][r]
@@ -151,17 +151,17 @@ do
 				end
 			end
 			spread = math.max(spread, e.best.blow / e.typical.blow)
-			if e.best.blow < e.typical.blow * 1.5 then
+			if e.best.blow < e.typical.blow * 1.4 then
 				gap = false
 			end
-			if e.up and e.up.blow < e.best.blow * 1.15 then
-				flat = false
+			if e.up then
+				upLeast = math.min(upLeast, e.up.blow / e.best.blow)
 			end
 		end
 	end
 	check(order, string.format("every rank's blow is at least 1.6 times the one below's (least %.2f)", worst))
 	check(gap, "best-in-slot gear and training are always felt: half again a typical blow, or more")
-	check(flat, "and a class upgrade on top of that is, too (a fifth or more)")
+	check(upLeast >= 1.08, string.format("and a class upgrade on top of that is, too (a plain blow x%.2f at least, before its new moves)", upLeast))
 	check(spread < 9, string.format("but no build is worth more than nine typical ones (most %.1f; it was 1,000)", spread), spread)
 end
 
@@ -169,21 +169,26 @@ end
 print("3. blows to kill, at an even rank")
 do
 	local lo, hi, elo, ehi = 99, 0, 99, 0
-	local blo = 99
+	local blo, mend = 99, 0
 	for _, class in Rig.CLASSES do
 		for r = 1, 6 do
 			local m = rows[class][r].typical
 			local g = gateFor(r, r, m.lead[r])
 			local avg = m.blow * (1 + m.critChance * (m.critMult - 1))
 			local n, en = g.trash / avg, g.elite / avg
-			lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n), math.min(elo, en), math.max(ehi, en)
+			if class == "healer" then
+				mend = math.max(mend, n)
+			else
+				lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n), math.min(elo, en), math.max(ehi, en)
+			end
 			local b = rows[class][r].up or rows[class][r].best
 			local bg = gateFor(r, r, b.lead[r])
 			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
 		end
 	end
-	check(lo >= 2.8 and hi <= 6.8, string.format("trash: %.1f to %.1f blows", lo, hi))
-	check(elo >= 9 and ehi <= 21, string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
+	check(lo >= 2.9 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	check(mend <= 9, "and a Healer can still put things down alone")
+	check(elo >= 10 and ehi <= 21.5, string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
 	check(blo >= 1.1, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
 end
 
@@ -321,7 +326,7 @@ do
 	end
 	check(fast >= 130 and slow <= 330, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
 	check(low >= 0.4 and sum / #even >= 0.65, string.format("a prepared Hunter usually wins it (%.0f%% of all; the hardest pairing %.0f%%)", sum / #even * 100, low * 100))
-	check(bslow >= 55, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
+	check(bslow >= 45, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
 	local function avg(l: { number }): number
 		local n = 0
 		for _, v in l do

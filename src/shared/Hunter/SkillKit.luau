@@ -206,7 +206,7 @@ SkillKit.TWISTS = {
 	strike = { set = { slow = 0.65, slowFor = 2 }, line = "What it cuts limps for a while." },
 	chain = { add = { chains = 1 }, line = "It jumps once more." },
 	dash = { set = { guard = 0.55, duration = 1.4 }, line = "You are hard to hurt as you land." },
-	blink = { set = { radius = 7 }, burst = 0.35, line = "It bursts where you land." },
+	blink = { set = { radius = 7 }, else_ = { radius = 1.3 }, burst = 0.35, line = "It bursts where you land." },
 	zone = { set = { slow = 0.7, slowFor = 1 }, line = "What stands in it is slowed." },
 	heal = { set = { guard = 0.82, duration = 3 }, only = "motes", line = "It leaves a thin guard behind." },
 	shield = { mul = { duration = 1.25 }, line = "It holds longer." },

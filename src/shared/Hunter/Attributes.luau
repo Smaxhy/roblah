@@ -34,19 +34,19 @@ A.CLASS_MAIN = { fighter = "strength", mage = "intelligence", assassin = "agilit
 A.GRADES = { "E", "D", "C", "B", "A", "S" }
 
 -- ══ what a stat does beside a weapon's damage ══════════════════════════════════════════════
--- each is a share of the stat's curve (Scaling.curve: 100 is 0.55, 200 is 0.98, 500 is 1.52)
+-- each is a share of the stat's curve (Scaling.curve: 100 is 0.8, 200 is 1.43, 500 is 2.28)
 A.EFFECT = {
-	carry = { strength = 10, vitality = 12, base = 17 }, -- how much weight is easy to carry
-	stagger = 0.3, -- Strength: stuns and guard breaks from heavy blows
-	haste = 0.13, -- Agility: blows follow sooner
-	critAgi = 0.03,
-	cool = 0.07, -- Intelligence: moves come back sooner
-	critLuck = 0.12, -- Luck: crit chance
-	fortune = 0.12, -- Luck: crystals sell for more
-	resist = 0.3, -- Vitality: burns, chills and stuns wear off sooner
-	heal = 0.35, -- Mana: healing done
-	status = 0.3, -- Mana: burns, slows and stuns you leave last longer
-	ally = 0.25, -- Charisma: the Hunters beside you hit harder, auras you give are stronger
+	carry = { strength = 7, vitality = 8.5, base = 17 }, -- how much weight is easy to carry
+	stagger = 0.22, -- Strength: stuns and guard breaks from heavy blows
+	haste = 0.09, -- Agility: blows follow sooner
+	critAgi = 0.02,
+	cool = 0.055, -- Intelligence: moves come back sooner
+	critLuck = 0.09, -- Luck: crit chance
+	fortune = 0.1, -- Luck: crystals sell for more
+	resist = 0.22, -- Vitality: burns, chills and stuns wear off sooner
+	heal = 0.28, -- Mana: healing done
+	status = 0.24, -- Mana: burns, slows and stuns you leave last longer
+	ally = 0.2, -- Charisma: the Hunters beside you hit harder, auras you give are stronger
 }
 local curve = Scaling.curve
 local function s(stats: any, k: string): number
@@ -380,14 +380,19 @@ function A.checkBuild(b: any, ctx: any): (boolean, { any }, number)
 	end
 	return got == #rows, rows, got / #rows
 end
--- the build that is complete now (the first of the class's), or nil
+-- the build that is complete now, or nil. When two are, the one this Hunter leans to: its two stats
+-- come to the most
 function A.complete(class: string?, ctx: any): any
+	local best, most = nil, -1
 	for _, b in A.BUILDS do
 		if b.class == class and A.checkBuild(b, ctx) then
-			return b
+			local n = s(ctx.stats, b.main) + s(ctx.stats, b.second)
+			if n > most then
+				best, most = b, n
+			end
 		end
 	end
-	return nil
+	return best
 end
 local function pct(x: number): string
 	return tostring(math.floor(x * 100 + 0.5)) .. "%"

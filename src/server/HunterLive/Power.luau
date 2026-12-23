@@ -140,7 +140,7 @@ function Power.install(L: any): any
 		return if ok and type(v) == "number" then v else 0
 	end
 	local function gearOf(life: any, w: any): number
-		return Scaling.gearGroup({ power = w.power, level = w.level, enchant = w.enchant, short = w.short, scroll = scrollOf(life) })
+		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, short = w.short, scroll = scrollOf(life) })
 	end
 	-- the armour worn: its weight, what it asks
 	local function armourOf(life: any, stats: any): any
@@ -408,6 +408,9 @@ function Power.install(L: any): any
 				if dh > 0 then
 					table.insert(gives, string.format("Health +%d", dh))
 				end
+			end
+			if k == "intelligence" then
+				table.insert(gives, "MP +4%") -- (Hunter/Abilities.manaPool: a 250th more a point)
 			end
 			add("crit", "crit chance +%.1f%%")
 			add("haste", "blows %.1f%% quicker")
