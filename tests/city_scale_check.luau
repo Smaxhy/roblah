@@ -45,7 +45,7 @@ Loader.globals = {
 		return {}
 	end },
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
-	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub,
+	CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 	TweenInfo = { new = function(...)
@@ -167,7 +167,7 @@ do
 			core += 1
 		end
 	end
-	check(core <= 35000, string.format("the part budget: %d parts in the city and its mountains (35,000 at most)", core))
+	check(core <= 36500, string.format("the part budget: %d parts in the city and its mountains (36,500 at most: 583 of them one block in each building, for the view from far off)", core))
 	local over, most, isles = {}, 0, 0
 	for place, n in far do
 		if place == "Jeju" or place == "Saltwind" or place == "open sea" then
@@ -181,13 +181,20 @@ do
 		end
 	end
 	check(#over == 0, string.format("each far city is 3,200 parts or less (the biggest %d)", most), list(over))
-	check(parts - isles <= 43500, string.format("%d parts altogether, the islands aside (43,500 at most: the server holds them all)", parts - isles))
+	check(parts - isles <= 46000, string.format("%d parts altogether, the islands aside (46,000 at most: the server holds them all)", parts - isles))
 	local always = 0
-	for _, name in { "Mountains", "OpenSea" } do
+	-- (plain blocks with no shadow, no mesh and mostly no light: what makes far off look whole. The
+	-- mountains and the sea, the ground, and one block a building)
+	local most2 = { Mountains = 1500, OpenSea = 120, Ground = 420, RiverGround = 60, FarCity = 900 }
+	for name, top in most2 do
 		local m = city:FindFirstChild(name, true)
-		always += if m then #m:GetDescendants() else 9999
+		local n = if m then #m:GetDescendants() elseif name == "OpenSea" then 0 else 9999 -- (the sea is only built while an island is open)
+		always += n
+		if n > top then
+			table.insert(over, name .. " " .. n)
+		end
 	end
-	check(always <= 1100, string.format("the mountains and the sea every client always has are %d parts (1,100 at most)", always))
+	check(#over == 0 and always <= 2900, string.format("what every client always has round the landmarks is %d plain parts (2,900 at most)", always), list(over))
 end
 local tooBig = {}
 for _, p in allParts do

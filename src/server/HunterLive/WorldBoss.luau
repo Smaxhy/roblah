@@ -11,8 +11,8 @@
 	           (Model:ScaleTo). Hunters' blows find it through a stand-in at the street under it
 	           (WorldBossCore), which carries the giant's own Humanoid: every blow, move, curse,
 	           burn, parry and kill credit of the live city works on it unchanged.
-	  HEALTH   set when it has risen, from the Hunters in the city (Config hpPerDmg x each one's
-	           rank's blow, summed), and more for each Hunter who joins the fight later; in a
+	  HEALTH   a crowd's fight (Hunter/Scaling.OPEN, WorkKit.fit): five to eight minutes for five
+	           Hunters of its rank, less for ten or more, counted again as they come and go; in a
 	           High-Danger world (Events E.danger()) all of it times danger.bossHp.
 	  BLOWS    its own, all marked on the floor first (fx "telegraph", drawn by client/
 	           CombatWorld like a dungeon boss's): a stomp where you stand, a sweep in front of
@@ -20,7 +20,7 @@
 	           in the last phase a cataclysm. What one takes is a share of THE HUNTER IT LANDS
 	           ON's own Health, so an E-rank crowd is never one-shot and an S-rank still feels it;
 	           guards, dodges and parries work (a parry exposes it).
-	  ROARS    at each new phase (66%, 33%) and now and then: everything near is staggered, and
+	  ROARS    at each new phase (75%, 50%, 25%) and now and then: everything near is staggered, and
 	           ADDS come (its own family, at the crowd's rank).
 	  MOMENTS  a breath after each new phase's roar, the Hunters round it play one short moment
 	           together (server/HunterLive/BossGames, picked by its family): WEAPONS LOCKED,
@@ -70,7 +70,7 @@ WorldBoss.MOVES = {
 	shockwave = { shape = "ring", radius = 60, inner = 18, after = 1.6, share = 0.3 },
 	cataclysm = { shape = "line", length = 130, width = 12, after = 1.5, share = 0.32 },
 }
-WorldBoss.PHASES = { 0.66, 0.33 } -- the next phase starts below these shares of its Health
+WorldBoss.PHASES = { 0.75, 0.5, 0.25 } -- the next phase starts below these shares of its Health
 
 local function v3t(v: Vector3): { number }
 	return { math.floor(v.X * 10 + 0.5) / 10, math.floor(v.Y * 10 + 0.5) / 10, math.floor(v.Z * 10 + 0.5) / 10 }
@@ -494,7 +494,6 @@ function WorldBoss.kind(E: any, L: any): any
 		ev.phase, ev.phases = 1, 1 + #WorldBoss.PHASES
 		ev.holdUntil = now + cfg.hold
 		ev.endsAt = ev.holdUntil + cfg.maxSeconds
-		ev.counted = {}
 		local city = E.cityPlayers()
 		ev.addRank = E.crowdRank(city)
 		-- facing the crowd
@@ -801,25 +800,15 @@ function WorldBoss.kind(E: any, L: any): any
 			ev.root:SetNetworkOwner(nil) -- (the server walks it, not whoever stands nearest)
 		end)
 		ev.hum.WalkSpeed = ev.proxy.def.speed
-		local hp = 0
-		for _, p in E.cityPlayers() do
-			local r = math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
-			hp += cfg.hpPerDmg * RANK_DMG[r]
-			ev.counted[p] = true
-		end
-		hp = math.max(hp, cfg.hpPerDmg * RANK_DMG[1])
-        if ev.enchanted then hp = math.max(hp*1.6, cfg.hpPerDmg*RANK_DMG[5]*2) end
-		-- (High-Danger: it rises with more Health; Events.DEFAULTS.danger.bossHp)
+		-- (High-Danger: it rises with more Health; Events.DEFAULTS.danger.bossHp. An ENCHANTED one too)
 		ev.dangerHp = 1
 		local dz = E.danger and E.danger()
 		if dz and tonumber(dz.bossHp) then
 			ev.dangerHp = tonumber(dz.bossHp) :: number
-			hp *= ev.dangerHp
 		end
-		hp*=2.85
-		ev.hum.MaxHealth = hp
-		ev.hum.Health = hp
-		ev.maxHp = hp
+		-- (a crowd's fight: by who is really fighting it, counted again as they come and go)
+		require(script.Parent.WorkKit).fit(L, ev.proxy, { rank = ev.rank, near = E.near(ev.home, 220), times = ev.dangerHp * (if ev.enchanted then 1.3 else 1) * cfg.hpPerDmg / 700 })
+		ev.maxHp = ev.hum.MaxHealth
 		table.insert(Npcs.monsters, ev.proxy)
 		-- (the Association sends a squad of its own at the boss's rank: a tank, a healer and a
 		-- fighter, each with its class's real moves (server/HunterLive/NpcHunters). They hold it
@@ -926,21 +915,6 @@ function WorldBoss.kind(E: any, L: any): any
 		end
 		if now >= ev.nextMove and not ev.game then
 			pattern(ev, now)
-		end
-	end
-
-	function K.hurt(ev: any, m: any, _amount: number, player: Player)
-		-- (a Hunter who joins the fight late makes it that much tougher)
-		if m == ev.proxy and ev.active and not ev.counted[player] then
-			ev.counted[player] = true
-			local r = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-			local add = cfg.hpPerDmg * RANK_DMG[r] * 1.71 * (ev.dangerHp or 1)
-			local hum = ev.hum
-			if hum.Health > 0 then
-				local share = hum.Health / math.max(1, hum.MaxHealth)
-				hum.MaxHealth += add
-				hum.Health = math.min(hum.MaxHealth, hum.Health + add * share)
-			end
 		end
 	end
 
