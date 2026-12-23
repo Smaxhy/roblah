@@ -15,7 +15,7 @@
 
 		MoveBeats.level(M) -> { force, body, ring, floor, lines, twice, dark }
 		MoveBeats.gather(M, at, t)               drawn in over t seconds
-		MoveBeats.hit(M, at, o)                  where it lands: o = { dir, R, t0, small, noFloor }
+		MoveBeats.hit(M, at, o)                  where it lands: o = { dir, R, t0, small, noFloor, whole }
 		MoveBeats.body(M, at, R, t0)             the style's own mass
 		MoveBeats.floor(M, at, r0, r1, t0, life, a) -> boolean     a zone's floor, as a picture
 		MoveBeats.arc(M, cf, R, o)               a cut of the move's own
@@ -142,14 +142,14 @@ function BODY.storm(M, s, at, R)
 	local hot, core = tones(M)
 	for k = 0, 1 do
 		F().later(k * 0.075, function()
-			for i = 1, n(M, 2 + floor(M.tier / 2)) do
+			for i = 1, n(M, if (M.hits or 0) > 2 then 2 else 2 + floor(M.tier / 3)) do
 				local out = (around(i, 4, 1) + UP * (math.random() * 0.9 - 0.15)).Unit
 				F().bolt(at, at + out * R * (0.9 + math.random() * 0.6), { color = if k == 0 then hot else core, width = 0.16 + M.tier * 0.02, life = 0.16, jitter = 0.24 })
 			end
-			s.emit("arc", { at = at, life = 0.1, size = R * (1.8 + k * 0.5), alpha = { { 0, 1 }, { 1, 0.2 } }, color = hot, bright = lit(2.6), rot = math.random() * 360 })
+			s.emit("arc", { at = at, life = 0.1, size = R * (1.8 + k * 0.5), alpha = { { 0, 0.9 }, { 1, 0.1 } }, color = if k == 0 then hot else core, bright = lit(1.8), rot = math.random() * 360 })
 		end)
 	end
-	s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.2 }, { 1, R * 2.4 } }, alpha = { { 0, 0.6 }, { 1, 0 } }, color = core, bright = lit(1.6) })
+	s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.2 }, { 1, R * 2 } }, alpha = { { 0, 0.35 }, { 1, 0 } }, color = core, bright = lit(1.4) })
 end
 function BODY.void(M, s, at, R)
 	local hot, core, edge = tones(M)
@@ -233,9 +233,17 @@ local SWIFT = { steel = true, storm = true, sound = true }
 local KIND = { steel = "cut", storm = "bolt", void = "bolt", light = "bolt", mana = "bolt", sound = "bolt" }
 function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 	o = o or {}
+	-- (a move that lands many times, a volley, a chain, a rain: the first two whole, the rest smaller,
+	-- and only every other one with its body. Eight full hits on top of each other are one white blob)
+	M.hits = (M.hits or 0) + 1
+	local many = M.hits > 2 and not o.whole
+	if many and not o.small then
+		o = table.clone(o)
+		o.small = true
+	end
 	local L = MoveBeats.level(M)
 	local Bl, Fx = B(), F()
-	local k = if o.small then 0.62 else 1
+	local k = if many then 0.5 elseif o.small then 0.62 else 1
 	local R = (o.R or (1.5 + M.s * 1.15)) * L.body * k
 	local t0 = o.t0 or 0
 	local hot, core, edge = tones(M)
@@ -278,7 +286,9 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 			end
 		end
 	end)
-	MoveBeats.body(M, at, R, t0 + 0.035)
+	if not many or M.hits % 2 == 1 then
+		MoveBeats.body(M, at, R, t0 + 0.035)
+	end
 	if L.twice and not o.small then
 		local wide = min(R, 4.5)
 		-- (S-rank: a breath, then it goes again, half as big again)
@@ -464,7 +474,7 @@ function MoveBeats.fall(pos: Vector3, floorY: number, color: Color3, size: numbe
 	M.level = { force = 2.6, body = 1.2, ring = true, floor = 1, lines = true, second = true }
 	for i, t in { 0.42, 0.62, 0.86 } do
 		Fx.later(t, function()
-			MoveBeats.hit(M, pos + V((i % 2 * 2 - 1) * R * 0.35, (i - 2) * R * 0.25, 0), { R = R * (0.5 + i * 0.25), dir = UP, noFloor = i < 3 })
+			MoveBeats.hit(M, pos + V((i % 2 * 2 - 1) * R * 0.35, (i - 2) * R * 0.25, 0), { whole = true, R = R * (0.5 + i * 0.25), dir = UP, noFloor = i < 3 })
 		end)
 	end
 	Fx.later(1, function()

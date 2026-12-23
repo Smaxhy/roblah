@@ -86,7 +86,7 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 	local mid = foot + UP * 2.4
 	local function blow(size: number, dir: Vector3?)
 		at(0, function()
-			Beats.hit(M, mid, { R = r * 0.3 * size, dir = dir or UP })
+			Beats.hit(M, mid, { whole = true, R = r * 0.3 * size, dir = dir or UP })
 			Fx.light(mid + UP * 2, core, 14, 10, 44, 0.6)
 			if I.me then
 				Fx.impactFrame("black")
@@ -197,7 +197,7 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 		-- the last one, from straight above
 		at(shafts * 0.03 - 0.02, function()
 			Bl.lance(foot + UP * 34, foot + UP, { color = core, force = 3, width = 1.6, dur = 0.26 })
-			Beats.hit(M, mid, { R = r * 0.36, dir = -UP })
+			Beats.hit(M, mid, { whole = true, R = r * 0.36, dir = -UP })
 			Fx.light(mid, core, 14, 10, 44, 0.6)
 			if I.me then
 				Fx.impactFrame("black")
@@ -231,7 +231,7 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 			end)
 		end
 		at(0.22, function()
-			Beats.hit(M, foot + UP * 1.4, { R = r * 0.34, dir = UP })
+			Beats.hit(M, foot + UP * 1.4, { whole = true, R = r * 0.34, dir = UP })
 			Bl.ground(foot, { radius = r, color = core, life = 2.4, rocks = if few then 6 else 12 })
 			Fx.light(mid, core, 14, 10, 44, 0.6)
 			if I.me then
@@ -314,7 +314,7 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 			end)
 		end
 		at(0.34, function()
-			Beats.hit(M, sun - UP * 1.5, { R = r * 0.42, dir = UP, noFloor = true })
+			Beats.hit(M, sun - UP * 1.5, { whole = true, R = r * 0.42, dir = UP, noFloor = true })
 			Bl.ground(foot, { radius = r * 0.95, color = core, life = 2.4, rocks = if few then 5 else 10 })
 			Fx.light(sun, core, 16, 12, 48, 0.7)
 			if I.me then
