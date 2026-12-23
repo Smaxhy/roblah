@@ -158,7 +158,7 @@ do
 	check(#(cat.rides or {}) >= 8, "the rides", #(cat.rides or {}))
 	check(#(cat.guilds or {}) >= 100, "the guilds", #(cat.guilds or {}))
 	check(#(cat.dungeons or {}) >= 50, "the kinds of place behind a Gate", #(cat.dungeons or {}))
-	check(#(cat.live or {}) == 6 and #(cat.arcs or {}) == 2, "the city's six events and the two arcs")
+	check(#(cat.live or {}) == 12 and #(cat.arcs or {}) == 2, "the city's eight events, the island arcs with their next part and end, and the two story arcs", #(cat.live or {}))
 	check(#(cat.elements or {}) >= 10, "the elements", #(cat.elements or {}))
 	local live = 0
 	for _, we in cat.worldEvents or {} do

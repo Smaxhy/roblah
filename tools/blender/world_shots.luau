@@ -1,5 +1,5 @@
 --[[
-	WHAT THE PLACES LOOK LIKE, FOR world_shots.py: the city with both islands, and dungeons as
+	WHAT THE PLACES LOOK LIKE, FOR world_shots.py: the city (the islands: island_shots.luau), and dungeons as
 	a player walks them, dumped with every part, lamp, sign and mood (the light the game itself
 	sets: Hunter/WorldMoods), and the cameras to look from.
 
@@ -37,7 +37,7 @@ workspace.Name = "Workspace"
 Loader.globals = {
 	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
-	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("../../tests/cframe"), Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	Random = RandomStub, workspace = workspace,
 	task = { spawn = function(f, ...)
 		f(...)
@@ -183,7 +183,6 @@ if what == "city" then
 			break
 		end
 	end
-	local jeju, salt = V3.new(-4200, 0, 4200), V3.new(-6200, 0, 4200)
 	local shots = {
 		shot("hq_street", hq + V3.new(34, 6, -62), hq + V3.new(-4, 26, 10)),
 		shot("hq_door", hq + V3.new(-6, 6, -26), hq + V3.new(2, 10, 20)),
@@ -211,11 +210,6 @@ if what == "city" then
 		shot("river_end", V3.new(-e + 260, 8, bridge.Z + 6), V3.new(-e - 300, 20, bridge.Z)),
 		shot("aerial", plaza + V3.new(-640, 420, 760), plaza + V3.new(60, 40, -140), 60, { far = true }),
 		shot("map", V3.new(-200, 2100, 2500), V3.new(0, 0, 60), 58, { far = true }),
-		shot("jeju_beach", jeju + V3.new(60, 12, 470), jeju + V3.new(-20, 60, 0), 70, { mood = "jeju" }),
-		shot("jeju_air", jeju + V3.new(560, 330, 640), jeju + V3.new(0, 30, 0), 60, { mood = "jeju", far = true }),
-		shot("jeju_sea", jeju + V3.new(150, 24, 420), jeju + V3.new(330, 6, 1200), 70, { mood = "jeju" }),
-		shot("salt_beach", salt + V3.new(4, 15, 420), salt + V3.new(-40, 26, 60), 70, { mood = "saltwind" }),
-		shot("salt_air", salt + V3.new(420, 260, 480), salt + V3.new(0, 20, 0), 60, { mood = "saltwind", far = true }),
 	}
 	for _, c in Map.routes do
 		if c.id ~= "Jeju" and c.id ~= "Saltwind" then

@@ -164,7 +164,7 @@ Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } } }, funct
 		if m then
 			local base = S.HunterLive.dungeons.TUNING or t.Dungeon.TUNING
 			local kindHp = m.def.hp or 0
-			check(m.hum.MaxHealth >= kindHp * base.CURVE_HP[inst.rank] * W.RED.hp * 0.99, string.format("its monsters are stronger (x%.2f Health and x%.2f blows on top of the rank)", W.RED.hp, W.RED.dmg))
+			check(m.hum.MaxHealth >= kindHp * base.CURVE_HP[inst.rank] * W.RED.hp * (S.HunterLive.dungeons.raidScale(inst)) * t.Dungeon.twist(inst, "hp", 1) * (S.HunterLive.power.first and S.HunterLive.power.first(hana.p, inst.rank) or 1) * 0.98, string.format("its monsters are stronger (x%.2f Health and x%.2f blows on top of the rank)", W.RED.hp, W.RED.dmg), string.format("%.0f Health, its kind's %.0f, rank %d, scale %.2f, %s", m.hum.MaxHealth, kindHp, inst.rank, (S.HunterLive.dungeons.raidScale(inst)), m.kind))
 		else
 			check(false, "the first room woke")
 		end

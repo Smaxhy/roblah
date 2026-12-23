@@ -155,6 +155,7 @@ function HunterLive.start(opts: any?)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
+	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
 		if obj:IsA("ProximityPrompt") and obj.Name=="DuelPrompt" then
@@ -804,32 +805,9 @@ function HunterLive.start(opts: any?)
             end
             return
         end
-        if type(d)=="table" and d.islandWatch then
-            local data=d.islandWatch
-            local label=gui:FindFirstChild("IslandHunt")
-            if data.clear or data.note then
-                if label then label:Destroy() end
-                if data.note then toast(data.note) sound("bell.chime",nil,.6,1.1) end
-                return
-            end
-            if not HunterLive.walking then return end
-            if not label then
-                label=make("TextLabel",{Name="IslandHunt",TextWrapped=true,AnchorPoint=Vector2.new(.5,0),
-                    Size=UDim2.new(.58,0,0,36),Position=UDim2.fromScale(.5,.21),ZIndex=5,
-                    TextColor3=C.text,FontFace = F.display,TextSize=13,
-                    BackgroundColor3=C.panel,BackgroundTransparency=.16},gui)
-                make("UISizeConstraint",{MaxSize=Vector2.new(350,36)},label)
-                make("UICorner",{CornerRadius=UDim.new(0,9)},label)
-            end
-            local more=""
-            if data.at and player.Character and Workspace.CurrentCamera then
-                local gap=(data.at-player.Character:GetPivot().Position)*Vector3.new(1,0,1)
-                local dir=Workspace.CurrentCamera.CFrame:VectorToObjectSpace(gap)
-                local arrow=({"ahead","right","behind","left"})[math.floor(math.atan2(dir.X,-dir.Z)*2/math.pi+.5)%4+1]
-                if gap.Magnitude>22 then more="   "..math.floor(gap.Magnitude).." m "..arrow end
-            end
-            label.Text=data.line..more
-            label.Visible=not Cinematics.active()
+        if type(d)=="table" and d.islandAsh then
+            require(script.Parent.ArcCalendar).ash(d.islandAsh)
+            if d.islandAsh.state=="warn" then sound("bell.ring",nil,.8,.7) end
             return
         end
         if type(d)=="table" and d.siege then
@@ -976,7 +954,7 @@ function HunterLive.start(opts: any?)
     if old then old:Destroy() end
     local w=GuiKit.window({parent=gui,name="CityLine",title="City Line",sub="You are at "..tostring(d.transit),size=Vector2.new(440,520),zIndex=91})
     local frame=w.body
-    local descriptions={Saltwind="Ferry. Salt flats and the sunken crown",Jeju="Ferry. Crater trail and lava tube",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
     for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
      if i==1 then GuiKit.section(frame,"By sea",0) elseif i==3 then GuiKit.section(frame,"By rail",3) elseif i==10 then GuiKit.section(frame,"In Seoul",10) end
@@ -985,7 +963,7 @@ function HunterLive.start(opts: any?)
       if HunterLive.walking then
        local res=call("hwTrain",{to=name})
        if res and res.ok and HunterLive.route then HunterLive.route(nil) end
-       toast(if res and res.ok then "Welcome to "..name else (res and res.error or "Try again."),C.accentHi)
+       toast(if res and res.ok then (res.toast or "Welcome to "..name) else (res and res.error or "Try again."),C.accentHi)
       end
      end})
     end
@@ -3207,9 +3185,9 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-                    local region=if math.abs(hrp.Position.X+4200)<700 and math.abs(hrp.Position.Z-4200)<700 then "Jeju" elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if region=="Jeju" and not dungeon then
-                        hud:setNearby({far=true,title="Jeju Island",kind="Mark a trail on the map",canRespond=false,text="Open Map to mark a trail. Return by ferry at Station."})
+                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if (region=="Jeju" or region=="Saltwind") and not dungeon then
+                        hud:setNearby({far=true,title=if region=="Jeju" then "Jeju" else "Saltwind Island",kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
                     elseif best then
@@ -3500,20 +3478,23 @@ function HunterLive.start(opts: any?)
     local w=GuiKit.window({parent=gui,name="FirstSteps",title=if res.city=="Jeju" then "Jeju trails" else "City stamps",sub=done.." of "..total.." found",size=Vector2.new(440,500),zIndex=95})
     local frame,list=w.frame,w.body
     local options=if res.city=="Jeju" then {
-     {"Beacon","Visit Bell Reef","Go to the far end of the wharf and turn onto the wooden bridge."},
-     {"Village","Start by the sea","Find the tiled houses above the ferry."},
-     {"Orchard","Find the orange trees","Look for a stone wall and ripe fruit."},
-     {"Lava tube","Walk through a cave","Enter from the south. Look for glowing rock."},
-     {"Crater","Climb the mountain","Follow the gold markers up to the lake."},
-     {"Falls","Reach the falls","Follow the west coast past the lava tube."},
-     {"Lookout","Reach the pavilion","Take the ramp up the east hill."}
-    } elseif res.city=="Saltwind" then {
-        {"Radio","Tune to channel 30","Use the radio between the lanterns after each arc. Open the journal beside it to listen.",if (res.places.Radio-player.Character:GetPivot().Position).Magnitude<=12 then "listen" else nil},
-        {"Crossing","Night crossing  •  1–6","Use the receiver by the ferry stop. A player who finished Saltwind can start the bell game."},
-        {"Village","Follow the pier","Pass the tiled houses and head inland."},
-        {"Saltern","Clear the brine pools","C-rank patrols guard the western salt works."},
-        {"Woods","Scout the junipers","B-rank beasts hunt in the eastern forest."},
-        {"Sanctuary","Enter the broken crown","Bring a party for the S-rank ruins."}
+     {"Village","The camp","The village above the pier. The doctor and the squads are here."},
+     {"Orchard","The Orchard Grandfather","East from the village, up through the tangerine terraces."},
+     {"Lava tube","The Dragon's Throat","West along the coast, then in at the south mouth. A heartstone lies in the middle."},
+     {"Dawn Crown","The Dawn Crown","The ring of cliffs in the east. A heartstone lies in its bowl."},
+     {"Falls","The Falls Grandfather","The north cliffs. Steps go down to the sea beside the water."},
+     {"Cape light","The cape light","The far west. Keep the lamp lit and the ash is seen sooner."},
+     {"Crater","The crater","Up the stair, when the seal breaks."}
+    } elseif res.city=="Saltwind Island" then {
+        {"Camp","The camp","The town square above the pier. The doctor and the squads are here."},
+        {"Glass Gate","The Glass Gate","The mouth of the nest, under the mountain. Shut until enough tasks are done."},
+        {"Jungle brood","The jungle brood","East, in the clearing under the giants."},
+        {"Ravine","The ravine brood","North from the beach along the ravine floor. A back way into the nest."},
+        {"Cliff hive","The cliff hive","The high west ridge, past the salt pans."},
+        {"Salt pans","Eggs in the salt pans","Over either rope bridge, on the mesa."},
+        {"Gull Hill","The radio mast","The hill at the south end of the mesa."},
+        {"Drowned cove","The Marigold","The north shore. Cover her crew."},
+        {"Peak","The rim","All the way round and up. The old watch left something there."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -3523,11 +3504,14 @@ function HunterLive.start(opts: any?)
      {"Forge","Find the forge","Look for the little workshop by the road."}
     } else {
      {"Plaza","Take a first walk","Tap here. Follow the arrow until it says Arrived."},
+     {"Ferry","The Ferry Harbour","The board shows when the next island opens. Relief boats leave from here."},
+     {"Radio","Tune to channel 30","The radio between the lanterns at the Ferry Harbour. Open the journal beside it to listen.",if res.places.Radio and (res.places.Radio-player.Character:GetPivot().Position).Magnitude<=12 then "listen" else nil},
+     {"Crossing","Night crossing  •  1–6","The receiver on the harbour deck. A player who finished Saltwind can start the bell game."},
      {"Forge","Find the forge","Head to the workshop to see what you can make."},
      {"Association","Learn about Hunters","Gates lead to monster fights. Start with E rank when you are ready."},
      {"Market","Explore Market Street","Visit the lanterns and find the stalls."}
     }
-    table.insert(options,{"Station","Travel somewhere new","Use the station prompt. Jeju and Saltwind have wild monsters."})
+    table.insert(options,{"Station","Travel somewhere new","Use the station prompt."})
     local step=res.tide
     if step then
      if step.near and step.key=="Beacon" then
@@ -3559,7 +3543,7 @@ function HunterLive.start(opts: any?)
     local res=call("hwPlaces",{})
     if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
     places=res.places
-    local order=if res.city=="Saltwind" then {"Station","Crossing","Radio","Village","Saltern","Woods","Sanctuary"} elseif res.city=="Jeju" then {"Station","Village","Beacon","Orchard","Lava tube","Falls","Lookout","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Salt pans","Gull Hill","Jungle brood","Ravine","Cliff hive","Drowned cove","Fallen crown","Lighthouse","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
@@ -3702,19 +3686,13 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-		local raid=make("TextButton",{LayoutOrder=1,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="Saltwind rescue (during a raid)",TextColor3=C.text,TextSize=14,FontFace=F.display,ZIndex=32},taxiList)
-        raid.Activated:Connect(function()
-            local r=call("hwWorldTravel",{to="saltwind"})
-            if r and r.ok then taxi.Visible=false end
-            toast((r and (r.toast or r.error)) or "Wait for the rescue call.",C.accentHi)
-        end)
         local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
         story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
         for i, st in res.stops or {} do
-			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
+			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, if st.closed then 84 else 52), BackgroundTransparency = if st.closed then 0.45 else 0, BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
-			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, if st.closed then 52 else 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = st.closed == true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			b.Activated:Connect(function()
 				local r = call("hwTravel", { to = st.id })
 				if r and r.ok then

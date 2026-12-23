@@ -173,7 +173,7 @@ function Rig.new(opts: any?): any
 			local d = Skills.traits[id]
 			if d and d.category == "skill" and (d.rank or 1) <= rank then
 				local mine = d.class == class or (best and (d.craft or (type(d.classes) == "table" and table.find(d.classes, class) ~= nil)))
-				if mine and (best or (d.step or 1) <= 6) then
+				if mine and (best or (d.step or 1) <= (if o.green then 1 else 6)) then
 					table.insert(life.traits, id)
 				end
 			end
@@ -207,7 +207,7 @@ function Rig.new(opts: any?): any
 			end
 			life.weaponXp[gear] = xp
 		end
-		life.gear.armor = if best then "vault_mantle" .. math.min(6, rank + (if o.over then 1 else 0)) else "vault_shell" .. math.max(1, rank - 1)
+		life.gear.armor = if o.green then nil elseif best then "vault_mantle" .. math.min(6, rank + (if o.over then 1 else 0)) else "vault_shell" .. math.max(1, rank - 1)
 		-- what's worn: the pieces with the most damage on them (best), a plain set a grade down (typical)
 		for _, slot in Wear.SLOTS do
 			local top, score = nil, -1
@@ -227,7 +227,7 @@ function Rig.new(opts: any?): any
 					end
 				end
 			end
-			if top and (best or slot.id == "head" or slot.id == "neck" or slot.id == "hands" or slot.id == "ring") then
+			if top and not o.green and (best or slot.id == "head" or slot.id == "neck" or slot.id == "hands" or slot.id == "ring") then
 				life.gear[slot.id] = top
 			end
 		end
@@ -336,14 +336,15 @@ function Rig.new(opts: any?): any
 		end
 		out.tempo = Feel.of(ch:GetAttribute("WeaponFamily")).tempo
 		local _ = real
-		local sum, n = 0, 0
+		-- (one share of the weapon, by the step that shows it cleanest: a build that crits most of the
+		-- time may leave a step only its Starfalls. The chain's four blows average 1.3 of it)
+		local unit = math.huge
 		for k = 1, 4 do
 			if per[k] then
-				sum += per[k]
-				n += 1
+				unit = math.min(unit, per[k] / ({ 1, 1.1, 1.3, 1.8 })[k])
 			end
 		end
-		out.blow = if n > 0 then sum / n else 0
+		out.blow = if unit < math.huge then unit * 1.3 else 0
 		out.per = per
 		out.crit = critTop
 		-- the bar's best move of each slot

@@ -45,7 +45,8 @@ LiveEvents.KINDS = {
 	patrol = { word = "HUNTER'S PATROL", color = Color3.fromRGB(237, 196, 114) },
 	-- (Hunter work: server/HunterLive/Hunts and Arcs)
 	bigHunt = { word = "BIG HUNT", color = Color3.fromRGB(255, 120, 96) },
-	saltwind = { word = "ISLAND RAID", color = Color3.fromRGB(129, 233, 225) },
+	saltwind = { word = "ISLAND ARC", color = Color3.fromRGB(129, 233, 225) },
+	jeju = { word = "ISLAND ARC", color = Color3.fromRGB(255, 170, 96) },
 	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
 }
 local SHELTER = Color3.fromRGB(104, 222, 150)
@@ -198,6 +199,8 @@ local function card(v: any): any
 	local sub = label({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
 	local objective = label({ Name = "Objective", Text = "", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 3 }, f)
 	local progress = label({ Name = "Progress", Text = "", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 4, Visible = false }, f)
+	-- (an island arc: its tasks, the nearest first; what each one changes at the end)
+	local tasks = label({ Name = "Tasks", Text = "", TextSize = 12, TextColor3 = C.text, LayoutOrder = 5, Visible = false, RichText = true }, f)
 	local evac = label({ Name = "Evacuation", Text = "", TextSize = 12, TextColor3 = SHELTER, LayoutOrder = 5, Visible = false }, f)
 	-- the boss
 	local bossBox = make("Frame", { Name = "Boss", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 6, Visible = false }, f)
@@ -220,7 +223,7 @@ local function card(v: any): any
 	local bounty = label({ Name = "Bounty", Text = "", TextSize = 12, TextColor3 = C.money, LayoutOrder = 8, Visible = false }, f)
 	local mine = label({ Name = "Mine", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 9 }, f)
 	local far = label({ Name = "Far", Text = "", TextSize = 11, TextColor3 = C.faint, LayoutOrder = 10 }, f)
-	c = { frame = f, title = title, timer = timer, sub = sub, objective = objective, progress = progress, evac = evac, bossBox = bossBox, bossName = bossName, fill = fill, bossHp = bossHp, top = top, rows = rows, bounty = bounty, mine = mine, far = far, color = K.color }
+	c = { frame = f, title = title, timer = timer, sub = sub, objective = objective, progress = progress, tasks = tasks, evac = evac, bossBox = bossBox, bossName = bossName, fill = fill, bossHp = bossHp, top = top, rows = rows, bounty = bounty, mine = mine, far = far, color = K.color }
 	st.cards[v.id] = c
 	return c
 end
@@ -239,6 +242,29 @@ local function paint(c: any, v: any)
 	c.progress.Visible = type(p) == "table"
 	if type(p) == "table" then
 		c.progress.Text = string.format("%s %d of %d", tostring(p.label or "Progress"), tonumber(p.have) or 0, tonumber(p.need) or 0)
+	end
+	local goals = v.goals
+	c.tasks.Visible = type(goals) == "table" and #goals > 0
+	if c.tasks.Visible then
+		local lines, done, left = {}, 0, if st.compact then 2 else 4
+		for _, g in goals do
+			if g.done then
+				done += 1
+			elseif left > 0 then
+				left -= 1
+				table.insert(lines, string.format("%s <b>%s</b>  %dm%s", if g.busy then "▶" else "○", tostring(g.name), tonumber(g.far) or 0, if (tonumber(g.need) or 1) > 1 then string.format("  %d/%d", tonumber(g.have) or 0, tonumber(g.need) or 1) else ""))
+				if #lines == 1 and not st.compact then
+					table.insert(lines, "    " .. tostring(g.task))
+				end
+			end
+		end
+		if type(v.camp) == "table" and (v.camp.lost or (tonumber(v.camp.hp) or 100) < 100) then
+			table.insert(lines, 1, if v.camp.lost then "<b>THE CAMP HAS FALLEN</b>" else string.format("Camp under attack: %d%%", v.camp.hp))
+		end
+		c.tasks.Text = table.concat(lines, "\n")
+	end
+	if type(v.ash) == "table" then
+		c.objective.Text = if v.ash.state == "fall" then (if v.ash.safe then string.format("ASHFALL: stay in shelter (%d s)", v.ash.left or 0) else "ASHFALL: GET UNDER COVER") else string.format("Ash in %d s: find a roof, a cave or a waking grandfather", v.ash.left or 0)
 	end
 	local e = v.evac
 	c.evac.Visible = type(e) == "table"
@@ -325,7 +351,7 @@ local function setEvents(list: { any })
 					if p then
 						local key = v.id .. ":" .. i
 						marks[key] = true
-						marker(key, v.id, p, K.color, tostring(v.title or K.word))
+						marker(key, v.id, p, K.color, tostring((type(v.markNames) == "table" and v.markNames[i]) or v.title or K.word))
 					end
 				end
 			else
@@ -375,6 +401,39 @@ local function setEvents(list: { any })
 			st.markers[key] = nil
 		end
 	end
+end
+
+-- a slim card at the head of the column (client/ArcCalendar: the boats' countdown); nil takes it away
+function LiveEvents.countdown(text: string?, color: Color3?)
+	if not st then
+		if not text then
+			return
+		end
+		LiveEvents.init()
+	end
+	local f = st.note
+	if not text then
+		if f then
+			f:Destroy()
+			st.note = nil
+		end
+		return
+	end
+	if not f then
+		f = make("Frame", { Name = "Countdown", Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = -5 }, st.panel)
+		make("UIStroke", { Name = "Edge", Thickness = 1.5, Transparency = 0.2 }, f)
+		make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
+		make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+		label({ Name = "Name", FontFace = F.display, TextSize = 14, LayoutOrder = 1 }, f)
+		label({ Name = "Line", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 2 }, f)
+		st.note = f
+	end
+	local a, b = string.match(text, "^([^\n]*)\n?(.*)$")
+	f.Name = "Countdown"
+	f:FindFirstChild("Name").Text = a or text
+	f:FindFirstChild("Name").TextColor3 = color or C.accentHi
+	f:FindFirstChild("Line").Text = b or ""
+	f:FindFirstChild("Edge").Color = color or C.accent
 end
 
 -- an event is over: its card and marker go, and what you earned shows for a while

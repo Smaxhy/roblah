@@ -1871,7 +1871,7 @@ do
 			check(root ~= nil and root.Position.Y < -1000, "built well away from the city's streets")
 			local v = lastDungeon(n0)
 			-- (a C-rank raid walked: its five halls and its boss room, DungeonBuilder.HALLS)
-			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 6 and v.rank == 3 and v.potions == 2, "and tells the player where they are: the room (of " .. tostring(v and v.room and v.room.count) .. "), the rank, the potions")
+			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 6 and v.rank == 3 and v.potions == 2 + (if S.HunterLive.power.perk(session, "potion") then 1 else 0), "and tells the player where they are: the room (of " .. tostring(v and v.room and v.room.count) .. "), the rank, the potions")
 			local _, why = sim:battleAct(life1, "push", nil)
 			check(life1.battle ~= nil and why ~= nil, "a raid being walked isn't played as turns")
 			local inst = D.of(serverPlayer)
