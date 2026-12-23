@@ -570,7 +570,7 @@ end
 -- ── YOUR PARTY ──────────────────────────────────────────────────────────────
 function FightView:card(f: any, order: number)
 	local wide = self.wide
-	local w, h = if wide then 212 else 168, self.L.partyH
+	local w, h = if wide then 212 else 168, self.L.partyH - 4
 	local tone = if f.down or f.fled then C.faint elseif f.targeted then C.crimsonHi elseif f.me then C.accent else C.strokeHi
 	local card = new("Frame", {
 		Name = "Fighter_" .. tostring(f.key),

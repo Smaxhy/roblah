@@ -961,7 +961,7 @@ do
 		end, GetPlayers = function()
 			return { localPlayer }
 		end },
-		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal },
+		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal },
 		UserInputService = { InputBegan = capture("input"), MouseEnabled = false, TouchEnabled = true, KeyboardEnabled = true, GetMouseLocation = function()
 			return roblox.Vector2.new(0, 0)
 		end },

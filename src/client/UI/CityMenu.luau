@@ -408,7 +408,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
 			Position = if wide then UDim2.fromScale(0.5, 0.52) else UDim2.new(0.5, 0, 1, -8),
-			Size = if wide then UDim2.fromOffset(math.min(size.X - 80, 980), math.min(size.Y - 110, 474)) else UDim2.new(1, -16, 1, -72),
+			Size = if wide then UDim2.fromOffset(math.min(size.X - 80, 980), math.min(size.Y - 110, 506)) else UDim2.new(1, -16, 1, -72),
 			BackgroundColor3 = C.panel,
 			BorderSizePixel = 0,
 			Active = true,
