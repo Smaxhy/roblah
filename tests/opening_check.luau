@@ -286,6 +286,9 @@ end
 do
 	local life = sim:newLife({ seed = 777, birthEra = "under" })
 	life.queue = {}
+	-- (the opening's own order, as a save from before the chapters has it; what the chapters say
+	-- in between is tests/life_story_check)
+	life.ls = nil
 	local function g(extra: any?): any
 		return api.nextGoal(sim, life, extra)
 	end

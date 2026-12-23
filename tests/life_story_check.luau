@@ -377,14 +377,18 @@ do
 	end
 	check(n == 0 or sum / n <= 0.4, string.format("two lives of a class share %.0f%% of their cards (worst %.0f%%)", 100 * sum / math.max(1, n), 100 * worst))
 	-- the spine itself: the family, the rival, the promise and the cost aren't the same set
-	local sets, same = {}, 0
+	local sets, same, all = {}, 0, 0
 	for _, t in LIVES do
 		local ls = t.life.ls
+		if not ls.cost then
+			continue -- (it ended before it got there)
+		end
+		all += 1
 		local key = tostring(ls.kinLine) .. "/" .. tostring(ls.rivalLine) .. "/" .. tostring(ls.cost)
 		same += if sets[key] then 1 else 0
 		sets[key] = true
 	end
-	check(same <= #LIVES * 0.3, string.format("%d of %d lives have a family, a rival and a cost nobody else had", #LIVES - same, #LIVES))
+	check(same <= math.max(1, all * 0.3), string.format("%d of %d lives have a family, a rival and a cost nobody else had", all - same, all))
 end
 
 if fails > 0 then

@@ -244,7 +244,7 @@ function Memory.install(pack: any): any
 	-- one Gate entry as a memory (or nothing: most Gates are just work)
 	function api.fromGate(sim: any, life: any, h: any): any
 		local st = { rng = Rng.seed((h.hn or 1) * 6151 + (life.age or 0) * 13 + #tostring(life.id)) }
-		local where = if type(h.place) == "string" and h.place ~= "" then h.place else "the cordon"
+		local where = if type(h.place) == "string" and h.place ~= "" then h.place else "the break in " .. ((sim:districtDef(life) or {}).name or "town")
 		local street = h.kind == "city" or h.kind == "break" or h.kind == "incident"
 		local ls = pack.lifeStory
 		if life.age < 13 then

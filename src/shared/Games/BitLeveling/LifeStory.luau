@@ -279,6 +279,10 @@ function LS.install(pack: any): any
 			slot(ls, "kin1", r(5, 7))
 			slot(ls, "promise", 9, r(10, 11), true)
 		elseif n == 2 then
+			if not life.flags.ls_promised then
+				-- (a childhood that was skipped: the promise is made now)
+				slot(ls, "promise", a + 1)
+			end
 			if late then
 				slot(ls, "rival1", r(1, 2), a + 3, true)
 			else
@@ -803,11 +807,49 @@ function LS.install(pack: any): any
 		return false
 	end
 
+	-- the older arcs are part of the same story: how each ended is a line on its chapter's page
+	local ISLE = { "Saltwind: you got thirty children off the island.", "Saltwind: the pier was lost. The radio still works." }
+	local CROWN = { "The Old Crowns came. You were the voice that warned your younger self.", "The Old Crowns came. You walked between the dark shelters all night." }
+	local function arcPages(sim: any, life: any)
+		local ls = life.ls
+		local f = life.flags
+		ls.told = ls.told or {}
+		local function tell(key: string, line: string?)
+			if line and line ~= "" and not ls.told[key] then
+				ls.told[key] = life.age
+				api.page(sim, life, line)
+			end
+		end
+		if f.ot_done and life.op and life.op.thread then
+			local t = OpeningData.THREADS[life.op.thread]
+			local k = life.op.keep and OpeningData.KEEPSAKES[life.op.keep]
+			tell("ot", t.name .. ": you got to the end of it." .. (if k then " You kept " .. string.lower(k.name) .. "." else ""))
+		end
+		if f.ws_isle_end then
+			tell("isle", if f.ws_isle_sealed then ISLE[1] else ISLE[2])
+		end
+		if f.ws_crown_end then
+			tell("crown", if f.ws_crown_sealed then CROWN[1] else CROWN[2])
+		end
+		for _, id in (pack.story and pack.story.arcOrder) or {} do
+			if f["arc_" .. id .. "_done"] and not ls.told["arc_" .. id] then
+				ls.told["arc_" .. id] = life.age
+				for _, e in pack.story.arcs[id].endings do
+					if f[e.flag] and e.line and e.line ~= "" then
+						api.page(sim, life, e.line)
+						break
+					end
+				end
+			end
+		end
+	end
+
 	function api.year(sim: any, life: any, report: any)
 		if not life.alive then
 			return
 		end
 		local ls = join(sim, life)
+		arcPages(sim, life)
 		memory.digest(sim, life)
 		-- someone of the four has died since last year: the life remembers
 		ls.gone = ls.gone or {}
@@ -1074,9 +1116,7 @@ function LS.install(pack: any): any
 		if gslot and gslot.ally then
 			memory.afterGate(sim, life, gslot.ally, report and report.clash and report.clash.won, rep)
 		end
-		if not api.isOwn(event.id) then
-			return
-		end
+		-- (any card in the game may write a memory, a person or a page: the keys are what count)
 		local result = resultOf(choice, report)
 		if type(result) == "table" then
 			-- (the page first: it may be about someone who's about to go)
@@ -1356,14 +1396,14 @@ function LS.install(pack: any): any
 		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true }
 		opening.nextGoal = function(sim: any, life: any, extra: any?): any
 			local g = nextGoal(sim, life, extra)
-			if TEACH[g.id] then
+			if TEACH[g.id] or not life.ls then
 				return g
 			end
 			local R = Opening.rankDayAge(life)
 			if g.id == "rank" and R - (life.age or 0) <= 1 then
 				return g
 			end
-			if g.id == "licence" and life.age >= Opening.LICENCE_AGE and not life.flags.rd_licence_offered then
+			if g.id == "licence" and life.age >= Opening.LICENCE_AGE - 1 and not life.flags.rd_licence_offered then
 				return g
 			end
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then
