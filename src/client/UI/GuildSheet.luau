@@ -69,7 +69,7 @@ end
 function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	GuildSheet.close()
 	opts = opts or {}
-	local m = HunterUi.modal(gui, { name = "GuildSheet", title = "GUILDS", color = Color3.fromRGB(200, 232, 255), maxSize = Vector2.new(980, 760), zIndex = 20, onClose = GuildSheet.close })
+	local m = HunterUi.modal(gui, { name = "GuildSheet", title = "Guilds", color = Color3.fromRGB(200, 232, 255), maxSize = Vector2.new(980, 760), zIndex = 20, onClose = GuildSheet.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	local narrow = false
@@ -120,7 +120,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 
 	-- a section title
 	local function section(text: string, order: number)
-		Kit.caps({ Name = "Section", Text = text, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = order, Size = UDim2.new(1, 0, 0, 22), Parent = body })
+		Kit.caps({ Name = "Section", Text = text, TextSize = 12, FontFace = F.display, TextColor3 = C.sub, LayoutOrder = order, Size = UDim2.new(1, 0, 0, 22), Parent = body })
 	end
 
 	local function showMine()
@@ -291,14 +291,14 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			AutoButtonColor = false,
 			Size = UDim2.fromOffset(0, 28),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if on then color else C.panelHi,
+			BackgroundColor3 = (Kit.pickFace(on)),
 			Text = text,
-			TextColor3 = if on then C.panelLo else C.text,
+			TextColor3 = select(2, Kit.pickFace(on)),
 			FontFace = F.display,
 			TextSize = 11,
 			LayoutOrder = order,
 			Parent = parent,
-		}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(color, 1, if on then 0 else 0.55) })
+		}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 		Motion.attach(b, { sound = "confirm" })
 		b.Activated:Connect(function()
 			Motion.run(b, onClick)

@@ -49,7 +49,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		ZIndex = 42,
 		Visible = false,
 		Parent = root,
-	}, { Kit.corner(6), Kit.stroke(C.accentHi, 3, 0) })
+	}, { Kit.corner(6), Kit.stroke(C.accent, 2, 0) })
 	-- the card: grows with its words, nothing in it hangs off its height
 	local card = new("Frame", {
 		Name = "TutorialCard",
@@ -62,7 +62,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		Parent = root,
 	}, {
 		Kit.corner(8),
-		Kit.stroke(C.accent, 1.5, 0.1),
+		Kit.stroke(C.strokeHi, 1, 0.6),
 		Kit.padding(SP.l, SP.l, SP.l, SP.l),
 		Kit.list(SP.s),
 	})
@@ -89,7 +89,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		ZIndex = 44,
 		Parent = card,
 	})
-	local heading = Kit.text({ Name = "Title", Text = "", RichText = false, FontFace = F.display, TextSize = 20, TextColor3 = C.accentHi, LayoutOrder = 2, ZIndex = 44, Parent = card })
+	local heading = Kit.text({ Name = "Title", Text = "", RichText = false, FontFace = F.display, TextSize = 20, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 44, Parent = card })
 	local body = Kit.text({ Name = "Body", Text = "", RichText = false, FontFace = F.ui, TextSize = 15, TextColor3 = C.text, LayoutOrder = 3, ZIndex = 44, Parent = card })
 	local row = new("Frame", {
 		Name = "Buttons",

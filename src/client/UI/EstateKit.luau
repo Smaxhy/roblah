@@ -48,7 +48,7 @@ function EstateKit.on(body: Instance, narrow: boolean?): any
 		orderN = 0
 	end
 	function k.heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = color or EstateKit.GOLD, LayoutOrder = nextOrder(), Parent = body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
 	end
 	function k.note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -57,16 +57,16 @@ function EstateKit.on(body: Instance, narrow: boolean?): any
 		local b = new("TextButton", {
 			Name = "Act",
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 32),
+			Size = UDim2.fromOffset(0, 36),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if enabled then color else C.panelLo,
+			BackgroundColor3 = (Kit.face(color, enabled)),
 			Text = text,
-			TextColor3 = if enabled then C.onAccent else C.faint,
+			TextColor3 = select(2, Kit.face(color, enabled)),
 			FontFace = F.display,
 			TextSize = 12,
 			LayoutOrder = order or 2,
 			Parent = parent,
-		}, { Kit.round(), Kit.padding(0, 14, 0, 14), Kit.stroke(if enabled then color else C.stroke, 1, 0.4) })
+		}, { Kit.corner(8), Kit.padding(0, 14, 0, 14) })
 		Motion.attach(b, { sound = "confirm" })
 		Motion.setEnabled(b, enabled)
 		b.Activated:Connect(function()

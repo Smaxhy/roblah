@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local CityHud = {}
 
 -- (the sky and the light are client/WorldLight's, from Hunter/WorldMoods; the rain is drawn here)
@@ -96,14 +97,14 @@ local function ensureGui(): boolean
         pcall(function() g:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit) end)
         task.defer(fit)
 		title = make("TextLabel", {
-			Name = "District", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 44,
+			Name = "District", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, FontFace = Theme.fonts.display, TextSize = 46,
 			TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45, TextStrokeColor3 = Color3.fromRGB(8, 10, 18), Text = "",
 			TextTransparency = 1, TextScaled = false,
 		}, holder)
-		bar = make("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(0, 3), BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(96, 176, 255), BackgroundTransparency = 1 }, holder)
+		bar = make("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(0, 3), BorderSizePixel = 0, BackgroundColor3 = Theme.colors.accent, BackgroundTransparency = 1 }, holder)
 		sub = make("TextLabel", {
-			Name = "Tagline", Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 18,
-			TextColor3 = Color3.fromRGB(220, 228, 245), TextStrokeTransparency = 0.6, Text = "", TextTransparency = 1,
+			Name = "Tagline", Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, FontFace = Theme.fonts.ui, TextSize = 18,
+			TextColor3 = Theme.colors.sub, TextStrokeTransparency = 0.6, Text = "", TextTransparency = 1,
 		}, holder)
 		g.Parent = playerGui
 		gui = g
@@ -145,7 +146,7 @@ function CityHud.banner(name: string, tagline: string?, color: Color3?)
 	local t, s, b = title :: TextLabel, sub :: TextLabel, bar :: Frame
 	t.Text = string.upper(name)
 	s.Text = tagline or ""
-	b.BackgroundColor3 = color or Color3.fromRGB(96, 176, 255)
+	b.BackgroundColor3 = color or Theme.colors.accent
 	b.Size = UDim2.fromOffset(0, 3)
 	t.TextTransparency, s.TextTransparency, b.BackgroundTransparency = 1, 1, 1
 	fade(t, { TextTransparency = 0 }, 0.45)

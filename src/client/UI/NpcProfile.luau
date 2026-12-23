@@ -36,26 +36,14 @@ local NpcProfile = {}
 local Kit: any = {}
 NpcProfile.kit = Kit
 
-local C = {
-	scrim = Color3.fromRGB(2, 4, 12),
-	bg = Color3.fromRGB(6, 10, 24),
-	panel = Color3.fromRGB(11, 18, 40),
-	panelHi = Color3.fromRGB(18, 29, 60),
-	panelLo = Color3.fromRGB(7, 12, 28),
-	stroke = Color3.fromRGB(40, 64, 118),
-	strokeHi = Color3.fromRGB(70, 110, 190),
-	mana = Color3.fromRGB(84, 170, 255),
-	manaHi = Color3.fromRGB(160, 214, 255),
-	manaLo = Color3.fromRGB(24, 60, 140),
-	text = Color3.fromRGB(230, 238, 255),
-	sub = Color3.fromRGB(150, 166, 204),
-	faint = Color3.fromRGB(92, 108, 146),
-	good = Color3.fromRGB(104, 222, 156),
-	warn = Color3.fromRGB(255, 190, 90),
-	bad = Color3.fromRGB(255, 92, 108),
-	gold = Color3.fromRGB(255, 208, 100),
-	ink = Color3.fromRGB(6, 10, 22),
-}
+-- (docs/GUI.md) this kit's names for the game's own colours: read from the theme when they are
+-- used, so a class's accent reaches the party, the profile and the skill tree too
+local NAMES = { scrim = "shade", bg = "panelLo", mana = "accent", manaHi = "accentHi", manaLo = "accentLo", warn = "money", gold = "money", ink = "onAccent" }
+local C: any = setmetatable({}, {
+	__index = function(_, k)
+		return (Theme.colors :: any)[NAMES[k] or k] or Theme.colors.ink
+	end,
+})
 Kit.C = C
 
 -- rank colours: 0 is nobody with a rank
@@ -74,9 +62,9 @@ function Kit.rankColor(rank: number?): Color3
 	return RANK_COLOR[math.clamp(math.floor(rank or 0), 0, 6)]
 end
 local CONDITION = {
-	fine = { text = "FINE", color = C.good },
-	hurt = { text = "HURT", color = C.warn },
-	down = { text = "DOWN", color = C.bad },
+	fine = { text = "FINE", color = Color3.fromRGB(112, 210, 152) },
+	hurt = { text = "HURT", color = Color3.fromRGB(232, 198, 116) },
+	down = { text = "DOWN", color = Color3.fromRGB(244, 110, 112) },
 }
 Kit.CONDITION = CONDITION
 
@@ -96,7 +84,8 @@ function Kit.corner(parent: Instance, r: number?): any
 	return make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, parent)
 end
 function Kit.stroke(parent: Instance, color: Color3, thickness: number?, transparency: number?): any
-	return make("UIStroke", { Color = color, Thickness = thickness or 1, Transparency = transparency or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
+	-- (a keyline: thin, and quiet unless a screen turns it up for what is picked)
+	return make("UIStroke", { Color = color, Thickness = math.min(thickness or 1, 1.4), Transparency = math.max(transparency or 0, 0.55), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
 -- (a UIGradient multiplies the background colour, so the background goes white and the
 -- gradient carries the colours; keypoints, not ColorSequence.new(a, b), so every runtime agrees)
@@ -139,12 +128,10 @@ end
 -- a section heading: small caps in mana blue, with a thin glow line
 function Kit.heading(parent: Instance, text: string, order: number, right: string?): any
 	local h = make("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order }, parent)
-	Kit.label(h, { Text = string.upper(text), FontFace = F.display, TextSize = 14, TextColor3 = C.manaHi, Size = UDim2.new(1, 0, 0, 18) })
+	Kit.label(h, { Text = string.upper(text), FontFace = F.display, TextSize = 12, TextColor3 = C.sub, Size = UDim2.new(1, 0, 0, 18) })
 	if right then
 		Kit.label(h, { Text = right, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 18) })
 	end
-	local line = make("Frame", { BackgroundColor3 = C.mana, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 1) }, h)
-	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.7), NumberSequenceKeypoint.new(1, 1) }) }, line)
 	return h
 end
 -- the rank badge: the letter in its colour (S in red with a gold rim); "-" without a rank
@@ -176,11 +163,9 @@ function Kit.bar(parent: Instance, label: string, value: number, max: number, co
 	Kit.label(row, { Text = string.upper(label), FontFace = F.display, TextSize = 11, TextColor3 = C.sub, Size = UDim2.new(0, 62, 1, 0) })
 	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 64, 0.5, 0), Size = UDim2.new(1, -96, 0, 6) }, row)
 	Kit.corner(track, 3)
-	Kit.stroke(track, C.stroke, 1, 0.3)
 	local share = math.clamp((value or 0) / math.max(1, max), 0, 1)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(share, 0, 1, 0) }, track)
 	Kit.corner(fill, 3)
-	Kit.gradient(fill, color:Lerp(Color3.new(1, 1, 1), 0.25), color, 0)
 	Kit.label(row, { Text = tostring(math.floor((value or 0) + 0.5)), FontFace = F.mono, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 30, 1, 0) })
 	return row
 end
@@ -198,16 +183,12 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 		BackgroundColor3 = if primary then color else (if enabled then C.panelHi else C.panelLo),
 		AutoButtonColor = enabled,
 		Text = text,
-		TextColor3 = if primary then C.ink elseif enabled then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.faint,
+		TextColor3 = if primary then C.ink elseif enabled then (if color == C.bad then color else C.text) else C.faint,
 		FontFace = F.display,
 		TextSize = opts.textSize or 13,
 		ZIndex = opts.zIndex or 3,
 	}, parent)
-	Kit.corner(b, 5)
-	Kit.stroke(b, if enabled then color else C.stroke, 1, if enabled then 0.15 else 0.4)
-	if primary then
-		Kit.gradient(b, color:Lerp(Color3.new(1, 1, 1), 0.3), color)
-	end
+	Kit.corner(b, 8)
 	b:SetAttribute("Enabled", enabled)
 	b.Activated:Connect(function()
 		if enabled then
@@ -216,20 +197,26 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 	end)
 	return b
 end
+-- the window's way out: the same plain cross every window has (UI/Kit), in its top corner
+function Kit.close(header: Instance, onClick: () -> (), z: number): any
+	local System = require(script.Parent:WaitForChild("Kit")) :: any
+	local b = System.closeButton(header, onClick, z)
+	b.Position = UDim2.new(1, 6, 0, -4)
+	return b
+end
 function Kit.chip(parent: Instance, text: string, color: Color3, order: number?): any
 	local c = make("TextLabel", {
 		Name = "Chip",
-		BackgroundColor3 = color:Lerp(C.ink, 0.72),
+		BackgroundColor3 = C.panelHi:Lerp(color, 0.14),
 		Size = UDim2.new(0, 0, 0, 22),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = text,
 		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
-		FontFace = F.uiBold,
+		FontFace = F.displayMed,
 		TextSize = 12,
 		LayoutOrder = order or 0,
 	}, parent)
-	Kit.corner(c, 11)
-	Kit.stroke(c, color, 1, 0.35)
+	Kit.corner(c, 5)
 	Kit.padding(c, 0, 10, 0, 10)
 	return c
 end
@@ -387,25 +374,21 @@ end
 
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number): (any, any)
-	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
-	-- (on a phone it sits on the bottom edge and starts under Roblox's own buttons at the top,
-	-- which a centred one ran under)
+	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
+	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
+	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)
 	local frame = make("Frame", {
 		Name = "Window",
 		AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
-		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.fromScale(0.5, 0.5),
-		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.fromScale(0.94, 0.92),
+		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.new(0.5, 0, 0.5, 24),
+		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.new(0.94, 0, 1, -80),
 		BackgroundColor3 = C.panel,
 		ZIndex = z + 1,
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
-	Kit.corner(frame, 10)
-	Kit.gradient(frame, C.panelHi, C.bg)
-	local rim = Kit.stroke(frame, C.mana, 1.5, 0.25)
-	-- the mana glow along the top edge
-	local glow = make("Frame", { Name = "Glow", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 2), ZIndex = z + 2 }, frame)
-	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, glow)
+	Kit.corner(frame, 12)
+	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
 	return frame, scrim, rim
 end
 
@@ -500,7 +483,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, 52), ZIndex = Z }, frame)
 	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.display, TextSize = if narrow then 22 else 28, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, if narrow then -94 else -110, 0, 32), ZIndex = Z })
 	local kindLabel = Kit.label(header, { Name = "Kind", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, if narrow then 0 else -110, 0, 18), ZIndex = Z })
-	Kit.button(header, "CLOSE", C.mana, NpcProfile.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, if narrow then 0 else 4), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(96, 32), zIndex = Z })
+	Kit.close(header, NpcProfile.close, Z)
 
 	-- left: them
 	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 68 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
@@ -576,8 +559,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			end
 		end
 		if rank > 0 then
-			local pips = string.rep("■", p.power or 0) .. string.rep("□", 5 - (p.power or 0))
-			Kit.label(info, { Name = "Power", Text = "TRAINED UP " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
+			Kit.label(info, { Name = "Power", Text = string.format("Trained up %d of 5", p.power or 0), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
 		end
 		local what = p.work or p.role
 		if what then

@@ -50,7 +50,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	local Z = 80
 	self.Z = Z
 	local root = new("Frame", { Name = "DuelView", BackgroundColor3 = Color3.fromRGB(8, 8, 12), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Active = true, Parent = layer })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(16, 20, 36), Color3.fromRGB(6, 6, 9)), Parent = root })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, Color3.fromRGB(6, 6, 9)), Parent = root })
 	self.root = root
 	local wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
 	self.wide = wide
@@ -102,9 +102,9 @@ function DuelView.open(ctx, layer: Instance, handlers)
 		local g = root:FindFirstChildOfClass("UIGradient")
 		if g then
 			g.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 26, 58)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 12, 28)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 6, 14)),
+				ColorSequenceKeypoint.new(0, C.panel),
+				ColorSequenceKeypoint.new(0.5, C.panelLo),
+				ColorSequenceKeypoint.new(1, C.shade),
 			})
 		end
 		self.title.FontFace = F.title

@@ -305,8 +305,6 @@ EXPECT["combat-raid"] = function(h)
 	combatBasics(h)
 	local root = combatHud(h) :: any
 	local tracker = root and root:FindFirstChild("Tracker")
-	local leave = tracker and tracker:FindFirstChild("Leave", true) :: any
-	check(leave ~= nil and leave.Visible, "inside a Gate the tracker has the way out")
 	check(tracker ~= nil and #textsIn(tracker, "%d+ LEFT") == 1, "and counts the monsters left in the room")
 	check(root ~= nil and root.Target.Visible and #textsIn(root.Target, "^LOCKED$") == 1, "the locked target has its plate")
 	local members = 0
@@ -317,6 +315,44 @@ EXPECT["combat-raid"] = function(h)
 	end
 	check(root ~= nil and root.Party.Visible and members == 3, "the party's frames (3)")
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
+end
+-- the city's one menu and the small fight menu (client/UI/CityMenu)
+EXPECT["city-idle"] = function(h)
+	if not HUNTER then
+		return
+	end
+	check(h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "three small buttons in the corner: menu, bag, map")
+	local n = 0
+	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
+		if d:IsA("TextButton") and d.Visible then
+			n += 1
+		end
+	end
+	check(n <= 4, "and no more than four (" .. n .. ")")
+	local root = combatHud(h) :: any
+	local bar = root and (root:FindFirstChild("SkillBar", true) or root.Parent:FindFirstChild("SkillBar", true))
+	check(bar ~= nil and not bar.Visible, "with nothing to fight the moves are put away")
+end
+EXPECT["city-menu"] = function(h)
+	if not HUNTER then
+		return
+	end
+	check(h.has("CityMenu"), "the menu opens")
+	for _, id in { "bag", "moves", "tree", "class", "map", "taxi", "home", "work", "stories", "party", "together", "settings", "controls", "leave", "title" } do
+		check(h.realPlayerGui:FindFirstChild("Menu_" .. id, true) ~= nil, "the menu has " .. id)
+	end
+end
+EXPECT["fight-menu"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local m = h.find("FightMenu")
+	check(m ~= nil, "in a Gate the same key opens the small fight menu")
+	for _, id in { "potion", "bag", "moves", "settings", "pullout" } do
+		check(h.has("Menu_" .. id), "it has " .. id)
+	end
+	local shade = h.realPlayerGui:FindFirstChild("FightMenuShade", true) :: any
+	check(shade ~= nil and shade.Active == false and shade.BackgroundTransparency > 0.6, "the fight stays in sight behind it, and in hand")
 end
 EXPECT["combat-boss"] = function(h)
 	if not HUNTER then
@@ -722,12 +758,19 @@ local function lookChecks(h)
 	local Kit = h.ui("Kit")
 	if HUNTER then
 		check(Theme.style == "hunter", "BitLeveling wears the Hunter style")
-		check(Theme.flags.glow and Theme.flags.darkCards, "glow strokes and dark system-window cards")
+		-- (docs/GUI.md: graphite, silver keylines, and one accent, your class's)
+		check(Theme.flags.graphite and Theme.flags.darkCards and not Theme.flags.glow, "graphite panels and dark cards, no glow")
+		local p = Theme.colors.panel
+		check(math.max(p.R, p.G, p.B) - math.min(p.R, p.G, p.B) < 0.04 and p.B < 0.2, "a panel is graphite, not navy")
+		local was = Theme.classId
+		Theme.setClass("mage")
+		check(Theme.colors.accent == Theme.classes.mage.color, "a Mage's interface wears the Mage's colour")
+		Theme.setClass(nil)
 		local a = Theme.colors.accent
-		check(a.B > a.R and a.B > 0.8, "the accent is mana blue")
+		check(math.max(a.R, a.G, a.B) - math.min(a.R, a.G, a.B) < 0.12 and a.G > 0.7, "with no class the accent is silver")
+		Theme.setClass(was)
 		check(Theme.rankColor("S") ~= Theme.rankColor("A") and Theme.rankColor("E") ~= Theme.rankColor("D"), "every rank has its own color")
-		-- (the owner's system window: sharp corners, and a primary button deep blue with a lit
-		-- edge; the older look had round cards and buttons filled with the accent)
+		-- (one family of corners, and the main button filled with the accent)
 		check(Theme.sizes.corner >= 2, "cards have a corner (sharp in the system-window look)")
 		local prim = Kit.styleOf("primary")
 		if Theme.flags.system then

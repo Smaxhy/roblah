@@ -117,9 +117,9 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local narrow = Kit.narrow(gui)
 	local M = if narrow then 12 else 22
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, if narrow then 72 else 62), ZIndex = Z }, frame)
-	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "YOUR PARTY", FontFace = F.display, TextSize = if narrow then 22 else 32, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 36), ZIndex = Z })
+	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "Your party", FontFace = F.title, TextSize = if narrow then 22 else 26, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 36), ZIndex = Z })
 	local you = Kit.label(header, { Name = "You", RichText = true, Text = "", FontFace = F.uiMedium, TextSize = if narrow then 11 else 13, TextColor3 = C.sub, TextWrapped = narrow, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, Position = UDim2.fromOffset(0, if narrow then 32 else 38), Size = UDim2.new(1, if narrow then 0 else -120, 0, if narrow then 40 else 20), ZIndex = Z })
-	Kit.button(header, "CLOSE", C.mana, PartySheet.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, if narrow then 0 else 6), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(100, 34), zIndex = Z })
+	Kit.close(header, PartySheet.close, Z)
 
 	local body = make("ScrollingFrame", {
 		Name = "Body",
@@ -269,7 +269,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local v = view
 		local y = v.you or {}
-		title.Text = string.format("YOUR PARTY · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
+		title.Text = string.format("Your party · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
 		local rankText = if (y.rank or 0) > 0 then string.format("<font color=\"#%s\"><b>%s-rank %s</b></font>", Kit.hex(if y.rank == 6 then C.gold else Kit.rankColor(y.rank)), LETTERS[y.rank], y.className or "Hunter") else "<b>Unawakened</b>"
 		you.Text = string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, Format.money(y.money or 0, { meta = { currency = currency } }), y.socialLeft or 0)
 
