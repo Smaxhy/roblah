@@ -820,8 +820,11 @@ been dragged into the place. What changed (each with a line in the Studio health
   `Hunter/WeaponKit` builds a design: a few pieces, one a colour, each an unseen socket its mesh is laid
   over, and at most 14 plain blocks that show until then (or for good without EditableMesh). A client
   builds a weapon's meshes when it first sees that weapon (`KitFromData.arm`). Where effects start:
-  `WeaponKit.point(model, "EdgeTip")` (EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace,
-  HammerCore, KnuckleL/R, RingPivot, Spine, Halo, Furnace, OffGrip). What floats is on a Motor6D
+  `WeaponKit.point(model, "EdgeTip")`. Every weapon has Tip, EdgeBase, EdgeTip and Grip; what shoots a
+  Muzzle, what casts a Focus; some also Gem, Star, Core, StrikeFace, ShieldFace, HammerCore, KnuckleL/R,
+  RingPivot, Spine, Halo, Furnace, OffGrip. A mark's LookVector is the way its effect goes. The packer
+  (`wk_marks.py`) puts a mark that is off the model back on it; `tests/weapon_points_check` measures every
+  one against the meshes. What floats is on a Motor6D
   "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
   lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check` (every
   weapon has its own design, no two share an outline), `tests/weapon_grip_check -- all` (every weapon in
