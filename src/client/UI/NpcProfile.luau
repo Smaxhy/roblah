@@ -368,14 +368,14 @@ end
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
-	-- (on a phone it sits on the bottom edge and starts under Roblox's own buttons at the top,
-	-- which a centred one ran under)
+	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
+	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)
 	local frame = make("Frame", {
 		Name = "Window",
 		AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
-		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.fromScale(0.5, 0.5),
-		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.fromScale(0.94, 0.92),
+		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.new(0.5, 0, 0.5, 24),
+		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.new(0.94, 0, 1, -80),
 		BackgroundColor3 = C.panel,
 		ZIndex = z + 1,
 	}, scrim)

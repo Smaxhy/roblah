@@ -55,6 +55,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
+local SystemKit = require(script.Parent:WaitForChild("Kit")) :: any
 local C = Kit.C
 local make = Kit.make
 
@@ -400,26 +401,24 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, FontFace = F.display, TextSize = if narrow then 22 else 30, Size = UDim2.new(1, if narrow then -92 else -440, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
 	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
 	Kit.corner(track, 5)
-	Kit.stroke(track, C.mana, 1, 0.4)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.mana:Lerp(WHITE, 0.1)), ColorSequenceKeypoint.new(1, C.mana:Lerp(BLACK, 0.12)) }) }, fill)
 	local xpText = Kit.label(track, { Name = "Xp", Text = "", FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.5, ZIndex = Z + 5 })
 	-- (points, shards and the title: to the right of the bar on a desktop, a row under it on a phone)
 	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 52) else UDim2.new(0.5, 14, 0, 38), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -14, 0, 26), ZIndex = Z + 3 }, header)
-	Kit.list(facts, if narrow then 6 else 10, true)
+	Kit.list(facts, if narrow then 14 else 22, true)
 	local function fact(name: string, color: Color3, order: number): TextLabel
-		local l = make("TextLabel", { Name = name, BackgroundColor3 = C.panelHi, Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = if narrow then 11 else 12, LayoutOrder = order, ZIndex = Z + 4 }, facts)
-		Kit.corner(l, 6)
-		Kit.stroke(l, color, 1, 0.45)
-		Kit.padding(l, 0, 8, 0, 8)
+		-- (plain words with the number bright: a row of pills was the loudest thing in the window)
+		local l = make("TextLabel", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color, FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, LayoutOrder = order, ZIndex = Z + 4 }, facts)
 		return l
 	end
-	local pointsLabel = fact("Points", C.mana, 1)
-	local shardsLabel = fact("Shards", C.mana, 2)
-	local titleLabel = fact("Worn", C.good, 3)
+	local pointsLabel = fact("Points", C.text, 1)
+	local shardsLabel = fact("Shards", C.sub, 2)
+	local titleLabel = fact("Worn", C.sub, 3)
 	-- (the soft ceiling of the life's rank: past it a tenth of the XP counts; the Leveler has none)
-	local ceilLabel = fact("Ceiling", C.mana, 4)
-	local closeBtn = Kit.button(header, "CLOSE", C.mana, ProgressionPanel.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 0), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(100, 34), zIndex = Z + 4 })
+	local ceilLabel = fact("Ceiling", C.sub, 4)
+	local closeBtn = SystemKit.closeButton(header, ProgressionPanel.close, Z + 4)
+	closeBtn.Position = UDim2.new(1, 6, 0, -4)
 
 	-- the tabs
 	local tabsY = (if narrow then 8 else 12) + headH + (if narrow then -22 else 2)
@@ -431,13 +430,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local page: Instance? = nil
 	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "build", "STATS", "STATS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
 	for i, t in TABS do
-		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
-		Kit.corner(b, 6)
-		local st = Kit.stroke(b, C.stroke, 1.2, 0.2)
+		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundTransparency = 1, AutoButtonColor = false, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
+		local line = make("Frame", { Name = "Line", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.7, 0, 0, 2), BackgroundColor3 = C.mana, BorderSizePixel = 0, Visible = false, ZIndex = Z + 4 }, b)
 		b.Activated:Connect(function()
 			setTab(t[1])
 		end)
-		tabBtns[t[1]] = { button = b, stroke = st }
+		tabBtns[t[1]] = { button = b, line = line }
 	end
 	local hint = if input == "pad" then "Y: tab · B: close" elseif input == "touch" then "" else "J: close"
 	if hint ~= "" and not narrow then
@@ -449,29 +447,29 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 
 	local function paintHeader()
 		local lv = view.level or 1
-		levelLabel.Text = string.format("HUNTER LEVEL <font color=\"#%s\">%d</font>", Kit.hex(C.mana), lv)
+		levelLabel.Text = string.format("Hunter level <font color=\"#%s\">%d</font>", Kit.hex(C.mana), lv)
 		local need = view.need or 0
 		if need > 0 then
 			fill.Size = UDim2.fromScale(math.clamp((view.into or 0) / need, 0, 1), 1)
-			xpText.Text = string.format("%s / %s XP  ·  LEVEL %d NEXT", fmt(view.into or 0), fmt(need), lv + 1)
+			xpText.Text = string.format("%s / %s XP to level %d", fmt(view.into or 0), fmt(need), lv + 1)
 		else
 			fill.Size = UDim2.fromScale(1, 1)
-			xpText.Text =  "MAX LEVEL " .. tostring(view.max or P.MAX_LEVEL)
+			xpText.Text =  "Highest level: " .. tostring(view.max or P.MAX_LEVEL)
 		end
 		local ceil = tonumber(view.ceiling)
 		if view.leveler then
-			ceilLabel.Text = "<b>NO CEILING</b>"
+			ceilLabel.Text = "No level limit"
 		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
-			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "CAP" else "CEILING", ceil, if lv >= ceil then (if narrow then " · 1/10" else " · 1/10 XP") else "")
+			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "Limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
 		end
 		ceilLabel.Visible = ceilLabel.Text ~= ""
 		local avail = view.available or 0
-		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "POINT" else "POINTS") elseif avail == 1 then "POINT TO CHART" else "POINTS TO CHART")
-		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "SHARDS" else "MANA SHARDS")
+		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
+		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "TITLE: ") .. "<b>" .. string.upper(t.name) .. "</b>" else "E 3  •  R 5  •  T 8  •  G 12"
+		titleLabel.Text = if t then (if narrow then "" else "Title  ") .. "<b>" .. t.name .. "</b>" else ""
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1
@@ -1811,9 +1809,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		tab = id
 		for k, t in tabBtns do
 			local on = k == id
-			t.button.BackgroundColor3 = if on then C.manaLo else C.panelHi
 			t.button.TextColor3 = if on then C.text else C.sub
-			t.stroke.Color = if on then C.manaHi else C.stroke
+			t.line.Visible = on
 		end
 		if page then
 			page:Destroy()
