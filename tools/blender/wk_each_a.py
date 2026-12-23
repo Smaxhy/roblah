@@ -449,7 +449,7 @@ def _(d):  # a chapel in small: four posts, a peaked roof, a light left on insid
         d.add("trim", ar.rot("y", a))
     LA(d, "trim", [(top + 0.62, 0.3), (top + 0.68, 0.36), (top + 0.74, 0.3)], 4, turn=0.0)
     LA(d, "blade", [(top + 0.74, 0.3), (top + 1.3, 0.004)], 4, turn=0.0)
-    d.add("trim", box(0.04, 0.3, 0.04, 0.008).move(y=top + 1.42) + box(0.04, 0.04, 0.18, 0.008).move(y=top + 1.44))
+    d.add("trim", box(0.04, 0.2, 0.04, 0.008).move(y=top + 1.36) + star(4, 0.04, 0.11, 0.04, up=0.18).move(y=top + 1.54) + star(4, 0.04, 0.11, 0.04, up=0.18).rot("y", 180).move(y=top + 1.54))
     p = FL(d, "Star", (0, top + 0.36, 0), bob=0.03, spin=(0, 20, 0), period=2.4)
     GE(d, (0.17, 0.34), (0, top + 0.36, 0), 6, pivot=p)
     q = FL(d, "RingPivot", (0, top + 0.9, 0), spin=(0, 26, 0), bob=0.03, period=4)
@@ -629,7 +629,7 @@ def _(d):  # a crescent for a blade, laid across the fist: it cuts without being
     d.add("grip", shell(0.3, 0.46, q, q) + shell(0.0, 0.12, q, q))
     BX(d, "trim", (0.2, 0.14, q * 2 + 0.2), (0, -0.12, 0), 0.03)
     o = ST([(-0.12 - 0.94 * math.cos(math.radians(a)) + 0.0, 0.98 * math.sin(math.radians(a))) for a in range(-78, 79, 12)], [0.0, 0.05, 0.09, 0.14, 0.18, 0.21, 0.23, 0.24, 0.23, 0.21, 0.18, 0.14, 0.09, 0.05])
-    BL(d, o[:14] + [(0.1, 0.92)] + o[14:] if False else o, 0.06, 0.1)
+    BL(d, o, 0.06, 0.1)
     for z in (-0.4, 0.0, 0.4):
         BX(d, "trim", (0.09, 0.62 if z == 0 else 0.5, 0.11), (0, -0.44 if z == 0 else -0.38, z), 0.02)
     LN(d, [(-0.12 - 0.94 * math.cos(math.radians(a)), 0.98 * math.sin(math.radians(a))) for a in range(-54, 55, 12)], x=0.061, w=0.032)
@@ -970,7 +970,7 @@ def _(d):  # a pool held upright: rings going out from one drop, reeds bowed eac
             stem = C((1.06, 0.06 * s), (1.3 + 0.1 * k, a * s), (1.86 + 0.16 * k, (a + 0.02) * s), (2.06 + 0.2 * k, b * s))
             TB(d, "trim", stem, [0.03, 0.028, 0.026, 0.022, 0.02, 0.016, 0.012], 4)
             e = stem[-1]
-            d.add("blade", gem(0.08, 0.24, 0.08, 6).rot("x", 60 * s if False else 30 * s).move(0, e[0], e[1]), wear=wearing(4))
+            d.add("blade", gem(0.08, 0.24, 0.08, 6).rot("x", 30 * s).move(0, e[0], e[1]), wear=wearing(4))
     d.point("Star", (0, y, 0)).point("Core", (0, y, 0))
     points(d, 1.0, y + 0.6)
 

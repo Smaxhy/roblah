@@ -1047,7 +1047,7 @@ def _(d):  # a storm lamp: tank below, chimney above, wire guard, bail handle
 
 
 @w("silver_thurible", "thurible", 3)
-def _(d):  # a plain silver cup and dome, cross-cut vents, a foot ring
+def _(d):  # a plain silver cup and dome, diamond vents, a foot ring
     p = FL(d, "Lamp", (0, 0.1, 0), sway=(10, 0, 7), period=2.8, level=(0, 1, 0))
     d.add("grip", grip(0.6, 0.08, 4, 8))
     LA(d, "cap", [(0.28, 0.1), (0.34, 0.16), (0.4, 0.14)], 8)
@@ -1058,7 +1058,7 @@ def _(d):  # a plain silver cup and dome, cross-cut vents, a foot ring
     d.add("glow", hoop(0.31, 0.08, 0.03, 14).move(y=1.05), pivot=p)
     LA(d, "blade", [(1.1, 0.35), (1.14, 0.36), (1.34, 0.28), (1.42, 0.12), (1.48, 0.12), (1.54, 0.22), (1.58, 0.2)], 8, pivot=p)
     for a in range(0, 360, 60):
-        d.add("glow", (box(0.02, 0.14, 0.035) + box(0.02, 0.035, 0.12)).rot("z", 14).move(0.34, 0.86, 0).rot("y", a), pivot=p)
+        d.add("glow", FP(NG(4, 0.075), 0.012, 0.01, 0.008).rot("z", 14).move(0.34, 0.86, 0).rot("y", a), pivot=p)
     d.point("Core", (0, 1.0, 0))
     points(d, 0.6, 1.6)
 
@@ -1088,7 +1088,7 @@ def _(d):  # a double string of green, a carved ring at the bottom
         for i in range(n):
             a = 2 * math.pi * (i + 0.5) / n
             y, z = 0.2 + ry * (1 - math.cos(a)), rz * math.sin(a)
-            d.add("blade" if i % 4 else "trim", ico(0.068, 1 if False else 0).move(0.05 * (1 - 2 * k), y, z), pivot=p)
+            d.add("blade" if i % 4 else "trim", ico(0.068, 0).move(0.05 * (1 - 2 * k), y, z), pivot=p)
     d.add("blade", FP(NG(12, 0.24), 0.06, 0.04, 0.03, [NG(8, 0.09)]).move(y=1.68), pivot=p, wear=wearing(3))
     d.add("trim", tube([(0, 1.44, 0), (0, 1.5, 0)], 0.03, 5), pivot=p)
     for z in (-0.05, 0.05):
