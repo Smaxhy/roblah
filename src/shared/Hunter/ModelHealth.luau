@@ -110,7 +110,7 @@ function ModelHealth.run(Health: any, hunter: Instance, side: string)
 			return p:GetAttribute("WeaponPiece") == true
 		end)
 		-- (the weapons' own meshes are built when a weapon is first seen: Hunter/KitFromData.arm)
-		if n == 0 and haveKit then
+		if n == 0 and (haveKit or MeshLibrary.ready()) then
 			local okA, KitFromData = pcall(need, "KitFromData")
 			if okA and KitFromData.arms and KitFromData.arms() then
 				for _, p in m:GetChildren() do
