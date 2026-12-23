@@ -20,7 +20,7 @@
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
 local wantTable = process.args[1] == "table"
-local rig = Rig.new()
+local rig = Rig.new({ cframe = true })
 local env = rig.env
 local check = env.check
 local L, shared = env.Loader, env.shared
@@ -252,12 +252,54 @@ local function rng(seed: number): () -> number
 		return s / 2147483647
 	end
 end
--- (at a medium weapon's tempo; a slow one hits as much harder as it is slower: Hunter/WeaponFeel)
-local STEP = { 0.34, 0.38, 0.44, 0.78 }
-local SHARE = { 1, 1.1, 1.3, 1.8 }
--- (weave: heavies worked in between light blows, Scaling.HEAVY; worth 15% at best)
-local EXPERT = { weave = 1.15, swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
-local SKILLED = { weave = 1.1, swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
+-- THE HANDS. Every basic blow is pressed through the game's own strings (Hunter/ComboStrings), so
+-- what a string is worth, how long it takes and what Flow adds are the live numbers:
+--   strings  what they press, one after another (L light, H heavy)
+--   slip     how often a press misses its window and the string starts over
+--   late     seconds after a blow lands before the next press
+--   mash     eight clicks a second and nothing else
+local Strings = L.require(shared.Hunter.ComboStrings)
+local EXPERT = { strings = { "LLLH", "HH", "LLH", "LLLH", "LH" }, slip = 0.04, late = 0.04, swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
+local SKILLED = { strings = { "LLLH", "LLLL", "LH", "LLLH", "LLLL", "HH" }, slip = 0.15, late = 0.1, swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
+-- (someone who only clicks: never waits for a mark to pass, uses moves when they remember to)
+local MASHER = { mash = true, slip = 0, late = 0, swing = 0.62, mark = 0.3, melee = 0.07, trash = 0.2, move = 0.6 }
+local PLAIN = { "LLLL" }
+local OPEN = 1.25 -- (a boss whose guard is broken: +0.25 in TARGET, server/HunterLive)
+-- one Hunter's next blow, at `t`: what it does in shares of a medium blow, when the next may start.
+-- s: their strings so far { st, i, k, seen, clicks }
+local function blow(s: any, m: any, hands: any, t: number, R: () -> number): (number, number, any)
+	local input, how = "L", {}
+	if hands.mash then
+		s.clicks += 1
+		how.flail = s.clicks > 3
+	else
+		local list = hands.strings or PLAIN
+		s.k += 1
+		if s.k > #list[s.i] then
+			s.i, s.k = s.i % #list + 1, 1
+		end
+		if s.k > 1 and R() < (hands.slip or 0.1) then
+			Strings.reset(s.st)
+			s.k = 1
+		end
+		input = string.sub(list[s.i], s.k, s.k)
+	end
+	local at = math.max(t, Strings.readyAt(s.st, m.family, input, m.haste, m.weapon, how))
+	local flow = Strings.flow(s.st, at)
+	local move = Strings.next(s.st, m.family, input, at, m.haste, m.weapon, how)
+	local fresh = 1
+	if move.fin then
+		Strings.varied(s.st, move.path, at + move.last)
+		if not move.light then
+			fresh = Strings.stale(s.seen, move.path, at)
+		end
+	end
+	-- (Flow is one more part of MOMENT, which already holds a little: three quarters of it shows)
+	return move.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75), math.max(at + move.wait, at + move.last + (hands.late or 0.1)), { guard = if move.fin then (move.guard or 1) * fresh else 0, flail = move.flail }
+end
+local function newHands(): any
+	return { st = Strings.new(), i = 1, k = 0, seen = {}, clicks = 0 }
+end
 -- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
 -- one boss against one Hunter or several, with NPC allies or without: won, seconds
@@ -291,7 +333,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local cap = Scaling.oneBlow(gate)
 	local up: { any } = {}
 	for _, m in who do
-		table.insert(up, { m = m, full = m.health * SELF[m.class], hp = m.health * SELF[m.class] * (o.start or 0.9), step = 1, blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 }, potions = 2, sick = 0, unit = m.blow / 1.3 })
+		table.insert(up, { m = m, full = m.health * SELF[m.class], hp = m.health * SELF[m.class] * (o.start or 0.9), s = newHands(), blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 }, potions = 2, sick = 0, unit = m.blow / 1.3 })
 	end
 	local allies: { any } = {}
 	for k, r in o.allies or {} do
@@ -299,25 +341,35 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		table.insert(allies, { rank = r, healer = k == 1, hp = Scaling.RANK_HP[r], full = Scaling.RANK_HP[r], dps = Scaling.typicalUnit(r) * Scaling.ALLY * 1.4 * (if k == 1 then 0.8 else 2.4), healAt = 3 })
 	end
 	local t, nextMark, nextSwing = 0, 6, 2
+	local guard, openUntil, restUntil = 0, -1, -1
 	while hp > 0 and #up > 0 and t < (if o.open then 780 else 900) do
 		t += 0.1
 		for _, u in up do
 			local m = u.m
 			if t >= u.blowAt then
 				if R() < hands.swing then
-					hp -= u.unit * (hands.weave or 1) * SHARE[u.step] * (if R() < m.critChance then m.critMult else 1)
-					u.blowAt = t + STEP[u.step] * m.haste * m.tempo
-					u.step = u.step % 4 + 1
+					local share, nextAt, did = blow(u.s, m, hands, math.max(u.blowAt, t - 0.1), R)
+					hp -= u.unit * share * (if R() < m.critChance then m.critMult else 1) * (if t < openUntil then OPEN else 1)
+					u.blowAt = nextAt
+					-- (its guard: server/HunterLive/GuardBreak; being clicked at only hardens it)
+					if t >= restUntil and did.guard > 0 then
+						guard += did.guard
+						if guard >= 8 + math.min(7, #who - 1) * 2 then
+							guard, openUntil, restUntil = 0, t + 3.2, t + 7
+							nextMark, nextSwing = math.max(nextMark, t + 2), math.max(nextSwing, t + 1.35)
+						end
+					end
 				else
 					u.blowAt = t + 0.55 -- (stepping out of a mark)
-					u.step = 1
+					Strings.reset(u.s.st)
+					u.s.k, u.s.clicks = 99, 0
 				end
 			end
 			for _, s in { "Q", "E", "R", "G" } do
 				if t >= u.cd[s] and R() < 0.15 then
 					u.cd[s] = t + m.cd[s]
 					if R() < hands.move then
-						hp -= m[s]
+						hp -= m[s] * (if t < openUntil then OPEN else 1)
 					end
 				end
 			end
@@ -408,7 +460,7 @@ local function fights(m: any, gate: number, hands: any?): (number, number)
 	return many({ m }, gate, { hands = hands })
 end
 print("4. bosses, alone, " .. N .. " fights each with fixed seeds")
-local even, over, over2, bover, expert = {}, {}, {}, {}, {}
+local even, over, over2, bover, expert, mash = {}, {}, {}, {}, {}, {}
 for r = 1, 6 do
 	local cells = {}
 	for _, class in Rig.CLASSES do
@@ -422,6 +474,8 @@ for r = 1, 6 do
 			table.insert(bover, b1)
 		end
 		local o2 = if r < 5 then (fights(m, r + 2)) else nil
+		local mrate, mtime = fights(m, r, MASHER)
+		table.insert(mash, { rate = mrate, time = mtime, good = rate, goodTime = time })
 		table.insert(even, { rate = rate, time = time, class = class, rank = r, best = brate, btime = btime })
 		if o1 then
 			table.insert(over, o1)
@@ -430,7 +484,7 @@ for r = 1, 6 do
 		if o2 then
 			table.insert(over2, o2)
 		end
-		table.insert(cells, string.format("%s %3.0f%% %3.0fs (best %3.0f%% %3.0fs, %s one over; +1 %s, +2 %s)", string.sub(class, 1, 4), rate * 100, time, brate * 100, btime, if b1 then string.format("%.0f%%", b1 * 100) else "-", if o1 then string.format("%.0f%%", o1 * 100) else "-", if o2 then string.format("%.0f%%", o2 * 100) else "-"))
+		table.insert(cells, string.format("%s %3.0f%% %3.0fs (mashing %3.0f%% %3.0fs, best %3.0f%% %3.0fs, %s one over; +1 %s, +2 %s)", string.sub(class, 1, 4), rate * 100, time, mrate * 100, mtime, brate * 100, btime, if b1 then string.format("%.0f%%", b1 * 100) else "-", if o1 then string.format("%.0f%%", o1 * 100) else "-", if o2 then string.format("%.0f%%", o2 * 100) else "-"))
 	end
 	print("        " .. Rig.LETTER[r] .. "  " .. table.concat(cells, " | "))
 end
@@ -458,6 +512,18 @@ do
 	local a1, a2 = avg(over), avg(over2)
 	local ab = avg(bover)
 	local ae = avg(expert)
+	local mw, gw, longer, n = 0, 0, 0, 0
+	for _, x in mash do
+		mw += x.rate / #mash
+		gw += x.good / #mash
+		if x.rate > 0 and x.good > 0 then
+			longer += x.time / x.goodTime
+			n += 1
+		end
+	end
+	longer /= math.max(1, n)
+	check(mw <= gw - 0.2, string.format("someone who only mashes does clearly worse: %.0f%% won against %.0f%%", mw * 100, gw * 100))
+	check(longer >= 1.15, string.format("and takes %.0f%% longer when they do win", (longer - 1) * 100))
 	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
 	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
 	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
