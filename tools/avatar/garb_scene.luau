@@ -2,13 +2,14 @@
 	A picture's scene from the real rig: builds looks with Hunter/R6Rig and writes every part that
 	shows, for tools/blender/garb/shot.py to draw with the modelled garments' own meshes.
 		lune run tools/avatar/garb_scene.luau -- <looks.json> <scene.json>
-	looks.json: { { label, look, opts? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
+	looks.json: { { label, look, opts?, pose? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
 local Loader = require("../../tests/loader")
+local PoseRig = require("./pose_rig")
 local I = roblox.Instance
 Loader.globals = {
 	Instance = I, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
@@ -49,6 +50,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 	if opts.weapon == nil then opts.weapon = false end
 	opts.npc = true
 	local rig = R6Rig.build(look, opts)
+	if e.pose then PoseRig(rig, e.pose, shared) end -- (a moment of a blow: tools/avatar/pose_rig)
 	local hide = {}
 	for _, p in rig:GetDescendants() do
 		if p:IsA("BasePart") and p:GetAttribute("GarbBody") then

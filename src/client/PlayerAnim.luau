@@ -32,7 +32,7 @@
 	set here is this client's own, and every client animates every Hunter it can see.
 
 	CHEAP. Hunters past 140 studs from the camera are left alone (their C0 put back); past 60 they
-	update every other frame; a joint whose offset is nothing isn't touched.
+	update every other frame, past 80 every third, and one that is out of the picture not at all; a joint whose offset is nothing isn't touched.
 
 		PlayerAnim.start()                    on the live client (client/HunterLive)
 		PlayerAnim.on(d)                      the server's fx: swing, windup, dodge, hit, dmg, block...
@@ -59,7 +59,8 @@ PlayerAnim.JOINTS = JOINTS
 -- the weapon points where the blow goes, whatever the arm is doing
 local WRISTS = { "Right Wrist", "Left Wrist" }
 PlayerAnim.WRISTS = WRISTS
-local FAR, NEAR = 140, 60
+local FAR, THIRD, NEAR = 140, 80, 60 -- studs: posed every third frame past THIRD, every second past NEAR, not at all past FAR
+PlayerAnim.SIDE = 0.28 -- (out of the picture: how far round from where the camera looks, as a cosine, wide screens and all)
 local COMBAT_HOLD = 5 -- seconds a fight's stance holds after the last blow
 
 -- the stance each weapon family fights in (Hunter/WeaponGrips.FAMILIES[f].stance; this copy is
@@ -516,11 +517,20 @@ local function rollAbout(d: Vector3, u: Vector3, v: Vector3): number?
 	end
 	return math.atan2(d:Dot(a:Cross(b)), a:Dot(b))
 end
+-- what the Animator has turned a joint by. (Asked for safely once a joint: it either has it, as
+-- in the game, or never does, as in the tests, and six guarded reads a body a frame add up.)
+local STILL = CFrame.new()
+local turns: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function transformOf(m: any): CFrame
-	local ok, tr = pcall(function()
-		return m.Transform
-	end)
-	return if ok and typeof(tr) == "CFrame" then tr else CFrame.new()
+	local has = turns[m]
+	if has == nil then
+		has = (pcall(function()
+			return m.Transform
+		end))
+		turns[m] = has
+	end
+	local tr = if has then m.Transform else nil
+	return if typeof(tr) == "CFrame" then tr else STILL
 end
 -- the wrist's turn for this frame (nil: as built)
 local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string]: CFrame }, torso: CFrame?): CFrame?
@@ -729,6 +739,7 @@ PlayerAnim.tracked = tracked
 local clock = 0
 local myLock = false
 local localModel: Model? = nil
+local turn = 0
 
 local function motors(model: Model): { [string]: Motor6D }
 	local out = {}
@@ -773,9 +784,10 @@ function PlayerAnim.attach(model: Model): any
 	for name, m in ms do
 		base[name] = m.C0
 	end
+	turn += 1 -- (far ones take turns, so they don't all fall on one frame)
 	t = {
 		model = model, motors = ms, base = base, weapon = model:GetAttribute("WeaponBase"), phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0, sprint = 0, blow = 0, upper = 0 }, sprinting = false, stride = 0, stepAt = 0,
-		combatUntil = 0, swing = nil, windup = nil, victory = nil, applied = false, frame = 0,
+		combatUntil = 0, swing = nil, windup = nil, victory = nil, applied = false, frame = turn,
 		loco = loco().new(math.random() * 10), sense = {},
 	}
 	tracked[model] = t
@@ -948,11 +960,12 @@ local function swingOf(t: any, name: string): number
 	if not m then
 		return 0
 	end
-	local ok, z = pcall(function()
-		local _, _, rz = m.Transform:ToEulerAnglesXYZ()
-		return math.deg(rz)
-	end)
-	return if ok and type(z) == "number" and z == z then z else 0
+	local tr = transformOf(m)
+	if tr == STILL then
+		return 0
+	end
+	local _, _, rz = tr:ToEulerAnglesXYZ()
+	return if rz == rz then math.deg(rz) else 0
 end
 -- how the body is moving this frame, on its own terms (tests: t.sim = { fwd, side, vy, yaw,
 -- grounded }, or t.speedOverride for a run straight ahead)
@@ -1222,11 +1235,15 @@ local function apply(t: any, dt: number)
 	t.applied = true
 end
 
-local function camPos(): Vector3?
+PlayerAnim._camera = nil :: any -- (tests hand one over)
+local function camPos(): (Vector3?, Vector3?)
 	local ok, cam = pcall(function()
-		return workspace.CurrentCamera
+		return PlayerAnim._camera or workspace.CurrentCamera
 	end)
-	return if ok and cam then cam.CFrame.Position else nil
+	if ok and cam then
+		return cam.CFrame.Position, cam.CFrame.LookVector
+	end
+	return nil, nil
 end
 
 local HELD = { "swing", "windup", "victory", "from" }
@@ -1366,9 +1383,10 @@ function PlayerAnim.word(model: Model?, d: any)
 		s.clip = c
 	end
 end
+PlayerAnim.posed = 0 -- (how many bodies have been posed: tests count them)
 function PlayerAnim.step(dt: number)
 	clock += dt
-	local eye = camPos()
+	local eye, ahead = camPos()
 	for model, t in tracked do
 		if not model.Parent then
 			tracked[model] = nil
@@ -1386,7 +1404,8 @@ function PlayerAnim.step(dt: number)
 			continue
 		end
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local dist = if eye and root then (root.Position - eye).Magnitude else 0
+		local from = if eye and root then root.CFrame.Position - eye else nil
+		local dist = if from then from.Magnitude else 0
 		if dist > FAR then
 			-- (far away: back to as built, and left alone)
 			if t.applied then
@@ -1399,11 +1418,22 @@ function PlayerAnim.step(dt: number)
 		end
 		waitForWord(t, dt)
 		cue(t)
+		-- (its moves are called out on time above whether it is posed or not; the pose catches up)
 		t.frame += 1
-		if dist > NEAR and t.frame % 2 == 1 then
-			continue
+		t.owed = (t.owed or 0) + dt
+		if model ~= localModel then
+			local every = if dist > THIRD then 3 elseif dist > NEAR then 2 else 1
+			if every > 1 and t.frame % every ~= 0 then
+				continue
+			end
+			if from and ahead and dist > 14 and from:Dot(ahead) < dist * PlayerAnim.SIDE then
+				continue -- (nobody is looking)
+			end
 		end
-		apply(t, if dist > NEAR then dt * 2 else dt)
+		local owed = math.min(t.owed, 0.1)
+		t.owed = 0
+		PlayerAnim.posed += 1
+		apply(t, owed)
 	end
 end
 function PlayerAnim.clock(): number

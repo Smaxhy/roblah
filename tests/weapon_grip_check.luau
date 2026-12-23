@@ -526,7 +526,7 @@ do
 	end
 	-- (the client draws a shot from the weapon's head, or the bow in the hand, not the chest)
 	local hlSrc = fs.readFile("src/client/HunterLive.luau")
-	if not string.find(hlSrc, 'wrist.CFrame*(axis*tip)', 1, true) then
+	if not string.find(hlSrc, "WeaponFx.muzzleOf(sch)", 1, true) then
 		table.insert(bad, "a shot still starts at the chest, not the weapon's head")
 	end
 	check(#bad == 0, "the M1 of every family lands at its reach and not past it; spears and lances long and narrow, maces short and wide; mages and archers shoot", first(bad))

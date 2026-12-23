@@ -843,6 +843,22 @@ do
 	local per = (os.clock() - t0) / frames * 1000
 	print(string.format("        %.3f ms a frame for 17 Hunters (here, in Lune)", per))
 	check(per < 6, "a frame of everyone's poses is cheap", string.format("%.2f ms", per))
+	-- (posed less the farther they are, and not at all behind the camera)
+	local function posedAt(z: number): number
+		for _, r in rigs do
+			(r:FindFirstChild("HumanoidRootPart") :: any).CFrame = CF.new(0, 3, z)
+		end
+		local mine = PlayerAnim.posed
+		for _ = 1, 60 do
+			PlayerAnim.step(DT)
+		end
+		return (PlayerAnim.posed - mine) / 60
+	end
+	camera.CFrame = CF.new(0, 5, 12)
+	PlayerAnim._camera = camera
+	local close, mid, far, behind = posedAt(-20), posedAt(-60), posedAt(-90), posedAt(60)
+	check(close >= 16 and mid < close * 0.62 and far < close * 0.42 and behind <= close - 16, "a far body is posed every second or third frame, one behind the camera not at all", string.format("%.1f near, %.1f past 60 studs, %.1f past 80, %.1f behind", close, mid, far, behind))
+	PlayerAnim._camera = nil
 	for _, r in rigs do
 		PlayerAnim.release(r)
 	end
