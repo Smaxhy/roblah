@@ -179,6 +179,8 @@ function Island.land(pace: (() -> ())?): any
 	return made
 end
 
+-- the water stops here, short of the mainland and of Tokyo's hills
+Island.east, Island.north = 1500, -3300
 Island.spots = {
 	land = { 0, 722 },
 	boat = { 9, 756 },
@@ -193,6 +195,8 @@ Island.spots = {
 	packs = { { 700, 250 }, { -560, -330 }, { 200, -600 }, { -740, 80 } },
 	hearts = { { 60, 300 }, { 96, 166 }, { 88, 46 } }, -- on the stair, in order
 	crater = { 0, -150 },
+	front = { nest = { -64, 390 }, queen = { 88, 46 } }, -- where the relief runner takes you
+	runner = { -26, -12 },
 	bossFrom = { 0, -196 },
 	peak = { 0, -150 },
 }
@@ -268,7 +272,7 @@ function Island.build(B: any, sign: any)
 	end
 	B.group("Land")
 	land.build(B)
-	Props.sea(B, land, { color = C(30, 126, 150), shelf = C(124, 164, 150), rock = C(82, 86, 94), top = C(104, 156, 88), gap = { x = 0, z = 830, r = 170 }, stacks = 18, east = Island.east })
+	Props.sea(B, land, { color = C(30, 126, 150), shelf = C(124, 164, 150), rock = C(82, 86, 94), top = C(104, 156, 88), gap = { x = 0, z = 830, r = 170 }, stacks = 18, east = Island.east, north = Island.north })
 	B.group("Shore")
 	Props.surf(B, land, 2)
 
@@ -406,7 +410,7 @@ function Island.build(B: any, sign: any)
 			local fx, fz = cx - 6 + math.cos(a + 0.2) * 60, cz + math.sin(a + 0.2) * 58
 			if math.abs(land.top(fx, fz) - land.top(cx, cz)) < 5 then
 				fx, fz = land.settle(fx, fz, 7)
-				Props.bush(B, on(fx, fz), 6 + hash(k, 9) * 4, if k % 2 == 0 then C(230, 132, 164) else C(244, 176, 196))
+				Props.azalea(B, on(fx, fz), 6 + hash(k, 9) * 4, if k % 2 == 0 then C(230, 132, 164) else C(244, 176, 196))
 			end
 		end
 		B.drum("Dais", on(cx, cz, 0.3), 30, 1.6, WARM, M.Slate, true)
@@ -443,7 +447,11 @@ function Island.build(B: any, sign: any)
 		elseif h < 0.56 then
 			Props.leafy(B, V(x, y, z), 18 + h * 10, C(94, 148, 76))
 		elseif h < 0.72 then
-			Props.bush(B, V(x, y, z), 7 + h * 5, if h < 0.64 then C(226, 128, 160) else C(104, 152, 80))
+			if h < 0.64 then
+				Props.azalea(B, V(x, y, z), 7 + h * 4, C(226, 128, 160))
+			else
+				Props.bush(B, V(x, y, z), 7 + h * 4, C(104, 152, 80))
+			end
 		elseif h < 0.86 then
 			B.put("Pampas", V(x, y + 3, z), V(6 + h * 4, 6, 6 + h * 3), C(226, 206, 150), M.LeafyGrass, false, A(0, h * 9, 0))
 		else
@@ -456,7 +464,7 @@ function Island.build(B: any, sign: any)
 		if h < 0.64 and y < 140 then
 			Props.pine(B, V(x, y, z), 22 + h * 24, C(48, 96, 74))
 		elseif h < 0.8 and y < 120 then
-			Props.bush(B, V(x, y, z), 8, C(226, 128, 160))
+			Props.azalea(B, V(x, y, z), 8, C(226, 128, 160))
 		else
 			Props.rocks(B, V(x, y, z), 9 + h * 8, C(86, 88, 94))
 		end
@@ -476,7 +484,7 @@ function Island.build(B: any, sign: any)
 				if h < 0.5 then
 					Props.fern(B, at, 5 + h * 7, C(74, 128, 74), 3)
 				else
-					Props.bush(B, at, 3.6 + h * 3, C(226, 128, 160))
+					Props.azalea(B, at, 4 + h * 3, C(226, 128, 160))
 				end
 			elseif kind == "scree" or kind == "frost" or kind == "crater" or kind == "basalt" then
 				Props.rocks(B, at, 3 + h * 4, C(86, 88, 94), nil, false)
@@ -544,8 +552,42 @@ function Island.build(B: any, sign: any)
 		local l = B.put("ThroatLight", under(p[1] + 11, p[2] + 6, 4.6), V(3.2, 12, 3.2), if k == 5 then C(130, 226, 226) else C(255, 156, 84), M.Neon, false, A(0.3, k, 0.3))
 		B.lamp(l, l.Color, 60, 2.6)
 	end
+	-- the throat's own teeth: a ring of basalt fangs closing over the heartstone, and the seam of
+	-- fire that runs to it over the floor
+	do
+		local tx, tz = -384, 50
+		for k = 0, 9 do
+			local a = k / 10 * pi * 2
+			local x, z = tx + math.cos(a) * 24, tz + math.sin(a) * 24
+			local free = true
+			for _, p in land.paths do
+				if p.cave and Land.onPath(p, x, z) < p.w / 2 + 4 then
+					free = false
+				end
+			end
+			if free then
+				local h = 20 + hash(k, 77) * 12
+				local foot = under(x, z)
+				local tip = V(tx + math.cos(a) * 11, foot.Y + h, tz + math.sin(a) * 11)
+				local mid = foot:Lerp(tip, 0.55) + V(math.cos(a) * 3, 0, math.sin(a) * 3)
+				for i, s in { { foot - V(0, 1.5, 0), mid, 6 }, { mid, tip, 3.6 } } do
+					B.put("Fang", (s[1] + s[2]) / 2, V(s[3], s[3] * 0.9, (s[2] - s[1]).Magnitude + 2), C(66, 66, 76):Lerp(C(150, 120, 104), (i - 1) * 0.3), M.Basalt, i == 1, CFrame.lookAt(Vector3.zero, s[2] - s[1]))
+				end
+			end
+		end
+		local from = V(tx, 0, tz)
+		for k, q in { { -372, 74 }, { -350, 86 }, { -336, 104 }, { -372, 24 }, { -352, 8 } } do
+			local start = if k == 4 then V(tx, 0, tz) else from
+			local to = V(q[1], 0, q[2])
+			local c = (start + to) / 2
+			B.put("FireSeam", under(c.X, c.Z, 0.12), V(2.6 + (k % 3) * 0.8, 0.5, (to - start).Magnitude + 2), C(255, 116, 44), M.Neon, false, A(0, math.atan2(to.X - start.X, to.Z - start.Z), 0))
+			B.put("SeamCrust", under(c.X, c.Z, 0.02), V(8, 0.4, (to - start).Magnitude + 5), C(52, 48, 54), M.Basalt, false, A(0, math.atan2(to.X - start.X, to.Z - start.Z), 0))
+			from = to
+		end
+	end
 	-- (the tube's own shape: arches of cooled rock with the heat still in their seams)
 	Props.vault(B, land, rooms[1], { ribs = 8, turn = 0.35, color = C(76, 74, 84), vein = C(255, 122, 52), thick = 7, steps = { { 0.92, 2.6, 13 } }, stepColor = C(92, 86, 92), mat = M.Basalt })
+	Props.tunnels(B, land, { every = 40, color = C(70, 70, 80), vein = C(255, 122, 52), mat = M.Basalt })
 	Props.vault(B, land, rooms[2], { ribs = 6, turn = 0.2, color = C(88, 92, 100), vein = C(96, 214, 220), thick = 4.5, steps = {}, stepColor = C(92, 86, 92), mat = M.Basalt })
 	B.put("CavePool", under(-640, 540, 0.3), V(44, 0.6, 22), C(70, 190, 206), M.Glass, false, nil, { clear = 0.12 })
 

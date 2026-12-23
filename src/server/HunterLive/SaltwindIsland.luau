@@ -221,6 +221,8 @@ function Island.land(pace: (() -> ())?): any
 end
 
 -- ── where things happen (the operation reads these: IslandOps, Games/BitLeveling/IslandArcs) ──
+-- the water stops here, short of the mainland and of Tokyo's hills
+Island.east, Island.north = 1500, -1500
 Island.spots = {
 	land = { 0, 520 }, -- where a boat puts you down
 	boat = { 9, 552 }, -- the boat home
@@ -237,6 +239,8 @@ Island.spots = {
 	nursery = { 6, -176 },
 	comb = { -66, -330 },
 	hall = { 118, -340 },
+	front = { nest = { 60, 58 }, queen = { -66, -318 } }, -- where the relief runner takes you
+	runner = { -26, 8 },
 	bossFrom = { 150, -372 },
 	vent = { 100, -332 },
 	peak = { last[1], last[3], y = last[2] },
@@ -708,6 +712,16 @@ function Island.build(B: any, sign: any)
 	Props.vault(B, land, roomOf.hall, { ribs = 10, turn = 0.2, color = BONE, vein = RESIN, thick = 9, steps = { { 0.86, 2.4, 13 }, { 0.95, 5.6, 15 } }, stepColor = C(120, 82, 52), mat = M.SmoothPlastic, bay = eggWall(4, 3, 7.4) })
 	Props.vault(B, land, roomOf.nursery, { ribs = 7, turn = 0.5, color = BONE, vein = RESIN, thick = 5.5, steps = { { 0.93, 2.4, 12 } }, stepColor = C(128, 90, 58), mat = M.SmoothPlastic, bay = eggWall(3, 3, 5.4) })
 	Props.vault(B, land, roomOf.comb, { ribs = 7, turn = 0.1, color = BONE:Lerp(WAX, 0.4), thick = 6, steps = { { 0.94, 2.4, 11 } }, stepColor = C(134, 96, 60), mat = M.SmoothPlastic })
+	Props.tunnels(B, land, { every = 42, color = BONE:Lerp(C(70, 46, 34), 0.4), vein = RESIN, mat = M.SmoothPlastic })
+	-- the hall's floor: worn wax cells, tighter towards her seat
+	for ringN = 1, 3 do
+		local h = roomOf.hall
+		for k = 0, 5 + ringN * 3 do
+			local a = k / (6 + ringN * 3) * pi * 2 + ringN * 0.4
+			local x, z = h.x + math.cos(a) * h.rx * ringN * 0.22, h.z + math.sin(a) * h.rz * ringN * 0.22
+			B.put("HallCell", V(x, h.floor + 0.08, z), V(15, 0.34, 13), C(164, 116, 68):Lerp(C(112, 74, 46), hash(k, ringN)), M.SmoothPlastic, false, A(0, a + hash(k, ringN, 2), 0))
+		end
+	end
 	-- what everybody walks towards: the amber heart over her seat, held in glass claws, and the
 	-- daylight that falls on it through the crater
 	do
@@ -727,7 +741,7 @@ function Island.build(B: any, sign: any)
 			local out = seat + V(d.X * 34, 84, d.Z * 34 - 4)
 			B.put("HeartCord", (up + out) / 2, V(1.6, 1.6, (out - up).Magnitude), RESIN:Lerp(C(90, 50, 30), 0.35), M.SmoothPlastic, false, CFrame.lookAt(Vector3.zero, out - up))
 		end
-		B.drum("Daylight", under(112, -338, 52), 34, 104, C(255, 240, 206), M.Neon, false, { clear = 0.93 })
+		B.drum("Daylight", under(112, -338, 52), 34, 104, C(255, 240, 206), M.Neon, false, { clear = 0.96 })
 		-- a line of small lights from each way in to the seat
 		for _, from in { { 100, -436 }, { 70, -290 } } do
 			local a, b = under(from[1], from[2]), seat
@@ -836,7 +850,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 	return root, nil, {
 		shot("sea", V(230, 26, 965), V(40, 84, 0)), shot("beach", at(-70, 455, 6), V(60, 60, 120)), shot("town", at(8, 432, 6), at(20, 300, 24)), shot("mid", at(-90, 100, 7), V(60, 96, -120)),
 		shot("ravine", at(-250, 260, 6), at(-236, 0, 16)), shot("gate", at(40, 96, 7), V(76, 84, -20)), shot("jungle", at(330, 190, 6), at(500, -30, 14)), shot("pans", at(-430, 190, 9), at(-440, 40, 4)),
-		shot("hall", at(60, -290, 9), at(150, -372, 22), 80), shot("nursery", at(66, -58, 7), at(0, -180, 12), 80), shot("cove", at(-300, -440, 9), V(-360, 14, -600)), shot("crown", at(470, -350, 8), at(470, -440, 18)),
+		shot("hall", at(60, -290, 9), at(150, -372, 22), 80), shot("nursery", at(40, -132, 8), at(-30, -210, 12), 80), shot("cove", at(-300, -440, 9), V(-360, 14, -600)), shot("crown", at(470, -350, 8), at(470, -440, 18)),
 		shot("peak", V(last[1] + (last[1] - PEAK.x) * 0.3, last[2] + 12, last[3] + (last[3] - PEAK.z) * 0.3), V(last[1] + (last[1] - PEAK.x) * 7, 20, last[3] + (last[3] - PEAK.z) * 7 + 380)), shot("air", V(1000, 720, 1250), V(0, 10, -40), 58, { far = true }), shot("top", V(1, 2150, 1), V(0, 0, 0), 56, { far = true }),
 	}
 end

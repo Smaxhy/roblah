@@ -95,7 +95,7 @@ Land.onPath = onPath
 -- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
 -- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
 local FEET: { [string]: boolean } = {}
-for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep" } do
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost" } do
 	FEET[n] = true
 end
 Land.FEET = FEET

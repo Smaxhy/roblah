@@ -5,14 +5,15 @@
 	     never two at once, nothing rolled
 	  2. outside its arc an island is closed by every route, with the reason and the next crossing,
 	     and none of it exists; whoever is found out there is brought back
-	  3. the build-up: half an hour of it at the harbour, the patrol boats, the island raised a few
-	     parts a frame, nothing else big starting; then the boats, on the Hunter's own yes only
+	  3. the build-up: half an hour of it at the harbour, the patrol boats, the island raised all
+	     through it, nothing else big starting; then the boats, on the Hunter's own yes only
 	  4. Saltwind, played: the landing, tasks in any order, a camp to defend, the way down, the
 	     queen last; a fall is never the end of a life; the ranking, the island's own loot once
 	  5. the quiet after it, everyone home, the island gone, a stone left at the harbour
 	  6. Jeju, a different game: fires, heartstones carried to the grandfathers, the ash and its
 	     shelters, the stair, the drake; the mod menu's next and end; nobody is left out there
 	  7. nobody comes; a server that starts late
+	  8. a crew that comes at the last moment still meets the boss
 ]]
 local Rig = require("./work_rig")
 local Loader = require("./loader")
@@ -153,7 +154,10 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	check(t.said(ari.p, m1, "relief force sails for Saltwind in half an hour"), "the news says so to everyone")
 	local folder = t.h.dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingCity")
 	check(folder == nil or folder:GetAttribute("IslandPhase") == "build", "the clients have the countdown's numbers")
-	check(islandParts() == 0 and hana.call("hwWorldTravel", { to = "saltwind" }).ok == false, "still nothing out there, and no boat yet")
+	check(R.run.raising == true and hana.call("hwWorldTravel", { to = "saltwind" }).ok == false, "the island starts going up at once, half an hour ahead, and there is no boat yet")
+	t.put(hana.p, Vector3.new(-4300, 40, 2400))
+	t.wait(2.5)
+	check(not A.onIsland(t.rootPos(hana.p)), "whoever goes to look while it is being built is brought back")
 	check(E.bigFree(vnow()) == false and E.start("worldBoss") == nil and E.start("invasion") == nil and E.start("bigHunt") == nil, "nothing else big can start while the island has its arc")
 	goTo(t0 - 65)
 	t.wait(4)
@@ -162,9 +166,6 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		boats += if m:GetAttribute("LeavesAt") then 1 else 0
 	end
 	check(boats == 2, "the patrol boats cast off")
-	local half = islandParts()
-	t.wait(12)
-	check(half < islandParts() or R.run.built, "the island goes up a few parts at a time")
 	for _ = 1, 60 do
 		if R.run.built then
 			break
@@ -351,6 +352,13 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	-- a late joiner
 	local late = ari.call("hwArcJoin", { arc = "saltwind" })
 	check(late.ok and string.find(late.toast, "DOWN INTO THE NEST", 1, true) ~= nil, "a late joiner lands on the pier and is told where it stands", late.error or late.toast)
+	-- the relief runner: from the camp to the front, on her own press, once a minute
+	t.put(ari.p, run.camp + Vector3.new(0, 4, 0))
+	check(ops.runner ~= nil and ops.use(ari.p, ops.runner) == false, "the runner is out of reach from the middle of the camp")
+	t.put(ari.p, ops.runner.at + Vector3.new(4, 3, 0))
+	check(ops.use(ari.p, ops.runner) == true and (t.rootPos(ari.p) - ops.front).Magnitude < 8 and (t.rootPos(ari.p) - ops.nestPath[1]).Magnitude < 60, "the runner in the camp takes her to the gate, where the fighting is")
+	t.put(ari.p, ops.runner.at + Vector3.new(4, 3, 0))
+	check(ops.use(ari.p, ops.runner) == false, "and not again for a minute")
 	-- down through the nest
 	for _ = 1, 160 do
 		if ops.stage ~= 3 then
@@ -389,6 +397,12 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	check(ops.fight.phase == 2 and #ops.groups.queen.list >= n1, "at two thirds she calls for help")
 	E.hurt(q, 900, hana.life)
 	E.hurt(q, 300, jun.life)
+
+	-- the time is up with her still standing: the boats wait a little
+	goTo(t0 + C.open + 20)
+	t.wait(3)
+	heal()
+	check(not run.over and run.grace and ev.state == "running" and R.can("saltwind") == false, "the time is up in the middle of the fight: the boats wait for it, and take nobody new")
 
 	print("5. the end of it")
 	local Craft = t.h.require(t.h.sharedRoot.Games.BitLeveling.Crafting)
@@ -570,4 +584,32 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	goTo(late2.closeAt + 5)
 	t.wait(24)
 	check(R.run == nil and islandParts() == 0, "and taken away again")
+
+	print("8. a crew that comes at the last moment still meets the boss")
+	local t3 = D.nextOf("saltwind", R.now(), C)
+	goTo(t3 + 60)
+	for _ = 1, 80 do
+		if R.run and R.run.ev then
+			break
+		end
+		t.wait(1)
+	end
+	goTo(t3 + C.open - C.least - 20)
+	check(hana.call("hwArcJoin", { arc = "saltwind" }).ok, "Hana lands with twelve minutes left")
+	local run3, sawBoss = R.run, nil
+	for _ = 1, 200 do
+		t.wait(4)
+		heal()
+		if run3.over or run3.ops.bossUp() then
+			sawBoss = run3.ops.bossUp() and (t3 + C.open - R.now())
+			break
+		end
+		if not A.onIsland(t.rootPos(hana.p)) then
+			break
+		end
+	end
+	check(sawBoss and sawBoss >= 200, string.format("the queen is awake %d s before the boats have to leave, and they wait %d s more for a fight", sawBoss or -1, C.grace))
+	E.start("islandEnd")
+	t.wait(3)
+	check(R.run == nil and not A.onIsland(t.rootPos(hana.p)), "and everyone is home again")
 end)

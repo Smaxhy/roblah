@@ -116,14 +116,25 @@ function Props.palm(B: any, at: Vector3, h: number)
 end
 function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Bush", at + V(0, w * 0.26, 0), V(w, w * 0.62, w * 0.86), tint, M.LeafyGrass, false, A(0, t, 0))
+	B.put("Bush", at + V(0, w * 0.2, 0), V(w, w * 0.48, w * 0.8), tint:Lerp(BLACK, 0.08), M.LeafyGrass, false, A(0, t, 0))
+	B.put("Bush", at + V(math.cos(t) * w * 0.12, w * 0.42, math.sin(t) * w * 0.12), V(w * 0.62, w * 0.4, w * 0.6), tint:Lerp(C(170, 206, 110), 0.12), M.LeafyGrass, false, A(0.06, t + 0.7, 0.08))
 end
--- a tuft of grass or a flower head on it: one block, two with the flower
+-- an azalea: dark leaves under three caps of flowers
+function Props.azalea(B: any, at: Vector3, w: number, bloom: Color3)
+	local t = hash(at.X, at.Z) * 6
+	B.put("Bush", at + V(0, w * 0.18, 0), V(w * 0.94, w * 0.44, w * 0.76), C(84, 126, 74), M.LeafyGrass, false, A(0, t, 0))
+	for k = 0, 2 do
+		local a, s = t + k * 2.1, 0.5 - k * 0.07
+		B.put("Bloom", at + V(math.cos(a) * w * 0.24, w * (0.36 + k * 0.07), math.sin(a) * w * 0.22), V(w * s, w * 0.3, w * s * 0.9), bloom:Lerp(WHITE, k * 0.14), M.LeafyGrass, false, A(0.1, a, 0.08))
+	end
+end
+-- a tuft of grass: two crossed blades, and a flower on it
 function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Tuft", at + V(0, w * 0.3, 0), V(w, w * 0.9, w * 0.6), tint, M.LeafyGrass, false, A(0.12, t, 0.1))
+	B.put("Tuft", at + V(0, w * 0.26, 0), V(w * 0.95, w * 0.62, w * 0.22), tint, M.Grass, false, A(0, t, 0.1))
+	B.put("Tuft", at + V(0, w * 0.34, 0), V(w * 0.7, w * 0.8, w * 0.2), tint:Lerp(C(190, 210, 120), 0.14), M.Grass, false, A(0, t + 1.3, -0.12))
 	if bloom then
-		B.put("Bloom", at + V(math.cos(t) * w * 0.2, w * 0.86, math.sin(t) * w * 0.2), V(w * 0.5, w * 0.34, w * 0.5), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
+		B.put("Bloom", at + V(0, w * 0.84, 0), V(w * 0.36, w * 0.22, w * 0.36), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
 	end
 end
 -- a fern: long leaves arching out of one place (n of them)
@@ -418,7 +429,7 @@ function Props.trail(B: any, land: any, o: any)
 				end
 				local sway = (h - 0.5) * p.w * (if wide then 0.5 else 0.22)
 				local base = p.look or C(150, 126, 92)
-				B.put("Track", on(t, sway) + nrm * 0.02, V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.24, len / n * 0.96), base:Lerp(C(74, 58, 44), 0.2 + h * 0.1), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.16, 0))
+				B.put("Track", on(t, sway) + nrm * 0.02, V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.2, len / n * 1.1), base:Lerp(C(74, 58, 44), 0.09 + h * 0.05), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.12, 0))
 				if crossed then
 					continue
 				end
@@ -429,9 +440,12 @@ function Props.trail(B: any, land: any, o: any)
 					local level = math.abs(land.ledge(x + side.X * s * 6, z + side.Z * s * 6) - mid.Y) < 3.4
 					-- (turf over the edge where the ground is level with it; fallen stone where it isn't)
 					if level or hs < 0.45 then
-						B.put("Verge", on(t + (hs - 0.5) * 0.4 / n, lat) + nrm * 0.12, V(3.4 + hs * 4.6, 0.7, 7 + hash(i, k, s) * 9), o.turf(x, z), M.Grass, false, lay * A(0, (hash(s, k, i) - 0.5) * 0.7, 0))
+						B.put("Verge", on(t + (hs - 0.5) * 0.4 / n, lat) - nrm * 0.06, V(2.6 + hs * 3.4, 0.5, 11 + hash(i, k, s) * 9), o.turf(x, z), M.Grass, false, lay * A(0, (hash(s, k, i) - 0.5) * 0.3, 0))
 					else
 						local r = 1.6 + hs * 2.6
+						if hash(i, k * s, 19) < 0.5 then
+							o.grow(on(t - (hs - 0.5) * 0.7 / n, lat - s * 3.4), hash(i, k * s, 23), x, z) -- (at the foot of a wall)
+						end
 						B.put("Pebble", on(t + (hs - 0.5) * 0.5 / n, lat - s * 1.6) + up3 * r * 0.24, V(r * 1.5, r, r * 1.2), o.stone:Lerp(BLACK, hs * 0.2), M.Slate, false, A(0.2, hs * 9, 0.1))
 					end
 					if level and hash(i * s, k, 13) < 0.66 then
@@ -508,6 +522,54 @@ function Props.vault(B: any, land: any, room: any, o: any)
 	end
 end
 
+-- ── a tunnel's frames ── a rib up each wall and one across the roof, every so many studs of a way
+-- under ground, wherever it isn't in a chamber. o = { every, color, vein, mat }
+function Props.tunnels(B: any, land: any, o: any)
+	for _, p in land.paths do
+		if not p.cave then
+			continue
+		end
+		for i = 1, #p.nodes - 1 do
+			local a, b = p.nodes[i], p.nodes[i + 1]
+			local flat = V(b[1] - a[1], 0, b[3] - a[3])
+			local dir = flat.Unit
+			local side = V(dir.Z, 0, -dir.X)
+			local n = math.floor(flat.Magnitude / o.every)
+			for k = 1, n do
+				land.breathe()
+				local t = (k - 0.5) / n
+				local x, z = a[1] + (b[1] - a[1]) * t, a[3] + (b[3] - a[3]) * t
+				local y, roof = a[2] + (b[2] - a[2]) * t, land.ceiling(x, z)
+				local inRoom = false
+				for _, r in land.spec.rooms or {} do
+					inRoom = inRoom or ((x - r.x) / (r.rx + 6)) ^ 2 + ((z - r.z) / (r.rz + 6)) ^ 2 < 1
+				end
+				if not roof or inRoom or roof - y < 10 or roof - y > 60 then
+					continue
+				end
+				local wide = {}
+				for s = -1, 1, 2 do
+					local q = p.w / 2 - 1
+					while q < p.w / 2 + 22 and land.roofed(x + side.X * s * (q + 1.5), z + side.Z * s * (q + 1.5)) do
+						q += 1.5
+					end
+					wide[s] = q
+				end
+				local turn = math.atan2(dir.X, dir.Z)
+				for s = -1, 1, 2 do
+					local at = V(x, 0, z) + side * s * wide[s]
+					B.put("RibPost", V(at.X, (y + roof) / 2 - 1, at.Z), V(4, roof - y + 5, 4.6), o.color, o.mat, false, A(0, turn, 0))
+					if k % 2 == 0 then
+						B.put("RibVein", V(at.X, y + (roof - y) * 0.5, at.Z) - side * s * 2, V(0.7, (roof - y) * 0.55, 1), o.vein, M.Neon, false, A(0, turn, 0))
+					end
+				end
+				local mid = V(x, roof - 0.6, z) + side * (wide[1] - wide[-1]) / 2
+				B.put("TunnelRib", mid, V(wide[1] + wide[-1] + 4, 3.4, 4.2), o.color:Lerp(BLACK, 0.1), o.mat, false, A(0, turn, 0))
+			end
+		end
+	end
+end
+
 -- ── the sea round an island ────────────────────────────────────────────────────
 -- the water to the horizon, a shelf under it you can wade, the reef that rings the shallows
 -- (rocks, with a gap where the boats come in), stacks beyond it and far headlands in the haze.
@@ -536,7 +598,7 @@ function Props.sea(B: any, land: any, o: any)
 	-- to stop, on the city's side, the mainland's hills stand in the haze
 	local xs = { -8925, -6925, -4925, -2925, -975, 975, math.min(2925, o.east or 2925) }
 	local zs = { -6925, -4925, -2925, -975, 975, 2925, 4925, 6925, 8925 }
-	local deepc = o.color:Lerp(C(24, 70, 100), 0.16)
+	local deepc = o.color:Lerp(o.shelf, 0.16) -- (what the near water looks like with its bed under it)
 	for i = 1, #xs - 1 do
 		for j = 1, #zs - 1 do
 			local z0, z1 = zs[j], zs[j + 1]

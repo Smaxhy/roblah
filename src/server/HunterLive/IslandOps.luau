@@ -226,6 +226,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		HouseFire = { { 5, 4, 2.4, { 1.4, 11, 1.4 }, 0.62, { 44, 36, 34 }, "Wood" }, { 1, 0, 0.3, { 12, 1.4, 11 }, 0, { 38, 34, 34 }, "Slate" } },
 		Heartstone = { { 4, 3.6, 0.7, { 3, 2.8, 2.4 }, 0.3, { 64, 66, 74 }, "Basalt" } },
 		MagmaHeart = { { 5, 5.6, 4, { 3, 13, 3.4 }, 0.36, { 50, 50, 58 }, "Basalt" }, { 1, 0, 0.3, { 16, 2.4, 15 }, 0, { 58, 54, 58 }, "Slate" } },
+		FrontRunner = { { 1, 0, 0.5, { 9, 1.2, 9 }, 0, { 70, 78, 90 }, "Metal" }, { 4, 4.4, 4, { 0.7, 9, 0.7 }, 0.08, { 58, 64, 74 }, "Metal" } },
 		ArcSwitch = { { 1, 0, 0.7, { 7, 1.8, 6 }, 0, { 70, 78, 90 }, "Metal" }, { 2, 3, 4.6, { 0.7, 9, 0.7 }, 0, { 58, 64, 74 }, "Metal" } },
 	}
 	local function dress(p: any, at: Vector3, ground: number)
@@ -253,6 +254,16 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			at = V(at.X, ground - 0.3 + half, at.Z)
 		end
 		return at, ground
+	end
+	-- a stage never eats the finale's time, however late the first crew came ashore: the boss is awake
+	-- at least four minutes before the boats have to leave (and they wait `grace` more for a fight)
+	local function longest(st: any): number
+		if run.forced or not st.max then
+			return st.max or math.huge
+		end
+		local begun = R.now() - (os.clock() - ev.stageAt)
+		local left = run.t0 + R.clock.open - 240 - begun
+		return math.min(st.max, math.max(90, if st.id == "landing" then left / 2 else left))
 	end
 	local function thing(o: any): any
 		local p = Instance.new("Part")
@@ -796,6 +807,38 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		ev.objective = s
 		ev.sub = string.format("Part %d of %d: %s", ops.stage, #def.stages, st.name)
 	end
+	-- the way to the front: from the third stage on, a runner in the camp takes whoever asks (late, or
+	-- just fallen) to where the fighting is. Only by the Hunter's own press, once a minute
+	local function openFront(id: string)
+		local to = I.spots.front and I.spots.front[id]
+		if not to then
+			return
+		end
+		ops.front = at(to, 3)
+		if ops.runner then
+			ops.runner.prompt.Enabled = true
+			return
+		end
+		ops.rode = {}
+		ops.runner = thing({
+			name = "FrontRunner", at = run.camp + V(I.spots.runner[1], 3, I.spots.runner[2]), size = V(4, 5, 4), color = Color3.fromRGB(129, 233, 225), light = 24,
+			verb = "Go to the front", object = "Relief runner", hold = 1.5, reach = 12,
+			on = function(player, _t)
+				local last = ops.rode[player.UserId]
+				if last and os.clock() - last < 60 then
+					pcall(S.pushTo, player, { toast = string.format("The runner is back in %d s.", math.ceil(60 - (os.clock() - last))) })
+					return false
+				end
+				local busy = L.busy and L.busy(player)
+				if busy then
+					pcall(S.pushTo, player, { toast = busy })
+					return false
+				end
+				ops.rode[player.UserId] = os.clock()
+				return R.lead(player, ops.front, ev.at)
+			end,
+		})
+	end
 	local function advance()
 		for _, p in near(ev.at, 320) do
 			points(p, P.stage)
@@ -846,6 +889,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			say("The operation is open: any task, any order. The markers show the way.", "good")
 		elseif st.id == "nest" then
 			ops.unseal(nil)
+			openFront("nest")
 			E.announce(def.news.nest, "danger", true)
 			if st.hearts then
 				ev.data = { n = st.hearts, done = 0, left = st.hearts }
@@ -885,12 +929,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			-- (a way in for whoever comes late: the squads hold the door)
 			for _, sq in ops.squads do
 				if sq.free then
-					send(sq, if s and s.gate then at(I.spots.gate, 1) else ev.at)
+					send(sq, if I.spots.gate then at(I.spots.gate, 1) else ev.at)
 				end
 			end
 		elseif st.id == "queen" then
 			ops.unseal(nil)
 			ops.finale(now)
+			openFront("queen")
 		end
 		if ev.state == "running" then
 			setObjective()
@@ -1533,7 +1578,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					return
 				end
 			end
-			if age > st.max then
+			if age > longest(st) then
 				advance()
 				return
 			end
@@ -1602,7 +1647,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					return
 				end
 			end
-			if age > st.max then
+			if age > longest(st) then
 				advance()
 				return
 			end
@@ -1834,7 +1879,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return "You're ashore. Get up to the camp: it starts in a moment."
 		end
 		local st = def.stages[ops.stage]
-		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective))
+		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective)) .. (if ops.front then " The relief runner in the camp takes you to the front." else "")
 	end
 	function ops.stageName(): string?
 		local st = def.stages[ops.stage]
