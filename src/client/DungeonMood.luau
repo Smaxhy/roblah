@@ -1,50 +1,54 @@
 --[[
 	DUNGEON MOOD (BitLeveling, client): what the inside of a Gate feels like.
 
-	The dungeons are built by the server out of plain parts and their own lamps, but they were
-	seen under the city's daytime lighting, with every lamp at full strength: pale, flat and
-	washed out. This gives each one a mood of its own, on this client only:
+	The dungeons are built by the server out of plain parts and their own lamps. This tells which one
+	you are in, and gives it its air, on this client only:
 
-	  the dark     the world's ambient light drops away; the dungeon's lamps are dimmed to pools
-	               of light with darkness between them, and its shiny glass walls become stone
-	  the colour   the dungeon's own light colour (read from its lamps) tints the air, the haze
-	               and the grade: a crypt is cold blue, a lava tube ember red
-	  the depth    a haze that thickens with distance, so a long hall fades into the dark
+	  the light    client/WorldLight puts on the mood of its theme (Hunter/WorldMoods: shadows in the
+	               place's own colour and never black, the haze a long hall fades into, the grade);
+	               its lamps are trimmed to pools of light, its shiny glass walls become stone
 	  the air      slow motes of light drifting round the camera, and a low mist on the floor
+	  the lamps    only the ones near you are on, and every few far ones: a budget, for the GPU
 
-	It turns on when your character is inside a dungeon and off again when you leave; the city's
-	lighting is put back exactly as it was.
+	It turns on when your character is inside a dungeon and off again when you leave.
 
 		DungeonMood.start()            -- once, on the client
 		DungeonMood.force(model?)      -- (tests) treat this dungeon as the one you're in
 ]]
 
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local DungeonMood = {}
 
-DungeonMood.LAMP = 0.64 -- (how much of a lamp's brightness is kept)
-DungeonMood.RANGE = 48 -- (the widest pool of light)
+DungeonMood.LAMP = 0.66 -- (how much of a lamp's brightness is kept: Hunter/WorldMoods' lamp)
+DungeonMood.MOST = 3.2 -- (the brightest a lamp may burn: its lampMost)
+DungeonMood.RANGE = 54 -- (the widest pool of light: its lampRange)
+
+local WorldLight: any = nil
+pcall(function()
+	WorldLight = require(script.Parent:WaitForChild("WorldLight", 5) :: ModuleScript)
+end)
 
 local BLACK = Color3.new(0, 0, 0)
 local WHITE = Color3.new(1, 1, 1)
 
 -- dim a lamp, and turn a great glass wall to dark stone (once each)
-local function treat(d: Instance)
+local function treat(d: Instance, lamp: number?)
 	if d:IsA("Light") then
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
-			d.Brightness *= DungeonMood.LAMP
+			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
+			-- ambient light does that now)
+			d.Brightness = math.min(d.Brightness * (lamp or DungeonMood.LAMP), DungeonMood.MOST)
 			if d:IsA("PointLight") or d:IsA("SpotLight") then
-				d.Range = math.min(d.Range * 0.9, DungeonMood.RANGE)
+				d.Range = math.min(d.Range * 0.95, DungeonMood.RANGE)
 			end
 		end
 	elseif d:IsA("BasePart") and d.Material == Enum.Material.Glass and d.Transparency < 0.05 and d.Size.Magnitude > 40 then
 		d.Material = Enum.Material.Slate
-		d.Color = Color3.new(d.Color.R * 0.62, d.Color.G * 0.62, d.Color.B * 0.64)
+		d.Color = Color3.new(d.Color.R * 0.78, d.Color.G * 0.78, d.Color.B * 0.8)
 	elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Size.Magnitude > 8 and not d:GetAttribute("MoodN") then
 		-- (a big glowing crystal or beam: deep colour, not a white blaze)
 		d:SetAttribute("MoodN", true)
@@ -76,8 +80,12 @@ local function watch(model: Instance)
 	watched[model] = true
     local list=setmetatable({},{__mode="k"})
     lamps[model]=list
+    local lamp=nil
+    pcall(function()
+        lamp=require(game:GetService("ReplicatedStorage").LifeSim.Hunter.WorldMoods).dungeon(model:GetAttribute("Theme"),model:GetAttribute("RoomTint")).lamp
+    end)
     local function register(d)
-        treat(d)
+        treat(d,lamp)
         if d:IsA("PointLight") and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
             list[d]=d.Parent
         end
@@ -123,7 +131,6 @@ end
 
 local forced: Instance? = nil
 local active: Instance? = nil
-local saved: any = nil
 local made: { Instance } = {}
 local accent = Color3.fromRGB(120, 150, 255)
 local air: BasePart? = nil
@@ -142,24 +149,16 @@ local function enter(model: Instance)
 	active = model
 	watch(model)
 	accent = accentOf(model)
-	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-	saved = {
-		Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness,
-		ExposureCompensation = Lighting.ExposureCompensation, EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
-		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-		atmo = atmo and { Density = atmo.Density, Color = atmo.Color, Decay = atmo.Decay, Haze = atmo.Haze, Glare = atmo.Glare, Offset = atmo.Offset },
-	}
-	if not atmo then
-		atmo = Instance.new("Atmosphere")
-		atmo.Name = "DungeonAir"
-		atmo.Density = 0
-		atmo.Parent = Lighting
-		table.insert(made, atmo)
+	if WorldLight then
+		-- (the raid on Saltwind's terraces is out under the sky)
+		local theme = if model.Name == "SaltwindCaldera" then "coast" else model:GetAttribute("Theme")
+		local hollow = false
+		for _, room in model:GetChildren() do
+			hollow = hollow or room:GetAttribute("Hollow") == true
+		end
+		local kind = if model:GetAttribute("Red") == true then "red" elseif hollow then "double" else nil
+		WorldLight.enter(theme, accent, kind)
 	end
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "DungeonGrade"
-	cc.Parent = Lighting
-	table.insert(made, cc)
 	-- the air: motes of light round the camera
 	local a = Instance.new("Part")
 	a.Name = "DungeonAirMotes"
@@ -212,17 +211,8 @@ local function leave()
 	end
 	table.clear(made)
 	air, mist = nil, nil
-	if saved then
-		for _, k in { "Ambient", "OutdoorAmbient", "Brightness", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" } do
-			(Lighting :: any)[k] = saved[k]
-		end
-		local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-		if atmo and saved.atmo then
-			for k, v in saved.atmo do
-				(atmo :: any)[k] = v
-			end
-		end
-		saved = nil
+	if WorldLight then
+		WorldLight.leave()
 	end
 	print("[BitLeveling] mood: out of the dungeon")
 end
@@ -259,37 +249,11 @@ local function dungeonNow(): Instance?
 	return best
 end
 
-local function approach(a: number, b: number, k: number): number
-	return a + (b - a) * k
-end
-
-local function hold(dt: number)
+-- the motes and the mist go with the camera
+local function hold()
 	local cam = Workspace.CurrentCamera
 	if not cam then
 		return
-	end
-	local k = 1-math.exp(-dt*12)
-	local coast = active and active.Name == "SaltwindCaldera"
-	Lighting.Ambient = Lighting.Ambient:Lerp(accent:Lerp(BLACK, 0.88):Lerp(Color3.fromRGB(37, 40, 58), 0.5), k)
-	Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(if coast then Color3.fromRGB(104, 119, 142) else Color3.fromRGB(14, 14, 22), k)
-	Lighting.Brightness = approach(Lighting.Brightness, if coast then 1.65 else 0.53, k)
-	Lighting.ExposureCompensation = approach(Lighting.ExposureCompensation, -.04, k)
-	Lighting.EnvironmentDiffuseScale = approach(Lighting.EnvironmentDiffuseScale, 0.12, k)
-	Lighting.EnvironmentSpecularScale = approach(Lighting.EnvironmentSpecularScale, 0.35, k)
-	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmo then
-		atmo.Density = approach(atmo.Density, if coast then 0.19 else 0.26, k)
-		atmo.Haze = approach(atmo.Haze, 2.2, k)
-		atmo.Glare = approach(atmo.Glare, 0, k)
-		atmo.Offset = approach(atmo.Offset, 0, k)
-		atmo.Color = atmo.Color:Lerp(if coast then Color3.fromRGB(170,204,217) else accent:Lerp(BLACK, 0.6), k)
-		atmo.Decay = atmo.Decay:Lerp(accent:Lerp(BLACK, 0.86), k)
-	end
-	local cc = Lighting:FindFirstChild("DungeonGrade")
-	if cc and cc:IsA("ColorCorrectionEffect") then
-		cc.Contrast = approach(cc.Contrast, 0.14, k)
-		cc.Saturation = approach(cc.Saturation, 0.1, k)
-		cc.TintColor = cc.TintColor:Lerp(WHITE:Lerp(accent, 0.12), k)
 	end
 	local eye = cam.CFrame.Position
 	if air then
@@ -354,7 +318,7 @@ function DungeonMood.start()
 				end
 				if now then
 					enter(now)
-                    hold(.35)
+                    hold()
 				end
 			end
 			if now and Workspace.CurrentCamera then budget(now,Workspace.CurrentCamera.CFrame.Position) end
@@ -371,7 +335,7 @@ function DungeonMood.start()
 			end
 		end
 		if active then
-			hold(dt)
+			hold()
 		end
 	end)
 end

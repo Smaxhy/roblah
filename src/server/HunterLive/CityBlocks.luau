@@ -19,7 +19,7 @@ function B.street(parent,center,c,deco,cross)
         end
     end
     for j=-3,3 do
-        if j~=0 then b("Lane dash",0,.69,j*13,.25,.04,5,tone) end
+        if j%2~=0 then b("Lane dash",0,.69,j*13,.25,.04,8,tone) end
     end
     if cross then c.lanes=true else c.spine=true end
 end

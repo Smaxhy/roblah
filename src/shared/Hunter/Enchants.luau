@@ -16,7 +16,9 @@
 		clash  the life sim's coin clashes (the weapon's gear def, Hunter/Forge.installGear:
 		       Enchants.clash adds to it: Attack, hit chance, toughness, speed, an ability...)
 
-		keen         live: +6% damage a level                clash: +1 Attack a level (the weapon's stat)
+		(live damage: Keen and an Infusion add to the weapon's power, the rest to what is true of
+		the foe; Hunter/Scaling's GEAR and TARGET groups hold the sums)
+		keen         live: +6% weapon power a level              clash: +1 Attack a level (the weapon's stat)
 		swift        live: blows 4% quicker a level           clash: +3 speed a level (strike first)
 		leech        live: 2% of damage dealt back as Health a level (at most 2% of max Health a blow)
 		                                                      clash: Drink (Health back per clash won)
@@ -87,7 +89,7 @@ end
 Enchants.LIST = {
 	{ id="undertow",name="Undertow",color={93,224,255},line="Slow monsters for %d tenths of a second on an ultimate hit",per=4 },
 	{ id="reprise",name="Reprise",color={255,187,97},line="Restore %d MP on the first monster hit of a power skill (R)",per=3 },
-	{ id = "keen", name = "Keen", color = { 225, 235, 255 }, line = "+%d%% damage", per = 6 },
+	{ id = "keen", name = "Keen", color = { 225, 235, 255 }, line = "+%d%% weapon power, on top of its grade and stars", per = 6 },
 	{ id = "swift", name = "Swift", color = { 150, 255, 205 }, line = "blows %d%% quicker", per = 4 },
 	{ id = "leech", name = "Leech", color = { 230, 60, 90 }, line = "%d%% of damage dealt comes back as Health", per = 2 },
 	{ id = "precision", name = "Precision", color = { 255, 214, 90 }, line = "+%.1f%% crit chance", per = 2.4 },
@@ -101,7 +103,7 @@ Enchants.LIST = {
 	{ id = "fortune", name = "Fortune", color = { 240, 220, 110 }, line = "crystals pay %d%% more, and carry an extra shard", per = 6 },
 	{ id = "thorns", name = "Thorns", color = { 150, 200, 80 }, line = "%d%% of a monster's blow goes back to it", per = 6 },
 	{ id = "momentum", name = "Momentum", color = { 255, 100, 210 }, line = "each blow of a chain +%d%% more than the last", per = 3 },
-	{ id = "infuse", name = "Infusion", color = { 255, 255, 255 }, line = "the weapon turns %s: +%d%% damage, and its last blow carries the element", per = 3, param = "element" },
+	{ id = "infuse", name = "Infusion", color = { 255, 255, 255 }, line = "the weapon turns %s: +%d%% weapon power, and its last blow carries the element", per = 3, param = "element" },
 }
 Enchants.byId = {}
 for i, e in Enchants.LIST do

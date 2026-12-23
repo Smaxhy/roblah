@@ -83,6 +83,26 @@ local OW, OH = DungeonBuilder.OPENING_WIDTH, DungeonBuilder.OPENING_HEIGHT
 local WT = 6 -- the side walls' thickness
 local T = 8 -- the wall between two rooms, and at both ends
 local GAIN = 1.3 -- how much lighter than written everything unlit is made
+-- WHAT YOU WALK ON IS READABLE: a floor is never darker than FLOOR_MIN (its brightness as written,
+-- 0..1), whatever its theme asks for. The walls and the roof stay as dark as they like: the floor, and
+-- what stands on it, read against them (Hunter/WorldMoods.FLOOR; tests/world_light_check).
+local FLOOR_MIN = 0.44
+local FLOORS = { Floor = true, Ledge = true, Ramp = true, Stair = true, Step = true, Island = true, Bridge = true, Deck = true }
+local function walkable(c: Color3, least: number?): Color3
+	local want = least or FLOOR_MIN
+	local y = c.R * 0.2126 + c.G * 0.7152 + c.B * 0.0722
+	if y >= want then
+		return c
+	end
+	-- (its hue kept, a little of its strength let go: scaled up, and only the last of it toward white)
+	local grey = Color3.new(y, y, y)
+	c = c:Lerp(grey, 0.25)
+	local k = math.min(want / math.max(y, 0.02), 0.92 / math.max(c.R, c.G, c.B, 0.02))
+	local up = Color3.new(c.R * k, c.G * k, c.B * k)
+	local y2 = up.R * 0.2126 + up.G * 0.7152 + up.B * 0.0722
+	return if y2 >= want then up else up:Lerp(Color3.new(1, 1, 1), (want - y2) / (1 - y2))
+end
+DungeonBuilder.FLOOR_MIN, DungeonBuilder.FLOORS, DungeonBuilder.walkable = FLOOR_MIN, FLOORS, walkable
 local BAND = 10 -- how far from a wall anything may stand
 local INSET = 18 -- how far from a wall a monster may be put
 DungeonBuilder.BAND = BAND
@@ -133,6 +153,8 @@ local WorldKit: any = nil
 pcall(function()
 	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
+
+local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
@@ -228,6 +250,11 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	-- (a dungeon has no light but its own lamps: what they fall on is kept a shade lighter than it
 	-- would be under a sun, or a lit floor would still read as black)
 	p.Color = if material == M.Neon then color else Color3.new(math.min(1, color.R * GAIN), math.min(1, color.G * GAIN), math.min(1, color.B * GAIN))
+	if o and o.name == "FloorMark" and material ~= M.Neon and material ~= M.Grass then
+		p.Color = walkable(p.Color, 0.34) -- (a darker flag or a worn path in the floor: never a hole in it)
+	elseif o and FLOORS[o.name or ""] and material ~= M.Neon then
+		p.Color = walkable(p.Color)
+	end
 	local surface=material
     if (surface==nil or surface==M.SmoothPlastic) and math.max(size.X,size.Z)>=10 and (not o or not o.transparency) then
         local materials={clockwork=M.DiamondPlate,subway=M.Concrete,library=M.WoodPlanks,manor=M.WoodPlanks,
@@ -296,6 +323,12 @@ end
 -- a flat round mark on the floor (never in anyone's way)
 function Builder:disc(at: Vector3, diameter: number, color: Color3, material: Enum.Material?, transparency: number?): BasePart
 	self.flats = (self.flats or 0) + 1
+	-- (a broad patch a place is dressed with, moss or glow-water, takes some of its floor's colour:
+	-- as bright as written it was a flat green coin on the ground. What the rules draw there, a
+	-- hazard's edge or a seal, keeps its own.)
+	if self.dressing and diameter > 5 and (material == nil or material == M.Neon) then
+		color, material = color:Lerp(self.dressing, 0.5), M.Grass
+	end
 	return self:deco(V3(0.1, diameter, diameter), CFrame.new(at + V3(0, 0.06 + (self.flats % 7) * 0.012, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, material or M.Neon, { shape = CYL, transparency = transparency, name = "FloorMark" })
 end
 
@@ -332,7 +365,8 @@ end
 
 -- a faint column of light through the air (it can be walked through, and seen through)
 function Builder:shaft(at: Vector3, height: number, width: number, color: Color3, lean: number?): BasePart
-	return self:deco(V3(width, height, width), CFrame.new(at + V3(0, height / 2, 0)) * CFrame.Angles(lean or 0, 0, (lean or 0) * 0.6), color, M.Neon, { transparency = 0.86, name = "Shaft" })
+	-- (round and very faint: a square one read as a slab of glass)
+	return self:deco(V3(height, width, width), CFrame.new(at + V3(0, height / 2, 0)) * CFrame.Angles(lean or 0, 0, (lean or 0) * 0.6) * CFrame.Angles(0, 0, math.rad(90)), color, M.Neon, { shape = CYL, transparency = 0.93, name = "Shaft", role = false })
 end
 
 -- along a wall: fn(base, i, n) at even steps. `base` sits on the floor at the wall's inner face
@@ -729,7 +763,7 @@ local function overhead(b: any, room: any, S: any)
 				holder = S.hang(b, room, at)
 			end
 			local up = holder.CFrame.Position.Y - room.floorY
-			b:light(holder, pale(S.light, 0.4), 60, (S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
+			b:light(holder, pale(S.light, 0.66), 60, (S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
 		end
 	end
 end
@@ -1386,8 +1420,8 @@ THEMES.ice = {
 		b:sides(room, 17, function(base, i)
 			if (i + room.index) % 2 == 0 then
 				local h = r(room.H * 0.6, room.H)
-				local w = r(4.6, 6.2)
-				b:solid(V3(w, h, w), base * CFrame.new(0, h / 2 - 1, -4.6) * CFrame.Angles(r(-0.07, 0.07), 0.78, r(-0.07, 0.07)), pale(ice, r(0, 0.3)), M.Ice, { transparency = 0.22, name = "IcePillar" })
+				local w = r(4.6, 5.6)
+				b:solid(V3(w, h, w), base * CFrame.new(0, h / 2 - 1, -4.2) * CFrame.Angles(r(-0.05, 0.05), 0.78, r(-0.05, 0.05)), pale(ice, r(0, 0.3)), M.Ice, { transparency = 0.22, name = "IcePillar" })
 				b:glow((base * CFrame.new(0, r(4, 9), -4.6)).Position, 1.4, room.S.light, 30, 1.4, BALL)
 			else
 				b:mass(base, r(10, 14), r(9, 22), r(5, 8), ice:Lerp(deep, r(0.2, 0.7)), M.Glacier)
@@ -2502,13 +2536,13 @@ local function buildOutline(b: any, room: any)
 				local rock = b:solid(V3(len, H + 2, t + 4), cf * CFrame.Angles(r(-0.04, 0.04), r(-0.06, 0.06), r(-0.03, 0.03)), pale(S.wall[1], 0.03), S.wall[2], { name = "Rock" })
 				mark(room, rock)
 				-- (a glow in the rock: the corner isn't left in the dark)
-				b:glow(room:at(mx - nx * 4, 10, mz - nz * 4), 1.2, S.light, 40, 1.6, BALL, "flame")
+				b:glow(room:at(mx - nx * 4, 10, mz - nz * 4), 1.2, Landmarks.second(S.light), 40, 1.6, BALL, "flame")
 			else
 				mark(room, b:solid(V3(len, H + 2, t), cf, S.wall[1], S.wall[2], { name = "CornerWall", role = false }))
 				-- (a plinth along its foot, in the place's trim, and a light on it)
 				b:deco(V3(len - t, 1.6, 1.2), room:cf(mx - nx * 0.5, 0.8, mz - nz * 0.5) * CFrame.Angles(0, yaw, 0), stone, smat, { name = "Course" })
 				local face = CFrame.new(room:at(mx - nx * 0.2, 0, mz - nz * 0.2)) * CFrame.Angles(0, math.atan2(sx, sz), 0)
-				b:torch(face, S.light, 12, 0.6)
+				b:torch(face, Landmarks.second(S.light), 12, 0.6)
 			end
 		end
 	end
@@ -2522,7 +2556,7 @@ local function buildOutline(b: any, room: any)
             local band=cf*CFrame.new(-m.sx*.8,m.h*(j-2)*.31,0)*CFrame.Angles(.08*m.sx,.08*(2-j),.06*m.sx)
             b:deco(V3(m.p+4,m.h*.33,m.w*(1+j*.034)),band,if j==2 then dark(S.wall[1],.18) else pale(S.wall[1],.085*j),S.wall[2],{name="Shelf"})
             if j==2 then
-                b:deco(V3(.32,.28,m.w*.9),band*CFrame.new(-m.sx*(m.p*.5+2.1),m.h*.14,0),S.light,M.Neon,{name="MineralSeam",transparency=.3})
+                b:deco(V3(.32,.28,m.w*.9),band*CFrame.new(-m.sx*(m.p*.5+2.1),m.h*.14,0),S.light:Lerp(S.wall[1],.45),M.Slate,{name="MineralSeam"})
             end
         end
     end
@@ -2562,17 +2596,17 @@ local function buildTerrain(b: any, room: any)
             local len=math.sqrt(span*span+rise*rise)
             b:deco(V3(11,3,10),base,stone,mat,{name="Springer"})
             b:deco(V3(len+1,3.4,5),room:cf(rib.x/2,H-rise*.5-1,rib.z)*CFrame.Angles(0,0,-side*math.atan(rise/span)),stone,mat,{name="Raking vault"})
-            b:deco(V3(8,.5,8),base*CFrame.new(0,-1.7,0),S.light,M.Neon,{name="Capital trim"})
+            b:deco(V3(8,.5,8),base*CFrame.new(0,-1.7,0),S.light:Lerp(stone,.4),M.SmoothPlastic,{name="Capital trim"})
         end
     end
     for k, p in plan.pillars do
         local at = room:at(p.x, 0, p.z)
 		pillar(b, room, at)
 		-- (every other one carries a light, turned to the way through)
-		if k % 2 == 0 then
+		if k % 2 == 0 and b.theme ~= "street" then -- (a street's are barriers: too low for one)
 			local toLane = if p.x > 0 then math.pi / 2 else -math.pi / 2
 			local face = CFrame.new(at) * CFrame.Angles(0, toLane, 0) * CFrame.new(0, 0, -4.2)
-			b:torch(face, S.light, 11, 0.6)
+			b:torch(face, if k % 4 == 0 then Landmarks.second(S.light) else S.light, 11, 0.6)
 		end
 	end
 	for _, c in plan.covers do
@@ -2599,7 +2633,7 @@ local function buildTerrain(b: any, room: any)
 				else
 					b:deco(V3(L.inset + 4, 2, 4), cf, stone, mat, { name = "Arcade lintel" })
 					b:deco(V3(2, 8, 4), cf * CFrame.new(-L.side * L.inset / 2, -4, 0), stone, mat, { name = "Arcade pier" })
-					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -1, 0), S.light, M.Neon, { name = "Undercroft light" })
+					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -0.7, 0), S.light:Lerp(BLACK, 0.12), M.Neon, { name = "Undercroft light", transparency = 0.25 })
 				end
 			end
 			for _, z in L.ramps do
@@ -2621,7 +2655,7 @@ local function buildTerrain(b: any, room: any)
             if i<4 then
                 local window=rib*CFrame.new(-L.side,10,len/8)
                 b:deco(V3(.25,15,len/4-6),window,dark(stone,.48),M.Slate,{name="Recess"})
-                b:deco(V3(.35,10,2),window*CFrame.new(-L.side*.16,0,0),S.light,M.Neon,{name="Arrow slit",transparency=.34})
+                b:deco(V3(.35,10,2),window*CFrame.new(-L.side*.16,0,0),S.light:Lerp(BLACK,.3),M.SmoothPlastic,{name="Arrow slit"})
             end
         end
         -- a light on the high ground
@@ -4285,7 +4319,7 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" then
 		h -= 4
 	end
-	if s=="cavern" then w=math.floor(w*1.14) d=math.floor(d*.91) h+=12
+	if s=="cavern" then w=math.min(378,math.floor(w*1.14)) d=math.floor(d*.91) h+=12
     elseif s=="gallery" then w=math.floor(w*.9) h+=10
     elseif s=="pillars" then w=math.floor(w*1.09) h+=14 end
     return w, d, math.max(34, h)
@@ -4646,6 +4680,7 @@ function DungeonBuilder.build(spec: any): any
 	model:SetAttribute("Theme", id)
     model:SetAttribute("RoomTint",if red then accent else S.light or accent)
 	model:SetAttribute("Rank", rank)
+	model:SetAttribute("Red", red) -- (client/DungeonMood: a Red Gate's own light)
 	model:SetAttribute("Layout", kindOf)
 	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model }, Builder)
 	local spread = 1 + (DungeonBuilder.SCALE[rank] - 1) * SPREAD
@@ -5032,9 +5067,25 @@ function DungeonBuilder.build(spec: any): any
 		end
 		overhead(b, room, S)
 		buildTerrain(b, room)
+        b.dressing = walkable(S.floor[1])
         if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
-		if room.kind == "boss" and S.boss then
-			S.boss(b, room)
+        b.dressing = nil
+		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
+		local spare
+		do
+			local B = DungeonBuilder.ROOM_BUDGET
+			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
+			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
+			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 24 elseif room.event then 26 else 6)
+		end
+		if room.kind == "boss" then
+			b.floorTone = walkable(S.floor[1])
+			Landmarks.arena(b, room, S, spare)
+			if S.boss then
+				S.boss(b, room)
+			end
+		elseif room.kind == "halls" then
+			Landmarks.hall(b, room, S, spare)
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
 		-- (its floor and ceiling detail comes last, when every room is built: below)
@@ -5079,12 +5130,15 @@ function DungeonBuilder.build(spec: any): any
 		if room.grove then name="Blackpine • Survive the hunt" holder:SetAttribute("Grove",true) end
         if room.level==2 and kindOf=="double" then holder:SetAttribute("Hollow",true) end
 		if room.plan and room.plan.ledge and room.plan.ledge.inset then
-			name = if NATURAL[S.wall[2]] then "The Geode Narrows" else "The Sunken Arcade"
+			local low = if NATURAL[S.wall[2]] then { "The Geode Narrows", "The Undercut", "The Low Vein" } else { "The Sunken Arcade", "The Lower Gallery", "The Buried Colonnade" }
+			name = low[(i - 1) % #low + 1]
 		end
         holder:SetAttribute("RoomName", name)
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
 		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
 		holder:SetAttribute("ArtSeed", seed + 701 * i)
+		-- (the detail the client adds is cut from this place's own rock: client/ChamberArt, ChamberWalls)
+		holder:SetAttribute("WallTint", pale(S.wall[1], 0.12))
         -- Offsets in client wall coordinates. Room:at reverses local Z.
         for _,side in {"near","far","left","right"} do
             local cuts={}

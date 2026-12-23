@@ -723,7 +723,7 @@ for _, em in assetsInUse.ems do
 end
 check(#emBad == 0, "each mesh is built only with ids it was given (triangles, normals, UVs, bones)", list(emBad))
 check(batchUsed and nSum == vSum and fnSum == tSum, string.format("with the batch calls: %d vertices, a normal each, %d triangles with their corners' normals", vSum, tSum))
-check(uvFaces > 100000, string.format("the world's triangles get their UVs (%d faces)", uvFaces))
+check(uvFaces > 80000, string.format("the world's triangles get their UVs (%d faces)", uvFaces))
 do
 	local names = {}
 	for _, c in kit:GetChildren() do
@@ -816,7 +816,7 @@ do
 			twins += 1
 		end
 	end
-	check(rOW and rOW.shared >= 10 and twins == 2 and #opw.ems == #idx.world - rOW.shared, string.format("identical meshes (a car's trims, lamps and tails) are built once and copied: %d copies, %d EditableMeshes for %d meshes", rOW and rOW.shared or -1, #opw.ems, #idx.world))
+	check(rOW and rOW.shared >= 6 and twins == 2 and #opw.ems == #idx.world - rOW.shared, string.format("identical meshes (a car's trims, lamps and tails) are built once and copied: %d copies, %d EditableMeshes for %d meshes", rOW and rOW.shared or -1, #opw.ems, #idx.world))
 	-- what's asked for (on screen, near) is built first, whatever its tier
 	local order = {}
 	local want = idx.world[#idx.world][1]

@@ -170,6 +170,8 @@ local function animate(model: Model, which: string): AnimationTrack?
 		cache = {}
 		trackCache[model] = cache
         if hum then
+            -- (the offline tests' instances have no events)
+            pcall(function()
             hum.Running:Connect(function(speed)
                 for _,id in {"walk","run"} do
                     local track=cache[id]
@@ -178,6 +180,7 @@ local function animate(model: Model, which: string): AnimationTrack?
                         track:AdjustWeight(if speed<.45 then .001 else 1,.14)
                     end
                 end
+            end)
             end)
         end
 	end

@@ -56,6 +56,7 @@ local COND_KEYS = {
 	minRep = 1, maxRep = 1, storyYear = 1, minStoryYear = 1, maxStoryYear = 1,
 	renown = 1, office = 1, crisis = 1,
 	school = 1, bloodYears = 1, -- (v0.17)
+	build = 1, -- (a complete named build: BitLeveling)
 }
 local BASE_RESULT_KEYS = {
 	log = 1, sanity = 1, money = 1, paycheck = 1,
