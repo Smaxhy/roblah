@@ -1432,6 +1432,20 @@ lands (`BlowOut`), hit or miss.
 `lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
 `tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
 
+**Where a hit lands** each kind of weapon and element leaves its own mark (`client/BlowFx.SHAPE`: a thrust's
+line, a blade's slant, a hammer's cracked ring, a healer's petals, a staff's star, an orb's collapse, a
+gauntlet's hex...). `client/HitFeel` picks it by family. The big gold star means a crit and nothing else.
+
+**Solid crystals.** `client/GemMesh` builds five faceted shapes at start (spire, double, cluster, icicle,
+boulder); `client/MoveForms` makes crystal, frost, earth and mana moves out of them.
+
+**A new monster body, so it moves** (`client/MonsterAnim`). Joints are Motor6Ds named `<Name>Joint`; the
+animator writes `Transform` only, so C0 and C1 are the rest pose. Hang the body off HumanoidRootPart with
+`Body` or `Torso`; everything else hangs off that. Turns are about the joint's own axes: +X lifts an arm or
+leg forward (the monster faces -Z), +Z lifts a right limb out (the left one gets the mirror), so leave the
+joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the motion. Then run
+`lune run tests/monster_anim_check -- --list`.
+
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
 ### One place decides the light
