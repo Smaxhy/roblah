@@ -287,7 +287,9 @@ function CityDetail.streets(m: Instance, center: Vector3, c: any, edge: number, 
 		local tint = leaf[(c.i + c.j + k) % #leaf + 1]
 		local x, z = p[1], p[2]
 		b("StreetTrunk", x, 0.6 + 5 * s, z, 0.9 * s, 10 * s, 0.9 * s, C(98, 74, 54), M.Wood)
-		b("StreetCrown", x, 0.6 + 12.6 * s, z, 7.4 * s, 7.4 * s, 7.4 * s, tint, M.LeafyGrass, A(0.12, k * 0.7, 0.1))
+		-- (the world kit draws the crown as a clump of soft blocks)
+		local crown = b("StreetCrown", x, 0.6 + 12.6 * s, z, 7.4 * s, 7.4 * s, 7.4 * s, tint, M.LeafyGrass, A(0.12, k * 0.7, 0.1))
+		crown:SetAttribute("WorldRole", "crown_block")
 	end
 end
 

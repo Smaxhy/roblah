@@ -64,6 +64,15 @@ end
 -- THE FLOOR STAYS CLEAR: whatever a landmark draws below head height inside the room, away from its
 -- walls, is lifted over it, or left out (tests/dungeon_build_check holds every room to this).
 local CLEAR, EDGE = 14.4, 11.6
+-- (its own rolls, from where the room is: the builder's go on as they would have, so the same Gate's
+-- rooms are dressed the same with or without this)
+local function rolls(room: any): (number, number) -> number
+	local s = (math.floor(room.W * 131 + room.D * 17 + math.abs(room.zNear) * 7 + (room.index or 1) * 977) % 2147483646) + 1
+	return function(a: number, c: number): number
+		s = (s * 48271) % 2147483647
+		return a + (c - a) * s / 2147483647
+	end
+end
 local function held(b: any, room: any, draw: () -> ())
 	local class = getmetatable(b).__index
 	b.deco = function(self: any, ...): BasePart
@@ -92,7 +101,10 @@ local function held(b: any, room: any, draw: () -> ())
 		end
 		return p
 	end
+	local rand = b.rand
+	b.rand = rolls(room)
 	draw()
+	b.rand = rand
 	b.deco = nil
 end
 
@@ -329,6 +341,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 	if not room.bossSpot or spare < 30 or room.W < 70 then
 		return false
 	end
+	local rand = rolls(room)
 	local tone, mat = trim(S)
 	-- (as the floor is really laid: DungeonBuilder.walkable; the builder lightens what it is given by a third)
 	local floor = dark(b.floorTone or S.floor[1], 0.24)
@@ -359,8 +372,8 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 				continue
 			end
 			local x = s * (room.W / 2 - 5.2)
-			local w = if cave then b.rand(5.4, 7) else 5
-			b:solid(V3(w, tall, w), room:cf(x, tall / 2, z) * (if cave then A(b.rand(-0.05, 0.05), b.rand(0, 1.4), b.rand(-0.05, 0.05)) else CFrame.new()), pale(tone, 0.12), mat, { name = "ArenaPillar", role = false })
+			local w = if cave then rand(5.4, 7) else 5
+			b:solid(V3(w, tall, w), room:cf(x, tall / 2, z) * (if cave then A(rand(-0.05, 0.05), rand(0, 1.4), rand(-0.05, 0.05)) else CFrame.new()), pale(tone, 0.12), mat, { name = "ArenaPillar", role = false })
 			if not cave then
 				b:deco(V3(8, 2, 8), room:cf(x, 1, z), pale(tone, 0.2), mat, { name = "ArenaFoot", role = false })
 				b:deco(V3(8, 2.4, 8), room:cf(x, tall - 1.2, z), pale(tone, 0.2), mat, { name = "ArenaCap", role = false })

@@ -107,7 +107,7 @@ WorldMoods.STAGES = {
 	dawn = { hour = 6.6, weather = "clear", air = { haze = 1, color = rgb(252, 206, 176) } },
 	victory = { hour = 16.6, weather = "clear", air = { density = 0.22, haze = 0.6 }, grade = { saturation = 0.15 } },
 }
-WorldMoods.AMBIENT_MIN = 0.46 -- (brightness as written)
+WorldMoods.AMBIENT_MIN = 0.49 -- (brightness as written)
 local stages: { [string]: { [string]: any } } = {}
 function WorldMoods.place(id: string, lean: any)
 	PLACES[string.lower(id)] = lean

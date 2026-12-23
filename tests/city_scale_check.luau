@@ -872,7 +872,7 @@ local okHud, CityHud = pcall(Loader.require, client.CityHud)
 check(okHud, "client/CityHud loads", CityHud)
 if okHud then
 	local dlist = CityHud.read(pub)
-	check(#dlist == #Map.districts, "it reads the districts the server published")
+	check(#dlist == #Map.districts + #Map.routes, "it reads the districts the server published")
 	local wrong = {}
 	for name, want in { plaza = "downtown", tv_tower = "park", grand_bridge = "river", market_gate = "market", school = "southbank", new_town_site = "newtown", guild_skyforge = "guild" } do
 		local d = CityHud.districtAt(dlist, Map.marks[name])
@@ -885,7 +885,8 @@ if okHud then
 	local gui = playerGui:FindFirstChild("CityBanner")
 	local label = gui and gui:FindFirstChild("District", true)
 	check(okBanner and label and label.Text == "DOWNTOWN" and gui.ResetOnSpawn == false, "a district's banner builds on real GUI instances", errBanner)
-	check(CityHud.WEATHER.clear and CityHud.WEATHER.rain and CityHud.WEATHER.fog, "it has a sky for each weather")
+	local Moods = Loader.require(shared.Hunter.WorldMoods)
+	check(Moods.WEATHER.clear and Moods.WEATHER.rain and Moods.WEATHER.fog, "there is a sky for each weather (Hunter/WorldMoods)")
 	local hook = fs.readFile("src/client/HunterLive.luau")
 	check(string.find(hook, 'WaitForChild("CityHud")', 1, true) ~= nil, "client/HunterLive starts it")
 	local gate = fs.readFile("src/client/GateVfx.luau")

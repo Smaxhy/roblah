@@ -102,6 +102,8 @@ WorldKit.ROLES = {
 	"lamp_bowl", "sign_moon", "sign_star", "sign_sun", "bell_great", "obelisk", "ring_seal", "stair_tread",
 	-- a street after a break and the shops shut against it (Events.wreck, Map.closeShops)
 	"scorch_mark", "lamp_stump", "lamp_fallen", "car_wreck", "tape_barrier", "shutter_roll",
+	-- the streets' trees and the rock round the city (CityDetail, Mountains)
+	"crown_block", "pine_tier", "cliff_face",
 }
 
 -- the meshes (written by tools/blender/world.py; a place without them still builds)

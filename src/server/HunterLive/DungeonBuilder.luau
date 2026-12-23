@@ -5130,7 +5130,8 @@ function DungeonBuilder.build(spec: any): any
 		if room.grove then name="Blackpine • Survive the hunt" holder:SetAttribute("Grove",true) end
         if room.level==2 and kindOf=="double" then holder:SetAttribute("Hollow",true) end
 		if room.plan and room.plan.ledge and room.plan.ledge.inset then
-			name = if NATURAL[S.wall[2]] then "The Geode Narrows" else "The Sunken Arcade"
+			local low = if NATURAL[S.wall[2]] then { "The Geode Narrows", "The Undercut", "The Low Vein" } else { "The Sunken Arcade", "The Lower Gallery", "The Buried Colonnade" }
+			name = low[(i - 1) % #low + 1]
 		end
         holder:SetAttribute("RoomName", name)
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))

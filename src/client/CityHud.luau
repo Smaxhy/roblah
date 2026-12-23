@@ -93,7 +93,7 @@ local function ensureGui(): boolean
         local function fit()
             scale.Scale=math.clamp(g.AbsoluteSize.X/1600,.42,.78)
         end
-        g:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+        pcall(function() g:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit) end)
         task.defer(fit)
 		title = make("TextLabel", {
 			Name = "District", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = 44,
