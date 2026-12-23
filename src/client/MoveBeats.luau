@@ -137,7 +137,42 @@ local function shardy(M, s, at, R)
 	s.burst("puff", at, n(M, 3), { spread = 1, speed = { R * 1.2, R * 2 }, drag = 4, size = { { 0, R * 0.35 }, { 1, R * 0.95 } }, lifeRange = { 0.3, 0.6 }, alpha = { { 0, 0.5 }, { 1, 0 } }, color = WHITE:Lerp(core, 0.3), rot = "random", spin = { -40, 40 } })
 	local _ = edge
 end
-BODY.frost, BODY.crystal = shardy, shardy
+BODY.frost = shardy
+-- crystal: no smoke and no mist. It breaks into a few big clean pieces that spin, fall and lie there
+-- a moment, and each break flashes on its edges
+function BODY.crystal(M, s, at, R)
+	local hot, core = tones(M)
+	local Fx = F()
+	if not (Fx.gems and Fx.gems()) then
+		return shardy(M, s, at, R)
+	end
+	local rose = core:Lerp(Color3.fromRGB(255, 150, 210), 0.4)
+	for i = 1, n(M, 5 + M.tier) do
+		local out = (around(i, 5 + M.tier, 0.8) + UP * (0.7 + math.random() * 0.9)).Unit
+		local speed = R * (2.6 + math.random() * 2.2)
+		local w = R * (0.2 + math.random() * 0.2)
+		local size = V(w, w * (1.9 + math.random()), w)
+		local turn = CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		local spin = 5 + math.random() * 7
+		local life = 0.9 + math.random() * 0.35
+		local rest = nil
+		Fx.livePart(nil, { Gem = "double", Name = "Facet", Material = Enum.Material.SmoothPlastic, Color = if i % 3 == 0 then rose elseif i % 3 == 1 then WHITE:Lerp(core, 0.45) else core, Size = size, CFrame = CFrame.new(at) }, life, function(p, k)
+			local t = k * life
+			local pos = at + out * speed * t + V(0, -17 * t * t, 0)
+			if pos.Y < M.floor + w * 0.4 then
+				rest = rest or { V(pos.X, M.floor + w * 0.4, pos.Z), t }
+			end
+			p.CFrame = if rest then CFrame.new(rest[1]) * turn * CFrame.Angles(rest[2] * spin, 0, pi / 2) else CFrame.new(pos) * turn * CFrame.Angles(t * spin, t * spin * 0.6, 0)
+			p.Transparency = if k > 0.75 then 0.08 + (k - 0.75) * 3.68 else 0.08
+			p.Size = size * (if k > 0.75 then 1 - (k - 0.75) * 2 else 1)
+			p.Reflectance = 0.14
+		end)
+	end
+	for i = 1, n(M, 2 + floor(M.tier / 2)) do
+		local p = at + (around(i, 4, 1) + UP * (math.random() * 1.4 - 0.2)) * R * 0.75
+		s.emit("star4", { at = p, delay = i * 0.045, life = 0.2, size = { { 0, 0.2 }, { 0.3, R * 0.9 }, { 1, 0.1 } }, aspect = 0.55, alpha = { { 0, 1 }, { 1, 0 } }, color = hot, bright = lit(2.2) })
+	end
+end
 function BODY.storm(M, s, at, R)
 	local hot, core = tones(M)
 	for k = 0, 1 do
@@ -229,6 +264,8 @@ function MoveBeats.body(M: any, at: Vector3, R: number, t0: number?): boolean
 end
 
 -- ── where it lands ──
+-- (the mark a move of each element leaves at the moment it lands: client/BlowFx.SHAPE)
+local MARK = { steel = "cut", fire = "flame", storm = "spark", frost = "shards", crystal = "shards", void = "collapse", light = "ray", earth = "blunt", poison = "splash", water = "splash", wind = "swirl", life = "petals", mana = "star", sound = "rings" }
 local SWIFT = { steel = true, storm = true, sound = true }
 local KIND = { steel = "cut", storm = "bolt", void = "bolt", light = "bolt", mana = "bolt", sound = "bolt" }
 function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
@@ -250,7 +287,7 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 	local gy = M.floor
 	local function land(f: number, size: number)
 		-- (the flash and its dark: client/BlowFx, without its floor: the move breaks it below)
-		Bl.struck(at, { dir = o.dir, color = core, element = "physical", force = min(1.85, f), kind = KIND[M.style] or "blunt", mine = M.I and M.I.me, floor = gy, size = size })
+		Bl.struck(at, { dir = o.dir, color = core, element = "physical", force = min(1.85, f), kind = KIND[M.style] or "blunt", shape = MARK[M.style], mine = M.I and M.I.me, floor = gy, size = size })
 	end
 	Fx.later(t0, function()
 		land(L.force * k, 0.85 + L.force * 0.12)

@@ -91,6 +91,7 @@ local function colorOf(model: any, id: string, pal: any?): Color3
 	end
 	return OWN[id] or WHITE
 end
+SignatureFx.colorOf = colorOf
 local function S(): any
 	local F = mod("CombatFx")
 	return F and F._sprites and F._sprites()
@@ -269,7 +270,7 @@ function STRIKE.lashCrack(c)
 		c.F.slashArc(CFrame.fromMatrix(from:Lerp(to, 0.02) + c.dir * 3.5, c.dir:Cross(c.right), c.right, -c.dir), { radius = 4.2, span = 120, width = 0.34, color = c.color, core = WHITE, dur = 0.2, sweep = 0.06, plane = false })
 		c.B.lance(from, to, { color = c.color, force = 1.2, width = 0.2, dur = 0.16 })
 		c.F.later(0.05, function()
-			c.B.struck(to, { force = 0.9, kind = "pierce", dir = c.dir, color = c.color, mine = c.me })
+			c.B.struck(to, { force = 0.9, kind = "pierce", shape = if c.info and c.info.id == "starBolt" then "star" else nil, dir = c.dir, color = c.color, mine = c.me })
 		end)
 	end)
 	return c.dir

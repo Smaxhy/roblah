@@ -92,6 +92,24 @@ end
 
 -- ── what a blow is made of, by how the family strikes ─────────────────────────────────────
 local KIND = { slash = "cut", lash = "cut", smash = "blunt", bash = "blunt", thrust = "pierce", shot = "pierce", throw = "pierce", punch = "fist", spell = "bolt", gust = "bolt", heal = "bolt" }
+-- the shape a weapon leaves where it lands (client/BlowFx.SHAPE), by what it is; its strong attack may
+-- have another. Anything not here leaves its kind's: a line for a thrust, a slant for a blade...
+local MARK = {
+	lotus = "petals", vessel = "petals", thurible = "petals", scepter = "petals", censer = "petals", beads = "petals",
+	orb = "collapse", twinorbs = "collapse", parasol = "collapse",
+	tome = "pages", codex = "pages", quill = "pages", tablet = "pages",
+	bell = "rings", harp = "rings", runestones = "rings", hourglass = "rings",
+	crystal = "shards", prism = "shards",
+	warfan = "swirl", featherfan = "swirl",
+	shield = "ripple", towershield = "ripple", roundshield = "ripple", buckler = "ripple", spikeshield = "ripple",
+	runegauntlet = "hex",
+}
+local STYLE_MARK = { spell = "star", heal = "petals", gust = "swirl" }
+local SIG_MARK = { bloomRings = "petals", pageSweep = "pages", starBolt = "star", orbThrow = "collapse", shieldBash = "ripple", jabPair = "hex", gustFan = "swirl", floorSlam = "blunt", groundStrike = "blunt" }
+-- a plain weapon's own colour when it carries no element: cold steel, warm iron, not one white for all
+local PLAIN = { cut = Color3.fromRGB(176, 214, 255), pierce = Color3.fromRGB(196, 240, 255), blunt = Color3.fromRGB(255, 196, 120), fist = Color3.fromRGB(255, 206, 150), claw = Color3.fromRGB(255, 150, 140),
+	petals = Color3.fromRGB(118, 255, 178), star = Color3.fromRGB(170, 150, 255), collapse = Color3.fromRGB(160, 84, 255), pages = Color3.fromRGB(255, 214, 110), rings = Color3.fromRGB(255, 220, 150), shards = Color3.fromRGB(150, 220, 255), swirl = Color3.fromRGB(160, 255, 216), ripple = Color3.fromRGB(110, 178, 255), hex = Color3.fromRGB(84, 170, 255) }
+HitFeel.MARK = MARK
 local CLAW = { claws = true, katar = true }
 local SIG_KIND = { crossSlash = "cut", needleThrust = "pierce", floorSlam = "blunt", risingCut = "cut", shieldBash = "blunt", groundStrike = "blunt", jabPair = "fist", driveThrust = "pierce", reapSweep = "cut", lashCrack = "cut" }
 HitFeel.KIND = KIND
@@ -284,6 +302,17 @@ function HitFeel.landed(d: any, now: boolean?)
 	local kind = if CLAW[family or ""] then "claw" elseif heavy and id and SIG_KIND[id] then SIG_KIND[id] else KIND[style or "slash"] or "cut"
 	local pal = F.palette(if type(d.element) == "string" and d.element ~= "none" then d.element else nil)
 	local el = if type(d.element) == "string" and d.element ~= "none" then d.element else "physical"
+	local base = ch and ch:GetAttribute("WeaponBase")
+	local kit = WF and WF.isKit and WF.isKit(base)
+	local shape = (heavy or kit) and SIG_MARK[(WF and WF.signatureOf and WF.signatureOf(family, base)) or ""] or MARK[family or ""] or (if kind == "bolt" then STYLE_MARK[style or ""] or "star" else nil)
+	local color = pal.core
+	if el == "physical" then
+		color = PLAIN[shape or kind] or color
+		local Sig = kit and mod("SignatureFx")
+		if Sig and Sig.OWN then
+			color = Sig.OWN[WF.signatureOf(family, base) or ""] or color
+		end
+	end
 	if style == "heal" then
 		force *= 0.6 -- (a mending weapon's blow is a light one, whatever it is made of)
 	end
@@ -304,11 +333,11 @@ function HitFeel.landed(d: any, now: boolean?)
 		local k = if i == 1 then 1 else 0.72
 		pcall(B.struck, spot, {
 			dir = (way + dir * 0.6 + (if id == "risingCut" and heavy then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
-			line = mem and mem.line, color = pal.core, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
+			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
 		if i <= 2 then
-			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else pal.core, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
+			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
 		if model and MA then
 			pcall(MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })

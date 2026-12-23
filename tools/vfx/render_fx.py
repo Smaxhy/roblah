@@ -289,6 +289,35 @@ SOLID = {
 LIGHT = np.array([0.35, 0.8, 0.45]) / np.linalg.norm([0.35, 0.8, 0.45])
 
 
+GEMS = {}
+
+
+# one of client/GemMesh's faceted shapes: its faces, each with its own shade, the far ones first
+def draw_gem(cam, pt, faces):
+    pos, rot = cf_parts(pt["cf"])
+    size = np.array(pt["size"])
+    out, near, allp = [], 1e9, []
+    for f in faces:
+        w = [pos + rot @ (np.array(c) * size) for c in f["c"]]
+        nrm = np.cross(w[1] - w[0], w[2] - w[0])
+        ln = np.linalg.norm(nrm)
+        q = [cam.project(p) for p in w]
+        if ln < 1e-9 or any(p is None for p in q):
+            continue
+        fc = np.mean(w, axis=0)
+        if (nrm / ln) @ (cam.eye - fc) <= 0:
+            continue
+        d = float(np.mean([p[2] for p in q]))
+        near = min(near, min(p[2] for p in q))
+        allp += [(p[0], p[1]) for p in q]
+        out.append((d, [(p[0], p[1]) for p in q], f["s"] * (0.7 + 0.5 * max(0.0, float((nrm / ln) @ LIGHT)))))
+    if not out:
+        return None
+    out.sort(key=lambda t: -t[0])
+    pt["_faces"] = [(p, s) for _, p, s in out]
+    return (float(np.mean([t[0] for t in out])), "part", (hull(allp), pt), near)
+
+
 def draw_part(cv, cam, pt):
     # (a tween offline can land on a CFrame with no number in it: left out)
     if any(v is None for v in pt["cf"]) or any(v is None for v in pt["size"]):
@@ -296,6 +325,8 @@ def draw_part(cv, cam, pt):
     pos, rot = cf_parts(pt["cf"])
     sx, sy, sz = pt["size"]
     shape = pt["shape"]
+    if shape.startswith("gem:"):
+        return draw_gem(cam, pt, GEMS[shape[4:]])
     pts = []
     if shape == "Ball":
         r = max(sx, sy, sz) / 2
@@ -667,6 +698,7 @@ def render(scene, i, bursts, texmap):
     cv = Canvas()
     floor(cv, cam)
     items = []
+    GEMS.update(scene.get("gems") or {})
     for pt in scene["parts"]:
         it = draw_part(cv, cam, pt)
         if it:
@@ -747,6 +779,9 @@ def main():
     sheet = Image.new("RGB", (cols * W + (cols + 1) * 8, rows * H + (rows + 1) * 8), (20, 20, 26))
     for i, p in enumerate(panels):
         sheet.paste(p, (8 + (i % cols) * (W + 8), 8 + (i // cols) * (H + 8)))
+    # (`--grey`: no colour, to see whether a shape alone says what it is)
+    if "--grey" in sys.argv:
+        sheet = sheet.convert("L").convert("RGB")
     path = os.path.join(SHOTS, which + "_sheet.png")
     out = [a for a in sys.argv[1:] if a.startswith("--out=")]
     if out:
