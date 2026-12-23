@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local DungeonMood = {}
 
 DungeonMood.LAMP = 0.66 -- (how much of a lamp's brightness is kept: Hunter/WorldMoods' lamp)
+DungeonMood.MOST = 3.2 -- (the brightest a lamp may burn: its lampMost)
 DungeonMood.RANGE = 54 -- (the widest pool of light: its lampRange)
 
 local WorldLight: any = nil
@@ -38,7 +39,9 @@ local function treat(d: Instance)
 	if d:IsA("Light") then
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
-			d.Brightness *= DungeonMood.LAMP
+			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
+			-- ambient light does that now)
+			d.Brightness = math.min(d.Brightness * DungeonMood.LAMP, DungeonMood.MOST)
 			if d:IsA("PointLight") or d:IsA("SpotLight") then
 				d.Range = math.min(d.Range * 0.95, DungeonMood.RANGE)
 			end

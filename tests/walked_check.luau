@@ -82,6 +82,11 @@ Loader.globals = {
 			return replicated
 		elseif name == "Workspace" then
 			return workspace
+		elseif name == "HttpService" then
+			return { GenerateGUID = function()
+				T.guid = (T.guid or 0) + 1
+				return "guid-" .. T.guid
+			end }
 		end
 		return {}
 	end },
@@ -718,19 +723,42 @@ do
 	check(#over == 0, string.format("within the part budget (the most: E %d, C %d, S %d parts)", partsBy[1] or 0, partsBy[3] or 0, partsBy[6] or 0), table.concat(over, "; "))
 end
 
+-- (a Double Dungeon opens on the quiet hall or on the Blackpine, by its Gate's own roll: Gates are
+-- walked until one opens the way a section needs; the ones that don't, their Hunter falls in)
+local function doubleGate(base: number, rank: number, grove: boolean): any
+	for k = 0, 15 do
+		local life = raidLife(base + k * 7, rank, "hw_double_")
+		local p0, n0 = #prompts, #W.sent
+		local inst, player = goIn(life, rank)
+		if inst and (inst.rooms[1].layout.grove == true) == grove then
+			return { inst = inst, player = player, life = life, p0 = p0, n0 = n0 }
+		elseif inst then
+			player.Character.Humanoid.Health = 0
+			D.onDown(player)
+			for _ = 1, 40 do
+				if inst.done then
+					break
+				end
+				step(4)
+			end
+			T.now += 60
+			step(4)
+		end
+	end
+	return nil
+end
+
 -- ── 3. A DOUBLE DUNGEON, WALKED BY TWO ───────────────────────────────────────────
 print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, the way on, the reward")
 ;(function()
-	local hostLife = raidLife(9500, 3, "hw_double_")
-	local p0 = #prompts
-	local n0 = #W.sent
-	local inst, host = goIn(hostLife, 3)
+	local G = doubleGate(9500, 3, false)
+	local inst, host, hostLife, p0, n0 = G and G.inst, G and G.player, G and G.life, G and G.p0, G and G.n0
 	check(inst ~= nil and inst.kind == "double" and inst.layoutKind == "double", "a Double Dungeon's card walked in: a Double Dungeon, laid out as one", inst and inst.layoutKind)
 	if not inst then
 		return
 	end
 	-- a second Hunter comes in with the host
-	local friendLife = hunter(9501, 3)
+	local friendLife = hunter(9499, 3)
 	friendLife.battleWith = tostring(hostLife.id)
 	local inst2, friend = goIn(friendLife, 3)
 	check(inst2 == inst, "a second Hunter walks in with the host")
@@ -936,9 +964,8 @@ end)()
 -- ── 4. a Double Dungeon lost in the rules room: nothing left behind ───────────────
 print("4. a Double Dungeon where the party falls: no way out till then, nothing left behind")
 ;(function()
-	local life = raidLife(9600, 2, "hw_double_")
-	local p0 = #prompts
-	local inst, player = goIn(life, 2)
+	local G = doubleGate(9650, 2, false)
+	local inst, player, p0 = G and G.inst, G and G.player, G and G.p0
 	if not inst then
 		check(false, "a Double Dungeon to walk")
 		return
@@ -977,22 +1004,8 @@ end)()
 -- ── 5. Blackpine: the other first floor of a Double Dungeon ───────────────────────
 print("5. Blackpine: a Double Dungeon that starts in the forest, S-rank whatever the card says")
 ;(function()
-	local inst, player = nil, nil
-	for k = 0, 11 do
-		local life = raidLife(9700 + k, 2, "hw_double_")
-		local i, p = goIn(life, 2)
-		if i and i.rooms[1].layout.grove then
-			inst, player = i, p
-			break
-		elseif i then
-			-- (the quiet hall this time: this Hunter falls, and another card is tried)
-			p.Character.Humanoid.Health = 0
-			D.onDown(p)
-			for _ = 1, 30 do
-				step(4)
-			end
-		end
-	end
+	local G = doubleGate(9800, 2, true)
+	local inst, player = G and G.inst, G and G.player
 	check(inst ~= nil, "some Double Dungeons open on the Blackpine")
 	if not inst then
 		return

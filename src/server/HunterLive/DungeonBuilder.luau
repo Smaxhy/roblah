@@ -365,7 +365,8 @@ end
 
 -- a faint column of light through the air (it can be walked through, and seen through)
 function Builder:shaft(at: Vector3, height: number, width: number, color: Color3, lean: number?): BasePart
-	return self:deco(V3(width, height, width), CFrame.new(at + V3(0, height / 2, 0)) * CFrame.Angles(lean or 0, 0, (lean or 0) * 0.6), color, M.Neon, { transparency = 0.86, name = "Shaft" })
+	-- (round and very faint: a square one read as a slab of glass)
+	return self:deco(V3(height, width, width), CFrame.new(at + V3(0, height / 2, 0)) * CFrame.Angles(lean or 0, 0, (lean or 0) * 0.6) * CFrame.Angles(0, 0, math.rad(90)), color, M.Neon, { shape = CYL, transparency = 0.93, name = "Shaft", role = false })
 end
 
 -- along a wall: fn(base, i, n) at even steps. `base` sits on the floor at the wall's inner face
@@ -5134,6 +5135,8 @@ function DungeonBuilder.build(spec: any): any
 		holder:SetAttribute("ArtCenter", room:at(0, 0, room.D / 2))
 		holder:SetAttribute("ArtSize", V3(room.W, room.H, room.D))
 		holder:SetAttribute("ArtSeed", seed + 701 * i)
+		-- (the detail the client adds is cut from this place's own rock: client/ChamberArt, ChamberWalls)
+		holder:SetAttribute("WallTint", pale(S.wall[1], 0.12))
         -- Offsets in client wall coordinates. Room:at reverses local Z.
         for _,side in {"near","far","left","right"} do
             local cuts={}

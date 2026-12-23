@@ -103,11 +103,11 @@ WorldMoods.PLACES = PLACES
 WorldMoods.STAGES = {
 	storm = { hour = 18.4, weather = "rain", air = { density = 0.34, haze = 1.6, color = rgb(122, 134, 162) }, grade = { tint = rgb(236, 242, 255), saturation = 0.04 } },
 	siege = { hour = 18.6, air = { density = 0.29, haze = 1.8, color = rgb(214, 104, 72), glare = 0.24 }, grade = { tint = rgb(255, 234, 222), contrast = 0.09 } },
-	dread = { hour = 0.5, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
+	dread = { hour = 0.5, exposure = 0.22, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
 	dawn = { hour = 6.6, weather = "clear", air = { haze = 1, color = rgb(252, 206, 176) } },
 	victory = { hour = 16.6, weather = "clear", air = { density = 0.22, haze = 0.6 }, grade = { saturation = 0.15 } },
 }
-WorldMoods.AMBIENT_MIN = 0.36 -- (brightness as written)
+WorldMoods.AMBIENT_MIN = 0.46 -- (brightness as written)
 local stages: { [string]: { [string]: any } } = {}
 function WorldMoods.place(id: string, lean: any)
 	PLACES[string.lower(id)] = lean
@@ -234,9 +234,9 @@ local THEMES: { [string]: any } = {
 	forge = D(rgb(112, 100, 112), rgb(84, 48, 38), 0.18, rgb(255, 243, 230), 0.1, 0.14),
 	lavatube = D(rgb(112, 98, 114), rgb(96, 46, 36), 0.2, rgb(255, 242, 230), 0.1, 0.14),
 	obsidian = D(rgb(104, 92, 122), rgb(74, 34, 56), 0.2, rgb(255, 243, 244), 0.11, 0.15),
-	caldera = D(rgb(122, 100, 106), rgb(124, 62, 46), 0.22, rgb(255, 242, 230), 0.09, 0.12),
+	caldera = D(rgb(132, 110, 118), rgb(124, 62, 46), 0.22, rgb(255, 242, 230), 0.09, 0.12),
 	bastion = D(rgb(112, 102, 116), rgb(84, 48, 42), 0.18, rgb(255, 244, 234), 0.1, 0.13),
-	warcamp = D(rgb(114, 104, 116), rgb(104, 66, 52), 0.21, rgb(255, 245, 230), 0.09, 0.12),
+	warcamp = D(rgb(122, 112, 126), rgb(104, 66, 52), 0.21, rgb(255, 245, 230), 0.09, 0.12),
 	-- the dead: moonlight, candle and witch-light
 	crypt = D(rgb(92, 104, 138), rgb(40, 50, 82), 0.2, rgb(240, 246, 255), 0.11, 0.08),
 	tomb = D(rgb(98, 106, 130), rgb(50, 58, 84), 0.18, rgb(246, 248, 255), 0.1, 0.1),
@@ -262,7 +262,7 @@ local THEMES: { [string]: any } = {
 	grove = D(rgb(94, 118, 106), rgb(56, 88, 72), 0.21, rgb(248, 255, 246), 0.09, 0.14),
 	jungle = D(rgb(102, 118, 96), rgb(76, 104, 66), 0.22, rgb(253, 255, 240), 0.09, 0.15),
 	bamboo = D(rgb(108, 124, 102), rgb(112, 146, 100), 0.21, rgb(252, 255, 242), 0.08, 0.14),
-	thornmaze = D(rgb(110, 104, 116), rgb(86, 62, 78), 0.2, rgb(255, 246, 248), 0.1, 0.14),
+	thornmaze = D(rgb(120, 114, 128), rgb(86, 62, 78), 0.2, rgb(255, 246, 248), 0.1, 0.14),
 	-- open sky
 	ridge = D(rgb(116, 108, 124), rgb(158, 116, 116), 0.2, rgb(255, 246, 240), 0.08, 0.11),
 	roost = D(rgb(122, 114, 116), rgb(180, 148, 122), 0.19, rgb(255, 248, 236), 0.08, 0.11),
@@ -271,8 +271,8 @@ local THEMES: { [string]: any } = {
 	saltflat = D(rgb(128, 118, 116), rgb(214, 186, 158), 0.18, rgb(255, 250, 238), 0.07, 0.08),
 	giant = D(rgb(120, 110, 106), rgb(140, 108, 82), 0.18, rgb(255, 248, 234), 0.08, 0.11),
 	-- the strange
-	rift = D(rgb(106, 90, 144), rgb(74, 42, 118), 0.2, rgb(250, 244, 255), 0.11, 0.17),
-	starfall = D(rgb(100, 98, 142), rgb(54, 52, 110), 0.18, rgb(248, 247, 255), 0.1, 0.15),
+	rift = D(rgb(120, 104, 158), rgb(74, 42, 118), 0.2, rgb(250, 244, 255), 0.11, 0.17),
+	starfall = D(rgb(112, 110, 156), rgb(54, 52, 110), 0.18, rgb(248, 247, 255), 0.1, 0.15),
 	celestial = D(rgb(124, 118, 134), rgb(136, 126, 160), 0.17, rgb(255, 252, 246), 0.08, 0.11),
 	toybox = D(rgb(126, 118, 124), rgb(156, 130, 146), 0.14, rgb(255, 251, 242), 0.08, 0.16),
 	-- under the city
@@ -303,7 +303,7 @@ function WorldMoods.dungeon(theme: string?, accent: Color3?, kind: string?): any
 		grade = { tint = T.tint, brightness = 0.008, contrast = T.contrast, saturation = T.saturation },
 		bloom = { intensity = 0.11, size = 18, threshold = 1.85 },
 		-- the share of each lamp's brightness kept, and its widest pool
-		lamp = 0.66, lampRange = 54,
+		lamp = 0.66, lampMost = 3.2, lampRange = 54,
 		fogStart = 300, fogEnd = 2400,
 	}
 end
@@ -332,7 +332,7 @@ function WorldMoods.floorLight(mood: any, albedo: Color3, lamps: { any }?, open:
 	for _, l in lamps or {} do
 		local range = math.min(l.range, mood.lampRange or 60)
 		if l.distance < range then
-			local k = l.brightness * (mood.lamp or 1) * (1 - l.distance / range) ^ 2 * 0.45
+			local k = math.min(l.brightness * (mood.lamp or 1), mood.lampMost or 100) * (1 - l.distance / range) ^ 2 * 0.45
 			r += lin(l.color.R) * k
 			g += lin(l.color.G) * k
 			b += lin(l.color.B) * k

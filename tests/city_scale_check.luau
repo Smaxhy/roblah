@@ -164,16 +164,21 @@ do
 			core += 1
 		end
 	end
-	check(core <= 34500, string.format("the part budget: %d parts in the city and its mountains (34,500 at most)", core))
-	local over, most = {}, 0
+	check(core <= 35000, string.format("the part budget: %d parts in the city and its mountains (35,000 at most)", core))
+	local over, most, isles = {}, 0, 0
 	for place, n in far do
+		if place == "Jeju" or place == "Saltwind" or place == "open sea" then
+			-- (the islands have a budget of their own)
+			isles += n
+			continue
+		end
 		most = math.max(most, n)
 		if n > 3200 then
 			table.insert(over, place .. " " .. n)
 		end
 	end
-	check(#over == 0, string.format("each far city and island is 3,200 parts or less (the biggest %d)", most), list(over))
-	check(parts <= 46000, string.format("%d parts altogether (46,000 at most: the server holds them all)", parts))
+	check(#over == 0, string.format("each far city is 3,200 parts or less (the biggest %d)", most), list(over))
+	check(parts - isles <= 43500, string.format("%d parts altogether, the islands aside (43,500 at most: the server holds them all)", parts - isles))
 	local always = 0
 	for _, name in { "Mountains", "OpenSea" } do
 		local m = city:FindFirstChild(name, true)

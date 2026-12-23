@@ -20,6 +20,9 @@ local function draw(root, room, family, id,low)
 	local rng = Random.new(room:GetAttribute("ArtSeed") or 1)
 	local glow = hues[id] or C(99,212,230)
 	local dark,stone=C(29,34,48),C(62,68,81)
+	-- (cut from the room's own rock)
+	local wall=room:GetAttribute("WallTint")
+	if typeof(wall)=="Color3" and family~="city" then stone=wall:Lerp(stone,.2) dark=wall:Lerp(C(22,24,32),.5) end
 	local count=0
     local function block(name,x,y,z,s,col,mat,rot,wedge)
         count+=1

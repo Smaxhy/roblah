@@ -561,7 +561,7 @@ def main():
                 for data_, l in lamps:
                     k = mood.get("lamp", 1)
                     rg = min(l["range"], mood.get("lampRange", 60))
-                    data_.energy = 3.4 * l["brightness"] * k * rg ** 2 if (lit or place["kind"] == "dungeon") else 0
+                    data_.energy = 1.7 * min(l["brightness"] * k, mood.get("lampMost", 100)) * rg ** 2 if (lit or place["kind"] == "dungeon") else 0
                 sc.view_settings.exposure = mood.get("exposure", 0)
                 path = os.path.join(out, f"{place['id']}_{s['id']}_{name}.png" if place["kind"] == "city" else f"{place['id']}_{s['id']}.png")
                 sc.render.filepath = path
