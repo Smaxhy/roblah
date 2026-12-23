@@ -19,60 +19,30 @@ local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Loader = require("./loader")
 
--- ── a thin proxy over @lune/roblox instances: methods lune doesn't have (Emit) are stubbed
--- and counted; everything else goes to the real instance ──
-local REAL = setmetatable({}, { __mode = "k" })
-local function unwrap(v)
-	return REAL[v] or v
+-- ── the methods lune doesn't have, put on its own instances and counted ──
+local function wrap(real)
+	return real
+end
+local function unwrap(real)
+	return real
 end
 local emitted = 0
-local STUB_METHODS = {
-	Emit = function(_, n)
-		emitted += n or 0
-	end,
-}
+roblox.implementMethod("ParticleEmitter", "Emit", function(_, n)
+	emitted += n or 0
+end)
+roblox.implementMethod("ParticleEmitter", "Clear", function() end)
+for _, cls in { "Part", "MeshPart", "WedgePart", "Attachment" } do
+	roblox.implementProperty(cls, "Position", function(self)
+		return self.CFrame.Position
+	end, function(self, v)
+		self.CFrame = roblox.CFrame.new(v) * self.CFrame.Rotation
+	end)
+end
+roblox.implementMethod("Trail", "Clear", function() end)
 local signal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end }
-local function wrap(real)
-	local proxy = {}
-	REAL[proxy] = real
-	return setmetatable(proxy, {
-		__index = function(_, k)
-			local ok, v = pcall(function()
-				return real[k]
-			end)
-			if not ok then
-				if STUB_METHODS[k] then
-					return function(_, ...)
-						return STUB_METHODS[k](real, ...)
-					end
-				end
-				error(v, 2)
-			end
-			if type(v) == "function" then
-				return function(_, ...)
-					local args = table.pack(...)
-					for i = 1, args.n do
-						args[i] = unwrap(args[i])
-					end
-					return v(real, table.unpack(args, 1, args.n))
-				end
-			end
-			return v
-		end,
-		__newindex = function(_, k, v)
-			real[k] = unwrap(v)
-		end,
-	})
-end
-local ProxyInstance = { new = function(className, parent)
-	local r = roblox.Instance.new(className)
-	if parent then
-		r.Parent = unwrap(parent)
-	end
-	return wrap(r)
-end }
+local ProxyInstance = roblox.Instance
 
 -- the services WeaponFx uses: a tween applies its goals at once (so every goal is checked
 -- against the real class), Debris marks what it was handed, task.delay runs later
@@ -143,7 +113,11 @@ end
 local function flush()
 	while #queue > 0 do
 		local q = table.remove(queue, 1)
-		q[1](table.unpack(q[2], 1, q[2].n))
+		-- (a rig taken away before its timer ends: harmless in Roblox, an error only in lune)
+		local ok, err = pcall(q[1], table.unpack(q[2], 1, q[2].n))
+		if not ok and not string.find(tostring(err), "Instance has been destroyed", 1, true) then
+			error(err, 0)
+		end
 	end
 end
 
@@ -232,7 +206,13 @@ for _, w in Weapons.list do
 				fail(where, p.Name .. " is misnamed, collides, queries or has mass")
 			end
 			local role = p:GetAttribute("MeshRole")
-			if role ~= nil then
+			if role ~= nil and p:GetAttribute("KitWeapon") then
+				-- (a design's own piece, Hunter/WeaponKit: unseen until its mesh, its blocks drawn meanwhile)
+				if not string.match(role, "^w%d+$") or p.Transparency < 1 then
+					fail(where, p.Name .. " (" .. tostring(role) .. ") isn't an unseen piece with its own mesh")
+				end
+				ids[p:GetAttribute("MeshId")] = true
+			elseif role ~= nil then
 				local spec = WeaponModels.MESH_ROLES[role]
 				if not spec then
 					fail(where, p.Name .. " asks for an unknown mesh role " .. tostring(role))
@@ -351,6 +331,29 @@ for s = 1, 3 do
 end
 print(string.format("        elemental particles a second: ★ %.1f  ★★ %.1f  ★★★ %.1f", avg[1], avg[2], avg[3]))
 check(avg[1] < avg[2] and avg[2] < avg[3] and avg[1] <= 4, "★ is subtle, ★★★ obvious")
+-- (the plain builders, which a weapon falls back to without its Blender design, ask for the older
+-- kit's meshes)
+do
+	local WeaponKit = Loader.require(shared.Hunter.WeaponKit)
+	local of = WeaponKit.of
+	WeaponKit.of = function()
+		return nil
+	end
+	for _, w in Weapons.list do
+		local ok, rig = pcall(R6Rig.build, {}, { weapon = { base = w.id, stars = 1 } })
+		if not ok then
+			check(false, "the plain builder of " .. w.id, rig)
+			continue
+		end
+		for _, p in rig:GetChildren() do
+			local role = p:GetAttribute("MeshRole")
+			if role and p:GetAttribute("WeaponPiece") then
+				roles[role] = (roles[role] or 0) + 1
+			end
+		end
+	end
+	WeaponKit.of = of
+end
 local used = {}
 for r in roles do
 	used[r] = true

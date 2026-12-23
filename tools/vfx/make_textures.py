@@ -51,6 +51,13 @@ own built-in particle texture (or with parts and beams) instead: see client/Comb
   plus         a soft plus (healing)                    hex        a hex-shield flash
   web          a spider's web                           star       a cartoon star (stunned)
   beam_energy  a flowing energy beam (tiles along U)
+  the blow's own silhouettes (uneven, with a direction; run-time only, never uploaded):
+  hitstar      a jagged struck star, long along x      crescent   a sword's crescent, thick one end
+  cut          the line a cut leaves                   smear      a one-frame smear of motion
+  shockring    a broken, one-sided ring of force       speedlines lines running in to a clear middle
+  tongue       a drawn flame                           puff       a drawn puff of smoke
+  fissure      the floor split open                    star4      a four-point star
+  hexplate     one plate of a guard                    claws      three rakes
 """
 
 import math, os, sys
@@ -817,6 +824,258 @@ def beam_energy():
 
 
 # ── run ──────────────────────────────────────────────────────────────────────
+
+# ── shapes with a side to them (the blow's own silhouettes) ─────────────────────
+# Drawn, not generated evenly: spikes of unequal length, a thick end and a thin one, torn trailing
+# edges, gaps. Laid along +x where they have a direction (a sprite's rot turns them onto the blow).
+
+def _spike(cx, cy, ang, length, width, back=0.0):
+    """a long thin triangle from (cx, cy) out along ang, pixels"""
+    c, s = math.cos(ang), math.sin(ang)
+    return [(cx - s * width - c * back, cy + c * width - s * back), (cx + c * length, cy + s * length), (cx + s * width - c * back, cy - c * width - s * back)]
+
+
+@tex
+def hitstar():
+    """a struck blow: a jagged star, long along the blow (x), short and uneven across it"""
+    n = 512
+    rng = np.random.default_rng(23)
+    cx, cy = n * 0.47, n * 0.5
+    polys = []
+    for a, L, w in [(0.03, 0.51, 0.052), (math.pi + 0.06, 0.40, 0.045), (0.62, 0.30, 0.05), (-0.5, 0.36, 0.05), (1.32, 0.40, 0.042), (-1.22, 0.30, 0.046),
+                    (2.2, 0.24, 0.05), (2.72, 0.32, 0.036), (-2.3, 0.33, 0.044), (-2.85, 0.2, 0.05), (1.75, 0.2, 0.05), (-1.75, 0.22, 0.045)]:
+        polys.append((_spike(cx, cy, a, L * n, w * n), 1.0))
+    body = poly_mask((n, n), polys)
+    # splinters loose of the star, further out
+    chips = []
+    for a, r0, L in [(0.3, 0.3, 0.12), (-0.24, 0.36, 0.1), (2.45, 0.3, 0.09), (-2.6, 0.32, 0.1), (1.05, 0.33, 0.07), (-0.86, 0.36, 0.08)]:
+        chips.append((_spike(cx + math.cos(a) * r0 * n, cy + math.sin(a) * r0 * n, a, L * n, 0.009 * n, back=0.03 * n), 1.0))
+    loose = poly_mask((n, n), chips)
+    x, y = grid(n)
+    r = np.hypot(x - (cx / n * 2 - 1), y)
+    shade = 0.72 + 0.28 * smooth(0.55, 0.05, r)
+    glowy = 0.22 * np.exp(-(r / 0.42) ** 2)
+    a = np.maximum(np.clip(body + loose * 0.95, 0, 1), glowy) * smooth(1.0, 0.94, np.hypot(x, y))
+    return rgba(a, np.where(body > 0.02, shade, 1.0))
+
+
+@tex
+def crescent():
+    """a sword's crescent: a hairline at the start, thickest two thirds along, torn behind"""
+    n = 512
+    x, y = grid(n)
+    cy, edge = -0.30, 0.95
+    ang = np.arctan2(y - cy, x)
+    ang = np.where(ang < -math.pi / 2, ang + 2 * math.pi, ang)
+    r = np.hypot(x, y - cy)
+    # along: 0 at the left end (where the blow began), 1 at the right (the edge now)
+    u = np.clip((math.pi * 1.02 - ang) / (math.pi * 1.04), 0, 1)
+    thick = 0.40 * np.clip(u / 0.7, 0, 1) ** 1.8 * np.clip((1 - u) / 0.3, 0, 1) ** 0.7 + 0.006
+    # the inner side is torn: streaks trailing along the arc, the deeper ones shorter
+    rng = np.random.default_rng(9)
+    depth = (edge - r) / thick
+    body = smooth(edge, edge - 0.01, r) * smooth(1.0, 0.97, depth)
+    tear = np.zeros_like(r)
+    for _ in range(20):
+        c, wd, a0 = rng.uniform(0.0, 0.95), rng.uniform(0.03, 0.1), rng.uniform(0.1, 0.62)
+        tear = np.maximum(tear, np.exp(-((depth - c) / wd) ** 2) * smooth(a0, a0 + 0.22, u) * rng.uniform(0.55, 1.0))
+    tear = np.maximum(tear, smooth(0.42, 0.18, depth))
+    hot = np.exp(-((edge - r - 0.012) / 0.016) ** 2) * (r < edge)
+    a = np.clip(body * (0.10 + 0.9 * tear) * (1 - 0.35 * np.clip(depth, 0, 1)) + hot, 0, 1)
+    a *= smooth(0.0, 0.10, u) * smooth(1.0, 0.985, u)
+    return rgba(a)
+
+
+@tex
+def crescent_l():
+    """the crescent the other way: a blow from the right to the left"""
+    c = crescent()
+    out = Image.fromarray(np.asarray(c)[:, ::-1].copy(), "RGBA")
+    out.float_rgba = c.float_rgba[:, ::-1]
+    return out
+
+
+@tex
+def cut():
+    """the line a cut leaves: a long thin lens, its far end splintered"""
+    w, h = 512, 128
+    main = [((6, 66), 1.0)]
+    m = poly_mask((w, h), [([(4, 66), (150, 55), (330, 53), (506, 60), (340, 70), (150, 72)], 1.0),
+                           ([(250, 62), (420, 34), (470, 26), (400, 48)], 1.0), ([(300, 66), (430, 86), (482, 96), (390, 78)], 1.0), ([(96, 64), (30, 84), (150, 69)], 1.0)])
+    x, y = grid(w, h)
+    core = np.exp(-((y + 0.0) / 0.10) ** 2) * smooth(1.0, 0.6, np.abs(x))
+    a = np.maximum(m, np.clip(core * 0.8, 0, 1))
+    a = np.maximum(a, 0.28 * np.exp(-(y / 0.42) ** 2) * smooth(0.98, 0.3, np.abs(x)))
+    return rgba(a)
+
+
+@tex
+def smear():
+    """a one-frame smear of motion: brush streaks, dense at the head (right), gone at the tail"""
+    w, h = 512, 128
+    x, y = grid(w, h)
+    rng = np.random.default_rng(5)
+    a = np.zeros((h, w))
+    for _ in range(26):
+        c, wd = rng.uniform(-0.62, 0.62), rng.uniform(0.02, 0.09)
+        tail, head = rng.uniform(-0.98, 0.1), rng.uniform(0.7, 0.96) - abs(c) * 0.3
+        line = np.exp(-((y - c * (1 - 0.12 * (x + 1))) / wd) ** 2) * smooth(tail, tail + 0.7, x) * smooth(head, head - 0.06, x)
+        a = np.maximum(a, line * rng.uniform(0.5, 1))
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def shockring():
+    """a ring of force that isn't even: thick on one side, broken in places, flecks thrown off"""
+    n = 512
+    x, y = grid(n)
+    r, th = np.hypot(x, y), np.arctan2(y, x)
+    k = np.linspace(0, 1, n, endpoint=False)
+    nz = periodic_noise(n, 1, 9, 31)[0]
+    v = np.interp((th / (2 * math.pi)) % 1.0, k, nz)
+    side = 0.5 + 0.5 * np.cos(th - 0.6)
+    thick = 0.02 + 0.11 * side ** 1.6 * (0.45 + 0.55 * v)
+    rim = 0.86 + 0.03 * (v - 0.5)
+    band = smooth(rim, rim - 0.012, r) * smooth(rim - thick - 0.012, rim - thick, r)
+    gap = smooth(0.2, 0.3, v)
+    inner = 0.3 * smooth(rim - 0.32, rim - 0.02, r) * (r < rim) * (0.4 + 0.6 * side)
+    a = np.clip(band * gap + inner * gap, 0, 1)
+    rng = np.random.default_rng(12)
+    flecks = []
+    for _ in range(22):
+        t = rng.uniform(0, 2 * math.pi)
+        rr = rng.uniform(0.88, 0.93)
+        flecks.append((_spike(n / 2 + math.cos(t) * rr * n / 2, n / 2 - math.sin(t) * rr * n / 2, -t, rng.uniform(4, 14), 1.6), 0.9))
+    a = np.maximum(a, poly_mask((n, n), flecks))
+    return rgba(a * smooth(1.0, 0.97, r))
+
+
+@tex
+def speedlines():
+    """lines of force running in to a clear middle, unequal, none of them quite meeting it"""
+    n = 512
+    rng = np.random.default_rng(3)
+    polys = []
+    for i in range(34):
+        t = (i + rng.uniform(-0.35, 0.35)) / 34 * 2 * math.pi
+        r0, r1 = rng.uniform(0.2, 0.33), rng.uniform(0.4, 0.49)
+        c, s = math.cos(t), math.sin(t)
+        w = rng.uniform(0.004, 0.013) * n
+        ox, oy = n / 2 + c * r1 * n, n / 2 + s * r1 * n
+        polys.append(([(ox - s * w, oy + c * w), (n / 2 + c * r0 * n, n / 2 + s * r0 * n), (ox + s * w, oy - c * w), (n / 2 + c * min(0.5, r1 + 0.02) * n, n / 2 + s * min(0.5, r1 + 0.02) * n)], rng.uniform(0.6, 1)))
+    x, y = grid(n)
+    return rgba(poly_mask((n, n), polys) * smooth(1.0, 0.9, np.hypot(x, y)))
+
+
+@tex
+def tongue():
+    """a drawn flame: one leaning tongue with two licks, hot inside, hollow at the root"""
+    n = 256
+    x, y = grid(n)
+    def lick(cx, base, top, w, lean):
+        v = np.clip((y - base) / (top - base), 0, 1)
+        c = cx + lean * v ** 1.6 + 0.06 * np.sin(v * 7 + cx * 5)
+        half = w * np.sin(np.clip(v * 0.9 + 0.12, 0, 1) * math.pi) ** 0.8 * (1 - v ** 3)
+        return smooth(half + 0.015, half - 0.015, np.abs(x - c)) * ((y > base) & (y < top))
+    a = np.maximum.reduce([lick(-0.05, -0.92, 0.95, 0.36, 0.28), lick(-0.38, -0.8, 0.3, 0.2, -0.16), lick(0.36, -0.84, 0.46, 0.2, 0.2)])
+    hot = np.maximum(lick(-0.03, -0.88, 0.42, 0.19, 0.12), lick(0.3, -0.8, 0.02, 0.09, 0.08))
+    a, hot = a * smooth(-0.92, -0.5, y), hot * smooth(-0.9, -0.55, y)
+    return rgba(np.clip(a * 0.92 + hot * 0.08, 0, 1), np.clip(0.66 * a + 0.34 * hot + (1 - a), 0, 1))
+
+
+@tex
+def puff():
+    """a drawn puff of smoke: a lumpy cloud, lit from above in two tones, wisps breaking off it"""
+    n = 256
+    x, y = grid(n)
+    lobes = [(-0.30, -0.16, 0.40), (0.28, -0.18, 0.42), (0.0, 0.16, 0.50), (-0.46, 0.14, 0.27), (0.46, 0.20, 0.30), (0.02, -0.42, 0.32)]
+    wob = (noise(n, 5, 44) - 0.5) * 0.22
+    field = np.min([np.hypot(x - cx, y - cy) - rr for cx, cy, rr in lobes], axis=0) + wob
+    a = smooth(0.03, -0.03, field)
+    # two tones: the light one the same cloud moved up and to the left
+    up = np.min([np.hypot(x - cx + 0.10, y - cy - 0.15) - rr * 0.92 for cx, cy, rr in lobes], axis=0) + np.roll(wob, 12, axis=0)
+    lit = smooth(0.02, -0.04, up)
+    low = smooth(-0.15, -0.55, y + wob)
+    hole = smooth(0.12, 0.2, noise(n, 6, 91) + 0.62 * smooth(0.95, 0.35, np.hypot(x, y)))
+    return rgba(a * hole, np.clip(0.52 + 0.48 * lit - 0.16 * low + (1 - a), 0, 1))
+
+
+@tex
+def fissure():
+    """the floor split open: wedges of black that narrow as they run out, uneven, forked"""
+    n = 512
+    rng = np.random.default_rng(77)
+    polys = []
+    def run(x0, y0, ang, length, w, depth):
+        steps = max(3, int(length / 26))
+        px, py, a = x0, y0, ang
+        left, right = [], []
+        for i in range(steps + 1):
+            k = 1 - i / steps
+            ww = w * k ** 0.8 * rng.uniform(0.7, 1.15)
+            left.append((px - math.sin(a) * ww, py + math.cos(a) * ww))
+            right.append((px + math.sin(a) * ww, py - math.cos(a) * ww))
+            if depth > 0 and i in (steps // 2, steps * 3 // 4) and rng.random() < 0.85:
+                run(px, py, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.0), length * rng.uniform(0.28, 0.45), w * 0.5 * k, depth - 1)
+            st = length / steps
+            a += rng.uniform(-0.42, 0.42)
+            a += (ang - a) * 0.35
+            px, py = px + math.cos(a) * st, py + math.sin(a) * st
+        polys.append((left + right[::-1], 1.0))
+    for i, L in enumerate([0.45, 0.3, 0.42, 0.26, 0.46, 0.33, 0.24]):
+        run(n / 2, n / 2, i / 7 * 2 * math.pi + rng.uniform(-0.25, 0.25), L * n, rng.uniform(7, 12), 2)
+    m = poly_mask((n, n), polys)
+    x, y = grid(n)
+    return rgba(np.clip(m, 0, 1) * smooth(1.0, 0.93, np.hypot(x, y)))
+
+
+@tex
+def star4():
+    """a four-point star with hollow sides: Orbit's own"""
+    n = 256
+    x, y = grid(n)
+    ax, ay = np.abs(x), np.abs(y)
+    d = (ax / 0.72) ** 0.56 + (ay / 0.96) ** 0.56
+    body = smooth(1.03, 0.97, d)
+    facet = 0.7 + 0.3 * ((x > 0) ^ (y > 0))
+    hot = smooth(0.62, 0.3, d)
+    a = np.maximum(body, 0.3 * np.exp(-(np.hypot(x, y) / 0.42) ** 2))
+    return rgba(a * smooth(1.0, 0.97, np.maximum(ax, ay)), np.where(body > 0.02, np.clip(facet + hot, 0, 1), 1.0))
+
+
+@tex
+def hexplate():
+    """one plate of a guard: a hexagon, a bright rim, two chipped corners"""
+    n = 256
+    x, y = grid(n)
+    d = np.maximum(np.abs(y), np.maximum(np.abs(0.866 * x + 0.5 * y), np.abs(0.866 * x - 0.5 * y)))
+    shape = smooth(0.86, 0.84, d)
+    rim = smooth(0.74, 0.77, d) * shape
+    inner = np.exp(-((d - 0.56) / 0.018) ** 2) * 0.6 * shape
+    chip = smooth(0.0, 0.02, 1.27 - (x + y * 1.1)) * smooth(0.0, 0.02, 1.22 + (x * 0.9 + y * 0.75))
+    a = np.clip(rim + inner + shape * (0.12 + 0.18 * smooth(-0.8, 0.8, y + x)), 0, 1)
+    return rgba(a * chip)
+
+
+@tex
+def claws():
+    """three rakes side by side, each a thin blade of light, the middle one longest"""
+    n = 256
+    polys = []
+    for off, L, w in [(-0.24, 0.36, 0.026), (0.0, 0.46, 0.034), (0.23, 0.33, 0.024)]:
+        pts = []
+        for side in (1, -1):
+            row = []
+            for i in range(13):
+                t = i / 12
+                bend = 0.10 * math.sin(t * math.pi)
+                wd = w * math.sin(min(1, t * 1.25) * math.pi * 0.5) * (1 - t ** 4) * side
+                row.append((n * (0.5 + (t - 0.5) * 2 * L), n * (0.5 + off - bend + wd + (t - 0.5) * 0.08)))
+            pts += row if side == 1 else row[::-1]
+        polys.append((pts, 1.0))
+    m = poly_mask((n, n), polys)
+    return rgba(np.clip(m + blurf(m, 5) * 0.3, 0, 1))
+
 
 def contact_sheet(names):
     cell, pad = 200, 14

@@ -174,6 +174,13 @@ A.GEAR_LOTS = {
 	{ gear = "wr_sovereign_seal_ring", price = 40000 },
 	{ gear = "w_hollow_star_orb_3", price = 90000 },
 	{ gear = "w_long_horizon_bow_3", price = 90000 },
+	-- (the RaidKit arms: Gates drop them, the auction brings one a year at three stars)
+	{ gear = "w_kiln_3", price = 90000 },
+	{ gear = "w_orbit_staff_3", price = 90000 },
+	{ gear = "w_iron_vow_3", price = 90000 },
+	{ gear = "w_dawnbloom_3", price = 90000 },
+	{ gear = "w_rift_fangs_3", price = 90000 },
+	{ gear = "w_redline_bow_3", price = 90000 },
 }
 function A.gearLotOf(year: number?): any
 	return A.GEAR_LOTS[(math.floor(year or 0) % #A.GEAR_LOTS) + 1]

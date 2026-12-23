@@ -138,14 +138,57 @@ def bvh_of(pieces, limb):
     return BVHTree.FromPolygons(vs, fs)
 
 
+CUTS = {"torso": (-0.62, -0.3, 0.1, 0.5)}  # (so the torso's cloth can bend in at the waist)
+
+
+def _slice(m, ys):
+    """a mesh's faces cut along level lines"""
+    out = type(m)()
+    out.v = list(m.v)
+    faces = list(m.f)
+    for y in ys:
+        nxt, seen = [], {}
+        for idx, kind, tint in faces:
+            h = [out.v[i][1] - y for i in idx]
+            if min(h) > -0.03 or max(h) < 0.03:
+                nxt.append((idx, kind, tint))
+                continue
+            up, dn = [], []
+            n = len(idx)
+            for a in range(n):
+                i, j, hi, hj = idx[a], idx[(a + 1) % n], h[a], h[(a + 1) % n]
+                (up if hi >= 0 else dn).append(i)
+                if (hi >= 0) != (hj >= 0) and abs(hi - hj) > 1e-9:
+                    k = (min(i, j), max(i, j))
+                    if k not in seen:
+                        t = hi / (hi - hj)
+                        out.v.append(out.v[i] + (out.v[j] - out.v[i]) * t)
+                        seen[k] = len(out.v) - 1
+                    up.append(seen[k])
+                    dn.append(seen[k])
+            for q in (up, dn):
+                if len(q) >= 3:
+                    nxt.append((tuple(q), kind, None if isinstance(tint, list) else tint))
+        faces = nxt
+    out.f = faces
+    return out
+
+
+CLOTH = {"main", "cloth", "white", "navy", "second", "mint"}
+
+
 def finish(p, bvh=None):
     """-> { slot: (positions, normals, colours u8, triangles) }"""
+    rng = np.random.RandomState(len(p.name) * 131 + sum(map(ord, p.name)))
+    soft = p.limb != "head" and not p.name.startswith(("a_", "body_", "tor_"))
     D = _dirs()
     slots = {}
     cache = {}
     ys = [v[1] for m, _, _, _ in p.parts for v in m.v]
     y0, y1 = min(ys), max(ys)
     for m, slot, flat, edge in p.parts:
+        if p.limb in CUTS:
+            m = _slice(m, CUTS[p.limb])
         P = m.v
         # one id for each place
         ids, place = {}, []
@@ -167,6 +210,12 @@ def finish(p, bvh=None):
             if A[k] < 1e-9:
                 continue
             c = np.mean([P[i] for i in idx], axis=0)
+            # a big plain face of cloth is painted in creased facets round a point off its middle
+            facet = None
+            if soft and kind == "f" and slot in CLOTH and A[k] > 0.10 and len(idx) >= 3 and not isinstance(tint, list) and (tint is None or np.mean(tint) > 0.6):
+                w = rng.dirichlet(np.ones(len(idx)) * 2.2)
+                apex = sum(P[i] * x for i, x in zip(idx, w))
+                facet = (apex, 0.085 * math.sqrt(A[k]) * rng.choice([-1, 1]))
             corner = []
             for at_, i in enumerate(idx):
                 s = np.zeros(3)
@@ -175,7 +224,7 @@ def finish(p, bvh=None):
                         s += N[f] * A[f]
                 l = np.linalg.norm(s)
                 n = s / l if l > 1e-12 else N[k]
-                shade = edge if kind == "e" else flat
+                shade = edge if kind == "e" else flat * 0.93
                 if p.ao and bvh is not None:
                     q = P[i] * 0.84 + c * 0.16 + N[k] * 0.035
                     ck = (tuple(np.round(q, 2)), tuple(np.round(N[k], 1)))
@@ -192,14 +241,19 @@ def finish(p, bvh=None):
                                 hit += (1 - h[3] / 0.55) * d[2] * 2
                         ao = hit / len(D)
                         cache[ck] = ao
-                    shade *= 1 - 0.62 * min(1.0, ao * 1.3)
+                    shade *= 1 - 0.8 * min(1.0, ao * 1.35)
                 # (light from above: the lower end a touch darker, what faces down darker still)
-                shade *= 0.94 + 0.06 * (P[i][1] - y0) / max(1e-6, y1 - y0)
+                shade *= 0.88 + 0.12 * (P[i][1] - y0) / max(1e-6, y1 - y0)
                 if N[k][1] < -0.5:
                     shade *= 0.86
                 # (a tint for the face, or, as a list, one for each of its corners)
                 t3 = np.ones(3) if tint is None else np.array(tint[at_] if isinstance(tint, list) else tint, float) * np.ones(3)
-                rgb = tuple(int(x) for x in np.clip(t3 * shade * 255, 6, 255) // 5 * 5)
+                t3 = t3 * shade
+                if facet:
+                    crn = (n, t3, P[i])
+                    corner.append(crn)
+                    continue
+                rgb = tuple(int(x) for x in np.clip(t3 * 255, 6, 255) // 5 * 5)
                 key = (place_key(P[i]), tuple(np.round(n * 60).astype(int)), rgb)
                 j = look.get(key)
                 if j is None:
@@ -209,6 +263,35 @@ def finish(p, bvh=None):
                     nrm.append(n)
                     col.append(rgb)
                 corner.append(j)
+            if facet:
+                apex, lift = facet
+                mean = np.mean([x[1] for x in corner], axis=0) * 1.04
+                for a in range(len(corner)):
+                    x, y = corner[a], corner[(a + 1) % len(corner)]
+                    fn = np.cross(y[2] - x[2], (apex + N[k] * lift) - x[2])
+                    ln = np.linalg.norm(fn)
+                    if ln < 1e-9 or np.linalg.norm(np.cross(y[2] - x[2], apex - x[2])) < 1e-6:
+                        continue
+                    fn = fn / ln
+                    # (lit from above and the front: what turns down or away is painted darker)
+                    lit = 1.0 + 0.30 * float((fn - N[k]) @ np.array((0.25, 0.85, -0.45))) + 0.5 * (fn[1] - N[k][1]) * 0.4
+                    tri_ = []
+                    for q, nn, cc in ((x[2], x[0], x[1]), (y[2], y[0], y[1]), (apex, N[k], mean)):
+                        nn = nn * 0.35 + fn * 0.65
+                        nn = nn / np.linalg.norm(nn)
+                        rgb = tuple(int(v) for v in np.clip(cc * lit * 255, 6, 255) // 5 * 5)
+                        key = (place_key(q), tuple(np.round(nn * 60).astype(int)), rgb)
+                        j = look.get(key)
+                        if j is None:
+                            j = len(pos)
+                            look[key] = j
+                            pos.append(q)
+                            nrm.append(nn)
+                            col.append(rgb)
+                        tri_.append(j)
+                    if len(set(tri_)) == 3:
+                        tri.append(tuple(tri_))
+                continue
             for a in range(1, len(corner) - 1):
                 t = (corner[0], corner[a], corner[a + 1])
                 if len(set(t)) == 3:

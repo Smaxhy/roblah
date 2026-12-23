@@ -30,7 +30,7 @@ MODULE_BYTES = 190_000
 
 # the feminine figure: how the torso's width (and depth) narrows, by height. Hunter/Garb.luau has
 # the same numbers (FIGURE) and bends the same meshes with them on the client.
-FEM = [(-1.0, 0.90, 0.96), (-0.72, 0.86, 0.94), (-0.34, 0.80, 0.90), (0.1, 0.86, 0.93), (0.5, 0.92, 0.96), (1.0, 0.92, 0.97)]
+FEM = [(-1.0, 0.98, 1.0), (-0.72, 0.86, 0.94), (-0.30, 0.68, 0.84), (0.1, 0.76, 0.88), (0.5, 0.89, 0.95), (1.0, 0.91, 0.97)]
 
 
 def fem(P):
@@ -64,7 +64,7 @@ def encode(P, N, C, T):
     q = np.clip(np.round(((P - mid) / size + 0.5) * 65535), 0, 65535).astype("<u2")
     import struct
 
-    out = bytearray(struct.pack("<BBHII", 1, 8, 0, len(P), len(T)))
+    out = bytearray(struct.pack("<BBHII", 1, 64, 0, len(P), len(T)))
     for k in range(3):
         out += q[:, k].tobytes()
     ox, oy = pk.octa(N)
@@ -85,6 +85,8 @@ def encode(P, N, C, T):
 
 def main(want):
     t0 = time.time()
+    if "--pack" in sys.argv:  # (only pack what was last modelled)
+        return pack(pickle.load(open(OUT, "rb")))
     for f in sorted(glob.glob(os.path.join(HERE, "p_*.py"))):
         importlib.import_module(os.path.basename(f)[:-3])
     old = {}
@@ -104,7 +106,10 @@ def main(want):
     for (g, limb), ps in groups.items():
         bvh = pc.bvh_of(ps, limb)
         for p in ps:
-            done[p.name] = {"limb": p.limb, "fit": p.fit, "sway": p.sway, "slots": pc.finish(p, bvh)}
+            fit = p.fit
+            if p.limb == "leg" and (p.sway or re.search(r"skirt|robe|tasset|pleat|tail|tabard|apron|flap|_side|_hip", p.name)):
+                fit = "skirt"  # (its half of something that goes round both legs)
+            done[p.name] = {"limb": p.limb, "fit": fit, "sway": p.sway, "slots": pc.finish(p, bvh)}
     data = {n: done.get(n) or old[n] for n in pc.ORDER}
     pickle.dump(data, open(OUT, "wb"))
     pack(data)

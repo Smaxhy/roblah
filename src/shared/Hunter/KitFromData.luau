@@ -84,6 +84,16 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 	local pos, nrm = KitCodec.position, KitCodec.normal
 	local V3 = Vector3.new
 	local E = batchCalls(em)
+	-- (a weapon's mesh is built at its size in studs: the engine then has nothing to stretch)
+	local scale = mesh.scale
+	if scale then
+		local sx, sy, sz = scale[1], scale[2], scale[3]
+		local unit = pos
+		pos = function(m, i)
+			local x, y, z = unit(m, i)
+			return x * sx, y * sy, z * sz
+		end
+	end
 	-- the vertices
 	local vids
 	if E then
@@ -103,10 +113,12 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 	local readu32 = buffer.readu32
 	local corners = table.create(nt * 3) -- (0-based vertex indices of each face's corners)
 	local made = 0
+	local source = table.create(nt) -- (which packed triangle each face is: its painted colour)
 	for t = 0, nt - 1 do
 		local a, b, c = readu32(tb, t * 12), readu32(tb, t * 12 + 4), readu32(tb, t * 12 + 8)
 		if a ~= b and b ~= c and a ~= c then
 			made += 1
+			source[made] = t
 			corners[made * 3 - 2], corners[made * 3 - 1], corners[made * 3] = a, b, c
 		end
 	end
@@ -131,7 +143,62 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 		end
 		em:BatchSetFaceAttributes(faces, triples)
 	end
+	-- one id for all three corners of a face (a flat face's normal, its painted colour)
+	local function setFaces(ids: { number }, one: string)
+		if E then
+			local triples = table.create(made)
+			for k = 1, made do
+				local id = ids[k]
+				triples[k] = { id, id, id }
+			end
+			em:BatchSetFaceAttributes(faces, triples)
+		else
+			for k = 1, made do
+				local id = ids[k]
+				em[one](em, faces[k], { id, id, id })
+			end
+		end
+	end
+	local flat = bit32.band(mesh.flags, KitCodec.FLAG_FLAT) ~= 0
+	if flat then
+		-- a faceted mesh: each face lights by its own normal
+		pcall(function()
+			local normals = table.create(made)
+			for k = 1, made do
+				normals[k] = V3(KitCodec.faceNormal(mesh, corners[k * 3 - 2], corners[k * 3 - 1], corners[k * 3]))
+			end
+			local nids
+			if E then
+				nids = em:BatchAdd(E.Normal, normals)
+			else
+				nids = table.create(made)
+				for k = 1, made do
+					nids[k] = em:AddNormal(normals[k])
+				end
+			end
+			setFaces(nids, "SetFaceNormals")
+		end)
+	end
+	-- a painted mesh: each face one of its few tones, over the MeshPart's own colour
+	if bit32.band(mesh.flags, KitCodec.FLAG_PAINT) ~= 0 then
+		pcall(function()
+			local colours, which = KitCodec.paint(mesh)
+			if not (colours and which) then
+				return
+			end
+			local cids = table.create(#colours)
+			for i, c in colours do
+				cids[i] = em:AddColor(Color3.fromRGB(c[1], c[2], c[3]), 1)
+			end
+			local ids = table.create(made)
+			for k = 1, made do
+				ids[k] = cids[buffer.readu8(which, source[k]) + 1]
+			end
+			setFaces(ids, "SetFaceColors")
+		end)
+	end
 	-- the normals: one a vertex (the packer split a vertex where its normal turns)
+	if not flat then
 	pcall(function()
 		local normals = table.create(nv)
 		for i = 0, nv - 1 do
@@ -151,6 +218,7 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 			end
 		end
 	end)
+	end
 	-- the paint: a colour for each vertex, which multiplies the part's (one id for each colour)
 	local flags = mesh.flags
 	if bit32.band(flags, KitCodec.FLAG_COLORS) ~= 0 then
@@ -803,6 +871,63 @@ end
 local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
 local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
 
+-- THE WEAPONS, AS THEY'RE SEEN (Hunter/WeaponPack, about a thousand small meshes: nobody needs
+-- them all). MeshLibrary asks for a weapon's meshes when it dresses that weapon; they're built a
+-- few at a time, apart from the character kit (with a published kit too: it hasn't these), and the
+-- people on screen are dressed again. Until then, and if they can't be, the weapon's plain blocks show.
+local armsQueue: { string } = {}
+local armsAsked: { [string]: boolean } = {}
+local armsBusy, armsOff = false, false
+KitFromData.armsMade = 0
+function KitFromData.arms(): boolean
+	return not armsOff and next(KitCodec.arms()) ~= nil
+end
+function KitFromData.arm(name: string)
+	if armsAsked[name] or armsOff then
+		return
+	end
+	local row = KitCodec.arms()[name]
+	if not row then
+		return
+	end
+	armsAsked[name] = true
+	table.insert(armsQueue, name)
+	if armsBusy then
+		return
+	end
+	armsBusy = true
+	task.spawn(function()
+		local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+		if not MeshLibrary.arms then
+			local box = Instance.new("Folder")
+			box.Name = "WeaponMeshes"
+			MeshLibrary.arms = box
+		end
+		task.wait() -- (a whole rig asks at once: one batch)
+		while #armsQueue > 0 and not armsOff do
+			local batch = {}
+			while #armsQueue > 0 and #batch < 20 do
+				table.insert(batch, KitCodec.arms()[table.remove(armsQueue, 1) :: string])
+			end
+			local ok, model, rep = pcall(KitFromData.build, "kit", { entries = batch, healthy = healthy, kept = kept, atOnce = 2 })
+			if ok and model then
+				for _, p in model:GetChildren() do
+					p.Parent = MeshLibrary.arms
+					KitFromData.armsMade += 1
+				end
+				model:Destroy()
+			end
+			if not ok or (rep and rep.made == 0) then
+				armsOff = true
+				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(if ok then rep and rep.why else model))
+			end
+			emit("kit", "progress")
+			task.wait()
+		end
+		armsBusy = false
+	end)
+end
+
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
 -- a published kit's count against what the game carries: made, missing, total
 local function publishedCount(kitName: string): (number, number, number)
@@ -1005,6 +1130,9 @@ function KitFromData.start()
 	end
 	started = true
 	memBase = memNow()
+	if KitFromData.arms() then
+		require(script.Parent:WaitForChild("MeshLibrary")).arm = KitFromData.arm
+	end
 	pcall(function()
 		local UIS = game:GetService("UserInputService")
 		if UIS.TouchEnabled and not UIS.KeyboardEnabled then

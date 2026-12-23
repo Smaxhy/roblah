@@ -19,7 +19,7 @@ One mesh, before packing (little-endian):
     u16 x nv, u16 x nv, u16 x nv     positions X, then Y, then Z: (p + 0.5) * 65535 in the unit box
     u8 x nv, u8 x nv                 normals, octahedral (x, y)
     flags 2: u16 x nv, u16 x nv      UVs
-    flags 8: u8 x nv x 3             the paint: red, green, blue (after flags 4's)
+    flags 64: u8 x nv x 3             the paint: red, green, blue (after flags 4's)
     flags 4: u8 x nv x 4             bone 1, weight 1, bone 2, weight 2 (weights / 255)
     indices: 3 per triangle, each a varint: 0 = the next new vertex, k = (the next new one) - k
     (the vertices are in the order the triangles first use them)
@@ -393,7 +393,7 @@ def encode(e, proj=None, store_uv=False):
                 weights[i, k * 2 + 1] = int(round(wt / tot * 255))
     paint = e.get("c")
     if paint is not None:
-        flags |= 8
+        flags |= 64
         paint = paint[order]
     out = bytearray(struct.pack("<BBHII", 1, flags, 0, nv, nt))
     if proj is not None:
@@ -545,7 +545,28 @@ def main():
     rows = []
     errs = {"pos": 0.0, "n": 0.0}
 
+    # (a role whose mesh hasn't changed keeps what it packed to last time: decimating them all is slow)
+    import hashlib
+    import pickle
+    cache_path = os.path.join(OUT, "pack_cache.pkl")
+    cache = pickle.load(open(cache_path, "rb")) if os.path.exists(cache_path) else {}
+
     def pack_one(kitName, name, e, cap, keep, tier):
+        h = hashlib.sha1(repr((cap, keep, no_dec)).encode())
+        for k in ("v", "n", "t", "uv", "c"):
+            if e.get(k) is not None:
+                h.update(np.ascontiguousarray(e[k]).tobytes())
+        h.update(repr((e.get("bones"), e.get("w"))).encode())
+        h = h.hexdigest()
+        had = cache.get((kitName, name))
+        if had and had[0] == h:
+            rows.append(had[1])
+            return dict(had[2], tier=tier)
+        info = pack_new(kitName, name, e, cap, keep, tier)
+        cache[(kitName, name)] = (h, rows[-1], info)
+        return info
+
+    def pack_new(kitName, name, e, cap, keep, tier):
         nt0 = len(e["t"])
         src = e
         if not no_dec and not keep and nt0 > cap and not e.get("w"):
@@ -596,6 +617,7 @@ def main():
     for name in world_names:
         winfos[name] = pack_one("world", name, world[name], WORLD_CAP, bool(WORLD_KEEP.search(name)), 4)
     packs.append(("world", world_names, winfos))
+    pickle.dump(cache, open(cache_path, "wb"))
     modules, total_text = write_modules(packs)
 
     def summary(kitName):

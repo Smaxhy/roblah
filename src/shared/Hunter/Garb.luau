@@ -75,15 +75,17 @@ end
 -- ── builds and figures ────────────────────────────────────────────────────────
 -- chest: the torso's width and depth; arm: an arm's width; leg: a leg's depth (its width follows the hips)
 Garb.BUILDS = {
-	slim = { w = 0.88, d = 0.86, arm = 0.82, leg = 0.86 },
-	regular = { w = 1, d = 1, arm = 1, leg = 1 },
-	athletic = { w = 1.06, d = 1.08, arm = 1.06, leg = 1.02 },
-	broad = { w = 1.13, d = 1.16, arm = 1.16, leg = 1.1 },
-	heavy = { w = 1.2, d = 1.38, arm = 1.2, leg = 1.2 },
+	slim = { w = 0.87, d = 0.86, arm = 0.72, leg = 0.86 },
+	regular = { w = 1, d = 1, arm = 0.85, leg = 0.96 },
+	athletic = { w = 1.07, d = 1.08, arm = 0.94, leg = 1 },
+	broad = { w = 1.14, d = 1.16, arm = 1.02, leg = 1.08 },
+	heavy = { w = 1.2, d = 1.38, arm = 1.08, leg = 1.2 },
 }
 -- the feminine figure: { y, width, depth } on the torso (make.py's FEM)
-Garb.FIGURE = { { -1.0, 0.90, 0.96 }, { -0.72, 0.86, 0.94 }, { -0.34, 0.80, 0.90 }, { 0.1, 0.86, 0.93 }, { 0.5, 0.92, 0.96 }, { 1.0, 0.92, 0.97 } }
-local FEM_SHOULDER, FEM_HIP, FEM_ARM = 0.92, 0.90, 0.92
+Garb.FIGURE = { { -1.0, 0.98, 1.0 }, { -0.72, 0.86, 0.94 }, { -0.30, 0.68, 0.84 }, { 0.1, 0.76, 0.88 }, { 0.5, 0.89, 0.95 }, { 1.0, 0.91, 0.97 } }
+local FEM_SHOULDER, FEM_HIP, FEM_ARM = 0.91, 0.98, 0.92
+local LEG = 0.9 -- (each leg fills this much of its half of the hips: daylight between them)
+local ARM_TILT = math.rad(4) -- (the arms hang a touch away from the body; the joints don't move)
 local function bend(y: number): (number, number)
 	local F = Garb.FIGURE
 	if y <= F[1][1] then return F[1][2], F[1][3] end
@@ -98,7 +100,7 @@ local function bend(y: number): (number, number)
 end
 Garb.bend = bend
 
-export type Body = { torso: Vector3, arm: Vector3, armOut: number, leg: Vector3, legOut: number, fem: boolean, neck: Vector3 }
+export type Body = { torso: Vector3, arm: Vector3, armOut: number, leg: Vector3, legOut: number, skirt: Vector3, skirtOut: number, fem: boolean, neck: Vector3 }
 function Garb.body(build: string?, figure: string?): Body
 	local b = Garb.BUILDS[build or "regular"] or Garb.BUILDS.regular
 	local fem = figure == "feminine"
@@ -109,11 +111,14 @@ function Garb.body(build: string?, figure: string?): Body
 		torso = V(b.w, 1, b.d),
 		-- (what sits round the neck keeps nearly its own width: the head doesn't change)
 		neck = V(1 + (b.w - 1) * 0.35, 1, 1 + (b.d - 1) * 0.5),
-		arm = V(arm, 1, arm + (b.d - arm) * 0.35),
+		arm = V(arm, 1, arm + (b.d - arm) * 0.4),
 		-- (each limb moved so its inner side still meets the torso, and the legs share the hips' width)
 		armOut = shoulder + 0.5 * arm - 1.5,
-		leg = V(hip, 1, b.leg * (if fem then 0.96 else 1)),
-		legOut = hip / 2 - 0.5,
+		leg = V(hip * LEG, 1, b.leg * (if fem then 0.96 else 1)),
+		legOut = hip * (1 - LEG / 2) - 0.5,
+		-- (a skirt's half goes with the hips: the two still meet in the middle)
+		skirt = V(hip, 1, math.max(b.leg, b.d) * (if fem then 0.98 else 1)),
+		skirtOut = hip / 2 - 0.5,
 		fem = fem,
 	}
 end
@@ -148,6 +153,8 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		fem = body.fem and d.fit ~= "stiff"
 	elseif d.limb == "arm" then
 		scale, move = body.arm, V(body.armOut, 0, 0)
+	elseif d.limb == "leg" and d.fit == "skirt" then
+		scale, move = body.skirt, V(body.skirtOut, 0, 0)
 	elseif d.limb == "leg" then
 		scale, move = body.leg, V(body.legOut, 0, 0)
 	end
@@ -176,7 +183,12 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		local p = Instance.new("Part")
 		p.Name = "Garb_" .. name .. "_" .. slot
 		p.Size = (size * extra * scale):Max(V(0.01, 0.01, 0.01))
-		p.CFrame = limb.CFrame * CFrame.new(c.X * side, c.Y, c.Z)
+		if d.limb == "arm" then
+			-- (hung a few degrees out, about the shoulder)
+			p.CFrame = limb.CFrame * CFrame.new(move.X * side, 0.9, 0) * CFrame.Angles(0, 0, ARM_TILT * side) * CFrame.new((c.X - move.X) * side, c.Y - 0.9, c.Z)
+		else
+			p.CFrame = limb.CFrame * CFrame.new(c.X * side, c.Y, c.Z)
+		end
 		p.Color = color
 		p.Material = material or CLOTH
 		p.Reflectance = reflect

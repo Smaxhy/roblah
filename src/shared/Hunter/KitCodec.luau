@@ -12,14 +12,19 @@
 		positions as u16 (X for every vertex, then Y, then Z; (p + 0.5) * 65535 in the unit box),
 		normals octahedral as u8 (x for every vertex, then y), flags 2: UVs as u16 (u, then v),
 		flags 4: four u8 per vertex (bone 1, weight 1, bone 2, weight 2; weights / 255, for each
-		vertex in turn as four planes), flags 8: a colour as u8 (red, then green, then blue: the paint,
+		vertex in turn as four planes), flags 64: a colour as u8 (red, then green, then blue: the paint,
 		which multiplies the part's colour), then 3 varints per triangle (0: the next new vertex; k: that
 		vertex minus k).
+	The weapons (Hunter/WeaponPack, from tools/blender/wk_pack.py) are version 2, tighter: positions
+	on a grid of 4096 as steps from one vertex to the next, no normals (every face is flat: its own),
+	a painted colour a triangle, their size in studs, and only one of each pair of faces that mirror
+	each other across X. unpack gives them whole, with flags 8 (flat), 16 (painted), 32 (size).
 	Nothing here touches a Roblox global when it loads or runs but Vector3/Vector2 in arrays():
 	buffers, bit32 and strings only, so the tests (Lune) run it as the client does.
 
 		KitCodec.index()                       -- the index (Hunter/KitPack/init), or nil if the place hasn't it
 		KitCodec.entries(kitName)              -- { { name, module, packed, raw, nv, nt, tier, bones? }... }
+		KitCodec.arms()                        -- [mesh name] = its row: the weapons' (Hunter/WeaponPack)
 		KitCodec.text(entry)                   -- a mesh's packed text (requires its data module)
 		KitCodec.unpack(text, packed, raw)     -- -> mesh: { buf, nv, nt, flags, size?, mid?, off... }
 		KitCodec.load(entry)                   -- text + unpack, for one index entry
@@ -30,6 +35,8 @@
 		KitCodec.uv(mesh, i, axis)             -- world UVs: u, v of vertex i projected along that axis
 		KitCodec.storedUV(mesh, i)             -- u, v stored for vertex i (flags 2)
 		KitCodec.color(mesh, i)                -- r, g, b (0..1) of vertex i (white if it carries none)
+		KitCodec.faceNormal(mesh, a, b, c)     -- a face's own normal, at the mesh's size in studs
+		KitCodec.paint(mesh)                   -- (painted) colours { { r, g, b } }, buffer of u8: a colour a triangle
 		KitCodec.weights(mesh, i)              -- b1, w1, b2, w2 (bones 1-based into the entry's bones; w 0: unused)
 		KitCodec.arrays(mesh)                  -- plain tables (tests, previews): positions, normals, triangles
 		KitCodec.inflate(src, n, outLen)       -- raw deflate -> buffer
@@ -45,7 +52,10 @@ local writeu8, writeu32 = buffer.writeu8, buffer.writeu32
 KitCodec.FLAG_PROJECTED = 1
 KitCodec.FLAG_UV = 2
 KitCodec.FLAG_BONES = 4
-KitCodec.FLAG_COLORS = 8
+KitCodec.FLAG_COLORS = 64
+KitCodec.FLAG_FLAT = 8
+KitCodec.FLAG_PAINT = 16
+KitCodec.FLAG_SIZE = 32
 KitCodec.UV_TILE = 8
 
 -- ── the 85 characters: '#'..'Z' then '^'..'z' (no quote, backslash or bracket) ───────────────
@@ -323,16 +333,103 @@ export type Mesh = {
 	offX: number,
 	offY: number,
 	offZ: number,
-	offNX: number,
-	offNY: number,
+	scale: { number }?,
+	offNX: number?,
+	offNY: number?,
+	tri: buffer?,
+	colours: { { number } }?,
+	which: buffer?,
 	offU: number?,
 	offV: number?,
 	offW: number?,
 	offI: number,
 }
 
+-- a weapon's mesh (version 2), made whole: its mirrored faces added, its places as u16
+local function parseWeapon(buf: buffer): Mesh
+	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
+	local size = { readf32(buf, 8), readf32(buf, 12), readf32(buf, 16) }
+	local off = 20
+	local at = { table.create(nv, 0), table.create(nv, 0), table.create(nv, 0) }
+	for k = 1, 3 do
+		local a, q = at[k], 0
+		local lo, hi = off + (k - 1) * nv, off + (k + 2) * nv
+		for i = 0, nv - 1 do
+			q = (q + readu8(buf, lo + i) + readu8(buf, hi + i) * 256) % 4096
+			a[i + 1] = q
+		end
+	end
+	off += 6 * nv
+	local tri = buffer.create((nt + pairs_) * 12)
+	local nextNew = 0
+	for k = 0, nt * 3 - 1 do
+		local code = readu8(buf, off)
+		off += 1
+		if code >= 128 then
+			code = code - 128 + readu8(buf, off) * 128 -- (at most two bytes: under 16384 vertices back)
+			off += 1
+		end
+		local idx
+		if code == 0 then
+			idx = nextNew
+			nextNew += 1
+		else
+			idx = nextNew - code
+		end
+		writeu32(tri, k * 4, idx)
+	end
+	local n = readu8(buf, off)
+	local colours = table.create(n)
+	for i = 0, n - 1 do
+		colours[i + 1] = { readu8(buf, off + 1 + i * 3), readu8(buf, off + 2 + i * 3), readu8(buf, off + 3 + i * 3) }
+	end
+	off += 1 + n * 3
+	local which = buffer.create(nt + pairs_)
+	buffer.copy(which, 0, buf, off, nt)
+	-- the mirrors: the same corners the other way round, a vertex on the middle line shared
+	local X, Y, Z = at[1], at[2], at[3]
+	local made: { [number]: number } = {}
+	local count = nv
+	local function other(i: number): number
+		local x = X[i + 1]
+		if math.abs(2 * x - 4095) <= 1 then
+			return i
+		end
+		local m = made[i]
+		if not m then
+			m = count
+			count += 1
+			made[i] = m
+			X[m + 1], Y[m + 1], Z[m + 1] = 4095 - x, Y[i + 1], Z[i + 1]
+		end
+		return m
+	end
+	for k = 0, pairs_ - 1 do
+		local o = (nt + k) * 12
+		writeu32(tri, o, other(readu32(tri, k * 12)))
+		writeu32(tri, o + 8, other(readu32(tri, k * 12 + 4)))
+		writeu32(tri, o + 4, other(readu32(tri, k * 12 + 8)))
+		writeu8(which, nt + k, readu8(which, k))
+	end
+	local out = buffer.create(6 * count)
+	for k = 1, 3 do
+		local a, o = at[k], (k - 1) * 2 * count
+		for i = 0, count - 1 do
+			buffer.writeu16(out, o + 2 * i, math.floor(a[i + 1] * 65535 / 4095 + 0.5))
+		end
+	end
+	return {
+		buf = out, nv = count, nt = nt + pairs_, flags = 8 + 16 + 32, scale = size,
+		offX = 0, offY = 2 * count, offZ = 4 * count, offI = 0,
+		tri = tri, colours = colours, which = which,
+	} :: any
+end
+
 function KitCodec.parse(buf: buffer): Mesh
 	local version = readu8(buf, 0)
+	if version == 2 then
+		return parseWeapon(buf)
+	end
 	if version ~= 1 then
 		error("KitCodec: an unknown mesh format (" .. tostring(version) .. ")", 0)
 	end
@@ -366,7 +463,7 @@ function KitCodec.parse(buf: buffer): Mesh
 		m.offW = off
 		off += 4 * nv
 	end
-	if band(flags, 8) ~= 0 then
+	if band(flags, 64) ~= 0 then
 		m.offC = off
 		off += 3 * nv
 	end
@@ -387,8 +484,11 @@ function KitCodec.position(m: Mesh, i: number): (number, number, number)
 end
 
 function KitCodec.normal(m: Mesh, i: number): (number, number, number)
-	local x = readu8(m.buf, m.offNX + i) / 255 * 2 - 1
-	local y = readu8(m.buf, m.offNY + i) / 255 * 2 - 1
+	if not m.offNX then
+		return 0, 1, 0 -- (a flat mesh: its faces have their own, faceNormal)
+	end
+	local x = readu8(m.buf, (m.offNX :: number) + i) / 255 * 2 - 1
+	local y = readu8(m.buf, (m.offNY :: number) + i) / 255 * 2 - 1
 	local z = 1 - math.abs(x) - math.abs(y)
 	if z < 0 then
 		local sx = if x >= 0 then 1 else -1
@@ -402,7 +502,7 @@ function KitCodec.normal(m: Mesh, i: number): (number, number, number)
 	return x / l, y / l, z / l
 end
 
--- a vertex's paint (flags 8), each 0..1; white without it
+-- a vertex's paint (flags 64), each 0..1; white without it
 function KitCodec.color(m: Mesh, i: number): (number, number, number)
 	local at = m.offC
 	if not at then
@@ -413,6 +513,9 @@ function KitCodec.color(m: Mesh, i: number): (number, number, number)
 end
 
 function KitCodec.triangles(m: Mesh): buffer
+	if m.tri then
+		return m.tri
+	end
 	local n = m.nt * 3
 	local out = buffer.create(n * 4)
 	local b, o = m.buf, m.offI
@@ -441,6 +544,27 @@ function KitCodec.triangles(m: Mesh): buffer
 		writeu32(out, k * 4, idx)
 	end
 	return out
+end
+
+-- a flat mesh's face, its normal worked out at the mesh's size
+function KitCodec.faceNormal(m: Mesh, a: number, b: number, c: number): (number, number, number)
+	local s = m.scale or { 1, 1, 1 }
+	local ax, ay, az = KitCodec.position(m, a)
+	local bx, by, bz = KitCodec.position(m, b)
+	local cx, cy, cz = KitCodec.position(m, c)
+	local ux, uy, uz = (bx - ax) * s[1], (by - ay) * s[2], (bz - az) * s[3]
+	local vx, vy, vz = (cx - ax) * s[1], (cy - ay) * s[2], (cz - az) * s[3]
+	local x, y, z = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+	local l = math.sqrt(x * x + y * y + z * z)
+	if l < 1e-12 then
+		return 0, 1, 0
+	end
+	return x / l, y / l, z / l
+end
+
+-- a painted mesh's colours, and which one each triangle wears (0-based)
+function KitCodec.paint(m: Mesh): ({ { number } }?, buffer?)
+	return m.colours, m.which
 end
 
 -- (world UVs) the axis world.py projected a face along: the biggest part of its normal in studs
@@ -501,6 +625,42 @@ function KitCodec.arrays(m: Mesh): any
 end
 
 -- ── the index and the data modules ───────────────────────────────────────────
+-- (the weapons have a pack of their own, Hunter/WeaponPack: its rows are apart, KitCodec.arms, since a
+-- client builds a weapon's meshes only once it sees that weapon: Hunter/KitFromData.arm)
+local weaponFolder: any = nil
+local function weapons(): any
+	if weaponFolder == nil then
+		local ok, f = pcall(function()
+			return script.Parent:FindFirstChild("WeaponPack")
+		end)
+		weaponFolder = if ok and f then f else false
+	end
+	return weaponFolder or nil
+end
+local armRows: { [string]: any }? = nil
+function KitCodec.arms(): { [string]: any }
+	if armRows == nil then
+		local rows = {}
+		local f = weapons()
+		local ok, own = pcall(function()
+			return f and require(f)
+		end)
+		if ok and type(own) == "table" and own.format == 2 then
+			local i, m = 0, 1
+			for line in string.gmatch(own.meshes, "[^;]+") do
+				i += 1
+				while own.modules[m + 1] and own.modules[m + 1][2] <= i do
+					m += 1
+				end
+				local packed, raw, nv, nt = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
+				local name = "w" .. i
+				rows[name] = { name, own.modules[m][1], tonumber(packed), tonumber(raw), tonumber(nv), tonumber(nt), 2 }
+			end
+		end
+		armRows = rows
+	end
+	return armRows :: { [string]: any }
+end
 local cachedIndex: any = nil
 local packFolder: any = nil
 local function folder(): any
@@ -545,7 +705,8 @@ function KitCodec.text(entry: any): string?
 	if data == nil then
 		data = false
 		local f = folder()
-		local mod = f and f:FindFirstChild(modName)
+		local w = weapons()
+		local mod = (f and f:FindFirstChild(modName)) or (w and w:FindFirstChild(modName))
 		if mod then
 			local ok, d = pcall(require, mod)
 			if ok and type(d) == "table" then

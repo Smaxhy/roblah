@@ -174,6 +174,8 @@ function HunterLive.install(S)
 	-- (v-grips) how each family is held, carried and swung: the M1's reach and width, which
 	-- families shoot, which heal (Hunter/WeaponGrips)
 	local WeaponGrips = require(hunter:WaitForChild("WeaponGrips"))
+	-- (feel) how heavy each family is: its tempo, when its blows land, how hard they push
+	local WeaponFeel = require(hunter:WaitForChild("WeaponFeel"))
 	-- (buffs) A WEAPON'S OWN BUFF (Hunter/WeaponBuffs, Hunter/Weapons.buffOf) and its ARTS
 	-- (Hunter/Abilities_Weapons: moves only the family in hand can use). Grouped: familyOf and
 	-- buffOf below; barOf, barView, castAbility and hwSkillBar (the arts need their family in
@@ -2288,10 +2290,12 @@ function HunterLive.install(S)
 				return soaked == true
 			end
 		end
+        local striker=nil -- (whose blow: a client draws its own numbers over everyone else's)
         if life then
             for p,w in walking do
                 if S.sessions[p] and lifeOf(S.sessions[p])==life then
                     combat(p)
+                    striker=p.UserId
                     if not proc and m.model and m.model.PrimaryPart then
                         local id=life.gear and life.gear.weapon
                         if w.starWeapon~=id then w.starWeapon=id w.starHits=0 end
@@ -2352,6 +2356,7 @@ function HunterLive.install(S)
 				crit = crit or nil,
 				element = if element and element ~= "none" then element else nil,
 				targetId = m.hitId,
+				by = striker,
 			})
 		end
 		if D and life then
@@ -4080,12 +4085,24 @@ function HunterLive.install(S)
 		local plunge = not heavy and type(data) == "table" and data.air == true and h.FloorMaterial == Enum.Material.Air
 		-- THE CHAIN: four blows, each a little harder, the last one staggering; a pause breaks it.
 		-- A HEAVY blow takes a moment to wind up, hits far harder and wider, and staggers.
-        local STEP_WAIT = { .34, .38, .44, .78 }
+        -- (feel) each weapon at its own tempo (Hunter/WeaponFeel): a knife quick, a great hammer slow
+        -- and as much harder, so the damage over time is the same; the client keeps the same numbers.
 		local STEP_MULT = { 1, 1.1, 1.3, 1.8 }
-		local wait = (if heavy then 1.5 elseif plunge then 0.3 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
-		if now < (w.recover or 0) or now - w.lastAttack < wait or (plunge and now - (w.lastPlunge or 0) < 1.2) then
+		local feelFamily = ch:GetAttribute("WeaponFamily") :: string?
+		local feel = WeaponFeel.of(feelFamily)
+		local sig = WeaponFeel.heavy(feelFamily, ch:GetAttribute("WeaponBase") :: string?, cs.haste)
+		if ch:GetAttribute("AttackHaste") ~= cs.haste then
+			ch:SetAttribute("AttackHaste", cs.haste)
+		end
+		-- (a press a blink too soon, a held one arriving early over the network, still counts: it is
+		-- drawn from when it was due, so nobody gains by it)
+		-- (a heavy blow can end a chain: it waits for the last blow to be over, and for its own rest)
+		local ready = if heavy then math.max(w.recover or 0, (w.lastHeavy or -10) + sig.wait)
+			else math.max(w.recover or 0, w.lastAttack + (if plunge then 0.3 * cs.haste else WeaponFeel.blow(feelFamily, w.combo, cs.haste).wait))
+		if now < ready - WeaponFeel.EARLY or (plunge and now - (w.lastPlunge or 0) < 1.2) then
 			return
 		end
+		now = math.max(now, ready)
 		if plunge then
 			w.lastPlunge = now
 		end
@@ -4093,19 +4110,20 @@ function HunterLive.install(S)
 		if plunge then
 			w.combo = 0
 		elseif not heavy then
-			step = if now - w.lastAttack <= 1.05 and (w.combo or 0) < 4 then (w.combo or 0) + 1 else 1
+			step = if now - w.lastAttack <= WeaponFeel.blow(feelFamily, w.combo, cs.haste).gap and (w.combo or 0) < 4 then (w.combo or 0) + 1 else 1
 			w.combo = step
 		else
 			w.combo = 0
 		end
         w.lastAttack=now
-        w.recover=now+(if heavy then .83 elseif plunge then .45 else STEP_WAIT[step]*math.clamp(cs.haste,.7,1.3))
+        if heavy then w.lastHeavy=now end
+        w.recover=now+(if heavy then sig.recover elseif plunge then .45 else WeaponFeel.blow(feelFamily, step, math.clamp(cs.haste,.7,1.3)).wait)
 		ch:SetAttribute("Combo", w.combo)
 		local str = ((life and life.stats.strength) or 10) + (buildLive(life).stats.strength or 0)
 		-- the weapon in your hand: its power (stars and shine included) adds to every blow, and
 		-- a War Cry or an Eagle Eye adds to it
 		local base = RANK_DMG[prank] * (1 + str / 200) * weaponMult(life) * dmgBuffOf(player) * cs.attack * pas.dmg
-		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
+		local mult = if heavy then 2.6 elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
 		local element, power = "none", 1
@@ -4169,13 +4187,18 @@ function HunterLive.install(S)
 				push(m, root.Position, { knock = 10 + 4 * lv })
 			end
 		end
-		local function land()
+		local function land(share: number?)
             if walking[player]~=w or player.Character~=ch or not root.Parent or h.Health<=0 or not canMove(player) then
 				return
 			end
 			local look = faceDir(root, type(data) == "table" and data.aim or nil, if plunge then 10 else hbReach, player)
+			local mult = mult * (share or 1) -- (a pair of jabs: each its share of the blow)
 			local hitAny = false
+			local critAny = nil
 			local struck = {}
+			-- (feel) beside them, which monster each is (its MonsterId; 0: none) and what the blow was
+			-- to it: "crit", "kill", "critkill" or ""
+			local struckId, struckAs = {}, {}
 			local last = heavy or plunge or step >= math.min(4, cs.chain)
 			-- (class roles) a Fighter's finisher: a chain's last blow, a heavy one, a plunge
 			local roleMult = if class == "fighter" and last then ROLE.finisher else 1
@@ -4239,15 +4262,24 @@ function HunterLive.install(S)
 							infuse(m, base * mult)
 						end
 						hitAny = hitAny or landed or not m.rival
+						if landed and crit then
+							critAny = true
+						end
 						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on
 							-- (a Hunter, less: they're quicker on their feet than a monster)
 							stunMonster(m, (if heavy then 1.0 elseif plunge then 0.8 else 0.5) * (if m.rival then 0.6 else 1))
-							push(m, root.Position, { knock = if heavy then 30 elseif plunge then 26 else 18 })
+							push(m, root.Position, { knock = if plunge then 26 else WeaponFeel.pick(feel.knock, 4, heavy) })
 							fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
+						elseif landed and m.hum.Health > 0 and not m.boss and not m.mid and not m.rival and feel.knock[1] > 0 then
+							-- (feel) every blow of a weapon with weight moves what it lands on a little
+							local flatV = flat(mr.Position - root.Position) * feel.knock[1]
+							mr.AssemblyLinearVelocity = Vector3.new(flatV.X, mr.AssemblyLinearVelocity.Y, flatV.Z)
 						end
 						if #struck < 6 then
 							table.insert(struck, { mr.Position.X, mr.Position.Y, mr.Position.Z })
+							table.insert(struckId, m.hitId or 0)
+							table.insert(struckAs, (if landed and crit then "crit" else "") .. (if m.hum.Health <= 0 then "kill" else ""))
 						end
 					end
 				end
@@ -4283,13 +4315,15 @@ function HunterLive.install(S)
 				return
 			end
 			local a = root.Position + look * 4
-			fx("swing", { staged=not heavy, at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil })
+			fx("swing", { staged=not heavy, at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil, crit = critAny, ids = struckId, marks = struckAs })
 		end
 		if heavy then
 			-- (everyone sees it wind up; then it lands)
 			local a = root.Position
-			fx("windup", { player = player.UserId, at = { a.X, a.Y, a.Z }, time = 0.45, element = element })
-			task.delay(0.45, land)
+			fx("windup", { player = player.UserId, at = { a.X, a.Y, a.Z }, time = sig.hit, total = sig.total, move = sig.id, element = element })
+			for _, h in sig.hits do
+				task.delay(h[1], land, h[2])
+			end
 		elseif plunge then
 			-- (it lands when they do: on the ground, or after a moment whatever happens)
 			local function down(t: number)
@@ -4301,9 +4335,9 @@ function HunterLive.install(S)
 			end
 			down(0)
 		else
-            local duration=({.34,.38,.44,.62})[step]*math.clamp(cs.haste,.7,1.3)
-            fx("drawBlade",{player=player.UserId,combo=step,duration=duration,at={root.Position.X,root.Position.Y,root.Position.Z}})
-            task.delay(duration*(if step==4 then .38 else .29),land)
+            local blow=WeaponFeel.blow(feelFamily,step,math.clamp(cs.haste,.7,1.3))
+            fx("drawBlade",{player=player.UserId,combo=step,duration=blow.dur,contact=blow.contact,element=element,power=power,at={root.Position.X,root.Position.Y,root.Position.Z}})
+            task.delay(blow.contact,land,1)
 		end
 	end)
 

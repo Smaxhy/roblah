@@ -871,10 +871,10 @@ do
 	PlayerAnim.on({ fx = "drawBlade", player = 1, combo = 1, duration = 0.34 })
 	check(tm.swing ~= nil and tm.swing.pred == nil, "a blow only the server knows of is still drawn")
 	now += 3
-	check(PlayerAnim.predictSwing(me, true) == 0 and tm.windup ~= nil, "a heavy press starts its wind-up at once")
-	local w0 = tm.windup.at
+	check(PlayerAnim.predictSwing(me, true) == 0 and tm.swing ~= nil and tm.swing.heavy == true, "a heavy press starts its wind-up at once")
+	local w0 = tm.swing.at
 	PlayerAnim.on({ fx = "windup", player = 1, time = 0.45 })
-	check(tm.windup ~= nil and tm.windup.at == w0, "and the server's wind-up for it is the same one")
+	check(tm.swing ~= nil and tm.swing.at == w0, "and the server's wind-up for it is the same one")
 	Players.GetPlayerByUserId = keep
 	-- (the run: from a standstill to a clear stride)
 	local L2 = Locomotion.new(1)

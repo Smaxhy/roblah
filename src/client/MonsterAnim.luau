@@ -152,6 +152,10 @@ function MonsterAnim.rig(model: Model): any?
 	end
 	local size = model:GetAttribute("Size")
 	local hum = model:FindFirstChildOfClass("Humanoid")
+	local scale = 1
+	pcall(function()
+		scale = model:GetScale()
+	end)
 	-- (the newer families' moving pieces, Hunter/MonsterKinBodies: turned by name below)
 	local extra = false
 	for name in joints do
@@ -174,7 +178,7 @@ function MonsterAnim.rig(model: Model): any?
 		family = model:GetAttribute("Family") or "",
 		beh = model:GetAttribute("Behaviour") or "melee",
 		atk = model:GetAttribute("Attack") or "swing",
-		size = if type(size) == "number" then size*model:GetScale() else math.max(0.6, root.Size.Y / 2),
+		size = if type(size) == "number" then size * scale else math.max(0.6, root.Size.Y / 2),
 		hip = if hum then hum.HipHeight else root.Size.Y,
 		phase = math.random() * 10,
 		seed = math.random() * 100,
@@ -191,12 +195,30 @@ end
 -- what the server says the monster is doing, read each frame (no connections to leak)
 local function readState(r: any, t: number)
 	local m = r.model
+	-- A BLOW, ONE MOTION. The server draws it back (Charging = "blow", for BlowTime seconds) and looses
+	-- it (BlowOut) as the damage falls, hit or miss: wound up over just that long here, then struck.
+	-- It used to wind up a second time after it had already hurt you, and a blow that missed never came.
+	local out = m:GetAttribute("BlowOut")
+	if out ~= r.outVal then
+		if r.outVal ~= nil or r.seen then
+			r.looseT = t
+			r.attackT = -99
+			voice(m, "attack")
+		end
+		r.outVal = out
+	end
 	local atk = m:GetAttribute("Attacking")
 	if atk ~= r.atkVal then
 		if r.atkVal ~= nil or r.seen then
 			-- (a special attack that just landed already played its own move)
-			if t - r.specialT > 0.9 then
-				r.attackT = t
+			if t - r.specialT > 0.9 and t - (r.looseT or -99) > 0.4 then
+				if r.outVal ~= nil then
+					-- (it has landed already: struck at once, from the end of the wind-up)
+					r.looseT = t
+				else
+					-- (one that is only shown, in a scene: the whole of it, drawn back and struck)
+					r.attackT = t
+				end
 				voice(m, "attack")
 			end
 		end
@@ -210,7 +232,10 @@ local function readState(r: any, t: number)
 		end
 		r.spVal = sp
 		r.specialT = t
-		r.attackT = t
+		-- (what it wound up with its arms up, Casting or Charging, goes off now)
+		if sp ~= nil then
+			r.looseT = t
+		end
 	end
 	local cast = m:GetAttribute("Casting")
 	if cast ~= r.cast then
@@ -269,6 +294,10 @@ local function readState(r: any, t: number)
 			if F then
 				local c = if r.light then r.light.Color else nil
 				pcall(F.dissolve, m, c)
+				if m:GetAttribute("Boss") and F.bossFall then
+					local at = r.root.CFrame.Position
+					pcall(F.bossFall, at, c, at.Y - r.root.Size.Y / 2 - r.hip, r.size * 1.6)
+				end
 			end
 		end
 		r.hp = hp
@@ -328,8 +357,34 @@ local function animate(r: any, dt: number, t: number)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
         r.lastPos=r.root.Position
+		-- (feel) held on the blow: jolted the way it was struck at once, trembling there, and every
+		-- move of its own waits for it
+		if not r.heldTop then
+			r.heldTop = {}
+			for i, jt in r.top do
+				r.heldTop[i] = jt.Transform
+			end
+		end
+		if r.struckT and not r.deathT then
+			local w = (r.struckW or 1) * (r.struckK or 1)
+			local l = r.struckDir or Vector3.new(0, 0, 1)
+			local big = math.min(2.5, r.size)
+			local out = (0.12 + w * 0.13) * big
+			local shiver = math.sin(t * 118) * (0.015 + w * 0.022) * big
+			local tip = CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), 0.05 + w * 0.05)
+			for i, jt in r.top do
+				jt.Transform = pos(l.X * out - l.Z * shiver, 0, l.Z * out + l.X * shiver) * tip * r.heldTop[i]
+			end
+			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
+		end
+		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT", "looseT" } do
+			if type(r[f]) == "number" then
+				r[f] += dt
+			end
+		end
 		return
 	end
+	r.heldTop = nil
 	local j = r.joints
 	local s = r.size
 	local gait = r.gait
@@ -356,7 +411,7 @@ local function animate(r: any, dt: number, t: number)
 	local moving = math.clamp(speed / (5 + math.sqrt(s)*1.65), 0, 1)
 	local heavy = gait == "stomp" or gait == "golem"
 	local cadence = math.clamp(speed*math.pi/((if heavy then 4.3 else 3.35)*math.sqrt(math.max(.5,s))),0,14)
-	if r.charge and r.charge ~= "" then
+	if r.charge and r.charge ~= "" and r.charge ~= "blow" then
 		cadence *= 1.5
 	end
 	r.phase += math.min(dt,.08)*cadence
@@ -369,11 +424,22 @@ local function animate(r: any, dt: number, t: number)
 	local aDur = if heavy then 0.75 else 0.55
 	local a = (t - r.attackT) / aDur
 	local wind, strike = 0, 0
-	if a >= 0 and a < 1 then
+	local drawing = r.charge == "blow"
+	if drawing then
+		-- (drawn back over its own time, further and trembling as it is about to come)
+		local k = math.clamp((t - r.chargeT) / math.max(0.15, (r.model:GetAttribute("BlowTime") or 0.45) * 0.82), 0, 1)
+		a = 0.42 * k
+		wind = ease(k) * (1 + 0.03 * k * k) + (if k >= 1 then math.sin(t * 46) * 0.025 else 0)
+	elseif t - (r.looseT or -99) < aDur * 0.56 then
+		a = 0.45 + (t - r.looseT) / aDur
+		wind, strike = blow(math.min(a, 0.999))
+		-- (the blow lands harder than it is drawn, and settles)
+		strike *= 1 + 0.25 * math.sin(math.clamp((a - 0.5) / 0.3, 0, 1) * math.pi)
+	elseif a >= 0 and a < 1 then
 		wind, strike = blow(a)
 	end
 	local casting = r.cast ~= nil and r.cast ~= ""
-	local charging = r.charge ~= nil and r.charge ~= ""
+	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
 	local castK = if casting then ease((t - r.castT) / 0.35) else 0
 	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
 
@@ -670,6 +736,11 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "ArmR", rx(0.45 * wind) * pos(0, 0, wind * 0.35 * s))
 			layer(pose, "Torso", ry(wind * 0.25))
 			layer(pose, "Head", rx(-strike * 0.15))
+			if not j.ArmR then
+				-- (it spits: the whole body rears back and throws itself forward behind it)
+				layer(pose, "Body", pos(0, (wind * 0.12 - strike * 0.06) * s, (wind * 0.22 - strike * 0.36) * s) * rx(wind * 0.26 - strike * 0.3))
+				layer(pose, "Head", rx(wind * 0.35 - strike * 0.4))
+			end
 		elseif st == "cast" then
 			layer(pose, "ArmR", rx(wind * 1.4 + strike * 1.6))
 			layer(pose, "ArmL", rx(wind * 1.4 + strike * 1.6))
@@ -682,7 +753,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			layer(pose, "ArmR", rx(wind * 0.4))
 			layer(pose, "ArmL", rx(wind * 0.4))
-			layer(pose, "Body", rx(-strike * 0.1))
+			layer(pose, "Body", pos(0, 0, (wind * 0.18 - strike * 0.42) * s) * rx(wind * 0.14 - strike * 0.24))
 		elseif st == "whip" then
 			for k = 1, 10 do
 				layer(pose, "Tent" .. k, rx(wind * 0.7 - strike * 1.1))
@@ -927,7 +998,8 @@ end
 
 -- (v-flash) a blow lands on it: a white flash, a flinch as heavy as the blow and a knockback
 -- along it (dir: the way the blow went, in the world; weight 0 light .. 3 a finisher)
-function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?): boolean
+-- opts.quiet: the sparks and the dust of it are drawn already (client/HitFeel)
+function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?, opts: any?): boolean
 	local r = tracked[model :: any]
 	if not r then
 		return false
@@ -954,10 +1026,10 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	r.struckDir = l
 	local F = cfx()
 	if F and F.flashModel then
-		pcall(F.flashModel, model, color, 0.12 + 0.03 * r.struckW)
+		pcall(F.flashModel, model, color, 0.08 + 0.025 * r.struckW)
 	end
 	-- (v-boost) sparks off it along the blow, a glow, dust at its feet (CombatFx's tiers decide)
-	if F and F.monsterHit then
+	if F and F.monsterHit and not (opts and opts.quiet) then
 		pcall(F.monsterHit, model, dir, weight, color)
 	end
 	return true
@@ -1210,6 +1282,17 @@ DRAW.shot = function(d)
 		end
 	end)
 end
+-- (the landing's body and the broken floor: client/MoveBeats, when the place may draw pictures)
+local function landed(at: Vector3, c: Color3, r: number, breakFloor: boolean?): boolean
+	local F = cfx()
+	if not F then
+		return false
+	end
+	local ok, drew = pcall(function()
+		return (require(script.Parent.MoveBeats) :: any).monster(at, ground(at).Y - 0.12, c, F.elementOfColor(c), r, breakFloor)
+	end)
+	return ok and drew == true
+end
 -- a burst where something landed
 DRAW.burst = function(d)
 	local at, r = v3(d.at), d.r or 5
@@ -1220,6 +1303,9 @@ DRAW.burst = function(d)
 		local el = F.elementOfColor(c)
 		pcall(F.impact, at, { color = c, element = el, weight = math.clamp(r / 5, 0.6, 2.6), scale = math.clamp(r / 6, 0.7, 2) })
 		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, r, { dust = r >= 6 })
+		if r >= 4 then
+			landed(at, c, r)
+		end
 		return
 	end
 	local ball = fxPart(Vector3.one, CFrame.new(at), c, Enum.Material.Neon, Enum.PartType.Ball, 0.2)
@@ -1258,6 +1344,10 @@ DRAW.cone = function(d)
 			end)
 		end
 		pcall(F.light, at + dir * len * 0.4, c, 4, len * 0.5, len * 0.9, life)
+		-- (three bodies of it marching out from the mouth, each wider than the last)
+		for i = 1, 3 do
+			task.delay((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
+		end
 		return
 	end
 	local parts, dirs = {}, {}
@@ -1401,6 +1491,9 @@ DRAW.quake = function(d)
 		for k = 1, 7 do
 			task.delay(k * 0.05, function()
 				pcall(F.dust, a0:Lerp(b0, k / 7), 1.6, 4)
+				if k % 2 == 1 then
+					landed(a0:Lerp(b0, k / 7), c, 3.4)
+				end
 			end)
 		end
 		pcall(F.streak, a0 + Vector3.new(0, 0.15, 0), b0 + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 150, 80), 0.5, 0.9)
@@ -1466,8 +1559,8 @@ end
 DRAW.summon = function(d)
 	local at = ground(v3(d.at))
 	local c = col(d.c, Color3.fromRGB(170, 90, 255))
-	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.55)
-	local col_ = fxPart(Vector3.new(2, 1, 2), CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.4)
+	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, if cfx() then 0.88 else 0.55)
+	local col_ = if cfx() then nil else fxPart(Vector3.new(2, 1, 2), CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.4)
 	effect(d.t or 1.2, { disc, col_ }, function(a, ps)
 		local r = (d.r or 6) * math.min(1, a * 3)
 		ps[1].Size = Vector3.new(0.15, r * 2, r * 2)
@@ -1481,7 +1574,7 @@ DRAW.summon = function(d)
 	-- (v-fx) turning rings of runes over it, motes drawn up into the circle
 	local F = cfx()
 	if F then
-		pcall(F.emitAt, "runes", CFrame.new(at + Vector3.new(0, 0.2, 0)), 1, c, (d.r or 6) * 0.45)
+		pcall(F.glyph, at + Vector3.new(0, 0.05, 0), c, d.r or 6, (d.t or 1.2) + 0.3)
 		pcall(F.puff, "inward", CFrame.new(at + Vector3.new(0, 2, 0)), 14, c, 1.2)
 	end
 end

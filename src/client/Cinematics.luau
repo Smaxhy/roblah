@@ -29,6 +29,8 @@
 	               round your character and the new rank's badge forms. Cinematics.seeRank hears
 	               every rank the client learns (client/App's life, the character's Rank); it
 	               plays the next time your character stands in the city.
+	  classUp      your class went up a step (client/Movement, the server's "classUp"): low in front of
+	               you as it gathers and goes, in the class's element, and its new name. 2.6 s.
 	  duel         the arena's count-in: the camera between the two Hunters, on them, a whip to
 	               you, out to both. client/HunterLive starts it on the first "duelCount" and the
 	               "duelGo" cuts it.
@@ -107,6 +109,7 @@ local KINDS = {
 	gateOpen = { prio = 3, city = true },
 	eventStart = { prio = 3, city = true },
 	rankUp = { prio = 2 },
+	classUp = { prio = 2 },
 	generic = { prio = 1 },
 }
 Cinematics.KINDS = KINDS
@@ -2057,13 +2060,18 @@ local function roar(model: Instance?, at: Vector3, color: Color3, size: number)
 end
 -- the street splits from a point: glowing cracks running out (they linger, then fade)
 local function cracks(folder: Instance?, at: Vector3, color: Color3, reach: number, n: number)
+	-- (the floor's own stone broken up, light in the seams, and thin cracks running on from it)
+	if mod("MoveBeats") and (mod("MoveBeats") :: any).ready() then
+		call("BlowFx", "ground", at, { radius = math.min(reach * 0.45, 26), color = color, life = 3.2, rocks = math.min(n, 14) })
+		n = math.ceil(n * 0.5)
+	end
 	local rng = Random.new(math.floor(at.X * 7 + at.Z * 13) % 100000)
 	for i = 1, n do
 		local a = rng:NextNumber() * math.pi * 2
 		local len = rng:NextNumber(reach * 0.4, reach)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local mid = at + dir * len / 2 + UP * 0.08
-		local p = part({ Name = "Crack", Size = Vector3.new(rng:NextNumber(0.4, 1.4), 0.08, 0.1), CFrame = aim(mid, mid + dir), Color = color, Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
+		local p = part({ Name = "Crack", Size = Vector3.new(rng:NextNumber(0.15, 0.55), 0.08, 0.1), CFrame = aim(mid, mid + dir), Color = color, Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
 		if p then
 			local delay = i * 0.02
 			anim(0.35 + delay, function(k)
@@ -2650,21 +2658,65 @@ DIRECT.rankUp = function(d, S, P)
 		return eye, at + fwd:Cross(UP) * (3 * k)
 	end, { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
 	P:at(0, function()
-		pillar(S.folder, feet, color, 46, 3.8)
-		call("CombatFx", "groundRing", feet + UP * 0.15, color, 7, { dust = true })
-		call("CombatFx", "emitAt", "motes", CFrame.new(feet + UP * 0.5), 34, color, 1.6)
+		-- (drawn in round your feet, your body sunk and shut: client/MoveBeats.rise, PlayerAnim's gather)
+		if call("MoveBeats", "rise", feet, { color = color, tier = rank, wait = 1.5 }) ~= true then
+			pillar(S.folder, feet, color, 46, 3.8)
+			call("CombatFx", "groundRing", feet + UP * 0.15, color, 7, { dust = true })
+		end
+		call("CombatFx", "emitAt", "motes", CFrame.new(feet + UP * 0.5), 24, color, 1.4)
 		call("CombatFx", "light", feet + UP * 3, color, 5, 8, 20, 3.5)
 		call("UiSounds", "play", "shimmer")
+		local body = me()
+		call("PlayerAnim", "cast", body, "G", 1.5)
+		P.body = body
 	end)
 	P:at(1.5, function()
-		flash(WHITE, 0.6, 0.45)
-		call("CombatFx", "emitAt", "rays", CFrame.new(feet + UP * 3), 1, color, 2.4)
-		call("CombatFx", "shake", 0.45)
+		call("PlayerAnim", "cast", P.body, "G")
+	end)
+	P:at(1.5, function()
+		flash(WHITE, 0.34, 0.3)
+		call("CombatFx", "impactFrame", "black")
+		call("CombatFx", "shake", 0.55)
 		card({ style = "badge", right = true, rank = rank, color = color, kicker = kicker, title = LETTERS[rank] .. "-RANK HUNTER", sub = if was <= 0 then "The world just got bigger." elseif d.reawaken or was >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were.", hold = 1.7 })
 	end)
 	P.grade = function(t: number)
 		local k = math.clamp(t / 0.6, 0, 1)
 		return { sat = 0.08 * k, con = 0.12, bri = 0.03 * k, tint = WHITE:Lerp(color:Lerp(WHITE, 0.75), k) }
+	end
+	P.handBack = { keep = true }
+end
+
+-- YOUR CLASS ROSE: the same breath in and out in the class's own element, from low in front of you,
+-- and its new name. Two and a half seconds; a skip or a fight ends it, like every other
+DIRECT.classUp = function(d, S, P)
+	local tier = math.clamp(tonumber(d.tier) or 1, 1, 3)
+	local color = if typeof(d.color) == "Color3" then d.color else rankColor(3 + tier)
+	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
+	local from = flat(S.cam.Position - S.me) or -S.facing
+	local a0 = math.atan2(from.Z, from.X)
+	local ahead = math.atan2(S.facing.Z, S.facing.X)
+	-- (the short way round to in front of you)
+	local turn = (ahead - a0 + math.pi) % (2 * math.pi) - math.pi
+	P.ignore = S.ignore
+	P:shot(1, MOVES.orbit(feet, a0, a0 + turn * 0.75, 10, 8.4, 2.6, 0.9, feet + UP * 2.6, feet + UP * 3), { ease = "inOut", fov = { S.camFov, 58 } })
+	P:shot(1.6, MOVES.orbit(feet, a0 + turn * 0.75, a0 + turn * 0.95, 8.4, 11, 0.9, 2.2, feet + UP * 3, feet + UP * 3.4), { ease = "out", fov = { 58, 64 }, roll = { 2, 0 } })
+	local spec = { style = "slam", rank = 3 + tier, color = color, kicker = "CLASS UPGRADE " .. ("I"):rep(tier), title = d.title or "A NEW FORM", sub = d.sub, hold = 1.3 }
+	P.cardSpec = spec
+	P:at(0, function()
+		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = 3 + tier, wait = 0.95 })
+		call("UiSounds", "play", "shimmer")
+		P.body = me()
+		call("PlayerAnim", "cast", P.body, "G", 0.95)
+	end)
+	P:at(0.95, function()
+		call("PlayerAnim", "cast", P.body, "G")
+		call("CombatFx", "impactFrame", "black")
+		call("CombatFx", "shake", 0.6)
+		card(spec)
+	end)
+	P.grade = function(t: number)
+		local k = math.clamp(t / 0.6, 0, 1)
+		return { sat = 0.1 * k, con = 0.14, tint = WHITE:Lerp(color:Lerp(WHITE, 0.75), k) }
 	end
 	P.handBack = { keep = true }
 end
