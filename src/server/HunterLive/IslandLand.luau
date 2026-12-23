@@ -20,7 +20,7 @@
 		land.build(B)       B: Land.builder(root, origin, pace)
 		Land.builder(root, origin, pace?) -> B
 			B.group(name) ; B.put(name, pos, size, color, mat, solid?, rot?, o?) ; B.count
-			(pace: called after each batch of parts, so a build is spread over frames)
+			(pace: called after every part and every row of looking; it rests when its slice is used up)
 
 	Nothing here moves, nothing here is random from one build to the next.
 ]]
@@ -61,6 +61,17 @@ end
 -- the nearest point on a path: how far off it, its height there, its half width
 local plant: (any, Vector3, Vector3, CFrame) -> (Vector3, Vector3)
 local function onPath(p: any, x: number, z: number): (number, number)
+	local box = p.box
+	if not box then
+		box = { math.huge, math.huge, -math.huge, -math.huge }
+		for _, n in p.nodes do
+			box = { min(box[1], n[1] - 90), min(box[2], n[3] - 90), max(box[3], n[1] + 90), max(box[4], n[3] + 90) }
+		end
+		p.box = box
+	end
+	if x < box[1] or z < box[2] or x > box[3] or z > box[4] then
+		return 1e4, p.nodes[1][2] -- (nowhere near it)
+	end
 	local best, bestY = math.huge, 0
 	for i = 1, #p.nodes - 1 do
 		local a, b = p.nodes[i], p.nodes[i + 1]
@@ -84,7 +95,7 @@ Land.onPath = onPath
 -- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
 -- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
 local FEET: { [string]: boolean } = {}
-for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage" } do
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost" } do
 	FEET[n] = true
 end
 Land.FEET = FEET
@@ -123,7 +134,7 @@ function plant(land: any, pos: Vector3, size: Vector3, rot: CFrame): (Vector3, V
 end
 
 function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
-	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0 }
+	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0, pace = pace or function() end }
 	function B.group(name: string, parent: Instance?): Model
 		local m = Instance.new("Model")
 		m.Name = name
@@ -157,8 +168,7 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 		p.Parent = B.into
 		B.count += 1
 		B.batch += 1
-		if pace and B.batch >= 45 then
-			B.batch = 0
+		if pace then
 			pace()
 		end
 		return p
@@ -179,10 +189,11 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 	return B
 end
 
-function Land.new(spec: any): any
+function Land.new(spec: any, pace: (() -> ())?): any
+	local breathe = pace or function() end
 	local cell, step, shore = spec.cell or 24, spec.step or 8, spec.shore or 2
 	local nx, nz = math.ceil(spec.half[1] / cell), math.ceil(spec.half[2] / cell)
-	local land: any = { spec = spec, cell = cell, step = step, shore = shore, nx = nx, nz = nz, paths = spec.paths or {}, rooms = spec.rooms or {} }
+	local land: any = { breathe = function() end, spec = spec, cell = cell, step = step, shore = shore, nx = nx, nz = nz, paths = spec.paths or {}, rooms = spec.rooms or {} }
 	local W = nx * 2
 	local function id(i: number, j: number): number
 		return (j + nz) * W + (i + nx) + 1
@@ -201,6 +212,9 @@ function Land.new(spec: any): any
 	-- the heights
 	for j = -nz, nz - 1 do
 		for i = -nx, nx - 1 do
+			if i % 8 == 0 then
+				breathe()
+			end
 			local x, z = (i + 0.5) * cell, (j + 0.5) * cell
 			local d = spec.inside(x, z)
 			lvl[id(i, j)] = if d <= 0 then -1 else levelOf(spec.raise(x, z, d) + step * 0.5)
@@ -210,6 +224,7 @@ function Land.new(spec: any): any
 	for _ = 1, 2 do
 		local new = table.clone(lvl)
 		for j = -nz + 1, nz - 2 do
+			breathe()
 			for i = -nx + 1, nx - 2 do
 				local own = lvl[id(i, j)]
 				local a, b, c, e = lvl[id(i - 1, j)], lvl[id(i + 1, j)], lvl[id(i, j - 1)], lvl[id(i, j + 1)]
@@ -248,6 +263,7 @@ function Land.new(spec: any): any
 			hi = { max(hi[1], n[1]), max(hi[2], n[3]) }
 		end
 		for j = max(-nz, floor((lo[2] - reach) / cell)), min(nz - 1, floor((hi[2] + reach) / cell)) do
+			breathe()
 			for i = max(-nx, floor((lo[1] - reach) / cell)), min(nx - 1, floor((hi[1] + reach) / cell)) do
 				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
 				local d, y = onPath(p, x, z)
@@ -307,6 +323,7 @@ function Land.new(spec: any): any
 	-- what each cell is
 	local count, highest = 0, 0
 	for j = -nz, nz - 1 do
+		breathe()
 		for i = -nx, nx - 1 do
 			local k = id(i, j)
 			if lvl[k] >= 0 or lowF[k] then
@@ -422,6 +439,7 @@ function Land.new(spec: any): any
 	local function merge(keyOf: (number) -> any): { any }
 		local done, out = {}, {}
 		for j = -nz, nz - 1 do
+			land.breathe()
 			for i = -nx, nx - 1 do
 				local k = id(i, j)
 				local key = not done[k] and keyOf(k) or nil
@@ -459,6 +477,7 @@ function Land.new(spec: any): any
 
 	function land.build(B: any)
 		B.land = land
+		land.breathe = B.pace
 		local kinds = spec.kinds
 		local deep = spec.deep or -9
 		-- the ground: one block down to the sea bed, and its turf
@@ -487,6 +506,7 @@ function Land.new(spec: any): any
 		-- the cliffs: turned chunks and broken ledges on the tall faces, so no wall is one flat sheet
 		B.group("Cliffs")
 		for j = -nz + 1, nz - 2 do
+			B.pace()
 			for i = -nx + 1, nx - 2 do
 				local k = id(i, j)
 				local own = lvl[k]

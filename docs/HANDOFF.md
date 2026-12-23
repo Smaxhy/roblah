@@ -27,7 +27,7 @@ A short map of what exists now. The sections below go deeper.
 | Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
-| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
+| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
 | Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and answering a strong party. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
@@ -1468,7 +1468,13 @@ joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the m
 ### The edge
 - `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
   range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
-  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+  tall to climb; all of it is solid, with a valley behind the ridge (lakes, a great sword, standing stones,
+  a gate); `client/SkyEdge.luau` turns a flyer back softly only past the far range. `tests/world_edge_check` walks the ring for gaps.
+- What a client always has: the ground (Map's Ground, RiverGround), the mountains and `FarCity`, one plain block inside
+  each building, so nothing stands in the air where the streets are streamed out. `tests/world_gaps_check` measures the
+  packed meshes' own vertices and the plain parts: everything touches something that leads to the ground, every mass and
+  corner is on its ground, walls have no holes, and a part is only hidden once all its meshes are built. Run it after any
+  change to a builder or a world mesh. A piece hung on a building goes in the building's model (or `Map.hangersOf` finds it).
 
 ### The city
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
@@ -1499,10 +1505,13 @@ The islands are **not** places to travel to. They exist only while their arc run
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
-  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`). 6 min before, the patrol
-  boats leave and the island is built out at sea, 45 parts a frame. On the hour the boats take whoever says
-  yes. 50 min of operation, then up to 6 quiet minutes, then everyone is brought home and the ground is taken
-  away, 90 parts a frame.
+  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
+  `pacer` in `IslandArcs` gives it about a millisecond of work, then a rest of 0.12 s (4 ms every frame when a
+  server is late or the mod menu asks). 6 min before, the patrol boats leave. On the hour the boats take whoever
+  says yes. 50 min of operation; the way to the boss opens by itself after 30; a boss still standing at the end
+  gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
+  taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
+  least four minutes before the end, plus the grace.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
@@ -1512,8 +1521,19 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
-  Saltwind: about 5,200 parts, 1.9 million studs squared. Jeju: about 5,500 parts, 3.1 million. The land is
+  Saltwind: about 7,500 parts (3,550 solid), 1.9 million studs squared. Jeju: about 7,400 (4,200), 3.1 million. The land is
   persistent for whoever is ashore (PersistentPerPlayer); the props stream.
+- **Nothing floats**: a standing piece (`Land.FEET`, by name) grows down until every corner of its foot is in the
+  earth; slopes get a bank of rock under them; things the operation sets down rest on the ground and are dressed
+  (`DRESS`). `lune run tests/island_seat_check` measures every piece's real corners. Offline, use
+  `tests/cframe.luau` for `CFrame`: Lune's own `lookAt` comes out transposed.
+- **Up close**: `Props.trail` wears a track into every path, lets turf creep over its edges and plants what grows
+  beside it (each island's own `grow`); `Props.vault` and `Props.tunnels` are the ribs, egg walls and frames of the
+  chambers; `Props.sea` runs water out to the horizon and stands the mainland's hills where it has to stop
+  (`Island.east`, `Island.north`). All of that is loose detail: not solid, no shadow, no raycasts.
+- **Getting about**: the furthest task is 78 s from the camp at a new Hunter's sprint (`island_ground_check`
+  measures every one). From the third stage a relief runner in the camp takes whoever asks to the front, once a
+  minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
 - **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
   (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
   heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
