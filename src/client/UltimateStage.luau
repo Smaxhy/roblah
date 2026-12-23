@@ -62,7 +62,7 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 	-- ── hush ──
 	local wait = math.max(0.12, delay)
 	if can("ring", "plane") then
-		S.plane("ring", { at = foot + V(0, 0.1, 0), normal = UP, life = wait, size = { { 0, r * 3.6 }, { 1, r * 0.7 } }, alpha = { { 0, 0 }, { 0.3, 0.7 }, { 1, 1 } }, color = core, bright = Fx.bright(1.8) })
+		S.plane("ring", { at = foot + V(0, 0.1, 0), normal = UP, life = wait, size = { { 0, r * 3.6 }, { 1, r * 0.7 } }, alpha = { { 0, 0 }, { 0.3, 0.22 }, { 1, 0.6 } }, color = core, bright = Fx.bright(1.2) })
 		S.emit("speedlines", { at = foot + UP * 3, life = wait, size = { { 0, r * 2.6 }, { 1, r * 0.8 } }, alpha = { { 0, 0 }, { 0.6, 0.7 }, { 1, 1 } }, color = core, bright = Fx.bright(1.5), spin = 50 })
 	else
 		Fx.shockRing(foot + V(0, 0.1, 0), core, r, { dur = wait, width = 0.3, thick = 0.06 })

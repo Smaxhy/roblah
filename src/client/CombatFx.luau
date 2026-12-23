@@ -1459,10 +1459,13 @@ local function ringPlane(pos: Vector3, color: Color3, r0: number, r1: number, du
 		return false
 	end
 	local a, b = 2 * r0 / 0.82, 2 * r1 / 0.82 -- (the texture's ring peaks at 0.82 of its half-width)
+	-- (the wider it is, the thicker its band: a big one is fainter, so what is marked on the floor and
+	-- who stands on it still show)
+	local thin = math.clamp(1.25 - math.max(a, b) / 40, 0.45, 1)
 	return S.plane((o and o.tex) or "ring", {
 		at = pos, normal = normal or Vector3.yAxis, faceCamera = true, life = dur * 1.15, delay = o and o.delay, lift = 0.03,
-		size = { { 0, a }, { 0.25, a + (b - a) * 0.62 }, { 1, b } }, alpha = { { 0, 1 }, { 0.45, 0.8 }, { 1, 0 } },
-		color = color, bright = bright((o and o.bright) or 2.2), rot = math.random() * 360,
+		size = { { 0, a }, { 0.25, a + (b - a) * 0.62 }, { 1, b } }, alpha = { { 0, thin }, { 0.45, 0.8 * thin }, { 1, 0 } },
+		color = color, bright = bright(1 + (((o and o.bright) or 2.2) - 1) * thin), rot = math.random() * 360,
 	})
 end
 CombatFx.ringPlane = ringPlane
