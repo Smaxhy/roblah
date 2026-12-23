@@ -242,7 +242,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 			for _, a in Rules.ACTIONS do
 				if a.group == group then
 					local holder = new("Frame", {
-						Name = "Bind_" .. a.id, BackgroundColor3 = Color3.fromRGB(27, 30, 37), BorderSizePixel = 0,
+						Name = "Bind_" .. a.id, BackgroundColor3 = C.panel, BorderSizePixel = 0,
 						Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
 					}, { Kit.corner(5), Kit.padding(8, 12, 8, 12) })
 					local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -116, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = holder }, { Kit.list(2) })

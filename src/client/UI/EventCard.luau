@@ -1014,7 +1014,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- tone band
 	if gate then
 		tone = {
-			band = if gate.kind == "red" then Color3.fromRGB(70, 12, 22) elseif gate.kind == "double" then Color3.fromRGB(34, 20, 64) elseif gate.danger then Color3.fromRGB(54, 16, 28) elseif Theme.flags.graphite then C.panelHi else C.panelHi:Lerp(C.accentLo, 0.35),
+			band = if gate.kind == "red" then Color3.fromRGB(70, 12, 22) elseif gate.kind == "double" then C.panel elseif gate.danger then Color3.fromRGB(54, 16, 28) elseif Theme.flags.graphite then C.panelHi else C.panelHi:Lerp(C.accentLo, 0.35),
 			label = gate.word,
 			stamp = tone.stamp,
 		}

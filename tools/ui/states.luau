@@ -1053,6 +1053,24 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-tank",
+		note = "A Tanker in the boss room: the guard bar under MP, how much it takes and how long it has left.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "tank", nil, "boss")
+		end,
+	},
+	{
+		name = "combat-heal",
+		note = "A Healer: the ally with the least Health is marked HEAL in the party list.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "heal", nil, "raid")
+		end,
+	},
+	{
 		name = "combat-game",
 		note = "A walked boss's phase change (server/HunterLive/BossGames): WEAPONS LOCKED under the boss's bar, three Hunters pushing, the bind that pushes (on a phone the plate is a PUSH button too).",
 		pack = "BitLeveling",
@@ -1521,6 +1539,78 @@ local STATES = {
 			h.closeSheets()
 			h.ui("RankDay").build(overlay(h), { id = "aw_rankday_E" }, { beat = "reveal" })
 			h.wait(0.3)
+		end,
+	},
+	{
+		name = "moment-cue",
+		note = "A moment (UI/Moments), its first beat: the ring gathers.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(0.26)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-hit",
+		note = "The second: the line crosses, the ring leaves.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(0.47)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-rank",
+		note = "Settled: a rank up, readable, waiting for a tap.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(2.4)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-class",
+		note = "Settled: an awakening, in the class's colour.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "You awakened", title = "Mage", sub = "Mana shaped into magic, from across the street. Leans on Intelligence, Mana.", color = T.classes.mage.color, badge = function(px) return HU.classIcon("mage", px, T.classes.mage.color) end, gains = { { text = "+40 MP" }, { text = "+3 Intelligence" } } }).draw(2.4)
+			h.wait(0.1)
 		end,
 	},
 	{

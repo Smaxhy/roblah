@@ -967,7 +967,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 3, "Buy")
 			end
 		end
-		button(side, "VIEW", Color3.fromRGB(58, 66, 92), true, function()
+		button(side, "VIEW", C.stroke, true, function()
 			openDetail(v)
 		end, 4, "View")
 	end

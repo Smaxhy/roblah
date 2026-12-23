@@ -198,7 +198,7 @@ function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 	local body = disc(0.86, rim:Lerp(BLACK, 0.55), ring, math.max(1.5, s / 14), 0, 2)
 	new("UIGradient", { Rotation = 35, Color = ColorSequence.new(rim:Lerp(WHITE, 0.25), rim:Lerp(BLACK, 0.6)), Parent = body })
 	disc(0.62, nil, rim:Lerp(WHITE, 0.45), math.max(1, s / 26), 0.35, 3)
-	disc(0.46, Color3.fromRGB(4, 6, 14), nil, 0, 0, 3)
+	disc(0.46, C.shade, nil, 0, 0, 3)
 	if kind == "double" then
 		-- a second Gate inside the first
 		disc(0.3, nil, KIND_COLOR.double:Lerp(WHITE, 0.3), math.max(1, s / 28), 0, 4)

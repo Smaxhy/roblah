@@ -511,10 +511,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		sky.at = at
 		-- the viewport: a window onto the canvas, which is moved and scaled
-		local vp = make("Frame", { Name = "Sky", BackgroundColor3 = Color3.fromRGB(3, 6, 18), BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = Z + 3 }, parent)
+		local vp = make("Frame", { Name = "Sky", BackgroundColor3 = C.shade, BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = Z + 3 }, parent)
 		Kit.corner(vp, 8)
 		Kit.stroke(vp, C.stroke, 1, 0.2)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 120, 190)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 50, 90)) }) }, vp)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 120, 190)), ColorSequenceKeypoint.new(1, C.panelHi) }) }, vp)
 		local canvas = make("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromOffset(cw, chh), ZIndex = Z + 4 }, vp)
 		local scale = make("UIScale", { Scale = 1 }, canvas)
 		sky.vp, sky.canvas, sky.scale = vp, canvas, scale

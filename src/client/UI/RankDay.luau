@@ -115,7 +115,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 	-- the orb: cold glass, lit from its core outward
 	S.orb = new("Frame", {
 		Name = "Orb", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(orbPx, orbPx),
-		BackgroundColor3 = Color3.fromRGB(40, 43, 50), BorderSizePixel = 0, ZIndex = 62, Parent = S.root,
+		BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = 62, Parent = S.root,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		new("UIGradient", { Rotation = 120, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(110, 114, 124)) }),

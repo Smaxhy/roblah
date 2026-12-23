@@ -3584,11 +3584,11 @@ function HunterLive.start(opts: any?)
     end
     label(string.upper(res.city or "Seoul").."   /   N ↑",UDim2.fromOffset(0,2),UDim2.fromOffset(170,35)).Activated:Connect(function() target=nil frame:Destroy() end)
     label("Close  ×",UDim2.new(1,-88,0,2),UDim2.fromOffset(85,35)).Activated:Connect(function() frame:Destroy() end)
-    local plot=make("Frame",{Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-150,1,-54),BackgroundColor3=Color3.fromRGB(17,34,49),ClipsDescendants=true,ZIndex=81},frame)
+    local plot=make("Frame",{Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-150,1,-54),BackgroundColor3=C.panel,ClipsDescendants=true,ZIndex=81},frame)
     local size=10
     for i=1,7 do
         for _,horizontal in {false,true} do
-            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(36,59,80),ZIndex=81},plot)
+            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=C.panelHi,ZIndex=81},plot)
         end
     end
     for _,v in places do size=math.max(size,math.abs(v.X-here.X),math.abs(v.Z-here.Z)) end

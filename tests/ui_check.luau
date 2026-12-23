@@ -722,12 +722,19 @@ local function lookChecks(h)
 	local Kit = h.ui("Kit")
 	if HUNTER then
 		check(Theme.style == "hunter", "BitLeveling wears the Hunter style")
-		check(Theme.flags.glow and Theme.flags.darkCards, "glow strokes and dark system-window cards")
+		-- (docs/GUI.md: graphite, silver keylines, and one accent, your class's)
+		check(Theme.flags.graphite and Theme.flags.darkCards and not Theme.flags.glow, "graphite panels and dark cards, no glow")
+		local p = Theme.colors.panel
+		check(math.max(p.R, p.G, p.B) - math.min(p.R, p.G, p.B) < 0.04 and p.B < 0.2, "a panel is graphite, not navy")
+		local was = Theme.classId
+		Theme.setClass("mage")
+		check(Theme.colors.accent == Theme.classes.mage.color, "a Mage's interface wears the Mage's colour")
+		Theme.setClass(nil)
 		local a = Theme.colors.accent
-		check(a.B > a.R and a.B > 0.8, "the accent is mana blue")
+		check(math.max(a.R, a.G, a.B) - math.min(a.R, a.G, a.B) < 0.12 and a.G > 0.7, "with no class the accent is silver")
+		Theme.setClass(was)
 		check(Theme.rankColor("S") ~= Theme.rankColor("A") and Theme.rankColor("E") ~= Theme.rankColor("D"), "every rank has its own color")
-		-- (the owner's system window: sharp corners, and a primary button deep blue with a lit
-		-- edge; the older look had round cards and buttons filled with the accent)
+		-- (one family of corners, and the main button filled with the accent)
 		check(Theme.sizes.corner >= 2, "cards have a corner (sharp in the system-window look)")
 		local prim = Kit.styleOf("primary")
 		if Theme.flags.system then

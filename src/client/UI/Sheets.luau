@@ -227,7 +227,7 @@ Sheets.clear = clear
 -- A tappable row with a title, a description and a meta line.
 local function row(parent, order: number, opts)
 	local enabled = opts.enabled ~= false
-	local base = if opts.highlight then Color3.fromRGB(38, 36, 34) else Color3.fromRGB(27, 30, 37)
+	local base = if opts.highlight then Color3.fromRGB(38, 36, 34) else C.panel
 	local btn = new("TextButton", {
 		AutoButtonColor = false,
 		BackgroundColor3 = base,

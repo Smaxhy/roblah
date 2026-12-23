@@ -216,7 +216,7 @@ Rig.run(h, function()
 	local function dock(order: number): boolean
 		-- (what isn't on every walk is under the menu's MORE)
 		local b = h.find("Action_" .. tostring(order))
-		if b and not h.visible(b) then
+		if not b or not h.visible(b) then
 			h.press("DockMore")
 			h.wait(0.1)
 		end

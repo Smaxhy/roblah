@@ -2164,8 +2164,8 @@ function Hud:setLife(life)
 		-- a rank up while living your life (an awakening has a scene of its own)
 		local was = Hud.rankOf(previous)
 		if rank and was and was >= 1 and rank > was then
-			self:stage({
-				kind = "rank", kicker = "Rank up", title = string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"),
+			self:playMoment({
+				kind = "rank", hold = 5, kicker = "Rank up", title = string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"),
 				sub = Hud.RANK_LINES[rank], color = Theme.rankColor(rank), sound = "rankUp",
 				badge = function(px)
 					return HunterUi.rankBadge(rank, px)
@@ -2176,8 +2176,8 @@ function Hud:setLife(life)
 		local had = if was then Hud.classOf(previous) else nil
 		local def = class and Theme.classes[class]
 		if def and not had then
-			self:stage({
-				kind = "class", kicker = if was then "Your class" else "You awakened", title = def.name, sub = def.line .. " Leans on " .. def.stats .. ".",
+			self:playMoment({
+				kind = "class", hold = 6, kicker = if was then "Your class" else "You awakened", title = def.name, sub = def.line .. " Leans on " .. def.stats .. ".",
 				color = Theme.colors.accent, sound = "rankUp",
 				badge = function(px)
 					return HunterUi.classIcon(class, px, Theme.colors.accent)
@@ -2887,7 +2887,7 @@ Hud.RANK_LINES = {
 	"You lead. Others follow you in.", "One of a few hundred in the country.", "The whole country knows your name tonight.",
 }
 -- a big moment on the one stage (UI/Moments, through the app); where there is none, the banner
-function Hud:stage(o: any)
+function Hud:playMoment(o: any)
 	self.celebrated = self.celebrated or {}
 	table.insert(self.celebrated, o.title)
 	if self.ctx.moment then

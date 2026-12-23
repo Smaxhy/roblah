@@ -223,7 +223,7 @@ local function build(info, head)
 			Name = "FeedCard",
 			AutoButtonColor = false,
 			Text = "",
-			BackgroundColor3 = if Theme.flags.graphite then C.panelHi else Color3.fromRGB(30, 33, 40),
+			BackgroundColor3 = if Theme.flags.graphite then C.panelHi else C.panelHi,
 			-- (graphite: a line of your life, not a box; it lights when the pointer is on it)
 			BackgroundTransparency = if Theme.flags.graphite then 1 else 0,
 			BorderSizePixel = 0,

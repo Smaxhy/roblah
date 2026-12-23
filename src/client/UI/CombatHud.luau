@@ -462,6 +462,10 @@ function CombatHud:paintVitals()
 	-- (a Tanker's guard, up or not: an empty bar says it is down)
 	local tank = string.lower(tostring(self.s.identity.class or "")) == "tanker"
 	self.guard.track.Visible = tank
+	if self.wide and self.party then
+		-- (the party steps down under a Tanker's extra bar)
+		self.party.Position = UDim2.fromOffset(self.m, self.m + 116 + (if tank then 18 else 0))
+	end
 	if tank then
 		local left, total = tonumber(v.guardLeft) or 0, math.max(0.1, tonumber(v.guardTime) or 1)
 		if v.blocking == true then

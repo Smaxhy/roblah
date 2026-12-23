@@ -377,7 +377,7 @@ function FightView.open(ctx, layer: Instance, handlers: any, kind: string?)
 	self.keyFns = {}
 	local root = new("Frame", {
 		Name = "FightView",
-		BackgroundColor3 = Color3.fromRGB(6, 7, 14),
+		BackgroundColor3 = C.shade,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = Z,
@@ -387,8 +387,8 @@ function FightView.open(ctx, layer: Instance, handlers: any, kind: string?)
 	root:SetAttribute("Kind", self.kind)
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 12, 30)),
-		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(12, 12, 28)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 6, 14)),
+		ColorSequenceKeypoint.new(0.45, C.panelLo),
+		ColorSequenceKeypoint.new(1, C.shade),
 	}), Parent = root })
 	self.root = root
 	self.wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
@@ -454,10 +454,10 @@ function FightView:ensureArena(left, right, set: string, seed: any)
 	self.arena = arena
 	self.root.BackgroundTransparency = 1
 	self.figureBox.Visible = false
-	new("Frame", { Name = "ScrimTop", BackgroundColor3 = Color3.fromRGB(4, 4, 12), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.L.midTop + 40), ZIndex = Z, Parent = self.root }, {
+	new("Frame", { Name = "ScrimTop", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.L.midTop + 40), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
-	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = Color3.fromRGB(4, 5, 12), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.L.midBottom + 50), ZIndex = Z, Parent = self.root }, {
+	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.L.midBottom + 50), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.3), NumberSequenceKeypoint.new(1, 0.04) }) }),
 	})
 end
@@ -1367,7 +1367,7 @@ function FightView:openMoment(kind: string, where: string): Frame
 		self.incoming.Visible = false
 		self.logBox.Visible = false
 	else
-		f = new("Frame", { Name = kind, BackgroundColor3 = Color3.fromRGB(6, 7, 16), BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
+		f = new("Frame", { Name = kind, BackgroundColor3 = C.shade, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
 			Kit.corner(14),
 			Kit.stroke(C.crimsonHi, 1.5, 0.35),
 		})
@@ -1419,7 +1419,7 @@ function FightView:timing(bar: any, title: string, fn: (number) -> ())
 		new("TextLabel", { Name = "TimingTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 16), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "Tap when the marker is in the bright zone!", ZIndex = Zt, Parent = f })
 	end
 	local trackY = if wide then 38 else 56
-	local track = new("Frame", { Name = "TimingBar", BackgroundColor3 = Color3.fromRGB(14, 16, 30), BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY), Size = UDim2.new(1, -28, 0, 28), ZIndex = Zt, Parent = f }, {
+	local track = new("Frame", { Name = "TimingBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY), Size = UDim2.new(1, -28, 0, 28), ZIndex = Zt, Parent = f }, {
 		Kit.corner(8),
 		new("UIStroke", { Color = C.strokeHi, Thickness = 1.2, Transparency = 0.3 }),
 	})
