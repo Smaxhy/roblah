@@ -542,7 +542,7 @@ do
 			for i = 1, n do
 				table.insert(who, rows[TEAM[(i - 1) % #TEAM + 1]][rank].typical)
 			end
-			local w, t = many(who, rank, { open = { n = n, dmg = 1.5 } })
+			local w, t = many(who, rank, { open = { n = n, dmg = 1.5 * Scaling.OPEN.dmg } })
 			table.insert(row, string.format("%d: %.0f%% in %.1f min", n, w * 100, t / 60))
 			if n == 1 then
 				soloW = math.max(soloW, w)
@@ -555,7 +555,7 @@ do
 		end
 		table.insert(cells, Rig.LETTER[rank] .. "  " .. table.concat(row, "; "))
 		for _, class in Rig.CLASSES do
-			oneShot = math.max(oneShot, math.min(gates[rank].dmg * 1.3 * 1.5 * TUNE.ENRAGE.dmg * Scaling.BOSS.phases * 1.35 * rows[class][rank].typical.taken / rows[class][rank].typical.health, Scaling.oneBlow(rank)))
+			oneShot = math.max(oneShot, math.min(gates[rank].dmg * 1.3 * 1.5 * Scaling.OPEN.dmg * TUNE.ENRAGE.dmg * Scaling.BOSS.phases * 1.35 * rows[class][rank].typical.taken / rows[class][rank].typical.health, Scaling.oneBlow(rank)))
 		end
 	end
 	for _, l in cells do

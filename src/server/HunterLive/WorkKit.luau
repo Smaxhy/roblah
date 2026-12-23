@@ -416,6 +416,8 @@ function Kit.fit(L: any, m: any, o: any): any
 	end
 	set(n + extra())
 	m.open = open
+	m.def = table.clone(m.def)
+	m.def.dmg = (m.def.dmg or 0) * Scaling.OPEN.dmg
 	local before = m.guard
 	m.guard = function(mm: any, amount: number, crit: boolean?, life: any): (number, boolean?)
 		local now = os.clock()

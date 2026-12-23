@@ -299,8 +299,9 @@ Scaling.HEALER_BLOW = 1.08
 -- Health is a time: `few` seconds for five typical Hunters of its rank, `many` for ten or more, by
 -- who is really fighting it (server/HunterLive/WorkKit.fit counts again as they come and go). It is
 -- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
--- a typical Hunter puts into a boss a second over a whole fight, dodging and all.
-Scaling.OPEN = { rate = { 3.6, 3.6, 3.6, 3.6, 3.6, 3.6 }, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+-- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
+-- what its event gives it.
+Scaling.OPEN = { rate = { 2.3, 2.4, 3.4, 3.5, 4.6, 4.3 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
 function Scaling.openTime(n: number): number
 	local O = Scaling.OPEN
 	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)
