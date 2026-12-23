@@ -441,6 +441,24 @@ do
 			end
 		end
 	end
+	-- a bow: hanging, its arrow lies along it; held upright, the arrow is on the string, ahead
+	local r3 = R6Rig.build({}, { name = "K", weapon = { base = "redline_bow", stars = 1 } })
+	local shaft = r3:FindFirstChild("WeaponPivotArrow")
+	local aj = shaft and shaft:FindFirstChildOfClass("Motor6D")
+	local lying, nocked = 1, 0
+	if aj then
+		local function ahead()
+			for t = 1, 20 do
+				WeaponIdle.step(aj, t / 30)
+			end
+			local bow = aj.Part0.CFrame * aj.C0
+			return (bow * aj.C1:Inverse()).LookVector:Dot(bow.LookVector)
+		end
+		lying = ahead()
+		aj.Part0.CFrame = aj.C0:Inverse() -- (the bow upright)
+		nocked = ahead()
+	end
+	check(aj ~= nil and lying < 0.3 and nocked > 0.99, string.format("a bow's arrow lies along it at rest (%.2f) and is on the string when it's raised (%.2f)", lying, nocked))
 	check(lj ~= nil and worst > 0.94, string.format("a lantern hangs straight down however the arm is held (%.2f)", worst))
 end
 if fails > 0 then

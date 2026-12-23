@@ -807,7 +807,7 @@ been dragged into the place. What changed (each with a line in the Studio health
 - **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
-- **Weapon models**: every one of the 425 weapons is its own Blender model, packed in the place
+- **Weapon models**: every one of the 431 weapons is its own Blender model, packed in the place
   (`Hunter/WeaponPack`, 3.2 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
   named by the weapon's id: `tools/blender/wk_each_s.py` (then `_a _b _c _d _e`, a file a grade);
   `weapons_kit.py` has the twelve Raid Kit arms. `wk_each.py` says how they're written (outlines, blades,
@@ -826,7 +826,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   (`wk_marks.py`) puts a mark that is off the model back on it; `tests/weapon_points_check` measures every
   one against the meshes. What floats is on a Motor6D
   "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
-  lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check` (every
+  lies along the bow (`ArrowFloat`, attribute Rest); `WeaponIdle` nocks it when the bow is held upright. `tests/weapon_kit_check` (every
   weapon has its own design, no two share an outline), `tests/weapon_grip_check -- all` (every weapon in
   every blow of its chain, and put away).
 - **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,

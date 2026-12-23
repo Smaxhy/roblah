@@ -1697,3 +1697,141 @@ def _(d):  # a loop of small stars, the biggest hanging lowest, a comet for its 
         d.add("cloth", tube([(0, 2.02, z * 0.5), (0, 2.1 + L * 0.4, z * 1.6), (0, 2.02 + L, z)], [0.02, 0.03, 0.004], 4), pivot=p)
     d.point("Core", (0, 1.82, 0))
     points(d, 0.4, 2.2)
+
+
+# ── the island arcs' prizes ───────────────────────────────────────────────────
+@w("queens_lattice_bow", "longbow")
+def _(d):  # honeycomb limbs of green hive glass, a few cells still full; her jaws over the grip
+    H, zs = 2.6, 0.62
+    P = C((0.24, 0.0), (0.8, -0.2), (1.5, -0.1), (2.15, 0.24), (H, zs), n=2)
+    LIMB(d, P, [0.14, 0.11, 0.1, 0.08, 0.05], 0.1, g="trim")
+    ys, zs_ = [a for a, b in P], [b for a, b in P]
+    on = lambda y: float(np.interp(y, ys, zs_))
+    r = 0.172
+    cells = [(0.62 + 0.29 * i, on(0.62 + 0.29 * i) - 0.17) for i in range(6)] + [(0.765 + 0.29 * i, on(0.765 + 0.29 * i) - 0.42) for i in range(4)] + [(0.91 + 0.29 * i, on(0.91 + 0.29 * i) - 0.67) for i in range(2)]
+    for i, (y, z) in enumerate(cells):  # (cells wall to wall, the limb through their tops)
+        BOTH(d, "blade", plate(NG(6, r, y, z, 30), 0.016, 0.045, 0.024, [NG(6, r * 0.7, y, z, 30)]), wear=False)
+        if i in (1, 4, 7, 10):
+            BOTH(d, "glow", plate(NG(6, r * 0.72, y, z, 30), 0.03, 0.026, 0.01))
+    BOTH(d, "grip", FP(ST([(0.2, 0.02), (0.34, -0.26), (0.22, -0.56), (0.05, -0.62)], [0.1, 0.1, 0.06, 0.0]), 0.09, 0.03, 0.04))
+    BOTH(d, "trim", FP([(H - 0.16, zs - 0.2), (H + 0.02, zs - 0.06), (H + 0.22, zs - 0.18), (H + 0.1, zs + 0.06), (H - 0.06, zs + 0.06)], 0.05, 0.02, 0.02))
+    for s in (1, -1):
+        d.add("glow", stone(0.3 * s, -0.1, 0.09, 0.05, 0.1, 0.035))
+    BOW(d, H, zs, L=2.1)
+
+
+@w("glasswing_lancets", "daggers")
+def _(d):  # a wasp's wing for a blade: panes of glass between dark veins, a sting past its end
+    HI(d, 0.46, 0.078, pom=False)
+    LA(d, "trim", [(-0.44, 0.09), (-0.52, 0.13), (-0.62, 0.12), (-0.72, 0.09), (-0.94, 0.004)], 8)
+    for y in (-0.55, -0.68):
+        LA(d, "dark", [(y - 0.03, 0.118), (y, 0.135), (y + 0.03, 0.118)], 8)
+    LA(d, "trim", [(0.44, 0.09), (0.52, 0.17), (0.64, 0.17), (0.72, 0.08)], 8)
+    # (the wing: a leading vein nearly straight, the trailing edge bellied and notched)
+    o = [(0.62, 0.1), (0.7, -0.1), (1.05, -0.34), (1.42, -0.44), (1.66, -0.4), (1.72, -0.3), (2.0, -0.28), (2.24, -0.12), (2.42, 0.1), (1.9, 0.17), (1.2, 0.15)]
+    BL(d, o, 0.032, 0.05)
+    for ln in ([(0.7, 0.05), (1.3, 0.1), (2.4, 0.09)], [(0.75, 0.02), (1.2, -0.12), (1.64, -0.36)], [(1.0, 0.07), (1.5, -0.04), (2.18, -0.12)], [(1.12, -0.09), (1.22, -0.36)], [(1.42, -0.02), (1.5, -0.24)], [(1.72, 0.1), (1.86, -0.08), (1.76, -0.28)]):
+        LN(d, ln, x=0.03, w=0.035, g="dark", lift=0.014)
+    for y, z in ((1.02, -0.18), (1.36, -0.3), (1.62, -0.16)):
+        GM(d, y, z, 0.045, 0.03, 1.5, set_=False)
+    SP(d, "trim", [(2.3, 0.09), (2.5, 0.12), (2.78, 0.05)], 0.07, 0.07)
+    for s in (1, -1):  # (two feelers for a guard)
+        SP(d, "trim", [(0.56, 0.12 * s), (0.74, 0.34 * s), (1.0, 0.46 * s), (1.16, 0.4 * s)][: 4 if s > 0 else 3], 0.05, 0.05)
+    points(d, 0.8, 2.74, -0.2, 0.05)
+
+
+@w("last_ferry_bell", "bell")
+def _(d):  # a pier's bell in its iron bracket, rope round its crown, a small anchor for a clapper
+    p = FL(d, "Lamp", (0, 0.42, 0), sway=(11, 0, 6), period=2.8, level=(0, 1, 0))
+    d.add("grip", grip(0.62, 0.085, 4, 8))
+    LA(d, "cap", [(0.26, 0.1), (0.34, 0.17), (0.42, 0.08)], 8)
+    # the bracket: two arms down past the bell's shoulders, their feet turned out
+    for s in (1, -1):
+        PL(d, "wood", [(y, z * s) for y, z in ST([(0.4, 0.0), (0.44, 0.4), (0.62, 0.64), (1.05, 0.68), (1.22, 0.86)], [0.07, 0.08, 0.075, 0.065, 0.02])][::s], 0.02, 0.07, 0.04)
+        GM(d, 0.62, 0.62 * s, 0.07, 0.06, 1.0)
+    y = 0.58
+    LA(d, "blade", [(y - 0.06, 0.12), (y + 0.04, 0.3), (y + 0.16, 0.36), (y + 0.55, 0.39), (y + 0.74, 0.5), (y + 0.82, 0.56), (y + 0.9, 0.55), (y + 0.9, 0.46)], 14, pivot=p)
+    d.add("trim", hoop(0.385, 0.07, 0.035, 16).move(y=y + 0.24) + hoop(0.52, 0.06, 0.035, 16).move(y=y + 0.76), pivot=p)
+    for k in range(3):  # (the rope, three turns)
+        d.add("grip", hoop(0.17 + 0.055 * k, 0.055, 0.05, 12).move(y=y - 0.05 + 0.055 * k), pivot=p)
+    for s in (1, -1):  # (a wave, cut round it)
+        d.add("glow", tube([((0.4 + 0.012 * (i % 2)) * math.cos(math.radians(a)) * s, y + 0.44 + (0.05 if i % 2 else -0.03), 0.41 * math.sin(math.radians(a))) for i, a in enumerate(range(-75, 76, 25))], 0.02, 4), pivot=p)
+    # the anchor
+    d.add("glow", ico(0.13, 1).move(y=y + 0.84), pivot=p)
+    d.add("trim", lathe([(y + 0.8, 0.03), (y + 1.36, 0.035), (y + 1.42, 0.06), (y + 1.52, 0.004)], 6), pivot=p)
+    d.add("trim", box(0.05, 0.05, 0.36, 0.015).move(y=y + 1.0), pivot=p)
+    for s in (1, -1):
+        d.add("trim", horn([(0, y + 1.42, 0.0), (0, y + 1.38, 0.18 * s), (0, y + 1.22, 0.32 * s), (0, y + 1.1, 0.33 * s)], [0.07, 0.07, 0.09, 0.004], [0.06, 0.05, 0.04, 0.004]), pivot=p)
+    d.point("Core", (0, y + 0.84, 0))
+    points(d, 0.7, y + 1.5)
+
+
+@w("cinder_drake_fang", "greatsword")
+def _(d):  # a whole tooth, its three roots gripped in a jaw of dark iron, the mountain's heat in them
+    put_grip(d, 5, -0.98, 0.62, 0.1)
+    LA(d, "cap", [(-1.3, 0.004), (-1.16, 0.13), (-1.02, 0.14), (-0.94, 0.09)], 6)
+    o = [(0.98, -0.5), (1.5, -0.62), (2.2, -0.6), (3.0, -0.4), (3.8, 0.02), (4.62, 0.72), (3.9, 0.44), (3.2, 0.26), (2.5, 0.2), (1.8, 0.24), (1.0, 0.38)]
+    RB(d, o, [(1.05, -0.05, 0.16), (1.9, -0.18, 0.17), (2.8, -0.1, 0.13), (3.6, 0.14, 0.08), (4.3, 0.52, 0.03)], rim=0.012)
+    for i in range(6):  # (its inner edge, saw-toothed)
+        y = 1.55 + 0.36 * i
+        z = float(np.interp(y, [1.5, 2.2, 3.0, 3.8], [-0.61, -0.6, -0.4, 0.02]))
+        SP(d, "blade", [(y - 0.12, z + 0.2), (y + 0.0, z + 0.0), (y + 0.2, z - 0.15)], 0.26, 0.09, wear=False)
+    for z, k in ((-0.38, 1), (-0.04, 1.25), (0.28, 0.9)):  # (the roots)
+        d.add("blade", horn([(0, 1.12, z), (0, 0.86, z * 0.95), (0, 0.72 - 0.06 * k, z * 0.8)], [0.24, 0.18, 0.1], [0.24, 0.2, 0.1]))
+        d.add("glow", tube([(0.105, 0.86, z * 0.95), (0.15, 1.15, z * 0.9), (0.14, 1.5 + 0.3 * k, z * 0.8 - 0.06), (0.08, 1.9 + 0.35 * k, z * 0.7 - 0.08)], [0.03, 0.034, 0.024, 0.006], 4))
+        d.add("glow", tube([(-0.105, 0.86, z * 0.95), (-0.15, 1.15, z * 0.9), (-0.14, 1.5 + 0.3 * k, z * 0.8 - 0.06), (-0.08, 1.9 + 0.35 * k, z * 0.7 - 0.08)], [0.03, 0.034, 0.024, 0.006], 4))
+    PL(d, "dark", [(0.56, -0.2), (0.62, -0.5), (0.86, -0.72), (1.24, -0.76), (1.02, -0.58), (0.86, -0.34), (0.8, 0.0), (0.86, 0.3), (1.02, 0.5), (1.24, 0.62), (0.84, 0.6), (0.62, 0.42), (0.56, 0.18)], 0.03, 0.19, 0.12, wear={"to": "trim", "w": 0.016})
+    GM(d, 0.68, 0, 0.18, 0.1, 1.2)
+    d.point("OffGrip", (0, -0.62, 0))
+    points(d, 1.5, 4.6, -0.6, 0.7)
+
+
+@w("grandfathers_hand", "hammer")
+def _(d):  # five columns of black basalt bound together like fingers, warm in the joints, on a pine haft
+    d.col("pine", (142, 98, 60))
+    d.add("pine", horn([(0, -1.15, 0.03), (0, -0.4, 0.0), (0, 0.5, 0.03), (0, 1.3, -0.02), (0, 2.1, 0.0)], [0.2, 0.19, 0.18, 0.19, 0.2], [0.2, 0.19, 0.18, 0.19, 0.2]))
+    for y, z in ((0.86, 0.12), (1.22, -0.12)):
+        SP(d, "pine", [(y, z * 0.5), (y + 0.1, z * 1.6), (y + 0.12, z * 2.1)], 0.07, 0.07)
+    d.add("grip", grip(0.9, 0.115, 6, 8).move(y=-0.35))
+    LA(d, "cap", [(-1.28, 0.1), (-1.22, 0.15), (-1.08, 0.15), (-1.04, 0.1)], 6)
+    d.point("OffGrip", (0, -0.6, 0))
+    y = 1.86
+    hexes = [(0.0, 0.0, -1.0, 0.62), (0.0, 0.4, -0.82, 0.5), (0.0, -0.4, -0.88, 0.44), (0.35, 0.2, -0.7, 0.4), (-0.35, 0.2, -0.76, 0.36), (0.35, -0.2, -0.62, 0.56), (-0.35, -0.2, -0.68, 0.3)]
+    rng = random.Random(4)
+    for x, dy, z0, z1 in hexes:
+        tl = rng.uniform(-0.05, 0.05)
+        g = lathe([(z0, 0.15), (z0 + 0.05, 0.21), (z1 - 0.05 + tl, 0.21), (z1 + tl, 0.14)], 6)
+        g.v = [[p[0], p[2], p[1]] for p in g.v]
+        g.f = [list(q)[::-1] for q in g.f]
+        d.add("blade", g.move(x, y + dy, 0), wear=wearing(5))
+    d.add("glow", box(0.5, 0.62, 0.86, 0.05).move(y=y, z=-0.08))
+    for z in (-0.36, 0.16):
+        for a, b in (((0.0, 0.66), (0.52, 0.36)), ((0.52, 0.36), (0.52, -0.36)), ((0.52, -0.36), (0.0, -0.66))):
+            for s in (1, -1):
+                d.add("trim", tube([(a[0] * s, y + a[1], z), (b[0] * s, y + b[1], z)], 0.05, 5))
+    d.point("StrikeFace", (0, y, -1.0)).point("HammerCore", (0, y, 0))
+    points(d, y - 0.4, y + 0.4, -0.88, -0.82)
+
+
+@w("crater_heart_orb", "orb")
+def _(d):  # a burning stone in the mouth of a small black mountain, the snow drawn back in a ring
+    p = FL(d, "Core", (0, 0.22, 0), spin=(0, 14, 0), bob=0.05, period=4.5)
+    rng = random.Random(8)
+    h = ico(0.32, 1)
+    h.v = [[q[0] * (1 + 0.16 * (q[1] > 0)), q[1] * 1.12 - 0.1 * abs(q[0]) , q[2]] for q in h.v]
+    d.add("glow", h.paint(lambda c, n, t: rng.choice([(1, 0.78, 0.42), (1, 0.55, 0.3), (1, 0.42, 0.2)])).move(y=0.22), pivot=p)
+    # the mountain: ragged at its mouth, ridged down its sides
+    N = 14
+    d.col("rock", (62, 58, 66))
+    rim = [0.12 * rng.uniform(-1, 1.2) for _ in range(N)]
+    ring = lambda y, r, k=0.0, j=0.0: [[(r + j * (i % 2)) * math.cos(2 * math.pi * i / N), y + k * rim[i], (r + j * (i % 2)) * math.sin(2 * math.pi * i / N)] for i in range(N)]
+    d.add("rock", loft([ring(-0.62, 0.7, 0, 0.1), ring(-0.5, 0.66, 0, 0.09), ring(-0.2, 0.48, 0.3, 0.05), ring(0.06, 0.4, 1.4, 0.02), ring(0.02, 0.33, 1.0, 0.0), ring(-0.3, 0.16, 0, 0.0)]))
+    for a in range(20, 380, 72):
+        q = math.radians(a)
+        d.add("glow", tube([((0.36 + 0.02) * math.cos(q), 0.04, 0.38 * math.sin(q)), (0.5 * math.cos(q + 0.1), -0.16, 0.5 * math.sin(q + 0.1)), (0.6 * math.cos(q - 0.08), -0.34, 0.6 * math.sin(q - 0.08)), (0.74 * math.cos(q + 0.06), -0.54, 0.74 * math.sin(q + 0.06))], [0.02, 0.034, 0.03, 0.01], 4))
+    LA(d, "cap", [(-0.98, 0.004), (-0.82, 0.16), (-0.7, 0.42), (-0.6, 0.66)], 7)
+    r = FL(d, "RingPivot", (0, -0.12, 0), spin=(0, -10, 0), period=6)
+    for i in range(9):
+        a = i / 9 * 360
+        d.add("trim", ico(0.07 + 0.03 * (i % 3), 0).move(0.98, -0.12 + 0.05 * (i % 2), 0).rot("y", a), pivot=r)
+    points(d, -0.5, 0.6)

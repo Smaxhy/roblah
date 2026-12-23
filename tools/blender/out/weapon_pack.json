@@ -489,6 +489,36 @@
 "parts": 5,
 "boxes": 8
 },
+"queens_lattice_bow": {
+"tris": 3652,
+"parts": 9,
+"boxes": 14
+},
+"glasswing_lancets": {
+"tris": 1324,
+"parts": 7,
+"boxes": 14
+},
+"last_ferry_bell": {
+"tris": 2404,
+"parts": 9,
+"boxes": 14
+},
+"cinder_drake_fang": {
+"tris": 1608,
+"parts": 7,
+"boxes": 14
+},
+"grandfathers_hand": {
+"tris": 1956,
+"parts": 7,
+"boxes": 14
+},
+"crater_heart_orb": {
+"tris": 672,
+"parts": 5,
+"boxes": 6
+},
 "golem_heart_blade": {
 "tris": 1508,
 "parts": 6,
