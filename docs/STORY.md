@@ -84,6 +84,11 @@ event hooks to them. Every other life hears two lines of news about it. No card 
   all has not come up yet in these lives.
 - Two lives of the same kind share 37% of their cards on average, 68% at worst.
 
+**Stats, jobs and builds.** Every scene has at least two answers anyone can give, and many have one more that asks for
+something: a stat (set at about the top quarter of lives at that age; trained points count for half), a job, or one of the
+eighteen named builds (`requires = { build = { "breaker", ... } }`). A quick build can reach both fires in *Two Phones*;
+a leader's build readies the whole street before the long night.
+
 ## Adding to it
 
 - A city scene: one `card(...)` in `Events/Life_City.luau`, and its id in `CITY` in `LifeStory.luau`. Give it a way

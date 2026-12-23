@@ -86,6 +86,35 @@ do
 		end
 	end
 	check(#deadly == 0, "nothing that can take a life comes to a child", table.concat(deadly, " "))
+	-- STATS, JOBS AND BUILDS open ways of their own (Hunter/Attributes.BUILDS, Conditions.build)
+	local Attributes = Loader.require(ctx.root.Hunter.Attributes)
+	local opens, jobs, statWays = {}, 0, 0
+	for _, e in own do
+		local free = 0
+		for _, c in e.choices do
+			local q = c.requires
+			if q == nil then
+				free += 1
+			else
+				for _, b in (if type(q.build) == "table" then q.build else {}) do
+					opens[b] = true
+				end
+				jobs += if q.career then 1 else 0
+				statWays += if q.min and q.min.money == nil then 1 else 0
+			end
+		end
+		if free < 2 then
+			table.insert(bad, e.id .. ": fewer than two answers anyone can give")
+		end
+	end
+	local shut, unknown = {}, table.clone(opens)
+	for _, b in Attributes.BUILDS do
+		unknown[b.id] = nil
+		if not opens[b.id] then
+			table.insert(shut, b.id)
+		end
+	end
+	check(#shut == 0 and next(unknown) == nil, string.format("every named build has a way of its own somewhere (%d builds); %d ways need a stat, %d a job", #Attributes.BUILDS, statWays, jobs), table.concat(shut, " ") .. " / " .. tostring((next(unknown))))
 	check(ownCount >= 90, string.format("%d cards of the life's own story", ownCount))
 	check(#bad == 0, "every one reads well and leads somewhere", table.concat(bad, "; "))
 end
@@ -194,6 +223,26 @@ do
 	check(#order == 0, "the chapters come in order, one at a time", order[1])
 	check(#stuck == 0, "no goal stays up for more than six years", table.concat(stuck, "; "))
 	check(gateGoals / goals <= 0.1, string.format("goals that ask for a Gate: %d of %d years (at most one in ten)", gateGoals, goals))
+end
+
+-- (a build's way opens with the build, and only with it)
+do
+	local life = sim:newLife({ seed = 4242, birthEra = "under" })
+	life.queue, life.pending, life.age = {}, "lc_q_piano", 30
+	local function open(): boolean
+		for _, c in sim:view(life).pending.choices do
+			if c.label == "Carry it down yourself" then
+				return c.enabled == true
+			end
+		end
+		return false
+	end
+	life.buildOn = nil
+	local without = open()
+	life.buildOn = "fareye"
+	local wrong = open()
+	life.buildOn = "breaker"
+	check(not without and not wrong and open(), "a build's own way through a scene opens with that build, and only with it")
 end
 
 -- ── 3. payoffs ──
