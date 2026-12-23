@@ -65,6 +65,20 @@ end
 
 -- a small colored tag: "+2 STR", "WON", "-10 Ahn"
 function Feed.chip(text: string, color: Color3, order: number?): TextLabel
+	if Theme.flags.graphite then
+		-- (what changed reads as words in their colour, not as a row of little boxes)
+		return new("TextLabel", {
+			Name = "Chip",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(0, 0, 0, 18),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = text,
+			FontFace = F.displayMed,
+			TextSize = 13,
+			TextColor3 = color,
+			LayoutOrder = order or 0,
+		}, { Kit.padding(0, 4, 0, 0) })
+	end
 	return new("TextLabel", {
 		Name = "Chip",
 		BackgroundColor3 = color,
@@ -135,7 +149,7 @@ local function buildYear(info, head)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = outer,
-	}, { Kit.padding(10, 2, 4, 2), Kit.list(4) })
+	}, { Kit.padding(if Theme.flags.graphite then 18 else 10, 2, 4, 2), Kit.list(4) })
 	local headRow = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = body })
 	local age = new("TextLabel", {
 		Name = "Title",
@@ -145,14 +159,15 @@ local function buildYear(info, head)
 		Text = string.upper(Format.escape(head.title or "")),
 		FontFace = F.display,
 		TextSize = 22,
-		TextColor3 = C.accentHi,
+		TextColor3 = if Theme.flags.graphite then C.text else C.accentHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = headRow,
 	})
 	-- the rule runs from the age to the year
 	new("Frame", {
 		Name = "Rule",
-		BackgroundColor3 = C.accent,
+		BackgroundColor3 = if Theme.flags.graphite then C.strokeHi else C.accent,
+		BackgroundTransparency = if Theme.flags.graphite then 0.6 else 0,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 84, 0.5, 1),
@@ -162,14 +177,16 @@ local function buildYear(info, head)
 	-- (v0.12) a year with a mood wears it: its colour on the age and the rule, its name beneath
 	if head.mood then
 		local mc = if head.mood.color then Theme.rgb(head.mood.color) else C.accentHi
-		age.TextColor3 = mc:Lerp(Color3.new(1, 1, 1), 0.15)
+		if not Theme.flags.graphite then
+			age.TextColor3 = mc:Lerp(Color3.new(1, 1, 1), 0.15)
+		end
 		local rule = headRow:FindFirstChild("Rule")
-		if rule and rule:IsA("Frame") then
+		if rule and rule:IsA("Frame") and not Theme.flags.graphite then
 			rule.BackgroundColor3 = mc
 		end
 		Kit.text({
 			Name = "Mood",
-			Text = Format.color(string.upper(Format.escape(head.mood.name or "")), mc) .. (if head.mood.text and head.mood.text ~= "" and not Theme.isHunter() then " " .. Format.color(Format.escape(head.mood.text), C.sub) else ""),
+			Text = Format.color(string.upper(Format.escape(head.mood.name or "")), if Theme.flags.graphite then C.sub else mc) .. (if head.mood.text and head.mood.text ~= "" and not Theme.isHunter() then " " .. Format.color(Format.escape(head.mood.text), C.sub) else ""),
 			FontFace = F.displayMed,
 			TextSize = 12,
 			LayoutOrder = 2,
@@ -206,15 +223,17 @@ local function build(info, head)
 			Name = "FeedCard",
 			AutoButtonColor = false,
 			Text = "",
-			BackgroundColor3 = Color3.fromRGB(30, 33, 40),
+			BackgroundColor3 = if Theme.flags.graphite then C.panelHi else Color3.fromRGB(30, 33, 40),
+			-- (graphite: a line of your life, not a box; it lights when the pointer is on it)
+			BackgroundTransparency = if Theme.flags.graphite then 1 else 0,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			ClipsDescendants = true,
-		}, { Kit.corner(5), Kit.depth(nil :: any, true) })
+		}, { Kit.corner(if Theme.flags.graphite then 8 else 5), Kit.depth(nil :: any, true) })
 		outer:SetAttribute("Thread", t.kind)
 		-- the thread's color down the left edge
-		new("Frame", { Name = "Edge", BackgroundColor3 = t.color, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Parent = outer })
+		new("Frame", { Name = "Edge", Visible = not Theme.flags.graphite, BackgroundColor3 = t.color, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Parent = outer })
 		body = new("Frame", {
 			Name = "Body",
 			BackgroundTransparency = 1,
@@ -224,21 +243,40 @@ local function build(info, head)
 			Parent = outer,
 		}, { Kit.padding(8, 10, 9, 9), Kit.list(5) })
 
+		if Theme.flags.graphite then
+			-- (one left edge for the words: the icon hangs outside it)
+			local pad = body:FindFirstChildOfClass("UIPadding")
+			if pad then
+				pad.PaddingLeft = UDim.new(0, 24)
+				pad.PaddingTop = UDim.new(0, 6)
+				pad.PaddingBottom = UDim.new(0, 6)
+			end
+			local gap = body:FindFirstChildOfClass("UIListLayout")
+			if gap then
+				gap.Padding = UDim.new(0, 2)
+			end
+		end
 		local headRow = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), AutomaticSize = if hunter then Enum.AutomaticSize.Y else nil, LayoutOrder = 1, Parent = body })
 		local hasChoice = head.choice ~= nil and head.choice ~= ""
 		-- the thread's mark on a tile of its color
 		local tile = new("Frame", {
 			Name = "Mark",
 			BackgroundColor3 = t.color,
-			BackgroundTransparency = 0.82,
+			BackgroundTransparency = if Theme.flags.graphite then 1 else 0.82,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(24, 24),
 			Parent = headRow,
-		}, { Kit.corner(5), Kit.stroke(t.color, 1, 0.55) })
-		local icon = Emblem.make(t.emblem, 15)
+		}, if Theme.flags.graphite then nil else { Kit.corner(5), Kit.stroke(t.color, 1, 0.55) })
+		local icon = Emblem.make(t.emblem, if Theme.flags.graphite then 18 else 15)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = tile
+		if Theme.flags.graphite then
+			-- (a dot on the year's line: grey for an ordinary thing, red for a danger, the accent for
+			-- your own story)
+			icon.Visible = false
+			new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 20, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = if head.hazard or t.kind == "danger" then C.crimson elseif t.kind == "story" then C.accent else C.stroke, BorderSizePixel = 0, Parent = tile }, { Kit.round() })
+		end
 		Tip.attach(tile, t.label, nil)
 		local title = new("TextLabel", {
 			Name = "Title",
@@ -255,8 +293,10 @@ local function build(info, head)
 		})
 		if hunter then
 			-- (the whole title, on as many lines as it takes; what you picked is under it, on a tap)
-			title.Position = UDim2.fromOffset(32, 3)
-			title.Size = UDim2.new(1, -32, 0, 0)
+			local hang = Theme.flags.graphite
+			tile.Position = UDim2.fromOffset(if hang then -32 else 0, 0)
+			title.Position = UDim2.fromOffset(if hang then 0 else 32, 3)
+			title.Size = UDim2.new(1, if hang then 0 else -32, 0, 0)
 			title.AutomaticSize = Enum.AutomaticSize.Y
 			title.TextWrapped = true
 			title.TextTruncate = Enum.TextTruncate.None
@@ -268,10 +308,10 @@ local function build(info, head)
 				local picked = new("TextLabel", {
 					Name = "Picked",
 					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 16),
+					Size = UDim2.new(1, 0, 0, 18),
 					Text = "You chose: " .. Format.escape(head.choice),
 					FontFace = F.ui,
-					TextSize = 12,
+					TextSize = if Theme.flags.graphite then 13 else 12,
 					TextColor3 = C.sub,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd,
@@ -331,7 +371,7 @@ local function build(info, head)
 		Visible = false,
 		LayoutOrder = if hunter then 4 else 3,
 		Parent = body,
-	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, if Theme.flags.graphite then 6 else 4), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder }) })
 
 	local self = setmetatable({
 		frame = outer,
@@ -357,10 +397,16 @@ local function build(info, head)
 		local base = outer.BackgroundColor3
 		Motion.attach(outer, { hover = 1.006, press = 0.985 })
 		outer.MouseEnter:Connect(function()
-			outer.BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.05)
+			outer.BackgroundColor3 = if Theme.flags.graphite then base else base:Lerp(Color3.new(1, 1, 1), 0.05)
+			if Theme.flags.graphite then
+				outer.BackgroundTransparency = 0.4
+			end
 		end)
 		outer.MouseLeave:Connect(function()
 			outer.BackgroundColor3 = base
+			if Theme.flags.graphite then
+				outer.BackgroundTransparency = 1
+			end
 		end)
 	end
 	return self

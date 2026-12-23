@@ -992,13 +992,13 @@ function Journal.attach(o: any)
 		return hud.yearStrip.AbsoluteSize.X >= 560
 	end
 	local function paint()
-		local text = if ready > 0 then string.format('JOURNAL <font color="#FFCE6E">%d</font>', ready) else "JOURNAL"
+		local text = if ready > 0 then "JOURNAL  " .. Kit.count(ready) else "JOURNAL"
 		local wide = roomy()
 		pill.Text = text
 		pill.Visible = shown and wide
 		if quick then
 			-- (on a phone: the book icon and the count)
-			quick.Text = if not quickSmall then text elseif ready > 0 then string.format('<font color="#FFCE6E">%d</font>', ready) else ""
+			quick.Text = if not quickSmall then text elseif ready > 0 then Kit.count(ready) else ""
 			quick.Visible = shown and not wide
 		end
 	end
@@ -1024,25 +1024,9 @@ function Journal.attach(o: any)
 			local w = (bar.Parent :: any).AbsoluteSize.X
 			small = w > 1 and w < 700
 		end)
-		local b = new("TextButton", {
-			Name = "QuickJournal",
-			AutoButtonColor = true,
-			BackgroundColor3 = Color3.fromRGB(14, 12, 16),
-			BackgroundTransparency = 0.1,
-			BorderSizePixel = 0,
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Text = "JOURNAL",
-			RichText = true,
-			FontFace = F.display,
-			TextSize = 14,
-			TextColor3 = INK,
-			LayoutOrder = -1,
-			Visible = false,
-			Parent = bar,
-		}, { Kit.corner(17), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		local b = Kit.topPill({ name = "QuickJournal", text = "JOURNAL", order = -1, visible = false, parent = bar })
 		if small then
-			Emblem.iconPill(b, "tab.story", INK)
+			Emblem.iconPill(b, "tab.story")
 			Tip.attach(b, "Journal")
 		end
 		quickSmall = small

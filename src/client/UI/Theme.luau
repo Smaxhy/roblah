@@ -90,6 +90,10 @@ Theme.sizes = {
 --   xl 24  between big blocks
 --   xxl 32 around a lone message
 Theme.space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32 }
+-- TYPE SIZES (docs/GUI.md): a hero line, a window's title, a card's title, a sentence, a caption
+Theme.type = { hero = 34, title = 22, head = 17, body = 14, small = 12, key = 11 }
+-- HOW LONG THINGS TAKE, in seconds: a press, a hover, a panel opening and closing, a bar moving
+Theme.motion = { tap = 0.08, quick = 0.14, panel = 0.18, close = 0.12, bar = 0.35, moment = 1.4 }
 -- the height of every button in a row (a row's buttons are always the same height)
 Theme.buttonH = { small = 36, normal = 44, big = 56, year = 72 }
 
@@ -118,15 +122,15 @@ Theme.colors.onAccent = Theme.colors.ink
 -- A style is a palette, a type family, corner radii and a few switches the screens read
 -- (Theme.style is its name; nil is the kit's own look, "the file"). It is applied before
 -- spec.theme's own colors, so a game can take a style and still change a color or two.
---   hunter   BitLeveling: deep navy panels lit from above, mana-blue glow strokes, bold Gotham
---            display type, rounded cards, Hunter rank colors (E grey, D green, C blue, B violet,
---            A orange, S red with gold), and dark "system window" cards instead of paper.
+--   hunter   BitLeveling (docs/GUI.md): graphite panels, thin silver keylines, one accent (your
+--            class's), Hunter rank colors on rank badges, dark event cards.
 Theme.style = nil :: string?
 -- switches a style sets (screens read these rather than the style's name where they can)
 --   glow       panels and cards carry a soft accent stroke, brackets become corner ticks
 --   darkCards  event cards and the death record are dark panels, not paper
 --   sansProse  prose is set in the UI sans, not the serif
-Theme.flags = { glow = false, darkCards = false, sansProse = false, system = false }
+--   graphite   the Hunter look: keylined graphite panels, no brackets, solid accent buttons
+Theme.flags = { glow = false, darkCards = false, sansProse = false, system = false, graphite = false }
 -- the kit's own words for its metaphors; a style can say them its own way (Theme.word)
 Theme.words = {}
 function Theme.word(key: string, fallback: string): string
@@ -167,71 +171,115 @@ end
 
 -- Hunter classes (canon's six): a color and a short line each, for badges and cards
 Theme.classes = {
-	fighter = { name = "Fighter", color = Color3.fromRGB(232, 142, 70), line = "The front line: cleaves, charges, slams.", stats = "Strength, Vitality" },
+	fighter = { name = "Fighter", color = Color3.fromRGB(240, 142, 76), line = "The front line: cleaves, charges, slams.", stats = "Strength, Vitality" },
 	mage = { name = "Mage", color = Color3.fromRGB(120, 170, 255), line = "Mana shaped into magic, from across the street.", stats = "Intelligence, Mana" },
-	assassin = { name = "Assassin", color = Color3.fromRGB(170, 90, 220), line = "Speed, venom, one perfect cut.", stats = "Agility, Luck" },
-	tanker = { name = "Tanker", color = Color3.fromRGB(150, 160, 176), line = "The wall the raid stands behind.", stats = "Vitality, Mana" },
-	ranger = { name = "Ranger", color = Color3.fromRGB(110, 200, 120), line = "Long range, traps, the shot nobody sees.", stats = "Agility, Intelligence, Luck" },
-	healer = { name = "Healer", color = Color3.fromRGB(120, 240, 200), line = "The reason the raid comes home.", stats = "Mana, Charisma" },
+	assassin = { name = "Assassin", color = Color3.fromRGB(182, 112, 236), line = "Speed, venom, one perfect cut.", stats = "Agility, Luck" },
+	tanker = { name = "Tanker", color = Color3.fromRGB(222, 180, 92), line = "The wall the raid stands behind.", stats = "Vitality, Mana" },
+	ranger = { name = "Ranger", color = Color3.fromRGB(134, 206, 104), line = "Long range, traps, the shot nobody sees.", stats = "Agility, Intelligence, Luck" },
+	healer = { name = "Healer", color = Color3.fromRGB(104, 224, 192), line = "The reason the raid comes home.", stats = "Mana, Charisma" },
 }
 function Theme.classColor(id: string?): Color3
 	local c = id and Theme.classes[string.lower(id)]
 	return if c then c.color else Theme.colors.accent
 end
 
+-- THE ACCENT IS YOUR CLASS'S. Theme.setClass(id) changes accent, accentHi and accentLo (silver
+-- with no class) and tells whoever asked (Kit repaints what is on the screen).
+Theme.classId = nil :: string?
+local accentListeners: { (any, any) -> () } = {}
+function Theme.onAccent(fn: (any, any) -> ())
+	table.insert(accentListeners, fn)
+end
+local restAccent: any = nil
+function Theme.accentOf(id: string?): any
+	local def = id and Theme.classes[string.lower(id)]
+	if not def then
+		return restAccent or { accent = Theme.colors.accent, accentHi = Theme.colors.accentHi, accentLo = Theme.colors.accentLo }
+	end
+	-- (a dark violet would be hard to read words on: every accent is at least this light)
+	local c = def.color
+	local light = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+	if light < 0.56 then
+		c = c:Lerp(Color3.new(1, 1, 1), (0.56 - light) / (1 - light))
+	end
+	return { accent = c, accentHi = c:Lerp(Color3.new(1, 1, 1), 0.32), accentLo = c:Lerp(Color3.fromRGB(23, 25, 29), 0.68) }
+end
+function Theme.setClass(id: string?)
+	if not Theme.flags.graphite then
+		return
+	end
+	local key = if id and Theme.classes[string.lower(id)] then string.lower(id) else nil
+	if key == Theme.classId then
+		return
+	end
+	local C = Theme.colors
+	restAccent = restAccent or { accent = C.accent, accentHi = C.accentHi, accentLo = C.accentLo }
+	local old = { accent = C.accent, accentHi = C.accentHi, accentLo = C.accentLo }
+	local now = Theme.accentOf(key)
+	Theme.classId = key
+	for k, v in now do
+		C[k] = v
+	end
+	for _, fn in accentListeners do
+		task.spawn(fn, old, now)
+	end
+end
+
 local function gothamFace(weight: Enum.FontWeight, italic: boolean?): Font
 	return Font.new(Font.fromEnum(Enum.Font.Gotham).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
 end
 
--- (the Hunter look: a holographic status window. Near-black navy glass, electric-blue edges with
--- L-brackets in the corners, crisp sci-fi capitals (Titillium Web), sharp corners, outlined
--- glowing buttons. Rank colours and the class colours stay as they are.)
+-- (the Hunter look, docs/GUI.md: graphite, silver keylines, crisp Titillium Web for names,
+-- numbers and buttons, Gotham for sentences)
 local function titillium(weight: Enum.FontWeight, italic: boolean?): Font
 	return Font.new(Font.fromEnum(Enum.Font.TitilliumWeb).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
 end
 
 local STYLES = {}
 STYLES.hunter = {
+	-- (docs/GUI.md) graphite and silver; the one accent is your class's (Theme.setClass), silver
+	-- until you awaken
 	colors = {
-		shade = { 2, 5, 12 },
-		panel = { 7, 13, 27 },
-		panelHi = { 15, 27, 52 },
-		panelLo = { 4, 8, 18 },
-		stroke = { 34, 74, 128 },
-		strokeHi = { 86, 172, 255 },
-		text = { 236, 244, 255 },
-		sub = { 150, 178, 216 },
-		faint = { 90, 110, 150 },
-		accent = { 62, 168, 255 },
-		accentHi = { 156, 216, 255 },
-		accentLo = { 16, 52, 110 },
-		crimson = { 255, 66, 92 },
-		crimsonHi = { 255, 128, 140 },
-		crimsonLo = { 84, 14, 30 },
-		-- event cards are dark status windows: their "paper" is navy glass, their "ink" is light
-		paper = { 9, 17, 34 },
-		paperEdge = { 62, 150, 245 },
-		paperHi = { 15, 27, 50 },
-		ink = { 236, 244, 255 },
-		inkSub = { 150, 178, 216 },
-		onAccent = { 236, 246, 255 },
-		good = { 86, 232, 168 },
-		bad = { 255, 90, 104 },
-		strange = { 168, 120, 255 },
-		money = { 255, 210, 110 },
-		coinHeads = { 120, 196, 255 },
-		coinTails = { 20, 30, 60 },
+		shade = { 8, 9, 11 },
+		panel = { 23, 25, 29 },
+		panelHi = { 35, 38, 44 },
+		panelLo = { 16, 18, 21 },
+		stroke = { 66, 71, 80 },
+		strokeHi = { 176, 184, 196 },
+		text = { 242, 243, 246 },
+		sub = { 178, 184, 194 },
+		faint = { 128, 134, 145 },
+		accent = { 206, 214, 226 },
+		accentHi = { 232, 237, 244 },
+		accentLo = { 74, 80, 90 },
+		crimson = { 224, 76, 82 },
+		crimsonHi = { 246, 128, 128 },
+		crimsonLo = { 66, 28, 32 },
+		-- event cards are dark: their "paper" is graphite, their "ink" is light
+		paper = { 23, 25, 29 },
+		paperEdge = { 84, 90, 101 },
+		paperHi = { 35, 38, 44 },
+		ink = { 242, 243, 246 },
+		inkSub = { 178, 184, 194 },
+		onAccent = { 15, 16, 19 },
+		good = { 112, 210, 152 },
+		bad = { 244, 110, 112 },
+		strange = { 180, 160, 236 },
+		money = { 232, 198, 116 },
+		coinHeads = { 206, 214, 226 },
+		coinTails = { 35, 38, 44 },
 	},
 	fonts = {
 		display = titillium(Enum.FontWeight.Bold),
 		displayMed = titillium(Enum.FontWeight.SemiBold),
 		title = titillium(Enum.FontWeight.Bold),
 		serif = gothamFace(Enum.FontWeight.Regular),
-		serifItalic = gothamFace(Enum.FontWeight.Regular, true),
+		serifItalic = gothamFace(Enum.FontWeight.Regular),
 		type = titillium(Enum.FontWeight.Bold),
+		mono = titillium(Enum.FontWeight.SemiBold),
 	},
-	sizes = { corner = 3, cornerSmall = 2 },
-	flags = { glow = true, darkCards = true, sansProse = true, system = true },
+	sizes = { corner = 8, cornerSmall = 5 },
+	flags = { darkCards = true, sansProse = true, graphite = true },
 	words = {
 		file = "Hunter Record",
 		fileShort = "Record",
@@ -250,18 +298,18 @@ STYLES.hunter = {
 		guide = "Guide",
 		archive = "Association Archive",
 	},
-	-- how an event card is dressed, by theme (Theme.cardThemes), in the dark
+	-- how an event card is dressed, by theme (Theme.cardThemes): the same graphite, one tint each
 	cardThemes = {
-		terminal = { paper = { 12, 26, 26 }, edge = { 60, 170, 130 }, band = { 10, 40, 36 }, accent = { 96, 224, 170 }, word = "Facility record" },
-		delve = { paper = { 14, 20, 40 }, edge = { 84, 120, 210 }, band = { 14, 22, 48 }, accent = { 130, 170, 255 }, word = "Inside the Gate" },
-		blood = { paper = { 30, 14, 22 }, edge = { 200, 60, 80 }, band = { 60, 12, 24 }, accent = { 255, 96, 110 }, word = "By invitation" },
-		library = { paper = { 26, 22, 18 }, edge = { 200, 160, 90 }, band = { 52, 38, 18 }, accent = { 255, 206, 120 }, word = "From the archive" },
-		street = { paper = { 22, 22, 30 }, edge = { 170, 140, 110 }, band = { 36, 30, 28 }, accent = { 255, 180, 110 }, word = "On the street" },
-		smoke = { paper = { 20, 22, 30 }, edge = { 120, 128, 150 }, band = { 30, 32, 42 }, accent = { 196, 204, 224 }, word = "From before" },
-		strange = { paper = { 22, 16, 40 }, edge = { 140, 110, 230 }, band = { 32, 22, 64 }, accent = { 186, 160, 255 }, word = "Unexplained" },
-		nest = { paper = { 20, 24, 40 }, edge = { 200, 170, 110 }, band = { 30, 32, 54 }, accent = { 255, 210, 140 }, word = "In good company" },
-		lake = { paper = { 12, 26, 34 }, edge = { 70, 170, 190 }, band = { 12, 40, 50 }, accent = { 110, 220, 235 }, word = "By the water" },
-		gold = { paper = { 30, 24, 12 }, edge = { 230, 180, 70 }, band = { 60, 44, 12 }, accent = { 255, 214, 110 }, word = "Once in a life" },
+		terminal = { paper = { 23, 25, 29 }, edge = { 52, 107, 82 }, band = { 30, 39, 35 }, accent = { 96, 196, 150 }, word = "Facility record" },
+		delve = { paper = { 23, 25, 29 }, edge = { 72, 90, 123 }, band = { 33, 36, 42 }, accent = { 132, 164, 224 }, word = "Inside the Gate" },
+		blood = { paper = { 23, 25, 29 }, edge = { 127, 52, 57 }, band = { 42, 30, 31 }, accent = { 232, 96, 104 }, word = "By invitation" },
+		library = { paper = { 23, 25, 29 }, edge = { 124, 103, 66 }, band = { 42, 38, 32 }, accent = { 226, 188, 120 }, word = "From the archive" },
+		street = { paper = { 23, 25, 29 }, edge = { 123, 93, 61 }, band = { 42, 37, 32 }, accent = { 224, 170, 112 }, word = "On the street" },
+		smoke = { paper = { 23, 25, 29 }, edge = { 101, 104, 111 }, band = { 38, 39, 40 }, accent = { 184, 190, 202 }, word = "From before" },
+		strange = { paper = { 23, 25, 29 }, edge = { 99, 88, 129 }, band = { 38, 36, 43 }, accent = { 180, 160, 236 }, word = "Unexplained" },
+		nest = { paper = { 23, 25, 29 }, edge = { 124, 105, 74 }, band = { 42, 39, 34 }, accent = { 226, 192, 136 }, word = "In good company" },
+		lake = { paper = { 23, 25, 29 }, edge = { 66, 110, 116 }, band = { 32, 40, 41 }, accent = { 120, 200, 212 }, word = "By the water" },
+		gold = { paper = { 23, 25, 29 }, edge = { 129, 110, 61 }, band = { 43, 40, 32 }, accent = { 236, 200, 112 }, word = "Once in a life" },
 	},
 }
 

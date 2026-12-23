@@ -22,7 +22,10 @@ local HunterUi = require(script.Parent.HunterUi)
 local NextGoalUi = require(script.Parent.NextGoal)
 -- (the Hunter style) a phone's file card: the name, the age, the class (and a row of chips when
 -- there are any)
-local HEAD_H = 108
+local HEAD_H = 84
+-- (graphite) a phone's tabs are along the bottom, under the year button: DO, PEOPLE, GOALS, STATS,
+-- MORE, the same five words a computer has over its right panel
+local TABS_H = 54
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -141,96 +144,60 @@ end
 -- is one smooth fill over a dark track with a notch at every tier (20, 40, 60, 80), so you
 -- can see how far the next perk is.
 local function statBar(parent, def, order, key: string?)
+	-- (docs/GUI.md) one quiet silver for every stat; Health is red and MP blue, as in a fight
+	local plain = Theme.flags.graphite
 	local color = Theme.rgb(def.color)
-	local bright = color:Lerp(Color3.new(1, 1, 1), 0.25)
+	if plain then
+		color = if def.short == "VIT" or key == "health" then Color3.fromRGB(226, 92, 98) elseif def.short == "MP" then Color3.fromRGB(98, 158, 246) else Color3.fromRGB(168, 176, 190)
+	end
 	local frame = new("Frame", { Name = "Stat_" .. tostring(key or order), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
-	local icon = if key then Emblem.make("stat." .. key, 14, color) else nil
-	if icon then
-		icon.Position = UDim2.fromOffset(0, 0)
-		icon.Parent = frame
-	end
-	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(if icon then 19 else 0, 0), Size = UDim2.new(1, -86, 0, 14), TextSize = 12, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -46, 0, 15), TextSize = 12, TextColor3 = C.sub, Parent = frame })
 	if Theme.isHunter() then
-		-- (a phone's half-width column says the short name, STR or INT, in the size the chips use;
-		-- the left panel of a wide screen has room for the whole word: Hud:setWide picks)
+		-- (a phone's narrow column says the short name, STR or INT; the left panel of a wide screen
+		-- has room for the whole word: Hud:setWide picks)
 		label.Text = string.upper(if #def.name <= 5 then def.name else (def.short or def.name))
-		label.TextSize = 13
-		label.FontFace = F.display
+		label.FontFace = F.displayMed
 	end
-	-- (v0.17) the level and the number side by side, from the right: numbers like 400/400 and
-	-- levels like XVIII never run into each other
+	-- the number, and beside it what this year has changed ("+3")
 	local right = new("Frame", {
 		Name = "Right",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, -2),
+		Position = UDim2.new(1, 0, 0, -1),
 		Size = UDim2.new(0, 0, 0, 16),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Parent = frame,
 	}, {
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	local small = Theme.isHunter()
-	local level = new("TextLabel", {
-		Name = "Level",
-		BackgroundColor3 = color,
-		BackgroundTransparency = if small then 0.86 else 0.8,
-		BorderSizePixel = 0,
-		Size = if small then UDim2.new(0, 18, 0, 14) else UDim2.new(0, 26, 0, 15),
+	local change = new("TextLabel", {
+		Name = "Change",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 0, 0, 16),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = "I",
-		FontFace = F.display,
-		TextSize = if small then 11 else 12,
-		TextColor3 = bright,
+		Text = "",
+		FontFace = F.displayMed,
+		TextSize = 12,
+		TextColor3 = C.good,
+		Visible = false,
 		LayoutOrder = 1,
 		Parent = right,
-	}, { Kit.corner(3), Kit.padding(0, 3, 0, 3) })
+	})
 	local value = new("TextLabel", {
+		Name = "Value",
 		BackgroundTransparency = 1,
-		Size = UDim2.new(0, 24, 0, 16),
+		Size = UDim2.new(0, 0, 0, 16),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "0",
-		FontFace = F.mono,
+		RichText = true,
+		FontFace = F.display,
 		TextSize = 15,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		LayoutOrder = 2,
 		Parent = right,
 	})
-	local track = new("Frame", {
-		Name = "Track",
-		BackgroundColor3 = C.panelLo,
-		BorderSizePixel = 0,
-		Position = UDim2.new(0, 0, 0, 18),
-		Size = UDim2.new(1, 0, 0, 6),
-		ClipsDescendants = true,
-		Parent = frame,
-	}, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.45) })
-	local fill = new("Frame", {
-		Name = "Fill",
-		BackgroundColor3 = bright,
-		BorderSizePixel = 0,
-		Size = UDim2.new(0, 0, 1, 0),
-		Parent = track,
-	}, {
-		Kit.corner(3),
-		-- dimmer where it starts, brightest at its leading end
-		new("UIGradient", { Color = ColorSequence.new(color:Lerp(Color3.new(0, 0, 0), 0.45), Color3.new(1, 1, 1)) }),
-	})
-	-- a notch at every tier
-	for i = 1, SEGMENTS - 1 do
-		new("Frame", {
-			Name = "Notch",
-			BackgroundColor3 = C.shade,
-			BackgroundTransparency = 0.25,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(i / SEGMENTS, 0, 0, 0),
-			Size = UDim2.new(0, 2, 1, 0),
-			ZIndex = 2,
-			Parent = track,
-		})
-	end
+	local bar = Kit.bar({ parent = frame, name = "Track", position = UDim2.new(0, 0, 0, 19), color = color, height = 4 })
 	return {
 		anchor = value,
 		label = label,
@@ -239,12 +206,15 @@ local function statBar(parent, def, order, key: string?)
 		-- and the number turns gold
 		set = function(v: number, max: number?, skill: boolean?)
 			local top = max or 100
-			value.Text = if max and max ~= 100 then string.format("%d<font size=\"11\" color=\"#8a8f99\">/%d</font>", v, max) else tostring(v)
-			value.RichText = true
-			-- (past 100 a stat is beyond what most lives ever reach: its number turns gold)
+			value.Text = if max and max ~= 100 then string.format('%d<font size="11" color="#808691">/%d</font>', v, max) else tostring(v)
 			value.TextColor3 = if (max and v > max) or (skill and v > 100) then C.money else C.text
-			level.Text = levelOf(v)
-			Kit.tween(fill, 0.35, { Size = UDim2.new(math.clamp(v / math.max(1, top), 0, 1), 0, 1, 0) }, Enum.EasingStyle.Quart)
+			bar.set(v / math.max(1, top), true)
+		end,
+		-- how much this year has changed it
+		changed = function(d: number)
+			change.Visible = d ~= 0
+			change.Text = Format.signed(d)
+			change.TextColor3 = if d > 0 then C.good else C.bad
 		end,
 	}
 end
@@ -273,6 +243,20 @@ local function popup(anchor: GuiObject, delta: number, positive: Color3?, negati
 	end)
 end
 
+-- a tab of the bottom row: no face of its own, only its icon and its word
+function Hud:bareTab(b: any)
+	b:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		if b.BackgroundTransparency < 1 then
+			b.BackgroundTransparency = 1
+		end
+	end)
+	b.BackgroundTransparency = 1
+	local st = b:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Enabled = false
+	end
+end
+
 function Hud.build(ctx, parent)
 	local self = setmetatable({}, Hud)
 	self.ctx = ctx
@@ -299,14 +283,14 @@ function Hud.build(ctx, parent)
 		AutomaticSize = Enum.AutomaticSize.None,
 		Parent = root,
 	}, nil, C.accent)
-	Kit.padding(10, 14, 10, 14).Parent = header
+	Kit.padding(12, 14, 12, 14).Parent = header
 	-- mugshot: the character as they look right now (gear, injuries, age)
-	self.portrait = AvatarView.new(ctx, { size = UDim2.fromOffset(60, 64), framing = "portrait", chart = true })
+	self.portrait = AvatarView.new(ctx, { size = UDim2.fromOffset(60, 60), framing = "portrait", chart = not Theme.flags.graphite })
 	self.portrait.frame.Parent = header
-	Kit.stroke(C.stroke, 1, 0).Parent = self.portrait.frame
+	Kit.corner(8).Parent = self.portrait.frame
 	if Theme.isHunter() then
 		-- the licence's rank sits on the mugshot's corner
-		self.portraitRank = new("Frame", { Name = "PortraitRank", BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 46), Size = UDim2.fromOffset(24, 24), ZIndex = 4, Parent = header })
+		self.portraitRank = new("Frame", { Name = "PortraitRank", BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 42), Size = UDim2.fromOffset(24, 24), ZIndex = 4, Parent = header })
 	end
 	local TEXT_X = 72
 	self.fileLabel = new("TextLabel", {
@@ -381,13 +365,15 @@ function Hud.build(ctx, parent)
 		-- (the file number and the city are on the district sheet, a tap on the file away)
 		self.fileLabel.Visible = false
 		self.placeLabel.Visible = false
-		self.nameLabel.Position = UDim2.new(0, TEXT_X, 0, 2)
-		self.moneyLabel.Position = UDim2.new(1, 0, 0, 8)
-		currencyCaption.Position = UDim2.new(1, 0, 0, 34)
-		self.subDials.frame.Position = UDim2.new(0, TEXT_X, 0, 36)
-		-- YOUR CLASS, by the name: its badge and its name in its colour
-		self.headClass = HunterUi.classTag(nil, { size = 22, textSize = 15 })
-		self.headClass.Position = UDim2.fromOffset(TEXT_X, 60)
+		self.nameLabel.Position = UDim2.new(0, TEXT_X, 0, 1)
+		self.nameLabel.Size = UDim2.new(1, -92 - TEXT_X, 0, 28)
+		self.moneyLabel.Position = UDim2.new(1, 0, 0, 3)
+		currencyCaption.Position = UDim2.new(1, 0, 0, 36)
+		self.subDials.frame.Position = UDim2.new(0, TEXT_X, 0, 34)
+		self.subDials.frame.Size = UDim2.new(0, 62, 0, 22)
+		-- YOUR CLASS, by the age: its badge and its name in its colour
+		self.headClass = HunterUi.classTag(nil, { size = 20, textSize = 14 })
+		self.headClass.Position = UDim2.fromOffset(TEXT_X + 66, 35)
 		self.headClass.Parent = header
 	end
 	self.chips = new("ScrollingFrame", {
@@ -415,14 +401,17 @@ function Hud.build(ctx, parent)
 	self.header = header
 
 	-- ── nav: goals, crew, rankings, store, music ──
-	self.navH = if hunterHead then 52 else 34
+	local bottomTabs = Theme.flags.graphite
+	self.navH = if bottomTabs then 0 elseif hunterHead then 52 else 34
+	self.tabsH = if bottomTabs then TABS_H else 0
 	local nav = new("Frame", {
 		Name = "Nav",
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, self.headerH + 8),
-		Size = UDim2.new(1, 0, 0, self.navH),
+		AnchorPoint = if bottomTabs then Vector2.new(0, 1) else Vector2.new(0, 0),
+		Position = if bottomTabs then UDim2.fromScale(0, 1) else UDim2.new(0, 0, 0, self.headerH + 8),
+		Size = UDim2.new(1, 0, 0, if bottomTabs then TABS_H else self.navH),
 		Parent = root,
-	}, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
+	}, { Kit.list(if bottomTabs then 0 else 6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.navButtons = {}
 	self.nav = nav
 	-- Goals, the archive (lore), the City, your crew, the rankings, and the menu
@@ -433,13 +422,17 @@ function Hud.build(ctx, parent)
 		{ id = "you", text = "You", action = "openYouPanel", w = 0.2, icon = "tab.you" },
 		{ id = "menu", text = "More", action = "openMorePanel", w = 0.28, icon = "tab.menu" },
 	}
+	if bottomTabs then
+		navItems[2].text = "Goals"
+		navItems[3].text = "Stats"
+	end
 	for i, item in navItems do
 		local b = Kit.button({
 			name = "Nav_" .. item.id,
 			text = if hunterHead then "" else item.text,
 			style = if item.id == "menu" then "paper" else "ghost",
-			size = UDim2.new(if hunterHead then 1 / #navItems else item.w, -5, 1, 0),
-			order = i,
+			size = if bottomTabs then UDim2.fromScale(1 / 5, 1) else UDim2.new(if hunterHead then 1 / #navItems else item.w, -5, 1, 0),
+			order = i + 1,
 			textSize = 13,
 			onClick = function()
 				local fn = ctx.actions[item.action]
@@ -450,6 +443,9 @@ function Hud.build(ctx, parent)
 		})
 		if hunterHead then
 			-- (an icon, and one word under it: the same tabs a computer shows in its side panel)
+			if bottomTabs then
+				self:bareTab(b)
+			end
 			local icon = Emblem.make(item.icon, 20)
 			icon.Name = "Icon"
 			icon.AnchorPoint = Vector2.new(0.5, 0)
@@ -463,7 +459,7 @@ function Hud.build(ctx, parent)
 				Text = string.upper(item.text),
 				FontFace = F.display,
 				TextSize = 13,
-				TextColor3 = if item.id == "menu" then C.text else C.sub,
+				TextColor3 = C.sub,
 				Parent = b,
 			})
 		end
@@ -544,7 +540,13 @@ function Hud.build(ctx, parent)
 	local statCount = #self.info.stats.order
 	local statRows = math.ceil(statCount / 2)
 	self.statCount = statCount
-	self.statsH = statRows * 32 + 50
+	-- (graphite) a phone has four to a row: seven stats and the mana pool, two short rows
+	self.statCols = if Theme.flags.graphite then 4 else 2
+	if self.statCols == 4 then
+		statRows = math.ceil((statCount + 1) / 4)
+	end
+	self.statRows = statRows
+	self.statsH = if self.statCols == 4 then statRows * 34 + 14 else statRows * 32 + 50
 	local statsPanel = Kit.panel({
 		Name = "Stats",
 		AnchorPoint = Vector2.new(0, 1),
@@ -554,7 +556,7 @@ function Hud.build(ctx, parent)
 		Parent = root,
 	})
 	self.statsPanel = statsPanel
-	Kit.padding(10, 14, 10, 14).Parent = statsPanel
+	Kit.padding(12, 14, 8, 14).Parent = statsPanel
 	local gridLayout = new("UIGridLayout", {
 		CellSize = UDim2.new(0.5, -8, 0, 26),
 		CellPadding = UDim2.new(0, 16, 0, 6),
@@ -617,9 +619,9 @@ function Hud.build(ctx, parent)
 		BackgroundColor3 = C.panelLo,
 		BorderSizePixel = 0,
 		Position = UDim2.new(0, 0, 0, 19),
-		Size = UDim2.new(1, 0, 0, 7),
+		Size = UDim2.new(1, 0, 0, if Theme.flags.graphite then 4 else 7),
 		Parent = sanityRow,
-	})
+	}, { if Theme.flags.graphite then Kit.round() else nil })
 	for i = 1, if noSanity then 0 else 9 do
 		new("Frame", {
 			BackgroundColor3 = if i == 5 then C.strokeHi else C.stroke,
@@ -637,7 +639,7 @@ function Hud.build(ctx, parent)
 		Position = UDim2.new(if noSanity then 0 else 0.5, 0, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
 		Parent = track,
-	})
+	}, { if Theme.flags.graphite then Kit.round() else nil })
 
 	self:buildYearStrip(root)
 
@@ -646,8 +648,8 @@ function Hud.build(ctx, parent)
 		Name = "Actions",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 84),
+		Position = UDim2.new(0, 0, 1, -self.tabsH),
+		Size = UDim2.new(1, 0, 0, if bottomTabs then 72 else 84),
 		Parent = root,
 	})
 	local activities, setActivities = Kit.button({
@@ -730,7 +732,40 @@ function Hud.build(ctx, parent)
 				label.TextTransparency = btn.TextTransparency
 			end)
 		end
-		face(activities, "tab.do", "LIFE")
+		if bottomTabs then
+			-- DO is the first of the bottom tabs
+			activities.Parent = nav
+			activities.LayoutOrder = 1
+			activities.AnchorPoint = Vector2.new(0, 0)
+			activities.Position = UDim2.new()
+			activities.Size = UDim2.fromScale(1 / 5, 1)
+			activities.Text = ""
+			self:bareTab(activities)
+			local icon = Emblem.make("tab.do", 20)
+			icon.Name = "Icon"
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.new(0.5, 0, 0, 7)
+			icon.Parent = activities
+			local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 1, -21), Size = UDim2.new(1, 0, 0, 16), Text = "DO", FontFace = F.display, TextSize = 13, TextColor3 = C.sub, Parent = activities })
+			activities:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+				word.TextTransparency = activities.TextTransparency
+			end)
+			-- (the count of things left to do is a quiet mark in the accent, not an alarm)
+			self.actionsBadge.BackgroundColor3 = C.accent
+			self.actionsBadge.TextColor3 = C.onAccent
+			self.actionsBadge.Position = UDim2.new(0.5, 24, 0, 2)
+			self.actionsBadge.Size = UDim2.fromOffset(17, 17)
+			self.actionsBadge.TextSize = 12
+			local r = self.actionsBadge:FindFirstChildOfClass("UICorner")
+			if r then
+				r.CornerRadius = UDim.new(1, 0)
+			end
+			-- a keyline over the tabs
+			new("Frame", { Name = "TabsRule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -TABS_H), Parent = root })
+			self.tabsRule = root:FindFirstChild("TabsRule")
+		else
+			face(activities, "tab.do", "LIFE")
+		end
 		face(menu, "tab.city", "CITY")
 		Tip.attach(menu, "Hunter hub", "Train Strength for Vanguard, Intelligence for Arcanist or Agility for Scout. Pass the exam at 12, then choose at home.")
 	end
@@ -789,6 +824,7 @@ function Hud:buildAgeButton(bar: any)
 			ZIndex = 1,
 			Parent = holder,
 		}, { Kit.corner(radius) })
+		f.Visible = not Theme.flags.graphite -- (the button is lit by its own colour alone)
 		return new("UIStroke", { Color = C.accentHi, Thickness = thick, Transparency = alpha, Parent = f })
 	end
 	self.ageAura = ring("AgeAura", 4, 3, 0.6, 7)
@@ -826,6 +862,7 @@ function Hud:buildAgeButton(bar: any)
 		BackgroundColor3 = C.crimson,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 3),
+		Visible = not Theme.flags.graphite,
 		ZIndex = 3,
 		Parent = age,
 	})
@@ -1435,7 +1472,7 @@ function Hud:buildYearStrip(root: any)
 		local holder = new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = yearStrip }, {
 			Kit.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 		})
-		if pill then
+		if pill and not Theme.flags.graphite then
 			-- (a badge: the word and the dots on a pill of their own color)
 			holder.BackgroundColor3 = color
 			holder.BackgroundTransparency = 0.84
@@ -1453,7 +1490,7 @@ function Hud:buildYearStrip(root: any)
 			Text = label,
 			FontFace = F.display,
 			TextSize = if pill then 13 else 12,
-			TextColor3 = if pill then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.sub,
+			TextColor3 = if pill and not Theme.flags.graphite then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.sub,
 			LayoutOrder = 0,
 			Parent = holder,
 		})
@@ -1461,8 +1498,8 @@ function Hud:buildYearStrip(root: any)
 		return { holder = holder, color = color, pips = {} }
 	end
 	self.counters = {
-		actions = counter("Do", "DO", C.accentHi, 1, "Things you can still do this year. Speed and Intelligence give you more."),
-		social = counter("People", "PEOPLE", C.strange, 2, "Time you still have for family and friends this year. Charisma gives you more."),
+		actions = counter("Do", "DO", if Theme.flags.graphite then C.accent else C.accentHi, 1, "Things you can still do this year. Speed and Intelligence give you more."),
+		social = counter("People", "PEOPLE", if Theme.flags.graphite then C.accent else C.strange, 2, "Time you still have for family and friends this year. Charisma gives you more."),
 	}
 
 end
@@ -1504,11 +1541,11 @@ function Hud:setCounters(life: any)
 		for i = 1, math.max(total or 0, #c.pips) do
 			local pip = c.pips[i]
 			if not pip then
-				pip = new("Frame", { Name = "Pip", BorderSizePixel = 0, Size = UDim2.fromOffset(10, 10), LayoutOrder = i, Parent = c.holder }, { Kit.corner(5) })
+				pip = new("Frame", { Name = "Pip", BorderSizePixel = 0, Size = if Theme.flags.graphite then UDim2.fromOffset(7, 7) else UDim2.fromOffset(10, 10), LayoutOrder = i, Parent = c.holder }, { Kit.round() })
 				c.pips[i] = pip
 			end
 			pip.Visible = i <= (total or 0)
-			pip.BackgroundColor3 = if i <= (left or 0) then c.color else C.stroke
+			pip.BackgroundColor3 = if i <= (left or 0) then (if Theme.flags.graphite then C.accent else c.color) else C.stroke
 		end
 	end
 	pips(self.counters.actions, life.actionsLeft, life.actionsPerYear)
@@ -1572,7 +1609,8 @@ function Hud:buildLeft()
 		ClipsDescendants = true,
 		Parent = left,
 	})
-	Kit.stroke(C.stroke, 1, 0).Parent = stage
+	Kit.corner(8).Parent = stage
+	Kit.stroke(C.strokeHi, 1, 0.86).Parent = stage
 	-- light rising from the floor behind them, in the color of their nature
 	self.stageGlow = new("Frame", {
 		Name = "Glow",
@@ -1585,7 +1623,7 @@ function Hud:buildLeft()
 	}, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 0.6) }) }),
 	})
-	self.figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", chart = true, background = false })
+	self.figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", chart = not Theme.flags.graphite, background = false })
 	self.figure.frame.Parent = stage
 	self.leftFile = new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -1781,11 +1819,15 @@ end
 -- stats on the bottom edge, so there's never a hole between them on any screen height
 local LEFT_ROWS = { name = 10, class = 46, licence = 82, money = 112, chips = 144 }
 local LEFT_CHIPS_H = 52
+-- the stats' height on the left panel (the MP pool under them)
+function Hud:leftStatsH(): number
+	return self.statCount * 32 + (if Theme.flags.graphite then 42 else 50)
+end
 function Hud:layoutLeft(hasChips: boolean)
 	if not (self.leftStage and self.licence) then
 		return
 	end
-	local statsH = self.statCount * 32 + 50
+	local statsH = self:leftStatsH()
 	local below = LEFT_ROWS.chips + (if hasChips then LEFT_CHIPS_H else 0) + Theme.space.s + statsH
 	self.leftStage.Size = UDim2.new(1, 0, 1, -below)
 	local function at(d: number): UDim2
@@ -1831,7 +1873,7 @@ function Hud:refreshButtons()
 	self.setMenuEnabled(not self.busy)
 	local crewAge = self.crewAge
 	local function two(title: string, sub: string): string
-		return title .. '\n<font size="11" face="RobotoMono">' .. sub .. "</font>"
+		return title .. '\n<font size="11">' .. sub .. "</font>"
 	end
 	local chain, hold = self.chain, self.hold
 	local mood = "busy"
@@ -1847,10 +1889,10 @@ function Hud:refreshButtons()
 		mood = if alive and not self.busy then "decide" else "busy"
 	elseif life and crewAge and crewAge.youReady then
 		-- waiting on the crew: press again to take it back
-		self.ageLabel.Text = string.format('READY %d/%d\n<font size="11" face="RobotoMono">WAITING FOR YOUR CREW</font>', crewAge.ready or 0, crewAge.total or 0)
+		self.ageLabel.Text = string.format('READY %d/%d\n<font size="11">WAITING FOR YOUR CREW</font>', crewAge.ready or 0, crewAge.total or 0)
 		mood = "busy"
 	elseif life and crewAge then
-		self.ageLabel.Text = string.format('+1 YEAR\n<font size="11" face="RobotoMono">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
+		self.ageLabel.Text = string.format('+1 YEAR\n<font size="11">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
 		mood = if canAct then "idle" else "busy"
 	elseif life then
 		local nextStep=self:previewText(false)
@@ -1877,6 +1919,10 @@ function Hud:setLife(life)
 	local hunter = Theme.isHunter()
 	local rank = if hunter then Hud.rankOf(life) else nil
 	local class = if hunter and rank then Hud.classOf(life) else nil
+	if hunter then
+		-- (docs/GUI.md) the whole interface takes your class's colour
+		Theme.setClass(class)
+	end
 	if self.portraitRank then
 		self.portraitRank:ClearAllChildren()
 		if rank then
@@ -1917,8 +1963,8 @@ function Hud:setLife(life)
 				local sdef = info.stats.defs[nature.stat]
 				local color = if sdef and sdef.color then Theme.rgb(sdef.color) else C.accentHi
 				self.leftNature.Text = string.upper(nature.name)
-				self.leftNature.TextColor3 = color
-				self.leftNature.BackgroundColor3 = color
+				self.leftNature.TextColor3 = if Theme.flags.graphite then C.sub else color
+				self.leftNature.BackgroundColor3 = if Theme.flags.graphite then C.strokeHi else color
 				self.stageGlow.BackgroundColor3 = color
 			else
 				self.stageGlow.BackgroundColor3 = C.accent
@@ -1980,7 +2026,7 @@ function Hud:setLife(life)
 					Parent = self.left,
 				})
 			end
-			accent.Visible = classId ~= nil
+			accent.Visible = classId ~= nil and not Theme.flags.graphite
 			if classId then
 				accent.BackgroundColor3 = Theme.classColor(classId)
 			end
@@ -2010,7 +2056,7 @@ function Hud:setLife(life)
 	for _, g in life.gear or {} do
 		-- (the chip says the gear's name; what's in brackets, its enchants, is in the tip)
 		local short = string.gsub(g.name, "%s*%b()", "")
-		chip(if short ~= "" then short else g.name, C.accent, g.name, ((g.desc or "") .. (if g.effect then " " .. g.effect else "")))
+		chip(if short ~= "" then short else g.name, C.sub, g.name, ((g.desc or "") .. (if g.effect then " " .. g.effect else "")))
 	end
 	for _, w in life.world do
 		chip(w.label, C.sub, w.name or (if Theme.isHunter() then "The world" else "The City"), w.label)
@@ -2035,6 +2081,13 @@ function Hud:setLife(life)
 		-- (v0.13) a stat whose limit is past 100 shows it ("104/115"), and its bar fills to it
 		local cap = life.caps and life.caps[key]
 		local isVital = key == vitalKey or key == "health"
+		if bar.changed then
+			-- what this year has changed so far (a new year starts the count again)
+			if not self.yearBase or self.yearBase.id ~= life.id or self.yearBase.age ~= life.age then
+				self.yearBase = { id = life.id, age = life.age, stats = table.clone(if sameLife and previous and previous.stats then previous.stats else life.stats) }
+			end
+			bar.changed((life.stats[key] or 0) - (self.yearBase.stats[key] or 0))
+		end
 		bar.set(life.stats[key] or 0, if isVital and life.maxHealth then life.maxHealth elseif cap and cap > 100 then cap else nil, not isVital)
 	end
 
@@ -2044,7 +2097,7 @@ function Hud:setLife(life)
 		local max = (type(mp) == "table" and tonumber(mp.max)) or 0
 		local regen = (type(mp) == "table" and tonumber(mp.regen)) or 0
 		Kit.tween(self.sanityFill, 0.3, { Size = UDim2.new(if max > 0 then 1 else 0, 0, 1, 0) })
-		self.sanityLabel.Text = "MP " .. Format.color(tostring(max), Color3.fromRGB(140, 184, 255))
+		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Color3.fromRGB(140, 184, 255))
 		self.headsLabel.Text = string.format("+%.1f/s", regen)
 	else
 		local s = life.sanity or 0
@@ -2161,11 +2214,15 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			self.left.Size = UDim2.new(0, leftW :: number, 1, 0)
 			stats.Parent = self.left
 			stats.Position = UDim2.new(0, 0, 1, 0)
-			stats.Size = UDim2.new(1, 0, 0, self.statCount * 32 + 50)
+			stats.Size = UDim2.new(1, 0, 0, self:leftStatsH())
 			grid.CellSize = UDim2.new(1, 0, 0, 26)
 			grid.CellPadding = UDim2.new(0, 0, 0, 6)
 			self.statGrid.Size = UDim2.new(1, 0, 0, self.statCount * 32 - 6)
-			self.sanityRow.Position = UDim2.new(0, 0, 0, self.statCount * 32 + 2)
+			self.sanityRow.AnchorPoint = Vector2.new(0, 0)
+			self.sanityRow.Position = UDim2.new(0, 0, 0, self.statCount * 32)
+			self.sanityRow.Size = UDim2.new(1, 0, 0, 28)
+			self.headsLabel.Visible = true
+			self.sanityLabel.Size = UDim2.new(0.55, 0, 0, 15)
 			-- the chips wrap instead of scrolling sideways
 			self.chips.Visible = true
 			self.chips.Parent = self.leftChips
@@ -2177,14 +2234,26 @@ function Hud:setWide(wide: boolean, leftW: number?)
 				chipList.Wraps = true
 			end
 		else
-			local rows = math.ceil(self.statCount / 2)
+			local rows = self.statRows
 			stats.Parent = self.root
-			stats.Position = UDim2.new(0, 0, 1, -114)
+			stats.Position = UDim2.new(0, 0, 1, -114 - self.tabsH)
 			stats.Size = UDim2.new(1, 0, 0, self.statsH)
-			grid.CellSize = UDim2.new(0.5, -8, 0, 26)
-			grid.CellPadding = UDim2.new(0, 16, 0, 6)
-			self.statGrid.Size = UDim2.new(1, 0, 0, rows * 32 - 6)
-			self.sanityRow.Position = UDim2.new(0, 0, 0, rows * 32 + 2)
+			if self.statCols == 4 then
+				grid.CellSize = UDim2.new(0.25, -12, 0, 26)
+				grid.CellPadding = UDim2.new(0, 16, 0, 8)
+				self.statGrid.Size = UDim2.new(1, 0, 0, rows * 34 - 8)
+				-- the mana pool takes the last place of the grid
+				self.sanityRow.AnchorPoint = Vector2.new(1, 0)
+				self.sanityRow.Position = UDim2.new(1, 0, 0, (rows - 1) * 34)
+				self.sanityRow.Size = UDim2.new(0.25, -12, 0, 26)
+				self.headsLabel.Visible = false
+				self.sanityLabel.Size = UDim2.new(1, 0, 0, 15)
+			else
+				grid.CellSize = UDim2.new(0.5, -8, 0, 26)
+				grid.CellPadding = UDim2.new(0, 16, 0, 6)
+				self.statGrid.Size = UDim2.new(1, 0, 0, rows * 32 - 6)
+				self.sanityRow.Position = UDim2.new(0, 0, 0, rows * 32 + 2)
+			end
 			self.chips.Parent = self.header
 			self.chips.Position = UDim2.new(0, 0, 1, -24)
 			self.chips.Size = UDim2.new(1, 0, 0, 24)
@@ -2206,6 +2275,14 @@ function Hud:setWide(wide: boolean, leftW: number?)
 	if self.nav then
 		self.nav.Visible = not wide
 	end
+	if self.tabsRule then
+		self.tabsRule.Visible = not wide
+	end
+	-- (the tabs are along the bottom on a phone only: the year button comes down without them)
+	local lift = if wide then 0 else self.tabsH
+	self.lift = lift
+	self.actionBar.Position = UDim2.new(0, 0, 1, -lift)
+	self.yearStrip.Position = UDim2.new(0, 0, 1, -lift - (if Theme.flags.graphite then 76 else 86))
 	if self.activitiesButton then
 		self.activitiesButton.Visible = not wide
 	end
@@ -2226,6 +2303,13 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			age.AnchorPoint = Vector2.new(0.5, 0.5)
 			age.Position = UDim2.new(0.5, 0, 0.5, 0)
 			age.Size = UDim2.new(0.4, -4, 0, 70)
+			if self.tabsH > 0 then
+				-- (the year button is the big one; the city beside it)
+				life.Size = UDim2.new(0.3, -4, 0, 60)
+				age.AnchorPoint = Vector2.new(0, 0.5)
+				age.Position = UDim2.new(0, 0, 0.5, 0)
+				age.Size = UDim2.new(0.7, -4, 0, 60)
+			end
 		end
 	end
 	-- the walk button says all of it where there's room
@@ -2244,7 +2328,7 @@ function Hud:setHeaderH(h: number)
 	end
 	self.headerH = h
 	self.header.Size = UDim2.new(1, 0, 0, h)
-	if self.nav then
+	if self.nav and self.tabsH == 0 then
 		self.nav.Position = UDim2.new(0, 0, 0, h + 8)
 	end
 	self:layout()
@@ -2252,7 +2336,7 @@ end
 
 function Hud:layout()
 	local headerH, navH = self.headerH or 112, self.navH or 34
-	local top = if self.full then 0 elseif self.wide then headerH + 8 else headerH + navH + 16
+	local top = if self.full then 0 elseif self.wide or navH == 0 then headerH + 8 else headerH + navH + 16
 	if self.goalStrip and self.goalStrip.Visible then
 		NextGoalUi.refit(self)
 		self.goalStrip.Position = UDim2.new(0, 0, 0, top)
@@ -2273,9 +2357,10 @@ function Hud:layout()
 	self.logPanel.Position = UDim2.new(0, 0, 0, top)
 	-- under the log: the stats (unless they're in the left panel), this year's counters and
 	-- the action bar
-	self.logPanel.Size = UDim2.new(1, 0, 1, -top - (if self.full then 118 else self.statsH + 122))
+	local lift = if Theme.flags.graphite then (self.lift or self.tabsH) - 10 else 0
+	self.logPanel.Size = UDim2.new(1, 0, 1, -top - lift - (if self.full then 118 else self.statsH + 122))
 	if self.statsPanel and not self.full then
-		self.statsPanel.Position = UDim2.new(0, 0, 1, -114)
+		self.statsPanel.Position = UDim2.new(0, 0, 1, -114 - lift)
 	end
 end
 
@@ -2790,6 +2875,21 @@ function Hud:celebrate(title: string, sub: string?, color: Color3?, sound: strin
 end
 
 -- ── the phone's tabs: a dot (or a count) on one with something new (UI/SidePanel says what) ──
+-- the bottom tab whose page is open (nil: none is) wears the accent
+function Hud:litTab(id: string?)
+	for tid, b in self.navButtons or {} do
+		local word = b:FindFirstChild("Word")
+		if word and word:IsA("TextLabel") then
+			word.TextColor3 = if tid == id then C.text else C.sub
+		end
+		local line = b:FindFirstChild("Lit")
+		if not line then
+			line = new("Frame", { Name = "Lit", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, -24, 0, 2), ZIndex = 3, Parent = b })
+		end
+		line.Visible = tid == id
+	end
+end
+
 function Hud:setNavBadge(id: string, count: number?)
 	local b = self.navButtons and self.navButtons[id]
 	if not b then
@@ -2806,14 +2906,14 @@ function Hud:setNavBadge(id: string, count: number?)
 	if not badge then
 		badge = new("TextLabel", {
 			Name = "NewBadge",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 4, 0, -5),
+			AnchorPoint = if Theme.flags.graphite then Vector2.new(0, 0) else Vector2.new(1, 0),
+			Position = if Theme.flags.graphite then UDim2.new(0.5, 8, 0, 3) else UDim2.new(1, 4, 0, -5),
 			Size = UDim2.fromOffset(16, 16),
-			BackgroundColor3 = C.crimson,
+			BackgroundColor3 = if Theme.flags.graphite then C.accent else C.crimson,
 			Text = "",
 			FontFace = F.display,
 			TextSize = 11,
-			TextColor3 = C.text,
+			TextColor3 = if Theme.flags.graphite then C.onAccent else C.text,
 			ZIndex = (b.ZIndex or 1) + 3,
 			Parent = b,
 		}, { Kit.round() })

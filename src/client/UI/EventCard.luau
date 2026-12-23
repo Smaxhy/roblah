@@ -553,7 +553,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	local btn: any = new("TextButton", {
 		Name = "Choice",
 		AutoButtonColor = false,
-		BackgroundColor3 = if dark then (if clash then C.panelHi:Lerp(C.accentLo, 0.25) else C.paperHi) elseif clash then Color3.fromRGB(221, 207, 178) else C.paperHi,
+		BackgroundColor3 = if dark then (if clash and not Theme.flags.graphite then C.panelHi:Lerp(C.accentLo, 0.25) else C.paperHi) elseif clash then Color3.fromRGB(221, 207, 178) else C.paperHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -564,9 +564,9 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(if dark then 7 else 4),
-		Kit.stroke(if dark then (if clash then C.accent else C.paperEdge) else (if clash then C.accentLo else C.paperEdge), 1, if dark then (if clash then 0.55 else 0.35) else 0),
-		Kit.padding(9, 10, 9, 10),
+		Kit.corner(if dark then 8 else 4),
+		Kit.stroke(if Theme.flags.graphite then C.strokeHi elseif dark then (if clash then C.accent else C.paperEdge) else (if clash then C.accentLo else C.paperEdge), 1, if Theme.flags.graphite then 0.86 elseif dark then (if clash then 0.55 else 0.35) else 0),
+		Kit.padding(if Theme.flags.graphite then 11 else 9, 12, if Theme.flags.graphite then 11 else 9, 12),
 	})
 	btn:SetAttribute("Label", choice.label)
 	btn:SetAttribute("Clash", clash ~= nil)
@@ -603,9 +603,9 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 				-- a dark card lights up: a brighter row, the outline in full mana
 				Kit.tween(btn, 0.1, { BackgroundColor3 = rest:Lerp(C.accent, 0.12) })
 				if edge then
-					edge.Color = if goIn then (threatColor :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) else C.accentHi
-					edge.Transparency = 0
-					edge.Thickness = 1.6
+					edge.Color = if goIn then (threatColor :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) else C.accent
+					edge.Transparency = if Theme.flags.graphite then 0.2 else 0
+					edge.Thickness = 1.4
 				end
 				return
 			end
@@ -638,7 +638,10 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	end
 	local sdef = (statKey and ctx.info.stats.defs[statKey]) or (gainKey and ctx.info.stats.defs[gainKey])
 	local badgeColor = if clash and clash.fight then C.crimson elseif sdef and sdef.color then Theme.rgb(sdef.color):Lerp(Color3.new(0, 0, 0), 0.25) else C.paperEdge
-	local badgeSize = if hunter then 40 else 34
+	if Theme.flags.graphite then
+		badgeColor = if clash and clash.fight then C.crimsonLo else C.panelLo
+	end
+	local badgeSize = if hunter then 36 else 34
 	local badge = new("Frame", {
 		Name = "Badge",
 		BackgroundColor3 = badgeColor,
@@ -647,14 +650,14 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Size = UDim2.fromOffset(badgeSize, badgeSize),
 		ZIndex = 3,
 		Parent = btn,
-	}, { Kit.corner(if dark then badgeSize // 2 else 4) })
-	if dark then
+	}, { Kit.corner(if Theme.flags.graphite then 8 elseif dark then badgeSize // 2 else 4) })
+	if dark and not Theme.flags.graphite then
 		Kit.stroke(badgeColor:Lerp(Color3.new(1, 1, 1), 0.3), 1.2, 0.3).Parent = badge
 		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196), 90).Parent = badge
 	end
 	if clash or gainKey then
 		local id = if clash then (if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat)) else "stat." .. tostring(gainKey)
-		local icon = Emblem.make(id, if hunter then 24 else 20, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+		local icon = Emblem.make(id, if hunter then 22 else 20, if Theme.flags.graphite then (if clash and clash.fight then C.crimsonHi else C.sub) else Color3.new(1, 1, 1), if Theme.flags.graphite then (if clash and clash.fight then C.crimsonHi else C.text) else Color3.new(1, 1, 1))
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.ZIndex = 4
@@ -686,7 +689,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		ZIndex = 3,
 		Parent = btn,
 	}, { Kit.list(if hunter then 5 else 3) })
-	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = if hunter then 16 else 15, LineHeight = 1.15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
+	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 15, LineHeight = 1.15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
 	if hunter then
 		-- (the badge and the label sit level when there's nothing under the label)
 		mid.AutomaticSize = Enum.AutomaticSize.Y
@@ -932,6 +935,11 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		local ec = if type(episode.color) == "table" then Color3.fromRGB(episode.color[1], episode.color[2], episode.color[3]) else (skin and skin.accent or C.accent)
 		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = (if Theme.isHunter() then "Story · " else "Episode · ") .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
 	end
+	if Theme.flags.graphite then
+		-- (docs/GUI.md) one band for every card: graphite, with what it is in words and an icon. Only
+		-- danger tints it.
+		tone.band = if pending.tone == "danger" then Color3.fromRGB(58, 28, 32) else C.panelHi
+	end
 	local card = new("Frame", {
 		Name = "EventCard",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -944,23 +952,25 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		Parent = layer,
 	}, {
 		Kit.corner(if dark then 12 else 2),
-		Kit.stroke(if skin then skin.edge else C.paperEdge, if dark then 1.5 else 2, if dark then 0.2 else 0),
+		Kit.stroke(if Theme.flags.graphite then C.strokeHi elseif skin then skin.edge else C.paperEdge, if Theme.flags.graphite then 1 elseif dark then 1.5 else 2, if Theme.flags.graphite then 0.72 elseif dark then 0.2 else 0),
 		Kit.list(0),
 	})
 	if dark then
 		-- a system window: lit from the top, its edge the color of what it's about
-		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(176, 184, 206), 90).Parent = card
+		if not Theme.flags.graphite then
+			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(176, 184, 206), 90).Parent = card
+		end
 		local edgeColor = if gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif pending.tone == "danger" then C.crimson else nil
 		if edgeColor then
 			local st = card:FindFirstChildOfClass("UIStroke")
 			if st then
 				st.Color = edgeColor
-				st.Transparency = 0.1
+				st.Transparency = if Theme.flags.graphite then 0.45 else 0.1
 			end
 		end
 	end
 	-- the motif, over the whole card (in Folders, so the card's list layout leaves it alone)
-	if skin then
+	if skin and not Theme.flags.graphite then
 		local motif = skin.motif
 		if motif == "gild" then
 			Kit.brackets(card, skin.accent, 18, 3, 4)
@@ -1004,7 +1014,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- tone band
 	if gate then
 		tone = {
-			band = if gate.kind == "red" then Color3.fromRGB(70, 12, 22) elseif gate.kind == "double" then Color3.fromRGB(34, 20, 64) elseif gate.danger then Color3.fromRGB(54, 16, 28) else C.panelHi:Lerp(C.accentLo, 0.35),
+			band = if gate.kind == "red" then Color3.fromRGB(70, 12, 22) elseif gate.kind == "double" then Color3.fromRGB(34, 20, 64) elseif gate.danger then Color3.fromRGB(54, 16, 28) elseif Theme.flags.graphite then C.panelHi else C.panelHi:Lerp(C.accentLo, 0.35),
 			label = gate.word,
 			stamp = tone.stamp,
 		}
@@ -1018,11 +1028,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		ZIndex = 2,
 		Parent = card,
 	}, { Kit.padding(0, 16, 0, 16) })
-	if pending.tone == "danger" and not gate then
+	if pending.tone == "danger" and not gate and not Theme.flags.graphite then
 		Kit.stripes(band, Color3.fromRGB(0, 0, 0), 0.75, 10)
 	end
 	if dark then
-		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 156, 180), 0).Parent = band
+		if not Theme.flags.graphite then
+			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 156, 180), 0).Parent = band
+		end
 	end
 	local labelX = 0
 	if gate then

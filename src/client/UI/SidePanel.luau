@@ -72,9 +72,9 @@ local function heading(parent: Instance, text: string, order: number, color: Col
 	return Kit.caps({
 		Text = text,
 		FontFace = F.display,
-		TextSize = if Theme.isHunter() then 11 else 12,
-		-- (the Hunter style heads its sections in mana blue: red is for danger)
-		TextColor3 = color or (if Theme.isHunter() then C.accent else C.crimsonHi),
+		TextSize = 12,
+		-- (graphite: a section's label is grey; colour is for what matters under it)
+		TextColor3 = if Theme.flags.graphite then C.sub else color or C.crimsonHi,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
@@ -83,12 +83,19 @@ end
 
 local function card(parent: Instance, order: number, accent: Color3?)
 	local f = Kit.panel({
-		BackgroundColor3 = C.panelLo,
+		BackgroundColor3 = if Theme.flags.graphite then C.panelHi else C.panelLo,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
 	}, nil, accent)
-	Kit.padding(10, 12, 10, 12).Parent = f
+	if Theme.flags.graphite then
+		-- (on a panel a card is a lighter fill and nothing more: no box in a box)
+		local line = f:FindFirstChildOfClass("UIStroke")
+		if line then
+			line.Transparency = 1
+		end
+	end
+	Kit.padding(12, 14, 12, 14).Parent = f
 	Kit.list(5).Parent = f
 	return f
 end
@@ -181,11 +188,13 @@ end
 
 -- SIX TABS, ONE ROW. Everything else (Light, the Archive, Goals, Crew, Rankings, the Store,
 -- the Guidebook, the Menu) is one tap further, under MORE.
-local TAB_NAMES = { lore = "Archive", city = "City", you = "Stats", activities = "Actions", light = "Light", story = "Goals", family = "Bonds", more = "More" }
+local TAB_NAMES = { lore = "Archive", city = "City", you = "Stats", activities = "Do", light = "Light", story = "Goals", family = "People", more = "More" }
 local TAB_ICONS = { activities = "tab.do", family = "tab.people", story = "tab.story", you = "tab.you", city = "tab.city", more = "tab.menu" }
 local TAB_H, TAB_GAP = 48, 6
 -- pages that live under MORE: the tab bar shows MORE lit while one of them is open
 local UNDER_MORE = { light = true, lore = true }
+-- the phone's tab (client/UI/Hud, Nav_<id>) each page belongs to
+local NAV_OF = { family = "family", story = "story", you = "you", more = "menu" }
 
 -- (a page or tile's name in the pack's own words: the Hunter style's crew is a team, its
 -- guidebook the Guide; the Light is the pack's glow, its Archive the Association Archive)
@@ -252,6 +261,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			Name = "Tab_" .. tab,
 			AutoButtonColor = false,
 			BackgroundColor3 = C.panelLo,
+			BackgroundTransparency = if Theme.flags.graphite then 1 else 0,
 			BorderSizePixel = 0,
 			Text = "",
 			LayoutOrder = i,
@@ -303,14 +313,17 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 	-- so the tabs' grid leaves it alone)
 	local indicator = new("Frame", {
 		Name = "Indicator",
-		BackgroundColor3 = C.accentHi,
+		BackgroundColor3 = if Theme.flags.graphite then C.accent else C.accentHi,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 8, 1, 3),
-		Size = UDim2.new(1 / perRow, -TAB_GAP - 16, 0, 3),
+		Size = UDim2.new(1 / perRow, -TAB_GAP - 16, 0, if Theme.flags.graphite then 2 else 3),
 		ZIndex = 5,
 		Parent = new("Folder", { Name = "IndicatorLayer", Parent = bar }),
 	}, { Kit.round() })
+	if Theme.flags.graphite then
+		new("Frame", { Name = "TabsRule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, barH + 13), Size = UDim2.new(1, 0, 0, 1), ZIndex = 2, Parent = panel })
+	end
 	hub = false
 	local hubH = if hub then 132 else 0
 	local body = scroller(panel, UDim2.fromOffset(0, barH + 20), UDim2.new(1, 0, 1, -(barH + 22) - hubH))
@@ -381,15 +394,24 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 	return { frame = panel, body = body, bar = bar, barH = barH, buttons = buttons, tabs = tabs, slot = slot, indicator = indicator }
 end
 
+-- (a phone) the page of a bottom tab: it covers the story, from under the top bar to just over the
+-- bottom tabs, so the tabs stay in reach and one tap goes to the next page
+SidePanel.TABS_ROOM = 68
 function SidePanel:makeDrawer(width: number, height: number)
-    if self.root.AbsoluteSize.X>0 then width=math.min(width,408,math.floor(self.root.AbsoluteSize.X*.92)) end
+	local dock = Theme.flags.graphite
+	if dock then
+		width = (self.w or width) - 16
+		height = (self.h or height) - SidePanel.TABS_ROOM + 8
+	elseif self.root.AbsoluteSize.X > 0 then
+		width = math.min(width, 408, math.floor(self.root.AbsoluteSize.X * 0.92))
+	end
 	local scrim = new("TextButton", {
 		Name = "DrawerScrim",
 		AutoButtonColor = false,
 		BackgroundColor3 = C.shade,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
+		Size = if dock then UDim2.new(1, 0, 1, -SidePanel.TABS_ROOM + 4) else UDim2.fromScale(1, 1),
 		Text = "",
 		Visible = false,
 		ZIndex = 5,
@@ -398,22 +420,51 @@ function SidePanel:makeDrawer(width: number, height: number)
 	local panel = self:makePanel("Drawer", UDim2.fromOffset(-width - 20, 8), width, height - 16, { "family", "story", "you", "more" }, "drawer")
 	panel.frame.ZIndex = 6
 	Kit.raise(panel.frame, 6)
-	local close = Kit.button({
-		name = "CloseDrawer",
-		text = "X",
-		style = "ghost",
-		size = UDim2.fromOffset(30, 30),
-		position = UDim2.new(1, -10, 0, 10),
-		anchor = Vector2.new(1, 0),
-		textSize = 13,
-		zIndex = 7,
-		onClick = function()
+	if dock then
+		-- (the tabs are the bottom row's: here is the page's name and the way out)
+		panel.bar.Visible = false
+		local rule = panel.frame:FindFirstChild("TabsRule")
+		if rule and rule:IsA("Frame") then
+			rule.Position = UDim2.fromOffset(0, 51)
+		end
+		panel.body.Position = UDim2.fromOffset(0, 52)
+		panel.body.Size = UDim2.new(1, 0, 1, -54)
+		panel.title = new("TextLabel", {
+			Name = "PageTitle",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(16, 10),
+			Size = UDim2.new(1, -80, 0, 32),
+			Text = "",
+			FontFace = F.title,
+			TextSize = 22,
+			TextColor3 = C.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 7,
+			Parent = panel.frame,
+		})
+		local x = Kit.closeButton(panel.frame, function()
 			self:closeDrawer()
-		end,
-	})
-	close.Parent = panel.frame
-	-- the tab bar leaves room for the close button
-	panel.bar.Size = UDim2.new(1, -60, 0, panel.barH)
+		end, 7)
+		x.Name = "CloseDrawer"
+		x.Position = UDim2.new(1, -8, 0, 6)
+	else
+		local close = Kit.button({
+			name = "CloseDrawer",
+			text = "X",
+			style = "ghost",
+			size = UDim2.fromOffset(30, 30),
+			position = UDim2.new(1, -10, 0, 10),
+			anchor = Vector2.new(1, 0),
+			textSize = 13,
+			zIndex = 7,
+			onClick = function()
+				self:closeDrawer()
+			end,
+		})
+		close.Parent = panel.frame
+		-- the tab bar leaves room for the close button
+		panel.bar.Size = UDim2.new(1, -60, 0, panel.barH)
+	end
 	scrim.Activated:Connect(function()
 		self:closeDrawer()
 	end)
@@ -428,6 +479,9 @@ function SidePanel:closeDrawer()
 		return
 	end
 	d.isOpen = false
+	if self.ctx.hud and self.ctx.hud.litTab then
+		self.ctx.hud:litTab(nil)
+	end
 	Kit.tween(d.frame, 0.22, { Position = UDim2.fromOffset(-d.width - 20, 8) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	Kit.tween(d.scrim, 0.2, { BackgroundTransparency = 1 })
 	task.delay(0.22, function()
@@ -466,6 +520,9 @@ function SidePanel:open(tab: string)
 		return
 	end
 	d.isOpen = true
+	if self.ctx.hud and self.ctx.hud.litTab then
+		self.ctx.hud:litTab(NAV_OF[d.lit or tab])
+	end
 	d.scrim.Visible = true
 	Kit.tween(d.scrim, 0.25, { BackgroundTransparency = 0.45 })
 	Kit.tween(d.frame, 0.3, { Position = UDim2.fromOffset(8, 8) }, Enum.EasingStyle.Quint)
@@ -542,7 +599,7 @@ function SidePanel:render(...)
 				end
 				local word = b:FindFirstChild("Word")
 				if word then
-					word.TextColor3 = if on then C.ink else C.sub
+					word.TextColor3 = if on then (if Theme.flags.graphite then C.text else C.ink) else C.sub
 				end
 				if on and changed then
 					local icon = b:FindFirstChild("Icon")
@@ -565,6 +622,12 @@ function SidePanel:render(...)
 			end
 			panel.lit = lit
 			panel.shown = tab
+			if panel.title then
+				panel.title.Text = ownName(self.ctx, tab, TAB_NAMES[tab] or tab)
+				if panel.isOpen and self.ctx.hud and self.ctx.hud.litTab then
+					self.ctx.hud:litTab(NAV_OF[lit])
+				end
+			end
 			self:seeTab(lit)
 			local slide = 0
 			if wasTab ~= nil and wasTab ~= tab and at then
@@ -623,8 +686,6 @@ end
 -- What counts as new: someone new in your life (PEOPLE), a story that moved on (STORY), a rank
 -- or form you've grown into (YOU), the City's news (CITY), Archive finds (MORE, from the app).
 -- Looking at the tab clears it. On a phone the same badges sit on the HUD's tabs (Hud:setNavBadge).
-local NAV_OF = { family = "family", story = "story", you = "you", more = "menu" }
-
 function SidePanel:badgeTab(tab: string, count: number)
 	self.badges = self.badges or {}
 	local was = self.badges[tab] or 0
@@ -644,11 +705,11 @@ function SidePanel:badgeTab(tab: string, count: number)
 						AnchorPoint = Vector2.new(1, 0),
 						Position = UDim2.new(1, -3, 0, 3),
 						Size = UDim2.fromOffset(14, 14),
-						BackgroundColor3 = C.crimson,
+						BackgroundColor3 = if Theme.flags.graphite then C.accent else C.crimson,
 						Text = "",
 						FontFace = F.display,
 						TextSize = 11,
-						TextColor3 = C.text,
+						TextColor3 = if Theme.flags.graphite then C.onAccent else C.text,
 						ZIndex = (b.ZIndex or 2) + 3,
 						Parent = b,
 					}, { Kit.round() })
@@ -1677,25 +1738,26 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	local row = new("TextButton", {
 		Name = "Person_" .. tostring(rel.id),
 		AutoButtonColor = false,
-		BackgroundColor3 = C.panelLo,
-		BackgroundTransparency = if alive then 0 else 0.4,
+		BackgroundColor3 = C.panelHi,
+		BackgroundTransparency = if alive then 0 else 0.5,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 54),
+		Size = UDim2.new(1, 0, 0, 60),
 		Text = "",
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = body,
-	}, { Kit.corner(2) })
-	local stroke = Kit.stroke(C.stroke, 1, 0.3)
+	}, { Kit.corner(8) })
+	local stroke = Kit.stroke(C.strokeHi, 1, 1)
 	stroke.Parent = row
 	local fig = AvatarView.new(ctx, { size = UDim2.fromOffset(42, 46), framing = "portrait", background = C.panel, zIndex = 3 })
-	fig.frame.Position = UDim2.fromOffset(4, 4)
+	fig.frame.Position = UDim2.fromOffset(8, 8)
 	fig.frame.Parent = row
+	Kit.corner(6).Parent = fig.frame
 	fig:set(rel.appearance)
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(53, 2),
-		Size = UDim2.new(1, -60, 0, 18),
+		Position = UDim2.fromOffset(62, 6),
+		Size = UDim2.new(1, -70, 0, 18),
 		Text = Format.escape(rel.name),
 		FontFace = F.display,
 		TextSize = 15,
@@ -1716,8 +1778,8 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(53, 19),
-		Size = UDim2.new(1, -60, 0, 16),
+		Position = UDim2.fromOffset(62, 23),
+		Size = UDim2.new(1, -70, 0, 16),
 		Text = Format.escape(kindText) .. (if alive then "  ·  age " .. tostring(rel.age) elseif rel.fate then "  ·  " .. Format.escape(rel.fate) else "  ·  gone at " .. tostring(rel.age)) .. (if rel.heir and alive then "  ·  heir" else ""),
 		FontFace = F.ui,
 		TextSize = 12,
@@ -1732,7 +1794,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	local word = if not alive then "Remembered" elseif bond >= 80 then "Close" elseif bond >= 55 then "Warm" elseif bond >= 30 then "Distant" else "Strained"
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(53, 36),
+		Position = UDim2.fromOffset(62, 40),
 		Size = UDim2.fromOffset(84, 14),
 		Text = string.upper(word),
 		FontFace = F.displayMed,
@@ -1746,8 +1808,8 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 139, 0, 43),
-		Size = UDim2.new(1, -148, 0, 5),
+		Position = UDim2.new(0, 132, 0, 47),
+		Size = UDim2.new(1, -146, 0, 4),
 		ZIndex = 3,
 		Parent = row,
 	}, { Kit.corner(1) })
@@ -1767,12 +1829,12 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	if alive and #quick > 0 then
 		-- (the words wrap to two short lines in a button, never "ASK ABOUT THEIR P...")
-		row.Size = UDim2.new(1, 0, 0, 92)
+		row.Size = UDim2.new(1, 0, 0, 106)
 		local bar = new("Frame", {
 			Name = "Quick",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(6, 54),
-			Size = UDim2.new(1, -12, 0, 32),
+			Position = UDim2.fromOffset(8, 62),
+			Size = UDim2.new(1, -16, 0, 36),
 			ZIndex = 4,
 			Parent = row,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal) })

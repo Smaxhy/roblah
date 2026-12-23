@@ -3534,23 +3534,9 @@ end
 		end)
 		fitTopbar()
 		local function pill(name: string, text: string, color: Color3, order: number, icon: string, onClick)
-			local b = new("TextButton", {
-				Name = name,
-				AutoButtonColor = true,
-				BackgroundColor3 = Color3.fromRGB(14, 12, 16),
-				BackgroundTransparency = 0.1,
-				BorderSizePixel = 0,
-				Size = UDim2.new(0, 0, 1, 0),
-				AutomaticSize = Enum.AutomaticSize.X,
-				Text = if small then "" else text,
-				FontFace = Theme.fonts.display,
-				TextSize = 14,
-				TextColor3 = color,
-				LayoutOrder = order,
-				Parent = bar,
-			}, { Kit.corner(17), Kit.stroke(color, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+			local b = Kit.topPill({ name = name, text = if small then "" else text, order = order, parent = bar })
 			if small then
-				Emblem.iconPill(b, icon, color)
+				Emblem.iconPill(b, icon)
 				Tip.attach(b, text)
 			end
 			b.Activated:Connect(onClick)

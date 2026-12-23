@@ -48,13 +48,13 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 2, 0),
 		Size = UDim2.new(1, 0, if opts and opts.center then 0.86 elseif opts and opts.tall then 0.89 else 0.75, 0),
-		BackgroundColor3 = Color3.fromRGB(21, 24, 30),
+		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = layer,
 	}, {
-		Kit.corner(4),
-		Kit.stroke(C.strokeHi, 1, 0.35),
+		Kit.corner(12),
+		Kit.stroke(C.strokeHi, 1, 0.72),
 		Kit.depth(nil :: any),
 	})
 	if opts and opts.wide then
@@ -93,6 +93,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.new(1, 0, 0, 58),
+		Visible = not Theme.flags.graphite,
 		ZIndex = 2,
 		Parent = panel,
 	}, {
@@ -101,13 +102,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	})
 	new("Frame", {
 		Name = "HeadRule",
-		BackgroundColor3 = C.accent,
+		BackgroundColor3 = C.strokeHi,
+		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(16, 57),
-		Size = UDim2.new(1, -32, 0, 1),
+		Position = UDim2.fromOffset(0, 57),
+		Size = UDim2.new(1, 0, 0, 1),
 		ZIndex = 2,
 		Parent = panel,
-	}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.9) }) }) })
+	}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.6) }) }) })
 	local header = new("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, 0, 0, 6),
@@ -122,16 +124,17 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
 		Size = UDim2.fromOffset(4, 22),
+		Visible = not Theme.flags.graphite,
 		ZIndex = 2,
 		Parent = header,
 	})
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 0),
+		Position = UDim2.fromOffset(if Theme.flags.graphite then 0 else 14, 0),
 		Size = UDim2.new(1, -64, 1, 0),
-		Text = string.upper(title),
+		Text = if Theme.flags.graphite then title else string.upper(title),
 		FontFace = F.display,
-		TextSize = 24,
+		TextSize = 22,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 2,
@@ -163,18 +166,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end)
 	end
 
-	local closeButton = Kit.button({
-		text = "X",
-		style = "ghost",
-		size = UDim2.fromOffset(36, 36),
-		position = UDim2.new(1, 0, 0.5, 0),
-		anchor = Vector2.new(1, 0.5),
-		corner = 2,
-		textSize = 14,
-		zIndex = 2,
-		onClick = close,
-	})
-	closeButton.Parent = header
+	local closeButton = Kit.closeButton(header, close, 2)
+	closeButton.AnchorPoint = Vector2.new(1, 0.5)
+	closeButton.Position = UDim2.new(1, 6, 0.5, 0)
 	-- (a computer) Backspace closes it too (client/App): the key cap says so, beside the X.
 	-- Not Esc: Roblox opens its own menu on Esc, so that key stays the menu's
 	if Keys.shown() then

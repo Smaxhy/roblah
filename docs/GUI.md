@@ -1,0 +1,107 @@
+# The GUI: one visual system
+
+What every screen is made of. The code is `client/UI/Theme.luau` (tokens) and `client/UI/Kit.luau`
+(parts). A new screen uses these parts and nothing else: no colours of its own, no new button.
+
+Written after rendering every screen of the Skyline build on a computer, a tablet and a phone
+(`tools/ui/screens`). What was wrong there: every box was navy with a glowing blue edge and four
+bright corner brackets, so nothing was more important than anything else; boxes sat in boxes; each
+panel had its own colour (orange Forge, gold Association, blue News, green Residences); the same
+tab was called PEOPLE on the bar and BONDS in the panel; skills in a fight were two letters.
+
+## The look in one line
+
+Graphite panels, thin silver keylines, **one accent**: your class's colour. Everything else is grey.
+
+## Colour
+
+| Token (`Theme.colors`) | Value | Used for |
+|---|---|---|
+| `shade` | 8 9 11 | behind everything, scrims |
+| `panelLo` | 16 18 21 | wells: a bar's track, an input, a picture's ground |
+| `panel` | 23 25 29 | a panel |
+| `panelHi` | 35 38 44 | a row or a secondary button on a panel |
+| `stroke` | 66 71 80 | a keyline |
+| `strokeHi` | 176 184 196 | silver: a selected or focused edge |
+| `text` / `sub` / `faint` | 242 / 178 / 128 | what matters / what explains / what can wait |
+| `accent` (`Hi`, `Lo`) | your class | the one main action, the selected tab, your level |
+| `good` `bad` `money` | green, red, gold | a change, a danger, won. Never decoration |
+
+**The accent.** Before you awaken it is silver. When you get a class the interface takes its colour:
+Fighter orange, Mage blue, Assassin violet, Tanker gold, Ranger green, Healer mint
+(`Theme.setClass`, which retints what is already on screen). Rank colours stay on rank badges only.
+Rarity colours stay on the item's own mark and name only.
+
+Never by colour alone: a rank has its letter, a class its icon, a warning its icon and word.
+
+## Type
+
+Titillium Web for names, numbers and buttons. Gotham for sentences.
+
+| Size (`Theme.type`) | px | Used for |
+|---|---|---|
+| `hero` | 34 | a name at birth, a rank on Rank Day |
+| `title` | 22 | a window's title, your name |
+| `head` | 17 | a card's title, a button |
+| `body` | 14 | sentences, a row's title |
+| `small` | 12 | captions, section labels, chips. Nothing is smaller, except a key hint (11) |
+
+Capitals only for section labels, buttons and tags. Never a sentence.
+
+## Space
+
+`Theme.space`: 4, 8, 12, 16, 24, 32. Inside a panel 16 (12 on a phone). Between rows 8. Between
+sections 24. Radius 10 for a panel, 8 for a row or a button, full for a pill or a bar.
+Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is never under 44 on a phone.
+
+## The parts
+
+| Part | Kit | Rule |
+|---|---|---|
+| Window | `Kit.window{ parent, name, title, sub, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
+| Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
+| Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
+| Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
+| Button | `Kit.button{ style = "primary" / "secondary" / "ghost" / "danger" }` | **one primary on a screen**, filled with the accent, dark words |
+| Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
+| Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
+| Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
+| Empty | `Kit.empty(parent, "...")` | one grey line that says how to fill it |
+| Icons | `UI/Emblem`, `HunterUi.classIcon` | drawn, one colour, 16, 20 or 24 px. No plate behind them |
+
+A box never holds a box with an edge. Inside a panel things are told apart by space, then by fill.
+
+## Motion
+
+| Token (`Theme.motion`) | Seconds | Used for |
+|---|---|---|
+| `tap` | 0.08 | a press |
+| `quick` | 0.14 | hover, a tab, a colour |
+| `panel` | 0.18 | a panel opening. Closing takes 0.12 |
+| `bar` | 0.35 | a bar moving |
+| `moment` | 1.4 | a staged moment, to its readable hold |
+
+An ordinary panel just opens: it fades and settles from 98%. Only a **moment** is staged, and there
+are eight: awakening, Rank Day, a rank up, a class or subclass, loot, a title, birth, death.
+All of them use one stage (`UI/Moments.luau`) with one order:
+
+1. **Cue** 0 to 0.35 s: the screen dims, a broken ring gathers in the moment's colour.
+2. **Hit** 0.35 to 0.5: a thin bright line crosses the screen, one ring leaves.
+3. **Assemble** 0.5 to 1.1: the badge, then the title, then the words, then what you gained.
+4. **Settle**: still, readable, waits for a tap (or leaves by itself when it is small).
+5. **Exit** 0.2: it closes faster than it opened.
+
+Any tap or key during 1 to 3 jumps to 4. With reduced motion there is only a fade to 4, no line, no
+rings, no travel.
+
+## The fight HUD
+
+Middle of the screen empty. Fixed slots in `client/HudSlots.luau`; nothing places itself.
+
+- **Top left, you**: class icon and rank, HP, MP, then dodge pips and potions. A Tanker also has a
+  guard bar.
+- **Under it, the party**. A Healer's current target has a bright edge and the word HEAL.
+- **Top middle**: the target, or the boss.
+- **Top right**: where you are and what to do, one line each.
+- **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
+  that empties like a clock with the seconds on it.
