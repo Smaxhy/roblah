@@ -507,7 +507,15 @@ def plate(slot, outline, at=(0, 0, 0), u=(1, 0, 0), v=(0, 1, 0), t=0.05, bevel=0
         o = o[::-1]
     # (wk's plane is y, z with X out: y = p, z = q gives an out along +X when anticlockwise)
     gs = []
-    if edge:
+    if edge and not holes:
+        # (a raised border round a panel sunk in it, and a plain back)
+        n = len(o)
+        a, b = W.inset(o, edge_w * 0.40), W.inset(o, edge_w)
+        rows = [[(-t * 0.9, *p) for p in o], [(t * 0.35, *p) for p in o], [(t * 1.3, *p) for p in a], [(t * 0.65, *p) for p in b]]
+        V = [A(p) for r_ in rows for p in r_]
+        Fc = [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for k in range(3) for i in range(n)]
+        gs.append(G(V, Fc + [[3 * n + i for i in range(n)]] + ([list(range(n))[::-1]] if back else []), [edge] * (3 * n) + [slot] * (1 + bool(back)), [1.0] * (2 * n) + [0.82] * n + [1.0] * (1 + bool(back))))
+    elif edge:
         inn = W.inset(o, edge_w)
         gs.append(from_w(edge, W.plate(o, min(bevel, edge_w * 0.45), t * 1.25, rim if rim is not None else t * 0.5, holes=[inn]), False))
         gs.append(from_w(slot, W.plate(W.inset(o, edge_w * 0.8), bevel, t, t * 0.3, holes=holes), False))
@@ -698,6 +706,9 @@ def lerp(a, b, k):
 
 
 # ── a monster ────────────────────────────────────────────────────────────────
+CULL = True
+
+
 class Mon:
     """joints, in order (a parent before its child); parts[(joint, group)] = [G...]"""
 
@@ -811,6 +822,42 @@ class Mon:
                 T.append(float(np.clip(t * lit * (1 + 0.045 * grain), 0.3, 1.3)))
             out.append((j, G(g.v, g.f, g.s, T, g.boxes), r, p, e))
         self.pieces = out
+        if CULL:
+            self.cull()
+        return self
+
+    def cull(self):
+        """the faces nobody can see, gone: what lies inside another piece of the same joint. The body
+        first by itself (so kinds that share it still do), then what its gear hides, if that is much"""
+        import mk_paint as Q
+
+        by = {}
+        for i, (j, g, r, p, e) in enumerate(self.pieces):
+            by.setdefault(j, []).append(i)
+
+        def keep(g, ok):
+            ix = [i for i, x in enumerate(ok) if x]
+            return G(g.v, [g.f[i] for i in ix], [g.s[i] for i in ix], [g.t[i] for i in ix], g.boxes)
+
+        P = [list(q) for q in self.pieces]
+        solid = lambda q: q[2] == 0 and q[3] == 0  # noqa: E731
+        opaque = lambda g: keep(g, [s not in self.clear for s in g.s])  # noqa: E731
+        for j, ix in by.items():
+            flesh = [i for i in ix if not P[i][4]]
+            occ = [opaque(P[i][1]) for i in flesh if solid(P[i])]
+            allocc = occ + [opaque(P[i][1]) for i in ix if P[i][4] and solid(P[i])]
+            occ, allocc = [o for o in occ if o.f], [o for o in allocc if o.f]
+            if occ:
+                for i in flesh:
+                    P[i][1] = keep(P[i][1], Q.seen(P[i][1], occ))
+            if len(allocc) > len(occ):
+                k = [(i, Q.seen(P[i][1], allocc)) for i in ix if P[i][1].f]
+                a = sum(len(o) for i, o in k if not P[i][4])
+                b = sum(int(o.sum()) for i, o in k if not P[i][4])
+                for i, o in k:
+                    if P[i][4] or b < 0.72 * a:
+                        P[i][1] = keep(P[i][1], o)
+        self.pieces = [tuple(q) for q in P]
         return self
 
 

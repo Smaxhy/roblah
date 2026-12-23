@@ -33,7 +33,7 @@ def foot(slot, x, z0, L, w, h, toes=3, claws=None, tone=1.0, kind="bare"):
         return g + block("dark", (x, h * 0.3, z0 - L * 0.1 - w * 0.62), (0.05, h * 0.6, 0.06), 0.01, box=0)
     if kind == "boot":
         g = blob(slot, (x, 0, z0 - L * 0.22), (w * 0.60, h * 1.05, L * 0.62), seg=(5, 8), k=3.4, flat=0.0, tone=tone)
-        return g + block("dark", (x, h * 0.10, z0 - L * 0.22), (w * 1.24, h * 0.2, L * 1.26), 0.04, tone=0.9, box=0)
+        return g + blob("dark", (x, 0, z0 - L * 0.22), (w * 0.67, h * 0.2, L * 0.68), seg=(3, 8), k=3.4, flat=0.0, tone=0.9, box=0)
     g = blob(slot, (x, 0, z0 - L * 0.12), (w * 0.52, h * 1.1, L * 0.5), seg=(5, 7), k=2.6, flat=0.0, tone=tone)
     for i in range(toes):
         a = (i - (toes - 1) / 2) / max(1, (toes - 1) / 2) if toes > 1 else 0

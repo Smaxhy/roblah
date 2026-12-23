@@ -48,6 +48,7 @@ def rear(m, u, x=0.0, out=0.02):
 def shell(m, slot, u0, u1, fat=0.05, n=10, steps=3, joint=None, trim=None, tone=1.0, sq=0.30):
     """something close to the trunk: from u0 to u1 of the spine, standing off by fat"""
     P, R_ = [], []
+    fat = fat + 0.10 * m.F["P"].get("gut_", 0)
     for i in range(steps + 1):
         c, (w, d) = ribs_at(m, u0 + (u1 - u0) * i / steps)
         P.append(c)
@@ -748,3 +749,179 @@ def weapon(m, w, off_=None, b=None, k=1.0):
         r = {"round": 0.92, "kite": 0.88, "tower": 0.98}.get(kd, 0.9) * (0.45 + 0.30 * F["tw"])
         off(m, X.shield(kd, r, "wood" if kd == "round" and not b.get("metal") else "shield", "metal", "trim", mark=None if kd == "round" else "trim"), at=(0.45, -0.10, -0.12), turn=(0, -34, 0))
     return m
+
+
+# ── what makes one of them itself ────────────────────────────────────────────
+def pelthood(m, slot="fur", kind="wolf", drape=True):
+    """a beast's head worn as a hood, its hide down the back"""
+    h, r = m.F["headc"], m.F["headr"]
+    c = h + A((0, 0.42 * r, 0.05 * r))
+    g = blob(slot, c, (1.06 * r, 0.74 * r, 1.15 * r), seg=(5, 9), k=2.4, flat=-0.2)
+    e = c + A((0, 0.05 * r, -1.35 * r))
+    g = g + limb(slot, [c + A((0, 0.12 * r, -0.70 * r)), e], [(0.52 * r, 0.34 * r), (0.30 * r, 0.20 * r)], n=7, sq=0.3, cap=(0.2, 0.4), box=0.8) + blob("dark", e + A((0, 0.10 * r, -0.10 * r)), (0.14 * r, 0.10 * r, 0.10 * r), seg=(3, 6), box=0)
+    g = g + eyes(c + A((0.40 * r, 0.30 * r, -0.80 * r)), 0.22 * r, 0.12 * r, 20, slot="dark", socket=None)
+    for s in (1, -1):
+        g = g + teeth("bone", [e + A((s * 0.24 * r, -0.12 * r, 0.05 * r)), c + A((s * 0.46 * r, -0.12 * r, -0.70 * r))], (0, -1, 0), 0.22 * r, 0.06 * r, 4)
+        if kind == "bear":
+            g = g + blob(slot, c + A((s * 0.68 * r, 0.62 * r, 0.05 * r)), (0.27 * r, 0.27 * r, 0.12 * r), seg=(4, 7), box=0.3)
+        else:
+            g = g + spike(slot, c + A((s * 0.52 * r, 0.50 * r, 0.10 * r)), c + A((s * 0.72 * r, 1.30 * r, 0.20 * r)), 0.30 * r, n=4, flat=0.4, box=0.3)
+    m.add("Head", g, gear=True)
+    if drape:
+        c2, (w, d) = ribs_at(m, 0.95)
+        T = [c2 + A((x * w * 0.95, 0.12, 0)) + m.F["back"] * (d + 0.03) for x in (-1, -0.33, 0.33, 1)]
+        m.add(CJ(m), cloth(slot, T, m.F["th"] * 0.95, 0.12, 0.5, out=(0, 0, 1), seed=8, rows=3), gear=True)
+    return m
+
+
+def keg(m, k=1.0, glow=None):
+    r = 0.30 * m.F["tw"] * k
+    g = lathe("wood", [(-r * 1.25, r * 0.80), (0, r), (r * 1.25, r * 0.80)], n=10) + band("metal", (0, r * 0.7, 0), r * 0.92, r * 0.92, r * 0.18, 0.03, n=10, sq=0, box=0) + band("metal", (0, -r * 0.7, 0), r * 0.92, r * 0.92, r * 0.18, 0.03, n=10, sq=0, box=0)
+    if glow:
+        g = g + limb("rope", [(0, r * 1.2, 0), (r * 0.2, r * 1.55, 0.1), (r * 0.05, r * 1.85, 0)], 0.04, n=4, box=0) + X.fire((r * 0.05, r * 1.85, 0), r * 0.7, r * 0.25, 1)
+    return onback(m, g, 0.60, r * 0.85)
+
+
+def bigpack(m, k=1.0, things=True):
+    """a pack as big as whoever carries it"""
+    w, h = m.F["tw"] * 0.86 * k, m.F["th"] * 0.95 * k
+    d = m.F["td"] * 0.75 * k
+    g = block("leather", (0, 0.05, d * 0.5), (w, h, d), 0.14, box=1.2) + limb("cloth3", [(-w * 0.62, h * 0.62, d * 0.5), (w * 0.62, h * 0.62, d * 0.5)], h * 0.16, n=8, sq=0, box=0.8)
+    for s in (1, -1):
+        g = g + block("belt", (s * w * 0.28, 0.05, d * 0.5), (w * 0.10, h * 1.04, d * 1.06), 0.02, box=0)
+    if things:
+        g = g + X.pouch((0, -h * 0.18, d + 0.10), 1.4 * k, R=euler(y=180))
+        g = g + lathe("metal", [(-0.22, 0.20), (0.02, 0.26), (0.06, 0.30)], n=8, at=(w * 0.60, -h * 0.15, d * 0.5), box=0.4)
+        g = g + limb("wood", [(-w * 0.52, -h * 0.5, d * 0.6), (-w * 0.60, h * 1.05, d * 0.6)], 0.05, n=5, box=0)
+    return onback(m, g, 0.55, -0.02)
+
+
+def pal(m, kind="hawk", k=1.0, side=-1):
+    """an animal on the shoulder"""
+    F = m.F
+    p = F["sh"] * A((side, 1, 1)) + A((0, F["armw"] * 0.55, 0))
+    q = 0.42 * k * (0.6 + 0.35 * F["tw"])
+    if kind == "hawk":
+        g = blob("feather", (0, q * 0.95, 0), (q * 0.42, q * 0.72, q * 0.50), seg=(5, 7), R=rotm("x", 14)) + blob("feather", (0, q * 1.75, -q * 0.16), q * 0.34, seg=(4, 7), box=0.4) + spike("trim", (0, q * 1.72, -q * 0.42), (0, q * 1.55, -q * 0.82), q * 0.13, n=4, box=0)
+        g = g + eyes((q * 0.18, q * 1.84, -q * 0.38), q * 0.14, q * 0.12, 15, socket=None) + tuft("feather", (0, q * 0.5, q * 0.3), (0, -0.7, 1), q * 1.3, q * 0.5, 0.05, thick=0.15, tone=0.8)
+        for s in (1, -1):
+            g = g + tuft("feather", (s * q * 0.38, q * 1.25, 0), (s * 0.5, -0.9, 0.6), q * 1.45, q * 0.55, 0.05, up=(s, 0.2, 0), thick=0.18, tone=0.86)
+    elif kind == "spider":
+        g = blob("dark", (0, q * 0.5, q * 0.35), (q * 0.55, q * 0.45, q * 0.62), seg=(4, 7)) + blob("dark", (0, q * 0.42, -q * 0.28), q * 0.32, seg=(4, 6), box=0) + eyes((q * 0.13, q * 0.52, -q * 0.56), q * 0.14, q * 0.12, 0, socket=None) + gem("glow", (0, q * 0.85, q * 0.45), q * 0.26, q * 0.36, n=4, box=0)
+        for i in range(4):
+            for s in (1, -1):
+                a = math.radians(-50 + 34 * i)
+                o = A((s * math.cos(a), 0, math.sin(a)))
+                g = g + limb("dark", [A((0, q * 0.4, 0)) + o * q * 0.2, A((0, q * 0.85, 0)) + o * q * 0.75, A((0, 0, 0)) + o * q * 1.15], [q * 0.09, q * 0.08, q * 0.03], n=4, sq=0, box=0)
+    elif kind == "raven":
+        g = blob("dark", (0, q * 0.7, q * 0.05), (q * 0.34, q * 0.42, q * 0.66), seg=(5, 7)) + blob("dark", (0, q * 1.15, -q * 0.52), q * 0.29, seg=(4, 6), box=0) + spike("horn", (0, q * 1.12, -q * 0.74), (0, q * 1.02, -q * 1.2), q * 0.11, n=4, box=0) + tuft("dark", (0, q * 0.6, q * 0.6), (0, -0.2, 1), q * 0.9, q * 0.45, 0.1, thick=0.15) + eyes((q * 0.15, q * 1.2, -q * 0.74), q * 0.10, q * 0.10, 0, socket=None)
+    m.add(CJ(m), g.move(p), gear=True)
+    return m
+
+
+def hat(m, style="wide", slot="cloth", trim="trim", k=1.0):
+    h, r = m.F["headc"], m.F["headr"] * k
+    w = m.F.get("wide", 1.0)
+    c = h + A((0, 0.46 * r, 0.05 * r))
+    if style == "wide":
+        g = lathe(slot, [(-0.10 * r, 1.75 * r), (0.0, 1.70 * r), (0.12 * r, 0.95 * r), (0.70 * r, 0.62 * r), (0.95 * r, 0.30 * r)], n=11, at=c, box=1.2) + band(trim, c + A((0, 0.20 * r, 0)), 0.86 * r, 0.86 * r, 0.16 * r, 0.03, n=11, sq=0, box=0)
+    elif style == "witch":
+        g = lathe(slot, [(-0.06 * r, 1.70 * r), (0.04, 1.62 * r), (0.14 * r, 0.92 * r)], n=11, at=c, box=0.8) + horn(slot, [c + A((0, 0.05 * r, 0)), c + A((0, 1.0 * r, 0.10 * r)), c + A((0, 1.75 * r, 0.45 * r)), c + A((0, 2.0 * r, 1.0 * r))], 0.92 * r, 0.04, n=9, mid=1, box=0.7) + band(trim, c + A((0, 0.22 * r, 0)), 0.88 * r, 0.88 * r, 0.18 * r, 0.03, n=11, sq=0, box=0)
+    elif style == "mitre":
+        g = plate(slot, [(-0.80 * r * w, 0), (0.80 * r * w, 0), (0.86 * r * w, 0.75 * r), (0, 1.95 * r), (-0.86 * r * w, 0.75 * r)], c + A((0, -0.05 * r, -0.62 * r)), (-1, 0, 0), (0, 1, 0.12), 0.05, 0.05, bend=30 / r, edge=trim, edge_w=0.11 * r) + blob(slot, c + A((0, 0.2 * r, 0.1 * r)), (0.90 * r * w, 0.95 * r, 0.80 * r), seg=(4, 9), flat=-0.2, box=0.6) + gem("glow", c + A((0, 0.72 * r, -0.86 * r)), 0.30 * r, 0.46 * r, 0.14 * r, n=6, box=0)
+    elif style == "cone":
+        g = lathe(slot, [(-0.10 * r, 1.05 * r), (0.55 * r, 0.80 * r), (1.75 * r, 0.10 * r)], n=9, at=c, box=1.0) + band(trim, c, 1.0 * r, 1.0 * r, 0.2 * r, 0.03, n=9, sq=0, box=0)
+    m.add("Head", g, gear=True)
+    return m
+
+
+def feathercloak(m, slot="feather", rows=4, n=9, L=0.62, k=1.0):
+    """a mantle of long feathers, from the shoulders down the back"""
+    F = m.F
+    for q in range(rows):
+        u = 0.98 - 0.20 * q
+        c, (w, d) = ribs_at(m, max(0.0, u))
+        for i in range(n):
+            a = math.pi * (-0.12 + 1.24 * (i + 0.5 * (q % 2)) / (n - 0.5))
+            o = A((math.cos(a) * (w + 0.10 + 0.08 * q) * 1.12, 0, math.sin(a) * (d + 0.10 + 0.10 * q)))
+            m.add(CJ(m), tuft(slot, c + o * 0.92 - A((0, max(0, 0.18 - u) * F["th"], 0)), unit(o) * 0.42 + A((0, -1, 0)), F["th"] * 0.42 * k, F["tw"] * 0.24, 0.05, up=unit(o), thick=0.12, tone=1.0 - 0.12 * (i % 2) - 0.05 * q), gear=True)
+    return m
+
+
+def backspikes(m, slot="bone", n=5, L=0.6, r=0.14, x=0.0, lean=0.7, joint=None):
+    for i in range(n):
+        u = 1.0 - 0.17 * i
+        for s in ((1, -1) if x else (0,)):
+            p = rear(m, u, x * s, -0.04)
+            m.add(joint or CJ(m), spike(slot, p, p + m.F["back"] * L * (1 - 0.10 * i) + A((x * s * 0.4, L * lean, 0)), r, n=5, bend=A((0, -0.1, 0))), gear=True)
+    return m
+
+
+def poles(m, tops=("skull",), k=1.0, spread=0.5, slot="wood"):
+    """stakes on the back, something on each"""
+    n = len(tops)
+    for i, t in enumerate(tops):
+        x = (i - (n - 1) / 2) * spread * 2 / max(1, n - 1) if n > 1 else 0
+        H = m.F["th"] * (1.35 - 0.18 * abs(x)) * k
+        g = limb(slot, [(0, -m.F["th"] * 0.45, 0.08), (0, H, 0.10)], 0.055 * (0.6 + 0.2 * m.F["tw"]), n=5, box=0.5)
+        q = 0.16 * m.F["tw"]
+        if t == "skull":
+            g = g + X.skull("bone", (0, H + q * 0.5, 0.05), q)
+        elif t == "horn":
+            g = g + horn("horn", [(-q * 1.8, H + q * 1.4, 0.1), (-q, H, 0.1), (0, H - q * 0.2, 0.1), (q, H, 0.1), (q * 1.8, H + q * 1.4, 0.1)], q * 0.26, q * 0.05, n=5, mid=1)
+        elif t == "lamp":
+            g = g + limb("wood", [(0, H, 0.1), (0, H + q * 0.3, -q * 1.5)], 0.045, n=4, box=0) + block("lamp", (0, H - q * 0.9, -q * 1.5), (q * 0.8, q * 1.1, q * 0.8), 0.04, box=0.4) + lathe("metal", [(0, q * 0.7), (q * 0.4, q * 0.1)], n=4, at=(0, H - q * 0.35, -q * 1.5), box=0)
+        elif t == "flame":
+            g = g + lathe("metal", [(0, q * 0.4), (q * 0.6, q * 0.9)], n=6, at=(0, H, 0.1), box=0.3) + X.fire((0, H + q * 0.6, 0.1), q * 2.4, q * 0.8, 3)
+        elif t == "flag":
+            g = g + plate("paint", [(0, 0), (q * 3.4, -q * 0.5), (q * 2.6, -q * 1.1), (q * 3.2, -q * 2.0), (0, -q * 1.9)], (0.03, H, 0.1), (1, 0, 0.2), UP, 0.025, 0.03, box=0.7)
+        elif t == "gem":
+            g = g + gem("glow", (0, H + q * 0.7, 0.1), q * 1.1, q * 2.2, n=6)
+        onback(m, g, 0.55, 0.06, x, euler(z=-x * 34))
+    return m
+
+
+def trap(m):
+    """a steel jaw trap on the hip"""
+    c, (w, d) = ribs_at(m, 0.0)
+    g = G()
+    for s in (1, -1):
+        g = g + ring("metal", (0, 0, 0), 0.34, 0.04, n=7, axis=(0, s * 0.35, 1), arc=(0, 180) if s > 0 else (180, 360), m=4)
+        for i in range(5):
+            a = math.radians(18 + 36 * i) * s
+            p = A((math.cos(a) * 0.34, math.sin(a) * 0.34, 0))
+            g = g + spike("metal", p, p * 0.62 + A((0, 0, -0.10)), 0.05, n=4, box=0)
+    g.boxes = [(A((0, 0, 0)), np.eye(3), A((0.7, 0.7, 0.1)), "metal", 0.8, "Block")]
+    m.add("Torso", g.turn(rotm("y", 70)).move(c + A((w + 0.16, -0.38, 0.05))), gear=True)
+    return m
+
+
+def tusks(m, slot="bone", k=1.0):
+    """great tusks round the shoulders"""
+    F = m.F
+    s_ = F["sh"]
+    aw = F["armw"] * k
+    P = [s_ + A((-aw * 0.2, aw * 0.35, aw * 0.5)), s_ + A((aw * 0.5, aw * 0.75, aw * 0.1)), s_ + A((aw * 0.75, aw * 1.0, -aw * 0.7)), s_ + A((aw * 0.45, aw * 1.35, -aw * 1.3))]
+    m.pair("Arm", horn(slot, P, aw * 0.20, 0.02, n=5, mid=1), gear=True)
+    return m
+
+
+def wrap(m, slot="cloth", low="cloth2", loose=True):
+    """a scarf round the neck and jaw, its ends flying"""
+    F = m.F
+    p = F["neck"] + A((0, 0.02, -0.02))
+    k = max(F["P"]["neck"] * 1.6, F["headr"] * 0.62)
+    m.add(CJ(m), band(slot, p, k, k * 1.05, F["headr"] * 0.55, 0.06, n=9, sq=0.05), gear=True)
+    if loose:
+        for i in (0, 1):
+            m.add(CJ(m), tuft(low if i else slot, p + A(((-1) ** i * 0.12, 0, k)), (0.3 * (-1) ** i, -0.45, 1), F["th"] * (0.75 + 0.15 * i), k * 0.55, 0.45, thick=0.10), gear=True)
+    return m
+
+
+def slate(m, slot="stone", rune="glow", k=1.0):
+    """a slab of runes on the back"""
+    w, h = m.F["tw"] * 0.62 * k, m.F["th"] * 1.05 * k
+    g = plate(slot, [(-w / 2, -h * 0.5), (w / 2, -h * 0.5), (w * 0.55, h * 0.30), (w * 0.15, h * 0.62), (-w * 0.45, h * 0.45)], (0, 0, 0.12), (1, 0, 0), UP, 0.11, 0.08, box=1.2)
+    for i in range(3):
+        g = g + limb(rune, [(-w * 0.22, h * (0.22 - 0.24 * i), 0.26), (w * 0.05, h * (0.30 - 0.24 * i), 0.26), (w * 0.24, h * (0.16 - 0.24 * i), 0.26)], [(0.05, 0.03)] * 3, n=4, box=0)
+    return onback(m, g, 0.72, 0.05)

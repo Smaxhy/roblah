@@ -84,6 +84,7 @@ if __name__ == "__main__":
     a = dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x)
     import mk_kinds as MK
 
+    K.CULL = a.get("cull", "0") == "1"
     ids = MK.expand(sys.argv[1])
     ms = [MK.make(i).finish() for i in ids]
     vs = [tuple(float(q) for q in v.split(":")) for v in a.get("views", "0:4,-35:8,-90:4").split(",")]

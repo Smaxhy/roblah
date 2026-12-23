@@ -85,3 +85,41 @@ def auto(shapes, w, h=None, az=0, el=0, pad=1.08, **kw):
     if h is None:
         h = int(max(w * 0.2, min(w * 1.6, w * sh / sw)))
     return paint(T, w, h, max(sw, sh * w / h), R.T @ ((lo + hi) / 2), R, **kw)
+
+
+def _dirs():
+    """64 directions, the same on both sides (a mirrored piece loses the same faces)"""
+    out = []
+    for i in range(32):
+        y = 1 - 2 * (i + 0.5) / 32
+        a = i * 2.39996323
+        r = (1 - y * y) ** 0.5
+        x, z = abs(np.cos(a)) * r + 0.013, np.sin(a) * r
+        out += [(x, y, z), (-x, y, z)]
+    return np.array(out)
+
+
+DIRS = _dirs()
+
+
+def seen(g, occ):
+    """for each face of g: can it be seen from anywhere, with occ (G's, g among them) in the way?"""
+    I, D = ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_double)
+
+    def tris(q):
+        V = np.array(q.v, float)
+        k = [0]
+        T = []
+        for f in q.f:
+            T += [(f[0], f[j], f[j + 1]) for j in range(1, len(f) - 1)]
+            k.append(len(T))
+        return V[np.array(T, int)].reshape(-1, 9), np.array(k, np.int32)
+
+    P, tf = tris(g)
+    N = np.cross(P[:, 3:6] - P[:, :3], P[:, 6:9] - P[:, :3])
+    N = np.ascontiguousarray(N / np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None])
+    O = np.ascontiguousarray(np.concatenate([tris(o)[0] for o in occ]))
+    P = np.ascontiguousarray(P)
+    out = np.zeros(len(g.f), np.int32)
+    lib().seen(len(g.f), tf.ctypes.data_as(I), P.ctypes.data_as(D), N.ctypes.data_as(D), len(O), O.ctypes.data_as(D), len(DIRS), DIRS.ctypes.data_as(D), out.ctypes.data_as(I))
+    return out

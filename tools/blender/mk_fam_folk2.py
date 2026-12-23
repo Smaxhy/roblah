@@ -11,6 +11,7 @@ from mk_kinds import DESIGNS, KINDS, design, new
 import mk_core as K
 
 EXTRA = {}
+OVER = {}  # id -> p: the body's numbers, b: knobs, s: colours of its own
 
 
 def extra(*ids):
@@ -70,7 +71,13 @@ def colours(k, b):
     skin = c
     s = dict(torso=skin, sleeve=skin, legs=skin, foot=skin)
     leather = g("leather", (104, 74, 50))
+    lum = sum(leather) / 3
+    if lum < 58:  # (never so dark that its folds are lost)
+        leather = tuple(x * (58 / max(lum, 1)) * 0.75 + 58 * 0.25 for x in leather)
     metal = g("metal", (126, 130, 142))
+    lum = sum(metal) / 3
+    if lum < 74:
+        metal = tuple(x * (74 / max(lum, 1)) * 0.8 + 74 * 0.2 for x in metal)
     cloth = g("cloth", g("cloak", g("cape", a)))
     if o in ("leather", "plate", "fur", "tunic"):
         s.update(legs=K.mul(leather, 0.62), foot=K.mul(leather, 0.80), sleeve=K.mul(cloth, 0.85) if o == "leather" else skin if o == "fur" else K.mul(metal, 0.55) if o == "plate" else cloth)
@@ -79,11 +86,13 @@ def colours(k, b):
     belly = g("belly", K.mix(K.mul(c, 1.16), (236, 214, 170), 0.26))
     if o in ("robe", "robe_tatters", "plate", "leather", "tunic", "fur"):
         s["torso"] = K.mul(cloth, 0.8) if o != "fur" else skin
+        belly = s["torso"] if o != "fur" else K.mul(leather, 1.1)
     s.update(belly=belly, skin2=belly, leather=leather, metal=metal, cloth=cloth, cloth2=K.mix(cloth, K.mul(a, 0.8), 0.55) if K.hexc(k["a"]) != tuple(cloth) else K.mul(cloth, 0.62), cloth3=(168, 142, 104),
              belt=K.mul(leather, 0.62), fur=g("maneC", K.mix(g("pelt", (150, 132, 112)), (230, 226, 220), 0.15)), hair=g("hair", (62, 48, 42)), trim=g("trim", (198, 160, 82)), plume=g("cape", K.mix(a, (190, 60, 48), 0.5)), glass=(120, 206, 150), lamp=(255, 224, 150), pot=(116, 72, 54), rope=(176, 148, 102),
              ice=(168, 220, 248), shield=K.mix(metal, a, 0.35), cap=a, stem=(226, 212, 184), paint=g("paint", (196, 60, 48)))
-    for n in ("skin",):
-        s[n] = skin
+    s["skin"] = skin
+    if isinstance(b.get("runes"), str):
+        s["glow"] = K.hexc(b["runes"])
     return s
 
 
@@ -230,10 +239,14 @@ def mushroom_head(m, b, cap=1.0, tall=1.0, spots=6):
 def folk(k, slots=None, dressed=True, weapon=True, over=None, headfn=None, b=None):
     """a kind, from its knobs"""
     b = dict(k.get("b") or {}) if b is None else dict(b)
+    O = OVER.get(k["id"], {})
+    b.update(O.get("b", {}))
     p = params(b)
+    p.update(O.get("p", {}))
     p.update(over or {})
     s = colours(k, b)
     s.update(horn2=K.mul(K.hexc(k["a"]), 0.9), gill=K.mul(s["stem"], 0.8), spot=(240, 228, 206))
+    s.update(O.get("s", {}))
     s.update(slots or {})
     o = b.get("outfit", "none")
     if o in ("none", "rags", "bones") and p.get("feet") == "boot" and b.get("head") not in ("elf", "human", "dwarf", "helm"):
@@ -411,6 +424,7 @@ def wear_(m, k, b):
     return m
 
 
-for _i, _k in KINDS.items():
-    if (_k.get("b") or {}).get("plan") == "humanoid" and _i not in DESIGNS:
-        DESIGNS[_i] = folk
+def enlist():
+    for i, k in KINDS.items():
+        if (k.get("b") or {}).get("plan") == "humanoid" and i not in DESIGNS:
+            DESIGNS[i] = folk

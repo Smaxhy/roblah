@@ -303,6 +303,14 @@ def mark_(slot, c, r):
 
 
 def skull(slot, c, r, jaw=True, eyeslot="dark", horns=None):
+    if r < 0.27 and not horns:  # (a trinket: the same skull with a fifth of the faces)
+        c = A(c)
+        g = blob(slot, c + A((0, 0.16 * r, 0.12 * r)), (0.80 * r, 0.78 * r, 0.90 * r), seg=(4, 6), k=2.6, box=0.6) + block(slot, c + A((0, -0.48 * r, -0.36 * r)), (0.86 * r, 0.62 * r, 0.66 * r), 0.10 * r, box=0)
+        for s in (1, -1):
+            g = g + gem(eyeslot, c + A((s * 0.34 * r, 0.02 * r, -0.70 * r)), 0.42 * r, 0.46 * r, 0.24 * r, n=4, low=0.5, box=0)
+        for i in (-1, 0, 1):
+            g = g + block("dark", c + A((i * 0.22 * r, -0.52 * r, -0.68 * r)), (0.05 * r, 0.30 * r, 0.06 * r), 0.0, box=0)
+        return g
     g = blob(slot, (0, r * 0.2, r * 0.1), (r * 0.8, r * 0.75, r * 0.9), seg=(5, 8), k=2.6)
     g = g + block(slot, (0, -r * 0.42, -r * 0.5), (r * 0.95, r * 0.5, r * 0.6), r * 0.12, box=0.3)
     for x in (-1, 1):

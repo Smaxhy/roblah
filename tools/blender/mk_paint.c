@@ -49,3 +49,45 @@ void shade(int W, int H, const double *zb, double *col, const double *glow, doub
     for (int q = 0; q < 3; q++) col[3*k+q] *= f;
   }
 }
+// which faces nobody can ever see: from points on face i (its triangles tf[i]..tf[i+1]), a ray in each
+// of nd directions; seen as soon as one gets away without meeting another triangle of the o list
+static int hits(const double *o, const double *d, const double *T, int n) {
+  for (int k = 0; k < n; k++) {
+    const double *t = T + 12*k;  // a, e1, e2, (spare)
+    double px = d[1]*t[8]-d[2]*t[7], py = d[2]*t[6]-d[0]*t[8], pz = d[0]*t[7]-d[1]*t[6];
+    double D = t[3]*px + t[4]*py + t[5]*pz;
+    if (fabs(D) < 1e-12) continue;
+    double sx = o[0]-t[0], sy = o[1]-t[1], sz = o[2]-t[2];
+    double u = (sx*px + sy*py + sz*pz)/D;
+    if (u < 0 || u > 1) continue;
+    double qx = sy*t[5]-sz*t[4], qy = sz*t[3]-sx*t[5], qz = sx*t[4]-sy*t[3];
+    double v = (d[0]*qx + d[1]*qy + d[2]*qz)/D;
+    if (v < 0 || u + v > 1) continue;
+    if ((t[6]*qx + t[7]*qy + t[8]*qz)/D > 1e-6) return 1;
+  }
+  return 0;
+}
+void seen(int nf, const int *tf, const double *P, const double *N, int no, const double *O, int nd, const double *dirs, int *out) {
+  double *T = malloc(sizeof(double)*12*(no+1));
+  for (int k = 0; k < no; k++) for (int q = 0; q < 3; q++) {
+    T[12*k+q] = O[9*k+q]; T[12*k+3+q] = O[9*k+3+q]-O[9*k+q]; T[12*k+6+q] = O[9*k+6+q]-O[9*k+q];
+  }
+  static const double W[4][3] = {{.3333,.3333,.3334},{.8,.1,.1},{.1,.8,.1},{.1,.1,.8}};
+  for (int i = 0; i < nf; i++) {
+    int s = 0;
+    for (int j = tf[i]; j < tf[i+1] && !s; j++) {
+      const double *t = P + 9*j, *n = N + 3*j;
+      for (int w = 0; w < 4 && !s; w++) {
+        double o[3];
+        for (int q = 0; q < 3; q++) o[q] = W[w][0]*t[q] + W[w][1]*t[3+q] + W[w][2]*t[6+q] + n[q]*2e-3;
+        for (int d = 0; d < nd && !s; d++) {
+          const double *r = dirs + 3*d;
+          if (r[0]*n[0] + r[1]*n[1] + r[2]*n[2] < 0.05) continue;
+          if (!hits(o, r, T, no)) s = 1;
+        }
+      }
+    }
+    out[i] = s;
+  }
+  free(T);
+}
