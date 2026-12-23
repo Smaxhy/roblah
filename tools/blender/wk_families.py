@@ -11,6 +11,7 @@ import math
 import random
 
 from wk_core import *  # noqa: F401,F403
+from wk_grips import OWN
 
 FAMILY = {}
 BOTH = {"daggers", "axes"}  # (families whose maker is shared with a single one: a pair)
@@ -49,6 +50,9 @@ def put_grip(d, t, y0, y1, r=0.09, wood=False):
     """the handle between y0 and y1: bare wood, coarse leather, fine leather with rings"""
     L = y1 - y0
     m = (y0 + y1) / 2
+    if t == 5 and d.id in OWN:  # (a grip of its own)
+        OWN[d.id](d, y0, y1, r)
+        return
     if t == 1 or wood:
         d.add("grip", lathe([(y0, r * 0.95), (y0 + L * 0.3, r * 1.06), (y0 + L * 0.7, r * 0.96), (y1, r * 1.05)], 8), tone=0.92)
         for u in (0.3, 0.7):
@@ -225,7 +229,10 @@ def shaft(d, t, y0, y1, r=0.085, grip_at=(-0.55, 0.65)):
         d.add("wood", lathe([(y0 - 0.02, r * 1.25), (y0 + 0.1, r * 1.25)], 8), tone=0.6)
         return
     a, b = grip_at
-    d.add("grip", grip(b - a, r * 1.14, 5 if t == 2 else 7, 8, y0=a, cross=t != 4), tone=None)
+    if t == 5 and d.id in OWN:
+        OWN[d.id](d, a, b, r * 1.14)
+    else:
+        d.add("grip", grip(b - a, r * 1.14, 5 if t == 2 else 7, 8, y0=a, cross=t != 4), tone=None)
     if t >= 3:
         for y in (a, b):
             d.add("cap", lathe([(y - 0.05, r * 1.25), (y - 0.02, r * 1.6), (y + 0.02, r * 1.6), (y + 0.05, r * 1.25)], 8))

@@ -631,9 +631,16 @@ function Island.build(B: any, sign: any)
 			Props.columns(B, V(x, land.floor(x, z) - 1, z), 3, 7, h, k * 0.4, C(66, 66, 76):Lerp(C(96, 90, 96), math.abs(k) * 0.2))
 		end
 	end
-	local ember = B.put("DrakeHeart", V(0, 234 + 40, -238), V(12, 16, 8), C(255, 128, 52), M.Neon, false, A(0.2, 0.5, 0.7))
+	-- (the heart sits in a cleft of the ranks and runs down their face into the water)
+	local ember = B.put("DrakeHeart", V(1, 234 + 27, -239), V(9, 11, 8), C(255, 150, 70), M.Neon, false, A(0.3, 0.5, 0.2))
 	B.lamp(ember, C(255, 140, 70), 60, 3)
-	B.put("DrakeHeart", V(0, 234 + 20, -240), V(3, 34, 2), C(255, 128, 52), M.Neon, false)
+	for k, q in { { 0, 12, 8.4, 25 }, { -4.6, 8.5, 5, 18 }, { 5, 6.5, 4, 14 }, { 9, 4, 2.4, 9 } } do
+		B.put("MoltenFall", V(q[1], 234 + q[2], -239.4 + (k % 2) * 0.5), V(q[3], q[4], 3), C(255, 116 + k * 9, 44), M.Neon, false, A(0.05, 0, (k % 3 - 1) * 0.05))
+	end
+	B.put("MoltenPool", V(1, 234.3, -230), V(26, 0.9, 13), C(255, 128, 50), M.Neon, false, A(0, 0.2, 0))
+	for s = -1, 1, 2 do
+		B.put("Basalt", V(s * 10, 234 + 17, -240), V(8, 38 + s * 4, 8), C(62, 62, 72), M.Basalt, true, A(0.08, s * 0.4, s * 0.06), { shadow = true })
+	end
 	local function level(x: number, z: number): boolean
 		for _, o in { { -6, -6 }, { 6, -6 }, { -6, 6 }, { 6, 6 } } do
 			if math.abs(land.ledge(x + o[1], z + o[2]) - 234) > 1 then
@@ -653,12 +660,105 @@ function Island.build(B: any, sign: any)
 				local c = (from + to) / 2
 				if level(from.X, from.Z) and level(to.X, to.Z) then
 					local turn = math.atan2(step.X, step.Z)
-					B.put("SeamCrust", V(c.X, 234.04, c.Z), V(7.5 - i * 1.4, 0.4, step.Magnitude + 4), C(48, 44, 50), M.Basalt, false, A(0, turn, 0))
-					B.put("FireSeam", V(c.X, 234.16, c.Z), V(2.8 - i * 0.6, 0.4, step.Magnitude + 1), C(255, 116, 44), M.Neon, false, A(0, turn, 0))
+					B.put("SeamCrust", V(c.X, 234.04, c.Z), V(11 - i * 1.8, 0.4, step.Magnitude + 5), C(48, 44, 50), M.Basalt, false, A(0, turn, 0))
+					B.put("FireSeam", V(c.X, 234.16, c.Z), V(4.2 - i * 0.8, 0.4, step.Magnitude + 1), C(255, 116, 44), M.Neon, false, A(0, turn, 0))
 				end
 				from = to
 			end
 		end
+	end
+	local F = 234
+	-- the floor itself: plates of darker and paler rock, so the fire has something to split
+	for i = -5, 5 do
+		for k = -3, 3 do
+			local x, z = i * 25 + (k % 2) * 12, -138 + k * 23
+			if hash(i, k, 61) > 0.35 and level(x, z) and (math.abs(x) > 50 or z < -140) and (x ^ 2 + (z + 186) ^ 2) > 60 ^ 2 then
+				B.put("FloorPlate", V(x, F - 0.06 + (i + 2 * k) % 4 * 0.04, z), V(20 + hash(i, k, 2) * 8, 0.3, 17 + hash(i, k, 3) * 7), C(58, 54, 60):Lerp(C(112, 100, 98), hash(i, k, 4)), M.Slate, false, A(0, hash(i, k, 5) * 3, 0))
+			end
+		end
+	end
+	-- the nest beside the perch: a wall of burnt trunks and ribs of rock round three lit eggs
+	do
+		local nx, nz = -60, -236
+		B.put("NestBed", V(nx, F + 0.5, nz), V(25, 2, 22), C(64, 50, 44), M.Ground, false, A(0, 0.4, 0))
+		for k = 0, 15 do
+			local a = k / 16 * pi * 2
+			local r = 14 + (k % 2) * 1.6
+			B.put("NestLog", V(nx + math.cos(a) * r, F + 0.5 + (k % 3) * 1.6, nz + math.sin(a) * r * 0.86), V(2, 2, 13 + hash(k, 6) * 6), C(52, 42, 40):Lerp(C(120, 92, 74), hash(k, 7) * 0.6), M.Wood, false, A(0.1 - (k % 3) * 0.12, -a + (hash(k, 8) - 0.5) * 0.5, 0))
+		end
+		for k = 0, 2 do
+			local a = k * 2.1 + 0.4
+			B.put("DrakeEgg", V(nx + math.cos(a) * 4.6, F + 4.4, nz + math.sin(a) * 4.2), V(5.4, 6.8, 5.4), C(150, 60, 44), M.Basalt, false, A(0.14, a, 0.12))
+			B.put("DrakeEgg", V(nx + math.cos(a) * 4.6, F + 4.6, nz + math.sin(a) * 4.2), V(5.7, 1.2, 5.7), C(255, 140, 60), M.Neon, false, A(0.3, a, 0.35))
+		end
+	end
+	-- old bones: something as big as she is died here first. The spine half in the ash, its ribs up, the
+	-- skull towards the way in
+	do
+		local BONE, OLD = C(226, 214, 188), C(178, 162, 136)
+		local cf = CFrame.new(-86, F, -128) * A(0, 0.42, 0)
+		local function bone(n: string, p: Vector3, q: Vector3, w: number, c: Color3)
+			B.put(n, cf:PointToWorldSpace((p + q) / 2), V(w, w * 0.9, (q - p).Magnitude + w * 0.5), c, M.Limestone, false, cf.Rotation * CFrame.lookAt(Vector3.zero, q - p))
+		end
+		for k = 0, 7 do
+			B.put("Spine", cf:PointToWorldSpace(V(math.sin(k * 0.5) * 2, 1, 30 - k * 8)), V(6 - k * 0.4, 4.6 - k * 0.3, 6), BONE:Lerp(OLD, hash(k, 1)), M.Limestone, false, cf.Rotation * A(0.1, k * 0.12, 0.2))
+		end
+		for k = 0, 4 do
+			local z, big = 24 - k * 8, 1 - math.abs(k - 1.4) * 0.16
+			for s = -1, 1, 2 do
+				local broken = k == 3 and s == 1 or k == 1 and s == -1
+				local a, b, c = V(s * 1.5, 0.4, z), V(s * 13 * big, 9 * big, z - 2), V(s * 11 * big, 20 * big, z - 4)
+				bone("Rib", a, b, 2.4, OLD)
+				if not broken then
+					bone("Rib", b, c, 2, BONE)
+					bone("Rib", c, V(s * 4 * big, 25 * big, z - 5), 1.5, BONE)
+				end
+			end
+		end
+		-- the skull: brow, snout, jaw, horns, and the dark of its eyes
+		local sk = cf * CFrame.new(0, 0, 46) * A(0, -0.25, 0)
+		local function skull(n: string, x: number, y: number, z: number, w: number, h: number, d: number, c: Color3, r: CFrame?)
+			B.put(n, sk:PointToWorldSpace(V(x, y, z)), V(w, h, d), c, M.Limestone, false, sk.Rotation * (r or CFrame.identity))
+		end
+		skull("Skull", 0, 5, 0, 13, 9, 12, BONE)
+		skull("Skull", 0, 3.6, 11, 9, 5.4, 13, BONE:Lerp(OLD, 0.3), A(0.12, 0, 0))
+		skull("Skull", 0, 0.5, 9, 10, 2, 17, OLD)
+		for s = -1, 1, 2 do
+			skull("Socket", s * 5, 6, 4.4, 4, 3.4, 4.4, C(30, 24, 26))
+			skull("Horn", s * 7, 11, -6, 2.6, 2.6, 13, OLD, A(0.6, s * 0.35, 0))
+			for q = 0, 2 do
+				skull("Fang", s * 3.6, 1.8, 7 + q * 4, 1, 2.8, 1.2, C(244, 236, 214))
+			end
+		end
+	end
+	-- broken pillars: stumps to put between you and her, the drums they lost beside them, the tall ones
+	-- only along the walls
+	for k, p in { { 62, -112, 5 }, { -34, -92, 4.4 }, { 84, -168, 5 }, { -76, -186, 4.6 }, { 40, -76, 4 }, { 112, -128, 17 }, { 108, -84, 23 }, { -118, -92, 21 }, { 104, -194, 26 }, { -100, -204, 19 } } do
+		if level(p[1], p[2]) then
+			local stone = C(112, 106, 110):Lerp(C(82, 80, 90), hash(k, 3))
+			B.put("BrokenPillar", V(p[1], F + p[3] / 2 - 0.5, p[2]), V(8, p[3] + 1, 8), stone, M.Basalt, true, A(0, k * 0.7, 0), { shadow = true })
+			B.put("PillarFoot", V(p[1], F + 0.6, p[2]), V(11, 1.6, 11), stone:Lerp(C(60, 58, 66), 0.4), M.Basalt, false, A(0, k * 0.7, 0))
+			B.put("PillarTop", V(p[1], F + p[3], p[2]), V(6, 2.4, 7), stone:Lerp(C(190, 180, 176), 0.2), M.Basalt, false, A(0.24, k * 0.7, 0.2))
+			B.put("FallenDrum", V(p[1] + math.cos(k * 2) * 11, F + 2.2, p[2] + math.sin(k * 2) * 11), V(9, 5.4, 5.4), stone:Lerp(C(60, 58, 66), 0.15), M.Basalt, false, A(0.4, k * 1.9, 0))
+		end
+	end
+	-- snow against the foot of the walls, and steam out of the cracks
+	for k = 0, 21 do
+		local a = k / 22 * pi * 2 + 0.1
+		local x, z = math.cos(a) * 112, -140 + math.sin(a) * 68
+		if level(x, z) and math.abs(x) > 24 then
+			B.put("SnowBank", V(x, F - 0.1, z), V(16 + hash(k, 9) * 12, 2.2, 8 + hash(k, 10) * 5), C(232, 240, 248), M.Snow, false, A(0.06, -a + pi / 2, 0.05))
+		end
+	end
+	for k, p in { { 74, -138 }, { -58, -156 }, { 30, -224 } } do
+		local vent = B.put("SteamVent", V(p[1], F + 0.3, p[2]), V(8, 0.6, 5), C(255, 140, 64), M.Neon, false, A(0, k, 0))
+		local steam = Instance.new("ParticleEmitter")
+		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		steam.Color = ColorSequence.new(C(236, 232, 230))
+		steam.Size = NumberSequence.new(4, 22)
+		steam.Transparency = NumberSequence.new(0.6, 1)
+		steam.Speed, steam.Lifetime, steam.Rate = NumberRange.new(6, 10), NumberRange.new(3, 5), 3
+		steam.Parent = vent
 	end
 	Island.grandfather(B, V(-30, 234, -72), 10, 0)
 	Island.grandfather(B, V(30, 234, -72), 10, 0)
@@ -690,7 +790,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 	print(string.format("  jeju: %d parts, %d real lights, ground %.2f million studs squared, peak %d", B.count, B.lights, land.area / 1e6, land.peak))
 	return root, nil, {
 		shot("sea", V(430, 34, 968), V(-60, 96, 0)), shot("beach", V(0, 12, 730), V(0, 60, 300)), shot("town", at(4, 640, 6), at(0, 480, 26)), shot("mid", at(-60, 400, 8), V(20, 110, 100)),
-		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(790, 40, 8), at(1060, -120, 30)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
+		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(980, -60, 9), at(1090, -130, 22)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
 		shot("throat", at(-446, 118, 8), at(-370, 50, 9), 80), shot("statue", at(-196, -700, 10), at(-196, -640, 22)), shot("falls", V(-196, 14, -850), V(-190, 30, -740)), shot("crater", V(0, 244, -62), V(0, 240, -230), 80), shot("cape", at(-980, 220, 8), at(-1140, 250, 30)),
 		shot("peak", V(96, 330, -40), V(420, 30, 620)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}

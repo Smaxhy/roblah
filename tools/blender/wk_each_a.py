@@ -778,7 +778,7 @@ def _(d):  # a cockle shell for the shield; a narwhal's horn for the spear
 # ── thrown ────────────────────────────────────────────────────────────────────
 @w("venomstar_shuriken", "shuriken", 4)
 def _(d):  # a six-legged thing: hooked blades, grooves that drip
-    y = 0.98
+    y = 0.52
     o = []
     for i in range(6):
         a = 60 * i
@@ -793,13 +793,12 @@ def _(d):  # a six-legged thing: hooked blades, grooves that drip
     for s in (1, -1):
         g = FP(Q(o, 0, 0, 0.72), 0.034, 0.03, 0.006).move(y=-0.72 * y).rot("x", 30 * s).move(x=0.1 * s, y=y - 0.12, z=-0.42 * s)
         d.add("blade", g, wear=wearing(4))
-    d.add("grip", box(0.12, 0.6, 0.3, 0.05).move(y=0.4), tone=0.8)
-    points(d, y - 0.5, y + 0.6)
+    points(d, y - 0.35, y + 0.6)
 
 
 @w("sunwheel_chakrams", "chakram", 4)
 def _(d):  # a wheel with spokes of light and a flat-cut flame for every spoke
-    y, r = 1.1, 0.58
+    y, r = 0.5, 0.58
     o = []
     for i in range(12):
         a = 30 * i
@@ -812,8 +811,8 @@ def _(d):  # a wheel with spokes of light and a flat-cut flame for every spoke
     d.add("trim", lathe([(-0.08, 0.16), (0.08, 0.16)], 10).rot("z", 90).move(y=y), wear=0.011)
     GM(d, y, 0, 0.09, 0.08, 1.0, set_=False)
     LN(d, NG(18, r * 0.88, y, 0) + NG(18, r * 0.88, y, 0)[:1], x=0.045, w=0.03)
-    d.add("grip", box(0.14, 0.16, 0.5, 0.05).move(y=y - r * 0.92) + box(0.1, 0.44, 0.16, 0.04).move(y=0.24))
-    points(d, 0.6, y + r)
+    RIMGRIP(d, y - r * 0.88, 0.15)
+    points(d, y - 0.55 * r, y + r, -0.7 * r)
 
 
 @w("chainspark_bolas", "bolas", 4)

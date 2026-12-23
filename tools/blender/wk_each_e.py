@@ -274,12 +274,11 @@ def _(d):  # a bronze round with a notch each side for the spear
 # ── thrown ────────────────────────────────────────────────────────────────────
 @w("steel_shuriken", "shuriken", 1)
 def _(d):  # four points
-    y = 0.96
+    y = 0.5
     BL(d, STAR(4, 0.17, 0.56, y, 0), 0.03, 0.05, holes=[NG(6, 0.07, y, 0)], hb=0.015)
     for s in (1, -1):
         d.add("blade", FP(STAR(4, 0.12, 0.4), 0.025, 0.04, 0.006).rot("x", 40 * s).move(0.07 * s, y - 0.12, -0.3 * s))
-    d.add("grip", box(0.12, 0.6, 0.28, 0.05).move(y=0.4), tone=0.8)
-    points(d, y - 0.4, y + 0.56)
+    points(d, y - 0.3, y + 0.56)
 
 
 @w("bentwood_boomerang", "boomerang", 1)

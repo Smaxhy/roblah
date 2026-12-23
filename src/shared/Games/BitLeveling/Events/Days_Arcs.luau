@@ -100,17 +100,17 @@ return K.worlds({
 	},
 	-- ── Saltwind Island, after ────────────────────────────────────────────
 	{
-		id = "da_isle_ferry", title = "The First Ferry Back", weight = 4, once = true, tags = { "people", "story" },
-		when = { flags = { "ws_isle_on" }, minAge = 13, minYear = 3 },
-		text = "The ferries to Saltwind Island are running again. The first boat is full of islanders going home, holding plants and suitcases and each other.",
+		id = "da_isle_ferry", title = "Going Home by Sea", weight = 4, once = true, tags = { "people", "story" },
+		when = { flags = { "ws_isle_end" }, minAge = 13, minYear = 3 },
+		text = "A boat is taking the Saltwind families home. Only them: the island's closed to everybody else. They're standing on the deck with plants, and suitcases, and each other.",
 		choices = {
-			{ label = "Go with them", result = { sanity = 4, charisma = 1, setFlags = { "da_isle_visited" }, log = "The harbour was patched, the café was open, and a fisherman cried when he saw his boat was still there." } },
+			{ label = "Carry the heavy ones aboard", result = { sanity = 4, charisma = 1, setFlags = { "da_isle_visited" }, log = "Forty-one suitcases, a piano stool and a goat. The last one off the gangplank was you. They'd tried quite hard to keep you." } },
 			{ label = "Wave from the pier", result = { sanity = 2, log = "The whole boat waved back. Somebody threw a tangerine. You caught it." } },
 		},
 	},
 	{
 		id = "da_isle_glass_market", title = "Glass from the Island", weight = 3, once = true, tags = { "people", "story" },
-		when = { flags = { "ws_isle_on" }, minAge = 13, minYear = 3 },
+		when = { flags = { "ws_isle_end" }, minAge = 13, minYear = 3 },
 		text = "Islanders sell jewellery made from the swarm's broken wing-glass at a market stall: thin as paper, blue as the sea. The money goes to rebuilding.",
 		choices = {
 			{ label = "Buy a pendant", requires = { min = { money = 1 } }, result = { money = -1, sanity = 3, luck = 1, log = "It catches the light like water. People ask about it all the time." } },

@@ -73,7 +73,9 @@ do
 end
 KitCodec.ALPHABET_SIZE = 85
 
-function KitCodec.fromText(text: string): buffer
+-- (rest: called every little while by the slow ones, so whoever unpacks on a frame can wait for the
+-- next one: KitFromData.build)
+function KitCodec.fromText(text: string, rest: (() -> ())?): buffer
 	local groups = #text // 5
 	local out = buffer.create(groups * 4)
 	local byte = string.byte
@@ -83,6 +85,9 @@ function KitCodec.fromText(text: string): buffer
 		local a, b, c, d, e = byte(text, i, i + 4)
 		writeu32(out, o, (((V[a + 1] * 85 + V[b + 1]) * 85 + V[c + 1]) * 85 + V[d + 1]) * 85 + V[e + 1])
 		o += 4
+		if rest and o % 4096 == 0 then
+			rest()
+		end
 	end
 	return out
 end
@@ -179,11 +184,12 @@ local function fixedTables(): (Huff, Huff)
 	return fixedLit :: Huff, fixedDist :: Huff
 end
 
-function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
+function KitCodec.inflate(src: buffer, n: number, outLen: number, rest: (() -> ())?): buffer
 	local out = buffer.create(outLen)
 	local o = 0
 	local pos = 0
 	local bitbuf, bitcnt = 0, 0
+	local pause = if rest then 1024 else math.huge -- (the output byte it rests at next)
 
 	local function fill(want: number)
 		while bitcnt < want do
@@ -292,6 +298,10 @@ function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
 				lit, dist = huffman(ll, hlit), huffman(dl, hdist)
 			end
 			while true do
+				if o >= pause then
+					pause = o + 1024;
+					(rest :: any)()
+				end
 				local sym = decode(lit)
 				if sym < 256 then
 					writeu8(out, o, sym)
@@ -346,7 +356,7 @@ export type Mesh = {
 }
 
 -- a weapon's mesh (version 2), made whole: its mirrored faces added, its places as u16
-local function parseWeapon(buf: buffer): Mesh
+local function parseWeapon(buf: buffer, rest: (() -> ())?): Mesh
 	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
 	local size = { readf32(buf, 8), readf32(buf, 12), readf32(buf, 16) }
 	local off = 20
@@ -357,6 +367,9 @@ local function parseWeapon(buf: buffer): Mesh
 		for i = 0, nv - 1 do
 			q = (q + readu8(buf, lo + i) + readu8(buf, hi + i) * 256) % 4096
 			a[i + 1] = q
+		end
+		if rest then
+			rest()
 		end
 	end
 	off += 6 * nv
@@ -377,6 +390,9 @@ local function parseWeapon(buf: buffer): Mesh
 			idx = nextNew - code
 		end
 		writeu32(tri, k * 4, idx)
+		if rest and k % 3000 == 2999 then
+			rest()
+		end
 	end
 	local n = readu8(buf, off)
 	local colours = table.create(n)
@@ -410,6 +426,9 @@ local function parseWeapon(buf: buffer): Mesh
 		writeu32(tri, o + 8, other(readu32(tri, k * 12 + 4)))
 		writeu32(tri, o + 4, other(readu32(tri, k * 12 + 8)))
 		writeu8(which, nt + k, readu8(which, k))
+		if rest and k % 500 == 499 then
+			rest()
+		end
 	end
 	local out = buffer.create(6 * count)
 	for k = 1, 3 do
@@ -425,10 +444,10 @@ local function parseWeapon(buf: buffer): Mesh
 	} :: any
 end
 
-function KitCodec.parse(buf: buffer): Mesh
+function KitCodec.parse(buf: buffer, rest: (() -> ())?): Mesh
 	local version = readu8(buf, 0)
 	if version == 2 then
-		return parseWeapon(buf)
+		return parseWeapon(buf, rest)
 	end
 	if version ~= 1 then
 		error("KitCodec: an unknown mesh format (" .. tostring(version) .. ")", 0)
@@ -471,10 +490,10 @@ function KitCodec.parse(buf: buffer): Mesh
 	return m
 end
 
-function KitCodec.unpack(text: string, packed: number, raw: number): Mesh
-	local bytes = KitCodec.fromText(text)
-	local plain = KitCodec.inflate(bytes, packed, raw)
-	return KitCodec.parse(plain)
+function KitCodec.unpack(text: string, packed: number, raw: number, rest: (() -> ())?): Mesh
+	local bytes = KitCodec.fromText(text, rest)
+	local plain = KitCodec.inflate(bytes, packed, raw, rest)
+	return KitCodec.parse(plain, rest)
 end
 
 local Q = 1 / 65535
@@ -718,12 +737,12 @@ function KitCodec.text(entry: any): string?
 	return data and data[name] or nil
 end
 
-function KitCodec.load(entry: any): Mesh
+function KitCodec.load(entry: any, rest: (() -> ())?): Mesh
 	local text = KitCodec.text(entry)
 	if type(text) ~= "string" then
 		error("KitCodec: no packed data for " .. tostring(entry[1]), 0)
 	end
-	return KitCodec.unpack(text, entry[3], entry[4])
+	return KitCodec.unpack(text, entry[3], entry[4], rest)
 end
 
 -- (frees the data modules' strings once a kit is built: the meshes live in their EditableMeshes)

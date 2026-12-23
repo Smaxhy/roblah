@@ -132,7 +132,7 @@ function Opening.install(pack: any): any
 		elseif born == 1 then
 			w.opDay = "The first Gate opened the year before you were born."
 		else
-			w.opDay = string.format("The first Gate opened %d years before you were born. Now Gates open every week.", born)
+			w.opDay = string.format("The first Gate opened %d years ago. Now they open every week.", born)
 		end
 		local tie = nil
 		for _, t in D.TIES do
@@ -265,7 +265,7 @@ function Opening.install(pack: any): any
 		elseif id == "licence" then
 			return f.licensed == true
 		elseif id == "gate" then
-			return Opening.gatesCleared(life) >= 1
+			return Opening.gatesCleared(life) >= 1 or ((life.tally and life.tally.bossesBeaten) or 0) >= 1
 		end
 		return false
 	end
