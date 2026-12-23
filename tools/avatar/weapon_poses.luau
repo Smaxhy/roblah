@@ -9,7 +9,8 @@
 	Poses per weapon: rest (arms down), sheathed (put away on the back or the hip), stance, then
 	each blow of the family's M1 chain (its start and its end: the strike), and the sprint. The
 	wrists are aimed the way the game aims them (PlayerAnim.offsets). [poses] picks poses by their
-	first four letters ("rest,shea,stan,M1 1"); "close" shows four views from nearer.
+	first four letters ("rest,shea,stan,M1 1", "HVY " the heavy attack); "close" shows four views
+	from nearer, "strip" one a pose, facing right, four to a row.
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -30,6 +31,9 @@ local PlayerAnim = Loader.require(client.PlayerAnim)
 local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
 if PlayerAnim.useGrips then
 	PlayerAnim.useGrips(Loader.require(shared.Hunter.WeaponGrips))
+	if PlayerAnim.useFeel then
+		PlayerAnim.useFeel(Loader.require(shared.Hunter.WeaponFeel))
+	end
 end
 
 local function num(x: number): number
@@ -108,6 +112,13 @@ local function posesOf(w: any): { any }
 			for _, phase in { "from", "to" } do
 				local p, c = PlayerAnim.blowPose(w.family, step, phase)
 				table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
+			end
+		end
+		-- (its heavy attack: wound up, as it lands, followed through, letting go)
+		for _, phase in { "from", "to", "follow", "recover" } do
+			local ok, p = pcall(PlayerAnim.blowPose, w.family, 1, phase, true, w.id)
+			if ok then
+				table.insert(out, { "HVY " .. phase, p })
 			end
 		end
 	else
@@ -195,8 +206,11 @@ local function posed(model: any, pose: any)
 end
 
 local close = args[4] == "close"
-local VIEWS = if close then { { "side", -90 }, { "3/4", -35 }, { "front", 0 }, { "back3/4", 150 } } else { { "side", -90 }, { "3/4", -35 } }
-local cw, chh = if close then 220 else 170, if close then 260 else 230
+-- ("strip": one view a pose, facing right the way the Raid Kit's sheets do, four to a row: ready,
+-- wound up, landing, followed through)
+local strip = args[4] == "strip"
+local VIEWS = if strip then { { "right", 62 } } elseif close then { { "side", -90 }, { "3/4", -35 }, { "front", 0 }, { "back3/4", 150 } } else { { "side", -90 }, { "3/4", -35 } }
+local cw, chh = if strip then 400 elseif close then 220 else 170, if strip then 330 elseif close then 260 else 230
 local cells = {}
 for _, id in ids do
 	local w = Weapons.byId[id]
@@ -206,13 +220,13 @@ for _, id in ids do
 	end
 	for _, pp in posesOf(w) do
 		-- (a third argument picks poses by their first letters: "rest,stan,M1 1")
-		if args[3] and args[3] ~= "" and not string.find(args[3], string.sub(pp[1], 1, 4), 1, true) then
+		if args[3] and args[3] ~= "" and not string.find(args[3], if strip and string.sub(pp[1], 1, 3) == "HVY" then pp[1] else string.sub(pp[1], 1, 4), 1, true) then
 			continue
 		end
 		table.insert(cells, { label = id .. " · " .. pp[1], weapon = id, pose = pp[2], sheathed = pp[3] })
 	end
 end
-local perRow = math.max(1, math.floor(1800 / (cw * #VIEWS + 10)))
+local perRow = if strip then 4 else math.max(1, math.floor(1800 / (cw * #VIEWS + 10)))
 local W = perRow * (cw * #VIEWS + 10) + 10
 local rows = math.ceil(#cells / perRow)
 local H = rows * (chh + 20) + 10
@@ -249,7 +263,7 @@ for i, c in cells do
 			end
 		end
 		local target = roblox.Vector3.new(0, 3.2, 0)
-		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, if close then -15 else -22)) * roblox.CFrame.Angles(0, math.pi, 0)
+		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, if strip then -17 elseif close then -15 else -22)) * roblox.CFrame.Angles(0, math.pi, 0)
 		table.insert(guiNodes, { class = "ViewportFrame", name = "View", props = {
 			Position = udim2(roblox.UDim2.fromOffset(x0 + (v - 1) * cw, y0 + 18)), Size = udim2(roblox.UDim2.fromOffset(cw - 4, chh)),
 			BackgroundColor3 = { 24, 28, 42 }, BackgroundTransparency = 0, Ambient = { 150, 146, 152 }, LightColor = { 255, 240, 222 }, LightDirection = { 0.45, -0.9, 0.85 },

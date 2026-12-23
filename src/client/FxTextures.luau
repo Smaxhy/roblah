@@ -1,5 +1,5 @@
 --[[
-	THE EFFECT TEXTURES, BUILT ON THIS CLIENT (BitLeveling): the 47 pictures tools/vfx draws
+	THE EFFECT TEXTURES, BUILT ON THIS CLIENT (BitLeveling): the 48 pictures tools/vfx draws
 	(sparks, smoke, glows, slashes, rings, runes...) come inside the place as data
 	(Hunter/FxTexturePack, no upload and no Open Cloud key); this turns each one into an
 	EditableImage at start, a few a frame, and hands out Content.fromObject(image) for the

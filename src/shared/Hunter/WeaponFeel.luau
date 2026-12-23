@@ -108,6 +108,31 @@ WeaponFeel.KIT = {
 }
 -- the kit weapons whose move doesn't fit another way of holding (a shield named Aegis still bashes)
 local NEEDS = { jabPair = { fists = true }, shieldBash = { shield = true }, redlineShot = { bow = true, crossbow = true }, crossSlash = { knives = true, pair = true }, orbThrow = { focus = true }, pageSweep = { focus = true, healfocus = true } }
+-- one of the kit's own (it keeps its own colours when it has no element)
+function WeaponFeel.isKit(weaponId: string?): boolean
+	if type(weaponId) == "string" and weaponId ~= "" then
+		local id = string.lower(weaponId)
+		for _, k in WeaponFeel.KIT do
+			if string.find(id, k[1], 1, true) and string.find(id, k[2], 1, true) then
+				return true
+			end
+		end
+	end
+	return false
+end
+-- how long a shot of it is in the air over `studs` (the server has already landed it: quick)
+function WeaponFeel.flight(sig: string?, arrow: boolean?, studs: number): number
+	if sig == "orbThrow" then
+		return math.clamp(studs / 190, 0.08, 0.24)
+	elseif sig == "starBolt" then
+		return math.clamp(studs / 260, 0.05, 0.2)
+	elseif sig == "redlineShot" then
+		return math.clamp(studs / 420, 0.03, 0.14)
+	elseif arrow then
+		return math.clamp(studs / 300, 0.05, 0.22)
+	end
+	return 0
+end
 function WeaponFeel.signatureOf(family: string?, weaponId: string?): (string, any)
 	local kind = WeaponGrips.of(family).kind
 	if type(weaponId) == "string" and weaponId ~= "" then

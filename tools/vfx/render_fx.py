@@ -577,6 +577,18 @@ def paint_plane(cv, cam, item):
     tex = sprite_image(sp)
     side = 256
     tex = tex.resize((side, side), Image.BILINEAR)
+    if sp.get("wipe"):
+        # (a UIGradient's: drawn on from the left to `head`, gone from the left up to `tail`)
+        head, tail = sp["wipe"][:2]
+        u = (np.arange(side) + 0.5) / side
+        on = np.clip((u - tail + 0.02) / 0.36, 0, 1) if tail > 0 else np.ones(side)
+        if head < 1.05:
+            on = on * np.clip((head - u) / 0.05, 0, 1)
+        if len(sp["wipe"]) > 2 and sp["wipe"][2]:
+            on = on[::-1]
+        a = np.asarray(tex.getchannel("A"), float) * on[None, :]
+        tex = tex.copy()
+        tex.putalpha(Image.fromarray(a.astype(np.uint8)))
     if abs(sp.get("rot", 0)) > 0.5:
         tex = tex.rotate(-sp["rot"], expand=False, resample=Image.BILINEAR)
     xs, ys = [q[0] for q in qs], [q[1] for q in qs]

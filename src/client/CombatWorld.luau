@@ -15,7 +15,8 @@
 		CombatWorld.telegraph(d)      { id, shape = "circle" | "cone" | "line" | "ring", at, dir?,
 		                                radius?, inner?, length?, width?, angle? (degrees), time, source }
 		CombatWorld.telegraphEnd(d)   { id, hit }
-		CombatWorld.damage(d)         { at, amount, crit?, kind = "monster" | "player" | "heal", color? }
+		CombatWorld.damage(d)         { at, amount, crit?, kind = "monster" | "player" | "heal", color?,
+		                                element?, mine? (false: another Hunter's: small, pale) }
 		CombatWorld.word(at, text, color)
 		CombatWorld.mark(model | nil, locked)             the target (a Model with a root part)
 		CombatWorld.step(dt)                              every frame
@@ -55,7 +56,7 @@ local root: Instance? = nil
 local telegraphs: { [any]: any } = {}
 local numbers: { any } = {}
 local marker: any = nil
-local MAX_NUMBERS = 40
+local MAX_NUMBERS = 26
 
 local function v3(t: any): Vector3
 	if typeof(t) == "Vector3" then
@@ -400,42 +401,87 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	table.insert(numbers, n)
 end
 
+-- A NUMBER READS BY ITS SIZE: against what your blows have been doing lately, so a big one is big
+-- and a tick is small, whatever rank you are. They rise beside what was struck, not over it, on a
+-- ladder (the next one a step up and to the other side), so a fast chain stacks into a column you
+-- can read. Another Hunter's are small and pale, and few.
+local usual = 0 -- (your blows' running middle, in powers of ten)
+local ladder: { any } = {} -- (the last few places a number came up)
+local function short(n: number): string
+	if n >= 1e6 then
+		return string.format("%.2fM", n / 1e6)
+	elseif n >= 1e4 then
+		return string.format("%.1fK", n / 1e3)
+	end
+	return tostring(n)
+end
+CombatWorld.short = short
+local function rung(at: Vector3): (number, number)
+	local now = os.clock()
+	local n = 0
+	for i = #ladder, 1, -1 do
+		if now - ladder[i].t > 0.5 then
+			table.remove(ladder, i)
+		elseif (ladder[i].at - at).Magnitude < 5 then
+			n += 1
+		end
+	end
+	table.insert(ladder, { t = now, at = at })
+	n %= 5
+	local side = if n % 2 == 0 then 1 else -1
+	return side * (1.5 + (n // 2) * 0.35), n * 0.62
+end
 function CombatWorld.damage(d: any)
 	if type(d) ~= "table" then
 		return
 	end
 	local amount = math.floor(math.abs(tonumber(d.amount) or 0) + 0.5)
 	local at = v3(d.at)
-	-- (never two exactly on each other)
-	local drift = (math.random() - 0.5) * 2.4
 	if d.kind == "heal" then
-		floater(at, "+" .. amount, HEAL, 22, 0.9, drift, 1.5)
+		floater(at, "+" .. short(amount), HEAL, 20, 0.85, (math.random() - 0.5) * 2, 1.4)
+		return
 	elseif d.kind == "player" then
 		local sc = d.status and STATUS_DMG[d.status]
-		floater(at, "-" .. amount, sc or DANGER, if sc then 20 else 26, 0.9, drift, if sc then 1.3 else 1.9)
-	else
-		-- (v-flash) in the colour of the element that struck there (client/CombatFx keeps where
-		-- the last blows landed, and in what); a crit far bigger, gold, thrown higher
-		local F = fx()
-		local el = if typeof(d.color) ~= "Color3" and F and F.elementNear then F.elementNear(at, 9) else nil
-		local elColor = if el and F and F.palette then F.palette(el).core else nil
-		local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.3) else WHITE
-		local big = amount >= 1000
-		floater(at, if d.crit then amount .. "!" else tostring(amount), color, if d.crit then 42 elseif big then 24 else 21, if d.crit then 1.15 else 0.8, drift, if d.crit then 3 else 1.8,
-			if d.crit then { stroke = Color3.fromRGB(120, 40, 0), up = 5.6, fall = 3, tilt = 14, spread = 0.6 } else { stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.75) else nil })
-		-- (a crit: a golden star bursts behind the number)
-		if d.crit then
-			local F = fx()
-			if F then
-				pcall(F.emitAt, "star", CFrame.new(at), 1, GOLD, 1.1)
-				pcall(F.emitAt, "ring", CFrame.new(at), 1, GOLD, 0.9)
-			end
-		end
+		floater(at, "-" .. short(amount), sc or DANGER, if sc then 17 else 25, 0.85, (math.random() - 0.5) * 2.4, if sc then 1.25 else 1.8)
+		return
 	end
+	local theirs = d.mine == false
+	if theirs and (#numbers > 12 or d.tick) then
+		return
+	end
+	local big = math.log10(math.max(1, amount))
+	if usual == 0 then
+		usual = big
+	end
+	local over = math.clamp((big - usual) / 0.5, -1, 1.6) -- (three times the usual: about 1)
+	if not theirs then
+		usual += (big - usual) * 0.12
+	end
+	-- in the colour of the element that struck there (client/CombatFx keeps where the last blows
+	-- landed, and in what); a crit gold, bigger, thrown higher, with a cut of light behind it
+	local F = fx()
+	local el = if typeof(d.color) ~= "Color3" and F and F.elementNear then F.elementNear(at, 9) else nil
+	if type(d.element) == "string" then
+		el = d.element
+	end
+	local elColor = if el and F and F.palette then F.palette(el).core else nil
+	local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.4) else WHITE
+	local out, up = rung(at)
+	local size = 19 + over * 5
+	if d.crit then
+		size = 29 + math.max(0, over) * 7
+	end
+	if theirs then
+		size = if d.crit then 18 else 13
+		color = color:Lerp(Color3.fromRGB(150, 156, 170), 0.45)
+	end
+	floater(at + Vector3.new(0, up - 0.6, 0), if d.crit then short(amount) .. "!" else short(amount), color, math.floor(math.clamp(size, 13, 42) + 0.5), if theirs then 0.5 elseif d.crit then 1 else 0.62 + math.max(0, over) * 0.12, out,
+		if d.crit then 2.4 elseif over > 0.5 then 1.9 else 1.45,
+		if d.crit then { stroke = Color3.fromRGB(110, 36, 0), up = 3.4, fall = 1.8, tilt = 10, spread = 0.4 } else { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5, stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.78) else nil })
 end
 
 function CombatWorld.word(at: any, text: string, color: Color3?)
-	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 26, 1.1, 0, 2.4, { arc = false })
+	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 0, 1.9, { arc = false })
 end
 
 -- ── the target's marker ──────────────────────────────────────────────────────

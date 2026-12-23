@@ -244,6 +244,8 @@ local BODY = {
 WeaponMoves.BODY = BODY
 -- the blows whose own turn or reach is the point: how much of the split they take
 local SPLIT = { shot = 0.55, spell = 0.8, bolt = 0.75, heal = 0.5, bonk = 0.7, spin = 0.8, uppercut = 0.75, rising = 0.85, thrust = 1.2, pierce = 1.4, lunge = 1.45, stab = 1.1, stabL = 1.1, slam = 1.2, overhead = 0.9, castT = 0.5, castG = 0.6 }
+-- (a point is drawn straight back, not swung further round)
+local BACK = { thrust = 0.05, pierce = 0.02, stab = 0.05, stabL = 0.05, lunge = 0.05, uppercut = 0.03, cross = 0.04, bolt = 0.1, shot = 0 }
 local function mix(a: any, b: any, k: number, n: number): { number }
 	local out = {}
 	for i = 1, n do
@@ -289,8 +291,8 @@ function WeaponMoves.chain(o: any): any
 	local follow = contact + (dur - contact) * (if o.fin then 0.3 else 0.24)
 	local settle = contact + (dur - contact) * 0.62
 	local keys = {
-		key(wind, -B.back, split * 0.5, -B.lean * 0.5, "out"),
-		key(contact, 0.84, split, B.lean, "in"),
+		key(wind, -(BACK[o.style] or B.back), split * 0.5, -B.lean * 0.5, "out"),
+		key(contact, if o.spin then 1 else 0.88, split, B.lean, "in"),
 		key(follow, 1 + B.past, split * 1.05, B.lean * 1.15, "decel"),
 		key(settle, 1 + B.past * 0.6, split, B.lean, "lin"),
 		{ t = tail, ready = true, ease = "io" },

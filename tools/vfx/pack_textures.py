@@ -6,7 +6,7 @@ PACK THE EFFECT TEXTURES INTO THE PLACE (BitLeveling): no upload, no Open Cloud 
     python3 tools/vfx/pack_textures.py --check    # decode what's there and compare (exit 1 if stale)
     python3 tools/vfx/pack_textures.py --preview DIR   # the decoded pictures, as the game will see them
 
-The 47 textures tools/vfx/make_textures.py draws are white (or a grey shade) on transparent, so
+The 48 textures tools/vfx/make_textures.py draws are white (or a grey shade) on transparent, so
 each one is one or two planes of bytes: its alpha, and (smoke, dust, fire, explosion, scorch,
 vortex, leaf, shard, ring_soft) a grey level. Each is
 
@@ -36,7 +36,7 @@ DEST = os.path.join(ROOT, "src", "shared", "Hunter", "FxTexturePack")
 # name: size (px, or (w, h)); the build order is this order (the most used first, so a device
 # whose memory budget runs out still has the core sprites)
 PLAN = [
-    ("glow", 64), ("spark", 64), ("hitstar", 256), ("crescent", 256), ("cut", (256, 64)), ("flare", 256), ("burst", 256), ("ring", 256), ("streak", 128),
+    ("glow", 64), ("spark", 64), ("hitstar", 256), ("crescent", 256), ("crescent_l", 256), ("cut", (256, 64)), ("flare", 256), ("burst", 256), ("ring", 256), ("streak", 128),
     ("dot", 32), ("ember", 32), ("star", 64), ("shard", 128), ("shockring", 256), ("puff", 128), ("tongue", 128), ("smear", (256, 64)), ("fissure", 256), ("smoke", 512), ("dust", 128),
     ("slash", 256), ("scorch", 256), ("crack", 256), ("ring_soft", 128), ("magic_circle", 512),
     ("glyph_ring", 256), ("rays", 256), ("swirl", 256), ("vortex", 256), ("fire", 512),

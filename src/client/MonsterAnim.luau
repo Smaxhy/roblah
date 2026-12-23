@@ -328,8 +328,34 @@ local function animate(r: any, dt: number, t: number)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
         r.lastPos=r.root.Position
+		-- (feel) held on the blow: jolted the way it was struck at once, trembling there, and every
+		-- move of its own waits for it
+		if not r.heldTop then
+			r.heldTop = {}
+			for i, jt in r.top do
+				r.heldTop[i] = jt.Transform
+			end
+		end
+		if r.struckT and not r.deathT then
+			local w = (r.struckW or 1) * (r.struckK or 1)
+			local l = r.struckDir or Vector3.new(0, 0, 1)
+			local big = math.min(2.5, r.size)
+			local out = (0.12 + w * 0.13) * big
+			local shiver = math.sin(t * 118) * (0.015 + w * 0.022) * big
+			local tip = CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), 0.05 + w * 0.05)
+			for i, jt in r.top do
+				jt.Transform = pos(l.X * out - l.Z * shiver, 0, l.Z * out + l.X * shiver) * tip * r.heldTop[i]
+			end
+			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
+		end
+		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT" } do
+			if type(r[f]) == "number" then
+				r[f] += dt
+			end
+		end
 		return
 	end
+	r.heldTop = nil
 	local j = r.joints
 	local s = r.size
 	local gait = r.gait
@@ -927,7 +953,8 @@ end
 
 -- (v-flash) a blow lands on it: a white flash, a flinch as heavy as the blow and a knockback
 -- along it (dir: the way the blow went, in the world; weight 0 light .. 3 a finisher)
-function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?): boolean
+-- opts.quiet: the sparks and the dust of it are drawn already (client/HitFeel)
+function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?, opts: any?): boolean
 	local r = tracked[model :: any]
 	if not r then
 		return false
@@ -954,10 +981,10 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	r.struckDir = l
 	local F = cfx()
 	if F and F.flashModel then
-		pcall(F.flashModel, model, color, 0.12 + 0.03 * r.struckW)
+		pcall(F.flashModel, model, color, 0.08 + 0.025 * r.struckW)
 	end
 	-- (v-boost) sparks off it along the blow, a glow, dust at its feet (CombatFx's tiers decide)
-	if F and F.monsterHit then
+	if F and F.monsterHit and not (opts and opts.quiet) then
 		pcall(F.monsterHit, model, dir, weight, color)
 	end
 	return true

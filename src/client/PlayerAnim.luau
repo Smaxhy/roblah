@@ -234,7 +234,7 @@ SWINGS.sweep = { from = { root = { 2, 52, 0 }, ra = { 64, -20, 0 }, la = { 60, 4
 SWINGS.pierce = { from = { root = { -8, 32, 0, 0, -0.2 }, ra = { 0, 10, 0 }, la = { 20, 10, 0 }, rl = { -10, 0 }, ll = { 10, 0 } }, to = { root = { 26, -30, 0, 0.22, 0.8 }, neck = { -12, 0, 0 }, ra = { 98, -6, 0 }, la = { 82, -10, 0 }, rl = { -32, 0 }, ll = { 32, 0 } } }
 SWINGS.hook = { from = { root = { 0, 28, 0 }, ra = { 30, 44, 0 }, la = { 60, -16, 0 } }, to = { root = { 8, -38, 0, 0.04 }, ra = { 90, -44, 0 }, la = { 40, 10, 0 } } }
 SWINGS.uppercut = { from = { root = { 12, 18, 0, 0.3 }, ra = { -12, 10, 0 }, la = { 60, -16, 0 } }, to = { root = { -16, -22, 0, -0.12 }, neck = { -18, 0, 0 }, ra = { 168, -10, 0 }, la = { 20, 20, 0 } } }
-SWINGS.cross = { from = { root = { -4, 0, 0 }, ra = { 150, 40, 0 }, la = { 150, 40, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
+SWINGS.cross = { from = { root = { -8, 0, 0 }, ra = { 146, 58, 0 }, la = { 146, 58, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
 SWINGS.overhead = { from = { root = { -14, 0, 0 }, neck = { -22, 0, 0 }, ra = { 176, 10, 0 }, la = { 170, 10, 0 } }, to = { root = { 22, 0, 0, 0.24 }, ra = { 82, 0, 0 }, la = { 78, 0, 0 } } }
 -- a cast for each slot: Q a flick of one arm, E a sweep to the side, R both arms driven out, T
 -- arms raised over the head, G (the ultimate) crouched and gathered, then flung wide
@@ -348,7 +348,7 @@ local AIM_YAW = {
 	stance = { blade = -12, twohand = -18, dual = 18, spear = -6, lance = -4, heavy = 0, dagger = 6, wand = -4, thrown = 0, shield = -6, staff = 0 },
 	swing = {
 		slash = { 25, -40 }, sweep = { 75, -70 }, rising = { 20, 10 }, cleave = { 25, -35 }, chop = { 15, -15 },
-		smash = { 5, -5 }, slam = { 0, 0 }, cross = { 45, -45 }, spin = { 0, 0 }, lash = { 30, -30 }, gust = { 40, -40 },
+		smash = { 5, -5 }, slam = { 0, 0 }, cross = { 62, -52 }, spin = { 18, 26 }, lash = { 30, -30 }, gust = { 40, -40 },
 		thrust = { 0, -2 }, pierce = { 0, 0 }, lunge = { 0, 0 }, stab = { 6, 0 }, stabL = { 6, 0 }, bolt = { 6, 0 },
 		bonk = { 10, -10 }, overhead = { 0, 0 }, punch = { 0, 0 }, hook = { 40, -40 }, uppercut = { 0, 0 }, bash = { 10, 0 },
 	},
@@ -1232,6 +1232,21 @@ end
 -- what a blow tells the effects as it plays: "strike" (it starts to come: the trail, the whoosh, the
 -- crescent), "contact" (the moment it lands). info: { style, id, step, heavy, fin, mirror, hands,
 -- time (strike to contact), weight, second }
+-- the arc the weapon goes through round a key, the body's own { from, at, to } directions (the
+-- effects lie along it), the left hand's too when both strike
+local function arcOf(clip: any, i: number): any
+	local a, b, c = clip.keys[i - 1], clip.keys[i], clip.keys[i + 1]
+	if not (a and b and a.aim and b.aim) then
+		return nil
+	end
+	c = if c and c.aim then c else b
+	local function dirs(name: string, side: number): any
+		-- (the fourth: half way to where it lands, since an overhead blow turns half a circle)
+		return { dirOf(a[name][1], a[name][2], side), dirOf(b[name][1], b[name][2], side), dirOf(c[name][1], c[name][2], side), dirOf((a[name][1] + b[name][1]) / 2, (a[name][2] + b[name][2]) / 2, side) }
+	end
+	local left = clip.hands == "both" or clip.hands == "left"
+	return { right = if clip.hands ~= "left" then dirs("aim", 1) else nil, left = if left and b.aimL then dirs(if clip.ownAims then "aimL" else "aim", -1) else nil }
+end
 local function cue(t: any)
 	local s = t.swing
 	if not s then
@@ -1242,6 +1257,7 @@ local function cue(t: any)
 	if not s.struck and e >= clip.strike - 0.012 then
 		s.struck = true
 		s.info.time = math.max(0.03, clip.hit - clip.strike)
+		s.info.arc = arcOf(clip, clip.hitKey)
 		emit("strike", t.model, s.info)
 	end
 	if not s.landed and e >= clip.hit then
@@ -1252,6 +1268,7 @@ local function cue(t: any)
 		if not s.struck2 and e >= clip.strike2 - 0.012 then
 			s.struck2 = true
 			s.info.second = true
+			s.info.arc = arcOf(clip, clip.hitKey + 2)
 			s.info.time = clip.hit2 - clip.strike2
 			emit("strike", t.model, s.info)
 		end

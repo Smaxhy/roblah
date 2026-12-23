@@ -4,21 +4,22 @@
 		mode     "A" (white, one plane: alpha) or "LA" (two planes: alpha, then grey)
 		chunk    the Data module its base64 is in        raw   the planes' length, bytes
 		sum      Adler-32 of the planes                  grid  4 = a 4x4 flipbook
-	Totals: 47 textures, 3500032 bytes of planes, 390313 deflated, 520476 base64
-	characters in 6 modules; 9658368 bytes as RGBA at run time.
+	Totals: 48 textures, 3565568 bytes of planes, 394848 deflated, 526524 base64
+	characters in 6 modules; 9920512 bytes as RGBA at run time.
 ]]
 return {
 	format = 1,
 	alphaLevels = 32,
 	greyLevels = 16,
-	order = { "glow", "spark", "hitstar", "crescent", "cut", "flare", "burst", "ring", "streak", "dot", "ember", "star", "shard", "shockring", "puff", "tongue", "smear", "fissure", "smoke", "dust", "slash", "scorch", "crack", "ring_soft", "magic_circle", "glyph_ring", "rays", "swirl", "vortex", "fire", "explosion", "flake", "bubble", "drip", "leaf", "plus", "arc", "hex", "lightning", "slash_trail", "trail", "beam_energy", "web", "speedlines", "star4", "hexplate", "claws" },
+	order = { "glow", "spark", "hitstar", "crescent", "crescent_l", "cut", "flare", "burst", "ring", "streak", "dot", "ember", "star", "shard", "shockring", "puff", "tongue", "smear", "fissure", "smoke", "dust", "slash", "scorch", "crack", "ring_soft", "magic_circle", "glyph_ring", "rays", "swirl", "vortex", "fire", "explosion", "flake", "bubble", "drip", "leaf", "plus", "arc", "hex", "lightning", "slash_trail", "trail", "beam_energy", "web", "speedlines", "star4", "hexplate", "claws" },
 	chunks = { "Data1", "Data2", "Data3", "Data4", "Data5", "Data6" },
-	totals = { raw = 3500032, deflated = 390313, base64 = 520476, rgba = 9658368 },
+	totals = { raw = 3565568, deflated = 394848, base64 = 526524, rgba = 9920512 },
 	textures = {
 		glow = { w = 64, h = 64, mode = "A", chunk = "Data1", raw = 4096, sum = 3065122957, grid = 1 },
 		spark = { w = 64, h = 64, mode = "A", chunk = "Data1", raw = 4096, sum = 692985228, grid = 1 },
 		hitstar = { w = 256, h = 256, mode = "LA", chunk = "Data1", raw = 131072, sum = 1329570972, grid = 1 },
 		crescent = { w = 256, h = 256, mode = "A", chunk = "Data1", raw = 65536, sum = 3568255886, grid = 1 },
+		crescent_l = { w = 256, h = 256, mode = "A", chunk = "Data1", raw = 65536, sum = 619070549, grid = 1 },
 		cut = { w = 256, h = 64, mode = "A", chunk = "Data1", raw = 16384, sum = 3962770704, grid = 1 },
 		flare = { w = 256, h = 256, mode = "A", chunk = "Data1", raw = 65536, sum = 509618779, grid = 1 },
 		burst = { w = 256, h = 256, mode = "A", chunk = "Data1", raw = 65536, sum = 4161687316, grid = 1 },

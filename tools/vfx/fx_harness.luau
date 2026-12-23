@@ -204,13 +204,15 @@ function H.new(opts: any?)
 		end
 		return v
 	end
+	-- (one comparison for every stand-in: Luau only calls __eq when both sides share it)
+	local function same(a, b)
+		return unwrap(a) == unwrap(b)
+	end
 	function wrap(real)
 		local proxy = {}
 		REAL[proxy] = real
 		return setmetatable(proxy, {
-			__eq = function(a, b)
-				return unwrap(a) == unwrap(b)
-			end,
+			__eq = same,
 			__index = function(_, k)
 				if k == "Position" and real:IsA("BasePart") then
 					return real.CFrame.Position
@@ -368,10 +370,11 @@ function H.new(opts: any?)
 					return false
 				end }
 			elseif name == "Players" then
-				return { LocalPlayer = nil, GetPlayers = function()
-					return {}
-				end, GetPlayerByUserId = function()
-					return nil
+				-- (h.player: a stand-in for you, { Character = rig, UserId = 1 }; nil: nobody)
+				return { LocalPlayer = h.player, GetPlayers = function()
+					return if h.player then { h.player } else {}
+				end, GetPlayerByUserId = function(_, id)
+					return if h.player and id == 1 then h.player else nil
 				end }
 			elseif name == "Debris" then
 				return { AddItem = function(_, inst, t)

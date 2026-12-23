@@ -26,7 +26,9 @@
 	  across its life) or a frame number
 	o (planes): at, normal (it faces this way), up (its top, in the plane), size, aspect, life,
 	  delay, color, color1, alpha, rot, spin, bright, dark = true (lit by the world, like a
-	  scorch mark), grow (the size curve), frames, offset (studs along `up`: a crescent's centre)
+	  scorch mark), grow (the size curve), frames, offset (studs along `up`: a crescent's centre),
+	  wipe = seconds (drawn on from its left side to its right in that time, then gone the same way
+	  over the rest of its life: a crescent that follows the blade); wipeBack = true: from the right
 
 	THE BUDGET: at most CAPS[tier].sprites sprites and .planes planes at once (a PC at a high
 	graphics level 260 / 36, any other PC 90 / 12, a phone or a low level 36 / 5); past it, a new
@@ -145,6 +147,43 @@ local function home(): (Instance?, BasePart?)
 end
 
 -- ── the pools ─────────────────────────────────────────────────────────────────────
+-- a picture drawn on from its left side to its right (`head`), its left end gone up to `tail`
+-- (0 to 1 across it, each side soft)
+local function wipeSeq(head: number, tail: number): NumberSequence
+	local K = NumberSequenceKeypoint.new
+	local h = math.clamp(head, 0.02, 1.3)
+	local list = { { tail - 0.02, 1 }, { tail + 0.34, 0 }, { h - 0.05, 0 }, { h, 1 } }
+	if h >= 1.05 then
+		list = { { tail - 0.02, 1 }, { tail + 0.34, 0 } }
+	end
+	-- (the curve cut to 0..1, its times rising)
+	local function val(x: number): number
+		if x <= list[1][1] then
+			return if tail <= 0 then 0 else list[1][2]
+		end
+		for i = 2, #list do
+			if x <= list[i][1] then
+				local a, b = list[i - 1], list[i]
+				local w = b[1] - a[1]
+				return if w <= 1e-4 then b[2] else a[2] + (b[2] - a[2]) * (x - a[1]) / w
+			end
+		end
+		return list[#list][2]
+	end
+	local out = { K(0, math.clamp(val(0), 0, 1)) }
+	local last = 0
+	for _, q in list do
+		local t = q[1]
+		if t > last + 0.004 and t < 0.996 then
+			table.insert(out, K(t, math.clamp(val(t), 0, 1)))
+			last = t
+		end
+	end
+	table.insert(out, K(1, math.clamp(val(1), 0, 1)))
+	return NumberSequence.new(out)
+end
+FxSprites.wipeSeq = wipeSeq
+
 local freeSprites: { any } = {}
 local freePlanes: { any } = {}
 local active: { any } = {} -- sprites and planes on screen now
@@ -460,6 +499,19 @@ function FxSprites.plane(tex: string, o: any): boolean
 	r.cf = planeCF(o.at, normal, o.up)
 	r.offset = o.offset or 0
 	r.lift = o.lift or 0
+	r.wipeBack = o.wipeBack == true
+	r.wipe = if type(o.wipe) == "number" and o.wipe > 0 then o.wipe else nil
+	pcall(function()
+		if r.wipe and not r.grad then
+			r.grad = Instance.new("UIGradient")
+			r.grad.Parent = r.img
+		end
+		if r.grad then
+			r.grad.Enabled = r.wipe ~= nil
+			r.grad.Rotation = if o.wipeBack then 180 else 0
+			r.grad.Transparency = if r.wipe then wipeSeq(0, 0) else NumberSequence.new(0)
+		end
+	end)
 	pcall(function()
 		r.part.Size = Vector3.new(0.05, 0.05, 0.05)
 		r.part.CFrame = r.cf
@@ -573,6 +625,12 @@ function FxSprites.step(dt: number)
 			else
 				r.img.Rotation = r.rot + r.spin * age
 				r.rotNow = r.img.Rotation
+				if r.wipe then
+					local h = age / r.wipe
+					local tail = math.clamp((age - r.wipe * 0.7) / math.max(0.02, r.life - r.wipe * 0.7), 0, 1)
+					r.head, r.tail = h * 1.06, tail * tail
+					r.grad.Transparency = wipeSeq(r.head, r.tail)
+				end
 				local cf = r.cf
 				if r.offset ~= 0 then
 					cf = cf + cf.UpVector * r.offset * s
@@ -622,6 +680,9 @@ function FxSprites.live(): { any }
 					return ok and v
 				end)() or false,
 			}
+			if r.wipe and r.head then
+				e.wipe = { r.head, r.tail, if r.wipeBack then 1 else 0 }
+			end
 			if r.kind == "sprite" then
 				e.pos = { r.p.X, r.p.Y, r.p.Z }
 			else

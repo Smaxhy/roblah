@@ -887,6 +887,15 @@ def crescent():
 
 
 @tex
+def crescent_l():
+    """the crescent the other way: a blow from the right to the left"""
+    c = crescent()
+    out = Image.fromarray(np.asarray(c)[:, ::-1].copy(), "RGBA")
+    out.float_rgba = c.float_rgba[:, ::-1]
+    return out
+
+
+@tex
 def cut():
     """the line a cut leaves: a long thin lens, its far end splintered"""
     w, h = 512, 128

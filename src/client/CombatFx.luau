@@ -275,6 +275,7 @@ end
 
 -- ── the budget: particles in the last moment, distance from the camera ─────────────
 local spent = { n = 0, t = os.clock() }
+CombatFx._post = POST
 local function decay()
 	local now = os.clock()
 	local dt = now - spent.t
@@ -350,6 +351,7 @@ local BUILTIN = {
 	vortex = P .. "forcefield_vortex_main.dds", -- a thin ring of dots
 }
 CombatFx.BUILTIN = BUILTIN
+CombatFx.bright = bright
 -- each generated texture: its built-in stand-in (fb), and how it plays (flipbooks)
 local TEX: { [string]: any } = {
 	glow = { fb = "glow" }, dot = { fb = "glow" }, flare = { fb = "sparkle" }, burst = { fb = "sparkle" },
@@ -539,7 +541,11 @@ CombatFx.animate = animate
 CombatFx.jobs = jobs
 CombatFx.stepJobs = stepJobs -- (tests drive the clock)
 
-local function later(t: number, f: () -> ())
+local later
+function CombatFx.later(t: number, f: () -> ())
+	later(t, f)
+end
+function later(t: number, f: () -> ())
 	task.delay(t, function()
 		pcall(f)
 	end)
@@ -1665,7 +1671,9 @@ end
 
 -- ── THE BLOW ─────────────────────────────────────────────────────────────────
 -- opts: { color, element, weight (0 light, 1 a blow, 2 heavy, 3 a finisher), crit, dir, me,
---         noFlourish }
+--         noFlourish, kind, line, scale, floor }
+-- (the shape of it is client/BlowFx.struck: a jagged star over its own dark, sparks the way the
+-- blow went, a broken ring and the floor for a heavy one)
 function CombatFx.impact(pos: Vector3, opts: any?)
 	opts = opts or {}
 	local k = share(pos)
@@ -1679,82 +1687,23 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 	if opts.crit then
 		w = math.max(w, 2)
 	end
-	local R = (0.8 + w * 0.45) * (opts.scale or 1)
-	emitAt("flare", pos, 1, color, R)
-	emitAt("core", pos, if w >= 2 then 2 else 1, color, R)
-	emitAt("hot", pos, 1, WHITE, R)
-	if w >= 1 then
-		emitAt("backing", pos, 1, BLACK, R)
-		emitAt("burst", pos, 1, color, R * 0.9)
+	local B = sibling("BlowFx")
+	if B then
+		pcall(B.struck, pos, { dir = opts.dir, line = opts.line, color = color, element = if opts.noFlourish then "physical" else el, force = w, kind = opts.kind, crit = opts.crit, mine = opts.me, floor = opts.floor, size = opts.scale })
 	end
-	-- streaks (thrown along the blow, if it has a way), sparks that fall, the ring
-	if opts.dir and typeof(opts.dir) == "Vector3" and (opts.dir :: Vector3).Magnitude > 0.1 then
-		puff("jet", CFrame.lookAt(pos, pos + opts.dir), 6 + w * 4, color, R * 0.8, k)
-		puff("streaks", pos, 3 + w * 2, color, R * 0.7, k)
-	else
-		puff("streaks", pos, 7 + w * 4, color, R * 0.8, k)
-	end
-	puff("sparks", pos, 8 + w * 6, color, 0.8 + w * 0.25, k)
-	later(0.02, function()
-		emitAt("ring", pos, 1, color, R)
-	end)
-	if w >= 2 then
-		puff("smoke", pos, 3 + w, Color3.fromRGB(72, 66, 64), R * 0.8, k)
-		later(0.04, function()
-			emitAt("ring", pos, 1, WHITE:Lerp(color, 0.5), R * 1.5)
+	-- (a big blow of an element: that element's own body over it)
+	if not opts.noFlourish and el ~= "physical" and el ~= "none" and w >= 1.6 then
+		local dir = if typeof(opts.dir) == "Vector3" and (opts.dir :: Vector3).Magnitude > 0.1 then opts.dir else nil
+		later(0.03, function()
+			CombatFx.elementBurst(pos, el, (0.35 + w * 0.26) * (opts.scale or 1), { dir = dir, floor = opts.floor })
 		end)
-	end
-	if opts.crit then
-		-- a crit: a second, golden star turning, and its own ring
-		emitAt("star", pos, 1, Color3.fromRGB(255, 214, 110), R * 0.9)
-		later(0.05, function()
-			emitAt("ring", pos, 1, Color3.fromRGB(255, 214, 110), R * 1.8)
-		end)
-	end
-	if not opts.noFlourish and el ~= "physical" and el ~= "none" then
-		CombatFx.flourish(pos, el, 0.45 + w * 0.2, color)
-	end
-	-- (v-flash) the anime layer over it, in Neon (it reads before any texture is published): a
-	-- white-hot core in the blow's colour, needles thrown along the blow, a crisp ring standing
-	-- toward you on a heavy one, the element's own shapes, a crit's gold
-	local fl = opts.scale or 1
-	CombatFx.coreFlash(pos, color, (0.55 + w * 0.32) * fl, 0.1 + w * 0.035)
-	local dir = if typeof(opts.dir) == "Vector3" and (opts.dir :: Vector3).Magnitude > 0.1 then opts.dir else nil
-	CombatFx.needles(pos, if w >= 2 then WHITE:Lerp(color, 0.3) else color, 3 + math.floor(w * 2.5), { dir = dir, spread = if dir then 0.5 else 1, len = (0.9 + w * 0.45) * fl, speed = (3.2 + w * 1.6) * fl, width = 0.07 + w * 0.03, dur = 0.15 + w * 0.04, gravity = 0.8 })
-	if w >= 1.5 or opts.crit then
-		local eye = camPos()
-		CombatFx.shockRing(pos, WHITE:Lerp(color, 0.35), (1.6 + w * 1.1) * fl, { dur = 0.2 + w * 0.04, width = 0.16 + w * 0.07, thick = 0.05, segs = 12, normal = dir or (if eye then pos - eye else nil) })
-	end
-	if not opts.noFlourish and el ~= "physical" and el ~= "none" and w >= 0.8 then
-		CombatFx.elementBurst(pos, el, (0.45 + w * 0.3) * fl, { dir = dir, floor = opts.floor })
-	end
-	if opts.crit then
-		local gold = Color3.fromRGB(255, 214, 110)
-		CombatFx.needles(pos, gold, 6, { len = 1.8 * fl, speed = 5 * fl, width = 0.12, dur = 0.22 })
-		CombatFx.coreFlash(pos, gold, 1.1 * fl, 0.16)
 	end
 	CombatFx.noteHit(pos, el)
-	CombatFx.light(pos, color, 5 + w * 2.5, 6, 12 + w * 6, 0.32 + w * 0.08)
-	-- (v-boost) the textured layer: a burst of light, real sparks that fall and skid, smoke and
-	-- dust off a heavy one, a crit's star; on the PC tier the floor lights up under a big blow,
-	-- the air ripples and the picture kicks (your own blows)
-	local S = SP()
-	local floorY = opts.floor or (pos.Y - 2.6)
-	if S then
-		S.emit("burst", { at = pos, life = 0.16 + w * 0.03, size = { { 0, R * 1.2 }, { 1, R * 2.8 } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.35), bright = bright(2.2), rot = math.random() * 360 })
-		sparkSpray(pos, color, sn(5 + w * 4, k), { dir = dir, spread = if dir then 0.55 else 1, speed = (9 + w * 3) * fl, len = (0.7 + w * 0.15) * fl, floor = floorY + 0.1 })
-		if w >= 2 then
-			smokePuff(pos, Color3.fromRGB(78, 72, 70), sn(2 + w, k), { size = R * 1.4 })
-			dustKick(Vector3.new(pos.X, floorY, pos.Z), sn(3 + w, k), 1 + w * 0.3)
-		end
-		if opts.crit then
-			S.emit("star", { at = pos, life = 0.3, size = { { 0, R * 2.6 }, { 1, R * 0.8 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = Color3.fromRGB(255, 224, 140), bright = bright(3.4), rot = math.random() * 90, spin = 220 })
-		end
-	end
+	CombatFx.light(pos, color, 4 + w * 2.5, 5, 11 + w * 5, 0.22 + w * 0.06)
 	if hiTier() then
 		if w >= 2 or opts.crit then
 			CombatFx.spotBurst(pos, color, 4 + w * 2, 14 + w * 5, 0.3 + w * 0.06)
-			CombatFx.distortion(pos, R * 1.6, 0.28 + w * 0.04)
+			CombatFx.distortion(pos, (0.8 + w * 0.45) * 1.6, 0.24 + w * 0.04)
 		end
 		local P = POST()
 		if P then
@@ -1765,8 +1714,11 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 		end
 	end
 	if opts.me then
-		CombatFx.shake(0.18 + w * 0.16 + (if opts.crit then 0.15 else 0))
-		CombatFx.punch(1 + w * 1.6)
+		CombatFx.shake(0.05 + w * 0.15 + (if opts.crit then 0.12 else 0))
+		CombatFx.punch(0.6 + w * 1.6)
+		if typeof(opts.dir) == "Vector3" then
+			CombatFx.nudge(opts.dir, 0.25 + w * 0.4)
+		end
 		if w >= 3 or (opts.crit and w >= 2) then
 			CombatFx.impactFrame(if opts.crit then "white" else "black")
 		end
@@ -1855,43 +1807,40 @@ function CombatFx.dash(from: Vector3, to: Vector3, color: Color3, model: Instanc
 end
 
 -- a blow taken on a guard: sparks spray back at the one who swung, a shield flares
-function CombatFx.guard(pos: Vector3, toward: Vector3?, color: Color3?)
+function CombatFx.guard(pos: Vector3, toward: Vector3?, color: Color3?, mine: boolean?)
 	local c = color or Color3.fromRGB(150, 205, 255)
-	local k = share(pos)
-	if k <= 0 then
+	if share(pos) <= 0 then
 		return
 	end
-	local d = toward or Vector3.new(0, 0, -1)
-	puff("metal", CFrame.lookAt(pos, pos + d + Vector3.new(0, 0.4, 0)), 14, Color3.fromRGB(255, 220, 150), 1, k)
-	emitAt("hex", pos, 1, c, 1)
-	emitAt("flare", pos, 1, c, 0.9)
-	emitAt("ring", pos, 1, c, 1)
-	CombatFx.sphere(pos, c, 1.8, 3.2, 0.3, Enum.Material.ForceField, 0.35)
-	CombatFx.light(pos, c, 4, 4, 10, 0.25)
+	-- (plates of light on the side it came from, sparks off to both sides: client/BlowFx.guard)
+	local B = sibling("BlowFx")
+	if B then
+		pcall(B.guard, pos, toward, c, mine)
+	end
+	CombatFx.light(pos, c, 4, 4, 10, 0.2)
+	if mine then
+		-- (it is heavy to hold: a short knock back through the arms)
+		CombatFx.hitstop(0.05)
+		CombatFx.nudge(-(toward or Vector3.new(0, 0, -1)), 0.8)
+		CombatFx.shake(0.12)
+	end
 end
 -- a guard raised just in time: everything a guard does, in gold, and the moment holds
 function CombatFx.parry(pos: Vector3, toward: Vector3?, mine: boolean?)
 	local gold = Color3.fromRGB(255, 214, 110)
-	local k = share(pos)
-	if k <= 0 then
+	if share(pos) <= 0 then
 		return
 	end
-	local d = toward or Vector3.new(0, 0, -1)
-	puff("metal", CFrame.lookAt(pos, pos + d + Vector3.new(0, 0.5, 0)), 24, gold, 1.2, k)
-	puff("streaks", pos, 14, gold, 1.2, k)
-	emitAt("star", pos, 1, gold, 1.6)
-	emitAt("flare", pos, 1, WHITE, 1.8)
-	emitAt("hex", pos, 1, gold, 1.3)
-	emitAt("ring", pos, 1, gold, 1.6)
-	later(0.06, function()
-		emitAt("ring", pos, 1, WHITE, 2.4)
-	end)
-	CombatFx.sphere(pos, gold, 1.5, 5, 0.35, Enum.Material.ForceField, 0.2)
-	CombatFx.light(pos, gold, 9, 6, 18, 0.45)
+	local B = sibling("BlowFx")
+	if B then
+		pcall(B.parry, pos, toward, mine)
+	end
+	CombatFx.light(pos, gold, 9, 6, 18, 0.35)
 	if mine then
 		CombatFx.impactFrame("white")
-		CombatFx.hitstop(0.12)
-		CombatFx.shake(0.45)
+		CombatFx.hitstop(0.14)
+		CombatFx.nudge(toward or Vector3.new(0, 0, -1), 1.4)
+		CombatFx.shake(0.22)
 		CombatFx.punch(5)
 	end
 end
@@ -2037,29 +1986,23 @@ function CombatFx.dissolve(model: Instance?, color: Color3?, pos: Vector3?)
 end
 
 -- the last blow on a monster: a burst, and the crystal's blue motes
-function CombatFx.kill(pos: Vector3, rank: number?)
+function CombatFx.kill(pos: Vector3, rank: number?, dir: Vector3?)
 	local r = math.clamp(tonumber(rank) or 1, 1, 6)
 	local blue = Color3.fromRGB(110, 180, 255)
 	local k = share(pos)
 	if k <= 0 then
 		return
 	end
-	emitAt("flare", pos, 1, blue, 1 + r * 0.2)
-	emitAt("ring", pos, 1, blue, 1 + r * 0.25)
-	puff("motes", pos, 8 + r * 2, blue, 1.2, k)
-	puff("streaks", pos, 6 + r, blue, 0.9, k)
-	CombatFx.light(pos, blue, 5, 6, 14 + r * 2, 0.5)
-	-- (v-flash) a white-hot pop, a ring standing toward you, the crystal shattering outward
-	CombatFx.coreFlash(pos, blue, 1 + r * 0.18, 0.22)
-	local eye = camPos()
-	CombatFx.shockRing(pos, WHITE:Lerp(blue, 0.4), 3 + r * 0.7, { dur = 0.32, width = 0.3 + r * 0.04, thick = 0.06, normal = if eye then pos - eye else nil })
-	CombatFx.crystals(pos, blue, 4 + r, 1 + r * 0.12)
-	-- (v-boost) the crystal's shards as pictures thrown out, glints of light turning in them
+	-- (one long line through it, its dark, then the crystal coming off it as shards: client/BlowFx)
+	local B = sibling("BlowFx")
+	if B then
+		pcall(B.felled, pos, { rank = r, color = blue, dir = dir })
+	end
+	CombatFx.light(pos, blue, 5, 6, 14 + r * 2, 0.45)
+	CombatFx.crystals(pos, blue, 3 + math.floor(r * 0.7), 1 + r * 0.12)
 	local S = SP()
 	if S then
-		glowAt(pos, blue, 2 + r * 0.35, 0.45)
-		S.burst("shard", pos, sn(4 + r, k), { speed = { 6, 11 }, drag = 2.6, accel = Vector3.new(0, -8, 0), size = 0.8, sizeRange = { 0.6, 1.2 }, aspect = 0.55, align = true, lifeRange = { 0.4, 0.7 }, alpha = { { 0, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(blue, 0.35), bright = bright(2.2) })
-		S.burst("star", pos, sn(3 + math.floor(r / 2), k), { speed = { 1.5, 4.5 }, drag = 1.5, accel = Vector3.new(0, 2, 0), size = { { 0, 1.1 }, { 1, 0.2 } }, lifeRange = { 0.5, 0.9 }, rot = "random", spin = { 120, 320 }, alpha = { { 0, 1 }, { 1, 0 } }, color = Color3.fromRGB(170, 215, 255), bright = bright(3.2) })
+		S.burst("shard", pos, sn(4 + r, k), { dir = dir, spread = if dir then 0.7 else 1, speed = { 7, 15 }, drag = 2.6, accel = Vector3.new(0, -8, 0), size = 0.8, sizeRange = { 0.6, 1.2 }, aspect = 0.55, align = true, lifeRange = { 0.4, 0.7 }, alpha = { { 0, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(blue, 0.35), bright = bright(2.2) })
 	end
 	local W = sibling("WorldSfx")
 	if W and W.play then
@@ -2145,19 +2088,25 @@ function CombatFx.allyDown(pos: Vector3)
 end
 
 -- a monster's blow lands on someone: a red-hot hit, and if it's you, the screen knows
-function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: Color3?)
+function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: Color3?, from: Vector3?)
 	local r = math.clamp(tonumber(rank) or 1, 1, 6)
-	local c = color or Color3.fromRGB(255, 90, 70)
-	CombatFx.impact(pos, { color = c, weight = if r >= 4 then 2 else 1, noFlourish = true })
-	-- (v-flash) sparks off you, hot orange needles (its sound: client/HunterLive, CombatFx.hitSound)
-	CombatFx.needles(pos, Color3.fromRGB(255, 170, 90), 5 + r, { len = 1.1, speed = 4, width = 0.09, dur = 0.2, gravity = 1.2 })
+	local c = color or Color3.fromRGB(255, 70, 58)
+	-- (on the side it came from, thrown the way it went: its sound is client/HunterLive's)
+	local way: Vector3? = nil
+	if from then
+		local off = Vector3.new(pos.X - from.X, 0, pos.Z - from.Z)
+		way = if off.Magnitude > 0.2 then off.Unit else nil
+	end
+	CombatFx.impact(if way then pos - way * 0.9 else pos, { color = c, weight = 0.6 + r * 0.3, dir = way, kind = "blunt", noFlourish = true, floor = pos.Y - 4.4 })
 	if mine then
+		CombatFx.hitstop(0.035 + r * 0.008)
+		CombatFx.nudge(way or Vector3.new(0, -1, 0), 0.8 + r * 0.22)
 		local P = POST()
 		if P then
 			P.kick(if r >= 4 then "heavy" else "hit", c)
 		end
-		CombatFx.shake(0.3 + r * 0.08)
-		CombatFx.punch(-(1.5 + r * 0.4))
+		CombatFx.shake(0.12 + r * 0.07)
+		CombatFx.punch(-(1.2 + r * 0.4))
 		CombatFx.vignette(Color3.fromRGB(255, 40, 40), 0.42 + r * 0.06)
 		-- (your own body flinches: client/PlayerAnim's recoil, and a red flash over you)
 		pcall(function()
@@ -2170,7 +2119,7 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 end
 
 -- ── THE CAMERA (this client's own) ─────────────────────────────────────────────────
-local cam = { trauma = 0, punch = 0, cf = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
+local cam = { trauma = 0, punch = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
 local function worldStageUp(): boolean
 	local World3D = ui("World3D")
 	return World3D ~= nil and World3D.current and World3D.current() ~= nil
@@ -2182,12 +2131,27 @@ function CombatFx._camStep(dt: number)
 	end
 	if worldStageUp() then
 		cam.trauma, cam.punch = 0, 0
+		cam.px, cam.py, cam.vx, cam.vy = 0, 0, 0, 0
 		return
 	end
 	local q = quality()
 	if not q.effects or q.reduced then
 		-- (and Reduced motion turned on mid-shake stops it there)
 		cam.trauma, cam.punch = 0, 0
+		cam.px, cam.py, cam.vx, cam.vy = 0, 0, 0, 0
+	end
+	-- the knock (CombatFx.nudge): a spring, out along the blow and back past the middle once
+	local KNOCK_W, KNOCK_Z = 26, 0.5
+	local h = math.min(dt, 1 / 30)
+	cam.vx += (-KNOCK_W * KNOCK_W * cam.px - 2 * KNOCK_Z * KNOCK_W * cam.vx) * h
+	cam.vy += (-KNOCK_W * KNOCK_W * cam.py - 2 * KNOCK_Z * KNOCK_W * cam.vy) * h
+	cam.px += cam.vx * h
+	cam.py += cam.vy * h
+	local knock: CFrame? = nil
+	if math.abs(cam.px) + math.abs(cam.py) > 0.004 then
+		knock = CFrame.Angles(math.rad(cam.py), math.rad(-cam.px), math.rad(-cam.px * 0.35))
+	elseif math.abs(cam.vx) + math.abs(cam.vy) < 0.05 then
+		cam.px, cam.py, cam.vx, cam.vy = 0, 0, 0, 0
 	end
 	cam.trauma = math.max(0, cam.trauma - dt * 1.7)
 	cam.punch *= math.exp(-dt * 13)
@@ -2196,10 +2160,10 @@ function CombatFx._camStep(dt: number)
 	end
 	local tr = math.min(1.2, cam.trauma)
 	local s = tr * tr
-	if s > 1e-4 then
+	if s > 1e-4 or knock then
 		local t = os.clock()
 		local f = 19
-		local off = CFrame.new(math.noise(t * f, cam.seed, 1) * s * 0.22, math.noise(cam.seed, t * f, 2) * s * 0.22, 0)
+		local off = (knock or CFrame.new()) * CFrame.new(math.noise(t * f, cam.seed, 1) * s * 0.22, math.noise(cam.seed, t * f, 2) * s * 0.22, 0)
 			* CFrame.Angles(math.noise(t * f, 3, cam.seed) * s * 0.045, math.noise(4, t * f, cam.seed) * s * 0.045, math.noise(t * f * 0.8, 5, cam.seed) * s * 0.06)
 		local new = c.CFrame * off
 		c.CFrame = new
@@ -2275,6 +2239,28 @@ function CombatFx.shakeAt(pos: Vector3, amount: number, radius: number)
 	if from and (from - pos).Magnitude < radius then
 		CombatFx.shake(amount * (1 - (from - pos).Magnitude / radius * 0.6))
 	end
+end
+-- THE CAMERA KNOCKED ALONG A BLOW: `deg` degrees at its furthest, the way `dir` goes on screen,
+-- out in a twentieth of a second and back; never adds up past a few degrees
+function CombatFx.nudge(dir: Vector3?, deg: number)
+	local q = quality()
+	if not q.effects or q.reduced or worldStageUp() or not dir or dir.Magnitude < 1e-3 then
+		return
+	end
+	local k = math.min(1, shakeScale())
+	local c = Workspace.CurrentCamera
+	if k <= 0 or not c then
+		return
+	end
+	bindCamera()
+	local d = dir.Unit
+	local x, y = d:Dot(c.CFrame.RightVector), d:Dot(c.CFrame.UpVector)
+	-- (a blow going straight away from you dips the view instead)
+	local z = d:Dot(c.CFrame.LookVector)
+	y -= math.max(0, z) * 0.55
+	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55
+	cam.vx = math.clamp(cam.vx + x * v, -150, 150)
+	cam.vy = math.clamp(cam.vy + y * v, -150, 150)
 end
 -- positive narrows the view (a hit), negative widens it (a blow taken, a dash)
 function CombatFx.punch(deg: number)
@@ -2416,6 +2402,7 @@ function CombatFx.hitstop(seconds: number, target: Instance?)
 		return
 	end
 	local s = math.clamp(seconds, 0.02, if q.reduced then 0.04 else 0.2)
+	-- (never one on top of another: a hold that ends sooner than the one already running is nothing)
 	-- (v-flash) the layered poses hold too (client/PlayerAnim), not only the Animator's tracks
 	pcall(function()
 		local PlayerAnim = sibling("PlayerAnim")
@@ -4387,6 +4374,8 @@ function CombatFx.hitSound(pos: Vector3, o: any?): number
 	-- the body of the blow: the weapon's own hit, or a fist on whoever took it
 	if (o :: any).family then
 		layer("weapon." .. tostring((o :: any).family) .. ".hit", 0.75 + 0.1 * w)
+	elseif (o :: any).fist then
+		layer("fist.hit", 0.7 + 0.1 * w, 1.05 - 0.05 * w)
 	elseif (o :: any).taken then
 		layer(if w >= 2 then "weapon.blunt.hit" else "fist.hit", 0.8 + 0.1 * w)
 	end
