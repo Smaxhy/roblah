@@ -1238,6 +1238,8 @@ function Harness.boot(dev, opts)
 		elseif name == "ProximityPromptService" then
 			-- (the walked city's client watches the prompts shown to it: a duel's own prompt is hidden)
 			s = { Enabled = true, PromptShown = Signal.new(), PromptHidden = Signal.new(), PromptTriggered = Signal.new(), PromptButtonHoldBegan = Signal.new(), PromptButtonHoldEnded = Signal.new() }
+		elseif name == "Debris" then
+			s = { AddItem = function() end }
 		elseif name == "ContextActionService" then
 			s = { BindAction = function() end, UnbindAction = function() end, BindActionAtPriority = function() end }
 		elseif name == "SoundService" then
