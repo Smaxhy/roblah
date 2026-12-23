@@ -661,6 +661,42 @@ do
 	step(2)
 	check(not ShiftLock.isOn() and uis.MouseBehavior == roblox.Enum.MouseBehavior.Default, "switched off in the Controls: the key does nothing")
 	ShiftLock.setEnabled(true)
+	-- (feel) locked on: a foe walking round you stays well inside the view, a phone's narrow one too
+	do
+		local foe = I.new("Model")
+		local fr = I.new("Part")
+		fr.Name = "HumanoidRootPart"
+		fr.Parent = foe
+		foe.PrimaryPart = fr
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end, target = function()
+			return foe
+		end })
+		PlayerCamera.st.active = true
+		PlayerCamera.st.lastInput = -10
+		local focus = root.CFrame.Position + V3.new(0, 1.5, 0)
+		camera.CFrame = CF.lookAt(focus + V3.new(0, 4, 12), focus)
+		local worst = 0
+		for i = 1, 240 do
+			local a = math.rad(60) * i * DT
+			fr.CFrame = CF.new(root.CFrame.Position + V3.new(math.sin(a) * 8, 0, -math.cos(a) * 8))
+			now += DT
+			PlayerCamera.pre()
+			local rot = camera.CFrame.Rotation
+			camera.CFrame = CF.new(focus) * rot * CF.new(0, 0, 12.6)
+			camera.Focus = CF.new(focus)
+			PlayerCamera.post(DT)
+			local l, t = camera.CFrame.LookVector, fr.CFrame.Position - camera.CFrame.Position
+			local off = math.abs(math.deg(math.atan2(l.X * t.Z - l.Z * t.X, l.X * t.X + l.Z * t.Z)))
+			if i > 90 then -- (it starts looking the wrong way, and has come round by then)
+				worst = math.max(worst, off)
+			end
+		end
+		check(worst < 15, "locked on, a foe walking round you at 60 degrees a second is never lost to the side", string.format("%.0f degrees at worst", worst))
+	end
 	PlayerCamera.st.active = false
 end
 

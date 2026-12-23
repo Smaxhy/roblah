@@ -377,6 +377,82 @@ do
 	check(top == S.FLOW.most, "Flow has the same ceiling")
 end
 
+print("7. the lesson")
+do
+	local okH, Hud = pcall(Loader.require, h.client.UI.StringsHud)
+	if not okH then
+		check(false, "it loads", Hud)
+	else
+		local gui = h.wrap(roblox.Instance.new("Folder"))
+		local learned, saved = false, 0
+		local function begin()
+			Hud.start({ gui = gui, hud = function() end, input = function()
+				return "keys"
+			end, known = function()
+				return learned
+			end, learn = function()
+				learned = true
+				saved += 1
+			end })
+		end
+		begin()
+		Hud.use(S)
+		local function shown(): any
+			local root = gui:FindFirstChild("Strings")
+			local l = root and root:FindFirstChild("Lesson")
+			return if l and l.Visible then l else nil
+		end
+		local function wait(s: number, near: boolean)
+			for _ = 1, math.ceil(s / 0.1) do
+				h.advance(h.now() + 0.1)
+				Hud.step(near)
+			end
+		end
+		-- (how many of the three are lit: a done one is its full colour)
+		local function lit(): number
+			local n = 0
+			for i = 1, 3 do
+				local c = (shown() :: any):FindFirstChild("Step" .. i)
+				local bg = c.BackgroundColor3
+				if c.BackgroundTransparency < 0.1 and math.max(bg.R, bg.G, bg.B) > 0.85 then
+					n += 1
+				end
+			end
+			return n
+		end
+		wait(1, false)
+		check(shown() == nil, "nothing is shown with no foe about")
+		wait(0.3, true)
+		check(shown() ~= nil and lit() == 0, "near a foe the three buttons come up")
+		local function play(path: string, gap: number)
+			for i = 1, #path do
+				Hud.blow(string.sub(path, 1, i), "katana", {}, 1.2, 0.25)
+				wait(gap, true)
+			end
+		end
+		Hud.blow("L", "katana", {}, 1.2, 0.25)
+		Hud.step(true)
+		local one = lit()
+		wait(0.4, true)
+		Hud.blow("LL", "katana", {}, 1.2, 0.25)
+		check(one == 1 and lit() == 2, "each lights as it is pressed", one .. " " .. lit())
+		wait(3, true)
+		check(lit() == 0, "a string left unfinished starts again")
+		play("LLH", 0.4)
+		wait(1.5, true)
+		check(shown() ~= nil and saved == 0, "after once it is still there")
+		play("LLLH", 0.4)
+		check(saved == 0, "another string isn't it")
+		play("LLH", 0.4)
+		check(saved == 1, "after twice it is learned, and saved once")
+		wait(1.5, true)
+		check(shown() == nil, "and gone")
+		begin()
+		wait(1, true)
+		check(shown() == nil, "the next life doesn't see it")
+	end
+end
+
 check(#warned == 0, "no errors", if warned[1] then string.sub(warned[1], 1, 300) else nil)
 print(string.format("\nfight_feel_check: %d failed", fails))
 if fails > 0 then

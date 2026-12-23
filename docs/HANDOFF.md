@@ -1423,7 +1423,7 @@ starts to move and "contact" when it lands. `client/HitFeel` answers: the cut in
 on contact the short stop (you and what you hit), the knock, the shape at the contact point
 (`client/BlowFx`), the sound and the camera's nudge. The server's "swing" message only says who was hit;
 the blow hangs at contact for up to 0.11 s waiting for it, then goes on. Presses made too soon are kept
-for 0.42 s (`client/AttackBuffer`).
+for 0.6 s, longer when they were in the string's window (`client/AttackBuffer`).
 
 **Poses.** `client/WeaponMoves` holds the key poses: a chain by weight for every family, and a strong attack
 of its own for each of the Raid Kit's weapons. `client/SignatureFx` draws those.
@@ -1453,6 +1453,30 @@ animator writes `Transform` only, so C0 and C1 are the rest pose. Hang the body 
 leg forward (the monster faces -Z), +Z lifts a right limb out (the left one gets the mirror), so leave the
 joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the motion. Then run
 `lune run tests/monster_anim_check -- --list`.
+
+**Strings instead of spam.** `Hunter/ComboStrings` is the whole system, run the same on both sides: left and
+right clicks make a path (`LLH`, `HH`, `^L` in the air, `D` out of a dash, `C` after a perfect dodge or a
+parry), every family has its own move at each, and a press counts from the moment a blow lands. Fast
+clicking gives the weak first blow over and over. All its damage numbers are in one table,
+`ComboStrings.WORTH`; the poses are `client/StringMoves`, the marks `client/PurposeFx`, the turn and the
+step toward a foe `client/BlowSteer`. The server's side is the `Str` table in `HunterLive/init.luau`.
+
+**Skills in a string.** Every cast goes through `ComboStrings.cast`: a move ends the string (it counts for
+Flow and hits a little harder) or, for a dash, a blink or a buff, carries it on. A move may say which with
+`string = "end"` or `"carry"`. In `castAbility` the local `link` says what it was; see the comment there.
+
+**Leaving a blow.** A dodge, a guard or a skill gets out of any blow until `ComboStrings.COMMIT` (a tenth of
+a second) before it lands; after that it lands first. Client and server use the same line.
+
+**The lesson.** `client/UI/StringsHud` shows left, left, right as three buttons near a foe until it has been
+done twice; the account remembers (`stringsKnown`).
+
+**The arc and the trail** are read off the weapon itself each frame (`BlowFx.bladeHead`,
+`WeaponFx.tipsOf`), and shots leave from `WeaponFx.muzzleOf`. Never time them separately.
+
+**Checks for all this:** `tests/combo_check` (strings against mashing, per class), `tests/fight_feel_check`
+(stops, reactions, ways out, camera, sound, skills in strings), `tests/blow_steer_check`,
+`tests/weapon_sweep_check` (`-- --all` for every weapon: arcs, leftovers, wrong places, white).
 
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
