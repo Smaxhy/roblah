@@ -147,7 +147,11 @@ function BODY.crystal(M, s, at, R)
 		return shardy(M, s, at, R)
 	end
 	local rose = core:Lerp(Color3.fromRGB(255, 150, 210), 0.4)
-	for i = 1, n(M, 5 + M.tier) do
+	-- (a move that breaks many at once shares out one heap of pieces, not a heap each)
+	local count = min(n(M, 5 + M.tier), max(2, 40 - (M.facets or 0)))
+	count = if (M.facets or 0) > 24 then min(count, 3) else count
+	M.facets = (M.facets or 0) + count
+	for i = 1, count do
 		local out = (around(i, 5 + M.tier, 0.8) + UP * (0.7 + math.random() * 0.9)).Unit
 		local speed = R * (2.6 + math.random() * 2.2)
 		local w = R * (0.2 + math.random() * 0.2)

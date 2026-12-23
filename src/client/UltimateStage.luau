@@ -311,20 +311,20 @@ return function(I: any, d: any, targets: { Vector3 }, delay: number, part: any, 
 			gem(if falls then "double" else "spire", V(h * 0.46, h * 1.25, h * 0.46), if i % 3 == 0 then rose elseif i % 3 == 1 then pale else core, function(t)
 				if not falls then
 					local g = up01(t, t1, 0.16)
-					return CFrame.new(dst + UP * h * (g * 1.1 - 0.6)) * lean, if t < t1 or t > breaks + 0.05 then 1 else 0.08
+					return CFrame.new(dst + UP * h * (g * 1.1 - 0.6)) * lean, if t < t1 or t > breaks + 0.05 then 1 else 0.16
 				end
 				local k = math.clamp((t - (t1 - 0.3)) / 0.3, 0, 1)
 				-- (it falls point down and stands where it struck, sunk a little and shivering)
 				local y = (1 - k * k) * 42
 				local shiver = if k >= 1 then math.exp(-(t - t1) * 14) * sin((t - t1) * 70) * 0.05 else 0
-				return CFrame.new(dst + UP * (y + h * 0.5)) * lean * A(shiver, 0, 0), if k <= 0 or t > breaks + 0.05 then 1 else 0.08
+				return CFrame.new(dst + UP * (y + h * 0.5)) * lean * A(shiver, 0, 0), if k <= 0 or t > breaks + 0.05 then 1 else 0.16
 			end)
 			if i % 3 == 0 then
 				-- (and more of it grows out of the ground round the foot of it)
 				local wide = h * 0.95
 				gem("cluster", V(wide, h * 0.6, wide), core, function(t)
 					local k = up01(t, t1 + 0.03, 0.14)
-					return CFrame.new(dst + UP * (h * 0.12 + h * 0.3 * k - h * 0.3)) * A(0, a, 0), if t < t1 + 0.03 or t > breaks + 0.05 then 1 else 0.08
+					return CFrame.new(dst + UP * (h * 0.12 + h * 0.3 * k - h * 0.3)) * A(0, a, 0), if t < t1 + 0.03 or t > breaks + 0.05 then 1 else 0.16
 				end)
 			end
 			at(t1, function()
