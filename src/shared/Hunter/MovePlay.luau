@@ -173,7 +173,7 @@ PLAYS.turret = {
 	forms = {
 		bolt = { def = { range = 34 }, words = "Set it down. It picks off the nearest foe for seven seconds." },
 		spray = { like = "cone", ask = "place near", def = { range = 14, radius = 14 }, words = "Set it down among them. It beats out in all directions for seven seconds." },
-		lantern = { like = "renew", ask = "place stay", def = { range = 26, radius = 13, healing = 0.4 }, words = "Set it down and stay by it: it burns the nearest foe and mends whoever stands in its light." },
+		lantern = { like = "renew", ask = "place stay", def = { range = 26, radius = 13, healing = 0.4 }, words = "Set it down and stay by it: it strikes the nearest foe and mends whoever stands in its light." },
 	},
 }
 PLAYS.trap = {
@@ -295,7 +295,7 @@ PLAYS.trail = {
 	name = "Leaves a trail", like = "haste", dmg = 1.1, timing = "lasts", ask = "run",
 	def = { duration = 3, tick = 0.25, speed = 1.35 },
 	forms = {
-		fire = { def = { radius = 5, stays = 3 }, words = "For three seconds you run faster and leave it burning behind you. Draw rings round them." },
+		fire = { def = { radius = 5, stays = 3 }, words = "For three seconds you run faster and leave a trail that hurts whoever crosses it. Draw rings round them." },
 		seeds = { ask = "run lure", timing = "wait", def = { radius = 6, stays = 1.4 }, words = "For three seconds every few steps you drop a seed. Each goes off a moment after you've passed." },
 	},
 }
@@ -390,7 +390,7 @@ PLAYS.lend = {
 	def = { duration = 6, tick = 0.5, guards = true },
 	forms = {
 		friend = { def = { range = 44, radius = 8 }, words = "Send your guard to the friend nearest your aim, or keep it if you're alone. Foes on the way are struck." },
-		spot = { like = "field", ask = "place aim", def = { range = 34, radius = 9 }, words = "Throw your guard down where you aim. Whoever stands on it is covered; foes on it are burned." },
+		spot = { like = "field", ask = "place aim", def = { range = 34, radius = 9 }, words = "Throw your guard down where you aim. Whoever stands on it is covered; foes on it are hurt." },
 	},
 }
 PLAYS.vow = {
