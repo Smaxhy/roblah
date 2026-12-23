@@ -647,7 +647,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 		if look == "shops" or (look == "brick" and not o.name and o.sign ~= false) then
 			local ci, cj = Map.cellAt(center)
 			local tone = Color3.fromRGB(28, 38, 52):Lerp(accent, 0.22)
-			local fascia = deco({ Name = "ShopSign", Size = if nsFront then V(math.min(aw + 4, faceLen - 3), 2.2, 1.2) else V(1.2, 2.2, math.min(aw + 4, faceLen - 3)), Position = center + F.dir * (depth + 0.6) + V(0, 11.1, 0), Color = tone }, m)
+			local fascia = deco({ Name = "ShopSign", Size = if nsFront then V(math.min(aw + 4, faceLen - 3), 2.2, 1.7) else V(1.7, 2.2, math.min(aw + 4, faceLen - 3)), Position = center + F.dir * (depth + 0.35) + V(0, 11.1, 0), Color = tone }, m)
 			signText(fascia, FACE_NORMAL[front], CityDetail.shopName(district and district.id, ci, cj, #Map.shops), Color3.fromRGB(250, 243, 222), tone, Vector2.new(640, 66))
 		end
 		table.insert(Map.shelters, center + F.dir * (depth + 3) + V(0, 0.7, 0))

@@ -606,8 +606,8 @@ function Mountains.ring(root: Instance, origin: Vector3, half: number, o: any): 
 		b.put("SnowPath", V(13, 0.3, north - half - 14), CFrame.new(origin + V(60, -1.14, -(half + (north - half - 14) / 2 + 1))), trodden, M.Snow, false)
 		b.put("SnowPath", V(2 * half - 40, 0.3, 11), CFrame.new(origin + V(0, -1.12, -(half + 62))), trodden, M.Snow, false)
 		b.put("SnowPath", V(11, 0.3, 74), CFrame.new(origin + V(-74, -1.1, -(half + 96))) * A(0, 0.5, 0), trodden, M.Snow, false)
-		for k = 1, 16 do
-			local x = -half + 14 + (k - 0.5) * (2 * half - 28) / 16
+		for k = 1, 30 do
+			local x = -half + 14 + (k - 0.5) * (2 * half - 28) / 30
 			local z = -(half + 12 + ((k * 47) % 100) / 100 * (north - half - 30))
 			-- (clear of the paths and of the spires)
 			if math.abs(x - 60) < 22 or (math.abs(x) < 60 and z < -(half + 2)) or math.abs(z + half + 62) < 13 then

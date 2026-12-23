@@ -58,11 +58,14 @@ local function draw(root, room, family, id,low)
                 local z=d*(i-6.5)/6
                 local x=side*rng:NextNumber(math.min(w*.28,23),math.max(w*.36,w-14))
                 -- (under this room's own roof, where it has one lower than the wood's)
-                local y=math.min(rng:NextNumber(37,59),math.max(30,h-10))
-                block("Needle veil",x,y,z,V(52,18,43),C(32,72,62),M.LeafyGrass,A(.19,i,.2)).Shape=Enum.PartType.Ball
+                -- (broad boughs up against the roof: as balls they hung in the air on nothing)
+                local y=math.max(24,h-3-rng:NextNumber(0,3))
+                block("Needle veil",x,y,z,V(38,7,30),C(32,72,62):Lerp(C(58,104,66),rng:NextNumber(0,.6)),M.LeafyGrass,A(.05,i,.06))
+                block("Needle veil",x-side*9,y-3.4,z+5,V(20,5,17),C(40,86,66),M.LeafyGrass,A(-.06,i*1.7,.05))
                 for j=1,3 do
                     local l=rng:NextNumber(6,19)
-                    local vine=block("Moss",x+j*1.7,y-l/2-7,z,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
+                    l=math.min(l,math.max(3,y-20))
+                    local vine=block("Moss",x+j*4-8,y-l/2-3,z+(j%2)*5,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
                     if i%3==1 and j==2 then drift(vine,C(236,242,134)) end
                 end
             end

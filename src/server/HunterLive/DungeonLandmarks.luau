@@ -339,7 +339,7 @@ function Landmarks.hall(b: any, room: any, S: any, spare: number): boolean
 end
 
 -- ── the boss's room ──────────────────────────────────────────────────────────
-function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
+function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vector3) -> any)?): boolean
 	if not room.bossSpot or spare < 30 or room.W < 70 then
 		return false
 	end
@@ -347,7 +347,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 	local tone, mat = trim(S)
 	-- (as the floor is really laid: DungeonBuilder.walkable; the builder lightens what it is given by a third)
 	local floor = dark(b.floorTone or S.floor[1], 0.24)
-	local R = math.min(room.W * 0.42, room.D * 0.32, 62)
+	local R = math.min(room.W * 0.42, room.D * 0.34, 78)
 	local at = room.bossSpot
 	-- the seal: three rings and eight spokes let into the floor, in the place's own stone
 	local function disc(d: number, y: number, c: Color3, m: Enum.Material)
@@ -386,6 +386,27 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 			end
 		end
 	end
+	-- a ring of the place's own great pillars out in the floor: something near you and something far,
+	-- cover from the boss, and the middle left wide for the fight
+	if stand and not room.islands and room.W >= 96 then
+		for s = -1, 1, 2 do
+			for _, a in { 0.2, 0.5, 0.8 } do
+				local lx = s * room.W * (0.21 + 0.1 * math.sin(a * math.pi))
+				local p = room:at(lx, 0, room.D * (0.1 + a * 0.76))
+				local clear = math.abs(lx) >= 24 and (p - at).Magnitude >= 30
+				for _, q in room.spawns or {} do
+					clear = clear and (p - q).Magnitude >= 15
+				end
+				for _, box in room.blocks do
+					clear = clear and V3(box.cf.Position.X - p.X, 0, box.cf.Position.Z - p.Z).Magnitude > 14 + math.max(box.half.X, box.half.Z)
+				end
+				if clear then
+					stand(p)
+					b:flatAt(p, 15, dark(floor, 0.42), mat)
+				end
+			end
+		end
+	end
 	-- the corners cut off: a great mass across each, so the room is a ring to fight in and not a box
 	for sx = -1, 1, 2 do
 		for sz = 0, 1 do
@@ -411,7 +432,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 				end
 			else
 				for k = -1, 1, 2 do
-					b:deco(V3(37, 2.6, 15.4), foot * CFrame.new(0, if k < 0 then 1.3 else high * 0.7, 0), pale(tone, 0.14), mat, { name = "ArenaCourse", role = false })
+					b:deco(V3(37, 2.6, 15.4), foot * CFrame.new(0, if k < 0 then 1.3 else high - 1.3, 0), pale(S.wall[1], 0.12), S.wall[2], { name = "ArenaCourse", role = false })
 					b:deco(V3(13, high * 0.5, 0.8), foot * CFrame.new(0, high * 0.36, k * 6.6), dark(S.wall[1], 0.45), S.wall[2], { name = "ArenaNiche", role = false })
 				end
 			end

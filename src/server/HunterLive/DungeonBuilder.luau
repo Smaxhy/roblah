@@ -340,6 +340,11 @@ function Builder:flat(room: any, x: number, z: number, sx: number, sz: number, c
 	return self:deco(V3(sx, 0.1, sz), room:cf(x, 0.06 + (self.flats % 7) * 0.012, z) * CFrame.Angles(0, yaw or 0, 0), color, material or M.SmoothPlastic, { transparency = transparency, name = "FloorMark" })
 end
 
+-- a round footing under something that stands in the floor
+function Builder:flatAt(at: Vector3, across: number, color: Color3, material: Enum.Material)
+	self:deco(V3(0.1, across, across), CFrame.new(at + V3(0, 0.055, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, material, { shape = CYL, name = "FloorMark", role = false })
+end
+
 function Builder:light(holder: BasePart, color: Color3, range: number, brightness: number?): PointLight
 	local l = Instance.new("PointLight")
 	l.Color = color
@@ -3801,6 +3806,23 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	end
 	local mat = d.mat or S.floor[2]
 	local top = H
+	-- the floor's lie: darker along the walls, so the ground to
+	-- fight on reads at a glance
+	if open and W >= 60 and D >= 60 and can(5) then
+		local cave = S.wall[2] == M.Rock or S.wall[2] == M.Basalt or S.wall[2] == M.Ground
+		-- (under every other mark on the floor)
+		local function lay(...: any)
+			local p = b:flat(room, ...)
+			p.CFrame = CFrame.new(0, -(b.flats % 7) * 0.012 - 0.008, 0) * p.CFrame
+		end
+		local band = math.clamp(W * 0.11, 9, 20)
+		for side = -1, 1, 2 do
+			lay(side * (W / 2 - band / 2 + 0.5), D / 2, band + 1, D - 1, dark(base, 0.34), mat, 0, if cave then side * 0.02 else 0)
+		end
+		if room.kind == "boss" then
+			lay(0, D - band / 2, W - band * 2, band, dark(base, 0.34), mat)
+		end
+	end
 	-- lanterns low over the floor (under an open sky, lamps at the foot of the walls) in the
 	-- place's own colour, each with its pool of coloured light on the floor below
 	if d.pool and not room.annex then
@@ -3819,8 +3841,10 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					local hang = 16 + r(0, 3)
 					local len = math.max(3, top - hang - 2.2)
 					b:deco(V3(0.3, len, 0.3), room:cf(x, top - len / 2, z), rgb(60, 60, 66), M.Metal, { name = "Chain", role = "chain" })
-					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lantern", role = false })
-					b:light(holder, d.pool, 46, 3)
+					-- (a lantern in a cage: a bare glowing block on a chain was a pink square in the air)
+					local tint = pale(d.pool, 0.35)
+					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), tint, M.Neon, { transparency = 0.05, name = "Lantern", role = "lantern_cage" })
+					b:light(holder, tint, 46, 3)
 				end
 			end
 		end
@@ -5103,7 +5127,9 @@ function DungeonBuilder.build(spec: any): any
 		end
 		if room.kind == "boss" then
 			b.floorTone = walkable(S.floor[1])
-			Landmarks.arena(b, room, S, spare)
+			Landmarks.arena(b, room, S, spare, function(at: Vector3)
+				pillar(b, room, at)
+			end)
 			if S.boss then
 				S.boss(b, room)
 			end
