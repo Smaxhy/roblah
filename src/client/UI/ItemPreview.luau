@@ -740,7 +740,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 		local icon = "misc.star"
 		for _, s in (M and M.Wearables.SLOTS) or {} do
 			if w and s.kind == w.slot then
-				icon = s.icon
+				icon = if Theme.isHunter() then "slot." .. w.slot else s.icon
 				break
 			end
 		end

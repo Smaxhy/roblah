@@ -189,7 +189,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		line("ItemName", Format.escape(item.name or "?"), 2, 18, C.text, F.title)
 		local lv = type(item.level) == "table" and item.level
-		line("Rarity", (if item.grade then item.grade .. "-grade " else "") .. string.lower(r.name) .. "  ·  " .. slotName .. (if lv and lv.level then "  ·  level " .. tostring(lv.level) .. (if (lv.bonus or 0) > 0 then string.format(" (+%s%% power)", tostring(lv.bonus)) else "") else ""), 3, 13, r.color)
+		line("Rarity", (if item.grade then item.grade .. "-grade " else "") .. r.name .. "  ·  " .. slotName .. (if lv and lv.level then "  ·  level " .. tostring(lv.level) .. (if (lv.bonus or 0) > 0 then string.format(" (+%s%% power)", tostring(lv.bonus)) else "") else ""), 3, 13, r.color)
 		local enchants = WeaponCard.enchantsOf(item.id)
 		if #enchants > 0 then
 			local chips = WeaponCard.chips(card, enchants, { order = 4, size = UDim2.new(1, 0, 0, 18), textSize = 12 })
@@ -203,18 +203,40 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
 		if effect and effect ~= "" then
-			line("Effect", Format.escape(effect), 6, 14, if item.synergyOn then C.accentHi else C.text)
+			-- (one thing a line: what it gives, then what its enchants do. What it needs and grows
+			-- with has lines of its own under these)
+			local isWeapon = string.sub(id, 1, 2) == "w_"
+			local gives, magic = {}, {}
+			local main, enchanted = string.match(effect, "^(.-)%s*Enchanted:%s*(.*)$")
+			for piece in string.gmatch(string.gsub(string.gsub(main or effect, "%. ", "\n"), "; ", "\n") .. "\n", "(.-)\n") do
+				local t = string.gsub(piece, "[%.%s]+$", "")
+				if t ~= "" and not (isWeapon and (string.sub(t, 1, 9) == "Scales on" or string.sub(t, 1, 6) == "Needs ")) then
+					table.insert(gives, t)
+				end
+			end
+			for piece in string.gmatch(string.gsub(enchanted or "", "; ", "\n") .. "\n", "(.-)\n") do
+				local t = string.gsub(piece, "[%.%s]+$", "")
+				if t ~= "" then
+					table.insert(magic, t)
+				end
+			end
+			if #gives > 0 then
+				line("Effect", Format.escape(table.concat(gives, "\n")), 6, 14, if item.synergyOn then C.accentHi else C.text)
+			end
+			if #magic > 0 then
+				line("Magic", Format.escape(table.concat(magic, "\n")), 7, 13, C.sub)
+			end
 		end
 		local how = if string.sub(id, 1, 2) == "w_" then WeaponCard.fightsWith(item.id) else nil
 		if how then
-			line("How", how, 7, 13, C.sub)
+			line("How", how, 8, 13, C.sub)
 		end
 		local asks, met = Arsenal.asks(item.id, stats)
 		if asks then
-			line("Asks", asks, 8, 13, if met then C.sub else C.crimsonHi)
+			line("Asks", asks, 9, 13, if met then C.sub else C.crimsonHi)
 		end
 		if item.canWear == false then
-			line("Why", item.why or "Not yet.", 8, 13, C.crimsonHi)
+			line("Why", item.why or "Not yet.", 9, 13, C.crimsonHi)
 		end
 		local setName = item.setName or (item.set and setNames[item.set])
 		if setName then
@@ -224,7 +246,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 					worn = string.format(", %d of %d on", st.worn, st.of)
 				end
 			end
-			line("Set", "Part of " .. Format.escape(setName) .. worn, 9, 13, C.sub)
+			line("Set", "Part of " .. Format.escape(setName) .. worn, 10, 13, C.sub)
 		end
 	end
 	local function buttonsFor(card: Frame, list: { any })
