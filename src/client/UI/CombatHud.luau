@@ -116,15 +116,16 @@ end
 -- side, where the top of the screen belongs to the tracker.
 CombatHud.TOUCH = {
 	attack = { -88, -7, 84 },
+	heavy = { -164, -12, 56 },
 	dodge = { 2, -87, 62 },
 	block = { -72, -103, 58 },
 	G = { 10, -161, 60 },
 	T = { -56, -173, 54 },
 	R = { -124, -151, 54 },
-	E = { -146, -85, 54 },
-	Q = { -166, -17, 54 },
-	potion = { tall = { 24, -233, 48 }, short = { -228, -17, 48 } },
-	lock = { tall = { -40, -239, 48 }, short = { -216, -84, 48 } },
+	E = { -132, -78, 54 },
+	Q = { -184, -64, 54 },
+	potion = { tall = { 24, -233, 48 }, short = { -228, -14, 48 } },
+	lock = { tall = { -40, -239, 48 }, short = { -242, -66, 48 } },
 }
 
 -- ── small builders ────────────────────────────────────────────────────────────
@@ -1654,20 +1655,22 @@ function CombatHud:buildTouch()
         self:act("sprint",{on=on})
         sprint.Text=if on then "WALK" else "RUN"
     end)
-	-- attack: a press is a blow; held, it becomes the heavy one (step) [18]
+	-- attack: a press is a blow (the heavy one has its own button) [18]
 	local attack = round("Do_attack", CombatHud.TOUCH.attack, C.accent, "ATTACK", 14)
 	on(attack, "MouseButton1Down", function()
-		self.attackHeld = 0
 		self:act("attack")
-	end)
-	on(attack, "MouseButton1Up", function()
-		self.attackHeld = nil
 	end)
 	local chain = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = attack }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 	for i = 1, 4 do
 		pip(chain, 10, i, C.accent)
 	end
 	self.chips.attack = { button = attack, stroke = attack:FindFirstChildOfClass("UIStroke"), extra = chain, color = C.accent }
+	-- (strings) the heavy one has its own button: a string is a run of the two
+	local heavy = round("Do_heavy", CombatHud.TOUCH.heavy, K.warn, "HEAVY", 12)
+	on(heavy, "MouseButton1Down", function()
+		self:act("heavy")
+	end)
+	self.chips.heavy = { button = heavy, stroke = heavy:FindFirstChildOfClass("UIStroke"), color = K.warn }
 	local dodge = round("Do_dodge", CombatHud.TOUCH.dodge, C.accentHi, "DASH")
 	on(dodge, "MouseButton1Down", function()
 		-- (a dash: a slide at a sprint, an air dash in the air from Hunter Level 10)
@@ -2287,14 +2290,6 @@ function CombatHud:step(dt: number)
 	self.hurtAmount = math.max(0, self.hurtAmount - dt * 1.6)
 	local low = if self.lowHealth then 0.07 + 0.035 * math.sin(self.clock * 4) else 0
 	self.hurtSides.BackgroundTransparency = 1 - math.max(self.hurtAmount, low)
-	-- a held attack becomes the heavy blow, once [18]
-	if self.attackHeld then
-		self.attackHeld += dt
-		if self.attackHeld >= 0.4 then
-			self.attackHeld = nil
-			self:act("heavy")
-		end
-	end
 	-- the armed way out lapses
 	if self.leaveArmed and self.clock - self.leaveArmed >= 3 then
 		self.leaveArmed = nil

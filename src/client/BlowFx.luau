@@ -18,12 +18,14 @@
 		                           "bolt", crit, mine, floor (its height), size }
 		BlowFx.crescent(cf, o)     cf: looks along the blow as it lands, its up the axis the weapon
 		                           turns about (so it runs from its right to its left). o =
-		                           { radius, color, light, force, mirror, sweep, dur, follow, hit }
+		                           { radius, color, light, force, mirror, sweep, dur, follow, hit, path, blade }
+		                           (path, blade: drawn by the blade as it passes, BlowFx.bladeHead)
 		BlowFx.lance(from, to, o)  a thrust: a tapered line and the air opening at its end
 		BlowFx.ground(at, o)       the floor split: cracks that glow and cool, slabs of the floor's
 		                           own stone and colour heaved up and sinking back, dust
 		BlowFx.guard(pos, toward, color, mine)      a blow turned on a guard: plates, sparks off sideways
-		BlowFx.guardBreak(pos, toward, color)       the plates shattered
+		BlowFx.broken(pos, toward, o) / guardBreak  a guard broken, as its weapon breaks it: split,
+		                                            shatter, burst
 		BlowFx.parry(pos, toward, mine)
 		BlowFx.felled(pos, o)      the last blow: { dir, color, rank, mine }
 		BlowFx.surface(at) -> color, material, y    the floor under a point
@@ -359,6 +361,53 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	return true
 end
 
+-- how much of a swing's arc is drawn at a time: none until the weapon reaches its start, half as it
+-- lands (the arc's middle is where it lands), the rest as it follows through. `hit`: seconds until it
+-- lands; `k`: how far round the weapon comes, against the arc's own length
+function BlowFx.headAt(hit: number, k: number): (number) -> number
+	return function(age: number): number
+		if age < hit then
+			local e = age / hit
+			return math.max(0, 0.5 - k * (1 - e * e))
+		end
+		local u = math.clamp((age - hit) / math.max(0.03, hit * 0.6), 0, 1)
+		return 0.5 + 0.5 * (1 - (1 - u) * (1 - u))
+	end
+end
+
+-- the same, read off the weapon itself: `blade()` is the way it points now, `cf` the arc's own frame
+-- (ahead: where it is as it lands; up: what it turns round), `span` its length in degrees. The arc
+-- is never drawn past the blade, so it can't lead it; where the blade stops, it stops.
+function BlowFx.bladeHead(cf: CFrame, span: number, hit: number, k: number, blade: () -> Vector3?): (number) -> number
+	local n, ahead = cf.UpVector, cf.LookVector
+	local side = n:Cross(ahead)
+	local plan = BlowFx.headAt(hit, k)
+	local most, turn, seen = 0, nil :: number?, false
+	return function(age: number): number
+		local d = blade()
+		if not d then
+			-- (put away, or gone)
+			return if seen then most else plan(age)
+		end
+		local x, y = d:Dot(ahead), d:Dot(side)
+		if x * x + y * y < 0.02 then
+			return most
+		end
+		local a = math.deg(math.atan2(y, x))
+		-- (the first look: on its way in it is behind where it will land, however far round)
+		local was = turn or (if age < hit then -k * span * 0.5 else 0)
+		while a - was > 180 do
+			a -= 360
+		end
+		while a - was < -180 do
+			a += 360
+		end
+		turn, seen = a, true
+		most = math.max(most, math.clamp(0.5 + a / span, 0, 1))
+		return most
+	end
+end
+
 -- ── a swing's crescent ─────────────────────────────────────────────────────────────────
 function BlowFx.crescent(cf: CFrame, o: any?): boolean
 	o = o or {}
@@ -375,8 +424,13 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 	local sweep = math.max(0.035, o.sweep or 0.06)
 	local dur = o.dur or (0.15 + f * 0.035)
 	local mirror = o.mirror == true
+	-- (o.path: how far round the weapon comes to where it lands, against this arc: drawn as it passes)
+	local headAt = if o.path and o.blade then BlowFx.bladeHead(cf, o.span or 168, sweep, o.path, o.blade) elseif o.path then BlowFx.headAt(sweep, o.path) else nil
+	if headAt then
+		dur += sweep * 0.5
+	end
 	-- the arc's edge as a thin ribbon that turns with the view (a crescent seen edge-on is a line)
-	F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = sweep, plane = false, follow = o.follow })
+	F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = if headAt then sweep * 1.6 else sweep, headAt = headAt, plane = false, follow = o.follow })
 	if not drawn(S, "crescent", "plane") then
 		return true
 	end
@@ -392,7 +446,7 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 	local ends = if mirror then cf.RightVector else -cf.RightVector
 	local tex = if cf.LookVector:Cross(n):Dot(ends) > 0 then "crescent" else "crescent_l"
 	local function lay(k: number, life: number, c: Color3, alpha: any, br: number?, lift: number, delay: number?)
-		S.plane(tex, { at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = sweep, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
+		S.plane(tex, { at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
 	end
 	if not q.low then
 		lay(1.05, dur * 1.2, ink(color, 0.82), { { 0, 0.7 }, { 0.6, 0.5 }, { 1, 0 } }, nil, -0.02) -- (its dark)
@@ -403,7 +457,7 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 		lay(1.14, dur * 1.35, color, { { 0, 0.55 }, { 1, 0 } }, F.bright(1.3), 0, 0.03) -- (a heavy blow drags the air)
 	end
 	-- sparks off the end of it, the way it was going
-	F.later(sweep * 0.9, function()
+	F.later(sweep * (if headAt then 1.3 else 0.9), function()
 		local at = cf.Position + (ends * 0.86 + cf.LookVector * 0.5) * r
 		F.sparkSpray(at, color, if q.low then 1 else math.floor(2 + f * 2), { dir = ends * 0.8 - cf.LookVector * 0.4, spread = 0.35, speed = 14 + f * 4, len = 0.7 + f * 0.15, life = 0.7 })
 	end)
@@ -533,22 +587,85 @@ function BlowFx.guard(pos: Vector3, toward: Vector3?, color: Color3?, mine: bool
 	F.coreFlash(at, c, 0.7, 0.1)
 	return true
 end
-function BlowFx.guardBreak(pos: Vector3, toward: Vector3?, color: Color3?): boolean
+-- A GUARD BROKEN, in the shape of what broke it. o = { kind, color, k (size: 1 is a man's), held }:
+--   split    a blade: one gash across, and the plate's two halves sliding off it
+--   shatter  a hammer, a fist, a shield: a web of cracks where it struck, and chips flying
+--   burst    a staff, a bow, a bell: a sign struck in light, its points going out
+-- White only for its first two frames; no lines across the fighters.
+function BlowFx.broken(pos: Vector3, toward: Vector3?, o: any?): boolean
+	o = o or {}
 	local F = C()
 	if F.share(pos) <= 0 then
 		return false
 	end
 	local S = sprites()
-	local c = color or Color3.fromRGB(255, 196, 92)
+	local low = F.quality().low
+	local k = o.k or 1
+	local c = o.color or Color3.fromRGB(255, 196, 92)
 	local face = if toward and toward.Magnitude > 0.05 then toward.Unit else V(0, 0, 1)
-	if drawn(S, "hexplate") then
-		plates(S, pos, face, c, 7, 2.4, 0.85, 20)
-		S.emit("speedlines", { at = pos, life = 0.2, size = { { 0, 17 }, { 1, 12 } }, alpha = { { 0, 1 }, { 0.5, 0.8 }, { 1, 0 } }, color = WHITE:Lerp(c, 0.3), bright = F.bright(2), rot = math.random() * 360 })
-	else
-		F.shards(pos, 9, c, 5)
+	local at = pos + face * 0.4
+	local right = face:Cross(V(0, 1, 0))
+	right = if right.Magnitude > 1e-3 then right.Unit else V(1, 0, 0)
+	local up = V(0, 1, 0)
+	local dark = c:Lerp(BLACK, 0.35)
+	if drawn(S, "hitstar") then
+		S.emit("hitstar", { at = at, life = 0.034, size = 1.7 * k, alpha = { { 0, 1 }, { 1, 0.9 } }, color = WHITE, bright = F.bright(2.4), rot = math.random() * 360 })
 	end
-	BlowFx.struck(pos, { force = 2.6, kind = "blunt", color = c, dir = -face, floor = pos.Y - 3.4 })
-	F.light(pos, c, 11, 8, 26, 0.5)
+	local kind = o.kind or "split"
+	if kind == "split" then
+		local gash = (right * 0.86 + up * 0.5).Unit
+		local off = (up * 0.86 - right * 0.5).Unit
+		if drawn(S, "cut") then
+			S.emit("cut", { at = at, life = 0.2, size = { { 0, 0.16 * k }, { 0.2, 0.42 * k }, { 1, 0.04 } }, aspect = 7.5, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = c, bright = F.bright(2.2), rot = BlowFx.angle(gash) })
+		else
+			F.streak(at + gash * 1.5 * k, at - gash * 1.5 * k, c, 0.14 * k, 0.16)
+		end
+		if drawn(S, "hexplate") then
+			for i = -1, 1, 2 do
+				S.emit("hexplate", { at = at + off * 0.42 * k * i, vel = off * 7 * k * i + gash * 2 * i, drag = 4.5, accel = V(0, -9, 0), life = 0.4, size = { { 0, 1.15 * k }, { 1, 0.95 * k } }, aspect = 0.62, alpha = { { 0, 0.95 }, { 0.5, 0.7 }, { 1, 0 } }, color = c, color1 = dark, bright = F.bright(1.5), rot = BlowFx.angle(gash), spin = 50 * i })
+			end
+		end
+		F.sparkSpray(at, c, if low then 2 else 5, { dir = gash, spread = 0.35, speed = 13 * k, len = 0.55, life = 0.6 })
+	elseif kind == "shatter" then
+		if drawn(S, "fissure", "plane") then
+			S.plane("fissure", { at = at, normal = face, faceCamera = true, life = 0.26, size = { { 0, 1.2 * k }, { 0.2, 2.7 * k }, { 1, 2.9 * k } }, alpha = { { 0, 1 }, { 0.5, 0.8 }, { 1, 0 } }, color = c, color1 = dark, bright = F.bright(2), rot = math.random() * 360 })
+		end
+		local n = if low then 3 else 7
+		for i = 1, n do
+			local a = (i + math.random() * 0.6) / n * 6.283
+			local out = right * math.cos(a) + up * math.sin(a)
+			if drawn(S, "hexplate") then
+				S.emit("hexplate", { at = at + out * 0.5 * k, vel = out * (8 + math.random() * 6) * k - face * 3, drag = 2.4, accel = V(0, -30, 0), life = 0.34 + math.random() * 0.2, size = { { 0, (0.4 + math.random() * 0.35) * k }, { 1, 0.2 * k } }, alpha = { { 0, 1 }, { 0.6, 0.85 }, { 1, 0 } }, color = c, color1 = dark, bright = F.bright(1.5), rot = math.random() * 360, spin = (math.random() - 0.5) * 1100 })
+			end
+		end
+		F.debris(at, if low then 2 else 4, dark, 3.4 * k, 0.32 * k)
+	else
+		if drawn(S, "star4") then
+			S.emit("star4", { at = at, life = 0.26, size = { { 0, 0.7 * k }, { 0.25, 2.7 * k }, { 1, 0.3 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = c, bright = F.bright(2.4), rot = 45, spin = 90 })
+		end
+		if drawn(S, "ring", "plane") then
+			S.plane("ring", { at = at, normal = face, faceCamera = true, life = 0.28, size = { { 0, 0.9 * k }, { 0.4, 2.9 * k }, { 1, 3.3 * k } }, alpha = { { 0, 1 }, { 0.5, 0.7 }, { 1, 0 } }, color = c, bright = F.bright(1.8), rot = 0 })
+		else
+			F.shockRing(at, c, 1.6 * k, { dur = 0.26, width = 0.14, thick = 0.05, segs = 12, normal = face })
+		end
+		local n = if low then 3 else 6
+		for i = 1, n do
+			local a = i / n * 6.283
+			local out = right * math.cos(a) + up * math.sin(a)
+			if S then
+				S.emit("dot", { at = at + out * 1.1 * k, vel = out * 9 * k, drag = 5, life = 0.34, size = { { 0, 0.42 * k }, { 1, 0.08 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = c, bright = F.bright(2) })
+			end
+		end
+	end
+	return true
+end
+-- (a boss's guard: the same, as big as it is, with the light it gives off)
+function BlowFx.guardBreak(pos: Vector3, toward: Vector3?, color: Color3?, kind: string?): boolean
+	local F = C()
+	if not BlowFx.broken(pos, toward, { color = color, kind = kind or "shatter", k = 1.7 }) then
+		return false
+	end
+	F.light(pos, color or GOLD, 11, 6, 22, 0.35)
 	return true
 end
 function BlowFx.parry(pos: Vector3, toward: Vector3?, mine: boolean?): boolean

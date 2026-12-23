@@ -17,6 +17,7 @@
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
 	  the bag      B (what you carry and own)
+	  strings      L (what your weapon's left and right clicks can do)
 	  the long game J (a controller: the View button)
 	The keyboard's keys are the player's own (Hunter/Controls, client/Binds: Settings > Controls);
 	the ones above are what a new player starts with.
@@ -159,7 +160,7 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount" } do
+for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings" } do
 	KEY_ACTION[id] = function()
 		act(id)
 	end
