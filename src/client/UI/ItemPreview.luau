@@ -18,6 +18,7 @@
 			      fit              how far back the camera sits (a weapon 0.74, a gem 1.1)
 		ItemPreview.weapon(parent, gearId, opts)    ItemPreview.gem(parent, kind, grade, opts)
 		ItemPreview.wearable(parent, wearableId, opts)
+		ItemPreview.lazy(slot, item, opts)      the same, drawn when it is on the screen (for a grid)
 		ItemPreview.rarity(stars, shiny) -> { color, glow, label, name }
 		ItemPreview.rarityColor(rarity) -> Color3   (a wearable's: common .. legendary)
 		ItemPreview.gradeColor(grade) -> Color3
@@ -355,7 +356,9 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 	local corner = opts.corner or 8
 	local f = new("Frame", {
 		Name = opts.name or "ItemPreview",
-		BackgroundColor3 = C.panelLo,
+		-- (white under the gradient: a gradient multiplies, and over a dark colour it was black)
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = if opts.frame == false then 1 else 0,
 		BorderSizePixel = 0,
 		Size = opts.size or UDim2.fromOffset(120, 120),
 		Position = opts.position or UDim2.new(),
@@ -365,7 +368,7 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 		ClipsDescendants = true,
 	}, {
 		Kit.corner(corner),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(accent:Lerp(C.panel, 0.72), C.panelLo) }),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(accent, 0.36)) }),
 	})
 	local z = (opts.zIndex or 1)
 	if opts.frame ~= false then
@@ -737,7 +740,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 		local icon = "misc.star"
 		for _, s in (M and M.Wearables.SLOTS) or {} do
 			if w and s.kind == w.slot then
-				icon = s.icon
+				icon = if Theme.isHunter() then "slot." .. w.slot else s.icon
 				break
 			end
 		end
@@ -766,7 +769,8 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 			table.insert(parts, d)
 		end
 	end
-	for _, p in stand(model, parts, color) do
+	-- (on a tile of its own the piece fills the picture: no stand under it)
+	for _, p in if opts.frame == false then {} else stand(model, parts, color) do
 		table.insert(parts, p)
 	end
 	local h = frameUp(f, vp, model, parts, opts, 0, 0.8)
@@ -777,6 +781,54 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	h.side = h.axis:Cross(h.perp).Unit
 	place(h)
 	return h
+end
+
+-- PICTURES FOR A GRID: ItemPreview.lazy(slot, item, opts) draws the item into `slot` when it is on
+-- the screen, one a frame, so a bag of eighty things opens at once and a phone never stalls.
+local waiting: { any } = {}
+local filling = false
+local function onScreen(f: GuiObject): boolean
+	local a, s = f.AbsolutePosition, f.AbsoluteSize
+	if s.X <= 2 then
+		return false
+	end
+	local at = f:FindFirstAncestorWhichIsA("ScrollingFrame")
+	while at do
+		local p, z = at.AbsolutePosition, at.AbsoluteSize
+		if a.Y > p.Y + z.Y + 60 or a.Y + s.Y < p.Y - 60 then
+			return false
+		end
+		at = at:FindFirstAncestorWhichIsA("ScrollingFrame")
+	end
+	return true
+end
+function ItemPreview.lazy(slot: GuiObject, item: any, opts: any?)
+	table.insert(waiting, { slot = slot, item = item, opts = opts or {} })
+	if filling then
+		return
+	end
+	filling = true
+	task.spawn(function()
+		task.wait()
+		while #waiting > 0 do
+			local drew = false
+			for i = #waiting, 1, -1 do
+				if waiting[i].slot.Parent == nil then
+					table.remove(waiting, i)
+				end
+			end
+			for i, w in waiting do
+				if onScreen(w.slot) then
+					table.remove(waiting, i)
+					pcall(ItemPreview.item, w.slot, w.item, w.opts)
+					drew = true
+					break
+				end
+			end
+			task.wait(if drew then nil else 0.2)
+		end
+		filling = false
+	end)
 end
 
 function ItemPreview.item(parent: Instance?, item: any, opts: any?): any

@@ -618,6 +618,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			-- (a narrow screen: chips three across, cards and options two across)
 			local n = if cell.X.Offset < 150 then 3 else 2
 			cell = UDim2.new(1 / n, -(gap or 6), 0, cell.Y.Offset)
+		elseif cell.X.Scale == 0 and cell.X.Offset >= 100 then
+			-- (a wide one: as many as fit, and together they fill the column)
+			local n = math.max(1, math.floor(580 / (cell.X.Offset + (gap or 6))))
+			cell = UDim2.new(1 / n, -(gap or 6), 0, cell.Y.Offset)
 		end
 		local g = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, parent)
 		make("UIGridLayout", { CellSize = cell, CellPadding = UDim2.fromOffset(gap or 6, gap or 6), SortOrder = Enum.SortOrder.LayoutOrder }, g)

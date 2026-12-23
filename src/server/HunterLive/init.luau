@@ -283,7 +283,12 @@ function HunterLive.install(S)
 	local NO_BUILD = { resist = {}, stats = {}, guard = 1 }
 	local buildCache: any = setmetatable({}, { __mode = "k" })
 	local function buildLive(life: any): any
-		return if PW.live and type(life) == "table" then PW.live(life) else PW.worn(life)
+		-- (no life: somebody whose life just ended in the Gate. Power's table has no `worn`, so
+		-- asking it was an error, and that player got no XP for the Gate)
+		if type(life) ~= "table" then
+			return NO_BUILD
+		end
+		return if PW.live then PW.live(life) else PW.worn(life)
 	end
 	function PW.worn(life: any): any
 		if not Wear or type(life) ~= "table" then
