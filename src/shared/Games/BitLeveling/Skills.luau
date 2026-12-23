@@ -815,7 +815,7 @@ return {
 			schools = { "venom" },
 		},
 		tanker = {
-			name = "Tanker", color = { 150, 160, 176 }, stat = "vitality", role = "Defence, taunts, shields",
+			name = "Tanker", color = { 222, 180, 92 }, stat = "vitality", role = "Defence, taunts, shields",
 			desc = "Vitality. The wall: taunts, shields, charges. Shield, spear and fist arts.",
 			about = "Tankers make the monsters look at them instead of everyone else, then stand there and take it: taunts, shield walls, a dome of mana a whole street can hide under. Twelve skills on the Wall and Guardian paths, and the shield, spear and fist arts by rank.",
 			schools = {},

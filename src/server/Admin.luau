@@ -32,7 +32,10 @@ local Admin = {}
 
 -- the city's own events (server/HunterLive/Events.start), as the menu names them
 local LIVE_KINDS = {
-    {id="saltwind",name="Saltwind raid"},
+	{ id = "saltwind", name = "Island arc: Saltwind" },
+	{ id = "jeju", name = "Island arc: Jeju" },
+	{ id = "islandNext", name = "Island arc: next part" },
+	{ id = "islandEnd", name = "Island arc: end it" },
     {id="invasion",name="Old Crowns"},
     {id="bigHunt",name="Big Hunt"},
 	{ id = "break", name = "Dungeon Break" },
@@ -578,7 +581,12 @@ function Admin.install(S)
 			return "It didn't start: " .. tostring(ev)
 		end
 		if ev == nil and inc == nil then
-			return if a.kind == "worldBoss" then "A world boss is already out (or nobody is walking the city)." else "It couldn't start right now."
+			return if a.kind == "worldBoss" then "A world boss is already out (or nobody is walking the city)." elseif a.kind == "islandNext" or a.kind == "islandEnd" then "No island arc is running." elseif a.kind == "saltwind" or a.kind == "jeju" then "An island already has its arc. End that one first." else "It couldn't start right now."
+		end
+		if a.kind == "islandNext" or a.kind == "islandEnd" then
+			return nil, tostring(ev.title)
+		elseif a.kind == "saltwind" or a.kind == "jeju" then
+			return nil, name .. ": the island is being built. The boats board in a few seconds; take one from the call, the taxi or the ferry harbour."
 		end
 		return nil, name .. " started" .. (if rank then " (" .. S.Engine.HunterWorld.rankLetter(rank) .. "-rank)." else ".")
 	end

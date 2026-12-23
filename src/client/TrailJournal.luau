@@ -2,23 +2,28 @@
 -- Checkpoints are guidance only. Server combat, travel and rewards are unchanged.
 local T={}
 T.cities={Busan="Tide Hall",Tokyo="Night Market",Taipei="Orchid House",Reykjavik="North Lights",Singapore="Sky Gallery",Dubai="Sun Court",["New York"]="Central Exchange"}
-T.island={"Beacon","Village","Orchard","Lava tube","Falls","Crater","Lookout"}
+T.island={"Cape light","Village","Orchard","Lava tube","Falls","Crater","Dawn Crown"}
 T.found={}
 local V=Vector3.new
+-- (Jeju's ways, as server/HunterLive/Jeju lays them)
 local nodes={
-    Wharf=V(0,0,592),Beacon=V(-143,0,592),
-    Station=V(0,4,448),Village=V(47,0,431),Lane=V(0,0,430),Cross=V(0,0,320),
-    West=V(-312,0,282),Mouth=V(-389,0,260),["Lava tube"]=V(-362,0,135),
-    Bend=V(-376,0,5),North=V(-383,0,-161),Coast=V(-278,0,-420),Falls=V(-168,0,-480),
-    Trail=V(0,0,155),Rim=V(0,0,-26),Crater=V(0,0,-62),
-    East=V(230,0,320),Orchard=V(230,0,260),Fork=V(230,0,180),
-    Bridge=V(448,0,180),Ramp=V(448,0,-9),Lookout=V(448,0,-64),
+    Station=V(0,8,722),Quay=V(0,0,668),Village=V(0,0,590),Fork=V(0,0,490),
+    S1=V(-64,0,390),S2=V(60,0,300),S3=V(-80,0,226),S4=V(96,0,166),S5=V(-92,0,104),S6=V(88,0,46),S7=V(-66,0,2),S8=V(0,0,-56),Crater=V(0,0,-150),
+    E1=V(170,0,476),E2=V(320,0,440),Orchard=V(452,0,440),E3=V(600,0,404),E4=V(790,0,180),E5=V(850,0,-30),E6=V(912,0,-112),["Dawn Crown"]=V(1076,0,-120),
+    N1=V(740,0,-250),N2=V(640,0,-400),N3=V(590,0,-520),["Crescent beach"]=V(648,0,-596),N4=V(470,0,-560),N5=V(330,0,-590),["Pony pasture"]=V(330,0,-470),
+    N6=V(90,0,-600),N7=V(-60,0,-606),Falls=V(-196,0,-640),
+    W1=V(-380,0,-540),W2=V(-520,0,-400),W3=V(-640,0,-260),W4=V(-600,0,-110),W5=V(-720,0,60),W6=V(-830,0,170),W7=V(-980,0,226),["Cape light"]=V(-1128,0,250),
+    C1=V(-170,0,460),C2=V(-340,0,470),C3=V(-520,0,500),C4=V(-640,0,380),Mouth=V(-640,0,260),C5=V(-720,0,200),
+    D1=V(-430,0,570),D2=V(-500,0,632),["Divers' cave"]=V(-640,0,552),
+    T1=V(-540,0,200),T2=V(-440,0,130),["Lava tube"]=V(-384,0,50),T3=V(-470,0,-40),
 }
 local paths={
-    {"Station","Wharf","Beacon"},
-    {"Station","Lane","Village"},{"Lane","Cross","West","Mouth","Lava tube","Bend","North","Coast","Falls"},
-    {"Cross","Trail","Rim","Crater"},{"Cross","East","Orchard","Fork","Bridge","Ramp","Lookout"},
-    {"Trail","Fork"},
+    {"Station","Quay","Village","Fork","S1","S2","S3","S4","S5","S6","S7","S8","Crater"},
+    {"Fork","E1","E2","Orchard","E3","E4","E5","E6","Dawn Crown"},
+    {"E5","N1","N2","N3","N4","N5","N6","N7","Falls","W1","W2","W3","W4","W5","W6","W7","Cape light"},
+    {"N3","Crescent beach"},{"N5","Pony pasture"},
+    {"Fork","C1","C2","C3","C4","Mouth","C5","W6"},{"C2","D1","D2","Divers' cave"},
+    {"Mouth","T1","T2","Lava tube","T3","W4"},
 }
 local function flat(a,b)
     return math.sqrt((a.X-b.X)^2+(a.Z-b.Z)^2)

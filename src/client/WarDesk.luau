@@ -2,23 +2,13 @@ local Desk={}
 local V,C,U=Vector3.new,Color3.fromRGB,UDim2
 local Tween=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
-local ink,slate,paper,honey,mint=C(14,22,36),C(35,49,71),C(232,239,248),C(255,196,109),C(102,240,208)
+local Theme=require(script.Parent.UI.Theme)
+local Kit=require(script.Parent.UI.Kit)
+-- (the battle's own colours are for the lights in the sky; the screen is UI/Kit's)
+local slate,paper,honey,mint=C(35,49,71),C(232,239,248),C(255,196,109),C(102,240,208)
 local panel,chip,beacon,token,sky,skyOrigin,warId,tickNo
-local function box(parent,kind,pos,size,text,tint)
-    local o=Instance.new(kind)
-    o.Position=pos o.Size=size o.ZIndex=94
-    o.BackgroundColor3=ink o.BorderSizePixel=0
-    if text then
-        o.Text=text o.Font=Enum.Font.GothamBold o.TextSize=14 o.TextColor3=tint or paper
-        o.TextWrapped=true
-    end
-    if kind=="TextLabel" then o.BackgroundTransparency=1
-    else Instance.new("UICorner",o).CornerRadius=UDim.new(0,9) end
-    o.Parent=parent
-    return o
-end
 local function close()
-    if panel then panel:Destroy() panel=nil end
+    if panel then panel.close() panel=nil end
 end
 function Desk.clear()
     close()
@@ -28,64 +18,45 @@ function Desk.clear()
     token=nil
 end
 function Desk.open(gui,call,toast)
-    if panel and panel.Parent then close() return end
-    local page=box(gui,"Frame",U.fromScale(.5,.5),U.new(.94,0,.84,0))
-    panel=page page.Name="StreetWar" page.AnchorPoint=Vector2.new(.5,.5)
-    Instance.new("UISizeConstraint",page).MaxSize=Vector2.new(466,550)
-    local head=box(page,"TextLabel",U.fromOffset(16,6),U.new(1,-78,0,42),"LINE NINE   /   STREET WAR",honey)
-    head.TextXAlignment=Enum.TextXAlignment.Left
-    box(page,"TextButton",U.new(1,-50,0,6),U.fromOffset(44,40),"×").Activated:Connect(close)
-    local feed=box(page,"ScrollingFrame",U.fromOffset(10,50),U.new(1,-20,1,-60))
-    feed.ScrollBarThickness=4 feed.AutomaticCanvasSize=Enum.AutomaticSize.Y feed.CanvasSize=U.new()
-    local layout=Instance.new("UIListLayout",feed)
-    layout.Padding=UDim.new(0,8) layout.SortOrder=Enum.SortOrder.LayoutOrder
-    local status=box(feed,"TextLabel",U.new(),U.new(1,-8,0,46),"Checking the radio…",mint)
+    if panel and panel.frame.Parent then close() return end
+    local w=Kit.window({parent=gui,name="StreetWar",title="Street war",size=Vector2.new(480,600),zIndex=94})
+    panel=w
+    local feed=w.body
+    local order=0
+    local function nextOrder() order+=1 return order end
+    local status=Kit.note(feed,"Checking the radio.",nextOrder())
     local data=call("hwStreetWar",{mode="view"})
-    if panel~=page then return end
+    if panel~=w or not w.frame.Parent then return end
     if not data or not data.ok then status.Text=data and data.error or "Radio unavailable." return end
     status.Text=if data.id then "The city is under attack. Join your friends at the marked district." else "Pick a chapter to start a public battle. Your friends can join here."
     local locked=false
     if data.offer and not data.choice then
         status.Text="Who gets the train recording? Pick once for this life."
         for i,path in {"engineer","hunter"} do
-            local button=box(feed,"TextButton",U.new(),U.new(1,-8,0,44),if i==1 then "Station crew   •   22% faster objectives" else "Hunters   •   14% more damage to rogue leaders",mint)
-            button.BackgroundColor3=slate
-            button.Activated:Connect(function()
+            Kit.row({parent=feed,order=nextOrder(),title=if i==1 then "Station crew" else "Hunters",sub=if i==1 then "22% faster objectives" else "14% more damage to rogue leaders",open=true,onClick=function()
                 if locked then return end
                 locked=true
                 local result=call("hwStreetWar",{mode="choose",path=path})
                 locked=false
-                if result and result.ok and panel==page then close() Desk.open(gui,call,toast)
+                if result and result.ok and panel==w then close() Desk.open(gui,call,toast)
                 else toast(result and result.error or "Try again.") end
-            end)
+            end})
         end
     end
     for i,row in data.rows do
         local active=i==data.chapter
-        local color=if active then mint elseif row.done then C(151,194,221) else honey
-        local item=box(feed,"Frame",U.new(),U.new(1,-8,0,0))
-        item.AutomaticSize=Enum.AutomaticSize.Y item.BackgroundColor3=slate item.LayoutOrder=i
-        local list=Instance.new("UIListLayout",item)
-        list.SortOrder=Enum.SortOrder.LayoutOrder list.HorizontalAlignment=Enum.HorizontalAlignment.Center
-        list.Padding=UDim.new(0,6)
-        local title=box(item,"TextLabel",U.new(),U.new(1,-24,0,32),string.format("%02d   %s%s",i,row.name,if row.done then "   ✓" else ""),color)
-        title.TextXAlignment=Enum.TextXAlignment.Left title.TextSize=16
-        local text=box(item,"TextLabel",U.new(),U.new(1,-24,0,0),row.summary)
-        text.AutomaticSize=Enum.AutomaticSize.Y text.TextXAlignment=Enum.TextXAlignment.Left
-        text.LayoutOrder=1 text.Font=Enum.Font.Gotham
+        Kit.section(feed,"Chapter "..i,nextOrder(),if active then "Happening now" elseif row.done then "Won" else nil)
+        Kit.row({parent=feed,order=nextOrder(),title=row.name,sub=row.summary,selected=active})
         if active or not data.id then
-            local go=box(item,"TextButton",U.new(),U.new(1,-20,0,40),if active then "Rally here" elseif row.done then "Replay battle" else "Start battle",ink)
-            go.LayoutOrder=2 go.BackgroundColor3=color
-            go.Activated:Connect(function()
+            Kit.button({text=if active then "Rally here" elseif row.done then "Play again" else "Start battle",style=if active then "primary" else "secondary",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=feed.ZIndex+1,parent=feed,onClick=function()
                 if locked then return end
                 locked=true
                 local reply=call("hwStreetWar",{mode=if active then "join" else "start",id=data.id,chapter=i})
                 locked=false
-                if reply and reply.ok then if panel==page then close() end
+                if reply and reply.ok then if panel==w then close() end
                 else toast(reply and reply.error or "Try again shortly.") end
-            end)
+            end})
         end
-        local spacer=box(item,"TextLabel",U.new(),U.new(1,0,0,4),"") spacer.LayoutOrder=3
     end
 end
 local function shard(parent,cf,size,tint)
@@ -213,17 +184,15 @@ end
 function Desk.update(gui,root,call,toast,sound,d)
     if d.clear then Desk.clear() return end
     if not chip or not chip.Parent then
-        chip=box(gui,"TextButton",U.new(.5,0,0,46),U.new(.85,0,0,52),"")
-        chip.Name="Rally" chip.AnchorPoint=Vector2.new(.5,0) chip.ZIndex=19 chip.BackgroundTransparency=.08
-        Instance.new("UISizeConstraint",chip).MaxSize=Vector2.new(418,52)
+        local T=Theme.colors
+        chip=Kit.new("TextButton",{Name="Rally",Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,0),Position=U.new(.5,0,0,46),Size=U.new(.85,0,0,46),BackgroundColor3=T.panel,BackgroundTransparency=.1,BorderSizePixel=0,ZIndex=19,Parent=gui},{
+            Kit.new("UISizeConstraint",{MaxSize=Vector2.new(380,46)}),Kit.new("UICorner",{CornerRadius=UDim.new(0,10)}),
+        })
         chip.Activated:Connect(function()Desk.open(gui,call,toast)end)
         for i=1,2 do
-            local line=box(chip,"TextLabel",U.fromOffset(10,3+23*(i-1)),U.new(1,-20,0,22),"")
-            line.Name="Line"..i line.ZIndex=20 line.TextScaled=true
-            Instance.new("UITextSizeConstraint",line).MaxTextSize=if i==1 then 15 else 12
+            Kit.new("TextLabel",{Name="Line"..i,BackgroundTransparency=1,Position=U.fromOffset(12,if i==1 then 4 else 24),Size=U.new(1,-24,0,if i==1 then 20 else 17),Text="",FontFace=if i==1 then Theme.fonts.display else Theme.fonts.uiMedium,TextSize=if i==1 then 15 else 12,TextScaled=true,TextColor3=if i==1 then T.text else T.sub,ZIndex=20,Parent=chip},{Kit.new("UITextSizeConstraint",{MaxTextSize=if i==1 then 15 else 12,MinTextSize=11})})
         end
-        local rim=Instance.new("UIStroke",chip)
-        rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border rim.Transparency=.46
+        Kit.stroke(T.strokeHi,1,Kit.KEYLINE).Parent=chip
     end
     local ch=game:GetService("Players").LocalPlayer.Character
     local pos=ch and ch.PrimaryPart
@@ -235,15 +204,17 @@ function Desk.update(gui,root,call,toast,sound,d)
     local arrow=""
     if dist>15 and pos and cam then
         local relative=cam.CFrame:VectorToObjectSpace((d.point-pos.Position)*V(1,0,1))
-        arrow=({"↑","↗","→","↘","↓","↙","←","↖"})[math.floor(math.atan2(relative.X,-relative.Z)*4/math.pi+.5)%8+1].." "..math.floor(dist).."   "
+        -- (words: the diagonal arrows are not in every font)
+        arrow=({"Ahead","Right","Behind","Left"})[math.floor(math.atan2(relative.X,-relative.Z)*2/math.pi+.5)%4+1]..", "..math.floor(dist).." m   "
     end
     local warn=d.danger and d.danger>0 and d.danger<=5
-    chip.UIStroke.Color=if warn then danger else shade
-    chip.Line1.TextColor3=shade
-    chip.Line2.TextColor3=if warn then danger else paper
-    chip.Line1.Text=if dist>155 then d.title.."   •   Tap to rally" else d.line
-    chip.Line2.Text=if dist>155 then "Street War   /   Chapter "..d.chapter.."   •   "..clock else
-        arrow..clock.."   •   "..(if warn then "Collapse in "..d.danger.."s" else "Buildings lost   "..d.fall)
+    chip.UIStroke.Color=if warn then danger else Theme.colors.strokeHi
+    chip.UIStroke.Transparency=if warn then .2 else Kit.KEYLINE
+    chip.Line1.TextColor3=Theme.colors.text
+    chip.Line2.TextColor3=if warn then Theme.colors.bad else Theme.colors.sub
+    chip.Line1.Text=if dist>155 then d.title..". Tap to join" else d.line
+    chip.Line2.Text=if dist>155 then "Street war, chapter "..d.chapter.."   "..clock else
+        arrow..clock.."   "..(if warn then "Collapse in "..d.danger.." s" else "Buildings lost: "..d.fall)
     if dist>230 then destroyScene() return end
     local center=d.point+V(0,if not d.rescue and (d.leader or d.chapter==3) then -2.5 else .31,0)
     if not sky or not sky.Parent or warId~=d.id then

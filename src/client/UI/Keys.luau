@@ -54,7 +54,7 @@ end
 function Keys.cap(text: string, props: any?): TextLabel
 	local cap = Instance.new("TextLabel")
 	cap.Name = "KeyCap"
-	cap.BackgroundColor3 = C.shade or Color3.fromRGB(8, 10, 18)
+	cap.BackgroundColor3 = C.shade or C.panelLo
 	cap.BackgroundTransparency = 0.15
 	cap.BorderSizePixel = 0
 	cap.Size = UDim2.fromOffset(if #text <= 1 then 18 else 0, 18)

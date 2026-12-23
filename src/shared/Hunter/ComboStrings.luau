@@ -41,6 +41,7 @@
 ]]
 local WeaponFeel = require(script.Parent:WaitForChild("WeaponFeel"))
 local WeaponGrips = require(script.Parent:WaitForChild("WeaponGrips"))
+local Scaling = require(script.Parent:WaitForChild("Scaling"))
 
 local Strings = {}
 
@@ -58,6 +59,8 @@ Strings.STALE = { 1, 0.65, 0.4, 0.2 }
 Strings.STALE_FOR = 9
 Strings.FLAIL = { mult = 0.72, wait = 1.35, dur = 1.15 }
 Strings.WHIFF = 0.34 -- (times the tempo) an ender or a heavy that hits nothing stands there this much longer
+
+Strings.ENDER = 0.92 -- (all the enders' damage: with Flow, good play comes to about a fifth over the plain chain)
 
 -- what an ender is for, in one word and one line
 Strings.DOES = {
@@ -237,6 +240,7 @@ function Strings.of(family: string?): any
 	for _, path in { "LH", "LLH", "LLLH", "HH" } do
 		local e = own[path] or kind[path]
 		tree[path] = made(e[1], path, e[2], tempo)
+		tree[path].mult *= Strings.ENDER
 	end
 	local far = ranged(g)
 	-- (the short ones keep a quick hand whatever the weapon: half its tempo)
@@ -263,7 +267,7 @@ end
 -- the weapon's own heavy attack as a move of the tree
 function Strings.heavy(family: string?, weaponId: string?, haste: number?): any
 	local h = WeaponFeel.heavy(family, weaponId, haste)
-	return { path = "H", id = "H", sig = h.id, does = "heavy", heavy = true, mult = 2.6, wind = h.wind, hit = h.hit, total = h.total, wait = h.recover, hits = h.hits, last = h.hits[#h.hits][1], fin = true, stun = 1, guard = 2, rest = h.wait, tempo = WeaponFeel.of(family).tempo }
+	return { path = "H", id = "H", sig = h.id, does = "heavy", heavy = true, mult = Scaling.heavyBlow(WeaponFeel.heavy(family, weaponId, 1).recover), wind = h.wind, hit = h.hit, total = h.total, wait = h.recover, hits = h.hits, last = h.hits[#h.hits][1], fin = true, stun = 1, guard = 2, rest = h.wait, tempo = WeaponFeel.of(family).tempo }
 end
 
 -- one blow at this Hunter's speed (haste: what Swiftness and the rest come to; under 1 is quicker)

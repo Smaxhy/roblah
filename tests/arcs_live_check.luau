@@ -1,16 +1,10 @@
 --[[
-	THE OPEN-WORLD ARCS IN LIVE PLAY (server/HunterLive/Arcs): Saltwind Island, the Old Crowns'
-	invasion of the city, and what a world boss does to the city.
+	THE CITY'S OWN ARCS IN LIVE PLAY (server/HunterLive/Arcs): the Old Crowns' invasion, and what a
+	world boss does to the city. (The island arcs: tests/island_arcs_check, island_ground_check.)
 		lune run tests/arcs_live_check
-	  1. Saltwind: the call, the island built, the boats at every travel desk
-	  2. its four stages: hold the beach, burn the egg chambers, clear the tunnels, the queen
-	     (who can't be fought alone), a door opening after each, the news at each
-	  3. the end: the ranking, top loot, a mark on the life and one in the city, the boats home
-	  4. nobody comes: the boats wait once, then it's called off
-	  5. the Old Crowns: three fronts, opening one after another, defend points, NPC Hunters and
-	     guilds, waves, generals, people sent to the shelters; a front held and a front lost; the
-	     last fight in the plaza; the city's marks
-	  6. a world boss in the city: shops shut, streets wrecked, relief for everyone, a marker
+	  1. the Old Crowns: three fronts, defend points, NPC Hunters and guilds, waves, generals,
+	     people sent to the shelters; a front held and a front lost; the city's marks
+	  2. a world boss in the city: shops shut, streets wrecked, relief for everyone, a marker
 ]]
 local Rig = require("./work_rig")
 
@@ -21,7 +15,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	local E = S.HunterLive.events
 	local T = S.HunterLive.travel
 	local Vector3 = t.Vector3
-	check(A ~= nil and E.KINDS.saltwind ~= nil and E.KINDS.invasion ~= nil, "the arcs are installed as city events (saltwind, invasion)")
+	check(A ~= nil and A.islands ~= nil and E.KINDS.invasion ~= nil, "the arcs are installed: the islands' calendar, and the invasion as a city event")
 	if not A then
 		return
 	end
@@ -35,178 +29,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 			end
 		end
 	end
-	local SW = W.SALTWIND
-
-	print("1. Saltwind Island: the call")
-	check(not A.islandOpen() and A.islandEntry() == nil, "no island while nothing is happening")
-	local m0 = t.mark()
-	local ev = A.saltwind.call({ rank = 3, call = 20 })
-	check(ev ~= nil and ev.kind == "saltwind" and ev.phase == "call", "the Association calls the raid")
-	if not ev then
-		return
-	end
-	check(#t.named("SaltwindIsland") == 1 and #A.saltwind.island.rooms == #SW.stages, "the island is built out at sea: four terraces (SaltwindCoast's landing)")
-	check(t.said(hana.p, m0, "Glasswing swarm") and #t.fxTo(hana.p, "arcCall", m0) == 1, "everyone is told, and how to get there")
-	local onList = nil
-	for _, c in hana.call("hwWorldTravel", { list = true }).travel.cities do
-		if c.id == "saltwind" then
-			onList = c
-		end
-	end
-	check(onList and onList.mode == "local" and onList.fare == 0, "Saltwind Island is at every travel desk now, and the boat is free")
-	local rg = hana.call("hwWorldTravel", { to = "saltwind" })
-	check(rg and rg.ok and A.onIsland(t.rootPos(hana.p)) and T.where(hana.p) == "Saltwind Island", "Hana takes the relief boat and lands", rg and rg.error)
-	check(jun.call("hwWorldTravel", { to = "saltwind" }).ok, "Jun too")
-	check(#t.named("ReliefBoat") == 1, "a boat waits at the jetty to sail back")
-
-	print("2. the stages")
-	t.wait(22)
-	check(ev.phase == "raid" and ev.stage == 1, "the landing starts")
-	local isl = A.saltwind.island
-	local kinds = {}
-	for _, m in ev.monsters do
-		kinds[m.kind] = true
-	end
-	check(next(kinds) ~= nil and (kinds.wasp_drone or kinds.wasp_lancer or kinds.winged_ant), "HOLD THE BEACH: workers, soldiers and fliers of the swarm come up the sand")
-	local squadN = 0
-	for _, sq in ev.squads do
-		squadN += #sq.members
-	end
-	check(squadN >= 2, string.format("relief squads land with the Hunters (%d NPC Hunters)", squadN))
-	local ranked = true
-	for _, m in ev.monsters do
-		if m.rank ~= 3 then
-			ranked = false
-		end
-	end
-	check(ranked, "the swarm is brought to the raid's rank")
-	check(#ev.monsters <= SW.cap, "never more than the cap alive")
-	local door1 = isl.rooms[1].door
-	for _ = 1, 40 do
-		if ev.stage ~= 1 then
-			break
-		end
-		killAll(ev)
-		t.wait(1.5)
-	end
-	check(ev.stage == 2 and (door1 == nil or door1.Parent == nil), "three waves broken: the beach is held and the way on opens")
-	check(t.said(hana.p, m0, "holds the beach"), "the news says so")
-	-- eggs
-	local eggs = ev.data.eggs
-	check(#eggs == SW.stages[2].chambers and #t.named("EggChamber") == #eggs, "BURN THE EGG CHAMBERS: four egg clusters on the next terrace")
-	check(A.saltwind.burn(hana.p, eggs[1]) == false, "too far to burn one")
-	local alive0 = E.alive(ev.monsters)
-	t.put(hana.p, eggs[1].at + Vector3.new(3, 0, 0))
-	local pts0 = E.scoreOf(ev, hana.p).pts
-	check(A.saltwind.burn(hana.p, eggs[1]) and E.alive(ev.monsters) > alive0, "burned: its guards wake")
-	check(E.scoreOf(ev, hana.p).pts == pts0 + SW.points.chamber and A.saltwind.burn(hana.p, eggs[1]) == false, "points for the burner, once")
-	for k = 2, #eggs do
-		t.put(hana.p, eggs[k].at + Vector3.new(3, 0, 0))
-		A.saltwind.burn(hana.p, eggs[k])
-	end
-	t.wait(1.5)
-	check(ev.stage == 2, "the stage isn't over while guards stand")
-	killAll(ev)
-	t.wait(2)
-	check(ev.stage == 3 and t.said(hana.p, m0, "egg chambers at Saltwind are burning"), "all burned and the guards down: on to the tunnels")
-	-- tunnels
-	local total = ev.data.n
-	check(total >= SW.stages[3].total and ev.data.left <= total, string.format("CLEAR THE TUNNELS: %d of the swarm to put down", total))
-	local digger = false
-	for _ = 1, 60 do
-		if ev.stage ~= 3 then
-			break
-		end
-		for _, m in ev.monsters do
-			if m.kind == "ant_worker" then
-				digger = true
-			end
-		end
-		killAll(ev)
-		t.wait(1.5)
-	end
-	check(digger, "diggers among them")
-	check(ev.stage == 4 and ev.queen ~= nil, "the tunnels are clear: the queen")
-	-- the queen
-	local q = ev.queen
-	if not q then
-		return
-	end
-	check(q.raidBoss and q.model:GetAttribute("BossName") == SW.queen.name, "THE GLASSWING QUEEN, a raid boss")
-	local guards = 0
-	for _, m in ev.monsters do
-		if m.kind == "wasp_hornet_guard" then
-			guards += 1
-		end
-	end
-	check(guards >= 1, string.format("with her elite guards (%d)", guards))
-	local keep = {}
-	for _, sq in ev.squads do
-		keep[sq] = sq.members
-		sq.members = {}
-	end
-	t.put(jun.p, Vector3.new(0, 5, 0))
-	check(math.abs(q.guard(q, 1000, false, hana.life) - 1000 * W.raidTake(1)) < 1, "alone on the island a Hunter's blows bite a third: she can't be fought alone")
-	jun.call("hwWorldTravel", { to = "saltwind" })
-	t.wait(W.TRAVEL.cooldown + 1)
-	jun.call("hwWorldTravel", { to = "saltwind" })
-	check(A.onIsland(t.rootPos(jun.p)) and math.abs(q.guard(q, 1000, false, hana.life) - 1000 * W.raidTake(2)) < 1, "with a second Hunter beside her, more")
-	for sq, list in keep do
-		sq.members = list
-	end
-	local n0 = #ev.monsters
-	q.hum.Health = ev.queenMax * 0.6
-	t.wait(1.5)
-	check(ev.data.phase == 2 and #ev.monsters > n0, "at two thirds she calls the swarm to her")
-	E.hurt(q, 500, hana.life)
-	E.hurt(q, 100, jun.life)
-
-	print("3. the end")
-	local m1 = t.mark()
-	q.hum.Health = 0
-	t.wait(2)
-	check(A.saltwind.ev == nil and A.saltwind.last and A.saltwind.last.outcome == "won", "the queen falls: Saltwind is free")
-	local ends = t.fxTo(hana.p, "arcEnd", m1)
-	check(#ends == 1 and ends[1].arcEnd.arc == "saltwind" and #ends[1].arcEnd.ranking >= 2 and ends[1].arcEnd.ranking[1].name == "Hana", "the ranking of contributors: Hana first")
-	check(ends[1] and ends[1].arcEnd.loot ~= nil and t.said(hana.p, m1, "TOP LOOT"), "top loot for the best")
-	check(hana.life.flags.saltwind_won and jun.life.flags.saltwind_won and not ari.life.flags.saltwind_won, "the lives that were there remember it; the one that stayed home doesn't")
-	local paid = false
-	for _, d in t.fxTo(jun.p, "liveEventEnd", m1) do
-		if d.liveEventEnd.kind == "saltwind" and d.liveEventEnd.reward then
-			paid = true
-		end
-	end
-	check(paid, "everyone who fought is paid")
-	check(t.said(ari.p, m1, "Saltwind Island is free"), "the whole city hears the news")
-	local sawMark = false
-	for _, mk in A.marks do
-		if mk.kind == "saltwind" then
-			sawMark = true
-		end
-	end
-	check(sawMark and #t.named("CityMark") >= 1, "a marker for it stands in the city")
-	t.wait(30)
-	check(#t.named("SaltwindIsland") == 0 and not A.onIsland(t.rootPos(hana.p)) and T.where(hana.p) == "Seoul", "the boats bring everyone home and the island is gone")
-	local still = false
-	for _, c in hana.call("hwWorldTravel", { list = true }).travel.cities do
-		-- (the ferry to Saltwind runs every day, on the Taxi's list: only the raid's own boat goes)
-		if c.id == "saltwind" and c.special then
-			still = true
-		end
-	end
-	check(not still, "and the relief boat is off the travel desks (the everyday ferry still runs)")
-
-	print("4. nobody comes")
-	local ev2 = A.saltwind.call({ rank = 2, call = 5 })
-	check(ev2 ~= nil, "another call")
-	local m2 = t.mark()
-	t.wait(7)
-	check(ev2.state == "running" and t.said(hana.p, m2, "still waiting for Hunters"), "the boats wait once more")
-	t.wait(SW.call + 3)
-	check(A.saltwind.ev == nil and A.saltwind.last.outcome == "over", "then it's called off: the island stays cut off")
-	t.wait(30)
-
-	print("5. the Old Crowns")
+	print("1. the Old Crowns")
 	local IV = W.INVASION
 	local m3 = t.mark()
 	local iv = A.invasion.start({ rank = 3, warn = 6 })
@@ -348,7 +171,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	end
 	check(left == 0, "the squads go home")
 
-	print("6. a world boss in the city")
+	print("2. a world boss in the city")
 	t.wait(5)
 	local WBc = W.WORLDBOSS
 	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)

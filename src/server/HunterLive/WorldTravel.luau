@@ -13,7 +13,8 @@
 	            teleported there with TeleportService (pcall; refused teleports are told, and the
 	            fare comes back)
 	  "closed"  not built yet: listed, greyed, "not open yet"
-	  special   Saltwind Island: open only while its raid runs (server/HunterLive/Arcs)
+	  special   the arc islands (Saltwind, Jeju): only by the relief boats, only while their arc takes
+	            crews (server/HunterLive/IslandArcs); closed, the list says why and when next
 	A fare is paid from the life's money (HunterWork.fare; a sponsor can waive it). Not in a
 	Gate, a duel or a fight, and not again for a few seconds.
 
@@ -77,6 +78,9 @@ function WorldTravel.install(L: any): any
 		end
 		-- (city areas the map has built that no birth city names: far places you can visit)
 		for _, r in Map.routes or {} do
+			if r.arc or cfgT.special[string.lower(r.id or "")] then
+				continue -- (an arc island isn't somewhere you just go)
+			end
 			local id = slug(r.name)
 			if not T.byId[id] then
 				local c = { id = id, name = r.name, country = "abroad", countryName = "Abroad", line = r.tagline or "" }
@@ -90,6 +94,12 @@ function WorldTravel.install(L: any): any
 			table.insert(T.cities, 1, c)
 		end
 		for id, sp in cfgT.special do
+			for i = #T.cities, 1, -1 do
+				-- (Jeju is also a birth city: living there is one thing, crossing to it now another)
+				if T.cities[i].id == id then
+					table.remove(T.cities, i)
+				end
+			end
 			local c = { id = id, name = sp.name, country = sp.country, countryName = "At sea", line = sp.line, special = true }
 			T.byId[id] = c
 			table.insert(T.cities, c)
@@ -103,8 +113,9 @@ function WorldTravel.install(L: any): any
 
 	-- the city area a position is in
 	local function areaAt(pos: Vector3): (string, string)
-		if L.arcs and L.arcs.onIsland and L.arcs.onIsland(pos) then
-			return cfgT.special.saltwind.name, "saltwind"
+		local isle = L.arcs and L.arcs.islandAt and L.arcs.islandAt(pos)
+		if isle and cfgT.special[isle] then
+			return cfgT.special[isle].name, isle
 		end
 		local r = Map.destination and Map.destination(pos)
 		if r then
@@ -122,7 +133,13 @@ function WorldTravel.install(L: any): any
 
 	function T.modeOf(city: any, player: any?): string
 		if city.special then
-			return if L.arcs and L.arcs.islandOpen and L.arcs.islandOpen() then "local" else "closed"
+			if player then
+				local _, here = T.where(player)
+				if here == city.id then
+					return "here"
+				end
+			end
+			return if L.arcs and L.arcs.islandOpen and L.arcs.islandOpen(city.id) then "local" else "closed"
 		end
 		if player then
 			local _, here = T.where(player)
@@ -165,8 +182,10 @@ function WorldTravel.install(L: any): any
 		local out = {}
 		for _, c in T.cities do
 			local mode = T.modeOf(c, player)
-			if not (c.special and mode == "closed") then
-				table.insert(out, { id = c.id, name = c.name, country = c.country, countryName = c.countryName, line = c.line, mode = mode, fare = if mode == "here" then 0 else T.fareFor(player, c), special = c.special or nil })
+			do
+				-- (an island outside its arc is on the list, closed, with the reason and the next crossing)
+				local line = if c.special and mode == "closed" and L.arcs and L.arcs.islandWhy then L.arcs.islandWhy(c.id) else c.line
+				table.insert(out, { id = c.id, name = c.name, country = c.country, countryName = c.countryName, line = line, mode = mode, fare = if mode == "here" then 0 else T.fareFor(player, c), special = c.special or nil })
 			end
 		end
 		return { where = whereName, whereId = whereId, cities = out, wait = waitOf(player), home = homeCity }
@@ -175,7 +194,7 @@ function WorldTravel.install(L: any): any
 	-- where a city's area puts you on this server
 	local function spotOf(city: any): Vector3?
 		if city.special then
-			return L.arcs and L.arcs.islandEntry and L.arcs.islandEntry() or nil
+			return nil -- (only ever by the relief boats: T.go hands them over)
 		end
 		local stop = Map.stops and Map.stops[city.name]
 		if stop and typeof(stop.pos) == "Vector3" then
@@ -258,11 +277,20 @@ function WorldTravel.install(L: any): any
 		if mode == "here" then
 			return { ok = false, error = "You're already in " .. city.name .. "." }
 		elseif mode == "closed" then
-			return { ok = false, error = if city.special then (city.name .. " can't be reached right now.") else (city.name .. " isn't open yet. More cities are coming.") }
+			return { ok = false, error = if city.special then ((L.arcs and L.arcs.islandWhy and L.arcs.islandWhy(city.id)) or (city.name .. " can't be reached right now.")) else (city.name .. " isn't open yet. More cities are coming.") }
 		end
 		local life = lifeOfPlayer(player)
 		if not life then
 			return { ok = false, error = "Start a life first." }
+		end
+		if city.special then
+			-- (the relief boats: free, and theirs to refuse)
+			local res = L.arcs.board(player, city.id)
+			if res.ok then
+				last[player] = os.clock()
+				res.travel = T.list(player)
+			end
+			return res
 		end
 		local fare = T.fareFor(player, city)
 		if (life.money or 0) < fare then
@@ -282,7 +310,7 @@ function WorldTravel.install(L: any): any
 					life.flags.travel_abroad = true
 				end
 			end)
-			local toast = if city.special then ("The relief boat lands you on " .. city.name .. ".") else string.format("Welcome to %s.%s", city.name, if fare > 0 then ("  Fare: " .. Kit.cash(S, fare) .. ".") else "")
+			local toast = string.format("Welcome to %s.%s", city.name, if fare > 0 then ("  Fare: " .. Kit.cash(S, fare) .. ".") else "")
 			return { ok = true, moved = true, city = city.name, toast = toast, travel = T.list(player) }
 		end
 		-- its own place: the fare is taken, and comes back if the teleport is refused
@@ -424,6 +452,17 @@ function WorldTravel.install(L: any): any
 				return { ok = false, error = (other.DisplayName or other.Name) .. " isn't in the city right now." }
 			end
 			local city, areaId = T.where(other)
+			if cfgT.special[areaId] then
+				-- (a friend on an island: the same boat as everyone, and only while boats sail)
+				if select(2, T.where(player)) ~= areaId then
+					local res = if L.arcs and L.arcs.board then L.arcs.board(player, areaId) else { ok = false, error = "No boats sail there." }
+					if res.ok then
+						last[player] = os.clock()
+						pcall(S.pushTo, other, { toast = (player.DisplayName or player.Name) .. " came ashore to find you." })
+					end
+					return res
+				end
+			end
 			local at = nil
 			local root = Kit.rootOf(other)
 			local inGate = L.dungeons and L.dungeons.of(other) ~= nil

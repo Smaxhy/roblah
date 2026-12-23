@@ -1,17 +1,18 @@
 --[[
-	YOUR STRING, UNDER THE FIGHT (BitLeveling, client): a small strip that says what you have pressed,
-	what each button would do next, and how your fight is flowing; a line that teaches the four things
-	worth knowing the first time you do them; and the list of what your weapon can do.
+	YOUR STRING (BitLeveling, client). The fight HUD draws the tiles you have pressed and the name of
+	what they made (client/UI/CombatHud: setString); this gives it them, and adds:
 
-	  strip   [L][L][R]  RISING MOON  LAUNCH          the blow just made
-	          L go on    R LAUNCH                     what comes next (only while it can)
-	          five bars                               FLOW: endings that aren't the same one again
-	  list    every string of the weapon in hand (the Strings key, or a tap on the strip)
+	  under it   what each button would do next, only while it can ("R launch"), and five thin bars:
+	             FLOW, one for each ending that isn't the same one again
+	  a line     low in the middle, that teaches the four things worth knowing, each until you have
+	             done it once
+	  the list   every string of the weapon in hand (the Strings key, or the fight menu)
 
 	Left and right are the mouse's two buttons; on a controller RB and RT, on touch ATK and HVY.
 
-		StringsHud.start({ gui, input = function() -> "keys" | "pad" | "touch", key = function() -> string })
-		StringsHud.blow(node, family, options)     your blow began (options: ComboStrings.options)
+		StringsHud.start({ gui, hud = () -> CombatHud?, input = function() -> "keys" | "pad" | "touch", key = function() -> string })
+		StringsHud.blow(node, family, options, left)     your blow began (options: ComboStrings.options;
+		                                           left: seconds the string stays open)
 		StringsHud.word(d)                         the server's word of it (launched, again, miss)
 		StringsHud.flow(n)                         0 to 5
 		StringsHud.mash()                          clicking too fast to be a string
@@ -109,25 +110,27 @@ function StringsHud.start(opts: any)
 		end)
 	end
 	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, done = {}, listFor = nil }
-	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.655), Size = UDim2.fromOffset(340, 82), Parent = opts.gui })
-	st.root = root
-	local strip = new("TextButton", { Name = "Strip", Visible = false, Text = "", AutoButtonColor = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.24, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(0, 54), AutomaticSize = Enum.AutomaticSize.X, Parent = root }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
-		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
-		new("UISizeConstraint", { MinSize = Vector2.new(150, 0) }),
-	})
-	st.strip = strip
-	strip.Activated:Connect(function()
-		StringsHud.toggle(st.family)
+	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
+	local size = Vector2.new(1280, 720)
+	pcall(function()
+		if opts.gui.AbsoluteSize.X > 50 then
+			size = opts.gui.AbsoluteSize
+		end
 	end)
-	st.made = row({ Name = "Made", Position = UDim2.fromOffset(0, 4), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(1, 0, 0, 22), Parent = strip }, 5)
-	st.next = row({ Name = "Next", Position = UDim2.fromOffset(0, 27), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(1, 0, 0, 20), Parent = strip }, 6)
-	local bars = row({ Name = "Flow", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 7), Size = UDim2.new(1, 0, 0, 4), Parent = strip }, 3)
+	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
+	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = opts.gui })
+	st.root = root
+	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
+	st.side = side
+	st.next = row({ Name = "Next", Size = UDim2.new(1, 0, 0, 18), Parent = side }, 6)
+	st.next:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Right
+	local bars = row({ Name = "Flow", Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 3), Parent = side }, 3)
+	bars:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Right
 	st.bars = {}
 	for i = 1, 5 do
-		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(24, 3), LayoutOrder = i, Parent = bars })
+		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(16, 3), LayoutOrder = i, Parent = bars })
 	end
-	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -4), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 120, 0, 20), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
+	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 15, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
 end
 
 -- ── the four things worth knowing, each until you have done it once ───────────────────────
@@ -166,48 +169,40 @@ local function learned(id: string)
 	end
 end
 
-function StringsHud.blow(node: string, family: string?, options: any?)
+function StringsHud.blow(node: string, family: string?, options: any?, left: number?)
 	if not st then
 		return
 	end
 	local SM = rules()
 	st.family = family
-	st.shownUntil = os.clock() + 1.7
-	st.strip.Visible = true
-	clear(st.made)
+	st.shownUntil = os.clock() + (left or 1.4)
 	clear(st.next)
-	local move = SM and (if node == "H" then { does = "heavy" } else SM.of(family)[node])
-	if node == "F" then
-		label({ Text = "TOO FAST", TextColor3 = RED, TextSize = 14, LayoutOrder = 1, Parent = st.made })
-	else
+	local hud = st.opts.hud and st.opts.hud()
+	local move = SM and SM.of(family)[node]
+	if hud then
 		local head, list = parts(node)
-		if head then
-			label({ Text = head, TextColor3 = C.sub, TextSize = 12, LayoutOrder = 0, Parent = st.made })
+		local steps = {}
+		for _, input in list do
+			table.insert(steps, names()[input])
 		end
-		for i, input in list do
-			cap(st.made, input, i, i == #list)
+		if head and string.sub(node, 1, 1) == "^" then
+			table.insert(steps, 1, "UP")
 		end
-		local d = move and SM.DOES[move.does]
-		if move and move.fin ~= false and d and (move.name or node == "H") then
-			if move.name then
-				label({ Text = string.upper(move.name), TextColor3 = C.text, TextSize = 14, LayoutOrder = 20, Parent = st.made })
-			end
-			label({ Text = d.word, TextColor3 = GOLD, TextSize = 12, LayoutOrder = 21, Parent = st.made })
-		end
+		-- (the name of what it made, on its last blow; the weapon's own heavy has none)
+		local name = if move and move.name and move.fin then move.name elseif node == "D" or node == "C" then move and move.name else nil
+		pcall(hud.setString, hud, if node == "F" then nil else { steps = steps, at = #steps, name = name, left = left or 1.4 })
 	end
 	local any = false
 	for i, input in { "L", "H" } do
 		local to = options and options[input]
-		if to then
+		local d = to and SM and SM.DOES[to.does]
+		if to and (input == "H" or to.does ~= "light") then
 			any = true
 			cap(st.next, input, i * 2 - 1)
-			local d = SM and SM.DOES[to.does]
-			label({ Text = if d and to.does ~= "chain" then d.word elseif to.does == "chain" then "FINISH" else "go on", TextColor3 = if input == "H" then GOLD else C.sub, TextSize = 12, LayoutOrder = i * 2, Parent = st.next })
+			label({ Text = if to.does == "chain" then "finish" elseif d then string.lower(d.word) else "", TextColor3 = if input == "H" then GOLD else C.text, TextSize = 12, FontFace = F.uiMedium, TextStrokeTransparency = 0.5, LayoutOrder = i * 2, Parent = st.next })
 		end
 	end
-	if not any and node ~= "F" then
-		label({ Text = "new string", TextColor3 = C.faint, TextSize = 12, Parent = st.next })
-	end
+	st.side.Visible = not st.small and node ~= "F" and (any or st.flow > 0)
 	if string.sub(node, 1, 2) == "LL" then
 		learned("time")
 	elseif node == "^LL" or node == "^H" then
@@ -315,8 +310,8 @@ function StringsHud.step()
 		return
 	end
 	local t = os.clock()
-	if st.strip.Visible and t > st.shownUntil then
-		st.strip.Visible = false
+	if st.side.Visible and t > st.shownUntil then
+		st.side.Visible = false
 	end
 	if st.tip.Visible and t > (st.tipUntil or 0) then
 		st.tip.Visible = false

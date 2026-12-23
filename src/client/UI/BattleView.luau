@@ -128,13 +128,13 @@ local function buildHunter(self, root: Frame, wide: boolean)
 	local pad = if wide then 24 else 12
 	local topInset = 46
 	self.pad, self.topInset = pad, topInset
-	root.BackgroundColor3 = Color3.fromRGB(6, 7, 14)
+	root.BackgroundColor3 = C.shade
 	local grad = root:FindFirstChildOfClass("UIGradient")
 	if grad then
 		grad.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 12, 30)),
-			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(12, 12, 28)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 6, 14)),
+			ColorSequenceKeypoint.new(0.45, C.panelLo),
+			ColorSequenceKeypoint.new(1, C.shade),
 		})
 	end
 
@@ -487,7 +487,7 @@ function BattleView.open(ctx, layer: Instance, handlers)
 		Active = true,
 		Parent = layer,
 	})
-	new("UIGradient", { Rotation = 90, Color = if self.hunter then ColorSequence.new(Color3.fromRGB(36, 12, 26), Color3.fromRGB(4, 6, 14)) else ColorSequence.new(Color3.fromRGB(40, 14, 16), Color3.fromRGB(6, 6, 9)), Parent = root })
+	new("UIGradient", { Rotation = 90, Color = if self.hunter then ColorSequence.new(Color3.fromRGB(36, 12, 26), C.shade) else ColorSequence.new(Color3.fromRGB(40, 14, 16), Color3.fromRGB(6, 6, 9)), Parent = root })
 	self.root = root
 
 	local wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
@@ -640,10 +640,10 @@ function BattleView:ensureArena(view)
 	self.root.BackgroundTransparency = 1
 	self.figureBox.Visible = false
 	if self.hunter then
-		new("Frame", { Name = "ScrimTop", BackgroundColor3 = Color3.fromRGB(4, 4, 12), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.midTop + 40), ZIndex = Z, Parent = self.root }, {
+		new("Frame", { Name = "ScrimTop", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.midTop + 40), ZIndex = Z, Parent = self.root }, {
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
-		new("Frame", { Name = "ScrimBottom", BackgroundColor3 = Color3.fromRGB(4, 5, 12), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.midBottom + 50), ZIndex = Z, Parent = self.root }, {
+		new("Frame", { Name = "ScrimBottom", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.midBottom + 50), ZIndex = Z, Parent = self.root }, {
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.3), NumberSequenceKeypoint.new(1, 0.04) }) }),
 		})
 		return
