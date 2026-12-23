@@ -14,6 +14,9 @@
 		flags 4: four u8 per vertex (bone 1, weight 1, bone 2, weight 2; weights / 255, for each
 		vertex in turn as four planes), then 3 varints per triangle (0: the next new vertex; k: that
 		vertex minus k).
+	The weapons (Hunter/WeaponPack, from tools/blender/wk_pack.py) use three more flags: 8 flat (no
+	normals stored: each face's own), 32 their size in studs (f32 x 3 after the counts), and 16
+	painted: after the triangles, u8 how many colours, r g b each, then one u8 a triangle.
 	Nothing here touches a Roblox global when it loads or runs but Vector3/Vector2 in arrays():
 	buffers, bit32 and strings only, so the tests (Lune) run it as the client does.
 
@@ -28,6 +31,8 @@
 		KitCodec.faceAxis(mesh, a, b, c)       -- world UVs: the axis a face is projected along (0, 1, 2)
 		KitCodec.uv(mesh, i, axis)             -- world UVs: u, v of vertex i projected along that axis
 		KitCodec.storedUV(mesh, i)             -- u, v stored for vertex i (flags 2)
+		KitCodec.faceNormal(mesh, a, b, c)     -- a face's own normal, at the mesh's size in studs
+		KitCodec.paint(mesh)                   -- (flags 16) colours { { r, g, b } }, buffer of u8: a colour a triangle
 		KitCodec.weights(mesh, i)              -- b1, w1, b2, w2 (bones 1-based into the entry's bones; w 0: unused)
 		KitCodec.arrays(mesh)                  -- plain tables (tests, previews): positions, normals, triangles
 		KitCodec.inflate(src, n, outLen)       -- raw deflate -> buffer
@@ -43,6 +48,9 @@ local writeu8, writeu32 = buffer.writeu8, buffer.writeu32
 KitCodec.FLAG_PROJECTED = 1
 KitCodec.FLAG_UV = 2
 KitCodec.FLAG_BONES = 4
+KitCodec.FLAG_FLAT = 8
+KitCodec.FLAG_PAINT = 16
+KitCodec.FLAG_SIZE = 32
 KitCodec.UV_TILE = 8
 
 -- ── the 85 characters: '#'..'Z' then '^'..'z' (no quote, backslash or bracket) ───────────────
@@ -320,8 +328,10 @@ export type Mesh = {
 	offX: number,
 	offY: number,
 	offZ: number,
-	offNX: number,
-	offNY: number,
+	scale: { number }?,
+	offNX: number?,
+	offNY: number?,
+	offEnd: number?,
 	offU: number?,
 	offV: number?,
 	offW: number?,
@@ -347,13 +357,19 @@ function KitCodec.parse(buf: buffer): Mesh
 		m.uvRange = { readf32(buf, off), readf32(buf, off + 4), readf32(buf, off + 8), readf32(buf, off + 12) }
 		off += 16
 	end
+	if band(flags, 32) ~= 0 then
+		m.scale = { readf32(buf, off), readf32(buf, off + 4), readf32(buf, off + 8) }
+		off += 12
+	end
 	m.offX = off
 	m.offY = off + 2 * nv
 	m.offZ = off + 4 * nv
 	off += 6 * nv
-	m.offNX = off
-	m.offNY = off + nv
-	off += 2 * nv
+	if band(flags, 8) == 0 then
+		m.offNX = off
+		m.offNY = off + nv
+		off += 2 * nv
+	end
 	if band(flags, 2) ~= 0 then
 		m.offU = off
 		m.offV = off + 2 * nv
@@ -380,8 +396,11 @@ function KitCodec.position(m: Mesh, i: number): (number, number, number)
 end
 
 function KitCodec.normal(m: Mesh, i: number): (number, number, number)
-	local x = readu8(m.buf, m.offNX + i) / 255 * 2 - 1
-	local y = readu8(m.buf, m.offNY + i) / 255 * 2 - 1
+	if not m.offNX then
+		return 0, 1, 0 -- (a flat mesh: its faces have their own, faceNormal)
+	end
+	local x = readu8(m.buf, (m.offNX :: number) + i) / 255 * 2 - 1
+	local y = readu8(m.buf, (m.offNY :: number) + i) / 255 * 2 - 1
 	local z = 1 - math.abs(x) - math.abs(y)
 	if z < 0 then
 		local sx = if x >= 0 then 1 else -1
@@ -423,7 +442,43 @@ function KitCodec.triangles(m: Mesh): buffer
 		end
 		writeu32(out, k * 4, idx)
 	end
+	m.offEnd = o
 	return out
+end
+
+-- a flat mesh's face, its normal worked out at the mesh's size
+function KitCodec.faceNormal(m: Mesh, a: number, b: number, c: number): (number, number, number)
+	local s = m.scale or { 1, 1, 1 }
+	local ax, ay, az = KitCodec.position(m, a)
+	local bx, by, bz = KitCodec.position(m, b)
+	local cx, cy, cz = KitCodec.position(m, c)
+	local ux, uy, uz = (bx - ax) * s[1], (by - ay) * s[2], (bz - az) * s[3]
+	local vx, vy, vz = (cx - ax) * s[1], (cy - ay) * s[2], (cz - az) * s[3]
+	local x, y, z = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+	local l = math.sqrt(x * x + y * y + z * z)
+	if l < 1e-12 then
+		return 0, 1, 0
+	end
+	return x / l, y / l, z / l
+end
+
+-- a painted mesh's colours, and which one each triangle wears (0-based)
+function KitCodec.paint(m: Mesh): ({ { number } }?, buffer?)
+	if band(m.flags, 16) == 0 then
+		return nil, nil
+	end
+	if not m.offEnd then
+		KitCodec.triangles(m)
+	end
+	local b, o = m.buf, m.offEnd :: number
+	local n = readu8(b, o)
+	local colours = table.create(n)
+	for i = 0, n - 1 do
+		colours[i + 1] = { readu8(b, o + 1 + i * 3), readu8(b, o + 2 + i * 3), readu8(b, o + 3 + i * 3) }
+	end
+	local which = buffer.create(m.nt)
+	buffer.copy(which, 0, b, o + 1 + n * 3, m.nt)
+	return colours, which
 end
 
 -- (world UVs) the axis world.py projected a face along: the biggest part of its normal in studs
@@ -484,6 +539,19 @@ function KitCodec.arrays(m: Mesh): any
 end
 
 -- ── the index and the data modules ───────────────────────────────────────────
+-- (the weapons have a pack of their own, Hunter/WeaponPack: its rows follow the character kit's,
+-- so everything that builds, lists or asks for a kit mesh has them too)
+local weaponFolder: any = nil
+local function weapons(): any
+	if weaponFolder == nil then
+		local ok, f = pcall(function()
+			return script.Parent:FindFirstChild("WeaponPack")
+		end)
+		weaponFolder = if ok and f then f else false
+	end
+	return weaponFolder or nil
+end
+local joined: { any }? = nil
 local cachedIndex: any = nil
 local packFolder: any = nil
 local function folder(): any
@@ -500,6 +568,8 @@ end
 function KitCodec.setPack(f: any)
 	packFolder = f or nil
 	cachedIndex = nil
+	joined = nil
+	weaponFolder = false -- (a stand-in stands alone)
 end
 
 function KitCodec.index(): any
@@ -518,7 +588,33 @@ end
 
 function KitCodec.entries(kitName: string): { any }
 	local idx = KitCodec.index()
-	return (idx and idx[kitName]) or {}
+	local rows = (idx and idx[kitName]) or {}
+	if kitName ~= "kit" then
+		return rows
+	end
+	if joined == nil then
+		joined = rows
+		local f = weapons()
+		local ok, own = pcall(function()
+			return f and require(f)
+		end)
+		if ok and type(own) == "table" and own.format == 1 and #own.kit > 0 then
+			-- (in with the gear: before the first creature)
+			local out, put = {}, false
+			for _, e in rows do
+				if not put and (e[7] or 0) > 2 then
+					put = true
+					table.move(own.kit, 1, #own.kit, #out + 1, out)
+				end
+				table.insert(out, e)
+			end
+			if not put then
+				table.move(own.kit, 1, #own.kit, #out + 1, out)
+			end
+			joined = out
+		end
+	end
+	return joined :: { any }
 end
 
 local modules: { [string]: any } = {}
@@ -528,7 +624,8 @@ function KitCodec.text(entry: any): string?
 	if data == nil then
 		data = false
 		local f = folder()
-		local mod = f and f:FindFirstChild(modName)
+		local w = weapons()
+		local mod = (f and f:FindFirstChild(modName)) or (w and w:FindFirstChild(modName))
 		if mod then
 			local ok, d = pcall(require, mod)
 			if ok and type(d) == "table" then

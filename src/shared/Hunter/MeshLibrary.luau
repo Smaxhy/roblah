@@ -148,6 +148,13 @@ for _, r in MeshLibrary.ROLES do
 	ROLE_SET[r] = true
 end
 
+-- the weapons' own meshes (Hunter/WeaponPack, asked for by name by Hunter/WeaponKit)
+pcall(function()
+	for _, row in require((script.Parent :: any):FindFirstChild("WeaponPack")).kit do
+		ROLE_SET[row[1]] = true
+	end
+end)
+
 local function longest(v: Vector3): string
 	if v.X >= v.Y and v.X >= v.Z then
 		return "x"
@@ -914,7 +921,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 	end
 	-- (and a rig's part with CoveredBy = "<name>" stands in for detail that part's mesh has: R6Rig)
 	local function order(p: Instance): number
-		return if p:GetAttribute("MeshId") ~= nil then 0 elseif p:GetAttribute("CoveredBy") ~= nil or p:GetAttribute("MeshCover") ~= nil then 2 else 1
+		return if p:GetAttribute("KitWeapon") then -1 elseif p:GetAttribute("MeshId") ~= nil then 0 elseif p:GetAttribute("CoveredBy") ~= nil or p:GetAttribute("MeshCover") ~= nil then 2 else 1
 	end
 	table.sort(parts, function(a, b)
 		return order(a) < order(b)

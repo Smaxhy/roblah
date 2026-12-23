@@ -1,0 +1,62 @@
+{
+"rift_fangs": {
+"tris": 1720,
+"parts": 4,
+"boxes": 6
+},
+"kiln": {
+"tris": 2936,
+"parts": 5,
+"boxes": 9
+},
+"night_needle": {
+"tris": 2236,
+"parts": 4,
+"boxes": 4
+},
+"sunder": {
+"tris": 3202,
+"parts": 9,
+"boxes": 11
+},
+"orbit": {
+"tris": 4272,
+"parts": 8,
+"boxes": 12
+},
+"eclipse": {
+"tris": 5200,
+"parts": 10,
+"boxes": 8
+},
+"dawnbloom": {
+"tris": 5228,
+"parts": 6,
+"boxes": 12
+},
+"seraph": {
+"tris": 2964,
+"parts": 8,
+"boxes": 9
+},
+"bastion": {
+"tris": 7179,
+"parts": 10,
+"boxes": 15
+},
+"iron_vow": {
+"tris": 11568,
+"parts": 5,
+"boxes": 10
+},
+"aegis": {
+"tris": 2816,
+"parts": 4,
+"boxes": 6
+},
+"redline": {
+"tris": 3216,
+"parts": 9,
+"boxes": 14
+}
+}
