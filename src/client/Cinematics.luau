@@ -2060,13 +2060,18 @@ local function roar(model: Instance?, at: Vector3, color: Color3, size: number)
 end
 -- the street splits from a point: glowing cracks running out (they linger, then fade)
 local function cracks(folder: Instance?, at: Vector3, color: Color3, reach: number, n: number)
+	-- (the floor's own stone broken up, light in the seams, and thin cracks running on from it)
+	if mod("MoveBeats") and (mod("MoveBeats") :: any).ready() then
+		call("BlowFx", "ground", at, { radius = math.min(reach * 0.45, 26), color = color, life = 3.2, rocks = math.min(n, 14) })
+		n = math.ceil(n * 0.5)
+	end
 	local rng = Random.new(math.floor(at.X * 7 + at.Z * 13) % 100000)
 	for i = 1, n do
 		local a = rng:NextNumber() * math.pi * 2
 		local len = rng:NextNumber(reach * 0.4, reach)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local mid = at + dir * len / 2 + UP * 0.08
-		local p = part({ Name = "Crack", Size = Vector3.new(rng:NextNumber(0.4, 1.4), 0.08, 0.1), CFrame = aim(mid, mid + dir), Color = color, Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
+		local p = part({ Name = "Crack", Size = Vector3.new(rng:NextNumber(0.15, 0.55), 0.08, 0.1), CFrame = aim(mid, mid + dir), Color = color, Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
 		if p then
 			local delay = i * 0.02
 			anim(0.35 + delay, function(k)
