@@ -2314,7 +2314,7 @@ function HunterLive.install(S)
 		end
         local target = edge or 0
         if m.lineNineBoss and life and life.flags.lineNinePath=="hunter" then target+=.14 end
-        if m.breakUntil and os.clock()<m.breakUntil then target+=.3 end
+        if m.breakUntil and os.clock()<m.breakUntil then target+=.25 end
         if m.siegeUntil and m.siegeUntil>os.clock() and life and life.flags.channelChoice=="strike" then target+=.2 end
         if (m.exposedUntil or 0) > os.clock() then
 			target += (m.exposeMult or 1) - 1

@@ -12,6 +12,8 @@
 	  6. every move has a job; the default bar covers open, build, spend, guard and finish for every
 	     class at every rank; every combo pays off on the server; Focus is built and spent
 	  7. mastery III changes how a move behaves; the road has something every few levels
+	  8. old saves: maxed and empty Hunters of every class and rank still load and fight; no one is
+	     ever locked out of holding a weapon
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -324,6 +326,75 @@ do
 	local g = Milestones.gift(25)
 	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 30, "level 25 brings its crystals and its core, and says what level 30 will", msg and table.concat(msg.brought or {}, "; "))
 	check(PW.perk(session, "dodge_focus") and not PW.perk(session, "potion"), "perks come at their level and not before")
+end
+
+print("8. old saves")
+do
+	-- what a record from before all this looks like: everything maxed, no points, no build, no letters
+	local best = {}
+	for _, id in { "keen", "ruin", "swift", "leech", "vigor" } do
+		table.insert(best, { id = id, lv = 5 })
+	end
+	local broke, weaker = {}, {}
+	for _, class in Rig.CLASSES do
+		for r = 1, 6 do
+			for _, stats in { 1, 0.04 } do
+				rig.dress({ class = class, rank = r, kind = "best", up = if r == 6 then 3 else 0, stats = stats, unspent = true, weapon = Weapons.gearId(rig.weapon(Rig.FAMILY[class], 6), 5, false, best) })
+				local life = rig.life
+				session.profile.Data.hlProg.pts = nil
+				life.trained, life.buildOn, life.buildPick = nil, nil, nil
+				PW.clear(life)
+				local where = class .. " " .. Rig.LETTER[r] .. (if stats == 1 then " maxed" else " with no stats")
+				local ok, err = pcall(function()
+					local v = S.handlers.hwBuild(player, session)
+					assert(v.ok and v.build.weapon, "no Build page")
+					local hum = player.Character:FindFirstChildOfClass("Humanoid")
+					assert(hum.MaxHealth > 50 and hum.MaxHealth == hum.MaxHealth, "no Health")
+					local held = PW.unit(life, "attack")
+					local id = life.gear.weapon
+					life.gear.weapon = nil
+					PW.clear(life)
+					local fists = PW.unit(life, "attack")
+					life.gear.weapon = id
+					PW.clear(life)
+					assert(held == held and fists == fists, "not a number")
+					if held <= fists then
+						table.insert(weaker, where)
+					end
+				end)
+				if not ok then
+					table.insert(broke, where .. ": " .. tostring(err))
+				end
+			end
+		end
+	end
+	check(#broke == 0, "maxed and empty Hunters of every class and rank from before load, walk and fight", table.concat(broke, "; "))
+	check(#weaker == 0, "and a five-star S-grade weapon in hand, asked for or not, always beats bare hands", table.concat(weaker, ", "))
+	-- a record with odd things in it
+	local st = P.clean({ xp = 5e9, pts = { fighter = { strength = "lots" }, nobody = { luck = 3 } }, up = { fighter = 9 }, mastery = { cleave = 1e9 } })
+	check(st.pts.fighter ~= nil and next(st.pts.fighter) == nil and st.pts.nobody == nil and st.up.fighter == 3, "a record with nonsense in it is cleaned, not refused")
+	check(next(P.clean({ xp = 100 }).pts) == nil, "and one from before has no points spent")
+	-- something every class can hold, at the lowest stats a Hunter can have
+	local locked = {}
+	for _, class in Rig.CLASSES do
+		local free = 0
+		for _, w in Weapons.list do
+			if w.class == class then
+				local _, needs = Weapons.scaling(w.id, 1)
+				if A.short(needs, {}) == 0 then
+					free += 1
+				end
+			end
+		end
+		if free == 0 then
+			table.insert(locked, class)
+		end
+	end
+	check(#locked == 0, "every class has weapons that ask for nothing", table.concat(locked, ", "))
+	rig.dress({ class = "mage", rank = 1, kind = "typical", grade = 6, stats = 0.04 })
+	local ok = env.sim:equipGear(rig.life, Weapons.gearId(rig.weapon("wand", 6), 1, false))
+	local _ = ok
+	check(rig.life.gear.weapon ~= nil and PW.sheet(rig.life).weapon.short > 0, "a requirement never stops anyone holding a weapon, it only says what is lost")
 end
 
 local loud = {}
