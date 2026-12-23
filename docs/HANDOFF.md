@@ -804,6 +804,23 @@ been dragged into the place. What changed (each with a line in the Studio health
 - **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
+- **Weapon models**: every weapon is a Blender model, packed in the place (`Hunter/WeaponPack`, 2.5 MB,
+  its own folder: `pack_kit.py` never touches it). `tools/blender/weapons_kit.py` has the twelve
+  RaidKit arms (Rift Fangs ... Redline), `wk_families.py` the ninety families in five tiers (E plain,
+  D worn, C crafted, B and A ornate, S awakened), `wk_core.py` the modelling tools. After a change:
+  `<bpy venv>/bin/python tools/blender/weapons_kit.py pack` (run it again after merging, never merge the
+  pack by hand). Look while modelling: `weapons_kit.py look kiln`, `weapons_kit.py tiers sword axe`; in the
+  game's hands: `lune run tools/blender/wk_dump.luau out.json kiln:rest,stance,carry` then `wk_shots.py`.
+  `Hunter/WeaponKit` builds a design: a few pieces, one a colour, each an unseen socket its mesh is laid
+  over, and at most 14 plain blocks that show until then (or for good without EditableMesh). A client
+  builds a weapon's meshes when it first sees that weapon (`KitFromData.arm`). Where effects start:
+  `WeaponKit.point(model, "EdgeTip")` (EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace,
+  HammerCore, KnuckleL/R, RingPivot, Spine, Halo, Furnace, OffGrip). What floats is on a Motor6D
+  "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
+  lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check`.
+- **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
+  backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
+  (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.
 - **Weapons in the hand**: the grip at the arm's end is in `WeaponModels.attach` (a weapon swapped
   mid-walk sits right too). A pole, staff, axe or mace whose hold is pitched gets a **wrist**: an
   unseen part on a Motor6D ("Right Wrist"/"Left Wrist", C0 = the arm's end) that `PlayerAnim` aims
@@ -814,7 +831,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   one or two hands (the off hand's place on the haft), whether the wrist aims it, the stance, the
   M1 chain (slash, cleave, chop, smash, thrust, lance, polearm, stab, punch, cast, crossbow,
   heal...), the M1's reach / arc / width (`inReach`: spears and lances a long narrow line, maces
-  short and wide) and the carry slot (hipL, hipR, hipUp, back, backPole, backX, hips, backFlat).
+  short and wide) and the carry slot (see Holsters, above).
   `WeaponModels.attach` measures each mesh (its long axis, flat side, edge) for the wrist;
   `WeaponModels.sheathe` moves it to a "Right/Left Carry" joint that rests it on the back or hip.
   `PlayerAnim` aims each wrist by direction, pulls a two-handed weapon's off hand onto the haft
