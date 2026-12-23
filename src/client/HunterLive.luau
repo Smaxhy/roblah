@@ -1541,6 +1541,11 @@ function HunterLive.start(opts: any?)
 						return
 					end
 				end
+                -- (quick anims) the swing starts now, on this client, with the press: the
+                -- server's answer is the same blow, never waited for (client/PlayerAnim)
+                pcall(function()
+                    require(script.Parent.PlayerAnim).predictSwing(ch,action=="heavy")
+                end)
                 Event:FireServer(action,{aim=aimPoint()})
 			end
 		elseif action == "dodge" then

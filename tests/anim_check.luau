@@ -819,5 +819,86 @@ do
 	check(back, "released, every joint is back exactly as built")
 end
 
+-- ── (quick anims) your own blow and run start on the input, not on the server's answer ──
+do
+	print("\nquick anims: predicted swings, a run led by the stick, warm poses")
+	local me = R6Rig.build({ weapon = "hunter_sword" }, { name = "Me" })
+	me.Parent = world
+	local tm = PlayerAnim.attach(me)
+	tm.sim = { fwd = 0, side = 0, vy = 0, yaw = 0, grounded = true }
+	PlayerAnim.setLocal(me)
+	local now = 100
+	PlayerAnim._now = function()
+		return now
+	end
+	check(PlayerAnim.PREDICT == true, "prediction is on")
+	check(PlayerAnim.warm(me) >= 5, "the first blow's poses are worked out at spawn (the chain's four blows and the stance)")
+	local step = PlayerAnim.predictSwing(me, false)
+	check(step == 1 and tm.swing ~= nil and tm.swing.pred ~= nil, "a press starts the swing at once, with no word from the server", tostring(step))
+	local started = tm.swing and tm.swing.at
+	PlayerAnim.step(DT)
+	PlayerAnim.step(DT)
+	local moved = false
+	for _, name in JOINTS do
+		local m = tm.motors[name]
+		if m and m.C0 ~= tm.base[name] then
+			moved = true
+		end
+	end
+	check(moved, "two frames later the body is already in the blow")
+	-- (the server's answer for the same blow: not a second swing)
+	now += 0.08
+	local old = PlayerAnim.clock
+	local _ = old
+	local Players = services.Players
+	local keep = Players.GetPlayerByUserId
+	Players.GetPlayerByUserId = function()
+		return { Character = me }
+	end
+	PlayerAnim.on({ fx = "drawBlade", player = 1, combo = 1, duration = 0.34 })
+	check(tm.swing ~= nil and tm.swing.at == started, "the server's word of that blow is the same blow, not a restart")
+	-- (too soon for the next: refused here as the server would)
+	check(PlayerAnim.predictSwing(me, false) == nil, "a press inside the blow's own wait starts nothing")
+	now += 0.4
+	check(PlayerAnim.predictSwing(me, false) == 2, "the next press is the chain's second blow")
+	now += 0.5
+	check(PlayerAnim.predictSwing(me, false) == 3, "then its third")
+	now += 2
+	check(PlayerAnim.predictSwing(me, false) == 1, "a pause breaks the chain, as on the server")
+	-- (a blow the server starts that wasn't predicted still plays)
+	now += 3
+	tm.swing = nil
+	PlayerAnim.on({ fx = "drawBlade", player = 1, combo = 1, duration = 0.34 })
+	check(tm.swing ~= nil and tm.swing.pred == nil, "a blow only the server knows of is still drawn")
+	now += 3
+	check(PlayerAnim.predictSwing(me, true) == 0 and tm.windup ~= nil, "a heavy press starts its wind-up at once")
+	local w0 = tm.windup.at
+	PlayerAnim.on({ fx = "windup", player = 1, time = 0.45 })
+	check(tm.windup ~= nil and tm.windup.at == w0, "and the server's wind-up for it is the same one")
+	Players.GetPlayerByUserId = keep
+	-- (the run: from a standstill to a clear stride)
+	local L2 = Locomotion.new(1)
+	local frames = 0
+	for i = 1, 30 do
+		Locomotion.step(L2, { fwd = 16, side = 0, vy = 0, yaw = 0, grounded = true }, DT, i * DT)
+		if L2.move > 0.8 and L2.speed > 10 then
+			frames = i
+			break
+		end
+	end
+	check(frames > 0 and frames <= 8, "a run is in full stride within 8 frames of the key (it took " .. frames .. ")")
+	-- (your own Hunter's stride follows the stick before the body has sped up)
+	tm.sim = nil
+	tm.hum = { MoveDirection = V3.new(0, 0, -1), WalkSpeed = 16, FloorMaterial = roblox.Enum.Material.Concrete }
+	tm.loco = Locomotion.new(2)
+	for _ = 1, 6 do
+		PlayerAnim.step(DT)
+	end
+	check(tm.loco.move > 0.7, "your own stride starts from the stick, while the body's speed is still zero", string.format("%.2f", tm.loco.move))
+	tm.hum = nil
+	PlayerAnim.setLocal(nil)
+	PlayerAnim.release(me)
+end
+
 print(string.format("\nanim_check: %d failed", fails))
 process.exit(if fails > 0 then 1 else 0)
