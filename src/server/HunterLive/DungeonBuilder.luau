@@ -40,7 +40,7 @@ local DungeonBuilder = {}
 -- (DungeonBuilder.budget(stages, rank); tests/dungeon_build_check holds every build to it). The
 -- longest S-rank raid (a Red Gate: eleven halls and its boss room) comes to about 2,900 parts.
 DungeonBuilder.ROOM_BUDGET = {
-	halls = { 225, 250, 275, 300, 325, 350 },
+	halls = { 345, 365, 385, 405, 425, 445 }, -- (a hall is a run of spaces: server/HunterLive/DungeonSpaces)
 	boss = { 225, 240, 255, 270, 285, 300 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
@@ -155,6 +155,8 @@ pcall(function()
 end)
 
 local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
+local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
+local cutting: any = nil -- (the place being built, when its halls are cut into spaces)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
@@ -894,7 +896,7 @@ THEMES.cavern = {
 		end)
 		-- veins of crystal in the rock above them
 		b:sides(room, 28, function(base)
-			b:deco(V3(r(12, 22), 0.8, 0.5), base * CFrame.new(r(-4, 4), r(18, room.H - 6), -0.4) * CFrame.Angles(0, 0, r(-0.5, 0.5)), glow, M.Neon, { name = "Vein" })
+			b:deco(V3(r(12, 22), 2.6, 1.2), base * CFrame.new(r(-4, 4), r(18, room.H - 6), -0.5) * CFrame.Angles(0.3, 0, r(-0.5, 0.5)), glow:Lerp(rock, 0.45), M.Slate, { name = "Vein" }) -- (ore in the rock, not a light)
 		end)
 		-- the roof comes down at its edges, and drips stone
 		for side = -1, 1, 2 do
@@ -2147,6 +2149,7 @@ local function planTerrain(room: any, rand: any)
 	local W, D = room.W, room.D
 	local plan = { pillars = {}, covers = {} }
 	room.plan = plan
+	room.cuts = cutting ~= nil and room.S == cutting
 	local shape = room.shape
 	local function free(x: number, z: number, r: number): boolean
 		if math.abs(x) < LANE + r or math.abs(x) > W / 2 - BAND - 10 - r or z < 30 + r or z > D - 26 - r then
@@ -2166,7 +2169,7 @@ local function planTerrain(room: any, rand: any)
 	local open = room.kind == "halls" and not room.event and not room.midSpot and not room.annex and not room.islands
 	local broad = shape == "hall" or shape == "gallery" or shape == "cavern"
 	local junction = room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)
-	if open and not junction and (broad or shape == "long") and W >= 160 and D >= 166 and rand() < 0.44 then
+	if open and not junction and (broad or shape == "long") and W >= 160 and D >= 166 and rand() < 0.34 then
 		-- A freestanding terrace divides the hall into a high firing line,
 		-- a sheltered back way and an open court opposite the ramps.
 		local side = if rand() < 0.5 then 1 else -1
@@ -2189,6 +2192,8 @@ local function planTerrain(room: any, rand: any)
 			end
 		end
 		return -- leave the entire outer passage clear of outline buttresses
+	elseif room.cuts and Spaces.fits(room) then
+		-- (walls, arches and side rooms instead of files of pillars: built by DungeonSpaces)
 	elseif open and W >= 130 and D >= 150 and broad then
         -- Keep the axial lane, entrances and side junctions clear. Each buttress
         -- is registered separately to leave navigable pockets and cover.
@@ -4655,6 +4660,7 @@ function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
 	local id = known(spec.theme)
 	local S = THEMES[id]
+	cutting = if Spaces.LOOK[id] then S else nil
 	local rank = math.clamp(math.floor(tonumber(spec.rank) or 1), 1, 6)
 	local seed = tonumber(spec.seed) or 1
 	local origin: Vector3 = spec.origin or V3(0, 0, 0)
@@ -5072,6 +5078,14 @@ function DungeonBuilder.build(spec: any): any
         b.dressing = nil
 		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
 		local spare
+		if room.cuts and Spaces.fits(room) then
+			local B = DungeonBuilder.ROOM_BUDGET
+			local free = math.floor((B.halls[rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)) * 0.92) - (b.count - c0) - 34
+			local ok, err = pcall(Spaces.build, b, room, S, mark, ARCH[b.theme] or "arch_stone", free)
+			if not ok then
+				warn("[DungeonSpaces] " .. tostring(err))
+			end
+		end
 		do
 			local B = DungeonBuilder.ROOM_BUDGET
 			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"

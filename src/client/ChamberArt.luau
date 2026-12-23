@@ -134,10 +134,14 @@ local function draw(root, room, family, id,low)
 					block("Braid",x-side*2.2,h-drop/2-2,z+edge*2.85,V(.25,drop,.15),glow,M.Metal)
 				end
 			end
-			for i=1,8 do
-				local a=side*math.pi*i/8
-				local p=block("Oculus",math.cos(a)*11,h-6,math.sin(a)*11,V(1,.55,4.2),glow,M.Neon,A(0,-a,0))
-				if i==4 then drift(p,glow) end
+			-- (the boss of the vault: a stone rose where its ribs meet, its lamp in the middle of it)
+			for i=1,4 do
+				local a=side*math.pi*(i-.5)/4
+				block("Rose",math.cos(a)*8,h-3.4,math.sin(a)*8,V(4,3.4,6.6),stone,M.Marble,A(0,-a,0))
+			end
+			if side>0 then
+				block("RoseHeart",0,h-3,0,V(9,2.6,9),dark,M.Marble,A(0,math.pi/4,0))
+				drift(block("RoseLamp",0,h-4.8,0,V(3.4,1.2,3.4),glow,M.Neon,A(0,math.pi/4,0)),glow)
 			end
 		else
 			for k=-2,2 do
