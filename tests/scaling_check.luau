@@ -280,6 +280,12 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	end
 	local hp = g.boss * Scaling.bossParty(#who) * eh * (o.soft or 1)
 	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1)
+	if o.open then
+		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
+		local php, pdmg = Scaling.pressure(lead)
+		hp = gates[gate].hp * BOSS_KIND * o.open.hp * php
+		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * pdmg
+	end
 	local phases = TUNE.BOSS_PHASES[gate]
 	local phase, enraged = 1, false
 	local cap = Scaling.oneBlow(gate)
@@ -498,6 +504,56 @@ do
 	check(avg(three) >= 0.45 and avg(three) <= 0.85, string.format("three, a little more (%.0f%%)", avg(three) * 100))
 	check(avg(partner) >= 0.2 and avg(partner) <= 0.6, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
 	check(avg(evenTwo) >= 0.85, string.format("and two at their own rank nearly always (%.0f%%)", avg(evenTwo) * 100))
+end
+
+-- the class trials, by the Hunters who take them, and the bosses out in the world
+do
+	local Trials = env.Loader.require(env.shared.Games.BitLeveling.TrialGates)
+	local by = {}
+	for _, g in Trials do
+		if type(g) == "table" and type(g.trial) == "table" then
+			by[g.trial.tier] = g.trial
+		end
+	end
+	local least, longest, out = 1, 0, {}
+	for tier = 1, 3 do
+		local sum, time = 0, 0
+		for _, class in Rig.CLASSES do
+			local m = measure(class, 6, "best", tier - 1)
+			local w, t = many({ m }, 6, { soft = Scaling.BOSS.story * by[tier].hp, bite = by[tier].dmg })
+			sum += w / #Rig.CLASSES
+			time = math.max(time, t)
+		end
+		least = math.min(least, sum)
+		longest = math.max(longest, time)
+		table.insert(out, string.format("trial %d won %.0f%%, up to %.0f seconds", tier, sum * 100, time))
+	end
+	print("        " .. table.concat(out, "; "))
+	check(least >= 0.35 and longest <= 540, string.format("a class trial's keeper can be beaten by a build that earned the try (%.0f%% at the hardest)", least * 100))
+
+	local Work = env.Loader.require(env.shared.Games.BitLeveling.HunterWork)
+	local lines, worstW, slow, quick = {}, 1, 0, 999
+	local TEAM = { "fighter", "healer", "mage", "ranger", "tanker" }
+	local function open(name: string, rank: number, base: number, per: number, dmg: number)
+		for _, n in { 3, 5 } do
+			local who = {}
+			for i = 1, n do
+				table.insert(who, rows[TEAM[i]][rank].typical)
+			end
+			local w, t = many(who, rank, { open = { hp = base + per * (n - 1), dmg = dmg } })
+			table.insert(lines, string.format("%s, %d %s-ranks: %.0f%% in %.0fs", name, n, Rig.LETTER[rank], w * 100, t))
+			worstW, slow, quick = math.min(worstW, w), math.max(slow, t), math.min(quick, t)
+		end
+	end
+	local q, g = Work.SWARM and Work.SWARM.queen or { hp = 62, perHunter = 0.7, dmg = 1.6 }, Work.INVASION and Work.INVASION.general or { hp = 38, perHunter = 0.55, dmg = 1.45 }
+	open("the Glasswing Queen", 5, q.hp, q.hp * q.perHunter, q.dmg)
+	open("an invasion's general", 5, g.hp, g.hp * g.perHunter, g.dmg)
+	open("the Borrowed Voice", 6, 58, 18, 1.65)
+	open("an island's lord", 6, 52, 22, 1.45)
+	for _, l in lines do
+		print("        " .. l)
+	end
+	check(worstW >= 0.7 and slow <= 290 and quick >= 25, string.format("the bosses out in the world fall to a small team inside their time (%.0f to %.0f seconds, %.0f%% at the hardest)", quick, slow, worstW * 100))
 end
 
 -- a new Hunter's first Gates: E-rank, level 1 to 6, the class kit's own weapon, a child's stats, no
