@@ -226,13 +226,13 @@ function CityHud.start(isWalking: (() -> boolean)?)
 		local collected=0
         local terraces=0
 		local sites={
-            {"Bell Reef",Vector3.new(-143,10,592),"The bell that calls the lost fleet"},
-			{"Blackstone village",Vector3.new(47,7,431),"Ferry houses above the black sand"},
-			{"Mandarin grove",Vector3.new(230,7,260),"The orchard beyond the dry stone wall"},
-			{"The lava tube",Vector3.new(-362,10,135),"Daylight falls through the vault"},
-			{"Jade falls",Vector3.new(-168,26,-480),"Fresh water meets the black sand"},
-			{"Crater lake",Vector3.new(0,160,-62),"Steam rises along the western rim"},
-            {"Sunrise pavilion",Vector3.new(448,76,-64),"Look east over the basalt coast"},
+			{"The cape light",Vector3.new(-1128,37,250),"The last lamp before open sea"},
+			{"The fishing village",Vector3.new(0,13,590),"Thatched roofs above the black harbour"},
+			{"The orchard grandfather",Vector3.new(452,37,440),"Forty feet of basalt over the tangerines"},
+			{"The Dragon's Throat",Vector3.new(-384,33,50),"The mountain's breath comes up through here"},
+			{"The falls",Vector3.new(-196,53,-640),"Fresh water dropping straight into the sea"},
+			{"The crater lake",Vector3.new(0,237,-150),"Snow on the rim, steam on the water"},
+			{"The Dawn Crown",Vector3.new(1076,53,-120),"A ring of cliffs that catches the first light"},
 		}
 		local function discover(rel: Vector3)
 			for i,site in sites do

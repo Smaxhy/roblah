@@ -1,0 +1,509 @@
+--[[
+	THE GROUND OF THE ARC ISLANDS (BitLeveling, server), out of chunky blocks. An island is
+	described (how far inland a point is, how high it stands, what grows there, its paths, its
+	caves) and this turns the description into as few parts as it can: the ground is a grid of
+	square cells at stepped heights (a level every STEP studs, so every edge between two levels is
+	a real ledge and every tall one a cliff), and cells that match are laid as one block.
+
+		Land.new(spec) -> land
+			spec.half   { x, z } studs from the middle to the grid's edge
+			spec.cell, spec.step, spec.shore (level 0's height)
+			spec.inside(x, z) -> number          how far inland, in studs (below 0: sea)
+			spec.raise(x, z, inland) -> number   the height wanted there
+			spec.kind(x, z, y, inland) -> string one of spec.kinds: { top = Color3, mat, rock = Color3, bare = true? }
+			spec.paths  { { id, w, nodes = { { x, y, z } }, look = Color3, mat, bridge = true?, cave = height? } }
+			spec.rooms  { { id, x, z, rx, rz, floor, height } }   a chamber under the ground (an ellipse)
+			spec.pads   { { x, z, r, y } }                        flat ground for a place
+		land.top(x, z)      the ground's height in the open (path or ledge)
+		land.floor(x, z)    where feet stand: a cave's floor if there is one here, else the top
+		land.isLand(x, z), land.area (studs squared you can stand on), land.slope...
+		land.build(B)       B: Land.builder(root, origin, pace)
+		Land.builder(root, origin, pace?) -> B
+			B.group(name) ; B.put(name, pos, size, color, mat, solid?, rot?, o?) ; B.count
+			(pace: called after each batch of parts, so a build is spread over frames)
+
+	Nothing here moves, nothing here is random from one build to the next.
+]]
+
+local Land = {}
+local V, A, M = Vector3.new, CFrame.Angles, Enum.Material
+local pi2 = math.pi / 2
+local floor, sqrt, abs, min, max = math.floor, math.sqrt, math.abs, math.min, math.max
+
+-- the same number for the same place, 0..1
+local function hash(a: number, b: number, c: number?): number
+	local s = math.sin(a * 127.1 + b * 311.7 + (c or 0) * 74.7) * 43758.5453
+	return s - floor(s)
+end
+Land.hash = hash
+-- slow rolling noise, -1..1
+function Land.roll(x: number, z: number, scale: number, seed: number?): number
+	local s = seed or 0
+	local a, b = x / scale, z / scale
+	return (math.sin(a * 1.7 + s) * math.cos(b * 1.3 - s * 0.7) + math.sin(a * 0.9 - b * 1.9 + s * 1.3) * 0.6 + math.sin(b * 3.1 + a * 0.5 + s * 2.1) * 0.35) / 1.95
+end
+-- inside an ellipse, in studs from its edge (positive in it)
+function Land.blob(x: number, z: number, cx: number, cz: number, rx: number, rz: number, turn: number?): number
+	local dx, dz = x - cx, z - cz
+	if turn then
+		local c, s = math.cos(turn), math.sin(turn)
+		dx, dz = dx * c + dz * s, -dx * s + dz * c
+	end
+	local k = sqrt((dx / rx) ^ 2 + (dz / rz) ^ 2)
+	return (1 - k) * min(rx, rz)
+end
+-- the larger of two, rounded where they meet
+function Land.join(a: number, b: number, k: number): number
+	local h = max(k - abs(a - b), 0) / k
+	return max(a, b) + h * h * k * 0.25
+end
+
+-- the nearest point on a path: how far off it, its height there, its half width
+local function onPath(p: any, x: number, z: number): (number, number)
+	local best, bestY = math.huge, 0
+	for i = 1, #p.nodes - 1 do
+		local a, b = p.nodes[i], p.nodes[i + 1]
+		local dx, dz = b[1] - a[1], b[3] - a[3]
+		local len2 = dx * dx + dz * dz
+		local t = if len2 > 0 then math.clamp(((x - a[1]) * dx + (z - a[3]) * dz) / len2, 0, 1) else 0
+		local d = sqrt((x - a[1] - dx * t) ^ 2 + (z - a[3] - dz * t) ^ 2)
+		if d < best then
+			-- (flat at each end for the length of its pad, the slope between: see build)
+			local len = sqrt(len2)
+			local flat = min(p.w * 0.45, len * 0.3)
+			local s = math.clamp((t * len - flat) / max(1, len - flat * 2), 0, 1)
+			best, bestY = d, a[2] + (b[2] - a[2]) * s
+		end
+	end
+	return best, bestY
+end
+Land.onPath = onPath
+
+function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
+	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0 }
+	function B.group(name: string, parent: Instance?): Model
+		local m = Instance.new("Model")
+		m.Name = name
+		m.Parent = parent or root
+		B.into = m
+		return m
+	end
+	function B.put(name: string, pos: Vector3, size: Vector3, color: Color3, mat: Enum.Material, solid: boolean?, rot: CFrame?, o: any?): BasePart
+		local p: any = Instance.new(if o and o.wedge then "WedgePart" else "Part")
+		p.Name = name
+		p.Anchored = true
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Size = size
+		p.CFrame = CFrame.new(origin + pos) * (rot or CFrame.identity)
+		p.Color, p.Material = color, mat
+		p.CanCollide = solid == true
+		p.CanTouch = false
+		p.CanQuery = solid == true
+		p.CastShadow = o ~= nil and o.shadow == true
+		if o then
+			if o.shape then
+				p.Shape = o.shape
+			end
+			if o.clear then
+				p.Transparency = o.clear
+			end
+		end
+		p.Parent = B.into
+		B.count += 1
+		B.batch += 1
+		if pace and B.batch >= 45 then
+			B.batch = 0
+			pace()
+		end
+		return p
+	end
+	-- a standing cylinder: across, tall
+	function B.drum(name: string, pos: Vector3, w: number, h: number, color: Color3, mat: Enum.Material, solid: boolean?, o: any?): BasePart
+		local q = o and table.clone(o) or {}
+		q.shape = Enum.PartType.Cylinder
+		return B.put(name, pos, V(h, w, w), color, mat, solid, A(0, 0, math.pi / 2), q)
+	end
+	function B.lamp(host: BasePart, color: Color3, range: number, bright: number?)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = color, range, bright or 1.6
+		l.Shadows = false
+		l.Parent = host
+		B.lights += 1
+	end
+	return B
+end
+
+function Land.new(spec: any): any
+	local cell, step, shore = spec.cell or 24, spec.step or 8, spec.shore or 2
+	local nx, nz = math.ceil(spec.half[1] / cell), math.ceil(spec.half[2] / cell)
+	local land: any = { spec = spec, cell = cell, step = step, shore = shore, nx = nx, nz = nz, paths = spec.paths or {}, rooms = spec.rooms or {} }
+	local W = nx * 2
+	local function id(i: number, j: number): number
+		return (j + nz) * W + (i + nx) + 1
+	end
+	local lvl: { number }, kind: { string }, lowF: { [number]: number }, lowC: { [number]: number } = {}, {}, {}, {}
+	local function levelOf(y: number): number
+		return max(0, floor((y - shore) / step + 0.001))
+	end
+	-- (under a path the ground follows it closely: quarter steps, so its edge is a kerb, not a wall)
+	local function bedOf(y: number): number
+		return max(0, floor((y - shore - 0.3) / step * 4) / 4)
+	end
+	local function yOf(k: number): number
+		return shore + k * step
+	end
+	-- the heights
+	for j = -nz, nz - 1 do
+		for i = -nx, nx - 1 do
+			local x, z = (i + 0.5) * cell, (j + 0.5) * cell
+			local d = spec.inside(x, z)
+			lvl[id(i, j)] = if d <= 0 then -1 else levelOf(spec.raise(x, z, d) + step * 0.5)
+		end
+	end
+	-- lone cells give way to their neighbours (fewer blocks, cleaner ledges)
+	for _ = 1, 2 do
+		local new = table.clone(lvl)
+		for j = -nz + 1, nz - 2 do
+			for i = -nx + 1, nx - 2 do
+				local own = lvl[id(i, j)]
+				local a, b, c, e = lvl[id(i - 1, j)], lvl[id(i + 1, j)], lvl[id(i, j - 1)], lvl[id(i, j + 1)]
+				local same = (if a == own then 1 else 0) + (if b == own then 1 else 0) + (if c == own then 1 else 0) + (if e == own then 1 else 0)
+				if same == 0 then
+					local t = { a, b, c, e }
+					table.sort(t)
+					new[id(i, j)] = t[2]
+				elseif same == 1 and own >= 0 and (a == b and a >= 0 and a ~= own or c == e and c >= 0 and c ~= own) then
+					new[id(i, j)] = if a == b and a ~= own then a else c
+				end
+			end
+		end
+		lvl = new
+	end
+	-- the flat ground places stand on
+	for _, p in spec.pads or {} do
+		for j = floor((p.z - p.r) / cell), floor((p.z + p.r) / cell) do
+			for i = floor((p.x - p.r) / cell), floor((p.x + p.r) / cell) do
+				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
+				if i >= -nx and i < nx and j >= -nz and j < nz and (x - p.x) ^ 2 + (z - p.z) ^ 2 <= (p.r + cell * 0.2) ^ 2 then
+					lvl[id(i, j)] = levelOf(p.y)
+				end
+			end
+		end
+	end
+	-- the ground gives way to the paths, and to what lies under it
+	for _, p in land.paths do
+		if p.bridge then
+			continue
+		end
+		local reach = p.w / 2 + cell * (if p.cave then 0.62 else 0.55)
+		local lo, hi = { math.huge, math.huge }, { -math.huge, -math.huge }
+		for _, n in p.nodes do
+			lo = { min(lo[1], n[1]), min(lo[2], n[3]) }
+			hi = { max(hi[1], n[1]), max(hi[2], n[3]) }
+		end
+		for j = max(-nz, floor((lo[2] - reach) / cell)), min(nz - 1, floor((hi[2] + reach) / cell)) do
+			for i = max(-nx, floor((lo[1] - reach) / cell)), min(nx - 1, floor((hi[1] + reach) / cell)) do
+				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
+				local d, y = onPath(p, x, z)
+				if d <= reach then
+					local k = id(i, j)
+					if p.cave then
+						local roof = y + p.cave
+						if yOf(lvl[k]) > roof + 3 then
+							lowF[k] = min(lowF[k] or math.huge, y - 1)
+							lowC[k] = max(lowC[k] or -math.huge, roof)
+						else
+							lvl[k] = bedOf(y)
+						end
+					else
+						lvl[k] = bedOf(y)
+					end
+				end
+			end
+		end
+	end
+	for _, r in land.rooms do
+		for j = max(-nz, floor((r.z - r.rz) / cell)), min(nz - 1, floor((r.z + r.rz) / cell)) do
+			for i = max(-nx, floor((r.x - r.rx) / cell)), min(nx - 1, floor((r.x + r.rx) / cell)) do
+				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
+				local k2 = ((x - r.x) / r.rx) ^ 2 + ((z - r.z) / r.rz) ^ 2
+				if k2 <= 1 then
+					local k = id(i, j)
+					-- (the vault: higher in the middle)
+					local roof = r.floor + r.height * (if k2 < 0.3 then 1 elseif k2 < 0.68 then 0.84 else 0.62)
+					if yOf(lvl[k]) > roof + 3 then
+						lowF[k], lowC[k] = r.floor, max(roof, lowC[k] or -math.huge)
+					else
+						lvl[k] = levelOf(r.floor)
+					end
+				end
+			end
+		end
+	end
+	-- (an opening in the ground over a chamber: the sky shows)
+	for _, s in spec.skylights or {} do
+		for j = floor((s.z - s.r) / cell), floor((s.z + s.r) / cell) do
+			for i = floor((s.x - s.r) / cell), floor((s.x + s.r) / cell) do
+				local k = id(i, j)
+				if ((i + 0.5) * cell - s.x) ^ 2 + ((j + 0.5) * cell - s.z) ^ 2 <= s.r ^ 2 and lowF[k] then
+					lvl[k] = -2 -- (nothing over the floor here)
+				end
+			end
+		end
+	end
+	-- what each cell is
+	local count, highest = 0, 0
+	for j = -nz, nz - 1 do
+		for i = -nx, nx - 1 do
+			local k = id(i, j)
+			if lvl[k] >= 0 or lowF[k] then
+				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
+				local y = yOf(max(0, lvl[k]))
+				kind[k] = spec.kind(x, z, y, spec.inside(x, z))
+				count += if lvl[k] >= 0 and lowF[k] then 2 else 1
+				highest = max(highest, y)
+			end
+		end
+	end
+	land.area, land.cells, land.peak = count * cell * cell, count, highest
+
+	local function at(x: number, z: number): number?
+		local i, j = floor(x / cell), floor(z / cell)
+		if i < -nx or i >= nx or j < -nz or j >= nz then
+			return nil
+		end
+		return id(i, j)
+	end
+	function land.isLand(x: number, z: number): boolean
+		local k = at(x, z)
+		return k ~= nil and (lvl[k] >= 0 or lowF[k] ~= nil)
+	end
+	-- the ledge itself, without the paths
+	function land.ledge(x: number, z: number): number
+		local k = at(x, z)
+		return if k and lvl[k] >= 0 then yOf(lvl[k]) else spec.bed or -3
+	end
+	function land.top(x: number, z: number): number
+		for _, p in land.paths do
+			if not p.cave then
+				local d, y = onPath(p, x, z)
+				if d <= p.w / 2 then
+					return y
+				end
+			end
+		end
+		return land.ledge(x, z)
+	end
+	function land.roofed(x: number, z: number): boolean
+		local k = at(x, z)
+		return k ~= nil and lowF[k] ~= nil
+	end
+	function land.ceiling(x: number, z: number): number?
+		local k = at(x, z)
+		return k and lowC[k] or nil
+	end
+	function land.floor(x: number, z: number): number
+		local k = at(x, z)
+		if k and lowF[k] then
+			for _, p in land.paths do
+				if p.cave then
+					local d, y = onPath(p, x, z)
+					if d <= p.w / 2 then
+						return y
+					end
+				end
+			end
+			return lowF[k]
+		end
+		return land.top(x, z)
+	end
+	-- the tallest step between a cell and its neighbours (0: open level ground)
+	function land.drop(x: number, z: number): number
+		local own = land.ledge(x, z)
+		local worst = 0
+		for _, d in { { cell, 0 }, { -cell, 0 }, { 0, cell }, { 0, -cell } } do
+			worst = max(worst, abs(land.ledge(x + d[1], z + d[2]) - own))
+		end
+		return worst
+	end
+	function land.kindAt(x: number, z: number): string?
+		local k = at(x, z)
+		return k and kind[k] or nil
+	end
+
+	-- the blocks: { x, z, w, d, level, kind, floor?, ceiling? }
+	local function merge(keyOf: (number) -> any): { any }
+		local done, out = {}, {}
+		for j = -nz, nz - 1 do
+			for i = -nx, nx - 1 do
+				local k = id(i, j)
+				local key = not done[k] and keyOf(k) or nil
+				if key then
+					local w = 1
+					while i + w < nx and w < 14 and not done[id(i + w, j)] and keyOf(id(i + w, j)) == key do
+						w += 1
+					end
+					local h = 1
+					while j + h < nz and h < 14 do
+						local ok = true
+						for q = i, i + w - 1 do
+							local n = id(q, j + h)
+							if done[n] or keyOf(n) ~= key then
+								ok = false
+								break
+							end
+						end
+						if not ok then
+							break
+						end
+						h += 1
+					end
+					for r = j, j + h - 1 do
+						for q = i, i + w - 1 do
+							done[id(q, r)] = true
+						end
+					end
+					table.insert(out, { x = (i + w / 2) * cell, z = (j + h / 2) * cell, w = w * cell, d = h * cell, k = k })
+				end
+			end
+		end
+		return out
+	end
+
+	function land.build(B: any)
+		local kinds = spec.kinds
+		local deep = spec.deep or -9
+		-- the ground: one block down to the sea bed, and its turf
+		for _, b in merge(function(k)
+			return if lvl[k] >= 0 then lvl[k] .. kind[k] .. (if lowC[k] then "r" .. floor(lowC[k] / 6) else "") else nil
+		end) do
+			local K = kinds[kind[b.k]]
+			local y = yOf(lvl[b.k])
+			local under = lowC[b.k]
+			local n = hash(b.x, b.z)
+			local rock = K.rock:Lerp(spec.shade or Color3.fromRGB(30, 30, 38), n * 0.16):Lerp(Color3.new(1, 1, 1), max(0, y / 260) * 0.12)
+			local low = if under then floor(under / 6) * 6 + 1 else deep
+			B.put("Rock", V(b.x, (y - 1.4 + low) / 2, b.z), V(b.w, y - 1.4 - low, b.d), rock, K.side or M.Rock, true, nil, { shadow = y > 20 })
+			local lip = if K.bare then 0 else 0.9
+			B.put("Ground", V(b.x, y - 0.8 + n * 0.08, b.z), V(b.w + lip, 1.6, b.d + lip), K.top:Lerp(K.alt or K.rock, 0.05 + n * 0.17), K.mat, true)
+		end
+		-- the floors of what lies under it
+		for _, b in merge(function(k)
+			return if lowF[k] then "f" .. floor(lowF[k] * 2) else nil
+		end) do
+			local y = lowF[b.k]
+			local n = hash(b.x, b.z, 3)
+			local c = spec.cave or { top = Color3.fromRGB(96, 84, 72), mat = M.Ground }
+			B.put("CaveFloor", V(b.x, (y + deep) / 2 + n * 0.05, b.z), V(b.w, y - deep, b.d), c.top:Lerp(Color3.new(0, 0, 0), n * 0.12), c.mat, true)
+		end
+		-- the cliffs: turned chunks and broken ledges on the tall faces, so no wall is one flat sheet
+		B.group("Cliffs")
+		for j = -nz + 1, nz - 2 do
+			for i = -nx + 1, nx - 2 do
+				local k = id(i, j)
+				local own = lvl[k]
+				if own >= 2 and hash(i, j, 9) < (spec.crags or 0.34) then
+					for q, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						local other = lvl[id(i + d[1], j + d[2])]
+						if own - other >= 3 and hash(i, j, q) < 0.6 then
+							local x, z = (i + 0.5) * cell + d[1] * cell * 0.5, (j + 0.5) * cell + d[2] * cell * 0.5
+							local blocked = false
+							for _, p in land.paths do
+								if not p.bridge and onPath(p, x + d[1] * 6, z + d[2] * 6) < p.w / 2 + 9 then
+									blocked = true
+									break
+								end
+							end
+							if not blocked then
+								local y0, y1 = yOf(max(other, 0)), yOf(own)
+								local h = (y1 - y0) * (0.42 + hash(i, j, 5) * 0.46)
+								local w = cell * (0.5 + hash(i, j, 6) * 0.55)
+								local K = kinds[kind[k]]
+								local tone = K.rock:Lerp(spec.shade or Color3.fromRGB(30, 30, 38), hash(i, j, 7) * 0.26)
+								local at = V(x, y0 + h / 2 - 2, z)
+								B.put("Crag", at, V(w, h + 4, w * 0.55), tone, K.side or M.Rock, true, A(0, (if d[1] ~= 0 then pi2 else 0) + (hash(i, j, 8) - 0.5) * 0.7, 0), { shadow = true })
+								if not K.bare and hash(i, j, 4) < 0.5 then
+									B.put("CragTurf", at + V(0, h / 2 + 2.5, 0), V(w * 1.04, 1.2, w * 0.6), K.top:Lerp(K.alt or K.rock, 0.3), K.mat, false, A(0, (if d[1] ~= 0 then pi2 else 0) + (hash(i, j, 8) - 0.5) * 0.7, 0))
+								end
+							end
+							break
+						end
+					end
+				end
+			end
+		end
+		-- the paths: a flat pad at each bend, a slope between
+		B.group("Paths")
+		for _, p in land.paths do
+			if p.bridge then
+				Land.bridge(B, p)
+				continue
+			end
+			local col, mat = p.look or Color3.fromRGB(150, 126, 92), p.mat or M.Ground
+			for i, n in p.nodes do
+				local a, c = p.nodes[max(1, i - 1)], p.nodes[min(#p.nodes, i + 1)]
+				local yaw = math.atan2(c[1] - a[1], c[3] - a[3])
+				B.put("PathPad", V(n[1], n[2] - 6 + hash(n[1], n[3]) * 0.05, n[3]), V(p.w * 1.02, 12, p.w * 1.02), col:Lerp(Color3.new(0, 0, 0), 0.05), mat, true, A(0, yaw, 0))
+				local m = p.nodes[i + 1]
+				if m then
+					local from, to = V(n[1], n[2], n[3]), V(m[1], m[2], m[3])
+					local flatLen = (V(to.X, 0, to.Z) - V(from.X, 0, from.Z)).Magnitude
+					local cut = min(p.w * 0.45, flatLen * 0.3)
+					local dir = V(to.X - from.X, 0, to.Z - from.Z).Unit
+					local s, e = from + dir * cut, to - dir * cut
+					local len = (e - s).Magnitude
+					local frame = CFrame.lookAt(Vector3.zero, e - s)
+					local mid = (s + e) / 2 - frame.UpVector * 6
+					B.put("Path", mid, V(p.w * 0.94, 12, len + 1), col:Lerp(Color3.new(1, 1, 1), hash(i, p.w) * 0.07), mat, true, frame)
+					-- (kerb stones, one side then the other)
+					if not p.cave and not p.plain then
+						for q = 1, floor(flatLen / 46) do
+							local t = q / (floor(flatLen / 46) + 1)
+							local sd = if q % 2 == 0 then 1 else -1
+							local c2 = s:Lerp(e, t) + V(dir.Z, 0, -dir.X) * sd * (p.w * 0.5 + 1)
+							local h = 2.4 + hash(q, i, p.w) * 2.6
+							if abs(land.ledge(c2.X, c2.Z) - c2.Y) > 3 then
+								continue
+							end
+							B.put("Kerb", c2 + V(0, h * 0.2, 0), V(4 + hash(q, i) * 3, h, 3.4), Color3.fromRGB(122, 116, 110), M.Slate, true, A(0, yaw + hash(i, q) * 2, 0.08))
+						end
+					end
+				end
+			end
+		end
+	end
+	return land
+end
+
+-- a rope bridge between two points: planks you walk on, sagging, posts and ropes
+function Land.bridge(B: any, p: any)
+	local wood, rope = Color3.fromRGB(128, 92, 62), Color3.fromRGB(196, 172, 124)
+	for i = 1, #p.nodes - 1 do
+		local a = V(p.nodes[i][1], p.nodes[i][2], p.nodes[i][3])
+		local b = V(p.nodes[i + 1][1], p.nodes[i + 1][2], p.nodes[i + 1][3])
+		local len = (b - a).Magnitude
+		local dir = (b - a).Unit
+		local side = V(dir.Z, 0, -dir.X).Unit
+		local n = max(4, floor(len / 16))
+		local sag = min(len * 0.055, 9)
+		local prev = a
+		for k = 1, n do
+			local t = k / n
+			local q = a:Lerp(b, t) - V(0, math.sin(t * math.pi) * sag, 0)
+			local frame = CFrame.lookAt(Vector3.zero, q - prev)
+			B.put("Plank", (prev + q) / 2 - V(0, 0.5, 0), V(p.w, 1, (q - prev).Magnitude + 0.4), wood:Lerp(Color3.new(0, 0, 0), (k % 3) * 0.09), M.WoodPlanks, true, frame)
+			for s = -1, 1, 2 do
+				B.put("Rope", (prev + q) / 2 + side * s * (p.w / 2) + V(0, 3.2, 0), V(0.4, 0.4, (q - prev).Magnitude + 0.3), rope, M.Fabric, false, frame)
+			end
+			prev = q
+		end
+		-- (a rail you can't slide under, unseen)
+		for s = -1, 1, 2 do
+			for _, e in { a, b } do
+				B.put("Post", e + side * s * (p.w / 2 + 0.6) + V(0, 2.4, 0), V(1.8, 8, 1.8), wood:Lerp(Color3.new(0, 0, 0), 0.3), M.Wood, true)
+			end
+		end
+	end
+end
+
+return Land

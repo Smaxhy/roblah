@@ -93,7 +93,7 @@ Rig.run("work_ui_check", { hunters = { { "Hana", 501, 3, "fighter" } } }, functi
 	print("4. the cards")
 	local okR = pcall(WB.on, { redGate = { title = "RED GATE", rules = t.W.RED.rules, hoard = "The Red Hoard" } }, call)
 	check(okR and has("No way out until the boss falls"), "the Red Gate's rules card")
-	local okA = pcall(WB.on, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = t.W.SALTWIND.news.call, how = "Go to a travel desk and pick Saltwind Island." } }, call)
+	local okA = pcall(WB.on, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = "The relief boats are leaving for Saltwind Island.", how = "Take the boat from the ferry harbour." } }, call)
 	check(okA and has("SALTWIND ISLAND") and has("travel desk"), "an arc's call card")
 	local okE = pcall(WB.on, { arcEnd = { arc = "invasion", title = "THE OLD CROWNS", outcome = "won", held = 2, of = 3, saved = 4, ranking = { { place = 1, name = "Hana", pts = 20 } } } }, call)
 	check(okE and has("2 of 3 districts held"), "an arc's end card")

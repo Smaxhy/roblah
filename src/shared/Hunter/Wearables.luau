@@ -556,7 +556,7 @@ end
 -- (more items) the single pieces of Hunter/WearablesMore: what Gates drop and the Jeweller sells
 -- ("drop"), and what is only crafted, given by the Association or sold at the grand auction
 -- (kept out of the drop pool the way a quest's piece is: source "quest", with `from` saying where)
-Wearables.FROM = { craft = {}, assoc = {}, auction = {} }
+Wearables.FROM = { craft = {}, assoc = {}, auction = {}, arc = {} }
 for _, n in More.PIECES do
 	local from = n[10]
 	local w = add({

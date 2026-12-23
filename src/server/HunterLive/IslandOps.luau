@@ -1,0 +1,1844 @@
+--[[
+	WHAT AN ISLAND ARC IS TO PLAY (BitLeveling, server): one operation, from the first boat to the
+	boss. The words, tasks and numbers are data (Games/BitLeveling/IslandArcs); where things stand
+	is the island's own (SaltwindIsland / Jeju .spots); when it runs is IslandArcs'.
+
+	  board    the camp fills; the first wave waits a few seconds after the first Hunter is ashore
+	  landing  Saltwind: hold the square against three waves. Jeju: put out the fires
+	  island   tasks all over the island, in any order, each with a place of its own that wakes when
+	           a Hunter comes near and sleeps when everyone has gone. What gets done changes the
+	           finale. Meanwhile patrols walk the roads, elite packs hunt, the camp is attacked, and
+	           (Jeju) the mountain breathes ash. Enough tasks, or enough time, opens the way in
+	  nest     Saltwind: clear the nest on the way down. Jeju: break the magma hearts on the stair
+	  queen    the boss, at the end of it: her entrance, her own dances (EncounterScore.island), her
+	           guard, a call for help at each third. The tasks done are what she is short of
+
+	Task kinds: nest (guards, then burn the heart), many (use each of several things), hold (start
+	it, then keep standing near it), people (clear a place, send them down), elites (packs that walk
+	the roads), socket (carry a heartstone to a grandfather). Everything is done by the players'
+	own prompts at the place; the server checks who, where and when.
+
+	Points are the live events' own (Events.scoreOf); the ranking and the pay are theirs, and what
+	only an island gives (its material, its named weapons, its title, its mantle, the chests) is
+	added here, once for each arc on each record, whatever server it was played on.
+
+		Ops.new(L, tools, R, run) -> ops
+			ops.start() -> ev?      ops.arrived(player) -> line     ops.skip() -> what's next
+			ops.timeUp()            ops.doctor() -> bool            ops.dropped(player)
+			ops.stageName()         ops.clear()                     ops.use(player, thing) -> bool
+			ops.goals               { { def, state = "open" | "busy" | "done", n, have, at } }
+]]
+
+local Ops = {}
+
+local V = Vector3.new
+
+function Ops.new(L: any, tools: any, R: any, run: any): any
+	local Kit, E = tools.Kit, tools.E
+	local S, Npcs, Map = L.S, L.Npcs, L.Map
+	local Data, def = R.data, run.def
+	local W = Kit.data()
+	local Monsters = Npcs.Monsters
+	local Score = require(script.Parent:WaitForChild("EncounterScore"))
+	local inside = require(script.Parent:WaitForChild("WorldBoss")).inside
+	local I = run.arc == "jeju" and require(script.Parent:WaitForChild("Jeju")) or require(script.Parent:WaitForChild("SaltwindIsland"))
+	local P = Data.POINTS
+	local rng = Random.new(math.floor(run.t0) % 100000 + 91)
+	local ops: any = { goals = {}, things = {}, groups = {}, stage = 0, squads = {}, chests = {}, wards = {}, carry = {}, doctorIn = false, stageLog = {} }
+	local ev: any = nil
+
+	local function at(p: any, up: number?): Vector3
+		return run.at(p[1], p[2], up)
+	end
+	local function lifeOfPlayer(p: any): any
+		local s = S.sessions[p]
+		return s and L.lifeOf(s) or nil
+	end
+	local function ashore(): { any }
+		return R.players(run.arc)
+	end
+	ops.players = ashore
+	local function near(pos: Vector3, r: number): { any }
+		local out = {}
+		for _, p in ashore() do
+			local root = Kit.rootOf(p)
+			if root and (root.Position - pos).Magnitude <= r then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	local function say(text: string, tone: string?)
+		for _, p in ashore() do
+			pcall(S.pushTo, p, { toast = text, toastLevel = tone })
+		end
+	end
+	local function points(p: any, n: number)
+		if ev then
+			E.scoreOf(ev, p).pts += n
+		end
+	end
+	-- (away from the pier, and from anybody standing there)
+	local function clearOf(pos: Vector3, r: number): boolean
+		if Kit.flat(pos, run.entry) < 90 then
+			return false
+		end
+		return #near(pos, r) == 0
+	end
+
+	-- ── monsters: always in a group with a place of its own ──
+	-- g = { id, at, leash, list, kinds, rank?, round?, step? }
+	local function alive(list: { any }): number
+		return E.alive(list)
+	end
+	local function group(id: string, pos: Vector3, leash: number): any
+		local g = { id = id, at = pos, leash = leash, list = {} }
+		ops.groups[id] = g
+		return g
+	end
+	local function mayFight(g: any, m: any, kind: string, who: any): boolean
+		if kind == "player" then
+			local root = Kit.rootOf(who)
+			if not root or Kit.flat(root.Position, run.entry) < 60 then
+				return false -- (the pier is safe ground)
+			end
+			return Kit.flat(root.Position, g.at) < g.leash or Kit.flat(root.Position, m.home) < g.leash * 0.6
+		end
+		return kind == "responder"
+	end
+	local function spawnIn(g: any, kind: string?, pos: Vector3, rank: number?, o: any?): any?
+		if #ev.monsters >= def.cap + 4 * #ashore() and not (o and o.must) then
+			return nil
+		end
+		local k = if kind and Monsters.DEFS[kind] then kind else nil
+		local r = math.clamp(rank or ev.rank, 1, 6)
+		local ok, m = pcall(Npcs.spawnMonster, r, pos, ev.ownInc, k, k ~= nil)
+		if not ok or not m then
+			return nil
+		end
+		E.trackMonster(ev, m)
+		tools.scaleTo(m, r)
+		m.home = pos
+		m.group = g
+		if L.tuneMob then
+			pcall(L.tuneMob, m, near(g.at, 200), r)
+		end
+		m.def.aggro = math.max(m.def.aggro or 90, 80)
+		m.only = function(kind2, who)
+			return mayFight(g, m, kind2, who)
+		end
+		m.onLethal = function(_, player, hum)
+			return R.fell(player, hum)
+		end
+		table.insert(g.list, m)
+		return m
+	end
+	-- an elite: bigger, much tougher, and it hits harder
+	local function elite(g: any, kind: string, pos: Vector3): any?
+		local m = spawnIn(g, kind, pos, math.min(6, ev.rank + 1), { must = true })
+		if not m then
+			return nil
+		end
+		m.elite = true
+		m.hum.MaxHealth *= 3.4 + 0.8 * math.max(0, #near(pos, 220) - 1)
+		m.hum.Health = m.hum.MaxHealth
+		m.def.dmg *= 1.25
+		m.def.reach = (m.def.reach or 6) * 1.35
+		pcall(function()
+			m.model:ScaleTo(1.45)
+			m.model:SetAttribute("Elite", true)
+			m.hum.DisplayName = if run.arc == "jeju" then "Walking Kiln" else "Glass Knight"
+		end)
+		return m
+	end
+	local function ring(g: any, kinds: { string }, n: number, r0: number, r1: number, ats: { Vector3 }?)
+		local made = 0
+		for k = 1, n * 3 do
+			if made >= n then
+				break
+			end
+			local pos
+			if ats then
+				local base = ats[(k - 1) % #ats + 1]
+				pos = base + V(rng:NextNumber(-9, 9), 0, rng:NextNumber(-9, 9))
+			else
+				local a = k * 2.4 + rng:NextNumber() * 0.6
+				local r = r0 + (r1 - r0) * rng:NextNumber()
+				pos = g.at + V(math.cos(a) * r, 0, math.sin(a) * r)
+			end
+			local lx, lz = pos.X - run.origin.X, pos.Z - run.origin.Z
+			local y = run.land.floor(lx, lz) + run.origin.Y
+			-- (on the same ground as its place: not down a cliff from it)
+			if ats == nil and math.abs(y - g.at.Y) > 13 then
+				continue
+			end
+			pos = V(pos.X, y + 1, pos.Z)
+			if clearOf(pos, 20) or k > n * 2 and clearOf(pos, 9) then
+				if spawnIn(g, kinds[made % #kinds + 1], pos) then
+					made += 1
+				end
+			end
+		end
+		return made
+	end
+	local function drop(g: any)
+		for _, m in g.list do
+			if m.hum.Health > 0 and not Kit.gone(m.model) then
+				local i = table.find(ev.monsters, m)
+				if i then
+					table.remove(ev.monsters, i)
+				end
+				Npcs.removeMonster(m)
+			end
+		end
+		g.list = {}
+	end
+	local function prune(g: any)
+		for i = #g.list, 1, -1 do
+			local m = g.list[i]
+			if m.hum.Health <= 0 or Kit.gone(m.model) then
+				table.remove(g.list, i)
+				if m.elite then
+					g.eliteDown = true
+				end
+			else
+				-- (nothing is led away from its place for good)
+				local root = m.model.PrimaryPart
+				if root and (Kit.flat(root.Position, m.home) > g.leash + 70 or root.Position.Y < -60) then
+					pcall(function()
+						m.model:PivotTo(CFrame.new(m.home + V(0, 5, 0)))
+					end)
+				end
+			end
+		end
+	end
+
+	-- ── things to use: a part with a prompt, checked by the server ──
+	local function thing(o: any): any
+		local p = Instance.new("Part")
+		p.Name = o.name or "ArcThing"
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		p.Shape = o.shape or Enum.PartType.Block
+		p.Size = o.size or V(3, 3, 3)
+		p.CFrame = CFrame.new(o.at) * (o.turn or CFrame.identity)
+		p.Color = o.color or Color3.fromRGB(255, 206, 110)
+		p.Material = o.mat or Enum.Material.Neon
+		p.Transparency = o.clear or 0
+		p.Parent = run.root
+		local pp = Instance.new("ProximityPrompt")
+		pp.ActionText, pp.ObjectText = o.verb, o.object
+		pp.HoldDuration = o.hold or 1
+		pp.MaxActivationDistance = o.reach or 12
+		pp.RequiresLineOfSight = false
+		pp.Enabled = o.enabled ~= false
+		pp.Parent = p
+		if o.light then
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Parent = p.Color, o.light, 1.5, p
+		end
+		local t = { part = p, prompt = pp, at = o.at, reach = (o.reach or 12) + 5, on = o.on, goal = o.goal, used = false }
+		table.insert(ops.things, t)
+		pcall(function()
+			pp.Triggered:Connect(function(who)
+				ops.use(who, t)
+			end)
+		end)
+		return t
+	end
+	local function spend(t: any)
+		t.used = true
+		pcall(function()
+			t.part:Destroy()
+		end)
+	end
+	-- a player used something: near it, on their feet, while the operation runs
+	function ops.use(player: any, t: any): boolean
+		if t.used or not ev or ev.state ~= "running" or t.prompt.Enabled == false then
+			return false
+		end
+		local root = Kit.rootOf(player)
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not root or not hum or hum.Health <= 0 or (root.Position - t.at).Magnitude > t.reach + 4 or R.on(root.Position) ~= run.arc then
+			return false
+		end
+		if L.arena and L.arena.of(player) then
+			return false
+		end
+		return t.on(player, t) == true
+	end
+
+	-- ── the tasks ──
+	local function doneCount(): number
+		local n = 0
+		for _, g in ops.goals do
+			if g.state == "done" then
+				n += 1
+			end
+		end
+		return n
+	end
+	ops.doneCount = doneCount
+	local function finishGoal(g: any)
+		if g.state == "done" then
+			return
+		end
+		g.state = "done"
+		for _, p in near(g.at, 170) do
+			points(p, P.goal)
+		end
+		if g.def.doctor then
+			ops.doctorIn = true
+		end
+		if g.def.squad then
+			ops.helpers = (ops.helpers or 0) + 1
+		end
+		if g.def.opens then
+			ops.unseal(g.def.opens)
+		end
+		say(string.format("DONE: %s. %s", g.def.name, g.def.effect), "good")
+		E.announce(string.format("%s: %s is done (%d of %d).", def.name, g.def.name, doneCount(), def.need), "good", false)
+		if g.ward then
+			g.ward.lit = true
+		end
+	end
+	local function partOf(g: any, player: any, n: number?)
+		g.have += 1
+		points(player, n or P.part)
+		if g.have >= g.n then
+			finishGoal(g)
+			return true
+		end
+		return false
+	end
+	local BUILD: { [string]: (any) -> () } = {}
+	-- NEST: an elite and its brood; when they are down the heart can be burned
+	BUILD.nest = function(g)
+		g.n, g.have = 1, 0
+		g.guards = 5
+		g.heart = thing({
+			name = "NestHeart", at = g.at + V(0, 5, 0), size = V(8, 11, 8), shape = Enum.PartType.Ball, color = Color3.fromRGB(255, 176, 70), mat = Enum.Material.Glass, clear = 0.1, light = 34,
+			verb = "Burn the heart", object = g.def.name, hold = 2.2, reach = 15, enabled = false, goal = g,
+			on = function(player, t)
+				if alive(g.group.list) > 0 then
+					pcall(S.pushTo, player, { toast = "Its guards are still standing." })
+					return false
+				end
+				spend(t)
+				partOf(g, player, P.part)
+				return true
+			end,
+		})
+	end
+	-- MANY: each of several things, used once; each wakes a few
+	BUILD.many = function(g)
+		g.n, g.have = #g.spots, 0
+		g.guards = 4
+		g.marks = {}
+		for _, s in g.spots do
+			local pos = at(s, 3)
+			g.marks[pos] = true
+			thing({
+				name = "EggCluster", at = pos, size = V(8, 8, 8), shape = Enum.PartType.Ball, color = Color3.fromRGB(226, 236, 170), mat = Enum.Material.Glass, clear = 0.08,
+				verb = g.def.verb, object = g.def.object, hold = g.def.hold, reach = 13, goal = g,
+				on = function(player, t)
+					g.marks[pos] = nil
+					spend(t)
+					ring(g.group, def.swarm, g.def.wake, 12, 30, { pos })
+					if not partOf(g, player, P.part) then
+						pcall(S.pushTo, player, { toast = string.format("Burning (%d of %d). They felt that.", g.have, g.n) })
+					end
+					return true
+				end,
+			})
+		end
+	end
+	-- HOLD: start it, then somebody has to stay near it while they come
+	BUILD.hold = function(g)
+		g.n, g.have = g.def.seconds, 0
+		g.guards = 3
+		g.start = thing({
+			name = "ArcSwitch", at = g.at + V(0, 3, 0), size = V(3.4, 4, 3.4), color = Color3.fromRGB(150, 224, 255), clear = 0.15, light = 22,
+			verb = g.def.verb, object = g.def.object, hold = g.def.hold, reach = 14, goal = g,
+			on = function(player, t)
+				if g.state == "busy" then
+					return false
+				end
+				g.state, g.nextWave, g.lastNear = "busy", os.clock() + 3, os.clock()
+				t.prompt.Enabled = false
+				points(player, P.part)
+				say(string.format("%s: started. Stay close to it for %d seconds.", g.def.name, g.n))
+				return true
+			end,
+		})
+	end
+	-- PEOPLE: a few at each place; clear it, then send them down
+	BUILD.people = function(g)
+		g.n, g.have = #g.spots, 0
+		g.marks = {}
+		g.sites = {}
+		for i, s in g.spots do
+			local pos = at(s, 2.4)
+			g.marks[pos] = true
+			local site = { at = pos, group = group("people" .. i, pos, 90), n = 3 }
+			table.insert(g.sites, site)
+			site.thing = thing({
+				name = "Survivors", at = pos, size = V(4, 5, 4), clear = 1, verb = g.def.verb, object = "Survivors", hold = g.def.hold, reach = 13, goal = g,
+				on = function(player, t)
+					if alive(site.group.list) > 0 then
+						pcall(S.pushTo, player, { toast = "Not yet: it isn't safe here." })
+						return false
+					end
+					g.marks[pos] = nil
+					spend(t)
+					site.gone = true
+					for _, r in site.folk or {} do
+						pcall(function()
+							r.hum:MoveTo(run.camp)
+						end)
+					end
+					task.delay(7, function()
+						for _, r in site.folk or {} do
+							pcall(Npcs.removeResponder, r)
+						end
+						site.folk = nil
+					end)
+					local c = E.scoreOf(ev, player)
+					c.escort += site.n
+					if not partOf(g, player, P.person * site.n) then
+						pcall(S.pushTo, player, { toast = string.format("They're on their way to the boats (%d of %d places).", g.have, g.n) })
+					end
+					return true
+				end,
+			})
+		end
+	end
+	-- ELITES: packs that walk the roads. Seen on the map while they live
+	BUILD.elites = function(g)
+		g.n, g.have = g.def.need, 0
+		g.packs = {}
+		for i, s in g.spots do
+			table.insert(g.packs, { at = at(s, 1), group = group("pack" .. i, at(s, 1), 120), down = false })
+		end
+	end
+	-- SOCKET: a grandfather, and the heartstone he wants (any of the five will do)
+	BUILD.socket = function(g)
+		g.n, g.have = 1, 0
+		g.ward = { at = g.at, r = def.ash.shelter, lit = false, goal = g }
+		table.insert(ops.wards, g.ward)
+		g.socket = thing({
+			name = "StoneSocket", at = g.at + V(0, 4, 0) + (run.camp - g.at).Unit * V(1, 0, 1) * 10, size = V(4, 4, 4), shape = Enum.PartType.Ball, color = Color3.fromRGB(96, 92, 90), mat = Enum.Material.Slate,
+			verb = "Set the heartstone", object = g.def.name, hold = 1.6, reach = 16, goal = g,
+			on = function(player, t)
+				if not ops.carry[player] then
+					pcall(S.pushTo, player, { toast = "He needs a heartstone. The map shows where they lie." })
+					return false
+				end
+				ops.setDown(player, true)
+				t.used = true
+				t.prompt.Enabled = false
+				pcall(function()
+					t.part.Color, t.part.Material = Color3.fromRGB(255, 176, 88), Enum.Material.Neon
+					local l = Instance.new("PointLight")
+					l.Color, l.Range, l.Brightness, l.Parent = Color3.fromRGB(255, 190, 110), def.ash.shelter, 1.6, t.part
+				end)
+				ops.wake(g)
+				points(player, P.stone)
+				partOf(g, player, P.part)
+				return true
+			end,
+		})
+	end
+	-- (his eyes open, and a ring of light on the ground shows how far his shelter reaches)
+	function ops.wake(g: any)
+		pcall(function()
+			local model = run.root:FindFirstChild("Grandfather" .. g.def.spot[2])
+			for _, p in model:GetChildren() do
+				if p.Name == "Eye" then
+					p.Color, p.Material = Color3.fromRGB(255, 196, 104), Enum.Material.Neon
+				end
+			end
+		end)
+		local circle = Instance.new("Part")
+		circle.Name = "ShelterRing"
+		circle.Shape = Enum.PartType.Cylinder
+		circle.Anchored, circle.CanCollide, circle.CanTouch, circle.CanQuery = true, false, false, false
+		circle.Size = V(0.4, def.ash.shelter * 2, def.ash.shelter * 2)
+		circle.CFrame = CFrame.new(g.at + V(0, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		circle.Color, circle.Material, circle.Transparency = Color3.fromRGB(255, 196, 110), Enum.Material.ForceField, 0.35
+		circle.Parent = run.root
+	end
+
+	-- ── the heartstones: carried on the shoulder; dropped if you fall ──
+	local function stoneAt(pos: Vector3, name: string, guarded: any?)
+		local s: any = { at = pos, name = name, group = guarded }
+		s.thing = thing({
+			name = "Heartstone", at = pos + V(0, 3, 0), size = V(4.4, 4.4, 4.4), color = Color3.fromRGB(255, 150, 70), light = 26, turn = CFrame.Angles(0.6, 0.4, 0.3),
+			verb = "Lift the heartstone", object = name, hold = 1.2, reach = 13,
+			on = function(player, t)
+				if ops.carry[player] then
+					pcall(S.pushTo, player, { toast = "One is all anybody can carry." })
+					return false
+				end
+				if s.group and alive(s.group.list) > 0 then
+					pcall(S.pushTo, player, { toast = "Its keeper is still standing." })
+					return false
+				end
+				spend(t)
+				local i = table.find(ops.stones, s)
+				if i then
+					table.remove(ops.stones, i)
+				end
+				ops.carry[player] = { name = name }
+				local ch = player.Character
+				pcall(function()
+					local host = ch:FindFirstChild("Torso") or ch:FindFirstChild("HumanoidRootPart")
+					local p = Instance.new("Part")
+					p.Name = "CarriedHeartstone"
+					p.Size = V(1.8, 1.8, 1.8)
+					p.Color, p.Material = Color3.fromRGB(255, 150, 70), Enum.Material.Neon
+					p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+					p.CFrame = host.CFrame * CFrame.new(0, 1.1, 1.3) * CFrame.Angles(0.6, 0.4, 0.3)
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1, w.Parent = host, p, p
+					p.Parent = ch
+					ops.carry[player].part = p
+					ch:SetAttribute("Carrying", "heartstone")
+				end)
+				points(player, P.stone)
+				pcall(S.pushTo, player, { toast = "You have a heartstone. Carry it to a sleeping grandfather." })
+				return true
+			end,
+		})
+		table.insert(ops.stones, s)
+		return s
+	end
+	ops.stones = {}
+	function ops.setDown(player: any, used: boolean?)
+		local c = ops.carry[player]
+		if not c then
+			return
+		end
+		ops.carry[player] = nil
+		pcall(function()
+			if c.part then
+				c.part:Destroy()
+			end
+			if player.Character then
+				player.Character:SetAttribute("Carrying", nil)
+			end
+		end)
+		if not used and ev and ev.state == "running" then
+			local pos = c.last or run.camp
+			stoneAt(pos, "A dropped heartstone")
+		end
+	end
+	function ops.dropped(player: any)
+		local root = Kit.rootOf(player)
+		if ops.carry[player] and root then
+			ops.carry[player].last = root.Position - V(0, 3, 0)
+		end
+		ops.setDown(player)
+	end
+
+	-- ── the seals that keep the finale shut ──
+	local seals: { [string]: { any } } = {}
+	function ops.unseal(name: string?)
+		for n, list in seals do
+			if name == nil or n == name then
+				for _, p in list do
+					pcall(function()
+						p:Destroy()
+					end)
+				end
+				seals[n] = {}
+			end
+		end
+	end
+	local function seal()
+		for _, s in I.seals or {} do
+			local p = Instance.new("Part")
+			p.Name = s.name
+			p.Anchored, p.CanTouch = true, false
+			p.Size = s.size
+			p.CFrame = CFrame.new(run.origin + V(s.at[1], s.at[2] + s.size.Y * 0.4, s.at[3])) * CFrame.Angles(0, s.turn or 0, 0)
+			p.Color = if run.arc == "jeju" then Color3.fromRGB(255, 120, 60) else Color3.fromRGB(150, 236, 214)
+			p.Material = if run.arc == "jeju" then Enum.Material.CrackedLava else Enum.Material.Glass
+			p.Transparency = if run.arc == "jeju" then 0 else 0.18
+			p.Parent = run.root
+			seals[s.name] = seals[s.name] or {}
+			table.insert(seals[s.name], p)
+		end
+	end
+
+	-- ── the camp: it is attacked, and it can be overrun and taken back ──
+	local camp: any = { hp = 100, lost = false, next = nil, n = 0 }
+	ops.camp = camp
+	local function campAttack(now: number)
+		camp.n += 1
+		local g = ops.groups.camp
+		local spots = {}
+		for _, s in I.spots.campSpawns do
+			table.insert(spots, at(s, 1))
+		end
+		local n = math.min(12, 4 + camp.n + #ashore())
+		ring(g, def.swarm, n, 0, 0, spots)
+		say("THE CAMP IS UNDER ATTACK. Anybody near: hold the square.", "danger")
+	end
+
+	-- ── NPC Hunter teams ──
+	local function squad(name: string, pos: Vector3, n: number?): any
+		local sq = { name = name, members = {}, at = pos }
+		if Npcs.hunters and Npcs.hunters.squad then
+			local ok, list = pcall(Npcs.hunters.squad, math.clamp(ev.rank, 1, 6), n or 3, pos + V(0, 3, 0), { tag = name, name = name })
+			if ok and type(list) == "table" then
+				sq.members = list
+				for i, r in list do
+					r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+				end
+			end
+		end
+		table.insert(ops.squads, sq)
+		return sq
+	end
+	local function send(sq: any, pos: Vector3)
+		sq.at = pos
+		for i, r in sq.members do
+			r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+		end
+	end
+	local function dismiss(sq: any)
+		for _, r in sq.members do
+			pcall(Npcs.removeResponder, r)
+		end
+		sq.members = {}
+	end
+
+	-- ── hidden chests ──
+	local function chests()
+		local Props = require(script.Parent:WaitForChild("IslandProps"))
+		local B = run.B
+		B.group("Chests")
+		for i, s in I.spots.chests do
+			local y = run.land.floor(s[1], s[2])
+			Props.chest(B, V(s[1], y, s[2]), i * 1.3)
+			local pos = at(s, 2)
+			local c = { at = pos, got = {} }
+			table.insert(ops.chests, c)
+			c.thing = thing({
+				name = "HiddenChest", at = pos, size = V(5.6, 4, 3.8), clear = 1, verb = "Open", object = "Old chest", hold = 1, reach = 10,
+				on = function(player)
+					local life = lifeOfPlayer(player)
+					if not life then
+						return false
+					end
+					local key = "isleChest_" .. run.arc .. i
+					if c.got[player.UserId] or life.flags[key] == run.t0 then
+						pcall(S.pushTo, player, { toast = "You've emptied this one." })
+						return false
+					end
+					c.got[player.UserId] = true
+					life.flags[key] = run.t0
+					local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
+					ops.material(life, Data.LOOT.chest)
+					L.Forge.gain(life, Data.LOOT.chestCrystals[own], own, 0)
+					points(player, P.chest)
+					Kit.grant(L, player, { log = string.format("You found a chest hidden on %s.", def.name) }, string.format("An old chest: %s and %d Forge crystals.", ops.materialWords(Data.LOOT.chest), Data.LOOT.chestCrystals[own]))
+					return true
+				end,
+			})
+		end
+	end
+
+	-- ── the ash (Jeju): a warning, then it falls on all the open ground ──
+	local ash: any = { next = nil, state = "clear" }
+	ops.ash = ash
+	local function sheltered(p: any, pos: Vector3): boolean
+		if Kit.flat(pos, run.camp) < 96 or Kit.flat(pos, run.entry) < 90 then
+			return true
+		end
+		local lx, lz = pos.X - run.origin.X, pos.Z - run.origin.Z
+		local roof = run.land.ceiling(lx, lz)
+		if roof and pos.Y - run.origin.Y < roof then
+			return true
+		end
+		for _, w in ops.wards do
+			if w.lit and (Kit.flat(pos, w.at) < w.r or w.finale and Kit.flat(pos, w.finale) < w.fr) then
+				return true
+			end
+		end
+		return false
+	end
+	ops.sheltered = sheltered
+	local function stepAsh(now: number, dt: number)
+		local cfg = def.ash
+		if not cfg or ops.stage < 2 then
+			return
+		end
+		ash.next = ash.next or now + cfg.first
+		local warn = cfg.warn * (ops.effect("warn", 1) or 1)
+		if ash.state == "clear" and now >= ash.next then
+			ash.state, ash.untilT = "warn", now + warn
+			for _, p in ashore() do
+				tools.tell(p, { islandAsh = { state = "warn", left = warn } })
+			end
+			say(string.format("ASHFALL in %d seconds. Get under a roof, into a cave, or to a waking grandfather.", math.floor(warn)), "danger")
+		elseif ash.state == "warn" and now >= ash.untilT then
+			ash.state, ash.untilT = "fall", now + cfg.seconds
+			R.light(run.arc, "ash")
+			for _, p in ashore() do
+				tools.tell(p, { islandAsh = { state = "fall", left = cfg.seconds } })
+			end
+		elseif ash.state == "fall" then
+			if now >= ash.untilT then
+				ash.state, ash.next = "clear", now + cfg.every
+				R.light(run.arc, if ops.stage < 4 then nil else "finale")
+				for _, p in ashore() do
+					tools.tell(p, { islandAsh = { state = "clear" } })
+				end
+			else
+				for _, p in ashore() do
+					local root = Kit.rootOf(p)
+					local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					local w = L.walking[p]
+					if root and hum and hum.Health > 0 and not sheltered(p, root.Position) and not (w and (w.invulnUntil or 0) > os.clock()) then
+						local cut = hum.MaxHealth * cfg.share * dt
+						if hum.Health - cut <= 1 then
+							R.fell(p, hum)
+						else
+							hum.Health -= cut
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- what the finished tasks add up to: hp, dmg, adds, guards...
+	function ops.effect(key: string, base: any): any
+		local v = base
+		for _, g in ops.goals do
+			if g.state == "done" and g.def[key] ~= nil then
+				if key == "hp" or key == "dmg" then
+					v -= g.def[key]
+				elseif key == "adds" or key == "warn" then
+					v *= g.def[key]
+				else
+					v = g.def[key]
+				end
+			end
+		end
+		return v
+	end
+	function ops.doctor(): boolean
+		return ops.doctorIn and not camp.lost
+	end
+
+	-- ── the stages, in order ──
+	local begin
+	local function setObjective()
+		local st = def.stages[ops.stage]
+		if not st then
+			return
+		end
+		local s = st.objective
+		local d = ev.data
+		s = string.gsub(s, "{n}", tostring(d.n or 0))
+		s = string.gsub(s, "{need}", tostring(def.need))
+		s = string.gsub(s, "{done}", tostring(if st.id == "island" then math.min(def.need, doneCount()) else d.done or 0))
+		s = string.gsub(s, "{left}", tostring(d.left or 0))
+		ev.objective = s
+		ev.sub = string.format("Part %d of %d: %s", ops.stage, #def.stages, st.name)
+	end
+	local function advance()
+		for _, p in ashore() do
+			points(p, P.stage)
+		end
+		if ops.stage < #def.stages then
+			begin(ops.stage + 1)
+		end
+	end
+	begin = function(n: number)
+		ops.stage = n
+		local st = def.stages[n]
+		ev.stage = n
+		ev.stageAt = os.clock()
+		table.insert(ops.stageLog, st.id)
+		local now = os.clock()
+		if st.id == "landing" then
+			ev.at = run.camp
+			ev.data = { n = st.waves or st.fires, done = 0, wave = 0 }
+			if st.fires then
+				ops.fires = {}
+				for k, s in I.spots.fires do
+					local pos = at(s, 3)
+					ops.fires[k] = thing({
+						name = "HouseFire", at = pos, size = V(9, 8, 9), color = Color3.fromRGB(255, 130, 50), clear = 0.35, light = 40,
+						verb = "Smother the fire", object = "Burning house", hold = 2.4, reach = 15,
+						on = function(player, t)
+							spend(t)
+							ops.fires[k] = nil
+							ev.data.done += 1
+							points(player, P.part)
+							setObjective()
+							return true
+						end,
+					})
+					pcall(function()
+						local f = Instance.new("Fire")
+						f.Size, f.Heat, f.Parent = 16, 12, ops.fires[k].part
+					end)
+				end
+			end
+		elseif st.id == "island" then
+			ev.at = run.camp
+			ev.data = { n = def.need }
+			camp.next = now + 210
+			if run.def.news.island then
+				tools.news(def.news.island, "good")
+			end
+			say("The operation is open: any task, any order. The markers show the way.", "good")
+		elseif st.id == "nest" then
+			ops.unseal(nil)
+			tools.news(def.news.nest, "bad")
+			if st.hearts then
+				ev.data = { n = st.hearts, done = 0, left = st.hearts }
+				ops.hearts = {}
+				for k, s in I.spots.hearts do
+					local pos = at(s, 5)
+					local g = group("heart" .. k, at(s, 1), 90)
+					ops.hearts[k] = { at = pos, group = g }
+					ops.hearts[k].thing = thing({
+						name = "MagmaHeart", at = pos, size = V(8, 10, 8), shape = Enum.PartType.Ball, color = Color3.fromRGB(255, 96, 40), mat = Enum.Material.CrackedLava, light = 40,
+						verb = "Break the heart", object = "Magma heart", hold = 2.4, reach = 15,
+						on = function(player, t)
+							if alive(g.list) > 0 or not g.woke then
+								pcall(S.pushTo, player, { toast = "Clear the stair around it first." })
+								return false
+							end
+							spend(t)
+							ops.hearts[k].broken = true
+							ev.data.done += 1
+							ev.data.left = st.hearts - ev.data.done
+							points(player, P.goal)
+							setObjective()
+							return true
+						end,
+					})
+				end
+				ev.at = ops.hearts[1].at
+			else
+				local total = st.total + 4 * math.max(0, #ashore() - 1)
+				ev.data = { n = total, left = total, toSpawn = total }
+				local s = I.spots
+				ops.nestPath = { at(s.gate, 1), at(s.nursery, 1), at(s.comb, 1) }
+				ops.nestStep = 1
+				ev.at = ops.nestPath[1]
+				group("nest", ops.nestPath[1], 130)
+			end
+			-- (a way in for whoever comes late: the squads hold the door)
+			for _, sq in ops.squads do
+				if sq.free then
+					send(sq, if s and s.gate then at(I.spots.gate, 1) else ev.at)
+				end
+			end
+		elseif st.id == "queen" then
+			ops.unseal(nil)
+			ops.finale(now)
+		end
+		if ev.state == "running" then
+			setObjective()
+			for _, p in ashore() do
+				pcall(S.pushTo, p, { toast = string.format("%s  •  %s: %s", string.upper(def.name), st.name, ev.objective) })
+			end
+		end
+	end
+
+	-- ── the boss ──
+	local fight: any = nil
+	local serial = 9200000
+	local function pack3(p: Vector3): { number }
+		return { p.X, p.Y, p.Z }
+	end
+	function ops.finale(now: number)
+		local B = def.boss
+		local s = I.spots
+		local hall = at(s.hall or s.crater, 1)
+		local from = at(s.bossFrom, 4)
+		ev.at = hall
+		local g = group("queen", hall, 170)
+		local people = #ashore()
+		local helpers = 0
+		for k = 1, math.min(2, ops.helpers or 0) do
+			local sq = squad("Hunter team " .. (k + 2), hall + V((k * 2 - 3) * 24, 0, 58))
+			helpers += if #sq.members > 0 then 0.5 else 0
+		end
+		-- (as strong as the strongest here needs, not only the middle of the crowd)
+		local top = 1
+		for _, p in ashore() do
+			top = math.max(top, E.rankOfPlayer(p))
+		end
+		local rank = math.clamp(math.max(ev.rank, top), 1, 6)
+		local q = Kit.boss(L, E, ev, B.kind, from, {
+			rank = rank, incident = ev.ownInc, hp = B.hp * (1 + B.perHunter * math.max(0, people - 1)) * ops.effect("hp", 1), dmg = B.dmg * ops.effect("dmg", 1), scale = B.scale,
+			name = B.name, title = "ISLAND BOSS · bring a team",
+			take = function(): number
+				return W.raidTake(math.max(1, math.floor(#near(hall, 220) + helpers + 0.001)))
+			end,
+		})
+		if not q then
+			E.finish(ev, "over", "The mountain went quiet by itself. The boats are coming back.")
+			return
+		end
+		tools.scaleTo(q, rank)
+		if L.tuneMob then
+			pcall(L.tuneMob, q, ashore(), rank)
+		end
+		q.home = from
+		q.group = g
+		q.def.aggro = 170
+		q.only = function(kind, who)
+			return mayFight(g, q, kind, who)
+		end
+		q.onLethal = function(_, player, hum)
+			return R.fell(player, hum)
+		end
+		table.insert(g.list, q)
+		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 9, home = from, hall = hall, rank = rank }
+		fight.score = Score.island(Score.bind(q.model, B.score, B.kind, rank, nil), false)
+		pcall(function()
+			q.model:SetAttribute("Dance", fight.score.script)
+		end)
+		ops.fight = fight
+		ev.queen, ev.queenMax = q, q.hum.MaxHealth
+		ev.data = { n = 1, phase = 1 }
+		-- (the grandfathers who woke lend their shelter to the crater: a circle each, round the edge)
+		local lit = 0
+		for _, w in ops.wards do
+			if w.lit then
+				lit += 1
+				local a = lit * math.pi * 2 / 5
+				w.finale, w.fr = hall + V(math.cos(a) * 56, 0, math.sin(a) * 56), 15
+				local c = Instance.new("Part")
+				c.Name = "ShelterRing"
+				c.Shape = Enum.PartType.Cylinder
+				c.Anchored, c.CanCollide, c.CanTouch, c.CanQuery = true, false, false, false
+				c.Size = V(0.4, w.fr * 2, w.fr * 2)
+				c.CFrame = CFrame.new(w.finale) * CFrame.Angles(0, 0, math.pi / 2)
+				c.Color, c.Material, c.Transparency = Color3.fromRGB(255, 196, 110), Enum.Material.ForceField, 0.3
+				c.Parent = run.root
+			end
+		end
+		local guards = ops.effect("guards", B.guards)
+		if guards > 0 then
+			ring(g, { def.elite, def.deep[1] }, guards, 26, 46)
+		end
+		R.light(run.arc, "finale")
+		tools.news(def.news.queen, "bad")
+		-- her entrance: everybody in the hall watches it, nobody is hit in it
+		q.busyUntil = math.max(q.busyUntil or 0, now + 4.6)
+		q.cool = math.max(q.cool or 0, now + 5)
+		for _, p in ashore() do
+			local w = L.walking[p]
+			if w then
+				w.invulnUntil = math.max(w.invulnUntil or 0, now + 4.6)
+			end
+		end
+		pcall(function()
+			local cf, size = q.model:GetBoundingBox()
+			E.cine(near(hall, 260), { kind = "worldBoss", island = def.route, title = string.upper(B.name), sub = B.line, rank = rank, hold = 4, scale = B.scale, body = q.model, at = pack3(q.model.PrimaryPart.Position), center = pack3(cf.Position), extent = pack3(size), score = fight.score })
+		end)
+	end
+	-- her dances: marked on the ground first, each hit once
+	local function perform(now: number)
+		local m = fight.m
+		local root = m.model.PrimaryPart
+		local here = root.Position
+		local team = near(here, 130)
+		local target = team[rng:NextInteger(1, math.max(1, #team))]
+		local focus = target and Kit.rootOf(target)
+		if not focus then
+			return
+		end
+		local hot = m.hum.Health <= m.hum.MaxHealth * 0.45
+		local score = Score.island(fight.score, hot)
+		pcall(function()
+			m.model:SetAttribute("Dance", score.script)
+			m.model:SetAttribute("BossMotion", "overture")
+			m.model:SetAttribute("BossImpact", workspace:GetServerTimeNow() + score.speed)
+		end)
+		fight.castAt = now + (if hot then 6.5 else 9)
+		m.busyUntil = now + 3
+		for _, p in team do
+			tools.tell(p, { fx = "overture", score = score, at = pack3(here) })
+		end
+		local function live(): boolean
+			return ops.fight == fight and m.model.Parent ~= nil and m.hum.Health > 0 and ev.state == "running"
+		end
+		Score.perform(score, here, focus.Position, V(0, 0, -1), function()
+			local aim = live() and Kit.rootOf(target)
+			if not aim or R.on(aim.Position) ~= run.arc then
+				return nil
+			end
+			local far = aim.Position
+			for _, p in team do
+				local r = Kit.rootOf(p)
+				if r and (r.Position - here).Magnitude > (far - here).Magnitude then
+					far = r.Position
+				end
+			end
+			return aim.Position, aim.AssemblyLinearVelocity * V(1, 0, 1), far
+		end, function(shape, pos, o, delay)
+			serial += 1
+			local id = serial
+			local ground = V(pos.X, run.land.floor(pos.X - run.origin.X, pos.Z - run.origin.Z) + run.origin.Y + 0.4, pos.Z)
+			local msg = { fx = "telegraph", shape = shape, at = pack3(ground), source = "boss", time = delay, id = id, dir = o.dir and pack3(o.dir), width = o.width, radius = o.radius, inner = o.inner, angle = o.angle, length = o.length }
+			local warned = near(here, 180)
+			for _, p in warned do
+				tools.tell(p, msg)
+			end
+			task.delay(delay, function()
+				if not live() then
+					return
+				end
+				for _, p in warned do
+					local r = Kit.rootOf(p)
+					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if r and h and h.Health > 0 then
+						tools.tell(p, { fx = "telegraphEnd", id = id, at = msg.at, shape = shape, beat = o.beat, score = score, motion = "overture", dir = msg.dir, width = o.width, radius = o.radius, length = o.length, inner = o.inner, angle = o.angle, hit = true })
+						if not o.struck[p] and math.abs(r.Position.Y - ground.Y) < 26 and inside(shape, ground, o, r.Position) then
+							o.struck[p] = true
+							pcall(L.strikePlayer, m, p, h.MaxHealth * (if hot then 0.29 else 0.23) * ops.effect("dmg", 1))
+						end
+					end
+				end
+			end)
+		end)
+	end
+	local function stepBoss(now: number)
+		local m = fight and fight.m
+		if not m then
+			return
+		end
+		if m.hum.Health <= 0 or Kit.gone(m.model) then
+			for _, p in ashore() do
+				points(p, P.stage)
+			end
+			ops.fight = nil
+			E.finish(ev, "won", def.news.won)
+			return
+		end
+		local root = m.model.PrimaryPart
+		if root and Kit.flat(root.Position, fight.hall) > 150 then
+			pcall(function()
+				m.model:PivotTo(CFrame.new(fight.home + V(0, 6, 0)))
+			end)
+		end
+		local share = m.hum.Health / math.max(1, fight.max)
+		local want = if share <= 1 / 3 then 3 elseif share <= 2 / 3 then 2 else 1
+		if want > fight.phase then
+			fight.phase = want
+			ev.data.phase = want
+			pcall(function()
+				m.model:SetAttribute("Overture", workspace:GetServerTimeNow())
+			end)
+			local n = math.floor((def.boss.adds + #ashore() - 1) * ops.effect("adds", 1) + 0.5)
+			if n > 0 then
+				ring(ops.groups.queen, def.deep, n, 30, 62)
+			end
+			for _, p in near(fight.hall, 260) do
+				tools.tell(p, { fx = "bossPhase", phase = want, name = def.boss.name, line = if run.arc == "jeju" then "The lake boils. The mountain answers." else "She calls the swarm to her." })
+			end
+		end
+		if now >= fight.castAt and now >= (m.busyUntil or 0) then
+			perform(now)
+		end
+	end
+
+	-- ── loot only an island gives ──
+	function ops.material(life: any, n: number)
+		local ok, Craft = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Crafting"))
+		end)
+		if ok and Craft.PARTS[def.material] then
+			Craft.addPart(life, def.material, n)
+			ops.craft = Craft
+		end
+	end
+	function ops.materialWords(n: number): string
+		local C = ops.craft
+		local name = C and C.PARTS[def.material] and C.PARTS[def.material].name or "island glass"
+		return n .. " " .. string.lower(name) .. (if n == 1 then "" else "s")
+	end
+	local function pay(outcome: string): { [any]: string }
+		local lines: { [any]: string } = {}
+		local LOOT = Data.LOOT
+		local ranked = {}
+		for _, e in E.standings(ev) do
+			if e.c.pts >= 1 then
+				table.insert(ranked, e.player)
+			end
+		end
+		-- (once for each arc on each record: the same evening on two servers pays once)
+		local function fresh(p: any): boolean
+			local session = S.sessions[p]
+			local data = session and session.profile and session.profile.Data
+			if not data then
+				return false
+			end
+			data.islandPaid = type(data.islandPaid) == "table" and data.islandPaid or {}
+			return (tonumber(data.islandPaid[run.arc]) or -1) < run.t0
+		end
+		local paidNow = {}
+		for _, p in ranked do
+			if fresh(p) and ev.scores[p].pts >= LOOT.minPoints then
+				table.insert(paidNow, p)
+				S.sessions[p].profile.Data.islandPaid[run.arc] = run.t0
+			end
+		end
+		if outcome == "won" then
+			local top = table.clone(LOOT.top)
+			top[1] = table.clone(top[1])
+			local first = Kit.topLoot(L, paidNow, top, ev.rank, "the operation on " .. def.name)
+			for p, line in first do
+				lines[p] = line
+			end
+		end
+		for place, p in paidNow do
+			local life = lifeOfPlayer(p)
+			if not life then
+				continue
+			end
+			local n = if outcome == "won" then LOOT.material[math.min(place, #LOOT.material)] else LOOT.lost
+			ops.material(life, n)
+			local bits = { ops.materialWords(n) }
+			local found = nil
+			if outcome == "won" then
+				life.flags[run.arc .. "_won"] = true
+				if rng:NextNumber() < LOOT.weapon[math.min(place, #LOOT.weapon)] then
+					found = ops.arm(p, life, LOOT.stars[math.min(place, #LOOT.stars)])
+				end
+				if found then
+					table.insert(bits, found)
+				end
+				-- the island's mantle: the first time this record wins its arc
+				local data = S.sessions[p].profile.Data
+				data.islandWear = type(data.islandWear) == "table" and data.islandWear or {}
+				if not data.islandWear[run.arc] and L.sim.pack.gear and L.sim.pack.gear[def.wear] then
+					local okG, got = pcall(function()
+						return L.sim:giveGear(life, def.wear, {})
+					end)
+					if okG and got then
+						data.islandWear[run.arc] = true
+						table.insert(bits, L.sim.pack.gear[def.wear].name)
+					end
+				end
+				if place == 1 then
+					local session = S.sessions[p]
+					life.flags["title_" .. def.title1] = true
+					if L.progress and L.progress.count then
+						pcall(L.progress.count, p, session, def.title1, 1)
+					end
+				end
+			end
+			local text = "FROM " .. string.upper(def.name) .. "  •  " .. table.concat(bits, ", ") .. "."
+			Kit.grant(L, p, { log = string.format("You brought home from %s: %s.", def.name, table.concat(bits, ", ")) }, text)
+			lines[p] = (if lines[p] then lines[p] .. " " else "") .. "Also " .. table.concat(bits, ", ") .. "."
+		end
+		return lines
+	end
+	-- one of the island's own weapons: the one your class holds, if there is one
+	function ops.arm(player: any, life: any, stars: number): string?
+		local Weapons = nil
+		pcall(function()
+			Weapons = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
+		end)
+		if not Weapons then
+			return nil
+		end
+		local pick = nil
+		for _, id in def.weapons do
+			local w = Weapons.byId[id]
+			if w and life.flags["class_" .. w.class] then
+				pick = id
+			end
+		end
+		if not pick then
+			-- (this island has none for that class: more of what the craft bench can use)
+			ops.material(life, 3)
+			return "3 more to work with"
+		end
+		local id = Weapons.byId[pick] and Weapons.gearId(pick, stars, false)
+		if not id or not (L.sim.pack.gear and L.sim.pack.gear[id]) then
+			return nil
+		end
+		life.stash = life.stash or {}
+		if (life.gear and life.gear.weapon == id) or table.find(life.stash, id) then
+			ops.material(life, 3)
+			return "3 more of it (you already carry " .. Weapons.byId[pick].name .. ")"
+		end
+		table.insert(life.stash, id)
+		return Weapons.byId[pick].name .. " " .. string.rep("★", stars)
+	end
+
+	-- ── each second ──
+	local function stepGoals(now: number, dt: number)
+		local threat = 1 + math.floor((now - ev.stageAt) / 420) + math.floor(doneCount() / 2)
+		ops.threat = threat
+		for _, g in ops.goals do
+			local d = g.def
+			if d.kind == "elites" then
+				-- (three packs broken is enough; the ones left still walk)
+				for i, pk in g.packs do
+					prune(pk.group)
+					if not pk.down then
+						local close = #near(pk.at, 240) > 0
+						if not pk.out and close then
+							pk.out = true
+							elite(pk.group, def.elite, pk.at)
+							ring(pk.group, def.swarm, 2, 8, 18)
+						elseif pk.out and pk.group.eliteDown then
+							pk.down = true
+							if g.state ~= "done" then
+								local who = near(pk.at, 200)[1]
+								if who then
+									partOf(g, who, P.part)
+								else
+									g.have += 1
+									if g.have >= g.n then
+										finishGoal(g)
+									end
+								end
+								say(string.format("A pack is broken (%d of %d).", math.min(g.have, g.n), g.n), "good")
+							end
+						elseif pk.out and not close and #near(pk.at, 330) == 0 then
+							drop(pk.group)
+							pk.out = false
+						end
+					end
+				end
+			elseif d.kind == "people" then
+				for _, site in g.sites do
+					prune(site.group)
+					if not site.gone then
+						local close = #near(site.at, 190) > 0
+						if close and not site.out then
+							site.out = true
+							ring(site.group, def.swarm, 3 + math.min(3, threat), 12, 30)
+							site.folk = {}
+							for k = 1, site.n do
+								local ok, r = pcall(Npcs.responder, "civilian", site.at + V(k * 4 - 8, 0, 4), site.at)
+								if ok and r then
+									table.insert(site.folk, r)
+								end
+							end
+						elseif not close and site.out and #near(site.at, 290) == 0 then
+							drop(site.group)
+							for _, r in site.folk or {} do
+								pcall(Npcs.removeResponder, r)
+							end
+							site.folk = nil
+							site.out = false
+						end
+					end
+				end
+			elseif g.state ~= "done" then
+				prune(g.group)
+				local close = #near(g.at, 190) > 0
+				if close and not g.out and g.guards then
+					g.out = true
+					if d.kind == "nest" then
+						elite(g.group, def.elite, g.at + V(12, 1, 0))
+					end
+					ring(g.group, def.swarm, g.guards + math.min(5, threat - 1 + #near(g.at, 190) - 1), 16, 42)
+				elseif not close and g.out and g.state == "open" and #near(g.at, 300) == 0 then
+					drop(g.group)
+					g.group.eliteDown = nil
+					g.out = false
+				end
+				if d.kind == "nest" and g.heart and not g.heart.used then
+					g.heart.prompt.Enabled = g.out == true and alive(g.group.list) == 0
+				elseif d.kind == "hold" and g.state == "busy" then
+					local who = near(g.at, d.radius)
+					if #who > 0 then
+						g.lastNear = now
+						g.have = math.min(g.n, g.have + dt)
+						for _, p in who do
+							points(p, P.hold * dt)
+						end
+						if now >= g.nextWave then
+							g.nextWave = now + 17
+							ring(g.group, def.swarm, 3 + math.min(4, threat) + #who - 1, d.radius + 14, d.radius + 34)
+						end
+						if g.have >= g.n then
+							finishGoal(g)
+						end
+					elseif now - g.lastNear > 14 then
+						-- (left alone: it stops, and has to be started again)
+						g.state, g.have = "open", 0
+						g.start.prompt.Enabled = true
+						say(g.def.name .. " was left alone, and it stopped.", "danger")
+					end
+				end
+			end
+		end
+		-- the stones' keepers
+		for _, s in ops.stones do
+			if s.group then
+				prune(s.group)
+				local close = #near(s.at, 170) > 0
+				if close and not s.out then
+					s.out = true
+					elite(s.group, def.elite, s.at + V(14, 1, 6))
+					ring(s.group, def.swarm, 2 + math.min(3, threat), 14, 34)
+				elseif not close and s.out and #near(s.at, 280) == 0 then
+					drop(s.group)
+					s.out = false
+				end
+			end
+		end
+		-- the patrols: they walk their rounds while there is somebody to meet
+		for i, round in I.rounds do
+			local g = ops.groups["round" .. i]
+			if not g then
+				g = group("round" .. i, at(round[1], 1), 110)
+				g.leg, g.rest = 1, now + 20 + i * 14
+			end
+			prune(g)
+			if #g.list == 0 then
+				if g.walking then
+					g.walking = false
+					g.rest = now + 75 -- (another comes by after a while)
+				elseif now >= g.rest then
+					local k = rng:NextInteger(1, #round)
+					local pos = at(round[k], 1)
+					local seen = #near(pos, 260) > 0
+					if seen and clearOf(pos, 70) then
+						g.leg, g.at = k, pos
+						ring(g, def.swarm, 3 + math.min(3, threat - 1), 2, 12)
+						g.walking = #g.list > 0
+						g.nextLeg = now + 8
+					end
+				end
+			else
+				if #near(g.at, 340) == 0 then
+					drop(g)
+					g.walking = false
+					g.rest = now + 20
+				elseif now >= g.nextLeg then
+					local busy = false
+					for _, m in g.list do
+						busy = busy or m.target ~= nil
+					end
+					if not busy then
+						g.dir = g.dir or 1
+						if g.leg + g.dir > #round or g.leg + g.dir < 1 then
+							g.dir = -g.dir
+						end
+						g.leg += g.dir
+						g.at = at(round[g.leg], 1)
+						for k, m in g.list do
+							m.home = g.at + V((k % 3 - 1) * 7, 0, math.floor(k / 3) * 7)
+						end
+						g.nextLeg = now + 14
+					end
+				end
+			end
+		end
+		-- the camp
+		local g = ops.groups.camp
+		prune(g)
+		if now >= (camp.next or math.huge) and #ashore() > 0 and ops.stage == 2 then
+			camp.next = now + math.max(170, 270 - threat * 14)
+			campAttack(now)
+		end
+	end
+	local function stepCamp(now: number, dt: number)
+		local g = ops.groups.camp
+		local on = 0
+		for _, m in g.list do
+			local r = m.hum.Health > 0 and m.model.PrimaryPart
+			if r and Kit.flat(r.Position, run.camp) < 46 then
+				on += 1
+			end
+		end
+		if on > 0 and not camp.lost and ops.stage == 2 then
+			camp.hp = math.max(0, camp.hp - math.min(5, on) * 0.55 * dt * (if #near(run.camp, 80) > 0 then 1 else 0.35))
+			if camp.hp <= 0 then
+				camp.lost = true
+				for _, sq in ops.squads do
+					if not sq.free then
+						dismiss(sq)
+					end
+				end
+				say("THE CAMP HAS FALLEN. Until it's taken back nobody can be treated there.", "danger")
+			end
+		elseif camp.lost and alive(g.list) == 0 and #near(run.camp, 70) > 0 then
+			camp.lost, camp.hp = false, 60
+			for _, p in near(run.camp, 90) do
+				points(p, P.goal)
+			end
+			squad("Relief Squad One", run.camp + V(20, 0, 10))
+			say("The camp is ours again.", "good")
+		elseif on == 0 and not camp.lost then
+			camp.hp = math.min(100, camp.hp + dt * 1.2)
+		end
+		-- (the camp mends whoever rests in it out of the fight)
+		if not camp.lost and on == 0 then
+			for _, p in near(run.camp, 40) do
+				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if h and h.Health > 0 and h.Health < h.MaxHealth then
+					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * 0.03 * dt)
+				end
+			end
+		end
+	end
+
+	local lastDt = 0
+	local function step(now: number, dt: number)
+		E.sweep(ev)
+		lastDt += dt
+		if lastDt < 0.9 then
+			if fight then
+				stepBoss(now)
+			end
+			return
+		end
+		dt, lastDt = lastDt, 0
+		for p in ops.carry do
+			local root = Kit.rootOf(p)
+			if not root or R.on(root.Position) ~= run.arc then
+				ops.setDown(p)
+			else
+				ops.carry[p].last = root.Position - V(0, 3, 0)
+			end
+		end
+		local here = ashore()
+		if ev.phase == "call" then
+			-- the boats are filling: it starts a little after the first Hunter is ashore
+			if #here > 0 and not ops.firstAt then
+				ops.firstAt = now
+			end
+			local wait = run.call or 40
+			local left = if ops.firstAt then math.max(0, ops.firstAt + wait - now) else nil
+			ev.sub = if left then string.format("The first wave is %d s out (%d ashore)", math.ceil(left), #here) else "The boats are waiting at the ferry harbour"
+			if left and left <= 0 then
+				ev.phase = "raid"
+				ev.rank = math.clamp(run.rank or math.max(2, E.crowdRank(here)), 1, 6)
+				ops.squads = {}
+				squad("Relief Squad One", run.camp + V(22, 0, 14))
+				local two = squad("Relief Squad Two", run.camp + V(-22, 0, 10))
+				two.free = true
+				begin(1)
+			elseif not ops.firstAt and R.now() > run.t0 + R.clock.open - R.clock.least and not run.forced then
+				ops.nobody = true
+				E.finish(ev, "over", def.news.none)
+			end
+			return
+		end
+		-- nobody left on it for a while: the force pulls back
+		if #here == 0 then
+			ops.empty = (ops.empty or 0) + dt
+			if ops.empty > 240 then
+				E.finish(ev, "lost", def.news.lost)
+				return
+			end
+		else
+			ops.empty = 0
+		end
+		local st = def.stages[ops.stage]
+		local age = now - ev.stageAt
+		if st.id == "landing" then
+			local g = ops.groups.camp
+			prune(g)
+			local d = ev.data
+			local spots = {}
+			for _, s in I.spots.campSpawns do
+				table.insert(spots, at(s, 1))
+			end
+			if st.waves then
+				if alive(g.list) == 0 or d.waveAt and now - d.waveAt > 75 then
+					if d.wave >= st.waves and alive(g.list) == 0 then
+						advance()
+						return
+					elseif d.wave < st.waves then
+						if d.wave > 0 then
+							for _, p in here do
+								points(p, P.wave)
+							end
+						end
+						d.wave += 1
+						d.done = d.wave - 1
+						d.waveAt = now
+						ring(g, def.swarm, st.per + 2 * (#here - 1) + d.wave, 0, 0, spots)
+						say(string.format("Wave %d of %d.", d.wave, st.waves))
+					end
+				end
+			else
+				if not d.woke then
+					d.woke = true
+					ring(g, def.swarm, st.per * 2 + 2 * (#here - 1), 0, 0, spots)
+				elseif not d.second and d.done >= 2 then
+					d.second = true
+					ring(g, def.swarm, st.per + 2 * #here, 0, 0, spots)
+				end
+				if d.done >= d.n and alive(g.list) == 0 then
+					advance()
+					return
+				end
+			end
+			if age > st.max then
+				advance()
+				return
+			end
+		elseif st.id == "island" then
+			stepGoals(now, dt)
+			stepCamp(now, dt)
+			local by = if run.forced then age > def.finaleBy else R.now() >= run.t0 + def.finaleBy
+			if doneCount() >= def.need or by then
+				if by and doneCount() < def.need then
+					say(if run.arc == "jeju" then "The mountain couldn't wait: the seal on the crater stair has burned through." else "The nest couldn't wait: the Glass Gate is breaking from the inside.", "danger")
+				end
+				for i in I.rounds do
+					local g = ops.groups["round" .. i]
+					if g then
+						drop(g)
+					end
+				end
+				advance()
+				return
+			end
+		elseif st.id == "nest" then
+			stepGoals(now, dt)
+			stepCamp(now, dt)
+			if ops.hearts then
+				local best = nil
+				for k, h in ops.hearts do
+					prune(h.group)
+					if not h.broken then
+						best = best or h
+						if not h.group.woke and #near(h.at, 95) > 0 then
+							h.group.woke = true
+							ring(h.group, def.deep, st.per + k + #here - 1, 8, 22)
+							elite(h.group, def.elite, h.group.at + V(0, 1, 4))
+						end
+					end
+				end
+				if best then
+					ev.at = best.at
+				else
+					advance()
+					return
+				end
+			else
+				local g = ops.groups.nest
+				local d = ev.data
+				prune(g)
+				local deep = 1
+				for k, pos in ops.nestPath do
+					if #near(pos, 78) > 0 then
+						deep = k
+					end
+				end
+				ops.nestStep = math.max(ops.nestStep, deep)
+				g.at = ops.nestPath[ops.nestStep]
+				ev.at = g.at
+				if d.toSpawn > 0 and alive(g.list) <= math.floor(st.per / 2) and #near(g.at, 170) > 0 then
+					local made = ring(g, def.deep, math.min(st.per + #here - 1, d.toSpawn), 6, 40)
+					d.toSpawn -= math.max(1, made)
+					if ops.nestStep < #ops.nestPath and d.toSpawn < d.n * (1 - ops.nestStep / #ops.nestPath) then
+						ops.nestStep += 1
+					end
+				end
+				d.left = math.max(0, d.toSpawn) + alive(g.list)
+				if d.left <= 0 then
+					advance()
+					return
+				end
+			end
+			if age > st.max then
+				advance()
+				return
+			end
+		elseif st.id == "queen" then
+			prune(ops.groups.queen)
+			stepBoss(now)
+			if ev.state ~= "running" then
+				return
+			end
+		end
+		stepAsh(now, dt)
+		setObjective()
+	end
+
+	-- ── what the HUD shows ──
+	local function view(player: any, v: any)
+		v.arc = run.arc
+		v.stage, v.stages = ops.stage, #def.stages
+		v.left = if run.forced then nil else math.max(0, math.floor(run.t0 + R.clock.open - R.now()))
+		local root = Kit.rootOf(player)
+		v.onIsland = (root ~= nil and R.on(root.Position) == run.arc) or nil
+		if not v.onIsland then
+			v.canJoin = (R.can(run.arc))
+			v.at = nil
+			v.objective = if v.canJoin then "Boats leave from the ferry harbour, any travel desk or the taxi." else "The last boats have left."
+			return
+		end
+		if ev.phase == "call" then
+			v.objective = "Get up to the camp. " .. (if run.arc == "jeju" then "The village is burning." else "They come from the ravine and the jungle.")
+			return
+		end
+		local marks = {}
+		local st = def.stages[ops.stage]
+		if st.id == "landing" then
+			v.progress = { have = ev.data.done, need = ev.data.n, label = if st.fires then "Fires out" else "Waves broken" }
+			if ops.fires then
+				for _, t in ops.fires do
+					table.insert(marks, Kit.v3t(t.at))
+				end
+			end
+		elseif st.id == "island" then
+			v.progress = { have = math.min(def.need, doneCount()), need = def.need, label = "Tasks done" }
+			-- the open tasks, nearest first: three on the HUD, all of them in the list
+			local list = {}
+			for _, g in ops.goals do
+				local pos = g.at
+				if g.state ~= "done" then
+					if g.marks then
+						local best = math.huge
+						for m in g.marks do
+							local d = root and (m - root.Position).Magnitude or 0
+							if d < best then
+								best, pos = d, m
+							end
+						end
+					elseif g.packs then
+						local best = math.huge
+						for _, pk in g.packs do
+							local d = root and (pk.at - root.Position).Magnitude or 0
+							if not pk.down and d < best then
+								best, pos = d, pk.at
+							end
+						end
+					end
+				end
+				local mark: any = Kit.v3t(pos)
+				mark.name = g.def.name
+				table.insert(list, { id = g.def.id, name = g.def.name, task = g.def.task, effect = g.def.effect, done = g.state == "done", busy = g.state == "busy" or nil, have = math.floor(g.have), need = g.n, at = mark, far = root and math.floor((pos - root.Position).Magnitude) or 0 })
+			end
+			table.sort(list, function(a, b)
+				if a.done ~= b.done then
+					return not a.done
+				end
+				return a.far < b.far
+			end)
+			v.goals = list
+			if ops.carry[player] then
+				-- (carrying a stone: only the grandfathers still asleep)
+				for _, g in list do
+					if not g.done and string.sub(g.id, 1, 6) == "statue" then
+						table.insert(marks, g.at)
+					end
+				end
+				v.objective = "Carry the heartstone to a sleeping grandfather."
+			else
+				for i = 1, math.min(3, #list) do
+					if not list[i].done then
+						table.insert(marks, list[i].at)
+					end
+				end
+				for _, s in ops.stones do
+					local m: any = Kit.v3t(s.at)
+					m.name = "Heartstone"
+					table.insert(marks, m)
+				end
+			end
+			v.camp = { hp = math.floor(camp.hp), lost = camp.lost or nil }
+		elseif st.id == "nest" then
+			v.progress = { have = ev.data.n - (ev.data.left or ev.data.n), need = ev.data.n, label = if ops.hearts then "Hearts broken" else "Nest cleared" }
+			table.insert(marks, Kit.v3t(ev.at))
+		elseif st.id == "queen" and fight and fight.m then
+			v.boss = { name = def.boss.name, hp = math.max(0, math.floor(fight.m.hum.Health)), maxHp = math.floor(fight.max), phase = fight.phase, phases = def.boss.phases }
+			table.insert(marks, Kit.v3t(ev.at))
+		end
+		v.marks = marks
+		if def.ash and ash.state ~= "clear" then
+			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
+		end
+		local top = {}
+		for i, e in E.standings(ev) do
+			if i <= 5 then
+				table.insert(top, { name = e.player.DisplayName or e.player.Name, dealt = math.floor(e.c.pts * 10) / 10 })
+			end
+		end
+		v.top = top
+	end
+
+	local function finish(outcome: string)
+		for _, sq in ops.squads do
+			dismiss(sq)
+		end
+		for _, g in ops.goals do
+			for _, site in g.sites or {} do
+				for _, r in site.folk or {} do
+					pcall(Npcs.removeResponder, r)
+				end
+				site.folk = nil
+			end
+		end
+		for p in ops.carry do
+			ops.setDown(p, true)
+		end
+		for _, t in ops.things do
+			if t.part and t.part.Name ~= "HiddenChest" then
+				pcall(function()
+					t.prompt.Enabled = false
+				end)
+			end
+		end
+		ops.fight, fight = nil, nil
+		ops.unseal(nil)
+		local loot = if ops.nobody then {} else pay(outcome)
+		local rows = {}
+		for i, e in E.standings(ev) do
+			if i <= 8 and e.c.pts >= 1 then
+				table.insert(rows, { place = i, name = e.player.DisplayName or e.player.Name, pts = math.floor(e.c.pts * 10) / 10, userId = e.player.UserId })
+			end
+		end
+		ops.last = { outcome = outcome, ranking = rows, at = R.now(), stage = ops.stage }
+		R.lastResult = ops.last
+		for player in L.walking do
+			if player.Parent then
+				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player] } })
+			end
+		end
+		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost, if outcome == "won" then "good" else "bad")
+		if outcome == "won" then
+			tools.mark(run.arc, def.name, def.mark, (R.harbor and R.harbor.stonePlace()) or tools.homeSpot() + V(-8, 0, 6), Color3.fromRGB(def.color[1], def.color[2], def.color[3]))
+			say("It's over. Look around, open what's hidden, and take the boat when you're ready.", "good")
+		end
+		R.finished(run, outcome)
+	end
+
+	-- ── the outside ──
+	E.REWARD[def.event] = Data.REWARD[run.arc]
+	E.KINDS[def.event] = {
+		start = function(e: any)
+			ev = e
+			ev.title = def.title
+			ev.sub = "The relief boats are leaving"
+			ev.objective = "Say yes to the call, or take the boat from the ferry harbour."
+			ev.noStartCine = true
+			ev.phase = "call"
+			ev.ownInc = E.ownIncident()
+			ev.startText = def.news.call
+			ev.tone = "danger"
+			ev.data = {}
+			ops.ev = ev
+		end,
+		step = function(_e: any, now: number, dt: number)
+			step(now, dt)
+		end,
+		view = function(_e: any, player: any, v: any)
+			view(player, v)
+		end,
+		finish = function(_e: any, outcome: string)
+			finish(outcome)
+		end,
+	}
+	function ops.start(): any
+		group("camp", run.camp, 150)
+		for _, gd in def.goals do
+			local spots = I.spots[gd.spot[1]]
+			if gd.spot[2] then
+				spots = { spots[gd.spot[2]] }
+			elseif type(spots[1]) == "number" then
+				spots = { spots }
+			end
+			local g: any = { def = gd, state = "open", spots = spots, at = at(spots[1], 1), n = 1, have = 0 }
+			g.group = group(gd.id, g.at, 120)
+			table.insert(ops.goals, g)
+			BUILD[gd.kind](g)
+		end
+		if I.spots.stones then
+			for i, s in I.spots.stones do
+				local pos = at(s, 0)
+				stoneAt(pos, "Heartstone: " .. tostring(s[3]), group("stone" .. i, pos, 90))
+			end
+		end
+		seal()
+		chests()
+		-- the boat home
+		local b = I.spots.boat
+		run.boat = Kit.board(run.root, {
+			name = "ReliefBoat", at = run.origin + V(b[1], 8.6, b[2]), size = V(5, 3, 0.4), fixed = true, text = "RELIEF BOAT\nback to the city", color = Color3.fromRGB(129, 233, 225),
+			action = "Sail back", object = "Relief boat", hold = 0.6,
+			onUse = function(player)
+				R.home(player)
+			end,
+		})
+		local made = E.begin(def.event, { at = run.camp, rank = math.clamp(run.rank or math.max(2, E.crowdRank()), 1, 6) }, {})
+		return made
+	end
+	function ops.arrived(_player: any): string
+		if ev.phase == "call" then
+			return "You're ashore. Get up to the camp: it starts in a moment."
+		end
+		local st = def.stages[ops.stage]
+		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective))
+	end
+	function ops.stageName(): string?
+		local st = def.stages[ops.stage]
+		return st and st.name
+	end
+	-- (the mod menu's NEXT PART)
+	function ops.skip(): string
+		if ev.phase == "call" then
+			ops.firstAt = os.clock() - 9999
+			return def.stages[1].name
+		elseif ops.stage == 1 or ops.stage == 3 then
+			for _, g in ops.groups do
+				drop(g)
+			end
+			ops.hearts = if ops.stage == 3 then nil else ops.hearts
+			begin(ops.stage + 1)
+		elseif ops.stage == 2 then
+			for _, g in ops.goals do
+				if doneCount() < def.need and g.state ~= "done" then
+					if g.def.kind == "socket" then
+						ops.wake(g)
+					end
+					finishGoal(g)
+				end
+			end
+			return def.stages[3].name
+		elseif fight then
+			fight.m.hum.Health = 0
+			return "the end"
+		end
+		return ops.stageName() or "the end"
+	end
+	function ops.timeUp()
+		if ev.state == "running" then
+			E.finish(ev, "lost", def.news.lost)
+		end
+	end
+	function ops.clear()
+		for _, sq in ops.squads do
+			dismiss(sq)
+		end
+		for _, g in ops.groups do
+			if ev then
+				drop(g)
+			end
+		end
+		for _, t in ops.things do
+			pcall(function()
+				t.part:Destroy()
+			end)
+		end
+		ops.things = {}
+	end
+	return ops
+end
+
+return Ops

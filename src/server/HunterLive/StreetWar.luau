@@ -387,7 +387,7 @@ end
         if a.mode=="start" then
             if type(a.chapter)~="number" or not episodes[a.chapter] then return fail("Pick a chapter.") end
             for _,other in E.list do
-                if ({streetWar=true,invasion=true,worldBoss=true,bigHunt=true,saltwind=true})[other.kind] then return fail("A major battle is already underway.") end
+                if ({streetWar=true,invasion=true,worldBoss=true,bigHunt=true,saltwind=true,jeju=true})[other.kind] then return fail("A major battle is already underway.") end
             end
             local wait=math.max(nextTime-now,E.bigWait(now))
             if wait>0 then return fail("The city needs "..math.ceil(wait).."s to regroup.") end

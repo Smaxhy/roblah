@@ -1,0 +1,637 @@
+--[[
+	WHEN THE ISLANDS EXIST (BitLeveling, server). Saltwind and Jeju are out at sea and closed: no
+	ferry, taxi, train, travel desk, flight or friend gets anyone there. A few times a week, at
+	the same UTC minute on every server (Games/BitLeveling/IslandArcs), one of them has its arc:
+
+	  build    half an hour before: the news, the ferry harbour fills (IslandHarbor), a countdown
+	  raise    six minutes before: the patrol boats leave; the island is built out at sea, a few
+	           parts a frame (the only time its parts exist)
+	  open     the relief boats sail for whoever says yes; the operation runs (IslandOps)
+	  after    the fight is over: a few quiet minutes, then every Hunter still there is brought
+	           home, and the island is taken away again, a few parts a frame
+
+	Nobody is taken there without saying yes. Whoever falls there is brought back alive (to the
+	camp if the doctor stayed, else to the city) and may sail again. A Hunter found out there
+	while it is closed is brought back by the patrol. Nothing else that is big starts by itself
+	or by hand from twenty minutes before until it is over (E.bigWait).
+
+		R = IslandArcs.install(L, tools)      tools = { Kit, E, A, scaleTo, mark, news, tell, homeSpot }
+			R.now(), R.shift               the UTC clock, and how far a test or the menu moved it
+			R.view()                       { phase, arc, name, t0, left, next, nextName, open, line } for a board
+			R.on(pos) -> arc id?           which island a point belongs to (built or not)
+			R.can(id) -> bool, why         is a boat sailing there now
+			R.board(player, id) -> res     take one (the player's own yes)
+			R.home(player, why?)           bring one back to the city
+			R.fell(player, hum?) -> bool   a killing blow out there: saved, and brought back
+			R.force(id, opts?), R.skip(), R.stop()     the mod menu: start one now, on to the next part, end it
+			R.step(now)
+		R.run   the arc now: { arc, def, t0, origin, land, module, root, B, built, ev, over, overAt }
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local IslandArcs = {}
+
+-- where each island stands when it stands (never both at once)
+IslandArcs.SITE = { saltwind = Vector3.new(-4300, 0, 1300), jeju = Vector3.new(-4300, 0, 4500) }
+-- the water stops short of the mainland
+IslandArcs.EAST = 1500
+
+function IslandArcs.install(L: any, tools: any): any
+	local Kit, E, A = tools.Kit, tools.E, tools.A
+	local S, Map = L.S, L.Map
+	local Data = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandArcs"))
+	local Land = require(script.Parent:WaitForChild("IslandLand"))
+	local Moods: any = nil
+	pcall(function()
+		Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
+	end)
+	local liveCfg = (S.Config and S.Config.hunterLive) or {}
+	local arcCfg = (type(liveCfg.arcs) == "table" and liveCfg.arcs) or {}
+	local clock = Data.mergedClock(arcCfg.clock)
+	local R: any = { data = Data, clock = clock, shift = 0, run = nil, forced = nil, done = {}, told = {}, last = {}, auto = arcCfg.islands ~= false and arcCfg.auto ~= false }
+	local news, tell, mark = tools.news, tools.tell, tools.mark
+
+	function R.now(): number
+		return os.time() + R.shift
+	end
+	local Ops = require(script.Parent:WaitForChild("IslandOps"))
+	local harbor: any = nil
+	do
+		local ok, h = pcall(function()
+			return require(script.Parent:WaitForChild("IslandHarbor")).install(L, tools, R)
+		end)
+		if ok then
+			harbor = h
+		else
+			warn("[IslandArcs] the ferry harbour: " .. tostring(h))
+		end
+	end
+	R.harbor = harbor
+
+	-- ── where ──
+	local modules: { [string]: any } = {}
+	local function moduleOf(id: string): any
+		local def = Data.ARC[id]
+		if not modules[id] then
+			modules[id] = require(script.Parent:WaitForChild(def.module))
+			modules[id].east = IslandArcs.EAST
+		end
+		return modules[id]
+	end
+	local HALF = {}
+	for _, id in Data.ORDER do
+		local half = moduleOf(id).half
+		HALF[id] = Vector3.new(half[1] + 260, 0, half[2] + 260)
+	end
+	function R.on(pos: Vector3): string?
+		for id, at in IslandArcs.SITE do
+			if math.abs(pos.X - at.X) < HALF[id].X and math.abs(pos.Z - at.Z) < HALF[id].Z and pos.Y > -300 then
+				return id
+			end
+		end
+		return nil
+	end
+	function R.players(id: string?): { any }
+		local out = {}
+		for _, p in E.cityPlayers() do
+			local r = Kit.rootOf(p)
+			local on = r and R.on(r.Position)
+			if on and (id == nil or on == id) then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+
+	-- the place in the game's list of far places (the map, the light and the sky's edge know it);
+	-- what is on it is only filled in while it stands
+	for i, id in Data.ORDER do
+		local def = Data.ARC[id]
+		local half = moduleOf(id).half
+		local at = IslandArcs.SITE[id]
+		for k = #(Map.routes or {}), 1, -1 do
+			if Map.routes[k].id == def.route then
+				table.remove(Map.routes, k)
+			end
+		end
+		local spot = moduleOf(id).spots.land
+		table.insert(Map.routes, {
+			id = def.route, name = def.name, arc = id, center = at, size = Vector3.new(half[1] * 2 + 120, 700, half[2] * 2 + 120),
+			tagline = if id == "jeju" then "Black sand, tangerine terraces and a mountain that breathes" else "A hollow mountain, a hive of glass, an empty town",
+			color = Color3.fromRGB(def.color[1], def.color[2], def.color[3]), order = 28 + i, course = {}, places = { Station = at + Vector3.new(spot[1], 8, spot[2]) },
+		})
+	end
+	local function routeOf(id: string): any
+		for _, c in Map.routes do
+			if c.arc == id then
+				return c
+			end
+		end
+		return nil
+	end
+
+	-- ── the boats ──
+	function R.whenLine(id: string): string
+		local t0 = Data.nextOf(id, R.now(), clock)
+		return if t0 then "Next crossing: " .. Data.whenWords(t0, R.now()) .. "." else "No crossing is planned."
+	end
+	function R.can(id: any): (boolean, string?)
+		local def = Data.ARC[tostring(id)]
+		if not def then
+			return false, "No boat goes there."
+		end
+		local run = R.run
+		if run and run.arc == id then
+			if run.ev and not run.over then
+				if run.t0 + clock.open - R.now() < 45 then
+					return false, "The last boat for " .. def.name .. " has left. " .. R.whenLine(id)
+				end
+				return true, nil
+			elseif run.over then
+				return false, def.name .. " is being cleared: the boats only bring people back now. " .. R.whenLine(id)
+			end
+			return false, string.format("The boats for %s board in %s, from the ferry harbour, any travel desk or the taxi.", def.name, Data.leftWords(math.max(0, run.t0 - R.now())))
+		end
+		return false, def.closed .. " " .. R.whenLine(id)
+	end
+	local function place(player: any, at: Vector3, look: Vector3?): boolean
+		local ch = player.Character
+		local root = Kit.rootOf(player)
+		if not (ch and root) then
+			return false
+		end
+		pcall(function()
+			player:RequestStreamAroundAsync(at, 4)
+		end)
+		if player.Character ~= ch or not L.walking[player] then
+			return false
+		end
+		ch:PivotTo(if look and (look - at).Magnitude > 1 then CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)) else CFrame.new(at))
+		pcall(function()
+			root.AssemblyLinearVelocity = Vector3.zero
+		end)
+		return true
+	end
+	local function safeFor(player: any, seconds: number)
+		local w = L.walking[player]
+		if w then
+			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + seconds)
+		end
+	end
+	function R.board(player: any, id: any): any
+		if not L.walking[player] then
+			return { ok = false, error = "Walk out into the city first, then take the boat." }
+		end
+		local open, why = R.can(id)
+		if not open then
+			return { ok = false, error = why, closed = true }
+		end
+		local run = R.run
+		local root = Kit.rootOf(player)
+		if root and R.on(root.Position) == id then
+			return { ok = false, error = "You're already on " .. run.def.name .. "." }
+		end
+		local busy = L.busy and L.busy(player)
+		if busy then
+			return { ok = false, error = busy }
+		end
+		if L.leaveHome then
+			pcall(L.leaveHome, player)
+		end
+		-- (the ground and the mountain are always there for whoever is ashore; the rest streams)
+		pcall(function()
+			for _, m in run.always do
+				m:AddPersistentPlayer(player)
+			end
+		end)
+		local spot = run.entry + Vector3.new((player.UserId % 5 - 2) * 3, 0, (player.UserId % 3) * 3)
+		if not place(player, spot, run.camp) then
+			return { ok = false, error = "The boat couldn't take you. Try again." }
+		end
+		if R.run ~= run or run.over then
+			R.home(player)
+			return { ok = false, error = "The last boat has left." }
+		end
+		safeFor(player, 8)
+		run.ashore[player] = true
+		local line = run.ops.arrived(player)
+		return { ok = true, moved = true, city = run.def.name, toast = line }
+	end
+	function R.home(player: any, why: string?): boolean
+		local root = Kit.rootOf(player)
+		local on = root and R.on(root.Position)
+		if not on then
+			return false
+		end
+		local at = tools.homeSpot()
+		local ok = place(player, at + Vector3.new((player.UserId % 5 - 2) * 2.4, 1.5, 0))
+		if ok then
+			safeFor(player, 5)
+			pcall(S.pushTo, player, { toast = why or "The relief boat brings you back to the city." })
+		end
+		local run = R.run
+		if run then
+			run.ashore[player] = nil
+			pcall(function()
+				for _, m in run.always do
+					m:RemovePersistentPlayer(player)
+				end
+			end)
+		end
+		return ok
+	end
+	-- a killing blow on an island: the doctor's camp if she stayed, else home. Never the end of a life
+	function R.fell(player: any, hum: any?): boolean
+		local root = Kit.rootOf(player)
+		local on = root and R.on(root.Position)
+		local run = R.run
+		if not on or not run or run.arc ~= on then
+			return false
+		end
+		if hum then
+			hum.Health = math.max(1, hum.MaxHealth * 0.35)
+		end
+		run.falls[player] = (run.falls[player] or 0) + 1
+		local ops = run.ops
+		if ops and ops.dropped then
+			ops.dropped(player)
+		end
+		if ops and ops.doctor and ops.doctor() and not run.over then
+			place(player, run.camp + Vector3.new(0, 4, 0), run.entry)
+			safeFor(player, 8)
+			pcall(S.pushTo, player, { toast = "You went down. The doctor brought you round in the camp.", toastLevel = "danger" })
+		else
+			R.home(player, "You went down. The medics brought you back to the city. The boats still sail if you want to go again.")
+		end
+		return true
+	end
+
+	-- ── raising and lowering the ground ──
+	-- (a breath between batches: more to do a frame on a server with nobody waiting)
+	local function pace()
+		task.wait()
+	end
+	local ALWAYS = { Land = true, Cliffs = true, Paths = true, Sea = true, Peak = true, Crater = true }
+	local function raise(run: any)
+		if run.raising then
+			return
+		end
+		run.raising = true
+		task.spawn(function()
+			local ok, err = pcall(function()
+				local I = moduleOf(run.arc)
+				local land = I.land()
+				run.land = land
+				local root = Instance.new("Model")
+				root.Name = "Island_" .. run.arc
+				run.root = root
+				root.Parent = L.world
+				local B = Land.builder(root, run.origin, pace)
+				run.B = B
+				I.build(B, Map.signText)
+				run.always = {}
+				for _, m in root:GetChildren() do
+					if m:IsA("Model") and ALWAYS[m.Name] then
+						table.insert(run.always, m)
+						pcall(function()
+							m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+						end)
+					end
+				end
+				local s = I.spots
+				local function at(x: number, z: number, up: number?): Vector3
+					return run.origin + Vector3.new(x, land.floor(x, z) + (up or 0), z)
+				end
+				run.at = at
+				run.entry = run.origin + Vector3.new(s.land[1], 8.4, s.land[2])
+				run.camp = at(s.camp[1], s.camp[2])
+				local places = { Station = run.entry }
+				for _, p in I.places do
+					local spot = s[p[2]]
+					if p[3] then
+						spot = spot[p[3]]
+					end
+					if spot and p[1] ~= "Station" then
+						places[p[1]] = at(spot[1], spot[2], 3)
+					end
+				end
+				run.places = places
+			end)
+			if R.run ~= run then
+				-- (called off while it was going up)
+				if run.root then
+					R.lower(run.root)
+				end
+				return
+			end
+			if not ok then
+				warn("[IslandArcs] " .. run.arc .. " couldn't be built: " .. tostring(err))
+				run.failed = true
+				return
+			end
+			run.built = true
+			local c = routeOf(run.arc)
+			if c then
+				c.places = run.places
+			end
+		end)
+	end
+	-- take it away a piece at a time (the prompts and lights first, so nothing can be used)
+	function R.lower(root: Instance)
+		task.spawn(function()
+			local n = 0
+			for _, m in root:GetChildren() do
+				for _, p in m:GetChildren() do
+					p:Destroy()
+					n += 1
+					if n % 90 == 0 then
+						pace()
+					end
+				end
+				m:Destroy()
+			end
+			root:Destroy()
+		end)
+	end
+
+	-- ── the light ──
+	local function light(id: string, stage: string?)
+		pcall(function()
+			local f = ReplicatedStorage:FindFirstChild("BitLevelingCity")
+			if f then
+				f:SetAttribute("LightStage_" .. id, stage)
+			end
+		end)
+	end
+	R.light = light
+
+	-- ── telling the clients: the countdown's own numbers (client/ArcCalendar) ──
+	local function publish(at: any)
+		pcall(function()
+			local f = ReplicatedStorage:FindFirstChild("BitLevelingCity")
+			if not f then
+				return
+			end
+			local run = R.run
+			f:SetAttribute("IslandArc", run and run.arc or nil)
+			f:SetAttribute("IslandPhase", if run then (if run.over then "after" elseif run.ev then "open" elseif R.now() >= run.t0 then "late" else at.phase) else "quiet")
+			f:SetAttribute("IslandT0", run and (run.t0 - R.shift) or nil)
+			local nx = at.next
+			if run and nx and nx.t0 == run.t0 and R.now() < run.t0 then
+				nx = nil
+			end
+			f:SetAttribute("IslandNext", at.next and at.next.arc or nil)
+			f:SetAttribute("IslandNextAt", at.next and (at.next.t0 - R.shift) or nil)
+		end)
+	end
+
+	-- ── one arc's life ──
+	local function begin(run: any)
+		local def = run.def
+		run.ops = Ops.new(L, tools, R, run)
+		local ev = run.ops.start()
+		if not ev then
+			run.failed = true
+			return
+		end
+		run.ev = ev
+		news(def.news.call, "bad")
+		for player in L.walking do
+			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
+		end
+	end
+	-- the operation is over (IslandOps says so): the quiet, then the boats home
+	function R.finished(run: any, outcome: string)
+		if run.over then
+			return
+		end
+		run.over, run.overAt = outcome, R.now()
+		run.closeAt = run.overAt + (if outcome == "won" then clock.after else math.min(clock.after, 60))
+		if not run.forced then
+			run.closeAt = math.min(run.closeAt, run.t0 + clock.open + clock.after)
+		end
+		run.closeAt = math.max(run.closeAt, run.overAt + 30)
+		light(run.arc, if outcome == "won" then "dawn" else nil)
+		R.last[run.arc] = { outcome = outcome, at = R.now() }
+		if harbor then
+			harbor.after(run.arc, outcome)
+		end
+	end
+	local function close(run: any)
+		R.done[run.arc .. run.t0] = true
+		if run.ev and not run.over then
+			run.over = "over"
+			E.finish(run.ev, "over", "The arc was called off.")
+		end
+		if run.ops then
+			run.ops.clear()
+		end
+		for _, p in R.players() do
+			R.home(p, "The last boat brings you back to the city. " .. run.def.name .. " is behind the line again.")
+		end
+		R.run = nil
+		R.forced = nil
+		light(run.arc, nil)
+		local c = routeOf(run.arc)
+		if c then
+			c.places = { Station = c.places.Station }
+		end
+		if run.root and run.built or run.failed and run.root then
+			R.lower(run.root)
+		end
+		if harbor then
+			harbor.empty()
+		end
+	end
+	local function newRun(arc: string, t0: number, forced: boolean?): any
+		local run = { arc = arc, def = Data.ARC[arc], t0 = t0, origin = IslandArcs.SITE[arc], forced = forced, ashore = {}, falls = {}, always = {}, countdown = {} }
+		R.run = run
+		return run
+	end
+
+	-- a big thing waits for the arc: Events, Hunts, StreetWar and the sieges all ask bigWait
+	do
+		local wait0, free0 = E.bigWait, E.bigFree
+		function R.hush(): number
+			if R.run then
+				return math.max(60, R.run.t0 + clock.open + clock.after - R.now())
+			end
+			if not R.auto then
+				return 0
+			end
+			local at = Data.at(R.now(), clock)
+			if at.t0 and at.phase ~= "quiet" and at.t0 - R.now() < clock.hush and not R.done[at.arc .. at.t0] then
+				return at.t0 + clock.open + clock.after - R.now()
+			end
+			return 0
+		end
+		function E.bigWait(now: number): number
+			return math.max(wait0 and wait0(now) or 0, R.hush())
+		end
+		function E.bigFree(now: number): boolean
+			return R.hush() <= 0 and (free0 == nil or free0(now))
+		end
+	end
+
+	-- ── the mod menu ──
+	function R.force(id: string, opts: any?): any
+		local def = Data.ARC[id]
+		if not def or R.run then
+			return nil
+		end
+		local o = opts or {}
+		local run = newRun(id, R.now() + (o.wait or 20), true)
+		run.rank = o.rank
+		run.call = o.call
+		R.forced = run
+		if harbor then
+			harbor.fill(id)
+			harbor.sail()
+		end
+		raise(run)
+		return run
+	end
+	function R.skip(): (boolean, string)
+		local run = R.run
+		if not run then
+			return false, "No island arc is running."
+		end
+		if run.over then
+			run.closeAt = R.now()
+			return true, "The last boats leave now."
+		elseif run.ev then
+			return true, "On to: " .. run.ops.skip()
+		end
+		if not run.built then
+			run.t0 = R.now() + 2
+			return true, "The island is still being built. The boats sail as soon as it stands."
+		end
+		run.t0 = R.now()
+		return true, "The boats board now."
+	end
+	function R.stop(): boolean
+		local run = R.run
+		if not run then
+			return false
+		end
+		if run.ev and not run.over then
+			E.finish(run.ev, "over", "The arc on " .. run.def.name .. " was called off.")
+		end
+		close(run)
+		return true
+	end
+
+	-- ── the clock ──
+	local lastSecond = -math.huge
+	function R.step(now: number)
+		if now - lastSecond < 1 then
+			return
+		end
+		lastSecond = now
+		local t = R.now()
+		local at = Data.at(t, clock)
+		local run = R.run
+		-- a new one from the calendar
+		if not run and R.auto and at.arc and at.phase ~= "quiet" and at.phase ~= "after" and not R.done[at.arc .. at.t0] then
+			if at.phase == "open" and at.left < clock.least then
+				R.done[at.arc .. at.t0] = true -- (this server came up too late for it)
+			else
+				run = newRun(at.arc, at.t0)
+				if harbor then
+					harbor.fill(run.arc)
+				end
+				news(run.def.news.build, "bad")
+				E.announce(run.def.news.build .. " Watch the ferry harbour's board.", "danger", true)
+			end
+		end
+		-- the day before: one line of news
+		if R.auto and at.next and at.next.t0 - t < 86400 and not R.told[at.next.t0] and not run then
+			R.told[at.next.t0] = true
+			news(Data.ARC[at.next.arc].news.week .. " " .. Data.dayWords(at.next.t0) .. ".", "bad")
+		end
+		if run then
+			local left = run.t0 - t
+			if run.failed then
+				close(run)
+				run = nil
+			elseif not run.ev and not run.over then
+				if left <= clock.raise and not run.raising then
+					raise(run)
+					if harbor then
+						harbor.sail()
+					end
+					if not run.forced then
+						news(run.def.news.raise, "bad")
+						E.announce(run.def.news.raise, "danger", true)
+					end
+				end
+				for _, m in { 900, 300, 60 } do
+					if left <= m and left > m - 5 and not run.countdown[m] and not run.forced then
+						run.countdown[m] = true
+						E.announce(string.format("The relief boats for %s board in %s.", run.def.name, Data.leftWords(m)), "danger", true)
+					end
+				end
+				if left <= 0 and run.built then
+					begin(run)
+				end
+			elseif run.over and t >= run.closeAt then
+				close(run)
+				run = nil
+			elseif run.ev and not run.over then
+				if t >= run.t0 + clock.open and not run.forced or run.forced and t >= run.t0 + clock.open + 600 then
+					run.ops.timeUp()
+				end
+			end
+		end
+		-- whoever is out there and shouldn't be: the patrol brings them back; whoever waded past
+		-- the reef is fished out
+		for _, p in E.cityPlayers() do
+			local root = Kit.rootOf(p)
+			local pos = root and root.Position
+			local on = pos and R.on(pos)
+			if on then
+				if not run or run.arc ~= on or not run.built then
+					R.home(p, "The coastguard turned you back at the line. " .. (Data.ARC[on].name) .. " is closed. " .. R.whenLine(on))
+				elseif pos.Y < -40 then
+					place(p, run.entry, run.camp)
+				end
+			elseif run and run.ashore[p] then
+				run.ashore[p] = nil
+				if pos and pos.X < -2700 and run.built then
+					-- (out past the reef and off the island's own ground)
+					place(p, run.entry, run.camp)
+					run.ashore[p] = true
+					pcall(S.pushTo, p, { toast = "The current had you. A patrol boat put you back on the pier." })
+				end
+			end
+		end
+		publish(at)
+		if harbor then
+			harbor.step(t, at)
+		end
+	end
+	function R.view(): any
+		local t = R.now()
+		local at = Data.at(t, clock)
+		local run = R.run
+		local v: any = { now = t - R.shift, open = false }
+		if run then
+			v.arc, v.name, v.t0 = run.arc, run.def.name, run.t0 - R.shift
+			v.phase = if run.over then "after" elseif run.ev then "open" else at.phase
+			v.open = (R.can(run.arc))
+			v.stage = run.ops and run.ops.stageName() or nil
+		end
+		v.list = {}
+		for _, id in Data.ORDER do
+			local t0 = Data.nextOf(id, t, clock)
+			local open, why = R.can(id)
+			table.insert(v.list, { id = id, name = Data.ARC[id].name, open = open, line = if open then "The relief boats are sailing now. Say yes and one takes you." else why, at = t0 and (t0 - R.shift) or nil, day = t0 and Data.dayWords(t0) or nil })
+		end
+		return v
+	end
+	pcall(Data.light, Moods)
+	return R
+end
+
+return IslandArcs

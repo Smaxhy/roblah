@@ -39,8 +39,30 @@ More.LIST = {
 	{ id = "greenheart_rod", name = "Greenheart Rod", family = "rod", grade = 4, element = "earth", c = { rgb(120, 180, 110), rgb(60, 40, 30), GOLD, EARTH }, p = {}, desc = "It is still growing. There is a leaf on it most springs." },
 }
 
+-- THE ISLAND ARMS (Games/BitLeveling/IslandArcs): three from each island arc, one for every class
+-- between them. No Gate, shelf or blueprint has them (unique): they are found in their own arc, or
+-- made on the CRAFT tab from that island's own material.
+More.ISLAND = {
+	{ id = "queens_lattice_bow", arc = "saltwind", name = "The Queen's Lattice", family = "longbow", grade = 6, element = "wind", c = { rgb(170, 240, 222), rgb(70, 60, 44), GOLD, rgb(129, 233, 225) }, p = { len = 5.3 }, desc = "Limbs of green hive glass, strung with her own silk. It hums when something is about to move." },
+	{ id = "glasswing_lancets", arc = "saltwind", name = "Glasswing Lancets", family = "daggers", grade = 6, element = "venom", c = { rgb(190, 246, 230), rgb(60, 48, 34), rgb(226, 158, 58), VENOM }, p = { len = 1.4 }, desc = "A pair of stings, still sharp. You can see your hand through the blades." },
+	{ id = "last_ferry_bell", arc = "saltwind", name = "The Last Ferry Bell", family = "bell", grade = 6, element = "holy", c = { rgb(226, 178, 92), rgb(56, 84, 104), GOLD, rgb(150, 244, 232) }, p = {}, desc = "It called everyone off the pier at Saltwind. It still brings people back." },
+	{ id = "cinder_drake_fang", arc = "jeju", name = "Cinder Drake's Fang", family = "greatsword", grade = 6, element = "fire", c = { rgb(236, 220, 200), rgb(60, 40, 40), GOLD, rgb(255, 130, 60) }, p = { len = 4.7, width = 0.8 }, desc = "One tooth, a door's length of it, with the mountain's heat still in the root." },
+	{ id = "grandfathers_hand", arc = "jeju", name = "The Grandfather's Hand", family = "hammer", grade = 6, element = "earth", c = { rgb(112, 116, 122), rgb(64, 60, 62), rgb(255, 190, 110), EARTH }, p = {}, desc = "Black basalt on a pine haft. It is always a little warm, and it never lands twice in anger." },
+	{ id = "crater_heart_orb", arc = "jeju", name = "Heart of the Crater", family = "orb", grade = 6, element = "fire", c = { rgb(255, 150, 70), rgb(60, 56, 70), rgb(200, 210, 220), rgb(255, 110, 50) }, p = { size = 0.95 }, desc = "A heartstone that chose to stay lit. Snow melts in a ring round it." },
+}
+for _, w in More.ISLAND do
+	w.unique = true
+	table.insert(More.LIST, w)
+end
+
 -- [weapon id] = { the buff's name, its kind, its own numbers? }  (Hunter/WeaponBuffs)
 More.BUFFS = {
+	queens_lattice_bow = { "Glass Ring", "mark" },
+	glasswing_lancets = { "Second Sting", "echo", { chance = 0.3 } },
+	last_ferry_bell = { "All Aboard", "lifesteal" },
+	cinder_drake_fang = { "Splitting Ground", "finisher" },
+	grandfathers_hand = { "Old Shelter", "ward" },
+	crater_heart_orb = { "Slow Eruption", "nova", { every = 3 } },
 	gatebreaker_claymore = { "Door Kicker", "execute", { below = 0.2 } },
 	ashen_oath_katana = { "The Oath Kept", "finisher" },
 	harbor_wall_shield = { "Held Line", "ward" },

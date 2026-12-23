@@ -248,20 +248,8 @@ end
 
 print("4. the islands")
 do
-	for _, name in { "Jeju", "Saltwind" } do
-		local island = city:FindFirstChild(name)
-		local reef = island and island:FindFirstChild("Reef")
-		local n = if reef then #reef:GetChildren() else 0
-		check(n > 60 and n < 220, string.format("%s: a reef round its shallows (%d parts)", name, n))
-	end
-	local sea = city:FindFirstChild("OpenSea")
-	local wide = 0
-	for _, p in if sea then sea:GetChildren() else {} do
-		if p.Name == "Sea" then
-			wide += p.Size.X * p.Size.Z
-		end
-	end
-	check(sea and wide > 20e6, string.format("open sea past it, %.0f million square studs", wide / 1e6))
+	-- (they are arcs: built out at sea only while one runs, tests/island_ground_check)
+	check(city:FindFirstChild("Jeju") == nil and city:FindFirstChild("Saltwind") == nil and city:FindFirstChild("OpenSea") == nil, "no island, reef or open sea stands with the city")
 end
 
 print("5. the signs")

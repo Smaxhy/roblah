@@ -731,6 +731,8 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
 		elseif kind == "staff" then
 			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true, mixed = true, staff = true })
+		elseif kind == "civilian" then
+			l, sig = crowdLook("civ", nil, { civilian = true, crowd = true, mixed = true }) -- (people an island arc brings home)
 		else
 			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true, mixed = true })
 		end
@@ -746,7 +748,7 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 		end
 		item = { base = w.id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
 	end
-	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" else "Association Staff", kind ~= "hunter", item)
+	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" elseif kind == "civilian" then "Citizen" else "Association Staff", kind ~= "hunter", item)
 	local root = model.PrimaryPart :: BasePart
 	local here = root.CFrame.Position
 	root.CFrame = CFrame.lookAt(here, Vector3.new(face.X, here.Y, face.Z))
