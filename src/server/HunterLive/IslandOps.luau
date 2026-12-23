@@ -1039,6 +1039,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if L.tuneMob then
 			pcall(L.tuneMob, q, ashore(), rank)
 		end
+		-- (its Health: a crowd's fight, by who is really there. Hunter/Scaling.OPEN)
+		Kit.fit(L, q, { rank = rank, near = near(hall, 260), times = ops.effect("hp", 1), extra = function()
+			return helpers
+		end })
 		q.home = from
 		q.group = g
 		q.def.aggro = 170
@@ -1179,8 +1183,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				m.model:PivotTo(CFrame.new(fight.home + V(0, 6, 0)))
 			end)
 		end
-		local share = m.hum.Health / math.max(1, fight.max)
-		local want = if share <= 1 / 3 then 3 elseif share <= 2 / 3 then 2 else 1
+		fight.max = math.max(1, m.hum.MaxHealth)
+		local share = m.hum.Health / fight.max
+		local want = math.clamp(1 + math.floor((1 - share) * def.boss.phases), 1, def.boss.phases)
 		if want > fight.phase then
 			fight.phase = want
 			ev.data.phase = want
