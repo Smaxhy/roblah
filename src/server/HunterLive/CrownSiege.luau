@@ -159,7 +159,7 @@ return function(L,inv,IV,Kit,scaleTo)
         local f={pos=pos,label="Central Plaza",hp=100,state="general",people=0,wave=0,
             def={key="echo",kind="hollow_king",name="The Borrowed Voice",line="Find the safe band between the red circles."}}
         local g=Kit.boss(L,E,ev,f.def.kind,pos+V(0,4,0),{rank=ev.rank,incident=ev.ownInc,
-            hp=22+6*math.clamp(#E.near(pos,600)-1,0,8),dmg=1.65,scale=3.6,name=f.def.name,title=f.def.line,take=function() return 1 end})
+            hp=58+18*math.clamp(#E.near(pos,600)-1,0,8),dmg=1.65,scale=3.6,name=f.def.name,title=f.def.line,take=function() return 1 end})
         if not g then E.finish(ev,"over","The plaza could not open.") return end
         scaleTo(g,ev.rank)
         L.tuneMob(g,E.near(pos,600),ev.rank)

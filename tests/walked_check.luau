@@ -267,7 +267,6 @@ do
 	-- (the live city's own tables, read from its source: a Hunter's Health and blow by rank)
 	local src = fs.readFile("src/server/HunterLive/init.luau")
 	local hp = string.match(src, "local RANK_HP = { %[0%] = %d+, ([%d, ]+) }")
-	local dmg = string.match(src, "local RANK_DMG = { ([%d, ]+) }")
 	local function nums(s: string?): { number }
 		local out = {}
 		for n in string.gmatch(s or "", "%d+") do
@@ -276,7 +275,8 @@ do
 		return out
 	end
 	RANK_HP = nums(hp)
-	W.RANK_DMG = nums(dmg)
+	-- (a typical Hunter's share of damage, by rank: Hunter/Scaling)
+	W.RANK_DMG = Loader.require(shared.Hunter.Scaling).units()
 end
 local L: any = {
 	S = S,

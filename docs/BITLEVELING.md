@@ -150,12 +150,15 @@ top of `Dungeon.luau`; `tests/dungeon_scale_check` prints them all):
 
 | Rank | Halls (+ the boss room) | A hall | A boss room | First wave + waves | Monsters' Health, blows | Elites in a hall | Boss phases |
 |---|---|---|---|---|---|---|---|
-| E | 3 | about 155 x 175 | about 200 | 6 + 3 | x1, x1 | none | 2 |
-| D | 4 | 165 x 190 | 220 | 7 + 4 | x1.1, x1 | up to 1 | 2 |
-| C | 5 | 180 x 205 | 240 | 8 + 4 | x1.3, x1.04 | up to 1 | 3 |
-| B | 6, a **mid-boss** half way | 195 x 220 | 260 | 10 + 6 | x1.65, x1.12 | up to 2 | 3 |
-| A | 8, a mid-boss | 215 x 245 | 285 | 11 + 6 + 4 | x2.2, x1.22 | up to 2 | 4 |
-| S | 10, **two** mid-bosses | 240 x 275 | 320 | 13 + 8 + 6 | x3.2, x1.36 | up to 3, each with **two** affixes | 4 |
+| E | 3 | about 155 x 175 | about 200 | 6 + 3 | x1.45, x1.1 | none | 2 |
+| D | 4 | 165 x 190 | 220 | 7 + 4 | x1.4, x1.1 | up to 1 | 2 |
+| C | 5 | 180 x 205 | 240 | 8 + 4 | x1.5, x1.1 | up to 1 | 3 |
+| B | 6, a **mid-boss** half way | 195 x 220 | 260 | 10 + 6 | x1.6, x1.25 | up to 2 | 3 |
+| A | 8, a mid-boss | 215 x 245 | 285 | 11 + 6 + 4 | x1.75, x1.35 | up to 2 | 4 |
+| S | 10, **two** mid-bosses | 240 x 275 | 320 | 13 + 8 + 6 | x1.75, x1.5 | up to 3, each with **two** affixes | 4 |
+
+These sit on each monster's own numbers for its rank, and answer a party that is stronger than its
+rank: `Hunter/Scaling.luau`, with every table and the targets in [`BALANCE.md`](BALANCE.md).
 
 A Red Gate and a Double Dungeon have one hall more, and always an elite. The HUD counts the rooms
 as walked (a C-rank Gate is six rooms, whatever its card says). Story and practice Gates are

@@ -281,7 +281,8 @@ function Allies.install(L: any): any
 		if m.worldBoss then
 			amount *= 0.35
 		end
-		pcall(hurt, m, amount, r.hostLife, crit, nil, element)
+		amount *= if r.hostLife and L.allyOf then L.allyOf(r.hostLife) else 1
+		pcall(hurt, m, amount, r.hostLife, crit, nil, element, nil, r.rank or 1)
 		-- (a boss remembers who hurts it: an NPC that hits hard draws it off the players)
 		if m.mind and BossMind then
 			BossMind.noteDealt(m.mind, r, amount, os.clock())

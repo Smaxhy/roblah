@@ -23,6 +23,8 @@ local HunterRanks = {}
 
 HunterRanks.RANK_POINTS = { [0] = 0, 300, 800, 1600, 3000, 5200, 8800 }
 HunterRanks.RANK_LETTERS = { "E", "D", "C", "B", "A", "S" }
+-- what a class upgrade is worth on the boards (a standing, not damage: Hunter/Ladder.POWER is that)
+HunterRanks.UP = { 1.5, 2.3, 3.6 }
 HunterRanks.TOP = 50
 HunterRanks.PER_COUNTRY = 14 -- NPC Hunters on each country's board
 HunterRanks.MONARCHS = 3 -- NPC Monarchs in the whole world (never in Korea)
@@ -42,12 +44,11 @@ end
 
 -- one Hunter's power
 function HunterRanks.power(e: any): number
-	local L = mods()
 	local level = math.clamp(math.floor(tonumber(e.level) or 1), 1, 5000)
 	local rank = math.clamp(math.floor(tonumber(e.rank) or 0), 0, 6)
 	local tier = math.clamp(math.floor(tonumber(e.tier) or 0), 0, 3)
 	local base = 100 + 12 * level + (HunterRanks.RANK_POINTS[rank] or 0)
-	local up = if tier > 0 and L then L.POWER.attack[tier] else 1
+	local up = if tier > 0 then HunterRanks.UP[tier] else 1
 	local sub = if e.sub then 1.05 else 1
 	local re = if e.reawakened then 1.04 else 1
 	return math.floor(base * up * sub * re + 0.5)

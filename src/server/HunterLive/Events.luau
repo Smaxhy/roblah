@@ -74,12 +74,12 @@ Events.DEFAULTS = {
 		cap = 14, -- monsters of one break alive at once
 		escalateAfter = 50, -- seconds with nobody landing a blow
 		maxSeconds = 300, -- then the Association contains it
-		keeperHp = 7, -- x its kind's Health (x more for every Hunter in the city)
+		keeperHp = 22, -- x its kind's Health (x more for every Hunter in the city)
 		keeperDmg = 1.4,
 		keeperScale = 1.35,
 	},
 	evacuation = { civilians = 5, radius = 170, shelterReach = 18, xp = 45 },
-	worldBoss = { first = 840, every = { 1560, 2280 }, hold = 4, hpPerDmg = 700, maxSeconds = 600, minPlayers = 1, leash = 110 },
+	worldBoss = { first = 840, every = { 1560, 2280 }, hold = 4, hpPerDmg = 600, maxSeconds = 600, minPlayers = 1, leash = 110 },
 	storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100, sealRadius = 30, sealBase = 6, sealPerRank = 2 },
 	rain = { seconds = 150, every = 3, per = 2, cap = 24, radius = 75 },
 	red = { leakEvery = 14, cap = 8, maxSeconds = 160 },
@@ -331,11 +331,11 @@ function Events.install(L: any): any
 		return c
 	end
 	E.scoreOf = scoreOf
-	-- a blow of a Hunter's, in points: twenty blows of their own rank's weight is one point, so an
+	-- a blow of a Hunter's, in points: about five plain blows of a typical Hunter of their own rank is one point, so an
 	-- E-rank's part counts as much as an S-rank's (the money is by their rank anyway)
 	local function blowPoints(player: Player, amount: number): number
 		local r = math.max(1, rankOfPlayer(player))
-		return amount / (RANK_DMG[math.clamp(r, 1, 6)] * 20)
+		return amount / (RANK_DMG[math.clamp(r, 1, 6)] * 6)
 	end
 	function E.hurt(m: any, amount: number, life: any)
 		local ev = (m.eventId and byId[m.eventId]) or (m.incident and byIncident[m.incident])

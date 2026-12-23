@@ -1482,6 +1482,19 @@ local STATES = {
 		end,
 	},
 	{
+		name = "progress-stats",
+		note = "Stats: the points to spend, what ten more of each stat gives, what the weapon scales on and asks, and the class's three builds with each condition ticked or not.",
+		pack = "BitLeveling",
+		run = function(h)
+			progress(h, "build")
+			h.wait(0.4)
+			h.assert(h.has("BuildList"), "no stats page")
+		end,
+		after = function(h)
+			States.progressOff(h)
+		end,
+	},
+	{
 		name = "progress-titles",
 		note = "Titles: the one worn, the earned ones with WEAR, how far along the rest are, and what each gives.",
 		pack = "BitLeveling",
