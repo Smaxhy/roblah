@@ -276,6 +276,9 @@ function Movement.start(opts: any?)
 
 	-- ── flight ──
 	local flying: any = nil
+	function Movement.isFlying(): boolean
+		return flying ~= nil and flying ~= false
+	end
 	local up, down = false, false
 	local flyButton = make("TextButton", {
 		Name = "FlyButton",

@@ -1130,13 +1130,8 @@ do
 				end
 			end
 			check(okBag and bagGui ~= nil and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "40 crystals", 1, true) ~= nil, "B opens the INVENTORY: the weapon in hand, the stash, crystals and money", errBag or bagText)
-			local dockBag = false
-			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and string.find(d.Text, "INVENTORY", 1, true) then
-					dockBag = true
-				end
-			end
-			check(dockBag, "the walk's dock has an INVENTORY button (phones have no B key)")
+			local corner = playerGui:FindFirstChild("Corner_bag", true)
+			check(corner ~= nil and corner:IsA("TextButton"), "the walk's corner has a BAG button (phones have no B key)")
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
@@ -1152,13 +1147,7 @@ do
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
 			check(opened == 1 and bagNow() == nil, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
-			local gearBtn = nil
-			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and d.Name == "Gear" and string.find(d.Text, "GEAR", 1, true) then
-					gearBtn = d
-				end
-			end
-			check(gearBtn ~= nil and gearBtn.Visible, "the HUD has a GEAR button too (phones have no B key; in a Gate on a phone the dock's BAG does it)", gearBtn and gearBtn.Text)
+			check(HunterLive.menu ~= nil and HunterLive.menu.items.bag ~= nil and HunterLive.menu.items.bag.fight ~= nil, "and it is in the city's menu and in the fight menu too")
 			HunterLive.openGear = nil
 			-- a refusal from the server is said on screen (a move, a blow, a potion)
 			table.clear(said)

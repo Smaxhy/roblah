@@ -213,14 +213,17 @@ Rig.run(h, function()
 		err = err or startErr
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
+	-- (the city's one menu, client/UI/CityMenu: the corner's MENU button, then the entry)
+	local ENTRY = { [7] = "home", [6] = "taxi", [9] = "title" }
 	local function dock(order: number): boolean
-		-- (what isn't on every walk is under the menu's MORE)
-		local b = h.find("Action_" .. tostring(order))
-		if not b or not h.visible(b) then
-			h.press("DockMore")
-			h.wait(0.1)
+		if order == -1 then
+			return h.press("Corner_bag")
 		end
-		return h.press("Action_" .. tostring(order))
+		if not h.has("CityMenu") then
+			h.press("Corner_menu")
+			h.wait(0.2)
+		end
+		return h.press("Menu_" .. ENTRY[order])
 	end
 
 	-- ── 3. into the city ──
@@ -233,7 +236,7 @@ Rig.run(h, function()
 		h.settle()
 		check(walking(), "Enter city: the Hunter walks the city (server)")
 		check(HL ~= nil and HL.walking == true, "and the client's city knows it (the dock is up)", HL and HL.walking)
-		check(h.has("Dock") and h.visible(h.find("Dock")), "the dock shows")
+		check(h.has("CityCorner") and h.visible(h.find("CityCorner")), "the corner's three buttons show")
 		local toasts = h.realPlayerGui:FindFirstChild("LifeSimToast")
 		local gear = h.realPlayerGui:FindFirstChild("LifeSimGear")
 		local party = h.realPlayerGui:FindFirstChild("LifeSimParty")

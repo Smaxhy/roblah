@@ -2057,6 +2057,10 @@ function App.start()
 		pcall(function()
 			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 			HL.openGear = actions.openGear
+			-- (the settings, over the city or a fight, on the same layer)
+			HL.openSettings = function()
+				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
+			end
 			-- (the dock's MENU: back to the title; actions.toMainMenu is set further down)
 			HL.toMainMenu = function()
 				if actions.toMainMenu then
