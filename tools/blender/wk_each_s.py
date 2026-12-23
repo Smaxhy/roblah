@@ -694,6 +694,7 @@ def _(d):  # the sickle a thunderbolt bent round, the weight a storm in a cage
         r = 0.36 + 0.1 * k
         d.add("trim", chain([((k - 0.5) * 0.12, -0.1 - r + r * math.cos(a), r * 0.75 * math.sin(a)) for a in [2 * math.pi * i / 12 for i in range(13)]], 0.18, 0.024, 3, 6), "L", p)
     d.add("trim", chain([(0.05, -0.1, 0.1), (0.06, -0.96, 0.14)], 0.18, 0.024, 3, 6), "L", p)
+    d.add("grip", lathe([(-0.2, 0.06), (-0.14, 0.09), (0.12, 0.09)], 7), "L")
     c = (0.06, -1.22, 0.14)
     d.add("glow", gem(0.22, 0.34, 0.22, 6).move(*c), "L", p)
     for a in range(0, 180, 60):
