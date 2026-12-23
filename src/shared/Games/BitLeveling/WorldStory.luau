@@ -401,8 +401,11 @@ function WS.install(pack: any): any
 				end
 				return false
 			end
-			-- (Saltwind waits for its last sign to be answered, for three years at most)
-			if arc == "isle" and at and not life.flags.ws_salt_3 and y < at + 3 then
+			-- (Saltwind never comes before its last sign has been answered; the Crowns let it go first)
+			if arc == "isle" and not life.flags.ws_salt_3 then
+				return false
+			end
+			if arc == "crown" and at and ws.isleY and not (ws.isle and ws.isle.done) and not life.flags.ws_isle_end and y < at + 4 then
 				return false
 			end
 			st = { n = 0, due = y, at = y }
@@ -581,7 +584,7 @@ function WS.install(pack: any): any
 		-- the signs before Saltwind: a rumour, a line in the news, and then somebody you know
 		if ws.isleY and not ws.isle and life.age >= 13 and y >= 1 and gatesOn(life) then
 			for n = 1, 3 do
-				if y >= ws.isleY - (4 - n) and y < ws.isleY and not flags["ws_salt_" .. n] and ws.saltAt ~= y then
+				if y >= ws.isleY - (4 - n) and not flags["ws_salt_" .. n] and ws.saltAt ~= y then
 					ws.saltAt = y
 					if fits(life, "ws_salt_" .. n) then
 						queue(life, "ws_salt_" .. n)
