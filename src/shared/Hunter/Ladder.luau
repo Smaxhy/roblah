@@ -46,22 +46,22 @@ Ladder.MAX = 3
 Ladder.LEVEL = { 100, 250, 450 }
 -- each tier's jump (index = tier): the move, the body, the blow, the constellation
 Ladder.POWER = {
-	move = { 1.7, 2.8, 4.5 }, -- a move's damage (and burns)
+	move = { 1.3, 1.6, 2.0 }, -- a move's damage (and burns): added to its mastery's (Hunter/Scaling RISE)
 	size = { 1.15, 1.3, 1.5 }, -- its reach and area
 	dur = { 1.1, 1.2, 1.35 }, -- how long it lasts
 	mana = { 1.25, 1.5, 1.8 }, -- it costs more
 	cd = { 1.05, 1.1, 1.15 }, -- and comes back a little slower
-	heal = { 1.3, 1.6, 2.0 }, -- heals
-	guard = { 1.15, 1.3, 1.45 }, -- what a guard turns aside
+	heal = { 1.15, 1.3, 1.45 }, -- heals
+	guard = { 1.08, 1.16, 1.25 }, -- what a guard turns aside
 	extra = { 1, 2, 3 }, -- more arrows, blows, jumps
-	health = { 1.4, 2.0, 3.0 }, -- the body's Health
+	health = { 1.15, 1.3, 1.5 }, -- the body's Health
 	pool = { 1.3, 1.7, 2.3 }, -- the mana pool
-	attack = { 1.5, 2.3, 3.6 }, -- a weapon blow
+	attack = { 1.3, 1.6, 2.0 }, -- a weapon blow
 	speed = { 1.06, 1.12, 1.2 }, -- walking and sprinting in the city
-	tree = { 1.5, 2.0, 3.0 }, -- the class constellation's stars count this much
+	tree = { 1.15, 1.3, 1.5 }, -- the class constellation's stars count this much
 }
 -- a move at mastery X with an upgrade: its Unbound form, on top
-Ladder.UNBOUND = { power = 1.35, size = 1.2, rank = 10 }
+Ladder.UNBOUND = { power = 1.12, size = 1.2, rank = 10 }
 -- MOVEMENT: who can fly over the city (a high Hunter Level, or the SS+ upgrade), a summoner's mount
 Ladder.FLY_LEVEL = 250
 Ladder.FLY_TIER = 2
@@ -70,7 +70,7 @@ Ladder.MOUNT_SPEED = { 1.45, 1.55, 1.7, 1.9 } -- a summoner's mount, by tier (0.
 Ladder.DASH = { 1, 1.2, 1.4, 1.65 } -- a dodge, a dash and a blink reach this much further (0..3)
 -- the UPGRADED FORM (an upgraded Hunter's awakened mode: Z in the city or a Gate, by tier 1..3):
 -- for `time` seconds every blow and move hits `power` times harder; then it rests `cd` seconds
-Ladder.FORM = { time = { 20, 25, 30 }, power = { 1.15, 1.25, 1.4 }, cd = 90 }
+Ladder.FORM = { time = { 20, 25, 30 }, power = { 1.15, 1.2, 1.3 }, cd = 90 }
 
 local RANK_LETTER = { "E", "D", "C", "B", "A", "S" }
 
@@ -262,6 +262,9 @@ function Ladder.transform(ab: any, tier: number, mastery: number?, monarchWord: 
 	v.unbound = if unbound then true else nil
 	v.baseName = ab.baseName or ab.name
 	v.name = Ladder.nameAt(ab.name, t, unbound, monarchWord)
+	-- (for Hunter/Scaling: the upgrade as a share, to add to the mastery's)
+	v.raw, v.rawBurn = ab.raw or ab.mult, ab.rawBurn or ab.burn
+	v.tierUp = P.move[t] - 1 + (if unbound then Ladder.UNBOUND.power - 1 else 0)
 	if type(v.mult) == "number" then
 		v.mult = round(v.mult * power, 4)
 	end

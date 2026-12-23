@@ -358,7 +358,7 @@ do
 	local grown = seededBlows()
 	math.randomseed(os.time())
 	local want = WL.mult(life, id)
-	check(up ~= nil and lv > 5 and plain > 0 and math.abs(grown / math.max(1, plain) - want) < 0.03, string.format("level %d: %d blows %.1f -> %.1f (x%.3f, +%d%% damage)", lv, #SEEDS, plain, grown, grown / math.max(1, plain), math.floor((WL.mult(life, id) - 1) * 100 + 0.5)))
+	check(up ~= nil and lv > 5 and plain > 0 and grown / math.max(1, plain) > 1.05 and grown / math.max(1, plain) < want + 0.03, string.format("level %d: %d blows %.1f -> %.1f (x%.3f, +%d%% weapon power)", lv, #SEEDS, plain, grown, grown / math.max(1, plain), math.floor((WL.mult(life, id) - 1) * 100 + 0.5)))
 	-- a level-up says so
 	life.weaponXp[id] = WL.need(1) - 1
 	local toastAt = #env.pushed

@@ -4,6 +4,10 @@
 	pay in million won (ORIGINAL numbers). The structure follows canon (raid rights, guilds,
 	porters and miners, the Association's Surveillance Team); every employer here is the
 	game's own, except the Association itself.
+
+	A year in any of them leaves something behind (yearly): a crew's back is stronger, a desk
+	sharpens the head, a shop teaches people. The same stats weapons scale on in Gates
+	(Hunter/Attributes), so the job a life takes shapes the Hunter it becomes.
 ]]
 
 local HUNTERS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
@@ -31,6 +35,7 @@ return {
 		minAge = 16,
 		requires = { form = HUNTERS, flags = { "licensed" } },
 		promoteStat = "strength", promoteAt = { 35, 60, 90, 130 }, yearsPerRank = 2,
+		yearly = { agility = 1, luck = 1 },
 		hazard = { chance = 0.09, result = { vitality = { -30, -10 }, log = "A public raid went wrong in the second chamber.", cause = "Killed on a public raid" } },
 	},
 	{
@@ -83,6 +88,7 @@ return {
 		minAge = 20,
 		requires = { min = { intelligence = 25 } },
 		promoteStat = "intelligence", promoteAt = { 40, 58, 78, 100 }, yearsPerRank = 3,
+		yearly = { intelligence = 1 },
 		hazard = { chance = 0.02, result = { vitality = { -14, -4 }, log = "A Gate you were measuring flared.", cause = "Killed measuring a Gate" } },
 	},
 	{
@@ -94,7 +100,7 @@ return {
 		minAge = 20,
 		requires = { min = { strength = 18, willpower = 15 } },
 		promoteStat = "willpower", promoteAt = { 30, 48, 66, 88 }, yearsPerRank = 3,
-		yearly = { willpower = 1 },
+		yearly = { willpower = 1, strength = 1 },
 		hazard = { chance = 0.05, result = { vitality = { -26, -8 }, log = "You were holding a cordon when the Gate broke.", cause = "Killed holding a Gate cordon" } },
 	},
 	{
@@ -106,7 +112,7 @@ return {
 		minAge = 20,
 		requires = { min = { intelligence = 22 } },
 		promoteStat = "intelligence", promoteAt = { 40, 60, 80 }, yearsPerRank = 3,
-		yearly = { willpower = 1 },
+		yearly = { willpower = 1, agility = 1 },
 		hazard = { chance = 0.03, result = { vitality = { -18, -6 }, log = "Your ambulance was caught at the edge of a break.", cause = "Killed answering a Dungeon Break" } },
 	},
 	{
@@ -117,6 +123,7 @@ return {
 		salary = { 24, 34, 46, 62, 90 },
 		minAge = 19,
 		promoteStat = "intelligence", promoteAt = { 30, 48, 68, 90 }, yearsPerRank = 3,
+		yearly = { intelligence = 1 },
 	},
 	{
 		id = "construction",
@@ -138,6 +145,7 @@ return {
 		minAge = 21,
 		requires = { min = { charisma = 25 } },
 		promoteStat = "charisma", promoteAt = { 40, 62, 85 }, yearsPerRank = 3,
+		yearly = { charisma = 1, luck = 1 },
 	},
 	{
 		id = "researcher",
@@ -148,6 +156,7 @@ return {
 		minAge = 22,
 		requires = { min = { intelligence = 40 } },
 		promoteStat = "intelligence", promoteAt = { 55, 75, 100 }, yearsPerRank = 3,
+		yearly = { intelligence = 2 },
 	},
 	{
 		id = "shop",
@@ -157,5 +166,6 @@ return {
 		salary = { 12, 18, 26, 38 },
 		minAge = 15,
 		promoteStat = "charisma", promoteAt = { 20, 36, 55 }, yearsPerRank = 2,
+		yearly = { charisma = 1, luck = 1 },
 	},
 }
