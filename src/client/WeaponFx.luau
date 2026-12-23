@@ -474,6 +474,10 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 			off(false)
 		end
 	end)
+	-- (and whatever becomes of that clock, never longer than this)
+	task.delay(duration + 0.35, function()
+		off(false)
+	end)
 end
 
 -- (v-boost) a textured trail along the weapon's tip (TrailTop) over its own Trail, when the
