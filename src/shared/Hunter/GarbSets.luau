@@ -573,6 +573,8 @@ function GarbSets.jewel(spot: string, kind: string): { string }?
 		if kind == "mantle" or kind == "veil" then return { "w_mantle", "w_mantle_arm" } end
 		if kind == "stole" then return { "w_stole", "w_stole_end" } end
 		return nil
+	elseif spot == "head" then
+		return { if kind == "diadem" then "h_ornate" elseif kind == "laurel" then "h_leaves" elseif kind == "hairpin" then "h_hairpin" elseif kind == "halo" then "h_halo" else "h_circlet" }
 	elseif spot == "ear" then
 		return { if kind == "stud" or kind == "hoop" or kind == "cuff" or kind == "feather" then "h_ear_" .. kind else "h_ear_drop" }
 	end
@@ -636,6 +638,8 @@ local OVER: { [string]: any } = {
 	festival_mask = { { "h_foxmask", { white = "#f4efe6", trim = "#cf3a3f", dark = "ink" } } },
 	goggles = { { "h_browgoggles", { leather = "leather", metal = "brass~m", glass = "#8fd8ff" } } },
 }
+-- (a band or a crown: an accessory worn on the head takes its place)
+GarbSets.BAND = { circlet = true, tiara = true, ornate_circlet = true, leaf_circlet = true, crown = true, spectral_crown = true, star_crown = true, war_crown = true, dawn_crown = true, halo = true, hairpin = true }
 local LID = { bandana = true, beret = true, gat = true, sedge_hat = true, mage_hat = true, pointed_hat = true, mitre = true, healer_veil = true }
 function GarbSets.headwear(id: string): { any }?
 	return S.HEADWEAR[id] or HAT[id] or OVER[id]
