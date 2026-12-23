@@ -278,7 +278,7 @@ function Island.build(B: any, sign: any)
 	Props.boat(B, V(22, -1, 756), 0, C(70, 104, 128))
 	Props.boat(B, V(-66, -1, 744), pi / 2, C(214, 150, 60))
 	Props.boat(B, V(-84, -1, 806), 0.4, C(62, 122, 116))
-	Props.boat(B, V(88, -1, 700), 1.9, C(180, 76, 62))
+	Props.boat(B, V(92, -1, 748), 1.9, C(180, 76, 62))
 	for k = 0, 4 do
 		Props.lantern(B, V(if k % 2 == 0 then 10 else -10, 5, 674 + k * 29), C(255, 214, 140), if k % 2 == 0 then 34 else nil)
 	end
@@ -398,6 +398,7 @@ function Island.build(B: any, sign: any)
 			local at = on(p[1], p[2])
 			B.drum("Turbine", at + V(0, 48, 0), 6, 96, C(240, 244, 246), M.Metal, true, { shadow = true })
 			B.put("Nacelle", at + V(0, 97, 2), V(6, 6, 13), C(230, 234, 238), M.Metal)
+			B.put("Hub", at + V(0, 97, 9), V(5, 5, 2.4), C(214, 220, 226), M.Metal)
 			for b = 0, 2 do
 				local a = b * pi * 2 / 3 + k
 				B.put("Blade", at + V(math.cos(a) * 24, 97 + math.sin(a) * 24, 9.4), V(4, 46, 0.9), C(246, 248, 250), M.Metal, false, A(0, 0, a - pi / 2))
@@ -485,7 +486,7 @@ function Island.build(B: any, sign: any)
 		end
 	end
 	for k, p in { { -540, 200 }, { -440, 130 }, { -392, 34 }, { -470, -40 }, { -620, 562 }, { -590, 236 }, { -330, 96 }, { -550, -80 } } do
-		local l = B.put("ThroatLight", under(p[1] + 11, p[2] + 6, 9), V(3, 7, 3), if k == 5 then C(130, 226, 226) else C(255, 156, 84), M.Neon, false, A(0.3, k, 0.3))
+		local l = B.put("ThroatLight", under(p[1] + 11, p[2] + 6, 4.6), V(3.2, 12, 3.2), if k == 5 then C(130, 226, 226) else C(255, 156, 84), M.Neon, false, A(0.3, k, 0.3))
 		B.lamp(l, l.Color, 60, 2.6)
 	end
 	B.put("CavePool", under(-640, 540, 0.3), V(44, 0.6, 22), C(70, 190, 206), M.Glass, false, nil, { clear = 0.12 })

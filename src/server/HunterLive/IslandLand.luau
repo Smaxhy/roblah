@@ -59,6 +59,7 @@ function Land.join(a: number, b: number, k: number): number
 end
 
 -- the nearest point on a path: how far off it, its height there, its half width
+local plant: (any, Vector3, Vector3, CFrame) -> (Vector3, Vector3)
 local function onPath(p: any, x: number, z: number): (number, number)
 	local best, bestY = math.huge, 0
 	for i = 1, #p.nodes - 1 do
@@ -79,6 +80,48 @@ local function onPath(p: any, x: number, z: number): (number, number)
 end
 Land.onPath = onPath
 
+-- WHAT STANDS ON THE GROUND REACHES IT. The ground is stepped, so a wall, a rock or a post set down
+-- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
+-- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
+local FEET: { [string]: boolean } = {}
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum" } do
+	FEET[n] = true
+end
+Land.FEET = FEET
+function plant(land: any, pos: Vector3, size: Vector3, rot: CFrame): (Vector3, Vector3)
+	-- (the axis that stands: up in the world, whichever of the part's own it is)
+	local axes = { rot.RightVector, rot.UpVector, -rot.LookVector }
+	local own = { size.X, size.Y, size.Z }
+	local k = 1
+	for i = 2, 3 do
+		if abs(axes[i].Y) > abs(axes[k].Y) then
+			k = i
+		end
+	end
+	if abs(axes[k].Y) < 0.8 then
+		return pos, size
+	end
+	local down = if axes[k].Y > 0 then -axes[k] else axes[k]
+	local a, b = axes[k % 3 + 1] * (own[k % 3 + 1] / 2), axes[(k + 1) % 3 + 1] * (own[(k + 1) % 3 + 1] / 2)
+	local foot = pos + down * (own[k] / 2)
+	local need = 0
+	for i = -1, 1, 2 do
+		for j = -1, 1, 2 do
+			local v = foot + a * i + b * j
+			local gap = v.Y - land.under(v.X, v.Z, v.Y)
+			if gap > -1 and gap < 48 then
+				need = max(need, gap + 1)
+			end
+		end
+	end
+	if need == 0 then
+		return pos, size
+	end
+	need /= abs(axes[k].Y)
+	own[k] += need
+	return pos + down * (need / 2), V(own[1], own[2], own[3])
+end
+
 function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0 }
 	function B.group(name: string, parent: Instance?): Model
@@ -89,6 +132,9 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 		return m
 	end
 	function B.put(name: string, pos: Vector3, size: Vector3, color: Color3, mat: Enum.Material, solid: boolean?, rot: CFrame?, o: any?): BasePart
+		if B.land and FEET[name] then
+			pos, size = plant(B.land, pos, size, rot or CFrame.identity)
+		end
 		local p: any = Instance.new(if o and o.wedge then "WedgePart" else "Part")
 		p.Name = name
 		p.Anchored = true
@@ -317,6 +363,23 @@ function Land.new(spec: any): any
 		end
 		return land.top(x, z)
 	end
+	-- the earth below a point at height y (a cave's floor from inside it, the open ground from above)
+	function land.under(x: number, z: number, y: number): number
+		local k = at(x, z)
+		if k and lowF[k] and (lvl[k] < 0 or y < (lowC[k] or 0) + 1) then
+			return lowF[k]
+		end
+		local g = land.ledge(x, z)
+		for _, p in land.paths do
+			if not p.cave and not p.bridge then
+				local d, py = onPath(p, x, z)
+				if d <= p.w * 0.45 and py > g and py < y + 1 then
+					g = py
+				end
+			end
+		end
+		return if k and lvl[k] >= 0 then g else max(g, -5)
+	end
 	-- the tallest step between a cell and its neighbours (0: open level ground)
 	function land.drop(x: number, z: number): number
 		local own = land.ledge(x, z)
@@ -325,6 +388,23 @@ function Land.new(spec: any): any
 			worst = max(worst, abs(land.ledge(x + d[1], z + d[2]) - own))
 		end
 		return worst
+	end
+	-- the same place, moved inside its own ledge: never nearer than m to an edge
+	function land.settle(x: number, z: number, m: number): (number, number)
+		local own = land.ledge(x, z)
+		local i, j = floor(x / cell), floor(z / cell)
+		local fx, fz = x - i * cell, z - j * cell
+		if fx < m and land.ledge(x - cell, z) ~= own then
+			fx = m
+		elseif fx > cell - m and land.ledge(x + cell, z) ~= own then
+			fx = cell - m
+		end
+		if fz < m and land.ledge(x, z - cell) ~= own then
+			fz = m
+		elseif fz > cell - m and land.ledge(x, z + cell) ~= own then
+			fz = cell - m
+		end
+		return i * cell + fx, j * cell + fz
 	end
 	function land.kindAt(x: number, z: number): string?
 		local k = at(x, z)
@@ -371,6 +451,7 @@ function Land.new(spec: any): any
 	end
 
 	function land.build(B: any)
+		B.land = land
 		local kinds = spec.kinds
 		local deep = spec.deep or -9
 		-- the ground: one block down to the sea bed, and its turf
@@ -464,6 +545,23 @@ function Land.new(spec: any): any
 					local frame = CFrame.lookAt(Vector3.zero, e - s)
 					local mid = (s + e) / 2 - frame.UpVector * 6
 					B.put("Path", mid, V(p.w * 0.94, 12, len + 1), col:Lerp(Color3.new(1, 1, 1), hash(i, p.w) * 0.07), mat, true, frame)
+					-- (where the slope leaves the ledges behind: a bank of rock under it, down to them)
+					local bays = max(1, math.ceil(len / 26))
+					for q = 0, bays - 1 do
+						local m0, m1 = s:Lerp(e, q / bays), s:Lerp(e, (q + 1) / bays)
+						local low = min(m0.Y, m1.Y) - 10.5
+						local earth = low
+						for u = 0, 2 do
+							for w = -1, 1 do
+								local v = m0:Lerp(m1, u / 2) + V(dir.Z, 0, -dir.X) * w * p.w * 0.46
+								earth = min(earth, max(land.under(v.X, v.Z, low), -6))
+							end
+						end
+						if low - earth > 0.2 and low - earth < 70 and not p.cave then
+							local mm = (m0 + m1) / 2
+							B.put("Bank", V(mm.X, (low + earth) / 2 - 0.5, mm.Z), V(p.w * 0.9, low - earth + 1, (V(m1.X, 0, m1.Z) - V(m0.X, 0, m0.Z)).Magnitude + 0.6), (p.bank or Color3.fromRGB(112, 104, 100)):Lerp(Color3.new(0, 0, 0), (q % 2) * 0.06), M.Rock, true, A(0, yaw, 0))
+						end
+					end
 					-- (kerb stones, one side then the other)
 					if not p.cave and not p.plain then
 						for q = 1, floor(flatLen / 46) do
@@ -502,7 +600,10 @@ function Land.bridge(B: any, p: any)
 			local frame = CFrame.lookAt(Vector3.zero, q - prev)
 			B.put("Plank", (prev + q) / 2 - V(0, 0.5, 0), V(p.w, 1, (q - prev).Magnitude + 0.4), wood:Lerp(Color3.new(0, 0, 0), (k % 3) * 0.09), M.WoodPlanks, true, frame)
 			for s = -1, 1, 2 do
-				B.put("Rope", (prev + q) / 2 + side * s * (p.w / 2) + V(0, 3.2, 0), V(0.4, 0.4, (q - prev).Magnitude + 0.3), rope, M.Fabric, false, frame)
+				B.put("Rope", (prev + q) / 2 + side * s * (p.w / 2) + V(0, 3.2, 0), V(0.4, 0.4, (q - prev).Magnitude + 0.6), rope, M.Fabric, false, frame)
+				if k % 2 == 1 and k < n then
+					B.put("RopeTie", q + side * s * (p.w / 2 - 0.1) + V(0, 1.4, 0), V(0.3, 4, 0.3), rope, M.Fabric)
+				end
 			end
 			prev = q
 		end

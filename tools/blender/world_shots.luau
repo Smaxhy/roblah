@@ -37,7 +37,7 @@ workspace.Name = "Workspace"
 Loader.globals = {
 	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
-	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("../../tests/cframe"), Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	Random = RandomStub, workspace = workspace,
 	task = { spawn = function(f, ...)
 		f(...)

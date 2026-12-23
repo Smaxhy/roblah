@@ -55,12 +55,12 @@ function Props.giant(B: any, at: Vector3, h: number, tint: Color3)
 end
 function Props.palm(B: any, at: Vector3, h: number)
 	local t = hash(at.X, at.Z) * 6
-	local lean = 0.12 + hash(at.Z, at.X) * 0.14
+	local lean = 0.1 + hash(at.Z, at.X) * 0.1
 	local dir = V(math.cos(t), 0, math.sin(t))
 	local prev = at
 	for k = 1, 3 do
 		local q = at + V(0, h * k / 3, 0) + dir * (h * lean * (k / 3) ^ 2 * 1.6)
-		B.put("Palm", (prev + q) / 2, V(1.9 - k * 0.25, 1.9 - k * 0.25, (q - prev).Magnitude + 0.8), C(150, 120, 86), M.Wood, k == 1, CFrame.lookAt(Vector3.zero, q - prev))
+		B.put(if k == 1 then "PalmFoot" else "Palm", (prev + q) / 2, V(1.9 - k * 0.25, 1.9 - k * 0.25, (q - prev).Magnitude + 1.6), C(150, 120, 86), M.Wood, k == 1, CFrame.lookAt(Vector3.zero, q - prev))
 		prev = q
 	end
 	for k = 0, 5 do
@@ -175,8 +175,8 @@ function Props.tent(B: any, at: Vector3, turn: number, cloth: Color3, cross: boo
 	end
 	B.put("TentBack", f(V(0, 4, -8.4)), V(11, 7.4, 0.5), cloth:Lerp(BLACK, 0.2), M.Fabric, true, A(0, turn, 0))
 	if cross then
-		B.put("Cross", f(V(-5.4, 6.8, 0)), V(4.6, 0.4, 1.4), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
-		B.put("Cross", f(V(-5.4, 6.8, 0)), V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
+		B.put("Cross", f(V(-5, 6.35, 0)), V(4.6, 0.4, 1.4), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
+		B.put("Cross", f(V(-5, 6.35, 0)), V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
 	end
 	B.put("Cot", f(V(0, 1.2, -2)), V(4, 1.4, 9), C(214, 208, 190), M.Fabric, false, A(0, turn, 0))
 end
@@ -288,6 +288,7 @@ function Props.scatter(land: any, x0: number, z0: number, x1: number, z1: number
 	for k = 1, n do
 		local x = x0 + (x1 - x0) * hash(k, seed, 1)
 		local z = z0 + (z1 - z0) * hash(k, seed, 2)
+		x, z = land.settle(x, z, 7)
 		if land.isLand(x, z) and not (land.roofed(x, z) and land.ledge(x, z) < 0) then
 			local y = land.ledge(x, z)
 			local free = true

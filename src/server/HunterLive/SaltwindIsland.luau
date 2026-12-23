@@ -275,7 +275,7 @@ local function spire(B: any, at: Vector3, h: number, lean: number)
 	local t = hash(at.X, at.Z) * 6
 	local w = h * 0.16
 	B.put("GlassSpire", at + V(0, h * 0.3, 0), V(w, h * 0.7, w * 0.9), GLASS:Lerp(C(40, 90, 96), 0.35), M.Glass, true, A(lean, t, lean * 0.6), { clear = 0.12, shadow = true })
-	B.put("GlassSpire", at + V(math.sin(t) * lean * h * 0.4, h * 0.74, 0), V(w * 0.6, h * 0.62, w * 0.54), GLASS, M.Glass, false, A(lean * 1.5, t + 0.6, lean), { clear = 0.2 })
+	B.put("GlassTip", (CFrame.new(at + V(0, h * 0.3, 0)) * A(lean, t, lean * 0.6)):PointToWorldSpace(V(0, h * 0.44, 0)), V(w * 0.6, h * 0.62, w * 0.54), GLASS, M.Glass, false, A(lean * 1.5, t + 0.6, lean), { clear = 0.2 })
 	B.put("GlassFoot", at + V(w * 0.7, h * 0.12, w * 0.3), V(w * 0.6, h * 0.34, w * 0.6), GLASS:Lerp(C(40, 90, 96), 0.2), M.Glass, false, A(-0.3, t + 1, 0.34), { clear = 0.15 })
 end
 Island.spire = spire
@@ -314,7 +314,7 @@ function Island.build(B: any, sign: any)
 	Props.crates(B, V(7, 5, 492), 1.1, 2)
 	for _, s in { -1, 1 } do
 		B.put("Buoy", V(s * 60, 2, 668), V(5, 8, 5), if s == 1 then C(222, 74, 60) else C(66, 170, 110), M.Metal, false, A(0.1, 0.4, 0.08))
-		B.put("BuoyLamp", V(s * 60, 7.4, 668), V(2, 2, 2), C(255, 230, 150), M.Neon)
+		B.put("BuoyLamp", V(s * 60, 7.4, 668), V(2, 3, 2), C(255, 230, 150), M.Neon)
 	end
 	Props.sign(B, V(0, 5, 474), 0, "SALTWIND  ·  RELIEF LANDING", sign)
 
@@ -333,8 +333,8 @@ function Island.build(B: any, sign: any)
 	Props.house(B, chapel, 1.2, { w = 40, d = 26, h = 18, wall = C(244, 238, 222), roof = C(66, 96, 116), boarded = true })
 	B.put("BellTower", chapel + V(-8, 22, -24), V(13, 44, 13), C(238, 230, 212), M.Plaster, true, A(0, 1.2, 0), { shadow = true })
 	B.put("Belfry", chapel + V(-8, 47, -24), V(10, 7, 10), C(70, 62, 60), M.Wood, false, A(0, 1.2, 0))
-	B.put("Spire", chapel + V(-8, 53, -24), V(15, 3, 15), C(66, 96, 116), M.Slate, false, A(0, 1.2, 0))
-	B.put("Spire", chapel + V(-8, 59, -24), V(8, 10, 8), C(66, 96, 116), M.Slate, false, A(0, 1.2 + pi / 4, 0))
+	B.put("Spire", chapel + V(-8, 51.8, -24), V(15, 3, 15), C(66, 96, 116), M.Slate, false, A(0, 1.2, 0))
+	B.put("Spire", chapel + V(-8, 58, -24), V(8, 10, 8), C(66, 96, 116), M.Slate, false, A(0, 1.2 + pi / 4, 0))
 	for k = 0, 11 do
 		local a = k / 12 * pi * 2 + 0.2
 		local x, z = 20 + math.cos(a) * 64, 385 + math.sin(a) * 60
@@ -351,8 +351,13 @@ function Island.build(B: any, sign: any)
 	Props.lantern(B, on(42, 382), C(255, 214, 140), 46)
 	-- a well in the square, and washing nobody took in
 	B.drum("Well", on(22, 346, 1.6), 10, 3.6, C(150, 144, 136), M.Slate, true)
+	local line = on(118, 440)
+	for e = -1, 1, 2 do
+		B.put("WashPost", line + V(e * 14, 4.6, 0), V(0.7, 9.4, 0.7), C(96, 72, 54), M.Wood)
+	end
+	B.put("WashLine", line + V(0, 8.6, 0), V(28.4, 0.25, 0.25), C(214, 204, 180), M.Fabric)
 	for k = 0, 4 do
-		B.put("Washing", on(108 + k * 5, 440, 6.4), V(3.4, 4.4, 0.3), ({ C(238, 236, 226), C(196, 92, 84), C(96, 134, 176) })[k % 3 + 1], M.Fabric, false, A(0.1, 0.2, 0.04 * (k - 2)))
+		B.put("Washing", line + V(k * 5 - 10, 6.4, 0), V(3.4, 4.4, 0.3), ({ C(238, 236, 226), C(196, 92, 84), C(96, 134, 176) })[k % 3 + 1], M.Fabric, false, A(0.1, 0.2, 0.04 * (k - 2)))
 	end
 	Props.sign(B, on(36, 316), 0.2, "GLASS GATE  ↑     JUNGLE  →", sign)
 	Props.sign(B, on(-62, 356), 1.4, "←  MESA AND GULL HILL", sign)
@@ -445,7 +450,7 @@ function Island.build(B: any, sign: any)
 		end
 		B.put("MastBrace", mast + V(0, 12 + k * 12, 0), V(w, 0.7, w), C(120, 124, 130), M.Metal)
 	end
-	B.put("MastLight", mast + V(0, 79, 0), V(2.4, 2.4, 2.4), C(255, 90, 80), M.Neon)
+	B.put("MastLight", mast + V(0, 73.4, 0), V(2.4, 2.4, 2.4), C(255, 90, 80), M.Neon)
 	B.put("RelayHut", on(-568, 402, 5), V(14, 10, 12), C(206, 206, 196), M.Concrete, true, A(0, 0.2, 0), { shadow = true })
 	B.put("RelayRoof", on(-568, 402, 10.6), V(16, 1.2, 14), C(96, 100, 106), M.Metal, false, A(0, 0.2, 0))
 	-- the cliff hive: combs up the ridge, a great paper bell hung on the edge
@@ -482,13 +487,13 @@ function Island.build(B: any, sign: any)
 	for k = 1, 8 do
 		local a = k / 8 * pi * 2
 		if k % 2 == 0 then
-			comb(B, V(-228 + math.cos(a) * 44, 14, -50 + math.sin(a) * 50), -a + pi / 2, 6, k == 4)
+			comb(B, on(-228 + math.cos(a) * 44, -50 + math.sin(a) * 50), -a + pi / 2, 6, k == 4)
 		end
 	end
 
 	-- ── the drowned cove ──
 	B.group("Cove")
-	Props.boat(B, V(-352, 0, -548), 0.7, C(226, 170, 62), 0.32)
+	Props.boat(B, V(-352, -2.2, -548), 0.7, C(226, 170, 62), 0.32)
 	Props.crates(B, on(-300, -484), 0.4, 3)
 	Props.crates(B, on(-352, -478), 1.2, 2)
 	Props.lantern(B, on(-318, -478), C(255, 206, 130), 40)
@@ -584,10 +589,12 @@ function Island.build(B: any, sign: any)
 			end
 		end
 	end
-	for k, p in { { 6, -176, 24 }, { -66, -330, 26 }, { 118, -300, 44 }, { 60, -350, 40 }, { 176, -350, 40 }, { 118, -410, 40 }, { 66, -30, 16 }, { -46, -430, 16 }, { 36, -482, 16 }, { -132, -262, 14 }, { -150, -560, 14 } } do
-		if land.roofed(p[1], p[2]) then
+	for k, p in { { 6, -176, 24 }, { -66, -330, 26 }, { 118, -268, 40 }, { 60, -350, 40 }, { 176, -350, 40 }, { 118, -410, 40 }, { 66, -30, 16 }, { -46, -430, 16 }, { 36, -482, 16 }, { -132, -262, 14 }, { -150, -560, 14 } } do
+		if land.roofed(p[1], p[2]) and land.ledge(p[1], p[2]) > 0 then
 			local l = B.put("AmberLamp", under(p[1], p[2], p[3]), V(4.4, 6.4, 4.4), nestLamp, M.Neon, false, A(0.3, k, 0.2))
-			B.put("AmberCord", under(p[1], p[2], p[3] + 7), V(0.6, 9, 0.6), C(120, 84, 48), M.Fabric)
+			local roof = (land.ceiling(p[1], p[2]) or 60) + 1.5
+			local foot = land.floor(p[1], p[2]) + p[3] + 2
+			B.put("AmberCord", V(p[1], (roof + foot) / 2, p[2]), V(0.6, math.max(4, roof - foot), 0.6), C(120, 84, 48), M.Fabric)
 			B.lamp(l, nestLamp, if p[3] > 30 then 60 else 54, 2.4)
 		end
 	end
@@ -614,8 +621,9 @@ function Island.build(B: any, sign: any)
 		end
 		if clear then
 			local y = land.ledge(x, z)
+			x, z = land.settle(x, z, 10)
 			if y > 150 and k % 3 == 0 then
-				B.put("LavaCrack", V(x, y + 0.15, z), V(3, 0.5, 18 + k % 4 * 5), C(255, 106, 40), M.Neon, false, A(0, a, 0))
+				B.put("LavaCrack", V(x, y + 0.15, z), V(3, 0.5, 14 + k % 4 * 2), C(255, 106, 40), M.Neon, false, A(0, a, 0))
 			elseif y < 104 and k % 2 == 0 then
 				Props.pine(B, V(x, y, z), 20 + k % 5 * 4, C(66, 104, 74))
 			else
@@ -626,6 +634,9 @@ function Island.build(B: any, sign: any)
 	for k = 0, 9 do
 		local a = k / 10 * pi * 2 + 0.15
 		local x, z = around(62, a)
+		if land.ledge(x - 14, z - 14) < 0 or land.ledge(x + 14, z + 14) < 0 or land.ledge(x + 14, z - 14) < 0 or land.ledge(x - 14, z + 14) < 0 then
+			continue -- (the crater's shaft: nothing to stand on)
+		end
 		B.put("RimTooth", V(x, land.ledge(x, z) + 5, z), V(20, 22 + (k * 7) % 14, 13), C(74, 64, 74), M.Basalt, true, A(0.1, a, 0.12), { shadow = true })
 	end
 	local vent = B.put("Vent", V(PEAK.x, 292, PEAK.z), V(4, 1, 4), C(255, 130, 60), M.Neon, false, nil, { clear = 1 })
