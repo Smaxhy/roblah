@@ -292,6 +292,8 @@ function Scaling.heavyBlow(recover: number): number
 	return math.clamp(H.perSecond * recover, H.least, H.most)
 end
 
+Scaling.HEALER_BLOW = 1.08
+
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
 -- learned; two or three who watch each other's backs win about half. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
@@ -316,7 +318,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 52, 56, 65, 63.5, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 52, 56, 65, 64, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,

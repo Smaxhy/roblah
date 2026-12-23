@@ -4348,7 +4348,11 @@ function HunterLive.install(S)
 				mends = (fam ~= nil and fam.fx == "heal") or grip.heal == true
 			end
 		end
-		-- (a healing weapon's blow hits like any other: alone, a Healer has to put things down too)
+		-- (a Healer's bar mends more than it burns, so their plain blow carries a little more: alone,
+		-- they have to put things down too)
+		if mends then
+			mult *= Scaling.HEALER_BLOW
+		end
 		local hbReach = WeaponGrips.hitbox(gripFamily, heavy)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
