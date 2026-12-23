@@ -54,6 +54,7 @@ local services = {
 	Players = { LocalPlayer = { Character = nil }, GetPlayers = function()
 		return {}
 	end },
+	TweenService = {}, Debris = {}, UserInputService = {}, Lighting = {}, CollectionService = {}, SoundService = {}, -- (WeaponFx names them)
 	ReplicatedStorage = { FindFirstChild = function()
 		return nil
 	end },
@@ -524,12 +525,76 @@ do
 	if string.find(src, "if mends and hitAny then", 1, true) then
 		table.insert(bad, "a healing weapon still heals only when the blow lands")
 	end
-	-- (the client draws a shot from the weapon's head, or the bow in the hand, not the chest)
-	local hlSrc = fs.readFile("src/client/HunterLive.luau")
-	if not string.find(hlSrc, "WeaponFx.muzzleOf(sch)", 1, true) then
-		table.insert(bad, "a shot still starts at the chest, not the weapon's head")
-	end
 	check(#bad == 0, "the M1 of every family lands at its reach and not past it; spears and lances long and narrow, maces short and wide; mages and archers shoot", first(bad))
+end
+-- ── 6b. where a shot starts: measured on the drawn bow, the raised staff, as it is loosed ──
+do
+	local WeaponFx = Loader.require(client.WeaponFx)
+	local bad, shots = {}, 0
+	for _, w in TRY do
+		local fam = w.family
+		if not WeaponGrips.of(fam).ranged then
+			continue
+		end
+		local rig = build(w.id)
+		posed(rig, (PlayerAnim.blowPose(fam, 1, "to")))
+		-- (everything the hands carry, along the welds and joints from the wrists)
+		local held: { any } = wristsOf(rig)
+		local function has(x: any): boolean
+			for _, h in held do
+				if h == x then
+					return true
+				end
+			end
+			return false
+		end
+		local joints = {}
+		for _, d in rig:GetDescendants() do
+			if (d:IsA("WeldConstraint") or d:IsA("JointInstance")) and d.Part0 and d.Part1 then
+				table.insert(joints, { d.Part0, d.Part1 })
+			end
+		end
+		for _ = 1, 4 do
+			for _, j in joints do
+				local x, y = has(j[1]), has(j[2])
+				local new = if x and not y then j[2] elseif y and not x then j[1] else nil
+				if new and not table.find(LIMBS, new.Name) then
+					table.insert(held, new)
+				end
+			end
+		end
+		local nearest = math.huge
+		local chest = (rig:FindFirstChild("Torso") :: any).CFrame.Position
+		local at = WeaponFx.shotFrom(rig, chest)
+		shots += 1
+		if not at then
+			table.insert(bad, fam .. ": no start found (" .. w.id .. ")")
+		else
+			for _, d in held do
+				local l = d.CFrame:PointToObjectSpace(at)
+				local o = Vector3.new(math.max(0, math.abs(l.X) - d.Size.X / 2), math.max(0, math.abs(l.Y) - d.Size.Y / 2), math.max(0, math.abs(l.Z) - d.Size.Z / 2))
+				nearest = math.min(nearest, o.Magnitude)
+			end
+			local out = (at - chest).Magnitude
+			-- (a bow's arrow stands out ahead of it: its point is the start)
+			if nearest > (if WeaponGrips.of(fam).hold == "bow" then 1.7 else 0.8) then
+				table.insert(bad, string.format("%s: starts %.1f off the weapon", fam, nearest))
+			end
+			if out < 1.2 then
+				table.insert(bad, string.format("%s: starts in the chest (%.1f)", fam, out))
+			end
+			if verbose then
+				print(string.format("        %-12s %.2f from the weapon, %.1f from the chest", fam, nearest, out))
+			end
+			-- (put away, the word of the server is all there is)
+			rig:SetAttribute("Sheathed", true)
+			if WeaponFx.shotFrom(rig, chest) then
+				table.insert(bad, fam .. ": shoots from a weapon that is put away")
+			end
+		end
+		rig:Destroy()
+	end
+	check(#bad == 0 and shots >= 12, string.format("a shot starts on the weapon as it is loosed, never in the chest (%d families)", shots), first(bad))
 end
 do
 	local bad = {}

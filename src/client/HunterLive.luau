@@ -873,10 +873,7 @@ function HunterLive.start(opts: any?)
             pcall(function()
                 local shooter=Players:GetPlayerByUserId(d.player)
                 local sch=shooter and shooter.Character
-                if sch and not sch:GetAttribute("Sheathed") then
-                    local p=WeaponFx.muzzleOf(sch)
-                    if p and (p-a).Magnitude<9 then from=p end
-                end
+                if sch then from=WeaponFx.shotFrom(sch,a) end
             end)
             if from and (b-from).Magnitude>.5 then
                 a=from

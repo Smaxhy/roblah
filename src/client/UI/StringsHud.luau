@@ -121,10 +121,11 @@ function StringsHud.start(opts: any)
 			size = opts.gui.AbsoluteSize
 		end
 	end)
+	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
 	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
 	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = opts.gui })
 	st.root = root
-	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
+	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
 	st.side = side
 	st.next = row({ Name = "Next", Size = UDim2.new(1, 0, 0, 18), Parent = side }, 6)
 	st.next:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -191,7 +192,7 @@ local function lesson(on: boolean)
 		return
 	end
 	if not st.lesson then
-		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 10)
+		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, if st.tall then 0.54 else 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 10)
 		for i in LESSON do
 			local c = new("Frame", { Name = "Step" .. i, BorderSizePixel = 0, Size = UDim2.fromOffset(if i == 3 then 58 else 50, 40), LayoutOrder = i, Parent = f }, { new("UICorner", { CornerRadius = UDim.new(0, 9) }) })
 			new("UIStroke", { Name = "Edge", Color = if i == 3 then GOLD else C.accentHi, Parent = c })

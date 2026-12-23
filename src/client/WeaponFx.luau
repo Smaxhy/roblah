@@ -391,6 +391,15 @@ function WeaponFx.muzzleOf(model: Instance): Vector3?
 	end
 	return own or tip
 end
+-- where a shot is drawn from: the weapon's muzzle (or its head), when it is in the hand and near
+-- where the server says the shooter stands; else nil (from the body, as told)
+function WeaponFx.shotFrom(model: Instance, from: Vector3): Vector3?
+	if model:GetAttribute("Sheathed") then
+		return nil
+	end
+	local p = WeaponFx.muzzleOf(model)
+	return if p and (p - from).Magnitude < 9 then p else nil
+end
 
 -- the weapon's own Trail, tuned for a swing once: a tapered, brighter ribbon (with the
 -- generated trail texture once it's published), lasting long enough to read as an arc
@@ -489,11 +498,11 @@ local SPRITE_TRAIL = {
 	slash = { tex = "streak", size = 1.1, aspect = 0.32, align = true, velScale = 0.02, life = 0.16, every = 0.014 },
 	smash = { tex = "ember", size = 0.55, shrink = 0.4, life = 0.4, every = 0.022, fall = true },
 	thrust = { tex = "streak", size = 1.4, aspect = 0.2, align = true, velScale = 0.02, life = 0.13, every = 0.012 },
-	shot = { tex = "dot", size = 0.4, life = 0.2, every = 0.03 },
+	shot = { tex = "streak", size = 0.8, aspect = 0.2, shrink = 0.6, align = true, velScale = 0.02, life = 0.12, every = 0.014, alpha = 0.6 },
 	throw = { tex = "dot", size = 0.45, life = 0.2, every = 0.03 },
-	spell = { tex = "glow", size = 1.1, life = 0.26, every = 0.02 },
-	gust = { tex = "glow", size = 1.3, life = 0.3, every = 0.02, alpha = 0.6 },
-	heal = { tex = "dot", size = 0.5, life = 0.45, every = 0.03 },
+	spell = { tex = "streak", size = 1.5, aspect = 0.36, shrink = 0.7, align = true, velScale = 0.02, life = 0.2, every = 0.014 },
+	gust = { tex = "streak", size = 1.7, aspect = 0.42, shrink = 0.7, align = true, velScale = 0.02, life = 0.24, every = 0.014, alpha = 0.55 },
+	heal = { tex = "streak", size = 1.3, aspect = 0.32, shrink = 0.7, align = true, velScale = 0.02, life = 0.26, every = 0.014, alpha = 0.8 },
 	punch = { tex = "spark", size = 0.8, life = 0.12, every = 0.02, spin = 300 },
 	lash = { tex = "streak", size = 0.9, aspect = 0.3, align = true, velScale = 0.02, life = 0.2, every = 0.012 },
 	bash = { tex = "glow", size = 1.2, life = 0.2, every = 0.025 },
