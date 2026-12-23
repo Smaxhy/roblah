@@ -336,7 +336,8 @@ function Rig.new(opts: any?): any
 			local wait = Feel.blow(ch:GetAttribute("WeaponFamily"), st or 1, ch:GetAttribute("AttackHaste") or 1).wait
 			env.tick(math.max(0.12, wait - 0.7 + 0.06))
 		end
-		out.tempo = Feel.of(ch:GetAttribute("WeaponFamily")).tempo
+		out.family, out.weapon = ch:GetAttribute("WeaponFamily"), ch:GetAttribute("WeaponBase")
+		out.tempo = Feel.of(out.family).tempo
 		local _ = real
 		-- (one share of the weapon, by the step that shows it cleanest: a build that crits most of the
 		-- time may leave a step only its Starfalls. The chain's four blows average 1.3 of it)
