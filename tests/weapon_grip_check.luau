@@ -180,6 +180,12 @@ local function posed(model: any, pose: any)
 			end
 		end
 	end
+	-- (what hangs or floats, on a joint of its own at the wrist)
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and string.sub(m.Name, -5) == "Float" and m.Part0 and m.Part1 then
+			m.Part1.CFrame = m.Part0.CFrame * m.C0 * m.C1:Inverse()
+		end
+	end
 	for _ = 1, 4 do
 		for _, r in rides do
 			r.child.CFrame = r.host.CFrame * r.rel
@@ -228,6 +234,14 @@ local function wristsOf(model: any): { any }
 		end
 	end
 	return out
+end
+-- a piece welded to this wrist, or to what hangs or floats at it
+local function on(host: any, wr: any): boolean
+	if host == nil or host == wr then
+		return host ~= nil
+	end
+	local j = host:FindFirstChildOfClass("Motor6D")
+	return j ~= nil and string.sub(j.Name, -5) == "Float" and j.Part0 == wr
 end
 local function build(id: string): any
 	local rig = R6Rig.build({}, { name = "Grip", weapon = { base = id, stars = 1 } })
@@ -352,7 +366,7 @@ do
 			-- (through the body: any corner of any of its pieces inside the torso, the head or a leg)
 			for _, piece in rig:GetChildren() do
 				local wc = piece:IsA("BasePart") and piece:FindFirstChildOfClass("WeldConstraint")
-				if wc and wc.Part0 == wr and piece.Transparency < 1 then
+				if wc and on(wc.Part0, wr) and piece.Transparency < 1 then
 					local h = piece.Size / 2
 					for _, sx in { -1, 1 } do
 						for _, sy in { -1, 1 } do
@@ -382,7 +396,7 @@ do
 			local near = math.huge
 			for _, piece in rig:GetChildren() do
 				local wc = piece:IsA("BasePart") and piece:FindFirstChildOfClass("WeldConstraint")
-				if wc and wc.Part0 == wr then
+				if wc and on(wc.Part0, wr) then
 					local h = piece.Size / 2
 					for _, sx in { -1, 1 } do
 						for _, sy in { -1, 1 } do

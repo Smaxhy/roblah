@@ -368,7 +368,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 				end
 			end
 			local top = tip or (d.points.Tip and d.points.Tip.arm == tag and at * CFrame.new(d.points.Tip.at[1], d.points.Tip.at[2], d.points.Tip.at[3])) or at * CFrame.new(0, d.tip, 0)
-			ctx.trail(limb, host, top, base or at * CFrame.new(0, math.min(0.6, d.tip * 0.3), 0))
+			ctx.trail(limb, host, top, base or at * CFrame.new(0, if d.tip < 1 then -d.tip * 0.6 else math.min(0.6, d.tip * 0.3), 0))
 			ctx.focus(glow or host)
 		end
 	end

@@ -826,7 +826,7 @@ def lance(t):
 def javelin(t):
     d = base("javelin", t, "blade")
     r = 0.06
-    y0, y1 = -1.7, 1.55
+    y0, y1 = -1.4, 2.8  # (held behind its middle: more of it ahead of the fist than behind)
     d.add("wood", lathe([(y0, r * 0.5), (y0 + 0.4, r), (y1, r)], 6))
     d.add("grip", grip(1.0, r * 1.25, 5, 8, y0=-0.5, cross=t != 4))
     L = 0.6 + 0.07 * t
@@ -1127,9 +1127,9 @@ def arming(d, t, kind="sword"):
         blade(d, t, y, L, 0.25 + 0.02 * t)
         points(d, y + 0.2, y + L)
     elif kind == "axe":
-        haft(d, t, 0, 1.3 + 0.05 * t)
-        axe_head(d, t, 1.2 + 0.05 * t, 0.85 + 0.04 * t)
-        points(d, 0.9, 1.6, -0.6, -0.6)
+        haft(d, t, 0, 1.5 + 0.05 * t)
+        axe_head(d, t, 1.4 + 0.05 * t, 0.85 + 0.04 * t)
+        points(d, 1.1, 1.8, -0.6, -0.6)
     elif kind == "spear":
         r = 0.075
         shaft(d, t, -1.6, 2.4 + 0.1 * t, r)
@@ -1352,7 +1352,7 @@ def spikeshield(t):
     for z in (-0.3, 0.0, 0.3):
         d.add("trim", lathe([(0, 0.09), (0.2 + 0.05 * t, 0.004)], 4).rot("x", 180).move(0.1, -0.24, z), "R")
     d.point("ShieldFace", (0.5, 0, 0), "L").point("KnuckleR", (0.1, -0.4, 0), "R")
-    points(d, 0, 0)
+    points(d, -0.25, -0.25, -0.45, 0.45)
     return d
 
 
@@ -1503,7 +1503,7 @@ def katar(t):
 def tonfa(t):
     """a long bar down the outside of the forearm and past the fist, held by a handle across it"""
     d = base("tonfa", t, "tonfa")
-    y0, y1 = -1.0, 0.9 + 0.09 * t
+    y0, y1 = -1.0, 1.5 + 0.09 * t
     n = 8
     bar = lathe([(y0, 0.075), (y0 + 0.05, 0.1), (y1 - 0.06, 0.1), (y1, 0.075)], n)
     d.add("wood" if t < 3 else "trim", bar, wear=None if t < 3 else 0.012)
