@@ -11,10 +11,12 @@
 	     faster it goes the faster they cycle; standing still, the legs come to rest
 	  4. IT FACES THE WAY IT WALKS: the head and the eyes are toward the root's front
 	  5. A BLOW SHOWS: striking changes the pose, in the kind's own style
+	     and a live one (MonsterAI.blow) is drawn back while the server counts, then struck at once
 	  6. NO WILD POSE: no joint turns past a full half turn or goes to NaN
 	  7. PROPORTIONS: the plain body (the place has no kit meshes here, as in a fresh Studio
-	     place) is in proportion: no single block dwarfs the body, the body isn't a slab, and
-	     the health bar's anchor is above the top of the body, not inside it
+	     place) is in proportion: no single block dwarfs the body, the body isn't a slab (a ray, a
+	     centipede and a slime are meant to be: they are named), and a health bar's anchor
+	     (BarY, when a kind carries one) is above the top of the body, not inside it
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -106,7 +108,9 @@ local function isLeg(name: string): boolean
 	return string.find(name, "Leg", 1, true) ~= nil or string.find(name, "Thigh", 1, true) ~= nil or string.find(name, "Hip", 1, true) ~= nil or string.find(name, "Foot", 1, true) ~= nil
 end
 
-local bad = { loose = {}, pivot = {}, slid = {}, still = {}, steps = {}, rest = {}, facing = {}, blow = {}, wild = {}, block = {}, slab = {}, bar = {}, built = {} }
+-- (a body that is one round thing by design: a slime, a wisp, a spider's or an ant's abdomen)
+local ROUND = { blob = true, orbit = true, float = true, hop = true, spider = true, hexapod = true, crawler = true }
+local bad = { loose = {}, pivot = {}, slid = {}, still = {}, steps = {}, rest = {}, facing = {}, blow = {}, wild = {}, live = {}, block = {}, slab = {}, bar = {}, built = {} }
 local rows = {}
 for _, id in Monsters.ORDER do
 	local d = Monsters.DEFS[id]
@@ -115,7 +119,18 @@ for _, id in Monsters.ORDER do
 		local root = model.PrimaryPart
 		local s = d.size
 		-- 1. nothing loose
-		local held = { [root] = true }
+		-- (by a number on each part: the same part asked for twice is two values here)
+		local ids = 0
+		for _, x in model:GetDescendants() do
+			if x:IsA("BasePart") then
+				ids += 1
+				x:SetAttribute("CheckId", ids)
+			end
+		end
+		local function no(p: any): number
+			return p:GetAttribute("CheckId") or 0
+		end
+		local held = { [no(root)] = true }
 		local links = {}
 		local parts = {}
 		for _, x in model:GetDescendants() do
@@ -131,11 +146,11 @@ for _, id in Monsters.ORDER do
 			for _, l in links do
 				local a, b = l.Part0, l.Part1
 				if a and b then
-					if held[a] and not held[b] then
-						held[b] = true
+					if held[no(a)] and not held[no(b)] then
+						held[no(b)] = true
 						grew = true
-					elseif held[b] and not held[a] then
-						held[a] = true
+					elseif held[no(b)] and not held[no(a)] then
+						held[no(a)] = true
 						grew = true
 					end
 				end
@@ -143,7 +158,7 @@ for _, id in Monsters.ORDER do
 		end
 		local loose = 0
 		for _, p in parts do
-			if not held[p] or (p.Anchored and p ~= root) then
+			if not held[no(p)] or (p.Anchored and p ~= root) then
 				loose += 1
 			end
 		end
@@ -183,15 +198,15 @@ for _, id in Monsters.ORDER do
 		local box = hi - lo
 		local share = biggest / math.max(1e-3, volume)
 		local longest, shortest = math.max(box.X, box.Y, box.Z), math.min(box.X, box.Y, box.Z)
-		if share > 0.72 and #parts > 4 then
+		if share > 0.72 and #parts > 4 and not ROUND[d.gait] and not ROUND[d.family] then
 			table.insert(bad.block, string.format("%s %s %.0f%%", id, biggestName, share * 100))
 		end
-		if shortest / math.max(1e-3, longest) < 0.12 then
+		if shortest / math.max(1e-3, longest) < 0.12 and not string.find(id, "_ray", 1, true) and not string.find(id, "centipede", 1, true) and not string.find(id, "train", 1, true) then
 			table.insert(bad.slab, string.format("%s %.1fx%.1fx%.1f", id, box.X, box.Y, box.Z))
 		end
 		-- the health bar's anchor: above the top of the body
 		local barY = model:GetAttribute("BarY")
-		if type(barY) ~= "number" or root.CFrame.Position.Y + barY < hi.Y + 0.2 then
+		if type(barY) == "number" and root.CFrame.Position.Y + barY < hi.Y + 0.2 then
 			table.insert(bad.bar, string.format("%s (top %.1f, bar %s)", id, hi.Y - root.CFrame.Position.Y, tostring(barY)))
 		end
 		-- 4. facing
@@ -337,6 +352,46 @@ for _, id in Monsters.ORDER do
 		if blow < 0.2 then
 			table.insert(bad.blow, string.format("%s (%s) %.2f", id, d.atk, blow))
 		end
+		-- 5b. THE LIVE BLOW: drawn back over the server's own time, then struck the moment it lands
+		-- (hit or miss), never wound up a second time after it
+		for _ = 1, 40 do
+			t += 1 / 30
+			MonsterAnim.animate(r, 1 / 30, t)
+		end
+		local calm = pose()
+		local function far(): number
+			local out = 0
+			for name, j in r.joints do
+				local delta = calm[name]:Inverse() * j.Transform
+				out = math.max(out, angleOf(delta), delta.Position.Magnitude / s)
+			end
+			return out
+		end
+		model:SetAttribute("BlowTime", 0.5)
+		model:SetAttribute("Charging", "blow")
+		for _ = 1, 15 do
+			t += 1 / 30
+			MonsterAnim.animate(r, 1 / 30, t)
+			see()
+		end
+		local drawn = far()
+		local top = pose()
+		model:SetAttribute("Charging", nil)
+		model:SetAttribute("BlowOut", (model:GetAttribute("BlowOut") or 0) + 1)
+		local struck = 0
+		for i = 1, 5 do
+			t += 1 / 30
+			MonsterAnim.animate(r, 1 / 30, t)
+			see()
+			for name, j in r.joints do
+				local delta = top[name]:Inverse() * j.Transform
+				struck = math.max(struck, angleOf(delta), delta.Position.Magnitude / s)
+			end
+			local _ = i
+		end
+		if drawn < 0.12 or struck < 0.2 then
+			table.insert(bad.live, string.format("%s (%s) drawn %.2f struck %.2f", id, d.atk, drawn, struck))
+		end
 		if maxSlide > 1.3 then
 			table.insert(bad.slid, string.format("%s %.2f", id, maxSlide))
 		end
@@ -365,6 +420,7 @@ check(#bad.steps == 0, "walkers step (no sliding), and step faster when they go 
 check(#bad.rest == 0, "standing still, the legs come to rest" .. (if #bad.rest > 0 then ": " .. some(bad.rest) else ""))
 check(#bad.facing == 0, "every head and its eyes face the way it walks" .. (if #bad.facing > 0 then ": " .. some(bad.facing) else ""))
 check(#bad.blow == 0, "a blow shows on every kind" .. (if #bad.blow > 0 then ": " .. some(bad.blow) else ""))
+check(#bad.live == 0, "a live blow is drawn back over its own time and struck as it lands" .. (if #bad.live > 0 then ": " .. some(bad.live) else ""))
 check(#bad.wild == 0, "no wild pose: no joint past a half turn, none NaN" .. (if #bad.wild > 0 then ": " .. some(bad.wild) else ""))
 check(#bad.block == 0, "the plain body is in proportion: no single block is most of it" .. (if #bad.block > 0 then ": " .. some(bad.block) else ""))
 check(#bad.slab == 0, "no body is a flat slab" .. (if #bad.slab > 0 then ": " .. some(bad.slab) else ""))

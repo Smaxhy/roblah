@@ -4007,7 +4007,11 @@ function SkillFx.cast(d: any)
 		local g = I.ground(I.at)
 		-- the gathering, in the move's element
 		ctx.sound("magic." .. tostring(d.element or I.def.element or "arcane") .. ".charge", I.at, 0.8, nil, { tier = I.tier })
-		rune(g, 2.5 + I.tier * 0.6, I.pal.glow, t, many(I, 8))
+		-- (a circle of signs is a caster's; the others brace: client/FxLayers draws that)
+		local class = d.casterClass or I.def.class
+		if not pics("glyph_ring", "plane") or class == "mage" or class == "healer" then
+			rune(g, 1.8 + I.tier * 0.35, I.pal.glow, t, many(I, 8))
+		end
 		local holder = part({ Size = Vector3.new(3, 0.5, 3), CFrame = CFrame.new(g + Vector3.new(0, 0.3, 0)), Transparency = 1 }, t + 1)
 		local pe = emitter(holder, { tex = langOf(I).tex, color = I.pal.glow, size = NumberSequence.new(0.6, 0), life = { 0.4, 0.7 }, speed = { 3, 6 }, rate = 30 + I.tier * 8, spread = 15, accel = Vector3.new(0, 4, 0) })
 		light(holder, I.pal.glow, 10 + I.tier * 2, 2)

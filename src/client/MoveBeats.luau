@@ -250,7 +250,7 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 		if L.lines and not o.small and not low() then
 			local sp = S("speedlines")
 			if sp then
-				sp.emit("speedlines", { at = at, life = 0.17, size = { { 0, R * 5.4 }, { 1, R * 4 } }, alpha = { { 0, 0.85 }, { 1, 0 } }, color = hot, bright = Fx.bright(1.6), rot = math.random() * 360 })
+				sp.emit("speedlines", { at = at, life = 0.17, size = { { 0, R * 3.7 }, { 1, R * 2.5 } }, alpha = { { 0, 0.85 }, { 1, 0 } }, color = hot, bright = Fx.bright(1.6), rot = math.random() * 360 })
 			end
 		end
 		if s and L.ring and near then
@@ -310,11 +310,12 @@ function MoveBeats.shell(M: any, c: Vector3, R: number, seconds: number): boolea
 		return false
 	end
 	local hot, core = tones(M)
-	local count = if low() then 4 else 8
+	local count = if low() then 4 elseif R < 4 then 6 else 8
 	for i = 1, count do
 		local a = i / count * 2 * pi
 		local out = V(cos(a), 0, sin(a))
-		s.plane("hexplate", { at = c + out * R * 0.97 + UP * (2.4 + (i % 2) * 2.2), normal = out + UP * 0.25, faceCamera = true, delay = i * 0.025, life = seconds, size = { { 0, 2 }, { min(0.3, 0.2 / seconds), 4.6 }, { 1, 4.8 } }, alpha = { { 0, 0 }, { 0.05, 0.75 }, { 0.25, 0.3 }, { 0.85, 0.25 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = F().bright(1.3) })
+		local near = R < 4
+		s.plane("hexplate", { at = c + out * R * 0.97 + UP * (if near then 1.6 + (i % 2) * 2 else 2.4 + (i % 2) * 2.2), normal = out + UP * 0.25, faceCamera = true, delay = i * 0.025, life = seconds, size = if near then { { 0, 0.8 }, { 0.2, 2 }, { 1, 2.1 } } else { { 0, 2 }, { min(0.3, 0.2 / seconds), 4.6 }, { 1, 4.8 } }, alpha = { { 0, 0 }, { 0.05, 0.75 }, { 0.25, 0.3 }, { 0.85, 0.25 }, { 1, 0 } }, color = if i % 2 == 0 then hot else core, bright = F().bright(1.3) })
 	end
 	return true
 end

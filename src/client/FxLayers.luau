@@ -544,12 +544,15 @@ QUIET.hitFlash = function(M, L, at, k)
 		pcall(CombatFx.cinematic, at, col(M, "core"), { mine = M.me, ult = M.recipe.ult, floor = M.floor, tier = M.tier })
 	end
 end
+-- a guard: plates of it round the body, not a ball
 QUIET.shell = function(M, L, at, k)
-	local S = SP()
-	if S then
-		local c = at + Vector3.new(0, 0.5, 0)
-		S.emit("hex", { at = c, life = L.dur or 0.8, size = { { 0, 3 }, { 0.15, (5 + M.tier * 0.3) * k }, { 1, (5.4 + M.tier * 0.3) * k } }, alpha = { { 0, 0.8 }, { 0.4, 0.35 }, { 1, 0 } }, color = col(M, "glow"), bright = 1.3 })
-	end
+	pcall(MoveBeats.shell, { pal = { core = col(M, "core"), glow = col(M, "glow"), dark = col(M, "dark") } }, at - Vector3.new(0, 2.6, 0), 2.5 * k, L.dur or 0.8)
+end
+QUIET.gather = function(M, L, at, k)
+	local t = if M.windupT then M.windupT else (L.dur or 0.12)
+	local glow, core = col(M, "glow"), col(M, "core")
+	CombatFx.gather(at + Vector3.new(0, 0.3, 0), glow, tierN(M, 4, 1), (2.6 + M.tier * 0.35) * math.clamp(k, 0.8, 1.4), t)
+	CombatFx.charge(weaponTip(M), core, math.max(0.1, t), (0.5 + M.tier * 0.1) * math.clamp(k, 0.8, 1.3))
 end
 -- light going up off the feet: a few thin lines of it, each its own height
 QUIET.risingLight = function(M, L, at, k)

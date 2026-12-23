@@ -203,7 +203,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 		S.emit("smear", { at = pos + dir * R * 0.9, life = 0.11, size = { { 0, R * 1.1 }, { 1, R * 0.5 } }, aspect = 3.6, alpha = { { 0, 1 }, { 1, 0 } }, color = hot, bright = F.bright(2.6), rot = BlowFx.angle(dir) })
 	end
 	if crit and not q.low then
-		S.emit("speedlines", { at = pos, delay = 0.01, life = 0.15, size = { { 0, R * 7.5 }, { 1, R * 5.6 } }, alpha = { { 0, 0.95 }, { 0.6, 0.7 }, { 1, 0 } }, color = GOLD:Lerp(WHITE, 0.3), bright = F.bright(1.8), rot = math.random() * 360 })
+		S.emit("speedlines", { at = pos, delay = 0.01, life = 0.15, size = { { 0, R * 5.6 }, { 1, R * 3.8 } }, alpha = { { 0, 0.95 }, { 0.6, 0.7 }, { 1, 0 } }, color = GOLD:Lerp(WHITE, 0.3), bright = F.bright(1.8), rot = math.random() * 360 })
 	end
 	-- 4. sparks, the way it went
 	F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * k * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })

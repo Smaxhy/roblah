@@ -675,9 +675,9 @@ B.crescent = function(M)
 	end
 	-- (the cut itself: one great crescent; from a B-rank up a second crosses it)
 	local tilt = CFrame.fromMatrix(c, M.I.dir:Cross(UP), UP, -M.I.dir)
-	MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(16)), r * 1.05, { sweep = 0.1 })
+	MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(40)), r * 1.05, { sweep = 0.1 })
 	if M.tier >= 4 then
-		MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(-26)), r * 1.12, { t0 = 0.09, sweep = 0.1, mirror = true })
+		MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(-46)), r * 1.12, { t0 = 0.09, sweep = 0.1, mirror = true })
 	end
 	land(M, c + M.I.dir * r, 5, 0.1)
 end

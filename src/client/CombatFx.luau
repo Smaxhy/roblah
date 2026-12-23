@@ -1687,6 +1687,9 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 	if opts.crit then
 		w = math.max(w, 2)
 	end
+	-- (what it is about to draw counts now, not when it gets drawn: a crowd of blows in one frame
+	-- thins itself)
+	spent.n += 12 * k
 	local B = sibling("BlowFx")
 	if B then
 		pcall(B.struck, pos, { dir = opts.dir, line = opts.line, color = color, element = if opts.noFlourish then "physical" else el, force = w, kind = opts.kind, crit = opts.crit, mine = opts.me, floor = opts.floor, size = opts.scale })
@@ -3528,6 +3531,14 @@ function CombatFx.charge(pos: Vector3, color: Color3, dur: number, size: number?
 	end
 	local s = size or 1
 	local d = math.clamp(dur, 0.1, 2)
+	local S = SP()
+	if S and S.can("star4") then
+		-- (a point of light that grows an edge as it fills, then goes in one beat)
+		S.emit("glow", { at = pos, life = d, size = { { 0, 0.5 * s }, { 1, 2.6 * s } }, alpha = { { 0, 0.3 }, { 1, 0.85 } }, color = color, bright = bright(1.7) })
+		S.emit("star4", { at = pos, life = d, size = { { 0, 0.3 * s }, { 0.7, 1.5 * s }, { 1, 2.4 * s } }, aspect = 0.8, alpha = { { 0, 0.6 }, { 1, 1 } }, color = WHITE:Lerp(color, 0.35), bright = bright(2.2), spin = 150 })
+		S.emit("hitstar", { at = pos, delay = d, life = 0.08, size = { { 0, 1.4 * s }, { 1, 2.8 * s } }, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.25), bright = bright(2.2), rot = math.random() * 360 })
+		return
+	end
 	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.15 * s, CFrame = CFrame.new(pos), Color = WHITE:Lerp(color, 0.25), Transparency = 0.05 }, d,
 		{ Size = Vector3.one * 0.9 * s }, { style = Enum.EasingStyle.Quad, dir = Enum.EasingDirection.In, after = { 0.06, { Size = Vector3.one * 0.1, Transparency = 1 } } })
 	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.4 * s, CFrame = CFrame.new(pos), Color = color, Material = Enum.Material.ForceField, Transparency = 0.4 }, d,
@@ -3675,12 +3686,15 @@ function CombatFx.glyph(pos: Vector3, color: Color3, radius: number, dur: number
 	if S then
 		local ok = (o :: any).plane ~= false and S.plane("magic_circle", { at = pos, normal = b.UpVector, faceCamera = true, life = dur, lift = 0.04,
 			size = { { 0, radius * 0.7 / 0.97 }, { math.clamp(open / dur, 0.05, 0.5), 2 * radius / 0.97 }, { 1, 2 * radius / 0.97 } },
-			alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5), 0.95 }, { 0.8, 0.85 }, { 1, 0 } }, color = color, bright = bright(2.2), rot = math.random() * 360, spin = spin * 360 })
+			alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5), 0.68 }, { 0.8, 0.55 }, { 1, 0 } }, color = color, bright = bright(1.4), rot = math.random() * 360, spin = spin * 160 })
 		if ok then
 			pictured = true
 			S.plane("glyph_ring", { at = pos, normal = b.UpVector, faceCamera = true, life = dur, lift = 0.07,
 				size = { { 0, radius * 0.4 }, { math.clamp(open / dur, 0.05, 0.5) * 1.3, 2 * radius * 0.6 / 0.94 }, { 1, 2 * radius * 0.6 / 0.94 } },
-				alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5) * 1.3, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.35), bright = bright(2.6), rot = math.random() * 360, spin = -spin * 1.6 * 360 })
+				alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5) * 1.3, 0.6 }, { 0.8, 0.5 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.5), bright = bright(1.5), rot = math.random() * 360, spin = -spin * 220 })
+			-- (the picture is the circle: no blocks of light laid over it, so what stands in it shows)
+			CombatFx.light(pos, color, 1.6, radius, radius * 1.7, dur)
+			return
 		end
 	end
 	local bright = WHITE:Lerp(color, 0.35)

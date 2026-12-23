@@ -152,6 +152,10 @@ function MonsterAnim.rig(model: Model): any?
 	end
 	local size = model:GetAttribute("Size")
 	local hum = model:FindFirstChildOfClass("Humanoid")
+	local scale = 1
+	pcall(function()
+		scale = model:GetScale()
+	end)
 	-- (the newer families' moving pieces, Hunter/MonsterKinBodies: turned by name below)
 	local extra = false
 	for name in joints do
@@ -174,7 +178,7 @@ function MonsterAnim.rig(model: Model): any?
 		family = model:GetAttribute("Family") or "",
 		beh = model:GetAttribute("Behaviour") or "melee",
 		atk = model:GetAttribute("Attack") or "swing",
-		size = if type(size) == "number" then size*model:GetScale() else math.max(0.6, root.Size.Y / 2),
+		size = if type(size) == "number" then size * scale else math.max(0.6, root.Size.Y / 2),
 		hip = if hum then hum.HipHeight else root.Size.Y,
 		phase = math.random() * 10,
 		seed = math.random() * 100,
@@ -191,12 +195,30 @@ end
 -- what the server says the monster is doing, read each frame (no connections to leak)
 local function readState(r: any, t: number)
 	local m = r.model
+	-- A BLOW, ONE MOTION. The server draws it back (Charging = "blow", for BlowTime seconds) and looses
+	-- it (BlowOut) as the damage falls, hit or miss: wound up over just that long here, then struck.
+	-- It used to wind up a second time after it had already hurt you, and a blow that missed never came.
+	local out = m:GetAttribute("BlowOut")
+	if out ~= r.outVal then
+		if r.outVal ~= nil or r.seen then
+			r.looseT = t
+			r.attackT = -99
+			voice(m, "attack")
+		end
+		r.outVal = out
+	end
 	local atk = m:GetAttribute("Attacking")
 	if atk ~= r.atkVal then
 		if r.atkVal ~= nil or r.seen then
 			-- (a special attack that just landed already played its own move)
-			if t - r.specialT > 0.9 then
-				r.attackT = t
+			if t - r.specialT > 0.9 and t - (r.looseT or -99) > 0.4 then
+				if r.outVal ~= nil then
+					-- (it has landed already: struck at once, from the end of the wind-up)
+					r.looseT = t
+				else
+					-- (one that is only shown, in a scene: the whole of it, drawn back and struck)
+					r.attackT = t
+				end
 				voice(m, "attack")
 			end
 		end
@@ -210,7 +232,10 @@ local function readState(r: any, t: number)
 		end
 		r.spVal = sp
 		r.specialT = t
-		r.attackT = t
+		-- (what it wound up with its arms up, Casting or Charging, goes off now)
+		if sp ~= nil then
+			r.looseT = t
+		end
 	end
 	local cast = m:GetAttribute("Casting")
 	if cast ~= r.cast then
@@ -348,7 +373,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
 		end
-		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT" } do
+		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT", "looseT" } do
 			if type(r[f]) == "number" then
 				r[f] += dt
 			end
@@ -382,7 +407,7 @@ local function animate(r: any, dt: number, t: number)
 	local moving = math.clamp(speed / (5 + math.sqrt(s)*1.65), 0, 1)
 	local heavy = gait == "stomp" or gait == "golem"
 	local cadence = math.clamp(speed*math.pi/((if heavy then 4.3 else 3.35)*math.sqrt(math.max(.5,s))),0,14)
-	if r.charge and r.charge ~= "" then
+	if r.charge and r.charge ~= "" and r.charge ~= "blow" then
 		cadence *= 1.5
 	end
 	r.phase += math.min(dt,.08)*cadence
@@ -395,11 +420,22 @@ local function animate(r: any, dt: number, t: number)
 	local aDur = if heavy then 0.75 else 0.55
 	local a = (t - r.attackT) / aDur
 	local wind, strike = 0, 0
-	if a >= 0 and a < 1 then
+	local drawing = r.charge == "blow"
+	if drawing then
+		-- (drawn back over its own time, further and trembling as it is about to come)
+		local k = math.clamp((t - r.chargeT) / math.max(0.15, (r.model:GetAttribute("BlowTime") or 0.45) * 0.82), 0, 1)
+		a = 0.42 * k
+		wind = ease(k) * (1 + 0.12 * k * k) + (if k >= 1 then math.sin(t * 46) * 0.025 else 0)
+	elseif t - (r.looseT or -99) < aDur * 0.56 then
+		a = 0.45 + (t - r.looseT) / aDur
+		wind, strike = blow(math.min(a, 0.999))
+		-- (the blow lands harder than it is drawn, and settles)
+		strike *= 1 + 0.25 * math.sin(math.clamp((a - 0.5) / 0.3, 0, 1) * math.pi)
+	elseif a >= 0 and a < 1 then
 		wind, strike = blow(a)
 	end
 	local casting = r.cast ~= nil and r.cast ~= ""
-	local charging = r.charge ~= nil and r.charge ~= ""
+	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
 	local castK = if casting then ease((t - r.castT) / 0.35) else 0
 	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
 
