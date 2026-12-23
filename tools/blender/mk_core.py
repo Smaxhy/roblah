@@ -101,7 +101,7 @@ class G:
         at = A(at)
         f = self.f
         if k[0] * k[1] * k[2] < 0:
-            f = [q[::-1] for q in f]
+            f = [q[:1] + q[:0:-1] for q in f]  # (from the same corner: a mirrored quad is cut the same way)
         bx = []
         for c, R, z_, s, w, h in self.boxes:
             sz = A([np.linalg.norm(R[:, i] * k) for i in range(3)]) * z_
@@ -357,6 +357,7 @@ def hull(slot, pts, tone=1.0, box=1.0):
 
 def block(slot, c, size, ch=0.08, R=None, top=None, tone=1.0, box=1.0):
     """a cut block; top: its +Y end times this"""
+    top = (top, top) if isinstance(top, (int, float)) else top
     g = from_w(slot, W.box(size[0], size[1], size[2], min(ch, min(size) * 0.3), top), box, box)
     g = g.tone(tone)
     if R is not None:
@@ -782,9 +783,11 @@ class Mon:
     def finish(self):
         """each face its painted tone: light from above and in front, darker toward the ground and
         under things, a little grain so facets read by hand"""
-        lo, hi = self.bounds()
+        self.ground()
+        B_ = [g.bounds() for _, g, _, _, e in self.pieces if not e] or [self.bounds()]
+        lo, hi = np.min([b[0] for b in B_], 0), np.max([b[1] for b in B_], 0)
+        lo, hi = np.round(lo, 1), np.round(hi, 0)
         H = max(0.1, hi[1] - lo[1])
-        rng = random.Random(7)
         out = []
         for j, g, r, p, e in self.pieces:
             V = np.array(g.v)
@@ -794,15 +797,15 @@ class Mon:
                 n = W.normal(P)
                 n = A((abs(n[0]) if n[0] else 0.0, n[1], n[2]))
                 c = P.mean(0)
+                key = (int(round(abs(c[0]) * 50)), int(round(c[1] * 50)), int(round(c[2] * 50)))
+                grain = ((hash(key) >> 3) % 7) / 3 - 1
                 if s in self.glow or s in self.clear:
-                    T.append(float(np.clip(t * (0.86 + 0.14 * n[1] + rng.uniform(-0.05, 0.05)), 0.3, 1.25)))
+                    T.append(float(np.clip(t * (0.86 + 0.14 * n[1] + 0.05 * grain), 0.3, 1.25)))
                     continue
                 lit = 0.80 + 0.26 * float(n @ LIGHT) + 0.05 * max(0.0, n[1])
                 y = (c[1] - lo[1]) / H
                 lit *= 0.88 + 0.16 * min(1, y * 1.4)
-                key = (round(abs(c[0]), 3), round(c[1], 3), round(c[2], 3))
-                grain = 1 + 0.045 * (((hash(key) >> 3) % 7) / 3 - 1)
-                T.append(float(np.clip(t * lit * grain, 0.3, 1.3)))
+                T.append(float(np.clip(t * lit * (1 + 0.045 * grain), 0.3, 1.3)))
             out.append((j, G(g.v, g.f, g.s, T, g.boxes), r, p, e))
         self.pieces = out
         return self

@@ -235,3 +235,52 @@ def beast(m, c=None, r=None, J="Head", slot="skin", muzzle=1.0, mw=1.0, ears="wo
     m.add(jw, q.turn(R).move(jp))
     m.F["muzzle"] = me
     return m
+
+
+def bull(m, c=None, r=None, J="Head", slot="skin", low="skin2", horns=1.0, horn_=None, style="wide", ring_=True, mane=None, eslant=20, wide=1.0, muzzle=1.0):
+    """a bull's: a block of a brow, a long blunt muzzle, ears under the horns"""
+    c, r, h = _at(m, c, r, J, 0.42, -0.42)
+    k = r
+    g = limb(slot, [h + A((0, -0.05 * k, 0.60 * k)), h + A((0, 0.10 * k, 0.05 * k)), h + A((0, 0.02 * k, -0.50 * k))], [(0.62 * k * wide, 0.70 * k), (0.78 * k * wide, 0.80 * k), (0.56 * k * wide, 0.58 * k)], n=9, sq=0.3, cap=(0.4, 0.2))
+    mz = h + A((0, -0.10 * k, -0.50 * k))
+    me = mz + A((0, -0.42 * k, -0.92 * k * muzzle))
+    g = g + limb(slot, [mz, lerp(mz, me, 0.55), me], [(0.50 * k * wide, 0.46 * k), (0.40 * k * wide, 0.36 * k), (0.42 * k * wide, 0.32 * k)], n=8, sq=0.4, cap=(0, 0.25), tone=1.02)
+    g = g + blob(low, me + A((0, 0.02 * k, -0.10 * k)), (0.45 * k * wide, 0.30 * k, 0.20 * k), seg=(5, 8), k=3, box=0)
+    for s in (1, -1):
+        g = g + blob("dark", me + A((s * 0.22 * k, 0.08 * k, -0.27 * k)), (0.10 * k, 0.08 * k, 0.06 * k), seg=(4, 6), box=0)
+        g = g + limb(slot, [h + A((s * 0.10 * k, 0.30 * k, -0.80 * k)), h + A((s * 0.46 * k * wide, 0.40 * k, -0.62 * k)), h + A((s * 0.74 * k * wide, 0.34 * k, -0.18 * k))], [0.10 * k, 0.17 * k, 0.09 * k], n=6, box=0, tone=0.92)
+        e = ear(slot, low, h + A((0.72 * k * wide, 0.16 * k, 0.16 * k)), h + A((1.40 * k * wide, -0.02 * k, 0.42 * k)), 0.40 * k)
+        g = g + (e if s > 0 else e.mirror())
+    g = g + eyes(h + A((0.48 * k * wide, 0.16 * k, -0.62 * k)), 0.32 * k, 0.21 * k, eslant, out=0.8)
+    if ring_:
+        g = g + ring("trim", me + A((0, -0.18 * k, -0.30 * k)), 0.17 * k, 0.045 * k, n=8, axis=(0, 0.35, 1), m=4)
+    H = horns
+    hs = horn_ or "horn"
+    if style == "wide":
+        p = [(0.50, 0.55, 0.05), (1.15, 0.72, 0.05), (1.72 * H, 1.15, -0.10), (1.78 * H, 1.15 + 0.85 * H, -0.42)]
+    elif style == "fore":
+        p = [(0.50, 0.55, 0.05), (1.12, 0.75, 0.0), (1.42 * H, 0.70, -0.65 * H), (1.10 * H, 0.95, -1.35 * H)]
+    elif style == "up":
+        p = [(0.46, 0.60, 0.05), (0.98, 1.00, 0.15), (1.12 * H, 1.60 * H, 0.10), (0.80 * H, 2.25 * H, -0.15)]
+    else:  # down
+        p = [(0.50, 0.55, 0.10), (1.20, 0.62, 0.25), (1.55 * H, 0.05, 0.15), (1.42 * H, -0.45 * H, -0.45)]
+    p = [h + A((x * k * (wide if i == 0 else 1), y * k, z * k)) for i, (x, y, z) in enumerate(p)]
+    q = horn(hs, p, 0.27 * k, 0.03, n=7, rings=0.10, mid=2, tip="bone" if hs != "bone" else None)
+    q = q + band(low if horn_ else slot, p[0] + A((0.05 * k, 0.02, 0)), 0.29 * k, 0.29 * k, 0.16 * k, 0.03, R=basis(p[1] - p[0]), n=7, box=0, tone=0.85)
+    g = g + q + q.mirror()
+    if mane:
+        for i in range(6):
+            g = g + tuft(mane, h + A((0, (0.86 - 0.04 * i) * k, (-0.45 + 0.24 * i) * k)), (0, 0.55, -0.5 + 0.35 * i), 0.62 * k, 0.50 * k, 0.2, up=(1, 0, 0))
+        for s in (1, -1):
+            for i in range(4):
+                g = g + tuft(mane, h + A((s * 0.62 * k * wide, (0.40 - 0.28 * i) * k, 0.42 * k)), (s * 0.6, -0.4, 0.7), 0.95 * k, 0.46 * k, 0.25)
+    m.add(J, g)
+    jw = "Jaw" + J[4:]
+    jp = h + A((0, -0.42 * k, -0.20 * k))
+    m.joint(jw, J, jp)
+    q = limb(slot, [jp, lerp(jp, me + A((0, -0.36 * k, 0.05 * k)), 0.5) - A((0, 0.05 * k, 0)), me + A((0, -0.36 * k, 0.05 * k))], [(0.42 * k * wide, 0.22 * k), (0.34 * k * wide, 0.18 * k), (0.30 * k * wide, 0.13 * k)], n=7, sq=0.4, cap=(0.2, 0.3), tone=0.93, box=0.4)
+    for i in range(4):
+        q = q + block("bone", me + A(((i - 1.5) * 0.12 * k, -0.24 * k, -0.02 * k)), (0.10 * k, 0.12 * k, 0.07 * k), 0.01, box=0)
+    m.add(jw, q)
+    m.F["muzzle"] = me
+    return m

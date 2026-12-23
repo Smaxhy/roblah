@@ -1,0 +1,44 @@
+{
+"goblin": {
+"tris": 3888,
+"meshes": 10,
+"blocks": 17,
+"joints": 7
+},
+"ogre": {
+"tris": 4552,
+"meshes": 10,
+"blocks": 17,
+"joints": 7
+},
+"wraith": {
+"tris": 3482,
+"meshes": 7,
+"blocks": 16,
+"joints": 4
+},
+"stone_golem": {
+"tris": 3310,
+"meshes": 12,
+"blocks": 17,
+"joints": 6
+},
+"tb_colosseum": {
+"tris": 8428,
+"meshes": 13,
+"blocks": 28,
+"joints": 8
+},
+"spider": {
+"tris": 3513,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"grey_wolf": {
+"tris": 3181,
+"meshes": 10,
+"blocks": 18,
+"joints": 9
+}
+}

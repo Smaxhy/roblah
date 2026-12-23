@@ -39,14 +39,14 @@ def rags(m, slot="cloth", L=0.75, belt="leather", back=True, bk=True, w=0.62, ra
         m.add("Torso", cloth(slot, [(p[0], p[1], -p[2]) for p in f], L * 1.05, 0.14, rag, out=(0, 0, 1), seed=seed + 3, trim=trim), gear=True)
 
 
-def strap(m, slot="leather", side=1, w=0.09, t=0.035):
+def strap(m, slot="leather", side=1, w=0.09, t=0.035, fr=0.53):
     """a belt across the chest, over one shoulder"""
     F = m.F
     tw, td = F["tw"], F["td"]
     c, bk = F["chest"], F["back"]
     a = F["spine"](0.98) + A((side * tw * 0.34, 0.02, 0))
     b = F["spine"](0.10) - A((side * tw * 0.36, 0, 0))
-    f = [a + bk * 0.0 + A((0, 0.06, 0)), lerp(a, b, 0.30) - bk * td * 0.62, lerp(a, b, 0.62) - bk * td * 0.62, b - bk * td * 0.30]
+    f = [a + bk * 0.0 + A((0, 0.06, 0)), lerp(a, b, 0.30) - bk * td * fr, lerp(a, b, 0.62) - bk * td * fr, b - bk * td * 0.30]
     r = [a + A((0, 0.06, 0)), lerp(a, b, 0.30) + bk * td * 0.56, lerp(a, b, 0.62) + bk * td * 0.54, b + bk * td * 0.30]
     for P in (f, r):
         m.add("Torso", limb(slot, P, (t, w), n=6, sq=0.6, cap=(0, 0), ref=F["back"], box=0), gear=True)
@@ -77,7 +77,7 @@ def bracers(m, slot="leather", trim=None, k=0.6, spikes=None):
 
 
 def goblin_body(m, **o):
-    a = dict(build="lean", hunch=24, claws="claw", feet="bare", gut=0.25, armout=0.16, armw=0.44, leg=1.42, legw=0.54, td=1.0, head=0.80, stance=0.40, fingers=3, headz=0.02)
+    a = dict(build="lean", hunch=24, claws="claw", feet="bare", gut=0.25, armout=0.16, armw=0.44, leg=1.42, legw=0.54, td=1.0, head=0.80, stance=0.40, fingers=3, headz=0.02, pecs=False)
     a.update(o)
     return B.biped(m, a.pop("build"), **a)
 
@@ -93,8 +93,8 @@ def goblin(k):
     bracers(m, "leather")
     # a scrap of armour on one shoulder, and a bone through its topknot
     sh = m.F["sh"]
-    g = plate("metal", [(-0.34, -0.26), (0, -0.36), (0.34, -0.24), (0.30, 0.2), (0, 0.30), (-0.30, 0.2)], sh + A((-0.02, 0.27, -0.02)), (0, 0, 1), unit(A((-0.75, 0.8, 0))), 0.04, 0.05, bend=-60, crown=0.06)
-    g = g + spike("bone", sh + A((0.06, 0.32, 0.0)), sh + A((0.30, 0.78, 0.02)), 0.10, n=5, box=0.1)
+    g = plate("metal", [(-0.34, -0.26), (0, -0.36), (0.34, -0.24), (0.30, 0.2), (0, 0.30), (-0.30, 0.2)], sh + A((-0.02, 0.24, -0.02)), (0, 0, 1), unit(A((-0.75, 0.8, 0))), 0.04, 0.05, bend=-60, crown=0.06)
+    g = g + spike("bone", sh + A((0.02, 0.20, 0.0)), sh + A((0.26, 0.70, 0.02)), 0.11, n=5, box=0.1)
     m.add("ArmL", g.mirror(), gear=True)
     h, r = m.F["headc"], m.F["headr"]
     for i in range(4):

@@ -52,8 +52,22 @@ def design(*ids):
     return put
 
 
+def bossids(id):
+    """the bosses a design is for: itself, or the same one at each Gate rank (tb_place_a, _b...)"""
+    return [b for b in BOSSES if b == id or (b.startswith(id + "_") and len(b) == len(id) + 2)]
+
+
+def bossrow(id):
+    """a boss's row: the kind it is, in its own colours"""
+    b = BOSSES[bossids(id)[0]]
+    p = b["pal"]
+    k = dict(KINDS[b["kind"]])
+    k.update(id=id, boss=b, c=p.get("c", k["c"]).lstrip("#"), a=p.get("a", k["a"]).lstrip("#"), eye=p.get("e", k["eye"]).lstrip("#"))
+    return k
+
+
 def make(id):
-    k = KINDS.get(id) or BOSSES.get(id)
+    k = KINDS.get(id) or bossrow(id)
     m = DESIGNS[id](k)
     return m
 
@@ -84,4 +98,4 @@ if __name__ == "__main__":
     elif what == "pack":
         import mk_pack
 
-        mk_pack.main(DESIGNS, make)
+        mk_pack.main([i for i in KINDS if i in DESIGNS] + sorted(i for i in DESIGNS if i not in KINDS), make)

@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import mk_core as K
-import wk_quick as Q
+import mk_paint as Q
 
 FLIP = np.array([-1, 1, -1.0])
 
