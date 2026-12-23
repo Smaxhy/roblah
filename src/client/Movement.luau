@@ -708,8 +708,26 @@ function Movement.start(opts: any?)
 			local at = v3(d.at)
 			if at then
 				local tint = ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255)
-				ring(at, tint, 22 + 10 * (tonumber(d.tier) or 1))
-				task.delay(0.25, ring, at, Color3.new(1, 1, 1):Lerp(tint, 0.5), 14 + 8 * (tonumber(d.tier) or 1))
+				-- yours: a short scene of it (client/Cinematics "classUp"; Settings > Cutscenes, a skip and
+				-- a fight all apply); anybody else's, or with scenes off: the same rise where they stand
+				local filmed = false
+				if d.player == player.UserId then
+					pcall(function()
+						local Cine = require(script.Parent.Cinematics) :: any
+						if Cine.mode() ~= "off" then
+							filmed = Cine.play({ kind = "classUp", tier = d.tier, element = d.element, color = tint, title = d.sub, sub = "Your class has grown." }) == true
+						end
+					end)
+				end
+				if not filmed then
+					local okR, drew = pcall(function()
+						return (require(script.Parent.MoveBeats) :: any).rise(at - Vector3.new(0, 2.9, 0), { color = tint, element = d.element, tier = 3 + (tonumber(d.tier) or 1), wait = 0.5 })
+					end)
+					if not okR or not drew then
+						ring(at, tint, 22 + 10 * (tonumber(d.tier) or 1))
+						task.delay(0.25, ring, at, Color3.new(1, 1, 1):Lerp(tint, 0.5), 14 + 8 * (tonumber(d.tier) or 1))
+					end
+				end
 			end
 		end
 	end)
