@@ -232,7 +232,7 @@ for _, pk in { "photo", "whistle", "empty" } do
 		{ "Go door to door", { vitality = -6, charisma = 2, setFlags = { "ls_night_out" }, page = "The long night. You knocked on every door in the street.", log = "Forty doors. Mr Baek wanted his teeth. The twins wanted their fish. You got them all, and the teeth, and the fish." } },
 		table.clone(PK[pk]),
 	}, { gate = true, minAge = 16 }))
-	add(card("ls_night_q_" .. pk, "river", "The Long Night", "Three in the morning. The river comes over the wall without any noise at all. By the time the siren goes, it's in the shops. {lsCrew}", {
+	add(card("ls_night_q_" .. pk, "hunter_riverside", "The Long Night", "Three in the morning. The river comes over the wall without any noise at all. By the time the siren goes, it's in the shops. {lsCrew}", {
 		{ "Make a chain. Pass the sandbags.", { strength = 1, vitality = -4, setFlags = { "ls_night_held" }, page = "The long night. You held back the river with sandbags.", log = "Two hundred people in a line in their pyjamas. Nobody let go. At half past six, the water stopped, a finger from the top." } },
 		{ "Take the boat, door to door", { vitality = -5, charisma = 2, setFlags = { "ls_night_out" }, page = "The long night. You rowed up your own street.", log = "You tied up at the bakery. Eleven trips. Mr Baek wanted his teeth. The twins wanted to know if their fish would be happy now." } },
 		table.clone(PK[pk]),
