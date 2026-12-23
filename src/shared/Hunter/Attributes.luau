@@ -380,13 +380,16 @@ function A.checkBuild(b: any, ctx: any): (boolean, { any }, number)
 	end
 	return got == #rows, rows, got / #rows
 end
--- the build that is complete now, or nil. When two are, the one this Hunter leans to: its two stats
--- come to the most
-function A.complete(class: string?, ctx: any): any
+-- the build that is complete now, or nil. When two are: the one they picked, or the one this
+-- Hunter leans to (its two stats come to the most)
+function A.complete(class: string?, ctx: any, pick: string?): any
 	local best, most = nil, -1
 	for _, b in A.BUILDS do
 		if b.class == class and A.checkBuild(b, ctx) then
 			local n = s(ctx.stats, b.main) + s(ctx.stats, b.second)
+			if b.id == pick then
+				return b
+			end
 			if n > most then
 				best, most = b, n
 			end

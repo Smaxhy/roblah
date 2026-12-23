@@ -846,7 +846,7 @@ function HunterLive.install(S)
 		local st = PW.sheet(life)
 		out.training = 0.02 * base + 0.035 * power
 		out.chain = math.clamp(4 + coins, 4, 6)
-		local crit = 0.05 + heads * 0.006 + st.effects.crit
+		local crit = 0.05 + heads * 0.012 + st.effects.crit
 		local critMore = 0.03 * power
 		out.haste = 1 - st.effects.haste
 		-- (enchants: Swift, Ruin; Precision and Bulwark came in through the gear def above)

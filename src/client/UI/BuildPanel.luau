@@ -175,6 +175,11 @@ function BuildPanel.page(parent: Instance, o: any): any
 				line(f, "Row" .. i, (if r.ok then "✓ " else "✗ ") .. r.text, { TextColor3 = if r.ok then C.good else C.faint, TextSize = 13 })
 			end
 			line(f, "Bonus", "Complete: " .. b.bonus .. ".", { TextSize = 13 })
+			if b.done and not b.on then
+				button(f, "Pick_" .. b.id, "USE THIS ONE", 170, C.good, function()
+					ask("hwBuildPick", { id = b.id })
+				end)
+			end
 		end
 	end
 	draw()

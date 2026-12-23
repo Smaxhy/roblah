@@ -20,6 +20,7 @@
 		PW.compare(life, gearId)         what another weapon would do for this Hunter
 
 	Handlers: hwBuild -> { ok, build = view }, hwBuildSpend { stat, n }, hwBuildReset,
+	hwBuildPick { id } (which complete build is on),
 	hwBuildWeapon { id } -> { ok, weapon }. Every payload is checked here.
 
 	A small API for the story (Games/BitLeveling/Events): a card raises a stat the way it always
@@ -42,7 +43,7 @@ function Power.install(L: any): any
 	local S, sim, HW = L.S, L.sim, L.HW
 	local PW: any = { Scaling = Scaling, Attributes = Attributes }
 
-	local VITAL_SHARE = 0.3 -- (the life's Vitality is its body, 100 to 800: this much of its ceiling is the stat)
+	local VITAL_SHARE = 0.22 -- (the life's Vitality is its body, 100 to 800: this much of its ceiling is the stat)
 	local cache: any = setmetatable({}, { __mode = "k" })
 	local sessionOfLife: any = setmetatable({}, { __mode = "k" })
 	local function sessionOf(life: any): any
@@ -177,7 +178,7 @@ function Power.install(L: any): any
 		local w = weaponOf(life, life.gear and life.gear.weapon, stats)
 		local ar = armourOf(life, stats)
 		local ctx = { rank = rank, stats = stats, letters = w.letters, shape = w.shape, armour = ar and ar.kind }
-		local build = if class and rank > 0 then Attributes.complete(class, ctx) else nil
+		local build = if class and rank > 0 then Attributes.complete(class, ctx, life.buildPick) else nil
 		local main = class and Attributes.CLASS_MAIN[class] or "strength"
 		local blow = Scaling.statGroup(w.letters, stats)
 		local load = Attributes.load(ar, w.shape, stats)
@@ -284,7 +285,7 @@ function Power.install(L: any): any
 		local b = PW.unit(life, "skill", { training = skill, rise = rise + 0.1 })
 		-- (quick hands and telling blows count as strength too; a typical Hunter's are taken off)
 		local cs = L.combat(life)
-		local sure = (1 + cs.crit * (cs.critMult - 1)) / 1.09 * (0.95 / math.max(0.5, cs.haste))
+		local sure = (1 + cs.crit * (cs.critMult - 1)) / 1.13 * (0.95 / math.max(0.5, cs.haste))
 		return (a + b) / 2 * math.max(1, sure) / Scaling.typicalUnit(rank)
 	end
 
@@ -517,6 +518,18 @@ function Power.install(L: any): any
 		st.pts[key] = {}
 		changed(player, session)
 		return answer(session, { toast = if cost > 0 then string.format("%d points back, for %s.", n, Forge.cash(cost)) else string.format("%d points back.", n) })
+	end
+	-- which of the complete builds is on (none: the one this Hunter leans to most)
+	function handlers.hwBuildPick(player, session, payload)
+		local life = L.lifeOf(session)
+		local id = type(payload) == "table" and payload.id or nil
+		local b = type(id) == "string" and Attributes.buildById[id] or nil
+		if not life or not b or b.class ~= L.classOf(life) then
+			return { ok = false, error = "No such build." }
+		end
+		life.buildPick = b.id
+		changed(player, session)
+		return answer(session, { toast = b.name .. " it is." })
 	end
 	function handlers.hwBuildWeapon(_player, session, payload)
 		local life = L.lifeOf(session)

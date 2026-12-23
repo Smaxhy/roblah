@@ -153,12 +153,14 @@ do
 		end
 		life.stats[b.main] = 125
 		life.stats[b.second] = 70
+		life.maxHealthBonus = if b.main == "vitality" or b.second == "vitality" then 150 else nil
 		session.profile.Data.hlProg.pts = { [P.classKey(b.class)] = { [b.main] = 75, [b.second] = 35 } }
 		PW.sync(session)
 		local done = false
 		for _, w in Weapons.list do
 			if not done and w.grade <= 4 and w.class == b.class then
 				life.gear.weapon = Weapons.gearId(w.id, 1, false)
+				life.buildPick = b.id
 				for _, kind in { "gw_nightsilk", "gw_bear_coat", "gw_plate" } do
 					life.gear.armor = kind
 					PW.clear(life)
