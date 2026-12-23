@@ -1562,7 +1562,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				end
 				return a.id < b.id
 			end)
-			Kit.label(list, { Name = "About", Text = string.format("Only moves that fit you are here%s. Use a move in fights to master it: each rank makes it stronger, and at V it AWAKENS.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
+			Kit.label(list, { Name = "About", Text = string.format("Only moves that fit you are here%s. Use a move in fights to master it: at III it learns something new, at V it AWAKENS, at VIII combos bring it back sooner.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
 			if #rows == 0 then
 				Kit.label(list, { Name = "None", Text = if pickType or query ~= "" then "No move matches that. Try ALL, or another word." else "No moves yet. An awakened Hunter's moves show here.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
 			end
@@ -1589,10 +1589,16 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
-					elseif mastered then string.format("Mastered: twice as strong as %s.", ab.name)
-					elseif awakened then string.format("Awakened from %s: far stronger, new colours. Ranks VI to X add more.", ab.name)
+					elseif mastered then string.format("Mastered: %s at its best. A combo brings it back a third sooner.", ab.name)
+					elseif awakened then string.format("Awakened from %s: half again as big, stronger. %s", ab.name, if rank >= Abilities.SkillKit.ENCORE_AT then "A combo brings it back a third sooner." else "At VIII a combo brings it back a third sooner.")
 					elseif row.state == "ready" then "Ready. Put it on your bar with K (SKILLS) in the city."
-					else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
+					else (function(): string
+						-- (what III teaches it: Hunter/SkillKit.TWISTS)
+						local t = Abilities.SkillKit.TWISTS[ab.kind]
+						local learns = t and not (t.only and ab.shape ~= t.only) and t.line or nil
+						local into_ = string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
+						return if learns then (if rank >= Abilities.SkillKit.TWIST_AT then learns .. " " else "At III: " .. string.lower(string.sub(learns, 1, 1)) .. string.sub(learns, 2) .. " ") .. into_ else into_
+					end)()
 				Kit.label(rowF, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = if locked then C.warn else C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
 				-- the five marks and the bar to the next
 				local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, rowF)
