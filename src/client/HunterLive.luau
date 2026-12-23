@@ -2366,7 +2366,17 @@ function HunterLive.start(opts: any?)
 				pcall(WorldSfx.boss, "phase", broot, { voice = who, rank = (boss :: any):GetAttribute("Rank"), far = 400 })
 			end
 			if broot then
-				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3)
+				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3, (tonumber((boss :: any):GetAttribute("Size")) or 2) * 1.8)
+				-- (it throws its head back and roars as it turns: client/MonsterAnim reads Casting)
+				local was = (boss :: any):GetAttribute("Casting")
+				if was == nil then
+					(boss :: any):SetAttribute("Casting", "roar")
+					task.delay(1, function()
+						if (boss :: any).Parent and (boss :: any):GetAttribute("Casting") == "roar" then
+							(boss :: any):SetAttribute("Casting", nil)
+						end
+					end)
+				end
 			else
 				pcall(CombatFx.impactFrame, "black")
 				pcall(CombatFx.shake, 1)

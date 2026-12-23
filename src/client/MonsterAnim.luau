@@ -294,6 +294,10 @@ local function readState(r: any, t: number)
 			if F then
 				local c = if r.light then r.light.Color else nil
 				pcall(F.dissolve, m, c)
+				if m:GetAttribute("Boss") and F.bossFall then
+					local at = r.root.CFrame.Position
+					pcall(F.bossFall, at, c, at.Y - r.root.Size.Y / 2 - r.hip, r.size * 1.6)
+				end
 			end
 		end
 		r.hp = hp

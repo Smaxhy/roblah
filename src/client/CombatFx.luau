@@ -2015,31 +2015,51 @@ function CombatFx.kill(pos: Vector3, rank: number?, dir: Vector3?)
 end
 
 -- a boss turns: the screen goes dark for a frame, a red burst, a pillar, a wave across the floor
-function CombatFx.bossPhase(pos: Vector3, color: Color3?, floorY: number?)
+function CombatFx.bossPhase(pos: Vector3, color: Color3?, floorY: number?, size: number?)
 	local c = color or Color3.fromRGB(230, 40, 56)
-	local k = share(pos)
-	if k > 0 then
-		local feet = Vector3.new(pos.X, (floorY or pos.Y - 3) + 0.15, pos.Z)
-		emitAt("backing", pos, 1, BLACK, 4)
-		emitAt("burst", pos, 1, c, 3)
-		emitAt("flare", pos, 1, c, 3)
-		puff("flame", pos, 14, c, 2.2, k)
-		puff("streaks", pos, 20, c, 2.2, k)
-		CombatFx.groundRing(feet, c, 18, { dust = true })
-		later(0.12, function()
-			CombatFx.groundRing(feet, WHITE:Lerp(c, 0.5), 26)
-		end)
-		livePart(Enum.PartType.Cylinder, { Size = Vector3.new(60, 2, 2), Color = c, CFrame = CFrame.new(feet + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.15 }, 0.9, function(p, t)
-			local w = 2 + 10 * math.sin(math.min(1, t * 2) * math.pi / 2)
-			p.Size = Vector3.new(60, w * (1 - t) + 0.1, w * (1 - t) + 0.1)
-			p.Transparency = 0.15 + 0.85 * t
-		end)
-		CombatFx.light(pos, c, 12, 10, 40, 1.1)
+	if share(pos) > 0 then
+		local Mb = sibling("MoveBeats")
+		if Mb then
+			pcall(Mb.turn, pos, floorY or pos.Y - 3, c, size)
+		end
+		if not (Mb and Mb.ready()) then
+			local feet = Vector3.new(pos.X, (floorY or pos.Y - 3) + 0.15, pos.Z)
+			puff("flame", pos, 14, c, 2.2, 1)
+			CombatFx.groundRing(feet, c, 18, { dust = true })
+			later(0.12, function()
+				CombatFx.groundRing(feet, WHITE:Lerp(c, 0.5), 26)
+			end)
+			CombatFx.light(pos, c, 12, 10, 40, 1.1)
+		end
 	end
-	CombatFx.impactFrame("black")
-	CombatFx.tint(c, 0.7)
-	CombatFx.shake(1)
-	CombatFx.punch(7)
+	later(0.2, function()
+		CombatFx.impactFrame("black")
+		CombatFx.tint(c, 0.7)
+		CombatFx.shake(0.8)
+		CombatFx.punch(7)
+		CombatFx.nudge(Vector3.new(0, -1, 0), 2)
+	end)
+end
+-- a boss's last breath (client/MonsterAnim, as it falls): time drags, one line through it, then it goes
+function CombatFx.bossFall(pos: Vector3, color: Color3?, floorY: number?, size: number?)
+	local c = color or Color3.fromRGB(120, 190, 255)
+	if share(pos) <= 0 then
+		return
+	end
+	local Mb = sibling("MoveBeats")
+	if Mb then
+		pcall(Mb.fall, pos, floorY or pos.Y - 3, c, size)
+	end
+	local near = camPos()
+	if near and (near - pos).Magnitude < 110 then
+		CombatFx.impactFrame("black")
+		CombatFx.slowmo(0.5, 0.22)
+		CombatFx.punch(8)
+		later(0.86, function()
+			CombatFx.shake(0.6)
+			CombatFx.impactFrame("white")
+		end)
+	end
 end
 
 -- a room cleared: a golden wave out from you, light rising

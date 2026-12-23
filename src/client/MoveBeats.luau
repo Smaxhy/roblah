@@ -361,4 +361,92 @@ function MoveBeats.shaft(M: any, a: Vector3, b: Vector3, w: number, t0: number, 
 	return true
 end
 
+-- ── the big moments that aren't a move ─────────────────────────────────────────────────
+local function record(color: Color3, floorY: number, style: string, tier: number): any
+	return { pal = { core = color, glow = WHITE:Lerp(color, 0.45), dark = color:Lerp(BLACK, 0.7) }, tier = tier, s = 1.5, q = if low() then 0.45 else 1, floor = floorY, style = style }
+end
+local STYLE_OF = { fire = "fire", frost = "frost", lightning = "storm", wind = "wind", earth = "earth", water = "water", holy = "light", void = "void", venom = "poison", life = "life", mana = "mana", sound = "sound" }
+-- A HUNTER RISES (a rank, an awakening, a class upgrade): everything round their feet drawn in
+-- for `wait` seconds, then out: a star over them, lines of light each their own height, two rings,
+-- the floor split. feet: on the floor. o: { color, element, tier (1..6), wait }
+function MoveBeats.rise(feet: Vector3, o: any): boolean
+	local s = S("star4")
+	local color = o.color or Color3.fromRGB(140, 200, 255)
+	local wait = o.wait or 1.2
+	local tier = math.clamp(o.tier or 4, 1, 6)
+	local Fx = F()
+	local chest = feet + UP * 3
+	if s then
+		s.plane("ring", { at = feet + UP * 0.08, normal = UP, life = wait, size = { { 0, 26 }, { 1, 5 } }, alpha = { { 0, 0 }, { 0.3, 0.6 }, { 1, 1 } }, color = color, bright = Fx.bright(1.6) })
+		s.plane("magic_circle", { at = feet + UP * 0.05, normal = UP, life = wait + 1.4, size = { { 0, 5 }, { wait / (wait + 1.4), 12 }, { 1, 15 } }, alpha = { { 0, 0 }, { 0.2, 0.55 }, { 0.8, 0.45 }, { 1, 0 } }, color = color, bright = Fx.bright(1.3), spin = 24 })
+		s.emit("speedlines", { at = chest, life = wait, size = { { 0, 17 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.7, 0.6 }, { 1, 1 } }, color = color, bright = Fx.bright(1.4), spin = 40 })
+	end
+	local lines = if low() then 5 else 8 + tier
+	for i = 1, lines do
+		local a = i * 2.399
+		local r = 1.6 + (i % 4) * 0.75
+		local p = feet + V(cos(a) * r, 0, sin(a) * r)
+		-- (thin ones climbing while it gathers, tall ones as it goes)
+		Fx.later(wait * i / lines * 0.9, function()
+			Fx.streak(p, p + UP * (2.5 + (i % 3)), color, 0.13, 0.35)
+		end)
+		Fx.later(wait + (i % 5) * 0.025, function()
+			Fx.streak(p, p + UP * (9 + (i % 5) * 3.2 + tier), WHITE:Lerp(color, 0.4), 0.42, 0.55)
+		end)
+	end
+	local M = record(color, feet.Y, STYLE_OF[o.element or ""] or "light", tier)
+	Fx.later(wait, function()
+		if s then
+			s.emit("star4", { at = chest + UP * 1.5, life = 0.7, size = { { 0, 2 }, { 0.12, 10 + tier }, { 1, 1 } }, aspect = 0.5, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.3), bright = Fx.bright(2.6) })
+			for i = 0, 1 do
+				s.plane("shockring", { at = feet + UP * 0.1, normal = UP, delay = i * 0.12, life = 0.6, size = { { 0, 4 }, { 0.4, 20 + i * 12 }, { 1, 26 + i * 14 } }, alpha = { { 0, 1 }, { 0.4, 0.7 }, { 1, 0 } }, color = if i == 0 then WHITE:Lerp(color, 0.4) else color, bright = Fx.bright(1.8), rot = i * 140 })
+			end
+		end
+		MoveBeats.body(M, chest, 3.2, 0.03)
+		B().ground(feet, { radius = 4 + tier * 0.8, color = color, life = 2.4 })
+		Fx.light(chest, color, 12, 10, 40, 0.9)
+	end)
+	return s ~= nil
+end
+-- A BOSS TURNS: black, then its own colour out of it, the floor broken under it, twice over
+function MoveBeats.turn(pos: Vector3, floorY: number, color: Color3, size: number?): boolean
+	local Fx = F()
+	local R = math.clamp(size or 5, 3, 12)
+	local M = record(color, floorY, "void", 6)
+	M.level = { force = 3, body = 1, ring = true, floor = 1.2, lines = true, second = true, dark = true }
+	MoveBeats.gather(M, pos, 0.22)
+	Fx.later(0.2, function()
+		MoveBeats.hit(M, pos, { R = R, dir = UP, noFloor = true })
+		local f = record(color, floorY, "fire", 6)
+		for i = 1, if low() then 3 else 6 do
+			local a = i / 6 * 2 * pi
+			MoveBeats.body(f, V(pos.X + cos(a) * R * 1.5, floorY + 1, pos.Z + sin(a) * R * 1.5), R * 0.5, i * 0.03)
+		end
+		B().ground(V(pos.X, floorY, pos.Z), { radius = R * 2.4, color = color, life = 3, rocks = 12 })
+		Fx.light(pos, color, 14, 12, 46, 1)
+	end)
+	return true
+end
+-- A BOSS FALLS: one line through it, a breath, then it goes: three beats, each wider
+function MoveBeats.fall(pos: Vector3, floorY: number, color: Color3, size: number?): boolean
+	local Fx, Bl = F(), B()
+	local R = math.clamp(size or 5, 3, 12)
+	Bl.felled(pos, { rank = 8, color = color, floor = floorY, line = V(1, 0.5, 0) })
+	local M = record(color, floorY, "mana", 6)
+	M.level = { force = 2.6, body = 1.2, ring = true, floor = 1, lines = true, second = true }
+	for i, t in { 0.42, 0.62, 0.86 } do
+		Fx.later(t, function()
+			MoveBeats.hit(M, pos + V((i % 2 * 2 - 1) * R * 0.35, (i - 2) * R * 0.25, 0), { R = R * (0.5 + i * 0.25), dir = UP, noFloor = i < 3 })
+		end)
+	end
+	Fx.later(1, function()
+		Fx.motes(pos, WHITE:Lerp(color, 0.4), if low() then 8 else 22, 1.6)
+		local s = S("rays")
+		if s then
+			s.emit("rays", { at = pos, life = 1.4, size = { { 0, R }, { 1, R * 5 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = color, bright = Fx.bright(1.4), spin = 14 })
+		end
+	end)
+	return true
+end
+
 return MoveBeats
