@@ -41,6 +41,7 @@ function Power.install(L: any): any
 	local Progression = require(hunter:WaitForChild("Progression")) :: any
 	local Forge = require(hunter:WaitForChild("Forge")) :: any
 	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
+	local WeaponFeel = require(hunter:WaitForChild("WeaponFeel")) :: any
 	local Enchants = Forge.Enchants
 	local S, sim, HW = L.S, L.sim, L.HW
 	local PW: any = { Scaling = Scaling, Attributes = Attributes }
@@ -72,6 +73,10 @@ function Power.install(L: any): any
 	-- does this Hunter's level hold a perk (Hunter/Milestones)?
 	function PW.perk(session: any, id: string): boolean
 		return session ~= nil and Milestones.has(levelOf(session), id)
+	end
+	-- what a heavy blow of this weapon is worth, in light ones (Scaling.HEAVY)
+	function PW.heavyBlow(family: string?, weaponId: any): number
+		return Scaling.heavyBlow(WeaponFeel.heavy(family, weaponId, 1).recover)
 	end
 	-- how many Gates this Hunter has walked into and cleared, in any life (Scaling.first)
 	function PW.gatesCleared(session: any): number

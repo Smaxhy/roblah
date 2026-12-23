@@ -214,6 +214,34 @@ do
 	check(blo >= 1.05, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
 end
 
+-- a heavy blow, woven in at its best, against light ones alone: every family, no haste
+do
+	local Feel = env.Loader.require(env.shared.Hunter.WeaponFeel)
+	local lo, hi, loId, hiId = 9, 0, "", ""
+	for id in rig.Weapons.families do
+		local h = Feel.heavy(id, nil, 1)
+		local tempo = Feel.of(id).tempo
+		local best, plain = 0, 5.2 / 1.94
+		for n = 0, 8 do
+			local t, d = 0, 0
+			for k = 1, n do
+				local st = (k - 1) % 4 + 1
+				t += Feel.STEP_WAIT[st] * tempo
+				d += ({ 1, 1.1, 1.3, 1.8 })[st] * tempo
+			end
+			best = math.max(best, (d + Scaling.heavyBlow(h.recover)) / math.max(t + h.recover, h.wait))
+		end
+		local gain = best / plain
+		if gain < lo then
+			lo, loId = gain, id
+		end
+		if gain > hi then
+			hi, hiId = gain, id
+		end
+	end
+	check(lo >= 1.05 and hi <= 1.25, string.format("heavies woven in are worth it with every weapon and with none too much: +%.0f%% (%s) to +%.0f%% (%s)", (lo - 1) * 100, loId, (hi - 1) * 100, hiId))
+end
+
 -- ── 4. fights with fixed seeds ──
 -- a Hunter who dodges most marks, swings when it's safe, and uses every move as it comes back
 local NEAR: any = nil
@@ -227,8 +255,9 @@ end
 -- (at a medium weapon's tempo; a slow one hits as much harder as it is slower: Hunter/WeaponFeel)
 local STEP = { 0.34, 0.38, 0.44, 0.78 }
 local SHARE = { 1, 1.1, 1.3, 1.8 }
-local EXPERT = { swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
-local SKILLED = { swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
+-- (weave: heavies worked in between light blows, Scaling.HEAVY; worth 15% at best)
+local EXPERT = { weave = 1.15, swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
+local SKILLED = { weave = 1.1, swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8 }
 -- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
 -- one boss against one Hunter or several, with NPC allies or without: won, seconds
@@ -270,7 +299,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			local m = u.m
 			if t >= u.blowAt then
 				if R() < hands.swing then
-					hp -= u.unit * SHARE[u.step] * (if R() < m.critChance then m.critMult else 1)
+					hp -= u.unit * (hands.weave or 1) * SHARE[u.step] * (if R() < m.critChance then m.critMult else 1)
 					u.blowAt = t + STEP[u.step] * m.haste * m.tempo
 					u.step = u.step % 4 + 1
 				else

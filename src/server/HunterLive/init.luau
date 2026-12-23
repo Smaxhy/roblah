@@ -4319,7 +4319,7 @@ function HunterLive.install(S)
 			rise = if Up then Up.rise(session) else 0,
 			moment = (dmgBuffOf(player) - 1) + (pas.dmg - 1) + (cs.moment or 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
 		}) * weakened.of(player)
-		local mult = if heavy then 2.6 elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
+		local mult = if heavy then PW.heavyBlow(feelFamily, ch:GetAttribute("WeaponBase")) elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
 		local element, power = "none", 1

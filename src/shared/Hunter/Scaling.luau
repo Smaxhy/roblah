@@ -283,6 +283,15 @@ function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?)
 	return (if alone then P.soloHp else 1) * (1 + P.gapHp * g) * (1 + P.peer * n), (if alone then P.soloDmg else 1) * (1 + P.gapDmg * g) * (1 + P.peerDmg * n)
 end
 
+-- A HEAVY BLOW, by how long it holds the Hunter (Hunter/WeaponFeel.heavy at no haste: recover, in
+-- seconds). Woven between light ones it is worth about 15% more damage a second whatever the
+-- weapon: a pair of blades' cross is quick and small, a great maul's slam slow and enormous.
+Scaling.HEAVY = { perSecond = 3.3, least = 1.7, most = 4.6 }
+function Scaling.heavyBlow(recover: number): number
+	local H = Scaling.HEAVY
+	return math.clamp(H.perSecond * recover, H.least, H.most)
+end
+
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
 -- learned; two or three who watch each other's backs win about half. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
@@ -307,7 +316,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 50, 53, 62, 64, 77, 76 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 52, 56, 65, 67, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
