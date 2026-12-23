@@ -583,3 +583,57 @@ def gear():
 def anvil():
     v = merge(box(4.0, 0.7, 2.8, 0, -0.95, 0, r=0.22), box(1.9, 1.0, 1.5, 0, -0.2, 0), box(4.2, 1.0, 1.9, 0.2, 0.8, 0, r=0.22), at(rot(cyl(0.75, 2.0, seg=4, r2=0.08), "z", 90), -2.7, 0.85, 0))
     return [("self", v), ("wood", box(3.4, 2.0, 3.4, 0, -2.1, 0, r=0.3), "stump")]
+
+
+# ══ the rest, cut the same way ══════════════════════════════════════════════════════
+def facet(mod):
+    """What is still built by the first kit's own functions (webs, resin, coral, clocks, toys, lamps) is
+    cut like the rest: few sides, flat faces, hard edges, no bevel too small to see. The shapes stay."""
+    import kit
+
+    def few(n, most):
+        return max(3, min(int(n), most))
+
+    def lathe_(profile, seg=16, x=0.0, y=0.0, z=0.0, axis="y"):
+        wide = max(r for (_, r) in profile)
+        return G.lathe_at(profile, few(seg, 12 if wide > 5 else 8), x, y, z, axis)
+
+    def cyl_(r, h, x=0.0, y=0.0, z=0.0, axis="y", seg=12, r2=None, caps=True):
+        return G.cyl(r, h, x, y, z, axis, few(seg, 12 if r > 5 else 8 if r > 0.5 else 6), r2, caps)
+
+    def ring_(R, r, x=0.0, y=0.0, z=0.0, axis="y", seg=24, sides=6):
+        return G.ring(R, r, x, y, z, axis, few(seg, 16 if R > 4 else 10), few(sides, 4))
+
+    def tube_(path, r, seg=6, caps=True):
+        if len(path) > 14:
+            path = [path[round(i * (len(path) - 1) / 13)] for i in range(14)]
+        return G.tube(path, r, few(seg, 5), caps)
+
+    def blob_(sx, sy, sz, e1=0.7, e2=0.7, nu=20, nv=12, amp=0.0, freq=1.0, seed=0.0, flat_back=None):
+        return G.blob(sx, sy, sz, e1, e2, few(nu, 8), few(nv, 5), amp, freq, seed, flat_back)
+
+    def box_(sx, sy, sz, x=0.0, y=0.0, z=0.0, r=0.0, k=1):
+        return box(sx, sy, sz, x, y, z, r=r if r > 0.2 else 0.0)
+
+    class Kit:
+        def __getattr__(self, name):
+            return getattr(kit, name)
+
+        def superq(self, e1, e2, nu=20, nv=12, *rest):
+            return kit.superq(e1, e2, few(nu, 9), few(nv, 6), *rest)
+
+    for name, fn in (("lathe_at", lathe_), ("cyl", cyl_), ("ring", ring_), ("tube", tube_), ("blob", blob_), ("box", box_)):
+        if hasattr(mod, name):
+            setattr(mod, name, fn)
+    if hasattr(mod, "kit"):
+        mod.kit = Kit()
+    for e in G.ENTRIES.values():
+        if e.get("build") is not None and getattr(e["build"], "__module__", "") == mod.__name__:
+            e["smooth"] = min(e["smooth"], 16)
+
+
+import world_city  # noqa: E402
+import world_dungeon  # noqa: E402
+
+facet(world_city)
+facet(world_dungeon)
