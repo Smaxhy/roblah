@@ -31,11 +31,12 @@
 		          up to `range` studs
 		heal      true: each M1 mends you and the Hunters near you (and still bonks)
 		carry     where it sits when not in hand (Sheathed): "hipL" (a sword at the left hip),
-		          "hipR" (a wand, a lantern at the right hip, hanging), "hipUp" (an axe or a mace
-		          through the belt, head up), "back" (big blades across
-		          the back, handle over the right shoulder), "backPole" (poles, staffs and bows
-		          across the back, head up), "backX" (a pair crossed on the back), "hips" (a pair,
-		          one at each hip), "backFlat" (a shield flat on the back), "worn" (stays on)
+		          "hipR" (a wand, a lantern down the right thigh), "hips" (a pair, one down each
+		          thigh), "lowBack" (daggers across the small of the back), "backUp" (an axe or a
+		          mace on the back, head up), "back" (big blades across the back, handle over the
+		          right shoulder), "backPole" (poles, staffs and bows across the back, head up),
+		          "backX" (a pair crossed on the back), "backFlat" (a shield flat on the back),
+		          "worn" (stays on). Hunter/Holsters lays it against whatever is worn there
 
 		WeaponGrips.of(family)                 the entry (a sword's for an unknown family)
 		WeaponGrips.hitbox(family, heavy)      reach, arc, width for one blow
@@ -51,20 +52,20 @@ local WeaponGrips = {}
 WeaponGrips.HOLDS = { "one", "two", "pole", "dual", "shield", "fist", "bow", "focus", "thrown" }
 WeaponGrips.STANCES = { "blade", "twohand", "dual", "spear", "lance", "heavy", "dagger", "bow", "staff", "wand", "focus", "shield", "fists", "thrown" }
 WeaponGrips.M1S = { "slash", "cleave", "chop", "smash", "thrust", "lance", "polearm", "stab", "dual", "punch", "lash", "bash", "shot", "throw", "cast", "gust", "heal" }
-WeaponGrips.CARRIES = { "hipL", "hipR", "hipUp", "back", "backPole", "backX", "hips", "backFlat", "worn" }
+WeaponGrips.CARRIES = { "hipL", "hipR", "hips", "lowBack", "backUp", "back", "backPole", "backX", "backFlat", "worn" }
 
 -- the shared shapes, then each family as one of them with its own numbers on top
 local KINDS = {
 	blade = { hold = "one", aim = true, stance = "blade", m1 = "slash", reach = 9, arc = 0.25, carry = "hipL" },
 	greatblade = { hold = "two", twoHanded = true, support = -0.55, aim = true, stance = "twohand", m1 = "cleave", reach = 10.5, arc = 0.05, carry = "back" },
-	chopper = { hold = "one", aim = true, stance = "heavy", m1 = "chop", reach = 8.5, arc = 0.35, carry = "hipUp" },
-	mace = { hold = "one", aim = true, stance = "heavy", m1 = "smash", reach = 7.5, arc = 0.0, carry = "hipUp" },
+	chopper = { hold = "one", aim = true, stance = "heavy", m1 = "chop", reach = 8.5, arc = 0.35, carry = "backUp" },
+	mace = { hold = "one", aim = true, stance = "heavy", m1 = "smash", reach = 7.5, arc = 0.0, carry = "backUp" },
 	maul = { hold = "two", twoHanded = true, support = -0.6, aim = true, stance = "twohand", m1 = "smash", reach = 8.5, arc = -0.05, carry = "backPole" },
 	spear = { hold = "pole", twoHanded = true, support = 1.5, aim = true, stance = "spear", m1 = "thrust", reach = 13, arc = 0.82, width = 2.6, carry = "backPole" },
 	polearm = { hold = "pole", twoHanded = true, support = 1.4, aim = true, stance = "spear", m1 = "polearm", reach = 12, arc = 0.3, carry = "backPole" },
-	dagger = { hold = "one", aim = true, stance = "dagger", m1 = "stab", reach = 6.5, arc = 0.45, carry = "hipR" },
-	pair = { hold = "dual", aim = true, stance = "dual", m1 = "dual", reach = 8, arc = 0.25, carry = "hips" },
-	knives = { hold = "dual", aim = true, stance = "dagger", m1 = "stab", reach = 6.5, arc = 0.4, carry = "hips" },
+	dagger = { hold = "one", aim = true, stance = "dagger", m1 = "stab", reach = 6.5, arc = 0.45, carry = "lowBack" },
+	pair = { hold = "dual", aim = true, stance = "dual", m1 = "dual", reach = 8, arc = 0.25, carry = "lowBack" },
+	knives = { hold = "dual", aim = true, stance = "dagger", m1 = "stab", reach = 6.5, arc = 0.4, carry = "lowBack" },
 	fists = { hold = "fist", aim = false, stance = "fists", m1 = "punch", reach = 6.5, arc = 0.45, carry = "worn" },
 	lash = { hold = "one", aim = true, stance = "blade", m1 = "lash", reach = 12, arc = 0.55, carry = "hipR" },
 	shield = { hold = "shield", aim = true, stance = "shield", m1 = "bash", reach = 7, arc = 0.2, carry = "backFlat" },
@@ -100,7 +101,7 @@ WeaponGrips.FAMILIES = {
 	spear = as("spear"),
 	trident = as("spear", { reach = 12.5 }),
 	axe = as("chopper"),
-	axes = as("pair", { m1 = "chop", arc = 0.3, carry = "hipUp" }),
+	axes = as("pair", { m1 = "chop", arc = 0.3, carry = "backUp" }),
 	greataxe = as("maul", { m1 = "chop", reach = 10, arc = 0.15 }),
 	warhammer = as("maul", { reach = 9 }),
 	gauntlets = as("fists"),
@@ -131,7 +132,7 @@ WeaponGrips.FAMILIES = {
 	claws = as("fists"),
 	whip = as("lash"),
 	chainblade = as("lash", { reach = 11 }),
-	kusarigama = as("lash", { hold = "dual", stance = "dual", reach = 11, carry = "hips" }),
+	kusarigama = as("lash", { hold = "dual", stance = "dual", reach = 11, carry = "lowBack" }),
 	tanto = as("dagger"),
 	karambit = as("knives", { m1 = "dual", reach = 6, arc = 0.35 }),
 	hookswords = as("pair", { carry = "backX" }),
@@ -275,9 +276,10 @@ end
 --[[ THE CARRY SLOTS, in the Torso's space (X right, Y up, -Z forward, +Z the back):
 		dir    where the weapon's tip points (from its grip)
 		flat   where the weapon's flat side faces (its thinnest way)
-		place  how its box is put down: { x, y, z } each a number (that side of the box's centre)
-		       or a rule: "minZ" the box starts at that z (the back), "maxX"/"minX" the box ends
-		       at that x (outside the hip), "maxY" its top at that y
+		place  { x, y, z } where its middle goes across the body, or with `at` the point that many
+		       studs from the grip toward the tip; "maxY" its top at that y; "side" 1 / -1 it rests
+		       against the right / left hip (otherwise against the back)
+	How far out it sits is never written here: Hunter/Holsters brings it in until it touches.
 	A pair puts the left hand's piece on the other side (x and dir mirrored). ]]
 -- (a script without Roblox's Vector3, such as a plain data check that loads Hunter/Abilities,
 -- gets plain { X, Y, Z } tables instead)
@@ -292,50 +294,54 @@ local function unit(x: number, y: number, z: number): any
 	return v3(x / m, y / m, z / m)
 end
 WeaponGrips.CARRY = {
-	-- a sword at the left hip: the handle forward by the belt, the blade down and back
-	hipL = { dir = unit(0.12, -0.62, 0.78), flat = v3(1, 0, 0), place = { maxX = -1.04, maxY = -0.62, z = 0.55 } },
-	-- an axe or a mace through the belt at the right hip, its head up by the belt, the handle down
-	-- along the thigh
-	hipUp = { dir = unit(0.04, 0.92, -0.38), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.2, z = 0.05 } },
-	-- a wand, a lantern, a flail at the right hip, hanging and leaning back a little
-	hipR = { dir = unit(-0.05, -0.9, 0.42), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
+	-- a sword at the left hip: the guard by the belt just ahead of the hanging hand, the hilt
+	-- forward and up, the blade back and down past the thigh
+	hipL = { dir = unit(0, -0.5, 0.86), flat = v3(1, 0, 0), place = { side = -1, at = 0.52, y = -1.12, z = -0.62 } },
+	-- a wand, a lantern, a crossbow hanging down the right thigh, below the hand
+	hipR = { dir = unit(0, -0.99, 0.12), flat = v3(1, 0, 0), place = { side = 1, maxY = -1.06, z = 0 } },
+	-- a pair of small things, one down each thigh
+	hips = { dir = unit(0, -0.99, 0.12), flat = v3(1, 0, 0), place = { side = 1, maxY = -1.06, z = 0 } },
+	-- a dagger or a pair of them across the small of the back, a handle out past each side
+	lowBack = { dir = unit(-0.95, -0.3, 0), flat = v3(0, 0, 1), place = { x = 0.12, y = -0.66 } },
+	-- an axe or a mace across the back, its head up behind the right shoulder
+	backUp = { dir = unit(0.5, 0.87, 0), flat = v3(0, 0, 1), place = { x = 0.12, y = -0.05 } },
 	-- a big blade across the back: the handle over the right shoulder, the tip by the left hip
-	back = { dir = unit(-0.5, -0.86, 0), flat = v3(0, 0, 1), place = { x = 0.25, y = 0.1, minZ = 0.6 } },
+	back = { dir = unit(-0.5, -0.86, 0), flat = v3(0, 0, 1), place = { x = 0.22, y = 0.1 } },
 	-- a pole, a staff, a bow across the back, the head up over the right shoulder
-	backPole = { dir = unit(0.42, 0.9, 0), flat = v3(0, 0, 1), place = { x = 0.4, y = 0.4, minZ = 0.6 } },
+	backPole = { dir = unit(0.42, 0.9, 0), flat = v3(0, 0, 1), place = { x = 0.35, y = 0.4 } },
 	-- a pair crossed on the back, the handles over both shoulders
-	backX = { dir = unit(-0.55, -0.83, 0), flat = v3(0, 0, 1), place = { x = 0.1, y = 0.15, minZ = 0.6 } },
-	-- a pair, one at each hip
-	hips = { dir = unit(-0.05, -0.9, 0.42), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
+	backX = { dir = unit(-0.55, -0.83, 0), flat = v3(0, 0, 1), place = { x = 0.1, y = 0.15 } },
 	-- a shield flat on the back
-	backFlat = { dir = unit(0, 1, 0), flat = v3(0, 0, 1), upright = true, place = { x = 0, y = 0.05, minZ = 0.6 } },
+	backFlat = { dir = unit(0, 1, 0), flat = v3(0, 0, 1), upright = true, place = { x = 0, y = 0.05 } },
 }
+-- the longest thing that hangs down a thigh clear of the floor (studs)
+WeaponGrips.THIGH = 2.05
 
--- the carry slot for one side's piece: a pair's left piece mirrored to the left
-function WeaponGrips.carryOf(family: string?, side: string?, own: string?): any?
+-- the carry slot for one side's piece: a pair's left piece mirrored to the left. own: a weapon that
+-- sits elsewhere than its family; len: how long it is (too long for a thigh, it goes on the back)
+function WeaponGrips.carryOf(family: string?, side: string?, own: string?, len: number?): any?
 	local g = WeaponGrips.of(family)
-	local slot = own or g.carry -- (own: a weapon that sits elsewhere than its family)
+	local slot = own or g.carry
 	if slot == "worn" or slot == nil then
 		return nil
 	end
-	-- (a shield's right hand weapon goes to the right hip; the shield itself on the back)
+	-- (a shield's right hand weapon: a sword at the left hip, a short one down the right thigh; the
+	-- shield itself on the back)
 	if g.hold == "shield" and side == "Right" then
-		slot = "hipR"
+		slot = if (len or 3) > 4.6 then "backPole" elseif (len or 3) > WeaponGrips.THIGH then "hipL" else "hipR"
+	elseif (slot == "hipR" or slot == "hips") and len and len > WeaponGrips.THIGH then
+		slot = "backUp"
 	end
-	-- (a bow's arrows are already on the back: the bow goes over them)
 	local c = WeaponGrips.CARRY[slot]
 	if not c then
 		return nil
 	end
 	local out = { slot = slot, dir = c.dir, flat = c.flat, upright = c.upright, place = table.clone(c.place) }
-	local mirror = side == "Left" and (slot == "hips" or slot == "backX" or ((slot == "hipR" or slot == "hipUp") and g.hold ~= "shield"))
-	if mirror then
+	if side == "Left" and g.hold ~= "shield" and g.hold ~= "bow" and slot ~= "backFlat" then
 		out.dir = Vector3.new(-c.dir.X, c.dir.Y, c.dir.Z)
 		local p = out.place
-		if p.minX then
-			p.maxX, p.minX = -p.minX, nil
-		elseif p.maxX then
-			p.minX, p.maxX = -p.maxX, nil
+		if p.side then
+			p.side = -p.side
 		end
 		if type(p.x) == "number" then
 			p.x = -p.x

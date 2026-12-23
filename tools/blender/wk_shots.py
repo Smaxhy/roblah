@@ -94,6 +94,9 @@ def mesh_of(role):
     return m
 
 
+OUTFIT = {}
+
+
 def shapes(shot, kit=True, body=(176, 178, 190), weapon_only=False):
     res = []
     covered = set()
@@ -106,6 +109,14 @@ def shapes(shot, kit=True, body=(176, 178, 190), weapon_only=False):
         if kit and p.get("meshCover") in covered and p.get("meshCover"):
             continue
         if "Wrist" in p["name"] or "Pivot" in p["name"]:
+            continue
+        dress = OUTFIT.get(p.get("outfit") or "")
+        if dress:
+            v, f = np.array(dress["v"], float), dress["f"]
+            c = p["cf"]
+            R = np.array([[c[3], c[4], c[5]], [c[6], c[7], c[8]], [c[9], c[10], c[11]]])
+            v = ((v * np.array(p["size"])) @ R.T + np.array(c[:3])) * np.array([-1, 1, -1])
+            res.append((v, f, None, p["color"], p["material"]))
             continue
         m = mesh_of(p["role"]) if kit and p.get("role") else None
         if m is None and (p["transparency"] > 0.9 or p.get("meshId")):
@@ -130,6 +141,8 @@ def shapes(shot, kit=True, body=(176, 178, 190), weapon_only=False):
 def main():
     a = dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x)
     shots = json.load(open(sys.argv[1]))
+    if os.path.exists(sys.argv[1] + ".outfit"):
+        OUTFIT.update({k: v for k, v in json.load(open(sys.argv[1] + ".outfit")).items() if v})
     px, cols = int(a.get("px", 420)), int(a.get("cols", 4))
     az, el = float(a.get("az", -35)), float(a.get("el", 8))
     span = float(a.get("span", 9))
@@ -141,7 +154,7 @@ def main():
     for s in shots:
         ang = [(az, el)]
         if a.get("back") and s["pose"] == "carry":
-            ang = [(180 + az, el)]
+            ang = [({"hipL": 62, "hipR": -62, "hips": -62}.get(s.get("slot"), 152), el)]
         for z in ang:
             sh = shapes(s, a.get("blocks") != "1", weapon_only=a.get("alone") == "1")
             if a.get("alone") == "1":
@@ -153,7 +166,7 @@ def main():
                     w = next((p for p in s["parts"] if p["name"].startswith("WeaponWrist")), None)
                     at = [-w["cf"][0], w["cf"][1], -w["cf"][2]]
                 im = Q.paint(sh, px, px, span, np.array(at), R)
-            ImageDraw.Draw(im).text((5, 4), "%s · %s" % (s["name"], s["pose"]) + ("" if not a.get("grade") else " · " + "EDCBAS"[s["grade"] - 1]), fill=(20, 20, 40), font=font)
+            ImageDraw.Draw(im).text((5, 4), "%s · %s%s" % (s["family"] if a.get("fam") else s["name"], s["pose"], "" if s["pose"] != "carry" else " %s %.2f" % (s.get("slot"), s.get("gap") or 0)) + ("" if not a.get("grade") else " · " + "EDCBAS"[s["grade"] - 1]), fill=(20, 20, 40), font=font)
             tiles.append(im)
     rows = (len(tiles) + cols - 1) // cols
     big = Image.new("RGB", (cols * px, rows * px), (214, 217, 230))

@@ -90,6 +90,33 @@ local function shapeOf(p): string
 	return if p:IsA("Part") then tostring(p.Shape.Name) else "Block"
 end
 local bodyOnly = true
+-- the outfit's own shapes (Hunter/Outfit), as the client builds them
+local Outfit = Loader.require(shared.Hunter.Outfit)
+local outfit = {}
+local function outfitShape(key)
+	if key and outfit[key] == nil then
+		outfit[key] = false
+		local ok, s = pcall(Outfit.shape, key)
+		if ok and s and s.pts then
+			local v, f = {}, {}
+			for _, p in s.pts do
+				local q = p - s.centre
+				table.insert(v, { q.X / math.max(s.size.X, 0.001), q.Y / math.max(s.size.Y, 0.001), q.Z / math.max(s.size.Z, 0.001) })
+			end
+			for _, q in s.quads do
+				table.insert(f, { q[1] - 1, q[4] - 1, q[3] - 1, q[2] - 1 })
+				if s.both then
+					table.insert(f, { q[1] - 1, q[2] - 1, q[3] - 1, q[4] - 1 })
+				end
+			end
+			for _, t in s.caps do
+				table.insert(f, { t[1] - 1, t[3] - 1, t[2] - 1 })
+			end
+			outfit[key] = { v = v, f = f }
+		end
+	end
+	return if outfit[key] then key else nil
+end
 local shots = {}
 local build, cape = nil, nil
 for i = 2, #process.args do
@@ -153,14 +180,23 @@ for i = 2, #process.args do
 					name = p.Name, role = MeshLibrary.roleOf(p), size = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { (root:Inverse() * p.CFrame):GetComponents() },
 					color = { math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
 					material = p.Material.Name, shape = shapeOf(p), transparency = p.Transparency, meshId = p:GetAttribute("MeshId"), meshCover = p:GetAttribute("MeshCover"),
-					coveredBy = p:GetAttribute("CoveredBy"), kitOnly = p:GetAttribute("KitOnly"), mesh = if sm then sm.MeshType.Name else nil, weapon = isW, fine = nil,
+					coveredBy = p:GetAttribute("CoveredBy"), kitOnly = p:GetAttribute("KitOnly"), mesh = if sm then sm.MeshType.Name else nil, weapon = isW, outfit = outfitShape(p:GetAttribute("OutfitShape")),
 				})
 			end
 		end
 		local wr = rig:FindFirstChild("WeaponWristRight") or rig:FindFirstChild("WeaponWristLeft")
-		table.insert(shots, { id = base, name = w.name, family = w.family, grade = w.grade, pose = pose, parts = parts, axis = wr and tostring(wr:GetAttribute("GripAxis")), tip = wr and wr:GetAttribute("GripTip"), aim = rig:GetAttribute("WeaponAim") })
+		table.insert(shots, { id = base, name = w.name, family = w.family, grade = w.grade, pose = pose, parts = parts, slot = (function()
+			local j = wr and (wr:FindFirstChild("Right Carry") or wr:FindFirstChild("Left Carry"))
+			return j and j:GetAttribute("Slot")
+		end)(), gap = (function()
+			local j = wr and (wr:FindFirstChild("Right Carry") or wr:FindFirstChild("Left Carry"))
+			return j and j:GetAttribute("Gap")
+		end)(), axis = wr and tostring(wr:GetAttribute("GripAxis")), tip = wr and wr:GetAttribute("GripTip"), aim = rig:GetAttribute("WeaponAim") })
 		rig.Parent:Destroy()
 	end
 end
 fs.writeFile(process.args[1], serde.encode("json", shots))
+if next(outfit) ~= nil then
+	fs.writeFile(process.args[1] .. ".outfit", serde.encode("json", outfit))
+end
 print(#shots .. " shots -> " .. process.args[1])

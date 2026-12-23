@@ -336,6 +336,18 @@ local function fakeAssets(o)
 			corners(f, ids, em.n, "normals")
 			em.faceN += 1
 		end
+		-- (painted meshes, the weapons: a colour a face, each a Color3 and an alpha)
+		em.colours, em.faceColour = 0, 0
+		function em:AddColor(c, alpha)
+			assert(typeof(c) == "Color3" and type(alpha) == "number", "a colour is a Color3 and an alpha")
+			em.colours += 1
+			em.pendingKind = "colour"
+			return em.colours
+		end
+		function em:SetFaceColors(f, ids)
+			corners(f, ids, em.colours, "colours")
+			em.faceColour += 1
+		end
 		function em:SetFaceUVs(f, ids)
 			corners(f, ids, em.uv, "uvs")
 			em.faceUV += 1
@@ -396,9 +408,11 @@ local function fakeAssets(o)
 				-- (the ids say which attribute: the last made decides, as the stand-in's are plain numbers)
 				local kind = em.pendingKind
 				for i, f in faces do
-					corners(f, arrays[i], if kind == "uv" then em.uv else em.n, kind or "?")
+					corners(f, arrays[i], if kind == "uv" then em.uv elseif kind == "colour" then em.colours else em.n, kind or "?")
 				end
-				if kind == "uv" then
+				if kind == "colour" then
+					em.faceColour += #faces
+				elseif kind == "uv" then
 					em.faceUV += #faces
 				else
 					em.faceN += #faces
@@ -501,7 +515,15 @@ local BossLooks = Loader.require(shared.Hunter.BossLooks)
 print("1. every mesh unpacks as the source has it")
 local kitSrc = serde.decode("json", fs.readFile("tools/blender/out/kit_mesh.json")).roles
 local worldSrc = serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/world_mesh.json.gz"))).meshes
+-- (the weapons' own pack, Hunter/WeaponPack: its meshes follow the character kit's rows)
+local weaponRows = 0
+for name, m in serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh.json.gz"))) do
+	kitSrc[name] = m
+	weaponRows += 1
+end
+local KIT_ROWS = #KitCodec.entries("kit")
 local idx = KitCodec.index()
+check(weaponRows > 0 and KIT_ROWS == #idx.kit + weaponRows, string.format("the kit's rows are the characters' and the weapons' (%d + %d)", #idx.kit, weaponRows))
 check(idx ~= nil and idx.format == 1 and #idx.kit > 0 and #idx.world > 0, string.format("the place carries the index (Hunter/KitPack: %d character meshes, %d world meshes in %d modules)", idx and #idx.kit or 0, idx and #idx.world or 0, idx and #idx.modules or 0))
 do
 	local names = {}
@@ -509,7 +531,7 @@ do
 		table.insert(names, name)
 	end
 	local inPack = {}
-	for _, e in idx.kit do
+	for _, e in KitCodec.entries("kit") do
 		inPack[e[1]] = true
 	end
 	local missing = {}
@@ -627,7 +649,7 @@ for _, kitName in { "kit", "world" } do
 	end
 end
 tUnpack = os.clock() - tUnpack
-check(#unpackBad == 0, string.format("all %d meshes unpack (%.2f s here), with the vertices and triangles the index says", #idx.kit + #idx.world, tUnpack), list(unpackBad))
+check(#unpackBad == 0, string.format("all %d meshes unpack (%.2f s here), with the vertices and triangles the index says", KIT_ROWS + #idx.world, tUnpack), list(unpackBad))
 check(#boundsBad == 0, "each spans the same box as its source mesh (to 0.002 of the unit box)", list(boundsBad))
 check(#rangeBad == 0, "every triangle's corners are vertices of its mesh", list(rangeBad))
 check(#normalBad == 0, "every normal is unit length", list(normalBad))
@@ -640,7 +662,10 @@ do
 	for _, f in fs.readDir("src/shared/Hunter/KitPack") do
 		bytes += #fs.readFile("src/shared/Hunter/KitPack/" .. f)
 	end
-	print(string.format("        the place carries %.2f MB of packed meshes (Hunter/KitPack)", bytes / 1e6))
+	for _, f in fs.readDir("src/shared/Hunter/WeaponPack") do
+		bytes += #fs.readFile("src/shared/Hunter/WeaponPack/" .. f)
+	end
+	print(string.format("        the place carries %.2f MB of packed meshes (Hunter/KitPack, WeaponPack)", bytes / 1e6))
 	check(bytes < 4e6, string.format("the packed meshes stay a size the place can carry (%.2f MB < 4 MB)", bytes / 1e6))
 end
 
@@ -688,7 +713,7 @@ for t = 1, 4 do
 	end
 end
 print(string.format("        %d frames in all (%d for the character kit), the longest held %.0f ms (here, a slower Luau than a client's)", frames, kitFrames, longest * 1000))
-check(kit ~= nil and kitReport.made == #idx.kit and kitReport.failed == 0, string.format("the character kit builds: %d of %d meshes, %d triangles (%.2f s of script here)", kitReport.made, #idx.kit, kitReport.tris, tKit), kitReport.why)
+check(kit ~= nil and kitReport.made == KIT_ROWS and kitReport.failed == 0, string.format("the character kit builds: %d of %d meshes, %d triangles (%.2f s of script here)", kitReport.made, KIT_ROWS, kitReport.tris, tKit), kitReport.why)
 check(world ~= nil and worldReport.made == #idx.world and worldReport.failed == 0, string.format("the world kit builds: %d of %d meshes, %d triangles (%.2f s of script here)", worldReport.made, #idx.world, worldReport.tris, tWorld), worldReport.why)
 check(table.concat(tiers, ",") == "1,2,3,4", "tier by tier: the body and hair, then clothes and weapons, creatures, the world (" .. table.concat(tiers, ",") .. ")")
 local emBad, batchUsed = {}, true
@@ -699,7 +724,10 @@ for _, em in assetsInUse.ems do
 	end
 	batchUsed = batchUsed and em.batch > 0
 	vSum += em.v
-	nSum += em.n
+	nSum += if em.faceColour == em.t then em.v else em.n -- (a faceted, painted mesh has one a face)
+	if em.faceColour > 0 and (em.faceColour ~= em.t or em.n ~= em.t) then
+		table.insert(emBad, string.format("a painted mesh with %d colours and %d normals on %d faces", em.faceColour, em.n, em.t))
+	end
 	tSum += em.t
 	fnSum += em.faceN
 	uvFaces += em.faceUV
@@ -767,7 +795,7 @@ do
 	end
 	check(k2 ~= nil and r2.made == #some and #bad == 0 and fn == t, string.format("without the batch calls, one call a vertex and a face (%d meshes, %d vertices, %d triangles)", r2.made, v, t), list(bad))
 end
-print(string.format("        building on a client: about %.1f s of script for both kits here (%d meshes), spread over frames %.0f ms at a time", tKit + tWorld, #idx.kit + #idx.world, KitFromData.BUDGET * 1000))
+print(string.format("        building on a client: about %.1f s of script for both kits here (%d meshes), spread over frames %.0f ms at a time", tKit + tWorld, KIT_ROWS + #idx.world, KitFromData.BUDGET * 1000))
 
 -- ══ 3. when it can't ═══════════════════════════════════════════════════════
 print("3. when the client can't build it, everything stays parts")
@@ -784,14 +812,14 @@ do
 	local op = fakeAssets({ opaque = true, budget = 25 })
 	local okO, kO, rO = pcall(build, "kit", op)
 	local alive = #op.ems - op.destroyed
-	check(okO and kO ~= nil and rO.made == #idx.kit and rO.opaque == true and rO.freed == #idx.kit and alive == 0 and #rO.meshes == 0, string.format("opaque content: each EditableMesh is let go once its MeshPart is made, so a budget of 25 alive builds all %d (%d freed, %d alive)", rO and rO.made or -1, rO and rO.freed or -1, alive), rO and rO.why)
+	check(okO and kO ~= nil and rO.made == KIT_ROWS and rO.opaque == true and rO.freed == KIT_ROWS and alive == 0 and #rO.meshes == 0, string.format("opaque content: each EditableMesh is let go once its MeshPart is made, so a budget of 25 alive builds all %d (%d freed, %d alive)", rO and rO.made or -1, rO and rO.freed or -1, alive), rO and rO.why)
 	local opw = fakeAssets({ opaque = true, budget = 25 })
 	local okOW, kOW, rOW = pcall(build, "world", opw)
 	check(okOW and kOW ~= nil and rOW.made == #idx.world and rOW.freed + rOW.shared == #idx.world, string.format("the world kit the same way: %d of %d (%d built, %d identical twins copied)", rOW and rOW.made or -1, #idx.world, rOW and rOW.freed or -1, rOW and rOW.shared or -1), rOW and rOW.why)
 	-- where opaque content is refused (its storage spent), the meshes are kept, up to a cap
 	local full = fakeAssets({ opaque = "full" })
 	local okK, kK, rK = pcall(build, "kit", full, { keepTris = 60000 })
-	check(okK and kK ~= nil and rK.opaque == false and rK.kept == rK.made and rK.keptTris <= 60000 and rK.made < #idx.kit and string.find(rK.why or "", "kept", 1, true) ~= nil, string.format("opaque content refused: the meshes are kept alive, up to a cap (%d meshes, %d triangles kept; the rest stay parts)", rK and rK.kept or -1, rK and rK.keptTris or -1), rK and rK.why)
+	check(okK and kK ~= nil and rK.opaque == false and rK.kept == rK.made and rK.keptTris <= 60000 and rK.made < KIT_ROWS and string.find(rK.why or "", "kept", 1, true) ~= nil, string.format("opaque content refused: the meshes are kept alive, up to a cap (%d meshes, %d triangles kept; the rest stay parts)", rK and rK.kept or -1, rK and rK.keptTris or -1), rK and rK.why)
 	-- identical meshes are built once
 	local twins = 0
 	for _, c in (kOW and kOW:GetChildren() or {}) do
