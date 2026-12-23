@@ -2008,7 +2008,7 @@ function HunterLive.start(opts: any?)
 		if msg.levelUp then
 			moment({
 				title = "HUNTER LEVEL " .. tostring(msg.levelUp),
-				sub = string.format("A star to chart: %d point%s free%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then " [J]" else "")
+				sub = string.format("%d skill point%s to spend%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then " [J]" else "")
 					-- (what this level brought, or the next thing on the road: Hunter/Milestones)
 					.. (if type(msg.brought) == "table" and msg.brought[1] then "\n" .. msg.brought[1] elseif type(msg.nextUp) == "table" then string.format("\nLevel %d: %s", msg.nextUp.level, msg.nextUp.text) else ""),
 				color = GOLD,

@@ -165,7 +165,7 @@ local function tile(parent: Instance, order: number, opts)
 	stroke.Parent = btn
 	-- the icon
 	local badge = new("Frame", { BackgroundColor3 = C.panel, BackgroundTransparency = dim, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 2, Parent = btn }, { Kit.corner(4) })
-	local icon = Emblem.make(opts.icon or "tab.do", 20)
+	local icon = Emblem.make(opts.icon or "tab.do", 20, C.accentHi)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = 3
@@ -540,7 +540,7 @@ local function groupHead(parent: Instance, order: number, icon: string, name: st
 		ZIndex = 2,
 		Parent = parent,
 	})
-	local em = Emblem.make(if Emblem.has(icon) then icon else "tab.do", 20)
+	local em = Emblem.make(if Emblem.has(icon) then icon else "tab.do", 20, C.accentHi)
 	em.AnchorPoint = Vector2.new(0, 0.5)
 	em.Position = UDim2.new(0, 2, 0.5, 0)
 	em.ZIndex = 3
@@ -629,7 +629,7 @@ local function card(parent: Instance, order: number, opts)
 		ZIndex = 2,
 		Parent = btn,
 	}, { Kit.corner(6) })
-	local icon = Emblem.make(opts.icon or "tab.do", 22)
+	local icon = Emblem.make(opts.icon or "tab.do", 22, C.accentHi)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = 3

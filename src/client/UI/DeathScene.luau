@@ -14,6 +14,7 @@ local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
 local AvatarView = require(script.Parent.AvatarView)
 local HunterUi = require(script.Parent.HunterUi)
+local Motion = require(script.Parent.Motion)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -96,8 +97,8 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		view:set(appearance)
 	end)
 	pause(0.5)
-	-- a stagger, then the fall
-	Kit.tween(holder, 0.18, { Rotation = -8, Position = UDim2.new(0.5, -8, 1, 0) }, Enum.EasingStyle.Quad)
+	-- a stagger, then the fall (reduced motion: they are down already)
+	Kit.tween(holder, if Motion.reduced() then 0 else 0.18, { Rotation = -8, Position = UDim2.new(0.5, -8, 1, 0) }, Enum.EasingStyle.Quad)
 	pause(0.22)
 	sfx("defeat", { volume = 0.7 })
 	Kit.tween(holder, 0.55, { Rotation = 84, Position = UDim2.new(0.5, 30, 1, 30) }, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
@@ -126,7 +127,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		Parent = root,
 	}, { new("UISizeConstraint", { MaxSize = Vector2.new(640, 80) }) })
 	for i = 1, #cause do
-		if skip then
+		if skip or Motion.reduced() then
 			break
 		end
 		causeLabel.Text = string.sub(cause, 1, i)
@@ -256,20 +257,18 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 		Parent = root,
 	}, {
 		new("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }),
-		Kit.corner(16),
-		new("UIStroke", { Color = color, Thickness = 1.8, Transparency = 0.1 }),
-		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(140, 148, 176), 90),
+		Kit.corner(12),
+		Kit.stroke(C.strokeHi, 1, 0.72),
 		Kit.padding(20, 22, 20, 22),
 		Kit.list(7, nil, Enum.HorizontalAlignment.Center),
 	})
 	card:SetAttribute("Rarity", r)
 	card:SetAttribute("Canon", canon)
-	HunterUi.glow(card, color, if r >= 4 then 0.2 else 0.12)
 	-- a wash of its color across the top
 	local washLayer = new("Folder", { Name = "WashLayer", Parent = card })
 	local washHolder = new("Frame", { Name = "WashHolder", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = washLayer })
-	new("Frame", { Name = "Wash", BackgroundColor3 = color, BackgroundTransparency = 0.74, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 120), ZIndex = Z, Parent = washHolder }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 16) }),
+	new("Frame", { Name = "Wash", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 90), ZIndex = Z, Parent = washHolder }, {
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	Kit.overPadding(card, washHolder)
@@ -298,12 +297,12 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = text,
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
 			LayoutOrder = order,
 			ZIndex = Z + 1,
 			Parent = tags,
-		}, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(c, 1, 0.3) })
+		}, { Kit.round(), Kit.padding(0, 9, 0, 9) })
 	end
 	pill(string.upper(FATE_WORDS[r]), color, 2, "Rarity")
 	pill(if canon then "CANON" else "NON-CANON", if canon then C.accent else C.strange, 3, "Canon")
@@ -366,7 +365,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 		BackgroundColor3 = C.panelLo,
 		Text = string.upper(Theme.word("closeFile", "Record closed")),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = C.sub,
 		TextTransparency = 1,
 		BackgroundTransparency = 1,
