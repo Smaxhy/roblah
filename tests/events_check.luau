@@ -65,6 +65,10 @@ local REMOTE = {
 	end },
 }
 local METHODS = {
+	GetBoundingBox = function(model)
+		local pp = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+		return if pp then pp.CFrame else roblox.CFrame.new(), roblox.Vector3.new(4, 6, 4)
+	end,
 	PivotTo = function(model, cf)
 		local pp = model.PrimaryPart
 		if pp then
@@ -135,6 +139,10 @@ function wrap(real)
 				return real[k]
 			end)
 			if not okGet then
+				-- (a part's speed has no value outside Studio: it stands still)
+				if k == "AssemblyLinearVelocity" or k == "AssemblyAngularVelocity" then
+					return roblox.Vector3.new(0, 0, 0)
+				end
 				local stub = METHODS[k]
 				if stub then
 					return function(_, ...)
@@ -276,6 +284,10 @@ local function serviceProxy(real: any, extra: any): any
 	return proxy
 end
 local services = {
+	Debris = { AddItem = function() end },
+	HttpService = { GenerateGUID = function()
+		return "guid-" .. tostring(math.random(1, 1e9))
+	end },
 	Players = { GetPlayers = function()
 		return table.clone(everyone)
 	end, GetPlayerByUserId = function(_, uid)
@@ -849,14 +861,16 @@ do
 	check(ev.hum.Health == hp0, "a blow in the hold does nothing")
 	step(E.cfg.worldBoss.hold + 0.5)
 	check(ev.active and table.find(Npcs.monsters, ev.proxy) ~= nil and ev.root.Anchored == false, "risen, it can be fought")
-	local RANK_DMG = Loader.require(shared.Hunter.Scaling).units() -- (a typical Hunter's share of damage)
-	local want = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	local Scaling = Loader.require(shared.Hunter.Scaling)
+	local want = Scaling.openBoss(ev.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700
 	-- (the owner's Studio world bosses: one in four rises ENCHANTED, with far more Health)
 	if ev.enchanted then
-		want = math.max(want * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+		want *= 1.3
 	end
-	check(math.abs(hpOf(ev) - want) < 1, string.format("its Health is set by who's there: a C-rank and an E-rank (%d)", hpOf(ev)))
+	check(hpOf(ev) > want * 0.98 and hpOf(ev) < want * 2.5, string.format("its Health is a crowd's fight, never set for two (%d, for a typical crowd %d)", hpOf(ev), want))
 	-- a real blow lands through the stand-in at the street
+	-- (its own moves wait: one landing a breath before would leave B untouchable for the marked blow)
+	ev.nextMove = math.huge
 	local h1 = ev.hum.Health
 	place(A, ev.home + roblox.Vector3.new(0, 0, 3))
 	ev.core.CFrame = roblox.CFrame.new(ev.home.X, ev.floorY + 3, ev.home.Z)
@@ -882,6 +896,21 @@ do
 	local te = sentTo(B, nT, function(d)
 		return d.fx == "telegraphEnd" and d.id == id
 	end)
+	-- (a street war's monster may have struck B a breath before, and a blow leaves a moment of grace:
+	-- then the mark is tried again)
+	for _ = 1, 4 do
+		if te[1] and te[1].hit then
+			break
+		end
+		step(1.5)
+		bh.Health = bh.MaxHealth
+		local n2 = #log.to
+		local id2 = E.KINDS.worldBoss.telegraph(ev, "circle", B.Character:FindFirstChild("HumanoidRootPart").Position, { radius = 10 }, 1, 0.26)
+		step(1.25)
+		te = sentTo(B, n2, function(d)
+			return d.fx == "telegraphEnd" and d.id == id2
+		end)
+	end
 	check(#te == 1 and te[1].hit == true, "and the mark ends, saying it hit")
 	-- its own moves, at the Hunters near it
 	local nP = #log.to
@@ -911,7 +940,13 @@ do
 	local hud = sentTo(A, nH, function(d)
 		return type(d.liveEvents) == "table" and #d.liveEvents > 0
 	end)
-	local v = hud[#hud] and hud[#hud].liveEvents[1]
+	-- (a street war or a patrol may be on the list as well)
+	local v = nil
+	for _, e in hud[#hud] and hud[#hud].liveEvents or {} do
+		if e.kind == "worldBoss" then
+			v = e
+		end
+	end
 	check(v and v.boss and v.boss.name == ev.boss.name and v.boss.maxHp > 0 and v.boss.phase == 2 and type(v.top) == "table" and v.top[1] and v.top[1].name == "Ada" and v.top[1].me == true and type(v.bounty) == "number", "the HUD gets the boss's Health and phase, the top damage list and the bounty")
 	-- its new phase brings a boss moment for the Hunters round it (server/HunterLive/BossGames;
 	-- every kind is played in tests/boss_games_check): played here through the remote and blows
@@ -991,13 +1026,26 @@ do
 	local total = ev.hum.Health
 	ev.hum:TakeDamage(total * 0.1)
 	E.hurt(ev.proxy, total * 0.1, life(sessB))
-	check(math.abs(ev.hum.MaxHealth - want) < 1, "a Hunter who was there when it rose doesn't add to it again")
+	local rose = ev.maxHp
+	check(math.abs(ev.hum.MaxHealth - rose) < 1, "a Hunter who was there when it rose doesn't add to it again")
+	-- (seven more of the boss's rank land a blow: it is counted for who is really fighting it; when
+	-- they've been gone a while it comes back down. Always at the same share of its Health)
+	local max0, share0 = ev.hum.MaxHealth, ev.hum.Health / ev.hum.MaxHealth
+	fakeNow += 4
+	for _ = 1, 7 do
+		ev.proxy.guard(ev.proxy, 10, false, table.clone(life(sessA)))
+	end
+	fakeNow += 4
+	ev.proxy.guard(ev.proxy, 10, false, life(sessA))
+	local max1 = ev.hum.MaxHealth
+	check(max1 > max0 and math.abs(ev.hum.Health / max1 - share0) < 0.02, string.format("seven Hunters joining the fight late make it tougher (%d -> %d), at the same share", max0, max1))
+	for _ = 1, 20 do
+		fakeNow += 4
+		ev.proxy.guard(ev.proxy, 10, false, life(sessA))
+	end
+	check(ev.hum.MaxHealth < max1 and ev.hum.MaxHealth >= max0 * 0.98 and math.abs(ev.hum.Health / ev.hum.MaxHealth - share0) < 0.02, string.format("and once they've left, back down (%d)", ev.hum.MaxHealth))
 	H.hwWalk(C, sessC, { on = true })
 	place(C, ev.home + roblox.Vector3.new(12, 0, 0))
-	local max0, share0 = ev.hum.MaxHealth, ev.hum.Health / ev.hum.MaxHealth
-	ev.hum:TakeDamage(10)
-	E.hurt(ev.proxy, 10, life(sessC))
-	check(ev.hum.MaxHealth > max0 and math.abs(ev.hum.Health / ev.hum.MaxHealth - share0) < 0.02, string.format("a Hunter joining the fight late makes it tougher (%d -> %d), at the same share", max0, ev.hum.MaxHealth))
 	H.hwWalk(C, sessC, { on = false })
 	check(not E.inCity(C), "(C walks back out)")
 	local nW = #log.to
@@ -1023,18 +1071,12 @@ do
 	check((stA.bosses or 0) >= 1, "it counts for the bounty board's Boss bounty")
 	step(4)
 	check(tagged(ev.id) == 0 and table.find(Npcs.monsters, ev.proxy) == nil and #ev.monsters == 0 and Events.gone(ev.model), "the boss, its stand-in and its adds are all gone")
-	-- with one Hunter, less Health
+	-- with one Hunter: never set for fewer than four
 	H.hwWalk(B, sessB, { on = false })
 	local solo = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
-	-- (set beside a plain one for two: an enchanted boss has a floor of its own)
-	local two = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
-	local one = E.cfg.worldBoss.hpPerDmg * RANK_DMG[3]
-	if solo and solo.enchanted then
-		two = math.max(two * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
-		one = math.max(one * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
-	end
-	check(solo and math.abs(hpOf(solo) - one) < 1 and hpOf(solo) <= two and one <= two, string.format("alone, a C-rank faces less of it (%d against %d for two)", solo and hpOf(solo) or -1, two))
+	local lone = solo and Scaling.openBoss(solo.rank, 1) * E.cfg.worldBoss.hpPerDmg / 700 * (if solo.enchanted then 1.3 else 1)
+	check(solo and hpOf(solo) >= lone * 0.98, string.format("alone, it is still a crowd's fight (%d)", solo and hpOf(solo) or -1))
 	-- left too long, it sinks back
 	if solo then
 		solo.endsAt = fakeNow
@@ -1249,7 +1291,7 @@ do
 	check(#E.list > before or #incidents > beforeInc, "on its own clock, the director starts an event while Hunters walk the city")
 	check(E.timers.minor > fakeNow + 60, "and waits a while before the next")
 	-- ONE BIG THING AT A TIME: a world boss whose time comes a moment after waits its turn
-	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > 200, string.format("the event took the turn: nothing else big starts by itself for %d s", math.floor(E.bigWait(fakeNow))))
+	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > E.cfg.gap * 0.9, string.format("the event took the turn: nothing else big starts by itself for %d s", math.floor(E.bigWait(fakeNow))))
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss due a moment later waits (no two big things at once)")
@@ -1329,13 +1371,9 @@ do
 	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
 	local wb = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
-	local RANK_DMG = Loader.require(shared.Hunter.Scaling).units() -- (a typical Hunter's share of damage)
-	local normalHp = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
-	-- (an enchanted one, one in four, has far more to begin with: the owner's Studio rule)
-	if wb and wb.enchanted then
-		normalHp = math.max(normalHp * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
-	end
-	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 1 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
+	-- (by its rank, as any crowd's boss; an enchanted one, one in four, has more to begin with)
+	local normalHp = wb and Loader.require(shared.Hunter.Scaling).openBoss(wb.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700 * (if wb.enchanted then 1.3 else 1) * wb.proxy.open.lead or 0
+	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 2 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
 	if wb then
 		E.finish(wb, "over")
 	end

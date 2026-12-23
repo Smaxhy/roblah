@@ -143,10 +143,10 @@ function CityDetail.landmarks(folder: Instance, Map: any, night: (Light) -> ())
 		for k = 0, 4 do
 			local w = 16 - k * 2.2
 			local y = 2 + k * 15.4
-			b("PagodaWall", 0, y + 5.6, 0, w, 11.2, w, if k % 2 == 0 then cream else C(226, 206, 172), M.SmoothPlastic, nil, true)
+			b("PagodaWall", 0, y + 5, 0, w, 13.2, w, if k % 2 == 0 then cream else C(226, 206, 172), M.SmoothPlastic, nil, true)
 			for sx = -1, 1, 2 do
 				for sz = -1, 1, 2 do
-					b("PagodaPost", sx * (w / 2), y + 5.6, sz * (w / 2), 1.1, 11.4, 1.1, red, M.Wood)
+					b("PagodaPost", sx * (w / 2), y + 5, sz * (w / 2), 1.1, 13.2, 1.1, red, M.Wood)
 				end
 			end
 			for turn = 0, 1 do
@@ -158,11 +158,11 @@ function CityDetail.landmarks(folder: Instance, Map: any, night: (Light) -> ())
 			b("PagodaRim", 0, y + 11.3, 0, w + 9.3, 0.4, w + 9.3, BRASS, M.Metal)
 			b("PagodaCord", 0, y + 10.5, 0, w + 1.6, 0.8, w + 1.6, red, M.Wood)
 		end
-		b("Finial", 0, 88, 0, 1, 18, 1, BRASS, M.Metal)
+		b("Finial", 0, 87, 0, 1, 20, 1, BRASS, M.Metal)
 		for k = 0, 3 do
 			b("FinialRing", 0, 84 + k * 2.6, 0, 3.4 - k * 0.6, 0.5, 3.4 - k * 0.6, BRASS, M.Metal, A(0, k * 0.4, 0))
 		end
-		local lamp = b("PagodaLamp", 0, 30.6, 0, 1.6, 1.6, 1.6, C(255, 206, 130), M.Neon)
+		local lamp = b("PagodaLamp", -10.4, 12.7, 0, 1.6, 1.6, 1.6, C(255, 206, 130), M.Neon)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = C(255, 196, 120), 44, 1.6, false
 		light.Parent = lamp
@@ -178,8 +178,8 @@ function CityDetail.landmarks(folder: Instance, Map: any, night: (Light) -> ())
 		for k = 0, 5 do
 			round("LightTower", 0, 9.4 + k * 11, 0, 15 - k * 1.3, 11, if k % 2 == 0 then C(236, 234, 226) else C(190, 62, 50), M.Concrete, true)
 		end
-		round("LightGallery", 0, 71, 0, 14, 1.4, INK, M.Metal)
-		round("LightRail", 0, 72.8, 0, 13.4, 0.4, C(190, 62, 50), M.Metal)
+		round("LightGallery", 0, 70.6, 0, 14, 1.8, INK, M.Metal)
+		round("LightRail", 0, 71.9, 0, 13.4, 1, C(190, 62, 50), M.Metal)
 		round("LightLens", 0, 76, 0, 6, 8, C(255, 226, 160), M.Neon)
 		for k = 0, 5 do
 			local a = k * math.pi / 3
@@ -225,7 +225,7 @@ function CityDetail.landmarks(folder: Instance, Map: any, night: (Light) -> ())
 			b("ClockRoof", 0, 79.4 + k * 4.4, 0, 14 - k * 3.6, 4.4, 14 - k * 3.6, C(62, 92, 96), M.Slate)
 		end
 		b("ClockSpire", 0, 98, 0, 0.8, 9, 0.8, BRASS, M.Metal)
-		local lamp = b("ClockLamp", 0, 58.6, -6.8, 1.4, 1, 0.8, C(255, 214, 150), M.Neon)
+		local lamp = b("ClockLamp", 0, 58.95, -6.05, 1.4, 1, 0.8, C(255, 214, 150), M.Neon)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = C(255, 214, 150), 40, 1.6, false
 		light.Parent = lamp
@@ -307,6 +307,10 @@ function CityDetail.roles(root: Instance): number
 	local n = 0
 	for _, p in root:GetDescendants() do
 		local def = p:IsA("BasePart") and ROLE[p.Name]
+		-- (a "sign" without words on it is something else with the same name: an arcade's columns)
+		if def and def[1] == "sign_fascia" and not p:FindFirstChildOfClass("SurfaceGui") then
+			def = nil
+		end
 		if def and p:GetAttribute("WorldRole") == nil and not p:GetAttribute("WorldCover") then
 			local size = (p :: BasePart).Size
 			local turn = 0

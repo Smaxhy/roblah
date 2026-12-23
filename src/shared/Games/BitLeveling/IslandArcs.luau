@@ -19,7 +19,8 @@
 
 	THE HOUR OF AN ARC, from t0 (I.CLOCK, seconds):
 		-build   the harbour fills, patrol boats leave, the news says why, the countdown runs
-		-raise   the island is built out at sea, a little each frame
+		-build   and from then on the island is built out at sea, a millisecond at a time
+		-raise   the patrol boats leave
 		0        the boats take crews; the operation starts. They sail until `open` is over
 		open     the operation: its stages, then the finale. Not won by then: the force pulls back
 		after    the quiet: chests, the wounded, the last boats. Then the island is gone again
@@ -34,6 +35,8 @@ I.CLOCK = {
 	raise = 6 * 60,
 	open = 50 * 60,
 	after = 6 * 60,
+	-- a boss still standing when the time is up: the boats wait this much longer
+	grace = 6 * 60,
 	-- nothing else that is big starts from this long before an arc until it is over
 	hush = 20 * 60,
 	-- a server that starts in the middle of an arc joins it unless less than this is left of it
@@ -167,12 +170,12 @@ I.ARC = {
 			{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring her down before the boats have to leave." },
 		},
 		need = 5,
-		finaleBy = 34 * 60, -- the way in opens by itself this long after t0
+		finaleBy = 30 * 60, -- the way in opens by itself this long after t0
 		swarm = { "wasp_drone", "wasp_lancer", "winged_ant", "wasp_spitter" },
 		deep = { "ant_worker", "wasp_lancer", "wasp_spitter", "wasp_hornet_guard" },
 		elite = "wasp_hornet_guard",
 		cap = 34,
-		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 3, adds = 5, guards = 4, line = "Stay inside the glass ring, then dash out." },
+		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 4, adds = 5, guards = 4, line = "Stay inside the glass ring, then dash out." },
 		goals = {
 			{ id = "brood1", kind = "nest", spot = { "broods", 1 }, name = "The jungle brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "brood2", kind = "nest", spot = { "broods", 2 }, name = "The ravine brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
@@ -210,12 +213,12 @@ I.ARC = {
 			{ id = "queen", name = "HAERYUN, THE CINDER DRAKE", objective = "Bring the drake down. A waking grandfather's circle keeps the ash off." },
 		},
 		need = 4,
-		finaleBy = 34 * 60,
+		finaleBy = 30 * 60,
 		swarm = { "magma_slime", "ashen_lycan", "harpy_shrieker", "inferno_elemental" },
 		deep = { "magma_golem", "inferno_elemental", "dragonkin_knight", "magma_slime" },
 		elite = "magma_golem",
 		cap = 24,
-		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 3, adds = 2, guards = 2, line = "Stay between the cracks, then dodge sideways." },
+		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 4, adds = 2, guards = 2, line = "Stay between the cracks, then dodge sideways." },
 		-- every so often the mountain breathes: a warning, then ash over all the open ground.
 		-- a roof, a cave, the village or a waking grandfather's circle keeps it off
 		ash = { first = 150, every = 170, warn = 12, seconds = 16, share = 0.035, shelter = 40 },

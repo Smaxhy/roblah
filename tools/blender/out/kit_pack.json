@@ -52,16 +52,6 @@
 },
 {
 "kit": "kit",
-"name": "body_hips",
-"tris_source": 288,
-"tris": 288,
-"verts": 146,
-"raw": 2062,
-"packed": 1176,
-"text": 1470
-},
-{
-"kit": "kit",
 "name": "shoe",
 "tris_source": 416,
 "tris": 416,
@@ -69,26 +59,6 @@
 "raw": 2972,
 "packed": 1528,
 "text": 1910
-},
-{
-"kit": "kit",
-"name": "shoe_low",
-"tris_source": 416,
-"tris": 416,
-"verts": 210,
-"raw": 2972,
-"packed": 1510,
-"text": 1890
-},
-{
-"kit": "kit",
-"name": "boot_tall",
-"tris_source": 688,
-"tris": 688,
-"verts": 355,
-"raw": 4948,
-"packed": 2418,
-"text": 3025
 },
 {
 "kit": "kit",
@@ -262,273 +232,263 @@
 },
 {
 "kit": "kit",
-"name": "body_arm_r_thick",
-"tris_source": 836,
-"tris": 836,
-"verts": 420,
-"raw": 5920,
-"packed": 2896,
-"text": 3620
-},
-{
-"kit": "kit",
-"name": "body_arm_l_thick",
-"tris_source": 836,
-"tris": 836,
-"verts": 420,
-"raw": 5920,
-"packed": 2891,
-"text": 3615
-},
-{
-"kit": "kit",
-"name": "arm_cap",
-"tris_source": 576,
-"tris": 576,
-"verts": 290,
-"raw": 4108,
-"packed": 1431,
-"text": 1790
-},
-{
-"kit": "kit",
 "name": "hair_wolf",
-"tris_source": 3108,
-"tris": 3108,
-"verts": 1606,
-"raw": 22232,
-"packed": 13277,
-"text": 16600
+"tris_source": 3384,
+"tris": 3384,
+"verts": 4610,
+"raw": 60874,
+"packed": 39804,
+"text": 49755
 },
 {
 "kit": "kit",
 "name": "hair_undercut",
-"tris_source": 3464,
-"tris": 3464,
-"verts": 1812,
-"raw": 24975,
-"packed": 14622,
-"text": 18280
+"tris_source": 2288,
+"tris": 2288,
+"verts": 2592,
+"raw": 35388,
+"packed": 22835,
+"text": 28545
 },
 {
 "kit": "kit",
 "name": "hair_pompadour",
-"tris_source": 2244,
-"tris": 2244,
-"verts": 1165,
-"raw": 16064,
-"packed": 9545,
-"text": 11935
+"tris_source": 2416,
+"tris": 2416,
+"verts": 2739,
+"raw": 37393,
+"packed": 24326,
+"text": 30410
 },
 {
 "kit": "kit",
 "name": "hair_curtain",
-"tris_source": 3012,
-"tris": 3012,
-"verts": 1555,
-"raw": 21530,
-"packed": 12682,
-"text": 15855
+"tris_source": 3044,
+"tris": 3044,
+"verts": 4038,
+"raw": 53562,
+"packed": 35204,
+"text": 44005
 },
 {
 "kit": "kit",
 "name": "hair_long_straight",
-"tris_source": 3432,
-"tris": 3432,
-"verts": 1772,
-"raw": 24520,
-"packed": 14176,
-"text": 17720
+"tris_source": 2640,
+"tris": 2640,
+"verts": 3298,
+"raw": 44210,
+"packed": 28699,
+"text": 35875
 },
 {
 "kit": "kit",
 "name": "hair_long_wavy",
-"tris_source": 3384,
-"tris": 3384,
-"verts": 1746,
-"raw": 24168,
-"packed": 14188,
-"text": 17735
+"tris_source": 2620,
+"tris": 2620,
+"verts": 3513,
+"raw": 46515,
+"packed": 30605,
+"text": 38260
 },
 {
 "kit": "kit",
 "name": "hair_bob",
-"tris_source": 2244,
-"tris": 2244,
-"verts": 1167,
-"raw": 16080,
-"packed": 8699,
-"text": 10875
+"tris_source": 3364,
+"tris": 3364,
+"verts": 4277,
+"raw": 57151,
+"packed": 36784,
+"text": 45980
 },
 {
 "kit": "kit",
 "name": "hair_pixie",
-"tris_source": 2640,
-"tris": 2640,
-"verts": 1364,
-"raw": 18892,
-"packed": 11284,
-"text": 14105
+"tris_source": 2902,
+"tris": 2902,
+"verts": 3980,
+"raw": 52498,
+"packed": 35121,
+"text": 43905
 },
 {
 "kit": "kit",
 "name": "hair_spiky",
-"tris_source": 3276,
-"tris": 3276,
-"verts": 1698,
-"raw": 23448,
-"packed": 13841,
-"text": 17305
+"tris_source": 2870,
+"tris": 2870,
+"verts": 4372,
+"raw": 56714,
+"packed": 37720,
+"text": 47150
 },
 {
 "kit": "kit",
 "name": "hair_messy",
-"tris_source": 3156,
-"tris": 3156,
-"verts": 1634,
-"raw": 22600,
-"packed": 13573,
-"text": 16970
+"tris_source": 3256,
+"tris": 3256,
+"verts": 4430,
+"raw": 58510,
+"packed": 38096,
+"text": 47620
 },
 {
 "kit": "kit",
 "name": "hair_buzz",
 "tris_source": 2480,
 "tris": 2480,
-"verts": 1601,
-"raw": 20396,
-"packed": 12738,
-"text": 15925
+"verts": 2535,
+"raw": 35366,
+"packed": 21296,
+"text": 26620
 },
 {
 "kit": "kit",
 "name": "hair_mohawk",
-"tris_source": 1644,
-"tris": 1644,
-"verts": 876,
-"raw": 11952,
-"packed": 7122,
-"text": 8905
+"tris_source": 1532,
+"tris": 1532,
+"verts": 1954,
+"raw": 26105,
+"packed": 16213,
+"text": 20270
 },
 {
 "kit": "kit",
 "name": "hair_ponytail_high",
-"tris_source": 3276,
-"tris": 3276,
-"verts": 1679,
-"raw": 23362,
-"packed": 13789,
-"text": 17240
+"tris_source": 3058,
+"tris": 3058,
+"verts": 4046,
+"raw": 53697,
+"packed": 35378,
+"text": 44225
 },
 {
 "kit": "kit",
 "name": "hair_ponytail_low",
-"tris_source": 3396,
-"tris": 3396,
-"verts": 1742,
-"raw": 24220,
-"packed": 14191,
-"text": 17740
+"tris_source": 3352,
+"tris": 3352,
+"verts": 4453,
+"raw": 59064,
+"packed": 38542,
+"text": 48180
 },
 {
 "kit": "kit",
 "name": "hair_twin_buns",
-"tris_source": 3356,
-"tris": 3356,
-"verts": 1739,
-"raw": 24026,
-"packed": 13968,
-"text": 17460
+"tris_source": 4248,
+"tris": 3599,
+"verts": 1969,
+"raw": 26561,
+"packed": 17191,
+"text": 21490
 },
 {
 "kit": "kit",
 "name": "hair_braid",
-"tris_source": 3480,
-"tris": 3480,
-"verts": 1811,
-"raw": 25020,
-"packed": 13269,
-"text": 16590
+"tris_source": 4828,
+"tris": 3600,
+"verts": 1987,
+"raw": 26708,
+"packed": 18283,
+"text": 22855
 },
 {
 "kit": "kit",
 "name": "hair_hime",
-"tris_source": 3528,
-"tris": 3528,
-"verts": 1823,
-"raw": 25210,
-"packed": 14599,
-"text": 18250
+"tris_source": 2820,
+"tris": 2820,
+"verts": 3367,
+"raw": 45509,
+"packed": 26025,
+"text": 32535
 },
 {
 "kit": "kit",
 "name": "hair_afro",
 "tris_source": 3064,
 "tris": 3064,
-"verts": 1884,
-"raw": 24276,
-"packed": 15077,
-"text": 18850
+"verts": 6039,
+"raw": 75633,
+"packed": 44980,
+"text": 56225
 },
 {
 "kit": "kit",
 "name": "hair_locs",
-"tris_source": 2688,
-"tris": 2688,
-"verts": 1393,
-"raw": 19220,
-"packed": 11242,
-"text": 14055
+"tris_source": 2682,
+"tris": 2682,
+"verts": 3638,
+"raw": 48076,
+"packed": 31042,
+"text": 38805
 },
 {
 "kit": "kit",
 "name": "hair_topknot",
-"tris_source": 2800,
-"tris": 2800,
-"verts": 1731,
-"raw": 22376,
-"packed": 14208,
-"text": 17760
+"tris_source": 3052,
+"tris": 3052,
+"verts": 3603,
+"raw": 48804,
+"packed": 30865,
+"text": 38585
 },
 {
 "kit": "kit",
 "name": "hair_slick",
-"tris_source": 3180,
-"tris": 3180,
-"verts": 1645,
-"raw": 22806,
-"packed": 11789,
-"text": 14740
+"tris_source": 2006,
+"tris": 2006,
+"verts": 2664,
+"raw": 35334,
+"packed": 23602,
+"text": 29505
 },
 {
 "kit": "kit",
 "name": "hair_twintails",
-"tris_source": 3372,
-"tris": 3372,
-"verts": 1731,
-"raw": 24030,
-"packed": 13498,
-"text": 16875
+"tris_source": 4416,
+"tris": 3599,
+"verts": 2016,
+"raw": 26937,
+"packed": 18504,
+"text": 23130
 },
 {
 "kit": "kit",
 "name": "hair_side_swept",
-"tris_source": 2820,
-"tris": 2820,
-"verts": 1456,
-"raw": 20168,
-"packed": 12036,
-"text": 15045
+"tris_source": 2968,
+"tris": 2968,
+"verts": 4056,
+"raw": 53532,
+"packed": 35568,
+"text": 44460
 },
 {
 "kit": "kit",
 "name": "hair_shaggy",
-"tris_source": 3480,
-"tris": 3480,
-"verts": 1792,
-"raw": 24854,
-"packed": 14651,
-"text": 18315
+"tris_source": 3634,
+"tris": 3600,
+"verts": 1911,
+"raw": 26100,
+"packed": 16108,
+"text": 20135
+},
+{
+"kit": "kit",
+"name": "hair_hat",
+"tris_source": 1988,
+"tris": 1988,
+"verts": 2257,
+"raw": 30803,
+"packed": 17490,
+"text": 21865
+},
+{
+"kit": "kit",
+"name": "hair_hat_long",
+"tris_source": 2528,
+"tris": 2528,
+"verts": 2772,
+"raw": 38088,
+"packed": 21956,
+"text": 27445
 },
 {
 "kit": "kit",
@@ -862,26 +822,6 @@
 },
 {
 "kit": "kit",
-"name": "helm_winged",
-"tris_source": 1288,
-"tris": 1000,
-"verts": 521,
-"raw": 7196,
-"packed": 4137,
-"text": 5175
-},
-{
-"kit": "kit",
-"name": "helm_horned",
-"tris_source": 1576,
-"tris": 1000,
-"verts": 510,
-"raw": 7102,
-"packed": 4286,
-"text": 5360
-},
-{
-"kit": "kit",
 "name": "crown",
 "tris_source": 136,
 "tris": 136,
@@ -899,26 +839,6 @@
 "raw": 1400,
 "packed": 752,
 "text": 940
-},
-{
-"kit": "kit",
-"name": "boot",
-"tris_source": 688,
-"tris": 688,
-"verts": 355,
-"raw": 4948,
-"packed": 2434,
-"text": 3045
-},
-{
-"kit": "kit",
-"name": "belt_pouch",
-"tris_source": 1148,
-"tris": 1000,
-"verts": 516,
-"raw": 7156,
-"packed": 3001,
-"text": 3755
 },
 {
 "kit": "kit",
@@ -2542,96 +2462,6 @@
 },
 {
 "kit": "kit",
-"name": "cuirass_ornate",
-"tris_source": 1150,
-"tris": 640,
-"verts": 318,
-"raw": 5231,
-"packed": 4727,
-"text": 5910
-},
-{
-"kit": "kit",
-"name": "pauldron_round",
-"tris_source": 420,
-"tris": 420,
-"verts": 212,
-"raw": 3239,
-"packed": 3059,
-"text": 3825
-},
-{
-"kit": "kit",
-"name": "pauldron_layered",
-"tris_source": 760,
-"tris": 640,
-"verts": 300,
-"raw": 5080,
-"packed": 4619,
-"text": 5775
-},
-{
-"kit": "kit",
-"name": "pauldron_winged",
-"tris_source": 900,
-"tris": 640,
-"verts": 333,
-"raw": 5335,
-"packed": 4860,
-"text": 6075
-},
-{
-"kit": "kit",
-"name": "gorget",
-"tris_source": 520,
-"tris": 520,
-"verts": 260,
-"raw": 4127,
-"packed": 3812,
-"text": 4765
-},
-{
-"kit": "kit",
-"name": "tassets",
-"tris_source": 820,
-"tris": 640,
-"verts": 261,
-"raw": 4629,
-"packed": 3901,
-"text": 4880
-},
-{
-"kit": "kit",
-"name": "greave",
-"tris_source": 620,
-"tris": 620,
-"verts": 310,
-"raw": 5054,
-"packed": 4583,
-"text": 5730
-},
-{
-"kit": "kit",
-"name": "belt_ornate",
-"tris_source": 592,
-"tris": 592,
-"verts": 298,
-"raw": 4859,
-"packed": 4307,
-"text": 5385
-},
-{
-"kit": "kit",
-"name": "helm_crested",
-"tris_source": 948,
-"tris": 640,
-"verts": 264,
-"raw": 4844,
-"packed": 4251,
-"text": 5315
-},
-{
-"kit": "kit",
 "name": "helm_great",
 "tris_source": 900,
 "tris": 640,
@@ -2639,36 +2469,6 @@
 "raw": 5239,
 "packed": 4772,
 "text": 5965
-},
-{
-"kit": "kit",
-"name": "hood_peaked",
-"tris_source": 994,
-"tris": 640,
-"verts": 308,
-"raw": 5124,
-"packed": 4664,
-"text": 5830
-},
-{
-"kit": "kit",
-"name": "mask_half",
-"tris_source": 630,
-"tris": 630,
-"verts": 223,
-"raw": 4341,
-"packed": 3756,
-"text": 4695
-},
-{
-"kit": "kit",
-"name": "circlet_ornate",
-"tris_source": 620,
-"tris": 620,
-"verts": 310,
-"raw": 5096,
-"packed": 4596,
-"text": 5745
 },
 {
 "kit": "kit",
@@ -2692,16 +2492,6 @@
 },
 {
 "kit": "kit",
-"name": "coat_skirt",
-"tris_source": 758,
-"tris": 640,
-"verts": 286,
-"raw": 4860,
-"packed": 3960,
-"text": 4950
-},
-{
-"kit": "kit",
 "name": "crystal_pendant",
 "tris_source": 24,
 "tris": 24,
@@ -2719,56 +2509,6 @@
 "raw": 3025,
 "packed": 1426,
 "text": 1785
-},
-{
-"kit": "kit",
-"name": "licence_card",
-"tris_source": 324,
-"tris": 324,
-"verts": 168,
-"raw": 2328,
-"packed": 930,
-"text": 1165
-},
-{
-"kit": "kit",
-"name": "halo_ring",
-"tris_source": 640,
-"tris": 640,
-"verts": 320,
-"raw": 4516,
-"packed": 1140,
-"text": 1425
-},
-{
-"kit": "kit",
-"name": "ring_band",
-"tris_source": 276,
-"tris": 276,
-"verts": 140,
-"raw": 1960,
-"packed": 837,
-"text": 1050
-},
-{
-"kit": "kit",
-"name": "pendant_drop",
-"tris_source": 80,
-"tris": 80,
-"verts": 42,
-"raw": 588,
-"packed": 312,
-"text": 390
-},
-{
-"kit": "kit",
-"name": "medallion",
-"tris_source": 280,
-"tris": 280,
-"verts": 142,
-"raw": 1988,
-"packed": 698,
-"text": 875
 },
 {
 "kit": "kit",
@@ -2799,86 +2539,6 @@
 "raw": 1796,
 "packed": 711,
 "text": 890
-},
-{
-"kit": "kit",
-"name": "mask_domino",
-"tris_source": 380,
-"tris": 380,
-"verts": 188,
-"raw": 2904,
-"packed": 2720,
-"text": 3400
-},
-{
-"kit": "kit",
-"name": "visor_band",
-"tris_source": 300,
-"tris": 300,
-"verts": 152,
-"raw": 2190,
-"packed": 2119,
-"text": 2650
-},
-{
-"kit": "kit",
-"name": "robe_long",
-"tris_source": 2548,
-"tris": 1598,
-"verts": 815,
-"raw": 12219,
-"packed": 11509,
-"text": 14390
-},
-{
-"kit": "kit",
-"name": "cloak_hooded",
-"tris_source": 3340,
-"tris": 1600,
-"verts": 824,
-"raw": 11928,
-"packed": 11365,
-"text": 14210
-},
-{
-"kit": "kit",
-"name": "coat_skirt_draped",
-"tris_source": 1772,
-"tris": 1400,
-"verts": 711,
-"raw": 10941,
-"packed": 10224,
-"text": 12780
-},
-{
-"kit": "kit",
-"name": "cape_draped",
-"tris_source": 1772,
-"tris": 1400,
-"verts": 722,
-"raw": 11473,
-"packed": 10527,
-"text": 13160
-},
-{
-"kit": "kit",
-"name": "sleeve_loose_r",
-"tris_source": 888,
-"tris": 640,
-"verts": 325,
-"raw": 4786,
-"packed": 4555,
-"text": 5695
-},
-{
-"kit": "kit",
-"name": "sleeve_loose_l",
-"tris_source": 888,
-"tris": 640,
-"verts": 325,
-"raw": 4787,
-"packed": 4562,
-"text": 5705
 },
 {
 "kit": "world",
@@ -3783,12 +3443,12 @@
 {
 "kit": "world",
 "name": "windows_shop_2__frame",
-"tris_source": 84,
-"tris": 84,
-"verts": 168,
-"raw": 1632,
-"packed": 365,
-"text": 460
+"tris_source": 108,
+"tris": 108,
+"verts": 216,
+"raw": 2124,
+"packed": 472,
+"text": 590
 },
 {
 "kit": "world",
@@ -3813,12 +3473,12 @@
 {
 "kit": "world",
 "name": "windows_shop_3__frame",
-"tris_source": 120,
-"tris": 120,
-"verts": 240,
-"raw": 2370,
-"packed": 477,
-"text": 600
+"tris_source": 144,
+"tris": 144,
+"verts": 288,
+"raw": 2862,
+"packed": 578,
+"text": 725
 },
 {
 "kit": "world",
@@ -3843,12 +3503,12 @@
 {
 "kit": "world",
 "name": "windows_shop_4__frame",
-"tris_source": 156,
-"tris": 156,
-"verts": 312,
-"raw": 3108,
-"packed": 579,
-"text": 725
+"tris_source": 180,
+"tris": 180,
+"verts": 360,
+"raw": 3600,
+"packed": 687,
+"text": 860
 },
 {
 "kit": "world",
@@ -3873,12 +3533,12 @@
 {
 "kit": "world",
 "name": "windows_shop_5__frame",
-"tris_source": 192,
-"tris": 192,
-"verts": 384,
-"raw": 3846,
-"packed": 691,
-"text": 865
+"tris_source": 216,
+"tris": 216,
+"verts": 432,
+"raw": 4338,
+"packed": 797,
+"text": 1000
 },
 {
 "kit": "world",
@@ -3903,12 +3563,12 @@
 {
 "kit": "world",
 "name": "windows_shop_6__frame",
-"tris_source": 228,
-"tris": 228,
-"verts": 456,
-"raw": 4584,
-"packed": 799,
-"text": 1000
+"tris_source": 252,
+"tris": 252,
+"verts": 504,
+"raw": 5076,
+"packed": 885,
+"text": 1110
 },
 {
 "kit": "world",
@@ -3933,12 +3593,12 @@
 {
 "kit": "world",
 "name": "windows_shop_8__frame",
-"tris_source": 300,
-"tris": 300,
-"verts": 600,
-"raw": 6036,
-"packed": 988,
-"text": 1235
+"tris_source": 324,
+"tris": 324,
+"verts": 648,
+"raw": 6516,
+"packed": 1082,
+"text": 1355
 },
 {
 "kit": "world",
@@ -3963,12 +3623,12 @@
 {
 "kit": "world",
 "name": "windows_shop_10__frame",
-"tris_source": 372,
-"tris": 372,
-"verts": 744,
-"raw": 7476,
-"packed": 1190,
-"text": 1490
+"tris_source": 396,
+"tris": 396,
+"verts": 792,
+"raw": 7956,
+"packed": 1289,
+"text": 1615
 },
 {
 "kit": "world",
@@ -3993,12 +3653,12 @@
 {
 "kit": "world",
 "name": "windows_shop_12__frame",
-"tris_source": 444,
-"tris": 444,
-"verts": 888,
-"raw": 8916,
-"packed": 1390,
-"text": 1740
+"tris_source": 468,
+"tris": 468,
+"verts": 936,
+"raw": 9396,
+"packed": 1491,
+"text": 1865
 },
 {
 "kit": "world",
@@ -4167,7 +3827,7 @@
 "tris": 72,
 "verts": 144,
 "raw": 1404,
-"packed": 321,
+"packed": 323,
 "text": 405
 },
 {
@@ -4477,8 +4137,8 @@
 "tris": 12,
 "verts": 24,
 "raw": 264,
-"packed": 103,
-"text": 130
+"packed": 105,
+"text": 135
 },
 {
 "kit": "world",
@@ -5107,8 +4767,8 @@
 "tris": 84,
 "verts": 168,
 "raw": 1632,
-"packed": 385,
-"text": 485
+"packed": 392,
+"text": 490
 },
 {
 "kit": "world",
@@ -5166,9 +4826,9 @@
 "tris_source": 44,
 "tris": 44,
 "verts": 96,
-"raw": 1312,
-"packed": 477,
-"text": 600
+"raw": 936,
+"packed": 383,
+"text": 480
 },
 {
 "kit": "world",

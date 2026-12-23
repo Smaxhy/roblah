@@ -354,10 +354,12 @@ local function attachmentPos(a: Attachment): Vector3
 end
 -- the tip of the weapon (TrailTop), the base (TrailBottom), and where it glows (its aura)
 local function weaponPoints(model: Instance): (Vector3?, Vector3?, Vector3?)
-	local tip, base, focus
+	local tip, base, focus, mark
 	for _, d in model:GetDescendants() do
 		if d:IsA("Attachment") then
-			if d.Name == "TrailTop" and not tip then
+			if (d.Name == "Muzzle" or d.Name == "Focus") and not mark then
+				mark = attachmentPos(d) -- (Hunter/WeaponKit: the arrow's point, or the caster's light)
+			elseif d.Name == "TrailTop" and not tip then
 				tip = attachmentPos(d)
 			elseif d.Name == "TrailBottom" and not base then
 				base = attachmentPos(d)
@@ -369,7 +371,25 @@ local function weaponPoints(model: Instance): (Vector3?, Vector3?, Vector3?)
 			end
 		end
 	end
-	return tip, base, focus or tip
+	return tip, base, mark or focus or tip
+end
+
+-- where what it looses leaves it: a bow's arrow point, a caster's light, else the weapon's end
+function WeaponFx.muzzleOf(model: Instance): Vector3?
+	local own, tip = nil, nil
+	for _, d in model:GetDescendants() do
+		if d:IsA("Attachment") then
+			if d.Name == "Muzzle" or (d.Name == "Focus" and not own) then
+				own = attachmentPos(d)
+				if d.Name == "Muzzle" then
+					break
+				end
+			elseif d.Name == "TrailTop" and not tip then
+				tip = attachmentPos(d)
+			end
+		end
+	end
+	return own or tip
 end
 
 -- the weapon's own Trail, tuned for a swing once: a tapered, brighter ribbon (with the
@@ -393,6 +413,15 @@ local function tuneTrail(t: Trail)
 		end
 	end)
 end
+-- is this model's weapon still out and its Hunter still standing (a trail ends with either)
+local function stillOut(model: Instance): boolean
+	if model.Parent == nil or model:GetAttribute("Sheathed") or model:GetAttribute("WeaponFamily") == nil then
+		return false
+	end
+	local h = model:FindFirstChildOfClass("Humanoid")
+	return not (h and h.MaxHealth > 0 and h.Health <= 0)
+end
+WeaponFx.stillOut = stillOut
 local function trailsOn(model: Instance, duration: number, color: ColorSequence?)
 	local list = WeaponFx.trails(model)
 	if #list == 0 then
@@ -414,15 +443,40 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 		end)
 		t.Enabled = true
 	end
-	task.delay(duration, function()
+	local function off(clear: boolean)
 		-- (the weapon may be gone by now)
 		pcall(function()
 			if model:GetAttribute("WeaponFxSwing") == n then
 				for _, t in list do
 					t.Enabled = false
+					if clear then
+						t:Clear()
+					end
 				end
 			end
 		end)
+	end
+	-- (off when the swing is done; at once, and wiped, when the weapon is put away, its Hunter falls,
+	-- or the body is moved somewhere else: a Gate, a respawn. A trail would be drawn all the way there)
+	local at, cut = rootOf(model).Position, false
+	CombatFx.animate(duration, function()
+		if cut then
+			return
+		end
+		local now = rootOf(model).Position
+		if not stillOut(model) or (now - at).Magnitude > 12 then
+			cut = true
+			off(true)
+		end
+		at = now
+	end, function()
+		if not cut then
+			off(false)
+		end
+	end)
+	-- (and whatever becomes of that clock, never longer than this)
+	task.delay(duration + 0.35, function()
+		off(false)
 	end)
 end
 
@@ -445,30 +499,35 @@ local SPRITE_TRAIL = {
 	bash = { tex = "glow", size = 1.2, life = 0.2, every = 0.025 },
 }
 WeaponFx.SPRITE_TRAIL = SPRITE_TRAIL
-local function tipOf(model: Instance): Attachment?
+local function tipsOf(model: Instance): { Attachment }
+	local out = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Attachment") and d.Name == "TrailTop" then
-			return d
+			table.insert(out, d)
 		end
 	end
-	return nil
+	return out
 end
 local function spriteTrailOn(model: Instance, style: string, duration: number, color: Color3, stars: number, shiny: boolean): boolean
 	if not CombatFx.spriteTrail then
 		return false
 	end
-	local att = tipOf(model)
-	if not att then
-		return false
-	end
-	local function posOf(): Vector3?
-		return if att.Parent and att.Parent:IsA("BasePart") then attachmentPos(att) else nil
-	end
-	local o = table.clone(SPRITE_TRAIL[style] or SPRITE_TRAIL.slash)
-	o.bright = 2 + 0.45 * stars
-	local ok = CombatFx.spriteTrail(posOf, color, duration, o)
-	if ok and shiny then
-		CombatFx.spriteTrail(posOf, GOLD, duration, { tex = "star", size = 0.7, shrink = 0.1, life = 0.35, every = 0.05, spin = 260, bright = 3 })
+	-- (a pair trails from both; the next blow of a flurry ends the last one's)
+	local ok = false
+	local mine = model:GetAttribute("WeaponFxSwing")
+	for i, att in tipsOf(model) do
+		if i > 2 then
+			break
+		end
+		local function posOf(): Vector3?
+			return if att.Parent and att.Parent:IsA("BasePart") and stillOut(model) and model:GetAttribute("WeaponFxSwing") == mine then attachmentPos(att) else nil
+		end
+		local o = table.clone(SPRITE_TRAIL[style] or SPRITE_TRAIL.slash)
+		o.bright = 2 + 0.45 * stars
+		ok = CombatFx.spriteTrail(posOf, color, duration, o) or ok
+		if ok and shiny and i == 1 then
+			CombatFx.spriteTrail(posOf, GOLD, duration, { tex = "star", size = 0.7, shrink = 0.1, life = 0.35, every = 0.05, spin = 260, bright = 3 })
+		end
 	end
 	return ok
 end
@@ -882,6 +941,20 @@ local function lengthOf(model: Instance, side: string): number
 	return if type(tip) == "number" then math.clamp(tip, 0.4, 6.5) else 1.6
 end
 WeaponFx.lengthOf = lengthOf
+-- the way the weapon in that hand points, now (nil once it is put away)
+local function bladeOf(model: Instance, side: string): (() -> Vector3?)?
+	local w = model:FindFirstChild("WeaponWrist" .. side)
+	local axis = w and w:GetAttribute("GripAxis")
+	if not w or not w:IsA("BasePart") or typeof(axis) ~= "Vector3" or axis.Magnitude < 0.1 then
+		return nil
+	end
+	return function(): Vector3?
+		if not w.Parent or not stillOut(model) then
+			return nil
+		end
+		return w.CFrame:VectorToWorldSpace(axis)
+	end
+end
 local function drawBlow(model: Model, s: any, info: any, force: number): Vector3?
 	local B = blowFx()
 	if not B then
@@ -914,7 +987,8 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 			local ahead = b - axis * b:Dot(axis)
 			ahead = if ahead.Magnitude > 0.1 then ahead.Unit else s.dir
 			local cf = CFrame.fromMatrix(shoulder + s.dir * 1.1, ahead:Cross(axis), axis, -ahead)
-			B.crescent(cf, { radius = 1.55 + len, span = math.clamp(turned * 1.15, 110, 200), width = 0.34 + 0.07 * s.stars, color = color, light = light, force = force, sweep = info.time, follow = s.follow })
+			local span = math.clamp(turned * 1.15, 110, 200)
+			B.crescent(cf, { radius = 1.55 + len, span = span, path = turned / span, blade = bladeOf(model, if side == "right" then "Right" else "Left"), width = 0.34 + 0.07 * s.stars, color = color, light = light, force = force, sweep = info.time, follow = s.follow })
 			line = line or axis:Cross(ahead)
 		else
 			-- (straight at it)
@@ -1240,7 +1314,8 @@ function WeaponFx.equip(model: Model, opts: any?)
 	local color = if shiny then GOLD else pal.color
 	local pieces = {}
 	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and d.Transparency < 0.9 then
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and d.Transparency < 0.9 and not d:GetAttribute("KitHidden") then
+			-- (a block its mesh stands in for is not flashed: client/KitDresser)
 			local mesh = d:FindFirstChildOfClass("SpecialMesh")
 			if not (mesh and mesh.Scale.X < 0.01) then
 				table.insert(pieces, d)

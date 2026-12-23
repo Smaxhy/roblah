@@ -698,15 +698,56 @@ function H.new(opts: any?)
 		return out
 	end
 
+	-- a weapon mesh's faces, as render_fx.py draws a gem's: corners in its unit box, a shade each
+	function h.meshFaces(name: string): any
+		local Codec = Loader.require(h.shared.Hunter.KitCodec)
+		local out = {}
+		local entry = Codec.arms()[name]
+		if not entry then
+			return out
+		end
+		local m = Codec.load(entry)
+		local tb = Codec.triangles(m)
+		local colours, which = Codec.paint(m)
+		for t = 0, m.nt - 1 do
+			local c = {}
+			for k = 0, 2 do
+				local x, y, z = Codec.position(m, buffer.readu32(tb, (t * 3 + k) * 4))
+				c[k + 1] = { x, y, z }
+			end
+			local s = 1
+			if colours and which then
+				local q = colours[buffer.readu8(which, t) + 1]
+				if q then
+					s = 0.3 * q[1] + 0.59 * q[2] + 0.11 * q[3]
+					s = if s > 1.01 then s / 255 else s
+				end
+			end
+			table.insert(out, { c = c, s = s })
+		end
+		return out
+	end
+
 	-- the frame as tools/vfx/render_fx.py reads it (a scene of tools/vfx/flash_sheet's dump):
 	-- every visible part and beam in the workspace, the textured sprites and planes, the
 	-- post-processing, the counts. The bursts emitted so far are in h.bursts (h.capture on).
 	function h.dump(tag: string): any
 		local parts, beams, gems = {}, {}, {}
 		for _, d in workspace:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.99 then
+			-- (h.meshes: a weapon as its own Blender model, Hunter/WeaponKit, and not its blocks)
+			local own = if h.meshes and d:IsA("BasePart") and d:GetAttribute("KitWeapon") then d:GetAttribute("MeshRole") else nil
+			if h.meshes and d:IsA("BasePart") and d:GetAttribute("KitBlock") then
+				continue
+			end
+			if d:IsA("BasePart") and (d.Transparency < 0.99 or own) then
 				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
 				local gem = d:GetAttribute("Gem")
+				if own then
+					shape = "gem:" .. own
+					if not gems[own] then
+						gems[own] = h.meshFaces(own)
+					end
+				end
 				if gem and h.GemMesh then
 					shape = "gem:" .. gem
 					if not gems[gem] then
@@ -721,7 +762,7 @@ function H.new(opts: any?)
 						gems[gem] = list
 					end
 				end
-				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
+				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
 			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
 				local a0, a1 = d.Attachment0, d.Attachment1
 				local p0 = a0.Parent.CFrame * a0.CFrame

@@ -74,7 +74,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "where", name = "Where", birth = true },
 	{ id = "family", name = "Family", birth = true },
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "build", "hair", "hairDye", "eyes", "face" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "eyes", "face", "beard" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },

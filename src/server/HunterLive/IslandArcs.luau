@@ -4,8 +4,8 @@
 	the same UTC minute on every server (Games/BitLeveling/IslandArcs), one of them has its arc:
 
 	  build    half an hour before: the news, the ferry harbour fills (IslandHarbor), a countdown
-	  raise    six minutes before: the patrol boats leave; the island is built out at sea, a few
-	           parts a frame (the only time its parts exist)
+	           runs. From then on the island goes up out at sea, a millisecond at a time (the
+	           only time its parts exist); six minutes before, the patrol boats leave
 	  open     the relief boats sail for whoever says yes; the operation runs (IslandOps)
 	  after    the fight is over: a few quiet minutes, then every Hunter still there is brought
 	           home, and the island is taken away again, a few parts a frame
@@ -34,9 +34,7 @@ local IslandArcs = {}
 
 -- where each island stands when it stands (never both at once)
 IslandArcs.SITE = { saltwind = Vector3.new(-4300, 0, 2400), jeju = Vector3.new(-4300, 0, 4900) }
--- the water stops short of the mainland (and, north of Saltwind, of the rail city behind its hills)
-IslandArcs.EAST = 1500
-IslandArcs.NORTH = { saltwind = -1500 }
+-- (where the open water has to stop, short of the mainland and the rail cities: Island.east, .north)
 
 function IslandArcs.install(L: any, tools: any): any
 	local Kit, E, A = tools.Kit, tools.E, tools.A
@@ -76,7 +74,6 @@ function IslandArcs.install(L: any, tools: any): any
 		local def = Data.ARC[id]
 		if not modules[id] then
 			modules[id] = require(script.Parent:WaitForChild(def.module))
-			modules[id].east, modules[id].north = IslandArcs.EAST, IslandArcs.NORTH[id]
 		end
 		return modules[id]
 	end
@@ -219,6 +216,18 @@ function IslandArcs.install(L: any, tools: any): any
 		local line = run.ops.arrived(player)
 		return { ok = true, moved = true, city = run.def.name, toast = line }
 	end
+	-- to another part of the island they are on (the relief runner; the player's own press)
+	function R.lead(player: any, pos: Vector3, look: Vector3?): boolean
+		local root, run = Kit.rootOf(player), R.run
+		if not root or not run or run.over or R.on(root.Position) ~= run.arc or R.on(pos) ~= run.arc then
+			return false
+		end
+		local ok = place(player, pos, look)
+		if ok then
+			safeFor(player, 4)
+		end
+		return ok
+	end
 	function R.home(player: any, why: string?): boolean
 		local root = Kit.rootOf(player)
 		local on = root and R.on(root.Position)
@@ -269,11 +278,23 @@ function IslandArcs.install(L: any, tools: any): any
 	end
 
 	-- ── raising and lowering the ground ──
-	-- (a breath between batches: more to do a frame on a server with nobody waiting)
-	local function pace()
-		task.wait()
+	-- (a slice of work, then a rest: with half an hour to do it in, a millisecond at a time and a
+	-- few times a second, so nobody in the city feels it. Late or from the menu: more, every frame)
+	local function pacer(rest: () -> (number, number)): () -> ()
+		local from = os.clock()
+		return function()
+			local slice, s = rest()
+			if os.clock() - from >= slice then
+				if s > 0 then
+					task.wait(s)
+				else
+					task.wait()
+				end
+				from = os.clock()
+			end
+		end
 	end
-	local ALWAYS = { Land = true, Cliffs = true, Paths = true, Sea = true, Peak = true, Crater = true }
+	local ALWAYS = { Land = true, Cliffs = true, Paths = true, Sea = true, Horizon = true, Reef = true, Peak = true, Crater = true }
 	local function raise(run: any)
 		if run.raising then
 			return
@@ -282,13 +303,19 @@ function IslandArcs.install(L: any, tools: any): any
 		task.spawn(function()
 			local ok, err = pcall(function()
 				local I = moduleOf(run.arc)
-				local land = I.land()
+				local breathe = pacer(function()
+					if run.t0 - R.now() > 240 then
+						return 0.001, 0.12
+					end
+					return 0.004, 0
+				end)
+				local land = I.land(breathe)
 				run.land = land
 				local root = Instance.new("Model")
 				root.Name = "Island_" .. run.arc
 				run.root = root
 				root.Parent = L.world
-				local B = Land.builder(root, run.origin, pace)
+				local B = Land.builder(root, run.origin, breathe)
 				run.B = B
 				I.build(B, Map.signText)
 				run.always = {}
@@ -342,14 +369,13 @@ function IslandArcs.install(L: any, tools: any): any
 	-- take it away a piece at a time (the prompts and lights first, so nothing can be used)
 	function R.lower(root: Instance)
 		task.spawn(function()
-			local n = 0
+			local breathe = pacer(function()
+				return 0.001, 0
+			end)
 			for _, m in root:GetChildren() do
 				for _, p in m:GetChildren() do
 					p:Destroy()
-					n += 1
-					if n % 90 == 0 then
-						pace()
-					end
+					breathe()
 				end
 				m:Destroy()
 			end
@@ -411,7 +437,7 @@ function IslandArcs.install(L: any, tools: any): any
 		run.over, run.overAt = outcome, R.now()
 		run.closeAt = run.overAt + (if outcome == "won" then clock.after else math.min(clock.after, 60))
 		if not run.forced then
-			run.closeAt = math.min(run.closeAt, run.t0 + clock.open + clock.after)
+			run.closeAt = math.min(run.closeAt, run.t0 + clock.open + clock.grace + clock.after)
 		end
 		run.closeAt = math.max(run.closeAt, run.overAt + 30)
 		light(run.arc, if outcome == "won" then "dawn" else nil)
@@ -457,7 +483,7 @@ function IslandArcs.install(L: any, tools: any): any
 		local wait0, free0 = E.bigWait, E.bigFree
 		function R.hush(): number
 			if R.run then
-				return math.max(60, R.run.t0 + clock.open + clock.after - R.now())
+				return math.max(60, R.run.t0 + clock.open + (if R.run.grace then clock.grace else 0) + clock.after - R.now())
 			end
 			if not R.auto then
 				return 0
@@ -558,8 +584,11 @@ function IslandArcs.install(L: any, tools: any): any
 				close(run)
 				run = nil
 			elseif not run.ev and not run.over then
-				if left <= clock.raise and not run.raising then
-					raise(run)
+				if not run.raising then
+					raise(run) -- (out at sea, all through the build-up)
+				end
+				if left <= clock.raise and not run.sailed then
+					run.sailed = true
 					if harbor then
 						harbor.sail()
 					end
@@ -581,7 +610,13 @@ function IslandArcs.install(L: any, tools: any): any
 				close(run)
 				run = nil
 			elseif run.ev and not run.over then
-				if t >= run.t0 + clock.open and not run.forced or run.forced and t >= run.t0 + clock.open + 600 then
+				local limit = run.t0 + clock.open + (if run.forced then 600 else 0)
+				if t >= limit and run.ops.bossUp() and t < limit + clock.grace then
+					if not run.grace then
+						run.grace = true
+						run.ops.say("The boats are waiting for you. Finish it: " .. Data.leftWords(clock.grace) .. ".")
+					end
+				elseif t >= limit then
 					run.ops.timeUp()
 				end
 			end
@@ -593,7 +628,7 @@ function IslandArcs.install(L: any, tools: any): any
 			local pos = root and root.Position
 			local on = pos and R.on(pos)
 			if on then
-				if not run or run.arc ~= on or not run.built then
+				if not run or run.arc ~= on or not run.built or not (run.ev or run.over) then
 					R.home(p, "The coastguard turned you back at the line. " .. (Data.ARC[on].name) .. " is closed. " .. R.whenLine(on))
 				elseif pos.Y < -40 then
 					place(p, run.entry, run.camp)

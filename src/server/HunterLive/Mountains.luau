@@ -7,15 +7,19 @@
 	  the cliffs    rock faces 46 studs and taller, straight up from the grass: nothing to climb
 	  the hills     wooded blocks behind them, a grass top on each
 	  the peaks     stacked blocks turned on each other, the tallest with snow
+	  the valley    behind the ridge, for whoever flies over it: a floor of meadow, a lake a side with
+	                something old standing in it, woods
 	  the far range plain pale shapes, no shadows: the haze does the rest
+	  the rim       the last wall, huge and pale, where the ground ends
 	Two ways out are closed by something you can see: the river comes in over a waterfall in the west
 	and goes out through a water gate in the east (the pass: open sky and far blue peaks beyond it);
 	the expressway runs into tunnels.
 
 	The hills, the peaks and the far range are one Persistent model (every client always has them, so
 	the skyline never pops); the verge and the cliffs stream with the streets. Everything's anchored.
-	The same city every time it is built. A flyer is turned back gently high up over the hills
-	(client/Movement, Mountains.TURN).
+	The same city every time it is built. Everything from the cliffs to the far range is solid: a
+	flyer meets the rock, can land on any top and come down in the valley behind. Only past the far
+	range does the wind turn them round (client/SkyEdge).
 
 		Mountains.city(root, Map)                 the city's ring
 		Mountains.ring(root, origin, half, o)     a small place's (the rail cities): cliffs and hills in
@@ -28,8 +32,9 @@ local Mountains = {}
 
 local V, C, A, M = Vector3.new, Color3.fromRGB, CFrame.Angles, Enum.Material
 
--- (client/Movement: how far past the city's last pavement a flyer starts to be turned, and is fully turned)
-Mountains.TURN = { from = 150, full = 420 }
+-- (how far past the city's last pavement: the ridge's middle, the valley's, the far range's, the rim's)
+Mountains.RIDGE, Mountains.VALLEY, Mountains.FAR, Mountains.RIM = 400, 655, 955, 1185 -- (the far places begin 2,600 studs from the middle)
+Mountains.FLOOR = -4 -- the valley's ground
 Mountains.CLIFF_MIN = 46 -- the lowest a cliff's face may be (twice what the longest leap reaches)
 
 local ROCK = { C(118, 114, 114), C(138, 130, 122), C(102, 104, 112), C(150, 140, 128) }
@@ -100,11 +105,12 @@ local function pine(b: any, at: Vector3, h: number, tint: Color3, turn: number, 
 	if not far then
 		b.put("Trunk", V(h * 0.08, h * 0.34, h * 0.08), CFrame.new(at + V(0, h * 0.15, 0)), C(92, 68, 50), M.Wood)
 	end
+	-- (a far one has no trunk: its lower tier stands on the ground, the upper one in the lower's top)
 	local tiers = if far then 2 else 3
 	for k = 1, tiers do
 		local w = h * (0.52 - k * 0.12)
-		local y = h * (0.12 + k * (if far then 0.3 else 0.23))
-		b.put("Pine", V(w, h * (if far then 0.36 else 0.28), w), CFrame.new(at + V(0, y + h * 0.1, 0)) * A(0, turn + k * 0.7, 0), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, { shadow = k == 1 and not far, role = "pine_tier" })
+		local y = if far then h * (k * 0.42 - 0.2) else h * (0.22 + k * 0.23)
+		b.put("Pine", V(w, h * (if far then 0.52 else 0.32), w), CFrame.new(at + V(0, y, 0)) * A(0, turn + k * 0.7, 0), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, { shadow = k == 1 and not far, role = "pine_tier" })
 	end
 end
 Mountains.pine = pine
@@ -122,21 +128,43 @@ local function side(s: number, t: number, d: number): (Vector3, Vector3, number)
 	return V(d, 0, t), V(1, 0, 0), -math.pi / 2
 end
 
--- one mountain: a broad base, a smaller block turned on it, a peak, and snow if it's high
-local function peak(b: any, at: Vector3, w: number, h: number, rock: { Color3 }, r: any, snow: boolean?, solid: boolean?)
+-- one mountain: three or four terraces of rock, each narrower than the one below and set off its
+-- middle, a lower shoulder beside it, and (high ones, not all) snow lying on the terraces: always
+-- narrower than the rock it lies on, so it reads as snow on a ledge and never as a slab in the air
+local function peak(b: any, at: Vector3, w: number, h: number, rock: { Color3 }, r: any, snow: boolean?, solid: boolean?, far: boolean?)
 	local k = math.floor(r(0, 99))
-	local low = h * r(0.46, 0.56)
-	b.put("Mountain", V(w, low + 30, w * r(0.86, 1.06)), CFrame.new(at + V(0, low / 2 - 15, 0)) * A(0, r(-0.22, 0.22), 0), pick(rock, k), M.Rock, solid)
-	local mid = h * r(0.76, 0.84)
-	b.put("Mountain", V(w * 0.7, mid - low * 0.5, w * 0.66), CFrame.new(at + V(r(-0.1, 0.1) * w, low * 0.5 + (mid - low * 0.5) / 2, r(-0.1, 0.1) * w)) * A(0, r(0.3, 0.9), 0), pick(rock, k + 1), M.Rock, solid)
-	local top = CFrame.new(at + V(r(-0.08, 0.08) * w, mid - h * 0.12 + (h * 1.12 - mid) / 2, r(-0.08, 0.08) * w)) * A(0, r(-0.6, 0.6), 0)
-	local tall = h * 1.12 - mid
-	b.put("Mountain", V(w * 0.42, tall, w * 0.4), top, pick(rock, k + 2), M.Rock, solid)
-	if snow then
-		b.put("Snow", V(w * 0.45, tall * 0.42, w * 0.43), top * CFrame.new(0, tall * 0.33, 0), SNOW, M.Snow)
-		if h > 260 then
-			b.put("Snow", V(w * 0.73, h * 0.035, w * 0.69), CFrame.new(at + V(0, mid + h * 0.01, 0)) * A(0, r(0.3, 0.9), 0), SNOW, M.Snow)
+	local mat = if far then M.SmoothPlastic else M.Rock
+	local steps = if far then 3 else 4
+	local y, wide, deep = 0, w, w * r(0.84, 1.04)
+	local x, z, turn = 0, 0, r(-0.2, 0.2)
+	-- (how much of the height each terrace takes: the first the most)
+	local shares = if far then { 0.46, 0.32, 0.22 } else { 0.4, 0.27, 0.2, 0.13 }
+	for n = 1, steps do
+		local tall = h * shares[n] * r(0.9, 1.12)
+		local sink = if n == 1 then 30 else tall * 0.3
+		local tone = pick(rock, k + n)
+		b.put("Mountain", V(wide, tall + sink, deep), CFrame.new(at + V(x, y + (tall - sink) / 2, z)) * A(0, turn, 0), if n % 2 == 0 then tone:Lerp(C(58, 60, 72), 0.24) else tone, mat, solid)
+		y += tall
+		if snow and n >= 2 and (n >= 3 or h > 300) then
+			local last = n == steps
+			local f = if last then 0.8 else 0.93
+			local thick = if last then tall * 0.34 else h * 0.022
+			b.put("Snow", V(wide * f, thick, deep * f), CFrame.new(at + V(x, y + thick * 0.3, z)) * A(0, turn + (if last then 0.12 else 0), 0), SNOW, if far then M.SmoothPlastic else M.Snow, solid)
 		end
+		-- (the next one: narrower, turned, off to one side)
+		wide *= r(0.56, 0.7)
+		deep *= r(0.56, 0.7)
+		x += r(-0.1, 0.1) * w
+		z += r(-0.07, 0.07) * w
+		turn += r(-0.42, 0.42)
+	end
+	-- a shoulder: a second, lower top beside it
+	if not far or w > 300 then
+		local side = if r(0, 1) < 0.5 then -1 else 1
+		local sh, sw = h * r(0.5, 0.7), w * r(0.34, 0.46)
+		local sx, sz = side * w * r(0.3, 0.42), r(-0.12, 0.18) * w
+		b.put("Mountain", V(sw, sh + 20, sw * r(0.8, 1.1)), CFrame.new(at + V(sx, sh / 2 - 10, sz)) * A(0, r(-0.4, 0.4), 0), pick(rock, k + 3):Lerp(C(58, 60, 72), 0.12), mat, solid)
+		b.put("Mountain", V(sw * 0.56, sh * 0.26, sw * 0.52), CFrame.new(at + V(sx + side * sw * 0.08, sh * 1.1, sz)) * A(0, r(-0.6, 0.6), 0), pick(rock, k + 2), mat, solid)
 	end
 end
 
@@ -182,7 +210,7 @@ function Mountains.city(root: Instance, Map: any): Model
 		for k, sp in spans do
 			local at = side(s, (sp[1] + sp[2]) / 2, WALL + band / 2)
 			local len = sp[2] - sp[1]
-			n.put("Meadow", if s <= 2 then V(len, 2, band) else V(band, 2, len), CFrame.new(at + V(0, -1, 0)), GRASS[(s + k) % 2 + 1], M.Grass, true)
+			f.put("Meadow", if s <= 2 then V(len, 2, band) else V(band, 2, len), CFrame.new(at + V(0, -1, 0)), GRASS[(s + k) % 2 + 1], M.Grass, true)
 		end
 	end
 
@@ -219,7 +247,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			n.put("CliffTop", V(w + 18, 3.4, deep + 3), cf * CFrame.new(0, h + 1.2, 0), pick(GRASS, i), M.Grass, true)
 			-- a shelf of darker rock across some faces, and one that stands proud of them (too high to reach)
 			if i % 2 == 0 then
-				n.put("Strata", V(w * r(0.5, 0.86), r(5, 9), 5), cf * CFrame.new(r(-8, 8), h * r(0.52, 0.72), deep / 2 + 1), pick(ROCK, i + 2):Lerp(C(60, 58, 62), 0.4), M.Slate, false)
+				n.put("Strata", V(w * r(0.5, 0.86), r(5, 9), 13), cf * CFrame.new(r(-8, 8), h * r(0.52, 0.72), deep / 2 - 3), pick(ROCK, i + 2):Lerp(C(60, 58, 62), 0.4), M.Slate, false)
 			end
 			if i % 3 == 0 then
 				local bh = h * r(0.74, 0.9)
@@ -278,7 +306,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			local at, _, yaw = side(s, mid, WALL + 214 + r(-14, 22))
 			local cf = CFrame.new(at) * A(0, yaw + r(-0.16, 0.16), 0)
 			f.put("Hill", V(w * 1.12, h + 20, 124), cf * CFrame.new(0, h / 2 - 10, 0), pick(HILL, i + s), M.Rock, true)
-			f.put("HillTop", V(w * 1.13, 5, 126), cf * CFrame.new(0, h + 2, 0), pick(GRASS, i):Lerp(C(120, 140, 130), 0.2), M.Grass, true)
+			f.put("HillTop", V(w * 1.12 + 2, 5, 125), cf * CFrame.new(0, h + 2, 0), pick(GRASS, i):Lerp(C(120, 140, 130), 0.2), M.Grass, true)
 			f.put("HillStep", V(w * 0.66, h * 0.74 + 10, 34), cf * CFrame.new(r(-0.2, 0.2) * w, h * 0.37 - 5, 74), pick(HILL, i + 1), M.Rock, true)
 			for k = 1, i % 2 do
 				pine(f, (cf * CFrame.new((k - 1.5) * w * 0.44 + r(-10, 10), h + 4, r(-8, 46))).Position, r(30, 46), pick(PINE, i + k):Lerp(C(96, 128, 128), 0.16), r(0, 3), true)
@@ -296,21 +324,21 @@ function Mountains.city(root: Instance, Map: any): Model
 			end
 			local at = side(s, mid, WALL + 400 + r(-30, 44))
 			local h = if i % 3 == 1 then r(300, 392) else r(200, 286)
-			peak(f, at, w, h, PEAK, r, h > 240, true)
+			peak(f, at, w, h, PEAK, r, h > 240 and i % 4 ~= 2, true)
 		end
-		t = -(WALL + 640)
+		t = -(WALL + 840)
 		i = 0
-		while t < WALL + 640 do
+		while t < WALL + 840 do
 			i += 1
 			local w = r(280, 410)
 			local mid = t + w / 2
 			t += w * 0.86
 			local h = r(330, 500) * (if s == 4 and math.abs(mid - zMid) < 260 then 0.6 else 1)
-			local at = side(s, mid, WALL + 760 + r(-40, 60))
-			local cf = CFrame.new(at) * A(0, r(-0.4, 0.4), 0)
-			f.put("Range", V(w, h * 0.62 + 40, w * 0.7), cf * CFrame.new(0, h * 0.31 - 20, 0), pick(FAR, i), M.SmoothPlastic)
-			f.put("Range", V(w * 0.56, h * 0.6, w * 0.5), cf * CFrame.new(r(-0.1, 0.1) * w, h * 0.68, 0) * A(0, 0.6, 0), pick(FAR, i + 1), M.SmoothPlastic)
-			f.put("Snow", V(w * 0.58, h * 0.13, w * 0.52), cf * CFrame.new(0, h * 0.96, 0) * A(0, 0.6, 0), C(222, 232, 246), M.SmoothPlastic)
+			local at = side(s, mid, WALL + Mountains.FAR + r(-40, 60))
+			if s == 4 and riverHere(s, mid, w * 0.5) then
+				continue
+			end
+			peak(f, at, w, h, FAR, r, i % 3 ~= 0, true, true)
 		end
 	end
 
@@ -318,12 +346,117 @@ function Mountains.city(root: Instance, Map: any): Model
 	for sx = -1, 1, 2 do
 		for sz = -1, 1, 2 do
 			peak(f, V(sx * (WALL + 330), 0, sz * (WALL + 330)), 250, r(330, 400), PEAK, r, true, true)
-			local h = r(440, 540)
-			local cf = CFrame.new(sx * (WALL + 720), 0, sz * (WALL + 720)) * A(0, r(-0.5, 0.5), 0)
-			f.put("Range", V(480, h * 0.62 + 40, 420), cf * CFrame.new(0, h * 0.31 - 20, 0), pick(FAR, sx + sz + 3), M.SmoothPlastic)
-			f.put("Range", V(270, h * 0.6, 250), cf * CFrame.new(0, h * 0.68, 0) * A(0, 0.6, 0), pick(FAR, sx + 2), M.SmoothPlastic)
-			f.put("Snow", V(280, h * 0.13, 260), cf * CFrame.new(0, h * 0.96, 0) * A(0, 0.6, 0), C(222, 232, 246), M.SmoothPlastic)
+			peak(f, V(sx * (WALL + Mountains.FAR - 40), 0, sz * (WALL + Mountains.FAR - 40)), 470, r(440, 540), FAR, r, sx ~= sz, true, true)
 		end
+	end
+
+	-- THE VALLEY behind the ridge, and the rim round everything
+	do
+		local y = Mountains.FLOOR
+		local inner, outer = WALL + 330, WALL + Mountains.RIM + 65
+		local mid, deep = (inner + outer) / 2, outer - inner
+		local passLo, passHi = zMid - 320, zMid + 320
+		for sgn = -1, 1, 2 do
+			for k = 0, 3 do
+				local w = 2 * outer / 4
+				f.put("ValleyFloor", V(w, 14, deep), CFrame.new(-outer + (k + 0.5) * w, y - 7, sgn * mid), GRASS[k % 3 + 1]:Lerp(C(104, 130, 110), 0.25), M.Grass, true)
+			end
+			-- (the east leaves the pass's lake its bed)
+			local spans = if sgn < 0 then { { -inner, 0 }, { 0, inner } } else { { -inner, passLo }, { passHi, inner } }
+			for k, sp in spans do
+				f.put("ValleyFloor", V(deep, 14, sp[2] - sp[1]), CFrame.new(sgn * mid, y - 7, (sp[1] + sp[2]) / 2), GRASS[k]:Lerp(C(104, 130, 110), 0.25), M.Grass, true)
+			end
+		end
+		-- the rim: broad pale blocks shoulder to shoulder, each with a narrower one on it
+		for s = 1, 4 do
+			local t = -outer
+			local i = 0
+			while t < outer do
+				i += 1
+				local w = r(430, 620)
+				local h = r(360, 520)
+				local at, _, yaw = side(s, t + w / 2, WALL + Mountains.RIM + r(-14, 6))
+				t += w
+				local col = pick(FAR, i + s):Lerp(C(176, 194, 218), 0.45)
+				local cf = CFrame.new(at) * A(0, yaw + r(-0.08, 0.08), 0)
+				f.put("Rim", V(w + 70, h + 40, 130), cf * CFrame.new(0, h / 2 - 20, 0), col, M.SmoothPlastic, true)
+				f.put("Rim", V(w * r(0.45, 0.62), h * 0.5, 100), cf * CFrame.new(r(-0.15, 0.15) * w, h * 1.12, 0) * A(0, r(-0.3, 0.3), 0), if i % 3 == 0 then SNOW:Lerp(col, 0.3) else col:Lerp(C(120, 134, 160), 0.2), M.SmoothPlastic, true)
+			end
+		end
+		-- a lake a side (the river's own in the east), and what stands in it
+		local water, old = C(64, 140, 172), C(150, 146, 136)
+		local at = V(-260, y, -(WALL + Mountains.VALLEY))
+		-- NORTH: a giant's sword, driven into an island
+		f.put("Lake", V(560, 1, 178), CFrame.new(at + V(0, 0.2, 0)), water, M.Glass, false, { transparency = 0.12 })
+		f.put("LakeIsle", V(96, 14, 72), CFrame.new(at + V(0, 3, 0)) * A(0, 0.3, 0), ROCK[1], M.Rock, true)
+		f.put("LakeIsleTop", V(90, 3, 66), CFrame.new(at + V(0, 10.6, 0)) * A(0, 0.3, 0), GRASS[1], M.Grass, true)
+		local lean = CFrame.new(at + V(0, 8, 0)) * A(0.07, 0.4, -0.1)
+		f.put("OldBlade", V(24, 150, 5), lean * CFrame.new(0, 66, 0), C(140, 152, 166), M.Metal, true)
+		f.put("OldBladeSpine", V(6, 146, 7), lean * CFrame.new(0, 66, 0), C(96, 106, 122), M.Metal, false)
+		f.put("OldGuard", V(66, 9, 13), lean * CFrame.new(0, 145, 0), C(122, 104, 74), M.Metal, true)
+		f.put("OldGrip", V(9, 44, 9), lean * CFrame.new(0, 170, 0), C(74, 58, 48), M.Wood, true)
+		f.put("OldPommel", V(17, 15, 17), lean * CFrame.new(0, 197, 0), C(122, 104, 74), M.Metal, true)
+		-- SOUTH: a ring of standing stones on its shore
+		at = V(240, y, WALL + Mountains.VALLEY)
+		f.put("Lake", V(500, 1, 176), CFrame.new(at + V(0, 0.2, 0)), water, M.Glass, false, { transparency = 0.12 })
+		f.put("LakeIsle", V(150, 9, 130), CFrame.new(at + V(-60, 1.5, 0)), GRASS[2], M.Grass, true)
+		for k = 0, 7 do
+			local a = k / 8 * math.pi * 2
+			local tall = 34 + (k * 5) % 13
+			local foot = CFrame.new(at + V(-60 + math.cos(a) * 46, 5, math.sin(a) * 40)) * A(0, -a, 0)
+			f.put("OldStone", V(8, tall, 14), foot * CFrame.new(0, tall / 2 - 1, 0), pick(ROCK, k), M.Slate, true)
+			if k % 2 == 0 then
+				-- (a lintel to the next one)
+				local b2 = (k + 1) / 8 * math.pi * 2
+				local p, q = V(math.cos(a) * 46, 0, math.sin(a) * 40), V(math.cos(b2) * 46, 0, math.sin(b2) * 40)
+				local m2 = (p + q) / 2
+				local turn = math.atan2(-(q - p).Z, (q - p).X)
+				f.put("OldLintel", V((q - p).Magnitude + 12, 7, 11), CFrame.new(at + V(-60, 0, 0) + m2 + V(0, 5 + 34 + 1.5, 0)) * A(0, turn, 0), pick(ROCK, k + 1), M.Slate, true)
+			end
+		end
+		-- WEST: the high lake that feeds the falls, and a gate that opens on nothing
+		f.put("HighLakeRock", V(250, 150, 330), CFrame.new(-(WALL + 280), 53, zMid), ROCK[3], M.Rock, true)
+		f.put("HighLake", V(238, 2, 230), CFrame.new(-(WALL + 270), 129.4, zMid), water, M.Glass, false, { transparency = 0.12 })
+		for sgn = -1, 1, 2 do
+			f.put("HighLakeBank", V(250, 12, 46), CFrame.new(-(WALL + 280), 132, zMid + sgn * 140), GRASS[1], M.Grass, true)
+		end
+		at = V(-(WALL + Mountains.VALLEY), y, -380)
+		f.put("Lake", V(176, 1, 520), CFrame.new(at + V(0, 0.2, 0)), water, M.Glass, false, { transparency = 0.12 })
+		for sgn = -1, 1, 2 do
+			f.put("OldGateFoot", V(30, 14, 30), CFrame.new(at + V(0, 4, sgn * 48)), ROCK[4], M.Slate, true)
+			f.put("OldGatePost", V(16, 116, 16), CFrame.new(at + V(0, 66, sgn * 48)), old, M.Slate, true)
+		end
+		f.put("OldGateBeam", V(20, 13, 144), CFrame.new(at + V(0, 128, 0)), old, M.Slate, true)
+		f.put("OldGateCap", V(28, 8, 164), CFrame.new(at + V(0, 138, 0)), C(96, 72, 60), M.Slate, true)
+		f.put("OldGateTie", V(11, 9, 100), CFrame.new(at + V(0, 100, 0)), old, M.Slate, true)
+		-- the woods between (these stream like the streets do)
+		local wood = Instance.new("Model")
+		wood.Name = "ValleyWoods"
+		wood.Parent = root
+		local g = builder(wood)
+		for s = 1, 4 do
+			for k = 1, 24 do
+				local t = r(-WALL - 400, WALL + 400)
+				local where = side(s, t, WALL + r(545, 770))
+				if s == 4 and where.Z > passLo - 20 and where.Z < passHi + 20 then
+					continue
+				end
+				-- (never in a lake)
+				if s <= 2 and math.abs(math.abs(where.Z) - WALL - Mountains.VALLEY) < 100 and math.abs(where.X - (if s == 1 then -260 else 240)) < 300 then
+					continue
+				end
+				if s == 3 and math.abs(where.X + WALL + Mountains.VALLEY) < 100 and math.abs(where.Z + 380) < 280 then
+					continue
+				end
+				if k % 5 == 0 then
+					local w = r(12, 26)
+					g.put("Boulder", V(w, w * 0.8, w * 0.9), CFrame.new(where + V(0, y + w * 0.26, 0)) * A(0, r(0, 3), 0), pick(ROCK, k), M.Rock, true)
+				else
+					pine(g, where + V(0, y, 0), r(26, 52), pick(PINE, k), r(0, 3), true)
+				end
+			end
+		end
+		Mountains.woods = g.count()
 	end
 
 	-- THE WATERFALL: the river's head, in the west
@@ -402,7 +535,8 @@ function Mountains.city(root: Instance, Map: any): Model
 			n.put("Grille", V(1, 44, bay), CFrame.new(x, R.bedY + 22, z), C(52, 58, 66), M.Metal, true, { transparency = 1 })
 		end
 		-- the lake beyond the pass
-		f.put("PassWater", V(900, 1, 640), CFrame.new(WALL + 620, R.waterY - 0.8, zMid), C(52, 118, 148), M.Glass, false, { transparency = 0.1 })
+		f.put("PassBed", V(1080, 4, 660), CFrame.new(WALL + 170 + 540, R.waterY - 6, zMid), C(70, 84, 86), M.Slate, true)
+		f.put("PassWater", V(1060, 1, 640), CFrame.new(WALL + 170 + 530, R.waterY - 0.8, zMid), C(52, 118, 148), M.Glass, false, { transparency = 0.1 })
 	end
 
 	-- THE TUNNELS: where the expressway goes
@@ -422,7 +556,7 @@ function Mountains.city(root: Instance, Map: any): Model
 		n.put("Portal", V(wide + 5, 5, 6), cf * CFrame.new(0, XW.y + 22.5, 49), C(178, 176, 170), M.Concrete, true)
 		n.put("TunnelDark", V(wide, 24, 2), cf * CFrame.new(0, XW.y + 10, 14), C(20, 22, 28), M.SmoothPlastic, true)
 		for _, x in { -9, 9 } do
-			n.put("TunnelLight", V(0.5, 0.4, 30), cf * CFrame.new(x, XW.y + 19.6, 31), C(255, 214, 150), M.Neon)
+			n.put("TunnelLight", V(0.5, 0.4, 30), cf * CFrame.new(x, XW.y + 21.9, 31), C(255, 214, 150), M.Neon)
 		end
 	end
 	tunnel(3, roadZ)
@@ -452,8 +586,32 @@ function Mountains.ring(root: Instance, origin: Vector3, half: number, o: any): 
 		return V(if s == 3 then -(half + d) else half + d, 0, t), if s == 3 then math.pi / 2 else -math.pi / 2
 	end
 	local ground = pick(S.top, 0)
-	local z0, z1 = -(north + 260), half + 260
-	b.put("Meadow", V(2 * half + 520, 2, z1 - z0), CFrame.new(origin + V(0, -2.2, (z0 + z1) / 2)), if o.water then C(38, 110, 142) else ground, if o.water then M.SmoothPlastic else M.Grass, true)
+	local reach = 780
+	local z0, z1 = -(north + reach), half + reach
+	for k = 0, 1 do
+		local len = (z1 - z0) / 2
+		b.put("Meadow", V(2 * half + 2 * reach, 2, len), CFrame.new(origin + V(0, -2.2, z0 + (k + 0.5) * len)), if o.water then C(38, 110, 142) else ground, if o.water then M.SmoothPlastic else M.Grass, true)
+	end
+	-- a second range behind the hills, across a valley: somewhere to fly to
+	do
+		local pale = {}
+		for _, c in S.rock do
+			table.insert(pale, c:Lerp(C(150, 168, 194), 0.42))
+		end
+		for s = 1, 4 do
+			if s == o.open then
+				continue
+			end
+			local t = if s <= 2 then -(half + 560) else -(north + 460)
+			local stop = if s <= 2 then half + 560 else half + 460
+			while t < stop do
+				local w = r(230, 330)
+				local at = where(s, t + w / 2, 560 + r(-20, 30))
+				t += w * 0.92
+				peak(b, origin + at, w, r(190, 300), pale, r, S.snow, true, true)
+			end
+		end
+	end
 	for s = 1, 4 do
 		if s == o.open then
 			continue
@@ -483,7 +641,10 @@ function Mountains.ring(root: Instance, origin: Vector3, half: number, o: any): 
 				local at2, yaw2 = where(s, mid, 128 + r(0, 30))
 				local c2 = CFrame.new(origin + at2) * A(0, yaw2 + r(-0.3, 0.3), 0)
 				b.put("Hill", V(w2, h2 + 14, 92), c2 * CFrame.new(0, h2 / 2 - 7, 0), pick(S.rock, i + 1):Lerp(C(150, 168, 194), 0.22), if o.style == "dune" then M.Sandstone else M.Rock, true)
-				b.put("HillTop", V(w2 * 0.62, h2 * 0.36, 62), c2 * CFrame.new(r(-0.1, 0.1) * w2, h2 * 1.1, 0) * A(0, 0.5, 0), if S.snow or h2 > 165 and o.style ~= "dune" then SNOW else pick(S.rock, i):Lerp(C(150, 168, 194), 0.3), if S.snow then M.Snow else M.Rock, true)
+				b.put("HillTop", V(w2 * 0.62, h2 * 0.36, 62), c2 * CFrame.new(r(-0.1, 0.1) * w2, h2 * 1.1, 0) * A(0, 0.5, 0), pick(S.rock, i):Lerp(C(150, 168, 194), 0.3), if o.style == "dune" then M.Sandstone else M.Rock, true)
+				if S.snow or (h2 > 165 and o.style ~= "dune") then
+					b.put("Snow", V(w2 * 0.54, 5, 53), c2 * CFrame.new(r(-0.05, 0.05) * w2, h2 * 1.29, 0) * A(0, 0.5, 0), SNOW, M.Snow, true)
+				end
 			end
 		end
 	end

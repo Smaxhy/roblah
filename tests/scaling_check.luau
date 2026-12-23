@@ -283,7 +283,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	if o.open then
 		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
 		local php, pdmg = Scaling.pressure(lead)
-		hp = gates[gate].hp * BOSS_KIND * o.open.hp * php
+		hp = Scaling.openBoss(gate, o.open.n, o.open.part, o.open.floor) * php
 		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * pdmg
 	end
 	local phases = TUNE.BOSS_PHASES[gate]
@@ -299,7 +299,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		table.insert(allies, { rank = r, healer = k == 1, hp = Scaling.RANK_HP[r], full = Scaling.RANK_HP[r], dps = Scaling.typicalUnit(r) * Scaling.ALLY * 1.4 * (if k == 1 then 0.8 else 2.4), healAt = 3 })
 	end
 	local t, nextMark, nextSwing = 0, 6, 2
-	while hp > 0 and #up > 0 and t < 900 do
+	while hp > 0 and #up > 0 and t < (if o.open then 780 else 900) do
 		t += 0.1
 		for _, u in up do
 			local m = u.m
@@ -384,7 +384,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			dmg *= Scaling.BOSS.phases ^ ((want - phase) / (phases - 1))
 			phase = want
 		end
-		if not enraged and (t > Scaling.BOSS.enrage[gate] or hp < most * TUNE.ENRAGE.at) then
+		if not enraged and ((not o.open and t > Scaling.BOSS.enrage[gate]) or hp < most * TUNE.ENRAGE.at) then
 			enraged = true
 			dmg *= TUNE.ENRAGE.dmg
 		end
@@ -531,29 +531,43 @@ do
 	print("        " .. table.concat(out, "; "))
 	check(least >= 0.35 and longest <= 540, string.format("a class trial's keeper can be beaten by a build that earned the try (%.0f%% at the hardest)", least * 100))
 
-	local Work = env.Loader.require(env.shared.Games.BitLeveling.HunterWork)
-	local lines, worstW, slow, quick = {}, 1, 0, 999
-	local TEAM = { "fighter", "healer", "mage", "ranger", "tanker" }
-	local function open(name: string, rank: number, base: number, per: number, dmg: number)
-		for _, n in { 3, 5 } do
+	-- THE BOSSES OUT IN THE WORLD: a crowd's fight (Scaling.OPEN), against 1, 3, 5, 10 and 16 of the
+	-- rank; each fight is a queen's, a lord's, a world boss's: its blows 1.5 times a leader's
+	local TEAM = { "fighter", "healer", "mage", "ranger", "tanker", "assassin" }
+	local cells, five, ten, fiveW, soloW, oneShot = {}, {}, {}, 1, 0, 0
+	for rank = 2, 6 do
+		local row = {}
+		for _, n in { 1, 3, 5, 10, 16 } do
 			local who = {}
 			for i = 1, n do
-				table.insert(who, rows[TEAM[i]][rank].typical)
+				table.insert(who, rows[TEAM[(i - 1) % #TEAM + 1]][rank].typical)
 			end
-			local w, t = many(who, rank, { open = { hp = base + per * (n - 1), dmg = dmg } })
-			table.insert(lines, string.format("%s, %d %s-ranks: %.0f%% in %.0fs", name, n, Rig.LETTER[rank], w * 100, t))
-			worstW, slow, quick = math.min(worstW, w), math.max(slow, t), math.min(quick, t)
+			local w, t = many(who, rank, { open = { n = n, dmg = 1.5 * Scaling.OPEN.dmg } })
+			table.insert(row, string.format("%d: %.0f%% in %.1f min", n, w * 100, t / 60))
+			if n == 1 then
+				soloW = math.max(soloW, w)
+			elseif n == 5 then
+				table.insert(five, t)
+				fiveW = math.min(fiveW, w)
+			elseif n >= 10 then
+				table.insert(ten, t)
+			end
+		end
+		table.insert(cells, Rig.LETTER[rank] .. "  " .. table.concat(row, "; "))
+		for _, class in Rig.CLASSES do
+			oneShot = math.max(oneShot, math.min(gates[rank].dmg * 1.3 * 1.5 * Scaling.OPEN.dmg * TUNE.ENRAGE.dmg * Scaling.BOSS.phases * 1.35 * rows[class][rank].typical.taken / rows[class][rank].typical.health, Scaling.oneBlow(rank)))
 		end
 	end
-	local q, g = Work.SWARM and Work.SWARM.queen or { hp = 62, perHunter = 0.7, dmg = 1.6 }, Work.INVASION and Work.INVASION.general or { hp = 38, perHunter = 0.55, dmg = 1.45 }
-	open("the Glasswing Queen", 5, q.hp, q.hp * q.perHunter, q.dmg)
-	open("an invasion's general", 5, g.hp, g.hp * g.perHunter, g.dmg)
-	open("the Borrowed Voice", 6, 58, 18, 1.65)
-	open("an island's lord", 6, 52, 22, 1.45)
-	for _, l in lines do
+	for _, l in cells do
 		print("        " .. l)
 	end
-	check(worstW >= 0.7 and slow <= 290 and quick >= 25, string.format("the bosses out in the world fall to a small team inside their time (%.0f to %.0f seconds, %.0f%% at the hardest)", quick, slow, worstW * 100))
+	table.sort(five)
+	table.sort(ten)
+	check(five[1] >= 290 and five[#five] <= 490, string.format("a boss out in the world takes five Hunters of its rank %.1f to %.1f minutes", five[1] / 60, five[#five] / 60))
+	check(ten[1] >= 175 and ten[#ten] <= 310, string.format("ten or more, %.1f to %.1f", ten[1] / 60, ten[#ten] / 60))
+	check(fiveW >= 0.6, string.format("five usually win it (%.0f%% at the hardest)", fiveW * 100))
+	check(soloW <= 0.02, string.format("nobody typical does it alone (%.0f%%)", soloW * 100))
+	check(oneShot < 0.6, string.format("and its worst blow never fells a prepared Hunter from full (%.0f%% of their Health)", oneShot * 100))
 end
 
 -- a new Hunter's first Gates: E-rank, level 1 to 6, the class kit's own weapon, a child's stats, no
