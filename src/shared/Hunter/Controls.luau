@@ -32,6 +32,7 @@ Controls.ACTIONS = {
 	{ id = "block", name = "Block", key = "F", group = "Fighting", hint = "Hold to guard." },
 	{ id = "lock", name = "Lock on", key = "Tab", group = "Fighting", hint = "Keep the camera on one enemy." },
 	{ id = "potion", name = "Potion", key = "X", group = "Fighting" },
+	{ id = "strings", name = "Weapon strings", key = "L", group = "Fighting", hint = "What your weapon's left and right clicks can do." },
 	{ id = "skillQ", name = "Skill 1", key = "Q", group = "Skills", slot = "Q" },
 	{ id = "skillE", name = "Skill 2", key = "E", group = "Skills", slot = "E" },
 	{ id = "skillR", name = "Skill 3", key = "R", group = "Skills", slot = "R" },

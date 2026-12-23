@@ -64,10 +64,28 @@ end
 function HitFeel.use(t: any)
 	feelMod = t.feel or feelMod
 	gripsMod = t.grips or gripsMod
+	HitFeel._strings(t.strings)
 	for k, v in t.mods or {} do
 		mods[k] = v
 	end
 end
+
+-- (strings) what a string's end is (Hunter/ComboStrings), and its own mark (client/PurposeFx)
+local stringsMod: any = nil
+local function moveOf(id: any): any
+	if type(id) ~= "string" then
+		return nil
+	end
+	if stringsMod == nil then
+		stringsMod = shared("ComboStrings") or false
+	end
+	return if stringsMod then stringsMod.MOVES[id] else nil
+end
+function HitFeel._strings(m: any)
+	stringsMod = m or stringsMod
+end
+-- (an end that isn't struck with the weapon's edge)
+local MOVE_KIND = { launchFist = "fist", closeShoulder = "blunt", breakKick = "blunt", breakDrill = "pierce", flurry = "pierce" }
 
 local ctx: any = { me = 0, root = nil, sound = nil }
 function HitFeel.init(o: any)
@@ -155,6 +173,15 @@ function HitFeel.strike(model: any, info: any)
 	local mine = mineModel(model)
 	local look = root.CFrame.LookVector
 	local force = HitFeel.forceOf(model, info.step, info.heavy)
+	if info.move then
+		local P = mod("PurposeFx")
+		if P and (info.beat or 1) == 1 then
+			pcall(P.begin, model, info)
+		end
+		if info.beats and info.beats > 1 and info.beat < info.beats then
+			force *= 0.55 -- (a flurry's small ones)
+		end
+	end
 	local ok, line = pcall(Wfx.swing, model, {
 		sound = false, direction = look, power = info.power, parent = ctx.root, me = mine, heavy = info.heavy, combo = info.step or (if info.heavy then nil else 1),
 		info = info, force = force, sweep = info.time,
@@ -173,6 +200,24 @@ function HitFeel.contact(model: any, info: any)
 		if Sig then
 			pcall(Sig.contact, model, info)
 		end
+	end
+	if info.move then
+		local P = mod("PurposeFx")
+		if P and (info.beat or 1) == (if info.does == "flurry" then info.beats or 1 else 1) then
+			local okP, why = pcall(P.contact, model, info)
+			if not okP then
+				warn("[PurposeFx] contact: " .. tostring(why))
+			end
+		end
+		local mv = moveOf(info.move)
+		if mv and mv.floor and mineModel(model) then
+			local C2 = mod("CombatFx")
+			if C2 then
+				pcall(C2.shake, 0.3)
+				pcall(C2.nudge, Vector3.new(0, -1, 0), 0.8)
+			end
+		end
+		return
 	end
 	local k = info.id and FLOOR[info.id] or (if info.fin and info.style == "slam" and info.step == 4 and (info.weight == "crushing" or info.weight == "heavy") then 0.7 else nil)
 	if not k or info.cast then
@@ -273,7 +318,9 @@ function HitFeel.landed(d: any, now: boolean?)
 		local g = G and fam and G.of(fam)
 		local r0 = rootOf(ch)
 		if WFn and g and g.ranged and r0 then
-			local wait = WFn.flight(if d.heavy then (WFn.signatureOf(fam, ch:GetAttribute("WeaponBase"))) else nil, g.ranged ~= "bolt", (v3(list[1]) - r0.Position).Magnitude)
+			local mv0 = moveOf(d.move)
+			local studs = (v3(list[1]) - r0.Position).Magnitude
+			local wait = if mv0 and (mv0.near or mv0.heal) then 0 elseif mv0 then (if d.move == "pierceShot" then 0.02 elseif d.move == "rainShot" then 0.1 else math.clamp(studs / 290, 0.05, 0.22)) else WFn.flight(if d.heavy then (WFn.signatureOf(fam, ch:GetAttribute("WeaponBase"))) else nil, g.ranged ~= "bolt", studs)
 			local F0 = mod("CombatFx")
 			if wait > 0.02 and F0 then
 				F0.later(wait, function()
@@ -292,14 +339,19 @@ function HitFeel.landed(d: any, now: boolean?)
 	local step = tonumber(d.combo)
 	local heavy = d.heavy == true
 	local row = WF and WF.of(family)
-	local force = HitFeel.forceOf(ch, step, heavy)
+	local mv = moveOf(d.move)
+	local small = mv ~= nil and d.closing == false -- (one of a flurry's, before its last)
+	if mv then
+		step = if mv.air and not mv.slam then 2 else 4
+	end
+	local force = HitFeel.forceOf(ch, step, heavy) * (if small then 0.5 else 1)
 	local root = rootOf(ch)
 	local from = if root then root.Position else v3(d.at)
 	local dir = v3(d.dir)
 	local mem = ch and last[ch]
 	local id = mem and mem.info and mem.info.id
 	local style = ch and ch:GetAttribute("WeaponStyle")
-	local kind = if CLAW[family or ""] then "claw" elseif heavy and id and SIG_KIND[id] then SIG_KIND[id] else KIND[style or "slash"] or "cut"
+	local kind = if mv and MOVE_KIND[d.move] then MOVE_KIND[d.move] elseif CLAW[family or ""] then "claw" elseif heavy and id and SIG_KIND[id] then SIG_KIND[id] else KIND[style or "slash"] or "cut"
 	local pal = F.palette(if type(d.element) == "string" and d.element ~= "none" then d.element else nil)
 	local el = if type(d.element) == "string" and d.element ~= "none" then d.element else "physical"
 	local base = ch and ch:GetAttribute("WeaponBase")
@@ -331,10 +383,20 @@ function HitFeel.landed(d: any, now: boolean?)
 		local spot = touch(model, at, from, way)
 		local k = if i == 1 then 1 else 0.72
 		pcall(B.struck, spot, {
-			dir = (way + dir * 0.6 + (if id == "risingCut" and heavy then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
+			dir = (way + dir * 0.6 + (if (id == "risingCut" and heavy) or (mv and mv.does == "launch") then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
 			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
+		if mv and i <= 3 then
+			local P = mod("PurposeFx")
+			local okP, why = true, nil
+			if P then
+				okP, why = pcall(P.hit, spot, mv, { dir = way, color = color, foe = at, floor = from.Y - 3, beat = d.beat, last = d.closing ~= false, mine = mine })
+			end
+			if not okP then
+				warn("[PurposeFx] " .. tostring(d.move) .. ": " .. tostring(why))
+			end
+		end
 		if i <= 2 then
 			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
@@ -347,7 +409,7 @@ function HitFeel.landed(d: any, now: boolean?)
 		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
 		if mine and i == 1 then
 			local stop = if WF and row then WF.pick(row.stop, step, heavy) else 0.05
-			stop *= if crit then 1.45 elseif kill then 1.25 else 1
+			stop *= (if small then 0.4 else 1) * (if crit then 1.45 elseif kill then 1.25 else 1)
 			F.hitstop(math.min(stop, 0.17), model)
 		elseif mine and model and MA then
 			pcall(MA.hold, model, if row and WF then WF.pick(row.stop, step, heavy) else 0.05)
@@ -355,7 +417,7 @@ function HitFeel.landed(d: any, now: boolean?)
 	end
 	if mine then
 		local kick = if row then row.kick else 1
-		local amt = kick * (if heavy then 1.35 elseif step == 4 then 1.15 else 0.55) * (if worst then 1.35 else 1)
+		local amt = kick * (if heavy then 1.35 elseif small then 0.35 elseif step == 4 then 1.15 else 0.55) * (if worst then 1.35 else 1)
 		-- the camera knocked along the blow, then back; it only shakes when the blow is heavy
 		pcall(F.nudge, dir, amt)
 		pcall(F.punch, 0.5 + amt * 1.5)

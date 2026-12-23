@@ -545,9 +545,17 @@ function HunterLive.start(opts: any?)
         if on and named~="" then focusLabel.Text=named
         elseif on then focusLabel.Text=(if n>=most then "FOCUS FULL  " else "FOCUS  ")..string.rep("●",n)..string.rep("○",math.max(0,most-n)) end
     end
-    local chainLabel=make("TextLabel",{Name="Chain",Visible=false,Size=UDim2.fromOffset(168,27),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.68),BackgroundColor3=C.panel,BackgroundTransparency=.16,TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi},gui)
-    make("UICorner",{CornerRadius=UDim.new(0,7)},chainLabel)
-    local sequence=0
+    -- (strings) what you have pressed, what each button does next, and the list: client/UI/StringsHud
+    local StringsHud=require(script.Parent:WaitForChild("UI"):WaitForChild("StringsHud")) :: any
+    local Steer=require(script.Parent:WaitForChild("BlowSteer")) :: any
+    StringsHud.start({gui=gui,input=function() return (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() end})
+    local flowSeen=0
+    local function seeFlow(ch:any)
+        local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
+        if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
+        StringsHud.step()
+    end
+    HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
 	-- you isn't drawn, so the fights you can't see cost your device nothing; yours always are)
 	local FAR_FX = {
@@ -598,14 +606,6 @@ function HunterLive.start(opts: any?)
             if who and who.Character then
                 local anim=require(script.Parent.PlayerAnim)
                 anim.on(d)
-                if who==player then
-                    sequence+=1
-                    local token=sequence
-                    chainLabel.Visible=true
-                    chainLabel.Text="M"..d.combo.."    "..string.rep("◆ ",d.combo)..string.rep("◇ ",4-d.combo)..(if d.combo==4 then " FINISH" else "")
-                    chainLabel.TextColor3=if d.combo==4 then Color3.fromRGB(255,201,107) else C.accentHi
-                    task.delay(.98,function() if token==sequence then chainLabel.Visible=false end end)
-                end
             end
             return
         end
@@ -910,6 +910,16 @@ function HunterLive.start(opts: any?)
                 a+=unit*math.min(2,(b-a).Magnitude*.4)
             end
             local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
+            -- (strings) an ending that is fired: the pillar, the well, the rain (client/PurposeFx)
+            if d.string then
+                local shooter=Players:GetPlayerByUserId(d.player)
+                local ok,drew=pcall(function() return (require(script.Parent.PurposeFx) :: any).shot(shooter and shooter.Character,a,b,d) end)
+                if not ok then warn("[BitLeveling] a fired string: "..tostring(drew)) end
+                if ok and drew then
+                    if WorldSfx then pcall(WorldSfx.magic,d.element or "arcane","cast",a,{volume=if d.player==player.UserId then .42 else .2,pitch=.9}) end
+                    return
+                end
+            end
             -- (feel) a heavy shot of a weapon with its own: the star, the orb, the red shaft
             if d.heavy then
                 local shooter=Players:GetPlayerByUserId(d.player)
@@ -1438,6 +1448,19 @@ function HunterLive.start(opts: any?)
 			abilitySfx("noMana", slot) -- (sfx)
 			return
 		end
+		-- (strings) a blow on its way lands first, then the move comes out of it
+		do
+			local anim = require(script.Parent.PlayerAnim) :: any
+			local where, left = anim.phase(ch)
+			if where == "strike" then
+				local due = os.clock() + left
+				require(script.Parent.AttackBuffer).press({ action = "skill", sure = true, solo = true, ready = function() return due - os.clock() end, fire = function() useAbility(slot) end })
+				return
+			end
+			require(script.Parent.AttackBuffer).clear()
+			anim.stringEvent("skill")
+			Steer.stop()
+		end
 		-- a guess until the server answers with the real cooldown
 		local guess = math.max(0.4, ab.cd * 0.5)
 		readyAt[slot] = os.clock() + guess
@@ -1482,6 +1505,7 @@ function HunterLive.start(opts: any?)
 	local function stepDash(dt: number)
 		Dash.step(dt)
 		require(script.Parent.AttackBuffer).step()
+		Steer.step(dt)
 	end
 	local function tryDodge(wanted: string?)
 		local ch = player.Character
@@ -1489,7 +1513,27 @@ function HunterLive.start(opts: any?)
 		if not ch or not hum or hum.Health <= 0 then
 			return
 		end
-		Dash.try(wanted or "roll")
+		-- (strings) a blow still drawn back is let go of; one that is coming lands first (a tenth of a
+		-- second at most), then you are away
+		local anim = require(script.Parent.PlayerAnim) :: any
+		local where, left = anim.phase(ch)
+		local function go()
+			local kind = Dash.try(wanted or "roll")
+			if kind then
+				if where == "wind" then
+					anim.stringEvent("drop")
+				end
+				anim.stringEvent(if kind == "roll" then "roll" else "dash")
+				Steer.stop()
+			end
+		end
+		if where == "strike" then
+			local due = os.clock() + left
+			require(script.Parent.AttackBuffer).press({ action = "dodge", sure = true, solo = true, ready = function() return due - os.clock() end, fire = go })
+		else
+			require(script.Parent.AttackBuffer).clear()
+			go()
+		end
 	end
 
 	-- every control, whatever it was pressed with (the HUD's buttons, a key, a controller)
@@ -1521,7 +1565,9 @@ function HunterLive.start(opts: any?)
 				-- struck in mid-air, high enough: a plunge (down hard, the blow lands with you)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if action == "attack" and hum and hrp and hum.FloorMaterial == Enum.Material.Air and os.clock() - (plungeAt or 0) > 1.2 then
+				local anim=require(script.Parent.PlayerAnim) :: any
+				local up=anim.stringState().air>os.clock() -- (strings: a foe hangs there: an air blow, not a plunge)
+				if action == "attack" and not up and hum and hrp and hum.FloorMaterial == Enum.Material.Air and os.clock() - (plungeAt or 0) > 1.2 then
 					local params = RaycastParams.new()
 					params.FilterType = Enum.RaycastFilterType.Exclude
 					params.FilterDescendantsInstances = { ch }
@@ -1539,17 +1585,28 @@ function HunterLive.start(opts: any?)
                 -- server's answer is the same blow, never waited for (client/PlayerAnim)
                 -- (feel) pressed while the last blow is still being made: kept, and off the moment
                 -- it is over (client/AttackBuffer)
-                local anim=require(script.Parent.PlayerAnim) :: any
                 local heavy=action=="heavy"
+                -- (strings) in its window a press waits its turn; before the last blow has landed it
+                -- was too soon, and two of those together are mashing: Hunter/ComboStrings
+                local how,mash=anim.pressed(heavy)
+                if mash then StringsHud.mash() end
                 require(script.Parent.AttackBuffer).press({
-                    action=action,
+                    action=action,sure=how~="early",
                     ready=function() return if anim.held(player.Character) then 1 else anim.readyIn(player.Character,heavy) end,
                     fire=function()
                         local body=player.Character
                         if not body then return end
-                        pcall(anim.predictSwing,body,heavy)
-                        pcall(function() (require(script.Parent.HitFeel) :: any).stepIn(body,heavy) end)
-                        Event:FireServer(action,{aim=aimPoint()})
+                        local Str=anim.strings()
+                        local flail=not heavy and Str~=nil and Str.mashing(anim.stringState(),os.clock())
+                        local ok,_,node,move=pcall(anim.predictSwing,body,heavy,{flail=flail,heavy=heavy})
+                        local aim=aimPoint()
+                        if ok and move then
+                            local okS,to=pcall(Steer.blow,body,move,aim,{heavy=heavy or not move.light,locked=if target and target.locked then target.model else nil})
+                            if okS and to then aim=to end
+                            if move.slam then plungeAt=os.clock() PlayerCamera.kick("plunge") end
+                            pcall(StringsHud.blow,node,body:GetAttribute("WeaponFamily"),Str.options(anim.stringState(),body:GetAttribute("WeaponFamily"),os.clock()))
+                        end
+                        Event:FireServer(action,{aim=aim,node=if ok then node else nil})
                     end,
                 })
 			end
@@ -1566,7 +1623,11 @@ function HunterLive.start(opts: any?)
 					pcall(function()
 						require(script.Parent.AttackBuffer).clear()
 						local anim = require(script.Parent.PlayerAnim) :: any
+						if anim.phase(player.Character) == "wind" then
+							anim.stringEvent("drop")
+						end
 						anim.cancel(player.Character)
+						Steer.stop()
 					end)
 				end
 				Event:FireServer("block", { on = on })
@@ -1604,6 +1665,8 @@ function HunterLive.start(opts: any?)
 			if res and (res.toast or res.error) then
 				toast(res.toast or res.error, if res.ok then C.good else C.sub)
 			end
+		elseif action == "strings" then
+			StringsHud.toggle(ch and ch:GetAttribute("WeaponFamily"))
 		elseif action == "loadout" then
 			if HunterLive.openLoadout then
 				HunterLive.openLoadout()
@@ -2200,6 +2263,12 @@ function HunterLive.start(opts: any?)
 	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)
+		if mine(d) then
+			pcall(function()
+				(require(script.Parent.PlayerAnim) :: any).word(player.Character, d)
+				StringsHud.word(d)
+			end)
+		end
 		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
 			hud:hit(#d.targets)
 			-- (v-flash) a long chain glows hotter; every tenth hit bursts gold round you
@@ -2207,6 +2276,12 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- a heavy blow being wound up: { player, at, time, element }
+	-- (strings) a foe that had enough of the clicking: its guard up, its skin hard, a blow back
+	for _, name in { "answers", "guarded", "guardSmash" } do
+		COMBAT_FX[name] = function(d: any)
+			(require(script.Parent.PurposeFx) :: any).answer(d)
+		end
+	end
 	function COMBAT_FX.windup(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 2.5, 0)
@@ -2230,6 +2305,13 @@ function HunterLive.start(opts: any?)
 	-- a blow that passed through a dodge: { player, at }
 	function COMBAT_FX.dodged(d: any)
 		if d.at and near(d.at) then
+			if d.counter and mine(d) then
+				pcall(function()
+					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
+					StringsHud.counter()
+					CombatFx.slowmo(0.16, 0.45)
+				end)
+			end
 			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
             CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0),label,C.accentHi)
             if d.riposte then
@@ -2257,6 +2339,12 @@ function HunterLive.start(opts: any?)
 			-- (vfx) a gold flash, a star, two rings; yours: an impact frame and the moment holds
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+			if mine(d) then
+				pcall(function()
+					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
+					StringsHud.counter()
+				end)
+			end
 			pcall(CombatFx.parry, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
 			sound("weapon.sword.hit", at, 1)
 		end
@@ -3128,6 +3216,7 @@ function HunterLive.start(opts: any?)
 					-- mana: what the server last said, refilling at its rate
 					local mv, mm = ch:GetAttribute("Mana"), ch:GetAttribute("ManaMax")
 					HunterLive.seeFocus(ch)
+					HunterLive.seeFlow(ch)
 					if type(mv) == "number" and mv ~= lastManaAttr then
 						lastManaAttr = mv
 						seeMana(mv, mm, ch:GetAttribute("ManaRegen"))

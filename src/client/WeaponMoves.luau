@@ -204,6 +204,37 @@ local function finish(clip: any): any
 	return clip
 end
 
+-- the enders of Hunter/ComboStrings (client/StringMoves poses them), at a tempo
+WeaponMoves.STRINGS = require((script.Parent :: any):WaitForChild("StringMoves"))
+local strung: { [string]: any } = {}
+function WeaponMoves.string(id: string?, tempo: number?): any?
+	local src = id and WeaponMoves.STRINGS[id]
+	if not src then
+		return nil
+	end
+	local k = tempo or 1
+	local key = id .. string.format("%.3f", k)
+	local c = strung[key]
+	if c then
+		return c
+	end
+	local keys = {}
+	for i, q in src.keys do
+		keys[i] = table.clone(q)
+		keys[i].t = q.t / 30 * k
+	end
+	c = finish({ id = id, keys = keys, hands = src.hands, back = src.back, hit = keys[src.hit].t, wind = keys[1].t, total = keys[#keys].t, hitKey = src.hit, spin = src.spin, air = src.air })
+	c.strike = keys[math.max(1, src.hit - 1)].t
+	if src.beats then
+		c.beats = {}
+		for i, b in src.beats do
+			c.beats[i] = { strike = keys[b - 1].t, hit = keys[b].t, key = b }
+		end
+	end
+	strung[key] = c
+	return c
+end
+
 local built: { [string]: any } = {}
 function WeaponMoves.signature(id: string?): any?
 	local src = id and S[id]
@@ -225,6 +256,7 @@ function WeaponMoves.signature(id: string?): any?
 	c.strike = if c.hitKey > 1 then keys[c.hitKey - 1].t else c.wind
 	if id == "jabPair" then
 		c.hit2, c.strike2 = keys[4].t, keys[3].t
+		c.beats = { { strike = c.strike, hit = c.hit, key = 2 }, { strike = c.strike2, hit = c.hit2, key = 4 } }
 	end
 	built[id :: string] = c
 	return c

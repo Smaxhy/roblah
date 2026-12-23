@@ -162,6 +162,22 @@ local function feel(): any
 	return if feelMod then feelMod else PLAIN
 end
 PlayerAnim.feel = feel
+-- (what a run of presses becomes: Hunter/ComboStrings, the server's own table and rules)
+local stringsMod: any = nil
+function PlayerAnim.useStrings(mod: any)
+	stringsMod = mod
+end
+local function strings(): any
+	if stringsMod == nil then
+		stringsMod = false
+		pcall(function()
+			local h = (game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter
+			stringsMod = require(h:FindFirstChild("ComboStrings") :: any)
+		end)
+	end
+	return stringsMod or nil
+end
+PlayerAnim.strings = strings
 function PlayerAnim.kindOf(family: string?): string
 	if family == nil or family == "" then
 		return "fists"
@@ -1254,28 +1270,31 @@ local function cue(t: any)
 	end
 	local e = clock - s.at
 	local clip = s.clip
-	if not s.struck and e >= clip.strike - 0.012 then
-		s.struck = true
-		s.info.time = math.max(0.03, clip.hit - clip.strike)
-		s.info.arc = arcOf(clip, clip.hitKey)
-		emit("strike", t.model, s.info)
-	end
-	if not s.landed and e >= clip.hit then
-		s.landed = true
-		emit("contact", t.model, s.info)
-	end
-	if clip.hit2 then
-		if not s.struck2 and e >= clip.strike2 - 0.012 then
-			s.struck2 = true
-			s.info.second = true
-			s.info.arc = arcOf(clip, clip.hitKey + 2)
-			s.info.time = clip.hit2 - clip.strike2
+	-- (a blow of one beat, or of several: a pair of jabs, a flurry)
+	local beats = clip.beats
+	local n = if beats then #beats else 1
+	local i = s.beat or 1
+	while i <= n do
+		local b = if beats then beats[i] else nil
+		local strike, hit, key = if b then b.strike else clip.strike, if b then b.hit else clip.hit, if b then b.key else clip.hitKey
+		if s.struck ~= i then
+			if e < strike - 0.012 then
+				break
+			end
+			s.struck = i
+			s.info.time = math.max(0.03, hit - strike)
+			s.info.beat, s.info.beats, s.info.second = i, n, i > 1
+			s.info.arc = arcOf(clip, key)
 			emit("strike", t.model, s.info)
 		end
-		if not s.landed2 and e >= clip.hit2 then
-			s.landed2 = true
-			emit("contact", t.model, s.info)
+		if e < hit then
+			break
 		end
+		s.landed = true
+		s.info.beat = i
+		emit("contact", t.model, s.info)
+		i += 1
+		s.beat = i
 	end
 end
 -- (feel) YOUR OWN BLOW AND THE WIRE: the server says what a blow hit a moment after your client
@@ -1284,6 +1303,7 @@ end
 -- the weapon still on what it struck; the hit-stop then takes over. Nothing in reach: a clean
 -- miss, it swings straight through.
 PlayerAnim.WAIT_MAX = 0.11
+local pred: any = nil -- (your own string, kept on this device too: made further down)
 PlayerAnim.inReach = nil :: ((Model, any) -> boolean)?
 local function waitForWord(t: any, dt: number)
 	local s = t.swing
@@ -1311,6 +1331,39 @@ function PlayerAnim.told(model: Model?)
 	local t = model and tracked[model]
 	if t and t.swing then
 		t.swing.told = true
+	end
+end
+-- (strings) the rest of what the server says of your blow: a foe thrown up opens the air, and an
+-- ender that found nothing stands there a moment longer
+function PlayerAnim.word(model: Model?, d: any)
+	local t = model and tracked[model]
+	if model == localModel and strings() then
+		local st = (PlayerAnim :: any).stringState()
+		if d.launched and strings() then
+			st.air = PlayerAnim._now() + strings().AIR
+			st.close = math.max(st.close, st.air)
+		end
+		if type(d.miss) == "number" and d.miss > 0 and st.path == d.node then
+			st.ready += d.miss
+			st.close += d.miss
+			st.path = ""
+		end
+		if d.hit and (d.node == "^L" or d.node == "^LL") then
+			st.air = math.max(st.air, PlayerAnim._now() + 0.75)
+		end
+	end
+	local s = t and t.swing
+	if s and type(d.miss) == "number" and d.miss > 0 and s.info.node == d.node and not s.missed then
+		s.missed = true
+		local c = table.clone(s.clip)
+		c.keys = table.clone(c.keys)
+		-- (the weapon's weight carries on past where the foe should have been, and has to be pulled back)
+		for i = c.hitKey + 2, #c.keys do
+			c.keys[i] = table.clone(c.keys[i])
+			c.keys[i].t += d.miss * (if i == #c.keys then 1 else 0.7)
+		end
+		c.total += d.miss
+		s.clip = c
 	end
 end
 function PlayerAnim.step(dt: number)
@@ -1385,6 +1438,14 @@ function PlayerAnim.comboStep(style: string, kind: string?, step: number?, heavy
 	local c = chain[i]
 	return { style = c[1], mirror = c.mirror == true, power = c.power or 1, fin = c.fin == true, quick = c.quick == true }
 end
+-- what kind of blow an ender is for the effects and the edge (the styles SWINGS knows)
+local MOVE_STYLE = {
+	launchCut = "rising", launchHeave = "rising", launchFist = "uppercut", launchPole = "rising", closeLunge = "lunge", closeSlip = "sweep", closeShoulder = "bash", gatherHook = "sweep",
+	areaWheel = "spin", areaQuake = "slam", flurry = "stab", breakCleave = "slam", breakCross = "cross", breakDrill = "pierce", breakKick = "uppercut",
+	pushShot = "gust", pinShot = "throw", pillarShot = "rising", gatherShot = "spell", burstShot = "overhead", rainShot = "shot", volleyShot = "bolt", pierceShot = "bolt", mendBloom = "heal", mendTide = "heal",
+	airCut = "slash", airCutBack = "sweep", airSlam = "slam", airShot = "bolt", dashCut = "sweep", dashShot = "bolt", counterCut = "sweep", counterShot = "bolt", counterTurn = "spin", verdict = "slam",
+}
+PlayerAnim.MOVE_STYLE = MOVE_STYLE
 function PlayerAnim.swing(model: Model, opts: any?)
 	local t = PlayerAnim.attach(model)
 	if not t then
@@ -1404,7 +1465,23 @@ function PlayerAnim.swing(model: Model, opts: any?)
 	end
 	local clip: any
 	local id = nil
-	if opts.heavy and not opts.style then
+	-- (strings) an ender, an air blow, a counter: its own clip (client/StringMoves)
+	local SM = strings()
+	local node = if type(opts.node) == "string" then opts.node else nil
+	local mv = if node and SM and not opts.style then SM.at(family, node, haste, model:GetAttribute("WeaponBase")) else nil
+	if mv and (mv.light or mv.heavy) then
+		if mv.flail then
+			step = 1
+		end
+		mv = nil
+	end
+	if mv then
+		clip = moves().string(mv.id, mv.total / SM.MOVES[mv.id].total)
+		if clip then
+			c = { style = MOVE_STYLE[mv.id] or c.style, power = 1.2, fin = mv.fin == true }
+		end
+	end
+	if not clip and opts.heavy and not opts.style then
 		-- the heavy attack: the weapon's own (Hunter/WeaponFeel, client/WeaponMoves), stretched so it
 		-- lands when the server says
 		local h = feel().heavy(family, model:GetAttribute("WeaponBase"), haste)
@@ -1429,7 +1506,7 @@ function PlayerAnim.swing(model: Model, opts: any?)
 	blendFrom(t, math.min(0.09, clip.wind * 0.8))
 	t.swing = {
 		at = clock, clip = clip, style = c.style, power = c.power or 1, fin = c.fin, mirror = c.mirror == true, combo = step, heavy = opts.heavy == true, waited = 0, dur = clip.total,
-		info = { style = c.style, id = id, step = step, heavy = opts.heavy == true, fin = c.fin == true, mirror = c.mirror == true, hands = clip.hands, cast = opts.cast == true, weight = feel().weightOf(family), element = opts.element, power = opts.power },
+		info = { node = node, move = mv and mv.id, does = mv and mv.does, name = mv and mv.name, style = c.style, id = id, step = if mv then (if mv.air then 2 else 4) else step, heavy = opts.heavy == true, fin = c.fin == true, mirror = c.mirror == true, hands = clip.hands, cast = opts.cast == true, weight = feel().weightOf(family), element = opts.element, power = opts.power },
 	}
 end
 -- a clip played k times slower (or quicker)
@@ -1446,6 +1523,12 @@ function PlayerAnim.stretched(clip: any, k: number): any
 			c[f] *= k
 		end
 	end
+	if c.beats then
+		c.beats = table.clone(c.beats)
+		for i, b in c.beats do
+			c.beats[i] = { strike = b.strike * k, hit = b.hit * k, key = b.key }
+		end
+	end
 	return c
 end
 -- a blow let go early: once it has landed, a dodge, a dash, a guard or a move takes over from it
@@ -1453,46 +1536,106 @@ end
 function PlayerAnim.cancel(model: Model?): boolean
 	local t = model and tracked[model]
 	local s = t and t.swing
-	if s and clock - s.at > (s.clip.hit2 or s.clip.hit) then
+	if not s then
+		return false
+	end
+	local where = PlayerAnim.phase(model)
+	if where == "after" or where == "wind" then
 		blendFrom(t, 0.08)
 		t.swing = nil
 		return true
 	end
 	return false
 end
+-- where a blow of this Hunter's is: nil (none), "wind" (still drawn back: a dodge or a guard drops it),
+-- "strike" (coming: whatever you press waits for it), "after" (it has landed). And how long until
+-- it has.
+function PlayerAnim.phase(model: Model?): (string?, number)
+	local t = model and tracked[model]
+	local s = t and t.swing
+	if not s or s.info.cast then
+		return nil, 0
+	end
+	local e = clock - s.at
+	local clip = s.clip
+	if e < clip.strike - 0.03 then
+		return "wind", clip.hit - e
+	elseif e < clip.hit + 0.02 then
+		return "strike", clip.hit + 0.02 - e
+	end
+	return "after", 0
+end
 -- (quick anims) YOUR OWN BLOW, THE MOMENT YOU PRESS: the same chain the server keeps
 -- (server/HunterLive: four blows, each with its own wait, a pause of 1.05 s breaks it; a heavy
 -- one winds up for 0.45 s), kept here too so the swing starts on the input. When the server's
 -- own "drawBlade" or "windup" for it arrives a moment later it is the same blow, not a second one.
-local pred = { last = -10, combo = 0, recover = -10, heavy = -10 }
-PlayerAnim.predicted = pred
 local function wallClock(): number
 	return os.clock()
 end
 PlayerAnim._now = wallClock -- (tests move it)
+pred = { st = nil, dash = -10, counter = -10 }
+PlayerAnim.predicted = pred
+local function stringState(): any
+	if not pred.st then
+		pred.st = strings().new()
+	end
+	return pred.st
+end
+PlayerAnim.stringState = stringState
 local function feelOf(model: Model): (string?, any, number)
 	return model:GetAttribute("WeaponFamily") :: string?, feel(), tonumber(model:GetAttribute("AttackHaste")) or 1
+end
+-- what the string machine has to know of this press (Hunter/ComboStrings)
+local function howOf(o: any?): any
+	local now = PlayerAnim._now()
+	local st = stringState()
+	local SM = strings()
+	return {
+		flail = o ~= nil and o.flail == true, dash = now - pred.dash < SM.DASH, air = o ~= nil and o.air == true,
+		counter = pred.counter > now and not (string.sub(st.path, 1, 1) == "C" and now <= st.close) and not (o ~= nil and o.heavy and st.path == ""),
+	}
 end
 -- how long until the next blow can start (0: now), the same sum the server does
 function PlayerAnim.readyIn(model: Model?, heavy: boolean?): number
 	if not model then
 		return 0
 	end
-	local family, F, haste = feelOf(model)
-	local ready = pred.recover
-	if heavy then
-		ready = math.max(ready, pred.heavy + F.heavy(family, model:GetAttribute("WeaponBase"), haste).wait)
-	else
-		ready = math.max(ready, pred.last + F.blow(family, pred.combo, haste).wait)
-	end
+	local family, _, haste = feelOf(model)
+	local ready = strings().readyAt(stringState(), family, if heavy then "H" else "L", haste, model:GetAttribute("WeaponBase"), howOf({ heavy = heavy }))
 	return math.max(0, ready - PlayerAnim._now())
+end
+-- (strings) a press: "go", "keep" (in its window: it waits its turn), "early" (too soon), and
+-- whether the clicking has become mashing
+function PlayerAnim.pressed(heavy: boolean?): (string, boolean)
+	local st, now = stringState(), PlayerAnim._now()
+	return strings().press(st, if heavy then "H" else "L", now), strings().mashing(st, now)
+end
+-- (strings) a dash, a roll, a perfect dodge or a parry, a move cast: what they do to the string
+function PlayerAnim.stringEvent(what: string)
+	local st, now = stringState(), PlayerAnim._now()
+	local SM = strings()
+	if what == "roll" then
+		SM.rolled(st, now)
+	elseif what == "dash" then
+		pred.dash = now
+		SM.freed(st, now, 0.12)
+	elseif what == "counter" then
+		pred.counter = now + SM.COUNTER
+	elseif what == "skill" then
+		SM.freed(st, now, 0.2)
+		SM.reset(st)
+	elseif what == "drop" then
+		SM.freed(st, now, 0.12)
+		SM.reset(st)
+	end
 end
 -- (held by a stun or the floor: no blow)
 function PlayerAnim.held(model: Model?): boolean
 	local okS, state = pcall(PlayerAnim.stateOf, model)
 	return okS and (state == "knockdown" or state == "down" or state == "stun" or state == "getup")
 end
-function PlayerAnim.predictSwing(model: Model?, heavy: boolean?): number?
+-- o: { flail, air }. Returns the light blow's number (0: anything else), the string's path, the move
+function PlayerAnim.predictSwing(model: Model?, heavy: boolean?, o: any?): (number?, string?, any)
 	if not PlayerAnim.PREDICT or not model then
 		return nil
 	end
@@ -1504,32 +1647,25 @@ function PlayerAnim.predictSwing(model: Model?, heavy: boolean?): number?
 	if PlayerAnim.readyIn(model, heavy) > 1e-3 or PlayerAnim.held(model) then
 		return nil -- (too soon: the server will refuse it too; client/AttackBuffer keeps the press)
 	end
-	local family, F, haste = feelOf(model)
-	if heavy then
-		local h = F.heavy(family, model:GetAttribute("WeaponBase"), haste)
-		pred.combo = 0
-		pred.last, pred.heavy = now, now
-		pred.recover = now + h.recover
-		PlayerAnim.swing(model, { heavy = true, hit = h.hit })
-		if t.swing then
-			t.swing.pred, t.swing.mine = now, true
-		end
-		return 0
+	local family, _, haste = feelOf(model)
+	local SM = strings()
+	local how = howOf(o)
+	local st = stringState()
+	local m = SM.next(st, family, if heavy then "H" else "L", now, haste, model:GetAttribute("WeaponBase"), how)
+	if m.path == "C" then
+		pred.counter = -10
+	elseif m.path == "D" then
+		pred.dash = -10
 	end
-	local step = if now - pred.last <= F.blow(family, pred.combo, haste).gap and pred.combo < 4 then pred.combo + 1 else 1
-	local b = F.blow(family, step, math.clamp(haste, 0.7, 1.3))
-	pred.combo = step
-	pred.last = now
-	pred.recover = now + b.wait
-	PlayerAnim.swing(model, { combo = step, dur = b.dur, contact = b.contact })
+	PlayerAnim.swing(model, { node = m.path, heavy = m.heavy == true, hit = if m.heavy then m.hit else nil, combo = m.light, dur = m.total, contact = m.hit })
 	if t.swing then
 		t.swing.pred, t.swing.mine = now, true
-		t.swing.combo = step
+		t.swing.combo = m.light
 	end
-	return step
+	return m.light or 0, m.path, m
 end
 -- the server's own word of a blow of yours: true when it is the one already being drawn
-local function alreadyDrawn(model: Model, what: string, combo: any): boolean
+local function alreadyDrawn(model: Model, what: string, combo: any, node: any?): boolean
 	if model ~= localModel or not PlayerAnim.PREDICT then
 		return false
 	end
@@ -1537,13 +1673,13 @@ local function alreadyDrawn(model: Model, what: string, combo: any): boolean
 	local now = PlayerAnim._now()
 	if what == "swing" then
 		local sw = t and t.swing
-		if sw and sw.pred and now - sw.pred < 0.75 and (combo == nil or sw.combo == combo) then
+		if sw and sw.pred and now - sw.pred < 0.75 and (if node ~= nil then sw.info.node == node else combo == nil or sw.combo == combo) then
 			sw.pred = nil -- (answered: the next one from the server is a new blow)
 			return true
 		end
 		-- (the server's chain is the one that counts: follow it when the two differ)
-		if type(combo) == "number" then
-			pred.combo = combo
+		if type(node) == "string" then
+			stringState().path = node
 		end
 	elseif what == "windup" then
 		local w = t and t.swing
@@ -1631,7 +1767,7 @@ function PlayerAnim.cast(model: Model, slot: string?, gather: number?)
 end
 -- a heavy blow begins: the weapon's own attack, landing `time` seconds from now
 function PlayerAnim.windup(model: Model, time: number?, move: string?)
-	PlayerAnim.swing(model, { heavy = true, hit = math.max(0.15, time or 0.45), move = move })
+	PlayerAnim.swing(model, { node = "H", heavy = true, hit = math.max(0.15, time or 0.45), move = move })
 end
 -- which way a move goes, the body's own (ahead, to its right), from a direction in the world
 local function localDir(model: Model, dir: Vector3?): (number, number)
@@ -1749,7 +1885,7 @@ function PlayerAnim.on(d: any)
 	if fx=="drawBlade" or fx == "swing" or fx == "plunge" then
 		local ch = characterOf(d.player)
 		-- (quick anims) your own blow was drawn the moment you pressed it: not drawn twice
-		if ch and not (fx == "drawBlade" and alreadyDrawn(ch, "swing", d.combo)) then
+		if ch and not (fx == "drawBlade" and alreadyDrawn(ch, "swing", d.combo, d.node)) then
 			if fx == "swing" and d.heavy then
 				-- (a heavy blow was drawn from its wind-up: this is only what it struck)
 				local t = PlayerAnim.attach(ch)
@@ -1757,7 +1893,7 @@ function PlayerAnim.on(d: any)
 					return
 				end
 			end
-			PlayerAnim.swing(ch, { dur = d.duration, contact = tonumber(d.contact), combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil, element = d.element, power = d.power })
+			PlayerAnim.swing(ch, { node = if fx == "drawBlade" then d.node else nil, dur = d.duration, contact = tonumber(d.contact), combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil, element = d.element, power = d.power })
 		end
 	elseif fx == "windup" then
 		local ch = characterOf(d.player)

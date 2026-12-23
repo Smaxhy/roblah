@@ -5,7 +5,7 @@
 	before it lands, as it lands, a moment after, following through. One row a blow.
 		lune run tools/vfx/feel_sheet.luau <name> weapon:blow [weapon:blow ...] [--low] [--base] [--miss] [--crit] [--kill]
 		python3 tools/vfx/render_fx.py <name> [--out=PATH]
-	blow: 1 to 4 (the chain's step) or H (the heavy attack). e.g. shadowglass:H dragonkin_fang:4
+	blow: a string's end by its path (LH, LLH, LLLH, HH, ^L, ^LL, ^H, D, C, CL, CH), or 1 to 4 (the chain's step) or H (the heavy attack). e.g. shadowglass:H dragonkin_fang:4
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -38,8 +38,12 @@ local HF = h.optional("HitFeel")
 local feel, grips = Loader.require(shared.Hunter.WeaponFeel), Loader.require(shared.Hunter.WeaponGrips)
 PA.useGrips(grips)
 PA.useFeel(feel)
+local Strings = Loader.require(shared.Hunter.ComboStrings)
+PA.useStrings(Strings)
+local PFX = h.optional("PurposeFx")
+PFX.use({ ComboStrings = Strings, WeaponGrips = grips })
 local Weapons = Loader.require(shared.Hunter.Weapons)
-HF.use({ feel = feel, grips = grips })
+HF.use({ feel = feel, grips = grips, strings = Strings })
 HF.init({ me = 1, root = h.wrap(h.fxRoot) })
 HF.wire(PA)
 -- (an effect that fails says so here instead of being swallowed)
@@ -116,7 +120,7 @@ local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 6, w = 34
 h.capture = true
 local dummy = nil
 for _, spec in list do
-	local id, blow = string.match(spec, "^(.-):(%w+)$")
+	local id, blow = string.match(spec, "^(.-):([%^%w]+)$")
 	local w = Weapons.byId[id]
 	if not w then
 		print("no weapon " .. tostring(id))
@@ -145,7 +149,9 @@ for _, spec in list do
 		table.insert(dummy, p)
 	end
 	local heavy = blow == "H"
-	local step = if heavy then nil else tonumber(blow) or 1
+	local node = if heavy or tonumber(blow) then nil else blow
+	local move = node and Strings.at(w.family, node, 1, id)
+	local step = if heavy or node then nil else tonumber(blow) or 1
 	local t = PA.attach(model)
 	t.sim = { fwd = 0, side = 0, vy = 0, yaw = 0, grounded = true }
 	model:SetAttribute("Blocking", false)
@@ -173,25 +179,43 @@ for _, spec in list do
 			table.insert(out.bursts, c)
 		end
 	end
-	local label = id .. " " .. (if heavy then (feel.signatureOf(w.family, id)) else "blow " .. blow)
+	local label = id .. " " .. (if heavy then (feel.signatureOf(w.family, id)) elseif move then blow .. " " .. (move.name or move.id) .. " (" .. Strings.DOES[move.does].word .. ")" else "blow " .. blow)
 	shoot(label .. ": ready")
-	PA.swing(model, { combo = step, heavy = heavy, element = w.element })
+	PA.swing(model, { node = node, combo = step, heavy = heavy, element = w.element })
 	local clip = t.swing.clip
+	local began = h.now()
 	run(clip.strike)
 	shoot("wound up")
 	run(math.max(0.017, (clip.hit - clip.strike) * 0.72))
 	shoot("coming")
 	run(clip.hit - clip.strike - math.max(0.017, (clip.hit - clip.strike) * 0.72) + 0.001)
-	if not opt.miss then
+	local function strikes(beat: number, last: boolean)
 		local el = Weapons.elementFor(id) or "none"
 		if grips.of(w.family).ranged then
 			local Sig = h.optional("SignatureFx")
 			local from = HF.tipOf(model) or V(0, 3.6, -2)
-			Sig.shot(model, from, V(0, 3.4, -far), { heavy = heavy, element = el, player = 1 })
+			if move and not move.near and not move.heal then
+				PFX.shot(model, from, V(0, 3.4, -far), { string = move.id, beat = beat, element = el, player = 1 })
+			else
+				Sig.shot(model, from, V(0, 3.4, -far), { heavy = heavy, element = el, player = 1 })
+			end
 		end
-		HF.landed({ at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -far } }, ids = { 0 }, marks = { (if opt.crit then "crit" else "") .. (if opt.kill then "kill" else "") }, combo = step, heavy = heavy, hit = true, element = el, power = 1, player = 1 })
+		HF.landed({ node = node, move = move and move.id, beat = beat, closing = last, at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -far } }, ids = { 0 }, marks = { (if opt.crit then "crit" else "") .. (if opt.kill then "kill" else "") }, combo = step, heavy = heavy, hit = true, element = el, power = 1, player = 1 })
 		if opt.kill then
 			h.CombatFx.kill(V(0, 3, -far), 4, V(0, 0, -1))
+		end
+	end
+	if not opt.miss then
+		local hits = move and move.hits or { { clip.hit, 1 } }
+		for i, x in hits do
+			local wait = x[1] - (h.now() - began)
+			if wait > 0.001 then
+				run(wait)
+			end
+			strikes(i, i == #hits)
+			if i < #hits and i == 1 then
+				run(0.034)
+			end
 		end
 	end
 	run(0.034)
