@@ -401,3 +401,99 @@ def lotus(s=1.0):
 
 def outline(P, S, w=0.014, t=0.012, off=0.0, **kw):
     return line(P, S, w=w, t=t, off=off, closed=True, step=None, **kw)
+
+
+# ── cloth that hangs in long folds ────────────────────────────────────────────
+def drape(p, SK, y1, hem, front, back, folds=5, depth=0.07, slot="main", trim="trim", tw=0.10, seed=1, wave=0.05, edge=None, tear=0.0, t=0.045, rows=4, tight=0.0):
+    """One leg's half of a skirt as hanging cloth: a few long folds that start at the waist and
+    deepen to an uneven hem. front(y), back(y): studs from the front's (back's) middle to its edge.
+    tear: how ragged the hem is; edge: a trim down the front edge this wide; tight: how far down
+    the folds stay pressed flat (0..1)."""
+    rng = np.random.RandomState(seed)
+    # the folds across: valley, slope, crest, slope... (a, height 0..1)
+    C = [(0.0, 0.35)]
+    x = np.sort((np.arange(folds) + 0.5 + rng.uniform(-0.18, 0.18, folds)) / folds)
+    w = 0.5 / folds
+    for k, a in enumerate(x):
+        h = rng.uniform(0.75, 1.0)
+        lean = rng.choice([-1, 1]) * w * 0.35
+        C += [(a - w * 0.80, 0.0 if k else 0.2), (a + lean - w * 0.22, h), (a + lean + w * 0.30, h * 0.92)]
+    C += [(1.0 - w * 0.12, 0.05), (1.0, 0.25)]
+    C = [(min(1.0, max(0.0, a)), h) for a, h in C]
+    hems = [hem + wave * (0.5 - h) + rng.uniform(-0.3, 0.3) * wave + (tear * rng.uniform(-0.1, 1.0) * (1.6 if i % 2 else 0.1) if tear and 0 < i < len(C) - 1 else 0) for i, (a, h) in enumerate(C)]
+
+    def place(i, y, off):
+        a, h = C[i]
+        g = max(0.0, (y1 - y) / (y1 - hem) - tight) / (1 - tight)
+        half = SK.half(y)
+        u = lerp(front(y) - half, half - back(y), a)
+        return SK.S(u, y, off + depth * h * g ** 0.8)
+
+    n = len(C)
+
+    def strip(ylist, off, th, sl, flat, cols=range(n), shade=True):
+        """ylist(i) -> the heights of a column, from the top down"""
+        cols = list(cols)
+        Y = [ylist(i) for i in cols]
+        m = Mesh()
+        R = len(Y[0])
+        O = [[m.vert(place(i, y, off + th)) for y in ys] for i, ys in zip(cols, Y)]
+        I = [[m.vert(place(i, y, off)) for y in ys] for i, ys in zip(cols, Y)]
+
+        def tone(k, j):
+            if not shade:
+                return 1.0
+            h = C[cols[k]][1]
+            g = j / (R - 1)
+            return lerp(1.0, 0.60 + 0.46 * h, 0.25 + 0.75 * g)
+
+        for k in range(len(cols) - 1):
+            if C[cols[k + 1]][0] - C[cols[k]][0] < 1e-6:
+                continue
+            for j in range(R - 1):
+                T = [tone(k, j), tone(k + 1, j), tone(k + 1, j + 1), tone(k, j + 1)]
+                m.face((O[k][j], O[k + 1][j], O[k + 1][j + 1], O[k][j + 1]), "f", [(x, x, x) for x in T])
+                m.face((I[k][j], I[k][j + 1], I[k + 1][j + 1], I[k + 1][j]), "f", (0.5, 0.5, 0.55))
+            m.face((O[k][-1], O[k + 1][-1], I[k + 1][-1], I[k][-1]), "e")
+        for k in (0, len(cols) - 1):
+            for j in range(R - 1):
+                m.face((O[k][j], O[k][j + 1], I[k][j + 1], I[k][j]), "e")
+        p.add(m, sl, flat=flat)
+
+    f = [0.0, 0.30, 0.62, 1.0] if rows == 4 else list(np.linspace(0, 1, rows))
+    strip(lambda i: [lerp(y1, hems[i], q) for q in f], 0.0, t, slot, 0.94)
+    if trim:
+        strip(lambda i: [hems[i] + tw + 0.02, hems[i] + 0.02 - 0.03], t * 0.4, t * 0.6 + 0.02, trim, 0.96, shade=True)
+    if edge:
+        k = next(i for i in range(n) if C[i][0] > 0.001)
+        E = [front(y) for y in (y1, lerp(y1, hem, 0.5), hem)]
+        ys = np.linspace(y1, hems[0], 5)
+        L = [(front(y) + edge * 0.5 - SK.half(y), y) for y in ys]
+        S = lambda u, v, off=0.0: SK.S(u, v, off + depth * C[0][1] * max(0.0, ((y1 - v) / (y1 - hem) - tight) / (1 - tight)) ** 0.8)
+        p.add(line(L, S, w=edge * 0.5, t=0.022, off=t - 0.004, step=None), trim, flat=0.96)
+
+
+def fur_ring(p, C, slot="fur", L=0.34, w=None, h=0.07, rows=2, sweep=0.35, seed=1, closed=True, base=0.10, flat=0.86, down=1.0, step=0.42):
+    """A roll of fur: rows of flat pointed tufts laid over each other like thatch, all lying the
+    same way (down, and a little round). C: (place, outward) along it."""
+    rng = np.random.RandomState(seed)
+    P = [V(*c) for c, _ in C]
+    O = [unit(V(*o)) for _, o in C]
+    n = len(P)
+    gap = float(np.mean([np.linalg.norm(P[(i + 1) % n] - P[i]) for i in range(n if closed else n - 1)]))
+    w = w or gap * 1.75
+    if base:
+        p.add(tube(P, base, 6, closed=closed), slot, flat=flat * 0.72)
+    for r in range(rows)[::-1]:  # (the lowest row first, tucked under)
+        for i in range(n if closed else n - (r % 2)):
+            j = (i + 1) % n
+            k = 0.5 if r % 2 else 0.0
+            c, o = P[i] * (1 - k) + P[j] * k, unit(O[i] * (1 - k) + O[j] * k)
+            tan = P[j] - P[i - 1] if closed or 0 < i < n - 1 else (P[j] - P[i] if i < n - 1 else P[i] - P[i - 1])
+            tan = unit(tan)
+            d = V(0, -down, 0) + tan * sweep * rng.uniform(0.6, 1.3)
+            d = unit(d - o * float(d @ o) * 0.75)
+            l = L * rng.uniform(0.86, 1.14)
+            c = c + d * L * step * (r - (rows - 1) / 2) + o * (base * 0.75 + 0.03 * (rows - 1 - r))
+            q = [c - d * l * 0.42 - o * base * 0.55, c + o * h * 0.55, c + d * l * 0.42 + o * h * 0.6, c + d * l * 0.78 + o * h * 0.15]
+            p.add(lock(q, w, h, out=tuple(o), root=0.75, peak=0.35, point=0.85, ridge=0.5), slot, flat=flat * (0.92 + 0.12 * (rows - 1 - r)) * rng.uniform(0.97, 1.03))

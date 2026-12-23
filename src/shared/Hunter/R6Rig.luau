@@ -5860,14 +5860,10 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			end
 		end
 	end
-	-- what the rank shows (R6Rig.presence): the colour, and eyes that glow from B
+	-- what the rank shows (R6Rig.presence): the colour
 	local showRank = not opts.civilian and rank >= 1 and look.presence ~= "plain"
-	local presenceColor, presenceGlow = R6Rig.presence(opts.class, rank, opts.element)
-	local faceLook = look
-	if showRank and rank >= 4 and (look.eyeGlow or "none") == "none" then
-		faceLook = table.clone(look)
-		faceLook.eyeGlow = presenceGlow
-	end
+	local presenceColor = R6Rig.presence(opts.class, rank, opts.element)
+	local faceLook = look -- (its eyes are the player's own choice: no rank or outfit lights them)
 	local skin = c3(Looks.color("SKIN", look.skin))
 	local model = Instance.new("Model")
 	model.Name = opts.name or "Hunter"

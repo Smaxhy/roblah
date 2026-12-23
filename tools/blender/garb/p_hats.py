@@ -272,13 +272,8 @@ def _(p):
 @h_("fur")
 def _(p):
     p.add(ring_rows([(0.84, 0.20), (0.82, 0.55), (0.70, 0.70, "e"), (0.40, 0.74)], bottom=False), "main", flat=0.88)
-    rng = np.random.RandomState(3)
-    for k, (y, r, n) in enumerate(((0.42, 0.72, 16), (0.24, 0.74, 17))):
-        for i in range(n):
-            a = 2 * math.pi * (i + k * 0.5) / n
-            o = V(math.sin(a), 0, -math.cos(a))
-            c = o * r + V(0, y, 0)
-            p.add(lock(curve([c - o * 0.05 + V(0, 0.10, 0), c + o * 0.10 + V(0, 0.05, 0), c + o * 0.12 + V(0, -0.08, 0), c + o * 0.04 + V(rng.uniform(-0.05, 0.05), -0.22, 0)], 2), 0.32, 0.12, out=lambda q, o=o: o + V(0, 0.4, 0), root=0.7, peak=0.4), "trim", flat=0.9)
+    for y, r, n, sd in ((0.24, 0.74, 17, 3), (0.44, 0.72, 16, 4)):
+        fur_ring(p, [((math.sin(a) * r, y, -math.cos(a) * r), (math.sin(a), 0, -math.cos(a))) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)], "trim", L=0.30, rows=1, seed=sd, base=0.11, h=0.08, flat=0.9)
     for s in (1, -1):
         p.add(sheet([(s * 0.86, 0.20), (s * 1.44, 0.20), (s * 1.38, -0.40), (s * 1.12, -0.52), (s * 0.92, -0.38)], SD, t=0.08, b=0.03, cu=CUA, cv=[-0.2], back=True), "trim", flat=0.86)
 

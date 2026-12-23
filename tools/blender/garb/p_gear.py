@@ -14,12 +14,10 @@ def g_(name, limb, **kw):
 
 
 def tuft_ring(p, centres, slot="main", w=0.34, h=0.12, L=0.30, seed=1, flat=0.88):
-    """tufts of fur: (centre, outward) pairs"""
-    rng = np.random.RandomState(seed)
-    for c, o in centres:
-        c, o = V(*c), unit(V(*o))
-        d = V(0, -1, 0) if abs(o[1]) < 0.7 else V(0, 0, 1)
-        p.add(lock(([c - o * 0.06 - d * L * 0.4, c + o * 0.10 - d * L * 0.1, c + o * 0.10 + d * L * 0.4, c + o * 0.02 + d * L + V(rng.uniform(-0.06, 0.06), 0, 0)]), w, h, out=lambda q, o=o: o, root=0.7, peak=0.4), slot, flat=flat)
+    """a short run or a ring of fur: (centre, outward) pairs (parts.fur_ring)"""
+    C = list(centres)
+    a, b, c = V(*C[0][0]), V(*C[-1][0]), V(*C[1][0])
+    fur_ring(p, C, slot, L=max(L, 0.26), h=0.075, rows=2, seed=seed, flat=flat, closed=float(np.linalg.norm(a - b)) < 1.7 * float(np.linalg.norm(a - c)))
 
 
 # ── Ice Bear Hide Coat: the bear's head on one shoulder, its hide hanging ─────
@@ -29,8 +27,9 @@ def _(p):
     p.add(jacket(L, [(0.24, 1.0), (0.26, 0.2), (0.34, -1.0)], t=0.08), "main", flat=0.86)
     p.add(yoke(w=1.12, d=0.63, y=0.985, t=0.07, front=0.24), "main", flat=0.9)
     F = L.at("f")
-    C = [(F(s * 0.32, y, 0.09), (s * 0.4, 0, -1)) for y in np.arange(0.85, -1.0, -0.24) for s in (-1, 1)]
-    tuft_ring(p, C, "fur", 0.26, 0.10, 0.22, 3)
+    for s in (-1, 1):
+        C = [(F(s * 0.32, y, 0.05), (s * 0.4, 0, -1)) for y in np.arange(0.85, -0.96, -0.22)]
+        fur_ring(p, C, "fur", L=0.30, w=0.34, rows=1, seed=3 + s, closed=False, base=0.08, sweep=0.0)
     C = [((math.sin(a) * 0.86, 1.06, -math.cos(a) * 0.62), (math.sin(a), 0.5, -math.cos(a))) for a in np.radians(np.arange(30, 331, 20))]
     tuft_ring(p, C, "fur", 0.40, 0.16, 0.34, 4)
     for y in (0.45, 0.0, -0.42):

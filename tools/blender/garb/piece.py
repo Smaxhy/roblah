@@ -252,7 +252,7 @@ def finish(p, bvh=None):
             if soft and kind == "f" and slot in CLOTH and A[k] > 0.15 and len(idx) >= 3 and not isinstance(tint, list) and (tint is None or np.mean(tint) > 0.6):
                 w = rng.dirichlet(np.ones(len(idx)) * 2.2)
                 apex = sum(P[i] * x for i, x in zip(idx, w))
-                facet = (apex, 0.05 * math.sqrt(A[k]) * rng.choice([-1, 1]))
+                facet = (apex, 0.026 * math.sqrt(A[k]) * rng.choice([-1, 1]))
             corner = []
             shut = p.ao and bvh is not None
             for at_, i in enumerate(idx):
@@ -301,7 +301,7 @@ def finish(p, bvh=None):
                         continue
                     fn = fn / ln
                     # (lit from above and the front: what turns down or away is painted darker)
-                    lit = 1.0 + 0.30 * float((fn - N[k]) @ np.array((0.25, 0.85, -0.45))) + 0.5 * (fn[1] - N[k][1]) * 0.4
+                    lit = 1.0 + 0.24 * float((fn - N[k]) @ np.array((0.25, 0.85, -0.45))) + 0.5 * (fn[1] - N[k][1]) * 0.4
                     tri_ = []
                     for q, nn, cc in ((x[2], x[0], x[1]), (y[2], y[0], y[1]), (apex, N[k], mean)):
                         nn = nn * 0.5 + fn * 0.5

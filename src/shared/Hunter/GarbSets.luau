@@ -372,7 +372,7 @@ GarbSets.ARMOR_FLAGS = {
 	plate = { chest = "plate", shoulders = "round" }, heavy = { chest = "plate", shoulders = "plate", gorget = true, tassets = "plate" },
 	full_plate = { chest = "muscle", shoulders = "layered", gorget = true, tassets = "plate", greaves = "plate", bracers = "plate" },
 	holy_plate = { chest = "ornate", shoulders = "round", gorget = true, trim = "metal", sun = true }, spiked = { chest = "plate", shoulders = "winged" },
-	dragon_scale = { chest = "scale", shoulders = "winged", tassets = "leather", gorget = true }, bone = { chest = "leather", shoulders = "winged", one = true },
+	dragon_scale = { chest = "scale", shoulders = "scales", tassets = "leather", gorget = true }, bone = { chest = "leather", shoulders = "bone", one = true },
 }
 -- each class line's own shapes (tools/blender/garb/p_lines.py): the first from E, the second from
 -- C, the third from A, each worn with the ones before; { piece, side? }
@@ -385,6 +385,43 @@ local LINES: { [string]: { { { any } } } } = {
 	healer = { { { "l_cleric1" }, { "l_cleric2" }, { "l_cleric3" } }, { { "l_medic1" }, { "l_medic2" }, { "l_medic3" } }, { { "l_monk1" }, { "l_monk2", "R" }, { "l_monk3" } } },
 }
 GarbSets.LINES = LINES
+-- THE S RANKS' SIGNATURES (tools/blender/garb/p_star.py): each S set's own shoulders and its own
+-- shape at the back. They take the place of the tier's shoulders and of the line's third piece
+-- (two = true: the second as well), so no two S ranks share an outline. sh: on both arms, or
+-- { right, left }; more: the rest; paint: its own colours; over: the armour recipe's flags changed
+local SIGN: { [string]: { any } } = {
+	fighter = {
+		{ sh = "s_gate_sh", more = { "s_gate_back" }, two = true },
+		{ sh = { "a_sh_plate", "s_moon_sh" }, more = { "s_moon_back" }, over = { chest = "breast" } },
+		{ sh = "s_wolf_sh", more = { "s_wolf_back" }, one = true, paint = { fur = "#41434f", dark = "#16171d", bone = "#ded5bf" }, over = { chest = "brigandine", fur = false } },
+	},
+	mage = {
+		{ sh = "s_star_sh", more = { "s_star_back" }, paint = { armor = "#5c74b8", metal = "gold~m" } },
+		{ sh = "s_phoenix_sh", more = { "s_phoenix_back" }, two = true, paint = { armor = "#b3261c", trim = "#ef6a1e", metal = "#f2b13a", glow = "#ffd35c~g", dark = "#7a1812" }, over = { chest = "breast" } },
+		{ sh = "s_cloud_sh", more = { "s_cloud_back" }, two = true, paint = { mint = "#8fd9c0" } },
+	},
+	assassin = {
+		{ sh = "s_night_sh", more = {}, two = true },
+		{ sh = { "a_sh_leather", "s_fox_sh" }, more = { "s_fox_back" }, one = true, paint = { white = "#efe9e2" } },
+		{ sh = { "s_eclipse_sh2", "s_eclipse_sh" }, more = {}, keep = true, two = true },
+	},
+	tanker = {
+		{ sh = "s_titan_sh", more = { "s_titan_arm" }, one = true, two = true, paint = { armor = "#a8781f~m", trim = "#e9bd55~m", second = "#2e3448~m" }, over = { bracers = false } },
+		{ sh = "s_wall_sh", more = { "s_wall_back" }, two = true, paint = { armor = "#7d828c", dark = "#33363f" }, over = { chest = "plate" } },
+		{ sh = "s_banner_sh", more = { "s_banner_back" }, two = true, paint = { main = "#a3202c", armor = "#23242c" } },
+	},
+	ranger = {
+		{ sh = "s_starfall_sh", more = { "s_starfall_back" }, two = true, over = { chest = "breast" } },
+		{ sh = { "s_dragon_sh", "s_dragon_sh2" }, more = { "s_dragon_back" }, two = true, paint = { armor = "#2f5a4c", trim = "#d39a3c~m", metal = "#d39a3c~m", second = "#8a2f2a" }, over = { chest = "scale", fur = false } },
+		{ sh = { "a_sh_plate", "s_falcon_sh" }, more = { "s_falcon_back" } },
+	},
+	healer = {
+		{ sh = "s_dawn_sh", more = { "s_dawn_back" }, over = { chest = "breast" } },
+		{ sh = "s_life_sh", more = { "s_life_back" }, two = true },
+		{ sh = "s_lotus_sh", more = { "s_lotus_back" }, two = true, paint = { mint = "#e89aa8", white = "#f7e3dc" } },
+	},
+}
+GarbSets.SIGN = SIGN
 local LINE_PAINT = {
 	main = "top", trim = "trim", armor = "armor", metal = "gold~m", leather = "leather", glow = "trim~g", fur = "#cdbda4",
 	bone = "#e4d9bf", wood = "#8a5a36", paper = "paper", dark = "ink", white = "white",
@@ -401,6 +438,14 @@ function GarbSets.armor(d: any): { any }?
 	if not f then
 		return nil
 	end
+	local sign = d.set and d.tier == 6 and SIGN[d.cls or ""] and SIGN[d.cls][d.style or 1]
+	if sign then
+		f = table.clone(f)
+		f.shoulders, f.one, f.sun = nil, nil, nil
+		for k, v in sign.over or {} do
+			f[k] = v or nil
+		end
+	end
 	local out: { any } = {}
 	local function add(piece: string, paints: any, extra: any?)
 		local r: any = { piece, paints }
@@ -408,16 +453,22 @@ function GarbSets.armor(d: any): { any }?
 		table.insert(out, r)
 	end
 	local soft = f.chest == nil or f.chest == "leather" or f.chest == "shadow" or f.chest == "padded"
-	local m = if soft and f.shoulders ~= "plate" and f.shoulders ~= "winged" then "armor" else "armor~m"
-	local P = { main = m, trim = if f.trim or not soft then "trim~m" else "armor*1.35", metal = METAL, leather = "leather", glow = "trim~g" }
-	local L = { main = "armor", trim = "armor*1.35", metal = METAL, leather = "leather" }
+	local own = sign and sign.paint or {}
+	local metal = string.gsub(own.armor or "armor", "~m$", "") -- (a signature's plate is in its own metal)
+	local m = if soft and f.shoulders ~= "plate" and f.shoulders ~= "winged" then metal else metal .. "~m"
+	local P = { main = m, second = if own.second and d.cls == "tanker" then own.second else metal .. "*0.78~m", trim = if own.trim then own.trim elseif f.trim or not soft then "trim~m" else "armor*1.35", metal = METAL, leather = "leather", glow = own.glow or "trim~g" }
+	local L = { main = metal, trim = metal .. "*1.35", metal = METAL, leather = "leather" }
 	local c = f.chest
 	if c == "padded" then add("w_quilt", { main = "armor", trim = "leather", metal = METAL })
 	elseif c == "mail" then add("w_mail", { metal = "iron~m", main = "iron" })
 	elseif c then add("a_" .. c, if c == "leather" then L else P) end
 	if f.vest then add("a_vest", { main = "#4c5448", leather = "#333830", metal = METAL, trim = "trim" }) end
 	if f.guard then add("a_guard", { main = "armor", trim = P.trim, leather = "leather" }) end
-	if f.shoulders then
+	if f.shoulders == "scales" then
+		add("s_dragon_sh2", { armor = m, trim = P.trim, bone = "#e4d9bf" })
+	elseif f.shoulders == "bone" then
+		add("l_raider3", LINE_PAINT, { side = "R" })
+	elseif f.shoulders then
 		add("a_sh_" .. f.shoulders, if f.shoulders == "leather" then L else P, { side = if f.one then "L" else nil })
 	end
 	if f.gorget then add("a_gorget", P) end
@@ -444,9 +495,28 @@ function GarbSets.armor(d: any): { any }?
 	if f.core then add("a_core", { glow = "trim~g" }) end
 	-- the line's own shapes, as far as the rank goes
 	local line = d.set and d.cls and LINES[d.cls] and LINES[d.cls][d.style or 1]
+	if sign then
+		local paint = table.clone(LINE_PAINT)
+		for k, v in sign.paint or {} do
+			paint[k] = v
+		end
+		local sh = sign.sh
+		if type(sh) == "table" then
+			add(sh[1], paint, { side = "R" })
+			add(sh[2], paint, { side = "L" })
+		else
+			add(sh, paint)
+		end
+		for _, q in sign.more do
+			add(q, paint)
+		end
+	end
 	if line and d.tier then
 		for i = 1, 3 do
 			local q = line[i]
+			if sign and ((i == 1 and sign.one) or (i == 2 and sign.two) or (i == 3 and not sign.keep)) then
+				continue
+			end
 			-- (a third-tier back piece takes the place of a second-tier one: never two packs)
 			local covered = i == 2 and d.tier >= 5 and (q[1] == "l_medic2" or q[1] == "l_cleric2" and false)
 			if d.tier >= 2 * i - 1 and not covered then

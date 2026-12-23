@@ -1283,6 +1283,7 @@ function Looks.applyPreset(look: any, presetId: string): any
 		for k, v in p.look do
 			out[k] = v
 		end
+		out.eyeGlow = look.eyeGlow -- (an outfit never changes your eyes)
 		out.accessories = p.acc or {}
 	end
 	return Looks.clean(out)

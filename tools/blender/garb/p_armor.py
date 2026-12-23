@@ -127,7 +127,7 @@ def _(p):
         p.add(border(wing, S, w=0.04, t=0.025, b=0.01, off=0.11, cv=[0.6]), "trim", flat=0.92)
         for k in range(3):
             f = [(s * 0.14, 0.24 - k * 0.17), (s * (0.78 - k * 0.14), 0.22 - k * 0.15), (s * (0.62 - k * 0.14), 0.06 - k * 0.15), (s * 0.12, 0.08 - k * 0.17)]
-            p.add(sheet(f, S, t=0.05, b=0.022, off=0.045 + 0.008 * (3 - k)), "main", flat=0.9)
+            p.add(sheet(f, S, t=0.05, b=0.022, off=0.045 + 0.008 * (3 - k)), "second", flat=0.9)
             p.add(line([f[3], f[2]], S, w=0.014, t=0.014, off=0.095 + 0.008 * (3 - k)), "trim")
         for q in scroll("flame"):
             p.add(sheet(at(q, s * 0.36, 0.42, 0.44, flip=s < 0), S, t=0.016, b=0.006, off=0.112), "trim")
@@ -295,7 +295,7 @@ def _(p):
     cu = TS.cut(0.7)
     for y, off in ((0.36, 0.0), (0.62, 0.04)):
         poly = TS.poly([(0.22, 1.08), (0.26, y + 0.08)], [(0.20, y), (0.36, y - 0.02), (0.5, y - 0.12), (0.64, y - 0.02), (0.80, y)], [(0.22, 1.08), (0.26, y + 0.08)])
-        p.add(sheet(poly, S, t=0.055, b=0.02, off=off, cu=cu, cv=[0.8], back=True), "main", flat=0.86)
+        p.add(sheet(poly, S, t=0.055, b=0.02, off=off, cu=cu, cv=[0.8], back=True), "second" if off == 0 else "main", flat=0.86)
         p.add(border(poly, S, w=0.05, t=0.03, b=0.012, off=off + 0.048, cu=cu, cv=[0.8]), "trim", flat=0.9)
 
 
@@ -311,7 +311,7 @@ def _(p):
 
 @a_("greave_plate", "leg")
 def _(p):
-    p.add(shaft(-0.06, -0.62, 0.085, 0.02, b=0.026), "main", flat=0.84)
+    p.add(shaft(-0.06, -0.62, 0.085, 0.02, b=0.026), "second", flat=0.84)
     L = limb_rows("leg", 0.095)
     F = L.at("f")
     knee = [(-0.40, 0.10), (-0.24, 0.26), (0.0, 0.36), (0.24, 0.26), (0.40, 0.10), (0.24, -0.10), (0.0, -0.22), (-0.24, -0.10)]
@@ -373,7 +373,7 @@ def _(p):
     """plate to the knuckles"""
     p.add(cuff(-0.02, -0.62, 0.085, 0.05, b=0.026), "main", flat=0.86)
     p.add(band(0.02, -0.10, 0.5, 0.5, 0.12, b=0.028), "trim", flat=0.9)
-    p.add(boxy(-0.60, -1.04, 0.545, 0.545, 0.12, 0.06), "main", flat=0.82)
+    p.add(boxy(-0.60, -1.04, 0.545, 0.545, 0.12, 0.06), "second", flat=0.82)
     L = limb_rows("arm", 0.05)
     for a in "rf":
         S = L.at(a)

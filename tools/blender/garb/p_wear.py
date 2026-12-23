@@ -327,13 +327,10 @@ def _(p):
 
 @p_("collar_fur", "torso", fit="neck")
 def _(p):
-    rng = np.random.RandomState(2)
-    for ring_, (r, y, n) in enumerate(((0.70, 1.12, 11), (0.88, 1.02, 13))):
-        for i in range(n):
-            a = 2 * math.pi * (i + ring_ * 0.5) / n
-            c = V(math.sin(a) * r, y - 0.05 * max(0, math.cos(a)), -math.cos(a) * r * 0.80)
-            o = V(math.sin(a), 0.0, -math.cos(a) * 0.8)
-            p.add(lock(curve([c - o * 0.16 + V(0, 0.05, 0), c + V(0, 0.09, 0), c + o * 0.15 + V(rng.uniform(-0.05, 0.05), -0.02, 0), c + o * 0.20 + V(rng.uniform(-0.08, 0.08), -0.17, 0)], 1), 0.46, 0.14, out=lambda q: V(0, 1, 0) + o * 0.5, root=0.7, peak=0.4), "main", flat=0.88)
+    """a thick fur collar: it stands round the neck and lies down over the shoulders"""
+    ring = lambda r, y, n, z=0.80, dip=0.10: [((math.sin(a) * r, y - dip * max(0, math.cos(a)) ** 2, -math.cos(a) * r * z), (math.sin(a), 0.75, -math.cos(a) * 0.9)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False) + 0.1]
+    fur_ring(p, ring(0.88, 1.00, 17), "main", L=0.36, rows=2, seed=2, base=0.12, h=0.08, sweep=0.30, flat=0.84)
+    fur_ring(p, ring(0.70, 1.13, 14), "main", L=0.32, rows=1, seed=6, base=0.12, h=0.09, sweep=0.30, flat=0.94)
 
 
 @p_("collar_sailor", "torso")
@@ -596,15 +593,18 @@ def _(p):
         p.add(on(L, gem((0, 0, 0), 0.036, 0.036, 0.026, 6), "r", 0.28, y), "metal")
 
 
+def square_ring(r, y, n):
+    out = []
+    for a in np.linspace(0, 2 * math.pi, n, endpoint=False):
+        o = V(math.sin(a), 0, -math.cos(a))
+        k = (abs(o[0]) ** 5 + abs(o[2]) ** 5) ** 0.2
+        out.append((tuple(o / k * r + V(0, y, 0)), tuple(o)))
+    return out
+
+
 @p_("cuff_fur", "arm")
 def _(p):
-    rng = np.random.RandomState(5)
-    for i in range(14):
-        a = 2 * math.pi * i / 14
-        o = V(math.sin(a), 0, -math.cos(a))
-        m = max(abs(o[0]), abs(o[2]))
-        c = o / m * 0.60 + V(0, -0.48, 0)
-        p.add(lock(curve([c + V(0, 0.12, 0) - o * 0.06, c + o * 0.10, c + o * 0.10 + V(0, -0.16, 0), c + o * 0.03 + V(rng.uniform(-0.05, 0.05), -0.30, 0)], 2), 0.32, 0.10, out=lambda q, o=o: o, root=0.7, peak=0.4), "main", flat=0.88)
+    fur_ring(p, square_ring(0.57, -0.60, 16), "main", L=0.26, rows=2, seed=5, base=0.09, h=0.07)
 
 
 @p_("sleeve_mail", "arm")
@@ -633,68 +633,47 @@ def _(p):
 
 
 # ── skirts, tails, robes (half on each leg) ───────────────────────────────────
-def tails(name, hem, flare, front0, front1, tear=0, **kw):
+def tails(name, hem, flare, front0, front1, tear=0.0, folds=5):
     SK = Skirt([(1.5, 1.09, 0.63), (1.05, 1.09, 0.64), (0.4, 1.09 + flare * 0.35, 0.64 + flare * 0.35), (-0.95, 1.09 + flare, 0.64 + flare)], r=0.22)
 
     @piece("w_" + name, "leg", "w_" + name, sway="tail")
     def _(p):
-        S = SK.S
-        ym = lerp(1.05, hem, 0.5)
-        he = [(0.30, hem + 0.06), (0.5, hem), (0.72, hem + 0.02), (0.86, hem - 0.03)]
-        if tear:
-            he = torn([(0.26, hem + 0.10), (0.5, hem), (0.75, hem - 0.04), (0.92, hem + 0.02)], tear, 0.10, 3)[1:-1]
-        poly = SK.poly([(front0, 1.06), (lerp(front0, front1, 0.5), ym), (front1, hem + 0.10)], he, [(0.02, 1.06), (0.03, ym), (0.10, hem)])
-        cu = SK.cut(ym)
-        cv = [lerp(1.0, hem, t) for t in (0.33, 0.66)]
-        p.add(sheet(poly, S, t=0.045, b=0.013, cu=cu, cv=cv, back=True), "main", flat=0.88)
-        p.add(border(poly, S, w=0.045, t=0.02, b=0.007, off=0.042, cu=cu, cv=cv), "trim", flat=0.95)
-        for t in (0.36, 0.66):
-            p.add(line([SK.k(t, 1.0), SK.k(t + 0.01, ym), SK.k(t, hem + 0.12)], S, w=0.022, t=0.014, off=0.04, taper=[0.2, 1, 0.3]), "main", flat=1.0)
+        drape(p, SK, 1.06, hem, lambda y: lerp(front0, front1, (1.06 - y) / (1.06 - hem)), lambda y: lerp(0.02, 0.10, max(0, (0.5 - y) / (0.5 - hem))), folds, 0.075, tw=0.07, seed=len(name) + 3, edge=0.09, tear=tear, wave=0.06)
 
 
-tails("tails_knee", -0.05, 0.34, 0.42, 0.62)
-tails("tails_ankle", -0.62, 0.50, 0.42, 0.72)
-tails("tails_tatter", -0.45, 0.42, 0.42, 0.66, tear=7)
+tails("tails_knee", -0.05, 0.26, 0.42, 0.62)
+tails("tails_ankle", -0.62, 0.36, 0.42, 0.72)
+tails("tails_tatter", -0.42, 0.34, 0.42, 0.66, tear=-0.22, folds=6)
 
 
-def robe(name, hem, flare, split=False, floor=False):
+def robe(name, hem, flare, split=False, folds=5):
+    """a robe's skirt: it laps over at the front and opens down from the thigh, so the legs show"""
     SK = Skirt([(1.5, 1.07, 0.60), (1.05, 1.07, 0.60), (0.4, 1.07 + flare * 0.3, 0.60 + flare * 0.3), (-1.0, 1.07 + flare, 0.60 + flare)], r=0.26)
 
     @piece("w_" + name, "leg", "w_" + name)
     def _(p):
-        S = SK.S
-        ym = lerp(1.05, hem, 0.5)
-        fr = [(0.0, 1.06), (0.0, ym), (0.0, hem)] if not split else [(0.10, 1.06), (0.22, ym), (0.42, hem)]
-        bk = [(0.0, 1.06), (0.0, ym), (0.0, hem)]
-        poly = SK.poly(fr[:-1] + ([fr[-1]] if split else []), [(0.0 if not split else 0.22, hem), (0.25, hem), (0.5, hem), (0.75, hem), (1.0, hem)], bk[:-1])
-        cu = SK.cut(ym)
-        cv = [lerp(1.0, hem, t) for t in (0.33, 0.66)]
-        p.add(sheet(poly, S, t=0.045, b=0.013, cu=cu, cv=cv, back=True), "main", flat=0.88)
-        t0 = 0.24 if split else 0.005
-        for y, w, off in ((hem + 0.06, 0.055, 0.042), (hem + 0.20, 0.018, 0.042)):
-            p.add(line([SK.k(t, y) for t in np.linspace(t0, 0.995, 9)], S, w=w, t=0.022, off=off, cu=cu, b=0.008), "trim", flat=0.94)
-        if split:
-            p.add(line([SK.f(0.13, 1.04), SK.f(0.25, ym), SK.f(0.45, hem + 0.02)], S, w=0.03, t=0.022, off=0.042), "trim", flat=0.94)
-        for t in (0.16, 0.36, 0.64, 0.84):
-            if split and t < 0.3:
-                continue
-            p.add(line([SK.k(t, 0.98), SK.k(t, ym), SK.k(t, hem + 0.26)], S, w=0.03, t=0.018, off=0.04, taper=[0.15, 0.7, 1]), "main", flat=0.98)
+        y0 = 1.0 if split else 0.52
+        wide = 0.46 if split else 0.24
+        base = 0.10 if split else 0.0
+        front = lambda y: base + (wide - base) * max(0.0, (y0 - y) / (y0 - hem)) ** 0.8
+        back = lambda y: 0.0
+        drape(p, SK, 1.06, hem, front, back, folds, 0.085, tw=0.10, seed=len(name) + 1, edge=0.08, wave=0.07)
 
 
-robe("robe_knee", 0.05, 0.22)
-robe("robe_long", -0.78, 0.34)
-robe("robe_floor", -0.94, 0.46)
-robe("robe_split", -0.55, 0.36, split=True)
+robe("robe_knee", 0.05, 0.16, folds=5)
+robe("robe_long", -0.76, 0.24)
+robe("robe_floor", -0.92, 0.32, folds=6)
+robe("robe_split", -0.55, 0.28, split=True)
 
 
 @p_("robe_rune", "leg")
 def _(p):
     """glowing marks for a robe's or a coat's hem"""
-    SK = Skirt([(1.5, 1.07, 0.60), (1.05, 1.07, 0.60), (0.4, 1.18, 0.71), (-1.0, 1.42, 0.95)], r=0.26)
+    SK = Skirt([(1.5, 1.07, 0.60), (1.05, 1.07, 0.60), (0.4, 1.142, 0.672), (-1.0, 1.31, 0.84)], r=0.26)
     for t in (0.18, 0.34, 0.5, 0.66, 0.82):
         x, y = SK.k(t, -0.42)
-        p.add(sheet(at(star4(0.07, 0.13, 0.25), x, y), SK.S, t=0.016, b=0.005, off=0.06), "glow")
-    p.add(line([SK.k(t, -0.60 + (0.05 if i % 2 else 0)) for i, t in enumerate(np.linspace(0.06, 0.94, 13))], SK.S, w=0.014, t=0.016, off=0.06), "glow")
+        p.add(sheet(at(star4(0.07, 0.13, 0.25), x, y), SK.S, t=0.016, b=0.005, off=0.105), "glow")
+    p.add(line([SK.k(t, -0.60 + (0.05 if i % 2 else 0)) for i, t in enumerate(np.linspace(0.06, 0.94, 13))], SK.S, w=0.014, t=0.016, off=0.105), "glow")
 
 
 @p_("tabard", "leg", sway="tail")
@@ -940,13 +919,7 @@ def _(p):
 
 @p_("boot_fur", "leg")
 def _(p):
-    rng = np.random.RandomState(9)
-    for i in range(14):
-        a = 2 * math.pi * i / 14
-        o = V(math.sin(a), 0, -math.cos(a))
-        m = max(abs(o[0]), abs(o[2]))
-        c = o / m * 0.58 + V(0, 0.02, 0)
-        p.add(lock(curve([c + V(0, 0.14, 0) - o * 0.06, c + o * 0.09, c + o * 0.09 + V(0, -0.16, 0), c + V(rng.uniform(-0.05, 0.05), -0.30, 0)], 2), 0.32, 0.10, out=lambda q, o=o: o, root=0.7, peak=0.4), "main", flat=0.88)
+    fur_ring(p, square_ring(0.57, -0.10, 16), "main", L=0.26, rows=2, seed=9, base=0.09, h=0.07)
 
 
 # ── gloves ────────────────────────────────────────────────────────────────────

@@ -116,8 +116,8 @@ def geo(rec):
 
 
 ANGLE = {"front": 180, "q": 142, "side": 90, "back": 0, "q2": 218, "backq": 35}
-W, H = (4.7, 6.3) if ZOOM == "body" else (2.4, 3.4)
-YC = 2.95 if ZOOM == "body" else 4.2
+W, H = (4.7, 6.3) if ZOOM == "body" else (6.2, 7.6) if ZOOM == "wide" else (2.4, 3.4)
+YC = 2.95 if ZOOM == "body" else 3.4 if ZOOM == "wide" else 4.2
 if len(VIEWS) > 1:
     ncols, nrows = len(VIEWS), len(cells)
 else:
@@ -173,7 +173,7 @@ for i, cell in enumerate(cells):
         bg = np.empty((h, w, 3), np.float32)
         yy = np.linspace(0, 1, h)[:, None, None]
         bg[:] = np.array([206, 210, 226]) / 255.0 * (1.02 - 0.05 * yy)
-        if ZOOM == "body":
+        if ZOOM != "head":
             # a soft shadow on the ground
             gx = (np.arange(w) - w / 2) / s
             gy = (np.arange(h) - (h / 2 + (YC + 0.02) * s * math.cos(tilt))) / s
