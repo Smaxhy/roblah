@@ -961,7 +961,7 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 		return nil
 	end
 	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
-	local light = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.45)
+	local light = s.pal.light:Lerp(s.pal.color, 0.35) -- (never plain white: a wide arc of it hides the fight and the element)
 	local look = s.root.Rotation
 	local chest = s.root.Position + Vector3.new(0, 0.7, 0)
 	local line: Vector3? = nil

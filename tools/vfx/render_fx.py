@@ -444,32 +444,40 @@ def beam_items(cam, b):
             w = b["w0"] + (b["w1"] - b["w0"]) * t
             tr = seq_at(b["transp"], t)
             col = cseq_at(b["color"], t)
-            out.append(((prev[2] + q[2]) / 2, "beam", (prev, q, w, tr, col, b)))
+            out.append((prev, q, w, tr, col, b))
         prev = q
-    return out
+    # (one picture for the whole beam: a segment at a time adds up at every joint and reads as dots)
+    if not out:
+        return []
+    mid = out[len(out) // 2]
+    return [((mid[0][2] + mid[1][2]) / 2, "beam", out)]
 
 
-def paint_beam(cv, cam, item):
-    a, b, w, tr, col, bm = item
-    alpha = 1 - tr
-    if alpha <= 0.01 or w <= 0.001:
+def paint_beam(cv, cam, segs):
+    segs = [g for g in segs if 1 - g[3] > 0.01 and g[2] > 0.001]
+    if not segs:
         return
-    px = float(max(1.0, w / ((a[2] + b[2]) / 2) * cam.focal))
-    # (drawn on a patch the size of the segment, blurred a little, added in)
-    pad = int(px + 6)
-    x0, y0 = int(min(a[0], b[0])) - pad, int(min(a[1], b[1])) - pad
-    x1, y1 = int(max(a[0], b[0])) + pad, int(max(a[1], b[1])) + pad
-    if x1 < 0 or y1 < 0 or x0 > W or y0 > H or (x1 - x0) * (y1 - y0) > W * H:
+    def wide(g):
+        return float(max(1.0, g[2] / ((g[0][2] + g[1][2]) / 2) * cam.focal))
+    most = max(wide(g) for g in segs)
+    pad = int(min(most, 200) + 6)
+    xs = [q[0] for g in segs for q in g[:2]]
+    ys = [q[1] for g in segs for q in g[:2]]
+    x0, y0 = max(int(min(xs)) - pad, -40), max(int(min(ys)) - pad, -40)
+    x1, y1 = min(int(max(xs)) + pad, W + 40), min(int(max(ys)) + pad, H + 40)
+    if x1 <= x0 or y1 <= y0:
         return
     img = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    c = (int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255)
-    d.line([(a[0] - x0, a[1] - y0), (b[0] - x0, b[1] - y0)], fill=c, width=int(px))
-    r = px / 2
-    for q in (a, b):
-        d.ellipse((q[0] - x0 - r, q[1] - y0 - r, q[0] - x0 + r, q[1] - y0 + r), fill=c)
-    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, px * 0.18))))
-    cv.add(img, x0, y0, scale=alpha * min(1.4, 0.5 + bm["bright"] * 0.12), glow=0.8)
+    for a, b, w, tr, col, _ in segs:
+        px = wide((a, b, w, tr, col, _))
+        c = (int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), int(255 * min(1, 1 - tr)))
+        d.line([(a[0] - x0, a[1] - y0), (b[0] - x0, b[1] - y0)], fill=c, width=max(1, int(round(px))))
+        r = px / 2 - 0.5
+        if r > 0.8:
+            d.ellipse((b[0] - x0 - r, b[1] - y0 - r, b[0] - x0 + r, b[1] - y0 + r), fill=c)
+    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, most * 0.18))))
+    cv.add(img, x0, y0, scale=min(1.4, 0.5 + segs[0][5]["bright"] * 0.12), glow=0.8)
 
 
 DIRS = {"Top": (0, 1, 0), "Bottom": (0, -1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Right": (1, 0, 0), "Left": (-1, 0, 0)}

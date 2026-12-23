@@ -38,6 +38,7 @@ function H.new(opts: any?)
 		ROOT ..= "/"
 	end
 	local h: any = {}
+	h.livePlayer = O.livePlayer -- (one player table the modules keep: set its Character as you go)
 	local REAL = setmetatable({}, { __mode = "k" })
 	local function unwrap(v)
 		return REAL[v] or v
@@ -331,6 +332,14 @@ function H.new(opts: any?)
 	h.lookAt = lookAt
 	local touch = O.tier == "low"
 	Loader.globals = {
+		-- (sounds: client/WorldSfx loads too, for a check to listen in on)
+		Random = if O.sounds then { new = function()
+			return { NextNumber = function(_, a, b)
+				return (a or 0) + math.random() * ((b or 1) - (a or 0))
+			end, NextInteger = function(_, a, b)
+				return math.random(a, b)
+			end }
+		end } else nil,
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 		CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Rect = roblox.Rect,
 		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
@@ -395,7 +404,7 @@ function H.new(opts: any?)
 				end }
 			elseif name == "Players" then
 				-- (h.player: a stand-in for you, { Character = rig, UserId = 1 }; nil: nobody)
-				return { LocalPlayer = h.player, GetPlayers = function()
+				return { LocalPlayer = if h.livePlayer then h.livePlayer else h.player, GetPlayers = function()
 					return if h.player then { h.player } else {}
 				end, GetPlayerByUserId = function(_, id)
 					return if h.player and id == 1 then h.player else nil
@@ -919,6 +928,11 @@ function H.new(opts: any?)
 	function h.rig(base: string?, at: Vector3?, stars: number?, shiny: boolean?): any
 		local m = h.R6Rig.build({}, { weapon = { base = base or "crystal_longsword", stars = stars or 1, shiny = shiny == true } })
 		unwrap(m).Parent = workspace
+		-- (alive: a body with no Health set reads as an error here, and its trails and arcs as put away)
+		local hum = unwrap(m):FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.MaxHealth, hum.Health = 100, 100
+		end
 		if at then
 			local shift = at - roblox.Vector3.new(0, 3, 0)
 			for _, d in unwrap(m):GetDescendants() do

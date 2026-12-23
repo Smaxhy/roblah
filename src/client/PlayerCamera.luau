@@ -333,10 +333,10 @@ function PlayerCamera.post(dt: number)
 		local to = flat(troot.CFrame.Position - cf.Position)
 		if look and to then
 			local ang = math.atan2(look:Cross(to).Y, look:Dot(to))
-			local dead = math.rad(16)
+			local dead = math.rad(11) -- (feel: a foe circling you stays well inside a phone's narrow view)
 			if math.abs(ang) > dead then
 				local excess = ang - dead * math.sign(ang)
-				local turn = math.clamp(excess * math.min(1, dt * 3.5), -math.rad(150) * dt, math.rad(150) * dt)
+				local turn = math.clamp(excess * math.min(1, dt * 5), -math.rad(150) * dt, math.rad(150) * dt)
 				c.CFrame = CFrame.new(focus) * CFrame.Angles(0, turn, 0) * CFrame.new(-focus) * c.CFrame
 				st.assisted += 1
 			end

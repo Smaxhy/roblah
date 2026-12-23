@@ -3037,6 +3037,13 @@ function HunterLive.install(S)
 		if D and D.noteCast then
 			pcall(D.noteCast, player, ab)
 		end
+		-- (strings) what this move is to the string it came out of: { how = "end" | "carry" | nil, n, path,
+		-- air, flow, edge } (Hunter/ComboStrings.cast). Everything below may ask it
+		local strung = walking[player]
+		local link = Strings.cast(strung and strung.strings, "skill" .. slot, ab, now0, { grace = Strings.GRACE })
+		if link.how == "end" then
+			ch:SetAttribute("Flow", link.flow)
+		end
 
 		-- the Hunter's unit of damage (server/HunterLive/Power, Hunter/Scaling): rank, the stats it
 		-- goes through, the weapon, what was learned and charted, what was risen to, and what is true
@@ -3046,7 +3053,7 @@ function HunterLive.install(S)
 			rank = prank,
 			training = school * 0.04 + (ab.train or 0),
 			rise = (ab.mast or 0) + (ab.tierUp or 0),
-			moment = (dmgBuffOf(player) - 1) + (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) - 1 else 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
+			moment = link.edge + (dmgBuffOf(player) - 1) + (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) - 1 else 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
 		}) * weakened.of(player)
 		local castWalk=walking[player]
 		local castRoom=castWalk and castWalk.dungeon
@@ -3104,6 +3111,7 @@ function HunterLive.install(S)
 				awakened = if ab.evolved then true else nil,
 				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
 				up = ab.up, unbound = ab.unbound, form = ab.form,
+				link = link.how, linkN = if link.how then link.n else nil, -- (it ended a string of linkN blows, or carried it)
 			}
 			local payoff=0
 			-- (the move's job: Hunter/SkillKit. A spend move takes all the Focus there is; a build one
@@ -4261,23 +4269,6 @@ function HunterLive.install(S)
 				casterNow = player
 				castAbility(player, session, slot, type(data) == "table" and data.aim or nil)
 				casterNow = nil
-				-- (strings) a move out of a finisher that landed is part of the fight's flow
-				local cool = cools[player]
-				if cool and (cool._last or 0) >= tNow then
-					local st = w.strings
-					if st then
-						if (w.finishedAt or -10) + 1.1 > tNow then
-							w.finishedAt = nil
-							local ch0 = player.Character
-							local n = Strings.varied(st, "skill" .. slot, tNow)
-							if ch0 then
-								ch0:SetAttribute("Flow", n)
-							end
-						end
-						Strings.freed(st, tNow, 0.2)
-						Strings.reset(st)
-					end
-				end
 			end
 			return
 		end
@@ -4528,7 +4519,7 @@ function HunterLive.install(S)
 		w.recover = st.ready
 		w.blowId = (w.blowId or 0) + 1
 		local blowId = w.blowId
-		w.blowAt = now + (if move.light then move.hit * 0.5 else move.wind or move.hit * 0.6)
+		w.blowAt = now + math.max(0.02, move.hit - Strings.COMMIT) -- (until then it can be let go of: Str.feint)
 		ch:SetAttribute("Combo", w.combo)
 		ch:SetAttribute("String", move.path)
 		-- one share of damage for this Hunter's weapon (server/HunterLive/Power, Hunter/Scaling):
@@ -4850,7 +4841,6 @@ function HunterLive.install(S)
 					if not move.air or move.slam then
 						flow = Strings.varied(st, move.path, at)
 					end
-					w.finishedAt = at
 				end
 				if st.path == move.path then
 					miss = Strings.landed(st, move, at, whole, launched) or 0

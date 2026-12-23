@@ -1541,6 +1541,10 @@ function PlayerAnim.cancel(model: Model?): boolean
 	end
 	local where = PlayerAnim.phase(model)
 	if where == "after" or where == "wind" then
+		if where == "wind" and clock - s.at >= s.clip.strike - 0.05 then
+			-- (its trail had begun: cut here, not drawn on through the roll)
+			model:SetAttribute("WeaponFxSwing", (tonumber(model:GetAttribute("WeaponFxSwing")) or 0) + 1)
+		end
 		blendFrom(t, 0.08)
 		t.swing = nil
 		return true
@@ -1550,7 +1554,8 @@ end
 -- where a blow of this Hunter's is: nil (none), "wind" (still drawn back: a dodge or a guard drops it),
 -- "strike" (coming: whatever you press waits for it), "after" (it has landed). And how long until
 -- it has.
-function PlayerAnim.phase(model: Model?): (string?, number)
+-- (the third: it is one of the quick light blows)
+function PlayerAnim.phase(model: Model?): (string?, number, boolean?)
 	local t = model and tracked[model]
 	local s = t and t.swing
 	if not s or s.info.cast then
@@ -1558,8 +1563,11 @@ function PlayerAnim.phase(model: Model?): (string?, number)
 	end
 	local e = clock - s.at
 	local clip = s.clip
-	if e < clip.strike - 0.03 then
-		return "wind", clip.hit - e
+	-- (left until a tenth of a second before it lands, however slow the weapon: the server keeps the
+	-- same line, ComboStrings.COMMIT)
+	local S2 = strings()
+	if e < math.max(clip.strike - 0.03, clip.hit - (if S2 then S2.COMMIT else 0.1)) then
+		return "wind", clip.hit - e, not s.info.heavy and s.info.move == nil and not s.info.fin
 	elseif e < clip.hit + 0.02 then
 		return "strike", clip.hit + 0.02 - e
 	end
@@ -1611,7 +1619,8 @@ function PlayerAnim.pressed(heavy: boolean?): (string, boolean)
 	return strings().press(st, if heavy then "H" else "L", now), strings().mashing(st, now)
 end
 -- (strings) a dash, a roll, a perfect dodge or a parry, a move cast: what they do to the string
-function PlayerAnim.stringEvent(what: string)
+-- (a skill: `slot` and its move; what it is to the string comes back: ComboStrings.cast)
+function PlayerAnim.stringEvent(what: string, slot: string?, ab: any?): any
 	local st, now = stringState(), PlayerAnim._now()
 	local SM = strings()
 	if what == "roll" then
@@ -1622,12 +1631,12 @@ function PlayerAnim.stringEvent(what: string)
 	elseif what == "counter" then
 		pred.counter = now + SM.COUNTER
 	elseif what == "skill" then
-		SM.freed(st, now, 0.2)
-		SM.reset(st)
+		return SM.cast(st, "skill" .. tostring(slot), ab, now, { guess = true })
 	elseif what == "drop" then
 		SM.freed(st, now, 0.12)
 		SM.reset(st)
 	end
+	return nil
 end
 -- (held by a stun or the floor: no blow)
 function PlayerAnim.held(model: Model?): boolean

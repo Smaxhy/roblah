@@ -1172,7 +1172,7 @@ function CombatFx.streak(a: Vector3, b: Vector3, color: Color3, width: number?, 
 	for i = 1, 2 do
 		local g, c = r.glows[i], r.cores[i]
 		g.CurveSize0, g.CurveSize1, c.CurveSize0, c.CurveSize1 = 0, 0, 0, 0
-		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE)
+		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE:Lerp(color, 0.3))
 		g.Texture = ""
 		g.Brightness, c.Brightness = 3, 5
 		g.Width0, g.Width1 = if i == 1 then w * 0.2 else w, if i == 1 then w else w * 0.5
@@ -2314,7 +2314,7 @@ function CombatFx.nudge(dir: Vector3?, deg: number)
 	local x, y = d:Dot(c.CFrame.RightVector), d:Dot(c.CFrame.UpVector)
 	-- (a blow going straight away from you dips the view instead)
 	local z = d:Dot(c.CFrame.LookVector)
-	y -= math.max(0, z) * 0.55
+	y -= math.max(0, z) * 0.8
 	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55
 	cam.vx = math.clamp(cam.vx + x * v, -150, 150)
 	cam.vy = math.clamp(cam.vy + y * v, -150, 150)
