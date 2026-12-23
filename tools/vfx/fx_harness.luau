@@ -51,6 +51,18 @@ function H.new(opts: any?)
 		return { Disconnect = function() end, Connected = true }
 	end }
 
+	-- (RunService's: called once a step, so what runs on its own connection moves too)
+	local frames: { [any]: (number) -> () } = {}
+	local frameSignal = { Connect = function(_, f)
+		local c = { Connected = true }
+		frames[c] = f
+		c.Disconnect = function()
+			frames[c] = nil
+			c.Connected = false
+		end
+		return c
+	end }
+
 	-- ── the recorder ──
 	local rec: any = { on = false, depth = 0, events = {}, phaseOf = nil, layerOf = nil }
 	h.rec = rec
@@ -366,7 +378,7 @@ function H.new(opts: any?)
 					return shared
 				end }
 			elseif name == "RunService" then
-				return { RenderStepped = signal, Heartbeat = signal, BindToRenderStep = function() end, IsStudio = function()
+				return { RenderStepped = frameSignal, Heartbeat = signal, BindToRenderStep = function() end, IsStudio = function()
 					return false
 				end }
 			elseif name == "Players" then
@@ -546,6 +558,15 @@ function H.new(opts: any?)
 			end
 		end
 		pcall(CombatFx.stepJobs, dt)
+		for c, f in table.clone(frames) do
+			local okF, errF = pcall(f, dt)
+			if not okF then
+				frames[c] = nil
+				if h.onError then
+					h.onError(errF)
+				end
+			end
+		end
 		if h.FxLayers and h.FxLayers.step then
 			pcall(h.FxLayers.step, dt)
 		end

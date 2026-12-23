@@ -429,7 +429,7 @@ do
 	end
 	local okB, stB, warned = load("full", { tier = "high" })
 	FxTextures._pack = nil :: any
-	check(okB and stB.built == 34 and not FxTextures.has("smoke") and warned >= 1, string.format("a texture that won't decode is skipped with a warning (%d built), never an error", stB.built))
+	check(okB and stB.built == 47 and not FxTextures.has("smoke") and warned >= 1, string.format("a texture that won't decode is skipped with a warning (%d built), never an error", stB.built))
 end
 -- (back to the real pack, everything built, for the rest)
 do

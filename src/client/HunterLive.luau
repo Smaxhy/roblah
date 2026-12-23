@@ -1427,6 +1427,12 @@ function HunterLive.start(opts: any?)
 		hud:setCooldown(slot, guess, ab.cd)
 		local aim = aimPoint()
 		faceAim(aim)
+		-- (feel) the body draws in the frame you press; the server's word looses it
+		pcall(function()
+			local anim = require(script.Parent.PlayerAnim) :: any
+			anim.cancel(ch)
+			anim.cast(ch, slot, 0.22)
+		end)
 		Event:FireServer("skill", { slot = slot, aim = aim })
 	end
 	HunterLive.useAbility = useAbility

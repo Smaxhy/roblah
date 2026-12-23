@@ -393,6 +393,10 @@ function FxSprites.can(tex: string, kind: string?): boolean
 	return nSprites < caps.sprites
 end
 
+function FxSprites.has(tex: string): boolean
+	return FxTextures.has(tex)
+end
+
 function FxSprites.emit(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
 	if not info or nSprites >= caps.sprites or typeof(o.at) ~= "Vector3" then

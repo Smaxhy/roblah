@@ -1692,10 +1692,10 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 		pcall(B.struck, pos, { dir = opts.dir, line = opts.line, color = color, element = if opts.noFlourish then "physical" else el, force = w, kind = opts.kind, crit = opts.crit, mine = opts.me, floor = opts.floor, size = opts.scale })
 	end
 	-- (a big blow of an element: that element's own body over it)
-	if not opts.noFlourish and el ~= "physical" and el ~= "none" and w >= 1.6 then
+	if not opts.noFlourish and el ~= "physical" and el ~= "none" and w >= 1.6 and k > 0.5 then
 		local dir = if typeof(opts.dir) == "Vector3" and (opts.dir :: Vector3).Magnitude > 0.1 then opts.dir else nil
 		later(0.03, function()
-			CombatFx.elementBurst(pos, el, (0.35 + w * 0.26) * (opts.scale or 1), { dir = dir, floor = opts.floor })
+			CombatFx.elementBurst(pos, el, (0.35 + w * 0.26) * (opts.scale or 1) * k, { dir = dir, floor = opts.floor })
 		end)
 	end
 	CombatFx.noteHit(pos, el)
@@ -4270,28 +4270,17 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	local floorY = (o :: any).floor or (pos.Y - 2.8)
 	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
 	if share(pos) > 0 then
-		CombatFx.shockRing(feet, color, 22, { dur = 0.55, width = 0.9, thick = 0.14 })
-		CombatFx.shockRing(feet, WHITE:Lerp(color, 0.4), 14, { dur = 0.4, width = 0.5, delay = 0.06 })
-		tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(90, 0.6, 0.6), CFrame = CFrame.new(feet + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = WHITE:Lerp(color, 0.3), Transparency = 0.05 }, 0.1,
-			{ Size = Vector3.new(90, 7, 7) }, { style = Enum.EasingStyle.Quart, after = { 0.5, { Size = Vector3.new(90, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
-		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 10, 20, 50, 0.6)
-		-- (v-boost) the textured layer: a great circle opening on the floor, a ring of light, rays
-		-- and a glow at its heart, sparks raining and dust thrown off the floor; on the PC tier
-		-- the floor lights up in its colour and the air ripples
-		local S = SP()
-		if S then
-			local ult = (o :: any).ult == true
-			S.plane("magic_circle", { at = feet + Vector3.new(0, 0.06, 0), normal = Vector3.yAxis, life = if ult then 1.3 else 1, lift = 0.02, rot = math.random() * 360, spin = 40,
-				size = { { 0, 6 }, { 0.14, if ult then 26 else 20 }, { 1, if ult then 28 else 21 } }, alpha = { { 0, 0 }, { 0.1, 0.95 }, { 0.7, 0.7 }, { 1, 0 } }, color = color, bright = bright(2.4) })
-			ringPlane(feet, WHITE:Lerp(color, 0.3), 2, if ult then 28 else 22, 0.6, Vector3.yAxis, { bright = 2.2 })
-			S.emit("rays", { at = pos + Vector3.new(0, 2, 0), life = 0.8, size = { { 0, 4 }, { 1, if ult then 14 else 11 } }, alpha = { { 0, 0.8 }, { 0.6, 0.45 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.35), bright = bright(2.2), rot = math.random() * 360, spin = 18 })
-			glowAt(pos + Vector3.new(0, 1.5, 0), color, if ult then 6 else 5, 0.6, { bright = 2 })
-			sparkSpray(pos + Vector3.new(0, 1, 0), color, sn(if ult then 28 else 18, 1), { speed = 22, len = 1.5, floor = floorY + 0.1, life = 1.4 })
-			dustKick(feet, sn(10, 1), 2.6)
+		-- (what it looks like is the move's own: client/MoveBeats, client/UltimateStage. Here the
+		-- world round it answers: light on the floor, dust jumping off it, one wide ring)
+		local ult = (o :: any).ult == true
+		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 9, 18, if ult then 50 else 38, 0.5)
+		if not ringPlane(feet, WHITE:Lerp(color, 0.45), 3, if ult then 26 else 17, 0.5, Vector3.yAxis, { bright = 1.5, tex = "shockring" }) then
+			CombatFx.shockRing(feet, color, if ult then 22 else 15, { dur = 0.5, width = 0.6, thick = 0.1 })
 		end
+		dustKick(feet, sn(if ult then 10 else 6, 1), 2.4)
 		if hiTier() then
-			CombatFx.spotBurst(pos, color, 10, 44, 0.8)
-			CombatFx.distortion(pos + Vector3.new(0, 1, 0), 7, 0.5)
+			CombatFx.spotBurst(pos, color, if ult then 9 else 6, 40, 0.6)
+			CombatFx.distortion(pos + Vector3.new(0, 1, 0), 6, 0.4)
 		end
 	end
 	-- (v-boost) the picture answers (the PC tier): punch, the sun's rays, exposure, a focus on it
@@ -4304,7 +4293,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 		end
 	end
 	if (o :: any).mine then
-		CombatFx.screenFlash(WHITE:Lerp(color, 0.35), if (o :: any).ult then 0.6 else 0.4, 0.24)
+		CombatFx.screenFlash(WHITE:Lerp(color, 0.55), if (o :: any).ult then 0.26 else 0.14, 0.2)
 		if (o :: any).ult then
 			CombatFx.impactFrame("white")
 		end

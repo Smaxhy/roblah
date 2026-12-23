@@ -415,11 +415,14 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 		t.Enabled = true
 	end
 	task.delay(duration, function()
-		if model:GetAttribute("WeaponFxSwing") == n then
-			for _, t in list do
-				t.Enabled = false
+		-- (the weapon may be gone by now)
+		pcall(function()
+			if model:GetAttribute("WeaponFxSwing") == n then
+				for _, t in list do
+					t.Enabled = false
+				end
 			end
-		end
+		end)
 	end)
 end
 

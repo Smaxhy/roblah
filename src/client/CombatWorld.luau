@@ -465,7 +465,7 @@ function CombatWorld.damage(d: any)
 		el = d.element
 	end
 	local elColor = if el and F and F.palette then F.palette(el).core else nil
-	local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.4) else WHITE
+	local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.3) else WHITE
 	local out, up = rung(at)
 	local size = 19 + over * 5
 	if d.crit then

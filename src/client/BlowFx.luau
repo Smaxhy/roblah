@@ -168,7 +168,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	if not drawn(S, "hitstar") then
 		-- (no pictures on this device: the same beats in Neon)
 		F.coreFlash(pos, color, (0.5 + f * 0.28), 0.08 + f * 0.025)
-		F.needles(pos, WHITE:Lerp(color, 0.4), 3 + math.floor(f * 2.4), { dir = dir, spread = if dir then 0.42 else 1, len = 0.9 + f * 0.5, speed = 4 + f * 2, width = 0.07 + f * 0.03, dur = 0.14 + f * 0.04, gravity = 0.8 })
+		F.needles(pos, WHITE:Lerp(color, 0.4), math.max(2, math.floor((3 + f * 2.4) * k)), { dir = dir, spread = if dir then 0.42 else 1, len = 0.9 + f * 0.5, speed = 4 + f * 2, width = 0.07 + f * 0.03, dur = 0.14 + f * 0.04, gravity = 0.8 })
 		if f >= 1.2 or crit then
 			F.shockRing(pos, WHITE:Lerp(color, 0.4), 1.4 + f, { dur = 0.2 + f * 0.03, width = 0.12 + f * 0.05, thick = 0.05, segs = 12, normal = dir, delay = 0.04 })
 		end
@@ -206,7 +206,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 		S.emit("speedlines", { at = pos, delay = 0.01, life = 0.15, size = { { 0, R * 7.5 }, { 1, R * 5.6 } }, alpha = { { 0, 0.95 }, { 0.6, 0.7 }, { 1, 0 } }, color = GOLD:Lerp(WHITE, 0.3), bright = F.bright(1.8), rot = math.random() * 360 })
 	end
 	-- 4. sparks, the way it went
-	F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })
+	F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * k * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })
 	if el ~= "physical" and el ~= "none" then
 		F.later(0.03, function()
 			accent(S, pos, el, color, R, dir, if q.low then 1 else math.floor(1.4 + f * 0.9))
