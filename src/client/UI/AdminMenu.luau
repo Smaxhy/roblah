@@ -233,7 +233,7 @@ end
 function AdminMenu.open(ctx, layer: Instance)
 	local hunter = Theme.isHunter()
 	local TABS = if hunter then HUNTER_TABS else OTHER_TABS
-	local sheet = Sheets.open(layer, "MOD   /   Hunter control room", nil, { wide = true, center = true })
+	local sheet = Sheets.open(layer, "Moderator tools", nil, { wide = true, center = true })
 	local content = sheet.content
 	local state = nil
 	local target: number? = nil

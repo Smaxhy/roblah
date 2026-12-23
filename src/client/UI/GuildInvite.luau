@@ -407,7 +407,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	for i, ch in pending.choices or {} do
 		local hint = choiceHint(i, ch)
 		if i == 3 and hint then
-			table.insert(hintBits, string.upper(choiceLabel(i, ch)) .. ": " .. hint .. " (a charisma check)")
+			table.insert(hintBits, hint .. " (a Charisma check)")
 		end
 	end
 	new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, hintH), Text = table.concat(hintBits, ""), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = narrow, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = foot })
