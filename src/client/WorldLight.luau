@@ -1,0 +1,345 @@
+--[[
+	THE ONE PLACE THAT LIGHTS THE WORLD (BitLeveling, client). While you walk, this module alone
+	writes the Lighting service: the clock, the ambient light, the sun, the Atmosphere, the sky, the
+	clouds, the exposure, the colour grade and the bloom. What each place looks like is a table
+	(Hunter/WorldMoods); this decides which place you are in and eases from one to the next.
+
+	  a dungeon        client/DungeonMood says so (WorldLight.enter / leave), by its theme
+	  under the ground homes, the guild halls, the sparring hall: the warm indoor light
+	  the city         the server's clock and weather (ReplicatedStorage.BitLevelingCity), leaning the
+	                   way of the island or the rail city you are standing in; an event there can hold
+	                   a stage of its own light (the folder's LightStage_<place>: Hunter/WorldMoods.stage)
+
+	Walking out of the world (the life screens) puts back everything as it was. A cutscene, the title
+	and the 3D windows on the screens still set their own light, but only when you aren't walking.
+	client/PostFx adds its flash on top of the exposure written here (Lighting's PlaceExposure);
+	client/LightGuard keeps the ceilings on bloom, rays and exposure.
+
+		WorldLight.begin() / WorldLight.finish()     client/HunterLive, as you start and stop walking
+		WorldLight.enter(theme, accent, kind) / WorldLight.leave()
+		WorldLight.step(dt)                          its own loop calls it, fifteen times a second
+		WorldLight.place() -> string                 "city", "jeju", "dungeon:crypt", "home"... (tests)
+		WorldLight.mood() -> the mood on the screen
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local WorldLight = {}
+
+local Moods: any = nil
+pcall(function()
+	Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
+end)
+
+local PROPS = { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "FogStart", "FogEnd", "FogColor" }
+local AIR = { "Density", "Haze", "Glare", "Offset", "Color", "Decay" }
+
+local saved: any = nil -- the light as it was before the walk
+local made: { Instance } = {}
+local grade: any, air: any, sky: any, clouds: any, bloom: any = nil, nil, nil, nil, nil
+local now: any = nil -- the mood on the screen (eased)
+local dungeon: any = nil -- { theme, accent, kind }
+local where = ""
+local regions: any = nil
+
+local function add(class: string, name: string, props: any, parent: Instance): any
+	local i = Instance.new(class)
+	i.Name = name
+	for k, v in props do
+		(i :: any)[k] = v
+	end
+	i.Parent = parent
+	table.insert(made, i)
+	return i
+end
+
+function WorldLight.begin()
+	if saved or not Moods then
+		return
+	end
+	saved = { props = {}, air = nil }
+	for _, k in PROPS do
+		pcall(function()
+			saved.props[k] = (Lighting :: any)[k]
+		end)
+	end
+	pcall(function()
+		air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air then
+			saved.air = {}
+			for _, k in AIR do
+				saved.air[k] = air[k]
+			end
+		else
+			air = add("Atmosphere", "CityAir", { Density = 0.25 }, Lighting)
+		end
+	end)
+	pcall(function()
+		if not Lighting:FindFirstChildOfClass("Sky") then
+			sky = add("Sky", "CitySky", { SunAngularSize = 11, MoonAngularSize = 9, StarCount = 2400 }, Lighting)
+		end
+	end)
+	pcall(function()
+		clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+		if not clouds then
+			clouds = add("Clouds", "CityClouds", { Cover = 0.4, Density = 0.4, Color = Color3.fromRGB(255, 248, 238) }, Workspace.Terrain)
+		end
+	end)
+	pcall(function()
+		grade = add("ColorCorrectionEffect", "PlaceGrade", {}, Lighting)
+	end)
+	pcall(function()
+		bloom = Lighting:FindFirstChild("LifeSimBloom")
+		if bloom then
+			saved.bloom = { bloom.Intensity, bloom.Size, bloom.Threshold, bloom.Enabled }
+			bloom.Enabled = true
+		else
+			bloom = add("BloomEffect", "LifeSimBloom", { Intensity = 0.1, Size = 18, Threshold = 1.9 }, Lighting)
+		end
+	end)
+	now = nil
+	WorldLight.step(1)
+end
+
+function WorldLight.finish()
+	if not saved then
+		return
+	end
+	local s = saved
+	saved, now, dungeon, where = nil, nil, nil, ""
+	pcall(function()
+		Lighting:SetAttribute("PlaceExposure", nil)
+	end)
+	for k, v in s.props do
+		pcall(function()
+			(Lighting :: any)[k] = v
+		end)
+	end
+	pcall(function()
+		if s.air and air then
+			for k, v in s.air do
+				air[k] = v
+			end
+		end
+		if s.bloom and bloom then
+			bloom.Intensity, bloom.Size, bloom.Threshold, bloom.Enabled = s.bloom[1], s.bloom[2], s.bloom[3], s.bloom[4]
+		end
+	end)
+	for _, i in made do
+		pcall(function()
+			i:Destroy()
+		end)
+	end
+	table.clear(made)
+	grade, air, sky, clouds, bloom = nil, nil, nil, nil, nil
+end
+
+function WorldLight.active(): boolean
+	return saved ~= nil
+end
+
+function WorldLight.enter(theme: string?, accent: Color3?, kind: string?)
+	dungeon = { theme = theme, accent = accent, kind = kind }
+	-- (a room you have just been put in is never seen in the last place's light)
+	now = nil
+end
+function WorldLight.leave()
+	dungeon = nil
+	now = nil
+end
+
+-- ── which place this is ───────────────────────────────────────────────────────
+local function cityFolder(): Instance?
+	local ok, f = pcall(function()
+		return ReplicatedStorage:FindFirstChild("BitLevelingCity")
+	end)
+	return if ok then f else nil
+end
+local function readRegions(folder: Instance): any
+	local ds = folder:FindFirstChild("Districts")
+	if not ds then
+		return nil
+	end
+	local list = {}
+	for _, c in ds:GetChildren() do
+		local center, size = c:GetAttribute("Center"), c:GetAttribute("Size")
+		-- (the city's own districts share the city's light: only the far places have their own)
+		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and center.Magnitude > 3000 then
+			table.insert(list, { id = c.Name, center = center, half = size / 2 })
+		end
+	end
+	return list
+end
+
+-- the place a point is in (pure: tests)
+function WorldLight.placeAt(pos: Vector3?, list: { any }?, extent: number?): string
+	if not pos then
+		return "city"
+	end
+	if pos.Y < -1200 then
+		return "hall"
+	elseif pos.Y < -300 then
+		return "home"
+	end
+	for _, r in list or {} do
+		-- (out to sea too: the light is the island's until you are well away)
+		if math.abs(pos.X - r.center.X) < r.half.X + 500 and math.abs(pos.Z - r.center.Z) < r.half.Z + 500 then
+			return string.lower(r.id)
+		end
+	end
+	local half = (extent or 2600) / 2 + 900
+	if math.abs(pos.X) < half and math.abs(pos.Z) < half then
+		return "city"
+	end
+	return "home" -- (the private rooms stand by themselves, far out)
+end
+
+local function wanted(): any
+	if dungeon then
+		where = "dungeon:" .. tostring(dungeon.theme)
+		if dungeon.theme == "coast" then
+			return Moods.coast()
+		end
+		return Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
+	end
+	local folder = cityFolder()
+	if folder and (regions == nil or #regions == 0) then
+		regions = readRegions(folder)
+	end
+	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	local pos = root and root:IsA("BasePart") and root.Position or nil
+	local extent = folder and tonumber(folder:GetAttribute("Extent")) or nil
+	where = WorldLight.placeAt(pos, regions, extent)
+	if where == "home" or where == "hall" then
+		return Moods.interior(where)
+	end
+	local hour = folder and tonumber(folder:GetAttribute("Clock")) or 16.2
+	-- (an event there can hold a light of its own: Hunter/WorldMoods.stage)
+	local stage = folder and folder:GetAttribute("LightStage_" .. string.gsub(where, "%W", "_"))
+	return Moods.outdoor(where, hour, folder and tostring(folder:GetAttribute("Weather")) or "clear", if type(stage) == "string" and stage ~= "" then stage else nil)
+end
+
+function WorldLight.place(): string
+	return where
+end
+function WorldLight.mood(): any
+	return now
+end
+
+-- ── on the screen ─────────────────────────────────────────────────────────────
+local function put(inst: any, prop: string, value: any)
+	if inst == nil or value == nil then
+		return
+	end
+	local was = inst[prop]
+	if type(value) == "number" and type(was) == "number" then
+		if math.abs(was - value) < 0.0015 then
+			return
+		end
+	elseif typeof(value) == "Color3" and typeof(was) == "Color3" then
+		if math.abs(was.R - value.R) + math.abs(was.G - value.G) + math.abs(was.B - value.B) < 0.004 then
+			return
+		end
+	elseif was == value then
+		return
+	end
+	inst[prop] = value
+end
+
+local lastPlace = ""
+function WorldLight.step(dt: number)
+	if not saved or not Moods then
+		return
+	end
+	-- (a 3D window on a screen is up: it lights its own stage, and hands the light back: UI/World3D)
+	if Lighting:FindFirstChild("LifeSimWorldImpact") then
+		return
+	end
+	local want = wanted()
+	-- (from one place to another at once: a trip fades to black anyway; within a place, slowly)
+	local jump = now == nil or lastPlace ~= where and (string.find(where, "dungeon", 1, true) ~= nil or string.find(lastPlace, "dungeon", 1, true) ~= nil or where == "home" or where == "hall" or lastPlace == "home" or lastPlace == "hall")
+	lastPlace = where
+	local clock = want.clock
+	if jump then
+		now = want
+	else
+		local k = 1 - math.exp(-dt * 1.4)
+		-- (round the clock the short way: 23.9 to 0.1 is a few minutes)
+		local d = (clock - now.clock + 12) % 24 - 12
+		local at = if math.abs(d) < 0.02 then clock else (now.clock + d * math.min(1, k * 3)) % 24
+		now = Moods.mix(now, want, k)
+		now.clock = at
+	end
+	local m = now
+	pcall(function()
+		put(Lighting, "ClockTime", m.clock)
+		put(Lighting, "Brightness", m.brightness)
+		put(Lighting, "Ambient", m.ambient)
+		put(Lighting, "OutdoorAmbient", m.outdoor)
+		put(Lighting, "EnvironmentDiffuseScale", m.diffuse)
+		put(Lighting, "EnvironmentSpecularScale", m.specular)
+		put(Lighting, "FogStart", m.fogStart)
+		put(Lighting, "FogEnd", m.fogEnd)
+		-- (client/PostFx adds its flash to this, and writes the sum itself while one is on)
+		Lighting:SetAttribute("PlaceExposure", m.exposure)
+		if (Lighting:GetAttribute("PunchExposure") or 0) == 0 then
+			put(Lighting, "ExposureCompensation", m.exposure)
+		end
+	end)
+	pcall(function()
+		if air then
+			put(air, "Density", m.air.density)
+			put(air, "Haze", m.air.haze)
+			put(air, "Glare", m.air.glare)
+			put(air, "Offset", m.air.offset)
+			put(air, "Color", m.air.color)
+			put(air, "Decay", m.air.decay)
+		end
+	end)
+	pcall(function()
+		if grade then
+			put(grade, "TintColor", m.grade.tint)
+			put(grade, "Brightness", m.grade.brightness)
+			put(grade, "Contrast", m.grade.contrast)
+			put(grade, "Saturation", m.grade.saturation)
+		end
+	end)
+	pcall(function()
+		if clouds and not m.inside then
+			local w = cityFolder()
+			local weather = w and w:GetAttribute("Weather")
+			put(clouds, "Cover", if weather == "rain" then 0.86 elseif weather == "fog" then 0.7 else 0.44)
+		end
+		-- (the bloom only as the place changes: a fight leans on it in between, client/PostFx)
+		if bloom and jump then
+			bloom.Intensity, bloom.Size, bloom.Threshold = m.bloom.intensity, m.bloom.size, m.bloom.threshold
+		end
+	end)
+end
+
+local started = false
+function WorldLight.start()
+	if started then
+		return
+	end
+	started = true
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt)
+		since += dt
+		if since < 1 / 15 then
+			return
+		end
+		local d = since
+		since = 0
+		if saved then
+			WorldLight.step(d)
+		end
+	end)
+end
+
+return WorldLight
