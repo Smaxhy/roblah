@@ -1392,9 +1392,25 @@ function Harness.boot(dev, opts)
 			end,
 		}, { __index = roblox.CFrame }),
 		Color3 = roblox.Color3,
-		ColorSequence = roblox.ColorSequence,
+		-- (this Lune gives ColorSequence.new(a, b) the first colour at both ends: a picture of a
+		-- gradient came out flat, so the two ends are spelled out)
+		ColorSequence = setmetatable({
+			new = function(a, b)
+				if b == nil then
+					return roblox.ColorSequence.new(a)
+				end
+				return roblox.ColorSequence.new({ roblox.ColorSequenceKeypoint.new(0, a), roblox.ColorSequenceKeypoint.new(1, b) })
+			end,
+		}, { __index = roblox.ColorSequence }),
 		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
-		NumberSequence = roblox.NumberSequence,
+		NumberSequence = setmetatable({
+			new = function(a, b)
+				if b == nil or type(a) ~= "number" then
+					return roblox.NumberSequence.new(a)
+				end
+				return roblox.NumberSequence.new({ roblox.NumberSequenceKeypoint.new(0, a), roblox.NumberSequenceKeypoint.new(1, b) })
+			end,
+		}, { __index = roblox.NumberSequence }),
 		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 		NumberRange = roblox.NumberRange,
 		Rect = roblox.Rect,

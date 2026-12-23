@@ -18,6 +18,8 @@ local Tip = require(script.Parent.Tip)
 local Layout = require(script.Parent.Layout)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
+-- (BitLeveling) job, home, family and mood, always in sight (UI/LifeStrip)
+local LifeStrip = require(script.Parent.LifeStrip)
 -- (the opening) NEXT GOAL: one clear thing to do now, and why (UI/NextGoal.luau)
 local NextGoalUi = require(script.Parent.NextGoal)
 -- (the Hunter style) a phone's file card: the name, the age, the class (and a row of chips when
@@ -388,6 +390,14 @@ function Hud.build(ctx, parent)
 		ZIndex = 3,
 		Parent = header,
 	}, { Kit.list(6, Enum.FillDirection.Horizontal) })
+	if hunterHead and Theme.flags.graphite then
+		self.lifeStrip = LifeStrip.build(ctx, header)
+		self.lifeStrip.frame.Position = UDim2.new(0, 0, 1, -LifeStrip.ROW_H + 4)
+		self.lifeStrip.frame.ZIndex = 3
+		self.chips.Visible = false
+		self.headerH = HEAD_H + LifeStrip.ROW_H + 2
+		header.Size = UDim2.new(1, 0, 0, self.headerH)
+	end
 	local headerTap = new("TextButton", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, -120, 0, 64),
@@ -1818,7 +1828,7 @@ end
 -- the name, the class, the licence, the money, the chips (only when there are some) and the
 -- stats on the bottom edge, so there's never a hole between them on any screen height
 local LEFT_ROWS = { name = 10, class = 46, licence = 82, money = 112, chips = 144 }
-local LEFT_CHIPS_H = 52
+local LEFT_CHIPS_H = LifeStrip.GRID_H
 -- the stats' height on the left panel (the MP pool under them)
 function Hud:leftStatsH(): number
 	return self.statCount * 32 + (if Theme.flags.graphite then 42 else 50)
@@ -1861,6 +1871,23 @@ function Hud:setBusy(busy: boolean)
 	self:refreshButtons()
 end
 
+-- THE WAY OUT INTO THE CITY says what waits there: people while you're young, Gates once you can
+function Hud:sayCity()
+	local walk = self.walkButton
+	local face = walk and walk:FindFirstChild("Face")
+	if not face or not self.life then
+		return
+	end
+	local line = walk:FindFirstChild("Line")
+	if not line then
+		line = new("TextLabel", { Name = "Line", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -8, 0, 15), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = walk.ZIndex + 1, Parent = walk })
+		face.Position = UDim2.fromOffset(0, 7)
+		face.Size = UDim2.new(1, 0, 0, 28)
+	end
+	local rank = Hud.rankOf(self.life)
+	line.Text = if rank then (if self.wide then "Gates, bosses and work" else "Gates and work") else (if self.wide then "Walk around, meet people" else "Walk around")
+end
+
 function Hud:refreshButtons()
 	local life = self.life
 	local pending = life and life.pending ~= nil
@@ -1873,7 +1900,7 @@ function Hud:refreshButtons()
 	self.setMenuEnabled(not self.busy)
 	local crewAge = self.crewAge
 	local function two(title: string, sub: string): string
-		return title .. '\n<font size="11">' .. sub .. "</font>"
+		return title .. '\n<font size="12">' .. sub .. "</font>"
 	end
 	local chain, hold = self.chain, self.hold
 	local mood = "busy"
@@ -1905,6 +1932,7 @@ function Hud:refreshButtons()
 		self.ageLabel.Text = "+1 YEAR"
 	end
 	self:setAgeMood(mood)
+	self:sayCity()
 end
 
 function Hud:setLife(life)
@@ -2071,9 +2099,15 @@ function Hud:setLife(life)
 		Kit.chip("No marks on file", C.faint, 1).Parent = self.chips
 	end
 	if hunter then
-		self.chips.Visible = order > 0 or self.full == true
-		self:setHeaderH(if order > 0 then HEAD_H + 28 else HEAD_H)
-		self:layoutLeft(order > 0)
+		if self.lifeStrip then
+			-- (what a row of little tags said is one word under MOOD, and all of it on a tap)
+			self.lifeStrip:set(life)
+			self:layoutLeft(true)
+		else
+			self.chips.Visible = order > 0 or self.full == true
+			self:setHeaderH(if order > 0 then HEAD_H + 28 else HEAD_H)
+			self:layoutLeft(order > 0)
+		end
 	end
 
 	local vitalKey = info.stats and info.stats.vital
@@ -2242,7 +2276,12 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			self.headsLabel.Visible = true
 			self.sanityLabel.Size = UDim2.new(0.55, 0, 0, 15)
 			-- the chips wrap instead of scrolling sideways
-			self.chips.Visible = true
+			self.chips.Visible = self.lifeStrip == nil
+			if self.lifeStrip then
+				self.lifeStrip:shape(true)
+				self.lifeStrip.frame.Position = UDim2.new()
+				self.lifeStrip.frame.Parent = self.leftChips
+			end
 			self.chips.Parent = self.leftChips
 			self.chips.Position = UDim2.fromOffset(0, 0)
 			self.chips.Size = UDim2.fromScale(1, 1)
@@ -2271,6 +2310,11 @@ function Hud:setWide(wide: boolean, leftW: number?)
 				grid.CellPadding = UDim2.new(0, 16, 0, 6)
 				self.statGrid.Size = UDim2.new(1, 0, 0, rows * 32 - 6)
 				self.sanityRow.Position = UDim2.new(0, 0, 0, rows * 32 + 2)
+			end
+			if self.lifeStrip then
+				self.lifeStrip:shape(false)
+				self.lifeStrip.frame.Position = UDim2.new(0, 0, 1, -LifeStrip.ROW_H + 4)
+				self.lifeStrip.frame.Parent = self.header
 			end
 			self.chips.Parent = self.header
 			self.chips.Position = UDim2.new(0, 0, 1, -24)
@@ -2335,6 +2379,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 	if walkWord then
 		walkWord.Text = if wide then "ENTER CITY" else "CITY"
 	end
+	self:sayCity()
 	self:layout()
 end
 

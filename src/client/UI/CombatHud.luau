@@ -199,7 +199,7 @@ local function meter(parent: Instance, o: any): any
 	if o.tag then
 		local y = if over > 0 then 0 else h + 2
 		local lh = math.max(12, math.abs(over) - 2)
-		m.tag = label({ Name = "Tag", Text = o.tag, Position = UDim2.fromOffset(0, y), Size = UDim2.new(0, 50, 0, lh), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, Visible = o.showTag ~= false, ZIndex = 3, Parent = holder })
+		m.tag = label({ Name = "Tag", Text = o.tag, Position = UDim2.fromOffset(0, y), Size = UDim2.new(0, 50, 0, lh), FontFace = F.displayMed, TextSize = o.small or 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, Visible = o.showTag ~= false, ZIndex = 3, Parent = holder })
 		m.text = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, y), Size = UDim2.new(1, -30, 0, lh), FontFace = F.title, TextSize = o.text or 12, TextColor3 = o.ink or WHITE, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = holder })
 	end
 	return m
@@ -259,11 +259,11 @@ local function keycap(parent: Instance, text: string, order: number?): TextLabel
 		BackgroundColor3 = C.shade,
 		BackgroundTransparency = 0.12,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(0, 18),
+		Size = UDim2.fromOffset(0, 19),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = text,
 		FontFace = F.title,
-		TextSize = 11,
+		TextSize = 13,
 		TextColor3 = C.text,
 		LayoutOrder = order or 0,
 		Parent = parent,
@@ -471,37 +471,39 @@ end
 -- shade, so it is read against any street and hides none of it.
 function CombatHud:buildVitals()
 	local wide = self.wide
-	local w = if wide then 262 else 184
-	local mark = if wide then 42 else 34
+	local w = if wide then 292 else 184
+	local mark = if wide then 48 else 34
 	local x = mark + 10
-	local f = new("Frame", { Name = "Vitals", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m), Size = UDim2.fromOffset(w, if wide then 72 else 68), Parent = self.root })
+	local f = new("Frame", { Name = "Vitals", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m), Size = UDim2.fromOffset(w, if wide then 80 else 68), Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, Position = UDim2.fromOffset(-self.m, -10), Size = UDim2.new(1, self.m + 60, 1, 18), ZIndex = 0, Parent = f }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.55, 0.66), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	local id = new("Frame", { Name = "Identity", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, mark), Parent = f })
 	self.badgeAt = new("Frame", { Name = "Badge", BackgroundTransparency = 1, Size = UDim2.fromOffset(mark, mark), Parent = id })
-	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(x, -1), Size = UDim2.new(1, -x - 86, 0, 17), FontFace = F.title, TextSize = if wide then 15 else 13, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
-	self.subLabel = label({ Name = "Sub", Position = UDim2.fromOffset(x, if wide then 54 else 49), Size = UDim2.new(1, -x, 0, 14), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, Parent = id })
-	local hpH, mpH = if wide then 9 else 8, 4
-	self.hp = meter(f, { name = "Health", tag = "HP", showTag = false, color = K.hp, height = hpH, words = 18, text = if wide then 14 else 12, position = UDim2.fromOffset(x, -1), size = UDim2.new(1, -x, 0, 18 + hpH) })
-	self.mp = meter(f, { name = "Mana", tag = "MP", color = K.mp, height = mpH, words = -15, text = 11, ink = C.sub, position = UDim2.fromOffset(x, 17 + hpH + 4), size = UDim2.new(1, -x, 0, mpH + 15) })
+	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(x, -1), Size = UDim2.new(1, -x - 86, 0, 17), FontFace = F.title, TextSize = if wide then 17 else 13, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
+	self.subLabel = label({ Name = "Sub", Position = UDim2.fromOffset(x, if wide then 62 else 54), Size = UDim2.new(1, -x, 0, 16), FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, Parent = id })
+	-- (thick enough to read in the corner of an eye, mid-fight)
+	local hpH, mpH = if wide then 13 else 10, if wide then 7 else 5
+	local top = if wide then 20 else 18
+	self.hp = meter(f, { name = "Health", tag = "HP", showTag = false, color = K.hp, height = hpH, words = top, text = if wide then 16 else 13, position = UDim2.fromOffset(x, -1), size = UDim2.new(1, -x, 0, top + hpH) })
+	self.mp = meter(f, { name = "Mana", tag = "MP", color = K.mp, height = mpH, words = -16, text = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + 3), size = UDim2.new(1, -x, 0, mpH + 16) })
 	self.mp.tag.Visible = false
 	-- (what the last blow took, or a heal gave, beside your Health for a moment)
 	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, 8, 0, 14), Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 15, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
 	-- (a Tanker) THE GUARD: how much of each blow it takes, draining as it runs out; full and lit
 	-- while you hold a block
-	self.guard = meter(f, { name = "GuardMeter", tag = "GUARD", color = K.guard, height = 4, words = -14, text = 11, ink = C.sub, position = UDim2.fromOffset(x, if wide then 56 else 52), size = UDim2.new(1, -x, 0, 18) })
+	self.guard = meter(f, { name = "GuardMeter", tag = "GUARD", color = K.guard, height = 6, words = -15, text = if wide then 13 else 12, small = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + mpH + 22), size = UDim2.new(1, -x, 0, 21) })
 	self.guard.track.Visible = false
-	self.reserveY = 17 + hpH + 4 + mpH + 3
+	self.reserveY = top + hpH + mpH + 5
 	local row = new("Frame", { Name = "Reserves", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, self.reserveY), Size = UDim2.new(1, -x, 0, 16), Parent = f }, { Kit.list(5, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-	self.dodgeTag = label({ Name = "DodgeTag", Text = "DASH", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
+	self.dodgeTag = label({ Name = "DodgeTag", Text = "DASH", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
 	self.dodgePips = new("Frame", { Name = "Dodges", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = row }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	-- (the dash's cooldown: fills as the next charge comes back; hidden when every charge is in hand)
 	self.dashCd = new("Frame", { Name = "DashCooldown", BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(26, 3), LayoutOrder = 3, Visible = false, Parent = row }, { Kit.round() })
 	self.dashCdFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = self.dashCd }, { Kit.round() })
-	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = 11, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 4, Parent = row })
+	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 4, Parent = row })
 	-- what's on you: burning, poisoned, chilled... (the server's Status attribute), one word each
-	self.statusLabel = label({ Name = "Status", Text = "", Position = UDim2.fromOffset(x, self.reserveY + 17), Size = UDim2.new(1, -x, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.title, TextSize = 11, TextColor3 = K.danger, TextStrokeTransparency = 0.5, Parent = f })
+	self.statusLabel = label({ Name = "Status", Text = "", Position = UDim2.fromOffset(x, self.reserveY + 17), Size = UDim2.new(1, -x, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.danger, TextStrokeTransparency = 0.5, Parent = f })
 	self.vitals = f
 end
 
@@ -646,7 +648,7 @@ local ROOM_WORD = { halls = "HALLS", ["break"] = "BREAK", boss = "BOSS ROOM" }
 
 function CombatHud:buildTracker()
 	local wide = self.wide
-	local w = if wide then 244 else 176
+	local w = if wide then 268 else 180
 	local f = plate({ Name = "Tracker", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -self.m, 0, self.m), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = self.root })
 	Kit.padding(8, 10, 9, 10).Parent = f
 	Kit.list(4).Parent = f
@@ -655,9 +657,9 @@ function CombatHud:buildTracker()
 	-- GATE" on a phone) takes a second line rather than an "..."
 	local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, headH), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = f })
 	self.gateAt = new("Frame", { Name = "Gate", BackgroundTransparency = 1, Size = UDim2.fromOffset(headH, headH), Parent = head })
-	self.trackWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(headH + 6, 0), Size = UDim2.new(1, -headH - 6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = head }, { Kit.list(1) })
-	self.trackTitle = label({ Name = "Title", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if wide then 14 else 13, TextWrapped = true, LayoutOrder = 1, Parent = self.trackWords })
-	self.trackKind = label({ Name = "Kind", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = 11, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 2, Parent = self.trackWords })
+	self.trackWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(headH + 6, 0), Size = UDim2.new(1, -headH - 6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = head }, { Kit.list(3) })
+	self.trackTitle = label({ Name = "Title", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if wide then 16 else 13, TextWrapped = true, LayoutOrder = 1, Parent = self.trackWords })
+	self.trackKind = label({ Name = "Kind", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 2, Parent = self.trackWords })
 	-- (on a phone the way out sits beside the room and what's left of it: the plate stays short
 	-- and the Gate's name keeps the whole first row)
 	local rows: Instance = f
@@ -671,18 +673,18 @@ function CombatHud:buildTracker()
 	-- the room: a pip each, the one you're in lit [3]
 	local room = new("Frame", { Name = "Room", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2, Parent = rows }, { Kit.list(7, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.roomPips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = room }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-	self.roomLabel = label({ Name = "RoomLabel", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = C.text, LayoutOrder = 2, Parent = room })
+	self.roomLabel = label({ Name = "RoomLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, LayoutOrder = 2, Parent = room })
 	self.trackRoom = room
 	-- monsters left: the number, and how much of the room is done
 	local left = new("Frame", { Name = "Left", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, Parent = rows })
-	self.leftLabel = label({ Name = "LeftLabel", Size = UDim2.new(0.56, 0, 1, 0), FontFace = F.title, TextSize = 11, TextColor3 = C.text, Parent = left })
+	self.leftLabel = label({ Name = "LeftLabel", Size = UDim2.new(0.56, 0, 1, 0), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, Parent = left })
 	local leftBack = new("Frame", { Name = "Done", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 3), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Parent = left }, { Kit.round() })
 	self.leftFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = leftBack }, { Kit.round() })
 	self.trackLeft = left
 	-- (going in together) carried: the tag, and the share you keep; a fork left open or split
-	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = 11, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
-	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = 11, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
-	self.objective = label({ Name = "Objective", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = if wide then 12 else 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, Parent = f })
+	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
+	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
+	self.objective = label({ Name = "Objective", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = if wide then 13 else 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, Parent = f })
 	-- what you can do from here: the way out of a Gate; in the city, answer the Gate near you,
 	-- help someone, the loadout, back to your life
 	local actions = new("Frame", { Name = "Do", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = f }, {
@@ -698,7 +700,7 @@ function CombatHud:buildTracker()
 			AutomaticSize = if wide then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
 			Text = "",
 			FontFace = F.title,
-			TextSize = 11,
+			TextSize = if self.wide then 13 else 12,
 			TextColor3 = if name == "Respond" then C.onAccent elseif name == "Leave" then C.crimsonHi else C.text,
 			LayoutOrder = order,
 			Parent = if beside and self.trackMid then self.trackMid else actions,
@@ -974,19 +976,19 @@ function CombatHud:buildBoss()
 	-- (no box: a name, a slim bar, and what to do about it, on a soft shade)
 	local w = if wide then math.clamp(self.w * 0.36, 260, 520) else self.w - self.m * 2
 	local y = if wide then self.m - 4 else self.m + 112
-	local f = new("Frame", { Name = "Boss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, 46), Visible = false, Parent = self.root })
+	local f = new("Frame", { Name = "Boss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, 56), Visible = false, Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.new(1.2, 0, 1, 12), ZIndex = 0, Parent = f }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.6), NumberSequenceKeypoint.new(0.78, 0.6), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	self.bossName = label({ Name = "Name", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0.66, 0, 0, 19), FontFace = F.title, TextSize = if wide then 17 else 15, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.bossHp = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.new(0.3, 0, 0, 18), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
-	self.bossBar = meter(f, { name = "Health", color = K.danger, height = 8, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 8) })
-	self.breakTrack = new("Frame", { Name = "Guard", BorderSizePixel = 0, BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromOffset(0, 31), Visible = false, Parent = f }, { Kit.round() })
+	self.bossBar = meter(f, { name = "Health", color = K.danger, height = 12, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 12) })
+	self.breakTrack = new("Frame", { Name = "Guard", BorderSizePixel = 0, BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 0, 4), Position = UDim2.fromOffset(0, 35), Visible = false, Parent = f }, { Kit.round() })
 	self.breakFill = new("Frame", { Name = "Progress", BorderSizePixel = 0, BackgroundColor3 = K.warn, Size = UDim2.fromScale(0, 1), Parent = self.breakTrack }, { Kit.round() })
 	self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.line })
-	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 34), Size = UDim2.new(0.66, 0, 0, 14), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
-	local phases = new("Frame", { Name = "Phases", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 34), Size = UDim2.new(0.4, 0, 0, 14), BackgroundTransparency = 1, Parent = f }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
-	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 0, Parent = phases })
+	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 41), Size = UDim2.new(0.66, 0, 0, 16), FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	local phases = new("Frame", { Name = "Phases", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 41), Size = UDim2.new(0.4, 0, 0, 16), BackgroundTransparency = 1, Parent = f }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 0, Parent = phases })
 	self.bossPhases = phases
 	self.boss = f
 end
@@ -1055,7 +1057,7 @@ function CombatHud:buildGame()
 	local w = if wide then math.clamp(self.w * 0.38, 340, 560) else self.w - self.m * 2
 	local h = if wide then 112 else 108
 	local f = plate({ Name = "BossGame", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m + 64), Size = UDim2.fromOffset(w, h), Visible = false, Parent = self.root }, K.gold, 0.12)
-	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 13), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, Parent = f })
+	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 16), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, Parent = f })
 	self.gameLeft = label({ Name = "Left", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(80, 16), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	self.gameTitle = label({ Name = "Title", Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 24), FontFace = F.title, TextSize = if wide then 22 else 19, Parent = f })
 	self.gameTip = label({ Name = "Tip", Position = UDim2.fromOffset(12, 49), Size = UDim2.new(1, -24, 0, 32), FontFace = F.uiBold, TextSize = if wide then 16 else 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
@@ -1178,7 +1180,7 @@ end
 -- ── the target: what you're locked on to [16] ─────────────────────────────────
 function CombatHud:buildTarget()
 	local wide = self.wide
-	local w = if wide then 240 else math.min(220, self.w - self.m * 2)
+	local w = if wide then 280 else math.min(220, self.w - self.m * 2)
 	local f = new("Frame", { Name = "Target", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m), Size = UDim2.fromOffset(w, 28), Visible = false, Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -5), Size = UDim2.new(1.25, 0, 1, 10), ZIndex = 0, Parent = f }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.6), NumberSequenceKeypoint.new(0.78, 0.6), NumberSequenceKeypoint.new(1, 1) }) }),
@@ -1188,9 +1190,9 @@ function CombatHud:buildTarget()
 		self:act("lock")
 	end)
 	self.targetBadge = new("Frame", { Name = "Badge", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(16, 16), Parent = f })
-	self.targetName = label({ Name = "Name", Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -84, 0, 18), FontFace = F.title, TextSize = 13, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
-	self.targetState = label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(60, 18), FontFace = F.displayMed, TextSize = 11, TextColor3 = K.warn, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
-	self.targetBar = meter(f, { name = "Health", color = K.warn, height = 5, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 5) })
+	self.targetName = label({ Name = "Name", Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -88, 0, 18), FontFace = F.title, TextSize = if wide then 16 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	self.targetState = label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(60, 18), FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.warn, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	self.targetBar = meter(f, { name = "Health", color = K.warn, height = 8, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 8) })
 	self.target = f
 end
 -- where the boss bar, the target's plate and the party stand. On a wide screen the plate hangs
@@ -1265,7 +1267,7 @@ end
 -- ── the party: who is in there with you [4] ───────────────────────────────────
 function CombatHud:buildParty()
 	local w = if self.wide then 186 else 156
-	local f = new("Frame", { Name = "Party", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m + (if self.wide then 100 else 104)), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = self.root }, { Kit.list(3) })
+	local f = new("Frame", { Name = "Party", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m + (if self.wide then 104 else 104)), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = self.root }, { Kit.list(3) })
 	self.party = f
 end
 -- who is in there with you: { { name, rank, class, hp, maxHp, down } } (nil: nobody)
@@ -1345,9 +1347,9 @@ function CombatHud:paintParty()
 		local long = carried and not down and self.wide
 		local stateText = if down then "DOWN" elseif mark then "HEAL" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
 		local stateW = if down or mark then 44 elseif long then 80 else 14
-		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if down then C.faint else C.text, TextWrapped = true, Parent = top })
-		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 14), Text = stateText, FontFace = F.title, TextSize = 11, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 3, order = 2 })
+		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextWrapped = true, Parent = top })
+		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
+		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 5, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end
@@ -1515,12 +1517,12 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	-- the move's tier: in a square slot's corner; on a round one a small disc on the rim, clear
 	-- of the glyph (inside the circle it sat on the glyph's first letter)
 	local tier = if round
-		then label({ Name = "Tier", Position = UDim2.fromOffset(-3, -3), Size = UDim2.fromOffset(17, 17), BackgroundTransparency = 0.12, BackgroundColor3 = C.shade, FontFace = F.title, TextSize = 11, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5, Parent = b })
-		else label({ Name = "Tier", Position = UDim2.fromOffset(5, 3), Size = UDim2.fromOffset(14, 13), FontFace = F.title, TextSize = 11, TextColor3 = WHITE, ZIndex = 2, Parent = b })
+		then label({ Name = "Tier", Position = UDim2.fromOffset(-3, -3), Size = UDim2.fromOffset(17, 17), BackgroundTransparency = 0.12, BackgroundColor3 = C.shade, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5, Parent = b })
+		else label({ Name = "Tier", Position = UDim2.fromOffset(5, 3), Size = UDim2.fromOffset(14, 13), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = WHITE, ZIndex = 2, Parent = b })
 	if round then
 		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tier })
 	end
-	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 12), FontFace = F.title, TextSize = 11, TextColor3 = Color3.fromRGB(150, 188, 240), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
+	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Color3.fromRGB(150, 188, 240), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
 	-- (it goes as the finger comes down, so a held move can be held; let go is told too)
 	local pressed = 0
 	b.MouseButton1Down:Connect(function()
@@ -1548,7 +1550,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 end
 
 function CombatHud:buildBar()
-	local size, big = 54, 62
+	local size, big = 60, 70
 	local gap = 10
 	local width = size * 4 + big + gap * 5 + 6
 	local f = new("Frame", { Name = "SkillBar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -self.m), Size = UDim2.fromOffset(width, big + 6), Parent = self.root })
@@ -1584,7 +1586,7 @@ end
 
 -- the strip over the moves: every other control, the key it's on, and how it stands
 function CombatHud:buildStrip()
-	local f = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -self.m - 84), Size = UDim2.new(1, -2 * self.m, 0, 26), Parent = self.root }, {
+	local f = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -self.m - 92), Size = UDim2.new(1, -2 * self.m, 0, 28), Parent = self.root }, {
 		Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 	})
 	self.chips = {}
@@ -1597,7 +1599,7 @@ function CombatHud:buildStrip()
 		})
 		local stroke = new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 		local key = keycap(b, "", 1)
-		local text = label({ Name = "Word", Text = word, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = C.text, LayoutOrder = 2, Visible = not compact or id == "potion", Parent = b })
+		local text = label({ Name = "Word", Text = word, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, LayoutOrder = 2, Visible = not compact or id == "potion", Parent = b })
 		local extra = new("Frame", { Name = "State", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, Parent = b }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 		if hold then
 			on(b, "MouseButton1Down", function()
@@ -2014,7 +2016,7 @@ function CombatHud:summary(d: any)
 		local function cell(order: number, word: string, value: string, col: Color3)
 			local c = new("Frame", { Name = word, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2, BorderSizePixel = 0, LayoutOrder = order, ZIndex = 21, Parent = grid }, { new("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 			label({ Text = value, Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = 20, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = c })
-			label({ Text = word, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 13), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = c })
+			label({ Text = word, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 16), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = c })
 		end
 		cell(1, "KILLS", tostring(sum.kills or 0), C.text)
 		cell(2, "TIME", seconds(tonumber(sum.seconds) or 0), C.text)
@@ -2087,7 +2089,7 @@ function CombatHud:paintDown()
 			end
 		end
 		self.downLine.Text = if standing > 0
-			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, this life ends."
+			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, " .. (if d.safe then "you are pulled out, alive." else "this life ends.")
 			else "Nobody is left standing to help you up."
 	end
 end
@@ -2114,15 +2116,18 @@ function CombatHud:loot(d: any)
 	if d.potion then
 		table.insert(bits, "a potion")
 	end
-	table.insert(bits, if d.carried then "yours, at your rank's worth" else "yours alone")
+	-- (a phone's right side is short: whose it is is said where there's room)
+	if self.wide then
+		table.insert(bits, if d.carried then "yours, at your rank's worth" else "yours alone")
+	end
 	self.lootN += 1
 	local f = plate({ Name = "Find", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = self.lootN, ZIndex = 14, Parent = self.lootList }, K.gold, 0.2)
 	Kit.padding(6, 10, 6, 10).Parent = f
 	Kit.list(1).Parent = f
 	local pay = label({ Name = "Pay", Text = top, Size = UDim2.new(1, 0, 0, 16), FontFace = F.title, TextSize = 14, TextColor3 = K.gold, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 1, ZIndex = 15, Parent = f })
-	local sub = label({ Name = "What", Text = table.concat(bits, "  ·  "), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 2, ZIndex = 15, Parent = f })
+	local sub = label({ Name = "What", Text = table.concat(bits, "  ·  "), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 2, ZIndex = 15, Parent = f })
 	table.insert(self.loots, { frame = f, pay = pay, sub = sub, age = 0 })
-	while #self.loots > 3 do
+	while #self.loots > (if self.wide then 3 else 2) do
 		local old = table.remove(self.loots, 1)
 		old.frame:Destroy()
 	end
