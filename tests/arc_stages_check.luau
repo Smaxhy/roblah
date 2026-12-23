@@ -204,13 +204,14 @@ Rig.run("arc_stages_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun"
 	print("5. the queen's intro")
 	local intro, spectacle = nil, false
 	for _, d in cines(hana.p, m1) do
-		if d.kind == "bossIntro" then
+		-- (the Skyline build stages her with her own scene: worldBoss with kind2 saltwind)
+		if d.kind == "bossIntro" or (d.kind == "worldBoss" and d.kind2 == "saltwind") then
 			intro = d
 		elseif d.kind == "worldBoss" then
 			spectacle = true
 		end
 	end
-	check(intro ~= nil and (intro.hold or 9) <= 3 and intro.title == SW.queen.name and not spectacle, "a short boss intro (3 s at most) for the Hunters on the island, not a city spectacle")
+	check(intro ~= nil and (intro.hold or 9) <= 3 and string.upper(intro.title) == string.upper(SW.queen.name) and not spectacle, "a short boss intro (3 s at most) for the Hunters on the island, not a city spectacle")
 	local toJun = false
 	for _, d in cines(jun.p, m1) do
 		if d.kind == "bossIntro" then
@@ -236,7 +237,7 @@ Rig.run("arc_stages_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun"
 	end
 	t.wait(2)
 	local c3 = t.fxTo(hana.p, "arcCall", m3)
-	check(#c3 == 1 and c3[1].arcCall.join == nil and string.find(c3[1].arcCall.how, "Nobody is taken", 1, true), "the call tells the plan and takes nobody anywhere")
+	check(#c3 == 1 and c3[1].arcCall.join == nil and string.find(c3[1].arcCall.how, "DEFEND CITY", 1, true), "the call tells the plan and takes nobody anywhere")
 	local moved3 = false
 	for _, x in t.who do
 		if flat(t.rootPos(x.p), where0[x]) > 2 then

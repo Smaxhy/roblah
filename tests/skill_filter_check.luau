@@ -49,6 +49,10 @@ local function some(list: { string }): string
 end
 -- (every trait held, but no subclass named: the lists below say which subclass, if any)
 local function always(id: string): boolean
+	-- (a Hunter who holds everything but another path's crown: Monarch paths are switched, not shared)
+	if id == "@selectedCrown" or string.sub(id, 1, 7) == "@crown_" then
+		return false
+	end
 	return string.sub(id, 1, 5) ~= "@sub_"
 end
 

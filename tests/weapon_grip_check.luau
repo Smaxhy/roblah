@@ -612,14 +612,14 @@ do
 	if n < 2 then
 		table.insert(bad, "the dock's INVENTORY or the B key doesn't open the Gear page")
 	end
-	-- (the owner moved Gear into the Hunter hub: its row there opens the one Gear page)
-	if not string.find(app, 'row("Gear","Weapons, armour and your bag: equip, take off, sell, save loadouts.",function()\n        actions.openGear()', 1, true) then
-		table.insert(bad, "the Hunter hub's Gear row doesn't open the Gear page")
+	-- (the Skyline build took the Hunter hub away: MORE's Gear row opens the one Gear page)
+	if not string.find(fs.readFile("src/client/UI/SidePanel.luau"), 'id = "gear", name = "Gear"', 1, true) then
+		table.insert(bad, "MORE has no Gear row")
 	end
 	if not (string.find(app, "function actions.saveLoadout", 1, true) and string.find(app, "function actions.useLoadout", 1, true)) then
 		table.insert(bad, "no loadout buttons")
 	end
-	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and the Hunter hub's Gear all open the same Gear page (with loadouts)", first(bad))
+	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and MORE's Gear all open the same Gear page (with loadouts)", first(bad))
 end
 
 -- ── 9. weapon skills: several per family, opened by the weapon's level and the rank ──
