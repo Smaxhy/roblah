@@ -442,7 +442,7 @@ function Arcs.install(L: any): any
 						end
 					end
 					if on > 0 then
-						f.hp -= math.min(4,on) * IV.pointLoss * dt * (if f.state=="general" then .45 elseif #E.near(f.pos,145)==0 then .22 else .68)
+						f.hp -= math.min(4,on) * IV.pointLoss * dt * (if f.state=="general" then .07 elseif #E.near(f.pos,145)==0 then .22 else .68)
 						pcall(function()
 							f.beacon:SetAttribute("Hp", math.max(0, math.floor(f.hp)))
 						end)
@@ -492,6 +492,9 @@ function Arcs.install(L: any): any
 							if g then
 								scaleTo(g, ev.rank)
                                 L.tuneMob(g,E.near(f.pos,145),ev.rank)
+								Kit.fit(L, g, { rank = ev.rank, near = E.near(f.pos, 145), part = IV.general.part, floor = IV.general.floor, extra = function()
+									return huntersAt(ev, f) - #E.near(f.pos, 120)
+								end })
                                 siege.intro(ev,f,g,now)
 								g.home = f.pos
 								f.general = g

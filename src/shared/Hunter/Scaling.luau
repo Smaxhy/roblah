@@ -294,6 +294,26 @@ end
 
 Scaling.HEALER_BLOW = 1.08
 
+-- BOSSES OUT IN THE WORLD (a world boss, an island's lord, the swarm's queen, an invasion's
+-- generals and the voice behind them, the Hunt's quarry): a crowd's fight, never one Hunter's.
+-- Health is a time: `few` seconds for five typical Hunters of its rank, `many` for ten or more, by
+-- who is really fighting it (server/HunterLive/WorkKit.fit counts again as they come and go). It is
+-- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
+-- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
+-- what its event gives it.
+Scaling.OPEN = { rate = { 2.3, 2.4, 3.4, 3.5, 4.6, 4.3 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+function Scaling.openTime(n: number): number
+	local O = Scaling.OPEN
+	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)
+end
+-- n: Hunters fighting, each one's share of a typical Hunter of the rank; part: how much of a whole
+-- fight it is meant to be; floor: another least number
+function Scaling.openBoss(rank: number, n: number, part: number?, floor: number?): number
+	local O = Scaling.OPEN
+	local r = math.clamp(math.floor(rank), 1, 6)
+	return Scaling.typicalUnit(r) * O.rate[r] * math.max(floor or O.floor, n) * Scaling.openTime(n) * (part or 1)
+end
+
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
 -- learned; two or three who watch each other's backs win about half. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
