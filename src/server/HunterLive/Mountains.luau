@@ -206,7 +206,7 @@ function Mountains.city(root: Instance, Map: any): Model
 				n.put("Buttress", V(w * 0.42, bh + 12, 22), cf * CFrame.new(r(-0.2, 0.2) * w, bh / 2 - 6, deep / 2 + 6) * A(0, r(-0.2, 0.2), 0), pick(ROCK, i + 1), M.Rock, true, { shadow = true })
 			end
 			-- pines along the head of the cliff
-			for k = 1, if i % 2 == 0 then 2 else 1 do
+			for k = 1, if i % 4 == 0 then 2 elseif i % 4 == 1 then 0 else 1 do
 				pine(n, (cf * CFrame.new(r(-0.38, 0.38) * w, h + 2, r(0, 0.36) * deep)).Position, r(20, 34), pick(PINE, i + k), r(0, 3), true)
 			end
 			local _ = dir
@@ -250,7 +250,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			f.put("Hill", V(w * 1.12, h + 20, 124), cf * CFrame.new(0, h / 2 - 10, 0), pick(HILL, i + s), M.Rock, true)
 			f.put("HillTop", V(w * 1.13, 5, 126), cf * CFrame.new(0, h + 2, 0), pick(GRASS, i):Lerp(C(120, 140, 130), 0.2), M.Grass, true)
 			f.put("HillStep", V(w * 0.66, h * 0.74 + 10, 34), cf * CFrame.new(r(-0.2, 0.2) * w, h * 0.37 - 5, 74), pick(HILL, i + 1), M.Rock, true)
-			for k = 1, 2 do
+			for k = 1, i % 2 do
 				pine(f, (cf * CFrame.new((k - 1.5) * w * 0.44 + r(-10, 10), h + 4, r(-8, 46))).Position, r(30, 46), pick(PINE, i + k):Lerp(C(96, 128, 128), 0.16), r(0, 3), true)
 			end
 		end
@@ -431,7 +431,7 @@ function Mountains.ring(root: Instance, origin: Vector3, half: number, o: any): 
 			local cf = CFrame.new(origin + at) * A(0, yaw + r(-0.07, 0.07), 0)
 			b.put("Cliff", V(w + 14, h + 14, deep), cf * CFrame.new(0, h / 2 - 7, 0), pick(S.rock, i + s), if o.style == "dune" then M.Sandstone else M.Rock, true)
 			b.put("CliffTop", V(w + 15, 3.4, deep + 2), cf * CFrame.new(0, h + 1.2, 0), pick(S.top, i), if S.snow then M.Snow elseif o.style == "dune" then M.Sand else M.Grass, true)
-			if o.style ~= "dune" or i % 3 == 0 then
+			if i % (if o.style == "dune" then 4 else 2) == 0 then
 				pine(b, (cf * CFrame.new(r(-0.3, 0.3) * w, h + 2, r(-0.1, 0.3) * deep)).Position, r(18, 30), pick(S.tree, i), r(0, 3), true)
 			end
 			-- the taller hills behind
@@ -472,8 +472,8 @@ function Mountains.reef(root: Instance, origin: Vector3, half: number, tint: { C
 			end
 			local yaw = (if s >= 3 then math.pi / 2 else 0) + r(-0.18, 0.18)
 			b.put("Reef", V(w + 6, h + 8, r(15, 26)), CFrame.new(origin + at + V(0, h / 2 - 4, 0)) * A(r(-0.06, 0.06), yaw, r(-0.08, 0.08)), pick(rock, i + s), M.Basalt, true)
-			if i % 2 == 0 then
-				b.put("Surf", V(w + 16, 0.5, 34), CFrame.new(origin + at + V(0, -0.6, 0)) * A(0, yaw, 0), C(214, 236, 240), M.SmoothPlastic, false, { transparency = 0.45 })
+			if i % 4 == 0 then
+				b.put("Surf", V(w + 46, 0.5, 34), CFrame.new(origin + at + V(0, -0.6, 0)) * A(0, yaw, 0), C(214, 236, 240), M.SmoothPlastic, false, { transparency = 0.45 })
 			end
 			if h > 26 then
 				b.put("ReefTop", V(w * 0.7, 2.4, 14), CFrame.new(origin + at + V(0, h - 0.4, 0)) * A(0, yaw, 0), GRASS[1], M.Grass)

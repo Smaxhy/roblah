@@ -405,9 +405,10 @@ def set_world(sc, mood):
     if inside:
         light.inputs[1].default_value = 0
     hour = mood["clock"]
-    day = max(0, math.sin((hour - 6) * math.pi / 12))
-    zen = lerp(c255(12, 16, 40), c255(74, 132, 210), min(1, day * 2.2))
-    hor = np.array(mood["air"]["color"]) * (.2 + .8 * min(1, day * 2.4))
+    # (Roblox's sky holds its light till well after the sun is low)
+    day = min(1, max(0, min(hour - 5.2, 19.2 - hour) / 1.7))
+    zen = lerp(c255(22, 28, 62), c255(86, 142, 214), day)
+    hor = np.array(mood["air"]["color"]) * (.34 + .66 * day)
     geo, sep, ramp = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeValToRGB")
     L.new(geo.outputs["Incoming"], sep.inputs[0])
     mp = N.new("ShaderNodeMath")

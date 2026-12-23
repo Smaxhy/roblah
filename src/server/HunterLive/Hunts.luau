@@ -744,7 +744,7 @@ function Hunts.install(L: any): any
 			return
 		end
 		board = Kit.board(L.world, {
-			name = "HuntBoard", at = at + Vector3.new(-10, 3, 0), text = boardWords(), color = Color3.fromRGB(255, 120, 96),
+			name = "HuntBoard", at = Map.boardSpots and Map.boardSpots.hunt or at + Vector3.new(-10, 3, 0), text = boardWords(), color = Color3.fromRGB(255, 120, 96),
 			action = "Big Hunt board", object = "The Association",
 			onUse = function(player: any)
 				tell(player, { bigHunt = H.view(player), open = true })

@@ -62,9 +62,15 @@ end }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 
-local out = process.args[1] or "tools/blender/out/shots.json"
-local what = process.args[2] or "city"
-local askedRank = tonumber(process.args[3])
+local args = {}
+for _, a in process.args do
+	if a ~= "--" then
+		table.insert(args, a)
+	end
+end
+local out = args[1] or "tools/blender/out/shots.json"
+local what = args[2] or "city"
+local askedRank = tonumber(args[3])
 
 local function shapeOf(p): string
 	if p:IsA("WedgePart") then
@@ -239,7 +245,7 @@ else
 		local boss = BOSS[theme]
 		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
 		local street = theme == "street"
-		local stages = if street then { { kind = "break" } } else DB.plan({ boss = boss, theme = theme, kind = "raid", rank = rank, seed = 7 })
+		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local shots = {}
 		for i, room in layout.rooms do

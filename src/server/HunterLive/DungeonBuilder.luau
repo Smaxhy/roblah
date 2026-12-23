@@ -151,6 +151,8 @@ pcall(function()
 	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
 
+local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
+
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
 
@@ -5054,8 +5056,21 @@ function DungeonBuilder.build(spec: any): any
 		overhead(b, room, S)
 		buildTerrain(b, room)
         if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
-		if room.kind == "boss" and S.boss then
-			S.boss(b, room)
+		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
+		local spare
+		do
+			local B = DungeonBuilder.ROOM_BUDGET
+			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
+			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
+			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 24 elseif room.event then 26 else 6)
+		end
+		if room.kind == "boss" then
+			Landmarks.arena(b, room, S, spare)
+			if S.boss then
+				S.boss(b, room)
+			end
+		elseif room.kind == "halls" then
+			Landmarks.hall(b, room, S, spare)
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
 		-- (its floor and ceiling detail comes last, when every room is built: below)

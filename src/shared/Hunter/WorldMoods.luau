@@ -26,8 +26,8 @@ local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 
 -- (display brightness, 0..1: about the grey of a photo's shadow that still shows what is in it)
-WorldMoods.FLOOR = 0.17 -- the darkest any floor you walk on may come out, with no lamp near
-WorldMoods.LIT = 0.27 -- what a floor under its lamps comes out as, at least
+WorldMoods.FLOOR = 0.13 -- the darkest any floor you walk on may come out, with no lamp near
+WorldMoods.LIT = 0.2 -- what a floor under its lamps comes out as, at least
 
 local function mix(a: any, b: any, k: number): any
 	if type(a) == "number" then
@@ -59,16 +59,16 @@ local function key(hour, brightness, ambient, outdoor, exposure, density, haze, 
 	}
 end
 local DAY = {
-	key(0, 1.5, rgb(84, 92, 130), rgb(106, 122, 168), 0.14, 0.24, 0.6, 0, rgb(98, 120, 178), rgb(44, 52, 92), rgb(230, 236, 255), 0.012, 0.05, 0.1),
-	key(4.8, 1.5, rgb(88, 92, 130), rgb(114, 122, 166), 0.13, 0.26, 0.9, 0, rgb(116, 126, 176), rgb(70, 62, 104), rgb(234, 234, 255), 0.012, 0.05, 0.1),
+	key(0, 1.5, rgb(86, 94, 132), rgb(110, 126, 170), 0.15, 0.24, 0.6, 0, rgb(98, 120, 178), rgb(44, 52, 92), rgb(230, 236, 255), 0.012, 0.05, 0.1),
+	key(4.8, 1.5, rgb(90, 94, 132), rgb(118, 128, 170), 0.13, 0.26, 0.9, 0, rgb(116, 126, 176), rgb(70, 62, 104), rgb(234, 234, 255), 0.012, 0.05, 0.1),
 	key(6.4, 1.9, rgb(116, 102, 120), rgb(166, 148, 160), 0.1, 0.28, 1.4, 0.22, rgb(250, 194, 166), rgb(196, 128, 140), rgb(255, 238, 226), 0.008, 0.05, 0.1),
 	key(8.5, 2.3, rgb(112, 114, 126), rgb(168, 176, 190), 0.05, 0.25, 0.8, 0.1, rgb(204, 220, 240), rgb(190, 176, 168), rgb(255, 250, 240), 0, 0.06, 0.1),
 	key(13, 2.5, rgb(114, 120, 134), rgb(168, 180, 198), 0.02, 0.235, 0.5, 0.04, rgb(190, 214, 242), rgb(150, 176, 210), rgb(255, 253, 247), 0, 0.07, 0.11),
 	key(16, 2.35, rgb(116, 114, 124), rgb(170, 170, 180), 0.04, 0.24, 0.8, 0.14, rgb(220, 214, 220), rgb(214, 170, 140), rgb(255, 247, 232), 0, 0.07, 0.12),
 	key(17.7, 2.1, rgb(124, 102, 106), rgb(178, 150, 144), 0.1, 0.265, 1.5, 0.34, rgb(255, 188, 134), rgb(226, 126, 92), rgb(255, 232, 206), 0.004, 0.07, 0.14),
 	key(18.7, 1.7, rgb(112, 92, 120), rgb(150, 126, 156), 0.14, 0.27, 1.3, 0.16, rgb(222, 142, 146), rgb(142, 82, 122), rgb(255, 230, 226), 0.01, 0.06, 0.13),
-	key(20, 1.5, rgb(88, 90, 128), rgb(112, 120, 164), 0.15, 0.25, 0.8, 0, rgb(108, 118, 174), rgb(62, 58, 104), rgb(232, 234, 255), 0.012, 0.05, 0.11),
-	key(24, 1.5, rgb(84, 92, 130), rgb(106, 122, 168), 0.14, 0.24, 0.6, 0, rgb(98, 120, 178), rgb(44, 52, 92), rgb(230, 236, 255), 0.012, 0.05, 0.1),
+	key(20, 1.5, rgb(90, 94, 132), rgb(116, 126, 168), 0.15, 0.25, 0.8, 0, rgb(108, 118, 174), rgb(62, 58, 104), rgb(232, 234, 255), 0.012, 0.05, 0.11),
+	key(24, 1.5, rgb(86, 94, 132), rgb(110, 126, 170), 0.15, 0.24, 0.6, 0, rgb(98, 120, 178), rgb(44, 52, 92), rgb(230, 236, 255), 0.012, 0.05, 0.1),
 }
 
 -- each island and rail city leans the city's hour its own way
@@ -139,8 +139,8 @@ end
 
 -- ── indoors: a lived-in warmth, the lamps doing the rest ─────────────────────────
 local ROOMS = {
-	home = { ambient = rgb(126, 114, 104), tint = rgb(255, 246, 232) },
-	hall = { ambient = rgb(118, 118, 126), tint = rgb(252, 250, 246) },
+	home = { ambient = rgb(156, 142, 130), tint = rgb(255, 246, 232) },
+	hall = { ambient = rgb(148, 148, 156), tint = rgb(252, 250, 246) },
 }
 function WorldMoods.interior(kind: string?): any
 	local R = ROOMS[kind or "home"] or ROOMS.home

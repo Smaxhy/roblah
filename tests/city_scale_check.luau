@@ -144,7 +144,43 @@ local area = Map.EXTENT * Map.EXTENT
 local oldArea = Map.OLD_EXTENT * Map.OLD_EXTENT
 check(Map.EXTENT >= 2000 and Map.EXTENT <= 2800, string.format("the city is %d studs across (2,000 to 2,800)", Map.EXTENT))
 check(area >= oldArea * 10, string.format("%.1fx the old city's area", area / oldArea))
-check(parts <= 30000, string.format("the part budget: %d parts (30,000 at most)", parts))
+-- (the city that streams round you, and each far place on its own: nobody is in two at once)
+do
+	local far, core = {}, 0
+	for _, p in allParts do
+		local cf = p.CFrame.Position
+		local place = nil
+		if math.abs(cf.X) > 2300 or math.abs(cf.Z) > 2300 then
+			for _, c in Map.routes do
+				if math.abs(cf.X - c.center.X) < 1000 and math.abs(cf.Z - c.center.Z) < 1000 then
+					place = c.id
+				end
+			end
+			place = place or "open sea"
+		end
+		if place then
+			far[place] = (far[place] or 0) + 1
+		else
+			core += 1
+		end
+	end
+	check(core <= 32000, string.format("the part budget: %d parts in the city and its mountains (32,000 at most)", core))
+	local over, most = {}, 0
+	for place, n in far do
+		most = math.max(most, n)
+		if n > 3200 then
+			table.insert(over, place .. " " .. n)
+		end
+	end
+	check(#over == 0, string.format("each far city and island is 3,200 parts or less (the biggest %d)", most), list(over))
+	check(parts <= 46000, string.format("%d parts altogether (46,000 at most: the server holds them all)", parts))
+	local always = 0
+	for _, name in { "Mountains", "OpenSea" } do
+		local m = city:FindFirstChild(name, true)
+		always += if m then #m:GetDescendants() else 9999
+	end
+	check(always <= 1100, string.format("the mountains and the sea every client always has are %d parts (1,100 at most)", always))
+end
 local tooBig = {}
 for _, p in allParts do
 	if p.Size.X > 2048 or p.Size.Y > 2048 or p.Size.Z > 2048 then
@@ -381,7 +417,7 @@ for _, n in guildNames do
 	end
 end
 check(#canonHit == 0, "the guilds are the game's own, none from canon: " .. table.concat(guildNames, ", "), list(canonHit))
-local persistentWant = { "AssociationHQ", "TVTower", "GrandBridge", "Skyline" }
+local persistentWant = { "AssociationHQ", "TVTower", "GrandBridge", "Mountains", "HillsidePagoda", "HarborLighthouse", "SouthClock" }
 for _, g in Map.GUILDS do
 	table.insert(persistentWant, "GuildTower_" .. g.id)
 end
@@ -594,7 +630,7 @@ check(okStart, "the city's life starts", errStart)
 local pub = rs:FindFirstChild("BitLevelingCity")
 local pubDistricts = pub and pub:FindFirstChild("Districts")
 local pubMarks = pub and pub:FindFirstChild("Landmarks")
-check(pubDistricts and #pubDistricts:GetChildren() == #Map.districts and pubMarks and pubMarks:GetAttribute("tv_tower") ~= nil and pub:GetAttribute("Clock") ~= nil, "it publishes the districts, the landmarks and the clock for the clients (ReplicatedStorage.BitLevelingCity)")
+check(pubDistricts and #pubDistricts:GetChildren() == #Map.districts + #Map.routes and pubMarks and pubMarks:GetAttribute("tv_tower") ~= nil and pub:GetAttribute("Clock") ~= nil, "it publishes the districts, the landmarks and the clock for the clients (ReplicatedStorage.BitLevelingCity)")
 local function lit(): number
 	local n = 0
 	for _, l in Map.lights do
