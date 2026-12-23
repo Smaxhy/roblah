@@ -87,17 +87,15 @@ local function sounds(b: Instance, press: string?, hover: string?)
 	lift(b)
 end
 
-local C = {
-	ink = Color3.fromRGB(3, 7, 16),
-	panel = Color3.fromRGB(7, 13, 27),
-	panelHi = Color3.fromRGB(15, 27, 52),
-	mana = Color3.fromRGB(62, 168, 255),
-	manaHi = Color3.fromRGB(156, 216, 255),
-	gold = Color3.fromRGB(255, 205, 110),
-	text = Color3.fromRGB(232, 236, 248),
-	sub = Color3.fromRGB(150, 158, 180),
-	red = Color3.fromRGB(255, 96, 96),
-}
+local Theme = require(script.Parent:WaitForChild("Theme"))
+local F = Theme.fonts
+-- (docs/GUI.md) the title wears the game's own graphite and silver
+local NAMES = { ink = "shade", mana = "accent", manaHi = "accentHi", gold = "money", red = "bad" }
+local C: any = setmetatable({}, {
+	__index = function(_, k)
+		return (Theme.colors :: any)[NAMES[k] or k]
+	end,
+})
 -- the six classes at the top of their craft (their S-rank presets), with their weapons
 local PARTY = {
 	{ preset = "tank_s", x = 0, z = 0 },
@@ -247,9 +245,9 @@ end
 -- square-ish tile with the icon over its word (a phone's tiles are narrower: a smaller word)
 local tileWord = 16
 local function tile(parent: Instance, order: number, glyph: string, title: string, color: Color3, onClick: () -> (), hero: boolean?): TextButton
-	local b = make("TextButton", { Name = "Tile_" .. string.gsub(title, "%s", ""), LayoutOrder = order, Size = if hero then UDim2.new(1, 0, 0, 72) else UDim2.new(1, 0, 1, 0), BackgroundColor3 = if hero then color:Lerp(C.panel, 0.55) else C.panel, BackgroundTransparency = if hero then 0.05 else 0.18, Text = "", AutoButtonColor = false, ZIndex = 12 }, parent)
+	local b = make("TextButton", { Name = "Tile_" .. string.gsub(title, "%s", ""), LayoutOrder = order, Size = if hero then UDim2.new(1, 0, 0, 72) else UDim2.new(1, 0, 1, 0), BackgroundColor3 = if hero then C.mana else C.panel, BackgroundTransparency = if hero then 0 else 0.1, Text = "", AutoButtonColor = false, ZIndex = 12 }, parent)
 	corner(b, 12)
-	local st = stroke(b, color, if hero then 0.2 else 0.68, if hero then 2 else 1.2)
+	local st = stroke(b, C.strokeHi, if hero then 1 else 0.8, 1)
 	-- (the icon: an emblem's id ("misc.star") is drawn from frames, UI/Emblem, which every device
 	-- shows; plain ASCII ("+") is text. No symbol glyphs: a font without one shows a box)
 	local isEmblem = string.match(glyph, "^%a+%.[%w_]+$") ~= nil
@@ -268,21 +266,21 @@ local function tile(parent: Instance, order: number, glyph: string, title: strin
 			drawn.Parent = parent
 			return
 		end
-		make("TextLabel", { Name = "Icon", AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5), Position = props.Position or UDim2.fromScale(0.5, 0.5), Size = props.Size or UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = if isEmblem then "" else glyph, TextColor3 = tint, Font = Enum.Font.GothamBlack, TextSize = textSize, ZIndex = props.ZIndex or 14 }, parent)
+		make("TextLabel", { Name = "Icon", AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5), Position = props.Position or UDim2.fromScale(0.5, 0.5), Size = props.Size or UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = if isEmblem then "" else glyph, TextColor3 = tint, FontFace = F.display, TextSize = textSize, ZIndex = props.ZIndex or 14 }, parent)
 	end
 	if hero then
-		local disc = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = color, BackgroundTransparency = 0.1, ZIndex = 13 }, b)
+		local disc = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = C.ink, BackgroundTransparency = 0.1, ZIndex = 13 }, b)
 		corner(disc, 23)
-		icon(disc, 26, C.ink, 24, { ZIndex = 14 })
-		make("TextLabel", { Name = "Word", Position = UDim2.fromOffset(74, 0), Size = UDim2.new(1, -84, 1, 0), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = 24, ZIndex = 13 }, b)
+		icon(disc, 26, C.manaHi, 24, { ZIndex = 14 })
+		make("TextLabel", { Name = "Word", Position = UDim2.fromOffset(74, 0), Size = UDim2.new(1, -84, 1, 0), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Theme.colors.onAccent, FontFace = F.display, TextSize = 24, ZIndex = 13 }, b)
 	else
-		icon(b, 34, color, 30, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(40, 36), ZIndex = 13 })
-		make("TextLabel", { Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Text = title, TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = tileWord, ZIndex = 13 }, b)
+		icon(b, 30, C.manaHi, 28, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(40, 36), ZIndex = 13 })
+		make("TextLabel", { Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Text = title, TextColor3 = C.text, FontFace = F.display, TextSize = tileWord, ZIndex = 13 }, b)
 	end
 	local rest = st.Transparency
 	local restBg = b.BackgroundTransparency
 	b.MouseEnter:Connect(function()
-		tween(st, 0.15, { Transparency = 0.05 })
+		tween(st, 0.15, { Transparency = 0.35 })
 		tween(b, 0.15, { BackgroundTransparency = 0.02 })
 	end)
 	b.MouseLeave:Connect(function()
@@ -295,7 +293,7 @@ local function tile(parent: Instance, order: number, glyph: string, title: strin
 end
 
 local function chip(parent: Instance, text: string, on: boolean, color: Color3, onClick: () -> ()): TextButton
-	local b = make("TextButton", { Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = if on then color else C.panelHi, BackgroundTransparency = if on then 0.15 else 0.3, Text = text, TextColor3 = if on then C.ink else C.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 14 }, parent)
+	local b = make("TextButton", { Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = if on then color else C.panelHi, BackgroundTransparency = if on then 0.15 else 0.3, Text = text, TextColor3 = if on then Theme.colors.onAccent else C.text, FontFace = F.display, TextSize = 15, ZIndex = 14 }, parent)
 	corner(b, 22)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }, b)
 	sounds(b, "tab")
@@ -350,7 +348,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local LEFT = 0.07
 	local logo = make("Frame", { Name = "Logo", AnchorPoint = if narrow then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5), Position = if narrow then UDim2.fromScale(0.5, 0.15) else UDim2.fromScale(LEFT, 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.07) else UDim2.fromScale(0.44, 0.13), BackgroundTransparency = 1, ZIndex = 10 }, gui)
 	local word = "BITLEVELING"
-	local wordLabel = make("TextLabel", { Name = "Word", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = word, Font = Enum.Font.GothamBlack, TextScaled = true, TextWrapped = false, TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(240, 244, 255), TextStrokeColor3 = Color3.fromRGB(20, 40, 100), TextStrokeTransparency = 0.7, TextTransparency = 1, ZIndex = 10 }, logo)
+	local wordLabel = make("TextLabel", { Name = "Word", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = word, FontFace = F.display, TextScaled = true, TextWrapped = false, TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(240, 244, 255), TextStrokeColor3 = Color3.fromRGB(8, 9, 11), TextStrokeTransparency = 0.7, TextTransparency = 1, ZIndex = 10 }, logo)
 	make("UITextSizeConstraint", { MaxTextSize = if narrow then 44 else 104 }, wordLabel)
 	local letters = { wordLabel }
 	pcall(function()
@@ -375,12 +373,12 @@ function TitleMenu.show(parent: Instance, env: any): any
 
 	-- PLAY
 	local playW, playH = if narrow then 230 else 280, if narrow then 64 else 72
-	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "BEGIN", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 34, ZIndex = 11 }, gui)
+	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "BEGIN", TextColor3 = C.ink, FontFace = F.display, TextSize = 34, ZIndex = 11 }, gui)
 	corner(play, 36)
 	sounds(play, "none", "tile") -- (its sting plays when the menu opens: PLAY or any key)
 	local playStroke = stroke(play, C.manaHi, 0.4, 2)
 	make("UIGradient", { Color = ColorSequence.new(C.manaHi, C.mana), Rotation = 90 }, play)
-	local hint = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 46), Size = UDim2.fromOffset(300, 18), BackgroundTransparency = 1, Text = "Live a life  •  Exam at 12  •  Raid together", TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 11 }, gui)
+	local hint = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 46), Size = UDim2.fromOffset(300, 18), BackgroundTransparency = 1, Text = "Live a life  •  Exam at 12  •  Raid together", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 11 }, gui)
 	-- (a phone has no keys: the big button is the whole story there)
 	pcall(function()
 		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
@@ -454,7 +452,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end
 
 	local function sectionTitle(parent: Instance, order: number, text: string)
-		make("TextLabel", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = text, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.mana, Font = Enum.Font.GothamBlack, TextSize = 13, ZIndex = 13 }, parent)
+		make("TextLabel", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = text, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.mana, FontFace = F.display, TextSize = 13, ZIndex = 13 }, parent)
 	end
 
 	-- the page area (to the right of the tiles): new life, character, spins
@@ -475,7 +473,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			stroke(f, C.mana, 0.4, 1.4)
 			make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, f)
 			make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, f)
-			local back = make("TextButton", { Name = "Back", LayoutOrder = -1, Size = UDim2.fromOffset(104, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, Text = "BACK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 15 }, f)
+			local back = make("TextButton", { Name = "Back", LayoutOrder = -1, Size = UDim2.fromOffset(104, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, Text = "BACK", TextColor3 = C.text, FontFace = F.display, TextSize = 14, ZIndex = 15 }, f)
 			corner(back, 22)
 			stroke(back, C.mana, 0.5)
 			sounds(back, "open")
@@ -493,7 +491,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local f = make("ScrollingFrame", { Name = "Page", CanvasSize=UDim2.new(), AutomaticCanvasSize=Enum.AutomaticSize.Y, ScrollBarThickness=4, BorderSizePixel=0, AnchorPoint = Vector2.new(0, .5), Position = UDim2.new(0.5, 12, 0.5, 0), Size = UDim2.new(0.5, -24, .96, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, ZIndex = 12 }, host)
 		make("UISizeConstraint", { MinSize = Vector2.new(0, 0), MaxSize = Vector2.new(540, 388) }, f)
 		corner(f, 12)
-		stroke(f, C.mana, 0.5, 1.4)
+		stroke(f, C.strokeHi, 0.75, 1)
 		make("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14) }, f)
 		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 		page = f
@@ -505,7 +503,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		tween(f, 0.2, { BackgroundTransparency = 0.04 })
 	end
 	local function bigButton(parent: Instance, order: number, text: string, color: Color3, onClick: () -> ()): TextButton
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = color, Text = text, TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 18, ZIndex = 14 }, parent)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = color, Text = text, TextColor3 = C.ink, FontFace = F.display, TextSize = 18, ZIndex = 14 }, parent)
 		corner(b, 23)
 		sounds(b, "begin", "tile")
 		b.Activated:Connect(onClick)
@@ -513,9 +511,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end
 	-- a choice on a page: a mark, its name, and a few words (never a paragraph)
 	local function card(parent: Instance, order: number, title: string, desc: string, selected: boolean, color: Color3, onClick: () -> ()): TextButton
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = if selected then C.panelHi else C.ink, BackgroundTransparency = 0.1, Text = "", ZIndex = 13 }, parent)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = C.panelHi, BackgroundTransparency = if selected then 0 else 0.4, Text = "", ZIndex = 13 }, parent)
 		corner(b, 12)
-		stroke(b, color, if selected then 0.05 else 0.7, if selected then 2 else 1)
+		stroke(b, C.mana, if selected then 0.25 else 1, 1.2)
 		local mark = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = if selected then color else C.panelHi, BackgroundTransparency = if selected then 0 else 0.2, ZIndex = 14 }, b)
 		corner(mark, 11)
 		stroke(mark, color, if selected then 0 else 0.3, 2)
@@ -529,9 +527,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 			end
 		end
 		local hasDesc = desc ~= ""
-		make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(48, if hasDesc then 12 else 0), Size = UDim2.new(1, -58, 0, if hasDesc then 22 else 64), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if selected then color:Lerp(Color3.new(1, 1, 1), 0.3) else C.text, Font = Enum.Font.GothamBlack, TextSize = 17, ZIndex = 14 }, b)
+		make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(48, if hasDesc then 12 else 0), Size = UDim2.new(1, -58, 0, if hasDesc then 22 else 64), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if selected then color:Lerp(Color3.new(1, 1, 1), 0.3) else C.text, FontFace = F.display, TextSize = 17, ZIndex = 14 }, b)
 		if hasDesc then
-			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(48, 36), Size = UDim2.new(1, -58, 0, 18), BackgroundTransparency = 1, Text = desc, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 14 }, b)
+			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(48, 36), Size = UDim2.new(1, -58, 0, 18), BackgroundTransparency = 1, Text = desc, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 14 }, b)
 		end
 		sounds(b, "select")
 		b.Activated:Connect(onClick)
@@ -743,7 +741,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					end
 				end
 			end
-			make("TextLabel", { Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -4, 0, 16), BackgroundTransparency = 1, Text = m[1], TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 14 }, b)
+			make("TextLabel", { Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -4, 0, 16), BackgroundTransparency = 1, Text = m[1], TextColor3 = C.text, FontFace = F.display, TextSize = 12, ZIndex = 14 }, b)
 			sounds(b, "open")
 			b.Activated:Connect(function()
 				if m[3] then
@@ -757,8 +755,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 			preview.set(env.look)
 		end
 		local edit = if narrow
-			then make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -6), Size = UDim2.fromOffset(120, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 13 }, preview.frame)
-			else make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, 49), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 13 }, f)
+			then make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -6), Size = UDim2.fromOffset(120, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, FontFace = F.display, TextSize = 14, ZIndex = 13 }, preview.frame)
+			else make("TextButton", { Name = "EditLook", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, 49), Size = UDim2.fromOffset(150, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, FontFace = F.display, TextSize = 15, ZIndex = 13 }, f)
 		corner(edit, 22)
 		stroke(edit, C.mana, 0.4)
 		sounds(edit, "open")

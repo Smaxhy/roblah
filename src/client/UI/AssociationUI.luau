@@ -33,7 +33,7 @@ end
 
 function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, firstTab: string?)
 	AssociationUI.close()
-	local m = HunterUi.modal(gui, { name = "Association", title = "THE HUNTER ASSOCIATION", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssociationUI.close })
+	local m = HunterUi.modal(gui, { name = "Association", title = "The Hunter Association", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssociationUI.close })
 	open = m.frame
 	local narrow = false
 	pcall(function()

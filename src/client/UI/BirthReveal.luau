@@ -60,7 +60,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	if hunter then
 		-- (Hunter style) the dark of a new life is deep navy, with mana rising from below
 		root.BackgroundColor3 = C.shade
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(10, 14, 30), Color3.fromRGB(4, 6, 14)), Parent = root })
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.shade), Parent = root })
 		new("Frame", {
 			Name = "Glow",
 			BackgroundColor3 = C.accent,

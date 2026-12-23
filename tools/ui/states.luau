@@ -324,8 +324,66 @@ local function combat(h, sceneName: string, input: string?, room: string?)
 	h.combatHud = hud
 	return hud
 end
+-- the corner's buttons and the menu over a scene, with every entry it has (they do nothing here)
+function States.cityMenu(h, sceneName: string, open: string?)
+	local hud = combat(h, sceneName, nil, if sceneName == "city" then nil else "boss")
+	hud.s.moment = nil
+	if hud.live then
+		hud.live.frame:Destroy()
+		hud.live = nil
+	end
+	if sceneName == "city" then
+		hud:setNearby({ far = true, title = "Nearest Gate", kind = "C-rank, 640 m NE", rank = 3, canRespond = true, text = "" })
+		hud:setQuiet(true)
+		hud.taught = 99
+		hud:step(0.02)
+	end
+	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	gui.Name = "UiShotOverlay"
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 40
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = h.gui
+	local CityMenu = h.ui("CityMenu")
+	local Controls = h.require(h.sharedRoot.Hunter.Controls)
+	local scene = hud.s
+	local menu = CityMenu.new(gui, {
+		who = function()
+			return { name = "Seo-yun Han", class = "fighter", rank = 3, level = 24, money = "12 million won", crystals = 40 }
+		end,
+		fight = function()
+			local d = scene.dungeon or {}
+			return { inGate = true, title = d.title, objective = d.objective, left = "1 left", party = scene.party or d.party }
+		end,
+		keyOf = function(a)
+			local def = Controls.byId[a]
+			return def and Controls.label(def.key)
+		end,
+	})
+	for id, item in CityMenu.PLACES do
+		local it = table.clone(item)
+		it.id = id
+		it.onClick = function() end
+		if id == "more" then
+			it.fightShow = function(v)
+				return v.inGate ~= true
+			end
+		end
+		menu.add(it)
+	end
+	menu.setCorner(true, sceneName ~= "city")
+	if open then
+		menu[open]()
+	end
+	h.wait(0.3)
+	return menu
+end
 -- (and back to the life's own screens)
 function States.combatOff(h)
+	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+	if over then
+		over:Destroy()
+	end
 	local old = h.realPlayerGui:FindFirstChild("HunterCombatHud")
 	if old then
 		old:Destroy()
@@ -1040,7 +1098,10 @@ local STATES = {
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
-			combat(h, "raid")
+			local hud = combat(h, "raid")
+			hud:setFocus(3, 4, "Shatter")
+			hud:setString({ steps = { "1", "1", "2", "Q" }, at = 3, left = 9 })
+			hud:setNote("Bonus: Rending Tide", 6, h.roblox.Color3.fromRGB(255, 211, 134))
 		end,
 	},
 	{
@@ -1050,6 +1111,51 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "boss")
+		end,
+	},
+	{
+		name = "city-idle",
+		note = "Walking the city with nothing going on: your plate, the nearest Gate in a line, three buttons in the corner.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+		end,
+	},
+	{
+		name = "city-menu",
+		note = "The city's one menu (client/UI/CityMenu): M, or the corner's MENU.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "city", "open")
+		end,
+	},
+	{
+		name = "fight-menu",
+		note = "The same key in a Gate: the small fight menu, with the fight still in sight.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "boss", "openFight")
+		end,
+	},
+	{
+		name = "combat-tank",
+		note = "A Tanker in the boss room: the guard bar under MP, how much it takes and how long it has left.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "tank", nil, "boss")
+		end,
+	},
+	{
+		name = "combat-heal",
+		note = "A Healer: the ally with the least Health is marked HEAL in the party list.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "heal", nil, "raid")
 		end,
 	},
 	{
@@ -1534,6 +1640,95 @@ local STATES = {
 			h.closeSheets()
 			h.ui("RankDay").build(overlay(h), { id = "aw_rankday_E" }, { beat = "reveal" })
 			h.wait(0.3)
+		end,
+	},
+	{
+		name = "moment-cue",
+		note = "A moment (UI/Moments), its first beat: the ring gathers.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(0.26)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-hit",
+		note = "The second: the line crosses, the ring leaves.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(0.47)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-rank",
+		note = "Settled: a rank up, readable, waiting for a tap.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(2.4)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-class",
+		note = "Settled: an awakening, in the class's colour.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local HU, T = h.ui("HunterUi"), h.ui("Theme")
+			local _ = HU
+			h.ui("Moments").build(overlay(h), { kicker = "You awakened", title = "Mage", sub = "Mana shaped into magic, from across the street. Leans on Intelligence, Mana.", color = T.classes.mage.color, badge = function(px) return HU.classIcon("mage", px, T.classes.mage.color) end, gains = { { text = "+40 MP" }, { text = "+3 Intelligence" } } }).draw(2.4)
+			h.wait(0.1)
+		end,
+	},
+	{
+		name = "moment-loot",
+		note = "Settled: a weapon out of a boss's hoard, the weapon itself in the middle.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local spec = h.ui("CityBag").findSpec({ big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", summary = "+240M won   •   +6 crystals   •   Potion" })
+			h.ui("Moments").build(overlay(h), spec).draw(2.4)
+			h.wait(0.1)
 		end,
 	},
 	{

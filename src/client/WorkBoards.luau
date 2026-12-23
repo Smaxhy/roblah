@@ -58,9 +58,10 @@ local function label(parent: Instance, text: string, size: number, color: Color3
 	}, parent)
 end
 local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
-	local b = make("TextButton", { Size = UDim2.fromOffset(96, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = text, TextColor3 = color, TextSize = 13, Font = Enum.Font.GothamBold }, parent)
+	local b = make("TextButton", { Size = UDim2.fromOffset(96, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = text, TextColor3 = color, TextSize = 13, FontFace = F.display }, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-	make("UIStroke", { Color = color, Transparency = 0.5, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	b.TextColor3 = C.text
+	b.BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.1)
 	local busy = false
 	b.Activated:Connect(function()
 		if busy then
@@ -101,9 +102,9 @@ local function ensure(): any
 	local panel = make("Frame", { Name = "Panel", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -20, 0.84, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.04 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(520, 600) }, panel)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, panel)
-	make("UIStroke", { Color = C.accent, Transparency = 0.35, Thickness = 1.4 }, panel)
+	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
 	st.panel = panel
-	local close = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, TextSize = 16, Font = Enum.Font.GothamBold }, panel)
+	local close = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, TextSize = 16, FontFace = F.display }, panel)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, close)
 	close.Activated:Connect(function()
 		panel.Visible = false
@@ -112,7 +113,7 @@ local function ensure(): any
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	st.tabButtons = {}
 	for i, name in TABS do
-		local b = make("TextButton", { Name = name, LayoutOrder = i, Size = UDim2.new(1 / #TABS, -4, 1, 0), BackgroundColor3 = C.panelHi, Text = name, TextColor3 = C.text, TextSize = 11, Font = Enum.Font.GothamBold, TextScaled = false }, tabs)
+		local b = make("TextButton", { Name = name, LayoutOrder = i, Size = UDim2.new(1 / #TABS, -4, 1, 0), BackgroundColor3 = C.panelHi, Text = name, TextColor3 = C.text, TextSize = 11, FontFace = F.display, TextScaled = false }, tabs)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 		st.tabButtons[name] = b
 		b.Activated:Connect(function()
@@ -122,9 +123,9 @@ local function ensure(): any
 	st.list = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(8, 50), Size = UDim2.new(1, -16, 1, -58), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, panel)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, st.list)
 	-- the crystal chip (top middle, under Roblox's bar)
-	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = BLUE, TextSize = 12, Font = Enum.Font.GothamBold }, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 13) }, chip)
-	make("UIStroke", { Color = BLUE, Transparency = 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
+	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = C.text, TextSize = 12, FontFace = F.display }, gui)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
+	make("UIStroke", { Color = C.strokeHi, Transparency = 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
 	chip.Activated:Connect(function()
 		WorkBoards.open(st.call, "CRYSTALS")
 	end)
@@ -132,18 +133,18 @@ local function ensure(): any
 	-- the job tracker (left)
 	local tr = make("Frame", { Name = "JobTracker", Visible = false, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.36, 0), Size = UDim2.fromOffset(210, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.2 }, gui)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, tr)
-	make("UIStroke", { Color = GREEN, Transparency = 0.55, Thickness = 1 }, tr)
+	make("UIStroke", { Color = C.strokeHi, Transparency = 0.8, Thickness = 1 }, tr)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, tr)
 	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, tr)
-	st.trTitle = label(tr, "", 13, GREEN, 1, true)
+	st.trTitle = label(tr, "", 13, C.accent, 1, true)
 	st.trLine = label(tr, "", 12, C.text, 2)
-	st.trProg = label(tr, "", 12, GOLD, 3, true)
+	st.trProg = label(tr, "", 12, C.sub, 3, true)
 	st.tracker = tr
 	-- a card for the rules of a Red Gate, and for an arc's call
 	local card = make("Frame", { Name = "RulesCard", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(400, 400) }, card)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, card)
-	st.cardStroke = make("UIStroke", { Color = RED, Transparency = 0.2, Thickness = 1.6 }, card)
+	st.cardStroke = make("UIStroke", { Color = RED, Transparency = 0.45, Thickness = 1 }, card)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, card)
 	st.card = card
@@ -193,7 +194,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		local row = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 99 }, card)
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
 		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
-			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = back, Text = text, TextColor3 = C.text, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = true }, row)
+			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = back, Text = text, TextColor3 = C.text, TextSize = 13, FontFace = F.display, AutoButtonColor = true }, row)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
 			b.Activated:Connect(function()
@@ -454,7 +455,7 @@ function WorkBoards.show(tab: string, fetch: boolean?)
 	st.tab = tab
 	for name, b in st.tabButtons do
 		b.BackgroundColor3 = if name == tab then C.accent else C.panelHi
-		b.TextColor3 = if name == tab then C.panel else C.text
+		b.TextColor3 = if name == tab then C.onAccent else C.sub
 	end
 	clear()
 	local fn = FILL[tab]

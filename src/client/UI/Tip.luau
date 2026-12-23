@@ -69,17 +69,17 @@ function Tip.show(target: GuiObject, title: any, body: any)
 	local width = 250
 	local frame = new("Frame", {
 		Name = "Tip",
-		BackgroundColor3 = Color3.fromRGB(26, 29, 36),
+		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 100,
 		Parent = gui,
 	}, { Kit.corner(4), Kit.padding(9, 11, 10, 11), Kit.list(3), Kit.depth(nil :: any, true) })
-	Kit.stroke(C.accent, 1, 0.2).Parent = frame
+	Kit.stroke(C.strokeHi, 1, 0.6).Parent = frame
 	Art.dress(frame, "panel_tip") -- (Config.uiArt) a published art frame, else the drawn one
 	if head then
-		Kit.caps({ Text = string.upper(Format.escape(head)), FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 101, Parent = frame })
+		Kit.caps({ Text = string.upper(Format.escape(head)), FontFace = F.display, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 101, Parent = frame })
 	end
 	if text and text ~= "" then
 		Kit.text({ Text = Format.escape(text), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 101, Parent = frame })

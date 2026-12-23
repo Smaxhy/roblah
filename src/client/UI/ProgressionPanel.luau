@@ -61,8 +61,6 @@ local make = Kit.make
 local ProgressionPanel = {}
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-local GOLD = Color3.fromRGB(255, 206, 110)
-local XP_COLOR = Color3.fromRGB(150, 120, 255)
 local GATE_COLOR = Color3.fromRGB(84, 170, 255)
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
 local SLOT_ORDER = { Q = 1, E = 2, R = 3, T = 4, G = 5 }
@@ -299,10 +297,10 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	local tapWord = if input == "touch" or narrow then "Tap" elseif input == "pad" then "Press A on" else "Click"
 	local box = make("Frame", { Name = "SkyHint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(if narrow then 300 else 380, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = z }, parent)
 	Kit.corner(box, 10)
-	Kit.stroke(box, GOLD, 2, 0.1)
+	Kit.stroke(box, C.strokeHi, 1, 0.5)
 	Kit.padding(box, 16, 16, 16, 16)
 	Kit.list(box, 8)
-	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 16, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
+	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 16, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
 	local lines = {
 		"1. Beat monsters and collect crystals for XP. Level up to earn skill points.",
    "2. "..tapWord.." a gold ring to see its bonus. Choose Learn to spend your points.",
@@ -311,7 +309,7 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	for i, t in lines do
 		Kit.label(box, { Name = "HintLine" .. i, Text = t, FontFace = F.uiMedium, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 1 + i, ZIndex = z + 1 })
 	end
-	local ok = make("TextButton", { Name = "HintOk", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "GOT IT", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = z + 1 }, box)
+	local ok = make("TextButton", { Name = "HintOk", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.mana, AutoButtonColor = true, Text = "GOT IT", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = z + 1 }, box)
 	Kit.corner(ok, 6)
 	ok.Activated:Connect(function()
 		box:Destroy()
@@ -400,28 +398,24 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local headH = if narrow then 104 else 74
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 8 else 12), Size = UDim2.new(1, -M * 2, 0, headH), ZIndex = Z + 2 }, frame)
 	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, FontFace = F.display, TextSize = if narrow then 22 else 30, Size = UDim2.new(1, if narrow then -92 else -440, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
-	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = XP_COLOR:Lerp(BLACK, 0.82), BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
+	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
 	Kit.corner(track, 5)
-	Kit.stroke(track, XP_COLOR, 1, 0.4)
-	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = XP_COLOR, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, XP_COLOR:Lerp(WHITE, 0.4)), ColorSequenceKeypoint.new(1, XP_COLOR:Lerp(BLACK, 0.25)) }) }, fill)
+	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
 	local xpText = Kit.label(track, { Name = "Xp", Text = "", FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.5, ZIndex = Z + 5 })
 	-- (points, shards and the title: to the right of the bar on a desktop, a row under it on a phone)
 	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 52) else UDim2.new(0.5, 14, 0, 38), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -14, 0, 26), ZIndex = Z + 3 }, header)
-	Kit.list(facts, if narrow then 6 else 10, true)
+	Kit.list(facts, if narrow then 14 else 22, true)
 	local function fact(name: string, color: Color3, order: number): TextLabel
-		local l = make("TextLabel", { Name = name, BackgroundColor3 = color:Lerp(C.ink, 0.75), Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = if narrow then 11 else 12, LayoutOrder = order, ZIndex = Z + 4 }, facts)
-		Kit.corner(l, 6)
-		Kit.stroke(l, color, 1, 0.45)
-		Kit.padding(l, 0, 8, 0, 8)
+		-- (plain words with the number bright: a row of pills was the loudest thing in the window)
+		local l = make("TextLabel", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color, FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, LayoutOrder = order, ZIndex = Z + 4 }, facts)
 		return l
 	end
-	local pointsLabel = fact("Points", GOLD, 1)
-	local shardsLabel = fact("Shards", C.mana, 2)
-	local titleLabel = fact("Worn", C.good, 3)
+	local pointsLabel = fact("Points", C.text, 1)
+	local shardsLabel = fact("Shards", C.sub, 2)
+	local titleLabel = fact("Worn", C.sub, 3)
 	-- (the soft ceiling of the life's rank: past it a tenth of the XP counts; the Leveler has none)
-	local ceilLabel = fact("Ceiling", XP_COLOR, 4)
-	local closeBtn = Kit.button(header, "CLOSE", C.mana, ProgressionPanel.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 0), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(100, 34), zIndex = Z + 4 })
+	local ceilLabel = fact("Ceiling", C.sub, 4)
+	local closeBtn = Kit.close(header, ProgressionPanel.close, Z + 4)
 
 	-- the tabs
 	local tabsY = (if narrow then 8 else 12) + headH + (if narrow then -22 else 2)
@@ -433,13 +427,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local page: Instance? = nil
 	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "build", "STATS", "STATS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
 	for i, t in TABS do
-		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
-		Kit.corner(b, 6)
-		local st = Kit.stroke(b, C.stroke, 1.2, 0.2)
+		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundTransparency = 1, AutoButtonColor = false, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
+		local line = make("Frame", { Name = "Line", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.7, 0, 0, 2), BackgroundColor3 = C.mana, BorderSizePixel = 0, Visible = false, ZIndex = Z + 4 }, b)
 		b.Activated:Connect(function()
 			setTab(t[1])
 		end)
-		tabBtns[t[1]] = { button = b, stroke = st }
+		tabBtns[t[1]] = { button = b, line = line }
 	end
 	local hint = if input == "pad" then "Y: tab · B: close" elseif input == "touch" then "" else "J: close"
 	if hint ~= "" and not narrow then
@@ -451,29 +444,29 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 
 	local function paintHeader()
 		local lv = view.level or 1
-		levelLabel.Text = string.format("HUNTER LEVEL <font color=\"#%s\">%d</font>", Kit.hex(GOLD), lv)
+		levelLabel.Text = string.format("Hunter level <font color=\"#%s\">%d</font>", Kit.hex(C.mana), lv)
 		local need = view.need or 0
 		if need > 0 then
 			fill.Size = UDim2.fromScale(math.clamp((view.into or 0) / need, 0, 1), 1)
-			xpText.Text = string.format("%s / %s XP  ·  LEVEL %d NEXT", fmt(view.into or 0), fmt(need), lv + 1)
+			xpText.Text = string.format("%s / %s XP to level %d", fmt(view.into or 0), fmt(need), lv + 1)
 		else
 			fill.Size = UDim2.fromScale(1, 1)
-			xpText.Text =  "MAX LEVEL " .. tostring(view.max or P.MAX_LEVEL)
+			xpText.Text =  "Highest level: " .. tostring(view.max or P.MAX_LEVEL)
 		end
 		local ceil = tonumber(view.ceiling)
 		if view.leveler then
-			ceilLabel.Text = "<b>NO CEILING</b>"
+			ceilLabel.Text = "No level limit"
 		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
-			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "CAP" else "CEILING", ceil, if lv >= ceil then (if narrow then " · 1/10" else " · 1/10 XP") else "")
+			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "Limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
 		end
 		ceilLabel.Visible = ceilLabel.Text ~= ""
 		local avail = view.available or 0
-		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "POINT" else "POINTS") elseif avail == 1 then "POINT TO CHART" else "POINTS TO CHART")
-		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "SHARDS" else "MANA SHARDS")
+		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
+		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "TITLE: ") .. "<b>" .. string.upper(t.name) .. "</b>" else "E 3  •  R 5  •  T 8  •  G 12"
+		titleLabel.Text = if t then (if narrow then "" else "Title  ") .. "<b>" .. t.name .. "</b>" else ""
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1
@@ -513,10 +506,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		sky.at = at
 		-- the viewport: a window onto the canvas, which is moved and scaled
-		local vp = make("Frame", { Name = "Sky", BackgroundColor3 = Color3.fromRGB(3, 6, 18), BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = Z + 3 }, parent)
+		local vp = make("Frame", { Name = "Sky", BackgroundColor3 = C.shade, BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = Z + 3 }, parent)
 		Kit.corner(vp, 8)
 		Kit.stroke(vp, C.stroke, 1, 0.2)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 120, 190)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 50, 90)) }) }, vp)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 120, 190)), ColorSequenceKeypoint.new(1, C.panelHi) }) }, vp)
 		local canvas = make("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromOffset(cw, chh), ZIndex = Z + 4 }, vp)
 		local scale = make("UIScale", { Scale = 1 }, canvas)
 		sky.vp, sky.canvas, sky.scale = vp, canvas, scale
@@ -555,8 +548,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			make("TextLabel", { Name = "BoardName", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(340, 24), BackgroundTransparency = 1, Text = string.upper(s.name) .. " TREE", TextColor3 = subColor:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 18, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
 			for b, br in s.branches do
 				local x, y = at(board.columns[b], board.y + 0.35)
-				local col = TYPE_COLOR[br.role] or GOLD
-				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(100, 34), BackgroundColor3 = col:Lerp(C.ink, 0.78), BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 12, ZIndex = Z + 5 }, canvas)
+				local col = TYPE_COLOR[br.role] or C.mana
+				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(100, 34), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 12, ZIndex = Z + 5 }, canvas)
 				Kit.corner(tag, 6)
 				Kit.stroke(tag, col, 1, 0.4)
 			end
@@ -565,9 +558,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				if n.crown and n.board == ctx.sub then
 					local x, y = at(board.x - board.w / 2 - 2.6, n.y - 2.9)
 					local open = n.upTier <= held
-					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then GOLD else C.sub, FontFace = F.uiBold, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, canvas)
+					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.mana else C.sub, FontFace = F.uiBold, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, canvas)
 					Kit.corner(tag, 6)
-					Kit.stroke(tag, GOLD, 1, if open then 0.2 else 0.6)
+					Kit.stroke(tag, C.mana, 1, if open then 0.2 else 0.6)
 				end
 			end
 		end
@@ -628,7 +621,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		-- the ring round the star being read
 		local mark = make("Frame", { Name = "Focus", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Visible = false, ZIndex = Z + 9 }, canvas)
 		Kit.corner(mark, 99)
-		Kit.stroke(mark, GOLD, 2, 0)
+		Kit.stroke(mark, C.mana, 2, 0)
 		sky.mark = mark
 		-- zoom and the way back, in a corner of the sky
 		local tools = make("Frame", { Name = "Tools", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = Z + 10 }, vp)
@@ -646,7 +639,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
 		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">gold ring</font>: can learn now  ·  <font color=\"#%s\">gold line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(GOLD), Kit.hex(GOLD), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">gold ring</font>: can learn now  ·  <font color=\"#%s\">gold line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end
@@ -735,9 +728,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				s.ring.Thickness = 1.5
 				s.halo.Visible = true
 			elseif state == "open" then
-				s.dot.BackgroundColor3 = GOLD:Lerp(BLACK, 0.55)
+				s.dot.BackgroundColor3 = C.mana:Lerp(BLACK, 0.55)
 				s.dot.BackgroundTransparency = 0
-				s.ring.Color = GOLD
+				s.ring.Color = C.mana
 				s.ring.Transparency = 0
 				s.ring.Thickness = 2.5
 				s.halo.Visible = false
@@ -758,7 +751,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			-- (on the way to the next keystone: a gold rim, so the path reads at a glance)
 			if onPath[id] and state ~= "open" then
-				s.ring.Color = GOLD
+				s.ring.Color = C.mana
 				s.ring.Transparency = 0.25
 				s.ring.Thickness = 2
 			end
@@ -770,7 +763,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				s.halo.Visible = false
 			elseif filtering and state ~= "charted" then
 				s.halo.Visible = true
-				s.halo.BackgroundColor3 = TYPE_COLOR[s.type] or GOLD
+				s.halo.BackgroundColor3 = TYPE_COLOR[s.type] or C.mana
 				s.halo.BackgroundTransparency = 0.6
 			end
 		end
@@ -780,7 +773,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local lit = (onPath[l.a] and (onPath[l.b] or a == "charted" and b == "charted" or b == "charted")) or (onPath[l.b] and a == "charted")
 			if lit then
 				-- THE PATH: a thick gold line from what you have to the next keystone
-				l.frame.BackgroundColor3 = GOLD
+				l.frame.BackgroundColor3 = C.mana
 				l.frame.BackgroundTransparency = 0.05
 				l.frame.Size = UDim2.fromOffset(l.frame.Size.X.Offset, 4)
 			elseif a == "charted" and b == "charted" then
@@ -822,7 +815,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if res and res.ok and res.prog then
 			view = res.prog
 			changed(view)
-			toast(res.toast or ("Learned: " .. n.name .. "."), GOLD)
+			toast(res.toast or ("Learned: " .. n.name .. "."), C.mana)
 			paintHeader()
 			if who().sub ~= hadSub and tab == "sky" then
 				-- (a subclass chosen: its own tree is drawn now, and the other two keystones go)
@@ -959,12 +952,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if old then
 			old:Destroy()
 		end
-		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = GOLD, Active = true, ZIndex = Z + 14 }, page)
+		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, Active = true, ZIndex = Z + 14 }, page)
 		Kit.corner(box, 8)
-		Kit.stroke(box, GOLD, 2, 0.15)
+		Kit.stroke(box, C.strokeHi, 1, 0.5)
 		Kit.padding(box, 12, 14, 12, 14)
 		Kit.list(box, 8)
-		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 18 else 22, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
+		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 18 else 22, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
 		local okNow, whyNot = canChoose()
 		Kit.label(box, { Name = "ChooseAbout", Text = string.format("Pick one of three. It gives you new moves and a tree of %d stars with three branches: attack, defence and movement. It costs 4 points. You keep it until you release your class tree.", Sub.TREE_SIZE), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
 		if not okNow and whyNot then
@@ -981,22 +974,22 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local function paintButtons()
 			for id, b in buttons do
 				b.Text = if not okNow then "NOT YET" elseif pickArmed == id then "TAP AGAIN TO CONFIRM" else "CHOOSE  ·  4 POINTS"
-				b.BackgroundColor3 = if not okNow then C.panelHi elseif pickArmed == id then C.good else GOLD
+				b.BackgroundColor3 = if not okNow then C.panelHi elseif pickArmed == id then C.good else C.mana
 				b.TextColor3 = if okNow then C.ink else C.faint
 			end
 		end
 		for i, pv in Filter.preview(class, Abilities) do
 			local col = Color3.fromRGB(pv.color.core[1], pv.color.core[2], pv.color.core[3])
-			local cardF = make("Frame", { Name = "Sub_" .. pv.id, LayoutOrder = i, BackgroundColor3 = col:Lerp(C.ink, 0.86), BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 15 }, row)
+			local cardF = make("Frame", { Name = "Sub_" .. pv.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 15 }, row)
 			Kit.corner(cardF, 8)
-			Kit.stroke(cardF, col, 1.5, 0.3)
+			Kit.stroke(cardF, C.strokeHi, 1, 0.7)
 			Kit.padding(cardF, 10, 10, 10, 10)
 			Kit.list(cardF, 5)
 			Kit.label(cardF, { Name = "Name", Text = string.upper(pv.name), FontFace = F.display, TextSize = 17, TextColor3 = col:Lerp(WHITE, 0.35), Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = Z + 16 })
 			Kit.label(cardF, { Name = "Blurb", Text = pv.blurb, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2, ZIndex = Z + 16 })
 			local names = {}
 			for _, br in pv.branches do
-				table.insert(names, string.format("<font color=\"#%s\">%s</font> (%s)", Kit.hex(TYPE_COLOR[br.role] or GOLD), esc(br.name), string.lower(TYPE_WORD[br.role] or "")))
+				table.insert(names, string.format("<font color=\"#%s\">%s</font> (%s)", Kit.hex(TYPE_COLOR[br.role] or C.mana), esc(br.name), string.lower(TYPE_WORD[br.role] or "")))
 			end
 			Kit.label(cardF, { Name = "Branches", RichText = true, Text = "<b>Branches:</b> " .. table.concat(names, ", "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, ZIndex = Z + 16 })
 			local moveNames = {}
@@ -1007,7 +1000,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			Kit.label(cardF, { Name = "Moves", RichText = true, Text = string.format("<b>First moves:</b> %s%s", table.concat(moveNames, ", "), if #pv.moves > 6 then string.format(" and %d more", #pv.moves - 6) else ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 4, ZIndex = Z + 16 })
 			Kit.label(cardF, { Name = "Later", RichText = true, Text = string.format("<b>Later:</b> S+ %s, SS+ %s, SSS+ %s. %d more moves on the way.", esc(pv.t1), esc(pv.t2), esc(pv.monarch), pv.later), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 5, ZIndex = Z + 16 })
-			local b = make("TextButton", { Name = "Choose_" .. pv.id, LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = okNow, Text = "", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 16 }, cardF)
+			local b = make("TextButton", { Name = "Choose_" .. pv.id, LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.mana, AutoButtonColor = okNow, Text = "", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 16 }, cardF)
 			Kit.corner(b, 6)
 			buttons[pv.id] = b
 			b.Activated:Connect(function()
@@ -1029,7 +1022,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		paintButtons()
 		local back = make("TextButton", { Name = "ChooseBack", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "BACK TO THE SKY", TextColor3 = C.manaHi, FontFace = F.display, TextSize = 13, ZIndex = Z + 15 }, box)
 		Kit.corner(back, 6)
-		Kit.stroke(back, C.mana, 1, 0.4)
+		Kit.stroke(back, C.stroke, 1, 0.4)
 		back.Activated:Connect(function()
 			box:Destroy()
 		end)
@@ -1043,21 +1036,21 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.list(box, 6)
 		card.box = box
 		-- POINTS, BIG: what you can spend right now
-		local pointsBox = make("Frame", { Name = "PointsBox", BackgroundColor3 = GOLD:Lerp(C.ink, 0.86), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if narrow then 44 else 58), LayoutOrder = 0, ZIndex = Z + 4 }, box)
+		local pointsBox = make("Frame", { Name = "PointsBox", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if narrow then 44 else 58), LayoutOrder = 0, ZIndex = Z + 4 }, box)
 		Kit.corner(pointsBox, 8)
-		Kit.stroke(pointsBox, GOLD, 1.5, 0.35)
-		card.pointsBig = Kit.label(pointsBox, { Name = "PointsBig", Text = "0", FontFace = F.display, TextSize = if narrow then 32 else 42, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, if narrow then 76 else 96, 1, 0), ZIndex = Z + 5 })
+		Kit.stroke(pointsBox, C.stroke, 1, 1)
+		card.pointsBig = Kit.label(pointsBox, { Name = "PointsBig", Text = "0", FontFace = F.display, TextSize = if narrow then 32 else 42, TextColor3 = C.mana, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, if narrow then 76 else 96, 1, 0), ZIndex = Z + 5 })
 		card.pointsWord = Kit.label(pointsBox, { Name = "PointsWord", Text = "", RichText = true, FontFace = F.uiBold, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 88 else 108, 0), Size = UDim2.new(1, if narrow then -94 else -114, 1, 0), ZIndex = Z + 5 })
 		-- PICK NEXT: the one thing to do now, in words, and a button that does it
-		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 }, box)
+		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 }, box)
 		Kit.corner(nextBox, 8)
-		Kit.stroke(nextBox, GOLD, 1.5, 0.2)
+		Kit.stroke(nextBox, C.stroke, 1, 1)
 		Kit.padding(nextBox, 10, 12, 10, 12)
 		Kit.list(nextBox, 4)
-		Kit.label(nextBox, { Name = "NextHead", Text = "PICK NEXT", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
+		Kit.label(nextBox, { Name = "NextHead", Text = "PICK NEXT", FontFace = F.display, TextSize = 12, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
 		card.nextLine = Kit.label(nextBox, { Name = "NextLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 2, ZIndex = Z + 5 })
 		card.pathLine = Kit.label(nextBox, { Name = "PathLine", Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z + 5 })
-		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
+		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.mana, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
 		Kit.corner(card.nextGo, 6)
 		card.nextGo.Activated:Connect(function()
 			if card.step == "choose" then
@@ -1085,11 +1078,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		card.order = order
 		for i, id in order do
-			local col = if id == "sub" then GOLD else treeColor(id)
+			local col = if id == "sub" then C.mana else treeColor(id)
 			local word = if id == "general" then "GATE" elseif id == "sub" then "SUBCLASS" else string.upper(P.trees[id].title)
-			local b = make("TextButton", { Name = "Tree_" .. id, LayoutOrder = i, Size = UDim2.new(1 / #order, -4, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.75), AutoButtonColor = true, Text = word, TextColor3 = col:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, chips)
+			local b = make("TextButton", { Name = "Tree_" .. id, LayoutOrder = i, Size = UDim2.new(1 / #order, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = word, TextColor3 = col:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, chips)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				card.go(id)
 			end)
@@ -1142,9 +1135,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local TYPE_CHIPS = { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", "MOVE" }, { "ultimate", "ULTI" } }
 		for i, t in TYPE_CHIPS do
 			local col = TYPE_COLOR[t[1]] or C.mana
-			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -3, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.78), AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = 11, ZIndex = Z + 5 }, types)
+			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = 11, ZIndex = Z + 5 }, types)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				pickType = if t[1] == "all" then nil else t[1]
 				paintSky()
@@ -1172,7 +1165,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		card.kind = Kit.label(box, { Name = "StarKind", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = Z + 4 })
 		card.desc = Kit.label(box, { Name = "StarDoes", Text = "", FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 6, ZIndex = Z + 4 })
 		card.status = Kit.label(box, { Name = "StarStatus", Text = "", FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 7, ZIndex = Z + 4 })
-		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "LEARN", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
+		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = C.mana, AutoButtonColor = true, Text = "LEARN", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
 		Kit.corner(card.chart, 6)
 		card.chart.Activated:Connect(chartFocused)
 		-- the constellation shown: its count, and the way to release it
@@ -1210,9 +1203,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		card.payShards = make("TextButton", { Name = "ReleaseShards", LayoutOrder = 1, Size = UDim2.new(0.5, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", TextColor3 = C.manaHi, FontFace = F.display, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, rel)
 		Kit.corner(card.payShards, 6)
 		Kit.stroke(card.payShards, C.mana, 1, 0.4)
-		card.payMoney = make("TextButton", { Name = "ReleaseMoney", LayoutOrder = 2, Size = UDim2.new(0.5, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", TextColor3 = GOLD, FontFace = F.display, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, rel)
+		card.payMoney = make("TextButton", { Name = "ReleaseMoney", LayoutOrder = 2, Size = UDim2.new(0.5, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", TextColor3 = C.mana, FontFace = F.display, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, rel)
 		Kit.corner(card.payMoney, 6)
-		Kit.stroke(card.payMoney, GOLD, 1, 0.4)
+		Kit.stroke(card.payMoney, C.mana, 1, 0.4)
 		card.payShards.Activated:Connect(function()
 			release("shards")
 		end)
@@ -1248,7 +1241,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		local avail = view.available or 0
 		card.pointsBig.Text = tostring(avail)
-		card.pointsBig.TextColor3 = if avail > 0 then GOLD else C.faint
+		card.pointsBig.TextColor3 = if avail > 0 then C.mana else C.faint
 		card.pointsWord.Text = if avail > 0
 			then string.format("<b>POINT%s TO SPEND</b>\nYou get one each Hunter Level.", if avail == 1 then "" else "S")
 			else string.format("<b>NO POINTS RIGHT NOW</b>\n%s XP to your next one.", fmt(math.max(0, (view.need or 0) - (view.into or 0))))
@@ -1258,7 +1251,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for id, s in sky.stars or {} do
 			if id == best then
 				s.halo.Visible = true
-				s.halo.BackgroundColor3 = GOLD
+				s.halo.BackgroundColor3 = C.mana
 				s.halo.BackgroundTransparency = 0.55
 			elseif s.state ~= "charted" and not (pickType ~= nil or query ~= "") then
 				s.halo.Visible = false
@@ -1268,7 +1261,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local path = sky.path
 		if path and #path.path > 0 and P.nodes[path.goal] then
 			local goal = P.nodes[path.goal]
-			card.pathLine.Text = string.format("Gold line: the way to <font color=\"#%s\">%s</font> (keystone). %d star%s, %d point%s.", Kit.hex(GOLD), esc(goal.name), #path.path, if #path.path == 1 then "" else "s", path.cost, if path.cost == 1 then "" else "s")
+			card.pathLine.Text = string.format("Gold line: the way to <font color=\"#%s\">%s</font> (keystone). %d star%s, %d point%s.", Kit.hex(C.mana), esc(goal.name), #path.path, if #path.path == 1 then "" else "s", path.cost, if path.cost == 1 then "" else "s")
 			card.pathLine.Visible = true
 		else
 			card.pathLine.Text = ""
@@ -1282,12 +1275,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if okChoose then
 			-- THE STEP: choose a subclass (three to look at, one to keep)
 			card.step = "choose"
-			card.nextLine.Text = string.format("<font color=\"#%s\">Choose your subclass.</font> Look at all three first. It gives you new moves and a tree of your own.", Kit.hex(GOLD))
+			card.nextLine.Text = string.format("<font color=\"#%s\">Choose your subclass.</font> Look at all three first. It gives you new moves and a tree of your own.", Kit.hex(C.mana))
 			card.nextGo.Visible = true
 			card.nextGo.Text = "CHOOSE YOUR SUBCLASS"
 		elseif best then
 			local n = P.nodes[best]
-			card.nextLine.Text = string.format("Learn <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(GOLD), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
+			card.nextLine.Text = string.format("Learn <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(C.mana), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
 			card.nextGo.Visible = true
 			card.nextGo.Text = if focus == best then (if armed == best then "TAP AGAIN TO CONFIRM" else "LEARN  ·  " .. n.cost .. " PT") else "SHOW ME"
 		elseif avail <= 0 then
@@ -1341,8 +1334,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				break
 			end
 			local n = r.s.node
-			local col = TYPE_COLOR[r.s.type] or GOLD
-			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = col:Lerp(C.ink, 0.82), AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
+			local col = TYPE_COLOR[r.s.type] or C.mana
+			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.panelHi, AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
 			Kit.corner(b, 6)
 			Kit.padding(b, 0, 8, 0, 8)
 			b.Activated:Connect(function()
@@ -1357,7 +1350,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for id, c in card.chips do
 			local on = if id == "sub" then (card.onBoard == true and ctx.sub ~= nil) else (id == showTree and not (card.onBoard and ctx.sub))
 			c.stroke.Transparency = if on then 0 else 0.5
-			c.stroke.Thickness = if on then 2 else 1
+			c.stroke.Color = if on then C.accent else C.stroke
+			c.button.BackgroundColor3 = if on then C.accentLo else C.panelHi
 		end
 		if card.chips.sub then
 			local s = ctx.sub and Sub.byId[ctx.sub]
@@ -1366,7 +1360,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for id, c in card.types do
 			local on = (pickType or "all") == id
 			c.stroke.Transparency = if on then 0 else 0.6
-			c.stroke.Thickness = if on then 2 else 1
+			c.stroke.Color = if on then C.accent else C.stroke
+			c.button.BackgroundColor3 = if on then C.accentLo else C.panelHi
 		end
 		local id = focus
 		local n = id and P.nodes[id]
@@ -1377,15 +1372,15 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local kind = Filter.starType(n)
 			card.name.Text = n.name
 			card.name.TextColor3 = col:Lerp(WHITE, 0.4)
-			card.kind.Text = string.format("%s  ·  <font color=\"#%s\">%s</font>  ·  %d POINT%s%s", KIND_WORD[n.kind] or "STAR", Kit.hex(TYPE_COLOR[kind] or GOLD), TYPE_WORD[kind] or "", n.cost, if n.cost == 1 then "" else "S", if n.branchName then "  ·  " .. string.upper(n.branchName) .. " BRANCH" elseif n.crown then "  ·  " .. (TIER_MARK[n.upTier] or "") .. " CROWN" else "")
+			card.kind.Text = string.format("%s  ·  <font color=\"#%s\">%s</font>  ·  %d POINT%s%s", KIND_WORD[n.kind] or "STAR", Kit.hex(TYPE_COLOR[kind] or C.mana), TYPE_WORD[kind] or "", n.cost, if n.cost == 1 then "" else "S", if n.branchName then "  ·  " .. string.upper(n.branchName) .. " BRANCH" elseif n.crown then "  ·  " .. (TIER_MARK[n.upTier] or "") .. " CROWN" else "")
 			card.desc.Text = n.desc
 			card.status.Text = if state == "charted" then "Learned"
 				elseif state == "open" then (if costly(n) then (if n.subclass then "Ready. A subclass stays until you release this tree." else "Ready. This one costs a lot: tap twice.") else "Ready to learn")
 				else (if why and why ~= "" then "Needs: " .. why else "")
-			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then GOLD else C.sub
+			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then C.mana else C.sub
 			card.chart.Visible = state == "open"
 			card.chart.Text = if armed == id then "TAP AGAIN TO CONFIRM  ·  " .. n.cost .. " POINTS" else string.format("LEARN  ·  %d POINT%s", n.cost, if n.cost == 1 then "" else "S")
-			card.chart.BackgroundColor3 = if armed == id then C.good else GOLD
+			card.chart.BackgroundColor3 = if armed == id then C.good else C.mana
 		else
 			card.name.Text = "Choose a star"
 			card.name.TextColor3 = C.text
@@ -1464,9 +1459,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local fill: () -> ()
 		for i, t in { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", if narrow then "MOVE" else "MOVEMENT" }, { "ultimate", if narrow then "ULTI" else "ULTIMATE" } } do
 			local col = TYPE_COLOR[t[1]] or C.mana
-			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -4, 1, 0), BackgroundColor3 = col:Lerp(C.ink, 0.78), AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = if narrow then 11 else 12, ZIndex = Z + 5 }, types)
+			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = if narrow then 11 else 12, ZIndex = Z + 5 }, types)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				pickType = if t[1] == "all" then nil else t[1]
 				fill()
@@ -1579,14 +1574,14 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local c = Abilities.colorOf(ab.element, "core")
 				local col = Color3.fromRGB(c[1], c[2], c[3])
 				local rowH = if narrow then 106 else 70
-				local rowF = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(GOLD, 0.12) else C.panelHi, BackgroundTransparency = if locked then 0.4 else 0, ZIndex = Z + 4 }, list)
+				local rowF = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(C.mana, 0.12) else C.panelHi, BackgroundTransparency = if locked then 0.4 else 0, ZIndex = Z + 4 }, list)
 				Kit.corner(rowF, 7)
-				Kit.stroke(rowF, if awakened then GOLD else C.stroke, 1, if awakened then 0.2 else 0.4)
+				Kit.stroke(rowF, C.mana, 1, if awakened then 0.4 else 1)
 				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
 				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
 				local slot = onBar[id]
 				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
-				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
+				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then C.mana elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
 					elseif mastered then string.format("Mastered: %s at its best. A combo brings it back a third sooner.", ab.name)
@@ -1608,12 +1603,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local from = if rank > MM.awaken then MM.awaken else 0
 				for k = from + 1, from + MM.awaken do
 					local lit = k <= rank
-					local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 26 else 34, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k] or "", TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
+					local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 26 else 34, 18), BackgroundColor3 = if lit then (if awakened then C.mana else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k] or "", TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
 					Kit.corner(m, 4)
 				end
 				local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -154, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
 				Kit.corner(barBack, 4)
-				make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if mastered then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
+				make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then C.mana else col, BorderSizePixel = 0, Size = UDim2.fromScale(if mastered then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
 				Kit.label(barBack, { Name = "Text", Text = if mastered then "MASTERED" elseif locked then "LOCKED" elseif rank == MM.awaken and into < 1 then "AWAKENED" else string.format("%s / %s TO %s", fmt(math.floor(into)), fmt(need), ROMAN[rank + 1] or ""), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
 			end
 		end
@@ -1663,17 +1658,17 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		for i, row in rows do
 			local t = row.t
-			local col = if row.worn then C.good elseif row.earned then GOLD else C.stroke
+			local col = if row.worn then C.good elseif row.earned then C.mana else C.stroke
 			local f = make("Frame", { Name = "Title_" .. t.id, LayoutOrder = i, BackgroundColor3 = if row.earned then C.panelHi else C.panelLo, ZIndex = Z + 4 }, list)
 			Kit.corner(f, 7)
-			Kit.stroke(f, col, if row.worn then 2 else 1, if row.earned then 0.2 else 0.5)
-			Kit.label(f, { Name = "Name", Text = string.upper(t.name), FontFace = F.display, TextSize = 14, TextColor3 = if row.earned then GOLD:Lerp(WHITE, 0.2) else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -130, 0, 18), ZIndex = Z + 5 })
+			Kit.stroke(f, C.accent, 1, if row.worn then 0.2 else 1)
+			Kit.label(f, { Name = "Name", Text = string.upper(t.name), FontFace = F.display, TextSize = 14, TextColor3 = if row.earned then C.mana:Lerp(WHITE, 0.2) else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -130, 0, 18), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "How", Text = t.how, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -130, 0, 28), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "Gives", Text = string.format("%s · +%d point%s", (string.gsub(t.desc, "%.$", "")), t.points, if t.points == 1 then "" else "s"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if row.earned then C.good else C.faint, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 12, 1, if narrow then -38 else -28), Size = UDim2.new(1, -130, 0, if narrow then 32 else 24), ZIndex = Z + 5 })
 			if row.earned then
-				local b = make("TextButton", { Name = "Wear", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(106, 34), BackgroundColor3 = if row.worn then C.good else C.panel, AutoButtonColor = true, Text = if row.worn then "WORN" else "WEAR", TextColor3 = if row.worn then C.ink else GOLD, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, f)
+				local b = make("TextButton", { Name = "Wear", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(106, 34), BackgroundColor3 = if row.worn then C.good else C.panel, AutoButtonColor = true, Text = if row.worn then "WORN" else "WEAR", TextColor3 = if row.worn then C.ink else C.mana, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, f)
 				Kit.corner(b, 6)
-				Kit.stroke(b, if row.worn then C.good else GOLD, 1, 0.3)
+				Kit.stroke(b, if row.worn then C.good else C.mana, 1, 0.3)
 				b.Activated:Connect(function()
 					local res = call("hwProgTitle", { id = if row.worn then nil else t.id })
 					if res and res.ok and res.prog then
@@ -1712,7 +1707,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			return Kit.label(list, { Name = name, LayoutOrder = nextOrder(), Text = text, FontFace = F.uiMedium, TextSize = size or (if narrow then 12 else 13), TextColor3 = color, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
 		end
 		local function head(name: string, text: string)
-			return Kit.label(list, { Name = name, LayoutOrder = nextOrder(), Text = text, FontFace = F.display, TextSize = if narrow then 13 else 15, TextColor3 = GOLD, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
+			return Kit.label(list, { Name = name, LayoutOrder = nextOrder(), Text = text, FontFace = F.display, TextSize = if narrow then 13 else 15, TextColor3 = C.mana, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
 		end
 		-- the ceiling
 		head("CeilingHead", "YOUR LEVEL CEILING")
@@ -1720,7 +1715,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
 		else
-			note("Ceiling", string.format("Your rank's ceiling is Level %d. Past it, only a tenth of the XP counts. A higher rank lifts it (E 150, D 250, C 400, B 550, A 750, S 900).", ceil), if lv >= ceil then GOLD else C.sub)
+			note("Ceiling", string.format("Your rank's ceiling is Level %d. Past it, only a tenth of the XP counts. A higher rank lifts it (E 150, D 250, C 400, B 550, A 750, S 900).", ceil), if lv >= ceil then C.mana else C.sub)
 		end
 		-- the moves the next rank opens
 		local classKey = view.classKey
@@ -1749,19 +1744,19 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local star = P.ascendant[id]
 				local have = P.ascRank(r, id)
 				local ok, why = P.canAscend(r, classKey or "none", id)
-				local row = make("Frame", { Name = "Asc_" .. id, LayoutOrder = nextOrder(), Size = UDim2.new(1, 0, 0, if narrow then 76 else 58), BackgroundColor3 = if have > 0 then C.panelHi:Lerp(GOLD, 0.08) else C.panelLo, ZIndex = Z + 4 }, list)
+				local row = make("Frame", { Name = "Asc_" .. id, LayoutOrder = nextOrder(), Size = UDim2.new(1, 0, 0, if narrow then 76 else 58), BackgroundColor3 = if have > 0 then C.panelHi:Lerp(C.mana, 0.08) else C.panelLo, ZIndex = Z + 4 }, list)
 				Kit.corner(row, 7)
-				Kit.stroke(row, if have > 0 then GOLD else C.stroke, 1, if have > 0 then 0.3 else 0.5)
-				Kit.label(row, { Name = "Name", Text = string.upper(star.name), FontFace = F.display, TextSize = 14, TextColor3 = if have > 0 then GOLD else C.text, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -140, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
+				Kit.stroke(row, C.stroke, 1, 1)
+				Kit.label(row, { Name = "Name", Text = string.upper(star.name), FontFace = F.display, TextSize = 14, TextColor3 = if have > 0 then C.mana else C.text, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -140, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
 				Kit.label(row, { Name = "Does", Text = star.desc, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 25), Size = UDim2.new(1, -140, 0, if narrow then 46 else 28), ZIndex = Z + 5 })
 				local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(118, 46), ZIndex = Z + 5 }, row)
-				Kit.label(right, { Name = "Rank", Text = string.format("RANK %s", if have > 0 then ROMAN[have] else "-"), FontFace = F.display, TextSize = 12, TextColor3 = if have > 0 then GOLD else C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 6 })
+				Kit.label(right, { Name = "Rank", Text = string.format("RANK %s", if have > 0 then ROMAN[have] else "-"), FontFace = F.display, TextSize = 12, TextColor3 = if have > 0 then C.mana else C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 6 })
 				if have >= star.ranks then
 					Kit.label(right, { Name = "Full", Text = "ALL RANKS", FontFace = F.uiBold, TextSize = 11, TextColor3 = C.good, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 22), ZIndex = Z + 6 })
 				elseif ok then
-					local b = make("TextButton", { Name = "Raise", Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = C.panel, AutoButtonColor = true, Text = "RAISE", TextColor3 = GOLD, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, right)
+					local b = make("TextButton", { Name = "Raise", Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = C.panel, AutoButtonColor = true, Text = "RAISE", TextColor3 = C.mana, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, right)
 					Kit.corner(b, 6)
-					Kit.stroke(b, GOLD, 1, 0.3)
+					Kit.stroke(b, C.mana, 1, 0.3)
 					b.Activated:Connect(function()
 						local res = call("hwProgAscend", { star = id })
 						if res and res.ok and res.prog then
@@ -1799,10 +1794,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			Kit.label(list, { Name = "None", LayoutOrder = 1, Text = "The board is empty for now. Walk the city and come back.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 24), ZIndex = Z + 4 })
 		end
 		for i, b in rows do
-			local col = if b.done then C.good else GOLD
+			local col = if b.done then C.good else C.mana
 			local f = make("Frame", { Name = "Bounty_" .. tostring(b.id), LayoutOrder = i, BackgroundColor3 = if b.done then C.panelHi else C.panelLo, Size = UDim2.new(1, 0, 0, if narrow then 92 else 78), ZIndex = Z + 4 }, list)
 			Kit.corner(f, 7)
-			Kit.stroke(f, col, if b.done then 2 else 1, 0.25)
+			Kit.stroke(f, C.stroke, 1, 1)
 			Kit.label(f, { Name = "Name", Text = string.upper(tostring(b.name)) .. (if b.done then "  ·  PAID" else ""), FontFace = F.display, TextSize = 15, TextColor3 = col:Lerp(WHITE, 0.2), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -150, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
 			Kit.label(f, { Name = "How", Text = tostring(b.how), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -150, 0, 20), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "Pays", Text = string.format("+%s XP  ·  +%d shards  ·  money", fmt(b.xp or 0), b.shards or 0), FontFace = F.uiBold, TextSize = 11, TextColor3 = if b.done then C.good else C.faint, Position = UDim2.new(0, 12, 1, -24), Size = UDim2.new(1, -150, 0, 16), ZIndex = Z + 5 })
@@ -1819,9 +1814,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		tab = id
 		for k, t in tabBtns do
 			local on = k == id
-			t.button.BackgroundColor3 = if on then C.manaLo else C.panelHi
 			t.button.TextColor3 = if on then C.text else C.sub
-			t.stroke.Color = if on then C.manaHi else C.stroke
+			t.line.Visible = on
 		end
 		if page then
 			page:Destroy()

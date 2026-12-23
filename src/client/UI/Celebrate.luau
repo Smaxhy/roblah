@@ -91,12 +91,14 @@ local function showNext(ctx, layer)
 	}, nil, color)
 	Kit.padding(9, 14, 10, 14).Parent = card
 	Kit.list(2, nil, Enum.HorizontalAlignment.Center).Parent = card
-	Kit.stripes(card, color, 0.9, 6)
+	if not Theme.flags.graphite then
+		Kit.stripes(card, color, 0.9, 6)
+	end
 	local title = Kit.caps({
 		Text = opts.title or "",
 		FontFace = F.display,
-		TextSize = 22,
-		TextColor3 = color,
+		TextSize = 20,
+		TextColor3 = if Theme.flags.graphite then C.text else color,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 26),
 		LayoutOrder = 1,
@@ -199,7 +201,7 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 			RichText = true,
 			FontFace = F.displayMed,
 			TextSize = 10,
-			TextColor3 = if today then C.ink elseif done then C.text else C.faint,
+			TextColor3 = if today then C.onAccent elseif done then C.text else C.faint,
 			ZIndex = 3,
 			Parent = box,
 		})
