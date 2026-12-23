@@ -37,6 +37,8 @@ local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local WeaponModels = require(script.Parent:WaitForChild("WeaponModels"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 local Outfit = require(script.Parent:WaitForChild("Outfit"))
+local Garb = require(script.Parent:WaitForChild("Garb"))
+local GarbSets = require(script.Parent:WaitForChild("GarbSets"))
 
 local R6Rig = {}
 
@@ -164,6 +166,19 @@ local EXPRESSIONS = {
 	smirk = { lid = 0.18, tilt = 4, brow = { 0.0, 4 }, raise = true, mouth = { w = 0.2, y = 0.745, curve = 0.15, lift = 1 } },
 	resolute = { lid = 0.2, tilt = 12, brow = { -0.01, 10 }, mouth = { w = 0.21, y = 0.755, curve = -0.2 } },
 }
+-- the printed faces: two tall dots and a drawn line, black on the skin (brow: its tilt; lash;
+-- mouth: { half width, how deep it curves (+ a smile), a smirk's lift })
+local PRINTED = {
+	print_smile = { mouth = { 0.17, 0.10 } },
+	print_calm = { mouth = { 0.10, 0 } },
+	print_smirk = { brow = 24, mouth = { 0.11, -0.015, 0.06 } },
+	print_lash = { lash = true, mouth = { 0.13, 0.075 } },
+	print_stern = { brow = 26, mouth = { 0.13, -0.05 } },
+	print_grin = { mouth = { 0.17, 0.10 }, open = true },
+}
+for id in PRINTED do
+	EXPRESSIONS[id] = { lid = 0.1, brow = { 0, 0 }, mouth = { w = 0.2, y = 0.75, curve = 0.35 }, printed = true }
+end
 local BROWS = {
 	straight = { t = 0.035, tilt = 0 },
 	arched = { t = 0.035, tilt = -10, lift = 0.02 },
@@ -443,6 +458,42 @@ local function drawMarks(F: FaceCtx, look: any, skin: Color3, squinting: boolean
 	light.Parent = F.head
 end
 
+-- a printed face -> how open its eyes are
+local function drawPrinted(F: FaceCtx, id: string, glowC: Color3?, browless: boolean): number
+	local P = PRINTED[id]
+	local ink = Color3.fromRGB(22, 18, 20)
+	local u0, y0, w, h = 0.165, 0.045, 0.085, 0.225
+	for _, side in { -1, 1 } do
+		bit(F, if glowC then "glow" else "pupil", side * u0, y0, w, h, glowC or ink, LAYER.pupil, 0, nil, nil, glowC ~= nil)
+		if P.brow and not browless then
+			-- (a slab over the eye, its inner end down)
+			bit(F, "brow", side * (u0 + 0.02), y0 + h * 0.5 + 0.05, 0.19, 0.042, ink, LAYER.brow, -side * P.brow, nil, "bar")
+		end
+		if P.lash then
+			for k = 0, 2 do
+				bit(F, "lash", side * (u0 + 0.05 + k * 0.012), y0 + h * 0.42 - k * 0.045, 0.07, 0.018, ink, LAYER.lash, -side * (38 - k * 22), nil, "bar")
+			end
+		end
+	end
+	local m = P.mouth
+	local y, hw, dip, lift = -0.215, m[1], m[2], m[3] or 0
+	local n = 7
+	local function at(t: number): (number, number)
+		return hw * t, y - dip * (1 - t * t) + lift * math.max(0, t) ^ 1.5
+	end
+	for i = 1, n do
+		local ua, ya = at(-1 + 2 * (i - 1) / n)
+		local ub, yb = at(-1 + 2 * i / n)
+		local len = math.sqrt((ub - ua) ^ 2 + (yb - ya) ^ 2)
+		bit(F, "mouth", (ua + ub) / 2, (ya + yb) / 2, len + 0.02, 0.028, ink, LAYER.mouth, -math.deg(math.atan2(yb - ya, ub - ua)))
+	end
+	if P.open then
+		bit(F, "mouth", 0, y - dip * 0.42, hw * 1.5, dip * 0.95, Color3.fromRGB(120, 34, 42), LAYER.mouthIn - 1)
+		bit(F, "mouth", 0, y - dip * 0.12, hw * 1.55, 0.032, Color3.fromRGB(250, 248, 244), LAYER.mouthTop, 0, nil, "bar")
+	end
+	return h
+end
+
 -- the whole face on the head -> how many pieces it took
 local function drawFace(head: BasePart, look: any, model: Model): number
 	local F: FaceCtx = { head = head, model = model, n = 0 }
@@ -455,10 +506,15 @@ local function drawFace(head: BasePart, look: any, model: Model): number
 	local glowRgb = Looks.color("EYE_GLOW", look.eyeGlow)
 	local glowC = if glowRgb then c3(glowRgb) else nil
 	local open = 0
-	for _, side in { -1, 1 } do
-		open = drawEye(F, side, ex, look, eye, skin, lash, browCol, glowC)
+	if ex.printed then
+		open = EYE_H
+		drawPrinted(F, look.face, glowC, look.brows == "none")
+	else
+		for _, side in { -1, 1 } do
+			open = drawEye(F, side, ex, look, eye, skin, lash, browCol, glowC)
+		end
+		drawMouth(F, ex, skin)
 	end
-	drawMouth(F, ex, skin)
 	if ex.blush then
 		for _, side in { -1, 1 } do
 			bit(F, "blush", side * 0.29, -0.175, 0.13, 0.05, Color3.fromRGB(240, 120, 130), LAYER.blush, 0, 0.6)
@@ -481,30 +537,30 @@ end
 R6Rig.HAIR = {
 	shell = { size = Vector3.new(1.3307, 1.0911, 1.2979), centre = Vector3.new(0, 0.1895, 0.0367) },
 	tied = { size = Vector3.new(1.3049, 0.9857, 1.2635), centre = Vector3.new(0, 0.1922, 0.0322) },
-	["hair_wolf"] = { size = Vector3.new(1.5211, 1.3457, 1.4791), centre = Vector3.new(0.0006, 0.1184, 0.0235) },
-	["hair_undercut"] = { size = Vector3.new(1.4004, 1.1923, 1.5474), centre = Vector3.new(0.0244, 0.2623, -0.0038) },
-	["hair_pompadour"] = { size = Vector3.new(1.4534, 1.1859, 1.5391), centre = Vector3.new(-0.0116, 0.3401, -0.0409) },
-	["hair_curtain"] = { size = Vector3.new(1.4539, 1.2279, 1.4467), centre = Vector3.new(0.0003, 0.1327, 0.0134) },
-	["hair_long_straight"] = { size = Vector3.new(1.5830, 2.3471, 1.5148), centre = Vector3.new(0, -0.3965, 0.0537) },
-	["hair_long_wavy"] = { size = Vector3.new(1.6923, 2.2627, 1.6039), centre = Vector3.new(0.0049, -0.3387, 0.0871) },
-	["hair_bob"] = { size = Vector3.new(1.6315, 1.1937, 1.5210), centre = Vector3.new(0, 0.1941, 0.0513) },
-	["hair_pixie"] = { size = Vector3.new(1.4400, 1.0565, 1.4190), centre = Vector3.new(0.0003, 0.2051, -0.0005) },
-	["hair_spiky"] = { size = Vector3.new(1.5066, 1.6441, 1.5850), centre = Vector3.new(0, 0.4488, 0.0698) },
-	["hair_messy"] = { size = Vector3.new(1.5197, 1.2932, 1.5048), centre = Vector3.new(-0.0019, 0.3087, 0.0340) },
+	["hair_wolf"] = { size = Vector3.new(2.1385, 1.8726, 2.0216), centre = Vector3.new(0.0050, 0.0832, 0.0860) },
+	["hair_undercut"] = { size = Vector3.new(1.3256, 1.2991, 1.4990), centre = Vector3.new(0.0000, 0.3742, -0.0761) },
+	["hair_pompadour"] = { size = Vector3.new(1.6036, 1.4593, 1.6568), centre = Vector3.new(-0.0001, 0.4543, -0.0271) },
+	["hair_curtain"] = { size = Vector3.new(1.8368, 1.3299, 1.7074), centre = Vector3.new(0.0133, 0.2917, 0.0296) },
+	["hair_long_straight"] = { size = Vector3.new(1.8894, 2.5679, 1.7772), centre = Vector3.new(-0.0001, -0.5006, 0.0671) },
+	["hair_long_wavy"] = { size = Vector3.new(2.0873, 2.6458, 1.8855), centre = Vector3.new(0.0117, -0.3838, 0.1245) },
+	["hair_bob"] = { size = Vector3.new(1.8658, 1.4141, 1.7580), centre = Vector3.new(0.0024, 0.2063, 0.0573) },
+	["hair_pixie"] = { size = Vector3.new(1.7119, 1.1913, 1.6728), centre = Vector3.new(-0.0302, 0.3203, 0.0152) },
+	["hair_spiky"] = { size = Vector3.new(2.5435, 1.8802, 2.2800), centre = Vector3.new(-0.1313, 0.6774, 0.3028) },
+	["hair_messy"] = { size = Vector3.new(2.0130, 1.5309, 1.7480), centre = Vector3.new(-0.0373, 0.3234, 0.0411) },
 	["hair_buzz"] = { size = Vector3.new(1.2675, 0.9477, 1.2649), centre = Vector3.new(-0.0001, 0.1811, 0.0085) },
-	["hair_mohawk"] = { size = Vector3.new(0.5113, 1.3397, 1.8913), centre = Vector3.new(-0.0029, 0.4675, 0.0662) },
-	["hair_ponytail_high"] = { size = Vector3.new(1.4803, 1.8812, 1.6548), centre = Vector3.new(0, -0.0919, 0.1254) },
-	["hair_ponytail_low"] = { size = Vector3.new(1.4965, 2.0054, 1.5985), centre = Vector3.new(0, -0.3059, 0.0929) },
-	["hair_twin_buns"] = { size = Vector3.new(1.4263, 1.2973, 1.4146), centre = Vector3.new(0, 0.3486, 0.0104) },
-	["hair_braid"] = { size = Vector3.new(1.2979, 1.8556, 1.5026), centre = Vector3.new(0, -0.1783, 0.1123) },
-	["hair_hime"] = { size = Vector3.new(1.5901, 2.3287, 1.5405), centre = Vector3.new(0, -0.3856, 0.0545) },
+	["hair_mohawk"] = { size = Vector3.new(1.2710, 1.5561, 1.8107), centre = Vector3.new(0.0000, 0.5027, 0.1568) },
+	["hair_ponytail_high"] = { size = Vector3.new(1.5917, 2.2427, 2.3330), centre = Vector3.new(0.0000, 0.0117, 0.3422) },
+	["hair_ponytail_low"] = { size = Vector3.new(1.4685, 2.6010, 1.9408), centre = Vector3.new(0.0000, -0.4369, 0.1819) },
+	["hair_twin_buns"] = { size = Vector3.new(1.9529, 1.7745, 1.6069), centre = Vector3.new(-0.0079, 0.2867, 0.0180) },
+	["hair_braid"] = { size = Vector3.new(1.6353, 3.5217, 1.9648), centre = Vector3.new(0.0000, -0.7819, 0.2161) },
+	["hair_hime"] = { size = Vector3.new(1.8450, 2.5231, 1.7697), centre = Vector3.new(0.0000, -0.4789, 0.0427) },
 	["hair_afro"] = { size = Vector3.new(1.9794, 1.5889, 1.7647), centre = Vector3.new(-0.0071, 0.3023, 0.1630) },
 	["hair_locs"] = { size = Vector3.new(1.6009, 1.7902, 1.4836), centre = Vector3.new(0.0005, -0.0949, 0.0670) },
-	["hair_topknot"] = { size = Vector3.new(1.2515, 0.9022, 1.4225), centre = Vector3.new(-0.0025, 0.5761, 0.0786) },
-	["hair_slick"] = { size = Vector3.new(1.3406, 0.9100, 1.3113), centre = Vector3.new(0, 0.2645, 0.0219) },
-	["hair_twintails"] = { size = Vector3.new(2.1085, 2.0818, 1.6200), centre = Vector3.new(-0.0030, -0.2845, 0.1090) },
-	["hair_side_swept"] = { size = Vector3.new(1.4605, 1.1132, 1.4696), centre = Vector3.new(0.0008, 0.1889, -0.0014) },
-	["hair_shaggy"] = { size = Vector3.new(1.5347, 1.4123, 1.4629), centre = Vector3.new(-0.0081, 0.0749, 0.0172) },
+	["hair_topknot"] = { size = Vector3.new(1.4022, 1.4528, 1.4022), centre = Vector3.new(0.0000, 0.4511, -0.0014) },
+	["hair_slick"] = { size = Vector3.new(1.5187, 1.1458, 1.4440), centre = Vector3.new(0.0000, 0.2725, 0.0400) },
+	["hair_twintails"] = { size = Vector3.new(2.8398, 2.1045, 1.6338), centre = Vector3.new(0.0185, -0.2692, -0.0047) },
+	["hair_side_swept"] = { size = Vector3.new(2.0020, 1.4371, 1.8649), centre = Vector3.new(-0.0203, 0.3204, 0.0835) },
+	["hair_shaggy"] = { size = Vector3.new(2.1569, 1.7928, 1.8582), centre = Vector3.new(-0.0127, 0.1279, 0.0918) },
 }
 
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────
@@ -5941,6 +5997,10 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	end
 	ctx.worn = worn
 	accessoriesOn(ctx)
+	ctx.hairCol = c3(Looks.color("HAIR_DYES", look.hairDye) or (Looks.find("HAIR", look.hair) or {}).natural or { 30, 24, 20 })
+	if (Looks.find("EXTRAS", look.extra) or {}).coversFace ~= true or look.extra == "eyepatch" then
+		Garb.wear(ctx, GarbSets.S.BEARD[look.beard])
+	end
 	if not opts.civilian then
 		auraOn(model, parts, look, opts.rank)
 	end

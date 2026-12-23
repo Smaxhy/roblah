@@ -4188,6 +4188,9 @@ def main():
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
     # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
     write_mesh_data(data)
+    # the haircuts, sculpted in locks and painted (hair_locks.py), over the older ones
+    import hair_locks
+    hair_locks.into_kit()
     print("the boxes R6Rig must use (R6Rig.HAIR, R6Rig.GARMENT):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())

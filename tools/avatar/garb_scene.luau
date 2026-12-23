@@ -47,12 +47,12 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 	local hide = {}
 	for _, p in rig:GetDescendants() do
 		if p:IsA("BasePart") and p:GetAttribute("GarbBody") then
-			hide[p:FindFirstChild("Fit").Part0] = true
+			hide[p:FindFirstChild("Fit").Part0.Name] = true
 		end
 	end
 	local parts = {}
 	for _, p in rig:GetDescendants() do
-		if not p:IsA("BasePart") or p.Name == "HumanoidRootPart" or hide[p] then continue end
+		if not p:IsA("BasePart") or p.Name == "HumanoidRootPart" or (hide[p.Name] and p.Parent == rig) then continue end
 		local cf = {}
 		for i, x in { p.CFrame:GetComponents() } do cf[i] = r5(x) end
 		local rec: any = { n = p.Name, cf = cf, s = { r5(p.Size.X), r5(p.Size.Y), r5(p.Size.Z) }, c = { r5(p.Color.R), r5(p.Color.G), r5(p.Color.B) }, m = p.Material.Name, t = p.Transparency, r = p.Reflectance }

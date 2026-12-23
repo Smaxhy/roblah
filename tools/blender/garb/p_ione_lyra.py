@@ -18,7 +18,7 @@ def _(p):
     for s in (-1, 1):
         p.add(line([(s * 0.12, 0.95), (s * 0.12, 0.35), (s * 0.20, 0.20), (s * 0.20, -0.3)], F, w=0.014, t=0.014), "print")
     p.add(line([(0, 0.95), (0, -0.4)], F, w=0.02, t=0.014), "main", flat=1.0)
-    m, rim = stand_collar(0.26, 0.45, 0.50, gap=14, t=0.05)
+    m, rim = stand_collar(0.15, 0.46, 0.50, gap=14, t=0.05)
     p.add(m, "main")
     p.add(crest_line(rim, 0.018, 5), "print")
 
@@ -42,16 +42,16 @@ def _(p):
     p.add(sheet(at(star4(0.05, 0.10, 0.25), 0, 0.40), B, t=0.01, b=0.003, off=0.070), "main", flat=1.0)
     p.add(line([(0, 0.0), (0, -0.98)], B, w=0.012, t=0.012, off=0.058), "gold")
     # the high collar: white without, navy within
-    m, rim = stand_collar(0.36, 0.56, 0.72, gap=30, t=0.06, back=0.06, dip=0.02, dz=0.84)
+    m, rim = stand_collar(0.24, 0.62, 0.84, gap=30, t=0.06, back=0.08, dip=0.0, dz=0.80)
     p.add(m, "main", flat=0.94)
     p.add(crest_line(rim, 0.03, 5), "gold")
 
     def lin(u, v, off=0.0):
         a = math.radians(lerp(31, 329, u))
-        r = lerp(0.63, 0.50, v) - off
+        r = lerp(0.755, 0.56, v) - off
         e = 2 / 3.0
         s, c = math.sin(a), math.cos(a)
-        return V(r * math.copysign(abs(s) ** e, s), lerp(1.31 + 0.05 * (1 - abs(2 * u - 1)), 1.0, v), -r * 0.84 * math.copysign(abs(c) ** e, c))
+        return V(r * math.copysign(abs(s) ** e, s), lerp(1.20 + 0.075 * (1 - abs(2 * u - 1)), 0.99, v), -r * 0.80 * math.copysign(abs(c) ** e, c))
 
     p.add(sheet([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], lin, t=0.012, b=0.003, cu=[i / 14 for i in range(1, 14)]), "navy")
 

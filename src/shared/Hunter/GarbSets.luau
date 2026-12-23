@@ -58,7 +58,7 @@ S.TOPS = {
 		{ "lyra_arm_mantle", { white = "white", gold = "gold" } },
 		{ "lyra_sleeve", { main = "top*0.97", gold = "gold" } },
 		{ "lyra_belt", { leather = "leather", gold = "gold~m" } },
-		{ "lyra_stole", { mint = "trim", gold = "gold", white = "white" } },
+		{ "lyra_stole", { mint = "trim*0.88", gold = "gold", white = "white" } },
 	},
 	rook_mantle = {
 		{ "rook_shirt", { main = "bottom*1.1" } },
@@ -104,8 +104,8 @@ S.BOTTOMS = {
 	lyra_trousers = {
 		{ "lyra_trousers", { main = "bottom*0.97" } },
 		{ "lyra_skirt", { main = "bottom", gold = "gold" } },
-		{ "lyra_stole_front", { mint = "trim", gold = "gold", white = "white" } },
-		{ "lyra_stole_back", { mint = "trim", gold = "gold", white = "white" } },
+		{ "lyra_stole_front", { mint = "trim*0.88", gold = "gold", white = "white" } },
+		{ "lyra_stole_back", { mint = "trim*0.88", gold = "gold", white = "white" } },
 		{ "lyra_satchel", { leather = "leather", gold = "gold~m" }, side = "L" },
 	},
 	rook_trousers = {
@@ -137,7 +137,17 @@ S.ARMOR = {
 	sable_pauldrons = { { "sable_pauldron", { rock = "coal", lava = "#ff8a1e~g", gold = "trim~m" } } },
 	tor_pauldrons = { { "tor_pauldron", { main = "top", gold = "trim~m" } } },
 }
-S.HEADWEAR = {}
+S.HEADWEAR = {
+	lyra_pins = { { "lyra_pins", { gold = "gold~m", mint = "trim*0.88" } } },
+	sable_rings = { { "sable_rings", { gold = "gold~m" } } },
+}
+S.BEARD = {
+	full = { { "beard_full", { main = "hair*0.9" } } },
+	boxed = { { "beard_boxed", { main = "hair*0.85" } } },
+	moustache = { { "beard_moustache", { main = "hair*0.95" } } },
+	goatee = { { "beard_goatee", { main = "hair*0.9" } } },
+	chops = { { "beard_moustache", { main = "hair*0.95" } }, { "beard_chops", { main = "hair*0.85" } } },
+}
 S.BACK = {
 	redline_cape = { { "redline_cape", { main = "back", red = "trim" } } },
 }

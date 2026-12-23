@@ -171,7 +171,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 # Roblox (x, y, z) -> Blender (x, -z, y)
 B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-W, H = (4.7, 6.3) if ZOOM == "body" else (2.5, 2.5)
+W, H = (4.7, 6.3) if ZOOM == "body" else (2.4, 3.4)
 if len(VIEWS) > 1:
     ncols, nrows = len(VIEWS), len(cells)
 else:
@@ -186,6 +186,8 @@ for i, cell in enumerate(cells):
         rot = Matrix.Rotation(math.radians(ANGLE[v]), 4, "Y")
         for rec in cell["parts"]:
             c = rec["cf"]
+            if ZOOM == "head" and (c[1] < 3.0 or rec["n"].startswith("Garb_body") or ("garb" in rec and garb[rec["garb"].split(".")[0]]["limb"] != "head")):
+                continue
             cf = Matrix(((c[3], c[4], c[5], c[0]), (c[6], c[7], c[8], c[1]), (c[9], c[10], c[11], c[2]), (0, 0, 0, 1)))
             me = geo(rec)
             ob = bpy.data.objects.new("p", me)
@@ -208,7 +210,7 @@ co = bpy.data.objects.new("c", cam)
 sc.collection.objects.link(co)
 sc.camera = co
 cam.type = "ORTHO"
-yc = 2.95 if ZOOM == "body" else 4.65
+yc = 2.95 if ZOOM == "body" else 4.2
 cam.ortho_scale = max(ncols * W, nrows * H)
 tilt = math.radians(4)
 mid = Vector(((ncols - 1) * W / 2, 0, -(nrows - 1) * H / 2 + yc))

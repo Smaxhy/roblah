@@ -363,6 +363,12 @@ def shoulder_shell(rows, r=0.2):
     return Limb([tuple(a) + ((r,) if len(a) == 3 else ()) for a in rows])
 
 
+def dome_cap(SH, y, rise=0.10, over=0.02, t=0.05):
+    """closes a pauldron's top: a low dome over the skin's row at y"""
+    hw, hd, r, cz, cx = SH.dims(y)
+    return loft([Row(y + rise, hw * 0.40, hd * 0.40, r * 0.5, cx, cz), Row(y + rise * 0.8, hw * 0.75, hd * 0.75, r * 0.7, cx, cz), Row(y + t * 0.4, hw + over, hd + over, r, cx, cz, kind="e"), Row(y - 0.05, hw + over, hd + over, r, cx, cz)], bottom=False)
+
+
 def scroll(kind="flame"):
     """painted curls, as outlines about 1 tall"""
     if kind == "flame":

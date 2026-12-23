@@ -19,6 +19,7 @@ One mesh, before packing (little-endian):
     u16 x nv, u16 x nv, u16 x nv     positions X, then Y, then Z: (p + 0.5) * 65535 in the unit box
     u8 x nv, u8 x nv                 normals, octahedral (x, y)
     flags 2: u16 x nv, u16 x nv      UVs
+    flags 8: u8 x nv x 3             the paint: red, green, blue (after flags 4's)
     flags 4: u8 x nv x 4             bone 1, weight 1, bone 2, weight 2 (weights / 255)
     indices: 3 per triangle, each a varint: 0 = the next new vertex, k = (the next new one) - k
     (the vertices are in the order the triangles first use them)
@@ -76,6 +77,7 @@ def load_kit():
             "t": np.array(e["t"], dtype=np.int64).reshape(-1, 3),
             "bones": e.get("bones"),
             "w": e.get("w"),
+            "c": np.array(e["c"], dtype=np.uint8).reshape(-1, 3) if "c" in e else None,
         }
     return out
 
@@ -389,6 +391,10 @@ def encode(e, proj=None, store_uv=False):
             for k, (bi, wt) in enumerate(inf):
                 weights[i, k * 2] = bi
                 weights[i, k * 2 + 1] = int(round(wt / tot * 255))
+    paint = e.get("c")
+    if paint is not None:
+        flags |= 8
+        paint = paint[order]
     out = bytearray(struct.pack("<BBHII", 1, flags, 0, nv, nt))
     if proj is not None:
         out += struct.pack("<6f", *proj[0], *proj[1])
@@ -409,6 +415,9 @@ def encode(e, proj=None, store_uv=False):
     if weights is not None:
         for k in range(4):
             out += weights[:, k].tobytes()
+    if paint is not None:
+        for k in range(3):
+            out += paint[:, k].tobytes()
     nxt = 0
     for i in t.reshape(-1).tolist():
         if i == nxt:

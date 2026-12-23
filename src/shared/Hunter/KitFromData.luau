@@ -151,8 +151,28 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 			end
 		end
 	end)
-	-- the UVs
+	-- the paint: a colour for each vertex, which multiplies the part's (one id for each colour)
 	local flags = mesh.flags
+	if bit32.band(flags, KitCodec.FLAG_COLORS) ~= 0 then
+		pcall(function()
+			local seen: { [string]: number } = {}
+			local cids = table.create(nv)
+			for i = 0, nv - 1 do
+				local r, g, b = KitCodec.color(mesh, i)
+				local key = r .. "," .. g .. "," .. b
+				local id = seen[key]
+				if not id then
+					id = em:AddColor(Color3.new(r, g, b), 1)
+					seen[key] = id
+				end
+				cids[i + 1] = id
+			end
+			for k = 1, made do
+				em:SetFaceColors(faces[k], { cids[corners[k * 3 - 2] + 1], cids[corners[k * 3 - 1] + 1], cids[corners[k * 3] + 1] })
+			end
+		end)
+	end
+	-- the UVs
 	local V2 = Vector2.new
 	if bit32.band(flags, KitCodec.FLAG_UV) ~= 0 then
 		pcall(function()
