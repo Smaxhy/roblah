@@ -35,13 +35,13 @@ local BLACK = Color3.new(0, 0, 0)
 local WHITE = Color3.new(1, 1, 1)
 
 -- dim a lamp, and turn a great glass wall to dark stone (once each)
-local function treat(d: Instance)
+local function treat(d: Instance, lamp: number?)
 	if d:IsA("Light") then
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
 			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
 			-- ambient light does that now)
-			d.Brightness = math.min(d.Brightness * DungeonMood.LAMP, DungeonMood.MOST)
+			d.Brightness = math.min(d.Brightness * (lamp or DungeonMood.LAMP), DungeonMood.MOST)
 			if d:IsA("PointLight") or d:IsA("SpotLight") then
 				d.Range = math.min(d.Range * 0.95, DungeonMood.RANGE)
 			end
@@ -80,8 +80,12 @@ local function watch(model: Instance)
 	watched[model] = true
     local list=setmetatable({},{__mode="k"})
     lamps[model]=list
+    local lamp=nil
+    pcall(function()
+        lamp=require(game:GetService("ReplicatedStorage").LifeSim.Hunter.WorldMoods).dungeon(model:GetAttribute("Theme"),model:GetAttribute("RoomTint")).lamp
+    end)
     local function register(d)
-        treat(d)
+        treat(d,lamp)
         if d:IsA("PointLight") and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
             list[d]=d.Parent
         end

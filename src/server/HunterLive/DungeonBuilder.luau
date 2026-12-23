@@ -5079,6 +5079,7 @@ function DungeonBuilder.build(spec: any): any
 			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 24 elseif room.event then 26 else 6)
 		end
 		if room.kind == "boss" then
+			b.floorTone = walkable(S.floor[1])
 			Landmarks.arena(b, room, S, spare)
 			if S.boss then
 				S.boss(b, room)

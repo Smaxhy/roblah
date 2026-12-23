@@ -291,15 +291,16 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 		return false
 	end
 	local tone, mat = trim(S)
-	local floor = select(1, S.floor[1])
+	-- (as the floor is really laid: DungeonBuilder.walkable; the builder lightens what it is given by a third)
+	local floor = dark(b.floorTone or S.floor[1], 0.24)
 	local R = math.min(room.W * 0.42, room.D * 0.32, 62)
 	local at = room.bossSpot
 	-- the seal: three rings and eight spokes let into the floor, in the place's own stone
 	local function disc(d: number, y: number, c: Color3, m: Enum.Material)
 		b:deco(V3(0.1, d, d), CFrame.new(at + V3(0, y, 0)) * A(0, 0, math.pi / 2), c, m, { shape = CYL, name = "ArenaSeal", role = false })
 	end
-	local light = pale(floor, 0.34)
-	local ring = if tone.R + tone.G + tone.B > floor.R + floor.G + floor.B + 0.3 then pale(tone, 0.3) else dark(floor, 0.42)
+	local light = pale(floor, 0.16)
+	local ring = dark(floor, 0.5)
 	disc(R * 2, 0.05, ring, mat)
 	disc(R * 2 - 5, 0.075, light, S.floor[2])
 	disc(R * 1.34, 0.1, ring, mat)
