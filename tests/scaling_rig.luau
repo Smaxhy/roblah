@@ -323,8 +323,9 @@ function Rig.new(opts: any?): any
 				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 then
 					if e.crit then
 						critTop = math.max(critTop, e.amount)
-					elseif st and st >= 1 and not per[st] then
-						per[st] = e.amount
+					elseif st and st >= 1 then
+						-- (the least of ten: every fifth hit of a five-star weapon is a Starfall)
+						per[st] = math.min(per[st] or math.huge, e.amount)
 					end
 					break
 				end
