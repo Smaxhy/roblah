@@ -479,6 +479,52 @@ function Island.build(B: any, sign: any)
 			Props.rocks(B, V(x, land.top(x, z), z), 8 + (k % 4) * 3, C(172, 148, 122), if k % 2 == 0 then C(120, 158, 88) else nil)
 		end
 	end
+	-- its walls: buttresses and broken shelves out of the sandstone, and what hangs over the rim
+	local gorge = nil
+	for _, p in land.paths do
+		if p.id == "ravine" then
+			gorge = p
+		end
+	end
+	for i = 1, 18 do
+		local z = 356 - i * 30
+		for s = -1, 1, 2 do
+			local n = hash(i, s, 21)
+			local x = nil
+			for cx = -290, -180, 4 do
+				local d = Land.onPath(gorge, cx, z)
+				if d < 4 then
+					x = cx
+				end
+			end
+			if not x then
+				continue
+			end
+			local foot = land.top(x, z)
+			local wall = x
+			while math.abs(wall - x) < 70 and land.top(wall, z) < foot + 13 do
+				wall += s * 4
+			end
+			local rim = land.ledge(wall + s * 6, z)
+			if rim < foot + 13 or math.abs(wall - x) >= 70 or land.roofed(wall, z) or land.ledge(wall, z + 14) < rim - 10 or land.ledge(wall, z - 14) < rim - 10 then
+				continue
+			end
+			local tall = (rim - foot) * (0.42 + n * 0.5)
+			local rock = SANDROCK:Lerp(C(120, 92, 74), n * 0.45)
+			if n < 0.72 then
+				B.put("Boulder", V(wall - s * 1.5, foot + tall / 2 - 1, z), V(9 + n * 7, tall + 2, 15 + hash(i, s, 4) * 12), rock, M.Sandstone, true, A(0, (hash(s, i, 5) - 0.5) * 0.5, s * 0.05), { shadow = true })
+				if n > 0.3 then
+					B.put("Moss", V(wall - s * 1.5, foot + tall + 0.3, z), V(9 + n * 7, 1.2, 12 + hash(i, s, 4) * 9), C(128, 150, 84), M.Grass, false, A(0, (hash(s, i, 5) - 0.5) * 0.5, s * 0.05))
+				end
+			end
+			if n > 0.45 then
+				local len = (rim - foot) * (0.35 + hash(i, s, 6) * 0.35)
+				for v = 0, 1 do
+					B.put("Vine", V(wall - s * 0.8, rim - len / 2 * (1 - v * 0.3) + 0.6, z + 8 + v * 3), V(1.2, len * (1 - v * 0.3), 2.2 - v * 0.6), C(88, 128, 70):Lerp(C(60, 96, 58), v * 0.7), M.LeafyGrass)
+				end
+			end
+		end
+	end
 	-- the spring over the cave's mouth, and the stream it leaves
 	for k = -2, 2 do
 		B.put("Spring", V(-275.4, 27 - math.abs(k), 58 + k * 3), V(1.4, 34, 3.4), C(196, 236, 240):Lerp(C(120, 206, 220), (k % 2)), M.Glass, false, nil, { clear = 0.25 })

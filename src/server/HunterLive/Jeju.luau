@@ -386,6 +386,32 @@ function Island.build(B: any, sign: any)
 	thatch(B, on(540, 372), -0.6, 26, 18, 2)
 	thatch(B, on(556, 440), -1.2, 24, 18, 1)
 
+	-- ── the Dawn Crown: a ring of standing stones round the heartstone's bed, open to the sunrise ──
+	B.group("DawnCrown")
+	do
+		local cx, cz = 1076, -120
+		for k = 0, 11 do
+			local a = k / 12 * pi * 2 + 0.26
+			local x, z = cx + math.cos(a) * 46, cz + math.sin(a) * 44
+			local h = 15 + hash(k, 77) * 9
+			if Land.onPath(land.paths[1], x, z) > 12 and land.top(x, z) < 60 and math.abs(land.top(x, z) - land.top(cx, cz)) < 5 and k ~= 5 and k ~= 6 then
+				local at = on(x, z)
+				B.put("WardStone", at + V(0, h / 2 - 1, 0), V(6.4, h, 4.4), BASALT:Lerp(C(132, 134, 140), hash(k, 5) * 0.35), M.Basalt, true, A(0.04, -a, 0.05), { shadow = true })
+				if k % 3 ~= 1 then
+					B.put("Moss", at + V(0, h - 1, 0), V(6.8, 1.2, 4.8), C(112, 160, 92), M.Grass, false, A(0.04, -a, 0.05))
+				end
+			end
+			-- wild azaleas along the foot of the cliffs
+			local fx, fz = cx - 6 + math.cos(a + 0.2) * 60, cz + math.sin(a + 0.2) * 58
+			if math.abs(land.top(fx, fz) - land.top(cx, cz)) < 5 then
+				fx, fz = land.settle(fx, fz, 7)
+				Props.bush(B, on(fx, fz), 6 + hash(k, 9) * 4, if k % 2 == 0 then C(230, 132, 164) else C(244, 176, 196))
+			end
+		end
+		B.drum("Dais", on(cx, cz, 0.3), 30, 1.6, WARM, M.Slate, true)
+		B.drum("Dais", on(cx, cz, 1.4), 20, 1.4, WARM:Lerp(C(255, 255, 255), 0.12), M.Slate, true)
+	end
+
 	-- ── the pasture walls, the turbines on the west shore ──
 	B.group("Fields")
 	for _, w in { { 250, -520, 300, -430 }, { 360, -420, 420, -470 }, { 220, -640, 400, -650 }, { 700, 120, 700, 230 }, { 560, 180, 690, 170 }, { -300, 520, -200, 510 }, { -760, 260, -700, 330 }, { -560, 460, -460, 440 }, { -420, -480, -330, -500 }, { 740, -120, 760, -30 } } do

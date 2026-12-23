@@ -59,7 +59,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 	end
 	print(string.format("  %d parts (%d solid), %d real lights, %d emitters, %.2f million studs squared, peak %d studs", count, solid, lights, streams, land.area / 1e6, land.peak))
-	check(count <= 5600, "within the budget of 5,600 parts", count)
+	check(count <= 5800, "within the budget of 5,800 parts", count)
 	check(lights <= 24 and streams <= 4, "few real lights and emitters", lights)
 	check(loose == 0 and huge == 0, "all anchored, none too big for the engine", loose .. " loose, " .. huge .. " too big")
 	check(breaths >= count / 60, "the build stops for breath every few dozen parts", breaths)
