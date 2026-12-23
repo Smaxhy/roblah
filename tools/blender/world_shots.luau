@@ -176,6 +176,13 @@ if what == "city" then
 	local plaza, hq, tv, bridge = L.plaza, L.hq_entrance, L.tv_tower, L.grand_bridge
 	local e = Map.HALF
 	local shops, home, flats = Map.blockCenter(3, 5), Map.home, Map.blockCenter(3, 2)
+	local shed = shops
+	for _, site in Map.sites do
+		if string.find(site.id, "warehouse_", 1, true) then
+			shed = site.pos
+			break
+		end
+	end
 	local jeju, salt = V3.new(-4200, 0, 4200), V3.new(-6200, 0, 4200)
 	local shots = {
 		shot("hq_street", hq + V3.new(34, 6, -62), hq + V3.new(-4, 26, 10)),
@@ -190,6 +197,9 @@ if what == "city" then
 		shot("guild", Map.crossing(12, 3) + V3.new(-8, 7, 34), Map.blockCenter(12, 1) + V3.new(10, 110, 0), 72),
 		shot("homes", flats + V3.new(74, 6, 80), flats + V3.new(30, 22, -20)),
 		shot("home", home + V3.new(34, 6, 16), home + V3.new(-6, 4, -2)),
+		shot("station", (L.lineNine or shops) + V3.new(26, 6, -34), (L.lineNine or shops) + V3.new(-4, 10, 26)),
+		shot("forge", L.forge + V3.new(17, 4, 12), L.forge + V3.new(-24, 3, -6)),
+		shot("industry", shed + V3.new(3, 6, 22), shed + V3.new(-4, 10, -70)),
 		shot("river", V3.new(bridge.X - 170, Map.RIVER.promY + 6, (Map.RIVER.wall0 + Map.RIVER.water0) / 2), V3.new(bridge.X, 34, bridge.Z + 20)),
 		shot("park", tv + V3.new(-250, 9, -160), tv + V3.new(0, 110, 0)),
 		shot("harbor", Map.blockCenter(13, 9) + V3.new(-62, 7, 62), Map.blockCenter(15, 10) + V3.new(0, 26, 0)),
