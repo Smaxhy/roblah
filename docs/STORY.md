@@ -77,12 +77,12 @@ event hooks to them. Every other life hears two lines of news about it. No card 
 
 ## After (`tests/life_story_check`, 18 seeded lives of six kinds, ages 0 to 72)
 
-- A Gate is 10% of the cards a grown year deals (194 of 2,019). Counting the raids a player goes looking for as well, the
-  two lives read at the end came to 10% (never took the licence) and 27% (a guild Hunter).
-- Every year has a goal and a reason (1,084 years); 27 of those goals are about a Gate; none stays up longer than six years.
-- About seven memories come back in a long life. The long night: a full street 8 times, a few people 5 times. Nobody at
+- A Gate is 10% of the cards a grown year deals (186 of 1,934). Counting the raids a player goes looking for as well, the
+  two lives read at the end came to 8% (never took the licence) and 21% (a licensed Hunter).
+- Every year has a goal and a reason (1,043 years); 28 of those goals are about a Gate; none stays up longer than six years.
+- About seven memories come back in a long life. The long night: a full street 9 times, a few people 3 times. Nobody at
   all has not come up yet in these lives.
-- Two lives of the same kind share 37% of their cards on average, 68% at worst.
+- Two lives of the same kind share 34% of their cards on average, 62% at worst.
 
 **Stats, jobs and builds.** Every scene has at least two answers anyone can give, and many have one more that asks for
 something: a stat (set at about the top quarter of lives at that age; trained points count for half), a job, or one of the
