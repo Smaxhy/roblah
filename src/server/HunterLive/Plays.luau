@@ -24,6 +24,7 @@ local Plays = {}
 function Plays.install(H: any): any
 	local P: any = {}
 	local flat = H.flat
+	local MovePlay = H.MovePlay
 	local V = Vector3.new
 	local rng = Random.new()
 	-- [player] = { [slot] = { untilT, fn, hold } }: what a second press, or letting go, does
@@ -244,9 +245,11 @@ function Plays.install(H: any): any
 	-- ══ held, and pressed again ══════════════════════════════════════════════
 	local STAGE = { 0.55, 0.8, 1 }
 	function R.charge(c, ab, form)
-		local t0 = os.clock()
+		-- (out of a string it is half gathered already)
+		local ahead = if c.strung then ab.hold * MovePlay.STRUNG.charge else 0
+		local t0 = os.clock() - ahead
 		local over = false
-		c.msg.hold, c.msg.steer = ab.hold, ab.hold + 0.4
+		c.msg.hold, c.msg.steer = ab.hold - ahead, ab.hold + 0.4
 		local function loose(aim: any)
 			if over then
 				return
@@ -280,7 +283,7 @@ function Plays.install(H: any): any
 		w[c.slot] = { untilT = t0 + ab.hold + 0.6, fn = loose, c = c, hold = true }
 		H.tell(c.player, { fx = "again", slot = c.slot, left = ab.hold + 0.5, word = "HOLD", hold = true })
 		-- (held to the end, or the "let go" never came: it goes by itself)
-		c.after(ab.hold + 0.25, function()
+		c.after(ab.hold - ahead + 0.25, function()
 			loose(nil)
 		end)
 	end
@@ -788,7 +791,8 @@ function Plays.install(H: any): any
 		if not m then
 			return
 		end
-		local stacks, counted, over = 0, 0, false
+		-- (out of a string of three the first stacks are on it already)
+		local stacks, counted, over = if c.strung and form == "stacks" then MovePlay.STRUNG.stacks else 0, 0, false
 		local jumps = 0
 		c.hit(m, 0.15, pos, true)
 		c.say("brand", { at = pos, to = H.monsterPos(m), left = ab.duration })
@@ -2500,6 +2504,20 @@ function Plays.install(H: any): any
 		local fn = R[c.ab.play]
 		if not fn then
 			return false
+		end
+		-- (it ended a string of blows: Hunter/MovePlay.STRUNG)
+		local link = c.link
+		c.strung = link ~= nil and link.how == "end" and link.n >= MovePlay.STRUNG.blows
+		if c.strung then
+			c.ab = table.clone(c.ab)
+			for _, k in { "range", "radius", "width" } do
+				if type(c.ab[k]) == "number" then
+					c.ab[k] *= MovePlay.STRUNG.reach
+				end
+				if type(c.msg[k]) == "number" then
+					c.msg[k] *= MovePlay.STRUNG.reach
+				end
+			end
 		end
 		dress(c)
 		c.msg.play, c.msg.form, c.msg.n = c.ab.play, c.ab.form, c.n

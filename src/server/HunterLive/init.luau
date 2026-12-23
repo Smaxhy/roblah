@@ -2588,7 +2588,7 @@ function HunterLive.install(S)
 	PW.playHelpers = {
 		active = active, flat = flat, monsterPos = monsterPos, monstersIn = monstersIn, nearestAhead = nearestAhead, along = along,
 		clearDistance = clearDistance, aimPoint = aimPoint, playersIn = playersIn, addGuard = addGuard, slow = slowMonster, stun = stunMonster, push = push,
-		fx = fx, walking = walking,
+		fx = fx, walking = walking, MovePlay = Abilities.MovePlay,
 		tell = function(player: Player, msg: any)
 			event:FireClient(player, msg)
 		end,

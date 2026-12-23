@@ -588,6 +588,11 @@ MovePlay.TOUCH = {
 	mends = { heals = true, healMul = 0.5, allies = true },
 	covers = { guards = true },
 }
+-- what a move is to a string of blows it comes out of (Hunter/ComboStrings, "skills in a string"):
+-- a step, a stance or a guard carries the string on; anything that strikes ends it. One that ends a
+-- string of three reaches further (MovePlay.STRUNG; server/HunterLive/Plays): no more damage of its own
+MovePlay.CARRY = { swap = true, stance = true, banner = true, vow = true, lives = true, lend = true, facing = true, focus = true, riposte = true, veil = true, decoy = true, anchor = true, gates = true, hook = true, shell = true }
+MovePlay.STRUNG = { blows = 3, reach = 1.2, charge = 0.45, stacks = 2 }
 local GEOM = { range = true, radius = true, width = true, splash = true, jump = true }
 -- row: a move's row before Abilities finishes it. spec: "play form touch" (Hunter/MovePlays).
 -- grow: how its reach grows with its tier (Abilities.TIER.size)
@@ -624,6 +629,7 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 	row.hit = p.dmg * (if touch == "mends" or touch == "covers" then 0.5 elseif old == 0 then 0.6 else 1)
 	-- (what is held, pressed again or read off a foe goes at once: a wait before it would spoil it)
 	local timing = f.timing or p.timing
+	row.string = if row.slot ~= "G" and (row.slot == "E" or MovePlay.CARRY[play]) then "carry" else "end"
 	row.instant = timing == "hold" or timing == "again" or play == "riposte" or play == "facing" or play == "height" or nil
 end
 
