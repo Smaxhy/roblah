@@ -119,7 +119,7 @@ WeaponGrips.FAMILIES = {
 	lance = as("spear", { twoHanded = false, support = false, stance = "lance", m1 = "lance", reach = 13.5, arc = 0.86, width = 2.4 }),
 	warpick = as("mace", { m1 = "chop", reach = 8, arc = 0.3 }),
 	bardiche = as("polearm", { reach = 12, arc = 0.2 }),
-	spikeshield = as("shield", { m1 = "punch", aim = false, reach = 6.5, arc = 0.4 }),
+	spikeshield = as("shield", { m1 = "punch", aim = false, reach = 6.5, arc = 0.4, carry = "worn" }),
 	roundshield = as("shield", { m1 = "chop" }),
 	warclub = as("maul", { hold = "one", twoHanded = false, stance = "heavy" }),
 	shieldspear = as("shield", { m1 = "thrust", reach = 12, arc = 0.78, width = 2.4 }),
@@ -317,7 +317,7 @@ WeaponGrips.CARRY = {
 	backFlat = { dir = unit(0, 1, 0), flat = v3(0, 0, 1), upright = true, place = { x = 0, y = 0.05 } },
 }
 -- the longest thing that hangs down a thigh clear of the floor (studs)
-WeaponGrips.THIGH = 2.05
+WeaponGrips.THIGH = 1.85
 
 -- the carry slot for one side's piece: a pair's left piece mirrored to the left. own: a weapon that
 -- sits elsewhere than its family; len: how long it is (too long for a thigh, it goes on the back)

@@ -479,6 +479,11 @@
 "parts": 7,
 "boxes": 14
 },
+"daggers_1": {
+"tris": 260,
+"parts": 4,
+"boxes": 4
+},
 "daggers_2": {
 "tris": 572,
 "parts": 5,
@@ -488,6 +493,11 @@
 "tris": 1200,
 "parts": 7,
 "boxes": 12
+},
+"daggers_5": {
+"tris": 1502,
+"parts": 7,
+"boxes": 14
 },
 "dewwand_1": {
 "tris": 454,
@@ -1155,14 +1165,14 @@
 "boxes": 14
 },
 "runegauntlet_4": {
-"tris": 1784,
-"parts": 7,
-"boxes": 9
+"tris": 3568,
+"parts": 14,
+"boxes": 14
 },
 "runegauntlet_5": {
-"tris": 1784,
-"parts": 7,
-"boxes": 9
+"tris": 3568,
+"parts": 14,
+"boxes": 14
 },
 "runestones_1": {
 "tris": 412,
@@ -1559,6 +1569,11 @@
 "parts": 5,
 "boxes": 11
 },
+"tome_5": {
+"tris": 1676,
+"parts": 5,
+"boxes": 11
+},
 "tonfa_2": {
 "tris": 560,
 "parts": 10,
@@ -1688,6 +1703,11 @@
 "tris": 926,
 "parts": 6,
 "boxes": 13
+},
+"wand_5": {
+"tris": 1464,
+"parts": 7,
+"boxes": 14
 },
 "warclub_2": {
 "tris": 684,

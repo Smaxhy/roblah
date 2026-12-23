@@ -1,7 +1,9 @@
 --[[
 	WEAPON MODELS (BitLeveling): every weapon in Hunter/Weapons.luau as a 3D model on an R6
 	rig, built from Parts, WedgeParts, Balls and Cylinders welded to the hand (or both hands, or
-	the left arm for a shield, or the torso for a quiver or a bandolier). One builder per family
+	the left arm for a shield, or the torso for a quiver or a bandolier). (v-kit) Every weapon now has a
+	Blender design (Hunter/WeaponKit), which attach builds; the part builders below are what a family
+	without one falls back to. One builder per family
 	(Weapons.FAMILIES); each weapon's colours and shape knobs (Weapons.list c and p) make it its
 	own. Every part is named "Weapon<Piece>".
 
@@ -2859,11 +2861,24 @@ local function fitCarry(model: Model, bare: boolean?)
 		for _, p in heldBy(model, wrist) do
 			add(boxes, p)
 		end
-		if #boxes == 0 then
-			for _, p in floating(model, wrist) do
-				add(hung, p)
+		-- (what hangs from it is carried with it; what floats round it isn't laid on anything, but it
+		-- counts for how high the weapon may sit under the arm)
+		local all = table.clone(boxes)
+		for _, p in floating(model, wrist) do
+			local wc = p:FindFirstChildOfClass("WeldConstraint")
+			local f = wc and wc.Part0 and wc.Part0:FindFirstChildOfClass("Motor6D")
+			if f and f:GetAttribute("Spin") == nil and f:GetAttribute("Rest") == nil then
+				add(boxes, p)
 			end
+			add(hung, p)
+			add(all, p)
+		end
+		if #boxes == 0 then
 			boxes = hung
+		end
+		local across = joint:GetAttribute("Flat")
+		if typeof(across) == "Vector3" then
+			flat = across
 		end
 		if #boxes == 0 then
 			continue
@@ -2905,7 +2920,7 @@ local function fitCarry(model: Model, bare: boolean?)
 				flat = -flat
 			end
 		end
-		local c0, gap = Holsters.fit(slot, axis, flat, boxes, on)
+		local c0, gap = Holsters.fit(slot, axis, flat, boxes, on, all)
 		joint.C0 = c0
 		joint:SetAttribute("Slot", slot.slot)
 		joint:SetAttribute("Gap", math.floor(gap * 100 + 0.5) / 100)
@@ -2916,7 +2931,7 @@ local function fitCarry(model: Model, bare: boolean?)
 	end
 end
 WeaponModels.fitCarry = fitCarry
-local function giveCarry(model: Model, wrist: BasePart, side: string, family: string, own: string?, len: number, exact: boolean)
+local function giveCarry(model: Model, wrist: BasePart, side: string, family: string, own: string?, len: number, exact: boolean, across: Vector3?)
 	local torso = model:FindFirstChild("Torso")
 	if not (torso and torso:IsA("BasePart") and WeaponGrips.carryOf(family, side, own, len)) then
 		return
@@ -2930,6 +2945,7 @@ local function giveCarry(model: Model, wrist: BasePart, side: string, family: st
 	joint:SetAttribute("Own", own)
 	joint:SetAttribute("Length", len)
 	joint:SetAttribute("Exact", exact)
+	joint:SetAttribute("Flat", across)
 	joint.Parent = wrist
 end
 -- the joint that holds a wrist in the hand (not its carry joint)
@@ -3222,6 +3238,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		if #solid == 0 then
 			solid = mine
 		end
+		local hang = 0
 		local pts = corners(solid, wrist.CFrame)
 		local axis, flat, tip, tail = measure(solid, wrist.CFrame)
 		local edge, oneEdge = edgeOf(pts, axis, flat)
@@ -3237,6 +3254,10 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 				tip, tail = math.max(tip, s), math.max(tail, -s)
 			end
 			tip += o:Dot(axis)
+			-- (a flail's ball, a whip's coil: how far past the end it hangs)
+			for _, q in corners(hung, wrist.CFrame) do
+				hang = math.max(hang, math.min(1.2, q:Dot(axis) - tip))
+			end
 		end
 		wrist:SetAttribute("GripAxis", axis)
 		wrist:SetAttribute("GripFlat", flat)
@@ -3259,7 +3280,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 			aim = pitch
 		end
 		if torso and torso:IsA("BasePart") then
-			giveCarry(model, wrist, side, w.family, design and WeaponKit.carry(design), tip + tail, design ~= nil)
+			giveCarry(model, wrist, side, w.family, design and WeaponKit.carry(design), tip + tail + hang, design ~= nil, design and design.flat == "z" and edge or nil)
 		end
 	end
 	model:SetAttribute("WeaponAim", if aim then math.floor(aim + 0.5) else nil)

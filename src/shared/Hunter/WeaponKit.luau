@@ -139,8 +139,8 @@ WeaponKit.HOLDS = {
 	-- worn over the arm's end
 	worn = { at = CFrame.new(0, -1, 0) },
 	-- a bow in front of the left arm's end; it shoots out to the left here, and ahead once the
-	-- archer's stance (side on, the arm up) has turned it
-	bow = { at = CFrame.new(0, -1.0, -0.56) * CFrame.Angles(0, rad(90), 0) },
+	-- archer's stance (side on, the arm up) has turned it. Slanted, so a long one clears the floor
+	bow = { at = CFrame.new(-0.34, -1.0, -0.56) * CFrame.Angles(rad(-44), 0, 0) * CFrame.Angles(0, rad(90), 0) },
 	-- strapped on the outside of the left forearm, its face out
 	shield = { at = CFrame.new(-0.82, -0.45, -0.05) * CFrame.Angles(0, rad(180), 0) },
 }
@@ -208,6 +208,7 @@ local function pieceName(g: string): string
 	return string.upper(string.sub(g, 1, 1)) .. string.sub(g, 2)
 end
 
+local LIT = { palm = true, palmpair = true, book = true, hang = true, pole = true, wand = true, hover = true }
 local function unseen(p: BasePart)
 	p.Transparency = 1
 	p.CastShadow = false
@@ -216,6 +217,9 @@ end
 function WeaponKit.build(ctx: any, w: any, d: any)
 	local sides = if d.both then { { "R", ctx.right }, { "R", ctx.left } } else { { "R", ctx.right }, { "L", ctx.left } }
 	local gold = ctx.colors.trim
+	-- (a plain ★ blade under A rank: its stones and lines are coloured, not lit; more stars light them.
+	-- What is made of light, an orb, a lantern, a staff's stone, always glows)
+	local quiet = not ctx.edge and not ctx.shiny and not w.kit and (w.grade or 1) < 5 and not LIT[d.hold]
 	for i, side in sides do
 		local tag, limb = side[1], side[2]
 		if d.hold == "bow" then
@@ -281,6 +285,9 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 			end
 			local name = pieceName(m.piece)
 			local mat = matOf(m.material)
+			if quiet and mat == Enum.Material.Neon then
+				mat = Enum.Material.SmoothPlastic
+			end
 			local col = colourOf(ctx, m.colour)
 			if ctx.shiny and (name == "Trim" or name == "Cap") then
 				col = gold
@@ -301,7 +308,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 					main = p
 				end
 			end
-			if mat == Enum.Material.Neon and glow == nil then
+			if (mat == Enum.Material.Neon or m.material == "Neon") and glow == nil then
 				glow = p
 			end
 			if whole == nil or p.Size.Magnitude > whole.Size.Magnitude then
@@ -328,6 +335,9 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 				offset = at * offset
 			end
 			local mat = matOf(b.material)
+			if quiet and mat == Enum.Material.Neon then
+				mat = Enum.Material.SmoothPlastic
+			end
 			local p = ctx.piece(pivot or limb, if mat == Enum.Material.Neon then "BlockCore" else "Block", b.size, offset, colourOf(ctx, b.colour), mat)
 			p:SetAttribute("MeshCover", lead)
 			p:SetAttribute("KitBlock", true)

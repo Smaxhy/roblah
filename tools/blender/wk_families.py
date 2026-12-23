@@ -13,7 +13,7 @@ import random
 from wk_core import *  # noqa: F401,F403
 
 FAMILY = {}
-BOTH = {"daggers"}  # (families whose maker is shared with a single one: a pair)
+BOTH = {"daggers", "axes"}  # (families whose maker is shared with a single one: a pair)
 
 
 def family(*names):
@@ -1525,6 +1525,7 @@ def tonfa(t):
     d.point("KnuckleR", (0, y1, 0))
     both_hands(d)
     d.info["oneEdge"] = True
+    d.info["carry"], d.info["flat"] = "hips", "z"
     return d
 
 
@@ -1925,6 +1926,7 @@ def crossbow_(d, t, k, limb="R", stock=True):
             d.add("glow", tube([(s * pr * 0.2, y1 + 0.03, 0.12), (s * pr * 0.75, y1 - 0.1, 0.12)], 0.018, 3), limb)
     if t == 5:
         d.add("trim", horn([(0, -0.4, 0.08), (0, -0.62, 0.3), (0, -0.98, 0.42)], [0.2, 0.16, 0.004], [0.1, 0.08, 0.004]), limb, wear=0.012)
+    d.info["flat"] = "z"  # (its wide way is its bow, across X: carried flat)
     d.point("EdgeBase", (-pr, ys, 0.09), limb).point("EdgeTip", (pr, ys, 0.09), limb).point("Tip", (0, y1 + 0.3, 0.12), limb)
 
 

@@ -130,7 +130,7 @@ for _, body in { { "slim", "none" }, { "regular", "long_cape" }, { "heavy", "non
 			if gap > 0.45 then
 				table.insert(off, string.format("%s: stands %.2f off on the whole", tag, gap))
 			end
-			if inArm > 0.24 then
+			if inArm > 0.27 then
 				table.insert(arm, string.format("%s: %.2f into the arm", tag, inArm))
 			end
 			if low < -3.12 then

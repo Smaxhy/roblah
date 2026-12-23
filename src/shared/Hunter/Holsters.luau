@@ -11,7 +11,7 @@
 
 		Holsters.solids(model, side?)          what is on the body: boxes in the Torso's space
 		Holsters.fit(slot, axis, flat, boxes, solids) -> C0 (the wrist in the Torso's space), gap
-			boxes: the weapon's own { cf, half } in the wrist's space
+			boxes: the weapon's own { cf, half } in the wrist's space (all: and what floats round it)
 ]]
 
 local Holsters = {}
@@ -166,8 +166,9 @@ function Holsters.turn(slot: any, axis: Vector3, flat: Vector3): CFrame
 	return frameOf(slot.dir, slot.flat) * frameOf(axis, flat):Inverse()
 end
 
-function Holsters.fit(slot: any, axis: Vector3, flat: Vector3, boxes: { Box }, solids: { Box }): (CFrame, number)
+function Holsters.fit(slot: any, axis: Vector3, flat: Vector3, boxes: { Box }, solids: { Box }, all: { Box }?): (CFrame, number)
 	local pts = points(boxes)
+	local allPts = if all and #all ~= #boxes then points(all) else pts
 	local base = Holsters.turn(slot, axis, flat)
 	local p = slot.place
 	-- the way out of the body: straight back, or straight out from a hip
@@ -204,7 +205,13 @@ function Holsters.fit(slot: any, axis: Vector3, flat: Vector3, boxes: { Box }, s
 		else
 			shift = Vector3.new((p.x or 0) - mid.X, (p.y or 0) - mid.Y, (p.z or 0) - mid.Z)
 			if p.maxY then
-				shift = Vector3.new(shift.X, p.maxY - hi.Y, shift.Z)
+				local top = hi.Y
+				if allPts ~= pts then
+					for _, q in allPts do
+						top = math.max(top, rot:VectorToWorldSpace(q).Y)
+					end
+				end
+				shift = Vector3.new(shift.X, p.maxY - top, shift.Z)
 			end
 		end
 		-- (never under the floor; and at a hip, under the arm that hangs there)

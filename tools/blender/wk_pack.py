@@ -307,7 +307,7 @@ def main(designs):
         pts = [" ".join([k, lb, *map(n3, p)]) for k, (lb, p) in d.points.items()]
         v3 = lambda q: ",".join(num(x) for x in q) if q else "-"
         pvs = [" ".join([k, p["limb"], *map(n3, p["at"]), v3(p["spin"]), v3(p["sway"]), v3(p["rest"]), v3(p.get("level")), num(p["bob"] or 0), num(p["period"])]) for k, p in d.pivots.items()]
-        info = ["hold=" + d.hold, "tip=" + n3(ymax), "tail=" + n3(-ymin)] + (["both=1"] if d.both else []) + ["%s=%s" % (k, "1" if d.info[k] is True else d.info[k]) for k in ("oneEdge", "hand", "tilt", "carry") if d.info.get(k)]
+        info = ["hold=" + d.hold, "tip=" + n3(ymax), "tail=" + n3(-ymin)] + (["both=1"] if d.both else []) + ["%s=%s" % (k, "1" if d.info[k] is True else d.info[k]) for k in ("oneEdge", "hand", "tilt", "carry", "flat") if d.info.get(k)]
         lines.append('\t%s = "%s",' % (id, "|".join([" ".join(info), ";".join(rows), ";".join(boxes), ";".join(pts), ";".join(pvs)])))
         stats[id] = {"tris": sum(meshes[r.split(" ")[0]]["nt"] for r in rows), "parts": len(rows), "boxes": len(boxes)}
     for f in os.listdir(DEST):
