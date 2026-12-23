@@ -306,12 +306,11 @@ function HitFeel.landed(d: any, now: boolean?)
 	local kit = WF and WF.isKit and WF.isKit(base)
 	local shape = (heavy or kit) and SIG_MARK[(WF and WF.signatureOf and WF.signatureOf(family, base)) or ""] or MARK[family or ""] or (if kind == "bolt" then STYLE_MARK[style or ""] or "star" else nil)
 	local color = pal.core
-	if el == "physical" then
+	local Sig = kit and mod("SignatureFx")
+	if Sig and Sig.OWN then
+		color = Sig.OWN[WF.signatureOf(family, base) or ""] or color
+	elseif el == "physical" then
 		color = PLAIN[shape or kind] or color
-		local Sig = kit and mod("SignatureFx")
-		if Sig and Sig.OWN then
-			color = Sig.OWN[WF.signatureOf(family, base) or ""] or color
-		end
 	end
 	if style == "heal" then
 		force *= 0.6 -- (a mending weapon's blow is a light one, whatever it is made of)

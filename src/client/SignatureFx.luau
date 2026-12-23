@@ -79,11 +79,7 @@ local function first(m: any, names: { string }): Vector3?
 	return nil
 end
 local function colorOf(model: any, id: string, pal: any?): Color3
-	local el = model:GetAttribute("WeaponElement")
-	if type(el) == "string" and el ~= "none" and el ~= "physical" and pal then
-		return pal.color
-	end
-	-- (the kit's own weapons keep their own colour; any other plain one is steel)
+	-- (the kit's own weapons keep their own colour; any other is its element's, a plain one steel)
 	local PA = mod("PlayerAnim")
 	local F = PA and PA.feel and PA.feel()
 	if F and F.isKit and not F.isKit(model:GetAttribute("WeaponBase")) and pal and pal.color then
