@@ -53,7 +53,7 @@ function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolea
 		out.party = { x = 12, y = 164, w = 170, h = 136 }
 		out.bar = { x = W / 2 - 215, y = 68, w = 430, h = 54 } -- the target's or the boss's bar
 		out.tracker = { x = W - 252, y = 68, w = 240, h = 118 }
-		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 }
+		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 } -- (a string of blows and a combo's name sit under it, in a fight)
 		out.moves = { x = W / 2 - 260, y = H - 132, w = 520, h = 124 }
 		if touch then
 			-- (a tablet: the touch buttons fan out from the bottom right)

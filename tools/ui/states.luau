@@ -1100,6 +1100,8 @@ local STATES = {
 		run = function(h)
 			local hud = combat(h, "raid")
 			hud:setFocus(3, 4, "Shatter")
+			hud:setString({ steps = { "1", "1", "2", "Q" }, at = 3, left = 9 })
+			hud:setNote("Bonus: Rending Tide", 6, h.roblox.Color3.fromRGB(255, 211, 134))
 		end,
 	},
 	{

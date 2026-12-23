@@ -371,15 +371,22 @@ end
 -- the hints and (on touch) all but ATTACK, DASH and RUN step off, and come back with the first
 -- blow, move, target or hurt. Inside a Gate it is always awake.
 CombatHud.QUIET_AFTER = 7
+CombatHud.FIGHT_FOR = 7 -- (seconds after the last blow a fight's marks stay: Focus, the string of blows)
 CombatHud.HINTS_FOR = 40 -- (seconds of fighting the control hints stay up, until a key changes)
-function CombatHud:wake()
+function CombatHud:wake(still: boolean?)
 	self.wokeAt = self.clock
+	if not still then
+		self.foughtAt = self.clock
+	end
 	if self.quiet then
 		self:setQuiet(false)
 	end
 end
 function CombatHud:setQuiet(on: boolean)
 	self.quiet = on
+	if on and self.strip then
+		self.strip.Visible = false
+	end
 	if self.bar then
 		self.bar.Visible = self.s.identity.class ~= nil and not on
 	end
@@ -392,6 +399,52 @@ function CombatHud:setQuiet(on: boolean)
 		end
 	end
 	self:paintActions()
+end
+-- IS A FIGHT ON: a blow, a move, a target or a hurt a moment ago; not lying down, and nothing open
+-- over it. (Being inside a Gate is not enough: a quiet hall is no fight.)
+function CombatHud:fighting(): boolean
+	return self.foughtAt ~= nil and self.clock - self.foughtAt < CombatHud.FIGHT_FOR and not self.menuUp and not (self.downPlate ~= nil and self.downPlate.Visible)
+end
+-- THE FIGHT'S OVER (you fell, left a Gate, walked off, a new body): every mark it left goes at once,
+-- the count, the string, a combo's name, Focus, a move's title, the target, the last blow.
+function CombatHud:settle()
+	local s = self.s
+	s.hits, s.hitAge, s.focus, s.string, s.target, s.note = 0, 99, nil, nil, nil, nil
+	self.comboAt, self.foughtAt, self.deltaS, self.attackHeld = nil, nil, nil, nil
+	self.hurtAmount = 0
+	if self.live then
+		self.live.frame:Destroy()
+		self.live = nil
+	end
+	if self.delta then
+		self.delta.TextTransparency, self.delta.TextStrokeTransparency = 1, 1
+	end
+	self.combo.Visible, self.comboName.Visible = false, false
+	self:paintFocus()
+	self:paintString()
+	self:paintNote()
+	self:paintTarget()
+	if s.dungeon == nil and s.game == nil and not self.quiet then
+		self:setQuiet(true)
+	end
+end
+-- (a menu or a panel opens over the fight: its passing marks step back until it closes)
+function CombatHud:setMenu(open: boolean)
+	if self.menuUp == open then
+		return
+	end
+	self.menuUp = open
+	if open then
+		self.s.hits, self.s.hitAge, self.s.string, self.s.note, self.comboAt = 0, 99, nil, nil, nil
+		self.combo.Visible, self.comboName.Visible = false, false
+		if self.live then
+			self.live.frame:Destroy()
+			self.live = nil
+		end
+	end
+	self:paintFocus()
+	self:paintString()
+	self:paintNote()
 end
 -- (the control hints over the moves: new keys, or someone new to this, get them again)
 function CombatHud:teach()
@@ -1307,7 +1360,28 @@ function CombatHud:buildCombo()
 	self.comboScale = new("UIScale", { Scale = 1, Parent = f })
 	self.combo = f
 	-- (a combo of moves that paid off: its name, for a moment, by the count)
-	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 46), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
+	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 64), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
+	self.string = new("Frame", { Name = "String", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 41), Size = UDim2.fromOffset(190, 18), Visible = false, Parent = self.root }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	-- (a bonus waiting to be used, and how long for: one quiet line under them)
+	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 84), Size = UDim2.fromOffset(if self.wide then 260 else 190, 16), Text = "", FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
+end
+-- hud:setNote("Bonus ready: hit with another move", 4, color?)   hud:setNote(nil) drops it
+function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
+	if text and text ~= "" and not self.menuUp then
+		self:wake()
+		self.s.note = { text = text, color = color, untilAt = self.clock + (seconds or 2) }
+	else
+		self.s.note = nil
+	end
+	self:paintNote()
+end
+function CombatHud:paintNote()
+	local v = self.s.note
+	self.note.Visible = v ~= nil
+	if v then
+		self.note.Text = v.text .. "   " .. math.max(1, math.ceil(v.untilAt - self.clock)) .. "s"
+		self.note.TextColor3 = v.color or C.text
+	end
 end
 
 -- FOCUS: what your build moves have gathered for a spend move. Small diamonds over the moves (on
@@ -1320,11 +1394,13 @@ function CombatHud:buildFocus()
 	self:paintFocus()
 end
 function CombatHud:setFocus(n: number, most: number, combo: string?)
-	self.s.focus = { n = n, most = most }
-	if n > 0 then
+	local was = self.s.focus
+	if n > (was and was.n or 0) then
 		self:wake()
 	end
-	if combo and combo ~= "" then
+	self.s.focus = if n > 0 then { n = n, most = most } else nil
+	if combo and combo ~= "" and not self.menuUp then
+		self:wake()
 		self.comboName.Text = string.upper(combo)
 		self.comboAt = self.clock
 	end
@@ -1337,12 +1413,12 @@ function CombatHud:paintFocus()
 		return
 	end
 	local n, most = v and v.n or 0, v and v.most or 0
+	f.Visible = n > 0 and most > 0 and self:fighting()
 	local key = n .. "/" .. most
 	if key == self.focusKey then
 		return
 	end
 	self.focusKey = key
-	f.Visible = n > 0 and most > 0
 	for _, c in f:GetChildren() do
 		if c:IsA("Frame") then
 			c:Destroy()
@@ -1352,13 +1428,57 @@ function CombatHud:paintFocus()
 		lightPip(pip(f, 11, i, if n >= most then WHITE else C.accent), i <= n)
 	end
 end
+
+-- THE STRING OF BLOWS you are in the middle of, a small tile for each: hud:setString({ steps =
+-- { "1", "1", "2" }, at = 2, name = "Rising Cut", left = 1.2 }). `at` of them are done (all, when it
+-- isn't said), `name` is shown once the last is, and it goes by itself after `left` seconds.
+-- hud:setString(nil) drops it.
+function CombatHud:setString(d: any)
+	if type(d) ~= "table" or type(d.steps) ~= "table" or #d.steps == 0 or self.menuUp then
+		self.s.string = nil
+	else
+		self:wake()
+		local at = tonumber(d.at) or #d.steps
+		self.s.string = { steps = d.steps, at = at, untilAt = self.clock + (tonumber(d.left) or 1.4) }
+		if at >= #d.steps and type(d.name) == "string" and d.name ~= "" then
+			self.comboName.Text = string.upper(d.name)
+			self.comboAt = self.clock
+		end
+	end
+	self:paintString()
+end
+function CombatHud:paintString()
+	local f = self.string
+	if not f then
+		return
+	end
+	local v = self.s.string
+	f.Visible = v ~= nil and self:fighting()
+	if not v then
+		return
+	end
+	for _, c in f:GetChildren() do
+		if c:IsA("TextLabel") then
+			c:Destroy()
+		end
+	end
+	local full = v.at >= #v.steps
+	for i, step in v.steps do
+		if i > 8 then
+			break
+		end
+		local done = i <= v.at
+		label({ Name = "Step" .. i, LayoutOrder = i, Size = UDim2.fromOffset(20, 18), Text = tostring(step), FontFace = F.title, TextSize = 12, TextColor3 = if done then C.onAccent else C.sub, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = if not done then BLACK elseif full then WHITE else C.accent, BackgroundTransparency = if done then 0.05 else 0.5, Parent = f }).AutomaticSize = Enum.AutomaticSize.None
+		Kit.corner(4).Parent = f["Step" .. i]
+	end
+end
 function CombatHud:hit(n: number?)
 	self:wake()
 	local s = self.s
 	s.hits = (if s.hitAge > 2.2 then 0 else s.hits) + (n or 1)
 	s.hitAge = 0
 	self.comboNumber.Text = tostring(s.hits)
-	self.combo.Visible = s.hits >= 2
+	self.combo.Visible = s.hits >= 2 and not self.menuUp
 	self.comboScale.Scale = 1.28 -- it jumps with each hit, and settles (step)
 end
 
@@ -1972,6 +2092,8 @@ function CombatHud:paintAll()
 	self:paintBar()
 	self:paintActions()
 	self:paintDown()
+	self:paintString()
+	self:paintNote()
 	local s = self.s
 	self.comboNumber.Text = tostring(s.hits)
 	self.combo.Visible = s.hits >= 2 and s.hitAge < 2.2 and not self.downPlate.Visible
@@ -1990,7 +2112,7 @@ function CombatHud:step(dt: number)
 	end
 	-- quiet again a while after the last blow; never in a Gate, or with a move coming back
 	if self.s.dungeon ~= nil or self.s.game ~= nil then
-		self:wake()
+		self:wake(true)
 	elseif not self.quiet and self.clock - self.wokeAt > CombatHud.QUIET_AFTER then
 		local cooling = false
 		for _, slot in SLOTS do
@@ -2005,7 +2127,7 @@ function CombatHud:step(dt: number)
 		if not self.quiet then
 			self.taught += dt
 		end
-		local show = not self.quiet and self.taught < CombatHud.HINTS_FOR
+		local show = not self.quiet and not self.menuUp and self.taught < CombatHud.HINTS_FOR
 		if self.strip.Visible ~= show then
 			self.strip.Visible = show
 		end
@@ -2026,6 +2148,28 @@ function CombatHud:step(dt: number)
 	self.comboName.Visible = since ~= nil and since < 1.2
 	if since then
 		self.comboName.TextTransparency = math.clamp((since - 0.8) / 0.4, 0, 1)
+		if since >= 1.2 then
+			self.comboAt = nil
+		end
+	end
+	-- Focus and the string of blows live only in a fight
+	local on = self:fighting()
+	if self.s.string and (not on or self.clock > self.s.string.untilAt) then
+		self.s.string = nil
+		self:paintString()
+	end
+	local note = self.s.note
+	if note then
+		if not on or self.clock >= note.untilAt then
+			self.s.note = nil
+			self:paintNote()
+		elseif math.ceil(note.untilAt - self.clock) ~= note.shown then
+			note.shown = math.ceil(note.untilAt - self.clock)
+			self:paintNote()
+		end
+	end
+	if self.focus and self.focus.Visible ~= (on and self.s.focus ~= nil) then
+		self:paintFocus()
 	end
 	-- low on Health: the bar beats, and its number goes red
 	if self.lowHealth then

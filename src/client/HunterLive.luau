@@ -548,12 +548,6 @@ function HunterLive.start(opts: any?)
 			pcall(AbilitySfx[call], ...)
 		end
 	end
-    local surgeLabel=make("TextLabel",{Name="Surge",Visible=false,Size=UDim2.fromOffset(286,26),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.61),BackgroundColor3=C.panel,BackgroundTransparency=.12,TextSize=13,FontFace = F.display,TextColor3=C.accentHi},gui)
-    make("UICorner",{CornerRadius=UDim.new(0,8)},surgeLabel)
-    local surgeVersion=0
-    local chainLabel=make("TextLabel",{Name="Chain",Visible=false,Size=UDim2.fromOffset(168,27),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.68),BackgroundColor3=C.panel,BackgroundTransparency=.16,TextSize=13,FontFace = F.display,TextColor3=C.accentHi},gui)
-    make("UICorner",{CornerRadius=UDim.new(0,7)},chainLabel)
-    local sequence=0
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
 	-- you isn't drawn, so the fights you can't see cost your device nothing; yours always are)
 	local FAR_FX = {
@@ -604,13 +598,9 @@ function HunterLive.start(opts: any?)
             if who and who.Character then
                 local anim=require(script.Parent.PlayerAnim)
                 anim.on(d)
-                if who==player then
-                    sequence+=1
-                    local token=sequence
-                    chainLabel.Visible=true
-                    chainLabel.Text="M"..d.combo.."    "..string.rep("◆ ",d.combo)..string.rep("◇ ",4-d.combo)..(if d.combo==4 then " FINISH" else "")
-                    chainLabel.TextColor3=if d.combo==4 then Color3.fromRGB(255,201,107) else C.accentHi
-                    task.delay(.98,function() if token==sequence then chainLabel.Visible=false end end)
+                -- (the plain chain: four blows, the last one the finish)
+                if who==player and HunterLive.hud then
+                    HunterLive.hud:setString({steps={"1","2","3","4"},at=d.combo,name=if d.combo==4 then "Finish" else nil,left=1.1})
                 end
             end
             return
@@ -1017,22 +1007,14 @@ function HunterLive.start(opts: any?)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
-			surgeVersion+=1
-			surgeLabel.Visible=false
+			-- (a move that landed leaves a bonus for the next: said by the count of hits)
 			local t=d.surge
-			if t and HunterLive.walking then
-				local v=surgeVersion
-				surgeLabel.Visible=true
-				surgeLabel.TextColor3=if t.first then C.accentHi else Color3.fromRGB(255,211,134)
-				task.spawn(function()
-					local stop=os.clock()+(t.seconds or 2)
-					while v==surgeVersion and os.clock()<stop do
-						local left=math.ceil(stop-os.clock()).."s"
-						surgeLabel.Text=t.spent or (if t.name then "G bonus  •  "..t.name.."   "..left else t.first.." hit!  Hit with another skill or use T   "..left)
-						task.wait(.25)
-					end
-					if v==surgeVersion then surgeLabel.Visible=false end
-				end)
+			if HunterLive.hud then
+				if t and HunterLive.walking then
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Color3.fromRGB(255,211,134))
+				else
+					HunterLive.hud:setNote(nil)
+				end
 			end
 		end
 		if type(d.denied) == "table" and type(d.denied.text) == "string" then
@@ -1323,6 +1305,7 @@ function HunterLive.start(opts: any?)
 			hudAction(action, data)
 		end,
 	})
+	HunterLive.hud = hud
 	local function relayout()
 		local ok, size = pcall(function()
 			return combatGui.AbsoluteSize
@@ -2618,6 +2601,10 @@ function HunterLive.start(opts: any?)
                 end
             end
 			hud:setDungeon(dungeon or false, silent)
+			-- (in or out, and when it is over: the last fight's marks don't come along)
+			if (dungeon == nil) ~= (was == nil) or (dungeon and dungeon.down == true and not (was and was.down)) or (dungeon and was and dungeon.state ~= was.state and (dungeon.state == "won" or dungeon.state == "lost" or dungeon.state == "fled")) then
+				hud:settle()
+			end
 			if not dungeon then
 				CombatWorld.clear()
 				if was then
@@ -2958,6 +2945,7 @@ function HunterLive.start(opts: any?)
 				end
 			end
 			setTarget(nil, false)
+			hud:settle()
 			CombatWorld.clear()
 			pcall(CombatFx.cleanup)
 			-- (the last Gate's state goes with you: walking out again starts clean)
@@ -3087,6 +3075,7 @@ function HunterLive.start(opts: any?)
 				end
 			end)
 		end)
+		hud:settle() -- (a new body: nothing of the last one's fight is on the screen)
 		local function carried()
 			hud:setBar({ slots = barSlots() })
 		end
@@ -3116,6 +3105,10 @@ function HunterLive.start(opts: any?)
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+				hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen())
+				if hum and hum.Health <= 0 then
+					hud:settle() -- (you fell: the fight is over)
+				end
 				if hum and hrp then
 					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
 					local ratio = hum.Health / math.max(1, hum.MaxHealth)
@@ -3349,7 +3342,7 @@ function HunterLive.start(opts: any?)
 			return menuUp
 		end
 		menuAt, menuUp = os.clock(), false
-		if panel.Visible or ProgressionPanel.isOpen() then
+		if panel.Visible or ProgressionPanel.isOpen() or menu.isOpen() then
 			menuUp = true
 			return true
 		end
@@ -3390,6 +3383,7 @@ function HunterLive.start(opts: any?)
 		end
 		return false
 	end
+	HunterLive.menuOpen = menuOpen
 	ShiftLock.start({ menuOpen = menuOpen })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
