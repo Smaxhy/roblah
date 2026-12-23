@@ -537,7 +537,7 @@ local function modelled(ctx: any, Looks: any): boolean
 	local gloved = look.gloves == "gauntlets" or look.gloves == "rune_gauntlets" or look.gloves == "claws" or look.gloves == "shade_claws" or look.gloves == "bracers" or look.gloves == "tor_bracers"
 	local color = Looks.color("PALETTE", look.topColor)
 	local top = GarbSets.top(topDef, {
-		armoured = ctx.armoured or (set.chest ~= nil and set.chest ~= "breast") or set.vest == true,
+		armoured = ctx.wornArmor ~= nil or ctx.armoured or (set.chest ~= nil and set.chest ~= "breast") or set.vest == true,
 		noHood = hwDef ~= nil and hwDef.hidesHair == true and not ctx.civilian,
 		bracers = set.bracers ~= nil or gloved, belt = set.belt ~= nil, color = color,
 	})
@@ -562,7 +562,35 @@ local function modelled(ctx: any, Looks: any): boolean
 			limb:SetAttribute("Dressed", true)
 		end
 	end
-	Garb.wear(ctx, top)
+	-- the armour equipped on the Gear page, over them (or in the top's place): it takes the place of
+	-- the look's own armour, and of a glove, a cape or greaves it has its own of
+	local worn = ctx.wornArmor
+	if worn then
+		local has = function(pattern: string): boolean
+			for _, r in worn.pieces do
+				if string.find(r[1], pattern) then return true end
+			end
+			return false
+		end
+		worn.arms = has("bracer") or has("fist") or has("_arm$")
+		worn.cape = has("cape")
+		ctx.model:SetAttribute("WornArmor", ctx.wornArmorId or true)
+		ctx.chestZ = -0.78
+		if worn.arms then
+			-- (a sleeve's own bracer or cuff would come through it)
+			local keep = {}
+			for _, r in top do
+				if r[1] ~= "w_cuff" and r[1] ~= "a_bracer_leather" and r[1] ~= "w_wraps_arm" and r[1] ~= "w_cuff_fur" then table.insert(keep, r) end
+			end
+			top = keep
+		end
+	end
+	if not (worn and worn.top) then
+		Garb.wear(ctx, top)
+	end
+	if worn then
+		Garb.wear(ctx, worn.pieces)
+	end
 	Garb.wear(ctx, bottom)
 	Garb.wear(ctx, shoes)
 	-- (what the limbs show with no meshes at all)
@@ -984,6 +1012,7 @@ local CAPES = {
 }
 function Outfit.back(ctx: any): boolean
 	do
+		if ctx.wornArmor and ctx.wornArmor.cape and string.find(ctx.look.back or "", "cape") then return true end
 		local r = GarbSets.back(ctx.look.back or "none", ctx.look.headwear)
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
@@ -1022,6 +1051,7 @@ local GLOVE_COLORS = {
 }
 function Outfit.gloves(ctx: any): boolean
 	do
+		if ctx.wornArmor and ctx.wornArmor.arms and string.find(ctx.look.gloves or "", "bracer") then return true end
 		local r = GarbSets.gloves(ctx.look.gloves or "none")
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
@@ -1115,6 +1145,7 @@ local PLAIN_ARMOR = {
 
 function Outfit.armor(ctx: any, Looks: any): boolean
 	do
+		if ctx.wornArmor then return true end
 		local r = GarbSets.armor(Looks.find("ARMOR", ctx.look.armor) or { id = "none" })
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)

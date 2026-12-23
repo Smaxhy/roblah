@@ -5937,6 +5937,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	-- (everything the clothes and gear share)
 	local ctx = {
 		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true, smooth = smooth,
+		wornArmor = GarbSets.WORN_ARMOR[opts.armorGear or ""],
 		pad = (Looks.find("BUILD", look.build) or Looks.BUILD[2]).pad,
 		col = colorOf(look, "topColor", { 52, 54, 60 }), trim = colorOf(look, "trim", { 70, 150, 255 }),
 		bottomCol = colorOf(look, "bottomColor", { 24, 24, 28 }), armorCol = colorOf(look, "armorColor", { 88, 96, 108 }),

@@ -374,6 +374,22 @@ GarbSets.ARMOR_FLAGS = {
 	holy_plate = { chest = "ornate", shoulders = "round", gorget = true, trim = "metal", sun = true }, spiked = { chest = "plate", shoulders = "winged" },
 	dragon_scale = { chest = "scale", shoulders = "winged", tassets = "leather", gorget = true }, bone = { chest = "leather", shoulders = "winged", one = true },
 }
+-- each class line's own shapes (tools/blender/garb/p_lines.py): the first from E, the second from
+-- C, the third from A, each worn with the ones before; { piece, side? }
+local LINES: { [string]: { { { any } } } } = {
+	fighter = { { { "l_knight1" }, { "l_knight2", "L" }, { "l_knight3" } }, { { "l_duelist1" }, { "l_duelist2", "L" }, { "l_duelist3" } }, { { "l_raider1", "R" }, { "l_raider2" }, { "l_raider3", "R" } } },
+	mage = { { { "l_arcanist1" }, { "l_arcanist2" }, { "l_arcanist3" } }, { { "l_spellblade1" }, { "l_spellblade2", "R" }, { "l_spellblade3" } }, { { "l_sage1" }, { "l_sage2" }, { "l_sage3" } } },
+	assassin = { { { "l_shadow1", nil, "l_shadow_tail" }, { "l_shadow2", "L" }, { "l_shadow3" } }, { { "l_phantom1" }, { "l_phantom2", "R" }, { "l_phantom3" } }, { { "l_agent1" }, { "l_agent2", "L" }, { "l_agent3" } } },
+	tanker = { { { "l_bulwark1", "L" }, { "l_bulwark2" }, { "l_bulwark3" } }, { { "l_riot1" }, { "l_riot2" }, { "l_riot3" } }, { { "l_general1" }, { "l_general2" }, { "l_general3" } } },
+	ranger = { { { "l_pathfinder1" }, { "l_pathfinder2", "L" }, { "l_pathfinder3" } }, { { "l_beast1" }, { "l_beast2", "R" }, { "l_beast3" } }, { { "l_sharp1" }, { "l_sharp2" }, { "l_sharp3", "L" } } },
+	healer = { { { "l_cleric1" }, { "l_cleric2" }, { "l_cleric3" } }, { { "l_medic1" }, { "l_medic2" }, { "l_medic3" } }, { { "l_monk1" }, { "l_monk2", "R" }, { "l_monk3" } } },
+}
+GarbSets.LINES = LINES
+local LINE_PAINT = {
+	main = "top", trim = "trim", armor = "armor", metal = "gold~m", leather = "leather", glow = "trim~g", fur = "#cdbda4",
+	bone = "#e4d9bf", wood = "#8a5a36", paper = "paper", dark = "ink", white = "white",
+}
+
 function GarbSets.armor(d: any): { any }?
 	if d.id == "none" then
 		return {}
@@ -426,9 +442,40 @@ function GarbSets.armor(d: any): { any }?
 	if n >= 2 and c and c ~= "breast" then add("a_plate_rune", { glow = "trim~g" }) end
 	if n >= 3 and f.greaves == "plate" then add("a_leg_rune", { glow = "trim~g" }) end
 	if f.core then add("a_core", { glow = "trim~g" }) end
+	-- the line's own shapes, as far as the rank goes
+	local line = d.set and d.cls and LINES[d.cls] and LINES[d.cls][d.style or 1]
+	if line and d.tier then
+		for i = 1, 3 do
+			local q = line[i]
+			-- (a third-tier back piece takes the place of a second-tier one: never two packs)
+			local covered = i == 2 and d.tier >= 5 and (q[1] == "l_medic2" or q[1] == "l_cleric2" and false)
+			if d.tier >= 2 * i - 1 and not covered then
+				add(q[1], LINE_PAINT, { side = q[2] })
+				if q[3] then add(q[3], LINE_PAINT) end
+			end
+		end
+	end
 	if f.sun and not f.core then add("a_sun", { trim = "gold~m", glow = "trim~g" }) end
 	return out
 end
+
+-- THE ARMOUR EQUIPPED ON THE GEAR PAGE (Games/BitLeveling/Gear: life.gear.armor), as it's worn over
+-- the look's clothes: its pieces, what of the look's own armour it takes the place of (all of it),
+-- and the top or the legs it covers (top, bottom: an option's id worn instead)
+local STONE = { main = "#8f97a3", glow = "#5fd0ff~g" }
+local BONE = { main = "#e4d9bf", dark = "#2a2430", glow = "#ff5a3c~g" }
+GarbSets.WORN_ARMOR = {
+	gw_raid_vest = { pieces = { { "a_vest", { main = "#46503f", leather = "#2c3228", metal = METAL, trim = "#5a9ad8" } }, { "a_knee", { main = "#46503f", trim = "ink", leather = "ink" } } } },
+	gw_jacket = { top = { "g_winter", "w_sleeve_puffy" }, pieces = { { "g_winter", { main = "#34486c", trim = "#d8a94c", fur = "#d8cbb4" } }, { "w_sleeve_puffy", { main = "#34486c", trim = "#22304a" } } } },
+	gw_field_coat = { top = true, pieces = { { "w_shirt", { main = "#c4c0ba" } }, { "w_coat", { main = "#5b5344", trim = "#8a7a58", metal = METAL } }, { "w_lapels", { main = "#645b4a", trim = "#8a7a58" } }, { "w_sleeve_long", { main = "#5b5344", trim = "#8a7a58" } }, { "w_tails_knee", { main = "#5b5344", trim = "#8a7a58" } }, { "g_field_plates", { metal = "steel~m", trim = "brass~m", leather = "leather" } }, { "g_field_shoulder", { metal = "steel~m" } } } },
+	gw_bear_coat = { top = true, pieces = { { "w_shirt", { main = "#51647a" } }, { "g_bear_coat", { main = "#cfe0ea", fur = "#f2f8fb", leather = "leather", bone = "#e8dcc0" } }, { "g_bear_head", { main = "#dbe9f1", dark = "ink", bone = "#efe6d0", glow = "#7fe0ff~g" }, side = "L" }, { "w_sleeve_long", { main = "#51647a", trim = "#3d4d60" }, side = "R" }, { "g_bear_sleeve", { main = "#cfe0ea", fur = "#f2f8fb" } }, { "g_bear_skirt", { main = "#cfe0ea", fur = "#f2f8fb" } } } },
+	gw_weave_robe = { top = true, pieces = { { "w_wrap", { main = "#2c3f86", trim = "#9fd8ff" } }, { "w_sleeve_bell", { main = "#2c3f86", trim = "#9fd8ff" } }, { "w_sleeve_under", { main = "#1d2a5c", trim = "#9fd8ff" } }, { "w_sash", { main = "#6fb8ff", trim = "silver~m" } }, { "w_robe_split", { main = "#2c3f86", trim = "#9fd8ff" } }, { "w_robe_rune", { glow = "#8fe0ff~g" } }, { "g_weave_top", { glow = "#8fe0ff~g" } } } },
+	gw_nightsilk = { top = true, pieces = { { "w_shirt", { main = "#17131f" } }, { "w_coat", { main = "#241d33", trim = "#a9a0c4", metal = "silver~m" } }, { "w_sleeve_long", { main = "#241d33", trim = "#a9a0c4" } }, { "w_tails_tatter", { main = "#241d33", trim = "#a9a0c4" } }, { "w_sash", { main = "#4a2f7a", trim = "silver~m" } }, { "g_night_collar", { main = "#241d33", trim = "#c9c2de", glow = "#b06cff~g" } }, { "g_night_legs", { main = "#2f2743", trim = "#c9c2de~m", glow = "#b06cff~g" } } } },
+	gw_wyvern_mail = { pieces = { { "a_scale", { main = "#4f8f5a~m", trim = "#d9b24a~m" } }, { "g_wyvern_spines", { main = "#4f8f5a~m", trim = "#d9b24a~m" } }, { "g_wyvern_shoulder", { main = "#4f8f5a~m", trim = "#d9b24a~m" } }, { "a_tasset_leather", { main = "#3f7449", trim = "#d9b24a", metal = "#d9b24a~m" } }, { "a_bracer_plate", { main = "#4f8f5a~m", trim = "#d9b24a~m" } } } },
+	gw_plate = { pieces = { { "g_golem_chest", STONE }, { "g_golem_shoulder", STONE }, { "g_golem_fist", STONE }, { "g_golem_leg", STONE } } },
+	gw_wyrmbone = { top = true, pieces = { { "g_bone_ribs", BONE }, { "g_bone_jaw", BONE }, { "w_sleeve_long", { main = "#2a2430", trim = "#2a2430" } }, { "g_bone_arm", BONE }, { "g_bone_leg", BONE }, { "a_tasset_leather", { main = "#3a3040", trim = "#e4d9bf", metal = "#e4d9bf" } } } },
+	gw_captain_harness = { pieces = { { "g_captain_chest", { main = "#2f3a63~m", trim = "gold~m", second = "#c23a44" } }, { "g_captain_shoulder", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_gorget", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_belt_ornate", { leather = "darkhide", trim = "gold~m", metal = "#c23a44" } }, { "a_tasset_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_bracer_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_greave_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "w_cape_half", { main = "#a02834", trim = "gold" } } } },
+}
 
 -- helms, hoods and hats that cover the hair (the ones worn over it are fitted by R6Rig)
 local AP = { main = "armor~m", trim = "trim~m", metal = "gold~m", dark = "ink" }
