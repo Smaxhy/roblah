@@ -738,8 +738,25 @@ function Variety.install(pack: any): any
 		for _, role in roles do
 			local p = D.PEOPLE[role]
 			local first = Rng.pick(st, names.first or { "Sam" })
-			for _ = 1, 3 do
-				if first ~= life.first then
+			-- (one name, one person: not yours, not your family's, not one of the other three's)
+			local function taken(name: string): boolean
+				if name == life.first then
+					return true
+				end
+				for _, rel in life.relations or {} do
+					if rel.first == name then
+						return true
+					end
+				end
+				for _, other in v.people do
+					if other.first == name then
+						return true
+					end
+				end
+				return false
+			end
+			for _ = 1, 12 do
+				if not taken(first) then
 					break
 				end
 				first = Rng.pick(st, names.first or { "Sam" })

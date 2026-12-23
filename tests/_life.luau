@@ -100,6 +100,13 @@ local stock = table.clone(weights)
 local LET = { "e", "d", "c", "b", "a", "s" }
 -- (a civilian is someone who was read by the orb and said no to the licence)
 local isEnabledView = sim.view
+local state = sim.activityState
+sim.activityState = function(self: any, life: any, act: any)
+	if want == "civ" and act.id == "bl_register" then
+		return true, false, "Not this life"
+	end
+	return state(self, life, act)
+end
 for i = 3, #process.args do
 	local seedS, class = string.match(process.args[i], "^(%d+):(%a+)$")
 	local s = tonumber(seedS) or 1

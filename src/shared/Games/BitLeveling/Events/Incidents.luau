@@ -319,7 +319,7 @@ for r = 1, 6 do
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
 			}),
 			rear,
-			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = "You asked off the list. The guild master said fine in the voice that means it has been noted." } },
+			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = { "You asked off the list. The guild master said fine in the voice that means it has been noted.", "You said you had a thing. Everybody knew there wasn't a thing. They went without you, and brought you back a rock.", "'Fair enough,' said the guild master, and crossed you off, and wrote the rookie in. You rang at eight to see if the rookie was home. He was.", "You swapped with someone who wanted the money more. She sent you a photo of the boss with its tongue out." } } },
 		} },
 		-- your own guild: the licence is yours to buy
 		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {

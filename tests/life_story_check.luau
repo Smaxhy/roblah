@@ -127,6 +127,15 @@ sim.ageUp = function(self: any, life: any, ...)
 	return r, e
 end
 
+-- (a civilian stays one: the DO tab's own way to a licence is shut too)
+local state = sim.activityState
+sim.activityState = function(self: any, life: any, act: any)
+	if kindNow == "civ" and act.id == "bl_register" then
+		return true, false, "Not this life"
+	end
+	return state(self, life, act)
+end
+
 local LIVES = {}
 local kinds = { "e", "c", "a", "civ", "before", "quiet" }
 for _, k in kinds do
@@ -286,6 +295,18 @@ do
 	local many = api.crewOf(sim, life)
 	check(#many.list > #alone.list and many.size == "many", string.format("the long night: %d come to a life that helped, %d to one that hadn't", #many.list, #alone.list), many.text)
 	check(utf8.len(many.text) <= 260, "and the card stays short", many.text)
+	-- it isn't given: some lives have a street full of people, some don't
+	local sizes = { many = 0, few = 0, none = 0 }
+	local licensed = 0
+	for _, t in LIVES do
+		local crew = t.life.ls.crew
+		if crew then
+			sizes[crew.size] += 1
+		end
+		licensed += if t.kind == "civ" and t.life.flags.licensed then 1 else 0
+	end
+	check(licensed == 0, "the civilians here really never took the licence", licensed)
+	check(N < 3 or (sizes.many > 0 and sizes.few + sizes.none > 0), string.format("the long night differs: a full street %d times, a few people %d, nobody much %d", sizes.many, sizes.few, sizes.none))
 	-- in played lives: every memory card was about somebody, and plenty come back
 	local echoes, lives, empty = 0, 0, {}
 	for i, t in LIVES do

@@ -365,7 +365,7 @@ function LS.install(pack: any): any
 		for _, x in Memory.find(life, { k = { "saved", "debt", "kind" } }) do
 			local rel = x.rel and sim:relationById(life, x.rel)
 			local grown = not x.kid or life.age - x.age >= 9
-			local near = rel ~= nil or asked or (x.n % 3 == 0)
+			local near = rel ~= nil or (asked and x.n % 2 == 0) or (x.n % 4 == 0)
 			if grown and near and (rel == nil or rel.alive) then
 				local why = if x.k == "saved" then "who you got out of " .. (x.where or "a Gate")
 					elseif x.k == "debt" then "who carried you out of " .. (x.where or "a Gate") .. ", once"
@@ -379,8 +379,14 @@ function LS.install(pack: any): any
 		if life.flags.gd_member and not quiet then
 			come("half your guild", "in odd socks")
 		end
+		-- (it's people that count: a guild is its job, and everyone who holds something against you
+		-- is somebody who told somebody else not to come)
 		local hands = #list + (if life.flags.ls_fc_drill then 1 else 0) + (if life.flags.ls_fc_doors then 1 else 0)
-		local size = if hands >= 5 then "many" elseif hands >= 2 then "few" else "none"
+		if life.flags.gd_member and not quiet then
+			hands -= 1
+		end
+		hands -= #Memory.find(life, { k = "grudge" })
+		local size = if hands >= 6 then "many" elseif #list >= 2 then "few" else "none"
 		-- the words
 		local names = {}
 		for i = 1, math.min(3, #list) do

@@ -203,7 +203,7 @@ D.THREADS = {
 			[4] = beat("The Map Room", "Inside the lighthouse is a map room. Every Gate that ever opened is marked with a pin, and a line of pins runs toward one spot nobody has found. The compass fits a slot made just for it.{nc}", {
 				ending("secret", "map_room", "Keep the map secret", { intelligence = 5, luck = 2, log = "You learn the map by heart. Some nights, you can almost see the next pin." }, "+5 Intelligence, +2 Luck"),
 				ending("share", "lighthouse_thanks", "Share it with the Association", { money = 25, charisma = 2, log = "The Association moves three cordons because of your map. Nobody in those streets ever knows why." }, "+25 money, +2 Charisma"),
-				ending("sail", "sea_compass", "Sail toward the last pin", { agility = 3, vitality = 3, maxHealth = 10, log = "You sail for a week and find only an empty island and a warm wind. But the needle is pointing north now." }, "+3 Agility, +3 Vitality, +10 Most Health"),
+				ending("sail", "sea_compass", "Sail toward the last pin", { agility = 3, vitality = 3, maxHealth = 10, log = "You sail for a week and find nothing but flat blue water and a warm wind. But the needle is pointing north now." }, "+3 Agility, +3 Vitality, +10 Most Health"),
 			}),
 		},
 	},
