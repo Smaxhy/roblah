@@ -330,6 +330,12 @@ local function fromData(): boolean
 	return KitFromData ~= nil and KitFromData.source() == "data"
 end
 
+-- (a weapon's own meshes are always this client's, with a published kit too: Hunter/KitFromData.arm;
+-- what the server dressed is marked Dressed, and is left as it is)
+local function armed(unit: Instance): boolean
+	return unit:GetAttribute("WeaponBase") ~= nil and KitFromData ~= nil and KitFromData.arms ~= nil and KitFromData.arms()
+end
+
 local function posOf(i: Instance): Vector3?
 	local ok, at = pcall(function()
 		if i:IsA("BasePart") then
@@ -598,7 +604,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	if safeMode and not stillDressed(unit, kind :: string, mode :: string) then
 		return 0
 	end
-	if mode == "live" and not fromData() then
+	if mode == "live" and not fromData() and not (kind == "model" and armed(unit)) then
 		-- (a published kit: the server dresses what it builds)
 		return 0
 	end
@@ -631,7 +637,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	if not MeshLibrary.ready() then
 		return 0
 	end
-	if mode == "live" and serverDressed(unit) then
+	if mode == "live" and serverDressed(unit) and not armed(unit) then
 		return 0
 	end
 	if mode == "live" and not unitNear(unit) then
