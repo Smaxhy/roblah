@@ -258,7 +258,7 @@ local function shapeOf(M: any, w: number, h: number, role: string?): (Enum.PartT
 	elseif piece == "ray" then
 		return BLOCK, V(w * 0.28, h * 2, w * 0.28), CFrame.new()
 	elseif piece == "bubble" or piece == "drop" then
-		local s = (w + h) * 0.85
+		local s = min((w + h) * 0.85, 4.4) -- (a tall one is a bigger bubble, never a dome over the fight)
 		return BALL, V(s, s, s), CFrame.new()
 	elseif piece == "rock" then
 		return CORNER, V(w * 1.5, h * 1.2, w * 1.3), CFrame.Angles(0, 0.6, 0)
