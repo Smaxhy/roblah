@@ -1,5 +1,9 @@
 # BitLeveling
 
+> **Skyline on the Codex branch** · [Build and handoff](docs/skyline/README.md) · [Open tasks](docs/skyline/TASKS.md) · [Test results](docs/skyline/TESTS.md)
+> The earlier notes below may describe another branch or older controls.
+
+
 A Roblox life simulator set in the world of the original **Solo Leveling** manhwa (a
 non-commercial fan game), built on the LifeSim blueprint kit below. Live a whole life before
 and under the Gates; awaken or don't; raid, run, hide, rebuild. The world simulates its own

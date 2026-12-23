@@ -1,5 +1,9 @@
 # BitLeveling: handoff and how to keep going
 
+> **Skyline on the Codex branch** · [Build and handoff](skyline/README.md) · [Open tasks](skyline/TASKS.md) · [Test results](skyline/TESTS.md)
+> The earlier notes below may describe another branch or older controls.
+
+
 This is the one page to read if you pick the project up yourself, or start a new Claude Code
 session on it. It is kept up to date after every merge, so whatever is on the branch matches it.
 

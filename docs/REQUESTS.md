@@ -1,5 +1,9 @@
 # Everything the owner has asked for, and where it stands
 
+> **Skyline on the Codex branch** · [Build and handoff](skyline/README.md) · [Open tasks](skyline/TASKS.md) · [Test results](skyline/TESTS.md)
+> The earlier notes below may describe another branch or older controls.
+
+
 Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper is building it · **NEXT** = queued, in order · **TEST** = done, but only a Studio play test can confirm it.
 
 ## 1. World and lore

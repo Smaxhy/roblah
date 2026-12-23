@@ -1,5 +1,9 @@
 # Tasks for ChatGPT (working in the owner's Roblox Studio)
 
+> **Skyline on the Codex branch** · [Build and handoff](skyline/README.md) · [Open tasks](skyline/TASKS.md) · [Test results](skyline/TESTS.md)
+> The earlier notes below may describe another branch or older controls.
+
+
 Claude builds features in this repo from the cloud and can't see Studio. You work in the owner's
 Studio. The owner split the work like this:
 
