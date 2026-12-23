@@ -81,8 +81,9 @@ function SkillKit.fit(ab: any, class: string?): number
 		-- (their Power slot is where the big heal lives; the quick one is the light that burns)
 		n = if ab.heal then 3 else 1
 	end
-	if class == "tanker" and ab.slot == "R" and ab.kind == "taunt" then
-		n = 3
+	if ab.slot == "R" and ab.kind == "taunt" then
+		-- (calling them all to you is a Tanker's job, and nobody else's first choice)
+		n = if class == "tanker" then 3 else -2
 	end
 	-- an ultimate should hurt or save: never only a buff, when there is a choice
 	if ab.slot == "G" and (ab.mult or 0) <= 0 and not ab.heal and not ab.guard then

@@ -153,7 +153,7 @@ return {
 	spellstride = "flow three held",
 	comet_step = "skyfall dive eaten",
 	astral_walk = "anchor mend held",
-	frost_nova = "riposte store slowed",
+	frost_nova = "pulse rings slowed",
 	crystal_magic_spray = "split burst",
 	frost_lattice = "lend spot slowed",
 	line_magic_layers = "called lines",
