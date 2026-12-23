@@ -71,34 +71,74 @@ def _(p):
     p.add(sheet([(-0.16, -0.22), (0.16, -0.22), (0.16, -0.38), (0.0, -0.52), (-0.16, -0.38)], L.at("r"), t=0.05, b=0.02), "gold")
 
 
+def cells(poly, seeds):
+    """a region broken into the cells nearest each seed (its outline convex-ish: clipped to its box)"""
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    out = []
+    for i, a in enumerate(seeds):
+        q = [(min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)), (min(xs), max(ys))]
+        for k, b in enumerate(seeds):
+            if k == i or not q:
+                continue
+            m, d = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (b[0] - a[0], b[1] - a[1])
+            f = lambda p: (p[0] - m[0]) * d[0] + (p[1] - m[1]) * d[1]
+            r = []
+            for p0, p1 in zip(q, q[1:] + q[:1]):
+                f0, f1 = f(p0), f(p1)
+                if f0 <= 0:
+                    r.append(p0)
+                if (f0 < 0) != (f1 < 0):
+                    t = f0 / (f0 - f1)
+                    r.append((p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t))
+            q = r
+        out.append(q)
+    return out
+
+
 @piece("sable_pauldron", "arm", G)
 def _(p):
-    SH = shoulder_shell([(0.10, 0.60, 0.60, 0.22, 0, 0.05), (0.55, 0.70, 0.68, 0.26, 0, 0.06), (0.90, 0.68, 0.66, 0.30, 0, 0.03), (1.15, 0.55, 0.54, 0.30, 0, -0.02), (1.36, 0.34, 0.34, 0.26, 0, -0.10)])
+    """one great raised plate of cooling rock, leaning up to the neck; thin fire in its cracks"""
+    SH = shoulder_shell([(0.16, 0.62, 0.62, 0.22, 0, 0.06), (0.55, 0.76, 0.72, 0.26, 0, 0.08), (0.95, 0.78, 0.74, 0.30, 0, 0.02), (1.28, 0.66, 0.64, 0.30, 0, -0.10), (1.55, 0.44, 0.46, 0.26, 0, -0.24), (1.72, 0.26, 0.28, 0.2, 0, -0.34)])
     S = SH.at("r")
-    low = [(-1.62, 0.62), (-1.10, 0.40), (-0.72, 0.30), (-0.30, 0.18), (0.0, 0.02), (0.30, 0.18), (0.72, 0.30), (1.10, 0.40), (1.62, 0.62)]
-    poly = low + [(1.70, 0.95), (1.25, 1.18), (0.95, 1.36), (-0.95, 1.36), (-1.25, 1.18), (-1.70, 0.95)]
-    cu = [-1.3, -0.92, -0.66, -0.42, 0, 0.42, 0.66, 0.92, 1.3]
-    p.add(sheet(poly, S, t=0.07, b=0.02, cu=cu, cv=[0.45, 0.72, 0.98, 1.18]), "rock", flat=0.85)
-    p.add(dome_cap(SH, 1.33, 0.12, 0.05), "rock", flat=0.9)
-    # broken facets of cooled rock standing up off it
-    rng = np.random.RandomState(4)
-    for c, r in (((-0.9, 0.86), 0.24), ((-0.45, 0.60), 0.24), ((-1.25, 0.70), 0.17), ((0.05, 0.86), 0.26), ((0.55, 0.62), 0.24), ((0.95, 0.88), 0.24), ((-0.35, 1.05), 0.17), ((0.45, 1.05), 0.17), ((0.0, 0.40), 0.17), ((1.28, 0.68), 0.16)):
-        a0 = rng.uniform(0, 60)
-        q = [(c[0] + r * rng.uniform(0.75, 1.1) * math.cos(math.radians(a0 + 60 * k)), c[1] + r * 0.72 * rng.uniform(0.75, 1.1) * math.sin(math.radians(a0 + 60 * k))) for k in range(6)]
-        p.add(sheet(q, S, t=0.045, b=0.03, off=0.06), "rock", flat=rng.choice([0.8, 0.95, 1.08]))
-    # the glowing cracks
-    for pts in ([(-1.40, 0.62), (-1.12, 0.72), (-1.02, 0.60), (-0.72, 0.74), (-0.60, 0.92), (-0.30, 0.86), (-0.12, 0.64)], [(-1.10, 0.72), (-1.06, 0.98)], [(-0.72, 0.74), (-0.66, 0.50), (-0.80, 0.36)], [(-0.30, 0.86), (-0.20, 1.10), (-0.05, 1.22)], [(-0.12, 0.64), (0.20, 0.60), (0.32, 0.80), (0.66, 0.88), (0.80, 0.70), (1.10, 0.62)], [(0.20, 0.60), (0.22, 0.34)], [(0.66, 0.88), (0.72, 1.12)], [(1.10, 0.62), (1.24, 0.84)]):
-        n = len(pts)
-        p.add(line(pts, S, w=0.045, t=0.085, off=0.045, step=0.2, taper=[0.35] + [1] * max(1, n - 2) + [0.3], cu=cu), "lava")
-    # the gold rim: heavy along the lower edge, rising into horns
-    p.add(border(poly, S, w=0.085, t=0.055, b=0.02, off=0.05, cu=cu, open_=None, cv=[0.45, 0.72, 0.98, 1.18]), "gold")
-    out = lambda q: V(q[0], 0.1, q[2])
+    cu = [-1.6, -1.3, -1.0, -0.72, -0.46, -0.2, 0, 0.2, 0.46, 0.72, 1.0, 1.3, 1.6]
+    cv = [0.35, 0.55, 0.75, 0.95, 1.12, 1.28, 1.42, 1.55]
+    R = lambda y: _reach(SH, y)
+    edge = lambda q: [(max(-R(y), min(R(y), u)), y) for u, y in q]
+    poly = edge([(-1.75, 0.66), (-1.20, 0.44), (-0.70, 0.30), (0.0, 0.12), (0.70, 0.30), (1.20, 0.44), (1.75, 0.66), (1.75, 1.0), (1.45, 1.30), (1.0, 1.55), (0.62, 1.72), (-0.62, 1.72), (-1.0, 1.55), (-1.45, 1.30), (-1.75, 1.0)])
+    p.add(sheet(poly, S, t=0.05, b=0.015, cu=cu, cv=cv), "rock", flat=0.45, edge=0.6)
+    p.add(dome_cap(SH, 1.68, 0.08, 0.03), "rock", flat=0.9)
+    rng = np.random.RandomState(12)
+    seeds = [(-1.42, 0.80), (-1.05, 0.62), (-1.12, 1.02), (-0.72, 0.84), (-0.52, 0.46), (-0.62, 1.20), (-0.22, 0.98), (-0.14, 0.52), (0.18, 0.76), (0.14, 1.22), (0.52, 0.50), (0.56, 0.98), (0.88, 0.72), (0.86, 1.22), (1.18, 0.98), (1.42, 0.78), (1.20, 0.60), (-0.10, 1.50), (0.45, 1.48), (-0.55, 1.50)]
+    C = cells([(-1.62, 0.20), (1.62, 1.66)], seeds)
+    for k, q in enumerate(C):
+        q = [(u, max(0.44 + 0.0 * u, y) if abs(u) > 1.05 else max(0.34 - (0.36 - abs(u)) * 0.35 if abs(u) < 0.36 else 0.36, y)) for u, y in q]
+        q = edge(q)
+        ok = [q[0]]
+        for a in q[1:]:
+            if math.hypot(a[0] - ok[-1][0], a[1] - ok[-1][1]) > 0.02:
+                ok.append(a)
+        if math.hypot(ok[0][0] - ok[-1][0], ok[0][1] - ok[-1][1]) < 0.02:
+            ok.pop()
+        if len(ok) < 3 or abs(area(ok)) < 0.02:
+            continue
+        ok = inset(ccw(ok), 0.014)
+        if len(ok) < 3 or area(ok) < 0.01:
+            continue
+        p.add(sheet(ok, S, t=0.045 + rng.uniform(0, 0.03), b=0.026, off=0.045, cu=cu, cv=cv, puff=0.012), "rock", flat=rng.choice([0.80, 0.92, 1.02]))
+    # fire along some of the cracks: thin, brightest in the middle of the plate
+    hot = {(0, 1), (1, 3), (3, 4), (2, 3), (3, 6), (4, 7), (6, 8), (7, 8), (8, 11), (8, 10), (11, 12), (11, 14), (12, 16), (12, 15), (9, 11), (6, 9), (5, 6)}
+    for a, b in hot:
+        sh = [v for v in C[a] if any(math.hypot(v[0] - w[0], v[1] - w[1]) < 1e-3 for w in C[b])]
+        if len(sh) >= 2:
+            v, w = sh[0], sh[1]
+            p.add(line(edge([v, w]), S, w=0.019, t=0.03, off=0.045, step=0.12, cu=cu), "lava")
+    p.add(border(poly, S, w=0.08, t=0.06, b=0.022, off=0.045, cu=cu, cv=cv), "gold", flat=0.84)
     for z in (-1, 1):
-        # the tall horn by the neck, the hook at the outside, the point under
-        p.add(lock(curve([(-0.40, 0.98, z * 0.58), (-0.44, 1.36, z * 0.60), (-0.36, 1.66, z * 0.50), (-0.20, 1.98, z * 0.34)], 4), 0.26, 0.09, out=(0, 0, z), root=0.8, peak=0.2, point=0.6), "gold")
-        p.add(lock(curve([(0.62, 0.62, z * 0.58), (0.84, 0.86, z * 0.52), (0.92, 1.12, z * 0.44), (0.86, 1.36, z * 0.36)], 4), 0.20, 0.08, out=(0.5, 0, z), root=0.8, peak=0.2, point=0.6), "gold")
-        p.add(lock(curve([(0.52, 0.28, z * 0.66), (0.72, 0.12, z * 0.62), (0.84, -0.12, z * 0.54)], 4), 0.18, 0.07, out=(0.4, 0, z), root=0.9, peak=0.15, point=0.6), "gold")
-    p.add(lock(curve([(0.78, 0.44, 0), (0.90, 0.14, 0), (0.86, -0.16, 0)], 4), 0.24, 0.08, out=(1, 0, 0), root=0.9, peak=0.15, point=0.7), "gold")
+        # the peak by the neck, the hook at the outside, the barb under
+        p.add(lock(curve([(-0.30, 1.16, z * 0.66), (-0.42, 1.52, z * 0.58), (-0.46, 1.84, z * 0.44), (-0.38, 2.12, z * 0.28)], 4), 0.24, 0.09, out=(0, 0, z), root=0.8, peak=0.2, point=0.7), "gold")
+        p.add(lock(curve([(0.66, 0.72, z * 0.62), (0.90, 0.92, z * 0.56), (1.0, 1.16, z * 0.48), (0.96, 1.40, z * 0.40)], 4), 0.20, 0.08, out=(0.5, 0, z), root=0.8, peak=0.2, point=0.7), "gold")
+        p.add(lock(curve([(0.56, 0.40, z * 0.70), (0.76, 0.22, z * 0.66), (0.90, -0.04, z * 0.58)], 4), 0.18, 0.07, out=(0.4, 0, z), root=0.9, peak=0.15, point=0.7), "gold")
+    p.add(lock(curve([(0.80, 0.40, 0), (0.92, 0.14, 0), (0.90, -0.14, 0)], 4), 0.24, 0.08, out=(1, 0, 0), root=0.9, peak=0.15, point=0.7), "gold")
 
 
 SK = Skirt([(1.5, 1.07, 0.60), (1.05, 1.09, 0.63), (0.3, 1.28, 0.80), (-0.7, 1.52, 1.00)])
@@ -120,12 +160,12 @@ def ivory(p, side):
     S = SK.L.at(side)
     k = 1 if side == "f" else -1
     e = lambda s, y: (k * s, y)
-    poly = ccw([e(0.06, 1.02), e(0.62, 1.02), e(1.02, -0.36), e(0.52, -0.58), e(0.14, -0.40)])
-    cv = [0.6, 0.2, -0.2]
+    poly = ccw([e(0.06, 1.02), e(0.62, 1.02), e(1.04, -0.60), e(0.54, -0.86), e(0.14, -0.64)])
+    cv = [0.6, 0.2, -0.2, -0.5]
     p.add(sheet(poly, S, t=0.045, b=0.012, off=0.015, cv=cv, back=True), "cloth", flat=0.93)
     p.add(border(poly, S, w=0.05, t=0.022, b=0.008, off=0.055, cv=cv), "gold")
-    c = e(0.50, 0.12)
-    for q in blade_sigil(0.88):
+    c = e(0.52, -0.02)
+    for q in blade_sigil(1.05):
         p.add(sheet(at(q, *c), S, t=0.012, b=0.004, off=0.058), "mark")
 
 
@@ -178,11 +218,11 @@ def _(p):
     L = Limb([(1.0, 1.06, 0.60, 0.16), (0.55, 1.07, 0.70, 0.18), (0.1, 1.05, 0.66, 0.16), (-0.5, 1.03, 0.58, 0.14)])
     S = L.at("f")
     p.add(sheet(chest, S, t=0.06, b=0.02, cu=sorted(set(cu)), cv=[0.72, 0.42, 0.1]), "main", flat=0.86)
-    sh = [(-0.60, 0.90), (-0.30, 0.90), (0.0, 0.82), (0.30, 0.90), (0.60, 0.90), (0.74, 0.62), (0.66, 0.40), (0.62, -0.12), (0.0, -0.36), (-0.62, -0.12), (-0.66, 0.40), (-0.74, 0.62)]
+    sh = [(-0.70, 0.96), (-0.34, 0.96), (0.0, 0.88), (0.34, 0.96), (0.70, 0.96), (0.88, 0.66), (0.78, 0.40), (0.74, -0.14), (0.0, -0.44), (-0.74, -0.14), (-0.78, 0.40), (-0.88, 0.66)]
     p.add(sheet(sh, S, t=0.05, b=0.015, off=0.05, cv=[0.72, 0.42, 0.1]), "blue", flat=0.95)
     p.add(border(sh, S, w=0.095, t=0.07, b=0.028, off=0.07, cv=[0.72, 0.42, 0.1]), "gold", flat=0.86)
-    for q, slot, off, t in lion(1.12):
-        p.add(sheet(at(q, 0.0, 0.31), S, t=t, b=0.008, off=0.10 + off, cv=[0.42]), slot, flat=0.95)
+    for q, slot, off, t in lion(1.36):
+        p.add(sheet(at(q, 0.0, 0.32), S, t=t, b=0.008, off=0.10 + off, cv=[0.42]), slot, flat=0.95)
     # the backplate: a chevron collar piece over it
     LB = Limb([(1.0, 1.06, 0.60, 0.16), (0.5, 1.07, 0.64, 0.16), (-0.5, 1.03, 0.58, 0.14)])
     Sb = LB.at("b")
@@ -230,42 +270,30 @@ def _(p):
 
 @piece("tor_pauldron", "arm", G)
 def _(p):
-    SH = shoulder_shell([(0.05, 0.62, 0.61, 0.16, 0, 0.03), (0.45, 0.70, 0.67, 0.18, 0, 0.05), (0.85, 0.71, 0.68, 0.22, 0, 0.04), (1.12, 0.62, 0.60, 0.22, 0, -0.01), (1.27, 0.46, 0.46, 0.18, 0, -0.06)])
-    S = SH.at("r")
-    cu = [-1.35, -0.95, -0.70, -0.48, 0, 0.48, 0.70, 0.95, 1.35]
-    cv = [0.45, 0.85, 1.12]
-    # the lower lame, then the great plate over it
-    low = [(-1.60, 0.42), (-1.60, 0.10), (-0.75, 0.10), (0.0, 0.0), (0.75, 0.10), (1.60, 0.10), (1.60, 0.42)]
-    p.add(sheet(low, S, t=0.05, b=0.016, off=-0.03, cu=cu, cv=[0.3]), "main", flat=0.8)
-    p.add(line([(-1.58, 0.135), (-0.75, 0.135), (0.0, 0.035), (0.75, 0.135), (1.58, 0.135)], S, w=0.05, t=0.04, off=0.01, b=0.018, cu=cu), "gold", flat=0.86)
-    top = [(-1.78, 0.60), (-1.12, 0.60), (-0.98, 0.34), (-0.40, 0.34), (0.0, 0.22), (0.40, 0.34), (0.98, 0.34), (1.12, 0.60), (1.78, 0.60), (1.70, 1.27), (-1.70, 1.27)]
-    # (its top edge runs right round the shrinking crown: kept inside what the crown is wide)
-    top = [(max(-_reach(SH, y), min(_reach(SH, y), u)), y) for u, y in top]
-    p.add(sheet(top, S, t=0.075, b=0.022, off=0.01, cu=cu, cv=cv), "main", flat=0.86)
-    p.add(border(top, S, w=0.095, t=0.05, b=0.022, off=0.06, cu=cu, cv=cv, open_=[k for k, (a, b) in enumerate(zip(ccw(top), ccw(top)[1:] + ccw(top)[:1])) if a[1] > 1.2 and b[1] > 1.2]), "gold", flat=0.86)
-    p.add(dome_cap(SH, 1.24, 0.09, 0.05), "main", flat=0.95)
-    # the raised guard by the neck: a tall gold-edged plate
-    fin = [(-0.60, 0.58), (-0.60, 1.40), (-0.34, 1.54), (-0.06, 1.40), (0.06, 1.02), (-0.16, 0.58)]
-    D = 0.74
-    for z in (-1, 1):
-        N = plane((0, 0, z * D), (z * -1, 0, 0), (0, 1, 0))
-        q = [(-z * x, y) for x, y in fin]
-        p.add(sheet(q, N, t=0.04, b=0.018, off=-0.05), "main", flat=0.92)
-        p.add(border(q, N, w=0.10, t=0.075, b=0.026, off=-0.05), "gold", flat=0.86)
-    # (its body between the two faces, gold along the crest)
-    for a, b_ in zip(fin, fin[1:] + fin[:1]):
-        m = Mesh()
-        i = [m.vert((a[0], a[1], -D + 0.03)), m.vert((b_[0], b_[1], -D + 0.03)), m.vert((b_[0], b_[1], D - 0.03)), m.vert((a[0], a[1], D - 0.03))]
-        c = V(-0.25, 1.0, 0)
-        n = np.cross(m.v[1] - m.v[0], m.v[2] - m.v[0])
-        m.face(tuple(i) if n @ (m.v[0] - c) > 0 else tuple(i[::-1]), "f")
-        p.parts.append((m, "main", 0.92, 1.0))
-    for x0, y0, x1, y1 in ((-0.60, 1.38, -0.34, 1.54), (-0.34, 1.54, -0.06, 1.40)):
-        p.add(tube([(lerp(x0, x1, 0.5), lerp(y0, y1, 0.5) - 0.01, -D), (lerp(x0, x1, 0.5), lerp(y0, y1, 0.5) - 0.01, D)], 0.055, 6), "gold", flat=0.9)
-    # the spearhead crest
-    for a, u0 in (("r", 0.0),):
-        crest = [(0.0, 0.50), (0.09, 0.72), (0.32, 0.84), (0.13, 0.90), (0.0, 1.06), (-0.13, 0.90), (-0.32, 0.84), (-0.09, 0.72)]
-        p.add(sheet([(x * 0.95 + u0, y) for x, y in crest], S, t=0.07, b=0.035, off=0.07, puff=0.05), "gold")
+    """three squared plates stacked up the shoulder, each rimmed in gold"""
+
+    def slab(y1, y0, w1, w0, cx, slope=0.0, top=True, r=0.11):
+        tilt = lambda q: V(q[0], q[1] - slope * (q[0] + 0.3), q[2])
+        p.add(loft([Row(y1, w1 - 0.05, w1 - 0.07, r, cx), Row(y1 - 0.05, w1, w1 - 0.02, r, cx, kind="e"), Row(y0, w0, w0 - 0.02, r, cx), Row(y0, w0 - 0.09, w0 - 0.11, r, cx, kind="e")], top=top, bottom=False).map(tilt), "main", flat=0.88)
+        g = 0.105
+        p.add(loft([Row(y0 + g, w0 + 0.0, w0 - 0.02, r, cx), Row(y0 + g, w0 + 0.03, w0 + 0.01, r, cx, kind="e"), Row(y0 + g - 0.03, w0 + 0.055, w0 + 0.035, r, cx, kind="e"), Row(y0 + 0.02, w0 + 0.055, w0 + 0.035, r, cx), Row(y0 - 0.015, w0 + 0.03, w0 + 0.01, r, cx, kind="e"), Row(y0 - 0.015, w0 - 0.08, w0 - 0.10, r, cx, kind="e")], top=False, bottom=False).map(tilt), "gold", flat=0.84)
+
+    slab(0.52, 0.10, 0.62, 0.66, 0.02, 0.02)
+    slab(0.98, 0.46, 0.66, 0.73, 0.03, 0.06)
+    slab(1.40, 0.90, 0.56, 0.70, -0.02, 0.16)
+    # the raised guard by the neck
+    p.add(boxy(1.60, 1.02, 0.17, 0.56, 0.07, 0.045).move(-0.47), "main", flat=0.92)
+    for z in (-0.565, 0.565):
+        q = [(-0.655, 1.04), (-0.655, 1.60), (-0.285, 1.60), (-0.285, 1.04)]
+        N = plane((0, 0, z - 0.03 * np.sign(z)), (-np.sign(z), 0, 0), (0, 1, 0))
+        p.add(border([(-np.sign(z) * x, y) for x, y in q], N, w=0.075, t=0.07, b=0.022), "gold", flat=0.86)
+    p.add(boxy(1.66, 1.55, 0.205, 0.60, 0.06, 0.03).move(-0.47), "gold", flat=0.9)
+    # the spearhead crest, on the outside
+    L = limb_rows("arm", 0.27)
+    crest = [(0.0, 0.46), (0.10, 0.70), (0.36, 0.82), (0.15, 0.90), (0.0, 1.12), (-0.15, 0.90), (-0.36, 0.82), (-0.10, 0.70)]
+    p.add(sheet(crest, L.at("r"), t=0.07, b=0.035, off=-0.02, puff=0.05), "gold")
+    for a, s in (("f", -1), ("b", 1)):
+        p.add(sheet([(x * 0.5 + s * 0.0, y * 0.62 + 0.20) for x, y in crest], limb_rows("arm", 0.215).at(a), t=0.05, b=0.025, off=0.0), "gold")
 
 
 def _reach(L, y):
@@ -281,15 +309,17 @@ def _(p):
 
 @piece("tor_bracer", "arm", G)
 def _(p):
-    p.add(cuff(0.02, -0.84, 0.09, 0.03, b=0.03), "main", flat=0.86)
-    L = Limb([(0.02, 0.59, 0.59, 0.14), (-0.84, 0.62, 0.62, 0.14)])
-    for y0, y1 in ((0.03, -0.09), (-0.73, -0.87)):
-        p.add(band(y0, y1, 0.5, 0.5, 0.145, b=0.035), "gold", flat=0.86)
+    """solid plate to the wrist, a ridge down it, gold at both ends"""
+    p.add(cuff(0.02, -0.86, 0.095, 0.03, b=0.03), "main", flat=0.84)
+    L = Limb([(0.02, 0.595, 0.595, 0.14), (-0.86, 0.625, 0.625, 0.14)])
+    for y0, y1 in ((0.03, -0.11), (-0.74, -0.89)):
+        p.add(band(y0, y1, 0.5, 0.5, 0.15, b=0.035), "gold", flat=0.86)
     for a in "rfb":
         S = L.at(a)
-        k = [(-0.44, -0.10), (-0.30, -0.10), (-0.16, -0.26), (-0.16, -0.58), (-0.30, -0.74), (-0.44, -0.74)]
-        for s in (1, -1):
-            p.add(line([(s * u, y) for u, y in k], S, w=0.04, t=0.045, off=0.01, b=0.02, step=None), "gold", flat=0.86)
+        w = 0.40 if a == "r" else 0.36
+        q = [(-w, -0.20), (0.0, -0.13), (w, -0.20), (w * 0.86, -0.58), (0.0, -0.70), (-w * 0.86, -0.58)]
+        p.add(sheet(q, S, t=0.06, b=0.03, puff=0.02), "main", flat=0.95)
+        p.add(line([(0.0, -0.18), (0.0, -0.64)], S, w=0.035, t=0.03, off=0.06, b=0.016), "main", flat=1.0)
 
 
 TS = Skirt([(1.5, 1.08, 0.61), (1.05, 1.10, 0.64), (0.2, 1.24, 0.76)])

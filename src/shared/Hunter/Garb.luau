@@ -237,6 +237,14 @@ function Garb.paint(ctx: any, text: any): any
 		local fixed = GarbSets.COLORS[base]
 		c = if fixed then Color3.fromRGB(fixed[1], fixed[2], fixed[3]) elseif base and base:sub(1, 1) == "#" then hex(base) else Color3.new(1, 1, 1)
 	end
+	if own[base :: string] and base ~= "skin" and base ~= "hair" then
+		-- (dark cloth is painted properly dark: the lighter edges keep its shape readable)
+		local l = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+		if l < 0.32 then
+			local d = 0.6 + 0.4 * l / 0.32
+			c = Color3.new(c.R * d, c.G * d, c.B * d)
+		end
+	end
 	local k = tonumber(string.match(rest or "", "%*([%d%.]+)")) or 1
 	if k ~= 1 then
 		c = Color3.new(math.clamp(c.R * k, 0, 1), math.clamp(c.G * k, 0, 1), math.clamp(c.B * k, 0, 1))

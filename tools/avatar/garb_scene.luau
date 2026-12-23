@@ -39,6 +39,11 @@ local cells = {}
 for _, e in serde.decode("json", fs.readFile(args[1])) do
 	local look = table.clone(Looks.DEFAULT)
 	if e.preset then look = Looks.applyPreset(look, e.preset) end
+	if e.set then
+		local g = Looks.gearSet(e.set[1], e.set[2], e.set[3])
+		look = Looks.wearSet(look, g)
+		e.label = "EDCBAS"; e.label = e.label:sub(e.set[2], e.set[2]) .. "  " .. g.name
+	end
 	for k, v in e.look or {} do look[k] = v end
 	local opts = e.opts or {}
 	if opts.weapon == nil then opts.weapon = false end

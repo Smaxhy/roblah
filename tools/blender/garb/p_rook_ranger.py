@@ -27,20 +27,20 @@ def _(p):
     B = ML.at("b")
     # the front: short over the sword arm, falling to a torn point on the other side (u: + is the
     # character's right, which is the viewer's left)
-    low = torn([(1.05, 0.55), (0.62, 0.42), (0.18, 0.12)], 3, 0.05, 2)[:-1] + torn([(0.18, 0.12), (-0.38, -0.28), (-0.62, -0.50)], 5, 0.07, 3)[:-1] + torn([(-0.62, -0.50), (-0.80, -0.10), (-1.05, 0.08)], 8, 0.06, 3)
+    low = torn([(1.05, 0.55), (0.62, 0.42), (0.18, 0.12)], 3, 0.10, 3)[:-1] + torn([(0.18, 0.12), (-0.38, -0.28), (-0.62, -0.50)], 5, 0.13, 4)[:-1] + torn([(-0.62, -0.50), (-0.80, -0.10), (-1.05, 0.08)], 8, 0.12, 4)
     poly = [(-1.05, 1.0), (1.05, 1.0)] + low
     cu = sorted([c for c in S.corners(0.5) if abs(c) < 1.06] + [-0.4, 0.4])
     fold = lambda u, v, off=0.0: S(u, v, off + 0.035 * math.sin(u * 5.2 + v * 4.0) * max(0, 1 - v))
     p.add(sheet(poly, fold, t=0.05, b=0.016, cu=cu, cv=[0.6, 0.2], back=True, step=0.3), "cloth", flat=0.82)
     mark = [(-0.50, 0.40)]
-    p.add(sheet(at(star4(0.18, 0.31, 0.16), -0.56, 0.42, 1, 8), fold, t=0.014, b=0.004, off=0.048), "ivory")
-    p.add(sheet(at(star4(0.05, 0.09, 0.3), -0.56, 0.42, 1, 8), fold, t=0.010, b=0.003, off=0.060), "cloth")
+    p.add(sheet(at(star4(0.27, 0.44, 0.15), -0.54, 0.40, 1, 8), fold, t=0.014, b=0.004, off=0.048), "ivory")
+    p.add(sheet(at(star4(0.08, 0.13, 0.3), -0.54, 0.40, 1, 8), fold, t=0.010, b=0.003, off=0.060), "cloth")
     p.add(line([(0.10, 0.22), (-0.30, -0.06), (-0.55, -0.26), (-0.66, -0.20), (-0.86, 0.10), (-1.02, 0.18)], fold, w=0.028, t=0.014, off=0.046, taper=[0.2, 1, 1, 0.8, 1, 0.5]), "ivory")
-    lowb = torn([(1.05, 0.10), (0.55, 0.0), (0.05, -0.52)], 11, 0.07, 3)[:-1] + torn([(0.05, -0.52), (-0.40, -0.10), (-1.05, 0.36)], 13, 0.07, 4)
+    lowb = torn([(1.05, 0.10), (0.55, 0.0), (0.05, -0.52)], 11, 0.13, 4)[:-1] + torn([(0.05, -0.52), (-0.40, -0.10), (-1.05, 0.36)], 13, 0.13, 5)
     poly = [(-1.05, 1.0), (1.05, 1.0)] + lowb
     foldb = lambda u, v, off=0.0: B(u, v, off + 0.035 * math.sin(u * 4.7 + v * 3.0 + 1) * max(0, 1 - v))
     p.add(sheet(poly, foldb, t=0.05, b=0.016, cu=sorted([c for c in B.corners(0.5) if abs(c) < 1.06] + [-0.4, 0.4]), cv=[0.6, 0.2], back=True, step=0.3), "cloth", flat=0.82)
-    p.add(sheet(at(star4(0.20, 0.34, 0.16), 0.52, 0.42, 1, -8), foldb, t=0.014, b=0.004, off=0.048), "ivory")
+    p.add(sheet(at(star4(0.28, 0.46, 0.15), 0.50, 0.42, 1, -8), foldb, t=0.014, b=0.004, off=0.048), "ivory")
     p.add(line([(1.0, 0.26), (0.60, 0.16), (0.22, -0.18), (0.02, -0.34), (-0.10, -0.24)], foldb, w=0.028, t=0.014, off=0.046, taper=[0.5, 1, 1, 1, 0.2]), "ivory")
     # over the shoulders' tops
     p.add(loft([Row(1.13, 0.80, 0.42, 0.2), Row(1.10, 1.06, 0.58, 0.2, kind="e"), Row(0.98, 1.13, 0.65, 0.2)], bottom=False), "cloth", flat=0.9)
@@ -49,12 +49,12 @@ def _(p):
 @piece("rook_scarf", "torso", G, fit="neck")
 def _(p):
     """rolls of scarf round the neck, higher behind"""
-    for k, (y, rx, rz, r, tilt, ph) in enumerate(((1.03, 0.80, 0.62, 0.17, 0.10, 0.0), (1.17, 0.72, 0.60, 0.14, 0.18, 0.9), (1.00, 0.95, 0.70, 0.13, 0.16, 2.0))):
+    for k, (y, rx, rz, r, tilt, ph) in enumerate(((1.02, 0.86, 0.66, 0.21, 0.12, 0.0), (1.20, 0.78, 0.64, 0.17, 0.20, 0.9), (0.97, 1.02, 0.74, 0.16, 0.18, 2.0))):
         P = []
         for i in range(18):
             a = 2 * math.pi * i / 18
             P.append((rx * math.sin(a), y + tilt * -math.cos(a) * 0.6 + 0.03 * math.sin(3 * a + ph) - 0.05 * max(0, math.cos(a)), -rz * math.cos(a) - 0.02))
-        p.add(tube(P, r, 7, closed=True, flat=1.0, kind="f", radii=None), "cloth", flat=[0.9, 1.0, 0.82][k])
+        p.add(tube(P, r, 6, closed=True, flat=0.86, kind=None, radii=None), "cloth", flat=[0.9, 1.0, 0.82][k])
 
 
 @piece("rook_straps", "torso", G)
@@ -101,7 +101,7 @@ def _(p):
     S = L.at("r")
     a, d, q = L.around(0.5)
     e = a + q + d + 0.35
-    low = torn([(-e, 0.46), (-0.9, 0.34), (-0.3, 0.22), (0.3, 0.26), (0.9, 0.34), (e, 0.46)], 21, 0.12, 3)
+    low = torn([(-e, 0.46), (-0.9, 0.34), (-0.3, 0.22), (0.3, 0.26), (0.9, 0.34), (e, 0.46)], 21, 0.17, 4)
     poly = low + [(e, 1.0), (-e, 1.0)]
     cu = sorted([c for c in S.corners(0.5)] + [0.0])
     p.add(sheet(poly, S, t=0.05, b=0.016, cu=cu, back=True), "cloth", flat=0.82)

@@ -98,6 +98,7 @@ Looks.HAIR_DYES = {
 	{ id = "navy", name = "Midnight Blue", color = { 30, 40, 90 } },
 	{ id = "red", name = "Red", color = { 180, 30, 40 } },
 	{ id = "pink", name = "Pink", color = { 236, 150, 186 } },
+	{ id = "peach", name = "Peach", color = { 246, 178, 150 } },
 	{ id = "violet", name = "Violet", color = { 120, 70, 180 } },
 	{ id = "teal", name = "Teal", color = { 40, 150, 150 } },
 }

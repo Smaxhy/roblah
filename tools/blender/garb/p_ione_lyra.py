@@ -35,11 +35,11 @@ def _(p):
         # shoulder clouds
         for q in scroll("cloud"):
             p.add(sheet(at(q, s * 0.66, 0.66, 0.42, flip=s > 0), F, t=0.012, b=0.004, off=0.058), "print")
-            p.add(sheet(at(q, s * 0.70, 0.62, 0.42, flip=s > 0), B, t=0.012, b=0.004, off=0.058), "print")
-            p.add(sheet(at(q, s * 0.45, -0.18, 0.5, flip=s > 0), B, t=0.012, b=0.004, off=0.058), "print")
+            p.add(sheet(at(q, s * 0.66, 0.60, 0.60, flip=s > 0), B, t=0.012, b=0.004, off=0.058), "print")
+            p.add(sheet(at(q, s * 0.52, -0.30, 0.80, flip=s > 0), B, t=0.012, b=0.004, off=0.058), "print")
     # the star down the back, and the coat's vent seam
-    p.add(sheet(at(star4(0.17, 0.34, 0.20), 0, 0.40), B, t=0.014, b=0.004, off=0.058), "print")
-    p.add(sheet(at(star4(0.05, 0.10, 0.25), 0, 0.40), B, t=0.01, b=0.003, off=0.070), "main", flat=1.0)
+    p.add(sheet(at(star4(0.24, 0.46, 0.20), 0, 0.42), B, t=0.014, b=0.004, off=0.058), "print")
+    p.add(sheet(at(star4(0.075, 0.14, 0.25), 0, 0.42), B, t=0.01, b=0.003, off=0.070), "main", flat=1.0)
     p.add(line([(0, 0.0), (0, -0.98)], B, w=0.012, t=0.012, off=0.058), "gold")
     # the high collar: white without, navy within
     m, rim = stand_collar(0.24, 0.62, 0.84, gap=30, t=0.06, back=0.08, dip=0.0, dz=0.80)
@@ -60,12 +60,12 @@ def _(p):
 def _(p):
     L = limb_rows("torso", 0.10)
     for y in (0.70, 0.40):
-        p.add(on(L, frog(0.33, 0.028), "f", 0, y, 0.0), "cord")
+        p.add(on(L, frog(0.38, 0.037), "f", 0, y, 0.0), "cord")
     # the cord belt: two turns and the great knot at one side
     for y, o in ((-0.02, 0.0), (-0.12, 0.0)):
         path = [L.point(s, y - 0.10 * abs(math.sin(math.pi * s / 5.9)) * (1 if y < -0.1 else 0.4), 0.055) for s in np.linspace(0, 5.9, 28, endpoint=False)]
         p.add(tube(path, 0.030, 5, closed=True), "cord")
-    p.add(on(L, flower_knot(0.10, 0.032), "f", 0.36, -0.10, 0.06), "cord")
+    p.add(on(L, flower_knot(0.135, 0.042), "f", 0.36, -0.10, 0.06), "cord")
     p.add(on(L, frog(0.30, 0.026), "f", -0.02, -0.06, 0.04), "cord")
     for x, y, ln in ((0.34, -0.22, 0.62), (0.18, -0.20, 0.42)):
         S = L.at("f")
@@ -99,7 +99,7 @@ def _(p):
         p.add(loft([Row(a, wa - 0.03, wa - 0.03, 0.15), Row(a, wa + 0.01, wa + 0.01, 0.15, kind="e"), Row(a - 0.018, wa + 0.03, wa + 0.03, 0.16, kind="e"), Row(b + 0.018, wb + 0.03, wb + 0.03, 0.16), Row(b, wb + 0.01, wb + 0.01, 0.15, kind="e"), Row(b, wb - 0.03, wb - 0.03, 0.15, kind="e")], top=False, bottom=False), "gold", flat=0.95)
     for a in "frb":
         S = L.at(a)
-        p.add(on(L, flower_knot(0.10, 0.032), a, 0.0, -0.36, 0.01), "cord")
+        p.add(on(L, flower_knot(0.135, 0.042), a, 0.0, -0.34, 0.01), "cord")
         o = S(0.0, -0.50, 0.045)
         k, t = tassel(o, 0.44, 0.065, 0.055)
         p.add(k, "cord")
@@ -124,7 +124,7 @@ def _(p):
     c = CT.f(0.92, 0.22)
     p.add(sheet(at(star4(0.12, 0.25, 0.2), *c), S, t=0.012, b=0.004, off=0.045), "print")
     p.add(sheet(at(star4(0.05, 0.10, 0.25), *c), S, t=0.008, b=0.003, off=0.056), "main", flat=1.0)
-    for (t, y), s, fl in (((0.80, -0.36), 0.80, True), ((0.46, -0.10), 0.62, False)):
+    for (t, y), s, fl in (((0.84, -0.42), 1.10, True), ((0.44, -0.12), 0.86, False)):
         x0, y0 = CT.k(t, y)
         for q in scroll("flame"):
             p.add(sheet(at(q, x0, y0, s, flip=fl), S, t=0.012, b=0.004, off=0.045, cu=cu, cv=cv), "print")

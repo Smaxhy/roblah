@@ -102,6 +102,7 @@ def jacket(L, edge, t=0.06, b=0.02, off=0.0, **kw):
     S = L.at("b")
     ym = (edge[0][1] + edge[-1][1]) / 2
     cu = [c for c in S.corners(ym)]
+    kw.setdefault("cv", [r[0] for r in L.rows if edge[-1][1] + 0.02 < r[0] < edge[0][1] - 0.02])
     return sheet(wrap_poly(L, edge, 0, 0), S, t=t, b=b, off=off, cu=cu, **kw)
 
 

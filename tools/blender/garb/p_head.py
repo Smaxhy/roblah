@@ -65,7 +65,7 @@ def _(p):
 def _(p):
     """a gold lotus and mint ribbons at each bun"""
     for s in (1, -1):
-        o = V(s * 0.44, 0.62, -0.26)
+        o = V(s * 0.50, 0.70, -0.36)
         q = Mesh()
         for k, (x, tilt, h, w) in enumerate(((0, 0, 0.26, 0.08), (0.06, 36, 0.23, 0.07), (-0.06, -36, 0.23, 0.07), (0.08, 72, 0.20, 0.06), (-0.08, -72, 0.20, 0.06))):
             petal = curve([(0, -0.01), (w, h * 0.45), (0, h), (-w, h * 0.45)], 3, closed=True)
@@ -73,7 +73,7 @@ def _(p):
         q.rot("z", s * -28).rot("y", s * 24)
         p.add(q.map(lambda v: v + o), "gold")
         for d, ln in ((0.02, 0.44), (0.13, 0.36)):
-            S = free(lambda u, v, d=d: (s * (0.56 + d + v * 0.22) + u, 0.60 - v, -0.16 + d * 0.8 + 0.05 * math.sin(v * 9)))
+            S = free(lambda u, v, d=d: (s * (0.74 + d + v * 0.22) + u, 0.62 - v, -0.26 + d * 0.8 + 0.05 * math.sin(v * 9)))
             poly = [(-0.05, 0), (0.05, 0), (0.065, ln * 0.9), (0.0, ln * 0.78), (-0.065, ln)]
             p.add(sheet(poly, S, t=0.022, b=0.008, cv=2, back=True), "mint")
 
@@ -81,7 +81,7 @@ def _(p):
 @piece("sable_rings", "head")
 def _(p):
     """gold on the plait: a crown at the tie, a cuff and a point at its end"""
-    for c, r, ax in (((0, 0.60, 0.52), 0.235, (0, 0.6, 0.8)), ((0, -0.62, 0.90), 0.215, (0, 1, -0.05)), ((0, -1.86, 0.82), 0.145, (0, 1, 0))):
+    for c, r, ax in (((0, 0.60, 0.52), 0.26, (0, 0.6, 0.8)), ((0, -0.62, 0.90), 0.26, (0, 1, -0.05)), ((0, -1.86, 0.82), 0.17, (0, 1, 0))):
         c, ax = V(*c), unit(V(*ax))
         e1 = unit(np.cross(ax, V(0.3, 0.2, 1)))
         e2 = np.cross(ax, e1)

@@ -83,6 +83,15 @@ def encode(P, N, C, T):
     return {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(P), "nt": len(T), "mid": mid, "size": size}
 
 
+_GROUPS = {}
+
+
+def _shade(key):
+    ps = _GROUPS[key]
+    bvh = pc.bvh_of(ps, key[1])
+    return [(p.name, pc.finish(p, bvh)) for p in ps]
+
+
 def main(want):
     t0 = time.time()
     if "--pack" in sys.argv:  # (only pack what was last modelled)
@@ -103,13 +112,18 @@ def main(want):
         p, _ = pc.PIECES[name]
         if (p.group, p.limb) in groups:
             groups[(p.group, p.limb)].append(pc.make(name))
+    global _GROUPS
+    _GROUPS = groups
+    import multiprocessing as mp
+
+    with mp.get_context("fork").Pool(3) as pool:
+        baked = dict(kv for part in pool.imap_unordered(_shade, list(groups), chunksize=2) for kv in part)
     for (g, limb), ps in groups.items():
-        bvh = pc.bvh_of(ps, limb)
         for p in ps:
             fit = p.fit
             if p.limb == "leg" and (p.sway or re.search(r"skirt|robe|tasset|pleat|tail|tabard|apron|flap|_side|_hip", p.name)):
                 fit = "skirt"  # (its half of something that goes round both legs)
-            done[p.name] = {"limb": p.limb, "fit": fit, "sway": p.sway, "slots": pc.finish(p, bvh)}
+            done[p.name] = {"limb": p.limb, "fit": fit, "sway": p.sway, "slots": baked[p.name]}
     data = {n: done.get(n) or old[n] for n in pc.ORDER}
     pickle.dump(data, open(OUT, "wb"))
     pack(data)
