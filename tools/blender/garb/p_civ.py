@@ -471,6 +471,71 @@ def _(p):
         p.add(line([(-0.095, y), (0.045, y - 0.01)], S, w=0.022, t=0.012, off=0.046), "trim")
 
 
+# ── a Hunter's working clothes ────────────────────────────────────────────────
+@p_("side_panel", "torso")
+def _(p):
+    """a jacket that closes over to one side: a slab of the other colour edged and toggled"""
+    L = limb_rows("torso", 0.062)
+    S = L.at("f")
+    q = [(-0.30, 0.98), (0.52, 0.98), (0.80, 0.62), (0.62, -0.10), (0.70, -0.98), (0.10, -0.98), (-0.12, 0.10)]
+    p.add(sheet(q, S, t=0.034, b=0.013), "main", flat=0.93)
+    p.add(line([(0.50, 0.96), (0.77, 0.62), (0.60, -0.10), (0.67, -0.96)], S, w=0.026, t=0.018, off=0.030), "trim", flat=0.98)
+    for u, v in ((0.68, 0.50), (0.61, 0.18), (0.59, -0.14)):
+        p.add(on(L, box(0, 0, -0.03, 0.17, 0.045, 0.045, 0.014), "f", u - 0.06, v, 0.03), "metal")
+
+
+@p_("radio", "torso")
+def _(p):
+    """a radio clipped at the shoulder, its wire going round"""
+    L = limb_rows("torso", 0.05)
+    p.add(on(L, box(0, 0, -0.06, 0.17, 0.30, 0.12, 0.03), "f", 0.66, 0.60), "dark", flat=0.98)
+    p.add(on(L, box(0.04, 0.26, -0.06, 0.035, 0.26, 0.035, 0.010), "f", 0.66, 0.60), "dark")
+    p.add(on(L, box(0, -0.03, -0.125, 0.10, 0.10, 0.012, 0.004), "f", 0.66, 0.60), "trim")
+    S = L.at("f")
+    p.add(tube(curve([tuple(S(0.60, 0.46, 0.06)), tuple(S(0.44, 0.30, 0.05)), tuple(S(0.34, 0.62, 0.05)), tuple(S(0.30, 0.98, 0.03))], 5), 0.016, 4), "dark")
+
+
+@p_("elbow", "arm")
+def _(p):
+    """a hard elbow pad on its strap"""
+    p.add(band(0.10, 0.00, 0.5, 0.5, 0.080, b=0.016), "leather", flat=0.9)
+    L = limb_rows("arm", 0.085)
+    q = [(-0.30, 0.16), (-0.20, 0.30), (0.20, 0.30), (0.30, 0.16), (0.30, -0.12), (0.0, -0.26), (-0.30, -0.12)]
+    p.add(sheet(q, L.at("r"), t=0.075, b=0.030, off=0.0), "main", flat=0.96)
+    p.add(line([(-0.16, 0.10), (0.0, -0.04), (0.16, 0.10)], L.at("r"), w=0.026, t=0.018, off=0.070), "trim")
+
+
+@p_("lamellar_arm", "arm")
+def _(p):
+    """three rows of small plates hanging over the shoulder"""
+    L = limb_rows("arm", 0.075)
+    p.add(band(1.05, 0.86, 0.5, 0.5, 0.115, b=0.03), "trim", flat=0.95)
+    for k in range(3):
+        y1 = 0.90 - k * 0.27
+        for a in "frb":
+            S = L.at(a)
+            w = 0.96 / 3
+            for i in range(3):
+                x = -0.48 + w * (i + 0.5)
+                p.add(sheet([(x - w * 0.47, y1), (x - w * 0.47, y1 - 0.22), (x, y1 - 0.32), (x + w * 0.47, y1 - 0.22), (x + w * 0.47, y1)], S, t=0.045, b=0.016, off=0.016 * (3 - k)), "metal" if k % 2 == 0 else "main", flat=0.9)
+
+
+@p_("chest_laces", "torso")
+def _(p):
+    """a leather jerkin's thong laced up the front"""
+    L = limb_rows("torso", 0.075)
+    S = L.at("f")
+    ys = [0.62, 0.40, 0.18, -0.04]
+    for a, b in zip(ys, ys[1:]):
+        for s in (-1, 1):
+            p.add(line([(s * 0.20, a), (-s * 0.20, b)], S, w=0.022, t=0.022, step=None), "leather")
+    for y in ys:
+        for s in (-1, 1):
+            p.add(on(L, gem((0, 0, 0), 0.036, 0.036, 0.02, 6), "f", s * 0.21, y, 0.01), "metal")
+    p.add(tube([S(-0.20, -0.04, 0.02), S(-0.12, -0.24, 0.03), S(-0.16, -0.40, 0.02)], 0.020, 4), "leather")
+    p.add(tube([S(0.20, -0.04, 0.02), S(0.10, -0.20, 0.03), S(0.12, -0.34, 0.02)], 0.020, 4), "leather")
+
+
 # ── below the waist ───────────────────────────────────────────────────────────
 @p_("turnup", "leg")
 def _(p):
@@ -508,6 +573,32 @@ def _(p):
     p.add(sheet(q, S, t=0.05, b=0.018), "main", flat=0.97)
     p.add(border(q, S, w=0.035, t=0.014, b=0.005, off=0.048), "trim")
     p.add(gem((-0.24, 1.115, 0), 0.05, 0.03, 0.05, 6), "metal")
+
+
+@p_("baji", "leg")
+def _(p):
+    """hanbok trousers: full as a balloon, drawn in and tied at the ankle"""
+    p.add(trousers(-0.40, 0.05, rows=[(0.6, 0.03), (0.15, 0.115), (-0.12, 0.125), (-0.30, 0.07)]), "main", flat=0.88)
+    L = limb_rows("leg", 0.12)
+    for a in "fbr":
+        for x in (-0.26, 0.0, 0.26):
+            p.add(line([(x * 0.8, -0.38), (x, -0.14)], L.at(a), w=0.020, t=0.014, off=-0.02, taper=[1, 0.2]), "main", flat=0.74)
+    p.add(band(-0.38, -0.50, 0.5, 0.5, 0.085, b=0.024), "trim", flat=0.96)
+    p.add(trousers(-0.62, 0.035, rows=[(-0.55, 0.0)], top=-0.44), "main", flat=0.82)
+    S = limb_rows("leg", 0.10).at("f")
+    p.add(on(limb_rows("leg", 0.10), box(0, 0, -0.02, 0.11, 0.12, 0.07, 0.025), "f", 0.26, -0.44), "trim", flat=1.0)
+    for s, q in ((1, [(0.28, -0.42), (0.44, -0.30), (0.48, -0.42)]), (-1, [(0.24, -0.46), (0.16, -0.68), (0.06, -0.62)])):
+        p.add(sheet(q, S, t=0.035, b=0.012, off=0.01), "trim", flat=0.93)
+
+
+@p_("flare", "leg")
+def _(p):
+    """wide trousers: they fall straight from the hip and open out over the shoe, one sharp crease"""
+    p.add(trousers(-0.80, 0.035, rows=[(0.4, 0.02), (-0.1, 0.06), (-0.5, 0.11)], r=0.12), "main", flat=0.88)
+    W = Limb([(1.0, 0.535, 0.535), (0.4, 0.555, 0.555), (-0.1, 0.595, 0.595), (-0.5, 0.645, 0.645), (-0.80, 0.68, 0.68)])
+    for a in "fb":
+        p.add(line([(0.0, 0.90), (0.0, -0.76)], W.at(a), w=0.024, t=0.022, b=0.014, off=-0.004), "main", flat=1.0)
+    p.add(line([(0.0, 0.90), (0.0, -0.76)], W.at("r"), w=0.030, t=0.014, off=-0.002), "trim", flat=0.95)
 
 
 # ── shoes ─────────────────────────────────────────────────────────────────────

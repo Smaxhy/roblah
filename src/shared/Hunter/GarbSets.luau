@@ -184,6 +184,7 @@ local CIV: { [string]: any } = {
 	blazer = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_blazer", { main = "top", trim = "trim", metal = "gold~m" } }, { "w_emblem", { metal = "gold~m", trim = "trim" } }, { "w_sleeve_long", { main = "top", trim = "trim" } } },
 	assoc = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_suit", { main = "top", trim = "trim", metal = METAL } }, { "w_lanyard", { trim = "trim", second = "white", dark = "ink", metal = METAL } }, { "w_earpiece", { dark = "ink" } }, { "w_sleeve_long", { main = "top", trim = "white" } } },
 	guild = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_shirtfront", { main = "top*1.06", trim = METAL } }, { "w_emblem", { metal = "gold~m", trim = "trim" } }, { "w_cord", { trim = "trim", metal = "gold~m" } }, { "w_shoulder_tab", { main = "top*1.12", trim = "trim", metal = "gold~m" } }, { "w_belt", { leather = "leather", metal = METAL } }, { "w_sleeve_long", { main = "top", trim = "trim" } }, { "w_cuff", { main = "top*1.08", trim = "trim", metal = "gold~m" } } },
+	tactical = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_pockets", { main = "top*1.08", metal = METAL } }, { "w_zip", { metal = "ink" } }, { "w_collar_stand", { main = "top", trim = "trim" } }, { "w_radio", { dark = "ink", trim = "trim" } }, { "w_shoulder_tab", { main = "top*1.12", trim = "trim", metal = METAL } }, { "w_elbow", { main = "coal", trim = "trim", leather = "ink" } }, { "w_sleeve_long", { main = "top", trim = "trim" } } },
 	gi = { { "w_gi", { main = "top", second = "skin" } }, { "w_obi", { main = "trim" } }, { "w_obi_end", { main = "trim", trim = "gold" } }, { "w_sleeve_wide", { main = "top", trim = "top*0.94" } } },
 	hanbok = { { "w_jeogori", { main = "top", trim = "trim", second = "bottom", white = "white" } }, { "w_goreum", { trim = "trim" } }, { "w_sleeve_wide", { main = "top", trim = "white" } } },
 	durumagi = { { "w_wrap", { main = "top", trim = "trim" } }, { "w_goreum", { trim = "trim" } }, { "w_sleeve_wide", { main = "top", trim = "white" } }, { "w_robe_long", { main = "top", trim = "trim" } } },
@@ -245,6 +246,7 @@ function GarbSets.top(d: any, o: any): { any }
 		add("w_quilt", { main = "top", trim = "trim", metal = METAL })
 	elseif d.lamellar then
 		add("w_lamellar", { main = "top", metal = "top*1.5", trim = "trim~m" })
+		if not bare then add("w_lamellar_arm", { main = "top", metal = "top*1.5", trim = "trim~m" }) end
 	elseif d.hood and not robed and not d.straps and not d.vest then
 		add("w_hoodie", { main = "top", trim = "trim", metal = METAL })
 	elseif d.sleeves == "none" and not d.hood then
@@ -256,6 +258,8 @@ function GarbSets.top(d: any, o: any): { any }
 	end
 	-- what's on it
 	if not bare then
+		if d.sidePanel then add("w_side_panel", { main = "top*1.18", trim = "trim", metal = "gold~m" }) end
+		if d.laces then add("w_chest_laces", { leather = "hide", metal = METAL }) end
 		if d.tie and not d.collar == "sailor" or d.tie then add("w_tie", { main = "trim", trim = "trim*1.35" }) end
 		if d.buttons == "double" then add("w_buttons2", { main = "top", trim = "trim", metal = "gold~m" }) end
 		if d.buttons == "single" then add("w_buttons1", { main = "top", metal = "silver~m" }) end
@@ -340,7 +344,9 @@ function GarbSets.bottom(d: any, o: any): { any }
 	local function add(piece: string, paints: any) table.insert(out, { piece, paints }) end
 	local P = { main = "bottom", trim = "bottom*0.72", second = "skin", leather = "darkhide", metal = METAL }
 	if d.short then add("w_shorts", P)
-	elseif d.hakama or d.wide then add("w_wide", { main = "bottom", trim = "trim" })
+	elseif d.hakama then add("w_wide", { main = "bottom", trim = "trim" })
+	elseif d.ties then add("w_baji", { main = "bottom", trim = "trim" })
+	elseif d.wide then add("w_flare", { main = "bottom", trim = "bottom*0.78" })
 	elseif d.wraps then add("w_wraps_leg", { main = "bottom", trim = "#8d8478" })
 	elseif d.skirt == "pleat" then add("w_pleats", { main = "bottom", trim = "trim" })
 	elseif d.skirt == "long" then add("w_robe_long", { main = "bottom", trim = "trim" })
@@ -356,7 +362,8 @@ function GarbSets.bottom(d: any, o: any): { any }
 	if d.stripes then add("w_leg_stripe", { trim = "trim" }) end
 	if d.rips then add("w_rips", { second = "skin" }) end
 	if d.laces then add("w_laces", { leather = "hide" }) end
-	if d.straps or d.holster then add("w_thigh_strap", { leather = "leather", metal = METAL }) end
+	-- (not under a coat: its tails hang there)
+	if (d.straps or d.holster) and not o.tails then add("w_thigh_strap", { leather = "leather", metal = METAL }) end
 	if d.kneepads then add("w_kneepads", { leather = "ink", metal = "iron" }) end
 	if d.robe and not o.robed then
 		add("w_robe_" .. (if d.robe == "ankle" then "long" else d.robe), { main = "bottom", trim = "trim" })

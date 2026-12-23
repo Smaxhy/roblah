@@ -150,7 +150,7 @@ do
 	for _, d in helm:GetDescendants() do
 		local g, r = d:GetAttribute("GarbMesh"), d:GetAttribute("MeshRole") or d:GetAttribute("KitRole")
 		worn = worn or type(g) == "string" and string.sub(g, 1, 2) == "h_"
-		long = long or type(r) == "string" and string.sub(r, 1, 5) == "hair_" and r ~= "hair_buzz" and r ~= "hair_hat"
+		long = long or type(r) == "string" and string.sub(r, 1, 5) == "hair_" and r ~= "hair_buzz" and r ~= "hair_hat" and r ~= "hair_shell"
 	end
 	check(worn and not long, "a helmet covers the hair (only the close crop is under it)")
 end
