@@ -156,8 +156,9 @@ end
 SHAPE.pierce = function(c)
 	local d = c.dir or V(0, 0, -1)
 	local a = BlowFx.angle(d)
-	c.S.emit("smear", { at = c.pos + d * c.R * 1.1, life = c.life, size = { { 0, c.R * 0.32 }, { 0.2, c.R * 0.46 }, { 1, c.R * 0.06 } }, aspect = 11, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2.6), rot = a })
-	ringOn(c, c.R * 0.3, c.R * 1.5, 0.16, 0.015, c.light)
+	c.S.emit("smear", { at = c.pos + d * c.R * 1.1, life = c.life, size = { { 0, c.R * 0.42 }, { 0.2, c.R * 0.6 }, { 1, c.R * 0.08 } }, aspect = 12, alpha = FADE, color = c.light, color1 = c.color, bright = c.F.bright(2.6), rot = a })
+	ringOn(c, c.R * 0.5, c.R * 2.3, 0.18, 0.015, c.light)
+	c.S.emit("star4", { at = c.pos, life = 0.09, size = { { 0, c.R * 0.6 }, { 1, c.R * 1.3 } }, aspect = 0.5, alpha = { { 0, 1 }, { 1, 0 } }, color = c.light, bright = c.F.bright(2), rot = a })
 	if c.f >= 1.4 then
 		c.S.plane("shockring", { at = c.pos + d * c.R * 1.4, normal = d, faceCamera = true, delay = 0.05, life = 0.18, size = { { 0, c.R * 0.3 }, { 1, c.R * 2.3 } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = c.color, bright = c.F.bright(1.4), rot = 0 })
 	end
@@ -186,9 +187,9 @@ SHAPE.blunt = function(c)
 end
 -- a fist: short, fat, close: a knuckle's ring and four stubs of force round it
 SHAPE.fist = function(c)
-	ringOn(c, c.R * 0.8, c.R * 2.5, 0.15, 0, c.light)
+	ringOn(c, c.R * 1.2, c.R * 3.4, 0.18, 0, c.light)
 	for i = 0, 3 do
-		c.S.emit("smear", { at = c.pos, life = c.life * 0.8, size = { { 0, c.R * 0.3 }, { 0.3, c.R * 0.42 }, { 1, c.R * 0.1 } }, aspect = 6.4 - (i % 2) * 2.2, alpha = FADE, color = if i % 2 == 0 then c.light else c.color, bright = c.F.bright(2), rot = c.rot + 45 * i })
+		c.S.emit("smear", { at = c.pos, life = c.life * 0.8, size = { { 0, c.R * 0.4 }, { 0.3, c.R * 0.6 }, { 1, c.R * 0.14 } }, aspect = 6.4 - (i % 2) * 2.2, alpha = FADE, color = if i % 2 == 0 then c.light else c.color, bright = c.F.bright(2), rot = c.rot + 45 * i })
 	end
 end
 -- (Aegis) a hex plate stamped on it
