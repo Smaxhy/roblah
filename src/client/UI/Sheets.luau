@@ -86,20 +86,8 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Parent = panel,
 	}, { Kit.round() })
 
-	-- the head: a band of brass light under the title, a rule that fades toward the far side
-	new("Frame", {
-		Name = "HeadBand",
-		BackgroundColor3 = C.accent,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 58),
-		Visible = not Theme.flags.graphite,
-		ZIndex = 2,
-		Parent = panel,
-	}, {
-		Kit.corner(4),
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) }) }),
-	})
+	-- the head: your class's colour, softly (Kit.wash), and a rule under it
+	Kit.wash(panel, { zIndex = 2 })
 	new("Frame", {
 		Name = "HeadRule",
 		BackgroundColor3 = C.strokeHi,

@@ -830,6 +830,20 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				end
 				sky.wantBoard = true
 				setTab("sky")
+				-- (who you are from now on: the one stage, over the panel)
+				local s = sub and Sub.byId[sub]
+				local gui = page and page:FindFirstAncestorWhichIsA("ScreenGui")
+				if s and gui then
+					pcall(function()
+						local class = classOfView()
+						require(script.Parent:WaitForChild("Moments")).play(gui, {
+							kind = "subclass", kicker = "Your subclass", title = s.name, sub = s.blurb, color = C.mana, zIndex = Z + 60, sound = "rankUp", hold = 6,
+							badge = function(px)
+								return require(script.Parent:WaitForChild("HunterUi")).classIcon(class, px, C.mana)
+							end,
+						})
+					end)
+				end
 				return
 			end
 			paintSky()

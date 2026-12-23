@@ -1543,6 +1543,16 @@ function Kit.tabs(o: any): any
 	return api
 end
 
+-- A LITTLE OF YOUR CLASS'S COLOUR at the head of a window or a sheet, gone before the first row: the
+-- one soft light in the graphite (never on a parent that lists its children)
+function Kit.wash(parent: Instance, o: any?): Frame
+	local p = o or {}
+	return new("Frame", { Name = "Wash", BackgroundColor3 = p.color or C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, p.height or 96), ZIndex = p.zIndex or 1, Parent = parent }, {
+		new("UICorner", { CornerRadius = UDim.new(0, p.radius or 12) }),
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.87), NumberSequenceKeypoint.new(0.5, 0.96), NumberSequenceKeypoint.new(1, 1) }) }),
+	})
+end
+
 -- THE WINDOW: the one frame with a title. It dims what is behind it, opens fast and closes
 -- faster. The X is top right, always.
 function Kit.window(o: any): any
@@ -1581,6 +1591,9 @@ function Kit.window(o: any): any
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
 	})
 	Kit.stroke(C.strokeHi, 1, 0.72).Parent = frame
+	if not o.fit then
+		Kit.wash(frame, { zIndex = z })
+	end
 	w.frame = frame
 	w.title = new("TextLabel", {
 		Name = "Title",
