@@ -220,6 +220,20 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 
 	-- ── the half hour before: the harbour fills ──
 	local crowd: any = nil
+	-- days before: only the stores, and a tent
+	function H.gather(arc: string)
+		H.empty()
+		H.arc = arc
+		crowd = Instance.new("Model")
+		crowd.Name = "ReliefStores"
+		crowd.Parent = root
+		local T = Land.builder(crowd, o)
+		T.group("Stores")
+		Props.tent(T, V(14, 0, 19), 0.3, C(96, 124, 112))
+		for k, p in { { -8, 26 }, { 8, 30 }, { 20, 36 } } do
+			Props.crates(T, V(p[1], 0, p[2]), k * 0.7, 1 + k % 3)
+		end
+	end
 	function H.fill(arc: string)
 		H.empty()
 		H.arc = arc
@@ -376,6 +390,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end
 	end
 	H.rows = rows
+	H.world, H.root = world, root
 	return H
 end
 

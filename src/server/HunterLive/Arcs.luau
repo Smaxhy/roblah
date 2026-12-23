@@ -10,7 +10,7 @@
 	island's, a front's general) only ever comes at the end of them.
 
 	THE ISLANDS (A.islands: server/HunterLive/IslandArcs, IslandOps): Saltwind and Jeju exist only
-	during their arc, a few announced hours a week on one UTC calendar for every server. Here they
+	during their arc, one in two weeks, the two in turn, on one UTC calendar for every server. Here they
 	are only asked about (A.onIsland, A.islandOpen, A.islandWhy, A.board, A.fell) and started by hand.
 
 	THE OLD CROWNS' INVASION (A.invasion): the city itself, three districts at once.
@@ -725,7 +725,7 @@ function Arcs.install(L: any): any
 	-- ── JOINING (the call's own button): only ever by the Hunter's own yes ──
 	function S.handlers.hwArcJoin(player: any, _session: any, payload: any)
 		local arc = type(payload) == "table" and payload.arc
-		if type(arc) ~= "string" or not (isles and isles.data.ARC[arc]) then
+		if type(arc) ~= "string" or not (isles and (isles.data.ARC[arc] or arc == "harbour")) then
 			return { ok = false, error = "Follow a beam to a defend point to join the fight." }
 		end
 		return A.board(player, arc)
@@ -806,6 +806,7 @@ function Arcs.install(L: any): any
 			return start0(kind, opts)
 		end
 	end
+	A.noRest = isles and isles.noRest
 	return A
 end
 

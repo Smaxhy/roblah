@@ -41,15 +41,14 @@ I.CLOCK = {
 	hush = 20 * 60,
 	-- a server that starts in the middle of an arc joins it unless less than this is left of it
 	least = 12 * 60,
-	-- [day of the week, hour, minute (UTC), arc]: evenings in Europe, the Americas and Asia in turn
-	slots = {
-		{ "Tue", 19, 0, "saltwind" },
-		{ "Thu", 1, 0, "jeju" },
-		{ "Fri", 11, 0, "saltwind" },
-		{ "Sat", 19, 0, "jeju" },
-		{ "Sun", 1, 0, "saltwind" },
-		{ "Sun", 11, 0, "jeju" },
-	},
+	-- RARE: one arc in `every` weeks, the two islands in turn. The day is always the weekend; the
+	-- hour goes round (evening in Europe, then the Americas, then Asia), so in twelve weeks each
+	-- island has come at each hour. { day of the week, hour, minute (UTC) }
+	every = 2,
+	hours = { { "Sat", 19, 0 }, { "Sun", 1, 0 }, { "Sat", 11, 0 } },
+	-- the signs in the city name the day from this long before
+	signs = 6 * 86400,
+	-- slots = { { "Tue", 19, 0, "saltwind" } }: a weekly list instead (Config.hunterLive.arcs.clock)
 }
 local DAYS = { Mon = 0, Tue = 1, Wed = 2, Thu = 3, Fri = 4, Sat = 5, Sun = 6 }
 local DAY_NAMES = { [0] = "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }
@@ -73,7 +72,20 @@ function I.list(from: number, span: number, clock: any?): { any }
 	local c = mergedClock(clock)
 	local out = {}
 	local w = weekStart(from) - WEEK
-	while w < from + span do
+	-- (the calendar turns on the weeks since 1970: every server counts the same ones)
+	while not c.slots and w < from + span do
+		local n = math.floor((w + 3 * DAY) / WEEK + 0.5)
+		if n % c.every == 0 then
+			local turn = math.floor(n / c.every)
+			local h = c.hours[turn % #c.hours + 1]
+			local t0 = w + (DAYS[h[1]] or 0) * DAY + h[2] * 3600 + (h[3] or 0) * 60
+			if t0 >= from and t0 < from + span then
+				table.insert(out, { arc = I.ORDER[turn % #I.ORDER + 1], t0 = t0 })
+			end
+		end
+		w += WEEK
+	end
+	while c.slots and w < from + span do
 		for _, s in c.slots do
 			local t0 = w + (DAYS[s[1]] or 0) * DAY + s[2] * 3600 + (s[3] or 0) * 60
 			if t0 >= from and t0 < from + span then
@@ -91,7 +103,7 @@ end
 function I.at(now: number, clock: any?): any
 	local c = mergedClock(clock)
 	local first, next = nil, nil
-	for _, s in I.list(now - c.open - c.after, c.open + c.after + 8 * DAY, clock) do
+	for _, s in I.list(now - c.open - c.after, c.open + c.after + (c.every * 7 + 9) * DAY, clock) do
 		if not first and now < s.t0 + c.open + c.after then
 			first = s
 		end
@@ -122,7 +134,8 @@ function I.at(now: number, clock: any?): any
 end
 
 function I.nextOf(arc: string, now: number, clock: any?): number?
-	for _, s in I.list(now, 9 * DAY, clock) do
+	local c = mergedClock(clock)
+	for _, s in I.list(now, (c.every * 14 + 9) * DAY, clock) do
 		if s.arc == arc and s.t0 > now then
 			return s.t0
 		end
@@ -164,18 +177,20 @@ I.ARC = {
 		closed = "Saltwind is inside the exclusion zone. No boat crosses until the relief force goes in.",
 		how = "Hold the landing, then take the island back in any order you like: broods, eggs, the radio, the Marigold, the people still out there. What you finish changes the queen's fight.",
 		stages = {
-			{ id = "landing", name = "HOLD THE LANDING", objective = "Hold the town square. Break {n} waves.", waves = 3, per = 6, max = 7 * 60 },
+			{ id = "landing", name = "HOLD THE LANDING", objective = "Hold the town square. Break {n} waves.", waves = 4, per = 9, max = 7 * 60 },
 			{ id = "island", name = "TAKE BACK THE ISLAND", objective = "Finish {need} tasks to break open the Glass Gate ({done} of {need})." },
-			{ id = "nest", name = "DOWN INTO THE NEST", objective = "Clear the nest on the way down: {left} left.", total = 22, per = 7, max = 6 * 60 },
+			{ id = "nest", name = "DOWN INTO THE NEST", objective = "Clear the nest on the way down: {left} left.", total = 34, per = 11, max = 6 * 60 },
 			{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring her down before the boats have to leave." },
 		},
 		need = 5,
+		calls = { first = 300, every = 330, left = 280 }, -- (two tasks at once, and time for one: seconds)
 		finaleBy = 30 * 60, -- the way in opens by itself this long after t0
 		swarm = { "wasp_drone", "wasp_lancer", "winged_ant", "wasp_spitter" },
 		deep = { "ant_worker", "wasp_lancer", "wasp_spitter", "wasp_hornet_guard" },
 		elite = "wasp_hornet_guard",
-		cap = 34,
-		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 4, adds = 5, guards = 4, line = "Stay inside the glass ring, then dash out." },
+		cap = 44,
+		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 4, adds = 6, guards = 4, line = "Gather when she marks one of you. Split when the hives rise.",
+			split = { name = "GLASS HIVES", object = "hive", color = { 129, 233, 225 }, say = "Three hives rise. Hold ALL THREE at once, or she drinks from them." }, close = "The glass is closing in. Stay near the middle." },
 		goals = {
 			{ id = "brood1", kind = "nest", spot = { "broods", 1 }, name = "The jungle brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "brood2", kind = "nest", spot = { "broods", 2 }, name = "The ravine brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
@@ -183,7 +198,7 @@ I.ARC = {
 			{ id = "eggs", kind = "many", spot = { "eggs" }, name = "Eggs in the salt pans", task = "Burn all six clusters.", verb = "Burn", object = "Egg cluster", hold = 1.6, wake = 3, effect = "She has nobody to call: half as many drones in her fight.", adds = 0.5 },
 			{ id = "relay", kind = "hold", spot = { "relay" }, name = "The mast on Gull Hill", task = "Mend the radio, then hold the hill for a minute.", verb = "Mend", object = "Relay hut", hold = 3, seconds = 60, radius = 34, effect = "A Hunter team answers and comes down into the hall with you.", squad = true },
 			{ id = "wreck", kind = "hold", spot = { "wreck" }, name = "The Marigold", task = "Cover the crew while they float her: 75 seconds.", verb = "Start the pumps", object = "The Marigold", hold = 2, seconds = 75, radius = 40, effect = "Her charges open the sea cave under the nest, and scatter the queen's own guard.", guards = 0 , opens = "SeaSeal" },
-			{ id = "people", kind = "people", spot = { "people" }, name = "The people left behind", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: if you fall you wake in the camp, not in the city.", doctor = true },
+			{ id = "people", kind = "people", spot = { "people" }, name = "The people left behind", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: each of you comes back from one more fall.", doctor = true },
 			{ id = "knights", kind = "elites", spot = { "packs" }, name = "The Glass Knights", task = "Break three of the four packs that hunt the roads.", need = 3, effect = "Nobody left to teach her: she hits 10% softer.", dmg = 0.1 },
 		},
 		material = "sea_glass", weapons = { "queens_lattice_bow", "glasswing_lancets", "last_ferry_bell" }, wear = "wr_glasswing_mantle", title1 = "queensbane",
@@ -197,7 +212,7 @@ I.ARC = {
 			queen = "The Glasswing Queen is awake under Saltwind's mountain.",
 			won = "The Glasswing Queen has fallen. Saltwind is quiet, and its people can see their roofs again.",
 			lost = "The relief force pulled back from Saltwind. The swarm still holds the island.",
-			none = "No Hunters came to the boats for Saltwind. The coastguard keeps the line another week.",
+			none = "No Hunters came to the boats for Saltwind. The coastguard keeps the line.",
 		},
 		mark = "SALTWIND ISLAND\nthe swarm's queen fell here",
 	},
@@ -207,18 +222,20 @@ I.ARC = {
 		closed = "Jeju is under an ash warning. The ferries don't cross while the mountain sleeps badly.",
 		how = "The mountain breathes ash over the whole island. Carry heartstones to the stone grandfathers to wake them: each one shelters you, and cools the mountain. Then climb the stair.",
 		stages = {
-			{ id = "landing", name = "FIRES IN THE VILLAGE", objective = "Put out the fires ({done} of {n}) and clear the village.", fires = 3, per = 4, max = 7 * 60 },
+			{ id = "landing", name = "FIRES IN THE VILLAGE", objective = "Put out the fires ({done} of {n}) and clear the village.", fires = 3, per = 7, max = 7 * 60 },
 			{ id = "island", name = "WAKE THE GRANDFATHERS", objective = "Finish {need} tasks to open the crater stair ({done} of {need})." },
-			{ id = "nest", name = "THE CRATER STAIR", objective = "Break the magma hearts on the stair: {left} left.", hearts = 3, per = 3, max = 7 * 60 },
+			{ id = "nest", name = "THE CRATER STAIR", objective = "Break the magma hearts on the stair: {left} left.", hearts = 3, per = 6, max = 7 * 60 },
 			{ id = "queen", name = "HAERYUN, THE CINDER DRAKE", objective = "Bring the drake down. A waking grandfather's circle keeps the ash off." },
 		},
 		need = 4,
+		calls = { first = 330, every = 340, left = 300 },
 		finaleBy = 30 * 60,
 		swarm = { "magma_slime", "ashen_lycan", "harpy_shrieker", "inferno_elemental" },
 		deep = { "magma_golem", "inferno_elemental", "dragonkin_knight", "magma_slime" },
 		elite = "magma_golem",
-		cap = 24,
-		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 4, adds = 2, guards = 2, line = "Stay between the cracks, then dodge sideways." },
+		cap = 34,
+		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 4, adds = 4, guards = 2, line = "Gather when he marks one of you. Split when the vents open.",
+			split = { name = "FIRE VENTS", object = "vent", color = { 255, 140, 64 }, say = "Three vents open. Stand on ALL THREE at once, or he breathes them in." }, close = "The rim is falling in. Stay near the middle." },
 		-- every so often the mountain breathes: a warning, then ash over all the open ground.
 		-- a roof, a cave, the village or a waking grandfather's circle keeps it off
 		ash = { first = 150, every = 170, warn = 12, seconds = 16, share = 0.035, shelter = 40 },
@@ -229,7 +246,7 @@ I.ARC = {
 			{ id = "statue4", kind = "socket", spot = { "statues", 4 }, name = "The Falls Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
 			{ id = "statue5", kind = "socket", spot = { "statues", 5 }, name = "The West Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
 			{ id = "light", kind = "hold", spot = { "light" }, name = "The cape light", task = "Light the lamp and keep it lit for a minute.", verb = "Light the lamp", object = "Cape light", hold = 3, seconds = 60, radius = 36, effect = "The keeper sees the ash coming: twice the warning.", warn = 2, squad = true },
-			{ id = "people", kind = "people", spot = { "people" }, name = "The divers and the pickers", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: if you fall you wake in the village, not in the city.", doctor = true },
+			{ id = "people", kind = "people", spot = { "people" }, name = "The divers and the pickers", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: each of you comes back from one more fall.", doctor = true },
 			{ id = "golems", kind = "elites", spot = { "packs" }, name = "The walking kilns", task = "Break three of the four kiln packs.", need = 3, effect = "The drake's fire burns 10% cooler.", dmg = 0.1 },
 		},
 		material = "heartstone", weapons = { "cinder_drake_fang", "grandfathers_hand", "crater_heart_orb" }, wear = "wr_mandarin_cloak", title1 = "firstlight",
@@ -253,13 +270,13 @@ I.ARC = {
 I.POINTS = { wave = 2, goal = 5, part = 1.5, stage = 4, person = 1.5, stone = 2, chest = 1, hold = 0.05 }
 I.LOOT = {
 	-- everybody with a part in a won arc: the island's own material, by place
-	material = { 6, 5, 5, 4 }, -- (4th and after: the last of these)
-	lost = 1, -- if it was lost but you did your part
+	material = { 12, 10, 10, 8 }, -- (4th and after: the last of these)
+	lost = 3, -- if it was lost but you did your part
 	chest = 1, -- each hidden chest: one of the material and Forge crystals
 	chestCrystals = { 6, 8, 11, 14, 18, 24 },
 	-- an island weapon: the first three may find one; the rest, a chance
-	weapon = { 0.5, 0.35, 0.25, 0.1 },
-	stars = { 3, 2, 2, 2 },
+	weapon = { 1, 0.7, 0.7, 0.45 },
+	stars = { 4, 4, 3, 3 },
 	minPoints = 4,
 	top = {
 		{ minStars = 3, shinyBoost = 10, rankUp = 1, money = 4 },
@@ -271,6 +288,17 @@ I.REWARD = {
 	saltwind = { xp = { 900, 1250, 1800, 2500, 3500, 5000 }, money = 7, shards = 26 },
 	jeju = { xp = { 950, 1300, 1900, 2650, 3700, 5300 }, money = 7, shards = 26 },
 }
+
+-- ── HARBOUR DUTY ── for every rank, while the operation runs: the wounded come off the boats and the
+-- supplies go on. Every `per` loads done sends the crew one more RETURN (a fall that isn't the end of
+-- it), up to `most`. What a hand earns: by loads, once for each arc.
+I.DUTY = {
+	per = 6, most = 4, least = 4, -- (loads before it pays)
+	strays = 150, -- seconds between the strays that follow the boats in
+	money = 0.4, xp = 0.4, -- (of the operation's own at their rank, for `full` loads; less for fewer)
+	full = 16, material = 1,
+}
+I.NEEDS = "The relief force takes S-rank Hunters. At your rank you're needed here: bring in the wounded and load the boats."
 
 -- the light of each part (Hunter/WorldMoods, through its own stage(): the server picks one for
 -- everyone there, server/HunterLive/IslandArcs R.light). Called on the server and on the client.

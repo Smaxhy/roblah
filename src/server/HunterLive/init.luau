@@ -6032,7 +6032,7 @@ function HunterLive.install(S)
 						end
 					end
 				end
-				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) then
+				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) and not (S.HunterLive.arcs and S.HunterLive.arcs.noRest and S.HunterLive.arcs.noRest(player)) then
 					local ch = player.Character
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
 					if h and h.Health > 0 and h.Health < h.MaxHealth then

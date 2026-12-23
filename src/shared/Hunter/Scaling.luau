@@ -314,6 +314,24 @@ function Scaling.openBoss(rank: number, n: number, part: number?, floor: number?
 	return Scaling.typicalUnit(r) * O.rate[r] * math.max(floor or O.floor, n) * Scaling.openTime(n) * (part or 1)
 end
 
+-- AN ISLAND'S ARC, once in two weeks: for a full crew of S-ranks with real builds, and most crews
+-- lose it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
+-- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
+-- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;
+-- warden: what gets through to a pack while its warden stands; dance: a mark's share of full Health,
+-- and once it is wild; gather: a blow split between everyone standing in it; heal: what the lord
+-- drinks when a split is failed; toll: what each task lost adds to it (Health, blows); returns: falls
+-- a Hunter comes back from. tests/island_hard_check plays it out.
+Scaling.ISLAND = {
+	rank = 6, floor = 8, hp = 1.25, dmg = 1.2,
+	pack = 1.35, elite = 1.5, bite = 1.25, warden = 0.4,
+	dance = { 0.36, 0.46 }, gather = 2, split = 0.6, heal = 0.1, toll = { 0.06, 0.05 }, returns = 1,
+}
+function Scaling.islandTake(n: number): number
+	local I = Scaling.ISLAND
+	return math.min(1, 0.2 + 0.8 * (math.max(0, n) / I.floor) ^ 1.5)
+end
+
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
 -- learned; two or three who watch each other's backs win about half. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
