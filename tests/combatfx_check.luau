@@ -233,6 +233,7 @@ Loader.globals = {
 }
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local CombatFx = Loader.require(client.CombatFx)
+local Sprites = Loader.require(client.FxSprites)
 local Kit = Loader.require(client.UI.Kit)
 local Fx3D = Loader.require(client.UI.Fx3D)
 local fxRoot = roblox.Instance.new("Folder")
@@ -546,10 +547,12 @@ check(loose == 0, "nothing left lit, colliding or loose in the effect folder", l
 
 -- ── budgets and settings ──
 local function measure(fn)
-	local b = emitted
+	-- (what is drawn: particles, the pieces and the pictures client/BlowFx draws a blow with)
+	local b, p, was = emitted, Sprites.counts(), CombatFx.counts().parts
 	fn()
+	local q, now = Sprites.counts(), CombatFx.counts().parts
 	runJobs()
-	return emitted - b
+	return emitted - b + (q.sprites - p.sprites) + (q.planes - p.planes) + (now - was)
 end
 local calm = measure(function()
 	CombatFx.impact(V(0, 3, -6), { weight = 2, element = "fire" })
@@ -559,7 +562,7 @@ local crowd = measure(function()
 		CombatFx.impact(V(0, 3, -6), { weight = 2, element = "fire" })
 	end
 end) / 60
-check(crowd < calm * 0.8, string.format("a crowd of effects draws less (%.0f particles a blow, not %d)", crowd, calm))
+check(crowd < calm * 0.8, string.format("a crowd of effects draws less (%.1f pieces a blow, not %d)", crowd, calm))
 -- (let the count settle)
 for _ = 1, 20 do
 	CombatFx.share(nil)

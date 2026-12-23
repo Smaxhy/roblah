@@ -1382,3 +1382,32 @@ server's chain rules; the server's answer for the same blow is not drawn twice. 
 led by `Humanoid.MoveDirection`, and starts blend in fast (stops still ease out). `PlayerAnim.warm`
 works out the weapon's chain and poses at spawn. `PlayerAnim.PREDICT = false` turns it all off.
 Checked at the end of `tests/anim_check`.
+
+## 15. How a blow feels: weight, contact, and effects in beats
+
+**One timetable.** `Hunter/WeaponFeel.luau` says how long each family's blow takes, when it lands, how hard
+it stops, knocks and kicks the picture, and which signature its strong attack is. The server
+(`HunterLive/init.luau`) times the damage from it and the client poses from it, so the two cannot drift:
+to change a weapon's rhythm, change it there. A slower weapon hits as much harder as it is slower.
+
+**Who does what on a hit.** `client/PlayerAnim` is the timeline: it calls out "strike" when the weapon
+starts to move and "contact" when it lands. `client/HitFeel` answers: the cut in the air on the strike;
+on contact the short stop (you and what you hit), the knock, the shape at the contact point
+(`client/BlowFx`), the sound and the camera's nudge. The server's "swing" message only says who was hit;
+the blow hangs at contact for up to 0.11 s waiting for it, then goes on. Presses made too soon are kept
+for 0.42 s (`client/AttackBuffer`).
+
+**Poses.** `client/WeaponMoves` holds the key poses: a chain by weight for every family, and a strong attack
+of its own for each of the Raid Kit's weapons. `client/SignatureFx` draws those.
+
+**Moves and scenes.** `client/MoveBeats` gives every move the same beats (draw in, flash, body in its element,
+ring, broken floor) and scales them by rank and awakening. Boss turns, boss falls, rank-ups and class
+upgrades use it too. Pictures are drawn at run time (`tools/vfx/make_textures.py`, then
+`tools/vfx/pack_textures.py`, never by hand); where a place may not draw them, the older parts stand in.
+
+**Monsters.** An ordinary blow is one motion: drawn back while the server counts (`BlowTime`), struck when it
+lands (`BlowOut`), hit or miss.
+
+**See it without Studio.** `lune run tools/vfx/feel_sheet <name> <weapon>:<blow>` and
+`lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
+`tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.

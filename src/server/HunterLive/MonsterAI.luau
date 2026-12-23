@@ -285,6 +285,11 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
     local wind = windOf(m)
 	face(m, tgt.pos)
 	ctx.move(m, root.CFrame.Position)
+	-- (how long it draws back, so the client winds it up over just that: client/MonsterAnim)
+	local shown = math.floor(wind * 100 + 0.5) / 100
+	if m.model:GetAttribute("BlowTime") ~= shown then
+		m.model:SetAttribute("BlowTime", shown)
+	end
 	setTele(m, "Charging", "blow")
 	m.busyUntil = ctx.now + wind + 0.12
 	m.blows = (m.blows or 0) + 1
@@ -302,6 +307,8 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 			m.interrupted = (m.interrupted or 0) + 1
 			return
 		end
+		-- (the blow comes now, whether it finds anyone or not: the client looses it on this)
+		m.model:SetAttribute("BlowOut", (m.model:GetAttribute("BlowOut") or 0) + 1)
 		local r = m.model.PrimaryPart :: BasePart
 		local p = tgt.live and tgt.live() or tgt.pos
 		if r and p and (flat(p - r.CFrame.Position)).Magnitude <= reach
