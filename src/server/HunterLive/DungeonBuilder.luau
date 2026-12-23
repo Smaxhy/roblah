@@ -2556,7 +2556,7 @@ local function buildOutline(b: any, room: any)
             local band=cf*CFrame.new(-m.sx*.8,m.h*(j-2)*.31,0)*CFrame.Angles(.08*m.sx,.08*(2-j),.06*m.sx)
             b:deco(V3(m.p+4,m.h*.33,m.w*(1+j*.034)),band,if j==2 then dark(S.wall[1],.18) else pale(S.wall[1],.085*j),S.wall[2],{name="Shelf"})
             if j==2 then
-                b:deco(V3(.32,.28,m.w*.9),band*CFrame.new(-m.sx*(m.p*.5+2.1),m.h*.14,0),S.light,M.Neon,{name="MineralSeam",transparency=.3})
+                b:deco(V3(.32,.28,m.w*.9),band*CFrame.new(-m.sx*(m.p*.5+2.1),m.h*.14,0),S.light:Lerp(S.wall[1],.45),M.Slate,{name="MineralSeam"})
             end
         end
     end
@@ -2596,7 +2596,7 @@ local function buildTerrain(b: any, room: any)
             local len=math.sqrt(span*span+rise*rise)
             b:deco(V3(11,3,10),base,stone,mat,{name="Springer"})
             b:deco(V3(len+1,3.4,5),room:cf(rib.x/2,H-rise*.5-1,rib.z)*CFrame.Angles(0,0,-side*math.atan(rise/span)),stone,mat,{name="Raking vault"})
-            b:deco(V3(8,.5,8),base*CFrame.new(0,-1.7,0),S.light,M.Neon,{name="Capital trim"})
+            b:deco(V3(8,.5,8),base*CFrame.new(0,-1.7,0),S.light:Lerp(stone,.4),M.SmoothPlastic,{name="Capital trim"})
         end
     end
     for k, p in plan.pillars do
@@ -2633,7 +2633,7 @@ local function buildTerrain(b: any, room: any)
 				else
 					b:deco(V3(L.inset + 4, 2, 4), cf, stone, mat, { name = "Arcade lintel" })
 					b:deco(V3(2, 8, 4), cf * CFrame.new(-L.side * L.inset / 2, -4, 0), stone, mat, { name = "Arcade pier" })
-					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -0.7, 0), S.light, M.Neon, { name = "Undercroft light" })
+					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -0.7, 0), S.light:Lerp(BLACK, 0.12), M.Neon, { name = "Undercroft light", transparency = 0.25 })
 				end
 			end
 			for _, z in L.ramps do
@@ -2655,7 +2655,7 @@ local function buildTerrain(b: any, room: any)
             if i<4 then
                 local window=rib*CFrame.new(-L.side,10,len/8)
                 b:deco(V3(.25,15,len/4-6),window,dark(stone,.48),M.Slate,{name="Recess"})
-                b:deco(V3(.35,10,2),window*CFrame.new(-L.side*.16,0,0),S.light,M.Neon,{name="Arrow slit",transparency=.34})
+                b:deco(V3(.35,10,2),window*CFrame.new(-L.side*.16,0,0),S.light:Lerp(BLACK,.3),M.SmoothPlastic,{name="Arrow slit"})
             end
         end
         -- a light on the high ground
