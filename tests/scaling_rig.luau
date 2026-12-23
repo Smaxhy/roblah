@@ -315,9 +315,11 @@ function Rig.new(opts: any?): any
 			m.hum.Health = m.hum.MaxHealth
 			local at = #env.serverLog.all + 1
 			send(player, "attack", { aim = { 3000, 4, 2990 } })
+			env.tick(0.35)
+			env.tick(0.35)
+			-- (which step it was: read once it has been struck. After a finisher that found nothing the
+			-- server keeps the next press until the body is ready, so at the press it isn't said yet)
 			local st = ch:GetAttribute("Combo")
-			env.tick(0.35)
-			env.tick(0.35)
 			for i = at, #env.serverLog.all do
 				local e = env.serverLog.all[i]
 				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 then

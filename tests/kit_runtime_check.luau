@@ -88,7 +88,7 @@ local handlers = {}
 for _, cls in { "TextButton", "ImageButton" } do
 	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click" } do
 		roblox.implementProperty(cls, ev, function(self)
-			return { Connect = function(_, fn)
+			return { Wait = function() end, Connect = function(_, fn)
 				local tag = self:GetAttribute("_h")
 				if not tag then
 					tag = tostring(math.random(1, 1e9))
@@ -143,7 +143,7 @@ local function frame(dt)
 	runDue()
 end
 local function signalOf(fns)
-	return { Connect = function(_, fn)
+	return { Wait = function() end, Connect = function(_, fn)
 		table.insert(fns, fn)
 		return { Disconnect = function()
 			local i = table.find(fns, fn)
@@ -1357,15 +1357,21 @@ end
 print("5. live dressing keeps in step with the server")
 do
 	local okL, rig = asServer(function()
-		return R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tanker_a"), { name = "Server", rank = 4, weapon = { base = families.sword, stars = 2 } })
+		-- (a monster: a person's body and clothes are Hunter/Garb's pieces, not this kit's)
+		return Monsters.build(Monsters.FAMILIES.goblins[1])
 	end)
 	rig.Parent = liveRoot
+	local okW, who = asServer(function()
+		return R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "mage_a"), { name = "Server", rank = 4 })
+	end)
+	who.Parent = liveRoot
+	KitDresser.dress(who)
 	local torso = rig:FindFirstChild("Torso")
 	local tBefore = torso.Transparency
 	KitDresser.dress(rig)
 	local mesh = rig:FindFirstChild("TorsoMesh")
 	local rec = KitDresser.record(torso)
-	check(okL and mesh ~= nil and rec ~= nil and torso.Transparency == tBefore and torso.LocalTransparencyModifier == 1 and torso:GetAttribute("KitHidden") and mesh:GetAttribute("KitClient"),
+	check(okL and okW and mesh ~= nil and rec ~= nil and torso.Transparency == tBefore and torso.LocalTransparencyModifier == 1 and torso:GetAttribute("KitHidden") and mesh:GetAttribute("KitClient"),
 		"a server part keeps its own Transparency; it's hidden here (LocalTransparencyModifier) and its mesh is this client's")
 	torso.Transparency = 0.6
 	KitDresser.changed(torso, "Transparency")
@@ -1388,8 +1394,8 @@ do
 	check(torso.LocalTransparencyModifier == 1, "  (and the once-a-second sweep hides a part something showed again)")
 	-- a kit-only part (unseen as a part): its mesh shows unless the part is made to show
 	local kitOnly = nil
-	for _, d in rig:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "Torso" and d:GetAttribute("KitOnly") and KitDresser.record(d) and KitDresser.record(d).mesh then
+	for _, d in who:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("KitOnly") and KitDresser.record(d) and KitDresser.record(d).mesh then
 			kitOnly = d
 			break
 		end
@@ -1404,19 +1410,24 @@ do
 		check(false, "a kit-only part in the rig to follow")
 	end
 	-- a part the server takes away: its mesh goes with it
-	local arm = rig:FindFirstChild("Left Arm")
-	local armMesh = rig:FindFirstChild("Left ArmMesh")
+	local arm, armMesh = nil, nil
+	for _, d in rig:GetChildren() do
+		if d:IsA("BasePart") and d ~= torso and not d:IsA("MeshPart") and KitDresser.record(d) and rig:FindFirstChild(d.Name .. "Mesh") then
+			arm, armMesh = d, KitDresser.record(d).mesh
+			break
+		end
+	end
 	arm.Parent = nil
 	KitDresser.sweep()
 	check(armMesh ~= nil and armMesh.Parent == nil and KitDresser.record(arm) == nil, "a part the server removes (gear changed, a rig rebuilt) takes its mesh with it")
 	-- new gear the server adds is dressed as it comes
 	local okP, extra = asServer(function()
-		return R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "mage_a"), { name = "Extra", rank = 4 })
+		return Monsters.build(Monsters.FAMILIES.wasps[1])
 	end)
 	local moved = 0
 	if okP then
 		for _, d in extra:GetChildren() do
-			if d:IsA("BasePart") and d:GetAttribute("MeshRole") ~= nil and d.Name ~= "Torso" and not rig:FindFirstChild(d.Name) then
+			if d:IsA("BasePart") and (d:GetAttribute("MeshRole") ~= nil or MeshLibrary.roleOf(d, nil) ~= nil) and not rig:FindFirstChild(d.Name) then
 				d.Parent = rig
 				moved += 1
 				KitDresser.consider(d)
@@ -1602,7 +1613,8 @@ do
 					hiddenParts += 1
 				end
 			end
-			check(farMeshes == 0 and nearMeshes > 5 and backMeshes == 0 and hiddenParts == 0, string.format("a Hunter far off waits (%d meshes), is dressed near (%d), and undressed far again (%d left, %d parts still hidden)", farMeshes, nearMeshes, backMeshes, hiddenParts))
+			-- (this kit gives a person the hair; the body and clothes are Hunter/Garb's, built apart)
+			check(farMeshes == 0 and nearMeshes >= 1 and backMeshes == 0 and hiddenParts == 0, string.format("a Hunter far off waits (%d meshes), is dressed near (%d), and undressed far again (%d left, %d parts still hidden)", farMeshes, nearMeshes, backMeshes, hiddenParts))
 		else
 			check(false, "a Hunter builds for the units check", tostring(rig))
 		end
@@ -1857,7 +1869,7 @@ do
 				end
 			end
 		end
-		check(okT and okM and rigsSeen >= 7 and #bad == 0 and meshes > 100, string.format("%s: the title's party and the podium's Hunter (%d rigs, %d meshes) wear the kit", if late then "the kit arriving after the title is up" else "the kit there", rigsSeen, meshes), (if okT then "" else tostring(errT)) .. (if okM then "" else tostring(errM)) .. " " .. list(bad))
+		check(okT and okM and rigsSeen >= 7 and #bad == 0 and meshes > 40, string.format("%s: the title's party and the podium's Hunter (%d rigs, %d meshes) wear the kit", if late then "the kit arriving after the title is up" else "the kit there", rigsSeen, meshes), (if okT then "" else tostring(errT)) .. (if okM then "" else tostring(errM)) .. " " .. list(bad))
 	end
 end
 
@@ -1892,7 +1904,7 @@ do
 	for _, b in undressed(vp, "scene") do
 		table.insert(bad, b)
 	end
-	check(#bad == 0 and meshCount(folder) > 40 and meshCount(vp) > 20, string.format("a cutscene's extras and a viewport's Hunter and monster, built before the kit, wear it once it's here (%d + %d meshes)", meshCount(folder), meshCount(vp)), list(bad))
+	check(#bad == 0 and meshCount(folder) >= 4 and meshCount(vp) > 20, string.format("a cutscene's extras and a viewport's Hunter and monster, built before the kit, wear it once it's here (%d + %d meshes)", meshCount(folder), meshCount(vp)), list(bad))
 	MeshLibrary.setKit(nil)
 	WorldKit.setKit(nil)
 end
