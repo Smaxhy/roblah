@@ -477,8 +477,6 @@ def _(d):  # closed like a night flower: long crescent panels, a moon for its fe
     p = FL(d, "Star", (0, 3.02, 0), spin=(0, 40, 0), bob=0.03, period=3)
     GE(d, (0.12, 0.2), (0, 3.02, 0), 6, pivot=p)
     LA(d, "trim", [(3.28, 0.05), (3.62, 0.004)], 5)
-    for k in range(4):
-        TB(d, "trim", [(0, 1.5, 0), (0, 1.5, 0.001)], 0.001) if False else None
     tassel(d, -0.62, -0.1, 0.42, 5)
     points(d, 0.8, 3.6)
 
@@ -566,7 +564,6 @@ def _(d):  # a boulder in a cage of iron, cracked and burning inside
     d.add("blade", b.move(y=y), wear=wearing(5))
     for s in (1, -1):
         z = 0.5 * s
-        PL(d, "trim", NG(8, 0.62, 0, 0, 22.5, 0.54), 0.05, 0.09, 0.05, [NG(8, 0.36, 0, 0, 22.5, 0.32)], wear=False) if False else None
         fr = plate(NG(8, 0.6, 0, 0, 22.5), 0.05, 0.08, 0.05, [NG(8, 0.34, 0, 0, 22.5)]).rot("y", 90).move(y=y, z=z * 1.05)
         d.add("trim", fr, wear=0.016)
         d.add("glow", plate(NG(8, 0.33, 0, 0, 22.5), 0.1, 0.05, 0.02).rot("y", 90).move(y=y, z=z * 1.16))

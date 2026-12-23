@@ -884,14 +884,13 @@ def _(d):  # a snow globe: half a ball of pale glass, drifts inside, on a dished
     d.point("Tip", (0, 0.4, 0))
 
 
-@w("tide_orbs", "twinorbs", 4)
+@w("tide_orbs", "twinorbs", 4, turn=True)
 def _(d):  # a ball of sea with a wave curling up off it, spray at the crest
     p = FL(d, "Core", (0, 0, 0), spin=(0, 34, 0), bob=0.08, period=2.6)
     d.add("glow", ico(0.23, 1).paint(lambda c, n, t: 0.95 if n[1] > 0.2 else 0.66), pivot=p)
     W_ = C((-0.2, 0.12), (0.04, 0.34), (0.34, 0.34), (0.5, 0.12), (0.42, -0.08), (0.3, -0.02), n=2)
     o = ST(W_, [0.05, 0.1, 0.13, 0.14, 0.14, 0.12, 0.09, 0.06, 0.03, 0.0])
-    for a in (0, 180):
-        d.add("blade", FP(o, 0.09, 0.05, 0.02).rot("y", a), pivot=p, wear=wearing(4))
+    d.add("blade", FP(o, 0.09, 0.05, 0.02), pivot=p, wear=wearing(4))
     for a, y, z in ((0, 0.6, 0.14), (0, 0.56, -0.12), (180, 0.62, 0.1), (180, 0.5, -0.16), (90, 0.5, 0.0)):
         d.add("trim", ico(0.034, 0).move(0, y, z).rot("y", a), pivot=p)
     RG(d, 0.36, 0.05, 0.03, y=-0.16, n=18, pivot=p)
