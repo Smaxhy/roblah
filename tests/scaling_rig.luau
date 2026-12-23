@@ -353,15 +353,23 @@ function Rig.new(opts: any?): any
 		-- the bar's best move of each slot
 		local names = {}
 		for _, slot in { "Q", "E", "R", "G" } do
-			local m = rig.dummy(r, 9)
 			for _ = 1, 60 do
 				env.tick(1)
 			end
+			-- (back where they stood: the last move may have carried them off)
+			ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+			local m = rig.dummy(r, 7)
 			m.exposedUntil, m.weakUntil = 0, 0
 			local at = #env.serverLog.all + 1
 			send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
-			for _ = 1, 60 do
-				env.tick(0.25)
+			-- (a move that waits for its key again gets it, a moment after each time it asks)
+			local plays, asked = env.S.HunterLive.power.plays, 0
+			for k = 1, 150 do
+				env.tick(0.1)
+				if plays and k >= 6 and k % 5 == 0 and asked < 4 and plays.waiting(player, slot) then
+					asked += 1
+					send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
+				end
 			end
 			local total, _, top = sumDmg(at)
 			out[slot] = total

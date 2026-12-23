@@ -20,7 +20,7 @@
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
 local wantTable = process.args[1] == "table"
-local rig = Rig.new()
+local rig = Rig.new({ cframe = true })
 local env = rig.env
 local check = env.check
 local L, shared = env.Loader, env.shared

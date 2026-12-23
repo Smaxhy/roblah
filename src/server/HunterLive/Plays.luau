@@ -467,6 +467,13 @@ function Plays.install(H: any): any
 		local arms = if form == "twin" then 2 else 1
 		c.msg.to = v3t(dest)
 		c.say("throw", { at = pos, to = dest, dir = look, time = out, radius = ab.range })
+		if form == "wide" then
+			-- (whoever is right in front as it leaves your hand)
+			for _, m in H.along(pos, look, ab.range * 0.4, ab.width) do
+				hit[1][m] = true
+				c.hit(m, 0.5, pos)
+			end
+		end
 		local tick = 0.1
 		c.run(out * 2.6 + 1, tick, function()
 			t += tick
@@ -510,11 +517,23 @@ function Plays.install(H: any): any
 		local n = ab.bounces
 		if form == "ground" then
 			local step = ab.range / n
+			local struck = {}
 			for i = 1, n do
 				c.after(0.16 * i, function()
 					local at = pos + look * step * i
+					local list = H.monstersIn(at, ab.width)
+					for _, m in list do
+						struck[m] = true
+					end
+					-- (one it would have hopped clean over is clipped on the way)
+					for _, m in H.along(at - look * step, look, step, ab.width * 0.8) do
+						if not struck[m] then
+							struck[m] = true
+							c.hit(m, 0.5, at, true)
+						end
+					end
 					-- (light at first, the last hop twice the first)
-					c.all(H.monstersIn(at, ab.width), 0.55 + 0.15 * (i - 1), at, false)
+					c.all(list, 0.55 + 0.15 * (i - 1), at, false)
 					c.say("hop", { at = at, k = i, radius = ab.width })
 				end)
 			end
@@ -1207,7 +1226,7 @@ function Plays.install(H: any): any
 
 	function R.shatter(c, ab, form)
 		local pos, look = c.root.Position, c.look
-		local at = pos + look * (if form == "ring" then 0 else ab.range)
+		local at = pos + look * (if form == "ring" then 0 elseif form == "march" then 3 else ab.range)
 		local over = false
 		c.say("rise", { at = at, dir = look, width = ab.width, radius = ab.radius, left = ab.duration })
 		if form ~= "march" then
