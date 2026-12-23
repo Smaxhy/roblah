@@ -46,13 +46,13 @@ local LETTER = { "E", "D", "C", "B", "A", "S" }
 NpcHunter.LETTER = LETTER
 
 -- A HOSTILE NPC Hunter's numbers by rank (E..S): Health, a plain blow, pace. A Gate's monster of
--- the same rank has a fraction of this (Hunter/Monsters.RANK_HP 60..2400, RANK_DMG 7..115): a
+-- the same rank has a fraction of this (Hunter/Monsters.RANK_HP, RANK_DMG): a
 -- Hunter is a Hunter. Its Health asks a player of its own rank for about twelve seconds of steady
 -- hitting (a boss three and a half times that); its plain blow takes a twelfth of that player's
--- Health, its ultimate over a third (server/HunterLive strikePlayer caps any blow at 42%). An
+-- Health, its ultimate over a third (server/HunterLive strikePlayer caps any blow: Hunter/Scaling.ONE_BLOW). An
 -- S-rank NPC two ranks above you is a wall that hits like a Gate's boss.
 NpcHunter.FOE = {
-	hp = { 450, 850, 1600, 3100, 5500, 12000 },
+	hp = { 400, 850, 2100, 5800, 15000, 43000 },
 	dmg = { 13, 21, 34, 56, 88, 160 },
 	speed = { 18, 19, 20, 22, 24, 27 },
 }

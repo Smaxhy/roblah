@@ -70,6 +70,44 @@ function Arsenal.rarity(id: string?): any
 	return RARITY[id or "common"] or RARITY.common
 end
 
+-- WHAT A WEAPON ASKS (Hunter/Attributes): its letters while you meet it, or in red the stat it
+-- needs, what you have, and what it loses until then. `stats` are the server's values for you
+-- (hwBuild); without them, only the letters.
+local okAttr, Attributes, Weapons, Scaling = pcall(function()
+	local H = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	return require(H:WaitForChild("Attributes")) :: any, require(H:WaitForChild("Weapons")) :: any, require(H:WaitForChild("Scaling")) :: any
+end)
+function Arsenal.asks(id: any, stats: any?): (string?, boolean?)
+	if not okAttr or type(id) ~= "string" then
+		return nil
+	end
+	local ok, text, met = pcall(function()
+		local base, stars = Weapons.parse(id)
+		local def = base and Weapons.byId[base]
+		if not def then
+			return nil
+		end
+		local letters = Attributes.letters(def.family, Weapons.FAMILIES[def.family])
+		local bits = {}
+		for _, k in Attributes.order(letters) do
+			table.insert(bits, Attributes.NAMES[k] .. " " .. letters[k])
+		end
+		local grows = "Grows with " .. table.concat(bits, ", ")
+		if not stats then
+			return grows, true
+		end
+		local short, why = Attributes.short(Attributes.weaponNeeds(letters, def.grade, stars), stats)
+		if short <= 0 then
+			return grows, true
+		end
+		return string.format("%s. Loses %d%% power until then", why, math.floor(Scaling.lost(short) * 100 + 0.5)), false
+	end)
+	if not ok then
+		return nil
+	end
+	return text, met
+end
+
 local function clear(frame: Instance)
 	for _, child in frame:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -136,7 +174,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	-- rarity · slot · set
 	local tags = (if item.grade then item.grade .. "-grade  ·  " else "") .. r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
 		-- (weapon levels) how far a weapon has grown with use (Hunter/WeaponLevels)
-		.. (if type(item.level) == "table" and item.level.level then "  ·  Lv " .. tostring(item.level.level) .. (if (item.level.bonus or 0) > 0 then " (+" .. tostring(item.level.bonus) .. "% dmg)" else "") else "")
+		.. (if type(item.level) == "table" and item.level.level then "  ·  Lv " .. tostring(item.level.level) .. (if (item.level.bonus or 0) > 0 then " (+" .. tostring(item.level.bonus) .. "% power)" else "") else "")
 	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
 	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}
@@ -158,6 +196,10 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	end
 	if opts.big and item.desc and item.desc ~= "" and #enchants == 0 then
 		Kit.text({ Text = Format.escape(item.desc), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, ZIndex = 3, Parent = tile })
+	end
+	if opts.asks then
+		local text = Arsenal.asks(opts.asks)
+		Kit.text({ Name = "Asks", Text = text or "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, LayoutOrder = 5, ZIndex = 3, Parent = tile }):SetAttribute("Weapon", opts.asks)
 	end
 	if opts.note then
 		Kit.text({ Text = opts.note, FontFace = F.displayMed, TextSize = 12, TextColor3 = opts.noteColor or C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 6, ZIndex = 3, Parent = tile })
@@ -237,7 +279,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	for _, g in life.gear or {} do
 		bySlot[g.slot] = g
 	end
-	local slots = grid(content, nextOrder(), columnsFor(content), 204)
+	local slots = grid(content, nextOrder(), columnsFor(content), if bySlot.weapon and okAttr then 238 else 204)
 	-- (an empty slot is a line and a sentence: they sit together under the full ones, in cells
 	-- their own size, not a whole item's height of nothing each)
 	local emptyOrder = nextOrder()
@@ -268,6 +310,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				big = true,
 				carried = true,
 				buttons = buttons,
+				asks = if slot == "weapon" then item.id else nil,
 				-- (v-grips) how the weapon in your hand fights
 				note = if slot == "weapon" and okCard and WeaponCard and WeaponCard.fightsWith then WeaponCard.fightsWith(item.id) else nil,
 				noteColor = C.accentHi,
@@ -382,7 +425,11 @@ function Arsenal.gear(ctx, content, refresh, layer)
 			end
 			return (a.name or "") < (b.name or "")
 		end)
-		local g = grid(content, nextOrder(), columnsFor(content), 160)
+		local arms = false
+		for _, item in stash do
+			arms = arms or item.slot == "weapon"
+		end
+		local g = grid(content, nextOrder(), columnsFor(content), if arms and okAttr then 194 else 160)
 		for i, item in stash do
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
@@ -402,7 +449,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 					ctx.actions.sellGear(item.id, refresh)
 				end })
 			end
-			Arsenal.tile(g, it, i, { buttons = buttons, note = note, noteColor = noteColor })
+			Arsenal.tile(g, it, i, { buttons = buttons, note = note, noteColor = noteColor, asks = if item.slot == "weapon" then item.id else nil })
 		end
 	end
 
@@ -475,6 +522,29 @@ function Arsenal.gear(ctx, content, refresh, layer)
 			end,
 		})
 		forgeButton.Parent = content
+	end
+	-- (what each weapon asks, against your stats as the server counts them)
+	if ctx.actions.buildView then
+		task.spawn(function()
+			local view = ctx.actions.buildView()
+			if type(view) ~= "table" or not content.Parent then
+				return
+			end
+			local stats = {}
+			for _, s in view.stats or {} do
+				stats[s.id] = s.value
+			end
+			for _, d in content:GetDescendants() do
+				local id = d.Name == "Asks" and d:GetAttribute("Weapon")
+				if id then
+					local text, met = Arsenal.asks(id, stats)
+					if text then
+						(d :: any).Text = text;
+						(d :: any).TextColor3 = if met then C.sub else C.crimsonHi
+					end
+				end
+			end
+		end)
 	end
 end
 

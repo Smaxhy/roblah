@@ -355,8 +355,10 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	self:buildCombo()
 	if self.touch then
 		self:buildTouch()
+		self:buildFocus()
 	else
 		self:buildBar()
+		self:buildFocus()
 		self:buildStrip()
 	end
 	self:buildMoments()
@@ -1304,6 +1306,51 @@ function CombatHud:buildCombo()
 	self.comboWord = label({ Name = "Word", Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 14), Text = "HITS", FontFace = F.title, TextSize = 12, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Parent = f })
 	self.comboScale = new("UIScale", { Scale = 1, Parent = f })
 	self.combo = f
+	-- (a combo of moves that paid off: its name, for a moment, by the count)
+	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 46), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
+end
+
+-- FOCUS: what your build moves have gathered for a spend move. Small diamonds over the moves (on
+-- touch under your bars), lit one by one, white when they are full; gone when there are none.
+function CombatHud:buildFocus()
+	local at = if self.touch then { parent = self.vitals, anchor = Vector2.zero, pos = UDim2.fromOffset(44, self.reserveY + 1), align = Enum.HorizontalAlignment.Left } else { parent = self.root, anchor = Vector2.new(0.5, 1), pos = UDim2.new(0.5, 0, 1, -self.m - 67), align = Enum.HorizontalAlignment.Center }
+	local f = new("Frame", { Name = "Focus", BackgroundTransparency = 1, AnchorPoint = at.anchor, Position = at.pos, Size = UDim2.fromOffset(160, 12), Visible = false, Parent = at.parent }, { Kit.list(2, Enum.FillDirection.Horizontal, at.align, Enum.VerticalAlignment.Center) })
+	self.focus = f
+	self.focusKey = nil
+	self:paintFocus()
+end
+function CombatHud:setFocus(n: number, most: number, combo: string?)
+	self.s.focus = { n = n, most = most }
+	if n > 0 then
+		self:wake()
+	end
+	if combo and combo ~= "" then
+		self.comboName.Text = string.upper(combo)
+		self.comboAt = self.clock
+	end
+	self:paintFocus()
+end
+function CombatHud:paintFocus()
+	local v = self.s.focus
+	local f = self.focus
+	if not f then
+		return
+	end
+	local n, most = v and v.n or 0, v and v.most or 0
+	local key = n .. "/" .. most
+	if key == self.focusKey then
+		return
+	end
+	self.focusKey = key
+	f.Visible = n > 0 and most > 0
+	for _, c in f:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	for i = 1, math.min(most, 10) do
+		lightPip(pip(f, 11, i, if n >= most then WHITE else C.accent), i <= n)
+	end
 end
 function CombatHud:hit(n: number?)
 	self:wake()
@@ -1974,6 +2021,11 @@ function CombatHud:step(dt: number)
 		if dl.age > 1.2 then
 			self.deltaS = nil
 		end
+	end
+	local since = self.comboAt and self.clock - self.comboAt
+	self.comboName.Visible = since ~= nil and since < 1.2
+	if since then
+		self.comboName.TextTransparency = math.clamp((since - 0.8) / 0.4, 0, 1)
 	end
 	-- low on Health: the bar beats, and its number goes red
 	if self.lowHealth then

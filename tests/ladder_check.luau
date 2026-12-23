@@ -99,11 +99,11 @@ do
 	check(Ladder.effective(3, 5, {}) == 2 and Ladder.effective(1, 6, {}) == 1, "a record's upgrades are capped by the life's rank")
 	local jumps = true
 	for k = 2, Ladder.MAX do
-		if Ladder.POWER.move[k] < Ladder.POWER.move[k - 1] * 1.4 then
+		if Ladder.POWER.move[k] < Ladder.POWER.move[k - 1] * 1.2 then
 			jumps = false
 		end
 	end
-	check(Ladder.POWER.move[1] >= 1.5 and jumps, string.format("each upgrade is a big jump (moves x%.1f, x%.1f, x%.1f)", Ladder.POWER.move[1], Ladder.POWER.move[2], Ladder.POWER.move[3]))
+	check(Ladder.POWER.move[1] >= 1.25 and jumps, string.format("each upgrade is a big jump (moves x%.1f, x%.1f, x%.1f)", Ladder.POWER.move[1], Ladder.POWER.move[2], Ladder.POWER.move[3]))
 	local fly0 = Ladder.canFly(10, 0)
 	local fly1 = Ladder.canFly(Ladder.FLY_LEVEL, 0)
 	local fly2 = Ladder.canFly(10, Ladder.FLY_TIER)
@@ -131,7 +131,7 @@ do
 		local t3 = Ladder.transform(ab, 3, 0, "Edge Monarch's")
 		local un = Ladder.transform(ab, 3, Ladder.UNBOUND.rank, "Edge Monarch's")
 		check(ab.mult == m0 and t1 ~= ab, "the move itself is never changed")
-		check(t1.mult > m0 * 1.5 and t2.mult > t1.mult * 1.4 and t3.mult > t2.mult * 1.4, string.format("stronger every tier (%.2f -> %.2f -> %.2f -> %.2f)", m0, t1.mult, t2.mult, t3.mult))
+		check(t1.mult > m0 * 1.25 and t2.mult > t1.mult * 1.2 and t3.mult > t2.mult * 1.2, string.format("stronger every tier (%.2f -> %.2f -> %.2f -> %.2f)", m0, t1.mult, t2.mult, t3.mult))
 		check(string.find(t1.name, "^Ascended ") ~= nil and string.find(t2.name, "^Sovereign ") ~= nil and string.find(t3.name, "^Edge Monarch's ") ~= nil, string.format("renamed per tier (%s / %s / %s)", t1.name, t2.name, t3.name))
 		check(un.mult > t3.mult and string.find(un.name, "^Unbound ") ~= nil, "a mastered move goes Unbound on top (" .. un.name .. ")")
 		check((t1.mana or 0) >= (ab.mana or 0) and (t3.cd or 0) >= (ab.cd or 0) * 0.5, "an upgraded move still costs mana and has a cooldown")

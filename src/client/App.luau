@@ -2264,6 +2264,13 @@ function App.start()
 	end
 
 	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
+	-- (the Build page's view, for the Gear page's "needs": server/HunterLive/Power)
+	function actions.buildView(): any
+		local ok, res = pcall(function()
+			return Request:InvokeServer("hwBuild")
+		end)
+		return if ok and type(res) == "table" then res.build else nil
+	end
 	function actions.saveLoadout(n: number, after)
 		local res = call("saveLoadout", { n = n })
 		if res then

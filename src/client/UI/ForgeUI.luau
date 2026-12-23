@@ -303,8 +303,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			Kit.text({
 				Name = "WeaponLevel",
 				Text = if lv.need > 0
-					then string.format('<font color="#8fd3ff"><b>Level %d</b></font> · +%d%% damage · %d / %d XP to level %d. It grows as you fight with it: hits, kills, Gates cleared.', lv.level, lv.bonus, lv.into, lv.need, lv.level + 1)
-					else string.format('<font color="#8fd3ff"><b>Level %d (max)</b></font> · +%d%% damage. It has grown as far as a weapon grows.', lv.level, lv.bonus),
+					then string.format('<font color="#8fd3ff"><b>Level %d</b></font> · +%d%% weapon power · %d / %d XP to level %d. It grows as you fight with it: hits, kills, Gates cleared.', lv.level, lv.bonus, lv.into, lv.need, lv.level + 1)
+					else string.format('<font color="#8fd3ff"><b>Level %d (max)</b></font> · +%d%% weapon power. It has grown as far as a weapon grows.', lv.level, lv.bonus),
 				FontFace = F.uiMedium,
 				TextSize = 12,
 				TextColor3 = C.sub,

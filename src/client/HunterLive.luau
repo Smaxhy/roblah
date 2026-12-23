@@ -1332,6 +1332,15 @@ function HunterLive.start(opts: any?)
 	pcall(function()
 		combatGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	end)
+	-- FOCUS (Hunter/SkillKit): the points build moves gave, for the next spend move; and a combo
+	-- paid off says its name for a moment (SHATTER, WILDFIRE)
+	local comboSeen = 0
+	function HunterLive.seeFocus(ch: any)
+		local count = tonumber(ch and ch:GetAttribute("ComboCount")) or 0
+		local name = if count > comboSeen then tostring(ch:GetAttribute("ComboName") or "") else nil
+		comboSeen = count
+		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, name)
+	end
 
 	-- where the player is aiming: what they're locked on to; else the mouse; on touch or a
 	-- controller, whatever their next blow would go at (or the server aims ahead of them)
@@ -1795,12 +1804,12 @@ function HunterLive.start(opts: any?)
 			local ab = r.ab
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
-			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 82), BackgroundColor3 = if equipped then C.panelHi:Lerp(C.accent, 0.14) else C.panelHi, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
+			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 98), BackgroundColor3 = if equipped then C.panelHi:Lerp(C.accent, 0.14) else C.panelHi, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s   %s-rank", ab.name, Abilities.TIER_LETTER[ab.tier]), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 38), BackgroundTransparency = 1, Text = ab.desc, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 54), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = ab.desc .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
 			if r.unlocked and not equipped then
@@ -1972,7 +1981,9 @@ function HunterLive.start(opts: any?)
 		if msg.levelUp then
 			moment({
 				title = "HUNTER LEVEL " .. tostring(msg.levelUp),
-				sub = string.format("A star to chart: %d point%s free%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then " [J]" else ""),
+				sub = string.format("A star to chart: %d point%s free%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then " [J]" else "")
+					-- (what this level brought, or the next thing on the road: Hunter/Milestones)
+					.. (if type(msg.brought) == "table" and msg.brought[1] then "\n" .. msg.brought[1] elseif type(msg.nextUp) == "table" then string.format("\nLevel %d: %s", msg.nextUp.level, msg.nextUp.text) else ""),
 				color = GOLD,
 				hold = 2.4,
 			})
@@ -3178,6 +3189,7 @@ function HunterLive.start(opts: any?)
 					end
 					-- mana: what the server last said, refilling at its rate
 					local mv, mm = ch:GetAttribute("Mana"), ch:GetAttribute("ManaMax")
+					HunterLive.seeFocus(ch)
 					if type(mv) == "number" and mv ~= lastManaAttr then
 						lastManaAttr = mv
 						seeMana(mv, mm, ch:GetAttribute("ManaRegen"))

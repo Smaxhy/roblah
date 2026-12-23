@@ -31,6 +31,8 @@
 ]]
 
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
+-- (what a weapon scales on and asks for: the stats' rules, shared with the server and the Build page)
+local Attributes = require(script.Parent:WaitForChild("Attributes")) :: any
 
 local Weapons = {}
 Weapons.Enchants = Enchants
@@ -1026,6 +1028,21 @@ function Weapons.power(base: string, stars: number, shiny: boolean?): number
 	return math.floor(p * 10 + 0.5) / 10
 end
 
+-- what it scales on and what it asks, for a weapon at a rarity: letters { strength = "A" }, needs
+-- { strength = 55 }, and both in words ("STR A · AGI C. Needs Strength 55, Agility 20.")
+function Weapons.scaling(base: string, stars: number?): (any, any, string)
+	local w = Weapons.byId[base]
+	local letters = Attributes.letters(w and w.family, w and Weapons.FAMILIES[w.family])
+	local needs = if w then Attributes.weaponNeeds(letters, w.grade, stars) else {}
+	local bits = {}
+	for _, k in Attributes.STATS do
+		if needs[k] then
+			table.insert(bits, Attributes.NAMES[k] .. " " .. needs[k])
+		end
+	end
+	return letters, needs, "Scales on " .. Attributes.lettersText(letters) .. "." .. (if #bits > 0 then " Needs " .. table.concat(bits, ", ") .. "." else "")
+end
+
 function Weapons.label(base: string, stars: number, shiny: boolean?, enchants: { any }?): string
 	local w = Weapons.byId[base]
 	local out = (if shiny then "Shiny " else "") .. Weapons.STARS[stars].label .. " " .. (if w then w.name else base)
@@ -1143,6 +1160,10 @@ function Weapons.gearList(): { any }
 				end
 				table.sort(parts)
 				item.effect = table.concat(parts, "; ") .. "."
+				-- (in Gates: what it scales on, what it asks)
+				local letters, needs, words = Weapons.scaling(w.id, st.stars)
+				item.weapon.letters, item.weapon.needs = Attributes.lettersText(letters), needs
+				item.effect ..= " " .. words
 				-- (buffs) its own buff, named, in a line of its own
 				local buff = Weapons.buffOf(w.id, st.stars, shiny)
 				if buff then

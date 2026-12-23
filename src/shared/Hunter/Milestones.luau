@@ -1,0 +1,128 @@
+--[[
+	WHAT A HUNTER LEVEL BRINGS (BitLeveling). Every level gives a star point and, to 100, a build
+	point (Hunter/Progression, Hunter/Attributes). This is the rest of it: something real every few
+	levels, so there is always a next thing close by and no long empty stretch. Every 5 levels to
+	100, every 10 to 300, every 25 to 1,000.
+
+		PERKS    a change in how a fight goes, for good: { level, id, name, line }
+		GIFTS    between them: mana crystals for the Forge, shards, and a core now and then
+		UNLOCKS  what other files open at a level, so the road shows all of it in one place
+
+		M.has(level, id) -> boolean       does this level hold a perk?
+		M.gift(level) -> { crystals, shards, core }? 
+		M.at(level) -> { text }           everything a level brings
+		M.next(level) -> { level, text }  the next thing on the road (nil at the top)
+		M.road(level, n) -> { ... }       the next n
+
+	The server gives them (server/HunterLive/Progress.grant); the client shows M.next.
+]]
+local M = {}
+
+M.PERKS = {
+	{ level = 10, id = "keep_focus", name = "Steady Hands", line = "Focus lasts half as long again." },
+	{ level = 20, id = "dodge_focus", name = "Read the Blow", line = "A perfect dodge gives a point of Focus." },
+	{ level = 30, id = "potion", name = "Field Pack", line = "One more potion in every Gate." },
+	{ level = 40, id = "opening", name = "First Strike", line = "The first hit on an unhurt foe does 15% more." },
+	{ level = 50, id = "mana", name = "Deep Breath", line = "A tenth more MP." },
+	{ level = 60, id = "full_focus", name = "Full Focus", line = "You can hold a fifth point of Focus." },
+	{ level = 75, id = "combos", name = "Reader of Fights", line = "Every combo does a little more." },
+	{ level = 90, id = "respec", name = "Clean Slate", line = "Taking your build points back is free." },
+	{ level = 100, id = "body", name = "Veteran's Body", line = "A twentieth more Health." },
+	{ level = 150, id = "guard", name = "Iron Habit", line = "A raised guard lets a fifth less through." },
+	{ level = 200, id = "dodge", name = "Third Step", line = "One more dodge." },
+	{ level = 300, id = "encore", name = "Encore", line = "Combos bring moves back sooner from mastery V." },
+	{ level = 400, id = "potion2", name = "Raid Pack", line = "Another potion in every Gate." },
+	{ level = 500, id = "last_light", name = "Last Light", line = "Once a Gate, a blow that would end you leaves you standing." },
+	{ level = 750, id = "body2", name = "Old Bones", line = "Another twentieth more Health." },
+	{ level = 1000, id = "thousand", name = "The Thousandth Level", line = "There is no further. Focus never fades." },
+}
+M.UNLOCKS = {
+	{ level = 3, text = "Your Move slot (E) opens." },
+	{ level = 5, text = "Your Power slot (R) opens." },
+	{ level = 8, text = "Your Guard slot (T) opens, and B-tier moves." },
+	{ level = 12, text = "Your Ultimate (G) opens. With a licence you can choose a subclass." },
+	{ level = 16, text = "S-tier moves open, for those whose rank allows them." },
+	{ level = 100, text = "The S+ trial can open for you (B-rank and up)." },
+	{ level = 250, text = "You can fly over the city. The SS+ trial can open for you." },
+	{ level = 450, text = "The SSS+ trial can open for you: a Monarch's." },
+}
+local perkAt, perkById = {}, {}
+for _, p in M.PERKS do
+	perkAt[p.level] = p
+	perkById[p.id] = p
+end
+M.byId = perkById
+
+function M.has(level: number?, id: string): boolean
+	local p = perkById[id]
+	return p ~= nil and (tonumber(level) or 0) >= p.level
+end
+-- the levels that bring a gift: every 5 to 100, every 10 to 300, every 25 to 1,000
+local function step(level: number): boolean
+	if level <= 100 then
+		return level % 5 == 0
+	elseif level <= 300 then
+		return level % 10 == 0
+	end
+	return level % 25 == 0
+end
+function M.gift(level: number): any?
+	if level < 5 or level > 1000 or not step(level) then
+		return nil
+	end
+	return {
+		crystals = if level <= 100 then 5 + level // 5 * 2 elseif level <= 300 then 30 + level // 5 else 80 + level // 5,
+		shards = 3 + level // 25,
+		core = level % 25 == 0,
+	}
+end
+function M.at(level: number): { string }
+	local out = {}
+	for _, u in M.UNLOCKS do
+		if u.level == level then
+			table.insert(out, u.text)
+		end
+	end
+	local p = perkAt[level]
+	if p then
+		table.insert(out, p.name .. ": " .. p.line)
+	end
+	local g = M.gift(level)
+	if g then
+		table.insert(out, string.format("%d mana crystals, %d shards%s.", g.crystals, g.shards, if g.core then " and a monster core" else ""))
+	end
+	return out
+end
+function M.next(level: number): any?
+	for l = math.max(1, math.floor(level)) + 1, 1000 do
+		local what = M.at(l)
+		if #what > 0 then
+			return { level = l, text = what[1], all = what }
+		end
+	end
+	return nil
+end
+function M.road(level: number, n: number?): { any }
+	local out, at = {}, level
+	for _ = 1, n or 4 do
+		local x = M.next(at)
+		if not x then
+			break
+		end
+		table.insert(out, x)
+		at = x.level
+	end
+	return out
+end
+-- (tests/progress_road_check) the longest walk with nothing on it
+function M.longestGap(upto: number): number
+	local worst, last = 0, 1
+	for l = 2, upto do
+		if #M.at(l) > 0 then
+			worst = math.max(worst, l - last)
+			last = l
+		end
+	end
+	return worst
+end
+return M

@@ -37,6 +37,8 @@
 local SkillFilter = require(script.Parent:WaitForChild("SkillFilter")) :: any
 
 local Abilities = {}
+-- (what each move is for, what it sets up and pays off, what mastery III teaches it: Hunter/SkillKit)
+Abilities.SkillKit = require(script.Parent:WaitForChild("SkillKit")) :: any
 
 Abilities.SLOTS = { "Q", "E", "R", "T", "G" }
 Abilities.SLOT_INFO = {
@@ -59,8 +61,8 @@ Abilities.TIER = {
 	size = { 1.0, 1.1, 1.22, 1.36, 1.55, 1.8 }, -- reach and area
 	dur = { 1.0, 1.08, 1.18, 1.3, 1.45, 1.65 }, -- how long it lasts
 	heal = { 0.15, 0.19, 0.24, 0.3, 0.38, 0.5 }, -- share of max health
-	guard = { 0.2, 0.26, 0.32, 0.4, 0.48, 0.58 }, -- share of damage turned aside
-	buff = { 0.12, 0.17, 0.23, 0.3, 0.38, 0.5 }, -- extra damage
+	guard = { 0.34, 0.38, 0.42, 0.47, 0.52, 0.58 }, -- share of damage turned aside
+	buff = { 0.18, 0.22, 0.27, 0.33, 0.4, 0.5 }, -- extra damage
 	debuff = { 0.15, 0.19, 0.24, 0.3, 0.36, 0.45 }, -- weaken / expose
 }
 -- by slot
@@ -102,7 +104,7 @@ Abilities.KINDS = {
 local GEOM = { range = true, radius = true, width = true, splash = true, jump = true }
 Abilities.SHAPES = {
 	projectile = { kind = "projectile", dmg = 1.0, def = { range = 60, speed = 130 } },
-	volley = { kind = "projectile", dmg = 0.62, def = { range = 55, count = 3, arc = 0.7, speed = 150 } },
+	volley = { kind = "projectile", dmg = 0.75, def = { range = 55, count = 3, arc = 0.7, speed = 150 } },
 	wave = { kind = "beam", dmg = 0.9, def = { range = 45, width = 4 } },
 	lance = { kind = "beam", dmg = 0.95, def = { range = 65, width = 3.5 } },
 	spikes = { kind = "beam", dmg = 0.9, def = { range = 36, width = 6, stun = 0.4 } },
@@ -116,11 +118,11 @@ Abilities.SHAPES = {
 	smite = { kind = "aoe", dmg = 1.05, def = { center = "target", range = 55, radius = 6 } },
 	implode = { kind = "aoe", dmg = 0.9, def = { center = "aim", range = 45, radius = 13, pull = true, delay = 0.6 } },
 	eruption = { kind = "aoe", dmg = 0.9, def = { center = "aim", range = 45, radius = 11, launch = true } },
-	rain = { kind = "zone", dmg = 1.5, def = { center = "aim", range = 50, radius = 14, duration = 3, tick = 0.5 } },
-	field = { kind = "zone", dmg = 1.4, def = { center = "aim", range = 40, radius = 12, duration = 5, tick = 0.5 } },
-	storm = { kind = "zone", dmg = 1.7, def = { center = "aim", range = 55, radius = 20, duration = 5, tick = 0.5 } },
-	wall = { kind = "zone", dmg = 1.2, def = { center = "front", range = 12, radius = 9, duration = 6, tick = 0.5 } },
-	orbit = { kind = "zone", dmg = 1.3, def = { center = "self", follow = true, radius = 8, duration = 6, tick = 0.5 } },
+	rain = { kind = "zone", dmg = 1.15, def = { center = "aim", range = 50, radius = 14, duration = 3, tick = 0.5 } },
+	field = { kind = "zone", dmg = 1.1, def = { center = "aim", range = 40, radius = 12, duration = 5, tick = 0.5 } },
+	storm = { kind = "zone", dmg = 1.25, def = { center = "aim", range = 55, radius = 20, duration = 5, tick = 0.5 } },
+	wall = { kind = "zone", dmg = 1.0, def = { center = "front", range = 12, radius = 9, duration = 6, tick = 0.5 } },
+	orbit = { kind = "zone", dmg = 1.05, def = { center = "self", follow = true, radius = 8, duration = 6, tick = 0.5 } },
 	chain = { kind = "chain", dmg = 0.8, def = { range = 55, chains = 3, jump = 18 } },
 	dash = { kind = "dash", dmg = 0.75, instant = true, def = { range = 26, width = 5 } },
 	leap = { kind = "dash", dmg = 0.9, instant = true, def = { center = "aim", range = 30, width = 4, radius = 9 } },
@@ -134,18 +136,18 @@ Abilities.SHAPES = {
 	cleanse = { kind = "heal", dmg = 0, heal = true, def = { radius = 22, cleanse = true } },
 	taunt = { kind = "taunt", dmg = 0.35, guard = true, def = { radius = 32, duration = 5 } },
 	curse = { kind = "aoe", dmg = 0.4, def = { center = "aim", range = 40, radius = 12, duration = 6 } },
-	construct = { kind = "construct", dmg = 2.0, def = { center = "front", range = 6, duration = 9, tick = 0.5, construct = { style = "knight", speed = 16, reach = 7 } } },
+	construct = { kind = "construct", dmg = 1.7, def = { center = "front", range = 6, duration = 9, tick = 0.5, construct = { style = "knight", speed = 16, reach = 7 } } },
 	-- (subclasses, upgrades, Monarchs and the new spell arts: Hunter/Abilities_Subclass,
 	-- Abilities_More, Abilities_Monarchs) a long thin beam that never misses its line; a barrage
 	-- of many thin beams from circles behind the caster; one piercing shot that goes through
 	-- everything; a district-wide blow with a long, huge telegraph; chains that spiral up out of
 	-- a rune circle and hold a foe; a whole host of constructs at once
 	needle = { kind = "beam", dmg = 1.05, def = { range = 95, width = 1.6 } },
-	barrage = { kind = "projectile", dmg = 0.42, def = { range = 70, count = 8, arc = 0.82, speed = 320 } },
+	barrage = { kind = "projectile", dmg = 0.72, def = { range = 70, count = 8, arc = 0.82, speed = 320 } },
 	piercer = { kind = "beam", dmg = 1.25, def = { range = 110, width = 2.2, stun = 0.2 } },
 	cataclysm = { kind = "aoe", dmg = 1.6, def = { center = "aim", range = 90, radius = 55, delay = 3, cdMul = 1.5, manaMul = 1.25 } },
 	bind = { kind = "aoe", dmg = 0.45, def = { center = "target", range = 50, radius = 7, stun = 1.6 } },
-	legion = { kind = "construct", dmg = 2.4, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
+	legion = { kind = "construct", dmg = 1.9, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
 }
 
 -- element palettes (RGB): core, glow, dark
@@ -599,7 +601,7 @@ add(art("hammer"), {
 })
 add(art("archery"), {
 	{ "quick_shot", "Quick Shot", "Q", 1, "projectile", "Draw and loose in one breath.", { speed = 200 } },
-	{ "evasive_roll", "Evasive Roll", "E", 1, "dash", "Roll back out of reach.", { back = true, hit = false } },
+	{ "evasive_roll", "Evasive Roll", "E", 1, "dash", "Roll back out of reach, and hard to hurt for a moment.", { back = true, hit = false, guards = true, duration = 1.4 } },
 	{ "split_arrow", "Split Arrow", "Q", 2, "volley", "One arrow that becomes three in the air.", {} },
 	{ "venom_arrow", "Venom Arrow", "R", 2, "projectile", "An arrow with a venom-filled head.", { element = "venom", burn = 0.35 } },
 	{ "hunters_mark", "Hunter's Mark", "T", 2, "curse", "Mark a target: everyone hits it harder.", { center = "target", expose = true, size = 0.6 } },
@@ -624,7 +626,7 @@ add(art("assassination"), {
 	{ "fade_step", "Fade Step", "E", 1, "blink", "Gone from where they were looking.", { back = true } },
 	{ "needle_storm", "Needle Storm", "Q", 2, "volley", "Five needles from a flick of the wrist.", { count = 5, arc = 0.6 } },
 	{ "marked_target", "Marked Target", "T", 2, "curse", "Find the weak point and mark it for everyone.", { center = "target", expose = true, size = 0.6 } },
-	{ "smokescreen", "Smokescreen", "T", 3, "field", "A cloud of smoke: monsters inside stumble about.", { center = "self", slow = 0.5, slowFor = 1, hit = false } },
+	{ "smokescreen", "Smokescreen", "T", 3, "field", "A cloud of smoke: monsters inside stumble about, and miss you.", { center = "self", slow = 0.5, slowFor = 1, hit = false, guards = true } },
 	{ "ambush", "Ambush", "R", 3, "dash", "From nowhere to right behind it.", { center = "target", power = 1.3 } },
 	{ "ghost_cut", "Ghost Cut", "R", 4, "strike", "Four cuts, and nobody saw the blade.", { hits = 4 } },
 	{ "thousand_step_waltz", "Thousand-Step Waltz", "G", 5, "chain", "Step from monster to monster faster than they can turn.", { chains = 7 } },
@@ -811,7 +813,10 @@ Abilities.list = list
 Abilities.byId = {} :: { [string]: any }
 for _, ab in list do
 	Abilities.byId[ab.id] = ab
+	ab.job = Abilities.SkillKit.jobOf(ab)
+	ab.words = Abilities.SkillKit.words(ab)
 end
+Abilities.SkillKit.fold(list)
 
 -- the abilities a class can ever see: its own, and the ones open to it
 function Abilities.forClass(class: string): { any }
@@ -957,13 +962,16 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	return "Locked"
 end
 
--- which is better for a slot by default: a higher tier, then the class's own, then the later one
+-- which is better for a slot by default: the one that does the slot's job (Hunter/SkillKit.WANT)
+-- when it is within a tier of the best, then the class's own, then the later one
 local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	if a.tier ~= b.tier then
-		return a.tier > b.tier
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class)
+	if x ~= y then
+		return x > y
 	end
 	local aOwn, bOwn = a.class == class, b.class == class
 	if aOwn ~= bOwn then

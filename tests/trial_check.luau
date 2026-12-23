@@ -21,7 +21,8 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	local D = S.HunterLive.dungeons
 	local Vector3 = t.Vector3
 	local TUNE = t.Dungeon.TUNING
-	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
+	-- (a typical Hunter's share of damage, by rank)
+	local RANK_DMG = t.Scaling.units()
 
 	local function open(w: any): any
 		w.life.flags.up_ready_1 = true

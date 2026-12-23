@@ -2386,7 +2386,7 @@ do
 						rising = false
 					end
 				end
-				check(rising and T.BOSS_PHASES[1] >= 3 and T.BOSS_PHASES[6] >= 6 and T.BOSS_HP >= 12, string.format("a walked raid's boss has more phases (E %d .. S %d) and more Health (x%d)", T.BOSS_PHASES[1], T.BOSS_PHASES[6], T.BOSS_HP))
+				check(rising and T.BOSS_PHASES[1] >= 3 and T.BOSS_PHASES[6] >= 6 and T.BOSS_HP[1] >= 12, string.format("a walked raid's boss has more phases (E %d .. S %d) and more Health (x%d)", T.BOSS_PHASES[1], T.BOSS_PHASES[6], T.BOSS_HP[6]))
 				local life6 = raider(4249)
 				check(goIn(life6, "hw_raid_C"), "a raid can be gone into (the harder boss)")
 				local inst6 = D.of(serverPlayer)

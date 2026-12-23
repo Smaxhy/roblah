@@ -145,13 +145,11 @@ function Upgrades.install(L: any): any
 		return Ladder.nameAt(ab.name, t, mastery >= Ladder.UNBOUND.rank, monarchWord(session))
 	end
 	function U.body(session: any): any
-		local b = Ladder.body(U.tierOf(session))
-		local form = U.formOf(session)
-		if form then
-			b = table.clone(b)
-			b.attack = (b.attack or 1) * form
-		end
-		return b
+		return Ladder.body(U.tierOf(session))
+	end
+	-- the class upgrade as a share of damage (Hunter/Scaling's RISE group)
+	function U.rise(session: any): number
+		return U.body(session).attack - 1
 	end
 
 	-- ── movement (client/Movement reads the attributes) ──
