@@ -206,7 +206,7 @@ local pads = {
 }
 
 local made: any = nil
-function Island.land(): any
+function Island.land(pace: (() -> ())?): any
 	if not made then
 		made = Land.new({
 			half = Island.half, cell = 24, step = 8, shore = 2, bed = -4,
@@ -214,7 +214,8 @@ function Island.land(): any
 			paths = paths, rooms = rooms, pads = pads,
 			skylights = { { x = 100, z = -332, r = 40 } },
 			cave = { top = C(182, 138, 92), mat = M.Ground, roof = C(150, 112, 70), roofMat = M.Sandstone },
-		})
+		}, pace)
+
 	end
 	return made
 end
@@ -378,6 +379,16 @@ function Island.build(B: any, sign: any)
 			Props.rocks(B, V(x, y, z), 9 + h * 6, C(118, 112, 104), C(92, 140, 74))
 		end
 	end)
+	-- (the floor of it: ferns in the shade, broad leaves)
+	Props.scatter(land, 150, -260, 700, 330, 120, 57, function(x, z, y)
+		return y >= 8 and y < 60 and land.kindAt(x, z) == "jungle"
+	end, function(x, y, z, h)
+		if h < 0.62 then
+			Props.fern(B, V(x, y, z), 7 + h * 8, GREEN[math.floor(h * 97) % 4 + 1], 3)
+		else
+			Props.tuft(B, V(x, y, z), 3 + h * 2, GREEN[2], if h > 0.85 then C(236, 120, 96) else nil)
+		end
+	end)
 	-- the brood's clearing
 	for k = 1, 9 do
 		local a = k / 9 * pi * 2
@@ -387,6 +398,34 @@ function Island.build(B: any, sign: any)
 			spire(B, on(500 + math.cos(a) * 56, -30 + math.sin(a) * 56), 18 + (k % 3) * 9, 0.18)
 		end
 	end
+
+	-- ── along the ways ──
+	B.group("Wayside")
+	Props.trail(B, land, {
+		step = 25, stone = C(150, 138, 124), skip = { town = true },
+		turf = function(x: number, z: number): Color3
+			local K = KINDS[land.kindAt(x, z) or "grass"]
+			return K.top:Lerp(K.alt, 0.3 + hash(x, z, 9) * 0.5)
+		end,
+		grow = function(at: Vector3, h: number, x: number, z: number)
+			local kind = land.kindAt(x, z)
+			if kind == "jungle" then
+				if h < 0.5 then
+					Props.fern(B, at, 6 + h * 8, GREEN[math.floor(h * 97) % 4 + 1], 3)
+				else
+					Props.bush(B, at, 3.4 + h * 3, GREEN[math.floor(h * 97) % 4 + 1])
+				end
+			elseif kind == "sand" then
+				B.put("Driftwood", at + V(0, 0.4, 0), V(5 + h * 6, 0.9, 1.1), C(168, 146, 118), M.Wood, false, A(0.05, h * 19, 0.08))
+			elseif kind == "ash" or kind == "ember" or kind == "slope" then
+				Props.rocks(B, at, 3 + h * 4, DARKROCK, nil, false)
+			elseif kind == "mesa" then
+				Props.tuft(B, at, 2.6 + h * 2, C(196, 178, 108):Lerp(C(150, 150, 84), h))
+			else
+				Props.tuft(B, at, 2.6 + h * 2, C(124, 164, 80), if h > 0.6 then (if h > 0.8 then C(248, 226, 120) else C(240, 240, 232)) else nil)
+			end
+		end,
+	})
 
 	-- ── the rest of the green: palms on the sand, junipers and grass on the plateau ──
 	B.group("Green")
@@ -642,6 +681,63 @@ function Island.build(B: any, sign: any)
 			local foot = land.floor(p[1], p[2]) + p[3] + 2
 			B.put("AmberCord", V(p[1], (roof + foot) / 2, p[2]), V(0.6, math.max(4, roof - foot), 0.6), C(120, 84, 48), M.Fabric)
 			B.lamp(l, nestLamp, if p[3] > 30 then 60 else 54, 2.4)
+		end
+	end
+	-- the chambers' bones: ribs of old wax to the vault, eggs walled in between them, steps round the foot
+	local roomOf = {}
+	for _, r in rooms do
+		roomOf[r.id] = r
+	end
+	local function eggWall(cols: number, rowsUp: number, big: number): (Vector3, number, number, number) -> ()
+		return function(at: Vector3, turn: number, k: number, _a: number)
+			local cf = CFrame.new(at) * A(0, turn, 0)
+			local w, h = cols * big * 1.15 + 3, rowsUp * big * 1.2 + 3
+			B.put("EggBed", cf:PointToWorldSpace(V(0, h / 2 - 1, -1.5)), V(w, h + 2, 5), WAX:Lerp(C(84, 54, 34), 0.5 + (k % 2) * 0.12), M.SmoothPlastic, true, A(0, turn, 0))
+			for i = 0, cols - 1 do
+				for j = 0, rowsUp - 1 do
+					local n = hash(i + k * 3, j, 5)
+					if n > 0.16 then
+						local lit = n > 0.8
+						B.put("Egg", cf:PointToWorldSpace(V((i - (cols - 1) / 2) * big * 1.15 + (j % 2) * big * 0.3, big * 0.62 + j * big * 1.2, 1.4)), V(big, big, big) * (0.82 + n * 0.22), if lit then C(255, 206, 120) else C(214, 222, 164):Lerp(C(176, 150, 96), n * 0.5), if lit then M.Neon else M.SmoothPlastic, false, nil, { shape = Enum.PartType.Ball })
+					end
+				end
+			end
+		end
+	end
+	local BONE = C(150, 108, 66)
+	Props.vault(B, land, roomOf.hall, { ribs = 10, turn = 0.2, color = BONE, vein = RESIN, thick = 9, steps = { { 0.86, 2.4, 13 }, { 0.95, 5.6, 15 } }, stepColor = C(120, 82, 52), mat = M.SmoothPlastic, bay = eggWall(4, 3, 7.4) })
+	Props.vault(B, land, roomOf.nursery, { ribs = 7, turn = 0.5, color = BONE, vein = RESIN, thick = 5.5, steps = { { 0.93, 2.4, 12 } }, stepColor = C(128, 90, 58), mat = M.SmoothPlastic, bay = eggWall(3, 3, 5.4) })
+	Props.vault(B, land, roomOf.comb, { ribs = 7, turn = 0.1, color = BONE:Lerp(WAX, 0.4), thick = 6, steps = { { 0.94, 2.4, 11 } }, stepColor = C(134, 96, 60), mat = M.SmoothPlastic })
+	-- what everybody walks towards: the amber heart over her seat, held in glass claws, and the
+	-- daylight that falls on it through the crater
+	do
+		local seat = under(150, -372)
+		local heart = B.put("QueenHeart", seat + V(0, 45, -4), V(17, 21, 17), C(255, 178, 70), M.Neon, false, A(0.2, 0.6, 0.3))
+		B.put("QueenHeart", seat + V(0, 45, -4), V(20, 17, 20), C(255, 210, 130), M.Glass, false, A(0.5, 0.1, 0.8), { clear = 0.45 })
+		B.lamp(heart, C(255, 190, 96), 60, 3.4)
+		for k = 0, 4 do
+			local a = k / 5 * pi * 2 + 0.3
+			local d = V(math.cos(a), 0, math.sin(a))
+			local p0, p1, p2 = seat + V(0, -1, -4) + d * 27, seat + V(0, 32, -4) + d * 23, seat + V(0, 58, -4) + d * 11
+			for i, s in { { p0, p1, 6 }, { p1, p2, 4 } } do
+				B.put("HeartClaw", (s[1] + s[2]) / 2, V(s[3], s[3] * 0.8, (s[2] - s[1]).Magnitude + 2), GLASS:Lerp(C(40, 90, 96), 0.42 - i * 0.14), M.Glass, i == 1, CFrame.lookAt(Vector3.zero, s[2] - s[1]), { clear = 0.08 })
+			end
+			-- (and the cords it feeds through, up into the vault)
+			local up = seat + V(0, 54, -4)
+			local out = seat + V(d.X * 34, 84, d.Z * 34 - 4)
+			B.put("HeartCord", (up + out) / 2, V(1.6, 1.6, (out - up).Magnitude), RESIN:Lerp(C(90, 50, 30), 0.35), M.SmoothPlastic, false, CFrame.lookAt(Vector3.zero, out - up))
+		end
+		B.drum("Daylight", under(112, -338, 52), 34, 104, C(255, 240, 206), M.Neon, false, { clear = 0.93 })
+		-- a line of small lights from each way in to the seat
+		for _, from in { { 100, -436 }, { 70, -290 } } do
+			local a, b = under(from[1], from[2]), seat
+			for k = 1, 4 do
+				local q = a:Lerp(b, k / 5.4)
+				for s = -1, 1, 2 do
+					local side = V(b.Z - a.Z, 0, a.X - b.X).Unit * s * 10
+					B.put("SeatLight", V(q.X + side.X, land.floor(q.X + side.X, q.Z + side.Z) + 0.7, q.Z + side.Z), V(1.6, 1.8, 1.6), C(255, 190, 90), M.Neon, false, A(0.2, k, 0.1))
+				end
+			end
 		end
 	end
 	-- the queen's seat: rings of wax and glass

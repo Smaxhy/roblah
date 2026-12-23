@@ -18,7 +18,7 @@ local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local GROUND = { Rock = true, Ground = true, CaveFloor = true, SeaBed = true, Water = true } -- (boats and buoys float: the water holds them)
-local LOOSE = { Surf = true, FarRock = true, Vent = true, CaveRoof = true } -- (a cave's roof is a skin on the rock over it)
+local LOOSE = { Surf = true, FarRock = true, FarHill = true, Daylight = true, Vent = true, CaveRoof = true } -- (a cave's roof is a skin on the rock over it)
 local failures = 0
 for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	local M = Loader.require(server.HunterLive[spec[2]])
@@ -33,7 +33,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	end)
 	for k = #r.hanging, 1, -1 do
 		local e = r.hanging[k]
-		if e.name == "AmberLamp" or e.name == "Path" and e.gap < 2 then -- (hung from the roof by its cord; the end of a slope, inside its pad)
+		if e.name == "AmberLamp" or e.name == "Fern" or e.name == "Path" and e.gap < 2 then -- (hung from the roof by its cord; a leaf, held at one end; the end of a slope, inside its pad)
 			table.remove(r.hanging, k)
 		end
 	end

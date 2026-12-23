@@ -1621,7 +1621,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function view(player: any, v: any)
 		v.arc = run.arc
 		v.stage, v.stages = ops.stage, #def.stages
-		v.left = if run.forced then nil else math.max(0, math.floor(run.t0 + R.clock.open - R.now()))
+		v.left = if run.forced then nil else math.max(0, math.floor(run.t0 + R.clock.open + (if run.grace then R.clock.grace else 0) - R.now()))
 		local root = Kit.rootOf(player)
 		v.onIsland = (root ~= nil and R.on(root.Position) == run.arc) or nil
 		if not v.onIsland then
@@ -1867,6 +1867,11 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		return ops.stageName() or "the end"
 	end
+	function ops.bossUp(): boolean
+		local m = ops.fight and ops.fight.m
+		return m ~= nil and not Kit.gone(m.model) and m.hum.Health > 0
+	end
+	ops.say = say
 	function ops.timeUp()
 		if ev.state == "running" then
 			E.finish(ev, "lost", def.news.lost)

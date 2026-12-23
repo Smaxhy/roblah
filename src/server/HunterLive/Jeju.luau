@@ -164,7 +164,7 @@ local pads = {
 }
 
 local made: any = nil
-function Island.land(): any
+function Island.land(pace: (() -> ())?): any
 	if not made then
 		made = Land.new({
 			half = Island.half, cell = 28, step = 8, shore = 2, bed = -4,
@@ -173,7 +173,8 @@ function Island.land(): any
 			paths = paths, rooms = rooms, pads = pads,
 			skylights = { { x = -420, z = 84, r = 40 } },
 			cave = { top = C(134, 122, 118), mat = M.Slate, roof = C(118, 106, 106) },
-		})
+		}, pace)
+
 	end
 	return made
 end
@@ -461,6 +462,34 @@ function Island.build(B: any, sign: any)
 		end
 	end)
 
+	-- ── along the ways ──
+	B.group("Wayside")
+	Props.trail(B, land, {
+		step = 26, stone = C(96, 98, 104), skip = { village = true },
+		turf = function(x: number, z: number): Color3
+			local K = KINDS[land.kindAt(x, z) or "grass"]
+			return K.top:Lerp(K.alt, 0.3 + hash(x, z, 9) * 0.5)
+		end,
+		grow = function(at: Vector3, h: number, x: number, z: number)
+			local kind = land.kindAt(x, z)
+			if kind == "forest" then
+				if h < 0.5 then
+					Props.fern(B, at, 5 + h * 7, C(74, 128, 74), 3)
+				else
+					Props.bush(B, at, 3.6 + h * 3, C(226, 128, 160))
+				end
+			elseif kind == "scree" or kind == "frost" or kind == "crater" or kind == "basalt" then
+				Props.rocks(B, at, 3 + h * 4, C(86, 88, 94), nil, false)
+			elseif kind == "meadow" then
+				Props.tuft(B, at, 3 + h * 2.4, C(214, 198, 138), if h > 0.7 then C(244, 236, 216) else nil)
+			elseif kind == "sand" then
+				B.put("Driftwood", at + V(0, 0.4, 0), V(5 + h * 6, 0.9, 1.1), C(168, 146, 118), M.Wood, false, A(0.05, h * 19, 0.08))
+			else
+				Props.tuft(B, at, 2.8 + h * 2, C(112, 168, 84), if h > 0.5 then (if h > 0.75 then C(255, 214, 90) else C(244, 170, 190)) else nil)
+			end
+		end,
+	})
+
 	-- ── the coast: ranks of basalt columns, arches, stacks ──
 	B.group("Coast")
 	for k, p in { { 340, 690 }, { 410, 668 }, { 484, 640 }, { 560, 606 }, { 636, 566 }, { -760, 480 }, { -820, 440 }, { -330, 690 } } do
@@ -515,6 +544,9 @@ function Island.build(B: any, sign: any)
 		local l = B.put("ThroatLight", under(p[1] + 11, p[2] + 6, 4.6), V(3.2, 12, 3.2), if k == 5 then C(130, 226, 226) else C(255, 156, 84), M.Neon, false, A(0.3, k, 0.3))
 		B.lamp(l, l.Color, 60, 2.6)
 	end
+	-- (the tube's own shape: arches of cooled rock with the heat still in their seams)
+	Props.vault(B, land, rooms[1], { ribs = 8, turn = 0.35, color = C(76, 74, 84), vein = C(255, 122, 52), thick = 7, steps = { { 0.92, 2.6, 13 } }, stepColor = C(92, 86, 92), mat = M.Basalt })
+	Props.vault(B, land, rooms[2], { ribs = 6, turn = 0.2, color = C(88, 92, 100), vein = C(96, 214, 220), thick = 4.5, steps = {}, stepColor = C(92, 86, 92), mat = M.Basalt })
 	B.put("CavePool", under(-640, 540, 0.3), V(44, 0.6, 22), C(70, 190, 206), M.Glass, false, nil, { clear = 0.12 })
 
 	-- ── the stair and the crater ──

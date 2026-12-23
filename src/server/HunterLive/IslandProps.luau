@@ -41,9 +41,54 @@ function Props.leafy(B: any, at: Vector3, h: number, tint: Color3)
 	B.put("Crown", top, V(h * 0.72, h * 0.3, h * 0.66), tint, M.LeafyGrass, false, A(0, t, 0), { shadow = true })
 	B.put("Crown", top + V(h * 0.06, h * 0.2, -h * 0.05), V(h * 0.5, h * 0.26, h * 0.52), tint:Lerp(C(176, 206, 118), 0.2), M.LeafyGrass, false, A(0.05, t + 0.7, 0))
 end
--- a jungle giant: buttress roots, a high flat canopy, a hanging vine
+-- a jungle giant, of four kinds: an umbrella, clouds of leaves on bare arms, a tower of shelves, a
+-- leaning one with a skirt of vines. Buttress roots on all of them
 function Props.giant(B: any, at: Vector3, h: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
+	local kind = math.floor(hash(at.Z, at.X, 7) * 4)
+	if kind > 0 then
+		local bark = C(112, 88, 66):Lerp(C(88, 82, 70), hash(at.X, at.Z, 3))
+		local lean = if kind == 3 then 0.16 else 0.03
+		local dir = V(math.cos(t), 0, math.sin(t))
+		B.put("Trunk", at + V(0, h * 0.36, 0) + dir * h * 0.36 * lean, V(h * 0.1, h * 0.76, h * 0.09), bark, M.Wood, true, CFrame.fromAxisAngle(V(dir.Z, 0, -dir.X), lean) * A(0, t, 0))
+		for k = 0, 2 do
+			local a = t + k * 2.1
+			B.put("Root", at + V(math.cos(a) * h * 0.09, h * 0.05, math.sin(a) * h * 0.09), V(h * 0.17, h * 0.14, h * 0.04), bark:Lerp(BLACK, 0.12), M.Wood, false, A(0, -a, -0.35))
+		end
+		local top = at + V(0, h * 0.72, 0) + dir * h * 0.72 * lean
+		if kind == 1 then
+			-- (clouds: each on the end of an arm, none level with another)
+			for k = 0, 3 do
+				local a = t + k * 1.7
+				local r, up = h * (0.17 + hash(k, at.X) * 0.1), h * (k * 0.085 - 0.06)
+				local tip = top + V(math.cos(a) * r, up, math.sin(a) * r)
+				local from = top + V(0, -h * 0.14, 0)
+				do
+					B.put("Arm", (from + tip) / 2, V(h * 0.035, h * 0.035, (tip - from).Magnitude), bark, M.Wood, false, CFrame.lookAt(Vector3.zero, tip - from))
+				end
+				local w = h * (0.36 - k * 0.03)
+				B.put("Canopy", tip + V(0, h * 0.05, 0), V(w, h * 0.17, w * 0.88), tint:Lerp(C(150, 200, 96), k * 0.09), M.LeafyGrass, false, A(0.06, a, 0.05), { shadow = k < 2 })
+			end
+			B.put("Canopy", top + V(math.cos(t + 5.1) * h * 0.12, h * 0.33, math.sin(t + 5.1) * h * 0.12), V(h * 0.24, h * 0.13, h * 0.25), tint:Lerp(C(170, 210, 104), 0.34), M.LeafyGrass, false, A(0, t + 0.5, 0))
+		elseif kind == 2 then
+			-- (shelves up a tall trunk, small to large and small again)
+			B.put("Arm", at + V(0, h * 0.82, 0), V(h * 0.06, h * 0.3, h * 0.06), bark, M.Wood, false, A(0, t, 0))
+			for k = 0, 4 do
+				local w = h * ({ 0.34, 0.5, 0.42, 0.3, 0.17 })[k + 1]
+				local a = t + k * 0.8
+				B.put("Canopy", at + V(math.cos(a) * h * 0.05, h * (0.42 + k * 0.135), math.sin(a) * h * 0.05), V(w, h * 0.095, w * 0.9), tint:Lerp(C(140, 186, 90), k * 0.08), M.LeafyGrass, false, A(0.04, a, -0.05), { shadow = k == 1 })
+			end
+		else
+			B.put("Canopy", top + V(0, h * 0.06, 0), V(h * 0.56, h * 0.2, h * 0.5), tint, M.LeafyGrass, false, A(0.05, t, 0.1), { shadow = true })
+			B.put("Canopy", top + dir * h * 0.16 + V(0, h * 0.19, 0), V(h * 0.36, h * 0.16, h * 0.38), tint:Lerp(C(150, 200, 96), 0.2), M.LeafyGrass, false, A(0, t + 0.7, 0.06))
+			for k = 0, 3 do
+				local a = t + k * 1.57 + 0.4
+				local len = h * (0.2 + hash(k, at.Z) * 0.22)
+				B.put("Vine", top + V(math.cos(a) * h * 0.22, h * 0.01 - len / 2, math.sin(a) * h * 0.2), V(1.4, len, 0.5), tint:Lerp(BLACK, 0.2 + k * 0.05), M.LeafyGrass, false, A(0, -a, 0))
+			end
+		end
+		return
+	end
 	B.put("Trunk", at + V(0, h * 0.36, 0), V(h * 0.1, h * 0.76, h * 0.1), C(112, 88, 66), M.Wood, true, A(0, t, 0))
 	for k = 0, 2 do
 		local a = t + k * 2.1
@@ -72,6 +117,23 @@ end
 function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
 	B.put("Bush", at + V(0, w * 0.26, 0), V(w, w * 0.62, w * 0.86), tint, M.LeafyGrass, false, A(0, t, 0))
+end
+-- a tuft of grass or a flower head on it: one block, two with the flower
+function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?)
+	local t = hash(at.X, at.Z) * 6
+	B.put("Tuft", at + V(0, w * 0.3, 0), V(w, w * 0.9, w * 0.6), tint, M.LeafyGrass, false, A(0.12, t, 0.1))
+	if bloom then
+		B.put("Bloom", at + V(math.cos(t) * w * 0.2, w * 0.86, math.sin(t) * w * 0.2), V(w * 0.5, w * 0.34, w * 0.5), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
+	end
+end
+-- a fern: long leaves arching out of one place (n of them)
+function Props.fern(B: any, at: Vector3, w: number, tint: Color3, n: number?)
+	local t = hash(at.X, at.Z) * 6
+	for k = 0, (n or 3) - 1 do
+		local a = t + k * pi * 2 / (n or 3)
+		local d = V(math.cos(a), 0.42 + (k % 2) * 0.3, math.sin(a)).Unit
+		B.put("Fern", at + d * w * 0.42, V(w * 0.26, w * 0.05 + 0.14, w * 0.9), tint:Lerp(C(160, 200, 100), (k % 2) * 0.18), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, d))
+	end
 end
 -- a citrus tree: a round crown of blocks with fruit in it
 function Props.citrus(B: any, at: Vector3, h: number)
@@ -286,6 +348,7 @@ end
 -- fn(x, y, z, h): h is that place's own number; return nothing. ok(x, z, y) says whether to
 function Props.scatter(land: any, x0: number, z0: number, x1: number, z1: number, n: number, seed: number, ok: ((number, number, number) -> boolean)?, fn: (number, number, number, number) -> ())
 	for k = 1, n do
+		land.breathe()
 		local x = x0 + (x1 - x0) * hash(k, seed, 1)
 		local z = z0 + (z1 - z0) * hash(k, seed, 2)
 		x, z = land.settle(x, z, 7)
@@ -308,6 +371,138 @@ function Props.scatter(land: any, x0: number, z0: number, x1: number, z1: number
 			end
 			if free and (not ok or ok(x, z, y)) then
 				fn(x, y, z, hash(x, z, seed))
+			end
+		end
+	end
+end
+
+-- ── the ground along the ways ────────────────────────────────────────────────────
+-- A path is one flat slab; this is what feet and weather have done to it: a worn track down its
+-- middle, turf creeping over its edges, stones, and what grows beside it.
+-- o = { step, turf = fn(x, z) -> Color3, track = Color3?, stone = Color3, grow = fn(at, h, x, z), skip = { [id] } }
+function Props.trail(B: any, land: any, o: any)
+	local up3 = V(0, 1, 0)
+	for pi2, p in land.paths do
+		if p.cave or p.bridge or o.skip and o.skip[p.id] then
+			continue
+		end
+		local wide = p.w > 40
+		for i = 1, #p.nodes - 1 do
+			local a, b = p.nodes[i], p.nodes[i + 1]
+			local flat = V(b[1] - a[1], 0, b[3] - a[3])
+			local len = flat.Magnitude
+			local dir = flat.Unit
+			local side = V(dir.Z, 0, -dir.X)
+			local n = math.max(1, math.floor(len / o.step + 0.5))
+			for k = 1, n do
+				land.breathe()
+				local t = (k - 0.5) / n
+				local h = hash(k, i, pi2 * 7)
+				local function on(q: number, lat: number): Vector3
+					local x, z = a[1] + (b[1] - a[1]) * q + side.X * lat, a[3] + (b[3] - a[3]) * q + side.Z * lat
+					local _, y = Land.onPath(p, a[1] + (b[1] - a[1]) * q, a[3] + (b[3] - a[3]) * q)
+					return V(x, y, z)
+				end
+				local e = math.min(0.4, 5 / len)
+				local fore, back = on(math.min(1, t + e), 0), on(math.max(0, t - e), 0)
+				local lay = CFrame.lookAt(Vector3.zero, fore - back)
+				local nrm = lay.UpVector
+				local mid = on(t, 0)
+				-- another path crosses here: leave the crossing alone
+				local crossed = false
+				for _, other in land.paths do
+					if other ~= p and not other.cave and not other.bridge and Land.onPath(other, mid.X, mid.Z) < other.w / 2 + p.w / 2 then
+						crossed = true
+						break
+					end
+				end
+				local sway = (h - 0.5) * p.w * (if wide then 0.5 else 0.22)
+				local base = p.look or C(150, 126, 92)
+				B.put("Track", on(t, sway) + nrm * 0.02, V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.24, len / n * 0.96), base:Lerp(C(74, 58, 44), 0.2 + h * 0.1), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.16, 0))
+				if crossed then
+					continue
+				end
+				for s = -1, 1, 2 do
+					local hs = hash(k * s, i, pi2)
+					local lat = s * (p.w / 2 - 0.6 + hs * 2.2)
+					local x, z = mid.X + side.X * lat, mid.Z + side.Z * lat
+					local level = math.abs(land.ledge(x + side.X * s * 6, z + side.Z * s * 6) - mid.Y) < 3.4
+					-- (turf over the edge where the ground is level with it; fallen stone where it isn't)
+					if level or hs < 0.45 then
+						B.put("Verge", on(t + (hs - 0.5) * 0.4 / n, lat) + nrm * 0.12, V(3.4 + hs * 4.6, 0.7, 7 + hash(i, k, s) * 9), o.turf(x, z), M.Grass, false, lay * A(0, (hash(s, k, i) - 0.5) * 0.7, 0))
+					else
+						local r = 1.6 + hs * 2.6
+						B.put("Pebble", on(t + (hs - 0.5) * 0.5 / n, lat - s * 1.6) + up3 * r * 0.24, V(r * 1.5, r, r * 1.2), o.stone:Lerp(BLACK, hs * 0.2), M.Slate, false, A(0.2, hs * 9, 0.1))
+					end
+					if level and hash(i * s, k, 13) < 0.66 then
+						local far = s * (p.w / 2 + 4 + hash(k, i * s, 3) * 9)
+						local gx, gz = mid.X + side.X * far, mid.Z + side.Z * far
+						gx, gz = land.settle(gx, gz, 3)
+						local gy = land.top(gx, gz)
+						if land.isLand(gx, gz) and not land.roofed(gx, gz) and math.abs(gy - mid.Y) < 3.6 then
+							o.grow(V(gx, gy, gz), hash(gx, gz, 17), gx, gz)
+						end
+					end
+				end
+				if h < (if wide then 0.9 else 0.45) then
+					local r = 0.8 + h * 1.7
+					B.put("Pebble", on(t, -sway * 1.5 + (h - 0.3) * p.w * 0.4) + up3 * r * 0.2, V(r * 1.5, r, r * 1.3), o.stone:Lerp(WHITE, h * 0.2), M.Slate, false, A(0.1, h * 20, 0.2))
+				end
+			end
+		end
+	end
+end
+
+-- ── a chamber's bones ────────────────────────────────────────────────────────────
+-- Ribs that spring from the floor and meet under the vault, steps round the wall, and between the
+-- ribs whatever `bay` puts there. Nothing stands in a way in.
+-- o = { ribs, color, vein = Color3?, thick, steps = { { r, h, d } }, stepColor, mat, bay = fn(at, turn, k, a) }
+function Props.vault(B: any, land: any, room: any, o: any)
+	local function open(x: number, z: number, m: number): boolean
+		for _, p in land.paths do
+			if p.cave and Land.onPath(p, x, z) < p.w / 2 + m then
+				return false
+			end
+		end
+		return land.roofed(x, z)
+	end
+	local H = room.height
+	local n = o.ribs
+	local thick = o.thick or 7
+	for k = 0, n - 1 do
+		land.breathe()
+		local a = k / n * pi * 2 + (o.turn or 0)
+		local c, s = math.cos(a), math.sin(a)
+		local function at(r: number, y: number): Vector3
+			return V(room.x + c * room.rx * r, room.floor + H * y, room.z + s * room.rz * r)
+		end
+		local foot = at(0.93, 0)
+		if open(foot.X, foot.Z, thick) then
+			local pts = { at(0.95, -0.03), at(0.85, 0.5), at(0.6, 0.76), at(0.32, 0.95) }
+			for i = 1, 3 do
+				local p, q = pts[i], pts[i + 1]
+				local w = thick * (1.25 - i * 0.22)
+				local cf = CFrame.lookAt(Vector3.zero, q - p)
+				B.put("Rib", (p + q) / 2, V(w, w * 1.25, (q - p).Magnitude + w * 0.7), o.color:Lerp(WHITE, i * 0.05), o.mat or M.Slate, i == 1, cf)
+				if o.vein and i < 3 then
+					B.put("RibVein", (p + q) / 2 - cf.UpVector * (if cf.UpVector.X * c + cf.UpVector.Z * s > 0 then w * 0.6 else -w * 0.6), V(w * 0.22, w * 0.3, (q - p).Magnitude * 0.86), o.vein, M.Neon, false, cf)
+				end
+			end
+		end
+		-- the bay between this rib and the next
+		local b = a + pi / n
+		local bx, bz = room.x + math.cos(b) * room.rx * 0.92, room.z + math.sin(b) * room.rz * 0.92
+		if o.bay and open(bx, bz, 13) then
+			o.bay(V(bx, room.floor, bz), math.atan2(room.x - bx, room.z - bz), k, b)
+		end
+	end
+	for _, st in o.steps or {} do
+		local m = math.ceil((room.rx + room.rz) * pi * st[1] / 30)
+		for k = 0, m - 1 do
+			local a = (k + 0.5) / m * pi * 2
+			local x, z = room.x + math.cos(a) * room.rx * st[1], room.z + math.sin(a) * room.rz * st[1]
+			if open(x, z, 15) and land.floor(x, z) <= room.floor + 0.5 then
+				B.put("RoomStep", V(x, room.floor + st[2] / 2 - 0.5, z), V(33, st[2] + 1, st[3]), o.stepColor:Lerp(BLACK, hash(k, st[2]) * 0.16), o.mat or M.Slate, true, A(0, math.atan2(room.x - x, room.z - z), 0))
 			end
 		end
 	end
@@ -337,6 +532,43 @@ function Props.sea(B: any, land: any, o: any)
 			end
 		end
 	end
+	-- open water beyond, as far as anybody can see (no bed: nobody gets there); where the water has
+	-- to stop, on the city's side, the mainland's hills stand in the haze
+	local xs = { -8925, -6925, -4925, -2925, -975, 975, math.min(2925, o.east or 2925) }
+	local zs = { -6925, -4925, -2925, -975, 975, 2925, 4925, 6925, 8925 }
+	local deepc = o.color:Lerp(C(24, 70, 100), 0.16)
+	for i = 1, #xs - 1 do
+		for j = 1, #zs - 1 do
+			local z0, z1 = zs[j], zs[j + 1]
+			if o.north then
+				z0 = math.max(z0, o.north)
+			end
+			local inner = i >= 4 and j >= 3 and j <= 5
+			if not inner and z1 - z0 > 40 and xs[i + 1] > xs[i] then
+				B.put("Water", V((xs[i] + xs[i + 1]) / 2, -0.8, (z0 + z1) / 2), V(xs[i + 1] - xs[i], 0.5, z1 - z0), deepc, M.SmoothPlastic, false)
+			end
+		end
+	end
+	local haze = C(150, 172, 196)
+	local function hills(x0: number, z0: number, x1: number, z1: number, seed: number)
+		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+		local n = math.floor(len / 430)
+		local turn = math.atan2(x1 - x0, z1 - z0)
+		for k = 0, n do
+			local t = k / n
+			local x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+			local h = 90 + hash(k, seed) * 90
+			B.put("FarHill", V(x, h / 2 - 8, z), V(110 + hash(k, seed, 2) * 60, h + 16, 500), o.top:Lerp(haze, 0.5 + hash(k, seed, 3) * 0.14), M.SmoothPlastic, false, A(0, turn + (hash(k, seed, 4) - 0.5) * 0.24, 0))
+			local h2 = 170 + hash(k, seed, 5) * 190
+			B.put("FarHill", V(x + math.cos(turn) * 60, h2 / 2 - 8, z - math.sin(turn) * 60), V(60, h2 + 16, 330 + hash(k, seed, 6) * 120), o.rock:Lerp(haze, 0.7), M.SmoothPlastic, false, A(0, turn + (hash(k, seed, 7) - 0.5) * 0.3, 0))
+		end
+	end
+	if o.east then
+		hills(o.east - 110, o.north or -6925, o.east - 110, 8925, 61)
+	end
+	if o.north then
+		hills(-8925, o.north + 110, o.east or 2925, o.north + 110, 62)
+	end
 	-- the reef: just off the shore all the way round
 	B.group("Reef")
 	local n = 116
@@ -349,6 +581,7 @@ function Props.sea(B: any, land: any, o: any)
 		local c, s = math.cos(a), math.sin(a)
 		local r = math.max(hx, hz) * 1.36
 		local off = 60 + hash(math.floor(k / 5), 5) * 70 + hash(k, 5) * 70
+		land.breathe()
 		while r > 60 and spec.inside(c * r, s * r) < -off do
 			r -= 12
 		end
@@ -389,6 +622,7 @@ function Props.surf(B: any, land: any, every: number)
 	local c = land.cell
 	local n = 0
 	for j = -land.nz, land.nz - 1 do
+		land.breathe()
 		for i = -land.nx, land.nx - 1 do
 			local x, z = (i + 0.5) * c, (j + 0.5) * c
 			if not land.isLand(x, z) then
