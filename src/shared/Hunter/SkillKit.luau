@@ -18,8 +18,8 @@
 	TWISTS   at mastery III a move learns something its kind lacked (TWISTS): a different way to
 	         behave, not a bigger number. At mastery VIII a move that pays off a combo comes back
 	         a third sooner. (At V it awakens, at X it is unbound: Progression, Ladder.)
-	FOLDS    where a class has two moves of the same shape, element and slot, the lesser is an
-	         EARLIER FORM of the better: once the better can be used the lesser leaves the lists,
+	FOLDS    where two moves a Hunter can use on one key play alike (Hunter/MovePlay), the lesser is
+	         an EARLIER FORM of the better: once the better can be used the lesser leaves the lists,
 	         unless it is on the bar already.
 ]]
 local SkillKit = {}
@@ -33,9 +33,18 @@ SkillKit.JOBS = {
 	guard = { name = "GUARD", line = "Keeps you and your side standing." },
 	finish = { name = "FINISH", line = "Your ultimate. Save it for an opening." },
 }
+-- (plays that do one job whatever key they're on: Hunter/MovePlay)
+SkillKit.PLAY_JOB = { hush = "control", tether = "control", trap = "control", decoy = "control", seize = "control", riposte = "guard", shell = "guard", lives = "guard", banner = "guard", lend = "guard", vow = "guard" } :: { [string]: string }
 function SkillKit.jobOf(ab: any): string
 	if ab.slot == "G" then
 		return "finish"
+	end
+	if ab.play then
+		-- (what it does to a foe first, then what its key is for)
+		if (ab.stun or 0) >= 0.5 or ab.pull or ab.taunt or (ab.slow or 1) <= 0.35 or SkillKit.PLAY_JOB[ab.play] == "control" then
+			return "control"
+		end
+		return SkillKit.PLAY_JOB[ab.play] or ({ Q = "build", E = "open", R = "spend", T = "guard" })[ab.slot]
 	end
 	local hurts = (ab.mult or 0) > 0
 	if ab.kind == "taunt" or (ab.stun and ab.stun >= 1) or ab.shape == "bind" or ab.pull then
@@ -214,9 +223,22 @@ SkillKit.TWISTS = {
 	taunt = { set = { weaken = 0.85 }, line = "What it calls hits softer." },
 	construct = { mul = { duration = 1.2 }, line = "It stands longer." },
 }
+-- (a move with a play: by when its damage happens)
+local PLAY_TWIST = {
+	hold = { mul = { hold = 0.72 }, line = "It charges faster." },
+	again = { add = { presses = 1, bounces = 1 }, mul = { window = 1.25, fuse = 1.25, duration = 1.2 }, line = "One more press, and longer to make it." },
+	wait = { mul = { radius = 1.2, duration = 1.1 }, line = "It catches more of them." },
+	lasts = { mul = { duration = 1.2 }, add = { uses = 1, bounces = 1 }, line = "It lasts longer." },
+	press = { mul = { range = 1.2, radius = 1.15 }, line = "It reaches further." },
+}
+local MovePlay: any = nil
+function SkillKit.playTwist(v: any): any
+	MovePlay = MovePlay or require(script.Parent:WaitForChild("MovePlay"))
+	return PLAY_TWIST[MovePlay.sig(v).timing]
+end
 -- the twist a move has at a mastery rank, put on a copy (v) of it. Returns its line.
 function SkillKit.twist(v: any, rank: number, slotMult: number?): string?
-	local t = SkillKit.TWISTS[v.kind]
+	local t = if v.play then SkillKit.playTwist(v) else SkillKit.TWISTS[v.kind]
 	if not t or rank < SkillKit.TWIST_AT or (t.only and v.shape ~= t.only) then
 		return nil
 	end
@@ -245,27 +267,39 @@ function SkillKit.twist(v: any, rank: number, slotMult: number?): string?
 end
 
 -- ── folds: earlier forms ──
--- marks `ab.later = <id>` on every move that has a better one of the same class, group, slot, shape
--- and element (Abilities calls it once, when its list is made)
-function SkillKit.fold(list: { any })
-	local groups: { [string]: { any } } = {}
-	for _, ab in list do
-		if not ab.sig and ab.family == nil then
-			local key = table.concat({ ab.class or "", ab.group or "", ab.slot, ab.shape, ab.element or "", tostring(ab.subclass), tostring(ab.upTier), tostring(ab.unlock ~= nil and ab.unlock or "") }, "|")
-			groups[key] = groups[key] or {}
-			table.insert(groups[key], ab)
+-- of the moves a Hunter can use now, those that play like a better one on the same key (Hunter/
+-- MovePlay.alike): { [lesser id] = the better's id }. The higher tier stands; between two of a tier,
+-- the later one
+function SkillKit.earlier(moves: { any }): { [string]: string }
+	MovePlay = MovePlay or require(script.Parent:WaitForChild("MovePlay"))
+	local order = table.clone(moves)
+	table.sort(order, function(a, b)
+		return if a.tier ~= b.tier then a.tier > b.tier else (a.order or 0) > (b.order or 0)
+	end)
+	local out: { [string]: string } = {}
+	-- (by key and behaviour, so only those that could be alike are held together)
+	local stands: { [string]: { any } } = {}
+	for _, ab in order do
+		local key = ab.slot .. "|" .. MovePlay.sigOf(ab).b
+		local list = stands[key]
+		if not list then
+			list = {}
+			stands[key] = list
 		end
-	end
-	for _, g in groups do
-		table.sort(g, function(a, b)
-			return if a.tier ~= b.tier then a.tier < b.tier else a.order < b.order
-		end)
-		for i = 1, #g - 1 do
-			if g[i + 1].tier > g[i].tier then
-				g[i].later = g[i + 1].id
+		local better = nil
+		for _, o in list do
+			if MovePlay.alike(ab, o) then
+				better = o
+				break
 			end
 		end
+		if better then
+			out[ab.id] = better.id
+		else
+			table.insert(list, ab)
+		end
 	end
+	return out
 end
 
 function SkillKit.problems(list: { any }): { string }

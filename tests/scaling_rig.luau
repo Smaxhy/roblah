@@ -24,7 +24,7 @@ Rig.LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 5
 
 function Rig.new(opts: any?): any
 	process.env.LIFESIM_PACK = "BitLeveling"
-	local env = LiveRig.boot({ players = 1, civilians = 1 })
+	local env = LiveRig.boot({ players = 1, civilians = 1, cframe = opts and opts.cframe })
 	env.Config.hunterLive.events = false -- (no city events in the middle of a measurement)
 	local ok, err = env.install()
 	assert(ok, tostring(err))

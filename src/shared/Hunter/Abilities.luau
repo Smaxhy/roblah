@@ -708,6 +708,9 @@ for _, s in Abilities.SCHOOLS do
 	schoolOf[s.id] = s
 end
 local T = Abilities.TIER
+-- (how a move plays, where it isn't only its shape: Hunter/MovePlay, assigned in Hunter/MovePlays)
+Abilities.MovePlay = require(script.Parent:WaitForChild("MovePlay"))
+Abilities.MovePlays = require(script.Parent:WaitForChild("MovePlays"))
 -- (the owner, later: "skills cost more to use, MP and cooldown") on top of the owner's own tuning
 -- below: every move costs this much more MP and waits this much longer, by slot
 Abilities.COST_UP = {
@@ -716,7 +719,11 @@ Abilities.COST_UP = {
 }
 -- (owner) how much quicker each class casts its non-ultimate moves
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
-for i, ab in list do
+local function finish(ab: any, i: number)
+	if Abilities.MovePlays[ab.id] then
+		local old = Abilities.SHAPES[ab.shape]
+		Abilities.MovePlay.apply(ab, Abilities.MovePlays[ab.id], T.size[math.clamp(ab.tier, 1, 6)] * (ab.size or 1), old and old.dmg)
+	end
 	local sh = Abilities.SHAPES[ab.shape]
 	assert(sh, "move " .. tostring(ab.id) .. ": unknown shape " .. tostring(ab.shape))
 	local t = math.clamp(ab.tier, 1, 6)
@@ -734,7 +741,7 @@ for i, ab in list do
 	end
 	-- the shape's defaults (geometry grows with tier and size)
 	local grow = T.size[t] * (ab.size or 1)
-	for k, v in sh.def do
+	for k, v in if ab.play then {} else sh.def do
 		if ab[k] == nil then
 			if GEOM[k] then
 				ab[k] = math.floor(v * grow * 10 + 0.5) / 10
@@ -777,24 +784,26 @@ for i, ab in list do
 	local slower = r2(ab.cd * cdUp)
 	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1)
-	if ab.kind == "zone" then
+	if ab.play then
+		ab.mult = r2(total) -- (all of it: server/HunterLive/Plays shares it out)
+	elseif ab.kind == "zone" then
 		ab.mult = r2(total * ab.tick / ab.duration)
 	elseif ab.kind == "construct" then
 		ab.mult = r2(total * 0.9 / ab.duration)
 	else
 		ab.mult = r2(total)
 	end
-	if sh.heal or ab.heals then
+	if (sh.heal and not ab.play) or ab.heals then
 		local h = T.heal[t] * S.heal * (ab.healMul or 1)
-		if sh.hot or ab.kind == "zone" or ab.kind == "construct" then
+		if (if ab.play then ab.hot else (sh.hot or ab.kind == "zone" or ab.kind == "construct")) then
 			h = h * 1.6 * (ab.tick or 1) / (ab.duration or 6)
 		end
 		ab.heal = math.min(1, math.floor(h * 1000 + 0.5) / 1000)
 	end
-	if sh.guard or ab.guards then
+	if (sh.guard and not ab.play) or ab.guards then
 		ab.guard = r2(1 - math.min(0.75, T.guard[t] * S.guard * (ab.guardMul or 1)))
 	end
-	local b = ab.buffs or sh.buff
+	local b = ab.buffs or (if ab.play then nil else sh.buff)
 	if b == "dmg" then
 		ab.buff = { dmg = r2(1 + T.buff[t] * S.buff * (ab.buffMul or 1)) }
 	elseif b == "speed" then
@@ -807,7 +816,15 @@ for i, ab in list do
 		ab.expose = r2(1 + T.debuff[t])
 	end
 	ab.heals, ab.guards, ab.buffs = nil, nil, nil
+	if ab.play then
+		ab.desc = Abilities.MovePlay.words(ab)
+	end
 end
+
+for i, ab in list do
+	finish(ab, i)
+end
+Abilities.finish = finish -- (tests put a play on a move of their own)
 
 Abilities.list = list
 Abilities.byId = {} :: { [string]: any }
@@ -816,7 +833,6 @@ for _, ab in list do
 	ab.job = Abilities.SkillKit.jobOf(ab)
 	ab.words = Abilities.SkillKit.words(ab)
 end
-Abilities.SkillKit.fold(list)
 
 -- the abilities a class can ever see: its own, and the ones open to it
 function Abilities.forClass(class: string): { any }
@@ -1110,12 +1126,12 @@ function Abilities.problems(): { string }
 			heal = { "radius", "heal" }, shield = { "guard", "duration" }, taunt = { "radius", "duration" },
 			construct = { "duration", "tick", "construct" }, blink = { "range" }, aoe = {},
 		}
-		for _, k in needs[ab.kind] or {} do
+		for _, k in if ab.play then {} else needs[ab.kind] or {} do
 			if ab[k] == nil then
 				table.insert(out, where .. ": a " .. tostring(ab.kind) .. " needs " .. k)
 			end
 		end
-		if ab.kind == "aoe" and ab.radius == nil and ab.range == nil then
+		if ab.kind == "aoe" and not ab.play and ab.radius == nil and ab.range == nil then
 			table.insert(out, where .. ": an aoe needs a radius or a range")
 		end
 		if ab.tick and ab.tick < 0.25 then

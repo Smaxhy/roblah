@@ -161,7 +161,7 @@ end
 Scaling.OVER_TIME = { host = 1.1, most = 1.15, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
 function Scaling.perHit(ab: any, base: any?): number
 	local raw = ab.raw or ab.mult or 0
-	if raw <= 0 or (ab.kind ~= "zone" and ab.kind ~= "construct") or not ab.tick or not ab.duration then
+	if raw <= 0 or ab.play or (ab.kind ~= "zone" and ab.kind ~= "construct") or not ab.tick or not ab.duration then
 		return raw
 	end
 	local b = base or ab
