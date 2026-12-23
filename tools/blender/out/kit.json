@@ -1291,123 +1291,123 @@
    "bones": 0
   },
   "hair_wolf": {
-   "verts": 4999,
-   "tris": 3736,
+   "verts": 5010,
+   "tris": 3734,
    "bones": 0
   },
   "hair_undercut": {
-   "verts": 2795,
-   "tris": 2504,
+   "verts": 2820,
+   "tris": 2474,
    "bones": 0
   },
   "hair_pompadour": {
-   "verts": 2923,
-   "tris": 2568,
+   "verts": 2918,
+   "tris": 2566,
    "bones": 0
   },
   "hair_curtain": {
-   "verts": 4422,
-   "tris": 3356,
+   "verts": 4410,
+   "tris": 3354,
    "bones": 0
   },
   "hair_long_straight": {
-   "verts": 3555,
+   "verts": 3570,
    "tris": 2880,
    "bones": 0
   },
   "hair_long_wavy": {
-   "verts": 3753,
+   "verts": 3768,
    "tris": 2840,
    "bones": 0
   },
   "hair_bob": {
-   "verts": 4645,
-   "tris": 3688,
+   "verts": 4639,
+   "tris": 3684,
    "bones": 0
   },
   "hair_pixie": {
-   "verts": 4391,
-   "tris": 3264,
+   "verts": 4395,
+   "tris": 3262,
    "bones": 0
   },
   "hair_spiky": {
-   "verts": 4846,
+   "verts": 4844,
    "tris": 3280,
    "bones": 0
   },
   "hair_messy": {
-   "verts": 4922,
-   "tris": 3648,
+   "verts": 4879,
+   "tris": 3646,
    "bones": 0
   },
   "hair_buzz": {
-   "verts": 2560,
+   "verts": 2535,
    "tris": 2480,
    "bones": 0
   },
   "hair_mohawk": {
-   "verts": 2103,
+   "verts": 2116,
    "tris": 1672,
    "bones": 0
   },
   "hair_ponytail_high": {
-   "verts": 4660,
-   "tris": 3528,
+   "verts": 4656,
+   "tris": 3496,
    "bones": 0
   },
   "hair_ponytail_low": {
-   "verts": 4920,
-   "tris": 3776,
+   "verts": 4922,
+   "tris": 3738,
    "bones": 0
   },
   "hair_twin_buns": {
-   "verts": 6325,
-   "tris": 4536,
+   "verts": 6307,
+   "tris": 4468,
    "bones": 0
   },
   "hair_braid": {
-   "verts": 7807,
-   "tris": 5434,
+   "verts": 7808,
+   "tris": 5364,
    "bones": 0
   },
   "hair_hime": {
-   "verts": 3363,
+   "verts": 3367,
    "tris": 2820,
    "bones": 0
   },
   "hair_afro": {
-   "verts": 6078,
+   "verts": 6039,
    "tris": 3064,
    "bones": 0
   },
   "hair_locs": {
-   "verts": 3630,
-   "tris": 2688,
+   "verts": 3638,
+   "tris": 2682,
    "bones": 0
   },
   "hair_topknot": {
-   "verts": 3657,
-   "tris": 3136,
+   "verts": 3634,
+   "tris": 3062,
    "bones": 0
   },
   "hair_slick": {
-   "verts": 2872,
+   "verts": 2863,
    "tris": 2176,
    "bones": 0
   },
   "hair_twintails": {
-   "verts": 7088,
-   "tris": 5216,
+   "verts": 7101,
+   "tris": 5156,
    "bones": 0
   },
   "hair_side_swept": {
-   "verts": 4477,
-   "tris": 3344,
+   "verts": 4499,
+   "tris": 3338,
    "bones": 0
   },
   "hair_shaggy": {
-   "verts": 5214,
-   "tris": 3988,
+   "verts": 5210,
+   "tris": 3984,
    "bones": 0
   },
   "robe_long": {
@@ -1441,12 +1441,12 @@
    "bones": 0
   },
   "hair_hat": {
-   "verts": 2255,
+   "verts": 2257,
    "tris": 1988,
    "bones": 0
   },
   "hair_hat_long": {
-   "verts": 2736,
+   "verts": 2772,
    "tris": 2528,
    "bones": 0
   }
@@ -1659,14 +1659,14 @@
    },
    "hair_braid": {
     "size": [
-     1.5794972641029026,
+     1.638410943675948,
      3.521656661251579,
-     2.058786240018963
+     2.0482074525861362
     ],
     "centre": [
      0.0,
      -0.7818944375799389,
-     0.21715131215425504
+     0.22244070587066822
     ]
    },
    "hair_hime": {
@@ -1767,26 +1767,26 @@
    },
    "hair_hat": {
     "size": [
-     1.7147375619498448,
-     1.0206868317173838,
-     1.7011058480422339
+     1.6982191861391622,
+     1.0209729193268249,
+     1.6791393471455276
     ],
     "centre": [
      0.0,
-     0.1269330163340098,
-     0.019432720631576916
+     0.1267899725292893,
+     0.027985479324277807
     ]
    },
    "hair_hat_long": {
     "size": [
-     1.812891443457167,
-     2.1470779086492624,
-     1.768598432693333
+     1.8146295089575708,
+     2.147078726019931,
+     1.7497196514692481
     ],
     "centre": [
      0.0,
-     -0.43626252213192956,
-     0.053179012957126515
+     -0.4362629308172637,
+     0.06327563148613807
     ]
    }
   },

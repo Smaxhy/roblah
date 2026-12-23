@@ -496,4 +496,4 @@ def fur_ring(p, C, slot="fur", L=0.34, w=None, h=0.07, rows=2, sweep=0.35, seed=
             l = L * rng.uniform(0.86, 1.14)
             c = c + d * L * step * (r - (rows - 1) / 2) + o * (base * 0.75 + 0.03 * (rows - 1 - r))
             q = [c - d * l * 0.42 - o * base * 0.55, c + o * h * 0.55, c + d * l * 0.42 + o * h * 0.6, c + d * l * 0.78 + o * h * 0.15]
-            p.add(lock(q, w, h, out=tuple(o), root=0.75, peak=0.35, point=0.85, ridge=0.5), slot, flat=flat * (0.92 + 0.12 * (rows - 1 - r)) * rng.uniform(0.97, 1.03))
+            p.add(lock(q, w, h, out=tuple(o), root=0.75, peak=0.35, point=0.85, ridge=0.5, thin=True), slot, flat=flat * (0.92 + 0.12 * (rows - 1 - r)) * rng.uniform(0.97, 1.03))

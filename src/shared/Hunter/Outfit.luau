@@ -127,7 +127,16 @@ function Outfit.extra(ctx: any, Looks: any)
 end
 
 function Outfit.headwear(ctx: any)
-	Garb.wear(ctx, GarbSets.headwear(ctx.look.headwear or "none"))
+	local r = GarbSets.headwear(ctx.look.headwear or "none")
+	local halo = ctx.look.headwear == "halo" and r and Garb.info(r[1][1])
+	if halo and ctx.hairTop then
+		-- (up clear of the hair)
+		local low = halo[1][8] - halo[1][11] / 2
+		local up = table.clone((r :: any)[1])
+		up.shift = { 0, math.max(0, ctx.hairTop + 0.10 - low), 0 }
+		r = { up }
+	end
+	Garb.wear(ctx, r)
 end
 
 function Outfit.back(ctx: any)

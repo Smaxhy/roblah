@@ -225,19 +225,20 @@ local function hex(t: string): Color3
 	return Color3.fromRGB(tonumber(t:sub(2, 3), 16) or 0, tonumber(t:sub(4, 5), 16) or 0, tonumber(t:sub(6, 7), 16) or 0)
 end
 local METAL = Enum.Material.SmoothPlastic
+local FUR = hex("#b59e7e")
 -- "top*0.8~m" -> { color, material, reflect } (see GarbSets)
 function Garb.paint(ctx: any, text: any): any
 	if type(text) ~= "string" then
 		return text
 	end
 	local base, rest = string.match(text, "^([#%w_]+)(.*)$")
-	local own = { top = ctx.col, trim = ctx.trim, bottom = ctx.bottomCol, armor = ctx.armorCol, back = ctx.backCol, skin = ctx.skin, hair = ctx.hairCol }
+	local own = { top = ctx.col, trim = ctx.trim, bottom = ctx.bottomCol, armor = ctx.armorCol, back = ctx.backCol, skin = ctx.skin, hair = ctx.hairCol, fur = ctx.fur or FUR }
 	local c: Color3 = own[base :: string]
 	if not c then
 		local fixed = GarbSets.COLORS[base]
 		c = if fixed then Color3.fromRGB(fixed[1], fixed[2], fixed[3]) elseif base and base:sub(1, 1) == "#" then hex(base) else Color3.new(1, 1, 1)
 	end
-	if own[base :: string] and base ~= "skin" and base ~= "hair" then
+	if own[base :: string] and base ~= "skin" and base ~= "hair" and base ~= "fur" then
 		-- (dark cloth is painted properly dark: the lighter edges keep its shape readable)
 		local l = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
 		if l < 0.32 then

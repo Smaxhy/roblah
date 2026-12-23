@@ -117,12 +117,12 @@ def _(p):
 @s_("moon_back", "torso")
 def _(p):
     """a red moon at the back, thin and tall"""
-    N = plane((0.10, 1.02, 0.92), (-1, 0, 0), (0, 1, 0))
-    q = crescent(1.34, off=0.30, n=16)
+    N = plane((0.10, 1.02, 0.92), (1, 0, 0), (0, 1, 0))
+    q = [(-x, y) for x, y in crescent(1.34, off=0.30, n=16)][::-1]
     p.add(sheet(q, N, t=0.10, b=0.035, back=True), "armor", flat=0.88)
     p.add(border(q, N, w=0.05, t=0.03, b=0.012, off=0.095), "trim")
-    M = plane((0.10, 1.02, 0.92), (1, 0, 0), (0, 1, 0))
-    c = [(-x, y) for x, y in q]
+    M = plane((0.10, 1.02, 0.92), (-1, 0, 0), (0, 1, 0))
+    c = [(-x, y) for x, y in q][::-1]
     p.add(border(c, M, w=0.06, t=0.03, b=0.012, off=0.0), "glow")
     p.add(tube([(0.0, 0.30, 0.56), (0.05, 0.0, 0.92)], 0.10, 6), "metal")
     S = free(lambda u, v: (0.16 + 0.55 * v + u, -0.18 - 1.5 * max(0.0, v) ** 1.1, 0.98 + 0.14 * v + 0.05 * math.sin(v * 7)))
@@ -444,7 +444,7 @@ def _(p):
     p.add(boxy(1.76, 1.50, 1.36, 0.26, 0.06, 0.05).move(0, 0, 0.90), "armor", flat=0.9)
     for x in (-1.14, -0.57, 0.0, 0.57, 1.14):
         p.add(boxy(2.12, 1.72, 0.19, 0.23, 0.04, 0.04).move(x, 0, 0.90), "armor", flat=0.95)
-    N = plane((0, 0, 1.08), (-1, 0, 0), (0, 1, 0))
+    N = plane((0, 0, 1.08), (1, 0, 0), (0, 1, 0))
     for k, y in enumerate((1.18, 0.84, 0.50, 0.16, -0.18)):
         p.add(line([(-1.2, y), (1.2, y)], N, w=0.016, t=0.010, step=None), "dark", flat=0.7)
         for x in np.arange(-0.9 + 0.3 * (k % 2), 1.2, 0.6):
@@ -626,7 +626,7 @@ def _(p):
 def _(p):
     """steel pinions folded down the back, long as a coat"""
     p.add(boxy(0.86, 0.10, 0.34, 0.15, 0.06, 0.05).move(0, 0, 0.74), "armor", flat=0.86)
-    p.add(line([(0, 0.20), (0, 0.76)], plane((0, 0, 0.90), (-1, 0, 0), (0, 1, 0)), w=0.035, t=0.03, step=None), "glow")
+    p.add(line([(0, 0.20), (0, 0.76)], plane((0, 0, 0.90), (1, 0, 0), (0, 1, 0)), w=0.035, t=0.03, step=None), "glow")
     for s in (-1, 1):
         j = V(s * 1.02, 1.36, 0.92)
         p.add(tube(curve([(s * 0.22, 0.62, 0.78), (s * 0.70, 1.20, 0.90), tuple(j), (s * 1.34, 0.92, 0.94)], 3), 0.13, 6, radii=[1, 1, 1.15, 0.5]), "armor", flat=0.92)

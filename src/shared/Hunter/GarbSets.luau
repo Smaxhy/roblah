@@ -245,7 +245,7 @@ function GarbSets.top(d: any, o: any): { any }
 	if c == "mandarin" or c == "rib" then add("w_collar_stand", { main = "top", trim = "trim" })
 	elseif c == "high" or d.highNeck then add("w_collar_high", { main = "top", trim = if d.highNeck then "top*0.8" else "trim" })
 	elseif c == "flare" then add("w_collar_flare", { main = "top", trim = "trim" })
-	elseif c == "fur" then add("w_collar_fur", { main = "#cdbda4" })
+	elseif c == "fur" then add("w_collar_fur", { main = "fur" })
 	elseif c == "sailor" then add("w_collar_sailor", { main = "trim", trim = "white", second = "#c8323c" })
 	elseif c == true and not d.open and not d.shirtBody then add("w_shirtfront", { main = "top*1.06", trim = METAL }) end
 	if d.hood and not o.noHood then add("w_hood", { main = "top*0.95", trim = "trim" }) end
@@ -267,7 +267,7 @@ function GarbSets.top(d: any, o: any): { any }
 	elseif s ~= "none" then add("w_sleeve_long", sp) end
 	if d.stripes and s == "long" then add("w_sleeve_stripe", { trim = "trim" }) end
 	if d.cuffs == "trim" or d.cuffs == "rune" then add("w_cuff", { main = "top*1.08", trim = "trim", metal = "gold~m" }) end
-	if d.cuffs == "fur" then add("w_cuff_fur", { main = "#cdbda4" }) end
+	if d.cuffs == "fur" then add("w_cuff_fur", { main = "fur" }) end
 	if (d.bracers or d.wraps) and not o.bracers then
 		if d.wraps then add("w_wraps_arm", { main = "#b8ab94" }) else add("a_bracer_leather", { main = "leather", trim = "hide", leather = "darkhide" }) end
 	end
@@ -334,7 +334,7 @@ local SHOE: { [string]: any } = {
 	sabatons = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "w_boot", { main = "iron", trim = "iron", leather = "iron", metal = METAL, dark = "sole" } } },
 	greaves = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "w_boot", { main = "#4a3f3a", trim = "hide", leather = "leather", metal = METAL, dark = "sole" } } },
 	shade_boots = { { "w_boot_knee", { main = "ink", trim = "trim", leather = "darkhide", metal = METAL, dark = "sole" } }, { "a_greave_leather", { main = "ink", trim = "trim", leather = "darkhide" } } },
-	ranger_boots = { { "w_boot_knee", { main = "leather", trim = "hide", leather = "darkhide", metal = METAL, dark = "sole" } }, { "w_boot_fur", { main = "#cdbda4" } } },
+	ranger_boots = { { "w_boot_knee", { main = "leather", trim = "hide", leather = "darkhide", metal = METAL, dark = "sole" } }, { "w_boot_fur", { main = "fur" } } },
 	war_boots = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "w_boot", { main = "coal", trim = "coal", leather = "leather", metal = METAL, dark = "sole" } }, { "a_leg_rune", { glow = "trim~g" } } },
 }
 function GarbSets.shoes(id: string): { any }
@@ -422,8 +422,13 @@ local SIGN: { [string]: { any } } = {
 	},
 }
 GarbSets.SIGN = SIGN
+-- each class line's fur ("fur" in a recipe): its own beast's, so no two lines share a ruff
+GarbSets.FUR = {
+	fighter = { "#4a3630", "#565761", "#6f7480" }, mage = { "#aeb8cc", "#b9793f", "#e2ddd0" }, assassin = { "#2f2c37", "#8d3f2a", "#454b55" },
+	tanker = { "#d3c19d", "#868a94", "#8f5432" }, ranger = { "#86663f", "#bd9c72", "#525b67" }, healer = { "#ebe2d0", "#dfe6e4", "#d9b08c" },
+}
 local LINE_PAINT = {
-	main = "top", trim = "trim", armor = "armor", metal = "gold~m", leather = "leather", glow = "trim~g", fur = "#cdbda4",
+	main = "top", trim = "trim", armor = "armor", metal = "gold~m", leather = "leather", glow = "trim~g", fur = "fur",
 	bone = "#e4d9bf", wood = "#8a5a36", paper = "paper", dark = "ink", white = "white",
 }
 
@@ -472,7 +477,7 @@ function GarbSets.armor(d: any): { any }?
 		add("a_sh_" .. f.shoulders, if f.shoulders == "leather" then L else P, { side = if f.one then "L" else nil })
 	end
 	if f.gorget then add("a_gorget", P) end
-	if f.fur then add("w_collar_fur", { main = "#cdbda4" }) end
+	if f.fur then add("w_collar_fur", { main = "fur" }) end
 	if f.mantle then
 		add("w_mantle", { main = "top*0.85", trim = "trim" })
 		if not f.shoulders then add("w_mantle_arm", { main = "top*0.85", trim = "trim" }) end
@@ -607,7 +612,7 @@ local HAT: { [string]: any } = {
 	officer_cap = { { "h_cap", { main = "navy", trim = "ink", dark = "ink", metal = "gold~m" } } },
 	hardhat = { { "h_hard", { main = "#f0c428", dark = "ink", glow = "#fff4c0~g" } } },
 	bucket_hat = { { "h_bucket", { main = "top", trim = "trim" } } },
-	fur_hat = { { "h_fur", { main = "back", trim = "#cdbda4" } } },
+	fur_hat = { { "h_fur", { main = "back", trim = "fur" } } },
 	feather_cap = { { "h_tricorn", { main = "top", trim = "trim" } }, { "h_feather", { main = "white", trim = "trim", metal = "gold~m" } } },
 }
 -- worn over the hair (LID: a hat with a brim, over the short cut for under hats: GarbSets.hatCut)
@@ -747,7 +752,7 @@ function GarbSets.back(id: string, headwear: string?): { any }?
 		{ "w_cape_collar", { main = "back*0.92", metal = "gold~m" } },
 	}
 	if c.hood and not (headwear and string.find(headwear, "hood")) then table.insert(out, { "w_hood", { main = "back*0.94", trim = edge } }) end
-	if c.fur then table.insert(out, { "w_collar_fur", { main = "#cdbda4" } }) end
+	if c.fur then table.insert(out, { "w_collar_fur", { main = "fur" } }) end
 	return out
 end
 

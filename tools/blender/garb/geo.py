@@ -724,7 +724,7 @@ def tube(path, r=0.03, n=6, closed=False, caps=True, tint=None, radii=None, flat
     return m
 
 
-def lock(path, w, h, out=None, sides=None, root=0.7, peak=0.35, point=1.0, tip=0.0, ridge=0.35, tint=None, twist=0.0, tipfade=0.0, steps=None):
+def lock(path, w, h, out=None, sides=None, root=0.7, peak=0.35, point=1.0, tip=0.0, ridge=0.35, tint=None, twist=0.0, tipfade=0.0, steps=None, thin=False):
     """A chunky pointed lock: swept along the path, its cross-section a ridged lens (wide, its flat
     side in). out: which way is outward (a vector, or a function of the point). It starts `root` of
     its width, is widest at `peak`, and runs to a point."""
@@ -749,17 +749,25 @@ def lock(path, w, h, out=None, sides=None, root=0.7, peak=0.35, point=1.0, tip=0
             s, o = s * math.cos(a) + o * math.sin(a), o * math.cos(a) - s * math.sin(a)
         hw, hh = w * 0.5 * max(k, 0.02), h * max(k, 0.03)
         shape = [(-1, 0.0), (-0.62, 0.62), (0.0, 1.0), (0.62, 0.62), (1, 0.0), (0.0, -0.32)]
+        if thin:
+            shape = shape[:5]
         rings.append([m.vert(P[i] + s * x * hw + o * y * hh) for x, y in shape])
-    n = 6
+    n = len(shape)
+    # (a tip run to nothing is one point: no sliver of a cap)
+    apex = m.vert(P[-1]) if N > 1 and k < 0.05 else None
     for i in range(N - 1):
         a, b = rings[i], rings[i + 1]
         t = (d[i] + d[i + 1]) / 2 / total
         for k in range(n):
             j = (k + 1) % n
             tn = tint
+            if apex is not None and i == N - 2:
+                m.face((a[j], a[k], apex), ("e" if k in (1, 2) else "f"), tn)
+                continue
             m.face((a[j], a[k], b[k], b[j]), ("e" if k in (1, 2) else "f"), tn)
     m.face(tuple(rings[0]), "f", tint)
-    m.face(tuple(reversed(rings[-1])), "f", tint)
+    if apex is None:
+        m.face(tuple(reversed(rings[-1])), "f", tint)
     return m
 
 

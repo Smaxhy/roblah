@@ -328,11 +328,12 @@ def _():
     for i, p in enumerate(around(-62, 242, 13)):
         th = 74 if 230 < p % 360 < 310 else (92 if p < -20 or p > 200 else 100)
         h.comb(p, th * 0.94, T, 0.36)
-    # the parted front: from the middle parting, separate pointed locks falling apart to each side
+    # the parted front: from the middle parting, separate pointed locks falling apart to each side,
+    # close to the head, the brow bare between them
+    at = lambda a, r, y: (r * math.sin(math.radians(a)), y, -r * math.cos(math.radians(a)))
     for s in (-1, 1):
-        for x1, y1, x0, w, o, fl in ((0.68, -0.40, 0.20, 0.22, 1.00, 0.02), (0.63, -0.12, 0.16, 0.25, 1.10, 0.07), (0.52, 0.00, 0.11, 0.25, 1.04, 0.09), (0.39, 0.12, 0.07, 0.25, 1.15, 0.10), (0.23, 0.25, 0.04, 0.22, 1.08, 0.12)):
-            zt = -math.sqrt(max(0.07, 0.69 ** 2 - x1 ** 2))
-            h.strand([(s * x0 * 0.6, 0.68, -0.04), (s * (x0 + 0.02), 0.745, -0.36), (s * (x0 * 0.6 + x1 * 0.40), 0.60, -0.645 * (0.5 + 0.5 * o)), (s * (x1 * 0.98), (0.46 + y1) / 2 + 0.02, zt * o), (s * (x1 + fl), y1, zt * o * 0.97)], w, 0.15, root=0.8, peak=0.42, point=0.8)
+        for a, y, w, r in ((86, -0.55, 0.19, 0.735), (68, -0.38, 0.20, 0.775), (51, -0.18, 0.20, 0.735), (36, -0.02, 0.19, 0.775), (21, 0.17, 0.17, 0.735)):
+            h.strand([(s * 0.03, 0.665, -0.02 - 0.004 * (90 - a)), at(s * (4 + a * 0.22), 0.52, 0.675), at(s * a * 0.55, 0.69, 0.56), at(s * a * 0.90, r, (0.52 + y) / 2 + 0.03), at(s * (a + 9), r + 0.025, y)], w, 0.13, root=0.7, peak=0.5, point=0.8)
     h.bun((0, 0.72, 0.46), 0.26, 6)
     h.band((0, 0.60, 0.52), 0.21, (0, 0.6, 0.8), 0.05)
     h.braid([(0, 0.64, 0.62), (0, 0.42, 0.86), (0, -0.2, 0.93), (0, -1.0, 0.86), (0, -1.9, 0.82)], 0.52, 0.27, 8)
@@ -586,18 +587,18 @@ def _under_hat(long):
         h.cap("std", 0.012, 0.018, k=0.66)
         at = lambda a, r, y: (r * math.sin(math.radians(a)), y, -r * math.cos(math.radians(a)))  # (0: the face)
         for a in range(-39, 40, 13):
-            h.strand([at(a * 0.92, 0.680, 0.46), at(a * 0.96, 0.725, 0.34), at(a, 0.735, 0.20), at(a, 0.715, 0.075)], 0.21, 0.10, root=0.9, peak=0.35, point=2.2, tip=0.72, k0=0.8, n=4)
+            h.strand([at(a * 0.92, 0.650, 0.38), at(a * 0.96, 0.690, 0.31), at(a, 0.715, 0.22), at(a, 0.705, 0.125)], 0.21, 0.10, root=0.9, peak=0.35, point=2.2, tip=0.72, k0=0.8, n=4)
         for s in (-1, 1):
             for a, y, w in ((54, -0.26, 0.28), (72, -0.12, 0.30), (90, -0.18, 0.32)):
-                h.strand([at(s * a, 0.680, 0.44), at(s * a, 0.735, 0.26), at(s * a, 0.750, (0.2 + y) / 2), at(s * (a - 2), 0.725, y)], w, 0.11, root=0.85, peak=0.4, point=1.7, tip=0.4, k0=0.78, n=5)
+                h.strand([at(s * a, 0.650, 0.38), at(s * a, 0.705, 0.26), at(s * a, 0.750, (0.2 + y) / 2), at(s * (a - 2), 0.725, y)], w, 0.11, root=0.85, peak=0.4, point=1.7, tip=0.4, k0=0.78, n=5)
         n = 9
         for i in range(n):
             a = 104 + 152 * i / (n - 1)
             if long:
                 y = -1.30 - 0.16 * math.cos(math.radians((a - 180) * 1.1)) - 0.06 * (i % 2)
-                h.strand([at(a, 0.680, 0.44), at(a, 0.74, 0.24), at(a, 0.765, -0.15), at(a, 0.82, -0.65), at(a, 0.85, y)], 0.36, 0.11, root=0.8, peak=0.55, point=1.8, tip=0.3, k0=0.74)
+                h.strand([at(a, 0.650, 0.38), at(a, 0.71, 0.24), at(a, 0.765, -0.15), at(a, 0.82, -0.65), at(a, 0.85, y)], 0.36, 0.11, root=0.8, peak=0.55, point=1.8, tip=0.3, k0=0.74)
             else:
-                h.strand([at(a, 0.680, 0.44), at(a, 0.735, 0.24), at(a, 0.750, -0.02), at(a, 0.720, -0.33 - 0.05 * (i % 2))], 0.34, 0.12, root=0.85, peak=0.45, point=1.6, tip=0.3, k0=0.76, n=5)
+                h.strand([at(a, 0.650, 0.38), at(a, 0.71, 0.24), at(a, 0.750, -0.02), at(a, 0.720, -0.33 - 0.05 * (i % 2))], 0.34, 0.12, root=0.85, peak=0.45, point=1.6, tip=0.3, k0=0.76, n=5)
         return h
 
     return fn

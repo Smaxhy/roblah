@@ -251,7 +251,7 @@ def _(p):
     for z0, k in ((-0.36, 0.86), (0.0, 1.0), (0.36, 0.86)):
         for i, (dx, dy, w) in enumerate(((0.40, 0.72, 0.26), (0.66, 0.46, 0.22))):
             P = [(0.30 + i * 0.16, 1.02 - i * 0.18, z0), (0.52 + i * 0.16, 1.18 - i * 0.14, z0 * 1.1), (0.42 + dx * k * 0.8, 1.06 + dy * k * 0.7, z0 * 1.12), (0.36 + dx * k, 1.10 + dy * k * 1.05, z0)]
-            p.add(lock(curve(P, 3), w, 0.09, out=(0.7, 0.3, 0), root=0.9, peak=0.2, point=0.7), "trim" if i == 0 else "main", flat=0.92)
+            p.add(lock(curve(P, 2), w, 0.09, out=(0.7, 0.3, 0), root=0.9, peak=0.2, point=0.7), "trim" if i == 0 else "main", flat=0.92)
     S = BIG.at("r")
     p.add(sheet([(x, 0.92 + y) for x, y in spear(0.17, 0.30, 0.25)], S, t=0.07, b=0.035, off=0.13, puff=0.03), "trim")
 

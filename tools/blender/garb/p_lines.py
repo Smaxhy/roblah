@@ -50,7 +50,7 @@ def beads(path, r, n):
     d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
     for t in np.linspace(0, d[-1], n):
         c = [np.interp(t, d, P[:, k]) for k in range(3)]
-        m.add(tube([(c[0], c[1] + r * 0.98, c[2]), (c[0], c[1] + r * 0.6, c[2]), (c[0], c[1], c[2]), (c[0], c[1] - r * 0.6, c[2]), (c[0], c[1] - r * 0.98, c[2])], r, 7, radii=[0.3, 0.84, 1, 0.84, 0.3]))
+        m.add(tube([(c[0], c[1] + r * k, c[2]) for k in (0.98, 0.45, -0.45, -0.98)], r, 6, radii=[0.4, 0.95, 0.95, 0.4]))
     return m
 
 
@@ -311,7 +311,7 @@ def _(p):
     for i in range(34):
         t = i / 33
         P.append(tuple(L.point(t * 3 * 3.9, 0.02 - 0.72 * t, 0.04)))
-    p.add(beads(P, 0.058, 40), "metal")
+    p.add(beads(P, 0.062, 34), "metal")
     for y in (-0.06, -0.34, -0.62):
         o = L.at("r")(0, y, 0.03)
         blade(p, [o, o + V(0.20, 0.05, 0), o + V(0.36, 0.32, 0)], 0.20, 0.06, (0, 0, 1), "metal", root=1, peak=0.1)
