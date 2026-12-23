@@ -51,7 +51,7 @@ local LS = {}
 
 LS.TOKENS = {
 	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
-	lsCrew = 1, lsCrewShort = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsRivalThing = 1,
+	lsCrew = 1, lsCrewShort = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
 }
 
 -- h: a licensed Hunter; c: everyone else; q: a world with no Gates in it
@@ -1369,6 +1369,7 @@ function LS.install(pack: any): any
 			end
 		end
 		ctx.lsHeir = heir or "the kid downstairs"
+		ctx.lsHeirC = cap(ctx.lsHeir)
 		ctx.lsRivalThing = RIVAL_THING[ls.rivalLine or "mirror"]
 		-- (Saltwind: somebody you know is out there)
 		if f.ws_salt_3 then
@@ -1377,7 +1378,8 @@ function LS.install(pack: any): any
 		end
 		-- (cards that name a rank or a guild master outside a Gate: never a bare {token})
 		ctx.gRank = ctx.gRank or (({ "E", "D", "C", "B", "A", "S" })[r] .. "-rank")
-		ctx.gdMaster = ctx.gdMaster or "The guild master"
+		ctx.gdMaster = ctx.gdMaster or "Master Han"
+		ctx.gdRival = ctx.gdRival or "Ironvale"
 	end
 
 	-- ── the end: the epilogue, and the box ──
@@ -1514,7 +1516,8 @@ function LS.install(pack: any): any
 					return { id = "between", text = "Spend time with " .. best.first, why = string.format("It's been %s. People tab.", if since >= life.age then "too long" else Memory.ago(since):gsub(" ago", "")) }
 				end
 			end
-			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.sgg_own) then
+			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.sgg_own)
+				or (LS.path(life) ~= "h" and string.find(g.text, "Licence", 1, true) ~= nil) then
 				local a = LS.ages(life)
 				local nxt = life.ls and a[(life.ls.ch or 0) + 1]
 				return { id = "between", text = "Live a little", why = if nxt then string.format("Your next chapter starts around age %d. See people, train, work.", nxt) else "You've earned it." }

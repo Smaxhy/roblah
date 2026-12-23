@@ -255,7 +255,7 @@ add(card("ls_morning_none", "street", "Roll Call", "Morning. It doesn't take lon
 
 -- ══ 8. WHAT YOU LEAVE ══
 add(card("ls_box", "home", "The Box in the Hall", "You're packing for a smaller flat. One box won't go anywhere sensible. {lsBox} None of it is worth anything. Somebody has to have it.", {
-	{ "Give it to {lsHeir}", { sanity = 5, luck = 1, setFlags = { "ls_box_family" }, page = "You gave the box in the hall to {lsHeir}.", log = "{lsHeir} went through it very slowly and asked about every single thing. It took until dark. You'd forgotten you knew all that." } },
+	{ "Give it to {lsHeir}", { sanity = 5, luck = 1, setFlags = { "ls_box_family" }, page = "You gave the box in the hall to {lsHeir}.", log = "{lsHeirC} went through it very slowly and asked about every single thing. It took until dark. You'd forgotten you knew all that." } },
 	{ "Give it to {lsPal}", { sanity = 5, charisma = 1, setFlags = { "ls_box_pal" }, person = { role = "pal", bond = 10 }, page = "You gave the box in the hall to {lsPal}.", log = "'What am I supposed to do with this?' said {lsPal}, holding it with both arms, not putting it down." }, nil, { flags = { "ls_has_pal" } } },
 	{ "Leave it at the shelter", { charisma = 2, sanity = 3, setFlags = { "ls_box_street" }, page = "You left the box in the hall at the shelter.", log = "They put it on a shelf by the door with a card: 'Take one if you need one.' You check, sometimes. It's never empty." } },
 }))

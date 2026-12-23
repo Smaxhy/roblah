@@ -330,7 +330,7 @@ function Memory.install(pack: any): any
 		end
 		if x.k == "grudge" then
 			if won == true then
-				x.k = "kind"
+				x.k, x.what = "kind", "who used to cross the road when they saw you"
 				say(x.who .. " watched you hold it. They nodded, once. It isn't nothing.")
 			end
 			return

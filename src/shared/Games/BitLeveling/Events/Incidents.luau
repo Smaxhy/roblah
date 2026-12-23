@@ -154,14 +154,14 @@ for r = 1, 6 do
 				hint = if r >= 4 then "This close to a Gate this strong, the mana itself is a weight on your chest." else "Everyone else is.",
 				hw = "filmed",
 				clash = check("willpower", r, r * 2, "The pressure off the Gate"),
-				win = { charisma = 1, money = { 0, 1 }, log = "The clip got passed around for a week. You can see your own hand shaking in it." },
+				win = { charisma = 1, money = { 0, 1 }, log = { "The clip got passed around for a week. You can see your own hand shaking in it.", "You filmed your thumb for four minutes. The sound is good, though.", "In the background of your clip a man is calmly eating a sandwich. He's famous now.", "You watched it back that night with the sound off. You hadn't noticed the little girl. She's all right. You checked, frame by frame." } },
 				lose = { vitality = hurt(r, 0.18), sanity = -4, log = "The air went heavy. You woke up on the pavement with a paramedic shining a light in your eyes.", cause = "Collapsed beside a Gate" },
 			},
 			{
 				label = "Call it in to the Association hotline",
 				hint = "Location, size, colour. They'll want a reading.",
 				hw = "reported",
-				result = { intelligence = 1, log = "You gave the operator the street, the size and the colour. A measurement team was there in minutes." },
+				result = { intelligence = 1, log = { "You gave the operator the street, the size and the colour. A measurement team was there in minutes.", "'Is it humming?' asked the operator. You held the phone out. 'Ah,' she said. 'Walk away now, please.'", "You were the forty-first person to ring. They thanked you anyway. They send you a calendar every year.", "You read out the street name and the operator went quiet. 'That's mine,' she said. 'What number are you near?'" } },
 			},
 		} },
 		{ suffix = "_h", choices = {
