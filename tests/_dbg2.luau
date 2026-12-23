@@ -1,5 +1,0 @@
-local LiveRig = require("./live_rig")
-local env = LiveRig.boot({ players = 1, civilians = 1 })
-print("p")
-local P = env.Loader.require(env.shared.Hunter.Progression)
-print("ok")
