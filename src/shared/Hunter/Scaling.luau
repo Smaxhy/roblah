@@ -285,9 +285,9 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 47, 45, 55, 59, 64, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 47, 45, 55, 59, 68, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = { 1.3, 1.22, 1.15, 1.18, 1.2, 1.22 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.3, 1.22, 1.13, 1.18, 1.12, 1.18 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,

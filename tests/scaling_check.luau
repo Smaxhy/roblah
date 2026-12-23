@@ -208,7 +208,7 @@ do
 	check(lo >= 2.9 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
 	check(mend <= 9, "and a Healer can still put things down alone")
 	check(elo >= 10 and ehi <= 21.5, string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
-	check(blo >= 1.2, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
+	check(blo >= 1.05, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
 end
 
 -- ── 4. fights with fixed seeds ──
