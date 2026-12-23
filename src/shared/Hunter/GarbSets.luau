@@ -17,7 +17,7 @@ local GarbSets = {}
 GarbSets.COLORS = {
 	ink = { 46, 47, 56 }, coal = { 58, 59, 68 }, sole = { 40, 40, 46 }, white = { 236, 236, 240 }, paper = { 240, 232, 218 },
 	steel = { 156, 162, 174 }, iron = { 104, 110, 124 }, silver = { 206, 210, 220 }, gold = { 232, 184, 92 }, brass = { 206, 152, 74 },
-	leather = { 112, 74, 54 }, hide = { 142, 98, 66 }, darkhide = { 74, 54, 46 }, cyan = { 64, 226, 255 }, royal = { 52, 66, 178 }, mauve = { 132, 118, 180 }, sandgold = { 226, 200, 154 }, ivory = { 240, 228, 206 }, cream = { 214, 184, 142 },
+	leather = { 112, 74, 54 }, hide = { 142, 98, 66 }, darkhide = { 74, 54, 46 }, navy = { 40, 52, 96 }, cyan = { 64, 226, 255 }, royal = { 52, 66, 178 }, mauve = { 132, 118, 180 }, sandgold = { 226, 200, 154 }, ivory = { 240, 228, 206 }, cream = { 214, 184, 142 },
 }
 
 local S: any = {}
@@ -428,6 +428,38 @@ function GarbSets.armor(d: any): { any }?
 	if f.core then add("a_core", { glow = "trim~g" }) end
 	if f.sun and not f.core then add("a_sun", { trim = "gold~m", glow = "trim~g" }) end
 	return out
+end
+
+-- helms, hoods and hats that cover the hair (the ones worn over it are fitted by R6Rig)
+local AP = { main = "armor~m", trim = "trim~m", metal = "gold~m", dark = "ink" }
+local HP = { main = "top*0.88", trim = "trim" }
+local HAT: { [string]: any } = {
+	half_helm = { { "h_half", AP } },
+	horned_helm = { { "h_half", AP }, { "h_horns", { main = "#dcd2bc", trim = "trim~m" } } },
+	winged_helm = { { "h_half", AP }, { "h_wings", { main = "white", trim = "trim~m" } } },
+	spiked_helm = { { "h_half", AP }, { "h_spikes", { main = "silver~m" } } },
+	crested_helm = { { "h_half", AP }, { "h_crest", { main = "trim", trim = "gold~m" } } },
+	champion_helm = { { "h_full", AP }, { "h_crest", { main = "trim", trim = "gold~m" } } },
+	knight_helm = { { "h_full", AP } },
+	great_helm = { { "h_full", AP }, { "h_spikes", { main = "armor*1.2~m" } } },
+	bastion_helm = { { "h_full", AP }, { "h_crest", { main = "trim", trim = "gold~m" } }, { "h_slits", { glow = "trim~g" } } },
+	aegis_helm = { { "h_full", AP }, { "h_wings", { main = "armor*1.25~m", trim = "trim~m" } }, { "h_slits", { glow = "trim~g" } } },
+	kabuto = { { "h_kabuto", AP } },
+	raid_helmet = { { "h_visor", { main = "armor", trim = "ink", glow = "trim*0.8~g", dark = "ink" } } },
+	hood = { { "h_hood", HP }, { "h_hood_drape", HP } },
+	cowl = { { "h_hood", HP }, { "h_hood_drape", HP } },
+	peaked_hood = { { "h_hood", HP }, { "h_hood_drape", HP } },
+	shade_hood = { { "h_hood", HP }, { "h_hood_drape", HP }, { "h_mask", { main = "ink", trim = "trim" } } },
+	feather_hood = { { "h_hood", HP }, { "h_hood_drape", HP }, { "h_feather", { main = "white", trim = "trim", metal = "gold~m" } } },
+	assassin_wrap = { { "h_hood", HP }, { "h_mask", { main = "top*0.6", trim = "trim" } } },
+	officer_cap = { { "h_cap", { main = "navy", trim = "ink", dark = "ink", metal = "gold~m" } } },
+	hardhat = { { "h_hard", { main = "#f0c428", dark = "ink", glow = "#fff4c0~g" } } },
+	bucket_hat = { { "h_bucket", { main = "top", trim = "trim" } } },
+	fur_hat = { { "h_fur", { main = "back", trim = "#cdbda4" } } },
+	feather_cap = { { "h_tricorn", { main = "top", trim = "trim" } }, { "h_feather", { main = "white", trim = "trim", metal = "gold~m" } } },
+}
+function GarbSets.headwear(id: string): { any }?
+	return S.HEADWEAR[id] or HAT[id]
 end
 
 local CAPE: { [string]: any } = {

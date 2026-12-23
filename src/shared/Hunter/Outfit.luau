@@ -1350,7 +1350,7 @@ Outfit.HEADWEAR = HEADWEAR
 
 function Outfit.headwear(ctx: any, Looks: any): boolean
 	do
-		local r = GarbSets.S.HEADWEAR[ctx.look.headwear]
+		local r = GarbSets.headwear(ctx.look.headwear or "none")
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
 			Garb.wear(ctx, r)
