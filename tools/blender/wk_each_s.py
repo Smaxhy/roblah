@@ -1336,7 +1336,7 @@ def _(d):  # a big star and a small one, tied by a ribbon of fire
     d.point("Tip", (0, 0.24, 0))
 
 
-@w("abyss_lens", "crystal")
+@w("abyss_lens", "crystal", turn=True)
 def _(d):  # an eye of dark glass, lidded with metal; something behind the slit
     p = FL(d, "Core", (0, 0, 0), sway=(0, 18, 0), bob=0.05, period=5)
     lens = S((-0.3, 0.0), (-0.24, 0.2), (0, 0.5), (0.24, 0.2), (0.3, 0.0))

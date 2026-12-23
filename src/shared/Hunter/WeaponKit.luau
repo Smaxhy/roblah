@@ -179,7 +179,7 @@ function WeaponKit.of(w: any): any?
 	if type(w) ~= "table" then
 		return nil
 	end
-	return WeaponKit.design(w.kit) or WeaponKit.design(w.family .. "_" .. (WeaponKit.TIERS[w.grade or 1] or 1))
+	return WeaponKit.design(w.kit) or WeaponKit.design(w.id) or WeaponKit.design(w.family .. "_" .. (WeaponKit.TIERS[w.grade or 1] or 1))
 end
 
 local MATS: { [string]: Enum.Material } = {}

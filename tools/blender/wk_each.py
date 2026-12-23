@@ -42,6 +42,9 @@ def w(id, fam, t=5, **info):
             fn(d)
             if d.info.get("mirror"):
                 both_hands(d)
+            if d.info.pop("turn", None):  # (made facing the side: turned to face ahead)
+                for g in d.groups.values():
+                    g.v = [[p[2], p[1], -p[0]] for p in g.v]
             if "Tip" not in d.points:
                 ys = [p[1] for g in d.groups.values() for p in g.v]
                 points(d, max(ys) * 0.4, max(ys))

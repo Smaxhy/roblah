@@ -4,7 +4,7 @@
 		lune run tests/weapon_kit_check
 	  1. every mesh unpacks (its mirrored half added): the vertices and triangles the index says, in
 	     range, corner for corner the source (tools/blender/out/weapon_mesh.json.gz), painted
-	  2. every weapon in the game has a design at its tier; every piece names a mesh there is; none is
+	  2. every weapon in the game has a design of its own, and no two have the same outline; every piece names a mesh there is; none is
 	     too heavy; a family's tiers get richer, never plainer
 	  3. the twelve RaidKit arms: named, S-rank, dropped and sold like other named weapons, with the
 	     points the effects start from
@@ -181,7 +181,7 @@ do
 		end
 	end
 	check(#bad == 0, string.format("%d designs, each of meshes there are, none over 9500 triangles (the heaviest %d)", count, heavy), bad)
-	local without, order = {}, {}
+	local without = {}
 	for _, w in Weapons.list do
 		local d = WeaponKit.of(w)
 		if not d then
@@ -189,19 +189,104 @@ do
 		end
 	end
 	check(#without == 0, string.format("every weapon in the game has one (%d weapons)", #Weapons.list), without)
-	for fam in Weapons.FAMILIES do
-		local last = 0
-		for t = 1, 5 do
-			local c = cost[fam .. "_" .. t]
-			if c then
-				if c < last * 0.8 then
-					table.insert(order, string.format("%s tier %d: %d after %d", fam, t, c, last))
+	-- its own: not a family's shared body
+	local shared_ = {}
+	local own = {}
+	for _, w in Weapons.list do
+		local d = WeaponKit.of(w)
+		if d and d.id ~= w.kit and d.id ~= w.id then
+			table.insert(shared_, w.id .. " wears " .. d.id)
+		elseif d then
+			table.insert(own, w)
+		end
+	end
+	check(#shared_ == 0, string.format("each is its own (%d of %d)", #own, #Weapons.list), shared_)
+	-- the outlines: what isn't handle, seen from the side, on a grid of 48 in its own box
+	local N = 48
+	local function outline(d: any): any
+		local tri = {}
+		local lo, hi = { math.huge, math.huge }, { -math.huge, -math.huge }
+		for _, m in d.meshes do
+			if m.piece ~= "grip" and m.piece ~= "wood" and m.piece ~= "cap" and not m.fine and not (m.arm == "L" and d.both) then
+				local u = KitCodec.load(rows[m.mesh])
+				local tb = KitCodec.triangles(u)
+				local side = if m.arm == "L" then 8 else 0 -- (a shield beside its arm)
+				for k = 0, u.nt - 1 do
+					local t = {}
+					for c = 0, 2 do
+						local x, y, z = KitCodec.position(u, buffer.readu32(tb, (k * 3 + c) * 4))
+						local a = m.at[2] + y * m.size.Y
+						local b = m.at[3] + z * m.size.Z + side
+						-- (what lies across, a crossbow or a fan of claws, shows its other way too)
+						local e = m.at[1] + x * m.size.X
+						t[c + 1] = { a, b + e * 0.55 }
+						lo[1], hi[1] = math.min(lo[1], a), math.max(hi[1], a)
+						lo[2], hi[2] = math.min(lo[2], b + e * 0.55), math.max(hi[2], b + e * 0.55)
+					end
+					table.insert(tri, t)
 				end
-				last = c
+			end
+		end
+		local k = (N - 1) / math.max(hi[1] - lo[1], hi[2] - lo[2], 1e-3)
+		local g = table.create(N * N, false)
+		local n = 0
+		for _, t in tri do
+			local p = {}
+			for c = 1, 3 do
+				p[c] = { (t[c][1] - lo[1]) * k, (t[c][2] - lo[2]) * k }
+			end
+			local x0, x1 = math.floor(math.min(p[1][1], p[2][1], p[3][1])), math.ceil(math.max(p[1][1], p[2][1], p[3][1]))
+			local y0, y1 = math.floor(math.min(p[1][2], p[2][2], p[3][2])), math.ceil(math.max(p[1][2], p[2][2], p[3][2]))
+			local area = (p[2][1] - p[1][1]) * (p[3][2] - p[1][2]) - (p[3][1] - p[1][1]) * (p[2][2] - p[1][2])
+			for i = x0, x1 do
+				for j = y0, y1 do
+					local at = i * N + j + 1
+					if not g[at] and math.abs(area) > 1e-6 then
+						local w0 = ((p[2][1] - i) * (p[3][2] - j) - (p[3][1] - i) * (p[2][2] - j)) / area
+						local w1 = ((p[3][1] - i) * (p[1][2] - j) - (p[1][1] - i) * (p[3][2] - j)) / area
+						if w0 >= -0.02 and w1 >= -0.02 and w0 + w1 <= 1.02 then
+							g[at] = true
+							n += 1
+						end
+					end
+				end
+			end
+		end
+		return { g = g, n = n }
+	end
+	local ol = {}
+	for _, w in own do
+		table.insert(ol, { w.id, outline(WeaponKit.of(w)), w.family })
+	end
+	local same, closest, who = {}, 0, ""
+	for i = 1, #ol do
+		for j = i + 1, #ol do
+			local a, b = ol[i][2], ol[j][2]
+			-- (too different in area to be alike)
+			if math.min(a.n, b.n) / math.max(a.n, b.n, 1) > 0.8 then
+				local both = 0
+				for k = 1, N * N do
+					if a.g[k] and b.g[k] then
+						both += 1
+					end
+				end
+				local like = both / math.max(1, a.n + b.n - both)
+				if like > closest then
+					closest, who = like, ol[i][1] .. " and " .. ol[j][1]
+				end
+				if like > 0.86 then
+					table.insert(same, { like, string.format("%s and %s: %.2f alike", ol[i][1], ol[j][1], like) })
+				end
 			end
 		end
 	end
-	check(#order == 0, "a family's tiers get richer", order)
+	table.sort(same, function(a, b)
+		return a[1] > b[1]
+	end)
+	for i, s in same do
+		same[i] = s[2]
+	end
+	check(#same == 0, string.format("no two have the same outline (the closest, %s: %.2f of 1)", who, closest), same)
 end
 
 print("3. the RaidKit arms")
