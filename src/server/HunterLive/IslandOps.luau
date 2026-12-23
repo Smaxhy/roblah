@@ -48,7 +48,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local ev: any = nil
 
 	local function at(p: any, up: number?): Vector3
-		return run.at(p[1], p[2], up)
+		return run.at(p[1], p[2], up, p.y)
 	end
 	local function lifeOfPlayer(p: any): any
 		local s = S.sessions[p]
@@ -623,7 +623,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		local B = run.B
 		B.group("Chests")
 		for i, s in I.spots.chests do
-			local y = run.land.floor(s[1], s[2])
+			local y = s.y or run.land.floor(s[1], s[2])
 			Props.chest(B, V(s[1], y, s[2]), i * 1.3)
 			local pos = at(s, 2)
 			local c = { at = pos, got = {} }
@@ -754,7 +754,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		ev.sub = string.format("Part %d of %d: %s", ops.stage, #def.stages, st.name)
 	end
 	local function advance()
-		for _, p in ashore() do
+		for _, p in near(ev.at, 320) do
 			points(p, P.stage)
 		end
 		if ops.stage < #def.stages then
@@ -1024,7 +1024,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return
 		end
 		if Kit.gone(m.model) or m.hum.Health <= 0 then
-			for _, p in ashore() do
+			for _, p in near(fight.hall, 260) do
 				points(p, P.stage)
 			end
 			ops.fight = nil

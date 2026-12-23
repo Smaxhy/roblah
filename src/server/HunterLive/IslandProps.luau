@@ -326,9 +326,13 @@ function Props.sea(B: any, land: any, o: any)
 			if o.east then
 				x1 = math.min(x1, o.east)
 			end
-			if x1 - x0 > 40 then
-				B.put("Water", V((x0 + x1) / 2, -0.75, j * 1950), V(x1 - x0, 0.5, 1950), o.color, M.SmoothPlastic, false, nil, { clear = 0.2 })
-				B.put("SeaBed", V((x0 + x1) / 2, -6.5, j * 1950), V(x1 - x0, 5, 1950), o.shelf, M.Sand, true)
+			local z0, z1 = j * 1950 - 975, j * 1950 + 975
+			if o.north then
+				z0 = math.max(z0, o.north)
+			end
+			if x1 - x0 > 40 and z1 - z0 > 40 then
+				B.put("Water", V((x0 + x1) / 2, -0.75, (z0 + z1) / 2), V(x1 - x0, 0.5, z1 - z0), o.color, M.SmoothPlastic, false, nil, { clear = 0.2 })
+				B.put("SeaBed", V((x0 + x1) / 2, -6.5, (z0 + z1) / 2), V(x1 - x0, 5, z1 - z0), o.shelf, M.Sand, true)
 			end
 		end
 	end
@@ -368,7 +372,7 @@ function Props.sea(B: any, land: any, o: any)
 		local a = k / (o.stacks or 16) * pi * 2 + hash(k, 8) * 0.3
 		local r = math.max(hx, hz) + 420 + hash(k, 9) * 700
 		local x, z = math.cos(a) * r, math.sin(a) * r
-		if o.east and x > o.east - 200 or o.gap and math.abs(x - o.gap.x) < 150 and z > 0 then
+		if o.east and x > o.east - 200 or o.north and z < o.north + 160 or o.gap and math.abs(x - o.gap.x) < 150 and z > 0 then
 			continue
 		end
 		local big = k % 4 == 0

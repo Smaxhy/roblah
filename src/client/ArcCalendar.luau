@@ -149,7 +149,7 @@ function ArcCalendar.start()
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			local out = ch ~= nil and ch:GetAttribute("HunterLive") == true and not ch:GetAttribute("Dungeon")
 			local pos = root and (root :: BasePart).Position
-			local ashore = pos ~= nil and pos.X < -2750 and pos.Z > -200
+			local ashore = pos ~= nil and pos.X < -2750 and pos.Z > 1100
 			if not ashore and ashOn then
 				ashGo(false)
 			end

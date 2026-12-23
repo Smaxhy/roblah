@@ -405,7 +405,7 @@ function Land.new(spec: any): any
 				if own >= 2 and hash(i, j, 9) < (spec.crags or 0.34) then
 					for q, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 						local other = lvl[id(i + d[1], j + d[2])]
-						if own - other >= 3 and hash(i, j, q) < 0.6 then
+						if own - other >= 3 and hash(i, j, q) < 0.6 and not lowF[id(i + d[1], j + d[2])] then
 							local x, z = (i + 0.5) * cell + d[1] * cell * 0.5, (j + 0.5) * cell + d[2] * cell * 0.5
 							local blocked = false
 							for _, p in land.paths do
@@ -430,6 +430,15 @@ function Land.new(spec: any): any
 						end
 					end
 				end
+			end
+		end
+		-- the roofs of the chambers: a skin in their own colour (wax, warm rock), so none is a black lid
+		if spec.cave and spec.cave.roof then
+			for _, b in merge(function(k)
+				return if lowC[k] and lvl[k] >= 0 then "c" .. floor(lowC[k] / 6) else nil
+			end) do
+				local n = hash(b.x, b.z, 6)
+				B.put("CaveRoof", V(b.x, floor(lowC[b.k] / 6) * 6 + 0.4 - n * 0.1, b.z), V(b.w, 1.6, b.d), spec.cave.roof:Lerp(Color3.new(0, 0, 0), n * 0.18), spec.cave.roofMat or M.Slate, false)
 			end
 		end
 		-- the paths: a flat pad at each bend, a slope between

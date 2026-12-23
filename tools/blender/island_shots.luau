@@ -182,7 +182,14 @@ for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } els
 			shots = { shot("sea", V3.new(300, 22, 820), V3.new(0, 20, 0)), shot("beach", V3.new(20, 10, 350), V3.new(-40, 20, 0)), shot("mid", V3.new(60, 11, 110), V3.new(0, 20, -199)), shot("peak", V3.new(0, 16, -199), V3.new(60, 8, 200)), shot("air", V3.new(700, 480, 860), V3.new(0, 0, 0), 60, { far = true }) }
 		end
 	else
-		root, city, shots = old.cameras(shot)
+		root, city, shots = old.cameras(shot, function(part, face, words, color, bg, canvas)
+			local sg = I.new("SurfaceGui")
+			sg.Face, sg.CanvasSize = face, canvas
+			sg.Parent = part
+			local l = I.new("TextLabel")
+			l.Text, l.TextColor3, l.BackgroundColor3 = words, color, bg
+			l.Parent = sg
+		end)
 	end
 	local parts, lights, signs = dump(root)
 	local moods = {}

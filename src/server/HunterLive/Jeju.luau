@@ -172,7 +172,7 @@ function Island.land(): any
 			inside = inside, raise = raise, kind = kindOf, kinds = KINDS,
 			paths = paths, rooms = rooms, pads = pads,
 			skylights = { { x = -420, z = 84, r = 40 } },
-			cave = { top = C(122, 112, 112), mat = M.Slate },
+			cave = { top = C(134, 122, 118), mat = M.Slate, roof = C(118, 106, 106) },
 		})
 	end
 	return made
@@ -539,19 +539,19 @@ Island.seals = {
 	{ name = "StairSeal", at = { 0, 234, -50 }, size = V(40, 40, 5), turn = 0 },
 }
 
-function Island.cameras(shot: any): (any, any, any)
+function Island.cameras(shot: any, sign: any): (any, any, any)
 	local root = Instance.new("Model")
 	root.Name = "Jeju"
 	local B = Land.builder(root, V(0, 0, 0))
-	Island.build(B)
+	Island.build(B, sign)
 	local land = Island.land()
 	local function at(x, z, up)
 		return V(x, land.floor(x, z) + up, z)
 	end
 	print(string.format("  jeju: %d parts, %d real lights, ground %.2f million studs squared, peak %d", B.count, B.lights, land.area / 1e6, land.peak))
 	return root, nil, {
-		shot("sea", V(300, 28, 1330), V(20, 90, 0)), shot("beach", V(0, 12, 730), V(0, 60, 300)), shot("town", at(4, 640, 6), at(0, 480, 26)), shot("mid", at(-60, 400, 8), V(20, 110, 100)),
-		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", at(-80, 226, 8), V(60, 190, 40)), shot("dawn", at(850, 20, 8), V(1060, 80, -120)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
+		shot("sea", V(430, 34, 968), V(-60, 96, 0)), shot("beach", V(0, 12, 730), V(0, 60, 300)), shot("town", at(4, 640, 6), at(0, 480, 26)), shot("mid", at(-60, 400, 8), V(20, 110, 100)),
+		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(850, 20, 8), V(1060, 80, -120)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
 		shot("throat", at(-446, 118, 8), at(-370, 50, 9), 80), shot("statue", at(-196, -700, 10), at(-196, -640, 22)), shot("falls", V(-230, 9, -850), V(-190, 26, -740)), shot("crater", V(0, 244, -62), V(0, 240, -230), 80), shot("cape", at(-980, 220, 8), at(-1140, 250, 30)),
 		shot("peak", V(96, 330, -40), V(420, 30, 620)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}

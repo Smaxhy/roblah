@@ -33,9 +33,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IslandArcs = {}
 
 -- where each island stands when it stands (never both at once)
-IslandArcs.SITE = { saltwind = Vector3.new(-4300, 0, 1300), jeju = Vector3.new(-4300, 0, 4500) }
--- the water stops short of the mainland
+IslandArcs.SITE = { saltwind = Vector3.new(-4300, 0, 2400), jeju = Vector3.new(-4300, 0, 4900) }
+-- the water stops short of the mainland (and, north of Saltwind, of the rail city behind its hills)
 IslandArcs.EAST = 1500
+IslandArcs.NORTH = { saltwind = -1500 }
 
 function IslandArcs.install(L: any, tools: any): any
 	local Kit, E, A = tools.Kit, tools.E, tools.A
@@ -75,7 +76,7 @@ function IslandArcs.install(L: any, tools: any): any
 		local def = Data.ARC[id]
 		if not modules[id] then
 			modules[id] = require(script.Parent:WaitForChild(def.module))
-			modules[id].east = IslandArcs.EAST
+			modules[id].east, modules[id].north = IslandArcs.EAST, IslandArcs.NORTH[id]
 		end
 		return modules[id]
 	end
@@ -300,8 +301,9 @@ function IslandArcs.install(L: any, tools: any): any
 					end
 				end
 				local s = I.spots
-				local function at(x: number, z: number, up: number?): Vector3
-					return run.origin + Vector3.new(x, land.floor(x, z) + (up or 0), z)
+				-- (y: a spot that says its own height, where the ground has two)
+				local function at(x: number, z: number, up: number?, y: number?): Vector3
+					return run.origin + Vector3.new(x, (y or land.floor(x, z)) + (up or 0), z)
 				end
 				run.at = at
 				run.entry = run.origin + Vector3.new(s.land[1], 8.4, s.land[2])
@@ -313,7 +315,7 @@ function IslandArcs.install(L: any, tools: any): any
 						spot = spot[p[3]]
 					end
 					if spot and p[1] ~= "Station" then
-						places[p[1]] = at(spot[1], spot[2], 3)
+						places[p[1]] = at(spot[1], spot[2], 3, spot.y)
 					end
 				end
 				run.places = places

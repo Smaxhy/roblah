@@ -15,6 +15,7 @@
 	  7. nobody comes; a server that starts late
 ]]
 local Rig = require("./work_rig")
+local Loader = require("./loader")
 
 Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun", 502, 4, "healer" }, { "Ari", 503, 2, "mage" } }, maxSeconds = 20000 }, function(t)
 	local check, S = t.check, t.S
@@ -27,6 +28,9 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		return
 	end
 	local D = R.data
+	local function vnow(): number
+		return Loader.globals.os.clock() -- (the harness's own clock)
+	end
 	local C = R.clock
 	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
 
@@ -113,7 +117,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	check(taxi.jeju and taxi.jeju.closed and taxi.saltwind and taxi.saltwind.closed and taxi.ferry ~= nil, "the taxi's list shows both closed, and goes to the Ferry Harbour")
 	check(Map.stops.Jeju == nil and Map.stops.Saltwind == nil, "no station stands there")
 	-- flight, or any other way out there: brought back
-	local site = R.can and Vector3.new(-4300, 40, 4500)
+	local site = R.can and Vector3.new(-4300, 40, 4900)
 	t.put(hana.p, site)
 	local m0 = t.mark()
 	t.wait(2.5)
@@ -150,7 +154,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local folder = t.h.dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingCity")
 	check(folder == nil or folder:GetAttribute("IslandPhase") == "build", "the clients have the countdown's numbers")
 	check(islandParts() == 0 and hana.call("hwWorldTravel", { to = "saltwind" }).ok == false, "still nothing out there, and no boat yet")
-	check(E.bigFree(os.clock()) == false and E.start("worldBoss") == nil and E.start("invasion") == nil and E.start("bigHunt") == nil, "nothing else big can start while the island has its arc")
+	check(E.bigFree(vnow()) == false and E.start("worldBoss") == nil and E.start("invasion") == nil and E.start("bigHunt") == nil, "nothing else big can start while the island has its arc")
 	goTo(t0 - 65)
 	t.wait(4)
 	local boats = 0
@@ -241,6 +245,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	end
 	check(ops.stage == 2, "three waves broken: the island is open")
 	check(t.said(ari.p, m2, "Hunters are moving inland"), "and the news in the city says so")
+	t.wait(2)
 	do
 		local okV, errV = pcall(E.KINDS.saltwind.view, ev, hana.p, {})
 		check(okV, "the HUD's view holds up", errV)
@@ -322,7 +327,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local lifeWas = hana.life
 	check(R.fell(hana.p, hum) and hum.Health > 0 and lifeWas.alive and (t.rootPos(hana.p) - run.camp).Magnitude < 12, "a killing blow: she wakes in the camp, alive")
 	-- the camp is attacked, wears down and is lost, and is taken back
-	ops.camp.next = os.clock()
+	ops.camp.next = vnow()
 	t.wait(2.4)
 	t.put(jun.p, run.camp + Vector3.new(6, 4, 0))
 	local campG = ops.groups.camp
@@ -478,11 +483,11 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local openAir = Vector3.new(run.origin.X + 170, run.origin.Y + 22, run.origin.Z + 476)
 	t.put(hana.p, openAir)
 	t.put(jun.p, run.at(-384, 50, 4))
-	ops.ash.next = os.clock()
+	ops.ash.next = vnow()
 	local m5 = t.mark()
 	t.wait(1.5)
 	check(#t.fxTo(hana.p, "islandAsh", m5) >= 1 and ops.ash.state == "warn", "ASHFALL: a warning first")
-	ops.ash.untilT = os.clock()
+	ops.ash.untilT = vnow()
 	local hh = hana.p.Character:FindFirstChildOfClass("Humanoid")
 	local jh = jun.p.Character:FindFirstChildOfClass("Humanoid")
 	hh.Health, jh.Health = hh.MaxHealth, jh.MaxHealth

@@ -148,7 +148,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	end
 	local s = M.spots
 	local function reached(seen: any, p: { number }, y: number?): boolean
-		local want = y or land.floor(p[1], p[2])
+		local want = y or (p :: any).y or land.floor(p[1], p[2])
 		for di = -2, 2 do
 			for dj = -2, 2 do
 				local i, j = math.round(p[1] / G) + di, math.round(p[2] / G) + dj

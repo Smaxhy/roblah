@@ -139,7 +139,7 @@ local function kindOf(x: number, z: number, y: number, d: number): string
 end
 
 -- ── the ways ──────────────────────────────────────────────────────────────────
-local DIRT, COBBLE, SAND, ASH, FLOOR = C(170, 138, 98), C(158, 148, 134), C(222, 196, 146), C(98, 86, 88), C(150, 108, 62)
+local DIRT, COBBLE, SAND, ASH, FLOOR = C(170, 138, 98), C(158, 148, 134), C(222, 196, 146), C(98, 86, 88), C(196, 148, 92)
 local function spiral(): { any }
 	local out = { { 118, 58, 24 } }
 	-- (a little further out each time than the ground of that height: the causeway hugs the slope)
@@ -213,7 +213,7 @@ function Island.land(): any
 			inside = inside, raise = raise, kind = kindOf, kinds = KINDS,
 			paths = paths, rooms = rooms, pads = pads,
 			skylights = { { x = 100, z = -332, r = 40 } },
-			cave = { top = C(142, 104, 66), mat = M.Ground },
+			cave = { top = C(182, 138, 92), mat = M.Ground, roof = C(150, 112, 70), roofMat = M.Sandstone },
 		})
 	end
 	return made
@@ -230,7 +230,7 @@ Island.spots = {
 	relay = { -590, 392 },
 	wreck = { -322, -508 },
 	people = { { -96, 356 }, { 350, 174 }, { 652, 412 }, { 430, -470 } },
-	chests = { { 566, 500 }, { -350, 34 }, { WATCH[2][1] - 8, WATCH[2][3] }, { last[1], last[3] }, { 508, -462 } },
+	chests = { { 566, 500 }, { -350, 34 }, { WATCH[2][1] - 8, WATCH[2][3] }, { last[1], last[3], y = last[2] }, { 508, -462 } },
 	packs = { { 250, 60 }, { -450, 250 }, { 200, -660 }, { 330, 320 } },
 	gate = { 70, 24 },
 	nursery = { 6, -176 },
@@ -238,7 +238,7 @@ Island.spots = {
 	hall = { 118, -340 },
 	bossFrom = { 150, -372 },
 	vent = { 100, -332 },
-	peak = { last[1], last[3] },
+	peak = { last[1], last[3], y = last[2] },
 }
 -- the roaming patrols: they walk these rounds
 Island.rounds = {
@@ -296,7 +296,7 @@ function Island.build(B: any, sign: any)
 	end
 	B.group("Land")
 	land.build(B)
-	Props.sea(B, land, { color = C(38, 128, 160), shelf = C(150, 176, 150), rock = C(120, 108, 106), top = C(116, 158, 84), gap = { x = 0, z = 640, r = 150 }, east = Island.east })
+	Props.sea(B, land, { color = C(38, 128, 160), shelf = C(150, 176, 150), rock = C(120, 108, 106), top = C(116, 158, 84), gap = { x = 0, z = 640, r = 150 }, east = Island.east, north = Island.north })
 	B.group("Shore")
 	Props.surf(B, land, 2)
 
@@ -588,7 +588,7 @@ function Island.build(B: any, sign: any)
 		if land.roofed(p[1], p[2]) then
 			local l = B.put("AmberLamp", under(p[1], p[2], p[3]), V(4.4, 6.4, 4.4), nestLamp, M.Neon, false, A(0.3, k, 0.2))
 			B.put("AmberCord", under(p[1], p[2], p[3] + 7), V(0.6, 9, 0.6), C(120, 84, 48), M.Fabric)
-			B.lamp(l, nestLamp, if p[3] > 30 then 60 else 46, 1.7)
+			B.lamp(l, nestLamp, if p[3] > 30 then 60 else 54, 2.4)
 		end
 	end
 	-- the queen's seat: rings of wax and glass
@@ -670,11 +670,11 @@ Island.seals = {
 }
 
 -- ── the pictures (tools/blender/island_shots) ─────────────────────────────────
-function Island.cameras(shot: any): (any, any, any)
+function Island.cameras(shot: any, sign: any): (any, any, any)
 	local root = Instance.new("Model")
 	root.Name = "Saltwind"
 	local B = Land.builder(root, V(0, 0, 0))
-	Island.build(B)
+	Island.build(B, sign)
 	local land = Island.land()
 	local function at(x, z, up)
 		return V(x, land.floor(x, z) + up, z)
@@ -684,7 +684,7 @@ function Island.cameras(shot: any): (any, any, any)
 		shot("sea", V(230, 26, 965), V(40, 84, 0)), shot("beach", at(-70, 455, 6), V(60, 60, 120)), shot("town", at(8, 432, 6), at(20, 300, 24)), shot("mid", at(-90, 100, 7), V(60, 96, -120)),
 		shot("ravine", at(-250, 260, 6), at(-236, 0, 16)), shot("gate", at(40, 96, 7), V(76, 84, -20)), shot("jungle", at(330, 190, 6), at(500, -30, 14)), shot("pans", at(-430, 190, 9), at(-440, 40, 4)),
 		shot("hall", at(60, -290, 9), at(150, -372, 22), 80), shot("nursery", at(66, -58, 7), at(0, -180, 12), 80), shot("cove", at(-300, -440, 9), V(-360, 14, -600)), shot("crown", at(470, -350, 8), at(470, -440, 18)),
-		shot("peak", V(last[1], last[2] + 7, last[3]), V(-60, 30, 300)), shot("air", V(1000, 720, 1250), V(0, 10, -40), 58, { far = true }), shot("top", V(1, 2150, 1), V(0, 0, 0), 56, { far = true }),
+		shot("peak", V(last[1] + (last[1] - PEAK.x) * 0.3, last[2] + 12, last[3] + (last[3] - PEAK.z) * 0.3), V(last[1] + (last[1] - PEAK.x) * 7, 20, last[3] + (last[3] - PEAK.z) * 7 + 380)), shot("air", V(1000, 720, 1250), V(0, 10, -40), 58, { far = true }), shot("top", V(1, 2150, 1), V(0, 0, 0), 56, { far = true }),
 	}
 end
 
