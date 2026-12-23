@@ -653,10 +653,10 @@ end
 -- on the face, the ears and round the neck (Looks.EXTRAS); at: "face" (left off under a covered
 -- face), "hat" (a hat of its own: left off under another), "head" (left off under a helm)
 local EXTRA: { [string]: any } = {
-	glasses = { at = "face", { "h_glasses", { main = "ink", metal = "ink", glass = "#cfe2f2" } } },
-	round_glasses = { at = "face", { "h_roundglasses", { main = GOLD_M, metal = GOLD_M, glass = "#d8e6f0" } } },
+	glasses = { at = "face", { "h_glasses", { main = "ink", metal = "ink", glass = "#cfe2f2~c" } } },
+	round_glasses = { at = "face", { "h_roundglasses", { main = GOLD_M, metal = GOLD_M, glass = "#d8e6f0~c" } } },
 	shades = { at = "face", { "h_shades", { main = "ink", metal = "ink", dark = "#15161c~m" } } },
-	monocle = { at = "face", { "h_monocle", { main = GOLD_M, glass = "#d8e6f0" } } },
+	monocle = { at = "face", { "h_monocle", { main = GOLD_M, glass = "#d8e6f0~c" } } },
 	visor = { at = "face", { "j_visor", { main = "ink", gem = "trim~g", trim = "trim" } } },
 	eyepatch = { at = "face", { "h_eyepatch", { main = "ink", metal = SILVER_M } } },
 	mask = { at = "face", { "h_clothmask", { main = "#2b2c33" } } },

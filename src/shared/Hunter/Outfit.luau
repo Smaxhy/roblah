@@ -123,6 +123,14 @@ function Outfit.extra(ctx: any, Looks: any)
 			r[i] = c
 		end
 	end
+	if ({ glasses = true, round_glasses = true, shades = true, monocle = true, visor = true })[ctx.look.extra] and string.sub(ctx.look.face or "", 1, 6) == "print_" then
+		-- (the printed faces' eyes are a little higher than the drawn ones')
+		for i, e in r do
+			local c = table.clone(e)
+			c.shift = { 0, 0.07, 0 }
+			r[i] = c
+		end
+	end
 	Garb.wear(ctx, r)
 end
 

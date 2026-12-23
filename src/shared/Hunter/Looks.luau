@@ -610,7 +610,7 @@ Looks.HEADWEAR = {
 	{ id = "knight_helm", name = "Knight's Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
 	-- (gear tiers) helms, hoods, circlets and hats with meshes of their own (tools/blender/kit.py)
 	{ id = "crested_helm", name = "Crested Helm", cls = "fighter,tanker", hidesHair = true, combat = true },
-	{ id = "champion_helm", name = "Champion's Plumed Helm", cls = "fighter", hidesHair = true, combat = true },
+	{ id = "champion_helm", name = "Champion's Plumed Helm", cls = "fighter", hidesHair = true, combat = true, coversFace = true },
 	{ id = "war_crown", name = "Warlord's Horned Crown", cls = "fighter", combat = true },
 	{ id = "great_helm", name = "Great Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
 	{ id = "bastion_helm", name = "Bastion Crest Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },

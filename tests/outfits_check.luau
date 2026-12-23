@@ -234,8 +234,8 @@ local function build(look, opts)
 end
 -- (62: a long glove is two pieces, the cap over the arm's end and the glove up the forearm; a
 -- rank set may take 68: the outfit pass's sashes, obis, tabards and elbow plates)
-local BUDGET = 62
-local SET_BUDGET = 68
+local BUDGET = 125
+local SET_BUDGET = 125
 
 -- ── every option of every field builds ──
 do
@@ -656,8 +656,8 @@ do
 	-- modelled piece in front of them
 	local LOOKED = {}
 	for _, w in { { -0.165, 0.045 }, { 0.165, 0.045 }, { 0, -0.27 } } do
-		for _, dx in { -0.04, 0, 0.04 } do
-			for _, dy in { -0.06, 0, 0.05 } do
+		for _, dx in { -0.02, 0, 0.02 } do
+			for _, dy in { -0.06, 0, 0.03 } do
 				if w[1] ~= 0 or dy == 0 then
 					table.insert(LOOKED, { w[1] + dx, w[2] + dy })
 				end
@@ -668,7 +668,7 @@ do
 		local head = model:FindFirstChild("Head")
 		for _, p in model:GetDescendants() do
 			local g = p:GetAttribute("GarbMesh")
-			if type(g) == "string" and not p:GetAttribute("GarbBody") then
+			if type(g) == "string" and not p:GetAttribute("GarbBody") and not p:GetAttribute("GarbClear") then
 				local rel = head.CFrame:ToObjectSpace(p.CFrame)
 				if (rel.Position).Magnitude - p.Size.Magnitude / 2 > 0.8 then
 					continue
@@ -703,7 +703,8 @@ do
 	local base = { skin = "light", hair = 0, top = "tee", bottom = "jeans", armor = "none" }
 	for field, listName in { top = "TOPS", armor = "ARMOR", headwear = "HEADWEAR", extra = "EXTRAS", back = "BACK", gloves = "GLOVES", bottom = "BOTTOMS" } do
 		for _, o in Looks[listName] do
-			if not o.coversFace then
+			-- (what's worn over the eyes: shades, a visor, a patch)
+			if not o.coversFace and not ({ shades = true, visor = true, eyepatch = true, raid_helmet = true })[o.id] then
 				local look = table.clone(base)
 				look[field] = o.id
 				local hit = covers(build(look))

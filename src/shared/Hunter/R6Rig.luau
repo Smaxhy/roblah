@@ -190,6 +190,7 @@ local FACE_STEP = 0.005 -- (each layer over the one under it)
 local FACE_T = 0.003 -- (each piece's thickness)
 local EYE_U, EYE_Y = 0.235, -0.03 -- (where the eyes are: glasses, goggles and masks sit on them)
 local EYE_W, EYE_H = 0.25, 0.29
+R6Rig.FACE = { radius = FACE_R, eyeU = EYE_U, eyeY = EYE_Y, eyeW = EYE_W, eyeH = EYE_H }
 -- the layers, back to front
 -- (the lashes, the brows, a scar or a blush across an eye are on a layer above it)
 local LAYER = { white = 1, iris = 2, irisLo = 3, pupil = 4, shine = 5, lash = 7, brow = 7, mouth = 1, mouthIn = 2, mouthTop = 3, mark = 7, markTop = 8, blush = 7 }
@@ -552,7 +553,7 @@ R6Rig.HAIR = {
 	the crown   a ball stretched over the top of the head (HairCap) and one round the back of it,
 	            a shade darker (HairBack)
 	locks       long thin wedges lying on the head, each one a point: the fringe's, stopping above
-	            the brows (R6Rig.FIT's browClear), the side locks framing the face, the nape's
+	            the brows , the side locks framing the face, the nape's
 	tufts       wedges standing out of the hair (spikes, a crest, a cowlick)
 	features    tails, buns, braids and curls: balls and stretched balls, under the kit's names for
 	            them (HairTail, HairBun, HairSpike ...: with the kit and no sculpted cut, the kit's
@@ -628,7 +629,7 @@ local function locks(B: any, list: { any }, o: any)
 			hand = o.hand or (if lean >= 0 then 1 else -1), name = o.name, cover = o.cover, tint = o.tint })
 	end
 end
--- the fringe over the brow (its points over the brows stop above them: R6Rig.FIT's browClear)
+-- the fringe over the brow (its points over the brows stop above them)
 local function fringe(B: any, list: { any }, o: any?)
 	o = o or {}
 	locks(B, list, { y0 = o.y0 or 0.56, w = o.w or 0.34, t = o.t or 0.07, ro = o.ro or 0.03, to = o.to or 0.012, hand = o.hand })

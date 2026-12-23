@@ -263,10 +263,10 @@ def _(p):
 @h_("bucket")
 def _(p):
     p.add(ring_rows([(0.80, 0.30), (0.80, 0.58), (0.74, 0.65, "e"), (0.26, 0.735), (0.24, 0.735)], bottom=False), "main", flat=0.9)
-    p.add(ring_rows([(0.30, 0.70), (0.28, 0.76, "e"), (0.0, 1.02), (-0.04, 1.03, "e"), (-0.05, 0.99, "e"), (0.20, 0.72)], top=False, bottom=False), "main", flat=0.9)
-    for y, r in ((0.17, 0.86), (0.07, 0.945)):
+    p.add(ring_rows([(0.34, 0.70), (0.32, 0.76, "e"), (0.14, 1.00), (0.10, 1.01, "e"), (0.09, 0.97, "e"), (0.24, 0.72)], top=False, bottom=False), "main", flat=0.9)
+    for y, r in ((0.24, 0.87), (0.18, 0.95)):
         p.add(tube(ring_path(r, r, y + 0.02, 24), 0.012, 4, closed=True), "trim")
-    p.add(ring_rows([(0.38, 0.70), (0.38, 0.735, "e"), (0.36, 0.745, "e"), (0.26, 0.755), (0.25, 0.70, "e")], top=False, bottom=False), "trim", flat=0.9)
+    p.add(ring_rows([(0.44, 0.70), (0.44, 0.735, "e"), (0.42, 0.745, "e"), (0.32, 0.765), (0.31, 0.70, "e")], top=False, bottom=False), "trim", flat=0.9)
 
 
 @h_("fur")

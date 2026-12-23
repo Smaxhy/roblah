@@ -142,6 +142,24 @@ do
 	check(math.abs(e.pitch) < 0.12, string.format("stopped, it falls back to hang (%.0f degrees)", math.deg(e.pitch)))
 end
 
+-- 5. a figure's small pieces aren't drawn from far away (Hunter/Garb.thin; the distance is Graphics')
+do
+	local function piece(size: any, z: number): any
+		local e: any = { mesh = { Parent = true, LocalTransparencyModifier = 0 }, part = { Parent = true, Position = V3.new(0, 0, z), IsDescendantOf = function() return z < 1000 end }, grade = Garb.grade(size), off = false }
+		table.insert(Garb.fine, e)
+		return e
+	end
+	Garb.fine, Garb.near = {}, 60
+	local buckle, trim, coat = piece(V3.new(0.3, 0.3, 0.1), 80), piece(V3.new(1.2, 1, 0.1), 80), Garb.grade(V3.new(2, 2, 1))
+	local near, shown = piece(V3.new(0.3, 0.3, 0.1), 20), piece(V3.new(0.3, 0.3, 0.1), 5000)
+	Garb.thin(V3.zero, 8)
+	check(buckle.off and not trim.off and coat == 0 and not near.off and not shown.off, "from far off a figure's buckles aren't drawn, its trims and cloth still are, and one in a picture on screen keeps them all")
+	trim.part.Position = V3.new(0, 0, 200)
+	buckle.part.Position = V3.new(0, 0, 10)
+	Garb.thin(V3.zero, 8)
+	check(trim.off and not buckle.off and buckle.mesh.LocalTransparencyModifier == 0, "further still the thin trims go too, and all of it is back up close")
+end
+
 if failures > 0 then
 	process.exit(1)
 end

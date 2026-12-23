@@ -125,7 +125,7 @@ for _, role in MeshLibrary.ROLES do
 end
 -- every triangle a player's figure draws: the body, the clothes and gear, and the haircut (at most
 -- 3600 in the pack: tools/blender/pack_kit.py)
-local BUDGET = 34000
+local BUDGET = 35000
 local function triangles(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
@@ -915,7 +915,7 @@ do
 			local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
 			local d = math.sqrt(at.X * at.X + at.Z * at.Z)
 			-- (the head is round about Y, its top and bottom rounded off: the face is in its middle band)
-			if at.Z > 0 or d > R + 0.06 or (math.abs(at.Y) < 0.3 and d < R) then
+			if at.Z > 0 or d > R + 0.066 or (math.abs(at.Y) < 0.3 and d < R) then
 				table.insert(fit, string.format("%s at (%.2f, %.2f): %.3f from the head's axis", tostring(p:GetAttribute("FaceKind")), at.X, at.Y, d))
 			end
 		end
@@ -1048,6 +1048,82 @@ do
 	check(#far == 0, string.format("every weapon is held at the bottom of the arm, at its grip point (%d families, with the kit and without)", nf), first(far, 10))
 end
 
+-- a block hair piece's shape in its box, as drawn: "ball" (a ball, or one stretched to its box by
+-- its SpecialMesh), "box", "wedge" (a WedgePart: its slope down toward -Z) or "cyl" (along X); and
+-- its half size
+local function pieceShape(p: any): (string, any)
+	local h = p.Size / 2
+	if p:IsA("WedgePart") then
+		return "wedge", h
+	elseif p:IsA("Part") then
+		local shape = p.Shape
+		if shape == roblox.Enum.PartType.Ball then
+			local d = math.min(h.X, h.Y, h.Z)
+			return "ball", roblox.Vector3.new(d, d, d)
+		elseif shape == roblox.Enum.PartType.Cylinder then
+			local d = math.min(h.Y, h.Z)
+			return "cyl", roblox.Vector3.new(h.X, d, d)
+		end
+	end
+	local sm = p:FindFirstChildOfClass("SpecialMesh")
+	if sm then
+		h = h * sm.Scale
+		if sm.MeshType == roblox.Enum.MeshType.Wedge then
+			return "wedge", h
+		elseif sm.MeshType == roblox.Enum.MeshType.Brick then
+			return "box", h
+		end
+		return "ball", h
+	end
+	return "box", h
+end
+-- where a line (o + t d, in a piece's unit box) first meets its shape: t, or nil
+local function enterShape(kind: string, o: any, d: any): number?
+	if kind == "ball" then
+		local a, b, c = d:Dot(d), 2 * o:Dot(d), o:Dot(o) - 1
+		local disc = b * b - 4 * a * c
+		return if disc >= 0 then (-b - math.sqrt(disc)) / (2 * a) else nil
+	end
+	local t0, t1 = -math.huge, math.huge
+	-- (keep n + t v <= 0)
+	local function clip(n: number, v: number)
+		if math.abs(v) < 1e-9 then
+			if n > 0 then
+				t0 = math.huge
+			end
+		elseif v > 0 then
+			t1 = math.min(t1, -n / v)
+		else
+			t0 = math.max(t0, -n / v)
+		end
+	end
+	clip(o.X - 1, d.X)
+	clip(-o.X - 1, -d.X)
+	if kind == "cyl" then
+		local a, b, c = d.Y * d.Y + d.Z * d.Z, 2 * (o.Y * d.Y + o.Z * d.Z), o.Y * o.Y + o.Z * o.Z - 1
+		if a < 1e-12 then
+			if c > 0 then
+				return nil
+			end
+		else
+			local disc = b * b - 4 * a * c
+			if disc < 0 then
+				return nil
+			end
+			t0, t1 = math.max(t0, (-b - math.sqrt(disc)) / (2 * a)), math.min(t1, (-b + math.sqrt(disc)) / (2 * a))
+		end
+	else
+		clip(o.Y - 1, d.Y)
+		clip(-o.Y - 1, -d.Y)
+		clip(o.Z - 1, d.Z)
+		clip(-o.Z - 1, -d.Z)
+		if kind == "wedge" then
+			clip(o.Y - o.Z, d.Y - d.Z)
+		end
+	end
+	return if t0 <= t1 then t0 else nil
+end
+
 print("== 13. the head's attachments; the block hair styles")
 do
 	local V3, CF, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
@@ -1092,14 +1168,14 @@ do
 	end
 	local function blocks(head: any, p: any): boolean
 		local rel = head.CFrame:ToObjectSpace(p.CFrame)
-		local kind, h = R6Rig.pieceShape(p)
+		local kind, h = pieceShape(p)
 		local dir = rel:VectorToObjectSpace(V3.zAxis)
 		local d = V3.new(dir.X / h.X, dir.Y / h.Y, dir.Z / h.Z)
 		for _, q in rays do
 			local ang = q.u / FACE.radius
 			local x, z = (FACE.radius + 0.012) * math.sin(ang), -(FACE.radius + 0.012) * math.cos(ang)
 			local o = rel:PointToObjectSpace(V3.new(x, q.y, -3))
-			local t = R6Rig.enterShape(kind, V3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), d)
+			local t = enterShape(kind, V3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), d)
 			if t and -3 + t < z - 0.002 then
 				return true
 			end

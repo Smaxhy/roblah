@@ -64,9 +64,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 		local g, role = p:GetAttribute("GarbMesh"), p:GetAttribute("KitRole")
 		if type(g) == "string" then
 			rec.garb, rec.t = g, 0
-		elseif p:GetAttribute("OutfitShape") then
-			rec.lost = p:GetAttribute("OutfitShape")
-			continue
+			if p:GetAttribute("GarbClear") then continue end -- (a lens: not drawn here)
 		elseif p:IsA("MeshPart") then
 			if type(role) ~= "string" or p.Transparency > 0.97 then continue end
 			rec.kit = role

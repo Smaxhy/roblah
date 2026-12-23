@@ -169,9 +169,10 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		if paint == nil or (o.skip and o.skip[slot]) then
 			if paint == nil then paint = paints.main or Color3.new(1, 1, 1) else continue end
 		end
-		local color, material, reflect = paint, nil, 0
+		local color, material, reflect, clear = paint, nil, 0, nil
 		if type(paint) == "table" then
 			color, material, reflect = paint.color, paint.material, paint.reflect or 0
+			clear = paint.clear
 			if paint.glow then material = GLOW end
 		elseif slot == "glow" then
 			material = GLOW
@@ -205,6 +206,9 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		p:SetAttribute("KitOnly", true)
 		if o.body then
 			p:SetAttribute("GarbBody", true) -- (its mesh takes the place of the square limb)
+		end
+		if clear then
+			p:SetAttribute("GarbClear", clear)
 		end
 		if d.sway then
 			p:SetAttribute("GarbSway", d.sway)
@@ -255,6 +259,8 @@ function Garb.paint(ctx: any, text: any): any
 		return { color = c, glow = true }
 	elseif fx == "m" then
 		return { color = c, material = METAL, reflect = 0.08 }
+	elseif fx == "c" then
+		return { color = c, clear = 0.68, reflect = 0.15 } -- (a lens: what's behind it shows)
 	end
 	return { color = c }
 end
@@ -433,7 +439,7 @@ local function lay(p: BasePart, t: any)
 	m.Color = p.Color
 	m.Material = p.Material
 	m.Reflectance = p.Reflectance
-	m.Transparency = 0
+	m.Transparency = p:GetAttribute("GarbClear") or 0
 	m:SetAttribute("GarbLaid", true)
 	m:SetAttribute("Dressed", true)
 	m:SetAttribute("KitOnly", true)
@@ -450,6 +456,12 @@ local function lay(p: BasePart, t: any)
 		w.Part0 = p
 		w.Part1 = m
 		w.Parent = m
+	end
+	local grade = Garb.grade(p.Size)
+	if grade > 0 and not sway and not p:GetAttribute("GarbBody") then
+		-- (a buckle, a gem, a thin trim: no shadow, and left off from far away)
+		m.CastShadow = false
+		table.insert(Garb.fine, { mesh = m, part = p, grade = grade, off = false })
 	end
 	m.Parent = p
 	p:SetAttribute("GarbDressed", true)
@@ -541,6 +553,43 @@ local function one(key: string)
 	waiting[key] = nil
 end
 
+-- FAR AWAY, LESS: a figure in full armour is a hundred meshes, and half are buckles, gems, studs and
+-- thin trims nobody can see across a street. Past Garb.near studs the smallest aren't drawn, past
+-- 2.2 times that the thin trims aren't either (client/Graphics sets it: Low, Medium, High)
+Garb.near = 90
+Garb.fine = {}
+function Garb.grade(s: Vector3): number
+	local a, b, c = s.X, s.Y, s.Z
+	local area = a * b * c / math.max(1e-6, math.min(a, b, c)) -- (its biggest side)
+	return if area < 0.6 then 2 elseif area < 1.6 then 1 else 0
+end
+local cursor = 1
+-- (a slice of the list a call: all of it about twice a second)
+function Garb.thin(eye: Vector3, n: number?)
+	local list = Garb.fine
+	for _ = 1, math.min(#list, n or math.max(40, #list // 30)) do
+		if cursor > #list then cursor = 1 end
+		local e = list[cursor]
+		if not e then
+			break
+		end
+		if not e.mesh.Parent or not e.part.Parent then
+			list[cursor] = list[#list]
+			list[#list] = nil
+			continue
+		end
+		local d = (e.part.Position - eye).Magnitude
+		local limit = Garb.near * (if e.grade == 2 then 1 else 2.2)
+		-- (a figure in a picture on the screen is always near; a little slack so nothing flickers)
+		local off = d > limit * (if e.off then 0.94 else 1) and e.part:IsDescendantOf(workspace)
+		if off ~= e.off then
+			e.off = off
+			e.mesh.LocalTransparencyModifier = if off then 1 else 0
+		end
+		cursor += 1
+	end
+end
+
 -- capes and coat tails swing: back as you run, up as you fall, a slow breath of wind standing still
 local function swayStep(dt: number)
 	local now = os.clock()
@@ -582,6 +631,8 @@ function Garb.startClient()
 	RunService.RenderStepped:Connect(function(dt)
 		Garb.step()
 		swayStep(math.min(dt, 1 / 20))
+		local camera = workspace.CurrentCamera
+		if camera then Garb.thin(camera.CFrame.Position) end
 	end)
 	for _, p in CollectionService:GetTagged(Garb.TAG) do
 		Garb.dressPart(p)
