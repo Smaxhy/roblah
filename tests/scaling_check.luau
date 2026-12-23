@@ -218,7 +218,7 @@ end
 do
 	local Feel = env.Loader.require(env.shared.Hunter.WeaponFeel)
 	local lo, hi, loId, hiId = 9, 0, "", ""
-	for id in rig.Weapons.families do
+	for id in rig.Weapons.FAMILIES do
 		local h = Feel.heavy(id, nil, 1)
 		local tempo = Feel.of(id).tempo
 		local best, plain = 0, 5.2 / 1.94

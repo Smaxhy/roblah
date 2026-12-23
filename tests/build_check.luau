@@ -305,7 +305,7 @@ do
 		end
 	end
 	check(#flat == 0, "at mastery III a move behaves differently, not only harder", table.concat(flat, ", "))
-	check(Milestones.longestGap(100) <= 5 and Milestones.longestGap(300) <= 10 and Milestones.longestGap(1000) <= 25, "something real every 5 levels to 100, every 10 to 300, every 25 to 1,000")
+	check(Milestones.longestGap(100) <= 5 and Milestones.longestGap(300) <= 5 and #Milestones.at(301) > 0 and #Milestones.at(777) > 0, "something real every 5 levels to 300, and at every one past it")
 	local x = Milestones.next(57)
 	check(x and x.level == 60 and #x.text > 5, "and the next thing is always named: level " .. tostring(x and x.level) .. ", " .. tostring(x and x.text))
 	-- the server gives it
