@@ -374,7 +374,8 @@ do
 			local surfaces = { rig:FindFirstChild("Torso"), rig:FindFirstChild("Head"), rig:FindFirstChild("Right Leg"), rig:FindFirstChild("Left Leg") }
 			for _, piece in rig:GetChildren() do
 				local wc = piece:IsA("BasePart") and piece:GetAttribute("WeaponPiece") and piece:FindFirstChildOfClass("WeldConstraint")
-				if wc and wc.Part0 == rig:FindFirstChild("Torso") then
+				-- (the left of a crossed pair lies over the right)
+				if wc and (wc.Part0 == rig:FindFirstChild("Torso") or (wr.Name == "WeaponWristLeft" and wc.Part0 == rig:FindFirstChild("WeaponWristRight") and WeaponGrips.of(fam).hold == "dual")) then
 					table.insert(surfaces, piece)
 				end
 			end

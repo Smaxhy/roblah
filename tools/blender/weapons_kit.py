@@ -1050,6 +1050,63 @@ def look(ids, ref_dir, out, px=900, angles=((0, 0), (-35, 25))):
     print("wrote", out)
 
 
+def used_tiers():
+    """the (family, tier) pairs the game has a weapon for (Hunter/Weapons, WeaponsMore)"""
+    import re
+
+    H = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "shared", "Hunter")
+    tier = (1, 2, 3, 4, 4, 5)
+    out = set()
+    for f in ("Weapons.luau", "WeaponsMore.luau"):
+        for ln in open(os.path.join(H, f)):
+            m = re.search(r'family = "(\w+)", grade = (\d)', ln)
+            if m and "kit = " not in ln:
+                out.add((m.group(1), tier[int(m.group(2)) - 1]))
+    return out
+
+
+def everything():
+    """every design the game uses: the named weapons, then each family's tiers"""
+    import wk_families as F
+
+    out = dict(NAMED)
+    for fam, t in sorted(used_tiers()):
+        if fam in F.FAMILY:
+            fn = F.FAMILY[fam]
+
+            def make(fn=fn, fam=fam, t=t):
+                d = fn(t)
+                if fam in F.BOTH:
+                    d.both = True
+                return d
+
+            out["%s_%d" % (fam, t)] = make
+    return out
+
+
+def tiers(fams, out, px=300):
+    """a sheet of families, one row each, the five tiers across (a made-up weapon's colours)"""
+    import wk_families as F
+    from wk_quick import auto
+    from wk_render import sheet as contact
+
+    pal = {1: ((150, 150, 158), (112, 84, 58), (120, 112, 104), (120, 175, 255)), 2: ((176, 182, 194), (84, 58, 44), (150, 140, 120), (255, 150, 70)), 3: ((188, 196, 212), (58, 46, 60), (196, 176, 128), (90, 200, 255)),
+           4: ((206, 212, 226), (46, 40, 58), (230, 180, 90), (255, 110, 90)), 5: ((74, 70, 96), (40, 36, 52), (222, 190, 120), (170, 100, 255))}
+    tiles = []
+    for fam in fams:
+        for t in range(1, 6):
+            d = F.FAMILY[fam](t).finish()
+            c = dict(zip(("blade", "grip", "trim", "glow"), pal[t]))
+            for k, v in list(d.colours.items()):
+                if isinstance(v, str):
+                    b = c[v.rstrip("+-")]
+                    d.colours[k] = tuple(x * 0.5 for x in b) if v[-1] == "-" else tuple(x + (255 - x) * 0.45 for x in b) if v[-1] == "+" else b
+            M = VIEWS["front"] if d.info.get("view") == "front" else np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float) if d.info.get("view") in ("face", "faceup") else np.array([[0, 0.94, -0.34], [0, 0.34, 0.94], [1, 0, 0]], float) if d.info.get("view") == "bow" else np.array([[0, 0.8, -0.6], [0, 0.6, 0.8], [1, 0, 0]], float)
+            tiles.append((auto(shapes_of(d, M), px, px, -28, 14), "%s %d: %d" % (fam, t, d.tris())))
+    contact(tiles, 5, px, px, out)
+    print("wrote", out)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "look":
@@ -1058,4 +1115,6 @@ if __name__ == "__main__":
     elif a and a[0] == "pack":
         import wk_pack
 
-        wk_pack.main(NAMED)
+        wk_pack.main(everything())
+    elif a and a[0] == "tiers":
+        tiers(a[1:], os.environ.get("WK_OUT", os.path.join(OUT, "wk_tiers.png")), int(os.environ.get("WK_PX", "300")))
