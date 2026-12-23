@@ -671,9 +671,9 @@ class Design:
         self.points[name] = (limb, tuple(float(x) for x in p))
         return self
 
-    def pivot(self, name, at, limb="R", spin=None, bob=0.0, sway=None, period=4.0):
+    def pivot(self, name, at, limb="R", spin=None, bob=0.0, sway=None, period=4.0, rest=None):
         """floats: turns round its axis (spin: (x, y, z) degrees a second), rises and falls (bob)"""
-        self.pivots[name] = {"limb": limb, "at": at, "spin": spin, "bob": bob, "sway": sway, "period": period}
+        self.pivots[name] = {"limb": limb, "at": at, "spin": spin, "bob": bob, "sway": sway, "period": period, "rest": rest}
         return self
 
     def finish(self):

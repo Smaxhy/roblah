@@ -39,7 +39,7 @@ def rift_fangs():
     d = Design("rift_fangs", both=True)
     d.col("steel", (66, 68, 84), "SmoothPlastic", 0.06).col("edge", (150, 156, 178)).col("grip", (44, 41, 54), "SmoothPlastic").col("glow", (64, 235, 255), "Neon")
     G = 0.52  # half the grip
-    T = Trace((484, 200), 276)
+    T = Trace((484, 200), 240)
     up = lambda g: g.move(y=G)
     hole = T((411, 202), (433, 179), (450, 202), (433, 227))
     body = T((484, 171), (472, 168), (462, 158), (453, 144), (467, 121), (448, 124), (430, 133), (417, 146), (420, 151), (405, 160), (390, 165), (375, 166), (365, 164), (359, 159), (345, 165), (325, 169), (305, 171), (285, 168), (273, 164), (258, 173), (240, 179), (220, 181), (200, 179), (180, 174), (162, 165), (152, 155), (149, 145),
@@ -61,7 +61,7 @@ def rift_fangs():
     d.add("glow", up(relief(gl, [(p[0], p[1], h) for p, h in zip(gi, (0.066, 0.068, 0.05, 0.045, 0.058))], [(0, 1), (1, 4), (4, 2), (2, 3), (1, ("o", 6)), (0, ("o", 0)), (2, ("o", 13)), (3, ("o", 17)), (0, ("o", 2))], rim=0.012)).paint(lambda c, n, t: 0.8 if n[2] < -0.12 else 1.0), wear={"w": 0.016, "angle": 9, "least": 0.12})
     # the grip and the hooked pommel
     d.add("grip", grip(2 * G, 0.092, 6, 10, sz=1.05))
-    Q = Trace((612, 200), 276)
+    Q = Trace((612, 200), 240)
     pom = Q((617, 164), (632, 178), (651, 210), (638, 234), (622, 250), (606, 262), (610, 239), (600, 229), (600, 178), (616, 178))
     c = Q((632, 208), (612, 206), (622, 178), (614, 246))
     d.add("steel", relief(pom, [(c[0][0], c[0][1], 0.135), (c[1][0], c[1][1], 0.115), (c[2][0], c[2][1], 0.07), (c[3][0], c[3][1], 0.06)], [(0, 1), (0, 2), (0, 3), (2, ("o", 0)), (3, ("o", 5)), (0, ("o", 2))], rim=0.05).move(y=-G), wear={"to": "edge", "w": 0.014, "angle": 20})
@@ -97,7 +97,7 @@ def kiln():
     d = Design("kiln", hold="great")
     d.col("steel", (62, 63, 74), "SmoothPlastic", 0.05).col("edge", (168, 172, 186), "SmoothPlastic", 0.1).col("trim", (238, 188, 98), "SmoothPlastic", 0.12).col("grip", (46, 44, 54)).col("glow", (255, 214, 90), "Neon")
     G = 0.80
-    T = Trace((532, 766), 125)
+    T = Trace((532, 766), 137)
     up = lambda g: g.move(y=G)
     slab = T((486, 846), (380, 844), (260, 846), (82, 848), (12, 777), (88, 687), (486, 687))
     inn = T((486, 822), (396, 821), (278, 822), (96, 824), (46, 773), (92, 714), (486, 712))
@@ -395,6 +395,7 @@ def orbit():
         d.add("dark", shard(p[0], p[1], L, w, tn), pivot="RingPivot", wear={"to": "glow", "w": 0.009, "angle": 30, "least": 0.05, "most": 8})
     d.point("Star", (0, sy, 0)).point("RingPivot", (0, sy, 0)).point("Tip", (0, sy + 0.8, 0)).point("Gem", (0, c[0], 0)).point("OffGrip", (0, 0.85, 0))
     d.info["view"] = "side"
+    d.info["blocks"] = {"steel": 9}
     return d
 
 
@@ -408,6 +409,8 @@ def eclipse():
     # (the faces: dark glass, violet where the fire is close under them)
     hot = [np.array(p) / np.linalg.norm(p) for p in ((-0.5, 0.75, 0.3), (0.4, -0.8, 0.35), (-0.7, -0.2, -0.6), (0.6, 0.35, -0.7), (0.1, -0.1, 1.0))]
     d.pivot("Core", (0, 0, 0), spin=(0, 14, 0), bob=0.05, period=4.0)
+    d.info["carry"] = "backFlat"
+    d.info["blocks"] = {"steel": 0}
     d.add("dark", core.paint(lambda c, n, t: (1.0, 0.85, 1.0) if max(float(n @ h) for h in hot) > 0.93 else rng.choice([0.62, 0.8, 0.5, 0.95])), pivot="Core")
     warm = Geo(core.v)
     for q in core.f:
@@ -549,9 +552,9 @@ def dawnbloom():
     hn = horn([(x, y, 0) for x, y in ((0.05, Y(335)), (0.14, Y(306)), (0.26, Y(303)), (0.36, Y(322)), (0.44, Y(311)))], [0.06, 0.1, 0.1, 0.07, 0.004], [0.06, 0.08, 0.08, 0.05, 0.004])
     d.add("trim", round_(hn, 6, 30), wear=0.012)
     # the bloom: six wide petals thrown open, six clasping the stone with gold claws, six small ones
-    wide, wl = petal([(0.05, Y(300)), (0.2, Y(292)), (0.37, Y(276)), (0.5, Y(246)), (0.57, Y(210)), (0.61, Y(168))], [0.1, 0.24, 0.33, 0.3, 0.18, 0.01], cup=0.32, lip=0.019)
+    wide, wl = petal([(0.05, Y(300)), (0.2, Y(292)), (0.37, Y(276)), (0.5, Y(246)), (0.57, Y(210)), (0.61, Y(168))], [0.1, 0.26, 0.38, 0.35, 0.21, 0.01], cup=0.3, lip=0.019)
     d.add("steel", round_(wide, 6)).add("trim", round_(wl, 6))
-    cl, ll = petal([(0.05, Y(292)), (0.16, Y(262)), (0.27, Y(222)), (0.345, Y(180)), (0.35, Y(135)), (0.29, Y(105))], [0.08, 0.15, 0.19, 0.17, 0.11, 0.04], cup=0.4, lip=0.021)
+    cl, ll = petal([(0.05, Y(292)), (0.16, Y(262)), (0.27, Y(222)), (0.345, Y(180)), (0.35, Y(135)), (0.29, Y(105))], [0.08, 0.17, 0.23, 0.21, 0.14, 0.05], cup=0.4, lip=0.021)
     claw = horn([(0.33, Y(150), 0), (0.31, Y(112), 0), (0.25, Y(86), 0)], [0.05, 0.08, 0.004], [0.06, 0.09, 0.004]) + horn([(0.29, Y(100), 0), (0.32, Y(88), 0), (0.36, Y(76), 0)], [0.06, 0.05, 0.004], [0.06, 0.04, 0.004])
     d.add("steel", round_(cl, 6, 30)).add("trim", round_(ll, 6, 30)).add("trim", round_(claw, 6, 30), wear=0.012)
     sm, sl = petal([(0.04, Y(306)), (0.15, Y(284)), (0.24, Y(254)), (0.32, Y(218))], [0.1, 0.24, 0.19, 0.005], cup=0.3, lip=0.015)
@@ -572,6 +575,7 @@ def seraph():
     d = Design("seraph", hold="hover")
     d.col("steel", (226, 216, 208), "SmoothPlastic", 0.03).col("trim", (244, 190, 92), "SmoothPlastic", 0.12).col("page", (120, 255, 172), "Neon").col("wing", (222, 238, 222)).col("leaf", (52, 150, 104)).col("glow", (96, 255, 168), "Neon")
     d.soft |= {"steel", "wing"}
+    d.info["carry"] = "backFlat"
     K = 262
     W, H = 0.98, 0.62  # one cover: how wide, how tall
     # (a cover is modelled flat: u from the spine outward along +Z, y up, its outer face to +X)
@@ -673,7 +677,7 @@ def bastion():
     def put(group, g, wear=None, tone=None, back=False):
         parts.append((group, g if back else g, wear, tone))
 
-    one = lambda o, b, t, rim, x0=0.0: plate(o, b, t, rim, two=False, base=0.0).move(x=x0)
+    one = lambda o, b, t, rim, x0=0.0: plate(o, b, t, rim, two=False, base=0.0, cap=rim >= 0.08).move(x=x0)
     base = f(*sym([(249.5, 505), (180, 540), (130, 562), (100, 580), (98, 830), (110, 850), (165, 885), (249.5, 950)]))
     put("steel", one(base, 0.05, 0.13, 0.08), {"to": "edge", "w": 0.02})
     put("steel", one(f(*sym([(249.5, 612), (232, 588), (165, 612), (165, 720), (207, 760), (207, 890), (249.5, 925)])), 0.03, 0.05, 0.02, 0.13), {"to": "edge", "w": 0.016}, 0.82)
@@ -684,7 +688,7 @@ def bastion():
         put("steel", one(f(*m([(100, 742), (124, 760), (124, 815), (100, 832)])), 0.018, 0.05, 0.02, 0.12), {"to": "edge", "w": 0.014})
         # the gold: horned shoulders, side rails, slanted clasps, lower blocks, the foot
         horn_ = f(*m([(80, 541), (100, 543), (138, 524), (134, 560), (124, 610), (100, 622), (94, 640), (86, 636)]))
-        put("trim", plate(horn_, 0.05, 0.3, 0.2, two=False, crown=([(*f(*m([(99, 556)]))[0], 0.36), (*f(*m([(108, 612)]))[0], 0.32)], [(0, 1)])), 0.024)
+        put("trim", plate(horn_, 0.05, 0.3, 0.2, two=False, cap=True, crown=([(*f(*m([(99, 556)]))[0], 0.36), (*f(*m([(108, 612)]))[0], 0.32)], [(0, 1)])), 0.024)
         put("trim", one(f(*m([(130, 578), (138, 554), (190, 540), (196, 556), (160, 568)])), 0.03, 0.2, 0.13), 0.02)
         put("trim", one(f(*m([(176, 541), (249.5, 495), (249.5, 520), (232, 530), (180, 548)])), 0.03, 0.22, 0.14), 0.022)
         put("trim", one(f(*m([(126, 580), (165, 600), (238, 566), (249.5, 583), (249.5, 612), (230, 584), (165, 612), (126, 594)])), 0.022, 0.23, 0.17), 0.02)
@@ -693,11 +697,11 @@ def bastion():
         put("trim", one(f(*m([(125, 750), (142, 764), (143, 806), (125, 822)])), 0.024, 0.19, 0.14), 0.018)
         blk = f(*m([(100, 838), (142, 806), (172, 833), (164, 886), (122, 862), (100, 852)]))
         c0, c1 = f(*m([(140, 814)]))[0], f(*m([(116, 846)]))[0]
-        put("trim", plate(blk, 0.035, 0.27, 0.17, two=False, crown=([(c0[0] - 0.04, c0[1], 0.31), (c1[0], c1[1], 0.29)], [(0, 1)])), 0.024)
+        put("trim", plate(blk, 0.035, 0.27, 0.17, two=False, cap=True, crown=([(c0[0] - 0.04, c0[1], 0.31), (c1[0], c1[1], 0.29)], [(0, 1)])), 0.024)
         put("trim", one(f(*m([(168, 864), (216, 902), (206, 928), (160, 890)])), 0.03, 0.2, 0.13), 0.02)
         put("trim", one(f(*m([(249.5, 790), (249.5, 808), (230, 823), (233, 838), (233, 886), (222, 897), (212, 930), (249.5, 958), (249.5, 912), (228, 894), (234, 886), (222, 884), (224, 838), (214, 824)][:0] or [(249.5, 790), (249.5, 810), (232, 825), (235, 838), (235, 884), (230, 896), (222, 886), (224, 838), (214, 824)])), 0.02, 0.24, 0.18), 0.018)
-        put("trim", plate(f(*m([(249.5, 914), (230, 896), (210, 926), (249.5, 958)])), 0.022, 0.27, 0.17, two=False), 0.022)
-    put("trim", plate(f((234, 524), (249.5, 495), (265, 524), (265, 560), (249.5, 584), (234, 560)), 0.05, 0.27, 0.18, two=False, crown=([(*f((249.5, 520))[0], 0.33), (*f((249.5, 566))[0], 0.31)], [(0, 1)])), 0.024)
+        put("trim", plate(f(*m([(249.5, 914), (230, 896), (210, 926), (249.5, 958)])), 0.022, 0.27, 0.17, two=False, cap=True), 0.022)
+    put("trim", plate(f((234, 524), (249.5, 495), (265, 524), (265, 560), (249.5, 584), (234, 560)), 0.05, 0.27, 0.18, two=False, cap=True, crown=([(*f((249.5, 520))[0], 0.33), (*f((249.5, 566))[0], 0.31)], [(0, 1)])), 0.024)
     put("glow", gem(0.13, 0.44, 0.13, 4, waist=0.26).move(y=f((249.5, 865))[0][0]).move(x=0.21), {"w": 0.012, "tone": (1.0, 1.0, 1.0)})
     lion = Geo()
     for sh in LION:
@@ -765,19 +769,19 @@ def iron_vow():
     F = lambda *p: [((292 - x) / K + 1.72, (262 - y) / K * 0.93) for x, y in p]
     D = 0.42  # half how deep the head is
     box8 = lambda x0, x1, y0, y1, hx, ch=0.04: (lambda a, b: box(hx * 2, abs(b[0] - a[0]), abs(b[1] - a[1]), ch).move(0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2))(*F((x0, y0), (x1, y1)))
-    d.add("steel", box8(54, 288, 120, 400, D - 0.05), wear={"to": "edge", "w": 0.018})
+    d.add("steel", box8(54, 288, 120, 400, D - 0.05))
     face = lambda g: on_face(g, D - 0.05)
     # the ribs between the niches
     rb = Geo()
-    for x in (62, 72, 112, 122, 218, 228, 272, 282):
+    for x in (67, 117, 223, 277):
         for y0, y1 in ((160, 236), (300, 376)):
             a, b = F((x - 3, y0), (x + 3, y1))
-            rb += face(box(0.06, abs(a[0] - b[0]), abs(a[1] - b[1]), 0.01).move(0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+            rb += face(box(0.07, abs(a[0] - b[0]) * 1.7, abs(a[1] - b[1]), 0.01).move(0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
     d.add("steel", rb, tone=0.9)
     # the shoulders: beams, corner spires, stepped blocks above and below
     for s in (1, -1):
         m = (lambda g: g) if s > 0 else (lambda g: g.scale(1, 1, -1))
-        d.add("steel", m(box8(60, 286, 118, 148, D + 0.03) + box8(74, 280, 92, 120, D - 0.04) + box8(100, 256, 68, 94, D - 0.1)), wear={"to": "trim", "w": 0.018, "least": 0.3})
+        d.add("steel", m(box8(60, 286, 118, 148, D + 0.03) + box8(74, 280, 92, 120, D - 0.04) + box8(100, 256, 68, 94, D - 0.1)), wear={"to": "trim", "w": 0.018, "least": 0.4})
         d.add("steel", m(box8(98, 246, 66, 86, D - 0.06, 0.06)), wear={"to": "edge", "w": 0.016})
         for x in (55, 288):
             for sx in (1, -1):
@@ -786,7 +790,7 @@ def iron_vow():
                 sp = Geo([[p[0], p[2], p[1]] for p in sp.v], sp.f, sp.t)
                 sp = outward(sp)
                 low = Geo([[p[0], p[1], -p[2] * 0.85] for p in sp.v], sp.f, sp.t)
-                d.add("steel", m((sp + outward(low)).move(sx * (D - 0.02), y0, z0 - 0.06)), wear={"to": "trim", "w": 0.014})
+                d.add("steel", m((sp + outward(low)).move(sx * (D - 0.02), y0, z0 - 0.06)), wear={"to": "trim", "w": 0.016, "least": 0.2})
         # the lit window in its gothic arch, twin gold posts beside it
         arch = [(136, 148), (136, 92), (142, 74), (170, 34), (198, 74), (204, 92), (204, 148)]
         glass = [(154, 136), (154, 96), (160, 80), (170, 66), (180, 80), (187, 96), (187, 136)]
@@ -801,7 +805,7 @@ def iron_vow():
         for x in (124, 216):
             a, b = F((x - 9, 112), (x + 9, 156))
             py, pz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-            post = box(0.2, 0.085, abs(a[1] - b[1]), 0.02).move(D + 0.03, py, pz) + gem(0.2, 0.2, 0.11, 4, low=0.3).rot("x", 90).move(D + 0.03, py, pz + 0.17)
+            post = box(0.2, 0.085, abs(a[1] - b[1])).move(D + 0.03, py, pz) + gem(0.2, 0.2, 0.11, 4, low=0.3).rot("x", 90).move(D + 0.03, py, pz + 0.17)
             d.add("trim", m(post + post.scale(-1, 1, 1)), wear=0.013)
         # hooded watchers in the niches
         for x in (88, 254):
@@ -840,13 +844,13 @@ def iron_vow():
         d.add("trim", star(4, 0.02, 0.05, 0.02, up=0.11).move(x=0.225, y=top_y - (428 - 292) / Kh).rot("y", a))
     hb = -1.62
     g1 = top_y - (466 - 292) / Kh
-    d.add("grip", grip(g1 - hb, 0.125, 11, 10, y0=hb, depth=0.09))
+    d.add("grip", grip(g1 - hb, 0.125, 9, 8, y0=hb, depth=0.09))
     pts = []
     turns = 4.0
     for i in range(65):
         u = i / 64
         pts.append((math.cos(2 * math.pi * turns * u) * 0.155, hb + 0.12 + (g1 - hb - 0.5) * u + (0.0), math.sin(2 * math.pi * turns * u) * 0.155))
-    d.add("trim", chain(pts, 0.2, 0.021, 3, 6))
+    d.add("trim", chain(pts, 0.24, 0.024, 3, 6))
     Q = lambda *p: [(hb - (x - 832) / Kh, r / Kh) for x, r in reversed(p)]
     d.add("steel", lathe(Q((826, 27), (838, 34), (862, 34), (866, 30), (872, 42), (892, 42), (924, 58), (948, 36), (970, 1)), 4, turn=0.0), wear={"to": "trim", "w": 0.018})
     for a in (45, 135, 225, 315):
@@ -860,7 +864,7 @@ def iron_vow():
 def aegis():
     """a pair of great closed fists: worn over the arm's end (0; +Y up the arm, -Y the knuckles; +X the
     back of the hand, turned outward)"""
-    d = Design("aegis", hold="worn", both=True)
+    d = Design("aegis", hold="worn")
     d.col("steel", (52, 92, 226), "SmoothPlastic", 0.08).col("edge", (204, 200, 210), "SmoothPlastic", 0.12).col("dark", (48, 46, 60)).col("glow", (96, 206, 255), "Neon")
     # the glove inside, up the arm
     d.add("dark", box(1.14, 0.95, 1.14, 0.1).move(y=0.28), tone=0.9)
@@ -929,8 +933,11 @@ def aegis():
     th = box(0.26, 0.24, 0.3, 0.05).move(0, 0, -0.68).move(x=0.05, y=-0.18) + box(0.42, 0.24, 0.22, 0.05).move(-0.16, -0.36, -0.66)
     d.add("dark", th)
     d.add("steel", box(0.24, 0.2, 0.08, 0.03).move(0.05, -0.18, -0.83) + box(0.36, 0.2, 0.08, 0.03).move(-0.17, -0.36, -0.77), wear={"to": "edge", "w": 0.012})
-    d.point("KnuckleR", (0.2, -0.68, 0)).point("KnuckleL", (0.2, -0.68, 0)).point("Core", (0.76, h0, 0)).point("Tip", (0.2, -0.72, 0)).point("EdgeTip", (0.2, -0.68, 0.42)).point("EdgeBase", (0.2, -0.68, -0.42))
+    for (lb, grp, pv), g in list(d.groups.items()):
+        d.groups[("L", grp, pv)] = g.scale(-1, 1, 1)
+    d.point("KnuckleR", (0.2, -0.68, 0)).point("KnuckleL", (-0.2, -0.68, 0), "L").point("Core", (0.76, h0, 0)).point("Tip", (0.2, -0.72, 0)).point("EdgeTip", (0.2, -0.68, 0.42)).point("EdgeBase", (0.2, -0.68, -0.42))
     d.info["view"] = "face"
+    d.info["pair"] = True
     return d
 
 
@@ -969,7 +976,7 @@ def redline():
     d.pivot("String", (0, 0, zs))
     d.add("glow", lathe([(-ys, 0.014), (ys, 0.014)], 5).move(z=zs), pivot="String", tone=(1.0, 0.8, 0.85))
     # (the arrow: along -Z)
-    d.pivot("Arrow", (0, 0, zs))
+    d.pivot("Arrow", (0, 0, zs), rest=(-90, 0, 0))
     Ka = 210
     A = lambda x: (x - 742) / Ka  # (-Z ahead: the nock behind at the string)
     along = lambda g: Geo([[p[0], p[2], p[1]] for p in g.v], [q[::-1] for q in g.f], g.t).move(z=zs)
@@ -1011,7 +1018,9 @@ def shapes_of(d, M=None, at=(0, 0, 0), limb=None):
         if limb and lb != limb:
             continue
         v = np.array(g.v) @ M.T + np.array(at)
-        if limb is None and lb == "L" and not d.both:
+        if limb is None and lb == "L" and d.info.get("pair"):
+            v = np.array(g.v) @ (np.diag([-1, 1, -1]) @ M.T) + np.array([-1.9, 0, 0])
+        elif limb is None and lb == "L" and not d.both:
             v = v + np.array([-2.9, 1.1, 0])
         f = g.f if np.linalg.det(M) > 0 else [q[::-1] for q in g.f]
         out.append((v, f, g.t, d.colours[grp], d.mats[grp]))

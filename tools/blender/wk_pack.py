@@ -94,16 +94,36 @@ def encode(v, t, pal, cols, size):
     return bytes(out), v, t
 
 
-def boxes_of(g, most, skip_small=0.0):
-    """a few plain blocks for a group: its shape sliced along Y (the parts-only look, and what the
-    holsters rest on the body)"""
-    v = np.array(g.v, float)
-    pts = [v]
+def comps(g):
+    """a group's separate shapes (faces that share no corner)"""
+    ids, first = [], {}
+    for p in g.v:
+        k = tuple(round(x, 4) for x in p)
+        ids.append(first.setdefault(k, len(first)))
+    par = list(range(len(first)))
+
+    def root(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+
     for f in g.f:
+        for a in f[1:]:
+            par[root(ids[a])] = root(ids[f[0]])
+    out = {}
+    for f in g.f:
+        out.setdefault(root(ids[f[0]]), []).append(f)
+    return list(out.values())
+
+
+def slices(v, faces, most):
+    pts = [v[sorted({i for f in faces for i in f})]]
+    for f in faces:
         for i in range(1, len(f) - 1):
             a, b, c = v[f[0]], v[f[i]], v[f[i + 1]]
             L = max(np.linalg.norm(a - b), np.linalg.norm(b - c), np.linalg.norm(c - a))
-            n = int(min(24, L / 0.06))
+            n = int(min(30, L / 0.05))
             for k in range(1, n):
                 u = k / n
                 pts.append(np.array([a + (b - a) * u, b + (c - b) * u, c + (a - c) * u]))
@@ -118,14 +138,54 @@ def boxes_of(g, most, skip_small=0.0):
             continue
         l, h = s.min(0), s.max(0)
         sl.append([l[0], a, l[2], h[0], b, h[2]])
-    # (slices much alike are one block)
     out = [sl[0]]
     for s in sl[1:]:
         o = out[-1]
-        if all(abs(s[k] - o[k]) < 0.07 for k in (0, 2, 3, 5)) and abs(o[4] - s[1]) < 1e-3:
+        if all(abs(s[k] - o[k]) < 0.06 for k in (0, 2, 3, 5)):
             out[-1] = [min(o[0], s[0]), o[1], min(o[2], s[2]), max(o[3], s[3]), s[4], max(o[5], s[5])]
         else:
             out.append(s)
+    return out
+
+
+def boxes_of(g, most, count=4, floor=0.0):
+    """a few plain blocks for a group: its biggest shapes, the long ones sliced along Y (the
+    parts-only look, and what the holsters rest on the body)"""
+    v = np.array(g.v, float)
+    cs = []
+    for faces in comps(g):
+        p = v[sorted({i for f in faces for i in f})]
+        d = np.sort(p.max(0) - p.min(0))
+        cs.append((d[1] * d[2] + 0.02 * d[2], faces))
+    cs.sort(key=lambda c: -c[0])
+    top = cs[0][0]
+    out = []
+    for a, faces in cs:
+        if len(out) >= count or a < top * 0.12 or a < floor:
+            break
+        bs = slices(v, faces, max(1, min(most, count - len(out))))
+        if len(bs) == 1:
+            # (a star or a hoop hardly fills its box: a smaller block for one, none for the other)
+            b = bs[0]
+            ar = np.zeros(3)
+            for f in faces:
+                for i in range(1, len(f) - 1):
+                    ar += np.abs(np.cross(v[f[i]] - v[f[0]], v[f[i + 1]] - v[f[0]])) / 4
+            d = [b[k + 3] - b[k] for k in range(3)]
+            thin = int(np.argmin(d))
+            o = [k for k in range(3) if k != thin]
+            fill = ar[thin] / max(1e-6, d[o[0]] * d[o[1]])
+            if fill < 0.24:
+                continue
+            if fill < 0.62:
+                for k in o:
+                    c, w = (b[k] + b[k + 3]) / 2, d[k] / 2 * fill ** 0.5
+                    b[k], b[k + 3] = c - w, c + w
+        for b in bs:
+            # (one inside another says nothing more)
+            if any(all(b[k] >= o[k] - 0.03 for k in range(3)) and all(b[k] <= o[k] + 0.03 for k in range(3, 6)) for o in out):
+                continue
+            out.append(b)
     return [([(b[k] + b[k + 3]) / 2 for k in range(3)], [max(0.03, b[k + 3] - b[k]) for k in range(3)]) for b in out]
 
 
@@ -180,21 +240,19 @@ def main(designs):
                 by_hash[h] = name
             col = d.colours[grp]
             row = [by_hash[h], limb, *mid, *size, col if isinstance(col, str) else [int(c) for c in col], d.mats[grp], d.refl[grp]]
-            if pv or grp == "edge":
-                row.append(pv or "")
-            if grp == "edge":
-                row.append(1)  # (left out of the shadow and of the parts-only look)
+            row += [pv or "", grp, 1 if grp == "edge" else 0]  # (fine: left out of the shadow and the parts-only look)
             rows.append(row)
             if grp not in ("edge",) and grp not in d.info.get("nobox", ()):
-                most = d.slices.get(grp, 1 if pv or d.mats[grp] == "Neon" else 5)
-                for m, s in boxes_of(g, most):
+                small = pv or d.mats[grp] == "Neon"
+                most = d.slices.get(grp, 2 if small else 5)
+                for m, s in boxes_of(g, most, d.info.get("blocks", {}).get(grp, 2 if pv else 3 if small else 5)):
                     boxes.append([limb, *m, *s, col if isinstance(col, str) else [int(c) for c in col], d.mats[grp], pv or ""])
             if not pv:
                 ymin, ymax = min(ymin, mid[1] - size[1] / 2), max(ymax, mid[1] + size[1] / 2)
         pts = {k: [lb, *p] for k, (lb, p) in d.points.items()}
-        pvs = {k: {"limb": p["limb"], "at": list(p["at"]), "spin": list(p["spin"]) if p["spin"] else None, "sway": list(p["sway"]) if p["sway"] else None, "bob": p["bob"] or None, "period": p["period"]} for k, p in d.pivots.items()}
+        pvs = {k: {"limb": p["limb"], "at": list(p["at"]), "spin": list(p["spin"]) if p["spin"] else None, "sway": list(p["sway"]) if p["sway"] else None, "rest": list(p["rest"]) if p["rest"] else None, "bob": p["bob"] or None, "period": p["period"]} for k, p in d.pivots.items()}
         info = {"hold": d.hold, "both": d.both or None, "tip": ymax, "tail": -ymin}
-        for k in ("oneEdge", "hand", "tilt", "edgeUp"):
+        for k in ("oneEdge", "hand", "tilt", "carry"):
             if k in d.info:
                 info[k] = d.info[k]
         lines.append("\t%s = {\n\t\t%s,\n\t\tmeshes = {\n%s\n\t\t},\n\t\tboxes = {\n%s\n\t\t},\n\t\tpoints = %s,\n\t\tpivots = %s,\n\t}," % (
@@ -233,7 +291,7 @@ def main(designs):
     open(os.path.join(DEST, "init.luau"), "w").write("\n".join(idx) + "\n")
     top = HEAD % ("WHAT EACH WEAPON IS MADE OF", """	In design space (studs): the grip's middle is 0, +Y the tip, X the thin way, -Z the edge.
 	meshes   { mesh, limb "R"/"L", middle x y z, size x y z, colour (r g b, or a slot of the weapon's
-	         own colours: "blade", "grip", "trim", "glow"), material, reflectance, pivot, fine }
+	         own colours: "blade", "grip", "trim", "glow"), material, reflectance, pivot, piece, fine 1/0 }
 	boxes    { limb, middle x y z, size x y z, colour, material, pivot }: the plain parts that show
 	         without the meshes, and what a holster rests on the body
 	points   where the effects start: { limb, x, y, z }     pivots   what floats, and how it moves

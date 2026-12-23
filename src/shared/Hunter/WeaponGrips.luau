@@ -312,9 +312,9 @@ WeaponGrips.CARRY = {
 }
 
 -- the carry slot for one side's piece: a pair's left piece mirrored to the left
-function WeaponGrips.carryOf(family: string?, side: string?): any?
+function WeaponGrips.carryOf(family: string?, side: string?, own: string?): any?
 	local g = WeaponGrips.of(family)
-	local slot = g.carry
+	local slot = own or g.carry -- (own: a weapon that sits elsewhere than its family)
 	if slot == "worn" or slot == nil then
 		return nil
 	end
