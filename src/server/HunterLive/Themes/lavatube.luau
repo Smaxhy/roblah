@@ -29,7 +29,7 @@ return function(K)
 			end)
 			-- cracks of fire in the walls, ore glowing in them
 			b:sides(room, 14, function(base, i)
-				b:deco(V3(r(10, 16), 2.4, 0.8), base * CFrame.new(r(-3, 3), r(4, room.H * 0.5), -5.3) * CFrame.Angles(0, 0, r(-0.6, 0.6)), LAVA:Lerp(rgb(120, 40, 20), 0.35), M.CrackedLava, { name = "Crack" })
+				b:deco(V3(r(12, 20), 0.9, 0.5), base * CFrame.new(r(-3, 3), r(4, room.H * 0.5), -5.05) * CFrame.Angles(0, 0, r(-0.6, 0.6)), LAVA:Lerp(rgb(120, 40, 20), 0.35), M.CrackedLava, { name = "Crack" })
 				if (i + room.index) % 3 == 0 then
 					b:crystals((base * CFrame.new(r(-3, 3), 0, -r(6, 7))).Position, r(4, 6), rgb(255, 160, 60), 30, false)
 				end

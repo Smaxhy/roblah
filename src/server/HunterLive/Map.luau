@@ -2460,6 +2460,14 @@ function Map.build(parent: Instance): Model
 	end
 
 	farCity(folder)
+	-- (the ground lies flat: nothing to cast, and it is always there to be drawn)
+	for _, m in { folder:FindFirstChild("Ground", true), folder:FindFirstChild("RiverGround", true) } do
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") and p.Size.Y < 8 then
+				p.CastShadow = false
+			end
+		end
+	end
 	-- (each district's own landmark, before the paths: they go round it)
 	require(script.Parent.CityDetail).landmarks(folder, Map, night)
 
