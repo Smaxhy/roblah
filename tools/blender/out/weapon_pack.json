@@ -1497,7 +1497,7 @@
 "tanto_1": {
 "tris": 388,
 "parts": 5,
-"boxes": 6
+"boxes": 5
 },
 "tanto_3": {
 "tris": 916,
@@ -1507,7 +1507,7 @@
 "tanto_4": {
 "tris": 1276,
 "parts": 8,
-"boxes": 13
+"boxes": 14
 },
 "tanto_5": {
 "tris": 1538,
@@ -1582,7 +1582,7 @@
 "tonfa_3": {
 "tris": 816,
 "parts": 10,
-"boxes": 14
+"boxes": 12
 },
 "tonfa_4": {
 "tris": 864,

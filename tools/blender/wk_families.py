@@ -420,7 +420,7 @@ def rapier(t):
 def daggers(t):
     d = base("daggers", t, "blade")
     y = hilt(d, t, 0.42 + 0.05 * t, r=0.08)
-    L, w = 0.95 + 0.14 * t, 0.2 + 0.02 * t
+    L, w = 1.15 + 0.12 * t, 0.2 + 0.02 * t
     blade(d, t, y, L, w * 1.1, "leaf", 0.05)
     points(d, y + 0.1, y + L)
     return d
@@ -430,7 +430,7 @@ def daggers(t):
 def tanto(t):
     d = base("tanto", t, "blade")
     y = hilt(d, t, 0.46, "disc", r=0.076)
-    L = 0.95 + 0.1 * t
+    L = 1.2 + 0.08 * t
     sabre(d, t, y, L, 0.19 + 0.012 * t, 0.1, 0.048)
     if t >= 4:
         tassel(d, -0.6, -0.08, 0.3, 4)
@@ -826,7 +826,7 @@ def lance(t):
 def javelin(t):
     d = base("javelin", t, "blade")
     r = 0.06
-    y0, y1 = -1.4, 2.8  # (held behind its middle: more of it ahead of the fist than behind)
+    y0, y1 = -1.4, 2.5  # (held behind its middle: more of it ahead of the fist than behind)
     d.add("wood", lathe([(y0, r * 0.5), (y0 + 0.4, r), (y1, r)], 6))
     d.add("grip", grip(1.0, r * 1.25, 5, 8, y0=-0.5, cross=t != 4))
     L = 0.6 + 0.07 * t
@@ -1503,7 +1503,7 @@ def katar(t):
 def tonfa(t):
     """a long bar down the outside of the forearm and past the fist, held by a handle across it"""
     d = base("tonfa", t, "tonfa")
-    y0, y1 = -1.0, 1.5 + 0.09 * t
+    y0, y1 = -1.0, 1.7 + 0.09 * t
     n = 8
     bar = lathe([(y0, 0.075), (y0 + 0.05, 0.1), (y1 - 0.06, 0.1), (y1, 0.075)], n)
     d.add("wood" if t < 3 else "trim", bar, wear=None if t < 3 else 0.012)
@@ -2202,7 +2202,7 @@ def dewwand(t):
     put_grip(d, t, -0.45, 0.45, 0.066)
     pommel(d, t if t > 1 else 1, -0.45, 0.075)
     y = 0.44
-    L = 0.6 + 0.04 * t
+    L = 0.78 + 0.03 * t
     stem = [(0, y, 0), (0, y + L * 0.4, 0.05), (0, y + L * 0.8, 0.02), (0, y + L, -0.05)]
     d.add("leaf", tube(smooth(stem, 2), [0.05, 0.05, 0.045, 0.045, 0.04, 0.035, 0.03], 5))
     top = y + L
