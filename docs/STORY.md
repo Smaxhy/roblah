@@ -75,6 +75,15 @@ wings in the fishing nets (`ws_salt_1`), a lighthouse on the news (`ws_salt_2`),
 (`ws_salt_3`). Then the call (`ws_isle_dark_h` / `_c`), and the arc as before: its ids and flags are unchanged, and the live
 event hooks to them. Every other life hears two lines of news about it. No card that comes by chance opens an island.
 
+## After (`tests/life_story_check`, 18 seeded lives of six kinds, ages 0 to 72)
+
+- A Gate is 10% of the cards a grown year deals (194 of 2,019). Counting the raids a player goes looking for as well, the
+  two lives read at the end came to 10% (never took the licence) and 27% (a guild Hunter).
+- Every year has a goal and a reason (1,084 years); 27 of those goals are about a Gate; none stays up longer than six years.
+- About seven memories come back in a long life. The long night: a full street 8 times, a few people 5 times. Nobody at
+  all has not come up yet in these lives.
+- Two lives of the same kind share 37% of their cards on average, 68% at worst.
+
 ## Adding to it
 
 - A city scene: one `card(...)` in `Events/Life_City.luau`, and its id in `CITY` in `LifeStory.luau`. Give it a way
