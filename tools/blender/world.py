@@ -24,6 +24,7 @@ Normals are smooth within a surface and split where it turns sharper than the ro
 UVs are a box projection, 8 studs to a tile at the role's REF size.
 """
 
+import gzip
 import json
 import math
 import os
@@ -283,6 +284,11 @@ def main():
         "format": "positions in each mesh's unit box (Roblox axes: X right, Y up, -Z forward) as v/10000; normals n/1000; uv/1000; t: triangles, 0-based, counter-clockwise from outside",
         "meshes": data, "roles": table,
     }, open(os.path.join(OUT, "world_mesh.json"), "w"), separators=(",", ":"))
+    # (the copy the repository keeps, which pack_kit.py, world_shots.py and the tests read; no time in
+    # it, so the same meshes give the same file)
+    with open(os.path.join(OUT, "world_mesh.json"), "rb") as src, open(os.path.join(OUT, "world_mesh.json.gz"), "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as z:
+            z.write(src.read())
     stats = {}
     for name, r in roles.items():
         if "p" in r:
