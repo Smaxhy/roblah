@@ -471,6 +471,11 @@ function Spaces.build(b: any, room: any, S: any, mark: any, arch: string, spare:
 		if room.index == 1 and z - hz < 40 and math.abs(x) - hx < 26 then
 			return false
 		end
+		-- (a hall with a high ground keeps that side, and the back way behind it, to itself)
+		local high = room.plan and room.plan.ledge
+		if high and x * high.side + hx > 8 then
+			return false
+		end
 		if room.midSpot then
 			local at = room:at(x, 0, z)
 			if math.abs(at.X - room.midSpot.X) < hx + 34 and math.abs(at.Z - room.midSpot.Z) < hz + 32 then
