@@ -808,7 +808,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
 - **Weapon models**: every one of the 431 weapons is its own Blender model, packed in the place
-  (`Hunter/WeaponPack`, 3.2 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
+  (`Hunter/WeaponPack`, 3.4 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
   named by the weapon's id: `tools/blender/wk_each_s.py` (then `_a _b _c _d _e`, a file a grade);
   `weapons_kit.py` has the twelve Raid Kit arms. `wk_each.py` says how they're written (outlines, blades,
   hilts, shields, bows, books), `wk_core.py` has the modelling tools. **A new weapon**: give it an entry in
@@ -829,6 +829,17 @@ been dragged into the place. What changed (each with a line in the Studio health
   lies along the bow (`ArrowFloat`, attribute Rest); `WeaponIdle` nocks it when the bow is held upright. `tests/weapon_kit_check` (every
   weapon has its own design, no two share an outline), `tests/weapon_grip_check -- all` (every weapon in
   every blow of its chain, and put away).
+- **What the weapon models cost** (`tests/weapon_load_check`): a weapon's meshes take at most 2.5 ms of a
+  frame (`KitFromData.ARMS_BUDGET`; a big mesh is spread over several frames), yours first. Someone
+  else's weapon is drawn with about 4,000 triangles at most (the packer makes the heaviest ones a lighter
+  second mesh: `wk_pack.FAR_TRIS`) and only within 95 studs (`KitDresser.ARM_RADIUS`); past that its plain
+  blocks show. At most 180,000 triangles are kept (`ARMS_TRIS`, a phone 60,000): what no one has worn for
+  longest is let go. The real memory and frame time have to be read in Studio.
+- **A picture of any weapon** for a menu: `client/WeaponIcon.new(parent, gearId, { size = ... })` gives an
+  ImageLabel, painted once on the client from the weapon's own model and kept (`WeaponIcon.set` puts
+  another weapon's in a reused row). Needs the same setting as the meshes (Allow Mesh / Image APIs);
+  without it the label stays clear and has the attribute Missing. `tests/weapon_icon_check -- all` paints
+  every one. The best S weapons' own grips are in `tools/blender/wk_grips.py`.
 - **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
   backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
   (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.

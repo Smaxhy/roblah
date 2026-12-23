@@ -1,0 +1,402 @@
+--[[
+	WHAT THE WEAPONS' MODELS COST A CLIENT (Hunter/KitFromData.arm, MeshLibrary, client/KitDresser),
+	on @lune/roblox with a stand-in EditableMesh (so the engine's own share of the time isn't in it):
+		lune run tests/weapon_load_check
+	  1. every weapon's meshes built: the time, and the longest the client goes without looking at
+	     the clock (a big mesh is spread over frames)
+	  2. a crowd: 16 players and 30 armed NPCs, each with a weapon of their own: the triangles and
+	     parts with each at its budget, how many frames until all are drawn, and roughly the memory
+	  3. your own weapon's meshes come before what others are waiting for
+	  4. someone else's weapon: its lighter meshes near, its plain blocks far off, and back
+	  5. what no one wears any more is let go once the keep is full, and built again when seen
+]]
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local process = require("@lune/process")
+local Loader = require("./loader")
+local I = roblox.Instance
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
+process.env.LIFESIM_PACK = "BitLeveling"
+local waiting = {}
+local onWait = function() end
+Loader.globals = {
+	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, Vector2 = roblox.Vector2, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector3 = Vector3,
+	CFrame = CFrame, Color3 = roblox.Color3, Enum = setmetatable({ MeshAttribute = { Vertex = 1, Face = 2, Normal = 3, UV = 4 } }, { __index = function(_, k)
+		return roblox.Enum[k]
+	end }), Font = roblox.Font, Content = { fromObject = function(o)
+		return { object = o }
+	end },
+	task = { wait = function()
+		onWait()
+	end, spawn = function(f, ...)
+		f(...)
+	end, defer = function(f)
+		table.insert(waiting, f)
+	end },
+	warn = print,
+}
+local made = 0
+local function mesh()
+	local em = { v = 0, t = 0, n = 0, c = 0, fn = 0, fc = 0 }
+	function em:AddVertex()
+		em.v += 1
+		return em.v
+	end
+	function em:AddTriangle()
+		em.t += 1
+		return em.t
+	end
+	function em:AddNormal(q)
+		assert(math.abs(q.Magnitude - 1) < 0.02, "a normal is a unit long")
+		em.n += 1
+		return em.n
+	end
+	function em:AddColor(c, a)
+		assert(typeof(c) == "Color3" and type(a) == "number")
+		em.c += 1
+		return em.c
+	end
+	function em:SetFaceNormals(_, ids)
+		assert(ids[3] <= em.n)
+		em.fn += 1
+	end
+	function em:SetFaceColors(_, ids)
+		assert(ids[3] <= em.c)
+		em.fc += 1
+	end
+	function em:Destroy() end
+	return em
+end
+local unpainted = {}
+local assets = {
+	CreateEditableMesh = function()
+		return mesh()
+	end,
+	CreateDataModelContentAsync = function(_, c)
+		return true, c
+	end,
+	CreateMeshPartAsync = function(_, c)
+		made += 1
+		if c.object.fn ~= c.object.t or c.object.fc ~= c.object.t then
+			table.insert(unpainted, made)
+		end
+		return I.new("MeshPart")
+	end,
+}
+Loader.globals.game = { GetService = function(_, name)
+	return if name == "AssetService" then assets else { FindFirstChild = function() end, IsClient = function()
+		return false
+	end }
+end }
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local client = Loader.preload(Loader.node("src/client", "Client", nil))
+local KitCodec = Loader.require(shared.Hunter.KitCodec)
+local KitFromData = Loader.require(shared.Hunter.KitFromData)
+local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
+local WeaponKit = Loader.require(shared.Hunter.WeaponKit)
+local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
+local Weapons = Loader.require(shared.Hunter.Weapons)
+local R6Rig = Loader.require(shared.Hunter.R6Rig)
+local WeaponIdle = Loader.require(client.WeaponIdle)
+
+local KitDresser = Loader.require(client.KitDresser)
+
+local fails = 0
+local function check(ok, what, list)
+	print((if ok then "  ok    " else "  FAIL  ") .. what)
+	if not ok then
+		fails += 1
+		for i = 1, math.min(#(list or {}), 12) do
+			print("          " .. tostring(list[i]))
+		end
+	end
+end
+local rows = KitCodec.arms()
+local FAR = 4000 -- (tools/blender/wk_pack.py FAR_TRIS)
+-- (the batch calls, as Roblox has them)
+local function batchMesh()
+	local em = {}
+	function em:BatchAdd(_, l)
+		return table.create(#l, 1)
+	end
+	function em:BatchSetFaceAttributes() end
+	function em:AddColor()
+		return 1
+	end
+	function em:Destroy() end
+	return em
+end
+
+print("1. the time")
+local cost = {}
+do
+	local gap, last, worstName = 0, 0, ""
+	local now = ""
+	local function rest()
+		local t = os.clock()
+		if t - last > gap then
+			gap, worstName = t - last, now
+		end
+		last = t
+	end
+	local total, big, bigName = 0, 0, ""
+	local held = {}
+	for name, row in rows do
+		KitCodec.text(row)
+	end
+	for name, row in rows do
+		now = name
+		-- (twice: what another program on this machine took from one of them isn't the mesh's)
+		local best, short = math.huge, math.huge
+		for k = 1, 8 do
+			if k > 2 and short < 0.004 then
+				break
+			end
+			gap = 0
+			local t0 = os.clock()
+			last = t0
+			local m = KitCodec.load(row, rest)
+			KitFromData.fill(batchMesh(), m, row, rest)
+			rest()
+			best, short = math.min(best, os.clock() - t0), math.min(short, gap)
+		end
+		cost[name] = best
+		table.insert(held, { short, name })
+		total += cost[name]
+		if cost[name] > big then
+			big, bigName = cost[name], name
+		end
+	end
+	local n, most, mostId, sum = 0, 0, "", 0
+	for _, w in Weapons.list do
+		local c = 0
+		for _, m in WeaponKit.of(w).meshes do
+			c += cost[m.mesh]
+		end
+		n += 1
+		sum += c
+		if c > most then
+			most, mostId = c, w.id
+		end
+	end
+	print(string.format("        a weapon: %.1f ms on average, the longest %.1f (%s); the biggest single mesh %.1f (%s)", sum / n * 1000, most * 1000, mostId, big * 1000, bigName))
+	table.sort(held, function(a, b)
+		return a[1] > b[1]
+	end)
+	-- (the slowest few once more, now that the moment has passed: a mesh that really holds a frame does it
+	-- again, a busy machine picks another one each time)
+	for i = 1, math.min(12, #held) do
+		local h = held[i]
+		for _ = 1, 4 do
+			if h[1] < 0.004 then
+				break
+			end
+			gap = 0
+			last = os.clock()
+			KitFromData.fill(batchMesh(), KitCodec.load(rows[h[2]], rest), rows[h[2]], rest)
+			rest()
+			h[1] = math.min(h[1], gap)
+		end
+	end
+	table.sort(held, function(a, b)
+		return a[1] > b[1]
+	end)
+	gap, worstName = held[1][1], held[1][2]
+	check(gap < 0.006, string.format("no mesh holds a frame: the longest between looks at the clock %.1f ms (%s)", gap * 1000, worstName))
+end
+
+print("2. a crowd")
+do
+	local rng = Random and Random.new(7) or nil
+	local function pick(n)
+		return if rng then rng:NextInteger(1, n) else math.random(1, n)
+	end
+	local seen, tris, full, parts, time, over = {}, 0, 0, 0, 0, {}
+	local uniq = 0
+	local others = 0
+	for i = 1, 46 do
+		local w = Weapons.list[pick(#Weapons.list)]
+		local d = WeaponKit.of(w)
+		local k = if d.both then 2 else 1
+		local mine, whole = 0, 0
+		for _, m in d.meshes do
+			local use = if i > 1 and m.lite then m.lite else m.mesh
+			mine += rows[use][6] * k
+			whole += rows[m.mesh][6] * k
+			parts += k
+			if not seen[use] then
+				seen[use] = true
+				uniq += rows[use][6]
+				time += cost[use]
+			end
+		end
+		tris += mine
+		full += whole
+	end
+	for _, w in Weapons.list do
+		local d = WeaponKit.of(w)
+		local n = 0
+		for _, m in d.meshes do
+			n += rows[m.lite or m.mesh][6] * (if d.both then 2 else 1)
+		end
+		if n > FAR * 1.1 then
+			table.insert(over, string.format("%s: %d", w.id, n))
+		end
+	end
+	check(#over == 0, string.format("no one else's weapon is drawn with more than about %d triangles", FAR), over)
+	print(string.format("        46 different weapons near you: %d triangles drawn (%d without the lighter ones), %d MeshParts, all built in about %d frames (%.0f ms of work at %.1f ms a frame)", tris, full, parts, math.ceil(time / KitFromData.ARMS_BUDGET), time * 1000, KitFromData.ARMS_BUDGET * 1000))
+	-- (an estimate: 3 corners a triangle at 40 bytes, 3 indices at 4, kept once for the screen and once by the engine)
+	print(string.format("        their meshes: %d triangles, about %.0f MB; the most kept at once (%d) about %.0f MB", uniq, uniq * 264 / 1e6, KitFromData.ARMS_TRIS, KitFromData.ARMS_TRIS * 264 / 1e6))
+	check(tris < 100000 and uniq < KitFromData.ARMS_TRIS, "the crowd fits the keep")
+end
+
+-- ── the queue, near and far, letting go ──
+local boxes = I.new("Folder")
+boxes.Name = "Workspace"
+MeshLibrary.setKit(I.new("Model"))
+MeshLibrary.arm = KitFromData.arm
+local function carrier(id)
+	-- (as the server builds it: no kit there, all plain parts)
+	MeshLibrary.setKit(nil)
+	local rig = R6Rig.build({}, { name = "K", weapon = { base = id, stars = 1 } })
+	MeshLibrary.setKit(I.new("Model"))
+	rig.Parent = boxes
+	return rig
+end
+local function look(rig)
+	local worn, blocks, roles = 0, 0, {}
+	for _, p in rig:GetChildren() do
+		if p:IsA("MeshPart") and string.match(tostring(p:GetAttribute("KitRole")), "^w%d+$") then
+			worn += 1
+			roles[p:GetAttribute("KitRole")] = true
+		elseif p:GetAttribute("KitBlock") and p.Transparency < 1 and not p:GetAttribute("KitHidden") then
+			blocks += 1
+		end
+	end
+	return worn, blocks, roles
+end
+
+print("3. yours first")
+do
+	local order = {}
+	local put = KitFromData.build
+	KitFromData.build = function(k, o)
+		for _, e in o.entries do
+			table.insert(order, e[1])
+		end
+		return put(k, o)
+	end
+	local queued = {}
+	local held = true
+	local n = 0
+	onWait = function()
+		-- (the first wait: everyone else has asked; then you do)
+		if held then
+			held = false
+			for _, id in { "iron_vow", "bastion", "kiln", "sunder", "eclipse" } do
+				for _, m in WeaponKit.design(id).meshes do
+					KitFromData.arm(m.mesh)
+					n += 1
+				end
+			end
+			for _, m in WeaponKit.design("redline").meshes do
+				KitFromData.arm(m.mesh, true)
+				queued[m.mesh] = true
+			end
+		end
+	end
+	KitFromData.arm(WeaponKit.design("seraph").meshes[1].mesh)
+	onWait = function() end
+	KitFromData.build = put
+	local late = {}
+	local k = 0
+	for i, name in order do
+		if queued[name] then
+			k = math.max(k, i)
+		end
+	end
+	check(k > 0 and k <= 12, string.format("your weapon's meshes are built first, though %d others were asked for before (all yours by the %dth)", n, k), late)
+end
+
+print("4. near and far")
+do
+	local tags, nextTag = {}, 0
+	local function keyOf(inst)
+		local t = inst:GetAttribute("TestKey")
+		if not t then
+			nextTag += 1
+			t = nextTag
+			inst:SetAttribute("TestKey", t)
+		end
+		return t
+	end
+	local focus = Vector3.new(0, 4, 0)
+	KitDresser.use({ MeshLibrary = MeshLibrary, WorldKit = { ready = function()
+		return false
+	end }, KitFromData = KitFromData, Workspace = boxes, keyOf = keyOf, focus = function()
+		return focus
+	end })
+	-- (drawn from the client's own data: KitFromData.source says so once the kit's begun)
+	local rig = carrier("iron_vow")
+	local d = WeaponKit.of(Weapons.byId.iron_vow)
+	local lites, whole = {}, 0
+	for _, m in d.meshes do
+		whole += 1
+		if m.lite then
+			lites[m.lite] = true
+		end
+	end
+	local function pass()
+		KitDresser.tick(os.clock())
+		KitDresser.flush()
+		KitDresser.flush()
+	end
+	KitDresser.want(rig, "model")
+	pass()
+	KitDresser.want(rig, "model")
+	pass()
+	local worn, blocks, roles = look(rig)
+	local light = 0
+	for r in roles do
+		light += if lites[r] then 1 else 0
+	end
+	check(worn == whole and blocks == 0 and light > 0, string.format("near: someone else's Iron Vow wears its %d meshes, %d of them the lighter ones", worn, light), { worn .. " worn, " .. blocks .. " blocks, " .. light .. " light" })
+	focus = Vector3.new(KitDresser.ARM_RADIUS * 1.4, 4, 0)
+	pass()
+	local w2, b2 = look(rig)
+	check(w2 == 0 and b2 > 0, string.format("%d studs off: its plain blocks (%d)", KitDresser.ARM_RADIUS * 1.4, b2), { w2 .. " worn, " .. b2 .. " blocks" })
+	focus = Vector3.new(KitDresser.ARM_RADIUS * 1.15, 4, 0)
+	pass()
+	check(look(rig) == 0, "a step back isn't enough to swap it again (no flicker at the line)")
+	focus = Vector3.new(20, 4, 0)
+	pass()
+	local w3, b3 = look(rig)
+	check(w3 == whole and b3 == 0, "near again: its meshes again", { w3 .. " worn, " .. b3 .. " blocks" })
+	rig:Destroy()
+end
+
+print("5. letting go")
+do
+	KitFromData.ARMS_TRIS = 30000
+	MeshLibrary.worn = {}
+	local before = KitFromData.armsDropped
+	local most = 0
+	for i, w in Weapons.list do
+		if i > 80 then
+			break
+		end
+		for _, m in WeaponKit.of(w).meshes do
+			KitFromData.arm(m.mesh)
+		end
+		most = math.max(most, KitFromData.armsTris)
+	end
+	local first = WeaponKit.of(Weapons.list[1]).meshes[1].mesh
+	local gone = MeshLibrary.arms:FindFirstChild(first) == nil
+	KitFromData.arm(first)
+	check(KitFromData.armsDropped > before and most <= 30000 and gone and MeshLibrary.arms:FindFirstChild(first) ~= nil, string.format("eighty weapons through a keep of 30,000 triangles: never over it (%d), %d meshes let go, one of them built again when asked for", most, KitFromData.armsDropped - before))
+end
+print(if fails == 0 then "ALL OK" else fails .. " FAILED")
+if fails > 0 then
+	process.exit(1)
+end

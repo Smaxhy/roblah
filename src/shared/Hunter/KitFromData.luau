@@ -31,7 +31,7 @@
 		KitFromData.source()                -- "data" (built here), "published", or nil (parts)
 		KitFromData.why(kitName)            -- why it fell back to parts, or nil
 		KitFromData.progress(kitName)       -- built, failed, total
-		KitFromData.onChange(fn)            -- fn(kitName, what): "tier1".."tier4", "ready", "published", "failed"
+		KitFromData.onChange(fn)            -- fn(kitName, what): "tier1".."tier4", "ready", "published", "failed", "arms"
 		KitFromData.build(kitName, opts?)   -- the build itself -> kit (Model) or nil, report (tests: opts)
 		KitFromData.fill(em, mesh, entry)   -- one unpacked mesh into an EditableMesh -> triangles
 ]]
@@ -81,7 +81,13 @@ local function batchCalls(em: any): any
 	return if ok and E then E else nil
 end
 
-function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
+-- (rest: called between its steps and every few hundred corners, so a big mesh is spread over frames)
+function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?, rest: (() -> ())?): number
+	local function breathe(i: number)
+		if rest and i % 400 == 0 then
+			rest()
+		end
+	end
 	local nv, nt = mesh.nv, mesh.nt
 	local pos, nrm = KitCodec.position, KitCodec.normal
 	local V3 = Vector3.new
@@ -102,12 +108,14 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 		local positions = table.create(nv)
 		for i = 0, nv - 1 do
 			positions[i + 1] = V3(pos(mesh, i))
+			breathe(i + 1)
 		end
 		vids = em:BatchAdd(E.Vertex, positions)
 	else
 		vids = table.create(nv)
 		for i = 0, nv - 1 do
 			vids[i + 1] = em:AddVertex(V3(pos(mesh, i)))
+			breathe(i + 1)
 		end
 	end
 	-- the triangles (one with no area is left out)
@@ -122,6 +130,7 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 			made += 1
 			source[made] = t
 			corners[made * 3 - 2], corners[made * 3 - 1], corners[made * 3] = a, b, c
+			breathe(made)
 		end
 	end
 	local faces
@@ -129,12 +138,14 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 		local list = table.create(made)
 		for k = 1, made do
 			list[k] = { vids[corners[k * 3 - 2] + 1], vids[corners[k * 3 - 1] + 1], vids[corners[k * 3] + 1] }
+			breathe(k)
 		end
 		faces = em:BatchAdd(E.Face, list)
 	else
 		faces = table.create(made)
 		for k = 1, made do
 			faces[k] = em:AddTriangle(vids[corners[k * 3 - 2] + 1], vids[corners[k * 3 - 1] + 1], vids[corners[k * 3] + 1])
+			breathe(k)
 		end
 	end
 	-- per-corner attributes: ids (one a vertex, or made as asked) set on every face
@@ -152,12 +163,14 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 			for k = 1, made do
 				local id = ids[k]
 				triples[k] = { id, id, id }
+				breathe(k)
 			end
 			em:BatchSetFaceAttributes(faces, triples)
 		else
 			for k = 1, made do
 				local id = ids[k]
 				em[one](em, faces[k], { id, id, id })
+				breathe(k)
 			end
 		end
 	end
@@ -168,6 +181,7 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 			local normals = table.create(made)
 			for k = 1, made do
 				normals[k] = V3(KitCodec.faceNormal(mesh, corners[k * 3 - 2], corners[k * 3 - 1], corners[k * 3]))
+				breathe(k)
 			end
 			local nids
 			if E then
@@ -176,6 +190,7 @@ function KitFromData.fill(em: any, mesh: KitCodec.Mesh, entry: any?): number
 				nids = table.create(made)
 				for k = 1, made do
 					nids[k] = em:AddNormal(normals[k])
+					breathe(k)
 				end
 			end
 			setFaces(nids, "SetFaceNormals")
@@ -411,7 +426,7 @@ end
 
 function KitFromData.build(kitName: string, opts: any?): (any, any)
 	opts = opts or {}
-	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {}, freed = 0, kept = 0, keptTris = 0, shared = 0, opaque = nil :: boolean? }
+	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {}, meshOf = {}, freed = 0, kept = 0, keptTris = 0, shared = 0, opaque = nil :: boolean? }
 	local entries = opts.entries or KitCodec.entries(kitName)
 	if kitName == "kit" and not opts.entries then
 		local first, rest = {}, {}
@@ -513,6 +528,13 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	local tried, okParts = 0, 0
 	local stopped = false
 	local frameStart = clock()
+	-- (inside one mesh too: a big one takes several frames' share)
+	local function rest()
+		if clock() - frameStart > (if opts.budgetFn then opts.budgetFn() else budget) then
+			wait()
+			frameStart = clock()
+		end
+	end
 	local done: { [string]: boolean } = {}
 	local function fail(entry: any, why: string)
 		report.failed += 1
@@ -569,6 +591,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			if ok and p then
 				part = p
 				table.insert(report.meshes, em)
+				report.meshOf[entry[1]] = em
 				report.kept += 1
 				report.keptTris += mesh.nt
 				if opts.kept then
@@ -681,15 +704,12 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			end
 			continue
 		end
-		if clock() - frameStart > (if opts.budgetFn then opts.budgetFn() else budget) then
-			wait()
-			frameStart = clock()
-		end
+		rest()
 		while running >= atOnce do
 			wait()
 			frameStart = clock()
 		end
-		local okMesh, mesh = pcall(KitCodec.load, entry)
+		local okMesh, mesh = pcall(KitCodec.load, entry, rest)
 		if not okMesh then
 			fail(entry, "its data didn't unpack: " .. tostring(mesh))
 			finished(entry)
@@ -718,7 +738,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			finished(entry)
 			continue
 		end
-		local okFill, err = pcall(KitFromData.fill, em, mesh, entry)
+		local okFill, err = pcall(KitFromData.fill, em, mesh, entry, rest)
 		if not okFill then
 			pcall(function()
 				em:Destroy()
@@ -873,19 +893,70 @@ end
 local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
 local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
 
--- THE WEAPONS, AS THEY'RE SEEN (Hunter/WeaponPack, about a thousand small meshes: nobody needs
+-- THE WEAPONS, AS THEY'RE SEEN (Hunter/WeaponPack, about three thousand small meshes: nobody needs
 -- them all). MeshLibrary asks for a weapon's meshes when it dresses that weapon; they're built a
--- few at a time, apart from the character kit (with a published kit too: it hasn't these), and the
--- people on screen are dressed again. Until then, and if they can't be, the weapon's plain blocks show.
+-- few at a time, apart from the character kit (with a published kit too: it hasn't these), your own
+-- first, and what was waiting for them is dressed again ("arms" to onChange). Until then, and if
+-- they can't be, the weapon's plain blocks show.
+-- WHAT IT COSTS: at most ARMS_BUDGET of a frame, a big mesh spread over several; and at most
+-- ARMS_TRIS triangles kept, the ones no one has worn for longest let go first (built again if seen).
+KitFromData.ARMS_BUDGET = 0.0025 -- seconds a frame
+KitFromData.ARMS_TRIS = 180000 -- (PC: over a hundred weapons; a phone 60,000: start sets it)
 local armsQueue: { string } = {}
 local armsAsked: { [string]: boolean } = {}
+local armsHeld: { [string]: any } = {} -- mesh name -> { tris, em? }
+local armsKept = { tris = 0 }
 local armsBusy, armsOff = false, false
-KitFromData.armsMade = 0
+KitFromData.armsMade, KitFromData.armsTris, KitFromData.armsDropped = 0, 0, 0
 function KitFromData.arms(): boolean
 	return not armsOff and next(KitCodec.arms()) ~= nil
 end
-function KitFromData.arm(name: string)
-	if armsAsked[name] or armsOff then
+-- let go of what no one wears, the longest unworn first, until `room` more triangles fit -> do they?
+function KitFromData.armsTrim(room: number): boolean
+	if KitFromData.armsTris + room <= KitFromData.ARMS_TRIS then
+		return true
+	end
+	local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+	local idle = {}
+	for name in armsHeld do
+		if (MeshLibrary.worn[name] or 0) <= 0 then
+			table.insert(idle, name)
+		end
+	end
+	table.sort(idle, function(a, b)
+		return (MeshLibrary.wornAt[a] or 0) < (MeshLibrary.wornAt[b] or 0)
+	end)
+	for _, name in idle do
+		if KitFromData.armsTris + room <= KitFromData.ARMS_TRIS * 0.9 then
+			break
+		end
+		local h = armsHeld[name]
+		armsHeld[name], armsAsked[name] = nil, nil
+		MeshLibrary.forget(name)
+		KitFromData.armsTris -= h.tris
+		KitFromData.armsDropped += 1
+		if h.em then
+			armsKept.tris -= h.tris
+			pcall(function()
+				h.em:Destroy()
+			end)
+		end
+	end
+	return KitFromData.armsTris + room <= KitFromData.ARMS_TRIS
+end
+-- first: ahead of what's waiting (your own weapon, a menu's)
+function KitFromData.arm(name: string, first: boolean?)
+	if armsOff then
+		return
+	end
+	if armsAsked[name] then
+		if first and not armsHeld[name] then
+			local at = table.find(armsQueue, name)
+			if at and at > 8 then
+				table.remove(armsQueue, at)
+				table.insert(armsQueue, 1, name)
+			end
+		end
 		return
 	end
 	local row = KitCodec.arms()[name]
@@ -893,7 +964,11 @@ function KitFromData.arm(name: string)
 		return
 	end
 	armsAsked[name] = true
-	table.insert(armsQueue, name)
+	if first then
+		table.insert(armsQueue, 1, name)
+	else
+		table.insert(armsQueue, name)
+	end
 	if armsBusy then
 		return
 	end
@@ -907,13 +982,29 @@ function KitFromData.arm(name: string)
 		end
 		task.wait() -- (a whole rig asks at once: one batch)
 		while #armsQueue > 0 and not armsOff do
-			local batch = {}
-			while #armsQueue > 0 and #batch < 20 do
-				table.insert(batch, KitCodec.arms()[table.remove(armsQueue, 1) :: string])
+			local batch, tris = {}, 0
+			while #armsQueue > 0 and #batch < 8 do
+				local r = KitCodec.arms()[table.remove(armsQueue, 1) :: string]
+				table.insert(batch, r)
+				tris += r[6]
 			end
-			local ok, model, rep = pcall(KitFromData.build, "kit", { entries = batch, healthy = healthy, kept = kept, atOnce = 2 })
+			if not KitFromData.armsTrim(tris) then
+				-- (everything kept is being worn: these stay blocks, and may be asked for again)
+				for _, r in batch do
+					armsAsked[r[1]] = nil
+				end
+				task.wait(1)
+				continue
+			end
+			local ok, model, rep = pcall(KitFromData.build, "kit", {
+				entries = batch, healthy = healthy, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+			})
 			if ok and model then
 				for _, p in model:GetChildren() do
+					local r = KitCodec.arms()[p.Name]
+					armsHeld[p.Name] = { tris = r and r[6] or 0, em = rep.meshOf[p.Name] }
+					KitFromData.armsTris += r and r[6] or 0
+					MeshLibrary.wornAt[p.Name] = os.clock()
 					p.Parent = MeshLibrary.arms
 					KitFromData.armsMade += 1
 				end
@@ -923,7 +1014,7 @@ function KitFromData.arm(name: string)
 				armsOff = true
 				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(if ok then rep and rep.why else model))
 			end
-			emit("kit", "progress")
+			emit("kit", "arms")
 			task.wait()
 		end
 		armsBusy = false
@@ -1139,6 +1230,7 @@ function KitFromData.start()
 		local UIS = game:GetService("UserInputService")
 		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
 			KitFromData.KEEP_TRIS = 110000
+			KitFromData.ARMS_TRIS = 60000
 			KitFromData.MEM_GROWTH = 350
 		end
 	end)
