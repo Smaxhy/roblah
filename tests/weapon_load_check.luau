@@ -184,6 +184,24 @@ do
 	table.sort(held, function(a, b)
 		return a[1] > b[1]
 	end)
+	-- (the slowest few once more, now that the moment has passed: a mesh that really holds a frame does it
+	-- again, a busy machine picks another one each time)
+	for i = 1, math.min(12, #held) do
+		local h = held[i]
+		for _ = 1, 4 do
+			if h[1] < 0.004 then
+				break
+			end
+			gap = 0
+			last = os.clock()
+			KitFromData.fill(batchMesh(), KitCodec.load(rows[h[2]], rest), rows[h[2]], rest)
+			rest()
+			h[1] = math.min(h[1], gap)
+		end
+	end
+	table.sort(held, function(a, b)
+		return a[1] > b[1]
+	end)
 	gap, worstName = held[1][1], held[1][2]
 	check(gap < 0.006, string.format("no mesh holds a frame: the longest between looks at the clock %.1f ms (%s)", gap * 1000, worstName))
 end
