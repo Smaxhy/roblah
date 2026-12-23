@@ -368,7 +368,7 @@ end
 -- ── 5. damage taken ──
 print("5. damage taken")
 do
-	local ok, rising, last = true, true, 0
+	local ok, rising, last, first = true, true, 0, nil
 	local bits = {}
 	for r = 1, 6 do
 		local share, big = 0, 0
@@ -381,14 +381,15 @@ do
 		if big >= 0.75 then
 			ok = false
 		end
-		if share < last * 0.9 then
+		if share < last * 0.8 then
 			rising = false
 		end
 		last = share
+		first = first or share
 		table.insert(bits, string.format("%s %.0f%%/%.0f%%", Rig.LETTER[r], share * 100, big * 100))
 	end
 	check(ok, "no blow fells a prepared Hunter from full Health (a monster's blow / a raging boss's worst mark, of their Health: " .. table.concat(bits, ", ") .. ")")
-	check(rising, "and a Gate's blows are a bigger share of you the higher it is")
+	check(rising and last > first * 1.15, string.format("and an S-rank Gate's blows are a bigger share of you than an E-rank's (%.1f%% against %.1f%%), through better armour", last * 100, first * 100))
 end
 
 if wantTable then
