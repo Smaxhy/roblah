@@ -222,6 +222,25 @@ if what == "city" then
 	end
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
 	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+elseif what == "homes" then
+	-- the inside of a home of each size
+	local Homes = Loader.require(server.HunterLive.Homes)
+	for tier = 1, 6 do
+		local root = I.new("Folder")
+		local _, p = Homes.build(root, tier, V3.new(0, 0, 0))
+		local parts, lights, signs = dump(root)
+		local hw, hd = p.w / 2, p.d / 2
+		local shots = {
+			shot("front", V3.new(math.min(6, hw - 4), 6.4, hd - 2), V3.new(-4, 3, -hd * 0.3), 78),
+			shot("kitchen", V3.new(hw * 0.3, 6.4, p.d * 0.18 - 4), V3.new(-hw * 0.7, 3.4, hd), 76),
+			shot("bed", V3.new(p.bed.X + 9, 6.6, p.bed.Z + 9), V3.new(p.bed.X, 2, p.bed.Z - 2), 74),
+		}
+		if p.rooms >= 3 then
+			table.insert(shots, shot("study", V3.new(-hw + p.w / p.cuts * 1.5 - 6, 6.4, p.back - 2), V3.new(-hw + p.w / p.cuts * 1.5 + 2, 3.4, -hd), 78))
+		end
+		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = shots, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+		print("home", tier, #parts, "parts")
+	end
 else
 	local DB = Loader.require(server.HunterLive.DungeonBuilder)
 	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)

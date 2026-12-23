@@ -1420,8 +1420,8 @@ THEMES.ice = {
 		b:sides(room, 17, function(base, i)
 			if (i + room.index) % 2 == 0 then
 				local h = r(room.H * 0.6, room.H)
-				local w = r(4.6, 6.2)
-				b:solid(V3(w, h, w), base * CFrame.new(0, h / 2 - 1, -4.6) * CFrame.Angles(r(-0.07, 0.07), 0.78, r(-0.07, 0.07)), pale(ice, r(0, 0.3)), M.Ice, { transparency = 0.22, name = "IcePillar" })
+				local w = r(4.6, 5.6)
+				b:solid(V3(w, h, w), base * CFrame.new(0, h / 2 - 1, -4.2) * CFrame.Angles(r(-0.05, 0.05), 0.78, r(-0.05, 0.05)), pale(ice, r(0, 0.3)), M.Ice, { transparency = 0.22, name = "IcePillar" })
 				b:glow((base * CFrame.new(0, r(4, 9), -4.6)).Position, 1.4, room.S.light, 30, 1.4, BALL)
 			else
 				b:mass(base, r(10, 14), r(9, 22), r(5, 8), ice:Lerp(deep, r(0.2, 0.7)), M.Glacier)
@@ -2603,7 +2603,7 @@ local function buildTerrain(b: any, room: any)
         local at = room:at(p.x, 0, p.z)
 		pillar(b, room, at)
 		-- (every other one carries a light, turned to the way through)
-		if k % 2 == 0 then
+		if k % 2 == 0 and b.theme ~= "street" then -- (a street's are barriers: too low for one)
 			local toLane = if p.x > 0 then math.pi / 2 else -math.pi / 2
 			local face = CFrame.new(at) * CFrame.Angles(0, toLane, 0) * CFrame.new(0, 0, -4.2)
 			b:torch(face, if k % 4 == 0 then Landmarks.second(S.light) else S.light, 11, 0.6)
@@ -4319,7 +4319,7 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" then
 		h -= 4
 	end
-	if s=="cavern" then w=math.floor(w*1.14) d=math.floor(d*.91) h+=12
+	if s=="cavern" then w=math.min(378,math.floor(w*1.14)) d=math.floor(d*.91) h+=12
     elseif s=="gallery" then w=math.floor(w*.9) h+=10
     elseif s=="pillars" then w=math.floor(w*1.09) h+=14 end
     return w, d, math.max(34, h)

@@ -66,9 +66,10 @@ end
 local CLEAR, EDGE = 14.4, 11.6
 -- (its own rolls, from where the room is: the builder's go on as they would have, so the same Gate's
 -- rooms are dressed the same with or without this)
-local function rolls(room: any): (number, number) -> number
+local function rolls(room: any): (number?, number?) -> number
 	local s = (math.floor(room.W * 131 + room.D * 17 + math.abs(room.zNear) * 7 + (room.index or 1) * 977) % 2147483646) + 1
-	return function(a: number, c: number): number
+	return function(from: number?, to: number?): number
+		local a, c = from or 0, to or 1
 		s = (s * 48271) % 2147483647
 		return a + (c - a) * s / 2147483647
 	end
@@ -78,19 +79,19 @@ local function held(b: any, room: any, draw: () -> ())
 	b.deco = function(self: any, ...): BasePart
 		local p = class.deco(self, ...)
 		local h = p.Size / 2
-		local low, inside = math.huge, false
+		local low, high, inside = math.huge, -math.huge, false
 		for sx = -1, 1, 2 do
 			for sy = -1, 1, 2 do
 				for sz = -1, 1, 2 do
 					local at = p.CFrame * V3(sx * h.X, sy * h.Y, sz * h.Z)
-					low = math.min(low, at.Y)
+					low, high = math.min(low, at.Y), math.max(high, at.Y)
 					if at.Y < room.floorY + CLEAR and math.abs(at.X - room.cx) < room.W / 2 - EDGE and room.zNear - at.Z > EDGE and room.zNear - at.Z < room.D - EDGE then
 						inside = true
 					end
 				end
 			end
 		end
-		if inside and p.Transparency < 0.6 and p.CFrame.Position.Y > room.floorY + 1 then
+		if inside and p.Transparency < 0.6 and high > room.floorY + 0.5 then
 			local lift = room.floorY + CLEAR - low
 			if lift <= 9 then
 				p.CFrame += V3(0, lift, 0)
@@ -161,7 +162,8 @@ function HALL.tree(b, room, S, r)
 	local bark = if S.floor[2] == M.Wood then rgb(98, 70, 50) else rgb(92, 72, 56)
 	local moss = rgb(92, 142, 74)
 	local z = room.D * 0.66
-	local lean = r(0.1, 0.2) * (if room.index % 2 == 0 then -1 else 1)
+	-- (it leans a few studs from wall to wall, however wide the hall: never into the floor)
+	local lean = math.min(r(0.1, 0.2), 9 / room.W) * (if room.index % 2 == 0 then -1 else 1)
 	local y = math.min(room.H - 9, 28)
 	local len = room.W + 16
 	local trunk = room:cf(0, y, z) * A(0, r(-0.24, 0.24), lean)

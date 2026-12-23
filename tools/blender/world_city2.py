@@ -688,3 +688,39 @@ def cliff_face():
             (pale if (s >> 8) % 3 else dark).append(b)
             x += bw
     return [("self", merge(core, *pale)), ("trim", merge(*dark), "dark")]
+
+
+# ══ the market ══════════════════════════════════════════════════════════════════════
+@remake("stall_counter", (10, 3.4, 5))
+def stall_counter():
+    # a trader's bench: a thick top, a panelled front, legs, a shelf of sacks behind
+    top = merge(box(10.8, 0.6, 5.6, 0, 1.4, 0), box(10.4, 0.5, 0.5, 0, 1.0, -2.7))
+    front = merge(*[box(2.9, 2.0, 0.4, x, -0.1, -2.3) for x in (-3.25, 0, 3.25)], *[box(0.7, 3.2, 0.7, sx * 4.9, -0.2, sz * 2.3) for sx in (-1, 1) for sz in (-1, 1)], box(9.6, 0.4, 4.4, 0, -1.2, 0))
+    sacks = merge(*[at(rot(box(1.9, 1.7, 1.9, r=0.5), "y", 23 * k), x, -0.2, 1.2) for k, x in enumerate((-3.4, -1.2, 1.4, 3.6))])
+    return [("self", merge(top, front)), ("rope", sacks, "sacks")]
+
+
+@remake("stall_tray", (2.7, 0.9, 3))
+def stall_tray():
+    # a slatted tray heaped with whatever it sells (the part's colour)
+    tray = merge(box(2.9, 0.3, 3.2, 0, -0.35, 0), *[box(0.24, 0.8, 3.2, s * 1.36, -0.05, 0) for s in (-1, 1)], *[box(2.9, 0.8, 0.24, 0, -0.05, s * 1.5) for s in (-1, 1)])
+    heap = merge(*[at(rot(box(0.86, 0.8, 0.86, r=0.24), "y", 31 * (i + 3 * k)), -0.84 + 0.84 * i, 0.12 + (0.34 if (i, k) == (1, 1) else 0), -0.95 + 0.95 * k) for i in range(3) for k in range(3)])
+    return [("self", heap), ("wood", tray, "tray")]
+
+
+@remake("stall_canopy", (12, 0.4, 6))
+def stall_canopy():
+    # a pitched cloth roof over a frame of poles, striped, its edges scalloped
+    n = 6
+    a, b = [], []
+    for i in range(n):
+        x0, cw = -6.3 + 12.6 * i / n, 12.6 / n
+        for s in (-1, 1):
+            q = [[x0, 1.7, 0], [x0 + cw, 1.7, 0], [x0 + cw, 0.0, s * 3.3], [x0, 0.0, s * 3.3], [x0, 1.95, 0], [x0 + cw, 1.95, 0], [x0 + cw, 0.25, s * 3.3], [x0, 0.25, s * 3.3]]
+            f = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3], [1, 5, 6, 2], [3, 7, 4, 0]]
+            if s < 0:
+                f = [list(reversed(g)) for g in f]
+            (a if i % 2 == 0 else b).append((q, f))
+            (a if i % 2 == 0 else b).append(slab_xy([(x0, 0.25), (x0, -0.6), (x0 + cw / 2, -1.05), (x0 + cw, -0.6), (x0 + cw, 0.25)], 0.16, s * 3.3))
+    poles = merge(*[box(0.42, 8.6, 0.42, sx * 5.7, -4.2, sz * 2.7) for sx in (-1, 1) for sz in (-1, 1)], box(12.6, 0.3, 0.3, 0, 1.6, 0))
+    return [("self", merge(*a)), ("white", merge(*b), "stripes"), ("wood", poles, "poles")]

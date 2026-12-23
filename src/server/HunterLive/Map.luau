@@ -1096,12 +1096,9 @@ function BUILD.lowrise(m, center, c)
 		for _,x in {-15,15} do
 			deco({Name="CornerBrick",Position=front+V(x,h/2,0),Size=V(2,h,.65),Color=tone,Material=Enum.Material.Brick},m)
 		end
-		local fascia=deco({Name="ShopFront",Position=front+V(0,10,face*.43),Size=V(25,2.4,.55),Color=tone},m)
+		local fascia=deco({Name="ShopFront",Position=front+V(0,12.4,face*.43),Size=V(25,2.4,.55),Color=tone},m)
 		signText(fascia,if south then Enum.NormalId.Back else Enum.NormalId.Front,CityDetail.shopName(c.district.id, c.i, c.j, b),Color3.fromRGB(248,242,217),tone,Vector2.new(640,76))
-		for k=-1,1 do
-			deco({Name="CanvasAwning",Size=V(8.2,.24,3.8),Position=front+V(k*8.2,8.5,face*1.9),Color=if k%2==0 then tone else Color3.fromRGB(231,221,196)},m)
-		end
-		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false })
+		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false, awning = tone })
 	end
 	-- the lanes
 	local lane = Color3.fromRGB(122, 120, 116)
@@ -2306,13 +2303,13 @@ function Map.build(parent: Instance): Model
 					n += 1
 					local zz = z + side * 13
 					local st = model(uid("Stall"), m)
-					part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st)
-					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "awning", if side < 0 then 180 else 0)
+					role(part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st), "stall_counter", if side < 0 then 180 else 0)
+					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "stall_canopy")
 					role(deco({ Name = "Goods", Size = V(2.6, 2.4, 2.6), Position = V(x + 3.4, 5.2, zz + side), Color = Color3.fromRGB(150, 112, 70), Material = Enum.Material.Wood }, st), "crate")
 					-- (what it sells, in trays along the counter; its cloth; a lantern under the canopy)
 					local ware = WARES[n % #WARES + 1]
 					for t = 0, 2 do
-						deco({ Name = "Tray", Size = V(2.7, 0.9, 3), Position = V(x - 3.6 + t * 2.9, 4.4, zz - side * 0.7), Color = ware[t % #ware + 1], Material = Enum.Material.Fabric }, st)
+						role(deco({ Name = "Tray", Size = V(2.7, 0.9, 3), Position = V(x - 3.6 + t * 2.9, 4.45, zz - side * 0.7), Color = ware[t % #ware + 1], Material = Enum.Material.SmoothPlastic }, st), "stall_tray")
 					end
 					deco({ Name = "Cloth", Size = V(10.2, 2.2, 0.2), Position = V(x, 2.7, zz - side * 2.6), Color = stalls[(n + 2) % #stalls + 1]:Lerp(Color3.fromRGB(240, 232, 214), 0.35), Material = Enum.Material.Fabric }, st)
 					deco({ Name = "StallLamp", Size = V(0.9, 1.3, 0.9), Position = V(x - 3.6, 7.6, zz - side * 2.4), Color = Color3.fromRGB(255, 196, 120), Material = Enum.Material.Neon }, st)
