@@ -1,0 +1,166 @@
+"""
+MAKES THE GARMENTS: models every piece (p_*.py), shades it and packs it into the place.
+
+    tools/blender/run.sh garb/make.py              every piece -> out/garb.pkl and Hunter/GarbPack
+    tools/blender/run.sh garb/make.py tor vesper   only the pieces whose name starts so (the rest
+                                                   are kept from the last run)
+Hunter/GarbPack is an index and data modules in the same form as Hunter/KitPack (Hunter/KitCodec
+reads both), with a colour for each vertex. Generated: never edited or merged by hand.
+"""
+import glob
+import hashlib
+import importlib
+import os
+import pickle
+import re
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+import bpy  # noqa: F401,E402  (brings mathutils)
+import piece as pc  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "out", "garb.pkl")
+DEST = os.path.join(HERE, "..", "..", "..", "src", "shared", "Hunter", "GarbPack")
+MODULE_BYTES = 190_000
+
+# the feminine figure: how the torso's width (and depth) narrows, by height. Hunter/Garb.luau has
+# the same numbers (FIGURE) and bends the same meshes with them on the client.
+FEM = [(-1.0, 0.90, 0.96), (-0.72, 0.86, 0.94), (-0.34, 0.80, 0.90), (0.1, 0.86, 0.93), (0.5, 0.92, 0.96), (1.0, 0.92, 0.97)]
+
+
+def fem(P):
+    ys = [k[0] for k in FEM]
+    x = np.interp(P[:, 1], ys, [k[1] for k in FEM])
+    z = np.interp(P[:, 1], ys, [k[2] for k in FEM])
+    Q = P.copy()
+    Q[:, 0] *= x
+    Q[:, 2] *= z
+    return Q
+
+
+def box_of(P):
+    lo, hi = P.min(0), P.max(0)
+    size = np.maximum(hi - lo, 0.004)
+    return (lo + hi) / 2, size
+
+
+def encode(P, N, C, T):
+    import pack_kit as pk
+
+    mid, size = box_of(P)
+    # (vertices in the order the triangles first use them)
+    order, new = [], {}
+    for i in T.reshape(-1).tolist():
+        if i not in new:
+            new[i] = len(order)
+            order.append(i)
+    P, N, C = P[order], N[order], C[order]
+    T = np.array([[new[i] for i in t] for t in T.tolist()])
+    q = np.clip(np.round(((P - mid) / size + 0.5) * 65535), 0, 65535).astype("<u2")
+    import struct
+
+    out = bytearray(struct.pack("<BBHII", 1, 8, 0, len(P), len(T)))
+    for k in range(3):
+        out += q[:, k].tobytes()
+    ox, oy = pk.octa(N)
+    out += ox.tobytes() + oy.tobytes()
+    for k in range(3):
+        out += C[:, k].tobytes()
+    nxt = 0
+    for i in T.reshape(-1).tolist():
+        if i == nxt:
+            out.append(0)
+            nxt += 1
+        else:
+            pk.varint(nxt - i, out)
+    raw = bytes(out)
+    packed = pk.deflate(raw)
+    return {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(P), "nt": len(T), "mid": mid, "size": size}
+
+
+def main(want):
+    t0 = time.time()
+    for f in sorted(glob.glob(os.path.join(HERE, "p_*.py"))):
+        importlib.import_module(os.path.basename(f)[:-3])
+    old = {}
+    if want and os.path.exists(OUT):
+        old = pickle.load(open(OUT, "rb"))
+    done = {}
+    groups = {}
+    for name in pc.ORDER:
+        p, _ = pc.PIECES[name]
+        if want and name in old and not any(name.startswith(w) or p.group.startswith(w) for w in want):
+            continue
+        groups.setdefault((p.group, p.limb), [])
+    for name in pc.ORDER:
+        p, _ = pc.PIECES[name]
+        if (p.group, p.limb) in groups:
+            groups[(p.group, p.limb)].append(pc.make(name))
+    for (g, limb), ps in groups.items():
+        bvh = pc.bvh_of(ps, limb)
+        for p in ps:
+            done[p.name] = {"limb": p.limb, "fit": p.fit, "sway": p.sway, "slots": pc.finish(p, bvh)}
+    data = {n: done.get(n) or old[n] for n in pc.ORDER}
+    pickle.dump(data, open(OUT, "wb"))
+    pack(data)
+    print("%d pieces (%d made) in %.1f s" % (len(data), len(done), time.time() - t0))
+    for n in done:
+        print("  %-24s %s" % (n, "  ".join("%s %d" % (s, len(m[3])) for s, m in done[n]["slots"].items())))
+
+
+def pack(data):
+    os.makedirs(DEST, exist_ok=True)
+    chunks, size = [[]], 0
+    index = []
+    f = lambda x: ("%.4f" % x).rstrip("0").rstrip(".") if abs(x) > 5e-5 else "0"
+    tris = 0
+    for name, d in data.items():
+        rows = []
+        for slot, (P, N, C, T) in d["slots"].items():
+            e = encode(P, N, C, T)
+            tris += e["nt"]
+            if size + len(e["text"]) > MODULE_BYTES and chunks[-1]:
+                chunks.append([])
+                size = 0
+            chunks[-1].append((name + "." + slot, e["text"]))
+            size += len(e["text"])
+            row = [('"%s"' % slot), '"Garb%02d"' % len(chunks), str(e["bytes"]), str(e["raw"]), str(e["nv"]), str(e["nt"])] + [f(x) for x in (*e["mid"], *e["size"])]
+            if d["limb"] == "torso" and d["fit"] != "stiff":
+                m, s = box_of(fem(P))
+                row += [f(x) for x in (*m, *s)]
+            rows.append("{ " + ", ".join(row) + " }")
+        extra = ""
+        if d["fit"]:
+            extra += ', fit = "%s"' % d["fit"]
+        if d["sway"]:
+            extra += ', sway = "%s"' % d["sway"]
+        index.append('\t\t%s = { limb = "%s"%s, %s },' % (name, d["limb"], extra, ", ".join(rows)))
+    for old in glob.glob(os.path.join(DEST, "*.luau")):
+        os.remove(old)
+    for k, ch in enumerate(chunks):
+        body = ["-- THE MODELLED GARMENTS, PACKED (generated by tools/blender/garb/make.py: don't edit by hand).", "return {"]
+        body += ['\t["%s"] = [[%s]],' % c for c in ch] + ["}"]
+        open(os.path.join(DEST, "Garb%02d.luau" % (k + 1)), "w").write("\n".join(body) + "\n")
+    head = """--[[
+	THE MODELLED GARMENTS: the index (generated by tools/blender/garb/make.py: don't edit by hand).
+	Each piece rides one limb and is a mesh for each colour slot:
+		{ slot, module, packed bytes, unpacked bytes, vertices, triangles, middle x, y, z, size x, y, z
+		  [, the same six on the feminine figure (torso)] }
+	in the limb's space (a right arm's or leg's; Hunter/Garb mirrors it for the left).
+]]
+return {
+	format = 1,
+	pieces = {
+"""
+    open(os.path.join(DEST, "init.luau"), "w").write(head + "\n".join(index) + "\n\t},\n}\n")
+    total = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DEST, "*.luau")))
+    print("GarbPack: %d modules, %.2f MB, %d triangles in all" % (len(chunks), total / 1e6, tris))
+
+
+if __name__ == "__main__":
+    main([a for a in sys.argv[1:] if not a.startswith("-")])

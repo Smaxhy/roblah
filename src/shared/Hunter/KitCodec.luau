@@ -12,7 +12,8 @@
 		positions as u16 (X for every vertex, then Y, then Z; (p + 0.5) * 65535 in the unit box),
 		normals octahedral as u8 (x for every vertex, then y), flags 2: UVs as u16 (u, then v),
 		flags 4: four u8 per vertex (bone 1, weight 1, bone 2, weight 2; weights / 255, for each
-		vertex in turn as four planes), then 3 varints per triangle (0: the next new vertex; k: that
+		vertex in turn as four planes), flags 8: a colour as u8 (red, then green, then blue: the paint,
+		which multiplies the part's colour), then 3 varints per triangle (0: the next new vertex; k: that
 		vertex minus k).
 	Nothing here touches a Roblox global when it loads or runs but Vector3/Vector2 in arrays():
 	buffers, bit32 and strings only, so the tests (Lune) run it as the client does.
@@ -28,6 +29,7 @@
 		KitCodec.faceAxis(mesh, a, b, c)       -- world UVs: the axis a face is projected along (0, 1, 2)
 		KitCodec.uv(mesh, i, axis)             -- world UVs: u, v of vertex i projected along that axis
 		KitCodec.storedUV(mesh, i)             -- u, v stored for vertex i (flags 2)
+		KitCodec.color(mesh, i)                -- r, g, b (0..1) of vertex i (white if it carries none)
 		KitCodec.weights(mesh, i)              -- b1, w1, b2, w2 (bones 1-based into the entry's bones; w 0: unused)
 		KitCodec.arrays(mesh)                  -- plain tables (tests, previews): positions, normals, triangles
 		KitCodec.inflate(src, n, outLen)       -- raw deflate -> buffer
@@ -43,6 +45,7 @@ local writeu8, writeu32 = buffer.writeu8, buffer.writeu32
 KitCodec.FLAG_PROJECTED = 1
 KitCodec.FLAG_UV = 2
 KitCodec.FLAG_BONES = 4
+KitCodec.FLAG_COLORS = 8
 KitCodec.UV_TILE = 8
 
 -- ── the 85 characters: '#'..'Z' then '^'..'z' (no quote, backslash or bracket) ───────────────
@@ -363,6 +366,10 @@ function KitCodec.parse(buf: buffer): Mesh
 		m.offW = off
 		off += 4 * nv
 	end
+	if band(flags, 8) ~= 0 then
+		m.offC = off
+		off += 3 * nv
+	end
 	m.offI = off
 	return m
 end
@@ -393,6 +400,16 @@ function KitCodec.normal(m: Mesh, i: number): (number, number, number)
 		return 0, 1, 0
 	end
 	return x / l, y / l, z / l
+end
+
+-- a vertex's paint (flags 8), each 0..1; white without it
+function KitCodec.color(m: Mesh, i: number): (number, number, number)
+	local at = m.offC
+	if not at then
+		return 1, 1, 1
+	end
+	local nv = m.nv
+	return readu8(m.buf, at + i) / 255, readu8(m.buf, at + nv + i) / 255, readu8(m.buf, at + 2 * nv + i) / 255
 end
 
 function KitCodec.triangles(m: Mesh): buffer

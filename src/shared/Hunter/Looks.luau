@@ -72,10 +72,12 @@ Looks.PALETTE = {
 	{ id = "shadow", name = "Shadow Purple", color = { 50, 26, 80 } },
 	{ id = "midnight", name = "Midnight", color = { 16, 20, 44 } },
 	{ id = "navy", name = "Navy", color = { 26, 36, 72 } },
+	{ id = "slate_blue", name = "Steel Navy", color = { 66, 74, 116 } },
 	{ id = "royal", name = "Royal Blue", color = { 46, 84, 190 } },
 	{ id = "denim", name = "Denim", color = { 62, 92, 140 } },
 	{ id = "mana", name = "Mana Blue", color = { 70, 150, 255 } },
 	{ id = "sky", name = "Sky", color = { 140, 196, 240 } },
+	{ id = "cyan", name = "Rift Cyan", color = { 64, 226, 255 } },
 	{ id = "teal", name = "Teal", color = { 30, 130, 130 } },
 	{ id = "jade", name = "Jade", color = { 52, 120, 96 } },
 	{ id = "mint", name = "Mint", color = { 150, 220, 190 } },
@@ -296,6 +298,14 @@ Looks.TOPS = {
 	{ id = "star_robe", name = "Starcaller's Robe", group = "Robes", cls = "mage", sleeves = "bell", robe = "long", trail = true, collar = "flare", runes = true },
 	{ id = "cleric_robe", name = "Cleric's Robe", group = "Robes", cls = "healer", sleeves = "wide", robe = "long", stole = true, tabard = true, collar = "mandarin", emblem = "sun" },
 	{ id = "dawn_robe", name = "Robe of the Dawn", group = "Robes", cls = "healer", sleeves = "layered", robe = "long", trail = true, collar = "high", stole = true, emblem = "sun", runes = "small" },
+	-- the raid sets (modelled pieces: Hunter/GarbSets)
+	{ id = "vesper_jacket", name = "Vesper Jacket", group = "Raid sets", cls = "assassin", sleeves = "long", hood = true },
+	{ id = "sable_coat", name = "Sable Coat", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "rook_mantle", name = "Rook Mantle", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "ione_coat", name = "Ione Coat", group = "Raid sets", cls = "mage", sleeves = "long" },
+	{ id = "lyra_tunic", name = "Lyra Capelet", group = "Raid sets", cls = "healer", sleeves = "long", hood = true },
+	{ id = "tor_plate", name = "Tor Plate", group = "Raid sets", cls = "tanker", sleeves = "long" },
+	{ id = "redline_jacket", name = "Redline Jacket", group = "Raid sets", cls = "ranger", sleeves = "long", hood = true },
 }
 Looks.BOTTOMS = {
 	{ id = "jeans", name = "Jeans", civ = true, seams = true },
@@ -322,6 +332,13 @@ Looks.BOTTOMS = {
 	{ id = "armored_skirt", name = "Armored Skirt", cls = "tanker,fighter", tassets = true },
 	{ id = "plate_legs", name = "Full Plate Legs", cls = "tanker", plates = true, cuisses = true },
 	{ id = "chain_skirt", name = "Mail Skirt", cls = "tanker,healer", mail = true },
+	{ id = "vesper_trousers", name = "Vesper Trousers", cls = "assassin" },
+	{ id = "sable_skirts", name = "Sable Split Skirts", cls = "fighter" },
+	{ id = "rook_trousers", name = "Rook Trousers", cls = "fighter" },
+	{ id = "ione_tails", name = "Ione Coat Tails", cls = "mage" },
+	{ id = "lyra_trousers", name = "Lyra Trousers and Stole", cls = "healer" },
+	{ id = "tor_tassets", name = "Tor Tassets and Tabard", cls = "tanker" },
+	{ id = "redline_tails", name = "Redline Feather Tails", cls = "ranger" },
 }
 Looks.SHOES = {
 	{ id = "sneakers", name = "Sneakers", civ = true },
@@ -339,6 +356,13 @@ Looks.SHOES = {
 	{ id = "greaves", name = "Greaved War Boots", cls = "tanker,fighter", knee = true, metal = true },
 	{ id = "shade_boots", name = "Shade Wrapped Boots", cls = "assassin", tabi = true, straps = true },
 	{ id = "ranger_boots", name = "Wayfarer's Boots", cls = "ranger", knee = true, furCuff = true },
+	{ id = "vesper_boots", name = "Vesper Shin Guards", cls = "assassin", knee = true },
+	{ id = "sable_boots", name = "Sable Boots", cls = "fighter", knee = true },
+	{ id = "rook_boots", name = "Rook Boots", cls = "fighter", knee = true },
+	{ id = "ione_boots", name = "Ione Shoes", cls = "mage", low = true },
+	{ id = "lyra_boots", name = "Lyra Boots", cls = "healer", knee = true },
+	{ id = "tor_greaves", name = "Tor Greaves", cls = "tanker", knee = true, metal = true },
+	{ id = "redline_boots", name = "Redline Boots", cls = "ranger", knee = true },
 	{ id = "war_boots", name = "Rune-Lit War Boots", cls = "fighter,tanker", knee = true, metal = true, rune = true },
 }
 -- on the hands (old saves: `gloves = true` is "gloves", false is "none")
@@ -359,6 +383,9 @@ Looks.GLOVES = {
 	{ id = "rune_gauntlets", name = "Rune Gauntlets", cls = "fighter,tanker" },
 	{ id = "shade_claws", name = "Shade Claws", cls = "assassin" },
 	{ id = "ward_gloves", name = "Warding Gloves", cls = "healer,mage" },
+	{ id = "tor_bracers", name = "Tor Bracers", cls = "tanker" },
+	{ id = "rook_bracers", name = "Rook Bracers", cls = "fighter" },
+	{ id = "redline_bracers", name = "Redline Bracers", cls = "ranger" },
 }
 -- Hunter gear over the clothes (the look only; real gear is bought in a life)
 Looks.ARMOR = {
@@ -383,6 +410,8 @@ Looks.ARMOR = {
 	{ id = "spiked", name = "Spiked Plate", cls = "fighter,tanker" },
 	{ id = "dragon_scale", name = "Dragon-Scale Armor", cls = "fighter" },
 	{ id = "bone", name = "Trophy Bone Armor", cls = "fighter,assassin" },
+	{ id = "sable_pauldrons", name = "Sable Volcanic Pauldrons", cls = "fighter" },
+	{ id = "tor_pauldrons", name = "Tor Pauldrons", cls = "tanker" },
 }
 --[[ the gear tiers' armour: a recipe of pieces per class and rank (R6Rig tierArmor draws them)
 		chest      padded | leather | shadow | brigandine | mail | plate | muscle | ornate | breast
@@ -616,6 +645,7 @@ Looks.BACK = {
 	{ id = "shade_shroud", name = "Shade Shroud", cls = "assassin", combat = true },
 	{ id = "feather_cloak", name = "Feather Cloak", cls = "ranger" },
 	{ id = "dawn_cape", name = "Dawn Cape (glow)", cls = "healer", combat = true },
+	{ id = "redline_cape", name = "Redline Half Cloak", cls = "ranger" },
 }
 -- mana around the body: particles and a light (the rank's colour, or one you pick)
 Looks.AURA = {
@@ -665,6 +695,14 @@ Looks.CATEGORIES = {
 	(anything it doesn't name is taken off: OUTFIT_BLANK) and leaves who you are (skin, face,
 	hair, marks) alone unless it names them. `cat` is its shelf, `rank` the rank it's for. ]]
 Looks.PRESETS = {
+	-- THE RAID SETS
+	{ id = "vesper", cat = "assassin", rank = "S", raid = true, name = "Vesper", desc = "A cropped hooded jacket, cyan piping and ribbons that trail the cut.", look = { top = "vesper_jacket", topColor = "charcoal", trim = "cyan", bottom = "vesper_trousers", bottomColor = "charcoal", shoes = "vesper_boots" } },
+	{ id = "sable", cat = "fighter", rank = "S", raid = true, name = "Sable", desc = "Black quilting piped in gold, and shoulders of cooling lava.", look = { top = "sable_coat", topColor = "charcoal", trim = "gold", bottom = "sable_skirts", bottomColor = "charcoal", shoes = "sable_boots", armor = "sable_pauldrons" } },
+	{ id = "rook", cat = "fighter", rank = "S", raid = true, name = "Rook", desc = "A torn burgundy mantle, crossed belts and steel to the elbow.", look = { top = "rook_mantle", topColor = "garnet", trim = "cream", bottom = "rook_trousers", bottomColor = "charcoal", shoes = "rook_boots", gloves = "rook_bracers" } },
+	{ id = "ione", cat = "mage", rank = "S", raid = true, name = "Ione", desc = "A white coat over midnight, violet flames climbing its tails.", look = { top = "ione_coat", topColor = "ivory", trim = "violet", bottom = "ione_tails", bottomColor = "navy", shoes = "ione_boots" } },
+	{ id = "lyra", cat = "healer", rank = "S", raid = true, name = "Lyra", desc = "A white capelet of gold lotuses, a mint stole and a healer's satchel.", look = { top = "lyra_tunic", topColor = "ivory", trim = "jade", bottom = "lyra_trousers", bottomColor = "ivory", shoes = "lyra_boots" } },
+	{ id = "tor", cat = "tanker", rank = "S", raid = true, name = "Tor", desc = "Navy plate framed in gold, a lion on the chest.", look = { top = "tor_plate", topColor = "slate_blue", trim = "gold", bottom = "tor_tassets", bottomColor = "slate_blue", shoes = "tor_greaves", gloves = "tor_bracers", armor = "tor_pauldrons" } },
+	{ id = "redline", cat = "ranger", rank = "S", raid = true, name = "Redline", desc = "A black half cloak lined in crimson; one silver shoulder for the bow arm.", look = { top = "redline_jacket", topColor = "charcoal", trim = "crimson", bottom = "redline_tails", bottomColor = "charcoal", shoes = "redline_boots", gloves = "redline_bracers", back = "redline_cape", backColor = "charcoal" } },
 	-- FIGHTER: E to S
 	{ id = "fighter_e", acc = { "acc_recruit_belt" }, cat = "fighter", rank = "E", name = "E-Rank Recruit", desc = "A padded jerkin, a shortsword, and everything to prove.", look = { top = "jerkin", topColor = "brown", trim = "tan", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", gloves = "leather", armor = "none", armorColor = "brown", back = "pack", backColor = "olive", weapon = "shortsword" } },
 	{ id = "brawler", acc = { "acc_red_tassel", "acc_brawler_bracer" }, cat = "fighter", rank = "D", name = "Martial Fighter", desc = "A gi, wraps on the hands, an ember in the fists.", look = { top = "gi", topColor = "white", trim = "black", bottom = "hakama", bottomColor = "black", shoes = "geta", armor = "none", headwear = "bandana", gloves = "wraps", aura = "ember", marks = "scar_cheek", weapon = "iron_knuckles" } },
@@ -1083,6 +1121,11 @@ Looks.BUILD = {
 }
 -- the gear a look wears: its own pieces, or the class's gear tier at the life's rank (it grows as
 -- the Hunter ranks up: R6Rig.build reads opts.class and opts.rank)
+-- the figure the build is on: the feminine one has a narrower waist and shoulders (Hunter/Garb)
+Looks.FIGURE = {
+	{ id = "masculine", name = "Masculine" },
+	{ id = "feminine", name = "Feminine" },
+}
 Looks.GEAR = {
 	{ id = "none", name = "My own outfit" },
 	{ id = "rank", name = "My class's gear at my rank" },
@@ -1101,7 +1144,7 @@ Looks.DEFAULT = {
 	bottom = "cargo", bottomColor = "black",
 	shoes = "boots", gloves = "none",
 	armor = "none", armorColor = "slate",
-	weapon = "none", extra = "none", build = "regular",
+	weapon = "none", extra = "none", build = "regular", figure = "masculine",
 	marks = "none", eyeGlow = "none", headwear = "none", back = "none", backColor = "charcoal", aura = "none",
 	gear = "none", presence = "grow",
 	accessories = {},
@@ -1116,14 +1159,14 @@ Looks.OUTFIT_BLANK = {
 Looks.FIELDS = {
 	skin = "SKIN", face = "FACE", eyes = "EYES", brows = "BROWS", hair = "HAIR", hairDye = "HAIR_DYES",
 	top = "TOPS", topColor = "PALETTE", trim = "PALETTE", bottom = "BOTTOMS", bottomColor = "PALETTE",
-	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD",
+	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD", figure = "FIGURE",
 	marks = "MARKS", eyeGlow = "EYE_GLOW", headwear = "HEADWEAR", back = "BACK", backColor = "PALETTE", aura = "AURA",
 	gear = "GEAR", presence = "PRESENCE",
 }
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body & Face", fields = { "skin", "build", "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
 	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
@@ -1131,7 +1174,7 @@ Looks.TABS = {
 	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 }
 Looks.LABELS = {
-	skin = "Skin tone", build = "Build", face = "Expression", eyes = "Eye color", brows = "Brows", extra = "Face and neck",
+	skin = "Skin tone", build = "Build", figure = "Body", face = "Expression", eyes = "Eye color", brows = "Brows", extra = "Face and neck",
 	hair = "Hairstyle", hairDye = "Hair color", top = "Top", topColor = "Top color", trim = "Trim color",
 	bottom = "Bottoms", bottomColor = "Bottoms color", shoes = "Shoes", gloves = "Gloves", armor = "Armor",
 	armorColor = "Armor color", weapon = "Weapon",
@@ -1140,7 +1183,7 @@ Looks.LABELS = {
 }
 
 local index: { [string]: { [any]: any } } = {}
-for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
+for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "FIGURE", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
 	local m = {}
 	for _, o in Looks[listName] do
 		m[o.id] = o

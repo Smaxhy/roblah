@@ -32,6 +32,9 @@ local function onClient(): boolean
 	return ok and v == true
 end
 
+local Garb = require(script.Parent:WaitForChild("Garb"))
+local GarbSets = require(script.Parent:WaitForChild("GarbSets"))
+
 local Outfit = {}
 Outfit.TAG = "OutfitPiece"
 Outfit.ready = false
@@ -523,7 +526,47 @@ Outfit.piece = piece
 
 local SIDES = { "Left", "Right" }
 
+-- the modelled clothes (Hunter/Garb), when every piece of the look has a recipe
+local function modelled(ctx: any, Looks: any): boolean
+	local S = GarbSets.S
+	local look = ctx.look
+	local top, bottom, shoes = S.TOPS[ctx.top.id], S.BOTTOMS[ctx.bottom.id], S.SHOES[look.shoes]
+	if not (top and bottom and shoes) then
+		return false
+	end
+	ctx.model:SetAttribute("Outfit", 4)
+	ctx.garb = true
+	ctx.body = Garb.body(look.build, look.figure)
+	-- the figure: a shaped body under the clothes (the square limbs go unseen once its mesh is up)
+	local skin = { main = ctx.skin }
+	Garb.put(ctx, ctx.parts.Torso, "body_torso", skin, { body = true })
+	for _, side in { "Left", "Right" } do
+		Garb.put(ctx, ctx.parts[side .. " Arm"], "body_arm", skin, { body = true })
+		Garb.put(ctx, ctx.parts[side .. " Leg"], "body_leg", skin, { body = true })
+	end
+	for _, limb in ctx.parts do
+		if limb.Name ~= "Head" then
+			limb:SetAttribute("Dressed", true)
+		end
+	end
+	Garb.wear(ctx, top)
+	Garb.wear(ctx, bottom)
+	Garb.wear(ctx, shoes)
+	-- (what the limbs show with no meshes at all)
+	ctx.parts.Torso.Color = ctx.col
+	for _, side in { "Left", "Right" } do
+		if ctx.top.sleeves ~= "none" and ctx.top.sleeves ~= "short" then
+			ctx.parts[side .. " Arm"].Color = ctx.col
+		end
+		ctx.parts[side .. " Leg"].Color = ctx.bottomCol
+	end
+	return true
+end
+
 function Outfit.dress(ctx: any, Looks: any)
+	if modelled(ctx, Looks) then
+		return true
+	end
 	local model, parts = ctx.model, ctx.parts
 	local torso: BasePart = parts.Torso
 	local look = ctx.look
@@ -927,6 +970,14 @@ local CAPES = {
 	shade_shroud = { "cape_tatter", hood = true }, feather_cloak = { "cape_long", fur = true }, dawn_cape = { "cape_long", trim = true },
 }
 function Outfit.back(ctx: any): boolean
+	do
+		local r = GarbSets.S.BACK[ctx.look.back]
+		if r then
+			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
+			Garb.wear(ctx, r)
+			return true
+		end
+	end
 	local id = ctx.look.back or "none"
 	if id == "none" then
 		return true
@@ -957,6 +1008,14 @@ local GLOVE_COLORS = {
 	mage = { 40, 34, 60 }, claws = { 36, 34, 40 }, shade_claws = { 26, 22, 34 }, ward_gloves = { 244, 242, 236 },
 }
 function Outfit.gloves(ctx: any): boolean
+	do
+		local r = GarbSets.S.GLOVES[ctx.look.gloves]
+		if r then
+			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
+			Garb.wear(ctx, r)
+			return true
+		end
+	end
 	local g = ctx.look.gloves or "none"
 	local gc = GLOVE_COLORS[g]
 	local color = if gc then Color3.fromRGB(gc[1], gc[2], gc[3]) else DARK
@@ -1042,6 +1101,14 @@ local PLAIN_ARMOR = {
 }
 
 function Outfit.armor(ctx: any, Looks: any): boolean
+	do
+		local r = GarbSets.S.ARMOR[ctx.look.armor]
+		if r then
+			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
+			Garb.wear(ctx, r)
+			return true
+		end
+	end
 	local look = ctx.look
 	local adef = Looks.find("ARMOR", look.armor)
 	local set = if adef and adef.set then adef.set elseif adef then PLAIN_ARMOR[adef.id] else nil
@@ -1269,6 +1336,14 @@ local HEADWEAR = {
 Outfit.HEADWEAR = HEADWEAR
 
 function Outfit.headwear(ctx: any, Looks: any): boolean
+	do
+		local r = GarbSets.S.HEADWEAR[ctx.look.headwear]
+		if r then
+			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
+			Garb.wear(ctx, r)
+			return true
+		end
+	end
 	local id = ctx.look.headwear or "none"
 	if id == "none" then
 		return true
@@ -1464,6 +1539,7 @@ end
 Outfit.swayStep = swayStep
 
 function Outfit.startClient()
+	Garb.startClient()
 	if Outfit.started or not onClient() then
 		return
 	end
