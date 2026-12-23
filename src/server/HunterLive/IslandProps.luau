@@ -119,13 +119,19 @@ function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	B.put("Bush", at + V(0, w * 0.2, 0), V(w, w * 0.48, w * 0.8), tint:Lerp(BLACK, 0.08), M.LeafyGrass, false, A(0, t, 0))
 	B.put("Bush", at + V(math.cos(t) * w * 0.12, w * 0.42, math.sin(t) * w * 0.12), V(w * 0.62, w * 0.4, w * 0.6), tint:Lerp(C(170, 206, 110), 0.12), M.LeafyGrass, false, A(0.06, t + 0.7, 0.08))
 end
--- an azalea: dark leaves under three caps of flowers
-function Props.azalea(B: any, at: Vector3, w: number, bloom: Color3)
+-- azaleas: a low clump of small ones (n), each dark leaves with a cap of flowers and a bud beside it
+function Props.azalea(B: any, at: Vector3, w: number, bloom: Color3, n: number?)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Bush", at + V(0, w * 0.18, 0), V(w * 0.94, w * 0.44, w * 0.76), C(84, 126, 74), M.LeafyGrass, false, A(0, t, 0))
-	for k = 0, 2 do
-		local a, s = t + k * 2.1, 0.5 - k * 0.07
-		B.put("Bloom", at + V(math.cos(a) * w * 0.24, w * (0.36 + k * 0.07), math.sin(a) * w * 0.22), V(w * s, w * 0.3, w * s * 0.9), bloom:Lerp(WHITE, k * 0.14), M.LeafyGrass, false, A(0.1, a, 0.08))
+	for k = 1, n or 3 do
+		local a = t + k * 2.4
+		local r = if k == 1 then 0 else w * (0.36 + hash(k, at.X) * 0.16)
+		local s = w * (0.46 - k * 0.045)
+		local p = at + V(math.cos(a) * r, 0, math.sin(a) * r)
+		B.put("Bush", p + V(0, s * 0.3, 0), V(s, s * 0.74, s * 0.9), C(84, 126, 74):Lerp(C(64, 104, 62), hash(k, at.Z)), M.LeafyGrass, false, A(0, a, 0))
+		B.put("Bloom", p + V(0, s * 0.72, 0), V(s * 0.8, s * 0.3, s * 0.72), bloom:Lerp(WHITE, (k % 3) * 0.12), M.LeafyGrass, false, A(0.12, a + 0.5, 0.1))
+		if k % 2 == 1 then
+			B.put("Bloom", p + V(math.cos(a + 1) * s * 0.42, s * 0.46, math.sin(a + 1) * s * 0.42), V(s * 0.4, s * 0.32, s * 0.4), bloom:Lerp(C(250, 214, 226), 0.3), M.LeafyGrass, false, A(0.2, a, 0.3))
+		end
 	end
 end
 -- a tuft of grass: two crossed blades, and a flower on it
@@ -589,8 +595,27 @@ function Props.sea(B: any, land: any, o: any)
 				z0 = math.max(z0, o.north)
 			end
 			if x1 - x0 > 40 and z1 - z0 > 40 then
-				B.put("Water", V((x0 + x1) / 2, -0.75, (z0 + z1) / 2), V(x1 - x0, 0.5, z1 - z0), o.color, M.SmoothPlastic, false, nil, { clear = 0.2 })
+				B.put("Water", V((x0 + x1) / 2, -0.75, (z0 + z1) / 2), V(x1 - x0, 0.5, z1 - z0), o.color, M.SmoothPlastic, false)
 				B.put("SeaBed", V((x0 + x1) / 2, -6.5, (z0 + z1) / 2), V(x1 - x0, 5, z1 - z0), o.shelf, M.Sand, true)
+			end
+		end
+	end
+	-- (every sheet of water is one colour and not see-through, so no join shows from the air; the
+	-- shallows are a thin lighter skin over it, in steps that follow the coast)
+	for band = 1, 2 do
+		local cell = 48
+		for j = -math.ceil((hz + 150) / cell), math.ceil((hz + 150) / cell) do
+			land.breathe()
+			local from = nil
+			for i = -math.ceil((hx + 150) / cell), math.ceil((hx + 150) / cell) + 1 do
+				local d = spec.inside(i * cell, j * cell) + (hash(i, j, 31) - 0.5) * 26
+				local wet = d > (if band == 1 then -112 else -52) and d < 34
+				if wet and not from then
+					from = i
+				elseif from and not wet then
+					B.put("Shallows", V((from + i - 1) / 2 * cell, -0.5 + band * 0.06, j * cell), V((i - from) * cell, 0.1, cell), o.color:Lerp(C(150, 226, 214), band * 0.17), M.SmoothPlastic, false)
+					from = nil
+				end
 			end
 		end
 	end
@@ -598,7 +623,6 @@ function Props.sea(B: any, land: any, o: any)
 	-- to stop, on the city's side, the mainland's hills stand in the haze
 	local xs = { -8925, -6925, -4925, -2925, -975, 975, math.min(2925, o.east or 2925) }
 	local zs = { -6925, -4925, -2925, -975, 975, 2925, 4925, 6925, 8925 }
-	local deepc = o.color:Lerp(o.shelf, 0.16) -- (what the near water looks like with its bed under it)
 	for i = 1, #xs - 1 do
 		for j = 1, #zs - 1 do
 			local z0, z1 = zs[j], zs[j + 1]
@@ -607,29 +631,44 @@ function Props.sea(B: any, land: any, o: any)
 			end
 			local inner = i >= 4 and j >= 3 and j <= 5
 			if not inner and z1 - z0 > 40 and xs[i + 1] > xs[i] then
-				B.put("Water", V((xs[i] + xs[i + 1]) / 2, -0.8, (z0 + z1) / 2), V(xs[i + 1] - xs[i], 0.5, z1 - z0), deepc, M.SmoothPlastic, false)
+				B.put("Water", V((xs[i] + xs[i + 1]) / 2, -0.75, (z0 + z1) / 2), V(xs[i + 1] - xs[i], 0.5, z1 - z0), o.color, M.SmoothPlastic, false)
 			end
 		end
 	end
 	local haze = C(150, 172, 196)
+	-- (mountains: great blocks standing on an edge, so their outline is slopes; a step or two on the
+	-- shoulders; the further back, the paler)
 	local function hills(x0: number, z0: number, x1: number, z1: number, seed: number, tall: number)
 		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
-		local n = math.floor(len / 330)
 		local turn = math.atan2(x1 - x0, z1 - z0)
+		local out = V(math.cos(turn), 0, -math.sin(turn))
+		local function peak(t: number, back: number, h: number, tilt: number, tint: Color3, mat: any)
+			local s = h * 1.7
+			local reach = s / 2 * (math.cos(tilt) + math.sin(tilt)) -- (from its middle to its top corner)
+			local at = V(x0 + (x1 - x0) * t, h - reach, z0 + (z1 - z0) * t) + out * back
+			B.put("FarHill", at, V(50, s, s), tint, mat, false, A(0, turn, 0) * A(tilt, 0, 0))
+		end
+		local n = math.floor(len / 300)
 		for k = 0, n do
-			local t = k / n
-			local x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-			local h = (70 + hash(k, seed) * 80) * tall
-			B.put("FarHill", V(x, h / 2 - 8, z), V(110 + hash(k, seed, 2) * 60, h + 16, 400), o.top:Lerp(haze, 0.5 + hash(k, seed, 3) * 0.14), M.Grass, false, A(0, turn + (hash(k, seed, 4) - 0.5) * 0.24, 0))
-			-- (behind it a ridge in two steps, no two the same)
-			local h2 = (130 + hash(k, seed, 5) * 190) * tall
-			local w2 = 190 + hash(k, seed, 6) * 120
-			local bx, bz = x + math.cos(turn) * 60, z - math.sin(turn) * 60
-			local blue = o.rock:Lerp(haze, 0.66 + hash(k, seed, 8) * 0.08)
-			B.put("FarHill", V(bx, h2 / 2 - 8, bz), V(60, h2 + 16, w2), blue, M.Slate, false, A(0, turn + (hash(k, seed, 7) - 0.5) * 0.3, 0))
-			if h2 > 190 * tall then
-				B.put("FarHill", V(bx, h2 * 0.66, bz), V(44, h2 * 1.1, w2 * 0.46), blue:Lerp(haze, 0.2), M.Slate, false, A(0, turn + (hash(k, seed, 9) - 0.5) * 0.4, 0))
+			local t = (k + (hash(k, seed) - 0.5) * 0.5) / n
+			local h = (150 + hash(k, seed, 5) ^ 2 * 230) * tall
+			local tilt = 0.5 + hash(k, seed, 7) * 0.55
+			local blue = o.rock:Lerp(haze, 0.7 + hash(k, seed, 8) * 0.08)
+			peak(t, 85, h, tilt, blue, M.Slate)
+			-- its shoulders, each a step lower and a little nearer
+			for s2 = -1, 1, 2 do
+				peak(t + s2 * h * (0.42 + hash(k, s2, seed) * 0.2) / len, 60 + s2 * 6, h * (0.5 + hash(k, s2, seed + 3) * 0.2), 0.4 + hash(k, s2, seed + 5) * 0.75, blue:Lerp(o.rock, 0.1), M.Slate)
 			end
+			-- wooded hills in front of them
+			peak(t + (hash(k, seed, 2) - 0.5) * 160 / len, 16, (60 + hash(k, seed, 3) * 50) * tall, 0.6 + hash(k, seed, 4) * 0.4, o.top:Lerp(haze, 0.5 + hash(k, seed, 6) * 0.12), M.Grass)
+			peak(t + 150 / len, 0, (44 + hash(k, seed, 9) * 34) * tall, 0.55 + hash(k, seed, 10) * 0.45, o.top:Lerp(haze, 0.42 + hash(k, seed, 11) * 0.12), M.Grass)
+		end
+		-- the shore they stand on, in low steps
+		local m = math.floor(len / 420)
+		for k = 0, m do
+			local t = k / m
+			local h = (16 + hash(k, seed, 12) * 20) * math.sqrt(tall)
+			B.put("FarHill", V(x0 + (x1 - x0) * t, h / 2 - 8, z0 + (z1 - z0) * t) - out * (12 + hash(k, seed, 13) * 26), V(70, h + 16, 440), o.top:Lerp(haze, 0.38), M.Grass, false, A(0, turn + (hash(k, seed, 14) - 0.5) * 0.12, 0))
 		end
 	end
 	if o.east then
