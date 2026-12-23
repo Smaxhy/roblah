@@ -920,8 +920,19 @@ function Dungeon.install(L: any)
 	-- Returns the Health and damage multipliers on top of the rank's curve.)
 	local function raidScale(inst: any,asSolo: boolean?): (number, number)
 		if inst.kind=="practice" then return 1, 1 end
-		local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
-		return Scaling.party(inst.rank, gap, if asSolo then 0 else playersIn(inst)-1, asSolo or #standing(inst)<=1)
+		local own=HW.playerRank(sim,inst.hostLife) or 1
+		local hp,dmg=Scaling.party(inst.rank, math.max(0,inst.rank-own), if asSolo then 0 else playersIn(inst)-1, asSolo or #standing(inst)<=1)
+		-- (UNDERDOGS: one rank over the strongest of them, and not alone)
+		local best=own
+		for _, who in standing(inst) do
+			local session=S.sessions[who]
+			local ok,r=pcall(function() return session and L.rankOf and L.rankOf(session) end)
+			if ok and type(r)=="number" then best=math.max(best,r) end
+		end
+		local b=inst.hostLife and inst.hostLife.battle
+		local npcs=math.max(#(inst.allies or {}), if b and type(b.allies)=="table" then #b.allies else 0)
+		local uhp,udmg=Scaling.underdog(inst.rank, inst.rank-best, playersIn(inst), npcs)
+		return hp*uhp, dmg*udmg
 	end
 	D.raidScale = raidScale
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
@@ -1413,7 +1424,7 @@ function Dungeon.install(L: any)
 		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]
+		m.def.dmg *= BOSS_DMG[inst.rank]*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
@@ -4231,6 +4242,16 @@ function Dungeon.install(L: any)
 				end
 			end
 			bringAllies(inst)
+			-- (UNDERDOGS: said once, so a Gate a rank up is a choice and not a surprise)
+			if inst.raid and not storyOf(inst) and not inst.underdogSaid then
+				inst.underdogSaid = true
+				local over = inst.rank - (HW.playerRank(sim, inst.hostLife) or 1)
+				if over >= 1 then
+					fxTo(inst, "story", { who = "Gate reading", tone = "info", line = if over >= 2 then "This Gate is two ranks over you. Nobody would blame you for walking out."
+						elseif #(inst.allies or {}) + playersIn(inst) >= 2 then "This Gate is a rank over you. You aren't alone in it: what's inside has to watch all of you."
+						else "This Gate is a rank over you, and you're alone. Read every mark. Leave if it turns." })
+				end
+			end
 			-- (a story Gate: what's said on the way in)
 			local st = storyOf(inst)
 			if st and st.beats and not inst.enterSaid then

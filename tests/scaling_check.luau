@@ -93,8 +93,7 @@ local builds = {
 	{ kind = "typical", up = 0 }, { kind = "best", up = 0 },
 }
 local measured: any = {}
-local function measure(class: string, rank: number, kind: string, up: number): any
-	rig.dress({ class = class, rank = rank, kind = kind, up = up })
+local function measured_(class: string, rank: number, kind: string?, up: number?): any -- (whoever is dressed now)
 	local m = rig.measure()
 	local life = rig.life
 	m.class, m.rank, m.kind, m.up = class, rank, kind, up
@@ -113,6 +112,10 @@ local function measure(class: string, rank: number, kind: string, up: number): a
 	end
 	table.insert(measured, m)
 	return m
+end
+local function measure(class: string, rank: number, kind: string, up: number): any
+	rig.dress({ class = class, rank = rank, kind = kind, up = up })
+	return measured_(class, rank, kind, up)
 end
 local rows: any = {}
 for _, class in Rig.CLASSES do
@@ -240,12 +243,14 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	table.sort(leads)
 	local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
 	local g = gateFor(gate, who[1].rank, lead)
-	local eh, ed = 1, 1
+	-- (in a Gate over them, together: Scaling.underdog; and each extra Hunter's share of blows)
+	local eh, ed = Scaling.underdog(gate, gate - who[1].rank, #who, #(o.allies or {}))
+	ed *= 1 + Scaling.PARTY.peerDmg * (#who - 1)
 	if o.cleared then
 		eh, ed = Scaling.first(o.cleared, gate)
 	end
 	local hp = g.boss * Scaling.bossParty(#who) * eh * (o.soft or 1)
-	local most, dmg = hp, g.bossDmg * ed
+	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1)
 	local phases = TUNE.BOSS_PHASES[gate]
 	local phase, enraged = 1, false
 	local cap = Scaling.oneBlow(gate)
@@ -462,6 +467,7 @@ do
 	end
 	check(avg(two) >= 0.35 and avg(two) <= 0.7, string.format("two typical Hunters a rank under win about half (%.0f%%)", avg(two) * 100))
 	check(avg(three) >= 0.45 and avg(three) <= 0.85, string.format("three, a little more (%.0f%%)", avg(three) * 100))
+	check(avg(partner) >= 0.2 and avg(partner) <= 0.6, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
 	check(avg(evenTwo) >= 0.85, string.format("and two at their own rank nearly always (%.0f%%)", avg(evenTwo) * 100))
 end
 
@@ -492,7 +498,7 @@ do
 			worst = math.min(worst, w)
 			table.insert(times, t)
 		end
-		local d = (many({ m }, 1, { hands = NEWHANDS, soft = Scaling.BOSS.practice }))
+		local d = (many({ m }, 1, { hands = NEWHANDS, soft = Scaling.BOSS.practice, bite = Scaling.BOSS.practiceDmg }))
 		drill = math.min(drill, d)
 		-- (a hall: nine in two waves, three on you at a time, one down at a time)
 		local g = gateFor(1, 1, m.lead[1])
@@ -506,6 +512,17 @@ do
 	for _, t in times do
 		slow = math.max(slow, t)
 	end
+	-- a Hunter new to D: some stats, a grade-2 weapon at its first star or two, nothing else
+	local fresh, freshOut = 0, {}
+	for _, class in Rig.CLASSES do
+		rig.dress({ class = class, rank = 2, kind = "typical", stats = 0.4, level = 14, green = true })
+		local m = measured_(class, 2)
+		local w = (many({ m }, 2, { hands = SKILLED, cleared = 4 }))
+		fresh += w / #Rig.CLASSES
+		table.insert(freshOut, string.format("%s %.0f%%", class, w * 100))
+	end
+	print("        a Hunter just made D, in their first D Gate: " .. table.concat(freshOut, ", "))
+	check(fresh >= 0.6, string.format("and a Hunter just made D can take a D Gate (%.0f%%)", fresh * 100))
 	check(worst >= 0.9, string.format("a new Hunter wins their first three Gates almost always (the worst class and Gate: %.0f%%)", worst * 100))
 	check(hall <= 0.6, string.format("a hall on the way costs them %.0f%% of their Health at most, before the breath between rooms", hall * 100))
 	check(slow <= 240, string.format("and no first boss takes over four minutes (%.0f seconds)", slow))
