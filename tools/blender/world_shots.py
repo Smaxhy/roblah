@@ -320,6 +320,7 @@ def make_object(name, b, mat):
     me.loops.foreach_set("vertex_index", t.ravel())
     me.polygons.add(len(t))
     me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.zeros(len(t), dtype=bool))  # (blocks have flat faces: big sheets of water showed false seams)
     me.update(calc_edges=True)
     a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     a.data.foreach_set("color", c.ravel())
