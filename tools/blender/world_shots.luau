@@ -1,0 +1,284 @@
+--[[
+	WHAT THE PLACES LOOK LIKE, FOR world_shots.py: the city with both islands, and dungeons as
+	a player walks them, dumped with every part, lamp, sign and mood (the light the game itself
+	sets: Hunter/WorldMoods), and the cameras to look from.
+
+		lune run tools/blender/world_shots.luau -- <out.json> city|dungeons|<theme,theme>  [rank]
+	then
+		<venv>/bin/python tools/blender/world_shots.py <out.json> <folder> [shot,shot|all] [mood,mood]
+
+	Parts are built by the game's own builders on real Roblox instance types.
+]]
+
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local process = require("@lune/process")
+local Loader = require("../../tests/loader")
+local I = roblox.Instance
+local V3, CF = roblox.Vector3, roblox.CFrame
+
+local RandomStub = {}
+RandomStub.__index = RandomStub
+function RandomStub.new(seed)
+	return setmetatable({ s = (seed or 1) % 2147483647 + 1 }, RandomStub)
+end
+function RandomStub:NextNumber(a, b)
+	self.s = (self.s * 48271) % 2147483647
+	local r = self.s / 2147483647
+	return (a or 0) + r * ((b or 1) - (a or 0))
+end
+function RandomStub:NextInteger(a, b)
+	return a + math.floor(self:NextNumber() * (b - a + 1))
+end
+
+local workspace = I.new("Folder")
+workspace.Name = "Workspace"
+Loader.globals = {
+	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
+	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	Random = RandomStub, workspace = workspace,
+	task = { spawn = function(f, ...)
+		f(...)
+	end, delay = function() end, defer = function() end, wait = function()
+		return 0
+	end },
+	warn = print,
+}
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+Loader.globals.game = { GetService = function(_, name)
+	if name == "ReplicatedStorage" then
+		return { WaitForChild = function()
+			return shared
+		end, FindFirstChild = function()
+			return nil
+		end }
+	elseif name == "Workspace" then
+		return workspace
+	end
+	return {}
+end }
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local client = Loader.preload(Loader.node("src/client", "Client", nil))
+
+local out = process.args[1] or "tools/blender/out/shots.json"
+local what = process.args[2] or "city"
+local askedRank = tonumber(process.args[3])
+
+local function shapeOf(p): string
+	if p:IsA("WedgePart") then
+		return "Wedge"
+	elseif p:IsA("CornerWedgePart") then
+		return "Corner"
+	end
+	return if p:IsA("Part") then tostring(p.Shape.Name) else "Block"
+end
+-- (setting Position moves the CFrame in Roblox; @lune/roblox keeps the two apart)
+local function cframeOf(p)
+	local cf = p.CFrame
+	local ok, pos = pcall(function()
+		return p.Position
+	end)
+	if ok and typeof(pos) == "Vector3" and pos.Magnitude > 1e-6 and cf.Position.Magnitude < 1e-6 then
+		return CF.new(pos) * (cf - cf.Position)
+	end
+	return cf
+end
+local function r2(x)
+	return math.floor(x * 1000 + 0.5) / 1000
+end
+local function dump(root)
+	local parts, lights, signs = {}, {}, {}
+	local parents, nextId = {}, 0
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			local role = p:GetAttribute("WorldRole")
+			if p.Transparency < 0.97 then
+				if parents[p.Parent] == nil then
+					nextId += 1
+					parents[p.Parent] = nextId
+				end
+				local c = { cframeOf(p):GetComponents() }
+				for i, v in c do
+					c[i] = r2(v)
+				end
+				table.insert(parts, {
+					p.Name, { r2(p.Size.X), r2(p.Size.Y), r2(p.Size.Z) }, c,
+					{ math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
+					p.Material.Name, shapeOf(p), r2(p.Transparency), parents[p.Parent], role or 0, p:GetAttribute("WorldTurn") or 0,
+					if p:GetAttribute("WorldCover") then 1 else 0, if p:GetAttribute("WorldHost") then 1 else 0,
+				})
+			end
+		elseif p:IsA("Light") then
+			local host = p.Parent
+			if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
+				local at = cframeOf(host).Position
+				table.insert(lights, { at = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness, spot = p:IsA("SpotLight") or p:IsA("SurfaceLight"),
+					angle = if p:IsA("PointLight") then 360 else p.Angle, lamp = p:GetAttribute("DungeonLamp") == true })
+			end
+		elseif p:IsA("SurfaceGui") and p.Parent and p.Parent:IsA("BasePart") then
+			local label = nil
+			for _, d in p:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text ~= "" then
+					label = d
+					break
+				end
+			end
+			if label then
+				local host = p.Parent
+				local c = { cframeOf(host):GetComponents() }
+				table.insert(signs, { text = label.Text, color = { label.TextColor3.R, label.TextColor3.G, label.TextColor3.B }, bg = { label.BackgroundColor3.R, label.BackgroundColor3.G, label.BackgroundColor3.B },
+					clear = label.BackgroundTransparency, face = p.Face.Name, size = { host.Size.X, host.Size.Y, host.Size.Z }, cf = c, canvas = { p.CanvasSize.X, p.CanvasSize.Y } })
+			end
+		end
+	end
+	return parts, lights, signs
+end
+
+-- the light the game sets (nil in a source tree from before Hunter/WorldMoods: world_shots.py has the old numbers)
+local Moods = nil
+pcall(function()
+	Moods = Loader.require(shared.Hunter.WorldMoods)
+end)
+local function rgb(c)
+	return { c.R, c.G, c.B }
+end
+local function plain(m)
+	local t = {}
+	for k, v in m do
+		t[k] = if typeof(v) == "Color3" then rgb(v) elseif type(v) == "table" then plain(v) else v
+	end
+	return t
+end
+
+local places = {}
+local function shot(id, from, to, fov, o)
+	local s = { id = id, from = { from.X, from.Y, from.Z }, to = { to.X, to.Y, to.Z }, fov = fov or 70 }
+	for k, v in o or {} do
+		s[k] = v
+	end
+	return s
+end
+
+if what == "city" then
+	local Map = Loader.require(server.HunterLive.Map)
+	local root = I.new("Folder")
+	local city = Map.build(root)
+	local parts, lights, signs = dump(city)
+	local L = Map.marks
+	local plaza, hq, tv, bridge = L.plaza, L.hq_entrance, L.tv_tower, L.grand_bridge
+	local e = Map.HALF
+	local shops, home, flats = Map.blockCenter(3, 5), Map.home, Map.blockCenter(3, 2)
+	local jeju, salt = V3.new(-4200, 0, 4200), V3.new(-6200, 0, 4200)
+	local shots = {
+		shot("hq_street", hq + V3.new(34, 6, -62), hq + V3.new(-4, 26, 10)),
+		shot("hq_door", hq + V3.new(-6, 6, -26), hq + V3.new(2, 10, 20)),
+		shot("spawn", (Map.stops.Association and Map.stops.Association.pos or hq) + V3.new(8, 4, 12), hq + V3.new(0, 12, 0)),
+		shot("plaza", hq + V3.new(-60, 7, -24), plaza + V3.new(10, 22, -90)),
+		shot("market", L.market_gate + V3.new(34, 7, 5), L.market_gate + V3.new(-200, 9, 0)),
+		shot("market_in", L.market_gate + V3.new(-70, 6, 3), L.market_gate + V3.new(-300, 8, 0)),
+		shot("street", shops + V3.new(74, 6, 86), shops + V3.new(52, 20, -30)),
+		shot("street_down", Map.crossing(7, 5) + V3.new(-9, 6, 40), Map.crossing(7, 5) + V3.new(4, 26, -200)),
+		shot("guild", Map.crossing(12, 3) + V3.new(-8, 7, 34), Map.blockCenter(12, 1) + V3.new(10, 110, 0), 72),
+		shot("homes", flats + V3.new(74, 6, 80), flats + V3.new(30, 22, -20)),
+		shot("home", home + V3.new(34, 6, 16), home + V3.new(-6, 4, -2)),
+		shot("river", V3.new(bridge.X - 170, Map.RIVER.promY + 6, (Map.RIVER.wall0 + Map.RIVER.water0) / 2), V3.new(bridge.X, 34, bridge.Z + 20)),
+		shot("park", tv + V3.new(-250, 9, -160), tv + V3.new(0, 110, 0)),
+		shot("harbor", Map.blockCenter(13, 9) + V3.new(-62, 7, 62), Map.blockCenter(15, 10) + V3.new(0, 26, 0)),
+		shot("roof", Map.blockCenter(5, 6) + V3.new(0, 74, 60), Map.blockCenter(12, 1) + V3.new(0, 60, 0)),
+		shot("roof_west", Map.blockCenter(3, 8) + V3.new(0, 60, 0), V3.new(-e - 300, 70, 120)),
+		shot("edge_street", V3.new(-e + 19, 6, 60), V3.new(-e - 60, 26, -190)),
+		shot("edge_north", Map.crossing(5, 0) + V3.new(0, 7, 40), Map.crossing(5, 0) + V3.new(-40, 40, -260)),
+		shot("edge_corner", V3.new(e - 40, 6, e - 60), V3.new(e + 200, 50, e + 160)),
+		shot("river_end", V3.new(-e + 260, 8, bridge.Z + 6), V3.new(-e - 300, 20, bridge.Z)),
+		shot("aerial", plaza + V3.new(-640, 420, 760), plaza + V3.new(60, 40, -140), 60, { far = true }),
+		shot("map", V3.new(-200, 2100, 2500), V3.new(0, 0, 60), 58, { far = true }),
+		shot("jeju_beach", jeju + V3.new(60, 12, 470), jeju + V3.new(-20, 60, 0), 70, { mood = "jeju" }),
+		shot("jeju_air", jeju + V3.new(560, 330, 640), jeju + V3.new(0, 30, 0), 60, { mood = "jeju", far = true }),
+		shot("jeju_sea", jeju + V3.new(0, 26, 420), jeju + V3.new(120, 10, 1200), 70, { mood = "jeju" }),
+		shot("salt_beach", salt + V3.new(40, 12, 260), salt + V3.new(-10, 40, -40), 70, { mood = "saltwind" }),
+		shot("salt_air", salt + V3.new(420, 260, 480), salt + V3.new(0, 20, 0), 60, { mood = "saltwind", far = true }),
+	}
+	for _, c in Map.routes do
+		if c.id ~= "Jeju" and c.id ~= "Saltwind" then
+			table.insert(shots, shot("rail_" .. string.lower(string.gsub(c.id, " ", "")), c.center + V3.new(14, 7, 120), c.center + V3.new(0, 26, -120)))
+		end
+	end
+	local moods = {}
+	if Moods then
+		for _, m in { { "day", 13, "clear" }, { "evening", 17.6, "clear" }, { "night", 22.5, "clear" }, { "rain", 14, "rain" }, { "fog", 9, "fog" } } do
+			for _, where in { "city", "jeju", "saltwind" } do
+				moods[(if where == "city" then "" else where .. "_") .. m[1]] = plain(Moods.outdoor(where, m[2], m[3]))
+			end
+		end
+	end
+	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
+	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+else
+	local DB = Loader.require(server.HunterLive.DungeonBuilder)
+	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+	local Walls, Art = nil, nil
+	pcall(function()
+		Walls = Loader.require(client.ChamberWalls)
+	end)
+	pcall(function()
+		Art = Loader.require(client.ChamberArt)
+	end)
+	local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
+	local rankOf = {}
+	for _, t in DB.Types.list do
+		if t.ranks and t.ranks[1] then
+			rankOf[t.id] = t.ranks[1]
+			BOSS[t.id] = BOSS[t.id] or DB.Types.bossFor(t.id, t.ranks[1], false)
+		end
+	end
+	local list = if what == "dungeons" then DB.themes else string.split(what, ",")
+	for _, theme in list do
+		local world = I.new("Model")
+		local boss = BOSS[theme]
+		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
+		local street = theme == "street"
+		local stages = if street then { { kind = "break" } } else DB.plan({ boss = boss, theme = theme, kind = "raid", rank = rank, seed = 7 })
+		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
+		local shots = {}
+		for i, room in layout.rooms do
+			local w, d = room.size.X, room.size.Y
+			local zn = room.center.Z + d / 2
+			if i <= 3 or room.bossSpot then
+				local id = if room.bossSpot then "boss" else "room" .. i
+				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
+			end
+		end
+		-- the detail the client adds to the room you are in
+		for _, room in layout.model:GetChildren() do
+			if room:GetAttribute("ArtSize") and Walls then
+				local fam = Art and Art.familyOf and Art.familyOf(theme) or "cave"
+				local ok, err = pcall(function()
+					local holder = I.new("Folder")
+					holder.Parent = world
+					local hue = Art and Art.hueOf and Art.hueOf(theme) or layout.model:GetAttribute("RoomTint") or roblox.Color3.fromRGB(99, 212, 230)
+					Walls(holder, room, fam, theme, hue, false)
+					if Art and Art.draw then
+						Art.draw(holder, room, fam, theme, false)
+					end
+				end)
+				if not ok then
+					print("  (no client detail: " .. string.sub(tostring(err), 1, 90) .. ")")
+					Walls = nil
+				end
+			end
+		end
+		local parts, lights, signs = dump(world)
+		local tint = layout.model:GetAttribute("RoomTint")
+		local moods = {}
+		if Moods then
+			moods.inside = plain(Moods.dungeon(theme, tint))
+		end
+		table.insert(places, { id = theme, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, moods = moods, rank = rank, layout = stages[1].layout })
+		print(theme, "rank " .. rank, stages[1].layout or "linear", #layout.rooms .. " rooms", #parts .. " parts", #lights .. " lights")
+		world:Destroy()
+	end
+end
+fs.writeFile(out, serde.encode("json", { places = places }, false))
+print("wrote " .. out)

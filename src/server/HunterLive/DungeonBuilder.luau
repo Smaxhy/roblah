@@ -83,6 +83,23 @@ local OW, OH = DungeonBuilder.OPENING_WIDTH, DungeonBuilder.OPENING_HEIGHT
 local WT = 6 -- the side walls' thickness
 local T = 8 -- the wall between two rooms, and at both ends
 local GAIN = 1.3 -- how much lighter than written everything unlit is made
+-- WHAT YOU WALK ON IS READABLE: a floor is never darker than FLOOR_MIN (its brightness as written,
+-- 0..1), whatever its theme asks for. The walls and the roof stay as dark as they like: the floor, and
+-- what stands on it, read against them (Hunter/WorldMoods.FLOOR; tests/world_light_check).
+local FLOOR_MIN = 0.44
+local FLOORS = { Floor = true, Ledge = true, Ramp = true, Stair = true, Step = true, Island = true, Bridge = true, Deck = true }
+local function walkable(c: Color3): Color3
+	local y = c.R * 0.2126 + c.G * 0.7152 + c.B * 0.0722
+	if y >= FLOOR_MIN then
+		return c
+	end
+	-- (its hue kept: scaled up, and only the last of it toward white)
+	local k = math.min(FLOOR_MIN / math.max(y, 0.02), 0.92 / math.max(c.R, c.G, c.B, 0.02))
+	local up = Color3.new(c.R * k, c.G * k, c.B * k)
+	local y2 = up.R * 0.2126 + up.G * 0.7152 + up.B * 0.0722
+	return if y2 >= FLOOR_MIN then up else up:Lerp(Color3.new(1, 1, 1), (FLOOR_MIN - y2) / (1 - y2))
+end
+DungeonBuilder.FLOOR_MIN, DungeonBuilder.FLOORS, DungeonBuilder.walkable = FLOOR_MIN, FLOORS, walkable
 local BAND = 10 -- how far from a wall anything may stand
 local INSET = 18 -- how far from a wall a monster may be put
 DungeonBuilder.BAND = BAND
@@ -228,6 +245,9 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	-- (a dungeon has no light but its own lamps: what they fall on is kept a shade lighter than it
 	-- would be under a sun, or a lit floor would still read as black)
 	p.Color = if material == M.Neon then color else Color3.new(math.min(1, color.R * GAIN), math.min(1, color.G * GAIN), math.min(1, color.B * GAIN))
+	if o and FLOORS[o.name or ""] and material ~= M.Neon then
+		p.Color = walkable(p.Color)
+	end
 	local surface=material
     if (surface==nil or surface==M.SmoothPlastic) and math.max(size.X,size.Z)>=10 and (not o or not o.transparency) then
         local materials={clockwork=M.DiamondPlate,subway=M.Concrete,library=M.WoodPlanks,manor=M.WoodPlanks,
@@ -4646,6 +4666,7 @@ function DungeonBuilder.build(spec: any): any
 	model:SetAttribute("Theme", id)
     model:SetAttribute("RoomTint",if red then accent else S.light or accent)
 	model:SetAttribute("Rank", rank)
+	model:SetAttribute("Red", red) -- (client/DungeonMood: a Red Gate's own light)
 	model:SetAttribute("Layout", kindOf)
 	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model }, Builder)
 	local spread = 1 + (DungeonBuilder.SCALE[rank] - 1) * SPREAD

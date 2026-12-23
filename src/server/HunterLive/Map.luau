@@ -16,13 +16,14 @@
 		New Town        a city still being built: a big construction site and new towers
 	An expressway runs over the city on pillars (east-west, with a spur north through the Guild
 	Quarter), subway entrances sit in five districts, signposts name each district at its edges,
-	and a skyline of distant towers stands beyond the city's wall.
+	and mountains stand all round it: cliffs, wooded hills and snowy peaks, the river coming in over
+	a waterfall and going out through a water gate (server/HunterLive/Mountains).
 
 	Everything is plain Parts (no assets to go missing), anchored, and built once. Each part a
 	Blender mesh can draw carries WorldRole (and WorldTurn, WorldCover): Hunter/WorldKit lays the
 	world kit over them when the place has it, now or whenever it arrives; without it the parts
 	are the city. Streaming: the landmarks (HQ, guild towers, TV tower, the Grand Bridge, the
-	skyline) are Persistent models every client always has; tall buildings ask for a streaming
+	mountains) are Persistent models every client always has; tall buildings ask for a streaming
 	mesh (Model.LevelOfDetail) so they stand on the skyline when they are streamed out.
 
 		local Map = require(script.Map)
@@ -58,8 +59,8 @@ local N, BLOCK, ROAD, PITCH = Map.N, Map.BLOCK, Map.ROAD, Map.PITCH
 local EXTENT = N * BLOCK + (N + 1) * ROAD
 Map.EXTENT = EXTENT
 Map.HALF = EXTENT / 2
-Map.WALL = EXTENT / 2 + 30 -- the invisible wall round the city
-Map.OUTER = EXTENT / 2 + 620 -- the ground (and the skyline) beyond it
+Map.WALL = EXTENT / 2 + 30 -- where the pavement ends: grass, then the cliffs (server/HunterLive/Mountains)
+Map.OUTER = EXTENT / 2 + 620 -- how far the river runs on beyond it
 Map.OLD_EXTENT = 5 * 110 + 6 * 38 -- the five-block city this replaced (778 studs)
 local HALF, OUTER = Map.HALF, Map.OUTER
 
@@ -1479,7 +1480,10 @@ local function buildRiver(root: Model)
     for side=-1,1,2 do
         local edge=if side<0 then R.water0 else R.water1
         for i=1,3 do
-            deco({Name="Shallows",Size=V(Map.WALL*2,.07,6),Position=V(0,R.waterY+.025,edge-side*(i*6-3)),Color=Color3.fromRGB(100,202,193),Transparency=.39+.15*i,Material=Enum.Material.Glass},m)
+            -- (two halves: no part may be longer than 2,048 studs)
+            for half=-1,1,2 do
+                deco({Name="Shallows",Size=V(Map.WALL,.07,6),Position=V(half*Map.WALL/2,R.waterY+.025,edge-side*(i*6-3)),Color=Color3.fromRGB(100,202,193),Transparency=.39+.15*i,Material=Enum.Material.Glass},m)
+            end
         end
         for i=1,42 do
             local x=Map.WALL*(2*i/43-1)
@@ -1488,16 +1492,11 @@ local function buildRiver(root: Model)
     end
 	local stone = Color3.fromRGB(140, 136, 128)
 	local zMid = (R.z0 + R.z1) / 2
-	-- the bed and the water, out past the city's walls on both sides
+	-- the bed and the water, on past the city: under the falls in the west, out through the gate in the east
 	for side = -1, 1, 2 do
 		local xMid = side * OUTER / 2
 		part({ Name = "RiverBed", Size = V(OUTER, 2, R.z1 - R.z0), Position = V(xMid, R.bedY - 1, zMid), Color = Color3.fromRGB(70, 66, 58), Material = Enum.Material.Mud }, m)
 		deco({ Name = "Water", Size = V(OUTER, 0.6, R.water1 - R.water0), Position = V(xMid, R.waterY - 0.3, zMid), Color = waterColor, Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.1 }, m)
-		-- (beyond the walls the banks are just ground)
-		local far = side * (Map.WALL + (OUTER - Map.WALL) / 2)
-		for _, bank in { { R.z0, R.water0 }, { R.water1, R.z1 } } do
-			part({ Name = "FarBank", Size = V(OUTER - Map.WALL, 1, bank[2] - bank[1]), Position = V(far, -0.5, (bank[1] + bank[2]) / 2), Color = Color3.fromRGB(96, 120, 80), Material = Enum.Material.Grass }, m)
-		end
 	end
 	-- the promenades down by the water (one long walk each side, under the bridges)
 	local spanX = Map.WALL
@@ -1505,6 +1504,13 @@ local function buildRiver(root: Model)
 		for side = -1, 1, 2 do
 			local h = R.promY - (R.bedY - 1)
 			part({ Name = "Promenade", Size = V(spanX, h, z[2] - z[1]), Position = V(side * spanX / 2, R.promY - h / 2, (z[1] + z[2]) / 2), Color = Color3.fromRGB(172, 160, 140), Material = Enum.Material.Pavement }, m)
+		end
+	end
+	-- (both walks run on to the falls' shoulder and to the gate's towers)
+	for side = -1, 1, 2 do
+		for _, w in { { R.z0, R.wall0, 0.6 }, { R.wall1, R.z1, 0.6 }, { R.wall0, R.water0, R.promY }, { R.water1, R.wall1, R.promY } } do
+			local h = w[3] - (R.bedY - 1)
+			part({ Name = "WalkEnd", Size = V(46, h, w[2] - w[1]), Position = V(side * (Map.WALL + 23), w[3] - h / 2, (w[1] + w[2]) / 2), Color = stone, Material = Enum.Material.Slate }, m)
 		end
 	end
 	-- the embankments up to the street (the upper walk is their top), lower under each bridge
@@ -1723,38 +1729,6 @@ local function expressway(root: Model)
 	return m
 end
 
--- ── the skyline: the rest of the city, beyond the wall (big plain towers, always there) ──
-local function skyline(root: Model)
-	local m = model("Skyline", root)
-	persistent(m)
-	local count = 0
-	for side = 1, 4 do
-		local t = -OUTER + 60
-		while t < OUTER - 60 do
-			for row = 1, 2 do
-				local dist = Map.WALL + 90 + (row - 1) * 190 + hash(side, math.floor(t), row) * 70
-				local along = t + (row - 1) * 50
-				local pos = if side == 1 then V(along, 0, -dist) elseif side == 2 then V(along, 0, dist) elseif side == 3 then V(-dist, 0, along) else V(dist, 0, along)
-				local riverGap = (side >= 3) and pos.Z > R.z0 - 60 and pos.Z < R.z1 + 60
-				if not riverGap then
-					local h = 60 + math.floor(hash(side * 13, math.floor(along), row) * 220)
-					local w = 50 + math.floor(hash(side, row, math.floor(along)) * 40)
-					local glass = hash(math.floor(along), side, row + 3) < 0.5
-					local mass = role(part({ Name = "Far", Size = V(w, h, w), Position = pos + V(0, h / 2, 0), Color = if glass then GLASS_TINTS[(count % #GLASS_TINTS) + 1] else WALLS[(count % #WALLS) + 1], Material = if glass then Enum.Material.Glass else Enum.Material.Concrete, CanCollide = false, CanQuery = false, CanTouch = false }, m), if glass then "facade_office" else "facade_apartment")
-					mass:SetAttribute("WorldHost", true)
-					count += 1
-					-- (the tallest carry a red aviation light)
-					if h > 200 then
-						deco({ Name = "FarBeacon", Shape = Enum.PartType.Ball, Size = V(2.4, 2.4, 2.4), Position = pos + V(0, h + 1.2, 0), Color = Color3.fromRGB(255, 50, 40), Material = Enum.Material.Neon }, m)
-					end
-				end
-			end
-			t += 120
-		end
-	end
-	return m
-end
-
 -- ── the city ──────────────────────────────────────────────────────────────────
 -- the city's road grid: lanes, crossings, signals, crosswalks
 local function buildRoads(root: Model, nodes: any)
@@ -1862,8 +1836,6 @@ local function railCity(name,origin,accent,tagline,style)
             end
             for n=1,6 do box("Crosswalk",s*(109+n*2.8),.62,k*26,1.5,.04,6,cream) end
         end
-        box("Boundary",s*200,55,0,1,120,400,coal,nil,true).Transparency=1
-        box("Boundary",0,55,s*200,400,120,1,coal,nil,true).Transparency=1
         for _,z in {-95,95} do
             box("Sidewalk",s*103,.26,z,168,.52,152,stone,mat.Pavement,true)
         end
@@ -2065,6 +2037,16 @@ local function railCity(name,origin,accent,tagline,style)
             for _,dx in {-5,5} do box("Stand",x+dx,y+2.6,124,1,5,1,coal,mat.Metal) end
         end
     end
+    -- the hills round it (the edge of the street plan), and a terrace rail where the avenue ends:
+    -- past it the city's great landmark stands, and the bay in a harbour town
+    require(script.Parent.Mountains).ring(district,origin,200,{style=style,north=if style=="port" then 600 else 330,open=if style=="port" then 1 else nil,water=style=="port"})
+    for _,x in {-150,-50,50,150} do
+        box("Terrace wall",x,1.6,-199,100,3.2,1.6,stone,mat.Concrete,true)
+        box("Terrace rail",x,4.1,-199,100,.4,1.2,accent,mat.Metal,true)
+        box("Terrace pier",x+50,2.6,-199,2.4,5.2,2.4,coal,mat.Concrete,true)
+    end
+    box("Terrace pier",-200,2.6,-199,2.4,5.2,2.4,coal,mat.Concrete,true)
+    box("Railing stop",0,62,-201,400,116,1,coal,nil,true).Transparency=1
     local host=box("Station",0,3,99,1,1,1,accent)
     host.Transparency=1
     for _,s in {-1,1} do box("Post",s*8,5,99,.6,10,.6,coal,mat.Metal,true) end
@@ -2150,7 +2132,7 @@ function Map.build(parent: Instance): Model
 		table.insert(Map.districts, { id = d.id, name = d.name, tagline = d.tagline, color = d.color, busy = d.busy, order = order, i0 = d.i0, i1 = d.i1, j0 = d.j0, j1 = d.j1, center = center, centre = center, size = V(x1 - x0, 400, z1 - z0) })
 	end
 
-	-- ground: asphalt under every road (north and south of the river), ground beyond the wall
+	-- ground: asphalt under every road (north and south of the river)
 	local ground = model("Ground", folder)
 	local function plate(name: string, x0: number, x1: number, z0: number, z1: number, color: Color3, material: Enum.Material)
 		-- (no part may be longer than 2048 studs: split)
@@ -2166,14 +2148,7 @@ function Map.build(parent: Instance): Model
 	end
 	plate("Asphalt", -Map.WALL, Map.WALL, -Map.WALL, R.z0, ASPHALT, Enum.Material.Asphalt)
 	plate("Asphalt", -Map.WALL, Map.WALL, R.z1, Map.WALL, ASPHALT, Enum.Material.Asphalt)
-	local outside = Color3.fromRGB(92, 96, 92)
-	plate("Outskirts", -OUTER, OUTER, -OUTER, -Map.WALL, outside, Enum.Material.Concrete)
-	plate("Outskirts", -OUTER, OUTER, Map.WALL, OUTER, outside, Enum.Material.Concrete)
-	plate("Outskirts", -OUTER, -Map.WALL, -Map.WALL, R.z0, outside, Enum.Material.Concrete)
-	plate("Outskirts", -OUTER, -Map.WALL, R.z1, Map.WALL, outside, Enum.Material.Concrete)
-	plate("Outskirts", Map.WALL, OUTER, -Map.WALL, R.z0, outside, Enum.Material.Concrete)
-	plate("Outskirts", Map.WALL, OUTER, R.z1, Map.WALL, outside, Enum.Material.Concrete)
-	-- the sidewalk round the outside of the edge roads, and the invisible wall past it
+	-- the sidewalk round the outside of the edge roads (the grass and the cliffs past it: Mountains)
 	for _, side in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 		for half = -1, 1, 2 do
 			local len = Map.WALL
@@ -2186,11 +2161,6 @@ function Map.build(parent: Instance): Model
 			else
 				part({ Name = "EdgeWalk", Size = V(len, 1.2, 30), Position = pos, Color = CONCRETE, Material = Enum.Material.Concrete }, ground)
 			end
-			local wallPos = if side[1] ~= 0 then V(side[1] * Map.WALL, 64, along) else V(along, 64, side[2] * Map.WALL)
-			part({ Name = "Edge", Size = if side[1] ~= 0 then V(2, 160, len) else V(len, 160, 2), Position = wallPos, Transparency = 1, CanQuery = false, CastShadow = false }, ground)
-            local alongX=side[1]==0
-            part({Name="Perimeter",Size=if alongX then V(len,12,2.4) else V(2.4,12,len),Position=wallPos-V(0,59,0),Color=Color3.fromRGB(48,64,78),Material=Enum.Material.Concrete},ground)
-            deco({Name="PerimeterLight",Size=if alongX then V(len,.28,2.5) else V(2.5,.28,len),Position=wallPos-V(0,53,0),Color=Color3.fromRGB(89,179,187),Material=Enum.Material.Neon},ground)
 		end
 	end
 
@@ -2199,7 +2169,8 @@ function Map.build(parent: Instance): Model
 		bridge(folder, k, k == 9)
 	end
 	expressway(folder)
-	skyline(folder)
+	-- the bowl of mountains the city stands in: its edge, its skyline, and what closes it
+	require(script.Parent.Mountains).city(folder, Map)
 	local signalled = buildRoads(folder, nodes)
 	local _ = signalled
 
@@ -2434,6 +2405,17 @@ function Map.build(parent: Instance): Model
         Map.stops.Saltwind={pos=city.places.Station,host=host}
     end)
     if not salt then warn("[Saltwind] "..tostring(errSalt)) end
+    -- the sea round both islands, to the horizon, and the reefs where wading ends
+    local okSea,errSea=pcall(function()
+        local Mountains=require(script.Parent.Mountains)
+        Mountains.sea(folder,{V(-4200,0,4200),V(-6200,0,4200)},-1.4)
+        for _,name in {"Jeju","Saltwind"} do
+            local island=folder:FindFirstChild(name)
+            local at=if name=="Jeju" then V(-4200,0,4200) else V(-6200,0,4200)
+            if island then Mountains.reef(island,at,if name=="Jeju" then 676 else 712,nil,function(s,t) return s==2 and math.abs(t)<44 end) end
+        end
+    end)
+    if not okSea then warn("[Sea] "..tostring(errSea)) end
     local built,why=pcall(function() require(script.Parent.CityArchitecture).seoul(folder,Map.marks) end)
     if not built then warn("[Seoul skyline] "..tostring(why)) end
  end
@@ -2447,7 +2429,7 @@ function Map.build(parent: Instance): Model
 	spawn.CanCollide = false
 	spawn.Position = Map.spawns[1] or Map.ORIGIN + V(0, 2, 0)
 	spawn.Parent = folder
-	parent:SetAttribute("RiverRoute",V(Map.WALL+100,R.waterY,(R.water0+R.water1)/2))
+	parent:SetAttribute("RiverRoute",V(Map.WALL+22,R.waterY,(R.water0+R.water1)/2))
 	folder.Parent = parent
 	-- the world kit over it: now if the place has it, else whenever it arrives (Hunter/WorldKit)
 	if WorldKit then

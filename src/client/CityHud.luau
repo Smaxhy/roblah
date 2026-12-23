@@ -1,11 +1,11 @@
 --[[
 	THE CITY, ON YOUR SCREEN (BitLeveling, client). While you walk the live city:
 	  - the district you walk into is named across the top of the screen (a banner that fades)
-	  - the sky follows the city's clock (server/HunterLive/CityLife): day, dusk, night, dawn;
-	    rain falls round you when it rains, the fog closes in when it's foggy
+	  - rain falls round you when it rains (the sky, the light and the fog that go with the city's
+	    clock and weather are client/WorldLight's)
 	  - Gates glow brighter at night (client/GateVfx's night factor)
 	It reads ReplicatedStorage.BitLevelingCity (CityLife publishes it). Outside the city (a
-	dungeon, the sparring hall, the menus) it leaves the light as the walk set it.
+	dungeon, the sparring hall, the menus) it does nothing.
 		CityHud.start(isWalking)              -- client/HunterLive starts it; isWalking() -> boolean
 		CityHud.read(folder) -> { district }  -- the districts it publishes ({ id, name, tagline, center, size, color })
 		CityHud.districtAt(list, pos)         -- the district a point is in, or nil
@@ -16,17 +16,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local CityHud = {}
 
--- the sky for each weather (FogStart, FogEnd, the Atmosphere's density)
-CityHud.WEATHER = {
-	clear = { fogStart = 400, fogEnd = 2600, density = 0.28 },
-	rain = { fogStart = 100, fogEnd = 900, density = 0.42 },
-	fog = { fogStart = 20, fogEnd = 380, density = 0.6 },
-}
+-- (the sky and the light are client/WorldLight's, from Hunter/WorldMoods; the rain is drawn here)
 
 -- ── the districts ──────────────────────────────────────────────────────────────
 function CityHud.read(folder: Instance): { any }
@@ -166,9 +160,7 @@ function CityHud.banner(name: string, tagline: string?, color: Color3?)
 	end)
 end
 
--- ── the sky ───────────────────────────────────────────────────────────────────
-local snapshot: any = nil
-local grade: ColorCorrectionEffect? = nil
+-- ── the rain ──────────────────────────────────────────────────────────────────
 local rain: BasePart? = nil
 
 local function setRain(on: boolean)
@@ -193,58 +185,8 @@ local function setRain(on: boolean)
 	end
 end
 
-local function atmosphere(): Atmosphere?
-	return Lighting:FindFirstChildOfClass("Atmosphere")
-end
-
--- the city's light while you're in it; `k` how far to move toward it this frame (0..1)
-local function applySky(folder: Instance, k: number)
-	if not snapshot then
-		local atmo = atmosphere()
-		snapshot = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, density = atmo and atmo.Density }
-	end
-	local clock = tonumber(folder:GetAttribute("Clock"))
-	if clock then
-		-- (round the clock the short way)
-		local d = (clock - Lighting.ClockTime + 12) % 24 - 12
-		if math.abs(d) > 0.02 then
-			Lighting.ClockTime = (Lighting.ClockTime + d * math.min(1, k * 4)) % 24
-		end
-	end
-	local night = folder:GetAttribute("Night") == true
-	local w = CityHud.WEATHER[tostring(folder:GetAttribute("Weather"))] or CityHud.WEATHER.clear
-	local hour=Lighting.ClockTime
-	local sun=math.max(0,math.sin((hour-6)*math.pi/12))
-	local warm=math.max(0,1-math.min(math.abs(hour-17.5),math.abs(hour-6.5))/2)
-	local brightness=1.48+sun*1.06
-    local shade=Color3.fromRGB(55,63,96):Lerp(Color3.fromRGB(97,108,129),sun)
-    Lighting.Ambient=Lighting.Ambient:Lerp(shade:Lerp(Color3.fromRGB(130,94,106),warm*.45),k)
-    Lighting.OutdoorAmbient=Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(86,106,152):Lerp(Color3.fromRGB(165,180,201),sun),k)
-    local air=atmosphere()
-    if air then
-        if snapshot.haze==nil then snapshot.haze=air.Haze snapshot.glare=air.Glare snapshot.tint=air.Color end
-        air.Glare+=(.04+.35*warm-air.Glare)*k
-        air.Haze+=(.63+.74*warm-air.Haze)*k
-        air.Color=air.Color:Lerp(Color3.fromRGB(180,209,244):Lerp(Color3.fromRGB(255,182,127),warm),k)
-    end
-	if not grade then
-		local effect=Instance.new("ColorCorrectionEffect")
-		effect.Name="CityFilm"
-		effect.Parent=Lighting
-		grade=effect
-	end
-	local tint=Color3.fromRGB(218,232,255):Lerp(Color3.fromRGB(255,251,242),math.min(1,sun*3))
-	grade.TintColor=grade.TintColor:Lerp(tint:Lerp(Color3.fromRGB(255,225,193),warm*.68),k)
-	grade.Brightness+=(.042*(1-sun)-grade.Brightness)*k
-	grade.Contrast+=(.045-grade.Contrast)*k
-	grade.Saturation+=(.075-grade.Saturation)*k
-	Lighting.Brightness += (brightness - Lighting.Brightness) * k
-	Lighting.FogStart += (w.fogStart - Lighting.FogStart) * k
-	Lighting.FogEnd += (w.fogEnd - Lighting.FogEnd) * k
-	local atmo = atmosphere()
-	if atmo then
-		atmo.Density += (w.density - atmo.Density) * k
-	end
+-- the weather round you while you're in the city; -> is it night?
+local function weather(folder: Instance): boolean
 	setRain(folder:GetAttribute("Weather") == "rain")
 	if rain then
 		local cam = Workspace.CurrentCamera
@@ -252,28 +194,7 @@ local function applySky(folder: Instance, k: number)
 			rain.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
 		end
 	end
-	return night
-end
-
-local function leaveSky(walking: boolean)
-	if grade then grade:Destroy() grade=nil end
-	setRain(false)
-	if snapshot and walking then
-		-- (into a dungeon or the hall: back to the walk's own light)
-		pcall(function()
-			local air=atmosphere()
-            if air and snapshot.haze then air.Color=snapshot.tint air.Glare=snapshot.glare air.Haze=snapshot.haze end
-            Lighting.ClockTime = snapshot.ClockTime
-			Lighting.Brightness = snapshot.Brightness
-			Lighting.FogStart = snapshot.FogStart
-			Lighting.FogEnd = snapshot.FogEnd
-			local atmo = atmosphere()
-			if atmo and snapshot.density then
-				atmo.Density = snapshot.density
-			end
-		end)
-	end
-	snapshot = nil
+	return folder:GetAttribute("Night") == true
 end
 
 -- ── the loop ──────────────────────────────────────────────────────────────────
@@ -344,13 +265,13 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			local here = walking and pos ~= nil and pos.Y > -300 and (math.abs(pos.X) < extent / 2 + 80 and math.abs(pos.Z) < extent / 2 + 80 or CityHud.districtAt(districts,pos)~=nil) and not (ch and ch:GetAttribute("Dungeon"))
 			if here then
 				inCity = true
-				local okSky, night = pcall(applySky, folder, math.min(1, dt * 1.5))
+				local okSky, night = pcall(weather, folder)
 				if GateVfx then
 					GateVfx.night = if okSky and night then 1.8 else 1
 				end
 			elseif inCity then
 				inCity = false
-				pcall(leaveSky, walking)
+				setRain(false)
 				if GateVfx then
 					GateVfx.night = 1
 				end
