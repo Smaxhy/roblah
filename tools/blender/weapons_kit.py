@@ -1059,9 +1059,9 @@ def used_tiers():
     out = set()
     for f in ("Weapons.luau", "WeaponsMore.luau"):
         for ln in open(os.path.join(H, f)):
-            m = re.search(r'family = "(\w+)", grade = (\d)', ln)
-            if m and "kit = " not in ln:
-                out.add((m.group(1), tier[int(m.group(2)) - 1]))
+            for m in re.finditer(r'family\s*=\s*"(\w+)"\s*,\s*grade\s*=\s*(\d)', ln):
+                if "kit = " not in ln:
+                    out.add((m.group(1), tier[int(m.group(2)) - 1]))
     return out
 
 

@@ -771,7 +771,8 @@ function Audit.run(opts: any?): any
 	end
 	if built then
 		for n in built.setUnknown do
-			if not kitNames[n] and not Audit.ALLOW_ASKED[n] then
+			-- (w1, w2...: a weapon's own meshes, Hunter/WeaponPack; tests/weapon_kit_check)
+			if not kitNames[n] and not Audit.ALLOW_ASKED[n] and not string.match(n, "^w%d+$") then
 				unknown[n] = unknown[n] or { "(built)" }
 			end
 		end

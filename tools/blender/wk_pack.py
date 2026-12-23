@@ -296,7 +296,7 @@ def main(designs):
                 small = pv or d.mats[grp] == "Neon"
                 most = d.slices.get(grp, 2 if small else 5)
                 for m, s in boxes_of(g, most, d.info.get("blocks", {}).get(grp, 2 if pv else 3 if small else 5)):
-                    boxes.append((s[0] * s[1] * s[2], " ".join([limb, *map(n3, m), *map(n3, s), col_text(col), str(MATS.index(d.mats[grp])), pv or "-"])))
+                    boxes.append((s[0] * s[1] * s[2] * (50 if grp == "grip" else 1), " ".join([limb, *map(n3, m), *map(n3, s), col_text(col), str(MATS.index(d.mats[grp])), pv or "-"])))
             if not pv:
                 ymin, ymax = min(ymin, mid[1] - size[1] / 2), max(ymax, mid[1] + size[1] / 2)
         if ymin > ymax:

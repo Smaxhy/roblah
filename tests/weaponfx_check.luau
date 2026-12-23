@@ -232,7 +232,13 @@ for _, w in Weapons.list do
 				fail(where, p.Name .. " is misnamed, collides, queries or has mass")
 			end
 			local role = p:GetAttribute("MeshRole")
-			if role ~= nil then
+			if role ~= nil and p:GetAttribute("KitWeapon") then
+				-- (a design's own piece, Hunter/WeaponKit: unseen until its mesh, its blocks drawn meanwhile)
+				if not string.match(role, "^w%d+$") or p.Transparency < 1 then
+					fail(where, p.Name .. " (" .. tostring(role) .. ") isn't an unseen piece with its own mesh")
+				end
+				ids[p:GetAttribute("MeshId")] = true
+			elseif role ~= nil then
 				local spec = WeaponModels.MESH_ROLES[role]
 				if not spec then
 					fail(where, p.Name .. " asks for an unknown mesh role " .. tostring(role))

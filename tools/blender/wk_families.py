@@ -1382,7 +1382,11 @@ def both_hands(d):
     """the right hand's pieces, mirrored, on the left"""
     for (lb, g_, pv), g in list(d.groups.items()):
         if lb == "R":
-            d.groups[("L", g_, pv)] = g.scale(-1, 1, 1)
+            if pv and pv + "L" not in d.pivots:
+                q = dict(d.pivots[pv])
+                q["limb"], q["at"] = "L", (-q["at"][0], q["at"][1], q["at"][2])
+                d.pivots[pv + "L"] = q
+            d.groups[("L", g_, pv + "L" if pv else pv)] = g.scale(-1, 1, 1)
     for k, (lb, p) in list(d.points.items()):
         if k == "KnuckleR":
             d.point("KnuckleL", (-p[0], p[1], p[2]), "L")
@@ -1431,8 +1435,7 @@ def runegauntlet(t):
         d.add("trim", hoop(w * 1.55, 0.09, 0.03, 20, 0, 150, taper=True).move(y=0.3) + hoop(w * 1.55, 0.09, 0.03, 20, 180, 330, taper=True).move(y=0.3), pivot="RingPivot")
         d.add("glow", round__(gem(0.07, 0.2, 0.07).move(w * 1.55, 0.3, 0), 2, 165), pivot="RingPivot")
     d.point("KnuckleR", (w * 0.6, -0.34, 0)).point("Core", (w + 0.15, 0.04, 0)).point("Tip", (w * 0.6, -0.34, 0))
-    if t < 4:
-        both_hands(d)
+    both_hands(d)
     return d
 
 
