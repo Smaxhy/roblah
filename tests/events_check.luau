@@ -896,6 +896,21 @@ do
 	local te = sentTo(B, nT, function(d)
 		return d.fx == "telegraphEnd" and d.id == id
 	end)
+	-- (a street war's monster may have struck B a breath before, and a blow leaves a moment of grace:
+	-- then the mark is tried again)
+	for _ = 1, 4 do
+		if te[1] and te[1].hit then
+			break
+		end
+		step(1.5)
+		bh.Health = bh.MaxHealth
+		local n2 = #log.to
+		local id2 = E.KINDS.worldBoss.telegraph(ev, "circle", B.Character:FindFirstChild("HumanoidRootPart").Position, { radius = 10 }, 1, 0.26)
+		step(1.25)
+		te = sentTo(B, n2, function(d)
+			return d.fx == "telegraphEnd" and d.id == id2
+		end)
+	end
 	check(#te == 1 and te[1].hit == true, "and the mark ends, saying it hit")
 	-- its own moves, at the Hunters near it
 	local nP = #log.to
