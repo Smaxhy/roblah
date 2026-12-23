@@ -1424,10 +1424,14 @@ function LS.install(pack: any): any
 			api.deal(sim, life)
 			join(sim, life)
 		end
-		variety.tokens = function(sim: any, life: any, ctx: any)
-			tokens(sim, life, ctx)
-			memory.fillTokens(sim, life, ctx)
-			api.fillTokens(sim, life, ctx)
+		variety.tokens = function(sim: any, life: any, ctx: any, text: string?)
+			tokens(sim, life, ctx, text)
+			if text == nil or string.find(text, "{mem", 1, true) then
+				memory.fillTokens(sim, life, ctx)
+			end
+			if text == nil or string.find(text, "{ls", 1, true) then
+				api.fillTokens(sim, life, ctx)
+			end
 		end
 	end
 	local story = pack.story

@@ -697,9 +697,10 @@ function Sim:render(life, text: any, extra): string
 			ctx[k] = v
 		end
 	end
-	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}...
-	if pack.variety then
-		pack.variety.tokens(self, life, ctx)
+	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}... Only for a text with a
+	-- {token} in it: a screen asks for hundreds of lines at a time, and most have none
+	if pack.variety and type(text) == "string" and string.find(text, "{", 1, true) then
+		pack.variety.tokens(self, life, ctx, text)
 	end
 	if extra then
 		for k, v in extra do
