@@ -787,6 +787,15 @@ function Rig.helpers(h)
 			top()
 			h.wait(0.3)
 		end
+		-- (a big moment waits for a tap: one to settle it, one to close it)
+		for _ = 1, 6 do
+			local m = h.find("MomentStage")
+			if not m then
+				break
+			end
+			h.press(m)
+			h.wait(0.4)
+		end
 	end
 	function h.findPattern(pattern: string)
 		for _, d in h.realPlayerGui:GetDescendants() do

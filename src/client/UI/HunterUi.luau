@@ -169,9 +169,9 @@ local KIND_COLOR = {
 function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 	local s = size or 44
 	local i = Theme.rankIndex(rank) or 1
-	-- canon draws every Gate blue: the badge is mana blue, the ring the reading's rank color;
-	-- a Red Gate is red all through
-	local rim = KIND_COLOR[kind or ""] or C.accent
+	-- (every Gate is blue: the badge is mana blue, the ring the reading's rank color;
+	-- a Red Gate is red all through)
+	local rim = KIND_COLOR[kind or ""] or Color3.fromRGB(86, 158, 236)
 	local ring = if kind == "red" then rim else Theme.rankColors[i]
 	local root = holder(s, "GateBadge")
 	root:SetAttribute("Rank", Theme.rankLetters[i])
@@ -198,7 +198,7 @@ function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 	local body = disc(0.86, rim:Lerp(BLACK, 0.55), ring, math.max(1.5, s / 14), 0, 2)
 	new("UIGradient", { Rotation = 35, Color = ColorSequence.new(rim:Lerp(WHITE, 0.25), rim:Lerp(BLACK, 0.6)), Parent = body })
 	disc(0.62, nil, rim:Lerp(WHITE, 0.45), math.max(1, s / 26), 0.35, 3)
-	disc(0.46, Color3.fromRGB(4, 6, 14), nil, 0, 0, 3)
+	disc(0.46, C.shade, nil, 0, 0, 3)
 	if kind == "double" then
 		-- a second Gate inside the first
 		disc(0.3, nil, KIND_COLOR.double:Lerp(WHITE, 0.3), math.max(1, s / 28), 0, 4)
@@ -400,13 +400,12 @@ function HunterUi.classBadge(classId: string?, size: number?): Frame
 	local c = Theme.classColor(id)
 	local disc = new("Frame", {
 		Name = "ClassBadge",
-		BackgroundColor3 = c:Lerp(BLACK, 0.7),
+		BackgroundColor3 = C.panelLo:Lerp(c, 0.2),
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(s, s),
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIStroke", { Color = c, Thickness = math.max(1.2, s / 22), Transparency = 0.15 }),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 156, 176)) }),
+		new("UIStroke", { Color = c, Thickness = math.max(1, s / 28), Transparency = 0.35 }),
 	})
 	disc:SetAttribute("Class", id)
 	local icon = HunterUi.classIcon(id, math.floor(s * 0.62), c:Lerp(WHITE, 0.25))
@@ -601,10 +600,10 @@ function HunterUi.setGlow(holder: Instance?, strength: number)
 	local a = inner and inner:FindFirstChildOfClass("UIStroke")
 	local b = outer and outer:FindFirstChildOfClass("UIStroke")
 	if a then
-		a.Transparency = math.clamp(1 - s * 2.6, 0.25, 1)
+		a.Transparency = math.clamp(1 - s * 2, 0.45, 1)
 	end
 	if b then
-		b.Transparency = math.clamp(1 - s * 1.1, 0.55, 1)
+		b.Transparency = math.clamp(1 - s * 0.6, 0.82, 1)
 	end
 end
 
@@ -615,9 +614,28 @@ end
 --   local m = HunterUi.modal(gui, { name, title, color?, maxSize?, zIndex?, onClose })
 --   m.frame, m.title, m.sub, m.body (a ScrollingFrame with a list layout), m.tab(id, text, fn),
 --   m.setTab(id), m.close
+-- (docs/GUI.md) every one is the same graphite window: a white title, one keyline, the accent only
+-- under the tab you are on. opts.color is no longer a panel's own colour.
 function HunterUi.modal(gui: Instance, opts: any)
-	local color = opts.color or C.accent
 	local Z = opts.zIndex or 20
+	-- (what is behind it steps back; a tap there closes it)
+	local scrim = new("TextButton", {
+		Name = (opts.name or "Modal") .. "Scrim",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = C.shade,
+		BackgroundTransparency = 0.38,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, -100),
+		Size = UDim2.new(1, 0, 1, 200),
+		ZIndex = Z - 1,
+		Parent = gui,
+	})
+	scrim.Activated:Connect(function()
+		if opts.onClose then
+			opts.onClose()
+		end
+	end)
 	local frame = new("Frame", {
 		Name = opts.name or "Modal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -625,73 +643,43 @@ function HunterUi.modal(gui: Instance, opts: any)
 		Size = UDim2.fromScale(0.94, 0.88),
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
+		Active = true,
 		ZIndex = Z,
 		Parent = gui,
 	}, {
 		new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(760, 680) }),
-		new("UICorner", { CornerRadius = UDim.new(0, 14) }),
-		new("UIStroke", { Color = color, Transparency = 0.35, Thickness = 1.5 }),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 156, 180)) }),
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		new("UIStroke", { Color = C.strokeHi, Transparency = 0.72, Thickness = 1 }),
 	})
-	-- a wash of the panel's color behind its header
-	new("Frame", {
-		Name = "HeadWash",
-		BackgroundColor3 = color,
-		BackgroundTransparency = 0.86,
-		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 120),
-		ZIndex = Z,
-		Parent = frame,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 14) }),
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }) }),
-	})
+	pcall(function()
+		frame.Destroying:Connect(function()
+			scrim:Destroy()
+		end)
+	end)
 	local title = new("TextLabel", {
 		Name = "Title",
-		Position = UDim2.fromOffset(18, 14),
-		Size = UDim2.new(1, -130, 0, 30),
+		Position = UDim2.fromOffset(18, 12),
+		Size = UDim2.new(1, -78, 0, 30),
 		BackgroundTransparency = 1,
 		Text = opts.title or "",
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = color:Lerp(WHITE, 0.25),
+		TextColor3 = C.text,
 		FontFace = Theme.fonts.title,
-		TextSize = 26,
+		TextSize = 22,
 		TextScaled = true,
 		ZIndex = Z + 1,
 		Parent = frame,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 26, MinTextSize = 16 }) })
-	local closeBtn = new("TextButton", {
-		Name = "Close",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 14),
-		Size = UDim2.fromOffset(88, 30),
-		BackgroundColor3 = C.panelHi,
-		AutoButtonColor = false,
-		Text = "CLOSE",
-		TextColor3 = C.text,
-		FontFace = Theme.fonts.display,
-		TextSize = 13,
-		ZIndex = Z + 1,
-		Parent = frame,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
-		new("UIStroke", { Color = C.stroke, Thickness = 1, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-	})
-	closeBtn.MouseEnter:Connect(function()
-		closeBtn.BackgroundColor3 = C.panelHi:Lerp(WHITE, 0.08)
-	end)
-	closeBtn.MouseLeave:Connect(function()
-		closeBtn.BackgroundColor3 = C.panelHi
-	end)
-	closeBtn.Activated:Connect(function()
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 15 }) })
+	local closeBtn = Kit.closeButton(frame, function()
 		if opts.onClose then
 			opts.onClose()
 		end
-	end)
+	end, Z + 3)
+	local _ = closeBtn
 	local sub = new("TextLabel", {
 		Name = "Sub",
-		Position = UDim2.fromOffset(18, 46),
-		Size = UDim2.new(1, -36, 0, 32),
+		Position = UDim2.fromOffset(18, 44),
+		Size = UDim2.new(1, -78, 0, 34),
 		BackgroundTransparency = 1,
 		Text = "",
 		RichText = true,
@@ -699,15 +687,16 @@ function HunterUi.modal(gui: Instance, opts: any)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextColor3 = C.sub,
-		FontFace = Theme.fonts.uiMedium,
-		TextSize = 12,
+		FontFace = Theme.fonts.ui,
+		TextSize = 13,
 		ZIndex = Z + 1,
 		Parent = frame,
 	})
+	new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 127), Size = UDim2.new(1, 0, 0, 1), ZIndex = Z + 1, Parent = frame })
 	local tabsBar = new("ScrollingFrame", {
 		Name = "Tabs",
-		Position = UDim2.fromOffset(18, 82),
-		Size = UDim2.new(1, -36, 0, 46),
+		Position = UDim2.fromOffset(8, 82),
+		Size = UDim2.new(1, -16, 0, 44),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -716,38 +705,38 @@ function HunterUi.modal(gui: Instance, opts: any)
 		ScrollBarThickness = 0,
 		ZIndex = Z + 1,
 		Parent = frame,
-	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 	-- (on a phone the strip runs past the edge: that end fades, with an arrow, while there's more)
-	Kit.rowHint(tabsBar, C.panel:Lerp(BLACK, 0.07))
+	Kit.rowHint(tabsBar, C.panel)
 	local body = new("ScrollingFrame", {
 		Name = "Body",
-		Position = UDim2.fromOffset(14, 134),
-		Size = UDim2.new(1, -28, 1, -146),
+		Position = UDim2.fromOffset(10, 128),
+		Size = UDim2.new(1, -14, 1, -130),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = color,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = Z + 1,
 		Parent = frame,
 	}, {
-		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-		new("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingRight = UDim.new(0, 6), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 10) }),
+		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingLeft = UDim.new(0, 8), PaddingBottom = UDim.new(0, 16) }),
 	})
 	-- it settles in
-	local scale = new("UIScale", { Scale = 0.96, Parent = frame })
-	Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	local scale = new("UIScale", { Scale = 0.98, Parent = frame })
+	Kit.tween(scale, Theme.motion.panel, { Scale = 1 })
 	local tabs = {}
 	local m = { frame = frame, title = title, sub = sub, body = body, tabsBar = tabsBar }
 	function m.setTab(id: string)
 		for tid, b in tabs do
 			local on = tid == id
-			b.BackgroundColor3 = if on then color else C.panelHi
-			b.TextColor3 = if on then C.onAccent else C.text
-			local st = b:FindFirstChildOfClass("UIStroke")
-			if st then
-				st.Transparency = if on then 1 else 0.3
+			b.TextColor3 = if on then C.text else C.sub
+			local line = b:FindFirstChild("Line")
+			if line and line:IsA("Frame") then
+				line.BackgroundColor3 = C.accent
+				line.Visible = on
 			end
 		end
 		-- (a phone's strip scrolls: the tab you're on comes into view)
@@ -763,20 +752,20 @@ function HunterUi.modal(gui: Instance, opts: any)
 		local b = new("TextButton", {
 			Name = "Tab_" .. id,
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 42),
+			Size = UDim2.fromOffset(0, 44),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = C.panelHi,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
 			Text = text,
-			TextColor3 = C.text,
+			TextColor3 = C.sub,
 			FontFace = Theme.fonts.display,
-			TextSize = 12,
+			TextSize = 14,
 			LayoutOrder = n + 1,
 			ZIndex = Z + 2,
 			Parent = tabsBar,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			new("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
-			new("UIStroke", { Color = C.stroke, Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			new("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 11) }),
+			new("Frame", { Name = "Line", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), Visible = false, ZIndex = Z + 3 }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) }),
 		})
 		tabs[id] = b
 		b.Activated:Connect(function()
@@ -800,10 +789,10 @@ function HunterUi.row(parent: Instance, order: number, edge: Color3?, height: nu
 		Parent = parent,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(176, 182, 202)) }),
 	})
-	if edge then
-		new("UIStroke", { Color = edge, Thickness = 1, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = r })
+	-- (no edges: a list of outlined boxes shouts. A colour is kept for a danger)
+	if edge and edge.R > 0.7 and edge.G < 0.45 then
+		new("UIStroke", { Color = edge, Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = r })
 	end
 	return r
 end
@@ -825,7 +814,6 @@ function HunterUi.bar(parent: Instance?, props: any)
 		Parent = parent,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIStroke", { Color = color, Thickness = 1, Transparency = 0.7 }),
 	})
 	local fill = new("Frame", {
 		Name = "Fill",
@@ -836,7 +824,6 @@ function HunterUi.bar(parent: Instance?, props: any)
 		Parent = track,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(WHITE, 0.35), color:Lerp(BLACK, 0.15)) }),
 	})
 	local function set(v: number, animate: boolean?)
 		local goal = UDim2.fromScale(math.clamp(v, 0, 1), 1)
@@ -872,14 +859,14 @@ local APPROACH_EMBLEM = { fight = "stat.strength", speed = "stat.speed", work = 
 function HunterUi.healthBar(parent: Instance, z: number, color: Color3, height: number, ticks: boolean?): (Frame, Frame, Frame)
 	local back = new("Frame", {
 		Name = "Bar",
-		BackgroundColor3 = color:Lerp(BLACK, 0.86),
+		BackgroundColor3 = C.panelLo,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, height),
 		ZIndex = z,
 		Parent = parent,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(height / 3))) }),
-		new("UIStroke", { Color = color, Thickness = 1.2, Transparency = 0.45 }),
+		new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.75 }),
 	})
 	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(255, 236, 222), BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, {
 		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, math.floor(height / 3) - 1)) }),
@@ -889,9 +876,8 @@ function HunterUi.healthBar(parent: Instance, z: number, color: Color3, height: 
 		new("UIGradient", {
 			Rotation = 90,
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.45)),
-				ColorSequenceKeypoint.new(0.45, color),
-				ColorSequenceKeypoint.new(1, color:Lerp(BLACK, 0.35)),
+				ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.14)),
+				ColorSequenceKeypoint.new(1, color:Lerp(BLACK, 0.12)),
 			}),
 		}),
 	})
@@ -915,11 +901,12 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 	local wide = opts.wide == true
 	local enabled = opts.enabled ~= false
 	local kind = o.action
-	local color = if kind == "strike" then C.accent elseif kind == "guard" then C.strange elseif kind == "feint" then C.money elseif kind == "recover" then C.good elseif kind == "flee" or kind == "yield" then C.crimson else C.strokeHi
+	-- (one accent: the blow. A heal is green, a way out is red, the rest is silver)
+	local color = if kind == "strike" then C.accent elseif kind == "recover" then C.good elseif kind == "flee" or kind == "yield" then C.crimson else C.strokeHi
 	local btn = Kit.button({
 		name = "Move_" .. tostring(order),
 		text = "",
-		bg = C.panelHi:Lerp(color, if kind == "strike" then 0.16 else 0.08),
+		bg = C.panelHi:Lerp(color, if kind == "strike" then 0.14 else 0.03),
 		strokeColor = color,
 		size = UDim2.fromScale(1, 1),
 		order = order,

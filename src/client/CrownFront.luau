@@ -83,6 +83,9 @@ local function effects(root,d,sound)
     sound(if d.star then "bell.ring" else "gate.break",at,.4,if d.star then 1.4 else 1)
 end
 local F={}
+local Theme=require(script.Parent.UI.Theme)
+local Kit=require(script.Parent.UI.Kit)
+local UC=Theme.colors
 local panel,header,brief,chip
 local buttons,skies={},{}
 local state,locked,stamp=nil,false,0
@@ -104,39 +107,21 @@ function F.on(gui,root,call,toast,sound,d)
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
     if not panel then
-        local function ui(kind,parent,x,y,w,h,text)
-            local o=Instance.new(kind)
-            o.Size=UDim2.fromOffset(w,h) o.Position=UDim2.fromOffset(x,y)
-            o.BackgroundColor3=Color3.fromRGB(21,25,41) o.BorderSizePixel=0 o.ZIndex=56
-            if text then
-                o.Text=text o.TextColor3=gold o.Font=Enum.Font.GothamBold o.TextSize=14 o.TextWrapped=true
-                if kind=="TextLabel" then o.BackgroundTransparency=1 end
-            end
-            Instance.new("UICorner",o).CornerRadius=UDim.new(0,10)
-            o.Parent=parent
-            return o
-        end
-        chip=ui("TextButton",gui,0,0,180,36,"DEFEND CITY")
-        chip.Visible=false chip.AnchorPoint=Vector2.new(.5,0) chip.Position=UDim2.new(.5,0,0,47)
+        chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.new("UICorner",{CornerRadius=UDim.new(0,10)}),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
         chip.Activated:Connect(function() panel.Visible=not panel.Visible end)
-        panel=ui("Frame",gui,0,0,346,318)
-        panel.AnchorPoint=Vector2.new(.5,.5) panel.Position=UDim2.fromScale(.5,.5) panel.Visible=false
+        panel=Kit.panel({Name="OldCrowns",AutomaticSize=Enum.AutomaticSize.None,Size=UDim2.fromOffset(360,330),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Visible=false,ZIndex=56,Parent=gui})
         local scale=Instance.new("UIScale",panel)
         local function resize()
-            scale.Scale=math.clamp(math.min(gui.AbsoluteSize.X/362,gui.AbsoluteSize.Y/342),.55,1)
+            scale.Scale=math.clamp(math.min(gui.AbsoluteSize.X/376,gui.AbsoluteSize.Y/354),.55,1)
         end
         resize()
         gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-        header=ui("TextLabel",panel,12,10,280,34,"THE OLD CROWNS")
-        header.TextSize=18
-        ui("TextButton",panel,296,6,44,42,"×").Activated:Connect(function() panel.Visible=false end)
-        brief=ui("TextLabel",panel,16,46,314,66,"")
-        brief.TextColor3=Color3.fromRGB(208,219,242)
+        header=Kit.new("TextLabel",{Name="Title",BackgroundTransparency=1,Position=UDim2.fromOffset(16,12),Size=UDim2.fromOffset(280,30),Text="The Old Crowns",FontFace=Theme.fonts.title,TextSize=20,TextColor3=UC.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57,Parent=panel})
+        Kit.closeButton(panel,function() panel.Visible=false end,58).Position=UDim2.new(1,-6,0,6)
+        brief=Kit.new("TextLabel",{Name="Brief",BackgroundTransparency=1,Position=UDim2.fromOffset(16,46),Size=UDim2.fromOffset(328,70),Text="",FontFace=Theme.fonts.ui,TextSize=13,TextColor3=UC.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=57,Parent=panel})
         for i=1,3 do
-            local b=ui("TextButton",panel,12,116+(i-1)*65,322,59,"")
-            b.BackgroundColor3=Color3.fromRGB(40,49,73)
-            buttons[i]=b
-            b.Activated:Connect(function()
+            local b
+            b=Kit.button({name="Choice"..i,text="",plain=true,style="secondary",size=UDim2.fromOffset(328,58),position=UDim2.fromOffset(16,124+(i-1)*66),textSize=13,zIndex=57,parent=panel,onClick=function()
                 if locked or not b.Visible then return end
                 if story then
                     if i==3 then panel.Visible=false return end
@@ -147,8 +132,8 @@ function F.on(gui,root,call,toast,sound,d)
                     story=nil
                     if state then toast(result.note) return end
                     sound("holy.chime",nil,.76,1.08)
-                    header.Text="TRANSMISSION ENDED"
-                    brief.Size=UDim2.fromOffset(314,174)
+                    header.Text="The call has ended"
+                    brief.Size=UDim2.fromOffset(328,180)
                     brief.Text=result.note
                     for _,other in buttons do other.Visible=false end
                     return
@@ -160,7 +145,8 @@ function F.on(gui,root,call,toast,sound,d)
                 locked=false
                 if not res or not res.ok then toast(res and res.error or "Please try again.") return end
                 if res.data then F.on(gui,root,call,toast,sound,res.data) else panel.Visible=false end
-            end)
+            end})
+            buttons[i]=b
         end
     end
     if d.open then
@@ -173,23 +159,21 @@ function F.on(gui,root,call,toast,sound,d)
     local token=stamp
     if d.rows then task.delay(6,function() if stamp==token then F.clear() end end) end
     story=d.story
-    brief.Size=UDim2.fromOffset(314,66)
+    brief.Size=UDim2.fromOffset(328,70)
     if story then
         state=nil
         chip.Visible=false
-        header.Text="CHANNEL 30  /  "..story.voice
+        header.Text="Channel 30: "..story.voice
         brief.Text=story.line
-        brief.TextSize=13
         for i,line in {"Count the footsteps on the way out.\nRescues repair 22 ward HP.","Break the crown when it rings.\n+20% damage during siege charges.","Let it ring. Decide later."} do
-            buttons[i].Text=line buttons[i].Visible=true buttons[i].TextColor3=gold
+            buttons[i].Text=line buttons[i].Visible=true buttons[i].TextColor3=UC.text
         end
         return
     end
-    brief.TextSize=14
     state=if d.rows then d else nil
     chip.Visible=state~=nil
     local final=d.phase=="throne"
-    header.Text=if final then "THE BORROWED VOICE" else "THE OLD CROWNS"
+    header.Text=if final then "The Borrowed Voice" else "The Old Crowns"
     chip.Text=(if final then "PLAZA" else "DEFEND CITY").."   "..math.floor((d.time or 0)/60)..string.format(":%02d",(d.time or 0)%60)
     brief.Text=if not state then "Finished Old Crowns? Call an invasion for this server. Friends can join from Defend City. Hold two districts to reach the plaza."
         elseif final then "Rally to Central Plaza. When both circles glow, stand in the clear strip between them."
@@ -205,18 +189,18 @@ function F.on(gui,root,call,toast,sound,d)
             keep[row.key]=true
             if not skies[row.key] then skies[row.key]=crown(root,row) end
         end
-        b.TextColor3=if done then Color3.fromRGB(176,185,204) else palette[row.key]
+        b.TextColor3=if done then UC.faint else UC.text
         if row.siegeTime then
             local me=game:GetService("Players").LocalPlayer.Character
             if me and (me:GetPivot().Position-V(unpack(row.at))).Magnitude<170 then
-                chip.Text="Hit "..row.goal.."% HP • "..row.siegeTime.."s"
+                chip.Text="Hit to "..row.goal.."% HP   "..row.siegeTime.." s"
                 urgent=true
             end
         end
         local info=if done then string.upper(row.state) elseif row.boss then row.boss.."  "..row.percent.."%" elseif row.delay>0 then "Breach in "..row.delay.."s" else "Wave "..math.max(1,row.wave).."/3"
-        b.Text=row.label.."  ·  "..row.count.." here"..(if final or done then "" else "  ·  Ward "..row.hp.."%").."\n"..info
+        b.Text="<b>"..row.label.."</b>   "..row.count.." here"..(if final or done then "" else "   Ward "..row.hp.."%").."\n"..info
     end
-    chip.TextColor3=if urgent then Color3.fromRGB(255,132,109) else gold
+    chip.TextColor3=if urgent then UC.bad else UC.text
     for k,v in skies do if not keep[k] then v:Destroy() skies[k]=nil end end
 end
 return F

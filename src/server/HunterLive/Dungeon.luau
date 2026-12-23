@@ -5858,6 +5858,7 @@ function Dungeon.install(L: any)
 		local down = inst.players[player] == "down"
 		if down then
 			out.down = true
+			out.downLeft = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock())) -- (shown by the fight HUD)
 		end
 		if not G.isGroup(inst) then
 			return

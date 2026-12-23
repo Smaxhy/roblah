@@ -466,7 +466,7 @@ end
 function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: any?)
 	GuildUi.close()
 	opts = opts or {}
-	local m = HunterUi.modal(gui, { name = "HunterApp", title = "HUNTER APP", color = C.accent, zIndex = 20, onClose = GuildUi.close })
+	local m = HunterUi.modal(gui, { name = "HunterApp", title = "Hunter App", color = C.accent, zIndex = 20, onClose = GuildUi.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading your alerts..."
@@ -734,18 +734,20 @@ function GuildUi.attach(o: any)
 		local p = new("TextButton", {
 			Name = name,
 			AutoButtonColor = true,
-			BackgroundColor3 = Color3.fromRGB(14, 24, 52),
+			BackgroundColor3 = C.panelHi,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
 			Size = UDim2.new(0, 0, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = text,
 			RichText = true,
 			FontFace = F.display,
 			TextSize = 12,
-			TextColor3 = color,
+			TextColor3 = C.sub,
 			LayoutOrder = order,
 			Visible = false,
 			Parent = hud.yearStrip,
-		}, { Kit.corner(3), Kit.stroke(color, 1, 0.25), Kit.padding(0, 10, 0, 10) })
+		}, { Kit.corner(5), Kit.padding(0, 10, 0, 10) })
 		p.Activated:Connect(onClick)
 		return p
 	end
@@ -762,8 +764,8 @@ function GuildUi.attach(o: any)
 	local function paint()
 		if alertsPill then
 			alertsPill.Visible = shown
-			alertsPill.Text = if alertsSmall then (if count > 0 then string.format('<font color="#FF6E6E">%d</font>', count) else "")
-				elseif count > 0 then string.format('ALERTS <font color="#FF6E6E">%d</font>', count)
+			alertsPill.Text = if alertsSmall then (if count > 0 then Kit.count(count) else "")
+				elseif count > 0 then "ALERTS  " .. Kit.count(count)
 				else "ALERTS"
 		end
 	end
@@ -789,26 +791,10 @@ function GuildUi.attach(o: any)
 			local w = (bar.Parent :: any).AbsoluteSize.X
 			small = w > 1 and w < 700
 		end)
-		local b = new("TextButton", {
-			Name = "QuickAlerts",
-			AutoButtonColor = true,
-			BackgroundColor3 = Color3.fromRGB(14, 12, 16),
-			BackgroundTransparency = 0.1,
-			BorderSizePixel = 0,
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Text = "ALERTS",
-			RichText = true,
-			FontFace = F.display,
-			TextSize = 14,
-			TextColor3 = ALERT_COLOR,
-			LayoutOrder = 0,
-			Visible = false,
-			Parent = bar,
-		}, { Kit.corner(17), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		local b = Kit.topPill({ name = "QuickAlerts", text = "ALERTS", order = 0, visible = false, parent = bar })
 		if small then
 			-- (on a phone: a bell and the count)
-			Emblem.iconPill(b, "misc.bell", ALERT_COLOR)
+			Emblem.iconPill(b, "misc.bell")
 			Tip.attach(b, "Gate alerts")
 			alertsSmall = true
 		end
