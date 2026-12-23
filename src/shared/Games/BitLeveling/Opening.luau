@@ -265,7 +265,7 @@ function Opening.install(pack: any): any
 		elseif id == "licence" then
 			return f.licensed == true
 		elseif id == "gate" then
-			return Opening.gatesCleared(life) >= 1
+			return Opening.gatesCleared(life) >= 1 or ((life.tally and life.tally.bossesBeaten) or 0) >= 1
 		end
 		return false
 	end

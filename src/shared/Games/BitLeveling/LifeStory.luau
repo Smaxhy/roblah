@@ -500,7 +500,7 @@ function LS.install(pack: any): any
 			local pal, mentor, kin = alive(sim, life, "pal"), alive(sim, life, "mentor"), alive(sim, life, "kin")
 			offer("ls_cost_pal", if pal then 1 else 0)
 			-- (someone who put a rookie on the tape goes back in for people, too)
-			offer("ls_cost_mentor", if mentor and path == "h" and f.ls_door_done then 1.2 else 0)
+			offer("ls_cost_mentor", if mentor and path == "h" and life.history.ls_door_h then 1.2 else 0)
 			offer("ls_cost_street", 1)
 			offer("ls_cost_hand", if path == "h" and kin then 1 else 0)
 			offer("ls_cost_two", if kin then (if f.ls_rival_ally then 2 else 1) else 0)
@@ -592,7 +592,7 @@ function LS.install(pack: any): any
 		elseif s.k == "money" then
 			return math.max(0, life.money or 0), s.need
 		elseif s.k == "gate" then
-			return Opening.gatesCleared(life), s.need
+			return math.max(Opening.gatesCleared(life), (life.tally and life.tally.bossesBeaten) or 0), s.need
 		elseif s.k == "guild" then
 			local gd = life.gd
 			return if (gd and gd.guild ~= nil) or life.flags.gd_member or life.flags.sgg_own then 1 else 0, 1
@@ -634,7 +634,7 @@ function LS.install(pack: any): any
 			b = if path == "h" then stat(3, "Nobody hands you a bag you can't lift.") else { k = "job", need = 1, text = "Get a job", why = "DO, then Work. Somebody has to pay for dinner." }
 		elseif n == 4 then
 			a = talk("mentor", "They never ring. That doesn't mean they don't wait.")
-			b = if path == "h" and Opening.gatesCleared(life) < 1 then { k = "gate", need = 1, text = "Clear your first Gate", why = (alive(sim, life, "mentor") and alive(sim, life, "mentor").first or "Your mentor") .. " will be at the tape. Enter City, find a Gate, step out of the red marks." }
+			b = if path == "h" and select(1, api.progress(sim, life, { k = "gate", need = 1 })) < 1 then { k = "gate", need = 1, text = "Clear your first Gate", why = (alive(sim, life, "mentor") and alive(sim, life, "mentor").first or "Your mentor") .. " will be at the tape. Enter City, find a Gate, step out of the red marks." }
 				elseif path == "h" then stat(4, "There's one place on the team, and two names.")
 				else { k = "job", need = 2, text = "Keep a job for 2 years", why = "Anyone can start one." }
 		elseif n == 5 then
@@ -914,6 +914,9 @@ function LS.install(pack: any): any
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
 	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_" }
+	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
+	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
+	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
 	local STORY = { "lc_", "mem_" }
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
@@ -978,7 +981,11 @@ function LS.install(pack: any): any
 		for _, id in life.queue do
 			local e = byId[id]
 			-- (a card that waited, and was asked for again meanwhile, is still one card)
-			if not e or seen[id] or (e.once and (e.weight or 10) <= 0 and life.history and life.history[id]) then
+			if not e or seen[id] then
+				continue
+			end
+			-- (nothing comes twice in a life: only Gates, which are never the same one, and grief)
+			if life.history and life.history[id] and (e.once or (e.weight or 10) > 0) and not e.always and not api.asksGate(id) then
 				continue
 			end
 			seen[id] = true
@@ -997,8 +1004,16 @@ function LS.install(pack: any): any
 				table.insert(chance, id)
 			end
 		end
-		local room = math.max(0, (if big then 1 else api.budget(life)) - #must)
-		local out = table.clone(must)
+		local limit = if big then 1 else api.budget(life)
+		local out = {}
+		local patient = {}
+		for _, id in must do
+			if any(id, PATIENT) and not any(id, PRESSING) then
+				table.insert(patient, id)
+			else
+				table.insert(out, id)
+			end
+		end
 		local wait: { [string]: number } = {}
 		local function later(id: string)
 			local n = (deals[id] or 0) + 1
@@ -1020,6 +1035,16 @@ function LS.install(pack: any): any
 			end
 			table.insert(life.scheduled, { event = id, age = life.age + 1 })
 		end
+		for i = #patient, 1, -1 do
+			-- (the last queued is the chapter's own: it goes before the mystery and the question)
+			local id = patient[i]
+			if #out < limit or (deals[id] or 0) >= 2 then
+				table.insert(out, id)
+			else
+				later(id)
+			end
+		end
+		local room = math.max(0, limit - #out)
 		for _, id in story do
 			if room > 0 then
 				room -= 1
@@ -1142,9 +1167,7 @@ function LS.install(pack: any): any
 			end
 			memory.applyResult(sim, life, event, result, rep)
 		end
-		if starts(event.id, "ls_door_") then
-			life.flags.ls_door_done = true
-		elseif starts(event.id, "ls_night_") and life.alive then
+		if starts(event.id, "ls_night_") and life.alive then
 			-- the morning is the same night's
 			local id = resolve(sim, life, "morning")
 			if id then

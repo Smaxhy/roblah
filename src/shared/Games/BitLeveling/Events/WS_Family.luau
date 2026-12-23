@@ -135,6 +135,26 @@ local events={
 		},
 	},
 	{
+		id = "ws_fam_mourn_2", title = "Whose Turn It Is", weight = 0, once = false, tags = { "people", "family" }, art = "home",
+		text = "A year since {lost}. The whole family's in one kitchen, and it's very loud, and then nobody's talking. It's the moment where your {lostKind} would have told that story. Everybody knows it. Everybody's looking at the table.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Tell it", result = { charisma = 3, sanity = 5, log = "You got the ending wrong. Four people shouted at you at once, and that was it, that was exactly how it used to go." } },
+			{ label = "Wash up", result = { willpower = 2, sanity = 1, log = "Somebody came and dried. You did every plate in the house, clean ones too." } },
+			{ label = "Step outside", result = { sanity = -2, willpower = 1, log = "It was cold, and there were stars. You could hear them starting to laugh, in there. You went back in." } },
+		},
+	},
+	{
+		id = "ws_fam_mourn_3", title = "The Jacket", weight = 0, once = false, tags = { "people", "family" }, art = "street",
+		text = "A year since {lost} died. You've stopped expecting it. Then somebody walks past you in the street, in the same jacket, with the same walk, and you've followed them for half a street before you know you're doing it.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Let them go", result = { willpower = 3, sanity = 2, log = "They turned a corner. It was only a jacket. You stood there and said the name, once, out loud." } },
+			{ label = "'Sorry. Nice jacket.'", result = { charisma = 2, sanity = 4, log = "'It was my dad's,' they said. You talked for ten minutes about jackets. Neither of you was talking about jackets." } },
+			{ label = "Go home and find the photos", result = { sanity = 5, intelligence = 1, log = "In half of them your {lostKind} has their eyes shut. In one, they're looking at you." } },
+		},
+	},
+	{
 		id = "ws_fam_mourn_hunter", title = "What They Carried", weight = 0, once = false, tags = { "people", "family" }, art = "hunter_office",
 		text = "A year after {lost} died, the Association sends a box. Your {lostKind} was a Hunter. Inside: their licence, their gloves, worn soft, and the weapon they carried into every Gate.",
 		when = { minAge = 10 },

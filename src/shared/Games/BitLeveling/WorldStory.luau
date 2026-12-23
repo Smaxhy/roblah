@@ -493,13 +493,15 @@ function WS.install(pack: any): any
 			end
 		end
 		for _, rel in fam do
-			if not rel.alive and not ws.mourned[tostring(rel.id)] then
+			-- (the card is about a year on, and comes a year on; one loss at a time, each in its own words)
+			if not rel.alive and not ws.mourned[tostring(rel.id)] and y > (ws.mournUntil or -99) then
 				ws.mourned[tostring(rel.id)] = true
-				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" else "ws_fam_mourn"
+				ws.mournN = (ws.mournN or 0) + 1
+				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" elseif ws.mournN % 3 == 1 then "ws_fam_mourn" else "ws_fam_mourn_" .. (if ws.mournN % 3 == 2 then 2 else 3)
 				if life.age >= 6 and fits(life, id) then
 					ws.lost = rel.id
-					queue(life, id)
-					dealt += 1
+					ws.mournUntil = y + 1
+					table.insert(life.scheduled, { event = id, age = life.age + 1 })
 					break
 				end
 			end

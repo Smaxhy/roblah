@@ -357,7 +357,7 @@ do
 		for _, y in t.years do
 			for _, id in y.cards do
 				local e = sim.eventsById[id]
-				if seen[id] and e.once then
+				if seen[id] and (e.once or (e.weight or 10) > 0) and not e.always and not api.asksGate(id) then
 					table.insert(twice, id)
 				end
 				seen[id] = true
