@@ -12,6 +12,7 @@
 	  camera shake     as set   as set   off                        (Kit.gfxShake x the player's own choice)
 	  sprint zoom      7        7        0                          (PlayerCamera.SPRINT_FOV)
 	  kit meshes       as built 0.6      0.3                        (KitDresser.CAP, UNITS, RADIUS)
+	  figures' detail  90       55       30 studs                   (Hunter/Garb.near: buckles, gems, thin trims)
 	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
@@ -42,9 +43,9 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
-	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, figures = 90, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, figures = 55, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, figures = 30, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3
@@ -261,6 +262,10 @@ local function apply(level: string)
 		Dresser.RADIUS = kitBase.radius * (0.5 + 0.5 * P.kit)
 		Dresser.UNIT_RADIUS = kitBase.unitRadius * (0.5 + 0.5 * P.kit)
 	end
+	pcall(function()
+		-- (how far off a figure's buckles and thin trims are still drawn: Hunter/Garb)
+		(require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Garb) :: any).near = P.figures
+	end)
 	pcall(function()
 		Graphics.shadowsBase = if Graphics.shadowsBase == nil then Lighting.GlobalShadows else Graphics.shadowsBase
 		Lighting.GlobalShadows = Graphics.shadowsBase and P.shadows ~= "none"
