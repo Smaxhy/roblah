@@ -1167,12 +1167,13 @@ function LS.install(pack: any): any
 		end
 		return choice.result
 	end
-	function api.page(sim: any, life: any, text: string)
+	-- own: a scene of the chapters themselves (the epilogue tells those first)
+	function api.page(sim: any, life: any, text: string, own: boolean?)
 		local ls = life.ls
 		local ok, words = pcall(function()
 			return sim:render(life, text)
 		end)
-		table.insert(ls.pages, { ch = ls.ch, age = life.age, text = if ok then words else text })
+		table.insert(ls.pages, { ch = ls.ch, age = life.age, text = if ok then words else text, own = own or nil })
 		while #ls.pages > 60 do
 			table.remove(ls.pages, 1)
 		end
@@ -1193,7 +1194,7 @@ function LS.install(pack: any): any
 		if type(result) == "table" then
 			-- (the page first: it may be about someone who's about to go)
 			if type(result.page) == "string" then
-				api.page(sim, life, result.page)
+				api.page(sim, life, result.page, starts(event.id, "ls"))
 			end
 			memory.applyResult(sim, life, event, result, rep)
 		end
@@ -1385,7 +1386,7 @@ function LS.install(pack: any): any
 		for _, n in { 1, 5, 6, 7, 8 } do
 			local last = nil
 			for _, p in ls.pages do
-				if p.ch == n then
+				if p.ch == n and p.own then
 					last = p.text
 				end
 			end
