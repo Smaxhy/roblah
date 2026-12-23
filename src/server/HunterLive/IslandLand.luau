@@ -84,7 +84,7 @@ Land.onPath = onPath
 -- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
 -- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
 local FEET: { [string]: boolean } = {}
-for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum" } do
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage" } do
 	FEET[n] = true
 end
 Land.FEET = FEET
@@ -253,6 +253,13 @@ function Land.new(spec: any): any
 				local d, y = onPath(p, x, z)
 				if d <= reach then
 					local k = id(i, j)
+					-- (on a slope: under its lowest part in this cell, so no turf comes up through the path)
+					if not p.cave then
+						for q = 0, 3 do
+							local _, y2 = onPath(p, x + (q % 2 * 2 - 1) * cell * 0.36, z + (floor(q / 2) * 2 - 1) * cell * 0.36)
+							y = min(y, y2)
+						end
+					end
 					if p.cave then
 						local roof = y + p.cave
 						if yOf(lvl[k]) > roof + 3 then
@@ -553,13 +560,13 @@ function Land.new(spec: any): any
 						local earth = low
 						for u = 0, 2 do
 							for w = -1, 1 do
-								local v = m0:Lerp(m1, u / 2) + V(dir.Z, 0, -dir.X) * w * p.w * 0.46
+								local v = m0:Lerp(m1, u * 0.7 - 0.2) + V(dir.Z, 0, -dir.X) * w * p.w * 0.46
 								earth = min(earth, max(land.under(v.X, v.Z, low), -6))
 							end
 						end
 						if low - earth > 0.2 and low - earth < 70 and not p.cave then
 							local mm = (m0 + m1) / 2
-							B.put("Bank", V(mm.X, (low + earth) / 2 - 0.5, mm.Z), V(p.w * 0.9, low - earth + 1, (V(m1.X, 0, m1.Z) - V(m0.X, 0, m0.Z)).Magnitude + 0.6), (p.bank or Color3.fromRGB(112, 104, 100)):Lerp(Color3.new(0, 0, 0), (q % 2) * 0.06), M.Rock, true, A(0, yaw, 0))
+							B.put("Bank", V(mm.X, (low + earth) / 2 - 0.5, mm.Z), V(p.w * 0.9, low - earth + 1, (V(m1.X, 0, m1.Z) - V(m0.X, 0, m0.Z)).Magnitude + 5), (p.bank or Color3.fromRGB(112, 104, 100)):Lerp(Color3.new(0, 0, 0), (q % 2) * 0.06), M.Rock, true, A(0, yaw, 0))
 						end
 					end
 					-- (kerb stones, one side then the other)

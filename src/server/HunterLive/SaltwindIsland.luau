@@ -544,7 +544,7 @@ function Island.build(B: any, sign: any)
 	end
 	for k = 0, 6 do
 		local a = pi * k / 6
-		B.put("GateRib", V(70 + math.cos(a) * 17, 60 + math.sin(a) * 22, 16), V(7, 9, 9), RESIN:Lerp(C(110, 70, 34), 0.35), M.Glass, false, A(0, 0, a), { clear = 0.05 })
+		B.put(if k % 6 == 0 then "GateFoot" else "GateRib", V(70 + math.cos(a) * 17, (if k % 6 == 0 then 54.5 else 60) + math.sin(a) * 22, 16), V(7, if k % 6 == 0 then 20 else 9, 9), RESIN:Lerp(C(110, 70, 34), 0.35), M.Glass, false, A(0, 0, a), { clear = 0.05 })
 	end
 	for k = 1, 5 do
 		clutch(B, on(74 + (k - 3) * 21, 74 + (k % 2) * 8), 4)

@@ -187,7 +187,7 @@ function Seat.read(root: any, isGround: (any) -> boolean, isLoose: (any) -> bool
 			-- (standing upright on the earth: each low corner should have something under it)
 			local worst, off, of = 0, 0, 0
 			for _, v in e.c do
-				if v.Y < e.pos.Y then
+				if (v - e.pos):Dot(e.y) < 0 then
 					of += 1
 					local g = below(v, e)
 					if g > 0.6 then
