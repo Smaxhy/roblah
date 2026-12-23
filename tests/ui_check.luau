@@ -330,7 +330,7 @@ EXPECT["city-idle"] = function(h)
 	end
 	check(n <= 4, "and no more than four (" .. n .. ")")
 	local root = combatHud(h) :: any
-	local bar = root and root:FindFirstChild("SkillBar", true)
+	local bar = root and (root:FindFirstChild("SkillBar", true) or root.Parent:FindFirstChild("SkillBar", true))
 	check(bar ~= nil and not bar.Visible, "with nothing to fight the moves are put away")
 end
 EXPECT["city-menu"] = function(h)

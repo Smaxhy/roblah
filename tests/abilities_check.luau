@@ -967,7 +967,7 @@ do
 		end },
 		Lighting = lighting,
 		Workspace = wrap(workspace),
-		ProximityPromptService = { PromptShown = signal, PromptHidden = signal },
+		ProximityPromptService = { PromptShown = signal, PromptHidden = signal, PromptTriggered = signal },
 	}
 	local oldGet = Loader.globals.game.GetService
 	Loader.globals.game.GetService = function(self, name)

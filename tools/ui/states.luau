@@ -1098,7 +1098,8 @@ local STATES = {
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
-			combat(h, "raid")
+			local hud = combat(h, "raid")
+			hud:setFocus(3, 4, "Shatter")
 		end,
 	},
 	{

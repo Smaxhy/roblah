@@ -1362,6 +1362,8 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 		line = toRGB(ink)
 	elseif color == nil and def.ink then
 		line = def.ink
+	elseif Theme.flags.graphite then
+		line = accent -- (asked for in a colour, it is that colour, on a light button too)
 	else
 		line = mix(accent, BONE, INK_MIX)
 	end
