@@ -184,6 +184,15 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 
 Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers on screen are smaller, and monsters were set against the smaller numbers. A weapon that asks for more than its owner has keeps at least 30% of its own power; the Build page says what is missing. Build points are there to spend from the first login, from the Hunter Level already earned.
 
+## How moves play
+
+A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 43 plays in 112 forms are in `src/shared/Hunter/MovePlay.luau`; `src/shared/Hunter/MovePlays.luau` says which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
+
+- A play shares out the move's own damage. Played well it comes to about 1.0 to 1.3 of it, played badly to less; it has no multiplier of its own and goes through the same groups and ceiling as everything else. A move that also heals or guards does half.
+- **The same-play measure** (`MovePlay.apart`): the behaviour, then its form, its timing, what it asks, what it does to a foe, what it does for you. Two moves of one behaviour that differ in fewer than two of the rest play alike.
+- Of two alike moves on one key the lesser is an **earlier form**: it leaves the list once the better can be used, unless it's on the bar.
+- `lune run tests/move_play_check` casts every form on the live server and holds the rule; `lune run tests/play_fx_check` draws what the server sent.
+
 ## Changing it
 
 Change a number in `Scaling.luau` or `Attributes.luau`, run `tests/scaling_check` and `tests/build_check`. Do not multiply damage anywhere else: add to a group. In `server/HunterLive/init.luau`, `hurt(..., edge)` takes a sum of shares for the moment, and `PW.unit(life, kind, { training, rise, moment })` the rest.
