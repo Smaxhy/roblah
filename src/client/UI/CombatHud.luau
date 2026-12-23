@@ -2068,7 +2068,10 @@ function CombatHud:loot(d: any)
 	if d.potion then
 		table.insert(bits, "a potion")
 	end
-	table.insert(bits, if d.carried then "yours, at your rank's worth" else "yours alone")
+	-- (a phone's right side is short: whose it is is said where there's room)
+	if self.wide then
+		table.insert(bits, if d.carried then "yours, at your rank's worth" else "yours alone")
+	end
 	self.lootN += 1
 	local f = plate({ Name = "Find", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = self.lootN, ZIndex = 14, Parent = self.lootList }, K.gold, 0.2)
 	Kit.padding(6, 10, 6, 10).Parent = f
@@ -2076,7 +2079,7 @@ function CombatHud:loot(d: any)
 	local pay = label({ Name = "Pay", Text = top, Size = UDim2.new(1, 0, 0, 16), FontFace = F.title, TextSize = 14, TextColor3 = K.gold, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 1, ZIndex = 15, Parent = f })
 	local sub = label({ Name = "What", Text = table.concat(bits, "  ·  "), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 2, ZIndex = 15, Parent = f })
 	table.insert(self.loots, { frame = f, pay = pay, sub = sub, age = 0 })
-	while #self.loots > 3 do
+	while #self.loots > (if self.wide then 3 else 2) do
 		local old = table.remove(self.loots, 1)
 		old.frame:Destroy()
 	end

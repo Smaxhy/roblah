@@ -222,8 +222,8 @@ local function card(v: any): any
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, join)
 	make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, join)
 	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, join)
-	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = 15, LayoutOrder = 1 }, join)
-	label({ Name = "How", Text = LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.", TextSize = 13, LayoutOrder = 2 }, join)
+	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = if st.compact then 13 else 15, LayoutOrder = 1 }, join)
+	label({ Name = "How", Text = LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.", TextSize = if st.compact then 12 else 13, LayoutOrder = 2 }, join)
 	local sub = label({ Name = "Sub", Text = "", TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2 }, f)
 	local objective = label({ Name = "Objective", Text = "", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 3 }, f)
 	local progress = label({ Name = "Progress", Text = "", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 4, Visible = false }, f)
@@ -345,6 +345,10 @@ local function paint(c: any, v: any)
 	c.mine.Text = "Your part: " .. table.concat(bits, " · ")
 	c.mine.Visible = c.part
 	c.join.Visible = not c.part
+	local how = c.join:FindFirstChild("How")
+	if how then
+		how.Visible = not c.part
+	end
 end
 
 -- when something starts: an alert (UI/Alerts, the one look every notice has). A boss, a
@@ -416,6 +420,8 @@ local function setEvents(list: { any })
 		for id, c in st.cards do
 			c.sub.Visible = false
 			c.mine.Visible = id == first
+			-- (how to join says what to do: the task takes its place once you have a part)
+			c.objective.Visible = not (id == first and not c.part and not (c.view and c.view.ash))
 			if id ~= first then
 				for _, part in { c.progress, c.evac, c.bossBox, c.top, c.bounty } do
 					part.Visible = false

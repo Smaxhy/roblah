@@ -769,7 +769,8 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 			table.insert(parts, d)
 		end
 	end
-	for _, p in stand(model, parts, color) do
+	-- (on a tile of its own the piece fills the picture: no stand under it)
+	for _, p in if opts.frame == false then {} else stand(model, parts, color) do
 		table.insert(parts, p)
 	end
 	local h = frameUp(f, vp, model, parts, opts, 0, 0.8)

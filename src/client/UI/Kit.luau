@@ -1252,10 +1252,10 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		Kit.raise(mark, z + 1)
 	end
 	if o.letter then
-		new("TextLabel", { Name = "Grade", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 2), Size = UDim2.fromOffset(20, 16), Text = o.letter, FontFace = F.title, TextSize = 14, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), TextStrokeTransparency = 0.5, TextStrokeColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 3, Parent = t })
+		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
 	end
 	if o.note and px >= 48 then
-		new("TextLabel", { Name = "Note", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -4, 0, 14), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextStrokeTransparency = if o.empty then 1 else 0.5, TextStrokeColor3 = C.ink, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
+		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
 	end
 	if o.warn then
 		new("TextLabel", { Name = "Warn", BackgroundColor3 = C.crimsonHi, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), Text = "!", FontFace = F.title, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 3, Parent = t }, { Kit.round() })
@@ -1466,11 +1466,12 @@ end
 -- phone it scrolls, and says so at its end. Returns { frame, set(id) }.
 function Kit.tabs(o: any): any
 	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	-- (in a frame of its own: the arrows that say "there is more" sit over the ends of the strip,
+	-- and would take a row each in a parent that lists its children)
+	local host = new("Frame", { Name = (o.name or "Tabs") .. "Row", BackgroundTransparency = 1, Position = o.position, Size = o.size or UDim2.new(1, 0, 0, 44), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent })
 	local strip = new("ScrollingFrame", {
 		Name = o.name or "Tabs",
-		Position = o.position,
-		Size = o.size or UDim2.new(1, 0, 0, 44),
-		LayoutOrder = o.order or 0,
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -1478,12 +1479,12 @@ function Kit.tabs(o: any): any
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 0,
 		ZIndex = z,
-		Parent = o.parent,
+		Parent = host,
 	}, { Kit.list(4, Enum.FillDirection.Horizontal) })
 	Kit.rowHint(strip, o.bg or C.panel)
 	local made: { [string]: TextButton } = {}
 	local count = 0
-	local api = { frame = strip, buttons = made }
+	local api = { frame = host, buttons = made }
 	function api.set(id: string)
 		for tid, b in made do
 			local on = tid == id
@@ -1534,7 +1535,7 @@ function Kit.tabs(o: any): any
 		return b
 	end
 	for _, t in o.items or {} do
-		api.add(t.id, t.text, o.onPick)
+		api.add(t.id or t[1], t.text or t[2], o.onPick)
 	end
 	if o.at then
 		api.set(o.at)
