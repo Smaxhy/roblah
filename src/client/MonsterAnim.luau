@@ -254,6 +254,8 @@ local function readState(r: any, t: number)
 	r.burrowed = m:GetAttribute("Burrowed") == true
 	r.airborne = m:GetAttribute("Airborne") == true
 	r.disguised = m:GetAttribute("Disguised") == true
+	r.aloft = m:GetAttribute("Aloft") == true -- (a launcher threw it up: Hunter/ComboStrings)
+	r.shielding = m:GetAttribute("Guarding") == true or m:GetAttribute("Hardened") == true
 	r.hot = m:GetAttribute("Enraged") == true or m:GetAttribute("Empowered") == true
 	local hum = r.hum
 	if hum then
@@ -816,6 +818,30 @@ local function animate(r: any, dt: number, t: number)
 		layer(pose, "Neck", rx(0.14 * k))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
+	end
+	-- (strings) hung in the air: back arched, head and limbs thrown loose. And braced behind a guard:
+	-- arms crossed high, head down. Both ease in and out, never snapping
+	local rate = 1 - math.exp(-dt * 16)
+	r.aloftK = (r.aloftK or 0) + ((if r.aloft then 1 else 0) - (r.aloftK or 0)) * rate
+	r.braceK = (r.braceK or 0) + ((if r.shielding and not r.aloft then 1 else 0) - (r.braceK or 0)) * rate
+	if r.aloftK > 0.02 then
+		local k, wob = r.aloftK, math.sin(t * 9) * 0.12 * r.aloftK
+		layer(pose, "Body", rx(0.42 * k) * rz(wob))
+		layer(pose, "Torso", rx(0.3 * k) * ry(wob))
+		layer(pose, "Head", rx(0.5 * k))
+		layer(pose, "ArmR", rz(0.9 * k + wob) * rx(-0.5 * k))
+		layer(pose, "ArmL", rz(-0.9 * k + wob) * rx(-0.5 * k))
+		layer(pose, "LegR", rx(0.6 * k + wob))
+		layer(pose, "LegL", rx(0.3 * k - wob))
+		layer(pose, "Tail", rx(-0.5 * k))
+	end
+	if r.braceK > 0.02 then
+		local k = r.braceK
+		layer(pose, "Body", rx(-0.12 * k) * pos(0, -0.12 * s * k, 0))
+		layer(pose, "Torso", rx(-0.16 * k))
+		layer(pose, "Head", rx(-0.24 * k))
+		layer(pose, "ArmR", rx(-1.25 * k) * rz(-0.5 * k))
+		layer(pose, "ArmL", rx(-1.25 * k) * rz(0.5 * k))
 	end
 	if r.disguised then
 		pose = { Lid = IDENT }
