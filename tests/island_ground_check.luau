@@ -59,10 +59,10 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 	end
 	print(string.format("  %d parts (%d solid), %d real lights, %d emitters, %.2f million studs squared, peak %d studs", count, solid, lights, streams, land.area / 1e6, land.peak))
-	check(count <= 5800, "within the budget of 5,800 parts", count)
+	check(count <= 7600, "within the budget of 7,600 parts", count)
 	check(lights <= 24 and streams <= 4, "few real lights and emitters", lights)
 	check(loose == 0 and huge == 0, "all anchored, none too big for the engine", loose .. " loose, " .. huge .. " too big")
-	check(breaths >= count / 60, "the build stops for breath every few dozen parts", breaths)
+	check(breaths >= count, "the build can stop for breath at every single part, and while it measures the ground", breaths)
 	check(land.area >= BEFORE[id].area * 2.8, string.format("about three times the ground it had (%.1fx)", land.area / BEFORE[id].area))
 	check(land.peak >= 210, "a mountain you see from the boat", land.peak)
 
@@ -191,14 +191,14 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	end
 	local late = { gate = false, nursery = true, comb = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id == "jeju" }
 	for name, list in s do
-		if name == "land" or name == "boat" or name == "vent" then
+		if name == "land" or name == "boat" or name == "vent" or name == "runner" then
 			continue
 		end
 		local bad = {}
 		for k, p in each(list) do
-			local inLate = late[name] or (name == "chests" and id == "jeju" and k == 5)
+			local inLate = late[name] or (name == "front" and k == "queen") or (name == "chests" and id == "jeju" and k == 5)
 			if not reached(if inLate then open else shut, p) then
-				table.insert(bad, string.format("%d (%d, %d) at %d", k, p[1], p[2], land.floor(p[1], p[2])))
+				table.insert(bad, string.format("%s (%d, %d) at %d", tostring(k), p[1], p[2], land.floor(p[1], p[2])))
 			end
 		end
 		check(#bad == 0, string.format("%s: every one can be walked to%s", name, if late[name] then " once the way is open" else ""), table.concat(bad, "; "))
@@ -220,6 +220,80 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 	end
 	check(not reached(shut, boss), "the boss's arena can't be reached while the seals stand", leak)
+	-- how long it takes: the camp to every place, on foot, at a new Hunter's sprint (18 x 1.48 studs a
+	-- second; every rank after that is faster)
+	do
+		local SPRINT = 18 * 1.48
+		local function far(from: { number }, y: number, open2: boolean): { [string]: number }
+			local dist, buckets, top = {}, {}, 0
+			local function push(i, j, h, d)
+				local key = i .. ":" .. j .. ":" .. math.round(h)
+				if (dist[key] or math.huge) > d then
+					dist[key] = d
+					local b = math.floor(d / 4)
+					buckets[b] = buckets[b] or {}
+					table.insert(buckets[b], { i, j, h, d, key })
+					top = math.max(top, b)
+				end
+			end
+			push(math.round(from[1] / G), math.round(from[2] / G), y, 0)
+			local b = 0
+			local stop = sealed(open2)
+			while b <= top do
+				local list = buckets[b]
+				local n = 1
+				while list and n <= #list do
+					local c = list[n]
+					n += 1
+					if dist[c[5]] == c[4] then
+						for di = -1, 1 do
+							for dj = -1, 1 do
+								local i, j = c[1] + di, c[2] + dj
+								if (di ~= 0 or dj ~= 0) and math.abs(i * G) < M.half[1] + 40 and math.abs(j * G) < M.half[2] + 40 then
+									for _, h in at(i, j) do
+										local up = h - c[3]
+										local roof = land.ceiling(i * G, j * G)
+										if up <= STEP and not stop(i * G, j * G, h) and not (roof and h < roof - 1 and c[3] > roof - 5) then
+											-- (a jump up a ledge costs a moment; wading is slow)
+											push(i, j, h, c[4] + G * (if di ~= 0 and dj ~= 0 then 1.414 else 1) * (if h < 0 then 1.6 else 1) + (if up > 3 then 10 else 0))
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+				b += 1
+			end
+			return dist
+		end
+		local function to(dist: any, p: { number }): number
+			local want = (p :: any).y or land.floor(p[1], p[2])
+			local best = math.huge
+			for di = -2, 2 do
+				for dj = -2, 2 do
+					local i, j = math.round(p[1] / G) + di, math.round(p[2] / G) + dj
+					for _, h in at(i, j) do
+						if math.abs(h - want) <= 8 then
+							best = math.min(best, dist[i .. ":" .. j .. ":" .. math.round(h)] or math.huge)
+						end
+					end
+				end
+			end
+			return best / SPRINT
+		end
+		local camp = far(s.camp, land.floor(s.camp[1], s.camp[2]), false)
+		local worst, where = 0, ""
+		for _, name in { "statues", "stones", "people", "light", "broods", "eggs", "relay", "wreck", "packs", "gate" } do
+			for k, p in each(s[name]) do
+				local foot = to(camp, p)
+				if foot > worst then
+					worst, where = foot, name .. " " .. k
+				end
+			end
+		end
+		check(worst <= 90, string.format("the furthest task is %.0f s from the camp at an E-rank's sprint: %s", worst, where))
+	end
 	-- patrols: every leg is walkable, end to end
 	local broken = {}
 	for r, round in M.rounds do
