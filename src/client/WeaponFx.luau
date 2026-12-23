@@ -950,6 +950,15 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	local shiny = model:GetAttribute("WeaponShiny") == true
 	local tip, base, focus = weaponPoints(model)
 	local pal = palette(element)
+	-- (the Raid Kit's own weapons cut in their own colour, whatever their element: Sunder is crimson)
+	local Own = signatureFx()
+	local okO, own = pcall(function()
+		return Own and Own.hue(model)
+	end)
+	if okO and own then
+		pal = table.clone(pal)
+		pal.color, pal.light, pal.deep = own, Color3.new(1, 1, 1):Lerp(own, 0.4), own:Lerp(Color3.new(0, 0, 0), 0.5)
+	end
 	local reach = opts.reach or REACH[style] or 4
 	if not opts.reach and style == "slash" and tip then
 		-- a slash reaches as far as the blade does
