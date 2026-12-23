@@ -2314,7 +2314,7 @@ function HunterLive.install(S)
 		end
         local target = edge or 0
         if m.lineNineBoss and life and life.flags.lineNinePath=="hunter" then target+=.14 end
-        if m.breakUntil and os.clock()<m.breakUntil then target+=.3 end
+        if m.breakUntil and os.clock()<m.breakUntil then target+=.25 end
         if m.siegeUntil and m.siegeUntil>os.clock() and life and life.flags.channelChoice=="strike" then target+=.2 end
         if (m.exposedUntil or 0) > os.clock() then
 			target += (m.exposeMult or 1) - 1
@@ -2891,6 +2891,15 @@ function HunterLive.install(S)
 			ch:SetAttribute("Focus", have)
 			ch:SetAttribute("FocusMax", most)
 			ch:SetAttribute("FocusUntil", w.focusUntil)
+			-- (unspent, it fades by itself: the screen shows the attribute, so it has to go to 0 here)
+			local till = w.focusUntil
+			if have > 0 and till - now < 600 then
+				task.delay(till - now, function()
+					if ch.Parent and ch:GetAttribute("FocusUntil") == till then
+						ch:SetAttribute("Focus", 0)
+					end
+				end)
+			end
 		end
 		return was
 	end
@@ -4319,7 +4328,7 @@ function HunterLive.install(S)
 			rise = if Up then Up.rise(session) else 0,
 			moment = (dmgBuffOf(player) - 1) + (pas.dmg - 1) + (cs.moment or 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
 		}) * weakened.of(player)
-		local mult = if heavy then 2.6 elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
+		local mult = if heavy then PW.heavyBlow(feelFamily, ch:GetAttribute("WeaponBase")) elseif plunge then 2.2 else feel.tempo * STEP_MULT[math.clamp(step, 1, 4)] * (if step == 4 then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
 		local element, power = "none", 1
@@ -4348,9 +4357,10 @@ function HunterLive.install(S)
 				mends = (fam ~= nil and fam.fx == "heal") or grip.heal == true
 			end
 		end
-		-- (v-grips) a healing weapon's blow is a light bonk: the mending is what it's for
-		if mends and not ranged then
-			mult *= 0.85
+		-- (a Healer's bar mends more than it burns, so their plain blow carries a little more: alone,
+		-- they have to put things down too)
+		if mends then
+			mult *= Scaling.HEALER_BLOW
 		end
 		local hbReach = WeaponGrips.hitbox(gripFamily, heavy)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
