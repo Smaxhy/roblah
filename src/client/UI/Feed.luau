@@ -359,9 +359,9 @@ local function build(info, head)
 		text.TextTruncate = Enum.TextTruncate.None
 		text.AutomaticSize = Enum.AutomaticSize.Y
 		text.Size = UDim2.new(1, 0, 0, 0)
-		text.TextColor3 = C.text
-		text.TextSize = 14
-		text.LineHeight = 1.15
+		text.TextColor3 = C.text:Lerp(C.sub, 0.18)
+		text.TextSize = 15
+		text.LineHeight = 1.25
 	end
 	local chips = new("Frame", {
 		Name = "Chips",
@@ -424,8 +424,43 @@ end
 
 -- FOLDED: once its year is behind you, a card is its title and what it gave. Its words come
 -- back when it's tapped.
+-- (the Hunter style: this year's cards tell what happened, in a sentence or two; the years behind
+-- you are their titles, quieter, so the year you are living is the page's story)
+local function brief(words: { string }): (string, boolean)
+	local all = table.concat(words, " ")
+	if #all <= 190 then
+		return table.concat(words, "\n"), false
+	end
+	local cut = nil
+	for at in string.gmatch(all, "()[%.%!%?][\"']? ") do
+		if at > 60 and at <= 190 then
+			cut = at
+		end
+	end
+	if not cut or select(2, string.gsub(string.sub(all, 1, cut), "<", "")) % 2 ~= 0 then
+		return table.concat(words, "\n"), false
+	end
+	return string.sub(all, 1, cut), true
+end
+function Card:tell()
+	self.text.Text = if self.open then table.concat(self.words, "\n") else (brief(self.words))
+	self.text.Visible = #self.words > 0 and (self.open or not self.folded)
+end
 function Card:fold(folded: boolean)
 	self.folded = folded
+	if self.hunter then
+		self:tell()
+		local head = self.body:FindFirstChild("Head")
+		local title, picked = head and head:FindFirstChild("Title"), self.body:FindFirstChild("Picked")
+		if title and folded then
+			title.TextColor3 = title.TextColor3:Lerp(C.sub, 0.6)
+			title.TextSize = 14
+		end
+		if picked then
+			picked.Visible = not folded
+		end
+		return
+	end
 	self.text.Visible = #self.words > 0 and (self.open or (not folded and not self.hunter))
 end
 
@@ -435,7 +470,11 @@ function Card:toggle()
 			return
 		end
 		self.open = not self.open
-		self.text.Visible = self.open and #self.words > 0
+		self:tell()
+		local picked = self.body:FindFirstChild("Picked")
+		if picked then
+			picked.Visible = self.open or not self.folded
+		end
 		for _, g in self.hidden do
 			g.Visible = self.open
 		end
@@ -469,8 +508,7 @@ function Card:say(words: string)
 	end
 	table.insert(self.words, words)
 	if self.hunter then
-		self.text.Text = table.concat(self.words, "\n")
-		self.text.Visible = self.open
+		self:tell()
 		return
 	end
 	self.text.Text = if self.open then table.concat(self.words, "\n") else self.words[1]

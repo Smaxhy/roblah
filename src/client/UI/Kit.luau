@@ -1214,6 +1214,91 @@ function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
 	return t
 end
 
+-- AN ITEM'S TILE: a square with the item's picture on its rarity's colour. The caller draws the
+-- picture into .picture (ItemPreview.lazy) or gives `icon`, an Emblem's id. An empty one is only
+-- its slot's mark. o: { parent, name, size, position, anchor, order, zIndex, color, icon, letter
+-- (its grade), note (a short word, "Lv 12"), warn (a red mark), selected, empty, onClick }
+function Kit.itemTile(o: any): (TextButton, Frame)
+	local z = o.zIndex or 3
+	local px = o.size or 64
+	local color = o.color or C.sub
+	local t = new("TextButton", {
+		Name = o.name or "Item",
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = if o.empty then C.panelLo else Color3.new(1, 1, 1),
+		BackgroundTransparency = if o.empty then 0.35 else 0,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(px, px),
+		Position = o.position,
+		AnchorPoint = o.anchor,
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = o.parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.stroke(if o.selected then C.accent else color, if o.selected then 2 else 1, if o.selected then 0 elseif o.empty then 0.85 else 0.55),
+	})
+	if not o.empty then
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi:Lerp(color, 0.42)), Parent = t })
+	end
+	local picture = new("Frame", { Name = "Picture", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), ZIndex = z + 1, Parent = t })
+	if o.icon then
+		-- (asked for here: Emblem is built on this kit)
+		local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(o.icon, math.floor(px * (if o.empty then 0.36 else 0.5)), if o.empty then C.faint else color:Lerp(Color3.new(1, 1, 1), 0.25))
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, if o.empty and o.note then 0.4 else 0.5)
+		mark.Parent = picture
+		Kit.raise(mark, z + 1)
+	end
+	if o.letter then
+		new("TextLabel", { Name = "Grade", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 2), Size = UDim2.fromOffset(20, 16), Text = o.letter, FontFace = F.title, TextSize = 14, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), TextStrokeTransparency = 0.5, TextStrokeColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 3, Parent = t })
+	end
+	if o.note and px >= 48 then
+		new("TextLabel", { Name = "Note", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -4, 0, 14), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextStrokeTransparency = if o.empty then 1 else 0.5, TextStrokeColor3 = C.ink, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
+	end
+	if o.warn then
+		new("TextLabel", { Name = "Warn", BackgroundColor3 = C.crimsonHi, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), Text = "!", FontFace = F.title, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 3, Parent = t }, { Kit.round() })
+	end
+	if o.onClick then
+		Motion.attach(t)
+		t.Activated:Connect(o.onClick)
+	end
+	return t, picture
+end
+-- (the one you picked, without drawing its picture again)
+function Kit.pickTile(t: Instance, on: boolean, color: Color3?)
+	local line = t:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Color = if on then C.accent else color or C.sub
+		line.Thickness = if on then 2 else 1
+		line.Transparency = if on then 0 else 0.55
+	end
+end
+
+-- PARTS OF ONE PAGE: a few words on one dark strip, the one you're on raised. Under a window's own
+-- tabs, never a second row of them. o: { parent, name, order, zIndex, items = { { id, text } },
+-- at, size, onPick }
+function Kit.segments(o: any): Frame
+	local z = o.zIndex or 3
+	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.padding(3, 3, 3, 3),
+	})
+	for i, it in o.items do
+		local on = it[1] == o.at
+		local b = new("TextButton", { Name = "Part_" .. it[1], AutoButtonColor = false, BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14), BackgroundTransparency = if on then 0 else 1, BorderSizePixel = 0, Position = UDim2.fromScale((i - 1) / #o.items, 0), Size = UDim2.fromScale(1 / #o.items, 1), Text = it[2], FontFace = F.uiBold, TextSize = 13, TextColor3 = if on then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = strip }, { new("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		if on then
+			new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(18, 2), ZIndex = z + 2, Parent = b })
+		end
+		Motion.attach(b)
+		b.Activated:Connect(function()
+			o.onPick(it[1])
+		end)
+	end
+	return strip
+end
+
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
