@@ -45,7 +45,7 @@ local function tabRow(parent, names, order: number, onPick)
 	local function select(id)
 		for key, b in buttons do
 			b.BackgroundColor3 = if key == id then C.accent else C.panelHi
-			b.TextColor3 = if key == id then C.ink else C.sub
+			b.TextColor3 = if key == id then C.onAccent else C.sub
 		end
 		onPick(id)
 	end
@@ -421,9 +421,9 @@ function Social.store(ctx, layer: Instance)
 				fill(lastStore, lastNote)
 			end })
 			b.Parent = aisles
-			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.ink else GOLD)
+			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.onAccent else GOLD)
 			-- (a short word on the button: "All" for everything; a long aisle name takes two lines)
-			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
+			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.onAccent else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
 		end
 
 		-- the promise, up front

@@ -2164,7 +2164,25 @@ function Hud:setLife(life)
 		-- a rank up while living your life (an awakening has a scene of its own)
 		local was = Hud.rankOf(previous)
 		if rank and was and was >= 1 and rank > was then
-			self:celebrate("Rank up", string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"), Theme.rankColor(rank), "rankUp")
+			self:stage({
+				kind = "rank", kicker = "Rank up", title = string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"),
+				sub = Hud.RANK_LINES[rank], color = Theme.rankColor(rank), sound = "rankUp",
+				badge = function(px)
+					return HunterUi.rankBadge(rank, px)
+				end,
+			})
+		end
+		-- a class of your own: the interface takes its colour in the same breath
+		local had = if was then Hud.classOf(previous) else nil
+		local def = class and Theme.classes[class]
+		if def and not had then
+			self:stage({
+				kind = "class", kicker = if was then "Your class" else "You awakened", title = def.name, sub = def.line .. " Leans on " .. def.stats .. ".",
+				color = Theme.colors.accent, sound = "rankUp",
+				badge = function(px)
+					return HunterUi.classIcon(class, px, Theme.colors.accent)
+				end,
+			})
 		end
 	end
 	if previous and previous.id == life.id then
@@ -2861,6 +2879,26 @@ function Hud:yearPassed(previous: any, life: any)
 		if title then
 			self:celebrate(title, sub, C.money or warm, "unlock")
 		end
+	end
+end
+
+Hud.RANK_LINES = {
+	"Your licence is real. The first Gates are open.", "Steady work. Guilds start to look.", "Guilds know your name now.",
+	"You lead. Others follow you in.", "One of a few hundred in the country.", "The whole country knows your name tonight.",
+}
+-- a big moment on the one stage (UI/Moments, through the app); where there is none, the banner
+function Hud:stage(o: any)
+	self.celebrated = self.celebrated or {}
+	table.insert(self.celebrated, o.title)
+	if self.ctx.moment then
+		local ok, err = pcall(self.ctx.moment, o)
+		if ok then
+			return
+		end
+		warn("[BitLeveling] a moment failed: " .. tostring(err))
+	end
+	if self.ctx.celebrate then
+		pcall(self.ctx.celebrate, o.kicker or o.title, o.title, o.color, { sound = o.sound })
 	end
 end
 

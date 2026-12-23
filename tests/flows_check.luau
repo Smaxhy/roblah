@@ -214,6 +214,12 @@ Rig.run(h, function()
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
 	local function dock(order: number): boolean
+		-- (what isn't on every walk is under the menu's MORE)
+		local b = h.find("Action_" .. tostring(order))
+		if b and not h.visible(b) then
+			h.press("DockMore")
+			h.wait(0.1)
+		end
 		return h.press("Action_" .. tostring(order))
 	end
 

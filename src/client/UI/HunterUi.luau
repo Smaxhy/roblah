@@ -600,10 +600,10 @@ function HunterUi.setGlow(holder: Instance?, strength: number)
 	local a = inner and inner:FindFirstChildOfClass("UIStroke")
 	local b = outer and outer:FindFirstChildOfClass("UIStroke")
 	if a then
-		a.Transparency = math.clamp(1 - s * 2.6, 0.25, 1)
+		a.Transparency = math.clamp(1 - s * 2, 0.45, 1)
 	end
 	if b then
-		b.Transparency = math.clamp(1 - s * 1.1, 0.55, 1)
+		b.Transparency = math.clamp(1 - s * 0.6, 0.82, 1)
 	end
 end
 
@@ -618,6 +618,24 @@ end
 -- under the tab you are on. opts.color is no longer a panel's own colour.
 function HunterUi.modal(gui: Instance, opts: any)
 	local Z = opts.zIndex or 20
+	-- (what is behind it steps back; a tap there closes it)
+	local scrim = new("TextButton", {
+		Name = (opts.name or "Modal") .. "Scrim",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = C.shade,
+		BackgroundTransparency = 0.38,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, -100),
+		Size = UDim2.new(1, 0, 1, 200),
+		ZIndex = Z - 1,
+		Parent = gui,
+	})
+	scrim.Activated:Connect(function()
+		if opts.onClose then
+			opts.onClose()
+		end
+	end)
 	local frame = new("Frame", {
 		Name = opts.name or "Modal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -633,6 +651,11 @@ function HunterUi.modal(gui: Instance, opts: any)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
 		new("UIStroke", { Color = C.strokeHi, Transparency = 0.72, Thickness = 1 }),
 	})
+	pcall(function()
+		frame.Destroying:Connect(function()
+			scrim:Destroy()
+		end)
+	end)
 	local title = new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 12),
@@ -767,8 +790,9 @@ function HunterUi.row(parent: Instance, order: number, edge: Color3?, height: nu
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
 	})
-	if edge and edge ~= C.stroke and edge ~= C.strokeHi and edge ~= C.accent then
-		new("UIStroke", { Color = edge, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = r })
+	-- (no edges: a list of outlined boxes shouts. A colour is kept for a danger)
+	if edge and edge.R > 0.7 and edge.G < 0.45 then
+		new("UIStroke", { Color = edge, Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = r })
 	end
 	return r
 end

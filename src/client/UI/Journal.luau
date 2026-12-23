@@ -119,18 +119,17 @@ end
 function Journal.chip(parent: Instance, text: string, color: Color3, order: number?, filled: boolean?): TextLabel
 	local chip = new("TextLabel", {
 		Name = "Chip",
-		BackgroundColor3 = if filled then color else C.panelLo,
-		BackgroundTransparency = if filled then 0.1 else 0.05,
+		BackgroundColor3 = C.panelHi:Lerp(color, if filled then 0.3 else 0.12),
 		Size = UDim2.new(0, 0, 0, 22),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = text,
 		RichText = true,
 		FontFace = F.uiMedium,
 		TextSize = 12,
-		TextColor3 = if filled then C.onAccent else color,
+		TextColor3 = if filled then C.text else color,
 		LayoutOrder = order or 0,
 		Parent = parent,
-	}, { Kit.corner(6), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.5) })
+	}, { Kit.corner(5), Kit.padding(0, 8, 0, 8) })
 	return chip
 end
 -- a reward line as a chip: its kind's word in its color, then what it is
@@ -191,22 +190,22 @@ function Journal.button(parent: Instance, name: string, text: string, color: Col
 	local b = new("TextButton", {
 		Name = name,
 		AutoButtonColor = false,
-		Size = UDim2.fromOffset(0, 32),
+		Size = UDim2.fromOffset(0, 36),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = if enabled then color else C.panelLo,
+		BackgroundColor3 = (Kit.face(color, enabled)),
 		Text = text,
-		TextColor3 = if enabled then C.onAccent else C.faint,
+		TextColor3 = select(2, Kit.face(color, enabled)),
 		FontFace = F.display,
 		TextSize = 13,
 		LayoutOrder = order or 1,
 		Parent = parent,
-	}, { Kit.round(), Kit.padding(0, 16, 0, 16), Kit.stroke(if enabled then color else C.stroke, 1, 0.4) })
+	}, { Kit.corner(8), Kit.padding(0, 16, 0, 16) })
 	if enabled then
 		b.MouseEnter:Connect(function()
-			b.BackgroundColor3 = color:Lerp(WHITE, 0.14)
+			b.BackgroundColor3 = (Kit.face(color, true)):Lerp(WHITE, 0.14)
 		end)
 		b.MouseLeave:Connect(function()
-			b.BackgroundColor3 = color
+			b.BackgroundColor3 = (Kit.face(color, true))
 		end)
 	end
 	-- (UI/Motion) the lift, the squash, the ripple and the click every button has; a press runs
@@ -371,7 +370,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		return orderN
 	end
 	local function heading(text: string, color: Color3?, parent: Instance?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = color or INK, LayoutOrder = nextOrder(), Parent = parent or body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -969,18 +968,20 @@ function Journal.attach(o: any)
 	local pill = new("TextButton", {
 		Name = "Journal",
 		AutoButtonColor = true,
-		BackgroundColor3 = Color3.fromRGB(40, 30, 16),
+		BackgroundColor3 = C.panelHi,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "JOURNAL",
 		RichText = true,
 		FontFace = F.display,
 		TextSize = 12,
-		TextColor3 = INK,
+		TextColor3 = C.sub,
 		LayoutOrder = 4,
 		Visible = false,
 		Parent = hud.yearStrip,
-	}, { Kit.corner(3), Kit.stroke(INK, 1, 0.25), Kit.padding(0, 10, 0, 10) })
+	}, { Kit.corner(5), Kit.padding(0, 10, 0, 10) })
 	Journal.motion(pill)
 	pill.Activated:Connect(function()
 		openJournal()

@@ -133,7 +133,7 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 	local function paint(sel: string)
 		for id, b in buttons do
 			b.BackgroundColor3 = if id == sel then C.accent else C.panelLo
-			b.TextColor3 = if id == sel then C.ink else C.sub
+			b.TextColor3 = if id == sel then C.onAccent else C.sub
 		end
 	end
 	for i, opt in options do
@@ -220,7 +220,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 		local picking = listening ~= nil and listening.id == id
 		r.key.Text = if picking then "PRESS A KEY" else Binds.label(id)
 		r.key.BackgroundColor3 = if picking then C.accent elseif clash then Color3.fromRGB(72, 26, 30) else C.panelLo
-		r.key.TextColor3 = if picking then C.ink else C.text
+		r.key.TextColor3 = if picking then C.onAccent else C.text
 		r.stroke.Color = if clash then C.crimsonHi elseif picking then C.accentHi else C.stroke
 		r.note.Text = r.error or clash or r.hint or ""
 		r.note.TextColor3 = if r.error or clash then C.crimsonHi else C.faint

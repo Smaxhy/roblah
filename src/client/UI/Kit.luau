@@ -601,6 +601,41 @@ local function kindOf(opts): string?
 end
 Kit.soundKind = kindOf
 
+-- A SMALL ACTION IN A ROW (BUY, SELL 1, CLAIM...): what it is filled with and its words' colour,
+-- from the colour its screen used to paint it. Gold, orange and green said "this is the thing to
+-- press": the accent. Red is a danger. The rest are a lighter graphite.
+function Kit.face(color: Color3?, enabled: boolean?): (Color3, Color3)
+	if enabled == false then
+		return C.panel, C.faint
+	end
+	local c = color or C.panelHi
+	local warm = c.R > 0.75 and c.G > 0.5 and c.B < 0.62
+	local green = c.G > 0.72 and c.R < 0.7 and c.B < 0.75
+	if c == C.accent or warm or green then
+		return C.accent, C.onAccent
+	elseif c.R > 0.7 and c.G < 0.5 then
+		return C.crimsonLo, C.crimsonHi
+	end
+	return C.panelHi:Lerp(Color3.new(1, 1, 1), 0.1), C.text
+end
+-- a chip that can be picked: on, it wears the accent's tint; off, plain graphite
+function Kit.pickFace(on: boolean?): (Color3, Color3)
+	if on then
+		return C.panelHi:Lerp(C.accent, 0.28), C.text
+	end
+	return C.panelHi, C.sub
+end
+
+-- every button filled with the accent follows it when it changes (you got a class)
+local primaries: { [Instance]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+Theme.onAccent(function()
+	for b, fn in primaries do
+		if Kit.alive(b) then
+			pcall(fn)
+		end
+	end
+end)
+
 -- Button with press feedback. Returns the button, a setEnabled(bool) function and a
 -- setLoading(bool) function. Labels are set in condensed caps unless opts.plain is true.
 -- (UI/Motion) every one lifts and lights on hover, squashes on a press with a ripple from the
@@ -742,6 +777,12 @@ function Kit.button(opts)
 	end
 	if not enabled then
 		Motion.setEnabled(btn, false)
+	end
+	if not custom and opts.style == "primary" and Theme.flags.graphite then
+		primaries[btn] = function()
+			btn.BackgroundColor3 = style.bg
+			btn.TextColor3 = style.text
+		end
 	end
 	if opts.parent then
 		btn.Parent = opts.parent

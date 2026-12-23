@@ -73,7 +73,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		return orderN
 	end
 	local function heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = color or GOLD, LayoutOrder = nextOrder(), Parent = body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -218,14 +218,14 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					AutoButtonColor = false,
 					Size = UDim2.fromOffset(0, 28),
 					AutomaticSize = Enum.AutomaticSize.X,
-					BackgroundColor3 = if on then GOLD else C.panelHi,
+					BackgroundColor3 = (Kit.pickFace(on)),
 					Text = name,
 					TextColor3 = if on then C.onAccent else C.text,
 					FontFace = F.uiMedium,
 					TextSize = 12,
 					LayoutOrder = order,
 					Parent = row,
-				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(if on then GOLD else C.stroke, 1, 0.4) })
+				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 				Journal.motion(b)
 				b.Activated:Connect(function()
 					choose({ birthplace = id or "" })

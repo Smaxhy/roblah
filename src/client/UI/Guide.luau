@@ -118,7 +118,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 		current = sec.id
 		for key, b in buttons do
 			b.BackgroundColor3 = if key == current then C.accent else C.panelHi
-			b.TextColor3 = if key == current then C.ink else C.sub
+			b.TextColor3 = if key == current then C.onAccent else C.sub
 		end
 		if sec.intro then
 			Kit.text({ Text = Format.escape(sec.intro), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })

@@ -1456,7 +1456,7 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		for tabName, b in buttons do
 			local on = tabName == name
 			Kit.tween(b, 0.16, { BackgroundColor3 = if on then C.accent else C.panelHi })
-			b.TextColor3 = if on then C.ink else C.sub
+			b.TextColor3 = if on then C.onAccent else C.sub
 			local line = b:FindFirstChild("TabLine", true)
 			if line then
 				Motion.tween(line, 0.22, { Size = if on then UDim2.new(1, -16, 0, 2) else UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Quint)

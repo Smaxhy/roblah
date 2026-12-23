@@ -582,6 +582,11 @@ function App.start()
 		end
 		Celebrate.banner(ctx, toastColumn, opts)
 	end
+	-- the big moments of a life, on the one stage (UI/Moments: docs/GUI.md)
+	ctx.moment = function(opts: any): any
+		local layer = opts.layer or cinemaGui
+		return require(script.Parent:WaitForChild("UI"):WaitForChild("Moments")).play(layer, opts)
+	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
 	ctx.sfx = function(name: string, opts: any?)
 		Sfx.play(name, opts)
