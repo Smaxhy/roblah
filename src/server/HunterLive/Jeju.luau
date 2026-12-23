@@ -622,6 +622,44 @@ function Island.build(B: any, sign: any)
 		local a = k / 16 * pi * 2
 		Props.rocks(B, V(math.cos(a) * 52, 233.4, -186 + math.sin(a) * 50), 5 + (k % 3) * 2, C(76, 78, 88), nil, false)
 	end
+	-- the drake's perch behind the water: ranks of basalt, a molten heart held between them, and the
+	-- floor cracked with fire all the way out to the walls
+	for k = -2, 2 do
+		local h = 50 - math.abs(k) * 11
+		local x, z = k * 13, -248 + math.abs(k) * 4
+		if land.isLand(x, z) then
+			Props.columns(B, V(x, land.floor(x, z) - 1, z), 3, 7, h, k * 0.4, C(66, 66, 76):Lerp(C(96, 90, 96), math.abs(k) * 0.2))
+		end
+	end
+	local ember = B.put("DrakeHeart", V(0, 234 + 40, -238), V(12, 16, 8), C(255, 128, 52), M.Neon, false, A(0.2, 0.5, 0.7))
+	B.lamp(ember, C(255, 140, 70), 60, 3)
+	B.put("DrakeHeart", V(0, 234 + 20, -240), V(3, 34, 2), C(255, 128, 52), M.Neon, false)
+	local function level(x: number, z: number): boolean
+		for _, o in { { -6, -6 }, { 6, -6 }, { -6, 6 }, { 6, 6 } } do
+			if math.abs(land.ledge(x + o[1], z + o[2]) - 234) > 1 then
+				return false
+			end
+		end
+		return true
+	end
+	for k = 0, 8 do
+		local a = k / 9 * pi * 2 + 0.35
+		if math.abs(a - pi / 2) > 0.3 then -- (not over the way in)
+			local from = V(math.cos(a) * 60, 0, -170 + math.sin(a) * 52)
+			for i = 1, 3 do
+				local b = a + (hash(k, i, 3) - 0.5) * 0.5
+				local step = V(math.cos(b), 0, math.sin(b)) * (12 + hash(k, i) * 9)
+				local to = from + step
+				local c = (from + to) / 2
+				if level(from.X, from.Z) and level(to.X, to.Z) then
+					local turn = math.atan2(step.X, step.Z)
+					B.put("SeamCrust", V(c.X, 234.04, c.Z), V(7.5 - i * 1.4, 0.4, step.Magnitude + 4), C(48, 44, 50), M.Basalt, false, A(0, turn, 0))
+					B.put("FireSeam", V(c.X, 234.16, c.Z), V(2.8 - i * 0.6, 0.4, step.Magnitude + 1), C(255, 116, 44), M.Neon, false, A(0, turn, 0))
+				end
+				from = to
+			end
+		end
+	end
 	Island.grandfather(B, V(-30, 234, -72), 10, 0)
 	Island.grandfather(B, V(30, 234, -72), 10, 0)
 	-- a stack of prayer stones at every bend of the stair
@@ -652,8 +690,8 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 	print(string.format("  jeju: %d parts, %d real lights, ground %.2f million studs squared, peak %d", B.count, B.lights, land.area / 1e6, land.peak))
 	return root, nil, {
 		shot("sea", V(430, 34, 968), V(-60, 96, 0)), shot("beach", V(0, 12, 730), V(0, 60, 300)), shot("town", at(4, 640, 6), at(0, 480, 26)), shot("mid", at(-60, 400, 8), V(20, 110, 100)),
-		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(850, 20, 8), V(1060, 80, -120)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
-		shot("throat", at(-446, 118, 8), at(-370, 50, 9), 80), shot("statue", at(-196, -700, 10), at(-196, -640, 22)), shot("falls", V(-230, 9, -850), V(-190, 26, -740)), shot("crater", V(0, 244, -62), V(0, 240, -230), 80), shot("cape", at(-980, 220, 8), at(-1140, 250, 30)),
+		shot("orchard", at(300, 452, 7), at(452, 440, 20)), shot("stair", V(-60, 88, 262), V(60, 130, 60)), shot("dawn", at(790, 40, 8), at(1060, -120, 30)), shot("bowl", at(1000, -120, 8), at(1110, -130, 8)),
+		shot("throat", at(-446, 118, 8), at(-370, 50, 9), 80), shot("statue", at(-196, -700, 10), at(-196, -640, 22)), shot("falls", V(-196, 14, -850), V(-190, 30, -740)), shot("crater", V(0, 244, -62), V(0, 240, -230), 80), shot("cape", at(-980, 220, 8), at(-1140, 250, 30)),
 		shot("peak", V(96, 330, -40), V(420, 30, 620)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}
 end

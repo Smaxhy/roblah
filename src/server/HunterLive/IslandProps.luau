@@ -612,24 +612,31 @@ function Props.sea(B: any, land: any, o: any)
 		end
 	end
 	local haze = C(150, 172, 196)
-	local function hills(x0: number, z0: number, x1: number, z1: number, seed: number)
+	local function hills(x0: number, z0: number, x1: number, z1: number, seed: number, tall: number)
 		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
-		local n = math.floor(len / 430)
+		local n = math.floor(len / 330)
 		local turn = math.atan2(x1 - x0, z1 - z0)
 		for k = 0, n do
 			local t = k / n
 			local x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-			local h = 90 + hash(k, seed) * 90
-			B.put("FarHill", V(x, h / 2 - 8, z), V(110 + hash(k, seed, 2) * 60, h + 16, 500), o.top:Lerp(haze, 0.5 + hash(k, seed, 3) * 0.14), M.SmoothPlastic, false, A(0, turn + (hash(k, seed, 4) - 0.5) * 0.24, 0))
-			local h2 = 170 + hash(k, seed, 5) * 190
-			B.put("FarHill", V(x + math.cos(turn) * 60, h2 / 2 - 8, z - math.sin(turn) * 60), V(60, h2 + 16, 330 + hash(k, seed, 6) * 120), o.rock:Lerp(haze, 0.7), M.SmoothPlastic, false, A(0, turn + (hash(k, seed, 7) - 0.5) * 0.3, 0))
+			local h = (70 + hash(k, seed) * 80) * tall
+			B.put("FarHill", V(x, h / 2 - 8, z), V(110 + hash(k, seed, 2) * 60, h + 16, 400), o.top:Lerp(haze, 0.5 + hash(k, seed, 3) * 0.14), M.Grass, false, A(0, turn + (hash(k, seed, 4) - 0.5) * 0.24, 0))
+			-- (behind it a ridge in two steps, no two the same)
+			local h2 = (130 + hash(k, seed, 5) * 190) * tall
+			local w2 = 190 + hash(k, seed, 6) * 120
+			local bx, bz = x + math.cos(turn) * 60, z - math.sin(turn) * 60
+			local blue = o.rock:Lerp(haze, 0.66 + hash(k, seed, 8) * 0.08)
+			B.put("FarHill", V(bx, h2 / 2 - 8, bz), V(60, h2 + 16, w2), blue, M.Slate, false, A(0, turn + (hash(k, seed, 7) - 0.5) * 0.3, 0))
+			if h2 > 190 * tall then
+				B.put("FarHill", V(bx, h2 * 0.66, bz), V(44, h2 * 1.1, w2 * 0.46), blue:Lerp(haze, 0.2), M.Slate, false, A(0, turn + (hash(k, seed, 9) - 0.5) * 0.4, 0))
+			end
 		end
 	end
 	if o.east then
-		hills(o.east - 110, o.north or -6925, o.east - 110, 8925, 61)
+		hills(o.east - 110, o.north or -6925, o.east - 110, 8925, 61, 0.5)
 	end
 	if o.north then
-		hills(-8925, o.north + 110, o.east or 2925, o.north + 110, 62)
+		hills(-8925, o.north + 110, o.east or 2925, o.north + 110, 62, 1)
 	end
 	-- the reef: just off the shore all the way round
 	B.group("Reef")
