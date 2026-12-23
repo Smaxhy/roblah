@@ -597,7 +597,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 		Parent = scroll,
 	}, {
 		Kit.corner(14),
-		Kit.stroke(color, 1.6, 0.15),
+		Kit.stroke(C.strokeHi, 1, 0.6),
 		Kit.list(0, nil, Enum.HorizontalAlignment.Center),
 	})
 	Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 158, 182), 90).Parent = card
@@ -647,7 +647,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
 			LayoutOrder = order,
 			Parent = tags,
-		}, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(c, 1, 0.35) })
+		}, { Kit.round(), Kit.padding(0, 9, 0, 9) })
 		return p
 	end
 	pill(string.upper(FATE_WORDS[math.clamp(math.floor(rarity), 1, 5)]), color, 2, "Rarity")
@@ -692,8 +692,8 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = 7,
 			Parent = body,
-		}, { Kit.corner(8), Kit.stroke(C.accent, 1, 0.75), Kit.padding(10, 14, 12, 14), Kit.list(5) })
-		Kit.caps({ Text = "Moments", FontFace = F.display, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
+		}, { Kit.corner(8), Kit.padding(10, 14, 12, 14), Kit.list(5) })
+		Kit.caps({ Text = "Moments", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 0, Parent = box })
 		-- (three at most, a few words each: the whole line is on the moment's tip)
 		for i, hl in lantern.highlights do
 			if i > 3 then
@@ -718,7 +718,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = 8,
 			Parent = body,
-		}, { Kit.corner(8), Kit.stroke(C.crimson, 1, 0.55), Kit.padding(12, 14, 12, 14), Kit.list(5) })
+		}, { Kit.corner(8), Kit.padding(12, 14, 12, 14), Kit.list(5) })
 		-- (the first line of it shows; the rest, and what would have helped, wait under READ)
 		local shown = 0
 		local function line(text: string, font, size: number, textColor: Color3, o: number)

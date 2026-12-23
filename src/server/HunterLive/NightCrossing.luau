@@ -4,10 +4,10 @@ local V=Vector3.new
 local names={"Moon","Sun","Star"}
 local colors={Color3.fromRGB(123,206,255),Color3.fromRGB(255,197,96),Color3.fromRGB(124,250,184)}
 return function(L)
-    local city
-    for _,c in L.Map.routes do if c.id=="Saltwind" then city=c break end end
-    if not city then return function() end end
-    local origin=city.center
+    -- (it stands on the city's ferry harbour: server/HunterLive/IslandHarbor. The islands are arcs)
+    local harbour=L.Map.harbour
+    if not harbour then return function() end end
+    local origin=harbour.origin
     local pier=Instance.new("Model")
     pier.Name="Night crossing"
     local function piece(name,x,y,z,w,h,d,color,mat,solid)
@@ -24,20 +24,10 @@ return function(L)
         return pp
     end
     local dark=Color3.fromRGB(38,52,70)
-    local wood=Color3.fromRGB(147,93,66)
     local pads={}
     local entry=piece("Harbour receiver",-6,5.9,399,3,3.4,2,dark,Enum.Material.Metal,true)
     piece("Receiver lamp",-6,7.8,399,2.7,.45,1.8,colors[2],Enum.Material.Neon)
-    city.places.Crossing=entry.Position
-    for _,sign in {-1,1} do
-        piece("Signal pier",sign*23,3.7,411,27,1,14,wood,Enum.Material.WoodPlanks,true)
-        for _,z in {405,417} do
-            for _,x in {15,33} do
-                piece("Pile",sign*x,2.3,z,1.25,7,1.25,dark,Enum.Material.Metal,true)
-            end
-            piece("Brass strip",sign*23,4.25,z,26,.12,.2,colors[2],Enum.Material.Metal)
-        end
-    end
+    harbour.places.Crossing=entry.Position
     local function eligible(p)
         local w=L.walking[p]
         local s=L.S.sessions[p]
@@ -57,7 +47,7 @@ return function(L)
         local g=gameState
         if not p.Parent then return end
         L.event:FireClient(p,{crossing={mode=mode,text=text,seconds=seconds,index=index,
-            round=g and g.round or 0,errors=g and g.errors or 0,origin=origin}})
+            round=g and g.round or 0,errors=g and g.errors or 0,origin=origin,sea=harbour.sea}})
     end
     local function broadcast(mode,text,seconds,index)
         for p in gameState.team do send(p,mode,text,seconds,index) end

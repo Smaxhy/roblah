@@ -2488,31 +2488,8 @@ function Map.build(parent: Instance): Model
  end
  buildRailCities()
  do
-    local ok,err=pcall(function()
-        local island,city,host=require(script.Parent.Jeju).build(V(-4200,0,4200),signText)
-        island.Parent=folder
-        table.insert(Map.routes,city)
-        Map.stops.Jeju={pos=city.places.Station,host=host}
-    end)
-    if not ok then warn("[Jeju] "..tostring(err)) end
-    local salt,errSalt=pcall(function()
-        local island,city,host=require(script.Parent.SaltwindIsland)(V(-6200,0,4200))
-        island.Parent=folder
-        table.insert(Map.routes,city)
-        Map.stops.Saltwind={pos=city.places.Station,host=host}
-    end)
-    if not salt then warn("[Saltwind] "..tostring(errSalt)) end
-    -- the sea round both islands, to the horizon, and the reefs where wading ends
-    local okSea,errSea=pcall(function()
-        local Mountains=require(script.Parent.Mountains)
-        Mountains.sea(folder,{V(-4200,0,4200),V(-6200,0,4200)},-1.4)
-        for _,name in {"Jeju","Saltwind"} do
-            local island=folder:FindFirstChild(name)
-            local at=if name=="Jeju" then V(-4200,0,4200) else V(-6200,0,4200)
-            if island then Mountains.reef(island,at,if name=="Jeju" then 676 else 712,nil,function(s,t) return s==2 and math.abs(t)<44 end) end
-        end
-    end)
-    if not okSea then warn("[Sea] "..tostring(errSea)) end
+    -- (the arc islands, their sea and their reefs aren't here: they are built out at sea only while
+    -- their arc runs, server/HunterLive/IslandArcs)
     local built,why=pcall(function() require(script.Parent.CityArchitecture).seoul(folder,Map.marks) end)
     if not built then warn("[Seoul skyline] "..tostring(why)) end
  end

@@ -834,6 +834,13 @@ meta.__index = function(p, key)
 			return nil
 		end
 	end
+	if key == "AssemblyLinearVelocity" or key == "AssemblyAngularVelocity" then
+		-- (nothing moves by itself here: standing still unless something set it)
+		local okV, vel = pcall(function()
+			return real[key]
+		end)
+		return if okV and vel ~= nil then vel else roblox.Vector3.zero
+	end
 	local v = real[key]
 	if type(v) == "function" then
 		-- a method this harness doesn't special-case: call it on the real instance

@@ -15,57 +15,6 @@ local script={Parent={Jeju={height=function()return 5 end},WorldBoss={inside=fun
  EncounterScore={island=function(p)return {script="ABC",speed=1.36}end,bind=function(_,id)return id end,perform=function(_,at,_,_,_,emit)
  local o={struck={},radius=10} emit("circle",at,o,1) emit("circle",at,o,1)
  end}}}
-local build=(function()
-@RAID@
-end)()
-for _,id in {"Jeju","Saltwind"} do
- local city={center=v(),id=id}
- local boss,removed,hits=nil,0,0
- local L={walking={},S={sessions={},pushTo=noop,lifeResponse=noop},lifeOf=function(x)return x end,
- event={FireClient=function(_,p,msg) if msg.islandWatch then p.last=msg.islandWatch end end},
- sim={push=noop,newReport=noop},Forge={gain=function(l,n,_,core) l.pay+=n l.core+=core end},
- duel=noop,tune=noop,strike=function()hits+=1 end,Npcs={
- spawnMonster=function(_,at)
- boss={def={reach=1,size=1,dmg=1},hum={MaxHealth=100},model={PrimaryPart={Position=at},Parent=true,
- ScaleTo=noop,SetAttribute=noop,GetBoundingBox=function()return {Position=at},v()end}}
- return boss end,removeMonster=function(m) removed+=1 m.model.Parent=nil end}}
- local function player()
- local p={Parent=true,Character={PrimaryPart={Position=v(37,5,if id=="Jeju" then -46 else -214)},FindFirstChildOfClass=function()return {Health=100,MaxHealth=100}end}}
- L.walking[p]={}
- L.S.sessions[p]={flags={},pay=0,core=0}
- return p,L.S.sessions[p]
- end
- local a,x=player() local b,y=player() local c,z=player()
- local visitors={[a]=city}
- local R=build(L)
- local function tick(t)clock=t R.update(visitors,t)end
- local function kill(i)
- local m={rank=2,model={PrimaryPart=a.Character.PrimaryPart}}
- R.attach(city,i,m)
- assert(m.guard(m,1,nil,x)==1)
- R.down(city,i,m,clock) R.down(city,i,m,clock)
- end
- local function start(t)
- tick(t)
- for i=1,3 do kill(1)end
- kill(2)kill(2)tick(t+2)
- assert(not boss)
- kill(2)tick(t+4)
- assert(boss and boss.guard(boss,5,nil,x)==0)
- end
- start(0)
- visitors[b]=city visitors[c]=city tick(11)
- assert(boss.guard(boss,5,nil,x)==5 and boss.guard(boss,1,nil,y)==1)
- flush() assert(hits==3)
- tick(21)boss.hum.Health=0 tick(22) flush()
- assert(hits==3 and x.pay==32 and y.pay==32 and z.pay==0 and removed==1)
- tick(23) assert(string.find(a.last.line,"returns"))
- boss=nil start(270)tick(280)boss.guard(boss,1,nil,x)boss.hum.Health=0 tick(281)
- assert(x.pay==40 and x.core==1 and y.pay==32)
- boss=nil start(530)visitors={}tick(540)flush()
- assert(removed==3 and a.last.clear and x.pay==40)
- print(id,"late entry, credit, overlapping attacks, cooldown, repeat rewards and cleanup passed")
-end
 @WALLS@
 for half=30,170 do
  for _,cut in {-half+10,-14,0,18,half-10} do
@@ -73,7 +22,7 @@ for half=30,170 do
  assert(s[1]>=-half and s[2]<=half and s[2]>s[1])
  for _,x in {0,cut}do assert(s[2]<=x-14 or s[1]>=x+14)end
  end end end
-print("705 portal clearance cases passed")`.replace("@RAID@",()=>read("src/server/HunterLive/IslandRaids.luau")).replace("@WALLS@",()=>w.slice(w.indexOf("local function intervals"),w.indexOf("return function(folder")))
+print("705 portal clearance cases passed")`.replace("@WALLS@",()=>w.slice(w.indexOf("local function intervals"),w.indexOf("return function(folder")))
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"depths-")),file=path.join(dir,"test.luau")
 const ai=read("src/server/HunterLive/MonsterAI.luau")
 const ab=read("src/shared/Hunter/Abilities.luau")

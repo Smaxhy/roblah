@@ -725,7 +725,7 @@ function Hunts.install(L: any): any
 				-- (not on top of another big event)
 				local busy = false
 				for _, ev in E.list do
-					if ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "invasion" then
+					if ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "invasion" then
 						busy = true
 					end
 				end

@@ -348,7 +348,8 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		Name = "Alert",
 		AutoButtonColor = false,
 		Text = "",
-		BackgroundColor3 = C.panelHi,
+		BackgroundColor3 = C.panel,
+		BackgroundTransparency = 0.04,
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(W, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -356,24 +357,24 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		LayoutOrder = Alerts.shown + 1,
 		Parent = host,
 	}, {
-		Kit.corner(8),
-		Kit.stroke(color, 1.5, 0.15),
+		Kit.corner(10),
+		Kit.stroke(if level == "danger" or level == "warning" then color else C.strokeHi, 1, if level == "danger" then 0.3 elseif level == "warning" then 0.5 else Kit.KEYLINE),
 		new("UISizeConstraint", { MinSize = Vector2.new(0, ICON + 2 * pad) }),
 	})
 	f:SetAttribute("Level", level)
 	f:SetAttribute("Sticky", sticky)
 	-- the level's colour down the left edge
-	new("Frame", { Name = "Edge", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, 0), ZIndex = 22, Parent = f }, { Kit.corner(2) })
+	new("Frame", { Name = "Edge", BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(0, 3, 1, -20), ZIndex = 22, Parent = f }, { Kit.round() })
 	-- the icon
 	local badge = new("Frame", {
 		Name = "Icon",
-		BackgroundColor3 = color:Lerp(C.panel, 0.72),
+		BackgroundColor3 = color:Lerp(C.panel, 0.84),
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(pad + 4, pad),
 		Size = UDim2.fromOffset(ICON, ICON),
 		ZIndex = 22,
 		Parent = f,
-	}, { Kit.corner(ICON), Kit.stroke(color, 1, 0.35) })
+	}, { Kit.round() })
 	local icon = o.icon or def.icon
 	if icon == "!" then
 		bang(badge, ICON - 8, color)

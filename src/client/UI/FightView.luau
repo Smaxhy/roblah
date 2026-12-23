@@ -46,6 +46,7 @@ local HunterUi = require(script.Parent.HunterUi)
 local Vfx = require(script.Parent.Vfx)
 local Motion = require(script.Parent.Motion)
 local Keys = require(script.Parent.Keys)
+local Emblem = require(script.Parent.Emblem)
 local Arena = require(script.Parent.Arena)
 local Stage = require(script.Parent.Stage)
 local AvatarView = require(script.Parent.AvatarView)
@@ -75,16 +76,9 @@ local MANA = Color3.fromRGB(96, 168, 255)
 local Z = 80
 local SEP = "  ·  "
 local TONE = { good = C.good, danger = C.crimsonHi, muted = C.faint, voice = C.accentHi }
-local ACTION_COLOR = {
-	attack = C.accentHi,
-	skill = MANA,
-	guard = C.strange,
-	potion = C.good,
-	order = C.money,
-	flee = C.crimson,
-	yield = C.crimson,
-}
-local ACTION_ICON = { attack = "fighter", skill = "mage", guard = "tanker", potion = "healer", order = "ranger" }
+-- (the moves are plain graphite, as in the walked fight's menu; only the way out is red)
+local ACTION_COLOR = { flee = C.crimsonHi, yield = C.crimsonHi }
+local ACTION_ICON = { attack = "misc.fight", skill = "misc.star", guard = "act.shield", potion = "act.heal", order = "tab.crew", flee = "misc.cross", yield = "misc.cross" }
 local GAME_COLOR = { weakpoint = C.money, struggle = C.crimsonHi, runes = MANA, crystals = C.strange }
 local RUNE_COLORS = { Color3.fromRGB(255, 96, 96), Color3.fromRGB(255, 206, 92), Color3.fromRGB(110, 220, 140), Color3.fromRGB(96, 168, 255), Color3.fromRGB(200, 130, 255) }
 local HOLD_RATE = 4.4 -- (WEAPONS LOCKED: holding pushes this many times a second, for hands that can't tap fast)
@@ -160,25 +154,25 @@ local function alive(inst: Instance?): boolean
 	return ok and parent ~= nil
 end
 
--- a small rounded tag: "YOU", "AT YOU", "24 POWER"
+-- a word or two in small capitals: "YOU", "24 POWER"; a filled one ("AT YOU") has a quiet ground
 local function pill(parent: Instance, text: string, color: Color3, order: number, z: number, filled: boolean?): TextLabel
 	return new("TextLabel", {
 		Name = "Pill",
-		BackgroundColor3 = if filled then color else color:Lerp(BLACK, 0.72),
+		BackgroundColor3 = color:Lerp(C.panel, 0.8),
+		BackgroundTransparency = if filled then 0 else 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(0, 18),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = string.upper(text),
-		FontFace = F.display,
+		FontFace = F.displayMed,
 		TextSize = 11,
-		TextColor3 = if filled then (C.onAccent or BLACK) else color:Lerp(WHITE, 0.25),
+		TextColor3 = color:Lerp(WHITE, 0.15),
 		LayoutOrder = order,
 		ZIndex = z,
 		Parent = parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }),
-		new("UIStroke", { Color = color, Thickness = 1, Transparency = if filled then 1 else 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		new("UICorner", { CornerRadius = UDim.new(0, 5) }),
+		new("UIPadding", { PaddingLeft = UDim.new(0, if filled then 6 else 0), PaddingRight = UDim.new(0, if filled then 6 else 4) }),
 	})
 end
 
@@ -216,9 +210,9 @@ local function build(self, root: Frame)
 	local wide = self.wide
 	local pad = if wide then 24 else 12
 	local topInset = 46
-	local headerH = if wide then 104 else 100
-	local actionsH = if wide then 98 else 150
-	local partyH = if wide then 70 else 62
+	local headerH = if wide then 78 else 74
+	local actionsH = if wide then 72 else 140
+	local partyH = if wide then 54 else 50
 	local resultH = 24
 	local midTop = topInset + 6 + headerH + (if wide then 16 else 10)
 	local partyBottom = pad + actionsH + 8
@@ -232,27 +226,28 @@ local function build(self, root: Frame)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, topInset + 6),
-		Size = if wide then UDim2.new(0.66, 0, 0, headerH) else UDim2.new(1, -pad * 2, 0, headerH),
+		Size = if wide then UDim2.new(0.5, 0, 0, headerH) else UDim2.new(1, -pad * 2, 0, headerH),
 		ZIndex = Z + 1,
 		Parent = root,
-	}, { new("UISizeConstraint", { MaxSize = Vector2.new(1040, headerH) }) })
+	}, { new("UISizeConstraint", { MaxSize = Vector2.new(720, headerH) }) })
 	self.header = header
-	local badge = if wide then 58 else 46
+	local badge = if wide then 44 else 40
 	local nameX = badge + 12
 	local rightW = if wide then 170 else 0
 	self.gateSlot = new("Frame", { Name = "GateSlot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(badge, badge), ZIndex = Z + 2, Parent = header })
-	self.kicker = Kit.caps({ Name = "Kicker", Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.crimsonHi, Position = UDim2.fromOffset(nameX, 2), Size = UDim2.new(1, -nameX - rightW, 0, 14), ZIndex = Z + 2, Parent = header })
-	self.foeName = fitLine({ Name = "FoeName", Text = "", FontFace = F.title, TextColor3 = C.text, Position = UDim2.fromOffset(nameX, 17), Size = UDim2.new(1, -nameX - rightW, 0, if wide then 34 else 26), ZIndex = Z + 2, Parent = header }, if wide then 32 else 24)
-	self.foeTitle = Kit.caps({ Name = "FoeTitle", Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.sub, Position = UDim2.fromOffset(nameX, if wide then 54 else 46), Size = UDim2.new(1, -nameX - (if wide then rightW else 120), 0, 14), ZIndex = Z + 2, Parent = header })
-	self.hpText = new("TextLabel", { Name = "HpText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if wide then 34 else 44), Size = UDim2.fromOffset(if wide then 160 else 116, if wide then 22 else 16), FontFace = F.mono, TextSize = if wide then 17 else 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = Z + 3, Parent = header })
-	local barY = if wide then 74 else 66
-	local barH = if wide then 18 else 14
+	self.kicker = Kit.caps({ Name = "Kicker", Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.sub, Position = UDim2.fromOffset(nameX, 0), Size = UDim2.new(1, -nameX - rightW, 0, 14), ZIndex = Z + 2, Parent = header })
+	self.foeName = fitLine({ Name = "FoeName", Text = "", FontFace = F.title, TextColor3 = C.text, Position = UDim2.fromOffset(nameX, 13), Size = UDim2.new(1, -nameX - (if wide then rightW else 112), 0, 24), ZIndex = Z + 2, Parent = header }, if wide then 22 else 20)
+	self.foeTitle = Kit.caps({ Name = "FoeTitle", Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.sub, Position = UDim2.fromOffset(nameX, 36), Size = UDim2.new(1, -nameX - (if wide then rightW else 0), 0, 14), ZIndex = Z + 2, Parent = header })
+	self.hpText = new("TextLabel", { Name = "HpText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 15), Size = UDim2.fromOffset(if wide then 160 else 108, 20), FontFace = F.title, TextSize = if wide then 16 else 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = Z + 3, Parent = header })
+	-- (the same slim bar as the walked fight's: what was just lost stays pale behind it, then drains)
+	local barY, barH = 55, 9
 	local hpHolder = new("Frame", { Name = "Hp", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, barY), Size = UDim2.new(1, 0, 0, barH), ZIndex = Z + 2, Parent = header })
-	local hpBack, hpFill, hpGhost = HunterUi.healthBar(hpHolder, Z + 2, C.crimson, barH, true)
-	pcall(HunterUi.glow, hpBack, C.crimson, 0.1)
+	local hpBack = new("Frame", { Name = "Track", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z + 2, Parent = hpHolder }, { Kit.round() })
+	local hpGhost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(244, 236, 230), BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z + 3, Parent = hpBack }, { Kit.round() })
+	local hpFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.crimson, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z + 4, Parent = hpBack }, { Kit.round() })
 	self.hpFill, self.hpGhost, self.hpHolder, self.barH = hpFill, hpGhost, hpHolder, barH
 	-- (a duel: their MP, a thin line under their Health)
-	self.foeMp = HunterUi.bar(header, { name = "FoeMp", color = MANA, value = 1, height = 5, position = UDim2.fromOffset(0, barY + barH + 5), size = UDim2.new(1, 0, 0, 5), zIndex = Z + 2 })
+	self.foeMp = HunterUi.bar(header, { name = "FoeMp", color = MANA, value = 1, height = 4, position = UDim2.fromOffset(0, barY + barH + 4), size = UDim2.new(1, 0, 0, 4), zIndex = Z + 2 })
 	self.foeMp.frame.Visible = false
 	self.marks = {}
 
@@ -260,16 +255,13 @@ local function build(self, root: Frame)
 	local mid = new("Frame", { Name = "Middle", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad, midTop), Size = UDim2.new(1, -pad * 2, 1, -midTop - midBottom), ZIndex = Z + 1, Parent = root })
 	self.mid = mid
 	local figureBox = new("Frame", { Name = "Figure", BackgroundTransparency = 1, ZIndex = Z + 1, Parent = mid })
-	local incoming = new("Frame", { Name = "Incoming", BackgroundColor3 = Color3.fromRGB(30, 12, 24), BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid }, {
-		Kit.corner(12),
-		new("UIStroke", { Color = C.crimson, Thickness = 1.5, Transparency = 0.15 }),
-		Kit.gradient(WHITE, Color3.fromRGB(150, 140, 168), 90),
+	local incoming = new("Frame", { Name = "Incoming", BackgroundColor3 = C.panel, BackgroundTransparency = 0.06, BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid }, {
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }),
 	})
-	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid }, {
-		Kit.corner(12),
-		Kit.stroke(C.accent, 1, 0.7),
-	})
-	local teleH = if wide then 168 else 112
+	self.inEdge = Kit.stroke(C.crimsonHi, 1, 0.6)
+	self.inEdge.Parent = incoming
+	local logBox = new("Frame", { Name = "Log", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid })
+	local teleH = if wide then 148 else 108
 	if wide then
 		figureBox.Size = UDim2.new(0.66, 0, 1, 0)
 		incoming.Position = UDim2.new(0.68, 0, 0, 0)
@@ -284,27 +276,22 @@ local function build(self, root: Frame)
 		logBox.Size = UDim2.new(0.56, -4, 1, -teleH - 8)
 	end
 	self.figureBox, self.incoming, self.logBox = figureBox, incoming, logBox
-	self.teleGlow = HunterUi.glow(incoming, C.crimson, 0.12)
 
 	-- INCOMING: the kicker and its word, the move, what it is, what to do, at whom
-	new("Frame", { Name = "Edge", BackgroundColor3 = C.crimsonHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(1, -24, 0, 2), ZIndex = Z + 4, Parent = incoming }, {
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }),
-	})
 	self.inKicker = row(incoming, "IncomingHead", Z + 3, { Position = UDim2.fromOffset(14, if wide then 12 else 9), Size = UDim2.new(1, -28, 0, 18) })
 	self.inName = fitLine({ Name = "IncomingName", Text = "", FontFace = F.title, TextColor3 = C.text, Position = UDim2.fromOffset(14, if wide then 36 else 31), Size = UDim2.new(1, -28, 0, if wide then 26 else 20), ZIndex = Z + 3, Parent = incoming }, if wide then 22 else 18)
-	self.inText = new("TextLabel", { Name = "IncomingText", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 66), Size = UDim2.new(1, -28, 0, 18), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Text = "", Visible = wide, ZIndex = Z + 3, Parent = incoming })
-	self.inTip = new("TextLabel", { Name = "IncomingTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, if wide then 90 else 55), Size = UDim2.new(1, -28, 0, if wide then 36 else 30), FontFace = F.uiBold, TextSize = if wide then 13 else 12, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = "", ZIndex = Z + 3, Parent = incoming })
+	self.inText = new("TextLabel", { Name = "IncomingText", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 62), Size = UDim2.new(1, -28, 0, 18), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Text = "", Visible = wide, ZIndex = Z + 3, Parent = incoming })
+	self.inTip = new("TextLabel", { Name = "IncomingTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, if wide then 82 else 53), Size = UDim2.new(1, -28, 0, if wide then 34 else 30), FontFace = F.uiMedium, TextSize = if wide then 13 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = "", ZIndex = Z + 3, Parent = incoming })
 	self.inTags = row(incoming, "IncomingTags", Z + 3, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, if wide then -12 else -8), Size = UDim2.new(1, -28, 0, 18) })
 
 	-- the log: what happened, newest at the bottom
-	Kit.caps({ Name = "LogTitle", Text = "Battle log", FontFace = F.display, Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 0, 14), TextSize = 11, TextColor3 = C.accentHi, ZIndex = Z + 3, Parent = logBox })
-	new("Frame", { Name = "Rule", BackgroundColor3 = C.accent, BackgroundTransparency = 0.75, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 1), ZIndex = Z + 3, Parent = logBox })
+	Kit.caps({ Name = "LogTitle", Text = "What happened", FontFace = F.display, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 14), TextSize = 11, TextColor3 = C.sub, ZIndex = Z + 3, Parent = logBox })
 	self.logLines = new("ScrollingFrame", {
 		Name = "Lines",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(12, 34),
-		Size = UDim2.new(1, -24, 1, -42),
+		Position = UDim2.fromOffset(12, 26),
+		Size = UDim2.new(1, -24, 1, -30),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -336,25 +323,20 @@ local function build(self, root: Frame)
 	-- ── your moves ──
 	local actions = new("Frame", {
 		Name = "Actions",
-		BackgroundColor3 = C.panel,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, pad, 1, -pad),
 		Size = UDim2.new(1, -pad * 2, 0, actionsH),
 		ZIndex = Z + 1,
 		Parent = root,
-	}, {
-		Kit.corner(12),
-		Kit.stroke(C.accent, 1.2, 0.6),
-		Kit.gradient(WHITE, Color3.fromRGB(170, 178, 204), 90),
 	})
 	self.actions = actions
 	-- (the buttons sit in an inner frame with no padding, so the grid's cells add up to its width
 	-- however a padding would be counted)
-	local moves = new("Frame", { Name = "Moves", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -20), ZIndex = Z + 1, Parent = actions })
+	local moves = new("Frame", { Name = "Moves", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = Z + 1, Parent = actions })
 	self.moves = moves
-	self.gridLayout = new("UIGridLayout", { CellSize = UDim2.new(1 / 6, -6, 1, 0), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })
+	self.gridLayout = new("UIGridLayout", { CellSize = UDim2.new(1 / 6, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })
 	self.waiting = new("TextLabel", { Name = "Waiting", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -(pad + actionsH / 2)), Size = UDim2.new(1, -pad * 4, 0, 22), FontFace = F.uiMedium, TextSize = 15, TextColor3 = C.sub, Text = "", Visible = false, ZIndex = Z + 4, Parent = root })
 
 	-- it comes in: the top drops, the bottom rises
@@ -377,7 +359,7 @@ function FightView.open(ctx, layer: Instance, handlers: any, kind: string?)
 	self.keyFns = {}
 	local root = new("Frame", {
 		Name = "FightView",
-		BackgroundColor3 = Color3.fromRGB(6, 7, 14),
+		BackgroundColor3 = C.shade,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = Z,
@@ -386,9 +368,9 @@ function FightView.open(ctx, layer: Instance, handlers: any, kind: string?)
 	})
 	root:SetAttribute("Kind", self.kind)
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 12, 30)),
-		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(12, 12, 28)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 6, 14)),
+		ColorSequenceKeypoint.new(0, C.panel),
+		ColorSequenceKeypoint.new(0.45, C.panelLo),
+		ColorSequenceKeypoint.new(1, C.shade),
 	}), Parent = root })
 	self.root = root
 	self.wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
@@ -454,10 +436,10 @@ function FightView:ensureArena(left, right, set: string, seed: any)
 	self.arena = arena
 	self.root.BackgroundTransparency = 1
 	self.figureBox.Visible = false
-	new("Frame", { Name = "ScrimTop", BackgroundColor3 = Color3.fromRGB(4, 4, 12), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.L.midTop + 40), ZIndex = Z, Parent = self.root }, {
+	new("Frame", { Name = "ScrimTop", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.L.midTop + 40), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
-	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = Color3.fromRGB(4, 5, 12), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.L.midBottom + 50), ZIndex = Z, Parent = self.root }, {
+	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, self.L.midBottom + 50), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.3), NumberSequenceKeypoint.new(1, 0.04) }) }),
 	})
 end
@@ -517,16 +499,15 @@ function FightView:setTop(name: string, title: string, hp: number, maxHp: number
 	end
 	self.marks = {}
 	for _, at in marks or {} do
-		local color = if s <= at then C.crimsonHi else Theme.rankTrim
-		table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 0, -3), Size = UDim2.fromOffset(2, self.barH + 6), ZIndex = Z + 5, Parent = self.hpHolder }))
-		table.insert(self.marks, new("Frame", { Name = "PhaseDiamond", BackgroundColor3 = Color3.fromRGB(20, 10, 18), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(at, 0, 0, -4), Size = UDim2.fromOffset(9, 9), Rotation = 45, ZIndex = Z + 6, Parent = self.hpHolder }, { new("UIStroke", { Color = color, Thickness = 1.5 }) }))
+		local color = if s <= at then C.crimsonHi else WHITE
+		table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = color, BackgroundTransparency = 0.2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 0, -2), Size = UDim2.fromOffset(2, self.barH + 4), ZIndex = Z + 5, Parent = self.hpHolder }))
 	end
 end
 
 -- ── THE MIDDLE ──────────────────────────────────────────────────────────────
 function FightView:setIncoming(word: string, name: string, text: string?, tip: string, tags: { any }, heavy: boolean?)
 	clear(self.inKicker)
-	pill(self.inKicker, if self.kind == "duel" then "Their move" else "Incoming", C.crimsonHi, 1, Z + 4, true)
+	pill(self.inKicker, if self.kind == "duel" then "Their move" else "Incoming", C.sub, 1, Z + 4)
 	if word ~= "" then
 		pill(self.inKicker, word, if heavy then C.crimsonHi else C.money, 2, Z + 4)
 	end
@@ -538,9 +519,8 @@ function FightView:setIncoming(word: string, name: string, text: string?, tip: s
 	for i, t in tags do
 		pill(self.inTags, t[1], t[2], i, Z + 4, t[3])
 	end
-	if self.teleGlow then
-		pcall(HunterUi.setGlow, self.teleGlow, if heavy then 0.28 else 0.12)
-	end
+	self.inEdge.Transparency = if heavy then 0.1 else 0.65
+	self.inEdge.Thickness = if heavy then 1.6 else 1
 end
 
 function FightView:setLog(log: any)
@@ -590,20 +570,20 @@ end
 -- ── YOUR PARTY ──────────────────────────────────────────────────────────────
 function FightView:card(f: any, order: number)
 	local wide = self.wide
-	local w, h = if wide then 228 else 178, self.L.partyH
-	local tone = if f.down or f.fled then C.faint elseif f.targeted then C.crimsonHi elseif f.me then C.accent elseif f.ally then C.good else C.strokeHi
+	local w, h = if wide then 212 else 168, self.L.partyH - 4
+	local tone = if f.down or f.fled then C.faint elseif f.targeted then C.crimsonHi elseif f.me then C.accent else C.strokeHi
 	local card = new("Frame", {
 		Name = "Fighter_" .. tostring(f.key),
-		BackgroundColor3 = if f.targeted and not f.down then Color3.fromRGB(40, 16, 30) else C.panelHi,
+		BackgroundColor3 = C.panel,
+		BackgroundTransparency = if f.me then 0 else 0.25,
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(w, h),
 		LayoutOrder = order,
 		ZIndex = Z + 2,
 		Parent = self.party,
 	}, {
-		Kit.corner(10),
-		new("UIStroke", { Color = tone, Thickness = if f.targeted and not f.down then 2 else 1.2, Transparency = if f.targeted or f.me then 0.05 else 0.45 }),
-		Kit.gradient(WHITE, Color3.fromRGB(160, 166, 192), 90),
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.stroke(tone, if f.targeted and not f.down then 1.4 else 1, if f.targeted and not f.down then 0.25 elseif f.me then 0.55 else 1),
 	})
 	if f.ally then
 		card:SetAttribute("Ally", true)
@@ -611,7 +591,7 @@ function FightView:card(f: any, order: number)
 	local fade = if f.down or f.fled then 0.45 else 0
 	local life = self.ctx and self.ctx.state and self.ctx.state.life
 	local classId = if f.ally then f.class elseif f.me then (f.class or HunterUi.lifeClass(life)) else f.class
-	local bs = if wide then 40 else 34
+	local bs = if wide then 34 else 30
 	local mark: GuiObject
 	if classId then
 		mark = HunterUi.classBadge(classId, bs)
@@ -624,25 +604,22 @@ function FightView:card(f: any, order: number)
 	Kit.raise(mark, Z + 3)
 	local x = 8 + bs + 8
 	local name = if f.ally then (f.first or f.name) else f.name
-	fitLine({ Name = "Name", Text = tostring(name or "?"), FontFace = F.uiBold, TextColor3 = if f.me then C.accentHi else C.text, TextTransparency = fade, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -x - 54, 0, 17), ZIndex = Z + 3, Parent = card }, if wide then 14 else 13)
+	fitLine({ Name = "Name", Text = tostring(name or "?"), FontFace = F.uiBold, TextColor3 = C.text, TextTransparency = fade, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -x - 54, 0, 17), ZIndex = Z + 3, Parent = card }, if wide then 14 else 13)
 	local tag = new("Frame", { Name = "Tag", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 5), Size = UDim2.fromOffset(46, 18), ZIndex = Z + 3, Parent = card }, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
-	pill(tag, if f.me then "You" elseif f.ally then "Ally" else "Party", if f.me then C.accent elseif f.ally then C.good else C.strokeHi, 1, Z + 4, f.me == true)
+	pill(tag, if f.me then "You" elseif f.ally then "Ally" else "Party", if f.me then C.accent else C.faint, 1, Z + 4)
 	local hpShare = share(f.hp, f.maxHp)
 	if f.me and f.mpMax then
-		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(hpShare), value = hpShare, height = 7, position = UDim2.fromOffset(x, 29), size = UDim2.new(1, -x - 58, 0, 7), zIndex = Z + 3 })
-		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 24), Size = UDim2.fromOffset(48, 16), FontFace = F.mono, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.hp or 0)), ZIndex = Z + 3, Parent = card })
-		HunterUi.bar(card, { name = "MpBar", color = MANA, value = share(f.mp, f.mpMax), height = 5, position = UDim2.fromOffset(x, h - 13), size = UDim2.new(1, -x - 58, 0, 5), zIndex = Z + 3 })
-		new("TextLabel", { Name = "Mp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, h - 19), Size = UDim2.fromOffset(48, 14), FontFace = F.mono, TextSize = 11, TextColor3 = MANA, TextXAlignment = Enum.TextXAlignment.Right, Text = "MP " .. tostring(math.floor(f.mp or 0)), ZIndex = Z + 3, Parent = card })
+		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(hpShare), value = hpShare, height = 5, position = UDim2.fromOffset(x, 27), size = UDim2.new(1, -x - 48, 0, 5), zIndex = Z + 3 })
+		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 21), Size = UDim2.fromOffset(38, 16), FontFace = F.title, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.hp or 0)), ZIndex = Z + 3, Parent = card })
+		HunterUi.bar(card, { name = "MpBar", color = MANA, value = share(f.mp, f.mpMax), height = 3, position = UDim2.fromOffset(x, 40), size = UDim2.new(1, -x - 48, 0, 3), zIndex = Z + 3 })
+		new("TextLabel", { Name = "Mp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 35), Size = UDim2.fromOffset(38, 13), FontFace = F.displayMed, TextSize = 11, TextColor3 = MANA, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.mp or 0)), ZIndex = Z + 3, Parent = card })
 	else
 		local status = if f.down then "Down" elseif f.fled then "Out" elseif f.targeted then "Targeted" elseif f.guarding or f.steady then "Guarding" elseif f.ally then "Fighting" elseif f.acted then "Ready" else "Choosing"
-		Kit.caps({ Name = "Status", Text = status, FontFace = F.display, Position = UDim2.fromOffset(x, 25), Size = UDim2.new(1, -x - 58, 0, 13), TextSize = 11, TextColor3 = if f.targeted and not f.down then C.crimsonHi else C.sub, ZIndex = Z + 3, Parent = card })
-		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(hpShare), value = hpShare, height = 7, position = UDim2.fromOffset(x, h - 16), size = UDim2.new(1, -x - 58, 0, 7), zIndex = Z + 3 })
-		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, h - 21), Size = UDim2.fromOffset(48, 16), FontFace = F.mono, TextSize = 12, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.hp or 0)), ZIndex = Z + 3, Parent = card })
-	end
-	if f.targeted and not f.down then
-		pcall(HunterUi.glow, card, C.crimson, 0.16)
+		Kit.caps({ Name = "Status", Text = status, FontFace = F.display, Position = UDim2.fromOffset(x, 21), Size = UDim2.new(1, -x - 48, 0, 13), TextSize = 11, TextColor3 = if f.targeted and not f.down then C.crimsonHi else C.sub, ZIndex = Z + 3, Parent = card })
+		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(hpShare), value = hpShare, height = 5, position = UDim2.fromOffset(x, h - 13), size = UDim2.new(1, -x - 48, 0, 5), zIndex = Z + 3 })
+		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, h - 19), Size = UDim2.fromOffset(38, 16), FontFace = F.title, TextSize = 12, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.hp or 0)), ZIndex = Z + 3, Parent = card })
 	end
 	return card
 end
@@ -658,11 +635,11 @@ end
 -- a big button: its mark, its name, one short line, its key
 function FightView:bigButton(parent: Instance, id: string, name: string, sub: string, color: Color3, order: number, enabled: boolean, keyN: number?, onClick: () -> ())
 	local wide = self.wide
+	local main = order == 1
 	local btn = Kit.button({
 		name = id,
 		text = "",
-		bg = C.panelHi:Lerp(color, 0.12),
-		strokeColor = color,
+		style = if main then "primary" else "secondary",
 		size = UDim2.fromScale(1, 1),
 		order = order,
 		enabled = enabled,
@@ -671,29 +648,20 @@ function FightView:bigButton(parent: Instance, id: string, name: string, sub: st
 		onClick = onClick,
 		parent = parent,
 	})
-	local is = if wide then 36 else 28
-	local disc = new("Frame", { Name = "Icon", BackgroundColor3 = color:Lerp(BLACK, 0.6), BackgroundTransparency = if enabled then 0 else 0.5, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, if wide then 12 else 8, 0.5, 0), Size = UDim2.fromOffset(is, is), ZIndex = Z + 4, Parent = btn }, {
-		Kit.round(),
-		new("UIStroke", { Color = color, Thickness = 1.2, Transparency = 0.3 }),
-	})
-	local ink = color:Lerp(WHITE, 0.35)
-	local icon: GuiObject
 	local short = (string.gsub(id, "^Act_", ""))
-	local cls = ACTION_ICON[short]
-	if cls then
-		icon = HunterUi.classIcon(cls, math.floor(is * 0.62), ink)
-	else
-		icon = new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(is, is), Text = "»", FontFace = F.title, TextSize = math.floor(is * 0.7), TextColor3 = ink })
-	end
+	local danger = short == "flee" or short == "yield"
+	local ink = if main then C.onAccent elseif danger then color else C.text
+	local is = if wide then 24 else 20
+	local icon = Emblem.make(ACTION_ICON[short] or "misc.star", is, if main or danger then ink else nil)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Parent = disc
+	icon.Position = UDim2.new(0, if wide then 26 else 18, 0.5, 0)
+	icon.Parent = btn
 	Kit.raise(icon, Z + 5)
-	local x = (if wide then 12 else 8) + is + (if wide then 10 else 7)
+	local x = if wide then 48 else 34
 	local fade = if enabled then 0 else 0.5
 	local capW = if self.keys and keyN then 24 else 0
-	fitLine({ Name = "Label", Text = string.upper(name), FontFace = F.display, TextColor3 = C.text, TextTransparency = fade, Position = UDim2.fromOffset(x, if wide then 12 else 11), Size = UDim2.new(1, -x - 6 - capW, 0, if wide then 20 else 17), ZIndex = Z + 4, Parent = btn }, if wide then 17 else 14)
-	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 36 else 32), Size = UDim2.new(1, -x - 6, 0, if wide then 32 else 16), FontFace = F.uiMedium, TextSize = if wide then 12 else 11, TextColor3 = color:Lerp(C.sub, 0.45), TextTransparency = fade, TextWrapped = wide, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 4, Parent = btn })
+	fitLine({ Name = "Label", Text = string.upper(name), FontFace = F.display, TextColor3 = ink, TextTransparency = fade, Position = UDim2.new(0, x, 0.5, -19), Size = UDim2.new(1, -x - 6 - capW, 0, 18), ZIndex = Z + 4, Parent = btn }, if wide then 16 else 14)
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.new(0, x, 0.5, 1), Size = UDim2.new(1, -x - 6, 0, 16), FontFace = F.uiMedium, TextSize = if wide then 12 else 11, TextColor3 = if main then C.onAccent else C.sub, TextTransparency = math.max(fade, if main then 0.15 else 0), TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, Text = sub, ZIndex = Z + 4, Parent = btn })
 	if self.keys and keyN then
 		local cap = Keys.cap(tostring(keyN))
 		cap.AnchorPoint = Vector2.new(1, 0)
@@ -706,7 +674,7 @@ function FightView:bigButton(parent: Instance, id: string, name: string, sub: st
 end
 
 function FightView:layoutGrid(cols: number, rows: number)
-	local gap = 6
+	local gap = 8
 	-- (a pixel spare each way: cells that add up to exactly the width can wrap on rounding)
 	self.gridLayout.CellSize = UDim2.new(1 / cols, -math.ceil(gap * (cols - 1) / cols) - 1, 1 / rows, -math.ceil(gap * (rows - 1) / rows) - 1)
 end
@@ -736,20 +704,20 @@ function FightView:subFor(a: any): string
 	local wide = self.wide
 	local t = self.view and self.view.turns or {}
 	if a.id == "attack" then
-		return if wide then string.format("Hit it. About %d damage.", a.hit or 0) else string.format("~%d dmg", a.hit or 0)
+		return if wide then string.format("About %d damage", a.hit or 0) else string.format("~%d dmg", a.hit or 0)
 	elseif a.id == "skill" then
-		return if wide then string.format("Class skills. MP %d / %d", t.mp or 0, t.mpMax or 0) else string.format("MP %d", t.mp or 0)
+		return if wide then string.format("MP %d / %d", t.mp or 0, t.mpMax or 0) else string.format("MP %d", t.mp or 0)
 	elseif a.id == "guard" then
-		return if wide then "Take less from the next blow." else "Take less"
+		return if wide then "Take less" else "Take less"
 	elseif a.id == "potion" then
-		return if wide then string.format("Heal some Health. %d left.", a.left or 0) else string.format("%d left", a.left or 0)
+		return if wide then string.format("Heal. %d left", a.left or 0) else string.format("%d left", a.left or 0)
 	elseif a.id == "order" then
 		return (if wide then "Party: " else "") .. (ORDER_NAME[self.order] or "Your call")
 	elseif a.id == "flee" or a.id == "yield" then
 		if self.confirming then
 			return "Tap again to leave"
 		end
-		return if a.id == "yield" then (if wide then "End the duel. They win." else "End it") else (if wide then "Leave the fight." else "Leave")
+		return if a.id == "yield" then (if wide then "They win" else "End it") else "Leave"
 	end
 	return ""
 end
@@ -901,28 +869,29 @@ function FightView:openPanel(name: string, title: string, items: { any }, onPick
 	self.panel = name
 	local L = self.L
 	local wide = self.wide
-	local h = L.resultBottom + L.resultH - L.pad
+	-- (as tall as what it lists, up to the room there is)
+	local rows = math.ceil(#items / (if wide then 2 else 1))
+	local h = math.max(math.min(L.resultBottom + L.resultH - L.pad + (if wide then 40 else 60), 60 + rows * 58), L.actionsH)
 	local panel = new("Frame", {
 		Name = name,
 		BackgroundColor3 = C.panel,
-		BackgroundTransparency = 0.04,
 		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, L.pad, 1, -L.pad),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -L.pad),
 		Size = UDim2.new(1, -L.pad * 2, 0, h),
 		ZIndex = Z + 6,
 		Parent = self.root,
 	}, {
-		Kit.corner(12),
-		Kit.stroke(C.accent, 1.2, 0.4),
-		Kit.gradient(WHITE, Color3.fromRGB(170, 178, 204), 90),
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Kit.stroke(C.strokeHi, 1, 0.72),
+		new("UISizeConstraint", { MaxSize = Vector2.new(860, 400) }),
 	})
 	self.panelFrame = panel
 	self.actions.Visible = false
 	self.party.Visible = false
 	self.result.Visible = false
 	self.keyFns = {}
-	Kit.caps({ Name = "PanelTitle", Text = title, FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -130, 0, 16), ZIndex = Z + 7, Parent = panel })
+	Kit.caps({ Name = "PanelTitle", Text = title, FontFace = F.display, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -130, 0, 16), ZIndex = Z + 7, Parent = panel })
 	Kit.button({ name = "Back", text = "Back", style = "secondary", size = UDim2.fromOffset(96, 34), position = UDim2.new(1, -10, 0, 8), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 8, parent = panel, onClick = function()
 		self:showActions()
 	end })
@@ -941,7 +910,7 @@ function FightView:openPanel(name: string, title: string, items: { any }, onPick
 		Parent = panel,
 	})
 	local cols = if wide then 2 else 1
-	local cellH = if wide then 58 else 52
+	local cellH = 50
 	new("UIGridLayout", { CellSize = UDim2.new(1 / cols, if cols > 1 then -4 else -1, 0, cellH), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	for i, it in items do
 		local enabled = it.enabled ~= false
@@ -951,7 +920,7 @@ function FightView:openPanel(name: string, title: string, items: { any }, onPick
 				onPick(it)
 			end
 		end
-		local btn = Kit.button({ name = it.name, text = "", bg = C.panelHi:Lerp(color, if it.current then 0.22 else 0.1), strokeColor = color, size = UDim2.fromScale(1, 1), order = i, enabled = enabled, corner = 10, zIndex = Z + 8, parent = list, onClick = go })
+		local btn = Kit.button({ name = it.name, text = "", style = "secondary", bg = if it.current then C.panelHi:Lerp(WHITE, 0.1) else nil, size = UDim2.fromScale(1, 1), order = i, enabled = enabled, corner = 10, zIndex = Z + 8, parent = list, onClick = go })
 		local capW = if self.keys then 26 else 0
 		local rightW = if it.right then 64 else 0
 		local fade = if enabled then 0 else 0.5
@@ -1357,9 +1326,8 @@ function FightView:openMoment(kind: string, where: string): Frame
 	local f
 	if where == "actions" then
 		f = new("Frame", { Name = kind, BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.pad, 1, -L.pad), Size = UDim2.new(1, -L.pad * 2, 0, L.actionsH), ZIndex = Z + 6, Parent = self.root }, {
-			Kit.corner(12),
-			Kit.stroke(C.accentHi, 1.5, 0.2),
-			Kit.gradient(WHITE, Color3.fromRGB(170, 178, 204), 90),
+			new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Kit.stroke(C.strokeHi, 1, 0.6),
 		})
 		self.actions.Visible = false
 	elseif where == "middle" then
@@ -1367,9 +1335,9 @@ function FightView:openMoment(kind: string, where: string): Frame
 		self.incoming.Visible = false
 		self.logBox.Visible = false
 	else
-		f = new("Frame", { Name = kind, BackgroundColor3 = Color3.fromRGB(6, 7, 16), BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
-			Kit.corner(14),
-			Kit.stroke(C.crimsonHi, 1.5, 0.35),
+		f = new("Frame", { Name = kind, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
+			new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Kit.stroke(C.strokeHi, 1, 0.6),
 		})
 		self.incoming.Visible = false
 		self.logBox.Visible = false
@@ -1416,10 +1384,10 @@ function FightView:timing(bar: any, title: string, fn: (number) -> ())
 	Kit.caps({ Name = "TimingTitle", Text = title, FontFace = F.display, TextSize = 16, TextColor3 = C.accentHi, Position = UDim2.fromOffset(14, 8), Size = UDim2.new(0.4, -14, 0, 20), ZIndex = Zt, Parent = f })
 	local status = new("TextLabel", { Name = "Grade", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0.6, -14, 0, 20), FontFace = F.display, TextSize = 16, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = if wide then string.upper(if self.keys then "Press Space in the bright zone" else "Tap in the bright zone") else "", ZIndex = Zt, Parent = f })
 	if not wide then
-		new("TextLabel", { Name = "TimingTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 16), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "Tap when the marker is in the bright zone!", ZIndex = Zt, Parent = f })
+		new("TextLabel", { Name = "TimingTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 16), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "Tap when the marker is in the bright zone!", ZIndex = Zt, Parent = f })
 	end
-	local trackY = if wide then 38 else 56
-	local track = new("Frame", { Name = "TimingBar", BackgroundColor3 = Color3.fromRGB(14, 16, 30), BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY), Size = UDim2.new(1, -28, 0, 28), ZIndex = Zt, Parent = f }, {
+	local trackY = if wide then 32 else 50
+	local track = new("Frame", { Name = "TimingBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY), Size = UDim2.new(1, -28, 0, 28), ZIndex = Zt, Parent = f }, {
 		Kit.corner(8),
 		new("UIStroke", { Color = C.strokeHi, Thickness = 1.2, Transparency = 0.3 }),
 	})
@@ -1427,7 +1395,7 @@ function FightView:timing(bar: any, title: string, fn: (number) -> ())
 	new("Frame", { Name = "Zone", BackgroundColor3 = C.accent, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.new(z1, 0, 0, 3), Size = UDim2.new(z2 - z1, 0, 1, -6), ZIndex = Zt + 1, Parent = track }, { Kit.corner(6) })
 	new("Frame", { Name = "Sweet", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Position = UDim2.new(bar.sweet[1], 0, 0, 2), Size = UDim2.new(bar.sweet[2] - bar.sweet[1], 0, 1, -4), ZIndex = Zt + 2, Parent = track }, { Kit.corner(4) })
 	local marker = new("Frame", { Name = "Marker", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 5, 1, 14), ZIndex = Zt + 3, Parent = track }, { Kit.corner(3) })
-	local timerBack = new("Frame", { Name = "Timer", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY + 36), Size = UDim2.new(1, -28, 0, 4), ZIndex = Zt, Parent = f }, { Kit.round() })
+	local timerBack = new("Frame", { Name = "Timer", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(14, trackY + 33), Size = UDim2.new(1, -28, 0, 4), ZIndex = Zt, Parent = f }, { Kit.round() })
 	local timer = new("Frame", { Name = "Left", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Zt + 1, Parent = timerBack }, { Kit.round() })
 	local pos, done = 0, false
 	local function finish(v: number, word: string?, color: Color3?)
@@ -1461,7 +1429,7 @@ function FightView:timing(bar: any, title: string, fn: (number) -> ())
 		end
 	end)
 	if not wide then
-		Kit.button({ name = "Tap", text = "Tap!", style = "primary", size = UDim2.new(1, -28, 0, 44), position = UDim2.new(0, 14, 1, -8), anchor = Vector2.new(0, 1), textSize = 18, zIndex = Zt + 6, parent = f, onClick = function()
+		Kit.button({ name = "Tap", text = "Tap!", style = "primary", size = UDim2.new(1, -28, 0, 42), position = UDim2.new(0, 14, 1, -6), anchor = Vector2.new(0, 1), textSize = 18, zIndex = Zt + 6, parent = f, onClick = function()
 			if self.tapFn then
 				self.tapFn()
 			end
@@ -1569,11 +1537,12 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 	local stroke = f:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Color = color
+		stroke.Transparency = 0.5
 	end
 	Kit.caps({ Name = "GameKicker", Text = "Boss moment" .. SEP .. "Phase " .. tostring(spec.phase or 2), FontFace = F.display, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 14), ZIndex = Zt, Parent = f })
-	new("TextLabel", { Name = "GameTitle", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 36), FontFace = F.title, TextSize = if wide then 32 else 26, TextColor3 = color, Text = tostring(spec.title or "Boss moment"), ZIndex = Zt, Parent = f })
+	new("TextLabel", { Name = "GameTitle", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 36), FontFace = F.title, TextSize = if wide then 28 else 24, TextColor3 = C.text, Text = tostring(spec.title or "Boss moment"), ZIndex = Zt, Parent = f })
 	local tip = new("TextLabel", { Name = "GameTip", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 68), Size = UDim2.new(1, -32, 0, 36), FontFace = F.uiBold, TextSize = if wide then 16 else 14, TextColor3 = C.text, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = tostring(spec.tip or ""), ZIndex = Zt, Parent = f })
-	local timerBack = new("Frame", { Name = "GameTimer", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.new(0, 24, 0, 110), Size = UDim2.new(1, -48, 0, 8), ZIndex = Zt, Parent = f }, { Kit.round() })
+	local timerBack = new("Frame", { Name = "GameTimer", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.new(0, 24, 0, 110), Size = UDim2.new(1, -48, 0, 4), ZIndex = Zt, Parent = f }, { Kit.round() })
 	local timer = new("Frame", { Name = "Left", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Zt + 1, Parent = timerBack }, { Kit.round() })
 	local area = new("Frame", { Name = "Play", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 128), Size = UDim2.new(1, -32, 1, -172), ZIndex = Zt, Parent = f })
 	local status = new("TextLabel", { Name = "GameStatus", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -32, 0, 24), FontFace = F.display, TextSize = 18, TextColor3 = C.sub, Text = "", ZIndex = Zt + 3, Parent = f })
@@ -1617,7 +1586,7 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 		result.taps = 0
 		-- (in the middle of the play area, not stuck to its top)
 		area = new("Frame", { Name = "Struggle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, 0, 0, if wide then 180 else 188), ZIndex = Zt, Parent = area })
-		local meterBack = new("Frame", { Name = "Meter", BackgroundColor3 = Color3.fromRGB(40, 12, 20), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.new(1, -20, 0, 30), ZIndex = Zt, Parent = area }, {
+		local meterBack = new("Frame", { Name = "Meter", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.new(1, -20, 0, 30), ZIndex = Zt, Parent = area }, {
 			Kit.corner(10),
 			new("UIStroke", { Color = color, Thickness = 1.5, Transparency = 0.2 }),
 		})
@@ -2134,12 +2103,11 @@ function FightView:done(done)
 		word = if outcome == "won" then "YOU WON" elseif outcome == "fled" then "DUEL OVER" else "YOU LOST"
 		kick = if done and done.outcome == "yield" then (if outcome == "won" then "They gave up" else "You gave up") else "Good fight"
 	end
-	color = if outcome == "won" then Theme.rankTrim elseif outcome == "fled" then C.accentHi else C.crimsonHi
+	color = if outcome == "won" then C.accent elseif outcome == "fled" then C.accentHi else C.crimsonHi
 	local card = new("Frame", { Name = "EndCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -24, 0, 220), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 8, Parent = f }, {
 		new("UISizeConstraint", { MaxSize = Vector2.new(520, 220) }),
-		Kit.corner(14),
-		new("UIStroke", { Color = color, Thickness = 2, Transparency = 0.1 }),
-		Kit.gradient(WHITE, Color3.fromRGB(150, 158, 188), 90),
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Kit.stroke(color, 1, 0.5),
 	})
 	Kit.caps({ Name = "Kicker", Text = kick, FontFace = F.display, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 9, Parent = card })
 	local wl = fitLine({ Name = "Word", Text = word, FontFace = F.title, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -32, 0, 50), ZIndex = Z + 9, Parent = card }, 44)

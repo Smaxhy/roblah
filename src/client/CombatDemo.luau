@@ -121,6 +121,21 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		s.dungeon = dungeon({ id = 77, state = "boss", title = "A Red Gate", rank = 4, kind = "red", room = { index = 4, count = 4, kind = "boss", name = "The throne in the snow", left = 1, total = 1 }, objective = "Bring down Wraith Lord", boss = { name = "Wraith Lord", title = "What the reading missed", hp = 1340, maxHp = 14200, phase = 3, phases = 3 }, potions = 0 })
 		s.party = { PARTY[1] }
 		s.cooldowns = {}
+	elseif name == "tank" then
+		-- (a Tanker with a ward up: the guard bar)
+		s.identity = { rank = 3, class = "tanker", name = "Seo-yun Han", weapon = "Bulwark" }
+		s.bar = bar(Abilities, "tanker", 3)
+		s.vitals = { hp = 512, maxHp = 760, mana = 130, manaMax = 260, potions = 2, dodges = 2, dodgeMax = 2, blocking = false, combo = 1, guardCut = 45, guardLeft = 5.2, guardTime = 8 }
+		s.dungeon = dungeon({ state = "boss", room = { index = 3, count = 3, kind = "boss", name = "The boss room", left = 1, total = 1 }, objective = "Bring down Orc Warlord", boss = { name = "Orc Warlord", title = "Chief of the war band", hp = 7120, maxHp = 9600, phase = 1, phases = 3 }, potions = 2 })
+		s.party = { PARTY[2], PARTY[3] }
+	elseif name == "heal" then
+		-- (a Healer: who needs you most is marked)
+		s.identity = { rank = 3, class = "healer", name = "Seo-yun Han", weapon = "Mercy Lantern" }
+		s.bar = bar(Abilities, "healer", 3)
+		s.vitals = { hp = 300, maxHp = 360, mana = 210, manaMax = 420, potions = 1, dodges = 2, dodgeMax = 2, blocking = false, combo = 0 }
+		s.dungeon = dungeon({})
+		s.party = { { name = "Han Jae-won", class = "tanker", rank = 4, hp = 290, maxHp = 820 }, { name = "Kwon Ji-ho", class = "assassin", rank = 3, hp = 310, maxHp = 380 }, PARTY[3] }
+		s.target = { name = "Orc Raider", rank = 3, hp = 212, maxHp = 540, locked = false }
 	elseif name == "duel" then
 		s.dungeon = { id = 90, state = "fight", title = "Duel", rank = 3, kind = "duel", objective = "First to fall.", opponent = { name = "Kwon Ji-ho", title = "C-rank Assassin", hp = 268, maxHp = 400, phase = 1, phases = 1 } }
 		s.cooldowns = {}

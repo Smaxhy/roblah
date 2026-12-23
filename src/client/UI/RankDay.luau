@@ -25,6 +25,7 @@ local UI = script.Parent
 local Theme = require(UI:WaitForChild("Theme"))
 local Motion = require(UI:WaitForChild("Motion"))
 local NpcProfile = require(UI:WaitForChild("NpcProfile"))
+local Moments = require(UI:WaitForChild("Moments"))
 local Kit = NpcProfile.kit -- (the Hunter screens' kit: label, button, narrow, tween)
 
 local C = Kit.C or Theme.colors
@@ -92,34 +93,34 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 	local orbPx = if narrow then 170 else 230
 	local S: any = { kind = kind, rank = rank, chips = {} }
 	S.root = new("TextButton", {
-		Name = "RankDay", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(6, 8, 18), BackgroundTransparency = 0,
+		Name = "RankDay", AutoButtonColor = false, BackgroundColor3 = C.shade, BackgroundTransparency = 0,
 		BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 60, Parent = layer,
 	})
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(14, 20, 42), Color3.fromRGB(4, 5, 12)), Parent = S.root })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 192, 200)), Parent = S.root })
 	-- the hall: a soft light on the floor under the orb
 	new("Frame", {
 		Name = "Floor", BackgroundColor3 = C.accent or Color3.fromRGB(90, 150, 255), BackgroundTransparency = 0.86, BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 0.4), ZIndex = 60, Parent = S.root,
 	}, { new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) }) }) })
 	S.title = Kit.label(S.root, {
-		Name = "Title", Text = if kind == "reassess" then "RE-ASSESSMENT" else "RANK DAY", FontFace = F.display, TextSize = if narrow then 26 else 34,
+		Name = "Title", Text = if kind == "reassess" then "Second reading" else "Rank Day", FontFace = F.display, TextSize = if narrow then 26 else 34,
 		TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if narrow then 70 else 60),
 		Size = UDim2.new(1, -32, 0, 40), ZIndex = 62,
 	})
 	S.sub = Kit.label(S.root, {
-		Name = "Sub", Text = "THE ASSOCIATION'S EXAM CENTRE", FontFace = F.uiBold, TextSize = if narrow then 12 else 13,
+		Name = "Sub", Text = "The Association's exam centre", FontFace = F.ui, TextSize = if narrow then 12 else 13,
 		TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if narrow then 104 else 100),
 		Size = UDim2.new(1, -32, 0, 18), ZIndex = 62,
 	})
 	-- the orb: cold glass, lit from its core outward
 	S.orb = new("Frame", {
 		Name = "Orb", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(orbPx, orbPx),
-		BackgroundColor3 = Color3.fromRGB(26, 34, 58), BorderSizePixel = 0, ZIndex = 62, Parent = S.root,
+		BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = 62, Parent = S.root,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIGradient", { Rotation = 120, Color = ColorSequence.new(Color3.fromRGB(70, 86, 128), Color3.fromRGB(16, 20, 36)) }),
+		new("UIGradient", { Rotation = 120, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(110, 114, 124)) }),
 	})
-	S.orbStroke = new("UIStroke", { Color = Color3.fromRGB(120, 150, 220), Thickness = 2, Transparency = 0.4, Parent = S.orb })
+	S.orbStroke = new("UIStroke", { Color = C.strokeHi, Thickness = 1.5, Transparency = 0.4, Parent = S.orb })
 	S.core = new("Frame", {
 		Name = "Core", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0, 0),
 		BackgroundColor3 = WHITE, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 63, Parent = S.orb,
@@ -288,6 +289,7 @@ function RankDay.play(ctx: any, layer: Instance, pending: any)
 		-- the reveal
 		flash(if S.rank >= 5 or S.kind == "leveler" then 0.95 else 0.6)
 		RankDay.reveal(S)
+		Moments.burst(S.root, if S.kind == "leveler" then Color3.fromRGB(255, 224, 120) else (Theme.rankColors[S.rank] or WHITE), { at = UDim2.fromScale(0.5, 0.44), size = S.orb.Size.X.Offset * 1.5, z = 64 })
 		S.letterScale.Scale = if reduced then 1 else 2.2
 		S.letter.TextTransparency = 1
 		tween(S.letter, 0.28, { TextTransparency = 0 })

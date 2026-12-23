@@ -150,8 +150,8 @@ local function tile(parent: Instance, order: number, opts)
 	local btn: any = new("TextButton", {
 		Name = opts.id or "Tile",
 		AutoButtonColor = false,
-		BackgroundColor3 = C.panelLo,
-		BackgroundTransparency = if enabled then 0 else 0.4,
+		BackgroundColor3 = C.panelHi,
+		BackgroundTransparency = if enabled then 0 else 0.55,
 		BorderSizePixel = 0,
 		Text = "",
 		LayoutOrder = order,
@@ -160,7 +160,7 @@ local function tile(parent: Instance, order: number, opts)
 		Parent = parent,
 	}, { Kit.corner(4) })
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
-	local restAlpha = if opts.done or opts.failed then 0.2 elseif opts.accent then 0.4 else 0.45
+	local restAlpha = if Theme.flags.graphite then (if opts.done or opts.failed then 0.6 else 1) elseif opts.done or opts.failed then 0.2 elseif opts.accent then 0.4 else 0.45
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
 	stroke.Parent = btn
 	-- the icon
@@ -252,14 +252,14 @@ local function tile(parent: Instance, order: number, opts)
 	if enabled and opts.onClick then
 		Motion.attach(btn, { hover = 1.02, press = 0.96 })
 		btn.MouseEnter:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
+			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
 		end)
 		btn.MouseLeave:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = restColor, Transparency = restAlpha })
-			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelLo })
+			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
 		end)
 		btn.MouseButton1Down:Connect(function()
-			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi })
+			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08) })
 		end)
 		btn.Activated:Connect(opts.onClick)
 	end
@@ -545,16 +545,17 @@ local function groupHead(parent: Instance, order: number, icon: string, name: st
 	em.Position = UDim2.new(0, 2, 0.5, 0)
 	em.ZIndex = 3
 	em.Parent = row
+	em.Visible = not Theme.flags.graphite
 	Kit.raise(em, 3)
 	new("TextLabel", {
 		Name = "Word",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(30, 0),
+		Position = UDim2.fromOffset(if Theme.flags.graphite then 2 else 30, 0),
 		Size = UDim2.new(1, -30 - 90, 1, 0),
 		Text = string.upper(name),
 		FontFace = F.display,
-		TextSize = 15,
-		TextColor3 = C.accentHi,
+		TextSize = if Theme.flags.graphite then 12 else 15,
+		TextColor3 = if Theme.flags.graphite then C.sub else C.accentHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
 		Parent = row,
@@ -576,7 +577,7 @@ local function groupHead(parent: Instance, order: number, icon: string, name: st
 	-- a hairline under the heading
 	new("Frame", {
 		BackgroundColor3 = C.stroke,
-		BackgroundTransparency = 0.5,
+		BackgroundTransparency = if Theme.flags.graphite then 1 else 0.5,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
@@ -604,8 +605,8 @@ local function card(parent: Instance, order: number, opts)
 	local btn: any = new("TextButton", {
 		Name = opts.id or "Card",
 		AutoButtonColor = false,
-		BackgroundColor3 = C.panelLo,
-		BackgroundTransparency = if enabled then 0 else 0.35,
+		BackgroundColor3 = C.panelHi,
+		BackgroundTransparency = if enabled then 0 else 0.55,
 		BorderSizePixel = 0,
 		Text = "",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -615,16 +616,16 @@ local function card(parent: Instance, order: number, opts)
 		Parent = parent,
 	}, { Kit.corner(6), Kit.padding(SP.m, SP.m, SP.m, SP.m) })
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
-	local restAlpha = if opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
+	local restAlpha = if Theme.flags.graphite then 1 elseif opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
 	stroke.Parent = btn
 	-- the icon
 	local badge = new("Frame", {
 		Name = "Badge",
 		BackgroundColor3 = C.panel,
-		BackgroundTransparency = dim,
+		BackgroundTransparency = if Theme.flags.graphite then 1 else dim,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(36, 36),
+		Size = UDim2.fromOffset(28, 28),
 		ZIndex = 2,
 		Parent = btn,
 	}, { Kit.corner(6) })
@@ -658,8 +659,8 @@ local function card(parent: Instance, order: number, opts)
 	local col = new("Frame", {
 		Name = "Words",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(36 + SP.m, 0),
-		Size = UDim2.new(1, -(36 + SP.m) - rightW, 0, 0),
+		Position = UDim2.fromOffset(28 + SP.m, 0),
+		Size = UDim2.new(1, -(28 + SP.m) - rightW, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 2,
 		Parent = btn,
@@ -670,8 +671,8 @@ local function card(parent: Instance, order: number, opts)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Text = Format.escape(opts.name or ""),
-		FontFace = F.displayMed,
-		TextSize = 15,
+		FontFace = F.uiBold,
+		TextSize = 14,
 		TextColor3 = C.text,
 		TextTransparency = dim,
 		TextWrapped = true,
@@ -689,7 +690,7 @@ local function card(parent: Instance, order: number, opts)
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = Format.escape(line),
 			FontFace = F.ui,
-			TextSize = 13,
+			TextSize = 12,
 			TextColor3 = if not enabled and opts.reason then C.faint else C.sub,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -737,14 +738,14 @@ local function card(parent: Instance, order: number, opts)
 	if enabled and opts.onClick then
 		Motion.attach(btn, { hover = 1.01, press = 0.97 })
 		btn.MouseEnter:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
+			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
 		end)
 		btn.MouseLeave:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = restColor, Transparency = restAlpha })
-			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelLo })
+			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
 		end)
 		btn.MouseButton1Down:Connect(function()
-			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi })
+			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08) })
 		end)
 		btn.Activated:Connect(opts.onClick)
 	end
