@@ -119,7 +119,7 @@ return function(L)
         if not m then return end
         s.boss=m
         s.home=at
-        s.limit=now+300
+        s.limit=now+780
         s.castAt=now+6
         m.home=at m.boss=true m.raidBoss=true m.busyUntil=now+4.6
         m.def.aggro=130 m.def.reach*=2.1 m.def.size*=2.55
@@ -141,6 +141,7 @@ return function(L)
             if s.boss~=m or m.hum.Health<=0 or os.clock()<now+4.6 or not credit(s,life,m) then return 0,true end
             return amount
         end
+        require(script.Parent.WorkKit).fit(L,m,{rank=d.rank,near=team})
         s.score=Score.island(Score.bind(m.model,d.score,d.kind,d.rank,nil),false)
         m.model:SetAttribute("Dance",s.score.script)
         local cf,size=m.model:GetBoundingBox()

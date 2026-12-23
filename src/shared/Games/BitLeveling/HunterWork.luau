@@ -69,7 +69,7 @@ W.HUNT = {
 	first = 600, -- seconds after the city wakes before the first is posted
 	every = { 1500, 2400 },
 	signup = 150, -- seconds the board stays open
-	maxSeconds = 720,
+	maxSeconds = 1200,
 	gates = { 2, 4 }, -- hunt Gates: two, and one more for every three Hunters signed up
 	squads = { 2, 4 }, -- NPC Hunter squads that sign up
 	squadSize = 3,
@@ -77,6 +77,7 @@ W.HUNT = {
 	gatePoints = 12, -- a hunt Gate cleared by a party: shared between its Hunters
 	bossHp = 48, -- x its kind's Health, and more for every Hunter and squad
 	bossPerHunter = 0.6,
+	bossPart = 1, -- (its Health is a crowd's fight: Hunter/Scaling.OPEN)
 	bossDmg = 1.5,
 	bossScale = 2.2,
 	take = { 0.35, 0.7, 1 }, -- a lone Hunter's blows on the Hunt boss bite this much (two, three or more)
@@ -324,7 +325,7 @@ W.SALTWIND = {
 	first = 95,
     every = { 920, 1300 },
 	call = 55, -- seconds the relief boats wait before the landing starts
-	maxSeconds = 1080,
+	maxSeconds = 1500,
 	rankFloor = 2,
 	cap = 22, -- monsters alive at once on the island
 	swarm = {
@@ -337,7 +338,7 @@ W.SALTWIND = {
 		{ id = "tunnels", name = "CLEAR THE TUNNELS", objective = "Clear the tunnels: {left} of the swarm left.", total = 18, mix = { "digger", "digger", "soldier", "spitter", "guard" }, per = 6 },
 		{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring down the queen. She can't be fought alone.", guards = 4 },
 	},
-	queen = { name = "The Glasswing Queen", hp = 62, perHunter = 0.7, dmg = 1.6, scale = 2.4, phases = 3, adds = 4 },
+	queen = { name = "The Glasswing Queen", hp = 62, perHunter = 0.7, part = 1, dmg = 1.6, scale = 2.4, phases = 4, adds = 4 }, -- (part: of a whole crowd's fight, Hunter/Scaling.OPEN),
 	points = { wave = 2, chamber = 3, stage = 4 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 10, rankUp = 1, money = 4, title = "Queensbane" },
@@ -361,7 +362,7 @@ W.INVASION = {
 	first = 430,
     every = { 1100, 1450 },
 	warn = 35, -- seconds between the herald's warning and the first wave
-	maxSeconds = 900,
+	maxSeconds = 1500,
 	fronts = 3, -- districts hit at once
 	waves = 3, -- at each front, then its general
 	waveEvery = 23,
@@ -378,7 +379,7 @@ W.INVASION = {
 		{ name = "Dolgrim, the Stone King", key="stone", kind="dwarf_deepking", family = "golems", line = "Step sideways off the fault lines." },
 		{ name = "Ysolde, the Thorn Mother", key="thorn", kind="elder_treant", family = "plants", line = "Spread apart before the roots erupt." },
 	},
-	general = { hp = 38, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
+	general = { hp = 38, perHunter = 0.55, part = 0.8, floor = 2, dmg = 1.45, scale = 2.85 }, -- (a front is held by a few: its fight is set for two at least)
 	points = { wave = 2, general = 6, evac = 1.5, held = 3 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 8, rankUp = 1, money = 4, title = "Crownbreaker" },

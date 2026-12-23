@@ -531,7 +531,7 @@ return {
 			every = { 540, 900 }, -- between events (shorter the more Hunters are walking)
 			gap = 145, -- never two big things (an event, a world boss, a Big Hunt, an arc) starting within this of each other
 			breaks = { waves = { 3, 3, 4, 4, 5, 6 }, waveEvery = 28, escalateAfter = 50, maxSeconds = 300 },
-			worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 600 },
+			worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 780 },
 			storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100 },
 			rain = { seconds = 150, every = 3, per = 2, cap = 24 },
 			red = { leakEvery = 14 },

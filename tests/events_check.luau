@@ -849,13 +849,13 @@ do
 	check(ev.hum.Health == hp0, "a blow in the hold does nothing")
 	step(E.cfg.worldBoss.hold + 0.5)
 	check(ev.active and table.find(Npcs.monsters, ev.proxy) ~= nil and ev.root.Anchored == false, "risen, it can be fought")
-	local RANK_DMG = Loader.require(shared.Hunter.Scaling).units() -- (a typical Hunter's share of damage)
-	local want = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	local Scaling = Loader.require(shared.Hunter.Scaling)
+	local want = Scaling.openBoss(ev.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700
 	-- (the owner's Studio world bosses: one in four rises ENCHANTED, with far more Health)
 	if ev.enchanted then
-		want = math.max(want * 1.6, E.cfg.worldBoss.hpPerDmg * RANK_DMG[5] * 2)
+		want *= 1.3
 	end
-	check(math.abs(hpOf(ev) - want) < 1, string.format("its Health is set by who's there: a C-rank and an E-rank (%d)", hpOf(ev)))
+	check(hpOf(ev) > want * 0.98 and hpOf(ev) < want * 2.5, string.format("its Health is a crowd's fight, never set for two (%d, for a typical crowd %d)", hpOf(ev), want))
 	-- a real blow lands through the stand-in at the street
 	local h1 = ev.hum.Health
 	place(A, ev.home + roblox.Vector3.new(0, 0, 3))

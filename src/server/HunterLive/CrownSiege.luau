@@ -163,13 +163,14 @@ return function(L,inv,IV,Kit,scaleTo)
         if not g then E.finish(ev,"over","The plaza could not open.") return end
         scaleTo(g,ev.rank)
         L.tuneMob(g,E.near(pos,600),ev.rank)
+        Kit.fit(L,g,{rank=ev.rank,near=E.near(pos,600)})
         g.home=pos
         f.general=g
         ev.phase="throne"
         ev.throne=f
         ev.at=pos
         ev.marks={pos}
-        ev.endsAt=now+300
+        ev.endsAt=now+780
         ev.sub="The Borrowed Voice • Central Plaza"
         ev.objective="Open DEFEND CITY and rally to the plaza. Stand in the clear band when the circles appear."
         E.announce("The emergency channel is speaking in your voice. Rally to Central Plaza!","danger",true)

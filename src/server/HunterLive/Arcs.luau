@@ -406,6 +406,13 @@ function Arcs.install(L: any): any
 				error("the queen didn't come")
 			end
 			scaleTo(q, ev.rank)
+			Kit.fit(L, q, { rank = ev.rank, near = onIslandPlayers(), part = SW.queen.part, extra = function()
+				local squads = 0
+				for _, sq in ev.squads do
+					squads += if #sq.members > 0 then 0.5 else 0
+				end
+				return squads
+			end })
 			q.stage = stage
 			ev.queen, ev.queenMax = q, q.hum.MaxHealth
 			ev.data = { n = 1, phase = 1 }
@@ -568,8 +575,8 @@ function Arcs.install(L: any): any
 					swStageDone(ev)
 					return
 				end
-				local share = q.hum.Health / math.max(1, ev.queenMax)
-				local want = if share <= 1 / 3 then 3 elseif share <= 2 / 3 then 2 else 1
+				local share = q.hum.Health / math.max(1, q.hum.MaxHealth)
+				local want = math.clamp(1 + math.floor((1 - share) * SW.queen.phases), 1, SW.queen.phases)
 				if want > d.phase then
 					d.phase = want
                     q.model:SetAttribute("Overture",workspace:GetServerTimeNow())
@@ -612,7 +619,7 @@ function Arcs.install(L: any): any
 				elseif st.id == "tunnels" then
 					v.progress = { have = d.n - (d.left or d.n), need = d.n, label = "Swarm put down" }
 				elseif ev.queen then
-					v.boss = { name = SW.queen.name, hp = math.max(0, math.floor(ev.queen.hum.Health)), maxHp = math.floor(ev.queenMax or 1), phase = d.phase or 1, phases = SW.queen.phases }
+					v.boss = { name = SW.queen.name, hp = math.max(0, math.floor(ev.queen.hum.Health)), maxHp = math.floor(math.max(1, ev.queen.hum.MaxHealth)), phase = d.phase or 1, phases = SW.queen.phases }
 				end
 			end
 			local top = {}
@@ -936,7 +943,7 @@ function Arcs.install(L: any): any
 						end
 					end
 					if on > 0 then
-						f.hp -= math.min(4,on) * IV.pointLoss * dt * (if f.state=="general" then .45 elseif #E.near(f.pos,145)==0 then .22 else .68)
+						f.hp -= math.min(4,on) * IV.pointLoss * dt * (if f.state=="general" then .07 elseif #E.near(f.pos,145)==0 then .22 else .68)
 						pcall(function()
 							f.beacon:SetAttribute("Hp", math.max(0, math.floor(f.hp)))
 						end)
@@ -986,6 +993,9 @@ function Arcs.install(L: any): any
 							if g then
 								scaleTo(g, ev.rank)
                                 L.tuneMob(g,E.near(f.pos,145),ev.rank)
+								Kit.fit(L, g, { rank = ev.rank, near = E.near(f.pos, 145), part = IV.general.part, floor = IV.general.floor, extra = function()
+									return huntersAt(ev, f) - #E.near(f.pos, 120)
+								end })
                                 siege.intro(ev,f,g,now)
 								g.home = f.pos
 								f.general = g
