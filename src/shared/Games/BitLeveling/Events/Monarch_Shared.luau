@@ -275,10 +275,10 @@ return {
 		id = "mr_sh_kingdom_offer",
 		year = 11,
 		title = "An Offer of a Kingdom",
-		text = "A government you won't name in your diary makes you an offer (non-canon): an island ringed with Gates that nobody can hold, and sovereignty over it, flag and all, if you'll hold it. A kingdom, on this side of the Gates, signed and sealed.",
+		text = "A government you won't name in your diary makes you an offer (non-canon): a stretch of coast ringed with Gates that nobody can hold, and sovereignty over it, flag and all, if you'll hold it. A kingdom, on this side of the Gates, signed and sealed.",
 		choices = {
-			{ label = "Accept the island", result = { money = { 500, 1500 }, sanity = -4, setFlags = { "mr_ruler", "mr_island" }, log = "(non-canon) You accepted. The island's Gates are quiet now, and its people are safe, and they call you by a title you never asked for." } },
-			{ label = "Hold its Gates, but refuse the crown", result = { charisma = 3, sanity = 3, setFlags = { "mr_guardian" }, log = "(non-canon) You'll hold its Gates, you said, but nobody's king. They didn't understand. The island is safe anyway." } },
+			{ label = "Accept the coast", result = { money = { 500, 1500 }, sanity = -4, setFlags = { "mr_ruler", "mr_island" }, log = "(non-canon) You accepted. The coast's Gates are quiet now, and its people are safe, and they call you by a title you never asked for." } },
+			{ label = "Hold its Gates, but refuse the crown", result = { charisma = 3, sanity = 3, setFlags = { "mr_guardian" }, log = "(non-canon) You'll hold its Gates, you said, but nobody's king. They didn't understand. The coast is safe anyway." } },
 			{ label = "Refuse", result = { willpower = 2, log = "(non-canon) You refused. One kingdom was enough, and you already carry it." } },
 		},
 	}),

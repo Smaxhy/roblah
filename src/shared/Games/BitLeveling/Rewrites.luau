@@ -88,7 +88,29 @@ Rewrites.cards = {
 }
 
 -- Gives the cards their new words. Returns how many cards it changed, and the ids it could not find.
+-- the bad luck of a year: each kind told several ways (the engine turns a list of lines with the
+-- years), and none of it before 13
+local HAZARDS = {
+	base_hz_robbed = { "Three shapes in the dark took your coat, your coins, and some of your nerve.", "'Phone,' he said. You gave it to him. 'What's the code?' he said. You told him that as well.", "They ran past you, and your bag went with them. An old man chased them with a baguette." },
+	base_hz_fire = { "A lamp tipped over on the floor below. You got out with the clothes you were wearing.", "Somebody's toast. Four fire engines. You stood on the pavement in one slipper, holding a houseplant.", "The alarm had gone off so often that nobody moved. This time you could smell it." },
+	base_hz_fever = { "The winter got into your chest and stayed there.", "You said it was nothing for a week. Then you had a conversation with the wardrobe.", "Everyone at work had it. You had it best." },
+	base_hz_fall = { "You missed a step in the dark. Your arm took the fall.", "Ice, a bag of oranges, and a flight of steps. You saved the oranges.", "You were showing somebody how to do it safely." },
+	base_hz_lost_pay = { "Your pay went missing between the office and your hand. Nobody knows anything.", "'It's a computer error,' they said. It's been a computer error since March.", "You were paid. You were paid into the account of a man in another city with your name. He's gone on holiday." },
+}
+local function hazards(pack: any)
+	for _, h in pack.hazards or {} do
+		local lines = HAZARDS[h.id]
+		if lines and h.result then
+			h.result = table.clone(h.result)
+			h.result.log = lines
+			h.when = table.clone(h.when or {})
+			h.when.minAge = math.max(13, h.when.minAge or 0)
+		end
+	end
+end
+
 function Rewrites.apply(pack: any): (number, { string })
+	hazards(pack)
 	local byId: { [string]: any } = {}
 	for _, e in pack.events or {} do
 		byId[e.id] = e

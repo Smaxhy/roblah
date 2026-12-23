@@ -671,7 +671,7 @@ local function answer(life: any, keep: boolean)
 		end
 		local pick = open[Rng.int(life, 1, #open)]
 		if ev.id == "cn_rewrite" then
-			pick = if keep then 2 else 1
+			pick = math.min(if keep then 2 else 1, #ev.choices) -- (one answer now: the Gates stay)
 		elseif chapterOf[ev.id] and isRaid(ev) then
 			local mine = 0
 			for r, f in C.FORMS do

@@ -1546,3 +1546,19 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
+
+
+## 18. One life, one story (chapters, memory, and a limit on Gate errands)
+
+Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
+
+| What | Where |
+| --- | --- |
+| Eight chapters, the cast, the steps in NEXT GOAL, the yearly director | `Games/BitLeveling/LifeStory.luau` (`pack.lifeStory`), one line in `Engine/Sim.luau` (`pack.lifeStory.direct`) |
+| What a life remembers; who is at a later Gate because of it | `Games/BitLeveling/Memory.luau` (`pack.memory`) |
+| The cards | `Events/Life_Family`, `Life_Rival`, `Life_Chapters`, `Life_City`, `Life_Echoes` |
+| For the screens | `life.opening.chapter` = `{ n, of, name, line, steps = { { text, why, done } }, people = { { role, id, name, alive } }, turned }`; a new chapter is a feed entry `kind = "chapter"` (the chapter card); `life.chapter` and `life.storyPages` feed the Goals sheet |
+| Tests | `tests/life_story_check` (goals, payoffs, memory, caps, two lives differ); `tests/_life` prints a whole life to read |
+
+Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
+Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.

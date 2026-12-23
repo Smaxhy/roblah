@@ -39,7 +39,7 @@ for r = 1, 6 do
 			{
 				label = "Watch someone else's run first",
 				hint = "The gallery over the proving floor is open to licensed Hunters.",
-				result = { intelligence = 1, log = "You watched a B-rank Hunter take the construct apart from the gallery, and took notes on where she stood." },
+				result = { intelligence = 1, log = { "You watched a B-rank Hunter take the construct apart from the gallery, and took notes on where she stood.", "A rookie went in with his helmet on backwards. He won. You wrote that down, too.", "From up here you can see the thing it does with its left shoulder, just before. You'd never have seen it from the floor." } },
 			},
 		},
 	})

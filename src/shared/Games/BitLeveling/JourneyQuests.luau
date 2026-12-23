@@ -56,7 +56,7 @@ D.ARCS = {
 	forge = { name = "The Forge", kind = "side" },
 	fortune = { name = "Fortune", kind = "side" },
 	city = { name = "The Live City", kind = "side" },
-	chapters = { name = "The Hunter's Chapters", kind = "side" },
+	chapters = { name = "The Eighth Voice", kind = "side" },
 	training = { name = "Training", kind = "side" },
 	atlas = { name = "The Deep Atlas", kind = "side" },
 	life = { name = "Everyday Life", kind = "side" },
