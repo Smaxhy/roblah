@@ -315,13 +315,13 @@ Looks.TOPS = {
 	{ id = "cleric_robe", name = "Cleric's Robe", group = "Robes", cls = "healer", sleeves = "wide", robe = "long", stole = true, tabard = true, collar = "mandarin", emblem = "sun" },
 	{ id = "dawn_robe", name = "Robe of the Dawn", group = "Robes", cls = "healer", sleeves = "layered", robe = "long", trail = true, collar = "high", stole = true, emblem = "sun", runes = "small" },
 	-- the raid sets (modelled pieces: Hunter/GarbSets)
-	{ id = "vesper_jacket", name = "Vesper Jacket", group = "Raid sets", cls = "assassin", sleeves = "long", hood = true },
-	{ id = "sable_coat", name = "Sable Coat", group = "Raid sets", cls = "fighter", sleeves = "long" },
-	{ id = "rook_mantle", name = "Rook Mantle", group = "Raid sets", cls = "fighter", sleeves = "long" },
-	{ id = "ione_coat", name = "Ione Coat", group = "Raid sets", cls = "mage", sleeves = "long" },
-	{ id = "lyra_tunic", name = "Lyra Capelet", group = "Raid sets", cls = "healer", sleeves = "long", hood = true },
-	{ id = "tor_plate", name = "Tor Plate", group = "Raid sets", cls = "tanker", sleeves = "long" },
-	{ id = "redline_jacket", name = "Redline Jacket", group = "Raid sets", cls = "ranger", sleeves = "long", hood = true },
+	{ id = "vesper_jacket", raid = true, name = "Vesper Jacket", group = "Raid sets", cls = "assassin", sleeves = "long", hood = true },
+	{ id = "sable_coat", raid = true, name = "Sable Coat", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "rook_mantle", raid = true, name = "Rook Mantle", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "ione_coat", raid = true, name = "Ione Coat", group = "Raid sets", cls = "mage", sleeves = "long" },
+	{ id = "lyra_tunic", raid = true, name = "Lyra Capelet", group = "Raid sets", cls = "healer", sleeves = "long", hood = true },
+	{ id = "tor_plate", raid = true, name = "Tor Plate", group = "Raid sets", cls = "tanker", sleeves = "long" },
+	{ id = "redline_jacket", raid = true, name = "Redline Jacket", group = "Raid sets", cls = "ranger", sleeves = "long", hood = true },
 }
 Looks.BOTTOMS = {
 	{ id = "jeans", name = "Jeans", civ = true, seams = true },
@@ -348,13 +348,13 @@ Looks.BOTTOMS = {
 	{ id = "armored_skirt", name = "Armored Skirt", cls = "tanker,fighter", tassets = true },
 	{ id = "plate_legs", name = "Full Plate Legs", cls = "tanker", plates = true, cuisses = true },
 	{ id = "chain_skirt", name = "Mail Skirt", cls = "tanker,healer", mail = true },
-	{ id = "vesper_trousers", name = "Vesper Trousers", cls = "assassin" },
-	{ id = "sable_skirts", name = "Sable Split Skirts", cls = "fighter" },
-	{ id = "rook_trousers", name = "Rook Trousers", cls = "fighter" },
-	{ id = "ione_tails", name = "Ione Coat Tails", cls = "mage" },
-	{ id = "lyra_trousers", name = "Lyra Trousers and Stole", cls = "healer" },
-	{ id = "tor_tassets", name = "Tor Tassets and Tabard", cls = "tanker" },
-	{ id = "redline_tails", name = "Redline Feather Tails", cls = "ranger" },
+	{ id = "vesper_trousers", raid = true, name = "Vesper Trousers", cls = "assassin" },
+	{ id = "sable_skirts", raid = true, name = "Sable Split Skirts", cls = "fighter" },
+	{ id = "rook_trousers", raid = true, name = "Rook Trousers", cls = "fighter" },
+	{ id = "ione_tails", raid = true, name = "Ione Coat Tails", cls = "mage" },
+	{ id = "lyra_trousers", raid = true, name = "Lyra Trousers and Stole", cls = "healer" },
+	{ id = "tor_tassets", raid = true, name = "Tor Tassets and Tabard", cls = "tanker" },
+	{ id = "redline_tails", raid = true, name = "Redline Feather Tails", cls = "ranger" },
 }
 Looks.SHOES = {
 	{ id = "sneakers", name = "Sneakers", civ = true },
@@ -372,13 +372,13 @@ Looks.SHOES = {
 	{ id = "greaves", name = "Greaved War Boots", cls = "tanker,fighter", knee = true, metal = true },
 	{ id = "shade_boots", name = "Shade Wrapped Boots", cls = "assassin", tabi = true, straps = true },
 	{ id = "ranger_boots", name = "Wayfarer's Boots", cls = "ranger", knee = true, furCuff = true },
-	{ id = "vesper_boots", name = "Vesper Shin Guards", cls = "assassin", knee = true },
-	{ id = "sable_boots", name = "Sable Boots", cls = "fighter", knee = true },
-	{ id = "rook_boots", name = "Rook Boots", cls = "fighter", knee = true },
-	{ id = "ione_boots", name = "Ione Shoes", cls = "mage", low = true },
-	{ id = "lyra_boots", name = "Lyra Boots", cls = "healer", knee = true },
-	{ id = "tor_greaves", name = "Tor Greaves", cls = "tanker", knee = true, metal = true },
-	{ id = "redline_boots", name = "Redline Boots", cls = "ranger", knee = true },
+	{ id = "vesper_boots", raid = true, name = "Vesper Shin Guards", cls = "assassin", knee = true },
+	{ id = "sable_boots", raid = true, name = "Sable Boots", cls = "fighter", knee = true },
+	{ id = "rook_boots", raid = true, name = "Rook Boots", cls = "fighter", knee = true },
+	{ id = "ione_boots", raid = true, name = "Ione Shoes", cls = "mage", low = true },
+	{ id = "lyra_boots", raid = true, name = "Lyra Boots", cls = "healer", knee = true },
+	{ id = "tor_greaves", raid = true, name = "Tor Greaves", cls = "tanker", knee = true, metal = true },
+	{ id = "redline_boots", raid = true, name = "Redline Boots", cls = "ranger", knee = true },
 	{ id = "war_boots", name = "Rune-Lit War Boots", cls = "fighter,tanker", knee = true, metal = true, rune = true },
 }
 -- on the hands (old saves: `gloves = true` is "gloves", false is "none")
@@ -399,9 +399,9 @@ Looks.GLOVES = {
 	{ id = "rune_gauntlets", name = "Rune Gauntlets", cls = "fighter,tanker" },
 	{ id = "shade_claws", name = "Shade Claws", cls = "assassin" },
 	{ id = "ward_gloves", name = "Warding Gloves", cls = "healer,mage" },
-	{ id = "tor_bracers", name = "Tor Bracers", cls = "tanker" },
-	{ id = "rook_bracers", name = "Rook Bracers", cls = "fighter" },
-	{ id = "redline_bracers", name = "Redline Bracers", cls = "ranger" },
+	{ id = "tor_bracers", raid = true, name = "Tor Bracers", cls = "tanker" },
+	{ id = "rook_bracers", raid = true, name = "Rook Bracers", cls = "fighter" },
+	{ id = "redline_bracers", raid = true, name = "Redline Bracers", cls = "ranger" },
 }
 -- Hunter gear over the clothes (the look only; real gear is bought in a life)
 Looks.ARMOR = {
@@ -426,8 +426,8 @@ Looks.ARMOR = {
 	{ id = "spiked", name = "Spiked Plate", cls = "fighter,tanker" },
 	{ id = "dragon_scale", name = "Dragon-Scale Armor", cls = "fighter" },
 	{ id = "bone", name = "Trophy Bone Armor", cls = "fighter,assassin" },
-	{ id = "sable_pauldrons", name = "Sable Volcanic Pauldrons", cls = "fighter" },
-	{ id = "tor_pauldrons", name = "Tor Pauldrons", cls = "tanker" },
+	{ id = "sable_pauldrons", raid = true, name = "Sable Volcanic Pauldrons", cls = "fighter" },
+	{ id = "tor_pauldrons", raid = true, name = "Tor Pauldrons", cls = "tanker" },
 }
 --[[ the gear tiers' armour: a recipe of pieces per class and rank (R6Rig tierArmor draws them)
 		chest      padded | leather | shadow | brigandine | mail | plate | muscle | ornate | breast
@@ -575,8 +575,8 @@ Looks.HEADWEAR = {
 	{ id = "none", name = "Nothing", civ = true },
 	{ id = "bandana", name = "Bandana", civ = true, cls = "fighter,ranger" },
 	{ id = "headphones", name = "Headphones", civ = true },
-	{ id = "lyra_pins", name = "Lotus Pins (twin buns)", cls = "healer" },
-	{ id = "sable_rings", name = "Gold Plait Rings (long braid)", cls = "fighter" },
+	{ id = "lyra_pins", raid = true, name = "Lotus Pins (twin buns)", cls = "healer" },
+	{ id = "sable_rings", raid = true, name = "Gold Plait Rings (long braid)", cls = "fighter" },
 	{ id = "hairpin", name = "Crystal Hairpin", civ = true, cls = "mage,healer" },
 	{ id = "ribbon", name = "Hair Ribbon", civ = true },
 	{ id = "bucket_hat", name = "Bucket Hat", civ = true, hidesHair = true },
@@ -663,7 +663,7 @@ Looks.BACK = {
 	{ id = "shade_shroud", name = "Shade Shroud", cls = "assassin", combat = true },
 	{ id = "feather_cloak", name = "Feather Cloak", cls = "ranger" },
 	{ id = "dawn_cape", name = "Dawn Cape (glow)", cls = "healer", combat = true },
-	{ id = "redline_cape", name = "Redline Half Cloak", cls = "ranger" },
+	{ id = "redline_cape", raid = true, name = "Redline Half Cloak", cls = "ranger" },
 }
 -- mana around the body: particles and a light (the rank's colour, or one you pick)
 Looks.AURA = {
@@ -1359,6 +1359,9 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local function pickFor(list: { any }, allowNone: boolean?): any
 		local pool = {}
 		for _, o in list do
+			if o.raid then
+				continue -- (the raid sets are worn whole, or picked: never dealt a piece at a time)
+			end
 			if civilian then
 				if o.civ then
 					table.insert(pool, o)
@@ -1404,6 +1407,8 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 		weapon = "none",
 		extra = if rand(1, 3) == 1 then pickFor(Looks.EXTRAS) else "none",
 		build = pick(Looks.BUILD),
+		figure = pick(Looks.FIGURE),
+		beard = "none",
 		marks = if rand(1, 3) == 1 then pick(Looks.MARKS) else "none",
 		eyeGlow = "none",
 		headwear = if rand(1, 3) == 1 then pickFor(Looks.HEADWEAR) else "none",
@@ -1731,6 +1736,17 @@ local function pieceChoices(key: string, look: any, classId: string?, rank: numb
 	return ids
 end
 
+-- the figure and the beard that go with a person's hair, when nobody chose them
+local LONGER = { bob = true, long = true, wavy = true, ponytail = true, ponytail_high = true, twin_buns = true, twintails = true, braid = true, hime = true, curtain = true, pixie = true, bun = true }
+function Looks.figureOf(key: string, hair: any): (string, string)
+	local h = Looks.find("HAIR", hair)
+	local fem = chance(key .. "|figure", if h and LONGER[h.fallback or ""] then 0.88 else 0.12)
+	if fem or not chance(key .. "|beard", 0.24) then
+		return (if fem then "feminine" else "masculine"), "none"
+	end
+	return "masculine", Looks.BEARD[2 + hashOf(key .. "|beardkind") % (#Looks.BEARD - 1)].id
+end
+
 local function personOnce(key: string, base: any, opts: any, hand: any?): (any, string)
 	local rank = math.clamp(math.floor(tonumber(opts.rank) or 0), 0, 6)
 	local classId = if type(opts.class) == "string" and Looks.find("CLASSES", opts.class) then opts.class else nil
@@ -1779,6 +1795,7 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 	look.hair = weighted(key .. "|hair", hairWeights())
 	look.hairDye = weighted(key .. "|dye", DYES)
 	look.build = weighted(key .. "|build", BUILD_OF[classId or "civilian"])
+	look.figure, look.beard = Looks.figureOf(key, look.hair)
 	local marks = if civilian then CIV_MARKS else HUNTER_MARKS
 	look.marks = if chance(key .. "|marks", if civilian then 0.14 else 0.24) then marks[(hashOf(key .. "|mark") % #marks) + 1] else "none"
 	-- the outfit's colours, their own (a uniform's stay)
@@ -1812,6 +1829,9 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 	if hand and type(hand.look) == "table" then
 		for k, v in hand.look do
 			look[k] = v
+		end
+		if hand.look.hair and not hand.look.figure then
+			look.figure, look.beard = Looks.figureOf(key, look.hair)
 		end
 	end
 	-- the signature piece

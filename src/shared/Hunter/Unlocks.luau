@@ -65,7 +65,7 @@ local STARTER: { [string]: { any } } = {
 	aura = { "none" },
 	marks = { "none", "freckles", "beauty", "blush", "dark_circles" },
 	eyeGlow = { "none" },
-	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring" },
+	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring", "print_smile", "print_calm", "print_smirk", "print_lash", "print_stern", "print_grin" },
 	hair = { 0, 9243992729, 63690008, 451220849, 451221329, 9244021842, 3814474927, 376524487, 376526888, "k_messy", "k_bob", "k_ponytail_low", "k_side_swept", "k_buzz", "k_long_straight" },
 }
 Unlocks.STARTER = STARTER
@@ -188,6 +188,10 @@ local function ruleOf(field: string, id: any): any
 		return { rank = fs.rank, class = fs.cls, set = fs.name }
 	end
 	local def = findDef(field, id)
+	if def and def.raid then
+		-- (the raid sets' pieces: an A rank of that class, or Mana)
+		return { rank = 5, class = def.cls, mana = 12 }
+	end
 	if field == "armor" then
 		return { rank = ARMOR_RANK[sid] or 3 }
 	elseif field == "aura" then

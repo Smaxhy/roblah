@@ -528,12 +528,25 @@ local SIDES = { "Left", "Right" }
 
 -- the modelled clothes (Hunter/Garb), when every piece of the look has a recipe
 local function modelled(ctx: any, Looks: any): boolean
-	local S = GarbSets.S
 	local look = ctx.look
-	local top, bottom, shoes = S.TOPS[ctx.top.id], S.BOTTOMS[ctx.bottom.id], S.SHOES[look.shoes]
-	if not (top and bottom and shoes) then
-		return false
+	local topDef = ctx.top
+	local hwDef = Looks.find("HEADWEAR", look.headwear)
+	local tier = ctx.tier or GarbSets.ARMOR_FLAGS[look.armor]
+	if ctx.civilian then tier = nil end
+	local set = tier or {}
+	local gloved = look.gloves == "gauntlets" or look.gloves == "rune_gauntlets" or look.gloves == "claws" or look.gloves == "shade_claws" or look.gloves == "bracers" or look.gloves == "tor_bracers"
+	local color = Looks.color("PALETTE", look.topColor)
+	local top = GarbSets.top(topDef, {
+		armoured = ctx.armoured or (set.chest ~= nil and set.chest ~= "breast") or set.vest == true,
+		noHood = hwDef ~= nil and hwDef.hidesHair == true and not ctx.civilian,
+		bracers = set.bracers ~= nil or gloved, belt = set.belt ~= nil, color = color,
+	})
+	local bottom = GarbSets.bottom(ctx.bottom, { robed = topDef.robe ~= nil })
+	local shoes = GarbSets.shoes(look.shoes)
+	if set.chest then
+		ctx.chestZ = -0.78 -- (what's worn on the chest sits on the plate)
 	end
+	if topDef.robe then ctx.robe = if topDef.robe == "knee" then 1 else 2 end
 	ctx.model:SetAttribute("Outfit", 4)
 	ctx.garb = true
 	ctx.body = Garb.body(look.build, look.figure)
@@ -971,7 +984,7 @@ local CAPES = {
 }
 function Outfit.back(ctx: any): boolean
 	do
-		local r = GarbSets.S.BACK[ctx.look.back]
+		local r = GarbSets.back(ctx.look.back or "none", ctx.look.headwear)
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
 			Garb.wear(ctx, r)
@@ -1009,7 +1022,7 @@ local GLOVE_COLORS = {
 }
 function Outfit.gloves(ctx: any): boolean
 	do
-		local r = GarbSets.S.GLOVES[ctx.look.gloves]
+		local r = GarbSets.gloves(ctx.look.gloves or "none")
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
 			Garb.wear(ctx, r)
@@ -1102,7 +1115,7 @@ local PLAIN_ARMOR = {
 
 function Outfit.armor(ctx: any, Looks: any): boolean
 	do
-		local r = GarbSets.S.ARMOR[ctx.look.armor]
+		local r = GarbSets.armor(Looks.find("ARMOR", ctx.look.armor) or { id = "none" })
 		if r then
 			ctx.body = ctx.body or Garb.body(ctx.look.build, ctx.look.figure)
 			Garb.wear(ctx, r)

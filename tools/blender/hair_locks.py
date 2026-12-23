@@ -52,7 +52,7 @@ class Hair:
         self.m = Mesh()
         self.rng = np.random.RandomState(seed)
 
-    def cap(self, line="std", top=0.05, edge=0.025, k=0.5):
+    def cap(self, line="std", top=0.05, edge=0.025, k=0.62):
         c = old.Cut()
         c.cap(old.LINES[line] if isinstance(line, str) else line, top=top, edge=edge)
         m = Mesh()
@@ -70,9 +70,7 @@ class Hair:
         N = len(P)
         f = []
         for idx, kind, _ in m.f:
-            t = np.mean([i // 6 for i in idx]) / (N - 1)
-            k = light * (k0 + (1.02 - k0) * min(1.0, t / 0.45))
-            f.append((idx, kind, (k, k, k)))
+            f.append((idx, kind, [light * (k0 + (1.02 - k0) * min(1.0, (i // 6) / (N - 1) / 0.5)) for i in idx]))
         m.f = f
         self.m.add(m)
         return m
@@ -98,6 +96,21 @@ class Hair:
         a = q + t1 * tail * 0.5
         pts += [a, a + t2 * tail * 0.6]
         return self.strand(pts, w, h, **kw)
+
+    def comb(self, phi, th, T, w=0.32, h=0.10, off=0.08, **kw):
+        """a lock drawn over the scalp from the hairline to a tie at T"""
+        d0, d1 = old.dirn(phi, th), unit(V(*T))
+        a = math.acos(max(-1, min(1, float(d0 @ d1))))
+        pts = []
+        for t in (0.0, 0.18, 0.4, 0.62, 0.82):
+            d = d0 if a < 1e-3 else (d0 * math.sin((1 - t) * a) + d1 * math.sin(t * a)) / math.sin(a)
+            s = surf(unit(d))
+            pts.append(s + head_n(s) * (off * (0.35 + 0.65 * min(1, t / 0.3))))
+        pts.append(V(*T))
+        return self.strand(pts, w, h, root=0.8, peak=0.35, point=0.9, tip=0.35, k0=0.82, **kw)
+
+    def nape(self, n=7, a=18, b=162, th0=80, th1=106, w=0.30, tail=0.16, flick=0.25, j=0.4):
+        self.ring(around(a, b, n), th0, th1, w=w, h=0.09, off=(0.04, 0.06), tail=tail, flick=flick, j=j)
 
     def ring(self, phis, th0, th1, **kw):
         for i, p in enumerate(phis):
@@ -221,7 +234,8 @@ def _():
     h.cap("std", 0.08, 0.03)
     h.ring(BACK(8, -28, 208), 44, 96, w=0.34, h=0.11, off=(0.05, 0.10), tail=0.26, flick=0.5, side=[0.25, -0.3, 0.2], j=0.7)
     h.ring(BACK(9, -40, 220), 22, 72, w=0.38, h=0.13, off=(0.08, 0.14), tail=0.28, flick=0.75, up=0.05, side=[0.35, -0.2, -0.4, 0.3], j=0.8)
-    h.ring([285, 340, 35, 90, 145, 200, 250], 4, 36, w=0.40, h=0.13, off=(0.10, 0.17), tail=0.30, flick=0.8, up=0.25, side=[0.5, -0.4, 0.4], j=0.7)
+    h.ring([285, 340, 35, 90, 145, 200, 250], 3, 50, w=0.42, h=0.13, off=(0.11, 0.18), tail=0.30, flick=0.5, up=0.02, side=[0.5, -0.4, 0.4], j=0.7)
+    h.nape()
     h.fringe([-0.50, -0.33, -0.14, 0.05, 0.24, 0.42, 0.56], y=[0.08, 0.14, 0.10, 0.19, 0.12, 0.17, 0.05], w=[0.26, 0.30, 0.28], h=0.11, curl=[-0.05, 0.05, -0.04], root_x=0.08)
     h.sides(-0.22, 0.24, 0.10, phi=318, flick=0.08)
     h.sides(-0.05, 0.24, 0.10, phi=334, flick=0.12)
@@ -233,9 +247,12 @@ def _():
     """hero spikes: swept up and back into big points"""
     h = Hair(5)
     h.cap("std", 0.08, 0.03)
-    h.ring(BACK(7), 50, 92, w=0.38, h=0.12, off=(0.05, 0.11), tail=0.30, flick=0.7, up=0.0, j=0.5)
-    h.ring(BACK(7, -30, 210), 28, 62, w=0.46, h=0.16, off=(0.08, 0.16), tail=0.52, flick=0.95, up=0.35, j=0.5)
-    h.ring([255, 300, 345, 30, 90, 150, 195], 6, 30, w=0.46, h=0.17, off=(0.10, 0.16), tail=0.66, flick=0.8, up=1.0, j=0.5)
+    h.ring(BACK(8), 52, 94, w=0.36, h=0.12, off=(0.05, 0.09), tail=0.24, flick=0.5, up=0.0, j=0.5)
+    h.nape()
+    h.ring(BACK(8, -34, 214), 34, 60, w=0.46, h=0.17, off=(0.07, 0.12), tail=0.50, flick=0.85, up=0.75, point=1.1, j=0.4)
+    h.ring([262, 305, 350, 35, 90, 145, 190, 235], 16, 36, w=0.46, h=0.18, off=(0.06, 0.10), tail=0.62, flick=0.65, up=1.3, point=1.1, j=0.4)
+    for x, z, dx, dz in ((0.0, -0.18, 0.05, 0.10), (-0.16, 0.10, -0.12, 0.22), (0.17, 0.12, 0.14, 0.20)):
+        h.strand([(x, 0.58, z), (x + dx * 0.4, 0.86, z + dz * 0.4), (x + dx, 1.28, z + dz)], 0.46, 0.20, root=0.9, peak=0.25, out=lambda p: V(0, 0, 1))
     h.fringe([-0.44, -0.22, 0.0, 0.22, 0.44], y=[0.10, 0.18, 0.12, 0.20, 0.08], w=0.30, h=0.11, curl=[0.07, 0.06])
     h.sides(-0.24, 0.24, 0.10, phi=318, flick=0.08)
     return h
@@ -262,7 +279,8 @@ def _():
     h.cap("std", 0.08, 0.03)
     h.ring(BACK(8, -26, 206), 42, 98, w=0.34, h=0.11, off=(0.05, 0.09), tail=0.20, flick=0.4, side=-0.2, j=0.5)
     h.ring(BACK(9, -34, 214), 18, 74, w=0.38, h=0.13, off=(0.08, 0.16), tail=0.28, flick=0.6, side=[-0.35, -0.1], j=0.5)
-    h.ring([340, 40, 100, 160, 210], 4, 40, w=0.40, h=0.13, off=(0.11, 0.20), tail=0.30, flick=0.7, up=0.25, side=-0.4, j=0.5)
+    h.ring([340, 40, 100, 160, 210], 3, 50, w=0.44, h=0.13, off=(0.11, 0.18), tail=0.28, flick=0.4, up=0.0, side=-0.4, j=0.4)
+    h.nape()
     # the sweep: from a parting on its right, over the brow to its left
     for i, (x1, y1, w) in enumerate(((-0.62, 0.02, 0.30), (-0.50, 0.10, 0.32), (-0.34, 0.16, 0.32), (-0.12, 0.24, 0.30))):
         x0 = 0.30 - 0.05 * i
@@ -283,9 +301,7 @@ def _():
     T = V(0, 0.62, 0.40)
     for i, p in enumerate(around(-62, 242, 13)):
         th = 74 if 230 < p % 360 < 310 else (92 if p < -20 or p > 200 else 100)
-        a = scalp(p, th * 0.93, 0.035)
-        b = scalp(p + (90 - p) * 0.10, th * 0.62, 0.09)
-        h.strand([a, b, (a * 0.12 + b * 0.36 + T * 0.55) * 1.02, T + V(0, 0.02, 0)], 0.34, 0.10, root=0.8, peak=0.3, point=0.8, tip=0.35, k0=0.8)
+        h.comb(p, th * 0.94, T, 0.36)
     # the parted front
     for s in (-1, 1):
         for x1, y1, x0, w in ((0.34, 0.16, 0.06, 0.28), (0.54, -0.02, 0.10, 0.28), (0.63, -0.30, 0.22, 0.24)):
@@ -306,12 +322,10 @@ def _():
     h.cap("pulled", 0.05, 0.03, k=0.62)
     for s in (1, -1):
         B = V(s * 0.50, 0.66, 0.06)
-        for p in (278, 300, 326, 350, 14, 40, 64, 86):
+        for p in (274, 292, 312, 334, 356, 18, 42, 66, 88):
             q = p if s > 0 else 540 - p
-            th = 62 if p in (278, 300) else (84 if p == 326 else 98)
-            a = scalp(q, th, 0.03)
-            b = scalp(q, th * 0.62, 0.10)
-            h.strand([a, b, b * 0.42 + B * 0.60, B], 0.32, 0.10, root=0.8, peak=0.35, tip=0.3, k0=0.82)
+            th = 62 if p in (274, 292) else (80 if p == 312 else 97)
+            h.comb(q, th, B, 0.34)
         h.bun(B + V(s * 0.12, 0.16, 0.02), 0.31, 7)
         h.band(B + V(s * 0.01, 0.0, 0.0), 0.20, (s * 0.7, 0.7, 0), 0.045)
         # the front: a swept lock to the temple and a long curling wisp
@@ -322,13 +336,10 @@ def _():
     return h
 
 
-def _pulled(h, T, th_side=94, n=13, front=70, w=0.34):
+def _pulled(h, T, th_side=94, n=15, front=70, w=0.36):
     for p in around(-88, 268, n):
         f = 226 < p % 360 < 314
-        a = scalp(p, (front if f else th_side) * 0.93, 0.03)
-        b = scalp(p, (front if f else th_side) * 0.55, 0.10)
-        T = V(*T)
-        h.strand([a, b, b * 0.42 + T * 0.60, T], w, 0.10, root=0.8, peak=0.35, tip=0.35, k0=0.82)
+        h.comb(p, (front if f else th_side) * 0.94, T, w)
 
 
 @style("ponytail_high")
@@ -364,11 +375,10 @@ def _():
     h.cap("pulled", 0.05, 0.03, k=0.62)
     for s in (1, -1):
         T = V(s * 0.58, 0.46, 0.14)
-        for p in (278, 302, 326, 350, 14, 40, 64, 86):
+        for p in (274, 292, 312, 334, 356, 18, 42, 66, 88):
             q = p if s > 0 else 540 - p
-            th = 62 if p in (278, 302) else (84 if p == 326 else 98)
-            b = scalp(q, th * 0.62, 0.09)
-            h.strand([scalp(q, th, 0.03), b, b * 0.42 + T * 0.60, T], 0.32, 0.10, root=0.8, peak=0.35, tip=0.3, k0=0.82)
+            th = 62 if p in (274, 292) else (80 if p == 312 else 97)
+            h.comb(q, th, T, 0.34)
         h.band(T + V(s * 0.08, 0.04, 0.02), 0.14, (s, 0.3, 0), 0.055)
         h.tail(tuple(T + V(s * 0.06, 0.03, 0.02)), [(s * 0.92, 0.50, 0.22), (s * 1.06, 0.0, 0.28), (s * 1.04, -0.7, 0.26), (s * 0.94, -1.2, 0.22)], 0.30, 0.14, 7, 0.15)
     h.fringe([-0.46, -0.28, -0.09, 0.09, 0.28, 0.46], y=[0.07, 0.15, 0.11, 0.15, 0.11, 0.07], w=0.26, h=0.10)
@@ -382,7 +392,8 @@ def _():
     h.cap("low", 0.08, 0.03)
     h.fall([30, 58, 90, 122, 150], [-0.62, -0.80, -0.72], w=0.34, h=0.11, off=0.09, flare=0.10, j=0.3)
     h.ring(BACK(9, -34, 214), 26, 88, w=0.36, h=0.13, off=(0.08, 0.15), tail=0.30, flick=0.6, side=[0.3, -0.3], j=0.6)
-    h.ring([300, 350, 40, 90, 140, 190, 240], 4, 42, w=0.40, h=0.14, off=(0.10, 0.20), tail=0.32, flick=0.8, up=0.25, side=[0.3, -0.3], j=0.6)
+    h.ring([300, 350, 40, 90, 140, 190, 240], 3, 52, w=0.42, h=0.14, off=(0.11, 0.18), tail=0.32, flick=0.45, up=0.0, side=[0.3, -0.3], j=0.6)
+    h.nape(6)
     h.fringe([-0.50, -0.32, -0.13, 0.06, 0.26, 0.46], y=[0.0, 0.12, 0.08, 0.17, 0.10, 0.02], w=0.28, h=0.11, root_x=0.05)
     h.sides(-0.44, 0.24, 0.10, phi=320, flick=0.10)
     return h
@@ -394,7 +405,7 @@ def _():
     h.cap("low", 0.08, 0.03)
     h.ring(BACK(9, -30, 210), 40, 112, w=0.34, h=0.11, off=(0.06, 0.12), tail=0.32, flick=0.35, side=[0.3, -0.25], j=0.7)
     h.ring(BACK(9, -38, 218), 14, 78, w=0.38, h=0.13, off=(0.09, 0.18), tail=0.34, flick=0.55, side=[-0.3, 0.3, 0.1], j=0.7)
-    h.ring([290, 0, 70, 130, 200, 250], 3, 36, w=0.42, h=0.13, off=(0.12, 0.20), tail=0.30, flick=0.6, up=0.1, side=[0.5, -0.4], j=0.6)
+    h.ring([290, 0, 70, 130, 200, 250], 3, 50, w=0.44, h=0.13, off=(0.12, 0.19), tail=0.30, flick=0.4, up=0.0, side=[0.5, -0.4], j=0.6)
     h.fringe([-0.50, -0.34, -0.17, 0.0, 0.17, 0.34, 0.50], y=[0.02, 0.08, 0.04, 0.11, 0.05, 0.10, 0.0], w=0.26, h=0.11, curl=[0.04, -0.05])
     h.sides(-0.46, 0.26, 0.11, phi=318, flick=0.10)
     h.sides(-0.40, 0.26, 0.11, phi=336, flick=0.14)
@@ -406,7 +417,8 @@ def _():
     h = Hair(25)
     h.cap("std", 0.08, 0.03)
     h.ring(BACK(8, -24, 204), 34, 102, w=0.38, h=0.12, off=(0.06, 0.11), tail=0.22, flick=0.25, j=0.35)
-    h.ring(BACK(8, -34, 214), 10, 76, w=0.42, h=0.13, off=(0.09, 0.17), tail=0.24, flick=0.3, j=0.35)
+    h.ring(BACK(8, -34, 214), 6, 76, w=0.44, h=0.13, off=(0.09, 0.17), tail=0.24, flick=0.3, j=0.35)
+    h.nape()
     for s in (-1, 1):
         for x1, y1, w in ((0.30, 0.20, 0.30), (0.50, 0.06, 0.32), (0.64, -0.12, 0.30), (0.70, -0.34, 0.26)):
             zt = -math.sqrt(max(0.05, 0.72 ** 2 - min(0.66, x1) ** 2))
@@ -420,7 +432,8 @@ def _():
     h.cap("fade", 0.07, 0.028)
     h.ring(BACK(8, -28, 208), 46, 92, w=0.30, h=0.09, off=(0.04, 0.06), tail=0.14, flick=0.25, side=-0.2, j=0.4)
     h.ring(BACK(8, -36, 216), 16, 66, w=0.36, h=0.11, off=(0.07, 0.12), tail=0.20, flick=0.4, side=-0.3, j=0.4)
-    h.ring([330, 40, 110, 180], 3, 34, w=0.38, h=0.12, off=(0.10, 0.15), tail=0.24, flick=0.5, up=0.15, side=-0.4, j=0.4)
+    h.ring([330, 40, 110, 180], 3, 46, w=0.44, h=0.12, off=(0.10, 0.15), tail=0.24, flick=0.35, up=0.0, side=-0.4, j=0.4)
+    h.nape(7, th1=102)
     h.fringe([-0.54, -0.40, -0.24, -0.06, 0.14, 0.34, 0.50], y=[0.02, 0.10, 0.16, 0.20, 0.22, 0.20, 0.12], w=0.25, h=0.10, root_x=0.34)
     h.sides(-0.14, 0.18, 0.08, phi=322, flick=0.02)
     return h
@@ -522,8 +535,7 @@ def _():
     h.cap("top", 0.05, 0.03, k=0.6)
     T = V(0, 0.76, 0.16)
     for p in around(0, 330, 12):
-        a, b = scalp(p, 54, 0.04), scalp(p, 36, 0.09)
-        h.strand([a, b, b * 0.4 + T * 0.62, T], 0.30, 0.10, root=0.8, peak=0.35, tip=0.3, k0=0.82)
+        h.comb(p, 56, T, 0.34)
     h.band((0, 0.78, 0.17), 0.13, (0, 1, 0.2), 0.045)
     h.bun((0, 0.96, 0.20), 0.22, 6)
     return h

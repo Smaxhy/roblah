@@ -92,7 +92,7 @@ def _right_way_out(m):
         if flux < 0:
             for k in fs:
                 i, kind, t = faces[k]
-                faces[k] = (tuple(reversed(i)), kind, t)
+                faces[k] = (tuple(reversed(i)), kind, t[::-1] if isinstance(t, list) else t)
     m.f = faces
     return m
 
@@ -168,7 +168,7 @@ def finish(p, bvh=None):
                 continue
             c = np.mean([P[i] for i in idx], axis=0)
             corner = []
-            for i in idx:
+            for at_, i in enumerate(idx):
                 s = np.zeros(3)
                 for f in near[place[i]]:
                     if float(N[f] @ N[k]) > 0.62:
@@ -197,7 +197,8 @@ def finish(p, bvh=None):
                 shade *= 0.94 + 0.06 * (P[i][1] - y0) / max(1e-6, y1 - y0)
                 if N[k][1] < -0.5:
                     shade *= 0.86
-                t3 = np.ones(3) if tint is None else np.array(tint, float) * np.ones(3)
+                # (a tint for the face, or, as a list, one for each of its corners)
+                t3 = np.ones(3) if tint is None else np.array(tint[at_] if isinstance(tint, list) else tint, float) * np.ones(3)
                 rgb = tuple(int(x) for x in np.clip(t3 * shade * 255, 6, 255) // 5 * 5)
                 key = (place_key(P[i]), tuple(np.round(n * 60).astype(int)), rgb)
                 j = look.get(key)

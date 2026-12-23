@@ -219,7 +219,7 @@ def tail_surf(x0, x1, z0, z1, y1=1.02, flare=0.2, out=0.0, bow=0.0, side="b"):
     outer edge swings to the side; bow: its middle standing off"""
 
     def fn(u, v):
-        k = v / 1.6
+        k = max(0.0, v / 1.6)
         w = lerp(1.0, 1.0 + flare, k)
         x = lerp(x0, x1, u) * w + out * k * u
         z = lerp(z0, z1, k ** 1.2) + bow * math.sin(math.pi * u) * k
