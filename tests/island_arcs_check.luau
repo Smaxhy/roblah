@@ -105,6 +105,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		end
 	end
 	check(#leaks == 0 and (t.rootPos(hana.p) - at0).Magnitude < 1, "the desk, the taxi, the call, the city line and the gangway all say no", table.concat(leaks, ", "))
+	t.wait(2)
 	local taxi = {}
 	for _, s in hana.call("hwTravel", { list = true }).stops do
 		taxi[s.id] = s
@@ -215,7 +216,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	end
 
 	print("4. Saltwind, played")
-	t.wait(run.call or 42)
+	t.wait(45)
 	check(ev.phase == "raid" and ops.stage == 1 and #ev.monsters > 0, "the landing: the first wave comes")
 	local onPier = false
 	for _, m in ev.monsters do
@@ -240,6 +241,10 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	end
 	check(ops.stage == 2, "three waves broken: the island is open")
 	check(t.said(ari.p, m2, "Hunters are moving inland"), "and the news in the city says so")
+	do
+		local okV, errV = pcall(E.KINDS.saltwind.view, ev, hana.p, {})
+		check(okV, "the HUD's view holds up", errV)
+	end
 	local v = nil
 	for _, d in t.fxTo(hana.p, "liveEvents", m2) do
 		v = d.liveEvents[1]

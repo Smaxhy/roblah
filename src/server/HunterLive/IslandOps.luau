@@ -89,7 +89,11 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	-- ── monsters: always in a group with a place of its own ──
 	-- g = { id, at, leash, list, kinds, rank?, round?, step? }
 	local function alive(list: { any }): number
-		return E.alive(list)
+		local n = 0
+		for _, m in list do
+			n += if not Kit.gone(m.model) and m.hum.Health > 0 then 1 else 0
+		end
+		return n
 	end
 	local function group(id: string, pos: Vector3, leash: number): any
 		local g = { id = id, at = pos, leash = leash, list = {} }
@@ -183,7 +187,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 	local function drop(g: any)
 		for _, m in g.list do
-			if m.hum.Health > 0 and not Kit.gone(m.model) then
+			if not Kit.gone(m.model) and m.hum.Health > 0 then
 				local i = table.find(ev.monsters, m)
 				if i then
 					table.remove(ev.monsters, i)
@@ -196,7 +200,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function prune(g: any)
 		for i = #g.list, 1, -1 do
 			local m = g.list[i]
-			if m.hum.Health <= 0 or Kit.gone(m.model) then
+			if Kit.gone(m.model) or m.hum.Health <= 0 then
 				table.remove(g.list, i)
 				if m.elite then
 					g.eliteDown = true
@@ -236,7 +240,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness, l.Parent = p.Color, o.light, 1.5, p
 		end
-		local t = { part = p, prompt = pp, at = o.at, reach = (o.reach or 12) + 5, on = o.on, goal = o.goal, used = false }
+		local t = { part = p, prompt = pp, at = o.at, reach = (o.reach or 12) + 5, on = o.on, goal = o.goal, keep = o.keep, used = false }
 		table.insert(ops.things, t)
 		pcall(function()
 			pp.Triggered:Connect(function(who)
@@ -253,7 +257,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 	-- a player used something: near it, on their feet, while the operation runs
 	function ops.use(player: any, t: any): boolean
-		if t.used or not ev or ev.state ~= "running" or t.prompt.Enabled == false then
+		if t.used or not ev or (ev.state ~= "running" and not t.keep) or t.prompt.Enabled == false then
 			return false
 		end
 		local root = Kit.rootOf(player)
@@ -625,7 +629,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			local c = { at = pos, got = {} }
 			table.insert(ops.chests, c)
 			c.thing = thing({
-				name = "HiddenChest", at = pos, size = V(5.6, 4, 3.8), clear = 1, verb = "Open", object = "Old chest", hold = 1, reach = 10,
+				name = "HiddenChest", keep = true, at = pos, size = V(5.6, 4, 3.8), clear = 1, verb = "Open", object = "Old chest", hold = 1, reach = 10,
 				on = function(player)
 					local life = lifeOfPlayer(player)
 					if not life then
@@ -794,12 +798,12 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			ev.data = { n = def.need }
 			camp.next = now + 210
 			if run.def.news.island then
-				tools.news(def.news.island, "good")
+				E.announce(def.news.island, "good", true)
 			end
 			say("The operation is open: any task, any order. The markers show the way.", "good")
 		elseif st.id == "nest" then
 			ops.unseal(nil)
-			tools.news(def.news.nest, "bad")
+			E.announce(def.news.nest, "danger", true)
 			if st.hearts then
 				ev.data = { n = st.hearts, done = 0, left = st.hearts }
 				ops.hearts = {}
@@ -933,7 +937,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			ring(g, { def.elite, def.deep[1] }, guards, 26, 46)
 		end
 		R.light(run.arc, "finale")
-		tools.news(def.news.queen, "bad")
+		E.announce(def.news.queen, "danger", true)
 		-- her entrance: everybody in the hall watches it, nobody is hit in it
 		q.busyUntil = math.max(q.busyUntil or 0, now + 4.6)
 		q.cool = math.max(q.cool or 0, now + 5)
@@ -972,7 +976,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			tools.tell(p, { fx = "overture", score = score, at = pack3(here) })
 		end
 		local function live(): boolean
-			return ops.fight == fight and m.model.Parent ~= nil and m.hum.Health > 0 and ev.state == "running"
+			return ops.fight == fight and not Kit.gone(m.model) and m.hum.Health > 0 and ev.state == "running"
 		end
 		Score.perform(score, here, focus.Position, V(0, 0, -1), function()
 			local aim = live() and Kit.rootOf(target)
@@ -1019,7 +1023,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if not m then
 			return
 		end
-		if m.hum.Health <= 0 or Kit.gone(m.model) then
+		if Kit.gone(m.model) or m.hum.Health <= 0 then
 			for _, p in ashore() do
 				points(p, P.stage)
 			end
@@ -1356,7 +1360,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		local g = ops.groups.camp
 		local on = 0
 		for _, m in g.list do
-			local r = m.hum.Health > 0 and m.model.PrimaryPart
+			local r = not Kit.gone(m.model) and m.hum.Health > 0 and m.model.PrimaryPart
 			if r and Kit.flat(r.Position, run.camp) < 46 then
 				on += 1
 			end
@@ -1689,7 +1693,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			ops.setDown(p, true)
 		end
 		for _, t in ops.things do
-			if t.part and t.part.Name ~= "HiddenChest" then
+			if not t.keep and not t.used then
 				pcall(function()
 					t.prompt.Enabled = false
 				end)

@@ -21,7 +21,7 @@ local V, C, A, M = Vector3.new, Color3.fromRGB, CFrame.Angles, Enum.Material
 local pi = math.pi
 local hash = Land.hash
 
-local Island: any = { id = "jeju", name = "Jeju", half = { 1288, 952 } }
+local Island: any = { id = "jeju", name = "Jeju", half = { 1316, 980 } }
 
 local PEAK = { x = 0, z = -150 }
 local BASALT, WARM = C(74, 78, 86), C(112, 104, 100)
@@ -46,7 +46,7 @@ end
 
 -- ── the shape ─────────────────────────────────────────────────────────────────
 local function inside(x: number, z: number): number
-	local d = Land.blob(x, z, 0, -40, 1170, 790)
+	local d = Land.blob(x, z, 0, -40, 1204, 820)
 	d = Land.join(d, Land.blob(x, z, -1090, 240, 180, 116), 70)
 	d = Land.join(d, Land.blob(x, z, 1070, -120, 186, 176), 50)
 	d = math.min(d, -Land.blob(x, z, 0, 900, 250, 232)) -- the harbour
@@ -125,7 +125,7 @@ local function kindOf(x: number, z: number, y: number, d: number): string
 			return "meadow"
 		end
 	end
-	return if Land.roll(x, z, 90, 12) > 0.35 then "meadow" else "grass"
+	return if Land.roll(x, z, 130, 12) > 0.42 then "meadow" else "grass"
 end
 
 -- ── the ways ──────────────────────────────────────────────────────────────────
@@ -136,6 +136,7 @@ local paths = {
 	{ id = "east", w = 20, look = DIRT, nodes = { { 0, 18, 490 }, { 170, 18, 476 }, { 320, 26, 440 }, { 452, 34, 420 }, { 600, 34, 404 }, { 790, 34, 180 }, { 850, 42, -30 }, { 912, 50, -112 }, { 996, 50, -120 }, { 1060, 50, -120 } } },
 	{ id = "north", w = 18, look = DIRT, nodes = { { 850, 42, -30 }, { 740, 42, -250 }, { 640, 26, -400 }, { 590, 10, -520 }, { 470, 18, -560 }, { 330, 42, -590 }, { 90, 42, -600 }, { -60, 50, -606 }, { -180, 50, -612 } } },
 	{ id = "beach", w = 18, look = C(226, 206, 160), mat = M.Sand, plain = true, nodes = { { 590, 10, -520 }, { 640, 2, -590 } } },
+	{ id = "pasture", w = 16, look = DIRT, nodes = { { 330, 42, -590 }, { 330, 66, -500 } } },
 	{ id = "falls", w = 16, look = STAIR, mat = M.Slate, nodes = { { -60, 50, -606 }, { -50, 26, -700 }, { -110, 2, -776 }, { -200, 2, -790 } } },
 	{ id = "west", w = 18, look = DIRT, nodes = { { -180, 50, -612 }, { -380, 42, -540 }, { -520, 42, -400 }, { -640, 42, -260 }, { -600, 42, -110 }, { -720, 34, 60 }, { -830, 34, 170 }, { -980, 34, 226 }, { -1120, 34, 244 } } },
 	{ id = "coast", w = 20, look = DIRT, nodes = { { 0, 18, 490 }, { -170, 18, 460 }, { -340, 26, 470 }, { -520, 26, 500 }, { -640, 34, 380 }, { -640, 26, 260 }, { -720, 34, 200 }, { -830, 34, 170 } } },
@@ -167,6 +168,7 @@ function Island.land(): any
 	if not made then
 		made = Land.new({
 			half = Island.half, cell = 28, step = 8, shore = 2, bed = -4,
+			crags = 0.26,
 			inside = inside, raise = raise, kind = kindOf, kinds = KINDS,
 			paths = paths, rooms = rooms, pads = pads,
 			skylights = { { x = -420, z = 84, r = 40 } },
@@ -405,7 +407,7 @@ function Island.build(B: any, sign: any)
 
 	-- ── the green ──
 	B.group("Green")
-	Props.scatter(land, -1240, -900, 1240, 900, 420, 17, function(x, z, y)
+	Props.scatter(land, -1240, -900, 1240, 900, 390, 17, function(x, z, y)
 		return y >= 8 and y < 62 and not (x > 170 and x < 620 and z > 320 and z < 620)
 	end, function(x, y, z, h)
 		if h < 0.36 then

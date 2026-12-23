@@ -661,7 +661,7 @@ end
 
 -- (the part of the shell the finale opens: what keeps the hall shut until then)
 Island.seals = {
-	{ name = "HallSeal", at = { 104, 10, -446 }, size = V(34, 44, 5), turn = 0 },
+	{ name = "HallSeal", at = { 62, 12, -466 }, size = V(76, 44, 6), turn = 1.017 },
 	{ name = "HallSeal", at = { -4, 34, -330 }, size = V(5, 60, 130), turn = 0 },
 	{ name = "VentSeal", at = { 100, 288, -332 }, size = V(88, 3, 88), turn = 0.4 },
 	{ name = "GateSeal", at = { 70, 58, 10 }, size = V(34, 40, 4), turn = 0 },

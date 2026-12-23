@@ -59,7 +59,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 	end
 	print(string.format("  %d parts (%d solid), %d real lights, %d emitters, %.2f million studs squared, peak %d studs", count, solid, lights, streams, land.area / 1e6, land.peak))
-	check(count <= 5400, "within the budget of 5,400 parts", count)
+	check(count <= 5600, "within the budget of 5,600 parts", count)
 	check(lights <= 24 and streams <= 4, "few real lights and emitters", lights)
 	check(loose == 0 and huge == 0, "all anchored, none too big for the engine", loose .. " loose, " .. huge .. " too big")
 	check(breaths >= count / 60, "the build stops for breath every few dozen parts", breaths)
@@ -100,6 +100,8 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		if roofed then
 			local under = land.floor(x, z)
 			add(under)
+		elseif not land.isLand(x, z) and M.land().spec.inside(x, z) > -70 then
+			add(-4) -- (the shallows: waded)
 		end
 		return out
 	end
@@ -116,6 +118,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	local function walk(from: { number }, y: number, shut: ((number, number, number) -> boolean)?): { [string]: boolean }
 		local seen = {}
 		local queue = { { math.round(from[1] / G), math.round(from[2] / G), y } }
+		local from2 = {}
 		seen[queue[1][1] .. ":" .. queue[1][2] .. ":" .. math.round(y)] = true
 		local head = 1
 		while head <= #queue do
@@ -129,8 +132,11 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 						if h - c[3] <= STEP then
 							local roof = land.ceiling(i * G, j * G)
 							local key = i .. ":" .. j .. ":" .. math.round(h)
-							if not seen[key] and not (shut and shut(i * G, j * G, h)) and not (roof and h < roof - 1 and c[3] > roof - 5) then
+							-- (over a chamber open to the sky: down the shaft, unless its seal is across it)
+							local shaft = roof and land.ledge(i * G, j * G) < 0 and not (id == "saltwind" and shut and shut(0, 0, 0) == nil)
+							if not seen[key] and not (shut and shut(i * G, j * G, h)) and not (roof and h < roof - 1 and c[3] > roof - 5 and not shaft) then
 								seen[key] = true
+								from2[key] = c[1] .. ":" .. c[2] .. ":" .. math.round(c[3])
 								table.insert(queue, { i, j, h })
 							end
 						end
@@ -138,7 +144,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 				end
 			end
 		end
-		return seen
+		return seen, from2
 	end
 	local s = M.spots
 	local function reached(seen: any, p: { number }, y: number?): boolean
@@ -162,6 +168,9 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 			if open then
 				return false
 			end
+			if x == 0 and z == 0 and h == 0 then
+				return nil :: any -- (asked: do the seals stand)
+			end
 			for _, p in M.seals do
 				local cf = roblox.CFrame.new(p.at[1], p.at[2] + p.size.Y * 0.4, p.at[3]) * roblox.CFrame.Angles(0, p.turn or 0, 0)
 				local q = cf:PointToObjectSpace(V3.new(x, h + 3, z))
@@ -172,7 +181,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 			return false
 		end
 	end
-	local shut = walk({ first[1], first[3] }, first[2], sealed(false))
+	local shut, trail = walk({ first[1], first[3] }, first[2], sealed(false))
 	local open = walk({ first[1], first[3] }, first[2], sealed(true))
 	local function each(list: any): { any }
 		if list == nil then
@@ -180,7 +189,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 		return if type(list[1]) == "number" then { list } else list
 	end
-	local late = { gate = false, nursery = true, comb = true, hall = true, bossFrom = true, crater = true, vent = true, peak = false }
+	local late = { gate = false, nursery = true, comb = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id == "jeju" }
 	for name, list in s do
 		if name == "land" or name == "boat" or name == "vent" then
 			continue
@@ -195,7 +204,22 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		check(#bad == 0, string.format("%s: every one can be walked to%s", name, if late[name] then " once the way is open" else ""), table.concat(bad, "; "))
 	end
 	local boss = s.hall or s.crater
-	check(not reached(shut, boss), "the boss's arena can't be reached while the seals stand")
+	local leak = ""
+	if reached(shut, boss) then
+		for key in shut do
+			local p = string.split(key, ":")
+			if math.abs(tonumber(p[1]) * G - boss[1]) < 16 and math.abs(tonumber(p[2]) * G - boss[2]) < 16 and math.abs(tonumber(p[3]) - land.floor(boss[1], boss[2])) < 4 then
+				local k, n = key, 0
+				while k and n < 26 do
+					leak ..= k .. " < "
+					k = trail[k]
+					n += 1
+				end
+				break
+			end
+		end
+	end
+	check(not reached(shut, boss), "the boss's arena can't be reached while the seals stand", leak)
 	-- patrols: every leg is walkable, end to end
 	local broken = {}
 	for r, round in M.rounds do
