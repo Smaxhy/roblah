@@ -279,7 +279,7 @@ do
 		if not (buff and buff.name and buff.text and #buff.text > 5) then
 			table.insert(bad, id .. ": buff")
 		end
-		if w.unique or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
+		if (w.unique and not w.arc) or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
 			table.insert(bad, id .. ": gear")
 		end
 	end

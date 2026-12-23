@@ -544,6 +544,11 @@ return {
 		},
 	},
 
+	-- THE ISLAND ARCS (server/HunterLive/IslandArcs): the calendar is Games/BitLeveling/IslandArcs'
+	-- (UTC, the same on every server). To change it, give hunterLive.arcs = { clock = { slots =
+	-- { { "Sat", 19, 0, "jeju" }, ... }, build = 1800, open = 3000, after = 360 } }; arcs = { islands
+	-- = false } keeps both islands closed (the mod menu can still start one).
+
 	-- TRAVEL (server/HunterLive/WorldTravel.luau): cities that are their own Roblox place. Put the
 	-- place id next to the city's id (its name in lower case, no spaces: "tokyo", "newyork").
 	-- A city this server's map has built needs no id; a city with neither shows as "not open yet".
