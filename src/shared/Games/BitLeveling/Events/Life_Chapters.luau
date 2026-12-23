@@ -199,7 +199,7 @@ local forecast = {
 	{ "Drill the whole street", { intelligence = 1, vitality = -1, setFlags = { "ls_fc_drill" }, page = "The forecast said {district}. You drilled the street every Sunday.", log = "By the ninth Sunday, the old ladies on the third floor were beating the fire station by two minutes." }, "Fewer people get hurt." },
 	{ "Buy lamps, water and doors", { money = -25, setFlags = { "ls_fc_doors" }, page = "The forecast said {district}. You bought real doors for the shelter.", log = "Steel, on proper hinges. The children drew on them the same afternoon. You left the drawings on." }, "-25 million won", { min = { money = 25 } } },
 }
-add(card("ls_forecast", "assoc_plaza", "The Red Circle", "The Association's map has a red circle on it. It's {district}. 'Some time in the next few years,' says the clerk. 'It'll be big. It'll be at night. Who do you want with you?'", forecast, { gate = true }))
+add(card("ls_forecast", "hunter_plaza", "The Red Circle", "The Association's map has a red circle on it. It's {district}. 'Some time in the next few years,' says the clerk. 'It'll be big. It'll be at night. Who do you want with you?'", forecast, { gate = true }))
 add(card("ls_forecast_q", "hunter_riverside", "The High Mark", "There's a line scratched on the bridge from the worst flood there ever was. The river is a hand's width under it, and it's only October. 'It'll be this winter or next,' says the lock-keeper. 'Who have you got?'", table.clone(forecast)))
 
 -- the night. {lsCrew}: who came. The Hunter's is a fight with a reason, at the rank they are.

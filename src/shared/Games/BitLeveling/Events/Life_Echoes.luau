@@ -56,7 +56,7 @@ return {
 	}, { minAge = 16 }),
 
 	-- the team that went in without you
-	card("mem_passed_1", "guild_office", "The Empty Hook", "There's a hook in the changing room with no coat on it. {memWho} went in at {memWhere}, {memAgo}, one short. You were the one. 'We managed,' says {memWho}. 'Mostly.' They roll their sleeve down.", {
+	card("mem_passed_1", "hunter_office", "The Empty Hook", "There's a hook in the changing room with no coat on it. {memWho} went in at {memWhere}, {memAgo}, one short. You were the one. 'We managed,' says {memWho}. 'Mostly.' They roll their sleeve down.", {
 		{ "'What happened to your arm?'", { sanity = -2, charisma = 1, person = { role = "mem", kind = "friend", bond = 48 }, page = "{memWho} went in one short, because of you. You asked about the arm.", log = "They told you. Then they told you the funny bit. There was a funny bit. You've got a coat on that hook now, on Tuesdays." } },
 		{ "'I had a reason.'", { willpower = 1, person = { role = "mem", kind = "acquaintance", bond = 30 }, page = "{memWho} went in one short. You had your reasons.", log = "'I'm sure you did,' said {memWho}. 'It'd have been nice to hear it on the day.'" } },
 	}, { minAge = 17, gate = true }),
