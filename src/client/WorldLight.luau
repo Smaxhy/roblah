@@ -7,7 +7,8 @@
 	  a dungeon        client/DungeonMood says so (WorldLight.enter / leave), by its theme
 	  under the ground homes, the guild halls, the sparring hall: the warm indoor light
 	  the city         the server's clock and weather (ReplicatedStorage.BitLevelingCity), leaning the
-	                   way of the island or the rail city you are standing in
+	                   way of the island or the rail city you are standing in; an event there can hold
+	                   a stage of its own light (the folder's LightStage_<place>: Hunter/WorldMoods.stage)
 
 	Walking out of the world (the life screens) puts back everything as it was. A cutscene, the title
 	and the 3D windows on the screens still set their own light, but only when you aren't walking.
@@ -218,7 +219,9 @@ local function wanted(): any
 		return Moods.interior(where)
 	end
 	local hour = folder and tonumber(folder:GetAttribute("Clock")) or 16.2
-	return Moods.outdoor(where, hour, folder and tostring(folder:GetAttribute("Weather")) or "clear")
+	-- (an event there can hold a light of its own: Hunter/WorldMoods.stage)
+	local stage = folder and folder:GetAttribute("LightStage_" .. string.gsub(where, "%W", "_"))
+	return Moods.outdoor(where, hour, folder and tostring(folder:GetAttribute("Weather")) or "clear", if type(stage) == "string" and stage ~= "" then stage else nil)
 end
 
 function WorldLight.place(): string

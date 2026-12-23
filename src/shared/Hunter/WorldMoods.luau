@@ -5,7 +5,9 @@
 	the screen (it alone writes Lighting while you walk); tests/world_light_check measures them;
 	tools/blender/world_shots renders them.
 
-		WorldMoods.outdoor(where, hour, weather) -> mood   where: "city", "jeju", "saltwind", or a rail city's id
+		WorldMoods.place(id, lean)                         give a place (an island, a far city) its own light
+		WorldMoods.stage(id, stage, change)                and a stage of an event there: "storm", "siege"...
+		WorldMoods.outdoor(where, hour, weather, stage?) -> mood   where: "city", "jeju", "saltwind", or a rail city's id
 		WorldMoods.interior(kind?) -> mood                 homes, halls, the sparring hall
 		WorldMoods.dungeon(theme, accent?) -> mood         accent: the place's own lamp colour
 		WorldMoods.floorLight(mood, albedo, lamps) -> number   how bright a floor comes out (0..1, on the screen)
@@ -88,6 +90,43 @@ local PLACES: { [string]: any } = {
 }
 WorldMoods.PLACES = PLACES
 
+-- YOUR OWN PLACE, YOUR OWN STAGE. A place is known by its lower-case id (the one it has in Map.routes).
+--   WorldMoods.place("saltwind", { air = rgb(255, 228, 188), airK = 0.32, tint = ..., outdoor = ..., outdoorK = 0.24,
+--                                  density = 0, saturation = 0.02 })
+-- leans the city's hour that way (airK, outdoorK: how far, 0..1). A stage changes the mood on top, or holds it:
+--   WorldMoods.stage("saltwind", "storm", { hour = 19, like = "storm" })
+--   WorldMoods.stage("jeju", "queen", { air = { color = rgb(214, 92, 60) }, exposure = 0.12 })
+-- `like` starts from one of STAGES; `hour` and `weather` hold the clock and the sky; anything else in a mood
+-- is laid over it. On the server, choose it for everyone there (client/WorldLight reads it and eases over):
+--   ReplicatedStorage.BitLevelingCity:SetAttribute("LightStage_saltwind", "storm")   (nil: back to the everyday)
+-- Whatever a stage asks for, the ground stays readable: ambient is never let under AMBIENT_MIN.
+WorldMoods.STAGES = {
+	storm = { hour = 18.4, weather = "rain", air = { density = 0.34, haze = 1.6, color = rgb(122, 134, 162) }, grade = { tint = rgb(236, 242, 255), saturation = 0.04 } },
+	siege = { hour = 18.6, air = { density = 0.29, haze = 1.8, color = rgb(214, 104, 72), glare = 0.24 }, grade = { tint = rgb(255, 234, 222), contrast = 0.09 } },
+	dread = { hour = 0.5, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
+	dawn = { hour = 6.6, weather = "clear", air = { haze = 1, color = rgb(252, 206, 176) } },
+	victory = { hour = 16.6, weather = "clear", air = { density = 0.22, haze = 0.6 }, grade = { saturation = 0.15 } },
+}
+WorldMoods.AMBIENT_MIN = 0.36 -- (brightness as written)
+local stages: { [string]: { [string]: any } } = {}
+function WorldMoods.place(id: string, lean: any)
+	PLACES[string.lower(id)] = lean
+end
+function WorldMoods.stage(id: string, stage: string, change: any)
+	local key = string.lower(id)
+	stages[key] = stages[key] or {}
+	stages[key][stage] = change
+end
+local function over(m: any, change: any)
+	for k, v in change do
+		if type(v) == "table" and type(m[k]) == "table" then
+			over(m[k], v)
+		elseif k ~= "hour" and k ~= "weather" and k ~= "like" then
+			m[k] = v
+		end
+	end
+end
+
 -- the weather over the hour: rain is silver and close (never dark), fog is bright and soft
 WorldMoods.WEATHER = {
 	clear = { density = 0, haze = 0 },
@@ -95,7 +134,22 @@ WorldMoods.WEATHER = {
 	fog = { density = 0.22, haze = 2, sun = 0.72, grey = 0.3, saturation = -0.05, air = rgb(206, 214, 224), airK = 0.55, exposure = 0.03 },
 }
 
-function WorldMoods.outdoor(where: string?, hour: number, weather: string?): any
+function WorldMoods.outdoor(where: string?, hour: number, weather: string?, stage: string?): any
+	local change = stage and ((stages[string.lower(where or "city")] or {})[stage] or WorldMoods.STAGES[stage]) or nil
+	if change then
+		local like = change.like and WorldMoods.STAGES[change.like] or {}
+		local m = WorldMoods.outdoor(where, change.hour or like.hour or hour, change.weather or like.weather or weather)
+		over(m, like)
+		over(m, change)
+		for _, k in { "ambient", "outdoor" } do
+			local c = m[k]
+			local y = c.R * 0.2126 + c.G * 0.7152 + c.B * 0.0722
+			if y < WorldMoods.AMBIENT_MIN then
+				m[k] = c:Lerp(WHITE, (WorldMoods.AMBIENT_MIN - y) / (1 - y))
+			end
+		end
+		return m
+	end
 	local h = hour % 24
 	local a, b = DAY[1], DAY[#DAY]
 	for i = 2, #DAY do

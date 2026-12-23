@@ -233,6 +233,25 @@ do
 	check(eve.air.color.R > eve.air.color.B + 0.25 and noon.air.color.B > noon.air.color.R and night.outdoor.B > night.outdoor.R + 0.15, "the evening is warm, the noon is clear, the night is blue")
 end
 
+print("4b. a place's own stage")
+do
+	Moods.place("testisle", { air = C(255, 200, 160), airK = 0.5, tint = C(255, 250, 240) })
+	Moods.stage("testisle", "black", { hour = 0, ambient = C(2, 2, 2), outdoor = C(2, 2, 2), air = { color = C(200, 40, 40) } })
+	local plainMood, m = Moods.outdoor("TestIsle", 13, "clear"), Moods.outdoor("TestIsle", 13, "clear", "black")
+	check(plainMood.air.color.R > Moods.outdoor("city", 13, "clear").air.color.R, "a place added by name leans the hour its own way")
+	check(m.clock == 0 and m.air.color == C(200, 40, 40) and m.air.density == Moods.outdoor("TestIsle", 0, "clear").air.density, "a stage holds its hour and lays its colours over the rest")
+	check(Moods.floorLight(m, C(150, 150, 146), nil, true) >= Moods.FLOOR, "and can't make the ground unreadable, even asking for black")
+	local dim = {}
+	for name in Moods.STAGES do
+		for _, where in { "city", "jeju", "saltwind" } do
+			if Moods.floorLight(Moods.outdoor(where, 12, "clear", name), C(80, 82, 88), nil, true) < Moods.FLOOR then
+				table.insert(dim, where .. " " .. name)
+			end
+		end
+	end
+	check(#dim == 0, "the ready-made stages (storm, siege, dread, dawn, victory) keep the floor too", first(dim))
+end
+
 print("5. one writer")
 do
 	local wrote = {}
