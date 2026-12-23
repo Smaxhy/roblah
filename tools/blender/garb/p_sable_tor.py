@@ -121,7 +121,7 @@ def _(p):
             ok.pop()
         if len(ok) < 3 or abs(area(ok)) < 0.02:
             continue
-        ok = inset(ccw(ok), 0.014)
+        ok = inset(ccw(ok), 0.022)
         if len(ok) < 3 or area(ok) < 0.01:
             continue
         p.add(sheet(ok, S, t=0.045 + rng.uniform(0, 0.03), b=0.026, off=0.045, cu=cu, cv=cv, puff=0.012), "rock", flat=rng.choice([0.80, 0.92, 1.02]))
@@ -131,7 +131,7 @@ def _(p):
         sh = [v for v in C[a] if any(math.hypot(v[0] - w[0], v[1] - w[1]) < 1e-3 for w in C[b])]
         if len(sh) >= 2:
             v, w = sh[0], sh[1]
-            p.add(line(edge([v, w]), S, w=0.019, t=0.03, off=0.045, step=0.12, cu=cu), "lava")
+            p.add(line(edge([v, w]), S, w=0.034, t=0.045, off=0.045, step=0.2, cu=cu), "lava")
     p.add(border(poly, S, w=0.08, t=0.06, b=0.022, off=0.045, cu=cu, cv=cv), "gold", flat=0.84)
     for z in (-1, 1):
         # the peak by the neck, the hook at the outside, the barb under

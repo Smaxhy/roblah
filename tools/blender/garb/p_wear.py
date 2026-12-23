@@ -328,12 +328,12 @@ def _(p):
 @p_("collar_fur", "torso", fit="neck")
 def _(p):
     rng = np.random.RandomState(2)
-    for ring_, (r, y, n) in enumerate(((0.70, 1.12, 15), (0.88, 1.02, 18))):
+    for ring_, (r, y, n) in enumerate(((0.70, 1.12, 11), (0.88, 1.02, 13))):
         for i in range(n):
             a = 2 * math.pi * (i + ring_ * 0.5) / n
             c = V(math.sin(a) * r, y - 0.05 * max(0, math.cos(a)), -math.cos(a) * r * 0.80)
             o = V(math.sin(a), 0.0, -math.cos(a) * 0.8)
-            p.add(lock(curve([c - o * 0.16 + V(0, 0.05, 0), c + V(0, 0.09, 0), c + o * 0.15 + V(rng.uniform(-0.05, 0.05), -0.02, 0), c + o * 0.20 + V(rng.uniform(-0.08, 0.08), -0.17, 0)], 2), 0.34, 0.12, out=lambda q: V(0, 1, 0) + o * 0.5, root=0.7, peak=0.4), "main", flat=0.88)
+            p.add(lock(curve([c - o * 0.16 + V(0, 0.05, 0), c + V(0, 0.09, 0), c + o * 0.15 + V(rng.uniform(-0.05, 0.05), -0.02, 0), c + o * 0.20 + V(rng.uniform(-0.08, 0.08), -0.17, 0)], 1), 0.46, 0.14, out=lambda q: V(0, 1, 0) + o * 0.5, root=0.7, peak=0.4), "main", flat=0.88)
 
 
 @p_("collar_sailor", "torso")

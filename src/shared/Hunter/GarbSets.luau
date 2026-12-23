@@ -477,6 +477,37 @@ GarbSets.WORN_ARMOR = {
 	gw_captain_harness = { pieces = { { "g_captain_chest", { main = "#2f3a63~m", trim = "gold~m", second = "#c23a44" } }, { "g_captain_shoulder", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_gorget", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_belt_ornate", { leather = "darkhide", trim = "gold~m", metal = "#c23a44" } }, { "a_tasset_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_bracer_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_greave_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "w_cape_half", { main = "#a02834", trim = "gold" } } } },
 }
 
+-- WHAT'S WORN (Hunter/Accessories): the piece for each kind at each spot. In its paints "main" is
+-- the accessory's own colour and "gem" its glow (Hunter/R6Rig accessoryOn fills them in)
+local NECK = { amulet = "links", fang = "cord", talisman = "cord", holy = "links", token = "cord", coin = "links", key = "links", crystal = "links", locket = "links" }
+local JEWEL: { [string]: { [string]: string } } = {
+	chest = { brooch = "brooch", badge = "badge", ribbon = "ribbon", leaf = "leaf", sun = "sun", medal = "medal", guild = "badge" },
+	wrist = { bracer = "bracer", bracelet = "bracelet", beads = "beads", wrap = "wrap", vambrace = "vambrace" },
+	hand = { ring = "ring", signet = "signet" },
+	waist = { belt = "belt", knives = "knives", sash = "sash", chain = "waistchain" },
+	hip = { pouch = "pouch", charm = "charm", tassel = "tassel", book = "book", quiver = "quiver", vial = "vial", censer = "censer", licence = "licence", dagger = "dagger", lantern = "lantern" },
+	face = { domino = "domino", goggles = "goggles", visor = "visor" },
+	float = { crystal = "f_crystal", orbs = "f_orbs", rune = "f_rune", blades = "f_blades", feather = "f_feather", orb = "f_orb" },
+}
+function GarbSets.jewel(spot: string, kind: string): { string }?
+	if spot == "neck" then
+		if kind == "torc" or kind == "choker" then
+			return { "j_" .. kind }
+		elseif kind == "chain" then
+			return { "j_heavy", "j_amulet" }
+		end
+		return if NECK[kind] then { "j_" .. NECK[kind], "j_" .. kind } else nil
+	elseif spot == "shoulder" then
+		if kind == "spaulder" then return { "j_spaulder" } end
+		if kind == "fur" then return { "j_fur" } end
+		if kind == "mantle" or kind == "veil" then return { "w_mantle", "w_mantle_arm" } end
+		if kind == "stole" then return { "w_stole", "w_stole_end" } end
+		return nil
+	end
+	local piece = JEWEL[spot] and JEWEL[spot][kind]
+	return if piece then { "j_" .. piece } else nil
+end
+
 -- helms, hoods and hats that cover the hair (the ones worn over it are fitted by R6Rig)
 local AP = { main = "armor~m", trim = "trim~m", metal = "gold~m", dark = "ink" }
 local HP = { main = "top*0.88", trim = "trim" }

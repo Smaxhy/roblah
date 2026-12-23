@@ -497,7 +497,7 @@ def sheet(poly, S, t=0.04, b=0.012, off=0.0, cu=None, cv=None, step=None, back=F
         poly = dense(poly, step)
     m = Mesh()
     n = len(poly)
-    b = min(b, t * 0.95) if t > 0 else 0
+    b = min(b, t * 0.95) if t > 0.021 else 0  # (a painted mark: no bevel to pay for)
     inner = inset(poly, b) if b > 0 else poly
     # (on a mirrored surface the outline runs the other way round: found from S itself)
     lo = [m.vert(S(u, v, off)) for u, v in poly]
@@ -634,7 +634,7 @@ def _inset_open(poly, src, skip, w):
     return out
 
 
-def line(pts, S, w=0.03, t=0.02, b=0.008, off=0.0, step=0.14, taper=None, tint=None, closed=False, ends=True, cu=None):
+def line(pts, S, w=0.03, t=0.02, b=0.008, off=0.0, step=0.22, taper=None, tint=None, closed=False, ends=True, cu=None):
     """A raised line along a surface: its path (u, v), its half width (taper: a list of them)."""
     P = dense(pts, step, closed=closed) if step else [tuple(map(float, p)) for p in pts]
     if cu is None and hasattr(S, "corners"):
@@ -647,6 +647,7 @@ def line(pts, S, w=0.03, t=0.02, b=0.008, off=0.0, step=0.14, taper=None, tint=N
             Q = Q[: k + 1]
         P = Q
     n = len(P)
+    fine = w <= 0.021 and t <= 0.022  # (a seam: a plain ridge, two faces across)
     ws = [w] * n if taper is None else [w * float(x) for x in np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(taper)), taper)]
     m = Mesh()
     rows = []
@@ -666,15 +667,15 @@ def line(pts, S, w=0.03, t=0.02, b=0.008, off=0.0, step=0.14, taper=None, tint=N
         h = max(ws[i], 1e-4)
         bb = min(b, h * 0.6)
         row = []
-        for s, o in ((-h, 0.0), (-h, t - b), (-(h - bb), t), (h - bb, t), (h, t - b), (h, 0.0)):
+        for s, o in ((-h * 1.15, 0.0), (0.0, t), (h * 1.15, 0.0)) if fine else ((-h, 0.0), (-h, t - b), (-(h - bb), t), (h - bb, t), (h, t - b), (h, 0.0)):
             q = p + d * s
             row.append(m.vert(S(float(q[0]), float(q[1]), off + o)))
         rows.append(row)
     kinds = ["e", "e", "f", "e", "e"]
     for i in range(n if closed else n - 1):
         r0, r1 = rows[i], rows[(i + 1) % n]
-        for k in range(5):
-            m.face((r0[k], r1[k], r1[k + 1], r0[k + 1]), kinds[k], tint)
+        for k in range(len(r0) - 1):
+            m.face((r0[k], r1[k], r1[k + 1], r0[k + 1]), "e" if fine else kinds[k], tint)
     if not closed and ends:
         m.face(tuple(rows[0]), "e", tint)
         m.face(tuple(reversed(rows[-1])), "e", tint)

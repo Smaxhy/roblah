@@ -121,8 +121,33 @@ def _dirs(n=20):
     return _DIRS
 
 
+def clib():
+    """raster.c, compiled the first time"""
+    import ctypes
+    import os
+    import subprocess
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    so, src = os.path.join(here, "..", "out", "raster.so"), os.path.join(here, "raster.c")
+    if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+        subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so + ".new", src, "-lm"])
+        os.replace(so + ".new", so)
+    return ctypes.CDLL(so)
+
+
+def shut_in(tris, samples):
+    """how shut in each (place, normal) is among the triangles: 0 open to 1"""
+    import ctypes
+
+    f = ctypes.POINTER(ctypes.c_float)
+    a, b, c = np.ascontiguousarray(tris, np.float32), np.ascontiguousarray(samples, np.float32), np.ascontiguousarray(_dirs(), np.float32)
+    out = np.zeros(len(b), np.float32)
+    clib().occlusion(a.ctypes.data_as(f), len(a), b.ctypes.data_as(f), len(b), c.ctypes.data_as(f), len(c), ctypes.c_float(0.55), out.ctypes.data_as(f))
+    return out
+
+
 def bvh_of(pieces, limb):
-    from mathutils.bvhtree import BVHTree
+    """the triangles these pieces (and the limb under them) shade each other with"""
 
     vs, fs = [], []
     for p in pieces:
@@ -135,7 +160,8 @@ def bvh_of(pieces, limb):
     if limb != "head":
         vs += [(x, y, z) for x in (-hx, hx) for y in (-hy, hy) for z in (-hz, hz)]
         fs += [tuple(k + i for i in q) for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
-    return BVHTree.FromPolygons(vs, fs)
+    V_ = np.array(vs, np.float32)
+    return np.array([[V_[f[0]], V_[f[a]], V_[f[a + 1]]] for f in fs for a in range(1, len(f) - 1)], np.float32).reshape(-1, 9)
 
 
 CUTS = {"torso": (-0.62, -0.3, 0.1, 0.5)}  # (so the torso's cloth can bend in at the waist)
@@ -181,9 +207,7 @@ def finish(p, bvh=None):
     """-> { slot: (positions, normals, colours u8, triangles) }"""
     rng = np.random.RandomState(len(p.name) * 131 + sum(map(ord, p.name)))
     soft = p.limb != "head" and not p.name.startswith(("a_", "body_", "tor_"))
-    D = _dirs()
     slots = {}
-    cache = {}
     ys = [v[1] for m, _, _, _ in p.parts for v in m.v]
     y0, y1 = min(ys), max(ys)
     for m, slot, flat, edge in p.parts:
@@ -204,6 +228,19 @@ def finish(p, bvh=None):
             N.append(n / a if a > 1e-12 else np.zeros(3))
             for i in idx:
                 near.setdefault(place[i], []).append(k)
+        # (every corner's shade worked out together)
+        ao_of = {}
+        if p.ao and bvh is not None:
+            want = []
+            for k, (idx, _, _) in enumerate(m.f):
+                if A[k] < 1e-9:
+                    continue
+                c = np.mean([P[i] for i in idx], axis=0)
+                for i in idx:
+                    q = P[i] * 0.84 + c * 0.16 + N[k] * 0.035
+                    ao_of[(k, i)] = len(want)
+                    want.append(np.concatenate([q, N[k]]))
+            shade_ = shut_in(bvh, np.array(want)) if want else []
         out = slots.setdefault(slot, ([], [], [], [], {}))
         pos, nrm, col, tri, look = out
         for k, (idx, kind, tint) in enumerate(m.f):
@@ -212,11 +249,12 @@ def finish(p, bvh=None):
             c = np.mean([P[i] for i in idx], axis=0)
             # a big plain face of cloth is painted in creased facets round a point off its middle
             facet = None
-            if soft and kind == "f" and slot in CLOTH and A[k] > 0.10 and len(idx) >= 3 and not isinstance(tint, list) and (tint is None or np.mean(tint) > 0.6):
+            if soft and kind == "f" and slot in CLOTH and A[k] > 0.15 and len(idx) >= 3 and not isinstance(tint, list) and (tint is None or np.mean(tint) > 0.6):
                 w = rng.dirichlet(np.ones(len(idx)) * 2.2)
                 apex = sum(P[i] * x for i, x in zip(idx, w))
-                facet = (apex, 0.085 * math.sqrt(A[k]) * rng.choice([-1, 1]))
+                facet = (apex, 0.05 * math.sqrt(A[k]) * rng.choice([-1, 1]))
             corner = []
+            shut = p.ao and bvh is not None
             for at_, i in enumerate(idx):
                 s = np.zeros(3)
                 for f in near[place[i]]:
@@ -226,21 +264,8 @@ def finish(p, bvh=None):
                 n = s / l if l > 1e-12 else N[k]
                 shade = edge if kind == "e" else flat * 0.93
                 if p.ao and bvh is not None:
-                    q = P[i] * 0.84 + c * 0.16 + N[k] * 0.035
-                    ck = (tuple(np.round(q, 2)), tuple(np.round(N[k], 1)))
-                    ao = cache.get(ck)
-                    if ao is None:
-                        t = np.cross(N[k], (0, 1, 0) if abs(N[k][1]) < 0.9 else (1, 0, 0))
-                        t /= np.linalg.norm(t)
-                        b = np.cross(N[k], t)
-                        hit = 0.0  # (weighed toward straight out: a trim lying on a panel barely shades it)
-                        for d in D:
-                            w = t * d[0] + b * d[1] + N[k] * d[2]
-                            h = bvh.ray_cast(tuple(q), tuple(w), 0.55)
-                            if h[0] is not None:
-                                hit += (1 - h[3] / 0.55) * d[2] * 2
-                        ao = hit / len(D)
-                        cache[ck] = ao
+                    ao = float(shade_[ao_of[(k, i)]])
+                    shut = shut and ao > 0.965
                     shade *= 1 - 0.8 * min(1.0, ao * 1.35)
                 # (light from above: the lower end a touch darker, what faces down darker still)
                 shade *= 0.88 + 0.12 * (P[i][1] - y0) / max(1e-6, y1 - y0)
@@ -263,6 +288,8 @@ def finish(p, bvh=None):
                     nrm.append(n)
                     col.append(rgb)
                 corner.append(j)
+            if shut and not p.name.startswith("body_"):
+                continue  # (nothing ever sees it: it's against another piece or the body)
             if facet:
                 apex, lift = facet
                 mean = np.mean([x[1] for x in corner], axis=0) * 1.04
@@ -277,7 +304,7 @@ def finish(p, bvh=None):
                     lit = 1.0 + 0.30 * float((fn - N[k]) @ np.array((0.25, 0.85, -0.45))) + 0.5 * (fn[1] - N[k][1]) * 0.4
                     tri_ = []
                     for q, nn, cc in ((x[2], x[0], x[1]), (y[2], y[0], y[1]), (apex, N[k], mean)):
-                        nn = nn * 0.35 + fn * 0.65
+                        nn = nn * 0.5 + fn * 0.5
                         nn = nn / np.linalg.norm(nn)
                         rgb = tuple(int(v) for v in np.clip(cc * lit * 255, 6, 255) // 5 * 5)
                         key = (place_key(q), tuple(np.round(nn * 60).astype(int)), rgb)

@@ -19,7 +19,7 @@ def tuft_ring(p, centres, slot="main", w=0.34, h=0.12, L=0.30, seed=1, flat=0.88
     for c, o in centres:
         c, o = V(*c), unit(V(*o))
         d = V(0, -1, 0) if abs(o[1]) < 0.7 else V(0, 0, 1)
-        p.add(lock(curve([c - o * 0.06 - d * L * 0.4, c + o * 0.10 - d * L * 0.1, c + o * 0.10 + d * L * 0.4, c + o * 0.02 + d * L + V(rng.uniform(-0.06, 0.06), 0, 0)], 2), w, h, out=lambda q, o=o: o, root=0.7, peak=0.4), slot, flat=flat)
+        p.add(lock(([c - o * 0.06 - d * L * 0.4, c + o * 0.10 - d * L * 0.1, c + o * 0.10 + d * L * 0.4, c + o * 0.02 + d * L + V(rng.uniform(-0.06, 0.06), 0, 0)]), w, h, out=lambda q, o=o: o, root=0.7, peak=0.4), slot, flat=flat)
 
 
 # ── Ice Bear Hide Coat: the bear's head on one shoulder, its hide hanging ─────

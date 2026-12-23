@@ -3475,6 +3475,31 @@ local function accessoryOn(ctx: any, a: any, n: number)
 	local parts, pad = ctx.parts, ctx.pad
 	local c = c3(a.color)
 	local glow = if a.glow then c3(a.glow) else nil
+	-- the modelled piece (Hunter/GarbSets.jewel), in its own colour, out on whatever is under it
+	local pieces = if ctx.garb then GarbSets.jewel(a.spot, a.kind) else nil
+	if pieces then
+		local metal = a.spot ~= "waist" and a.kind ~= "ribbon" and a.kind ~= "beads" and a.kind ~= "wrap" and a.kind ~= "fur"
+		local paints: any = {
+			main = if metal then { color = c, reflect = 0.08 } else { color = c },
+			gem = if glow then { color = glow, glow = true } else { color = shade(c, 1.35), reflect = 0.12 },
+			trim = { color = glow or Color3.fromRGB(232, 184, 92) },
+			gold = Garb.paint(ctx, "gold~m"), leather = Garb.paint(ctx, "leather"), dark = Garb.paint(ctx, "ink"), white = Garb.paint(ctx, "white"),
+		}
+		local out = if (a.spot == "neck" or a.spot == "chest") and a.kind ~= "torc" and a.kind ~= "choker" then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
+		for _, name in pieces do
+			local d = Garb.info(name)
+			if not d then continue end
+			local where = if d.limb == "arm" then (if n > 1 then "Left Arm" elseif a.spot == "shoulder" then "Left Arm" else "Right Arm") elseif d.limb == "leg" then nil elseif d.limb == "head" then "Head" else "Torso"
+			if d.limb == "arm" and a.kind == "mantle" or a.kind == "veil" and d.limb == "arm" or d.limb == "leg" then
+				-- (what goes on both sides)
+				local pair = if d.limb == "leg" then { "Left Leg", "Right Leg" } else { "Left Arm", "Right Arm" }
+				for _, l in pair do Garb.put(ctx, parts[l], name, paints) end
+			elseif where then
+				Garb.put(ctx, parts[where], name, paints, { shift = Vector3.new(0, 0, out), fit = if d.limb == "head" then "stiff" else nil })
+			end
+		end
+		return
+	end
 	local gem = glow or shade(c, 1.2)
 	local gemMat = if glow then NEON else MET
 	local left = n > 1
