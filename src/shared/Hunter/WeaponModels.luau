@@ -2867,7 +2867,8 @@ local function fitCarry(model: Model, bare: boolean?)
 		for _, p in floating(model, wrist) do
 			local wc = p:FindFirstChildOfClass("WeldConstraint")
 			local f = wc and wc.Part0 and wc.Part0:FindFirstChildOfClass("Motor6D")
-			if f and f:GetAttribute("Spin") == nil and f:GetAttribute("Rest") == nil then
+			local about = f and model:GetAttribute("WeaponFamily") ~= "runestones" and model:GetAttribute("WeaponBase") ~= "eclipse_orb" and (string.find(f.Name, "Ring") or string.find(f.Name, "Shards") or string.find(f.Name, "Halo"))
+			if f and not about and f:GetAttribute("Rest") == nil then
 				add(boxes, p)
 			end
 			add(hung, p)
