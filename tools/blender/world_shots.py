@@ -454,7 +454,9 @@ def main():
     for place in data["places"]:
         if want[2] and place["id"] not in want[2]:
             continue
-        shots = [s for s in place["shots"] if not want[0] or s["id"] in want[0]]
+        # SHOT_EXTRA=<file>: more cameras for this place, [{ id, place, from, to, fov }]
+        extra = [e for e in json.load(open(os.environ["SHOT_EXTRA"])) if e["place"] == place["id"]] if os.environ.get("SHOT_EXTRA") else []
+        shots = [s for s in place["shots"] + extra if not want[0] or s["id"] in want[0]]
         if place["kind"] == "city":
             moods = place["moods"]
             if OLD or not moods:

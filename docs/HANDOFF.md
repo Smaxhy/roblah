@@ -1468,7 +1468,13 @@ joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the m
 ### The edge
 - `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
   range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
-  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+  tall to climb; all of it is solid, with a valley behind the ridge (lakes, a great sword, standing stones,
+  a gate); `client/SkyEdge.luau` turns a flyer back softly only past the far range. `tests/world_edge_check` walks the ring for gaps.
+- What a client always has: the ground (Map's Ground, RiverGround), the mountains and `FarCity`, one plain block inside
+  each building, so nothing stands in the air where the streets are streamed out. `tests/world_gaps_check` measures the
+  packed meshes' own vertices and the plain parts: everything touches something that leads to the ground, every mass and
+  corner is on its ground, walls have no holes, and a part is only hidden once all its meshes are built. Run it after any
+  change to a builder or a world mesh. A piece hung on a building goes in the building's model (or `Map.hangersOf` finds it).
 
 ### The city
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a

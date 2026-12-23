@@ -21,7 +21,7 @@ local AT_ONCE = 8
 
 local function meshPart(AssetService: any, id: number): any
 	local uri = "rbxassetid://" .. id
-	local opts = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic }
+	local opts = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise }
 	local ok, part = pcall(function()
 		return AssetService:CreateMeshPartAsync(Content.fromUri(uri), opts)
 	end)

@@ -342,6 +342,17 @@ function WorldKit.pieces(p: BasePart): { any }?
 	return out
 end
 
+-- does the mesh a part gets draw what's round it (its WorldCover neighbours go unseen with it)?
+function WorldKit.coversOf(p: BasePart): boolean
+	local role = p:GetAttribute("WorldRole")
+	if type(role) ~= "string" then
+		return false
+	end
+	local _, size = frameOf(p)
+	local entry = resolve(role, p, size)
+	return entry ~= nil and entry.covers == true
+end
+
 -- ── dressing ────────────────────────────────────────────────────────────────
 local function lay(p: BasePart, template: MeshPart, piece: any, frame: CFrame, size: Vector3)
 	local look = WorldKit.LOOKS[piece[2]] or WorldKit.LOOKS.self
@@ -387,6 +398,13 @@ local function dressPart(p: BasePart, kit: { [string]: MeshPart }, hide: ((BaseP
 	end
 	if p:GetAttribute("WorldAlpha") == nil then
 		p:SetAttribute("WorldAlpha", p.Transparency)
+	end
+	-- (all of it or none: a part is only ever hidden once every mesh that takes its place is built,
+	-- so a building never stands there with a wall or its windows still to come)
+	for _, piece in entry.p do
+		if not kit[piece[1]] and not p:FindFirstChild(piece[1]) then
+			return 0, nil
+		end
 	end
 	local laid = 0
 	local main = false
