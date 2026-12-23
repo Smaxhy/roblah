@@ -291,15 +291,15 @@ def _(d):  # a rhinoceros beetle's horn, forked at the end, on a plain iron bell
 
 @w("hornet_javelins", "javelin", 3)
 def _(d):  # striped shaft, a sting, four small wings
-    d.add("wood", lathe([(-1.4, 0.03), (-1.0, 0.055), (2.0, 0.055)], 6))
+    d.add("wood", lathe([(-1.4, 0.03), (-1.0, 0.055), (2.2, 0.055)], 6))
     d.add("grip", grip(1.0, 0.075, 5, 8, y0=-0.5))
     for i in range(5):
         LA(d, "blade" if i % 2 == 0 else "dark", [(1.2 + 0.2 * i, 0.09 + 0.02 * i), (1.3 + 0.2 * i, 0.12 + 0.02 * i), (1.4 + 0.2 * i, 0.09 + 0.02 * i)], 7, wear=False)
-    LA(d, "trim", [(2.18, 0.14), (2.4, 0.09), (3.1, 0.004)], 5)
+    LA(d, "trim", [(2.18, 0.14), (2.5, 0.09), (3.3, 0.004)], 5)
     for s in (1, -1):
         for y, L in ((1.0, 0.5), (0.86, 0.34)):
             PL(d, "trim", [(a, b * s) for a, b in ST(C((y, 0.04), (y - 0.06, L * 0.5), (y - 0.3, L)), [0.03, 0.08, 0.09, 0.05, 0.0])][::s], 0.01, 0.02, 0.008, wear=False)
-    points(d, 1.6, 3.1)
+    points(d, 1.6, 3.3)
 
 
 # ── staffs ────────────────────────────────────────────────────────────────────
@@ -517,9 +517,9 @@ def _(d):  # copper coils on a leather glove, a spark-plug on each knuckle
 
 @w("ironwood_tonfas", "tonfa", 3)
 def _(d):  # square baulks of dark wood, iron-shod
-    y1 = 1.9
-    BX(d, "blade", (0.2, 2.8, 0.24), (0, 0.5, 0), 0.05)
-    for y in (-0.8, 0.0, 1.0, 1.8):
+    y1 = 2.1
+    BX(d, "blade", (0.2, 3.0, 0.24), (0, 0.6, 0), 0.05)
+    for y in (-0.8, 0.0, 1.0, 2.0):
         BX(d, "trim", (0.24, 0.2, 0.28), (0, y, 0), 0.05)
     d.add("grip", lathe([(0.0, 0.08), (0.95, 0.08)], 8).rot("z", 90), tone=0.9)
     d.add("cap", lathe([(0.93, 0.08), (0.97, 0.13), (1.08, 0.13), (1.12, 0.08)], 8).rot("z", 90))

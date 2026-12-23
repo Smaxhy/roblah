@@ -580,7 +580,7 @@ def _(d):  # a mitten of ice blocks, a snowflake on each face
     for i in range(12):
         a = 30 * i
         c, s = abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a)))
-        h = 0.36 + 0.14 * ((i * 5) % 3)
+        h = 0.5 + 0.3 * ((i * 5) % 3)
         d.add("blade", gem(0.12, h, 0.12, 4, low=0.2).move((q + 0.03) / max(c, s) * 0.96, 1.06 + h * 0.2, 0).rot("y", a), wear=wearing(4) if i % 3 == 0 else None)
 
 
@@ -640,7 +640,7 @@ def _(d):  # one great polished lens in a pointed setting
 @w("frostwall", "towershield", 4)
 def _(d):  # hexagonal columns of ice standing shoulder to shoulder, stepped like a cliff
     F.arming(d, 4, "baton")
-    cols = [(-0.8, 1.0, -1.1), (-0.48, 1.5, -1.5), (-0.16, 1.9, -1.66), (0.16, 1.66, -1.9), (0.48, 1.3, -1.6), (0.8, 1.55, -1.2)]
+    cols = [(-0.8, 0.8, -1.0), (-0.48, 1.3, -1.6), (-0.16, 2.1, -1.3), (0.16, 1.5, -2.0), (0.48, 0.96, -1.5), (0.8, 1.7, -1.1)]
     for i, (z, a, b) in enumerate(cols):
         r = 0.19
         ring = lambda y, k=1.0: [[0.06 + r * k * math.cos(math.radians(60 * j + 30)) * 0.9, y, z + r * k * math.sin(math.radians(60 * j + 30))] for j in range(6)]

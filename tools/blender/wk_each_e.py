@@ -53,17 +53,17 @@ def _(d):  # a rectangle
 def _(d):
     HI(d, r=0.078)
     BX(d, "trim", (0.13, 0.08, 0.42), (0, 0.55, 0), 0.02)
-    SW(d, 0.13, 1.05)
-    points(d, 0.8, 1.55)
+    SW(d, 0.13, 1.42)
+    points(d, 0.8, 1.92)
 
 
 @w("goblin_fang", "dagger", 1)
 def _(d):  # a tooth in a stick
     HI(d, r=0.085, pom="block")
-    d.add("blade", horn([(0, 0.46, 0.0), (0, 0.9, 0.12), (0, 1.22, 0.02), (0, 1.42, -0.26)], [0.24, 0.22, 0.15, 0.004], [0.18, 0.15, 0.1, 0.004]))
+    d.add("blade", horn([(0, 0.46, 0.0), (0, 1.0, 0.1), (0, 1.5, 0.04), (0, 1.86, -0.14)], [0.24, 0.22, 0.15, 0.004], [0.18, 0.15, 0.1, 0.004]))
     for y in (0.4, 0.5):
         LA(d, "trim", [(y - 0.04, 0.1), (y, 0.13), (y + 0.04, 0.1)], 6)
-    points(d, 0.7, 1.42, 0, -0.26)
+    points(d, 0.7, 1.86, 0, -0.14)
 
 
 @w("alley_twins", "daggers", 1)
@@ -78,8 +78,8 @@ def _(d):  # no guard, clip point
 def _(d):  # chisel-ended
     HI(d, 0.46, 0.076, pom="plain")
     BX(d, "trim", (0.12, 0.06, 0.26), (0, 0.5, 0), 0.02)
-    BL(d, [(0.54, -0.1), (1.5, -0.11), (1.72, 0.09), (0.54, 0.08)], 0.04, 0.05)
-    points(d, 0.7, 1.72, -0.08, 0.08)
+    BL(d, [(0.54, -0.1), (1.7, -0.11), (1.94, 0.09), (0.54, 0.08)], 0.04, 0.05)
+    points(d, 0.7, 1.94, -0.08, 0.08)
 
 
 @w("throwing_knife_belt", "kunai", 1)
@@ -136,10 +136,10 @@ def _(d):  # a crescent bolted on at two places
 
 @w("practice_javelins", "javelin", 1)
 def _(d):
-    d.add("wood", lathe([(-1.4, 0.05), (2.1, 0.05)], 6))
+    d.add("wood", lathe([(-1.4, 0.05), (2.8, 0.05)], 6))
     put_grip(d, 1, -0.4, 0.4, 0.07)
-    LA(d, "blade", [(2.0, 0.075), (2.06, 0.085), (2.6, 0.003)], 6)
-    points(d, 1.6, 2.6)
+    LA(d, "blade", [(2.7, 0.075), (2.76, 0.085), (3.34, 0.003)], 6)
+    points(d, 2.2, 3.34)
 
 
 @w("pond_lotus_staff", "lotus", 1)
@@ -243,12 +243,17 @@ def _(d):  # a dinner plate with a bump
 @w("linden_round", "roundshield", 1)
 def _(d):  # six planks, an iron rim
     F.arming(d, 1, "axe")
-    n = 16
-    SH(d, NG(n, 1.06), 0.07, 0.04, 0.05)
-    for z in (-0.7, -0.35, 0.0, 0.35, 0.7):
-        h = math.sqrt(1.0 - z * z)
+    # (each plank sawn by eye: the round comes out stepped)
+    o = []
+    for i, (z, a, b) in enumerate(((-0.86, 0.5, -0.62), (-0.5, 0.98, -0.88), (-0.15, 1.14, -1.02), (0.2, 1.02, -1.16), (0.55, 0.82, -1.0), (0.9, 0.56, -0.5))):
+        o.append((i, z, a, b))
+    up = [q for i, z, a, b in o for q in ((a, z - 0.17), (a - 0.03, z + 0.17))]
+    dn = [q for i, z, a, b in o for q in ((b, z - 0.17), (b + 0.03, z + 0.17))]
+    SH(d, up + dn[::-1], 0.07, 0.04, 0.05)
+    for z in (-0.68, -0.33, 0.02, 0.37, 0.72):
+        h = math.sqrt(1.0 - z * z) * 0.92
         LL(d, [(-h, z), (h, z)], x=0.07, w=0.03, g="dark")
-    d.add("trim", hoop(1.03, 0.07, 0.07, 16, axis="x").move(x=0.05), "L")
+    d.add("trim", hoop(0.72, 0.09, 0.05, 16, axis="x").move(x=0.08), "L")
     d.add("trim", lathe([(0, 0.24), (0.14, 0.16), (0.18, 0.05)], 8).rot("z", -90).move(x=0.06), "L")
     BEND(d)
 

@@ -45,6 +45,7 @@ def w(id, fam, t=5, **info):
             if d.info.pop("turn", None):  # (made facing the side: turned to face ahead)
                 for g in d.groups.values():
                     g.v = [[p[2], p[1], -p[0]] for p in g.v]
+                d.info["flat"] = "z"
             if "Tip" not in d.points:
                 ys = [p[1] for g in d.groups.values() for p in g.v]
                 points(d, max(ys) * 0.4, max(ys))
@@ -175,7 +176,7 @@ def PL(d, g, o, b=0.03, t=0.06, rim=0.01, holes=(), x=None, wear=True, limb="R",
         geo = geo + geo.scale(-1, 1, 1)
     wr = wearing(d.t) if wear is True and d.t > 1 and limb else wear if wear is not True else None
     if g != "blade" and wear is True and wr:
-        wr = {"w": 0.012, "least": 0.12}
+        wr = {"w": 0.012, "least": 0.12} if d.t > 3 else None
     d.add(g, geo, limb, pivot, tone=tone, wear=wr)
 
 
@@ -228,7 +229,7 @@ def SP(d, g, pts, w0, th=None, x=0.0, limb="R", pivot=None, both=False, flip=Fal
         h = h + h.scale(1, 1, -1)
     if flip:
         h = h + h.scale(-1, 1, 1)
-    d.add(g, h, limb, pivot, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > 1 and g != "glow" else None)
+    d.add(g, h, limb, pivot, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > (1 if g == "blade" else 3) and g != "glow" else None)
 
 
 def TB(d, g, pts, r, n=5, limb="R", pivot=None, closed=False, tone=None):
@@ -241,7 +242,7 @@ def LA(d, g, prof, n=8, at=(0, 0, 0), sz=1.0, limb="R", pivot=None, wear=True, t
     q = lathe(prof, n, turn, sz=sz)
     for r in rot or ():
         q = q.rot(*r)
-    d.add(g, q.move(*at), limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.1}) if wear and d.t > 1 and g not in ("glow", "grip", "wood", "dark") else None)
+    d.add(g, q.move(*at), limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.1}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip", "wood", "dark") else None)
 
 
 def BX(d, g, size, at=(0, 0, 0), ch=0.03, rot=None, limb="R", pivot=None, wear=True, tone=None, flip=False):
@@ -251,7 +252,7 @@ def BX(d, g, size, at=(0, 0, 0), ch=0.03, rot=None, limb="R", pivot=None, wear=T
     q = q.move(*at)
     if flip:
         q = q + q.scale(1, 1, -1)
-    d.add(g, q, limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.1}) if wear and d.t > 1 and g not in ("glow", "grip", "wood", "dark") else None)
+    d.add(g, q, limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.1}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip", "wood", "dark") else None)
 
 
 def GE(d, size, at=(0, 0, 0), n=6, low=0.45, pivot=None, limb="R", g="glow", rot=None, waist=0.0):
@@ -266,7 +267,7 @@ def GE(d, size, at=(0, 0, 0), n=6, low=0.45, pivot=None, limb="R", g="glow", rot
 
 
 def RD(d, g, geo, n, start=0.0, pivot=None, limb="R", wear=True, tone=None):
-    d.add(g, round__(geo, n, start), limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "grip", "wood") else None)
+    d.add(g, round__(geo, n, start), limb, pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip", "wood") else None)
 
 
 def HN(pts, w0, th=None):
@@ -410,7 +411,7 @@ def SF(d, g, o, x, t=0.05, b=0.025, rim=0.02, holes=(), wear=True, tone=None):
         s = len(inner)
         inner += [(p[0], p[1], t) for p in r]
         e += [(s + k, s + (k + 1) % len(r)) for k in range(len(r))]
-    d.add(g, relief(o, inner, e, holes, rim=rim if i else t * 0.7, two=False).move(x=x), "L", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > 1 and g not in ("glow", "wood", "dark") else None)
+    d.add(g, relief(o, inner, e, holes, rim=rim if i else t * 0.7, two=False).move(x=x), "L", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "wood", "dark") else None)
 
 
 def RIM(d, o, w=0.13, x=0.06, t=0.09, g="trim"):
@@ -453,7 +454,7 @@ def BK(d, g, o, x, t=0.06, b=0.025, rim=0.03, wear=True, holes=(), tone=None):
     """a plate on the back of the hand (+X), its foot at x: (y, z)"""
     i = best_inset(o, b)
     inner = [(p[0], p[1], t) for p in i] if i else []
-    d.add(g, relief(o, inner, [(k, (k + 1) % len(inner)) for k in range(len(inner))], holes, rim=rim if i else t * 0.7, two=False).move(x=x), "R", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > 1 and g not in ("glow", "grip") else None)
+    d.add(g, relief(o, inner, [(k, (k + 1) % len(inner)) for k in range(len(inner))], holes, rim=rim if i else t * 0.7, two=False).move(x=x), "R", tone=tone, wear=({"w": 0.012, "least": 0.12} if g != "blade" else wearing(d.t)) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip") else None)
 
 
 # ── bows ──────────────────────────────────────────────────────────────────────
@@ -468,7 +469,7 @@ def LIMB(d, pts, ws, th=0.12, g="blade", flat=0.5, wear=True):
 
 def BOTH(d, g, geo, wear=True, pivot=None, tone=None):
     """a piece and its twin on the other limb"""
-    d.add(g, geo + geo.scale(1, -1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "grip", "wood") else None)
+    d.add(g, geo + geo.scale(1, -1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip", "wood") else None)
 
 
 def FP(o, t=0.06, b=0.025, rim=0.02, holes=()):
@@ -515,7 +516,7 @@ def XB(d, k=1.0, limb="R", stock=True, prod=None, body=None, barrel=True):
 def XP(d, g, o, limb="R", z=0.05, t=0.06, b=0.025, rim=0.02, both=True, wear=True, holes=()):
     """a plate lying in the X-Y plane (a crossbow's): (y, x) outline, and its mirror"""
     q = FP(o, t, b, rim, holes).rot("y", -90).move(z=z)
-    d.add(g, q + q.scale(-1, 1, 1) if both else q, limb, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "grip", "wood") else None)
+    d.add(g, q + q.scale(-1, 1, 1) if both else q, limb, wear=(wearing(d.t) if g == "blade" else {"w": 0.012, "least": 0.12}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "grip", "wood") else None)
 
 
 # ── what floats, and books ────────────────────────────────────────────────────
@@ -539,7 +540,7 @@ def FX(d, g, o, x, t=0.04, b=0.02, rim=0.015, wear=True, holes=(), pivot=None, t
     inner = [(p[0], p[1], t) for p in i] if i else []
     e = [(k, (k + 1) % len(inner)) for k in range(len(inner))]
     q = relief(o, inner, e, holes, rim=rim if i else t * 0.7, two=False).move(x=x)
-    d.add(g, q + q.scale(-1, 1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > 1 and g not in ("glow", "dark") else None)
+    d.add(g, q + q.scale(-1, 1, 1), pivot=pivot, tone=tone, wear=(wearing(d.t) if g == "blade" else {"w": 0.011, "least": 0.12}) if wear and d.t > (1 if g == "blade" else 3) and g not in ("glow", "dark") else None)
 
 
 def ORBIT(d, n, r, make, name="RingPivot", g="glow", spin=26, y=0.0, bob=0.04, tilt=0, limb="R", start=0):

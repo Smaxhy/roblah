@@ -210,13 +210,13 @@ def _(d):  # a door-ram: a square-shouldered steel head, strapped timber
 
 @w("barbed_javelins", "javelin", 2)
 def _(d):  # a harpoon's head
-    d.add("wood", lathe([(-1.4, 0.05), (2.3, 0.05)], 6))
+    d.add("wood", lathe([(-1.4, 0.05), (2.7, 0.05)], 6))
     d.add("grip", grip(1.0, 0.072, 5, 8, y0=-0.5))
-    BL(d, [(2.2, 0.04), (2.14, 0.24), (2.44, 0.12), (2.36, 0.2), (2.96, 0.0), (2.5, -0.1), (2.2, -0.04)], 0.045, 0.05)
+    BL(d, [(2.6, 0.04), (2.54, 0.24), (2.84, 0.12), (2.76, 0.2), (3.36, 0.0), (2.9, -0.1), (2.6, -0.04)], 0.045, 0.05)
     for k in range(2):
-        LA(d, "trim", [(2.06 + 0.1 * k, 0.06), (2.1 + 0.1 * k, 0.09), (2.14 + 0.1 * k, 0.06)], 6)
+        LA(d, "trim", [(2.46 + 0.1 * k, 0.06), (2.5 + 0.1 * k, 0.09), (2.54 + 0.1 * k, 0.06)], 6)
     d.add("trim", tube([(0, -1.4, 0), (0, -1.5, 0.08), (0, -1.6, 0.0), (0, -1.5, -0.08)], 0.02, 4, closed=True))
-    points(d, 2.1, 2.96)
+    points(d, 2.5, 3.36)
 
 
 # ── staffs ────────────────────────────────────────────────────────────────────
@@ -671,7 +671,7 @@ def _(d):  # open, dog-eared, notes sticking out
 
 @w("students_grimoire", "tome", 2)
 def _(d):  # a ring binder of a book: elastic strap, tabs, a pencil down the spine
-    W, H, D = 0.84, 1.1, 0.3
+    W, H, D = 0.7, 1.16, 0.26
     x = BOOK(d, W, H, D)
     BX(d, "trim", (D + 0.1, H + 0.02, 0.07), (0, 0, 0.26), 0.01)
     for i, y in enumerate((0.34, 0.12, -0.1)):
@@ -740,9 +740,9 @@ def _(d):  # a school bell
     p = FL(d, "Lamp", (0, 0.1, 0), sway=(14, 0, 8), period=2.2, level=(0, 1, 0))
     d.add("grip", grip(0.62, 0.088, 4, 8))
     LA(d, "cap", [(0.28, 0.12), (0.36, 0.12), (0.42, 0.05)], 8)
-    LA(d, "blade", [(0.4, 0.08), (0.46, 0.22), (0.66, 0.3), (0.96, 0.36), (1.16, 0.52), (1.2, 0.5)], 11, pivot=p)
-    d.add("trim", hoop(0.42, 0.05, 0.04, 14).move(y=1.04), pivot=p)
-    d.add("glow", ico(0.1, 0).move(y=1.22), pivot=p)
+    LA(d, "blade", [(0.4, 0.08), (0.48, 0.3), (0.62, 0.46), (0.82, 0.52), (0.98, 0.53), (1.02, 0.6), (1.06, 0.58)], 11, pivot=p)
+    d.add("trim", hoop(0.53, 0.05, 0.04, 14).move(y=0.86), pivot=p)
+    d.add("glow", ico(0.12, 0).move(y=1.1), pivot=p)
     d.point("Core", (0, 1.0, 0))
     points(d, 0.7, 1.3)
 

@@ -39,6 +39,14 @@ function WeaponIdle.step(j: Motor6D, t: number)
 	if j:GetAttribute("Held") then
 		return
 	end
+	-- (stones that circle the hand rest at the belt while they're put away)
+	local model = j.Part0 and j.Part0:FindFirstAncestorOfClass("Model")
+	if model and model:GetAttribute("Sheathed") == true and model:GetAttribute("WeaponFamily") == "runestones" then
+		if j.C1 ~= CFrame.identity then
+			j.C1 = CFrame.identity
+		end
+		return
+	end
 	local cf = WeaponIdle.pose(j:GetAttribute("Spin"), j:GetAttribute("Sway"), j:GetAttribute("Bob"), j:GetAttribute("Period"), t)
 	local down = j:GetAttribute("Level")
 	if typeof(down) == "Vector3" and j.Part0 then
