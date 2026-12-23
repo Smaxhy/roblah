@@ -704,7 +704,7 @@ do
 	for field, listName in { top = "TOPS", armor = "ARMOR", headwear = "HEADWEAR", extra = "EXTRAS", back = "BACK", gloves = "GLOVES", bottom = "BOTTOMS" } do
 		for _, o in Looks[listName] do
 			-- (what's worn over the eyes: shades, a visor, a patch)
-			if not o.coversFace and not ({ shades = true, visor = true, eyepatch = true, raid_helmet = true })[o.id] then
+			if not o.coversFace and not ({ glasses = true, round_glasses = true, monocle = true, shades = true, visor = true, eyepatch = true, raid_helmet = true })[o.id] then
 				local look = table.clone(base)
 				look[field] = o.id
 				local hit = covers(build(look))

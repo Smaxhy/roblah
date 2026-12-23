@@ -171,7 +171,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 # Roblox (x, y, z) -> Blender (x, -z, y)
 B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-W, H = (4.7, 6.3) if ZOOM == "body" else (2.4, 3.4)
+W, H = {"body": (4.7, 6.3), "wide": (6.4, 8.0)}.get(ZOOM, (2.4, 3.4))  # (wide: room for wings, horns and back pieces)
 if len(VIEWS) > 1:
     ncols, nrows = len(VIEWS), len(cells)
 else:
@@ -200,7 +200,7 @@ for i, cell in enumerate(cells):
             sc.collection.objects.link(ob)
     # a step under each row, to catch the contact shadow
 for r in range(nrows):
-    if ZOOM == "body":
+    if ZOOM != "head":
         bpy.ops.mesh.primitive_plane_add(size=1, location=((ncols - 1) * W / 2, 0, -r * H - 0.005))
         f = bpy.context.object
         f.scale = (ncols * W * 3, 6, 1)
@@ -210,7 +210,7 @@ co = bpy.data.objects.new("c", cam)
 sc.collection.objects.link(co)
 sc.camera = co
 cam.type = "ORTHO"
-yc = 2.95 if ZOOM == "body" else 4.2
+yc = {"body": 2.95, "wide": 3.4}.get(ZOOM, 4.2)
 cam.ortho_scale = max(ncols * W, nrows * H)
 tilt = math.radians(4)
 mid = Vector(((ncols - 1) * W / 2, 0, -(nrows - 1) * H / 2 + yc))

@@ -246,7 +246,7 @@ def _(p):
     """an officer's cap: a stiff crown, a band, a glossy peak, a badge"""
     p.add(ring_rows([(0.70, 0.30), (0.72, 0.70, 0.72), (0.66, 0.88, 0.90, "e"), (0.58, 0.86, 0.88, "e"), (0.36, 0.72)], bottom=False), "main", flat=0.9)
     p.add(ring_rows([(0.38, 0.70), (0.38, 0.735, "e"), (0.36, 0.745, "e"), (0.18, 0.745), (0.17, 0.70, "e")], top=False, bottom=False), "trim", flat=0.9)
-    p.add(sheet([(-0.60, 0.0), (0.60, 0.0), (0.46, 0.30), (0.0, 0.42), (-0.46, 0.30)], lambda u, v, off=0.0: V(u, 0.20 - v * 0.42 - 0.10 * (u / 0.6) ** 2 + off, -math.sqrt(max(0.02, 0.72 ** 2 - u * u)) * (1 if v < 0.01 else 1) - v), t=0.05, b=0.018, cu=5, back=True), "dark", flat=0.9)
+    p.add(sheet([(-0.60, 0.0), (0.60, 0.0), (0.46, 0.30), (0.0, 0.42), (-0.46, 0.30)], lambda u, v, off=0.0: V(u, 0.255 - v * 0.36 - 0.10 * (u / 0.6) ** 2 + off, -math.sqrt(max(0.02, 0.72 ** 2 - u * u)) * (1 if v < 0.01 else 1) - v), t=0.05, b=0.018, cu=5, back=True), "dark", flat=0.9)
     p.add(gem((0, 0.46, -0.86), 0.12, 0.13, 0.06, 6), "metal")
 
 

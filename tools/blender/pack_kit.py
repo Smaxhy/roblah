@@ -52,7 +52,7 @@ UV_TILE = 8.0  # world.py: box-projected UVs, 8 studs a tile
 # triangles kept per role: the heavy roles are decimated to this (a part at Roblox scale never
 # shows more); cloth with bones is kept whole (its weights would need carrying over)
 KIT_CAP = 1000
-KIT_CAPS = {"robe_long": 1600, "cloak_hooded": 1600, "coat_skirt_draped": 1400, "cape_draped": 1400}
+KIT_CAPS = {}
 KIT_CAP_FIRST = 1400  # (the body and the hair, seen closest and most: kept whole up to this)
 KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the grooves between them are the cut)
 # (the play-test: "a lot of the Blender meshes didn't get converted" around bosses: the device's
@@ -123,7 +123,7 @@ def kit_order(names):
     def rank(name, section):
         # 1 the body, the hair; 2 the clothes, gear, accessories, weapons; 3 creatures and bosses
         body = name.startswith("body_") and name not in ("body_quad", "body_flyer")
-        if body or name.startswith("hair_") or name in ("arm_cap", "shoe", "shoe_low", "boot_tall", "sole", "toe_cap"):
+        if body or name.startswith("hair_") or name in ("shoe", "sole", "toe_cap"):
             return 1
         if any(section.startswith(c) for c in character) or name in rig_named:
             return 2
@@ -479,7 +479,9 @@ def write_modules(packs):
     except FileNotFoundError:
         pass
     kept = sorted({mod for (mod, _) in keep.values() if os.path.exists(os.path.join(DEST, mod + ".luau"))})
-    keep = {name: v for name, v in keep.items() if v[0] in kept}
+    # (a name the kit no longer lists goes)
+    listed = {n for n, _ in luau_list(os.path.join(HUNTER, "MeshLibrary.luau"), "MeshLibrary.ROLES = {")}
+    keep = {name: v for name, v in keep.items() if v[0] in kept and name in listed}
     for f in os.listdir(DEST):
         if own.match(f[:-5]) or f == "init.luau":
             os.remove(os.path.join(DEST, f))

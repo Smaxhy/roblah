@@ -3810,19 +3810,19 @@ def hair_box(role):
 
 
 PLAYER_ROLES = {
-    "cuirass_muscle": cuirass_muscle, "cuirass_ornate": cuirass_ornate, "pauldron_round": pauldron_round,
-    "pauldron_layered": pauldron_layered, "pauldron_winged": pauldron_winged, "gorget": gorget, "tassets": tassets,
-    "greave": greave, "belt_ornate": belt_ornate, "helm_crested": helm_crested, "helm_great": helm_great,
-    "hood_peaked": hood_peaked, "mask_half": mask_half, "circlet_ornate": circlet_ornate, "mitre": mitre,
-    "hat_pointed": hat_pointed, "coat_skirt": coat_skirt, "crystal_pendant": crystal_pendant, "guild_badge": guild_badge,
-    "licence_card": licence_card, "halo_ring": halo_ring,
+    "cuirass_muscle": cuirass_muscle,
+   
+    "helm_great": helm_great,
+    "mitre": mitre,
+    "hat_pointed": hat_pointed, "crystal_pendant": crystal_pendant, "guild_badge": guild_badge,
+   
     # the eighth set: wearable accessories (Hunter/Accessories)
-    "ring_band": ring_band, "pendant_drop": pendant_drop, "medallion": medallion, "chain_v": chain_v, "torc": torc,
-    "goggles": goggles, "mask_domino": mask_domino, "visor_band": visor_band,
+    "chain_v": chain_v, "torc": torc,
+    "goggles": goggles,
     "body_torso_slim": lambda: body_torso_build("slim"), "body_torso_athletic": lambda: body_torso_build("athletic"),
     "body_torso_broad": lambda: body_torso_build("broad"), "body_torso_heavy": lambda: body_torso_build("heavy"),
-    "body_arm_r_thick": lambda: body_arm_thick(True), "body_arm_l_thick": lambda: body_arm_thick(False),
-    "arm_cap": arm_cap,
+   
+   
 }
 for _role in HAIR_STYLES:
     PLAYER_ROLES[_role] = (lambda r: (lambda: hair_kit(r)))(_role)
@@ -3848,8 +3848,8 @@ ROLES = {
     "blade_curved": blade_curved, "blade_wide": blade_wide, "axe_double": axe_double, "spear_leaf": spear_leaf,
     "trident_head": trident_head, "mace_flanged": mace_flanged, "orb_cage": orb_cage, "staff_crescent": staff_crescent,
     "fan_blade": fan_blade, "robe_skirt": robe_skirt, "robe_sleeve": robe_sleeve, "hood_cowl": hood_cowl,
-    "pauldron_spiked": pauldron_spiked, "helm_winged": helm_winged, "helm_horned": helm_horned, "crown": crown,
-    "gauntlet": gauntlet, "boot": boot, "belt_pouch": belt_pouch,
+    "pauldron_spiked": pauldron_spiked, "crown": crown,
+    "gauntlet": gauntlet,
     "cape_skinned": cloth_skinned, "scarf_skinned": scarf_skinned,
     # the third set: monster families (Hunter/Monsters asks for them with MeshRole)
     "head_elf": head_elf, "beard": beard, "head_insect": head_insect, "mandible": mandible,
@@ -3867,8 +3867,8 @@ ROLES = {
     "braid_dwarf": braid_dwarf, "ring_x": ring_x,
     # the fourth set: R6 characters (Hunter/R6Rig and MeshLibrary.roleOf)
     "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
-    "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False), "body_hips": body_hips,
-    "shoe": shoe, "shoe_low": shoe_low, "boot": boot, "boot_tall": boot_tall, "sole": sole, "toe_cap": toe_cap,
+    "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False),
+    "shoe": shoe, "sole": sole, "toe_cap": toe_cap,
     "band": band, "band_cord": band_cord, "band_wide": band_wide, "band_flare": band_flare, "band_roll": band_roll,
     "tube": tube, "tube_plate": tube_plate, "bracer": bracer, "tube_flare": tube_flare, "sleeve_cap": sleeve_cap, "sleeve_long": sleeve_long,
     "torso_shell": torso_shell, "mantle": mantle, "collar": collar, "hood_down": hood_down, "skirt_pleat": skirt_pleat,
@@ -3986,9 +3986,7 @@ def r6_constants():
 # on the R6 body; out/garments.json holds each as a kit role in its unit box, with the R6 part it
 # hangs on and its box there). Two are renamed: the kit has its own coat_skirt (the long coats'
 # skirt) and "cape" names no role. They are static drapes on their part (no bones). ──────────────
-GARMENTS = {
-    "robe_long": "robe_long", "cloak_hooded": "cloak_hooded", "coat_skirt": "coat_skirt_draped",
-    "cape": "cape_draped", "sleeve_loose_r": "sleeve_loose_r", "sleeve_loose_l": "sleeve_loose_l",
+GARMENTS = {  # (none now: people's coats, robes and capes are Hunter/Garb's own pieces)
 }
 
 

@@ -32,7 +32,7 @@ function Outfit.dress(ctx: any, Looks: any)
 		noHood = hwDef ~= nil and hwDef.hidesHair == true and not ctx.civilian,
 		bracers = set.bracers ~= nil or gloved, belt = set.belt ~= nil, color = color,
 	})
-	local bottom = GarbSets.bottom(ctx.bottom, { robed = topDef.robe ~= nil })
+	local bottom = GarbSets.bottom(ctx.bottom, { robed = topDef.robe ~= nil, low = GarbSets.LOW[look.shoes] })
 	local shoes = GarbSets.shoes(look.shoes)
 	if set.chest then
 		ctx.chestZ = -0.78 -- (what's worn on the chest sits on the plate)

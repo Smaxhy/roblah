@@ -158,6 +158,38 @@ local function luma(c: { number }): number
 end
 local METAL = "steel~m"
 
+-- everyday and work clothes with a cut of their own: { the whole recipe }, laid as written. (What
+-- isn't here is cut from its flags below.) "~shirt": the shirt's own colour under an open jacket.
+local KNIT = { main = "top*0.97", trim = "top*0.82" }
+local WHITE_SHIRT = { "w_shirt", { main = "white", trim = "white*0.92" } }
+local WHITE_FRONT = { "w_shirtfront", { main = "white", trim = "#a8a6a4" } }
+local TIE = { "w_tie", { main = "trim", trim = "trim*1.35" } }
+local UNDER = { "w_shirt", { main = "~shirt", trim = "~shirt*0.9" } }
+local CIV: { [string]: any } = {
+	tee = { { "w_shirt", { main = "top", trim = "top*0.82" } }, { "w_pocket", { main = "top*1.05", trim = "trim" } }, { "w_sleeve_short", { main = "top", trim = "top*0.86" } } },
+	longsleeve = { { "w_shirt", { main = "top", trim = "trim" } }, { "w_raglan", { main = "top*1.05", trim = "trim", metal = "ink" } }, { "w_sleeve_long", { main = "trim", trim = "top" } } },
+	turtleneck = { { "w_knit", KNIT }, { "w_collar_roll", KNIT }, { "w_sleeve_knit", KNIT } },
+	tracksuit = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_track", { trim = "trim" } }, { "w_zip", { metal = "silver~m" } }, { "w_collar_stand", { main = "top", trim = "trim" } }, { "w_sleeve_long", { main = "top", trim = "trim" } }, { "w_sleeve_stripe", { trim = "trim" } } },
+	windbreaker = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_block", { main = "top*1.06", trim = "trim", second = "white", metal = METAL } }, { "w_hood", { main = "trim*0.95", trim = "white" } }, { "w_sleeve_long", { main = "trim", trim = "top" } } },
+	varsity = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_buttons1", { main = "top*1.05", metal = "silver~m" } }, { "w_emblem", { metal = "gold~m", trim = "trim" } }, { "w_rib_hem", { trim = "trim" } }, { "w_collar_rib", { trim = "trim" } }, { "w_sleeve_bomber", { main = "trim", trim = "top", metal = METAL } } },
+	cardigan = { WHITE_SHIRT, WHITE_FRONT, { "w_cardigan", { main = "top", trim = "top*0.78", metal = "trim" } }, { "w_sleeve_knit", { main = "top", trim = "top*0.78" } } },
+	apron = { { "w_shirt", { main = "top", trim = "top*0.85" } }, { "w_apron", { main = "trim", trim = "trim*0.7" } }, { "w_sleeve_rolled", { main = "top", trim = "top*0.85" } } },
+	chef = { { "w_shirt", { main = "top", trim = "top*0.85" } }, { "w_buttons2", { main = "top", trim = "trim", metal = "gold~m" } }, { "w_neckerchief", { trim = "trim" } }, { "w_sleeve_long", { main = "top", trim = "trim" } }, { "w_cuff", { main = "top*1.08", trim = "trim", metal = "gold~m" } }, { "w_towel", { main = "white", trim = "trim" }, side = "R" } },
+	jacket = { UNDER, { "w_bomber", { main = "top", trim = "trim", metal = METAL } }, { "w_collar_rib", { trim = "trim" } }, { "w_sleeve_bomber", { main = "top", trim = "trim", metal = METAL } } },
+	leather = { UNDER, { "w_biker", { main = "top*1.1", trim = "trim", metal = "silver~m" } }, { "w_sleeve_biker", { main = "top*1.1", trim = "trim*0.8", metal = "silver~m" } }, { "w_collar_stand", { main = "top*1.05", trim = "trim" } } },
+	suit = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_suit", { main = "top", trim = "trim", metal = "ink" } }, { "w_sleeve_long", { main = "top", trim = "white" } } },
+	waistcoat = { WHITE_SHIRT, WHITE_FRONT, { "w_vest", { main = "top", trim = "trim", metal = METAL } }, TIE, { "w_watch_chain", { metal = "gold~m" } }, { "w_sleeve_long", { main = "white", trim = "white*0.85" } }, { "w_garter", { leather = "trim", metal = METAL } } },
+	office_shirt = { { "w_shirt", { main = "top", trim = "top*0.92" } }, { "w_shirtfront", { main = "top", trim = "#a8a6a4" } }, TIE, { "w_pens", { main = "top*0.98", trim = "trim", dark = "ink", metal = METAL } }, { "w_sleeve_rolled", { main = "top", trim = "top*0.88" } } },
+	uniform = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_sweater_vest", { main = "top", trim = "trim" } }, { "w_sleeve_long", { main = "white", trim = "white*0.85" } } },
+	blazer = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_blazer", { main = "top", trim = "trim", metal = "gold~m" } }, { "w_emblem", { metal = "gold~m", trim = "trim" } }, { "w_sleeve_long", { main = "top", trim = "trim" } } },
+	assoc = { WHITE_SHIRT, WHITE_FRONT, TIE, { "w_suit", { main = "top", trim = "trim", metal = METAL } }, { "w_lanyard", { trim = "trim", second = "white", dark = "ink", metal = METAL } }, { "w_earpiece", { dark = "ink" } }, { "w_sleeve_long", { main = "top", trim = "white" } } },
+	guild = { { "w_shirt", { main = "top", trim = "top*0.8" } }, { "w_shirtfront", { main = "top*1.06", trim = METAL } }, { "w_emblem", { metal = "gold~m", trim = "trim" } }, { "w_cord", { trim = "trim", metal = "gold~m" } }, { "w_shoulder_tab", { main = "top*1.12", trim = "trim", metal = "gold~m" } }, { "w_belt", { leather = "leather", metal = METAL } }, { "w_sleeve_long", { main = "top", trim = "trim" } }, { "w_cuff", { main = "top*1.08", trim = "trim", metal = "gold~m" } } },
+	gi = { { "w_gi", { main = "top", second = "skin" } }, { "w_obi", { main = "trim" } }, { "w_obi_end", { main = "trim", trim = "gold" } }, { "w_sleeve_wide", { main = "top", trim = "top*0.94" } } },
+	hanbok = { { "w_jeogori", { main = "top", trim = "trim", second = "bottom", white = "white" } }, { "w_goreum", { trim = "trim" } }, { "w_sleeve_wide", { main = "top", trim = "white" } } },
+	durumagi = { { "w_wrap", { main = "top", trim = "trim" } }, { "w_goreum", { trim = "trim" } }, { "w_sleeve_wide", { main = "top", trim = "white" } }, { "w_robe_long", { main = "top", trim = "trim" } } },
+}
+GarbSets.CIV = CIV
+
 -- a top (Looks.TOPS' flags) -> its recipe. o: { armoured, noHood, color = the top's colour }
 function GarbSets.top(d: any, o: any): { any }
 	local own = S.TOPS[d.id]
@@ -173,6 +205,17 @@ function GarbSets.top(d: any, o: any): { any }
 	local bare = o.armoured == true -- (a cuirass hides the front: its buttons and badges are left off)
 	local dark = luma(o.color or { 60, 60, 60 }) < 0.3
 	local shirtC = if d.shirt == "white" then "white" elseif d.shirt == "col" then "top*0.62" elseif d.tie or d.crest then "white" elseif dark then "#c4c0ba" else "ink"
+	local civ = CIV[d.id]
+	if civ and not bare then
+		for _, r in civ do
+			local paints = {}
+			for slot, c in r[2] do
+				paints[slot] = string.gsub(c, "^~shirt", shirtC)
+			end
+			table.insert(out, { r[1], paints, side = r.side })
+		end
+		return out
+	end
 	local robed = d.robe ~= nil
 	local body = { main = "top", trim = "trim", metal = METAL, second = shirtC, leather = "leather" }
 	local coat = d.open and (d.tails or d.coatSkirt)
@@ -303,8 +346,13 @@ function GarbSets.bottom(d: any, o: any): { any }
 	elseif d.skirt == "long" then add("w_robe_long", { main = "bottom", trim = "trim" })
 	elseif d.id == "cargo" or d.kneepads then add("w_cargo", P)
 	elseif d.cuffs then add("w_joggers", { main = "bottom", trim = "bottom*0.8" })
-	elseif d.seams then add("w_jeans", { main = "bottom", trim = "#c79a5c" })
-	else add("w_trousers", P) end
+	elseif d.seams then
+		add("w_jeans", { main = "bottom", trim = "#c79a5c" })
+		if not d.rips and o.low then add("w_turnup", { trim = "bottom*1.5", second = "#c79a5c" }) end
+	else
+		add("w_trousers", P)
+		if d.crease then add("w_crease", { main = "bottom" }) end
+	end
 	if d.stripes then add("w_leg_stripe", { trim = "trim" }) end
 	if d.rips then add("w_rips", { second = "skin" }) end
 	if d.laces then add("w_laces", { leather = "hide" }) end
@@ -319,15 +367,17 @@ function GarbSets.bottom(d: any, o: any): { any }
 	return out
 end
 
+-- (shoes a trouser hem shows over: jeans are rolled above them)
+GarbSets.LOW = { sneakers = true, runners = true, dress = true, loafers = true, sandals = true, geta = true }
 local SHOE: { [string]: any } = {
 	sneakers = { { "w_sneaker", { main = "white", second = "white", trim = "trim" } } },
 	hightops = { { "w_sneaker", { main = "ink", second = "white", trim = "trim" } }, { "w_hightop", { main = "ink", trim = "trim", second = "white" } } },
-	runners = { { "w_sneaker", { main = "bottom*1.2", second = "trim", trim = "white" } } },
+	runners = { { "w_runner", { main = "bottom*1.25", second = "white", trim = "trim" } } },
 	dress = { { "w_dress", { main = "#2a2424", dark = "sole" } } },
-	loafers = { { "w_dress", { main = "leather", dark = "sole" } } },
+	loafers = { { "w_loafer", { main = "leather", dark = "sole", metal = "gold~m" } } },
 	sandals = { { "w_sandal", { main = "hide", leather = "leather" } } },
-	geta = { { "w_sandal", { main = "#a87a4c", leather = "trim" } } },
-	boots = { { "w_boot", { main = "#4a3f3a", trim = "hide", leather = "leather", metal = METAL, dark = "sole" } } },
+	geta = { { "w_geta", { main = "#a87a4c", second = "white", trim = "trim" } } },
+	boots = { { "w_boot", { main = "#4a3f3a", trim = "hide", leather = "leather", metal = METAL, dark = "sole" } }, { "w_work_boot", { main = "#5a4c44", trim = "#5a4c44" } } },
 	knee_boots = { { "w_boot_knee", { main = "#52423a", trim = "trim", leather = "leather", metal = METAL, dark = "sole" } } },
 	tabi = { { "w_tabi", { main = "bottom", trim = "#8d8478", dark = "sole" } } },
 	curled = { { "w_curled", { main = "top*0.9", trim = "trim" } } },

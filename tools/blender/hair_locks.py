@@ -182,7 +182,7 @@ class Hair:
                 b = math.radians(12 + 142 * t)
                 a = a0 + 1.5 * t
                 pts.append(c + (ax * math.cos(b) * sq + (e1 * math.cos(a) + e2 * math.sin(a)) * math.sin(b)) * r)
-            self.strand(pts, r * 1.05, r * 0.24, root=0.35, peak=0.45, point=1.2, tip=0.2, out=lambda p: unit(p - c), k0=0.8, n=5)
+            self.strand(pts, r * 1.05, r * 0.24, root=0.35, peak=0.45, point=1.2, tip=0.2, out=lambda p: unit(p - c), k0=0.8, n=4)
         core = tube([c - ax * r * 0.8, c - ax * r * 0.45, c, c + ax * r * 0.5, c + ax * r * 0.82], r * 0.93, 8, radii=[0.45, 0.85, 1, 0.8, 0.35])
         self.m.add(core.tint((0.62, 0.62, 0.62)))
 
@@ -200,7 +200,7 @@ class Hair:
                 pts.append(p + V(math.cos(a) * s, (0.04 if t == 1 else 0) * math.sin(a * 2), math.sin(a) * s))
             pts[-1] = pts[-1] + V(0, self.rng.uniform(-0.12, 0.10), 0)
             mid = P
-            self.strand(pts, w, h, root=0.6, peak=0.4, point=1.3, out=lambda p, c=mid: unit(p - min(c, key=lambda q: np.linalg.norm(q - p)) + V(0, 0, 1e-3)), k0=0.72)
+            self.strand(pts, w, h, root=0.6, peak=0.4, point=1.3, out=lambda p, c=mid: unit(p - min(c, key=lambda q: np.linalg.norm(q - p)) + V(0, 0, 1e-3)), k0=0.72, n=7)
 
     def band(self, c, r, axis=(0, 1, 0), w=0.05, k=0.42):
         c, ax = V(*c), unit(V(*axis))
@@ -223,10 +223,10 @@ class Hair:
             if o[2] < 0:
                 o = -o
             pts = [c0 + V(s * w * 0.42 * k, 0, 0) - o * h * 0.2 * k, c1 + V(s * w * 0.40 * k, 0, 0) + o * h * 0.62 * k, c2 - V(s * w * 0.12 * k, 0, 0) + o * h * 0.50 * k]
-            self.strand(pts, w * 0.86 * k, h * 0.72 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: o, k0=0.78, n=5)
+            self.strand(pts, w * 0.86 * k, h * 0.72 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: o, k0=0.78, n=4)
             # its inner face
             pts = [p - o * h * 1.0 * k for p in pts]
-            self.strand(pts, w * 0.8 * k, h * 0.5 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: -o, k0=0.7, n=4)
+            self.strand(pts, w * 0.8 * k, h * 0.5 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: -o, k0=0.7, n=3)
         self.m.add(tube([at(t) for t in np.linspace(0, 0.97, 8)], w * 0.42, 6, radii=[1, 0.6]).tint((0.5, 0.5, 0.5)))
 
 

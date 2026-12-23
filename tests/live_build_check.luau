@@ -124,7 +124,7 @@ do
 	for _, p in Looks.PRESETS do
 		local look = Looks.applyPreset(Looks.DEFAULT, p.id)
 		for k, v in p.look do
-			if look[k] ~= v then
+			if look[k] ~= v and k ~= "eyeGlow" then -- (the glow in the eyes is the player's own choice)
 				presetsOk = false
 				print("   preset " .. p.id .. " lost " .. k .. "=" .. tostring(v))
 			end
@@ -133,7 +133,9 @@ do
 		presetsOk = presetsOk and ok
 	end
 	check(presetsOk, string.format("all %d outfit presets are valid looks and build", #Looks.PRESETS))
-	local m = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "mage"), { name = "Glow", rank = 6 })
+	local lit = Looks.applyPreset(Looks.DEFAULT, "mage")
+	lit.eyeGlow = "blue"
+	local m = R6Rig.build(lit, { name = "Glow", rank = 6 })
 	local aura = m:FindFirstChild("Torso") and m.Torso:FindFirstChild("AuraAttachment")
 	check(aura ~= nil and aura:FindFirstChild("Aura") ~= nil, "an aura is particles on the body")
 	local glowing = false
@@ -144,7 +146,13 @@ do
 	end
 	check(glowing, "glowing eyes are drawn lit on the face")
 	local helm = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tank"), { name = "Helm" })
-	check(helm:FindFirstChild("Helm") ~= nil and helm:FindFirstChild("BlockHair") == nil, "a helmet covers the hair")
+	local worn, long = false, false
+	for _, d in helm:GetDescendants() do
+		local g, r = d:GetAttribute("GarbMesh"), d:GetAttribute("MeshRole") or d:GetAttribute("KitRole")
+		worn = worn or type(g) == "string" and string.sub(g, 1, 2) == "h_"
+		long = long or type(r) == "string" and string.sub(r, 1, 5) == "hair_" and r ~= "hair_buzz" and r ~= "hair_hat"
+	end
+	check(worn and not long, "a helmet covers the hair (only the close crop is under it)")
 end
 -- every monster kind builds, with its joints
 local Monsters = Npcs.Monsters
@@ -224,9 +232,15 @@ do
 		return n
 	end
 	local bad, dressed, sockets, coveredHidden = {}, 0, 0, 0
+	-- a person's body and clothes are the modelled pieces (Hunter/Garb), which the client builds over
+	-- the parts; the square limb under one goes unseen then, not here
+	local LIMB = { Torso = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true }
+	local function modelled(p)
+		return p:GetAttribute("GarbMesh") ~= nil or (LIMB[p.Name] and p.Parent:FindFirstChild("Garb_body_torso_main", true) ~= nil)
+	end
 	local function verify(model, gait, label)
 		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and not p:IsA("MeshPart") then
+			if p:IsA("BasePart") and not p:IsA("MeshPart") and not modelled(p) then
 				local mesh = model:FindFirstChild(p.Name .. "Mesh", true)
 				if p:GetAttribute("Dressed") then
 					dressed += 1
@@ -375,7 +389,7 @@ do
 					if p:IsA("MeshPart") then
 						local role = p:GetAttribute("KitRole")
 						t += if type(role) == "string" and tris[role] then tris[role].tris else 0
-					elseif p.Transparency < 0.95 and p.Name ~= "HumanoidRootPart" and string.sub(p.Name, 1, 6) ~= "Weapon" then
+					elseif p.Transparency < 0.95 and not modelled(p) and p.Name ~= "HumanoidRootPart" and string.sub(p.Name, 1, 6) ~= "Weapon" then
 						local isBall = p:IsA("Part") and (p :: Part).Shape == roblox.Enum.PartType.Ball
 						-- (the head is the round Roblox head: its SpecialMesh Head)
 						local sm = p:FindFirstChildOfClass("SpecialMesh")
@@ -386,13 +400,13 @@ do
 							table.insert(hard, "look " .. i .. "/" .. p.Name)
 						end
 					end
-					if p:GetAttribute("KitOnly") and not p:GetAttribute("Dressed") and p:GetAttribute("CoveredBy") == nil then
+					if p:GetAttribute("KitOnly") and not modelled(p) and not p:GetAttribute("Dressed") and p:GetAttribute("CoveredBy") == nil then
 						table.insert(kitBad, "look " .. i .. "/" .. p.Name .. " (kit-only) wasn't drawn")
 					end
 				end
 			end
 			for _, p in rig:GetDescendants() do
-				if p:IsA("BasePart") and p:GetAttribute("KitOnly") and p:GetAttribute("Dressed") then
+				if p:IsA("BasePart") and p:GetAttribute("KitOnly") and not modelled(p) and p:GetAttribute("Dressed") then
 					local m = (p.Parent :: Instance):FindFirstChild(p.Name .. "Mesh")
 					if not m or (m :: BasePart).Transparency ~= 0 then
 						table.insert(kitBad, "look " .. i .. "/" .. p.Name .. "'s mesh doesn't show")
