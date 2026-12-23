@@ -283,16 +283,70 @@ function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?)
 	return (if alone then P.soloHp else 1) * (1 + P.gapHp * g) * (1 + P.peer * n), (if alone then P.soloDmg else 1) * (1 + P.gapDmg * g) * (1 + P.peerDmg * n)
 end
 
+-- A HEAVY BLOW, by how long it holds the Hunter (Hunter/WeaponFeel.heavy at no haste: recover, in
+-- seconds). Woven between light ones it is worth about 15% more damage a second whatever the
+-- weapon: a pair of blades' cross is quick and small, a great maul's slam slow and enormous.
+Scaling.HEAVY = { perSecond = 3.3, least = 1.7, most = 4.6 }
+function Scaling.heavyBlow(recover: number): number
+	local H = Scaling.HEAVY
+	return math.clamp(H.perSecond * recover, H.least, H.most)
+end
+
+Scaling.HEALER_BLOW = 1.08
+
+-- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
+-- learned; two or three who watch each other's backs win about half. Health and blows of everything
+-- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
+-- than three get half of three's. Two ranks over is nobody's fair fight: no help.
+Scaling.UNDERDOG = {
+	allies = { hp = { 1, 0.7, 0.5, 0.5, 0.45, 0.45 }, dmg = { 1, 0.7, 0.72, 0.68, 0.64, 0.6 } },
+	two = { hp = { 1, 0.8, 0.65, 0.65, 0.6, 0.6 }, dmg = { 1, 0.73, 0.7, 0.67, 0.63, 0.63 } },
+	three = { hp = { 1, 0.87, 0.75, 0.75, 0.68, 0.65 }, dmg = { 1, 0.86, 0.75, 0.75, 0.75, 0.75 } },
+}
+function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
+	if gap ~= 1 or hunters + npcs < 2 then
+		return 1, 1
+	end
+	local U = Scaling.UNDERDOG
+	local row = if hunters <= 1 then U.allies elseif hunters == 2 then U.two else U.three
+	local hp, dmg = row.hp[rank] or 1, row.dmg[rank] or 1
+	if hunters > 3 then
+		return (1 + hp) / 2, (1 + dmg) / 2
+	end
+	return hp, dmg
+end
+
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 47, 45, 55, 59, 68, 66 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
-	story = 0.9, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = { 1.3, 1.22, 1.13, 1.18, 1.12, 1.18 }, -- (on top of its kind's, which hits harder already)
+	hp = { 52, 56, 65, 64, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	story = 0.9, -- (a story Gate's boss: this much of it)
+	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
+	practiceDmg = 0.55,
+	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
+	party = { 1, 1.45, 1.85, 2.25, 2.65, 3.05 }, -- (its Health for one Hunter, two, three...)
+	dmg = { 1.25, 1.08, 0.98, 1.05, 0.96, 1.02 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
-	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
+	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
 	elite = 3.5, eliteDmg = 1.35,
 }
+-- its Health for so many Hunters, over what one of them faces
+function Scaling.bossParty(players: number): number
+	local list = Scaling.BOSS.party
+	local n = math.max(1, math.floor(players))
+	return list[n] or list[#list] + 0.4 * (n - #list)
+end
+-- THE FIRST GATES: a new Hunter's first seven (on the account's record), E and D only, are gentler,
+-- and less so each time: Health and blows of everything inside, by how many were cleared before
+Scaling.FIRST = { hp = { 0.4, 0.44, 0.48, 0.58, 0.7, 0.8, 0.9 }, dmg = { 0.5, 0.54, 0.57, 0.66, 0.76, 0.84, 0.92 }, upto = 2 }
+function Scaling.first(cleared: number?, gateRank: number): (number, number)
+	local F = Scaling.FIRST
+	local i = math.floor(tonumber(cleared) or 0) + 1
+	if gateRank > F.upto or i > #F.hp then
+		return 1, 1
+	end
+	return F.hp[i], F.dmg[i]
+end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }
