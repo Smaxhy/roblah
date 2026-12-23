@@ -16,7 +16,6 @@
 			H.fill(arc), H.sail(), H.after(arc, outcome), H.empty(), H.step(t, at), H.stonePlace()
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IslandHarbor = {}
 
@@ -68,9 +67,9 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end
 	end
 	for _, s in { -1, 1 } do
-		B.put("DeckRail", V(s * 42.6, 2, 33), V(0.5, 3.4, 46), C(62, 72, 84), M.Metal, true)
-		B.put("DeckRail", V(s * 33, 2, 55.6), V(19, 3.4, 0.5), C(62, 72, 84), M.Metal, true)
-		B.put("DeckRail", V(s * 9.6, 2, 55.6), V(8, 3.4, 0.5), C(62, 72, 84), M.Metal, true)
+		B.put("DeckRail", V(s * 42.6, 1.6, 33), V(0.5, 3.4, 46), C(62, 72, 84), M.Metal, true)
+		B.put("DeckRail", V(s * 33, 1.6, 55.6), V(19, 3.4, 0.5), C(62, 72, 84), M.Metal, true)
+		B.put("DeckRail", V(s * 9.6, 1.6, 55.6), V(8, 3.4, 0.5), C(62, 72, 84), M.Metal, true)
 	end
 	for _, p in { { -40, 13 }, { 40, 13 }, { -22, 54 }, { 22, 54 } } do
 		Props.lantern(B, V(p[1], 0, p[2]), C(255, 214, 140), 30)
@@ -91,6 +90,9 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 	B.put("BenchLeg", V(-36, 0.7, 27), V(2, 1.2, 10), C(60, 66, 76), M.Metal)
 	-- the board: rows that say which island, when, how long
 	local board = B.put("CrossingBoard", V(-28, 8.4, 34.4), V(22, 9, 0.8), C(14, 20, 32), M.SmoothPlastic, true)
+	for s = -1, 1, 2 do
+		B.put("BoardPost", V(-28 + s * 10.4, 6.6, 34.4), V(0.9, 13.4, 1), C(60, 74, 92), M.Metal, true)
+	end
 	local rows: { any } = {}
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local sg = Instance.new("SurfaceGui")
@@ -131,10 +133,14 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 	for k = 0, 14 do
 		-- thirty small lanterns on two cords
 		for _, s in { -1, 1 } do
-			B.put("PassengerLantern", V(30 + s * 9, 9.4 - math.abs(math.sin(k * math.pi / 5)) * 1.1, 14 + k), V(0.7, 1, 0.7), if k % 3 == 0 then C(150, 244, 232) else C(255, 208, 136), M.Neon)
+			B.put("PassengerLantern", V(30 + s * 9, 9.35, 14 + k), V(0.7, 1, 0.7), if k % 3 == 0 then C(150, 244, 232) else C(255, 208, 136), M.Neon)
 		end
 	end
 	for _, s in { -1, 1 } do
+		for k = 0, 2 do
+			-- (the cord they hang on: three spans, each a shallow V taken straight)
+			B.put("LanternCord", V(30 + s * 9, 9.75, 16 + k * 5), V(0.14, 0.14, 5.4), C(70, 60, 54), M.Fabric)
+		end
 		for _, z in { 13.4, 28.6 } do
 			B.put("CordPost", V(30 + s * 9, 5, z), V(0.6, 10, 0.6), C(92, 68, 50), M.Wood)
 		end
@@ -149,6 +155,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		B.put("BellPost", V(36, 5, 44 + s * 3), V(1, 10, 1), C(92, 68, 50), M.Wood, true)
 	end
 	B.put("BellBeam", V(36, 10, 44), V(1.4, 1.4, 8), C(92, 68, 50), M.Wood)
+	B.put("BellHook", V(36, 9.2, 44), V(0.5, 1.6, 0.5), C(70, 74, 82), M.Metal)
 	B.drum("FerryBell", V(36, 7.4, 44), 3.6, 3.4, C(226, 178, 92), M.Metal)
 
 	-- ── the gangway ──
@@ -369,7 +376,6 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end
 	end
 	H.rows = rows
-	local _ = ReplicatedStorage
 	return H
 end
 

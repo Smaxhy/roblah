@@ -218,17 +218,60 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 
 	-- ── things to use: a part with a prompt, checked by the server ──
+	-- (what stands round it: a few blocks of the island's own stuff, gone when it goes)
+	local DRESS: { [string]: { any } } = {
+		-- { how many, how far out, how high its middle, size, lean in, colour, material }
+		NestHeart = { { 6, 6, 4, { 2.6, 13, 3 }, 0.32, { 128, 84, 44 }, "SmoothPlastic" }, { 1, 0, 0.3, { 17, 2.4, 16 }, 0, { 110, 72, 40 }, "SmoothPlastic" }, { 3, 7.4, 1.6, { 5, 4.4, 5 }, 0.2, { 196, 142, 70 }, "SmoothPlastic" } },
+		EggCluster = { { 1, 0, 0.3, { 15, 1.8, 14 }, 0, { 120, 80, 42 }, "SmoothPlastic" }, { 5, 5.2, 1.5, { 3.6, 4.6, 3.6 }, 0.16, { 214, 226, 160 }, "Glass" } },
+		HouseFire = { { 5, 4, 2.4, { 1.4, 11, 1.4 }, 0.62, { 44, 36, 34 }, "Wood" }, { 1, 0, 0.3, { 12, 1.4, 11 }, 0, { 38, 34, 34 }, "Slate" } },
+		Heartstone = { { 4, 3.6, 0.7, { 3, 2.8, 2.4 }, 0.3, { 64, 66, 74 }, "Basalt" } },
+		MagmaHeart = { { 5, 5.6, 4, { 3, 13, 3.4 }, 0.36, { 50, 50, 58 }, "Basalt" }, { 1, 0, 0.3, { 16, 2.4, 15 }, 0, { 58, 54, 58 }, "Slate" } },
+		ArcSwitch = { { 1, 0, 0.7, { 7, 1.8, 6 }, 0, { 70, 78, 90 }, "Metal" }, { 2, 3, 4.6, { 0.7, 9, 0.7 }, 0, { 58, 64, 74 }, "Metal" } },
+	}
+	local function dress(p: any, at: Vector3, ground: number)
+		for i, d in DRESS[p.Name] or {} do
+			for k = 1, d[1] do
+				local a = k / d[1] * math.pi * 2 + i * 0.5
+				local x, z = at.X + math.sin(a) * d[2], at.Z + math.cos(a) * d[2]
+				local q = Instance.new("Part")
+				q.Name = "Dress"
+				q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery = true, false, false, false
+				q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+				q.Size = V(d[4][1], d[4][2] * (1 + (k % 3 - 1) * 0.12), d[4][3])
+				q.CFrame = CFrame.new(x, ground + d[3], z) * CFrame.Angles(0, a, 0) * CFrame.Angles(-d[5], 0, 0)
+				q.Color = Color3.fromRGB(d[6][1], d[6][2], d[6][3]):Lerp(Color3.new(0, 0, 0), (k % 2) * 0.1)
+				q.Material = Enum.Material[d[7]]
+				q.Parent = p
+			end
+		end
+	end
+	-- (a thing rests on the ground it is put down on, whatever its shape)
+	local function rest(at: Vector3, size: Vector3, turn: CFrame, ball: boolean): (Vector3, number)
+		local ground = run.land.floor(at.X - run.origin.X, at.Z - run.origin.Z) + run.origin.Y
+		local half = if ball then math.min(size.X, size.Y, size.Z) / 2 else (math.abs(turn.RightVector.Y) * size.X + math.abs(turn.UpVector.Y) * size.Y + math.abs(turn.LookVector.Y) * size.Z) / 2
+		if at.Y - half > ground - 0.3 and at.Y - ground < 14 then
+			at = V(at.X, ground - 0.3 + half, at.Z)
+		end
+		return at, ground
+	end
 	local function thing(o: any): any
 		local p = Instance.new("Part")
 		p.Name = o.name or "ArcThing"
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
 		p.Shape = o.shape or Enum.PartType.Block
 		p.Size = o.size or V(3, 3, 3)
-		p.CFrame = CFrame.new(o.at) * (o.turn or CFrame.identity)
+		local stand, ground = o.at, nil
+		if (o.clear or 0) < 1 and not o.float then
+			stand, ground = rest(o.at, p.Size, o.turn or CFrame.identity, p.Shape == Enum.PartType.Ball)
+		end
+		p.CFrame = CFrame.new(stand) * (o.turn or CFrame.identity)
 		p.Color = o.color or Color3.fromRGB(255, 206, 110)
 		p.Material = o.mat or Enum.Material.Neon
 		p.Transparency = o.clear or 0
 		p.Parent = run.root
+		if ground then
+			dress(p, stand, ground)
+		end
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText, pp.ObjectText = o.verb, o.object
 		pp.HoldDuration = o.hold or 1
@@ -430,7 +473,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		g.ward = { at = g.at, r = def.ash.shelter, lit = false, goal = g }
 		table.insert(ops.wards, g.ward)
 		g.socket = thing({
-			name = "StoneSocket", at = g.at + V(0, 4, 0) + (run.camp - g.at).Unit * V(1, 0, 1) * 10, size = V(4, 4, 4), shape = Enum.PartType.Ball, color = Color3.fromRGB(96, 92, 90), mat = Enum.Material.Slate,
+			name = "StoneSocket", float = true, at = g.at + V(0, 5.2, 0) + (run.camp - g.at).Unit * V(1, 0, 1) * 10, size = V(4, 4, 4), shape = Enum.PartType.Ball, color = Color3.fromRGB(96, 92, 90), mat = Enum.Material.Slate,
 			verb = "Set the heartstone", object = g.def.name, hold = 1.6, reach = 16, goal = g,
 			on = function(player, t)
 				if not ops.carry[player] then
@@ -776,7 +819,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				for k, s in I.spots.fires do
 					local pos = at(s, 3)
 					ops.fires[k] = thing({
-						name = "HouseFire", at = pos, size = V(9, 8, 9), color = Color3.fromRGB(255, 130, 50), clear = 0.35, light = 40,
+						name = "HouseFire", at = pos, size = V(5, 4, 5), color = Color3.fromRGB(255, 130, 50), clear = 0.2, light = 40,
 						verb = "Smother the fire", object = "Burning house", hold = 2.4, reach = 15,
 						on = function(player, t)
 							spend(t)

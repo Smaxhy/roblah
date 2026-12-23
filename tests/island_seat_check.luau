@@ -14,6 +14,7 @@ Loader.globals = {
 	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum,
 	warn = print, game = { GetService = function() return {} end },
 }
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local GROUND = { Rock = true, Ground = true, CaveFloor = true, SeaBed = true, Water = true } -- (boats and buoys float: the water holds them)
@@ -58,6 +59,29 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		print(table.concat(rows, "\n"))
 	end
 	root:Destroy()
+end
+-- the harbour's own pieces, on its deck, over the river
+do
+	local world = I.new("Folder")
+	local deck = nil
+	local Harbor = Loader.require(server.HunterLive.IslandHarbor)
+	local H = Harbor.install({ S = {}, world = world, Map = { RIVER = { z0 = 0, wall0 = 6, waterY = -6 }, blockCenter = function()
+		return V3.new(0, 0, 0)
+	end }, Npcs = {} }, { Kit = { board = function() end } }, { data = Loader.require(shared.Games.BitLeveling.IslandArcs) })
+	H.fill("saltwind")
+	local w = I.new("Part")
+	w.Name, w.Size, w.CFrame, w.Parent = "Water", V3.new(400, 1, 400), roblox.CFrame.new(0, -6.5, 200), world
+	local r = Seat.read(world, function(p)
+		return p.Name == "Water" or p.Name == "DeckPile"
+	end, function(p)
+		return p.Name == "BoardingPoint"
+	end)
+	print("THE FERRY HARBOUR: " .. r.count .. " pieces")
+	for _, e in r.floating do
+		print(string.format("  FAIL  floats: %s %.1f at (%.0f, %.1f, %.0f)", e.name, e.gap, e.at.X, e.at.Y, e.at.Z))
+	end
+	failures += #r.floating
+	print((if #r.floating == 0 then "  ok    " else "  FAIL  ") .. "floating: " .. #r.floating)
 end
 print(if failures == 0 then "island_seat_check: all ok" else "island_seat_check: " .. failures .. " FAILED")
 if failures > 0 then

@@ -178,7 +178,7 @@ function Props.tent(B: any, at: Vector3, turn: number, cloth: Color3, cross: boo
 		B.put("Cross", f(V(-5, 6.35, 0)), V(4.6, 0.4, 1.4), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
 		B.put("Cross", f(V(-5, 6.35, 0)), V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
 	end
-	B.put("Cot", f(V(0, 1.2, -2)), V(4, 1.4, 9), C(214, 208, 190), M.Fabric, false, A(0, turn, 0))
+	B.put("Cot", f(V(0, 0.9, -2)), V(4, 2, 9), C(214, 208, 190), M.Fabric, false, A(0, turn, 0))
 end
 -- a low wall of sandbags and stakes; o.tall for the gate side
 function Props.barricade(B: any, at: Vector3, turn: number, w: number)
