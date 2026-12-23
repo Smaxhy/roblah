@@ -284,6 +284,11 @@ function Conditions.check(cond, life, pack, opts): (boolean, string?)
 	if cond.min then
 		for key, n in cond.min do
 			local v = Conditions.statValue(life, key)
+			-- (a pack's trained points, life.trained: half of each counts here too)
+			local own = type(life.trained) == "table" and tonumber(life.trained[key])
+			if v and own then
+				v += math.floor(own / 2)
+			end
 			if v == nil or v < n then
 				if key == "money" then
 					return false, "Needs " .. (require(script.Parent.Money) :: any).say(n, pack.meta.currency)

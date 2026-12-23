@@ -328,6 +328,10 @@ end
 Dungeon.greybox = greybox
 
 function Dungeon.install(L: any)
+	-- (a Hunter Level's own potions, Hunter/Milestones: Field Pack, Raid Pack)
+	local function packOfPotions(player: any): number
+		return if L.perk then (if L.perk(player, "potion") then 1 else 0) + (if L.perk(player, "potion2") then 1 else 0) else 0
+	end
 	local S, sim, HW, Npcs = L.S, L.sim, L.HW, L.Npcs
 	local Engine = S.Engine
 	-- money in words (Engine/Money): "12 million won", "1.25 billion won"
@@ -3138,7 +3142,7 @@ function Dungeon.install(L: any)
 					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * (if inst.danger then DANGER.rest else 0.4))
 				end
 				local w = L.walking[player]
-				if w and (w.potions or 0) < potionsOf(inst) then
+				if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(player) then
 					w.potions = (w.potions or 0) + 1
 					pcall(function()
 						player.Character:SetAttribute("Potions", w.potions)
@@ -4140,7 +4144,7 @@ function Dungeon.install(L: any)
   if w then
    w.potionReady=0
    w.savedOnce=false
-   w.potions = potionsOf(inst)
+   w.potions = potionsOf(inst) + packOfPotions(player)
    if inst.raid and life and life.flags.raidBrew then
        w.potions+=1
        life.flags.raidBrew=nil
@@ -4438,6 +4442,16 @@ function Dungeon.install(L: any)
 	function D.lethal(player: Player, _damage: number): boolean
 		local inst = byPlayer[player]
 		local w = L.walking[player]
+		-- (Last Light, Hunter/Milestones: once a Gate, on its own, before any potion)
+		if inst and w and not inst.done and w.lastLight ~= inst.id and L.perk and L.perk(player, "last_light") then
+			local own = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if own then
+				w.lastLight = inst.id
+				own.Health = math.max(1, own.MaxHealth * 0.1)
+				w.invulnUntil = os.clock() + 1.2
+				return true
+			end
+		end
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 then

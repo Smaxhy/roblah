@@ -112,7 +112,7 @@ local CHEST_COLORS = { Color3.fromRGB(196, 214, 230), Color3.fromRGB(120, 220, 1
 --                         shatters the ice (COMBO.shatter, once per COMBO.shatterCd seconds)
 --   burning + wind        wind on a burning foe fans the fire to up to COMBO.spread others
 --                         within COMBO.spreadRadius (once per COMBO.spreadCd seconds)
-local COMBO = { air = 1.4, aerial = 1.5, frozen = 3, shatter = 1.35, shatterCd = 2, spread = 3, spreadRadius = 12, spreadCd = 2 }
+local COMBO = { air = 1.4, aerial = 1.5, frozen = 3, soaked = 5, shatter = 1.35, shatterCd = 2, spread = 3, spreadRadius = 12, spreadCd = 2, near = 9, again = 2 }
 -- CLASS ROLES IN THE FIGHT (each class leans on what it's for; the numbers are small):
 --   fighter   burst: a chain's last blow and a heavy one hit harder (finisher)
 --   tanker    guard: a wider window to turn a blow (tankerParry), less through a guard (tankerBlock)
@@ -680,9 +680,19 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local family = familyOf(life)
 		local unlocked, locked = {}, {}
+		local bar, onBar = barOf(session, life, class), {}
+		for _, id in bar do
+			onBar[id] = true
+		end
 		-- (only what fits this Hunter: their class, their subclass, the weapon in hand, the schools
 		-- their class casts. Nothing else is listed, not even greyed: Hunter/SkillFilter)
 		for _, ab in Abilities.visible(class, set, family) do
+			-- (an earlier form of a move this Hunter can already use leaves the list, unless it is on
+			-- the bar: Hunter/SkillKit.fold)
+			local later = ab.later and Abilities.byId[ab.later]
+			if later and not onBar[ab.id] and Abilities.usable(later, class, set, rank, family) then
+				continue
+			end
 			if visibleTo(ab, class, set) then
 				local why = Abilities.lockReason(ab, class, set, rank, skillName, family)
 				if why then
@@ -692,7 +702,7 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		return { class = class, rank = rank, slots = barOf(session, life, class), unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
+		return { class = class, rank = rank, slots = bar, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
 	end
 	-- the bar on the character too (attributes: Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot>)
 	local function setBarAttributes(model: Instance?, session: any, life: any, class: string?)
@@ -748,6 +758,9 @@ function HunterLive.install(S)
 		end
 		if Prog then
 			max, regen = Prog.mana(session, max, regen)
+		end
+		if PW.perk(session, "mana") then
+			max = math.floor(max * 1.1 + 0.5) -- (Deep Breath: Hunter/Milestones)
 		end
 		-- (a class upgrade's deeper pool)
 		if Up then
@@ -1702,7 +1715,7 @@ function HunterLive.install(S)
    if player.Character==model then setBarAttributes(model,session,life,classOf(life)) end
   end)
   local before = walking[player]
-		local dodgeMax = math.max(1, 2 + math.floor(bl.dodge or 0))
+		local dodgeMax = math.max(1, 2 + math.floor(bl.dodge or 0) + (if PW.perk(session, "dodge") then 1 else 0))
 		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
@@ -2004,7 +2017,7 @@ function HunterLive.install(S)
 		-- (armour is points that add, Hunter/Scaling: skills, armour, stars, seals and resists
 		-- together let 1 / (1 + points) of a blow through, never less than a quarter; a guard
 		-- raised or cast is on top)
-		local open = guardOf(victim) * (if vs and Prog then Prog.blocked(vs, blocked) else 1)
+		local open = guardOf(victim) * (if vs and Prog then Prog.blocked(vs, blocked) else 1) * (if blocked and PW.perk(vs, "guard") then 0.8 else 1)
 		if vs then
 			local wearer=lifeOf(vs)
 			local parts = { combatOf(wearer).tough, if Prog then Prog.taken(victim, vs) else 1 }
@@ -2314,6 +2327,9 @@ function HunterLive.install(S)
 		end
 		-- (builds) Last Cut on the nearly beaten; Red Rage as the striker's own Health falls
 		local bl = if by then NO_BUILD else buildLive(life)
+		if life and not by and share >= 0.999 and PW.perk(PW.sessionOf(life), "opening") then
+			target += 0.15 -- (First Strike: Hunter/Milestones)
+		end
 		if (bl.execute or 0) > 0 and share < 0.3 then
 			target += bl.execute
 		end
@@ -2481,6 +2497,7 @@ function HunterLive.install(S)
 	local function stunMonster(m: any, seconds: number)
 		slowMonster(m, 0, seconds)
 		m.cool = math.max(m.cool or 0, os.clock() + seconds) -- a stunned monster can't hit either
+		m.heldUntil = math.max(m.heldUntil or 0, os.clock() + math.max(1, seconds)) -- (Held: Hunter/SkillKit)
 		m.interruptAt = os.clock() -- (and a blow it was drawing back never lands: MonsterAI.blow)
 	end
 	local function push(m: any, from: Vector3, ab: any)
@@ -2748,6 +2765,9 @@ function HunterLive.install(S)
 	end
 	-- a ward: a blow slipped in a dodge raises a shield (p.guard: the share of each blow it takes)
 	onPerfectDodge = function(victim: Player, now: number)
+		if PW.perk(S.sessions[victim], "dodge_focus") and PW.focus then
+			PW.focus(victim, 1)
+		end
 		local vs = S.sessions[victim]
 		local vlife = vs and lifeOf(vs)
 		local buff = buffOf(vlife)
@@ -2764,44 +2784,102 @@ function HunterLive.install(S)
 
 	-- (returns what it adds, as a share: 0.5 is half again. The caller adds it to the rest of what
 	-- it knows and hurt's TARGET group holds the sum)
-	local function combo(m: any, element: string?, aerial: boolean?, player: Player, life: any, prank: number): number
+	-- hit: { element, job, heavy, aerial } (Hunter/SkillKit.hitOf for a move); paid: told which combo
+	-- it was. Every state and every combo is a row of SkillKit's; this carries one out.
+	local function combo(m: any, hit: any, player: Player, life: any, prank: number, unit: number, paid: any?): number
 		if m.rival or m.hum.Health <= 0 then
 			return 0
 		end
 		local now = os.clock()
+		local burning = m.burning and m.burning.untilT > now
+		local venom = burning and m.burning.element == "venom"
+		local c = Abilities.SkillKit.payoff({
+			marked = (m.exposedUntil or 0) > now, frozen = (m.frozenUntil or 0) > now, burning = burning and not venom, venomed = venom,
+			soaked = (m.soakedUntil or 0) > now, aloft = (m.airUntil or 0) > now, held = (m.heldUntil or 0) > now, broken = (m.breakUntil or 0) > now,
+		}, hit)
+		m.comboAt = m.comboAt or {}
+		if not c or (m.comboAt[c.id] or 0) > now then
+			return 0
+		end
+		m.comboAt[c.id] = now + COMBO.again
+		if paid then
+			paid.combo = c
+		end
 		local mp = monsterPos(m)
-		local more = 0
-		if aerial and (m.airUntil or 0) > now then
-			more += COMBO.aerial - 1
-			m.airUntil = 0
-			if mp then
-				procFx("slash", element, prank, player, mp, nil, "aerial")
-			end
-		end
-		if element == "lightning" and (m.frozenUntil or 0) > now and (m.shatterAt or 0) <= now then
-			more += COMBO.shatter - 1
+		if c.needs == "frozen" then
 			m.frozenUntil = 0
-			m.shatterAt = now + COMBO.shatterCd
-			if mp then
-				procFx("burst", "frost", prank, player, mp, nil, "shatter")
+		elseif c.needs == "aloft" then
+			m.airUntil = 0
+		elseif c.needs == "soaked" then
+			m.soakedUntil = 0
+		end
+		if mp then
+			-- (drawn by the weapon procs' own effects: client/CombatFx)
+			procFx(if c.id == "aerial" then "slash" elseif c.id == "conduct" then "chain" else "burst", if c.id == "shatter" or c.id == "crack" then "frost" elseif c.id == "aerial" then hit.element else hit.element, prank, player, mp, nil, c.id)
+		end
+		if c.pop and m.burning then
+			-- (all the venom left, at once)
+			local rest = m.burning.dps * math.max(0, m.burning.untilT - now)
+			m.burning.untilT = 0
+			hurt(m, rest, life, nil, true, "venom")
+		end
+		if c.stun and not m.boss then
+			m.interruptAt = now
+			m.cool = math.max(m.cool or 0, now + c.stun)
+		end
+		if c.heal then
+			local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 then
+				h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * c.heal)
 			end
 		end
-		if element == "wind" and mp and m.burning and m.burning.untilT > now and (m.spreadAt or 0) <= now then
-			m.spreadAt = now + COMBO.spreadCd
+		if mp and (c.burst or c.chain or c.spread) then
 			local n = 0
-			for _, o in monstersIn(mp, COMBO.spreadRadius) do
-				if n >= COMBO.spread then
+			for _, o in monstersIn(mp, if c.burst then COMBO.near else COMBO.spreadRadius) do
+				if n >= (c.chain or c.spread or 5) then
 					break
 				end
 				local op = monsterPos(o)
-				if o ~= m and op and not o.rival and not (o.burning and o.burning.untilT > now) then
-					burnMonster(o, m.burning.dps, player, life, "fire")
-					procFx("chain", "fire", prank, player, mp, op, "spread")
-					n += 1
+				if o ~= m and op and not o.rival then
+					if c.spread then
+						if not (o.burning and o.burning.untilT > now) then
+							burnMonster(o, m.burning.dps, player, life, "fire")
+							procFx("chain", "fire", prank, player, mp, op, "spread")
+							n += 1
+						end
+					else
+						hurt(o, unit * (c.burst or 0.8), life, nil, true, hit.element)
+						if c.chain then
+							procFx("chain", hit.element, prank, player, mp, op, "conduct")
+						end
+						n += 1
+					end
 				end
 			end
 		end
-		return more
+		return c.more + (if PW.perk(S.sessions[player], "combos") then 0.08 else 0)
+	end
+	-- FOCUS (Hunter/SkillKit.FOCUS): a point for a build move that lands and for a chain's last blow;
+	-- a spend move takes them all. On the character as attributes (Focus, FocusMax) for the HUD.
+	function PW.focus(player: Player, add: number?): number
+		local w = walking[player]
+		if not w then
+			return 0
+		end
+		local now = os.clock()
+		local have = if (w.focusUntil or 0) > now then (w.focus or 0) else 0
+		local own = S.sessions[player]
+		local most = Abilities.SkillKit.focusMost(PW.perk(own, "full_focus"))
+		local was = have
+		have = if add then math.min(most, have + add) else 0
+		w.focus, w.focusUntil = have, now + Abilities.SkillKit.FOCUS.holds * (if PW.perk(own, "thousand") then 1e6 elseif PW.perk(own, "keep_focus") then 1.5 else 1)
+		local ch = player.Character
+		if ch then
+			ch:SetAttribute("Focus", have)
+			ch:SetAttribute("FocusMax", most)
+			ch:SetAttribute("FocusUntil", w.focusUntil)
+		end
+		return was
 	end
 	-- frost that slows or holds a foe leaves it frozen for a moment
 	local function chill(m: any, element: string?, seconds: number?)
@@ -2983,6 +3061,18 @@ function HunterLive.install(S)
 				up = ab.up, unbound = ab.unbound, form = ab.form,
 			}
 			local payoff=0
+			-- (the move's job: Hunter/SkillKit. A spend move takes all the Focus there is; a build one
+			-- gives a point when it lands; what it paid off is kept for its encore)
+			local kitHit, paid = Abilities.SkillKit.hitOf(ab), {}
+			local spent, built = 0, false
+			if kitHit.job == "spend" and (ab.mult or 0) > 0 then
+				local points = PW.focus(player)
+				spent = points * Abilities.SkillKit.FOCUS.each
+				if points >= (ch:GetAttribute("FocusMax") or 4) then
+					mana.cur = math.min(mana.max, mana.cur + ab.mana * 0.5)
+					showMana(player, session)
+				end
+			end
 			local moveCrit = combatOf(life)
 			local moveWeight = Scaling.WEIGHT[slot] * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
@@ -2994,7 +3084,7 @@ function HunterLive.install(S)
 				if amount > 0 then
 					-- (combos: an aerial finisher on a launched foe, lightning on a frozen one,
 					-- wind on a burning one)
-					edge += combo(m, ab.element, ab.aerial, player, life, prank)
+					edge += combo(m, kitHit, player, life, prank, base, paid) + spent
 					-- (class roles) an Assassin's move from behind; a Ranger's from far off
 					if class == "assassin" and behind(m, pos) then
 						edge += ROLE.backstab - 1
@@ -3017,6 +3107,20 @@ function HunterLive.install(S)
 				local crit = amount > 0 and not m.rival and math.random() < moveCrit.crit
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, moveWeight)
 				if hit and not m.rival and amount>0 then
+					if kitHit.job == "build" and not built then
+						built = true
+						PW.focus(player, 1)
+					end
+					-- (mastery VIII: a combo paid off brings the move back a third sooner)
+					if paid.combo and not paid.encore and (ab.rank or 1) >= (if PW.perk(session, "encore") then 5 else Abilities.SkillKit.ENCORE_AT) then
+						paid.encore = true
+						local left = math.max(0, (cool[slot] or 0) - now) * (1 - Abilities.SkillKit.ENCORE)
+						cool[slot] = now + left
+						event:FireClient(player, { cooldown = { slot = slot, left = left, id = ab.id } })
+					end
+					if ab.element == "water" then
+						m.soakedUntil = now + COMBO.soaked
+					end
                     if airborne or pinned then
                         stunMonster(m,if airborne then .85 else .55)
                     elseif ab.id=="silk_noose" and (m.exposedUntil or 0)>now and payoff==0 and valid() then
@@ -3546,6 +3650,9 @@ function HunterLive.install(S)
 					else
 						hits += 1
 					end
+					if dmg <= 0 and ab.weaken then
+						m.weakMult, m.weakUntil = ab.weaken, now + ab.duration
+					end
 					if dmg <= 0 and (ab.slow or ab.stun) then
 						if ab.slow then
 							slowMonster(m, ab.slow, ab.slowFor or 3)
@@ -3677,6 +3784,10 @@ function HunterLive.install(S)
 		local ok_, err_ = pcall(function()
 			D = Dungeon.install({
                 tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling),
+				-- (what a Hunter Level gave for good: Hunter/Milestones)
+				perk = function(player: Player, id: string): boolean
+					return PW.perk(S.sessions[player], id)
+				end,
 				S = S,
 				sim = sim,
 				HW = HW,
@@ -3835,6 +3946,9 @@ function HunterLive.install(S)
 				manaOf = manaOf,
 				RANK_HP = RANK_HP,
 				RANK_SPEED = RANK_SPEED,
+				gift = function(life: any, crystals: number, r: number, cores: number)
+					Forge.gain(life, crystals, r, cores)
+				end,
 				-- (a body's Health: rank, Vitality, the stars, Vigor, what's worn, the upgrade)
 				bodyHealth = function(session: any): number
 					return PW.health(session)
@@ -4293,7 +4407,7 @@ function HunterLive.install(S)
 						local rawHealth=m.hum.Health
                         local hpBefore = rawHealth / math.max(1, m.hum.MaxHealth)
 						-- (combos: a plunge on a launched foe; the weapon's element on a frozen or burning one)
-						local edge = roleEdge + (if back then ROLE.backstab - 1 else 0) + combo(m, element, plunge, player, life, prank)
+						local edge = roleEdge + (if back then ROLE.backstab - 1 else 0) + combo(m, { element = element, heavy = heavy or plunge or nil, aerial = plunge or nil }, player, life, prank, base)
 						if far > 0 and off.Magnitude >= ROLE.farFrom then
 							edge += far
 						end
@@ -4303,6 +4417,9 @@ function HunterLive.install(S)
                         m.armorOpen = heavy or counter or nil
 						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit, nil, element, edge)
 						m.armorOpen = nil
+						if last and landed and not m.rival and not first then
+							PW.focus(player, 1)
+						end
 						if (last or counter) and (m.boss or m.mid) and landed and m.hum.Health<rawHealth and D and D.pressGuard then
                             D.pressGuard(player,m,(if counter then 4 elseif heavy or plunge then 2 else 1)*reel)
                         end

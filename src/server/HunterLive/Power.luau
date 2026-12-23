@@ -37,6 +37,7 @@ function Power.install(L: any): any
 	local Attributes = require(hunter:WaitForChild("Attributes")) :: any
 	local Progression = require(hunter:WaitForChild("Progression")) :: any
 	local Forge = require(hunter:WaitForChild("Forge")) :: any
+	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
 	local Enchants = Forge.Enchants
 	local S, sim, HW = L.S, L.sim, L.HW
 	local PW: any = { Scaling = Scaling, Attributes = Attributes }
@@ -63,6 +64,11 @@ function Power.install(L: any): any
 	local function levelOf(session: any): number
 		local st = recordOf(session)
 		return (Progression.levelOf(st and st.xp or 0))
+	end
+	PW.sessionOf, PW.levelOf = sessionOf, levelOf
+	-- does this Hunter's level hold a perk (Hunter/Milestones)?
+	function PW.perk(session: any, id: string): boolean
+		return session ~= nil and Milestones.has(levelOf(session), id)
 	end
 	local function classKey(life: any): string?
 		local c = L.classOf(life)
@@ -299,6 +305,7 @@ function Power.install(L: any): any
 		if life.flags and life.flags.raidPath == "Vanguard" then
 			more += 0.1
 		end
+		more += (if PW.perk(session, "body") then 0.05 else 0) + (if PW.perk(session, "body2") then 0.05 else 0)
 		return Scaling.health(sh.rank, sh.stats.vitality, more)
 	end
 	-- factors: a list of "this much gets through" factors (0.85: 15% less); each becomes points
@@ -428,8 +435,8 @@ function Power.install(L: any): any
 		end
 		local wid = life.gear and life.gear.weapon
 		return {
-			level = level, class = sh.class, classKey = key, rank = sh.rank,
-			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = Attributes.nextPoint(level), reset = if spent > 0 then Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] else nil },
+			level = level, road = Milestones.road(level, 3), class = sh.class, classKey = key, rank = sh.rank,
+			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = Attributes.nextPoint(level), reset = if spent <= 0 then nil elseif PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] },
 			stats = rows, builds = builds,
 			build = sh.build and { id = sh.build.id, name = sh.build.name, bonus = Attributes.buildText(sh.build) } or nil,
 			weapon = if type(wid) == "string" then PW.compare(life, wid) else nil,
@@ -498,7 +505,7 @@ function Power.install(L: any): any
 		if life.pending or life.battle then
 			return { ok = false, error = "Finish what's on your card first." }
 		end
-		local cost = Attributes.RESPEC[math.clamp(L.rankOf(session), 0, 6)]
+		local cost = if PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(L.rankOf(session), 0, 6)]
 		if (tonumber(life.money) or 0) < cost then
 			return { ok = false, error = "That takes " .. Forge.cash(cost) .. "." }
 		end
@@ -506,7 +513,7 @@ function Power.install(L: any): any
 		life.money -= cost
 		st.pts[key] = {}
 		changed(player, session)
-		return answer(session, { toast = string.format("%d points back, for %s.", n, Forge.cash(cost)) })
+		return answer(session, { toast = if cost > 0 then string.format("%d points back, for %s.", n, Forge.cash(cost)) else string.format("%d points back.", n) })
 	end
 	function handlers.hwBuildWeapon(_player, session, payload)
 		local life = L.lifeOf(session)

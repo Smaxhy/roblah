@@ -37,6 +37,8 @@
 local SkillFilter = require(script.Parent:WaitForChild("SkillFilter")) :: any
 
 local Abilities = {}
+-- (what each move is for, what it sets up and pays off, what mastery III teaches it: Hunter/SkillKit)
+Abilities.SkillKit = require(script.Parent:WaitForChild("SkillKit")) :: any
 
 Abilities.SLOTS = { "Q", "E", "R", "T", "G" }
 Abilities.SLOT_INFO = {
@@ -811,7 +813,10 @@ Abilities.list = list
 Abilities.byId = {} :: { [string]: any }
 for _, ab in list do
 	Abilities.byId[ab.id] = ab
+	ab.job = Abilities.SkillKit.jobOf(ab)
+	ab.words = Abilities.SkillKit.words(ab)
 end
+Abilities.SkillKit.fold(list)
 
 -- the abilities a class can ever see: its own, and the ones open to it
 function Abilities.forClass(class: string): { any }
@@ -957,13 +962,16 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	return "Locked"
 end
 
--- which is better for a slot by default: a higher tier, then the class's own, then the later one
+-- which is better for a slot by default: the one that does the slot's job (Hunter/SkillKit.WANT)
+-- when it is within a tier of the best, then the class's own, then the later one
 local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	if a.tier ~= b.tier then
-		return a.tier > b.tier
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class)
+	if x ~= y then
+		return x > y
 	end
 	local aOwn, bOwn = a.class == class, b.class == class
 	if aOwn ~= bOwn then

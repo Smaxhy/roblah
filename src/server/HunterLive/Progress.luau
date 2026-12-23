@@ -64,6 +64,8 @@ function Progress.install(L: any): any
 	local walking = L.walking
 	local lifeOf, rankOf, classOf, barOf = L.lifeOf, L.rankOf, L.classOf, L.barOf
 	local Npcs = L.Npcs
+	local Milestones = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Milestones")) :: any
+	local body: (player: Player, session: any, fresh: boolean) -> ()
 	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local Progression = L.Progression or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Progression"))
 	local XP = Progression.XP
@@ -259,6 +261,7 @@ function Progress.install(L: any): any
 		local out = summary(session)
 		out.bounties = bountyView(nil, session)
 		out.max = Progression.MAX_LEVEL
+		out.road = Milestones.road(out.level, 4)
 		-- (the soft ceiling of the life's rank, and whether this is the Leveler, who has none)
 		out.ceiling = ceilingOf(session)
 		out.leveler = levelerOf(session) or nil
@@ -497,6 +500,27 @@ function Progress.install(L: any): any
 		if msg.level > before then
 			msg.levelUp = msg.level
 		end
+		-- (something real every few levels, and the next thing on the road: Hunter/Milestones)
+		if msg.level > before then
+			local got = {}
+			for l = before + 1, msg.level do
+				for _, text in Milestones.at(l) do
+					table.insert(got, text)
+				end
+				local g = Milestones.gift(l)
+				if g then
+					st.shards = math.min(1e7, (st.shards or 0) + g.shards)
+					local life = lifeOf(session)
+					if life and L.gift then
+						L.gift(life, g.crystals, math.clamp(rankOf(session), 1, 6), if g.core then 1 else 0)
+					end
+				end
+			end
+			msg.brought = if #got > 0 then got else nil
+			msg.shards = st.shards
+			body(player, session, false)
+		end
+		msg.nextUp = Milestones.next(msg.level)
 		if carried then
 			msg.carried = true -- (group: the client says it was a carried share)
 		end
@@ -634,7 +658,7 @@ function Progress.install(L: any): any
 	end
 
 	-- a body's Health and pace, with the stars' (spawn: at once; after a change: keeping the share)
-	local function body(player: Player, session: any, fresh: boolean)
+	body = function(player: Player, session: any, fresh: boolean)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not ch or not hum or not ch:GetAttribute("HunterLive") then

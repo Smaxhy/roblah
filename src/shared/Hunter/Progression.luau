@@ -33,9 +33,10 @@
 
 	3. MASTERY  every move in Hunter/Abilities (all of them, whatever file they came from) gains
 	   mastery when it is used in a fight: ranks I to V, each a little stronger and quicker; at V
-	   the move AWAKENS into a new mode with its own name: half again as big, far stronger, with
-	   more of it, in its own colours (Progression.evolvedName, Progression.evolved). Past it,
-	   ranks VI to X (the endgame) make the awakened move stronger again, to twice the move.
+	   the move AWAKENS into a new mode with its own name: half again as big, stronger, with
+	   more of it, in its own colours (Progression.evolvedName, Progression.evolved). At III it
+	   learns something its kind lacked, at VIII a combo brings it back sooner (Hunter/SkillKit);
+	   past V, ranks VI to X make the awakened move a little stronger again.
 
 	4. TITLES  over a hundred, earned by feats in the city, in Gates and in the life. One is worn under the
 	   Hunter's name; each has a small bonus, and each earned adds to the constellation's points.
@@ -1318,7 +1319,7 @@ Progression.MASTERY = {
 	need = { 0, 20, 60, 140, 300, 700, 1400, 2600, 4500, 7500 }, -- mastery points to stand at each rank
 	perCast = { Q = 1, E = 1.5, R = 2.5, T = 4, G = 10 }, -- a use in a fight, by slot (an ultimate comes back slowly)
 	landed = 1.5, -- x when it hurt, healed or covered something
-	power = { 1, 1.04, 1.08, 1.12, 1.25, 1.28, 1.31, 1.34, 1.37, 1.4 }, -- what it does, by rank (added to a class upgrade's, Hunter/Scaling RISE)
+	power = { 1, 1.04, 1.08, 1.12, 1.3, 1.33, 1.36, 1.39, 1.42, 1.45 }, -- what it does, by rank (added to a class upgrade's, Hunter/Scaling RISE)
 	cd = { 1, 0.98, 0.96, 0.94, 0.85, 0.84, 0.83, 0.82, 0.81, 0.80 }, -- how soon it comes back
 	-- at V it AWAKENS: a new mode of the move, half again as big, lasting longer, more of it
 	-- (more arrows, more jumps, more blows), longer stuns and slows, far stronger (power[5]), in
@@ -1640,6 +1641,10 @@ function Progression.effective(ab: any, B: any?, mods: { any }?, rank: number?, 
 	local r = math.clamp(math.floor(rank or 1), 1, M.ranks)
 	local v = table.clone(if r >= M.awaken then Progression.evolved(ab) else ab)
 	v.rank = r
+	-- (mastery III: it learns something its kind lacked, Hunter/SkillKit.TWISTS)
+	if r >= Abilities.SkillKit.TWIST_AT then
+		Abilities.SkillKit.twist(v, r, Abilities.SLOT_BASE[v.slot].mult * Abilities.TIER.power[math.clamp(v.tier, 1, 6)])
+	end
 	-- what the stars change about how it works
 	local list: { any } = mods or {}
 	for _, m in list do

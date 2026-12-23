@@ -76,17 +76,16 @@ function Arcs.install(L: any): any
 	end
 	-- a monster of the swarm (or an army) brought to the event's rank
 	-- (by what an ordinary monster of each rank has: Hunter/Monsters, on Hunter/Scaling's numbers)
-	local Kinds = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Monsters")) :: any
 	local function scaleTo(m: any, rank: number)
 		local own = math.clamp(m.rank or 1, 1, 6)
 		local want = math.clamp(rank, 1, 6)
 		if want == own then
 			return
 		end
-		local hp = m.hum.MaxHealth * Kinds.RANK_HP[want] / Kinds.RANK_HP[own]
+		local hp = m.hum.MaxHealth * Monsters.RANK_HP[want] / Monsters.RANK_HP[own]
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		local RD = Kinds.RANK_DMG
+		local RD = Monsters.RANK_DMG
 		m.def.dmg = (m.def.dmg or RD[own]) * RD[want] / RD[own]
 		m.rank = want
 	end
