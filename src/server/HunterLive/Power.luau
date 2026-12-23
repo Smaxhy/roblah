@@ -83,6 +83,10 @@ function Power.install(L: any): any
 		local st = recordOf(session)
 		return (st and type(st.stats) == "table" and tonumber(st.stats.gates)) or 0
 	end
+	-- the easing of a new Hunter's first Gates, for one of them (Health, blows)
+	function PW.first(player: any, gateRank: number): (number, number)
+		return Scaling.first(PW.gatesCleared(S.sessions[player]), gateRank)
+	end
 	local function classKey(life: any): string?
 		local c = L.classOf(life)
 		return if c then Progression.classKey(c) else nil

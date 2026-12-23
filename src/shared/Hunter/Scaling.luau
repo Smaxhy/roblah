@@ -324,7 +324,7 @@ Scaling.BOSS = {
 	practiceDmg = 0.55,
 	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
 	party = { 1, 1.45, 1.85, 2.25, 2.65, 3.05 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.25, 1.1, 1.0, 1.07, 0.98, 1.06 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.25, 1.08, 0.98, 1.05, 0.96, 1.02 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
