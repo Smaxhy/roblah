@@ -374,6 +374,24 @@ local function weaponPoints(model: Instance): (Vector3?, Vector3?, Vector3?)
 	return tip, base, mark or focus or tip
 end
 
+-- where what it looses leaves it: a bow's arrow point, a caster's light, else the weapon's end
+function WeaponFx.muzzleOf(model: Instance): Vector3?
+	local own, tip = nil, nil
+	for _, d in model:GetDescendants() do
+		if d:IsA("Attachment") then
+			if d.Name == "Muzzle" or (d.Name == "Focus" and not own) then
+				own = attachmentPos(d)
+				if d.Name == "Muzzle" then
+					break
+				end
+			elseif d.Name == "TrailTop" and not tip then
+				tip = attachmentPos(d)
+			end
+		end
+	end
+	return own or tip
+end
+
 -- the weapon's own Trail, tuned for a swing once: a tapered, brighter ribbon (with the
 -- generated trail texture once it's published), lasting long enough to read as an arc
 local function tuneTrail(t: Trail)
@@ -490,14 +508,15 @@ local function spriteTrailOn(model: Instance, style: string, duration: number, c
 	if not CombatFx.spriteTrail then
 		return false
 	end
-	-- (a pair trails from both)
+	-- (a pair trails from both; the next blow of a flurry ends the last one's)
 	local ok = false
+	local mine = model:GetAttribute("WeaponFxSwing")
 	for i, att in tipsOf(model) do
 		if i > 2 then
 			break
 		end
 		local function posOf(): Vector3?
-			return if att.Parent and att.Parent:IsA("BasePart") and stillOut(model) then attachmentPos(att) else nil
+			return if att.Parent and att.Parent:IsA("BasePart") and stillOut(model) and model:GetAttribute("WeaponFxSwing") == mine then attachmentPos(att) else nil
 		end
 		local o = table.clone(SPRITE_TRAIL[style] or SPRITE_TRAIL.slash)
 		o.bright = 2 + 0.45 * stars

@@ -870,13 +870,9 @@ function HunterLive.start(opts: any?)
             pcall(function()
                 local shooter=Players:GetPlayerByUserId(d.player)
                 local sch=shooter and shooter.Character
-                local wrist=sch and sch:FindFirstChild("WeaponWristRight")
-                if wrist and wrist:IsA("BasePart") and not sch:GetAttribute("Sheathed") then
-                    local axis,tip=wrist:GetAttribute("GripAxis"),wrist:GetAttribute("GripTip")
-                    if typeof(axis)=="Vector3" and type(tip)=="number" then
-                        local p=if d.arrow and sch:GetAttribute("WeaponFamily")~="crossbow" and sch:GetAttribute("WeaponFamily")~="arbalest" then wrist.Position else wrist.CFrame*(axis*tip)
-                        if (p-a).Magnitude<9 then from=p end
-                    end
+                if sch and not sch:GetAttribute("Sheathed") then
+                    local p=WeaponFx.muzzleOf(sch)
+                    if p and (p-a).Magnitude<9 then from=p end
                 end
             end)
             if from and (b-from).Magnitude>.5 then

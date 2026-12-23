@@ -570,6 +570,8 @@ function FxSprites.step(dt: number)
 			local wide = if type(size) == "table" then size[1][2] else tonumber(size) or 1
 			if tr.o.line and way > 0.05 then
 				due = math.clamp(math.ceil(way / math.max(0.12, wide * 0.42)), due, tr.o.line)
+			elseif way < 0.05 then
+				due = math.min(due, 1) -- (standing still: no heap of them)
 			end
 			for k = 1, due do
 				local so = table.clone(tr.o.sprite or {})

@@ -3,7 +3,7 @@
 	(client/PlayerAnim's clips, client/HitFeel's strike and landed, client/WeaponFx, BlowFx,
 	SignatureFx), stepped 60 times a second, and is drawn at its key moments: ready, wound up, just
 	before it lands, as it lands, a moment after, following through. One row a blow.
-		lune run tools/vfx/feel_sheet.luau <name> weapon:blow [weapon:blow ...] [--low] [--base] [--miss] [--crit] [--kill]
+		lune run tools/vfx/feel_sheet.luau <name> weapon:blow [weapon:blow ...] [--low] [--base] [--miss] [--crit] [--kill] [--blocks]
 		python3 tools/vfx/render_fx.py <name> [--out=PATH]
 	blow: a string's end by its path (LH, LLH, LLLH, HH, ^L, ^LL, ^H, D, C, CL, CH), or 1 to 4 (the chain's step) or H (the heavy attack). e.g. shadowglass:H dragonkin_fang:4
 ]]
@@ -118,6 +118,7 @@ local function setCam()
 end
 local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 6, w = 340, h = 270 } }
 h.capture = true
+h.meshes = not opt.blocks -- (--blocks: the plain blocks that show before the models arrive)
 local dummy = nil
 for _, spec in list do
 	local id, blow = string.match(spec, "^(.-):([%^%w]+)$")
@@ -193,7 +194,7 @@ for _, spec in list do
 		local el = Weapons.elementFor(id) or "none"
 		if grips.of(w.family).ranged then
 			local Sig = h.optional("SignatureFx")
-			local from = HF.tipOf(model) or V(0, 3.6, -2)
+			local from = h.optional("WeaponFx").muzzleOf(model) or V(0, 3.6, -2)
 			if move and not move.near and not move.heal then
 				PFX.shot(model, from, V(0, 3.4, -far), { string = move.id, beat = beat, element = el, player = 1 })
 			else
