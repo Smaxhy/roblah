@@ -112,7 +112,9 @@ for _, st in stops do
 	local spot = Travel.spotFor(Map, Travel.byId[st.id], nil)
 	check(spot ~= nil, st.id .. " is somewhere")
 	if spot then
-		check(math.abs(spot.X) < Map.WALL and math.abs(spot.Z) < Map.WALL and spot.Y > -16 and spot.Y < 60, st.id .. ": inside the wall, on the ground", tostring(spot))
+		-- (the ferries land on their islands: Map.destination says which)
+		local far = Map.destination(spot)
+		check((far ~= nil or math.abs(spot.X) < Map.WALL and math.abs(spot.Z) < Map.WALL) and spot.Y > -16 and spot.Y < 60, st.id .. ": in the city or on an island, on the ground", tostring(spot))
 		local open, what = inTheOpen(spot)
 		check(open, st.id .. ": in the open", what)
 		if Travel.byId[st.id].snap or Travel.byId[st.id].district then

@@ -28,7 +28,7 @@ Wayfinding.PLACES = {
 	{ id = "Association", mark = "hq_entrance", color = C(70, 142, 236) },
 	{ id = "Guild", mark = "guild", color = C(236, 190, 74) },
 	{ id = "Home", mark = "home", color = C(92, 190, 116) },
-	{ id = "Station", mark = "lineNine", color = C(58, 184, 184) },
+	{ id = "Station", mark = "station", color = C(58, 184, 184) },
 }
 local DASH, GAP = 5.2, 8.4 -- a dash, and the gap to the next
 local LANE = 0.62 -- studs between two colours side by side
@@ -136,6 +136,10 @@ local function groundY(Map: any, p: Vector3): number
 	if math.abs(p.X - c.X) <= half and math.abs(p.Z - c.Z) <= half then
 		return 0.6
 	end
+	-- (the river's upper walk and the bridges' pavements)
+	if Map.kindOf(i, j) == "river" then
+		return 0.6
+	end
 	-- (between two blocks of one place, or on the market street: paved over)
 	for _, g in Map.GROUPS do
 		if i >= g.i0 - 1 and i <= g.i1 and j >= g.j0 - 1 and j <= g.j1 then
@@ -182,6 +186,14 @@ function Wayfinding.build(folder: Instance, Map: any, signText: any): any
 		if (at - start).Magnitude < bestG then
 			bestG = (at - start).Magnitude
 			marks.guild = at
+		end
+	end
+	-- (and the nearest station)
+	local bestS = math.huge
+	for name, at in Map.marks do
+		if string.sub(name, 1, 7) == "subway_" and (at - start).Magnitude < bestS then
+			bestS = (at - start).Magnitude
+			marks.station = at + V(0, 0, -17)
 		end
 	end
 	local posts: { [number]: { any } } = {}

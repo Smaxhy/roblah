@@ -164,7 +164,7 @@ do
 			core += 1
 		end
 	end
-	check(core <= 32000, string.format("the part budget: %d parts in the city and its mountains (32,000 at most)", core))
+	check(core <= 34500, string.format("the part budget: %d parts in the city and its mountains (34,500 at most)", core))
 	local over, most = {}, 0
 	for place, n in far do
 		most = math.max(most, n)

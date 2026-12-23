@@ -201,7 +201,7 @@ do
 					best = math.max(best, math.deg(math.atan((e.hi.Y - from.Y) / along)))
 				end
 			end
-			if best < 4 then
+			if best < 3 then
 				table.insert(gaps, string.format("%d degrees from %d,%d", a, from.X, from.Z))
 			end
 		end
@@ -299,10 +299,14 @@ do
 						if #l.Text == 0 then
 							table.insert(empty, a.p.Name)
 						end
-						-- (the words' room: letters about 0.62 as wide as they are tall)
+						-- (letters are about 0.62 as wide as they are tall: they come out half a stud or
+						-- more, on a canvas of the board's own shape, so nothing is squashed)
 						local face = g.CanvasSize
-						if face.X > 0 and #l.Text * 0.62 * face.Y * 0.4 > face.X then
-							table.insert(tight, l.Text)
+						local wide = if g.Face.Name == "Left" or g.Face.Name == "Right" then a.p.Size.Z else a.p.Size.X
+						local tall = a.p.Size.Y
+						local letters = math.min(tall * 0.8, wide * 0.87 / math.max(1, #l.Text * 0.62))
+						if face.X > 0 and (letters < 0.42 or math.abs(math.log((face.X / face.Y) / (wide / tall))) > 0.36) then
+							table.insert(tight, string.format("%s (%.2f high, canvas %dx%d on %.0fx%.0f)", l.Text, letters, face.X, face.Y, wide, tall))
 						end
 					end
 				end

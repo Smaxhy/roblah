@@ -443,7 +443,9 @@ local function signText(parentPart: BasePart, face: Enum.NormalId, text: string,
     gui.AlwaysOnTop=false
     gui.LightInfluence=.24
 	gui.Face = face
-	gui.CanvasSize = canvas or Vector2.new(600, 140)
+	-- (the canvas has its face's own shape, so letters are never squashed or stretched)
+	local side = if face == Enum.NormalId.Left or face == Enum.NormalId.Right then parentPart.Size.Z else parentPart.Size.X
+	gui.CanvasSize = canvas or Vector2.new(math.clamp(math.floor(120 * side / math.max(0.5, parentPart.Size.Y)), 60, 1400), 120)
 	gui.Parent = parentPart
 	local label = Instance.new("TextLabel")
 	label.Position=UDim2.fromScale(.055,.09)
@@ -1423,6 +1425,18 @@ function GROUP_BUILD.park(m, g)
 			end
 		end
 	end
+	-- beds of flowers and clipped hedges by the paths: a colour a block
+	local BLOOM = { Color3.fromRGB(232, 120, 142), Color3.fromRGB(246, 206, 98), Color3.fromRGB(168, 142, 226), Color3.fromRGB(244, 246, 240) }
+	for i = g.i0, g.i1 do
+		for j = g.j0, g.j1 do
+			local at = Map.blockCenter(i, j) + V(if i % 2 == 0 then 38 else -38, 0.7, if j % 2 == 0 then 40 else -40)
+			if (at - pond).Magnitude > 58 and not (i == g.i1 - 1 and j == g.j1 - 1) then
+				deco({ Name = "FlowerBed", Size = V(15, 0.7, 7), Position = at + V(0, 0.2, 0), Color = Color3.fromRGB(92, 68, 50), Material = Enum.Material.Ground }, m)
+				deco({ Name = "Flowers", Size = V(14, 1, 6), Position = at + V(0, 0.8, 0), Color = BLOOM[(i + j) % #BLOOM + 1], Material = Enum.Material.LeafyGrass }, m)
+				deco({ Name = "ParkHedge", Size = V(15, 2.6, 2), Position = at + V(0, 1.2, if j % 2 == 0 then 5 else -5), Color = Color3.fromRGB(58, 108, 62), Material = Enum.Material.LeafyGrass }, m)
+			end
+		end
+	end
 	-- benches and lamps along the paths
 	for n = 0, 5 do
 		local x = c.X - g.w / 2 + 70 + n * (g.w - 140) / 5
@@ -1778,10 +1792,10 @@ local function buildRoads(root: Model, nodes: any)
 			local arms = { { n.links[key(k, l + 1)], 0, 1 }, { n.links[key(k + 1, l)], 1, 0 }, { all and n.links[key(k, l - 1)], 0, -1 }, { all and n.links[key(k - 1, l)], -1, 0 } }
 			for _, arm in arms do
 				if arm[1] then
-					for _, st in { -1, 0, 1 } do
+					for _, st in { -1.5, -0.5, 0.5, 1.5 } do
 						local alongX = arm[2] == 0
-						local out = V(arm[2], 0, arm[3]) * (ROAD / 2 + 3.4)
-						deco({ Name = "Zebra", Size = if alongX then V(5.4, 0.05, 7) else V(7, 0.05, 5.4), Position = c + out + (if alongX then V(st * 10.6, 0.03, 0) else V(0, 0.03, st * 10.6)), Color = Color3.fromRGB(235, 235, 230) }, m)
+						local out = V(arm[2], 0, arm[3]) * (ROAD / 2 + 4)
+						deco({ Name = "Zebra", Size = if alongX then V(3.8, 0.05, 9) else V(9, 0.05, 3.8), Position = c + out + (if alongX then V(st * 8.4, 0.03, 0) else V(0, 0.03, st * 8.4)), Color = Color3.fromRGB(235, 235, 230) }, m)
 					end
 				end
 			end

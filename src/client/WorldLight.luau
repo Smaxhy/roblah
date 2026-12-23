@@ -253,6 +253,10 @@ function WorldLight.step(dt: number)
 	if not saved or not Moods then
 		return
 	end
+	-- (a 3D window on a screen is up: it lights its own stage, and hands the light back: UI/World3D)
+	if Lighting:FindFirstChild("LifeSimWorldImpact") then
+		return
+	end
 	local want = wanted()
 	-- (from one place to another at once: a trip fades to black anyway; within a place, slowly)
 	local jump = now == nil or lastPlace ~= where and (string.find(where, "dungeon", 1, true) ~= nil or string.find(lastPlace, "dungeon", 1, true) ~= nil or where == "home" or where == "hall" or lastPlace == "home" or lastPlace == "hall")

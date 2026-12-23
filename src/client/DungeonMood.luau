@@ -22,7 +22,7 @@ local Workspace = game:GetService("Workspace")
 
 local DungeonMood = {}
 
-DungeonMood.LAMP = 0.8 -- (how much of a lamp's brightness is kept: Hunter/WorldMoods' lamp)
+DungeonMood.LAMP = 0.66 -- (how much of a lamp's brightness is kept: Hunter/WorldMoods' lamp)
 DungeonMood.RANGE = 54 -- (the widest pool of light: its lampRange)
 
 local WorldLight: any = nil

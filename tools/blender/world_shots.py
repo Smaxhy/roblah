@@ -549,7 +549,7 @@ def main():
                     continue
                 horizon = set_world(sc, mood)
                 look.amb.outputs[0].default_value = (*lin(mood["ambient"]), 1)
-                look.k.outputs[0].default_value = -.0078 * mood["air"]["density"] ** 2 * (1 + .12 * mood["air"].get("haze", 0))
+                look.k.outputs[0].default_value = -.0078 * mood["air"]["density"] ** 2 * (1 + .12 * mood["air"].get("haze", 0)) * (.3 if far else 1)
                 look.air.inputs[0].default_value = (*lin(horizon), 1)
                 d, night = sun_dir(mood["clock"])
                 sun.energy = 0 if mood.get("inside") else math.pi * (.1 if night else .4) * mood["brightness"]

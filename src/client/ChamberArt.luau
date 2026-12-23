@@ -2,14 +2,17 @@
 local V, A, C, M = Vector3.new, CFrame.Angles, Color3.fromRGB, Enum.Material
 local styles = {}
 for family, names in {
-	cave={"cavern","mine","ice","nest","hive","lair","forge","burrows","crevasse","den","lavatube","obsidian","quarry","mushroom"},
-	court={"fort","throne","crypt","ruin","citadel","bastion","cathedral","sanctum","library","manor","tomb"},
+	cave={"cavern","mine","ice","nest","hive","lair","forge","burrows","crevasse","den","lavatube","obsidian","quarry","mushroom","slime"},
+	court={"fort","throne","crypt","ruin","citadel","bastion","cathedral","sanctum","library","manor","tomb","lichtower","mirror"},
 	city={"street","market"},
+	forest={"grove","jungle","bamboo"},
 } do
 	for _,id in names do styles[id]=family end
 end
 local hues = {ice=C(158,225,255), mine=C(255,177,76), nest=C(193,234,103), hive=C(255,183,64),
 	lair=C(255,99,53),forge=C(255,118,62),crypt=C(163,148,255),ruin=C(87,227,201),throne=C(255,192,87)}
+hues.grove,hues.jungle,hues.bamboo=C(190,236,140),C(236,226,130),C(206,240,170)
+hues.slime,hues.lichtower,hues.mirror=C(150,255,160),C(140,255,170),C(214,218,255)
 hues.lavatube,hues.obsidian=hues.lair,hues.forge
 local function draw(root, room, family, id,low)
 	local size, c = room:GetAttribute("ArtSize"),room:GetAttribute("ArtCenter")
@@ -154,6 +157,10 @@ local function draw(root, room, family, id,low)
 end
 
 local Art={}
+-- (the pictures of the rooms draw the same detail: tools/blender/world_shots.luau)
+Art.draw=draw
+function Art.familyOf(id) return styles[id] end
+function Art.hueOf(id) return hues[id] end
 local current,folder,card
 local seen=setmetatable({}, {__mode="k"})
 function Art.clear()

@@ -88,16 +88,19 @@ local GAIN = 1.3 -- how much lighter than written everything unlit is made
 -- what stands on it, read against them (Hunter/WorldMoods.FLOOR; tests/world_light_check).
 local FLOOR_MIN = 0.44
 local FLOORS = { Floor = true, Ledge = true, Ramp = true, Stair = true, Step = true, Island = true, Bridge = true, Deck = true }
-local function walkable(c: Color3): Color3
+local function walkable(c: Color3, least: number?): Color3
+	local want = least or FLOOR_MIN
 	local y = c.R * 0.2126 + c.G * 0.7152 + c.B * 0.0722
-	if y >= FLOOR_MIN then
+	if y >= want then
 		return c
 	end
-	-- (its hue kept: scaled up, and only the last of it toward white)
-	local k = math.min(FLOOR_MIN / math.max(y, 0.02), 0.92 / math.max(c.R, c.G, c.B, 0.02))
+	-- (its hue kept, a little of its strength let go: scaled up, and only the last of it toward white)
+	local grey = Color3.new(y, y, y)
+	c = c:Lerp(grey, 0.25)
+	local k = math.min(want / math.max(y, 0.02), 0.92 / math.max(c.R, c.G, c.B, 0.02))
 	local up = Color3.new(c.R * k, c.G * k, c.B * k)
 	local y2 = up.R * 0.2126 + up.G * 0.7152 + up.B * 0.0722
-	return if y2 >= FLOOR_MIN then up else up:Lerp(Color3.new(1, 1, 1), (FLOOR_MIN - y2) / (1 - y2))
+	return if y2 >= want then up else up:Lerp(Color3.new(1, 1, 1), (want - y2) / (1 - y2))
 end
 DungeonBuilder.FLOOR_MIN, DungeonBuilder.FLOORS, DungeonBuilder.walkable = FLOOR_MIN, FLOORS, walkable
 local BAND = 10 -- how far from a wall anything may stand
@@ -247,7 +250,9 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	-- (a dungeon has no light but its own lamps: what they fall on is kept a shade lighter than it
 	-- would be under a sun, or a lit floor would still read as black)
 	p.Color = if material == M.Neon then color else Color3.new(math.min(1, color.R * GAIN), math.min(1, color.G * GAIN), math.min(1, color.B * GAIN))
-	if o and FLOORS[o.name or ""] and material ~= M.Neon then
+	if o and o.name == "FloorMark" and material ~= M.Neon and material ~= M.Grass then
+		p.Color = walkable(p.Color, 0.34) -- (a darker flag or a worn path in the floor: never a hole in it)
+	elseif o and FLOORS[o.name or ""] and material ~= M.Neon then
 		p.Color = walkable(p.Color)
 	end
 	local surface=material
@@ -318,6 +323,12 @@ end
 -- a flat round mark on the floor (never in anyone's way)
 function Builder:disc(at: Vector3, diameter: number, color: Color3, material: Enum.Material?, transparency: number?): BasePart
 	self.flats = (self.flats or 0) + 1
+	-- (a broad patch a place is dressed with, moss or glow-water, takes some of its floor's colour:
+	-- as bright as written it was a flat green coin on the ground. What the rules draw there, a
+	-- hazard's edge or a seal, keeps its own.)
+	if self.dressing and diameter > 5 and (material == nil or material == M.Neon) then
+		color, material = color:Lerp(self.dressing, 0.5), M.Grass
+	end
 	return self:deco(V3(0.1, diameter, diameter), CFrame.new(at + V3(0, 0.06 + (self.flats % 7) * 0.012, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, material or M.Neon, { shape = CYL, transparency = transparency, name = "FloorMark" })
 end
 
@@ -751,7 +762,7 @@ local function overhead(b: any, room: any, S: any)
 				holder = S.hang(b, room, at)
 			end
 			local up = holder.CFrame.Position.Y - room.floorY
-			b:light(holder, pale(S.light, 0.4), 60, (S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
+			b:light(holder, pale(S.light, 0.66), 60, (S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
 		end
 	end
 end
@@ -2524,13 +2535,13 @@ local function buildOutline(b: any, room: any)
 				local rock = b:solid(V3(len, H + 2, t + 4), cf * CFrame.Angles(r(-0.04, 0.04), r(-0.06, 0.06), r(-0.03, 0.03)), pale(S.wall[1], 0.03), S.wall[2], { name = "Rock" })
 				mark(room, rock)
 				-- (a glow in the rock: the corner isn't left in the dark)
-				b:glow(room:at(mx - nx * 4, 10, mz - nz * 4), 1.2, S.light, 40, 1.6, BALL, "flame")
+				b:glow(room:at(mx - nx * 4, 10, mz - nz * 4), 1.2, Landmarks.second(S.light), 40, 1.6, BALL, "flame")
 			else
 				mark(room, b:solid(V3(len, H + 2, t), cf, S.wall[1], S.wall[2], { name = "CornerWall", role = false }))
 				-- (a plinth along its foot, in the place's trim, and a light on it)
 				b:deco(V3(len - t, 1.6, 1.2), room:cf(mx - nx * 0.5, 0.8, mz - nz * 0.5) * CFrame.Angles(0, yaw, 0), stone, smat, { name = "Course" })
 				local face = CFrame.new(room:at(mx - nx * 0.2, 0, mz - nz * 0.2)) * CFrame.Angles(0, math.atan2(sx, sz), 0)
-				b:torch(face, S.light, 12, 0.6)
+				b:torch(face, Landmarks.second(S.light), 12, 0.6)
 			end
 		end
 	end
@@ -2594,7 +2605,7 @@ local function buildTerrain(b: any, room: any)
 		if k % 2 == 0 then
 			local toLane = if p.x > 0 then math.pi / 2 else -math.pi / 2
 			local face = CFrame.new(at) * CFrame.Angles(0, toLane, 0) * CFrame.new(0, 0, -4.2)
-			b:torch(face, S.light, 11, 0.6)
+			b:torch(face, if k % 4 == 0 then Landmarks.second(S.light) else S.light, 11, 0.6)
 		end
 	end
 	for _, c in plan.covers do
@@ -2621,7 +2632,7 @@ local function buildTerrain(b: any, room: any)
 				else
 					b:deco(V3(L.inset + 4, 2, 4), cf, stone, mat, { name = "Arcade lintel" })
 					b:deco(V3(2, 8, 4), cf * CFrame.new(-L.side * L.inset / 2, -4, 0), stone, mat, { name = "Arcade pier" })
-					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -1, 0), S.light, M.Neon, { name = "Undercroft light" })
+					b:deco(V3(6, 0.35, 2), cf * CFrame.new(0, -0.7, 0), S.light, M.Neon, { name = "Undercroft light" })
 				end
 			end
 			for _, z in L.ramps do
@@ -5055,7 +5066,9 @@ function DungeonBuilder.build(spec: any): any
 		end
 		overhead(b, room, S)
 		buildTerrain(b, room)
+        b.dressing = walkable(S.floor[1])
         if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
+        b.dressing = nil
 		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
 		local spare
 		do

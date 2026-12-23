@@ -181,6 +181,7 @@ if what == "city" then
 		shot("hq_street", hq + V3.new(34, 6, -62), hq + V3.new(-4, 26, 10)),
 		shot("hq_door", hq + V3.new(-6, 6, -26), hq + V3.new(2, 10, 20)),
 		shot("spawn", (Map.stops.Association and Map.stops.Association.pos or hq) + V3.new(8, 4, 12), hq + V3.new(0, 12, 0)),
+		shot("way", (Map.stops.Association and Map.stops.Association.pos or hq) + V3.new(-16, 4, 9), (Map.stops.Association and Map.stops.Association.pos or hq) + V3.new(30, 2, -3)),
 		shot("plaza", hq + V3.new(-60, 7, -24), plaza + V3.new(10, 22, -90)),
 		shot("market", L.market_gate + V3.new(34, 7, 5), L.market_gate + V3.new(-200, 9, 0)),
 		shot("market_in", L.market_gate + V3.new(-70, 6, 3), L.market_gate + V3.new(-300, 8, 0)),
@@ -193,7 +194,7 @@ if what == "city" then
 		shot("park", tv + V3.new(-250, 9, -160), tv + V3.new(0, 110, 0)),
 		shot("harbor", Map.blockCenter(13, 9) + V3.new(-62, 7, 62), Map.blockCenter(15, 10) + V3.new(0, 26, 0)),
 		shot("roof", Map.blockCenter(5, 6) + V3.new(0, 74, 60), Map.blockCenter(12, 1) + V3.new(0, 60, 0)),
-		shot("roof_west", Map.blockCenter(3, 8) + V3.new(0, 60, 0), V3.new(-e - 300, 70, 120)),
+		shot("roof_west", Map.blockCenter(2, 9) + V3.new(0, 66, 20), V3.new(-e - 300, 70, 160)),
 		shot("edge_street", V3.new(-e + 19, 6, 60), V3.new(-e - 60, 26, -190)),
 		shot("edge_north", Map.crossing(5, 0) + V3.new(0, 7, 40), Map.crossing(5, 0) + V3.new(-40, 40, -260)),
 		shot("edge_corner", V3.new(e - 40, 6, e - 60), V3.new(e + 200, 50, e + 160)),
@@ -202,8 +203,8 @@ if what == "city" then
 		shot("map", V3.new(-200, 2100, 2500), V3.new(0, 0, 60), 58, { far = true }),
 		shot("jeju_beach", jeju + V3.new(60, 12, 470), jeju + V3.new(-20, 60, 0), 70, { mood = "jeju" }),
 		shot("jeju_air", jeju + V3.new(560, 330, 640), jeju + V3.new(0, 30, 0), 60, { mood = "jeju", far = true }),
-		shot("jeju_sea", jeju + V3.new(0, 26, 420), jeju + V3.new(120, 10, 1200), 70, { mood = "jeju" }),
-		shot("salt_beach", salt + V3.new(40, 12, 260), salt + V3.new(-10, 40, -40), 70, { mood = "saltwind" }),
+		shot("jeju_sea", jeju + V3.new(150, 24, 420), jeju + V3.new(330, 6, 1200), 70, { mood = "jeju" }),
+		shot("salt_beach", salt + V3.new(4, 15, 420), salt + V3.new(-40, 26, 60), 70, { mood = "saltwind" }),
 		shot("salt_air", salt + V3.new(420, 260, 480), salt + V3.new(0, 20, 0), 60, { mood = "saltwind", far = true }),
 	}
 	for _, c in Map.routes do
@@ -259,8 +260,11 @@ else
 		-- the detail the client adds to the room you are in
 		for _, room in layout.model:GetChildren() do
 			if room:GetAttribute("ArtSize") and Walls then
-				local fam = Art and Art.familyOf and Art.familyOf(theme) or "cave"
+				local fam = Art and Art.familyOf and Art.familyOf(theme)
 				local ok, err = pcall(function()
+					if not fam then
+						return
+					end
 					local holder = I.new("Folder")
 					holder.Parent = world
 					local hue = Art and Art.hueOf and Art.hueOf(theme) or layout.model:GetAttribute("RoomTint") or roblox.Color3.fromRGB(99, 212, 230)
