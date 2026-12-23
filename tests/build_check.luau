@@ -283,6 +283,11 @@ do
 		env.tick(0.45)
 	end
 	check((ch:GetAttribute("Focus") or 0) >= 1 and (ch:GetAttribute("FocusMax") or 0) >= 4, "the last blow of a chain gives Focus (" .. tostring(ch:GetAttribute("Focus")) .. " of " .. tostring(ch:GetAttribute("FocusMax")) .. ")")
+	-- and it fades when it isn't spent (it used to stay on the screen for good)
+	for _ = 1, 20 do
+		env.tick(1)
+	end
+	check((ch:GetAttribute("Focus") or 0) == 0, "unspent Focus fades and leaves the screen (" .. tostring(ch:GetAttribute("Focus")) .. " left after 20 seconds)")
 end
 
 print("7. mastery and the road")

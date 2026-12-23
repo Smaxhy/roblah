@@ -2891,6 +2891,15 @@ function HunterLive.install(S)
 			ch:SetAttribute("Focus", have)
 			ch:SetAttribute("FocusMax", most)
 			ch:SetAttribute("FocusUntil", w.focusUntil)
+			-- (unspent, it fades by itself: the screen shows the attribute, so it has to go to 0 here)
+			local till = w.focusUntil
+			if have > 0 and till - now < 600 then
+				task.delay(till - now, function()
+					if ch.Parent and ch:GetAttribute("FocusUntil") == till then
+						ch:SetAttribute("Focus", 0)
+					end
+				end)
+			end
 		end
 		return was
 	end
