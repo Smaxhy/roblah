@@ -94,14 +94,48 @@ All of them use one stage (`UI/Moments.luau`) with one order:
 Any tap or key during 1 to 3 jumps to 4. With reduced motion there is only a fade to 4, no line, no
 rings, no travel.
 
+## The city and its one menu
+
+Walking the city shows three small buttons in the top right corner, level with Roblox's own: **Map**,
+**Bag**, **Menu** (P, B, M; right on a pad's D-pad for the menu), and **Party** while you are in one.
+Everything else is one press further, in `client/UI/CityMenu.luau`:
+
+| Page | What is on it |
+| --- | --- |
+| Hunter | bag and gear, moves, skill tree, class, ride |
+| City | map, taxi and ferry, home and guild, hunter work, city stories, city battles, help someone |
+| Friends | party, trade and team up, invite friends |
+| System | settings, keys and camera, leave the city, main menu |
+
+To add something, give it a row in `CityMenu.PLACES` and `CityMenu.ORDER` and call `place(id, fn)` in
+`client/HunterLive.luau`. Do not add a button to the screen. A battle that is on now (a street war, a
+siege) is one prompt under the top bar, placed by `client/HudSlots.luau`.
+
+**In a fight** the same key opens a small version at the side: what to do now, who is with you and how
+they stand, potion, gear, moves, keys, settings, and the way out. It dims the fight a little and
+takes no input from it. Your next blow, move or dash closes it, and so does a hit of 12% of your
+Health or more.
+
 ## The fight HUD
 
-Middle of the screen empty. Fixed slots in `client/HudSlots.luau`; nothing places itself.
+Middle of the screen empty. Bars are slim lines with nothing on them: the words stand beside the bar.
+What a blow took stays pale behind the bar for a moment, then drains. No plate has a box round it unless
+you can press it or it is telling you to do something.
 
-- **Top left, you**: class icon and rank, HP, MP, then dodge pips and potions. A Tanker also has a
-  guard bar.
+- **Top left, you**: your class's mark with your rank on its corner, HP (9 px), MP (4 px), then dodges
+  and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
+  shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
 - **Under it, the party**. A Healer's current target has a bright edge and the word HEAL.
-- **Top middle**: the target, or the boss.
-- **Top right**: where you are and what to do, one line each.
+- **Top middle**: the target, or the boss (name, bar with its phases marked, what it is doing).
+- **Top right**: where you are and what to do. In the city, one line: the nearest Gate. The words and
+  RESPOND come when you are near it.
 - **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
-  that empties like a clock with the seconds on it.
+  that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.
+- **The control hints** over the skills show for the first 40 seconds of fighting, and again when a key
+  changes.
+- **Quiet**: seven seconds after the last blow, out in the street, the skills and hints step away; on
+  touch ATTACK, DASH and RUN stay. Anything to do with a fight brings them back at once. In a Gate
+  nothing ever hides.
+
+A fight in turns (a boss that isn't walked, a duel) is the same style on `client/UI/FightView.luau`:
+the same bars, the same rows, one bright button for the usual move.

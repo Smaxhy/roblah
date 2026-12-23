@@ -1713,6 +1713,23 @@ local STATES = {
 		end,
 	},
 	{
+		name = "moment-loot",
+		note = "Settled: a weapon out of a boss's hoard, the weapon itself in the middle.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			local spec = h.ui("CityBag").findSpec({ big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", summary = "+240M won   •   +6 crystals   •   Potion" })
+			h.ui("Moments").build(overlay(h), spec).draw(2.4)
+			h.wait(0.1)
+		end,
+	},
+	{
 		name = "rankday-climb",
 		note = "Rank Day: the light climbing the orb, the ladder lighting letter by letter.",
 		pack = "BitLeveling",

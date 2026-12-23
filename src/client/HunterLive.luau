@@ -3443,6 +3443,8 @@ function HunterLive.start(opts: any?)
 		keys.loadout, keys.bag, keys.help = Binds.label("loadout"), Binds.label("bag"), Binds.label("help")
 		keys.mount = Binds.label("mount")
 		keys.Q, keys.E, keys.R, keys.T, keys.G = Binds.label("skillQ"), Binds.label("skillE"), Binds.label("skillR"), Binds.label("skillT"), Binds.label("skillG")
+		hud:teach() -- (the hints again, with the new keys)
+		menu.repaint()
 		pcall(relayout)
 		for prompt in promptsShown do
 			pcall(function()

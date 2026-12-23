@@ -171,7 +171,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
             else toast(r and r.error or "Try again.",C.warn) end
         end
         local function row(id,name,desc,i,selected)
-            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "✓  " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
+            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "Chosen: " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
             make("UICorner",{CornerRadius=UDim.new(0,8)},b)
             b.Activated:Connect(function() if not selected then choose(id) end end)
         end

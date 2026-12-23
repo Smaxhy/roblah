@@ -23,9 +23,43 @@ local function label(f,txt,x,y,w,h,size,col,click)
     if click then b.Activated:Connect(click) end
     return b
 end
+-- the moment's words for a find: used by the reward and by tools/ui/states
+function Bag.findSpec(data)
+    local gains={}
+    for word in string.gmatch((data.summary or "").."   •   ","(.-)   •   ") do
+        if word~="" and #gains<3 then table.insert(gains,{text=word}) end
+    end
+    local color=Theme.colors.money
+    pcall(function()
+        local bare=string.match(data.gearId,"^[^+]+") -- (w_<base>_<stars>[_s]+enchants)
+        color=require(script.Parent.ItemPreview).rarity(tonumber(string.match(bare,"_(%d)_?s?$")) or 1,string.match(bare,"_s$")~=nil).color
+    end)
+    return {
+        kind="loot",kicker=if data.cache then "Weapon case" else "The boss's hoard",title=data.item or "A weapon",
+        sub=if data.sold then "Sold for you: a duplicate, or a full bag." else "It is in your bag. Equip it to use it.",
+        color=color,gains=gains,hold=2.4,zIndex=120,sound="unlock",
+        badge=function(px)
+            local slot=Instance.new("Frame")
+            slot.Name="Find" slot.BackgroundTransparency=1 slot.Size=UDim2.fromOffset(px*1.9,px*1.9)
+            require(script.Parent.ItemPreview).item(slot,data.gearId,{size=UDim2.fromScale(1,1),frame=false,tag=false,spin=true,zIndex=124})
+            return slot
+        end,
+    }
+end
+function Bag.find(gui,data)
+    local ok,shown=pcall(function()
+        local Moments=require(script.Parent.Moments)
+        if Moments.busy() then return false end
+        Moments.play(gui,Bag.findSpec(data))
+        return true
+    end)
+    return ok and shown==true
+end
 function Bag.reward(gui,data)
     local prev=gui:FindFirstChild("Spoils")
     if prev then prev:Destroy() end
+    -- (a weapon out of a boss's hoard is worth the stage: the weapon itself, turning)
+    if data.big and data.gearId and Bag.find(gui,data) then return end
     local f=box(gui,"Spoils",452,if data.gearId then 194 else 130)
     f.ZIndex=110
     f.AnchorPoint=Vector2.new(.5,0) f.Position=UDim2.fromScale(.5,.12)
