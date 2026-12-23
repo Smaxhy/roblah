@@ -780,8 +780,14 @@ function Kit.button(opts)
 	end
 	if not custom and opts.style == "primary" and Theme.flags.graphite then
 		primaries[btn] = function()
-			btn.BackgroundColor3 = style.bg
+			-- (its hover and its press go back to the new colour too, and a tween on its way to the
+			-- old one is overtaken)
+			for k, v in styleOf("primary") do
+				style[k] = v
+			end
 			btn.TextColor3 = style.text
+			btn.BackgroundColor3 = style.bg
+			Kit.tween(btn, 0.05, { BackgroundColor3 = style.bg })
 		end
 	end
 	if opts.parent then
