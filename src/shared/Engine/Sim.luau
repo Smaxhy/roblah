@@ -600,11 +600,17 @@ function Sim:salaryOf(life): number
 	if not life.career then
 		return 0
 	end
-	return self:salaryFor(life, life.career.id, life.career.rank)
+	-- (pack.lifeLoops) career.extra: what this life talked its boss into, on top of the post's pay
+	return math.floor(self:salaryFor(life, life.career.id, life.career.rank) * (1 + (tonumber(life.career.extra) or 0)) + 0.5)
 end
 
-function Sim:livingCost(life): number
+-- the rent alone, and with what a life has grown used to (pack.lifeLoops: habits, children, the bank)
+function Sim:rentOf(life): number
 	return math.floor((self:districtDef(life).cost or 0) * (self:sideDef(life).costMult or 1) + 0.5)
+end
+function Sim:livingCost(life): number
+	local loops = self.pack.lifeLoops
+	return self:rentOf(life) + (if loops then loops.cost(self, life) else 0)
 end
 
 -- the linked friend (another player) this event is about
@@ -4582,7 +4588,9 @@ function Sim:passive(life: any, report: any)
 		local jobsNeed = pack.jobs and (pack.jobs.perRank or 2) or nil
 		local worked = jobsNeed ~= nil and (c.jobs or 0) >= jobsNeed
 		local years = math.max(1, (def.yearsPerRank or 2) - (if worked then 1 else 0))
-		if c.rank < #def.ranks and c.rankYears >= years then
+		-- (pack.lifeLoops: a post is asked for, on a review card, not handed out by the years)
+		local gated = pack.lifeLoops ~= nil and pack.lifeLoops.gated(life)
+		if not gated and c.rank < #def.ranks and c.rankYears >= years then
 			local need = if def.promoteAt then def.promoteAt[c.rank] or 0 else 0
 			local have = life.stats[def.promoteStat or self.roles.work] or 0
 			if have >= need and (worked or Rng.chance(life, 0.6)) then
@@ -4600,7 +4608,7 @@ function Sim:passive(life: any, report: any)
 		if cost > 0 then
 			life.money -= cost
 			deltas.money = (deltas.money or 0) - cost
-			table.insert(notes, "Rent in " .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
+			table.insert(notes, (if pack.lifeLoops then "Living in " else "Rent in ") .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
 		end
 		if life.money < 0 then
 			self:changeSanity(life, -2, deltas)
@@ -6553,6 +6561,13 @@ function Sim:doActivity(life: any, id: string, arg: any?, approachId: string?)
 	local act = self.activitiesById[id]
 	if not act then
 		return nil, "Unknown activity."
+	end
+	-- (pack.lifeLoops) what comes first in this life: free, and not one of the year's things to do
+	if act.plan and self.pack.lifeLoops then
+		if life.pending then
+			return nil, "Decide first."
+		end
+		return self.pack.lifeLoops.choose(self, life, act.plan)
 	end
 	if act.shop then
 		return nil, "Open the workshop to buy gear."

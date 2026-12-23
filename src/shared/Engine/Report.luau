@@ -77,6 +77,13 @@ function Report.stakesOf(self: any, result: any, gain: any, loss: any, life: any
 			end
 		end
 	end
+	-- (pack.lifeLoops) which bars of the life it moves, in words
+	if type(r.loop) == "table" and self.pack.lifeLoops then
+		self.pack.lifeLoops.sim = self
+		for _, chip in self.pack.lifeLoops.chips(life, r.loop) do
+			table.insert(list, chip)
+		end
+	end
 	if r.die then
 		table.insert(list, { key = "die", min = 0, max = 0 })
 	end

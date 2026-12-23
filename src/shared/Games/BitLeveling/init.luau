@@ -43,6 +43,10 @@ require(script:WaitForChild("WorldStory")).install(pack)
 -- remembers and who comes because of it, and how much a year may hold (LifeStory.luau,
 -- Memory.luau, Events/Life_*.luau)
 require(script:WaitForChild("LifeStory")).install(pack)
+-- (the life's loops) home, work, money, body and a name: bars that move every year, what comes
+-- first, promotions that are asked for, and one card a year about what needs it most
+-- (LifeLoops.luau, Events/Loop_*.luau)
+require(script:WaitForChild("LifeLoops")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)
