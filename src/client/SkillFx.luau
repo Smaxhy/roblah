@@ -254,8 +254,26 @@ local function ns2(points: { { number } }): NumberSequence
 	end
 	return NumberSequence.new(kps)
 end
+-- (feel) the pictures made on this device (client/FxSprites), when they are: each primitive below
+-- then draws a shape with an edge and a direction instead of a soft round one, and the 100-odd
+-- moves drawn by hand from them all change with it
+local function pics(name: string, kind: string?): any
+	local ok, S = pcall(CombatFx._sprites)
+	return if ok and S and S.can(name, kind) then S else nil
+end
 -- a flash: a flare that blinks, a coloured core, a ring that runs out, and the light
 local function flash(at: Vector3, color: Color3, size: number, life: number, withLight: boolean?)
+	local S = pics("hitstar")
+	if S then
+		local s = math.min(size, 9) * 0.42
+		local rot = math.random() * 360
+		S.emit("hitstar", { at = at, life = 0.07, size = { { 0, s * 0.9 }, { 1, s * 1.5 } }, alpha = { { 0, 1 }, { 1, 0.3 } }, color = WHITE:Lerp(color, 0.15), bright = CombatFx.bright(2.2), rot = rot })
+		S.emit("hitstar", { at = at, delay = 0.015, life = math.min(0.24, life * 0.6), size = { { 0, s * 1.1 }, { 0.35, s * 1.9 }, { 1, s * 1.9 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.7), color1 = color, bright = CombatFx.bright(1.9), rot = rot + 6 })
+		if withLight ~= false then
+			flare(nil, at, color, size * 2.4, 3, life)
+		end
+		return
+	end
 	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at), Transparency = 1 }, life + 0.5)
 	local s = size * 0.55
 	emitter(p, { tex = SPARKLE, color = WHITE:Lerp(color, 0.2), light = 1, bright = 6, z = 2, speed = { 0, 0 }, life = { 0.07, 0.1 }, locked = true,
@@ -272,6 +290,11 @@ end
 -- (an ice or glass one leaves a sheet of its material for a moment)
 local function disc(at: Vector3, radius: number, color: Color3, life: number, thick: number?, material: Enum.Material?)
 	local solid = material ~= nil and material ~= Enum.Material.Neon
+	local S = if solid then nil else pics("shockring", "plane")
+	if S then
+		S.plane("shockring", { at = at + Vector3.new(0, 0.08, 0), normal = Vector3.yAxis, life = life, size = { { 0, radius * 0.4 }, { 0.4, radius * 1.75 }, { 1, radius * 2.1 } }, alpha = { { 0, 0.95 }, { 0.4, 0.65 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.65), bright = CombatFx.bright(1.6), rot = math.random() * 360 })
+		return
+	end
 	local p = part({ Shape = Enum.PartType.Cylinder, Size = if solid then Vector3.new(thick or 0.3, 2, 2) else Vector3.new(0.1, 0.4, 0.4), CFrame = CFrame.new(at + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = if solid then 0.25 else 1, Material = material or Enum.Material.Neon }, life + 0.6)
 	if solid then
 		tween(p, life, { Size = Vector3.new(thick or 0.3, radius * 2, radius * 2), Transparency = 1 })
@@ -289,6 +312,11 @@ end
 -- a ring that flies outward (or closes in) along the ground: a crisp flat ring, and for a tall
 -- one a second, softer ring standing round it
 local function ring(at: Vector3, r0: number, r1: number, color: Color3, life: number, n: number?, height: number?)
+	local S = pics("shockring", "plane")
+	if S then
+		S.plane(if r1 < r0 then "ring" else "shockring", { at = at + Vector3.new(0, 0.1, 0), normal = Vector3.yAxis, life = life, size = { { 0, r0 * 2.1 }, { 0.5, (r0 + (r1 - r0) * 0.8) * 2.1 }, { 1, r1 * 2.1 } }, alpha = { { 0, 0.9 }, { 0.5, 0.65 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.7), bright = CombatFx.bright(1.5), rot = math.random() * 360 })
+		return
+	end
 	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)), Transparency = 1 }, life + 0.6)
 	local a, b = r0 * 2, r1 * 2
 	emitter(p, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life },
@@ -351,6 +379,14 @@ end
 -- a crescent of light (a blade's swing) centred at cf, facing its look: two curved beams
 -- meeting in the middle, widest there, drawn across in a blink and then thinning away
 local function crescent(cf: CFrame, radius: number, color: Color3, life: number, pieces: number?, width: number?)
+	if pics("crescent", "plane") then
+		local okB = pcall(function()
+			(require(script.Parent:FindFirstChild("BlowFx") :: any) :: any).crescent(cf, { radius = radius, color = color, light = WHITE:Lerp(color, 0.4), force = 1.2, width = (width or 0.9) * 0.5, sweep = math.min(0.09, life * 0.4), dur = math.max(0.18, life * 0.8), mirror = math.random() < 0.5 })
+		end)
+		if okB then
+			return
+		end
+	end
 	local w = (width or 0.9) * 1.5
 	local p = part({ Size = Vector3.one * 0.4, CFrame = cf, Transparency = 1 }, life + 0.2)
 	local span = math.rad(140)
@@ -531,6 +567,17 @@ local function sheathOf(color: Color3): Color3
 end
 local function pillar(at: Vector3, radius: number, height: number, color: Color3, life: number, delay: number?)
 	local upright = CFrame.new(at + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	-- (a column of light is lines of it, each its own height, round a thin heart: never a white post)
+	if pics("streak") then
+		radius *= 0.42
+		task.delay(delay or 0, function()
+			for i = 1, Q(6) do
+				local a = i * 2.4
+				local q = at + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * (1.2 + (i % 3) * 0.7)
+				CombatFx.streak(q, q + Vector3.new(0, height * (0.4 + (i % 4) * 0.17), 0), color, 0.3 + radius * 0.1, life * 0.7)
+			end
+		end)
+	end
 	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 0.3, radius * 0.3), CFrame = upright, Color = sheathOf(color), Transparency = 0.3 }, (delay or 0) + life + 0.1)
 	tween(p, life * 0.3, { Size = Vector3.new(height, radius * 2, radius * 2) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, delay)
 	tween(p, life * 0.7, { Transparency = 1, Size = Vector3.new(height, radius * 0.2, radius * 0.2) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + life * 0.3)
@@ -593,6 +640,11 @@ end
 -- a glyph on the ground: the magic circle (once published), or turning rings of runes over a
 -- faint disc, that stays for a while
 local function rune(at: Vector3, radius: number, color: Color3, stay: number, n: number?)
+	local S = pics("glyph_ring", "plane")
+	if S then
+		S.plane(if radius >= 5 then "magic_circle" else "glyph_ring", { at = at + Vector3.new(0, 0.05, 0), normal = Vector3.yAxis, life = stay + 0.4, size = { { 0, radius * 1.1 }, { math.min(0.4, 0.2 / (stay + 0.4)), radius * 2 }, { 1, radius * 2.05 } }, alpha = { { 0, 0 }, { 0.12, 0.65 }, { 0.8, 0.5 }, { 1, 0 } }, color = color, bright = CombatFx.bright(1.2), rot = math.random() * 360, spin = 22 })
+		return part({ Size = Vector3.one * 0.2, CFrame = CFrame.new(at), Transparency = 1 }, stay + 0.8)
+	end
 	local inner = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, radius * 1.6, radius * 1.6), CFrame = CFrame.new(at + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 1 }, stay + 0.8)
 	tween(inner, 0.3, { Transparency = 0.78 })
 	tween(inner, 0.5, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
@@ -3955,7 +4007,11 @@ function SkillFx.cast(d: any)
 		local g = I.ground(I.at)
 		-- the gathering, in the move's element
 		ctx.sound("magic." .. tostring(d.element or I.def.element or "arcane") .. ".charge", I.at, 0.8, nil, { tier = I.tier })
-		rune(g, 2.5 + I.tier * 0.6, I.pal.glow, t, many(I, 8))
+		-- (a circle of signs is a caster's; the others brace: client/FxLayers draws that)
+		local class = d.casterClass or I.def.class
+		if not pics("glyph_ring", "plane") or class == "mage" or class == "healer" then
+			rune(g, 1.8 + I.tier * 0.35, I.pal.glow, t, many(I, 8))
+		end
 		local holder = part({ Size = Vector3.new(3, 0.5, 3), CFrame = CFrame.new(g + Vector3.new(0, 0.3, 0)), Transparency = 1 }, t + 1)
 		local pe = emitter(holder, { tex = langOf(I).tex, color = I.pal.glow, size = NumberSequence.new(0.6, 0), life = { 0.4, 0.7 }, speed = { 3, 6 }, rate = 30 + I.tier * 8, spread = 15, accel = Vector3.new(0, 4, 0) })
 		light(holder, I.pal.glow, 10 + I.tier * 2, 2)
@@ -4005,6 +4061,7 @@ for _, ab in Abilities.list do
 end
 
 -- ── playing them ──
+local formOnly: (any, any, boolean) -> boolean
 -- does a move have an effect (its own, or its shape's)
 function SkillFx.has(id: string): boolean
 	local ab = Abilities.byId[id]
@@ -4157,6 +4214,20 @@ E.lantern_fleet=function(d,I)
 	end
 end
 
+-- a move whose whole look is its form and its beats: any plain shape, when the pictures are here
+-- (one that stands something up, or keeps something turning, still needs its own)
+local KEEPS = { construct = true, legion = true, storm = true, field = true, taunt = true }
+function formOnly(ab: any, d: any, own: boolean): boolean
+	if own or not ab or KEEPS[ab.shape or d.shape or ""] then
+		return false
+	end
+	local ok, yes = pcall(function()
+		return (require(script.Parent:FindFirstChild("MoveBeats") :: any) :: any).ready()
+	end)
+	return ok and yes == true
+end
+SkillFx.formOnly = formOnly
+
 function SkillFx.play(d: any): boolean
 	if type(d) ~= "table" or type(d.ability) ~= "string" or not ctx.root then
 		return false
@@ -4173,6 +4244,7 @@ function SkillFx.play(d: any): boolean
 		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
 	end
 	soundNow = now
+	local own = ab ~= nil and ((ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]) or E[d.ability] ~= nil)
 	local ultimate=I.slot=="G"
     local ok,err
     if ultimate then
@@ -4183,13 +4255,16 @@ function SkillFx.play(d: any): boolean
             -- The cinematic release does not create persistent combat units.
             ok,err=pcall(draw,d,I)
         end
+    elseif formOnly(ab, d, own) then
+        -- (feel) its body is client/MoveForms and client/MoveBeats: the older sketch of the same
+        -- shape under it was only haze
+        ok = true
     else
         ok,err=pcall(draw,d,I)
     end
 	soundNow = nil
 	-- (move forms) its body in real parts, by its shape and element: drawn whatever the rest did.
 	-- A move with a hand-made effect of its own gets a lighter one under it.
-	local own = ab ~= nil and ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]
 	local okForm, formed = pcall(function(...) if ultimate then return 0 end return MoveForms.play(...) end, d, I, { root = ctx.root, quality = SkillFx.QUALITY, share = if own then 0.55 else 1 })
 	I.forms = if okForm then formed else 0
 	if ok then

@@ -74,7 +74,7 @@ W.HUNT = {
 	squadSize = 3,
 	squadClear = { 210, 300 }, -- seconds an NPC squad takes to clear a hunt Gate alone
 	gatePoints = 12, -- a hunt Gate cleared by a party: shared between its Hunters
-	bossHp = 16, -- x its kind's Health, and more for every Hunter and squad
+	bossHp = 48, -- x its kind's Health, and more for every Hunter and squad
 	bossPerHunter = 0.6,
 	bossDmg = 1.5,
 	bossScale = 2.2,
@@ -340,7 +340,7 @@ W.INVASION = {
 		{ name = "Dolgrim, the Stone King", key="stone", kind="dwarf_deepking", family = "golems", line = "Step sideways off the fault lines." },
 		{ name = "Ysolde, the Thorn Mother", key="thorn", kind="elder_treant", family = "plants", line = "Spread apart before the roots erupt." },
 	},
-	general = { hp = 13, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
+	general = { hp = 38, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
 	points = { wave = 2, general = 6, evac = 1.5, held = 3 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 8, rankUp = 1, money = 4, title = "Crownbreaker" },

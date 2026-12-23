@@ -75,6 +75,9 @@ local function builder(parent: Instance)
 		if o and o.transparency then
 			p.Transparency = o.transparency
 		end
+		if o and o.role then
+			p:SetAttribute("WorldRole", o.role) -- (Hunter/WorldKit's mesh for it, near the camera)
+		end
 		if o and o.ball then
 			(p :: any).Shape = Enum.PartType.Ball
 		end
@@ -101,7 +104,7 @@ local function pine(b: any, at: Vector3, h: number, tint: Color3, turn: number, 
 	for k = 1, tiers do
 		local w = h * (0.52 - k * 0.12)
 		local y = h * (0.12 + k * (if far then 0.3 else 0.23))
-		b.put("Pine", V(w, h * (if far then 0.36 else 0.28), w), CFrame.new(at + V(0, y + h * 0.1, 0)) * A(0, turn + k * 0.7, 0), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, { shadow = k == 1 and not far })
+		b.put("Pine", V(w, h * (if far then 0.36 else 0.28), w), CFrame.new(at + V(0, y + h * 0.1, 0)) * A(0, turn + k * 0.7, 0), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, { shadow = k == 1 and not far, role = "pine_tier" })
 	end
 end
 Mountains.pine = pine
@@ -212,7 +215,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			local h = Mountains.CLIFF_MIN + r(0, 34) + (if i % 5 == 0 then 18 else 0)
 			local at, dir, yaw = side(s, mid, out)
 			local cf = CFrame.new(at) * A(0, yaw + r(-0.06, 0.06), 0)
-			n.put("Cliff", V(w + 16, h + 20, deep), cf * CFrame.new(0, h / 2 - 10, 0), pick(ROCK, i + s), M.Rock, true, { shadow = true })
+			n.put("Cliff", V(w + 16, h + 20, deep), cf * CFrame.new(0, h / 2 - 10, 0), pick(ROCK, i + s), M.Rock, true, { shadow = true, role = "cliff_face" })
 			n.put("CliffTop", V(w + 18, 3.4, deep + 3), cf * CFrame.new(0, h + 1.2, 0), pick(GRASS, i), M.Grass, true)
 			-- a shelf of darker rock across some faces, and one that stands proud of them (too high to reach)
 			if i % 2 == 0 then

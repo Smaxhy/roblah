@@ -172,7 +172,7 @@ I.ARC = {
 		deep = { "ant_worker", "wasp_lancer", "wasp_spitter", "wasp_hornet_guard" },
 		elite = "wasp_hornet_guard",
 		cap = 34,
-		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 18, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 3, adds = 5, guards = 4, line = "Stay inside the glass ring, then dash out." },
+		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 3, adds = 5, guards = 4, line = "Stay inside the glass ring, then dash out." },
 		goals = {
 			{ id = "brood1", kind = "nest", spot = { "broods", 1 }, name = "The jungle brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "brood2", kind = "nest", spot = { "broods", 2 }, name = "The ravine brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
@@ -215,7 +215,7 @@ I.ARC = {
 		deep = { "magma_golem", "inferno_elemental", "dragonkin_knight", "magma_slime" },
 		elite = "magma_golem",
 		cap = 24,
-		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 20, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 3, adds = 2, guards = 2, line = "Stay between the cracks, then dodge sideways." },
+		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 3, adds = 2, guards = 2, line = "Stay between the cracks, then dodge sideways." },
 		-- every so often the mountain breathes: a warning, then ash over all the open ground.
 		-- a roof, a cave, the village or a waking grandfather's circle keeps it off
 		ash = { first = 150, every = 170, warn = 12, seconds = 16, share = 0.035, shelter = 40 },

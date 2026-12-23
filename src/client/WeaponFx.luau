@@ -408,14 +408,21 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 				t.Color = color
 			end)
 		end
-		t:Clear() t.Enabled=true
+		-- (nothing left between where the last swing ended and where this one starts)
+		pcall(function()
+			t:Clear()
+		end)
+		t.Enabled = true
 	end
 	task.delay(duration, function()
-		if model:GetAttribute("WeaponFxSwing") == n then
-			for _, t in list do
-				t.Enabled = false
+		-- (the weapon may be gone by now)
+		pcall(function()
+			if model:GetAttribute("WeaponFxSwing") == n then
+				for _, t in list do
+					t.Enabled = false
+				end
 			end
-		end
+		end)
 	end)
 end
 
@@ -479,7 +486,7 @@ STYLE.slash = function(s)
 	-- (v-flash) 1 a diagonal, 2 the backhand, 3 rising near upright, 4 the finisher flat across
 	local step = s.step
 	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 89 else (if math.random() < 0.5 then -28 else 28)
-	if s.family=="katana" then tiltDeg=if step%2==1 then 12 else -18
+	if s.family=="katana" then tiltDeg=if (step or 1)%2==1 then 12 else -18
     elseif s.family=="odachi" or s.family=="greatsword" then tiltDeg=if s.heavy then 86 else 51
     elseif s.family=="scythe" then tiltDeg=-9 end
     local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))
@@ -842,10 +849,87 @@ local function flair(s)
 	end
 end
 
+-- ── A BLOW DRAWN ALONG THE WAY THE WEAPON REALLY GOES ─────────────────────────────────────
+-- (client/PlayerAnim's "strike", through client/HitFeel: opts.info.arc is the arc the weapon turns
+-- through in the body's own space). A weapon that turns leaves a crescent in the plane it turned
+-- in, as long as the weapon is; one that goes straight leaves a line; a fist the air it pushed. The
+-- effects of a family's heavy attack are client/SignatureFx's. Returns the way the cut runs as it
+-- lands (the hit's line lies along it).
+local BlowFx: any = nil
+local SignatureFx: any = nil
+local function blowFx(): any
+	if BlowFx == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("BlowFx") :: any)
+		end)
+		BlowFx = if ok and m then m else false
+	end
+	return BlowFx or nil
+end
+local function signatureFx(): any
+	if SignatureFx == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("SignatureFx") :: any)
+		end)
+		SignatureFx = if ok and m then m else false
+	end
+	return SignatureFx or nil
+end
+local FIST = { punch = true, hook = true, uppercut = true }
+local function lengthOf(model: Instance, side: string): number
+	local w = model:FindFirstChild("WeaponWrist" .. side)
+	local tip = w and w:GetAttribute("GripTip")
+	return if type(tip) == "number" then math.clamp(tip, 0.4, 6.5) else 1.6
+end
+WeaponFx.lengthOf = lengthOf
+local function drawBlow(model: Model, s: any, info: any, force: number): Vector3?
+	local B = blowFx()
+	if not B then
+		return nil
+	end
+	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
+	local light = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.45)
+	local look = s.root.Rotation
+	local chest = s.root.Position + Vector3.new(0, 0.7, 0)
+	local line: Vector3? = nil
+	for _, side in { "right", "left" } do
+		local arc = info.arc and info.arc[side]
+		if not arc then
+			continue
+		end
+		-- (the body's own space: x to its right, -z ahead)
+		local a, b, c, m = look * arc[1], look * arc[2], look * arc[3], look * arc[4]
+		local len = lengthOf(model, if side == "right" then "Right" else "Left")
+		local turned = math.deg(math.acos(math.clamp(a:Dot(m), -1, 1)) + math.acos(math.clamp(m:Dot(b), -1, 1)))
+		local shoulder = chest + s.root.RightVector * (if side == "right" then 0.7 else -0.7)
+		if FIST[info.style] or s.style == "punch" then
+			-- (a fist: the air it drives ahead of it, no blade's line)
+			local at = shoulder + s.dir * 2.1
+			B.lance(at, at + s.dir * (1.5 + force * 0.4), { color = color, force = force * 0.75, width = 0.42 })
+			line = line or s.dir
+		elseif turned > 42 then
+			local axis = a:Cross(m) + m:Cross(b) + b:Cross(c) * 0.5
+			axis = if axis.Magnitude > 1e-2 then axis.Unit else s.up
+			-- (it looks where the weapon is as it lands, kept in the plane it turns in)
+			local ahead = b - axis * b:Dot(axis)
+			ahead = if ahead.Magnitude > 0.1 then ahead.Unit else s.dir
+			local cf = CFrame.fromMatrix(shoulder + s.dir * 1.1, ahead:Cross(axis), axis, -ahead)
+			B.crescent(cf, { radius = 1.55 + len, span = math.clamp(turned * 1.15, 110, 200), width = 0.34 + 0.07 * s.stars, color = color, light = light, force = force, sweep = info.time, follow = s.follow })
+			line = line or axis:Cross(ahead)
+		else
+			-- (straight at it)
+			local from = shoulder + b * 1.2
+			B.lance(from, from + b * (1 + len + (if s.style == "thrust" then 1.6 else 0.6)), { color = color, force = force, width = 0.2 + force * 0.1 })
+			line = line or b
+		end
+	end
+	return line
+end
+
 local REACH = { slash = 3.4, smash = 3, thrust = 7, shot = 60, throw = 45, spell = 45, gust = 12, heal = 0, punch = 2.5, lash = 9, bash = 2.5 }
 local DURATION = { slash = 0.3, smash = 0.35, thrust = 0.25, shot = 0.2, throw = 0.25, spell = 0.3, gust = 0.35, heal = 0.4, punch = 0.2, lash = 0.4, bash = 0.25 }
 
-function WeaponFx.swing(model: Model, opts: any?)
+function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	opts = opts or {}
 	local style = WeaponFx.styleOf(model)
 	local element = WeaponFx.elementOf(model)
@@ -873,8 +957,9 @@ function WeaponFx.swing(model: Model, opts: any?)
 	end
 	local ench = model:GetAttribute("WeaponEnchantColor")
 	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
-	trailsOn(model, if opts.combo then .115 else opts.duration or DURATION[style] or .22, trailColor)
-	pcall(spriteTrailOn, model, style, if opts.combo then .115 else opts.duration or DURATION[style] or .22, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
+	local onFor = if opts.info then math.clamp((opts.sweep or 0.06) + 0.07, 0.09, 0.2) else nil
+	trailsOn(model, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, trailColor)
+	pcall(spriteTrailOn, model, style, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
 	local combo = tonumber(opts.combo)
 	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {
@@ -903,6 +988,37 @@ function WeaponFx.swing(model: Model, opts: any?)
 		style = style,
 		hit = opts.hit,
 	}
+	s.model = model
+	-- (feel) drawn along the weapon's own way, and a heavy attack in its own shape
+	local info = opts.info
+	if info then
+		local force = tonumber(opts.force) or 1
+		local line = nil
+		local Sig = if info.id then signatureFx() else nil
+		if Sig then
+			local okS, got = pcall(Sig.strike, model, s, info, force)
+			if not okS then
+				warn("[WeaponFx] " .. tostring(info.id) .. ": " .. tostring(got))
+			else
+				line = got
+			end
+		end
+		if style == "spell" or style == "heal" or style == "shot" or style == "throw" or style == "gust" then
+			-- (what leaves the weapon is its own thing: fx "rangedShot"; here only its tip lights)
+			if not info.id and s.tip then
+				CombatFx.glowAt(s.tip, pal.color, 1.4 + force * 0.5, 0.18, { bright = 2.2 })
+				if style == "gust" or style == "heal" then
+					STYLE[style](s)
+				end
+			end
+		elseif not info.id or line == true then
+			line = drawBlow(model, s, info, force)
+		end
+		if typeof(ench) == "Color3" then
+			burst(s.parent, origin + dir * reach, element, 3, s.scale * 0.6, ench)
+		end
+		return if typeof(line) == "Vector3" then line else dir
+	end
 	local draw = STYLE[style] or STYLE.slash
 	draw(s)
 	flair(s)
@@ -933,6 +1049,7 @@ function WeaponFx.swing(model: Model, opts: any?)
 	if opts.sound ~= false then
 		sfx("weapon", s.family, "swing", origin, { power = opts.power, stars = s.stars, style = style })
 	end
+	return nil
 end
 
 -- ── impacts ────────────────────────────────────────────────────────────────

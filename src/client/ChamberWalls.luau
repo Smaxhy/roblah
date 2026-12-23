@@ -23,6 +23,9 @@ end
 return function(folder,room,family,id,tint,low)
     local c,size=room:GetAttribute("ArtCenter"),room:GetAttribute("ArtSize")
     local rng=Random.new(room:GetAttribute("ArtSeed") or 73)
+    -- (cut from the room's own rock)
+    local wall=room:GetAttribute("WallTint")
+    local slate=if typeof(wall)=="Color3" and family~="city" then wall:Lerp(slate,.3) else slate
     local lights,count=0,0
     for _,side in {"left","right","near","far"} do
         local across=side=="near" or side=="far"

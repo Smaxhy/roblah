@@ -61,11 +61,59 @@ local function trim(S: any): (Color3, Enum.Material)
 	return dark(S.wall[1], 0.2), S.wall[2]
 end
 
+-- THE FLOOR STAYS CLEAR: whatever a landmark draws below head height inside the room, away from its
+-- walls, is lifted over it, or left out (tests/dungeon_build_check holds every room to this).
+local CLEAR, EDGE = 14.4, 11.3
+-- (its own rolls, from where the room is: the builder's go on as they would have, so the same Gate's
+-- rooms are dressed the same with or without this)
+local function rolls(room: any): (number?, number?) -> number
+	local s = (math.floor(room.W * 131 + room.D * 17 + math.abs(room.zNear) * 7 + (room.index or 1) * 977) % 2147483646) + 1
+	return function(from: number?, to: number?): number
+		local a, c = from or 0, to or 1
+		s = (s * 48271) % 2147483647
+		return a + (c - a) * s / 2147483647
+	end
+end
+local function held(b: any, room: any, draw: () -> ())
+	local class = getmetatable(b).__index
+	b.deco = function(self: any, ...): BasePart
+		local p = class.deco(self, ...)
+		local h = p.Size / 2
+		local low, high, inside = math.huge, -math.huge, false
+		for sx = -1, 1, 2 do
+			for sy = -1, 1, 2 do
+				for sz = -1, 1, 2 do
+					local at = p.CFrame * V3(sx * h.X, sy * h.Y, sz * h.Z)
+					low, high = math.min(low, at.Y), math.max(high, at.Y)
+					if at.Y < room.floorY + CLEAR and math.abs(at.X - room.cx) < room.W / 2 - EDGE and room.zNear - at.Z > EDGE and room.zNear - at.Z < room.D - EDGE then
+						inside = true
+					end
+				end
+			end
+		end
+		if inside and p.Transparency < 0.6 and high > room.floorY + 0.5 then
+			local lift = room.floorY + CLEAR - low
+			if lift <= 9 then
+				p.CFrame += V3(0, lift, 0)
+			else
+				p.Parent = nil
+				self.count -= 1
+			end
+		end
+		return p
+	end
+	local rand = b.rand
+	b.rand = rolls(room)
+	draw()
+	b.rand = rand
+	b.deco = nil
+end
+
 local HALL: { [string]: (any, any, any, any) -> () } = {}
 
 -- a bridge of rock from wall to wall, in broken blocks that rise to the middle
 function HALL.bridge(b, room, S, r)
-	local z = room.D * r(0.44, 0.58)
+	local z = room.D * r(0.62, 0.72)
 	local rock, mat = pale(S.wall[1], 0.12), S.wall[2]
 	local n = 7
 	local top = math.min(room.H - 7, 34)
@@ -91,7 +139,7 @@ function HALL.trestle(b, room, S, r)
 	local wood = rgb(112, 80, 54)
 	local iron = rgb(70, 72, 78)
 	local y = math.min(room.H - 10, 24)
-	local z = room.D * 0.5
+	local z = room.D * 0.66
 	b:deco(V3(room.W + 2, 1.4, 9), room:cf(0, y, z), wood, M.WoodPlanks, { name = "Trestle", shadow = true, role = false })
 	for s = -1, 1, 2 do
 		b:deco(V3(room.W + 2, 0.6, 0.7), room:cf(0, y + 1, z + s * 2.6), iron, M.Metal, { name = "Rail", role = false })
@@ -102,7 +150,7 @@ function HALL.trestle(b, room, S, r)
 		b:deco(V3(room.W * 0.24, 1.2, 1.2), room:cf(s * room.W * 0.37, y - 5.4, z) * A(0, 0, s * 0.66), dark(wood, 0.2), M.Wood, { name = "TrestleBrace", role = false })
 		-- lanterns hung from it
 		b:deco(V3(0.3, 4, 0.3), room:cf(s * room.W * 0.2, y - 2.6, z + 4), iron, M.Metal, { name = "Chain", role = false })
-		b:glow((room:cf(s * room.W * 0.2, y - 5.4, z + 4)).Position, 1.8, WARM, 46, 1.9, nil, "lantern")
+		b:glow((room:cf(s * room.W * 0.2, y - 5.4, z + 4)).Position, 1.8, WARM, 46, 1.9, nil, "lantern_cage")
 	end
 	local x = r(-0.2, 0.2) * room.W
 	b:deco(V3(9, 5, 6), room:cf(x, y + 4.4, z), dark(iron, 0.1), M.CorrodedMetal, { name = "Cart", shadow = true, role = false })
@@ -113,8 +161,9 @@ end
 function HALL.tree(b, room, S, r)
 	local bark = if S.floor[2] == M.Wood then rgb(98, 70, 50) else rgb(92, 72, 56)
 	local moss = rgb(92, 142, 74)
-	local z = room.D * 0.5
-	local lean = r(0.1, 0.2) * (if room.index % 2 == 0 then -1 else 1)
+	local z = room.D * 0.66
+	-- (it leans a few studs from wall to wall, however wide the hall: never into the floor)
+	local lean = math.min(r(0.1, 0.2), 9 / room.W) * (if room.index % 2 == 0 then -1 else 1)
 	local y = math.min(room.H - 9, 28)
 	local len = room.W + 16
 	local trunk = room:cf(0, y, z) * A(0, r(-0.24, 0.24), lean)
@@ -137,15 +186,15 @@ function HALL.ribs(b, room, S, r)
 	local h = math.min(room.H - 5, 38)
 	local reach = room.W / 2
 	for k = 0, 2 do
-		local z = room.D * (0.34 + k * 0.17)
+		local z = room.D * (0.46 + k * 0.15)
 		for s = -1, 1, 2 do
 			b:deco(V3(3.4, h * 0.66, 4), room:cf(s * (reach - 3.4), h * 0.33, z) * A(0, 0, s * 0.1), bone, M.Limestone, { name = "Rib", shadow = true, role = false })
 			b:deco(V3(3, reach * 0.52, 3.4), room:cf(s * (reach * 0.76), h * 0.8, z) * A(0, 0, s * 0.98), dark(bone, 0.05), M.Limestone, { name = "Rib", shadow = true, role = false })
 			b:deco(V3(2.2, reach * 0.4, 2.6), room:cf(s * (reach * 0.36), h * 0.985, z) * A(0, 0, s * 1.42), dark(bone, 0.1), M.Limestone, { name = "Rib", role = false })
 		end
 	end
-	b:deco(V3(4.4, 4.4, room.D * 0.48), room:cf(0, h + 1, room.D * 0.51), dark(bone, 0.14), M.Limestone, { name = "Spine", shadow = true, role = false })
-	b:glow((room:cf(0, h - 4, room.D * 0.51)).Position, 2, second(S.light), 52, 2, BALL, "lantern")
+	b:deco(V3(4.4, 4.4, room.D * 0.48), room:cf(0, h + 1, room.D * 0.61), dark(bone, 0.14), M.Limestone, { name = "Spine", shadow = true, role = false })
+	b:glow((room:cf(0, h - 4, room.D * 0.61)).Position, 2, second(S.light), 52, 2, BALL, "lantern_cage")
 end
 
 -- lava down both walls into pools, black shelves broken off above them
@@ -159,16 +208,18 @@ function HALL.lava(b, room, S, r)
 				continue
 			end
 			local w = r(5, 8)
-			b:deco(V3(1.2, room.H - 6, w), room:cf(s * (room.W / 2 - 0.9), (room.H - 6) / 2, z), deep, M.Neon, { name = "Lavafall", neon = true, role = false })
-			b:deco(V3(1.4, room.H - 8, w * 0.42), room:cf(s * (room.W / 2 - 1.2), (room.H - 8) / 2, z), hot, M.Neon, { name = "Lavafall", neon = true, role = false })
-			local pool = b:deco(V3(0.14, 13, 13), room:cf(s * (room.W / 2 - 4), 0.14, z) * A(0, 0, math.pi / 2), deep, M.Neon, { shape = CYL, name = "LavaPool", neon = true, role = false })
+			b:deco(V3(1.2, room.H - 6, w), room:cf(s * (room.W / 2 - 0.9), (room.H - 6) / 2, z), deep, M.CrackedLava, { name = "Lavafall", role = false })
+			for k2 = -1, 1 do
+				b:deco(V3(0.6, (room.H - 8) * r(0.7, 1), 1), room:cf(s * (room.W / 2 - 1.7), (room.H - 8) / 2, z + k2 * w * 0.28), hot, M.Neon, { name = "Lavafall", role = false })
+			end
+			local pool = b:deco(V3(0.14, 13, 13), room:cf(s * (room.W / 2 - 4), 0.14, z) * A(0, 0, math.pi / 2), deep, M.CrackedLava, { shape = CYL, name = "LavaPool", role = false })
 			b:light(pool, hot, 48, 2)
 			b:deco(V3(9, 5, w + 9), room:cf(s * (room.W / 2 - 4), room.H - 7, z) * A(0, 0, s * 0.16), black, M.Basalt, { name = "Shelf", shadow = true, role = false })
 		end
 	end
 	-- a cooled bridge between them
-	local z = room.D * 0.53
-	local y = math.min(room.H - 8, 29)
+	local z = room.D * 0.66
+	local y = math.min(room.H - 8, 27)
 	for k = -2, 2 do
 		b:deco(V3(room.W / 5 + 5, 6 - math.abs(k) * -0.9, 12), room:cf(k * room.W / 5, y - math.abs(k) * 1.8, z + r(-2, 2)) * A(r(-0.05, 0.05), r(-0.15, 0.15), k * -0.09), black, M.Basalt, { name = "RockBridge", shadow = true, role = false })
 	end
@@ -180,7 +231,7 @@ function HALL.guardians(b, room, S, r)
 	local stone, mat = pale(select(1, trim(S)), 0.26), M.Slate
 	local h = math.min(room.H - 4, 40)
 	local u = h / 20
-	local z = room.D * 0.5
+	local z = room.D * 0.62
 	for s = -1, 1, 2 do
 		if not b:freeWall(room, if s < 0 then "left" else "right", z, 8 * u) then
 			continue
@@ -209,8 +260,8 @@ end
 -- a ship that sank here, or what is left of it, its keel over your head
 function HALL.hull(b, room, S, r)
 	local wood = rgb(88, 82, 70)
-	local z = room.D * 0.52
-	local y = math.min(room.H - 9, 31)
+	local z = room.D * 0.66
+	local y = math.min(room.H - 9, 29)
 	local lean = r(-0.12, 0.12)
 	local cf = room:cf(0, y, z) * A(0, math.pi / 2 + r(-0.2, 0.2), lean)
 	local len = math.min(room.W * 0.94, 96)
@@ -234,7 +285,7 @@ function HALL.stones(b, room, S, r)
 	local stone, mat = pale(select(1, trim(S)), 0.24), M.Slate
 	local R = math.min(room.W, room.D) * 0.36
 	local y = math.min(room.H + 6, 42)
-	local mid = room:at(0, y, room.D * 0.52)
+	local mid = room:at(0, y, room.D * 0.64)
 	for k = 1, 10 do
 		if k == 4 or k == 8 then
 			continue
@@ -255,8 +306,8 @@ end
 -- an overpass that came down half way
 function HALL.overpass(b, room, S, r)
 	local concrete = rgb(136, 134, 130)
-	local z = room.D * 0.55
-	local y = math.min(room.H - 9, 27)
+	local z = room.D * 0.68
+	local y = math.min(room.H - 9, 25)
 	for s = -1, 1, 2 do
 		local w = room.W * (if s < 0 then 0.44 else 0.3)
 		local cf = room:cf(s * (room.W / 2 - w / 2), y - (if s < 0 then 0 else 1), z) * A(0, 0, s * -0.07)
@@ -267,12 +318,12 @@ function HALL.overpass(b, room, S, r)
 			b:deco(V3(r(5, 9), 0.4, 0.4), cf * CFrame.new(-s * (w / 2 + 2.6), 0, k * 5) * A(0, r(-0.3, 0.3), -s * r(0.1, 0.5)), rgb(120, 72, 50), M.CorrodedMetal, { name = "Rebar", role = false })
 		end
 		b:deco(V3(5, y, 6), room:cf(s * (room.W / 2 - 4), y / 2, z), dark(concrete, 0.1), M.Concrete, { name = "Pier", role = false })
-		b:glow((cf * CFrame.new(-s * w * 0.3, -2.4, 0)).Position, 1.6, if s < 0 then WARM else S.light, 46, 1.9, nil, "lantern")
+		b:glow((cf * CFrame.new(-s * w * 0.3, -2.4, 0)).Position, 1.6, if s < 0 then WARM else S.light, 46, 1.9, nil, "lantern_cage")
 	end
 end
 
 -- (what each takes at most: a budget with less room than that goes without)
-Landmarks.COST = { bridge = 20, trestle = 20, tree = 20, ribs = 22, lava = 26, guardians = 34, hull = 20, stones = 18, overpass = 24 }
+Landmarks.COST = { bridge = 20, trestle = 20, tree = 20, ribs = 22, lava = 30, guardians = 34, hull = 20, stones = 18, overpass = 24 }
 
 function Landmarks.hall(b: any, room: any, S: any, spare: number): boolean
 	local kind = Landmarks.KIND[b.theme]
@@ -281,7 +332,9 @@ function Landmarks.hall(b: any, room: any, S: any, spare: number): boolean
 	if not kind or spare < cost or room.annex or room.islands or room.grove or room.W < 76 or room.D < 76 or room.H < 30 or room.event == "corridor" or room.event == "gauntlet" or room.event == "rules" or room.event == "quiet" then
 		return false
 	end
-	HALL[kind](b, room, S, b.rand)
+	held(b, room, function()
+		HALL[kind](b, room, S, b.rand)
+	end)
 	return true
 end
 
@@ -290,21 +343,24 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 	if not room.bossSpot or spare < 30 or room.W < 70 then
 		return false
 	end
+	local rand = rolls(room)
 	local tone, mat = trim(S)
-	local floor = select(1, S.floor[1])
+	-- (as the floor is really laid: DungeonBuilder.walkable; the builder lightens what it is given by a third)
+	local floor = dark(b.floorTone or S.floor[1], 0.24)
 	local R = math.min(room.W * 0.42, room.D * 0.32, 62)
 	local at = room.bossSpot
 	-- the seal: three rings and eight spokes let into the floor, in the place's own stone
 	local function disc(d: number, y: number, c: Color3, m: Enum.Material)
 		b:deco(V3(0.1, d, d), CFrame.new(at + V3(0, y, 0)) * A(0, 0, math.pi / 2), c, m, { shape = CYL, name = "ArenaSeal", role = false })
 	end
-	local light = pale(floor, 0.3)
-	disc(R * 2, 0.05, pale(tone, 0.16), mat)
+	local light = pale(floor, 0.16)
+	local ring = dark(floor, 0.5)
+	disc(R * 2, 0.05, ring, mat)
 	disc(R * 2 - 5, 0.075, light, S.floor[2])
-	disc(R * 1.34, 0.1, pale(tone, 0.16), mat)
+	disc(R * 1.34, 0.1, ring, mat)
 	disc(R * 1.34 - 3, 0.125, light, S.floor[2])
 	for k = 0, 3 do
-		b:deco(V3(R * 2 - 5, 0.1, 2), CFrame.new(at + V3(0, 0.11, 0)) * A(0, k * math.pi / 4 + math.pi / 8, 0), pale(tone, 0.16), mat, { name = "ArenaSeal", role = false })
+		b:deco(V3(R * 2 - 5, 0.1, 2), CFrame.new(at + V3(0, 0.11, 0)) * A(0, k * math.pi / 4 + math.pi / 8, 0), ring, mat, { name = "ArenaSeal", role = false })
 	end
 	-- the colonnade: pillars down both sides, a fire on every other one
 	local tall = math.min(room.H - 3, 34)
@@ -317,9 +373,9 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number): boolean
 			if not b:freeWall(room, if s < 0 then "left" else "right", z, 5) then
 				continue
 			end
-			local x = s * (room.W / 2 - 5.6)
-			local w = if cave then b.rand(6, 9) else 5
-			b:solid(V3(w, tall, w), room:cf(x, tall / 2, z) * (if cave then A(b.rand(-0.05, 0.05), b.rand(0, 1.4), b.rand(-0.05, 0.05)) else CFrame.new()), pale(tone, 0.12), mat, { name = "ArenaPillar", role = false })
+			local x = s * (room.W / 2 - 5.2)
+			local w = if cave then rand(5.4, 7) else 5
+			b:solid(V3(w, tall, w), room:cf(x, tall / 2, z) * (if cave then A(rand(-0.05, 0.05), rand(0, 1.4), rand(-0.05, 0.05)) else CFrame.new()), pale(tone, 0.12), mat, { name = "ArenaPillar", role = false })
 			if not cave then
 				b:deco(V3(8, 2, 8), room:cf(x, 1, z), pale(tone, 0.2), mat, { name = "ArenaFoot", role = false })
 				b:deco(V3(8, 2.4, 8), room:cf(x, tall - 1.2, z), pale(tone, 0.2), mat, { name = "ArenaCap", role = false })

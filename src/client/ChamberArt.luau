@@ -20,6 +20,9 @@ local function draw(root, room, family, id,low)
 	local rng = Random.new(room:GetAttribute("ArtSeed") or 1)
 	local glow = hues[id] or C(99,212,230)
 	local dark,stone=C(29,34,48),C(62,68,81)
+	-- (cut from the room's own rock)
+	local wall=room:GetAttribute("WallTint")
+	if typeof(wall)=="Color3" and family~="city" then stone=wall:Lerp(stone,.2) dark=wall:Lerp(C(22,24,32),.5) end
 	local count=0
     local function block(name,x,y,z,s,col,mat,rot,wedge)
         count+=1
@@ -54,7 +57,8 @@ local function draw(root, room, family, id,low)
             for i=1,12,(if low then 3 else 1) do
                 local z=d*(i-6.5)/6
                 local x=side*rng:NextNumber(math.min(w*.28,23),math.max(w*.36,w-14))
-                local y=rng:NextNumber(37,59)
+                -- (under this room's own roof, where it has one lower than the wood's)
+                local y=math.min(rng:NextNumber(37,59),math.max(30,h-10))
                 block("Needle veil",x,y,z,V(52,18,43),C(32,72,62),M.LeafyGrass,A(.19,i,.2)).Shape=Enum.PartType.Ball
                 for j=1,3 do
                     local l=rng:NextNumber(6,19)

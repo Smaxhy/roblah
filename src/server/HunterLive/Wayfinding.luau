@@ -31,7 +31,7 @@ Wayfinding.PLACES = {
 	{ id = "Station", mark = "station", color = C(58, 184, 184) },
 }
 local DASH, GAP = 5.2, 8.4 -- a dash, and the gap to the next
-local LANE = 0.62 -- studs between two colours side by side
+local LANE = 0.78 -- studs between two colours side by side
 
 local function flat(v: Vector3): Vector3
 	return V(v.X, 0, v.Z)
@@ -235,7 +235,7 @@ function Wayfinding.build(folder: Instance, Map: any, signText: any): any
 				local y = groundY(Map, mid) + 0.09 + k * 0.004
 				if e - s > 1 then
 					local yaw = math.atan2(-dir.X, -dir.Z)
-					local dash = put("Route " .. P.id, V(0.44, 0.06, e - s), CFrame.new(mid.X, y, mid.Z) * CFrame.Angles(0, yaw, 0), P.color)
+					local dash = put("Route " .. P.id, V(0.6, 0.06, e - s), CFrame.new(mid.X, y, mid.Z) * CFrame.Angles(0, yaw, 0), P.color)
 					dash:SetAttribute("Route", P.id)
 				end
 				s += DASH + GAP

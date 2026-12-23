@@ -471,9 +471,9 @@ local function streetLamp(pos: Vector3, facing: number, parent: Instance?, tall:
 	local head = covered(deco({ Name = "Lamp", Size = V(1.4, 0.4, 2), CFrame = arm.CFrame * CFrame.new(0, -0.3, -1.8), Color = Color3.fromRGB(255, 236, 200), Material = Enum.Material.Neon }, m))
 	local light = Instance.new("SpotLight")
 	light.Face = Enum.NormalId.Bottom
-	light.Angle = 110
-	light.Range = 34
-	light.Brightness = 2.2
+	light.Angle = 120
+	light.Range = 44
+	light.Brightness = 3.4 -- (a warm pool on the pavement at night, from one lamp to the next)
 	light.Color = Color3.fromRGB(255, 226, 180)
 	light.Shadows = false
 	light.Parent = head
@@ -1096,12 +1096,9 @@ function BUILD.lowrise(m, center, c)
 		for _,x in {-15,15} do
 			deco({Name="CornerBrick",Position=front+V(x,h/2,0),Size=V(2,h,.65),Color=tone,Material=Enum.Material.Brick},m)
 		end
-		local fascia=deco({Name="ShopFront",Position=front+V(0,10,face*.43),Size=V(25,2.4,.55),Color=tone},m)
+		local fascia=deco({Name="ShopFront",Position=front+V(0,12.4,face*.43),Size=V(25,2.4,.55),Color=tone},m)
 		signText(fascia,if south then Enum.NormalId.Back else Enum.NormalId.Front,CityDetail.shopName(c.district.id, c.i, c.j, b),Color3.fromRGB(248,242,217),tone,Vector2.new(640,76))
-		for k=-2,2 do
-			deco({Name="CanvasAwning",Size=V(4.9,.24,3.8),Position=front+V(k*4.9,8.5,face*1.9),Color=if k%2==0 then tone else Color3.fromRGB(231,221,196)},m)
-		end
-		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false })
+		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false, awning = tone })
 	end
 	-- the lanes
 	local lane = Color3.fromRGB(122, 120, 116)
@@ -1324,10 +1321,38 @@ function GROUP_BUILD.plaza(m, g)
 			planter(ground + V(x, 0, z), true, m)
 		end
 	end
-	for _, x in { -180, 180 } do
-		for _, z in { -100, 100 } do
-			tree(ground + V(x, 0, z), 1.3, m)
+	-- gardens in the square's outer thirds, each inside its own lawn: between the lines people walk
+	-- (the blocks' middles and their rings), and clear of the Gate that opens by the west steps
+	local BLOOM = { Color3.fromRGB(236, 128, 146), Color3.fromRGB(248, 210, 108), Color3.fromRGB(150, 170, 236), Color3.fromRGB(244, 246, 240) }
+	local n = 0
+	for _, bx in { -PITCH, 0, PITCH } do
+		for _, bz in { -PITCH / 2, PITCH / 2 } do
+			for sx = -1, 1, 2 do
+				for sz = -1, 1, 2 do
+					local x, z = bx + sx * 26, bz + sz * 26
+					local taken = math.abs(x) < 60 and (z < 0 or math.abs(z) < 60) or (V(x, 0, z) - V(-120, 0, 30)).Magnitude < 40
+					if not taken then
+						n += 1
+						local at = ground + V(x, 0, z)
+						part({ Name = "GardenKerb", Size = V(38, 0.9, 38), Position = at + V(0, 0.25, 0), Color = Color3.fromRGB(150, 148, 142), Material = Enum.Material.Slate }, m)
+						part({ Name = "GardenLawn", Size = V(36, 0.6, 36), Position = at + V(0, 0.5, 0), Color = Color3.fromRGB(88, 144, 78), Material = Enum.Material.Grass }, m)
+						deco({ Name = "GardenBed", Size = V(20, 1.2, 20), CFrame = CFrame.new(at + V(0, 1.1, 0)) * CFrame.Angles(0, math.pi / 4, 0), Color = BLOOM[n % #BLOOM + 1], Material = Enum.Material.LeafyGrass }, m)
+						deco({ Name = "GardenHedge", Size = V(13, 2.4, 13), CFrame = CFrame.new(at + V(0, 1.6, 0)) * CFrame.Angles(0, math.pi / 4, 0), Color = Color3.fromRGB(60, 112, 66), Material = Enum.Material.LeafyGrass }, m)
+						tree(at + V(0, 0.8, 0), 1.7, m)
+						if n % 2 == 0 then
+							streetLamp(at + V(sx * -21, 0, sz * -15), if sx > 0 then math.pi / 2 else -math.pi / 2, m, 13)
+						end
+					end
+				end
+			end
 		end
+	end
+	-- broad bands of darker stone from the fountain to the square's four sides
+	for _, w in { { V(g.w - 40, 0.08, 9), V(0, 0, 0) }, { V(9, 0.08, g.d - 20), V(0, 0, 0) } } do
+		deco({ Name = "PlazaBand", Size = w[1], Position = c + V(0, 0.71, 0) + w[2], Color = Color3.fromRGB(132, 128, 122), Material = Enum.Material.Slate }, m)
+	end
+	for k, d in { 78, 58 } do
+		deco({ Name = "PlazaRing", Shape = Enum.PartType.Cylinder, Size = V(0.1, d, d), CFrame = CFrame.new(c + V(0, 0.71 + k * 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = if k == 1 then Color3.fromRGB(132, 128, 122) else Color3.fromRGB(204, 196, 182), Material = Enum.Material.Slate }, m)
 	end
 	addSite("plaza", "plaza", c + V(0, 0.6, -50), "the central plaza")
 	addSite("plaza_west", "plaza", c + V(-120, 0.6, 30), "the plaza's west steps")
@@ -1414,7 +1439,7 @@ function GROUP_BUILD.park(m, g)
 	for i = g.i0, g.i1 do
 		for j = g.j0, g.j1 do
 			local bc = Map.blockCenter(i, j)
-			local n = 3 + math.floor(hash(i, j, 7) * 3)
+			local n = 4 + math.floor(hash(i, j, 7) * 3)
 			for t = 1, n do
 				local a = (t / n + hash(i, j, t)) * math.pi * 2
 				local r = 22 + hash(i, t, j) * 20
@@ -2228,6 +2253,7 @@ function Map.build(parent: Instance): Model
 			if kind ~= "river" and not c.group then
 				local center = Map.blockCenter(i, j)
 				local m = model("Block_" .. c.key, folder)
+				m:SetAttribute("CellX", center.X)
 				slab(m, center, BLOCK, BLOCK, CONCRETE, Enum.Material.Concrete)
 				local build = BUILD[kind]
 				if build then
@@ -2278,13 +2304,13 @@ function Map.build(parent: Instance): Model
 					n += 1
 					local zz = z + side * 13
 					local st = model(uid("Stall"), m)
-					part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st)
-					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "awning", if side < 0 then 180 else 0)
+					role(part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st), "stall_counter", if side < 0 then 180 else 0)
+					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "stall_canopy")
 					role(deco({ Name = "Goods", Size = V(2.6, 2.4, 2.6), Position = V(x + 3.4, 5.2, zz + side), Color = Color3.fromRGB(150, 112, 70), Material = Enum.Material.Wood }, st), "crate")
 					-- (what it sells, in trays along the counter; its cloth; a lantern under the canopy)
 					local ware = WARES[n % #WARES + 1]
 					for t = 0, 2 do
-						deco({ Name = "Tray", Size = V(2.7, 0.9, 3), Position = V(x - 3.6 + t * 2.9, 4.4, zz - side * 0.7), Color = ware[t % #ware + 1], Material = Enum.Material.Fabric }, st)
+						role(deco({ Name = "Tray", Size = V(2.7, 0.9, 3), Position = V(x - 3.6 + t * 2.9, 4.45, zz - side * 0.7), Color = ware[t % #ware + 1], Material = Enum.Material.SmoothPlastic }, st), "stall_tray")
 					end
 					deco({ Name = "Cloth", Size = V(10.2, 2.2, 0.2), Position = V(x, 2.7, zz - side * 2.6), Color = stalls[(n + 2) % #stalls + 1]:Lerp(Color3.fromRGB(240, 232, 214), 0.35), Material = Enum.Material.Fabric }, st)
 					deco({ Name = "StallLamp", Size = V(0.9, 1.3, 0.9), Position = V(x - 3.6, 7.6, zz - side * 2.4), Color = Color3.fromRGB(255, 196, 120), Material = Enum.Material.Neon }, st)
@@ -2479,6 +2505,8 @@ function Map.build(parent: Instance): Model
 	spawn.Parent = folder
 	parent:SetAttribute("RiverRoute",V(Map.WALL+22,R.waterY,(R.water0+R.water1)/2))
 	folder.Parent = parent
+	-- the world kit's meshes for the older pieces that were plain parts
+	CityDetail.roles(folder)
 	-- the world kit over it: now if the place has it, else whenever it arrives (Hunter/WorldKit)
 	if WorldKit then
 		pcall(WorldKit.watch, folder)

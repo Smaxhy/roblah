@@ -176,6 +176,13 @@ if what == "city" then
 	local plaza, hq, tv, bridge = L.plaza, L.hq_entrance, L.tv_tower, L.grand_bridge
 	local e = Map.HALF
 	local shops, home, flats = Map.blockCenter(3, 5), Map.home, Map.blockCenter(3, 2)
+	local shed = shops
+	for _, site in Map.sites do
+		if string.find(site.id, "warehouse_", 1, true) then
+			shed = site.pos
+			break
+		end
+	end
 	local shots = {
 		shot("hq_street", hq + V3.new(34, 6, -62), hq + V3.new(-4, 26, 10)),
 		shot("hq_door", hq + V3.new(-6, 6, -26), hq + V3.new(2, 10, 20)),
@@ -189,6 +196,9 @@ if what == "city" then
 		shot("guild", Map.crossing(12, 3) + V3.new(-8, 7, 34), Map.blockCenter(12, 1) + V3.new(10, 110, 0), 72),
 		shot("homes", flats + V3.new(74, 6, 80), flats + V3.new(30, 22, -20)),
 		shot("home", home + V3.new(34, 6, 16), home + V3.new(-6, 4, -2)),
+		shot("station", (L.lineNine or shops) + V3.new(26, 6, -34), (L.lineNine or shops) + V3.new(-4, 10, 26)),
+		shot("forge", L.forge + V3.new(17, 4, 12), L.forge + V3.new(-24, 3, -6)),
+		shot("industry", shed + V3.new(3, 6, 22), shed + V3.new(-4, 10, -70)),
 		shot("river", V3.new(bridge.X - 170, Map.RIVER.promY + 6, (Map.RIVER.wall0 + Map.RIVER.water0) / 2), V3.new(bridge.X, 34, bridge.Z + 20)),
 		shot("park", tv + V3.new(-250, 9, -160), tv + V3.new(0, 110, 0)),
 		shot("harbor", Map.blockCenter(13, 9) + V3.new(-62, 7, 62), Map.blockCenter(15, 10) + V3.new(0, 26, 0)),
@@ -216,6 +226,25 @@ if what == "city" then
 	end
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
 	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+elseif what == "homes" then
+	-- the inside of a home of each size
+	local Homes = Loader.require(server.HunterLive.Homes)
+	for tier = 1, 6 do
+		local root = I.new("Folder")
+		local _, p = Homes.build(root, tier, V3.new(0, 0, 0))
+		local parts, lights, signs = dump(root)
+		local hw, hd = p.w / 2, p.d / 2
+		local shots = {
+			shot("front", V3.new(math.min(6, hw - 4), 6.4, hd - 2), V3.new(-4, 3, -hd * 0.3), 78),
+			shot("kitchen", V3.new(hw * 0.3, 6.4, p.d * 0.18 - 4), V3.new(-hw * 0.7, 3.4, hd), 76),
+			shot("bed", V3.new(p.bed.X + 9, 6.6, p.bed.Z + 9), V3.new(p.bed.X, 2, p.bed.Z - 2), 74),
+		}
+		if p.rooms >= 3 then
+			table.insert(shots, shot("study", V3.new(-hw + p.w / p.cuts * 1.5 - 6, 6.4, p.back - 2), V3.new(-hw + p.w / p.cuts * 1.5 + 2, 3.4, -hd), 78))
+		end
+		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = shots, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+		print("home", tier, #parts, "parts")
+	end
 else
 	local DB = Loader.require(server.HunterLive.DungeonBuilder)
 	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)

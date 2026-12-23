@@ -103,11 +103,11 @@ WorldMoods.PLACES = PLACES
 WorldMoods.STAGES = {
 	storm = { hour = 18.4, weather = "rain", air = { density = 0.34, haze = 1.6, color = rgb(122, 134, 162) }, grade = { tint = rgb(236, 242, 255), saturation = 0.04 } },
 	siege = { hour = 18.6, air = { density = 0.29, haze = 1.8, color = rgb(214, 104, 72), glare = 0.24 }, grade = { tint = rgb(255, 234, 222), contrast = 0.09 } },
-	dread = { hour = 0.5, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
+	dread = { hour = 0.5, exposure = 0.4, air = { density = 0.32, haze = 1.4, color = rgb(92, 78, 132) }, grade = { tint = rgb(238, 232, 255), contrast = 0.1 } },
 	dawn = { hour = 6.6, weather = "clear", air = { haze = 1, color = rgb(252, 206, 176) } },
 	victory = { hour = 16.6, weather = "clear", air = { density = 0.22, haze = 0.6 }, grade = { saturation = 0.15 } },
 }
-WorldMoods.AMBIENT_MIN = 0.36 -- (brightness as written)
+WorldMoods.AMBIENT_MIN = 0.49 -- (brightness as written)
 local stages: { [string]: { [string]: any } } = {}
 function WorldMoods.place(id: string, lean: any)
 	PLACES[string.lower(id)] = lean
@@ -219,9 +219,9 @@ local THEMES: { [string]: any } = {
 	cavern = D(rgb(82, 104, 138), rgb(38, 62, 92), 0.2, rgb(240, 250, 255), 0.1, 0.14),
 	mine = D(rgb(116, 104, 112), rgb(74, 58, 52), 0.18, rgb(255, 246, 230), 0.1, 0.14),
 	quarry = D(rgb(122, 118, 122), rgb(142, 128, 112), 0.18, rgb(255, 248, 234), 0.08, 0.1),
-	crevasse = D(rgb(96, 128, 160), rgb(92, 142, 178), 0.22, rgb(238, 249, 255), 0.08, 0.12),
-	ice = D(rgb(100, 128, 160), rgb(96, 146, 184), 0.2, rgb(238, 249, 255), 0.08, 0.12),
-	snowfield = D(rgb(106, 122, 158), rgb(116, 142, 184), 0.22, rgb(240, 247, 255), 0.08, 0.08),
+	crevasse = D(rgb(96, 128, 160), rgb(92, 142, 178), 0.22, rgb(238, 249, 255), 0.08, 0.12, { exposure = 0.12, lamp = 0.42 }),
+	ice = D(rgb(100, 128, 160), rgb(96, 146, 184), 0.2, rgb(238, 249, 255), 0.08, 0.12, { exposure = 0.12, lamp = 0.42 }),
+	snowfield = D(rgb(106, 122, 158), rgb(116, 142, 184), 0.22, rgb(240, 247, 255), 0.08, 0.08, { exposure = 0.12, lamp = 0.42 }),
 	burrows = D(rgb(118, 104, 94), rgb(78, 60, 46), 0.18, rgb(255, 247, 232), 0.09, 0.12),
 	den = D(rgb(120, 102, 94), rgb(74, 52, 42), 0.18, rgb(255, 244, 228), 0.1, 0.13),
 	nest = D(rgb(94, 112, 92), rgb(48, 66, 42), 0.22, rgb(248, 255, 236), 0.1, 0.13),
@@ -232,11 +232,11 @@ local THEMES: { [string]: any } = {
 	-- fire: hot light, blue-grey rock so the two part
 	lair = D(rgb(116, 96, 108), rgb(98, 44, 34), 0.2, rgb(255, 242, 230), 0.1, 0.14),
 	forge = D(rgb(112, 100, 112), rgb(84, 48, 38), 0.18, rgb(255, 243, 230), 0.1, 0.14),
-	lavatube = D(rgb(112, 98, 114), rgb(96, 46, 36), 0.2, rgb(255, 242, 230), 0.1, 0.14),
+	lavatube = D(rgb(112, 98, 114), rgb(96, 46, 36), 0.2, rgb(255, 242, 230), 0.1, 0.14, { exposure = 0.12, lamp = 0.42 }),
 	obsidian = D(rgb(104, 92, 122), rgb(74, 34, 56), 0.2, rgb(255, 243, 244), 0.11, 0.15),
-	caldera = D(rgb(122, 100, 106), rgb(124, 62, 46), 0.22, rgb(255, 242, 230), 0.09, 0.12),
+	caldera = D(rgb(132, 110, 118), rgb(124, 62, 46), 0.22, rgb(255, 242, 230), 0.09, 0.12),
 	bastion = D(rgb(112, 102, 116), rgb(84, 48, 42), 0.18, rgb(255, 244, 234), 0.1, 0.13),
-	warcamp = D(rgb(114, 104, 116), rgb(104, 66, 52), 0.21, rgb(255, 245, 230), 0.09, 0.12),
+	warcamp = D(rgb(122, 112, 126), rgb(104, 66, 52), 0.21, rgb(255, 245, 230), 0.09, 0.12),
 	-- the dead: moonlight, candle and witch-light
 	crypt = D(rgb(92, 104, 138), rgb(40, 50, 82), 0.2, rgb(240, 246, 255), 0.11, 0.08),
 	tomb = D(rgb(98, 106, 130), rgb(50, 58, 84), 0.18, rgb(246, 248, 255), 0.1, 0.1),
@@ -255,24 +255,24 @@ local THEMES: { [string]: any } = {
 	mirror = D(rgb(114, 114, 136), rgb(108, 106, 142), 0.16, rgb(250, 250, 255), 0.09, 0.08),
 	-- water: green-blue, the light coming from above
 	ruin = D(rgb(84, 118, 124), rgb(38, 82, 88), 0.21, rgb(240, 255, 252), 0.09, 0.13),
-	coral = D(rgb(84, 118, 142), rgb(30, 84, 118), 0.24, rgb(238, 252, 255), 0.09, 0.17),
+	coral = D(rgb(84, 118, 142), rgb(30, 84, 118), 0.24, rgb(238, 252, 255), 0.09, 0.17, { exposure = 0.12, lamp = 0.42 }),
 	drowned = D(rgb(92, 122, 134), rgb(58, 108, 122), 0.23, rgb(240, 254, 255), 0.08, 0.13),
 	bog = D(rgb(104, 118, 98), rgb(84, 102, 70), 0.25, rgb(250, 255, 238), 0.08, 0.08),
 	-- the woods: dappled green and late sun
 	grove = D(rgb(94, 118, 106), rgb(56, 88, 72), 0.21, rgb(248, 255, 246), 0.09, 0.14),
 	jungle = D(rgb(102, 118, 96), rgb(76, 104, 66), 0.22, rgb(253, 255, 240), 0.09, 0.15),
 	bamboo = D(rgb(108, 124, 102), rgb(112, 146, 100), 0.21, rgb(252, 255, 242), 0.08, 0.14),
-	thornmaze = D(rgb(110, 104, 116), rgb(86, 62, 78), 0.2, rgb(255, 246, 248), 0.1, 0.14),
+	thornmaze = D(rgb(120, 114, 128), rgb(86, 62, 78), 0.2, rgb(255, 246, 248), 0.1, 0.14),
 	-- open sky
 	ridge = D(rgb(116, 108, 124), rgb(158, 116, 116), 0.2, rgb(255, 246, 240), 0.08, 0.11),
 	roost = D(rgb(122, 114, 116), rgb(180, 148, 122), 0.19, rgb(255, 248, 236), 0.08, 0.11),
 	stormpeak = D(rgb(100, 108, 142), rgb(82, 94, 136), 0.22, rgb(244, 246, 255), 0.1, 0.09),
-	skyisle = D(rgb(126, 132, 146), rgb(176, 206, 232), 0.17, rgb(255, 254, 246), 0.07, 0.12),
-	saltflat = D(rgb(128, 118, 116), rgb(214, 186, 158), 0.18, rgb(255, 250, 238), 0.07, 0.08),
+	skyisle = D(rgb(126, 132, 146), rgb(176, 206, 232), 0.17, rgb(255, 254, 246), 0.07, 0.12, { exposure = 0.12, lamp = 0.42 }),
+	saltflat = D(rgb(128, 118, 116), rgb(214, 186, 158), 0.18, rgb(255, 250, 238), 0.07, 0.08, { exposure = 0.12, lamp = 0.42 }),
 	giant = D(rgb(120, 110, 106), rgb(140, 108, 82), 0.18, rgb(255, 248, 234), 0.08, 0.11),
 	-- the strange
-	rift = D(rgb(106, 90, 144), rgb(74, 42, 118), 0.2, rgb(250, 244, 255), 0.11, 0.17),
-	starfall = D(rgb(100, 98, 142), rgb(54, 52, 110), 0.18, rgb(248, 247, 255), 0.1, 0.15),
+	rift = D(rgb(120, 104, 158), rgb(74, 42, 118), 0.2, rgb(250, 244, 255), 0.11, 0.17),
+	starfall = D(rgb(112, 110, 156), rgb(54, 52, 110), 0.18, rgb(248, 247, 255), 0.1, 0.15),
 	celestial = D(rgb(124, 118, 134), rgb(136, 126, 160), 0.17, rgb(255, 252, 246), 0.08, 0.11),
 	toybox = D(rgb(126, 118, 124), rgb(156, 130, 146), 0.14, rgb(255, 251, 242), 0.08, 0.16),
 	-- under the city
@@ -296,16 +296,20 @@ function WorldMoods.dungeon(theme: string?, accent: Color3?, kind: string?): any
 		local h, s = (accent or rgb(150, 170, 210)):ToHSV()
 		T = D(Color3.fromHSV(h, math.min(0.28, s * 0.4), 0.48), Color3.fromHSV(h, math.min(0.5, s * 0.6), 0.34), 0.2, WHITE:Lerp(Color3.fromHSV(h, 0.3, 1), 0.2), 0.1, 0.12)
 	end
-	local coast = theme == "coast"
-	return {
-		clock = 14, brightness = if coast then 1.9 else 0.7, ambient = T.shadow, outdoor = T.shadow, exposure = 0.26, diffuse = 0.16, specular = 0.35, inside = true,
+	local m = {
+		clock = 14, brightness = 0.7, ambient = T.shadow, outdoor = T.shadow, exposure = 0.26, diffuse = 0.16, specular = 0.35, inside = true,
 		air = { density = T.density, haze = 1.4, glare = 0, offset = 0, color = T.air, decay = T.air:Lerp(rgb(20, 20, 30), 0.4) },
 		grade = { tint = T.tint, brightness = 0.008, contrast = T.contrast, saturation = T.saturation },
 		bloom = { intensity = 0.11, size = 18, threshold = 1.85 },
 		-- the share of each lamp's brightness kept, and its widest pool
-		lamp = 0.66, lampRange = 54,
+		lamp = 0.66, lampMost = 3.2, lampRange = 54,
 		fogStart = 300, fogEnd = 2400,
 	}
+	-- (a place's own exposure or lamps: pale ice and glowing lava give their light back)
+	for k, v in T.o do
+		m[k] = v
+	end
+	return m
 end
 
 -- the raid on Saltwind's outer terraces: a dungeon under the open sky
@@ -332,7 +336,7 @@ function WorldMoods.floorLight(mood: any, albedo: Color3, lamps: { any }?, open:
 	for _, l in lamps or {} do
 		local range = math.min(l.range, mood.lampRange or 60)
 		if l.distance < range then
-			local k = l.brightness * (mood.lamp or 1) * (1 - l.distance / range) ^ 2 * 0.45
+			local k = math.min(l.brightness * (mood.lamp or 1), mood.lampMost or 100) * (1 - l.distance / range) ^ 2 * 0.45
 			r += lin(l.color.R) * k
 			g += lin(l.color.G) * k
 			b += lin(l.color.B) * k

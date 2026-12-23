@@ -391,7 +391,6 @@ do
 	-- (the live city's own tables, read from its source: a Hunter's Health and blow by rank)
 	local src = fs.readFile("src/server/HunterLive/init.luau")
 	local hp = string.match(src, "local RANK_HP = { %[0%] = %d+, ([%d, ]+) }")
-	local dmg = string.match(src, "local RANK_DMG = { ([%d, ]+) }")
 	local function nums(s: string?): { number }
 		local out = {}
 		for n in string.gmatch(s or "", "%d+") do
@@ -400,7 +399,8 @@ do
 		return out
 	end
 	RANK_HP = nums(hp)
-	W.RANK_DMG = nums(dmg)
+	-- (a typical Hunter's share of damage, by rank: Hunter/Scaling)
+	W.RANK_DMG = Loader.require(shared.Hunter.Scaling).units()
 end
 local L: any = {
 	S = S,
@@ -1275,23 +1275,15 @@ end
 -- ── 8. the numbers ─────────────────────────────────────────────────────────────
 print("8. the scaling, by rank (a rough walk: a Hunter at half their rank's caps, a two-star weapon of its grade)")
 do
-	-- a Hunter's chained blows (server/HunterLive/init.luau: RANK_DMG, the weapon, Strength,
-	-- the chain of four), at a fair share of the time spent striking, and on more than one at once
+	-- a Hunter's chained blows (Hunter/Scaling: a typical Hunter's, the chain of four), at a fair share of the time spent striking, and on more than one at once
 	local UPTIME, SPLASH, LAND, ENGAGED = 0.6, 2.0, 0.25, 3
 	local function hunterOf(rank: number): (number, number)
 		local life = hunter(9000 + rank, rank)
-		local str = life.stats.strength
-		local agi = life.stats.agility
-		local power = 0
-		for _, w in Weapons.list do
-			if w.grade == rank and w.family == "sword" then
-				power = Weapons.power(w.id, 2, false)
-				break
-			end
-		end
-		local base = W.RANK_DMG[rank] * (1 + str / 200) * (1 + power / 12)
-		local haste = 1 - math.clamp(agi / 900, 0, 0.3)
-		return 2.95 * base / haste, RANK_HP[rank]
+		local _ = life
+		-- (the one damage model: a typical Hunter's unit of damage; a chain is 5.2 of them in 1.94 s)
+		-- (and a typical Hunter's Vitality and armour: how much of a blow gets through, by rank)
+		local through = ({ 0.8, 0.78, 0.74, 0.66, 0.6, 0.53 })[rank]
+		return 2.68 * W.RANK_DMG[rank], RANK_HP[rank] * 1.25 / through
 	end
 	-- a rank's pack: the places' own monsters of the rank and the one under (a place with none of
 	-- that rank sends the nearest it has: those aren't this rank's numbers, and aren't counted)
@@ -1337,7 +1329,7 @@ do
 		for _, w in TUNE.WAVES[rank] do
 			table.insert(waves, tostring(math.floor(TUNE.PACK[rank] * w + 0.5)))
 		end
-		local bossHp = mhp * 1.8 * TUNE.BOSS_HP
+		local bossHp = mhp * 1.6 * TUNE.BOSS_HP[rank]
 		local bossT = bossHp / (dps * 0.5)
 		local k = DB.SCALE[rank]
 		print(string.format("        %s     %2d     %3.0f x %3.0f     %-12s  %.2f  %.2f | %5.2f s  %5.1f%%  | %6.1f s  %5.0f%%       | %6.1f s  %5.0f%%             | %8.0f %5.0f s", RANKS[rank], DB.HALLS[rank], 96 * k, 110 * k, table.concat(waves, "+"), TUNE.CURVE_HP[rank], TUNE.CURVE_DMG[rank], mhp / dps, mdmg / hp * 100, t1, harm1 * 100, t2, harm2 * 100, bossHp, bossT))

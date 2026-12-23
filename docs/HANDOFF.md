@@ -30,6 +30,9 @@ A short map of what exists now. The sections below go deeper.
 | Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
+| Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and answering a strong party. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
+| Stats and builds | seven stats that each do something in a Gate and in life; weapon letters (S to E) and requirements; armour weight and load; build points by Hunter Level, taken back for a fee; 18 named builds. The STATS tab of the skills screen (`client/UI/BuildPanel.luau`) | `Hunter/Attributes.luau`, `server/HunterLive/Power.luau` (`hwBuild`, `hwBuildSpend`, `hwBuildReset`, `hwBuildPick`, `hwBuildWeapon`) | `build_check` |
+| Skill jobs, Focus, combos, the road | every move opens, builds, spends, controls, guards or finishes; Focus; twelve combos between states; mastery III twists and VIII encores; something every few Hunter Levels | `Hunter/SkillKit.luau`, `Hunter/Milestones.luau`, `server/HunterLive/init.luau` (`combo`, `PW.focus`) | `build_check` |
 | Weapons | 90 families, stars and Shiny, elements, enchants, weapon levels, how each is held and carried | `Hunter/Weapons.luau`, `WeaponGrips.luau`, `WeaponLevels.luau`, `WeaponModels.luau`, `Forge.luau` | `weapons_check`, `weapon_grip_check`, `forge_check`, `enchant_check` |
 | Items | capes and boots as slots, sets, the Gear page (opens from the Hunter hub) | `Hunter/Wearables.luau`, `WearablesMore.luau`, `Builds.luau` | `items_check`, `builds_check` |
 | NPC AI | NPC Hunters with real movesets on both sides, party roles, bosses that read the fight, Hunter-killers | `Hunter/NpcHunter.luau`, `NpcMoveset.luau`, `server/HunterLive/NpcHunters.luau`, `Allies.luau`, `MonsterAI.luau`, `BossMind.luau`, `Killers.luau` | `npc_ai_check`, `coop_check` |
@@ -804,6 +807,23 @@ been dragged into the place. What changed (each with a line in the Studio health
 - **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
+- **Weapon models**: every weapon is a Blender model, packed in the place (`Hunter/WeaponPack`, 2.5 MB,
+  its own folder: `pack_kit.py` never touches it). `tools/blender/weapons_kit.py` has the twelve
+  RaidKit arms (Rift Fangs ... Redline), `wk_families.py` the ninety families in five tiers (E plain,
+  D worn, C crafted, B and A ornate, S awakened), `wk_core.py` the modelling tools. After a change:
+  `<bpy venv>/bin/python tools/blender/weapons_kit.py pack` (run it again after merging, never merge the
+  pack by hand). Look while modelling: `weapons_kit.py look kiln`, `weapons_kit.py tiers sword axe`; in the
+  game's hands: `lune run tools/blender/wk_dump.luau out.json kiln:rest,stance,carry` then `wk_shots.py`.
+  `Hunter/WeaponKit` builds a design: a few pieces, one a colour, each an unseen socket its mesh is laid
+  over, and at most 14 plain blocks that show until then (or for good without EditableMesh). A client
+  builds a weapon's meshes when it first sees that weapon (`KitFromData.arm`). Where effects start:
+  `WeaponKit.point(model, "EdgeTip")` (EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace,
+  HammerCore, KnuckleL/R, RingPivot, Spine, Halo, Furnace, OffGrip). What floats is on a Motor6D
+  "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
+  lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check`.
+- **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
+  backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
+  (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.
 - **Weapons in the hand**: the grip at the arm's end is in `WeaponModels.attach` (a weapon swapped
   mid-walk sits right too). A pole, staff, axe or mace whose hold is pitched gets a **wrist**: an
   unseen part on a Motor6D ("Right Wrist"/"Left Wrist", C0 = the arm's end) that `PlayerAnim` aims
@@ -814,7 +834,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   one or two hands (the off hand's place on the haft), whether the wrist aims it, the stance, the
   M1 chain (slash, cleave, chop, smash, thrust, lance, polearm, stab, punch, cast, crossbow,
   heal...), the M1's reach / arc / width (`inReach`: spears and lances a long narrow line, maces
-  short and wide) and the carry slot (hipL, hipR, hipUp, back, backPole, backX, hips, backFlat).
+  short and wide) and the carry slot (see Holsters, above).
   `WeaponModels.attach` measures each mesh (its long axis, flat side, edge) for the wrist;
   `WeaponModels.sheathe` moves it to a "Right/Left Carry" joint that rests it on the back or hip.
   `PlayerAnim` aims each wrist by direction, pulls a two-handed weapon's off hand onto the haft
@@ -1383,7 +1403,72 @@ led by `Humanoid.MoveDirection`, and starts blend in fast (stops still ease out)
 works out the weapon's chain and poses at spawn. `PlayerAnim.PREDICT = false` turns it all off.
 Checked at the end of `tests/anim_check`.
 
-## The island arcs (Saltwind and Jeju)
+## 15. How a blow feels: weight, contact, and effects in beats
+
+**One timetable.** `Hunter/WeaponFeel.luau` says how long each family's blow takes, when it lands, how hard
+it stops, knocks and kicks the picture, and which signature its strong attack is. The server
+(`HunterLive/init.luau`) times the damage from it and the client poses from it, so the two cannot drift:
+to change a weapon's rhythm, change it there. A slower weapon hits as much harder as it is slower.
+
+**Who does what on a hit.** `client/PlayerAnim` is the timeline: it calls out "strike" when the weapon
+starts to move and "contact" when it lands. `client/HitFeel` answers: the cut in the air on the strike;
+on contact the short stop (you and what you hit), the knock, the shape at the contact point
+(`client/BlowFx`), the sound and the camera's nudge. The server's "swing" message only says who was hit;
+the blow hangs at contact for up to 0.11 s waiting for it, then goes on. Presses made too soon are kept
+for 0.42 s (`client/AttackBuffer`).
+
+**Poses.** `client/WeaponMoves` holds the key poses: a chain by weight for every family, and a strong attack
+of its own for each of the Raid Kit's weapons. `client/SignatureFx` draws those.
+
+**Moves and scenes.** `client/MoveBeats` gives every move the same beats (draw in, flash, body in its element,
+ring, broken floor) and scales them by rank and awakening. Boss turns, boss falls, rank-ups and class
+upgrades use it too. Pictures are drawn at run time (`tools/vfx/make_textures.py`, then
+`tools/vfx/pack_textures.py`, never by hand); where a place may not draw them, the older parts stand in.
+
+**Monsters.** An ordinary blow is one motion: drawn back while the server counts (`BlowTime`), struck when it
+lands (`BlowOut`), hit or miss.
+
+**See it without Studio.** `lune run tools/vfx/feel_sheet <name> <weapon>:<blow>` and
+`lune run tools/vfx/skill_sheet <name> class:<class> <rank>` write contact sheets. Checks:
+`tests/feel_check`, `tests/monster_anim_check`, `tests/anim_check`, `tests/combatfx_check`.
+
+## 16. The world pass: light, the mountains, the city and the dungeons' pieces
+
+### One place decides the light
+- `Hunter/WorldMoods.luau` holds every mood: the city by hour and weather (`DAY`, `outdoor`), each place's
+  lean (`place`), special stages (`stage`, `STAGES`: storm, siege, dread, dawn, victory), interiors
+  (`interior`) and every dungeon theme (`THEMES`, `dungeon`). `client/WorldLight.luau` is the only thing
+  that writes Lighting while you walk. To hold a stage for a whole island:
+  `ReplicatedStorage.BitLevelingCity:SetAttribute("LightStage_saltwind", "storm")` (nil: the everyday).
+- No ground you walk on may be darker than `WorldMoods.FLOOR` with no lamp near, or `LIT` under its lamps.
+  `tests/world_light_check` works that out for every place, hour, weather, stage and theme.
+
+### The edge
+- `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
+  range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
+  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+
+### The city
+- `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
+  shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
+  that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
+- `HomeFurnish.luau`: what is in a home, by its size.
+
+### The world kit, remade
+- `tools/blender/world_city2.py` and `world_dungeon2.py` remodel the first kit's roles under the same names
+  and sizes (`remake`), and cut what is left of it in the same flat facets (`facet`). Order: `world.py`, then
+  `pack_kit.py`, then `tests/world_kit_check`, `kit_runtime_check`, `kit_coverage_check`.
+- `pack_kit.py` keeps any module in `Hunter/KitPack` that it didn't write (`Tailor.luau`, made in Studio).
+- Pictures without Studio: `lune run tools/blender/world_shots.luau out.json city` (or `homes`, or theme
+  names), then `world_shots.py out.json folder shots moods places`.
+
+### To look at in Studio
+The offline pictures use the game's own numbers but not Roblox's renderer. Check, in this order: exposure at
+night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains (`air.density`, `air.haze`:
+the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
+(`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.
+
+## 17. The island arcs (Saltwind and Jeju)
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
@@ -1405,7 +1490,7 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
-  Saltwind: about 4,900 parts, 1.9 million studs squared. Jeju: about 5,400 parts, 2.9 million. The land is
+  Saltwind: about 5,200 parts, 1.9 million studs squared. Jeju: about 5,500 parts, 3.1 million. The land is
   persistent for whoever is ashore (PersistentPerPlayer); the props stream.
 - **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
   (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry

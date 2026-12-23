@@ -1,6 +1,7 @@
 --[[
 	MORE NAMED WEAPONS (BitLeveling, ORIGINAL items): data only, read by Hunter/Weapons.luau.
-	Twelve named weapons, two for each class, every one in a family the class already holds and
+	Twenty-four named weapons, four or so for each class (the last twelve are the owner's
+	RaidKit arms: `kit` names their Blender design, Hunter/WeaponKit), every one in a family the class already holds and
 	draws (Hunter/WeaponGrips and WeaponModels need nothing new), each with a buff of its own at
 	every star (Hunter/WeaponBuffs kinds). They are not one-of-a-kind: Gates drop them by grade,
 	the shop's shelf brings them round a year at a time, the Forge's CRAFT tab makes some
@@ -15,6 +16,8 @@ local function rgb(r: number, g: number, b: number): { number }
 end
 local DARK, GOLD, SILVER, NAVY = rgb(34, 30, 30), rgb(255, 210, 90), rgb(222, 226, 236), rgb(30, 44, 90)
 local FIRE, FROST, BOLT, VOID, HOLY, WIND, EARTH, VENOM = rgb(255, 120, 50), rgb(170, 230, 255), rgb(255, 236, 100), rgb(150, 80, 230), rgb(255, 244, 200), rgb(150, 255, 205), rgb(214, 160, 80), rgb(130, 230, 90)
+
+local RIFT, NIGHT, MINT, LAVA, REDS, LION = rgb(64, 235, 255), rgb(176, 92, 255), rgb(90, 255, 180), rgb(255, 150, 40), rgb(255, 44, 72), rgb(70, 196, 255)
 
 local More = {}
 
@@ -37,6 +40,20 @@ More.LIST = {
 	-- healer
 	{ id = "morning_bell", name = "The Morning Bell", family = "bell", grade = 5, element = "holy", c = { rgb(250, 230, 170), rgb(70, 50, 40), GOLD, HOLY }, p = {}, desc = "Rung at every shelter door the day after a Dungeon Break." },
 	{ id = "greenheart_rod", name = "Greenheart Rod", family = "rod", grade = 4, element = "earth", c = { rgb(120, 180, 110), rgb(60, 40, 30), GOLD, EARTH }, p = {}, desc = "It is still growing. There is a leaf on it most springs." },
+	-- THE TWELVE AWAKENED ARMS, from the owner's RaidKit sheets W1-W6, each with a Blender model of
+	-- its own (kit = its design in Hunter/WeaponPack; its colours are the model's, c is for the UI)
+	{ id = "rift_fangs", kit = "rift_fangs", name = "Rift Fangs", family = "daggers", grade = 6, element = "frost", c = { rgb(66, 68, 84), rgb(44, 41, 54), rgb(150, 156, 178), RIFT }, p = { len = 1.4 }, desc = "A pair cut from the edge of a closing Gate. The edges never finished closing." },
+	{ id = "night_needle", kit = "night_needle", name = "Night Needle", family = "rapier", grade = 6, element = "void", c = { rgb(64, 56, 78), rgb(46, 41, 54), rgb(150, 134, 178), NIGHT }, p = { len = 3.1 }, desc = "The thorns grew round the hand of the first Hunter who held it, and then stopped, satisfied." },
+	{ id = "dawnbloom", kit = "dawnbloom", name = "Dawnbloom", family = "scepter", grade = 6, element = "wind", c = { rgb(240, 234, 238), rgb(92, 176, 146), rgb(244, 190, 88), MINT }, p = { gem = true }, desc = "It opens at first light, wherever you are, even underground." },
+	{ id = "seraph_book", kit = "seraph", name = "Seraph", family = "mirror", grade = 6, element = "holy", c = { rgb(226, 216, 208), rgb(222, 238, 222), rgb(244, 190, 92), MINT }, p = {}, desc = "A winged book that reads you back. It has never once skipped a page." },
+	{ id = "orbit_staff", kit = "orbit", name = "Orbit", family = "staff", grade = 6, element = "void", c = { rgb(232, 216, 196), rgb(62, 48, 104), rgb(232, 216, 196), rgb(186, 134, 255) }, p = { len = 5.6 }, desc = "The star at its head was caught, not made. The broken ring is what it broke out of." },
+	{ id = "eclipse_orb", kit = "eclipse", name = "Eclipse", family = "orb", grade = 6, element = "void", c = { rgb(206, 202, 214), rgb(40, 32, 52), rgb(206, 202, 214), NIGHT }, p = { size = 0.9 }, desc = "Two hoops keep it where it is. Nobody has tried it with one." },
+	{ id = "kiln", kit = "kiln", name = "Kiln", family = "greatsword", grade = 6, element = "fire", c = { rgb(62, 63, 74), rgb(46, 44, 54), rgb(238, 188, 98), LAVA }, p = { len = 4.5, width = 1 }, desc = "The forge that made it was poured into the slot when the work was done. It is still lit." },
+	{ id = "sunder", kit = "sunder", name = "Sunder", family = "katana", grade = 6, element = "fire", c = { rgb(206, 210, 224), rgb(240, 228, 210), rgb(232, 184, 106), rgb(236, 24, 48) }, p = { len = 3.2 }, desc = "The red line down the blade is the cut it has not made yet." },
+	{ id = "bastion", kit = "bastion", name = "Bastion", family = "towershield", grade = 6, element = "frost", c = { rgb(56, 74, 136), rgb(48, 58, 104), rgb(246, 192, 92), LION }, p = {}, desc = "A lion for a door and a hammer for an answer." },
+	{ id = "iron_vow", kit = "iron_vow", name = "Iron Vow", family = "hammer", grade = 6, element = "holy", c = { rgb(74, 72, 88), rgb(56, 48, 54), rgb(232, 178, 92), rgb(255, 206, 96) }, p = {}, desc = "A small cathedral on a long haft. The windows are lit from inside, and somebody is always in." },
+	{ id = "aegis", kit = "aegis", name = "Aegis", family = "gauntlets", grade = 6, element = "frost", c = { rgb(52, 92, 226), rgb(48, 46, 60), rgb(204, 200, 210), rgb(96, 206, 255) }, p = { big = true }, desc = "Two closed fists the size of a front door, and about as easy to argue with." },
+	{ id = "redline_bow", kit = "redline", name = "Redline", family = "longbow", grade = 6, element = "fire", c = { rgb(60, 56, 72), rgb(54, 48, 68), rgb(186, 180, 186), REDS }, p = { len = 5.2 }, desc = "The string is a line of light. Pull it past the mark and it starts to hum your pulse." },
 }
 
 -- THE ISLAND ARMS (Games/BitLeveling/IslandArcs): three from each island arc, one for every class
@@ -75,6 +92,18 @@ More.BUFFS = {
 	hollow_star_orb = { "Far Light", "crit" },
 	morning_bell = { "First Light", "lifesteal" },
 	greenheart_rod = { "Still Growing", "haste" },
+	rift_fangs = { "Second Bite", "echo", { chance = 0.3 } },
+	night_needle = { "Pinprick", "mark" },
+	dawnbloom = { "Full Bloom", "lifesteal" },
+	seraph_book = { "Open Page", "ward" },
+	orbit_staff = { "Slow Turn", "mana" },
+	eclipse_orb = { "Totality", "crit" },
+	kiln = { "White Heat", "finisher" },
+	sunder = { "Clean Line", "execute", { below = 0.2 } },
+	bastion = { "Shut the Gate", "ward" },
+	iron_vow = { "Bell Tower", "nova", { every = 3 } },
+	aegis = { "Knock", "nova", { every = 3 } },
+	redline_bow = { "Past the Mark", "precision" },
 }
 
 return More

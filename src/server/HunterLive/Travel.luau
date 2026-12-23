@@ -20,8 +20,8 @@ Travel.REST = 6 -- seconds out of the fight before a taxi stops for you
 -- mark: a point Map.marks names; district: the district's own sidewalks; snap: to the nearest
 -- sidewalk point (a mark in the middle of a square or a pond is not a place to stand)
 Travel.STOPS = {
-	{ id = "ferry", name = "Ferry Harbour", line = "The relief boats, the crossing times, the old radio.", mark = "ferry_harbor" },
 	{ id = "home", name = "Home", line = "The street in front of your home." },
+	{ id = "ferry", name = "Ferry Harbour", line = "The relief boats, the crossing times, the old radio.", mark = "ferry_harbor" },
 	{ id = "hq", name = "Hunter HQ", line = "The Association: licences, ranks and the Gate board.", mark = "hq_entrance" },
 	{ id = "plaza", name = "The Plaza", line = "The big square and the news screen.", mark = "plaza", snap = true },
 	{ id = "market", name = "Market Street", line = "Stalls, the weaponsmith's forge and the auction.", mark = "market_gate", snap = true },

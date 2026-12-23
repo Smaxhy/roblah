@@ -96,11 +96,11 @@ function CityDetail.forecourt(parent: Instance, center: Vector3, face: number, e
 
 	-- hedges with a bench before each, facing the court; flags at the court's corners
 	for s = -1, 1, 2 do
-		b("HedgeBed", s * 38, 1.1, mid - 2, 5, 1, 15, STONE, M.Concrete, nil, true)
-		b("Hedge", s * 38, 2.3, mid - 2, 4.2, 1.8, 14.2, C(66, 118, 70), M.LeafyGrass)
-		b("CourtBench", s * 33.6, 1.7, mid - 2, 2, 0.4, 11, C(142, 100, 66), M.WoodPlanks, nil, true)
+		b("HedgeBed", s * 38, 1.1, mid + 2, 5, 1, 15, STONE, M.Concrete, nil, true)
+		b("Hedge", s * 38, 2.3, mid + 2, 4.2, 1.8, 14.2, C(66, 118, 70), M.LeafyGrass)
+		b("CourtBench", s * 33.6, 1.7, mid + 2, 2, 0.4, 11, C(142, 100, 66), M.WoodPlanks, nil, true)
 		for k = -1, 1, 2 do
-			b("BenchLeg", s * 33.6, 1.1, mid - 2 + k * 4, 1.6, 0.9, 0.5, INK, M.Metal)
+			b("BenchLeg", s * 33.6, 1.1, mid + 2 + k * 4, 1.6, 0.9, 0.5, INK, M.Metal)
 		end
 		round("FlagPole", s * 42, 15, edge + 9.4, 0.6, 29, C(206, 210, 216), M.Metal)
 		b("Flag", s * 42 - s * 3.6, 25.6, edge + 9.4, 6.6, 7, 0.2, if s < 0 then BLUE else PEARL, M.Fabric)
@@ -287,8 +287,61 @@ function CityDetail.streets(m: Instance, center: Vector3, c: any, edge: number, 
 		local tint = leaf[(c.i + c.j + k) % #leaf + 1]
 		local x, z = p[1], p[2]
 		b("StreetTrunk", x, 0.6 + 5 * s, z, 0.9 * s, 10 * s, 0.9 * s, C(98, 74, 54), M.Wood)
-		b("StreetCrown", x, 0.6 + 12.6 * s, z, 7.4 * s, 7.4 * s, 7.4 * s, tint, M.LeafyGrass, A(0.12, k * 0.7, 0.1))
+		-- (the world kit draws the crown as a clump of soft blocks)
+		local crown = b("StreetCrown", x, 0.6 + 12.6 * s, z, 7.4 * s, 7.4 * s, 7.4 * s, tint, M.LeafyGrass, A(0.12, k * 0.7, 0.1))
+		crown:SetAttribute("WorldRole", "crown_block")
 	end
+end
+
+-- the plain parts of the older pieces, given the kit's meshes by name (Hunter/WorldKit): the names of
+-- CityArchitecture, CityBlocks and Map that no role was given to. { role, degrees or how to turn it }
+local ROLE: { [string]: { any } } = {
+	["Rolling shutter"] = { "shutter_roll", "x" }, ["Sawtooth roof"] = { "roof_saw" }, ["Clerestory"] = { "windows_office" },
+	["Showroom"] = { "windows_shop", "x" }, ["Atrium windows"] = { "windows_office", "x" }, ["Ticket window"] = { "windows_shop" },
+	["Arcade rib"] = { "post_arcade" }, ["ArcadeColumn"] = { "post_arcade" }, ["Truss column"] = { "post_arcade" },
+	["Garden bed"] = { "planter_long", "long" }, ["Boxwood"] = { "hedge_box" }, ["GardenHedge"] = { "hedge_box" }, ["Hedge"] = { "hedge_box" },
+	["Paper lantern"] = { "lantern_ball" }, ["StreetTrunk"] = { "tree_trunk" }, ["TreeTrunk"] = { "tree_trunk" }, ["Turnstile"] = { "turnstile" },
+	["ShopFront"] = { "sign_fascia" }, ["Arcade"] = { "sign_fascia" }, ["ShopSign"] = { "sign_fascia" }, ["Folded awning"] = { "awning", "x" },
+}
+function CityDetail.roles(root: Instance): number
+	local n = 0
+	for _, p in root:GetDescendants() do
+		local def = p:IsA("BasePart") and ROLE[p.Name]
+		if def and p:GetAttribute("WorldRole") == nil and not p:GetAttribute("WorldCover") then
+			local size = (p :: BasePart).Size
+			local turn = 0
+			if def[2] == "x" and size.X < size.Z then
+				-- (thin along X: it looks out along X, away from the middle of the building it's on)
+				local host: BasePart? = nil
+				for _, s in (p.Parent :: Instance):GetChildren() do
+					if s:IsA("BasePart") and s:GetAttribute("WorldHost") == true then
+						host = s
+						break
+					end
+				end
+				local x = (p :: BasePart).CFrame.Position.X
+				local out = if host then x - host.CFrame.Position.X else 1
+				-- (a market street's fronts look into the lane between them)
+				if not host then
+					local cell = p.Parent and p.Parent:GetAttribute("CellX")
+					out = if type(cell) == "number" then cell - x else out
+				end
+				turn = if out > 0 then -90 else 90
+			elseif def[2] == "long" and size.X > size.Z then
+				turn = 90
+			elseif def[1] == "sign_fascia" then
+				-- (its words say which way it looks)
+				local gui = p:FindFirstChildOfClass("SurfaceGui")
+				turn = if not gui then 0 elseif gui.Face == Enum.NormalId.Back then 180 elseif gui.Face == Enum.NormalId.Right then -90 elseif gui.Face == Enum.NormalId.Left then 90 else 0
+			end
+			p:SetAttribute("WorldRole", def[1])
+			if turn ~= 0 then
+				p:SetAttribute("WorldTurn", turn)
+			end
+			n += 1
+		end
+	end
+	return n
 end
 
 return CityDetail
