@@ -32,6 +32,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 
+-- (the drawn beats over the solid pieces: the flash, the body, the ring, the floor)
+local MoveBeats = require(script.Parent:WaitForChild("MoveBeats"))
+
 local MoveForms = {}
 MoveForms.QUALITY = 2
 MoveForms.CAP = { [0] = 16, [1] = 30, [2] = 48 } -- pieces a move may draw, by quality
@@ -52,6 +55,8 @@ local function rnd(): number
 end
 local M_ = Enum.Material
 local BLOCK, BALL, CYL, WEDGE = Enum.PartType.Block, Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.PartType.Wedge
+-- (a corner wedge: a block cut to a point off to one side; one part, and never a plain box)
+local CORNER = Enum.PartType.CornerWedge
 
 -- ── the styles: one per element (and "crystal", a school's own) ─────────────────────────
 -- piece: what one piece is; mat: what big pieces are made of; tr: how see-through; glow: may its
@@ -228,28 +233,28 @@ end
 local function shapeOf(M: any, w: number, h: number): (Enum.PartType, Vector3, CFrame)
 	local piece = M.S.piece
 	if piece == "shard" then
-		return BLOCK, V(w, h, w), CFrame.Angles(0, pi / 4, 0)
+		return CORNER, V(w * 1.15, h * 1.25, w * 1.15), CFrame.Angles(0, pi / 4, 0)
 	elseif piece == "arc" then
 		return BLOCK, V(0.16 + w * 0.08, h * 1.8, 0.16 + w * 0.08), CFrame.new()
 	elseif piece == "tongue" then
-		return WEDGE, V(w * 0.5, h, w), CFrame.new()
+		return WEDGE, V(w * 0.34, h * 1.15, w), CFrame.new()
 	elseif piece == "slab" then
-		return BLOCK, V(w * 0.9, h, w * 0.3), CFrame.new()
+		return WEDGE, V(w * 0.34, h * 1.1, w), CFrame.new()
 	elseif piece == "ray" then
 		return BLOCK, V(w * 0.28, h * 2, w * 0.28), CFrame.new()
 	elseif piece == "bubble" or piece == "drop" then
 		local s = (w + h) * 0.85
 		return BALL, V(s, s, s), CFrame.new()
 	elseif piece == "rock" then
-		return BLOCK, V(w * 1.3, h, w * 1.1), CFrame.Angles(0, 0.6, 0)
+		return CORNER, V(w * 1.5, h * 1.2, w * 1.3), CFrame.Angles(0, 0.6, 0)
 	elseif piece == "gust" then
 		return BLOCK, V(w * 2.1, 0.12, w * 0.45), CFrame.new()
 	elseif piece == "blade" then
-		return BLOCK, V(w * 0.22, h, w * 0.8), CFrame.new()
+		return WEDGE, V(w * 0.16, h * 1.15, w * 0.7), CFrame.new()
 	elseif piece == "leaf" then
 		return BLOCK, V(w * 0.9, 0.1, w * 0.5), CFrame.new()
 	elseif piece == "prism" then
-		return BLOCK, V(w * 0.8, h, w * 0.8), CFrame.Angles(0, pi / 4, 0)
+		return CORNER, V(w * 0.95, h * 1.2, w * 0.95), CFrame.Angles(0, pi / 4, 0)
 	end
 	-- ripple: a thin disc lying flat (a cylinder's axis is X)
 	return CYL, V(0.14, w * 2, w * 2), CFrame.Angles(0, 0, pi / 2)
@@ -429,6 +434,10 @@ end
 -- a flat disc on the ground that widens and fades (a zone's floor, a ring's wake)
 local function floorDisc(M: any, at: Vector3, r0: number, r1: number, t0: number, life: number, tr: number?)
 	local base = tr or 0.7
+	-- (a picture of the style's own where this device has them; a plain disc where it doesn't)
+	if MoveBeats.floor(M, at, r0, r1, t0, life, clamp((1 - base) * 2.1, 0.3, 0.7)) then
+		return
+	end
 	raw(M, CYL, { Material = if M.S.dark then M_.SmoothPlastic else M_.Glass, Color = if M.S.dark then M.pal.dark else M.pal.core, Size = V(0.12, r0 * 2, r0 * 2) }, t0, life, function(p, u)
 		local r = r0 + (r1 - r0) * (1 - (1 - u) ^ 3)
 		p.Size = V(0.12, r * 2, r * 2)
@@ -491,13 +500,26 @@ local B: { [string]: (any) -> () } = {}
 
 -- the wind-up most thrown moves share: a few small pieces drawn in to the hands
 local function gather(M: any, at: Vector3, n: number, t: number)
+	if MoveBeats.gather(M, at, t + 0.04) then
+		n = math.ceil(n * 0.6)
+	end
 	for i = 1, countOf(M, n) do
 		local a = (i / n) * pi * 2
 		fly(M, at + V(cos(a) * 2.2, 0.6 * sin(a * 2), sin(a) * 2.2) * M.s, at, { w = 0.3 * M.s, h = 0.5 * M.s, dur = t, i = i })
 	end
 end
-local function land(M: any, at: Vector3, n: number, t0: number)
+local function land(M: any, at: Vector3, n: number, t0: number, o: any?)
 	chips(M, at, n, 9 * M.s, t0)
+	-- (its beats: client/MoveBeats)
+	local oo = if o then table.clone(o) else {}
+	oo.t0 = t0
+	if oo.dir == nil then
+		oo.dir = M.I.dir
+	end
+	M.landed = true
+	if MoveBeats.hit(M, at, oo) then
+		return
+	end
 	if t0 <= 0.02 then
 		glints(M, at, 8, 0.5 * M.s)
 		glow(M, at, 3, 12 * M.s, 0.4)
@@ -553,6 +575,7 @@ B.beam = function(M)
 		stand(M, at, { w = 0.3 * M.s, h = 0.6 * M.s, t0 = 0.05 + u * 0.12, rise = 0.08, hold = hold, fade = 0.3, i = i, tilt = CFrame.Angles(ang, 0, 0), float = 0 })
 	end
 	glow(M, a, 3, 14 * M.s, 0.5)
+	MoveBeats.shaft(M, a, b, wd, 0.02, hold)
 	land(M, b, 6, 0.12)
 end
 B.volley = function(M)
@@ -565,7 +588,7 @@ B.volley = function(M)
 		fly(M, a, b, { w = w, h = w * min(M.S.squat, 3), t0 = 0.05 + (i - 1) * 0.045, dur = T, side = ((i % 2) * 2 - 1) * (1.5 + i * 0.4), arc = 0.6, i = i })
 		fly(M, a, b, { w = w * 0.55, h = w * 1.1, t0 = 0.09 + (i - 1) * 0.045, dur = T, side = ((i % 2) * 2 - 1) * (1.5 + i * 0.4), arc = 0.6, i = i + 1 })
 		if i <= 3 then
-			chips(M, b, 3, 7 * M.s, 0.05 + (i - 1) * 0.045 + T)
+			land(M, b, 3, 0.05 + (i - 1) * 0.045 + T, { small = i > 1, dir = (b - a).Unit })
 		end
 	end
 	glow(M, a, 2.5, 10 * M.s, 0.3)
@@ -609,8 +632,12 @@ B.wave = function(M)
 			p.Transparency = clamp(M.S.tr + f, 0, 1)
 		end)
 	end
-	floorDisc(M, a:Lerp(b, 0.5), 1, w * 1.2, 0, T + 0.2, 0.8)
-	chips(M, b + V(0, 1, 0), 5, 8 * M.s, T)
+	-- (its crest, a cut of light laid along the ground it runs on, and where it breaks)
+	for i = 0, 1 do
+		local at = a:Lerp(b, 0.28 + i * 0.4) + UP * 0.9
+		MoveBeats.arc(M, CFrame.fromMatrix(at - M.I.dir * w * 0.7, M.I.dir:Cross(UP), UP, -M.I.dir), w * 1.15, { t0 = T * (0.2 + i * 0.4), sweep = 0.1, mirror = i == 1 })
+	end
+	land(M, b + V(0, 1, 0), 5, T, { R = w * 0.8 })
 end
 B.fan = function(M)
 	-- pieces sprouting through a sector in front, nearest first
@@ -628,7 +655,11 @@ B.fan = function(M)
 		stand(M, c + dirn * d0, { w = w, h = w * min(M.S.squat, 3.4), t0 = row * 0.07, hold = 0.35, i = i, yaw = math.atan2(-dirn.X, -dirn.Z) })
 	end
 	glow(M, c + M.I.dir * reach * 0.5 + UP * 2, 3, reach, 0.4)
-	chips(M, c + M.I.dir * reach * 0.6 + UP, 5, 9 * M.s, 0.3)
+	-- (three steps outward, each a bigger body than the last)
+	for i = 1, 3 do
+		MoveBeats.body(M, c + M.I.dir * reach * (0.18 + i * 0.22) + UP * (0.8 + i * 0.3), reach * (0.1 + i * 0.045), i * 0.06)
+	end
+	land(M, c + M.I.dir * reach * 0.62 + UP * 1.4, 5, 0.12, { R = reach * 0.16 })
 end
 B.crescent = function(M)
 	-- a crescent of thin pieces swept across in front, one side to the other
@@ -642,8 +673,13 @@ B.crescent = function(M)
 		local nxt = c + CFrame.Angles(0, (u + 0.2) * 1.1, 0):VectorToWorldSpace(M.I.dir) * r + UP * (u + 0.2) * 0.9
 		span(M, at, nxt, { width = (0.5 - math.abs(u) * 0.3) * M.s, t0 = (i - 1) * 0.018, snap = 0.05, hold = 0.12, fade = 0.2, tr = M.S.tr, color = pick(M, i), material = wear(M, 0.3, 0.3, 2) })
 	end
-	span(M, c + M.I.dir * r - M.I.right * r * 0.8, c + M.I.dir * r + M.I.right * r * 0.8, { width = 0.1 * M.s, snap = 0.08, hold = 0.1, fade = 0.2 })
-	chips(M, c + M.I.dir * r, 5, 8 * M.s, 0.12)
+	-- (the cut itself: one great crescent; from a B-rank up a second crosses it)
+	local tilt = CFrame.fromMatrix(c, M.I.dir:Cross(UP), UP, -M.I.dir)
+	MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(40)), r * 1.05, { sweep = 0.1 })
+	if M.tier >= 4 then
+		MoveBeats.arc(M, tilt * CFrame.Angles(0, 0, rad(-46)), r * 1.12, { t0 = 0.09, sweep = 0.1, mirror = true })
+	end
+	land(M, c + M.I.dir * r, 5, 0.1)
 end
 B.strike = function(M)
 	-- cuts crossing on the target, one for each blow
@@ -656,7 +692,10 @@ B.strike = function(M)
 			local off = (M.I.right * cos(a) + UP * sin(a)) * 2.6 * M.s
 			span(M, c - off, c + off, { width = 0.2 * M.s, t0 = (i - 1) * 0.07, snap = 0.05, hold = 0.08, fade = 0.2, color = pick(M, i) })
 		end
-		chips(M, c, 6, 9 * M.s, 0.05)
+		land(M, c, 6, 0.05 + (hits - 1) * 0.07, { small = j > 1 })
+		for i = 1, hits - 1 do
+			MoveBeats.hit(M, c, { small = true, t0 = (i - 1) * 0.07, noFloor = true, dir = M.I.right * (if i % 2 == 0 then 1 else -1) })
+		end
 	end
 	glow(M, list[1] + UP, 3, 10 * M.s, 0.3)
 end
@@ -686,9 +725,13 @@ B.ring = function(M)
 	local R = clamp(M.I.radius, 5, 30)
 	ringOf(M, c, R, 14 + M.tier, 1, 0, 0.55 + R * 0.012)
 	floorDisc(M, c, 1, R, 0, 0.6, 0.7)
-	core(M, c, 3 * M.s, 0, 0.35, 0.22)
 	glow(M, c + UP * 2, 4, R, 0.5)
-	chips(M, c + UP, 6, 10 * M.s, 0)
+	land(M, c + UP * 1.6, 6, 0, { R = clamp(R * 0.3, 2, 6), dir = UP })
+	-- (its body carried out with the ring)
+	for i = 1, countOf(M, 5) do
+		local a = i / 5 * pi * 2
+		MoveBeats.body(M, c + V(cos(a), 0, sin(a)) * R * 0.62 + UP * 0.8, clamp(R * 0.12, 1, 2.6), 0.12)
+	end
 end
 B.ripple = function(M)
 	-- low and wide: a wave running out along the ground, a second one behind it
@@ -698,6 +741,7 @@ B.ripple = function(M)
 	ringOf(M, c, R * 0.7, 8, 0.3, 0.12, 0.5)
 	floorDisc(M, c, 1, R, 0, 0.55, 0.65)
 	floorDisc(M, c, 1, R * 0.7, 0.12, 0.5, 0.75)
+	land(M, c + UP * 0.9, 4, 0, { R = clamp(R * 0.22, 1.6, 4.5), dir = UP })
 end
 B.cataclysm = function(M)
 	-- a district-size move: three rings one after another, pillars standing up across the area
@@ -715,6 +759,11 @@ B.cataclysm = function(M)
 	end
 	core(M, c, 30 * M.s, 0.1, 1.2, 0.5)
 	glow(M, c + UP * 6, 6, R, 1.2)
+	land(M, c + UP * 2, 8, 0.05, { R = clamp(R * 0.22, 4, 9), dir = UP })
+	for i = 1, countOf(M, 6) do
+		local a = i / 6 * pi * 2
+		MoveBeats.hit(M, c + V(cos(a), 0, sin(a)) * R * 0.6 + UP, { small = true, t0 = 0.2 + i * 0.07, noFloor = i > 2, dir = UP })
+	end
 end
 B.field = function(M)
 	-- a field: a rim of low pieces round the zone, and taller ones sprouting inside it in turns
@@ -755,6 +804,7 @@ B.rain = function(M)
 		fly(M, at + V(3, 26, -2), at, { w = w, h = w * min(M.S.squat, 3.5), t0 = t0, dur = 0.3, i = i })
 		if i % 3 == 0 then
 			chips(M, at + UP * 0.4, 2, 6 * M.s, t0 + 0.3)
+			MoveBeats.hit(M, at + UP * 0.8, { small = true, t0 = t0 + 0.3, noFloor = true, dir = UP })
 		end
 	end
 	floorDisc(M, c, R * 0.5, R, 0, secs + 0.4, 0.84)
@@ -780,6 +830,9 @@ B.wall = function(M)
 		end
 	end
 	chips(M, c + UP, 6, 8 * M.s, 0.1)
+	for i = -1, 1 do
+		MoveBeats.body(M, c + M.I.right * i * half * 0.6 + UP, 1.7 * M.s, 0.06 + math.abs(i) * 0.12)
+	end
 	chips(M, c + UP * 2, 6, 9 * M.s, 0.25 + secs + 0.3)
 	glints(M, c + UP * 3, 8, 0.5 * M.s)
 end
@@ -794,12 +847,17 @@ B.dome = function(M)
 		local w = 0.55 * M.s
 		stand(M, c + V(cos(a) * R, 0, sin(a) * R), { w = w, h = min(R * 0.7, w * min(M.S.squat, 4) * 1.6), t0 = i * 0.02, hold = secs, fade = 0.5, i = i, yaw = -a + pi / 2, tilt = CFrame.Angles(0, 0, rad(28)) })
 	end
+	-- (its shell only where there are no pictures: from inside, a ball of glass is fog)
+	if MoveBeats.ready() then
+		MoveBeats.shell(M, c, R, secs)
+	else
 	raw(M, BALL, { Material = M_.Glass, Color = M.colours[1], Size = V(1, 1, 1) }, 0, secs + 0.7, function(p, u)
 		local g = min(1, u * 7)
 		p.Size = V(1, 1, 1) * R * 2 * (0.3 + 0.7 * g)
 		p.CFrame = CFrame.new(c)
 		p.Transparency = clamp(0.86 + 0.14 * max(0, (u - 0.85) / 0.15), 0, 1)
 	end)
+	end
 	floorDisc(M, c, R * 0.6, R, 0, secs + 0.5, 0.8)
 	glow(M, c + UP * 3, 2, R, secs)
 end
@@ -851,6 +909,10 @@ B.cage = function(M)
 		stand(M, c + V(0, 4.2 * M.s, 0), { w = 1.3 * M.s, h = 2.2 * M.s, t0 = (j - 1) * 0.08 + 0.3, rise = 0.15, hold = hold - 0.05, fade = 0.35, i = 2, lean = 4 })
 		core(M, c, 5 * M.s, (j - 1) * 0.08 + 0.2, hold + 0.3)
 		chips(M, c + UP * 2.5, 10, 11 * M.s, (j - 1) * 0.08 + 0.3 + hold + 0.25, 0.6)
+		if j == 1 then
+			land(M, c + UP * 2, 3, 0.26, { R = r * 1.1, dir = UP })
+		end
+		MoveBeats.body(M, c + UP * 2.4, r, (j - 1) * 0.08 + 0.3 + hold + 0.25)
 		floorDisc(M, c, 0.5, r * 1.3, (j - 1) * 0.08, hold + 0.5, 0.75)
 	end
 	glints(M, M.I.to + UP * 2, 10, 0.5 * M.s)
@@ -884,8 +946,10 @@ B.spikes = function(M)
 		if i % 4 == 0 then
 			core(M, at, w * 2.6, u * 0.4 + 0.05, 0.8)
 			chips(M, at + UP, 2, 7 * M.s, u * 0.4 + 0.14 + 0.7 + 0.2)
+			MoveBeats.body(M, at + UP * 0.6, w * 1.5, u * 0.4)
 		end
 	end
+	land(M, b + UP * 1.4, 4, 0.4, { dir = UP })
 	glints(M, a:Lerp(b, 0.6) + UP * 2, 10, 0.5 * M.s)
 	glow(M, a:Lerp(b, 0.5) + UP * 2, 3, 16, 0.7)
 end
@@ -903,6 +967,7 @@ B.eruption = function(M)
 		stand(M, c + V(cos(a) * r, 0, sin(a) * r), { w = w, h = w * min(M.S.squat, 3.4) * 1.3, t0 = 0.04 + r / R * 0.14, rise = 0.14, hold = 0.55, i = i, yaw = -a + pi / 2, tilt = CFrame.Angles(0, 0, rad(-24)) })
 	end
 	chips(M, c + UP * 3, 12, 13 * M.s, 0.9, 0.7)
+	land(M, c + UP * 1.8, 4, 0.02, { R = clamp(R * 0.6, 2.2, 6), dir = UP })
 	floorDisc(M, c, 1, R * 1.6, 0, 0.7, 0.7)
 	glow(M, c + UP * 3, 5, R * 3, 0.8)
 end
@@ -935,6 +1000,10 @@ B.pillar = function(M)
 		stand(M, c + V(cos(a) * R, 0, sin(a) * R), { w = 0.6 * M.s, h = 0.6 * M.s * min(M.S.squat, 3.4) * 1.5, t0 = 0.05 + i * 0.02, hold = 0.7, i = i })
 	end
 	floorDisc(M, c, 1, R * 2.4, 0, 0.9, 0.7)
+	land(M, c + UP * 1.6, 4, 0.05, { R = R * 1.2, dir = UP })
+	for i = 1, countOf(M, 3) do
+		MoveBeats.body(M, c + UP * i * 4.5 * M.s, R * 0.75, 0.05 + i * 0.05)
+	end
 	glow(M, c + UP * 4, 5, 26, 0.9)
 end
 B.smite = function(M)
@@ -944,8 +1013,7 @@ B.smite = function(M)
 		local t0 = (j - 1) * 0.08
 		column(M, c, 34 * M.s, 1.4 * M.s, t0, 0.6, true)
 		ringOf(M, c, 5 * M.s, 7, 0.8, t0 + 0.1, 0.45)
-		chips(M, c + UP, 5, 10 * M.s, t0 + 0.1)
-		floorDisc(M, c, 0.6, 4.5 * M.s, t0 + 0.08, 0.6, 0.68)
+		land(M, c + UP * 1.2, 5, t0 + 0.09, { small = j > 1, dir = V(0, -1, 0), R = 2.6 * M.s })
 	end
 	glow(M, M.I.to + UP * 3, 5, 24, 0.5)
 end
@@ -966,7 +1034,11 @@ B.meteor = function(M)
 		local a = (i / 6) * pi * 2
 		stand(M, c + V(cos(a) * R * 0.35, 0, sin(a) * R * 0.35), { w = 1.1 * M.s, h = 3.6 * M.s, t0 = T + 0.03, rise = 0.12, hold = 0.6, i = i, yaw = -a + pi / 2, tilt = CFrame.Angles(0, 0, rad(-30)) })
 	end
-	chips(M, c + UP * 2, 12, 15 * M.s, T, 0.7)
+	land(M, c + UP * 1.8, 12, T, { R = clamp(R * 0.42, 3, 8), dir = V(0.35, -0.9, -0.2) })
+	for i = 1, countOf(M, 5) do
+		local a = i / 5 * pi * 2 + 0.4
+		MoveBeats.body(M, c + V(cos(a), 0, sin(a)) * R * 0.5 + UP, clamp(R * 0.17, 1.4, 3.4), T + 0.09)
+	end
 	floorDisc(M, c, 1, R, T, 0.9, 0.66)
 	task.delay(T, function()
 		glow(M, c + UP * 3, 6, R * 2, 0.8)
@@ -1008,7 +1080,10 @@ B.dash = function(M)
 	span(M, a + UP * 1.6, b + UP * 1.6, { width = 0.7 * M.s, snap = 0.12, hold = 0.04, fade = 0.3, tr = 0.7, color = M.colours[1] })
 	local e = b + UP * 1.6
 	span(M, e - M.I.right * 3 * M.s + UP, e + M.I.right * 3 * M.s - UP, { width = 0.2 * M.s, t0 = 0.12, snap = 0.05, hold = 0.1, fade = 0.2 })
-	chips(M, e, 6, 9 * M.s, 0.14)
+	-- (the cut across the end of it, and streaks of the ground it crossed)
+	local cutAt = CFrame.fromMatrix(e - M.I.dir * 1.5, M.I.dir:Cross(UP), UP, -M.I.dir) * CFrame.Angles(0, 0, rad(24))
+	MoveBeats.arc(M, cutAt, 4.2 * M.s, { t0 = 0.11, sweep = 0.07 })
+	land(M, e, 6, 0.13)
 end
 B.leap = function(M)
 	-- up and over: pieces along the arc, a crown where the Hunter comes down
@@ -1028,7 +1103,7 @@ B.leap = function(M)
 		stand(M, c + V(cos(ang) * R * 0.4, 0, sin(ang) * R * 0.4), { w = 0.8 * M.s, h = 2.6 * M.s, t0 = 0.32, rise = 0.1, hold = 0.4, i = i, yaw = -ang + pi / 2, tilt = CFrame.Angles(0, 0, rad(-28)) })
 	end
 	floorDisc(M, c, 1, R, 0.3, 0.6, 0.7)
-	chips(M, c + UP, 6, 10 * M.s, 0.32)
+	land(M, c + UP * 1.2, 6, 0.31, { R = clamp(R * 0.4, 2, 5), dir = V(0, -1, 0) })
 end
 B.blink = function(M)
 	-- gone here: pieces fold in and drop. There: they burst out and stand a moment
@@ -1042,7 +1117,8 @@ B.blink = function(M)
 	span(M, a + UP * 2.5, b + UP * 2.5, { width = 0.1 * M.s, snap = 0.1, hold = 0.03, fade = 0.3, tr = 0.4 })
 	floorDisc(M, a, 2, 0.4, 0, 0.35, 0.6)
 	floorDisc(M, b, 0.4, clamp(M.I.radius, 3, 8), 0.12, 0.5, 0.68)
-	chips(M, b + UP * 2, 6, 9 * M.s, 0.14)
+	MoveBeats.gather(M, a + UP * 2.4, 0.12)
+	land(M, b + UP * 2, 6, 0.13)
 	glow(M, b + UP * 2, 3, 12, 0.4)
 end
 B.implode = function(M)
@@ -1063,7 +1139,8 @@ B.implode = function(M)
 		p.CFrame = CFrame.new(c)
 		p.Transparency = if M.S.dark then 0.1 else 0.45
 	end)
-	chips(M, c, 10, 13 * M.s, 0.62, 0.55)
+	MoveBeats.gather(M, c, 0.5)
+	land(M, c, 10, 0.6, { R = clamp(R * 0.3, 2.4, 6) })
 	task.delay(0.6, function()
 		glow(M, c, 5, R * 1.5, 0.5)
 	end)
@@ -1080,7 +1157,7 @@ B.chain = function(M)
 		-- (a kink in it half way, so it never reads as a beam)
 		local mid = prev:Lerp(c, 0.5) + V(rnd() - 0.5, rnd() * 1.2, rnd() - 0.5) * 2
 		stand(M, mid, { w = 0.3 * M.s, h = 0.3 * M.s * min(M.S.squat, 3), t0 = t0, rise = 0.05, hold = 0.2, fade = 0.2, i = i, float = 0 })
-		chips(M, c, 3, 7 * M.s, t0 + 0.05)
+		land(M, c, 3, t0 + 0.04, { small = i > 1, noFloor = i > 1, dir = (c - prev).Unit })
 		prev = c
 	end
 	glow(M, list[1] + UP, 3, 12, 0.4)

@@ -312,6 +312,22 @@ local function allowed(M: any, L: any): (boolean, string?)
 	end
 	return true
 end
+local MoveBeats: any = nil
+local function beatsReady(): boolean
+	if MoveBeats == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("MoveBeats") :: any)
+		end)
+		MoveBeats = if ok and m then m else false
+	end
+	if not MoveBeats then
+		return false
+	end
+	local ok, yes = pcall(MoveBeats.ready)
+	return ok and yes == true
+end
+local QUIET: { [string]: any } = {}
+FxLayers.QUIET = QUIET
 local function draw(M: any, L: any, at: Vector3?, strength: number?)
 	if L.kind == "core" then
 		return -- (the move's own shape: SkillFx draws it)
@@ -329,7 +345,15 @@ local function draw(M: any, L: any, at: Vector3?, strength: number?)
 	local before = pieces()
 	local prev = FxLayers.current
 	FxLayers.current = L
-	local okD, err = pcall(fn, M, L, where, k)
+	-- (where the move's own beats are drawn as pictures, client/MoveBeats, the layer that said the
+	-- same with shells, columns and rings of light gives way to a lighter one, or to nothing)
+	local light = if beatsReady() then QUIET[L.kind] else nil
+	local okD, err
+	if light == true then
+		okD = true
+	else
+		okD, err = pcall(if light then light :: any else fn, M, L, where, k)
+	end
 	FxLayers.current = prev
 	local got = math.max(0, pieces() - before)
 	M.spent += got
@@ -452,6 +476,95 @@ local function column(base: Vector3, h: number, width: number, color: Color3, li
 	local mid = base + Vector3.new(0, h / 2, 0)
 	CombatFx.tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(h * 0.3, width * 0.3, width * 0.3), CFrame = CFrame.new(base + Vector3.new(0, h * 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = (o and o.material) or Enum.Material.Neon, Transparency = (o and o.t0) or 0.15 }, life * 0.3,
 		{ Size = Vector3.new(h, width, width), CFrame = CFrame.new(mid) * CFrame.Angles(0, 0, math.rad(90)) }, { style = Enum.EasingStyle.Quart, after = { life * 0.7, { Size = Vector3.new(h * 1.1, width * 0.08, width * 0.08), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+end
+
+-- ── the lighter ones (client/MoveBeats carries the flash, the body, the ring and the floor) ──
+for _, name in { "glowShell", "pulseShell", "beacon", "shockwave", "debris", "flameBurst", "iceShards", "forkStrike", "spiral", "rockChunks", "splash", "lightRays", "tendrils", "bubbleCloud", "runeBurst", "bloom", "pulseRings", "crossCut", "groundCrack", "surge", "halo", "zoneMark" } do
+	QUIET[name] = true
+end
+-- a circle of signs is a caster's: under a mage or a healer, or a move of mana, light or void. Any
+-- other Hunter braces: the dust drawn in round their feet
+local SIGNS = { mana = true, holy = true, void = true, life = true }
+local function signs(M: any): boolean
+	local class = M.I and ((M.I.d and M.I.d.casterClass) or (M.I.def and M.I.def.class))
+	return class == "mage" or class == "healer" or SIGNS[M.el] == true
+end
+QUIET.glyph = function(M, L, at, k)
+	local S = SP()
+	if not S then
+		return
+	end
+	local t = if M.windupT and L.phase == "windup" then M.windupT + 0.2 else (L.dur or 0.45)
+	local core, glow = col(M, "core"), col(M, "glow")
+	local R = (1.7 + M.tier * 0.3) * math.clamp(k, 0.8, 1.2)
+	if signs(M) then
+		S.plane(if M.tier >= 4 then "magic_circle" else "glyph_ring", { at = at + Vector3.new(0, 0.04, 0), normal = UP, life = t, size = { { 0, R * 1.1 }, { 0.25, R * 2 }, { 1, R * 2.1 } }, alpha = { { 0, 0 }, { 0.2, 0.7 }, { 0.8, 0.6 }, { 1, 0 } }, color = core, bright = 1.3, rot = math.random() * 360, spin = 40 })
+	else
+		S.plane("shockring", { at = at + Vector3.new(0, 0.05, 0), normal = UP, life = t, size = { { 0, R * 3.4 }, { 1, R * 1.1 } }, alpha = { { 0, 0 }, { 0.3, 0.35 }, { 1, 0.6 } }, color = glow, bright = 1.1, rot = math.random() * 360, spin = -120 })
+		CombatFx.dustKick(at, math.floor(2 + M.tier * 0.7), 1.1)
+	end
+	if L.closing then
+		S.plane("ring", { at = at + Vector3.new(0, 0.06, 0), normal = UP, life = t, size = { { 0, 12 + M.tier }, { 1, 3.4 } }, alpha = { { 0, 0 }, { 0.4, 0.28 }, { 1, 0.6 } }, color = glow, bright = 1.15 })
+	end
+	CombatFx.light(at + Vector3.new(0, 1, 0), glow, 1.6, 6 + M.tier, 9 + M.tier * 1.5, t)
+end
+-- loosed: a hard little star at the hands, and the air opening the way it goes
+QUIET.muzzle = function(M, L, at, k)
+	local S = SP()
+	local core, glow = col(M, "core"), col(M, "glow")
+	if S then
+		local R = (0.9 + M.tier * 0.2) * k
+		S.emit("hitstar", { at = at, life = 0.09, size = { { 0, R * 1.3 }, { 1, R * 2.3 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = WHITE:Lerp(core, 0.3), bright = 2, rot = math.random() * 360 })
+		if M.recipe.travels then
+			S.plane("shockring", { at = at + M.dir * 0.8, normal = M.dir, faceCamera = true, delay = 0.02, life = 0.22, size = { { 0, R * 0.8 }, { 0.4, R * 2.8 }, { 1, R * 3.4 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = glow, bright = 1.6, rot = math.random() * 360 })
+		end
+	end
+	CombatFx.sparkSpray(at, core, 2 + math.floor(M.tier / 2), { dir = M.dir, spread = 0.35, speed = 14, len = 0.7 })
+	CombatFx.light(at, core, 3 + M.tier * 0.8, 5, 9 + M.tier * 1.5, 0.22)
+end
+-- where it lands: only what the body and the camera do about it (the picture of it is the move's)
+QUIET.hitFlash = function(M, L, at, k)
+	local cue = L.cue or {}
+	if M.landed > 1 then
+		return
+	end
+	if cue.quake and ctx.shake then
+		pcall(ctx.shake, at, 1.6 + M.tier * 0.35, 90 + M.tier * 12)
+	elseif cue.shake and ctx.shake then
+		pcall(ctx.shake, at, 0.4 + M.tier * 0.24 + (if cue.awakened then 0.4 else 0), 40 + M.tier * 10)
+	end
+	if cue.hitstop and M.me then
+		pcall(CombatFx.hitstop, CombatFx.hitstopFor(0.8 + M.tier * 0.3))
+	end
+	if cue.cinematic and not M.cine and not (M.I and M.I.cine) then
+		M.cine = true
+		if M.I then
+			M.I.cine = true
+		end
+		pcall(CombatFx.cinematic, at, col(M, "core"), { mine = M.me, ult = M.recipe.ult, floor = M.floor, tier = M.tier })
+	end
+end
+-- a guard: plates of it round the body, not a ball
+QUIET.shell = function(M, L, at, k)
+	pcall(MoveBeats.shell, { pal = { core = col(M, "core"), glow = col(M, "glow"), dark = col(M, "dark") } }, at - Vector3.new(0, 2.6, 0), 2.5 * k, L.dur or 0.8)
+end
+QUIET.gather = function(M, L, at, k)
+	local t = if M.windupT then M.windupT else (L.dur or 0.12)
+	local glow, core = col(M, "glow"), col(M, "core")
+	CombatFx.gather(at + Vector3.new(0, 0.3, 0), glow, tierN(M, 4, 1), (2.6 + M.tier * 0.35) * math.clamp(k, 0.8, 1.4), t)
+	CombatFx.charge(weaponTip(M), core, math.max(0.1, t), (0.5 + M.tier * 0.1) * math.clamp(k, 0.8, 1.3))
+end
+-- light going up off the feet: a few thin lines of it, each its own height
+QUIET.risingLight = function(M, L, at, k)
+	local glow = col(M, "glow")
+	for i = 1, 2 + math.floor(M.tier / 2) do
+		local a = i * 2.4
+		local p = at + Vector3.new(math.cos(a), 0, math.sin(a)) * (0.9 + (i % 3) * 0.5)
+		after(M, i * 0.035, function()
+			CombatFx.streak(p, p + Vector3.new(0, (3 + (i % 3) * 1.6 + M.tier * 0.5) * k, 0), glow, 0.18, 0.4)
+		end)
+	end
+	CombatFx.motes(at + Vector3.new(0, 0.5, 0), glow, 4 + M.tier, k)
 end
 
 -- ── the wind-up ──
