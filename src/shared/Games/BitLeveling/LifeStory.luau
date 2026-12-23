@@ -128,6 +128,23 @@ function LS.install(pack: any): any
 		byId[e.id] = e
 	end
 
+	-- NOTHING HURTS ANYONE BEFORE 13: a card that can take a life (a result with a `cause`) never
+	-- comes by itself to a child, whatever age its own file says
+	for _, e in pack.events or {} do
+		local deadly = false
+		for _, c in e.choices or {} do
+			for _, r in { c.result or false, c.win or false, c.lose or false, c.fled or false } do
+				if type(r) == "table" and (r.cause ~= nil or r.die ~= nil) then
+					deadly = true
+				end
+			end
+		end
+		if deadly and (e.weight or 10) > 0 and ((e.when and e.when.minAge) or 0) < 13 then
+			e.when = table.clone(e.when or {})
+			e.when.minAge = 13
+		end
+	end
+
 	local function fits(life: any, id: string?): boolean
 		local e = id and byId[id]
 		if not e or (life.history and life.history[id]) then
@@ -578,7 +595,7 @@ function LS.install(pack: any): any
 			return Opening.gatesCleared(life), s.need
 		elseif s.k == "guild" then
 			local gd = life.gd
-			return if (gd and gd.guild ~= nil) or life.flags.gd_member or life.flags.gd_own then 1 else 0, 1
+			return if (gd and gd.guild ~= nil) or life.flags.gd_member or life.flags.sgg_own then 1 else 0, 1
 		end
 		return 1, 1
 	end
@@ -1432,7 +1449,7 @@ function LS.install(pack: any): any
 					return { id = "between", text = "Spend time with " .. best.first, why = string.format("It's been %s. People tab.", if since >= life.age then "too long" else Memory.ago(since):gsub(" ago", "")) }
 				end
 			end
-			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.gd_own) then
+			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.sgg_own) then
 				local a = LS.ages(life)
 				local nxt = life.ls and a[(life.ls.ch or 0) + 1]
 				return { id = "between", text = "Live a little", why = if nxt then string.format("Your next chapter starts around age %d. See people, train, work.", nxt) else "You've earned it." }

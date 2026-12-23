@@ -75,6 +75,17 @@ do
 			end
 		end
 	end
+	local deadly = {}
+	for _, e in pack.events do
+		if (e.weight or 10) > 0 and ((e.when and e.when.minAge) or 0) < 13 then
+			for _, c in e.choices or {} do
+				if (c.lose and c.lose.cause) or (c.result and c.result.cause) then
+					table.insert(deadly, e.id)
+				end
+			end
+		end
+	end
+	check(#deadly == 0, "nothing that can take a life comes to a child", table.concat(deadly, " "))
 	check(ownCount >= 90, string.format("%d cards of the life's own story", ownCount))
 	check(#bad == 0, "every one reads well and leads somewhere", table.concat(bad, "; "))
 end
