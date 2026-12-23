@@ -374,6 +374,82 @@ do
 	check(cards / years >= 1.2 and cards / years <= 3.2, string.format("%.1f cards a grown year", cards / years))
 end
 
+-- ── the islands ──
+print("   the islands are one rare event")
+do
+	-- how many lives Saltwind is coming to, and what comes before it
+	local dealt, n, both = 0, 0, 0
+	for i = 1, 400 do
+		local life = sim:newLife({ seed = 50000 + i * 17, birthEra = "under" })
+		life.age = 13
+		life.year += 13
+		pack.worldStory.year(sim, life, sim.newReport())
+		n += 1
+		dealt += if life.ws.isleY then 1 else 0
+		both += if life.ws.isleY and life.ws.isleHeardY then 1 else 0
+	end
+	check(dealt / n > 0.15 and dealt / n < 0.35 and both == 0, string.format("Saltwind comes to %d of %d lives; the rest only hear of it", dealt, n))
+	local bare, went = {}, 0
+	for i, t in LIVES do
+		local h = t.life.history
+		local dark = h.ws_isle_dark_h or h.ws_isle_dark_c
+		if dark then
+			went += 1
+			if not (h.ws_salt_3 and h.ws_salt_3 < dark) then
+				table.insert(bare, t.kind .. i)
+			end
+		end
+	end
+	check(#bare == 0, string.format("never without its signs first (%d lives here had it)", went), table.concat(bare, " "))
+	-- a life made to have it: the three signs, a year apart, and then the call
+	local life = nil
+	for i = 1, 60 do
+		local l = sim:newLife({ seed = 90000 + i * 31, birthEra = "under" })
+		l.age = 13
+		l.year += 13
+		pack.worldStory.year(sim, l, sim.newReport())
+		if l.ws.isleY then
+			life = l
+			break
+		end
+	end
+	local order = {}
+	if life then
+		life.scheduled = {}
+		for _ = 1, 12 do
+			life.age += 1
+			life.year += 1
+			life.scheduled = {}
+			pack.worldStory.year(sim, life, sim.newReport())
+			for _, s in life.scheduled do
+				if starts(s.event, "ws_salt_") or starts(s.event, "ws_isle_dark") then
+					table.insert(order, s.event)
+					if starts(s.event, "ws_salt_") then
+						life.flags[s.event] = true
+					end
+				end
+			end
+			if #order > 0 and starts(order[#order], "ws_isle_dark") then
+				break
+			end
+		end
+	end
+	check(#order == 4 and order[1] == "ws_salt_1" and order[2] == "ws_salt_2" and order[3] == "ws_salt_3" and starts(order[4], "ws_isle_dark"), "a rumour, the news, someone you know, and then the call", table.concat(order, " "))
+	-- and no card that comes by chance takes anyone to an island
+	local loose = {}
+	for _, e in pack.events do
+		if (e.weight or 10) > 0 and not (e.when and e.when.flags) then
+			for _, c in e.choices or {} do
+				local words = string.lower(tostring(c.label))
+				if string.find(words, "island", 1, true) and not string.find(words, "look up", 1, true) or string.find(words, "ferry", 1, true) then
+					table.insert(loose, e.id)
+				end
+			end
+		end
+	end
+	check(#loose == 0, "no card that comes by chance takes anyone to an island", table.concat(loose, " "))
+end
+
 -- ── 6. two lives ──
 print("6. two lives of one class are two stories")
 do

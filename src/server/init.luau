@@ -778,7 +778,7 @@ function Server.start()
             elseif not f.licensed then
                 title,why,nextStep="Your first licence","You need a licence to enter Gates.","Finish your exam on the timeline. Then open City."
             elseif ws.crown and ws.crown.done then
-                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More or explore Jeju by ferry."
+                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or defend the city with friends."
             elseif ws.isle and ws.isle.done then
                 title,why,nextStep="The quiet after Saltwind","The rescue is over. The next threat will reach the mainland.","Upgrade equipment in the forge. Age up to continue."
             else

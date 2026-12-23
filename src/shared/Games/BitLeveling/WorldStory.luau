@@ -5,7 +5,7 @@
 	THE ARCS. Every once in a while the world has a big story of its own, over years, and a life
 	can choose to be in it or not. Both are this game's own, never canon's (canon's Jeju raid and
 	the war are only ever on the news):
-		island   SALTWIND ISLAND: a Gate breaks open on an island and a swarm of glass-winged
+		island   (rare: WS.ISLE_CHANCE, after the three signs ws_salt_1..3) SALTWIND ISLAND: a Gate breaks open on an island and a swarm of glass-winged
 		         wasps cuts it off. The relief force lands on the beach, then goes into the hive.
 		         Stages: dark (the call) -> land (the beach raid) -> heart (the hive raid) -> after.
 		crowns   THE OLD CROWNS: three crowned kings and queens from beyond the Gates send a
@@ -43,6 +43,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 
 local WS = {}
 
+WS.ISLE_CHANCE = 0.25 -- how many lives Saltwind's own arc comes to
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
 WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
 
@@ -210,7 +211,7 @@ function WS.install(pack: any): any
             if not ws.signalCalendar then
                 local y=life.year or 0
                 local start=y+math.max(if ws.crown and not life.flags.ws_crown_end then 1 else 0,16-life.age)
-                if not ws.isle then ws.isleY=math.min(ws.isleY or start,start+2) end
+                if not ws.isle and ws.isleY then ws.isleY=math.min(ws.isleY,start+2) end
                 local invasion=math.max(y+2,start+5)
                 if not ws.crown then ws.crownY=math.min(ws.crownY or invasion,invasion+1) end
                 ws.signalCalendar=true
@@ -233,18 +234,29 @@ function WS.install(pack: any): any
 			end
 			return nil
 		end
-		ws.isleY = yearFor(16, 18) or math.max(3,life.year or 0,born+16)
-		ws.crownY = yearFor(21, 24) or math.max(3,life.year or 0,born+21)
+		-- SALTWIND IS RARE (the owner: islands are for one special, big event, never at random): about
+		-- one life in four, never two of a player's lives running, and never without three signs
+		-- first (ws_salt_1..3). Every other life only hears about it on the news.
+		local stale = life.stale or {}
+		local isleYear = yearFor(19, 21) or math.max(6,life.year or 0,born+19)
+		if not (stale.ws_isle_dark_h or stale.ws_isle_dark_c) and Rng.chance(ws, WS.ISLE_CHANCE) then
+			ws.isleY = isleYear
+		else
+			ws.isleHeardY = isleYear
+		end
+		ws.crownY = yearFor(23, 25) or math.max(3,life.year or 0,born+23)
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
 			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
 		end
-		-- (a player whose last lives had one of them doesn't get it every time)
-		local stale = life.stale or {}
-		if (stale.ws_isle_dark_h or stale.ws_isle_dark_c) and Rng.chance(ws, 0.6) then
-			ws.isleY = nil
-		end
-		if (stale.ws_crown_omen_h or stale.ws_crown_omen_c) and ws.isleY and Rng.chance(ws, 0.5) then
+		if (stale.ws_crown_omen_h or stale.ws_crown_omen_c) and Rng.chance(ws, 0.5) then
 			ws.crownY = nil
+		end
+		-- (never in the war year)
+		if ws.isleY == 12 then
+			ws.isleY = 13
+		end
+		if ws.crownY == 12 then
+			ws.crownY = 13
 		end
 		ws.strangerName = WS.STRANGERS[Rng.int(ws, 1, #WS.STRANGERS)]
 	end
@@ -387,6 +399,10 @@ function WS.install(pack: any): any
 				if at and y >= at and y <= at + 3 and (y == 12 or y < 3) then
 					ws[arc .. "Y"] = y + 1
 				end
+				return false
+			end
+			-- (Saltwind waits for its last sign to be answered, for three years at most)
+			if arc == "isle" and at and not life.flags.ws_salt_3 and y < at + 3 then
 				return false
 			end
 			st = { n = 0, due = y, at = y }
@@ -559,6 +575,29 @@ function WS.install(pack: any): any
 				bump("willpower", -1, deltas)
 				bump("charisma", -1, deltas)
 				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. You wrote a message, and looked at it, and put the phone down.", deltas = deltas, thread = "people" })
+			end
+		end
+
+		-- the signs before Saltwind: a rumour, a line in the news, and then somebody you know
+		if ws.isleY and not ws.isle and life.age >= 13 and y >= 1 and gatesOn(life) then
+			for n = 1, 3 do
+				if y >= ws.isleY - (4 - n) and y < ws.isleY and not flags["ws_salt_" .. n] and ws.saltAt ~= y then
+					ws.saltAt = y
+					if fits(life, "ws_salt_" .. n) then
+						queue(life, "ws_salt_" .. n)
+					end
+					break
+				end
+			end
+		elseif ws.isleHeardY and pack.hunterWorld and gatesOn(life) then
+			-- (a life it doesn't come to: it's something that happened far away, to other people)
+			local HW = require(Engine:WaitForChild("HunterWorld")) :: any
+			if y >= ws.isleHeardY and not ws.heard then
+				ws.heard = y
+				HW.addNews(life, "national", "Saltwind Island has stopped answering. Relief boats have left from the south coast.", "bad")
+			elseif ws.heard and y > ws.heard and not ws.heardEnd then
+				ws.heardEnd = true
+				HW.addNews(life, "national", "Saltwind Island is quiet again. The boats are home. Most people had to look it up on a map.", "good")
 			end
 		end
 

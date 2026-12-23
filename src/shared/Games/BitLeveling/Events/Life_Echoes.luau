@@ -45,7 +45,7 @@ return {
 	}, { minAge = 20 }),
 
 	-- someone got YOU out
-	card("mem_debt_1", "apartment", "The Favour", "{memWho} carried you out of {memWhere}, {memAgo}. They've never mentioned it. Tonight they're at your door with a small child, a bag, and a look. 'Two nights,' they say. 'I wouldn't ask.'", {
+	card("mem_debt_1", "home", "The Favour", "{memWho} carried you out of {memWhere}, {memAgo}. They've never mentioned it. Tonight they're at your door with a small child, a bag, and a look. 'Two nights,' they say. 'I wouldn't ask.'", {
 		{ "'As long as you like.'", { charisma = 1, sanity = 2, person = { role = "mem", kind = "friend", bond = 72 }, page = "You paid back {memWho}, who'd carried you out of {memWhere}, with two nights' babysitting.", log = "It was eleven nights. The child ate only things that were yellow. When {memWho} came back, neither of them wanted to go." } },
 		{ "'Two nights. Then we're even.'", { willpower = 1, person = { role = "mem", kind = "acquaintance", bond = 40 }, page = "You and {memWho} are even, for {memWhere}.", log = "Two nights, exactly. {memWho} shook your hand at the door. 'Even,' they said. It sounded like something being put down." } },
 		{ "'It's a bad time.'", { sanity = -5, remember = { k = "grudge", what = "two nights", where = "your doorstep" }, page = "{memWho} once carried you out of {memWhere}. When they asked for help, you said it was a bad time.", log = "'Of course,' said {memWho}. 'Of course it is.' You listened to the child's shoes all the way down." } },
@@ -62,7 +62,7 @@ return {
 	}, { minAge = 17, gate = true }),
 
 	-- someone you helped
-	card("mem_kind_1", "cafe", "On the House", "'You can't pay here,' says the person at the till. 'Orders.' They point. {memWho} is at the back, in an apron, waving. You met at {memWhere}, {memAgo}. There's a photo of you over the coffee machine. You're blinking.", {
+	card("mem_kind_1", "diner", "On the House", "'You can't pay here,' says the person at the till. 'Orders.' They point. {memWho} is at the back, in an apron, waving. You met at {memWhere}, {memAgo}. There's a photo of you over the coffee machine. You're blinking.", {
 		{ "Eat everything", { sanity = 4, vitality = 2, person = { role = "mem", kind = "friend", bond = 62 }, page = "{memWho}, from {memWhere}, won't ever let you pay.", log = "You had the soup, the pie, and the other pie. {memWho} sat with you and told the story of {memWhere} to three tables. It's got better." } },
 		{ "Hide money under the plate", { money = -1, charisma = 1, sanity = 2, person = { role = "mem", kind = "friend", bond = 54 }, page = "{memWho} won't let you pay, so you hide it.", log = "You've been doing it for a year. They've been putting it back in your coat. It's always the same note." } },
 		{ "Ask them to take the photo down", { sanity = 1, page = "{memWho} put up a photo of you. You asked for a better one.", log = "'I've got others,' said {memWho}. They had. In the next one, you're blinking AND sneezing." } },

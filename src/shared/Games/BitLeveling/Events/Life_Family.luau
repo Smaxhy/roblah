@@ -38,12 +38,12 @@ return {
 	}, { flags = { "lsk_shop_closed" } }),
 
 	-- ── the night shift ──
-	card("lsk_nights_1", "apartment", "The Note on the Fridge", "{lsKinWhoC} cleans the big hospital at night. You're asleep when they get in and at school when they wake up, so you mostly meet on the fridge. Today's note says: 'Proud of you. Eat the green thing.'", {
+	card("lsk_nights_1", "home", "The Note on the Fridge", "{lsKinWhoC} cleans the big hospital at night. You're asleep when they get in and at school when they wake up, so you mostly meet on the fridge. Today's note says: 'Proud of you. Eat the green thing.'", {
 		{ "Write back a joke", { charisma = 1, setFlags = { "lsk_nights_jokes" }, page = "You and {lsKin} wrote jokes to each other on the fridge.", log = "In the morning there was a worse one underneath. It went on for years. Neither of you ever said it was a competition." } },
 		{ "Stay up to see them", { willpower = 1, page = "You stayed up to see {lsKin} come home.", log = "You lasted until four. They found you asleep on the doormat and carried you to bed with their coat still on." } },
 		{ "Eat the green thing", { vitality = 1, page = "You ate the green thing.", log = "Most of it. You drew a face with the rest and left it in the fridge with a note: 'He says thank you.'" } },
 	}),
-	card("lsk_nights_2", "apartment", "Six in the Morning", "{lsKin} is asleep at the kitchen table with one shoe on. Under their elbow is a letter from the doctor: no more nights. The date on it is two months old. They haven't told you.", {
+	card("lsk_nights_2", "home", "Six in the Morning", "{lsKin} is asleep at the kitchen table with one shoe on. Under their elbow is a letter from the doctor: no more nights. The date on it is two months old. They haven't told you.", {
 		{ "Make them stop. You'll earn.", { money = -4, willpower = 2, setFlags = { "lsk_nights_stopped" }, person = { role = "kin", bond = 8 }, page = "You made {lsKin} stop working nights.", log = "You had the argument in whispers because of the neighbours. You won. They slept for eleven hours and woke up furious." }, "Money will be tight." },
 		{ "Take every other night yourself", { vitality = -4, money = 3, setFlags = { "lsk_nights_stopped" }, person = { role = "kin", bond = 14 }, page = "You split the night shift with {lsKin}.", log = "You met each other in the corridor at three with two mops. It's one of the best memories you have." }, "Hard on you. Kind to them." },
 		{ "Pretend you never saw it", { sanity = -4, setFlags = { "lsk_nights_quiet" }, page = "You found {lsKin}'s letter, and said nothing.", log = "You slid the letter back and put the other shoe by the door. The note on the fridge that day said: 'All good here!'" } },
@@ -60,7 +60,7 @@ return {
 	}, { flags = { "lsk_nights_quiet" } }),
 
 	-- ── two of you ──
-	card("lsk_two_1", "apartment", "The Chalk Line", "You share a room with {lsKin}. Today they've drawn a chalk line down the middle of it. Fair's fair. But the door is on their side.", {
+	card("lsk_two_1", "home", "The Chalk Line", "You share a room with {lsKin}. Today they've drawn a chalk line down the middle of it. Fair's fair. But the door is on their side.", {
 		{ "Pay the toll", { money = 0, charisma = 1, setFlags = { "lsk_two_toll" }, page = "You paid {lsKin} a toll to use the bedroom door.", log = "One sweet per trip. By Friday {lsKin} had stomach ache and a guilty conscience, and the toll was cancelled." } },
 		{ "Rub the line out at night", { agility = 1, page = "You moved {lsKin}'s chalk line, one night at a time.", log = "You moved it a hand's width every night for a week. They didn't notice till they woke up on your side." } },
 		{ "Draw a door on your side", { intelligence = 1, page = "You drew yourself a door.", log = "It had a handle and a letterbox. {lsKin} posted something through it: a drawing of the two of you, on the same side." } },
@@ -70,7 +70,7 @@ return {
 		{ "'Give it one year. Then go.'", { intelligence = 1, setFlags = { "lsk_two_stayed" }, page = "You asked {lsKin} to wait one year.", log = "'One,' said {lsKin}, and held up a finger. It's still a joke in your house. It stopped being about one year a long time ago." }, "They'll wait." },
 		{ "'I'm scared for you.'", { willpower = 2, sanity = -1, setFlags = { "lsk_two_stayed" }, person = { role = "kin", bond = 8 }, page = "You told {lsKin} you were scared.", log = "It was so quiet you could hear the fridge. 'Me too,' said {lsKin}. They took the job at the depot desk instead." }, "It's true, anyway." },
 	}, { gate = true }),
-	card("lsk_two_3a", "apartment", "Crew Nine", "{lsKin}'s crew was cut off inside a Gate for two days. They walked out yesterday. They've slept, and eaten, and said nothing to anyone. Now they're sitting on your stairs with their boots on.", {
+	card("lsk_two_3a", "home", "Crew Nine", "{lsKin}'s crew was cut off inside a Gate for two days. They walked out yesterday. They've slept, and eaten, and said nothing to anyone. Now they're sitting on your stairs with their boots on.", {
 		{ "Sit down. Say nothing.", { sanity = -2, willpower = 2, person = { role = "kin", bond = 14 }, page = "You sat on the stairs with {lsKin} after Crew Nine.", log = "An hour. The light on the stairs went off every two minutes, and you took turns waving at it. Then {lsKin} started to talk." } },
 		{ "'You're done. Work with me.'", { money = -5, person = { role = "kin", bond = 4 }, page = "You got {lsKin} out of the crews.", log = "They said no, then yes, then no. On Thursday they turned up in a shirt. They're terrible at desks. They're alive." }, "It costs you. They'd be safe." },
 		{ "'Did everybody get out?'", { intelligence = 1, sanity = -3, remember = { k = "kind", who = "kin", what = "the stairs", where = "Crew Nine" }, person = { role = "kin", bond = 6 }, page = "You asked {lsKin} who didn't come back.", log = "'No,' said {lsKin}. They told you two names. You wrote them down, and you both went to see the families." } },

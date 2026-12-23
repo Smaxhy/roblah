@@ -856,6 +856,10 @@ function LS.install(pack: any): any
 			tell("ot", t.name .. ": you got to the end of it." .. (if k then " You kept " .. string.lower(k.name) .. "." else ""))
 		end
 		if f.ws_isle_end then
+			if f.ws_salt_3 and not ls.told.isle then
+				-- (whoever went comes home: it's a rescue, whatever became of the pier)
+				tell("islePal", (if f.ws_isle_sealed then "{lsPal} came home on the ferry with thirty children" else "{lsPal} came home in a life raft") .. ", and no hat.")
+			end
 			tell("isle", if f.ws_isle_sealed then ISLE[1] else ISLE[2])
 		end
 		if f.ws_crown_end then
@@ -930,7 +934,7 @@ function LS.install(pack: any): any
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "lc_", "mem_" }
+	local STORY = { "ws_salt_", "lc_", "mem_" }
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
 	local FLAVOUR = { "vi_", "vn_", "vb_", "vg_", "ve_", "vw_", "vj_", "acx_" }
@@ -1131,6 +1135,19 @@ function LS.install(pack: any): any
 			if (room > 0 and not (full and opener)) or (#out == 0 and not (full and opener)) then
 				room -= 1
 				table.insert(out, id)
+			end
+		end
+		-- a thin year has room for one more small thing (never a Gate, or the start of a long story)
+		if life.age >= 13 and not big and #out < 2 then
+			life.queue = {}
+			sim:rollEvents(life, 3)
+			for _, id in life.queue do
+				local e = byId[id]
+				local again = life.history and life.history[id] ~= nil
+				local opener = ix and ix.threadOf[id] ~= nil and full
+				if #out < 2 and e and not again and not seen[id] and not opener and not api.asksGate(id) then
+					table.insert(out, id)
+				end
 			end
 		end
 		ls.wait = if next(wait) then wait else nil
@@ -1346,6 +1363,11 @@ function LS.install(pack: any): any
 		end
 		ctx.lsHeir = heir or "the kid downstairs"
 		ctx.lsRivalThing = RIVAL_THING[ls.rivalLine or "mirror"]
+		-- (Saltwind: somebody you know is out there)
+		if f.ws_salt_3 then
+			ctx.firstSignal = if f.ws_salt_whistle then "Behind her, very faint, somebody is blowing a whistle. You know that whistle. You gave it to " .. ctx.lsPal .. "."
+				else ctx.lsPal .. " is out there. Their phone rings, and rings."
+		end
 		-- (cards that name a rank or a guild master outside a Gate: never a bare {token})
 		ctx.gRank = ctx.gRank or (({ "E", "D", "C", "B", "A", "S" })[r] .. "-rank")
 		ctx.gdMaster = ctx.gdMaster or "The guild master"

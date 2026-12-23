@@ -371,9 +371,9 @@ add(M({ npc = "npc_aleksandra_nowak", kind = "acquaintance", bond = 20, weight =
 }))
 add(M({ npc = "npc_rafael_cruz", kind = "friend", bond = 30, weight = 4,
 	when = { minAge = 16, district = "incheon", minYear = 3 },
-	title = "The Ferry Back",
-	text = "A Gate has opened on one of the islands off Incheon, and every ferry has been ordered back to port except one, whose engineer has talked the captain into one more trip for the people on the pier. You're on the pier.",
-	yes = { label = "Help load the ferry", log = "Two hundred people in one trip. The engineer, a cheerful Filipino with grease to the elbows, sang the whole crossing. Badly. Everyone joined in.", gains = { charisma = 1, sanity = 2 } },
+	title = "One More Trip",
+	text = "A Gate has opened on the old sea wall at Incheon, and every harbour boat has been ordered away, except one. Its engineer has talked the captain into one more trip for the people cut off at the end of the pier. You're at the end of the pier.",
+	yes = { label = "Help load the boat", log = "Two hundred people in one trip. The engineer, a cheerful Filipino with grease to the elbows, sang the whole crossing. Badly. Everyone joined in.", gains = { charisma = 1, sanity = 2 } },
 	no = { label = "Get on and keep your head down", log = "You got off at the port alive and very grateful to a man whose name you didn't catch." },
 }))
 add(M({ npc = "npc_kyunghee_myung", kind = "acquaintance", bond = 22, weight = 4,

@@ -69,6 +69,12 @@ result. They come back
 Gate asked for a year and two in any five. A new side story waits while two are running. What doesn't fit comes next
 year. Gates the player goes looking for (DO, the city) are never limited.
 
+**Saltwind is rare.** Islands are for one special event (the owner's rule), so its arc comes to about one life in four
+(`WorldStory.ISLE_CHANCE`), never to two of a player's lives running, and never without three signs a year apart: glass
+wings in the fishing nets (`ws_salt_1`), a lighthouse on the news (`ws_salt_2`), and your friend taking a job on the ferry
+(`ws_salt_3`). Then the call (`ws_isle_dark_h` / `_c`), and the arc as before: its ids and flags are unchanged, and the live
+event hooks to them. Every other life hears two lines of news about it. No card that comes by chance opens an island.
+
 ## Adding to it
 
 - A city scene: one `card(...)` in `Events/Life_City.luau`, and its id in `CITY` in `LifeStory.luau`. Give it a way
