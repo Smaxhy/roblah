@@ -268,11 +268,19 @@ def col_text(c):
 
 def main(designs):
     """designs: {id: fn -> Design}"""
+    from wk_marks import set_marks
+
+    listed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "weapon_list.json")))
+    family = {x.get("kit") or x["id"]: x["family"] for x in listed}
+    marks = {}
     os.makedirs(DEST, exist_ok=True)
     meshes, order, by_hash = {}, [], {}
     lines, stats, pics = [], {}, {}
     for id, fn in designs.items():
         d = fn().finish()
+        note = set_marks(d, family.get(id) or id.rsplit("_", 1)[0])
+        if note:
+            marks[id] = note
         rows, boxes = [], []
         ymin, ymax = 1e9, -1e9
         for key in sorted(d.groups, key=lambda k: (k[0], k[2] or "", k[1])):
@@ -360,3 +368,6 @@ def main(designs):
     for id, s in list(stats.items())[:12]:
         print("  %-16s %5d triangles, %2d MeshParts, %2d plain parts" % (id, s["tris"], s["parts"], s["boxes"]))
     json.dump(stats, open(os.path.join(OUT, "weapon_pack.json"), "w"), indent=0)
+    print("  marks put right on %d designs%s" % (len(marks), "" if os.environ.get("WK_MARKS") else " (WK_MARKS=<file.json> lists them)"))
+    if os.environ.get("WK_MARKS"):
+        json.dump(marks, open(os.environ["WK_MARKS"], "w"), indent=0)
