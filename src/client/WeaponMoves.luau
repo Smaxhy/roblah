@@ -184,6 +184,11 @@ local function finish(clip: any): any
 	local first = clip.keys[1]
 	local z0 = nil
 	for _, k in clip.keys do
+		if k.aimL then
+			clip.ownAims = true -- (both hands' weapons are posed)
+		end
+	end
+	for _, k in clip.keys do
 		if not k.ready then
 			if not z0 then
 				-- (wound up, the body sits a little behind where it stood)

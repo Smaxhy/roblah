@@ -1,5 +1,5 @@
 --[[
-	THE EFFECT TEXTURES, BUILT ON THIS CLIENT (BitLeveling): the 35 pictures tools/vfx draws
+	THE EFFECT TEXTURES, BUILT ON THIS CLIENT (BitLeveling): the 47 pictures tools/vfx draws
 	(sparks, smoke, glows, slashes, rings, runes...) come inside the place as data
 	(Hunter/FxTexturePack, no upload and no Open Cloud key); this turns each one into an
 	EditableImage at start, a few a frame, and hands out Content.fromObject(image) for the
@@ -35,7 +35,7 @@
 
 local FxTextures = {}
 
--- bytes of RGBA a tier may build (the PC builds the whole pack, about 7.9 MB)
+-- bytes of RGBA a tier may build (the PC builds the whole pack, about 10 MB)
 FxTextures.BUDGET = { high = 16 * 1024 * 1024, base = 2_700_000 }
 FxTextures.SLICE = { high = 0.006, base = 0.003 } -- seconds of work a frame
 FxTextures.opaque = true -- (turn each finished image into DataModel content when Roblox can)
