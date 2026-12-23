@@ -77,8 +77,9 @@ local function step(dt: number)
 				drop(n, key)
 			elseif h.step then
 				h.t += dt
-				local ok = pcall(h.step, h, dt, h.t)
+				local ok, err = pcall(h.step, h, dt, h.t)
 				if not ok then
+					warn("[PlayFx] " .. key .. ": " .. tostring(err))
 					h.step = nil
 				end
 			end
@@ -1481,7 +1482,7 @@ local function start()
 	end
 	ready = true
 	K = (require(script.Parent:WaitForChild("SkillFx")) :: any).kit
-	RunService.Heartbeat:Connect(step)
+	RunService.RenderStepped:Connect(step)
 end
 function PlayFx.on(d: any): boolean
 	if type(d) ~= "table" or type(d.play) ~= "string" or type(d.n) ~= "number" then

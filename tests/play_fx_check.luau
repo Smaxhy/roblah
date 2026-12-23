@@ -54,7 +54,7 @@ for _, take in takes do
 	table.clear(errors)
 	A.byId[take.row.id] = take.row
 	local name = take.play .. " " .. take.form
-	local made0, most, last = SkillFx.made, 0, 0
+	local most, last = 0, 0
 	for _, b in take.beats do
 		local d = b.d
 		for k, v in d do
@@ -80,16 +80,17 @@ for _, take in takes do
 		if not ok then
 			table.insert(errors, tostring(res))
 		end
-		most = math.max(most, h.CombatFx.counts().parts)
+		-- (what is out right now, parts and pictures both)
+		local l = h.live()
+		most = math.max(most, l.parts + (l.sprites or 0) + (l.planes or 0) + (l.rigs or 0))
 	end
 	h.advance(last + 1)
 	if #errors > 0 then
 		table.insert(bad, name .. ": " .. errors[1])
 	end
-	local made = SkillFx.made - made0
-	table.insert(rows, string.format("%-18s %3d beats %4d parts, %d at once", name, #take.beats, made, most))
-	if made < 6 then
-		table.insert(thin, name .. " " .. made)
+	table.insert(rows, string.format("%-18s %3d beats, %d things at once", name, #take.beats, most))
+	if most < 6 then
+		table.insert(thin, name .. " " .. most)
 	end
 	h.advance(last + 16)
 	local still = PlayFx.out()
