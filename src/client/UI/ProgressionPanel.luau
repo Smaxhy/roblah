@@ -297,7 +297,7 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	local tapWord = if input == "touch" or narrow then "Tap" elseif input == "pad" then "Press A on" else "Click"
 	local box = make("Frame", { Name = "SkyHint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(if narrow then 300 else 380, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = z }, parent)
 	Kit.corner(box, 10)
-	Kit.stroke(box, C.mana, 2, 0.1)
+	Kit.stroke(box, C.strokeHi, 1, 0.5)
 	Kit.padding(box, 16, 16, 16, 16)
 	Kit.list(box, 8)
 	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 16, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
@@ -401,7 +401,6 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
 	Kit.corner(track, 5)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.mana:Lerp(WHITE, 0.1)), ColorSequenceKeypoint.new(1, C.mana:Lerp(BLACK, 0.12)) }) }, fill)
 	local xpText = Kit.label(track, { Name = "Xp", Text = "", FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.5, ZIndex = Z + 5 })
 	-- (points, shards and the title: to the right of the bar on a desktop, a row under it on a phone)
 	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 52) else UDim2.new(0.5, 14, 0, 38), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -14, 0, 26), ZIndex = Z + 3 }, header)
@@ -955,7 +954,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, Active = true, ZIndex = Z + 14 }, page)
 		Kit.corner(box, 8)
-		Kit.stroke(box, C.mana, 2, 0.15)
+		Kit.stroke(box, C.strokeHi, 1, 0.5)
 		Kit.padding(box, 12, 14, 12, 14)
 		Kit.list(box, 8)
 		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 18 else 22, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
@@ -983,7 +982,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local col = Color3.fromRGB(pv.color.core[1], pv.color.core[2], pv.color.core[3])
 			local cardF = make("Frame", { Name = "Sub_" .. pv.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 15 }, row)
 			Kit.corner(cardF, 8)
-			Kit.stroke(cardF, col, 1.5, 0.3)
+			Kit.stroke(cardF, C.strokeHi, 1, 0.7)
 			Kit.padding(cardF, 10, 10, 10, 10)
 			Kit.list(cardF, 5)
 			Kit.label(cardF, { Name = "Name", Text = string.upper(pv.name), FontFace = F.display, TextSize = 17, TextColor3 = col:Lerp(WHITE, 0.35), Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = Z + 16 })
@@ -1023,7 +1022,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		paintButtons()
 		local back = make("TextButton", { Name = "ChooseBack", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "BACK TO THE SKY", TextColor3 = C.manaHi, FontFace = F.display, TextSize = 13, ZIndex = Z + 15 }, box)
 		Kit.corner(back, 6)
-		Kit.stroke(back, C.mana, 1, 0.4)
+		Kit.stroke(back, C.stroke, 1, 0.4)
 		back.Activated:Connect(function()
 			box:Destroy()
 		end)
@@ -1039,13 +1038,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		-- POINTS, BIG: what you can spend right now
 		local pointsBox = make("Frame", { Name = "PointsBox", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if narrow then 44 else 58), LayoutOrder = 0, ZIndex = Z + 4 }, box)
 		Kit.corner(pointsBox, 8)
-		Kit.stroke(pointsBox, C.mana, 1.5, 0.35)
+		Kit.stroke(pointsBox, C.stroke, 1, 1)
 		card.pointsBig = Kit.label(pointsBox, { Name = "PointsBig", Text = "0", FontFace = F.display, TextSize = if narrow then 32 else 42, TextColor3 = C.mana, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, if narrow then 76 else 96, 1, 0), ZIndex = Z + 5 })
 		card.pointsWord = Kit.label(pointsBox, { Name = "PointsWord", Text = "", RichText = true, FontFace = F.uiBold, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 88 else 108, 0), Size = UDim2.new(1, if narrow then -94 else -114, 1, 0), ZIndex = Z + 5 })
 		-- PICK NEXT: the one thing to do now, in words, and a button that does it
 		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 }, box)
 		Kit.corner(nextBox, 8)
-		Kit.stroke(nextBox, C.mana, 1.5, 0.2)
+		Kit.stroke(nextBox, C.stroke, 1, 1)
 		Kit.padding(nextBox, 10, 12, 10, 12)
 		Kit.list(nextBox, 4)
 		Kit.label(nextBox, { Name = "NextHead", Text = "PICK NEXT", FontFace = F.display, TextSize = 12, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
@@ -1083,7 +1082,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local word = if id == "general" then "GATE" elseif id == "sub" then "SUBCLASS" else string.upper(P.trees[id].title)
 			local b = make("TextButton", { Name = "Tree_" .. id, LayoutOrder = i, Size = UDim2.new(1 / #order, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = word, TextColor3 = col:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, chips)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				card.go(id)
 			end)
@@ -1138,7 +1137,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local col = TYPE_COLOR[t[1]] or C.mana
 			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = 11, ZIndex = Z + 5 }, types)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				pickType = if t[1] == "all" then nil else t[1]
 				paintSky()
@@ -1351,7 +1350,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for id, c in card.chips do
 			local on = if id == "sub" then (card.onBoard == true and ctx.sub ~= nil) else (id == showTree and not (card.onBoard and ctx.sub))
 			c.stroke.Transparency = if on then 0 else 0.5
-			c.stroke.Thickness = if on then 2 else 1
+			c.stroke.Color = if on then C.accent else C.stroke
+			c.button.BackgroundColor3 = if on then C.accentLo else C.panelHi
 		end
 		if card.chips.sub then
 			local s = ctx.sub and Sub.byId[ctx.sub]
@@ -1360,7 +1360,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		for id, c in card.types do
 			local on = (pickType or "all") == id
 			c.stroke.Transparency = if on then 0 else 0.6
-			c.stroke.Thickness = if on then 2 else 1
+			c.stroke.Color = if on then C.accent else C.stroke
+			c.button.BackgroundColor3 = if on then C.accentLo else C.panelHi
 		end
 		local id = focus
 		local n = id and P.nodes[id]
@@ -1460,7 +1461,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local col = TYPE_COLOR[t[1]] or C.mana
 			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = if narrow then 11 else 12, ZIndex = Z + 5 }, types)
 			Kit.corner(b, 6)
-			local st = Kit.stroke(b, col, 1, 0.5)
+			local st = Kit.stroke(b, C.stroke, 1, 0.5)
 			b.Activated:Connect(function()
 				pickType = if t[1] == "all" then nil else t[1]
 				fill()
@@ -1575,7 +1576,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local rowH = if narrow then 106 else 70
 				local rowF = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(C.mana, 0.12) else C.panelHi, BackgroundTransparency = if locked then 0.4 else 0, ZIndex = Z + 4 }, list)
 				Kit.corner(rowF, 7)
-				Kit.stroke(rowF, if awakened then C.mana else C.stroke, 1, if awakened then 0.2 else 0.4)
+				Kit.stroke(rowF, C.mana, 1, if awakened then 0.4 else 1)
 				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
 				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
 				local slot = onBar[id]
@@ -1660,7 +1661,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local col = if row.worn then C.good elseif row.earned then C.mana else C.stroke
 			local f = make("Frame", { Name = "Title_" .. t.id, LayoutOrder = i, BackgroundColor3 = if row.earned then C.panelHi else C.panelLo, ZIndex = Z + 4 }, list)
 			Kit.corner(f, 7)
-			Kit.stroke(f, col, if row.worn then 2 else 1, if row.earned then 0.2 else 0.5)
+			Kit.stroke(f, C.accent, 1, if row.worn then 0.2 else 1)
 			Kit.label(f, { Name = "Name", Text = string.upper(t.name), FontFace = F.display, TextSize = 14, TextColor3 = if row.earned then C.mana:Lerp(WHITE, 0.2) else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -130, 0, 18), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "How", Text = t.how, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -130, 0, 28), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "Gives", Text = string.format("%s · +%d point%s", (string.gsub(t.desc, "%.$", "")), t.points, if t.points == 1 then "" else "s"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if row.earned then C.good else C.faint, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 12, 1, if narrow then -38 else -28), Size = UDim2.new(1, -130, 0, if narrow then 32 else 24), ZIndex = Z + 5 })
@@ -1745,7 +1746,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local ok, why = P.canAscend(r, classKey or "none", id)
 				local row = make("Frame", { Name = "Asc_" .. id, LayoutOrder = nextOrder(), Size = UDim2.new(1, 0, 0, if narrow then 76 else 58), BackgroundColor3 = if have > 0 then C.panelHi:Lerp(C.mana, 0.08) else C.panelLo, ZIndex = Z + 4 }, list)
 				Kit.corner(row, 7)
-				Kit.stroke(row, if have > 0 then C.mana else C.stroke, 1, if have > 0 then 0.3 else 0.5)
+				Kit.stroke(row, C.stroke, 1, 1)
 				Kit.label(row, { Name = "Name", Text = string.upper(star.name), FontFace = F.display, TextSize = 14, TextColor3 = if have > 0 then C.mana else C.text, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -140, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
 				Kit.label(row, { Name = "Does", Text = star.desc, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 25), Size = UDim2.new(1, -140, 0, if narrow then 46 else 28), ZIndex = Z + 5 })
 				local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(118, 46), ZIndex = Z + 5 }, row)
@@ -1796,7 +1797,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local col = if b.done then C.good else C.mana
 			local f = make("Frame", { Name = "Bounty_" .. tostring(b.id), LayoutOrder = i, BackgroundColor3 = if b.done then C.panelHi else C.panelLo, Size = UDim2.new(1, 0, 0, if narrow then 92 else 78), ZIndex = Z + 4 }, list)
 			Kit.corner(f, 7)
-			Kit.stroke(f, col, if b.done then 2 else 1, 0.25)
+			Kit.stroke(f, C.stroke, 1, 1)
 			Kit.label(f, { Name = "Name", Text = string.upper(tostring(b.name)) .. (if b.done then "  ·  PAID" else ""), FontFace = F.display, TextSize = 15, TextColor3 = col:Lerp(WHITE, 0.2), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -150, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
 			Kit.label(f, { Name = "How", Text = tostring(b.how), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -150, 0, 20), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "Pays", Text = string.format("+%s XP  ·  +%d shards  ·  money", fmt(b.xp or 0), b.shards or 0), FontFace = F.uiBold, TextSize = 11, TextColor3 = if b.done then C.good else C.faint, Position = UDim2.new(0, 12, 1, -24), Size = UDim2.new(1, -150, 0, 16), ZIndex = Z + 5 })
