@@ -29,3 +29,6 @@ tools/blender/out/remesh/
 tools/blender/out/garments/
 tools/blender/out/beauty/
 tools/vfx/out_cv/
+tools/blender/out/garb.pkl
+tools/blender/out/pack_cache.pkl
+tools/blender/out/raster.so
