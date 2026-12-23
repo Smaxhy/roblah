@@ -23,10 +23,12 @@
 	hwBuildPick { id } (which complete build is on),
 	hwBuildWeapon { id } -> { ok, weapon }. Every payload is checked here.
 
-	A small API for the story (Games/BitLeveling/Events): a card raises a stat the way it always
-	did (result.strength = 4); Attributes.effects and PW.view say what that is worth in a Gate, and
-	a card can ask for a trained stat with when.min as before, because life.trained counts in
-	the life's own checks.
+	FOR THE STORY'S CARDS (Games/BitLeveling/Events), nothing new to learn:
+		result.strength = 4               raises the stat a weapon scales on, as it always did
+		when.min = { charisma = 60 }      the life's own stat and half its trained points
+		when.build = "warleader"          a named build complete (a list, or true for any)
+		life.trained, life.buildOn        the points spent, and the build that is on
+		Attributes.LINES[stat]            what a stat is for, in a Gate and in life, in words
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -86,6 +88,9 @@ function Power.install(L: any): any
 		local pts = st and key and type(st.pts) == "table" and st.pts[key] or nil
 		life.trained = if pts and next(pts) ~= nil then Attributes.clean(pts, levelOf(session), L.rankOf(session)) else nil
 		cache[life] = nil
+		-- (which build is complete, for the life's cards: Engine/Conditions `build`)
+		local on = PW.sheet(life).build
+		life.buildOn = on and on.id or nil
 	end
 	function PW.clear(life: any)
 		if life then

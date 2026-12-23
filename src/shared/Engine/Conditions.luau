@@ -121,6 +121,13 @@ function Conditions.check(cond, life, pack, opts): (boolean, string?)
 			end
 		end
 	end
+	-- the named build a Hunter has complete (a pack's own: BitLeveling's Hunter/Attributes, kept on
+	-- the life as buildOn by the server): build = "warleader", { ... }, or true for any
+	if cond.build and life.buildOn == nil then
+		return false, "Needs a complete build"
+	elseif cond.build and cond.build ~= true and not Util.contains(Util.asList(cond.build), life.buildOn) then
+		return false, "Needs another build"
+	end
 	-- (v0.17) years as a Bloodfiend (old blood): bloodYears = n
 	if cond.bloodYears then
 		local years = if life.form == "bloodfiend" then life.age - (life.formAt or life.age) else -1
