@@ -237,6 +237,17 @@ function Rig.new(opts: any?): any
 		for _, ab in Abilities.list do
 			st.mastery[ab.id] = mastery
 		end
+		-- the build points of that level: two in three to the main stat, the rest behind it
+		do
+			local okA, Attributes = pcall(function()
+				return L.require(shared.Hunter.Attributes)
+			end)
+			if okA and not o.unspent then
+				local n, most = Attributes.points(level), Attributes.CAP[rank]
+				local a = math.min(most, math.floor(n * 0.67 + 0.5))
+				st.pts = { [key] = { [main] = a, [second] = math.min(most, n - a) } }
+			end
+		end
 		session.profile.Data.hlProg = st
 		session.profile.Data.hlBar = nil
 		if rig.onDress then

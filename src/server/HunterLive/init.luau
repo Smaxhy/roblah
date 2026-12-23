@@ -2286,8 +2286,8 @@ function HunterLive.install(S)
 	local hitSerial = 0
 	-- (edge: what the caller knows of the moment, as a sum of shares: a finisher, a backstab, a
 	-- combo; what is known of the foe is added to it here, and Scaling.target keeps the sum in
-	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not)
-	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?): boolean
+	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not. weight: the share of the ceiling this kind of blow has: Scaling.WEIGHT)
+	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?, weight: number?): boolean
 		if m.rival then
 			return Ar ~= nil and Ar.hit(m, amount, life, crit, proc)
 		end
@@ -2378,7 +2378,7 @@ function HunterLive.install(S)
 				if not by then
 					cr, cu = PW.ceiling(life)
 				end
-				amount = Scaling.landed(amount, cr, cu)
+				amount = Scaling.landed(amount, cr, cu, weight)
 			end
 		end
 		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
@@ -2941,7 +2941,7 @@ function HunterLive.install(S)
 			end
 			local now = os.clock()
 			-- (class roles) a Mage's blasts and fields hit harder
-			local dmg = base * (ab.raw or ab.mult or 0) * (if class == "mage" and (ab.kind == "aoe" or ab.kind == "zone") then ROLE.area else 1)
+			local dmg = base * Scaling.perHit(ab, Abilities.byId[ab.id]) * (if class == "mage" and (ab.kind == "aoe" or ab.kind == "zone") then ROLE.area else 1)
 			local pos = root.Position
 			local look = faceDir(root, aim, math.clamp(ab.range or ab.radius or 12, 8, 40), player)
 			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
@@ -2984,6 +2984,7 @@ function HunterLive.install(S)
 			}
 			local payoff=0
 			local moveCrit = combatOf(life)
+			local moveWeight = Scaling.WEIGHT[slot] * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
             local function apply(m: any, amount: number, from: Vector3)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
@@ -3014,7 +3015,7 @@ function HunterLive.install(S)
 				end
 				-- (a move can land true, as a blow can: by the same chance, for a little less)
 				local crit = amount > 0 and not m.rival and math.random() < moveCrit.crit
-				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge)
+				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, moveWeight)
 				if hit and not m.rival and amount>0 then
                     if airborne or pinned then
                         stunMonster(m,if airborne then .85 else .55)
@@ -3624,7 +3625,7 @@ function HunterLive.install(S)
 							end
 							if td <= reach + 1 and t >= self.swingT and (td<.1 or clearDistance(self.pos,(mp-self.pos).Unit,td,target.model)>=td-.1) then
 								self.swingT = t + 0.9
-								hurt(target, dmg * share, life, nil, true, ab.element)
+								hurt(target, dmg * share, life, nil, true, ab.element, nil, nil, moveWeight)
 								hit = v3t(mp)
 								if ab.slow then
 									slowMonster(target, ab.slow, ab.slowFor or 2)
@@ -4208,7 +4209,7 @@ function HunterLive.install(S)
 		end
 		-- (v-grips) a healing weapon's blow is a light bonk: the mending is what it's for
 		if mends and not ranged then
-			mult *= 0.7
+			mult *= 0.85
 		end
 		local hbReach = WeaponGrips.hitbox(gripFamily, heavy)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
@@ -5171,7 +5172,7 @@ function HunterLive.install(S)
 		local w = walking[player]
 		return w ~= nil and os.clock() < (w.recover or 0)
 	end
-	S.HunterLive = { killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	S.HunterLive = { power = PW, combatOf = combatOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use

@@ -276,7 +276,10 @@ function Power.install(L: any): any
 		local attack, skill, rise = standing(session, life)
 		local a = PW.unit(life, "attack", { training = attack, rise = rise })
 		local b = PW.unit(life, "skill", { training = skill, rise = rise + 0.1 })
-		return (a + b) / 2 / Scaling.typicalUnit(rank)
+		-- (quick hands and telling blows count as strength too; a typical Hunter's are taken off)
+		local cs = L.combat(life)
+		local sure = (1 + cs.crit * (cs.critMult - 1)) / 1.09 * (0.95 / math.max(0.5, cs.haste))
+		return (a + b) / 2 * math.max(1, sure) / Scaling.typicalUnit(rank)
 	end
 
 	function PW.health(session: any): number

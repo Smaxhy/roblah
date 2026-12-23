@@ -75,7 +75,7 @@ W.HUNT = {
 	squadSize = 3,
 	squadClear = { 210, 300 }, -- seconds an NPC squad takes to clear a hunt Gate alone
 	gatePoints = 12, -- a hunt Gate cleared by a party: shared between its Hunters
-	bossHp = 16, -- x its kind's Health, and more for every Hunter and squad
+	bossHp = 48, -- x its kind's Health, and more for every Hunter and squad
 	bossPerHunter = 0.6,
 	bossDmg = 1.5,
 	bossScale = 2.2,
@@ -337,7 +337,7 @@ W.SALTWIND = {
 		{ id = "tunnels", name = "CLEAR THE TUNNELS", objective = "Clear the tunnels: {left} of the swarm left.", total = 18, mix = { "digger", "digger", "soldier", "spitter", "guard" }, per = 6 },
 		{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring down the queen. She can't be fought alone.", guards = 4 },
 	},
-	queen = { name = "The Glasswing Queen", hp = 20, perHunter = 0.7, dmg = 1.6, scale = 2.4, phases = 3, adds = 4 },
+	queen = { name = "The Glasswing Queen", hp = 62, perHunter = 0.7, dmg = 1.6, scale = 2.4, phases = 3, adds = 4 },
 	points = { wave = 2, chamber = 3, stage = 4 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 10, rankUp = 1, money = 4, title = "Queensbane" },
@@ -378,7 +378,7 @@ W.INVASION = {
 		{ name = "Dolgrim, the Stone King", key="stone", kind="dwarf_deepking", family = "golems", line = "Step sideways off the fault lines." },
 		{ name = "Ysolde, the Thorn Mother", key="thorn", kind="elder_treant", family = "plants", line = "Spread apart before the roots erupt." },
 	},
-	general = { hp = 13, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
+	general = { hp = 38, perHunter = 0.55, dmg = 1.45, scale = 2.85 },
 	points = { wave = 2, general = 6, evac = 1.5, held = 3 },
 	topLoot = {
 		{ minStars = 3, shinyBoost = 8, rankUp = 1, money = 4, title = "Crownbreaker" },

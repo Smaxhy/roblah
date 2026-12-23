@@ -36,7 +36,7 @@ A.GRADES = { "E", "D", "C", "B", "A", "S" }
 -- ══ what a stat does beside a weapon's damage ══════════════════════════════════════════════
 -- each is a share of the stat's curve (Scaling.curve: 100 is 0.55, 200 is 0.98, 500 is 1.52)
 A.EFFECT = {
-	carry = { strength = 10, vitality = 12, base = 14 }, -- how much weight is easy to carry
+	carry = { strength = 10, vitality = 12, base = 17 }, -- how much weight is easy to carry
 	stagger = 0.3, -- Strength: stuns and guard breaks from heavy blows
 	haste = 0.13, -- Agility: blows follow sooner
 	critAgi = 0.03,
@@ -163,7 +163,7 @@ end
 -- ══ what it asks ═══════════════════════════════════════════════════════════════════════════
 -- the first stat, by grade; the second is asked for half as much when its letter is C or better.
 -- (a Hunter of the grade's rank who trains their class's stat meets it without a build)
-A.NEED = { 0, 25, 55, 90, 135, 200 }
+A.NEED = { 0, 30, 65, 110, 165, 240 }
 A.STAR_NEED = { 1, 1, 1.05, 1.1, 1.15 }
 function A.weaponNeeds(letters: any, grade: number, stars: number?): any
 	local base = (A.NEED[grade] or 0) * (A.STAR_NEED[stars or 1] or 1)

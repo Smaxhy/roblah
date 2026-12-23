@@ -104,7 +104,7 @@ local BREATH = { 0.18, 0.2, 0.22, 0.25, 0.28, 0.3 }
 -- a boss: its kind's Health (after the curve) and blow, times these (and more Health for every
 -- extra player); a walked raid's boss has at least BOSS_PHASES[rank] phases
 -- (the user: "bosses much harder: more phases, telegraphed big attacks, enrage, adds")
-local BOSS_HP = Scaling.BOSS.hp
+local BOSS_HP = Scaling.BOSS.hp -- (by the Gate's rank)
 local BOSS_DMG = Scaling.BOSS.dmg
 local BOSS_SCALE = 1.9
 local BOSS_PHASES = { 3, 3, 4, 4, 5, 6 }
@@ -1397,10 +1397,10 @@ function Dungeon.install(L: any)
 			local pack=raidScale(inst)
 			hpScale=solo/pack*(2+.6*(players-2))
 		end
-		local hp=m.hum.MaxHealth*BOSS_HP*(if inst.raid then 1 else Scaling.BOSS.story)*hpScale
+		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG
+		m.def.dmg *= BOSS_DMG[inst.rank]
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)

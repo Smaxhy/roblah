@@ -93,7 +93,7 @@ Scaling.POWER_UNIT = 12
 -- 0.25: a quarter short). Never all of it: an old save's weapon still works.
 function Scaling.lost(short: number?): number
 	local s = math.clamp(tonumber(short) or 0, 0, 1)
-	return if s <= 0 then 0 else math.min(0.6, 0.1 + 1.1 * s)
+	return if s <= 0 then 0 else math.min(0.7, 0.1 + 1.2 * s)
 end
 -- g: { power, level (share), enchant (share), scroll (share), worn (share), short }
 function Scaling.gearGroup(g: any): number
@@ -142,9 +142,35 @@ Scaling.CEILING_UP = { [0] = 1, 1.15, 1.27, 1.45 }
 function Scaling.ceiling(rank: number, up: number?): number
 	return Scaling.CEILING[math.clamp(math.floor(rank or 1), 1, 6)] * (Scaling.CEILING_UP[math.clamp(math.floor(up or 0), 0, 3)] or 1)
 end
-function Scaling.landed(amount: number, rank: number, up: number?): number
-	local knee = Scaling.ceiling(rank, up)
+-- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
+Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1, blow = 0.4 }
+Scaling.WEIGHT_TICK = 0.3 -- (x that, for one hit of a field or a construct)
+function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
+	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
 	return soft(amount, knee, knee)
+end
+
+-- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──
+-- one hit of such a move (ab: as this Hunter casts it; base: Hunter/Abilities' own). What all of
+-- its hits come to is what the move was written for; the upgrades that make it last longer, or
+-- call up more of them, add half as much again at the very most (they used to multiply)
+Scaling.OVER_TIME = { host = 1.2, most = 1.5, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
+function Scaling.perHit(ab: any, base: any?): number
+	local raw = ab.raw or ab.mult or 0
+	if raw <= 0 or (ab.kind ~= "zone" and ab.kind ~= "construct") or not ab.tick or not ab.duration then
+		return raw
+	end
+	local b = base or ab
+	local O = Scaling.OVER_TIME
+	local function hits(m: any): number
+		local army = math.max(1, tonumber(m.army) or 1)
+		return math.max(1, m.duration / (if m.kind == "construct" then O.swing else m.tick)) * (if army > 1 then army * O.share else 1)
+	end
+	local now, was = hits(ab), hits(b)
+	local bRaw = b.raw or b.mult or raw
+	-- (a construct is written as 0.9 of its whole for each second it stands)
+	local whole = if ab.kind == "zone" then bRaw * was else bRaw * b.duration / 0.9 * O.host
+	return whole * math.min(O.most, math.sqrt(math.max(1, now / was))) / now
 end
 
 -- ── ARMOUR ──
@@ -225,16 +251,16 @@ end
 -- island, a story's Gate. Three typical blows for an ordinary fighter of the rank.
 Scaling.SOFT_HP = { 1, 1.05, 1.1, 1.4, 1.9, 2.6 }
 Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
--- a walked raid's, on top (server/HunterLive/Dungeon CURVE_HP, CURVE_DMG): four to five
-Scaling.RAID_HP = { 1.25, 1.3, 1.3, 1.4, 1.45, 1.45 }
-Scaling.RAID_DMG = { 1.15, 1.2, 1.2, 1.2, 1.25, 1.25 }
+-- a walked raid's, on top (server/HunterLive/Dungeon CURVE_HP, CURVE_DMG): about five
+Scaling.RAID_HP = { 1.45, 1.4, 1.5, 1.6, 1.75, 1.75 }
+Scaling.RAID_DMG = { 1.1, 1.1, 1.1, 1.3, 1.5, 1.8 }
 
 -- ── PRESSURE: monsters answer a strong party ──
--- lead: the party's unit over a typical one's (the median Hunter's). A quarter stronger than
+-- lead: the party's unit over a typical one's (the median Hunter's). A fifth stronger than
 -- typical is normal and changes nothing; past that their Health follows a root of the lead, and
 -- their blows a smaller one. A weaker party gets no help, and a lead past MOST counts no further
 -- (a Hunter far over a Gate's rank walks through it, as they should).
-Scaling.PRESSURE = { from = 1.25, hp = 0.6, dmg = 0.22, most = 5 }
+Scaling.PRESSURE = { from = 1.2, hp = 0.8, dmg = 0.3, most = 6 }
 function Scaling.pressure(lead: number): (number, number)
 	local P = Scaling.PRESSURE
 	local x = math.clamp((tonumber(lead) or 1) / P.from, 1, P.most)
@@ -244,7 +270,7 @@ end
 -- ── going in alone, or together ──
 -- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
 -- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.22, gapDmg = 0.16, peer = 0.34, peerDmg = 0.07, most = 5 }
+Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.08, gapDmg = 0.06, peer = 0.34, peerDmg = 0.07, most = 5 }
 function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
 	local P = Scaling.PARTY
 	local g = math.clamp(gap, 0, 3)
@@ -255,9 +281,9 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = 46, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 41, 42, 46, 50, 55, 58 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.7, -- (a story's or a practice Gate's boss: this much of it)
-	dmg = 1.7,
+	dmg = { 1.3, 1.15, 1.05, 1.05, 1.0, 0.95 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 210, 230, 250, 270, 290, 310 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
@@ -291,7 +317,7 @@ function Scaling.problems(): { string }
 			table.insert(out, "each rank's ceiling is over the last: " .. r)
 		end
 	end
-	if Scaling.landed(1e12, 5, 2) >= 60000 then
+	if Scaling.landed(1e12, 5, 2, 1) >= 60000 then
 		table.insert(out, "an A-rank blow can pass 60,000")
 	end
 	return out
