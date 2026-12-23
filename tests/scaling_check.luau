@@ -221,6 +221,7 @@ local function rng(seed: number): () -> number
 		return s / 2147483647
 	end
 end
+-- (at a medium weapon's tempo; a slow one hits as much harder as it is slower: Hunter/WeaponFeel)
 local STEP = { 0.34, 0.38, 0.44, 0.78 }
 local SHARE = { 1, 1.1, 1.3, 1.8 }
 local EXPERT = { swing = 0.72, mark = 0.09, melee = 0.02, trash = 0.06, move = 0.9 }
@@ -245,7 +246,7 @@ local function boss(m: any, gate: number, seed: number, start: number): (boolean
 		if t >= blowAt then
 			if R() < SKILLED.swing then
 				hp -= unit * SHARE[step] * (if R() < m.critChance then m.critMult else 1)
-				blowAt = t + STEP[step] * m.haste
+				blowAt = t + STEP[step] * m.haste * m.tempo
 				step = step % 4 + 1
 			else
 				blowAt = t + 0.55 -- (stepping out of a mark)

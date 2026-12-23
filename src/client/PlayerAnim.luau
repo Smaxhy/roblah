@@ -113,6 +113,55 @@ local function loco(): any
 	return locoMod
 end
 PlayerAnim.locomotion = loco
+-- (every blow's key poses: client/WeaponMoves)
+local movesMod: any = nil
+function PlayerAnim.useMoves(mod: any)
+	movesMod = mod
+end
+local function moves(): any
+	if not movesMod then
+		movesMod = require((script.Parent :: any).WeaponMoves)
+	end
+	return movesMod
+end
+PlayerAnim.moves = moves
+-- (how heavy each family is, when its blows land, which heavy attack is its own: Hunter/WeaponFeel,
+-- the server's own table; without it, a medium weapon's numbers)
+local feelMod: any = nil
+function PlayerAnim.useFeel(mod: any)
+	feelMod = mod
+end
+local PLAIN_WAIT, PLAIN_DUR = { 0.34, 0.38, 0.44, 0.78 }, { 0.34, 0.38, 0.44, 0.62 }
+local PLAIN = {
+	EARLY = 0.07,
+	weightOf = function(_: any): string
+		return "medium"
+	end,
+	blow = function(_: any, step: number?, haste: number?): any
+		local i = math.clamp(math.floor(step or 1), 1, 4)
+		local k = haste or 1
+		return { wait = PLAIN_WAIT[i] * k, dur = PLAIN_DUR[i] * k, contact = PLAIN_DUR[i] * k * (if i == 4 then 0.4 else 0.33), mult = 1, gap = 1.05 }
+	end,
+	heavy = function(_: any, _id: any, haste: number?): any
+		local k = haste or 1
+		return { id = "risingCut", hits = { { 11 / 30 * k, 1 } }, wind = 7 / 30 * k, hit = 11 / 30 * k, total = 0.8 * k, wait = 1.5 * k, recover = 0.7 * k }
+	end,
+}
+local function feel(): any
+	if feelMod == nil then
+		feelMod = false
+		pcall(function()
+			local m = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+			m = m and m:FindFirstChild("Hunter")
+			m = m and m:FindFirstChild("WeaponFeel")
+			if m then
+				feelMod = require(m :: any)
+			end
+		end)
+	end
+	return if feelMod then feelMod else PLAIN
+end
+PlayerAnim.feel = feel
 function PlayerAnim.kindOf(family: string?): string
 	if family == nil or family == "" then
 		return "fists"
@@ -133,24 +182,26 @@ end
 		rl / ll = { fwd (+ the leg swings forward), out }
 	Joint frames differ left and right (R6's mirrored joints): toC0 turns these into each joint's own. ]]
 local STANCES = {
+	-- (rl, ll: standing, the legs' own angles in the world, the soles on the floor whatever the body
+	-- does over them: PlayerAnim.plant)
 	-- (a right-handed blade: the right side forward; the bow, the spear, the shield and the fists:
 	-- the left side forward, the way an archer, a pikeman and a boxer stand)
-	blade = { root = { 6, -18, 0, 0 }, neck = { 0, 16, 0 }, ra = { 38, 8, 0 }, la = { 18, 18, 0 }, rl = { 10, 4 }, ll = { -8, 4 } },
-	twohand = { root = { 9, -22, 0, 0.02 }, neck = { -2, 20, 0 }, ra = { 46, -16, 0 }, la = { 52, -24, 0 }, rl = { 12, 8 }, ll = { -12, 8 } },
-	dual = { root = { 11, 4, 0, 0.03 }, neck = { -4, -4, 0 }, ra = { 34, 26, 0 }, la = { 34, 26, 0 }, rl = { -10, 10 }, ll = { 10, 10 } },
-	spear = { root = { 6, 32, 0, 0 }, neck = { 0, -30, 0 }, ra = { -6, 10, 0 }, la = { 56, -12, 0 }, rl = { -14, 6 }, ll = { 16, 6 } },
-	bow = { root = { 2, 58, 0, 0 }, neck = { 0, -54, 0 }, ra = { 76, -26, 0 }, la = { 86, 6, 0 }, rl = { -8, 10 }, ll = { 8, 10 } },
-	staff = { root = { 3, 10, 0, 0 }, neck = { -2, -10, 0 }, ra = { 26, 10, 0 }, la = { 30, -16, 0 }, rl = { -6, 4 }, ll = { 8, 4 } },
-	shield = { root = { 8, 14, 0, 0.02 }, neck = { 0, -14, 0 }, ra = { 12, 18, 0 }, la = { 62, -22, 0 }, rl = { -12, 6 }, ll = { 14, 6 } },
-	fists = { root = { 8, 20, 0, 0.02 }, neck = { -2, -18, 0 }, ra = { 52, -22, 0 }, la = { 60, -16, 0 }, rl = { -12, 6 }, ll = { 14, 6 } },
+	blade = { root = { 6, -18, 0, 0 }, neck = { 0, 16, 0 }, ra = { 38, 8, 0 }, la = { 18, 18, 0 }, rl = { 20, 6 }, ll = { -22, 7 } },
+	twohand = { root = { 9, -22, 0, 0.02 }, neck = { -2, 20, 0 }, ra = { 46, -16, 0 }, la = { 52, -24, 0 }, rl = { 24, 9 }, ll = { -26, 9 } },
+	dual = { root = { 11, 4, 0, 0.03 }, neck = { -4, -4, 0 }, ra = { 34, 26, 0 }, la = { 34, 26, 0 }, rl = { -26, 11 }, ll = { 24, 10 } },
+	spear = { root = { 6, 32, 0, 0 }, neck = { 0, -30, 0 }, ra = { -6, 10, 0 }, la = { 56, -12, 0 }, rl = { -28, 8 }, ll = { 26, 6 } },
+	bow = { root = { 2, 58, 0, 0 }, neck = { 0, -54, 0 }, ra = { 76, -26, 0 }, la = { 86, 6, 0 }, rl = { -20, 13 }, ll = { 20, 10 } },
+	staff = { root = { 3, 10, 0, 0 }, neck = { -2, -10, 0 }, ra = { 26, 10, 0 }, la = { 30, -16, 0 }, rl = { -20, 6 }, ll = { 20, 5 } },
+	shield = { root = { 8, 14, 0, 0.02 }, neck = { 0, -14, 0 }, ra = { 12, 18, 0 }, la = { 62, -22, 0 }, rl = { -26, 8 }, ll = { 24, 7 } },
+	fists = { root = { 8, 20, 0, 0.02 }, neck = { -2, -18, 0 }, ra = { 52, -22, 0 }, la = { 60, -16, 0 }, rl = { -26, 9 }, ll = { 24, 7 } },
 	-- (v-grips) a lance couched low at the hip, its point level ahead; a mace or an axe raised in
 	-- one hand; daggers low and close; a wand pointed; a focus held up in front; a knife cocked
-	lance = { root = { 6, 26, 0, 0.02 }, neck = { 0, -24, 0 }, ra = { 18, 4, 0 }, la = { 44, -14, 0 }, rl = { -14, 6 }, ll = { 16, 6 } },
-	heavy = { root = { 8, -16, 0, 0.02 }, neck = { 0, 14, 0 }, ra = { 62, 14, 0 }, la = { 22, 18, 0 }, rl = { 10, 5 }, ll = { -8, 5 } },
-	dagger = { root = { 14, -10, 0, 0.12 }, neck = { -6, 8, 0 }, ra = { 34, 14, 0 }, la = { 40, 12, 0 }, rl = { 14, 8 }, ll = { -12, 8 } },
-	wand = { root = { 2, -14, 0, 0 }, neck = { 0, 12, 0 }, ra = { 64, 6, 0 }, la = { 14, 16, 0 }, rl = { 6, 4 }, ll = { -6, 4 } },
-	focus = { root = { 2, 8, 0, 0 }, neck = { -2, -6, 0 }, ra = { 56, 16, 0 }, la = { 34, -8, 0 }, rl = { -4, 4 }, ll = { 6, 4 } },
-	thrown = { root = { 6, 22, 0, 0 }, neck = { 0, -18, 0 }, ra = { -18, 22, 0 }, la = { 52, -10, 0 }, rl = { -12, 6 }, ll = { 14, 6 } },
+	lance = { root = { 6, 26, 0, 0.02 }, neck = { 0, -24, 0 }, ra = { 18, 4, 0 }, la = { 44, -14, 0 }, rl = { -28, 8 }, ll = { 26, 6 } },
+	heavy = { root = { 8, -16, 0, 0.02 }, neck = { 0, 14, 0 }, ra = { 62, 14, 0 }, la = { 22, 18, 0 }, rl = { 22, 8 }, ll = { -24, 8 } },
+	dagger = { root = { 14, -10, 0, 0.12 }, neck = { -6, 8, 0 }, ra = { 34, 14, 0 }, la = { 40, 12, 0 }, rl = { 30, 10 }, ll = { -32, 10 } },
+	wand = { root = { 2, -14, 0, 0 }, neck = { 0, 12, 0 }, ra = { 64, 6, 0 }, la = { 14, 16, 0 }, rl = { 16, 5 }, ll = { -18, 6 } },
+	focus = { root = { 2, 8, 0, 0 }, neck = { -2, -6, 0 }, ra = { 56, 16, 0 }, la = { 34, -8, 0 }, rl = { -16, 6 }, ll = { 16, 5 } },
+	thrown = { root = { 6, 22, 0, 0 }, neck = { 0, -18, 0 }, ra = { -18, 22, 0 }, la = { 52, -10, 0 }, rl = { -24, 8 }, ll = { 22, 7 } },
 }
 PlayerAnim.STANCES = STANCES
 -- a guard up while blocking (over the stance)
@@ -183,7 +234,7 @@ SWINGS.sweep = { from = { root = { 2, 52, 0 }, ra = { 64, -20, 0 }, la = { 60, 4
 SWINGS.pierce = { from = { root = { -8, 32, 0, 0, -0.2 }, ra = { 0, 10, 0 }, la = { 20, 10, 0 }, rl = { -10, 0 }, ll = { 10, 0 } }, to = { root = { 26, -30, 0, 0.22, 0.8 }, neck = { -12, 0, 0 }, ra = { 98, -6, 0 }, la = { 82, -10, 0 }, rl = { -32, 0 }, ll = { 32, 0 } } }
 SWINGS.hook = { from = { root = { 0, 28, 0 }, ra = { 30, 44, 0 }, la = { 60, -16, 0 } }, to = { root = { 8, -38, 0, 0.04 }, ra = { 90, -44, 0 }, la = { 40, 10, 0 } } }
 SWINGS.uppercut = { from = { root = { 12, 18, 0, 0.3 }, ra = { -12, 10, 0 }, la = { 60, -16, 0 } }, to = { root = { -16, -22, 0, -0.12 }, neck = { -18, 0, 0 }, ra = { 168, -10, 0 }, la = { 20, 20, 0 } } }
-SWINGS.cross = { from = { root = { -4, 0, 0 }, ra = { 150, 40, 0 }, la = { 150, 40, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
+SWINGS.cross = { from = { root = { -8, 0, 0 }, ra = { 146, 58, 0 }, la = { 146, 58, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
 SWINGS.overhead = { from = { root = { -14, 0, 0 }, neck = { -22, 0, 0 }, ra = { 176, 10, 0 }, la = { 170, 10, 0 } }, to = { root = { 22, 0, 0, 0.24 }, ra = { 82, 0, 0 }, la = { 78, 0, 0 } } }
 -- a cast for each slot: Q a flick of one arm, E a sweep to the side, R both arms driven out, T
 -- arms raised over the head, G (the ultimate) crouched and gathered, then flung wide
@@ -297,7 +348,7 @@ local AIM_YAW = {
 	stance = { blade = -12, twohand = -18, dual = 18, spear = -6, lance = -4, heavy = 0, dagger = 6, wand = -4, thrown = 0, shield = -6, staff = 0 },
 	swing = {
 		slash = { 25, -40 }, sweep = { 75, -70 }, rising = { 20, 10 }, cleave = { 25, -35 }, chop = { 15, -15 },
-		smash = { 5, -5 }, slam = { 0, 0 }, cross = { 45, -45 }, spin = { 0, 0 }, lash = { 30, -30 }, gust = { 40, -40 },
+		smash = { 5, -5 }, slam = { 0, 0 }, cross = { 62, -52 }, spin = { 18, 26 }, lash = { 30, -30 }, gust = { 40, -40 },
 		thrust = { 0, -2 }, pierce = { 0, 0 }, lunge = { 0, 0 }, stab = { 6, 0 }, stabL = { 6, 0 }, bolt = { 6, 0 },
 		bonk = { 10, -10 }, overhead = { 0, 0 }, punch = { 0, 0 }, hook = { 40, -40 }, uppercut = { 0, 0 }, bash = { 10, 0 },
 	},
@@ -350,7 +401,7 @@ local RECOIL = { root = { -14, 0, 0 }, neck = { -18, 0, 0 }, ra = { -18, 30, 0 }
 -- ── poses as joint turns ─────────────────────────────────────────────────────────
 local KEYS = { "root", "neck", "ra", "la", "rl", "ll" }
 local function blank(): any
-	return { root = { 0, 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, rl = { 0, 0 }, ll = { 0, 0 }, aim = { 0, 0, 0 }, aimL = { 0, 0, 0 } }
+	return { root = { 0, 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, rl = { 0, 0 }, ll = { 0, 0 }, aim = { 0, 0, 0 }, aimL = { 0, 0, 0 }, legs = { 0, 0, 0, 0 }, plant = 0 }
 end
 -- acc += pose * w
 local function add(acc: any, pose: any?, w: number, mirror: boolean?)
@@ -568,10 +619,57 @@ local function pullRight(t: any, torso: CFrame, c0: { [string]: CFrame }, weight
 	local r = turnTo(e1.Unit, target.Unit)
 	c0["Right Shoulder"] = CFrame.new():Lerp(r, k) * c0["Right Shoulder"]
 end
+-- THE FEET ON THE FLOOR (R6: a leg is one straight block). p.legs are the legs' angles in the
+-- world { right fwd, right out, left fwd, left out }: each hip is turned so its leg keeps that
+-- angle however the chest leans and twists, and the body is let down until the lower sole just
+-- touches: a wide stance is a low one, and no foot sinks or floats. p.plant: how much of it.
+local SOLE = 0.34 -- (a tilted block's front corner is lower than its middle: this much of it counts)
+function PlayerAnim.plant(t: any, p: any, c0: { [string]: CFrame }): number
+	local k = math.clamp(p.plant or 0, 0, 1)
+	local rj = t.motors.RootJoint
+	local rh, lh = t.motors["Right Hip"], t.motors["Left Hip"]
+	if k < 0.01 or not (rj and rh and lh and t.base["Right Hip"] and t.base["Left Hip"]) then
+		return 0
+	end
+	local c1 = rj.C1:Inverse()
+	if not t.floorY then
+		-- (where the soles are with the body as built)
+		local e = t.base.RootJoint * c1 * t.base["Right Hip"] * rh.C1:Inverse() * Vector3.new(0, -1, 0)
+		t.floorY = e.Y
+	end
+	local r = p.root
+	local flat = CFrame.new(0, -(r[5] or 0), 0) * CFrame.Angles(rad(r[1]), rad(r[3] or 0), -rad(r[2]))
+	local torso = t.base.RootJoint * flat * c1
+	local low = math.huge
+	local found = {}
+	for i, name in { "Right Hip", "Left Hip" } do
+		local m = t.motors[name]
+		local s = if i == 1 then 1 else -1
+		local f, o = rad(p.legs[i * 2 - 1]), rad(p.legs[i * 2])
+		local dir = Vector3.new(s * math.tan(o), -1, -math.tan(math.clamp(f, -1.35, 1.35))).Unit
+		local j = torso * t.base[name]
+		local e1 = m.C1:Inverse() * Vector3.new(0, -1, 0)
+		-- (the leg's top middle hangs beside the hip joint: the sole is the leg's length down `dir`)
+		local side = m.C1:Inverse() * Vector3.new(0, 1, 0)
+		local turn = turnTo((e1 - side).Unit, j:VectorToObjectSpace(dir))
+		local sole = j * (turn * e1)
+		local corner = SOLE * math.sqrt(math.max(0, 1 - dir.Y * dir.Y))
+		low = math.min(low, sole.Y - corner)
+		found[name] = turn
+	end
+	local drop = low - t.floorY
+	-- (the body let down to its feet)
+	c0.RootJoint = CFrame.new(0, -(r[5] or 0), -((r[4] or 0) * (1 - k) + drop * k)) * CFrame.Angles(rad(r[1]), rad(r[3] or 0), -rad(r[2]))
+	for name, turn in found do
+		c0[name] = c0[name]:Lerp(turn, k)
+	end
+	return drop * k
+end
 -- every joint's offset this frame (C0 = built C0 * offset): the pose's turns, the wrists aimed
 -- and a two-handed weapon's other hand on it (tools/avatar renders the same)
 function PlayerAnim.offsets(t: any, p: any): { [string]: CFrame }
 	local c0 = toC0(p)
+	PlayerAnim.plant(t, p, c0)
 	local rj = t.motors.RootJoint
 	if not (rj and t.base.RootJoint and (t.motors["Right Wrist"] or t.motors["Left Wrist"])) then
 		return c0
@@ -706,57 +804,114 @@ local function ease(k: number): number
 	return k * k * (3 - 2 * k)
 end
 
--- (v-grips) ONE BLOW INTO A POSE: its arc from start to end (`strike` 0 to 1, past either for the
--- wind-back and the follow-through; a backhand the other way), the weapon aimed along it (the
--- other blade of a pair holds its guard, turned with the chest, unless the blow is its own), and,
--- while it strikes, the
--- way it travels (so the edge leads)
-function PlayerAnim.blowInto(p: any, kind: string, style: string, mirror: boolean?, power: number?, strike: number, weight: number, striking: boolean?)
-	local sw = SWINGS[style] or SWINGS.slash
-	if mirror then
-		lerpPose(sw.to, sw.from, strike, weight * (power or 1), p)
-	else
-		lerpPose(sw.from, sw.to, strike, weight * (power or 1), p)
-	end
-	local sa = AIM.swing[style]
-	if not sa then
-		return
-	end
-	local a0, a1 = sa[1], sa[2]
-	local ya = AIM_YAW.swing[style] or { 0, 0 }
-	local y0, y1 = ya[1], ya[2]
-	if mirror then
-		a0, a1 = a1, a0
-		y0, y1 = y1, y0
-	end
-	local pitch, yaw = a0 + (a1 - a0) * strike, y0 + (y1 - y0) * strike
-	local hands = SWING_HANDS[style] or "right"
-	if hands ~= "left" then
-		aimInto(p.aim, pitch, weight * 4, yaw)
-	end
-	if hands ~= "right" then
-		aimInto(p.aimL, pitch, weight * 4, yaw)
-	end
-	-- (the hand not striking holds its guard, turned with the chest)
-	local guard = AIM.stance[kind]
-	if guard and hands ~= "both" then
-		aimInto(if hands == "left" then p.aim else p.aimL, guard, weight, AIM_YAW.stance[kind])
-		p.guard = if hands == "left" then "Right" else "Left"
-	end
-	if striking then
-		p.motion = dirOf(a1, y1, 1) - dirOf(a0, y0, 1)
-		p.motionW = weight
-		p.motionHand = hands
-	end
+-- A BLOW AS A CLIP of key poses (client/WeaponMoves): one of the family's chain, or its heavy
+-- attack. o: { style, mirror, power, fin, step, contact, dur, family }
+local function clipOf(o: any): any
+	local sw = SWINGS[o.style] or SWINGS.slash
+	return moves().chain({
+		style = o.style, from = sw.from, to = sw.to, aim = AIM.swing[o.style], yaw = AIM_YAW.swing[o.style], mirror = o.mirror, power = o.power, fin = o.fin,
+		weight = feel().weightOf(o.family), contact = o.contact, dur = o.dur, hands = SWING_HANDS[o.style], spin = sw.spin,
+		-- (a chain walks forward: each blow steps the other foot in; the thrusts lead with the right)
+		foot = if o.style == "stab" or o.style == "thrust" or o.style == "pierce" or o.style == "lunge" or o.style == "rising" then "R" elseif o.style == "bash" or o.style == "stabL" or o.style == "shot" then "L" elseif o.step then (if o.step % 2 == 1 then "R" else "L") else nil,
+	})
 end
--- a blow of a family's chain held at its start ("from") or its end ("to"), the way the game
--- shows it at full strength (tools/avatar renders these; tests/weapon_grip_check measures them)
-function PlayerAnim.blowPose(family: string?, step: number, phase: string, heavy: boolean?): (any, any)
+PlayerAnim.clipOf = clipOf
+local function heavyClip(family: string?, weaponId: string?): any?
+	local h = feel().heavy(family, weaponId, 1)
+	return moves().signature(h.id)
+end
+-- the clip's pose at t laid over p: `low` is how much of the legs and the body's drop it takes
+-- (none at a run: the legs keep running under the blow)
+local function clipInto(p: any, kind: string, clip: any, t: number, over: number, low: number): number
+	local q, w = moves().sample(clip, t)
+	w *= over
+	local legK = w * low
+	local rk = { w * (0.72 + 0.28 * low), w * (0.8 + 0.2 * low), w, 0, w * (0.25 + 0.75 * low) }
+	for i = 1, 5 do
+		p.root[i] += ((q.root[i] or 0) - p.root[i]) * rk[i]
+	end
+	p.root[4] *= 1 - legK
+	for _, k in { "neck", "ra", "la" } do
+		for i = 1, 3 do
+			p[k][i] += ((q[k][i] or 0) - p[k][i]) * w
+		end
+	end
+	for i = 1, 4 do
+		p.legs[i] += ((q.legs[i] or 0) - p.legs[i]) * legK
+	end
+	p.plant = math.max(p.plant or 0, legK)
+	p.twoHand = 1 - (1 - (q.two or 1)) * w
+	-- where the weapon points: the striking hand's along the blow; the other's guard, turned with
+	-- the chest, unless the clip poses it too
+	local function onto(a: any, pitch: number, yaw: number)
+		local have = math.min(1, a[2])
+		local p0, y0 = if a[2] > 0.001 then a[1] / a[2] else pitch, if a[2] > 0.001 then (a[3] or 0) / a[2] else yaw
+		local wt = math.max(have, w)
+		a[1], a[2], a[3] = (p0 + (pitch - p0) * w) * wt, wt, (y0 + (yaw - y0) * w) * wt
+	end
+	if q.aim then
+		local hands = clip.hands
+		local guard = AIM.stance[kind]
+		if clip.ownAims or hands == "both" then
+			onto(p.aim, q.aim[1], q.aim[2])
+			onto(p.aimL, q.aimL[1], q.aimL[2])
+		elseif hands == "left" then
+			onto(p.aimL, q.aim[1], q.aim[2])
+			onto(p.aim, guard or q.aim[1], AIM_YAW.stance[kind] or 0)
+			p.guard = "Right"
+		else
+			onto(p.aim, q.aim[1], q.aim[2])
+			onto(p.aimL, guard or q.aim[1], AIM_YAW.stance[kind] or 0)
+			p.guard = "Left"
+		end
+		-- (the edge leads: rolled in as the strike starts, let go after it)
+		local a, b = clip.keys[clip.hitKey - 1], clip.keys[clip.hitKey]
+		if a.aim and b.aim then
+			local ease01 = function(x: number): number
+				local k = math.clamp(x, 0, 1)
+				return k * k * (3 - 2 * k)
+			end
+			local mw = ease01((t - (clip.strike - 0.09)) / 0.09) * (1 - ease01((t - clip.hit - 0.12) / 0.16))
+			if mw > 0.01 then
+				p.motion = dirOf(b.aim[1], b.aim[2], 1) - dirOf(a.aim[1], a.aim[2], 1)
+				p.motionW = mw * w
+				p.motionHand = hands
+			end
+		end
+	end
+	if clip.spin then
+		-- a spinning finisher: the whole body turns once through the strike
+		local k = math.clamp((t - clip.strike) / math.max(0.05, (clip.keys[clip.hitKey + 1].t - clip.strike)), 0, 1)
+		p.root[2] += (if clip.mirror then 1 else -1) * clip.spin * k * k * (3 - 2 * k)
+	end
+	return w
+end
+PlayerAnim.clipInto = clipInto
+-- the clip of a family's blow, as the game times it (heavy: its own signature)
+function PlayerAnim.blowClip(family: string?, step: number, heavy: boolean?, weaponId: string?): (any, any)
 	local kind = PlayerAnim.kindOf(family)
 	local c = PlayerAnim.comboStep("slash", kind, step, heavy, family)
-	local p = blank()
-	add(p, STANCES[kind], 0.14)
-	PlayerAnim.blowInto(p, kind, c.style, c.mirror, c.power, if phase == "from" then 0 else 1, 1, phase == "to")
+	if heavy then
+		local clip = heavyClip(family, weaponId)
+		if clip then
+			return clip, c
+		end
+	end
+	local b = feel().blow(family, step, 1)
+	return clipOf({ style = c.style, mirror = c.mirror, power = c.power, fin = c.fin, step = step, contact = b.contact, dur = b.dur, family = family }), c
+end
+-- a blow of a family's chain held at a moment: "from" (wound up), "to" (as it lands), "follow",
+-- "recover"; the way the game shows it at full strength (tools/avatar renders these;
+-- tests/weapon_grip_check measures them)
+function PlayerAnim.blowPose(family: string?, step: number, phase: string, heavy: boolean?, weaponId: string?): (any, any)
+	local kind = PlayerAnim.kindOf(family)
+	local clip, c = PlayerAnim.blowClip(family, step, heavy, weaponId)
+	local p = PlayerAnim.stancePose(family)
+	local t = moves().phaseTime(clip, phase)
+	local spin = clip.spin
+	clip.spin = nil
+	clipInto(p, kind, clip, t, 1, 1)
+	clip.spin = spin
 	return p, c
 end
 -- the fight stance of a family, aimed (the same)
@@ -765,6 +920,9 @@ function PlayerAnim.stancePose(family: string?): any
 	local p = blank()
 	add(p, STANCES[kind], 1)
 	aimAt(p, AIM.stance[kind], 1, AIM_YAW.stance[kind])
+	local st = STANCES[kind]
+	p.legs = { st.rl[1], st.rl[2], st.ll[1], st.ll[2] }
+	p.plant = 1
 	return p
 end
 
@@ -896,7 +1054,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	local over = L.over or 0
 	local moving = L.move
 	-- (the arms are the fight's while there is one: a stance, a guard, a blow)
-	local blowing = t.swing ~= nil or t.windup ~= nil
+	local blowing = t.windup ~= nil or (t.swing ~= nil and clock - t.swing.at < t.swing.clip.total * 0.8)
 	t.w.blow += ((if blowing then 1 else 0) - t.w.blow) * (1 - math.exp(-dt * (if blowing then 34 else 12)))
 	t.w.stance += ((if model:GetAttribute("Sheathed") then 0 elseif fighting then 1 elseif model:GetAttribute("WeaponFamily") then (if kind == "twohand" or kind == "staff" then 0.62 elseif kind == "bow" then 0.47 else 0.32) else 0) - t.w.stance) * k
 	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * (1 - math.exp(-dt * 16))
@@ -946,58 +1104,51 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	local stanceUp = t.w.stance * swingWeight * (1 - 0.3 * L.sprint)
 	local stanceLow = stanceUp * (1 - 0.9 * moving) * (1 - L.air)
 	addSplit(p, STANCES[kind], stanceUp, stanceLow)
+	-- (its footwork: the legs at their own angles, the soles on the floor)
+	do
+		local st = STANCES[kind]
+		p.rl[1] -= st.rl[1] * stanceLow
+		p.rl[2] -= st.rl[2] * stanceLow
+		p.ll[1] -= st.ll[1] * stanceLow
+		p.ll[2] -= st.ll[2] * stanceLow
+		p.legs = { st.rl[1] * stanceLow, st.rl[2] * stanceLow, st.ll[1] * stanceLow, st.ll[2] * stanceLow }
+		p.plant = stanceLow
+	end
 	-- (v-grips) the stance points the weapon too (out of a fight, as much as the stance shows)
 	aimAt(p, AIM.stance[kind], stanceUp, AIM_YAW.stance[kind])
 	if kind == "staff" or kind == "bow" then
 		add(p, { root = { 0, 0, breathe * 0.8, 0 }, ra = { breathe * 2, 0, 0 }, la = { -breathe * 1.6, 0, 0 } }, stanceUp)
 	end
 	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard * (1 - over))
-	-- a heavy blow's wind-up: the swing's start, drawn deeper, low
+	local low = (1 - moving) * (1 - L.air) * (1 - over)
+	-- a move being drawn in (a cast's own time): the swing's start, drawn deeper, low
 	local w = t.windup
 	if w then
 		local e = (clock - w.at) / w.time
 		if e >= 1.4 then
 			t.windup = nil
 		else
-			local sw = SWINGS[w.style] or SWINGS.slash
-			local amt = ease(math.clamp(e, 0, 1)) * (if e > 1 then math.max(0, 1 - (e - 1) / 0.4) else 1)
-			add(p, sw.from, amt * 1.15)
-			local wa = AIM.swing[w.style]
-			local wy = AIM_YAW.swing[w.style]
-			aimAt(p, wa and wa[1], amt * 4, wy and wy[1])
-			add(p, { root = { 8, 0, 0, 0.35 } }, amt)
+			if not w.clip then
+				w.clip = clipOf({ style = w.style, contact = w.time + 0.12, dur = w.time + 0.3, family = model:GetAttribute("WeaponFamily") })
+			end
+			-- (held at the top until it is loosed, sinking a little)
+			local amt = if e > 1 then math.max(0, 1 - (e - 1) / 0.4) else 1
+			clipInto(p, kind, w.clip, math.min(clock - w.at, w.clip.wind), amt * (1 - over), low)
+			local k = ease(math.clamp(e, 0, 1)) * amt
+			p.root[1] += 5 * k
+			for i, a in { 7, 2, -7, 2 } do
+				p.legs[i] += a * k * low
+			end
 		end
 	end
-	-- a blow: anticipation, the strike (fast), the follow-through and the recovery
+	-- a blow: drawn back, struck, carried through, let go (client/WeaponMoves)
 	local s = t.swing
 	if s then
-		local e = (clock - s.at) / s.dur
-		if e >= 1 then
+		local e = clock - s.at
+		if e >= s.clip.total then
 			t.swing = nil
 		else
-			local sw = SWINGS[s.style] or SWINGS.slash
-			-- (v-flash) snappier: drawn back past the start (anticipation), struck in a blink and
-			-- carried past the end (follow-through), held, then let go
-            local spellLike=s.style=="spell" or s.style=="bolt"
-            local a=if s.style=="shot" then .33 elseif spellLike then .29 elseif s.fin then .26 else .16
-            local b=if s.style=="shot" then .45 elseif spellLike then .54 elseif s.fin then .47 else .37
-			local strike, weight
-			if e < a then
-				local k = e / a
-				strike, weight = -0.18 * ease(k), ease(math.min(1, k * 1.6))
-			elseif e < b then
-				local k = (e - a) / (b - a)
-				strike, weight = -0.18 + 1.28 * (1 - (1 - k) ^ 2), 1
-			elseif e < 0.62 then
-				strike, weight = 1.1 - 0.1 * ease((e - b) / (0.62 - b)), 1
-			else
-				strike, weight = 1, 1 - ease((e - 0.62) / 0.38)
-			end
-			PlayerAnim.blowInto(p, kind, s.style, s.mirror, s.power, strike, weight, e >= a * 0.5 and e < b + 0.08)
-			if sw.spin then
-				-- a spinning finisher: the whole body turns once through the strike
-				p.root[2] += (if s.mirror then 1 else -1) * sw.spin * math.clamp(strike, 0, 1) * (if e < 0.62 then 1 else 1 - ease((e - 0.62) / 0.38))
-			end
+			clipInto(p, kind, s.clip, e, 1 - over, low)
 		end
 	end
 	-- a fist raised
@@ -1010,6 +1161,31 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			local vw = ease(math.min(1, e * 4)) * (1 - ease(math.max(0, (e - 0.75) / 0.25)))
 			add(p, VICTORY, vw)
 			aimAt(p, AIM.victory, vw * 4)
+		end
+	end
+	-- (one blow into the next: out of the pose the body was in, never a jump)
+	local x = t.from
+	if x then
+		local k = (clock - x.at) / x.time
+		if k >= 1 then
+			t.from = nil
+		else
+			k = ease(math.max(0, k))
+			for name, src in x.pose do
+				local dst = p[name]
+				if type(src) == "table" and type(dst) == "table" then
+					for i = 1, #dst do
+						dst[i] = (src[i] or 0) + (dst[i] - (src[i] or 0)) * k
+					end
+				end
+			end
+			p.plant = x.pose.plant + (p.plant - x.pose.plant) * k
+			p.twoHand = (x.pose.twoHand or 1) + ((p.twoHand or 1) - (x.pose.twoHand or 1)) * k
+			if x.pose.motion and not p.motion then
+				p.motion, p.motionHand, p.motionW = x.pose.motion, x.pose.motionHand, (x.pose.motionW or 0) * (1 - k)
+			elseif p.motion then
+				p.motionW *= k
+			end
 		end
 	end
 	return p
@@ -1037,7 +1213,106 @@ local function camPos(): Vector3?
 	return if ok and cam then cam.CFrame.Position else nil
 end
 
-local HELD = { "swing", "windup", "victory" }
+local HELD = { "swing", "windup", "victory", "from" }
+-- a new move starts out of the pose the body is in now
+local function blendFrom(t: any, seconds: number)
+	local p = t.pose
+	if not p then
+		return
+	end
+	local keep = table.clone(p)
+	for k, v in keep do
+		if type(v) == "table" then
+			keep[k] = table.clone(v)
+		end
+	end
+	keep.plant = p.plant or 0
+	t.from = { at = clock, time = seconds, pose = keep }
+end
+-- what a blow tells the effects as it plays: "strike" (it starts to come: the trail, the whoosh, the
+-- crescent), "contact" (the moment it lands). info: { style, id, step, heavy, fin, mirror, hands,
+-- time (strike to contact), weight, second }
+-- the arc the weapon goes through round a key, the body's own { from, at, to } directions (the
+-- effects lie along it), the left hand's too when both strike
+local function arcOf(clip: any, i: number): any
+	local a, b, c = clip.keys[i - 1], clip.keys[i], clip.keys[i + 1]
+	if not (a and b and a.aim and b.aim) then
+		return nil
+	end
+	c = if c and c.aim then c else b
+	local function dirs(name: string, side: number): any
+		-- (the fourth: half way to where it lands, since an overhead blow turns half a circle)
+		return { dirOf(a[name][1], a[name][2], side), dirOf(b[name][1], b[name][2], side), dirOf(c[name][1], c[name][2], side), dirOf((a[name][1] + b[name][1]) / 2, (a[name][2] + b[name][2]) / 2, side) }
+	end
+	local left = clip.hands == "both" or clip.hands == "left"
+	return { right = if clip.hands ~= "left" then dirs("aim", 1) else nil, left = if left and b.aimL then dirs(if clip.ownAims then "aimL" else "aim", -1) else nil }
+end
+local function cue(t: any)
+	local s = t.swing
+	if not s then
+		return
+	end
+	local e = clock - s.at
+	local clip = s.clip
+	if not s.struck and e >= clip.strike - 0.012 then
+		s.struck = true
+		s.info.time = math.max(0.03, clip.hit - clip.strike)
+		s.info.arc = arcOf(clip, clip.hitKey)
+		emit("strike", t.model, s.info)
+	end
+	if not s.landed and e >= clip.hit then
+		s.landed = true
+		emit("contact", t.model, s.info)
+	end
+	if clip.hit2 then
+		if not s.struck2 and e >= clip.strike2 - 0.012 then
+			s.struck2 = true
+			s.info.second = true
+			s.info.arc = arcOf(clip, clip.hitKey + 2)
+			s.info.time = clip.hit2 - clip.strike2
+			emit("strike", t.model, s.info)
+		end
+		if not s.landed2 and e >= clip.hit2 then
+			s.landed2 = true
+			emit("contact", t.model, s.info)
+		end
+	end
+end
+-- (feel) YOUR OWN BLOW AND THE WIRE: the server says what a blow hit a moment after your client
+-- shows it landing. When something is in reach (PlayerAnim.inReach, client/HunterLive), the blow
+-- slows to a crawl at the point it lands, up to WAIT_MAX seconds, so the word comes back with
+-- the weapon still on what it struck; the hit-stop then takes over. Nothing in reach: a clean
+-- miss, it swings straight through.
+PlayerAnim.WAIT_MAX = 0.11
+PlayerAnim.inReach = nil :: ((Model, any) -> boolean)?
+local function waitForWord(t: any, dt: number)
+	local s = t.swing
+	if not s or not s.mine or s.told then
+		return
+	end
+	local e = clock - s.at
+	if e < s.clip.hit or s.waited >= PlayerAnim.WAIT_MAX then
+		return
+	end
+	if s.near == nil then
+		local ok, yes = pcall(function()
+			return PlayerAnim.inReach ~= nil and (PlayerAnim.inReach :: any)(t.model, s.info)
+		end)
+		s.near = ok and yes == true
+	end
+	if s.near then
+		local back = math.min(dt * 0.88, PlayerAnim.WAIT_MAX - s.waited)
+		s.waited += back
+		s.at += back
+	end
+end
+-- the server's word of your blow is here (client/HitFeel): no more waiting
+function PlayerAnim.told(model: Model?)
+	local t = model and tracked[model]
+	if t and t.swing then
+		t.swing.told = true
+	end
+end
 function PlayerAnim.step(dt: number)
 	clock += dt
 	local eye = camPos()
@@ -1069,6 +1344,8 @@ function PlayerAnim.step(dt: number)
 			end
 			continue
 		end
+		waitForWord(t, dt)
+		cue(t)
 		t.frame += 1
 		if dist > NEAR and t.frame % 2 == 1 then
 			continue
@@ -1116,31 +1393,105 @@ function PlayerAnim.swing(model: Model, opts: any?)
 	opts = opts or {}
 	fight(t)
 	t.windup = nil
+	local family = model:GetAttribute("WeaponFamily") :: string?
+	local step = tonumber(opts.combo)
+	local haste = tonumber(model:GetAttribute("AttackHaste")) or 1
 	local c
 	if opts.style then
 		c = { style = opts.style, power = if opts.heavy then 1.25 else 1, fin = opts.heavy == true or opts.fin == true }
 	else
-		c = PlayerAnim.comboStep(styleOfModel(model), kindOfModel(model), tonumber(opts.combo), opts.heavy == true, model:GetAttribute("WeaponFamily") :: string?)
+		c = PlayerAnim.comboStep(styleOfModel(model), kindOfModel(model), step, opts.heavy == true, family)
 	end
-	local style = c.style
+	local clip: any
+	local id = nil
+	if opts.heavy and not opts.style then
+		-- the heavy attack: the weapon's own (Hunter/WeaponFeel, client/WeaponMoves), stretched so it
+		-- lands when the server says
+		local h = feel().heavy(family, model:GetAttribute("WeaponBase"), haste)
+		id = if type(opts.move) == "string" and moves().SIGNATURES[opts.move] then opts.move else h.id
+		clip = moves().signature(id)
+		if clip then
+			local hit = opts.hit or h.hit
+			if math.abs(hit - clip.hit) > 0.004 then
+				clip = PlayerAnim.stretched(clip, hit / clip.hit)
+			end
+		end
+	end
+	if not clip then
+		local b = feel().blow(family, step or 1, haste)
+		local dur = opts.dur or (if opts.heavy then 0.6 else b.dur)
+		local contact = opts.contact or b.contact * dur / math.max(0.05, b.dur)
+		if opts.style and not opts.contact then
+			contact = dur * 0.3
+		end
+		clip = clipOf({ style = c.style, mirror = c.mirror, power = c.power, fin = c.fin, step = step, contact = contact, dur = dur, family = family })
+	end
+	blendFrom(t, math.min(0.09, clip.wind * 0.8))
 	t.swing = {
-		at = clock, style = style, power = c.power or 1, fin = c.fin, mirror = c.mirror == true,
-		dur = if opts.dur then opts.dur elseif opts.heavy then 0.6 elseif c.fin then 0.5 elseif c.quick then 0.28 elseif style == "shot" or style == "spell" or style == "bolt" then 0.4 elseif style == "stab" or style == "stabL" then 0.26 else 0.34,
+		at = clock, clip = clip, style = c.style, power = c.power or 1, fin = c.fin, mirror = c.mirror == true, combo = step, heavy = opts.heavy == true, waited = 0, dur = clip.total,
+		info = { style = c.style, id = id, step = step, heavy = opts.heavy == true, fin = c.fin == true, mirror = c.mirror == true, hands = clip.hands, cast = opts.cast == true, weight = feel().weightOf(family), element = opts.element, power = opts.power },
 	}
+end
+-- a clip played k times slower (or quicker)
+function PlayerAnim.stretched(clip: any, k: number): any
+	local c = table.clone(clip)
+	c.keys = table.clone(clip.keys)
+	for i, key in c.keys do
+		local q = table.clone(key)
+		q.t *= k
+		c.keys[i] = q
+	end
+	for _, f in { "hit", "wind", "strike", "total", "hit2", "strike2" } do
+		if c[f] then
+			c[f] *= k
+		end
+	end
+	return c
+end
+-- a blow let go early: once it has landed, a dodge, a dash, a guard or a move takes over from it
+-- (before that it is still coming: the server lands it whatever the body does)
+function PlayerAnim.cancel(model: Model?): boolean
+	local t = model and tracked[model]
+	local s = t and t.swing
+	if s and clock - s.at > (s.clip.hit2 or s.clip.hit) then
+		blendFrom(t, 0.08)
+		t.swing = nil
+		return true
+	end
+	return false
 end
 -- (quick anims) YOUR OWN BLOW, THE MOMENT YOU PRESS: the same chain the server keeps
 -- (server/HunterLive: four blows, each with its own wait, a pause of 1.05 s breaks it; a heavy
 -- one winds up for 0.45 s), kept here too so the swing starts on the input. When the server's
 -- own "drawBlade" or "windup" for it arrives a moment later it is the same blow, not a second one.
-local STEP_WAIT = { 0.34, 0.38, 0.44, 0.78 }
-local STEP_DUR = { 0.34, 0.38, 0.44, 0.62 }
-PlayerAnim.STEP_WAIT, PlayerAnim.STEP_DUR = STEP_WAIT, STEP_DUR
-local pred = { last = -10, combo = 0, recover = -10 }
+local pred = { last = -10, combo = 0, recover = -10, heavy = -10 }
 PlayerAnim.predicted = pred
 local function wallClock(): number
 	return os.clock()
 end
 PlayerAnim._now = wallClock -- (tests move it)
+local function feelOf(model: Model): (string?, any, number)
+	return model:GetAttribute("WeaponFamily") :: string?, feel(), tonumber(model:GetAttribute("AttackHaste")) or 1
+end
+-- how long until the next blow can start (0: now), the same sum the server does
+function PlayerAnim.readyIn(model: Model?, heavy: boolean?): number
+	if not model then
+		return 0
+	end
+	local family, F, haste = feelOf(model)
+	local ready = pred.recover
+	if heavy then
+		ready = math.max(ready, pred.heavy + F.heavy(family, model:GetAttribute("WeaponBase"), haste).wait)
+	else
+		ready = math.max(ready, pred.last + F.blow(family, pred.combo, haste).wait)
+	end
+	return math.max(0, ready - PlayerAnim._now())
+end
+-- (held by a stun or the floor: no blow)
+function PlayerAnim.held(model: Model?): boolean
+	local okS, state = pcall(PlayerAnim.stateOf, model)
+	return okS and (state == "knockdown" or state == "down" or state == "stun" or state == "getup")
+end
 function PlayerAnim.predictSwing(model: Model?, heavy: boolean?): number?
 	if not PlayerAnim.PREDICT or not model then
 		return nil
@@ -1150,32 +1501,29 @@ function PlayerAnim.predictSwing(model: Model?, heavy: boolean?): number?
 		return nil
 	end
 	local now = PlayerAnim._now()
-	local wait = if heavy then 1.5 else STEP_WAIT[math.clamp(pred.combo, 1, 4)] or 0.36
-	if now < pred.recover or now - pred.last < wait then
-		return nil -- (too soon: the server will refuse it too)
+	if PlayerAnim.readyIn(model, heavy) > 1e-3 or PlayerAnim.held(model) then
+		return nil -- (too soon: the server will refuse it too; client/AttackBuffer keeps the press)
 	end
-	-- (stunned, on the floor or dazed: no blow)
-	local okS, state = pcall(PlayerAnim.stateOf, model)
-	if okS and (state == "knockdown" or state == "stun" or state == "getup") then
-		return nil
-	end
+	local family, F, haste = feelOf(model)
 	if heavy then
+		local h = F.heavy(family, model:GetAttribute("WeaponBase"), haste)
 		pred.combo = 0
-		pred.last = now
-		pred.recover = now + 0.83
-		PlayerAnim.windup(model, 0.45)
-		if t.windup then
-			t.windup.pred = now
+		pred.last, pred.heavy = now, now
+		pred.recover = now + h.recover
+		PlayerAnim.swing(model, { heavy = true, hit = h.hit })
+		if t.swing then
+			t.swing.pred, t.swing.mine = now, true
 		end
 		return 0
 	end
-	local step = if now - pred.last <= 1.05 and pred.combo < 4 then pred.combo + 1 else 1
+	local step = if now - pred.last <= F.blow(family, pred.combo, haste).gap and pred.combo < 4 then pred.combo + 1 else 1
+	local b = F.blow(family, step, math.clamp(haste, 0.7, 1.3))
 	pred.combo = step
 	pred.last = now
-	pred.recover = now + STEP_WAIT[step]
-	PlayerAnim.swing(model, { combo = step, dur = STEP_DUR[step] })
+	pred.recover = now + b.wait
+	PlayerAnim.swing(model, { combo = step, dur = b.dur, contact = b.contact })
 	if t.swing then
-		t.swing.pred = now
+		t.swing.pred, t.swing.mine = now, true
 		t.swing.combo = step
 	end
 	return step
@@ -1198,8 +1546,8 @@ local function alreadyDrawn(model: Model, what: string, combo: any): boolean
 			pred.combo = combo
 		end
 	elseif what == "windup" then
-		local w = t and t.windup
-		if w and w.pred and now - w.pred < 0.75 then
+		local w = t and t.swing
+		if w and w.heavy and w.pred and now - w.pred < 1.2 then
 			w.pred = nil
 			return true
 		end
@@ -1224,6 +1572,7 @@ function PlayerAnim.warm(model: Model?): number
 			end
 		end
 		PlayerAnim.comboStep(style, kind, 1, true, family)
+		pcall(PlayerAnim.blowPose, family, 1, "to", true, model and model:GetAttribute("WeaponBase"))
 		pcall(PlayerAnim.stancePose, family)
 		n += 1
 	end)
@@ -1268,21 +1617,21 @@ function PlayerAnim.cast(model: Model, slot: string?, gather: number?)
 	fight(t)
 	local style = CAST_SLOTS[slot or "R"] or "castR"
 	if gather and gather > 0 then
+		blendFrom(t, 0.08)
 		t.windup = { at = clock, time = math.max(0.15, gather), style = style }
 	else
 		t.windup = nil
 		if slot == "G" then
 			emit("ultimate", model) -- (the cloth swirls: client/MoveFx, client/ClothPhysics)
 		end
-		t.swing = { at = clock, style = style, power = if slot == "G" then 1.2 else 1, fin = slot == "G" or slot == "R", mirror = false, dur = if slot == "G" then 0.75 elseif slot == "Q" then 0.36 else 0.5 }
+		-- (the move is out: loosed at once, then held and let go)
+		local dur = if slot == "G" then 0.8 elseif slot == "Q" then 0.4 else 0.52
+		PlayerAnim.swing(model, { style = style, fin = slot == "G" or slot == "R", dur = dur, contact = 0.075, cast = true })
 	end
 end
-function PlayerAnim.windup(model: Model, time: number?)
-	local t = PlayerAnim.attach(model)
-	if t then
-		fight(t)
-		t.windup = { at = clock, time = math.max(0.15, time or 0.45), style = styleOfModel(model) }
-	end
+-- a heavy blow begins: the weapon's own attack, landing `time` seconds from now
+function PlayerAnim.windup(model: Model, time: number?, move: string?)
+	PlayerAnim.swing(model, { heavy = true, hit = math.max(0.15, time or 0.45), move = move })
 end
 -- which way a move goes, the body's own (ahead, to its right), from a direction in the world
 local function localDir(model: Model, dir: Vector3?): (number, number)
@@ -1308,6 +1657,7 @@ function PlayerAnim.dodge(model: Model, dir: Vector3?, kind: string?)
 		return
 	end
 	fight(t)
+	PlayerAnim.cancel(model)
 	local fwd, side = localDir(model, dir)
 	local k = if kind and PlayerAnim.DASH_KINDS[kind] then kind else "roll"
 	loco().dash(t.loco, clock, k, fwd, side)
@@ -1400,12 +1750,19 @@ function PlayerAnim.on(d: any)
 		local ch = characterOf(d.player)
 		-- (quick anims) your own blow was drawn the moment you pressed it: not drawn twice
 		if ch and not (fx == "drawBlade" and alreadyDrawn(ch, "swing", d.combo)) then
-			PlayerAnim.swing(ch, { dur=d.duration, combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil })
+			if fx == "swing" and d.heavy then
+				-- (a heavy blow was drawn from its wind-up: this is only what it struck)
+				local t = PlayerAnim.attach(ch)
+				if t and t.swing and t.swing.heavy then
+					return
+				end
+			end
+			PlayerAnim.swing(ch, { dur = d.duration, contact = tonumber(d.contact), combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil, element = d.element, power = d.power })
 		end
 	elseif fx == "windup" then
 		local ch = characterOf(d.player)
 		if ch and not alreadyDrawn(ch, "windup", nil) then
-			PlayerAnim.windup(ch, tonumber(d.time))
+			PlayerAnim.windup(ch, tonumber(d.time), d.move)
 		end
 	elseif fx == "dodge" then
 		local ch = characterOf(d.player)

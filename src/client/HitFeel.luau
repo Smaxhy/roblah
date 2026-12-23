@@ -1,0 +1,444 @@
+--[[
+	WHAT A BLOW FEELS LIKE (BitLeveling, client): the one place that takes a blow from the moment it
+	starts to come to the moment it is over, and gives it its weight, so the body, the weapon's trail,
+	the sound, the thing struck, the camera and the number all answer the same blow at the same time.
+
+	  strike     (client/PlayerAnim: the weapon starts to come) the crescent or the line drawn along
+	             it, the trail on, the whoosh: a light one high and short, a heavy one low
+	  contact    (the frame it lands) a blow that ends in the floor breaks it, hit or miss
+	  landed     (the server's word: what it struck) hit-stop on both bodies, the shape of the hit at
+	             the side it was struck from, the body thrown along the blow by the weapon's weight, a
+	             flash, the camera knocked the same way, the sound in layers
+	  a miss     is the swing and its air and nothing else: no stop, no shake
+
+	Everything is scaled by Hunter/WeaponFeel (weight, step of the chain, heavy) and nothing here
+	decides anything: the server says what was struck, how hard, and whether it was a crit or the last.
+	Your own blows get all of it; anybody else's a share, so sixteen players don't drown each other.
+
+		HitFeel.init({ me = userId, root = Instance?, sound = function(cue, at, vol, pitch, opts) })
+		HitFeel.wire(PlayerAnim)          its strike and contact events, and its "is anything in reach"
+		HitFeel.landed(d)                 fx "swing" { at, dir, targets, ids?, marks?, combo, heavy,
+		                                  hit, element, power, player }
+		HitFeel.taken(at, from, rank, mine)      a blow on a Hunter
+		HitFeel.reach(model, info) -> boolean    something stands where this blow lands
+		HitFeel.stepIn(model, heavy)             your body carried into the blow, toward the nearest foe
+]]
+local Players = game:GetService("Players")
+
+local HitFeel = {}
+
+local function sibling(name: string): any
+	local ok, m = pcall(function()
+		return require((script.Parent :: any):FindFirstChild(name) :: any)
+	end)
+	return if ok then m else nil
+end
+local mods: { [string]: any } = {}
+local function mod(name: string): any
+	if mods[name] == nil then
+		mods[name] = sibling(name) or false
+	end
+	return mods[name] or nil
+end
+local feelMod: any, gripsMod: any = nil, nil
+local function shared(name: string): any
+	local ok, m = pcall(function()
+		local h = (game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter
+		return require(h:FindFirstChild(name) :: any)
+	end)
+	return if ok then m else nil
+end
+local function feel(): any
+	if feelMod == nil then
+		feelMod = shared("WeaponFeel") or false
+	end
+	return feelMod or nil
+end
+local function grips(): any
+	if gripsMod == nil then
+		gripsMod = shared("WeaponGrips") or false
+	end
+	return gripsMod or nil
+end
+-- (tests hand them over)
+function HitFeel.use(t: any)
+	feelMod = t.feel or feelMod
+	gripsMod = t.grips or gripsMod
+	for k, v in t.mods or {} do
+		mods[k] = v
+	end
+end
+
+local ctx: any = { me = 0, root = nil, sound = nil }
+function HitFeel.init(o: any)
+	for k, v in o do
+		ctx[k] = v
+	end
+end
+
+local function v3(t: any): Vector3
+	if typeof(t) == "Vector3" then
+		return t
+	end
+	return if type(t) == "table" then Vector3.new(tonumber(t[1]) or 0, tonumber(t[2]) or 0, tonumber(t[3]) or 0) else Vector3.zero
+end
+local function rootOf(model: any): BasePart?
+	return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart)
+end
+local function mineModel(model: any): boolean
+	local lp = Players.LocalPlayer
+	return lp ~= nil and lp.Character == model and model ~= nil
+end
+
+-- ── what a blow is made of, by how the family strikes ─────────────────────────────────────
+local KIND = { slash = "cut", lash = "cut", smash = "blunt", bash = "blunt", thrust = "pierce", shot = "pierce", throw = "pierce", punch = "fist", spell = "bolt", gust = "bolt", heal = "bolt" }
+local CLAW = { claws = true, katar = true }
+local SIG_KIND = { crossSlash = "cut", needleThrust = "pierce", floorSlam = "blunt", risingCut = "cut", shieldBash = "blunt", groundStrike = "blunt", jabPair = "fist", driveThrust = "pierce", reapSweep = "cut", lashCrack = "cut" }
+HitFeel.KIND = KIND
+-- the moves that end in the floor
+local FLOOR = { floorSlam = 1.1, groundStrike = 1.25 }
+local last: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- (each Hunter's last blow: which way its line ran)
+
+function HitFeel.forceOf(model: any, step: number?, heavy: boolean?): number
+	local F = feel()
+	return if F then F.force(model and model:GetAttribute("WeaponFamily"), step, heavy) else (if heavy then 2 elseif (step or 1) >= 4 then 1.7 else 0.8)
+end
+
+local function whoosh(model: any, info: any, at: Vector3, mine: boolean)
+	local W = mod("WorldSfx")
+	if not W then
+		return
+	end
+	local w = info.weight or "medium"
+	local pitch = ({ light = 1.12, medium = 1, heavy = 0.88, crushing = 0.76 })[w] or 1
+	if info.heavy then
+		pitch *= 0.9
+	elseif info.step then
+		pitch *= 0.97 + (info.step % 4) * 0.035
+	end
+	local gain = (if mine then 0.8 else 0.34) * (if info.fin or info.heavy then 1.12 else 1)
+	pcall(W.weapon, model:GetAttribute("WeaponFamily") or "gauntlets", "swing", at, { volume = gain, pitch = pitch, style = model:GetAttribute("WeaponStyle"), power = info.power })
+	-- (a heavy weapon also moves the air under it)
+	if (w == "heavy" or w == "crushing") and (mine or info.heavy) and W.play then
+		pcall(W.play, "wind.big", at, { volume = gain * (if w == "crushing" then 0.34 else 0.22), pitch = if info.heavy then 0.7 else 0.92 })
+	end
+end
+
+-- the weapon starts to come for something
+function HitFeel.strike(model: any, info: any)
+	if info.cast or not model or not model.Parent then
+		return
+	end
+	local root = rootOf(model)
+	local Wfx = mod("WeaponFx")
+	if not root or not Wfx then
+		return
+	end
+	local mine = mineModel(model)
+	local look = root.CFrame.LookVector
+	local force = HitFeel.forceOf(model, info.step, info.heavy)
+	local ok, line = pcall(Wfx.swing, model, {
+		sound = false, direction = look, power = info.power, parent = ctx.root, me = mine, heavy = info.heavy, combo = info.step or (if info.heavy then nil else 1),
+		info = info, force = force, sweep = info.time,
+	})
+	if not ok then
+		warn("[HitFeel] strike: " .. tostring(line))
+	end
+	last[model] = { t = os.clock(), line = if ok and typeof(line) == "Vector3" then line else nil, info = info }
+	whoosh(model, info, root.Position, mine)
+end
+
+-- the frame it lands, whatever was there
+function HitFeel.contact(model: any, info: any)
+	if info.id then
+		local Sig = mod("SignatureFx")
+		if Sig then
+			pcall(Sig.contact, model, info)
+		end
+	end
+	local k = info.id and FLOOR[info.id] or (if info.fin and info.style == "slam" and info.step == 4 and (info.weight == "crushing" or info.weight == "heavy") then 0.7 else nil)
+	if not k or info.cast then
+		return
+	end
+	local root = rootOf(model)
+	local B, F = mod("BlowFx"), mod("CombatFx")
+	if not root or not B or not F then
+		return
+	end
+	local mine = mineModel(model)
+	local at = HitFeel.tipOf(model) or root.Position + root.CFrame.LookVector * 5
+	local pal = F.palette(model:GetAttribute("WeaponElement"))
+	local spot = Vector3.new(at.X, root.Position.Y - 3, at.Z)
+	pcall(B.ground, spot, { radius = 4.2 * k, color = pal.core, dir = root.CFrame.LookVector })
+	local W = mod("WorldSfx")
+	if W and W.play then
+		pcall(W.play, "earth.crack", spot, { volume = 0.5 * k * (if mine then 1 else 0.6), pitch = 0.86 })
+	end
+	if mine then
+		pcall(F.shake, 0.34 * k)
+		pcall(F.nudge, Vector3.new(0, -1, 0), 0.9 * k)
+	else
+		pcall(F.shakeAt, spot, 0.22 * k, 45)
+	end
+end
+
+-- where the striking end of the weapon is: the models' own marks first, then the trail's end
+local ENDS = { "StrikeFace", "HammerCore", "EdgeTip", "Tip", "TrailTop" }
+function HitFeel.tipOf(model: any): Vector3?
+	local found: { [string]: Attachment } = {}
+	pcall(function()
+		for _, d in model:GetDescendants() do
+			if d:IsA("Attachment") and not found[d.Name] then
+				found[d.Name] = d
+			end
+		end
+	end)
+	for _, n in ENDS do
+		local a = found[n]
+		if a and a.Parent and a.Parent:IsA("BasePart") then
+			return ((a.Parent :: BasePart).CFrame * a.CFrame).Position
+		end
+	end
+	return nil
+end
+
+-- which monster a struck place is: by its id, else the nearest
+local byId: { [number]: any } = {}
+local function modelOf(id: any, at: Vector3): any
+	if type(id) == "number" and id > 0 then
+		local m = byId[id]
+		if m and m.Parent and m:GetAttribute("MonsterId") == id then
+			return m
+		end
+		local MA = mod("MonsterAnim")
+		for model, r in (MA and MA.tracked) or {} do
+			if r and (model :: any):GetAttribute("MonsterId") == id then
+				byId[id] = model
+				return model
+			end
+		end
+	end
+	local F = mod("CombatFx")
+	return F and F.nearestModel(at, nil, 7)
+end
+
+-- the side of a body the blow came in on, at the height it was struck
+local function touch(model: any, at: Vector3, from: Vector3, dir: Vector3): Vector3
+	local wide, high = 1.3, 2
+	pcall(function()
+		local r = rootOf(model)
+		if r then
+			wide = math.clamp(math.max(r.Size.X, r.Size.Z) * 0.55, 0.8, 7)
+			high = math.clamp(r.Size.Y * 0.5, 0.8, 9)
+		end
+	end)
+	local y = math.clamp(from.Y + 0.4, at.Y - high, at.Y + high)
+	return Vector3.new(at.X, y, at.Z) - Vector3.new(dir.X, 0, dir.Z) * wide
+end
+
+function HitFeel.landed(d: any, now: boolean?)
+	local who = Players:GetPlayerByUserId(tonumber(d.player) or 0)
+	local ch = who and who.Character
+	local mine = d.player == ctx.me
+	local PA = mod("PlayerAnim")
+	if mine and PA and PA.told then
+		PA.told(ch)
+	end
+	local list = d.targets
+	if type(list) ~= "table" or #list == 0 or d.hit == false then
+		return -- (a miss: its swing and its air were all of it)
+	end
+	-- (a shot: struck when what was loosed gets there)
+	if not now then
+		local WFn, G = feel(), grips()
+		local fam = ch and ch:GetAttribute("WeaponFamily")
+		local g = G and fam and G.of(fam)
+		local r0 = rootOf(ch)
+		if WFn and g and g.ranged and r0 then
+			local wait = WFn.flight(if d.heavy then (WFn.signatureOf(fam, ch:GetAttribute("WeaponBase"))) else nil, g.ranged ~= "bolt", (v3(list[1]) - r0.Position).Magnitude)
+			local F0 = mod("CombatFx")
+			if wait > 0.02 and F0 then
+				F0.later(wait, function()
+					HitFeel.landed(d, true)
+				end)
+				return
+			end
+		end
+	end
+	local F, B, MA = mod("CombatFx"), mod("BlowFx"), mod("MonsterAnim")
+	if not F or not B then
+		return
+	end
+	local WF = feel()
+	local family = ch and ch:GetAttribute("WeaponFamily")
+	local step = tonumber(d.combo)
+	local heavy = d.heavy == true
+	local row = WF and WF.of(family)
+	local force = HitFeel.forceOf(ch, step, heavy)
+	local root = rootOf(ch)
+	local from = if root then root.Position else v3(d.at)
+	local dir = v3(d.dir)
+	local mem = ch and last[ch]
+	local id = mem and mem.info and mem.info.id
+	local style = ch and ch:GetAttribute("WeaponStyle")
+	local kind = if CLAW[family or ""] then "claw" elseif heavy and id and SIG_KIND[id] then SIG_KIND[id] else KIND[style or "slash"] or "cut"
+	local pal = F.palette(if type(d.element) == "string" and d.element ~= "none" then d.element else nil)
+	local el = if type(d.element) == "string" and d.element ~= "none" then d.element else "physical"
+	if style == "heal" then
+		force *= 0.6 -- (a mending weapon's blow is a light one, whatever it is made of)
+	end
+	local worst, killed = false, false
+	for i, t in list do
+		if i > 6 then
+			break
+		end
+		local at = v3(t)
+		local mark = if type(d.marks) == "table" then tostring(d.marks[i] or "") else ""
+		local crit = string.find(mark, "crit", 1, true) ~= nil
+		local kill = string.find(mark, "kill", 1, true) ~= nil
+		worst, killed = worst or crit, killed or kill
+		local way = at - from
+		way = if Vector3.new(way.X, 0, way.Z).Magnitude > 0.5 then Vector3.new(way.X, 0, way.Z).Unit else dir
+		local model = modelOf(type(d.ids) == "table" and d.ids[i], at)
+		local spot = touch(model, at, from, way)
+		local k = if i == 1 then 1 else 0.72
+		pcall(B.struck, spot, {
+			dir = (way + dir * 0.6 + (if id == "risingCut" and heavy then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
+			line = mem and mem.line, color = pal.core, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
+		})
+		F.noteHit(at, el)
+		if i <= 2 then
+			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else pal.core, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
+		end
+		if model and MA then
+			pcall(MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
+		end
+		if i <= 2 then
+			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine })
+		end
+		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
+		if mine and i == 1 then
+			local stop = if WF and row then WF.pick(row.stop, step, heavy) else 0.05
+			stop *= if crit then 1.45 elseif kill then 1.25 else 1
+			F.hitstop(math.min(stop, 0.17), model)
+		elseif mine and model and MA then
+			pcall(MA.hold, model, if row and WF then WF.pick(row.stop, step, heavy) else 0.05)
+		end
+	end
+	if mine then
+		local kick = if row then row.kick else 1
+		local amt = kick * (if heavy then 1.35 elseif step == 4 then 1.15 else 0.55) * (if worst then 1.35 else 1)
+		-- the camera knocked along the blow, then back; it only shakes when the blow is heavy
+		pcall(F.nudge, dir, amt)
+		pcall(F.punch, 0.5 + amt * 1.5)
+		if force >= 1.5 or worst then
+			pcall(F.shake, 0.08 + force * 0.09 + (if worst then 0.1 else 0))
+		end
+		if worst and (heavy or step == 4) then
+			pcall(F.impactFrame, "white")
+		end
+		local P = F._post and F._post()
+		if P then
+			pcall(P.activity)
+			pcall(P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
+		end
+	end
+end
+
+-- ── a blow on a Hunter ──────────────────────────────────────────────────────────────────
+function HitFeel.taken(at: Vector3, from: Vector3?, rank: number?, mine: boolean?)
+	local F, B = mod("CombatFx"), mod("BlowFx")
+	if not F or not B then
+		return
+	end
+	local r = math.clamp(tonumber(rank) or 1, 1, 8)
+	local dir = if from then at - from else nil
+	local way = if dir and dir.Magnitude > 0.1 then Vector3.new(dir.X, 0, dir.Z).Unit else nil
+	local red = Color3.fromRGB(255, 70, 58)
+	pcall(B.struck, if way then at - way * 0.9 else at, { dir = way, color = red, force = math.clamp(0.7 + r * 0.24, 0, 2.6), kind = "blunt", mine = mine, floor = at.Y - 4.5 })
+	F.light(at, red, 5, 5, 13, 0.2)
+	if mine then
+		pcall(F.nudge, way or Vector3.new(0, -1, 0), 0.7 + r * 0.2)
+	end
+end
+
+-- ── is anything where this blow lands ─────────────────────────────────────────────────────
+local function foes(): { [any]: any }
+	local MA = mod("MonsterAnim")
+	return (MA and MA.tracked) or {}
+end
+function HitFeel.reach(model: any, info: any): boolean
+	local G = grips()
+	local root = rootOf(model)
+	if not G or not root then
+		return false
+	end
+	local family = model:GetAttribute("WeaponFamily")
+	if G.of(family).ranged then
+		return true -- (its shot leaves on the server's word)
+	end
+	local look = root.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	if look.Magnitude < 1e-3 then
+		return false
+	end
+	for m, r in foes() do
+		local mr = r and r.root
+		if mr and mr.Parent and not r.deathT and (mr.Position - root.Position).Magnitude < 40 then
+			if G.inReach(family, info and info.heavy, mr.Position - root.Position, look.Unit, tonumber((m :: any):GetAttribute("Size")) or 1) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- your body carried a step into the blow when the foe in front is a little too far for it (or the
+-- weapon has weight behind it): never past it, never off your feet
+function HitFeel.stepIn(model: any, heavy: boolean?)
+	local G, WF = grips(), feel()
+	local root = rootOf(model)
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	if not G or not WF or not root or not hum or hum.FloorMaterial == Enum.Material.Air or root.Anchored then
+		return
+	end
+	local family = model:GetAttribute("WeaponFamily")
+	if G.of(family).ranged then
+		return
+	end
+	local reach = G.hitbox(family, heavy)
+	local look = root.CFrame.LookVector
+	local gap = nil
+	for m, r in foes() do
+		local mr = r and r.root
+		if mr and mr.Parent and not r.deathT then
+			local off = mr.Position - root.Position
+			local flat = Vector3.new(off.X, 0, off.Z)
+			if flat.Magnitude > 0.5 and look:Dot(flat.Unit) > 0.7 then
+				local g = flat.Magnitude - (tonumber((m :: any):GetAttribute("Size")) or 1) * 1.6
+				if not gap or g < gap then
+					gap = g
+				end
+			end
+		end
+	end
+	if not gap or gap < 3.4 or gap > reach + 7 then
+		return
+	end
+	local speed = WF.of(family).step * (if heavy then 1.5 else 1)
+	speed = math.min(speed, (gap - 3) * 9)
+	pcall(function()
+		local v = root.AssemblyLinearVelocity
+		local push = Vector3.new(look.X, 0, look.Z).Unit * speed
+		root.AssemblyLinearVelocity = Vector3.new(v.X * 0.4 + push.X, v.Y, v.Z * 0.4 + push.Z)
+	end)
+end
+
+function HitFeel.wire(PlayerAnim: any)
+	mods.PlayerAnim = PlayerAnim
+	PlayerAnim.events.strike = HitFeel.strike
+	PlayerAnim.events.contact = HitFeel.contact
+	PlayerAnim.inReach = HitFeel.reach
+end
+
+return HitFeel

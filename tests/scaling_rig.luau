@@ -38,6 +38,7 @@ function Rig.new(opts: any?): any
 	local Sub = L.require(shared.Hunter.Subclasses)
 	local Skills = L.require(shared.Games.BitLeveling.Skills)
 	local WL = L.require(shared.Hunter.WeaponLevels)
+	local Feel = L.require(shared.Hunter.WeaponFeel)
 	local Npcs = L.require(env.server.HunterLive.Npcs)
 	local rig: any = { env = env, P = P, Weapons = Weapons, Abilities = Abilities, Npcs = Npcs, Wear = Wear, Builds = Builds }
 	local sim, S = env.sim, env.S
@@ -328,8 +329,11 @@ function Rig.new(opts: any?): any
 					break
 				end
 			end
-			env.tick(0.12)
+			-- (each weapon at its own tempo: Hunter/WeaponFeel)
+			local wait = Feel.blow(ch:GetAttribute("WeaponFamily"), st or 1, ch:GetAttribute("AttackHaste") or 1).wait
+			env.tick(math.max(0.12, wait - 0.7 + 0.06))
 		end
+		out.tempo = Feel.of(ch:GetAttribute("WeaponFamily")).tempo
 		local _ = real
 		local sum, n = 0, 0
 		for k = 1, 4 do

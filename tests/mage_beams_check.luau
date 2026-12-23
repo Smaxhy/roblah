@@ -153,6 +153,9 @@ local function drawn(fam: string, g: number, el: string, q: number?): (number, n
 	local _ = before
 	return n, widest, table.concat(list, " "), err or neon
 end
+-- (a hoop or a head drawn as a picture is no part: every shape is counted in its solid pieces, and
+-- drawn once more below as a player's machine draws it)
+Fx.pictures = false
 local errs, over, notMore, sigs = {}, {}, {}, {}
 local sumE, sumS = 0, 0
 for _, fam in casters do
@@ -194,6 +197,15 @@ do
 	local hi = drawn("staff", 6, "fire", 2)
 	check(lo > 0 and lo < hi, string.format("a lower quality draws fewer parts (low %d, high %d)", lo, hi))
 end
+Fx.pictures = true
+local bare = {}
+for _, fam in casters do
+	local n, _, _, err = drawn(fam, 6, "fire")
+	if err or n == 0 then
+		table.insert(bare, fam .. ": " .. tostring(err or "nothing drawn"))
+	end
+end
+check(#bare == 0, "with pictures on, every family still draws its beam with no error", table.concat(bare, "; ", 1, math.min(4, #bare)))
 h.advance(h.now() + 2)
 local left = 0
 for _, p in h.fxRoot:GetChildren() do
