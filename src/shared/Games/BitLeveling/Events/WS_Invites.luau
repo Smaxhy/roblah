@@ -67,9 +67,9 @@ for r = 1, 6 do
 			when.flags = { "licensed", "gd_member" }
 		end
 		table.insert(events, {
-			id = "ws_inv_" .. w[1] .. "_" .. l, title = "Side raid  •  "..w[2], weight = 0, takesSlot = true, cooldown = 2,
+			id = "ws_inv_" .. w[1] .. "_" .. l, title = w[2], weight = 0, takesSlot = true, cooldown = 2,
 			tags = { "people", "gate" }, art = if w[1] == "family" then "home" else "hunter_plaza",
-			text = w[3].."\n\n"..l.."-rank Gate. You can pass and keep following the main story.",
+			text = w[3].." It's "..(if r == 1 or r >= 5 then "an " else "a ")..C.RANK[r].."-rank Gate.",
 			when = when,
 			choices = {
 				{ label = w[4], hint = w[5],

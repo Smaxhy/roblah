@@ -5,17 +5,28 @@ from wk_each import *  # noqa: F401,F403
 
 # ── swords ────────────────────────────────────────────────────────────────────
 @w("starfall_edge", "sword")
-def _(d):  # a falling star: its burning head at the guard, its tail the blade, breaking into sparks
-    HI(d)
-    PL(d, "trim", STAR(4, 0.12, 0.62, 0.78, 0, 45), 0.05, 0.13, 0.03)
-    PL(d, "trim", STAR(4, 0.13, 0.4, 0.78, 0, 0), 0.04, 0.16, 0.05)
-    GM(d, 0.78, 0, 0.13, 0.15, 1.2)
-    BL(d, [(0.95, -0.15), (1.2, -0.12), (1.55, -0.2), (1.62, -0.36), (1.95, -0.19), (2.6, -0.15), (2.66, -0.29), (3.0, -0.12), (3.5, -0.09), (4.05, 0.02), (3.4, 0.12), (2.9, 0.13), (2.7, 0.3), (2.45, 0.16), (1.9, 0.18), (1.7, 0.34), (1.4, 0.19), (1.15, 0.12), (0.95, 0.15)], 0.065, 0.1)
-    IN(d, [(1.1, 0), (1.4, -0.06), (2.4, -0.045), (3.55, 0.012), (2.4, 0.05), (1.4, 0.06)], 0.064)
+def _(d):  # a falling star: its burning head at the guard, its tail the blade, a strip of night down the middle, breaking into sparks
+    HI(d, pom="star")
+    PL(d, "trim", STAR(4, 0.14, 0.74, 0.8, 0, 45), 0.05, 0.12, 0.03)
+    PL(d, "trim", STAR(4, 0.15, 0.5, 0.8, 0, 0), 0.04, 0.16, 0.05)
+    LA(d, "trim", [(-0.09, 0.24), (0, 0.3), (0.09, 0.24)], 8, rot=[("z", 90)], at=(0, 0.8, 0))
+    d.add("glow", star(8, 0.1, 0.22, 0.2, up=0.3).move(y=0.8))
+    night = [(1.2, 0.0), (1.42, -0.12), (1.9, -0.1), (2.5, -0.115), (3.1, -0.06), (3.6, 0.02), (3.0, 0.08), (2.4, 0.09), (1.8, 0.12), (1.4, 0.11)]
+    BL(d, [(0.95, -0.2), (1.25, -0.17), (1.6, -0.3), (1.7, -0.54), (2.05, -0.3), (2.6, -0.25), (2.72, -0.45), (3.1, -0.21), (3.6, -0.13), (4.3, 0.04), (3.55, 0.19), (3.05, 0.2), (2.85, 0.46), (2.5, 0.26), (1.95, 0.28), (1.72, 0.52), (1.42, 0.3), (1.2, 0.17), (0.95, 0.2)], 0.07, 0.13, holes=[night])
+    d.add("dark", FP(Q(night, 0, 0, 1.0), 0.045, 0.02, 0.03))
+    LN(d, night + night[:1], x=0.07, w=0.03, g="trim")
+    ps = [(1.45, 0.02, 0.055), (1.72, -0.05, 0.04), (1.98, 0.04, 0.065), (2.3, -0.045, 0.045), (2.6, 0.02, 0.06), (2.95, 0.0, 0.04), (3.25, 0.01, 0.05)]
+    for y, z, r in ps:
+        g = star(4, r * 0.3, r, 0.022, up=r * 1.7)
+        d.add("glow", g.move(x=0.046, y=y, z=z) + g.scale(-1, 1, 1).move(x=-0.046, y=y, z=z))
+    LN(d, [p[:2] for p in ps], x=0.046, w=0.013, lift=0.006)
+    for s in (1, -1):  # (the fire it trails: two tongues off its head, up past the blade's shoulders)
+        PL(d, "glow", [(y, z * s) for y, z in ((0.96, 0.16), (1.18, 0.3), (1.5, 0.42), (1.98, 0.74), (1.5, 0.6), (1.12, 0.42))][::s], 0.02, 0.03, 0.01, wear=False)
+        SP(d, "trim", [(0.86, 0.24 * s), (1.12, 0.5 * s), (1.5, 0.62 * s)], 0.13, 0.09)
     p = FL(d, "Shards", spin=(0, 0, 0), bob=0.05, period=2.6)
-    for y, z, h in ((3.3, -0.3, 0.2), (3.75, 0.2, 0.17), (2.95, 0.4, 0.15)):
-        GE(d, (0.08, h), (0, y, z), 4, pivot=p)
-    points(d, 1.2, 4.05)
+    for y, z, h in ((3.45, -0.38, 0.26), (3.95, 0.3, 0.22), (3.3, 0.46, 0.2), (2.35, -0.6, 0.17), (2.3, 0.66, 0.17)):
+        GE(d, (0.1, h), (0, y, z), 4, pivot=p)
+    points(d, 1.2, 4.3)
 
 
 @w("astral_spellblade", "spellblade")
@@ -49,22 +60,28 @@ def _(d):  # its back is a thunderbolt, its belly a rising squall
 
 
 @w("starneedle", "rapier")
-def _(d):  # one ray of light let out of a star: its guard is the star, seen from the front
-    HI(d, r=0.075)
-    LA(d, "trim", [(0.46, 0.09), (0.52, 0.2), (0.57, 0.2), (0.66, 0.06)], 8)
-    s = plate(STAR(8, 0.16, 0.5, 0, 0, 0), 0.035, 0.05, 0.012).rot("z", 90)
-    s2 = plate(STAR(4, 0.12, 0.7, 0, 0, 45), 0.035, 0.035, 0.012).rot("z", 90)
-    d.add("trim", s.move(y=0.6) + s2.move(y=0.63), wear={"w": 0.011, "least": 0.12})
-    for a in (0, 180):
-        TB(d, "trim", [(0, 0.58, 0.44), (0, 0.3, 0.5), (0, -0.1, 0.4), (0, -0.46, 0.14)] if a == 0 else [(0, 0.58, -0.44), (0, 0.38, -0.48), (0, 0.2, -0.4)], [0.034, 0.03, 0.026, 0.02] if a == 0 else [0.034, 0.028, 0.012], 4)
-    b = lambda u, h: [[0, 0.66 + u * 3.5, -h], [h * 0.6, 0.66 + u * 3.5, 0], [0, 0.66 + u * 3.5, h], [-h * 0.6, 0.66 + u * 3.5, 0]]
-    d.add("blade", loft([b(0, 0.09), b(0.05, 0.13), b(0.1, 0.08), b(0.14, 0.11), b(0.17, 0.07), b(0.7, 0.045), b(1, 0.004)]), wear=wearing(5))
-    LN(d, [(0.047, 1.2, 0), (0.036, 2.9, 0)], [(0.058, 0.8, 0), (0.05, 1.14, 0)], w=0.022)
-    d.add("glow", gem(0.2, 0.36, 0.2, 4).move(y=0.7))
+def _(d):  # one ray of light let out of a star: its guard is the star, two threads of light wound up the blade
+    HI(d, r=0.078, pom="star")
+    LA(d, "trim", [(0.46, 0.1), (0.52, 0.26), (0.57, 0.27), (0.68, 0.08)], 8)
+    s = plate(STAR(8, 0.24, 0.6, 0, 0, 0), 0.04, 0.05, 0.012).rot("z", 90)
+    s2 = plate(STAR(4, 0.16, 0.86, 0, 0, 45), 0.035, 0.035, 0.012).rot("z", 90)
+    d.add("trim", s.move(y=0.6) + s2.move(y=0.64), wear={"w": 0.013, "least": 0.12})
+    d.add("glow", star(8, 0.12, 0.33, 0.06).rot("z", 90).move(y=0.66))
+    for q in ([(0, 0.6, 0.55), (0, 0.32, 0.64), (0, -0.1, 0.52), (0, -0.48, 0.16)], [(0, 0.6, -0.55), (0, 0.36, -0.6), (0, 0.12, -0.46), (0, 0.18, -0.3)], [(0.3, 0.6, 0.3), (0.36, 0.3, 0.42), (0.22, 0.02, 0.5)], [(-0.3, 0.6, 0.3), (-0.36, 0.3, 0.42), (-0.22, 0.02, 0.5)]):
+        TB(d, "trim", q, [0.04, 0.037, 0.034, 0.022][:len(q)], 5)
+    b = lambda u, h, t: [[0, 0.66 + u * 3.7, -h], [t, 0.66 + u * 3.7, 0], [0, 0.66 + u * 3.7, h], [-t, 0.66 + u * 3.7, 0]]
+    d.add("blade", loft([b(0, 0.11, 0.08), b(0.04, 0.24, 0.1), b(0.1, 0.12, 0.08), b(0.16, 0.2, 0.09), b(0.22, 0.12, 0.08), b(0.75, 0.085, 0.055), b(0.92, 0.05, 0.035), b(1, 0.004, 0.004)]), wear=wearing(5))
+    PL(d, "trim", S((0.78, 0.0), (0.98, 0.09), (1.2, 0.0)), 0.02, 0.1, 0.05)
+    GM(d, 0.98, 0, 0.07, 0.1, 1.5, set_=False)
+    LN(d, [(0.092, 1.26, 0), (0.078, 2.2, 0), (0.062, 3.4, 0)], w=0.028)
+    n = 30
+    for k in (0, math.pi):
+        path = [((0.27 - 0.17 * i / n) * math.cos(k + 9.4 * i / n), 0.86 + 2.35 * i / n, (0.27 - 0.17 * i / n) * math.sin(k + 9.4 * i / n)) for i in range(n + 1)]
+        d.add("trim" if k else "glow", tube(path, [0.02 * (1 - 0.6 * i / n) for i in range(n + 1)], 3))
     p = FL(d, "RingPivot", (0, 2.6, 0), spin=(0, 60, 0), period=3)
-    for i, y in enumerate((1.9, 2.5, 3.1)):
-        d.add("glow", star(4, 0.02, 0.09 - 0.015 * i, 0.02, up=0.14).move(x=0.15 - 0.03 * i, y=y).rot("y", 120 * i), pivot=p)
-    points(d, 1.2, 4.16)
+    for i, y in enumerate((1.75, 2.3, 2.85, 3.4)):
+        d.add("glow", star(4, 0.028, 0.12 - 0.016 * i, 0.026, up=0.2 - 0.02 * i).move(x=0.28 - 0.04 * i, y=y).rot("y", 100 * i), pivot=p)
+    points(d, 1.2, 4.36)
 
 
 @w("ashen_oath_katana", "katana")
@@ -87,25 +104,31 @@ def _(d):  # burnt to charcoal along its back, the ember still eating toward the
 
 
 @w("heavenrend", "odachi")
-def _(d):  # the longest blade there is: white, split down its length by a tear of light, feathers at its throat
+def _(d):  # the longest blade there is: white, split down its length by a tear of light, a pair of wings at its throat
     G = 0.95
-    HI(d, G, 0.1)
-    for s in (1, -1):
-        for i in range(3):
-            q = ST(C((1.0, 0.06), (1.12 + 0.07 * i, 0.26 + 0.06 * i), (1.42 + 0.14 * i, 0.42 + 0.02 * i)), [0.08, 0.08, 0.0])
-            PL(d, "trim", [(y, z * s) for y, z in q][::s], 0.02, 0.1 - 0.02 * i, 0.03)
+    HI(d, G, 0.1, pom="drop")
+    for s in (1, -1):  # (three long feathers a side, the last swept up along the blade)
+        for i, (up, out, w) in enumerate(((0.34, 0.92, 0.12), (0.74, 0.86, 0.12), (1.16, 0.7, 0.11))):
+            q = ST(C((1.0, 0.04), (1.0 + up * 0.4, out * 0.66), (1.0 + up, out)), [w * 0.8, w, w * 1.05, w * 0.9, w * 0.55, 0.0][:len(C((1.0, 0.04), (1.0 + up * 0.4, out * 0.66), (1.0 + up, out)))])
+            PL(d, "trim" if i != 1 else "edge", [(y, z * s) for y, z in q][::s], 0.028, 0.12 - 0.022 * i, 0.02)
+        PL(d, "trim", [(y, z * s) for y, z in ((0.9, 0.0), (0.92, 0.3), (0.72, 0.52), (1.0, 0.44), (1.16, 0.2), (1.2, 0.0))][::s], 0.03, 0.13, 0.04)
     n = 9
-    mid = [(1.02 + 4.4 * i / n, 0.02 + 0.62 * (i / n) ** 2) for i in range(n + 1)]
-    front = [(y, z - 0.02 - 0.012 * (i % 2)) for i, (y, z) in enumerate(mid)]
-    BL(d, [(1.02, -0.17), (1.5, -0.16), (2.8, -0.08), (4.0, 0.1), (5.0, 0.36), (5.62, 0.72)] + front[::-1][1:], 0.055, 0.07)
-    BL(d, [(y, z + 0.05 + 0.012 * (i % 2)) for i, (y, z) in enumerate(mid[:-1])] + [(5.25, 0.86), (4.6, 0.62), (4.5, 0.74), (4.2, 0.5), (3.0, 0.3), (2.9, 0.42), (2.6, 0.24), (1.02, 0.17)], 0.05, 0.05)
-    PL(d, "glow", ST(mid[:-1], [0.05] * (n - 1) + [0.0]), 0.01, 0.03, 0.02, wear=False)
-    for u in (0.12, 0.35, 0.6):
-        BX(d, "trim", (0.14, 0.08, 0.36), (0, 1.02 + 4.4 * u, 0.02 + 0.62 * u * u), 0.02)
-    GM(d, 1.12, 0, 0.1, 0.1)
-    tassel(d, -G - 0.08, -0.12, 0.5, 5)
+    mid = [(1.02 + 4.5 * i / n, 0.02 + 0.7 * (i / n) ** 2) for i in range(n + 1)]
+    front = [(y, z - 0.035 - 0.022 * (i % 2)) for i, (y, z) in enumerate(mid)]
+    BL(d, [(1.02, -0.26), (1.3, -0.24), (1.42, -0.34), (1.8, -0.27), (2.8, -0.2), (4.0, -0.01), (5.0, 0.3), (5.8, 0.82)] + front[::-1][1:], 0.062, 0.11)
+    BL(d, [(y, z + 0.075 + 0.022 * (i % 2)) for i, (y, z) in enumerate(mid[:-1])] + [(5.35, 0.98), (4.75, 0.78), (4.62, 0.98), (4.25, 0.66), (3.75, 0.52), (3.6, 0.74), (3.25, 0.44), (2.75, 0.36), (2.6, 0.56), (2.25, 0.32), (1.02, 0.25)], 0.056, 0.08)
+    PL(d, "glow", ST(mid[:-1], [0.085] * (n - 1) + [0.0]), 0.012, 0.036, 0.02, wear=False)
+    for u, k in ((0.13, 1.0), (0.36, 0.9), (0.6, 0.8)):
+        y, z = 1.02 + 4.5 * u, 0.02 + 0.7 * u * u
+        PL(d, "trim", [(y - 0.12, z), (y, z - 0.27 * k), (y + 0.12, z), (y, z + 0.27 * k)], 0.03, 0.085, 0.03)
+        GM(d, y, z, 0.045, 0.085, 1.2, set_=False)
+    GM(d, 1.06, 0, 0.12, 0.14)
+    p = FL(d, "Shards", (0, 5.2, 0.5), sway=(0, 0, 4), bob=0.06, period=3.2)
+    for y, z, h in ((5.0, 1.05, 0.24), (5.45, 1.16, 0.18), (5.1, 0.02, 0.2)):
+        GE(d, (0.09, h), (0, y, z), 4, pivot=p)
+    tassel(d, -G - 0.4, 0.0, 0.5, 5)
     d.info["hand"] = 0.4
-    points(d, 1.6, 5.6, -0.1, 0.7)
+    points(d, 1.6, 5.8, -0.2, 0.82)
 
 
 @w("dragonkin_fang", "greatsword")
@@ -888,7 +911,7 @@ def _(d):  # noon on an arm: a disc of long spikes, no two rays the same length
 # ── thrown ────────────────────────────────────────────────────────────────────
 @w("voidstar_shuriken", "shuriken")
 def _(d):  # a star with its middle gone: five blades turning round a hole
-    y = 1.02
+    y = 0.6  # (its lowest point is in the fist)
     o = []
     for i in range(5):
         a = 72 * i
@@ -901,13 +924,12 @@ def _(d):  # a star with its middle gone: five blades turning round a hole
         d.add("dark", g, wear={"to": "trim", "w": 0.012, "least": 0.12})
     p = FL(d, "Star", (0, y, 0), spin=(60, 0, 0), bob=0.0, period=3)
     d.add("glow", gem(0.13, 0.2, 0.13, 6).move(y=y), pivot=p)
-    d.add("grip", box(0.12, 0.6, 0.3, 0.05).move(y=0.42), tone=0.8)
-    points(d, y - 0.6, y + 0.7)
+    points(d, y - 0.4, y + 0.7)
 
 
 @w("jr_comet_chakrams", "chakram")
 def _(d):  # a ring that is a comet: its head at one place, its tail all the way round
-    y, r = 1.08, 0.62
+    y, r = 0.56, 0.62  # (its tail runs through the fist, wrapped there)
     P = [(y - r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in range(30, 384, 18)]
     BL(d, ST(P, [0.2, 0.19, 0.17, 0.16, 0.14, 0.13, 0.12, 0.11, 0.1, 0.09, 0.08, 0.07, 0.06, 0.05, 0.045, 0.04, 0.03, 0.03, 0.02, 0.0]), 0.05, 0.05)
     for k, (a, L) in enumerate(((60, 0.5), (110, 0.44), (160, 0.38), (210, 0.32), (260, 0.24))):
@@ -919,8 +941,8 @@ def _(d):  # a ring that is a comet: its head at one place, its tail all the way
     LN(d, P[1:-3], x=0.05, w=0.035)
     d.add("glow", gem(0.24, 0.3, 0.3, 6).move(0, P[0][0], P[0][1]))
     d.add("trim", hoop(0.2, 0.05, 0.04, 10, axis="x").move(0, P[0][0], P[0][1]))
-    d.add("grip", box(0.14, 0.16, 0.5, 0.05).move(y=y - r, z=-0.05) + box(0.1, 0.46, 0.16, 0.04).move(y=0.24))
-    points(d, 0.6, y + r)
+    RIMGRIP(d, y - r, 0.2)
+    points(d, y - 0.55 * r, y + r, -0.7 * r)
 
 
 @w("solar_arc_boomerang", "boomerang")

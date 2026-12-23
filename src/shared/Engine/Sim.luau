@@ -697,9 +697,10 @@ function Sim:render(life, text: any, extra): string
 			ctx[k] = v
 		end
 	end
-	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}...
-	if pack.variety then
-		pack.variety.tokens(self, life, ctx)
+	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}... Only for a text with a
+	-- {token} in it: a screen asks for hundreds of lines at a time, and most have none
+	if pack.variety and type(text) == "string" and string.find(text, "{", 1, true) then
+		pack.variety.tokens(self, life, ctx, text)
 	end
 	if extra then
 		for k, v in extra do
@@ -1039,6 +1040,17 @@ function Sim:addRelation(life, spec)
 		end
 	else
 		first, last = self:randomName(life, if kindDef.family then "family" else nil)
+		-- (nobody new has the name of somebody already in this life: a card that says it means one person)
+		for _ = 1, 8 do
+			local taken = first == life.first
+			for _, r in life.relations do
+				taken = taken or r.first == first
+			end
+			if not taken then
+				break
+			end
+			first, last = self:randomName(life, if kindDef.family then "family" else nil)
+		end
 		if kindDef.family then
 			last = life.last
 		end
@@ -1186,7 +1198,7 @@ function Sim:relationDied(life, rel, extra, how: string?, fate: string?)
 	table.insert(extra, {
 		kind = "system",
 		tone = "bad",
-		text = how or ("Your " .. label .. " " .. rel.first .. " died at " .. rel.age .. "."),
+		text = how or (if rel.kind == "acquaintance" then string.format("%s, who you used to know, died at %d.", rel.first, rel.age) else "Your " .. label .. " " .. rel.first .. " died at " .. rel.age .. "."),
 	})
 	local grief = if kindDef.family then Rng.int(life, 4, 9) else Rng.int(life, 2, 4)
 	self:changeSanity(life, -grief, {})
@@ -5455,9 +5467,10 @@ function Sim:ageUp(life: any, examOnly: boolean?)
    life.money+=rent
    self:push(life,report,{kind="log",text="Your city property earned "..rent.." million won.",deltas={money=rent}})
   end
-  local card=if life.age==8 then "station_key" elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
+  local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
-  local tip=({[11]="Next birthday is your Hunter exam. Collect your licence to enter the city.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  if life.age>=12 and not life.flags.licensed then tip=nil end
   if tip then self:push(life,report,{kind="system",text=tip}) end
 	end
 	self:rollCrisis(life, report)
@@ -5564,6 +5577,10 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- (v0.18) and sometimes the City sends something worse on top (pack.hardness.dread)
 	self:rollDread(life)
 	Focus.order(self, life)
+	-- (pack.lifeStory) what the year may hold, the life's own story first (Games/BitLeveling/LifeStory)
+	if pack.lifeStory and pack.lifeStory.direct then
+		pack.lifeStory.direct(self, life)
+	end
 	self:advance(life, report)
 	self:checkAmbitions(life, report)
 	return report

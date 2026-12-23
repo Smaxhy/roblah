@@ -135,6 +135,26 @@ local events={
 		},
 	},
 	{
+		id = "ws_fam_mourn_2", title = "Whose Turn It Is", weight = 0, once = false, tags = { "people", "family" }, art = "home",
+		text = "A year since {lost}. The whole family's in one kitchen, and it's very loud, and then nobody's talking. It's the moment where your {lostKind} would have told that story. Everybody knows it. Everybody's looking at the table.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Tell it", result = { charisma = 3, sanity = 5, log = "You got the ending wrong. Four people shouted at you at once, and that was it, that was exactly how it used to go." } },
+			{ label = "Wash up", result = { willpower = 2, sanity = 1, log = "Somebody came and dried. You did every plate in the house, clean ones too." } },
+			{ label = "Step outside", result = { sanity = -2, willpower = 1, log = "It was cold, and there were stars. You could hear them starting to laugh, in there. You went back in." } },
+		},
+	},
+	{
+		id = "ws_fam_mourn_3", title = "The Jacket", weight = 0, once = false, tags = { "people", "family" }, art = "street",
+		text = "A year since {lost} died. You've stopped expecting it. Then somebody walks past you in the street, in the same jacket, with the same walk, and you've followed them for half a street before you know you're doing it.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Let them go", result = { willpower = 3, sanity = 2, log = "They turned a corner. It was only a jacket. You stood there and said the name, once, out loud." } },
+			{ label = "'Sorry. Nice jacket.'", result = { charisma = 2, sanity = 4, log = "'It was my dad's,' they said. You talked for ten minutes about jackets. Neither of you was talking about jackets." } },
+			{ label = "Go home and find the photos", result = { sanity = 5, intelligence = 1, log = "In half of them your {lostKind} has their eyes shut. In one, they're looking at you." } },
+		},
+	},
+	{
 		id = "ws_fam_mourn_hunter", title = "What They Carried", weight = 0, once = false, tags = { "people", "family" }, art = "hunter_office",
 		text = "A year after {lost} died, the Association sends a box. Your {lostKind} was a Hunter. Inside: their licence, their gloves, worn soft, and the weapon they carried into every Gate.",
 		when = { minAge = 10 },
@@ -151,8 +171,8 @@ local function scene(id,title,text,choices,art)
     table.insert(events,{id="ws_case_"..id,title=title,text=text,choices=choices,art=art or "home",
         weight=0,once=true,takesSlot=true,tags={"people","family"},when={notFlags={"world_rewritten"}}})
 end
-local function go(label,id,hint)
-    return {label=label,hint=hint,result={trigger="ws_case_"..id,log="I decided to "..string.lower(string.sub(label,1,1))..string.sub(label,2).."."}}
+local function go(label,id,log,hint)
+    return {label=label,hint=hint,result={trigger="ws_case_"..id,log=log}}
 end
 local function endCase(label,key,log,bonus,delay)
     bonus.log=log
@@ -161,16 +181,16 @@ local function endCase(label,key,log,bonus,delay)
     return {label=label,result=bonus}
 end
 scene("empty","One shoe on the stairs","Someone has kidnapped {missingPerson}. The caller wants the family photo from your hall. No money. No police. Just the photo.\n\nBehind his voice you hear three notes. A bus door closing. Then the same three notes again.",{
-    go("Play the call to Mina","depot","The bus driver might know that sound."),
-    go("Take the photo out of its frame","negative","There’s a second picture behind it."),
+    go("Play the call to Mina","depot","Mina played it three times, and then reached for her coat.","The bus driver might know that sound."),
+    go("Take the photo out of its frame","negative","There was something stuck to the back of it. Older. Folded once.","There’s a second picture behind it."),
 })
 scene("depot","A bus that never stops","Mina taps the dashboard. ‘That chime? Old line nine. We retired those buses years ago.’ A bus rolls into the depot with every window painted black. A hand wipes a tiny circle in the paint.",{
-    go("Get Mina to block the exit","witness"),
-    go("Answer the tapping on the glass","taps"),
+    go("Get Mina to block the exit","witness","She parked her own bus across the gate and folded her arms. The black bus stopped a hand’s width away."),
+    go("Answer the tapping on the glass","taps","You knocked back. Everything inside went quiet. Then it started again, faster."),
 })
 scene("negative","The stranger at the table","In the older picture a man sits beside you. He’s worn a hole through the paper trying to scratch his face away. The back says ‘If I forget again, take me to my daughter.’",{
-    go("Bring the picture to the depot","witness"),
-    go("Call him back and ask about his daughter","daughter"),
+    go("Bring the picture to the depot","witness","You held it up in the headlights. The bus stopped."),
+    go("Call him back and ask about his daughter","daughter","There was a very long breath. Then he gave you an address."),
 })
 scene("witness","Twelve people on board","The doors open. Your family runs to you. Eleven strangers stumble out behind them, each carrying a picture of the same kitchen. The driver hands you the keys. ‘I never touched the wheel.’",{
     endCase("Give the keys to the investigators","caseWitness","The depot crew opened every abandoned bus in Seoul. Six more families came home.",{charisma=3,willpower=2},"keys"),
@@ -189,7 +209,7 @@ scene("keys","Lost property","Two years after the kidnapping, Mina brings you a 
     endCase("Give it to a family still waiting","caseGift","The next train brings home a woman who hasn’t aged a day.",{charisma=3}),
 })
 scene("double","Someone already spent your birthday","Your friends send photos of a party you never went to. In every one, someone wearing your face is laughing harder than you ever do. They just invited you to the roof.",{
-    go("Meet the other you","roof"),go("Ask your best friend to test them","password"),
+    go("Meet the other you","roof","They’d brought you a slice of cake. It was your favourite. Of course it was."),go("Ask your best friend to test them","password","Your friend stood between the two of you and cracked their knuckles."),
 })
 scene("roof","The wish you forgot","‘I got all the days you wished would end,’ your double says. ‘I did the homework. I sat through the arguments. Can I keep one good day?’",{
     endCase("Give them every birthday morning","caseTwins","Every birthday you wake up at noon with cake on your shirt and a new photograph.",{sanity=8},"birthday"),
@@ -204,7 +224,7 @@ scene("birthday","A present from next year","A second cake arrives. The candles 
     endCase("Blow out both candles","caseWish","For one whole afternoon the two of you remember exactly the same childhood.",{sanity=5}),
 })
 scene("court","Wanted for saving the city","A news clip shows you opening a Gate in the market. The police have fourteen witnesses. You remember closing it. In the corner of the video, rain is falling up.",{
-    go("Ask to see the original film","projector"),go("Find the first witness","vendor"),
+    go("Ask to see the original film","projector","The clerk went to get it. She came back walking backwards."),go("Find the first witness","vendor","He saw you coming, and started to pack up his stall."),
 })
 scene("projector","Eight seconds missing","The footage runs backwards. In the missing seconds, a masked Hunter pushes a little boy through the Gate. The prosecutor quietly asks if you recognise the mask.",{
     endCase("Show the whole courtroom","caseExpose","The boy steps out of the screen. He points at the prosecutor. ‘You left me in there.’",{willpower=4,charisma=2}),
@@ -215,7 +235,7 @@ scene("vendor","The fishmonger’s alibi","The fishmonger hands you a bag of mel
     endCase("Trade it for the name of his buyer","caseBuyer","The buyer turns out to be you, ten years older. Your older self pays the fine and refuses to explain.",{intelligence=4}),
 })
 scene("whale","A whale above the flats","A huge shadow crosses the laundry. A whale the size of a block is swimming through the clouds, trailing a fishing net full of apartment balconies. Yours just came loose.",{
-    go("Climb the net","cloud"),go("Tune the old radio to its song","song"),
+    go("Climb the net","cloud","Forty balconies up, somebody’s washing was still dry."),go("Tune the old radio to its song","song","The whale stopped. It turned one enormous eye to your window."),
 })
 scene("cloud","A lighthouse in the clouds","At the top, a lighthouse keeper is winding a giant reel. ‘The sea was here yesterday,’ she says. On her chart your city is still underwater.",{
     endCase("Help her redraw the coast","caseCoast","The whale follows your pencil out to sea. For weeks it brings lost fishing boats home.",{intelligence=3,willpower=2}),
@@ -226,7 +246,7 @@ scene("song","The loneliest frequency","A second song answers from the water tow
     endCase("Get the fire crew to build a slide","caseSlide","The calf races down a canvas slide. A firefighter asks for another turn.",{intelligence=3,charisma=2}),
 })
 scene("auction","The memory auction","A stranger offers you a seat at a midnight auction. Lot 17 is the happiest five minutes of your life. The highest bidder is a tired nurse in a borrowed coat.",{
-    go("Ask her why she needs it","nurse"),go("Sneak backstage","vault"),
+    go("Ask her why she needs it","nurse","She looked at you for a bit, and moved her bag off the next chair."),go("Sneak backstage","vault","The door said PRIVATE. The one after it said PLEASE."),
 })
 scene("nurse","Five minutes without fear","She works in a Gate shelter. ‘The lights go out every night at ten. Five minutes of happiness would get the kids through it.’ You remember what it felt like in there.",{
     endCase("Give them the memory","caseDonate","You forget the punchline of a favourite joke. Three hundred children suddenly start laughing.",{charisma=5,sanity=-2},"refund"),
@@ -241,7 +261,7 @@ scene("refund","A refund in a paper bag","You get a memory back. It belongs to t
     endCase("Pass it to someone starting a family","casePass","The new parents stop apologising for getting everything wrong.",{charisma=3}),
 })
 scene("mutiny","Your guild just voted you out","A rogue Hunter has copied your signature onto a surrender order. Half the team is missing. The other half thinks you sold them out.",{
-    go("Challenge the new captain","duel"),go("Follow the supply truck","cargo"),
+    go("Challenge the new captain","duel","The whole hall made a circle. Nobody cheered for either of you."),go("Follow the supply truck","cargo","It stopped at a red light. You got in the back."),
 })
 scene("duel","A duel with no weapons","The captain takes off her gloves. Your signature is tattooed on her wrist. ‘They print these on every clone. Which one of us do you think came first?’",{
     endCase("Call off the duel and compare scars","caseClone","She has your scars. You have her childhood. Between you, you remember where the missing team is locked up.",{intelligence=3,willpower=2}),

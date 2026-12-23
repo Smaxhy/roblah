@@ -4,7 +4,9 @@
 	glass-winged wasps cuts it off. Canon's own island raid is only ever on the news; this is not
 	it, and nothing here is a canon place, monster or person.
 
-	WorldStory.luau deals it (about half of lives) and queues each stage a year after the last:
+	WorldStory.luau deals it RARELY (about one life in four: islands are for one special event, never at
+	random) and queues each stage. A life it doesn't come to only hears of it on the news.
+		ws_salt_1 / _2 / _3        the three signs, a year apart: a rumour, the news, someone you know goes
 		ws_isle_dark_h / _c        the island goes dark: sign up, give, or stay out of it
 		ws_isle_land_<rank>        the landing: the beach (a walked Gate: ws_isle_beach), or the
 		                           boats, or turning back
@@ -81,6 +83,27 @@ local events = {
 		},
 	},
 }
+
+-- THE SIGNS, a year apart, before the island goes dark: a rumour, the news, and someone you know.
+-- (never drawn at random: WorldStory queues them, only in a life the arc is coming to)
+local function sign(n: number, art: string, title: string, text: string, choices: { any })
+	table.insert(events, {
+		id = "ws_salt_" .. n, title = title .. "{nc}", text = text, weight = 0, once = true, takesSlot = true,
+		tags = { "strange" }, art = art, when = { minAge = 13, minYear = 1, notFlags = { "ws_isle_on", "world_rewritten" } }, choices = choices,
+	})
+end
+sign(1, "market", "Glass in the Net", "The fish stall has a sign up: NO CRAB. 'It's the boats from Saltwind,' says the fishwife. 'They pull the nets up, and they're full of this.' She puts something in your hand. It's a wing, as long as your arm. It's made of glass.", {
+	{ label = "Buy it", result = { setFlags = { "ws_salt_1", "ws_salt_wing" }, luck = 1, page = "You bought a glass wing at the fish stall. It came from Saltwind.", log = "It hums on the shelf when the wind's from the sea. You turned it to face the wall." } },
+	{ label = "Ask the fishwife what it is", result = { setFlags = { "ws_salt_1" }, intelligence = 1, page = "Somebody showed you a glass wing out of a Saltwind net.", log = "'My cousin says there's a nest,' she said. 'My cousin says a lot of things.' She wrapped it in newspaper, twice." } },
+})
+sign(2, "home", "And Now the Weather", "It's at the very end of the news, after the football. The lighthouse on Saltwind has been switching itself on in the daytime. An engineer has been sent. The newsreader smiles. Behind her, in the picture, the light is going: three, and then nothing. Three, and then nothing.", {
+	{ label = "Write the pattern down", result = { setFlags = { "ws_salt_2", "ws_salt_code" }, intelligence = 1, page = "You wrote down how the lighthouse on Saltwind was flashing.", log = "Three, and nothing. Three, zero. You didn't know what it meant. You kept the bit of paper." } },
+	{ label = "Turn it off", result = { setFlags = { "ws_salt_2" }, sanity = 1, page = "The lighthouse on Saltwind was in the news. You turned it off.", log = "The room was dark, and very quiet. You counted, without meaning to. Three, and then nothing." } },
+})
+sign(3, "bus", "Three Months' Work", "{lsPal} has got a job on the Saltwind ferry. Tickets and ropes, till the end of the season. They've bought a hat for it. 'It's only three months,' they say, on the coach step. 'What could happen? It's an ISLAND.'", {
+	{ label = "Give them your whistle", result = { setFlags = { "ws_salt_3", "ws_salt_whistle" }, charisma = 1, person = { role = "pal", bond = 8 }, page = "{lsPal} went to work on the Saltwind ferry. You gave them a whistle.", log = "'You're so odd,' said {lsPal}, and hung it round their neck. You watched the hat all the way to the corner." } },
+	{ label = "'Don't go. I've a bad feeling.'", result = { setFlags = { "ws_salt_3" }, willpower = 1, sanity = -2, person = { role = "pal", bond = 2 }, page = "You asked {lsPal} not to go to Saltwind. They went.", log = "'You had one of those about the soup,' said {lsPal}. They hugged you, though. They held on for a bit longer than usual." } },
+})
 
 -- the two raids, at every rank
 for r = 1, 6 do

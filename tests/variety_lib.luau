@@ -295,6 +295,38 @@ local function spend(ctx: any, life: any, brain: any)
 	end
 end
 
+-- sees someone now and then (opts.people): whoever the goal on the screen names, or anyone
+local function visit(ctx: any, life: any, brain: any)
+	local sim, Rng = ctx.sim, ctx.Rng
+	if not life.alive or life.pending or life.age < 5 or not Rng.chance(brain, 0.55) then
+		return
+	end
+	local want = nil
+	for _, s in (life.ls and life.ls.steps) or {} do
+		if s.k == "talk" and not s.done then
+			want = s.rel
+		end
+	end
+	local list = {}
+	for _, rel in life.relations do
+		if rel.alive and rel.userId == nil and (want == nil or rel.id == want) then
+			table.insert(list, rel)
+		end
+	end
+	local rel = Rng.pick(brain, list)
+	if not rel then
+		return
+	end
+	for _, id in { "bl_kind_word", "bl_day_out", "bl_call", "bl_photo", "talk", "hang_out", "chat", "bl_neighbour_tea", "bl_rival_truce", "bl_challenge" } do
+		local _, enabled = sim:interactionState(life, rel, id)
+		if enabled then
+			sim:interact(life, rel.id, id)
+			answer(ctx, life, brain, nil)
+			return
+		end
+	end
+end
+
 -- plays a life to `maxAge` (or its end); returns the record
 function V.playLife(ctx: any, life: any, brainSeed: number, opts: any?): any
 	opts = opts or {}
@@ -313,6 +345,9 @@ function V.playLife(ctx: any, life: any, brainSeed: number, opts: any?): any
 		end
 		if opts.activities ~= false then
 			spend(ctx, life, brain)
+		end
+		if opts.people then
+			visit(ctx, life, brain)
 		end
 		if life.career == nil and life.age >= 15 and Rng.chance(brain, 0.35) then
 			local open = {}

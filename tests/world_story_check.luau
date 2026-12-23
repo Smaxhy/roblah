@@ -236,7 +236,8 @@ do
 		end
 	end
 	info(string.format("of 300 lives: %d dealt Saltwind Island, %d the Old Crowns", isle, crown))
-	check(isle >= 100 and isle <= 210 and crown >= 90 and crown <= 200, "each arc comes to about half of lives: every once in a while, not every life")
+	-- (islands are for one special event: Saltwind is rare, and LifeStory hangs chapter 5 on the Crowns)
+	check(isle >= 40 and isle <= 110 and crown >= 200, "Saltwind comes to about one life in four, the Old Crowns to most")
 	check(#badYear == 0, "never before Gate Year 3, never in the war year, never two arcs at once", list(badYear))
 
 	-- a C-rank Hunter through the island, stage by stage
@@ -244,6 +245,7 @@ do
 	local st = ws.state(life)
 	ws.year(sim, life, sim.newReport())
 	st.isleY, st.crownY = 8, nil
+	life.flags.ws_salt_3 = true -- (its three signs have been: tests/life_story_check)
 	st.isle = nil
 	nextYear(life)
 	local q = tick(life)
@@ -309,6 +311,7 @@ do
 	local cst = ws.state(civ)
 	ws.year(sim, civ, sim.newReport())
 	cst.isleY, cst.crownY, cst.isle = 9, nil, nil
+	civ.flags.ws_salt_3 = true
 	nextYear(civ)
 	q = tick(civ)
 	check(table.find(q, "ws_isle_dark_c") ~= nil, "someone who isn't a Hunter gets the island's call as everyone else does", list(q))

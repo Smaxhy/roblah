@@ -5,7 +5,7 @@
 	THE ARCS. Every once in a while the world has a big story of its own, over years, and a life
 	can choose to be in it or not. Both are this game's own, never canon's (canon's Jeju raid and
 	the war are only ever on the news):
-		island   SALTWIND ISLAND: a Gate breaks open on an island and a swarm of glass-winged
+		island   (rare: WS.ISLE_CHANCE, after the three signs ws_salt_1..3) SALTWIND ISLAND: a Gate breaks open on an island and a swarm of glass-winged
 		         wasps cuts it off. The relief force lands on the beach, then goes into the hive.
 		         Stages: dark (the call) -> land (the beach raid) -> heart (the hive raid) -> after.
 		crowns   THE OLD CROWNS: three crowned kings and queens from beyond the Gates send a
@@ -43,6 +43,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 
 local WS = {}
 
+WS.ISLE_CHANCE = 0.25 -- how many lives Saltwind's own arc comes to
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
 WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
 
@@ -210,7 +211,7 @@ function WS.install(pack: any): any
             if not ws.signalCalendar then
                 local y=life.year or 0
                 local start=y+math.max(if ws.crown and not life.flags.ws_crown_end then 1 else 0,16-life.age)
-                if not ws.isle then ws.isleY=math.min(ws.isleY or start,start+2) end
+                if not ws.isle and ws.isleY then ws.isleY=math.min(ws.isleY,start+2) end
                 local invasion=math.max(y+2,start+5)
                 if not ws.crown then ws.crownY=math.min(ws.crownY or invasion,invasion+1) end
                 ws.signalCalendar=true
@@ -233,10 +234,29 @@ function WS.install(pack: any): any
 			end
 			return nil
 		end
-		ws.isleY = yearFor(16, 18) or math.max(3,life.year or 0,born+16)
-		ws.crownY = yearFor(21, 24) or math.max(3,life.year or 0,born+21)
+		-- SALTWIND IS RARE (the owner: islands are for one special, big event, never at random): about
+		-- one life in four, never two of a player's lives running, and never without three signs
+		-- first (ws_salt_1..3). Every other life only hears about it on the news.
+		local stale = life.stale or {}
+		local isleYear = yearFor(19, 21) or math.max(6,life.year or 0,born+19)
+		if not (stale.ws_isle_dark_h or stale.ws_isle_dark_c) and Rng.chance(ws, WS.ISLE_CHANCE) then
+			ws.isleY = isleYear
+		else
+			ws.isleHeardY = isleYear
+		end
+		ws.crownY = yearFor(23, 25) or math.max(3,life.year or 0,born+23)
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
 			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
+		end
+		if (stale.ws_crown_omen_h or stale.ws_crown_omen_c) and Rng.chance(ws, 0.5) then
+			ws.crownY = nil
+		end
+		-- (never in the war year)
+		if ws.isleY == 12 then
+			ws.isleY = 13
+		end
+		if ws.crownY == 12 then
+			ws.crownY = 13
 		end
 		ws.strangerName = WS.STRANGERS[Rng.int(ws, 1, #WS.STRANGERS)]
 	end
@@ -381,6 +401,13 @@ function WS.install(pack: any): any
 				end
 				return false
 			end
+			-- (Saltwind never comes before its last sign has been answered; the Crowns let it go first)
+			if arc == "isle" and not life.flags.ws_salt_3 then
+				return false
+			end
+			if arc == "crown" and at and ws.isleY and not (ws.isle and ws.isle.done) and not life.flags.ws_isle_end and y < at + 4 then
+				return false
+			end
 			st = { n = 0, due = y, at = y }
 			ws[arc] = st
 			if arc == "isle" then
@@ -493,13 +520,15 @@ function WS.install(pack: any): any
 			end
 		end
 		for _, rel in fam do
-			if not rel.alive and not ws.mourned[tostring(rel.id)] then
+			-- (the card is about a year on, and comes a year on; one loss at a time, each in its own words)
+			if not rel.alive and not ws.mourned[tostring(rel.id)] and y > (ws.mournUntil or -99) then
 				ws.mourned[tostring(rel.id)] = true
-				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" else "ws_fam_mourn"
+				ws.mournN = (ws.mournN or 0) + 1
+				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" elseif ws.mournN % 3 == 1 then "ws_fam_mourn" else "ws_fam_mourn_" .. (if ws.mournN % 3 == 2 then 2 else 3)
 				if life.age >= 6 and fits(life, id) then
 					ws.lost = rel.id
-					queue(life, id)
-					dealt += 1
+					ws.mournUntil = y + 1
+					table.insert(life.scheduled, { event = id, age = life.age + 1 })
 					break
 				end
 			end
@@ -531,10 +560,16 @@ function WS.install(pack: any): any
 				local deltas = {}
 				bump("willpower", 1, deltas)
 				bump("charisma", 1, deltas)
-				local text = close.first .. " has your back, always. Knowing that makes the hard days lighter."
+				-- (said once in a while, and never the same way twice running)
+				local CLOSE = {
+					" rang about nothing, and stayed on the phone for an hour.", " saved you the crispy bit.", " still waits up. They say they were awake anyway.",
+					" told a stranger all about you, on a bus, with you sitting next to them.", " sent you a parcel. Socks, and a pear.", " doesn't ask how it went any more. They look, and put the kettle on.",
+				}
+				ws.closeN = (ws.closeN or Rng.int(ws, 0, 5)) + 1
+				local text = close.first .. CLOSE[ws.closeN % #CLOSE + 1]
 				if (close.rank or 0) > 0 and letterOf(life) and flags.licensed then
 					bump(if Rng.chance(ws, 0.5) then "strength" else "agility", 1, deltas)
-					text = close.first .. " is a Hunter too, and trains with you on Sundays. You're both better for it."
+					text = close.first .. ({ " beat you to the top of the hill on Sunday, in their Gate boots, and was sick, and denied it.", " is a Hunter too. On Sundays you train, and argue about whose turn it is to fall over.", " checked your straps without asking. You checked theirs." })[ws.closeN % 3 + 1]
 				end
 				sim:push(life, report, { kind = "log", text = text, deltas = deltas, thread = "people" })
 			elseif cold then
@@ -542,7 +577,30 @@ function WS.install(pack: any): any
 				local deltas = {}
 				bump("willpower", -1, deltas)
 				bump("charisma", -1, deltas)
-				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. It sits on you, all year.", deltas = deltas, thread = "people" })
+				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. You wrote a message, and looked at it, and put the phone down.", deltas = deltas, thread = "people" })
+			end
+		end
+
+		-- the signs before Saltwind: a rumour, a line in the news, and then somebody you know
+		if ws.isleY and not ws.isle and life.age >= 13 and y >= 1 and gatesOn(life) then
+			for n = 1, 3 do
+				if y >= ws.isleY - (4 - n) and not flags["ws_salt_" .. n] and ws.saltAt ~= y then
+					ws.saltAt = y
+					if fits(life, "ws_salt_" .. n) then
+						queue(life, "ws_salt_" .. n)
+					end
+					break
+				end
+			end
+		elseif ws.isleHeardY and pack.hunterWorld and gatesOn(life) then
+			-- (a life it doesn't come to: it's something that happened far away, to other people)
+			local HW = require(Engine:WaitForChild("HunterWorld")) :: any
+			if y >= ws.isleHeardY and not ws.heard then
+				ws.heard = y
+				HW.addNews(life, "national", "Saltwind Island has stopped answering. Relief boats have left from the south coast.", "bad")
+			elseif ws.heard and y > ws.heard and not ws.heardEnd then
+				ws.heardEnd = true
+				HW.addNews(life, "national", "Saltwind Island is quiet again. The boats are home. Most people had to look it up on a map.", "good")
 			end
 		end
 
@@ -550,7 +608,9 @@ function WS.install(pack: any): any
 		if arcStep(sim, life, ws, "isle", ISLE) then return end
         if arcStep(sim, life, ws, "crown", CROWNS) then return end
 		        -- Rotate without replacement. Each life has its own shuffled case order.
-        if dealt==0 and life.age>=10 and not flags.world_rewritten and life.age>=(ws.caseAge or 10) then
+        -- (two a life: one growing up, one grown. A life with all six is the same life every time.)
+        if ws.caseFirst==nil then ws.caseFirst=Rng.int(ws,10,15) ws.caseSecond=Rng.int(ws,27,45) ws.cases=0 end
+        if dealt==0 and not flags.world_rewritten and ws.cases<2 and life.age>=(if ws.cases==0 then ws.caseFirst else ws.caseSecond) then
             local pool={}
             local family={}
             for _,r in fam do
@@ -559,19 +619,18 @@ function WS.install(pack: any): any
             for _,name in {"whale","double","empty","court","auction","mutiny"} do
                 local allowed=if name=="empty" then #family>0 and life.age>=13
                     elseif name=="mutiny" then flags.gd_member
-                    elseif name=="court" or name=="auction" then life.age>=16 else true
+                    elseif name=="court" or name=="auction" then life.age>=16 and (life.year or 0)>=2 else true
                 local id="ws_case_"..name
                 if allowed and fits(life,id) then table.insert(pool,id) end
             end
             if #pool>0 then
                 local id=pool[Rng.int(ws,1,#pool)]
-                if #family>0 and life.age>=13 and fits(life,"ws_case_empty") then
-                    id="ws_case_empty"
+                if id=="ws_case_empty" then
                     local member=family[Rng.int(ws,1,#family)]
                     ws.missing=member.id
                     ws.missingName=member.first
                 end
-                ws.caseAge=life.age+Rng.int(ws,2,4)
+                ws.cases+=1
                 queue(life,id)
                 return
             end
