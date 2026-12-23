@@ -16,6 +16,9 @@
 	  4. alerts: two at a time, the rest wait (danger first), the same one merges with a count,
 	     old plain news is let go, a card that waits for a tap gives way when others wait
 	  5. the city's events: one card at a time and "+N more", however many run
+	  6. nothing of a fight is left on the screen: Focus, the string of blows, a combo's name, the
+	     count, a bonus line, a move's title and the hints, a while after the last blow, after a
+	     fall, a Gate left and with a menu open ("focus gets stuck on my screen")
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -253,6 +256,86 @@ local function body()
 		local panel = h.gui:FindFirstChild("LiveEvents") and h.gui.LiveEvents:FindFirstChild("Panel")
 		check(panel and panel.Visible == false, "inside a Gate the city's event card is put away")
 		LiveEvents.reset()
+	end
+
+	print("6. nothing of a fight stays on the screen")
+	for _, kind in { "keys", "touch" } do
+		local CombatHud = h.require(client.UI.CombatHud)
+		local sg = h.wrap(h.roblox.Instance.new("ScreenGui"))
+		sg.Name = "MarksTest"
+		sg.Parent = h.gui
+		local hud = CombatHud.new(sg, { screen = h.roblox.Vector2.new(if kind == "keys" then 1366 else 390, if kind == "keys" then 710 else 786), input = kind })
+		hud:setVisible(true)
+		hud:setIdentity({ rank = 3, class = "mage", name = "Tester" })
+		local function run(seconds: number)
+			for _ = 1, math.ceil(seconds / 0.1) do
+				hud:step(0.1)
+			end
+		end
+		local function left(): string
+			local out = {}
+			local function see(name: string, o: any)
+				if o and o.Visible then
+					table.insert(out, name)
+				end
+			end
+			see("Focus", hud.focus)
+			see("the string", hud.string)
+			see("a combo's name", hud.comboName)
+			see("the count", hud.combo)
+			see("the bonus line", hud.note)
+			see("the hints", hud.strip)
+			see("the target", hud.target)
+			if hud.live then
+				table.insert(out, "a move's title")
+			end
+			return table.concat(out, ", ")
+		end
+		local function fight()
+			hud:setTarget({ name = "Stone Beast", rank = 2, hp = 50, maxHp = 100 })
+			hud:hit(3)
+			hud:setFocus(3, 4, "Shatter")
+			hud:setString({ steps = { "1", "1", "2" }, at = 2, left = 5 })
+			hud:setNote("Bonus: Rending Tide", 12)
+			hud:moment({ title = "Meteor", hold = 30 })
+			run(0.3)
+		end
+		fight()
+		local up = left()
+		check(string.find(up, "Focus", 1, true) and string.find(up, "the string", 1, true) and string.find(up, "bonus", 1, true) and string.find(up, "name", 1, true), kind .. ": in a fight Focus, the string, a combo's name and the bonus show", up)
+		-- the server keeps saying the same Focus for ever, ten times a second
+		hud:setTarget(nil)
+		if hud.live then
+			hud.live.hold = 1.8
+		end
+		for _ = 1, 90 do
+			hud:setFocus(3, 4, nil)
+			run(0.1)
+		end
+		check(left() == "", kind .. ": nine seconds after the last blow nothing is left, though Focus still says 3", left())
+		fight()
+		hud:setFocus(0, 4, nil)
+		check(not hud.focus.Visible, kind .. ": no Focus, no pips")
+		fight()
+		hud:setMenu(true)
+		run(0.1)
+		local open = left()
+		open = string.gsub(open, "the target", "")
+		check(open == "", kind .. ": with a menu open only the target's bar stays", open)
+		hud:setMenu(false)
+		hud:settle()
+		check(left() == "", kind .. ": closed again, nothing old comes back", left())
+		hud:setDungeon({ name = "Test Gate", rank = 3, state = "fighting", room = { index = 1, total = 3 } }, true)
+		fight()
+		hud:setTarget(nil)
+		hud:setDungeon(false, true)
+		hud:settle()
+		run(0.2)
+		check(left() == "", kind .. ": out of the Gate, the fight stays behind", left())
+		fight()
+		hud:settle()
+		check(left() == "", kind .. ": a fall or a new body clears it at once", left())
+		sg:Destroy()
 	end
 end
 Harness.run(body, h, nil, 400)

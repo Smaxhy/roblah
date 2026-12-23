@@ -807,20 +807,28 @@ been dragged into the place. What changed (each with a line in the Studio health
 - **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
-- **Weapon models**: every weapon is a Blender model, packed in the place (`Hunter/WeaponPack`, 2.5 MB,
-  its own folder: `pack_kit.py` never touches it). `tools/blender/weapons_kit.py` has the twelve
-  RaidKit arms (Rift Fangs ... Redline), `wk_families.py` the ninety families in five tiers (E plain,
-  D worn, C crafted, B and A ornate, S awakened), `wk_core.py` the modelling tools. After a change:
-  `<bpy venv>/bin/python tools/blender/weapons_kit.py pack` (run it again after merging, never merge the
-  pack by hand). Look while modelling: `weapons_kit.py look kiln`, `weapons_kit.py tiers sword axe`; in the
-  game's hands: `lune run tools/blender/wk_dump.luau out.json kiln:rest,stance,carry` then `wk_shots.py`.
+- **Weapon models**: every one of the 431 weapons is its own Blender model, packed in the place
+  (`Hunter/WeaponPack`, 3.2 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
+  named by the weapon's id: `tools/blender/wk_each_s.py` (then `_a _b _c _d _e`, a file a grade);
+  `weapons_kit.py` has the twelve Raid Kit arms. `wk_each.py` says how they're written (outlines, blades,
+  hilts, shields, bows, books), `wk_core.py` has the modelling tools. **A new weapon**: give it an entry in
+  `WeaponsMore.luau`, write `@w("its_id", "family", tier)` in its grade's file, look at it
+  (`<bpy venv>/bin/python tools/blender/weapons_kit.py each its_id`, or `each s` for a grade's sheet), then
+  `weapons_kit.py pack`. Until it has one it wears its family's shared body (`wk_families.py`). Run the pack
+  again after merging, never merge the pack by hand. In the game's hands:
+  `lune run tools/blender/wk_dump.luau out.json kiln:rest,stance,carry` then `wk_shots.py`.
   `Hunter/WeaponKit` builds a design: a few pieces, one a colour, each an unseen socket its mesh is laid
   over, and at most 14 plain blocks that show until then (or for good without EditableMesh). A client
   builds a weapon's meshes when it first sees that weapon (`KitFromData.arm`). Where effects start:
-  `WeaponKit.point(model, "EdgeTip")` (EdgeBase, EdgeTip, Tip, Gem, Star, Core, StrikeFace, ShieldFace,
-  HammerCore, KnuckleL/R, RingPivot, Spine, Halo, Furnace, OffGrip). What floats is on a Motor6D
+  `WeaponKit.point(model, "EdgeTip")`. Every weapon has Tip, EdgeBase, EdgeTip and Grip; what shoots a
+  Muzzle, what casts a Focus; some also Gem, Star, Core, StrikeFace, ShieldFace, HammerCore, KnuckleL/R,
+  RingPivot, Spine, Halo, Furnace, OffGrip. A mark's LookVector is the way its effect goes. The packer
+  (`wk_marks.py`) puts a mark that is off the model back on it; `tests/weapon_points_check` measures every
+  one against the meshes. What floats is on a Motor6D
   "<Name>Float" moved by `client/WeaponIdle`; set its attribute `Held` to move it yourself. A bow's arrow
-  lies along the bow (`ArrowFloat`, attribute Rest): C1 = identity nocks it. `tests/weapon_kit_check`.
+  lies along the bow (`ArrowFloat`, attribute Rest); `WeaponIdle` nocks it when the bow is held upright. `tests/weapon_kit_check` (every
+  weapon has its own design, no two share an outline), `tests/weapon_grip_check -- all` (every weapon in
+  every blow of its chain, and put away).
 - **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
   backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
   (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.
@@ -1460,7 +1468,13 @@ joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the m
 ### The edge
 - `server/HunterLive/Mountains.luau`: three rings round the city (foothills and cliffs, mountains, far
   range), the waterfall over the river's west end, rail tunnels, corners. The cliffs are too steep and too
-  tall to climb; `client/SkyEdge.luau` turns a flyer back softly. `tests/world_edge_check` walks the ring for gaps.
+  tall to climb; all of it is solid, with a valley behind the ridge (lakes, a great sword, standing stones,
+  a gate); `client/SkyEdge.luau` turns a flyer back softly only past the far range. `tests/world_edge_check` walks the ring for gaps.
+- What a client always has: the ground (Map's Ground, RiverGround), the mountains and `FarCity`, one plain block inside
+  each building, so nothing stands in the air where the streets are streamed out. `tests/world_gaps_check` measures the
+  packed meshes' own vertices and the plain parts: everything touches something that leads to the ground, every mass and
+  corner is on its ground, walls have no holes, and a part is only hidden once all its meshes are built. Run it after any
+  change to a builder or a world mesh. A piece hung on a building goes in the building's model (or `Map.hangersOf` finds it).
 
 ### The city
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a

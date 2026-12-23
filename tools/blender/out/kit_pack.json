@@ -3443,12 +3443,12 @@
 {
 "kit": "world",
 "name": "windows_shop_2__frame",
-"tris_source": 84,
-"tris": 84,
-"verts": 168,
-"raw": 1632,
-"packed": 365,
-"text": 460
+"tris_source": 108,
+"tris": 108,
+"verts": 216,
+"raw": 2124,
+"packed": 472,
+"text": 590
 },
 {
 "kit": "world",
@@ -3473,12 +3473,12 @@
 {
 "kit": "world",
 "name": "windows_shop_3__frame",
-"tris_source": 120,
-"tris": 120,
-"verts": 240,
-"raw": 2370,
-"packed": 477,
-"text": 600
+"tris_source": 144,
+"tris": 144,
+"verts": 288,
+"raw": 2862,
+"packed": 578,
+"text": 725
 },
 {
 "kit": "world",
@@ -3503,12 +3503,12 @@
 {
 "kit": "world",
 "name": "windows_shop_4__frame",
-"tris_source": 156,
-"tris": 156,
-"verts": 312,
-"raw": 3108,
-"packed": 579,
-"text": 725
+"tris_source": 180,
+"tris": 180,
+"verts": 360,
+"raw": 3600,
+"packed": 687,
+"text": 860
 },
 {
 "kit": "world",
@@ -3533,12 +3533,12 @@
 {
 "kit": "world",
 "name": "windows_shop_5__frame",
-"tris_source": 192,
-"tris": 192,
-"verts": 384,
-"raw": 3846,
-"packed": 691,
-"text": 865
+"tris_source": 216,
+"tris": 216,
+"verts": 432,
+"raw": 4338,
+"packed": 797,
+"text": 1000
 },
 {
 "kit": "world",
@@ -3563,12 +3563,12 @@
 {
 "kit": "world",
 "name": "windows_shop_6__frame",
-"tris_source": 228,
-"tris": 228,
-"verts": 456,
-"raw": 4584,
-"packed": 799,
-"text": 1000
+"tris_source": 252,
+"tris": 252,
+"verts": 504,
+"raw": 5076,
+"packed": 885,
+"text": 1110
 },
 {
 "kit": "world",
@@ -3593,12 +3593,12 @@
 {
 "kit": "world",
 "name": "windows_shop_8__frame",
-"tris_source": 300,
-"tris": 300,
-"verts": 600,
-"raw": 6036,
-"packed": 988,
-"text": 1235
+"tris_source": 324,
+"tris": 324,
+"verts": 648,
+"raw": 6516,
+"packed": 1082,
+"text": 1355
 },
 {
 "kit": "world",
@@ -3623,12 +3623,12 @@
 {
 "kit": "world",
 "name": "windows_shop_10__frame",
-"tris_source": 372,
-"tris": 372,
-"verts": 744,
-"raw": 7476,
-"packed": 1190,
-"text": 1490
+"tris_source": 396,
+"tris": 396,
+"verts": 792,
+"raw": 7956,
+"packed": 1289,
+"text": 1615
 },
 {
 "kit": "world",
@@ -3653,12 +3653,12 @@
 {
 "kit": "world",
 "name": "windows_shop_12__frame",
-"tris_source": 444,
-"tris": 444,
-"verts": 888,
-"raw": 8916,
-"packed": 1390,
-"text": 1740
+"tris_source": 468,
+"tris": 468,
+"verts": 936,
+"raw": 9396,
+"packed": 1491,
+"text": 1865
 },
 {
 "kit": "world",
@@ -3827,7 +3827,7 @@
 "tris": 72,
 "verts": 144,
 "raw": 1404,
-"packed": 321,
+"packed": 323,
 "text": 405
 },
 {
@@ -4137,8 +4137,8 @@
 "tris": 12,
 "verts": 24,
 "raw": 264,
-"packed": 103,
-"text": 130
+"packed": 105,
+"text": 135
 },
 {
 "kit": "world",
@@ -4767,8 +4767,8 @@
 "tris": 84,
 "verts": 168,
 "raw": 1632,
-"packed": 385,
-"text": 485
+"packed": 392,
+"text": 490
 },
 {
 "kit": "world",
@@ -4826,9 +4826,9 @@
 "tris_source": 44,
 "tris": 44,
 "verts": 96,
-"raw": 1312,
-"packed": 477,
-"text": 600
+"raw": 936,
+"packed": 383,
+"text": 480
 },
 {
 "kit": "world",

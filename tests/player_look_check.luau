@@ -996,7 +996,11 @@ do
 	-- every weapon has a piece within reach of the grip point of the arm that holds it, but a
 	-- shield strapped on the forearm's side (against the arm) and the spell-books and stones that
 	-- float round the hand by design (Weapons: "Floating Grimoire", runestones that orbit)
+	-- (what floats before the hand, Hunter/WeaponKit.HOLDS, and a shield, whose bar crosses the arm
+	-- and whose plate stands off it)
 	local FLOATS = { codex = true, runestones = true }
+	local WeaponKit = Loader.require(shared.Hunter.WeaponKit)
+	local OFF = { hover = 1.3, palm = 1.12, palmpair = 1.12, book = 1.12, hang = 1.12 }
 	local far = {}
 	local families = {}
 	for _, withKit in { false, true } do
@@ -1033,7 +1037,9 @@ do
 				end
 				if any then
 					families[w.family or w.id] = true
-					if nearest > 0.45 and not beside and not FLOATS[w.family] then
+					local design = WeaponKit.of(w)
+					local may = if design then (if side == "Left" and string.sub(design.hold, 1, 6) == "shield" then 0.8 else OFF[design.hold] or 0.5) else 0.45
+					if nearest > may and not beside and not FLOATS[w.family] then
 						table.insert(far, string.format("%s (%s, %s): %.2f from the grip", w.id, side, if withKit then "kit" else "parts", nearest))
 					end
 				end

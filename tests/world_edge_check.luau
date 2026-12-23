@@ -46,7 +46,7 @@ end
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local published = I.new("Folder")
 Loader.globals = {
-	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = roblox.CFrame, Color3 = roblox.Color3,
+	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = require("./cframe"), Color3 = roblox.Color3,
 	Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 	task = { spawn = function(f, ...)
@@ -76,7 +76,7 @@ local root = I.new("Folder")
 local city = Map.build(root)
 
 local function posOf(p)
-	return if p.CFrame.Position.Magnitude < 1e-6 and p.Position.Magnitude > 1e-6 then roblox.CFrame.new(p.Position) else p.CFrame
+	return if p.CFrame.Position.Magnitude < 1e-6 and p.Position.Magnitude > 1e-6 then roblox.CFrame.new(p.Position) * (p.CFrame - p.CFrame.Position) else p.CFrame
 end
 -- the solid parts, filed by where they are
 local CELL = 48
@@ -185,7 +185,7 @@ do
 	local peaks = {}
 	for _, e in all do
 		local n = e.p.Name
-		if n == "Cliff" or n == "Hill" or n == "Mountain" or n == "Range" or n == "Gorge" or n == "FallsRock" or n == "TunnelRock" then
+		if n == "Cliff" or n == "Hill" or n == "Mountain" or n == "Range" or n == "Rim" or n == "Gorge" or n == "FallsRock" or n == "TunnelRock" then
 			table.insert(peaks, e)
 		end
 	end
@@ -212,7 +212,7 @@ end
 print("3. the turn high up")
 do
 	local SkyEdge = Loader.require(client.SkyEdge)
-	local list = { { center = V3.new(0, 0, 0), half = V3.new(Map.HALF, 0, Map.HALF) } }
+	local list = { { center = V3.new(0, 0, 0), half = V3.new(Map.HALF, 0, Map.HALF), from = SkyEdge.FROM, full = SkyEdge.FULL } }
 	for _, c in Map.routes do
 		table.insert(list, { center = c.center, half = c.size / 2 })
 	end
@@ -221,7 +221,7 @@ do
 	local out = {}
 	for a = 0, 350, 10 do
 		local dir = V3.new(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))
-		local pos = dir * 1000 + V3.new(0, 300, 0)
+		local pos = dir * 1000 + V3.new(0, 460, 0)
 		local sharp, was = 0, 120
 		for _ = 1, 900 do
 			local v = dir * 120
@@ -239,11 +239,65 @@ do
 			pos += v / 30
 		end
 		local far = math.max(math.abs(pos.X), math.abs(pos.Z))
-		if far > Map.WALL + 640 or sharp > 12 then
+		if far > Map.WALL + Mountains.RIM or sharp > 12 then
 			table.insert(out, string.format("%d degrees: %.0f out, a jerk of %.0f", a, far, sharp))
 		end
 	end
-	check(#out == 0, "flying straight out at full speed for half a minute, you are held over the peaks, with no jolt", first(out))
+	check(#out == 0, "flying straight out at full speed for half a minute, you are held over the far range, before the rim, with no jolt", first(out))
+
+	-- over the ridge: nothing pulls at you till you are across the valley, and there is ground under you
+	-- all the way, rock where you see rock, and something on every side worth the flight
+	local pulled = nil
+	for d = 0, 900, 20 do
+		for a = 0, 350, 10 do
+			local dir = V3.new(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))
+			local at = dir * d + V3.new(math.clamp(dir.X * 9e3, -Map.HALF, Map.HALF), 0, math.clamp(dir.Z * 9e3, -Map.HALF, Map.HALF))
+			if SkyEdge.push(at, list) then
+				pulled = pulled or string.format("%d studs past the pavement at %d degrees", d, a)
+			end
+		end
+	end
+	check(pulled == nil and SkyEdge.FROM >= Mountains.RIDGE + 500, string.format("you can fly over the ridge and across the valley: the wind starts %d studs past the last street", SkyEdge.FROM), pulled)
+	local ghosts, tops, low = {}, 0, 0
+	for _, e in all do
+		local n = e.p.Name
+		if n == "Mountain" or n == "Hill" or n == "HillTop" or n == "HillStep" or n == "Snow" or n == "Rim" then
+			if not e.p.CanCollide then
+				table.insert(ghosts, n .. " at " .. tostring(e.cf.Position))
+			end
+			if n ~= "Rim" and math.abs(e.cf.Position.X) < 2600 and math.abs(e.cf.Position.Z) < 2600 then
+				tops = math.max(tops, e.hi.Y)
+			end
+		end
+	end
+	check(#ghosts == 0, "every rock face you can fly at is solid", first(ghosts, 3))
+	local holes = {}
+	for a = 0, 357, 3 do
+		for d = 20, Mountains.RIM - 40, 45 do
+			local dir = V3.new(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))
+			local at = dir * ((Map.WALL + d) / math.max(math.abs(dir.X), math.abs(dir.Z)))
+			local found = false
+			for _, e in grid[math.floor(at.X / CELL) .. "," .. math.floor(at.Z / CELL)] or {} do
+				if at.X >= e.lo.X - 1 and at.X <= e.hi.X + 1 and at.Z >= e.lo.Z - 1 and at.Z <= e.hi.Z + 1 and e.lo.Y < 4 then
+					found = true
+					break
+				end
+			end
+			if not found then
+				table.insert(holes, string.format("%.0f, %.0f", at.X, at.Z))
+			end
+		end
+	end
+	check(#holes == 0, "there is ground under every flight, out to the rim", first(holes))
+	local sights = 0
+	for _, name in { "OldBlade", "OldStone", "OldGateBeam", "HighLake" } do
+		sights += if city:FindFirstChild(name, true) then 1 else 0
+	end
+	check(sights == 4, "behind the ridge there is something to find")
+	local src = require("@lune/fs").readFile("src/client/Movement.luau")
+	local ceiling = tonumber(string.match(src, "local CEILING = (%d+)")) or 0
+	check(ceiling > tops + 40, string.format("a flyer can rise over the highest top (%d studs of climb, the top at %.0f)", ceiling, tops))
+	local _ = low
 end
 
 print("4. the islands")

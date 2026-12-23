@@ -47,15 +47,17 @@ KitFromData.WAIT = 12 -- seconds to wait for a kit the server is making from ids
 KitFromData.GIVE_UP = 3 -- the first this many MeshParts all failing stops the build
 KitFromData.FIRST_TIER = 1 -- the character kit is handed over once this tier is built
 
-local PART_OPTS: any = nil
-local function partOpts(): any
-	if PART_OPTS == nil then
-		PART_OPTS = {}
+local PART_OPTS: { [string]: any } = {}
+local function partOpts(kitName: string): any
+	if PART_OPTS[kitName] == nil then
+		PART_OPTS[kitName] = {}
 		pcall(function()
-			PART_OPTS = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic }
+			-- (the world's are only laid near the camera and are a few hundred triangles each: drawn as they
+			-- are. The engine's own thinning drops a building's loose blocks: gaps in its walls)
+			PART_OPTS[kitName] = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = if kitName == "world" then Enum.RenderFidelity.Precise else Enum.RenderFidelity.Automatic }
 		end)
 	end
-	return PART_OPTS
+	return PART_OPTS[kitName]
 end
 
 -- ── one mesh into an EditableMesh ─────────────────────────────────────────────
@@ -540,7 +542,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			local opaque, why = opaqueOf(assets, content(em))
 			if opaque ~= nil then
 				local ok, p = pcall(function()
-					return assets:CreateMeshPartAsync(opaque, partOpts())
+					return assets:CreateMeshPartAsync(opaque, partOpts(kitName))
 				end)
 				if ok and p then
 					part = p
@@ -562,7 +564,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		if part == nil then
 			-- from the EditableMesh itself, which the MeshPart then draws (kept alive)
 			local ok, p = pcall(function()
-				return assets:CreateMeshPartAsync(content(em), partOpts())
+				return assets:CreateMeshPartAsync(content(em), partOpts(kitName))
 			end)
 			if ok and p then
 				part = p

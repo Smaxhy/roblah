@@ -744,6 +744,13 @@ function HunterLive.install(S)
 		elseif mult == old then
 			guardUntil[player] = math.max(guardUntil[player] or 0, now + seconds)
 		end
+		-- (shown by the fight HUD's guard meter: how much a guard takes, how long it has left)
+		local ch = player.Character
+		if ch then
+			ch:SetAttribute("GuardCut", math.floor((1 - (guardMult[player] or 1)) * 100 + 0.5))
+			ch:SetAttribute("GuardLeft", math.max(0, (guardUntil[player] or 0) - now))
+			ch:SetAttribute("GuardAt", workspace:GetServerTimeNow())
+		end
 	end
 	-- (the long game, server/HunterLive/Progress.luau: installed below, asked by the fight)
 	local Prog: any = nil

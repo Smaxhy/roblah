@@ -159,7 +159,7 @@ end
 function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	AuctionBoard.close()
 	opts = opts or {}
-	local m = HunterUi.modal(gui, { name = "AuctionBoard", title = "GATE-RIGHTS AUCTION", color = GOLD, zIndex = 20, onClose = AuctionBoard.close })
+	local m = HunterUi.modal(gui, { name = "AuctionBoard", title = "Gate licence auction", color = GOLD, zIndex = 20, onClose = AuctionBoard.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading the board..."

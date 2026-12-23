@@ -186,7 +186,8 @@ local function card(v: any): any
 	end
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
 	local f = make("Frame", { Name = "Event" .. tostring(v.id), Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = v.id }, st.panel)
-	make("UIStroke", { Color = K.color, Thickness = 1.5, Transparency = 0.2 }, f)
+	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
+	make("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.8 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, f)
@@ -453,7 +454,7 @@ local function ended(e: any)
 	end
 	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
 	local f = make("Frame", { Name = "Result", Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.08, LayoutOrder = -1 }, st.panel)
-	make("UIStroke", { Color = if e.outcome == "won" then C.good else K.color, Thickness = 1.5 }, f)
+	make("UIStroke", { Color = if e.outcome == "won" then C.good else K.color, Thickness = 1, Transparency = 0.5 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	label({ Name = "Title", Text = string.format("%s · %s", tostring(e.title or K.word), if e.outcome == "won" then "DONE" else "OVER"), FontFace = F.display, TextSize = 16, TextColor3 = if e.outcome == "won" then C.good else C.text, LayoutOrder = 1 }, f)

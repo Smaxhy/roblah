@@ -82,7 +82,7 @@ end
 local function homeTab(name: string)
 	local panel = h.realPlayerGui:FindFirstChild("Residences", true)
 	for _, d in (if panel then panel:GetDescendants() else {}) do
-		if d:IsA("TextButton") and d.Text == name then
+		if d:IsA("TextButton") and string.upper(d.Text) == string.upper(name) then
 			h.press(h.wrap(d))
 			h.wait(0.6)
 			return
@@ -213,8 +213,21 @@ Rig.run(h, function()
 		err = err or startErr
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
+	-- (the city's one menu, client/UI/CityMenu: the corner's MENU button, then the entry)
+	local ENTRY = { [7] = "home", [6] = "taxi", [9] = "title" }
 	local function dock(order: number): boolean
-		return h.press("Action_" .. tostring(order))
+		if order == -1 then
+			return h.press("Corner_bag")
+		end
+		if not h.has("CityMenu") then
+			h.press("Corner_menu")
+			h.wait(0.2)
+			if h.has("Menu_more") then
+				h.press("Menu_more") -- (in a street fight the small menu comes first)
+				h.wait(0.2)
+			end
+		end
+		return h.press("Menu_" .. ENTRY[order])
 	end
 
 	-- ── 3. into the city ──
@@ -227,7 +240,7 @@ Rig.run(h, function()
 		h.settle()
 		check(walking(), "Enter city: the Hunter walks the city (server)")
 		check(HL ~= nil and HL.walking == true, "and the client's city knows it (the dock is up)", HL and HL.walking)
-		check(h.has("Dock") and h.visible(h.find("Dock")), "the dock shows")
+		check(h.has("CityCorner") and h.visible(h.find("CityCorner")), "the corner's three buttons show")
 		local toasts = h.realPlayerGui:FindFirstChild("LifeSimToast")
 		local gear = h.realPlayerGui:FindFirstChild("LifeSimGear")
 		local party = h.realPlayerGui:FindFirstChild("LifeSimParty")
@@ -536,8 +549,8 @@ Rig.run(h, function()
 		end
 		dock(7)
 		h.wait(0.6)
-		homeTab("Roster")
-		check(pressRow("Accept  Mina"), "the leader sees Accept Mina")
+		homeTab("Members")
+		check(pressRow("let them in"), "the leader sees Mina ask to join, and lets her in")
 		h.wait(0.6)
 		check(S.cityGuild(p2) == g, "Mina is in the guild")
 		local leave = call2("hwGuildHome", { op = "leave" })

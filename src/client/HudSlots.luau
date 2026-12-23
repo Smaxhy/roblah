@@ -53,7 +53,7 @@ function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolea
 		out.party = { x = 12, y = 164, w = 170, h = 136 }
 		out.bar = { x = W / 2 - 215, y = 68, w = 430, h = 54 } -- the target's or the boss's bar
 		out.tracker = { x = W - 252, y = 68, w = 240, h = 118 }
-		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 }
+		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 } -- (a string of blows and a combo's name sit under it, in a fight)
 		out.moves = { x = W / 2 - 260, y = H - 132, w = 520, h = 124 }
 		if touch then
 			-- (a tablet: the touch buttons fan out from the bottom right)
@@ -79,6 +79,8 @@ local DEFAULT = {
 	upgrade = { w = 150, h = 30 },
 	crystals = { w = 132, h = 26 },
 	war = { w = 320, h = 58 },
+	rally = { w = 380, h = 46 },
+	defend = { w = 190, h = 36 },
 	job = { w = 210, h = 74 },
 	events = { w = 284, h = 150 },
 }
@@ -86,6 +88,8 @@ local DEFAULT_COMPACT = {
 	upgrade = { w = 92, h = 28 },
 	crystals = { w = 76, h = 26 },
 	war = { w = 180, h = 33 },
+	rally = { w = 180, h = 46 },
+	defend = { w = 180, h = 36 },
 	job = { w = 176, h = 70 },
 	events = { w = 176, h = 130 },
 }
@@ -131,10 +135,13 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 			end
 			y += tall + G
 		end
-		if show("war") then
-			local w, h = sz("war")
-			out.war = { x = W / 2 - w / 2, y = y, w = w, h = h }
-			y += h + G
+		-- (a battle that is on now: its one prompt, client/WarDesk or client/CrownFront)
+		for _, name in { "war", "rally", "defend" } do
+			if show(name) then
+				local w, h = sz(name)
+				out[name] = { x = W / 2 - w / 2, y = y, w = w, h = h }
+				y += h + G
+			end
 		end
 		out.alertsTop = y
 		local ly = R.party.y + R.party.h + G
@@ -190,7 +197,7 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 		out.alertsTop = R.bar.y + R.bar.h + G
 		-- the left column: the city's event card, the job tracker, the war's score
 		local roomW = W - 8 - 198 -- (clear of the right column)
-		for _, name in { "events", "job", "war" } do
+		for _, name in { "rally", "defend", "events", "job", "war" } do
 			if show(name) then
 				local w, h = sz(name)
 				local r = { x = 8, y = ly, w = math.min(w, roomW), h = h }
@@ -230,6 +237,8 @@ HudSlots.PIECES = {
 	crystals = { "WorkBoardsGui", "CrystalChip" },
 	job = { "WorkBoardsGui", "JobTracker" },
 	war = { nil, "GuildWarHud" },
+	rally = { "HunterLiveGui", "Rally" },
+	defend = { "HunterLiveGui", "DefendCity" },
 	events = { "LiveEvents", "Panel" },
 }
 local function find(pg: Instance, spec: any): GuiObject?
@@ -306,6 +315,9 @@ function HudSlots.step()
 		local r = L[name]
 		if r then
 			local dy = insetOf(piece)
+			if name == "rally" and size[name] and size[name].w > r.w + 1 then
+				piece.Size = UDim2.fromOffset(r.w, r.h) -- (a phone's left column is narrower)
+			end
 			piece.AnchorPoint = Vector2.new(0, 0)
 			piece.Position = UDim2.fromOffset(math.floor(r.x + 0.5), math.floor(r.y - dy + 0.5))
 		elseif piece.Visible then

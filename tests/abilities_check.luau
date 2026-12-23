@@ -518,7 +518,7 @@ local signal = { Connect = function()
 end }
 local emitted = 0
 -- (@lune/roblox has real classes and properties but no events and no Emit: a thin proxy answers those)
-local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true }
+local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, InputBegan = true, InputChanged = true, InputEnded = true, SelectionGained = true, SelectionLost = true, MouseButton1Down = true, MouseButton1Up = true, ChildAdded = true, ChildRemoved = true, Destroying = true, Heartbeat = true }
 -- what the server says to clients, and the handler it listens with (the live server test)
 local serverLog = { all = {}, one = {}, onServer = nil, died = {} }
 REMOTE = {
@@ -961,13 +961,13 @@ do
 		end, GetPlayers = function()
 			return { localPlayer }
 		end },
-		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal },
+		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal },
 		UserInputService = { InputBegan = capture("input"), MouseEnabled = false, TouchEnabled = true, KeyboardEnabled = true, GetMouseLocation = function()
 			return roblox.Vector2.new(0, 0)
 		end },
 		Lighting = lighting,
 		Workspace = wrap(workspace),
-		ProximityPromptService = { PromptShown = signal, PromptHidden = signal },
+		ProximityPromptService = { PromptShown = signal, PromptHidden = signal, PromptTriggered = signal },
 	}
 	local oldGet = Loader.globals.game.GetService
 	Loader.globals.game.GetService = function(self, name)
@@ -1130,13 +1130,8 @@ do
 				end
 			end
 			check(okBag and bagGui ~= nil and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "40 crystals", 1, true) ~= nil, "B opens the INVENTORY: the weapon in hand, the stash, crystals and money", errBag or bagText)
-			local dockBag = false
-			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and string.find(d.Text, "INVENTORY", 1, true) then
-					dockBag = true
-				end
-			end
-			check(dockBag, "the walk's dock has an INVENTORY button (phones have no B key)")
+			local corner = playerGui:FindFirstChild("Corner_bag", true)
+			check(corner ~= nil and corner:IsA("TextButton"), "the walk's corner has a BAG button (phones have no B key)")
 			pcall(function()
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
@@ -1152,13 +1147,7 @@ do
 				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
 			end)
 			check(opened == 1 and bagNow() == nil, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
-			local gearBtn = nil
-			for _, d in playerGui:GetDescendants() do
-				if d:IsA("TextButton") and d.Name == "Gear" and string.find(d.Text, "GEAR", 1, true) then
-					gearBtn = d
-				end
-			end
-			check(gearBtn ~= nil and gearBtn.Visible, "the HUD has a GEAR button too (phones have no B key; in a Gate on a phone the dock's BAG does it)", gearBtn and gearBtn.Text)
+			check(HunterLive.menu ~= nil and HunterLive.menu.items.bag ~= nil and HunterLive.menu.items.bag.fight ~= nil, "and it is in the city's menu and in the fight menu too")
 			HunterLive.openGear = nil
 			-- a refusal from the server is said on screen (a move, a blow, a potion)
 			table.clear(said)
@@ -1333,7 +1322,7 @@ do
 		local trackerTitle = tracker and tracker:FindFirstChild("Title", true)
 		local bossBar = playerGui:FindFirstChild("Boss", true)
 		local bossName = bossBar and bossBar:FindFirstChild("Name")
-		check(trackerTitle ~= nil and string.find(trackerTitle.Text, "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
+		check(trackerTitle ~= nil and string.find(string.upper(trackerTitle.Text), "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
 		check(bossBar ~= nil and bossBar.Visible and bossName ~= nil and bossName.Text == "KARGALGAN", "the boss has its bar across the top")
 		check(CombatWorld.count() >= 3, string.format("blows that are coming are marked on the floor (%d marks)", CombatWorld.count()))
 		local combo = playerGui:FindFirstChild("Combo", true)

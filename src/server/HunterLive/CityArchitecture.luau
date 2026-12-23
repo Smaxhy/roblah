@@ -100,6 +100,7 @@ function City.rail(parent,origin,style,accent)
 				b("Rafter",s*14,cap+3,z,32,1.6,9,trim,M.Wood,A(0,0,-s*.21))
 			elseif style=="port" or style=="future" then
 				b("Sail",s*14,cap+1+i,z,30,.7,8,if i%2==0 then accent else ivory,M.Metal,A(0,0,s*.17))
+				b("Sail mast",x,cap+1.6+i*.5,z,1.1,3.4+i,1.1,trim)
 			else
 				b("Vault",s*14,cap+1,z,29,2,10,ivory,M.Limestone)
 				b("Fret",s*25,cap-4,z,9,.65,.65,accent,M.Metal,A(0,0,s*.83))
@@ -109,8 +110,9 @@ function City.rail(parent,origin,style,accent)
 			local z=35+j*27
 			local x=s*147
 			b("Gallery",x,8,z,6,.6,24,trim)
+			for k=-1,1,2 do b("Gallery post",x,5.7,z+k*9.8,.6,4.4,.6,trim) end
 			for k=-1,1 do
-				b("Pennant",x+s*3,7,z+k*6.8,1,2,6.4,if k%2==0 then accent else ivory,M.Fabric)
+				b("Pennant",x+s*2.6,6.8,z+k*6.8,1,2,6.4,if k%2==0 then accent else ivory,M.Fabric)
 			end
 			b("Stand",x,1.8,z,4,3.6,21,wood,M.WoodPlanks).CanCollide=true
 			for k=-1,1 do b("Produce",x,4,z+6.6*k,3,1.6,5.6,if k%2==0 then accent else brass,M.Fabric) end
@@ -130,7 +132,7 @@ function City.rail(parent,origin,style,accent)
 	label.TextSize=52
 	label.Size=UDim2.fromScale(1,1)
 	label.Parent=face
-	local lamp=b("Cove light",0,cap-2.2,-164,26,.22,1,accent,M.Neon)
+	local lamp=b("Cove light",0,cap-1.95,-155.8,26,.22,1,accent,M.Neon)
 	local light=Instance.new("PointLight")
 	light.Range,light.Brightness,light.Color,light.Parent=32,1.3,accent,lamp
 	for i=1,5 do
@@ -146,18 +148,22 @@ function City.rail(parent,origin,style,accent)
 			b("Cabin",x*53,85+y*53,-290,8,7,8,accent,M.Metal)
 			b("Window",x*53,86+y*53,-285.9,7,3,.3,glass,M.Glass)
 		end
+		b("Axle",0,89,-287,5,5,10,metal)
 		for s=-1,1,2 do b("A frame",s*16,45,-285,4,99,4,ivory,M.Metal,A(0,0,s*.34)) end
 	elseif style=="rail" then
 		for j=-2,2 do
 			local z=-104+j*28
-			b("Festival cable",0,17,z,83,.26,.26,metal)
+			b("Festival cable",0,17,z,84.6,.26,.26,metal)
 			for k=-3,3 do
 				local x=k*10
-				b("Akari",x,15,z,2.8,4,2.8,if (j+k)%2==0 then accent else C(255,195,118),M.Neon).Shape=Enum.PartType.Ball
-				b("Foot",x,13,z,1.6,.5,1.6,wood)
+				b("Akari",x,15.5,z,2.8,4,2.8,if (j+k)%2==0 then accent else C(255,195,118),M.Neon).Shape=Enum.PartType.Ball
+				b("Foot",x,13.95,z,1.6,.5,1.6,wood)
 			end
 		end
 	elseif style=="garden" then
+		-- (its lowest tier stands on a hall of columns set in the garden)
+		b("Hall",0,4,-222,50,14,50,ivory,M.Marble)
+		b("Plinth",0,-.2,-222,72,4,72,metal,M.Slate)
 		for j=0,6 do
 			local span=64-j*7
 			b("Tier",0,18+j*18,-222,span,18,span,glass,M.Glass)
@@ -165,6 +171,10 @@ function City.rail(parent,origin,style,accent)
 		end
 		b("Spire",0,153,-222,1.7,48,1.7,ivory)
 	elseif style=="brick" then
+		-- (the tower's base: a stone block from the ground, its doors toward the avenue)
+		b("Base",0,15,-239,82,38,82,ivory:Lerp(metal,.18),M.Limestone)
+		b("Base course",0,33,-239,86,3,86,brass,M.Metal)
+		for k=-2,2 do b("Portal",k*14,8,-197.6,8,18,1.6,metal,M.Metal) end
 		for j=0,6 do
 			local w=76-j*9
 			b("Crown",0,46+j*26,-239,w,28,w,ivory,M.Limestone)
@@ -176,13 +186,13 @@ function City.rail(parent,origin,style,accent)
 	elseif style=="ice" then
 		for j=-8,8 do
 			local h=78-7*math.abs(j)
-			b("Organ",j*6,h/2,-218,5.6,h,20,ivory,M.Concrete)
+			b("Organ",j*6,h/2-2,-218,5.6,h+4,20,ivory,M.Concrete)
 		end
 		b("Belfry",0,82,-218,12,23,19,metal)
 		b("Spire",0,108,-218,1.4,31,1.4,ivory)
 	elseif style=="future" then
 		for j=-1,1 do
-			b("Atrium",j*57,52,-226,36,104,36,glass,M.Glass,A(0,0,j*.083))
+			b("Atrium",j*57,50.5,-226,36,107,36,glass,M.Glass,A(0,0,j*.083))
 			for k=1,7 do b("Deck",j*57-j*.083*(13*k-52),13*k,-226,38,.85,38,ivory) end
 		end
 		b("Sky garden",0,106,-226,195,6,49,metal)
@@ -190,7 +200,7 @@ function City.rail(parent,origin,style,accent)
 	elseif style=="dune" then
 		for j=0,7 do
 			local w=104-11*j
-			b("Copper sail",j*4,17+33*j,-253,w,34,w*.67,if j%2==0 then glass else metal,M.Glass)
+			b("Copper sail",j*4,17+33*j-(if j==0 then 1.5 else 0),-253,w,if j==0 then 37 else 34,w*.67,if j%2==0 then glass else metal,M.Glass)
 			b("Golden edge",j*4-w*.5,17+33*j,-253+w*.335,1,34,1,accent,M.Metal)
 		end
 		b("Finial",28,300,-253,1.3,78,1.3,brass)
@@ -226,7 +236,8 @@ function City.quarter(parent,origin,style,accent)
     -- A station clock on the east pavilion points to the ferry bell.
     if s==1 then
         local _,ring=kit(parent,origin)
-        b("Clock stem",120,27,z,1.45,12,1.45,trim)
+        b("Clock stem",120,26,z,1.45,14,1.45,trim)
+        b("Clock face",120,33,z,.5,11.6,11.6,metal,M.SmoothPlastic,A(0,pi/2,0)).Shape=Enum.PartType.Cylinder
         ring("Tide clock",120,33,z,6,16,.78,brass,M.Metal,true)
         for i=1,12 do
             local a=pi*i/6
@@ -250,8 +261,10 @@ function City.quarter(parent,origin,style,accent)
         for j=-1,1,2 do b("Ridge",s*120,22,z+j*5,27,1,12,if style=="ice" then ivory else metal,M.Slate,A(.49*j,0,0)) end
         b("Ridge tile",s*120,24.6,z,28,1,1,accent)
     else
+        for e=-1,1,2 do b("Purlin",s*120,20.1,z+e*7,27,.6,.7,trim) end
         for j=-3,3 do b("Pergola",s*(120+j*4),20.5,z,2.8,.6,19,if j%2==0 then trim else accent,M.Metal) end
     end
+    b("Lens stand",s*120,11.6,z,1.3,2.2,1.3,trim)
     local marker=b("City lens",s*120,14,z,1.7,2.7,1.7,accent,M.Neon,A(0,.6,.68))
     for j=0,7 do
         local a=j*math.pi/4
@@ -285,7 +298,7 @@ function City.quarter(parent,origin,style,accent)
             solid("Inn",out,h/2,z,32,h,39,slate,M.Brick)
             for k=-1,1,2 do
                 b("Gatepost",x+k*9,6,z,1,12,1,C(160,48,45),M.Wood)
-                b("Lantern",x+k*6,10,z,2,3,2,accent,M.Neon).Shape=Enum.PartType.Ball
+                b("Lantern",x+k*6,10.7,z,2,3,2,accent,M.Neon).Shape=Enum.PartType.Ball
             end
             b("Lintel",x,12,z,25,.85,2,metal)
         elseif style=="garden" or style=="future" then
@@ -382,9 +395,10 @@ function City.seoul(parent,marks)
 			jet.Parent=nozzle
 		end
 		for j=1,3 do
+			b("Fountain bowl",0,1.9+j*2,0,.5,18.4-4*j,18.4-4*j,ivory,M.Marble,A(0,0,pi/2)).Shape=Enum.PartType.Cylinder
 			ring("Fountain crown",0,2+j*2,0,9-2*j,16,.48,if j==3 then aqua else brass,M.Metal,false)
 		end
-		b("Central column",0,4,0,2,6,2,ivory,M.Marble)
+		b("Central column",0,5,0,2,8.6,2,ivory,M.Marble)
 		b("Crystal",0,10,0,3,3,3,aqua,M.Neon,A(.65,.5,.65))
 	end
 	if marks.hq then
@@ -405,15 +419,16 @@ function City.seoul(parent,marks)
 		local b=kit(parent,marks.market_gate)
 		for j=-1,1 do
 			local x=j*13
+			if j~=0 then b("Tie",x/2,22,j*17,13,.36,.36,metal) b("Tie",x/2,22,-j*17,13,.36,.36,metal) end
 			b("Lintel",x,22,0,.36,.36,52,metal)
 			for k=-3,3 do
-				b("Paper lantern",x,20,k*7,2.6,4,2.6,if (j+k)%2==0 then C(244,106,65) else C(249,194,104),M.Neon).Shape=Enum.PartType.Ball
+				b("Paper lantern",x,20.55,k*7,2.6,4,2.6,if (j+k)%2==0 then C(244,106,65) else C(249,194,104),M.Neon).Shape=Enum.PartType.Ball
 			end
 		end
 	end
 	if marks.tv_tower_top then
 		local b,ring=kit(parent,marks.tv_tower_top)
-		ring("Signal",0,-36,0,18,16,.8,C(128,223,246),M.Neon,false)
+		ring("Signal",0,-38.65,0,18.6,16,.8,C(128,223,246),M.Neon,false)
 		ring("Observation",0,-40,0,19,16,2,ivory,M.Metal,false)
 		for j=1,8 do
 			local a=j*pi/4

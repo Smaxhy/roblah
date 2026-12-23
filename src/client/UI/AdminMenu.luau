@@ -383,14 +383,14 @@ function AdminMenu.open(ctx, layer: Instance)
 				fill()
 			end })
 			b.Parent = tabs
-			local okIcon, icon = pcall(Emblem.make, TAB_ICON[name] or "misc.star", 22, if on then C.ink else C.accentHi)
+			local okIcon, icon = pcall(Emblem.make, TAB_ICON[name] or "misc.star", 22, if on then C.onAccent else C.accentHi)
 			if okIcon and icon then
 				icon.AnchorPoint = Vector2.new(0.5, 0)
 				icon.Position = UDim2.new(0.5, 0, 0, 7)
 				icon.ZIndex = 3
 				icon.Parent = b
 			end
-			Kit.caps({ Text = name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 16), ZIndex = 3, Parent = b })
+			Kit.caps({ Text = name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.onAccent else C.text, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 16), ZIndex = 3, Parent = b })
 		end
 
 		-- ── Server (World): world events, today's event, an announcement ──
