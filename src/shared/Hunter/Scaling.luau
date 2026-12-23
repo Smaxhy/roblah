@@ -299,7 +299,7 @@ end
 Scaling.UNDERDOG = {
 	allies = { hp = { 1, 0.7, 0.5, 0.5, 0.45, 0.45 }, dmg = { 1, 0.7, 0.72, 0.68, 0.64, 0.6 } },
 	two = { hp = { 1, 0.8, 0.65, 0.65, 0.6, 0.6 }, dmg = { 1, 0.73, 0.7, 0.67, 0.63, 0.63 } },
-	three = { hp = { 1, 0.95, 0.75, 0.75, 0.68, 0.65 }, dmg = { 1, 0.9, 0.75, 0.75, 0.75, 0.75 } },
+	three = { hp = { 1, 0.87, 0.75, 0.75, 0.68, 0.65 }, dmg = { 1, 0.86, 0.75, 0.75, 0.75, 0.75 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
 	if gap ~= 1 or hunters + npcs < 2 then
@@ -316,7 +316,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 52, 56, 65, 67, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 52, 56, 65, 63.5, 82, 80 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
@@ -336,7 +336,7 @@ function Scaling.bossParty(players: number): number
 end
 -- THE FIRST GATES: a new Hunter's first seven (on the account's record), E and D only, are gentler,
 -- and less so each time: Health and blows of everything inside, by how many were cleared before
-Scaling.FIRST = { hp = { 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9 }, dmg = { 0.5, 0.55, 0.6, 0.68, 0.76, 0.84, 0.92 }, upto = 2 }
+Scaling.FIRST = { hp = { 0.4, 0.44, 0.48, 0.58, 0.7, 0.8, 0.9 }, dmg = { 0.5, 0.54, 0.57, 0.66, 0.76, 0.84, 0.92 }, upto = 2 }
 function Scaling.first(cleared: number?, gateRank: number): (number, number)
 	local F = Scaling.FIRST
 	local i = math.floor(tonumber(cleared) or 0) + 1

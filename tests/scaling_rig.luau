@@ -336,14 +336,15 @@ function Rig.new(opts: any?): any
 		end
 		out.tempo = Feel.of(ch:GetAttribute("WeaponFamily")).tempo
 		local _ = real
-		local sum, n = 0, 0
+		-- (one share of the weapon, by the step that shows it cleanest: a build that crits most of the
+		-- time may leave a step only its Starfalls. The chain's four blows average 1.3 of it)
+		local unit = math.huge
 		for k = 1, 4 do
 			if per[k] then
-				sum += per[k]
-				n += 1
+				unit = math.min(unit, per[k] / ({ 1, 1.1, 1.3, 1.8 })[k])
 			end
 		end
-		out.blow = if n > 0 then sum / n else 0
+		out.blow = if unit < math.huge then unit * 1.3 else 0
 		out.per = per
 		out.crit = critTop
 		-- the bar's best move of each slot
