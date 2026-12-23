@@ -654,7 +654,7 @@ function CombatHud:buildTracker()
 	-- GATE" on a phone) takes a second line rather than an "..."
 	local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, headH), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = f })
 	self.gateAt = new("Frame", { Name = "Gate", BackgroundTransparency = 1, Size = UDim2.fromOffset(headH, headH), Parent = head })
-	self.trackWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(headH + 6, 0), Size = UDim2.new(1, -headH - 6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = head }, { Kit.list(1) })
+	self.trackWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(headH + 6, 0), Size = UDim2.new(1, -headH - 6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = head }, { Kit.list(3) })
 	self.trackTitle = label({ Name = "Title", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if wide then 14 else 13, TextWrapped = true, LayoutOrder = 1, Parent = self.trackWords })
 	self.trackKind = label({ Name = "Kind", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = 11, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 2, Parent = self.trackWords })
 	-- (on a phone the way out sits beside the room and what's left of it: the plate stays short

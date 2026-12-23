@@ -1778,7 +1778,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(62, 23),
+		Position = UDim2.fromOffset(62, 25),
 		Size = UDim2.new(1, -70, 0, 16),
 		Text = Format.escape(kindText) .. (if alive then "  ·  age " .. tostring(rel.age) elseif rel.fate then "  ·  " .. Format.escape(rel.fate) else "  ·  gone at " .. tostring(rel.age)) .. (if rel.heir and alive then "  ·  heir" else ""),
 		FontFace = F.ui,
