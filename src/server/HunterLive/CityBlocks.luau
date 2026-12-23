@@ -76,8 +76,8 @@ function B.station(parent,center,c,building,deco,sign)
         end
     end
     b("Concourse",0,.62,-21,88,.06,43,C(156,165,163),M.Concrete)
-    local signPart=b("Transit entrance",0,12,-37,23,3.6,.55,jade)
-    sign(signPart,Enum.NormalId.Front,"METRO",pearl,jade,Vector2.new(420,72))
+    local signPart=b("Transit entrance",0,12,-36.85,34,3.6,.55,jade)
+    sign(signPart,Enum.NormalId.Front,"METRO",pearl,jade,Vector2.new(660,72))
     c.spine=true
 end
 -- A real raised floor, accessible from either end of a long ramp. Positive

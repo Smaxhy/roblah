@@ -32,7 +32,7 @@ local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Movement = {}
 
 local SkyEdge: any = require(script.Parent:WaitForChild("SkyEdge") :: ModuleScript)
-local CEILING = 420 -- (studs above where you took off: over the rooftops, not into space)
+local CEILING = 700 -- (studs above where you took off: over the highest peak round the city, not into space)
 local ELEMENT_TINT = {
 	fire = Color3.fromRGB(255, 150, 80),
 	frost = Color3.fromRGB(160, 230, 255),
