@@ -125,16 +125,18 @@ for _, class in Rig.CLASSES do
 		rows[class][r] = e
 	end
 end
-local topA, topS, topBlowA = 0, 0, 0
+local topA, topS, topBlowA, castA = 0, 0, 0, 0
 for _, m in measured do
 	if m.rank == 5 then
 		topA = math.max(topA, m.Gtop, m.Rtop, m.Qtop, m.Etop)
 		topBlowA = math.max(topBlowA, m.crit)
+		castA = math.max(castA, m.Q, m.R, m.G)
 	elseif m.rank == 6 then
 		topS = math.max(topS, m.Gtop)
 	end
 end
 check(topA < 60000, string.format("the biggest number any perfect A-rank build lands is %d: far under 100,000", topA), topA)
+check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
 check(topBlowA < 25000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
 do

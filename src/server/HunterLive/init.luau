@@ -3111,8 +3111,9 @@ function HunterLive.install(S)
 					elseif class=="ranger" then slowMonster(m,.68,3)
 					elseif class=="assassin" and behind(m,pos) then edge+=.18 end
 				end
-				-- (a move can land true, as a blow can: by the same chance, for a little less)
-				local crit = amount > 0 and not m.rival and math.random() < moveCrit.crit
+				-- (a move can land true, as a blow can: by the same chance, for a little less. The hits of a
+				-- field that keeps working don't: there are too many of them)
+				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, moveWeight)
 				if hit and not m.rival and amount>0 then
 					if kitHit.job == "build" and not built then

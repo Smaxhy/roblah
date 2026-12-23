@@ -148,7 +148,7 @@ function Scaling.ceiling(rank: number, up: number?): number
 end
 -- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
 Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1, blow = 0.4 }
-Scaling.WEIGHT_TICK = 0.3 -- (x that, for one hit of a field or a construct)
+Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
 	return soft(amount, knee, knee)
@@ -158,7 +158,7 @@ end
 -- one hit of such a move (ab: as this Hunter casts it; base: Hunter/Abilities' own). What all of
 -- its hits come to is what the move was written for; the upgrades that make it last longer, or
 -- call up more of them, add a fifth at the very most (they used to multiply)
-Scaling.OVER_TIME = { host = 1.2, most = 1.2, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
+Scaling.OVER_TIME = { host = 1.1, most = 1.15, share = 0.6, swing = 0.9 } -- (a construct swings every 0.9 s)
 function Scaling.perHit(ab: any, base: any?): number
 	local raw = ab.raw or ab.mult or 0
 	if raw <= 0 or (ab.kind ~= "zone" and ab.kind ~= "construct") or not ab.tick or not ab.duration then

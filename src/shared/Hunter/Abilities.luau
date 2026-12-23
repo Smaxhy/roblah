@@ -118,11 +118,11 @@ Abilities.SHAPES = {
 	smite = { kind = "aoe", dmg = 1.05, def = { center = "target", range = 55, radius = 6 } },
 	implode = { kind = "aoe", dmg = 0.9, def = { center = "aim", range = 45, radius = 13, pull = true, delay = 0.6 } },
 	eruption = { kind = "aoe", dmg = 0.9, def = { center = "aim", range = 45, radius = 11, launch = true } },
-	rain = { kind = "zone", dmg = 1.5, def = { center = "aim", range = 50, radius = 14, duration = 3, tick = 0.5 } },
-	field = { kind = "zone", dmg = 1.4, def = { center = "aim", range = 40, radius = 12, duration = 5, tick = 0.5 } },
-	storm = { kind = "zone", dmg = 1.7, def = { center = "aim", range = 55, radius = 20, duration = 5, tick = 0.5 } },
-	wall = { kind = "zone", dmg = 1.2, def = { center = "front", range = 12, radius = 9, duration = 6, tick = 0.5 } },
-	orbit = { kind = "zone", dmg = 1.3, def = { center = "self", follow = true, radius = 8, duration = 6, tick = 0.5 } },
+	rain = { kind = "zone", dmg = 1.15, def = { center = "aim", range = 50, radius = 14, duration = 3, tick = 0.5 } },
+	field = { kind = "zone", dmg = 1.1, def = { center = "aim", range = 40, radius = 12, duration = 5, tick = 0.5 } },
+	storm = { kind = "zone", dmg = 1.25, def = { center = "aim", range = 55, radius = 20, duration = 5, tick = 0.5 } },
+	wall = { kind = "zone", dmg = 1.0, def = { center = "front", range = 12, radius = 9, duration = 6, tick = 0.5 } },
+	orbit = { kind = "zone", dmg = 1.05, def = { center = "self", follow = true, radius = 8, duration = 6, tick = 0.5 } },
 	chain = { kind = "chain", dmg = 0.8, def = { range = 55, chains = 3, jump = 18 } },
 	dash = { kind = "dash", dmg = 0.75, instant = true, def = { range = 26, width = 5 } },
 	leap = { kind = "dash", dmg = 0.9, instant = true, def = { center = "aim", range = 30, width = 4, radius = 9 } },
@@ -136,7 +136,7 @@ Abilities.SHAPES = {
 	cleanse = { kind = "heal", dmg = 0, heal = true, def = { radius = 22, cleanse = true } },
 	taunt = { kind = "taunt", dmg = 0.35, guard = true, def = { radius = 32, duration = 5 } },
 	curse = { kind = "aoe", dmg = 0.4, def = { center = "aim", range = 40, radius = 12, duration = 6 } },
-	construct = { kind = "construct", dmg = 2.0, def = { center = "front", range = 6, duration = 9, tick = 0.5, construct = { style = "knight", speed = 16, reach = 7 } } },
+	construct = { kind = "construct", dmg = 1.7, def = { center = "front", range = 6, duration = 9, tick = 0.5, construct = { style = "knight", speed = 16, reach = 7 } } },
 	-- (subclasses, upgrades, Monarchs and the new spell arts: Hunter/Abilities_Subclass,
 	-- Abilities_More, Abilities_Monarchs) a long thin beam that never misses its line; a barrage
 	-- of many thin beams from circles behind the caster; one piercing shot that goes through
@@ -147,7 +147,7 @@ Abilities.SHAPES = {
 	piercer = { kind = "beam", dmg = 1.25, def = { range = 110, width = 2.2, stun = 0.2 } },
 	cataclysm = { kind = "aoe", dmg = 1.6, def = { center = "aim", range = 90, radius = 55, delay = 3, cdMul = 1.5, manaMul = 1.25 } },
 	bind = { kind = "aoe", dmg = 0.45, def = { center = "target", range = 50, radius = 7, stun = 1.6 } },
-	legion = { kind = "construct", dmg = 2.4, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
+	legion = { kind = "construct", dmg = 1.9, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
 }
 
 -- element palettes (RGB): core, glow, dark
