@@ -1137,7 +1137,7 @@ function GateAccess.live(GA: any, L: any)
 		post.Color = Color3.fromRGB(18, 22, 36)
 		post.Material = Enum.Material.SmoothPlastic
 		-- (stood clear of the other signs by the door: server/HunterLive/WorkKit keeps the spots)
-		local spot = at + Vector3.new(10, 3, 0)
+		local spot = Map.boardSpots and Map.boardSpots.auction or at + Vector3.new(10, 3, 0)
 		pcall(function()
 			local Kit = require(script.Parent:WaitForChild("WorkKit")) :: any
 			spot = Kit.free(spot, post.Size.X)

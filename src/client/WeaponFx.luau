@@ -712,10 +712,11 @@ end
 -- a fan of wind streaks spreading forward, a swirl
 STYLE.gust = function(s)
 	local from = s.origin + s.dir * 1.2 + s.up * 0.4
-	for k = -2, 2 do
-		local d = (aim(Vector3.zero, s.dir) * CFrame.Angles(0, math.rad(k * 14), 0)).LookVector
-		local to = from + d * s.reach
-		CombatFx.streak(from + d * 0.8, to, if k % 2 == 0 then s.pal.light else s.pal.color, 0.3 * s.scale, 0.32)
+	-- (three thin lines of air, not a fan of light bars: the swirl is the body of it)
+	for k = -1, 1 do
+		local d = (aim(Vector3.zero, s.dir) * CFrame.Angles(0, math.rad(k * 17), 0)).LookVector
+		local to = from + d * s.reach * (0.8 + (k % 2) * 0.12)
+		CombatFx.streak(from + d * (1.4 + (k % 2)), to, s.pal.color, 0.13 * s.scale, 0.26)
 	end
 	CombatFx.emitAt("swirl", CFrame.new(from + s.dir * 2), 1, s.pal.color, 0.9 * s.scale)
 	CombatFx.dust(Vector3.new(from.X, s.root.Position.Y - 2.9, from.Z) + s.dir * 3, 1, 5, Color3.fromRGB(200, 210, 206))
@@ -725,9 +726,8 @@ end
 -- a halo at the feet, a soft column of light, motes rising
 STYLE.heal = function(s)
 	local feet = s.root.Position - Vector3.new(0, 2.8, 0)
-	CombatFx.groundRing(feet, s.pal.color, (2.6 + s.stars * 0.6) * s.scale)
-	local column = part(s.parent, Vector3.new(6, 2.2, 2.2), CFrame.new(feet + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90)), s.pal.light, 0.82, Enum.PartType.Cylinder)
-	fade(column, 0.6, Vector3.new(7, 3.4 * s.scale, 3.4 * s.scale))
+	-- (a small ring at the feet and what rises off it. It stood you in a grey tube of light on every blow)
+	CombatFx.groundRing(feet, s.pal.color, (1.5 + s.stars * 0.3) * s.scale)
 	CombatFx.puff("motes", feet + Vector3.new(0, 0.4, 0), 8 + s.stars * 4, s.pal.light, 1.1)
 	CombatFx.puff("plus", feet + Vector3.new(0, 2, 0), 3 + s.stars, s.pal.color, 0.9)
 	if s.focus then
@@ -950,6 +950,15 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	local shiny = model:GetAttribute("WeaponShiny") == true
 	local tip, base, focus = weaponPoints(model)
 	local pal = palette(element)
+	-- (the Raid Kit's own weapons cut in their own colour, whatever their element: Sunder is crimson)
+	local Own = signatureFx()
+	local okO, own = pcall(function()
+		return Own and Own.hue(model)
+	end)
+	if okO and own then
+		pal = table.clone(pal)
+		pal.color, pal.light, pal.deep = own, Color3.new(1, 1, 1):Lerp(own, 0.4), own:Lerp(Color3.new(0, 0, 0), 0.5)
+	end
 	local reach = opts.reach or REACH[style] or 4
 	if not opts.reach and style == "slash" and tip then
 		-- a slash reaches as far as the blade does

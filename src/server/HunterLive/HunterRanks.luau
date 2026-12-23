@@ -351,7 +351,8 @@ function HunterRanksServer.install(L: any): any
 		post.Color = Color3.fromRGB(16, 20, 34)
 		post.Material = Enum.Material.SmoothPlastic
 		-- (stood clear of the other boards by the door: the Big Hunt board used to stand in this one)
-		local spot = at + Vector3.new(-10, 3.6, 0)
+		local spots = L.Map and L.Map.boardSpots
+		local spot = spots and spots.ranks + Vector3.new(0, 0.6, 0) or at + Vector3.new(-10, 3.6, 0)
 		pcall(function()
 			local Kit = require(script.Parent:WaitForChild("WorkKit")) :: any
 			spot = Kit.free(spot, post.Size.X)
