@@ -132,7 +132,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		for _, s in v.stats or {} do
 			local f = card("Stat_" .. s.id)
 			local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 1, ZIndex = Z + 2 }, f)
-			Kit.label(head, { Name = "Name", RichText = true, Text = string.format("%s <b>%d</b>%s%s", string.upper(s.name), s.value, if (s.points or 0) > 0 then string.format("  (%d from points)", s.points) else "", if s.letter then string.format("   ·   your weapon: <b>%s</b>", s.letter) else ""), FontFace = F.uiBold, TextSize = if narrow then 13 else 15, TextColor3 = if s.letter then GOLD else C.text, TextWrapped = true, Size = UDim2.new(1, -126, 1, 0), ZIndex = Z + 3 })
+			Kit.label(head, { Name = "Name", RichText = true, Text = string.format("%s <b>%d</b>%s%s", string.upper(s.name), s.value, if (s.points or 0) > 0 then string.format("  (%d from points)", s.points) else "", if s.letter then string.format((if v.weapon then "   ·   your weapon: <b>%s</b>" else "   ·   your fists: <b>%s</b>"), s.letter) else ""), FontFace = F.uiBold, TextSize = if narrow then 13 else 15, TextColor3 = if s.letter then GOLD else C.text, TextWrapped = true, Size = UDim2.new(1, -126, 1, 0), ZIndex = Z + 3 })
 			if (p.left or 0) > 0 and (s.points or 0) < (p.cap or 0) then
 				local one = button(head, "Add_" .. s.id, "+1", 54, GOLD, function()
 					ask("hwBuildSpend", { stat = s.id, n = 1 })

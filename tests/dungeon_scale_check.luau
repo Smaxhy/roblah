@@ -1281,7 +1281,9 @@ do
 		local life = hunter(9000 + rank, rank)
 		local _ = life
 		-- (the one damage model: a typical Hunter's unit of damage; a chain is 5.2 of them in 1.94 s)
-		return 2.68 * W.RANK_DMG[rank], RANK_HP[rank] * 1.25
+		-- (and a typical Hunter's Vitality and armour: how much of a blow gets through, by rank)
+		local through = ({ 0.8, 0.78, 0.74, 0.66, 0.6, 0.53 })[rank]
+		return 2.68 * W.RANK_DMG[rank], RANK_HP[rank] * 1.25 / through
 	end
 	-- a rank's pack: the places' own monsters of the rank and the one under (a place with none of
 	-- that rank sends the nearest it has: those aren't this rank's numbers, and aren't counted)

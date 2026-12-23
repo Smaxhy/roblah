@@ -1891,7 +1891,7 @@ function HunterLive.install(S)
 		end
 		local now = os.clock()
 		-- (Vitality: it wears off sooner, Hunter/Attributes)
-		local dur = dur * (1 - math.min(0.5, PW.sheet(lifeOf(S.sessions[player])).effects.resist or 0))
+		local dur = def.dur * (1 - math.min(0.5, PW.sheet(lifeOf(S.sessions[player])).effects.resist or 0))
 		w.status = w.status or {}
 		local st = w.status[kind :: string]
 		local dps = if def.dot then hit * def.dot else 0
