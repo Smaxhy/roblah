@@ -107,6 +107,8 @@ local GRACE = 0.35 -- (seconds before input can skip)
 local KINDS = {
 	bossIntro = { prio = 9, fight = true, urgent = true },
 	midBoss = { prio = 8, fight = true, urgent = true },
+	bossPhase = { prio = 8, fight = true, urgent = true },
+	lastBlow = { prio = 10, fight = true, urgent = true },
 	gateEnter = { prio = 7, fight = true },
 	doorCloses = { prio = 7, fight = true },
 	gateFailed = { prio = 6, fight = true },
@@ -230,7 +232,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 2.6, lastBlow = 3.1, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -260,7 +262,7 @@ end
 -- the same boss again, the second Gate you walk into, the tenth one you clear: shorter, or its
 -- words alone. (The kinds that are never the same twice, a rank or a class, are always whole.)
 local ONE_OF_A_KIND = { bossIntro = true, midBoss = true, worldBoss = true, crownRise = true }
-local ALWAYS_WHOLE = { rankUp = true, classUp = true, crowning = true, duel = true }
+local ALWAYS_WHOLE = { bossPhase = true, lastBlow = true, rankUp = true, classUp = true, crowning = true, duel = true }
 local met: { [string]: boolean } = {}
 local function metKey(d: any): string
 	local kind = tostring(d.kind)
@@ -1893,7 +1895,7 @@ function Cinematics.skip(byInput: boolean?): boolean
 		-- (in a party a boss's entrance is everyone's: yours is a vote, and the server ends it for all
 		-- of you when most have asked. It ends by itself in a few seconds either way)
 		local enc = cur.data.encounter
-		if enc and cfg.vote and (cur.kind == "bossIntro" or cur.kind == "midBoss") then
+		if enc and cfg.vote and (cur.kind == "bossIntro" or cur.kind == "midBoss" or cur.kind == "bossPhase" or cur.kind == "lastBlow") then
 			if not cur.voted then
 				cur.voted = true
 				pcall(cfg.vote, enc)
@@ -1969,7 +1971,7 @@ end
 -- controls work. Cinematics.watchdog(dt) is one look (tests call it); Cinematics.guard() says
 -- what it has had to put right.
 local guard = { conn = nil :: any, stuck = 0, saves = 0, last = nil :: string?, backAge = 0 }
-local GATE_BEATS = { gateEnter = true, bossIntro = true, midBoss = true, doorCloses = true }
+local GATE_BEATS = { gateEnter = true, bossIntro = true, midBoss = true, bossPhase = true, lastBlow = true, doorCloses = true }
 local function saved(why: string)
 	guard.saves += 1
 	guard.last = why
@@ -2503,6 +2505,97 @@ end
 -- Three seconds, a mid-boss 2.2. The camera never leaves you, and its name comes alone, if you
 -- have met it this session, on Short, if it isn't on this client yet, is too far to see, or you
 -- are down. The fight's HUD is back the moment it ends.
+-- a boss's own scene, built on client/BossSet: film(C) writes it. False if it couldn't be.
+local function filmed(d: any, S: any, P: any, model: Model, info: any, max: number, name: string, film: (any) -> any): boolean
+	local Set = mod("BossSet")
+	if not Set then
+		return false
+	end
+	local api = {
+		MOVES = MOVES, ease = ease, probe = probe, clearEye = clearEye, groundY = groundY, bounds = bounds, card = function(c)
+			card(table.clone(c))
+		end, sound = sound, call = call, flash = flash, anim = anim,
+	}
+	local ok, C = pcall(Set.new, d, S, P, api, model, info)
+	if not (ok and C) then
+		return false
+	end
+	local done, why = pcall(film, C)
+	if done and #P.shots > 0 then
+		P.staging = name
+		P:fit(max)
+		return true
+	end
+	warn("[Cinematics] " .. name .. ": " .. tostring(why))
+	C:over()
+	P.shots, P.cues, P.length, P.tick, P.grade, P.vignette, P.handBack = {}, {}, 0, nil, nil, nil, nil
+	return false
+end
+local function bossInfo(d: any, rank: number, tint: Color3, card_: any, live: boolean?): any
+	local Scenes = shared_("BossScenes")
+	local def = Scenes and d.boss and Scenes.bosses and Scenes.bosses[d.boss] or nil
+	local size = v3(d.extent)
+	return {
+		id = d.boss, tall = (def and def.tall) or (tonumber(d.scale) and size and size.Y) or nil, hover = def and def.hover, theme = d.theme or (def and def.theme), rank = rank,
+		kind = d.monster, minion = def and def.minion, hue = tint, hand = if d.score then d.score.sign else 1, card = card_, trial = d.trial, class = d.class, live = live,
+	}
+end
+-- (a menu is open: what happens says itself, and the menu stays yours)
+local function menuOpen(): boolean
+	if cfg.menu then
+		local ok, open = pcall(cfg.menu)
+		return ok and open == true
+	end
+	return false
+end
+-- IT CHANGES (client/BossPhases), 2.6 seconds; and THE LAST BLOW (client/LastBlow), 3.1: whose it was,
+-- and how it went. Words alone with a menu open, on Short, when it is far, or when you've seen it.
+local function bossBeat(d: any, S: any, P: any, spec: any, film: (any) -> any)
+	local rank = rankOf(d.rank)
+	local tint = if d.score then Color3.fromHSV(d.score.hue, 0.66, 1) else rankColor(rank, d.red)
+	spec.rank = rank
+	P.cardSpec = spec
+	P.followsMe = false
+	local at = v3(d.at)
+	local model = if d.body and d.body.Parent then d.body elseif at then modelNear(at, "Boss", 60) else nil
+	local B = bounds(model)
+	local max = math.min(Cinematics.MAX[d.kind], tonumber(d.hold) or 9)
+	if model and B and max >= 1.8 and not menuOpen() and Cinematics.mode() == "full" and not S.short and d.seen ~= true and S.root and S.alive and (B.center - S.me).Magnitude < 400 then
+		P.ignore = ignoreList({ S.folder, model })
+		P.subject = model
+		if filmed(d, S, P, model, bossInfo(d, rank, tint, spec, true), max, d.kind, film) then
+			return
+		end
+	end
+	P:screen(1.5)
+	P:at(0, function()
+		if d.kind == "bossPhase" and B then
+			roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5))
+		end
+		card(table.clone(spec))
+	end)
+	if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 and not menuOpen() then
+		P:at(0.8, function()
+			pcall(cfg.vote, d.encounter)
+		end)
+	end
+end
+DIRECT.bossPhase = function(d, S, P)
+	local line = if type(d.line) == "string" and d.line ~= "" then d.line else nil
+	local spec = { style = "slam", red = true, kicker = string.format("PHASE %d%s", tonumber(d.phase) or 2, if tonumber(d.of) then " OF " .. tostring(d.of) else ""), title = d.title or "Boss", sub = line, hold = 1.1 }
+	bossBeat(d, S, P, spec, function(C)
+		local Ent = shared_("BossEntrances")
+		local way = d.way or (Ent and Ent.phaseWay(d.monster, tonumber(d.phase) or 2, tonumber(d.of) or 2)) or "blaze"
+		P.way = (mod("BossPhases") :: any).film(C, way)
+	end)
+end
+DIRECT.lastBlow = function(d, S, P)
+	local spec = { style = "slam", kicker = "THE LAST BLOW", title = d.who or "Hunter", sub = if d.title then "brought down " .. tostring(d.title) else nil, color = GOLD, hold = 1.1 }
+	bossBeat(d, S, P, spec, function(C)
+		local K = (mod("LastBlow") :: any).film(C, d)
+		P.way = K.fall
+	end)
+end
 local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local rank = rankOf(d.rank)
 	local score = d.score
@@ -2520,11 +2613,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 		B = { center = center, size = size, bottom = center.Y - size.Y * 0.5, top = center.Y + size.Y * 0.5 }
 	end
 	-- (a menu is open: its name says it, and the menu stays yours)
-	local reading = false
-	if cfg.menu then
-		local okM, open = pcall(cfg.menu)
-		reading = okM and open == true
-	end
+	local reading = menuOpen()
 	local function nameAlone()
 		P:screen(math.min(len, spec.hold + 0.55))
 		P:at(0, function()
@@ -2551,31 +2640,14 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	P.subject = model
 	-- its own way in (client/BossStagings), chosen by the server with the time it holds the fight
 	if model and model.Parent and tonumber(d.hold or max) >= 3 then
-		local Set, Ways, Ent = mod("BossSet"), mod("BossStagings"), shared_("BossEntrances")
-		local Scenes = shared_("BossScenes")
+		local Ways, Ent = mod("BossStagings"), shared_("BossEntrances")
 		local way = d.staging or (Ent and Ent.pick(d.boss, d.monster, d.theme))
 		local film = Ways and way and Ways[way]
-		if Set and film then
-			local def = Scenes and d.boss and Scenes.bosses and Scenes.bosses[d.boss] or nil
-			local api = {
-				MOVES = MOVES, ease = ease, probe = probe, clearEye = clearEye, groundY = groundY, bounds = bounds, card = function(c)
-					card(table.clone(c))
-				end, sound = sound, call = call, flash = flash, anim = anim,
-			}
-			local ok, C = pcall(Set.new, d, S, P, api, model, {
-				id = d.boss, tall = (def and def.tall) or (tonumber(d.scale) and size and size.Y) or nil, hover = def and def.hover, theme = d.theme or (def and def.theme), rank = rank,
-				kind = d.monster, minion = def and def.minion, hue = tint, hand = if score then score.sign else 1, card = spec, mid = mid, trial = d.trial, class = d.class,
-			})
-			if ok and C then
-				local done, why = pcall(film, C)
-				if done and #P.shots > 0 then
-					P.staging = way
-					P:fit(math.min(max, (tonumber(d.hold) or max) - 0.2))
-					return
-				end
-				warn("[Cinematics] " .. tostring(way) .. ": " .. tostring(why))
-				C:over()
-				P.shots, P.cues, P.length, P.tick, P.grade, P.vignette = {}, {}, 0, nil, nil, nil
+		if film then
+			local info = bossInfo(d, rank, tint, spec)
+			info.mid = mid
+			if filmed(d, S, P, model, info, math.min(max, (tonumber(d.hold) or max) - 0.2), way, film) then
+				return
 			end
 		end
 	end
@@ -2659,8 +2731,8 @@ end
 
 -- THE GATE IS CLEARED: a beat of slow motion, then round you
 DIRECT.gateCleared = function(d, S, P)
-	if S.again and not S.short then
-		-- (the tenth Gate: its words, and you are already walking to the spoils)
+	if (S.again and not S.short) or d.quiet == true then
+		-- (the tenth Gate, or one whose last blow you have only just watched: its words, and you are already walking to the spoils)
 		local r = rankOf(d.rank)
 		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = d.title, hold = 1.3 }
 		P.cardSpec = spec

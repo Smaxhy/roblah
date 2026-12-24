@@ -72,10 +72,10 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
 	self.foot = V(here.X, floor, here.Z)
 	self.rise = here.Y - floor
-	-- (which way it faces: its own front, unless you came from its side)
+	-- (which way it faces: its own front, unless you came from its side; in a fight, always its own)
 	local toYou = flat(S.me - here) or V(0, 0, 1)
 	local own = flat(root.CFrame.LookVector) or toYou
-	self.front = if own:Dot(toYou) > 0.55 then own else toYou
+	self.front = if info.live or own:Dot(toYou) > 0.55 then own else toYou
 	self.toYou = toYou
 	self.side = self.front:Cross(UP).Unit * (info.hand or 1)
 	self.hue = info.hue

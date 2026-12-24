@@ -107,4 +107,20 @@ function E.seconds(staging: string?, seen: boolean?, mid: boolean?): number
 	return (if mid then math.min(len, E.MID) else len) + E.TAIL
 end
 
+-- ── it changes (client/BossPhases), it falls (client/LastBlow) ──
+-- (whole the first time a life sees this boss's phase, or brings this boss down; after that the
+-- change is only its roar and its words, and the fall is one short look)
+E.PHASE, E.PHASE_SEEN = 2.6, 1.1
+E.FALL, E.FALL_SEEN = 3.1, 0
+local GROWS = { cave_bear = true, sabre_cat = true, wyvern = true, storm_wyvern = true, thunderbird = true, basilisk = true, ice_bear_alpha = true, kraken_spawn = true, elder_treant = true, treant = true, phase_spider = true, weaver_spider = true, ironback_centipede = true, bog_toad = true, dragonkin = true }
+local ARMS = { warlord = true, demon_knight = true, hollow_king = true, demon_noble = true, grave_knight = true, orc_warchief = true, minotaur_champion = true, frost_giant_jarl = true, ice_elf_warchief = true, hobgoblin = true, blade_mantis = true, dwarf_forgelord = true }
+-- which way it changes at this phase, of so many: its last is always the lights
+function E.phaseWay(kind: string?, phase: number, of: number): string
+	if of >= 3 and phase >= of then
+		return "dark"
+	end
+	local own = if ARMS[kind or ""] then { "shed", "blade", "blaze", "horns" } elseif GROWS[kind or ""] then { "horns", "blaze", "shed" } else { "blaze", "shed", "horns" }
+	return own[(math.max(2, phase) - 2) % #own + 1]
+end
+
 return E

@@ -289,7 +289,22 @@ local function readState(r: any, t: number)
 				end)
 			end
 		end
-		if hp <= 0 and not r.deathT then
+		-- (a Gate's boss falls on camera: client/LastBlow has it, or it falls by itself in a moment)
+		local waits = false
+		if hp <= 0 and not r.deathT and m:GetAttribute("FilmedEnd") then
+			local D = require(script.Parent.BossDance)
+			r.endAt = r.endAt or t + 0.7
+			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
+				r.gone = true
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: any).LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+		if hp <= 0 and not r.deathT and not waits then
 			r.deathT = t
 			-- (v-fx) it comes apart in its own glow's colour
 			local F = cfx()

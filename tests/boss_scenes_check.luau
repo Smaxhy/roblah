@@ -1,7 +1,7 @@
 --[[
 	HOW A BOSS COMES IN (client/BossStagings on client/BossSet, played by client/Cinematics; which boss
 	comes in which way and how long the fight waits: shared BossEntrances).
-		lune run tests/boss_scenes_check [quick] [staging...]
+		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last]
 	The rules the owner asked for, one test each, for every staging on a real boss's body:
 	  1. it runs its own seconds (4 to 7), inside the time the server holds the fight, and its name is up
 	  2. THE CAMERA IS NEVER STUCK: at its end it is yours, and the last frame of the scene is where
@@ -176,7 +176,7 @@ end
 local function look()
 	local c = {}
 	for _, p in boss.model:GetDescendants() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Name ~= "PhaseMark" then
 			local ok, m = pcall(function()
 				return p.LocalTransparencyModifier
 			end)
@@ -267,7 +267,7 @@ do
 end
 
 for _, way in ways do
-	if next(only) and not only[way] then
+	if (next(only) and not only[way]) or only.beats then
 		continue
 	end
 	local who = bossOf[way]
@@ -413,6 +413,124 @@ for _, way in ways do
 	end
 	env.workspace:SetAttribute("Graphics", nil)
 	check(low <= parts * 0.75 or parts < 12, string.format("lighter on Low: %d pieces of the set at most, %d on Full", low, parts))
+end
+
+-- ── it changes, and the last blow (client/BossPhases, client/LastBlow) ──
+-- each way a boss changes, each class's end of it, each Monarch's, each way of falling
+local function beat(name, who, over, prepare, fallen)
+	setUp(who)
+	if prepare then
+		prepare()
+	end
+	local was, root0 = look(), me.root.CFrame
+	local w0 = #env.warnings
+	local d = data(over)
+	local ok, why = Cine.play(d)
+	local c = Cine.current()
+	if not check(ok and c and not c.screenOnly and c.length > 1.8, name .. ": it plays", why) then
+		return
+	end
+	local L, still, wild, up, eye, t = c.length, true, 0, false, nil, 0
+	while Cine.showing() and t < 8 do
+		step(1 / 30)
+		t += 1 / 30
+		still = still and (me.root.CFrame.Position - root0.Position).Magnitude < 1e-3
+		if Cine.showing() then
+			local p = cam.CFrame.Position
+			if p ~= p or p.Y < -0.2 or p.Y > TALL + 1 or math.abs(p.X) > SIZE / 2 + 1 or math.abs(p.Z) > SIZE / 2 + 1 then
+				wild += 1
+			end
+			eye = cam.CFrame
+			up = up or Cine.ui().card ~= nil
+		end
+	end
+	local home = cam.CFrame
+	check(L <= d.hold + 0.05 and up and wild == 0 and still, string.format("%s: %.1f s inside the %.1f held, its words up, the camera in the room, you not moved", name, L, d.hold), string.format("%s %s %d %s", tostring(L), tostring(up), wild, tostring(still)))
+	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, name .. ": it ends where your camera is", eye and (eye.Position - home.Position).Magnitude)
+	local drawn = true
+	for _, q in me.model:GetDescendants() do
+		if q:IsA("BasePart") and q.LocalTransparencyModifier ~= 0 then
+			drawn = false
+		end
+	end
+	for _ = 1, 125 do
+		step(1 / 30)
+	end
+	local good, bad = whole(if fallen then look() else was)
+	check(good and drawn and left() == 0 and #env.warnings == w0, name .. ": all put back, nothing left, nothing failed", (if drawn then bad else "you are not drawn") .. " " .. left() .. " " .. tostring(#env.warnings > w0 and env.warnings[#env.warnings] or ""))
+	-- skipped in the middle of it
+	setUp(who)
+	if prepare then
+		prepare()
+	end
+	was = look()
+	Cine.play(data(over))
+	for _ = 1, 24 do
+		step(1 / 20)
+	end
+	Cine.skip(true)
+	local yours = cam.CameraType == Enum.CameraType.Custom
+	for _ = 1, 16 do
+		step(1 / 20)
+	end
+	good, bad = whole(if fallen then look() else was)
+	check(yours and good, name .. ": skipped, it is yours at once", bad)
+end
+if not next(only) or only.phase then
+	local Phases = env.load("BossPhases")
+	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" } } do
+		local who = if Scenes.bosses[q[2]] then q[2] else "hollow_king"
+		beat("change " .. q[1] .. " (" .. who .. ")", who, { kind = "bossPhase", way = q[1], phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." })
+	end
+	local bad = {}
+	for bossId, s in Scenes.bosses do
+		for ph = 2, 5 do
+			if not Phases.ways[Ent.phaseWay(s.kind, ph, 5)] then
+				table.insert(bad, bossId)
+			end
+		end
+	end
+	check(#bad == 0, "every boss has a way to change, five phases deep", bad[1])
+end
+if not next(only) or only.last then
+	local Last = env.load("LastBlow")
+	local Sub = env.hunter("Subclasses")
+	local byFall = {}
+	for bossId, s in Scenes.bosses do
+		local f = Last.fallOf(s.kind)
+		if not byFall[f] or bossId < byFall[f] then
+			byFall[f] = bossId
+		end
+	end
+	local falls = {}
+	for f in Last.FALLS do
+		table.insert(falls, f)
+	end
+	table.sort(falls)
+	local list = {}
+	for _, cls in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+		check(Last.STRIKES[cls] ~= nil, cls .. " has its own last blow")
+		table.insert(list, { cls })
+	end
+	for _, s in Sub.list do
+		check(Last.CROWNS[s.monarch.id] ~= nil, s.monarch.short .. " has its own")
+		table.insert(list, { s.class, s.id, s.monarch.id })
+	end
+	for i, q in list do
+		if quick and i > 6 and i % 3 ~= 0 and not only.last then
+			continue
+		end
+		local fall = falls[(i - 1) % #falls + 1]
+		local who = byFall[fall]
+		check(who ~= nil, "somebody falls by " .. fall)
+		beat(string.format("last blow, %s, %s (%s)", q[3] or q[1], fall, tostring(who)), who or "hollow_king", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }, function()
+			me.model:SetAttribute("Class", q[1])
+			me.model:SetAttribute("Subclass", q[2])
+			me.model:SetAttribute("CrownPath", q[2])
+			boss.model:SetAttribute("FilmedEnd", true)
+		end, true)
+	end
+	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)
 end
 
 print("rules for all of them")
