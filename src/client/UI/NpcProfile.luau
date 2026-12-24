@@ -475,8 +475,9 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	-- (a narrow screen: their picture and class in a strip across the top, what you know under it)
 	local narrow = Kit.narrow(gui)
 	local M = if narrow then 12 else 20
+	Shared.headScene(frame, "NpcProfile", 72, Z - 1)
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, 52), ZIndex = Z }, frame)
-	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.display, TextSize = if narrow then 22 else 28, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, if narrow then -94 else -110, 0, 32), ZIndex = Z })
+	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.title, TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, if narrow then -94 else -110, 0, 32), ZIndex = Z })
 	local kindLabel = Kit.label(header, { Name = "Kind", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, if narrow then 0 else -110, 0, 18), ZIndex = Z })
 	Kit.close(header, NpcProfile.close, Z)
 

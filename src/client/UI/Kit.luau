@@ -1762,7 +1762,7 @@ Kit.PLACE = {
 	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
 	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
-	Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
+	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
 }
 function Kit.headScene(frame: Instance, name: string?, height: number, z: number, color: Color3?): Frame?
 	local scene = Theme.isHunter() and Kit.PLACE[name or ""]

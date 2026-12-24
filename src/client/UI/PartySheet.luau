@@ -117,8 +117,9 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	-- their name, smaller cards for an answer and for gifts)
 	local narrow = Kit.narrow(gui)
 	local M = if narrow then 12 else 22
+	Shared.headScene(frame, "PartySheet", if narrow then 84 else 80, 31)
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, if narrow then 72 else 62), ZIndex = Z }, frame)
-	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "Your party", FontFace = F.title, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 36), ZIndex = Z })
+	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "Your party", FontFace = F.title, TextSize = 22, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 32), ZIndex = Z })
 	local you = Kit.label(header, { Name = "You", RichText = true, Text = "", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextWrapped = narrow, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, Position = UDim2.fromOffset(0, if narrow then 32 else 38), Size = UDim2.new(1, if narrow then 0 else -120, 0, if narrow then 40 else 20), ZIndex = Z })
 	Kit.close(header, PartySheet.close, Z)
 
