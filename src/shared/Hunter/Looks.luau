@@ -1394,7 +1394,11 @@ for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR_TINTS", "HAIR", "FACE
 end
 
 -- (old saves: an option's id that has since been renamed)
-local RENAMED = { wine = "garnet" }
+local RENAMED: { [any]: any } = {
+	wine = "garnet",
+	-- (two of the old catalogue's hairs: the cut nearest each)
+	[6993754725] = "k_long_straight", ["6993754725"] = "k_long_straight", [26658141] = "k_messy", ["26658141"] = "k_messy",
+}
 function Looks.find(listName: string, id: any): any
 	local m = index[listName]
 	return m and (m[id] or m[RENAMED[id] or false])

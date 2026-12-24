@@ -309,6 +309,13 @@ local BOSS = {
 	-- (the high levels' new Gate bosses: Games/BitLeveling/Bosses)
 	stormwing_lord = { pal = { c = rgb(40, 50, 90), a = rgb(140, 180, 255), e = rgb(220, 235, 255) }, "crown.spiked", "halo.ring" },
 	last_furnace = { pal = { c = rgb(60, 20, 10), a = rgb(255, 150, 40), e = rgb(255, 230, 150) }, "crown.volcano", "orbit.rocks*5" },
+	-- (the three sealed Gates' keepers, Games/BitLeveling/Bosses_Trials: the doors, the glass, the thrones)
+	trial_boss_1 = { pal = { c = rgb(96, 100, 112), a = rgb(210, 170, 90), e = rgb(120, 210, 255) }, aura = "dust", grand = "orbit.runes*5",
+		"offhand.door", "weapon.runehammer", "keys@hip", "pauldrons.great" },
+	trial_boss_2 = { pal = { c = rgb(200, 214, 230), a = rgb(110, 130, 190), e = rgb(190, 240, 255) }, aura = "motes", grand = "orbit.mirrors*5",
+		"mask.porcelain", "plates.mirror", "offhand.scales", "collar.high" },
+	trial_boss_3 = { pal = { c = rgb(64, 54, 78), a = rgb(224, 186, 96), e = rgb(255, 200, 120) }, aura = "embers", grand = "orbit.stones*5",
+		"cape.royal", "chains", "halo.sun", "weapon.pillar" },
 	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
@@ -336,6 +343,8 @@ local WORLD_STORY = {
 	tide = { pal = { c = rgb(30, 60, 90), a = rgb(220, 230, 240), e = rgb(120, 220, 255) }, aura = "bubbles", "crown.pearl", "collar.pearls", "orbit.bubbles*4" },
 	stone = { pal = { c = rgb(110, 104, 96), a = rgb(200, 170, 90), e = rgb(255, 190, 90) }, aura = "dust", "crown.iron", "bulk.stone", "weapon.runehammer" },
 	thorn = { pal = { c = rgb(70, 90, 50), a = rgb(200, 60, 90), e = rgb(255, 220, 120) }, aura = "petals", "crown.thorn", "cape.briar", "flowers.roses" },
+	breaker = { pal = { c = rgb(60, 70, 78), a = rgb(190, 150, 80), e = rgb(120, 220, 230) }, aura = "bubbles", "weapon.anchor", "barnacles", "chains", "plates.iron" },
+	echo = { pal = { c = rgb(54, 52, 74), a = rgb(220, 200, 140), e = rgb(150, 210, 255) }, aura = "sparks", "core.clock", "orbit.gears*4", "cape.tattered", "halo.ring" },
 	far_ash = { pal = { c = rgb(70, 40, 30), a = rgb(255, 140, 50), e = rgb(255, 230, 140) }, aura = "ash", "crown.volcano", "spines.lava", "bulk.cinder" },
 	far_flood = { pal = { c = rgb(40, 80, 70), a = rgb(120, 200, 160), e = rgb(200, 255, 220) }, aura = "bubbles", "crest.fin", "spines.coral", "lamps.angler" },
 	far_frost = { pal = { c = rgb(220, 235, 250), a = rgb(140, 200, 255), e = rgb(190, 240, 255) }, aura = "frost", "shards.ice@back", "cape.fur", "collar.spiked" },
@@ -1480,11 +1489,11 @@ local function modelled(L: any, host: BasePart, style: string, at: CFrame, u: nu
 	for _, m in d.meshes do
 		local mat = if m.material == "Neon" then NEON else MATS[m.piece] or SMOOTH
 		local c = slots[m.piece] or WeaponKit.colourOf({ colors = slots }, m.colour)
-		L.budget += 1 -- (a socket isn't one more thing to see)
+		-- (a socket isn't one more thing to see: not counted)
+		local added, budget = L.added, L.budget
+		L.budget = added + 1
 		local p = put(L, host, "Arm", m.size * u, at * CF(m.at[1] * u, m.at[2] * u, m.at[3] * u), c, mat, nil, 1)
-		if p == host then
-			return
-		end
+		L.added, L.budget = added, budget
 		p.CastShadow = mat ~= NEON
 		p:SetAttribute("Dressed", nil)
 		p:SetAttribute("CoveredBy", nil)

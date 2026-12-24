@@ -96,8 +96,7 @@ MeshLibrary.ROLES = {
 	-- its side, a boss's halo or collar: Hunter/BossLooks)
 	"cap_fungal", "gills_fungal", "wing_wasp_r", "wing_wasp_l", "sting_wasp", "abdomen_wasp", "shell_tortoise",
 	"ear_gremlin_r", "ear_gremlin_l", "teeth_gremlin", "braid_dwarf", "ring_x",
-	-- the fourth set: shoes and boots (the R6 body itself is Hunter/Garb's: its old meshes are retired,
-	-- tools/blender/pack_kit.py RETIRED)
+	-- the fourth set: shoes and boots (the R6 body itself is Hunter/Garb's: its old meshes are gone)
 	"shoe", "sole", "toe_cap",
 	-- the clothes (rigRole: by the piece's name and its proportions)
 	"band", "band_cord", "band_wide", "band_flare", "band_roll", "tube", "tube_plate", "bracer", "tube_flare", "sleeve_cap", "sleeve_long",
@@ -395,8 +394,8 @@ MeshLibrary.rigRole = rigRole
 -- a part the kit draws: not a mesh already, and seen (or kit-only: R6Rig's hips and gloves' caps
 -- are invisible as parts and exist only for the kit to draw)
 local function drawable(part: BasePart): boolean
-	if part:IsA("MeshPart") or part.Name=="FaceBit" or part.Name=="TrouserPanel" or part.Name=="ShoulderYoke" or part.Name=="WovenTabard" or part.Name=="Braid" then
-  return false
+	if part:IsA("MeshPart") then
+		return false
 	end
 	if part:GetAttribute("KitBlock") then
 		return false -- (a weapon's plain block: its own meshes take its place, nothing else does)

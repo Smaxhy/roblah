@@ -600,31 +600,6 @@
    "tris": 480,
    "bones": 0
   },
-  "body_torso": {
-   "verts": 552,
-   "tris": 1100,
-   "bones": 0
-  },
-  "body_arm_r": {
-   "verts": 420,
-   "tris": 836,
-   "bones": 0
-  },
-  "body_arm_l": {
-   "verts": 420,
-   "tris": 836,
-   "bones": 0
-  },
-  "body_leg_r": {
-   "verts": 302,
-   "tris": 600,
-   "bones": 0
-  },
-  "body_leg_l": {
-   "verts": 302,
-   "tris": 600,
-   "bones": 0
-  },
   "shoe": {
    "verts": 210,
    "tris": 416,
@@ -828,16 +803,6 @@
   "hair_puff": {
    "verts": 200,
    "tris": 396,
-   "bones": 0
-  },
-  "hair_shell": {
-   "verts": 486,
-   "tris": 968,
-   "bones": 0
-  },
-  "hair_tied": {
-   "verts": 486,
-   "tris": 968,
    "bones": 0
   },
   "dome": {
@@ -1075,11 +1040,6 @@
    "tris": 1736,
    "bones": 0
   },
-  "cuirass_muscle": {
-   "verts": 475,
-   "tris": 950,
-   "bones": 0
-  },
   "helm_great": {
    "verts": 450,
    "tris": 900,
@@ -1095,16 +1055,6 @@
    "tris": 700,
    "bones": 0
   },
-  "crystal_pendant": {
-   "verts": 14,
-   "tris": 24,
-   "bones": 0
-  },
-  "guild_badge": {
-   "verts": 210,
-   "tris": 416,
-   "bones": 0
-  },
   "chain_v": {
    "verts": 168,
    "tris": 336,
@@ -1118,26 +1068,6 @@
   "goggles": {
    "verts": 130,
    "tris": 248,
-   "bones": 0
-  },
-  "body_torso_slim": {
-   "verts": 552,
-   "tris": 1100,
-   "bones": 0
-  },
-  "body_torso_athletic": {
-   "verts": 544,
-   "tris": 1084,
-   "bones": 0
-  },
-  "body_torso_broad": {
-   "verts": 552,
-   "tris": 1100,
-   "bones": 0
-  },
-  "body_torso_heavy": {
-   "verts": 552,
-   "tris": 1100,
    "bones": 0
   }
  },

@@ -172,14 +172,23 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		for _, e in d do
 			if type(e) == "table" then outer = math.max(outer, math.abs(e[7]) + e[10] / 2) end
 		end
-		extra = V(extra.X * (ctx.earOut + 0.07) / outer, extra.Y, extra.Z)
+		-- (an earring hangs beside the face, a radio over the ear)
+		local out = if string.sub(name, 1, 6) == "h_ear_" then ctx.jawOut or ctx.earOut else ctx.earOut
+		extra = V(extra.X * (out + (if name == "w_earpiece" then 0.11 else 0.07)) / outer, extra.Y, extra.Z)
 	end
 	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
 		extra *= 0.84 -- (in onto a short cut)
 	elseif ctx.shaved and SNUG[name] then
 		extra = V(extra.X * 0.88, extra.Y, extra.Z * 0.88)
 	end
+	if name == "h_headphones" and ctx.earOut and ctx.earOut > 0.92 then
+		extra = V(extra.X * math.min(1.3, ctx.earOut / 0.92), extra.Y, extra.Z) -- (over big hair)
+	end
 	local shift: Vector3 = o.shift or Vector3.zero
+	if name == "h_ribbon" and ctx.hairBack then
+		-- (its knot on the hair at the back, however far out that is)
+		shift += V(0, 0, math.clamp(ctx.hairBack - 0.02 - 0.8 * extra.Z, -0.3, 0.4))
+	end
 	for _, e in d do
 		if type(e) ~= "table" then
 			continue

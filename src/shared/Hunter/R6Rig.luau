@@ -1512,6 +1512,8 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		ctx.hairTop = if hairDef.id ~= 0 and box then box[8] + box[11] / 2 else 0.65
 		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.ear or 0 else 0)
 		ctx.shaved = ctx.earOut < 0.675
+		ctx.jawOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.jaw or 0 else 0) -- (beside the face, in front of the ears)
+		ctx.hairBack = math.max(0.62, if hairDef.id ~= 0 and cut then cut.back or 0 else 0)
 		ctx.brow = if hairDef.id ~= 0 and cut then cut.brow else nil
 	end
 	Outfit.extra(ctx, Looks)
