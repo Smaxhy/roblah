@@ -110,11 +110,11 @@ end
 -- { id, name, what it's for, grade, rarity, class, { main stat, second }, its line, colour, glow, line of text,
 --   themes (the Gates whose chests hold it), extra?, pieces { slot, name, model, its line, text } }
 BodyGear.SETS = {
-	{ "yard_crew", "Yard Crew Straps", "Hits a little harder and stands a little longer.", 1, "common", "any", { "str", "vit" }, "hp", { 196, 122, 58 }, { 255, 206, 110 }, "Lifting gear from a crystal yard, patched and handed down.", { "mine", "cavern" }, nil, {
-		{ "shoulders", "Yard Crew Shoulder Pads", "pad_plate", "guard", "They were made for carrying beams." },
-		{ "arms", "Yard Crew Arm Strap", "band_strap", "dmg", "Buckled tight so a sleeve can't catch." },
-		{ "chest", "Yard Crew Harness", "rig_harness", "hp", "Two pouches and a ring for the crane hook." },
-		{ "legs", "Yard Crew Tool Holster", "thigh_holster", "hp", "It held a drill once." },
+	{ "yard_crew", "Dockyard Straps", "Hits a little harder and stands a little longer.", 1, "common", "any", { "str", "vit" }, "hp", { 196, 122, 58 }, { 255, 206, 110 }, "Lifting gear from a crystal yard, patched and handed down.", { "mine", "cavern" }, nil, {
+		{ "shoulders", "Dockyard Shoulder Pads", "pad_plate", "guard", "They were made for carrying beams." },
+		{ "arms", "Dockyard Arm Strap", "band_strap", "dmg", "Buckled tight so a sleeve can't catch." },
+		{ "chest", "Dockyard Harness", "rig_harness", "hp", "Two pouches and a ring for the crane hook." },
+		{ "legs", "Dockyard Tool Holster", "thigh_holster", "hp", "It held a drill once." },
 	} },
 	{ "paper_charm", "Paper Charm Bundle", "More MP for a first spell or two.", 1, "common", "any", { "int", "mp" }, "mana", { 236, 214, 170 }, { 226, 70, 60 }, "Folded charms sold by the shrine steps, three for the price of two.", { "manor", "graveyard" }, nil, {
 		{ "shoulders", "Paper Charm Shawl", "pad_cloth", "regen", "A short shawl with a charm in the clasp." },

@@ -140,7 +140,7 @@ Looks.HAIR = {
 	{ id = 62234425, name = "Classic Short", kit = "hair_classic_short", fallback = "crop", group = "Short", fem = false },
 	{ id = 13477818, name = "Office Neat", kit = "hair_neat", fallback = "crop", group = "Short", fem = false },
 	{ id = "k_buzz", name = "Buzz Cut", kit = "hair_buzz", fallback = "buzz", group = "Short", fem = false },
-	{ id = "k_crew", name = "Crew Cut", kit = "hair_crew", fallback = "buzz", group = "Short", fem = false },
+	{ id = "k_crew", name = "Buzz Short", kit = "hair_crew", fallback = "buzz", group = "Short", fem = false },
 	{ id = "k_french_crop", name = "Choppy Crop", kit = "hair_french_crop", fallback = "crop", group = "Short", fem = false },
 	{ id = "k_flat_top", name = "Flat Top", kit = "hair_flat_top", fallback = "crop", group = "Short", fem = false },
 	{ id = "k_ivy", name = "Swept Ivy", kit = "hair_ivy", fallback = "slick", group = "Short", fem = false },

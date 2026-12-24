@@ -6225,6 +6225,15 @@ function Dungeon.install(L: any)
 		if not player then
 			return
 		end
+		-- (what they had coming in, and what it all came to: server/HunterLive/ClearHaul)
+		if L.haul then
+			local ok, c = pcall(if inst.done then L.haul.view else L.haul.start, inst, player)
+			if ok then
+				out.clear = c
+			else
+				warn("[Dungeon] haul: " .. tostring(c))
+			end
+		end
 		local c = inst.carried and inst.carried[player]
 		if c then
 			out.carried = { gap = c.gap, share = math.floor(c.share * 100 + 0.5), own = c.own, by = c.by }

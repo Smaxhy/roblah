@@ -1,0 +1,44 @@
+--[[
+	HOW WELL A GATE WAS CLEARED (BitLeveling), and what that is worth. Plain numbers, no Roblox: the
+	server grades and pays (server/HunterLive/ClearHaul), the results plate shows it (client/UI/HaulCard).
+
+		ClearGrade.of({ rank, rooms, seconds, taken, health, falls }) -> letter, { time, hits, falls }, par
+			the three parts are each 0 to 1: how fast, how clean, and still standing
+		ClearGrade.BONUS[letter]          share of the clear's crystals on top (S half again)
+		ClearGrade.streak(n)              share for clearing n in a row without a fall
+		ClearGrade.FIRST                  the first Gate of a rank in a life: its crystals times this, again
+]]
+local ClearGrade = {}
+
+ClearGrade.LETTERS = { "S", "A", "B", "C", "D" }
+ClearGrade.NEED = { S = 0.86, A = 0.68, B = 0.5, C = 0.3, D = 0 }
+ClearGrade.BONUS = { S = 0.5, A = 0.3, B = 0.15, C = 0.05, D = 0 }
+ClearGrade.FIRST = 2
+ClearGrade.STREAK = { each = 0.05, most = 0.5 }
+-- a fair time: a hall's fight and walk, and the boss's (tests/scaling_check: 2 to 4 minutes)
+ClearGrade.HALL, ClearGrade.BOSS = 70, 190
+
+function ClearGrade.par(rooms: number): number
+	return ClearGrade.HALL * math.max(0, rooms - 1) + ClearGrade.BOSS
+end
+function ClearGrade.of(run: any): (string, any, number)
+	local par = ClearGrade.par(math.max(1, tonumber(run.rooms) or 1))
+	local time = math.clamp(2 - (tonumber(run.seconds) or par) / par, 0, 1)
+	-- (a full bar of Health lost in a whole Gate is a clean run; five bars is not)
+	local bars = (tonumber(run.taken) or 0) / math.max(1, tonumber(run.health) or 1)
+	local hits = math.clamp(1 - (bars - 1) / 4, 0, 1)
+	local falls = if (tonumber(run.falls) or 0) > 0 then 0 else 1
+	local score = time * 0.4 + hits * 0.4 + falls * 0.2
+	for _, l in ClearGrade.LETTERS do
+		if score >= ClearGrade.NEED[l] then
+			return l, { time = time, hits = hits, falls = falls }, par
+		end
+	end
+	return "D", { time = time, hits = hits, falls = falls }, par
+end
+function ClearGrade.streak(n: number?): number
+	local s = ClearGrade.STREAK
+	return math.min(s.most, s.each * math.max(0, (tonumber(n) or 0) - 1))
+end
+
+return ClearGrade
