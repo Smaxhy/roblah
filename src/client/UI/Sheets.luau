@@ -33,7 +33,7 @@ Sheets.focus = nil :: ((Instance) -> ())?
 
 -- Generic sheet. Returns { content = ScrollingFrame, close = fn, header = Frame, panel = Frame }
 -- opts.tall: nearly the full height. opts.wide: wider than the column where the screen allows.
-function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean? }?)
+function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean?, maxWidth: number? }?)
 	local scrim = Kit.scrim(layer, 1)
 	Kit.tween(scrim, 0.25, { BackgroundTransparency = 0.45 })
 	local tapOut = new("TextButton", {
@@ -65,7 +65,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			local screenW = if gui then gui.AbsoluteSize.X else colW
 			if colW > 0 then
 				-- (v0.18) a centered sheet (the store) takes as much of the screen as it can
-				local factor = math.clamp((math.min(screenW - 32,760)) / colW, 1, if opts and opts.center then 2.2 else 1.7)
+				local factor = math.clamp((math.min(screenW - 32, opts.maxWidth or 760)) / colW, 1, if opts and opts.center then 2.2 else 1.7)
 				panel.Size = UDim2.new(factor, 0, panel.Size.Y.Scale, 0)
 			end
 		end
@@ -86,20 +86,8 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Parent = panel,
 	}, { Kit.round() })
 
-	-- the head: a band of brass light under the title, a rule that fades toward the far side
-	new("Frame", {
-		Name = "HeadBand",
-		BackgroundColor3 = C.accent,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 58),
-		Visible = not Theme.flags.graphite,
-		ZIndex = 2,
-		Parent = panel,
-	}, {
-		Kit.corner(4),
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) }) }),
-	})
+	-- the head: your class's colour, softly (Kit.wash), and a rule under it
+	Kit.wash(panel, { zIndex = 2 })
 	new("Frame", {
 		Name = "HeadRule",
 		BackgroundColor3 = C.strokeHi,
@@ -652,6 +640,16 @@ end
 -- ── Gear ────────────────────────────────────────────────────────────────────
 
 function Sheets.gearContent(ctx, content, refresh, layer)
+	-- (BitLeveling) the character in the middle, what it wears around it: UI/GearPage
+	if Theme.isHunter() and ctx.state.life.wearables then
+		local okG, GearPage = pcall(function()
+			return require(script.Parent.GearPage) :: any
+		end)
+		if okG and GearPage then
+			GearPage.page(ctx, content, refresh, layer)
+			return
+		end
+	end
 	-- (v0.13) the gear page is the Arsenal now: framed tiles, sets, the stash
 	local okA, Arsenal = pcall(function()
 		return require(script.Parent.Arsenal) :: any
@@ -1403,28 +1401,22 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	if startTab and not table.find(TABS, startTab) then
 		startTab = nil
 	end
-	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life")
-	if Theme.isHunter() and ctx.actions.openWardrobe then
-		-- (your look: one tap from here, two from the life screen)
-		local wardrobe = Kit.button({
-			name = "Wardrobe",
-			text = "Wardrobe: change how you look",
-			style = "secondary",
-			size = UDim2.new(1, 0, 0, 40),
-			order = 2,
-			zIndex = 2,
-			onClick = function()
-				ctx.actions.openWardrobe()
-			end,
-		})
-		wardrobe.Parent = sheet.content
-	end
+	-- (a laptop or a tablet: a window in the middle, wide enough for the gear page; a phone: a
+	-- tall sheet)
+	local gui = screenGuiOf(layer)
+	local roomy = Theme.isHunter() and gui ~= nil and gui.AbsoluteSize.X >= 760
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980 } elseif Theme.isHunter() then { tall = true } else nil)
 	-- one row of words, the one you're on underlined; the sheet is named after it
 	local select: (string) -> ()
 	local TITLE = if Theme.isHunter() then { Career = "Job", Ledger = "Records" } else {}
-	local tabs = Kit.tabs({ parent = sheet.content, name = "LifeTabs", order = 0, zIndex = 2, onPick = function(name)
+	-- (a wide window has room for them where its name would stand: they say it already)
+	local heading = sheet.header:FindFirstChildOfClass("TextLabel")
+	local tabs = Kit.tabs({ parent = if roomy then sheet.header else sheet.content, name = "LifeTabs", order = 0, zIndex = 2, size = if roomy then UDim2.new(1, -120, 0, 44) else nil, position = if roomy then UDim2.fromOffset(-8, 4) else nil, onPick = function(name)
 		select(name)
 	end })
+	if roomy and heading then
+		heading.Visible = false
+	end
 	local body = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -1436,7 +1428,6 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 
 	local current = startTab or "Career"
 	local shownOnce = false
-	local heading = sheet.header:FindFirstChildOfClass("TextLabel")
 	select = function(name: string)
 		local from = table.find(TABS, current) or 1
 		local to = table.find(TABS, name) or 1

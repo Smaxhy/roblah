@@ -599,6 +599,17 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			end
 		end
 	end
+	-- the ends of a block that stand on a street: a shutter, a service door, posters (no windows there)
+	if o.ends then
+		for _, fk in FACE_ORDER do
+			if hide[fk] then
+				local F = FACES[fk]
+				local ns = fk == "n" or fk == "s"
+				local wide = (if ns then w else d) - 1.6
+				role(deco({ Name = "EndWall", Size = if ns then V(wide, 11, 0.5) else V(0.5, 11, wide), Position = center + F.dir * ((if ns then d else w) / 2 + 0.24) + V(0, 6.1, 0), Color = wall:Lerp(Color3.new(0, 0, 0), 0.24), Material = Enum.Material.Concrete }, m), "end_wall", F.turn)
+			end
+		end
+	end
 	role(deco({ Name = "Roof", Size = V(w + 1, 1, d + 1), Position = center + V(0, h + 1.1, 0), Color = Color3.fromRGB(70, 70, 74), Material = Enum.Material.Slate }, m), "roof_parapet")
 	if rng:NextNumber() < 0.5 then
 		role(deco({ Name = "Unit", Size = V(6, 4, 6), Position = center + V(rng:NextNumber(-w / 4, w / 4), h + 3.6, rng:NextNumber(-d / 4, d / 4)), Color = Color3.fromRGB(150, 150, 154), Material = METAL }, m), "roof_unit")
@@ -630,13 +641,13 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 	local depth = if nsFront then d / 2 else w / 2
 	if o.shopfront ~= false then
 		local aw = math.min(faceLen - 4, 18)
-		role(deco({ Name = "Awning", Size = if nsFront then V(aw, 0.4, 4) else V(4, 0.4, aw), Position = center + F.dir * (depth + 2) + V(0, 9, 0), Color = o.awning or NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning", F.turn)
+		role(deco({ Name = "Awning", Size = if nsFront then V(aw, 0.4, 4) else V(4, 0.4, aw), Position = center + F.dir * (depth + 2) + V(0, 8, 0), Color = o.awning or NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning", F.turn)
 		role(deco({ Name = "Door", Size = if nsFront then V(5, 7.5, 0.3) else V(0.3, 7.5, 5), Position = center + F.dir * (depth + 0.42) + V(0, 4.4, 0), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop", F.turn)
 		-- (its name on a fascia over the awning: one clear line, its own)
 		if look == "shops" or (look == "brick" and not o.name and o.sign ~= false) then
 			local ci, cj = Map.cellAt(center)
 			local tone = Color3.fromRGB(28, 38, 52):Lerp(accent, 0.22)
-			local fascia = deco({ Name = "ShopSign", Size = if nsFront then V(math.min(aw + 4, faceLen - 3), 2.2, 0.4) else V(0.4, 2.2, math.min(aw + 4, faceLen - 3)), Position = center + F.dir * (depth + 0.2) + V(0, 11, 0), Color = tone }, m)
+			local fascia = deco({ Name = "ShopSign", Size = if nsFront then V(math.min(aw + 4, faceLen - 3), 2.2, 1.7) else V(1.7, 2.2, math.min(aw + 4, faceLen - 3)), Position = center + F.dir * (depth + 0.35) + V(0, 11.1, 0), Color = tone }, m)
 			signText(fascia, FACE_NORMAL[front], CityDetail.shopName(district and district.id, ci, cj, #Map.shops), Color3.fromRGB(250, 243, 222), tone, Vector2.new(640, 66))
 		end
 		table.insert(Map.shelters, center + F.dir * (depth + 3) + V(0, 0.7, 0))
@@ -1113,7 +1124,7 @@ function BUILD.apartments(m, center, c, tall: boolean?)
 	for side = -1, 1, 2 do
 		local h = heights(lo, hi)
 		local at = center + V(0, 0, side * 24)
-		local _, mass = building(m, at, 84, 28, h, { look = "apartment", front = if side < 0 then "n" else "s", hide = { e = true, w = true }, color = ({Color3.fromRGB(200,218,224),Color3.fromRGB(213,176,154),Color3.fromRGB(177,196,178),Color3.fromRGB(221,211,184)})[1+(c.i*7+c.j*3+side)%4] })
+		local _, mass = building(m, at, 84, 28, h, { look = "apartment", front = if side < 0 then "n" else "s", hide = { e = true, w = true }, ends = true, color = ({Color3.fromRGB(200,218,224),Color3.fromRGB(213,176,154),Color3.fromRGB(177,196,178),Color3.fromRGB(221,211,184)})[1+(c.i*7+c.j*3+side)%4] })
 
 	end
 	-- the courtyard between: trees and benches
@@ -1436,7 +1447,7 @@ function GROUP_BUILD.yard(m, g)
 	end
 	-- the quay cranes on the river bank, their jibs out over the water
 	for n = 0, 2 do
-		local x = Map.blockCenter(g.i0, g.j1).X + (Map.blockCenter(g.i1, g.j1).X - Map.blockCenter(g.i0, g.j1).X) * n / 2
+		local x = Map.blockCenter(g.i0 + 1, g.j1).X + (Map.blockCenter(g.i1, g.j1).X - Map.blockCenter(g.i0 + 1, g.j1).X) * n / 2
 		crane(V(x, 0.6, line(g.j1 + 1) - ROAD / 2 - 16), 96, 150, V(0, 0, 1), m, Color3.fromRGB(70, 130, 210))
 	end
 	addSite("yard_stacks", "industrial", Map.blockCenter(g.i0 + 1, g.j0) + V(0, 0.6, -40), "the container yard")
@@ -2460,6 +2471,14 @@ function Map.build(parent: Instance): Model
 	end
 
 	farCity(folder)
+	-- (the ground lies flat: nothing to cast, and it is always there to be drawn)
+	for _, m in { folder:FindFirstChild("Ground", true), folder:FindFirstChild("RiverGround", true) } do
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") and p.Size.Y < 8 then
+				p.CastShadow = false
+			end
+		end
+	end
 	-- (each district's own landmark, before the paths: they go round it)
 	require(script.Parent.CityDetail).landmarks(folder, Map, night)
 

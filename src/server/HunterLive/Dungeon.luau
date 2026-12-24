@@ -599,6 +599,11 @@ function Dungeon.install(L: any)
 	local function storyOf(inst: any): any
 		return inst.story and storyDefs[inst.story]
 	end
+	-- a practice Gate or a class trial's: whoever falls in one is pulled out alive
+	local function safeGate(inst: any): boolean
+		local def = storyOf(inst)
+		return def ~= nil and def.safe == true
+	end
 	local function sayLines(inst: any, lines: any)
 		if type(lines) ~= "table" or #lines == 0 then
 			return
@@ -759,6 +764,7 @@ function Dungeon.install(L: any)
 			id = inst.id,
 			state = inst.state,
 			title = inst.title,
+			safe = safeGate(inst) or nil,
 			rank = inst.rank,
             kind=if inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
             exitLocked=not inst.done and (inst.kind=="red" or inst.kind=="double"),
@@ -3503,7 +3509,7 @@ function Dungeon.install(L: any)
             gearId=entry.gearId or gearId
             if entry.text and entry.text:find("broker paid",1,true) then sold=true end
         end
-        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold})
+        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold,money=cash,crystals=delta,potion=gotPotion})
         res.toast=nil
 		S.pushTo(player, res)
 		local p = chest.body.CFrame.Position
@@ -4372,7 +4378,7 @@ function Dungeon.install(L: any)
 		-- (down, with the others still fighting: you wait for a hand up; nobody walks out of it)
 		if inst.players[player] == "down" then
 			local left = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock()))
-			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, this life ends.", left), tone = "danger" })
+			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", left, if safeGate(inst) then "you are pulled out, alive" else "this life ends"), tone = "danger" })
 			return
 		end
 		inst.players[player] = "fled"
@@ -4421,7 +4427,8 @@ function Dungeon.install(L: any)
         end
         G.note(inst,player,{downs=1})
         local life,session=lifeOfPlayer(player)
-        if life and life.alive then
+        -- (a SAFE Gate, a practice one or a class trial's: the wardens pull them out, alive)
+        if life and life.alive and not safeGate(inst) then
             local report=sim.newReport()
             sim:kill(life,report,"Fell inside "..tostring(inst.title or "a Gate"))
             inst.reports[tostring(life.id)]=report
@@ -5479,8 +5486,9 @@ function Dungeon.install(L: any)
 		inst.marks = inst.marks or {}
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
-		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or their life ends.", nameOf(player), BLEED_OUT), "danger")
-		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, this life ends.", BLEED_OUT), tone = "danger" })
+		local safe = safeGate(inst)
+		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else "their life ends"), "danger")
+		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else "this life ends"), tone = "danger" })
 		-- (nobody came: the life ends where it fell; a practice Gate only pulls you out)
 		inst.downAt = inst.downAt or {}
 		local at0 = os.clock()
@@ -5911,7 +5919,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		if down and not inst.done then
-			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or this life ends", BLEED_OUT) else "You're down"
+			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or %s", BLEED_OUT, if safeGate(inst) then "you are pulled out" else "this life ends") else "You're down"
 		end
 		if inst.done then
 			out.results = G.results(inst, player)

@@ -91,7 +91,7 @@ local function begin(gui,folder,O,sea)
 end
 return function(gui,folder,d,sound,toast)
     if d.mode=="clear" then close() return end
-    if d.mode=="note" then toast(d.text) return end
+    if d.mode=="note" then toast(d.text,{notice="say"}) return end
     if not state then state=begin(gui,folder,d.origin,d.sea) end
     local s=state
     local done=d.mode=="win" or d.mode=="lost"

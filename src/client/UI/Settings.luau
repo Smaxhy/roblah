@@ -447,6 +447,11 @@ function Settings.open(ctx, layer: Instance)
 	Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
 		ctx.actions.setSetting("effects", id == "on")
 	end)
+	-- (client/Notices) what comes up by itself: everything, what matters, or only danger. The rest
+	-- is on the News page
+	Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)
+		ctx.actions.setSetting("notices", id)
+	end)
 	-- (UI/Motion) Reduced: no idle glows or pulses, no rolling numbers, ripples or sweeps, no
 	-- screen shake; things change at once. (Lite fight effects also shorten the menus' motion.)
 	Settings.choice(content, nextOrder(), "Motion", { { id = "full", name = "Full" }, { id = "reduced", name = "Reduced" } }, if settings.motion == "reduced" then "reduced" else "full", function(id)

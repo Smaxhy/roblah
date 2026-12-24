@@ -2091,14 +2091,14 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local where
 		if market.closed then
-			where = '<font color="#e2564c"><b>CLOSED FOR A MOMENT</b></font>'
+			where = '<font color="#e2564c"><b>Closed for a moment</b></font>'
 		elseif market.worldwide then
-			where = '<font color="#7ad68c"><b>WORLDWIDE</b></font> (every server)'
+			where = '<font color="#7ad68c"><b>Every server</b></font>'
 		else
-			where = '<font color="#ffb050"><b>THIS SERVER ONLY</b></font> (offline)'
+			where = '<font color="#ffb050"><b>This server only</b></font>'
 		end
 		-- (two short lines at most, on a phone too: where it is, your money, who pays the fee)
-		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s</b></font>%s  ·  Sellers pay %s', where, cash(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", cash(market.held)) else "", pct(market.fee))
+		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s</b></font>%s  ·  %s fee to sell', where, cash(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", cash(market.held)) else "", pct(market.fee))
 		local lim = market.limits or {}
 		local tabs = m.tabsBar
 		pcall(function()

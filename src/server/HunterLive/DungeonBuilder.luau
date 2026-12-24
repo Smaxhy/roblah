@@ -40,8 +40,8 @@ local DungeonBuilder = {}
 -- (DungeonBuilder.budget(stages, rank); tests/dungeon_build_check holds every build to it). The
 -- longest S-rank raid (a Red Gate: eleven halls and its boss room) comes to about 2,900 parts.
 DungeonBuilder.ROOM_BUDGET = {
-	halls = { 225, 250, 275, 300, 325, 350 },
-	boss = { 225, 240, 255, 270, 285, 300 },
+	halls = { 345, 365, 385, 405, 425, 445 }, -- (a hall is a run of spaces: server/HunterLive/DungeonSpaces)
+	boss = { 275, 290, 305, 320, 335, 350 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
 -- A laid-out Gate's rooms cost a little more (four walls each, a frame on every way through, the
@@ -155,6 +155,8 @@ pcall(function()
 end)
 
 local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
+local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
+local cutting: any = nil -- (the place being built, when its halls are cut into spaces)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
@@ -338,6 +340,11 @@ function Builder:flat(room: any, x: number, z: number, sx: number, sz: number, c
 	return self:deco(V3(sx, 0.1, sz), room:cf(x, 0.06 + (self.flats % 7) * 0.012, z) * CFrame.Angles(0, yaw or 0, 0), color, material or M.SmoothPlastic, { transparency = transparency, name = "FloorMark" })
 end
 
+-- a round footing under something that stands in the floor
+function Builder:flatAt(at: Vector3, across: number, color: Color3, material: Enum.Material)
+	self:deco(V3(0.1, across, across), CFrame.new(at + V3(0, 0.055, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, material, { shape = CYL, name = "FloorMark", role = false })
+end
+
 function Builder:light(holder: BasePart, color: Color3, range: number, brightness: number?): PointLight
 	local l = Instance.new("PointLight")
 	l.Color = color
@@ -363,10 +370,22 @@ function Builder:glow(at: Vector3, size: number, color: Color3, range: number, b
 	return p
 end
 
--- a faint column of light through the air (it can be walked through, and seen through)
+-- light falling from above: a real spotlight in a pale opening in the roof (it was a see-through
+-- column, which stood in the hall like a glass tube). `lean` tips it a little.
 function Builder:shaft(at: Vector3, height: number, width: number, color: Color3, lean: number?): BasePart
-	-- (round and very faint: a square one read as a slab of glass)
-	return self:deco(V3(height, width, width), CFrame.new(at + V3(0, height / 2, 0)) * CFrame.Angles(lean or 0, 0, (lean or 0) * 0.6) * CFrame.Angles(0, 0, math.rad(90)), color, M.Neon, { shape = CYL, transparency = 0.93, name = "Shaft", role = false })
+	local tip = lean or 0
+	local p = self:deco(V3(math.max(2, width * 0.55), 0.5, math.max(2, width * 0.55)), CFrame.new(at + V3(0, height - 0.3, 0)) * CFrame.Angles(tip, 0.4, tip * 0.6), pale(color, 0.35), M.SmoothPlastic, { name = "Shaft", role = false })
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Bottom
+	l.Color = pale(color, 0.2)
+	l.Range = math.min(60, height * 1.7)
+	l.Angle = math.clamp(math.deg(math.atan(width * 0.8 / math.max(8, height))) * 2 + 14, 24, 80)
+	l.Brightness = 3
+	l.Shadows = false
+	l:SetAttribute("DungeonLamp", true)
+	l.Parent = p
+	self.lights += 1
+	return p
 end
 
 -- along a wall: fn(base, i, n) at even steps. `base` sits on the floor at the wall's inner face
@@ -894,7 +913,7 @@ THEMES.cavern = {
 		end)
 		-- veins of crystal in the rock above them
 		b:sides(room, 28, function(base)
-			b:deco(V3(r(12, 22), 0.8, 0.5), base * CFrame.new(r(-4, 4), r(18, room.H - 6), -0.4) * CFrame.Angles(0, 0, r(-0.5, 0.5)), glow, M.Neon, { name = "Vein" })
+			b:deco(V3(r(12, 22), 2.6, 1.2), base * CFrame.new(r(-4, 4), r(18, room.H - 6), -0.5) * CFrame.Angles(0.3, 0, r(-0.5, 0.5)), glow:Lerp(rock, 0.45), M.Slate, { name = "Vein" }) -- (ore in the rock, not a light)
 		end)
 		-- the roof comes down at its edges, and drips stone
 		for side = -1, 1, 2 do
@@ -2147,6 +2166,7 @@ local function planTerrain(room: any, rand: any)
 	local W, D = room.W, room.D
 	local plan = { pillars = {}, covers = {} }
 	room.plan = plan
+	room.cuts = cutting ~= nil and room.S == cutting
 	local shape = room.shape
 	local function free(x: number, z: number, r: number): boolean
 		if math.abs(x) < LANE + r or math.abs(x) > W / 2 - BAND - 10 - r or z < 30 + r or z > D - 26 - r then
@@ -2166,7 +2186,7 @@ local function planTerrain(room: any, rand: any)
 	local open = room.kind == "halls" and not room.event and not room.midSpot and not room.annex and not room.islands
 	local broad = shape == "hall" or shape == "gallery" or shape == "cavern"
 	local junction = room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)
-	if open and not junction and (broad or shape == "long") and W >= 160 and D >= 166 and rand() < 0.44 then
+	if open and not junction and (broad or shape == "long") and W >= 160 and D >= 166 and rand() < 0.34 then
 		-- A freestanding terrace divides the hall into a high firing line,
 		-- a sheltered back way and an open court opposite the ramps.
 		local side = if rand() < 0.5 then 1 else -1
@@ -2189,6 +2209,8 @@ local function planTerrain(room: any, rand: any)
 			end
 		end
 		return -- leave the entire outer passage clear of outline buttresses
+	elseif room.cuts and Spaces.fits(room) then
+		-- (walls, arches and side rooms instead of files of pillars: built by DungeonSpaces)
 	elseif open and W >= 130 and D >= 150 and broad then
         -- Keep the axial lane, entrances and side junctions clear. Each buttress
         -- is registered separately to leave navigable pockets and cover.
@@ -3784,6 +3806,23 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	end
 	local mat = d.mat or S.floor[2]
 	local top = H
+	-- the floor's lie: darker along the walls, so the ground to
+	-- fight on reads at a glance
+	if open and W >= 60 and D >= 60 and can(5) then
+		local cave = S.wall[2] == M.Rock or S.wall[2] == M.Basalt or S.wall[2] == M.Ground
+		-- (under every other mark on the floor)
+		local function lay(...: any)
+			local p = b:flat(room, ...)
+			p.CFrame = CFrame.new(0, -(b.flats % 7) * 0.012 - 0.008, 0) * p.CFrame
+		end
+		local band = math.clamp(W * 0.11, 9, 20)
+		for side = -1, 1, 2 do
+			lay(side * (W / 2 - band / 2 + 0.5), D / 2, band + 1, D - 1, dark(base, 0.34), mat, 0, if cave then side * 0.02 else 0)
+		end
+		if room.kind == "boss" then
+			lay(0, D - band / 2, W - band * 2, band, dark(base, 0.34), mat)
+		end
+	end
 	-- lanterns low over the floor (under an open sky, lamps at the foot of the walls) in the
 	-- place's own colour, each with its pool of coloured light on the floor below
 	if d.pool and not room.annex then
@@ -3797,15 +3836,15 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					b:deco(V3(2.2, 3, 2.2), room:cf(x, 1.5, z), dark(S.wall[1], 0.45), S.wall[2], { name = "LampFoot", role = false })
 					local holder = b:deco(V3(1.6, 2.2, 1.6), room:cf(x, 4.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lamp", role = false })
 					b:light(holder, d.pool, 44, 3)
-					b:disc(room:at(side * (W / 2 - 10), 0, z), 24, d.pool, M.Neon, 0.74)
 				else
 					local x = side * (W / 2 - r(18, 26))
 					local hang = 16 + r(0, 3)
 					local len = math.max(3, top - hang - 2.2)
 					b:deco(V3(0.3, len, 0.3), room:cf(x, top - len / 2, z), rgb(60, 60, 66), M.Metal, { name = "Chain", role = "chain" })
-					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lantern", role = false })
-					b:light(holder, d.pool, 46, 3)
-					b:disc(room:at(x, 0, z), 26, d.pool, M.Neon, 0.74)
+					-- (a lantern in a cage: a bare glowing block on a chain was a pink square in the air)
+					local tint = pale(d.pool, 0.35)
+					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), tint, M.Neon, { transparency = 0.05, name = "Lantern", role = "lantern_cage" })
+					b:light(holder, tint, 46, 3)
 				end
 			end
 		end
@@ -4005,8 +4044,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	elseif centre == "pool" and can(3) then
 		local at = room:at(0, 0, cz)
 		b:disc(at, 30, trimColor, M.Slate, 0)
-		b:disc(at, 26, d.pool or dark(S.light, 0.55), M.Glass, 0.15)
-		b:disc(at, 12, pale(d.pool or S.light, 0.2), M.Neon, 0.8)
+		b:disc(at, 26, dark(d.pool or S.light, 0.6), M.Glass, 0.1)
 	elseif centre == "hearth" and can(7) then
 		local at = room:at(0, 0, cz)
 		b:disc(at, 16, rgb(60, 56, 52), M.Slate, 0)
@@ -4655,6 +4693,7 @@ function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
 	local id = known(spec.theme)
 	local S = THEMES[id]
+	cutting = if Spaces.LOOK[id] then S else nil
 	local rank = math.clamp(math.floor(tonumber(spec.rank) or 1), 1, 6)
 	local seed = tonumber(spec.seed) or 1
 	local origin: Vector3 = spec.origin or V3(0, 0, 0)
@@ -5072,6 +5111,14 @@ function DungeonBuilder.build(spec: any): any
         b.dressing = nil
 		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
 		local spare
+		if room.cuts and Spaces.fits(room) then
+			local B = DungeonBuilder.ROOM_BUDGET
+			local free = math.floor((B.halls[rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)) * 0.92) - (b.count - c0) - 34
+			local ok, err = pcall(Spaces.build, b, room, S, mark, ARCH[b.theme] or "arch_stone", free)
+			if not ok then
+				warn("[DungeonSpaces] " .. tostring(err))
+			end
+		end
 		do
 			local B = DungeonBuilder.ROOM_BUDGET
 			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
@@ -5080,7 +5127,9 @@ function DungeonBuilder.build(spec: any): any
 		end
 		if room.kind == "boss" then
 			b.floorTone = walkable(S.floor[1])
-			Landmarks.arena(b, room, S, spare)
+			Landmarks.arena(b, room, S, spare, function(at: Vector3)
+				pillar(b, room, at)
+			end)
 			if S.boss then
 				S.boss(b, room)
 			end
@@ -5167,7 +5216,11 @@ function DungeonBuilder.build(spec: any): any
 			if box.part and box.part:IsA("Part") and (box.part :: Part).Shape == CYL then
 				reach = math.max(box.half.Y, box.half.Z)
 			end
-			if p.Y - room.floorY < 40 then
+			local corner = box.part ~= nil and box.part.Name == "ArenaCorner"
+			if corner then
+				reach = 12 -- (set across the room's corner: only what sticks out of it is in anyone's way)
+			end
+			if corner or p.Y - room.floorY < 40 then
 				table.insert(obstacles, { x = p.X, z = p.Z, r = reach })
 			end
 		end
