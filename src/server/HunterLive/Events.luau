@@ -622,6 +622,7 @@ function Events.install(L: any): any
 		local now = os.clock()
 		local c = ev.scores[player]
 		local v: any = {
+			level = "news", -- (its notice, for whom it fits, went out by itself: CityVoice)
 			id = ev.id, kind = ev.kind, title = ev.title, sub = ev.sub, rank = ev.rank, red = ev.red or nil,
 			at = v3t(ev.at), left = if ev.endsAt then math.max(0, math.floor(ev.endsAt - now)) else nil,
 			objective = ev.objective,

@@ -81,14 +81,14 @@ function Voice.install(L: any): any
 			if V.may(p, now) and V.fits(p, o) then
 				V.took(p)
 				told[p] = true
-				send(p, { key = o.key or "city", level = "important", title = o.title, text = o.text, tone = o.tone or "info", ends = o.ends or workspace:GetServerTimeNow() + 45 })
+				send(p, { key = o.key or "city", level = "important", title = o.title, text = o.text, tone = o.tone or "info", ends = o.ends })
 			end
 		end
 		return told
 	end
 	function V.inside(players: { any }, text: string, tone: string?, title: string?, key: string?)
 		for _, p in players do
-			send(p, { key = key or "fight", level = "fight", title = title, text = text, tone = tone or "info", ends = workspace:GetServerTimeNow() + 8 })
+			send(p, { key = key or "fight", level = "fight", title = title, text = text, tone = tone or "info" })
 		end
 	end
 	return V

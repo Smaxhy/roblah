@@ -1584,6 +1584,23 @@ The islands are **not** places to travel to. They exist only while their arc run
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
 
+### How often the city speaks (24 December)
+
+`server/HunterLive/CityVoice.luau` is the only place where the city by itself puts something on a
+Hunter's screen. Everything it says is in the news; on the screen comes one notice for one
+happening, and only if it fits (one rank over the Hunter to two under), is near (650 studs, or the
+whole city's: `E.BIG`), nothing else has interrupted them for 270 seconds, and they are in no fight
+and no Gate. What happens in a fight goes to those in it (`voice.inside`, level "fight").
+
+- `Events.announce(text, tone, toast, o)` always writes the news; `o = { key, title, rank, at, reach, big }`
+  asks for a notice, `o.inside = { at, radius }` tells a fight. Without `o` nobody is interrupted.
+- One big thing at a time (`E.bigFree`), and `events.quiet` seconds of nothing after each is over.
+  A thing a player starts by hand waits only for `E.handWait`.
+- Timetable (`Config.hunterLive.events`, `HunterWork.HUNT/INVASION`, `StreetWar`): a small event every
+  18 to 27 minutes, a world boss about every 80 (C-rank streets and up), a Street War, a Big Hunt or an
+  invasion now and then, a Gate every 4 to 8 minutes. New Hunters get crystals, a patrol, a small break.
+- `tests/city_pace_check [rank] [minutes] [list]` walks one Hunter through an hour of it.
+
 ## 18. One life, one story (chapters, memory, and a limit on Gate errands)
 
 Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
