@@ -801,6 +801,13 @@ local function measure(fn): (boolean, any, number, number, number)
 	SkillFx.made = 0
 	FxPieces.made = 0
 	emitted = 0
+	-- (no frames go by in here, so the last move's lines of light are never given back: new ones)
+	pcall(function()
+		local lines = Loader.require(client.CombatFx).poolFolder():FindFirstChild("FxLines")
+		if lines then
+			lines.Parent = nil
+		end
+	end)
 	local ok, err = pcall(fn)
 	flush()
 	return ok, err, SkillFx.made, emitted, FxPieces.made
@@ -843,7 +850,8 @@ for i, ab in Abilities.list do
 	if not ok or not played or #warnings > before then
 		table.insert(fxFails, ab.id .. ": " .. tostring(err or warnings[#warnings] or "didn't play"))
 	end
-	if made + pieces == 0 then
+	-- (emits: what client/CombatFx's pools and the engine's own particles gave it)
+	if made + pieces + emits == 0 then
 		table.insert(fxFails, ab.id .. " (drew nothing)")
 	end
 	-- every move is heard, and in its own element ("magic.<element>.<shape>", or a blade's swing)
@@ -893,6 +901,10 @@ check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.mi
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
 check(particles > (if QUICK then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
 check(shaken > 0.2, "big moves shake the camera", shaken)
+if table.find(process.args, "fx") then
+	print("abilities_check fx: " .. fails .. " failed so far")
+	process.exit(if fails > 0 then 1 else 0)
+end
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
 local loose = {}
 for _, c in root:GetChildren() do
@@ -1008,7 +1020,7 @@ do
 			return localPlayer
 		end, GetPlayers = function()
 			return { localPlayer }
-		end },
+		end, PlayerAdded = signal, PlayerRemoving = signal },
 		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal },
 		UserInputService = { InputBegan = capture("input"), MouseEnabled = false, TouchEnabled = true, KeyboardEnabled = true, GetMouseLocation = function()
 			return roblox.Vector2.new(0, 0)

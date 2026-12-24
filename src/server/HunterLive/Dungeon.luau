@@ -1627,10 +1627,14 @@ function Dungeon.install(L: any)
 		-- (its fall is filmed: client/LastBlow, client/MonsterAnim. And how it comes in, and for how long
 		-- the fight waits: the table client/BossStagings films from. No scene is worth a boss that fails)
 		m.model:SetAttribute("FilmedEnd", true)
-		local way, secs, seen = "dark", 3, false
-		dress("its way in", function()
-			way, secs, seen = entrance(inst, room.bossId, kind, false)
-		end)
+		-- (one found asleep makes no entrance: its name, quietly, and its way in is kept for next time)
+		local asleep = (inst.mood and inst.mood.sleeps ~= nil) or nil
+		local way, secs, seen = "dark", if asleep then Entrances.SEEN else 3, asleep or false
+		if not asleep then
+			dress("its way in", function()
+				way, secs, seen = entrance(inst, room.bossId, kind, false)
+			end)
+		end
 		hold(inst, room, secs)
 		if inst.mood and D.turns then
 			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)
@@ -1656,7 +1660,7 @@ function Dungeon.install(L: any)
                 end
 		end)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, asleep = asleep, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
 
 	-- what comes out when a room wakes, for so many Hunters: its waves, its traps, its event (a
