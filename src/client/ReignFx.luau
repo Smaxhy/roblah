@@ -349,7 +349,10 @@ function ReignFx.form(ch: Model, tier: number?): boolean
 	end
 	-- (the entrance, once: it gathers on them, then the ground answers)
 	if not (own.quiet and own.quiet()) then
-		local P = G.X.look({ at = root.Position, element = ch:GetAttribute("Element") or own.element, tier = 5, ult = true, me = Players.LocalPlayer ~= nil and Players.LocalPlayer.Character == ch })
+		-- (the ground is under their feet, whoever's: a look down from somebody else's body finds their own head)
+		local hum, leg = ch:FindFirstChildOfClass("Humanoid"), ch:FindFirstChild("Left Leg")
+		local down = (if hum then hum.HipHeight else 0) + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0)
+		local P = G.X.look({ at = root.Position, floor = root.Position.Y - down, element = ch:GetAttribute("Element") or own.element, tier = 5, ult = true, me = Players.LocalPlayer ~= nil and Players.LocalPlayer.Character == ch })
 		G.X.gather(P, root.Position, 0.35, { R = 10 })
 		G.X.blow(P, root.Position - V(0, 2.5, 0), 5, { t0 = 0.35, R = 6 + tier * 2, spikes = own.spikes, ground = own.spikes ~= "blade", frame = if tier >= 3 then { ch } else nil })
 	end

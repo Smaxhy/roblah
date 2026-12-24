@@ -152,18 +152,18 @@ return function(G: any): any
 			X.blow(P, I.at, 6)
 		end,
 	}
-	-- (two folded wings of long white quills, swept back: thin from the front, long from the side)
+	-- (two open wings of long white quills, raised and swept back)
 	local function form(_ch, root, tier)
 		local out, D = G.dresser(root)
 		for _, s in { -1, 1 } do
 			for i = 1, 3 + tier do
 				local h = 2.4 + i * 0.52
-				local cf = CFrame.new(s * (0.4 + i * 0.1), 1.35, 0.72) * CFrame.Angles(math.rad(64 + i * 6), 0, -s * math.rad(12 + i * 7))
+				local cf = CFrame.new(s * (0.4 + i * 0.1), 1.35, 0.72) * CFrame.Angles(math.rad(24 + i * 6), 0, -s * math.rad(20 + i * 12))
 				D.leaf(V(0.74, h, 0.1), cf * CFrame.new(0, h * 0.45, 0), if i % 3 == 0 then BLUE elseif i % 2 == 0 then CLOTH else QUILL, if i % 3 == 0 then CLOTH else BLUE:Lerp(CLOTH, 0.6), Enum.Material.Fabric)
 			end
 			-- (the short feathers over them, and the wing's own bone)
 			for i = 1, 1 + tier do
-				local cf = CFrame.new(s * (0.45 + i * 0.12), 1.4, 0.62) * CFrame.Angles(math.rad(50 + i * 8), 0, -s * math.rad(14 + i * 9))
+				local cf = CFrame.new(s * (0.45 + i * 0.12), 1.4, 0.62) * CFrame.Angles(math.rad(20 + i * 7), 0, -s * math.rad(24 + i * 14))
 				D.leaf(V(0.6, 1.5, 0.12), cf * CFrame.new(0, 0.7, 0), QUILL, CLOTH, Enum.Material.Fabric)
 			end
 			D.add("rod", V(0.28, 1.6, 0.28), CFrame.new(s * 0.75, 1.35, 0.6) * CFrame.Angles(math.rad(40), 0, -s * math.rad(40)), BLUE, Enum.Material.Fabric)
