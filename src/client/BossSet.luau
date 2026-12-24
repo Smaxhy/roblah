@@ -67,6 +67,11 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	local floor = api.groundY(V(here.X, B.bottom + 1, here.Z), P.ignore)
 	-- (one that hovers is measured from the floor under it)
 	floor = if math.abs(floor - B.bottom) < math.max(8, (info.hover or 0) + 6) then floor else B.bottom
+	-- (a loose piece far under it isn't its foot: then the floor is what its own middle stands over)
+	local tall = info.tall or (B.top - B.bottom)
+	if B.bottom < here.Y - tall * 1.05 - (info.hover or 0) then
+		floor = api.groundY(here, P.ignore)
+	end
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)

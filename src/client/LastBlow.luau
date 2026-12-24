@@ -823,7 +823,10 @@ function LastBlow.film(C: any, d: any)
 		local hidden = {}
 		for _, q in body:GetDescendants() do
 			if q:IsA("BasePart") then
-				hidden[q] = q.LocalTransparencyModifier
+				local ok, was = pcall(function()
+					return q.LocalTransparencyModifier
+				end)
+				hidden[q] = if ok then was or 0 else 0
 				q.LocalTransparencyModifier = 1
 			end
 		end

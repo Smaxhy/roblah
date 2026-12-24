@@ -614,10 +614,10 @@ do
 			if swap and type(real) == "function" then
 				t[key] = broken(how)(real)
 			end
-			local ok = Cine.play(d)
+			local ok, why = Cine.play(d)
 			t[key] = real
 			local c = Cine.current()
-			if not check(ok and c and not c.screenOnly, sc[1] .. ", " .. how .. ": (it plays)") then
+			if not check(ok and c and not c.screenOnly, sc[1] .. ", " .. how .. ": (it plays)", string.format("%s %s %s", tostring(why), if c then (if c.screenOnly then "words alone" else "") else "nothing on", tostring(env.warnings[#env.warnings]))) then
 				continue
 			end
 			local L = c.length
