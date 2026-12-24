@@ -356,8 +356,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 				left -= 1
 				local tab = nil
+				-- (this window's own: the life's side panel behind it has a Tab_you as well)
+				root = rootNow() or root
 				eachSeen(nil, function(o)
-					if o.Name == key and isTab(o) then
+					if o.Name == key and isTab(o) and ours(o) then
 						tab = tab or o
 					end
 				end)
