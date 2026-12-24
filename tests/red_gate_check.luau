@@ -149,56 +149,47 @@ Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } } }, funct
 		if not inst then
 			return
 		end
+		local F = inst.forest
+		check(F ~= nil, "and it is a forest (tests/red_forest_check walks it)")
+		if not F then
+			return
+		end
+		for _ = 1, 120 do
+			if F.stage == "wood" then
+				break
+			end
+			t.wait(0.25)
+		end
+		t.wait(3)
 		local rules = t.fxTo(hana.p, "redGate", m1)
-		check(#rules >= 1 and #rules[1].redGate.rules >= 3, "the rules of a Red Gate are told on the way in")
+		check(#rules == 1 and #rules[1].redGate.rules >= 3, "the rules of a Red Gate are told once, on her first")
 		local m2 = t.mark()
 		D.leave(hana.p)
 		t.wait(0.2)
-		check(D.of(hana.p) == inst and t.said(hana.p, m2, "only way out is through its boss"), "no leaving until the boss falls")
-		check(math.abs(t.Dungeon.breathOf(inst) - t.Dungeon.TUNING.BREATH[inst.rank] * W.RED.breath) < 1e-6, "the breath between rooms is shorter")
-		-- its monsters against a normal Gate's of the same rank: RED.hp times the Health
-		local room = inst.rooms[1]
-		t.put(hana.p, room.layout.center + Vector3.new(0, 3, 0))
-		t.wait(1.5)
-		local m = room.monsters and room.monsters[1]
+		check(D.of(hana.p) == inst and t.said(hana.p, m2, "no way back"), "no leaving until it ends")
+		local m = F.body("ice_elf_hunter", F.onGround(F.o + Vector3.new(20, 0, 540), 3), F.group("test", "elf", F.o, 1, { fixed = true }))
 		if m then
-			local base = S.HunterLive.dungeons.TUNING or t.Dungeon.TUNING
-			local kindHp = m.def.hp or 0
-			check(m.hum.MaxHealth >= kindHp * base.CURVE_HP[inst.rank] * W.RED.hp * (S.HunterLive.dungeons.raidScale(inst)) * t.Dungeon.twist(inst, "hp", 1) * (S.HunterLive.power.first and S.HunterLive.power.first(hana.p, inst.rank) or 1) * 0.98, string.format("its monsters are stronger (x%.2f Health and x%.2f blows on top of the rank)", W.RED.hp, W.RED.dmg), string.format("%.0f Health, its kind's %.0f, rank %d, scale %.2f, %s", m.hum.MaxHealth, kindHp, inst.rank, (S.HunterLive.dungeons.raidScale(inst)), m.kind))
+			local Mon = t.h.require(t.h.sharedRoot.Hunter.Monsters)
+			check(m.hum.MaxHealth > Mon.RANK_HP[inst.rank] * t.Scaling.RAID_HP[inst.rank] * 0.5 and inst.rank == math.min(6, inst.readRank + 1), "what lives in it is the true rank's, not the reading's", tostring(m.hum.MaxHealth))
 		else
-			check(false, "the first room woke")
+			check(false, "an elf of it")
 		end
 
 		print("5. the Red Hoard")
-		local function killAll(list: any)
-			for _, mm in list or {} do
-				if D.hpOf(mm) > 0 then
-					mm.hum.Health = 0
-				end
-			end
-		end
-		for _ = 1, 900 do
-			if inst.done then
-				break
-			end
-			local rm = inst.rooms[inst.at]
-			if rm then
-				t.put(hana.p, rm.layout.center + Vector3.new(0, 3, 0))
-				killAll(rm.monsters)
-				if rm.side then
-					killAll(rm.side.monsters)
-				end
-			end
-			t.wait(0.5)
-		end
-		check(inst.done and inst.outcome ~= "lost", "the boss falls and the Gate is cleared")
+		D.red.skip(inst, "elf")
+		t.wait(0.6)
+		F.bosses.elf.m.hum.Health = 0
+		t.wait(0.8)
+		F.bosses.bear.m.hum.Health = 0
+		t.wait(1.2)
+		check(inst.done and inst.outcome ~= "lost", "both lords fall and the Gate is cleared")
 		local hoard = nil
 		for _, c in inst.chests or {} do
 			if c.rare == "red" then
 				hoard = c
 			end
 		end
-		check(hoard ~= nil, "the Red Hoard stands by the boss")
+		check(hoard ~= nil, "the Red Hoard stands there")
 		if hoard then
 			local money0 = hana.life.money
 			local m3 = t.mark()

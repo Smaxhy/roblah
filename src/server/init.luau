@@ -398,6 +398,16 @@ function Server.start()
 			stories = storiesView(data),
 			modes = Progress.modesUnlocked(data),
 			talentFree = if Progress.enabled() then Progress.freeLeft(data) else 0,
+			otherLives = (function()
+				-- (the lives that wait in their own places: MY LIVES on the title)
+				local n = 0
+				for _, l in data.characterSlots or {} do
+					if type(l) == "table" and l.alive then
+						n += 1
+					end
+				end
+				return n
+			end)(),
 		}
 	end
 
@@ -991,6 +1001,43 @@ function Server.start()
         while not done and os.clock()<by do task.wait(.05) end
         return ownsSlots[id]==true
     end
+    -- SEVERAL LIVES, a place each: data.life is the one being lived, the rest wait in characterSlots
+    -- exactly as they were left. This puts it back in its own place and takes another's (or none) out
+    local function switchSlot(data, target: number)
+        local active = data.activeSlot or 1
+        if target == active then return end
+        local slots = data.characterSlots or {}
+        slots[tostring(active)] = data.life
+        data.hunterSlots = data.hunterSlots or {}
+        data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty}
+        local record = data.hunterSlots[tostring(target)] or {}
+        data.hunterSlots[tostring(target)] = nil
+        data.hlProg, data.hlBounty = record.prog, record.bounty
+        data.life = slots[tostring(target)]
+        slots[tostring(target)] = nil
+        data.characterSlots, data.activeSlot = slots, target
+    end
+    -- a place for one more: an empty one, else one whose life is over
+    local function freeSlot(player, data): number?
+        local slots, active = data.characterSlots or {}, data.activeSlot or 1
+        local function look(from: number, to: number): number?
+            local over = nil
+            for i = from, to do
+                local l = slots[tostring(i)]
+                if i ~= active and not l then return i end
+                if i ~= active and l and not l.alive then over = over or i end
+            end
+            return over
+        end
+        return look(1, 3) or (if extraSlots(player) then look(4, 6) else nil)
+    end
+    -- why a new life can't begin right now, in words (nil: it can). `who` is how the player is called
+    local function noRoom(player, data): string?
+        if not (Content.keepLives and data.life and data.life.alive) then return nil end
+        if player.Character then return "Leave the city first." end
+        if not freeSlot(player, data) then return "All your places hold a life. Clear one in MY LIVES first." end
+        return nil
+    end
     function handlers.characterSlots(player, session, payload)
         local needsPass=type(payload)~="table" or type(payload.slot)~="number" or payload.slot>3
         local limit=if needsPass and extraSlots(player) then 6 else 3
@@ -1004,7 +1051,8 @@ function Server.start()
 			-- (friends who only share a server are no reason to wait: server/FriendServers)
 			local crew = Crews.crewOf(player.UserId)
 			local inCrew = crew ~= nil and (crew.syncAge ~= false or crew.run ~= nil or crew.lobby ~= nil or crew.together ~= nil)
-			if player.Character or inCrew or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+			-- (clearing a place nobody is living in is fine at any time: a friends' lobby may need one)
+			if not payload.wipe and (player.Character or inCrew or (l and (l.battle or l.battleWith or l.duel or l.run))) then
 				-- (which of them it is: the way out differs. A choice your life waits for is kept with
 				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
 				local why = if player.Character then "Leave the city first." elseif inCrew then "Leave your crew first." else "Finish what you're doing first."
@@ -1014,32 +1062,27 @@ function Server.start()
                 local id=tostring(target)
                 local old=slots[id]
                 if target==active or not old or payload.lifeId~=tostring(old.id) or payload.wipe~=string.format("%s %s  /  %d%s",old.first,old.last,old.age,if old.alive then "" else " (ended)") then
-                    return {ok=false,error="Slot changed. Reopen Slots."}
+                    return {ok=false,error="That life changed. Open MY LIVES again."}
                 end
                 slots[id]=nil
                 if data.hunterSlots then data.hunterSlots[id]=nil end
                 return {ok=true}
             end
-            if target ~= active then
-                slots[tostring(active)] = l
-                data.hunterSlots = data.hunterSlots or {}
-                data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty}
-                local record = data.hunterSlots[tostring(target)] or {}
-                data.hunterSlots[tostring(target)] = nil
-                data.hlProg, data.hlBounty = record.prog, record.bounty
-				data.life = slots[tostring(target)]
-				slots[tostring(target)] = nil
-				data.characterSlots, data.activeSlot = slots, target
-			end
+            switchSlot(data, target)
 			return handlers.hello(player,session)
 		end
-		local rows,ids = {},{}
+		local rows,ids,lives = {},{},{}
         for i=1,math.max(active,limit) do
 			local l = if i==active then data.life else slots[tostring(i)]
-			if l then ids[tostring(i)]=tostring(l.id) end
+			if l then
+				ids[tostring(i)]=tostring(l.id)
+				-- (who they are, for MY LIVES)
+				local okR, rank = pcall(Engine.HunterWorld.playerRank, sim, l)
+				lives[tostring(i)] = {name=string.format("%s %s",l.first,l.last),age=l.age,alive=l.alive==true,rank=if okR and type(rank)=="number" and rank>0 then Engine.HunterWorld.rankLetter(rank) else nil}
+			end
             rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
 		end
-		return {ok=true,rows=rows,ids=ids,active=active,limit=limit,passId=slotPassId}
+		return {ok=true,rows=rows,ids=ids,lives=lives,active=active,limit=limit,passId=slotPassId,free=not (data.life and data.life.alive) or freeSlot(player,data)~=nil}
 	end
 
 	-- (the app's first word when your save was fetched ahead of it: the opening is over)
@@ -1094,8 +1137,18 @@ function Server.start()
 			if payload.confirm ~= true then
 				return { ok = false, error = "Your current life isn't over." }
 			end
-			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
-			recordDeath(session, current)
+			-- (a new life never ends the one you have: that one waits in its own place, MY LIVES. Only
+			-- when every place holds somebody living is there nowhere to put it, and then you're told)
+			if Content.keepLives then
+				local why = noRoom(player, data)
+				if why then
+					return { ok = false, error = why, need = "slot" }
+				end
+				switchSlot(data, freeSlot(player, data) :: number)
+			else
+				sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
+				recordDeath(session, current)
+			end
 		end
 		-- what the last life met goes on the list of things the next lives see far less of, so
 		-- no two lives in a row read alike
@@ -1692,6 +1745,7 @@ startHunterRecord(data)
 	handlers.wearHide = wearHandler("hide", "slot") -- { slot, on = bool }: left off the model, still counted
 	handlers.wearBuy = wearHandler("buy", "id")
 	handlers.wearSell = wearHandler("sell", "id")
+	handlers.wearBest = wearHandler("best", "id") -- (id "all"): every place its best piece, in one press
 
 	function handlers.joinCareer(player, session, payload)
 		if type(payload) ~= "table" or type(payload.id) ~= "string" then
@@ -1914,6 +1968,7 @@ startHunterRecord(data)
 		shareWithFriends = shareWithFriends,
 		syncLinks = syncLinks,
 		startLife = startLife,
+		noRoom = noRoom,
 		lifeStartHooks = lifeStartHooks,
 		helloHooks = helloHooks,
 		responseHooks = responseHooks,

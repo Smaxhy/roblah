@@ -560,7 +560,7 @@ function CombatHud:paintIdentity()
 	elseif rank >= 1 then
 		HunterUi.rankBadge(rank, size).Parent = self.badgeAt
 	end
-	self.nameLabel.Text = if class then string.upper(class.name) elseif rank >= 1 then "NO CLASS YET" else "CIVILIAN"
+	self.nameLabel.Text = if class then class.name elseif rank >= 1 then "No class yet" else "Civilian"
 	self.nameLabel.TextColor3 = if class then class.color:Lerp(WHITE, 0.15) else C.text
 	local rankWords = if rank >= 1 then string.format("%s-RANK", RANKS[rank] or "?") else nil
 	self.subLabel.Text = if rankWords then rankWords .. " HUNTER" else "No licence. Get clear, or help someone."
@@ -710,6 +710,19 @@ function CombatHud:buildTracker()
 	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
 	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
 	self.objective = label({ Name = "Objective", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = if wide then 13 else 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, Parent = f })
+	-- THE RED GATE'S TWO WAYS OUT (server/HunterLive/RedForest view: d.forest): the clock and the
+	-- bosses, two big numbers side by side with one word under each, in place of the long line
+	local two = new("Frame", { Name = "Forest", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 54 else 44), LayoutOrder = 5, Visible = false, Parent = f })
+	local function way(name: string, at: number, word: string): (TextLabel, TextLabel)
+		local box = new("Frame", { Name = name, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, Position = UDim2.new(at, if at > 0 then 13 else 0, 0, 4), Size = UDim2.new(0.5, -13, 1, -4), Parent = two }, { Kit.corner(8) })
+		local n = label({ Name = "Number", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, if wide then 28 else 22), FontFace = F.title, TextSize = if wide then 28 else 22, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		local t = label({ Name = "Word", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 14), Text = word, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		return n, t
+	end
+	self.forestClock, self.forestWord = way("Clock", 0, "stay alive")
+	self.forestBosses = way("Bosses", 0.5, "bosses dead")
+	label({ Name = "Or", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.fromOffset(24, 16), Text = "or", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Parent = two })
+	self.forest = two
 	-- what you can do from here: the way out of a Gate; in the city, answer the Gate near you,
 	-- help someone, the loadout, back to your life
 	local actions = new("Frame", { Name = "Do", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = f }, {
@@ -892,6 +905,19 @@ function CombatHud:paintTracker()
 		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
+		local wood = type(d.forest) == "table" and inside and d.forest or nil
+		self.forest.Visible = wood ~= nil
+		local woodTime, woodDead = "", 0
+		if wood then
+			local s = math.max(0, tonumber(wood.left) or 0)
+			woodTime, woodDead = string.format("%d:%02d", s // 60, s % 60), (tonumber(wood.elf) or 0) + (tonumber(wood.bear) or 0)
+			self.forestClock.Text = woodTime
+			self.forestClock.TextColor3 = if wood.last or s <= 30 then C.crimsonHi else C.text
+			self.forestWord.Text = if wood.last then "last stand" else "stay alive"
+			self.forestBosses.Text = string.format("%d / 2", woodDead)
+			self.forestBosses.TextColor3 = if woodDead > 0 then K.heal else C.text
+			self.objective.Visible = false
+		end
 		-- (going in together) the carried tag; a fork left open, or the party split at one
 		-- (a phone's plate has no line to spare: there it takes the place of the kind of Gate)
 		local c = type(d.carried) == "table" and d.carried or nil
@@ -940,6 +966,10 @@ function CombatHud:paintTracker()
 				self.trackMid.Visible = false
 			end
 			self.objective.Visible = false
+			self.forest.Visible = false
+			if wood then
+				self.trackKind.Text = string.format("%s  ·  BOSSES %d/2", woodTime, woodDead)
+			end
 			if room and not c and not forkText then
 				self.trackKind.Text = string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
 			end
@@ -978,6 +1008,7 @@ function CombatHud:paintTracker()
 		self.trackTitle.Text = if n then tostring(n.title or "A Gate near you") else ""
 		self.trackKind.Text = if n then tostring(n.kind or "") else ""
 		self.trackKind.TextColor3 = if n and n.danger then C.crimsonHi else C.sub
+		self.forest.Visible = false
 		self.objective.Text = if close then tostring(n.text or "") else ""
 		self.objective.Visible = close and self.objective.Text ~= ""
 		self.respondBtn.Visible = close and n.canRespond ~= false
@@ -2276,6 +2307,10 @@ function CombatHud:found(bag: any, words: { string }): boolean
 	end
 	local s = self.s.found or { items = {}, words = {} }
 	self.s.found = s
+	-- (what the level itself put on you: its own picture, Hunter/Milestones GEAR)
+	if bag.picture then
+		table.insert(s.items, { gearId = bag.picture })
+	end
 	-- (the haul has the pay, the items and the level already: only what it doesn't say)
 	if self.haul then
 		for _, t in bag.texts or {} do

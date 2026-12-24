@@ -12,6 +12,8 @@
 		Fall.install(X) -> { step(inst, now), hold(player, character, seconds), back(inst, player, to, free, line) }
 		  X = { standing(inst) -> { Player }, bodies(inst) -> { { model, hum, home, floorY } },
 		        fx(inst, kind, data), say(inst, player, line), tell(inst), stream(player, at) }
+	OPEN COUNTRY (RedForest) has no floors to list: it sets inst.groundAt(p) -> y? (the ground at p's own
+	level: a cave's floor from inside it; nil past the edge) and inst.firmAt(p) (a place to be put back on).
 	The floors are asked for by their boxes, not by a ray, so it is the same in the tests as in Studio.
 ]]
 local V3 = Vector3.new
@@ -31,6 +33,9 @@ Fall.LINES = {
 
 -- (kept on the Gate; looked over again when a hatch, a slab or a bridge has gone)
 function Fall.ground(inst: any): { any }
+	if inst.groundAt then
+		return { open = inst.groundAt } :: any
+	end
 	local g = inst.ground
 	if g and g.at and g.n <= 0 then
 		inst.ground = nil
@@ -59,6 +64,11 @@ function Fall.ground(inst: any): { any }
 	return g.list
 end
 function Fall.under(list: { any }, p: Vector3): number?
+	local open = (list :: any).open
+	if open then
+		local y = open(p)
+		return if y and y <= p.Y + 1 then y else nil
+	end
 	local best = nil
 	for _, f in list do
 		if f.part and not f.part.Parent then
@@ -137,13 +147,15 @@ function Fall.install(X: any): any
 	local function look(inst: any, who: any, p: Vector3, list: { any }): (boolean, Vector3?)
 		local y = Fall.under(list, p)
 		if y then
-			if p.Y - y <= 6 and firm(list, p, y) then
+			if p.Y - y <= 6 and firm(list, p, y) and (not inst.firmAt or inst.firmAt(p)) then
 				inst.safe[who] = V3(p.X, y, p.Z)
 			end
 			return false
 		end
 		local back = backFor(inst, who)
-		if p.Y > back.Y - Fall.DEEP then
+		-- (in open country the last safe place may be far up or down the hill: the ground right here counts)
+		local here = (list :: any).open and (list :: any).open(p)
+		if p.Y > (here or back.Y) - Fall.DEEP then
 			return false -- (in the air over a gap: still a jump)
 		end
 		return true, back
@@ -172,7 +184,7 @@ function Fall.install(X: any): any
 	function F.step(inst: any, now: number)
 		inst.safe = inst.safe or {}
 		local list = Fall.ground(inst)
-		if #list == 0 then
+		if #list == 0 and not (list :: any).open then
 			return
 		end
 		for _, player in X.standing(inst) do

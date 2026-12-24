@@ -306,6 +306,28 @@ if not only or only == 7 then
 						low = math.min(low, p.CFrame.Position.Y - p.Size.Y / 2)
 					end
 				end
+				-- (a person is a person like any other: six limbs, real clothes, the look as written)
+				local want = Friends.LOOKS[inst.friend]
+				if want then
+					local who = c:FindFirstChild("Person")
+					local cloth = 0
+					for _, p in who and who:GetChildren() or {} do
+						if p:GetAttribute("GarbMesh") then cloth += 1 end
+					end
+					if not who or not who:FindFirstChild("Right Leg") or cloth < 6 or not who.HumanoidRootPart.Anchored then
+						table.insert(wrong, inst.friend .. " isn't a real person")
+					else
+						-- (sitting: the legs out in front, the feet not under the floor)
+						local leg = who["Right Leg"]
+						if who.Torso.CFrame:PointToObjectSpace(leg.CFrame.Position).Z > -0.6 or leg.CFrame.Position.Y < 0.3 then
+							table.insert(wrong, inst.friend .. " doesn't sit")
+						end
+					end
+					local clean = loader.require(shared.Hunter.Looks).clean(want)
+					for k, v in want do
+						if clean[k] ~= v then table.insert(wrong, string.format("%s: no %s %s", inst.friend, k, tostring(v))) end
+					end
+				end
 				if low < -0.6 or low > 4 then
 					table.insert(wrong, string.format("%s stands at %.1f", inst.friend, low))
 				end

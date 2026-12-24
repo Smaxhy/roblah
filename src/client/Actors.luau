@@ -220,7 +220,8 @@ function Actors.double(parent: Instance, character: Model): any
 		if d:IsA("LuaSourceContainer") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BodyMover") or d:IsA("ProximityPrompt") then
 			d:Destroy()
 		elseif d:IsA("BasePart") then
-			(d :: any).LocalTransparencyModifier = 0
+			-- (what the kit draws in a part's place stays drawn, and the part stays unseen: client/KitDresser)
+			(d :: any).LocalTransparencyModifier = if d:GetAttribute("KitHidden") then 1 else 0
 		end
 	end
 	local self: any = setmetatable({ model = model, root = model:FindFirstChild("HumanoidRootPart"), scale = 1, t = 0, person = true }, Actors)

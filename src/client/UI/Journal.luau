@@ -742,7 +742,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end
 		if not any then
-			note(if kind == "main" then "Nothing here yet. The Journal fills as you grow: keep living." else "No side quests here yet. They open as your life does: friends, Gates, guilds, the Forge.")
+			Kit.empty(body, if kind == "main" then "Your story goes here. It fills as you grow." else "Side quests go here. Friends, Gates, guilds and the Forge open them.", nextOrder(), "year")
 		end
 	end
 
@@ -852,7 +852,11 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				return w.name .. (if w.pending then " (soon)" else "")
 			end)
 			if #(j.titles or {}) == 0 and #(j.relics or {}) == 0 and #(j.wearables or {}) == 0 then
-				note("No titles, relics or wearables yet in this life. The Journal's quests give them.", C.faint)
+				Kit.empty(body, "The titles, relics and wearables of this life go here. Quests give them.", nextOrder(), { "See your quests", function()
+					tab = "main"
+					m.setTab(tab)
+					render()
+				end })
 			end
 			if (j.renown or 0) > 0 then
 				note(string.format("This life has earned your house %d renown from quests so far (more is counted when it ends).", j.renown), C.sub)

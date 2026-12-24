@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Homes = require(script.Parent:WaitForChild("Homes")) :: any
+local Landing = require(script.Parent:WaitForChild("Landing")) :: any
 local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 local PlaceLook = require(Hunter:WaitForChild("PlaceLook")) :: any
 local PlaceInside = require(Hunter:WaitForChild("PlaceInside")) :: any
@@ -723,6 +724,10 @@ function PlaceRooms.install(L: any): any
 			if root then
 				root.AssemblyLinearVelocity = Vector3.zero
 			end
+			-- (their computer may not have the street yet: Landing)
+			Landing.watch(player, ch, cf, function()
+				return walking[player] ~= nil and not walking[player].dungeon and api.inside[player] == nil and not ch:GetAttribute("Arena") and not ch:GetAttribute("Dungeon")
+			end)
 		end
 	end
 	-- out: onto the street in front of that door

@@ -86,7 +86,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
-			Kit.text({ Text = "Nobody on this board yet. Finish a life to get on it.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = body })
+			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, "year")
 		end
 		for i, e in board.entries do
 			local rankColor = if e.rank == 1 then GOLD elseif e.rank == 2 then SILVER elseif e.rank == 3 then BRONZE else C.faint
@@ -911,7 +911,7 @@ function Social.crew(ctx, layer: Instance)
 		if (not crew) or (#crew.members < (crew.max or 4)) then
 			Sheets.sectionTitle(content, "Invite someone in this server", nextOrder())
 			if #(state.players or {}) == 0 then
-				Kit.text({ Text = "Nobody else is here right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+				Kit.empty(content, "Players on this server go here. You have it to yourself.", nextOrder(), "invite")
 			end
 			for _, p in state.players or {} do
 				Sheets.row(content, nextOrder(), {
@@ -994,7 +994,7 @@ function Social.goals(ctx, layer: Instance)
 		end
 	end
 	if not life or #(life.ambitions or {}) == 0 then
-		Kit.text({ Text = "Nothing to aim for yet. Give it a year or two.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 9, ZIndex = 2, Parent = content })
+		Kit.empty(content, "Your goals go here. The first come in a year or two.", 9, "year")
 	end
 	if life then
 		Kit.text({

@@ -187,7 +187,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- its Gates near you
 		section("Its Gates near you this year", 5)
 		if #(g.gates or {}) == 0 then
-			note("None yet this year. When it buys one near you, your Hunter app says so.", 6)
+			note("The Gates it buys near you go here. You get an alert when it does.", 6)
 		else
 			for i, gt in g.gates do
 				local _, w = GuildUi.entry(body, 5 + i / 100, nil, 30, function(slot)
@@ -454,7 +454,10 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end
 		if shown == 0 then
-			note("No matches. Tap SHOW ALL, then pick a team to see its entry rules.", order + 1)
+			Kit.empty(body, "No guild fits all of that.", order + 1, { "Show every guild", function()
+				filter.tier, filter.where, filter.ready = "all", "all", false
+				showDirectory()
+			end })
 		end
 	end
 
@@ -608,7 +611,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- the people you know there
 		section(string.format("People you know there · %d", #(g.known or {})), po())
 		if #(g.known or {}) == 0 then
-			note("Nobody you know works there yet.", po())
+			note("People you know who work there go here.", po())
 		else
 			local wall = new("Frame", { Name = "Known", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = po(), Parent = body }, {
 				new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 156 else 200, 40), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -625,7 +628,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- its Gates you've seen
 		section(string.format("Its Gates you've seen · %d", #(g.gates or {})), po())
 		if #(g.gates or {}) == 0 then
-			note("None of its Gates near you in the last two years.", po())
+			note("Its Gates near you go here. None in the last two years.", po())
 		else
 			for i, gt in g.gates do
 				local _, w = GuildUi.entry(body, po(), nil, 30, function(slot)

@@ -588,6 +588,78 @@ for s, sp in MonsterAI.SPECIALS do
 	end
 end
 check(#spErr == 0, string.format("every special winds up, shows it, goes off and lands (%d run)", #spRun) .. (if #spErr > 0 then ": " .. list(spErr, 6) else ""))
+-- healers behind a boss: a new Hunter still wins. (a shaman gave its chief a quarter of twenty
+-- monsters' Health at a time: 4,500 blows, and it stood there)
+do
+	MonsterAI.reset()
+	local w = makeWorld()
+	local boss = makeMonster("goblin_warboss", roblox.Vector3.new(0, 3, 0))
+	boss.boss = true
+	boss.hum.MaxHealth, boss.hum.Health = 2000, 1000
+	table.insert(w.monsters, boss)
+	local healers = {}
+	for i = 1, 3 do
+		local h = makeMonster("goblin_shaman", roblox.Vector3.new(i * 3, 3, 4))
+		MonsterAI.prepare(h, w.ctx.now)
+		table.insert(w.monsters, h)
+		table.insert(healers, h)
+	end
+	local first, high = nil, boss.hum.Health
+	for _ = 1, 30 do
+		local before = boss.hum.Health
+		for _, h in healers do
+			MonsterAI.start(h, "heal", { kind = "responder", victim = w.dummy, pos = w.dummy.pos }, w.ctx)
+		end
+		run(w, 3)
+		if boss.hum.Health > before then
+			first = first or (boss.hum.Health - before)
+		end
+		high = math.max(high, boss.hum.Health)
+	end
+	check(first ~= nil and first <= 2000 * 0.061 and high <= 1000 + 2000 * MonsterAI.MEND.boss.all + 1, string.format("three healers behind a boss give it back a tenth of its Health in all, not a quarter each time (%d, %d in all, of 2000)", first or 0, high - 1000))
+	local kin = makeMonster("goblin", roblox.Vector3.new(0, 3, 2))
+	kin.hum.Health = kin.hum.MaxHealth * 0.4
+	check(MonsterAI.mend(kin, 0.25) > kin.hum.MaxHealth * 0.24, "an ordinary monster is mended as before")
+	-- take that one first: a line to the one it mends, gone with the spell; a stun or a heavy breaks it
+	do
+		local shaman = healers[1]
+		local function line()
+			return shaman.model.PrimaryPart:FindFirstChild("MendLine")
+		end
+		local hurtOne = makeMonster("goblin", roblox.Vector3.new(4, 3, 4))
+		table.insert(w.monsters, hurtOne)
+		local function cast()
+			boss.hum.Health = 0
+			hurtOne.hum.Health = hurtOne.hum.MaxHealth * 0.3
+			MonsterAI.start(shaman, "heal", { kind = "responder", victim = w.dummy, pos = w.dummy.pos }, w.ctx)
+		end
+		cast()
+		check(line() ~= nil and shaman.model:FindFirstChild("MendLit") ~= nil, "a healer at its spell is lit, with a line to the one it mends")
+		run(w, 2)
+		check(line() == nil and hurtOne.hum.Health > hurtOne.hum.MaxHealth * 0.5, "its spell done, the line goes and the other is mended")
+		cast()
+		local broke = MonsterAI.breakMend(shaman)
+		run(w, 2)
+		check(broke and line() == nil and hurtOne.hum.Health < hurtOne.hum.MaxHealth * 0.35 and shaman.model:GetAttribute("Casting") == nil, "broken, nobody is mended and the line goes at once")
+		cast()
+		hurtOne.hum.Health = 0
+		run(w, 0.5)
+		check(line() == nil, "the line goes when the one it was mending falls")
+	end
+	-- (a ward goes round its kin, never round the boss)
+	local priest = makeMonster("ice_elf_priestess", roblox.Vector3.new(2, 3, 2))
+	MonsterAI.prepare(priest, w.ctx.now)
+	table.insert(w.monsters, priest)
+	table.insert(w.monsters, kin)
+	MonsterAI.start(priest, "ward", { kind = "responder", victim = w.dummy, pos = w.dummy.pos }, w.ctx)
+	local onBoss, onKin = false, false
+	for _ = 1, 20 do
+		run(w, 0.25)
+		onBoss = onBoss or boss.model:GetAttribute("Warded") == true
+		onKin = onKin or kin.model:GetAttribute("Warded") == true
+	end
+	check(onKin and not onBoss, "a ward goes round its kin, never round a boss")
+end
 -- passives: a slime splits, a berserker frenzies, a troll mends, a mimic waits
 do
 	MonsterAI.reset()

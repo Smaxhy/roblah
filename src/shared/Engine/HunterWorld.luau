@@ -1527,6 +1527,57 @@ local function rankDayCards(rd: any): { string }
 	return out
 end
 
+-- RE-ASSESSMENT (awakening.reassess): the letter that raises a rank, once a life has EARNED it: a
+-- Gate record and a main stat past what the rank asks. To D, C and B it is sure, and comes as soon
+-- as it's earned (the server asks after every Gate); to A and S it stays rare, one roll a year. The
+-- Leveler is called in readily and climbs to S. One letter at a time; never past the country's cap.
+-- HW.reassessNeed(sim, life) -> { rank, raids, of, stat, statOf, sure }? what the next rank asks
+function HW.reassessNeed(sim: any, life: any, cfg: any?): any
+	cfg = cfg or HW.config(sim.pack)
+	local ra = cfg and cfg.awakening and cfg.awakening.reassess
+	local prank = HW.playerRank(sim, life)
+	if not ra or prank < 1 or prank >= 6 or prank >= HW.rankCap(sim, life, cfg) or life.age > (ra.maxAge or 55) then
+		return nil
+	end
+	local lv = life.flags.leveler == true
+	local rule = if lv and ra.leveler then ra.leveler else ra
+	local main = 0
+	for _, key in { "strength", "agility", "intelligence", "willpower", "vitality" } do
+		main = math.max(main, life.stats[key] or 0)
+	end
+	local counts = HW.state(life).counts or {}
+	return {
+		rank = prank + 1, raids = counts.won or counts.raids or 0, of = (rule.raids or ra.raids)[prank] or math.huge,
+		stat = main, statOf = (rule.stat or ra.stat)[prank] or math.huge,
+		sure = not lv and prank < (ra.sure or 0), leveler = lv, chance = rule.chance or ra.chance or 0,
+	}
+end
+-- roll: a yearly roll already made, false: make one if it's needed, nil: only the sure ones
+function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
+	cfg = cfg or HW.config(sim.pack)
+	if life.flags.hw_reassess_waiting then
+		return nil
+	end
+	local need = HW.reassessNeed(sim, life, cfg)
+	if not need or need.raids < need.of or need.stat < need.statOf then
+		return nil
+	end
+	if not need.sure and (roll == nil or life.pending or (roll or Rng.next(life)) >= need.chance) then
+		return nil
+	end
+	local prank = need.rank - 1
+	local up = math.min(HW.rankCap(sim, life, cfg), prank + (if not need.sure and not need.leveler and Rng.chance(life, 0.2) then 2 else 1))
+	local id = (cfg.awakening.reassess.card or "aw_reassess_") .. HW.rankLetter(up)
+	if up <= prank or not sim.eventsById[id] then
+		return nil
+	end
+	life.flags.hw_reassess_waiting = true
+	life.flags["hw_on_" .. id] = true
+	HW.state(life).byEvent[id] = { tokens = { gRank = rankWord(up), gARank = article(rankWord(up)), gTrueRank = rankWord(prank), gCity = district(sim, life), gRaids = tostring(need.raids) } }
+	table.insert(life.queue, 1, id)
+	return id
+end
+
 function HW.awakening(sim: any, life: any, cfg: any)
 	local aw = cfg.awakening
 	if not aw then
@@ -1639,40 +1690,15 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		HW.addHistory(life, { kind = "awakened", rank = rank, class = class and class.id, rankDay = true, leveler = leveler or nil })
 		return
 	end
-	-- RE-ASSESSMENT (aw.reassess): a rank goes up only when it's been EARNED (a Gate record and a
-	-- main stat past what the rank asks), and even then rarely. The Leveler is called in readily
-	-- and climbs to S. One re-assessment card at a time; never past the country's cap.
-	local ra = aw.reassess
-	if prank >= 1 and prank < 6 and ra then
+	-- RE-ASSESSMENT (HW.reassess, below): a rank goes up only when it's been EARNED
+	if prank >= 1 and prank < 6 and aw.reassess then
 		-- (one roll a year, where the old chance of a second awakening rolled: a seeded life's
 		-- later rolls, its Gates and its world, stay what they were)
 		local roll: number? = nil
 		if not life.flags.reawakened and life.age <= (aw.reawakenMaxAge or 45) then
 			roll = Rng.next(life)
 		end
-		if life.pending or life.flags.hw_reassess_waiting or life.age > (ra.maxAge or 55) then
-			return
-		end
-		local lv = life.flags.leveler == true
-		local rule = if lv and ra.leveler then ra.leveler else ra
-		local counts = gw.counts or {}
-		local raids = counts.raids or 0
-		local main = 0
-		for _, key in { "strength", "agility", "intelligence", "willpower", "vitality" } do
-			main = math.max(main, life.stats[key] or 0)
-		end
-		local earned = raids >= ((rule.raids or ra.raids)[prank] or math.huge) and main >= ((rule.stat or ra.stat)[prank] or math.huge)
-		local cap = HW.rankCap(sim, life, cfg)
-		if earned and prank < cap and (roll or Rng.next(life)) < (rule.chance or ra.chance or 0) then
-			local up = math.min(cap, prank + (if not lv and Rng.chance(life, 0.2) then 2 else 1))
-			local id = (ra.card or "aw_reassess_") .. HW.rankLetter(up)
-			if up > prank and sim.eventsById[id] then
-				life.flags.hw_reassess_waiting = true
-				life.flags["hw_on_" .. id] = true
-				gw.byEvent[id] = { tokens = { gRank = rankWord(up), gARank = article(rankWord(up)), gTrueRank = rankWord(prank), gCity = district(sim, life), gRaids = tostring(raids) } }
-				table.insert(life.queue, id)
-			end
-		end
+		HW.reassess(sim, life, cfg, roll or false)
 		return
 	end
 	if prank == 0 then
@@ -1834,6 +1860,9 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	end
 	if entry.kind == "raid" or entry.kind == "red" or entry.kind == "double" then
 		if role ~= "declined" then
+			-- (the ones that count toward the next rank: HW.reassess. Lost or run from, they don't.
+			-- A life from before this was counted starts from its raids)
+			c.won = (tonumber(c.won) or c.raids) + (if won ~= false then 1 else 0)
 			c.raids += 1
 		end
 	end
@@ -1865,6 +1894,10 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 		if r.n == inc.n then
 			r.player = { role = role, won = won }
 		end
+	end
+	-- a Gate record that has outgrown its rank: the Association's letter comes now, not next year
+	if won and life.alive then
+		HW.reassess(sim, life)
 	end
 	-- a deed the news would carry
 	if won and (role == "fought" or role == "held" or role == "helped") and inc.rank >= 3 then

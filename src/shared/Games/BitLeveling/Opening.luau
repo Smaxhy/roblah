@@ -75,6 +75,29 @@ function Opening.cardId(thread: string, n: number): string
 	return "ot_" .. thread .. "_" .. n
 end
 
+-- the next rank, when it's sure to come once it's earned (D, C and B): { rank, text, why, progress,
+-- reward }; the server says the same after a Gate (HunterLive/NextGate)
+local LETTERS = { "E", "D", "C", "B", "A", "S" }
+function Opening.rankUp(sim: any, life: any): any
+	local HW = require(Engine:WaitForChild("HunterWorld")) :: any
+	local need = HW.reassessNeed(sim, life)
+	if not need or not need.sure then
+		return nil
+	end
+	local L = LETTERS[need.rank]
+	local left = math.max(0, need.of - need.raids)
+	local short = math.max(0, need.statOf - need.stat)
+	return {
+		rank = need.rank, left = left, short = short,
+		text = if left > 0 then string.format("Become %s-rank: clear %s", L, plural(left, "more Gate", "more Gates")) else string.format("Become %s-rank: train your best stat to %d", L, need.statOf),
+		why = if left > 0 and short > 0 then string.format("%d of %d Gates won. Train your best stat to %d too: it's %d now.", need.raids, need.of, need.statOf, need.stat)
+			elseif left > 0 then string.format("%d of %d Gates won. Then the Association measures you again.", need.raids, need.of)
+			else string.format("It's %d now. Train in DO, or keep clearing Gates.", need.stat),
+		progress = math.clamp(math.min(need.raids / need.of, 1) * 0.8 + math.min(need.stat / need.statOf, 1) * 0.2, 0, 1),
+		reward = L .. "-rank",
+	}
+end
+
 -- the Gates this life has cleared (the Journal's own counters, or its Gate record)
 function Opening.gatesCleared(life: any): number
 	local n = 0
@@ -112,7 +135,7 @@ function Opening.stage(life: any): number
 end
 
 function Opening.install(pack: any): any
-	local api: any = { D = D, eraOf = Opening.eraOf, rankDayAge = Opening.rankDayAge, stage = Opening.stage, gatesCleared = Opening.gatesCleared, cardId = Opening.cardId }
+	local api: any = { D = D, eraOf = Opening.eraOf, rankDayAge = Opening.rankDayAge, stage = Opening.stage, gatesCleared = Opening.gatesCleared, cardId = Opening.cardId, rankUp = Opening.rankUp }
 	pack.opening = api
 	-- (three small goals a day, a reason to come back: server/Opening counts and pays them)
 	pack.dailyGoals = require(script.Parent:WaitForChild("DailyGoals"))
@@ -508,6 +531,10 @@ function Opening.install(pack: any): any
 			return g
 		end
 		if gates and f.licensed then
+			-- (the Association's letter first: a new rank is waiting on the table)
+			if f.hw_reassess_waiting then
+				return goal("letter", "Open the Association's letter", "They want to measure you again. A higher rank opens new Gates and new moves.")
+			end
 			local cleared = Opening.gatesCleared(life)
 			if cleared == 0 then
 				return goal("gate", "Clear your first Gate", "Enter City and look for a Gate. Step out of red marks, clear the hall, then beat the boss.")
@@ -525,6 +552,11 @@ function Opening.install(pack: any): any
 					return goal("tree", "Fill your skill tree to unlock an UPGRADE", string.format("%s left on your constellation. Level up in Gates to earn points.", plural(extra.missing, "star", "stars")), 1 - extra.missing / extra.total)
 				end
 			end
+			-- the next rank, and what it still asks (Engine/HunterWorld.reassessNeed): while it's near
+			local up = Opening.rankUp(sim, life)
+			if up and up.rank <= 3 then
+				return { id = "rankup", text = up.text, why = up.why, progress = up.progress, reward = up.reward }
+			end
 			if cleared < 3 then
 				return goal("gates3", "Clear 3 Gates", string.format("%d of 3 done. Each Gate gives XP, and XP grows your skill tree.", cleared), cleared / 3)
 			end
@@ -532,6 +564,10 @@ function Opening.install(pack: any): any
 			if not inGuild and age < 50 then
 				return goal("guild", "Join a guild", "Guild Hunters get better Gates and steady pay. Invites come in ALERTS.")
 			end
+		end
+		local up = if gates and f.licensed then Opening.rankUp(sim, life) else nil
+		if up and up.progress >= 0.5 then
+			return { id = "rankup", text = up.text, why = up.why, progress = up.progress, reward = up.reward }
 		end
 		-- the mystery
 		if op.thread and not f.ot_done then
