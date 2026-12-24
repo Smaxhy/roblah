@@ -183,7 +183,7 @@ return function(T: any): any
 		local at = T.at(c, ab.range, ab.radius)
 		local list = H.monstersIn(at, ab.radius)
 		c.say("chains", { at = at, radius = ab.radius, left = ab.duration, targets = T.spots(list, 5) })
-		c.all(list, 0.8, at)
+		c.all(list, 0.72, at)
 		hang(st, at, { fuel = c.dmg * 0.6, keep = true })
 	end
 	function K.moves.halo(c: any, ab: any, st: any)

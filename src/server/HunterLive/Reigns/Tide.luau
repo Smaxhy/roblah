@@ -153,7 +153,7 @@ return function(T: any): any
 		c.say("maelstrom", { at = at, radius = ab.radius, left = ab.duration })
 		c.run(ab.duration, 0.75, function()
 			for _, m in H.monstersIn(at, ab.radius) do
-				c.hit(m, 0.16, at, true)
+				c.hit(m, 0.13, at, true)
 				drag(m, at)
 			end
 			return true

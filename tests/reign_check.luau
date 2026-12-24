@@ -347,6 +347,7 @@ do
 	tick(1.5)
 	check(st.fires[1] and (st.fires[1].pos - at).Magnitude > 3, "and it walks to a foe by itself")
 	hum.Health = hum.MaxHealth * 0.5
+	st.fires[1].fuel, st.fires[1].untilT = math.huge, math.huge
 	m.model:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	player.Character:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	local lowest, before = hum.Health, hum.Health
@@ -388,7 +389,7 @@ do
 	st = be("bulwark", "tanker", 3)
 	m = foe()
 	st.owed = 1
-	st.fullAt = os.clock()
+	st.fullAt = -math.huge
 	local before, lowest = hum.Health, hum.Health
 	for _ = 1, 60 do
 		tick(0.1)
@@ -556,6 +557,8 @@ do
 	string_("LLLL")
 	check(st.sun ~= nil, "a light string hangs it")
 	if st.sun then
+		tick(4) -- (what the string itself left burning)
+		st.sun.h = 12
 		local from = #env.serverLog.all + 1
 		tick(2)
 		local morning = dealt(from)
@@ -635,9 +638,10 @@ do
 	local from = #env.serverLog.all + 1
 	string_("LLH")
 	check(#st.stars == 0 and said(from, "codex", "closed") == 1, "a heavy string closes the shape", #st.stars)
+	foe()
 	string_("LLLL")
 	check(#st.stars == 1, "and it starts over", #st.stars)
-	struck(m, 0.05)
+	struck(foe(), 0.05)
 	check(#st.stars == 0, "a blow blots out the newest", #st.stars)
 	st = be("arcanist", "mage", 3)
 	foe()
@@ -654,19 +658,19 @@ do
 	local st = be("venom_dancer", "assassin", 2)
 	check(st and st.id == "venoms", "SS+ gives it", st and st.id)
 	local m = foe()
-	string_("LLLL")
+	string_("LLLLL")
 	check(st.sick[m] and st.sick[m].kind == "wilt", "a light string leaves WILT")
 	local from = #env.serverLog.all + 1
-	string_("LLLL")
+	string_("LLLLL")
 	check(not st.sick[m] and said(from, "venoms", "waste") == 1, "the same again washes it off")
 	m = foe()
-	string_("LLLL")
+	string_("LLLLL")
 	from = #env.serverLog.all + 1
 	string_("LLH")
 	check(said(from, "venoms", "mix") == 1, "a heavy string mixes it")
 	st.scald = true
 	m = foe()
-	string_("LLLL")
+	string_("LLLLL")
 	check(st.sick[m] and st.sick[m].kind == "scald", "after a dodge the next one is SCALD", st.sick[m] and st.sick[m].kind)
 end
 

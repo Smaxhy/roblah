@@ -19,6 +19,7 @@
 	          duel    `foes` = how many stand up at a time, in turn
 	          hold    stand in the ring for `time` seconds; step out and it runs back
 	          chain   `count` kills, each within `gap` seconds of the last
+	          seals, lamps, marks, guard, tend   see server/HunterLive/TrialHalls
 	  rule    what makes them open to you; until then a blow does a fifth of its worth
 	          answer  slip or parry its blow, then strike
 	          string  the end of a string of three or more
@@ -27,6 +28,10 @@
 	          turn    of those standing, one is open at a time, and it changes
 	          hand    while its other half stands, the keeper can't be hurt
 	          mix     `rules`, changing every `every` seconds (said each time)
+	          cast    a move, not a basic blow          far    from 20 studs off or more
+	          seal    while it stands in the lit ring   back   from behind
+	          quiet   not struck for two seconds        block  its blow taken on a guard, then strike
+	          still   after a second of standing still  gift   after healing somebody
 	  say     told as it begins (one line); tip: told if you fall there: what to do about it
 
 	server/HunterLive/ClassTrial runs them. Nothing here is a canon place, monster or person.
@@ -127,5 +132,10 @@ out.fighter = {
 		crown = "The last name on the ladder is yours, and nobody stands above it.",
 	},
 }
+
+-- the other five: Games/BitLeveling/ClassTrialsMore
+for class, set in require(script.Parent:WaitForChild("ClassTrialsMore")) :: any do
+	out[class] = set
+end
 
 return out

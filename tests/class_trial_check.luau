@@ -11,13 +11,14 @@
 	Run: lune run tests/class_trial_check
 ]]
 local Rig = require("./work_rig")
-Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira", 612, 6, "mage" } } }, function(t)
+Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira", 612, 6, "mage" }, { "Noa", 613, 6, "assassin" }, { "Bram", 614, 6, "tanker" }, { "Isla", 615, 6, "ranger" }, { "Wren", 616, 6, "healer" } } }, function(t)
 	local check, S, sim = t.check, t.S, t.sim
 	local V = t.Vector3
 	local D = S.HunterLive.dungeons
 	local CT = t.h.require(t.h.serverRoot.HunterLive.ClassTrial)
 	local All = t.h.require(t.h.sharedRoot.Games.BitLeveling.ClassTrials)
-	local GOALS = { duel = true, hold = true, chain = true, clear = true }
+	local GOALS = { duel = true, hold = true, chain = true, clear = true, seals = true, lamps = true, marks = true, guard = true, tend = true }
+	local ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 	print("1. the data")
 	do
 		local holes, names = {}, {}
@@ -45,6 +46,11 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 						table.insert(holes, who .. ": phase " .. i)
 					end
 				end
+			end
+		end
+		for _, class in ORDER do
+			if not All[class] then
+				table.insert(holes, class .. " has none")
 			end
 		end
 		check(#holes == 0, "every trial is whole", table.concat(holes, "; "))
@@ -113,26 +119,53 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 					end
 				end
 			else
-				local l = alive(room)
-				if l[1] and hitAt % 2 == 0 then
-					l[1].hum.Health = 0
+				local l, T = alive(room), room.trial
+				local goal = T and T.goal
+				local one = l[1]
+				if goal == "seals" and one and T.spot then
+					one.model:PivotTo(t.h.roblox.CFrame.new(T.spot + V.new(0, 3, 0)))
+				elseif goal == "marks" then
+					one = if T.mark and D.hpOf(T.mark) > 0 then T.mark else nil
+				elseif goal == "lamps" then
+					local ww = S.HunterLive.power.playHelpers.walking[w.p]
+					ww.dodgeUntil = math.huge -- (a good player: never seen)
+					for _, x in T.lamps do
+						if x.on then
+							t.put(w.p, x.at + V.new(1, 3, 0))
+							break
+						end
+					end
+				elseif goal == "tend" then
+					for _, b in T.beds do
+						b.hum.Health = 100
+					end
+				end
+				if one and hitAt % 2 == 0 and D.hpOf(one) > 0 then
+					one.hum.Health = 0
 				end
 			end
 		end
 		w.rules = rules
 		return table.concat(seen, ",")
 	end
-	local st = S.HunterLive.progress.stateOf(kai.session)
+	local me = kai
+	local only = require("@lune/process").args[1]
 	print("2. walked")
-	for tier = 1, #All.fighter do
-		st.up = { fighter = tier - 1 }
+	for c, class in ORDER do
+	  if only and only ~= class then
+		continue
+	  end
+	  local kai = t.who[c]
+	  local st = S.HunterLive.progress.stateOf(kai.session)
+	  for tier = 1, 3 do
+		st.up = { [class] = tier - 1 }
 		U.sync(kai.p, kai.session)
 		local inst = open(kai, tier)
 		if not inst then
 			return
 		end
-		local def = All.fighter[tier]
-		check(inst.storyDef ~= nil and inst.storyDef.title == def.title and #inst.rooms == #def.stages, def.title .. ": a Fighter walks their own", inst.title)
+		local def = All[class][tier]
+		check(inst.storyDef ~= nil and inst.storyDef.title == def.title and #inst.rooms == #def.stages, def.title .. ": they walk their own", inst.title)
 		check(string.find(kai.card, "Tries left this year", 1, true) ~= nil, "its card says how many tries are left")
 		-- (view: this test's Hunter has charted nothing, so the step's own checks are stood in for)
 		local view0 = U.view
@@ -154,7 +187,7 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 		end
 		check(kinds >= #def.keeper, "the keeper's guard changed with its phases", kinds)
 		U.view = view0
-		check((st.up.fighter or 0) == tier, "the class is upgraded", st.up.fighter)
+		check((st.up[class] or 0) == tier, "the class is upgraded", st.up[class])
 		local crowned, rose = 0, 0
 		for i = n0 + 1, #t.h.pushes do
 			local p = t.h.pushes[i].payload
@@ -177,7 +210,10 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 		check(foes > 0 and h.Health == before and kai.life.alive, "one free fight, and nothing in it hurts", foes .. " foes")
 		t.wait(50)
 		check(#alive(last) == 0 or D.of(kai.p) == nil, "and it ends by itself")
+		D.leave(kai.p)
+	  end
 	end
+	local st = S.HunterLive.progress.stateOf(me.session)
 	print("3. falling")
 	do
 		st.up = { fighter = 0 }
@@ -223,7 +259,7 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 		local m = alive(inst.rooms[1])[1]
 		check(m ~= nil and m.trialRule == "answer", "the first rung opens to an answer", m and m.trialRule)
 		if m then
-			local w = kai.session and S.HunterLive.walking and S.HunterLive.walking[kai.p]
+			local w = kai.session and S.HunterLive.power.playHelpers.walking[kai.p]
 			local shut = select(1, m.guard(m, 100, false, kai.life))
 			m.trialOpen = os.clock() + 100
 			local full = select(1, m.guard(m, 100, false, kai.life))
@@ -232,10 +268,64 @@ Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira
 		end
 		D.leave(kai.p)
 		t.wait(8)
-		-- a class with none of its own still has the three sealed Gates
-		if not All.mage then
-			local other = open(t.who[2], 1)
-			check(other and other.storyDef == nil and other.story == "trial_1", "a class with no trials of its own walks the sealed Gates")
+		-- what every other guard opens to (each on one foe, shut and then open)
+		local w = S.HunterLive.power.playHelpers.walking[kai.p]
+		local root = kai.p.Character.PrimaryPart
+		local def = { fake = true }
+		local function try(rule: string, ready: (any) -> ()): (number, number)
+			local x = D.classTrial.testGuard(kai.p, rule)
+			if not x then
+				return 0, 0
+			end
+			w.turnedAt, w.gaveAt, w.lastDash, w.counterStr, x.byMove, x.trialSpot, w.blowEnd = -100, -100, -100, 0, false, nil, nil
+			kai.p.Character:SetAttribute("String", "")
+			local r = x.model.PrimaryPart.Position
+			t.put(kai.p, V.new(r.X, r.Y, r.Z) + x.model.PrimaryPart.CFrame.LookVector * 6)
+			x.trialStruck = os.clock() + 1e6
+			local shut = select(1, x.guard(x, 100, false, kai.life))
+			ready(x)
+			local open_ = select(1, x.guard(x, 100, false, kai.life))
+			S.HunterLive.npcs.removeMonster(x)
+			return shut, open_
 		end
+		local ways: { [string]: (any) -> () } = {
+			cast = function(x)
+				x.byMove = true
+			end,
+			block = function()
+				w.turnedAt = math.huge
+			end,
+			gift = function()
+				w.gaveAt = math.huge
+			end,
+			dash = function()
+				w.lastDash = math.huge
+			end,
+			answer = function()
+				w.counterStr = math.huge
+			end,
+			quiet = function(x)
+				x.trialStruck = -1e6
+			end,
+			far = function(x)
+				t.put(kai.p, x.model.PrimaryPart.Position + V.new(40, 0, 0))
+			end,
+			back = function(x)
+				local r = x.model.PrimaryPart
+				t.put(kai.p, r.Position - r.CFrame.LookVector * 6)
+			end,
+			seal = function(x)
+				x.trialSpot = x.model.PrimaryPart.Position
+			end,
+		}
+		local wrong = {}
+		for rule, ready in ways do
+			local a, b = try(rule, ready)
+			if math.abs(a - 20) > 0.01 or b ~= 100 then
+				table.insert(wrong, string.format("%s %.0f %.0f", rule, a, b))
+			end
+		end
+		local _ = root, def
+		check(#wrong == 0, "each guard opens to its own way in, and to nothing else", table.concat(wrong, ", "))
 	end
 end)

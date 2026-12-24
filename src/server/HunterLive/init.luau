@@ -2038,6 +2038,7 @@ function HunterLive.install(S)
 			local to = Vector3.new(mroot.Position.X - hp.X, 0, mroot.Position.Z - hp.Z)
 			local facing = to.Magnitude < 1 or root.CFrame.LookVector:Dot(to.Unit) > 0.1
 			if facing then
+				w.turnedAt = now -- (server/HunterLive/ClassTrial)
 				if now - (w.blockSince or 0) <= (if tanker then ROLE.tankerParry else PARRY) then
 					m.interruptAt = now
 					m.busyUntil = math.max(m.busyUntil or 0, now + 1.6)
@@ -2468,6 +2469,7 @@ function HunterLive.install(S)
 		-- shielded elite's bubble soaks the blow up)
 		if m.guard then
 			-- (whose blow it is: a Double Dungeon's watcher must know who struck it)
+			m.byMove = casterNow ~= nil and not (weight == nil and edge ~= nil) -- (a move's, or a basic blow's: ClassTrial)
 			local through, soaked = m.guard(m, amount, crit, life)
 			amount = through
 			if amount <= 0 then
@@ -2659,6 +2661,9 @@ function HunterLive.install(S)
 	local function healPlayer(p: any, share: number)
 		-- (whoever is casting is healing them: their weapon's passive hears of it)
 		local healer = casterNow
+		if healer and walking[healer] then
+			walking[healer].gaveAt = os.clock() -- (server/HunterLive/ClassTrial)
+		end
 		local life = healer and PW.traits and lifeOf(S.sessions[healer])
 		if life then
 			share *= PW.traits.healMore(healer, life, p)
@@ -2678,6 +2683,9 @@ function HunterLive.install(S)
 			if r.kind == "hunter" and r.fighter and rr and r.hum.Health > 0 and (rr.Position - center).Magnitude < radius then
 				table.insert(out, r)
 			end
+		end
+		if D and D.classTrial and D.classTrial.beds then
+			D.classTrial.beds(center, radius, out) -- (the people in a Healer's trial)
 		end
 		return out
 	end

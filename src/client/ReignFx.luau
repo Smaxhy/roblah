@@ -83,12 +83,13 @@ local function stand(d: any, id: number, parts: { BasePart }, left: number, step
 		running = RunService.RenderStepped:Connect(function(dt: number)
 			local now = os.clock()
 			for k, x in live do
-				if now > x.untilT then
+				if now > x.untilT or (x.parts[1] and not x.parts[1].Parent) then
 					gone(k)
 				elseif x.step then
 					x.t += dt
-					local ok = pcall(x.step, x, dt, x.t)
+					local ok, err = pcall(x.step, x, dt, x.t)
 					if not ok then
+						warn("[ReignFx] " .. k .. ": " .. tostring(err))
 						x.step = nil
 					end
 				end

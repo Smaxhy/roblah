@@ -6309,7 +6309,7 @@ function Dungeon.install(L: any)
 
 	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
 	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
-		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster,
+		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs,
 	})
 	D.instances = instances
 	D.folder = folder

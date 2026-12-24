@@ -79,14 +79,14 @@ return function(G: any): any
 		local ch = G.K.characterOf(d.player)
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: any
 		if root and (d.share or 0) > 0 then
-			G.K.burst(root.Position, { color = Color3.fromRGB(190, 40, 56), size = NumberSequence.new(0.28, 0), life = { 0.25, 0.5 }, speed = { 5, 11 }, light = 0 }, if G.me(d.player) then 9 else 4)
+			X.sparks(G.lookAt(d, root.Position, "blood", Color3.fromRGB(190, 40, 56)), root.Position, 2.4)
 		end
 	end
 	function bloom.barkHit(d)
 		local ch = G.K.characterOf(d.player)
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: any
 		if root then
-			G.K.burst(root.Position, { color = BARK, size = NumberSequence.new(0.4, 0.1), life = { 0.25, 0.5 }, speed = { 8, 16 }, light = 0 }, if d.gone then 16 else 7)
+			X.dust(G.lookAt(d, root.Position, "earth", BARK), root.Position, if d.gone then 6 else 3)
 			sound(if d.gone then "shield.bang" else "earth.crack", root.Position, 0.4, 1.1)
 		end
 	end

@@ -18,7 +18,7 @@ return function(G: any): any
 		local h = G.of(d, 0)
 		local every, first = d.every or 0.9, os.clock() + (d.next or 0)
 		if h and h.first then
-			h.first, h.left = first, (h.t or 0) + 9
+			h.first, h.untilT = first, os.clock() + 10
 			return
 		end
 		local n = if G.low() then 8 else 14
@@ -27,7 +27,6 @@ return function(G: any): any
 			table.insert(parts, G.solid({ Size = V(1, 0.12, 0.28), CFrame = CFrame.new(0, -500, 0), Color = PALE, Material = Enum.Material.Neon }, 900))
 		end
 		local e = G.stand(d, 0, parts, 9, function(x, _dt, t)
-			x.t = t
 			local r = G.root(d)
 			if not r then
 				return

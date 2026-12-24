@@ -16,7 +16,7 @@ return function(G: any): any
 		local y = d.floor or at.Y - 3
 		local h = G.of(d, d.n)
 		if h and h.want then
-			h.want, h.day, h.stamp, h.left = V(at.X, y, at.Z), d.h or 12, os.clock(), (h.t or 0) + (d.left or 14)
+			h.want, h.day, h.stamp, h.untilT = V(at.X, y, at.Z), d.h or 12, os.clock(), os.clock() + (d.left or 14) + 1
 			return
 		end
 		local n = if G.few(d) then 4 else 8
@@ -25,7 +25,6 @@ return function(G: any): any
 			table.insert(parts, G.solid({ Size = V(0.26, if i % 2 == 0 then 1.7 else 2.6, 0.26), CFrame = CFrame.new(0, -500, 0), Color = GOLD, Material = Enum.Material.Metal }, 80))
 		end
 		local e = G.stand(d, d.n, parts, d.left or 14, function(x, dt, t)
-			x.t = t
 			x.pos = x.pos:Lerp(x.want, math.min(1, dt * 6))
 			local day = math.clamp(x.day + (os.clock() - x.stamp) * 8.8, 0, 100) / 100
 			local s = 2.4 + day * 2.6

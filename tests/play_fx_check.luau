@@ -41,6 +41,11 @@ local errors = {}
 h.onError = function(e)
 	table.insert(errors, tostring(e))
 end
+h.onWarn = function(t)
+	if string.find(t, "Fx]", 1, true) then
+		table.insert(errors, t)
+	end
+end
 local A = h.Abilities
 local bad, silent, thin, left, rows = {}, {}, {}, {}, {}
 -- (the rig stood at 3000, 3000: the fx rig's ground is round 0)

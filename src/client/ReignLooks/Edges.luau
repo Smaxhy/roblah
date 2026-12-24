@@ -106,7 +106,7 @@ return function(G: any): any
 			if h and d.to then
 				local at = h.parts[1].Position
 				G.K.slash(at, G.K.v3(d.to), EDGE, 0.7, 0.18)
-				G.K.burst(at, { color = STEEL, size = NumberSequence.new(0.35, 0), life = { 0.2, 0.45 }, speed = { 10, 22 }, light = 0 }, 8)
+				X.sparks(G.lookAt(d, at, "steel", STEEL), at, 3)
 				sound("blade.hit", at, 0.5, 0.9)
 			end
 			G.gone(d, id, 0.08)

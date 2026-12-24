@@ -36,8 +36,16 @@ local ASK = {
 	heavy = "Only heavy blows get through",
 	dash = "Strike it out of a dash",
 	turn = "Only the marked one can be hurt",
-	hand = "Bring down the Right Hand first",
+	hand = "Bring down its other half first",
 	none = "Nothing guards it now",
+	cast = "Only your moves get through",
+	far = "Strike it from far off",
+	seal = "It can only be hurt inside the lit ring",
+	back = "Strike it from behind",
+	quiet = "Leave it alone for two seconds, then strike",
+	block = "Take its blow on your guard, then strike",
+	still = "Stand still for a second, then strike",
+	gift = "Heal somebody, you or them, then strike",
 }
 ClassTrial.ASK = ASK
 
@@ -49,6 +57,8 @@ function ClassTrial.install(H: any): any
 		all = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("ClassTrials"))
 	end)
 	CT.all = all
+	local halls: any -- (below: server/HunterLive/TrialHalls)
+	local stood: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- (how long each Hunter has stood still)
 
 	-- how far this Hunter has got in a trial: kept on the life, by class and step
 	local function keyOf(class: string, tier: number): string
@@ -114,6 +124,31 @@ function ClassTrial.install(H: any): any
 			return w.blowEnd == "heavy" or string.sub(path, -1) == "H"
 		elseif rule == "dash" then
 			return string.sub(path, 1, 1) == "D" or now - (w.lastDash or -10) < 0.6
+		elseif rule == "cast" then
+			return m.byMove == true
+		elseif rule == "block" then
+			return now - (w.turnedAt or -10) < OPEN
+		elseif rule == "gift" then
+			return now - (w.gaveAt or -10) < OPEN
+		elseif rule == "still" then
+			local s = stood[player]
+			return s ~= nil and now - s.since >= 0.9
+		elseif rule == "quiet" then
+			return now - (m.trialStruck or 0) >= 2
+		end
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local r = m.model and m.model.PrimaryPart
+		if not root or not r then
+			return false
+		end
+		local to = Vector3.new(root.Position.X - r.Position.X, 0, root.Position.Z - r.Position.Z)
+		if rule == "far" then
+			return to.Magnitude >= 20 + r.Size.X / 2
+		elseif rule == "back" then
+			return to.Magnitude > 0.1 and r.CFrame.LookVector:Dot(to.Unit) < -0.15
+		elseif rule == "seal" then
+			local spot = m.trialSpot
+			return spot ~= nil and Vector3.new(spot.X - r.Position.X, 0, spot.Z - r.Position.Z).Magnitude <= 13 + math.min(6, r.Size.X / 2)
 		end
 		return false
 	end
@@ -134,7 +169,8 @@ function ClassTrial.install(H: any): any
 					local player, w = striker(life)
 					if player and w and found(r, m, player, w, now) then
 						opened = true
-						m.trialOpen = now + OPEN
+						-- (a place is a place: it is open while it stands there, and shut when it doesn't)
+						m.trialOpen = now + (if r == "seal" then 0.1 else OPEN)
 						-- (seen: the same mark an exposed foe carries, with nothing added to the blow)
 						if (m.exposedUntil or 0) < now then
 							m.exposeMult, m.exposedUntil = 1, now + OPEN
@@ -145,8 +181,20 @@ function ClassTrial.install(H: any): any
 					amount *= SHUT
 				end
 			end
+			if life then
+				m.trialStruck = now
+			end
 			return under(x, amount, crit, life)
 		end
+	end
+	-- (for tests/class_trial_check: one foe with one guard, beside a Hunter)
+	function CT.testGuard(player: any, rule: string): any
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local m = root and H.npcs.spawnMonster(6, root.Position + Vector3.new(0, 0, -8), nil, "dragonkin", true)
+		if m then
+			guard(nil, m, rule)
+		end
+		return m
 	end
 	local function ruleOf(stage: any, i: number): string?
 		if stage.rule == "mix" then
@@ -224,6 +272,8 @@ function ClassTrial.install(H: any): any
 			duel(inst, room, stage)
 		elseif stage.goal == "hold" then
 			ring(inst, room, stage.radius)
+		elseif halls[stage.goal] then
+			halls[stage.goal].fill(inst, room, stage, room.trial)
 		end
 		say(inst, stage.name .. ". " .. stage.say)
 		return true
@@ -276,6 +326,12 @@ function ClassTrial.install(H: any): any
 			end
 		end
 		local p = def.keeper[math.clamp(boss.trialPhase, 1, #def.keeper)]
+		if boss.m.trialRule == "seal" then
+			boss.m.trialSpot = halls.lit(inst, room, now)
+		elseif boss.m.trialSpot then
+			boss.m.trialSpot = nil
+			halls.dark(room)
+		end
 		if p.rule == "mix" and now - boss.trialAt > (p.every or 12) then
 			boss.trialAt = now
 			boss.trialTurn += 1
@@ -287,16 +343,36 @@ function ClassTrial.install(H: any): any
 				room.handDown = now
 				boss.m.trialOpen = now + HAND_DOWN
 				boss.m.exposeMult, boss.m.exposedUntil = 1, now + HAND_DOWN
-				say(inst, "The Right Hand is down. Now, before it gets up!")
+				say(inst, (p.handName or "The Right Hand") .. " is down. Now, before it gets up!")
 			elseif not room.hand or (room.handDown and now - room.handDown > HAND_DOWN) then
 				room.handDown = nil
-				room.hand = send(inst, room, p, room.index + math.floor(now) % 5, 2.2, "minotaur_champion")
+				room.hand = send(inst, room, p, room.index + math.floor(now) % 5, 2.2, p.hand or "minotaur_champion")
 			end
 		end
 	end
 
+	-- where everybody stands, and since when
+	local function playersAt(inst: any): { any }
+		local out = {}
+		for _, player in H.standing(inst) do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local w = L.walking[player]
+				table.insert(out, { player = player, at = root.Position, dashing = w ~= nil and (w.dodgeUntil or 0) > os.clock() })
+			end
+		end
+		return out
+	end
+	halls = require(script.Parent:WaitForChild("TrialHalls")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt })
+	CT.beds = halls.beds
 	function CT.step(inst: any, room: any, now: number, dt: number, left: number): boolean
 		local def = inst.storyDef
+		for _, p in playersAt(inst) do
+			local s = stood[p.player]
+			if not s or (s.at - p.at).Magnitude > 1.2 then
+				stood[p.player] = { at = p.at, since = now }
+			end
+		end
 		if room.kind == "boss" then
 			stepKeeper(inst, room, now)
 			return left == 0
@@ -340,9 +416,9 @@ function ClassTrial.install(H: any): any
 		else
 			-- (they keep coming: `alive` at a time)
 			for _, m in room.monsters do
-				if m.fallen and not m.trialCounted then
+				if stage.goal == "chain" and m.fallen and not m.trialCounted then
 					m.trialCounted = true
-					if stage.goal == "chain" then
+					do
 						T.kills = if T.kills > 0 and now - T.lastKill > stage.gap then 1 else T.kills + 1
 						T.lastKill = now
 					end
@@ -354,6 +430,8 @@ function ClassTrial.install(H: any): any
 					say(inst, "Too slow. From one again.")
 				end
 				done = T.kills >= stage.count
+			elseif halls[stage.goal] then
+				done = halls[stage.goal].step(inst, room, stage, T, now, dt, left)
 			else
 				local c, inside = room.layout.center, false
 				for _, player in H.standing(inst) do
@@ -366,7 +444,7 @@ function ClassTrial.install(H: any): any
 				T.t = math.max(0, T.t + (if inside then dt else -dt * 1.5))
 				done = T.t >= stage.time
 			end
-			if not done and left < stage.alive + (T.players - 1) * 2 and now >= T.sentAt then
+			if not done and left < stage.alive + (T.called or 0) + (T.players - 1) * 2 and now >= T.sentAt then
 				T.sentAt = now + 0.9
 				T.sent += 1
 				local m = send(inst, room, stage, T.sent, stage.hp, nil)
@@ -409,6 +487,8 @@ function ClassTrial.install(H: any): any
 			return string.format("Hold the ring: %d of %d seconds%s", math.floor(T.t), stage.time, if T.inside then "" else ". Get back in!")
 		elseif stage.goal == "chain" then
 			return string.format("%d of %d in a row, %d seconds apart", T.kills, stage.count, stage.gap)
+		elseif halls[stage.goal] then
+			return halls[stage.goal].line(stage, T)
 		end
 		return "Clear the hall"
 	end

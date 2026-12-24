@@ -14,7 +14,7 @@ return function(G: any): any
 		local h = G.of(d, 0)
 		if h and h.level then
 			h.level, h.way, h.t0 = d.h or 0, d.way or 1, os.clock()
-			h.left = (h.t or 0) + 8
+			h.untilT = os.clock() + 9
 			return
 		end
 		local n = if G.few(d) then 6 else 12
@@ -23,7 +23,6 @@ return function(G: any): any
 			table.insert(parts, G.solid({ Size = V(2.1, 1, 0.5), CFrame = CFrame.new(0, -500, 0), Color = if i % 3 == 0 then DEEP else WATER, Material = Enum.Material.Glass, Transparency = 0.35 }, 900))
 		end
 		local e = G.stand(d, 0, parts, 8, function(x, dt, t)
-			x.t = t
 			local r = G.root(d)
 			if not r then
 				return

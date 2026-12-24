@@ -112,9 +112,13 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { ["reign_edges bow"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
+	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
 	local n = 0
+	local only = process.env.PLAY_ONLY -- (a pattern: just these plays, for the beats)
 	for play, p in MP.PLAYS do
+		if only and not string.find(play, only) then
+			continue
+		end
 		for form in p.forms do
 			n += 1
 			put(play, form)
@@ -161,7 +165,7 @@ if process.args[1] ~= "alike" then
 	end
 	local said = {}
 	for i = w0 + 1, #(env.warnings or {}) do
-		if string.find(env.warnings[i], "Plays", 1, true) or string.find(env.warnings[i], "ability", 1, true) then
+		if string.find(env.warnings[i], "Plays", 1, true) or string.find(env.warnings[i], "Reigns", 1, true) or string.find(env.warnings[i], "ability", 1, true) then
 			said[env.warnings[i]] = true
 		end
 	end
@@ -169,7 +173,7 @@ if process.args[1] ~= "alike" then
 	for w in said do
 		table.insert(list, w)
 	end
-	check(n >= 60, n .. " forms of play go off")
+	check(n >= 60 or only, n .. " forms of play go off")
 	check(#list == 0, "none of them fails", table.concat(list, " | "))
 	check(#odd == 0, "each ends by itself", table.concat(odd, ", "))
 	check(#quiet == 0, "each does its work on one foe", table.concat(quiet, ", "))
