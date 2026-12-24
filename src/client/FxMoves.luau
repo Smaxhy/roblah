@@ -710,7 +710,7 @@ function SHAPE.storm(P, list, wait, C)
 	local s = X.sprites("ringdash", "plane")
 	if s then
 		for i = 1, if P.low then 1 else 2 do
-			s.plane("ringdash", { at = high - UP * i, normal = -UP, life = life + 0.4, size = { { 0, P.R }, { 0.15, P.R * (2.4 - i * 0.5) }, { 1, P.R * (2.2 - i * 0.5) } }, alpha = { { 0, 0 }, { 0.1, 0.85 }, { 0.85, 0.7 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 1.6, spin = if i == 1 then 150 else -110 })
+			s.plane("ringdash", { own = P.me, at = high - UP * i, normal = -UP, life = life + 0.4, size = { { 0, P.R }, { 0.15, P.R * (2.4 - i * 0.5) }, { 1, P.R * (2.2 - i * 0.5) } }, alpha = { { 0, 0 }, { 0.1, 0.85 }, { 0.85, 0.7 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 1.6, spin = if i == 1 then 150 else -110 })
 		end
 	end
 	X.dim(P, 0.3, min(life, 2))

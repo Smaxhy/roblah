@@ -31,6 +31,7 @@ local GENERIC = {
 	newPart = true, tweenPart = true, livePart = true, wrapCall = true, record = true, stackOf = true,
 }
 
+local WRITES = { n = 0 }
 function H.new(opts: any?)
 	local O = opts or {}
 	local ROOT = O.root or ""
@@ -253,6 +254,7 @@ function H.new(opts: any?)
 				return wrapOut(v)
 			end,
 			__newindex = function(_, k, v)
+				WRITES.n += 1
 				if k == "Position" and real:IsA("BasePart") then
 					real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
 					return
@@ -883,6 +885,7 @@ function H.new(opts: any?)
 		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0, solids = 0, lines = 0 }
 		local spent, frames = 0, 0
 		local win, particlePeak, particles = {}, 0, 0
+		local wrote, mostWrote = 0, 0
 		local onEmit = h.onEmit
 		h.onEmit = function(_pe, n)
 			particles += n or 1
@@ -891,9 +894,10 @@ function H.new(opts: any?)
 		local t = 0
 		while t < 9 do
 			t += 1 / 30
-			local c0 = os.clock()
+			local c0, w0 = os.clock(), WRITES.n
 			h.advance(t)
-			spent, frames = spent + os.clock() - c0, frames + 1
+			spent, frames, wrote = spent + os.clock() - c0, frames + 1, wrote + WRITES.n - w0
+			mostWrote = math.max(mostWrote, WRITES.n - w0)
 			local c = CombatFx.counts()
 			peak.solids = math.max(peak.solids, c.forms or 0)
 			peak.lines = math.max(peak.lines, h.FxPieces.linesOut())
@@ -921,6 +925,8 @@ function H.new(opts: any?)
 			tier = CombatFx.tier(), peak = peak, particlePeak = particlePeak, particles = particles, casts = casts, blows = blows, strikes = strikes,
 			partCap = CombatFx.partCap(), caps = caps, lightCap = if CombatFx.tier() == "high" then CombatFx.LIGHT_CAP else 8,
 			ms = spent / frames * 1000, errors = errs,
+			-- (properties set a frame: the cost that doesn't hang on how busy this machine is)
+			writes = wrote / frames, writesPeak = mostWrote,
 		}
 	end
 

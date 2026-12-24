@@ -81,7 +81,7 @@ end
 
 -- how tall a shape stands, and when it comes: it rises (or falls) in a blink, stands, sinks away
 local function size(P: any): number
-	return clamp(2.6 + P.R * 0.5, 3.4, 9.5) * ({ 1.15, 1.15, 1.45 })[P.grade] * (if P.weight >= 5 then 1.15 elseif P.weight == 4 then 0.9 else 0.72) * (if P.me then 1 else 0.8)
+	return clamp(2.6 + P.R * 0.5, 3.4, 9.5) * ({ 1.3, 1.15, 1.45 })[P.grade] * (if P.weight >= 5 then 1.15 elseif P.weight == 4 then 0.9 else 0.72) * (if P.me then 1 else 0.8)
 end
 local function stay(P: any): number
 	return (if P.weight >= 5 then 1.3 else 0.75) + P.grade * 0.22
@@ -90,14 +90,21 @@ local function solid(P: any, props: any, t0: number, life: number, pose: (number
 	local clear = props.Transparency or 0
 	X.later(t0, function()
 		props.CFrame = pose(0, 0)
+		local was: CFrame? = nil
 		X.part(P, nil, props, life, function(p, k)
 			local t = k * life
 			local gone = clamp((k - 0.78) / 0.22, 0, 1)
-			p.CFrame = pose(t, gone)
-			if cool then
+			-- (written only while something about it changes: most of its life it just stands)
+			local cf = pose(t, gone)
+			if cf ~= was then
+				p.CFrame, was = cf, cf
+			end
+			if cool and t < life * 0.5 then
 				p.Color = cool[1]:Lerp(cool[2], clamp(t / (life * 0.45), 0, 1))
 			end
-			p.Transparency = clear + (1 - clear) * gone * gone
+			if gone > 0 then
+				p.Transparency = clear + (1 - clear) * gone * gone
+			end
 		end)
 	end)
 end
@@ -121,6 +128,10 @@ FxGrade.CROWN = CROWN
 local function stand(P: any, i: number, n: number, wide: number): (Vector3, Vector3, number)
 	local v = if n < 3 then 1 else (P.variant or 1)
 	local R = P.R * 0.78
+	if n == 1 then
+		-- (one alone stands close behind it, where it is seen)
+		return P.dir * R * 0.5 + P.right * R * (if P.turn == 0 then 0.42 else -0.42), P.dir, 0
+	end
 	if v == 2 then
 		local d = X.round(i / n * 2 * pi + 0.4)
 		return d * R * 1.05, d, 0.25
@@ -141,6 +152,13 @@ end
 -- how many: a quick skill is dressed one upgrade down, so the big ones stay the big ones
 local function many(P: any, a: number, b: number, c: number): number
 	local g = P.grade - (if P.weight <= 3 then 1 else 0)
+	if g <= 0 then
+		return 0
+	elseif P.low then
+		return 1 -- (a phone, low graphics: the one shape, and the colours)
+	elseif not P.me then
+		g = max(1, g - 1) -- (somebody else's: a step less of it)
+	end
 	return if g <= 0 then 0 else X.count(P, ({ a, b, c })[g], g)
 end
 function CROWN.fighter(P, g)
@@ -163,7 +181,7 @@ function CROWN.fighter(P, g)
 		if not P.low then
 			solid(P, { Name = "Edge", Size = V(tall * 0.022, tall * 0.62, tall * 0.066), Color = P.second }, t0, life, at(tall * 0.32))
 		end
-		solid(P, { Name = "Guard", Size = V(tall * 0.34, tall * 0.045, tall * 0.09), Material = M_.SmoothPlastic, Color = P.second }, t0, life, at(tall * 0.68))
+		solid(P, { Name = "Guard", Gem = "double", Size = V(tall * 0.3, tall * 0.07, tall * 0.07), Color = P.second }, t0, life, at(tall * 0.68))
 		X.later(t0 + 0.09, function()
 			X.litter(P, foot, 1.4 + tall * 0.16, { life = life, n = 0.5 })
 		end)
@@ -172,7 +190,7 @@ end
 function CROWN.mage(P, g)
 	local h, life = size(P), stay(P)
 	local right, away = facing(P)
-	local steps = P.grade - (if P.weight <= 3 then 1 else 0)
+	local steps = many(P, 1, 2, 3)
 	if steps <= 0 then
 		return
 	end
@@ -216,7 +234,7 @@ end
 function CROWN.assassin(P, g)
 	local h, life = size(P), stay(P)
 	-- (the moon stands behind the kill, on its back)
-	local steps = P.grade - (if P.weight <= 3 then 1 else 0)
+	local steps = many(P, 1, 2, 3)
 	if steps <= 0 then
 		return
 	end
@@ -365,7 +383,15 @@ function FxGrade.wind(P: any, t: number)
 			return F(top + right * (i - (n + 1) / 2) * 1.05 + UP * (0.5 * k + (if i * 2 == n + 1 then 0.22 else 0)))
 		end, { WHITE, P.second })
 	end
-	do
+	-- (the circle on the floor: it grows as they gather, one more band for each upgrade)
+	local pl = X.sprites("ringthin", "plane")
+	if pl then
+		for i = 1, if P.low or not P.me then 1 else n do
+			local r = (1.6 + P.weight * 0.45) * (0.75 + n * 0.3) * (0.8 + i * 0.36)
+			local t0 = t * 0.16 * (i - 1)
+			pl.plane("ringthin", { own = P.me, at = X.onFloor(P, P.at, 0.09 + i * 0.012), normal = UP, follow = P.shift, delay = t0, life = t - t0 + 0.1, size = { { 0, r * 0.6 }, { 0.75, r * 2 }, { 1, r * 2.2 } }, alpha = { { 0, 0 }, { 0.25, 0.9 }, { 0.85, 1 }, { 1, 0 } }, color = P.second, color1 = P.second:Lerp(P.hue, 0.3), bright = 2.4, rot = i * 40, spin = if i % 2 == 0 then -70 else 70 })
+		end
+	else
 		X.ring(P, P.at, 2.6 + P.weight * 0.35, { inward = true, life = t, t0 = 0.02, color = P.second })
 	end
 	if n >= 3 then
@@ -389,7 +415,7 @@ function FxGrade.land(P: any, at: Vector3)
 	if crown then
 		crown(P, g)
 	end
-	if n >= 2 and P.weight >= 4 then
+	if n >= 2 and P.weight >= 4 and P.me and not P.low then
 		X.later(0.16, function()
 			if not P.soft then
 				X.ground(P, at, P.R * 1.15, { from = 0.78, n = 0.5 + n * 0.15, life = 0.8 + n * 0.3 })
@@ -399,7 +425,7 @@ function FxGrade.land(P: any, at: Vector3)
 	end
 	if n >= 3 then
 		-- (light falls all round it; the sky takes the colour)
-		local far = X.count(P, if P.weight >= 5 then 9 elseif P.weight == 4 then 6 else 3, 3)
+		local far = if P.low then 3 else X.count(P, (if P.weight >= 5 then 9 elseif P.weight == 4 then 6 else 3) * (if P.me then 1 else 0.5), 3)
 		for i = 1, far do
 			local p = g + X.round(i / far * 2 * pi + 0.3) * P.R * (1.05 + (i % 2) * 0.25)
 			X.line(P, p + UP * (14 + P.R), p, 0.05, 0.36 + P.weight * 0.06, 0.55, { t0 = 0.1 + i * 0.022, grow = true, fold = true, color = P.second, color1 = P.hot, bright = 5 })

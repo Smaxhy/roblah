@@ -342,7 +342,7 @@ end
 
 -- the common part of a sprite and a plane
 local function fill(r: any, tex: string, info: any, o: any)
-	r.busy = true
+	r.busy, r.own = true, o.own == true
 	r.tex = tex
 	r.info = info
 	r.t = 0
@@ -400,9 +400,33 @@ function FxSprites.has(tex: string): boolean
 	return FxTextures.has(tex)
 end
 
+-- WHO GOES FIRST WHEN IT IS FULL: other people's pieces (o.own == false) have SHARE of the room and no
+-- more; your own (o.own == true) always find some: the oldest that isn't yours goes back for it
+FxSprites.SHARE = 0.65
+local function room(kind: string, own: boolean?): boolean
+	local n, most = nSprites, caps.sprites
+	if kind == "plane" then
+		n, most = nPlanes, caps.planes
+	end
+	if own == false then
+		return n < most * FxSprites.SHARE
+	elseif n < most then
+		return true
+	elseif own ~= true then
+		return false
+	end
+	for i, r in active do
+		if r.busy and r.kind == kind and not r.own then
+			release(r)
+			table.remove(active, i)
+			return true
+		end
+	end
+	return false
+end
 function FxSprites.emit(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
-	if not info or nSprites >= caps.sprites or typeof(o.at) ~= "Vector3" then
+	if not info or not room("sprite", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
 	local r = take("sprite")
@@ -487,7 +511,7 @@ FxSprites.planeCF = planeCF
 
 function FxSprites.plane(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
-	if not info or nPlanes >= caps.planes or typeof(o.at) ~= "Vector3" then
+	if not info or not room("plane", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
 	local normal = if typeof(o.normal) == "Vector3" then o.normal else Vector3.yAxis

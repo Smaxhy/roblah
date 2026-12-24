@@ -183,7 +183,8 @@ end
 FxPieces.part = part
 local function spr(name: string, kind: string?): any
 	local s = Fx._sprites and Fx._sprites()
-	return if s and s.can(name, kind) then s else nil
+	-- (whether there's room for it is settled when it is drawn: your own always finds some)
+	return if s and s.has(name) then s else nil
 end
 FxPieces.sprites = spr
 local function lit(x: number): number
@@ -237,7 +238,7 @@ FxPieces.LINES = { low = 10, base = 40, high = 90 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
-	local most = FxPieces.LINES[P.quality] or 40
+	local most = floor((FxPieces.LINES[P.quality] or 40) * (if P.me then 1 else 0.65))
 	for i, l in lines do
 		if i > most then
 			return nil
@@ -529,11 +530,11 @@ function FxPieces.gather(P: any, at: any, t: number, o: any?)
 	-- (the point: hardly there, then small and very bright; it holds its breath just before)
 	local s = spr("glow")
 	if s then
-		s.emit("glow", { at = p0, follow = P.shift, life = t, size = { { 0, big * 0.4 }, { 0.8, big * 2.6 }, { 1, big * 1.4 } }, alpha = { { 0, 0 }, { 0.3, 0.55 }, { 1, 0.9 } }, color = P.hue, bright = lit(2.4) })
-		s.emit("dot", { at = p0, follow = P.shift, life = t, size = { { 0, 0.05 }, { 0.8, big * 0.9 }, { 1, big * 0.6 } }, alpha = { { 0, 0.2 }, { 0.5, 1 }, { 1, 1 } }, color = P.hot, color1 = WHITE, bright = lit(4) })
+		s.emit("glow", { own = P.me, at = p0, follow = P.shift, life = t, size = { { 0, big * 0.4 }, { 0.8, big * 2.6 }, { 1, big * 1.4 } }, alpha = { { 0, 0 }, { 0.3, 0.55 }, { 1, 0.9 } }, color = P.hue, bright = lit(2.4) })
+		s.emit("dot", { own = P.me, at = p0, follow = P.shift, life = t, size = { { 0, 0.05 }, { 0.8, big * 0.9 }, { 1, big * 0.6 } }, alpha = { { 0, 0.2 }, { 0.5, 1 }, { 1, 1 } }, color = P.hot, color1 = WHITE, bright = lit(4) })
 	end
 	if spr("needles") then
-		spr("needles").emit("needles", { at = p0, follow = P.shift, delay = t * 0.45, life = t * 0.55, size = { { 0, big * 1 }, { 0.8, big * 5 }, { 1, big * 2 } }, alpha = { { 0, 0 }, { 0.4, 0.8 }, { 1, 1 } }, color = P.hot, bright = lit(3), rot = rnd() * 360, spin = 25 })
+		spr("needles").emit("needles", { own = P.me, at = p0, follow = P.shift, delay = t * 0.45, life = t * 0.55, size = { { 0, big * 1 }, { 0.8, big * 5 }, { 1, big * 2 } }, alpha = { { 0, 0 }, { 0.4, 0.8 }, { 1, 1 } }, color = P.hot, bright = lit(3), rot = rnd() * 360, spin = 25 })
 	end
 	-- (the lines come in, more and faster toward the end)
 	for i = 1, count(P, o.n or 10, 4) do
@@ -564,13 +565,13 @@ function FxPieces.build(P: any, focus: () -> Vector3, t: number, o: any?)
 	local g = onFloor(P, P.at, 0)
 	local pl = spr("molten", "plane")
 	if pl then
-		pl.plane("molten", { at = g + UP * 0.08, normal = UP, follow = P.shift, life = t + 0.12, size = { { 0, R * 0.5 }, { 0.85, R * 1.7 }, { 1, R * 0.9 } }, alpha = { { 0, 0 }, { 0.5, 0.55 }, { 0.9, 1 }, { 1, 0 } }, color = P.deep:Lerp(P.hue, 0.5), color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 30 })
+		pl.plane("molten", { own = P.me, at = g + UP * 0.08, normal = UP, follow = P.shift, life = t + 0.12, size = { { 0, R * 0.5 }, { 0.85, R * 1.7 }, { 1, R * 0.9 } }, alpha = { { 0, 0 }, { 0.5, 0.55 }, { 0.9, 1 }, { 1, 0 } }, color = P.deep:Lerp(P.hue, 0.5), color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 30 })
 	end
 	local rd = spr("ringdash", "plane")
 	if rd then
 		for i = 0, (if o.rings == false then -1 elseif big and not P.low then 2 else 0) do
 			local t0 = t * i * 0.27
-			rd.plane("ringdash", { at = g + UP * (0.1 + i * 0.02), normal = UP, follow = P.shift, delay = t0, life = (t - t0) * 0.95, size = { { 0, R * (3 - i * 0.4) }, { 1, R * 0.5 } }, alpha = { { 0, 0 }, { 0.3, 0.8 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 200 })
+			rd.plane("ringdash", { own = P.me, at = g + UP * (0.1 + i * 0.02), normal = UP, follow = P.shift, delay = t0, life = (t - t0) * 0.95, size = { { 0, R * (3 - i * 0.4) }, { 1, R * 0.5 } }, alpha = { { 0, 0 }, { 0.3, 0.8 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 200 })
 		end
 	end
 	-- (what climbs: each starts where the floor is, later ones faster)
@@ -591,13 +592,13 @@ function FxPieces.build(P: any, focus: () -> Vector3, t: number, o: any?)
 	-- (light standing up round them, and the ring overhead that it all winds into)
 	local th = spr("ringthin", "plane")
 	if th and big and o.rings ~= false then
-		th.plane("ringthin", { at = g + UP * high * 1.15, normal = UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = -160 })
-		th.plane("ringthin", { at = g + UP * high * 1.15, normal = -UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = 160 })
+		th.plane("ringthin", { own = P.me, at = g + UP * high * 1.15, normal = UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = -160 })
+		th.plane("ringthin", { own = P.me, at = g + UP * high * 1.15, normal = -UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = 160 })
 	end
 	local sh = spr("shafts")
 	if sh and big and not P.low then
 		local c = camera()
-		sh.emit("shafts", { at = g + UP * 2 + (if c then flat(P.at - c.Position) * 3 else Vector3.zero), follow = P.shift, life = t, size = { { 0, R }, { 1, R * 3.4 } }, alpha = { { 0, 0 }, { 0.7, 0.4 }, { 1, 0.75 } }, color = P.hue, bright = lit(1.7) })
+		sh.emit("shafts", { own = P.me, at = g + UP * 2 + (if c then flat(P.at - c.Position) * 3 else Vector3.zero), follow = P.shift, life = t, size = { { 0, R }, { 1, R * 3.4 } }, alpha = { { 0, 0 }, { 0.7, 0.4 }, { 1, 0.75 } }, color = P.hue, bright = lit(1.7) })
 	end
 	for i = 1, (if P.low then 2 else 4) do
 		later(t * i * 0.2, function()
@@ -646,7 +647,7 @@ function FxPieces.cut(P: any, at: Vector3, way: Vector3, L: number, w: number, l
 			local x, y = way:Dot(c.RightVector), way:Dot(c.UpVector)
 			local seen = math.sqrt(x * x + y * y)
 			if seen > 0.2 then
-				s.emit("cut", { at = at, life = life * 0.7, aspect = 4, size = { { 0, L * 0.3 * seen }, { 0.2, L * 0.62 * seen }, { 1, L * 0.66 * seen } }, alpha = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(4), rot = -math.deg(math.atan2(y, x)) })
+				s.emit("cut", { own = P.me, at = at, life = life * 0.7, aspect = 4, size = { { 0, L * 0.3 * seen }, { 0.2, L * 0.62 * seen }, { 1, L * 0.66 * seen } }, alpha = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(4), rot = -math.deg(math.atan2(y, x)) })
 			end
 		end
 	end)
@@ -702,8 +703,8 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 		for i = 1, m do
 			local at = g0 + d * each * (i - 0.5)
 			local across = w * 2.3
-			pl.plane("fissure", { at = at + UP * (0.044 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = 3.2, aspect = each * 1.35 / across, size = across, alpha = { { 0, 0.95 }, { 0.7, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true })
-			pl.plane("molten", { at = at + UP * (0.056 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = (if P.ult then 2.4 else 1.5) * (1 + (P.grade or 0) * 0.25), aspect = each * 1.2 / (across * 0.8), size = across * 0.8, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.6, 0.75 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.5), color1 = P.deep:Lerp(P.hue, 0.5), bright = lit(3) })
+			pl.plane("fissure", { own = P.me, at = at + UP * (0.044 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = 3.2, aspect = each * 1.35 / across, size = across, alpha = { { 0, 0.95 }, { 0.7, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true })
+			pl.plane("molten", { own = P.me, at = at + UP * (0.056 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = (if P.ult then 2.4 else 1.5) * (1 + (P.grade or 0) * 0.25), aspect = each * 1.2 / (across * 0.8), size = across * 0.8, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.6, 0.75 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.5), color1 = P.deep:Lerp(P.hue, 0.5), bright = lit(3) })
 		end
 	end)
 end
@@ -891,10 +892,10 @@ function FxPieces.core(P: any, at: Vector3, R: number, o: any?)
 		local s = spr("needles")
 		if s then
 			local reach = R * (o.rays or 1)
-			s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.1 }, { 0.3, R * 1.9 }, { 1, R * 1.2 } }, alpha = { { 0, 0.7 }, { 0.35, 0.5 }, { 1, 0 } }, color = P.hue, bright = lit(1.9) })
-			s.emit("needles", { at = at, life = 0.13, size = { { 0, reach * 2 }, { 0.3, reach * 4 }, { 1, reach * 4.5 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = P.hot:Lerp(WHITE, 0.25), color1 = P.hot, bright = lit(3.4), rot = rnd() * 360 })
-			s.emit("needles", { at = at, delay = 0.03, life = 0.2, size = { { 0, reach * 1.2 }, { 0.3, reach * 2.6 }, { 1, reach * 2.9 } }, alpha = { { 0, 0.9 }, { 0.5, 0.8 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.4), color1 = P.hue, bright = lit(2.6), rot = rnd() * 360 })
-			s.emit("glow", { at = at, life = 0.2, size = { { 0, white * 1.2 }, { 0.3, white * 2.3 }, { 1, white * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 1 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.12), color1 = P.hot, bright = lit(5) })
+			s.emit("glow", { own = P.me, at = at, life = 0.3, size = { { 0, R * 1.1 }, { 0.3, R * 1.9 }, { 1, R * 1.2 } }, alpha = { { 0, 0.7 }, { 0.35, 0.5 }, { 1, 0 } }, color = P.hue, bright = lit(1.9) })
+			s.emit("needles", { own = P.me, at = at, life = 0.13, size = { { 0, reach * 2 }, { 0.3, reach * 4 }, { 1, reach * 4.5 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = P.hot:Lerp(WHITE, 0.25), color1 = P.hot, bright = lit(3.4), rot = rnd() * 360 })
+			s.emit("needles", { own = P.me, at = at, delay = 0.03, life = 0.2, size = { { 0, reach * 1.2 }, { 0.3, reach * 2.6 }, { 1, reach * 2.9 } }, alpha = { { 0, 0.9 }, { 0.5, 0.8 }, { 1, 0 } }, color = if P.second then P.second:Lerp(WHITE, 0.2) else P.hot:Lerp(P.hue, 0.4), color1 = P.second or P.hue, bright = lit(if P.second then 4 else 2.6), rot = rnd() * 360 })
+			s.emit("glow", { own = P.me, at = at, life = 0.2, size = { { 0, white * 1.2 }, { 0.3, white * 2.3 }, { 1, white * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 1 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.12), color1 = P.hot, bright = lit(5) })
 		else
 			Fx.coreFlash(at, P.hot, white * 0.6, 0.14)
 			for i = 1, 6 do
@@ -943,7 +944,7 @@ function FxPieces.litter(P: any, at: Vector3, R: number, o: any?)
 	local function bank(d: Vector3, far: number, h: number, t0: number, hot: boolean)
 		local p = onFloor(P, at, h * 0.33) + d * far
 		local long = life * (0.8 + rnd() * 0.4)
-		s.emit("shardbed", { at = p, frames = floor(rnd() * 3.99), delay = (o.t0 or 0) + t0, life = long, aspect = 2, size = { { 0, h * 0.35 }, { 0.09 / long, h * 1.12 }, { 0.2 / long, h }, { 0.85, h }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } },
+		s.emit("shardbed", { own = P.me, at = p, frames = floor(rnd() * 3.99), delay = (o.t0 or 0) + t0, life = long, aspect = 2, size = { { 0, h * 0.35 }, { 0.09 / long, h * 1.12 }, { 0.2 / long, h }, { 0.85, h }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } },
 			color = if hot then P.hot else P.hot:Lerp(o.color or P.hue, 0.45), color1 = (o.color or P.hue):Lerp(P.deep, if hot then 0.7 else 0.95):Lerp(BLACK, if hot then 0 else 0.25), bright = lit(if hot then 3 else 2.2), brightEnd = 1, rot = (rnd() - 0.5) * 10 })
 	end
 	local f = if o.dir then flat(o.dir) else nil
@@ -970,7 +971,7 @@ local SINKS = { frost = true, water = true, wind = true }
 function FxPieces.embers(P: any, at: Vector3, R: number, life: number)
 	local s = spr("molten", "plane")
 	if s then
-		s.plane("molten", { at = onFloor(P, at, 0.056), normal = UP, delay = 0.12, life = life, size = R * 1.75, alpha = { { 0, 0 }, { 0.05, 0.9 }, { 0.6, 0.8 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.6), color1 = P.deep:Lerp(P.hue, 0.6), bright = lit(3), rot = 40 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.056), normal = UP, delay = 0.12, life = life, size = R * 1.75, alpha = { { 0, 0 }, { 0.05, 0.9 }, { 0.6, 0.8 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.6), color1 = P.deep:Lerp(P.hue, 0.6), bright = lit(3), rot = 40 })
 	end
 	if not Fx.PRESET.cinder then
 		Fx.PRESET.cinder = function(c: Color3, k: number): any
@@ -1008,7 +1009,7 @@ function FxPieces.plumes(P: any, at: Vector3, R: number, o: any?)
 				local d = round((i + (rnd() - 0.5) * 0.5) / n * 2 * pi + ri)
 				local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.4)
 				local side = d:Dot(c.RightVector)
-				s.emit("feather", { at = onFloor(P, at, h * 0.42) + d * (R * ring[1] + h * 0.2), delay = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, life = life * (0.85 + rnd() * 0.3), aspect = 0.5, size = { { 0, h * 0.2 }, { 0.08, h * 1.12 }, { 0.15, h }, { 1, h * 0.96 } },
+				s.emit("feather", { own = P.me, at = onFloor(P, at, h * 0.42) + d * (R * ring[1] + h * 0.2), delay = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, life = life * (0.85 + rnd() * 0.3), aspect = 0.5, size = { { 0, h * 0.2 }, { 0.08, h * 1.12 }, { 0.15, h }, { 1, h * 0.96 } },
 					vel = UP * 0.35, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(2.6), rot = side * 42 + (rnd() - 0.5) * 12, spin = side * 5 })
 			end
 		end
@@ -1023,10 +1024,10 @@ function FxPieces.blessed(P: any, at: Vector3, o: any?)
 		local back = if c then flat(at - c.Position) * 0.8 else Vector3.zero
 		local s = spr("glow")
 		if s then
-			s.emit("glow", { at = g + UP * 2.6 + back, life = 1.3, size = { { 0, 2.5 }, { 0.15, 7.6 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.12, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.hue:Lerp(P.deep, 0.3), bright = lit(2.4) })
+			s.emit("glow", { own = P.me, at = g + UP * 2.6 + back, life = 1.3, size = { { 0, 2.5 }, { 0.15, 7.6 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.12, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.hue:Lerp(P.deep, 0.3), bright = lit(2.4) })
 		end
 		if spr("ringthin", "plane") then
-			spr("ringthin", "plane").plane("ringthin", { at = g + UP * 0.1, normal = UP, life = 0.9, size = { { 0, 1 }, { 0.3, 5.4 }, { 1, 6.4 } }, alpha = { { 0, 0 }, { 0.1, 1 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(2.6), spin = 60 })
+			spr("ringthin", "plane").plane("ringthin", { own = P.me, at = g + UP * 0.1, normal = UP, life = 0.9, size = { { 0, 1 }, { 0.3, 5.4 }, { 1, 6.4 } }, alpha = { { 0, 0 }, { 0.1, 1 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(2.6), spin = 60 })
 		end
 		for j = 1, count(P, 5, 2) do
 			local d = round(j * 1.26) * 1.5
@@ -1271,7 +1272,7 @@ function FxPieces.ring(P: any, at: Vector3, R: number, o: any?)
 	if not s then
 		s = spr("shockring", "plane")
 		if s then
-			s.plane("shockring", { at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = 0.45, size = { { 0, R * 0.6 }, { 0.5, R * 1.9 }, { 1, R * 2.2 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(1.8) })
+			s.plane("shockring", { own = P.me, at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = 0.45, size = { { 0, R * 0.6 }, { 0.5, R * 1.9 }, { 1, R * 2.2 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(1.8) })
 		elseif not o.up then
 			Fx.shockRing(onFloor(P, at, 0.12), hot, R, { dur = 0.4, width = 0.25, thick = 0.05 })
 		end
@@ -1279,7 +1280,7 @@ function FxPieces.ring(P: any, at: Vector3, R: number, o: any?)
 	end
 	local life = o.life or clamp(0.42 + R * 0.022, 0.4, 0.85)
 	if o.inward then
-		s.plane("ringdash", { at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = life, size = { { 0, R * 2.6 }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.3, 0.9 }, { 1, 1 } }, color = hue, color1 = hot, bright = lit(2.4), rot = rnd() * 360, spin = 120 })
+		s.plane("ringdash", { own = P.me, at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = life, size = { { 0, R * 2.6 }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.3, 0.9 }, { 1, 1 } }, color = hue, color1 = hot, bright = lit(2.4), rot = rnd() * 360, spin = 120 })
 		return
 	end
 	if o.up then
@@ -1288,12 +1289,12 @@ function FxPieces.ring(P: any, at: Vector3, R: number, o: any?)
 		if o.normal then
 			n = o.normal
 		end
-		s.plane(if spr("ringthin", "plane") then "ringthin" else "ringdash", { at = at + UP * R * (o.lift or 0.2) - n * 1.5, normal = n, follow = P.shift, faceCamera = true, delay = o.t0 or 0.14, life = life * 1.1, size = { { 0, R * 0.7 }, { 0.35, R * 1.8 }, { 1, R * 2.6 } }, alpha = { { 0, 0 }, { 0.12, 0.85 }, { 0.6, 0.5 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(2), rot = rnd() * 360, spin = 40 })
+		s.plane(if spr("ringthin", "plane") then "ringthin" else "ringdash", { own = P.me, at = at + UP * R * (o.lift or 0.2) - n * 1.5, normal = n, follow = P.shift, faceCamera = true, delay = o.t0 or 0.14, life = life * 1.1, size = { { 0, R * 0.7 }, { 0.35, R * 1.8 }, { 1, R * 2.6 } }, alpha = { { 0, 0 }, { 0.12, 0.85 }, { 0.6, 0.5 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(2), rot = rnd() * 360, spin = 40 })
 		return
 	end
 	local layers = if P.low or R < 4 then 1 else 2
 	for i = 1, layers do
-		s.plane("ringdash", { at = onFloor(P, at, 0.1 + i * 0.012), normal = UP, follow = P.shift, delay = (o.t0 or 0) + (i - 1) * 0.055, life = life * (0.85 + i * 0.12), size = { { 0, R * 0.55 }, { 0.22, R * (1.45 - i * 0.12) }, { 0.5, R * (1.95 - i * 0.14) }, { 1, R * (2.25 - i * 0.16) } }, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.35, 0.9 }, { 0.65, 0.35 }, { 1, 0 } }, color = if i == 2 then hue else hot, color1 = hue, bright = lit(if i == 2 then 2.4 else 3), rot = rnd() * 360, spin = (if i % 2 == 0 then -1 else 1) * 70 })
+		s.plane("ringdash", { own = P.me, at = onFloor(P, at, 0.1 + i * 0.012), normal = UP, follow = P.shift, delay = (o.t0 or 0) + (i - 1) * 0.055, life = life * (0.85 + i * 0.12), size = { { 0, R * 0.55 }, { 0.22, R * (1.45 - i * 0.12) }, { 0.5, R * (1.95 - i * 0.14) }, { 1, R * (2.25 - i * 0.16) } }, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.35, 0.9 }, { 0.65, 0.35 }, { 1, 0 } }, color = if i == 2 then hue else hot, color1 = hue, bright = lit(if i == 2 then 2.4 else 3), rot = rnd() * 360, spin = (if i % 2 == 0 then -1 else 1) * 70 })
 	end
 end
 
@@ -1323,7 +1324,7 @@ function FxPieces.sparks(P: any, at: Vector3, R: number, o: any?)
 		if not o.dir and R > 3 and (P.weight == nil or P.weight >= 5) then
 			local s = spr("spray")
 			if s then
-				s.emit("spray", { at = at + UP * R * 0.7, vel = UP * R * 2.4, life = 0.17, size = { { 0, R * 1.5 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.accent, color1 = P.accent:Lerp(P.hue, 0.4), bright = lit(2) })
+				s.emit("spray", { own = P.me, at = at + UP * R * 0.7, vel = UP * R * 2.4, life = 0.17, size = { { 0, R * 1.5 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.accent, color1 = P.accent:Lerp(P.hue, 0.4), bright = lit(2) })
 			end
 		end
 	end)
@@ -1338,7 +1339,7 @@ function FxPieces.shafts(P: any, at: Vector3, R: number, o: any?)
 	end
 	local c = camera()
 	local behind = if c then flat(at - c.Position) * R * 0.45 else Vector3.zero
-	s.emit("shafts", { at = at + behind, delay = o.t0 or 0.05, life = o.life or 0.85, size = { { 0, R * 2.6 }, { 0.3, R * 4.6 }, { 1, R * 5.2 } }, alpha = { { 0, 0 }, { 0.12, o.alpha or 0.6 }, { 0.5, (o.alpha or 0.6) * 0.6 }, { 1, 0 } }, color = o.color or P.hue, color1 = P.deep:Lerp(P.hue, 0.4), bright = lit(1.7), rot = (rnd() - 0.5) * 14 })
+	s.emit("shafts", { own = P.me, at = at + behind, delay = o.t0 or 0.05, life = o.life or 0.85, size = { { 0, R * 2.6 }, { 0.3, R * 4.6 }, { 1, R * 5.2 } }, alpha = { { 0, 0 }, { 0.12, o.alpha or 0.6 }, { 0.5, (o.alpha or 0.6) * 0.6 }, { 1, 0 } }, color = o.color or P.hue, color1 = P.deep:Lerp(P.hue, 0.4), bright = lit(1.7), rot = (rnd() - 0.5) * 14 })
 end
 
 -- COOLING: the middle, white then hot then its hue then dark, from the inside out
@@ -1347,8 +1348,8 @@ function FxPieces.cool(P: any, at: Vector3, R: number, life: number, o: any?)
 	local t0 = o.t0 or 0.02
 	local s = spr("molten", "plane")
 	if s then
-		s.plane("molten", { at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
-		s.plane("molten", { at = onFloor(P, at, 0.06), normal = UP, delay = t0 + 0.08, life = life, size = { { 0, R * 1.8 }, { 0.2, R * 2.05 }, { 1, R * 2.05 } }, alpha = { { 0, 0.9 }, { 0.4, 0.8 }, { 1, 0 } }, color = P.hue, color1 = P.deep, bright = lit(2), rot = o.rot or 0 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.06), normal = UP, delay = t0 + 0.08, life = life, size = { { 0, R * 1.8 }, { 0.2, R * 2.05 }, { 1, R * 2.05 } }, alpha = { { 0, 0.9 }, { 0.4, 0.8 }, { 1, 0 } }, color = P.hue, color1 = P.deep, bright = lit(2), rot = o.rot or 0 })
 	end
 	-- (lumps of it over the middle: hot inside, its hue outside, thinning as they go)
 	local p = spr("puff")
@@ -1356,12 +1357,12 @@ function FxPieces.cool(P: any, at: Vector3, R: number, life: number, o: any?)
 	if e and not o.flat then
 		for i = 1, count(P, 5, 2) do
 			local d = round(i * 2.4 + rnd()) * R * 0.34 * rnd()
-			e.emit("explosion", { at = onFloor(P, at, R * (0.12 + rnd() * 0.12)) + d, vel = d * 0.6 + UP * R * (0.1 + rnd() * 0.2), drag = 2, delay = t0 + i * 0.02, life = life * (0.45 + rnd() * 0.45), size = { { 0, R * 0.4 }, { 0.25, R * (0.6 + rnd() * 0.3) }, { 1, R * 0.7 } }, frames = true, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = if i == 1 then P.hot else P.hue:Lerp(P.hot, 0.12), color1 = P.hue:Lerp(P.deep, 0.6), bright = lit(if i == 1 then 2.4 else 1.7), rot = rnd() * 360, spin = (rnd() - 0.5) * 30 })
+			e.emit("explosion", { own = P.me, at = onFloor(P, at, R * (0.12 + rnd() * 0.12)) + d, vel = d * 0.6 + UP * R * (0.1 + rnd() * 0.2), drag = 2, delay = t0 + i * 0.02, life = life * (0.45 + rnd() * 0.45), size = { { 0, R * 0.4 }, { 0.25, R * (0.6 + rnd() * 0.3) }, { 1, R * 0.7 } }, frames = true, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = if i == 1 then P.hot else P.hue:Lerp(P.hot, 0.12), color1 = P.hue:Lerp(P.deep, 0.6), bright = lit(if i == 1 then 2.4 else 1.7), rot = rnd() * 360, spin = (rnd() - 0.5) * 30 })
 		end
 	elseif p and not o.flat then
 		for i = 1, count(P, 6, 2) do
 			local d = round(i * 2.4 + rnd()) * R * 0.26 * rnd()
-			p.emit("puff", { at = onFloor(P, at, R * (0.06 + rnd() * 0.16)) + d, vel = d * 0.8 + UP * R * (0.12 + rnd() * 0.2), drag = 2, delay = t0 + rnd() * 0.06, life = life * (0.3 + rnd() * 0.35), size = { { 0, R * 0.22 }, { 0.3, R * (0.42 + rnd() * 0.16) }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.1, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.deep, bright = lit(if i % 3 == 0 then 3 else 2), rot = rnd() * 360, spin = (rnd() - 0.5) * 50 })
+			p.emit("puff", { own = P.me, at = onFloor(P, at, R * (0.06 + rnd() * 0.16)) + d, vel = d * 0.8 + UP * R * (0.12 + rnd() * 0.2), drag = 2, delay = t0 + rnd() * 0.06, life = life * (0.3 + rnd() * 0.35), size = { { 0, R * 0.22 }, { 0.3, R * (0.42 + rnd() * 0.16) }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.1, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.deep, bright = lit(if i % 3 == 0 then 3 else 2), rot = rnd() * 360, spin = (rnd() - 0.5) * 50 })
 		end
 	end
 	if not o.flat and R > 3 then
@@ -1394,7 +1395,7 @@ function FxPieces.mark(P: any, at: Vector3, R: number, life: number, o: any?)
 	o = o or {}
 	local s = spr("fissure", "plane")
 	if s then
-		s.plane("fissure", { at = onFloor(P, at, 0.045), normal = UP, delay = o.t0 or 0.03, life = life, size = { { 0, R * 1.2 }, { 0.03, R * 2.1 }, { 1, R * 2.1 } }, alpha = { { 0, 0.95 }, { 0.75, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true, rot = rnd() * 360 })
+		s.plane("fissure", { own = P.me, at = onFloor(P, at, 0.045), normal = UP, delay = o.t0 or 0.03, life = life, size = { { 0, R * 1.2 }, { 0.03, R * 2.1 }, { 1, R * 2.1 } }, alpha = { { 0, 0.95 }, { 0.75, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true, rot = rnd() * 360 })
 	end
 	if o.embers ~= false and R > 1.4 then
 		FxPieces.embers(P, at, R, (if P.ult then 3 elseif P.tier >= 4 then 2.1 else 1.4) * (1 + (P.grade or 0) * 0.3))
@@ -1506,7 +1507,7 @@ function FxPieces.dust(P: any, at: Vector3, R: number, o: any?)
 			local d = round((i + rnd() * 0.6) / n * 2 * pi)
 			local inward = o.inward == true
 			local from = g + d * (if inward then R else R * 0.3)
-			s.emit("puff", { at = from, vel = d * R * (if inward then -2.2 else 2.6) + UP * 0.8, drag = 3, life = (o.life or 0.7) * (0.8 + rnd() * 0.4), size = { { 0, R * 0.22 }, { 0.4, R * 0.5 }, { 1, R * 0.62 } }, alpha = { { 0, 0 }, { 0.15, o.alpha or 0.55 }, { 1, 0 } }, color = stone:Lerp(Color3.fromRGB(150, 140, 130), 0.5), rot = rnd() * 360, spin = (rnd() - 0.5) * 60, dark = true })
+			s.emit("puff", { own = P.me, at = from, vel = d * R * (if inward then -2.2 else 2.6) + UP * 0.8, drag = 3, life = (o.life or 0.7) * (0.8 + rnd() * 0.4), size = { { 0, R * 0.22 }, { 0.4, R * 0.5 }, { 1, R * 0.62 } }, alpha = { { 0, 0 }, { 0.15, o.alpha or 0.55 }, { 1, 0 } }, color = stone:Lerp(Color3.fromRGB(150, 140, 130), 0.5), rot = rnd() * 360, spin = (rnd() - 0.5) * 60, dark = true })
 		end
 	end)
 end
@@ -1578,7 +1579,7 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 			end
 			local bed = spr("shardbed")
 			if bed and i % 2 == 1 and not o.mat then
-				bed.emit("shardbed", { frames = i % 4, at = at + UP * h * 0.3, life = 0.9, aspect = 2, size = { { 0, h * 0.3 }, { 0.12, h * 0.95 }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.deep, bright = lit(2.4) })
+				bed.emit("shardbed", { own = P.me, frames = i % 4, at = at + UP * h * 0.3, life = 0.9, aspect = 2, size = { { 0, h * 0.3 }, { 0.12, h * 0.95 }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.deep, bright = lit(2.4) })
 			end
 			if i % 2 == 0 then
 				stroke(P, at + side * w * 0.5 + UP * 0.1, at - side * w * 0.5 + UP * 0.1, 0.12, { color = P.core, draw = 0.04, hold = 0.12, fade = 0.3 })
@@ -1748,7 +1749,14 @@ function FxPieces.seal(P: any, at: Vector3, R: number, life: number, o: any?)
 		end
 		return c
 	end
+	-- (while a Hunter with a class upgrade winds up, it is wider, and every other ring the second colour)
+	if P.winding then
+		R *= 1 + 0.26 * P.grade
+	end
 	for ri, ring in fig.rings or {} do
+		if P.winding and P.second then
+			fade.color = if ri % 2 == 1 then P.second else o.color or P.core
+		end
 		if P.low and ri > 2 then
 			break
 		end
@@ -1873,7 +1881,7 @@ function FxPieces.shockwall(P: any, at: Vector3, R: number, o: any?)
 	local s = spr("shockring", "plane")
 	if s then
 		for i = 0, if P.low then 0 else 1 do
-			s.plane("shockring", { at = g + UP * (0.1 - i * 0.02), normal = UP, delay = (o.t0 or 0) + i * 0.09, life = dur + 0.2, size = { { 0, R * 0.4 }, { 0.6, R * 1.9 }, { 1, R * (2.1 + i * 0.3) } }, alpha = { { 0, 0.9 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then P.hot else P.core, bright = lit(1.6), rot = rnd() * 360 })
+			s.plane("shockring", { own = P.me, at = g + UP * (0.1 - i * 0.02), normal = UP, delay = (o.t0 or 0) + i * 0.09, life = dur + 0.2, size = { { 0, R * 0.4 }, { 0.6, R * 1.9 }, { 1, R * (2.1 + i * 0.3) } }, alpha = { { 0, 0.9 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then P.hot else P.core, bright = lit(1.6), rot = rnd() * 360 })
 		end
 	end
 end
@@ -1923,7 +1931,7 @@ function FxPieces.petals(P: any, at: Vector3, R: number, n: number, o: any?)
 				local go = R * (0.45 + rnd() * 0.65)
 				local up = (o.rise or 3) * (0.6 + rnd() * 0.7)
 				local inward = o.inward == true
-				feather.emit("feather", { at = at + (if inward then d * go + UP * up else d * 0.4), follow = P.shift, vel = (if inward then -d * go - UP * up * 0.8 else d * go * 2.6 + UP * up * 3) * (if inward then 1 / life else 1), drag = if inward then 0 else 2.6, accel = if inward then nil else V(0, -1.1, 0), delay = rnd() * 0.12, life = life * (0.85 + rnd() * 0.4), aspect = 0.5,
+				feather.emit("feather", { own = P.me, at = at + (if inward then d * go + UP * up else d * 0.4), follow = P.shift, vel = (if inward then -d * go - UP * up * 0.8 else d * go * 2.6 + UP * up * 3) * (if inward then 1 / life else 1), drag = if inward then 0 else 2.6, accel = if inward then nil else V(0, -1.1, 0), delay = rnd() * 0.12, life = life * (0.85 + rnd() * 0.4), aspect = 0.5,
 					size = { { 0, w * 0.4 }, { 0.15, w }, { 1, w * 0.9 } }, alpha = { { 0, 0 }, { 0.08, 1 }, { 0.65, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.3), color1 = P.hue, bright = lit(2.4), rot = rnd() * 360, spin = (rnd() - 0.5) * 150 })
 			end
 			return

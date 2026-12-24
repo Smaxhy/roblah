@@ -220,6 +220,7 @@ function FxHands.cast(I: any, t: number): boolean
 			return I.caster() - from
 		end
 	end
+	P.winding = P.grade > 0
 	local ok, err = pcall(function()
 		f(P, t)
 		Grade.wind(P, t)
@@ -275,7 +276,7 @@ local function skybeam(P: any, list: { Vector3 }, wait: number)
 	local s = X.sprites("ringdash", "plane")
 	if s then
 		for i = 1, if P.low then 1 else 2 do
-			s.plane("ringdash", { at = goal + UP * (high - i * 0.6), normal = -UP, life = wait + 0.75, size = { { 0, P.R * (1.1 - i * 0.2) }, { 0.3, P.R * (1.7 - i * 0.35) }, { 0.8, P.R * (1.5 - i * 0.35) }, { 1, P.R * 0.5 } }, alpha = { { 0, 0 }, { 0.15, 1 }, { 0.8, 0.8 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 2, spin = if i == 1 then 210 else -140, rot = i * 50 })
+			s.plane("ringdash", { own = P.me, at = goal + UP * (high - i * 0.6), normal = -UP, life = wait + 0.75, size = { { 0, P.R * (1.1 - i * 0.2) }, { 0.3, P.R * (1.7 - i * 0.35) }, { 0.8, P.R * (1.5 - i * 0.35) }, { 1, P.R * 0.5 } }, alpha = { { 0, 0 }, { 0.15, 1 }, { 0.8, 0.8 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 2, spin = if i == 1 then 210 else -140, rot = i * 50 })
 		end
 	end
 	X.seal(P, goal, P.R * 0.55, wait + 0.5, { draw = max(0.05, wait * 0.8), figure = "mage" })

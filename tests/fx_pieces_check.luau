@@ -278,6 +278,27 @@ end
 
 -- ── the last touches ──
 do
+	-- full: other people's pieces stop short of the caps, and your own still come
+	do
+		local FS = h.FxSprites
+		h.advance(h.now() + 12)
+		for _ = 1, 400 do
+			FS.emit("glow", { own = false, at = V(0, 3, 0), life = 3, size = 1 })
+		end
+		local c = h.CombatFx.counts().sprites
+		for _ = 1, 400 do
+			FS.emit("glow", { at = V(0, 3, 0), life = 3, size = 1 })
+		end
+		local full, mine = h.CombatFx.counts().sprites, 0
+		for _ = 1, 40 do
+			if FS.emit("glow", { own = true, at = V(0, 3, 0), life = 3, size = 1 }) then
+				mine += 1
+			end
+		end
+		local most, now = FS.caps().sprites, h.CombatFx.counts().sprites
+		check(c <= most * FS.SHARE + 1 and full == most and mine == 40 and now == most, string.format("full: others' pictures stop at %d of %d, and all 40 of your own still come (%d out)", c, most, now))
+		h.advance(h.now() + 12)
+	end
 	-- the class upgrades (client/FxGrade): each one draws more than the last, in a second colour, by class
 	do
 		local Grade = h.optional("FxGrade")
