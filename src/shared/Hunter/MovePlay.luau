@@ -627,6 +627,9 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 	-- (a move that also heals or guards you hits for half of its play's worth; one that did no damage
 	-- before, a little over half: support stays support)
 	row.hit = p.dmg * (if touch == "mends" or touch == "covers" then 0.5 elseif old == 0 then 0.6 else 1)
+	if row.monarch and row.slot == "G" then
+		row.hit *= 1.25 -- (a crown's ultimate never lands softer than an ordinary one: tests/monarch_check)
+	end
 	-- (what is held, pressed again or read off a foe goes at once: a wait before it would spoil it)
 	local timing = f.timing or p.timing
 	row.string = if row.slot ~= "G" and (row.slot == "E" or MovePlay.CARRY[play]) then "carry" else "end"

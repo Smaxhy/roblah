@@ -40,6 +40,20 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 end
 
 -- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.howTo(h: any, n: number)
+	if not h.has("HowToNext") then
+		h.waitFor(function()
+			return h.state.life ~= nil and h.state.life.alive
+		end, 30, "no life after the birth")
+		h.clearPending()
+		h.closeSheets()
+		h.actions.openHowTo()
+		h.wait(0.6)
+	end
+	h.press("Card" .. n)
+	h.wait(0.8)
+	h.assert(h.has("Presses"), "the card has no picture")
+end
 function States.together(h, trading: boolean)
 	local function call(name: string)
 		if name == "spotState" then
@@ -999,6 +1013,11 @@ local STATES = {
 			end, 30, "no life after the birth")
 			h.clearPending()
 			local gui = h.realPlayerGui:FindFirstChild("LifeSimModal")
+			if h.has("SkipTutorial") then
+				h.press("SkipTutorial")
+				h.wait(0.4)
+			end
+			h.closeSheets()
 			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
 			h.wait(0.6)
 			h.assert(h.has("Daily"), "no daily reward")
@@ -1577,6 +1596,55 @@ local STATES = {
 			N.gain({ level = 4, points = 4, text = "Rookie's Rain Cape: it's on your back now.", picture = "wr_rookie_rain_cape" })
 			h.wait(4)
 			h.assert(h.has("Alert"), "no card for the level's gear")
+		end,
+	},
+	-- HOW TO PLAY: six pictures with a line each (UI/HowTo)
+	{
+		name = "howto-life",
+		note = "HOW TO PLAY, 1 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 1)
+		end,
+	},
+	{
+		name = "howto-licence",
+		note = "HOW TO PLAY, 2 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 2)
+		end,
+	},
+	{
+		name = "howto-city",
+		note = "HOW TO PLAY, 3 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 3)
+		end,
+	},
+	{
+		name = "howto-gates",
+		note = "HOW TO PLAY, 4 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 4)
+		end,
+	},
+	{
+		name = "howto-fight",
+		note = "HOW TO PLAY, 5 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 5)
+		end,
+	},
+	{
+		name = "howto-strong",
+		note = "HOW TO PLAY, 6 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 6)
 		end,
 	},
 	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
@@ -3135,6 +3203,25 @@ local STATES = {
 			h.press("House_home_townhouse")
 			h.wait(0.3)
 			h.assert(h.has("MoveIn"), "a home in the list doesn't open")
+		end,
+	},
+	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
+			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
+			h.wait(0.5)
+			local at = h.find("Finish_1")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				list = list.Parent
+			end
+			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			h.wait(0.2)
 		end,
 	},
 	{

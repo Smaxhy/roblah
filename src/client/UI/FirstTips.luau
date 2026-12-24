@@ -72,6 +72,21 @@ FirstTips.LIST = {
 	end, text = function(key)
 		return string.format("You have a skill point. MENU, then Class and skills%s, to spend it.", key("progress"))
 	end },
+	-- (Hunter/Crowns: the choice of a class's three ways, and the class trial that opens after it)
+	{ id = "tipCrown", at = { "Corner_menu" }, when = function(f)
+		return f.city and not f.gate and f.choose
+	end, done = function(f)
+		return f.window == "ProgressionPanel" or f.window == "LadderPanel"
+	end, text = function(key)
+		return string.format("Choose your subclass and its Monarch: MENU, then Class and skills%s.", key("progress"))
+	end },
+	{ id = "tipTrial", at = { "UpgradePrompt" }, when = function(f)
+		return f.city and not f.gate and f.trial
+	end, done = function(f)
+		return f.window == "LadderPanel" or f.gate
+	end, text = function()
+		return "Your class trial is open. Press here to see it and your class's Monarchs."
+	end },
 	{ id = "tipForge", at = { "Do" }, inWindow = "Forge", when = function(f)
 		return f.window == "Forge"
 	end, done = function(f)

@@ -638,6 +638,10 @@ function HunterLive.start(opts: any?)
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
 			return
+		elseif kind == "reign" then
+			-- (what a Monarch leaves standing: client/ReignFx)
+			(require(script.Parent.ReignFx) :: any).on(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1059,6 +1063,10 @@ function HunterLive.start(opts: any?)
 		-- the long game: XP, a level, a title, a move's mastery
 		if type(d.prog) == "table" and HunterLive.onProg then
 			step("hunter level", HunterLive.onProg, d.prog)
+		end
+		-- what only your Monarch can do: its one small widget
+		if d.reign ~= nil then
+			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
@@ -2214,7 +2222,8 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		panel.Visible = false
-		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
+		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord, choose = HunterLive.chooseNext })
+		HunterLive.chooseNext = nil
 	end
 	HunterLive.openProgress = openProgress
 	-- what the one queue draws with, in the city (client/Notices): the fight's line, the small line
@@ -3159,6 +3168,9 @@ function HunterLive.start(opts: any?)
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
+			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
+			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			busy = Cinematics.active() == true or ch == nil,
 		}
 	end
@@ -3894,6 +3906,13 @@ function HunterLive.start(opts: any?)
     target=places and places[name] and name or nil
     if name and not target then toast("Location unavailable",C.crimsonHi) end
    end
+   -- (the map's button is the taxi to one you can go into; no taxi just now: the way there)
+   function HunterLive.rideGate()
+        local r=call("hwTravel",{to="gate"})
+        if r and r.ok then toast(r.toast,C.accentHi) return end
+        if r and r.error then toast(r.error,C.sub) end
+        HunterLive.nearestGate()
+   end
    function HunterLive.nearestGate()
         local root=player.Character and player.Character.PrimaryPart
         local closest,dist=nil,math.huge
@@ -4050,7 +4069,7 @@ function HunterLive.start(opts: any?)
     make("UIStroke",{Color=C.text,Thickness=2},me)
     -- the ways to get about, then the places
     local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
-    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.nearestGate() end}} do
+    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.rideGate() end}} do
         GuiKit.button({name="Go_"..e[1],text=e[2],plain=true,style="secondary",textSize=13,size=UDim2.new(1/3,if i==3 then 0 else -6,1,0),position=UDim2.fromScale((i-1)/3,0),zIndex=Z,parent=go,onClick=function()
             w.close()
             e[3]()
@@ -4268,6 +4287,11 @@ function HunterLive.start(opts: any?)
 		else
 			openProgress()
 		end
+	end
+	-- (the class page's own way to the choice of a subclass, and the Monarch it leads to)
+	HunterLive.openTree = function()
+		HunterLive.chooseNext = true
+		classPages.open("tree")
 	end
 	progDock = place("skills", function()
 		classPages.open()
