@@ -861,7 +861,7 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 	end
 	local info = nil
 	pcall(function()
-		info = require((script.Parent :: any).FxTextures).info("focus")
+		info = require((script.Parent :: any).FxSprites).ourPicture("focus")
 	end)
 	local f = frameGui()
 	if not f then
@@ -899,7 +899,7 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		f.lines.Position = UDim2.fromScale(x, y)
 		f.lines.Size = UDim2.fromOffset(far, far)
 		f.lines.Rotation = rnd() * 360
-		local star = require((script.Parent :: any).FxTextures).info("needles")
+		local star = require((script.Parent :: any).FxSprites).ourPicture("needles")
 		f.star.Visible = star ~= nil
 		if star then
 			f.star.ImageContent = star.content

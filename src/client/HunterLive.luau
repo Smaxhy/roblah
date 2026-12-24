@@ -998,7 +998,7 @@ function HunterLive.start(opts: any?)
                 sparks.Acceleration=Vector3.new(0,-29,0) sparks.SpreadAngle=Vector2.new(100,100)
                 sparks.Size=NumberSequence.new(.38,0) sparks.LightEmission=.85
                 sparks.Color=ColorSequence.new(Color3.new(1,1,1),tint)
-                sparks:Emit(if d.heavy then 15 else 8)
+                require(script.Parent:WaitForChild("FxWatch")).emit(sparks,if d.heavy then 15 else 8)
                 Debris:AddItem(anchor,.6)
             end
             local impact=fxPart({Name="SpellBloom",Shape=Enum.PartType.Ball,Size=Vector3.one*.36,Position=b,Color=tint,Material=Enum.Material.Neon},fxRoot)

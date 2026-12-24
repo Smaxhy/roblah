@@ -72,6 +72,7 @@ local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local WeaponFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 WeaponFx.parent = nil :: Instance?
 WeaponFx.STYLES = { "slash", "smash", "thrust", "shot", "throw", "spell", "gust", "heal", "punch", "lash", "bash" }
 
@@ -1223,7 +1224,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 	sparks.LightEmission = 0.9
 	sparks.LightInfluence = 0
 	sparks.Parent = host
-	sparks:Emit(math.floor(9 * big + 4))
+	Watch.emit(sparks, math.floor(9 * big + 4))
 	-- dust: a soft puff that swells and thins
 	local dust = Instance.new("ParticleEmitter")
 	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -1239,7 +1240,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 	dust.Rotation = NumberRange.new(0, 360)
 	dust.RotSpeed = NumberRange.new(-40, 40)
 	dust.Parent = host
-	dust:Emit(if heavy or crit then 6 else 3)
+	Watch.emit(dust, if heavy or crit then 6 else 3)
 	if heavy or crit then
 		-- embers: slow, drifting up, the last thing to fade
 		local embers = Instance.new("ParticleEmitter")
@@ -1256,7 +1257,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 		embers.LightEmission = 1
 		embers.LightInfluence = 0
 		embers.Parent = host
-		embers:Emit(math.floor(8 * big))
+		Watch.emit(embers, math.floor(8 * big))
 		-- a shell of force snapping out from the blow
 		local shell = Instance.new("Part")
 		shell.Name = "HitShell"

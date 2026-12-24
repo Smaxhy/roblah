@@ -69,6 +69,7 @@ local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 
 local CombatFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
@@ -105,6 +106,9 @@ local function rootFolder(): Instance?
 end
 
 local poolFolder: Instance? = nil
+-- (if the folder is ever taken away, what stood in it is gone with it: the pools start again, or every
+-- effect after that would quietly move a part that is no longer in the world)
+local poolLost: { () -> () } = {}
 local function pool(): Instance?
 	if poolFolder then
 		local ok, alive = pcall(function()
@@ -112,6 +116,10 @@ local function pool(): Instance?
 		end)
 		if ok and alive then
 			return poolFolder
+		end
+		poolFolder = nil
+		for _, forget in poolLost do
+			forget()
 		end
 	end
 	local parent = rootFolder()
@@ -248,16 +256,34 @@ function CombatFx._initTextures()
 		if S and S.init then
 			S.init({ root = ctx.root })
 		end
-		local T = sibling("FxTextures")
-		if T and T.start and ctx.textures ~= false then
+		local Sh = sibling("FxShipped")
+		if Sh then
+			Sh.wake = CombatFx._clock
+			Sh.tune(quality().tier)
+			Sh.warm()
+		end
+		if S and S.ours and ctx.textures ~= false then
+			CombatFx.pictures(true)
+		end
+	end)
+end
+-- what the effects are drawn with: Roblox's own particles and beams (false, how the game runs), or the
+-- pictures and shapes made on this device (true: the mod menu's "Effect pictures", to compare)
+function CombatFx.pictures(ours: boolean?): boolean
+	local S, T, G = sibling("FxSprites"), sibling("FxTextures"), sibling("GemMesh")
+	if ours ~= nil and S and T then
+		S.ours = ours
+		if G then
+			G.on = ours
+		end
+		if ours then
 			T.start({ tier = if quality().tier == "high" then "high" else "base" })
-			-- (and the faceted shapes: client/GemMesh)
-			local G = sibling("GemMesh")
 			if G then
 				G.start()
 			end
 		end
-	end)
+	end
+	return S ~= nil and S.ours == true
 end
 CombatFx._clock = nil :: any -- (the animation clock's starter, set below)
 -- the sprite layer: our own pictures where this client could build them, what ships with Roblox
@@ -513,7 +539,7 @@ local function stepJobs(dt: number)
 		local j = jobs[i]
 		j.t += dt
 		local k = math.clamp(j.t / j.d, 0, 1)
-		local ok = pcall(j.f, k, dt)
+		local ok = Watch.try("an animation", j.f, k, dt)
 		if k >= 1 or not ok then
 			table.remove(jobs, i)
 			if j.done then
@@ -553,7 +579,7 @@ function CombatFx.later(t: number, f: () -> ())
 end
 function later(t: number, f: () -> ())
 	task.delay(t, function()
-		pcall(f)
+		Watch.try("a later beat", f)
 	end)
 end
 
@@ -780,6 +806,10 @@ CombatFx.PRESET = PRESET
 -- ── banks: pooled emitters, one per (preset, colour, size) ────────────────────────────
 local banks: { [string]: any } = {}
 local bankCount = 0
+table.insert(poolLost, function()
+	table.clear(banks)
+	bankCount = 0
+end)
 local MAX_BANKS = 64
 local function ckey(c: Color3): string
 	return string.format("%x%x%x", math.floor(c.R * 15 + 0.5), math.floor(c.G * 15 + 0.5), math.floor(c.B * 15 + 0.5))
@@ -788,15 +818,35 @@ local function sq(s: number): number
 	-- sizes in half-octave steps, so a bank is shared by every effect of about that size
 	return 2 ^ (math.floor(math.log(math.max(0.05, s), 2) * 2 + 0.5) / 2)
 end
+local BANK_WARM, BANK_HOLD, BANK_TWINS = 0.07, 0.034, 5
+-- (a bank moved again in the frame it emitted takes that frame's particles along with it: two places at
+-- once need two banks, so each may have a few twins)
 local function bankFor(name: string, color: Color3, s: number): any?
-	local qs = sq(s)
-	local key = name .. "|" .. ckey(color) .. "|" .. qs
-	local b = banks[key]
-	if b then
-		b.used = os.clock()
-		return b
-	end
 	local pf = pool()
+	local qs = sq(s)
+	local base = name .. "|" .. ckey(color) .. "|" .. qs
+	local now = os.clock()
+	local key, soonest = nil, nil
+	for i = 1, BANK_TWINS do
+		local k = if i == 1 then base else base .. "|" .. i
+		local b = banks[k]
+		if not b then
+			key = k
+			break
+		elseif b.free <= now or b.free > now + 1 then
+			b.free = now
+			b.used = now
+			return b
+		elseif not soonest or b.free < soonest.free then
+			soonest = b
+		end
+	end
+	if not key then
+		if soonest then
+			soonest.used = now
+		end
+		return soonest
+	end
 	local make = PRESET[name]
 	if not pf or not make then
 		return nil
@@ -818,14 +868,15 @@ local function bankFor(name: string, color: Color3, s: number): any?
 			end)
 		end
 	end
-	local ok, built = pcall(function()
+	local ok, built = Watch.try("the preset " .. name, function()
 		local o = make(color, qs)
 		-- (a preset that emits from a volume says how big: the bank's part is that size)
 		local part = newPart({ Name = "Bank_" .. name, Transparency = 1, Size = Vector3.one * (o.box or 0.4) }, pf)
 		local att = Instance.new("Attachment")
 		att.Parent = part
 		local pe = makeEmitter(if o.shape then part else att, o)
-		return { part = part, pe = pe, used = os.clock() }
+		-- (one made only now shows nothing if told to Emit this very frame: `free` is when it first may)
+		return { part = part, pe = pe, used = os.clock(), free = os.clock() + BANK_WARM }
 	end)
 	if not ok then
 		return nil
@@ -844,10 +895,20 @@ local function emitAt(name: string, at: any, count: number, color: Color3?, s: n
 	if not b then
 		return
 	end
-	pcall(function()
-		b.part.CFrame = cf
-		b.pe:Emit(count)
-	end)
+	local now = os.clock()
+	local wait = math.max(0, b.free - now)
+	b.free = now + wait + BANK_HOLD
+	local function go()
+		Watch.try("the preset " .. name, function()
+			b.part.CFrame = cf
+			b.pe:Emit(count)
+		end)
+	end
+	if wait > 0 then
+		later(wait, go)
+	else
+		go()
+	end
 	spent.n += count
 end
 CombatFx.emitAt = emitAt
@@ -2647,7 +2708,7 @@ local function statusRig(ch: Model, kind: string): any?
 			if t - last > 0.85 then
 				last = t
 				pcall(function()
-					pulse:Emit(1)
+					Watch.emit(pulse, 1)
 				end)
 			end
 		end
@@ -3082,7 +3143,7 @@ local function eliteRig(model: Instance, affix: string): any?
 				if t - last > 0.35 and n1 > 0.2 then
 					last = t
 					pcall(function()
-						crackle:Emit(1)
+						Watch.emit(crackle, 1)
 					end)
 				end
 			end
