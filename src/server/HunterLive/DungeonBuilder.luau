@@ -41,7 +41,7 @@ local DungeonBuilder = {}
 -- longest S-rank raid (a Red Gate: eleven halls and its boss room) comes to about 2,900 parts.
 DungeonBuilder.ROOM_BUDGET = {
 	halls = { 345, 365, 385, 405, 425, 445 }, -- (a hall is a run of spaces: server/HunterLive/DungeonSpaces)
-	boss = { 275, 290, 305, 320, 335, 350 },
+	boss = { 385, 400, 415, 430, 445, 460 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
 -- A laid-out Gate's rooms cost a little more (four walls each, a frame on every way through, the
@@ -352,6 +352,10 @@ function Builder:light(holder: BasePart, color: Color3, range: number, brightnes
 	l.Brightness = brightness or 1.2
 	l.Shadows = false
     l:SetAttribute("DungeonLamp",true)
+	if (self.keepLamps or 0) > 0 then
+		self.keepLamps -= 1
+		l:SetAttribute("KeepLamp", true)
+	end
 	l.Parent = holder
 	self.lights += 1
 	return l
@@ -362,6 +366,10 @@ end
 -- that, what glows still glows, it just doesn't light the room as well.
 local LIGHTS_PER_ROOM = 30
 function Builder:glow(at: Vector3, size: number, color: Color3, range: number, brightness: number?, shape: Enum.PartType?, role: string?): BasePart
+	-- (a small flame far off is a block, not a ball: a ball is twenty times the triangles)
+	if shape == BALL and size < 3 and (role == "flame" or role == nil) then
+		shape = nil
+	end
 	local p = self:deco(V3(size, size * (if shape then 1 else 1.3), size), CFrame.new(at), color, M.Neon, { shape = shape, name = "Light", role = role })
 	self.glows = (self.glows or 0) + 1
 	if self.glows <= LIGHTS_PER_ROOM then
@@ -489,12 +497,12 @@ function Builder:crystals(at: Vector3, size: number, color: Color3, range: numbe
 end
 
 -- a fire in an iron bowl on a stand (three parts, one light): solid
-function Builder:brazier(base: CFrame, color: Color3, inset: number?, height: number?)
+function Builder:brazier(base: CFrame, color: Color3, inset: number?, height: number?, bright: number?)
 	local h = height or 5
 	local at = (base * CFrame.new(0, 0, -(inset or 4))).Position
 	self:post(at, h, 0.9, rgb(34, 32, 34), M.Metal, { name = "Brazier", role = "brazier" })
 	self:solid(V3(1.2, 3.2, 3.2), CFrame.new(at + V3(0, h + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 36, 36), M.Metal, { shape = CYL, shadow = false, name = "Brazier", cover = true })
-	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, 38, 1.7, BALL, "flame")
+	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, if bright then 54 else 38, bright or 1.7, BALL, "flame")
 end
 
 -- a torch on the wall (two parts, one light)
@@ -740,7 +748,7 @@ local function door(b: any, room: any, S: any, at: CFrame?): BasePart
 		b:deco(V3(OW + 2, 0.5, 2), cf * CFrame.new(0, -(OH + 1) / 2 + 0.3, 0), pale(color, 0.5), M.Neon, { name = "Seal" })
 		b:deco(V3(OW + 2, 0.5, 2), cf * CFrame.new(0, (OH + 1) / 2 - 0.3, 0), pale(color, 0.5), M.Neon, { name = "Seal" })
 	end
-	b:light(d, color, 30, 1.4)
+	b:light(d, color, 30, 1.4):SetAttribute("KeepLamp", true) -- (client/Lamps: a way out's is never put out)
 	b.into = into
 	return d
 end
@@ -1245,6 +1253,10 @@ THEMES.crypt = {
 		end)
 		-- a way of worn flags down the middle
 		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(62, 64, 74), M.Slate)
+		if room.kind == "boss" then
+			-- (to the tomb: a long dark red cloth, the one warm thing in the stone)
+			b:flat(room, 0, room.D / 2, 9, room.D - 14, rgb(86, 28, 32), M.Fabric)
+		end
 		b:ends(room, 22, function(base)
 			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3, nil, "candle")
 			b:deco(V3(8, 13, 0.5), base * CFrame.new(0, 9, -0.3), rgb(20, 22, 28), M.Slate, { name = "Niche" })
@@ -2183,6 +2195,27 @@ local function planTerrain(room: any, rand: any)
 		end
 		return true
 	end
+	-- A BOSS'S ROOM: high ground down one side, two ramps up. A wave along the floor and what the floor
+	-- itself does pass under whoever stands there; the boss can come up after you (server/Dungeon)
+	if room.kind == "boss" and shape ~= "arena" and not room.islands and not room.annex and W >= 118 and D >= 118
+		and not (room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)) then
+		local side = if rand() < 0.5 then 1 else -1
+		-- (a wide room's stands out from the wall, with a way round behind it under an arcade)
+		local wide = W >= 170
+		plan.ledge = { side = side, inset = if wide then 20 else nil, depth = if wide then 24 else math.clamp(math.floor(W * 0.12), 14, 22), h = if wide then 7 else 5, run = if wide then 21 else 15, z0 = D * 0.24, z1 = D * 0.64, ramps = { D * 0.24 + 9, D * 0.64 - 9 }, plain = true }
+		-- low cover between the door and the boss: something to fight round on the open floor
+		for k, c in { { -0.17, 0.3 }, { 0.17, 0.3 }, { -0.21, 0.5 }, { 0.21, 0.5 } } do
+			if c[1] * side < 0 or not wide then
+				table.insert(plan.covers, { x = c[1] * W, z = c[2] * D, yaw = (if k % 2 == 0 then -1 else 1) * 0.5 })
+			end
+		end
+		local wallSide = if side < 0 then "left" else "right"
+		local L = plan.ledge
+		room.wallAt = function(s: string, along: number): number?
+			return if not L.inset and s == wallSide and along >= L.z0 and along <= L.z1 then L.h else nil
+		end
+		return
+	end
 	local open = room.kind == "halls" and not room.event and not room.midSpot and not room.annex and not room.islands
 	local broad = shape == "hall" or shape == "gallery" or shape == "cavern"
 	local junction = room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)
@@ -2669,7 +2702,7 @@ local function buildTerrain(b: any, room: any)
 			mark(room, b:solid(V3(12, L.h, L.run), room:cf(rx, L.h / 2, z) * CFrame.Angles(0, yaw, 0), dark(S.floor[1], 0.08), S.floor[2], { wedge = true, name = "Ramp", role = false }))
 		end
 		-- Open bays along the elevated route, pillars against the wall only.
-        for i=0,4 do
+        for i=0,if L.plain then -1 else 4 do
             local z=L.z0+len*i/4
             local rib=room:cf(L.side*(W/2-1),L.h,z)
             b:deco(V3(3,H-L.h,4),rib*CFrame.new(0,(H-L.h)/2,0),stone,mat,{name="Wall pier"})
@@ -3250,7 +3283,7 @@ function DungeonBuilder.blackDoor(b: any, room: any, at: CFrame): BasePart
 		b:deco(V3(0.32, 10.6, 10.6), cf * CFrame.new(0, 1, side * 1.72) * CFrame.Angles(0, math.rad(90), 0), rgb(18, 18, 24), M.Basalt, { shape = CYL, name = "Ring", cover = true })
 		b:deco(V3(0.3, OH + 1, 0.2), cf * CFrame.new(0, 0, side * 1.7), cold, M.Neon, { transparency = 0.3, name = "Seam" })
 	end
-	b:light(d, cold, 22, 0.7)
+	b:light(d, cold, 22, 0.7):SetAttribute("KeepLamp", true)
 	b.into = into
 	return d
 end
@@ -5123,7 +5156,7 @@ function DungeonBuilder.build(spec: any): any
 			local B = DungeonBuilder.ROOM_BUDGET
 			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
 			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
-			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 24 elseif room.event then 26 else 6)
+			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 42 elseif room.event then 26 else 6)
 		end
 		if room.kind == "boss" then
 			b.floorTone = walkable(S.floor[1])
@@ -5131,8 +5164,12 @@ function DungeonBuilder.build(spec: any): any
 				pillar(b, room, at)
 			end)
 			if S.boss then
+				-- (what stands at the boss's end is lit on every device)
+				b.keepLamps = 4
 				S.boss(b, room)
+				b.keepLamps = nil
 			end
+			room.sleeping = Landmarks.sleeping(b, room, S, DungeonBuilder.HAZARDS[b.theme] or DungeonBuilder.HAZARDS.cavern)
 		elseif room.kind == "halls" then
 			Landmarks.hall(b, room, S, spare)
 		end
@@ -5203,6 +5240,15 @@ function DungeonBuilder.build(spec: any): any
 			local p = box.cf.Position
 			local reach = math.max(box.half.X, box.half.Z)
 			if box.part and box.part.Name == "Ramp" then continue end
+			if box.part and box.part.Name == "Stand" then
+				-- (a long low thing along a wall: a file of small circles, not one that reaches the middle)
+				local n = 2 * math.max(1, math.ceil(box.half.X / box.half.Z / 2)) -- (even: one stands in the middle)
+				for j = 0, n do
+					local q = (box.cf * CFrame.new(-box.half.X + 2 * box.half.X * j / n, 0, 0)).Position
+					table.insert(obstacles, { x = q.X, z = q.Z, r = box.half.Z })
+				end
+				continue
+			end
 			if box.part and box.part.Name == "Ledge" then
 				-- One large avoidance radius used to swallow both approach lanes.
 				local radius = box.half.X
@@ -5297,6 +5343,10 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
+			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
+			sleeping = room.sleeping,
+			standing = room.standing,
+			-- (`stage`, named spots for cutscenes, is added at the end: Landmarks.stage)
 			chestSpots = extra.chestSpots,
 			restSpot = extra.restSpot,
 			rules = extra.rules,
@@ -5307,6 +5357,7 @@ function DungeonBuilder.build(spec: any): any
 			islands = islands,
 			holder = holder,
 		}
+		det.entry = entry
 		built[room] = { entry = entry, doors = doorParts }
 		det.own = b.count - c0
 		return entry
@@ -5422,6 +5473,20 @@ function DungeonBuilder.build(spec: any): any
 				return det.own + b.count - start
 			end, det.seed)
 			carry = allow - (b.count - start)
+			-- (last, with everything standing: where a cutscene may put a boss and a camera)
+			if det.entry and det.entry.bossSpot then
+				local ok, spots = pcall(Landmarks.stage, b, det.room, det.room.S or S, det.holder)
+				if ok then
+					det.entry.stage = spots
+					for _, e in layoutRooms do -- (an arena's rounds are copies of the one room)
+						if e.bossSpot and e.holder == det.entry.holder then
+							e.stage = spots
+						end
+					end
+				else
+					warn("[DungeonLandmarks.stage] " .. tostring(spots))
+				end
+			end
 		end
 	end
 

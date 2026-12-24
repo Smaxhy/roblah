@@ -240,6 +240,23 @@ function CombatWorld.telegraph(d: any): any
 	if not root or type(d) ~= "table" then
 		return nil
 	end
+	-- (up on a ledge, the floor's marks were hidden under your own feet: they're drawn at the height you
+	-- stand at, on your screen only)
+	pcall(function()
+		local ch = game:GetService("Players").LocalPlayer.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		local y = r and r.Position.Y - 3
+		local at = v3(d.at)
+		if y and y - at.Y > 3 and y - at.Y < 13 and (r.Position - at).Magnitude < 160 then
+			local rp = RaycastParams.new()
+			rp.FilterDescendantsInstances = { ch }
+			local hit = workspace:Raycast(r.Position, Vector3.new(0, -5, 0), rp)
+			if hit and hit.Instance.Name == "Ledge" then
+				d = table.clone(d)
+				d.at = { at.X, hit.Position.Y, at.Z }
+			end
+		end
+	end)
 	local build = SHAPES[d.shape or "circle"] or SHAPES.circle
 	local source = d.source or "monster"
 	local heavy = source == "boss" or source == "elite"

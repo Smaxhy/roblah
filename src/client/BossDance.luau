@@ -494,6 +494,21 @@ function D.direct(plan,seq,base,side,h,tint)
     render(plan,route:sub(i,i),k,base,side,h,tint)
  end
 end
+-- The gestures alone, over a filmed scene's shots (client/Cinematics): the boss moves, nothing flies
+-- round it. One beat a shot; a scene that is skipped lets go of it.
+function D.act(plan,seq)
+ local actor=plan.subject
+ if not actor or not (routes[seq] or poses[seq:sub(1,1)]) then return end
+ local state={seq=seq,t=0}
+ plan.cleanup=plan.cleanup or {}
+ table.insert(plan.cleanup,function()
+    if performing[actor]==state then performing[actor]=nil end
+ end)
+ plan.stage=function(i,k)
+    state.t=(math.min(i,3)-1+k)*.67
+    performing[actor]=state
+ end
+end
 -- Also used at the first impact of each combat beat.
 function D.accent(seq,beat,base,right,h,tint,fx)
  local route=routes[seq]

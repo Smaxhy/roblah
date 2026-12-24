@@ -228,13 +228,14 @@ def candle():
 
 
 # ── chains, ropes, cloth, poles ─────────────────────────────────────────────────────────
-def chain(L, link=0.62):
+# (long, heavy links: they read from across a hall, and a hall hangs twenty of these)
+def chain(L, link=1.2):
     n = max(2, int(L / link))
     parts = []
     for i in range(n):
         y = -L / 2 + (i + 0.5) * L / n
-        t = ring(0.34, 0.085, 0, 0, 0, axis="z", seg=8, sides=4)
-        t = scaled(t, 0.62, 1.0, 1.0)
+        t = ring(0.46, 0.11, 0, 0, 0, axis="z", seg=6, sides=3)
+        t = scaled(t, 0.52, 1.36, 1.0)
         parts.append(at(rot(t, "y", 90 * (i % 2)), 0, y, 0))
     return merge(*parts)
 

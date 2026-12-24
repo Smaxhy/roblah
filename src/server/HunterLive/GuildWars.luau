@@ -28,7 +28,7 @@
 	sides about once a second, and { guildWar = view, over = outcome } at the end.
 
 		GuildWars.install(L) -> GuildWars
-			L = { S, Npcs, NpcHunters, Map, walking, lifeOf, rankOf, toastAll, newsAll, folder }
+			L = { S, Npcs, NpcHunters, Map, walking, lifeOf, rankOf, newsAll, folder }
 		GuildWars.step(now)
 		GuildWars.wars, GuildWars.warOf(key)
 ]]
@@ -100,9 +100,17 @@ local function push(war: any, extra: any?)
 	end
 end
 
-local function news(text: string)
-	if L.toastAll then
-		pcall(L.toastAll, text, true)
+-- (everybody's news; on the screen only for the two guilds at it)
+local function news(text: string, war: any?)
+	local voice = L.S and L.S.HunterLive and L.S.HunterLive.voice
+	if war and voice then
+		local list = {}
+		for p in L.walking do
+			if sideOf(war, p) then
+				table.insert(list, p)
+			end
+		end
+		voice.inside(list, text, "warning", "GUILD WAR", "guildWar")
 	end
 	if L.newsAll then
 		pcall(L.newsAll, text)
@@ -233,7 +241,7 @@ local function spawnFoe(war: any, spec: any, at: Vector3, boss: boolean?): any?
 			if mm.warMaster then
 				war.master = "down"
 				GW.score(war, "a", GW.RULES.masterScore*(if mm.exile then 2 else 1), "masterDown")
-				news(GW.news("masterDown", war))
+				news(GW.news("masterDown", war), war)
 			else
 				GW.score(war, "a", GW.RULES.kill, "kill")
 			end
@@ -297,7 +305,7 @@ local function master(war: any)
 				rogue.exile=true
 				rogue.model:SetAttribute("Title","Rogue S-rank Hunter")
 				war.master="out"
-				news("ROGUE S-RANK • The Exile has seized the field at "..war.fieldName..". Stay together!")
+				news("ROGUE S-RANK • The Exile has seized the field at "..war.fieldName..". Stay together!", war)
 				return
 			end
 		end
@@ -306,7 +314,7 @@ local function master(war: any)
 	if m then
 		m.warMaster = true
 		war.master = "out"
-		news(GW.news("master", war))
+		news(GW.news("master", war), war)
 	end
 end
 
@@ -451,7 +459,7 @@ local function goLive(war: any, now: number)
 	paintPoints(war)
 	allies(war)
 	guards(war)
-	news(string.format("GUILD WAR at %s: %s against %s.", tostring(war.fieldName), war.a.name, war.b.name))
+	news(string.format("GUILD WAR at %s: %s against %s.", tostring(war.fieldName), war.a.name, war.b.name), war)
 	push(war)
 end
 
@@ -485,7 +493,7 @@ local function endWar(war: any, winner: string?, why: string?)
 			pcall(L.S.pushTo, p, { guildWar = GW.view(war, s, os.clock()), over = o })
 		end
 	end
-	news(GW.news("over", war))
+	news(GW.news("over", war), war)
 	lastWar[pairKey(war.a.key, war.b.key)] = os.clock()
 	clearField(war)
 end
@@ -755,7 +763,7 @@ function GuildWars.install(l: any)
 			return { ok = false, error = "Only your guild leader can answer." }
 		end
 		if type(payload) == "table" and payload.accept == true then
-			news(GW.news("accepted", war))
+			news(GW.news("accepted", war), war)
 			goLive(war, os.clock())
 		else
 			war.state = "over"
