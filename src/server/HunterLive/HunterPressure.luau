@@ -4,7 +4,9 @@
 -- smaller one, so better gear is always felt and a perfect build still has a fight on its hands.
 -- The size of the party is handled apart (Dungeon.raidScale).
 return function(sessions, PW, Scaling)
-	return function(m, players, rank)
+	-- kind: "boss" | "elite"; not said: read from the monster itself, else one of the pack (Dungeon
+	-- raises some of those later: Scaling.promote)
+	return function(m, players, rank, kind)
 		if m.pressure then
 			return
 		end
@@ -26,7 +28,8 @@ return function(sessions, PW, Scaling)
 		end
 		local easyHp, easyDmg = Scaling.first(eldest, rank)
 		local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
-		local hp, dmg = Scaling.pressure(lead)
+		m.lead = lead
+		local hp, dmg = Scaling.pressure(lead, kind or (if m.boss then "boss" elseif m.elite or m.mid then "elite" else nil))
 		m.pressure = hp - 1
 		hp *= easyHp
 		dmg *= easyDmg

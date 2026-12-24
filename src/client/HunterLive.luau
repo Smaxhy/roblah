@@ -70,6 +70,7 @@ local GuiKit = require(script.Parent.UI:WaitForChild("Kit"))
 local HunterLive = {
 	walking = false,
 	useAbility = nil :: ((string) -> ())?,
+	aimNow = nil :: (() -> { number }?)?,
 	onBar = nil :: ((any) -> ())?,
 	onCombat = nil :: ((any) -> ())?,
 	openLoadout = nil :: (() -> ())?,
@@ -574,7 +575,7 @@ function HunterLive.start(opts: any?)
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
 	-- you isn't drawn, so the fights you can't see cost your device nothing; yours always are)
 	local FAR_FX = {
-		ability = true, abilityTick = true, abilityCast = true, proc = true, dmg = true, hit = true, swing = true,
+		play = true, ability = true, abilityTick = true, abilityCast = true, proc = true, dmg = true, hit = true, swing = true,
 		slash = true, stagger = true, windup = true, plunge = true, parry = true, dodge = true, dodged = true,
 		block = true, kill = true,
 	}
@@ -624,9 +625,35 @@ function HunterLive.start(opts: any?)
             end
             return
         end
+		if kind == "play" then
+			-- (how moves play, beat by beat: client/PlayFx)
+			(require(script.Parent.PlayFx) :: any).on(d)
+			return
+		elseif kind == "again" then
+			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
+			local h = HunterLive.hud
+			if h and h.setAgain then
+				h:setAgain(d.slot, d.left or 0, d.word, d.hold == true)
+			end
+			return
+		elseif kind == "playMove" then
+			(require(script.Parent.PlayFx) :: any).move(d)
+			return
+		end
 		if kind == "ability" then
 			SkillFx.play(d)
 			abilitySfx("play", d) -- (sfx)
+			if d.player == player.UserId and type(d.steer) == "number" then
+				-- (a move you steer: it goes where you aim until it ends, and your body turns with it)
+				task.spawn(function()
+					local untilT = os.clock() + math.min(d.steer, 6)
+					while os.clock() < untilT and player.Character do
+						local at = HunterLive.aimNow and HunterLive.aimNow()
+						Event:FireServer("skillAim", { aim = at })
+						task.wait(0.12)
+					end
+				end)
+			end
 			return
 		elseif kind == "abilityTick" then
 			SkillFx.tick(d)
@@ -1395,6 +1422,11 @@ function HunterLive.start(opts: any?)
 		toast(text, { level = "warning", key = "nudge|" .. key })
 	end
 	HunterLive.nudge = nudge
+	HunterLive.aimNow = function(): { number }?
+		local at = aimPoint()
+		faceAim(at)
+		return at
+	end
 	useAbility = function(slot: string)
 		local ch = player.Character
 		if not ch then
@@ -1411,6 +1443,13 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			nudge("empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			return
+		end
+		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
+		if hud.againOn and hud:againOn(slot) then
+			local at = aimPoint()
+			faceAim(at)
+			Event:FireServer("skill", { slot = slot, aim = at })
 			return
 		end
 		if (readyAt[slot] or 0) > os.clock() then
@@ -1552,6 +1591,12 @@ function HunterLive.start(opts: any?)
 		if action == "skill" then
 			if type(data) == "table" and type(data.slot) == "string" then
 				useAbility(data.slot)
+			end
+		elseif action == "skillUp" then
+			-- (let go: only a held move minds)
+			local h = HunterLive.hud
+			if type(data) == "table" and h and h.againOn and h:againOn(data.slot, true) then
+				Event:FireServer("skillUp", { slot = data.slot, aim = aimPoint() })
 			end
 		elseif action == "attack" or action == "heavy" then
 			if not hunter and ch and (dungeon == nil) then
@@ -1962,9 +2007,10 @@ function HunterLive.start(opts: any?)
 			hud:moment(m)
 		end
 	end
-	Notices.note = function(text: string, tone: string?)
-		hud:tell(text, tone)
+	Notices.note = function(text: string, tone: string?): boolean
+		return hud:tell(text, tone)
 	end
+	hud.onUnseen = Notices.answer -- (a menu opened over it: the same answer as a card)
 	Notices.sink = function(bag: any): boolean
 		return hud:found(bag, Notices.words(bag))
 	end

@@ -64,6 +64,7 @@ local function binds(): any
 end
 local sprintHeld = false
 -- with LT held, these are the moves
+local SKILL_ID = { Q = "skillQ", E = "skillE", R = "skillR", T = "skillT", G = "skillG" }
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 
 local function isPad(t: Enum.UserInputType): boolean
@@ -235,6 +236,17 @@ local function ended(input: any)
 	end
 	local key, t = input.KeyCode, input.UserInputType
 	local Binds = binds()
+	-- (a held move is loosed by letting its key go: server/HunterLive/Plays)
+	local padName = if typeof(key) == "EnumItem" then key.Name else ""
+	if padLayer and PAD_SLOT[padName] then
+		act("skillUp", { slot = PAD_SLOT[padName] })
+	else
+		for slot, id in SKILL_ID do
+			if Binds.isKey(id, input) then
+				act("skillUp", { slot = slot })
+			end
+		end
+	end
 	if key == Enum.KeyCode.ButtonL3 or (sprintHeld and Binds.isKey("sprint", input)) then
 		sprintHeld = false
 		act("sprint", { on = false })

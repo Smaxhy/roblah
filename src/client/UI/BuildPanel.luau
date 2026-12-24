@@ -200,8 +200,17 @@ function BuildPanel.page(parent: Instance, o: any): any
 			for i, n in w.needs or {} do
 				BuildPanel.need(f, n, 2 + i)
 			end
+			line(f, "Hits", string.format("A blow %d · a move %d · weapon power %d", w.blow or 0, w.move or 0, w.rating or 0), 12, C.text, 13)
+			if w.stepStat then
+				line(f, "Step", if w.stepNext
+					then string.format("%s %d. At %d the weapon itself counts %d%% more, at once.", w.stepStat, w.stepHave or 0, w.stepNext, w.stepGives or 20)
+					else string.format("%s %d: every step reached. The weapon itself counts %d%% more.", w.stepStat, w.stepHave or 0, (w.steps or 0) * (w.stepGives or 20)), 13, C.sub, 12)
+			end
+			if w.passive then
+				line(f, "Passive", string.format("%s%s: %s", w.passive.name, if (w.passive.rank or 0) > 0 then " " .. ({ "I", "II", "III" })[w.passive.rank] else " (asleep)", w.passive.text), 14, if (w.passive.rank or 0) > 0 then C.text else C.faint, 12)
+			end
 			if not w.met then
-				line(f, "Lost", string.format("Until then it loses %d%% of its power and its special effect sleeps.", w.lost or 0), 20, C.crimsonHi)
+				line(f, "Lost", string.format("Until then it loses %d%% of its power and its effect and passive sleep.", w.lost or 0), 20, C.crimsonHi)
 			end
 		end
 		local L = v.load
