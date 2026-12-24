@@ -4143,6 +4143,7 @@ function HunterLive.install(S)
 				stopWalking = stopWalking,
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
+				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
 				-- (a night in their own bed: a little more damage for the first minutes of the next Gate)
 				entered = function(player: Player)

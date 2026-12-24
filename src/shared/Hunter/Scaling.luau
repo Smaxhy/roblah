@@ -392,7 +392,7 @@ end
 -- few at a time, all the time, with no doors between). minutes: how long there is to live through. A
 -- boss: x what a boss of the Gate's rank has. angry: the one left, once the other is down.
 Scaling.RED_FOREST = {
-	above = { hp = 2.6, dmg = 3.5, boss = 2.75 },
+	above = { hp = 2.6, dmg = 2.97, boss = 2.97 },
 	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
 	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 0.96, 0.96, 1.36, 1.45, 2.18, 2.27 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },

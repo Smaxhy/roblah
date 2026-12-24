@@ -101,6 +101,7 @@ function Actions.build(cat: any, env: any): any
 		dungeon = { id = "dungeon", name = "Place inside", list = "dungeons", none = "Any" },
 		layout = { id = "layout", name = "Layout", list = "layouts", none = "Any" },
 		goal = if has("goals") then { id = "goal", name = "Goal", list = "goals", none = "Any" } else nil,
+		turn = if has("turns") then { id = "turn", name = "In the halls", list = "turns", none = "Any" } else nil,
 		where = { id = "where", name = "Where", list = "districts", none = "Near them" },
 		count = { id = "count", name = "How many", items = { { 1, "1" }, { 3, "3" }, { 5, "5" }, { 10, "10" }, { 20, "20" } } },
 		foeRank = { id = "foeRank", name = "As strong as", items = { { 0, "Its own" }, { 1, "E" }, { 2, "D" }, { 3, "C" }, { 4, "B" }, { 5, "A" }, { 6, "S" } } },
@@ -210,6 +211,9 @@ function Actions.build(cat: any, env: any): any
 		local ik = { "rank", "kind", "dungeon", "layout" }
 		if knobs.goal then
 			table.insert(ik, "goal")
+		end
+		if knobs.turn then
+			table.insert(ik, "turn")
 		end
 		add({ id = "gateOpen", g = "gates", n = "Open this Gate in the city", s = "Beside them, or in the district you pick.", w = "gate red double break", me = true, p = { op = "gateSpawn" }, k = gk, shut = true, city = true })
 		add({ id = "gateIn", g = "gates", n = "Go straight inside", s = "The Gate you picked, no walk, no card.", w = "enter dungeon raid", me = true, p = { op = "gateIn" }, k = ik, shut = true, city = true, chips = { { "First room", {}, "Inside the Gate, first room" }, { "Boss", { boss = true }, "Inside the Gate, at its boss" }, { "Enchanted", { enchanted = true }, "Inside the Gate, enchanted boss" } }, also = {

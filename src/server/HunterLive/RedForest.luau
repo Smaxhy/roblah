@@ -211,10 +211,9 @@ function Red.install(C: any): any
 				hpK = Monsters.RANK_HP[rank] / def0.hp * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(F.party) * N.boss.hp[rank] * (if over then N.above.boss else 1)
 				dmgK = Monsters.RANK_DMG[rank] / def0.dmg * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (if over then N.above.dmg else 1)
 			end
-			if inst.danger then
-				hpK *= C.dangerHp(inst)
-				dmgK *= C.dangerDmg(inst)
-			end
+			-- (High-Danger, and the life's difficulty: Easy's are softer, Extreme's harder)
+			hpK *= C.dangerHp(inst)
+			dmgK *= C.dangerDmg(inst)
 			m.hum.MaxHealth = math.max(10, math.floor(m.hum.MaxHealth * hpK))
 			m.hum.Health = m.hum.MaxHealth
 			m.def.dmg *= dmgK
@@ -1267,6 +1266,9 @@ function Red.install(C: any): any
 			F.stage, F.light = "done", "dawn"
 			F.both = both
 			F.share = if both then nil else N.pay
+			-- (the results plate's grade: both bosses against the clock; held out is held out. A long night
+			-- takes more out of you than two halls do)
+			inst.gradeBy = { par = N.minutes[rank] * 60 * 0.6, held = if both then nil else 0.7, long = 2.5, key = "red" }
 			local pos = nil
 			for _, p in crew() do
 				pos = rootOf(p).Position
@@ -1621,7 +1623,17 @@ function Red.install(C: any): any
 							else
 								sim:kill(life, report, cause)
 							end
-							L.fell(player, session, report, "dungeon")
+							if type(life.clears) == "table" then
+								life.clears.streak = 0
+							end
+							if life.alive then
+								-- (another life to spend: Easy)
+								local res = S.lifeResponse(session, report)
+								res.toast = "You got back up. This was one of your lives."
+								S.pushTo(player, res)
+							else
+								L.fell(player, session, report, "dungeon")
+							end
 						elseif s.job ~= tostring(game.JobId) and os.time() < (s.untilT or 0) + 15 then
 							-- (their forest may still stand, on the server they left)
 							-- (they aren't held by a fight on another server meanwhile: it is kept with the seat)

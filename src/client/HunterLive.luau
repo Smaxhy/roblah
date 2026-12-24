@@ -2594,6 +2594,40 @@ function HunterLive.start(opts: any?)
 			CombatWorld.word(at + Vector3.new(0, 5, 0), "RESCUED: " .. string.upper(tostring(d.name or "A HUNTER")), K.heal)
 		end
 	end
+	-- (what else goes on in a hall: server/HunterLive/DungeonTurns) { what, at, radius, color }
+	function COMBAT_FX.turn(d: any)
+		if not d.at or not near(d.at, 220) then
+			return
+		end
+		local at, c, r = v3(d.at), d.color or { 255, 255, 255 }, tonumber(d.radius) or 8
+		local color = Color3.fromRGB(c[1], c[2], c[3])
+		local low = at - Vector3.new(0, 1.6, 0)
+		if d.what == "catch" then
+			pcall(CombatFx.sparks, at, color, 10)
+			pcall(CombatFx.flash, at, color, 0.8)
+			sound("city.crystal", at, 0.7, 1.25)
+		elseif d.what == "kick" then
+			pcall(CombatFx.impact, at, { color = color, weight = 2 })
+			pcall(CombatFx.dust, low, 1.4, 8)
+			sound("weapon.blunt.hit", at, 0.8)
+		elseif d.what == "crack" then
+			pcall(CombatFx.debris, at, 8, Color3.fromRGB(150, 150, 158), 7, 0.9)
+			pcall(CombatFx.dust, low, 1.6, 8)
+			sound("weapon.blunt.hit", at, 0.6, 0.8)
+		elseif d.what == "gong" then
+			pcall(CombatFx.groundRing, at - Vector3.new(0, 4.8, 0), color, r, { dust = true })
+			pcall(CombatFx.sphere, at, color, 3, r * 0.6, 0.7, Enum.Material.ForceField, 0.35)
+			pcall(CombatFx.shakeAt, at, 0.7, 120)
+			sound("bell.hit", at, 1.6, 0.7)
+		else
+			pcall(CombatFx.flash, at, color, math.clamp(r / 4, 1.5, 5))
+			pcall(CombatFx.sphere, at, color, 1.5, r * 0.8, 0.4, Enum.Material.Neon, 0.35)
+			pcall(CombatFx.groundRing, low, color, r, { dust = true })
+			pcall(CombatFx.debris, at, 9, color:Lerp(Color3.fromRGB(110, 98, 86), 0.6), r * 0.7, 0.8)
+			pcall(CombatFx.shakeAt, at, 0.75, 90)
+			sound("weapon.blunt.hit", at, 1.3, 0.7)
+		end
+	end
 	function COMBAT_FX.collapse(d: any)
 		if d.at and near(d.at, 400) then
 			local at = v3(d.at)

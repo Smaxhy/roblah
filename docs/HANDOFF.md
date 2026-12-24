@@ -1728,7 +1728,7 @@ A story's own Red Gates keep their written rooms.
 - **Two ways to win**, one line on the screen: live through the clock (12 to 15 minutes by rank, a last
   stand in the final 90 seconds; pays 45%, no Red Hoard), or put down both the war-leader in the pale camp
   and the old bear in its den (the Red Hoard). When one falls the other comes for you, angrier.
-- **Enemies**: eight walking rounds, camps, dens and archers' decks. A group nobody is near has no body, only
+- **Enemies**: two bands on every walking round, camps, dens and archers' decks. A group nobody is near has no body, only
   a place (`Group.pos`); it gets bodies at 185 studs and loses them at 265, 24 for one Hunter, five more for
   each other, 42 at most. Hunts come all night. A Hunter never goes long without seeing or hearing one.
 - **The cold** runs down in 150 seconds away from a fire, slower while you move or fight, and never takes the
@@ -1741,3 +1741,16 @@ A story's own Red Gates keep their written rooms.
 - **Testing**: `S.HunterLive.dungeons.red.skip(inst, "last" | "elf" | "bear" | "blizzard" | "out")` with
   `inst = S.HunterLive.dungeons.of(player)`. `tests/red_forest_check` walks it, `tests/red_hard_check` plays
   whole nights with measured Hunters and prints the table, `tests/red_gate_check` covers the odds and the hoard.
+
+## 21. What else happens in a Gate
+
+`HunterLive/DungeonTurns.luau`: the halls a Gate's goal leaves alone each get one TURN, so a run is a goal, two
+to four turns and a boss found one way or another. Thirteen of them (`Turns.DEFS`, seven open to E-rank, all by B):
+mana kegs to run into, runaway lights, ones still stone, the gilded one, a burst for three quick kills, a gong
+that stops the hall, a champion's duel, a bounty on a clock, a chest that isn't, a roof that falls on them too, a
+hand through the wall,
+two bound together, a chained beast that fights for you. None waits, none holds a hall shut, none is ever a
+penalty. A Hunter never gets one of the last five (`life.hw.gateTurns`), nor twice in one Gate. A boss's room
+has kegs or a gong about one time in three, and the boss is found hurt, asleep or with two elites in three
+runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
+menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.

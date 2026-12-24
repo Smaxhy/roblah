@@ -246,7 +246,11 @@ function Gates.new(env: any): any
 		islands = "Floating islands", rush = "Champions in a row", hub = "Hub", loop = "Loop", field = "Open field", shaft = "Shaft",
 	}
 	function G.catalog(cat: any)
-		cat.goals, cat.layouts = {}, {}
+		cat.goals, cat.layouts, cat.turns = {}, {}, {}
+		local Turns = liveMod("DungeonTurns")
+		for _, id in (Turns and Turns.order) or {} do
+			table.insert(cat.turns, { id = id, name = Turns.DEFS[id].name, sub = Turns.DEFS[id].line })
+		end
 		local Goals, Builder = liveMod("DungeonGoals"), liveMod("DungeonBuilder")
 		for _, id in (Goals and Goals.order) or {} do
 			table.insert(cat.goals, { id = id, name = Goals.DEFS[id].name, sub = Goals.DEFS[id].card })
@@ -289,8 +293,9 @@ function Gates.new(env: any): any
 		-- (picked for this one Gate alone)
 		local D = dungeons()
 		D.forceLayout, D.forceGoal = known("layouts", a.layout), known("goals", a.goal)
+		D.forceTurn = known("turns", a.turn)
 		local okIn, why = pcall(goIn, who)
-		D.forceLayout, D.forceGoal = nil, nil
+		D.forceLayout, D.forceGoal, D.forceTurn = nil, nil, nil
 		if not okIn or why then
 			return tostring(why)
 		end

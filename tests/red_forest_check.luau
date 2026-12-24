@@ -455,6 +455,9 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		check(hoard ~= nil, "the Red Hoard stands there")
 		check(hana.life.flags.redforest_both == true and (hana.life.flags.redforest_saved or 0) >= 1 and (hana.life.flags.redforest_lost or 0) >= 1, "her life knows who was saved and who was left")
 		check(hana.life.redSeat == nil and hana.life.battle == nil, "and nothing holds her any more")
+		local c = inst.clears and inst.clears[hana.p]
+		check(c and c.haul and c.haul.crystals > 0 and c.haul.money > 0 and c.first and c.streak == 1, "her results plate: graded, and what it paid", c and c.grade)
+		check(inst.goal == nil and inst.secret == nil, "and it had no task and no loose stone of its own")
 		D.leave(hana.p)
 		check(D.of(hana.p) == nil, "she walks out")
 	end
@@ -469,6 +472,8 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		local r = stay(i2, hana, 100, nil)
 		check(i2.done and i2.state == "won" and not F2.both, "lived through it: won, the smaller way", i2.state)
 		check(F2.share and F2.share < 1, "for less of the pay")
+		local c = i2.clears and i2.clears[hana.p]
+		check(c and c.haul and c.haul.crystals > 0 and c.haul.money > 0 and c.streak == 2 and not c.first, "and the plate shows it too", c and string.format("%s, %s money, %s crystals", c.grade, tostring(c.haul and c.haul.money), tostring(c.haul and c.haul.crystals)))
 		local rare = false
 		for _, c in i2.chests or {} do
 			rare = rare or c.rare == "red"
@@ -607,7 +612,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				end
 				t.wait(0.5)
 			end
-			check(i8.done and D.of(jun.p) == nil and D.of(tae.p) == nil and not jun.life.redSeat and not tae.life.redSeat, "both knocked out: it is over, and nobody is left in there", i8.state)
+			check(i8.done and D.of(jun.p) == nil and D.of(tae.p) == nil and not jun.life.redSeat and not tae.life.redSeat, "both knocked out: it is over, and nobody is left in there", string.format("%s; jun in %s alive %s seat %s; tae in %s alive %s seat %s %s", tostring(i8.state), tostring(D.of(jun.p) ~= nil), tostring(jun.life.alive), tostring(jun.life.redSeat), tostring(D.of(tae.p) ~= nil), tostring(tae.life.alive), tostring(tae.life.redSeat), tostring(i8.players[tae.p])))
 		end
 	end
 

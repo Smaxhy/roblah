@@ -215,6 +215,7 @@ local function twistsFor(seed: number, rank: number): { any }
 	return out
 end
 Dungeon.twistsFor = twistsFor
+Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
@@ -763,6 +764,10 @@ function Dungeon.install(L: any)
 			-- (what this hall asks for the Gate's goal: server/HunterLive/DungeonGoals)
 			if room.task and D.goals then
 				objective = D.goals.line(inst, room, os.clock()) or objective
+			end
+			local also = room.turn and D.turns and D.turns.line(room)
+			if also then
+				objective = "Clear the room: " .. also -- (what else goes on in here: DungeonTurns)
 			end
 		end
 		if inst.state == "enter" then
@@ -1496,6 +1501,9 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth * (1 - cut)
 		end
 		hold(inst, room, HOLD_BOSS)
+		if inst.mood and D.turns then
+			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + HOLD_BOSS) -- (how it is found this time)
+		end
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
 	end
@@ -1575,6 +1583,9 @@ function Dungeon.install(L: any)
 		startEvent(inst, room)
 		if room.task and D.goals then
 			D.goals.wake(inst, room, os.clock())
+		end
+		if room.turn and D.turns then
+			D.turns.wake(inst, room, os.clock())
 		end
 	end
 	G.fill = fill
@@ -3835,6 +3846,14 @@ function Dungeon.install(L: any)
 		inst.done = true
 		inst.state = outcome
 		inst.endedAt = os.clock()
+		if inst.forest and inst.lifeRefs then
+			for player in inst.players do -- (however it ended, nothing holds their place in there any more)
+				local held = inst.lifeRefs[player]
+				if held then
+					held.redSeat = nil
+				end
+			end
+		end
 		-- (a Red Gate cleared from the inside: the title "Out of the Red", and the life's count)
 		if outcome == "won" and inst.kind == "red" then
 			for player, st in inst.players do
@@ -4011,6 +4030,9 @@ function Dungeon.install(L: any)
 		end
 		if D.goals then
 			D.goals.stop(inst)
+		end
+		if D.turns then
+			D.turns.stop(inst)
 		end
 		-- (a fork's other side, where a split party fought; the marks where Hunters fell)
 		G.cleanup(inst)
@@ -4296,6 +4318,25 @@ function Dungeon.install(L: any)
 		end
 		if raid and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) then
 			pcall(D.secrets.place, inst)
+		end
+		-- WHAT ELSE HAPPENS IN THERE (server/HunterLive/DungeonTurns): the halls the goal left alone
+		-- each get something of their own, never one of the last few this Hunter had
+		if raid and D.turns and kind ~= "red" and kind ~= "double" and not maiden and not (b.practice or inst.practice) and not (story and story.trial) then
+			local ok, err = pcall(function()
+				local gw = HW.state(life)
+				gw.gateTurns = if type(gw.gateTurns) == "table" then gw.gateTurns else {}
+				for _, id in Dungeon.Turns.assign(inst, spec.seed, gw.gateTurns, D.forceTurn) do
+					table.insert(gw.gateTurns, id)
+				end
+				while #gw.gateTurns > 5 do
+					table.remove(gw.gateTurns, 1)
+				end
+				inst.mood = Dungeon.Turns.mood(rank, spec.seed, gw.gateMood)
+				gw.gateMood = if inst.mood then inst.mood.id else gw.gateMood
+			end)
+			if not ok then
+				warn("[Dungeon] no turns for this Gate: " .. tostring(err))
+			end
 		end
 		-- THE HAUL stays about what it was: a longer Gate has more monsters, each a little less likely
 		-- to leave a crystal (a third more crystals than a short Gate's, and an elite's or a boss's
@@ -5348,6 +5389,9 @@ function Dungeon.install(L: any)
 			stepEvent(inst, room, now)
 			if room.task and D.goals then
 				D.goals.step(inst, room, now, dt)
+			end
+			if room.turn and D.turns then
+				D.turns.step(inst, room, now, dt)
 			end
 			stepAffixes(inst, room, now, dt)
 		end
@@ -6474,6 +6518,9 @@ function Dungeon.install(L: any)
 		if room.task and D.goals then
 			D.goals.cleared(inst, room)
 		end
+		if room.turn and D.turns then
+			D.turns.cleared(inst, room)
+		end
 		if D.friends then
 			pcall(D.friends.cleared, inst, room)
 		end
@@ -6659,7 +6706,7 @@ function Dungeon.install(L: any)
 
 	-- the goals' own hands on all this (server/HunterLive/DungeonGoals)
 	if DungeonGoals then
-		D.goals = DungeonGoals.install({
+		local hands = {
 			Npcs = Npcs, Scaling = Scaling, Monsters = Monsters, folder = folder, spawn = spawnInto, pack = packOf, standing = standing, hp = hpOf, tell = tell, fx = L.fx,
 			dmg = trapDmg, crystals = rewardCrystals, elite = makeElite, chest = spawnChest, beyond = beyondExit,
 			at = function(player: any): Vector3?
@@ -6732,7 +6779,23 @@ function Dungeon.install(L: any)
 			family = function(id: string?): string
 				return if id then "the " .. string.gsub(id, "_", " ") else "the others"
 			end,
-		})
+			-- (the turns': a blow of whoever set it off, a stone from the roof, and a sight for this Gate alone)
+			hurt = function(m: any, amount: number, player: any?)
+				local life = player and lifeOfPlayer(player)
+				if life and L.hurt and pcall(L.hurt, m, amount, life, nil, true) then
+					return
+				end
+				m.hum.Health = math.max(0, m.hum.Health - amount)
+			end,
+			rock = function(inst: any, at: Vector3, radius: number, after: number)
+				dropRock(inst, at, radius, after)
+			end,
+			send = function(inst: any, fx: string, d: any)
+				fxTo(inst, fx, d)
+			end,
+		}
+		D.goals = DungeonGoals.install(hands)
+		D.turns = Dungeon.Turns.install(hands)
 	end
 
 	function D.step(now: number)
