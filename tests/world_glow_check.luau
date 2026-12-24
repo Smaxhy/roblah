@@ -97,7 +97,7 @@ local function look(root: any, where: string)
 			end
 			check(drawn, where .. ": " .. p.Name .. " has something drawn in its place")
 			check(Glow.dress(p) == nil, where .. ": " .. p.Name .. " is dressed once")
-		elseif p.Material == roblox.Enum.Material.Neon and p.Transparency < 0.9 and p.Shape == roblox.Enum.PartType.Block and p.Size.Magnitude > 1 then
+		elseif (p.Material == roblox.Enum.Material.Neon or p:GetAttribute("WasNeon")) and p.Transparency < 0.9 and p.Shape == roblox.Enum.PartType.Block and p.Size.Magnitude > 1 then
 			local s = p.Size
 			local L, low = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 			local r = left[p.Name] or { n = 0, big = 0, size = "", at = where, known = k ~= nil }
@@ -145,7 +145,10 @@ end
 -- the pieces that only come up in play, as the server makes them
 local function piece(name: string, size: any, mat: string, clear: number, shape: string?, cf: any?): any
 	local p = I.new("Part")
-	p.Name, p.Size, p.Material, p.Transparency, p.Anchored = name, size, roblox.Enum.Material[mat], clear, true
+	p.Name, p.Size, p.Material, p.Transparency, p.Anchored = name, size, roblox.Enum.Material[if mat == "WasNeon" then "SmoothPlastic" else mat], clear, true
+	if mat == "WasNeon" then
+		p:SetAttribute("WasNeon", true) -- (a big one, as Hunter/NeonRule leaves it)
+	end
 	p.Shape = roblox.Enum.PartType[shape or "Block"]
 	p.CFrame = cf or CFrame.new(0, 5, 0)
 	p.Parent = workspace
@@ -156,6 +159,7 @@ for _, row in {
 	{ "Seal", Vector3.new(22, 17, 1.6), "Glass", 0.35, "curtain" }, { "Bond", Vector3.new(0.5, 0.5, 14), "Neon", 0.3, "worn" }, { "HelpUp", Vector3.new(5, 0.3, 5), "Glass", 0.45, "worn" },
 	{ "GoalPit", Vector3.new(60, 0.7, 1.6), "Glass", 0.25, "worn" }, { "PowerCrystal3", Vector3.new(2.6, 6, 2.6), "Neon", 0.1, "gem" }, { "DenCrystal", Vector3.new(3.4, 12, 3.4), "Glass", 0.1, "gem" },
 	{ "SplitCore", Vector3.new(9, 4.8, 4.8), "Glass", 0.1, "worn", "Cylinder" }, { "WayOut", Vector3.new(1, 13, 13), "Glass", 0.35, "worn", "Cylinder" }, { "Duty_Crate", Vector3.new(3, 0.3, 3), "Neon", 0.35, "worn" },
+	{ "PaperLantern", Vector3.new(4.6, 5.6, 4.6), "WasNeon", 0, "bulb" }, { "Crystal", Vector3.new(4, 11, 4), "WasNeon", 0, "cut" },
 	{ "Glow", Vector3.new(3.6, 0.2, 2.2), "Neon", 0.35, "worn" }, { "Lantern", Vector3.new(2.6, 3.6, 2.6), "Neon", 0, "bulb" }, { "Crystal", Vector3.new(2, 7, 2), "Neon", 0, "cut" }, { "WeakPoint2", Vector3.new(3, 3, 3), "Neon", 0.45, "worn", "Ball" },
 } do
 	local p = piece(row[1], row[2], row[3], row[4], row[6])

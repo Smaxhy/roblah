@@ -551,8 +551,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function pick(field: string, value: any)
 		remember()
-		local new = snapshot()
-		new[field] = value
+		local new = Looks.with(snapshot(), field, value)
 		if field == "accessories" then
 			-- (the accessory just put on, if any: BUY's)
 			local added = nil
@@ -646,7 +645,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 	local function option(parent: Instance, i: number, o: any, field: string)
-		local on = look[field] == o.id
+		local on = Looks.wearing(look, field, o.id)
 		local shut = locked(field, o.id)
 		local b = make("TextButton", { Name = "Option", LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
 		b:SetAttribute("Field", field)
@@ -725,9 +724,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function fieldSection(order: number, field: string)
 		local CELL = if LookPics.has(field) then UDim2.fromOffset(108, 122) else UDim2.fromOffset(160, 40)
-		local listName = Looks.FIELDS[field]
+		local listName = Looks.listOf(field)
 		local list = Looks[listName]
-		local cur = Looks.find(listName, look[field])
+		local cur = Looks.chosen(look, field)
 		local section = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, body)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, section)
 		if field=="top" then travelSets(section) end

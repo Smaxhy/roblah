@@ -56,7 +56,7 @@ for i = 2, #args do only[args[i]] = true end
 for field, shot in LookPics.SHOT do
 	if next(only) and not only[field] then continue end
 	local seen = {}
-	for _, o in Looks[Looks.FIELDS[field]] do
+	for _, o in Looks[Looks.listOf(field)] do
 		local look = table.clone(Looks.DEFAULT)
 		local pic = LookPics.take(field, o.id, look)
 		if not pic then

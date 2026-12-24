@@ -1780,6 +1780,26 @@ has kegs or a gong about one time in three, and the boss is found hurt, asleep o
 runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
 menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
 
+**Never a Gate without one** (E to B; one in fifty at A): the goal holds 40% of the halls
+(`DungeonGoals.TUNE.share`), an ambush, a surge, a collapse or a corridor gives way when a Gate has fewer free
+halls than `Turns.TUNE.least`, and if there is still none the goal gives up its last hall. Whoever changes
+`DungeonBuilder.HALLS` or the events should count again (`tests/gate_turns_check boss` opens five Gates).
+
+**What only this place does** (`HunterLive/DungeonOwn.luau`): every one of the 67 kinds of place has one thing no
+other has, with its own name, line and look, in one hall of nearly every run (with two or more
+free halls always, with one in seven of ten). Twelve ways of working under them (`Own.HOW`): something on rails you call,
+a shake that drops things, a light that mends you, pods, a mouth under the floor, a gust, a blow the walls give
+back, the fallen who get up for you, one picked out in the light, a beat in the floor, a wheel of three spins, a
+bell that holds everyone but you. Each one wounds what is in the hall by a share of its Health, so it helps the
+weakest Hunter as much as the strongest (`Own.TUNE`). Four of them can be in a boss's room (`Own.BOSS`).
+
+**Six kinds of place added on 24 December**, each a theme file in `HunterLive/Themes`, a boss, a mid boss and one
+of the ways above: the fair (E, D), the night school (E to C), the ship that didn't sink (D to B), the empty
+opera house (C to A), the night observatory (B to S) and the glass of hours (A, S). A new kind needs: the
+theme file, a line in `DungeonPlaces`, `PlaceKin.LIKE` (which older kind lends it its small tables), its bosses in
+`BossLooks`, `BossBook`, `EncounterScore`, and its own thing in `DungeonOwn`; `tests/gate_turns_check own` and
+`tests/dungeon_types_check` say what is missing.
+
 ## 23. The pace: from one fight to the next
 
 What a player waits for, walks through or presses for nothing, and the tests that keep it short.

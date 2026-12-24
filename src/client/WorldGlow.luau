@@ -55,12 +55,17 @@ WorldGlow.KIND = {
 	-- (a boss's game, a hard island, a hunt)
 	WeakPoint = WORN, RunePad = WORN, SplitCore = WORN, GatherMark = WORN, SpreadMark = WORN, ExitGate = WORN, WayOut = WORN, ["Rogue challenge"] = WORN,
 	Duty_ = WORN, ["Field recording "] = WORN,
-	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, 
-	Crystal = CUT, RoofCrystal = CUT, StarShard = CUT, Shard = CUT, Coral = CUT, Icicle = CUT,
-	Light = BULB, Lamp = BULB, LampHead = BULB, Lantern = BULB, PaperLantern = BULB, MastLamp = BULB, GraveLight = BULB, Pendant = WORN, ["Undercroft light"] = BULB,
+	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, GreatCrystal = GEM,
+	Crystal = CUT, RoofCrystal = CUT, StarShard = CUT, Shard = CUT, Coral = CUT, Icicle = CUT, StandingIce = CUT,
+	Light = BULB, Lamp = BULB, LampHead = BULB, Lantern = BULB, PaperLantern = BULB, MastLamp = BULB, GraveLight = BULB, GateLantern = BULB, WayLamp = BULB, Spray = WORN, Pendant = WORN, ["Undercroft light"] = BULB,
 } :: { [string]: any }
 -- (what light and water are built of; big ones are made plain by Hunter/NeonRule before they get here)
 local LIT = { Neon = true, Glass = true, SmoothPlastic = true }
+
+-- (Neon, or it was: the Neon rule makes a big lamp or crystal plain, and says so)
+local function light(p: any): boolean
+	return p.Material == Enum.Material.Neon or p:GetAttribute("WasNeon") == true
+end
 
 local function on(p: any, prop: string, f: () -> ())
 	pcall(function()
@@ -347,7 +352,7 @@ end
 
 -- (this one changes the part's own shape, on this screen: nothing is added, nothing hidden)
 function MAKE.cut(p: any, _k: any): boolean
-	if p.Shape ~= Enum.PartType.Block or p.Material ~= Enum.Material.Neon then
+	if p.Shape ~= Enum.PartType.Block or not light(p) then
 		return false
 	end
 	p.Shape = Enum.PartType.CornerWedge
@@ -358,7 +363,7 @@ end
 -- mesh client/KitDresser may lay there takes its look from it)
 function MAKE.bulb(p: any, _k: any): boolean
 	local s = p.Size
-	if math.min(s.X, s.Y, s.Z) < 0.5 * math.max(s.X, s.Y, s.Z) or p.Material ~= Enum.Material.Neon then
+	if math.min(s.X, s.Y, s.Z) < 0.5 * math.max(s.X, s.Y, s.Z) or not light(p) then
 		return false -- (a strip light is a strip)
 	end
 	local wide, high = math.max(s.X, s.Z), s.Y
@@ -402,7 +407,7 @@ function WorldGlow.dress(p: any): string?
 		return nil
 	end
 	-- (made plain by the Neon rule: see-through, or a fall of fire. A solid thing of the same name isn't)
-	if p.Material ~= Enum.Material.Neon and (p.Transparency >= 0.97 or (p.Transparency <= 0.02 and not k.fire)) then
+	if not light(p) and (p.Transparency >= 0.97 or (p.Transparency <= 0.02 and not k.fire)) then
 		return nil
 	end
 	local ok, done = pcall(MAKE[k.kind], p, k)

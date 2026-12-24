@@ -989,13 +989,15 @@ local function ghost(p: any)
 	end)
 end
 FxShipped.ghost = ghost
--- a part's own colour: client/LightGuard takes a Neon part down to 0.61, and may have been there first
+-- a part's own colour: client/LightGuard takes a Neon part down to 0.61, Hunter/NeonRule a big one to
+-- 0.82, and either may have been there first
 local function hue(p: any): Color3
 	local c = p.Color
-	if not p:GetAttribute("NeonToned") then
+	local toned = if p:GetAttribute("WasNeon") then 0.82 elseif p:GetAttribute("NeonToned") then 0.61 else nil
+	if not toned then
 		return c
 	end
-	local k = min(1 / 0.61, 1 / max(c.R, c.G, c.B, 0.01))
+	local k = min(1 / toned, 1 / max(c.R, c.G, c.B, 0.01))
 	return if k > 1 then Color3.new(min(1, c.R * k), min(1, c.G * k), min(1, c.B * k)) else c
 end
 FxShipped.hue = hue
