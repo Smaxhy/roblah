@@ -179,6 +179,15 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			return
 		end
 		local c = board.counts or {}
+		-- (nine zeros are nothing to look at)
+		local any = #(board.history or {}) > 0
+		for _, n in c do
+			any = any or (tonumber(n) or 0) > 0
+		end
+		if not any then
+			Kit.empty(body, "What you live through goes here: Gates near you, raids, the people you save.", 1, "gate")
+			return
+		end
 		-- the totals as tiles
 		local tiles = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = body }, {
 			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 62), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
