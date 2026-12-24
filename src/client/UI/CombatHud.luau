@@ -292,6 +292,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 		return C.accent
 	end
 	self.onAction = o.onAction or function() end
+	self.onUnseen = o.onUnseen
 	self.visible = false
 	-- what it was last told, so a new layout can be painted at once
 	self.s = { identity = { rank = 0 }, vitals = {}, slots = {}, ready = {}, dungeon = nil, nearby = nil, target = nil, hits = 0, hitAge = 99 }
@@ -435,6 +436,11 @@ function CombatHud:setMenu(open: boolean)
 	end
 	self.menuUp = open
 	if open then
+		-- (an answer to a press isn't a mark of the fight: it goes on over the menu)
+		local said = self.s.note
+		if said and said.plain and self.onUnseen then
+			self.onUnseen(said.text, said.tone)
+		end
 		self.s.hits, self.s.hitAge, self.s.string, self.s.note, self.comboAt = 0, 99, nil, nil, nil
 		self.combo.Visible, self.comboName.Visible = false, false
 		if self.live then
@@ -1378,10 +1384,16 @@ function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
 	self:paintNote()
 end
 -- why a press did nothing, or something urgent (client/Notices, in a fight): the same quiet line
-function CombatHud:tell(text: string, tone: string?)
+-- (-> false when it couldn't be seen here: a menu over the fight, the fallen plate, the HUD away.
+-- Whoever asked shows it another way: client/Notices)
+function CombatHud:tell(text: string, tone: string?): boolean
+	if self.menuUp or not (self.root and self.root.Visible) or (self.downPlate ~= nil and self.downPlate.Visible) then
+		return false
+	end
 	self:wake()
-	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.4 }
+	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.6, tone = tone }
 	self:paintNote()
+	return true
 end
 function CombatHud:paintNote()
 	local v = self.s.note
@@ -2193,7 +2205,8 @@ function CombatHud:step(dt: number)
 	end
 	local note = self.s.note
 	if note then
-		if not on or self.clock >= note.untilAt then
+		-- (an answer to your own press stays its time, whatever the fight does)
+		if (not on and not note.plain) or self.clock >= note.untilAt then
 			self.s.note = nil
 			self:paintNote()
 		elseif math.ceil(note.untilAt - self.clock) ~= note.shown then

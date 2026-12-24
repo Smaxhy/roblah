@@ -256,7 +256,8 @@ function App.start()
 		DisplayOrder = 30,
 		Parent = playerGui,
 	})
-	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 10)
+	-- (over every sheet and menu: the answer to a press is no use under the thing you pressed)
+	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 46)
 	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
 	-- dungeon HUD's GEAR) it opens here, on a layer the walk keeps on (client/HunterLive KEEP_ON)
 	local _, gearColumn = layerGui(playerGui, "LifeSimGear", 11)
