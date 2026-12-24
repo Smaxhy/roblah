@@ -427,7 +427,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local setTab: (string) -> ()
 	local page: Instance? = nil
 	local allTitles = false
-	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "build", "STATS", "STATS" }, { "mastery", "MOVES", "MOVES" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
+	local TABS = { { "sky", "SKILLS", "SKILLS" }, { "build", "STATS", "STATS" }, { "mastery", "MASTERY", "MASTERY" }, { "titles", "TITLES", "TITLES" }, { "ascend", "ASCEND", "ASCEND" }, { "bounties", "BOUNTIES", "BOUNTY" } }
 	for i, t in TABS do
 		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / #TABS, -5, 1, 0), BackgroundTransparency = 1, AutoButtonColor = false, Text = if narrow then t[3] else t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 14, ZIndex = Z + 3 }, tabs)
 		local line = make("Frame", { Name = "Line", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.7, 0, 0, 2), BackgroundColor3 = C.mana, BorderSizePixel = 0, Visible = false, ZIndex = Z + 4 }, b)

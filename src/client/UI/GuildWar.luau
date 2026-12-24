@@ -125,7 +125,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 			end
 		end
 		if not d.guild then
-			row("You need a guild to go to war. Make or join one in Home and guild.")
+			row("You need a guild to go to war. Make or join one: Map, then Home and guild.")
 			return
 		end
 		local w = d.war
@@ -218,7 +218,7 @@ end
 function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local w = payload.guildWar
 	if payload.guildWarOffer and not payload.toast then
-		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home and guild to answer.", { notice = "important", title = "GUILD WAR", key = "guildwar" })
+		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open the map, then Home and guild, to answer.", { notice = "important", title = "GUILD WAR", key = "guildwar" })
 	end
 	if type(w) ~= "table" then
 		return
