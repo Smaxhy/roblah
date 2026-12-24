@@ -16,17 +16,20 @@ return function(G: any): any
 		local g = V(at.X, y, at.Z)
 		local turn = d.n * 1.3
 		local base = CFrame.new(g) * CFrame.Angles(0, turn, 0)
-		local rest = { base * CFrame.new(0, 3.4, 0) * CFrame.Angles(0.07, 0, -0.06), base * CFrame.new(1.7, 1.6, 0.5) * CFrame.Angles(0.1, 0.4, -0.2), base * CFrame.new(-1.6, 1.1, -0.4) * CFrame.Angles(0, -0.5, 0.24) }
-		local size = { V(3.6, 7.6, 2.2), V(1.9, 3.8, 1.9), V(1.7, 2.8, 1.8) }
-		local col = { ROCK, DARK, PALE }
+		-- (one tall split rock in two shades, and two that came up beside it)
+		local lean = base * CFrame.new(0, 3.6, 0) * CFrame.Angles(0.07, 0, -0.06)
+		local rest = { lean * CFrame.new(-1.1, 0, 0), lean * CFrame.new(1.1, -0.3, 0), base * CFrame.new(1.9, 1.7, 0.5) * CFrame.Angles(0.1, 0.4, -0.2), base * CFrame.new(-1.8, 1.2, -0.4) * CFrame.Angles(0, -0.5, 0.24) }
+		local size = { V(2.2, 8.4, 2.4), V(2.2, 7.6, 2.8), V(2.2, 4.2, 2.2), V(2, 3.2, 2.1) }
+		local col = { ROCK, DARK, DARK, PALE }
+		local as = { "blade", "edge", "stone", "stone" }
 		local parts = {}
-		for i = 1, 3 do
-			table.insert(parts, G.solid({ Size = size[i], CFrame = rest[i] - V(0, 9, 0), Color = col[i], Material = Enum.Material.Slate }, (d.left or 22) + 2))
+		for i = 1, 4 do
+			table.insert(parts, G.solid({ As = as[i], Size = size[i], CFrame = rest[i] - V(0, 9, 0), Color = col[i], Material = Enum.Material.Slate }, (d.left or 22) + 2))
 		end
 		local h = G.stand(d, d.n, parts, d.left or 22, function(h, _dt, t)
 			local k = math.min(1, t / 0.14)
 			for i, p in h.parts do
-				p.CFrame = rest[i] - V(0, (1 - k * k) * 8, 0)
+				G.put(p, rest[i] - V(0, (1 - k * k) * 8, 0))
 			end
 			if k >= 1 then
 				h.step = nil
@@ -43,7 +46,7 @@ return function(G: any): any
 			-- (each blow it takes, it leans further)
 			for i, p in h.parts do
 				h.rest[i] *= CFrame.Angles(0.07, 0, 0.05)
-				p.CFrame = h.rest[i]
+				G.put(p, h.rest[i])
 			end
 		end
 		X.sparks(G.lookAt(d, at, "earth"), at + V(0, 2, 0), 3)
@@ -81,9 +84,11 @@ return function(G: any): any
 			local far = inner + (r - inner) * math.sqrt(i / n)
 			local p = I.ground(I.at + V(math.cos(a), 0, math.sin(a)) * far)
 			local h = tall * (0.6 + (i * 7 % 5) * 0.13)
-			for k = 0, 1 do
-				table.insert(parts, G.solid({ Size = V(h * (0.34 - k * 0.14), h * (0.6 + k * 0.4), h * (0.3 - k * 0.12)), CFrame = CFrame.new(p + V(0, h * (0.26 + k * 0.2), 0)) * CFrame.Angles((i % 3 - 1) * 0.14, a, (i % 2 - 0.5) * 0.2), Color = if k == 1 then PALE elseif i % 2 == 0 then ROCK else DARK, Material = Enum.Material.Slate }, life + 1))
-			end
+			G.leaf(function(size: Vector3, cf: CFrame, color: Color3, as: string): BasePart
+				local q = G.solid({ As = as, Size = size, CFrame = cf, Color = color, Material = Enum.Material.Slate }, life + 1)
+				table.insert(parts, q)
+				return q
+			end, V(h * 0.62, h, h * 0.42), CFrame.new(p + V(0, h * 0.44, 0)) * CFrame.Angles((i % 3 - 1) * 0.14, a, (i % 2 - 0.5) * 0.2), if i % 2 == 0 then ROCK else DARK, PALE)
 		end
 		return parts
 	end
@@ -91,14 +96,14 @@ return function(G: any): any
 		return function(h: any, _dt: number, t: number)
 			local k = math.min(1, t / time)
 			for i, p in h.parts do
-				p.CFrame = rest[i] - V(0, (1 - (1 - (1 - k) ^ 3)) * up, 0)
+				G.put(p, rest[i] - V(0, (1 - (1 - (1 - k) ^ 3)) * up, 0))
 			end
 		end
 	end
 	local function where(parts: { BasePart }): { CFrame }
 		local out = {}
 		for i, p in parts do
-			out[i] = p.CFrame
+			out[i] = G.at(p)
 		end
 		return out
 	end
@@ -126,7 +131,7 @@ return function(G: any): any
 			local parts = {}
 			for i = 1, 5 do
 				local a = i / 5 * math.pi * 2
-				table.insert(parts, G.solid({ Size = V(1.8, 3.4, 1.4), CFrame = CFrame.lookAt(g + V(math.cos(a) * 1.9, 1.3, math.sin(a) * 1.9), g + V(0, 2.6, 0)) * CFrame.Angles(math.rad(-20), 0, 0), Color = if i % 2 == 0 then ROCK else DARK, Material = Enum.Material.Slate }, (d.left or 4) + 1))
+				table.insert(parts, G.solid({ As = if i % 2 == 0 then "blade" else "edge", Size = V(2.1, 4, 1.5), CFrame = CFrame.lookAt(g + V(math.cos(a) * 1.9, 1.3, math.sin(a) * 1.9), g + V(0, 2.6, 0)) * CFrame.Angles(math.rad(-20), 0, 0), Color = if i % 2 == 0 then ROCK else DARK, Material = Enum.Material.Slate }, (d.left or 4) + 1))
 			end
 			T.stand(d, "shackles", parts, d.left or 4, rising(where(parts), 5, 0.14))
 			X.blow(G.look(I), I.at, 3, { R = 7, spikes = "stone" })
@@ -159,14 +164,15 @@ return function(G: any): any
 	}
 	-- (one shoulder is a cliff, the other is not: a lopsided, very heavy shape)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for i = 1, 2 + tier do
-			local h = 2.6 - i * 0.32
-			table.insert(out, G.piece(root, V(1.1, h, 1), CFrame.new(1.2 + (i - 1) * 0.42, 1.2 + h * 0.36 - i * 0.12, 0.35 - (i % 2) * 0.5) * CFrame.Angles(math.rad((i % 2) * 12 - 6), i, -math.rad(8 + i * 6)), if i % 3 == 0 then PALE elseif i % 2 == 0 then DARK else ROCK, Enum.Material.Slate))
+			local h = 3.7 - i * 0.42
+			D.leaf(V(1.5, h, 1.1), CFrame.new(1 + (i - 1) * 0.44, 0.9 + h * 0.36 - i * 0.1, 0.5 - (i % 2) * 0.6) * CFrame.Angles(math.rad((i % 2) * 12 - 6), i % 2 * 0.5 - 0.25, -math.rad(4 + i * 8)), if i % 2 == 0 then DARK else ROCK, PALE, Enum.Material.Slate)
 		end
-		table.insert(out, G.piece(root, V(1.2, 0.8, 1.3), CFrame.new(-1.35, 1.25, 0) * CFrame.Angles(0, 0, math.rad(14)), ROCK, Enum.Material.Slate))
-		for i = 1, 4 do
-			table.insert(out, G.piece(root, V(0.9, 0.9, 0.5), CFrame.new((i - 2.5) * 0.62, -1.3 - (i % 2) * 0.25, 0.75) * CFrame.Angles(0.2, 0, (i - 2.5) * 0.12), if i % 2 == 0 then DARK else ROCK, Enum.Material.Slate))
+		D.leaf(V(1.4, 1.3, 1.4), CFrame.new(-1.5, 1.1, 0) * CFrame.Angles(0, 0, math.rad(38)), ROCK, DARK, Enum.Material.Slate)
+		-- (scree down the back)
+		for i = 1, 5 do
+			D.leaf(V(1, 1.7 - (i % 2) * 0.4, 0.5), CFrame.new((i - 3) * 0.52, -0.7 - (i % 2) * 0.35, 0.72) * CFrame.Angles(0.14, 0, (i - 3) * 0.12), if i % 2 == 0 then DARK else ROCK, if i % 2 == 0 then ROCK else PALE, Enum.Material.Slate, true)
 		end
 		return out
 	end

@@ -22,12 +22,12 @@ return function(G: any): any
 			local out = V(math.cos(a), 0, math.sin(a))
 			local cf = CFrame.lookAt(V(at.X, y, at.Z) + out * (1.3 + size * 0.7), V(at.X, y, at.Z)) * CFrame.Angles(math.rad(-16), 0, math.rad((i % 3 - 1) * 9)) * CFrame.new(0, h * 0.42, 0)
 			table.insert(rest, cf)
-			table.insert(parts, G.solid({ Size = V(0.9 + size * 0.35, h, 0.4), CFrame = cf, Color = if i % 3 == 0 then PALE elseif i % 3 == 1 then ICE else DEEP, Material = Enum.Material.Glass, Transparency = 0.25 }, (d.left or 4) + 3))
+			table.insert(parts, G.solid({ As = if i % 2 == 0 then "blade" else "edge", Size = V(1.3 + size * 0.45, h * 1.12, 0.6), CFrame = cf, Color = if i % 3 == 0 then PALE elseif i % 3 == 1 then ICE else DEEP, Material = Enum.Material.Glass, Transparency = 0.25 }, (d.left or 4) + 3))
 		end
 		G.stand(d, d.n, parts, (d.left or 4) + 6, function(h, _dt, t)
 			local k = math.clamp(t / 0.16, 0, 1)
 			for i, p in h.parts do
-				p.CFrame = rest[i] - V(0, (1 - k * k) * 4, 0)
+				G.put(p, rest[i] - V(0, (1 - k * k) * 4, 0))
 			end
 			if k >= 1 then
 				h.step = nil
@@ -62,7 +62,7 @@ return function(G: any): any
 			local parts = {}
 			for i = 0, n do
 				local p = I.ground(I.at + I.dir * len * i / n) + V(0, 0.08, 0)
-				table.insert(parts, G.solid({ Size = V(6 + i % 3, 0.16, 4.6), CFrame = CFrame.lookAt(p, p + I.dir) * CFrame.Angles(0, (i % 3 - 1) * 0.22, 0), Color = if i % 2 == 0 then ICE else PALE, Material = Enum.Material.Ice, Transparency = 0.15 }, (d.left or 5) + 1))
+				table.insert(parts, G.solid({ As = "disc", Size = V(6 + i % 3, 0.16, 5.4), CFrame = CFrame.lookAt(p, p + I.dir) * CFrame.Angles(0, (i % 3 - 1) * 0.22, 0), Color = if i % 2 == 0 then ICE else PALE, Material = Enum.Material.Ice, Transparency = 0.15 }, (d.left or 5) + 1))
 			end
 			T.stand(d, "road", parts, d.left or 5)
 			X.spikes(P, I.to, 5, "ice")
@@ -109,15 +109,18 @@ return function(G: any): any
 	}
 	-- (long icicles over the shoulders, and a frozen scarf down the back)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for i = 1, 2 + tier do
 			for _, s in { -1, 1 } do
-				local h = 1.1 + (2 + tier - i) * 0.35
-				table.insert(out, G.piece(root, V(0.3, h, 0.3), CFrame.new(s * (0.7 + i * 0.34), 1.2, 0.3) * CFrame.Angles(math.rad(14), 0, s * -math.rad(12 + i * 11)) * CFrame.new(0, h * 0.5, 0), if i % 2 == 0 then PALE else ICE, Enum.Material.Glass))
+				local h = 1.5 + (2 + tier - i) * 0.5
+				D.leaf(V(0.52, h, 0.4), CFrame.new(s * (0.55 + i * 0.3), 0.95, 0.45) * CFrame.Angles(math.rad(12), 0, s * -math.rad(8 + i * 13)) * CFrame.new(0, h * 0.5, 0), if i % 2 == 0 then PALE else ICE, if i % 2 == 0 then ICE else DEEP, Enum.Material.Glass)
 			end
 		end
-		for i = 1, 3 + tier do
-			table.insert(out, G.piece(root, V(0.95 - i * 0.08, 0.85, 0.12), CFrame.new(0.35 + i * 0.1, 0.9 - i * 0.62, 0.7 + i * 0.13) * CFrame.Angles(math.rad(14), 0, math.rad(-10)), if i % 2 == 0 then ICE else PALE, Enum.Material.Ice))
+		-- (the scarf: three lengths of it, frozen where they blew)
+		D.add("rod", V(1.7, 0.42, 0.42), CFrame.new(0, 0.95, 0.35), PALE, Enum.Material.Ice)
+		for i = 1, 3 do
+			local h = 3.6 - i * 0.7
+			D.leaf(V(0.66, h, 0.14), CFrame.new(-0.5 + i * 0.42, 0.9 - h / 2, 0.7 + i * 0.1) * CFrame.Angles(math.rad(16 + i * 4), 0, math.rad(i * 7 - 4)), if i % 2 == 0 then ICE else PALE, if i % 2 == 0 then PALE else ICE, Enum.Material.Ice, true)
 		end
 		return out
 	end

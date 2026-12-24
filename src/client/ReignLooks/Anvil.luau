@@ -1,5 +1,5 @@
 --[[
-	THE HEAT, DRAWN (Hunter/ReignsMore: iron_breaker). A black square hammer that falls out of the air,
+	THE HEAT, DRAWN (Hunter/ReignsMore: iron_breaker). A black drum of a hammer that falls out of the air,
 	and iron that goes from dark to orange. The glow is on the iron, never on the air round it.
 ]]
 local V = Vector3.new
@@ -11,20 +11,20 @@ local HOT = Color3.fromRGB(255, 160, 80)
 return function(G: any): any
 	local X = G.X
 	local serial = 0
-	-- a hammer: a block and its handle, coming down on `at` in `time`
+	-- a hammer: a drum of iron and its handle, coming down on `at` in `time`
 	local function hammer(at: Vector3, s: number, time: number, life: number, color: Color3): ({ BasePart }, any)
 		local parts = {
-			G.solid({ Size = V(3.4, 2.4, 2.4) * s, CFrame = CFrame.new(0, -500, 0), Color = IRON, Material = Enum.Material.Metal }, life + 1),
+			G.solid({ As = "rod", Size = V(3.6, 2.6, 2.6) * s, CFrame = CFrame.new(0, -500, 0), Color = IRON, Material = Enum.Material.Metal }, life + 1),
 			G.solid({ Size = V(3.5, 0.5, 2.5) * s, CFrame = CFrame.new(0, -500, 0), Color = color, Material = Enum.Material.Neon }, life + 1),
-			G.solid({ Size = V(0.5, 0.5, 6) * s, CFrame = CFrame.new(0, -500, 0), Color = Color3.fromRGB(94, 70, 54), Material = Enum.Material.Wood }, life + 1),
+			G.solid({ As = "rodZ", Size = V(0.5, 0.5, 6) * s, CFrame = CFrame.new(0, -500, 0), Color = Color3.fromRGB(94, 70, 54), Material = Enum.Material.Wood }, life + 1),
 		}
 		return parts, function(h: any, _dt: number, t: number)
 			local k = math.min(1, t / time)
 			-- (an arc, the way an arm brings it down)
 			local cf = CFrame.new(at + V(0, 1.2 * s, 0)) * CFrame.new(0, 0, 6 * s) * CFrame.Angles(math.rad(100 * (1 - k * k)), 0, 0) * CFrame.new(0, 0, -6 * s)
-			h.parts[1].CFrame = cf
-			h.parts[2].CFrame = cf * CFrame.new(0, -0.98 * s, 0)
-			h.parts[3].CFrame = cf * CFrame.new(0, 0, 4 * s)
+			G.put(h.parts[1], cf)
+			G.put(h.parts[2], cf * CFrame.new(0, -0.98 * s, 0))
+			G.put(h.parts[3], cf * CFrame.new(0, 0, 4 * s))
 		end
 	end
 	local world: any = {}
@@ -59,7 +59,7 @@ return function(G: any): any
 			local root = G.root(d)
 			if root then
 				for i, p in h.parts do
-					p.CFrame = root.CFrame * CFrame.new(0, 1.1 - i * 0.62, 0.66)
+					G.put(p, root.CFrame * CFrame.new(0, 1.1 - i * 0.62, 0.66))
 					p.Transparency = (if d.how == 2 then 0.1 else 0.4) + math.sin(t * 6 + i) * 0.1
 				end
 			end
@@ -127,10 +127,10 @@ return function(G: any): any
 			local time = d.time or 2.2
 			X.dim(P, 0.5, time)
 			T.stand(d, "edge", T.edge(I, I.at, I.radius, time), time)
-			-- (the street as an anvil: a square plate under everyone, warming)
+			-- (the street as an anvil: one plate under everyone, warming)
 			local g = I.ground(I.at)
 			local side = I.radius * 1.2
-			local face = G.solid({ Size = V(side, 0.4, side), CFrame = CFrame.new(g + V(0, 0.05, 0)), Color = IRON, Material = Enum.Material.Metal }, time + 1.5)
+			local face = G.solid({ As = "disc", Size = V(side, 0.4, side), CFrame = CFrame.new(g + V(0, 0.05, 0)), Color = IRON, Material = Enum.Material.Metal }, time + 1.5)
 			T.stand(d, "anvil", { face }, time + 0.8, function(h, _dt, t)
 				h.parts[1].Color = IRON:Lerp(WARM, math.clamp(t / time, 0, 1) ^ 2)
 			end)
@@ -148,16 +148,26 @@ return function(G: any): any
 	}
 	-- (an anvil's horn on each shoulder, square and level: as wide as a door)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for _, s in { -1, 1 } do
-			table.insert(out, G.piece(root, V(1.7 + tier * 0.12, 0.7, 1.5), CFrame.new(s * 1.45, 1.35, 0), IRON))
-			table.insert(out, G.piece(root, V(1.1, 0.45, 1.05), CFrame.new(s * 1.35, 0.85, 0), IRON))
-			table.insert(out, G.piece(root, V(0.9, 0.4, 0.6), CFrame.new(s * (2.45 + tier * 0.1), 1.45, 0) * CFrame.Angles(0, 0, s * 0.12), STEEL))
-			table.insert(out, G.piece(root, V(1.3, 0.1, 0.24), CFrame.new(s * 1.45, 1.72, 0), WARM, Enum.Material.Neon))
+			-- (the drum, its two bands, the horn out to the side, and the heat along its top)
+			local w = 1.5 + tier * 0.12
+			D.add("rod", V(w, 1.25, 1.25), CFrame.new(s * 1.4, 1.2, 0), IRON)
+			for _, x in { -0.42, 0.42 } do
+				D.add("disc", V(0.2, 1.44, 1.44), CFrame.new(s * 1.4 + x * w, 1.2, 0), STEEL)
+			end
+			D.leaf(V(1, 1.5 + tier * 0.25, 0.9), CFrame.new(s * (2.1 + tier * 0.2), 1.25, 0) * CFrame.Angles(0, 0, s * -math.rad(84)), STEEL, IRON)
+			D.add(nil, V(w, 0.24, 0.24), CFrame.new(s * 1.4, 1.84, 0), if tier >= 3 then HOT else WARM, Enum.Material.Neon)
 		end
+		-- (a smith's apron of round bars, and a hammer across the back)
 		for i = 1, tier + 1 do
-			table.insert(out, G.piece(root, V(2.2 - i * 0.2, 0.5, 0.26), CFrame.new(0, -0.9 - i * 0.52, -0.62), if i % 2 == 0 then IRON else STEEL))
+			D.add("rod", V(2.1 - i * 0.16, 0.42, 0.42), CFrame.new(0, -0.8 - i * 0.44, -0.5), if i % 2 == 0 then IRON else STEEL)
 		end
+		local back = CFrame.new(0, 0.7, 1) * CFrame.Angles(0, 0, math.rad(38))
+		D.add("rod", V(0.26, 5, 0.26), back * CFrame.new(0, -0.3, 0), Color3.fromRGB(94, 70, 54), Enum.Material.Wood)
+		D.add("rod", V(2.4, 1.2, 1.2), back * CFrame.new(0, 2.2, 0), IRON)
+		D.add("disc", V(0.24, 1.4, 1.4), back * CFrame.new(-0.95, 2.2, 0), STEEL)
+		D.add("disc", V(0.24, 1.4, 1.4), back * CFrame.new(0.95, 2.2, 0), STEEL)
 		return out
 	end
 	return { world = world, moves = moves, crown = crown, form = form, element = "fire", spikes = "plate" }

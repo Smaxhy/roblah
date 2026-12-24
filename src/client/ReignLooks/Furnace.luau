@@ -19,11 +19,11 @@ return function(G: any): any
 		local parts, rest = {}, {}
 		local function add(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material)
 			table.insert(rest, { size, cf })
-			table.insert(parts, G.solid({ Size = size, CFrame = CFrame.new(0, -500, 0), Color = color, Material = mat }, (d.left or 18) + 4))
+			table.insert(parts, G.solid({ As = if mat == Enum.Material.Neon then nil else "stone", Size = size, CFrame = CFrame.new(0, -500, 0), Color = color, Material = mat }, (d.left or 18) + 4))
 		end
 		for i = 1, if few then 2 else 4 do
 			local a = i * 1.7
-			add(V(1.3, 0.8, 1.1), CFrame.new(math.cos(a) * 0.9, 0.35, math.sin(a) * 0.9) * CFrame.Angles(0.3 * i, a, 0.2), CINDER, Enum.Material.Slate)
+			add(V(1.7, 1.1, 1.5), CFrame.new(math.cos(a) * 0.9, 0.4, math.sin(a) * 0.9) * CFrame.Angles(0.3 * i, a, 0.2), CINDER, Enum.Material.Slate)
 		end
 		for i = 1, if few then 3 else 5 do
 			local a = i / (if few then 3 else 5) * math.pi * 2
@@ -41,11 +41,11 @@ return function(G: any): any
 				if i > cindersN then
 					-- (a tongue licks: longer, shorter, never the same as its neighbour)
 					local lick = 0.8 + 0.3 * math.sin(t * 9 + i * 2.1)
-					p.Size = V(s.X, s.Y * lick, s.Z) * x.k
-					p.CFrame = base * CFrame.new(cf.Position * x.k) * cf.Rotation
+					G.size(p, V(s.X, s.Y * lick, s.Z) * x.k)
+					G.put(p, base * CFrame.new(cf.Position * x.k) * cf.Rotation)
 				else
-					p.Size = s * x.k
-					p.CFrame = base * CFrame.new(cf.Position * x.k) * cf.Rotation
+					G.size(p, s * x.k)
+					G.put(p, base * CFrame.new(cf.Position * x.k) * cf.Rotation)
 				end
 			end
 		end)
@@ -155,7 +155,7 @@ return function(G: any): any
 				local rib = i % 2 == 0
 				local h = if rib then 16 else 22
 				table.insert(rest, { a, h, rib })
-				table.insert(parts, G.solid({ Size = V(1.6, h, if rib then 1.2 else 1.6), CFrame = CFrame.new(0, -500, 0), Color = if rib then IRON elseif i % 4 == 1 then HOT else RED, Material = if rib then Enum.Material.Metal else Enum.Material.Neon }, left + 1))
+				table.insert(parts, G.solid({ As = if not rib then nil elseif i % 4 == 0 then "blade" else "edge", Size = V(if rib then 2.6 else 1.6, h, if rib then 1.4 else 1.6), CFrame = CFrame.new(0, -500, 0), Color = if rib then IRON elseif i % 4 == 1 then HOT else RED, Material = if rib then Enum.Material.Metal else Enum.Material.Neon }, left + 1))
 			end
 			local g = I.ground(I.at)
 			T.stand(d, "furnace", parts, left, function(h, _dt, t)
@@ -165,8 +165,9 @@ return function(G: any): any
 					local r = if rib then 5 + 9 * k else 2.5 + 3 * k
 					local lick = if rib then 1 else 0.75 + 0.3 * math.sin(t * 7 + i * 1.7)
 					local out = V(math.cos(a + t * 0.25), 0, math.sin(a + t * 0.25))
-					p.Size = V(p.Size.X, tall * lick * (0.35 + 0.65 * math.min(1, t * 1.5)), p.Size.Z)
-					p.CFrame = CFrame.lookAt(g + out * r + V(0, p.Size.Y / 2, 0), g + V(0, p.Size.Y / 2, 0)) * CFrame.Angles(math.rad(if rib then 14 + 16 * k else -7), 0, 0)
+					local h2 = tall * lick * (0.35 + 0.65 * math.min(1, t * 1.5))
+					G.size(p, V(if rib then 2.6 else 1.6, h2, if rib then 1.4 else 1.6))
+					G.put(p, CFrame.lookAt(g + out * r + V(0, h2 / 2, 0), g + V(0, h2 / 2, 0)) * CFrame.Angles(math.rad(if rib then 14 + 16 * k else -7), 0, 0))
 				end
 			end)
 			for i = 1, math.floor(left) do
@@ -181,16 +182,23 @@ return function(G: any): any
 	}
 	-- (two iron vents over the shoulders, open and hot inside, and plates down the arms' sides)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for _, s in { -1, 1 } do
 			for i = 1, tier do
-				local cf = CFrame.new(s * (0.55 + i * 0.35), 1.1 + i * 0.35, 0.95) * CFrame.Angles(math.rad(24), 0, s * -math.rad(8 + i * 8))
-				table.insert(out, G.piece(root, V(0.55, 1.7, 0.55), cf, IRON))
-				table.insert(out, G.piece(root, V(0.36, 0.12, 0.36), cf * CFrame.new(0, 0.88, 0), HOT, Enum.Material.Neon))
+				local h = 2.7 - i * 0.35
+				local cf = CFrame.new(s * (0.4 + i * 0.42), 0.5, 0.9) * CFrame.Angles(math.rad(16), 0, s * -math.rad(4 + i * 12))
+				D.add("rod", V(0.66, h, 0.66), cf * CFrame.new(0, h / 2, 0), IRON)
+				D.add("disc", V(0.86, 0.22, 0.86), cf * CFrame.new(0, h - 0.1, 0), CINDER)
+				D.add("disc", V(0.86, 0.16, 0.86), cf * CFrame.new(0, h * 0.45, 0), CINDER)
+				D.add("ball", V(0.7, 0.7, 0.7), cf * CFrame.new(0, h + 0.12, 0), HOT, Enum.Material.Neon)
 			end
+			D.leaf(V(1.1, 1.5, 0.5), CFrame.new(s * 1.55, 1.15, 0) * CFrame.Angles(0, 0, s * -math.rad(62)), IRON, CINDER)
 		end
+		-- (a grate in the back, and the coals behind it)
+		D.add("disc", V(1.7, 1.7, 0.3), CFrame.new(0, 0.1, 0.6), CINDER)
+		D.add("ball", V(1.1, 1.1, 1.1), CFrame.new(0, 0.1, 0.62), RED, Enum.Material.Neon)
 		for i = 1, 3 do
-			table.insert(out, G.piece(root, V(1.5 - i * 0.2, 0.34, 0.16), CFrame.new(0, 0.95 - i * 0.5, 0.62), if i == 2 then RED else CINDER, Enum.Material.Slate))
+			D.add("rod", V(1.6, 0.14, 0.14), CFrame.new(0, 0.62 - i * 0.26, 0.82), IRON)
 		end
 		return out
 	end

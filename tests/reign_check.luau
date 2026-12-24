@@ -140,6 +140,9 @@ local function press(s: string, id: string)
 	if life.crownBars then
 		life.crownBars = nil
 	end
+	-- (these rows are about what a move does: its MP is there. What it costs is tests/mana_check's)
+	local mp = env.S.HunterLive.power.playHelpers.mana(player)
+	mp.cur = mp.max
 	send(player, "skill", { slot = s, aim = AIM })
 end
 local function dealt(from: number): number

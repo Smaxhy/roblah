@@ -21,7 +21,7 @@ return function(G: any): any
 		G.stand(d, d.n, parts, d.left or 9, function(h, _dt, t)
 			local cf = CFrame.new(at + V(0, up + math.sin(t * 2.2) * 0.25, 0)) * CFrame.Angles(0, t * 1.6, 0)
 			for _, p in h.parts do
-				p.CFrame = cf
+				G.put(p, cf)
 			end
 		end)
 		X.sparks(G.lookAt(d, at, "lightning", if plus then PLUS else MINUS), at + V(0, up, 0), 1.5)
@@ -122,7 +122,7 @@ return function(G: any): any
 					for i, p in h.parts do
 						-- (it climbs round you in jumps, the way a spark does)
 						local a = i / n * math.pi * 2 + math.floor(t * 9 + i) * 0.7
-						p.CFrame = CFrame.new(r.Position + V(math.cos(a) * 2.7, -2 + (i / n) * 5.4, math.sin(a) * 2.7)) * CFrame.Angles(0, -a + math.pi / 2, (i % 3 - 1) * 0.6)
+						G.put(p, CFrame.new(r.Position + V(math.cos(a) * 2.7, -2 + (i / n) * 5.4, math.sin(a) * 2.7)) * CFrame.Angles(0, -a + math.pi / 2, (i % 3 - 1) * 0.6))
 					end
 				end
 			end)
@@ -162,17 +162,27 @@ return function(G: any): any
 	}
 	-- (a broken ring of forks behind the head, each a different length, and two wires down the back)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		local n = 3 + tier * 2
 		for i = 1, n do
 			local a = (i - (n + 1) / 2) * math.rad(200 / n)
 			local h = 1 + (i * 3 % 4) * 0.4
 			local cf = CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -a) * CFrame.new(0, 1.7 + h / 2, 0)
-			table.insert(out, G.piece(root, V(0.2, h, 0.2), cf, if i % 3 == 0 then PLUS elseif i % 3 == 1 then MINUS else WIRE, if i % 3 == 2 then Enum.Material.Metal else Enum.Material.Neon))
-			table.insert(out, G.piece(root, V(0.16, h * 0.5, 0.16), cf * CFrame.new(0.24, h * 0.3, 0) * CFrame.Angles(0, 0, -0.7), WIRE))
+			D.add("rod", V(0.2, h, 0.2), cf, WIRE)
+			D.add("rod", V(0.15, h * 0.55, 0.15), cf * CFrame.new(0.24, h * 0.3, 0) * CFrame.Angles(0, 0, -0.7), WIRE)
+			-- (the charge on its end: gold or blue by turns)
+			D.add("ball", V(0.55, 0.55, 0.55), cf * CFrame.new(0, h / 2, 0), if i % 2 == 0 then PLUS else MINUS, Enum.Material.Neon)
+			if i > 1 then
+				-- (and the spark that stands between two of them)
+				local b = a - math.rad(200 / n)
+				local p, q = CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -a) * V(0, 1.9, 0), CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -b) * V(0, 1.9, 0)
+				D.add(nil, V(0.16, 0.16, (p - q).Magnitude), CFrame.lookAt((p + q) / 2, q), if i % 2 == 0 then PLUS else MINUS, Enum.Material.Neon)
+			end
 		end
 		for _, s in { -1, 1 } do
-			table.insert(out, G.piece(root, V(0.16, 3, 0.16), CFrame.new(s * 0.5, -0.4, 0.75) * CFrame.Angles(math.rad(12), 0, s * 0.12), WIRE))
+			D.add("rod", V(0.2, 3.2, 0.2), CFrame.new(s * 0.5, -0.4, 0.75) * CFrame.Angles(math.rad(12), 0, s * 0.12), WIRE)
+			D.add("ball", V(0.5, 0.5, 0.5), CFrame.new(s * 0.66, -1.95, 1.08), if s == 1 then PLUS else MINUS, Enum.Material.Neon)
+			D.leaf(V(0.9, 1.5, 0.3), CFrame.new(s * 1.5, 1.2, 0) * CFrame.Angles(0, 0, s * -math.rad(56)), WIRE, WIRE:Lerp(MINUS, 0.3))
 		end
 		return out
 	end
