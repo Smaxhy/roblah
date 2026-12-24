@@ -1030,22 +1030,48 @@ function Build:skyGate(f: Instance, x: number, y: number, z: number, r: number, 
 	add(self:part(folder, V(0.6, r * 2.7, r * 2.7), CFrame.new(), arm, M.Neon, { Name = "Halo", Transparency = 0.86, Shape = Enum.PartType.Cylinder }), face)
 	add(self:part(folder, V(1.2, r * 2.05, r * 2.05), CFrame.new(), eye:Lerp(arm, 0.25), M.SmoothPlastic, { Name = "Basin", Shape = Enum.PartType.Cylinder }), face)
 	add(self:part(folder, V(2, r * 0.5, r * 0.5), CFrame.new(), eye, M.SmoothPlastic, { Name = "Eye", Shape = Enum.PartType.Cylinder }), face * CFrame.new(0.5, 0, 0))
-	local rimN = if self.lite then 12 else 18
-	for i = 0, rimN - 1 do
-		local a = i / rimN * math.pi * 2
-		local seg = r * 2 * math.pi / rimN * 1.2
-		add(self:part(folder, V(seg, r * 0.07, r * 0.06), CFrame.new(), rim, M.Neon, { Name = "Rim" }), CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2))
+	-- (its lines are curved Beams on two unseen wheels, not rows of lit blocks; r * 0.05 to its near side)
+	local function wheel(name: string): any
+		local w = self:part(folder, V(1, 1, 1), CFrame.new(), rim, M.SmoothPlastic, { Name = name, Transparency = 1 })
+		add(w, CFrame.new(0, 0, -r * 0.05))
+		return w
 	end
-	local arms = if self.lite then 2 else 3
-	for k = 0, arms - 1 do
-		for i = 0, 4 do
-			local u = i / 4
-			local a = k / arms * math.pi * 2 + u * 2.6
-			local rr = r * (0.9 - u * 0.6)
-			add(self:part(folder, V(r * 0.36 * (1 - u * 0.4), r * 0.05, r * 0.05), CFrame.new(), arm:Lerp(inner, u), M.Neon, { Name = "Arm" }), CFrame.new(math.cos(a) * rr, math.sin(a) * rr, 0) * CFrame.Angles(0, 0, a + math.pi / 2 + 0.5))
+	local function bend(host: any, p0: Vector3, v0: Vector3, p1: Vector3, v1: Vector3, reach: number, w0: number, w1: number, c0: Color3, c1: Color3)
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a.CFrame, b.CFrame = CFrame.fromMatrix(p0, v0.Unit, Vector3.zAxis:Cross(v0.Unit)), CFrame.fromMatrix(p1, v1.Unit, Vector3.zAxis:Cross(v1.Unit))
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.CurveSize0, beam.CurveSize1 = reach, reach
+		beam.Width0, beam.Width1 = w0, w1
+		beam.FaceCamera = true
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2
+		beam.Segments = 8
+		beam.Color = ColorSequence.new(c0, c1)
+		beam.Transparency = NumberSequence.new(0.08)
+		a.Parent, b.Parent, beam.Parent = host, host, host
+	end
+	local function ring(host: any, radius: number, wide: number, color: Color3)
+		for i = 0, 3 do
+			local a, b = i * math.pi / 2, (i + 1) * math.pi / 2
+			bend(host, V(math.cos(a), math.sin(a), 0) * radius, V(-math.sin(a), math.cos(a), 0), V(math.cos(b), math.sin(b), 0) * radius, V(-math.sin(b), math.cos(b), 0), radius * 0.5523, wide * (0.8 + i % 2 * 0.4), wide * (1.2 - i % 2 * 0.4), color, color)
 		end
 	end
-	add(self:part(folder, V(r * 0.6, r * 0.04, r * 0.04), CFrame.new(), inner, M.Neon, { Name = "Horizon" }), CFrame.new())
+	local rims, arms = wheel("Rim"), wheel("Arm")
+	ring(rims, r, r * 0.075, rim)
+	ring(arms, r * 0.27, r * 0.045, inner)
+	local armN, bends = if self.lite then 3 else 4, 3
+	for k = 0, armN - 1 do
+		local function along(u: number): (Vector3, Vector3, number)
+			local a, rr = k / armN * math.pi * 2 + u * 2.8, r * (0.95 - u * 0.62)
+			local out = V(math.cos(a), math.sin(a), 0)
+			return out * rr, out * r * -0.62 + V(-math.sin(a), math.cos(a), 0) * rr * 2.8, r * 0.07 * (1 - u * 0.4) * math.max(0, math.sin(math.pi * math.min(1, u * 0.94 + 0.03))) ^ 0.7
+		end
+		for i = 0, bends - 1 do
+			local u0, u1 = i / bends, (i + 1) / bends
+			local p0, v0, w0 = along(u0)
+			local p1, v1, w1 = along(u1)
+			bend(arms, p0, v0, p1, v1, v0.Magnitude / bends / 3, w0, w1, arm:Lerp(inner, u0), arm:Lerp(inner, u1))
+		end
+	end
 	local holder = self:part(folder, V(1, 1, 1), centre, rim, M.SmoothPlastic, { Name = "Core", Transparency = 1 })
 	local swirl = Instance.new("ParticleEmitter")
 	swirl.Texture = "rbxasset://textures/particles/forcefield_vortex_main.dds"
