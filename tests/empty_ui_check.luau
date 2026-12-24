@@ -288,7 +288,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			if (o:IsA("TextLabel") or o:IsA("TextButton")) and #o.Text > 1 and o.TextTransparency < 0.9 and not FURNITURE[o.Name] and not (o.Parent and isTab(o.Parent)) and not isTab(o) then
 				local t = string.gsub(string.gsub(o.Text, "<[^>]+>", ""), "%s+", " ")
 				table.insert(words, t)
-				if string.find(t, "^Loading") then
+				if string.find(t, "^Loading") or string.find(t, "^%u%a+ing [%a%s']+%.%.%.$") then
 					waits = t
 				elseif bare(t) and not under(o, "Empty") then
 					table.insert(bad, "alone: " .. string.sub(t, 1, 70))

@@ -464,7 +464,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					-- (their rank, in its colour: a Hunter is known by it. No rank yet: their first letter)
 					local letter = if empty then "+" elseif who and who.rank then who.rank else string.upper(string.sub(what, 1, 1))
 					local tone = if empty then C.sub elseif who and who.rank then (if Theme.rankIndex(who.rank) then Theme.rankColor(who.rank) else Theme.rankTrim) else C.text
-					local badge = make("TextLabel", { Name = "Badge", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38), Text = letter, FontFace = F.title, TextSize = if #letter > 1 then 15 else 20, TextColor3 = tone })
+					local badge = make("TextLabel", { Name = "Badge", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38), Text = letter, FontFace = F.title, TextSize = if #letter > 1 then 14 else 17, TextColor3 = tone })
 					Kit.corner(8).Parent = badge
 					Kit.stroke(tone, 1.4, 0.35).Parent = badge
 					row({ name = "Slot_" .. i, title = what, sub = under, icon = badge, selected = mine and not empty, open = true, order = i * 3, onClick = function()
