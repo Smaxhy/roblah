@@ -43,6 +43,18 @@ local function runSteps(...)
 	end
 end
 
+local function realRunTimed(ls, steps)
+	local done = false
+	env.task.spawn(function()
+		realRun(ls, steps)
+		done = true
+	end)
+	local by = env.now + 60
+	while not done and env.now < by do
+		env.step(1 / 10)
+	end
+end
+
 -- ── 0. the loading screen ──
 do
 	local holder = I.new("ScreenGui")
@@ -96,39 +108,47 @@ do
 	local pct = gui and gui:FindFirstChild("Percent", true)
 	local stepLabel = gui and gui:FindFirstChild("Step", true)
 	check(ls.target == 1 and fill and fill.Size.X.Scale > 0.95 and pct and pct.Text == "100%" and stepLabel and stepLabel.Text == "Dressing the Hunters", "the bar fills as each step is done, and says what's loading")
-	-- the kit's step: its clothes and gear (tier 2), how far, and done at once when it can't build
-	local listeners = {}
-	local fake = { st = "building", built = 10 }
-	local KFD = {
-		state = function()
-			return fake.st
-		end,
-		progress = function()
-			return fake.built, 0, 100
-		end,
-		onChange = function(fn)
-			table.insert(listeners, fn)
-		end,
-	}
-	local entries = {}
-	for i = 1, 40 do
-		table.insert(entries, { "m" .. i, 0, 0, 0, 0, 0, if i <= 20 then (i % 2) + 1 else 3 })
+	-- your character's step: built out of sight, and done once it's whole (client/FigureReady)
+	local FR = env.load("FigureReady")
+	local count = FR.count
+	local built = 10
+	FR.count = function()
+		return built, 20
 	end
-	local step = LoadingScreen.kitStep(KFD, { entries = function()
-		return entries
-	end })
-	local d1, f1 = step.done(env.now)
-	fake.st = "idle"
-	local d2 = step.done(env.now)
-	local d3 = step.done(env.now - 2)
-	fake.st = "failed"
-	local d4 = step.done(env.now)
-	fake.st = "building"
-	for _, fn in listeners do
-		fn("kit", "tier2")
+	local step = LoadingScreen.figureStep(ls, function(room)
+		local m = I.new("Model")
+		local torso = I.new("Part")
+		torso.Name = "Torso"
+		torso.Parent = m
+		m.Parent = room
+	end)
+	step.done()
+	env.run(0.5, 30)
+	local d1, f1 = step.done()
+	built = 20
+	local d2 = step.done()
+	local fitting = gui and gui:FindFirstChild("Fitting", true)
+	FR.count = count
+	check(not d1 and math.abs((f1 or 0) - 0.5) < 1e-6 and d2 == true and fitting ~= nil and fitting.ImageTransparency == 1, "your character's step: half its pieces is half the step, all of them is done, and nobody sees it being dressed")
+	-- (seven seconds at least, and never much over twenty)
+	do
+		local h2 = I.new("ScreenGui")
+		local l2 = LoadingScreen.show(h2, { narrow = false })
+		local t0 = env.now
+		realRunTimed(l2, { { text = "quick", done = function()
+			return true
+		end } })
+		local short = env.now - t0
+		t0 = env.now
+		realRunTimed(l2, { { text = "a", max = 60, done = function()
+			return false
+		end }, { text = "b", max = 60, done = function()
+			return false
+		end } })
+		local long = env.now - t0
+		l2.destroy()
+		check(short >= 7 and short < 8 and long >= 19 and long < 21.5, string.format("the loading screen stays %.1f s with nothing to wait for, and %.1f s when it never ends", short, long))
 	end
-	local d5 = step.done(env.now)
-	check(not d1 and math.abs((f1 or 0) - 0.5) < 1e-6 and not d2 and d3 and d4 and d5, "the kit's step waits for its clothes and gear (10 of 20: half), and not for a kit that's off or can't build")
 	-- START NOW: once loading takes a while; it ends the wait
 	local pressed = false
 	ls.offerStart(function()
