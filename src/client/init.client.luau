@@ -105,6 +105,7 @@ if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") 
 		local hunter = shared:FindFirstChild("Hunter")
 		if hunter and hunter:FindFirstChild("Outfit") then
 			require(hunter.Outfit).startClient()
+			require(script:WaitForChild("FaceMoves")).start(require(script:WaitForChild("PlayerAnim"))) -- (faces blink, wince, shout)
 		end
 	end)
 	-- (the inside of a Gate: dark, lit by its own lamps, in its own colour, with haze and motes)
