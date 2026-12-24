@@ -468,7 +468,7 @@ local function fights(m: any, gate: number, hands: any?): (number, number)
 	return many({ m }, gate, { hands = hands })
 end
 -- ON EXTREME (the owner: "actually has to be pretty hard"): bosses with far more Health
--- made gentler, times the difficulty. lune run tests/scaling_check extreme prints only this
+-- that hit far harder than Hard's. lune run tests/scaling_check extreme prints only this
 do
 	local d = (Rig.pack or env.pack).difficulties.extreme.foe
 	local function ex(o: any?): any
