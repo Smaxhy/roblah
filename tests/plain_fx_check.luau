@@ -7,7 +7,6 @@
 	    marks, bosses, a Hunter's own, weapons, Gates, scenes), and every frame every part in the world
 	    that is not a body is looked at (tests/block_census): no lit (Neon) shape, no plain block, no
 	    flat sheet, no bare ribbon, no plain square
-	    (the plays of tests/play_fx_check and the weapons of tests/weapon_sweep_check are counted there)
 	  - every move draws something of light, nothing fails, and the caps hold
 	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
 	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
@@ -17,6 +16,51 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local H = require("../tools/vfx/fx_harness")
 local Census = require("./block_census")
+
+-- A crash of Lune itself ends with exit code 0, and would read as a pass. So the run is a child of this
+-- one, and only its own last line ("all good") counts.
+if not process.env.PLAIN_FX_CHILD then
+	local args = { "run", "tests/plain_fx_check", "--" }
+	for _, a in process.args do
+		if a ~= "--" then
+			table.insert(args, a)
+		end
+	end
+	local env = {}
+	for k, v in process.env do
+		env[k] = v
+	end
+	env.PLAIN_FX_CHILD = "1"
+	local stdio, task = require("@lune/stdio"), require("@lune/task")
+	local child = process.create("lune", args, { env = env })
+	task.spawn(function()
+		while true do
+			local s = child.stderr:read()
+			if not s then
+				break
+			end
+			stdio.ewrite(s)
+		end
+	end)
+	local tail = ""
+	while true do
+		local s = child.stdout:read()
+		if not s then
+			break
+		end
+		stdio.write(s)
+		tail = string.sub(tail .. s, -4000)
+	end
+	local last = string.match(tail, "([^\n]+)%s*$") or ""
+	if child:status().ok and string.match(last, "^plain effects %(%a+%): all good$") then
+		process.exit(0)
+	end
+	if not string.match(last, "^plain effects %(%a+%): ") then
+		print("plain effects: FAILED, it never got to its end (Lune crashed or was stopped)")
+	end
+	process.exit(1)
+end
+
 local V = roblox.Vector3.new
 local failed = 0
 local function check(ok: any, name: string, extra: any?)
