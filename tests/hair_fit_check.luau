@@ -523,8 +523,7 @@ do
 						near = math.min(near, d.Magnitude - r)
 					end
 				end
-				-- (a small thing at the ear shows a tenth of itself under long loose hair)
-				if seen / all < 0.1 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
+				if seen / all < 0.12 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
 				if near > 0.19 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
 			end
 		end

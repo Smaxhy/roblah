@@ -1513,7 +1513,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.ear or 0 else 0)
 		ctx.shaved = ctx.earOut < 0.675
 		ctx.jawOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.jaw or 0 else 0) -- (beside the face, in front of the ears)
-		ctx.sideOut = math.max(ctx.jawOut, if hairDef.id ~= 0 and cut then cut.side or 0 else 0) -- (at the temple)
+		-- (at the temple; a tail or a puff that stands off the head there isn't what a piece sits on)
+		local side = if hairDef.id ~= 0 and cut then cut.side or 0 else 0
+		ctx.sideOut = if side - ctx.jawOut > 0.3 then ctx.jawOut else math.max(ctx.jawOut, side)
 		ctx.hairBack = math.max(0.62, if hairDef.id ~= 0 and cut then cut.back or 0 else 0)
 		ctx.brow = if hairDef.id ~= 0 and cut then cut.brow else nil
 	end

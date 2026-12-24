@@ -128,7 +128,7 @@ def geo(rec):
     return out
 
 
-ANGLE = {"front": 180, "q": 142, "side": 90, "back": 0, "q2": 218, "backq": 35}
+ANGLE = {"front": 180, "q": 142, "side": 90, "back": 0, "q2": 218, "backq": 35, "side2": 270}
 W, H = (4.7, 6.3) if ZOOM == "body" else (6.2, 7.6) if ZOOM == "wide" else (2.4, 3.4)
 YC = 2.95 if ZOOM == "body" else 3.4 if ZOOM == "wide" else 4.2
 if len(VIEWS) > 1:
