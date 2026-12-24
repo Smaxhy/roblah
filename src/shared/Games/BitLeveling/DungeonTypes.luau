@@ -987,6 +987,9 @@ function DungeonTypes.cardLine(id: string?): string
 	end
 	-- (its first sentence: a card is read in a breath, the codex page has all of it)
 	local first = string.match(t.lore, "^(.-[%.!%?])%s") or t.lore
+	if #first > 110 then
+		return string.format("Inside: %s.", t.name)
+	end
 	return string.format("Inside: %s. %s", t.name, first)
 end
 function DungeonTypes.title(id: string?): string?

@@ -1815,9 +1815,9 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 		slot.tokens.gdFee = tostring((c and c.fee) or 0)
 		local line = G.SCENES[acc.route]
 		if line then
-			slot.tokens.gScene = (string.gsub(Rng.pick(G.state(life), line), "{(%w+)}", function(k)
+			slot.tokens.gScene = HW.capital((string.gsub(Rng.pick(G.state(life), line), "{(%w+)}", function(k)
 				return slot.tokens[k] or ("{" .. k .. "}")
-			end))
+			end)))
 		end
 	end
 	count(G.state(life), "route_" .. acc.route)

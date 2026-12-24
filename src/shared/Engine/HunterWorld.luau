@@ -637,6 +637,7 @@ end
 local function capital(line: string): string
 	return string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2)
 end
+HW.capital = capital
 
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
@@ -708,7 +709,8 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	end
 	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
 	-- guilds keeps its own words)
-	if situation == "raid" and t.gOwnerLine ~= "" then
+	-- (only when it's news: on the open roster, or your own guild's, the card's first line says so)
+	if situation == "raid" and t.gOwnerLine ~= "" and inc.owner ~= "own" and inc.owner ~= "player" and (inc.ownerName or inc.auction) then
 		t.gWarn = if t.gWarn ~= "" then t.gWarn .. " " .. t.gOwnerLine else t.gOwnerLine
 	end
 	return t
