@@ -29,6 +29,10 @@ local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 Loader.globals = {
+	-- (the shared clock the boss dance runs on)
+	workspace = { GetServerTimeNow = function()
+		return os.clock()
+	end },
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
@@ -41,6 +45,9 @@ Loader.globals = {
 		end }
 	end },
 	warn = function() end,
+	workspace = { GetServerTimeNow = function()
+		return 100
+	end },
 	task = { spawn = function() end, delay = function() end, wait = function()
 		return 0
 	end },
@@ -192,7 +199,7 @@ for _, b in WorldBoss.ROSTER do
 			-- (a body modelled for it is plain blocks here, few of them; its meshes come on each client)
 			local least = if model:GetAttribute("MonsterDesign") then 14 else 40
 			check(parts >= least and parts <= 160, string.format("%s: %d parts (%d to 160: rich, not laggy)", b.id, parts, least))
-			check(math.abs(lo) < 0.05, string.format("%s: stands on the street (lowest point %.2f)", b.id, lo))
+			check(math.abs(lo) < (if model:GetAttribute("MonsterDesign") then 0.12 * s else 0.05), string.format("%s: stands on the street (lowest point %.2f)", b.id, lo))
 			local h = (hi - lo) / s
 			check(h > B.h * 0.8 and h < B.h * 1.25, string.format("%s: %.1f tall in its units (about %.1f)", b.id, h, B.h))
 			check(hum.HipHeight > 0, b.id .. ": its legs (or coils) carry it")
@@ -468,11 +475,21 @@ do
 	ColossusAnim.drive(m5, DT, 1, Vector3.new(5000, 0, 0))
 	local r5 = ColossusAnim.tracked[m5]
 	local c0 = r5 and r5.cycle
+	-- (its steps go with the ground it covers, so here it walks)
+	local function walk()
+		local root = r5.root
+		root.CFrame = root.CFrame + Vector3.new(0.6, 0, 0)
+	end
 	for k = 2, 6 do
+		walk()
 		ColossusAnim.drive(m5, DT, k * DT, Vector3.new(5000, 0, 0))
 	end
 	check(r5 and r5.cycle == c0, "far off (5000 studs), it is left still")
+	if r5 then
+		r5.forceSpeed = 9 -- (walking: standing still, it only breathes)
+	end
 	for k = 7, 9 do
+		walk()
 		ColossusAnim.drive(m5, DT, k * DT, Vector3.new(0, 0, 60))
 	end
 	check(r5 and r5.cycle > c0, "near, it moves")

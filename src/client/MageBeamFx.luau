@@ -61,7 +61,7 @@ local function newPart(D: any, props: any, life: number): BasePart?
 		end
 	end
 	p.Parent = D.root
-	Shipped.wear(p, props.Name == "SpellTrace" or props.Name == "SpellRibbon") -- (a line of light, never a rod)
+	Shipped.wear(p, props.Name == "SpellTrace" or props.Name == "SpellRibbon" or props.Name == "SpellHead") -- (a line of light, never a rod; what leaves the weapon is light too)
 	Debris:AddItem(p, life + 0.1)
 	D.n += 1
 	MageBeamFx.made += 1

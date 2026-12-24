@@ -587,7 +587,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 	})
 	-- (the piece itself, on what a rarity's light falls on)
 	if item and item.id then
-		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(6) })
+		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(Theme.radius.tag) })
 		ItemPreview.lazy(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 4 })
 	end
 	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)

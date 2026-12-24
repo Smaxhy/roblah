@@ -8,11 +8,11 @@ return function(K)
 	local EARTH, STRAW, BONE = rgb(120, 86, 58), rgb(196, 166, 96), rgb(214, 204, 180)
 	return {
 		names = { halls = { "The Scrape", "The Bone Hollow", "The Long Burrow", "The Sleeping Den" }, boss = "The Mother's Den", ["break"] = "The Torn Den" },
-		floor = { rgb(104, 76, 52), M.Ground },
-		wall = { rgb(92, 66, 46), M.Mud },
+		floor = { rgb(98, 90, 82), M.Ground },
+		wall = { rgb(108, 78, 54), M.Mud },
 		roof = { rgb(54, 40, 30), M.Ground },
 		trim = { rgb(70, 52, 38), M.Wood },
-		light = rgb(255, 176, 104),
+		light = rgb(255, 206, 156),
 		door = "bars",
 		doorColor = rgb(72, 54, 36),
 		doorMaterial = M.Wood,

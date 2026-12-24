@@ -40,7 +40,7 @@ Anything that moves or counts uses time, never frames. `tests/frame_rate_check` 
 
 ## What a new model must bring
 
-**A monster or a boss.** Build it from kit roles like the others and it gets its far version by itself: `tools/blender/pack_kit.py` makes a lighter copy (`<role>_lite`, about a seventh of the triangles) of every hard mesh over 90 triangles, and `client/KitDresser` swaps by distance. You need to:
+**A monster or a boss** with a design of its own (`tools/blender/mk_*.py`, HANDOFF section 24) brings its far version with it: about twenty plain blocks shaped like it, which `tests/monster_models_check` measures (up to 7,500 triangles for a kind, 10,500 for a boss). One without a design, built from kit roles, gets its far version by itself: `tools/blender/pack_kit.py` makes a lighter copy (`<role>_lite`, about a seventh of the triangles) of every hard mesh over 90 triangles, and `client/KitDresser` swaps by distance. You need to:
 1. keep a mesh under 640 triangles, and a whole monster near 10,000 (a boss near 27,000);
 2. keep plain parts under the meshes that look right on their own. They are what shows furthest off;
 3. put what a player must read (eyes, weak spot, the arm that winds up) in its own part with its own colour, not in a mesh's detail;

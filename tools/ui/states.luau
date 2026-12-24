@@ -1149,6 +1149,14 @@ local STATES = {
 				h.wait(0.4)
 			end
 			h.clearPending()
+			-- (a window the step before left open goes first, by the game's own BACK)
+			local L = h.ui("Layers")
+			for _ = 1, 4 do
+				if L.top() and not L.back() then
+					break
+				end
+				h.wait(0.3)
+			end
 			-- (born under the Gates: nine years in is the story's own years, with news in them)
 			h.liveYears(if States.pack == "BitLeveling" then 9 else 12)
 			h.closeSheets()

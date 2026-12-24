@@ -85,9 +85,9 @@ local function pack(): any
 				rows[i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
 			end
 			texts = {}
-			for n = 1, own.designs or 0 do
+			for n = 1, own.designs or 1 do
 				local okD, D = pcall(function()
-					return require(f:FindFirstChild(string.format("Designs%02d", n)))
+					return require(f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs"))
 				end)
 				if okD and type(D) == "table" then
 					for id, row in D do
