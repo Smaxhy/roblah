@@ -139,8 +139,44 @@ local function home(v: any): any
 	end
 	return v
 end
+local takes = serde.decode("json", fs.readFile(file))
+-- (sixteen Monarchs in one street, everything they can leave standing at once, three times over)
+do
+	h.reset()
+	h.player = { UserId = 1 }
+	local parts, out = 0, 0
+	for turn = 1, 3 do
+		for who = 1, 16 do
+			for _, take in takes do
+				if string.sub(take.play, 1, 6) == "reign_" then
+					for _, b in take.beats do
+						if b.d.fx == "reign" then
+							local d = table.clone(b.d)
+							d.player = who
+							for k, v in d do
+								d[k] = home(v)
+							end
+							d.n = if type(d.n) == "number" and d.id ~= "tide" then d.n + turn * 100 else d.n
+							pcall(ReignFx.on, d)
+						end
+					end
+				end
+			end
+		end
+		out = math.max(out, ReignFx.out())
+		h.advance(h.now() + 0.2)
+		local n = 0
+		for _, x in h.workspace:GetDescendants() do
+			n += if x:IsA("BasePart") then 1 else 0
+		end
+		parts = math.max(parts, n)
+	end
+	check(out > 20 and out <= 70, "sixteen Monarchs at once leave " .. out .. " things standing (70 at most)")
+	check(parts <= 900, "made of " .. parts .. " parts, all their moments at once (900 at most)")
+	errors = {}
+end
 local plays = 0
-for _, take in serde.decode("json", fs.readFile(file)) do
+for _, take in takes do
 	if string.sub(take.play, 1, 6) ~= "reign_" then
 		continue
 	end

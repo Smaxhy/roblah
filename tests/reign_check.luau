@@ -17,9 +17,9 @@ local player = rig.player
 local send = env.serverLog.onServer
 local failed = 0
 -- (say a number for one part alone)
-local ONE = tonumber(require("@lune/process").args[1])
+local ONE = if process.args[1] and process.args[1] ~= "--" then process.args[1] else nil -- (some of them: "3" or "17,18")
 local function want(n: number): boolean
-	return ONE == nil or ONE == n
+	return ONE == nil or string.find("," .. ONE .. ",", "," .. n .. ",", 1, true) ~= nil
 end
 local function check(ok: any, name: string, extra: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil then " (" .. tostring(extra) .. ")" else ""))
@@ -173,7 +173,10 @@ local function string_(blows: string)
 	local heavy = string.sub(blows, -1) == "H"
 	for i = 1, if #blows == 1 then 1 else 8 do
 		-- (every weapon's string has its own length: on until it ends)
-		send(player, if heavy and i >= #blows then "heavy" else "attack", { aim = AIM })
+		-- (at the foe, wherever it has stepped to: a shot goes where it is aimed)
+		local m = rig.Npcs.monsters[1]
+		local mp = m and m.model.PrimaryPart
+		send(player, if heavy and i >= #blows then "heavy" else "attack", { aim = if mp then { mp.Position.X, 4, mp.Position.Z } else AIM })
 		tick(0.55)
 		if w.blowEnd == (if heavy then "heavy" else "light") then
 			break
