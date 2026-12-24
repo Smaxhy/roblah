@@ -3458,7 +3458,7 @@ end
 	end
 
 	-- (v0.17) QUICK ACCESS: a small bar at the top right, on every screen. STORE for everyone
-	-- (when the store is open); MOD for admins, who also get F2 and the chat command /mod.
+	-- (when the store is open); MOD for admins, who also get a key (`, or F2) and the chat command /mod.
 	do
 		local quickGui = new("ScreenGui", {
 			Name = "LifeSimQuickBar",
@@ -3533,14 +3533,20 @@ end
 			end)
 		end
 		if state.isAdmin then
-			pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
+			-- (the key is on the button: client/Binds "mod", changed in Settings > Controls)
+			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
-			UserInputService.InputBegan:Connect(function(input, processed)
-				if not processed and input.KeyCode == Enum.KeyCode.F2 then
-					actions.openAdmin()
+			AdminMenu.hook(ctx, actions.openAdmin)
+			local okB, Binds = pcall(require, script.Parent:FindFirstChild("Binds") :: any)
+			if okB and not small and UserInputService.KeyboardEnabled then
+				Binds.rules().adminShown = true
+				local function label()
+					mod.Text = "MOD  [" .. Binds.label("mod") .. "]"
 				end
-			end)
+				Binds.onChange(label)
+				label()
+			end
 			pcall(function()
 				local cmd = Instance.new("TextChatCommand")
 				cmd.Name = "LifeSimModMenu"
@@ -3558,7 +3564,7 @@ end
 	function actions.adminCall(payload, after)
 		local ok, res = pcall(function()
 			if payload.op == "__state" then
-				return Request:InvokeServer("adminState")
+				return Request:InvokeServer("adminState", { known = payload.known == true })
 			end
 			return Request:InvokeServer("admin", payload)
 		end)

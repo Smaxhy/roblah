@@ -50,7 +50,16 @@ Controls.ACTIONS = {
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
 	{ id = "fly", name = "Fly", key = "V", group = "Moving", hint = "Take off and land, once you can fly." },
 	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting" },
+	-- (admins only: server/Admin decides who. Nobody else sees them, and they clash with nothing)
+	{ id = "mod", name = "Mod menu", key = "Backquote", group = "Menus", admin = true, hint = "Opens and closes it. F2 does too." },
+	{ id = "modAgain", name = "Mod menu: do it again", key = "Equals", group = "Menus", admin = true, hint = "The last thing you did there, once more." },
 }
+-- set by client/App for an admin
+Controls.adminShown = false
+local function hidden(a: any): boolean
+	return a.admin == true and not Controls.adminShown
+end
+Controls.hidden = hidden
 Controls.GROUPS = { "Moving", "Fighting", "Skills", "Menus" }
 local BY_ID = {}
 for _, a in Controls.ACTIONS do
@@ -229,6 +238,9 @@ end
 function Controls.conflicts(cfg: any): { [string]: { string } }
 	local byKey: { [string]: { string } } = {}
 	for _, a in Controls.ACTIONS do
+		if hidden(a) then
+			continue
+		end
 		local k = Controls.keyOf(cfg, a.id)
 		byKey[k] = byKey[k] or {}
 		table.insert(byKey[k], a.id)

@@ -496,6 +496,7 @@ CombatFx.newPart = newPart
 -- ── one clock for every animation ─────────────────────────────────────────────────
 local jobs: { any } = {}
 local clocking = false
+CombatFx.testScale = 1 -- (the mod menu's slow motion, on a tester's own screen: UI/AdminLocal)
 CombatFx.timeScale = 1 -- (v-flash) under 1 while a slow-mo beat holds: every pooled animation slows
 local function stepJobs(dt: number)
 	-- (v-boost) the picture's own clock runs in real time; the sprites slow with everything else
@@ -506,7 +507,7 @@ local function stepJobs(dt: number)
 	if P and P.enabled then
 		pcall(P.step, dt)
 	end
-	dt *= CombatFx.timeScale
+	dt *= CombatFx.timeScale * CombatFx.testScale
 	local S = sibling("FxSprites")
 	if S then
 		pcall(S.step, dt)

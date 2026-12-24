@@ -4093,6 +4093,7 @@ function Dungeon.install(L: any)
 				spec.stages = stages
 			end
 		end
+		spec.layout = D.forceLayout -- (the mod menu's pick, or nil)
 		local layout = nil
 		if Builder then
 			local ok, res = pcall(function()
@@ -6409,6 +6410,7 @@ function Dungeon.install(L: any)
 	end
 
 	D.instances = instances
+	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder
 	return D
 end

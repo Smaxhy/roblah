@@ -122,6 +122,11 @@ function HunterRanksServer.install(L: any): any
 		if not e or (e.rank or 0) <= 0 then
 			return
 		end
+		-- (a life the mod menu changed counts on no board)
+		local life = lifeOf(session)
+		if life and life.tested then
+			return
+		end
 		local key = tostring(player.UserId)
 		local last = sent[player]
 		local now = os.clock()

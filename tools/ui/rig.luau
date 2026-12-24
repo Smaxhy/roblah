@@ -1059,6 +1059,7 @@ function Rig.helpers(h)
 	function h.admin(payload)
 		local res = nil
 		local p = table.clone(payload)
+		p.sure = true -- (the menu asks once before some things)
 		if p.target == nil then
 			p.target = 4242
 		end
