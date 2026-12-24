@@ -679,8 +679,8 @@ local function projectile(s, from: Vector3, to: Vector3, size: Vector3, speed: n
 		local function posOf(): Vector3?
 			return if bolt.Parent and bolt.Transparency < 1 then bolt.Position else nil
 		end
-		pcall(CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
-		pcall(CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
+		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
+		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
 	end
 	task.delay(t, function()
 		bolt.Transparency = 1

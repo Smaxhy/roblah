@@ -115,6 +115,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading..."
+	local guard = m.guard
 
 	local board: any = nil
 	local function clear()
@@ -127,10 +128,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function note(text: string, order: number?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = order or 1, Parent = body })
 	end
+	-- (a tab picked before the news is here: still "Loading...")
 	local function showNews()
 		clear()
-		if not board or #board.news == 0 then
-			note(if board and board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
+		if not board then
+			return
+		elseif #board.news == 0 then
+			note(if board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
 			return
 		end
 		for i, n in board.news do
@@ -143,7 +147,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	end
 	local function showIncidents()
 		clear()
-		if not board or #board.recent == 0 then
+		if not board then
+			return
+		elseif #board.recent == 0 then
 			note("No Gates near you yet.")
 			return
 		end
@@ -236,12 +242,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showEndings()
 		clear()
 		if not fates then
-			note("Loading your endings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwFates")
-				fates = (res and res.fates) or { list = {}, found = 0, total = 0 }
-				if open and current == showEndings then
-					showEndings()
+				fates = res and res.fates
+				if open == frame and current == showEndings then
+					if fates then
+						showEndings()
+					else
+						guard.retry = showEndings
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -280,13 +291,20 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showRanks()
 		clear()
 		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
-			note("Loading the rankings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwRanks", if ranksBoard then { country = ranksBoard } else nil)
-				ranks = (res and res.ranks) or { entries = {}, countries = {} }
-				ranksBoard = ranks.country
-				if open and current == showRanks then
-					showRanks()
+				ranks = res and res.ranks
+				if ranks then
+					ranksBoard = ranks.country
+				end
+				if open == frame and current == showRanks then
+					if ranks then
+						showRanks()
+					else
+						guard.retry = showRanks
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -395,10 +413,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	else
 		m.setTab("news")
 	end
-	task.spawn(function()
+	local function ask()
 		local res = call("hwBoard")
 		board = res and res.board
-		if not open then
+		if open ~= frame then
+			return
+		end
+		if not res then
+			-- (nothing came: it isn't the same as nothing to read)
+			sub.Text = "The news didn't come."
+			clear()
+			guard.fail()
 			return
 		end
 		if board then
@@ -409,8 +434,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			sub.Text = "Start a life to follow the world's news."
 		end
 		current()
-	end)
-	local _ = frame
+	end
+	guard.retry = function()
+		sub.Text = "Loading..." -- (the endings and the rankings ask for themselves)
+		guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 end
 
 return Board

@@ -75,7 +75,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		new("UIStroke", { Color = color, Transparency = 0.45, Thickness = 1 }),
 		new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.panelHi, 0.72), C.panelHi) }),
 	})
-	local letter = text({ Name = "Letter", Text = clear.grade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 36, 0.5, 0), Size = UDim2.fromOffset(60, 60), FontFace = F.title, TextSize = if wide then 54 else 44, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 2, Parent = head })
+	local letter = text({ Name = "Letter", Text = clear.grade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 36, 0.5, 0), Size = UDim2.fromOffset(60, 60), FontFace = F.title, TextSize = if wide then 48 else 34, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 2, Parent = head })
 	local scale = new("UIScale", { Scale = 1, Parent = letter })
 	text({ Name = "Word", Text = WORD[clear.grade] or "CLEARED", Position = UDim2.fromOffset(74, if wide then 11 else 8), Size = UDim2.new(1, -84, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = z + 1, Parent = head })
 	local p = clear.parts or {}
@@ -109,7 +109,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	local row = new("Frame", { Name = "Pay", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 2, ZIndex = z, Parent = root })
 	for i, tile in tiles do
 		local c = new("Frame", { Name = tile[1], BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, Position = UDim2.new((i - 1) / #tiles, if i > 1 then 4 else 0, 0, 0), Size = UDim2.new(1 / #tiles, if i > 1 and i < #tiles then -8 else -4, 1, 0), ZIndex = z, Parent = row }, { Kit.corner(8) })
-		local n = text({ Name = "Value", Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24), FontFace = F.title, TextSize = 21, TextColor3 = tile[3], TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = c })
+		local n = text({ Name = "Value", Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24), FontFace = F.title, TextSize = 22, TextColor3 = tile[3], TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = c })
 		text({ Name = "What", Text = tile[1], Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = c })
 		beat(0.65 + (i - 1) * 0.18, 0.7, function(k)
 			n.Text = (if tile[2] > 0 then "+" else "") .. tile[4](tile[2] * out(k))
@@ -146,7 +146,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			local face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = slot }, { Kit.corner(10), new("UIStroke", { Color = T.gold, Thickness = 2 }) })
 			local last = i == HaulCard.ITEMS and #items > HaulCard.ITEMS
 			if last then
-				text({ Text = "+" .. (#items - i + 1), Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = face })
+				text({ Text = "+" .. (#items - i + 1), Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = face })
 			else
 				pcall(function()
 					require(script.Parent.ItemPreview).item(face, items[i], { size = UDim2.fromScale(1, 1), zIndex = z + 1 })

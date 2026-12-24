@@ -22,6 +22,7 @@
 local LadderPanel = {}
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Shared = require(script.Parent:WaitForChild("Kit")) :: any
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
@@ -43,7 +44,7 @@ function LadderPanel.close()
 			c.root:Destroy()
 		end)
 		if c.onClose then
-			pcall(c.onClose)
+			task.spawn(c.onClose) -- (it may ask the server: closing, and the way to your life, never wait for that)
 		end
 	end
 end
@@ -72,11 +73,23 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	local toast = o.toast or function() end
 	local v: any = o.view
 	if type(v) ~= "table" then
-		local res = call("hwLadder")
-		v = res and res.ladder
-	end
-	if type(v) ~= "table" then
-		v = { tier = 0, cap = 0, why = "The Association can't be reached right now." }
+		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
+		local wait: any
+		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Class upgrade", size = Vector2.new(480, 620), zIndex = 60, onClose = function()
+			LadderPanel.close()
+		end }, function()
+			local res = call("hwLadder")
+			return res and res.ladder
+		end, function(view)
+			local with = table.clone(o)
+			with.view = view
+			current = nil
+			LadderPanel.open(gui, with)
+		end)
+		if not wait.closed then
+			current = { root = wait.frame, onClose = o.onClose }
+		end
+		return nil
 	end
 	local Z = 60
 	local narrow = Kit.narrow(gui)

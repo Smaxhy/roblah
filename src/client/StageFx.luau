@@ -72,7 +72,7 @@ StageFx.tween = tween
 function StageFx:flash(at: Vector3, color: Color3, size: number, life: number)
 	-- (a big one is the game's own burst of light and rays: a ball that size looks like a ball)
 	local pieces = if size >= 5 then optional("FxPieces") else nil
-	if pieces and pieces.look and pieces.core and pcall(function()
+	if pieces and pieces.look and pieces.core and optional("FxWatch").try("a scene's flash", function()
 		pieces.core(pieces.look({ at = at, hue = color, me = true, floor = at.Y - size, tier = 4 }), at, size, { rays = 0.8 })
 	end) then
 		return

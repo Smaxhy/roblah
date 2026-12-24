@@ -150,15 +150,8 @@ function Movement.start(opts: any?)
 	if not Event then
 		return -- not a BitLeveling server
 	end
-	local function call(action: string, payload: any?): any
-		local ok, res = pcall(function()
-			return Request:InvokeServer(action, payload)
-		end)
-		if not ok or type(res) ~= "table" then
-			return nil
-		end
-		return res
-	end
+	-- (client/Net: a time limit, and asked again when the server was busy with another question)
+	local call = (require(script.Parent:WaitForChild("Net")) :: any).caller(Request)
 
 	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	local function toast(text: string, color: Color3?)

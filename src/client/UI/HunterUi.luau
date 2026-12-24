@@ -859,6 +859,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 		end)
 		return b
 	end
+	-- (UI/Kit: it never stands blank)
+	m.guard = Kit.guard(body, { frame = frame, close = opts.onClose })
 	return m
 end
 

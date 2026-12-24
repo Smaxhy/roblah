@@ -399,7 +399,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 	end
 	local list = clash.approaches or {}
 	-- on a narrow card (a phone) two to a row, so each has room for its name and its number
-	local narrow = (parent :: any).AbsoluteSize.X > 0 and (parent :: any).AbsoluteSize.X < 470
+	local narrow = Kit.sizeOf(parent).X < 470
 	local perRow = if narrow then 2 elseif #list > 4 then math.ceil(#list / 2) else math.max(1, #list)
 	local rows = math.ceil(#list / perRow)
 	local row = new("Frame", {
@@ -613,7 +613,6 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		local edge: any = btn:FindFirstChildOfClass("UIStroke")
 		local restEdge = if edge then edge.Color else C.paperEdge
 		local restAlpha = if edge then edge.Transparency else 0
-		local restThick = if edge then edge.Thickness else 1
 		btn.MouseEnter:Connect(function()
 			if dark then
 				-- a dark card lights up: a brighter row, the outline in full mana
@@ -621,14 +620,12 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 				if edge then
 					edge.Color = if goIn then (threatColor :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) else C.accent
 					edge.Transparency = if Theme.flags.graphite then 0.2 else 0
-					edge.Thickness = 1.4
 				end
 				return
 			end
 			btn.BackgroundColor3 = rest:Lerp(Color3.new(1, 1, 1), 0.35)
 			if edge then
 				edge.Color = C.ink
-				edge.Thickness = 2
 			end
 		end)
 		btn.MouseLeave:Connect(function()
@@ -640,7 +637,6 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			if edge then
 				edge.Color = restEdge
 				edge.Transparency = restAlpha
-				edge.Thickness = restThick
 			end
 		end)
 	end

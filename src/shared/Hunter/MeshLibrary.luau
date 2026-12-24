@@ -936,7 +936,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			-- (a weapon's piece: only its own mesh will do. Asked for; its blocks show until it comes)
 			if MeshLibrary.arm then
 				MeshLibrary.missed = true
-				MeshLibrary.arm(role, MeshLibrary.armLevel == "full")
+				MeshLibrary.arm(role, MeshLibrary.armLevel == "full" or MeshLibrary.armFirst == true)
 			end
 			continue
 		end

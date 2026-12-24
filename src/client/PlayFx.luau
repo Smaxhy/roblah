@@ -16,6 +16,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PlayFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 local K: any = nil -- SkillFx.kit
 local V = Vector3.new
