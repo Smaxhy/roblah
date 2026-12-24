@@ -708,7 +708,7 @@ EXPECT.prompt = function(h)
 	check(#texts(h, "START A NEW LIFE") > 0, "the prompt asks")
 end
 EXPECT.celebrate = function(h)
-	check(#named(h, "Celebration") > 0 or #texts(h, "AMBITION MET") > 0, "the celebration banner is up")
+	check(#texts(h, "AMBITION MET") > 0, "the celebration's card is up")
 end
 EXPECT["death-scene"] = function(h)
 	-- (the state itself waits for the scene to start; the kit's own is over by now)

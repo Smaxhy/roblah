@@ -889,9 +889,9 @@ if okHud then
 	end
 	check(#wrong == 0, "it knows which district a point is in", list(wrong))
 	local okBanner, errBanner = pcall(CityHud.banner, "Downtown", "The plaza", Map.districts[1].color)
-	local gui = playerGui:FindFirstChild("CityBanner")
-	local label = gui and gui:FindFirstChild("District", true)
-	check(okBanner and label and label.Text == "DOWNTOWN" and gui.ResetOnSpawn == false, "a district's banner builds on real GUI instances", errBanner)
+	local Notices = Loader.require(client.Notices)
+	local last = Notices.current()
+	check(okBanner and last ~= nil and last.title == "DOWNTOWN" and last.level == "place", "a district is named in one small card (client/Notices)", errBanner)
 	local Moods = Loader.require(shared.Hunter.WorldMoods)
 	check(Moods.WEATHER.clear and Moods.WEATHER.rain and Moods.WEATHER.fog, "there is a sky for each weather (Hunter/WorldMoods)")
 	local hook = fs.readFile("src/client/HunterLive.luau")
