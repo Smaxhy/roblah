@@ -975,10 +975,10 @@ Nothing in a Gate is longer than 3 seconds. The first hit you take ends any of t
 | doorCloses | 3 s | 2 s | The way back, a slab of black stone coming down over it, the thud and the dark, then round to the room and its rules. |
 | gateCleared | 2.4 s | its words, 1.9 s | A beat of slow motion, then the camera part of the way round you as gold rises. |
 | gateFailed | 2.6 s | 2 s | The colour drains, a slow draw back, "RAID FAILED", black. |
-| gateOpen | 2.75 s | a line at the top | The first rift you see tear open in the street, people running from it. |
-| worldBoss | 3.6 s | a line at the top | The street cracks at its feet, then all of it from low down, its name. |
-| crownRise | 3.2 s | a line at the top | A colossus rises in the city. |
-| eventStart | a line at the top | the same | A city event never takes the camera. |
+| gateOpen | 2.75 s | a line on the news page | The first rift you see tear open in the street, people running from it. |
+| worldBoss | 3.6 s | a line on the news page | The street cracks at its feet, then all of it from low down, its name. |
+| crownRise | 3.2 s | a line on the news page | A colossus rises in the city. |
+| eventStart | none | none | A city event never takes the camera; `client/LiveEvents` announces it. |
 | rankUp | 3.4 s | whole | A low orbit as a pillar of light in the rank's colour rises round you, and the new rank's badge forms on the right. It waits until no fight is near. |
 | classUp | 2.6 s | whole | Low in front of you as it gathers and goes, in the class's element. Words alone in a fight. |
 | crowning | 3, 4 or 5 s by the step | whole | The class trials: `{ kind = "crowning", tier = 1..3, title, sub?, class?, subclass?, element?, color?, face?, seconds? }`. Filmed where you stand. Step 2 opens behind you with the light already rising; step 3 on your weapon hand, your back, your face, then holds on you. Scenes off: its title card. |

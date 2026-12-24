@@ -20,10 +20,10 @@
 	               the first time, the words alone after.
 	  gateFailed   the colour drains, a slow draw back, black. 2.6 s.
 	  gateOpen     (the city) the first Gate you see open in the street: the rift, people running. After
-	               that a line at the top of the screen.
-	  worldBoss    the street cracks, it stands up over it, its name. 3.6 s; its name alone after.
+	               that a line on the news page.
+	  worldBoss    the street cracks, it stands up over it, its name. 3.6 s; a line on the news page after.
 	  crownRise    a colossus rises in the city: 3.2 s, once.
-	  eventStart   the event's name at the top of the screen. The camera is never taken.
+	  eventStart   never the camera, and no words of its own: client/LiveEvents says it.
 	  crowning     your class goes up a step at the class trials ({ tier = 1..3, title, sub?, class?,
 	               subclass?, element?, color?, face?, seconds? }): filmed where you stand, 3, 4 or 5 s
 	               by the step. Scenes off: its title card alone.
@@ -1715,13 +1715,23 @@ local function same(a: any, b: any): boolean
 	return pa == nil and pb == nil
 end
 
--- a scene's words alone, small and up out of the way: no jolt, no bars, nothing taken
+-- a scene's words alone: a small card in its turn, no jolt, no bars, nothing taken
 local function quietly(d: any)
 	local plan = newPlan(d.kind)
 	local S = sceneFor(d)
 	local ok = pcall(DIRECT[d.kind] or DIRECT.generic, d, S, plan)
 	local spec = ok and (plan.bannerOnly or plan.cardSpec)
 	if not spec or not ensureUi() then
+		return
+	end
+	-- (the one queue decides when it's seen, client/Notices. The city's own are already announced there
+	-- by client/LiveEvents: these are for the news page, never a second card)
+	local Notices = mod("Notices")
+	if Notices and Notices.draw then
+		if d.kind ~= "eventStart" then
+			local own = not (KINDS[d.kind] or KINDS.generic).city
+			pcall(Notices.send, { level = if own then "important" else "news", tone = if own then "good" else "info", key = "cine|" .. metKey(d), title = spec.title, text = spec.sub or spec.kicker or "", color = spec.color })
+		end
 		return
 	end
 	local quiet = table.clone(spec)

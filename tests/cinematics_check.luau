@@ -90,7 +90,7 @@ local stubSignal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end }
 for _, cls in { "TextButton", "ImageButton", "TextBox" } do
-	for _, ev in { "Activated", "MouseButton1Click", "MouseEnter", "MouseLeave", "FocusLost", "Focused" } do
+	for _, ev in { "Activated", "MouseButton1Click", "MouseEnter", "MouseLeave", "FocusLost", "Focused", "InputBegan", "InputEnded", "InputChanged" } do
 		pcall(function()
 			roblox.implementProperty(cls, ev, function()
 				return stubSignal
@@ -1190,6 +1190,27 @@ do
 	end
 	check(far < 5, string.format("a boss's last shot ends where your camera is: it moves %.1f studs as it becomes yours", far))
 	check(nearest > bossBox.size.X * 0.4, string.format("  and the camera is never in the boss (%.1f studs at its closest)", nearest))
+	-- with the notice queue up (client/Notices), words alone go through it: yours a card in its turn,
+	-- the city's to the news page, an event's not at all (client/LiveEvents says those)
+	do
+		local Notices = Loader.require(client.Notices)
+		local send, draw = Notices.send, Notices.draw
+		local got = {}
+		Notices.draw = function() end
+		Notices.send = function(n)
+			table.insert(got, n)
+			return "show"
+		end
+		place, where, busy = "city", "city", true
+		resetCamera()
+		Cinematics.play({ kind = "classUp", tier = 1, title = "Iron Wall" })
+		Cinematics.play({ kind = "gateOpen", at = { 60, 0, -80 }, rank = 2, title = "A Gate in Hongdae" })
+		Cinematics.play({ kind = "eventStart", at = { 40, 0, -60 }, title = "Mana Storm" })
+		frame(DT)
+		check(#got == 2 and got[1].level == "important" and got[2].level == "news" and Cinematics.ui().card == nil, "words alone go through the notice queue: yours a card, the city's the news page, an event's nothing twice", #got)
+		Notices.send, Notices.draw = send, draw
+		busy = false
+	end
 	-- scenes off: a crowning still says its name
 	settings.cutscenes = "off"
 	resetCamera()
