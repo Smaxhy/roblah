@@ -221,19 +221,19 @@ BossScenes.bosses = {
 -- that height over the model's own (HEIGHT: the built models' heights in studs, measured by
 -- tests/dungeon_types_check, which holds them to it).
 local HEIGHT = {
-	basilisk = 5.824, blade_mantis = 4.675, bog_toad = 3.096, cave_bear = 6.163, colossus = 22.800, crowned_slime = 4.725,
-	crystal_golem = 10.260, dark_elf_sorceress = 6.876, demon_knight = 12.332, demon_noble = 16.242, demon_warlock = 11.333,
-	dragonkin_flamecaller = 11.577, dwarf_runesmith = 5.292, elder_treant = 27.096, forest_elf_druid = 6.902,
-	frost_elemental = 3.630, frost_troll = 10.393, goblin_warboss = 6.538, grave_knight = 9.826, harpy_shrieker = 5.819,
-	hill_giant = 24.014, hobgoblin = 5.140, ice_elf_warchief = 9.273, inferno_elemental = 15.905,
-	ironback_centipede = 2.110, kraken_spawn = 10.140, lich = 11.305, magma_golem = 13.680, merfolk_tidecaller = 10.805,
-	minotaur = 14.664, minotaur_champion = 18.663, mud_golem = 5.415, naga_siren = 5.742, phase_spider = 4.643,
-	rune_sentinel = 12.540, sabre_cat = 5.785, spore_shambler = 5.550, stone_golem = 14.250, storm_wyvern = 11.361,
-	thunderbird = 6.354, treant = 19.870, troll = 8.988, warlord = 12.804, winged_ant = 3.226, wraith = 8.250,
+	basilisk = 4.050, blade_mantis = 3.968, bog_toad = 3.096, cave_bear = 4.527, colossus = 22.800, crowned_slime = 4.725,
+	crystal_golem = 10.260, dark_elf_sorceress = 6.876, demon_knight = 12.332, demon_noble = 14.243, demon_warlock = 11.333,
+	dragonkin_flamecaller = 10.024, dwarf_runesmith = 5.292, elder_treant = 27.096, forest_elf_druid = 6.902,
+	frost_elemental = 4.986, frost_troll = 10.393, goblin_warboss = 6.538, grave_knight = 9.468, harpy_shrieker = 5.024,
+	hill_giant = 24.014, hobgoblin = 5.140, ice_elf_warchief = 8.290, inferno_elemental = 15.905,
+	ironback_centipede = 2.110, kraken_spawn = 9.173, lich = 9.521, magma_golem = 14.442, merfolk_tidecaller = 10.805,
+	minotaur = 13.271, minotaur_champion = 18.663, mud_golem = 5.241, naga_siren = 6.651, phase_spider = 4.321,
+	rune_sentinel = 15.264, sabre_cat = 4.279, spore_shambler = 5.550, stone_golem = 14.250, storm_wyvern = 14.723,
+	thunderbird = 6.354, treant = 19.870, troll = 9.573, warlord = 13.667, winged_ant = 3.043, wraith = 7.621,
 	wyvern = 8.619,
-	giant_rat = 1.63, wild_boar = 2.750, fold_dragon = 3.885, mimic = 2.497, abyss_serpent = 15.578, masque_of_the_court = 9.790,
-	grand_orrery = 14.994, duskcrown_stag = 16.224, bone_drake = 9.294, deep_lantern = 9.435, curtain_king = 16.099, hollow_king = 16.769,
-	jester_doll = 4.200, weeping_masque = 3.753, bell_hermit = 3.213, twin_masque = 9.323, planet_wheel = 5.215,
+	giant_rat = 1.63, wild_boar = 1.885, fold_dragon = 3.293, mimic = 3.474, abyss_serpent = 19.735, masque_of_the_court = 9.790,
+	grand_orrery = 12.708, duskcrown_stag = 16.224, bone_drake = 9.294, deep_lantern = 9.435, curtain_king = 16.099, hollow_king = 16.769,
+	jester_doll = 4.200, weeping_masque = 3.250, bell_hermit = 3.213, twin_masque = 9.323, planet_wheel = 5.215,
 }
 BossScenes.HEIGHT = HEIGHT
 do
