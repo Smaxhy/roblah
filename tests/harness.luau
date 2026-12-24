@@ -440,6 +440,48 @@ local function uiScaleOf(real): number
 end
 
 -- x, y, w, h (absolute pixels) and the scale everything inside is drawn at
+-- (a tile in a UIGridLayout with no size of its own: the grid's cell, and its place in the grid,
+-- counted once a frame for each grid)
+local gridPlaces = { frame = -1, of = {} :: { [any]: any } }
+local function gridCell(real, parent, pw: number, ph: number, ps: number): (number?, number?, number?, number?)
+	local grid = parent:FindFirstChildOfClass("UIGridLayout")
+	if not grid then
+		return nil
+	end
+	if gridPlaces.frame ~= frameNo then
+		gridPlaces.frame, gridPlaces.of = frameNo, {}
+	end
+	local k = keyOf(parent)
+	local places = gridPlaces.of[k]
+	if not places then
+		places = {}
+		local kids = {}
+		for i, c in parent:GetChildren() do
+			if c:IsA("GuiObject") and c.Visible then
+				table.insert(kids, { key = keyOf(c), order = c.LayoutOrder, i = i })
+			end
+		end
+		table.sort(kids, function(a, b)
+			return if a.order ~= b.order then a.order < b.order else a.i < b.i
+		end)
+		for i, c in kids do
+			places[c.key] = i - 1
+		end
+		gridPlaces.of[k] = places
+	end
+	local at = places[keyOf(real)]
+	if not at then
+		return nil
+	end
+	local cell, gap = grid.CellSize, grid.CellPadding
+	local w, h = cell.X.Scale * pw + cell.X.Offset * ps, cell.Y.Scale * ph + cell.Y.Offset * ps
+	local gx, gy = gap.X.Scale * pw + gap.X.Offset * ps, gap.Y.Scale * ph + gap.Y.Offset * ps
+	local across = math.max(1, math.floor((pw + gx + 0.01) / math.max(1, w + gx)))
+	if grid.FillDirectionMaxCells > 0 then
+		across = math.min(across, grid.FillDirectionMaxCells)
+	end
+	return (at % across) * (w + gx), math.floor(at / across) * (h + gy), w, h
+end
 local function absRect(real, depth: number?)
 	depth = (depth or 0) + 1
 	if depth > 64 then
@@ -466,6 +508,12 @@ local function absRect(real, depth: number?)
 			local t = pad.PaddingTop.Scale * ph + pad.PaddingTop.Offset * ps
 			local b = pad.PaddingBottom.Scale * ph + pad.PaddingBottom.Offset * ps
 			px, py, pw, ph = px + l, py + t, pw - l - r, ph - t - b
+		end
+	end
+	if size.X.Scale == 0 and size.X.Offset == 0 and size.Y.Scale == 0 and size.Y.Offset == 0 then
+		local gx, gy, gw, gh = gridCell(real, parent, pw, ph, ps)
+		if gx then
+			return px + gx, py + gy :: number, gw :: number, gh :: number, ps
 		end
 	end
 	local own = uiScaleOf(real)

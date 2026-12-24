@@ -983,44 +983,15 @@ function QuickStart.new(ctx, parent: Instance)
 					if pad then
 						pad:Destroy()
 					end
-					LookPics.tile(b, field, o.id, function()
-						return r6look
-					end)
 				end
 				b:SetAttribute("Field", field)
 				b:SetAttribute("Option", tostring(o.id))
 				local shut = U ~= nil and not U.owns(ownedMap(), field, o.id)
 				b:SetAttribute("Locked", shut)
 				if pictured then
-					new("TextLabel", {
-						Name = "OptionName",
-						AnchorPoint = Vector2.new(0, 1),
-						Position = UDim2.new(0, 6, 1, if shut then -16 else -2),
-						Size = UDim2.new(1, -12, 0, if shut then 15 else 28),
-						BackgroundTransparency = 1,
-						Text = o.name,
-						TextWrapped = not shut,
-						TextTruncate = if shut then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None,
-						FontFace = F.ui,
-						TextSize = 12,
-						TextColor3 = if shut then C.sub else C.text,
-						Parent = b,
-					})
-					if shut then
-						new("TextLabel", {
-							Name = "Why",
-							AnchorPoint = Vector2.new(0, 1),
-							Position = UDim2.new(0, 6, 1, -2),
-							Size = UDim2.new(1, -12, 0, 14),
-							BackgroundTransparency = 1,
-							Text = U.short(U.rule(field, o.id)),
-							TextTruncate = Enum.TextTruncate.AtEnd,
-							FontFace = F.ui,
-							TextSize = 12,
-							TextColor3 = Theme.rankTrim,
-							Parent = b,
-						})
-					end
+					LookPics.tile(b, field, o.id, function()
+						return r6look
+					end, { name = o.name, why = if shut then U.short(U.rule(field, o.id)) else nil })
 				elseif shut and not swatch then
 					-- (locked: the name to the top, a lock, and how to get it under it)
 					b.TextYAlignment = Enum.TextYAlignment.Top

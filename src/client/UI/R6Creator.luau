@@ -656,19 +656,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.7)
 		if LookPics.has(field) then
 			-- (the thing itself, its name under it; locked: a lock and the short way to get it)
-			local box = LookPics.tile(b, field, o.id, function()
+			LookPics.tile(b, field, o.id, function()
 				return look
-			end)
-			local name = make("TextLabel", { Name = "OptionName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, if shut then -16 else -2), Size = UDim2.new(1, -12, 0, if shut then 15 else 28), BackgroundTransparency = 1, Text = o.name, TextWrapped = not shut, TextTruncate = if shut then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None, TextColor3 = if on then Color3.new(1, 1, 1) elseif shut then C.sub else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 12, LineHeight = 1 }, b)
-			local _n = name
-			if shut then
-				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -2), Size = UDim2.new(1, -12, 0, 14), BackgroundTransparency = 1, Text = Unlocks.short(Unlocks.rule(field, o.id)), TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.ui, TextSize = 12 }, b)
-				local lockIcon = make("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 9), Size = UDim2.fromOffset(9, 7), BackgroundColor3 = GOLDISH, BorderSizePixel = 0, ZIndex = 4 }, box)
-				corner(lockIcon, 2)
-				local shackle = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(5, 5), BackgroundTransparency = 1, ZIndex = 4 }, lockIcon)
-				corner(shackle, 100)
-				stroke(shackle, GOLDISH, 0, 1.5)
-			end
+			end, { name = o.name, on = on, why = if shut then Unlocks.short(Unlocks.rule(field, o.id)) else nil })
 		elseif shut then
 			-- (locked: the name, and under it a lock and the short way to get it; a long name
 			-- gives a point or two of size; the whole way shows when it is tried on)

@@ -303,6 +303,11 @@ local function run()
 	task.spawn(function()
 		while #slots > 0 or next(spare) do
 			local ok, soon = pcall(LookPics.step)
+			if not ok and not LookPics.broke then
+				-- (said once: a list with no pictures must have a reason in the Output)
+				LookPics.broke = tostring(soon)
+				warn("[BitLeveling] the option pictures stopped: " .. LookPics.broke)
+			end
 			if ok and soon then
 				-- (a small device: a breath between two, so the list still scrolls smoothly)
 				task.wait(if small() then 0.06 else nil)
@@ -368,13 +373,16 @@ function LookPics.stats(): any
 	return { slots = #slots, pictures = n, waiting = w }
 end
 
--- THE TILE both creators use: the picture over the name. b: the button (a cell about 100 by 116)
+-- THE TILE both creators use: the picture, and the name under it with two lines of its own, so a long
+-- name is never cut; the short way to get a locked one lies over the picture's foot. b: the button
+-- (a cell about 100 by 122); say: { name, why: string? (locked), on: boolean? (the one you wear) }
 LookPics.NAME_H = 30
-function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any): Frame
+function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any, say: any): Frame
+	local C, F = Theme.colors, Theme.fonts
 	local f = Instance.new("Frame")
 	f.Name = "PictureBox"
 	-- (a lighter ground than the panel's: black hair and black boots are seen on it)
-	f.BackgroundColor3 = Theme.colors.panelHi:Lerp(Color3.new(1, 1, 1), 0.3)
+	f.BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.3)
 	f.BorderSizePixel = 0
 	f.ClipsDescendants = true
 	f.Active = false
@@ -383,6 +391,40 @@ function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any): F
 	f.ZIndex = b.ZIndex
 	Kit.corner(6).Parent = f
 	f.Parent = b
+	Kit.new("TextLabel", {
+		Name = "OptionName",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 3, 1, -2),
+		Size = UDim2.new(1, -6, 0, LookPics.NAME_H - 1),
+		BackgroundTransparency = 1,
+		Text = say.name,
+		TextWrapped = true,
+		FontFace = if say.on then F.uiBold else F.ui,
+		TextSize = 12,
+		LineHeight = 1,
+		TextColor3 = if say.on then Color3.new(1, 1, 1) elseif say.why then C.sub else C.text,
+		ZIndex = b.ZIndex + 1,
+		Parent = b,
+	})
+	if say.why then
+		local foot = Kit.new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 17), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = f.ZIndex + 2, Parent = f })
+		local lock = Kit.new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 5, 1, -4), Size = UDim2.fromOffset(8, 6), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, ZIndex = f.ZIndex + 3, Parent = foot }, { Kit.corner(2) })
+		Kit.new("Frame", { Name = "Bow", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(4, 5), BackgroundTransparency = 1, ZIndex = f.ZIndex + 3, Parent = lock }, { Kit.corner(100), Kit.stroke(Theme.rankTrim, 1, 0) })
+		Kit.new("TextLabel", {
+			Name = "Why",
+			Position = UDim2.fromOffset(17, 0),
+			Size = UDim2.new(1, -19, 1, 0),
+			BackgroundTransparency = 1,
+			Text = say.why,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = F.uiMedium,
+			TextSize = 12,
+			TextColor3 = Theme.rankTrim,
+			ZIndex = f.ZIndex + 3,
+			Parent = foot,
+		})
+	end
 	LookPics.mount(f, field, id, look)
 	return f
 end
