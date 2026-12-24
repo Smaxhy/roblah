@@ -408,6 +408,10 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				return 64
 			end, (if e.title then e.title .. ". " else "") .. e.text .. (if e.count > 1 then "  x" .. e.count else ""), tones[e.tone] or C.text)
 		end
+		if #Notices.log < 4 then
+			-- (a line or two in a tall window: what else comes here, and the way to the next one)
+			Kit.empty(body, "Prizes, messages and city news are kept here while you play.", #Notices.log + 1, "gate")
+		end
 		Notices.read()
 	end
 	current = showNews

@@ -356,9 +356,19 @@ end
 function LookPics.hold()
 	for _, e in slots do
 		if e.pic then
-			e.pic.frame.Parent = nil
-			drop(spare[e.key])
-			spare[e.key] = e.pic
+			-- (a picture that went with its window, closed since, is gone: put up again it would only
+			-- give an error, and the option would stay without one)
+			local kept = false
+			pcall(function()
+				if e.pic.frame.Parent ~= nil then
+					e.pic.frame.Parent = nil
+					kept = true
+				end
+			end)
+			if kept then
+				drop(spare[e.key])
+				spare[e.key] = e.pic
+			end
 			e.pic = nil
 		end
 	end
