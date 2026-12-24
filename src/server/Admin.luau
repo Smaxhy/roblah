@@ -756,8 +756,8 @@ function Admin.install(S)
 		local home = nil
 		if stop.id == "home" then
 			local life = session.profile.Data.life
-			if life and life.home and HL.homes and HL.homes.street then
-				home = HL.homes.street
+			if life and HL.homes and HL.homes.homeStreet then
+				home = HL.homes.homeStreet(life)
 			end
 			if not home then
 				return "They don't have a home yet (City tab: give one)."
@@ -768,7 +768,6 @@ function Admin.install(S)
 			return "The taxi can't get there."
 		end
 		if HL.homes and HL.homes.isHome and HL.homes.isHome(target) then
-			ch:SetAttribute("AtHome", nil)
 			pcall(HL.homes.forget, target)
 		end
 		ch:PivotTo(CFrame.new(spot + Vector3.new(0, 3.2, 0)))
@@ -1184,7 +1183,7 @@ function Admin.install(S)
 
 	function lifeOps.kill(life)
 		local report = sim.newReport()
-		sim:kill(life, report, "Taken by something nobody saw coming")
+		sim:kill(life, report, "Taken by something nobody saw coming", true)
 		return report
 	end
 

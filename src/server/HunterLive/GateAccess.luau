@@ -1016,6 +1016,8 @@ function GateAccess.live(GA: any, L: any)
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				if S.leaveResidence then S.leaveResidence(player) end
+				local homes = S.HunterLive and S.HunterLive.homes
+				if homes then homes.forget(player) end
                 local at = inc.pos + Vector3.new(22, 3, 18)
 				pcall(function()
 					player:RequestStreamAroundAsync(at)

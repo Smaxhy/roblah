@@ -1,6 +1,6 @@
--- HOME AND GUILD (BitLeveling, client): your apartment, the city's guild homes, and this server's
+-- HOME AND GUILD (BitLeveling, client): the way home, the city's guild homes, and this server's
 -- player guilds. Drawn with the one window of the game (UI/Kit, docs/GUI.md).
---	Home     your apartment, the corner shop and the guild's houses, for sale at Garden Court
+--	Home     go home; the corner shop and the guild's houses, for sale at Garden Court
 --	Guild    your guild: meet up, ready, travel, war
 --	Members  who is in it and who asks to join; the guilds of this server when you have none
 local Theme = require(script.Parent.Theme)
@@ -54,6 +54,7 @@ return function(parent, call, route, toast)
 		return b
 	end
 	local busy = false
+	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
 	local paint: (string?, any?, any?) -> ()
 	paint = function(op, id, uid)
@@ -61,6 +62,10 @@ return function(parent, call, route, toast)
 			return
 		end
 		busy = true
+		if not op and not shown then
+			w.clear()
+			Kit.empty(list, "Loading...", 1)
+		end
 		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid })
 		if not ok then
 			d = nil
@@ -71,8 +76,15 @@ return function(parent, call, route, toast)
 		end
 		if not d or not d.ok then
 			toast(d and d.error or "Try again.")
+			if not shown then
+				w.clear()
+				Kit.again(list, d and d.error or "No answer from the server.", 1, function()
+					paint()
+				end)
+			end
 			return
 		end
+		shown = true
 		if op == "flat" or op == "hall" or op == "return" then
 			w.close()
 			return
@@ -87,15 +99,17 @@ return function(parent, call, route, toast)
 		setTab(page)
 		if page == "Home" then
 			if d.inside then
-				note(if d.inHall then "You are in the guild hall. Meet at the council table or step out on the terrace." else "Your apartment is level " .. d.level .. ". Use the desk to make it better.")
+				note(if d.inHall then "You are in the guild hall. Meet at the council table or step out on the terrace." else "You are in a place of your own. The day book on the desk has what waits there.")
 				button("Return to street", "primary", function()
 					paint("return")
 				end)
-			elseif d.near then
-				section("Go in")
-				button("Enter my apartment", "primary", function()
+			else
+				button("Go home", "primary", function()
 					paint("flat")
 				end)
+			end
+			if not d.inside and d.near then
+				section("The guild houses")
 				if d.name then
 					button(if d.tower then "Enter the lodge and watchtower" elseif d.refinery then "Enter the guild lodge" else "Visit the guild hall", "secondary", function()
 						paint("hall")
@@ -124,14 +138,13 @@ return function(parent, call, route, toast)
 					end)
 					note("A lookout over the city for your guild.")
 				end
-			else
-				note("Your apartment and the guild houses are at Garden Court in Seoul. Every rail city has a guild entrance too.")
-				button("Show me the way", "primary", function()
+			elseif not d.inside then
+				note("The guild houses are at Garden Court in Seoul. Every rail city has a guild entrance too.")
+				button("Show me the way", "secondary", function()
 					w.close()
-					route("Home")
+					route("Guildhouse")
 				end)
 			end
-			note("Home upgrades stay with this life.", C.faint)
 			return
 		end
 		if page == "Guild" and not d.name then

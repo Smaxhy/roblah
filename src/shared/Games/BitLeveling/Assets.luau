@@ -322,13 +322,19 @@ function A.buy(life: any, id: any, sim: any?): (string?, string?)
 		return nil, string.format("It costs %s (you have %s).", cash(t.price), cash(math.floor(life.money or 0)))
 	end
 	life.money -= t.price
-	e.owned[a.id] = { tier = now + 1 }
+	local rec = e.owned[a.id]
+	rec = if type(rec) == "table" then rec else {}
+	rec.tier = now + 1
+	rec.shut = nil
+	rec.works = os.time() + (if A.places then A.places.WORKS_SECONDS else 0)
+	e.owned[a.id] = rec
 	e.spent = (tonumber(e.spent) or 0) + t.price
 	life.flags.owns_asset = true
 	if t.price >= 100000 then
 		life.flags.owns_wonder = true
 	end
 	A.sync(life)
+	-- (an upgrade keeps the place's people, plan and good name; the scaffolding stands a while)
 	return string.format("%s %s for %s. %s", if now == 0 then "You bought the" else "Upgraded to the", t.name, cash(t.price), t.gives), nil
 end
 A.upgrade = A.buy
@@ -384,9 +390,10 @@ end
 -- training. One line in the life's log says the lot.
 function A.year(sim: any, life: any, report: any): any?
 	local e = type(life.estate) == "table" and life.estate
-	if not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil) then
+	if not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil and not life.home) then
 		return nil
 	end
+	local Places = A.places -- (Property.luau: the year's plan, callers, a good name, trouble)
 	A.state(life)
 	local ids = {}
 	for id in e.owned do
@@ -419,7 +426,17 @@ function A.year(sim: any, life: any, report: any): any?
 		local a, o = A.BY_ID[id], e.owned[id]
 		local t = a and o and a.tiers[o.tier]
 		if t and not o.shut and t.income > 0 and not (a.needsGuild and not guild) then
-			income += t.income * (if a.group == "business" then 1 + fx.business else 1)
+			income += t.income * (if a.group == "business" then 1 + fx.business else 1) * (if Places and Places.PLACES[id] then Places.incomeShare(life, id, o) else 1)
+		end
+		if t and Places and Places.PLACES[id] and not o.shut then
+			local extra = Places.planPay(life, id, o)
+			if extra >= 0 then
+				income += extra
+			else
+				local paid = math.min(-extra, math.max(0, life.money or 0))
+				life.money -= paid
+				upkeep += paid
+			end
 		end
 	end
 	income = math.floor(income + 0.5)
@@ -438,7 +455,12 @@ function A.year(sim: any, life: any, report: any): any?
 	local trained = 0
 	if fx.train > 0 and sim and (life.age or 0) >= 12 then
 		local best, bestV = nil, -1
-		for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+		-- (the hall drills what you told it to, while there is room to grow)
+		local want = Places and Places.drill(life)
+		if want and life.stats[want] and life.stats[want] < sim:statCap(life, want) then
+			best = want
+		end
+		for _, key in if best then {} else { "strength", "agility", "intelligence", "willpower", "charisma" } do
 			local v = life.stats[key]
 			if v and v > bestV and v < sim:statCap(life, key) then
 				best, bestV = key, v
@@ -462,6 +484,7 @@ function A.year(sim: any, life: any, report: any): any?
 		end
 	end
 	A.sync(life)
+	local placed = Places and Places.year(sim, life, report)
 	e.lastYear = { age = life.age, income = income, upkeep = upkeep, net = income - upkeep }
 	local bits = {}
 	if income > 0 then
@@ -480,6 +503,10 @@ function A.year(sim: any, life: any, report: any): any?
 	if #shut > 0 then
 		text = (text and (text .. " ") or "") .. "SHUT this year (upkeep not paid): " .. table.concat(shut, ", ") .. "."
 	end
+	-- (a trouble is said in the year's one line; it waits in MY PLACES, never as a card)
+	if placed and #placed.notes > 0 then
+		text = (text and (text .. " ") or "") .. "At your places: " .. table.concat(placed.notes, "; ") .. "."
+	end
 	if text and sim and report then
 		sim:push(life, report, { kind = "log", text = text, deltas = if income - upkeep ~= 0 then { money = income - upkeep } else nil, tone = if #shut > 0 then "bad" else nil })
 	end
@@ -497,10 +524,12 @@ function A.inherit(parent: any, heir: any): { string }
 	for id, o in pe.owned or {} do
 		local a = A.BY_ID[id]
 		if a and a.inherit and type(o) == "table" and a.tiers[o.tier] then
-			he.owned[id] = { tier = o.tier }
+			he.owned[id] = { tier = o.tier, good = o.good }
 			table.insert(got, a.tiers[o.tier].name)
 		end
 	end
+	-- (what hangs on the walls stays there: trophies, furniture)
+	he.trophies, he.bought, he.decor = pe.trophies, pe.bought, pe.decor
 	for id in pe.relics or {} do
 		if A.RELIC_BY_ID[id] then
 			he.relics[id] = true

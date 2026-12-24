@@ -231,6 +231,8 @@ function HW.modeOf(sim: any, life: any): (string, any)
 		local m = life.mode and sim:modeDef(life.mode)
 		if m and m.world and cfg.modes[m.world] then
 			id = m.world
+		elseif sim:difficultyDef(life) and cfg.modes[sim:difficultyDef(life).world or ""] then
+			id = sim:difficultyDef(life).world
 		elseif life.difficulty and cfg.modes[life.difficulty] then
 			id = life.difficulty
 		else
@@ -1983,8 +1985,9 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		local boss = spec.chance == nil or spec.chance >= 0.75
 		-- (and a Gate without a boss room leaves a core every other time: Forge.luckyCore)
 		local core = boss or (F.luckyCore ~= nil and F.luckyCore(life, "gate"))
-		F.gain(life, F.GAIN.gate[rank], rank, if core then 1 else 0)
-		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+		local found = sim:lootCount(life, F.GAIN.gate[rank]) -- (the difficulty's loot)
+		F.gain(life, found, rank, if core then 1 else 0)
+		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", found, if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
 		-- (crystals as materials) graded crystals to keep, and the Association's count of it
 		if sim.pack.estate then
 			sim.pack.estate.spoils(sim, life, rank, extra, boss)
@@ -2002,11 +2005,19 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	end
 	-- (builds) maybe a wearable, on dice of its own (pack.wearables; the odds are on the gear page)
 	if sim.pack.wearables then
-		sim.pack.wearables.drop(sim, life, spec, rank, extra)
+		for _ = 1, sim:lootRolls(life, function()
+			return Rng.next(life)
+		end) do
+			sim.pack.wearables.drop(sim, life, spec, rank, extra)
+		end
 	end
     spec=table.clone(spec)
     spec.luck=math.clamp(life.stats.luck or 0,0,100)
-    spec.shinyBoost=(spec.shinyBoost or 1)*(1+spec.luck/100)
+    spec.shinyBoost=(spec.shinyBoost or 1)*(1+spec.luck/100)*sim:lootMult(life)
+	-- (the difficulty's loot: a weapon that isn't a sure one comes that much more or less often)
+	if spec.chance and spec.chance < 1 then
+		spec.chance = math.min(1, spec.chance * sim:lootMult(life))
+	end
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return
 	end
