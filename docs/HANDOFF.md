@@ -636,8 +636,8 @@ into people in the cutscenes. What changed, and what only Studio can confirm:
 - **Minigames**: FightView's moments step every rendered frame (RenderStepped) instead of
   `task.wait(1/30)`; the walked boss moments tell the HUD at most every 0.12 s and take 12 taps a
   second from a client. Not felt on a real device yet.
-- **Cars and people**: the opening's layout (`OpeningCutscene` CARS, VAN_*, RUN_LANE) is checked
-  frame by frame in `tests/cutscene_check`. The live city's cars wait for civilians on a crossing
+- **Cars and people**: no car drives in the opening, and `tests/cutscene_check` looks at every frame
+  of it (nobody in anybody, the camera in nothing, nothing moving on the road). The live city's cars wait for civilians on a crossing
   (`CityLife.walkers`), but a civilian doesn't wait for a car already crossing; a cinematic's
   runners stop short of a car (`Cinematics.runners`). With many civilians a busy crossing may hold
   its cars longer.
@@ -866,9 +866,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   strokes** (`client/RunFx`: crescents round the legs at the sprint's start and on a dash, a streak
   off each footfall; tapered FaceCamera Beams, an FxSprites swirl when the textures are built;
   capped, lighter on phones). `tests/sprint_check`.
-- **The intro** (`client/OpeningCutscene`): one Gate, on the street (the sky Gate is gone; the
-  film starts at `START` = 5.2 s); a big white SKIP (Space/Enter, a pad's A/B); each frame in a
-  pcall, a time limit, the camera put back; softer windows, signs and lamps.
+- **The intro** (`client/OpeningCutscene`): remade, see "Loading screen, title and intro" below.
 - **Cutscenes** (`client/Cinematics`): one taken while the camera was still the menus'
   (Scriptable) gave it back Scriptable and froze the walking player; now a walking player always
   gets Roblox's camera. Each kind adds a health line when it first plays (`Health.seen`). A card
@@ -1145,31 +1143,30 @@ Sharpshooter. Healer: Cleric, Medic, Monk.
 - Kit line-ups per class and line: `KIT_SCENES=dir lune run tests/kit_runtime_check`, then
   `node tools/gui_render/kit_scenes.js dir --only hunters_tanker_3`.
 
-### Loading screen, title and intro polish
+### Loading screen, title and intro
 
-- `client/UI/LoadingScreen.luau` shows first (from `init.client.luau`): one Gate turning on a
-  night street, drawn from frames (skyline, a Hunter in front, a few motes; no images, no
-  glow), BITLEVELING, a bar with what's loading (the game, then the kit's clothes and gear:
-  KitFromData tier 2, at most 15 s), and a tip every few seconds. START NOW shows after 5 s.
-  It starts the opening's track quietly (Sound "OpeningMusic", attribute Early) and the
-  opening carries the same track on. It fades to black once the opening's screen is up (or
-  the title, with no opening). After the opening, `LoadingScreen.curtain` keeps the screen
-  black until the title is built, so the old "OPENING THE FILE" words never flash.
-- The opening itself is unchanged: one Gate on the street, the big SKIP (Space) button, its
-  music.
-- `UI/TitleMenu`: BITLEVELING, its line and PLAY are left-aligned over a soft shade, and the
-  camera frames the party and the Gate on the right (`scene.setShift`); on a phone the words
-  are above and PLAY below. Fewer, smaller, dimmer motes; the stage and the podium are dark
-  stone with a quiet rim (no lit neon discs). The menu dims the scene so its panels read.
-- Checks: `tests/title_check` (section 0 is the loading screen); UI states `loading`, `title`,
-  `menu`.
+One piece, in the look of the life screens (Theme and Kit): the loading screen, the opening, the
+title and the way into the creator. `BITLEVELING.md` ("The opening") says what each is.
+
+- `client/UI/Logo`: the game's name, drawn from text and one slit of light (the I is a Gate). The
+  loading screen, the opening's last shot, the title and the Gate entry all use it or its slit.
+- `client/UI/LoadingScreen` shows first: a Gate turning on a night street, the logo, a bar with
+  what's loading, a tip; START NOW after 5 s. It starts the opening's track, which the opening and
+  the title carry on.
+- `client/OpeningCutscene` on `client/Actors` (people and beasts a scene can pose, walk and look with)
+  and `client/StageFx` (a scene's few effects). It hands straight over to the title: no curtain.
+- `client/UI/TitleMenu` over `client/TitleStage` (your character and family in the skyline city).
+- `client/Cinematics`: every walked scene; the table is in `BITLEVELING.md`.
+- `client/UI/Cutscene`: the life's own turning points; a tap puts every line up, the next ends it.
+- Checks: `tests/cutscene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
+  meshes: `lune run tools/front/opening -- <dir>`, `tools/front/title`, `tools/front/cine`, then
+  `tools/blender/front_shots.py <out> <frames...>`.
 
 Only Studio can confirm:
 - How long the loading screen stays on a real device (the kit's tier 2), and that START NOW
   and the hand-over to the opening are smooth (no frame of the empty place between them).
 - The early music: one track from the loading screen through the opening, with no restart.
-- The curtain between the opening and the title: black, then the title, with no old loading
-  words.
+- The hand-over from the opening to the title: the logo glides, with no black between.
 - The fight films in Studio: the camera always comes back, SKIP works, and the monsters' joints
   move (offline they are placed by hand).
 - The new outfit lines on real characters, with the kit and without: capes, tabards, sashes and
@@ -1434,7 +1431,7 @@ starts to move and "contact" when it lands. `client/HitFeel` answers: the cut in
 on contact the short stop (you and what you hit), the knock, the shape at the contact point
 (`client/BlowFx`), the sound and the camera's nudge. The server's "swing" message only says who was hit;
 the blow hangs at contact for up to 0.11 s waiting for it, then goes on. Presses made too soon are kept
-for 0.42 s (`client/AttackBuffer`).
+for 0.6 s, longer when they were in the string's window (`client/AttackBuffer`).
 
 **Poses.** `client/WeaponMoves` holds the key poses: a chain by weight for every family, and a strong attack
 of its own for each of the Raid Kit's weapons. `client/SignatureFx` draws those.
@@ -1464,6 +1461,30 @@ animator writes `Transform` only, so C0 and C1 are the rest pose. Hang the body 
 leg forward (the monster faces -Z), +Z lifts a right limb out (the left one gets the mirror), so leave the
 joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the motion. Then run
 `lune run tests/monster_anim_check -- --list`.
+
+**Strings instead of spam.** `Hunter/ComboStrings` is the whole system, run the same on both sides: left and
+right clicks make a path (`LLH`, `HH`, `^L` in the air, `D` out of a dash, `C` after a perfect dodge or a
+parry), every family has its own move at each, and a press counts from the moment a blow lands. Fast
+clicking gives the weak first blow over and over. All its damage numbers are in one table,
+`ComboStrings.WORTH`; the poses are `client/StringMoves`, the marks `client/PurposeFx`, the turn and the
+step toward a foe `client/BlowSteer`. The server's side is the `Str` table in `HunterLive/init.luau`.
+
+**Skills in a string.** Every cast goes through `ComboStrings.cast`: a move ends the string (it counts for
+Flow and hits a little harder) or, for a dash, a blink or a buff, carries it on. A move may say which with
+`string = "end"` or `"carry"`. In `castAbility` the local `link` says what it was; see the comment there.
+
+**Leaving a blow.** A dodge, a guard or a skill gets out of any blow until `ComboStrings.COMMIT` (a tenth of
+a second) before it lands; after that it lands first. Client and server use the same line.
+
+**The lesson.** `client/UI/StringsHud` shows left, left, right as three buttons near a foe until it has been
+done twice; the account remembers (`stringsKnown`).
+
+**The arc and the trail** are read off the weapon itself each frame (`BlowFx.bladeHead`,
+`WeaponFx.tipsOf`), and shots leave from `WeaponFx.muzzleOf`. Never time them separately.
+
+**Checks for all this:** `tests/combo_check` (strings against mashing, per class), `tests/fight_feel_check`
+(stops, reactions, ways out, camera, sound, skills in strings), `tests/blow_steer_check`,
+`tests/weapon_sweep_check` (`-- --all` for every weapon: arcs, leftovers, wrong places, white).
 
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
@@ -1522,8 +1543,10 @@ the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.slots`: six openings a week in UTC (three each), the
-  same on every server, nothing rolled. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.every`, `CLOCK.hours`: one arc in two weeks, the two
+  islands in turn, always at the weekend, the hour going round so Europe, the Americas and Asia each get an
+  evening. Counted from the UTC week, so every server says the same; nothing rolled. Six days before (`CLOCK.signs`)
+  every travel desk's board and the harbour's name the day, and the relief force's stores pile up on the deck. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
@@ -1534,12 +1557,24 @@ The islands are **not** places to travel to. They exist only while their arc run
   gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
   taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
   least four minutes before the end, plus the grace.
+- **Who**: S-ranks (`R.sails`; a run from the mod menu takes anybody). It is meant for a full crew of twelve
+  and most crews lose. All its numbers are `Hunter/Scaling.ISLAND`; `tests/island_hard_check` plays whole operations
+  with measured Hunters: a typical crew wins about 15%, a prepared one about 45%, seven or fewer almost never.
+  Try numbers with `lune run tests/island_hard_check hp=1.3,bite=3`; run it again after any change to weapons,
+  Health or mana.
+- **Why it is hard** (`IslandHard.luau`): nothing heals by itself outside the camp (`R.noRest`); packs of five or more
+  have a warden, later ones a caller; two tasks call at once and the one not done is lost, which strengthens
+  the lord; the lord has four parts with splits (three places held at once), marks to share and to carry away, and
+  ground that closes in; a Hunter comes back from one fall (one more with the doctor, and what the harbour sends).
+- **Everyone else** (`IslandDuty.luau`): the ferry harbour while it runs. Carry the wounded to the ambulance and
+  stores to the boats, fend off strays of your own rank. Six loads give the crew one more return; a hand is
+  paid once for each arc.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
   before until it is over.
 - **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
-  `HunterLive/init`'s `Died`): the camp if the doctor stayed, else the city.
+  `HunterLive/init`'s `Died`): the camp while the Hunter has a return left, else the city, and no more boats for them in that arc.
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
@@ -1569,6 +1604,34 @@ The islands are **not** places to travel to. They exist only while their arc run
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
+
+### How often the city speaks (24 December)
+
+`server/HunterLive/CityVoice.luau` is the only place where the city by itself puts something on a
+Hunter's screen. Everything it says is in the news; on the screen comes one notice for one
+happening, and only if it fits (one rank over the Hunter to two under), is near (650 studs, or the
+whole city's: `E.BIG`), nothing else has interrupted them for 270 seconds, and they are in no fight
+and no Gate. What happens in a fight goes to those in it (`voice.inside`, level "fight").
+
+- `Events.announce(text, tone, toast, o)` always writes the news; `o = { key, title, rank, at, reach, big }`
+  asks for a notice, `o.inside = { at, radius }` tells a fight. Without `o` nobody is interrupted.
+- One big thing at a time (`E.bigFree`), and `events.quiet` seconds of nothing after each is over.
+  A thing a player starts by hand waits only for `E.handWait`.
+- Timetable (`Config.hunterLive.events`, `HunterWork.HUNT/INVASION`, `StreetWar`): a small event every
+  18 to 27 minutes, a world boss about every 80 (C-rank streets and up), a Street War, a Big Hunt or an
+  invasion now and then, a Gate every 4 to 8 minutes. New Hunters get crystals, a patrol, a small break.
+- `tests/city_pace_check [rank] [minutes] [list]` walks one Hunter through an hour of it.
+- Between events the streets still have something to walk up to: `HunterLive/StreetScenes.luau`, about
+  two small scenes round each Hunter (someone with two answers, something lost to bring back). The words
+  hang over the person; nothing is announced. Add one to `StreetScenes.LIST` (`tests/street_scenes_check`).
+- What comes out of a Gate into the street is the players' to finish: `Npcs.holdLine(m)` makes NPC Hunters
+  hit it softly and leave its last third for 50 seconds while a player is within 240 studs (`Allies`).
+- `events_check` is in four files that run at the same time (`events_boss_check`, `events_gates_check`,
+  `events_director_check`); the islands' UTC clock is pinned there.
+
+**A lost island** pays for what was held (`IslandBest.measure`: tasks 40, the lord met 10, its Health 50).
+The furthest any crew got is kept in the DataStore `BL_IslandBest`, one entry an island for all servers,
+and shown on the harbour's board and in the call; the crew that beats it gets a little more material.
 
 ## 18. One life, one story (chapters, memory, and a limit on Gate errands)
 

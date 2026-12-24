@@ -23,6 +23,18 @@ shape and, often, something that happens in it:
 | `boss` | the boss room | 130 x 132 times 1.5 (E) to 2.2 (S): about 200 to 320 across | 44 + 4 a rank, and 18 over the boss's own height |
 | `break` | a street (a Dungeon Break is fought in the city) | 80 x 160 | shopfronts, 40 and up |
 
+**What a boss room holds** (`DungeonLandmarks.arena` and `.sleeping`, `Dungeon`'s `D.arenaTurn`; `tests/arena_check`):
+high ground down one side with two ramps (a wave along the floor, and what the floor itself does, pass under
+whoever stands there); great pillars to hide behind, one brought down at each new phase and one by every charge
+the boss drives into them, the last always left standing; and the place's own hazard asleep in the floor, dark
+until the second phase, then lit, going off near you every few seconds, marked first. Fires burn by the door
+and behind the boss on every device.
+
+**Named spots for cutscenes** (`DungeonLandmarks.stage`): `Boss`, `Throne`, `Ceiling`, `WallLeft`, `WallRight`, `Pit`,
+`Door` and six for the camera (`CamDoor`, `CamLow`, `CamLeft`, `CamRight`, `CamHigh`, `CamBack`), worked out from what
+really stands in the room, so a camera there has open air round it and the boss in sight. On the server
+`layout.rooms[i].stage[name]`; on the client the Attachments of the unseen Part `BossStage`.
+
 The shapes a hall can be (`stage.shape`):
 
 | Shape | What it is |
@@ -83,7 +95,7 @@ everyone's). Because a dungeon has no light but these, every surface is made a s
 would be under a sun.
 
 **The part budget** is by room and rank (`DungeonBuilder.ROOM_BUDGET`: a hall 225 parts at E to 350
-at S, a boss room 225 to 300, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
+at S, a boss room 385 to 460, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
 longest Gates, a Red Gate's (a hall more than a raid's), come to about 870 parts at E, 1,060 at D,
 1,320 at C, 1,620 at B, 2,170 at A and 2,830 at S, with 120 to 450 PointLights. All anchored.
 Decoration nobody can reach has `CanCollide`, `CanQuery` and `CanTouch` off.

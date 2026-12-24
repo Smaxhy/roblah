@@ -12,6 +12,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
 local Loader = require("../../tests/loader")
+local PoseRig = require("./pose_rig")
 local I = roblox.Instance
 local Lib = require("../../tests/pose_lib")
 local shared = Lib.setup()
@@ -47,6 +48,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 	if opts.weapon == nil then opts.weapon = false end
 	opts.npc = true
 	local rig = R6Rig.build(look, opts)
+	if e.pose then PoseRig(rig, e.pose, shared) end -- (a moment of a blow: tools/avatar/pose_rig)
 	local hide = {}
 	for _, p in rig:GetDescendants() do
 		if p:IsA("BasePart") and p:GetAttribute("GarbBody") then

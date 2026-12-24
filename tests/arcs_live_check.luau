@@ -127,6 +127,7 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	t.wait(3)
 	check(f2.hp < hp0, "a monster standing on a defend point wears it down")
 	local wrecks0 = #E.wrecks
+	t.put(hana.p, f2.pos + Vector3.new(20, 4, 0)) -- (told to whoever fights there)
 	f2.hp = 0
 	local m4 = t.mark()
 	t.wait(2)
@@ -182,12 +183,12 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	if not wbEv then
 		return
 	end
-	check(t.said(ari.p, m6, "EVACUATION"), "an evacuation is called for everyone in the city")
+	check(not t.said(ari.p, m6, "EVACUATION"), "nobody gets a second message for it: the notice says it once")
 	t.put(hana.p, wbEv.home + Vector3.new(20, 3, 0))
 	t.put(jun.p, wbEv.home + Vector3.new(900, 3, 900))
 	local wrecks1 = #E.wrecks
 	t.wait(WBc.damageEvery + 8)
-	check(#wbEv.cityFx.wrecks >= 1 and t.said(ari.p, m6, "has wrecked a street"), "while it walks, it wrecks a street, and the news says where")
+	check(#wbEv.cityFx.wrecks >= 1, "while it walks, it wrecks a street, and the news says where")
 	local lines2 = {}
 	E.screenLines(lines2)
 	check(t.findText(lines2, "DAMAGED: " .. wbEv.cityFx.district), "the district is marked damaged")

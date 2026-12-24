@@ -424,6 +424,7 @@ function App.start()
 	pcall(function()
 		local flags = hello.meta and hello.meta.flags
 		player:SetAttribute("SkyHintDone", (flags and flags.skyHintDone) == true)
+		player:SetAttribute("StringsKnown", (flags and flags.stringsKnown) == true) -- (client/UI/StringsHud's lesson)
 	end)
 	state.talent = hello.talent
 	-- (blueprint) the game's look: its colors, its places to fight, its effects, its backdrop
@@ -2781,10 +2782,6 @@ function App.start()
 			end)
 			return if ok then m else nil
 		end
-		local R6Rig = hunter and lib("R6Rig")
-		local okG, GateVfx = pcall(function()
-			return require(script.Parent:WaitForChild("GateVfx", 2))
-		end)
 		-- the title is a whole screen, not a column: as wide as the canvas (the holder is centred
 		-- on the main column, which is centred while the side panels are away), and it stays so
 		local function sizeTitle()
@@ -2831,12 +2828,10 @@ function App.start()
 		end
 		local modeId = info.modes and info.modes[1] and info.modes[1].id or nil
 		title = TitleMenu.show(menuHolder, {
-			R6Rig = R6Rig,
-			Looks = hunter and lib("Looks"),
 			OneLook = hunter and lib("OneLook"),
-			GateVfx = if okG then GateVfx else nil,
 			direct = direct,
 			hasLife = hasLife,
+			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
@@ -2846,7 +2841,7 @@ function App.start()
      if not title or not title.gui.Visible then return end
      local current=title
      current.hide()
-     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play() end)
+     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play("full") end)
      if not ok then warn(err) end
      if title==current then current.showAgain() end
     end,
@@ -2882,8 +2877,13 @@ function App.start()
 						actions.showQuickStart(modeId)
 					end
 				end,
+				-- (a life's own look: the wardrobe; before one, the creator)
 				character = function()
-					actions.showQuickStart(modeId)
+					if state.life and state.life.alive then
+						actions.openWardrobe()
+					else
+						actions.showQuickStart(modeId)
+					end
 				end,
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
@@ -2946,9 +2946,13 @@ function App.start()
 				local ap = state.life and state.life.alive and state.life.appearance
 				if type(ap) == "table" and type(ap.r6) == "table" then
 					title.setLook(ap.r6, ap)
-				else
+				elseif state.life and state.life.alive then
 					title.setLook(res.look, { rank = res.rank, class = res.class })
+				elseif res.look and state.meta and (tonumber(state.meta.livesPlayed) or 0) > 0 then
+					-- (between lives: the last one's look, in its own clothes)
+					title.setLook(res.look, { rank = 0 })
 				end
+				-- (never lived yet: the opening's own Hunter stands there, the one you could be)
 			end
 		end)
 		updateScene()
@@ -3990,7 +3994,7 @@ end
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
 		else
-			actions.showTitleMenu(true)
+			actions.showTitleMenu(false)
 		end
 	elseif firstJoin then
 		state.life = hello.life
