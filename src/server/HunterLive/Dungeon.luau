@@ -1332,7 +1332,7 @@ function Dungeon.install(L: any)
 		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
 		local kindHp = m.hum.MaxHealth / curve
 		local floorHp = (Monsters.RANK_HP and Monsters.RANK_HP[inst.rank] or kindHp) * 1.4
-		local hp = math.max(kindHp, floorHp) * curve * MID_HP * (1 + 0.5 * (players - 1))
+		local hp = math.max(kindHp, floorHp) * curve * MID_HP * Scaling.promote(m.lead, "elite") * (1 + 0.5 * (players - 1))
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		local floorDmg = (Monsters.RANK_DMG and Monsters.RANK_DMG[inst.rank] or m.def.dmg) * 1.2 * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
@@ -1405,7 +1405,7 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hpScale=Scaling.bossParty(players)
+		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			local solo=raidScale(inst,true)
@@ -2375,7 +2375,7 @@ function Dungeon.install(L: any)
 		end
 		m.elite = affix
 		m.affixes = { affix, second }
-		m.hum.MaxHealth *= Scaling.BOSS.elite
+		m.hum.MaxHealth *= Scaling.BOSS.elite * Scaling.promote(m.lead, "elite")
 		m.hum.Health = m.hum.MaxHealth
 		m.def.dmg *= Scaling.BOSS.eliteDmg
 		local now = os.clock()

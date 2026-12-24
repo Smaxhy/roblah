@@ -315,13 +315,30 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		-- (buffs) its own buff, and the one the next star would bring
 		WeaponCard.buffLine(r, w.buff, { order = 4, textSize = 13 })
 		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(5, (w.stars or 1) + 1))) })
+		-- (its passive, what it does in these hands, and the marks its stat has passed)
+		local pv2, hands = w.passive, w.hands
+		if pv2 then
+			WeaponCard.buffLine(r, { name = pv2.name .. (if (pv2.rank or 0) > 0 then " " .. ({ "I", "II", "III" })[pv2.rank] else " (asleep)"), text = pv2.text, kind = "passive" }, { order = 5, textSize = 13, name = "Passive", lead = "Passive ·" })
+		end
+		if hands then
+			local bits = { string.format('<font color="#8fd3ff"><b>In your hands</b></font> · a blow <b>%d</b> · a move <b>%d</b>', hands.blow or 0, hands.move or 0) }
+			if not hands.met then
+				table.insert(bits, string.format('<font color="#e2564c">%s. Until then it loses %d%% of its power and its passive sleeps.</font>', hands.why or "It asks for more than you have", hands.lost or 0))
+			end
+			if hands.stepStat then
+				table.insert(bits, if hands.stepNext
+					then string.format("%s %d of %d: at %d the weapon itself counts %d%% more (step %d of %d).", hands.stepStat, hands.stepHave or 0, hands.stepNext, hands.stepNext, hands.stepGives or 20, (hands.steps or 0) + 1, hands.stepsMost or 4)
+					else string.format("%s %d: every step reached, +%d%% on the weapon itself.", hands.stepStat, hands.stepHave or 0, (hands.steps or 0) * (hands.stepGives or 20)))
+			end
+			Kit.text({ Name = "InHands", Text = table.concat(bits, "\n"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 5, Parent = r })
+		end
 		local st = w.stats or {}
 		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = r }, {
 			-- (a phone's column beside the model is narrow: two across in it, not one long stack)
 			new("UIGridLayout", { CellSize = if narrow then UDim2.new(0.5, -3, 0, 42) else UDim2.fromOffset(132, 42), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, cell in {
-			{ "POWER", string.format("%.1f", st.power or 0) },
+			{ "POWER", string.format("%d", st.power or 0) },
 			{ "DAMAGE", "+" .. tostring(st.damage or 0) .. "%" },
 			{ "ATTACK", tostring(st.attack or 0) .. " " .. string.upper(string.sub(st.stat or "", 1, 3)) },
 			{ "HIT CHANCE", if (st.hit or 0) > 0 then "+" .. tostring(st.hit) .. "%" else "0%" },
@@ -636,7 +653,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			local on = w.gear == chosen
 			block(if on then FORGE else color, {
 				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), w.name, if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Facts", text = string.format("%s · %s-grade %s · power %.1f · %d of %d slots%s", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1, if w.level then " · level " .. tostring(w.level.level) else ""), size = 12 },
+				{ name = "Facts", text = string.format("%s · %s-grade %s · power %d · %d of %d slots%s", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1, if w.level then " · level " .. tostring(w.level.level) else ""), size = 12 },
 				function(r, i)
 					WeaponCard.chips(r, w.enchants, { order = i })
 				end,

@@ -200,7 +200,7 @@ function Bag.toggle(gui,call)
             label(row,if item.slot=="weapon" then "▲" elseif item.slot=="charm" then "★" else "◇",10,0,28,56,20,col)
             label(row,item.name,42,5,-126,24,14,white)
             local meta=string.upper(tostring(item.rarity or item.slot or "gear"))
-            if item.stars then meta..="   "..string.rep("★",item.stars).."   Power "..tostring(item.power or 0) end
+            if item.stars then meta..="   "..string.rep("★",item.stars).."   Power "..tostring(item.shown or math.floor((item.power or 0)*10+.5)) end
             if item.level then meta..="   Lv "..tostring(item.level) end
             label(row,meta,42,29,-126,20,11,col)
             local function swap()

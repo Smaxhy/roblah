@@ -1654,7 +1654,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
 			label(head, "Yours", if mine then "IN HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local mp = if mine then (mine.power or 0) else 0
-			statRow(cmp, "Power", "Power", string.format("%.1f", v.power or 0), string.format("%.1f", mp), (v.power or 0) - mp, 1)
+			statRow(cmp, "Power", "Power", string.format("%d", v.power or 0), string.format("%d", mp), (v.power or 0) - mp, 1)
 			local gi, mgi = gradeIndex(v.grade), if mine then gradeIndex(mine.grade) else 0
 			statRow(cmp, "Grade", "Grade", (v.grade or "?") .. "-grade", if mine then (mine.grade or "?") .. "-grade" else "-", gi - mgi, 2)
 			local st, mst = v.stars or 1, if mine then (mine.stars or 1) else 0
@@ -1667,9 +1667,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			if not mine then
 				verdict = "You have no weapon in hand: anything here is a step up from bare hands."
 			elseif (v.power or 0) > mp then
-				verdict = string.format('<font color="#7ad68c">Stronger than your %s</font> by %.1f power.', mineLine, (v.power or 0) - mp)
+				verdict = string.format('<font color="#7ad68c">Stronger than your %s</font> by %d power.', mineLine, (v.power or 0) - mp)
 			elseif (v.power or 0) < mp then
-				verdict = string.format('<font color="#f06e64">Weaker than your %s</font> by %.1f power: worth it for its enchants or to sell on.', mineLine, mp - (v.power or 0))
+				verdict = string.format('<font color="#f06e64">Weaker than your %s</font> by %d power: worth it for its enchants or to sell on.', mineLine, mp - (v.power or 0))
 			else
 				verdict = string.format("As strong as your %s.", mineLine)
 			end

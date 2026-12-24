@@ -233,6 +233,7 @@ do
 		for _ = 1, 90 do
 			env.tick(1)
 		end
+		ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000)) -- (the last cast may have carried them off)
 		local m = rig.dummy(5, 8)
 		set(m)
 		local at = #env.serverLog.all + 1
