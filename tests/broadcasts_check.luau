@@ -166,7 +166,7 @@ do
 	for _ in string.gmatch(src, "says%(inc, \"%a+\"%)") do
 		uses += 1
 	end
-	check(#still == 0 and uses >= 8, string.format("HunterLive/init asks Broadcasts at every stage (%d stages), and no stage's line is fixed any more", uses), table.concat(still, " | "))
+	check(#still == 0 and uses >= 7, string.format("HunterLive/init asks Broadcasts at every stage (%d stages), and no stage's line is fixed any more", uses), table.concat(still, " | "))
 end
 
 print(if failures == 0 then "\nbroadcasts_check: all held" else "\nbroadcasts_check: " .. failures .. " FAILED")

@@ -209,7 +209,7 @@ function Arcs.install(L: any): any
 	A.invasion = inv
     local siege=require(script.Parent.CrownSiege)(L,inv,IV,Kit,scaleTo)
     local operation=require(script.Parent.StreetWar)(L,Kit,spawn,siege.street)
-    local operationAt=os.clock()+125
+    local operationAt=0 -- (StreetWar keeps its own timetable)
 
 	local function huntersAt(ev: any, f: any): number
 		local n = #E.near(f.pos, 120)
@@ -315,12 +315,12 @@ function Arcs.install(L: any): any
 			for _, p in E.near(f.pos, 140) do
 				E.scoreOf(ev, p).pts += IV.points.held
 			end
-			E.announce(string.format("THE OLD CROWNS: %s has fallen. %s is HELD.", f.def.name, f.label), "good", true)
+			E.announce(string.format("THE OLD CROWNS: %s has fallen. %s is HELD.", f.def.name, f.label), "good", true, { inside = { f.pos } })
 		else
 			siege.wreck(f)
             f.wreck = wreckAt(f.pos, f.label)
 			damage(f.label)
-			E.announce(string.format("THE OLD CROWNS: the defend point at %s broke. %s is LOST for now%s.", f.label, f.label, if f.people > 0 then string.format(", with %d people still hiding there", f.people) else ""), "danger", true)
+			E.announce(string.format("THE OLD CROWNS: the defend point at %s broke. %s is LOST for now%s.", f.label, f.label, if f.people > 0 then string.format(", with %d people still hiding there", f.people) else ""), "danger", true, { inside = { f.pos } })
 		end
 	end
 
@@ -414,7 +414,7 @@ function Arcs.install(L: any): any
 					end
 				end
 				news(IV.news.start, "bad")
-				E.announce(IV.news.start, "danger", true)
+				E.announce(IV.news.start, "danger", false)
 			end
 			local open = 0
 			for _, f in ev.fronts do
@@ -470,9 +470,6 @@ function Arcs.install(L: any): any
 									table.insert(f.monsters, m)
 								end
 							end
-							for _, p in E.near(f.pos, 200) do
-								pcall(S.pushTo, p, { toast = string.format("%s: wave %d of %d", f.label, f.wave, IV.waves) })
-							end
 						elseif f.wave >= IV.waves and #f.monsters == 0 then
 							-- the general
 							local people = huntersAt(ev, f)
@@ -503,7 +500,7 @@ function Arcs.install(L: any): any
 								for _, p in E.near(f.pos, 200) do
 									E.scoreOf(ev, p).pts += IV.points.wave
 								end
-								E.announce(string.format("THE OLD CROWNS: %s has come to %s. Rally here!", f.def.name, f.label), "danger", true)
+								E.announce(string.format("THE OLD CROWNS: %s has come to %s. Rally here!", f.def.name, f.label), "danger", true, { inside = { f.pos } })
 							else
                                 frontEnd(ev,f,"lost")
 							end
@@ -650,9 +647,6 @@ function Arcs.install(L: any): any
 					ev.cityFx = { nextDamage = os.clock() + WB.damageEvery, wrecks = {}, shops = "wb" .. tostring(ev.id), district = districtName(ev.home) }
 					pcall(Map.closeShops, ev.cityFx.shops, ev.home, WB.shopsRadius)
 					pcall(Npcs.react, ev.home, WB.evacRadius, Map.shelters, Map.waypoints)
-					for _, p in E.cityPlayers() do
-						pcall(S.pushTo, p, { toast = string.format("EVACUATION: %s. The shops near %s have shut. Get people to the shelters, or get to the fight.", ev.cityFx.district, tostring(ev.label)), toastLevel = "danger" })
-					end
 				end
 			end
 			K.step = function(ev: any, now: number, dt: number)
@@ -674,7 +668,7 @@ function Arcs.install(L: any): any
 						table.insert(fx.wrecks, id)
 						damage(fx.district)
 						local name = (ev.boss and ev.boss.name) or "The world boss"
-						E.announce(string.format("%s has wrecked a street in %s. Bring it down before it wrecks more.", name, fx.district), "danger", true)
+						E.announce(string.format("%s has wrecked a street in %s. Bring it down before it wrecks more.", name, fx.district), "danger", false)
 						pcall(Npcs.react, at, 160, Map.shelters, Map.waypoints)
 					end
 				end
@@ -762,8 +756,11 @@ function Arcs.install(L: any): any
 		if busy or (E.bigFree and not E.bigFree(now)) then
 			return
 		end
+		if E.crowdRank() < 3 then
+			return -- (an army is nobody's fight in a street of new Hunters)
+		end
 		if now>=operationAt then
-            operationAt=now+840
+            operationAt=now+30
             if operation(now) then return end
         end
 		if now >= inv.nextAt then

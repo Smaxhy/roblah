@@ -65,8 +65,8 @@ end
 
 -- ── THE BIG HUNT ─────────────────────────────────────────────────────────────
 W.HUNT = {
-	first = 600, -- seconds after the city wakes before the first is posted
-	every = { 1500, 2400 },
+	first = 2400, -- seconds after the city wakes before the first is posted
+	every = { 4500, 6600 },
 	signup = 150, -- seconds the board stays open
 	maxSeconds = 1200,
 	gates = { 2, 4 }, -- hunt Gates: two, and one more for every three Hunters signed up
@@ -321,8 +321,8 @@ W.CRYSTALS = {
 -- ── THE OLD CROWNS' INVASION ─────────────────────────────────────────────────
 W.INVASION = {
 	name = "The Old Crowns",
-	first = 430,
-    every = { 1100, 1450 },
+	first = 4200,
+    every = { 7200, 10800 },
 	warn = 35, -- seconds between the herald's warning and the first wave
 	maxSeconds = 1500,
 	fronts = 3, -- districts hit at once

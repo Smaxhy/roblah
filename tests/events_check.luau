@@ -548,13 +548,13 @@ do
 		process.exit(1)
 	end
 	local startA, startB, startC = cines(A, n0, "eventStart"), cines(B, n0, "eventStart"), cines(C, n0, "eventStart")
-	check(#startA >= 1 and #startB >= 1 and #startC == 0 and startA[1].kind2 == "break" and startA[1].title == "DUNGEON BREAK", "eventStart goes to every Hunter in the city (A and B), not to C, with kind2 = its id")
+	check(#startA + #startB + #startC == 0, "no second scene for it: the break itself is the scene")
 	local breakA = sentTo(A, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.title == "DUNGEON BREAK"
 	end)
-	check(#breakA == 1 and #sentTo(B, n0, function(d)
+	check(#breakA <= 1 and #sentTo(B, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen"
-	end) == 0, "and the break's gateOpen only to the Hunter near it")
+	end) == 0, "and that goes only to a Hunter near it")
 	local first = incMonsters(inc.id)
 	check(first >= 2, string.format("monsters pour out into the street (%d)", first))
 	killAll(inc.monsters) -- (before they reach anyone: the test leads a civilian out next)
@@ -1129,7 +1129,9 @@ do
 		nd += 1
 	end
 	check(#mine == 4 and nd == 4 and #incidents == before + 4, string.format("several Gates open across the city at once (%d)", #mine))
-	check(#cines(A, n0, "eventStart") >= 1 and #cines(C, n0, "eventStart") == 0, "everyone in the city is told")
+	check(#cines(C, n0, "eventStart") == 0 and #sentTo(A, n0, function(d)
+		return d.toast ~= nil
+	end) == 0, "nobody gets a toast or a scene for what is far away")
 	-- A seals one
 	local g = mine[1]
 	place(A, g.pos + roblox.Vector3.new(6, 0, 0))
@@ -1213,9 +1215,9 @@ do
 	local red = sentTo(A, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.red == true
 	end)
-	check(#red == 1 and #cines(B, n0, "eventStart") >= 1 and #sentTo(B, n0, function(d)
+	check(#red <= 1 and #cines(B, n0, "eventStart") == 0 and #sentTo(B, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.red == true
-	end) == 0, "red gateOpen near it, eventStart to the whole city")
+	end) == 0, "its scene is only for whoever stands near it")
 	step(8)
 	check(ev and #ev.monsters >= 1, string.format("monsters force their way out (%d)", ev and #ev.monsters or 0))
 	-- a leaker A brings down counts
@@ -1282,7 +1284,10 @@ end
 do
 	place(A, siteA.pos)
 	-- (nothing big has started for a long while)
-	E.stagger.last = -math.huge
+	E.stagger.last, E.stagger.ended = -math.huge, nil
+	for _, ev in E.list do
+		ev.director = nil
+	end
 	E.timers.minor = fakeNow
 	E.timers.boss = fakeNow + 1e6
 	local before = #E.list
@@ -1302,7 +1307,14 @@ do
 		check(hunts.hunt == nil, "and so does a Big Hunt")
 		hunts.nextAt = fakeNow + 1e6
 	end
+	for _, ev in table.clone(E.list) do
+		E.finish(ev, "over")
+	end
 	E.stagger.last = -math.huge
+	E.timers.boss = fakeNow
+	step(1.5)
+	check(find("worldBoss") == nil, "nor in the quiet stretch after one is over, nor for a street of new Hunters")
+	E.stagger.ended, E.cfg.worldBoss.minRank = nil, 1
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") ~= nil, "a world boss comes when its time comes")

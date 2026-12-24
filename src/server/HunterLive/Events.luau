@@ -62,11 +62,12 @@ local Events = {}
 Events.DEFAULTS = {
 	enabled = true,
 	auto = true, -- the director starts events by itself
+	quiet = 480, -- seconds of quiet after one is over
 	gap = 240, -- seconds between two big things starting by themselves (an event, a world boss, a Big Hunt, an arc)
 	first = 420,
 	every = { 720, 1140 },
 	cineRadius = 250, -- a Gate opening is shown to Hunters this near
-	cineGap = 6, -- (and not more often than this, to one Hunter, unless it's red)
+	cineGap = 900, -- (and not more often than this, to one Hunter; a break or a red one: a minute)
 	minPoints = 0.5, -- what it takes to be paid
 	breaks = {
 		waves = { 3, 3, 4, 4, 5, 6 }, -- by rank (the first is what pours out when it breaks)
@@ -166,7 +167,9 @@ function Events.install(L: any): any
 	end)
 	local liveCfg = (S.Config and S.Config.hunterLive) or {}
 	local cfg = merged(Events.DEFAULTS, liveCfg.events)
-	local E: any = { cfg = cfg, list = {}, timers = { minor = nil, boss = nil }, KINDS = {}, REWARD = Events.REWARD }
+	-- (the whole city's: everybody of a fitting rank hears of these, wherever they are)
+	local BIG = { worldBoss = true, invasion = true, bigHunt = true, streetWar = true }
+	local E: any = { BIG = BIG, stagger = { last = -math.huge, ended = nil, what = nil }, cfg = cfg, list = {}, timers = { minor = nil, boss = nil }, KINDS = {}, REWARD = Events.REWARD }
 	local KINDS = E.KINDS
 	local byId: { [number]: any } = {}
 	local byIncident: { [number]: any } = {}
@@ -276,11 +279,16 @@ function Events.install(L: any): any
 	end
 	E.cine = cine
 	-- a Gate opening (a new one, a break, a red one), to the Hunters near it
+	-- (never over somebody's fight, and a scene of a Gate only now and then: CityVoice)
+	local function calm(p: Player): boolean
+		return L.voice == nil or not L.voice.fighting(p)
+	end
 	local function gateCine(pos: Vector3, data: any, force: boolean?)
 		local now = os.clock()
 		local who = {}
 		for _, p in near(pos, cfg.cineRadius) do
-			if force or data.red or now - (lastGateCine[p] or -1e9) >= cfg.cineGap then
+			local since = now - (lastGateCine[p] or -1e9)
+			if calm(p) and (since >= cfg.cineGap or (force or data.red) and since >= 60) then
 				lastGateCine[p] = now
 				table.insert(who, p)
 			end
@@ -290,12 +298,20 @@ function Events.install(L: any): any
 		cine(who, data)
 		return who
 	end
-	local function announce(text: string, tone: string?, toast: boolean?)
-		if toast ~= false then
-			for player in walking do
-				if player.Parent and S.pushTo then
-					pcall(S.pushTo, player, { toast = text })
-				end
+	-- into the news, always. On anybody's screen only what fits them (CityVoice): o = { key, title,
+	-- rank, at, reach, big } for something that starts; o.inside = { at, radius } for what happens
+	-- in a fight, told to the Hunters in it
+	local TONE = { danger = "danger", bad = "danger", good = "good", strange = "warning", plain = "info" }
+	local function announce(text: string, tone: string?, toast: boolean?, o: any?): { [any]: boolean }
+		local told = {}
+		local say = L.voice
+		if toast ~= false and o and say then
+			local t = TONE[tone or "plain"] or "info"
+			if o.inside then
+				local list = near(o.inside[1], o.inside[2] or 260)
+				say.inside(list, text, t, o.title, o.key)
+			else
+				told = say.tell({ key = o.key, title = o.title, text = text, tone = t, rank = o.rank, at = o.at, reach = o.reach, big = o.big })
 			end
 		end
 		if L.lifeNews then
@@ -304,6 +320,7 @@ function Events.install(L: any): any
 		if L.newsToScreen then
 			pcall(L.newsToScreen)
 		end
+		return told
 	end
 	E.announce = announce
 	function E.screenLines(lines: { string })
@@ -392,10 +409,10 @@ function Events.install(L: any): any
 				sim:applyResult(life, { money = r.money, log = r.log }, report)
 			end)
 			local res = if S.lifeResponse then S.lifeResponse(session, report) else {}
-			res.toast = r.toast
+			res.toast, res.notice = r.toast, r.notice
 			pcall(S.pushTo, player, res)
-		elseif r.toast and S.pushTo then
-			pcall(S.pushTo, player, { toast = r.toast })
+		elseif (r.toast or r.notice) and S.pushTo then
+			pcall(S.pushTo, player, { toast = r.toast, notice = r.notice })
 		end
 		if Prog and Prog.stateOf then
 			local st = Prog.stateOf(session)
@@ -470,7 +487,7 @@ function Events.install(L: any): any
 			end
 			r.summary = { id = ev.id, kind = ev.kind, title = ev.title, outcome = outcome, money = r.money, shards = r.shards, place = e.place, of = #list }
 			r.log = string.format("The Association paid you for your part in the %s (%s): %s.", string.lower(ev.title), ev.sub or "the city", cash(r.money))
-			r.toast = string.format("%s: your part, #%d of %d. +%s, +%d shards", ev.title, e.place, #list, cash(r.money), r.shards)
+			r.notice = { key = "paid:" .. ev.id, level = "small", tone = "good", title = ev.title, text = string.format("Your part, #%d of %d. +%s, +%d shards", e.place, #list, cash(r.money), r.shards) }
 			pcall(give, e.player, session, r)
 			paid[e.player] = { xp = r.xp, money = r.money, shards = r.shards, place = e.place, of = #list }
 		end
@@ -642,6 +659,9 @@ function Events.install(L: any): any
 			return
 		end
 		ev.state = outcome
+		if ev.director or E.BIG[ev.kind] then
+			E.stagger.ended = os.clock() -- (the quiet stretch after it: E.bigWait)
+		end
 		local K = KINDS[ev.kind]
 		if K and K.finish then
 			local ok, err = pcall(K.finish, ev, outcome)
@@ -739,10 +759,17 @@ function Events.install(L: any): any
 		end
 		-- the cutscene, and the news
 		if not ev.noStartCine then
-			cine(cityPlayers(), { kind = "eventStart", kind2 = kind, at = v3t(ev.at), title = ev.title, sub = ev.sub, rank = ev.rank, red = ev.red or nil })
+			-- (its opening is for whoever is standing there; the rest have the notice, or the news)
+			local who = {}
+			for _, p in near(ev.at, 300) do
+				if calm(p) and os.clock() - (lastGateCine[p] or -1e9) > 20 then
+					table.insert(who, p)
+				end
+			end
+			cine(who, { kind = "eventStart", kind2 = kind, at = v3t(ev.at), title = ev.title, sub = ev.sub, rank = ev.rank, red = ev.red or nil })
 		end
 		if ev.startText then
-			announce(ev.startText, ev.tone or "danger", not ev.quiet)
+			ev.told = announce(ev.startText, ev.tone or "danger", not ev.quiet, { key = "event:" .. ev.id, title = ev.title, rank = ev.rank, at = ev.at, big = E.BIG[kind] or kind == "patrol" })
 		end
 		return ev
 	end
@@ -951,7 +978,7 @@ function Events.install(L: any): any
 		ev.nextWave = now + B.waveEvery
 		L.fx("break", { id = inc.id })
 		for _, p in near(ev.at, 300) do
-			send(p, { toast = string.format("Wave %d of %d is coming out of the Gate at %s!", ev.wave, ev.waves, inc.label) })
+			send(p, { notice = { key = "wave", level = "fight", tone = "warning", text = string.format("Wave %d of %d is coming out of the Gate!", ev.wave, ev.waves) } })
 		end
 	end
 	local function spawnKeeper(ev: any, now: number)
@@ -990,7 +1017,7 @@ function Events.install(L: any): any
 		ev.keeperMax = hp
 		ev.objective = "Bring down the keeper of the break."
 		L.fx("break", { id = inc.id })
-		announce(string.format("The keeper of the Dungeon Break at %s has come out.", inc.label), "danger")
+		announce(string.format("The keeper of the Dungeon Break at %s has come out.", inc.label), "danger", true, { inside = { inc.pos } })
 		local _ = now
 	end
 	local function escalate(ev: any, now: number)
@@ -1012,7 +1039,7 @@ function Events.install(L: any): any
 			Npcs.react(best.pos, 160, Map.shelters, Map.waypoints)
 		end
 		ev.sub = string.format("%s: spreading toward %s", ev.inc.label, where)
-		announce(string.format("Nobody is holding the Dungeon Break at %s. It's spreading toward %s. Hunters needed!", ev.inc.label, where), "danger")
+		announce(string.format("Nobody is holding the Dungeon Break at %s. It's spreading toward %s. Hunters needed!", ev.inc.label, where), "danger", true, { inside = { ev.inc.pos, 400 } })
 		spawnWave(ev, now)
 	end
 
@@ -1341,9 +1368,6 @@ function Events.install(L: any): any
 					end
 				end
 				w.nextClear = now + rng:NextNumber(W.clearEvery[1], W.clearEvery[2])
-				for _, p in near(w.at, 260) do
-					pcall(S.pushTo, p, { toast = "An Association repair crew has come to clear the broken street." })
-				end
 			elseif w.state == "repair" then
 				-- each to the next piece; a piece goes when its time comes (the tape last)
 				local nxt = nil
@@ -1423,7 +1447,7 @@ function Events.install(L: any): any
 		inc.broke = true
 		inc.outcome = "break_contained"
 		inc.unstable = true
-		announce(string.format("An unstable %s Gate at %s is about to break. Hunters, stand by.", RANK_WORD[rank], inc.label), "danger")
+		announce(string.format("An unstable %s Gate at %s is about to break. Hunters, stand by.", RANK_WORD[rank], inc.label), "danger", true, { key = "gate:" .. tostring(inc.id), title = "UNSTABLE GATE", rank = rank, at = inc.pos, reach = 900 })
 		return inc
 	end
 
@@ -1549,7 +1573,7 @@ function Events.install(L: any): any
 					inc.at.breakAt = (now - inc.t0) + 4
 					inc.broke = true
 					inc.outcome = "break_contained"
-					announce(string.format("The storm's Gate at %s is breaking!", inc.label), "danger")
+					announce(string.format("The storm's Gate at %s is breaking!", inc.label), "danger", true, { inside = { inc.pos } })
 				end
 			end
 			ev.progress = { have = ev.sealed, need = ev.sealed + open + #ev.pending, label = "Sealed" }
@@ -1715,7 +1739,7 @@ function Events.install(L: any): any
 				end
 				if n > 0 then
 					for _, p in near(ev.at, 300) do
-						send(p, { toast = "Something is forcing its way out of the Red Gate!" })
+						send(p, { notice = { key = "wave", level = "fight", tone = "danger", text = "Something is forcing its way out of the Red Gate!" } })
 					end
 				end
 			end
@@ -1921,7 +1945,9 @@ function Events.install(L: any): any
 		local w = table.clone(cfg.weights)
 		local rank = crowdRank(city)
 		if rank < 2 then
-			w.redAlarm = (w.redAlarm or 0) * 0.3
+			-- (new Hunters: crystals and a patrol, now and then an unstable Gate)
+			w.redAlarm, w.gateStorm = 0, 0
+			w["break"] = (w["break"] or 0) * 0.3
 		end
 		w["break"] = (w["break"] or 0) * (1 + 0.1 * math.max(0, #city - 1))
 		local total = 0
@@ -1964,12 +1990,26 @@ function Events.install(L: any): any
 	-- and the arcs (the Saltwind raid, the Old Crowns) each ask before they start by themselves,
 	-- so no two of them start within a few minutes of each other on a server. Something an admin
 	-- or a player starts by hand doesn't ask.
-	E.stagger = { last = -math.huge, what = nil :: string? }
+	-- And after each one the city has a quiet stretch (cfg.quiet seconds from its end).
+	E.stagger.last = -math.huge
 	function E.bigWait(now: number): number
-		return math.max(0, E.stagger.last + (tonumber(cfg.gap) or 240) - now)
+		for _, ev in E.list do
+			if ev.state == "running" and (ev.director or E.BIG[ev.kind]) then
+				return 45 -- (one is running: ask again)
+			end
+		end
+		return math.max(0, E.stagger.last + (tonumber(cfg.gap) or 240) - now, (E.stagger.ended or -math.huge) + (tonumber(cfg.quiet) or 480) - now)
+	end
+	-- (one a player calls by hand waits only for what is running and for the last start: they asked)
+	function E.handWait(now: number): number
+		for _, ev in E.list do
+			if ev.state == "running" and E.BIG[ev.kind] then
+				return 45
+			end
+		end
+		return math.max(0, E.stagger.last + 145 - now)
 	end
 	function E.bigFree(now: number): boolean
-        for _,ev in E.list do if ev.kind=="streetWar" then return false end end
 		return E.bigWait(now) <= 0
 	end
 	function E.bigTake(now: number, what: string?)
@@ -1990,7 +2030,10 @@ function Events.install(L: any): any
 		if cfg.auto == false then
 			return
 		end
-		if T.boss and now >= T.boss and #city >= (cfg.worldBoss.minPlayers or 1) and not bossRunning() then
+		-- (a street of new Hunters gets no world boss: it would be nobody's fight)
+		if T.boss and now >= T.boss and crowdRank(city) < (cfg.worldBoss.minRank or 3) then
+			T.boss = now + 300
+		elseif T.boss and now >= T.boss and #city >= (cfg.worldBoss.minPlayers or 1) and not bossRunning() then
 			if E.bigFree(now) then
 				T.boss = now + rng:NextNumber(cfg.worldBoss.every[1], cfg.worldBoss.every[2])
 				E.bigTake(now, "worldBoss")

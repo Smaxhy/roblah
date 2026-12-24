@@ -560,7 +560,7 @@ function IslandArcs.install(L: any, tools: any): any
 
 	-- a big thing waits for the arc: Events, Hunts, StreetWar and the sieges all ask bigWait
 	do
-		local wait0, free0 = E.bigWait, E.bigFree
+		local wait0, free0, hand0 = E.bigWait, E.bigFree, E.handWait
 		function R.hush(): number
 			if R.run then
 				return math.max(60, R.run.t0 + clock.open + (if R.run.grace then clock.grace else 0) + clock.after - R.now())
@@ -576,6 +576,9 @@ function IslandArcs.install(L: any, tools: any): any
 		end
 		function E.bigWait(now: number): number
 			return math.max(wait0 and wait0(now) or 0, R.hush())
+		end
+		function E.handWait(now: number): number
+			return math.max(hand0 and hand0(now) or 0, R.hush())
 		end
 		function E.bigFree(now: number): boolean
 			return R.hush() <= 0 and (free0 == nil or free0(now))
