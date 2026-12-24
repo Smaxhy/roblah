@@ -1702,6 +1702,22 @@ function Kit.hero(o: any): Frame
 	return hero
 end
 
+-- (whose place it is: a window by its name. One with no place of its own keeps the plain light)
+Kit.PLACE = {
+	CityMap = "street", CityStories = "cafe", CityBattles = "hunter_plaza", CityLine = "train", FirstSteps = "hunter_riverside",
+	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
+	WorkBoards = "hunter_site", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
+	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
+	Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
+}
+function Kit.headScene(frame: Instance, name: string?, height: number, z: number, color: Color3?): Frame?
+	local scene = Theme.isHunter() and Kit.PLACE[name or ""]
+	if not scene then
+		return nil
+	end
+	return Kit.hero({ parent = frame, scene = scene, seed = 7, color = color, height = height, zIndex = z, clear = 0.55 })
+end
+
 -- TWO FRAMES, and every page is one of them, in the middle of the screen:
 --   page   a part of the game (gear, news, journal, the auction, the legacy book)
 --   card   a short list or a question
@@ -1754,7 +1770,7 @@ function Kit.window(o: any): any
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
 	})
 	Kit.stroke(C.strokeHi, 1, 0.72).Parent = frame
-	if not o.fit then
+	if not o.fit and not Kit.headScene(frame, o.name, if o.sub and o.sub ~= "" then 69 else 53, z) then
 		Kit.wash(frame, { zIndex = z })
 	end
 	w.frame = frame

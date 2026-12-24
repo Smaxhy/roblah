@@ -143,6 +143,16 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	}, frame)
 	Kit.list(body, 8)
 	Kit.padding(body, 4, 8, 8, 2)
+	-- (a heading has air over it: it belongs to what comes after)
+	local function heading(parent: Instance, text: string, order: number, right: string?)
+		local h = Kit.heading(parent, text, order, right)
+		h.Size = UDim2.new(1, 0, 0, if order == 1 then 20 else 28)
+		for _, l in h:GetChildren() do
+			if l:IsA("GuiObject") then
+				l.AnchorPoint, l.Position = Vector2.new(0, 1), UDim2.new(0, 0, 1, -1)
+			end
+		end
+	end
 	-- (a surface one step up: what stands on the page)
 	local function surface(parent: Instance, name: string, order: number, size: UDim2, edge: Color3?, on: boolean?): Frame
 		return new("Frame", { Name = name, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Size = size, LayoutOrder = order, ZIndex = Z + 3, Parent = parent }, {
@@ -153,8 +163,8 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 
 	-- ── the ladder: the three steps, each a rung with its mark ──
-	Kit.heading(body, "The three steps", 1, string.format("your rank allows %d", cap))
-	local steps = make("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 92 else 104), LayoutOrder = 2, ZIndex = Z + 2 }, body)
+	heading(body, "The three steps", 1, string.format("your rank allows %d", cap))
+	local steps = make("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 110 else 104), LayoutOrder = 2, ZIndex = Z + 2 }, body)
 	Kit.list(steps, 8, true)
 	for k = 1, 3 do
 		local done, nextUp, open = tier >= k, k == v.next and k <= cap, k <= cap
@@ -162,8 +172,8 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		local rung = surface(steps, "Step" .. k, k, UDim2.new(1 / 3, -6, 1, 0), if done or nextUp then color else nil, done or nextUp)
 		word(rung, "Mark", MARKS[k], UDim2.fromOffset(12, 8), UDim2.new(1, -20, 0, 34), if narrow then 22 else 28, if done or nextUp then color:Lerp(T.text, 0.2) else T.faint, TF.title)
 		local name = v.titles and v.titles[k]
-		word(rung, "Name", name or (if k == 3 then "Monarch" else "Stronger class"), UDim2.fromOffset(12, if narrow then 40 else 44), UDim2.new(1, -20, 0, 18), 13, if open or done then T.text else T.faint, TF.uiBold)
-		word(rung, "State", if done then "Yours" elseif nextUp then "Next" elseif open then "After that" else "Needs a higher rank", UDim2.fromOffset(12, if narrow then 58 else 63), UDim2.new(1, -20, 0, 16), 12, if done or nextUp then color:Lerp(T.text, 0.1) else T.faint)
+		word(rung, "Name", name or (if k == 3 then "Monarch" else "Stronger class"), UDim2.fromOffset(12, if narrow then 40 else 44), UDim2.new(1, -20, 0, if narrow then 32 else 18), 13, if open or done then T.text else T.faint, TF.uiBold, { TextWrapped = narrow, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center })
+		word(rung, "State", if done then "Yours" elseif nextUp then "Next" elseif open then "After that" elseif narrow then "Higher rank" else "Needs a higher rank", UDim2.fromOffset(12, if narrow then 76 else 63), UDim2.new(1, -20, 0, 16), 12, if done or nextUp then color:Lerp(T.text, 0.1) else T.faint)
 		new("Frame", { Name = "Bar", BackgroundColor3 = if done then tint elseif nextUp then gold else T.strokeHi, BackgroundTransparency = if done then 0 elseif nextUp then 0.45 else 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -9), Size = UDim2.new(1, -24, 0, 3), ZIndex = Z + 5, Parent = rung }, { Shared.corner(3) })
 	end
 	if v.capWhy and cap < 3 then
@@ -172,7 +182,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	-- ── what the next step needs, as bars ──
 	if v.next then
-		Kit.heading(body, "To reach " .. (v.nextMark or "the next step"), 5, if v.ready then "Ready" else nil)
+		heading(body, "To reach " .. (v.nextMark or "the next step"), 5, if v.ready then "Ready" else nil)
 		local need = surface(body, "Needs", 6, UDim2.new(1, 0, 0, 0), if v.ready then gold else nil, v.ready == true)
 		need.AutomaticSize = Enum.AutomaticSize.Y
 		Shared.padding(12, 14, 12, 14).Parent = need
@@ -200,7 +210,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	-- ── the subclass: yours, or the three to choose from ──
 	if #(v.subs or {}) > 0 then
-		Kit.heading(body, if v.subName then "Your subclass" else "Subclasses", 10, if v.subName then nil elseif v.licensed then "choose one in the Skill tree" else "after your Hunter licence")
+		heading(body, if v.subName then "Your subclass" else "Subclasses", 10, if v.subName then nil elseif v.licensed then "choose one in the Skill tree" else "after your Hunter licence")
 		local list = {}
 		for _, s in v.subs do
 			if not v.sub or s.id == v.sub then
@@ -223,14 +233,14 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	-- ── the Monarch at the top of it ──
 	if v.monarch then
-		Kit.heading(body, "At the top", 30, nil)
+		heading(body, "At the top", 30, nil)
 		local crown = surface(body, "Monarch", 31, UDim2.new(1, 0, 0, 78), gold, true)
 		word(crown, "Name", v.monarch.title or "?", UDim2.fromOffset(14, 10), UDim2.new(1, -28, 0, 24), 22, gold:Lerp(T.text, 0.25), TF.title)
 		word(crown, "Blurb", v.monarch.blurb or "", UDim2.fromOffset(14, 36), UDim2.new(1, -28, 0, 34), 13, T.text, nil, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 	end
 
 	if v.paths then
-        Kit.heading(body,"Switch Monarch",32,"SSS+")
+        heading(body,"Switch Monarch",32,"SSS+")
         para(body,"Pick a crown to equip its moves. Your original class stays. Edit each bar in Moves. Switch outside combat every 15 seconds.",33,C.text,13)
         local switching=false
         local function choose(id)
@@ -254,7 +264,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
         end
     end
     -- flight
-	Kit.heading(body, "Flight", 80, nil)
+	heading(body, "Flight", 80, nil)
 	para(body, if v.canFly then "V flies or lands. Aim up or down as you move. Space climbs, Y dives, Run boosts, N brakes. On a pad use left to fly, right to climb and down to dive." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
 
 	-- the button

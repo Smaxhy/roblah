@@ -741,6 +741,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		end)
 	end)
 	Layers.open(frame, { scrim = scrim, close = opts.onClose })
+	Kit.headScene(frame, opts.name, 128, Z, opts.color)
 	local title = new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 12),

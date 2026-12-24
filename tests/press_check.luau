@@ -179,7 +179,7 @@ local function moved(a: any, b: any, btn: any): string?
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" then
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" then
 			continue -- (the light and the ripple; a bar that fills)
 		elseif a[o] == nil then
 			if inRow(o) then
@@ -461,7 +461,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "gear", function() A.openGear() end },
 			{ "forge", function() A.openForge() end },
 			{ "association", function() A.openAssociation() end },
-			{ "assets", function() A.openAssets() end },
+			{ "places", function() A.openPlaces() end },
 			{ "auction", function() A.openAuctionHouse() end },
 			{ "party", function() A.openParty() end },
 			{ "wardrobe", function() A.openWardrobe() end },
@@ -810,7 +810,7 @@ if #pages > 0 then
 	check(okRead and #res.results == #pages, string.format("%d screens laid out", #pages), string.sub(r.stderr, -300))
 	local byName = {}
 	for _, x in pages do
-		byName[x.name] = x
+		byName[x.name], byName[x.title] = x, x -- (the dump says the screen by its title)
 	end
 	for _, res1 in if okRead then res.results else {} do
 		local x = byName[res1.state]

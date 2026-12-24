@@ -101,6 +101,18 @@ function CityMenu.new(gui: Instance, o: any): any
 	end
 
 	-- ── the corner ──
+	-- (a layer of its own: the Association, the Auction House and the Gear page are drawn over the
+	-- city's own screen, and their shade lay over the way back to your life)
+	local home: any = gui
+	if gui:IsA("ScreenGui") and gui.Parent then
+		home = new("ScreenGui", { Name = "HunterCornerGui", ResetOnSpawn = false, IgnoreGuiInset = (gui :: any).IgnoreGuiInset, DisplayOrder = (gui :: any).DisplayOrder, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = (gui :: any).Enabled, Parent = gui.Parent })
+		gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+			home.Enabled = (gui :: any).Enabled
+		end)
+		gui.Destroying:Connect(function()
+			home:Destroy()
+		end)
+	end
 	local bar = new("Frame", {
 		Name = "CityCorner",
 		BackgroundTransparency = 1,
@@ -109,7 +121,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		Size = UDim2.fromOffset(420, CityMenu.CORNER_SIZE),
 		Visible = false,
 		ZIndex = 6,
-		Parent = gui,
+		Parent = home,
 	}, { Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
 	menu.bar = bar
 	-- (level with Roblox's own buttons, clear of a notch)
@@ -297,7 +309,12 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		bar.ZIndex = if kind == "full" or kind == "scene" or kind == "mod" then 1 elseif kind and kind ~= "results" then 200 else 6
+		local under = kind == "full" or kind == "scene" or kind == "mod"
+		bar.ZIndex = if under then 1 elseif kind and kind ~= "results" then 200 else 6
+		if home ~= gui then
+			-- (over every window but a full page, a scene and the mod menu; the alerts are at 46)
+			home.DisplayOrder = (gui :: any).DisplayOrder + (if under then -2 elseif kind and kind ~= "results" then 7 else 0)
+		end
 		paintCorner()
 	end)
 
@@ -504,11 +521,14 @@ function CityMenu.new(gui: Instance, o: any): any
 			Kit.raise(badge, z + 3)
 			cx += 29
 		end
-		new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.fromOffset(cx, top + 32), Size = UDim2.new(1, -cx - 16, 0, 22), RichText = true, Text = (if rank then Theme.rankLetters[rank] .. "-rank " else "") .. (if def then string.format('<font color="#%s">%s</font>', tint:Lerp(C.text, 0.15):ToHex(), def.name) else "Hunter"), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = parent })
+		new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.fromOffset(cx, top + 32), Size = UDim2.new(1, -cx - 16, 0, 22), RichText = true, Text = (if rank then Theme.rankLetters[rank] .. "-rank " else "") .. (if def then string.format('<font color="#%s">%s</font>', tint:Lerp(C.text, 0.15):ToHex(), def.name) else "Hunter") .. (if who.level and not wide then "   Level " .. tostring(who.level) else ""), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = parent })
 		-- (how far to the next level; on a wide screen what you have stands across from it)
-		local barY = high - (if wide then 30 else 14)
+		-- (on a phone the level is said in the line above, and the bar is the head's own foot)
+		local barY = if wide then high - 30 else high - 9
 		if who.level then
-			new("TextLabel", { Name = "Level", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, barY - (if wide then 9 else 17)), Size = UDim2.fromOffset(74, 18), Text = "Level " .. tostring(who.level), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 3, Parent = parent })
+			if wide then
+				new("TextLabel", { Name = "Level", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, barY - 8), Size = UDim2.fromOffset(74, 18), Text = "Level " .. tostring(who.level), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 3, Parent = parent })
+			end
 			if (tonumber(who.need) or 0) > 0 then
 				Kit.bar({ parent = parent, position = UDim2.fromOffset(x + (if wide then 72 else 0), barY), size = if wide then UDim2.fromOffset(190, 4) else UDim2.new(1, -x - 16, 0, 3), height = if wide then 4 else 3, value = math.clamp((tonumber(who.into) or 0) / who.need, 0, 1), color = tint, zIndex = z + 3 })
 			end
@@ -521,7 +541,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			table.insert(purse, tostring(who.crystals) .. " crystals")
 		end
 		if #purse > 0 then
-			new("TextLabel", { Name = "Purse", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0, barY + (if wide then 1 else -8)), Size = UDim2.new(1, -x - (if wide then 300 else 92), 0, 18), Text = table.concat(purse, if wide then "      " else "   "), FontFace = F.uiBold, TextSize = 13, TextColor3 = Theme.tint.gold, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = parent })
+			new("TextLabel", { Name = "Purse", BackgroundTransparency = 1, AnchorPoint = Vector2.new(if wide then 1 else 0, 0.5), Position = if wide then UDim2.new(1, -18, 0, barY + 1) else UDim2.fromOffset(x, 75), Size = UDim2.new(1, -x - (if wide then 300 else 16), 0, 18), Text = table.concat(purse, if wide then "      " else "   "), FontFace = F.uiBold, TextSize = 13, TextColor3 = Theme.tint.gold, TextXAlignment = if wide then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = parent })
 		end
 		return tint, class, life
 	end
@@ -538,7 +558,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		})
 		b:SetAttribute("Item", item.id)
 		if big then
-			local slot = new("Frame", { Name = "Picture", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.44, 0, 1, -6), ZIndex = z + 1, Parent = b })
+			local slot = new("Frame", { Name = "Picture", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, if small then 0 else 0.5), Position = if small then UDim2.new(1, -4, 0, 2) else UDim2.new(1, -4, 0.5, 0), Size = if small then UDim2.new(0.5, 0, 0, 46) else UDim2.new(0.44, 0, 1, -6), ZIndex = z + 1, Parent = b })
 			pcall(how.picture, slot, z + 1)
 		end
 		-- (the mark: on a plate of its own, over the name; a phone's is beside it)
@@ -549,10 +569,10 @@ function CityMenu.new(gui: Instance, o: any): any
 		icon.Parent = plate
 		Kit.raise(icon, z + 3)
 		local sub = if how.sub then how.sub elseif small then nil else item.sub
-		local tx, ty = if beside then 44 else 11, if beside then 0 else 44
-		item.titleLabel = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(tx, ty), Size = if beside then UDim2.new(1, -tx - 6, 1, 0) else UDim2.new(if big then 0.72 else 1, -tx - 6, 0, 18), Text = titleOf(item), FontFace = F.uiBold, TextSize = if big and not small then 17 elseif beside then 13 else 14, TextColor3 = if item.danger then C.crimsonHi else C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = b })
+		local tx, ty = if beside then 44 else 11, if beside then 0 elseif small then 43 else 44
+		item.titleLabel = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(tx, ty), Size = if beside then UDim2.new(1, -tx - 6, 1, 0) else UDim2.new(if big and not small then 0.72 else 1, -tx - 6, 0, 18), Text = titleOf(item), FontFace = F.uiBold, TextSize = if big and not small then 17 elseif beside then 13 else 14, TextColor3 = if item.danger then C.crimsonHi else C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = b })
 		if sub and not beside then
-			new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(tx, ty + 19), Size = UDim2.new(if big then 0.66 else 1, -tx - 6, 0, 16), Text = sub, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if how.sub then tint:Lerp(C.text, 0.3) else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = b })
+			new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(tx, ty + 19), Size = UDim2.new(if big and not small then 0.66 else 1, -tx - 6, 0, 16), Text = sub, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if how.sub then tint:Lerp(C.text, 0.3) else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = b })
 		end
 		local h = hint(item)
 		if h and not beside then
@@ -599,7 +619,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		if not wide then
 			new("UISizeConstraint", { MaxSize = Vector2.new(560, 460), Parent = frame })
 		end
-		local headH = if wide then 134 else 96
+		local headH = if wide then 134 else 102
 		local tint, class, life = headOf(frame, Z + 1, wide, headH)
 		Kit.closeButton(frame, menu.close, Z + 6).Position = UDim2.new(1, -10, 0, 12)
 		local body = new("ScrollingFrame", {
@@ -619,11 +639,15 @@ function CityMenu.new(gui: Instance, o: any): any
 		-- the two you open most, then the rest: four across, on a phone two
 		local first = nil
 		local own = {
-			bag = life.weapon and function(slot: Frame)
+			bag = if not life.weapon then function(slot: Frame)
+				local mark = Emblem.make("act.shield", if wide then 64 else 34, tint)
+				mark.AnchorPoint, mark.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
+				mark.Parent = slot
+			end else function(slot: Frame)
 				ItemPreview.lazy(slot, life.weapon, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = Z + 3 })
 			end,
 			skills = class and function(slot: Frame)
-				local crest = HunterUi.classIcon(class, if wide then 74 else 52, tint)
+				local crest = HunterUi.classIcon(class, if wide then 74 else 38, tint)
 				crest.AnchorPoint, crest.Position = Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0)
 				crest.Parent = slot
 				Kit.raise(crest, Z + 3)

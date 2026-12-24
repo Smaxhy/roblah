@@ -162,7 +162,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		})
 		if o.better then
 			-- (stronger than the one in your hand)
-			new("Frame", { Name = "Better", BackgroundColor3 = C.good, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 5, 1, -5), Size = UDim2.fromOffset(16, 16), ZIndex = 6, Parent = t }, {
+			new("Frame", { Name = "Better", BackgroundColor3 = C.good, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(16, 16), ZIndex = 6, Parent = t }, {
 				new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				new("TextLabel", { Name = "Up", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "+", FontFace = F.title, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 7 }),
 			})
@@ -384,7 +384,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		figure:set(life.appearance)
 		-- (who you are, over your head: your name, your rank and your class)
 		do
-			local tag = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -124, 0, 44), ZIndex = 5, Parent = figure.frame })
+			local tag = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, if wide then -124 else -72, 0, 44), ZIndex = 5, Parent = figure.frame })
 			new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), Text = (tostring(life.first or "") .. " " .. tostring(life.last or "")), FontFace = F.title, TextSize = if wide then 22 else 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5, Parent = tag })
 			local rank = HunterUi.lifeRank(life)
 			local rx = 0
@@ -502,6 +502,16 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				end
 				buttonsFor(card, list)
 			else
+				local r = Theme.colors.strokeHi
+				local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 118 else 84), LayoutOrder = 0, ZIndex = 4, Parent = card }, { Kit.corner(8), Kit.stroke(r, 1, 0.88) })
+				local mark = Emblem.make(p.icon, 48, C.faint)
+				mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+				mark.Parent = stage
+				Kit.raise(mark, 5)
+				buttonsFor(card, { { name = "Shops", text = "See the shops", onClick = function()
+					at.part, at.item = "shops", nil
+					draw()
+				end } })
 				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
 				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweller have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
 			end
@@ -537,7 +547,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		show()
 		if can(ctx, "openWardrobe") then
-			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(100, 30), position = UDim2.new(1, -8, 0, 8), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
+			Kit.button({ name = "Look", text = if wide then "Change look" else "Look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(if wide then 100 else 54, 30), position = UDim2.new(1, -8, 0, 8), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
 				ctx.actions.openWardrobe()
 			end }).Parent = figure.frame
 		end
@@ -606,7 +616,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		-- (the places still free: a bag looks like a bag, and you see how much room is left)
 		local free = math.max(0, ((life.bag and life.bag.cap) or 40) + (W.wardrobeMax or 60) - #bag)
-		local rows = if wide then math.max(1, math.floor((H - 92) / (px + 8))) else 3
+		local rows = if wide then math.max(1, math.floor((H - 92) / (px + 8))) else 5
 		for i = 1, math.min(free, math.max(across * rows - filled, (-filled) % across)) do
 			new("Frame", { Name = "Free" .. i, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = 1000 + i, ZIndex = 2, Parent = grid }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.92) })
 		end
@@ -616,7 +626,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		-- how much it holds, and a bigger one
 		local b = life.bag
 		local room2 = new("Frame", { Name = "Room", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 4, ZIndex = 2, Parent = left })
-		for i, r in { { "Weapons and armour", #(life.stash or {}), b and b.cap or 40 }, { "Worn pieces", #(W.wardrobe or {}), W.wardrobeMax or 60 } } do
+		for i, r in { { if wide then "Weapons and armour" else "Weapons", #(life.stash or {}), b and b.cap or 40 }, { "Worn pieces", #(W.wardrobe or {}), W.wardrobeMax or 60 } } do
 			local full = r[2] / math.max(1, r[3])
 			local half = new("Frame", { Name = "Room" .. i, BackgroundTransparency = 1, Position = UDim2.new(if i == 1 then 0 else 0.5, if i == 1 then 0 else 7, 0, 0), Size = UDim2.new(0.5, -7, 1, 0), ZIndex = 2, Parent = room2 })
 			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.new(1, -56, 0, 20), Text = r[1], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = half })
