@@ -260,6 +260,12 @@ function LL.install(pack: any): any
 		L.unit = math.max(2, if life.age < 18 then 2 else math.floor(math.max(6, income * 0.33, math.min(life.money, 1e7) * 0.08) + 0.5))
 	end
 
+	-- how well known a licence alone makes you: nobody at E and D, everybody at S
+	local function rankName(life: any): number
+		local rank = if life.age >= 12 and pack.hunterWorld and type(life.form) == "string" and starts(life.form, "hunter_") then table.find({ "e", "d", "c", "b", "a", "s" }, string.sub(life.form, 8)) or 0 else 0
+		return if life.flags.licensed and rank >= 3 then (rank - 2) * 12 else 0
+	end
+
 	-- ── the state ──
 	-- a life in progress gets bars from what it already has
 	function api.join(sim: any, life: any): any
@@ -282,10 +288,7 @@ function LL.install(pack: any): any
 			name = 0,
 			trouble = 0,
 		}
-		local rank = if life.age >= 12 and pack.hunterWorld and type(life.form) == "string" and starts(life.form, "hunter_") then table.find({ "e", "d", "c", "b", "a", "s" }, string.sub(life.form, 8)) or 0 else 0
-		if life.flags.licensed and rank >= 3 then
-			bar.name = (rank - 2) * 12
-		end
+		bar.name = rankName(life)
 		for k, v in bar do
 			bar[k] = math.floor(v + 0.5)
 		end
@@ -773,8 +776,10 @@ function LL.install(pack: any): any
 		drift("body", (if first == "body" then 6 else (if age < 30 then -1 elseif age < 50 then -2 else -3)) + math.min(3, tended.body) - 3 * lost - (if first == "money" then 1 else 0))
 		if raids > 0 and life.flags.licensed then
 			drift("name", math.min(5, raids))
+		elseif L.bar.name < rankName(life) then
+			drift("name", 3) -- (a high rank is known by itself, Gates or no Gates)
 		else
-			L.bar.name = math.max(0, L.bar.name - 2)
+			L.bar.name = math.max(rankName(life), L.bar.name - 2)
 		end
 		if L.bar.trouble > 0 and L.bar.trouble <= 3 and (L.peakTrouble or 0) >= 16 then
 			life.flags.ll_straight = true -- (it's behind you)
@@ -995,7 +1000,9 @@ function LL.install(pack: any): any
 			end
 			table.insert(list, { loop = loop, n = n + Rng.next(dice(life, loop)) * 6 })
 		end
-		add("home", if age < 18 then 4 else 5)
+		-- (somebody on their own who hasn't said they like it that way: more goes on at home)
+		local single = age >= 22 and age <= 50 and not life.flags.has_partner and not life.flags.ll_single and not life.flags.ll_match
+		add("home", if age < 18 then 4 elseif single then 9 else 5)
 		if job or age < 18 then
 			add("work", 5)
 		elseif age <= 58 then
@@ -1009,7 +1016,7 @@ function LL.install(pack: any): any
 			add("body", if age >= 45 then 5 elseif age >= 25 then 3 else 0)
 		end
 		if L.bar.name >= 20 then
-			add("name", 3)
+			add("name", 6)
 		end
 		if age >= 7 then
 			add("friends", 2)

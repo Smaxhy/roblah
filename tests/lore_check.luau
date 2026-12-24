@@ -1151,7 +1151,7 @@ for _, id in worldSpecs do
 	end
 end
 if shutAway > 0 then
-	info(string.format("%d world/life events wait for the world without Gates, which no choice leads to any more: not counted", shutAway))
+	info(string.format("%d world/life events wait for the flag world_rewritten (the world without Gates), which no choice sets any more (hwRewrite, taken off cn_rewrite): not counted", shutAway))
 end
 info(string.format("%d lives in %.1fs, average age at death %.1f", N, dt, totalAge / N))
 info(string.format("roster NPCs met: %.1f a life on average; %d of %d met in at least one life", totalMet / N, count(metAny), nRoster))
