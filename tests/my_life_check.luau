@@ -2,7 +2,7 @@
 	MY LIFE AND BACK (docs/GUI.md): the walked city and the life screen are one press apart, on the
 	real server and client (tools/ui/rig.luau).
 		lune run tests/my_life_check
-	  1. MY LIFE is the first button of the city's corner, with the age on it, and has a key
+	  1. MY LIFE is the first button of the city's corner, in words, with the age on it, and has a key
 	  2. one press: out of the city, the life screen back, no menu and no question; how long it takes
 	  3. ENTER CITY: standing where you stood, not at home; how long it takes
 	  4. a new life starts at home; so does one that left from inside a home
@@ -123,7 +123,7 @@ Rig.run(h, function()
 	check(b ~= nil and h.visible(b), "MY LIFE is on the screen")
 	if b and m then
 		check(b.LayoutOrder < m.LayoutOrder and b.Size.X.Offset >= 90 and b.Size.Y.Offset >= 38, "it is the first of the corner's, and big enough for a thumb", string.format("%d %d %s", b.LayoutOrder, m.LayoutOrder, tostring(b.Size)))
-		check(b.Age.Text == tostring(h.state.life.age), "with the age on it", b.Age.Text)
+		check(if b.Word.Text == "BACK TO" then b.Age.Text == "MY LIFE" else b.Word.Text == "BACK TO MY LIFE" and b.Age.Text == "You are " .. h.state.life.age, "it says what it does, with the age where there is room", b.Word.Text .. " / " .. b.Age.Text)
 		check(b.Face:FindFirstChildWhichIsA("ViewportFrame", true) ~= nil, "and the character's own face")
 		check(b.Key.Text == (if DEVICE == "pc" then "N" else ""), "and its key (none on a phone)", b.Key.Text)
 	end
