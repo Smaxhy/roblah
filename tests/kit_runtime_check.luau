@@ -1691,187 +1691,48 @@ Loader.overrides["src/client/GateVfx.luau"] = {
 }
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local Opening = Loader.require(client.OpeningCutscene)
+local Actors = Loader.require(client.Actors)
 
--- the dresser, as it runs on a client: what's new looked at, and dressed, every few frames
-local function dresserEvery(n)
-	local f = 0
-	local fn = function()
-		f += 1
-		if f % n == 0 then
-			local folder = workspace:FindFirstChild("OpeningCutscene")
-			if folder then
-				settle(folder)
-				KitDresser.scan(folder)
-				KitDresser.flush()
-			end
+-- the opening's people and its beast, the title's Hunter (client/Actors: how both are built), with
+-- the kit there from the start, arriving after them, and not at all
+for _, when in { "there from the start", "arriving after them", "never there" } do
+	local late = when ~= "there from the start"
+	MeshLibrary.setKit(if late then nil else kit)
+	WorldKit.setKit(if late then nil else world)
+	local folder = I.new("Folder")
+	folder.Name = "OpeningCutscene"
+	folder:SetAttribute("ClientScene", true)
+	folder.Parent = workspace
+	local n = 0
+	for _, p in Opening.PARTY do
+		if Actors.person(folder, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class }) then
+			n += 1
 		end
 	end
-	table.insert(renderFns, fn)
-	return function()
-		table.remove(renderFns, table.find(renderFns, fn))
+	local G = Opening.GROWN
+	for _, o in { { name = "Child", look = Opening.CHILD.look, civilian = true }, { name = "You", preset = G.preset, look = G.look, weapon = { base = G.weapon, stars = 3 }, rank = G.rank, class = G.class } } do
+		if Actors.person(folder, o) then
+			n += 1
+		end
 	end
-end
-local OPENING_SHOTS = { { 9.5, "street" }, { 13.6, "response" }, { 18.5, "party" }, { 37.5, "warlord" } }
-local function playOpening(label, arriveAt, tag)
-	if arriveAt ~= 0 then
-		MeshLibrary.setKit(nil)
-		WorldKit.setKit(nil)
-	else
+	if Actors.monster(folder, "ice_bear_alpha") then
+		n += 1
+	end
+	if when == "arriving after them" then
 		MeshLibrary.setKit(kit)
 		WorldKit.setKit(world)
+		KitDresser.again()
 	end
-	table.clear(warnings)
-	local seen = { checked = false, bad = {}, meshes = 0, world = 0, units = 0 }
-	local arrived = arriveAt == 0
-	local stop = dresserEvery(15)
-	local watch = function()
-		if not arrived and arriveAt and now >= arriveAt then
-			arrived = true
-			MeshLibrary.setKit(kit)
-			WorldKit.setKit(world)
-			KitDresser.again()
-		end
-		local folder = workspace:FindFirstChild("OpeningCutscene")
-		if tag and folder then
-			for _, shot in OPENING_SHOTS do
-				if not shot[tag] and now >= shot[1] then
-					shot[tag] = true
-					settle(folder)
-					KitDresser.scan(folder)
-					KitDresser.flush()
-					dumpScene("opening_" .. shot[2] .. "_" .. tag, { folder }, workspace.CurrentCamera)
-				end
-			end
-		end
-		-- (the set at its fullest: the party at the tape, the warlord out of the Gate)
-		if folder and not seen.checked and now >= 24 then
-			seen.checked = true
-			settle(folder)
-			KitDresser.scan(folder)
-			KitDresser.flush()
-			seen.bad = undressed(folder, "scene")
-			for _, b in doubled(folder) do
-				table.insert(seen.bad, b)
-			end
-			for _, d in folder:GetDescendants() do
-				if d:IsA("MeshPart") then
-					seen.meshes += 1
-					if d:GetAttribute("WorldPiece") then
-						seen.world += 1
-					end
-				end
-				if d:IsA("Model") and (d:GetAttribute("R6Look") or d:GetAttribute("Gait")) then
-					seen.units += 1
-				end
-			end
-		end
+	settle(folder)
+	KitDresser.scan(folder)
+	KitDresser.flush()
+	local bad = if when == "never there" then {} else undressed(folder, "scene")
+	for _, b in doubled(folder) do
+		table.insert(bad, b)
 	end
-	table.insert(renderFns, watch)
-	now = 0
-	local ok, err = pcall(Opening.play)
-	table.remove(renderFns, table.find(renderFns, watch))
-	stop()
-	local cueFails = {}
-	for _, w in warnings do
-		if string.find(w, "failed", 1, true) then
-			table.insert(cueFails, w)
-		end
-	end
-	return ok, err, seen, cueFails
-end
-do
-	local ok, err, seen, fails = playOpening("kit at start", 0, "after")
-	check(ok and #fails == 0, "the opening plays with the kit there from the start", tostring(err) .. " " .. list(fails))
-	check(seen.checked and #seen.bad == 0 and seen.units >= 10, string.format("  its party, the warlord and the townsfolk (%d models) and the street wear the kit: %d meshes, %d of them the world's", seen.units, seen.meshes, seen.world), list(seen.bad))
-	check(seen.world >= 100, "  the street is the world kit's: facades, windows, roofs, signs, lamps, the police cars, the van, the cordon, rubble")
-	local ok2, err2, seen2, fails2 = playOpening("kit late", 8)
-	check(ok2 and #fails2 == 0, "the opening plays with the kit arriving 8 s in", tostring(err2) .. " " .. list(fails2))
-	check(seen2.checked and #seen2.bad == 0 and seen2.meshes > 100, string.format("  what was built before it came is dressed once it's here (%d meshes)", seen2.meshes), list(seen2.bad))
-	local ok3, err3, seen3, fails3 = playOpening("no kit", nil, "before")
-	check(ok3 and #fails3 == 0 and seen3.meshes == 0, "the opening plays with no kit at all (EditableMesh not allowed): parts, no meshes", tostring(err3) .. " " .. list(fails3))
-end
-
--- the title: the party in its scene; the menu: your Hunter on the podium
-do
-	local GateVfx = Loader.overrides["src/client/GateVfx.luau"]
-	local TitleMenu = Loader.require(client.UI.TitleMenu)
-	local function env(direct)
-		local function nop() end
-		return {
-			R6Rig = R6Rig, Looks = Looks, GateVfx = GateVfx, hasLife = true, direct = direct,
-			lifeLine = "Han Seo-jin, 27 · C-rank Hunter",
-			difficulties = { { id = "normal", name = "Normal World", desc = "." } }, difficulty = "normal",
-			modes = { { id = "life", name = "BitLeveling" } },
-			look = Looks.applyPreset(Looks.DEFAULT, "commander"),
-			on = setmetatable({}, { __index = function()
-				return nop
-			end }),
-		}
-	end
-	local function scenes(screen)
-		local out = {}
-		for _, d in screen:GetDescendants() do
-			if d:IsA("ViewportFrame") then
-				table.insert(out, d)
-			end
-		end
-		return out
-	end
-	for _, late in { false, true } do
-		if late then
-			MeshLibrary.setKit(nil)
-			WorldKit.setKit(nil)
-		else
-			MeshLibrary.setKit(kit)
-			WorldKit.setKit(world)
-		end
-		local screen = I.new("ScreenGui")
-		local okT, errT = pcall(TitleMenu.show, screen, env(false))
-		local screen2 = I.new("ScreenGui")
-		local okM, errM = pcall(TitleMenu.show, screen2, env(true))
-		settle(screen)
-		settle(screen2)
-		local function dumpViews(tag)
-			for _, pair in { { screen, "title" }, { screen2, "podium" } } do
-				for _, vp in scenes(pair[1]) do
-					local okC, camera = pcall(function()
-						return vp.CurrentCamera
-					end)
-					if not okC or not camera then
-						camera = vp:FindFirstChildWhichIsA("Camera", true)
-					end
-					if camera and #vp:GetDescendants() > 20 then
-						dumpScene(pair[2] .. "_" .. vp.Name .. "_" .. tag, { vp }, camera, { clock = 14, viewport = true })
-					end
-				end
-			end
-		end
-		if late then
-			dumpViews("before")
-			MeshLibrary.setKit(kit)
-			WorldKit.setKit(world)
-			KitDresser.scan(screen)
-			KitDresser.scan(screen2)
-			KitDresser.flush()
-			dumpViews("after")
-		end
-		local bad, rigsSeen, meshes = {}, 0, 0
-		for _, s in { screen, screen2 } do
-			for _, vp in scenes(s) do
-				for _, b in undressed(vp, "scene") do
-					table.insert(bad, b)
-				end
-				for _, d in vp:GetDescendants() do
-					if d:IsA("Model") and d:GetAttribute("R6Look") then
-						rigsSeen += 1
-					elseif d:IsA("MeshPart") then
-						meshes += 1
-					end
-				end
-			end
-		end
-		check(okT and okM and rigsSeen >= 7 and #bad == 0 and meshes > 40, string.format("%s: the title's party and the podium's Hunter (%d rigs, %d meshes) wear the kit", if late then "the kit arriving after the title is up" else "the kit there", rigsSeen, meshes), (if okT then "" else tostring(errT)) .. (if okM then "" else tostring(errM)) .. " " .. list(bad))
-	end
+	local meshes = meshCount(folder)
+	check(n == 9 and #bad == 0 and (if when == "never there" then meshes == 0 else meshes > 60), string.format("the opening's people and beast (%d), the kit %s: %d meshes", n, when, meshes), list(bad))
+	folder:Destroy()
 end
 
 -- a cutscene's extras (built in its ClientScene folder before the kit came), a viewport of the

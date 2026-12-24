@@ -60,7 +60,7 @@ Red.LOST = {
 	{ "Cha Min-seok", "fighter", "brave", "About time. I've been counting them. There are a lot.", "Steel in the ruins, for a while. Then not." },
 }
 -- (said once in a life, on its first night in here)
-Red.RULES = { "No way out. Live through the clock, or kill both lords of the forest.", "Away from a fire the cold takes you, slowly. Dead campfires can be lit.", "They hunt in packs, they hear each other, and they follow tracks.", "Holding out pays. Both of them dead pays the Red Hoard." }
+Red.RULES = { "The door is shut. There are two ways out.", "1: stay alive until the clock at the top runs out.", "2: kill both bosses, the war-leader and the old bear. This pays the Red Hoard.", "The cold hurts away from a fire. Dead campfires can be lit." }
 local ELVES = { "ice_elf_scout", "ice_elf_hunter", "ice_elf_archer", "ice_elf_scout", "ice_elf_sentinel", "ice_elf_frostmage" }
 local BEARS = { "ice_bear", "hoarfrost_bear", "ice_bear" }
 
@@ -903,7 +903,10 @@ function Red.install(C: any): any
 				for _, q in ipairs(r) do
 					table.insert(pts, spot(q))
 				end
-				group("round" .. i, r.who, pts[1], if r.who == "bear" then 2 else 4, { route = pts, t = i })
+				-- (two bands on every round, half of it apart)
+				local half = 1 + #pts // 2
+				group("round" .. i, r.who, pts[1], if r.who == "bear" then 2 else 5, { route = pts, t = 1 })
+				group("round" .. i .. "b", r.who, pts[half], if r.who == "bear" then 2 else 4, { route = pts, t = half })
 			end
 			local s = Ground.spots
 			group("camp", "elf", spot({ s.camp[1], s.camp[2] + 30 }), 8, { fixed = true, ring = 30 })
@@ -917,7 +920,7 @@ function Red.install(C: any): any
 				group("stand" .. i, "elf", at(x, z), 1, { fixed = true, spots = { at(x, z, 28) }, kinds = { "ice_elf_archer" } })
 			end
 			placeLost()
-			say("Somewhere behind you, the Gate is not there any more.", "danger")
+			say("The door is shut. Two ways out: live until the clock runs out, or kill both bosses.", "danger")
 			task.delay(2.5, function()
 				for player, life in inst.lifeRefs or {} do
 					if not inst.done and inst.players[player] == "in" and life.flags and not life.flags.redforest then
@@ -1467,11 +1470,12 @@ function Red.install(C: any): any
 		local function done(b: any): number
 			return if b.state == "down" then 1 else 0
 		end
+		local dead = done(F.bosses.elf) + done(F.bosses.bear)
 		local time = string.format("%d:%02d", left // 60, left % 60)
 		if F.stage == "last" then
-			out.objective = string.format("LAST STAND %s, or KILL BOTH: war-leader %d/1, old bear %d/1", time, done(F.bosses.elf), done(F.bosses.bear))
+			out.objective = string.format("LAST STAND: stay alive %s  OR  kill both bosses %d/2", time, dead)
 		else
-			out.objective = string.format("SURVIVE %s, or KILL BOTH: war-leader %d/1, old bear %d/1", time, done(F.bosses.elf), done(F.bosses.bear))
+			out.objective = string.format("Two ways out: stay alive %s  OR  kill both bosses %d/2", time, dead)
 		end
 		out.twists = nil
 		out.room = nil
@@ -1571,7 +1575,11 @@ function Red.install(C: any): any
 			return if C.byPlayer[player] then nil else false
 		end
 		F.seats[player.UserId] = nil
+		if s.battle then
+			life.battle, life.battleWith, s.battle, s.with = s.battle, s.with, nil, nil
+		end
 		if seat.host then
+			life.battle = life.battle or inst.battle
 			inst.host, inst.hostLife, inst.battle = player, life, life.battle
 		end
 		F.warm[player] = math.max(40, seat.warm or 60)
@@ -1614,6 +1622,11 @@ function Red.install(C: any): any
 							L.fell(player, session, report, "dungeon")
 						elseif s.job ~= tostring(game.JobId) and os.time() < (s.untilT or 0) + 15 then
 							-- (their forest may still stand, on the server they left)
+							-- (they aren't held by a fight on another server meanwhile: it is kept with the seat)
+							if life.battle then
+								s.battle, s.with = life.battle, life.battleWith
+								life.battle, life.battleWith = nil, nil
+							end
 							if not s.told then
 								s.told = true
 								L.event:FireClient(player, { redBack = { left = math.max(0, s.untilT - os.time()) } })

@@ -536,6 +536,19 @@ function F.build(B: any)
 			B.put("SnowCap", V(x, y + 3.5, z), V(3, 0.7, 25), SNOW, M.Snow, false, A(0, h * 40, 0))
 		end
 	end)
+	-- (the thick of it: stands of close young pines, everywhere but on the paths and the open places)
+	Props.scatter(land, -740, -740, 740, 740, 1500, 91, function(x: number, z: number, y: number): boolean
+		if y > 62 or not wood(x, z, y) then
+			return false
+		end
+		return hash(math.floor(x / 74), math.floor(z / 74), 9) > 0.34 -- (in drifts, with glades between them)
+	end, function(x, y, z, h)
+		local tall = 24 + h * 24
+		local tint = NEEDLE:Lerp(C(74, 108, 118), hash(x, z, 2))
+		B.put("Trunk", V(x, y + tall * 0.2, z), V(1.9, tall * 0.46, 1.9), BARK, M.Wood, true)
+		B.put("Pine", V(x, y + tall * 0.44, z), V(tall * 0.34, tall * 0.38, tall * 0.34), tint, M.LeafyGrass, false, A(0, h * 40, 0), { shadow = true })
+		B.put("Pine", V(x, y + tall * 0.76, z), V(tall * 0.2, tall * 0.32, tall * 0.2), tint:Lerp(SNOW, 0.4), M.LeafyGrass, false, A(0, h * 40 + 0.7, 0))
+	end)
 	Props.scatter(land, -720, -720, 720, 720, 250, 57, function(x, z, y)
 		return y > 12 and y < 62
 	end, function(x, y, z, h)
@@ -561,15 +574,6 @@ function F.build(B: any)
 		B.lamp(flame, FIRE, 60, 0)
 		B.beacon = flame
 	end
-
-	-- ── over it all: a red moon, and cold light across the north ──
-	B.group("Sky")
-	local moon = B.put("RedMoon", V(520, 760, -1500), V(6, 210, 210), C(255, 118, 96), M.Neon, false, CFrame.lookAt(Vector3.zero, V(-520, -700, 1500)) * A(0, pi / 2, 0), { shape = Enum.PartType.Cylinder })
-	moon:SetAttribute("Sky", true)
-	for k = 0, 8 do
-		local a = -2.5 + k * 0.22
-		B.put("Aurora", V(math.cos(a) * 1350, 470 + math.sin(k * 1.3) * 60, math.sin(a) * 1350), V(330, 150 + (k % 3) * 40, 2), (if k % 2 == 0 then C(96, 255, 196) else C(124, 190, 255)), M.Neon, false, A(0, -a + pi / 2 + math.sin(k) * 0.25, 0.08 * math.sin(k * 2)), { clear = 0.86 })
-	end
 end
 
 function F.cameras(shot: any, _sign: any): (any, any, any)
@@ -586,6 +590,8 @@ function F.cameras(shot: any, _sign: any): (any, any, any)
 	local function at(x, z, up)
 		return V(x, land.floor(x, z) + up, z)
 	end
+	-- (its sky is drawn by each screen: client/RedForestView)
+	require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("RedSky")).build(root, V(0, 10, 0))
 	print(string.format("  red forest: %d parts, %d real lights, ground %.2f million studs squared, %d trees to break", B.count, B.lights, land.area / 1e6, F.snaps))
 	return root, nil, {
 		shot("in", at(0, 664, 7), at(0, 480, 20)), shot("glade", at(40, 610, 9), at(-20, 480, 14)), shot("lake", at(90, 330, 12), at(300, 100, 6)), shot("ravine", at(-190, 160, 8), at(-330, 210, 30)),

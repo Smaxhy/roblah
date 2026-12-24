@@ -16,7 +16,8 @@
 	    distortion   crimson, and it doesn't hold still
 	    story        a story taking hold of you: its own color (spec.color)
 
-	It never lasts longer than about nine seconds, tapped or not.
+	Seven seconds at the longest. The first tap (or Space, Enter, a pad's A) puts every line up;
+	the next one, or SKIP, Escape or a pad's B at any moment, ends it.
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -29,21 +30,26 @@ local new = Kit.new
 
 local Cutscene = {}
 
-local STYLES = {
-	age = { back = Color3.fromRGB(4, 4, 6), glow = Color3.fromRGB(60, 44, 14), accent = Color3.fromRGB(237, 196, 114), text = C.text },
-	light = { back = Color3.fromRGB(244, 238, 216), glow = Color3.fromRGB(255, 255, 255), accent = Color3.fromRGB(150, 110, 30), text = Color3.fromRGB(40, 34, 22), flash = true },
-	dark = { back = Color3.fromRGB(0, 0, 0), glow = Color3.fromRGB(22, 4, 4), accent = Color3.fromRGB(150, 44, 40), text = Color3.fromRGB(150, 146, 140) },
-	voice = { back = Color3.fromRGB(8, 4, 16), glow = Color3.fromRGB(58, 30, 96), accent = Color3.fromRGB(190, 150, 240), text = Color3.fromRGB(226, 216, 240), slow = true },
-	ego = { back = Color3.fromRGB(6, 5, 2), glow = Color3.fromRGB(150, 112, 30), accent = Color3.fromRGB(255, 222, 130), text = C.text },
-	distortion = { back = Color3.fromRGB(10, 0, 0), glow = Color3.fromRGB(120, 12, 12), accent = Color3.fromRGB(240, 70, 60), text = Color3.fromRGB(236, 210, 204), shake = true },
-	story = { back = Color3.fromRGB(4, 4, 6), glow = Color3.fromRGB(70, 20, 18), accent = Color3.fromRGB(226, 86, 76), text = C.text },
-}
+-- (asked for as it plays, not when this loads: the look in force then is the one it wears)
+local function styleOf(name: string): any
+	local shade = C.shade
+	local styles = {
+		age = { back = shade, glow = C.accentLo, accent = C.accentHi, text = C.text },
+		light = { back = C.paperHi, glow = C.paperHi, accent = C.inkSub, text = C.ink, flash = true },
+		dark = { back = shade, glow = C.crimsonLo, accent = C.crimson, text = C.sub },
+		voice = { back = shade, glow = Theme.tone("tragic"), accent = Theme.tone("tragic"):Lerp(C.text, 0.35), text = C.text, slow = true },
+		ego = { back = shade, glow = C.accent, accent = C.accentHi, text = C.text },
+		distortion = { back = shade, glow = C.crimsonLo, accent = C.crimsonHi, text = C.text, shake = true },
+		story = { back = shade, glow = C.crimsonLo, accent = C.crimsonHi, text = C.text },
+	}
+	return styles[name] or styles.age
+end
 
 function Cutscene.play(ctx, layer: Instance, spec)
 	if type(spec) ~= "table" then
 		return
 	end
-	local st = table.clone(STYLES[spec.style or "age"] or STYLES.age)
+	local st = styleOf(spec.style or "age")
 	if spec.color then
 		st.accent = Theme.rgb(spec.color)
 		st.glow = st.accent:Lerp(Color3.new(0, 0, 0), 0.7)
@@ -71,8 +77,23 @@ function Cutscene.play(ctx, layer: Instance, spec)
 	})
 	root:SetAttribute("Style", spec.style or "age")
 	local taps = 0
-	root.Activated:Connect(function()
+	local over = false -- (skipped: nothing waits any more)
+	local inputs: { any } = {}
+	local function tap()
 		taps += 1
+	end
+	table.insert(inputs, root.Activated:Connect(tap))
+	local MOVES_ON = { Space = true, Return = true, ButtonA = true }
+	local ENDS = { Escape = true, ButtonB = true, ButtonStart = true }
+	pcall(function()
+		table.insert(inputs, game:GetService("UserInputService").InputBegan:Connect(function(input)
+			local key = input.KeyCode and input.KeyCode.Name
+			if ENDS[key] then
+				over = true
+			elseif MOVES_ON[key] then
+				tap()
+			end
+		end))
 	end)
 	Kit.tween(root, if st.flash then 0.15 else 0.4, { BackgroundTransparency = 0 })
 	if st.flash then
@@ -137,7 +158,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			Size = UDim2.new(1, 0, 0, 22),
 			Text = string.upper(Format.escape(spec.kicker)),
 			FontFace = F.type,
-			TextSize = 18,
+			TextSize = 17,
 			TextColor3 = st.accent,
 			TextTransparency = 1,
 			ZIndex = 64,
@@ -160,7 +181,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			TextTransparency = 1,
 			ZIndex = 64,
 			Parent = box,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 68, MinTextSize = 26 }) })
+		}, { new("UITextSizeConstraint", { MaxTextSize = 72, MinTextSize = 28 }) })
 		y += 84
 	end
 	local rule = new("Frame", {
@@ -184,7 +205,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			Text = Format.escape(l),
 			TextWrapped = true,
 			FontFace = if spec.style == "voice" then F.serifItalic else F.serif,
-			TextSize = 20,
+			TextSize = 22,
 			TextColor3 = st.text,
 			TextTransparency = 1,
 			ZIndex = 64,
@@ -198,7 +219,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.86, 0),
 		Size = UDim2.fromOffset(220, 18),
-		Text = "TAP",
+		Text = "TAP TO GO ON",
 		FontFace = F.displayMed,
 		TextSize = 13,
 		TextColor3 = st.text,
@@ -207,20 +228,31 @@ function Cutscene.play(ctx, layer: Instance, spec)
 		Parent = root,
 	})
 
-	-- waits `seconds`, or until the next tap; false if the scene is gone
-	local function hold(seconds: number): boolean
+	local skip = Kit.button({ name = "Skip", text = "SKIP", style = "ghost", size = UDim2.fromOffset(96, 40), anchor = Vector2.new(1, 1), position = UDim2.new(1, -Theme.space.l, 1, -Theme.space.l), zIndex = 66, onClick = function()
+		over = true
+	end })
+	skip.Parent = root
+
+	-- waits `seconds`; a tap ends every wait from there on until the last (all of it is up); false if
+	-- it's over
+	local hurried = false
+	local function hold(seconds: number, last: boolean?): boolean
 		local before = taps
 		local t0 = os.clock()
 		while os.clock() - t0 < seconds do
-			if taps > before or not root.Parent then
+			if over or not root.Parent or (hurried and not last) then
+				break
+			end
+			if taps > before then
+				hurried = true
 				break
 			end
 			task.wait(0.05)
 		end
-		return root.Parent ~= nil
+		return root.Parent ~= nil and not over
 	end
 
-	local pace = if st.slow then 1.25 else 0.85
+	local lineAt = if st.slow then 0.95 else 0.7
 	hold(0.3)
 	if kicker then
 		Kit.tween(kicker, 0.4, { TextTransparency = 0 })
@@ -248,13 +280,19 @@ function Cutscene.play(ctx, layer: Instance, spec)
 	hold(0.6)
 	for _, label in labels do
 		Kit.tween(label, 0.5, { TextTransparency = if spec.style == "dark" then 0.15 else 0 })
-		if not hold(pace) then
-			return
+		if not hold(lineAt) then
+			break
 		end
 	end
 	Kit.tween(hint, 0.4, { TextTransparency = 0.5 })
-	hold(if #lines > 0 then 2.6 else 1.6)
+	hold(if #lines > 0 then 2.4 else 1.4, true)
+	for _, c in inputs do
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
 
+	skip:Destroy()
 	for _, d in root:GetDescendants() do
 		if d:IsA("TextLabel") then
 			Kit.tween(d, 0.3, { TextTransparency = 1 })

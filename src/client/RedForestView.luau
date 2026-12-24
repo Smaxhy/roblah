@@ -190,6 +190,20 @@ function View.dungeon(gui: any, d: any)
 		st.was, st.storm = on, storm
 		snow(on and d.light ~= "dawn", storm)
 	end
+	-- (its own sky goes along with the camera, until the morning comes)
+	local night = on and d.light ~= "dawn" and d.light ~= "turn"
+	if night and not st.sky then
+		local ok, model, parts = pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			return (require(RS:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("RedSky")) :: any).build(Workspace.CurrentCamera or Workspace, Vector3.zero)
+		end)
+		if ok then
+			st.sky, st.skyParts, st.skyAt = model, parts, nil
+		end
+	elseif not night and st.sky then
+		st.sky:Destroy()
+		st.sky, st.skyParts = nil, nil
+	end
 	if on and not st.step then
 		st.step = RunService.Heartbeat:Connect(function(dt)
 			if not st.on then
@@ -200,6 +214,16 @@ function View.dungeon(gui: any, d: any)
 			local cam = Workspace.CurrentCamera
 			if st.cloud and cam then
 				st.cloud.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 26, 0) + (if st.storm then Vector3.new(-26, 0, -10) else Vector3.zero))
+			end
+			if st.sky and cam then
+				local eye = Vector3.new(cam.CFrame.Position.X, 0, cam.CFrame.Position.Z)
+				if not st.skyAt or (st.skyAt - eye).Magnitude > 3 then
+					st.skyAt = eye
+					local base = CFrame.new(eye + Vector3.new(0, -90, 0))
+					for _, q in st.skyParts do
+						q[1].CFrame = base * q[2]
+					end
+				end
 			end
 			place()
 			local ch = Players.LocalPlayer and Players.LocalPlayer.Character

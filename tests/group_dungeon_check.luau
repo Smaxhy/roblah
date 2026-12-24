@@ -169,6 +169,7 @@ local function driver()
 		return
 	end
 	local D = S.HunterLive.dungeons
+	D.forceGoal = "clear" -- (this check is about the group; the goals: tests/gate_goals_check)
 	local sim, HW = S.sim, S.Engine.HunterWorld
 	local G = D.group
 
@@ -535,6 +536,10 @@ local function driver()
 		local hana0 = Prog.stateOf(hana.session).xp
 		local ariSt = Prog.stateOf(ari.session)
 		local ariLevel = Progression.levelOf(ariSt.xp)
+		-- (Jun owes the bank; and his body is worn, so there is a word for him on the way home)
+		local loops = sim.pack.lifeLoops
+		local jl = loops.join(sim, jun.life)
+		jl.debt, jl.bar.body, jl.last.gate = 90000, 20, nil
 		local n1 = #h.pushes
 		local ok = true
 		for i = f + 1, #inst.rooms do
@@ -556,6 +561,18 @@ local function driver()
 		end
 		local rh, ra2, rt = byId[501], byId[503], byId[504]
 		check(vh and #vh.results == 4 and rh and rh.me and rh.dealt >= 1200 and rh.kills >= 1 and byId[502].dealt >= 300, "the end: each Hunter's own results (kills, damage, loot, XP)")
+		local vj, va = lastView(jun.p), lastView(ari.p)
+		check(vj and vj.loan and vj.loan.n > 0 and vj.loan.left == jl.debt and vj.loan.n + vj.loan.left == 90000, "Jun's results say what the bank took of the pay and what's left", vj and vj.loan and (vj.loan.n .. "/" .. vj.loan.left))
+		check(vh and vh.loan == nil and va and va.loan == nil and not findText(pushesTo(hana.p, n1), "bank takes"), "and nobody else in the party sees it")
+		local words = {}
+		for _, w in { hana, jun, ari } do
+			for _, d in pushesTo(w.p, n1) do
+				if type(d) == "table" and type(d.notice) == "table" and d.notice.key == "homeWord" then
+					words[w] = (words[w] or 0) + (if d.notice.level == "small" then 1 else 9)
+				end
+			end
+		end
+		check(words[jun] == 1 and (words[hana] or 0) <= 1 and (words[ari] or 0) <= 1, "the word from home is a small notice, once, to the one it's for")
 		check(ra2 and ra2.carried == 25 and rt and rt.state == "fled" and rt.carried == 50, "who was carried, and who pulled out, on the results")
 		check(rh and rh.bonus and rh.bonus.money == Carry.TOKEN[4] and rh.bonus.carried == 1 and (rh.bonus.xp or 0) > 0, string.format("Hana carried Ari through: a token (%s million won), XP (%s)", tostring(rh and rh.bonus and rh.bonus.money), tostring(rh and rh.bonus and rh.bonus.xp)))
 		check(Prog.stateOf(hana.session).xp > hana0 and (Prog.stateOf(hana.session).stats.carries or 0) == 1 and (HW.state(hana.life).counts.carries or 0) == 1, "...and the carry on her Hunter Record")

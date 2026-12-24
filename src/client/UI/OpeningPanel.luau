@@ -40,7 +40,7 @@ local function card(parent: Instance, order: number, _color: Color3, name: strin
 	})
 end
 local function kicker(parent: Instance, text: string, color: Color3, o: number)
-	Kit.caps({ Text = text, Size = UDim2.new(1, 0, 0, 14), TextSize = 11, FontFace = F.display, TextColor3 = color, LayoutOrder = o, ZIndex = 3, Parent = parent })
+	Kit.caps({ Text = text, Size = UDim2.new(1, 0, 0, 14), TextSize = 12, FontFace = F.display, TextColor3 = color, LayoutOrder = o, ZIndex = 3, Parent = parent })
 end
 local function line(parent: Instance, text: string, o: number, size: number?, color: Color3?, font: any?)
 	Kit.text({ Text = Format.escape(text), FontFace = font or F.ui, TextSize = size or 13, TextColor3 = color or C.text, LayoutOrder = o, ZIndex = 3, Parent = parent })

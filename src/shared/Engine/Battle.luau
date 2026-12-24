@@ -1920,6 +1920,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 			local report = reports[f.key] or sim.newReport()
 			reports[f.key] = report
 			life.scene = b.title or def.name
+			f.moneyBefore = life.money
 			if life.alive and outcome == "won" and not f.fled then
 				sim:tally(life, "bossesBeaten")
 				sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
@@ -1939,6 +1940,11 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 				Effects.apply(sim, life, (choice and choice.fled) or def.fled or { sanity = -4, log = "You got out. Not everyone does." }, report)
 			elseif life.alive and outcome ~= "won" then
 				Effects.apply(sim, life, (choice and choice.lose) and Battle.withoutHealth(choice.lose, sim.vital) or { sanity = -6 }, report)
+			end
+			-- (pack.lifeLoops) who hears about it, and the bank's tenth if there's a debt
+			local loops = sim.pack.lifeLoops
+			if loops and life.alive then
+				report.loan, report.homeWord = loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
 			end
 			life.scene = nil
 			life.battleWith = nil

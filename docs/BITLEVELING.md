@@ -225,7 +225,7 @@ walked exactly as their chapters wrote them: their rooms, their monsters and cou
   gap); at S, in its last phase, the **roof comes down** all over the room. After a big move a boss is
   open for two seconds and takes more.
 - **A Red Gate** is one open snow forest at night, full of ice elves and ice bears, with no way out:
-  live through the clock or kill both of its lords (docs/HANDOFF.md, section 19). A **Double Dungeon**
+  live through the clock or kill both of its lords (docs/HANDOFF.md, section 20). A **Double Dungeon**
   closes behind you too (walked into from its card: its halls a rank above the Gate, its keeper two).
 - **A walked Double Dungeon** ("The Hollow Below", original, nothing from canon) is two floors
   (`DungeonBuilder` layout `double`, `Games/BitLeveling/DungeonTypes.DOUBLE`):
@@ -964,21 +964,26 @@ to `at` and a title card shows `title` and `sub`. The client also plays two of i
 
 ### The cutscenes
 
-Lengths are the full cut. Short (below) plays each in about 60% of the time, never under 2 seconds.
+Lengths are the first time you see one. **A scene is for the first time**: the same one again in the
+session is shorter, or its words alone (`Cinematics.metBefore`). Short (below) is quicker still.
+Nothing in a Gate is longer than 3 seconds. The first hit you take ends any of them.
 
-| Kind | Length | Shots |
-|---|---|---|
-| gateEnter | 3.95 s | A white-out, then the camera is inside the Gate's swirl (a real `GateVfx` behind you), rolling as it rushes out through it. It sweeps from over your shoulder up into a high three-quarter view of the first room, which it measures with rays first: rooms come in every size. "C-RANK GATE · title" slams in, and the camera drifts over the room. |
-| gateEnter, Red Gate | 5.82 s | The same, then a whip pan back to the portal behind you. It bleeds red and seals (`CombatFx.sealed`, an impact frame), "SEALED IN" slams in, and the camera whips forward over your shoulder. |
-| bossIntro | the boss's `hold` (3.5 s by default), minus a quarter second | Low and close on its feet, creeping in (depth of field on the claws, a dutch angle). A crane up its body to its face as it roars: its `Casting` pose set locally, its voice, a ring off it, a shake. A fast pull back to frame it against the room as the name card slams in, then a held wide. The camera hands back facing it. A tall model (18+ studs) or `scale` ≥ 2 gets a wider frame. |
-| midBoss | `hold` (2.5 s) | A whip pan to it, a push in on its face as it roars and its card slams in, then out over your shoulder with it in front of you. |
-| gateCleared | 3.6 s | A beat of slow motion (your animations at a fifth of their speed, a hit-stop, a white impact frame, the view narrowing), then the camera orbits you as gold rises. "GATE CLEARED". |
-| gateFailed | 4.0 s | The colour drains (saturation to -0.9) and a vignette closes in. A slow push out and up from you, "RAID FAILED", then a fade to black that lifts as the camera comes back. |
-| gateOpen | 2.75 s | A whip pan (blurred) to the rift. From street level it pushes in as the Gate surges and the street rings, and a few people run from it past the camera. "GATE DETECTED", then back. |
-| worldBoss | `hold` (4.5 s) | A whip pan to it. The street cracks in glowing lines, rubble flies and the camera shakes hard, four times, in a low wide shot looking up as it rises. The "WORLD BOSS" banner, hazard-striped, runs across the lower third. |
-| eventStart | 3.4 s | A flyover past `at` with the "CITY EVENT" banner. Without `at`, the banner alone. |
-| rankUp | 4.0 s | A low orbit as a pillar of light in the rank's colour rises round you, with a ring and motes. A flash, and the new rank's badge forms on the right ("AWAKENED", "RE-AWAKENING" or "RANK UP" · "B-RANK HUNTER") while the camera rises to your face. |
-| duel | 2.6 s (inside the 3 s count) | Between the two Hunters, low, on them, with their name plate. A whip pan to you and your plate. Out to both side-on, and VS. |
+| Kind | First time | After | What it is |
+|---|---|---|---|
+| gateEnter | 2.3 s | 1.5 s | Words only, the camera never taken. Black, a slit of light standing in it (the one in the game's logo) in the rank's colour, the Gate's name under it; the dark parts on the entrance like a door. |
+| bossIntro | 2.75 s | its name alone | Three shots, a cut between each. **How big it is**: from behind its shoulder with you small in front of it, up it from the floor, or its face (by its size and its own score). **Its roar**, and its name lands. **Over your own shoulder**, drawing back to exactly where your camera will be, so nothing jumps when it is yours. It moves to its own score (`BossDance.act`); nothing flies round it. |
+| midBoss | 2 s | its name alone | The same, up it from the floor first. |
+| doorCloses | 3 s | 2 s | The way back, a slab of black stone coming down over it, the thud and the dark, then round to the room and its rules. |
+| gateCleared | 2.4 s | its words, 1.9 s | A beat of slow motion, then the camera part of the way round you as gold rises. |
+| gateFailed | 2.6 s | 2 s | The colour drains, a slow draw back, "RAID FAILED", black. |
+| gateOpen | 2.75 s | a line on the news page | The first rift you see tear open in the street, people running from it. |
+| worldBoss | 3.6 s | a line on the news page | The street cracks at its feet, then all of it from low down, its name. |
+| crownRise | 3.2 s | a line on the news page | A colossus rises in the city. |
+| eventStart | none | none | A city event never takes the camera; `client/LiveEvents` announces it. |
+| rankUp | 3.4 s | whole | A low orbit as a pillar of light in the rank's colour rises round you, and the new rank's badge forms on the right. It waits until no fight is near. |
+| classUp | 2.6 s | whole | Low in front of you as it gathers and goes, in the class's element. Words alone in a fight. |
+| crowning | 3, 4 or 5 s by the step | whole | The class trials: `{ kind = "crowning", tier = 1..3, title, sub?, class?, subclass?, element?, color?, face?, seconds? }`. Filmed where you stand. Step 2 opens behind you with the light already rising; step 3 on your weapon hand, your back, your face, then holds on you. Scenes off: its title card. |
+| duel | 2.6 s (inside the 3 s count) | the same | Between the two Hunters, low, on them, with their name plate. A whip pan to you and your plate. Out to both side-on, and VS. |
 | generic | 2.8 s | It flies to `at` and orbits it, with a title card from `title` and `sub`. |
 
 ![Keyframes of every cutscene](images/cutscenes_sheet.jpg)
@@ -1079,24 +1084,18 @@ Roblox's camera runs at 0.
 
 ## The opening, the title and the menu
 
-**The opening** (`client/OpeningCutscene.luau`, about 52 seconds, Skip ends it) plays when you
-join:
-- The sky tears open over the city: a Gate in the clouds, lightning, mana falling like meteors.
-- A Gate opens in a street at night with a shockwave and glowing cracks, and people run past the
-  camera.
-- The Association's van brakes in behind the police cordon.
-- Six Hunters walk up, each a different class in that class's outfit preset with a weapon, and
-  each gets a moment and a class card:
-  - Tanker: a shield slam
-  - Fighter: a greatsword slash
-  - Mage: a magic circle and a fireball
-  - Assassin: vanishes in smoke and reappears with afterimages
-  - Ranger: an arrow into the sky
-  - Healer: a pillar of light
-- A High Orc Warlord forces its way out of the Gate, and the party throws it back with a taunt,
-  a fireball and a charge.
-- They walk in one by one, the camera dives through the whirlpool's tunnel, and BITLEVELING drops
-  in letter by letter.
+**The opening** (`client/OpeningCutscene.luau`, about 25 seconds, skipped at once by the button, Space,
+Enter, Escape or a pad's A, B or Start) plays the first time you join. One idea: **you were the child
+they saved, and you still wear the red scarf.** A Gate stands open over a night street; a child of six
+behind the rope; five Hunters come down in light, one after another; a beast goes over their heads for
+the child; a shield is there; he kneels and says "One day, that's you."; cut from the child's face to
+yours, twelve years later, the same scarf, the same street; you and he walk in, and the game's name
+comes up out of the Gate. After the first time it is the last four shots (7 seconds), or none
+(Settings > Intro). `Opening.SHOTS` and `ORDER` are the film; nothing but the actors moves on the road.
+**The title** (`UI/TitleMenu`, `client/TitleStage`) stands your own character in the city: a rooftop
+at dawn, a playground if you are a child, the Gate pad at night from A-rank up, with your partner and
+children beside you if you have them. One lit button, the rest quiet. The logo glides from where the
+opening left it.
 
 `tests/cutscene_check` plays the whole thing on a fake clock.
 

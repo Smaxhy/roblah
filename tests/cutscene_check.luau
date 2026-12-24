@@ -1,20 +1,21 @@
 --[[
-	THE OPENING CUTSCENE, PLAYED START TO FINISH ON REAL ROBLOX INSTANCE TYPES (client/OpeningCutscene).
+	THE OPENING, PLAYED START TO FINISH, AND STOPPED AT EVERY MOMENT (client/OpeningCutscene).
 		lune run tests/cutscene_check
-	A fake clock drives it: every frame (RenderStepped), task.delay, tweens and Debris run on
-	simulated time, so the whole ~52 seconds play in a moment. The Gate's drawing is stood in for
-	(client/GateVfx has its own checks); the R6 rigs, outfits, weapons, the monster and its
-	animation are the game's own.
-	  1. it runs to the end with no cue failing (each cue is guarded and warns if it fails)
-	  2. six Hunters in six different outfits, each with a weapon; a monster is built
-	  3. every Hunter walks into the Gate by the end
-	  4. the title spells BITLEVELING and shows; it cleans up after itself (set, effects, lighting)
+	On the whole client's real modules over a fake clock (tests/stage_env): the skyline's city, the
+	game's own people and beasts, their poses.
+	  1. both cuts play to the end with nothing failing, in the time they say (full about 25 s,
+	     short under 8), and leave nothing behind: camera, light, music, people, screen
+	  2. SKIP works at every moment: every half second of both, by the button, a key and a pad
+	  3. nobody stands in anybody, no car or other moving thing is on the road with them, and the
+	     camera is never inside a wall or a body, in any frame
+	  4. a part of it that breaks (no people, a broken cue) still ends, camera given back
+	  5. the words on it are few and short; the name is the game's
 ]]
 
-local roblox = require("@lune/roblox")
 local process = require("@lune/process")
-local Loader = require("./loader")
-local I = roblox.Instance
+local Stage = require("./stage_env")
+local roblox = Stage.roblox
+local Vector3 = roblox.Vector3
 
 local failures = 0
 local function check(ok, msg)
@@ -24,335 +25,240 @@ local function check(ok, msg)
 	end
 end
 
-pcall(roblox.implementMethod, "Sound", "Play", function() end)
-pcall(roblox.implementMethod, "Sound", "Stop", function() end)
--- the missing pivot methods (@lune/roblox has no PivotTo), done the way Roblox does them
-roblox.implementMethod("Model", "GetPivot", function(self)
-	local pp = self.PrimaryPart
-	if pp then
-		return pp.CFrame
+local env = Stage.new({ device = "pc" })
+env.load("UI", "Theme").apply({ style = "hunter" })
+-- (everyone the film builds stays the plain R6 character: looked at every couple of seconds)
+local watch = require("./r6_watch")(env.hunter("R6Rig"))
+local Actors = env.load("Actors")
+local people = {}
+local realPerson, realMonster = Actors.person, Actors.monster
+local broken = false
+Actors.person = function(...)
+	if broken then
+		return nil
 	end
-	local first = self:FindFirstChildWhichIsA("BasePart", true)
-	return if first then first.CFrame else roblox.CFrame.new()
-end)
-roblox.implementMethod("Model", "PivotTo", function(self, cf)
-	local pivot = self:GetPivot()
-	local delta = cf * pivot:Inverse()
-	for _, d in self:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CFrame = delta * d.CFrame
-		end
-	end
-end)
-
--- a part's Position (derived from its CFrame in Roblox) and a burst of particles
-for _, cls in { "Part", "MeshPart", "WedgePart" } do
-	roblox.implementProperty(cls, "Position", function(self)
-		return self.CFrame.Position
-	end, function(self, v)
-		self.CFrame = roblox.CFrame.new(v) * self.CFrame.Rotation
-	end)
+	local a = realPerson(...)
+	table.insert(people, a)
+	return a
 end
-roblox.implementMethod("ParticleEmitter", "Emit", function() end)
-
--- buttons' events (none fire here: nobody presses Skip)
-for _, cls in { "TextButton", "ImageButton" } do
-	roblox.implementProperty(cls, "Activated", function()
-		return { Connect = function()
-			return { Disconnect = function() end }
-		end }
-	end)
+Actors.monster = function(...)
+	local a = realMonster(...)
+	table.insert(people, a)
+	return a
 end
+local Opening = env.load("OpeningCutscene")
+local Skyline = env.load("BackdropSkyline")
+local FPS = 20
 
--- ── the fake clock ──
-local now = 0
-local delayed = {}
-local renderFns = {}
-local function schedule(at, fn, ...)
-	table.insert(delayed, { at = at, fn = fn, args = table.pack(...) })
-end
-local function runDue()
-	local ran = true
-	while ran do
-		ran = false
-		table.sort(delayed, function(a, b)
-			return a.at < b.at
+-- plays it; onFrame(t since the first frame, skip) may stop it. Gives { t = how long, ended, words }
+local function play(pref, onFrame, limit)
+	table.clear(people)
+	local r = { words = {}, ended = false }
+	local began = nil
+	env.task.spawn(function()
+		Opening.play(pref, nil, function()
+			began = began or env.now
 		end)
-		if delayed[1] and delayed[1].at <= now then
-			local d = table.remove(delayed, 1)
-			d.fn(table.unpack(d.args, 1, d.args.n))
-			ran = true
+		r.ended = true
+		r.t = env.now - (began or env.now)
+	end)
+	local stop = env.now + (limit or 60)
+	while not r.ended and env.now < stop do
+		env.step(1 / FPS)
+		local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
+		local cap = gui and gui:FindFirstChild("Caption")
+		if cap and cap.Text ~= "" then
+			r.words[cap.Text] = true
+		end
+		local w = gui and gui:FindFirstChild("Word", true)
+		if w then
+			r.logo = w:GetAttribute("Says")
+		end
+		if began and onFrame and not r.ended then
+			onFrame(env.now - began)
 		end
 	end
+	return r
 end
-local frames = 0
-local function frame(dt)
-	now += dt
-	frames += 1
-	for _, fn in table.clone(renderFns) do
-		fn(dt)
+local function leftovers()
+	env.run(3, FPS)
+	local out = {}
+	if Skyline.held() then
+		table.insert(out, "the camera is still held")
 	end
-	runDue()
+	if env.workspace:FindFirstChild("OpeningCutscene") then
+		table.insert(out, "its people")
+	end
+	if env.lighting:FindFirstChild("OpeningGrade") then
+		table.insert(out, "its light")
+	end
+	if env.playerGui:FindFirstChild("OpeningCutsceneGui") then
+		table.insert(out, "its screen")
+	end
+	if env.services.SoundService and env.services.SoundService:FindFirstChild("OpeningMusic") then
+		table.insert(out, "its music")
+	end
+	return out
 end
-local function signalOf(list)
-	return { Connect = function(_, fn)
-		table.insert(list, fn)
-		return { Disconnect = function()
-			local i = table.find(list, fn)
-			if i then
-				table.remove(list, i)
+
+-- ── 1 and 3: the whole of it, measured ──
+local function radius(a)
+	return if a.person then 1.15 * a.scale else 3.2
+end
+-- (every solid part of the city near the shots, for the camera; and what moves among them)
+local function cityParts()
+	local out = {}
+	local root = env.workspace:FindFirstChild("LifeSimSkyline")
+	for _, d in (root and root:GetDescendants()) or {} do
+		if d:IsA("BasePart") and d.Transparency < 0.6 and d.Size.Magnitude > 1.5 then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+for _, pref in { "full", "short" } do
+	local plan = Opening.plan(pref)
+	local touching, inside, close = {}, {}, {}
+	local solid, at0 = nil, nil
+	local frames, moved = 0, {}
+	local r = play(pref, function(t)
+		frames += 1
+		local up = {}
+		for _, a in people do
+			if a.model.Parent and a.model.Parent.Name == "OpeningCutscene" then
+				table.insert(up, a)
 			end
-		end, Connected = true }
-	end }
-end
-local taskStub = {
-	wait = function(t)
-		local target = now + (t or 1 / 30)
-		repeat
-			frame(1 / 30)
-		until now >= target
-		return t or 1 / 30
-	end,
-	delay = function(t, fn, ...)
-		schedule(now + (t or 0), fn, ...)
-	end,
-	spawn = function(fn, ...)
-		fn(...)
-	end,
-	defer = function(fn, ...)
-		schedule(now, fn, ...)
-	end,
-}
-local RunService = { RenderStepped = signalOf(renderFns), Heartbeat = signalOf({}), IsStudio = function()
-	return false
-end }
-RunService.RenderStepped.Wait = function() taskStub.wait() return 1 / 30 end
-local TweenService = { Create = function(_, obj, info, goal)
-	local done = {}
-	return {
-		Play = function()
-			schedule(now + (info.Time or 0), function()
-				for k, v in goal do
-					pcall(function()
-						obj[k] = v
-					end)
+		end
+		for i, a in up do
+			for j = i + 1, #up do
+				local b = up[j]
+				local d = a.ground.Position - b.ground.Position
+				if math.abs(d.Y) < 5 and Vector3.new(d.X, 0, d.Z).Magnitude < radius(a) + radius(b) then
+					touching[a.model.Name .. "/" .. b.model.Name] = string.format("%.1f s", t)
 				end
-				for _, fn in done do
-					fn(Enum and nil)
+			end
+		end
+		if frames % (FPS * 2) == 7 then
+			watch.look()
+		end
+		local eye = env.camera.CFrame.Position
+		for _, a in up do
+			local d = eye - a:chest()
+			if d.Magnitude < 1.7 * a.scale then
+				close[a.model.Name] = string.format("%.1f s", t)
+			end
+		end
+		if frames % 6 == 1 then
+			solid = solid or cityParts()
+			for _, p in solid do
+				local l = p.CFrame:PointToObjectSpace(eye)
+				local s = p.Size / 2
+				if math.abs(l.X) < s.X + 0.2 and math.abs(l.Y) < s.Y + 0.2 and math.abs(l.Z) < s.Z + 0.2 then
+					inside[p.Name] = string.format("%.1f s", t)
+				end
+			end
+		end
+		-- (what moves: compared each second)
+		if frames % FPS == 1 then
+			local now = {}
+			for i, p in solid or {} do
+				now[i] = p.CFrame.Position
+				local was = at0 and at0[i]
+				if was and (was - now[i]).Magnitude > 0.5 and now[i].Y - Skyline.point(0, 0, 0).Y < 20 then
+					local near = Skyline.point(600, 0, 735) - now[i]
+					if Vector3.new(near.X, 0, near.Z).Magnitude < 55 then
+						moved[p.Name] = string.format("%.1f s", t)
+					end
+				end
+			end
+			at0 = now
+		end
+	end)
+	local function list(t)
+		local o = {}
+		for k, v in t do
+			table.insert(o, k .. " at " .. v)
+		end
+		return if #o > 0 then ": " .. table.concat(o, ", ") else ""
+	end
+	check(r.ended and math.abs((r.t or 99) - plan.length) < 1.2, string.format("%s plays to the end in %.1f s (planned %.1f)", pref, r.t or -1, plan.length))
+	check(if pref == "full" then plan.length <= 27 else plan.length <= 8, "and that's short enough")
+	check(next(touching) == nil, "nobody stands in anybody" .. list(touching))
+	check(next(inside) == nil, "the camera is never inside a wall" .. list(inside))
+	check(next(close) == nil, "nor in a body" .. list(close))
+	check(next(moved) == nil, "nothing else moves on the road with them" .. list(moved))
+	check(r.logo == "BITLEVELING", "it ends on the name")
+	local n, long = 0, 0
+	for w in r.words do
+		n += 1
+		long = math.max(long, #w)
+	end
+	check(n == (if pref == "full" then 3 else 1) and long <= 44, string.format("few words (%d lines, the longest %d letters)", n, long))
+	local left = leftovers()
+	check(#left == 0, "nothing is left behind" .. (if #left > 0 then ": " .. table.concat(left, ", ") else ""))
+end
+check(#env.warnings == 0 and #env.errors == 0, "no cue failed" .. (if #env.warnings + #env.errors > 0 then ": " .. tostring(env.warnings[1] or env.errors[1]) else ""))
+
+watch.done(check, "the film's people", 9)
+
+-- ── 2: stopped at every moment ──
+do
+	local bad = {}
+	local tries = 0
+	for _, pref in { "full", "short" } do
+		local plan = Opening.plan(pref)
+		local t = 0
+		while t < plan.length - 2 do
+			tries += 1
+			local at, pressed = t, nil
+			local r = play(pref, function(now)
+				if not pressed and now >= at then
+					pressed = env.now
+					local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
+					local way = tries % 3
+					if way == 0 then
+						env.press(gui.Skip)
+					elseif way == 1 then
+						env.key(roblox.Enum.KeyCode.Space)
+					else
+						env.key(roblox.Enum.KeyCode.ButtonA, roblox.Enum.UserInputType.Gamepad1)
+					end
 				end
 			end)
-		end,
-		Cancel = function() end,
-		Completed = signalOf(done),
-	}
-end }
-local destroyed = 0
-local Debris = { AddItem = function(_, obj, t)
-	schedule(now + (t or 10), function()
-		if obj.Parent then
-			destroyed += 1
-		end
-		obj:Destroy()
-	end)
-end }
-local dm = I.new("DataModel")
-local workspace = dm:GetService("Workspace")
-local cam = I.new("Camera")
-cam.Parent = workspace
-workspace.CurrentCamera = cam
-local lighting = dm:GetService("Lighting")
--- (a place's lighting, as it would be before the opening; offline it starts with no values)
-lighting.ClockTime = 14
-lighting.Brightness = 2
-lighting.Ambient = roblox.Color3.fromRGB(70, 70, 70)
-lighting.OutdoorAmbient = roblox.Color3.fromRGB(128, 128, 128)
-lighting.FogEnd = 100000
-lighting.FogStart = 0
-lighting.FogColor = roblox.Color3.fromRGB(192, 192, 192)
-local playerGui = I.new("Folder")
-playerGui.Name = "PlayerGui"
-local player = { Name = "Tester", WaitForChild = function()
-	return playerGui
-end }
-local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
-local rsStub = { WaitForChild = function(_, name)
-	return if name == "LifeSim" then shared else nil
-end, FindFirstChild = function()
-	return nil
-end }
-local services = {
-	Players = { LocalPlayer = player }, ReplicatedStorage = rsStub, RunService = RunService, TweenService = TweenService,
-	Lighting = lighting, Workspace = workspace, Debris = Debris,
-}
-local RandomStub = { new = function(seed)
-	local s = seed or 1
-	local function nxt()
-		s = (s * 1103515245 + 12345) % 2147483648
-		return s / 2147483648
-	end
-	return {
-		NextInteger = function(_, a, b)
-			return a + math.floor(nxt() * (b - a + 1))
-		end,
-		NextNumber = function(_, a, b)
-			return (a or 0) + nxt() * ((b or 1) - (a or 0))
-		end,
-		NextUnitVector = function()
-			local v = roblox.Vector3.new(nxt() - 0.5, nxt() - 0.5, nxt() - 0.5)
-			return if v.Magnitude > 1e-6 then v.Unit else roblox.Vector3.new(0, 1, 0)
-		end,
-	}
-end }
-local warnings = {}
-Loader.globals = {
-	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame,
-	Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence,
-	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
-	TweenInfo = { new = function(t)
-		return { Time = t }
-	end },
-	Random = RandomStub, task = taskStub,
-	game = { GetService = function(_, name)
-		return services[name] or dm:GetService(name)
-	end },
-	warn = function(...)
-		table.insert(warnings, table.concat({ ... }, " "))
-	end,
-}
--- the Gate's drawing is stood in for (it moves its parts with BulkMoveTo, which lune lacks)
-local gates = {}
-Loader.overrides["src/client/GateVfx.luau"] = {
-	new = function(parent, cf, radius, opts)
-		local g = { opened = false, surges = 0, y = cf.Position.Y }
-		function g.open()
-			g.opened = true
-		end
-		function g.step() end
-		function g.surge()
-			g.surges += 1
-		end
-		function g.setRed() end
-		function g.close() end
-		table.insert(gates, g)
-		local _ = parent, cf, radius, opts
-		return setmetatable(g, { __index = function(_, k)
-			return function() end
-		end })
-	end,
-	flash = function() end,
-}
-
-local client = Loader.preload(Loader.node("src/client", "Client", nil))
-local Opening = Loader.require(client.OpeningCutscene)
-local watch = require("./r6_watch")(Loader.require(shared.Hunter.R6Rig))
-
--- watch the set while it plays
-local seen = { hunters = {}, looks = {}, weapons = 0, monster = false, title = "" }
-table.insert(renderFns, function()
-	local folder = workspace:FindFirstChild("OpeningCutscene")
-	if folder and #seen.hunters == 0 then
-		for _, m in folder:GetChildren() do
-			if m:IsA("Model") and m:GetAttribute("R6Look") and m.Name ~= "Civilian" then
-				table.insert(seen.hunters, m.Name)
-				local top = m:FindFirstChild("Torso")
-				seen.looks[(top and tostring(top.Color) or "?") .. m.Name] = true
-				for _, d in m:GetDescendants() do
-					if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" then
-						seen.weapons += 1
-						break
-					end
-				end
-			elseif m:IsA("Model") and m:GetAttribute("Gait") then
-				seen.monster = true
+			local took = env.now - (pressed or 0)
+			if not r.ended or not pressed or took > 0.5 or Skyline.held() then
+				table.insert(bad, string.format("%s at %.1f s (%.2f s)", pref, at, took))
 			end
+			t += if pref == "full" then 1 else 0.5
 		end
 	end
-end)
+	local left = leftovers()
+	check(#bad == 0 and #left == 0, string.format("skip works at every moment (%d tried: button, key, pad), and gives the camera back", tries) .. (if #bad > 0 then ": not " .. table.concat(bad, ", ") else "") .. (if #left > 0 then ": left " .. table.concat(left, ", ") else ""))
+end
 
--- every couple of seconds: they are all the plain R6 character still
-local looked = -9
-table.insert(renderFns, function()
-	if now - looked >= 2 then
-		looked = now
-		watch.look()
-	end
-end)
-
--- and every frame: nobody stands or runs inside a car (the police cars, the van as it drives in)
-local crashes, crashSeen = {}, {}
-table.insert(renderFns, function()
-	local folder = workspace:FindFirstChild("OpeningCutscene")
-	if not folder then
-		return
-	end
-	local cars = {}
-	for _, m in folder:GetChildren() do
-		if m.Name == "PoliceCar" or m.Name == "Van" then
-			local body = m:FindFirstChild("Body")
-			if body then
-				table.insert(cars, { name = m.Name, cf = body.CFrame, half = body.Size / 2 + roblox.Vector3.new(0.4, 0, 0.4) })
-			end
+-- ── 4: broken ──
+do
+	broken = true
+	local r = play("full", nil, 60)
+	broken = false
+	local left = leftovers()
+	check(r.ended and #left == 0, "with nobody to build, it still ends and gives the camera back")
+	local step = Actors.step
+	local n = 0
+	Actors.step = function(self, dt)
+		n += 1
+		if n > 200 then
+			error("a broken frame")
 		end
+		return step(self, dt)
 	end
-	for _, m in folder:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("R6Look") then
-			local root = m:FindFirstChild("HumanoidRootPart")
-			local pos = if root then root.CFrame.Position else m:GetPivot().Position
-			for _, c in cars do
-				local l = c.cf:PointToObjectSpace(pos)
-				if math.abs(l.X) <= c.half.X + 0.9 and math.abs(l.Z) <= c.half.Z + 0.9 then
-					local key = m.Name .. " in the " .. c.name
-					if not crashSeen[key] then
-						crashSeen[key] = true
-						table.insert(crashes, string.format("%s at %.1f s", key, now))
-					end
-				end
-			end
-		end
-	end
-end)
-
-local ok, err = pcall(Opening.play)
-check(ok, "the opening plays to the end" .. (if ok then string.format(" (%.1f s, %d frames)", now, frames) else ": " .. tostring(err)))
-local cueFails = {}
-for _, w in warnings do
-	if string.find(w, "cue failed", 1, true) then
-		table.insert(cueFails, w)
-	end
+	r = play("short", nil, 40)
+	Actors.step = step
+	left = leftovers()
+	check(r.ended and #left == 0, "with a body that breaks every frame, it still ends and gives the camera back")
 end
-check(#cueFails == 0, "no cue failed" .. (if #cueFails > 0 then ": " .. table.concat(cueFails, " | ") else ""))
-watch.done(check, "the film's people", 7)
-check(#seen.hunters == 6, string.format("six Hunters walk up (%s)", table.concat(seen.hunters, ", ")))
-local classes = {}
-for _, n in seen.hunters do
-	classes[n] = true
-end
-check(classes.TANKER and classes.FIGHTER and classes.MAGE and classes.ASSASSIN and classes.RANGER and classes.HEALER, "one of every class")
-check(seen.weapons == 6, "each carries a weapon")
-check(seen.monster, "a monster forces its way out")
-check(#crashes == 0, "nobody stands or runs inside a car, or is driven into (the police cars, the van)" .. (if #crashes > 0 then ": " .. table.concat(crashes, "; ") else ""))
--- (v-models) one Gate, on the street: the old one in the clouds read as a Gate floating in the air
-local gateY = gates[1] and gates[1].y
-check(#gates == 1 and gates[1].opened and gates[1].surges >= 6, "ONE Gate opens (none in the sky), and it surges as the party goes in", #gates)
-check(gateY == nil or gateY < 20, "and it stands on the street, not in the air", gateY)
-check(workspace:FindFirstChild("OpeningCutscene") == nil, "the set is gone afterwards")
-check(cam.CameraType ~= roblox.Enum.CameraType.Scriptable, "the camera is given back (not left Scriptable)", cam.CameraType)
--- (v-models) SKIP: big and plain to see, with its key on a PC
-local skipBtn = nil
-for _, d in playerGui:GetDescendants() do
-	if d.Name == "Skip" and d:IsA("TextButton") then
-		skipBtn = d
-	end
-end
-check(skipBtn ~= nil and skipBtn.Size.Y.Offset >= 56 and skipBtn.Size.X.Offset >= 180 and skipBtn.TextSize >= 24, "SKIP is a big button", skipBtn and tostring(skipBtn.Size))
-check(lighting:FindFirstChild("OpeningBloom") == nil and lighting:FindFirstChild("OpeningGrade") == nil and lighting.ClockTime == 14, "the lighting is put back")
-local gui = playerGui:FindFirstChild("OpeningCutsceneGui")
--- (the gui fades and goes 0.9 s after; run the clock on)
-taskStub.wait(1.2)
-check(playerGui:FindFirstChild("OpeningCutsceneGui") == nil, "the screen goes too")
-local _ = gui
 
 if failures > 0 then
 	process.exit(1)
 end
-print("\nThe opening plays through: six classes, a monster, into the Gate, the title.")
+print("\nThe opening plays, stops when asked, and always gives the camera back.")

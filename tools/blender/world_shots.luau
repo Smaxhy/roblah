@@ -94,6 +94,15 @@ end
 local function r2(x)
 	return math.floor(x * 1000 + 0.5) / 1000
 end
+-- which way a spotlight points
+local function aim(host, light)
+	if light:IsA("PointLight") then
+		return nil
+	end
+	local n = V3.fromNormalId(light.Face)
+	local d = cframeOf(host):VectorToWorldSpace(n)
+	return { d.X, d.Y, d.Z }
+end
 local function dump(root)
 	local parts, lights, signs = {}, {}, {}
 	local parents, nextId = {}, 0
@@ -121,8 +130,14 @@ local function dump(root)
 			if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
 				local at = cframeOf(host).Position
 				table.insert(lights, { at = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness, spot = p:IsA("SpotLight") or p:IsA("SurfaceLight"),
-					angle = if p:IsA("PointLight") then 360 else p.Angle, lamp = p:GetAttribute("DungeonLamp") == true })
+					angle = if p:IsA("PointLight") then 360 else p.Angle, lamp = p:GetAttribute("DungeonLamp") == true, key = p:GetAttribute("KeyLight") == true, dir = aim(host, p) })
 			end
+		elseif p:IsA("Beam") and p.Attachment0 and p.Attachment1 then
+			-- (a shaft of light: drawn as a card that faces the camera, fading down)
+			local host = cframeOf(p.Attachment0.Parent)
+			local a, z = (host * p.Attachment0.CFrame).Position, (host * p.Attachment1.CFrame).Position
+			local c = p.Color.Keypoints[1].Value
+			table.insert(signs, { beam = true, text = "", from = { a.X, a.Y, a.Z }, to = { z.X, z.Y, z.Z }, w0 = p.Width0, w1 = p.Width1, color = { c.R, c.G, c.B }, clear = p.Transparency.Keypoints[1].Value })
 		elseif p:IsA("SurfaceGui") and p.Parent and p.Parent:IsA("BasePart") then
 			local label = nil
 			for _, d in p:GetDescendants() do
@@ -228,6 +243,67 @@ if what == "city" then
 	end
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
 	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+elseif what == "smithy" then
+	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
+	local FP = Loader.require(shared.Hunter.ForgePlace)
+	local R6 = Loader.require(shared.Hunter.R6Rig)
+	for t = 1, 3 do
+		local root = I.new("Folder")
+		local set = FP.forge(root, CF.new(0, 0, 0), t, {})
+		local okR, why = pcall(function()
+			local rig = R6.build(FP.SMITH.look, { npc = true, civilian = true, weapon = false })
+			FP.hammer(rig)
+			for _, d in rig:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame = set.smith * d.CFrame -- (Lune's models have no PivotTo)
+				end
+			end
+			rig.Parent = root
+		end)
+		if not okR then
+			print("no smith:", why)
+		end
+		local parts, lights, signs = dump(root)
+		print("forge", t, FP.triangles(set.model), "triangles", #parts, "parts")
+		table.insert(places, { id = "forge" .. t, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+			shot("front", V3.new(1.5, 6.2, 12), V3.new(-0.6, 4, -4), 66),
+			shot("near", V3.new(4.5, 5.6, 6.5), V3.new(-1.6, 3.2, -2.5), 62),
+		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+	end
+	do
+		-- the stall in the street (near and far), a home's corner, and what only the best forge has
+		local root = I.new("Folder")
+		local set = FP.stall(root, CF.new(0, 0, 0), 2, {})
+		FP.stall(root, CF.new(24, 0, 0), 2, { far = true })
+		FP.stall(root, CF.new(-20, 0, 0), 2, { room = true })
+		local rig = R6.build(FP.SMITH.look, { npc = true, civilian = true, weapon = false })
+		FP.hammer(rig)
+		for _, d in rig:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = set.smith * d.CFrame
+			end
+		end
+		rig.Parent = root
+		local fire = FP.beacon(root, CF.new(48, 8, 0), {})
+		FP.beacon(root, CF.new(62, 8, 0), { far = true })
+		print("stall", FP.triangles(set.model), "beacon", FP.triangles(fire.model))
+		local parts, lights, signs = dump(root)
+		table.insert(places, { id = "stall", kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+			shot("street", V3.new(3, 6.2, 14), V3.new(0, 5.4, -2), 66),
+			shot("all", V3.new(20, 14, 52), V3.new(20, 7, 0), 74),
+		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+	end
+	local root = I.new("Folder")
+	local set = FP.circle(root, CF.new(0, 0, 0), { slots = 5 })
+	local cols = { { 255, 120, 60 }, { 122, 170, 255 }, { 84, 220, 236 }, { 214, 30, 52 } }
+	for i, c in cols do
+		FP.crystal(root, set.sockets[i], roblox.Color3.fromRGB(c[1], c[2], c[3]), i + 1)
+	end
+	print("circle", FP.triangles(root), "triangles")
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "circle", kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+		shot("front", V3.new(2, 8.5, 15), V3.new(0, 2.6, -1), 58),
+	}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 elseif what == "homes" then
 	-- the inside of a home of each size
 	local Homes = Loader.require(server.HunterLive.Homes)
@@ -309,6 +385,7 @@ else
 		local moods = {}
 		if Moods then
 			moods.inside = plain(Moods.dungeon(theme, tint))
+			moods.boss = plain(Moods.bossRoom(Moods.dungeon(theme, tint)))
 		end
 		table.insert(places, { id = theme, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, moods = moods, rank = rank, layout = stages[1].layout })
 		print(theme, "rank " .. rank, stages[1].layout or "linear", #layout.rooms .. " rooms", #parts .. " parts", #lights .. " lights")

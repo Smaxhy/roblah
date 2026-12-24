@@ -36,7 +36,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 	local root = new("TextButton", {
 		Name = "DeathScene",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.fromRGB(40, 4, 6),
+		BackgroundColor3 = Theme.tint.panelLo,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
@@ -76,7 +76,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		Size = UDim2.fromOffset(240, 34),
 		-- (the Hunter style lights the floor in cold mana: a dark red pool under a body reads as
 		-- something it isn't meant to be)
-		BackgroundColor3 = if Theme.isHunter() then C.accent else Color3.fromRGB(120, 24, 22),
+		BackgroundColor3 = if Theme.isHunter() then C.accent else Theme.dim.red,
 		BackgroundTransparency = if Theme.isHunter() then 0.7 else 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 61,
@@ -106,7 +106,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 	for _, d in holder:GetDescendants() do
 		if d:IsA("ViewportFrame") then
 			-- the color drains out of them
-			Kit.tween(d, 1.2, { ImageColor3 = Color3.fromRGB(120, 120, 128) })
+			Kit.tween(d, 1.2, { ImageColor3 = Theme.tint.faint })
 		end
 	end
 	pause(0.8)
@@ -120,8 +120,8 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		Size = UDim2.new(0.86, 0, 0, if hunter then 48 else 52),
 		Text = "",
 		FontFace = F.serifItalic,
-		TextSize = if Theme.isHunter() then 20 else 22,
-		TextColor3 = if Theme.isHunter() then C.crimsonHi else Color3.fromRGB(226, 120, 108),
+		TextSize = if Theme.isHunter() then 22 else 22,
+		TextColor3 = if Theme.isHunter() then C.crimsonHi else Theme.tint.red,
 		TextWrapped = true,
 		ZIndex = 62,
 		Parent = root,
@@ -159,7 +159,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		Size = UDim2.new(0.86, 0, 0, 24),
 		Text = string.upper(Format.escape(name)) .. (if years ~= "" then "   ·   " .. years else "") .. "   ·   AGE " .. tostring(life.age or 0),
 		FontFace = F.display,
-		TextSize = 18,
+		TextSize = 17,
 		TextColor3 = C.text,
 		TextTransparency = 1,
 		ZIndex = 62,
@@ -186,7 +186,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 			RichText = true,
 			Text = Format.color("FATE", C.sub) .. " · " .. string.upper(Format.escape(fate.name)) .. " · " .. string.rep("★", r) .. Format.color(string.rep("★", 5 - r), C.faint) .. (if fate.canon == false then Format.color(" NON-CANON", C.strange) else ""),
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = color,
 			TextTransparency = 1,
 			ZIndex = 62,
@@ -198,7 +198,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 	-- the file is closed
 	local stampHolder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(320, 120), ZIndex = 63, Parent = root })
 	pcall(function()
-		Kit.stamp(stampHolder, Theme.word("closeFile", "File closed"), if Theme.isHunter() then C.accentHi else C.crimsonHi, { Position = UDim2.fromScale(0.5, 0.5), TextSize = if Theme.isHunter() then 30 else 40, Rotation = -8 })
+		Kit.stamp(stampHolder, Theme.word("closeFile", "File closed"), if Theme.isHunter() then C.accentHi else C.crimsonHi, { Position = UDim2.fromScale(0.5, 0.5), TextSize = if Theme.isHunter() then 28 else 34, Rotation = -8 })
 	end)
 	sfx("shatter", { volume = 0.6 })
 	if not skip and ctx.actions and ctx.actions.shake then
@@ -268,7 +268,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 	local washLayer = new("Folder", { Name = "WashLayer", Parent = card })
 	local washHolder = new("Frame", { Name = "WashHolder", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = washLayer })
 	new("Frame", { Name = "Wash", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 90), ZIndex = Z, Parent = washHolder }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Kit.corner(12),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	Kit.overPadding(card, washHolder)
@@ -280,7 +280,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 	end
 	Kit.caps({ Name = "FateWord", Text = if lantern.newFate then "A new fate" else "Fate", FontFace = F.display, TextSize = 12, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 1, Parent = card })
 	local nameLabel = line({ Name = "FateName", Text = Format.escape(name), FontFace = F.title, TextSize = 34, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), LayoutOrder = 2 })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215)), Parent = nameLabel })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.silver), Parent = nameLabel })
 	local tags = new("Frame", { Name = "Tags", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 3, ZIndex = Z + 1, Parent = card }, {
 		Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 	})
@@ -308,7 +308,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 	pill(if canon then "CANON" else "NON-CANON", if canon then C.accent else C.strange, 3, "Canon")
 	local epitaph = lantern.epitaph
 	if type(epitaph) == "string" and epitaph ~= "" then
-		line({ Name = "Epitaph", Text = "“" .. Format.escape(epitaph) .. "”", FontFace = F.serifItalic, TextSize = 16, TextColor3 = C.text, LayoutOrder = 4 })
+		line({ Name = "Epitaph", Text = "“" .. Format.escape(epitaph) .. "”", FontFace = F.serifItalic, TextSize = 17, TextColor3 = C.text, LayoutOrder = 4 })
 	elseif type(fate.desc) == "string" and fate.desc ~= "" then
 		line({ Name = "FateDesc", Text = Format.escape(fate.desc) .. (if canon then "" else " (non-canon)"), FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.text:Lerp(C.sub, 0.3), LayoutOrder = 4 })
 	end

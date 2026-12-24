@@ -12,13 +12,14 @@
 	  8. the war-leader and the old bear: their moves, the second half, the other one comes
 	  9. both down: the Red Hoard. Lived through: less. The exit opens and everyone goes home
 	 10. a dropped connection: back in time, back in the forest; too late, a fall; a dead server, nothing
-	 11. broken ground lets you go with nothing lost
+	 11. knocked out alone; 12. two of them: helped up, dropped, both ways out, both knocked out
+	 13. broken ground lets you go with nothing lost
 ]]
 local Rig = require("./work_rig")
 
-Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari", 502, 4, "healer" } } }, function(t)
+Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari", 502, 4, "healer" }, { "Jun", 503, 4, "mage" }, { "Tae", 504, 4, "tanker" }, { "Mina", 505, 4, "ranger" } } }, function(t)
 	local check, S, L = t.check, t.S, nil
-	local hana, ari = t.who[1], t.who[2]
+	local hana, ari, jun, tae, mina = table.unpack(t.who)
 	local H = S.HunterLive.hunts
 	local D = S.HunterLive.dungeons
 	local Vector3 = t.Vector3
@@ -34,8 +35,19 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 	local function heal(w)
 		local h = w.p.Character:FindFirstChildOfClass("Humanoid")
 		h.Health = h.MaxHealth
-		local walk = S.HunterLive.walkingOf and S.HunterLive.walkingOf(w.p)
 	end
+	-- (blows land and count, and take nothing: the mod menu's own door, server/AdminTools/Fight)
+	local safe = false
+	S.testing = setmetatable({
+		struck = function(_, amount: number): number
+			return if safe then 0 else amount
+		end,
+		cd = function(_, cd: number): number
+			return cd
+		end,
+	}, { __index = function()
+		return function() end
+	end })
 	local function open(w, rank: number?): any
 		w.life.battle, w.life.pending, w.life.run, w.life.redSeat = nil, nil, nil, nil
 		for _, inc in table.clone(S.HunterLive.incidents) do
@@ -67,6 +79,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 	end
 	-- stand somewhere for so many seconds, unhurt, and tell me what happened
 	local function stay(inst, w, secs: number, pos: any, each: any?): any
+		safe = true
 		local F = inst.forest
 		local out = { near = math.huge, bodies = 0, quiet = 0, shots = F.shots or 0 }
 		local lastFelt = clock()
@@ -80,7 +93,6 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				t.put(w.p, p)
 			end
 			heal(w)
-			local walk = S.HunterLive.dungeons
 			t.wait(0.5)
 			local rp = root(w).Position
 			local felt = #F.log > n0
@@ -106,6 +118,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				each()
 			end
 		end
+		safe = false
 		out.shots = (F.shots or 0) - out.shots
 		return out
 	end
@@ -134,13 +147,13 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		check(clock() - born < 12, string.format("the wall is down %.1f seconds after she came in", clock() - born))
 		check(inst.portal == nil, "the way back is gone")
 		check(inst.layout.model:FindFirstChild("HallFront") == nil, "and the wall in front of her has fallen")
-		check(#t.fxTo(hana.p, "sealed", m0) >= 0, "")
+		check(t.said(hana.p, m0, "The door is shut. Two ways out"), "she is told: the door is shut, and what the two ways out are")
 		local last = nil
 		for _, d in t.fxTo(hana.p, "dungeon", m0) do
 			last = d.dungeon
 		end
 		check(last and last.kind == "red" and last.theme == "redforest" and last.light == "wood" and last.exitLocked, "now the screen says what it is", last and last.light)
-		check(last and string.find(last.objective, "SURVIVE", 1, true) and string.find(last.objective, "KILL BOTH", 1, true), "one line: live through the clock, or kill both", last and last.objective)
+		check(last and string.find(last.objective, "stay alive 1", 1, true) and string.find(last.objective, "both bosses 0/2", 1, true), "one line: the time left, and the bosses 0/2", last and last.objective)
 		if last then
 			print("        " .. last.objective)
 		end
@@ -271,7 +284,6 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		end
 		check(total >= 50, string.format("%d of them met or still out there", total))
 		check(F.wave >= 2, "and hunts came: " .. F.wave)
-		check((t.said(hana.p, m0, "RedForest") or false) == false, "")
 	end
 
 	print("5. the cold")
@@ -378,7 +390,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		t.wait(0.6)
 		check(elf.state == "down" and bear.state == "awake" and bear.angry, "she falls, and the old bear wakes and comes")
 		local a = t.fxTo(hana.p, "dungeon", m1)
-		check(a[#a] and string.find(a[#a].dungeon.objective, "war%-leader 1/1, old bear 0/1"), "the line says 1/1 and 0/1", a[#a] and a[#a].dungeon.objective)
+		check(a[#a] and string.find(a[#a].dungeon.objective, "both bosses 1/2"), "the line says 1/2", a[#a] and a[#a].dungeon.objective)
 		t.put(hana.p, F.o + Vector3.new(300, land.floor(300, 400) + 3, 400))
 		stay(inst, hana, 45, F.o + Vector3.new(300, land.floor(300, 400) + 3, 400))
 		local br = bear.m.model.PrimaryPart
@@ -457,15 +469,110 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		check(not hana.life.alive, "three minutes gone by: that was a fall")
 	end
 
-	print("11. broken ground")
+	print("11. knocked out")
 	do
-		local i4 = open(ari)
-		check(i4 and i4.forest ~= nil, "Ari's own Red Gate")
+		local i5 = open(ari)
+		check(i5 and i5.forest and ready(i5), "Ari goes in alone")
+		ari.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+		for _ = 1, 120 do
+			if D.of(ari.p) == nil and not ari.life.alive then
+				break
+			end
+			t.wait(0.5)
+		end
+		check(not ari.life.alive and D.of(ari.p) == nil and ari.life.redSeat == nil, "alone and knocked out: this life ends, and nothing keeps her in there")
+	end
+
+	print("12. two of them")
+	local function pair(): any
+		local n0 = t.mark()
+		local i = open(jun)
+		if not i or not i.forest then
+			return nil
+		end
+		t.walk(tae)
+		tae.life.battle, tae.life.pending = nil, nil
+		t.put(tae.p, root(jun).Position)
+		jun.call("crewInvite", { userId = tae.p.UserId })
+		tae.call("crewRespond", { userId = jun.p.UserId, accept = true })
+		local rj = tae.call("battleJoin", { host = jun.p.UserId, carried = true })
+		check(rj and rj.ok and D.of(tae.p) == i, "Tae goes in after Jun", rj and rj.error)
+		ready(i)
+		t.wait(1)
+		return i, n0
+	end
+	do
+		local i6 = pair()
+		if i6 then
+			local F6 = i6.forest
+			check(F6.party == 2 and F6.cap() > 24, "the forest knows there are two")
+			local m6 = t.mark()
+			tae.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			t.wait(1)
+			check(i6.players[tae.p] == "down" and not i6.done, "Tae is down, and it goes on", i6.players[tae.p])
+			local mk = i6.marks and i6.marks[tae.p]
+			check(mk and math.abs(mk.Position.Y - F6.onGround(mk.Position).Y) < 1, "the place to help them up is on the snow")
+			if mk then
+				t.put(jun.p, mk.Position + Vector3.new(2, 3, 0))
+				check(D.revive(jun.p, tae.p), "Jun helps them up")
+				t.wait(1)
+				check(i6.players[tae.p] == "in", "and they stand")
+			end
+			-- one drops out: the other isn't thrown out
+			D.left(tae.p)
+			t.wait(0.3)
+			check(not i6.done and D.of(jun.p) == i6, "Tae's connection drops: Jun is still in it")
+			t.wait(4)
+			check(D.of(tae.p) == i6, "and Tae is back")
+			-- first way out: the clock
+			F6.endsAt = require("./loader").globals.os.clock() + 1
+			t.wait(2.5)
+			check(i6.done and i6.state == "won" and not F6.both, "the clock runs out: both have lived through it", i6.state)
+			D.leave(jun.p)
+			D.leave(tae.p)
+			check(D.of(jun.p) == nil and D.of(tae.p) == nil and jun.life.alive and tae.life.alive and not jun.life.battle and not tae.life.redSeat, "and both walk out")
+		end
+		local i7 = pair()
+		if i7 then
+			local F7 = i7.forest
+			safe = true
+			Red.skip(i7, "elf")
+			t.wait(0.5)
+			F7.bosses.elf.m.hum.Health = 0
+			t.wait(1)
+			-- (the host is lost with one boss down: whoever is left can still finish it)
+			F7.bosses.bear.m.hum.Health = 0
+			t.wait(1)
+			safe = false
+			check(i7.done and F7.both and jun.life.flags.redforest_both and tae.life.flags.redforest_both, "second way out: both bosses, for both of them")
+			D.leave(jun.p)
+			D.leave(tae.p)
+			check(D.of(jun.p) == nil and D.of(tae.p) == nil, "and out")
+		end
+		local i8 = pair()
+		if i8 then
+			tae.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			t.wait(0.6)
+			jun.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			for _ = 1, 160 do
+				if i8.done and D.of(jun.p) == nil and D.of(tae.p) == nil then
+					break
+				end
+				t.wait(0.5)
+			end
+			check(i8.done and D.of(jun.p) == nil and D.of(tae.p) == nil and not jun.life.redSeat and not tae.life.redSeat, "both knocked out: it is over, and nobody is left in there", i8.state)
+		end
+	end
+
+	print("13. broken ground")
+	do
+		local i4 = open(mina)
+		check(i4 and i4.forest ~= nil, "Mina's own Red Gate")
 		if i4 then
-			local money = ari.life.money
+			local money = mina.life.money
 			i4.forest.broken = true
 			t.wait(1.5)
-			check(D.of(ari.p) == nil and ari.life.alive and ari.life.battle == nil and ari.life.redSeat == nil and ari.life.money == money, "it breaks: she is outside, alive, with everything she had")
+			check(D.of(mina.p) == nil and mina.life.alive and mina.life.battle == nil and mina.life.redSeat == nil and mina.life.money == money, "it breaks: she is outside, alive, with everything she had")
 		end
 	end
 end)

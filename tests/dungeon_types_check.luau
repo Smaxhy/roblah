@@ -339,17 +339,26 @@ end
 
 -- ── 2. every kind at every rank, every layout it has, in budget ──────────────────
 print("2. every kind built at every rank it opens at, laid out every way it is laid out")
-do
+if not (process.args[1] == "only") then
 	local over, broke, worst, used = {}, {}, {}, {}
 	local count = 0
-	for _, t in kinds do
+	-- (a quarter of the kinds at a time, on a busy machine: ... dungeon_types_check part 1 4)
+	local PART, OF = if process.args[1] == "part" then tonumber(process.args[2]) or 1 else 1, if process.args[1] == "part" then tonumber(process.args[3]) or 4 else 1
+	for kth, t in kinds do
+		if kth % OF ~= PART % OF then
+			for _, kind in t.layouts do
+				used[kind] = true
+			end
+			continue
+		end
 		for _, kind in t.layouts do
 			used[kind] = true
 			for _, rank in t.ranks do
 				for _, gateKind in { "raid", "red" } do
 					count += 1
 					local plan = DB.plan({ rank = rank, kind = gateKind, seed = 7 + rank * 3 + #t.id, theme = t.id, layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = Types.bossFor(t.id, rank, gateKind == "red") or "orc_warlord" } } })
-					local ok, layout = pcall(DB.build, { theme = t.id, rank = rank, seed = 5 + rank, origin = Vector3.new(0, -900, 0), parent = I.new("Folder"), stages = plan, red = gateKind == "red" })
+					local into = I.new("Folder")
+					local ok, layout = pcall(DB.build, { theme = t.id, rank = rank, seed = 5 + rank, origin = Vector3.new(0, -900, 0), parent = into, stages = plan, red = gateKind == "red" })
 					if not ok then
 						table.insert(broke, string.format("%s %s %s: %s", t.id, kind, RANKS[rank], tostring(layout)))
 					else
@@ -358,7 +367,7 @@ do
 							table.insert(over, string.format("%s %s %s %d > %d", t.id, kind, RANKS[rank], layout.parts, budget))
 						end
 						local got = layout.kind or "linear"
-						if got ~= kind and not (kind == "rush" and rank < 5) and not (kind == "branch" and got == "linear") then
+						if got ~= kind and not (kind == "rush" and rank < 5) and not (kind == "loop" and rank == 1 and got == "hub") and not (kind == "branch" and got == "linear") then
 							table.insert(broke, string.format("%s asked %s, built %s", t.id, kind, got))
 						end
 						if #layout.rooms ~= #plan then
@@ -369,6 +378,7 @@ do
 							worst[got] = { share = share, text = string.format("%s %s-rank%s: %d parts of %d, %d lights", t.id, RANKS[rank], if gateKind == "red" then " Red Gate" else "", layout.parts, budget, layout.lights) }
 						end
 					end
+					into:Destroy() -- (hundreds of Gates: never all of them at once)
 				end
 			end
 		end
@@ -505,6 +515,7 @@ local L: any = {
 	onChest = function() end,
 }
 local D = Dungeon.install(L)
+D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 local function step(n: number)
 	for _ = 1, n do
 		T.now += 0.25
@@ -597,8 +608,17 @@ local WALK = {
 	{ layout = "gauntlet", theme = "lavatube", rank = 4 },
 	{ layout = "islands", theme = "skyisle", rank = 5 },
 	{ layout = "rush", theme = "bastion", rank = 6 },
+	{ layout = "hub", theme = "crypt", rank = 4 },
+	{ layout = "loop", theme = "manor", rank = 4 },
+	{ layout = "field", theme = "cavern", rank = 2 },
+	{ layout = "shaft", theme = "mine", rank = 2 },
 }
+-- (one layout alone, while working on it: lune run tests/dungeon_types_check only <layout>)
+local ONLY = if process.args[1] == "only" then process.args[2] elseif process.args[1] == "part" then "none" else nil
 for w, spec in WALK do
+	if ONLY and spec.layout ~= ONLY then
+		continue
+	end
 	local plan, layoutFor = DB.plan, DB.layoutFor
 	DB.layoutFor = function()
 		return spec.layout
@@ -622,11 +642,42 @@ for w, spec in WALK do
 	local countOk, doorsOk, sealed, rounds, fell, champions, annexChest, ran = true, true, false, 0, false, 0, false, false
 	local guard = 0
 	local lastAt = 0
+	local anyOrder, waited, went = false, true, 0
 	while not inst.done and guard < 900 do
 		guard += 1
 		local room = inst.rooms[inst.at]
 		if not room then
 			break
+		end
+		if room.state == "wait" and room.group and inst.layout.groups then
+			-- (halls in any order: go into the last of them first; and with enough done, straight on)
+			local g = inst.layout.groups[room.group]
+			local to, past = room, nil
+			for _, r2 in inst.rooms do
+				if r2.group == room.group and r2.state == "wait" then
+					to = r2
+				elseif not past and r2.index > inst.at and r2.group ~= room.group then
+					past = r2
+				end
+			end
+			local shut = 0
+			for _, d in g.doors do
+				shut += if d.Parent then 1 else 0
+			end
+			if (g.done or 0) >= g.need then
+				waited = waited and shut == 0
+				to = past or to
+			else
+				waited = waited and shut == #g.doors
+			end
+			standIn(player, to.layout)
+			step(1)
+			local now2 = inst.rooms[inst.at]
+			if to ~= room and now2 == to and now2.index == inst.at then
+				anyOrder = true
+			end
+			room = now2
+			went += 1
 		end
 		if room.state == "wait" then
 			-- (a fork: the other side, now and then)
@@ -740,6 +791,21 @@ for w, spec in WALK do
 	elseif spec.layout == "climb" then
 		local up = inst.rooms[#inst.rooms].layout.floorY > inst.rooms[1].layout.floorY + 30
 		check(up, tag .. ": every floor above the last")
+	elseif spec.layout == "hub" or spec.layout == "field" then
+		check(anyOrder and went > 1, tag .. ": the halls are taken in the order you walk into them")
+		check(waited, tag .. ": the way on stays shut until enough are done, then opens")
+		if spec.layout == "field" then
+			local left = 0
+			for _, r in inst.rooms do
+				left += if r.state == "skipped" then 1 else 0
+			end
+			check(left > 0, tag .. string.format(": %d grounds left alone on the way to the boss", left))
+		end
+	elseif spec.layout == "shaft" then
+		local a, b = inst.rooms[1].layout, inst.rooms[2].layout
+		local at = a.exitCF.Position
+		check(b.floorY < a.floorY - 20 and math.abs(at.X - b.near.X) < 1 and math.abs(at.Z - b.near.Z) < 1, tag .. ": the hatch opens over the next floor's landing")
+		check(D.hatchFor(inst, at + Vector3.new(10, 3, 0), b.center) ~= nil, tag .. ": a helper left above is sent to the hatch")
 	elseif spec.layout == "descent" then
 		local down = inst.rooms[#inst.rooms].layout.floorY < inst.rooms[1].layout.floorY - 30
 		check(down, tag .. ": every hall below the last")
@@ -818,7 +884,7 @@ do
 	end
 	local missing, spread = {}, {}
 	for _, t in kinds do
-		if not seen[t.id] then
+		if not seen[t.id] and not t.plus then -- (above S: only an upgraded Hunter meets those, tests/dungeon_variety_check)
 			table.insert(missing, t.id)
 		end
 		table.insert(spread, { id = t.id, n = seen[t.id] or 0 })

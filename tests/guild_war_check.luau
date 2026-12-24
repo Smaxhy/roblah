@@ -378,11 +378,29 @@ do
 	end
 	env.advance(2)
 	check(w3.kills.a == k0 + 1, "a guard down scores for the attackers", w3.kills.a)
+	-- (a guard of another point comes over to help: it holds this one until it is put down too)
+	local helpers, before = {}, w3.points[1].owner
+	for _, m in w3.foes do
+		local mr = m.model and m.model.PrimaryPart
+		if m.warGuard and mr and m.hum.Health > 0 and (m.home - w3.points[1].at).Magnitude >= 1 and (mr.Position - w3.points[1].at).Magnitude < 20 then
+			table.insert(helpers, m)
+		end
+	end
+	if #helpers > 0 then
+		for _ = 1, 8 do
+			standOn(1, 1, w3)
+			env.tick(0.25)
+		end
+		check(w3.points[1].owner == before, "a guard come over from another point keeps it from being taken", w3.points[1].owner)
+	end
+	for _, m in helpers do
+		m.hum.Health = 0
+	end
 	for _ = 1, 50 do
 		standOn(1, 1, w3)
 		env.tick(0.25)
 	end
-	check(w3.points[1].owner == "a", "and the point can be taken", w3.points[1].owner)
+	check(w3.points[1].owner == "a", "with every guard on it down, the point can be taken", w3.points[1].owner)
 	local n0 = #w3.guards
 	env.advance(GW.RULES.guardBack + 2)
 	check(#w3.guards == n0 + 1 and (w3.guardsSent or 0) == 1, "a replacement walks in after a while", #w3.guards)

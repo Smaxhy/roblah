@@ -64,7 +64,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 		current = nil
 		return
 	end
-	local w = Kit.window({ parent = parent, name = "Together", title = "Play together", size = Vector2.new(480, 620), zIndex = 85, onClose = function()
+	local w = Kit.window({ parent = parent, name = "Together", title = "Players here", size = Vector2.new(480, 620), zIndex = 85, onClose = function()
 		current = nil
 	end })
 	local panel, list = w.frame, w.body

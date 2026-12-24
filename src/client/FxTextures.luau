@@ -22,7 +22,8 @@
 	  - Chunked: decoding stops every few milliseconds and yields (task.wait), so a frame never
 	    hitches; the most used textures come first (FxTexturePack's order).
 	  - Budget-aware: AssetService:CreateEditableImage returns nil once the device's editable
-	    memory budget is spent: the loader stops there and keeps what it built ("partial"); a
+	    memory budget is spent: the loader waits and asks again for a minute and a half (AGAIN), then
+	    stops there and keeps what it built ("partial"); a
 	    phone or a low graphics level builds only its small set (BUDGET.base bytes). Each image,
 	    once written, is turned into DataModel content (AssetService:CreateDataModelContentAsync,
 	    "if an EditableImage no longer changes") and the editable copy destroyed, which gives the
@@ -39,6 +40,11 @@ local FxTextures = {}
 FxTextures.BUDGET = { high = 16 * 1024 * 1024, base = 4_000_000 }
 FxTextures.SLICE = { high = 0.006, base = 0.003 } -- seconds of work a frame
 FxTextures.opaque = true -- (turn each finished image into DataModel content when Roblox can)
+
+FxTextures.AGAIN = { 3, 6, 12, 25, 50 } -- (seconds between the tries when there's no room)
+local function MeshTry(): any
+	return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MeshTry"))
+end
 
 local state = { state = "idle", reason = nil :: string?, built = 0, bytes = 0, skipped = {} :: { string }, tier = "high" }
 local made: { [string]: any } = {}
@@ -110,13 +116,32 @@ function FxTextures.start(opts: any?)
 			return setState("unavailable", "no Content.fromObject")
 		end
 		-- a probe first: is EditableImage allowed here at all, and is there room?
-		local okP, probe = pcall(function()
-			return AssetService:CreateEditableImage({ Size = Vector2.new(4, 4) })
-		end)
-		if not okP then
-			return setState("unavailable", tostring(probe))
-		elseif probe == nil then
-			return setState("unavailable", "the device's editable memory budget is spent")
+		-- (while a player joins, bodies and clothes take all the room for a moment: it asks again
+		-- for a while, seconds apart, before it leaves the effects without their pictures)
+		local worked = false
+		local function room(size: Vector2): (any, string?)
+			for round = 1, #FxTextures.AGAIN + 1 do
+				if gen ~= myGen then
+					return nil, "stopped"
+				end
+				local img, why, msg = MeshTry().make(function()
+					return AssetService:CreateEditableImage({ Size = size })
+				end, { worked = worked })
+				if img ~= nil then
+					worked = true
+					return img, nil
+				elseif why == "refused" and not worked then
+					return nil, msg
+				end
+				if FxTextures.AGAIN[round] then
+					task.wait(FxTextures.AGAIN[round])
+				end
+			end
+			return nil, "the device's editable memory budget is spent"
+		end
+		local probe, no = room(Vector2.new(4, 4))
+		if probe == nil then
+			return setState("unavailable", no)
 		end
 		pcall(function()
 			probe:Destroy()
@@ -175,12 +200,13 @@ function FxTextures.start(opts: any?)
 				px = halve(px, e.w, e.h)
 			end
 			local size = Vector2.new(ew, eh)
-			local okI, img = pcall(function()
-				return AssetService:CreateEditableImage({ Size = size })
-			end)
-			if not okI or img == nil then
+			local img, noRoom = room(size)
+			if gen ~= myGen then
+				return
+			end
+			if img == nil then
 				-- (no room left on this device: keep what's built)
-				setState("partial", if okI then "the device's editable memory budget is spent" else tostring(img))
+				setState("partial", noRoom)
 				table.insert(state.skipped, name)
 				return
 			end

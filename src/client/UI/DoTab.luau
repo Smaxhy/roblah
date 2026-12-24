@@ -158,13 +158,13 @@ local function tile(parent: Instance, order: number, opts)
 		ClipsDescendants = true,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(4) })
+	}, { Kit.corner(5) })
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
 	local restAlpha = if Theme.flags.graphite then (if opts.done or opts.failed then 0.6 else 1) elseif opts.done or opts.failed then 0.2 elseif opts.accent then 0.4 else 0.45
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
 	stroke.Parent = btn
 	-- the icon
-	local badge = new("Frame", { BackgroundColor3 = C.panel, BackgroundTransparency = dim, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 2, Parent = btn }, { Kit.corner(4) })
+	local badge = new("Frame", { BackgroundColor3 = C.panel, BackgroundTransparency = dim, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 2, Parent = btn }, { Kit.corner(5) })
 	local icon = Emblem.make(opts.icon or "tab.do", 20, C.accentHi)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
@@ -183,7 +183,7 @@ local function tile(parent: Instance, order: number, opts)
 			Size = UDim2.fromOffset(oddsW, 18),
 			Text = tostring(math.floor(opts.odds * 100 + 0.5)) .. "%",
 			FontFace = F.mono,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = oddsColor(opts.odds),
 			TextTransparency = dim,
 			TextXAlignment = Enum.TextXAlignment.Right,
@@ -230,7 +230,7 @@ local function tile(parent: Instance, order: number, opts)
 			Size = UDim2.new(1, 0, 1, 0),
 			Text = Format.escape(opts.reason),
 			FontFace = F.uiMedium,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -336,14 +336,14 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 		LayoutOrder = 101,
 		ZIndex = 2,
 		Parent = content,
-	}, { Kit.corner(4), Kit.padding(8, 10, 9, 10), Kit.list(5) })
+	}, { Kit.corner(5), Kit.padding(8, 10, 9, 10), Kit.list(5) })
 	local top = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = 2, Parent = card })
 	new("TextLabel", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0.72, 0, 1, 0),
 		Text = string.upper(Format.escape(career.rank or "")),
 		FontFace = F.display,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -554,7 +554,7 @@ local function groupHead(parent: Instance, order: number, icon: string, name: st
 		Size = UDim2.new(1, -30 - 90, 1, 0),
 		Text = string.upper(name),
 		FontFace = F.display,
-		TextSize = if Theme.flags.graphite then 12 else 15,
+		TextSize = if Theme.flags.graphite then 12 else 14,
 		TextColor3 = if Theme.flags.graphite then C.sub else C.accentHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
@@ -614,7 +614,7 @@ local function card(parent: Instance, order: number, opts)
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(6), Kit.padding(SP.m, SP.m, SP.m, SP.m) })
+	}, { Kit.corner(5), Kit.padding(SP.m, SP.m, SP.m, SP.m) })
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
 	local restAlpha = if Theme.flags.graphite then 1 elseif opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
@@ -628,7 +628,7 @@ local function card(parent: Instance, order: number, opts)
 		Size = UDim2.fromOffset(28, 28),
 		ZIndex = 2,
 		Parent = btn,
-	}, { Kit.corner(6) })
+	}, { Kit.corner(5) })
 	local icon = Emblem.make(opts.icon or "tab.do", 22, C.accentHi)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
@@ -647,7 +647,7 @@ local function card(parent: Instance, order: number, opts)
 			Size = UDim2.fromOffset(48, 20),
 			Text = tostring(math.floor(opts.odds * 100 + 0.5)) .. "%",
 			FontFace = F.mono,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = oddsColor(opts.odds),
 			TextTransparency = dim,
 			TextXAlignment = Enum.TextXAlignment.Right,

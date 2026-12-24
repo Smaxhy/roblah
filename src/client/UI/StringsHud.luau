@@ -2,14 +2,14 @@
 	YOUR STRING (BitLeveling, client). The fight HUD draws the tiles you have pressed and the name of
 	what they made (client/UI/CombatHud: setString); this gives it them, and adds:
 
-	  under it   what each button would do next, only while it can ("R launch"), and five thin bars:
+	  under it   what each button would do next, only while it can (a mouse, "launch"), and five thin bars:
 	             FLOW, one for each ending that isn't the same one again
 	  the lesson left, left, right: three buttons low in the middle while a foe is near, each lit as you
 	             press it and the next one bright the moment its press counts. Twice, and it never comes back
 	  a line     under it, only when something needs saying (clicking too fast, a counter open)
-	  the list   every string of the weapon in hand (the Strings key, or the fight menu)
+	  the list   every string of the weapon in hand (the fight menu)
 
-	Left and right are the mouse's two buttons; on a controller RB and RT, on touch ATK and HVY.
+	A button is always its sign (client/UI/PressSign), never a letter: "L L R" was read as three keys.
 
 		StringsHud.start({ gui, hud = () -> CombatHud?, input = function() -> "keys" | "pad" | "touch", key = function() -> string })
 		StringsHud.blow(node, family, options, left)     your blow began (options: ComboStrings.options;
@@ -26,14 +26,14 @@
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local PressSign = require(script.Parent.PressSign)
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local StringsHud = {}
 
-local GOLD = Color3.fromRGB(255, 206, 110)
-local RED = Color3.fromRGB(255, 104, 96)
-local BUTTONS = { keys = { L = "L", H = "R" }, pad = { L = "RB", H = "RT" }, touch = { L = "ATK", H = "HVY" } }
+local GOLD = Theme.tint.gold
+local RED = Theme.tint.red
 local HEAD = { ["^"] = "AIR", D = "DASH", C = "COUNTER" }
 
 local st: any = nil
@@ -66,24 +66,16 @@ local function row(props: any, gap: number): Frame
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = f })
 	return f
 end
-local function names(): any
+local function kindNow(): string
 	local kind = "keys"
 	pcall(function()
 		kind = st.opts.input()
 	end)
-	return BUTTONS[kind] or BUTTONS.keys
+	return kind
 end
--- one button's cap
-local function cap(parent: Instance, input: string, order: number, lit: boolean?): Frame
-	local heavy = input == "H"
-	local tint = if heavy then GOLD else C.accentHi
-	local f = new("Frame", { Name = "Cap", BackgroundColor3 = if lit then tint else tint:Lerp(Color3.new(0, 0, 0), 0.76), BorderSizePixel = 0, Size = UDim2.fromOffset(22, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = parent }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }),
-		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
-	})
-	new("UIStroke", { Color = tint, Thickness = 1, Transparency = 0.35, Parent = f })
-	label({ Text = names()[input] or input, TextSize = 12, TextColor3 = if lit then Color3.fromRGB(14, 18, 28) else tint, Parent = f })
-	return f
+-- one button's sign
+local function cap(parent: Instance, input: string, order: number, z: number?): Frame
+	return PressSign.make(input, kindNow(), { parent = parent, order = order, height = 20, z = z })
 end
 -- a path into its head word ("AIR") and its buttons
 local function parts(path: string): (string?, { string })
@@ -135,11 +127,11 @@ function StringsHud.start(opts: any)
 	for i = 1, 5 do
 		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(16, 3), LayoutOrder = i, Parent = bars })
 	end
-	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 15, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
+	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
 end
 
 local function say(text: string, color: Color3?, seconds: number)
-	st.tip.Text = (string.gsub(string.gsub(text, "%%L", names().L), "%%H", names().H))
+	st.tip.Text = (string.gsub(string.gsub(text, "%%L", PressSign.word("L", kindNow())), "%%H", PressSign.word("H", kindNow())))
 	st.tip.TextColor3 = color or C.text
 	st.tip.Visible = true
 	st.tipUntil = os.clock() + seconds
@@ -166,25 +158,29 @@ local function paintLesson()
 	end
 	local n = st.lessonAt or 0
 	local open = os.clock() >= (st.lessonOpen or 0)
-	local key = string.format("%d %s %s", n, tostring(open), names().L)
+	local key = string.format("%d %s %s", n, tostring(open), kindNow())
 	if st.lessonKey == key then
 		return
 	end
 	st.lessonKey = key
 	for i, input in LESSON do
 		local c = f:FindFirstChild("Step" .. i)
-		local tint = if input == "H" then GOLD else C.accentHi
 		local done, now = i <= n, i == n + 1 and open
-		c.BackgroundColor3 = if done then tint else tint:Lerp(Color3.new(0, 0, 0), if now then 0.45 else 0.8)
-		c.BackgroundTransparency = if done or now then 0.05 else 0.35
-		c.Edge.Transparency = if now then 0 else 0.6
-		c.Edge.Thickness = if now then 3 else 1
-		c.Key.Text = names()[input]
-		c.Key.TextColor3 = if done then Color3.fromRGB(14, 18, 28) elseif now then Color3.new(1, 1, 1) else tint
-		c.Key.TextTransparency = if done or now then 0 else 0.35
+		-- (the player took up a controller half way: the signs change with it)
+		if c:GetAttribute("Kind") ~= kindNow() then
+			clear(c)
+			c:SetAttribute("Kind", kindNow())
+			PressSign.make(input, kindNow(), { parent = c, height = 34 }).Position = UDim2.fromOffset(0, 0)
+		end
+		PressSign.paint(c.Sign, if done then "done" elseif now then "next" else "wait")
+		c.Size = UDim2.fromOffset(c.Sign.Size.X.Offset, 38)
+		c.Sign.Position = UDim2.fromOffset(0, if now then 0 else 4) -- (the one to press now stands a little up)
 	end
 end
 local function lesson(on: boolean)
+	if st.next then
+		st.next.Visible = not on -- (the lesson says the same, larger: never both)
+	end
 	if not on then
 		if st.lesson then
 			st.lesson.Visible = false
@@ -192,11 +188,9 @@ local function lesson(on: boolean)
 		return
 	end
 	if not st.lesson then
-		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, if st.tall then 0.54 else 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 10)
+		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(if st.tall then 0.4 else 0.5, 0, if st.tall then 0.54 else 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 14)
 		for i in LESSON do
-			local c = new("Frame", { Name = "Step" .. i, BorderSizePixel = 0, Size = UDim2.fromOffset(if i == 3 then 58 else 50, 40), LayoutOrder = i, Parent = f }, { new("UICorner", { CornerRadius = UDim.new(0, 9) }) })
-			new("UIStroke", { Name = "Edge", Color = if i == 3 then GOLD else C.accentHi, Parent = c })
-			label({ Name = "Key", AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.fromScale(1, 1), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, Parent = c })
+			new("Frame", { Name = "Step" .. i, BackgroundTransparency = 1, Size = UDim2.fromOffset(28, 38), LayoutOrder = i, Parent = f })
 		end
 		st.lesson = f
 	end
@@ -246,7 +240,7 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 		local head, list = parts(node)
 		local steps = {}
 		for _, input in list do
-			table.insert(steps, names()[input])
+			table.insert(steps, "<" .. input .. ">") -- (drawn as its sign: CombatHud.paintString)
 		end
 		if head and string.sub(node, 1, 1) == "^" then
 			table.insert(steps, 1, "UP")
@@ -280,7 +274,7 @@ function StringsHud.cast(path: string, slot: string, name: string?, link: any)
 		table.insert(steps, "UP")
 	end
 	for _, input in list do
-		table.insert(steps, names()[input])
+		table.insert(steps, "<" .. input .. ">") -- (drawn as its sign: CombatHud.paintString)
 	end
 	table.insert(steps, slot)
 	pcall(hud.setString, hud, { steps = steps, at = #steps, name = if link.how == "end" then name else nil, left = 1.4 })
@@ -333,14 +327,15 @@ function StringsHud.toggle(family: string?)
 	end
 	local rows = SM.list(family)
 	local f = new("Frame", { Name = "StringList", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0, 62 + #rows * 40), BackgroundColor3 = C.panel, BackgroundTransparency = 0.06, BorderSizePixel = 0, ZIndex = 30, Parent = st.opts.gui }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		Kit.corner(10),
 		new("UISizeConstraint", { MaxSize = Vector2.new(520, 420) }),
 		new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 12) }),
 	})
 	new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, Parent = f })
 	st.list = f
-	label({ Text = "WEAPON STRINGS", TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
-	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 16, TextColor3 = C.sub, ZIndex = 32, Parent = f })
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(f, { close = StringsHud.close })
+	label({ Text = "WEAPON STRINGS", TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
+	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 17, TextColor3 = C.sub, ZIndex = 32, Parent = f })
 	x.Activated:Connect(function()
 		StringsHud.toggle(family)
 	end)
@@ -353,13 +348,7 @@ function StringsHud.toggle(family: string?)
 			label({ Text = head, TextColor3 = C.sub, TextSize = 12, LayoutOrder = 0, ZIndex = 32, Parent = caps })
 		end
 		for k, input in list do
-			local c = cap(caps, input, k)
-			c.ZIndex = 32
-			for _, t in c:GetChildren() do
-				if t:IsA("TextLabel") then
-					t.ZIndex = 33
-				end
-			end
+			cap(caps, input, k, 32)
 		end
 		label({ Text = string.upper(r.name), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(138, 0), Size = UDim2.new(1, -138, 0, 18), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = line })
 		label({ Text = r.line, TextSize = 12, FontFace = F.uiMedium, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(138, 17), Size = UDim2.new(1, -138, 0, 16), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = line })

@@ -508,6 +508,10 @@ function PlayerCamera.setActive(on: boolean)
 	end
 end
 
+function PlayerCamera.isOn(): boolean
+	return st.active == true
+end
+
 -- the field of view answers your own moves (client/CombatFx.punch: negative widens)
 local CombatFx: any = nil
 function PlayerCamera.kick(kind: string)

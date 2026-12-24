@@ -289,6 +289,20 @@ Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
 Scaling.RAID_HP = { 1.45, 1.4, 1.5, 1.6, 1.75, 1.75 }
 Scaling.RAID_DMG = { 1.1, 1.1, 1.1, 1.25, 1.35, 1.5 }
 
+-- GATES ABOVE S (Games/BitLeveling/DungeonTypes.PLUS; S+, SS+, SSS+): an S-rank raid's numbers times
+-- these. They open only for a Hunter who holds that class upgrade (Hunter/Ladder), whose own hits
+-- are that much heavier; the haul grows a little faster than the fight does.
+Scaling.PLUS = { { hp = 1.45, dmg = 1.16, haul = 1.5 }, { hp = 1.9, dmg = 1.3, haul = 2.2 }, { hp = 2.5, dmg = 1.45, haul = 3.2 } }
+-- WHAT A GATE'S GOAL PAYS at its end (server/HunterLive/DungeonGoals): crystals and a chest by how much it
+-- asks on top of the fighting. Half the crystals and the small chest when some of it went wrong.
+Scaling.GOAL = {
+	crystals = 3, big = 1.3, -- (an effort of `big` and more leaves the big chest, from C-rank up)
+	effort = {
+		clear = 0.7, lamps = 1, thief = 1.1, pup = 1.2, stones = 1.1, hoard = 1.35, source = 1.2, captives = 1.2, carry = 1.4, sleepers = 1.4,
+		seal = 1.3, hunt = 1.2, feud = 1, escort = 1.6, fall = 1.2, follower = 1.4, siege = 1.6, stalker = 1.5,
+	},
+}
+
 -- ── PRESSURE: monsters answer a strong party ──
 -- lead: the party's unit over a typical one's (the median Hunter's). A fifth stronger than
 -- typical is normal and changes nothing; past that their Health follows a root of the lead, and
