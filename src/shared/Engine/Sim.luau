@@ -5217,13 +5217,13 @@ function Sim:pushRecap(life, report)
 	self:push(life, report, { kind = "recap", title = string.format("%s at %d", life.first, life.age), lines = lines, text = table.concat(lines, " ") })
 end
 
-function Sim:rollEvents(life, count: number)
+function Sim:rollEvents(life, count: number, only: ((any) -> boolean)?)
 	if count <= 0 then
 		return
 	end
 	local candidates, weights = {}, {}
 	for _, e in self.pack.events do
-		if not Util.contains(life.queue, e.id) and self:eligible(life, e) then
+		if (only == nil or only(e)) and not Util.contains(life.queue, e.id) and self:eligible(life, e) then
 			local w = self:eventWeight(life, e)
 			if w > 0 then
 				table.insert(candidates, e)
@@ -5597,13 +5597,23 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- people) comes in place of a random one
 	for _, qid in life.queue do
 		local qe = self.eventsById[qid]
-		if qe and qe.takesSlot and count > 0 then
+		-- (one that's still waiting from an earlier year took its place then)
+		if qe and qe.takesSlot and count > 0 and not (life.ls and life.ls.wait and life.ls.wait[qid]) then
 			count -= 1
 		end
 	end
 	-- (v0.18) a follow-up of what this life is about comes without a crowd around it
 	count = Focus.count(self, life, count)
 	self:rollEvents(life, count)
+	-- (pack.lifeStory) and when nobody new has come for some years, somebody does
+	local people = pack.lifeStory and pack.lifeStory.people and pack.lifeStory.people(self, life)
+	for _, only in people or {} do
+		local before = #life.queue
+		self:rollEvents(life, 1, only)
+		if #life.queue > before then
+			break
+		end
+	end
 	-- (v0.18) and sometimes the City sends something worse on top (pack.hardness.dread)
 	self:rollDread(life)
 	Focus.order(self, life)

@@ -970,6 +970,14 @@ function LS.install(pack: any): any
 	local function isLoop(id: string): boolean
 		return pack.lifeLoops ~= nil and pack.lifeLoops.META[id] ~= nil
 	end
+	-- (the next part of somebody you've met before somebody new)
+	local PEOPLE = { "ns_", "nm_" }
+	local isPeople = {}
+	for i, want in PEOPLE do
+		isPeople[i] = function(e: any): boolean
+			return string.sub(e.id, 1, 3) == want
+		end
+	end
 	local function threadsRunning(sim: any, life: any): number
 		local ix = sim.focusIndex
 		if not ix then
@@ -995,6 +1003,15 @@ function LS.install(pack: any): any
 			end
 		end
 		return 3
+	end
+	-- which cards to look for when no new person, and nobody's story, has come for three years
+	-- (Sim.ageUp asks for one of them on top of the year's own)
+	function api.people(_sim: any, life: any): any
+		local ls = life.ls
+		if not ls or life.age < 14 or life.age - (ls.began or 0) < 3 then
+			return nil
+		end
+		return isPeople
 	end
 	function api.direct(sim: any, life: any)
 		local ls = life.ls
@@ -1074,9 +1091,11 @@ function LS.install(pack: any): any
 			end
 		end
 		local room = math.max(0, limit - #out)
-		-- (the life's own card, once it has waited a year, has its place kept: the long stories used
-		-- to take every one for ten years, and everything at home waited behind it)
-		local own = not big and #loops > 0 and (deals[loops[1]] or 0) >= 1 and room > 0
+		-- (the life's own card has its place kept once it has waited three years, or one when it's a
+		-- turning point: the long stories used to take every one for ten years. Sooner than that and
+		-- the long stories don't get told: tests/lore_check counts them)
+		local mine = loops[1]
+		local own = not big and mine ~= nil and room > 0 and (deals[mine] or 0) >= (if starts(mine, "llt_") then 1 else 3)
 		if own then
 			room -= 1
 		end
@@ -1134,6 +1153,25 @@ function LS.install(pack: any): any
 			local slotOf = life.gw and life.gw.byEvent and life.gw.byEvent[g.id]
 			memory.atGate(sim, life, slotOf)
 		end
+		-- (somebody new, or the story of somebody you've met: when neither has come for three years it
+		-- goes before what has been waiting, or the waiting never leaves people any room)
+		local full = threadsRunning(sim, life) >= LS.MAX_THREADS
+		local ix = sim.focusIndex
+		local began = nil
+		if room > 0 and not full and api.people(sim, life) then
+			for _, want in PEOPLE do
+				for _, id in chance do
+					if began == nil and string.sub(id, 1, 3) == want then
+						began = id
+					end
+				end
+			end
+			if began then
+				room -= 1
+				ls.began = life.age
+				table.insert(out, began)
+			end
+		end
 		for _, id in due do
 			if room > 0 then
 				room -= 1
@@ -1146,9 +1184,10 @@ function LS.install(pack: any): any
 			table.insert(out, g.id)
 		end
 		-- chance: what's left of the room, and nothing that starts another long story just now
-		local full = threadsRunning(sim, life) >= LS.MAX_THREADS
-		local ix = sim.focusIndex
 		for _, id in chance do
+			if id == began then
+				continue
+			end
 			local opener = ix and ix.threadOf[id] ~= nil and not (life.focus and life.focus.thread == ix.threadOf[id])
 			if (room > 0 and not (full and opener)) or (#out == 0 and not (full and opener)) then
 				room -= 1
@@ -1170,7 +1209,7 @@ function LS.install(pack: any): any
 		end
 		-- the life's own card comes last: where a story left room for it, or when it has waited a year
 		for i, id in loops do
-			if i == 1 and not big and (own or #out < limit) then
+			if i == 1 and not big and (own or #out < limit or ((deals[id] or 0) >= 1 and #out < 3)) then
 				table.insert(out, id)
 			else
 				later(id)

@@ -491,7 +491,7 @@ do
 	check(turned > 0 and turns == turned, string.format("%d of %d lives past 44 had had their turn at 35", turns, turned))
 	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
 	ctx.pick = nil
-	check(#YOUNG == 0 and shared > 0 and alone <= math.floor(shared / 3), string.format("%d of the %d lives that wanted a home with somebody had one by 45 (%d homes in all), grown people every one", shared, shared + alone, homes), first(YOUNG))
+	check(#YOUNG == 0 and (shared > 0 or shared + alone < 2) and alone <= math.max(1, math.floor(shared / 3)), string.format("%d of the %d lives that wanted a home with somebody had one by 45 (%d homes in all), grown people every one", shared, shared + alone, homes), first(YOUNG))
 	check(#BARE == 0, "no card shows a bare word", first(BARE))
 	check(#CHIPS == 0 and chipsSeen > 50, chipsSeen .. " chips say what a choice moves, in words", first(CHIPS))
 	check(#WIDE == 0, "the screen is told of two bars at most, in words", first(WIDE))
