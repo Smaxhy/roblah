@@ -982,6 +982,7 @@
 
   // ── ViewportFrames: the parts the client put in them, through three.js ─────
   let viewports = [];
+  let garbMeshes = {};
   let glRenderer = null;
   function drawViewports(dpr) {
     const THREE = window.THREE;
@@ -1010,10 +1011,12 @@
         scene.add(sun);
         const mat4 = (cf) => new THREE.Matrix4().set(cf[3], cf[4], cf[5], cf[0], cf[6], cf[7], cf[8], cf[1], cf[9], cf[10], cf[11], cf[2], 0, 0, 0, 1);
         for (const part of vp.parts) {
-          const geo = partGeometry(THREE, part);
+          const geo = part.garb ? garbGeometry(THREE, part) : partGeometry(THREE, part);
+          if (!geo) continue;
           const color = col(part.color);
           let mat;
-          if (part.material === "Neon") mat = new THREE.MeshBasicMaterial({ color });
+          if (part.garb && part.material !== "Neon") mat = new THREE.MeshPhongMaterial({ color, vertexColors: true, shininess: 12, specular: 0x222222 });
+          else if (part.material === "Neon") mat = new THREE.MeshBasicMaterial({ color });
           else if (["Metal", "DiamondPlate", "Foil", "Glass", "Marble", "Granite"].includes(part.material)) mat = new THREE.MeshPhongMaterial({ color, shininess: 55, specular: 0x444444 });
           else mat = new THREE.MeshLambertMaterial({ color });
           if (part.transparency > 0) { mat.transparent = true; mat.opacity = 1 - part.transparency; }
@@ -1052,6 +1055,19 @@
     for (const t of tris) for (const i of [t[0], t[2], t[1]]) pos.push(...v[i]); // (counter-clockwise seen from outside)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  // (a modelled garment, Hunter/Garb: its shape comes with the dump, in its unit box)
+  function garbGeometry(THREE, part) {
+    const m = garbMeshes[part.garb];
+    if (!m) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(m.p, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(m.n, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(m.c, 3));
+    geo.setIndex(m.t);
+    geo.scale(part.size[0], part.size[1], part.size[2]);
     geo.computeVertexNormals();
     return geo;
   }
@@ -1710,6 +1726,7 @@
 
     // the model, fonts first (text can't be measured before its font is in)
     const defaults = dump.defaults || {};
+    garbMeshes = dump.meshes || {};
     const guis = (dump.guis || []).filter((g) => LAYER.has(g.class)).map((g, i) => ({ g, i, n: build(g, defaults, null, "PlayerGui") }));
     const scanFonts = (n) => {
       if (n.isText) {

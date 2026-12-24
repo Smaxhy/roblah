@@ -1338,7 +1338,7 @@ function Dungeon.install(L: any)
 		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
 		local kindHp = m.hum.MaxHealth / curve
 		local floorHp = (Monsters.RANK_HP and Monsters.RANK_HP[inst.rank] or kindHp) * 1.4
-		local hp = math.max(kindHp, floorHp) * curve * MID_HP * (1 + 0.5 * (players - 1))
+		local hp = math.max(kindHp, floorHp) * curve * MID_HP * Scaling.promote(m.lead, "elite") * (1 + 0.5 * (players - 1))
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		local floorDmg = (Monsters.RANK_DMG and Monsters.RANK_DMG[inst.rank] or m.def.dmg) * 1.2 * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
@@ -1411,7 +1411,7 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hpScale=Scaling.bossParty(players)
+		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			local solo=raidScale(inst,true)
@@ -2501,7 +2501,7 @@ function Dungeon.install(L: any)
 		end
 		m.elite = affix
 		m.affixes = { affix, second }
-		m.hum.MaxHealth *= Scaling.BOSS.elite
+		m.hum.MaxHealth *= Scaling.BOSS.elite * Scaling.promote(m.lead, "elite")
 		m.hum.Health = m.hum.MaxHealth
 		m.def.dmg *= Scaling.BOSS.eliteDmg
 		local now = os.clock()
@@ -3471,9 +3471,9 @@ function Dungeon.install(L: any)
 
 	-- CHESTS: a cleared hall sometimes leaves one, and the boss always does (a bigger one). Each
 	-- Hunter in there can open it once: mana crystals' worth of money, sometimes a potion for
-	-- the road, a weapon one time in four (the boss's hoard: always, two stars or more).
+	-- the road, and rarely a weapon (the boss's hoard more often, two stars or more: Hunter/Drops).
 	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
-	local CHEST_WEAPON = 0.25
+	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		local model = Instance.new("Model")
 		model.Name = if big then "BossChest" else "Chest"
@@ -3548,7 +3548,6 @@ function Dungeon.install(L: any)
         for _,id in life.stash or {} do known[id]=true end
         for _,id in life.wardrobe or {} do known[id]=true end
         local oldMoney=life.money or 0
-        local luck=math.clamp((life.stats.luck or 0)/360,0,.28)
 		local w = L.walking[player]
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		-- (a carried Hunter's chest is worth what it would be at their own rank: Engine/Carry)
@@ -3589,7 +3588,7 @@ function Dungeon.install(L: any)
 				gw.counts = gw.counts or {}
 				gw.counts.hollowCaches = (gw.counts.hollowCaches or 0) + 1
 			end)
-		elseif math.random() < (if big then 0.55 else 0.12)+luck then
+		elseif math.random() < Drops.chest(lootRank, big, life.stats.luck) then
 			-- (a boss's hoard weapon is two stars or more)
 			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
@@ -3633,7 +3632,7 @@ function Dungeon.install(L: any)
             gearId=entry.gearId or gearId
             if entry.text and entry.text:find("broker paid",1,true) then sold=true end
         end
-        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold})
+        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold,money=cash,crystals=delta,potion=gotPotion})
         res.toast=nil
 		S.pushTo(player, res)
 		local p = chest.body.CFrame.Position
@@ -5098,7 +5097,7 @@ function Dungeon.install(L: any)
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
                     local chance = if m.boss then 1 elseif m.mid then .55 elseif m.elite then .28 else .075
                     if L.dropCrystal and not m.summoned and math.random()<chance then
-                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,m.boss or m.mid or m.elite)
+                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
                     end
 				end
 				task.delay(0.8, function()

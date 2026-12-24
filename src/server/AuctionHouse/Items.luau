@@ -202,7 +202,7 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any, Bag: any?)
 				family = w and w.family,
 				element = if base then Weapons.elementFor(base, list) else "none",
 				enchants = ench,
-				power = if base then Weapons.power(base, stars, shiny) else 0,
+				power = if base then Weapons.shown(base, stars, shiny, list) else 0,
 			}
 		elseif item.k == "a" then
 			local def = wearDef(item.g)
@@ -339,7 +339,7 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any, Bag: any?)
 					class = w.class,
 					element = Weapons.elementFor(base, list),
 					enchants = enchants,
-					power = Weapons.power(base, stars, shiny),
+					power = Weapons.shown(base, stars, shiny, list),
 					effect = def and def.effect,
 					rarity = def and def.rarity,
 					desc = w.desc,

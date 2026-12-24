@@ -341,17 +341,17 @@ function WeaponCard.compare(gearId: string?, wornId: string?): (string?, boolean
 	if not (W and type(gearId) == "string") then
 		return nil
 	end
-	local base, stars, shiny = W.parse(gearId)
+	local base, stars, shiny, list = W.parse(gearId)
 	if not base then
 		return nil
 	end
-	local p = W.power(base, stars, shiny)
-	local wb, ws, wsh = W.parse(wornId)
+	local p = W.shown(base, stars, shiny, list)
+	local wb, ws, wsh, wlist = W.parse(wornId)
 	if not wb then
 		return string.format("Power %s", tostring(p)), true
 	end
-	local q = W.power(wb, ws, wsh)
-	local d = math.floor((p - q) * 10 + 0.5) / 10
+	local q = W.shown(wb, ws, wsh, wlist)
+	local d = p - q
 	if d > 0 then
 		return string.format("Power %s  ·  %s more than yours", tostring(p), tostring(d)), true
 	elseif d < 0 then

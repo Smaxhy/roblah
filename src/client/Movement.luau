@@ -672,7 +672,16 @@ function Movement.start(opts: any?)
 			paintPill()
 		end
 		if type(d.upgraded) == "table" then
-			toast(string.format("CLASS UPGRADE %s  ·  %s", tostring(d.upgraded.mark or ""), tostring(d.upgraded.title or "")), Color3.fromRGB(255, 214, 120))
+			-- (one of the four moments that may take the middle of the screen: client/Notices)
+			pcall(function()
+				local ui = script.Parent:WaitForChild("UI")
+				require(ui:WaitForChild("Moments")).play(gui, {
+					kind = "class", kicker = "Class upgrade " .. tostring(d.upgraded.mark or ""), title = tostring(d.upgraded.title or ""), sub = d.upgraded.line, color = Theme.colors.accentHi, hold = 3, zIndex = 120, sound = "rankUp",
+					badge = function(px)
+						return (require(ui:WaitForChild("Emblem")) :: any).make("tab.ranks", px, Theme.colors.accentHi)
+					end,
+				})
+			end)
 			if Panel and Panel.isOpen() then
 				Panel.close()
 			end

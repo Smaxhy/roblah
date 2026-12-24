@@ -33,6 +33,8 @@
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
 -- (what a weapon scales on and asks for: the stats' rules, shared with the server and the Build page)
 local Attributes = require(script.Parent:WaitForChild("Attributes")) :: any
+local Scaling = require(script.Parent:WaitForChild("Scaling")) :: any
+local WeaponTraits = require(script.Parent:WaitForChild("WeaponTraits")) :: any -- (what an A or S weapon does to how you play)
 
 local Weapons = {}
 Weapons.Enchants = Enchants
@@ -1043,6 +1045,12 @@ function Weapons.scaling(base: string, stars: number?): (any, any, string)
 	return letters, needs, "Scales on " .. Attributes.lettersText(letters) .. "." .. (if #bits > 0 then " Needs " .. table.concat(bits, ", ") .. "." else "")
 end
 
+-- the number a weapon shows wherever it is listed (Hunter/Scaling.rating; the Forge, for a weapon you
+-- hold, adds what its level is worth)
+function Weapons.shown(base: string, stars: number, shiny: boolean?, list: { any }?): number
+	return Scaling.rating(Weapons.power(base, stars, shiny), 0, Enchants.live(list).dmg - 1)
+end
+
 function Weapons.label(base: string, stars: number, shiny: boolean?, enchants: { any }?): string
 	local w = Weapons.byId[base]
 	local out = (if shiny then "Shiny " else "") .. Weapons.STARS[stars].label .. " " .. (if w then w.name else base)
@@ -1170,6 +1178,12 @@ function Weapons.gearList(): { any }
 					item.buff = { id = buff.id, name = buff.name, text = buff.text, kind = buff.kind }
 					item.weapon.buff = item.buff
 					item.effect ..= " " .. buff.name .. ": " .. buff.text
+				end
+				item.weapon.shown = Weapons.shown(w.id, st.stars, shiny)
+				local passive = WeaponTraits.view(w.id, 1)
+				if passive then
+					item.weapon.passive = passive
+					item.effect ..= " Passive, " .. passive.name .. ": " .. passive.text
 				end
 				table.insert(out, item)
 			end
