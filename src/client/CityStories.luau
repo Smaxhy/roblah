@@ -41,7 +41,7 @@ function M.open(gui,call,toast,route,start)
         if not r or not r.ok then
             if r and r.error then hint.Text=r.error elseif data.answer then hint.Text="No answer. Try again." else words.Text="The stories didn't load." end
             -- (an answer that went wrong keeps its choices; a page that never came can be asked for again)
-            if not data.answer then option(1,"Try again",function() if data.id then show(data.id) else menu() end end) end
+            if not data.answer then option(1,"Try again",function() if data.id then show(data.id) else menu() end end).Name="TryAgain" end
             return nil
         end
         return r

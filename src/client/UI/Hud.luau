@@ -2072,7 +2072,7 @@ function Hud:refreshButtons()
 	elseif life then
 		local nextStep=self:previewText(false)
         if Theme.isHunter() and life.age and life.age<12 then
-            nextStep=if life.age==11 then "NEXT • HUNTER EXAM" elseif (life.actionsLeft or 0)>0 then (if self.wide then "TRAIN IN LIFE • EXAM AT 12" else "EXAM AT 12") else "EXAM IN "..(12-life.age).." YEARS"
+            nextStep=if life.age==11 then "NEXT: YOUR LICENCE" elseif (life.actionsLeft or 0)>0 then "LICENCE AT 12" else "LICENCE IN "..(12-life.age).." YEARS"
         end
         self.ageLabel.Text = two("+1 YEAR", nextStep)
 		mood = if canAct then "idle" else "busy"
