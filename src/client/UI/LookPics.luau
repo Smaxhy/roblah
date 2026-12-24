@@ -248,6 +248,14 @@ local function put(e: Slot, pic: any)
 	pic.frame.Parent = e.slot
 end
 
+-- (said once: a list with no pictures must have a reason in the Output)
+function LookPics.say(why: any)
+	if not LookPics.broke then
+		LookPics.broke = tostring(why)
+		warn("[BitLeveling] an option picture failed: " .. LookPics.broke)
+	end
+end
+
 -- one look over the slots -> is anything left to do soon?
 function LookPics.step(): boolean
 	local coming, built = 0, false
@@ -281,7 +289,15 @@ function LookPics.step(): boolean
 	if coming < LookPics.AT_ONCE then
 		for _, e in slots do
 			if not e.pic and not e.failed and LookPics.onScreen(e.slot, 40) then
-				local pic = LookPics.take(e.field, e.id, e.look())
+				-- (one that errors is given up like one that can't be drawn: it's never tried again and
+				-- again, and never keeps the ones after it waiting)
+				local fine, pic = pcall(function()
+					return LookPics.take(e.field, e.id, e.look())
+				end)
+				if not fine then
+					LookPics.say(pic)
+					pic = nil
+				end
 				if pic then
 					put(e, pic)
 				else
@@ -311,10 +327,8 @@ local function run()
 	task.spawn(function()
 		while #slots > 0 or next(spare) do
 			local ok, soon = pcall(LookPics.step)
-			if not ok and not LookPics.broke then
-				-- (said once: a list with no pictures must have a reason in the Output)
-				LookPics.broke = tostring(soon)
-				warn("[BitLeveling] the option pictures stopped: " .. LookPics.broke)
+			if not ok then
+				LookPics.say(soon)
 			end
 			if ok and soon then
 				-- (a small device: a breath between two, so the list still scrolls smoothly)
