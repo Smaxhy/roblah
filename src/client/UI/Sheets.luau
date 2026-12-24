@@ -962,22 +962,43 @@ local function careerTab(ctx, content, sheet)
 		quit.Parent = content
 	end
 	sectionTitle(content, "Find work (costs an action)", nextOrder())
+	-- (the ones you can take, the best paid first; the closed ones are folded under a press)
+	local open, shut = {}, {}
 	for _, job in life.careers do
 		if not job.current then
-			row(content, nextOrder(), {
-				title = Format.escape(job.name),
-				desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
-				meta = if job.enabled
-					then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info))
-					else (job.reason or "Not available"),
-				metaColor = if job.enabled then C.accent else C.faint,
-				enabled = job.enabled,
-				onClick = function()
-					sheet.close()
-					ctx.actions.joinCareer(job.id)
-				end,
-			})
+			table.insert(if job.enabled then open else shut, job)
 		end
+	end
+	table.sort(open, function(a, b)
+		return (a.salary or 0) > (b.salary or 0)
+	end)
+	local function show(job: any)
+		row(content, nextOrder(), {
+			title = Format.escape(job.name),
+			desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
+			meta = if job.enabled then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)) else (job.reason or "Not available"),
+			metaColor = if job.enabled then C.money else C.faint,
+			enabled = job.enabled,
+			onClick = function()
+				sheet.close()
+				ctx.actions.joinCareer(job.id)
+			end,
+		})
+	end
+	for _, job in open do
+		show(job)
+	end
+	if #open == 0 then
+		Kit.empty(content, "Nobody will take you on yet. Train a stat, or grow a year.", nextOrder())
+	end
+	if #shut > 0 then
+		local more
+		more = Kit.button({ name = "ShowClosed", text = string.format("Show %d you can't take yet", #shut), plain = true, style = "ghost", textSize = 13, size = UDim2.new(1, 0, 0, 40), zIndex = 3, order = nextOrder(), parent = content, onClick = function()
+			more:Destroy()
+			for _, job in shut do
+				show(job)
+			end
+		end })
 	end
 end
 
