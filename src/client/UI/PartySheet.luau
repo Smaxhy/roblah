@@ -14,8 +14,8 @@
 	MEMBERS: up to four cards, each their R6 portrait (Hunter/R6Rig in their class's outfit for
 	their rank), their rank badge in its colour (E grey, D green, C blue, B violet, A orange, S
 	red and gold), class, what they do for the party, loyalty and bond bars, how they are (fine,
-	hurt, down), their share and retainer, and TALK / GIFT / PROFILE / PART WAYS. An open place
-	says so. CANDIDATES: everyone else in your life old enough to ask, best odds first, with the
+	hurt, down), their share and retainer, and Talk, Gift, Profile, Part ways. The places still
+	free are one line of small seats. CANDIDATES: everyone else in your life old enough to ask, best odds first, with the
 	odds and the reasons for them, ASK and PROFILE. Asking shows their answer: JOINED or SAID
 	NO, in their own words, with a little animation. Under it all: what's happened to the party,
 	and the names of the ones who didn't come back.
@@ -117,8 +117,9 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	-- their name, smaller cards for an answer and for gifts)
 	local narrow = Kit.narrow(gui)
 	local M = if narrow then 12 else 22
+	Shared.headScene(frame, "PartySheet", if narrow then 84 else 80, 31)
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, if narrow then 72 else 62), ZIndex = Z }, frame)
-	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "Your party", FontFace = F.title, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 36), ZIndex = Z })
+	local title = Kit.label(header, { Name = "Title", RichText = true, Text = "Your party", FontFace = F.title, TextSize = 22, Size = UDim2.new(1, if narrow then -94 else -120, 0, if narrow then 28 else 32), ZIndex = Z })
 	local you = Kit.label(header, { Name = "You", RichText = true, Text = "", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextWrapped = narrow, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, Position = UDim2.fromOffset(0, if narrow then 32 else 38), Size = UDim2.new(1, if narrow then 0 else -120, 0, if narrow then 40 else 20), ZIndex = Z })
 	Kit.close(header, PartySheet.close, Z)
 
@@ -137,65 +138,76 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	Kit.list(body, 12)
 	Kit.padding(body, 2, 10, 16, 2)
 
-	-- ── a member's card ──
+	-- ── a member's card: their face, who they are, how they feel about you, what you can do ──
 	local function memberCard(parent: Instance, m: any, i: number)
 		local rank = m.rank or 0
 		local rcol = Kit.rankColor(rank)
 		local card = make("Frame", { Name = "Member_" .. tostring(m.relId), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z }, parent)
-		Kit.corner(card, 8)
-		Kit.gradient(card, C.panelHi, C.panel)
-		Kit.stroke(card, if rank == 6 then C.gold else rcol, if rank >= 5 then 2 else 1.5, 0.2)
-		local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150), ClipsDescendants = true, ZIndex = Z + 1 }, card)
-		Kit.portrait(top, m.look, { size = UDim2.new(1, -12, 1, -6), position = UDim2.fromOffset(6, 6), zIndex = Z + 1 })
-		Kit.rankBadge(card, rank, 40, { Position = UDim2.fromOffset(12, 12), ZIndex = Z + 3 })
+		Kit.corner(card, 10)
+		local pw = if narrow then 76 else 104
+		Kit.portrait(card, m.look, { size = UDim2.new(0, pw, if narrow then 0 else 1, if narrow then 92 else -16), position = UDim2.fromOffset(8, 8), zIndex = Z + 1 })
+		Kit.rankBadge(card, rank, if narrow then 24 else 28, { Position = UDim2.fromOffset(5, 5), ZIndex = Z + 3 })
 		local cond = Kit.CONDITION[m.condition or "fine"] or Kit.CONDITION.fine
 		local chip = Kit.chip(card, cond.text .. (if (m.out or 0) > 0 and m.condition ~= "fine" then string.format(" · %dY", m.out) else ""), cond.color)
 		chip.Name = "Condition"
 		chip.AnchorPoint = Vector2.new(1, 0)
-		chip.Position = UDim2.new(1, -12, 0, 14)
+		chip.Position = UDim2.new(1, -10, 0, 10)
 		chip.ZIndex = Z + 3
-		local info = make("Frame", { Name = "Info", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 158), Size = UDim2.new(1, -24, 1, -166), ZIndex = Z + 1 }, card)
-		Kit.label(info, { Name = "Name", Text = m.name or "?", FontFace = F.display, TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 24), ZIndex = Z + 1 })
-		Kit.label(info, { Name = "Class", Text = (if rank > 0 then LETTERS[rank] .. "-rank " .. (m.className or "Hunter") else "No rank") .. "  ·  " .. (if m.kind == "acquaintance" then "Acquaintance" else (m.kindName or "")), FontFace = F.uiBold, TextSize = 13, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.25), Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 1 })
-		Kit.label(info, { Name = "Does", Text = if rank > 0 then string.upper(string.sub(m.does or "", 1, 1)) .. string.sub(m.does or "", 2) .. "." else "Watches your back. No rank: Gates are dangerous for them.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 0, 30), ZIndex = Z + 1 })
-		local bars = make("Frame", { Name = "Bars", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 78), Size = UDim2.new(1, 0, 0, 36), ZIndex = Z + 1 }, info)
+		local x = pw + 20
+		local info = make("Frame", { Name = "Info", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 8), Size = UDim2.new(1, -x - 12, 1, -16), ZIndex = Z + 1 }, card)
+		Kit.label(info, { Name = "Name", Text = m.name or "?", FontFace = F.uiBold, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -86, 0, 22), ZIndex = Z + 1 })
+		Kit.label(info, { Name = "Class", Text = (if rank > 0 then LETTERS[rank] .. "-rank " .. (m.className or "Hunter") else "No rank") .. "  ·  " .. (if m.kind == "acquaintance" then "Acquaintance" else (m.kindName or "")), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if rank > 0 then rcol else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 23), Size = UDim2.new(1, 0, 0, 17), ZIndex = Z + 1 })
+		Kit.label(info, { Name = "Does", Text = if rank > 0 then string.upper(string.sub(m.does or "", 1, 1)) .. string.sub(m.does or "", 2) .. "." else "Watches your back. No rank: Gates are dangerous for them.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 41), Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 1 })
+		local bars = make("Frame", { Name = "Bars", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 36), ZIndex = Z + 1 }, info)
 		Kit.list(bars, 4)
 		Kit.bar(bars, "Loyalty", m.loyalty or 0, 100, if (m.loyalty or 0) < 30 then C.bad else C.mana, 1)
 		Kit.bar(bars, "Bond", m.bond or 0, 100, C.good, 2)
-		local money = string.format("SHARE %d%%", m.share or 0)
+		local terms = string.format("Takes %d%%", m.share or 0)
 		if (m.retainer or 0) > 0 then
-			money ..= string.format("  ·  %d/YR", m.retainer)
+			terms ..= string.format(" and %d a year", m.retainer)
 		end
 		if (m.unpaid or 0) > 0 then
-			money ..= "  ·  UNPAID"
+			terms ..= "  ·  Unpaid"
 		end
-		Kit.label(info, { Name = "Terms", Text = money .. string.format("  ·  W%d L%d", m.wins or 0, m.losses or 0), FontFace = F.mono, TextSize = 12, TextColor3 = if (m.unpaid or 0) > 0 then C.warn else C.sub, Position = UDim2.fromOffset(0, 118), Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 1 })
-		local grid = make("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 60), ZIndex = Z + 1 }, info)
-		make("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 28), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		terms ..= string.format("  ·  Won %d, lost %d", m.wins or 0, m.losses or 0)
+		local under = if narrow then make("Frame", { Name = "Under", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 106), Size = UDim2.new(1, -24, 1, -116), ZIndex = Z + 1 }, card) else info
+		Kit.label(under, { Name = "Terms", Text = terms, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if (m.unpaid or 0) > 0 then C.warn else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, if narrow then 0 else 102), Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 1 })
+		local tall = if narrow then 44 else 34
+		local grid = make("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, tall), ZIndex = Z + 1 }, under)
+		make("UIGridLayout", { CellSize = UDim2.new(0.25, -5, 0, tall), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		local can = view.canAct ~= false
-		Kit.button(grid, "TALK", C.mana, function()
-			apply(call("partyTalk", { relId = m.relId }))
-		end, { name = "Talk", order = 1, enabled = can, zIndex = Z + 2, size = UDim2.new() })
-		Kit.button(grid, "GIFT", C.gold, function()
-			openGifts(m, nil)
-		end, { name = "Gift", order = 2, enabled = can, zIndex = Z + 2, size = UDim2.new() })
-		Kit.button(grid, "PROFILE", C.manaHi, function()
-			openProfile(m.relId)
-		end, { name = "Profile", order = 3, zIndex = Z + 2, size = UDim2.new() })
-		Kit.button(grid, "PART WAYS", C.bad, function()
-			apply(call("partyDismiss", { relId = m.relId }))
-		end, { name = "Dismiss", order = 4, enabled = view.alive ~= false, zIndex = Z + 2, size = UDim2.new() })
+		for n, act in {
+			{ "Talk", "Talk", C.mana, can, function()
+				apply(call("partyTalk", { relId = m.relId }))
+			end },
+			{ "Gift", "Gift", C.gold, can, function()
+				openGifts(m, nil)
+			end },
+			{ "Profile", "Profile", C.manaHi, true, function()
+				openProfile(m.relId)
+			end },
+			{ "Dismiss", "Part ways", C.bad, view.alive ~= false, function()
+				apply(call("partyDismiss", { relId = m.relId }))
+			end },
+		} do
+			Kit.button(grid, act[2], act[3], act[5], { name = act[1], order = n, enabled = act[4], zIndex = Z + 2, size = UDim2.new(), textSize = 12 })
+		end
 		return card
 	end
-	local function openCard(parent: Instance, i: number)
-		local card = make("Frame", { Name = "Open_" .. i, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, LayoutOrder = i, ZIndex = Z }, parent)
-		Kit.corner(card, 8)
-		Kit.stroke(card, C.stroke, 1.5, 0.2)
-		local plus = Kit.label(card, { Name = "Plus", Text = "+", FontFace = F.display, TextSize = 72, TextColor3 = C.manaLo, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromOffset(80, 80), ZIndex = Z + 1 })
-		plus.TextTransparency = 0.1
-		Kit.label(card, { Text = "OPEN PLACE", FontFace = F.display, TextSize = 17, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.new(1, -20, 0, 20), ZIndex = Z + 1 })
-		Kit.label(card, { Text = "Ask someone below. Their odds are on their card.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.55, 24), Size = UDim2.new(1, -30, 0, 34), ZIndex = Z + 1 })
-		return card
+	-- the places still free: a small seat for each on one line, never a card with nothing on it
+	local function freeRow(parent: Instance, from: number, max: number, order: number)
+		local n = max - from + 1
+		local row = make("Frame", { Name = "Free", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = order, ZIndex = Z }, parent)
+		for i = from, max do
+			local seat = make("Frame", { Name = "Open_" .. i, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, (i - from) * 50, 0.5, 0), Size = UDim2.fromOffset(42, 42), ZIndex = Z }, row)
+			Kit.corner(seat, 21)
+			Kit.stroke(seat, C.stroke, 1, 0.3)
+			for _, d in { UDim2.fromOffset(14, 2), UDim2.fromOffset(2, 14) } do
+				make("Frame", { Name = "Plus", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = d, ZIndex = Z + 1 }, seat)
+			end
+		end
+		Kit.label(row, { Name = "Words", Text = string.format("%d %s free. Ask someone below: the number is the chance they say yes.", n, if n == 1 then "place" else "places"), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, Position = UDim2.fromOffset(n * 50 + 6, 0), Size = UDim2.new(1, -n * 50 - 6, 1, 0), ZIndex = Z })
+		return row
 	end
 
 	-- ── a candidate's row ──
@@ -286,46 +298,27 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		-- members
 		local blurb = "Up to " .. tostring(v.max or 4) .. " follow you into the Gates. They fight beside you, take a share, and can be hurt."
-		Kit.heading(body, "Members", nextOrder(), if narrow then "swipe to see them all" else blurb)
-		local members: any
-		if narrow then
-			Kit.label(body, { Name = "Blurb", Text = blurb, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = Z })
-			local nMembers = #(v.members or {})
-			local nOpen = math.max(0, (v.max or 4) - nMembers)
-			members = make("ScrollingFrame", {
-				Name = "Members",
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 386),
-				CanvasSize = UDim2.fromOffset(nMembers * 246 + nOpen * 160, 0),
-				ScrollingDirection = Enum.ScrollingDirection.X,
-				ScrollBarThickness = 4,
-				ScrollBarImageColor3 = C.mana,
-				LayoutOrder = nextOrder(),
-				ZIndex = Z,
-			}, body)
-			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, members)
-		else
-			members = make("Frame", { Name = "Members", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 376), LayoutOrder = nextOrder(), ZIndex = Z }, body)
-			make("UIGridLayout", { CellSize = UDim2.new(0.25, -9, 0, 372), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, members)
-		end
-		for i, m in v.members or {} do
-			local card = memberCard(members, m, i)
-			if narrow then
-				card.Size = UDim2.fromOffset(236, 372)
+		Kit.heading(body, "Members", nextOrder(), nil)
+		Kit.label(body, { Name = "Blurb", Text = blurb, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = Z })
+		local mine = #(v.members or {})
+		if mine > 0 then
+			-- (two beside each other on a computer, one under the other on a phone)
+			local tall, across = if narrow then 178 else 172, if narrow then 1 else 2
+			local rows = math.ceil(mine / across)
+			local members = make("Frame", { Name = "Members", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * tall + (rows - 1) * 10), LayoutOrder = nextOrder(), ZIndex = Z }, body)
+			make("UIGridLayout", { CellSize = UDim2.new(1 / across, if narrow then 0 else -5, 0, tall), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, members)
+			for i, m in v.members do
+				memberCard(members, m, i)
 			end
 		end
-		for i = #(v.members or {}) + 1, v.max or 4 do
-			local card = openCard(members, i)
-			if narrow then
-				card.Size = UDim2.fromOffset(150, 372)
-			end
+		if mine < (v.max or 4) then
+			freeRow(body, mine + 1, v.max or 4, nextOrder())
 		end
 		-- candidates
 		local cands = v.candidates or {}
 		Kit.heading(body, "People you could ask", nextOrder(), if narrow then string.format("%d · best odds first", #cands) else string.format("%d in your life · best odds first", #cands))
 		if #cands == 0 then
-			Kit.label(body, { Text = "Nobody old enough to ask, yet. Everyone you meet can become someone you trust: talk, eat together, ask about their past.", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = Z })
+			Shared.empty(body, "People who'd fight beside you go here. Talk and eat with someone to win their trust.", nextOrder(), "do")
 		end
 		local list = make("Frame", { Name = "Candidates", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
 		Kit.list(list, 8)
