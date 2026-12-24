@@ -3412,7 +3412,8 @@ function HunterLive.install(S)
 			local dmg = base * Scaling.perHit(ab, Abilities.byId[ab.id]) * (if class == "mage" and (ab.kind == "aoe" or ab.kind == "zone") then ROLE.area else 1)
 			local pos = root.Position
 			local look = faceDir(root, aim, math.clamp(ab.range or ab.radius or 12, 8, 40), player)
-			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
+			local leg = ch:FindFirstChild("Left Leg") -- (an R6 body stands on its legs, its HipHeight is 0: without them every mark on the ground hangs two studs up)
+			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0))
 			local walk=walking[player]
 			local Surge=require(script.Surge) -- cached ModuleScript
 			local function valid()

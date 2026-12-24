@@ -20,13 +20,15 @@ return function(G: any): any
 		local parts = {
 			G.solid({ Size = V(1.1, 1.1, 1.1), CFrame = CFrame.new(top), Color = STAR, Material = Enum.Material.Neon }, left + 1),
 			G.solid({ Size = V(1.1, 1.1, 1.1), CFrame = CFrame.new(top), Color = STAR, Material = Enum.Material.Neon }, left + 1),
-			G.solid({ Size = V(0.1, 5.2, 0.1), CFrame = CFrame.new(at.X, y + 2.6, at.Z), Color = INK, Transparency = 0.3 }, left + 1),
+			G.solid({ As = "rod", Size = V(0.1, 5.2, 0.1), CFrame = CFrame.new(at.X, y + 2.6, at.Z), Color = INK, Transparency = 0.3 }, left + 1),
 		}
 		local h = G.stand(d, d.n, parts, left, function(x, _dt, t)
 			local s = if t < 0.2 then 2.4 - t * 7 else 1
 			local cf = CFrame.new(top + V(0, math.sin(t * 1.7 + d.n) * 0.2, 0)) * CFrame.Angles(0.6, t * 0.9, 0.6)
-			x.parts[1].Size, x.parts[2].Size = Vector3.one * s, Vector3.one * s
-			x.parts[1].CFrame, x.parts[2].CFrame = cf, cf * CFrame.Angles(math.pi / 4, 0, math.pi / 4)
+			for i = 1, 2 do
+				x.parts[i].Size = Vector3.one * s
+				x.parts[i].CFrame = if i == 1 then cf else cf * CFrame.Angles(math.pi / 4, 0, math.pi / 4)
+			end
 		end)
 		h.at = V(at.X, y, at.Z)
 		G.sound("holy.ding", at, 0.35, 1 + (d.n % 5) * 0.12)
@@ -48,7 +50,7 @@ return function(G: any): any
 			local a, b = pts[i], pts[i % #pts + 1]
 			local len = (b - a).Magnitude
 			if len > 0.5 then
-				table.insert(parts, G.solid({ Size = V(0.3, 0.1, len), CFrame = CFrame.lookAt((a + b) / 2 + V(0, 0.12, 0), b + V(0, 0.12, 0)), Color = if #pts >= 3 then STAR else INK, Material = if #pts >= 3 then Enum.Material.Neon else Enum.Material.SmoothPlastic, Transparency = 0.15 }, 20))
+				table.insert(parts, G.solid({ As = if #pts >= 3 then nil else "rodZ", Size = V(if #pts >= 3 then 0.3 else 0.16, 0.12, len), CFrame = CFrame.lookAt((a + b) / 2 + V(0, 0.12, 0), b + V(0, 0.12, 0)), Color = if #pts >= 3 then STAR else INK, Material = if #pts >= 3 then Enum.Material.Neon else Enum.Material.SmoothPlastic, Transparency = 0.15 }, 20))
 			end
 		end
 		G.stand(d, OUTLINE, parts, 18, nil)
@@ -100,7 +102,7 @@ return function(G: any): any
 		for i = 1, n do
 			local a = i / n * math.pi * 2
 			local far = r * (if i % 2 == 0 then 0.94 else 0.8)
-			table.insert(parts, G.solid({ Size = V(r * (0.12 + (i * 5 % 3) * 0.05), 0.1, r * 0.03 + 0.15), CFrame = CFrame.new(g + V(math.cos(a) * far, 0.12, math.sin(a) * far)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = if i % 3 == 0 then STAR else INK, Material = if i % 3 == 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic }, life + 1))
+			table.insert(parts, G.solid({ As = if i % 3 == 0 then nil else "rod", Size = V(r * (0.12 + (i * 5 % 3) * 0.05), 0.1, r * 0.03 + 0.15), CFrame = CFrame.new(g + V(math.cos(a) * far, 0.12, math.sin(a) * far)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = if i % 3 == 0 then STAR else INK, Material = if i % 3 == 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic }, life + 1))
 		end
 		return parts
 	end
@@ -111,11 +113,11 @@ return function(G: any): any
 			if not rest then
 				rest, g = {}, I.ground(I.at)
 				for i, p in h.parts do
-					rest[i] = CFrame.new(g):ToObjectSpace(p.CFrame)
+					rest[i] = CFrame.new(g):ToObjectSpace(G.at(p))
 				end
 			end
 			for i, p in h.parts do
-				p.CFrame = CFrame.new(g) * CFrame.Angles(0, t * speed * (if i % 2 == 0 then 1 else -1), 0) * rest[i]
+				G.put(p, CFrame.new(g) * CFrame.Angles(0, t * speed * (if i % 2 == 0 then 1 else -1), 0) * rest[i])
 			end
 		end
 	end
@@ -162,7 +164,7 @@ return function(G: any): any
 				local p = edge(0)
 				T.stand(d, "s" .. i, {
 					G.solid({ Size = Vector3.one * 3, CFrame = CFrame.new(p + V(0, 13, 0)) * CFrame.Angles(0.6, i, 0.6), Color = STAR, Material = Enum.Material.Neon }, time + 1),
-					G.solid({ Size = V(0.2, 13, 0.2), CFrame = CFrame.new(p + V(0, 6.5, 0)), Color = INK }, time + 1),
+					G.solid({ As = "rod", Size = V(0.2, 13, 0.2), CFrame = CFrame.new(p + V(0, 6.5, 0)), Color = INK }, time + 1),
 				}, time)
 				local t0 = i * time / 7
 				X.line(P, p + V(0, 0.4, 0), edge(math.pi / 3) + V(0, 0.4, 0), 0.2, 1, time - t0, { t0 = t0 })
@@ -178,13 +180,25 @@ return function(G: any): any
 	}
 	-- (long loose pages standing up behind the shoulders like an open book)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
+		local DIM = Color3.fromRGB(196, 178, 146)
 		for _, s in { -1, 1 } do
 			for i = 1, 2 + tier do
 				local cf = CFrame.new(s * 0.35, 1, 0.8) * CFrame.Angles(math.rad(8), s * math.rad(10 + i * 9), -s * math.rad(18 + i * 13))
-				table.insert(out, G.piece(root, V(0.95, 3.1 - i * 0.18, 0.06), cf * CFrame.new(s * 0.35, 1.7, 0), if i % 2 == 0 then PAPER else Color3.fromRGB(196, 178, 146), Enum.Material.SmoothPlastic))
-				table.insert(out, G.piece(root, V(0.5, 0.1, 0.08), cf * CFrame.new(s * 0.35, 2.1 - i * 0.1, 0), INK, Enum.Material.SmoothPlastic))
+				local h = 3.6 - i * 0.2
+				D.add("sheet", V(1.15, h, 0.14), cf * CFrame.new(s * 0.45, 1.8, 0), if i % 2 == 0 then PAPER else DIM, Enum.Material.SmoothPlastic)
+				D.add(if s == 1 then "blade" else "edge", V(1.15, 0.7, 0.14), cf * CFrame.new(s * 0.45, 1.8 + h / 2 + 0.35, 0.06), if i % 2 == 0 then DIM else PAPER, Enum.Material.SmoothPlastic)
+				-- (what is written on them)
+				for k = 1, 2 do
+					D.add("rod", V(0.74 - (k + i) % 3 * 0.16, 0.08, 0.08), cf * CFrame.new(s * 0.45, 2.9 - k * 0.55, -0.07), INK, Enum.Material.SmoothPlastic)
+				end
 			end
+		end
+		-- (the spine, and the star that keeps the place)
+		D.add("rod", V(0.5, 2.6, 0.5), CFrame.new(0, 0.6, 0.85), INK, Enum.Material.Fabric)
+		D.add("ball", V(0.8, 0.8, 0.8), CFrame.new(0, 3.9, 0.9), STAR, Enum.Material.Neon)
+		for i = 1, 4 do
+			D.leaf(V(0.34, 0.9, 0.2), CFrame.new(0, 3.9, 0.9) * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.55, 0), STAR, INK, Enum.Material.SmoothPlastic)
 		end
 		return out
 	end

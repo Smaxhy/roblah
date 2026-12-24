@@ -30,6 +30,7 @@ return function(T: any): any
 		return out
 	end
 	function K.ender(st: any, m: any, amount: number, _how: string)
+		st.unit = amount -- (what a dodge's steam is worth: the last string's blow)
 		local mp = H.monsterPos(m)
 		if not mp or not glows(st) then
 			return
@@ -99,12 +100,6 @@ return function(T: any): any
 			st.how = 0
 			T.say(st, "glow", { how = 0 })
 		end
-	end
-	-- (what a dodge's steam is worth: the last string's blow, kept as they land)
-	local ender = K.ender
-	function K.ender(st: any, m: any, amount: number, how: string)
-		st.unit = amount
-		ender(st, m, amount, how)
 	end
 
 	function K.moves.ringing(c: any, ab: any, st: any)

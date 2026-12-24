@@ -19,8 +19,8 @@ return function(G: any): any
 		local at = G.K.v3(d.at)
 		local y = d.floor or at.Y - 3
 		local parts = {}
-		for i, s in { { V(2.2, 2.6, 0.5), 2.6 }, { V(2.6, 1.6, 0.6), 1 }, { V(1.3, 1.2, 1.2), 4.5 } } do
-			table.insert(parts, G.solid({ Size = s[1], CFrame = CFrame.new(at.X, y + s[2], at.Z) * CFrame.Angles(math.rad(6), d.player % 6, 0), Color = if i == 3 then CLOTH else GREY, Material = Enum.Material.Fabric, Transparency = 0.2 }, (d.left or 2) + 1.5))
+		for i, s in { { V(1.4, 4, 0.8), 2, "fang", -0.7 }, { V(1.4, 4, 0.8), 2, "tooth", 0.7 }, { V(1.4, 1.4, 1.4), 4.5, "ball", 0 } } do
+			table.insert(parts, G.solid({ As = s[3], Size = s[1], CFrame = CFrame.new(at.X, y + s[2], at.Z) * CFrame.Angles(math.rad(6), d.player % 6, 0) * CFrame.new(s[4], 0, 0), Color = if i == 3 then CLOTH else GREY, Material = Enum.Material.Fabric, Transparency = 0.2 }, (d.left or 2) + 1.5))
 		end
 		G.stand(d, 0, parts, d.left or 2, nil)
 	end
@@ -33,11 +33,11 @@ return function(G: any): any
 			local h = 6 + (i * 5 % 4)
 			local p = I.ground(I.at + V(math.cos(a), 0, math.sin(a)) * r)
 			table.insert(rest, CFrame.lookAt(p + V(0, h / 2, 0), V(I.at.X, p.Y + h / 2, I.at.Z)))
-			table.insert(parts, G.solid({ Size = V(r * 0.2, h, 0.12), CFrame = rest[i], Color = if i % 3 == 0 then GREY else CLOTH, Material = Enum.Material.Fabric, Transparency = 0.25 }, left + 1))
+			table.insert(parts, G.solid({ As = if i % 2 == 0 then "fang" else "tooth", Size = V(r * 0.26, h, 0.2), CFrame = rest[i], Color = if i % 3 == 0 then GREY else CLOTH, Material = Enum.Material.Fabric, Transparency = 0.25 }, left + 1))
 		end
 		T.stand(d, key, parts, left, function(h, _dt, t)
 			for i, p in h.parts do
-				p.CFrame = rest[i] * CFrame.new(0, -(1 - math.min(1, t / 0.4)) * 9, 0) * CFrame.Angles(math.sin(t * 1.3 + i) * 0.08, 0, 0)
+				G.put(p, rest[i] * CFrame.new(0, -(1 - math.min(1, t / 0.4)) * 9, 0) * CFrame.Angles(math.sin(t * 1.3 + i) * 0.08, 0, 0))
 			end
 		end)
 	end
@@ -65,13 +65,13 @@ return function(G: any): any
 			local parts, rest = {}, {}
 			for i = 1, 4 do
 				table.insert(rest, CFrame.new(I.ground(I.at) + V(0, 0.8 + i * 1.2, 0)) * CFrame.Angles((i % 2 - 0.5) * 0.5, i, 0))
-				table.insert(parts, G.solid({ Size = V(4.4, 0.5, 4.4), CFrame = rest[i], Color = if i % 2 == 0 then GREY else CLOTH, Material = Enum.Material.Fabric }, (d.left or 5) + 1))
+				table.insert(parts, G.solid({ As = "disc", Size = V(4.4, 0.5, 4.4), CFrame = rest[i], Color = if i % 2 == 0 then GREY else CLOTH, Material = Enum.Material.Fabric }, (d.left or 5) + 1))
 			end
 			T.stand(d, "bands", parts, d.left or 5, function(h, _dt, t)
 				for i, p in h.parts do
 					local k = math.clamp((t - i * 0.05) / 0.16, 0, 1)
-					p.Size = V(9 - 4.6 * k, 0.5, 9 - 4.6 * k)
-					p.CFrame = rest[i]
+					G.size(p, V(9 - 4.6 * k, 0.5, 9 - 4.6 * k))
+					G.put(p, rest[i])
 				end
 			end)
 			X.gather(G.look(I, PALE), I.at + V(0, 2, 0), 0.2, { R = 8 })
@@ -118,17 +118,20 @@ return function(G: any): any
 	}
 	-- (a deep hood's collar, and torn strips of cloak: a smaller, sharper shape than anybody else's)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
+		-- (the collar's two high points either side of the face, and the hood's behind it)
 		for _, s in { -1, 1 } do
-			table.insert(out, G.piece(root, V(0.22, 1.5, 1.2), CFrame.new(s * 0.78, 1.5, 0.25) * CFrame.Angles(math.rad(-12), 0, s * -math.rad(16)), CLOTH, Enum.Material.Fabric))
+			D.add(if s == 1 then "blade" else "edge", V(1.3, 1.9, 0.22), CFrame.new(s * 0.86, 1.65, 0.3) * CFrame.Angles(0, s * -math.rad(58), 0) * CFrame.Angles(math.rad(-10), 0, 0), CLOTH, Enum.Material.Fabric)
 		end
-		table.insert(out, G.piece(root, V(1.5, 1.7, 0.2), CFrame.new(0, 1.6, 0.78) * CFrame.Angles(math.rad(12), 0, 0), CLOTH, Enum.Material.Fabric))
+		D.leaf(V(2, 2.5, 0.3), CFrame.new(0, 1.9, 0.8) * CFrame.Angles(math.rad(-10), 0, 0), CLOTH, CLOTH:Lerp(GREY, 0.25), Enum.Material.Fabric)
+		-- (the cloak: torn strips, no two of a length)
 		local n = 3 + tier
 		for i = 1, n do
-			local x = (i - (n + 1) / 2) * 0.5
-			local h = 2.4 + (i * 3 % 4) * 0.45
-			table.insert(out, G.piece(root, V(0.46, h, 0.1), CFrame.new(x, 0.9, 0.75) * CFrame.Angles(math.rad(16), 0, x * -0.16) * CFrame.new(0, -h / 2, 0), if i % 2 == 0 then GREY else CLOTH, Enum.Material.Fabric))
+			local x = (i - (n + 1) / 2) * 0.52
+			local h = 3.2 + (i * 3 % 4) * 0.5
+			D.leaf(V(0.8, h, 0.14), CFrame.new(x, 1, 0.68 + (i % 2) * 0.1) * CFrame.Angles(math.rad(15), 0, x * 0.18) * CFrame.new(0, -h / 2, 0), if i % 2 == 0 then GREY else CLOTH, CLOTH, Enum.Material.Fabric, true)
 		end
+		D.add("ball", V(0.42, 0.42, 0.42), CFrame.new(0, 0.86, -0.58), PALE)
 		return out
 	end
 	return { world = world, moves = moves, crown = crown, form = form, element = "void", quiet = function(): boolean

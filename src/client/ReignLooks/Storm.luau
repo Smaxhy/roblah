@@ -9,6 +9,15 @@ local WIRE = Color3.fromRGB(70, 74, 104)
 
 return function(G: any): any
 	local X = G.X
+	-- (a heavy bolt is two that part and meet, never one broad ribbon)
+	local function bolt(P: any, a: Vector3, b: Vector3, o: any)
+		local w = o.w
+		o.w = math.min(w, 0.9)
+		X.bolt(P, a, b, o)
+		if w > 1.2 then
+			X.bolt(P, a, b, { w = math.min(0.9, w * 0.35), life = o.life * 0.8, t0 = o.t0 })
+		end
+	end
 	local world: any = {}
 	function world.charge(d)
 		local at = G.K.v3(d.at)
@@ -21,7 +30,7 @@ return function(G: any): any
 		G.stand(d, d.n, parts, d.left or 9, function(h, _dt, t)
 			local cf = CFrame.new(at + V(0, up + math.sin(t * 2.2) * 0.25, 0)) * CFrame.Angles(0, t * 1.6, 0)
 			for _, p in h.parts do
-				p.CFrame = cf
+				G.put(p, cf)
 			end
 		end)
 		X.sparks(G.lookAt(d, at, "lightning", if plus then PLUS else MINUS), at + V(0, up, 0), 1.5)
@@ -47,7 +56,7 @@ return function(G: any): any
 		end
 		local P = G.lookAt(d, pts[1], "lightning")
 		for i = 1, math.min(#pts - 1, if G.few(d) then 6 else 24), 2 do
-			X.bolt(P, pts[i] + V(0, 1.4, 0), pts[i + 1] + V(0, 1.4, 0), { w = 0.9, life = 0.22 })
+			bolt(P, pts[i] + V(0, 1.4, 0), pts[i + 1] + V(0, 1.4, 0), { w = 0.9, life = 0.22 })
 			X.sparks(P, pts[i + 1] + V(0, 1, 0), 3)
 		end
 		G.sound("volt.crack", pts[1], 0.55, 1.1)
@@ -67,13 +76,13 @@ return function(G: any): any
 			local P = G.look(I)
 			local path = d.path or {}
 			for i = 2, #path do
-				X.bolt(P, G.K.v3(path[i - 1]) + V(0, 1, 0), G.K.v3(path[i]) + V(0, 1, 0), { w = 1.3 - i * 0.1, life = 0.26 })
+				bolt(P, G.K.v3(path[i - 1]) + V(0, 1, 0), G.K.v3(path[i]) + V(0, 1, 0), { w = 1.3 - i * 0.1, life = 0.26 })
 				X.core(P, G.K.v3(path[i]) + V(0, 1, 0), 2)
 			end
 		end,
 		road = function(_d, I)
 			local P = G.look(I)
-			X.bolt(P, I.at, I.to, { w = 2, life = 0.3 })
+			bolt(P, I.at, I.to, { w = 2, life = 0.3 })
 			local side = V(-I.dir.Z, 0, I.dir.X)
 			X.line(P, I.at - side * 3, I.to - side * 3, 0.7, 0.12, 0.35)
 			X.line(P, I.at + side * 3, I.to + side * 3, 0.7, 0.12, 0.35)
@@ -92,7 +101,7 @@ return function(G: any): any
 			end
 			for i, p in pts do
 				if i <= 5 then
-					X.bolt(P, p + V((i % 3 - 1) * 4, 24, 3), p, { w = 1.5, life = 0.24 })
+					bolt(P, p + V((i % 3 - 1) * 4, 24, 3), p, { w = 1.5, life = 0.24 })
 					X.blow(P, p, 2, { t0 = 0.04 })
 				end
 			end
@@ -106,7 +115,7 @@ return function(G: any): any
 				T.bar(g + V(0, 6.4, -2), g + V(0, 6.4, 2), 0.36, WIRE, d.left or 6, Enum.Material.Metal),
 			}, d.left or 6)
 			local P = G.look(I)
-			X.bolt(P, g + V(0, 30, 0), g + V(0, 9, 0), { w = 1.6, life = 0.28 })
+			bolt(P, g + V(0, 30, 0), g + V(0, 9, 0), { w = 1.6, life = 0.28 })
 			X.blow(P, I.at, 3, { R = 7 })
 		end,
 		coil = function(d, I, T)
@@ -122,7 +131,7 @@ return function(G: any): any
 					for i, p in h.parts do
 						-- (it climbs round you in jumps, the way a spark does)
 						local a = i / n * math.pi * 2 + math.floor(t * 9 + i) * 0.7
-						p.CFrame = CFrame.new(r.Position + V(math.cos(a) * 2.7, -2 + (i / n) * 5.4, math.sin(a) * 2.7)) * CFrame.Angles(0, -a + math.pi / 2, (i % 3 - 1) * 0.6)
+						G.put(p, CFrame.new(r.Position + V(math.cos(a) * 2.7, -2 + (i / n) * 5.4, math.sin(a) * 2.7)) * CFrame.Angles(0, -a + math.pi / 2, (i % 3 - 1) * 0.6))
 					end
 				end
 			end)
@@ -147,10 +156,10 @@ return function(G: any): any
 				if d.k == 2 then
 					a, b = b, a
 				end
-				X.bolt(P, a + V(0, 1.5, 0), b + V(0, 1.5, 0), { w = 1.5, life = 0.3 })
+				bolt(P, a + V(0, 1.5, 0), b + V(0, 1.5, 0), { w = 1.5, life = 0.3 })
 			end
 			for i = 1, math.min(6, #pts) do
-				X.bolt(P, pts[i] + V(6 - i * 2, 38, 4), pts[i], { w = 2.4, life = 0.3 })
+				bolt(P, pts[i] + V(6 - i * 2, 38, 4), pts[i], { w = 2.4, life = 0.3 })
 			end
 			if d.k == 2 then
 				X.blow(P, I.at, 6)
@@ -162,17 +171,27 @@ return function(G: any): any
 	}
 	-- (a broken ring of forks behind the head, each a different length, and two wires down the back)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		local n = 3 + tier * 2
 		for i = 1, n do
 			local a = (i - (n + 1) / 2) * math.rad(200 / n)
 			local h = 1 + (i * 3 % 4) * 0.4
 			local cf = CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -a) * CFrame.new(0, 1.7 + h / 2, 0)
-			table.insert(out, G.piece(root, V(0.2, h, 0.2), cf, if i % 3 == 0 then PLUS elseif i % 3 == 1 then MINUS else WIRE, if i % 3 == 2 then Enum.Material.Metal else Enum.Material.Neon))
-			table.insert(out, G.piece(root, V(0.16, h * 0.5, 0.16), cf * CFrame.new(0.24, h * 0.3, 0) * CFrame.Angles(0, 0, -0.7), WIRE))
+			D.add("rod", V(0.2, h, 0.2), cf, WIRE)
+			D.add("rod", V(0.15, h * 0.55, 0.15), cf * CFrame.new(0.24, h * 0.3, 0) * CFrame.Angles(0, 0, -0.7), WIRE)
+			-- (the charge on its end: gold or blue by turns)
+			D.add("ball", V(0.55, 0.55, 0.55), cf * CFrame.new(0, h / 2, 0), if i % 2 == 0 then PLUS else MINUS, Enum.Material.Neon)
+			if i > 1 then
+				-- (and the spark that stands between two of them)
+				local b = a - math.rad(200 / n)
+				local p, q = CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -a) * V(0, 1.9, 0), CFrame.new(0, 1.7, 0.9) * CFrame.Angles(0, 0, -b) * V(0, 1.9, 0)
+				D.add(nil, V(0.16, 0.16, (p - q).Magnitude), CFrame.lookAt((p + q) / 2, q), if i % 2 == 0 then PLUS else MINUS, Enum.Material.Neon)
+			end
 		end
 		for _, s in { -1, 1 } do
-			table.insert(out, G.piece(root, V(0.16, 3, 0.16), CFrame.new(s * 0.5, -0.4, 0.75) * CFrame.Angles(math.rad(12), 0, s * 0.12), WIRE))
+			D.add("rod", V(0.2, 3.2, 0.2), CFrame.new(s * 0.5, -0.4, 0.75) * CFrame.Angles(math.rad(12), 0, s * 0.12), WIRE)
+			D.add("ball", V(0.5, 0.5, 0.5), CFrame.new(s * 0.66, -1.95, 1.08), if s == 1 then PLUS else MINUS, Enum.Material.Neon)
+			D.leaf(V(0.9, 1.5, 0.3), CFrame.new(s * 1.5, 1.2, 0) * CFrame.Angles(0, 0, s * -math.rad(56)), WIRE, WIRE:Lerp(MINUS, 0.3))
 		end
 		return out
 	end
