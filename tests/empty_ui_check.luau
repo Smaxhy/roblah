@@ -336,8 +336,12 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		local seen, left = {}, 24
 		local function deeper(at: string)
 			local list = {}
+			local root = rootNow()
+			local function ours(o: any): boolean
+				return (root ~= nil and (o:IsDescendantOf(root) or under(o, "ClassPages") ~= nil or under(o, "FriendPages") ~= nil))
+			end
 			eachSeen(nil, function(o)
-				if isTab(o) and not under(o, "Hud") then
+				if isTab(o) and ours(o) then
 					local key = o.Name
 					if not seen[key] then
 						seen[key] = true
