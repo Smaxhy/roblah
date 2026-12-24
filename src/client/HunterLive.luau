@@ -2910,6 +2910,10 @@ function HunterLive.start(opts: any?)
 	-- ── cutscenes and the camera: what they need to know of this client ──
 	Cinematics.configure({
 		root = fxRoot,
+		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
+		vote = function(encounter)
+			Event:FireServer("cineSkip", { encounter = encounter })
+		end,
 		-- the HUD and the dock step aside while one plays (and come back as they were)
 		hud = function()
 			local was = { combatGui.Enabled, gui.Enabled }

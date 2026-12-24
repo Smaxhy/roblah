@@ -131,6 +131,14 @@ function Cinematics.configure(o: any)
 	end
 end
 local mods: { [string]: any } = {}
+-- (one of the game's own shared tables, Games/BitLeveling)
+local function shared_(name: string): any
+	local ok, m = pcall(function()
+		local life = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim") :: any
+		return require(life.Games.BitLeveling:FindFirstChild(name))
+	end)
+	return if ok then m else nil
+end
 local function mod(path: string): any
 	local m = mods[path]
 	if m == nil then
@@ -222,7 +230,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 3, midBoss = 2.2, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -1386,7 +1394,7 @@ local function start(item: any): boolean
 		end
 		return false
 	end
-	if (S.short or S.again) and not plan.screenOnly then
+	if (S.short or S.again) and not plan.screenOnly and not plan.staging then
 		plan:fit(math.max(2, plan.length * 0.62))
 	end
 	if item.budget then
@@ -1427,7 +1435,7 @@ local function stale(item: any): (boolean, number?)
 	if kind == "bossIntro" or kind == "midBoss" then
 		local hold = tonumber(d.hold) or (if kind == "bossIntro" then 3.5 else 2.5)
 		local left = hold - age - 0.25
-		if left < 1.2 then
+		if left < 1 then
 			return true, nil
 		end
 		return false, left
@@ -1602,6 +1610,8 @@ function Cinematics.step(dt: number)
 		end
 		local sh, k, eye, at, fov, roll = sample(plan, cur.t)
         if plan.stage then plan.stage(table.find(plan.shots,sh),k) end
+		-- (a boss's own scene: its body, its set, in the scene's own seconds)
+		if plan.tick then plan.tick(cur.t / (plan.scaled or 1), dt) end
 		if sh.collide then
 			eye = clearEye(sh.focus or at, eye, plan.ignore)
 		end
@@ -1748,6 +1758,7 @@ local function quietly(d: any)
 	pcall(card, quiet)
 end
 
+local Voted: (any) -> (boolean, string)
 -- THE ENTRY: a cutscene the server (or this client) calls for
 function Cinematics.play(data: any): (boolean, string)
 	if type(data) ~= "table" then
@@ -1755,10 +1766,19 @@ function Cinematics.play(data: any): (boolean, string)
 	end
 	local d = table.clone(data)
 	d.kind = if type(d.kind) == "string" then d.kind else "generic"
+	if d.kind == "cineEnd" or d.kind == "cineVote" then
+		return Voted(d)
+	end
 	local K = KINDS[d.kind] or KINDS.generic
 	Cinematics.syncPrefs()
 	local mode = Cinematics.mode()
 	if mode == "off" then
+		-- (nobody waits for a scene they have turned off)
+		if d.encounter and cfg.vote then
+			task.delay(1.2, function()
+				pcall(cfg.vote, d.encounter)
+			end)
+		end
 		if d.kind == "crowning" and (cfg.walking == nil or cfg.walking()) then
 			quietly(d)
 		end
@@ -1792,7 +1812,7 @@ function Cinematics.play(data: any): (boolean, string)
 		end
 		if d._first and d.hold then
 			d.hold = math.max(0, (tonumber(d.hold) or 3) - (now - d._first))
-            if d.hold<1.5 then return false,"expired" end
+            if d.hold<1.2 then return false,"expired" end
 		end
 	end
 	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
@@ -1867,9 +1887,42 @@ function Cinematics.skip(byInput: boolean?): boolean
 		if not cur.plan.screenOnly then
 			blockUntil = clock() + 0.3
 		end
+		-- (in a party a boss's entrance is everyone's: yours is a vote, and the server ends it for all
+		-- of you when most have asked. It ends by itself in a few seconds either way)
+		local enc = cur.data.encounter
+		if enc and cfg.vote and (cur.kind == "bossIntro" or cur.kind == "midBoss") then
+			if not cur.voted then
+				cur.voted = true
+				pcall(cfg.vote, enc)
+				if ui and not cur.plan.screenOnly then
+					ui.hint.Text = "asked"
+				end
+			end
+			if (tonumber(cur.data.party) or 1) > 1 and not cur.plan.screenOnly then
+				return false
+			end
+		end
 	end
 	finish(true)
 	return true
+end
+-- (the server on a party's vote: how many have asked, or that it's over)
+Voted = function(d: any)
+	if not cur or not d.encounter or cur.data.encounter ~= d.encounter then
+		return false, "elsewhere"
+	end
+	if cur.plan.screenOnly then
+		return true, "words"
+	end
+	if d.kind == "cineEnd" then
+		blockUntil = clock() + 0.3
+		finish(true)
+		return true, "over"
+	end
+	if ui then
+		ui.hint.Text = string.format("%d of %d", tonumber(d.votes) or 1, tonumber(d.of) or 2)
+	end
+	return true, "vote"
 end
 -- end it now if it's this kind (the duel's count is over)
 function Cinematics.cut(kind: string?): boolean
@@ -2472,14 +2525,52 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			card(table.clone(spec))
 			call("UiSounds", "play", "bossStart")
 		end)
+		-- (only its name is up: no reason to stand and wait for it)
+		if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 then
+			P:at(1.2, function()
+				pcall(cfg.vote, d.encounter)
+			end)
+		end
 	end
-	if Cinematics.mode() ~= "full" or S.short or S.again or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
+	-- (met before: the server knows it for this life, and then the fight waits a second and a half)
+	if Cinematics.mode() ~= "full" or S.short or d.seen == true or (S.again and d.seen == nil) or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
 		nameAlone()
 		return
 	end
 	local ignore = ignoreList({ S.folder, model })
 	P.ignore = ignore
 	P.subject = model
+	-- its own way in (client/BossStagings), chosen by the server with the time it holds the fight
+	if model and model.Parent and tonumber(d.hold or max) >= 3 then
+		local Set, Ways, Ent = mod("BossSet"), mod("BossStagings"), shared_("BossEntrances")
+		local Scenes = shared_("BossScenes")
+		local way = d.staging or (Ent and Ent.pick(d.boss, d.monster, d.theme))
+		local film = Ways and way and Ways[way]
+		if Set and film then
+			local def = Scenes and d.boss and Scenes.bosses and Scenes.bosses[d.boss] or nil
+			local api = {
+				MOVES = MOVES, ease = ease, probe = probe, clearEye = clearEye, groundY = groundY, bounds = bounds, card = function(c)
+					card(table.clone(c))
+				end, sound = sound, call = call, flash = flash, anim = anim,
+			}
+			local ok, C = pcall(Set.new, d, S, P, api, model, {
+				id = d.boss, tall = (def and def.tall) or (tonumber(d.scale) and size and size.Y) or nil, hover = def and def.hover, theme = d.theme or (def and def.theme), rank = rank,
+				kind = d.monster, minion = def and def.minion, hue = tint, hand = if score then score.sign else 1, card = spec, mid = mid, trial = d.trial, class = d.class,
+			})
+			if ok and C then
+				local done, why = pcall(film, C)
+				if done and #P.shots > 0 then
+					P.staging = way
+					P:fit(math.min(max, (tonumber(d.hold) or max) - 0.2))
+					return
+				end
+				warn("[Cinematics] " .. tostring(way) .. ": " .. tostring(why))
+				C:over()
+				P.shots, P.cues, P.length, P.tick, P.grade, P.vignette = {}, {}, 0, nil, nil, nil
+			end
+		end
+	end
+	len = math.min(len, if mid then 2.2 else 3)
 	local H = math.max(3, B.top - B.bottom)
 	local R = math.max(1.5, math.max(B.size.X, B.size.Z) * 0.5)
 	local c = B.center

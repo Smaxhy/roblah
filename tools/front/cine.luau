@@ -162,7 +162,7 @@ if bossy then
 	local okS, score = pcall(function()
 		return EncounterScore.bind(boss.model, id, DB.themeFor({ boss = id }), scene.rank, nil)
 	end)
-	data = { kind = "bossIntro", at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = 3, score = if okS then score else nil }
+	data = { kind = "bossIntro", boss = id, theme = scene.theme, at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(Loader.require(env.shared.Games.BitLeveling.BossEntrances).pick(id, scene.kind, scene.theme)), score = if okS then score else nil }
 	print("score", okS, if okS and score then score.script .. " form " .. tostring(score.form) else score)
 end
 local plan = Cine.plan(data)
