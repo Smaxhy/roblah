@@ -88,6 +88,10 @@ def encode(P, N, C, T):
 HAIR = os.path.join(HERE, "..", "out", "hair.pickle")
 
 
+# (a top that hangs out over shaved sides: the crown goes round the top)
+OVERHANG = {"hair_curly_fade": 0.96, "hair_high_top": 0.94}
+
+
 def brow_of(e):
     """how far out a cut stands round the head where a circlet or a crown sits (y 0.2 to 0.6)"""
     g = (np.asarray(e["g"]) / 4095 - 0.5) * np.asarray(e["size"]) + np.asarray(e["mid"])
@@ -222,7 +226,7 @@ def pack(data):
         size += len(x["text"])
         hbytes += len(x["text"])
         row = ['"main"', '"Hair%02d"' % len(hchunks), str(x["bytes"]), str(x["raw"]), str(x["nv"]), str(x["nt"])] + [f(v) for v in (*e["mid"], *e["size"])]
-        index.append('\t\t%s = { limb = "head", ear = %.2f, brow = %.2f%s, { %s } },' % (role, e["ear"], brow_of(e), ", long = true" if e["long"] else "", ", ".join(row)))
+        index.append('\t\t%s = { limb = "head", ear = %.2f, brow = %.2f%s, { %s } },' % (role, e["ear"], OVERHANG.get(role) or brow_of(e), ", long = true" if e["long"] else "", ", ".join(row)))
     print("%d haircuts, %.2f MB, %d triangles" % (len(hair), hbytes / 1e6, sum(len(e["tri"]) for e in hair.values())))
     # the far shapes (lod.py): what a figure is drawn with from across the street
     import lod

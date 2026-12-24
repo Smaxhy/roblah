@@ -143,7 +143,7 @@ end
 
 -- how much wider than its model a circlet or a crown is on this haircut
 function Outfit.bandWide(ctx: any): number
-	return math.clamp((ctx.brow or 0.8) / 0.86, 1, 1.32)
+	return math.clamp(1 + ((ctx.brow or 0.8) - 0.86) * 1.8, 1, 1.32)
 end
 
 function Outfit.headwear(ctx: any)
