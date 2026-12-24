@@ -282,10 +282,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 
 		-- the buttons: everything after the first is quiet
 		local bigH, midH, gap = if short then 62 else 74, if short then 44 else 50, 8
+		-- (somebody to go back to: MY LIVES is one of the big ones. Nobody yet: a word at the foot)
+		local lives = env.hasLife or (env.otherLives or 0) > 0
+		local function myLives()
+			openPage("slots")
+		end
 		local more = {
-			{ "SLOTS", function()
-				openPage("slots")
-			end },
+			if lives then { "CHARACTER", on.character } else { "MY LIVES", myLives },
 			{ "SPINS", function()
 				openPage("spins")
 			end },
@@ -341,7 +344,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 			then { { "Tile_NEWLIFE", "NEW LIFE", function()
 				together = false
 				openPage("new")
-			end }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
+			end }, { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
+			elseif lives then { { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
 			else { { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
 		for i, m in mids do
 			local b = Kit.button({
@@ -384,7 +388,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				closePage()
 			end })
 			back.Parent = card
-			local TITLES = { new = "YOUR NEW LIFE", slots = "SLOTS", spins = "SPINS" }
+			local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS" }
 			make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(104, 6), Size = UDim2.new(1, -208, 0, 44), Text = TITLES[pageOpen] or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, ZIndex = 10 }, card)
 			local needsGo = pageOpen == "new"
 			local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, if needsGo then -56 - 76 else -68), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.stroke, ZIndex = 9 }, card)
@@ -441,7 +445,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				local res = handle.slotRows
 				if not res then
 					-- (still on its way, or it didn't come)
-					Kit.note(list, if handle.slotMiss then "Your slots didn't come." else "Getting your slots", 0, if handle.slotMiss then C.bad else C.sub)
+					Kit.note(list, if handle.slotMiss then "Your lives didn't come." else "Getting your lives", 0, if handle.slotMiss then C.bad else C.sub)
 					if handle.slotMiss then
 						row({ name = "SlotsAgain", title = "Try again", open = true, order = 1, onClick = function()
 							openPage("slots")
@@ -450,8 +454,23 @@ function TitleMenu.show(parent: Instance, env: any): any
 				end
 				for i, label in (res and res.rows) or {} do
 					local mine = i == res.active
-					row({ name = "Slot_" .. i, title = "Slot " .. i .. (if mine then ", playing" else ""), sub = label, selected = mine, open = not mine, order = i * 3, onClick = function()
-						on.slots(i)
+					-- (who: a name, an age and a rank, and one press goes on with them)
+					local who = res.lives and res.lives[tostring(i)]
+					local empty = string.find(label, "^Empty") ~= nil
+					local what = if empty then "A free place" elseif who then string.format("%s, %d", who.name, who.age) else label
+					local under = if empty then "Start a new life here"
+						elseif who and not who.alive then "This life is over"
+						else (if who and who.rank then who.rank .. "-rank Hunter. " else "") .. (if mine then "Playing now" else "Press to go on")
+					row({ name = "Slot_" .. i, title = what, sub = under, selected = mine and not empty, open = true, order = i * 3, onClick = function()
+						if empty then
+							-- (the server puts the new life in a free place, and keeps the one you have)
+							together = false
+							openPage("new")
+						elseif mine and env.hasLife and on.continue then
+							on.continue()
+						else
+							on.slots(i)
+						end
 					end })
 					if not mine and not string.find(label, "^Empty") and i <= (res.limit or 0) then
 						-- (asked twice: a life is gone for good)
@@ -461,7 +480,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 								draw()
 							end })
 							local gone = false
-							row({ name = "Sure_" .. i, title = "Delete slot " .. i .. " for good", sub = label, danger = true, order = i * 3 + 2, onClick = function()
+							row({ name = "Sure_" .. i, title = "Delete " .. (if who then who.name else "slot " .. i) .. " for good", sub = "This can't be undone", danger = true, order = i * 3 + 2, onClick = function()
 								if gone then
 									return
 								end
@@ -477,7 +496,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 								end
 							end })
 						else
-							row({ name = "Wipe_" .. i, title = "Clear slot " .. i, danger = true, order = i * 3 + 1, onClick = function()
+							row({ name = "Wipe_" .. i, title = "Clear " .. (if who then who.name else "slot " .. i), danger = true, order = i * 3 + 1, onClick = function()
 								handle.wiping = i
 								draw()
 							end })
@@ -489,7 +508,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					handle.note = nil
 				end
 				if res and res.limit == 3 and (res.passId or 0) > 0 then
-					row({ name = "MoreSlots", title = "3 more slots", sub = "A Robux pass. Open Slots again after.", open = true, order = 40, onClick = function()
+					row({ name = "MoreSlots", title = "3 more places", sub = "A Robux pass. Open MY LIVES again after.", open = true, order = 40, onClick = function()
 						game:GetService("MarketplaceService"):PromptGamePassPurchase(game:GetService("Players").LocalPlayer, res.passId)
 					end })
 				end
@@ -624,6 +643,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end)
 
 	function handle.menu() end
+	function handle.page(id: string)
+		if alive and gui.Visible then
+			openPage(id)
+		end
+	end
 	function handle.setLook(look: any, ap: any?)
 		if not (stage and look) then
 			return
