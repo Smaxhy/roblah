@@ -733,7 +733,7 @@ Loader.globals = {
 				unwrap(inst):SetAttribute("Debris", t)
 			end }
 		elseif name == "RunService" then
-			return { RenderStepped = signal, Heartbeat = signal }
+			return { RenderStepped = signal, Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal }
 		elseif name == "Workspace" then
 			return fxWorld -- (client/FxShipped stands its particles in the world)
 		end
@@ -1032,6 +1032,10 @@ do
 	local oldGet = Loader.globals.game.GetService
 	Loader.globals.game.GetService = function(self, name)
 		return services[name] or oldGet(self, name)
+	end
+	-- (and by name, game.Players or game.Workspace, as UI/CombatHud and UI/Kit do)
+	for name, service in services do
+		Loader.globals.game[name] = service
 	end
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
@@ -1573,6 +1577,7 @@ do
 			end
 			local bare = S.sf.F.context({ class = class, has = S.sf.has })
 			S.sf.reach, S.sf.artsSeen, S.sf.artsShown, S.sf.strays = 0, 0, 0, 0
+			local open = {}
 			for _, ab in Abilities.list do
 				local fits = S.sf.F.fits(ab, bare)
 				if ab.family and (ab.class == class or (ab.classes and table.find(ab.classes, class))) then
@@ -1581,10 +1586,17 @@ do
 						S.sf.artsShown += 1
 					end
 				elseif fits and ab.subclass == nil and ab.upTier == nil then
-					S.sf.reach += 1
+					table.insert(open, ab)
 				end
 				if listed[ab.id] and not fits then
 					S.sf.strays += 1
+				end
+			end
+			-- (an earlier form of a move they have in a better one is off the list: Hunter/SkillKit)
+			local earlier = Abilities.SkillKit.earlier(open)
+			for _, ab in open do
+				if not earlier[ab.id] then
+					S.sf.reach += 1
 				end
 			end
 		end
@@ -1655,6 +1667,8 @@ do
 			for _, ab in Abilities.forClass(class) do
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
+				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
+				life.weaponXp = if ab.family and plainOf[ab.family] then { [plainOf[ab.family]] = 1e9 } else {}
 				-- (a subclass's or an upgrade's move needs its star and its trial: tests/ladder_check
 				-- and tests/skill_filter_check walk those)
 				if ab.subclass ~= nil or ab.upTier ~= nil then
