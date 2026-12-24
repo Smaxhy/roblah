@@ -293,10 +293,12 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 	setTele(m, "Charging", "blow")
 	m.busyUntil = ctx.now + wind + 0.12
 	m.blows = (m.blows or 0) + 1
+	local mine = m.blows
 	local reach = m.def.reach + MonsterAI.BLOW.slack
 	local started = ctx.now
 	schedule(ctx.now + wind, function()
-		if m.model and m.model.Parent then
+		-- (thrown off it, and already drawing the next one back: that one's arm stays up)
+		if m.model and m.model.Parent and m.blows == mine then
 			setTele(m, "Charging", nil)
 		end
 		if not alive(m) then
@@ -331,8 +333,15 @@ START.shot = function(m, sp, tgt, ctx)
     local windup = sp.windup * (if sp.basic then 0.75 else 1)
 	face(m, tgt.pos)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
+	local started = ctx.now
 	schedule(ctx.now + windup, function()
 		if not alive(m) then
+			return
+		end
+		-- (its everyday shot, thrown off while it drew: nothing leaves the string)
+		if sp.basic and not m.boss and (m.interruptAt or -1) >= started then
+			m.interrupted = (m.interrupted or 0) + 1
+			setTele(m, sp.tele, nil)
 			return
 		end
 		local from = headPos(m)

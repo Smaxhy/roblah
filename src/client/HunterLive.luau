@@ -556,6 +556,7 @@ function HunterLive.start(opts: any?)
 		local HitFeel = require(script.Parent:WaitForChild("HitFeel")) :: any
 		HitFeel.init({ root = fxRoot, me = player.UserId })
 		HitFeel.wire(require(script.Parent:WaitForChild("PlayerAnim")) :: any)
+		HunterLive.moveFeel = HitFeel.move
 	end)
 	CombatFx.watchStatuses()
 	CombatFx.watchElites()
@@ -649,6 +650,7 @@ function HunterLive.start(opts: any?)
 		end
 		if kind == "ability" then
 			SkillFx.play(d)
+			if HunterLive.moveFeel then HunterLive.moveFeel(d) end
 			abilitySfx("play", d) -- (sfx)
 			if d.player == player.UserId and type(d.steer) == "number" then
 				-- (a move you steer: it goes where you aim until it ends, and your body turns with it)
@@ -664,6 +666,7 @@ function HunterLive.start(opts: any?)
 			return
 		elseif kind == "abilityTick" then
 			SkillFx.tick(d)
+			if HunterLive.moveFeel then HunterLive.moveFeel(d, true) end
 			abilitySfx("tick", d) -- (sfx)
 			return
 		elseif kind == "abilityCast" then
