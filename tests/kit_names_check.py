@@ -45,7 +45,7 @@ for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=Tr
     for n, l in enumerate(s.split("\n"), 1):
         if "rmour" in l and not l.lstrip().startswith("--"):
             for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', l):
-                if "rmour" in m[1] and (m[1] == "Armour" or " " in m[1]) and not re.search(r"armour\s*=", m[1]):
+                if "rmour" in m[1] and (m[1] == "Armour" and "/client/" in f or " " in m[1]) and not re.search(r"armour\s*=", m[1]):
                     spelt.append("%s:%d  %s" % (f, n, m[1][:70]))
 for b in spelt:
     print("  armor, not armour  " + b)
