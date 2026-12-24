@@ -800,13 +800,14 @@ end
 local waiting: { any } = {}
 local filling = false
 local function onScreen(f: GuiObject): boolean
-	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize")
+	-- (a size that can't be read is drawn: only one that was read and is nothing waits)
+	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize", Vector2.new(60, 60))
 	if s.X <= 2 then
 		return false
 	end
 	local at = f:FindFirstAncestorWhichIsA("ScrollingFrame")
 	while at do
-		local p, z = at.AbsolutePosition, at.AbsoluteSize
+		local p, z = Kit.measure(at, "AbsolutePosition"), Kit.measure(at, "AbsoluteSize", Vector2.new(60, 600))
 		if a.Y > p.Y + z.Y + 60 or a.Y + s.Y < p.Y - 60 then
 			return false
 		end
