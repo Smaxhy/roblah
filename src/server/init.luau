@@ -1031,6 +1031,13 @@ function Server.start()
         end
         return look(1, 3) or (if extraSlots(player) then look(4, 6) else nil)
     end
+    -- why a new life can't begin right now, in words (nil: it can). `who` is how the player is called
+    local function noRoom(player, data): string?
+        if not (Content.keepLives and data.life and data.life.alive) then return nil end
+        if player.Character then return "Leave the city first." end
+        if not freeSlot(player, data) then return "All your places hold a life. Clear one in MY LIVES first." end
+        return nil
+    end
     function handlers.characterSlots(player, session, payload)
         local needsPass=type(payload)~="table" or type(payload.slot)~="number" or payload.slot>3
         local limit=if needsPass and extraSlots(player) then 6 else 3
@@ -1044,7 +1051,8 @@ function Server.start()
 			-- (friends who only share a server are no reason to wait: server/FriendServers)
 			local crew = Crews.crewOf(player.UserId)
 			local inCrew = crew ~= nil and (crew.syncAge ~= false or crew.run ~= nil or crew.lobby ~= nil or crew.together ~= nil)
-			if player.Character or inCrew or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+			-- (clearing a place nobody is living in is fine at any time: a friends' lobby may need one)
+			if not payload.wipe and (player.Character or inCrew or (l and (l.battle or l.battleWith or l.duel or l.run))) then
 				-- (which of them it is: the way out differs. A choice your life waits for is kept with
 				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
 				local why = if player.Character then "Leave the city first." elseif inCrew then "Leave your crew first." else "Finish what you're doing first."
@@ -1132,14 +1140,11 @@ function Server.start()
 			-- (a new life never ends the one you have: that one waits in its own place, MY LIVES. Only
 			-- when every place holds somebody living is there nowhere to put it, and then you're told)
 			if Content.keepLives then
-				if player.Character then
-					return { ok = false, error = "Leave the city first." }
+				local why = noRoom(player, data)
+				if why then
+					return { ok = false, error = why, need = "slot" }
 				end
-				local free = freeSlot(player, data)
-				if not free then
-					return { ok = false, error = "All your places hold a life. Clear one in MY LIVES first.", need = "slot" }
-				end
-				switchSlot(data, free)
+				switchSlot(data, freeSlot(player, data) :: number)
 			else
 				sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
 				recordDeath(session, current)
@@ -1962,6 +1967,7 @@ startHunterRecord(data)
 		shareWithFriends = shareWithFriends,
 		syncLinks = syncLinks,
 		startLife = startLife,
+		noRoom = noRoom,
 		lifeStartHooks = lifeStartHooks,
 		helloHooks = helloHooks,
 		responseHooks = responseHooks,
