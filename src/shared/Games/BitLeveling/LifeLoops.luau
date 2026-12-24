@@ -34,6 +34,7 @@ local Engine = Root:WaitForChild("Engine")
 local Rng = require(Engine:WaitForChild("Rng"))
 local Money = require(Engine:WaitForChild("Money"))
 local K = require(script.Parent:WaitForChild("LifeLoopsKit"))
+local LifeHome = require(script.Parent:WaitForChild("LifeHome"))
 
 local LL = {}
 
@@ -41,7 +42,7 @@ LL.KEYS = { "home", "work", "money", "body", "name", "trouble" }
 LL.FLOOR = 38 -- (as far as a bar slides by itself)
 LL.LOW = 30 -- (about to break: the year's card is about it)
 LL.TOKENS = {
-	llMate = 1, llBoss = 1, llNext = 1, llJob = 1, llPost = 1, llOdds = 1, llWho = 1, llKid = 1, llKidAge = 1, llDream = 1, llKin = 1, llPal = 1,
+	llMate = 1, llBoss = 1, llNext = 1, llJob = 1, llPost = 1, llOdds = 1, llWho = 1, llKid = 1, llKidAge = 1, llDream = 1, llKin = 1, llPal = 1, llParent = 1, llTold = 1,
 	llM1 = 1, llM2 = 1, llM3 = 1, llM5 = 1, llHalf = 1, llDebt = 1, llMarks = 1, llBet = 1,
 }
 
@@ -127,8 +128,6 @@ end
 function LL.install(pack: any): any
 	local api: any = { KEYS = LL.KEYS, TOKENS = LL.TOKENS, sum = LL.sum, META = K.META, FIRST = FIRST }
 	pack.lifeLoops = api
-	-- (two people under one roof: adults only, and nothing here is a love scene)
-	pack.relationKinds.partner = pack.relationKinds.partner or { name = "Partner", family = true }
 	local byId: { [string]: any } = {}
 	for _, e in pack.events or {} do
 		byId[e.id] = e
@@ -309,6 +308,7 @@ function LL.install(pack: any): any
 		for _, h in (life.gw and life.gw.history) or {} do
 			L.hn = math.max(L.hn, h.hn or 0)
 		end
+		api.joinHome(sim, life)
 		measure(sim, life)
 		return L
 	end
@@ -459,6 +459,23 @@ function LL.install(pack: any): any
 			sim:push(life, report, e)
 		end
 	end
+	-- a turn in the life: from now on this comes first (it can be changed again, like always)
+	function ACTS.first(_sim: any, life: any, _report: any, _fx: any, key: string)
+		if has(FIRST, key) then
+			life.loops.first = key
+			life.loops.ask = nil
+		end
+	end
+	-- out on your own: the same trade, the top of a small ladder
+	function ACTS.own(sim: any, life: any, report: any)
+		local L, c = life.loops, life.career
+		if c then
+			c.extra = math.clamp((c.extra or 0) + 0.35, 0, 0.6)
+			c.own = true
+			L.bar.work = math.max(55, L.bar.work)
+			say(sim, life, report, "You work for yourself now.", "good")
+		end
+	end
 	function ACTS.borrow(sim: any, life: any, report: any, _fx: any, n: string)
 		local L = life.loops
 		local got = LL.sum(life, tonumber(n) or 1)
@@ -483,6 +500,8 @@ function LL.install(pack: any): any
 			end
 		end
 	end
+
+	LifeHome.install(pack, api)
 
 	-- ── what a card did (the results' own `loop` key) ──
 	local WORDS = {
@@ -525,6 +544,22 @@ function LL.install(pack: any): any
 				table.insert(out, { key = "loop", bar = "work", min = 0, max = 0, text = oddsWord(api.odds(api.sim, life, fx.odds)), arrow = 0, tone = nil })
 			elseif fx.act == "stepaside" then
 				table.insert(out, { key = "loop", bar = "work", min = 0, max = 0, text = "You wait for the next post", arrow = 0, tone = nil })
+			elseif starts(fx.act, "first") then
+				local p = PLAN[string.split(fx.act, " ")[2]]
+				table.insert(out, { key = "loop", bar = "first", min = 0, max = 0, text = p.name .. " comes first now", arrow = 0, tone = nil })
+			elseif fx.act == "own" then
+				table.insert(out, { key = "loop", bar = "work", min = 0, max = 0, text = "You're the boss now", arrow = 1, tone = "good" })
+			elseif fx.act == "part" then
+				table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = "You part as friends", arrow = -1, tone = "bad" })
+			elseif fx.act == "movein" or fx.act == "marry" then
+				table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = if fx.act == "marry" then "You get married" else "Share a home", arrow = 1, tone = "good" })
+			elseif fx.act == "meet" then
+				table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = "Get to know them", arrow = 1, tone = "good" })
+			elseif starts(fx.act, "child") then
+				table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = "A child in the house, for years", arrow = 1, tone = "good" })
+			elseif starts(fx.act, "join") then
+				local def = pack.careers[string.split(fx.act, " ")[2] ]
+				table.insert(out, { key = "loop", bar = "work", min = 0, max = 0, text = "A job: " .. def.ranks[1], arrow = 1, tone = "good" })
 			elseif fx.act == "quit" then
 				table.insert(out, { key = "loop", bar = "work", min = 0, max = 0, text = "You leave the job", arrow = -1, tone = "bad" })
 			elseif fx.act == "clear" then
@@ -569,6 +604,7 @@ function LL.install(pack: any): any
 		if type(fx.kid) == "number" and kid then
 			kid.bond = math.clamp((kid.bond or 50) + fx.kid, 0, 100)
 		end
+		api.applyHome(sim, life, fx)
 		if type(fx.act) == "string" then
 			local bits = string.split(fx.act, " ")
 			local f = ACTS[bits[1]]
@@ -665,6 +701,9 @@ function LL.install(pack: any): any
 		for id, at in life.actUsed or {} do
 			if at == age - 1 then
 				local a = sim.activitiesById[id]
+				if a and a.category == "crime" then
+					L.bar.trouble = math.min(100, L.bar.trouble + 8)
+				end
 				local where = a and AREA[a.category]
 				if where and not a.plan then
 					tended[where] += 1
@@ -673,6 +712,7 @@ function LL.install(pack: any): any
 		end
 		local raids, lost = raidsSince(life, L)
 		L.raids = raids
+		api.homeYear(sim, life, raids, lost)
 		local first = L.first
 		if first then
 			L.years[first] = (L.years[first] or 0) + 1
@@ -703,6 +743,10 @@ function LL.install(pack: any): any
 		else
 			L.bar.name = math.max(0, L.bar.name - 2)
 		end
+		if L.bar.trouble > 0 and L.bar.trouble <= 3 and (L.peakTrouble or 0) >= 16 then
+			life.flags.ll_straight = true -- (it's behind you)
+		end
+		L.peakTrouble = math.max(L.peakTrouble or 0, L.bar.trouble)
 		L.bar.trouble = math.max(0, L.bar.trouble - 3)
 		-- (a year of hunting costs home something, and gives it something: they're proud, and fed)
 		if raids >= 4 and not alone and age - (L.last.raids or -9) >= 5 then
@@ -782,6 +826,23 @@ function LL.install(pack: any): any
 		end
 	end
 
+	-- which way the life has leaned so far: home, work, or neither yet
+	function api.lean(life: any): string?
+		local L = life.loops
+		local y = L.years
+		local home, work = (y.home or 0) + (y.friends or 0), (y.work or 0) + (y.money or 0) + (y.craft or 0)
+		if home > work and home >= 3 then
+			return "home"
+		elseif work > home and work >= 3 then
+			return "work"
+		elseif api.partner(life) or #api.kids(life) > 0 then
+			return "home"
+		elseif L.bar.work >= 62 then
+			return "work"
+		end
+		return nil
+	end
+
 	-- ── the year's one card ──
 	function api.fits(sim: any, life: any, id: string): boolean
 		local L, m = life.loops, K.META[id]
@@ -799,6 +860,9 @@ function LL.install(pack: any): any
 			return false
 		end
 		if (w.notJob and LL.inGroup(job, w.notJob)) or (w.jobless and job) then
+			return false
+		end
+		if w.bright and (life.stats.intelligence or 0) < w.bright then
 			return false
 		end
 		if w.rank and not (life.career and life.career.rank >= w.rank[1] and life.career.rank <= (w.rank[2] or 99)) then
@@ -858,7 +922,7 @@ function LL.install(pack: any): any
 		if w.heat and L.bar.trouble < w.heat then
 			return false
 		end
-		if w.first and L.first ~= w.first then
+		if (w.first and L.first ~= w.first) or (w.lean and api.lean(life) ~= w.lean) then
 			return false
 		end
 		if w.hunter ~= nil and w.hunter ~= (life.flags.licensed == true) then
@@ -896,16 +960,18 @@ function LL.install(pack: any): any
 			end
 			table.insert(list, { loop = loop, n = n + Rng.next(dice(life, loop)) * 6 })
 		end
-		add("home", if age < 18 then 4 else 6)
+		add("home", if age < 18 then 4 else 5)
 		if job or age < 18 then
-			add("work", if age < 18 then 5 else 5)
+			add("work", 5)
+		elseif age <= 58 then
+			add("work", 7)
 		end
 		if age >= 16 then
 			add("money", if (L.debt or 0) > 0 or life.money < 0 then 12 else 3)
-			add("trouble", if L.bar.trouble >= 40 then 14 elseif L.bar.trouble > 0 then 4 else -2)
+			add("trouble", if L.bar.trouble >= 40 then 16 elseif L.bar.trouble >= 16 then 7 else 0)
 		end
 		if age >= 14 then
-			add("body", if age >= 45 then 4 else 0)
+			add("body", if age >= 45 then 5 elseif age >= 25 then 3 else 0)
 		end
 		if L.bar.name >= 20 then
 			add("name", 3)
@@ -920,7 +986,7 @@ function LL.install(pack: any): any
 			table.insert(list, { loop = "review", n = 60 })
 		end
 		for _, at in { 35, 50, 65 } do
-			if age >= at and age <= at + 4 and not life.flags["ll_turned_" .. at] then
+			if age >= at and age <= at + 5 and not life.flags["ll_turned_" .. at] then
 				table.insert(list, { loop = "turn", n = 50 })
 			end
 		end
@@ -961,7 +1027,7 @@ function LL.install(pack: any): any
 				if m.loop == w.loop and not m.when.chain and not (life.history and life.history[id]) and api.fits(sim, life, id) then
 					-- (a card that's about exactly this comes before one that's about anyone)
 					local x = m.when
-					local n = (x.prio or 0) + (if x.job and not has(x.job, "any") then 1 else 0) + (if x.low or x.high or x.debt or x.broke or x.rich or x.heat then 2 else 0) + (if x.first then 2 else 0) + (if x.want or x.dream then 1 else 0)
+					local n = (x.prio or 0) + (if x.kid then 1 else 0) + (if x.job and not has(x.job, "any") then 1 else 0) + (if x.low or x.high or x.debt or x.broke or x.rich or x.heat then 2 else 0) + (if x.first then 2 else 0) + (if x.want or x.dream then 1 else 0)
 					if n > top then
 						best, top = { id }, n
 					elseif n == top then
@@ -977,7 +1043,7 @@ function LL.install(pack: any): any
 				local kid = K.META[id].when.kid
 				if kid then
 					for _, k in api.kids(life) do
-						if k.age >= kid[1] and k.age <= kid[2] then
+						if k.age >= kid[1] and k.age <= kid[2] and (K.META[id].when.dream == nil or k.dream == K.META[id].when.dream) then
 							L.kid = k.id
 							break
 						end
@@ -1013,6 +1079,9 @@ function LL.install(pack: any): any
 		local p = api.partner(life)
 		local match = L.match and sim:relationById(life, L.match)
 		ctx.llWho = if p then p.first elseif match then match.first else "a friend"
+		local raised = life.raised or {}
+		ctx.llParent = raised.by or "somebody"
+		ctx.llTold = LifeHome.TOLD[raised.mark or "none"] or LifeHome.TOLD.none
 		local kid = api.kidNow(life)
 		ctx.llKid = if kid then kid.first else "the kid"
 		ctx.llKidAge = if kid then tostring(kid.age) else "ten"
@@ -1148,8 +1217,12 @@ function LL.install(pack: any): any
 			for _, b in L.bets do
 				table.insert(waiting, { name = LL.BETS[b.k].name, back = b.at })
 			end
-			v.money = { inYear = if c then sim:salaryOf(life) else 0, out = out, debt = L.debt or 0, habits = L.habits, waiting = waiting }
+			v.money = { inYear = if c then sim:salaryOf(life) else 0, out = out, debt = L.debt or 0, habits = L.habits, waiting = waiting,
+				-- (what the places it owns brought in last year: Estate.year counts it)
+				places = life.estate and type(life.estate.lastYear) == "table" and life.estate.lastYear.net or nil }
 		end
+		-- (what this life lends you in a Gate, in one line)
+		v.lends = select(2, api.edgeOf(life))
 		local kids = {}
 		for _, k in api.kids(life) do
 			table.insert(kids, { id = k.id, name = k.first, age = k.age, dream = k.dreamWords, close = k.bond })
@@ -1171,6 +1244,43 @@ function LL.install(pack: any): any
 		friends = { "They had to open the doors at the back. %s had that many friends.", "Standing Room Only" },
 		craft = { "%s was still practising at the end. It was getting quite good.", "One More Hour" },
 	}
+	-- what the turns of a life leave behind (Events/Loop_Turns: a flag, and what's said of it)
+	LL.TURNS = {
+		{ "llt_beds", "Four thousand beds. No name on any of them." },
+		{ "llt_last_door", "There's a ball in the glass case now, next to the blade." },
+		{ "llt_book", "There's a book. It's got a coffee ring on the front." },
+		{ "llt_council", "Every school in the city has a shelter. The council still flinches." },
+		{ "llt_voice", "There's a grown man who can still tell you which way was warm." },
+		{ "llt_street", "The street put its lights on, all of it, for a week." },
+		{ "llt_doors", "Thirty front doors had a ribbon on." },
+		{ "llt_alarm", "They rang the night alarm, once, at noon, on purpose." },
+		{ "llt_bell", "Somebody at last asked who'd been paying for the bell." },
+		{ "llt_yard", "The whole yard stood the way %s used to stand." },
+		{ "llt_kitchen", "At every Gate in the city, that night, there was soup." },
+		{ "llt_own", "The sign's still up. It's still a bit crooked." },
+		{ "llt_together", "One of the children drove all night to be there. It runs in the family." },
+		{ "llt_house", "In the summer the chair by the water stayed empty, and nobody sat in it." },
+		{ "llt_boat", "They scattered flowers from a small green boat. It didn't sink." },
+		{ "llt_tower", "The lights on the tower went off, floor by floor." },
+		{ "llt_kettle", "There was a Wednesday, and the kettle was still warm." },
+		{ "llt_wall", "The lad from the tyre shop spoke. He said who'd held the wall." },
+		{ "llt_took_it", "Somebody at the back cried harder than anyone, and wouldn't say why." },
+		{ "llt_signed", "There was a letter in the drawer, about an alarm. It had never been posted." },
+		{ "llt_came_home", "The clock in the kitchen was stopped at five. It's when %s always came in." },
+		{ "llt_this", "'%s was the happiest person I knew,' said somebody famous." },
+		{ "llt_began", "The certificate was dated late. It was in the best frame." },
+		{ "llt_all_in", "They retired the peg where %s hung a coat." },
+	}
+	function api.turnLines(life: any, most: number): { string }
+		local out = {}
+		for _, t in LL.TURNS do
+			if life.flags[t[1]] and #out < most then
+				local line = string.gsub(t[2], "%%s", life.first or "They")
+				table.insert(out, line)
+			end
+		end
+		return out
+	end
 	function api.ending(life: any): (string?, string?)
 		local L = life.loops
 		local best, n = nil, 4
@@ -1242,9 +1352,16 @@ function LL.install(pack: any): any
 		end
 		story.epilogue = function(sim: any, life: any): { string }
 			local out = if epilogue then epilogue(sim, life) or {} else {}
+			local first = {}
 			local line = api.ending(life)
 			if line then
-				table.insert(out, 1, line)
+				table.insert(first, line)
+			end
+			for _, t in api.turnLines(life, if line then 1 else 2) do
+				table.insert(first, t)
+			end
+			for i, t in first do
+				table.insert(out, i, t)
 			end
 			return out
 		end

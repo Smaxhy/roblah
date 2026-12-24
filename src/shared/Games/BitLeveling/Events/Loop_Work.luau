@@ -10,7 +10,9 @@ local function rev(id: string, when: any, title: string, text: string, choices: 
 	return K.card(id, "review", when, "office", title, text, choices)
 end
 local function w(id: string, when: any, title: string, art: string, text: string, choices: { any }): any
-	when.job = when.job or { "any" }
+	if not when.jobless then
+		when.job = when.job or { "any" }
+	end
 	return K.card(id, "work", when, art, title, text, choices)
 end
 
@@ -99,8 +101,8 @@ return {
 		{ "Find out what else there is", "You took up the piano. You're dreadful. It's marvellous, being dreadful at something again.", { luck = 2, body = 5, work = -5 } },
 	}),
 	w("llw_top2", { top = true, age = { 34, 64 } }, "The Visitor", "office", "A big firm wants to buy the whole place. The man shakes your hand with both of his. You'd be rich. He says 'nothing will change' four times. You've started counting.", {
-		{ "Sell", "They changed the name first. Then the chairs. Then the people. The cheque had a lot of noughts on it.", { means = 6, act = "quit", name = -4, charisma = -2 } },
 		{ "Send him home", "You walked him to his car. The whole building was at the windows. Somebody had made a banner, just in case.", { work = 12, charisma = 2 } },
+		{ "Sell", "They changed the name first. Then the chairs. Then the people. The cheque had a lot of noughts on it.", { means = 6, act = "quit", name = -4, charisma = -2 } },
 		{ "Sell it to the people who work there", "It took two years and forty small loans. There's a photograph of all of you, holding one key.", { means = 1.5, name = 10, time = -1, page = "You sold the place to the people who worked in it." }, { min = { intelligence = 55 } } },
 	}),
 	w("llw_top3", { top = true, age = { 40, 66 } }, "Who's Next", "office", "Two of them could do your job. One is brilliant, and people hide when they hear the shoes. The other forgets things, and people bring in soup when they're ill. Both of them are pretending not to look at you.", {
@@ -112,6 +114,21 @@ return {
 		{ "Go, with the clock", "It runs four minutes fast. You've never put it right. You get to everything early now, and it's lovely.", { act = "quit", means = 3, home = 12, body = 8, page = "You went home for good, with a clock." } },
 		{ "Two days a week", "You do Tuesdays and Thursdays. The rest of the week you talk about Tuesdays and Thursdays.", { work = 4, home = 5 } },
 		{ "They'll have to carry you out", "'We might,' said {llBoss}. They bought you a better chair.", { work = 9, home = -6, body = -5 } },
+	}),
+
+	-- ── no work at the moment ──
+	w("llw_free_1", { jobless = true, age = { 19, 58 } }, "Help Wanted, Ask Inside", "market", "There's a card in the shop window. It's gone yellow. HELP WANTED. ASK INSIDE. Inside, a man's trying to work the till, hold a mop, and tell a small child that no, she can't. He sees you reading. His whole face says please.", {
+		{ "Ask inside", "He gave you the mop. You'd got the till by Friday. You'd got the child by the end of the month: she does the labels.", { act = "join shop", work = 4 } },
+		{ "Mop up, and be on your way", "He gave you a bag of oranges, and he's saved you the good ones ever since.", { luck = 1, home = 3, time = -1 } },
+		{ "Not that. Something else'll come.", "It did, in a way. It was a wet autumn, and you read forty books in it.", { intelligence = 2, home = -2 } },
+	}),
+	w("llw_free_2", { jobless = true, age = { 19, 52 } }, "The Crew's One Short", "workshop", "They're putting a wall back up on your street, and there's a gap in the line where they pass the bricks. A big woman in a hard hat looks at the gap. She looks at you. She throws you a brick.", {
+		{ "Catch it, and pass it on", "You passed four hundred. You couldn't lift a spoon that night. She'd put your name on a hat.", { act = "join construction", strength = 1, body = -3 } },
+		{ "Catch it, and put it down", "It was a nice brick. You've got it by the door, to hold it open.", { luck = 1, body = 2, work = -1 } },
+	}),
+	w("llw_free_3", { jobless = true, age = { 21, 56 }, bright = 45 }, "Can You Read This?", "office", "The woman beside you on the bus has a letter from the district, nine pages long. 'Can you read this?' she says. You can. It takes four stops. A man in the seat behind leans over. 'We've been trying to write one of those that people can read,' he says.", {
+		{ "'I could show you how.'", "They gave you a desk, and a pile. Her letter's one page now. It says 'yes' at the top.", { act = "join assoc_staff", work = 5, home = -2 } },
+		{ "Fill in her form for her, and get off", "She'd missed her stop, and so had you. You had tea. She'd got nine more letters in a tin.", { charisma = 1, home = 3, time = -1 } },
 	}),
 
 	-- ── one trade at a time ──

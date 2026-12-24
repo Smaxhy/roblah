@@ -4460,6 +4460,10 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 			self:push(life, report, { kind = "system", tone = "good", text = "You inherited: " .. table.concat(life.estateFrom.list, ", ") .. "." })
 		end
 	end
+	-- (pack.lifeLoops) how they were brought up, and whoever is still at home
+	if pack.lifeLoops and pack.lifeLoops.inherit then
+		pack.lifeLoops.inherit(self, parent, life)
+	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then
 		pack.builds.atBirth(self, life, report)

@@ -140,6 +140,17 @@ do
 end
 
 -- plays a life: `how` "press" = the first answer, and the year button, and nothing else
+-- (a licence is somebody's own choice: the one who only presses the year button hasn't made it)
+local function licence(life: any, i: number): boolean
+	local e = sim.eventsById[life.pending]
+	local c = e and e.choices and e.choices[i]
+	for _, r in { c and c.result or false, c and c.win or false, c and c.lose or false } do
+		if type(r) == "table" and r.setFlags and table.find(r.setFlags, "licensed") then
+			return true
+		end
+	end
+	return false
+end
 local function press(life: any, to: number, each: ((life: any) -> ())?)
 	local guard = 0
 	while life.alive and life.age < to and guard < 900 do
@@ -149,7 +160,7 @@ local function press(life: any, to: number, each: ((life: any) -> ())?)
 			local n = nil
 			for _, c in v.pending.choices do
 				-- (somebody who presses the first button that isn't a fight)
-				if c.enabled and not c.clash and n == nil then
+				if c.enabled and not c.clash and n == nil and not licence(life, c.index) then
 					n = c.index
 				end
 			end
@@ -240,7 +251,7 @@ end
 -- ── 3 ──
 print("3. doing nothing is fine")
 do
-	local low, broke, jobs, posts, lives = {}, {}, 0, 0, 0
+	local low, broke, jobs, posts, lives, working = {}, {}, 0, 0, 0, 0
 	for i = 1, 4 * N do
 		local life = V.startLife(ctx, V.newProfile("Yoon"), 700 + i * 17, {})
 		local short = 0
@@ -265,16 +276,17 @@ do
 			if short > 8 then
 				table.insert(broke, string.format("life %d was far in debt for %d years", i, short))
 			end
-			if life.career then
+			if (life.peakRank or 0) > 0 then
 				jobs += 1
-				posts += life.career.rank
+				posts += life.peakRank
 			end
+			working += if life.career then 1 else 0
 		end
 	end
 	check(lives >= 2, lives .. " lives got old")
 	check(#low == 0, "no bar falls through the floor", first(low))
 	check(#broke <= math.floor(lives / 4), "nobody lives in debt by standing still", first(broke))
-	check(jobs == 0 or posts / jobs >= 2, string.format("and they still get on at work (post %.1f of 4)", posts / math.max(1, jobs)))
+	check(jobs > 0 and posts / jobs >= 2, string.format("and they still get on at work (top post %.1f on average, %d of %d working at the end)", posts / math.max(1, jobs), working, lives))
 
 	-- the drift alone, twenty years of it
 	local life = sim:newLife({ seed = 4141 })
@@ -338,6 +350,21 @@ sim.view = function(self: any, life: any)
 	end
 	return v
 end
+local homes = 0
+local homeYear = api.homeYear
+api.homeYear = function(self: any, life: any, ...)
+	local had = life.flags.has_partner
+	homeYear(self, life, ...)
+	local p = api.partner(life)
+	if p then
+		if not had or p.partnerSince == life.age - 1 then
+			homes += 1
+		end
+		if life.age < 22 or (p.age or 0) < 21 then
+			table.insert(YOUNG, "at " .. life.age .. " with " .. tostring(p.age))
+		end
+	end
+end
 local choose = sim.choose
 local rec: any = nil
 sim.choose = function(self: any, life: any, i: number, a: any)
@@ -367,6 +394,7 @@ end
 do
 	local grown, thin, count = 0, 0, {}
 	local reviews, posts = 0, 0
+	local turned, turns, ends, olds = 0, 0, 0, 0
 	local saved = {}
 	local function number(x: any, path: string)
 		if type(x) == "function" or type(x) == "userdata" or type(x) == "thread" then
@@ -384,7 +412,15 @@ do
 			end
 			rec = { loop = {}, seen = {}, big = {} }
 			local life = V.startLife(ctx, V.newProfile("Yoon"), 900 + i * 31 + #kind * 7, {})
-			V.playLife(ctx, life, 40 + i, { maxAge = 60, people = true })
+			V.playLife(ctx, life, 40 + i, { maxAge = if kind == "civ" then 82 else 62, people = true })
+			if life.age >= 40 then
+				turned += 1
+				turns += if life.flags.ll_turned_35 then 1 else 0
+			end
+			if life.age > 66 then
+				ends += if #api.turnLines(life, 2) > 0 and api.turnLines(life, 2)[1] ~= "" then 1 else 0
+				olds += 1
+			end
 			for age = 22, life.age - 1 do
 				grown += 1
 				if not rec.big[age] then
@@ -429,6 +465,10 @@ do
 	check(#TWICE == 0, "none comes twice", first(TWICE))
 	check(reviews >= N, reviews .. " promotions were asked for")
 	check((count.work or 0) > 0 and (count.money or 0) > 0, string.format("work %d, money %d, home %d", count.work or 0, count.money or 0, count.home or 0))
+	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0, string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
+	check(turned > 0 and turns == turned, string.format("%d of %d lives past 40 had their turn at 35", turns, turned))
+	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
+	check(#YOUNG == 0 and homes >= 2, string.format("%d homes were shared, by grown people every one", homes), first(YOUNG))
 	check(#BARE == 0, "no card shows a bare word", first(BARE))
 	check(#CHIPS == 0 and chipsSeen > 50, chipsSeen .. " chips say what a choice moves, in words", first(CHIPS))
 	check(#WIDE == 0, "the screen is told of two bars at most, in words", first(WIDE))
@@ -523,6 +563,57 @@ do
 	end
 	check(L.bar.home >= LL.FLOOR and L.bar.home < 70, "six years of eight Gates a year leave home at " .. L.bar.home .. ", never below the floor")
 	check(L.bar.name >= 15, "and make a name (" .. L.bar.name .. ")")
+end
+
+-- ── 7 ──
+print("7. who lives there")
+do
+	local life = sim:newLife({ seed = 7171 })
+	life.age = 17
+	api.join(sim, life)
+	local before = #life.relations
+	api.ACTS.meet(sim, life, { entries = {} })
+	check(#life.relations == before, "nobody under age meets anybody")
+	life.age = 30
+	api.ACTS.meet(sim, life, { entries = {} })
+	api.ACTS.movein(sim, life, { entries = {} })
+	local p = api.partner(life)
+	check(p ~= nil and p.age >= 21 and p.wants ~= nil, "a partner has a name, an age and something they'd like")
+	-- thirty years of nothing: it cools, and it never ends by itself
+	life.loops.first = "work"
+	for _ = 1, 30 do
+		life.age += 1
+		api.homeYear(sim, life, 6, 1)
+	end
+	check(api.partner(life) == p and p.bond >= 38, "thirty years of not looking up doesn't end it (" .. p.bond .. ")")
+	api.ACTS.marry(sim, life, { entries = {} })
+	check(p.married == true, "and they can marry at sixty")
+	api.ACTS.child(sim, life, { entries = {} }, {}, "4")
+	local kid = first(api.kids(life))
+	for _ = 1, 3 do
+		api.apply(sim, life, nil, { loop = { kid = 6, kidTrait = "brave", kidDream = "hunter" } }, { entries = {} })
+	end
+	kid.age = 19
+	local plain = sim:newLifeFromHeir(life, kid.id, 99)
+	local marks = kid.marks
+	kid.marks = nil
+	local without = sim:newLifeFromHeir(life, kid.id, 99)
+	kid.marks = marks
+	check(plain.stats.willpower > without.stats.willpower, string.format("a child told to be brave starts braver (%d, not %d)", plain.stats.willpower, without.stats.willpower))
+	local parent = nil
+	for _, r in plain.relations do
+		parent = if r.kind == "parent" then r else parent
+	end
+	check(parent ~= nil and parent.first == p.first, "and the one who's left is still their parent")
+	api.ACTS.part(sim, life, { entries = {} })
+	check(api.partner(life) == nil and p.kind == "friend" and not life.flags.married, "whoever leaves stays a friend")
+	-- (the ones from before there was a place to write it down)
+	local old = sim:newLife({ seed = 7272 })
+	old.age = 33
+	local r = sim:addRelation(old, { kind = "acquaintance", bond = 70, age = { 30, 34 } })
+	old.flags.partnered = true
+	api.join(sim, old)
+	check(api.partner(old) == r, "a household from an old save is still a household")
 end
 
 print("")

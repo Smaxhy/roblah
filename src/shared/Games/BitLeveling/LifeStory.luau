@@ -940,7 +940,7 @@ function LS.install(pack: any): any
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "ws_salt_", "ll_", "lc_", "mem_" }
+	local STORY = { "ws_salt_", "lc_", "mem_" }
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
 	local FLAVOUR = { "vi_", "vn_", "vb_", "vg_", "ve_", "vw_", "vj_", "acx_" }

@@ -18,13 +18,15 @@
 		time = -1      one of this year's things to do is gone
 		act = "..."    something LifeLoops does (LL.ACTS): "review", "borrow 2", "invest stall 2"...
 		partner = n, kid = n     how close they are, by that much
+		wantMet = true           what the partner wanted has been answered (LifeHome.WANTS)
+		kidTrait, kidDream       what it left in the child (LifeHome.MARKS, DREAMS)
 	A choice's requires may say means = n (it can be paid for).
 ]]
 
 local K = {}
 K.META = {} :: { [string]: any }
 
-local LOOP_KEYS = { "home", "work", "body", "name", "trouble", "act", "time", "partner", "kid", "odds", "raise", "habits" }
+local LOOP_KEYS = { "home", "work", "body", "name", "trouble", "act", "time", "partner", "kid", "odds", "raise", "habits", "kidTrait", "kidDream", "wantMet" }
 
 function K.result(log: string?, fx: any?): any
 	local out: any = { log = log }
