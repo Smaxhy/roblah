@@ -96,7 +96,7 @@ local SHOTS: { [string]: any } = {
 		return V(mix(2.6, 2.1, k), 2.3, mix(742.6, 743.2, k)), V(0.1, 2.95, CHILD_Z), 38
 	end },
 	arrival = { d = 3.2, cam = function(k)
-		return V(mix(2.7, 2.4, out(k)), mix(2.9, 2.7, k), mix(754.6, 753.6, out(k))), V(1.4, 6.6, 716), 54
+		return V(mix(3.2, 2.9, out(k)), mix(2.9, 2.7, k), mix(754.6, 753.6, out(k))), V(1.9, 6.6, 716), 54
 	end },
 	faceTank = { d = 0.8, cam = function(k)
 		return V(mix(0.6, 0.9, k), 3.4, mix(723.2, 723.7, k)), V(2.5, 4.3, 731), 40
@@ -590,6 +590,10 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					-- over their heads, at the one who can't run
 					if beast then
 						beast.leap = { t = 0, d = 0.66, from = mark(0, 700), to = mark(0, 736.5), high = 14 }
+					end
+					if tor then
+						-- (he runs for the child as it goes over: he is there when it lands)
+						tor:walk(mark(5.6, 741), 0.5, { ease = "in" })
 					end
 					child:pose("flinch", 9)
 				end },

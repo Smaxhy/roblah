@@ -528,6 +528,7 @@ local function run(seconds: number, each: ((number) -> ())?)
 end
 -- the camera as the player had it: Roblox's, behind them, looking down the room
 local function resetCamera()
+	Cinematics.forget() -- (every scene is new again: whole, not its short self)
 	Cinematics.abort()
 	Cinematics.forget()
 	run(0.2)
@@ -561,6 +562,11 @@ local function playThrough(data: any, label: string, opts: any?)
 	local w0 = warnCount()
 	local camBefore = cam.CFrame
 	local ok, why = Cinematics.play(data)
+	local pause = 0
+	while why == "waiting" and not Cinematics.showing() and pause < 1.5 do
+		frame(DT) -- (its body is still on its way to this client: a few short looks for it)
+		pause += DT
+	end
 	local seen = { bars = 0, titles = {}, hud = false, frozen = false, scripted = false, moved = 0, length = 0, card = nil, kinds = {}, handedBack = false, eyes = {} }
 	local lastEye = cam.CFrame.Position
 	local t = 0
@@ -651,7 +657,8 @@ local KINDS = {
 	{ "gateFailed", { fx = "cine", kind = "gateFailed", at = { 0, 3, -40 }, title = "The Sunken Hall", rank = 3 }, "RAID FAILED", "room" },
 	{ "gateOpen", { fx = "cine", kind = "gateOpen", at = { 60, 0, -80 }, rank = 2, title = "A Gate in Hongdae" }, "A GATE IN HONGDAE", "city" },
 	{ "worldBoss", { fx = "cine", kind = "worldBoss", at = { -90, 0, -140 }, title = "The Stone Colossus", sub = "It walks toward the river", rank = 6, hold = 4.5, scale = 2 }, "THE STONE COLOSSUS", "city", { -90, 3, -140 } },
-	{ "eventStart", { fx = "cine", kind = "eventStart", at = { 40, 0, -60 }, title = "Mana Storm", sub = "Crystals are falling over the plaza", kind2 = "manaStorm" }, "MANA STORM", "city" },
+	{ "crowning (the first step)", { fx = "cine", kind = "crowning", tier = 1, class = "Warden", subclass = "Oath", title = "Oathkeeper", sub = "The shield that doesn't move", element = "light", color = { r = 1, g = 0.8, b = 0.4 }, at = { 0, 3, 0 }, seconds = 3 }, "OATHKEEPER", "city" },
+	{ "crowning (the last)", { fx = "cine", kind = "crowning", tier = 3, title = "The Long Night", element = "shadow", color = { r = 120, g = 80, b = 255 }, seconds = 5 }, "THE LONG NIGHT", "city" },
 	{ "an unknown kind", { fx = "cine", kind = "somethingNew", at = { 20, 0, -30 }, title = "Strange Lights", sub = "Over the river" }, "STRANGE LIGHTS", "city" },
 }
 local lengths = {}
@@ -678,7 +685,8 @@ for _, k in KINDS do
 		check(s.bars > 0.05 and s.hud and s.frozen and s.scripted and s.moved > 3, string.format("  letterboxed (%.2f), HUD hidden, controls held, the camera scripted and moving (%.0f studs)", s.bars, s.moved))
 	end
 	check(s.titles[string.upper(title)], string.format("  the card reads %q", title), table.concat(titlesSeen, " / "))
-	local cap = if gate then 2.5 elseif data.kind == "midBoss" then 2.2 elseif boss then 3 else 6.5
+	local cap = Cinematics.MAX[data.kind] or Cinematics.MAX.other
+	check(cap <= 3 or place == "city", "  nothing in a Gate is longer than 3 s")
 	check(s.length >= 1 and s.length <= cap + 1e-3 and s.ended <= cap + 1.2, string.format("  %.2f s long (%.1f at most), all over in %.2f s", s.length, cap, s.ended))
 	local okR, why = restored()
 	check(okR, "  everything is back afterwards", why)
@@ -960,17 +968,16 @@ do
 	Cinematics.DIRECT.gateCleared = real
 	check(not ok and not Cinematics.active() and cam.CameraType == Enum.CameraType.Custom and not hudHidden and controlsOn and #warnings > w0, "a director that breaks plays nothing and takes nothing")
 	-- a cue that breaks: the rest plays
-	local realC = Cinematics.DIRECT.eventStart
-	Cinematics.DIRECT.eventStart = function(d, S, P)
+	local realC = Cinematics.DIRECT.gateFailed
+	Cinematics.DIRECT.gateFailed = function(d, S, P)
 		realC(d, S, P)
 		P:at(0.2, function()
 			error("a broken cue")
 		end)
 	end
-	where = "city"
-	local s = playThrough({ kind = "eventStart", at = { 40, 0, -60 }, title = "Mana Storm" }, "broken cue")
-	Cinematics.DIRECT.eventStart = realC
-	check(s.ok and s.titles["MANA STORM"] and (restored()), "a cue that breaks: the rest plays and everything comes back")
+	local s = playThrough({ kind = "gateFailed", title = "A Gate", rank = 2 }, "broken cue")
+	Cinematics.DIRECT.gateFailed = realC
+	check(s.ok and s.titles["RAID FAILED"] and (restored()), "a cue that breaks: the rest plays and everything comes back")
 	-- the character respawns mid-way
 	where = "dungeon"
 	resetCamera()
@@ -1098,6 +1105,101 @@ do
 	local said = {}
 	local realR = Cinematics._report
 	check(type(realR) == "function", "the cutscenes report to the health block")
+end
+
+print("8b. a scene is for the first time, and never while you are being hurt")
+do
+	place, where = "room", "dungeon"
+	-- play one, then the same again: the second is shorter, or its words alone
+	local function twice(d: any)
+		resetCamera()
+		local first, taken1 = nil, false
+		local out = {}
+		for n = 1, 2 do
+			run(70) -- (past "the same boss within the minute")
+			local ok, why = Cinematics.play(d)
+			local c = Cinematics.current()
+			local taken = false
+			local said = false
+			local t = 0
+			while t < 5 do
+				frame(DT)
+				t += DT
+				taken = taken or cam.CameraType == Enum.CameraType.Scriptable
+				local u = Cinematics.ui()
+				said = said or u.card ~= nil
+			end
+			out[n] = { ok = ok, why = why, length = c and c.length or 0, taken = taken, said = said }
+		end
+		local _ = first or taken1
+		return out[1], out[2]
+	end
+	for _, d in { { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 }, { kind = "midBoss", at = BOSS_AT, look = { 0, 3, 0 }, title = "Gate Keeper", rank = 3, hold = 2.2 }, { kind = "gateCleared", title = "A Gate", rank = 2 } } do
+		local a, b = twice(d)
+		check(a.taken and not b.taken and b.said, d.kind .. ": filmed the first time, its words alone the next (the camera stays yours)")
+	end
+	local a, b = twice({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
+	check(a.length < 3 and b.length < a.length and b.said, string.format("gateEnter: %.1f s the first time, %.1f after", a.length, b.length))
+	where = "city"
+	place = "city"
+	a, b = twice({ kind = "gateOpen", at = { 60, 0, -80 }, rank = 2, title = "A Gate in Hongdae" })
+	check(a.taken and not b.taken and b.said and b.why == "banner", "gateOpen: the first you see is filmed, the rest are a line at the top")
+	a = twice({ kind = "eventStart", at = { 40, 0, -60 }, title = "Mana Storm" })
+	check(not a.taken and a.said and a.why == "banner", "eventStart: a line at the top, never the camera")
+	-- your own moments wait for the fight, or are words
+	busy = true
+	resetCamera()
+	local ok, why = Cinematics.play({ kind = "classUp", tier = 1, title = "Iron Wall" })
+	check(not ok and why == "banner", "in a fight, your class going up is words")
+	run(4)
+	Cinematics.seeRank(2, { reset = true })
+	Cinematics.seeRank(3)
+	check(not Cinematics.active() and Cinematics.pendingRank() ~= nil, "in a fight, your rank waits")
+	busy = false
+	Cinematics.tryPending()
+	check(Cinematics.active(), "  and plays when it's over")
+	-- hurt: the scene ends that frame and the camera is yours
+	place, where = "room", "dungeon"
+	for _, d in { { kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 }, { kind = "gateCleared", title = "A Gate", rank = 2 }, { kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", rank = 3 }, { kind = "crowning", tier = 3, title = "The Long Night" } } do
+		Cinematics.abort()
+		resetCamera()
+		Cinematics.play(d)
+		run(0.8)
+		local on = Cinematics.active()
+		myHum.Health -= 5
+		frame(DT)
+		check(on and not Cinematics.active() and controlsOn and not hudHidden, d.kind .. ": a hit ends it at once")
+		myHum.Health += 5
+		run(1.2)
+		check((restored()), "  and everything is back", select(2, restored()))
+	end
+	-- the last shot of a boss is your own camera's place: nothing jumps when it's yours
+	resetCamera()
+	Cinematics.play({ kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3 })
+	local lastEye, far = nil, 0
+	local boss = V(BOSS_AT[1], BOSS_AT[2], BOSS_AT[3])
+	local nearest = 1e9
+	while Cinematics.active() do
+		lastEye = cam.CFrame.Position
+		nearest = math.min(nearest, (lastEye - boss).Magnitude)
+		frame(DT)
+	end
+	for _ = 1, 40 do
+		far = math.max(far, (cam.CFrame.Position - lastEye).Magnitude)
+		frame(DT)
+	end
+	check(far < 5, string.format("a boss's last shot ends where your camera is: it moves %.1f studs as it becomes yours", far))
+	check(nearest > bossBox.size.X * 0.4, string.format("  and the camera is never in the boss (%.1f studs at its closest)", nearest))
+	-- scenes off: a crowning still says its name
+	settings.cutscenes = "off"
+	resetCamera()
+	local okO = Cinematics.play({ kind = "crowning", tier = 2, title = "Oathkeeper" })
+	run(0.5)
+	local u = Cinematics.ui()
+	check(not okO and u.card and u.card.title == "Oathkeeper" and cam.CameraType == Enum.CameraType.Custom, "scenes off: a crowning is its title card, the camera yours")
+	settings.cutscenes = "full"
+	run(4)
+	Cinematics.abort()
 end
 
 print("9. the player's camera")

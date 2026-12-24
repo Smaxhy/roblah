@@ -5,30 +5,34 @@
 
 	THE CONTRACT. The server sends { fx = "cine", kind, at?, look?, title?, sub?, rank?, red?,
 	hold?, ... } on the HunterLive remote and client/HunterLive hands it to Cinematics.play:
-	  gateEnter    you are already at the way in: the screen is black, the Gate's name and rank
-	               on it ("C-RANK GATE · <title>"), and it fades in on the entrance. Words only:
-	               the camera and the controls are never taken. 2.5 s at most.
-	  bossIntro    the camera turns from you to the boss and eases in while its name lands, then
-	               it is yours again, facing it. 3 s at most. A boss that isn't on this client
-	               yet, or is far off, gets its name card alone.
+	  gateEnter    you are already at the way in: the screen is black, a slit of light stands in
+	               it with the Gate's name and rank, and the dark parts on the entrance like a door.
+	               Words only: the camera and the controls are never taken. 2.3 s the first time
+	               you go in, 1.5 after.
+	  bossIntro    three shots: how big it is, its roar with its name, then over your own shoulder,
+	               which is where your camera already is when it is yours again. 3 s at most. A boss
+	               you have met before this session, one that isn't on this client yet, or one far
+	               off: its name alone, and the camera never leaves you.
 	  midBoss      the same, shorter (2.2 s).
-	  doorCloses   (a Double Dungeon: the party is in the Hollow) a whip round to the way back, a
-	               slab of black stone grinding down over it, the dark, then slowly back round to
-	               the room and its rules: "DOUBLE DUNGEON · THE DOOR CLOSES".
-	  gateCleared  a beat of slow motion (hit-stop, the view narrowing), then the camera orbits
-	               you: "GATE CLEARED".
-	  gateFailed   the colour drains, a slow push out and up, a fade to black.
-	  gateOpen     (the city) a whip pan to the rift tearing open in the street, people running
-	               from it; two or three seconds, then back.
-	  worldBoss    the street cracks and the camera shakes hard as the colossus rises: a low wide
-	               shot and the banner.
-	  eventStart   a flyover of `at` with the event's banner (no `at`: the banner alone).
+	  doorCloses   (a Double Dungeon: the party is in the Hollow) the way back, a slab of black stone
+	               coming down over it, then round to the room and its rules. 3 s.
+	  gateCleared  a beat of slow motion, the camera a third of the way round you: "GATE CLEARED". 2.4 s
+	               the first time, the words alone after.
+	  gateFailed   the colour drains, a slow draw back, black. 2.6 s.
+	  gateOpen     (the city) the first Gate you see open in the street: the rift, people running. After
+	               that a line at the top of the screen.
+	  worldBoss    the street cracks, it stands up over it, its name. 3.6 s; its name alone after.
+	  crownRise    a colossus rises in the city: 3.2 s, once.
+	  eventStart   the event's name at the top of the screen. The camera is never taken.
+	  crowning     your class goes up a step at the class trials ({ tier = 1..3, title, sub?, class?,
+	               subclass?, element?, color?, face?, seconds? }): filmed where you stand, 3, 4 or 5 s
+	               by the step. Scenes off: its title card alone.
 	  (anything else) a generic shot: fly to `at`, a title card from title and sub.
-	And two this client plays on its own:
+	And three this client plays on its own:
 	  rankUp       the life's Hunter rank went up (or it awakened, or re-awakened): light rises
 	               round your character and the new rank's badge forms. Cinematics.seeRank hears
 	               every rank the client learns (client/App's life, the character's Rank); it
-	               plays the next time your character stands in the city.
+	               plays the next time your character stands in the city, away from any fight.
 	  classUp      your class went up a step (client/Movement, the server's "classUp"): low in front of
 	               you as it gathers and goes, in the class's element, and its new name. 2.6 s.
 	  duel         the arena's count-in: the camera between the two Hunters, on them, a whip to
@@ -53,14 +57,18 @@
 	    intro that had to wait is cut to what's left of its hold; a city one gone stale is
 	    dropped; the same one twice is played once. A boss's intro cuts in on anything lesser.
 	  - The city's spectacles (a Gate opening, a world boss, an event) don't take the camera
-	    from someone fighting or inside a Gate: they get the banner alone, or nothing.
+	    from someone fighting or inside a Gate: they get the words alone, or nothing. Your own
+	    (a rank, a class) wait for the fight to be over, or are words too.
+	  - A scene is for the first time: the same one again this session is shorter, or its words
+	    alone (Cinematics.metBefore).
+	  - Nothing holds the camera while you are being hurt: the first hit ends the scene.
 	  - Any key, a click, a tap, or a controller's B or Start skips (not in its first moment, so
 	    a held attack doesn't), and the key that skipped does nothing else.
 	  - The HUD, the controls and the camera come back as they were: the camera eases back to
 	    your character from where the shot ended, facing what it was about. An error anywhere
 	    puts everything back at once.
 	  - "Cutscenes" (Settings): Full, Short (name cards only for a Gate and a boss, the rest
-	    faster, the city's as banners), Off. Nothing here is sent to the server: a boss stays
+	    faster, the city's as words), Off. Nothing here is sent to the server: a boss stays
 	    inert for its own hold, not ours.
 	  - THE WATCHDOG (Cinematics.watchdog, on its own heartbeat): a cutscene that broke, ran past
 	    its end, lost its character (a respawn, a fall) or outlived its Gate is stopped and the
@@ -108,8 +116,9 @@ local KINDS = {
     crownRise = { prio = 5, city = true },
 	gateOpen = { prio = 3, city = true },
 	eventStart = { prio = 3, city = true },
-	rankUp = { prio = 2 },
-	classUp = { prio = 2 },
+	crowning = { prio = 6 },
+	rankUp = { prio = 2, own = true },
+	classUp = { prio = 2, own = true },
 	generic = { prio = 1 },
 }
 Cinematics.KINDS = KINDS
@@ -213,7 +222,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.5, bossIntro = 3, midBoss = 2.2, other = 6.5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 3, midBoss = 2.2, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -237,6 +246,20 @@ local function isShort(): boolean
 	end
 	local Kit = mod("UI/Kit")
 	return (Kit and Kit.cineLength == "short") or Cinematics.settings().cineLength == "short"
+end
+
+-- ── what you have already seen (this session): a scene is for the first time ───────────
+-- the same boss again, the second Gate you walk into, the tenth one you clear: shorter, or its
+-- words alone. (The kinds that are never the same twice, a rank or a class, are always whole.)
+local ONE_OF_A_KIND = { bossIntro = true, midBoss = true, worldBoss = true, crownRise = true }
+local ALWAYS_WHOLE = { rankUp = true, classUp = true, crowning = true, duel = true }
+local met: { [string]: boolean } = {}
+local function metKey(d: any): string
+	local kind = tostring(d.kind)
+	return if ONE_OF_A_KIND[kind] then kind .. "|" .. tostring(d.monster or d.title) else kind
+end
+function Cinematics.metBefore(d: any): boolean
+	return not ALWAYS_WHOLE[tostring(d.kind)] and met[metKey(d)] == true
 end
 
 -- ── easing ─────────────────────────────────────────────────────────────────────────────
@@ -651,6 +674,8 @@ local function ensureUi(): any
 	end
 	local ok, err = pcall(function()
 		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or Players.LocalPlayer:WaitForChild("PlayerGui", 5)
+		local Theme = mod("UI/Theme")
+		local F = (Theme and Theme.fonts) or {}
 		local gui = new("ScreenGui", { Name = "HunterCinematics", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 60, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, pg)
 		local top = new("Frame", { Name = "Top", BackgroundColor3 = BLACK, BorderSizePixel = 0, Size = UDim2.fromScale(1, 0), ZIndex = 4 }, gui)
 		local bottom = new("Frame", { Name = "Bottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = BLACK, BorderSizePixel = 0, Size = UDim2.fromScale(1, 0), ZIndex = 4 }, gui)
@@ -663,15 +688,15 @@ local function ensureUi(): any
 		end
 		local flash = new("Frame", { Name = "Flash", BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 9 }, gui)
 		local skip = new("TextButton", {
-			Name = "Skip", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -10), Size = UDim2.fromOffset(150, 26),
-			BackgroundTransparency = 1, Text = "SKIP  >", TextColor3 = Color3.fromRGB(220, 226, 240), TextTransparency = 1,
-			FontFace = Font.fromEnum(Enum.Font.GothamBold), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8, AutoButtonColor = false,
+			Name = "Skip", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -6), Size = UDim2.fromOffset(130, 44),
+			BackgroundTransparency = 1, Text = "SKIP  >", TextColor3 = WHITE, TextTransparency = 1,
+			FontFace = F.displayMed or Font.fromEnum(Enum.Font.GothamBold), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8, AutoButtonColor = false,
 		}, gui)
 		skip:SetAttribute("UiSound", "close")
 		local hint = new("TextLabel", {
-			Name = "Hint", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -110, 1, -12), Size = UDim2.fromOffset(220, 20),
-			BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 158, 178), TextTransparency = 1,
-			FontFace = Font.fromEnum(Enum.Font.Gotham), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8,
+			Name = "Hint", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -92, 1, -17), Size = UDim2.fromOffset(220, 22),
+			BackgroundTransparency = 1, Text = "", TextColor3 = (Theme and Theme.colors.sub) or GREY, TextTransparency = 1,
+			FontFace = F.uiMedium or Font.fromEnum(Enum.Font.Gotham), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8,
 		}, gui)
 		pcall(function()
 			skip.Activated:Connect(function()
@@ -756,6 +781,52 @@ local function fadeTo(color: Color3, d: number)
 	end)
 end
 
+-- THE DARK PARTS (a Gate's way in): black, a slit of light standing in it (the one in the game's
+-- name), and after `hold` the two halves slide off to the sides with the light on their edges
+local function doors(color: Color3, hold: number, open: number)
+	if not ensureUi() then
+		return
+	end
+	local old = ui.gui:FindFirstChild("Doors")
+	if old then
+		old:Destroy()
+	end
+	local root = new("Frame", { Name = "Doors", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, ui.gui)
+	local halves = {}
+	for i = 1, 2 do
+		local left = i == 1
+		local half = new("Frame", { Name = if left then "Left" else "Right", AnchorPoint = Vector2.new(if left then 1 else 0, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, 2, 1, 0), BackgroundColor3 = BLACK, BorderSizePixel = 0, ZIndex = 3 }, root)
+		local edge = new("Frame", { Name = "Edge", AnchorPoint = Vector2.new(if left then 1 else 0, 0.5), Position = UDim2.fromScale(if left then 1 else 0, 0.36), Size = UDim2.new(0, 2, 0, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 4 }, half)
+		local glow = new("Frame", { Name = "Glow", AnchorPoint = Vector2.new(if left then 1 else 0, 0.5), Position = UDim2.fromScale(if left then 1 else 0, 0.36), Size = UDim2.new(0.055, 0, 0, 0), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 3 }, half)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if left then 1 else 0.35), NumberSequenceKeypoint.new(0.5, 0.82), NumberSequenceKeypoint.new(1, if left then 0.35 else 1) }) }, glow)
+		halves[i] = { half, edge, glow }
+	end
+	ui.flashState = { color = BLACK, alpha = 1 }
+	local total = hold + open
+	anim(total, function(k)
+		local t = k * total
+		local tall = 0.34 * ease("outExpo", math.clamp(t / 0.55, 0, 1))
+		local gap = 0
+		if t > hold then
+			local e = math.clamp((t - hold) / open, 0, 1)
+			tall = lerp(tall, 1, ease("out", math.min(1, e * 2.2)))
+			gap = 0.62 * ease("inOut", e)
+			ui.flashState.alpha = 1 - e
+		end
+		for i, h in halves do
+			h[1].Position = UDim2.fromScale(0.5 + (if i == 1 then -gap else gap), 0)
+			local y = lerp(0.36, 0.5, math.clamp((tall - 0.34) / 0.66, 0, 1))
+			for j = 2, 3 do
+				h[j].Position = UDim2.fromScale(if i == 1 then 1 else 0, y)
+				h[j].Size = UDim2.new(h[j].Size.X.Scale, h[j].Size.X.Offset, tall, 0)
+			end
+		end
+	end, function()
+		root:Destroy()
+		maybeHide()
+	end)
+end
+
 -- the text pieces of a card fade together: { inst, prop, base }
 local function fader(list: { any }, alpha: number)
 	for _, e in list do
@@ -796,6 +867,8 @@ local function card(spec: any)
 	local display = F.display or Font.fromEnum(Enum.Font.GothamBlack)
 	local displayMed = F.displayMed or Font.fromEnum(Enum.Font.GothamBold)
 	local uiMed = F.uiMedium or Font.fromEnum(Enum.Font.GothamMedium)
+	local TC = (Theme and Theme.colors) or {}
+	local PLATE, WORDS, SUB = TC.panel or BLACK, TC.text or WHITE, TC.sub or GREY
 	local style = spec.style or "slam"
 	local rank = rankOf(spec.rank)
 	local color = spec.color or rankColor(rank, spec.red)
@@ -836,13 +909,13 @@ local function card(spec: any)
 		end
 		local x = if b then 110 else 0
 		label({ Name = "Kicker", Position = UDim2.fromOffset(x, 2), Size = UDim2.new(1, -x, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x, 0, 58), Text = string.upper(spec.title or ""), TextColor3 = WHITE, FontFace = display, TextSize = 54, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x, 0, 58), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 54, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 }, body, fades)
 		new("UITextSizeConstraint", { MaxTextSize = 56, MinTextSize = 18 }, title)
 		local stroke = new("UIStroke", { Color = color:Lerp(BLACK, 0.55), Thickness = 2, Transparency = 0.2 }, title)
 		table.insert(fades, { stroke, "Transparency", 0.2 })
 		local rule = new("Frame", { Name = "Rule", Position = UDim2.fromOffset(x, 88), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6 }, body)
 		table.insert(fades, { rule, "BackgroundTransparency", 0 })
-		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, 24), Text = spec.sub or "", TextColor3 = Color3.fromRGB(196, 202, 218), FontFace = uiMed, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
 		fader(fades, 0)
 		if style == "slam" then
 			-- the slam: in from big, a white hit behind the title, the screen jolts
@@ -873,6 +946,22 @@ local function card(spec: any)
 			local e = ease("out", k)
 			rule.Size = UDim2.new(e, -x * e, 0, 3)
 		end)
+	elseif style == "door" then
+		-- the words of a Gate you are stepping into: under the slit of light, in the middle
+		body.AnchorPoint = Vector2.new(0.5, 0)
+		body.Position = UDim2.fromScale(0.5, 0.58)
+		body.Size = UDim2.fromOffset(820, 124)
+		label({ Name = "Kicker", Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 20, ZIndex = 6 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 60), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 56, TextScaled = true, ZIndex = 7 }, body, fades)
+		new("UITextSizeConstraint", { MaxTextSize = 56, MinTextSize = 18 }, title)
+		table.insert(fades, { new("UIStroke", { Color = BLACK, Thickness = 2, Transparency = 0.4 }, title), "Transparency", 0.4 })
+		label({ Name = "Sub", Position = UDim2.fromOffset(0, 94), Size = UDim2.new(1, 0, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 18, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
+		inK = 0.3
+		fader(fades, 0)
+		anim(inK, function(k)
+			state.alpha = ease("smooth", k)
+			fader(fades, state.alpha)
+		end)
 	elseif style == "banner" then
 		-- a band across the screen, slid in from the left, hazard-striped for danger
 		body.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -880,7 +969,7 @@ local function card(spec: any)
 		body.Position = UDim2.fromScale(-0.6, bandY)
 		body.Size = UDim2.new(1, 0, 0, 128)
 		scale.Scale = 1
-		local band = new("Frame", { Name = "Band", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 12, 22), BackgroundTransparency = 0.18, BorderSizePixel = 0, ZIndex = 5 }, body)
+		local band = new("Frame", { Name = "Band", Size = UDim2.fromScale(1, 1), BackgroundColor3 = PLATE, BackgroundTransparency = 0.18, BorderSizePixel = 0, ZIndex = 5 }, body)
 		table.insert(fades, { band, "BackgroundTransparency", 0.18 })
 		for _, y in { 0, 1 } do
 			local edge = new("Frame", { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6 }, body)
@@ -890,9 +979,9 @@ local function card(spec: any)
 			pcall(HunterUi.hazard, band, color, 8)
 		end
 		label({ Name = "Kicker", Position = UDim2.new(0, 0, 0, 12), Size = UDim2.new(1, 0, 0, 22), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.2), FontFace = displayMed, TextSize = 20 * s, ZIndex = 7 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.new(0.1, 0, 0, 34), Size = UDim2.new(0.8, 0, 0, 56), Text = string.upper(spec.title or ""), TextColor3 = WHITE, FontFace = display, TextSize = 52 * s, TextScaled = true, ZIndex = 7 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.new(0.1, 0, 0, 34), Size = UDim2.new(0.8, 0, 0, 56), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 52 * s, TextScaled = true, ZIndex = 7 }, body, fades)
 		new("UITextSizeConstraint", { MaxTextSize = math.floor(54 * s), MinTextSize = 16 }, title)
-		label({ Name = "Sub", Position = UDim2.new(0.1, 0, 0, 94), Size = UDim2.new(0.8, 0, 0, 22), Text = spec.sub or "", TextColor3 = Color3.fromRGB(196, 202, 218), FontFace = uiMed, TextSize = 17 * s, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.new(0.1, 0, 0, 94), Size = UDim2.new(0.8, 0, 0, 22), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17 * s, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, body, fades)
 		inK = 0.4
 		fader(fades, 0)
 		anim(inK, function(k)
@@ -920,9 +1009,9 @@ local function card(spec: any)
 			rings[i] = { r, st }
 		end
 		label({ Name = "Kicker", Position = UDim2.new(0, 0, 0, 220), Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.3), FontFace = displayMed, TextSize = 22, ZIndex = 7 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.new(0, 0, 0, 244), Size = UDim2.new(1, 0, 0, 50), Text = string.upper(spec.title or ""), TextColor3 = WHITE, FontFace = display, TextSize = 46, ZIndex = 7 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.new(0, 0, 0, 244), Size = UDim2.new(1, 0, 0, 50), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 46, ZIndex = 7 }, body, fades)
 		new("UIStroke", { Color = color:Lerp(BLACK, 0.5), Thickness = 2 }, title)
-		label({ Name = "Sub", Position = UDim2.new(0, 0, 0, 294), Size = UDim2.new(1, 0, 0, 22), Text = spec.sub or "", TextColor3 = Color3.fromRGB(200, 206, 222), FontFace = uiMed, TextSize = 17, ZIndex = 7 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.new(0, 0, 0, 294), Size = UDim2.new(1, 0, 0, 22), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, ZIndex = 7 }, body, fades)
 		inK = 0.45
 		fader(fades, 0)
 		anim(inK, function(k)
@@ -950,7 +1039,7 @@ local function card(spec: any)
 			local r = rankOf(who.rank)
 			local c = rankColor(r)
 			local left = side == "left"
-			local p = new("Frame", { Name = if left then "You" else "Them", AnchorPoint = Vector2.new(if left then 0 else 1, 0.5), Position = UDim2.fromScale(if left then -0.5 else 1.5, y), Size = UDim2.fromOffset(440, 84), BackgroundColor3 = Color3.fromRGB(8, 12, 22), BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 5 }, body)
+			local p = new("Frame", { Name = if left then "You" else "Them", AnchorPoint = Vector2.new(if left then 0 else 1, 0.5), Position = UDim2.fromScale(if left then -0.5 else 1.5, y), Size = UDim2.fromOffset(440, 84), BackgroundColor3 = PLATE, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 5 }, body)
 			table.insert(fades, { p, "BackgroundTransparency", 0.2 })
 			new("Frame", { AnchorPoint = Vector2.new(if left then 0 else 1, 0), Position = UDim2.fromScale(if left then 0 else 1, 0), Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = c, BorderSizePixel = 0, ZIndex = 6 }, p)
 			local okB, bdg = pcall(function()
@@ -961,7 +1050,7 @@ local function card(spec: any)
 				bdg.Position = UDim2.new(if left then 0 else 1, if left then 16 else -16, 0.5, 0)
 				bdg.Parent = p
 			end
-			label({ Position = UDim2.fromOffset(if left then 88 else 16, 8), Size = UDim2.new(1, -104, 0, 44), Text = string.upper(tostring(who.name or "")), TextColor3 = WHITE, FontFace = display, TextSize = 40, TextScaled = true, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
+			label({ Position = UDim2.fromOffset(if left then 88 else 16, 8), Size = UDim2.new(1, -104, 0, 44), Text = string.upper(tostring(who.name or "")), TextColor3 = WORDS, FontFace = display, TextSize = 40, TextScaled = true, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
 			label({ Position = UDim2.fromOffset(if left then 88 else 16, 52), Size = UDim2.new(1, -104, 0, 22), Text = LETTERS[r] .. "-RANK HUNTER", TextColor3 = c:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 18, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
 			local t = 0
 			anim(delay + 0.35, function(k)
@@ -978,7 +1067,7 @@ local function card(spec: any)
 		end
 		plate("right", spec.right, 0.26, spec.rightAt or 0)
 		plate("left", spec.left, 0.72, spec.leftAt or 1.1)
-		local vs = label({ Name = "VS", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(160, 70), Text = "VS", TextColor3 = WHITE, FontFace = display, TextSize = 64, TextTransparency = 1, ZIndex = 8 }, body, {})
+		local vs = label({ Name = "VS", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(160, 70), Text = "VS", TextColor3 = WORDS, FontFace = display, TextSize = 64, TextTransparency = 1, ZIndex = 8 }, body, {})
 		table.insert(fades, { vs, "TextTransparency", 0 })
 		new("UIStroke", { Color = RED, Thickness = 3 }, vs)
 		local vsAt = spec.vsAt or 1.8
@@ -1225,7 +1314,7 @@ end
 local function sceneFor(d: any): any
 	local c = Workspace.CurrentCamera
 	local ch, root, hum = me()
-	local S: any = { short = isShort() }
+	local S: any = { short = isShort(), again = Cinematics.metBefore(d) }
 	S.cam = if c then c.CFrame else CFrame.new()
 	S.camFov = (c and c.FieldOfView) or 70
 	S.char, S.root, S.hum = ch, root, hum
@@ -1293,7 +1382,7 @@ local function start(item: any): boolean
 		end
 		return false
 	end
-	if S.short and not plan.screenOnly then
+	if (S.short or S.again) and not plan.screenOnly then
 		plan:fit(math.max(2, plan.length * 0.62))
 	end
 	if item.budget then
@@ -1320,7 +1409,8 @@ local function start(item: any): boolean
 			back = nil
 		end
 	end
-	cur = { plan = plan, data = d, kind = kind, t = 0, nextCue = 1, folder = folder, char = S.char, camStart = S.cam, started = clock() }
+	met[metKey(d)] = true
+	cur = { plan = plan, data = d, kind = kind, hp = if S.hum then S.hum.Health else nil, t = 0, nextCue = 1, folder = folder, char = S.char, camStart = S.cam, started = clock() }
 	watch()
 	return true
 end
@@ -1478,6 +1568,16 @@ function Cinematics.step(dt: number)
 				return
 			end
 		end
+		-- (being hurt ends it: the camera is never held while something can reach you)
+		if not plan.screenOnly and cur.hp and cur.kind ~= "gateFailed" then
+			local _, _, hum = me()
+			local hp = if hum then hum.Health else cur.hp
+			if hp < cur.hp - 0.5 then
+				finish(true)
+				return
+			end
+			cur.hp = hp
+		end
 		while cur and cur.nextCue <= #plan.cues and cur.t >= plan.cues[cur.nextCue].t do
 			local cue = plan.cues[cur.nextCue]
 			cur.nextCue += 1
@@ -1601,6 +1701,7 @@ end
 -- (tests: every boss is new again)
 function Cinematics.forget()
 	table.clear(played)
+	table.clear(met)
 end
 local function same(a: any, b: any): boolean
 	if a.encounter and b.encounter then return a.encounter==b.encounter end
@@ -1614,6 +1715,25 @@ local function same(a: any, b: any): boolean
 	return pa == nil and pb == nil
 end
 
+-- a scene's words alone, small and up out of the way: no jolt, no bars, nothing taken
+local function quietly(d: any)
+	local plan = newPlan(d.kind)
+	local S = sceneFor(d)
+	local ok = pcall(DIRECT[d.kind] or DIRECT.generic, d, S, plan)
+	local spec = ok and (plan.bannerOnly or plan.cardSpec)
+	if not spec or not ensureUi() then
+		return
+	end
+	local quiet = table.clone(spec)
+	if quiet.style ~= "versus" then
+		quiet.style, quiet.top, quiet.right, quiet.center = "soft", true, nil, nil
+	end
+	quiet.hold = 2
+	ui.gui.Enabled = true
+	bind()
+	pcall(card, quiet)
+end
+
 -- THE ENTRY: a cutscene the server (or this client) calls for
 function Cinematics.play(data: any): (boolean, string)
 	if type(data) ~= "table" then
@@ -1625,10 +1745,13 @@ function Cinematics.play(data: any): (boolean, string)
 	Cinematics.syncPrefs()
 	local mode = Cinematics.mode()
 	if mode == "off" then
+		if d.kind == "crowning" and (cfg.walking == nil or cfg.walking()) then
+			quietly(d)
+		end
 		return false, "off"
 	end
 	if (d.kind=="bossIntro" or d.kind=="midBoss" or d.kind=="worldBoss") and not d._again and not d._waited then sceneGeneration+=1 end
-    if d.kind=="worldBoss" and mode=="full" and not d.body and not d._waited and d.at then
+    if d.kind=="worldBoss" and mode=="full" and not d.body and not d._waited and d.at and not (cfg.busy and cfg.busy(d)) then
         d._waited=true
         retryBoss(d,.24)
         return true,"waiting"
@@ -1662,30 +1785,16 @@ function Cinematics.play(data: any): (boolean, string)
 	if cfg.walking and not cfg.walking() then
 		return false, "not walking"
 	end
-	-- the city's spectacles: nothing inside a Gate, the banner alone in a fight
-	if K.city then
+	-- the city's spectacles: nothing inside a Gate; in a fight, on Short, or once you have seen one,
+	-- its words alone. Your own rank or class in a fight: words too.
+	if K.city or K.own then
 		local where = if cfg.where then cfg.where() else "city"
-		if where == "dungeon" then
+		if K.city and where == "dungeon" then
 			return false, "elsewhere"
 		end
-		local busy = (cfg.busy and cfg.busy(d)) or mode == "short"
-		if busy then
-			local plan = newPlan(d.kind)
-			local okB = pcall(DIRECT[d.kind] or DIRECT.generic, d, sceneFor(d), plan)
-			local spec = okB and (plan.bannerOnly or plan.cardSpec)
-			if spec then
-				-- (out of the way of the fight: up top, no jolt)
-				local quiet = table.clone(spec)
-				if quiet.style == "slam" or quiet.style == "banner" then
-					quiet.style, quiet.top = "soft", true
-				end
-				quiet.hold = 2
-				if ensureUi() then
-					ui.gui.Enabled = true
-					bind()
-				end
-				pcall(card, quiet)
-			end
+		local busy = cfg.busy and cfg.busy(d)
+		if busy or (K.city and (mode == "short" or d.kind == "eventStart" or Cinematics.metBefore(d))) then
+			quietly(d)
 			return false, "banner"
 		end
 	end
@@ -1993,6 +2102,9 @@ function Cinematics.tryPending(): boolean
 	if not root or not hum or hum.Health <= 0 then
 		return false
 	end
+	if cfg.busy and cfg.busy({ kind = "rankUp" }) then
+		return false
+	end
 	local p = pendingRank
 	pendingRank = nil
 	local ok = Cinematics.play({ kind = "rankUp", rank = p.rank, from = p.from })
@@ -2218,25 +2330,28 @@ local function gateLabel(d: any, rank: number): string
 end
 
 -- YOU ARE IN THE GATE. The server has already put you at the way in. Words on the screen only:
---   full   the screen is black as you arrive, the Gate's name and rank on it, and it fades in on
---          the entrance (2.4 s)
+--   full   the screen is black as you arrive, a slit of light with the Gate's name under it, and the
+--          dark parts on the entrance (2.3 s; 1.5 once you have been through one)
 --   short  the name card alone, over the room (1.6 s)
 -- The camera and the controls are never taken, so nothing here can leave them stuck.
 DIRECT.gateEnter = function(d, S, P)
 	local rank = rankOf(d.rank)
 	local red = d.red == true
 	local quick = Cinematics.mode() ~= "full" or S.short
-	local spec = { style = "soft", center = not quick, gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = if quick then 1 else 1.35 }
+	local shut = if S.again then 0.65 else 1.35
+	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = if quick then 1 else shut - 0.1 }
 	P.cardSpec = spec
 	P.followsMe = false
-	P:screen(if quick then 1.6 else 2.4)
+	P:screen(if quick then 1.6 elseif S.again then 1.5 else 2.3)
 	P:at(0, function()
-		sound("gate.enter", nil, { rank = rank })
 		if not quick then
-			-- (black at once, held while the room arrives, then in on the entrance)
-			flash(BLACK, 1, 0.65, 1.55, true)
+			doors(rankColor(rank, red), shut, 0.6)
 		end
 		card(table.clone(spec))
+	end)
+	-- (the sound is the Gate letting you through: on the parting, not on the black)
+	P:at(if quick then 0 else math.max(0, shut - 0.1), function()
+		sound("gate.enter", nil, { rank = rank })
 	end)
 end
 
@@ -2259,28 +2374,28 @@ DIRECT.doorCloses = function(d, S, P)
 	local roomMid = look
 	P.ignore = S.ignore
 	P.followsMe = false
-	local spec = { style = "slam", rank = rank, color = COLD, kicker = "DOUBLE DUNGEON", title = d.title or "THE DOOR CLOSES", sub = "There is no way back. Follow the rules.", hold = 1.6 }
+	local spec = { style = "slam", rank = rank, color = COLD, kicker = "DOUBLE DUNGEON", title = d.title or "THE DOOR CLOSES", sub = "There is no way back. Follow the rules.", hold = 1.4 }
 	P.cardSpec = spec
 	-- 1. a whip round to the way back
-	P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, doorMid, eyeNear), { ease = "inOutExpo", blur = 16, fov = { S.camFov, 58 }, collide = false })
+	P:shot(0.25, MOVES.whip(S.cam.Position, S.camAhead, doorMid, eyeNear), { ease = "inOutExpo", blur = 16, fov = { S.camFov, 58 }, collide = false })
 	-- 2. a push in as the stone comes down
-	P:shot(1.45, MOVES.dolly(eyeNear, eyeClose, doorMid + UP * 1, doorMid), { ease = "out", fov = { 58, 50 }, roll = { 0, 2 } })
+	P:shot(1.15, MOVES.dolly(eyeNear, eyeClose, doorMid + UP * 1, doorMid), { ease = "out", fov = { 58, 50 }, roll = { 0, 2 } })
 	-- 3. it's shut: a held beat on it
-	P:shot(0.9, MOVES.hold(eyeClose, doorMid, UP * 0.2), { ease = "smooth", fov = { 50, 48 }, roll = { 2, 1 } })
+	P:shot(0.5, MOVES.hold(eyeClose, doorMid, UP * 0.2), { ease = "smooth", fov = { 50, 48 }, roll = { 2, 1 } })
 	-- 4. slowly round to the room
-	P:shot(1.6, MOVES.dolly(eyeClose, eyeClose + inward * 6 + UP * 3, doorMid, roomMid), { ease = "inOut", fov = { 48, 62 }, roll = { 1, 0 } })
+	P:shot(1.1, MOVES.dolly(eyeClose, eyeClose + inward * 6 + UP * 3, doorMid, roomMid), { ease = "inOut", fov = { 48, 62 }, roll = { 1, 0 } })
 	local slab: BasePart? = nil
-	P:at(0.3, function()
+	P:at(0.1, function()
 		slab = part({ Name = "DoorClosesSlab", Size = Vector3.new(22, 17, 2.4), CFrame = CFrame.new(base + UP * (8.5 + 17) + inward * 1.6), Color = Color3.fromRGB(18, 18, 24), Material = Enum.Material.Basalt }, S.folder or cfg.root)
 		sound("gate.red", doorMid, { rank = rank })
 		call("CombatFx", "shake", 0.3)
-		anim(1.2, function(k)
+		anim(1.15, function(k)
 			if slab then
 				slab.CFrame = CFrame.new(base + UP * (8.5 + 17 * (1 - ease("in", k))) + inward * 1.6)
 			end
 		end)
 	end)
-	P:at(1.55, function()
+	P:at(1.25, function()
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 1)
 		call("CombatFx", "sealed", doorMid, true)
@@ -2288,11 +2403,11 @@ DIRECT.doorCloses = function(d, S, P)
 		card(spec)
 	end)
 	P.grade = function(t: number)
-		local k = math.clamp((t - 1.5) / 0.4, 0, 1)
+		local k = math.clamp((t - 1.2) / 0.4, 0, 1)
 		return { sat = -0.1 - 0.2 * k, con = 0.08 + 0.1 * k, tint = WHITE:Lerp(Color3.fromRGB(200, 215, 255), k) }
 	end
 	P.vignette = function(t: number)
-		return 0.25 + 0.2 * math.clamp((t - 1.5) / 0.5, 0, 1)
+		return 0.25 + 0.2 * math.clamp((t - 1.2) / 0.5, 0, 1)
 	end
 	P.cleanup = {
 		function()
@@ -2308,36 +2423,44 @@ DIRECT.doorCloses = function(d, S, P)
 	P.handBack = { face = roomMid }
 end
 
--- A BOSS WAKES (and a lesser one: `mid`)
--- A BOSS (or a mid-boss) WAKES. Short, and only ever about a boss that is really there:
---   full   the camera turns from you to it and eases in while its name lands (3 s at most, a
---          mid-boss 2.2), then it is yours again, facing it
---   short  its name card alone: the camera and the controls are never taken
--- A boss that isn't on this client yet (still streaming in), or is too far to see, or you being
--- down, gets the name card alone too. The fight's HUD is back the moment it ends.
+-- A BOSS (or a mid-boss) WAKES. Three shots, a cut between each, and only ever of a boss that is
+-- really there:
+--   1  how big it is: from behind its shoulder with you small in front of it, or up it from the
+--      floor, or its face alone (by its size and its own score, so two bosses don't start alike)
+--   2  it roars and its name lands
+--   3  over your own shoulder, drawing back to where your camera will be: when it is yours again
+--      nothing jumps, and you are facing it
+-- Three seconds, a mid-boss 2.2. The camera never leaves you, and its name comes alone, if you
+-- have met it this session, on Short, if it isn't on this client yet, is too far to see, or you
+-- are down. The fight's HUD is back the moment it ends.
 local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local rank = rankOf(d.rank)
-	local spec = { style = "slam", rank = rank, red = d.red, kicker = string.format("%s-RANK %s", LETTERS[rank], if mid then "GUARDIAN" else "BOSS"), title = d.title or "Boss", sub = d.sub, hold = if mid then 1.1 else 1.5 }
+	local score = d.score
+	local tint = if score then Color3.fromHSV(score.hue, 0.66, 1) else rankColor(rank, d.red)
+	local spec = { style = "slam", rank = rank, red = d.red, kicker = string.format("%s-RANK %s", LETTERS[rank], if mid then "GUARDIAN" else "BOSS"), title = d.title or "Boss", sub = d.sub, hold = if mid then 1 else 1.35 }
 	P.cardSpec = spec
 	P.followsMe = false
 	local max = if mid then Cinematics.MAX.midBoss else Cinematics.MAX.bossIntro
 	local len = math.clamp((tonumber(d.hold) or max) - 0.25, 1.5, max)
-	local function cardOnly()
+	local at = v3(d.at)
+	local model = if d.body and d.body.Parent then d.body elseif at then modelNear(at, "Boss", 45) else nil
+	local B = bounds(model)
+	local center, size = v3(d.center), v3(d.extent)
+	if not B and center and size then
+		B = { center = center, size = size, bottom = center.Y - size.Y * 0.5, top = center.Y + size.Y * 0.5 }
+	end
+	local function nameAlone()
 		P:screen(math.min(len, spec.hold + 0.55))
 		P:at(0, function()
+			if B then
+				roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5, B.size.Z * 0.5))
+			end
 			card(table.clone(spec))
 			call("UiSounds", "play", "bossStart")
 		end)
 	end
-	local at = v3(d.at)
-	local model = if d.body and d.body.Parent then d.body elseif at then modelNear(at, "Boss", 45) else nil
-	local B = bounds(model)
-	local center,size=v3(d.center),v3(d.extent)
-    if not B and center and size then
-        B={center=center,size=size,bottom=center.Y-size.Y*.5,top=center.Y+size.Y*.5}
-    end
-    if Cinematics.mode() ~= "full" or S.short or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
-		cardOnly()
+	if Cinematics.mode() ~= "full" or S.short or S.again or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
+		nameAlone()
 		return
 	end
 	local ignore = ignoreList({ S.folder, model })
@@ -2348,48 +2471,65 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local c = B.center
 	local foot = Vector3.new(c.X, B.bottom, c.Z)
 	local front = flat(S.me - foot) or flat((v3(d.look) or S.me) - foot) or Vector3.new(0, 0, 1)
-	local side = front:Cross(UP).Unit
+	local hand = if score then score.sign elseif #tostring(spec.title) % 2 == 0 then 1 else -1
+	local side = front:Cross(UP).Unit * hand
+	local face = foot + UP * (H * 0.84)
 	local chest = foot + UP * (H * 0.6)
-	local back = math.min((R + H * 1.1 + 8), math.max(10, (S.me - foot).Magnitude * 0.9))
-	local heading=math.atan2(front.Z,front.X)
-    local score=d.score
-    local form=if score then score.form else 1
-    local tint=if score then Color3.fromHSV(score.hue,.66,1) else rankColor(rank,d.red)
-    local handed=if score then score.sign elseif #tostring(spec.title)%2==0 then 1 else -1
-    local distance=math.max(R*1.7+3,math.min(back,H*1.28+R+3))
-    local rise=math.max(2.3,H*({.12,.48,.23,.74,.95,.38,.61,.16})[form])
-    local pivot=foot+UP*(H*.44)
-    local face=foot+UP*(H*.69)
-    local a=heading-handed*(if score then score.arc else .53)
-    local eye=clearEye(pivot,foot+Vector3.new(math.cos(a)*distance,rise,math.sin(a)*distance),ignore)
-    if (eye-pivot).Magnitude<R+1 then cardOnly() return end
-    P.handBack={face=c}
-    local first=len*(if score then .19+score.variant*.105 else .3)
-    if score and score.script then
-        require(script.Parent.BossDance).cues(P,score,foot,side,H,tint,len,call,sound)
-        require(script.Parent.BossDance).shots(P,MOVES,score.script,foot,front,side,H,distance,S.cam.Position,S.camAhead,S.camFov,len,function(at,p) return clearEye(at,p,ignore) end)
-    else
-    P:shot(first,MOVES.dolly(S.cam.Position,eye,S.camAhead,pivot),{ease="inOut",fov={S.camFov,65}})
-    local radius=Vector3.new(eye.X-foot.X,0,eye.Z-foot.Z).Magnitude
-    local endR=math.max(R*1.52+2,distance*.79)
-    local height=math.max(3,H*.47)
-    local split=({.45,.72,.51,.63,.55,.74,.48,.64})[form]
-    local swing=heading+handed*(if form==7 or form==4 then .44 else .08)
-    local elevation=height*({1.32,.76,.87,.66,.83,1.24,1,.74})[form]
-    local middle=foot+Vector3.new(math.cos(swing)*endR,elevation,math.sin(swing)*endR)
-    local finish=clearEye(chest,foot+front*distance+UP*height,ignore)
-    if form==2 or form==5 or form==8 then
-        P:shot((len-first)*split,MOVES.dolly(eye,middle,pivot,face),{ease="out",fov={65,49},focus=face})
-    else
-        P:shot((len-first)*split,MOVES.orbit(foot,a,swing,radius,endR,eye.Y-foot.Y,elevation,pivot,face),{ease="smooth",fov={65,49},focus=face})
-    end
-    P:shot(len-P.length,MOVES.dolly(middle,finish,face,chest),{ease="out",fov={49,60}})
-    end
+	-- (an eye that a wall pushed into the boss is no use: that shot is another one)
+	local function clear(focus: Vector3, want: Vector3): Vector3?
+		local eye = clearEye(focus, want, ignore)
+		local out = Vector3.new(eye.X - foot.X, 0, eye.Z - foot.Z).Magnitude
+		return if out >= R * 0.7 + 1 then eye else nil
+	end
+
+	-- 2's place first: with nowhere to stand in front of it, there's no scene
+	local roarEye = clear(chest, foot + front * (R + H * 0.95 + 3) - side * (H * 0.36) + UP * math.max(1.6, H * 0.24))
+	if not roarEye then
+		nameAlone()
+		return
+	end
+	-- 1. how big it is
+	local form = if score then score.form else #tostring(spec.title)
+	local mine = S.me + UP * 1.2
+	local behind = if (B.center - S.me).Magnitude > R + 9 and (H >= 14 or form % 3 == 1) then clear(face, foot - front * (R * 0.75 + H * 0.3 + 2) + side * (R * 0.8 + H * 0.12) + UP * (H * 1.02)) else nil
+	local up = clear(foot + UP * (H * 0.3), foot + front * (R + H * 0.5 + 2) + side * (R * 0.6) + UP * 0.9)
+	local near = clear(face, face + front * (R + H * 0.62 + 2) + side * (H * 0.34) - UP * (H * 0.06))
+	local first = len * 0.34
+	if behind and not mid then
+		P:shot(first, MOVES.dolly(behind, behind + front * (H * 0.09), mine, mine), { ease = "out", fov = { 50, 46 }, focus = face })
+	elseif up and (mid or form % 3 == 2) then
+		P:shot(first, MOVES.dolly(up, up + UP * (H * 0.05), foot + UP * (H * 0.12), foot + UP * (H * 0.86)), { ease = "smooth", fov = { 64, 58 }, focus = chest })
+	elseif near then
+		P:shot(first, MOVES.dolly(near, near:Lerp(face, 0.12), face, face), { ease = "out", fov = { 38, 34 }, focus = face })
+	else
+		first = 0
+	end
+	-- 2. the roar and its name
+	local second = len * (if first > 0 then 0.36 else 0.62)
+	P:shot(second, MOVES.dolly(roarEye, roarEye:Lerp(chest, 0.1), chest, foot + UP * (H * 0.66)), { ease = "out", fov = { 60, 55 }, focus = chest })
+	-- 3. over your shoulder, back to where your own camera stands (client/Cinematics handBack)
+	local focus = S.me + UP * 1.5
+	local ahead = -front
+	local dist = math.clamp((S.cam.Position - focus).Magnitude, 6, 40)
+	local yours = focus - ahead * dist + UP * (dist * 0.32)
+	local shoulder = focus - ahead * math.min(5, dist * 0.6) + side * 1.4 + UP * 1.3
+	P:shot(len - first - second, MOVES.dolly(shoulder, yours, chest, focus), { ease = "inOut", fov = { 58, S.camFov }, focus = focus })
+	P.handBack = { face = c }
+
+	if score and score.script then
+		pcall(function()
+			require(script.Parent.BossDance).act(P, score.script)
+		end)
+	end
 	P:at(0, function()
 		sound("gate.surge", c, { rank = rank })
+		-- (you turn to it: the last shot is over your shoulder)
+		pcall(function()
+			S.root.CFrame = aim(S.root.CFrame.Position, S.root.CFrame.Position + ahead)
+		end)
 	end)
-	P:at(first, function()
-        if score then cracks(S.folder,foot,tint,math.max(R*1.6,6),score.rays) end
+	P:at(first + 0.06, function()
+		cracks(S.folder, foot, tint, math.max(R * 1.6, 6), if score then score.rays else 9)
 		roar(model, foot + UP * 0.3, tint, math.max(R, H * 0.3))
 		card(table.clone(spec))
 		call("UiSounds", "play", "bossStart")
@@ -2405,6 +2545,20 @@ end
 
 -- THE GATE IS CLEARED: a beat of slow motion, then round you
 DIRECT.gateCleared = function(d, S, P)
+	if S.again and not S.short then
+		-- (the tenth Gate: its words, and you are already walking to the spoils)
+		local r = rankOf(d.rank)
+		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = d.title, hold = 1.3 }
+		P.cardSpec = spec
+		P:screen(1.9)
+		P:at(0, function()
+			sound("gate.close", nil, { rank = r })
+			call("CombatFx", "roomClear", S.me)
+			call("UiSounds", "play", "unlock")
+			card(table.clone(spec))
+		end)
+		return
+	end
 	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
 	local head = feet + UP * 4.4
 	local chest = feet + UP * 3
@@ -2412,8 +2566,8 @@ DIRECT.gateCleared = function(d, S, P)
 	local a0 = math.atan2(from.Z, from.X)
 	local rank = rankOf(d.rank)
 	P.ignore = S.ignore
-	P:shot(0.8, MOVES.orbit(feet, a0, a0 + 0.25, 10, 8.5, 3.8, 3.4, chest + UP * 0.6, chest + UP * 0.6), { ease = "out", fov = { S.camFov, 48 }, focus = chest, dof = { at = chest, radius = 3, far = 0.5 } })
-	P:shot(2.8, MOVES.orbit(feet, a0 + 0.25, a0 + 2.5, 8.5, 12, 3.4, 5.8, chest + UP * 0.6, chest + UP * 0.4), { ease = "inOut", fov = { 48, 60 }, focus = chest })
+	P:shot(0.6, MOVES.orbit(feet, a0, a0 + 0.2, 10, 8.5, 3.8, 3.4, chest + UP * 0.6, chest + UP * 0.6), { ease = "out", fov = { S.camFov, 48 }, focus = chest, dof = { at = chest, radius = 3, far = 0.5 } })
+	P:shot(1.8, MOVES.orbit(feet, a0 + 0.2, a0 + 1.5, 8.5, 11, 3.4, 5, chest + UP * 0.6, chest + UP * 0.4), { ease = "inOut", fov = { 48, 60 }, focus = chest })
 	local slowed: { [any]: number } = {}
 	local function slow(on: boolean)
 		pcall(function()
@@ -2444,14 +2598,14 @@ DIRECT.gateCleared = function(d, S, P)
 		call("CombatFx", "punch", 6)
 		sound("gate.close", nil, { rank = rank })
 	end)
-	P:at(0.8, function()
+	P:at(0.6, function()
 		slow(false)
 		call("CombatFx", "roomClear", feet + UP * 3)
 		call("CombatFx", "emitAt", "motes", CFrame.new(feet + UP * 0.5), 28, GOLD, 1.5)
 		call("UiSounds", "play", "unlock")
 	end)
-	P:at(0.95, function()
-		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title, hold = 2.1 })
+	P:at(0.7, function()
+		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title, hold = 1.4 })
 	end)
 	P.grade = function(t: number)
 		local k = 1 - math.clamp((t - 0.6) / 0.6, 0, 1)
@@ -2474,23 +2628,23 @@ DIRECT.gateFailed = function(d, S, P)
 	P.followsMe = false
 	local e0 = focus + dir * 7 + side * 1.5 + UP * 2.5
 	local e1 = clearEye(focus + UP * 1.5, focus + dir * 20 + side * 4 + UP * 12, S.ignore)
-	P:shot(4, MOVES.dolly(e0, e1, focus + UP * 1.5, focus + UP * 0.5), { ease = "smooth", fov = { 55, 64 }, roll = { 0, 3 } })
+	P:shot(2.6, MOVES.dolly(e0, e1, focus + UP * 1.5, focus + UP * 0.5), { ease = "smooth", fov = { 55, 64 }, roll = { 0, 3 } })
 	P:at(0, function()
 		call("UiSounds", "play", "defeat")
 		call("CombatFx", "shake", 0.25)
 	end)
-	P:at(0.8, function()
-		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title, hold = 2.2 })
+	P:at(0.4, function()
+		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title, hold = 1.4 })
 	end)
-	P:at(3.2, function()
-		fadeTo(BLACK, 0.8)
+	P:at(2, function()
+		fadeTo(BLACK, 0.55)
 	end)
 	P.grade = function(t: number)
-		local k = ease("smooth", t / 1.4)
+		local k = ease("smooth", t / 0.9)
 		return { sat = -0.9 * k, con = 0.05 + 0.15 * k, bri = -0.03 * k, tint = WHITE:Lerp(Color3.fromRGB(205, 215, 235), k) }
 	end
 	P.vignette = function(t: number)
-		return 0.45 * ease("smooth", t / 1.5)
+		return 0.45 * ease("smooth", t / 1)
 	end
 	P.handBack = { keep = true }
 	P.cardSpec = { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title }
@@ -2544,7 +2698,7 @@ DIRECT.crownRise=function(d,S,P)
     P.cardSpec=spec
     P:shot(.52,MOVES.whip(S.cam.Position,S.camAhead,focus,eye),{ease="inOutExpo",blur=11,fov={S.camFov,78},collide=false})
     P:shot(1.65,MOVES.dolly(eye,over,focus,focus+UP*4),{ease="smooth",fov={78,49},roll={-6,0}})
-    P:shot(1.35,MOVES.dolly(low,low+UP*8,focus,base+UP*5),{ease="inOut",fov={65,77}})
+    P:shot(1.05,MOVES.dolly(low,low+UP*8,focus,base+UP*5),{ease="inOut",fov={65,77}})
     P:at(.55,function()
         card(spec)
         sound("bell.ring",focus,{rank=4})
@@ -2560,7 +2714,7 @@ end
 DIRECT.worldBoss = function(d, S, P)
 	local at = v3(d.at) or (S.me + S.facing * 80)
 	local rank = rankOf(d.rank or 6)
-	local hold = math.clamp(tonumber(d.hold) or 4.5, 3.4, 6)
+	local hold = math.clamp(tonumber(d.hold) or 3.6, 3, 3.6)
 	local model = if d.body and d.body.Parent then d.body else modelNear(at, "Boss", 80)
 	local B = bounds(model)
     if not B and d.center and d.extent then
@@ -2583,14 +2737,15 @@ DIRECT.worldBoss = function(d, S, P)
 	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3 - side*D*.24, ignore)
 	local spec = { style = "banner", danger = true, rank = rank, color = tint, kicker = if d.war then "ROGUE HUNTER" elseif d.siegeBoss then "THE OLD CROWNS" elseif d.island then "ISLAND GUARDIAN" else "WORLD BOSS", title = d.title or "Something huge", sub = d.sub, hold = math.max(1.4, hold * 0.4) }
 	P.cardSpec = spec
-	if profile and profile.script and not S.short then
-        require(script.Parent.BossDance).cues(P,profile,base,side,H,tint,hold,call,sound)
-        require(script.Parent.BossDance).shots(P,MOVES,profile.script,base,toMe,toMe:Cross(UP).Unit,H,D,S.cam.Position,S.camAhead,S.camFov,hold,function(at,p) return clearEye(at,p,ignore) end)
-    else
-    P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, base + UP * (H * 0.3), e0), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 72 }, collide = false })
-	P:shot(hold * 0.55, MOVES.dolly(e0, e1, base + UP * (H * 0.25), base + UP * (H * 0.6)), { ease = "inOut", fov = { 72, 66 }, roll = { 4, 1 } })
-	P:shot(hold * 0.45 - 0.35, MOVES.dolly(e1, e2, base + UP * (H * 0.6), base + UP * (H * 0.66)), { ease = "smooth", fov = { 66, 62 } })
+	if profile and profile.script then
+		pcall(function()
+			require(script.Parent.BossDance).act(P, profile.script)
+		end)
 	end
+	-- the street at its feet as it cracks; then all of it, from low down; its name lands on the second
+	P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, base + UP * (H * 0.3), e0), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 72 }, collide = false })
+	P:shot(hold * 0.55, MOVES.dolly(e0, e1, base + UP * (H * 0.25), base + UP * (H * 0.6)), { ease = "inOut", fov = { 72, 66 }, roll = { 3, 0 } })
+	P:shot(hold * 0.45 - 0.35, MOVES.dolly(e1, e2, base + UP * (H * 0.6), base + UP * (H * 0.66)), { ease = "smooth", fov = { 66, 62 } })
     P:at(0.35, function()
 		cracks(S.folder, base, tint, math.clamp(H * 1.4, 24, 120), 18)
 		call("CombatFx", "groundRing", base + UP * 0.2, tint, math.clamp(H * 1.6, 20, 140), { dust = true })
@@ -2617,26 +2772,10 @@ DIRECT.worldBoss = function(d, S, P)
 	P.handBack = { face = base + UP * (H * 0.5) }
 end
 
--- A CITY EVENT: a flyover and its banner
+-- A CITY EVENT: its words, at the top (Cinematics.play never lets it take the camera)
 DIRECT.eventStart = function(d, S, P)
-	local spec = { style = "banner", rank = rankOf(d.rank or 3), color = Color3.fromRGB(120, 200, 255), kicker = "CITY EVENT", title = d.title or "Something's happening", sub = d.sub, hold = 2.4 }
-	P.cardSpec = spec
-	local at = v3(d.at)
-	if not at then
-		P.bannerOnly = spec
-		return
-	end
-	local dir = flat(at - S.me) or S.facing
-	local side = dir:Cross(UP).Unit
-	local h = math.clamp(probe(at + UP * 2, UP, 300, S.ignore) * 0.6, 24, 40)
-	P.ignore = S.ignore
-	local e0 = at - dir * 70 + side * 22 + UP * h
-	local e1 = at + dir * 24 + side * 14 + UP * (h * 0.75)
-	P:shot(3.4, MOVES.dolly(e0, e1, at, at + UP * 2), { ease = "inOut", fov = { 60, 64 }, roll = { -3, 2 }, collide = false })
-	P:at(0.35, function()
-		card(spec)
-	end)
-	P.handBack = { keep = true }
+	P.bannerOnly = { style = "soft", top = true, rank = rankOf(d.rank or 3), color = Color3.fromRGB(120, 200, 255), kicker = "CITY EVENT", title = d.title or "Something's happening", sub = d.sub, hold = 2 }
+	P.cardSpec = P.bannerOnly
 end
 
 -- YOUR RANK ROSE: light round you, the badge forms
@@ -2649,17 +2788,17 @@ DIRECT.rankUp = function(d, S, P)
 	local was = tonumber(d.from) or 0
 	local kicker = if was <= 0 then "AWAKENED" elseif d.reawaken or was >= 1 then "RE-AWAKENING" else "RANK UP"
 	P.ignore = S.ignore
-	P:shot(1.6, MOVES.orbit(feet, a0, a0 + 1.1, 11, 10, 0.9, 1.9, feet + UP * 2, feet + UP * 3), { ease = "inOut", fov = { 62, 56 }, dof = { radius = 3, far = 0.45 } })
+	P:shot(1.3, MOVES.orbit(feet, a0, a0 + 1.1, 11, 10, 0.9, 1.9, feet + UP * 2, feet + UP * 3), { ease = "inOut", fov = { 62, 56 }, dof = { radius = 3, far = 0.45 } })
 	-- (up to your face, and you drift to the left third: the badge forms on the right)
 	local rise = MOVES.orbit(feet, a0 + 1.1, a0 + 1.6, 10, 10.5, 1.9, 3.6, feet + UP * 3, feet + UP * 3.2)
-	P:shot(2.4, function(k: number)
+	P:shot(2.1, function(k: number)
 		local eye, at = rise(k)
 		local fwd = flat(at - eye) or Vector3.new(0, 0, -1)
 		return eye, at + fwd:Cross(UP) * (3 * k)
 	end, { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
 	P:at(0, function()
 		-- (drawn in round your feet, your body sunk and shut: client/MoveBeats.rise, PlayerAnim's gather)
-		if call("MoveBeats", "rise", feet, { color = color, tier = rank, wait = 1.5 }) ~= true then
+		if call("MoveBeats", "rise", feet, { color = color, tier = rank, wait = 1.2 }) ~= true then
 			pillar(S.folder, feet, color, 46, 3.8)
 			call("CombatFx", "groundRing", feet + UP * 0.15, color, 7, { dust = true })
 		end
@@ -2667,13 +2806,13 @@ DIRECT.rankUp = function(d, S, P)
 		call("CombatFx", "light", feet + UP * 3, color, 5, 8, 20, 3.5)
 		call("UiSounds", "play", "shimmer")
 		local body = me()
-		call("PlayerAnim", "cast", body, "G", 1.5)
+		call("PlayerAnim", "cast", body, "G", 1.2)
 		P.body = body
 	end)
-	P:at(1.5, function()
+	P:at(1.2, function()
 		call("PlayerAnim", "cast", P.body, "G")
 	end)
-	P:at(1.5, function()
+	P:at(1.2, function()
 		flash(WHITE, 0.34, 0.3)
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 0.55)
@@ -2717,6 +2856,93 @@ DIRECT.classUp = function(d, S, P)
 	P.grade = function(t: number)
 		local k = math.clamp(t / 0.6, 0, 1)
 		return { sat = 0.1 * k, con = 0.14, tint = WHITE:Lerp(color:Lerp(WHITE, 0.75), k) }
+	end
+	P.handBack = { keep = true }
+end
+
+-- YOUR CLASS IS CROWNED (the class trials): filmed where you stand, you are never moved. Each step
+-- up is a bigger scene: 1 the gather and the burst; 2 opens behind you, the light already rising;
+-- 3 opens on your weapon hand, then your back, then your face, and holds on you at the end.
+local STEPS = { "A NEW FORM", "A HIGHER FORM", "THE HIGHEST FORM" }
+DIRECT.crowning = function(d, S, P)
+	local tier = math.clamp(math.floor(tonumber(d.tier) or 1), 1, 3)
+	local color = rankColor(3 + tier)
+	if typeof(d.color) == "Color3" then
+		color = d.color
+	elseif type(d.color) == "table" then
+		local r, g, b = tonumber(d.color.r or d.color[1]), tonumber(d.color.g or d.color[2]), tonumber(d.color.b or d.color[3])
+		if r and g and b then
+			color = if math.max(r, g, b) > 1 then Color3.fromRGB(r, g, b) else Color3.new(r, g, b)
+		end
+	end
+	local rank = 3 + tier
+	local kicker = if type(d.subclass) == "string" and d.subclass ~= "" and d.subclass ~= d.title then STEPS[tier] .. "  ·  " .. d.subclass else STEPS[tier]
+	local spec = { style = "slam", rank = rank, color = color, kicker = kicker, title = d.title or STEPS[tier], sub = d.sub, hold = if S.short then 0.9 else 1.1 + tier * 0.2 }
+	P.cardSpec = spec
+	P.ignore = S.ignore
+	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
+	local toward = v3(d.face)
+	local ahead = (toward and flat(if toward.Magnitude < 1.5 then toward else toward - S.me)) or S.facing
+	local side = ahead:Cross(UP).Unit
+	local chest, head = feet + UP * 3, feet + UP * 4.5
+	local function eye(f: number, r: number, h: number): Vector3
+		return clearEye(chest, feet + ahead * f + side * r + UP * h, S.ignore)
+	end
+	local burst: number
+	if S.short then
+		burst = 0.35
+		P:shot(1.6, MOVES.dolly(eye(9, 2, 1.4), eye(10, 1.4, 1.8), chest, chest + UP * 0.6), { ease = "out", fov = { 56, 60 } })
+	else
+		-- (the light coming up is what every step shares; what comes before it is the step's own)
+		if tier == 3 then
+			-- your hand, and what's in it
+			P:shot(0.8, MOVES.dolly(eye(3.6, 3.4, 1.5), eye(3, 3, 1.9), feet + side * 1.4 + UP * 1.7, feet + side * 1.3 + UP * 2.1), { ease = "smooth", fov = { 42, 38 } })
+		end
+		if tier >= 2 then
+			-- your back, the light in front of you
+			P:shot(1, MOVES.dolly(eye(-9, -2.2, 1.2), eye(-7.6, -1.2, 1.5), chest + UP * 0.4, head), { ease = "smooth", fov = { 52, 48 } })
+		end
+		if tier == 3 then
+			P:shot(0.8, MOVES.dolly(eye(5.2, -0.9, 4.2), eye(4.4, -0.5, 4.4), head, head), { ease = "out", fov = { 34, 31 } })
+		else
+			P:shot(1.1, MOVES.dolly(eye(8.4, 2.4, 0.9), eye(7, 1.6, 1.4), chest, chest + UP * 0.5), { ease = "in", fov = { 52, 48 } })
+		end
+		burst = P.length
+		local far = if tier == 3 then 15 else 12
+		P:shot(1.9 + (if tier == 3 then 0.5 else 0), MOVES.dolly(eye(far * 0.7, -1.2, 0.9), eye(far, -2.4, 1.6), chest + UP * 0.6, chest + UP * (0.8 + tier * 0.3)), { ease = "outExpo", fov = { 60, 66 }, roll = { 2, 0 } })
+	end
+	P:at(0, function()
+		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = rank, wait = burst })
+		call("UiSounds", "play", "shimmer")
+		P.body = me()
+		call("PlayerAnim", "cast", P.body, "G", burst)
+	end)
+	P:at(burst, function()
+		call("PlayerAnim", "cast", P.body, "G")
+		flash(WHITE, 0.18 + tier * 0.05, 0.3)
+		call("CombatFx", "impactFrame", "black")
+		call("CombatFx", "shake", 0.4 + tier * 0.15)
+		if tier >= 2 then
+			cracks(S.folder, feet, color, 6 + tier * 4, 8 + tier * 2)
+		end
+		if tier == 3 then
+			pillar(S.folder, feet, color, 60, 2.2)
+		end
+		card(table.clone(spec))
+	end)
+	if tier == 3 and not S.short then
+		P:at(burst + 0.45, function()
+			call("CombatFx", "groundRing", feet + UP * 0.15, color, 26, { dust = true })
+			call("CombatFx", "emitAt", "motes", CFrame.new(feet + UP * 0.5), 26, color, 1.4)
+		end)
+	end
+	local seconds = tonumber(d.seconds)
+	if seconds and seconds >= 1.5 then
+		P:fit(seconds)
+	end
+	P.grade = function(t: number)
+		local k = math.clamp(t / 0.5, 0, 1)
+		return { sat = 0.08 * k, con = 0.14, tint = WHITE:Lerp(color:Lerp(WHITE, 0.8), k) }
 	end
 	P.handBack = { keep = true }
 end
