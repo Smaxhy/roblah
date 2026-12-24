@@ -479,10 +479,72 @@ local function meshOf(d)
 	end)
 	return if ok then m else nil
 end
+-- THE MODELLED BODY AND CLOTHES (Hunter/Garb): in the game each unseen tagged part gets its mesh laid
+-- on it by the client; offline nothing can build a mesh, so its shape goes along with the dump
+-- (once for each mesh) and the renderer draws it. The square limb under a modelled one isn't drawn.
+local garbShapes: { [string]: any } = {}
+local function garbShape(h, key: string): any
+	if garbShapes[key] == nil then
+		garbShapes[key] = false
+		local ok, err = pcall(function()
+			local s = h.require(h.sharedRoot.Hunter.Garb).shape(key)
+			if not s then
+				return
+			end
+			local p, n, c, t = {}, {}, {}, {}
+			for i = 1, s.nv do
+				local a, b, k = s.pos[i], s.nrm[i], s.col[i]
+				for _, x in { a.X, a.Y, a.Z } do
+					table.insert(p, math.floor(x * 1000 + 0.5) / 1000)
+				end
+				for _, x in { b.X, b.Y, b.Z } do
+					table.insert(n, math.floor(x * 100 + 0.5) / 100)
+				end
+				for _, x in { k.R, k.G, k.B } do
+					table.insert(c, math.floor(x * 100 + 0.5) / 100)
+				end
+			end
+			for i = 0, s.nt - 1 do
+				local a, b, k = buffer.readu32(s.tri, i * 12), buffer.readu32(s.tri, i * 12 + 4), buffer.readu32(s.tri, i * 12 + 8)
+				if s.mirror then
+					b, k = k, b
+				end
+				table.insert(t, a)
+				table.insert(t, b)
+				table.insert(t, k)
+			end
+			garbShapes[key] = { p = p, n = n, c = c, t = t }
+		end)
+		if not ok and not h.garbSaid then
+			h.garbSaid = true
+			print("  (no modelled clothes in the pictures: " .. tostring(err) .. ")")
+		end
+	end
+	return garbShapes[key] or nil
+end
 local function partsOf(h, vp)
 	local parts = {}
+	local under = {}
 	for _, d in vp:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and d:GetAttribute("GarbBody") and garbShape(h, d:GetAttribute("GarbMesh")) then
+			local fit = d:FindFirstChild("Fit")
+			if fit and fit.Part0 then
+				under[fit.Part0] = true
+			end
+		end
+	end
+	for _, d in vp:GetDescendants() do
+		local garb = d:IsA("BasePart") and d:GetAttribute("GarbMesh")
+		if type(garb) == "string" then
+			if garbShape(h, garb) then
+				h.garbMeshes = h.garbMeshes or {}
+				h.garbMeshes[garb] = garbShapes[garb]
+				table.insert(parts, {
+					class = "Garb", garb = garb, size = ENCODE.Vector3(d.Size), cframe = ENCODE.CFrame(d.CFrame), color = ENCODE.Color3(d.Color),
+					material = d.Material.Name, transparency = num(d:GetAttribute("GarbClear") or 0),
+				})
+			end
+		elseif d:IsA("BasePart") and not under[d] then
 			local ok, part = pcall(function()
 				return {
 					class = d.ClassName,
@@ -599,8 +661,10 @@ end
 
 function Rig.dump(h, name: string, note: string?): (string, number)
 	-- ViewportFrames: the sheet renderer draws a camera looking along an axis reliably
+	h.garbMeshes = nil
 	local guis, defaults, count = Rig.guis(h)
 	local doc = {
+		meshes = h.garbMeshes,
 		format = "gui-snapshot/1",
 		state = name,
 		note = note,

@@ -23,68 +23,12 @@ local function label(f,txt,x,y,w,h,size,col,click)
     if click then b.Activated:Connect(click) end
     return b
 end
--- the moment's words for a find: used by the reward and by tools/ui/states
-function Bag.findSpec(data)
-    local gains={}
-    for word in string.gmatch((data.summary or "").."   •   ","(.-)   •   ") do
-        if word~="" and #gains<3 then table.insert(gains,{text=word}) end
-    end
-    local color=Theme.colors.money
-    pcall(function()
-        local bare=string.match(data.gearId,"^[^+]+") -- (w_<base>_<stars>[_s]+enchants)
-        color=require(script.Parent.ItemPreview).rarity(tonumber(string.match(bare,"_(%d)_?s?$")) or 1,string.match(bare,"_s$")~=nil).color
-    end)
-    return {
-        kind="loot",kicker=if data.cache then "Weapon case" else "The boss's hoard",title=data.item or "A weapon",
-        sub=if data.sold then "Sold for you: a duplicate, or a full bag." else "It is in your bag. Equip it to use it.",
-        color=color,gains=gains,hold=2.4,zIndex=120,sound="unlock",
-        badge=function(px)
-            local slot=Instance.new("Frame")
-            slot.Name="Find" slot.BackgroundTransparency=1 slot.Size=UDim2.fromOffset(px*1.9,px*1.9)
-            require(script.Parent.ItemPreview).item(slot,data.gearId,{size=UDim2.fromScale(1,1),frame=false,tag=false,spin=true,zIndex=124})
-            return slot
-        end,
-    }
-end
-function Bag.find(gui,data)
-    local ok,shown=pcall(function()
-        local Moments=require(script.Parent.Moments)
-        if Moments.busy() then return false end
-        Moments.play(gui,Bag.findSpec(data))
-        return true
-    end)
-    return ok and shown==true
-end
-function Bag.reward(gui,data)
-    local prev=gui:FindFirstChild("Spoils")
-    if prev then prev:Destroy() end
-    -- (a weapon out of a boss's hoard is worth the stage: the weapon itself, turning)
-    if data.big and data.gearId and Bag.find(gui,data) then return end
-    local f=box(gui,"Spoils",452,if data.gearId then 194 else 130)
-    f.ZIndex=110
-    f.AnchorPoint=Vector2.new(.5,0) f.Position=UDim2.fromScale(.5,.12)
-    local head=if data.cache then "Weapon case" elseif data.big then "The boss's hoard" else "Chest opened"
-    label(f,head,16,8,-70,28,18,white)
-    Kit.closeButton(f,function() f:Destroy() end,24).Position=UDim2.new(1,-4,0,2)
-    local offset=16
-    if data.gearId then
-        local slot=Instance.new("Frame",f)
-        slot.Size=UDim2.fromOffset(94,94) slot.Position=UDim2.fromOffset(14,42)
-        slot.BackgroundColor3=panel slot.ZIndex=24 Instance.new("UICorner",slot)
-        offset=120
-        task.spawn(function()
-            local ok=pcall(function() require(script.Parent.ItemPreview).weapon(slot,data.gearId,{size=UDim2.fromScale(1,1)}) end)
-            if not ok and slot.Parent then label(slot,"▲",28,16,60,55,36,gold) end
-        end)
-    end
-    local title=label(f,data.item or "Supplies",offset,36,-offset-12,54,16,white)
-    title.TextWrapped=true
-    local info=label(f,data.summary or "",offset,91,-offset-12,36,13,dim)
-    info.TextWrapped=true
-    if data.gearId then label(f,if data.sold then "Sold for you: a duplicate, or a full bag." else "It is in your bag. Equip it to use it.",16,145,-28,32,13,dim) end
-    local scale=Instance.new("UIScale",f) scale.Scale=.82
-    game:GetService("TweenService"):Create(scale,TweenInfo.new(.24,Enum.EasingStyle.Back),{Scale=1}):Play()
-    game:GetService("Debris"):AddItem(f,8)
+-- a chest or a weapon case, opened: into the one summary (client/Notices), the weapon as a picture
+function Bag.reward(_gui,data)
+    local gain:any={money=data.money,crystals=data.crystals,potion=if data.potion then 1 else nil}
+    if not data.money and not data.crystals and data.summary then gain.text=data.summary end
+    if data.item then gain.item={name=data.item,gearId=data.gearId,sold=data.sold} end
+    require(script.Parent.Parent.Notices).gain(gain)
 end
 function Bag.home(gui,d,call)
     local prev=gui:FindFirstChild("HomeBrief")
