@@ -903,13 +903,13 @@ local spec = {
 		default = "normal",
 		easy = {
 			name = "Easy",
-			desc = "2 lives and weaker monsters, but only 0.75x loot. Fall once and you get back up. You can't become a Monarch.",
+			desc = "2 lives, weaker monsters and 0.75x loot, but no Monarch. Fall once and you get back up. The higher class upgrades need Hard.",
 			lethality = 0.8, foeBase = -1, hazard = 0.8, hardness = 0.75, score = 0.6, color = { 110, 210, 140 },
 			lives = 2, loot = 0.75, upgrades = 1, world = "normal", foe = { hp = 0.8, dmg = 0.75 },
 		},
 		normal = {
 			name = "Medium",
-			desc = "1 life and normal loot. The world as the story tells it. You can't become a Monarch.",
+			desc = "1 life and normal loot, but no Monarch. The world as the story tells it. The higher class upgrades need Hard.",
 			lethality = 1, foeBase = 0, hazard = 1, score = 1, color = { 92, 160, 255 },
 			lives = 1, loot = 1, upgrades = 1, world = "normal",
 		},
@@ -917,7 +917,7 @@ local spec = {
 			name = "Hard",
 			desc = "1 life, 1.25x loot, and the way to Monarch. More Gates open, more of them break, and help comes late.",
 			lethality = 1.3, foeBase = 1, hazard = 1.35, hardness = 1.25, score = 1.6, color = { 240, 150, 60 },
-			lives = 1, loot = 1.25, world = "crisis",
+			lives = 1, loot = 1.25, world = "crisis", foe = { hp = 1.15, dmg = 1.12 },
 		},
 		extreme = {
 			name = "Extreme",

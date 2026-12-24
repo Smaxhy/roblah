@@ -474,13 +474,21 @@ do
 		table.insert(bad, "3D effects Off still draws the effects")
 	end
 	PlayerFx.forceQuality = "lite"
+	-- (a rune is light now, no part: client/CombatFx.asLight is asked for each piece)
+	local CF_ = Loader.require(client.CombatFx)
+	local was, asked = CF_.asLight, 0
+	CF_.asLight = function(...)
+		asked += 1
+		return was(...)
+	end
 	PlayerFx.runes(m)
-	local lite = PlayerFx.counts().parts
+	local lite = asked + PlayerFx.counts().parts
 	settle(3)
-	PlayerFx.forceQuality = "full"
+	asked, PlayerFx.forceQuality = 0, "full"
 	PlayerFx.runes(m)
-	local full = PlayerFx.counts().parts
+	local full = asked + PlayerFx.counts().parts
 	settle(3)
+	CF_.asLight = was
 	if not (lite < full) then
 		table.insert(bad, string.format("Lite draws no less than Full (%d, %d parts)", lite, full))
 	end

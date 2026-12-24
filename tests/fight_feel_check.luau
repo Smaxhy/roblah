@@ -449,6 +449,23 @@ do
 		begin()
 		wait(1, true)
 		check(shown() == nil, "the next life doesn't see it")
+		-- (the owner, Dec 24: "the combo keybind is stuck on thr screen")
+		learned, saved = false, 0
+		begin()
+		wait(8, true)
+		check(shown() ~= nil, "someone who never plays it still sees it for a while")
+		wait(10, true)
+		check(shown() == nil and saved == 1, "then it goes for good by itself", saved)
+		learned = false
+		begin()
+		wait(1, true)
+		Hud.blow("L", "katana", { H = { does = "launch" } }, 9, 0.25)
+		local was = shown() ~= nil
+		for _ = 1, 30 do
+			h.advance(h.now() + 0.1) -- (the fight is over: nobody calls step)
+		end
+		local side = gui:FindFirstChild("Strings"):FindFirstChild("Side")
+		check(was and shown() == nil and not side.Visible, "when the fight stops, nothing of it is left on the screen")
 	end
 end
 

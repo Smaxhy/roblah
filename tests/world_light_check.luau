@@ -265,7 +265,7 @@ do
 	end
 	check(#wrote == 0, "nothing else sets the light while you walk", first(wrote))
 	local hl = fs.readFile("src/client/HunterLive.luau")
-	check(string.find(hl, "WorldLight.begin()", 1, true) and string.find(hl, "WorldLight.finish()", 1, true), "the walk hands the light to client/WorldLight and gets it back")
+	check(string.find(hl, "WorldLight.begin()", 1, true) and string.find(hl, "WorldLight.finish", 1, true), "the walk hands the light to client/WorldLight and gets it back")
 	local mood = fs.readFile("src/client/DungeonMood.luau")
 	check(string.find(mood, "WorldLight.enter(", 1, true) and string.find(mood, "WorldLight.leave()", 1, true), "client/DungeonMood says which dungeon")
 end
