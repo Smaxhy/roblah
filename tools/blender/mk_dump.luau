@@ -41,6 +41,10 @@ Loader.globals = {
 			end }
 		elseif name == "RunService" then
 			return { RenderStepped = { Connect = function() end } }
+		elseif name == "Workspace" then
+			return { GetServerTimeNow = function()
+				return os.clock()
+			end, GetAttribute = function() end }
 		end
 		return {}
 	end },
@@ -145,6 +149,7 @@ if args.shots then
 			if pose == "cast" then model:SetAttribute("Casting", "x") run(14) end
 			if pose == "hurt" then r.hurtT = t run(3) end
 			if pose == "rage" then run(30) end
+			if pose == "die" then r.deathT = t run(17) end
 			-- the joints' Transform carried down the tree (nothing simulates here)
 			local kids, order = {}, {}
 			for _, j in model:GetDescendants() do

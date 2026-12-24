@@ -69,6 +69,7 @@ local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 
 local CombatFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
@@ -105,6 +106,9 @@ local function rootFolder(): Instance?
 end
 
 local poolFolder: Instance? = nil
+-- (if the folder is ever taken away, what stood in it is gone with it: the pools start again, or every
+-- effect after that would quietly move a part that is no longer in the world)
+local poolLost: { () -> () } = {}
 local function pool(): Instance?
 	if poolFolder then
 		local ok, alive = pcall(function()
@@ -112,6 +116,10 @@ local function pool(): Instance?
 		end)
 		if ok and alive then
 			return poolFolder
+		end
+		poolFolder = nil
+		for _, forget in poolLost do
+			forget()
 		end
 	end
 	local parent = rootFolder()
@@ -248,24 +256,39 @@ function CombatFx._initTextures()
 		if S and S.init then
 			S.init({ root = ctx.root })
 		end
-		local T = sibling("FxTextures")
-		if T and T.start and ctx.textures ~= false then
+		local Sh = sibling("FxShipped")
+		if Sh then
+			Sh.wake = CombatFx._clock
+			Sh.tune(quality().tier)
+			Sh.warm()
+		end
+		if S and S.ours and ctx.textures ~= false then
+			CombatFx.pictures(true)
+		end
+	end)
+end
+-- what the effects are drawn with: Roblox's own particles and beams (false, how the game runs), or the
+-- pictures and shapes made on this device (true: the mod menu's "Effect pictures", to compare)
+function CombatFx.pictures(ours: boolean?): boolean
+	local S, T, G = sibling("FxSprites"), sibling("FxTextures"), sibling("GemMesh")
+	if ours ~= nil and S and T then
+		S.ours = ours
+		if G then
+			G.on = ours
+		end
+		if ours then
 			T.start({ tier = if quality().tier == "high" then "high" else "base" })
-			-- (and the faceted shapes: client/GemMesh)
-			local G = sibling("GemMesh")
 			if G then
 				G.start()
 			end
 		end
-	end)
+	end
+	return S ~= nil and S.ours == true
 end
 CombatFx._clock = nil :: any -- (the animation clock's starter, set below)
--- the sprite layer, when it has textures to draw with (nil: the Neon look carries it alone)
+-- the sprite layer: our own pictures where this client could build them, what ships with Roblox
+-- where it couldn't (client/FxShipped). It never waits for the pictures
 local function SP(): any
-	local T = sibling("FxTextures")
-	if not T or not T.ready() then
-		return nil
-	end
 	local S = sibling("FxSprites")
 	if S and CombatFx._clock then
 		CombatFx._clock()
@@ -492,18 +515,29 @@ local function newPart(props: any, parent: Instance?): BasePart
 	return p
 end
 CombatFx.newPart = newPart
+-- draw this, and say so if it fails: CombatFx.safe("slam", at, ...) one of these, or a function of the caller's
+function CombatFx.safe(what: any, ...: any): (boolean, ...any)
+	if type(what) == "string" then
+		return Watch.try(what, CombatFx[what], ...)
+	end
+	return Watch.try(string.format("%s:%d", string.match(debug.info(2, "s"), "([%w_]+)[%.\"%]]*$") or "?", debug.info(2, "l")), what, ...)
+end
 
 -- ── one clock for every animation ─────────────────────────────────────────────────
 local jobs: { any } = {}
 local clocking = false
+CombatFx.testScale = 1 -- (the mod menu's slow motion, on a tester's own screen: UI/AdminLocal)
 CombatFx.timeScale = 1 -- (v-flash) under 1 while a slow-mo beat holds: every pooled animation slows
 local function stepJobs(dt: number)
 	-- (v-boost) the picture's own clock runs in real time; the sprites slow with everything else
 	local P = sibling("PostFx")
+	if P then
+		pcall(P.stepDim, dt)
+	end
 	if P and P.enabled then
 		pcall(P.step, dt)
 	end
-	dt *= CombatFx.timeScale
+	dt *= CombatFx.timeScale * CombatFx.testScale
 	local S = sibling("FxSprites")
 	if S then
 		pcall(S.step, dt)
@@ -512,7 +546,7 @@ local function stepJobs(dt: number)
 		local j = jobs[i]
 		j.t += dt
 		local k = math.clamp(j.t / j.d, 0, 1)
-		local ok = pcall(j.f, k, dt)
+		local ok = Watch.try("an animation", j.f, k, dt)
 		if k >= 1 or not ok then
 			table.remove(jobs, i)
 			if j.done then
@@ -552,7 +586,7 @@ function CombatFx.later(t: number, f: () -> ())
 end
 function later(t: number, f: () -> ())
 	task.delay(t, function()
-		pcall(f)
+		Watch.try("a later beat", f)
 	end)
 end
 
@@ -779,6 +813,10 @@ CombatFx.PRESET = PRESET
 -- ── banks: pooled emitters, one per (preset, colour, size) ────────────────────────────
 local banks: { [string]: any } = {}
 local bankCount = 0
+table.insert(poolLost, function()
+	table.clear(banks)
+	bankCount = 0
+end)
 local MAX_BANKS = 64
 local function ckey(c: Color3): string
 	return string.format("%x%x%x", math.floor(c.R * 15 + 0.5), math.floor(c.G * 15 + 0.5), math.floor(c.B * 15 + 0.5))
@@ -787,15 +825,35 @@ local function sq(s: number): number
 	-- sizes in half-octave steps, so a bank is shared by every effect of about that size
 	return 2 ^ (math.floor(math.log(math.max(0.05, s), 2) * 2 + 0.5) / 2)
 end
+local BANK_WARM, BANK_HOLD, BANK_TWINS = 0.07, 0.034, 5
+-- (a bank moved again in the frame it emitted takes that frame's particles along with it: two places at
+-- once need two banks, so each may have a few twins)
 local function bankFor(name: string, color: Color3, s: number): any?
-	local qs = sq(s)
-	local key = name .. "|" .. ckey(color) .. "|" .. qs
-	local b = banks[key]
-	if b then
-		b.used = os.clock()
-		return b
-	end
 	local pf = pool()
+	local qs = sq(s)
+	local base = name .. "|" .. ckey(color) .. "|" .. qs
+	local now = os.clock()
+	local key, soonest = nil, nil
+	for i = 1, BANK_TWINS do
+		local k = if i == 1 then base else base .. "|" .. i
+		local b = banks[k]
+		if not b then
+			key = k
+			break
+		elseif b.free <= now or b.free > now + 1 then
+			b.free = now
+			b.used = now
+			return b
+		elseif not soonest or b.free < soonest.free then
+			soonest = b
+		end
+	end
+	if not key then
+		if soonest then
+			soonest.used = now
+		end
+		return soonest
+	end
 	local make = PRESET[name]
 	if not pf or not make then
 		return nil
@@ -817,14 +875,15 @@ local function bankFor(name: string, color: Color3, s: number): any?
 			end)
 		end
 	end
-	local ok, built = pcall(function()
+	local ok, built = Watch.try("the preset " .. name, function()
 		local o = make(color, qs)
 		-- (a preset that emits from a volume says how big: the bank's part is that size)
 		local part = newPart({ Name = "Bank_" .. name, Transparency = 1, Size = Vector3.one * (o.box or 0.4) }, pf)
 		local att = Instance.new("Attachment")
 		att.Parent = part
 		local pe = makeEmitter(if o.shape then part else att, o)
-		return { part = part, pe = pe, used = os.clock() }
+		-- (one made only now shows nothing if told to Emit this very frame: `free` is when it first may)
+		return { part = part, pe = pe, used = os.clock(), free = os.clock() + BANK_WARM }
 	end)
 	if not ok then
 		return nil
@@ -843,10 +902,20 @@ local function emitAt(name: string, at: any, count: number, color: Color3?, s: n
 	if not b then
 		return
 	end
-	pcall(function()
-		b.part.CFrame = cf
-		b.pe:Emit(count)
-	end)
+	local now = os.clock()
+	local wait = math.max(0, b.free - now)
+	b.free = now + wait + BANK_HOLD
+	local function go()
+		Watch.try("the preset " .. name, function()
+			b.part.CFrame = cf
+			b.pe:Emit(count)
+		end)
+	end
+	if wait > 0 then
+		later(wait, go)
+	else
+		go()
+	end
 	spent.n += count
 end
 CombatFx.emitAt = emitAt
@@ -856,6 +925,9 @@ local function puff(name: string, at: any, count: number, color: Color3?, s: num
 	emitAt(name, at, n(count, k or share(pos)), color, s)
 end
 CombatFx.puff = puff
+CombatFx.poolFolder = pool
+-- (client/FxPieces and client/PurposeFx add presets of their own)
+CombatFx.PRESET = PRESET
 
 -- ── lights: a pool that flares and dies ───────────────────────────────────────────
 local lights: { any } = {}
@@ -1172,7 +1244,7 @@ function CombatFx.streak(a: Vector3, b: Vector3, color: Color3, width: number?, 
 	for i = 1, 2 do
 		local g, c = r.glows[i], r.cores[i]
 		g.CurveSize0, g.CurveSize1, c.CurveSize0, c.CurveSize1 = 0, 0, 0, 0
-		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE)
+		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE:Lerp(color, 0.3))
 		g.Texture = ""
 		g.Brightness, c.Brightness = 3, 5
 		g.Width0, g.Width1 = if i == 1 then w * 0.2 else w, if i == 1 then w else w * 0.5
@@ -1273,7 +1345,7 @@ local PART_CAP = 340
 CombatFx.PART_CAP = PART_CAP
 CombatFx.PART_CAP_BASE = 220
 local partsOut = 0
--- (a move's own body, client/MoveForms, is counted apart, with a budget of its own, so the
+-- (a move's own body, client/FxPieces, is counted apart, with a budget of its own, so the
 -- flashes never starve it and it never starves them)
 local formsOut = 0
 local formOf: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -1303,12 +1375,22 @@ function CombatFx.gems(): boolean
 	local G = sibling("GemMesh")
 	return G ~= nil and G.ready()
 end
+local chip = 0
+local GEM_SHAPE = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, crystal = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge }
 local gemOf: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
 local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
 	local gem: BasePart? = nil
 	if props.Gem then
 		local G = sibling("GemMesh")
 		gem = G and G.template(props.Gem)
+		if not gem and shape == nil then
+			-- (no faceted shapes on this device: a chip or a splinter, never a plain cube)
+			shape = GEM_SHAPE[props.Gem] or Enum.PartType.Wedge
+		end
+	elseif not props.Keep and (shape == nil or shape == Enum.PartType.Block) then
+		-- (a chip, a splinter, a stone: broken things are never cubes)
+		chip += 1
+		shape = if chip % 2 == 0 then Enum.PartType.Wedge else Enum.PartType.CornerWedge
 	end
 	local pf = pool()
 	if not pf then
@@ -1393,7 +1475,37 @@ local function givePart(p: BasePart, gen: number)
 	end
 end
 -- a pooled part that does f(k) over `dur` seconds and goes back to the pool
+-- LIGHT IS NEVER A BLOCK: a Neon shape is drawn as a Beam or a soft light instead (client/FxShipped),
+-- but for sparks too small to have a shape and the faceted meshes where they could be built
+local function lightOf(shape: Enum.PartType?, props: any): any
+	if props.Keep or (props.Material ~= nil and props.Material ~= Enum.Material.Neon) then
+		return nil
+	end
+	if props.Gem and CombatFx.gems() then
+		return nil
+	end
+	local s = props.Size
+	if shape == Enum.PartType.Ball and s and s.X <= 0.4 then
+		return nil
+	end
+	return sibling("FxShipped")
+end
+-- for the other drawers with parts of their own (client/PlayerFx): a Neon shape as light, or nil where
+-- it stays a part
+function CombatFx.asLight(shape: Enum.PartType?, props: any, dur: number, f: ((any, number) -> ())?): any?
+	local L = lightOf(shape, props)
+	if not L then
+		return nil
+	end
+	startClock()
+	return L.bar(props, dur, f)
+end
 local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((BasePart, number) -> ())?, reserve: number?): BasePart?
+	local L = lightOf(shape, props)
+	if L then
+		startClock()
+		return L.bar(props, dur, f)
+	end
 	local p = takePart(shape, props, reserve)
 	if not p then
 		return nil
@@ -1597,6 +1709,25 @@ function CombatFx.debris(pos: Vector3, count: number, color: Color3?, spread: nu
 	end
 end
 
+-- small bits of whatever was struck, thrown the way the blow went and dropping (client/BlowFx).
+-- o: { dir, material, long (a splinter: how many times its width), size, drop (a wet round one) }
+function CombatFx.chips(pos: Vector3, count: number, color: Color3, o: any?)
+	o = o or {}
+	local a = o :: any
+	local dir = if typeof(a.dir) == "Vector3" and a.dir.Magnitude > 0.05 then a.dir.Unit else Vector3.new(0, 1, 0)
+	for _ = 1, n(count, share(pos)) do
+		local v = (dir * 0.8 + Vector3.new(math.random() - 0.5, 0.25 + math.random() * 0.6, math.random() - 0.5) * 1.3).Unit * (7 + math.random() * 8)
+		local s = (a.size or 0.2) * (0.6 + math.random() * 0.8)
+		local size = Vector3.new(s, if a.drop then s else s * 0.6, s * (a.long or 1.2))
+		local turn, spin = CFrame.Angles(math.random() * 6, math.random() * 6, 0), 8 + math.random() * 14
+		livePart(if a.drop then Enum.PartType.Ball else Enum.PartType.Block, { Size = size, Color = color:Lerp(Color3.new(0, 0, 0), math.random() * 0.25), Material = a.material or Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos) * turn, Transparency = 0 }, 0.6, function(p, t)
+			local x = t * 0.6
+			p.CFrame = CFrame.new(pos + v * x + Vector3.new(0, -30 * x * x, 0)) * turn * CFrame.Angles(spin * x, 0, spin * x * 0.7)
+			p.Transparency = if t > 0.7 then (t - 0.7) / 0.3 else 0
+		end)
+	end
+end
+
 -- ice shards bursting out of a point
 function CombatFx.shards(pos: Vector3, count: number, color: Color3?, spread: number?)
 	local k = share(pos)
@@ -1702,6 +1833,7 @@ end
 --         noFlourish, kind, line, scale, floor }
 -- (the shape of it is client/BlowFx.struck: a jagged star over its own dark, sparks the way the
 -- blow went, a broken ring and the floor for a heavy one)
+local crowded = false
 function CombatFx.impact(pos: Vector3, opts: any?)
 	opts = opts or {}
 	local k = share(pos)
@@ -1719,6 +1851,14 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 	-- thins itself)
 	spent.n += 12 * k
 	local B = sibling("BlowFx")
+	if k < 0.55 and not opts.me then
+		-- (so many blows at once that they'd only cover each other: every other one is a spark)
+		crowded = not crowded
+		if crowded then
+			CombatFx.sparkSpray(pos, color, 2, { dir = opts.dir, spread = 0.5, speed = 14, len = 0.8 })
+			return
+		end
+	end
 	if B then
 		pcall(B.struck, pos, { dir = opts.dir, line = opts.line, color = color, element = if opts.noFlourish then "physical" else el, force = w, kind = opts.kind, crit = opts.crit, mine = opts.me, floor = opts.floor, size = opts.scale })
 	end
@@ -1811,15 +1951,15 @@ function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fal
 			if src and src:IsA("BasePart") and src.Transparency < 0.9 then
 				made += 1
 				local cf, size = src.CFrame, src.Size
-				livePart(nil, { Size = size * 1.04, Color = color, Material = Enum.Material.ForceField, CFrame = cf, Transparency = 0.05 }, l, function(p, t)
-					p.Transparency = 0.05 + 0.95 * t
+				livePart(nil, { Keep = true, Size = size * 1.04, Color = color, Material = Enum.Material.SmoothPlastic, CFrame = cf, Transparency = 0.5 }, l, function(p, t)
+					p.Transparency = 0.5 + 0.5 * t
 					p.Size = size * (1.04 + 0.1 * t)
 				end)
 			end
 		end
 	end
 	if made == 0 and fallbackAt then
-		livePart(nil, { Size = Vector3.new(2, 5, 1), Color = color, Material = Enum.Material.ForceField, CFrame = CFrame.new(fallbackAt), Transparency = 0.1 }, l, function(p, t)
+		livePart(nil, { Keep = true, Size = Vector3.new(2, 5, 1), Color = color, Material = Enum.Material.ForceField, CFrame = CFrame.new(fallbackAt), Transparency = 0.1 }, l, function(p, t)
 			p.Transparency = 0.1 + 0.9 * t
 		end)
 	end
@@ -2314,7 +2454,7 @@ function CombatFx.nudge(dir: Vector3?, deg: number)
 	local x, y = d:Dot(c.CFrame.RightVector), d:Dot(c.CFrame.UpVector)
 	-- (a blow going straight away from you dips the view instead)
 	local z = d:Dot(c.CFrame.LookVector)
-	y -= math.max(0, z) * 0.55
+	y -= math.max(0, z) * 0.8
 	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55
 	cam.vx = math.clamp(cam.vx + x * v, -150, 150)
 	cam.vy = math.clamp(cam.vy + y * v, -150, 150)
@@ -2575,7 +2715,7 @@ local function statusRig(ch: Model, kind: string): any?
 			if t - last > 0.85 then
 				last = t
 				pcall(function()
-					pulse:Emit(1)
+					Watch.emit(pulse, 1)
 				end)
 			end
 		end
@@ -3010,7 +3150,7 @@ local function eliteRig(model: Instance, affix: string): any?
 				if t - last > 0.35 and n1 > 0.2 then
 					last = t
 					pcall(function()
-						crackle:Emit(1)
+						Watch.emit(crackle, 1)
 					end)
 				end
 			end
@@ -3490,6 +3630,29 @@ local function tweenTo(inst: Instance, d: number, goals: any, style: Enum.Easing
 	end)
 end
 CombatFx.tweenTo = tweenTo
+local TWEENED = { "Size", "CFrame", "Color", "Transparency" }
+local function clamp01(x: number): number
+	return math.clamp(x, 0, 1)
+end
+local function blend(a: any, b: any, k: number): any
+	return if type(a) == "number" then a + (b - a) * k else a:Lerp(b, k)
+end
+-- (the engine's easing curves this layer uses, for the lights that are moved from here)
+local function eased(k: number, style: any, dir: any): number
+	local into = dir == Enum.EasingDirection.In
+	local u = if into then k else 1 - k
+	local v
+	if style == Enum.EasingStyle.Quart then
+		v = u ^ 4
+	elseif style == Enum.EasingStyle.Sine then
+		v = 1 - math.cos(u * math.pi / 2)
+	elseif style == Enum.EasingStyle.Back then
+		v = u * u * (2.70158 * u - 1.70158)
+	else
+		v = u * u
+	end
+	return if into then v else 1 - v
+end
 -- a pooled part moved by the engine: `props` now, `goals` over d seconds, then (o.after) a
 -- second tween, and back to the pool. o: { delay, style, dir, after = { d, goals, style, dir } }
 local function tweenPart(shape: Enum.PartType?, props: any, d: number, goals: any, o: any?): BasePart?
@@ -3500,6 +3663,32 @@ local function tweenPart(shape: Enum.PartType?, props: any, d: number, goals: an
 			tweenPart(shape, props, d, goals, { style = (o :: any).style, dir = (o :: any).dir, after = (o :: any).after })
 		end)
 		return nil
+	end
+	local L = lightOf(shape, props)
+	if L then
+		startClock()
+		local two = (o :: any).after
+		local whole = d + (if two then two[1] else 0)
+		return L.bar(props, whole, function(p: any, k: number)
+			local t = k * whole
+			local e = eased(clamp01(t / math.max(0.01, d)), (o :: any).style, (o :: any).dir)
+			local function mix(name: string)
+				local v = props[name]
+				local g = goals[name]
+				if g ~= nil and v ~= nil then
+					v = blend(v, g, e)
+				end
+				if two and t > d and two[2][name] ~= nil then
+					v = blend(v, two[2][name], eased(clamp01((t - d) / math.max(0.01, two[1])), two[3], two[4]))
+				end
+				if v ~= nil then
+					p[name] = v
+				end
+			end
+			for _, name in TWEENED do
+				mix(name)
+			end
+		end)
 	end
 	local p = takePart(shape, props)
 	if not p then
@@ -3623,12 +3812,11 @@ function CombatFx.coreFlash(pos: Vector3, color: Color3, size: number?, dur: num
 	end
 	local s = size or 1
 	local d = dur or 0.2
-	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.7, CFrame = CFrame.new(pos), Color = color, Transparency = 0.05 }, d, { Size = Vector3.one * s * 2.8, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
-	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.5, CFrame = CFrame.new(pos), Color = WHITE, Transparency = 0 }, d * 0.65, { Size = Vector3.one * s * 1.6, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
 	-- (v-boost) the textured layer: a soft glow round it, and a star of light turning in it
 	local S = SP()
 	if S then
 		glowAt(pos, color, s * 2.6, d * 1.9)
+		S.emit("dot", { at = pos, life = d * 0.8, size = { { 0, s * 0.8 }, { 0.3, s * 1.9 }, { 1, s * 0.9 } }, alpha = { { 0, 1 }, { 0.5, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.15), color1 = color, bright = bright(3) })
 		S.emit("flare", { at = pos, life = d * 1.3, size = { { 0, s * 3.2 }, { 1, s * 1 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.45), bright = bright(2.6), rot = math.random() * 360, spin = 70 })
 	end
 end
@@ -3655,12 +3843,7 @@ function CombatFx.shockRing(pos: Vector3, color: Color3, radius: number, o: any?
 	-- (v-boost) the soft ring as one picture under the crisp segments: the PC tier keeps them
 	-- all, any other PC fewer, a phone's picture carries the ring alone
 	if (o :: any).plane ~= false and ringPlane(pos, color, r0, radius, d, if (o :: any).normal then (o :: any).normal else Vector3.yAxis, { bright = 2 }) then
-		local q = quality()
-		if q.low then
-			return
-		elseif q.tier ~= "high" then
-			n = math.max(10, math.floor(n * 0.75))
-		end
+		return -- (one ring, never one laid over another)
 	end
 	n = math.max(n, 6)
 	local w = (o :: any).width or math.clamp(radius * 0.09, 0.25, 1.4)
@@ -3683,6 +3866,10 @@ function CombatFx.needles(pos: Vector3, color: Color3, count: number, o: any?)
 	o = o or {}
 	local k = share(pos)
 	if k <= 0 then
+		return
+	end
+	if SP() then
+		sparkSpray(pos, color, sn(math.ceil(count * 1.2), k), { dir = (o :: any).dir, spread = (o :: any).spread or 1, speed = ((o :: any).speed or 5) * 3.4, len = ((o :: any).len or 1.6) * 0.75, floor = (o :: any).floor, gravity = 22 + ((o :: any).gravity or 0) * 14, life = math.clamp(((o :: any).dur or 0.24) * 3, 0.5, 1.2) })
 		return
 	end
 	local m = lod(n(count, k))
@@ -3819,7 +4006,6 @@ BURST.frost = function(pos, pal, k, o)
 		tweenPart(nil, { Size = Vector3.new(0.12, 0.12, L * 0.3), CFrame = CFrame.lookAt(pos, pos + v), Color = pal.glow, Material = Enum.Material.Ice, Transparency = 0 }, 0.1,
 			{ Size = Vector3.new(0.3 * k, 0.3 * k, L), CFrame = CFrame.lookAt(fin, fin + v) }, { style = Enum.EasingStyle.Quart, after = { 0.5, { Size = Vector3.new(0.05, 0.05, L * 0.6), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
 	end
-	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * k, CFrame = CFrame.new(pos), Color = pal.glow, Material = Enum.Material.Ice, Transparency = 0.35 }, 0.12, { Size = Vector3.one * k * 2.2 }, { after = { 0.4, { Transparency = 1, Size = Vector3.one * k * 2.6 } } })
 	puff("mist", pos, 4, pal.glow, k, 1)
 	puff("flakes", pos, 8, pal.glow, k, 1)
 end
@@ -3975,6 +4161,8 @@ BURST.physical = function(pos, pal, k, o)
 end
 BURST.ice, BURST.poison, BURST.shadow, BURST.arcane, BURST.none = BURST.frost, BURST.venom, BURST.void, BURST.mana, BURST.physical
 CombatFx.BURST = BURST
+-- (what is a solid thing, or bolts: the rest is its light alone, below)
+local SOLID_BURST = { lightning = true, earth = true, mana = true, frost = true, ice = true, arcane = true }
 -- (v-boost) each element's textured sprites over its Neon shapes: flames and embers, ice shards
 -- and flakes, arcs, bubbles and drips, a vortex, rays, a swirl, dust, leaves, runes, rings
 local TEXBURST: { [string]: (any, Vector3, any, number, any) -> () } = {}
@@ -4044,8 +4232,10 @@ function CombatFx.elementBurst(pos: Vector3, element: string?, k: number?, o: an
 	if o and typeof(o.color) == "Color3" then
 		pal = { core = o.color, glow = (o.color :: Color3):Lerp(WHITE, 0.55), dark = (o.color :: Color3):Lerp(BLACK, 0.6) }
 	end
-	pcall(BURST[el], pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
 	local S = SP()
+	if not S or SOLID_BURST[el] then
+		pcall(BURST[el], pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
+	end
 	if S and TEXBURST[el] then
 		pcall(TEXBURST[el], S, pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
 	end
@@ -4191,6 +4381,7 @@ local TEXDECAL: { [string]: any } = {
 }
 TEXDECAL.ice, TEXDECAL.poison, TEXDECAL.shadow, TEXDECAL.none = TEXDECAL.frost, TEXDECAL.venom, TEXDECAL.void, TEXDECAL.physical
 CombatFx.TEXDECAL = TEXDECAL
+local SOLID_DECAL = { frost = true, ice = true, water = true, venom = true, poison = true } -- (ice, a puddle)
 -- a mark on the ground at `at` (its Y the floor) for an element, `radius` wide, for `life`
 function CombatFx.decal(at: Vector3, element: string?, radius: number, life: number?): boolean
 	local q = quality()
@@ -4203,11 +4394,13 @@ function CombatFx.decal(at: Vector3, element: string?, radius: number, life: num
 	later(l + 0.4, function()
 		decalsLive -= 1
 	end)
-	pcall(DECAL[el], at + Vector3.new(0, 0.06, 0), PAL[el] or PAL.physical, math.max(0.6, radius), l)
-	-- (v-boost) the mark as a picture under the Neon: a scorch (lit by the world), cracks, and
-	-- the element's glow running in them for a moment
 	local S = SP()
 	local look = TEXDECAL[el]
+	if not S or not look or SOLID_DECAL[el] then
+		pcall(DECAL[el], at + Vector3.new(0, 0.06, 0), PAL[el] or PAL.physical, math.max(0.6, radius), l)
+	end
+	-- (v-boost) the mark as a picture under the Neon: a scorch (lit by the world), cracks, and
+	-- the element's glow running in them for a moment
 	if S and look then
 		local r = math.max(0.6, radius)
 		local pal = PAL[el] or PAL.physical
@@ -4338,7 +4531,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	local floorY = (o :: any).floor or (pos.Y - 2.8)
 	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
 	if share(pos) > 0 then
-		-- (what it looks like is the move's own: client/MoveBeats, client/UltimateStage. Here the
+		-- (what it looks like is the move's own: client/FxMoves. Here the
 		-- world round it answers: light on the floor, dust jumping off it, one wide ring)
 		local ult = (o :: any).ult == true
 		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 9, 18, if ult then 50 else 38, 0.5)
@@ -4361,10 +4554,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 		end
 	end
 	if (o :: any).mine then
-		CombatFx.screenFlash(WHITE:Lerp(color, 0.55), if (o :: any).ult then 0.26 else 0.14, 0.2)
-		if (o :: any).ult then
-			CombatFx.impactFrame("white")
-		end
+		CombatFx.screenFlash(WHITE:Lerp(color, 0.75), if (o :: any).ult then 0.12 else 0.08, 0.16) -- (a breath of its colour: never a white screen)
 		CombatFx.punch(if (o :: any).ult then 7 else 5)
 		CombatFx.shake(if (o :: any).ult then 0.9 else 0.6)
 		CombatFx.slowmo(if (o :: any).ult then 0.3 else 0.2, 0.25)
@@ -4413,47 +4603,9 @@ end
 -- library of Roblox and PSE sounds) ──
 -- o: { element, weight (0..3), crit, family (a weapon family), taken (a blow on you), delay }
 function CombatFx.hitSound(pos: Vector3, o: any?): number
-	o = o or {}
-	local W = sibling("WorldSfx")
-	if not W or not W.play then
-		return 0
-	end
-	local w = math.clamp(tonumber((o :: any).weight) or 1, 0, 3)
-	local el = (o :: any).element
-	local delay = (o :: any).delay or 0
-	local made = 0
-	local function layer(name: string, vol: number, pitch: number?, extra: number?)
-		local ok, played = pcall(W.play, name, pos, { volume = vol, pitch = pitch, delay = delay + (extra or 0) })
-		if ok and played ~= false then
-			made += 1
-		end
-	end
-	-- the body of the blow: the weapon's own hit, or a fist on whoever took it
-	if (o :: any).family then
-		layer("weapon." .. tostring((o :: any).family) .. ".hit", 0.75 + 0.1 * w)
-	elseif (o :: any).fist then
-		layer("fist.hit", 0.7 + 0.1 * w, 1.05 - 0.05 * w)
-	elseif (o :: any).taken then
-		layer(if w >= 2 then "weapon.blunt.hit" else "fist.hit", 0.8 + 0.1 * w)
-	end
-	-- the element in it
-	if type(el) == "string" and el ~= "physical" and el ~= "none" then
-		layer("magic." .. el .. ".impact", 0.4 + 0.12 * w, nil, 0.01)
-	end
-	-- the weight under it: a thump under a heavy one, the ground under a finisher
-	if w >= 1.5 then
-		layer("air.pound", 0.35 + 0.18 * w, 0.95 - 0.08 * w, 0.005)
-	end
-	if w >= 2.5 then
-		layer("earth.crack", 0.45, 0.8, 0.02)
-		layer("cine.impact", 0.35, 1.1, 0.01)
-	end
-	-- a crit: a bright crack on top
-	if (o :: any).crit then
-		layer("volt.crack", 0.45, 1.3)
-		layer("holy.ding", 0.3, 1.5, 0.03)
-	end
-	return made
+	-- (what a blow is heard as: client/HitSfx)
+	local H = sibling("HitSfx")
+	return if H then H.blow(pos, o) else 0
 end
 
 -- ── where the last blows landed, and in what (the damage numbers wear the element) ──────────
@@ -4789,7 +4941,7 @@ end
 
 -- (tests, and the contact sheets)
 -- (vfx layers) the pooled pieces out right now: parts, busy beam rigs, sprites and planes
--- (client/FxLayers spends its budget by them)
+-- (client/FxPieces spends its budget by them)
 function CombatFx.piecesOut(): number
 	local busy = 0
 	for _, list in rigs do

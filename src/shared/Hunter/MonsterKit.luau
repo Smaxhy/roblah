@@ -302,11 +302,13 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 	model:SetAttribute("MonsterDesign", d.id)
 	model:SetAttribute("BossDetail", true) -- (the old kit's extra pieces don't come on top of it)
 	if changes then
-		model:GetAttributeChangedSignal("Enraged"):Connect(function()
-			phaseBlocks(model)
-		end)
-		model:GetAttributeChangedSignal("Phase"):Connect(function()
-			phaseBlocks(model)
+		-- (pcall: the offline tests' models have no signals)
+		pcall(function()
+			for _, name in { "Enraged", "Phase" } do
+				model:GetAttributeChangedSignal(name):Connect(function()
+					phaseBlocks(model)
+				end)
+			end
 		end)
 	end
 end

@@ -1,6 +1,6 @@
 # Sound effects (BitLeveling)
 
-Everything the player hears that isn't music. There are five client modules:
+Everything the player hears that isn't music. There are six client modules:
 
 | Module | What it does |
 |---|---|
@@ -8,6 +8,7 @@ Everything the player hears that isn't music. There are five client modules:
 | `src/client/UiSounds.luau` | Every button in every GUI clicks on press and ticks softly on hover, including buttons made later. It also plays the app's named UI sounds and the spin ticker. |
 | `src/client/WorldSfx.luau` | The 3D world: weapons, magic, monsters, Gates and the city, each placed where it happens. Also the opening and the title. |
 | `src/client/AbilitySfx.luau` | Every Hunter move, beat by beat (wind-up, release, impact, tail, channel loop), the weapon buffs' procs, the combos between moves, and the skill bar's blips. It plays WorldSfx bank sounds under its own voice limits. See [AbilitySfx](#abilitysfx-every-move-proc-and-combo). |
+| `src/client/HitSfx.luau` | What a blow sounds like: the weapon, the body it struck, the weight under it; and a parry, a perfect dodge, a guard break and a kill, each with a sound of its own. Also the controller's or phone's vibration. See [HitSfx](#hitsfx-every-blow). |
 | `src/client/AmbientSfx.luau` | The beds where you stand (the city by district, time of day and weather; a dungeon by its theme) and footsteps by surface. See [Buses, beds, footsteps and bosses](#buses-beds-footsteps-and-bosses). |
 
 `init.client.luau` starts the first three before the opening plays, so even the opening's SKIP button clicks. `client/HunterLive` starts AbilitySfx.
@@ -48,6 +49,24 @@ Roblox uploaded the whole 2009 set as assets: each asset's description is its ol
 - Community re-uploads of other games' audio. The kit's old `Config.sfx` was mostly Limbus Company rips: `"LIMBUS COMPANY!"`, `"Proelium Fatale!"` and its clash sounds.
 
 **Re-checking.** `python3 tools/sfx/verify_ids.py` checks every id in WorldSfx, UiSounds and `Config.sfx` against the Creator Store. It confirms each one exists, is published audio, and is by Roblox or ProSoundEffects. It also checks that the name written next to each WorldSfx id matches the store's name, that nothing mentions gore, and that every `rbxasset://` path is one the client ships. It exits 1 on any problem. Run it before a release: an upload can be taken down at any time. A missing sound just goes quiet, and nothing errors.
+
+## HitSfx: every blow
+
+`HitSfx.blow(pos, opts)` plays every layer on the frame the blow is seen:
+
+- **The weapon.** Its family's own contact. The softer the thing struck, the less metal is heard.
+- **The body.** What it struck: flesh, hide, shell, bone, stone, metal, wood, slime, ice or a ghost. `HitSfx.surfaceOf(model)` works that out from the monster's `Kind`.
+- **The weight.** A low thump, only from weight 1.5 up. The last blow of a string drops lower and is the loudest one in it.
+
+`HitSfx.moment(name, pos, mine)` plays `parry`, `perfect` (a dodge at the last instant), `guardBreak`, `kill` or `block`. No two begin with the same sound.
+
+**Other people's fights** are the weapon alone at 36%, at most three blows in a quarter of a second. Your own always find a voice. A phone plays 28 sounds at once instead of 40.
+
+**The breath.** `WorldSfx.breath(seconds)` drops the world to 12% for up to 0.16 s before your own ultimate lands, and the music dips with it.
+
+**Touch.** `HitSfx.touch(weight or name)` plays one short kick on a controller or a phone (a `HapticEffect`), stronger for a heavier blow. The "Camera shake" choice turns it down and off, and Roblox's own vibration setting is applied on top.
+
+`lune run tests/blow_sound_check` checks all of it.
 
 ## WorldSfx
 

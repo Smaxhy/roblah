@@ -29,14 +29,14 @@ return function(K)
 			end)
 			-- cracks of fire in the walls, ore glowing in them
 			b:sides(room, 14, function(base, i)
-				b:deco(V3(r(10, 16), 0.6, 0.4), base * CFrame.new(r(-3, 3), r(4, room.H * 0.5), -5.3) * CFrame.Angles(0, 0, r(-0.6, 0.6)), LAVA, M.Neon, { name = "Crack" })
+				b:deco(V3(r(12, 20), 0.9, 0.5), base * CFrame.new(r(-3, 3), r(4, room.H * 0.5), -5.05) * CFrame.Angles(0, 0, r(-0.6, 0.6)), LAVA:Lerp(rgb(120, 40, 20), 0.35), M.CrackedLava, { name = "Crack" })
 				if (i + room.index) % 3 == 0 then
 					b:crystals((base * CFrame.new(r(-3, 3), 0, -r(6, 7))).Position, r(4, 6), rgb(255, 160, 60), 30, false)
 				end
 			end)
 			-- the channels of lava down both sides under a glassy crust
 			for side = -1, 1, 2 do
-				b:flat(room, side * (room.W / 2 - 9), room.D / 2, 3.2, room.D - 4, LAVA, M.Neon)
+				b:flat(room, side * (room.W / 2 - 9), room.D / 2, 3.2, room.D - 4, LAVA, M.CrackedLava)
 				b:flat(room, side * (room.W / 2 - 9), room.D / 2, 5, room.D - 2, rgb(40, 30, 30), M.Glass, 0.5)
 			end
 			-- frozen drips from the roof, heat shimmer in the air
@@ -46,7 +46,7 @@ return function(K)
 			end
 			b:deco(V3(room.W, room.H * 0.5, room.D), room:cf(0, room.H * 0.3, room.D / 2), rgb(255, 120, 60), M.Glass, { transparency = 0.95, name = "Heat" })
 			for k = 1, 4 do
-				b:flat(room, r(-room.W / 4, room.W / 4), room.D * k / 5, r(14, 28), 0.7, LAVA, M.Neon, 0.2, r(-0.6, 0.6))
+				b:flat(room, r(-room.W / 4, room.W / 4), room.D * k / 5, r(14, 28), 0.7, LAVA, M.CrackedLava, 0.2, r(-0.6, 0.6))
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart

@@ -25,8 +25,12 @@ local Assets = require(script.Parent:WaitForChild("Assets"))
 local Association = require(script.Parent:WaitForChild("Association"))
 local hunter = script.Parent.Parent.Parent:WaitForChild("Hunter")
 local Forge = require(hunter:WaitForChild("Forge"))
+local Drops = require(hunter:WaitForChild("Drops"))
 
-local Estate = { Crafting = Crafting, Assets = Assets, Association = Association }
+local Property = require(script.Parent:WaitForChild("Property"))
+
+local Estate = { Crafting = Crafting, Assets = Assets, Association = Association, Property = Property }
+Estate.hire, Estate.plan = Property.hire, Property.plan
 
 -- graded crystals a Gate's spoils carry on a card (by its rank), beside the Forge's shards
 Estate.SPOILS = { 2, 2, 3, 3, 4, 5 }
@@ -34,6 +38,10 @@ Estate.SPOILS = { 2, 2, 3, 3, 4, 5 }
 function Estate.year(sim: any, life: any, report: any)
 	if not life.alive then
 		return
+	end
+	local told = Property.migrate(life)
+	if told then
+		sim:push(life, report, { kind = "system", tone = "good", text = told })
 	end
 	Assets.year(sim, life, report)
 	if type(life.scrollBuffs) == "table" and #life.scrollBuffs > 0 then
@@ -71,6 +79,7 @@ function Estate.view(sim: any, life: any): any?
 		v.assets = { n = n, last = life.estate.lastYear }
 	end
 	v.crystals = Crafting.total(life)
+	v.waiting = Property.waiting(life) -- (the dot on HOME: callers and trouble at your places)
 	return v
 end
 
@@ -93,12 +102,31 @@ function Estate.revive(sim: any, life: any, report: any): boolean
 end
 
 function Estate.spoils(sim: any, life: any, rank: number, extra: { any }, boss: boolean?)
+	-- (each is graded on its own: the Gate's own rank is the rare one, Hunter/Drops. A count, never dice)
+	local function graded(from: string?): number
+		local m = Forge.mats(life)
+		m.gradeStep = ((tonumber(m.gradeStep) or 0) + 1) % 100000
+		return Drops.grade(rank, (m.gradeStep * 0.6180339887) % 1, from)
+	end
 	local n = Estate.SPOILS[rank] or 2
-	local kind = Crafting.gain(life, nil, rank, n)
-	local line = string.format("%d %s-grade %s crystals to keep", n, Crafting.LETTERS[rank], Crafting.KIND[kind].name)
+	local by: { [number]: number } = {}
+	for _ = 1, n do
+		local g = graded()
+		by[g] = (by[g] or 0) + 1
+	end
+	local kind: string? = nil
+	local parts = {}
+	for g = 6, 1, -1 do
+		if by[g] then
+			kind = Crafting.gain(life, kind, g, by[g])
+			table.insert(parts, string.format("%d %s-grade", by[g], Crafting.LETTERS[g]))
+		end
+	end
+	local line = string.format("%s %s crystal%s to keep", table.concat(parts, ", "), Crafting.KIND[kind :: string].name, if n == 1 then "" else "s")
 	if boss then
-		Crafting.gain(life, "radiant", rank, 1)
-		line ..= ", and a Radiant one from the boss room"
+		local g = graded("boss")
+		Crafting.gain(life, "radiant", g, 1)
+		line ..= string.format(", and a %s-grade Radiant one from the boss room", Crafting.LETTERS[g])
 	end
 	local est = life.estate
 	if type(est) == "table" and (tonumber(est.hidden) or 0) > 0 then

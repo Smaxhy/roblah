@@ -33,6 +33,7 @@
 
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 local MonsterKit = require(script.Parent:WaitForChild("MonsterKit")) :: any
+local WeaponKit = require(script.Parent:WaitForChild("WeaponKit"))
 local Scaling = require(script.Parent:WaitForChild("Scaling")) :: any
 
 local Monsters = {}
@@ -1201,7 +1202,7 @@ end
 -- ── what a hand holds ────────────────────────────────────────────────────────
 -- Built in the arm's space: the grip at the hand, the weapon pointing forward and a little up
 -- (an overhead swing carries it back over the shoulder, the strike brings it down in front).
-local function held(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
+local function heldBlocks(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
 	local b, d = ctx.b, ctx.d
 	local big = if b.big then 1.35 else 1
 	local g = V(0, -P.arm / 2 + 0.05, -P.armW * 0.15)
@@ -1319,6 +1320,67 @@ local function held(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
 		local sz = if kind == "shield_tower" then V(0.3, 3.0, 1.7) elseif kind == "shield_kite" then V(0.22, 2.4, 1.5) else V(0.22, 1.9, 1.9)
 		local shield = deco(ctx, arm, "Shield", sz, V(-sd * 0.1, -P.arm * 0.12, -P.armW * 0.5 - 0.2), if b.rusty then rgb(110, 90, 70) else b.metal or rgb(110, 80, 56), if b.metal then METAL else WOOD, if kind == "shield_round" then "cyl" else nil, A(0, 90, 0), roleFor(kind))
 		deco(ctx, shield, "Boss", V(0.4, 0.4, 0.4), V(0.15, 0, 0), STEEL, METAL, "ball")
+	end
+end
+
+-- The same weapon modelled (tools/blender/wk_each_m.py, packed with the players' in Hunter/WeaponPack):
+-- unseen sockets the client lays the meshes on, near enough; the blocks above are what shows until
+-- then, and from far off (Hunter/MeshLibrary: KitWeapon, KitBlock).
+local FORWARD, HANGS = A(-90, 0, 0), A(180, 0, 0)
+local function held(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
+	local b, d = ctx.b, ctx.d
+	local before = #ctx.model:GetChildren()
+	heldBlocks(ctx, arm, kind, P, sd)
+	local id = if kind == "staff" then "staff_" .. (b.staffTop or "orb") elseif kind == "bow" and b.longbow then "longbow" else kind
+	local design = WeaponKit.design("mob_" .. id)
+	if not design then
+		return
+	end
+	local g = V(0, -P.arm / 2 + 0.05, -P.armW * 0.15)
+	local k = if b.big and (kind == "club" or kind == "axe" or kind == "cleaver" or kind == "pick" or kind == "hammer" or kind == "wrench") then 1.35 else 1
+	local at = CFrame.new(g) * A(18, 0, 0) * FORWARD
+	if kind == "staff" then
+		at = CFrame.new(g + V(0, 0.9, -0.45))
+	elseif kind == "bow" then
+		at = CFrame.new(g) * FORWARD
+	elseif kind == "sling" or kind == "whip" then
+		at = CFrame.new(g) * HANGS
+	elseif string.sub(kind, 1, 7) == "shield_" then
+		at = CFrame.new(-sd * 0.1, -P.arm * 0.12, -P.armW * 0.5 - 0.2) * A(0, 90, 0)
+	end
+	local ice = b.iceWeapon == true
+	local metal = if ice then rgb(190, 230, 255) elseif b.rusty then rgb(130, 96, 70) else b.metal or STEEL
+	local colours: { [string]: Color3 } = {
+		blade = metal,
+		dark = if ice then rgb(120, 170, 210) elseif b.rusty then rgb(92, 70, 56) else IRON,
+		wood = if ice then rgb(170, 210, 240) elseif b.rusty then rgb(92, 74, 58) else WOODC,
+		trim = if b.flame then rgb(60, 30, 30) elseif b.rusty then rgb(120, 88, 58) elseif kind == "bow" then rgb(230, 226, 210) else GOLD,
+		grip = DARKLEATHER,
+		glow = b.runes or (if b.forge then rgb(255, 140, 40) else d.eye),
+	}
+	-- (one hand's pieces by a name of their own: Hunter/MeshLibrary hides that hand's blocks with them)
+	ctx.hands = (ctx.hands or 0) + 1
+	local hand = "Kit" .. ctx.hands .. "_"
+	local lead, most = nil, 0
+	for _, m in design.meshes do
+		local cf = at * CFrame.new(m.at[1] * k, m.at[2] * k, m.at[3] * k)
+		local mat = if m.material == "Neon" then NEON elseif ice and m.piece ~= "grip" then ICE elseif m.piece == "blade" or m.piece == "dark" or m.piece == "trim" then (if kind == "bow" then nil else METAL) else nil
+		local p = deco(ctx, arm, "Kit" .. m.piece, m.size * k, cf.Position, colours[m.piece] or WeaponKit.colourOf({ colors = colours }, m.colour), mat, nil, cf.Rotation)
+		p.Transparency = 1
+		p.CastShadow = mat ~= NEON
+		p:SetAttribute("MeshRole", m.mesh)
+		p:SetAttribute("MeshId", hand .. m.mesh)
+		p:SetAttribute("KitWeapon", true)
+		local big = m.size.X * m.size.Y + m.size.Y * m.size.Z + m.size.X * m.size.Z
+		if big > most then
+			lead, most = hand .. m.mesh, big
+		end
+	end
+	for i, p in ctx.model:GetChildren() do
+		if i > before and p:IsA("BasePart") and not p:GetAttribute("KitWeapon") and p.Name ~= "Flame" then
+			p:SetAttribute("MeshCover", lead)
+			p:SetAttribute("KitBlock", true)
+		end
 	end
 end
 

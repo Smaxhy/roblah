@@ -32,21 +32,21 @@ local Feed = {}
 
 -- the threads of a life
 Feed.THREADS = {
-	story = { label = "Your story", color = Color3.fromRGB(226, 86, 76), emblem = "thread.story" },
-	work = { label = "Work", color = Color3.fromRGB(207, 163, 73), emblem = "thread.work" },
-	people = { label = "People", color = Color3.fromRGB(96, 186, 178), emblem = "thread.people" },
-	district = { label = "Your District", color = Color3.fromRGB(120, 170, 226), emblem = "thread.district" },
-	age = { label = "The age", color = Color3.fromRGB(240, 214, 140), emblem = "thread.age" },
-	brink = { label = "The brink", color = Color3.fromRGB(168, 120, 222), emblem = "thread.brink" },
-	grudge = { label = "A grudge", color = Color3.fromRGB(214, 64, 58), emblem = "thread.grudge" },
-	danger = { label = "The streets", color = Color3.fromRGB(232, 142, 70), emblem = "thread.danger" },
-	past = { label = "From before", color = Color3.fromRGB(170, 172, 186), emblem = "thread.past" },
-	self = { label = "What you are", color = Color3.fromRGB(214, 96, 88), emblem = "thread.self" },
-	city = { label = "Today in the City", color = Color3.fromRGB(120, 170, 226), emblem = "thread.city" },
-	life = { label = "The City", color = Color3.fromRGB(160, 162, 174), emblem = "thread.life" },
-	you = { label = "You chose", color = Color3.fromRGB(207, 163, 73), emblem = "tab.do" },
+	story = { label = "Your story", color = Theme.tint.red, emblem = "thread.story" },
+	work = { label = "Work", color = Theme.tint.gold, emblem = "thread.work" },
+	people = { label = "People", color = Theme.tint.teal, emblem = "thread.people" },
+	district = { label = "Your District", color = Theme.tint.blue, emblem = "thread.district" },
+	age = { label = "The age", color = Theme.tint.gold, emblem = "thread.age" },
+	brink = { label = "The brink", color = Theme.tint.violet, emblem = "thread.brink" },
+	grudge = { label = "A grudge", color = Theme.tint.red, emblem = "thread.grudge" },
+	danger = { label = "The streets", color = Theme.tint.orange, emblem = "thread.danger" },
+	past = { label = "From before", color = Theme.tint.sub, emblem = "thread.past" },
+	self = { label = "What you are", color = Theme.tint.red, emblem = "thread.self" },
+	city = { label = "Today in the City", color = Theme.tint.blue, emblem = "thread.city" },
+	life = { label = "The City", color = Theme.tint.sub, emblem = "thread.life" },
+	you = { label = "You chose", color = Theme.tint.gold, emblem = "tab.do" },
 	-- (v0.18) what the life is about right now: the follow-ups of something that happened
-	focus = { label = "Following on", color = Color3.fromRGB(236, 196, 104), emblem = "thread.past" },
+	focus = { label = "Following on", color = Theme.tint.gold, emblem = "thread.past" },
 }
 
 -- (the Hunter style's names for the threads that name the City pack's City)
@@ -300,7 +300,7 @@ local function build(info, head)
 			title.AutomaticSize = Enum.AutomaticSize.Y
 			title.TextWrapped = true
 			title.TextTruncate = Enum.TextTruncate.None
-			title.TextSize = 15
+			title.TextSize = 14
 			title.LineHeight = 1.2
 			if hasChoice then
 				-- (a short line you can read as the years scroll by: what you did, in plain
@@ -359,9 +359,9 @@ local function build(info, head)
 		text.TextTruncate = Enum.TextTruncate.None
 		text.AutomaticSize = Enum.AutomaticSize.Y
 		text.Size = UDim2.new(1, 0, 0, 0)
-		text.TextColor3 = C.text
+		text.TextColor3 = C.text:Lerp(C.sub, 0.18)
 		text.TextSize = 14
-		text.LineHeight = 1.15
+		text.LineHeight = 1.25
 	end
 	local chips = new("Frame", {
 		Name = "Chips",
@@ -424,8 +424,43 @@ end
 
 -- FOLDED: once its year is behind you, a card is its title and what it gave. Its words come
 -- back when it's tapped.
+-- (the Hunter style: this year's cards tell what happened, in a sentence or two; the years behind
+-- you are their titles, quieter, so the year you are living is the page's story)
+local function brief(words: { string }): (string, boolean)
+	local all = table.concat(words, " ")
+	if #all <= 190 then
+		return table.concat(words, "\n"), false
+	end
+	local cut = nil
+	for at in string.gmatch(all, "()[%.%!%?][\"']? ") do
+		if at > 60 and at <= 190 then
+			cut = at
+		end
+	end
+	if not cut or select(2, string.gsub(string.sub(all, 1, cut), "<", "")) % 2 ~= 0 then
+		return table.concat(words, "\n"), false
+	end
+	return string.sub(all, 1, cut), true
+end
+function Card:tell()
+	self.text.Text = if self.open then table.concat(self.words, "\n") else (brief(self.words))
+	self.text.Visible = #self.words > 0 and (self.open or not self.folded)
+end
 function Card:fold(folded: boolean)
 	self.folded = folded
+	if self.hunter then
+		self:tell()
+		local head = self.body:FindFirstChild("Head")
+		local title, picked = head and head:FindFirstChild("Title"), self.body:FindFirstChild("Picked")
+		if title and folded then
+			title.TextColor3 = title.TextColor3:Lerp(C.sub, 0.6)
+			title.TextSize = 14
+		end
+		if picked then
+			picked.Visible = not folded
+		end
+		return
+	end
 	self.text.Visible = #self.words > 0 and (self.open or (not folded and not self.hunter))
 end
 
@@ -435,7 +470,11 @@ function Card:toggle()
 			return
 		end
 		self.open = not self.open
-		self.text.Visible = self.open and #self.words > 0
+		self:tell()
+		local picked = self.body:FindFirstChild("Picked")
+		if picked then
+			picked.Visible = self.open or not self.folded
+		end
 		for _, g in self.hidden do
 			g.Visible = self.open
 		end
@@ -469,8 +508,7 @@ function Card:say(words: string)
 	end
 	table.insert(self.words, words)
 	if self.hunter then
-		self.text.Text = table.concat(self.words, "\n")
-		self.text.Visible = self.open
+		self:tell()
 		return
 	end
 	self.text.Text = if self.open then table.concat(self.words, "\n") else self.words[1]

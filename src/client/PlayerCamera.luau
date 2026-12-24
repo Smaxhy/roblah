@@ -330,13 +330,16 @@ function PlayerCamera.post(dt: number)
 	if troot and clock() - st.lastInput > 0.8 then
 		local cf = c.CFrame
 		local look = flat(cf.LookVector)
-		local to = flat(troot.CFrame.Position - cf.Position)
+		-- (the way from you to it, so it is kept ahead of you; right on top of you that way means nothing,
+		-- and it is the camera's own)
+		local gap = troot.CFrame.Position - focus
+		local to = flat(if Vector3.new(gap.X, 0, gap.Z).Magnitude > 4 then gap else troot.CFrame.Position - cf.Position)
 		if look and to then
 			local ang = math.atan2(look:Cross(to).Y, look:Dot(to))
-			local dead = math.rad(16)
+			local dead = math.rad(14)
 			if math.abs(ang) > dead then
 				local excess = ang - dead * math.sign(ang)
-				local turn = math.clamp(excess * math.min(1, dt * 3.5), -math.rad(150) * dt, math.rad(150) * dt)
+				local turn = math.clamp(excess * math.min(1, dt * 5), -math.rad(150) * dt, math.rad(150) * dt)
 				c.CFrame = CFrame.new(focus) * CFrame.Angles(0, turn, 0) * CFrame.new(-focus) * c.CFrame
 				st.assisted += 1
 			end
@@ -505,6 +508,10 @@ function PlayerCamera.setActive(on: boolean)
 	end
 end
 
+function PlayerCamera.isOn(): boolean
+	return st.active == true
+end
+
 -- the field of view answers your own moves (client/CombatFx.punch: negative widens)
 local CombatFx: any = nil
 function PlayerCamera.kick(kind: string)
@@ -519,7 +526,7 @@ function PlayerCamera.kick(kind: string)
 	end
 	local deg = ({ dodge = -6, roll = -5, dash = -7, airdash = -9, slide = -5, plunge = -8, land = 5 })[kind]
 	if deg and (PlayerCamera.fx.fov or kind == "plunge" or kind == "land") then
-		pcall(CombatFx.punch, deg)
+		CombatFx.safe("punch", deg)
 	end
 end
 -- your Hunter landed: a small shake, bigger from a long fall (off: PlayerCamera.fx.landShake)
@@ -536,7 +543,7 @@ function PlayerCamera.landed(power: number, hard: boolean?)
 		PlayerCamera.kick("")
 	end
 	if CombatFx then
-		pcall(CombatFx.shake, amount)
+		CombatFx.safe("shake", amount)
 	end
 end
 

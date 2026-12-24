@@ -27,6 +27,7 @@ local ACTIVITY_KEYS = {
 	id = 1, name = 1, desc = 1, minAge = 1, maxAge = 1, cost = 1, cooldown = 1, when = 1, result = 1, clash = 1, win = 1, lose = 1,
 	category = 1, move = 1, daily = 1, icon = 1, family = 1, schools = 1, shop = 1, market = 1, turfFoe = 1, caseId = 1,
 	-- (spec.doList) what the DO tab lists: its heading, the ages it's listed at, or not at all
+	plan = 1, -- (pack.lifeLoops: what comes first)
 	doGroup = 1, listFrom = 1, listTo = 1, unlisted = 1, softened = 1, listCap = 1,
 }
 local CLASH_KEYS = { stat = 1, foe = 1, coins = 1, base = 1, coinPower = 1, sanity = 1, ignoreSanity = 1, assist = 1, fight = 1, status = 1, fixed = 1, enemy = 1, speed = 1, temper = 1, boss = 1, party = 1 }
@@ -57,6 +58,7 @@ local COND_KEYS = {
 	renown = 1, office = 1, crisis = 1,
 	school = 1, bloodYears = 1, -- (v0.17)
 	build = 1, -- (a complete named build: BitLeveling)
+	means = 1, -- (money in the life's own size: BitLeveling's LifeLoops)
 }
 local BASE_RESULT_KEYS = {
 	log = 1, sanity = 1, money = 1, paycheck = 1,
@@ -71,6 +73,8 @@ local BASE_RESULT_KEYS = {
 	turfJoin = 1, turfTake = 1, turfLose = 1, turfGuard = 1, turfLeave = 1,
 	caseOpen = 1, caseClue = 1, caseClose = 1, limitBreak = 1, marry = 1, reconcile = 1,
 	lifespan = 1, train = 1, -- (v0.17)
+	means = 1, loop = 1, -- (BitLeveling) Games/BitLeveling/LifeLoops.luau
+	remember = 1, person = 1, page = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau
 	loyalty = 1, partyLoyalty = 1, partyJoin = 1, partyLeave = 1, partyShare = 1, partyRecover = 1, partyPay = 1, -- (v0.19) Engine/Party.luau
 }
 -- filled from the pack's own stats (pack.stats.order) at the start of every run

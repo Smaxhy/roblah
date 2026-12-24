@@ -441,7 +441,8 @@ function Sim:appearance(life)
 		life.look = Avatar.randomLook(self.pack, hashRoll(tostring(life.id)))
 	end
 	local gear = {}
-	for slot, id in life.gear or {} do
+	local shown = self.pack.wearables and self.pack.wearables.shownGear -- (less what the gear page hides)
+	for slot, id in (if shown then shown(life) else life.gear) or {} do
 		gear[slot] = id
 	end
 	local conditions = {}
@@ -600,11 +601,17 @@ function Sim:salaryOf(life): number
 	if not life.career then
 		return 0
 	end
-	return self:salaryFor(life, life.career.id, life.career.rank)
+	-- (pack.lifeLoops) career.extra: what this life talked its boss into, on top of the post's pay
+	return math.floor(self:salaryFor(life, life.career.id, life.career.rank) * (1 + (tonumber(life.career.extra) or 0)) + 0.5)
 end
 
-function Sim:livingCost(life): number
+-- the rent alone, and with what a life has grown used to (pack.lifeLoops: habits, children, the bank)
+function Sim:rentOf(life): number
 	return math.floor((self:districtDef(life).cost or 0) * (self:sideDef(life).costMult or 1) + 0.5)
+end
+function Sim:livingCost(life): number
+	local loops = self.pack.lifeLoops
+	return self:rentOf(life) + (if loops then loops.cost(self, life) else 0)
 end
 
 -- the linked friend (another player) this event is about
@@ -697,9 +704,10 @@ function Sim:render(life, text: any, extra): string
 			ctx[k] = v
 		end
 	end
-	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}...
-	if pack.variety then
-		pack.variety.tokens(self, life, ctx)
+	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}... Only for a text with a
+	-- {token} in it: a screen asks for hundreds of lines at a time, and most have none
+	if pack.variety and type(text) == "string" and string.find(text, "{", 1, true) then
+		pack.variety.tokens(self, life, ctx, text)
 	end
 	if extra then
 		for k, v in extra do
@@ -765,7 +773,25 @@ function Sim:randomName(life, who: string?)
 	elseif who == "father" and names.m and #names.m > 0 then
 		firsts = names.m
 	end
-	return Rng.pick(life, firsts), Rng.pick(life, names.last)
+	local first, last = Rng.pick(life, firsts), Rng.pick(life, names.last)
+	if who then
+		-- (no two in a family share a first name: the next one on the list, never another draw)
+		local taken = { [life.first or ""] = true }
+		for _, r in life.relations or {} do
+			if r.last == life.last then
+				taken[r.first or ""] = true
+			end
+		end
+		local at = table.find(firsts, first) or 1
+		for i = 0, #firsts - 1 do
+			local name = firsts[(at - 1 + i) % #firsts + 1]
+			if not taken[name] then
+				first = name
+				break
+			end
+		end
+	end
+	return first, last
 end
 
 -- ── state changes (used by Effects) ─────────────────────────────────────────
@@ -1039,6 +1065,17 @@ function Sim:addRelation(life, spec)
 		end
 	else
 		first, last = self:randomName(life, if kindDef.family then "family" else nil)
+		-- (nobody new has the name of somebody already in this life: a card that says it means one person)
+		for _ = 1, 8 do
+			local taken = first == life.first
+			for _, r in life.relations do
+				taken = taken or r.first == first
+			end
+			if not taken then
+				break
+			end
+			first, last = self:randomName(life, if kindDef.family then "family" else nil)
+		end
 		if kindDef.family then
 			last = life.last
 		end
@@ -1186,7 +1223,7 @@ function Sim:relationDied(life, rel, extra, how: string?, fate: string?)
 	table.insert(extra, {
 		kind = "system",
 		tone = "bad",
-		text = how or ("Your " .. label .. " " .. rel.first .. " died at " .. rel.age .. "."),
+		text = how or (if rel.kind == "acquaintance" then string.format("%s, who you used to know, died at %d.", rel.first, rel.age) else "Your " .. label .. " " .. rel.first .. " died at " .. rel.age .. "."),
 	})
 	local grief = if kindDef.family then Rng.int(life, 4, 9) else Rng.int(life, 2, 4)
 	self:changeSanity(life, -grief, {})
@@ -1209,8 +1246,12 @@ function Sim:killRelation(life, spec: any, extra)
 	end
 end
 
-function Sim:kill(life, report, cause: string)
+-- (final: nothing brings them back: old age, or a life the player walked away from)
+function Sim:kill(life, report, cause: string, final: boolean?)
 	if not life.alive then
+		return
+	end
+	if not final and self:spare(life, report) then
 		return
 	end
 	life.alive = false
@@ -1390,6 +1431,59 @@ function Sim:difficultyDef(life)
 		return nil
 	end
 	return d[life.difficulty or ""] or d[d.default or ""]
+end
+-- is this life in the harder world (Hard, Extreme)?
+function Sim:hardWorld(life): boolean
+	local d = self:difficultyDef(life)
+	return d ~= nil and d.world == "crisis"
+end
+-- LOOT by difficulty: how much of it (0.75, 1, 1.25, 2)
+-- (inside a Gate it is the Gate's: server/HunterLive/Dungeon sets sim.lootFor)
+function Sim:lootMult(life): number
+	local d = (self.lootFor and self.lootFor(life)) or self:difficultyDef(life)
+	return (d and tonumber(d.loot)) or 1
+end
+-- an amount of something found, at this life's difficulty (never nothing where there was something)
+function Sim:lootCount(life, n: number): number
+	local m = self:lootMult(life)
+	if m == 1 or n <= 0 then
+		return n
+	end
+	return math.max(1, math.floor(n * m + 0.5))
+end
+-- how often a thing that can drop is rolled for: 0, 1 or 2 times (0.75: a quarter of the rolls are
+-- lost; 1.25: a quarter come twice). `dice` gives 0 to 1
+function Sim:lootRolls(life, dice: () -> number): number
+	local m = self:lootMult(life)
+	if m == 1 then
+		return 1
+	end
+	local whole = math.floor(m)
+	return whole + (if dice() < m - whole then 1 else 0)
+end
+-- LIVES by difficulty: { left, total } (the one being lived counts)
+function Sim:livesOf(life): any
+	local d = self:difficultyDef(life)
+	local total = math.max(1, math.floor((d and tonumber(d.lives)) or 1))
+	return { left = math.max(1, total - (tonumber(life.livesUsed) or 0)), total = total }
+end
+-- (what one fall takes is one life: the fight's end, its record and its report all come here for it)
+Sim.SPARE_FOR = 8
+local sparedAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+function Sim:spare(life, report): boolean
+	if sparedAt[life] and os.clock() - sparedAt[life] < Sim.SPARE_FOR then
+		life.stats[self.vital] = math.max(life.stats[self.vital] or 0, 1)
+		return true
+	end
+	if self:livesOf(life).left <= 1 then
+		return false
+	end
+	life.livesUsed = (tonumber(life.livesUsed) or 0) + 1
+	sparedAt[life] = os.clock()
+	life.stats[self.vital] = math.max(life.stats[self.vital] or 0, 60)
+	local left = self:livesOf(life).left
+	self:push(life, report, { kind = "system", tone = "good", text = string.format("You fell, and you got back up. %s", if left == 1 then "This is your last life." else string.format("%d lives left.", left)) })
+	return true
 end
 
 -- ── WHY (the line under an event that says where it came from) ─────────────
@@ -4442,6 +4536,10 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 			self:push(life, report, { kind = "system", tone = "good", text = "You inherited: " .. table.concat(life.estateFrom.list, ", ") .. "." })
 		end
 	end
+	-- (pack.lifeLoops) how they were brought up, and whoever is still at home
+	if pack.lifeLoops and pack.lifeLoops.inherit then
+		pack.lifeLoops.inherit(self, parent, life)
+	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then
 		pack.builds.atBirth(self, life, report)
@@ -4570,7 +4668,9 @@ function Sim:passive(life: any, report: any)
 		local jobsNeed = pack.jobs and (pack.jobs.perRank or 2) or nil
 		local worked = jobsNeed ~= nil and (c.jobs or 0) >= jobsNeed
 		local years = math.max(1, (def.yearsPerRank or 2) - (if worked then 1 else 0))
-		if c.rank < #def.ranks and c.rankYears >= years then
+		-- (pack.lifeLoops: a post is asked for, on a review card, not handed out by the years)
+		local gated = pack.lifeLoops ~= nil and pack.lifeLoops.gated(life)
+		if not gated and c.rank < #def.ranks and c.rankYears >= years then
 			local need = if def.promoteAt then def.promoteAt[c.rank] or 0 else 0
 			local have = life.stats[def.promoteStat or self.roles.work] or 0
 			if have >= need and (worked or Rng.chance(life, 0.6)) then
@@ -4588,7 +4688,7 @@ function Sim:passive(life: any, report: any)
 		if cost > 0 then
 			life.money -= cost
 			deltas.money = (deltas.money or 0) - cost
-			table.insert(notes, "Rent in " .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
+			table.insert(notes, (if pack.lifeLoops then "Living in " else "Rent in ") .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
 		end
 		if life.money < 0 then
 			self:changeSanity(life, -2, deltas)
@@ -5248,7 +5348,12 @@ end
 
 -- Runs queued events until one needs a choice, the queue empties, or the life ends.
 -- Capped per call so two events that trigger each other can't loop forever.
-function Sim:advance(life: any, report: any)
+-- `now`: show the next card even if this life is out in the walked city (server/HunterLive sets
+-- `cardsWait`: a card there would be out of sight and hold everything up, so it waits at home).
+function Sim:advance(life: any, report: any, now: boolean?)
+	if not now and self.cardsWait and self.cardsWait(life) then
+		return
+	end
 	local processed = 0
 	-- (a solo run in progress holds the queue: its cards come first, the rest after)
 	while life.alive and life.pending == nil and #life.queue > 0 and not (life.run and not life.run.crew) do
@@ -5455,9 +5560,10 @@ function Sim:ageUp(life: any, examOnly: boolean?)
    life.money+=rent
    self:push(life,report,{kind="log",text="Your city property earned "..rent.." million won.",deltas={money=rent}})
   end
-  local card=if life.age==8 then "station_key" elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
+  local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
-  local tip=({[11]="Next birthday is your Hunter exam. Collect your licence to enter the city.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your licence. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  if life.age>=12 and not life.flags.licensed then tip=nil end
   if tip then self:push(life,report,{kind="system",text=tip}) end
 	end
 	self:rollCrisis(life, report)
@@ -5482,14 +5588,14 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 		Market.householdYear(self, life, report)
 		Turf.year(self, life, report)
 	end
-	if life.alive and pack.hunterWorld and life.age<=12 and life.difficulty=="crisis" then
+	if life.alive and pack.hunterWorld and life.age<=12 and self:hardWorld(life) then
   life.stats[self.vital]=math.max(15,life.stats[self.vital])
  end
  if life.alive and life.stats[self.vital] <= 0 then
   -- an old body running out is old age, not wounds (unless it was something specific)
 		local causes = pack.deathCauses.oldAge
 		if life.age >= math.max(65, Body.lifespan(self, life) - 5) and causes then
-			self:kill(life, report, if type(causes) == "table" then Rng.pick(life, causes) else causes)
+			self:kill(life, report, if type(causes) == "table" then Rng.pick(life, causes) else causes, true)
 		else
 			self:kill(life, report, pack.deathCauses.wounds)
 		end
@@ -5500,7 +5606,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 		if Rng.chance(life, p) then
 			local causes = pack.deathCauses.oldAge
 			local cause = if type(causes) == "table" then Rng.pick(life, causes) else causes
-			self:kill(life, report, cause or "Died of old age")
+			self:kill(life, report, cause or "Died of old age", true)
 		end
 	end
 	if not life.alive then
@@ -5564,6 +5670,10 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- (v0.18) and sometimes the City sends something worse on top (pack.hardness.dread)
 	self:rollDread(life)
 	Focus.order(self, life)
+	-- (pack.lifeStory) what the year may hold, the life's own story first (Games/BitLeveling/LifeStory)
+	if pack.lifeStory and pack.lifeStory.direct then
+		pack.lifeStory.direct(self, life)
+	end
 	self:advance(life, report)
 	self:checkAmbitions(life, report)
 	return report
@@ -6537,6 +6647,13 @@ function Sim:doActivity(life: any, id: string, arg: any?, approachId: string?)
 	if not act then
 		return nil, "Unknown activity."
 	end
+	-- (pack.lifeLoops) what comes first in this life: free, and not one of the year's things to do
+	if act.plan and self.pack.lifeLoops then
+		if life.pending then
+			return nil, "Decide first."
+		end
+		return self.pack.lifeLoops.choose(self, life, act.plan)
+	end
 	if act.shop then
 		return nil, "Open the workshop to buy gear."
 	end
@@ -6863,7 +6980,7 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 		life.sceneRel = rel.id
 		table.insert(life.queue, 1, scene.id)
 		self:advance(life, report)
-		if life.pending ~= scene.id then
+		if life.pending ~= scene.id and not table.find(life.queue, scene.id) then
 			life.sceneRel = nil
 		end
 		self:checkAmbitions(life, report)
@@ -7106,6 +7223,10 @@ function Sim:view(life: any): any
 	self.viewSeq = (self.viewSeq or 0) + 1
 	if type(v) == "table" then
 		v.seq = self.viewSeq
+		-- (cards kept for when you're home from the city: Sim:advance)
+		if life.alive and not life.pending and #life.queue > 0 and self.cardsWait and self.cardsWait(life) then
+			v.waiting = #life.queue
+		end
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)

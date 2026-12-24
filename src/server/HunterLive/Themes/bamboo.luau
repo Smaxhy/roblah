@@ -42,7 +42,7 @@ return function(K)
 			local r = b.rand
 			-- stands of bamboo all round, dense as a wall, some taller than the rest
 			b:allWalls(room, 12, function(base, i)
-				local foot = (base * CFrame.new(r(-2, 2), 0, -r(3.5, 6))).Position
+				local foot = (base * CFrame.new(r(-2, 2), 0, -r(1.4, 2.4))).Position
 				b:stalks(foot, if i % 2 == 0 then 3 else 2, r(24, room.H * 0.9), r(1, 1.6), STALK:Lerp(rgb(40, 66, 30), r()), M.Wood, "bamboo_stalk", i % 3 == 0)
 			end)
 			-- leaves overhead in drifts
@@ -78,7 +78,7 @@ return function(K)
 			local moon = b:deco(V3(1.2, 18, 18), room:cf(0, 16, D - 0.8) * CFrame.Angles(0, math.rad(90), 0), rgb(240, 245, 220), M.Neon, { shape = CYL, transparency = 0.15, name = "MoonWindow" })
 			b:light(moon, rgb(230, 255, 220), 60, 2.2)
 			for side = -1, 1, 2 do
-				b:stalks(room:at(side * 22, 0, D - 5), 3, room.H - 2, 1.6, STALK, M.Wood, "bamboo_stalk", true)
+				b:stalks(room:at(side * 22, 0, D - 1.4), 3, room.H - 2, 1.6, STALK, M.Wood, "bamboo_stalk", true)
 				b:solid(V3(3, 5, 3), room:cf(side * 32, 2.5, D - 5), STONE, M.Slate, { name = "Lantern", role = "stone_lantern" })
 				b:glow(room:at(side * 32, 6, D - 5), 1.4, rgb(255, 220, 160), 34, 1.6, BALL, "candle")
 			end

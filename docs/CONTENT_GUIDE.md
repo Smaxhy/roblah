@@ -1097,9 +1097,35 @@ card under about 150 characters with no picture in it is a rewrite candidate.
 - Simple words a younger player knows. One clear picture, then the choice. Show the thing
   (ice on the inside of the window) instead of naming the feeling (it was a hard winter).
 - Every choice costs something or gives something up. No choice is only "the good one".
-- Friendship, family, loyalty and courage. No romance; relatives are parents, grandparents,
-  brothers, sisters, aunts, uncles and cousins.
+- Friendship, family, loyalty and courage. Relatives are parents, grandparents, brothers,
+  sisters, aunts, uncles and cousins.
+- Two grown people can share a home and marry (`Events/Loop_Home.luau`, ages 22 and up on both
+  sides, any gender). It is company: two names on a door, an argument about a shelf. No romantic
+  or physical content, nothing of the kind before 18, and a life alone is written as fully.
+- Crime is what it costs, never how it is done. No drugs, no gambling.
 - Nothing here may name the Monarchs, the Rulers or the thing behind the awakening in a line
   the player reads (`lore_check`), and canon people appear only in the news.
 - Run `python3 tests/safety_scan.py src/shared/Games/BitLeveling` (0 hits) and
   `lune run tests/no_trace_check`.
+
+## The life's loops (`ll..` cards)
+
+Home, work, money, the body, friends, a name, trouble and old age are played every year.
+`LifeLoops.luau` deals at most one of these cards a year, about what the life needs most; they
+have weight 0 and are never drawn by chance. Write them with `LifeLoopsKit.card(id, loop, when,
+art, title, text, choices)` in `Events/Loop_*.luau`; the head of `LifeLoopsKit.luau` lists
+everything `when` and a result can say. In short:
+
+- `home`, `work`, `body`, `name`, `trouble` = n move a bar (4 a little, 8 a lot). Give every
+  answer something it costs; `tests/life_loops_check` fails a card where one answer is free and
+  far better than the rest.
+- `means = -1` is money in the life's own size, about a third of a year's money. Never write a
+  fixed price for something a rich and a poor life both meet.
+- `partner`, `kid` = n, `kidTrait` ("brave", "kind", "clever", "steady"), `kidDream`, `wantMet`.
+- `act = "..."` does something bigger (`LifeLoops.ACTS`): `review`, `stepaside`, `quit`,
+  `join shop`, `borrow 2`, `invest stall 2`, `meet`, `movein`, `marry`, `part`, `child`,
+  `child 4`, `first home`, `own`.
+- Words: `{llMate}` `{llBoss}` `{llPost}` `{llNext}` `{llWho}` (the partner) `{llKid}` `{llKin}`
+  `{llPal}` `{llM1}` `{llM2}` `{llDebt}`; add a new one to `LL.TOKENS` and `api.fillTokens`.
+- A card that ends something (a job, a home) needs one before it that says it's slipping, and an
+  answer that mends it.

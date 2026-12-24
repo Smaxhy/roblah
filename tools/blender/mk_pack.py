@@ -181,14 +181,25 @@ def u16(x):
     return max(1, min(65535, int(round(float(x) * 1000))))
 
 
+MAKE = None
+
+
+def one(i):
+    try:
+        m = MAKE(i).finish()
+    except Exception as e:
+        raise RuntimeError("FAILED %s %r" % (i, e))
+    m.F = {}
+    return i, m
+
+
 def main(designs, make, only=None):
-    ms = {}
-    for i in designs:
-        try:
-            ms[i] = make(i).finish()
-        except Exception as e:
-            print("FAILED", i, repr(e))
-            raise
+    global MAKE
+    MAKE = make
+    import multiprocessing as mp
+
+    with mp.get_context("fork").Pool(int(os.environ.get("MK_JOBS", "3"))) as pool:
+        ms = dict(pool.imap(one, designs, 2))
     slots, names, points = [], [], []
     for m in ms.values():
         used = {s for _, g, *_ in m.pieces for s in g.s} | {b[3] for _, g, *_ in m.pieces for b in g.boxes}

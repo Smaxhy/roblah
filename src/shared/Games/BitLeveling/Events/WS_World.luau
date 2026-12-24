@@ -28,7 +28,7 @@ local events = {
 		choices = {
 			{ label = "Grab your gear and go", requires = { form = HUNTERS, flags = { "licensed" } }, clash = K.check("strength", 3, 9, 4, "the surge"),
 				win = { money = { 2, 8 }, strength = 1, log = "You closed two Gates before lunch and a third before dark. Your phone was still buzzing." },
-				lose = { vitality = { -14, -6 }, log = "A Gate you didn't see coming put you on the ground. A rookie pulled you out.", cause = "Killed in a Gate surge" } },
+				lose = { vitality = { -14, -6 }, remember = { k = "debt", what = "a rookie", where = "the Gate surge" }, log = "A Gate you didn't see coming put you on the ground. A rookie pulled you out.", cause = "Killed in a Gate surge" } },
 			{ label = "Get people off the street", clash = K.check("charisma", 2, 6, 3, "the panic"),
 				win = { charisma = 2, log = "You got a whole bus stop into a bank lobby and kept them calm." },
 				lose = { sanity = -3, log = "Nobody listened. Everyone ran a different way. It worked out, mostly." } },

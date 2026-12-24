@@ -72,10 +72,12 @@ Looks.PALETTE = {
 	{ id = "shadow", name = "Shadow Purple", color = { 50, 26, 80 } },
 	{ id = "midnight", name = "Midnight", color = { 16, 20, 44 } },
 	{ id = "navy", name = "Navy", color = { 26, 36, 72 } },
+	{ id = "slate_blue", name = "Steel Navy", color = { 66, 74, 116 } },
 	{ id = "royal", name = "Royal Blue", color = { 46, 84, 190 } },
 	{ id = "denim", name = "Denim", color = { 62, 92, 140 } },
 	{ id = "mana", name = "Mana Blue", color = { 70, 150, 255 } },
 	{ id = "sky", name = "Sky", color = { 140, 196, 240 } },
+	{ id = "cyan", name = "Rift Cyan", color = { 64, 226, 255 } },
 	{ id = "teal", name = "Teal", color = { 30, 130, 130 } },
 	{ id = "jade", name = "Jade", color = { 52, 120, 96 } },
 	{ id = "mint", name = "Mint", color = { 150, 220, 190 } },
@@ -96,122 +98,311 @@ Looks.HAIR_DYES = {
 	{ id = "navy", name = "Midnight Blue", color = { 30, 40, 90 } },
 	{ id = "red", name = "Red", color = { 180, 30, 40 } },
 	{ id = "pink", name = "Pink", color = { 236, 150, 186 } },
+	{ id = "peach", name = "Peach", color = { 246, 178, 150 } },
 	{ id = "violet", name = "Violet", color = { 120, 70, 180 } },
 	{ id = "teal", name = "Teal", color = { 40, 150, 150 } },
+	{ id = "honey", name = "Honey", color = { 178, 118, 58 } },
+	{ id = "ginger", name = "Ginger", color = { 206, 98, 40 } },
+	{ id = "platinum", name = "Platinum", color = { 236, 228, 206 } },
+	{ id = "smoke", name = "Smoke Grey", color = { 108, 112, 124 } },
+	{ id = "wine", name = "Burgundy", color = { 104, 24, 48 } },
+	{ id = "rose", name = "Rose", color = { 214, 86, 122 } },
+	{ id = "lilac", name = "Lilac", color = { 184, 160, 222 } },
+	{ id = "royal", name = "Royal Blue", color = { 48, 92, 210 } },
+	{ id = "sky", name = "Sky Blue", color = { 130, 190, 236 } },
+	{ id = "mint", name = "Mint", color = { 142, 214, 182 } },
+	{ id = "forest", name = "Forest", color = { 40, 92, 58 } },
+	{ id = "lime", name = "Lime", color = { 156, 204, 62 } },
+}
+-- a second colour, and where it goes (Hunter/Garb.tintAt)
+Looks.HAIR_TINTS = {
+	{ id = "none", name = "One colour" },
+	{ id = "tips", name = "Dyed tips" },
+	{ id = "fade", name = "Fading to the ends" },
+	{ id = "streaks", name = "Streaks" },
+	{ id = "front", name = "Front locks" },
+	{ id = "half", name = "Half and half" },
+	{ id = "crown", name = "Grown-out crown" },
 }
 
--- Roblox-made hair accessories (asset ids) with a block-hair fallback
+-- (one sculpted cut each, a mesh of its own: tools/blender/hair_locks.py and hair_cuts.py. The numbers are
+-- the oldest ids, from when hair came from the catalog: a life saved with one wears the cut nearest it,
+-- and undyed ("natural") the colour that hair came in. fallback: the block hair where no mesh can be
+-- made; fem: more often a woman's (true) or a man's (false) when a look is dealt)
 Looks.HAIR = {
-	{ id = 0, name = "Bald / shaved", fallback = "none" },
-	{ id = 63690008, name = "Pal Hair", fallback = "messy" },
-	{ id = 451220849, name = "Lavender Updo", fallback = "bun" },
-	{ id = 451221329, name = "True Blue Hair", fallback = "long" },
-	{ id = 9243992729, name = "Short and Sleek", fallback = "crop" },
-	{ id = 9244021842, name = "Side Part", fallback = "slick" },
-	{ id = 3814474927, name = "Cool Side Shave", fallback = "sidecut" },
-	{ id = 376524487, name = "Spiked Hair", fallback = "spiky" },
-	{ id = 376526888, name = "Straight Hair", fallback = "long" },
-	{ id = 7193442167, name = "Pony Tail", fallback = "ponytail" },
-	{ id = 7193448258, name = "Wavy Middle Part", fallback = "wavy" },
-	{ id = 9174355709, name = "Sideswept Dreads", fallback = "locs" },
-	{ id = 3814476174, name = "Long Braids", fallback = "braid" },
-	{ id = 6993754725, name = "Straight Bangs", fallback = "bob" },
-	{ id = 9244089488, name = "Medium Middle Part", fallback = "curtain" },
-	{ id = 9174354743, name = "Top Knot", fallback = "topknot" },
-	{ id = 7193450455, name = "Curly Afro", fallback = "afro" },
-	{ id = 7193401217, name = "Short Fringe", fallback = "crop" },
-	{ id = 9174353649, name = "Surfer", fallback = "messy" },
-	{ id = 7193405096, name = "Curly Fade", fallback = "curls" },
-	{ id = 376527350, name = "High Ponytail", fallback = "ponytail_high" },
-	{ id = 376548738, name = "Charmer Hair", fallback = "slick" },
-	{ id = 7193454569, name = "Braided Hair", fallback = "braid" },
-	{ id = 7193452166, name = "Short Curls", fallback = "curls" },
-	{ id = 62234425, name = "Classic Short Hair", fallback = "crop" },
-	{ id = 2956239660, name = "Long Flowing Hair", fallback = "long" },
-	{ id = 20573078, name = "Shaggy", fallback = "shaggy" },
-	{ id = 16972690019, name = "Atomic Hairdo", fallback = "spiky" },
-	{ id = 26658141, name = "Messy Hair", fallback = "messy" },
-	{ id = 11913660, name = "Pigtails", fallback = "twintails" },
-	{ id = 398672920, name = "Manga Hero Hair", fallback = "spiky" },
-	{ id = 16630147, name = "Long Glossy Hair", fallback = "long" },
-	{ id = 323476364, name = "Scene Hair", fallback = "sideswept" },
-	{ id = 32278814, name = "Trecky Hair", fallback = "slick" },
-	{ id = 21635620, name = "Samurai Hair", fallback = "topknot" },
-	{ id = 1772372988, name = "Long and Straight", fallback = "long" },
-	{ id = 1708329071, name = "Action Ponytail", fallback = "ponytail_high" },
-	{ id = 16131017, name = "Mullet", fallback = "wolf" },
-	{ id = 20372960, name = "Bed Hair", fallback = "messy" },
-	{ id = 158066100, name = "Master Fighter", fallback = "spiky" },
-	{ id = 3814450142, name = "Tall Spikes", fallback = "spiky" },
-	{ id = 12819292, name = "Long Loose Hair", fallback = "long" },
-	{ id = 295456068, name = "Dreamy Hair", fallback = "long" },
-	{ id = 2397724806, name = "Count's Widow Peak", fallback = "slick" },
-	{ id = 13477818, name = "Neat Short Hair", fallback = "crop" },
-	{ id = 498747460, name = "Bowl Cut", fallback = "crop" },
-	{ id = 212967757, name = "Chestnut Style", fallback = "bob" },
-	-- the kit's own sculpted haircuts (tools/blender/kit.py hair_*: one mesh each, dyed by the
-	-- hair colour; no catalog item to load, so they never fail). Without the kit, block hair in
-	-- the `fallback` style stands in (R6Rig.BLOCK_STYLES: each cut has its own, close to it).
-	{ id = "k_wolf", name = "Wolf Cut", kit = "hair_wolf", fallback = "wolf", group = "Sculpted" },
-	{ id = "k_undercut", name = "Undercut", kit = "hair_undercut", fallback = "undercut", group = "Sculpted" },
-	{ id = "k_pompadour", name = "Swept Pompadour", kit = "hair_pompadour", fallback = "pompadour", group = "Sculpted" },
-	{ id = "k_curtain", name = "Curtain Bangs", kit = "hair_curtain", fallback = "curtain", group = "Sculpted" },
-	{ id = "k_long_straight", name = "Long and Straight", kit = "hair_long_straight", fallback = "long", group = "Sculpted" },
-	{ id = "k_long_wavy", name = "Long Waves", kit = "hair_long_wavy", fallback = "wavy", group = "Sculpted" },
-	{ id = "k_bob", name = "Sharp Bob", kit = "hair_bob", fallback = "bob", group = "Sculpted" },
-	{ id = "k_pixie", name = "Pixie Cut", kit = "hair_pixie", fallback = "pixie", group = "Sculpted" },
-	{ id = "k_spiky", name = "Hero Spikes", kit = "hair_spiky", fallback = "spiky", group = "Sculpted" },
-	{ id = "k_messy", name = "Messy Short", kit = "hair_messy", fallback = "messy", group = "Sculpted" },
-	{ id = "k_buzz", name = "Buzz Cut", kit = "hair_buzz", fallback = "buzz", group = "Sculpted" },
-	{ id = "k_mohawk", name = "Mohawk", kit = "hair_mohawk", fallback = "mohawk", group = "Sculpted" },
-	{ id = "k_ponytail_high", name = "High Ponytail", kit = "hair_ponytail_high", fallback = "ponytail_high", group = "Sculpted" },
-	{ id = "k_ponytail_low", name = "Low Ponytail", kit = "hair_ponytail_low", fallback = "ponytail", group = "Sculpted" },
-	{ id = "k_twin_buns", name = "Twin Buns", kit = "hair_twin_buns", fallback = "twin_buns", group = "Sculpted" },
-	{ id = "k_braid", name = "Long Braid", kit = "hair_braid", fallback = "braid", group = "Sculpted" },
-	{ id = "k_hime", name = "Hime Cut", kit = "hair_hime", fallback = "hime", group = "Sculpted" },
-	{ id = "k_afro", name = "Full Afro", kit = "hair_afro", fallback = "afro", group = "Sculpted" },
-	{ id = "k_locs", name = "Shoulder Locs", kit = "hair_locs", fallback = "locs", group = "Sculpted" },
-	{ id = "k_topknot", name = "Top Knot, Shaved Sides", kit = "hair_topknot", fallback = "topknot", group = "Sculpted" },
-	{ id = "k_slick", name = "Slicked Back", kit = "hair_slick", fallback = "slick", group = "Sculpted" },
-	{ id = "k_twintails", name = "Twin Tails", kit = "hair_twintails", fallback = "twintails", group = "Sculpted" },
-	{ id = "k_side_swept", name = "Side-Swept Fringe", kit = "hair_side_swept", fallback = "sideswept", group = "Sculpted" },
-	{ id = "k_shaggy", name = "Shaggy Layers", kit = "hair_shaggy", fallback = "shaggy", group = "Sculpted" },
+	{ id = 0, name = "Bald / shaved", fallback = "none", group = "Short", fem = false },
+	{ id = "k_messy", name = "Messy Short", kit = "hair_messy", fallback = "messy", group = "Short", fem = false },
+	{ id = 63690008, name = "Three Steps", kit = "hair_pal", fallback = "crop", group = "Short", fem = false, natural = { 124, 84, 50 } },
+	{ id = 9243992729, name = "Short and Sleek", kit = "hair_sleek", fallback = "crop", group = "Short", fem = false },
+	{ id = 9244021842, name = "Side Part", kit = "hair_side_part", fallback = "slick", group = "Short", fem = false },
+	{ id = "k_pixie", name = "Pixie Cut", kit = "hair_pixie", fallback = "pixie", group = "Short", fem = true },
+	{ id = 7193401217, name = "Short Fringe", kit = "hair_fringe_short", fallback = "crop", group = "Short" },
+	{ id = 62234425, name = "Classic Short", kit = "hair_classic_short", fallback = "crop", group = "Short", fem = false },
+	{ id = 13477818, name = "Office Neat", kit = "hair_neat", fallback = "crop", group = "Short", fem = false },
+	{ id = "k_buzz", name = "Buzz Cut", kit = "hair_buzz", fallback = "buzz", group = "Short", fem = false },
+	{ id = "k_crew", name = "Buzz Short", kit = "hair_crew", fallback = "buzz", group = "Short", fem = false },
+	{ id = "k_french_crop", name = "Choppy Crop", kit = "hair_french_crop", fallback = "crop", group = "Short", fem = false },
+	{ id = "k_flat_top", name = "Flat Top", kit = "hair_flat_top", fallback = "crop", group = "Short", fem = false },
+	{ id = "k_ivy", name = "Swept Ivy", kit = "hair_ivy", fallback = "slick", group = "Short", fem = false },
+	{ id = "k_quiff", name = "Tall Quiff", kit = "hair_quiff", fallback = "pompadour", group = "Short", fem = false },
+	{ id = "k_pompadour", name = "Swept Pompadour", kit = "hair_pompadour", fallback = "pompadour", group = "Short", fem = false },
+	{ id = "k_slick", name = "Slicked Back", kit = "hair_slick", fallback = "slick", group = "Short", fem = false },
+	{ id = 376548738, name = "Charmer", kit = "hair_charmer", fallback = "slick", group = "Short", fem = false },
+	{ id = 32278814, name = "Starship Officer", kit = "hair_trecky", fallback = "slick", group = "Short", fem = false },
+	{ id = 2397724806, name = "The Count", kit = "hair_widow_peak", fallback = "slick", group = "Short", fem = false },
+	{ id = "k_side_swept", name = "Side-Swept Fringe", kit = "hair_side_swept", fallback = "sideswept", group = "Short", fem = false },
+	{ id = "k_tousled", name = "Thrown Forward", kit = "hair_tousled", fallback = "messy", group = "Short", fem = false },
+	{ id = "k_feathered", name = "Feathered", kit = "hair_feathered", fallback = "curtain", group = "Short" },
+	{ id = "k_windswept", name = "Windswept", kit = "hair_windswept", fallback = "sideswept", group = "Short", fem = false },
+	{ id = "k_cowlick", name = "One Stubborn Lock", kit = "hair_cowlick", fallback = "messy", group = "Short" },
+	{ id = 20372960, name = "Bed Hair", kit = "hair_bed", fallback = "messy", group = "Short", fem = false },
+	{ id = 498747460, name = "Bowl Cut", kit = "hair_bowl", fallback = "crop", group = "Short" },
+	{ id = 212967757, name = "Chestnut Curl-Under", kit = "hair_chestnut_curl", fallback = "bob", group = "Short", natural = { 124, 70, 40 } },
+	{ id = "k_mash", name = "Mushroom", kit = "hair_mash", fallback = "crop", group = "Short", fem = false },
+	{ id = "k_spiky", name = "Hero Spikes", kit = "hair_spiky", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = 376524487, name = "Straight Up", kit = "hair_spiked", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = 398672920, name = "Leading Man", kit = "hair_manga", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = 16972690019, name = "Starburst", kit = "hair_atomic", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = 158066100, name = "Martial Master", kit = "hair_master", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = 3814450142, name = "Porcupine", kit = "hair_tall_spikes", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = "k_hedgehog", name = "Hedgehog", kit = "hair_hedgehog", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = "k_swept_up", name = "Rising Flame", kit = "hair_swept_up", fallback = "spiky", group = "Spikes", fem = false },
+	{ id = "k_wild_mane", name = "Wild Mane", kit = "hair_wild_mane", fallback = "shaggy", group = "Spikes", fem = false },
+	{ id = 323476364, name = "Midnight Show", kit = "hair_scene", fallback = "sideswept", group = "Spikes", fem = true },
+	{ id = "k_bob", name = "Sharp Bob", kit = "hair_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_curtain", name = "Curtain Bangs", kit = "hair_curtain", fallback = "curtain", group = "Medium" },
+	{ id = 9244089488, name = "Middle Part", kit = "hair_medium_part", fallback = "curtain", group = "Medium" },
+	{ id = "k_shaggy", name = "Shaggy Layers", kit = "hair_shaggy", fallback = "shaggy", group = "Medium", fem = false },
+	{ id = 20573078, name = "Slept-On Bob", kit = "hair_messy_bob", fallback = "shaggy", group = "Medium", fem = true },
+	{ id = 9174353649, name = "Surfer", kit = "hair_surfer", fallback = "messy", group = "Medium", fem = false, natural = { 204, 168, 104 } },
+	{ id = "k_wolf", name = "Wolf Cut", kit = "hair_wolf", fallback = "wolf", group = "Medium" },
+	{ id = 16131017, name = "Mullet", kit = "hair_mullet", fallback = "wolf", group = "Medium", fem = false },
+	{ id = "k_layered_bob", name = "Three-Step Bob", kit = "hair_layered_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_inverted_bob", name = "Long-Fronted Bob", kit = "hair_inverted_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_lob", name = "Straight to the Shoulder", kit = "hair_lob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_french_bob", name = "Cheekbone Bob", kit = "hair_french_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_wavy_bob", name = "Wavy Bob", kit = "hair_wavy_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_flip_bob", name = "Flicked-Out Bob", kit = "hair_flip_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_asym_bob", name = "Uneven Bob", kit = "hair_asym_bob", fallback = "bob", group = "Medium", fem = true },
+	{ id = "k_jellyfish", name = "Jellyfish", kit = "hair_jellyfish", fallback = "hime", group = "Medium", fem = true },
+	{ id = "k_curtains_long", name = "Long Curtains", kit = "hair_curtains_long", fallback = "curtain", group = "Medium", fem = false },
+	{ id = "k_shoulder_layers", name = "Shoulder Layers", kit = "hair_shoulder_layers", fallback = "curtain", group = "Medium", fem = true },
+	{ id = "k_eye_cover", name = "One Eye Hidden", kit = "hair_eye_cover", fallback = "sideswept", group = "Medium" },
+	{ id = "k_half_up", name = "Half Up", kit = "hair_half_up", fallback = "ponytail_high", group = "Medium", fem = true },
+	{ id = "k_long_straight", name = "Long, Full Fringe", kit = "hair_long_straight", fallback = "long", group = "Long", fem = true },
+	{ id = "k_long_wavy", name = "Long Waves", kit = "hair_long_wavy", fallback = "wavy", group = "Long", fem = true },
+	{ id = 451221329, name = "True Blue", kit = "hair_true_blue", fallback = "long", group = "Long", fem = true, natural = { 44, 84, 190 } },
+	{ id = 376526888, name = "Long, Middle Part", kit = "hair_straight_part", fallback = "long", group = "Long", fem = true },
+	{ id = 7193448258, name = "Wavy Middle Part", kit = "hair_wavy_part", fallback = "wavy", group = "Long", fem = true },
+	{ id = 16630147, name = "Glossy Curtain", kit = "hair_glossy", fallback = "long", group = "Long", fem = true },
+	{ id = 1772372988, name = "Long and Jagged", kit = "hair_long_and_straight", fallback = "long", group = "Long" },
+	{ id = 2956239660, name = "Caught by the Wind", kit = "hair_flowing", fallback = "long", group = "Long", fem = true },
+	{ id = 12819292, name = "Long and Loose", kit = "hair_loose", fallback = "long", group = "Long" },
+	{ id = 295456068, name = "Dreamy", kit = "hair_dreamy", fallback = "wavy", group = "Long", fem = true },
+	{ id = "k_hime", name = "Princess Cut", kit = "hair_hime", fallback = "hime", group = "Long", fem = true },
+	{ id = "k_side_part_long", name = "Deep Side Wave", kit = "hair_side_part_long", fallback = "long", group = "Long", fem = true },
+	{ id = "k_very_long", name = "To the Knees", kit = "hair_very_long", fallback = "long", group = "Long", fem = true },
+	{ id = "k_mermaid", name = "Mermaid", kit = "hair_mermaid", fallback = "wavy", group = "Long", fem = true },
+	{ id = "k_one_shoulder", name = "Over One Shoulder", kit = "hair_one_shoulder", fallback = "long", group = "Long", fem = true },
+	{ id = "k_princess", name = "Ringlets and a Bow", kit = "hair_princess", fallback = "wavy", group = "Long", fem = true },
+	{ id = "k_warrior", name = "Old Warrior", kit = "hair_warrior", fallback = "long", group = "Long", fem = false },
+	{ id = "k_wolf_long", name = "Long Wolf Cut", kit = "hair_wolf_long", fallback = "wolf", group = "Long" },
+	{ id = "k_ponytail_low", name = "Low Ponytail", kit = "hair_ponytail_low", fallback = "ponytail", group = "Tied up" },
+	{ id = 7193442167, name = "Neat Ponytail", kit = "hair_pony_simple", fallback = "ponytail", group = "Tied up", fem = true },
+	{ id = "k_ponytail_high", name = "High Ponytail", kit = "hair_ponytail_high", fallback = "ponytail_high", group = "Tied up", fem = true },
+	{ id = 376527350, name = "Princess Cut, Tied", kit = "hair_hime_tail", fallback = "ponytail_high", group = "Tied up", fem = true },
+	{ id = 1708329071, name = "Action Ponytail", kit = "hair_pony_action", fallback = "ponytail_high", group = "Tied up", fem = true },
+	{ id = "k_pony_side", name = "Side Ponytail", kit = "hair_pony_side", fallback = "ponytail", group = "Tied up", fem = true },
+	{ id = "k_pony_short", name = "Stub of a Tail", kit = "hair_pony_short", fallback = "ponytail", group = "Tied up", fem = false },
+	{ id = "k_pony_bubble", name = "Bubble Ponytail", kit = "hair_pony_bubble", fallback = "ponytail_high", group = "Tied up", fem = true },
+	{ id = "k_pony_wrapped", name = "Wrapped Tail", kit = "hair_pony_wrapped", fallback = "ponytail", group = "Tied up" },
+	{ id = 21635620, name = "Wandering Swordsman", kit = "hair_samurai", fallback = "topknot", group = "Tied up", fem = false },
+	{ id = "k_twintails", name = "Twin Tails", kit = "hair_twintails", fallback = "twintails", group = "Tied up", fem = true },
+	{ id = "k_twintails_long", name = "Twin Tails to the Knees", kit = "hair_twintails_long", fallback = "twintails", group = "Tied up", fem = true },
+	{ id = 11913660, name = "Low Pigtails", kit = "hair_pigtails", fallback = "twintails", group = "Tied up", fem = true },
+	{ id = "k_pigtails_short", name = "Two Tufts", kit = "hair_pigtails_short", fallback = "twintails", group = "Tied up", fem = true },
+	{ id = "k_drills", name = "Corkscrew Twin Tails", kit = "hair_drills", fallback = "twintails", group = "Tied up", fem = true },
+	{ id = "k_moon_buns", name = "Buns with Tails", kit = "hair_moon_buns", fallback = "twin_buns", group = "Tied up", fem = true },
+	{ id = "k_twin_buns", name = "Twin Buns", kit = "hair_twin_buns", fallback = "twin_buns", group = "Tied up", fem = true },
+	{ id = "k_half_buns", name = "Little Buns, Hair Down", kit = "hair_half_buns", fallback = "twin_buns", group = "Tied up", fem = true },
+	{ id = "k_bun_low", name = "Low Bun", kit = "hair_bun_low", fallback = "bun", group = "Tied up", fem = true },
+	{ id = "k_bun_high", name = "High Bun", kit = "hair_bun_high", fallback = "bun", group = "Tied up", fem = true },
+	{ id = "k_bun_messy", name = "Pinned in a Hurry", kit = "hair_bun_messy", fallback = "bun", group = "Tied up", fem = true },
+	{ id = 451220849, name = "Crown of Coils", kit = "hair_updo", fallback = "bun", group = "Tied up", fem = true, natural = { 176, 150, 214 } },
+	{ id = 9174354743, name = "Full Top Knot", kit = "hair_top_knot_full", fallback = "topknot", group = "Tied up", fem = false },
+	{ id = "k_braid", name = "Long Braid", kit = "hair_braid", fallback = "braid", group = "Braids", fem = true },
+	{ id = 3814476174, name = "Two Long Braids", kit = "hair_long_braids", fallback = "braid", group = "Braids", fem = true },
+	{ id = "k_front_braids", name = "Braids in Front", kit = "hair_front_braids", fallback = "braid", group = "Braids", fem = true },
+	{ id = "k_side_braid", name = "Side Braid", kit = "hair_side_braid", fallback = "braid", group = "Braids", fem = true },
+	{ id = 7193454569, name = "Crown Braid", kit = "hair_crown_braid", fallback = "braid", group = "Braids", fem = true },
+	{ id = "k_rope_braid", name = "Rope Braid", kit = "hair_rope_braid", fallback = "braid", group = "Braids", fem = true },
+	{ id = "k_braid_loops", name = "Looped Braids", kit = "hair_braid_loops", fallback = "twin_buns", group = "Braids", fem = true },
+	{ id = "k_braided_bun", name = "Braided Bun", kit = "hair_braided_bun", fallback = "bun", group = "Braids", fem = true },
+	{ id = "k_cornrows", name = "Cornrows", kit = "hair_cornrows", fallback = "buzz", group = "Braids" },
+	{ id = "k_cornrow_tail", name = "Cornrows, High Tail", kit = "hair_cornrow_tail", fallback = "ponytail_high", group = "Braids" },
+	{ id = "k_box_braids", name = "Long Box Braids", kit = "hair_box_braids", fallback = "locs", group = "Braids", fem = true },
+	{ id = "k_box_bob", name = "Box Braid Bob", kit = "hair_box_bob", fallback = "locs", group = "Braids", fem = true },
+	{ id = "k_box_bun", name = "Box Braid Bun", kit = "hair_box_bun", fallback = "bun", group = "Braids", fem = true },
+	{ id = 7193452166, name = "Short Curls", kit = "hair_curly_short", fallback = "curls", group = "Curls and coils" },
+	{ id = "k_coily_short", name = "Short Coils", kit = "hair_coily_short", fallback = "buzz", group = "Curls and coils" },
+	{ id = 7193405096, name = "Curly Fade", kit = "hair_curly_fade", fallback = "curls", group = "Curls and coils", fem = false },
+	{ id = 7193450455, name = "Curly Afro", kit = "hair_curly_afro", fallback = "afro", group = "Curls and coils" },
+	{ id = "k_afro", name = "Full Afro", kit = "hair_afro", fallback = "afro", group = "Curls and coils" },
+	{ id = "k_afro_big", name = "Great Afro", kit = "hair_afro_big", fallback = "afro", group = "Curls and coils" },
+	{ id = "k_high_top", name = "High Top", kit = "hair_high_top", fallback = "afro", group = "Curls and coils", fem = false },
+	{ id = "k_frohawk", name = "Curly Mohawk", kit = "hair_frohawk", fallback = "mohawk", group = "Curls and coils" },
+	{ id = "k_afro_puffs", name = "Two Puffs", kit = "hair_afro_puffs", fallback = "twin_buns", group = "Curls and coils", fem = true },
+	{ id = "k_afro_puff", name = "High Puff", kit = "hair_afro_puff", fallback = "bun", group = "Curls and coils", fem = true },
+	{ id = "k_curly_bob", name = "Curly Bob", kit = "hair_curly_bob", fallback = "curls", group = "Curls and coils", fem = true },
+	{ id = "k_curly_long", name = "Long Ringlets", kit = "hair_curly_long", fallback = "wavy", group = "Curls and coils", fem = true },
+	{ id = "k_curly_pony", name = "Curly Ponytail", kit = "hair_curly_pony", fallback = "ponytail_high", group = "Curls and coils", fem = true },
+	{ id = "k_curly_undercut", name = "Curls to One Side", kit = "hair_curly_undercut", fallback = "curls", group = "Curls and coils" },
+	{ id = "k_bantu", name = "Bantu Knots", kit = "hair_bantu", fallback = "twin_buns", group = "Curls and coils", fem = true },
+	{ id = "k_locs", name = "Shoulder Locs", kit = "hair_locs", fallback = "locs", group = "Locs and twists" },
+	{ id = "k_twists_short", name = "Short Twists", kit = "hair_twists_short", fallback = "curls", group = "Locs and twists" },
+	{ id = "k_locs_short", name = "Short Locs", kit = "hair_locs_short", fallback = "locs", group = "Locs and twists", fem = false },
+	{ id = "k_locs_long", name = "Long Locs", kit = "hair_locs_long", fallback = "locs", group = "Locs and twists" },
+	{ id = "k_locs_up", name = "Locs Tied High", kit = "hair_locs_up", fallback = "locs", group = "Locs and twists" },
+	{ id = 9174355709, name = "Side-Swept Locs", kit = "hair_locs_side", fallback = "locs", group = "Locs and twists", fem = false },
+	{ id = "k_locs_hawk", name = "Loc Mohawk", kit = "hair_locs_hawk", fallback = "mohawk", group = "Locs and twists", fem = false },
+	{ id = "k_undercut", name = "Undercut", kit = "hair_undercut", fallback = "undercut", group = "Shaved sides", fem = false },
+	{ id = 3814474927, name = "One Side Shaved", kit = "hair_side_shave", fallback = "sidecut", group = "Shaved sides" },
+	{ id = "k_two_block", name = "Two-Block", kit = "hair_two_block", fallback = "curtain", group = "Shaved sides", fem = false },
+	{ id = "k_comb_over", name = "Hard Part Wave", kit = "hair_comb_over", fallback = "slick", group = "Shaved sides", fem = false },
+	{ id = "k_faux_hawk", name = "Soft Mohawk", kit = "hair_faux_hawk", fallback = "mohawk", group = "Shaved sides", fem = false },
+	{ id = "k_mohawk", name = "Mohawk", kit = "hair_mohawk", fallback = "mohawk", group = "Shaved sides", fem = false },
+	{ id = "k_liberty", name = "Seven Fans", kit = "hair_liberty", fallback = "mohawk", group = "Shaved sides", fem = false },
+	{ id = "k_undercut_long", name = "Long over Shaved", kit = "hair_undercut_long", fallback = "sidecut", group = "Shaved sides" },
+	{ id = "k_undercut_tail", name = "Undercut Tail", kit = "hair_undercut_tail", fallback = "topknot", group = "Shaved sides", fem = false },
+	{ id = "k_swept_undercut", name = "Raked Back", kit = "hair_swept_undercut", fallback = "undercut", group = "Shaved sides", fem = false },
+	{ id = "k_topknot", name = "Top Knot, Shaved Sides", kit = "hair_topknot", fallback = "topknot", group = "Shaved sides", fem = false },
+	{ id = "k_viking", name = "Raider's Plait", kit = "hair_viking", fallback = "mohawk", group = "Shaved sides", fem = false },
+	{ id = "k_buzz_lines", name = "Buzz with Lines", kit = "hair_buzz_lines", fallback = "buzz", group = "Shaved sides", fem = false },
 }
 
 -- the face is drawn on the head (no decal ids to go missing): eyes, brows, mouth
+-- (the mood: how the lids and the brows sit, and the mouth when none is picked: Hunter/Face)
 Looks.FACE = {
-    {id="curious",name="Curious"},
-    {id="daring",name="Daring"},
 	{ id = "calm", name = "Calm" },
-	{ id = "focused", name = "Focused" },
 	{ id = "smile", name = "Smile" },
 	{ id = "grin", name = "Grin" },
-	{ id = "stern", name = "Stern" },
-	{ id = "tired", name = "Tired" },
-	{ id = "fierce", name = "Fierce" },
+	{ id = "joy", name = "Joy" },
 	{ id = "soft", name = "Soft" },
+	{ id = "shy", name = "Shy" },
+	{ id = "curious", name = "Curious" },
+	{ id = "surprised", name = "Surprised" },
+	{ id = "playful", name = "Playful" },
 	{ id = "smirk", name = "Smirk" },
+	{ id = "daring", name = "Daring" },
+	{ id = "focused", name = "Focused" },
 	{ id = "resolute", name = "Resolute" },
+	{ id = "stern", name = "Stern" },
+	{ id = "fierce", name = "Fierce" },
+	{ id = "bored", name = "Bored" },
+	{ id = "sad", name = "Sad" },
+	{ id = "tired", name = "Tired" },
+}
+-- the eyes' cut (apart from their colour)
+Looks.EYE_SHAPES = {
+	{ id = "bright", name = "Bright" },
+	{ id = "round", name = "Round" },
+	{ id = "almond", name = "Almond" },
+	{ id = "gentle", name = "Gentle" },
+	{ id = "narrow", name = "Narrow" },
+	{ id = "sharp", name = "Sharp" },
+	{ id = "bold", name = "Bold" },
+	{ id = "lashes", name = "Long Lashes" },
+	{ id = "cat", name = "Cat" },
+	{ id = "sleepy", name = "Sleepy" },
+	{ id = "tired", name = "Tired" },
+	{ id = "wide", name = "Wide" },
+	{ id = "button", name = "Button" },
+	{ id = "fierce", name = "Fierce" },
+	{ id = "happy", name = "Smiling Shut" },
+	{ id = "dot", name = "Dots" },
+	{ id = "dotlash", name = "Dots and Lashes" },
+	{ id = "slit", name = "Serpent" },
+	{ id = "onescar", name = "One Scarred Shut" },
+	{ id = "starry", name = "Star Pupils" },
+	{ id = "rings", name = "Ringed" },
+	{ id = "void", name = "Void Light" },
+}
+Looks.MOUTHS = {
+	{ id = "auto", name = "From the mood" },
+	{ id = "soft", name = "Soft" },
+	{ id = "line", name = "Straight" },
+	{ id = "small", name = "Small" },
+	{ id = "smile", name = "Smile" },
+	{ id = "smirk", name = "Smirk" },
+	{ id = "grin", name = "Grin" },
+	{ id = "laugh", name = "Laugh" },
+	{ id = "cat", name = "Cat" },
+	{ id = "pout", name = "Pout" },
+	{ id = "frown", name = "Frown" },
+	{ id = "firm", name = "Firm" },
+	{ id = "gasp", name = "Gasp" },
+	{ id = "shout", name = "Shout" },
+	{ id = "grit", name = "Gritted Teeth" },
+	{ id = "fang", name = "One Fang" },
+	{ id = "fangs", name = "Fangs" },
+	{ id = "tongue", name = "Tongue Out" },
+	{ id = "lips", name = "Painted Lips" },
+	{ id = "straw", name = "Straw" },
+	{ id = "stitched", name = "Stitched" },
+	{ id = "p_smile", name = "Drawn Smile" },
+	{ id = "p_calm", name = "Drawn Line" },
+	{ id = "p_smirk", name = "Drawn Smirk" },
+	{ id = "p_lash", name = "Drawn Small Smile" },
+	{ id = "p_stern", name = "Drawn Frown" },
+	{ id = "p_grin", name = "Drawn Grin" },
+}
+-- on the jaw (modelled pieces, in the hair's colour)
+Looks.BEARD = {
+	{ id = "none", name = "Clean shaven" },
+	{ id = "full", name = "Full Beard" },
+	{ id = "boxed", name = "Short Boxed Beard" },
+	{ id = "moustache", name = "Moustache" },
+	{ id = "goatee", name = "Goatee" },
+	{ id = "chops", name = "Moustache and Chops" },
 }
 Looks.EYES = {
-    {id="glacier",name="Glacier • narrow",color={79,199,234}},
-    {id="rose",name="Rose • round",color={199,84,125}},
-    {id="serpent",name="Jade • slit",color={69,193,131}},
-	{ id = "brown", name = "Brown", color = { 70, 44, 28 } },
-	{ id = "dark", name = "Near Black", color = { 24, 20, 20 } },
-	{ id = "hazel", name = "Hazel", color = { 120, 96, 50 } },
-	{ id = "green", name = "Green", color = { 60, 130, 80 } },
-	{ id = "blue", name = "Blue", color = { 60, 110, 200 } },
-	{ id = "grey", name = "Grey", color = { 120, 126, 136 } },
-	{ id = "amber", name = "Amber", color = { 200, 140, 40 } },
-	{ id = "violet", name = "Violet", color = { 130, 80, 190 } },
+	{ id = "brown", name = "Brown", color = { 132, 80, 46 } },
+	{ id = "dark", name = "Near Black", color = { 66, 50, 52 } },
+	{ id = "hazel", name = "Hazel", color = { 166, 124, 58 } },
+	{ id = "honey", name = "Honey", color = { 214, 158, 72 } },
+	{ id = "amber", name = "Amber", color = { 238, 162, 40 } },
+	{ id = "gold", name = "Gold", color = { 250, 208, 70 } },
+	{ id = "green", name = "Green", color = { 74, 164, 92 } },
+	{ id = "serpent", name = "Jade", color = { 69, 208, 142 } },
+	{ id = "teal", name = "Teal", color = { 38, 172, 172 } },
+	{ id = "glacier", name = "Glacier", color = { 104, 210, 240 } },
+	{ id = "blue", name = "Blue", color = { 66, 130, 230 } },
+	{ id = "navy", name = "Deep Blue", color = { 60, 78, 170 } },
+	{ id = "violet", name = "Violet", color = { 154, 96, 222 } },
+	{ id = "rose", name = "Rose", color = { 226, 98, 144 } },
+	{ id = "pink", name = "Pink", color = { 250, 150, 190 } },
+	{ id = "crimson", name = "Crimson", color = { 212, 44, 56 } },
+	{ id = "ember", name = "Ember", color = { 240, 104, 40 } },
+	{ id = "grey", name = "Grey", color = { 146, 154, 168 } },
+	{ id = "silver", name = "Silver", color = { 208, 216, 230 } },
 }
+-- the other eye's: the same, or a colour of its own
+Looks.EYES2 = { { id = "same", name = "Same as the first" } }
+for _, e in Looks.EYES do table.insert(Looks.EYES2, e) end
 Looks.BROWS = {
 	{ id = "straight", name = "Straight" },
+	{ id = "soft", name = "Soft" },
 	{ id = "arched", name = "Arched" },
-	{ id = "thick", name = "Thick" },
 	{ id = "thin", name = "Thin" },
+	{ id = "thick", name = "Thick" },
+	{ id = "bushy", name = "Bushy" },
+	{ id = "flat", name = "Flat" },
 	{ id = "angled", name = "Angled" },
+	{ id = "swept", name = "Swept Up" },
+	{ id = "forked", name = "Sharp" },
+	{ id = "slit", name = "Cut" },
+	{ id = "short", name = "Short" },
+	{ id = "worried", name = "Worried" },
 	{ id = "none", name = "None" },
 }
 
@@ -296,6 +487,14 @@ Looks.TOPS = {
 	{ id = "star_robe", name = "Starcaller's Robe", group = "Robes", cls = "mage", sleeves = "bell", robe = "long", trail = true, collar = "flare", runes = true },
 	{ id = "cleric_robe", name = "Cleric's Robe", group = "Robes", cls = "healer", sleeves = "wide", robe = "long", stole = true, tabard = true, collar = "mandarin", emblem = "sun" },
 	{ id = "dawn_robe", name = "Robe of the Dawn", group = "Robes", cls = "healer", sleeves = "layered", robe = "long", trail = true, collar = "high", stole = true, emblem = "sun", runes = "small" },
+	-- the raid sets (modelled pieces: Hunter/GarbSets)
+	{ id = "vesper_jacket", raid = true, name = "Vesper Jacket", group = "Raid sets", cls = "assassin", sleeves = "long", hood = true },
+	{ id = "sable_coat", raid = true, name = "Sable Coat", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "rook_mantle", raid = true, name = "Rook Mantle", group = "Raid sets", cls = "fighter", sleeves = "long" },
+	{ id = "ione_coat", raid = true, name = "Ione Coat", group = "Raid sets", cls = "mage", sleeves = "long" },
+	{ id = "lyra_tunic", raid = true, name = "Lyra Capelet", group = "Raid sets", cls = "healer", sleeves = "long", hood = true },
+	{ id = "tor_plate", raid = true, name = "Tor Plate", group = "Raid sets", cls = "tanker", sleeves = "long" },
+	{ id = "redline_jacket", raid = true, name = "Redline Jacket", group = "Raid sets", cls = "ranger", sleeves = "long", hood = true },
 }
 Looks.BOTTOMS = {
 	{ id = "jeans", name = "Jeans", civ = true, seams = true },
@@ -322,6 +521,13 @@ Looks.BOTTOMS = {
 	{ id = "armored_skirt", name = "Armored Skirt", cls = "tanker,fighter", tassets = true },
 	{ id = "plate_legs", name = "Full Plate Legs", cls = "tanker", plates = true, cuisses = true },
 	{ id = "chain_skirt", name = "Mail Skirt", cls = "tanker,healer", mail = true },
+	{ id = "vesper_trousers", raid = true, name = "Vesper Trousers", cls = "assassin" },
+	{ id = "sable_skirts", raid = true, name = "Sable Split Skirts", cls = "fighter" },
+	{ id = "rook_trousers", raid = true, name = "Rook Trousers", cls = "fighter" },
+	{ id = "ione_tails", raid = true, name = "Ione Coat Tails", cls = "mage" },
+	{ id = "lyra_trousers", raid = true, name = "Lyra Trousers and Stole", cls = "healer" },
+	{ id = "tor_tassets", raid = true, name = "Tor Tassets and Tabard", cls = "tanker" },
+	{ id = "redline_tails", raid = true, name = "Redline Feather Tails", cls = "ranger" },
 }
 Looks.SHOES = {
 	{ id = "sneakers", name = "Sneakers", civ = true },
@@ -339,6 +545,13 @@ Looks.SHOES = {
 	{ id = "greaves", name = "Greaved War Boots", cls = "tanker,fighter", knee = true, metal = true },
 	{ id = "shade_boots", name = "Shade Wrapped Boots", cls = "assassin", tabi = true, straps = true },
 	{ id = "ranger_boots", name = "Wayfarer's Boots", cls = "ranger", knee = true, furCuff = true },
+	{ id = "vesper_boots", raid = true, name = "Vesper Shin Guards", cls = "assassin", knee = true },
+	{ id = "sable_boots", raid = true, name = "Sable Boots", cls = "fighter", knee = true },
+	{ id = "rook_boots", raid = true, name = "Rook Boots", cls = "fighter", knee = true },
+	{ id = "ione_boots", raid = true, name = "Ione Shoes", cls = "mage", low = true },
+	{ id = "lyra_boots", raid = true, name = "Lyra Boots", cls = "healer", knee = true },
+	{ id = "tor_greaves", raid = true, name = "Tor Greaves", cls = "tanker", knee = true, metal = true },
+	{ id = "redline_boots", raid = true, name = "Redline Boots", cls = "ranger", knee = true },
 	{ id = "war_boots", name = "Rune-Lit War Boots", cls = "fighter,tanker", knee = true, metal = true, rune = true },
 }
 -- on the hands (old saves: `gloves = true` is "gloves", false is "none")
@@ -359,6 +572,9 @@ Looks.GLOVES = {
 	{ id = "rune_gauntlets", name = "Rune Gauntlets", cls = "fighter,tanker" },
 	{ id = "shade_claws", name = "Shade Claws", cls = "assassin" },
 	{ id = "ward_gloves", name = "Warding Gloves", cls = "healer,mage" },
+	{ id = "tor_bracers", raid = true, name = "Tor Bracers", cls = "tanker" },
+	{ id = "rook_bracers", raid = true, name = "Rook Bracers", cls = "fighter" },
+	{ id = "redline_bracers", raid = true, name = "Redline Bracers", cls = "ranger" },
 }
 -- Hunter gear over the clothes (the look only; real gear is bought in a life)
 Looks.ARMOR = {
@@ -383,6 +599,8 @@ Looks.ARMOR = {
 	{ id = "spiked", name = "Spiked Plate", cls = "fighter,tanker" },
 	{ id = "dragon_scale", name = "Dragon-Scale Armor", cls = "fighter" },
 	{ id = "bone", name = "Trophy Bone Armor", cls = "fighter,assassin" },
+	{ id = "sable_pauldrons", raid = true, name = "Sable Volcanic Pauldrons", cls = "fighter" },
+	{ id = "tor_pauldrons", raid = true, name = "Tor Pauldrons", cls = "tanker" },
 }
 --[[ the gear tiers' armour: a recipe of pieces per class and rank (R6Rig tierArmor draws them)
 		chest      padded | leather | shadow | brigandine | mail | plate | muscle | ornate | breast
@@ -500,20 +718,31 @@ Looks.EXTRAS = {
 -- marks on the face: scars a Gate left, freckles, paint (drawn on the face plate)
 Looks.MARKS = {
 	{ id = "none", name = "None" },
+	{ id = "freckles", name = "Freckles" },
+	{ id = "beauty", name = "Beauty Mark" },
+	{ id = "mole_eye", name = "Moles Under the Eye" },
+	{ id = "blush", name = "Blush" },
+	{ id = "dark_circles", name = "Dark Circles" },
+	{ id = "plasters", name = "Plasters" },
+	{ id = "star", name = "Star" },
+	{ id = "heart", name = "Heart" },
+	{ id = "tear", name = "Tear" },
+	{ id = "tear_lines", name = "Tear Lines" },
 	{ id = "scar_eye", name = "Scar Over the Eye" },
 	{ id = "scar_cheek", name = "Cheek Scar" },
 	{ id = "scar_nose", name = "Scar Across the Face" },
 	{ id = "scar_cross", name = "Crossed Scar" },
 	{ id = "scar_lip", name = "Split-Lip Scar" },
+	{ id = "scar_jaw", name = "Jaw Scar" },
 	{ id = "claw", name = "Claw Marks" },
 	{ id = "burn", name = "Burn Scar" },
-	{ id = "freckles", name = "Freckles" },
-	{ id = "beauty", name = "Beauty Mark" },
-	{ id = "blush", name = "Blush" },
-	{ id = "dark_circles", name = "Dark Circles" },
 	{ id = "war_paint", name = "War Paint" },
-	{ id = "tear", name = "Tear Mark" },
+	{ id = "war_fangs", name = "Fang Paint" },
+	{ id = "war_mask", name = "Paint Band" },
+	{ id = "war_hand", name = "Painted Hand" },
+	{ id = "clan_lines", name = "Clan Lines" },
 	{ id = "mana_veins", name = "Mana Veins (glow)", glow = true },
+	{ id = "crack", name = "Cracked Light (glow)", glow = true },
 }
 -- eyes that shine with mana (a glow drawn over the irises, unlit)
 Looks.EYE_GLOW = {
@@ -530,6 +759,8 @@ Looks.HEADWEAR = {
 	{ id = "none", name = "Nothing", civ = true },
 	{ id = "bandana", name = "Bandana", civ = true, cls = "fighter,ranger" },
 	{ id = "headphones", name = "Headphones", civ = true },
+	{ id = "lyra_pins", raid = true, name = "Lotus Pins (twin buns)", cls = "healer" },
+	{ id = "sable_rings", raid = true, name = "Gold Plait Rings (long braid)", cls = "fighter" },
 	{ id = "hairpin", name = "Crystal Hairpin", civ = true, cls = "mage,healer" },
 	{ id = "ribbon", name = "Hair Ribbon", civ = true },
 	{ id = "bucket_hat", name = "Bucket Hat", civ = true, hidesHair = true },
@@ -562,7 +793,7 @@ Looks.HEADWEAR = {
 	{ id = "knight_helm", name = "Knight's Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
 	-- (gear tiers) helms, hoods, circlets and hats with meshes of their own (tools/blender/kit.py)
 	{ id = "crested_helm", name = "Crested Helm", cls = "fighter,tanker", hidesHair = true, combat = true },
-	{ id = "champion_helm", name = "Champion's Plumed Helm", cls = "fighter", hidesHair = true, combat = true },
+	{ id = "champion_helm", name = "Champion's Plumed Helm", cls = "fighter", hidesHair = true, combat = true, coversFace = true },
 	{ id = "war_crown", name = "Warlord's Horned Crown", cls = "fighter", combat = true },
 	{ id = "great_helm", name = "Great Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
 	{ id = "bastion_helm", name = "Bastion Crest Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
@@ -616,6 +847,7 @@ Looks.BACK = {
 	{ id = "shade_shroud", name = "Shade Shroud", cls = "assassin", combat = true },
 	{ id = "feather_cloak", name = "Feather Cloak", cls = "ranger" },
 	{ id = "dawn_cape", name = "Dawn Cape (glow)", cls = "healer", combat = true },
+	{ id = "redline_cape", raid = true, name = "Redline Half Cloak", cls = "ranger" },
 }
 -- mana around the body: particles and a light (the rank's colour, or one you pick)
 Looks.AURA = {
@@ -665,6 +897,14 @@ Looks.CATEGORIES = {
 	(anything it doesn't name is taken off: OUTFIT_BLANK) and leaves who you are (skin, face,
 	hair, marks) alone unless it names them. `cat` is its shelf, `rank` the rank it's for. ]]
 Looks.PRESETS = {
+	-- THE RAID SETS
+	{ id = "vesper", cat = "assassin", rank = "S", raid = true, name = "Vesper", desc = "A cropped hooded jacket, cyan piping and ribbons that trail the cut.", look = { top = "vesper_jacket", topColor = "charcoal", trim = "cyan", bottom = "vesper_trousers", bottomColor = "charcoal", shoes = "vesper_boots" } },
+	{ id = "sable", cat = "fighter", rank = "S", raid = true, name = "Sable", desc = "Black quilting piped in gold, and shoulders of cooling lava.", look = { top = "sable_coat", topColor = "charcoal", trim = "gold", bottom = "sable_skirts", bottomColor = "charcoal", shoes = "sable_boots", armor = "sable_pauldrons" } },
+	{ id = "rook", cat = "fighter", rank = "S", raid = true, name = "Rook", desc = "A torn burgundy mantle, crossed belts and steel to the elbow.", look = { top = "rook_mantle", topColor = "garnet", trim = "cream", bottom = "rook_trousers", bottomColor = "charcoal", shoes = "rook_boots", gloves = "rook_bracers" } },
+	{ id = "ione", cat = "mage", rank = "S", raid = true, name = "Ione", desc = "A white coat over midnight, violet flames climbing its tails.", look = { top = "ione_coat", topColor = "ivory", trim = "violet", bottom = "ione_tails", bottomColor = "navy", shoes = "ione_boots" } },
+	{ id = "lyra", cat = "healer", rank = "S", raid = true, name = "Lyra", desc = "A white capelet of gold lotuses, a mint stole and a healer's satchel.", look = { top = "lyra_tunic", topColor = "ivory", trim = "mint", bottom = "lyra_trousers", bottomColor = "ivory", shoes = "lyra_boots" } },
+	{ id = "tor", cat = "tanker", rank = "S", raid = true, name = "Tor", desc = "Navy plate framed in gold, a lion on the chest.", look = { top = "tor_plate", topColor = "slate_blue", trim = "gold", bottom = "tor_tassets", bottomColor = "slate_blue", shoes = "tor_greaves", gloves = "tor_bracers", armor = "tor_pauldrons" } },
+	{ id = "redline", cat = "ranger", rank = "S", raid = true, name = "Redline", desc = "A black half cloak lined in crimson; one silver shoulder for the bow arm.", look = { top = "redline_jacket", topColor = "charcoal", trim = "crimson", bottom = "redline_tails", bottomColor = "charcoal", shoes = "redline_boots", gloves = "redline_bracers", back = "redline_cape", backColor = "charcoal" } },
 	-- FIGHTER: E to S
 	{ id = "fighter_e", acc = { "acc_recruit_belt" }, cat = "fighter", rank = "E", name = "E-Rank Recruit", desc = "A padded jerkin, a shortsword, and everything to prove.", look = { top = "jerkin", topColor = "brown", trim = "tan", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", gloves = "leather", armor = "none", armorColor = "brown", back = "pack", backColor = "olive", weapon = "shortsword" } },
 	{ id = "brawler", acc = { "acc_red_tassel", "acc_brawler_bracer" }, cat = "fighter", rank = "D", name = "Martial Fighter", desc = "A gi, wraps on the hands, an ember in the fists.", look = { top = "gi", topColor = "white", trim = "black", bottom = "hakama", bottomColor = "black", shoes = "geta", armor = "none", headwear = "bandana", gloves = "wraps", aura = "ember", marks = "scar_cheek", weapon = "iron_knuckles" } },
@@ -759,7 +999,7 @@ Looks.GEAR_SETS = {
 	set("mage", "D", "Initiate", "Bell sleeves, rune cuffs and a proper pointed hat.", { top = "robe", topColor = "navy", trim = "gold", bottom = "slacks", bottomColor = "navy", shoes = "curled", armorColor = "gold", headwear = "pointed_hat", back = "scrolls", backColor = "brown", weapon = "spark_wand" }),
 	set("mage", "C", "Battle-Mage", "A split robe, a plated mantle, rune bracers and a grimoire on a chain.", { top = "battle_robe", topColor = "navy", trim = "mana", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "mage", armorColor = "slate", headwear = "circlet", back = "grimoire", backColor = "brown", weapon = "focus_orb" }),
 	set("mage", "B", "Arcanist", "The Arcanist's cut, a robe to the floor, an ornate circlet, a cape hemmed in runes.", { top = "guild_mage", topColor = "royal", trim = "gold", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "mage", armorColor = "gold", headwear = "ornate_circlet", back = "rune_cape", backColor = "royal", weapon = "field_spellbook" }),
-	set("mage", "A", "Archmage", "A high robe with a train, a rune-lit mantle and a circle that turns behind you.", { top = "high_robe", topColor = "shadow", trim = "gold", bottom = "long_robe", bottomColor = "violet", shoes = "curled", gloves = "long", armorColor = "gold", headwear = "ornate_circlet", back = "rune_ring", backColor = "violet", weapon = "mana_staff" }),
+	set("mage", "A", "Archmage", "A high robe with a train, a rune-lit mantle and a cape hemmed in runes.", { top = "high_robe", topColor = "shadow", trim = "gold", bottom = "long_robe", bottomColor = "violet", shoes = "curled", gloves = "long", armorColor = "gold", headwear = "ornate_circlet", back = "rune_cape", backColor = "violet", weapon = "mana_staff" }),
 	set("mage", "S", "Starcaller", "A robe of night with a flared collar, a crown of stars, a cloak full of them.", { top = "star_robe", topColor = "midnight", trim = "sky", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "ward_gloves", armorColor = "steel", headwear = "star_crown", back = "star_cloak", backColor = "midnight", weapon = "mana_staff" }),
 	-- ASSASSIN: wraps, then hood and mask, then shadow and violet fire
 	set("assassin", "E", "Shadow Initiate", "A dark hoodie, a gaiter up, wraps on the arms, one steel dagger.", { top = "hoodie", topColor = "charcoal", trim = "violet", bottom = "joggers", bottomColor = "black", shoes = "hightops", gloves = "fingerless", armorColor = "charcoal", extra = "gaiter", weapon = "steel_dagger" }),
@@ -870,8 +1110,8 @@ local MORE_LINES = {
 				{ top = "summoner", topColor = "ivory", trim = "jade", bottom = "robe_skirt", bottomColor = "navy", shoes = "curled", gloves = "mage", armorColor = "gold", headwear = "gat", back = "scrolls", backColor = "jade", weapon = "goose_quill" } },
 			{ "B", "Cloud Sage", "Layered white robes, a jade tabard, a circlet.", { shoulders = "round", mantle = "cloth", bracers = "rune", belt = "ornate", tabard = "front", trim = "metal", runes = 1 },
 				{ top = "archmage", topColor = "white", trim = "jade", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "mage", armorColor = "gold", headwear = "circlet", back = "scrolls", backColor = "jade", weapon = "brass_hourglass" } },
-			{ "A", "Jade Sage", "A jade tabard front and back, gold at the shoulders, a rune circle.", { shoulders = "round", mantle = "cloth", bracers = "rune", belt = "ornate", tabard = "both", trim = "metal", runes = 3, core = true },
-				{ top = "summoner", topColor = "white", trim = "jade", bottom = "long_robe", bottomColor = "jade", shoes = "curled", gloves = "long", armorColor = "gold", headwear = "ornate_circlet", back = "rune_ring", backColor = "jade", weapon = "quartz_prism" } },
+			{ "A", "Jade Sage", "A jade tabard front and back, gold at the shoulders, a case of scrolls.", { shoulders = "round", mantle = "cloth", bracers = "rune", belt = "ornate", tabard = "both", trim = "metal", runes = 3, core = true },
+				{ top = "summoner", topColor = "white", trim = "jade", bottom = "long_robe", bottomColor = "jade", shoes = "curled", gloves = "long", armorColor = "gold", headwear = "ornate_circlet", back = "scrolls", backColor = "jade", weapon = "quartz_prism" } },
 			{ "S", "Heaven Sage", "A white high robe, winged gold, jade light all around.", { shoulders = "winged", mantle = "cloth", gorget = true, bracers = "rune", belt = "ornate", tabard = "both", trim = "neon", runes = 5, core = true },
 				{ top = "high_robe", topColor = "white", trim = "jade", bottom = "long_robe", bottomColor = "ivory", shoes = "curled", gloves = "ward_gloves", armorColor = "gold", headwear = "spectral_crown", back = "star_cloak", backColor = "jade", weapon = "glass_twin_orbs" } },
 		},
@@ -1083,6 +1323,11 @@ Looks.BUILD = {
 }
 -- the gear a look wears: its own pieces, or the class's gear tier at the life's rank (it grows as
 -- the Hunter ranks up: R6Rig.build reads opts.class and opts.rank)
+-- the figure the build is on: the feminine one has a narrower waist and shoulders (Hunter/Garb)
+Looks.FIGURE = {
+	{ id = "masculine", name = "Masculine" },
+	{ id = "feminine", name = "Feminine" },
+}
 Looks.GEAR = {
 	{ id = "none", name = "My own outfit" },
 	{ id = "rank", name = "My class's gear at my rank" },
@@ -1095,13 +1340,13 @@ Looks.PRESENCE = {
 }
 
 Looks.DEFAULT = {
-	skin = "light", face = "calm", eyes = "brown", brows = "straight",
-	hair = "k_messy", hairDye = "jet",
+	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", brows = "straight",
+	hair = "k_messy", hairDye = "jet", hairTint = "none", hairDye2 = "white",
 	top = "jacket", topColor = "charcoal", trim = "mana",
 	bottom = "cargo", bottomColor = "black",
 	shoes = "boots", gloves = "none",
 	armor = "none", armorColor = "slate",
-	weapon = "none", extra = "none", build = "regular",
+	weapon = "none", extra = "none", build = "regular", figure = "masculine", beard = "none",
 	marks = "none", eyeGlow = "none", headwear = "none", back = "none", backColor = "charcoal", aura = "none",
 	gear = "none", presence = "grow",
 	accessories = {},
@@ -1114,25 +1359,25 @@ Looks.OUTFIT_BLANK = {
 
 -- the fields that pick from each list
 Looks.FIELDS = {
-	skin = "SKIN", face = "FACE", eyes = "EYES", brows = "BROWS", hair = "HAIR", hairDye = "HAIR_DYES",
+	skin = "SKIN", face = "FACE", eyeShape = "EYE_SHAPES", eyes = "EYES", eyes2 = "EYES2", mouth = "MOUTHS", brows = "BROWS", hair = "HAIR", hairDye = "HAIR_DYES", hairTint = "HAIR_TINTS", hairDye2 = "HAIR_DYES",
 	top = "TOPS", topColor = "PALETTE", trim = "PALETTE", bottom = "BOTTOMS", bottomColor = "PALETTE",
-	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD",
+	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD", figure = "FIGURE", beard = "BEARD",
 	marks = "MARKS", eyeGlow = "EYE_GLOW", headwear = "HEADWEAR", back = "BACK", backColor = "PALETTE", aura = "AURA",
 	gear = "GEAR", presence = "PRESENCE",
 }
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body & Face", fields = { "skin", "build", "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
-	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "headwear" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "brows", "beard", "marks", "extra" } },
+	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "hairTint", "hairDye2", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
 	{ id = "colors", name = "Colours", fields = { "topColor", "trim", "bottomColor", "armorColor", "backColor", "hairDye" } },
 	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 }
 Looks.LABELS = {
-	skin = "Skin tone", build = "Build", face = "Expression", eyes = "Eye color", brows = "Brows", extra = "Face and neck",
-	hair = "Hairstyle", hairDye = "Hair color", top = "Top", topColor = "Top color", trim = "Trim color",
+	skin = "Skin tone", build = "Build", figure = "Body", face = "Expression", eyeShape = "Eyes", eyes = "Eye color", eyes2 = "Other eye", mouth = "Mouth", brows = "Brows", beard = "Facial hair", extra = "Face and neck",
+	hair = "Hairstyle", hairDye = "Hair color", hairTint = "Second hair color", hairDye2 = "Its color", top = "Top", topColor = "Top color", trim = "Trim color",
 	bottom = "Bottoms", bottomColor = "Bottoms color", shoes = "Shoes", gloves = "Gloves", armor = "Armor",
 	armorColor = "Armor color", weapon = "Weapon",
 	marks = "Scars and marks", eyeGlow = "Eye glow", headwear = "Headwear", back = "On your back", backColor = "Back color", aura = "Aura", accessories = "Accessories",
@@ -1140,7 +1385,7 @@ Looks.LABELS = {
 }
 
 local index: { [string]: { [any]: any } } = {}
-for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
+for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR_TINTS", "HAIR", "FACE", "EYE_SHAPES", "EYES", "EYES2", "MOUTHS", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "FIGURE", "BEARD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
 	local m = {}
 	for _, o in Looks[listName] do
 		m[o.id] = o
@@ -1149,7 +1394,11 @@ for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BR
 end
 
 -- (old saves: an option's id that has since been renamed)
-local RENAMED = { wine = "garnet" }
+local RENAMED: { [any]: any } = {
+	wine = "garnet",
+	-- (two of the old catalogue's hairs: the cut nearest each)
+	[6993754725] = "k_long_straight", ["6993754725"] = "k_long_straight", [26658141] = "k_messy", ["26658141"] = "k_messy",
+}
 function Looks.find(listName: string, id: any): any
 	local m = index[listName]
 	return m and (m[id] or m[RENAMED[id] or false])
@@ -1166,15 +1415,43 @@ function Looks.suits(option: any, class: string): boolean
 	return type(cls) == "string" and string.find("," .. cls .. ",", "," .. class .. ",", 1, true) ~= nil
 end
 
+-- (looks saved before the eyes had a shape: three colours had one of their own, and the printed
+-- faces were an expression)
+local OLD_EYES = { glacier = "narrow", rose = "round", serpent = "slit" }
+local PRINTED = {
+	print_smile = { "smile", "dot", "p_smile" }, print_calm = { "calm", "dot", "p_calm" }, print_smirk = { "smirk", "dot", "p_smirk", "flat" },
+	print_lash = { "soft", "dotlash", "p_lash" }, print_stern = { "stern", "dot", "p_stern", "flat" }, print_grin = { "grin", "dot", "p_grin" },
+}
+function Looks.modernFace(raw: any): any
+	local p = PRINTED[raw.face]
+	if raw.eyeShape ~= nil and not p or (not p and not OLD_EYES[raw.eyes]) then
+		return raw
+	end
+	local out = table.clone(raw)
+	if p then
+		out.face, out.eyeShape, out.mouth, out.brows = p[1], p[2], p[3], p[4] or "none"
+	else
+		out.eyeShape = OLD_EYES[raw.eyes]
+	end
+	return out
+end
+
 -- a look the server can trust: every field one of the options, anything else the default
 function Looks.clean(raw: any): any
 	local out = table.clone(Looks.DEFAULT)
 	if type(raw) ~= "table" then
 		return out
 	end
+	raw = Looks.modernFace(raw)
 	for field, listName in Looks.FIELDS do
 		local v = raw[field]
 		local o = if v ~= nil then Looks.find(listName, v) else nil
+		if v == "wine" and listName == "PALETTE" then
+			o = Looks.find(listName, "garnet") -- (renamed since)
+		end
+		if not o and field == "hair" and tonumber(v) then
+			o = Looks.find(listName, tonumber(v)) -- (an id saved as text)
+		end
 		if o then
 			out[field] = o.id
 		end
@@ -1221,6 +1498,7 @@ function Looks.applyPreset(look: any, presetId: string): any
 		for k, v in p.look do
 			out[k] = v
 		end
+		out.eyeGlow = look.eyeGlow -- (an outfit never changes your eyes)
 		out.accessories = p.acc or {}
 	end
 	return Looks.clean(out)
@@ -1298,6 +1576,9 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local function pickFor(list: { any }, allowNone: boolean?): any
 		local pool = {}
 		for _, o in list do
+			if o.raid then
+				continue -- (the raid sets are worn whole, or picked: never dealt a piece at a time)
+			end
 			if civilian then
 				if o.civ then
 					table.insert(pool, o)
@@ -1327,10 +1608,13 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local l = {
 		skin = pick(Looks.SKIN),
 		face = pick(Looks.FACE),
+		eyeShape = Looks.EYE_SHAPES[rand(1, 14)].id,
 		eyes = pick(Looks.EYES),
+		eyes2 = if rand(1, 16) == 1 then pick(Looks.EYES2) else "same",
+		mouth = if rand(1, 4) == 1 then Looks.MOUTHS[rand(2, 12)].id else "auto",
 		brows = pick(Looks.BROWS),
 		hair = pick(Looks.HAIR),
-		hairDye = pick(Looks.HAIR_DYES),
+		hairDye = pick(Looks.HAIR_DYES), hairTint = if rand(1, 6) == 1 then pick(Looks.HAIR_TINTS) else "none", hairDye2 = pick(Looks.HAIR_DYES),
 		top = pickFor(Looks.TOPS),
 		topColor = palette(class and class.tops),
 		trim = palette(class and class.trims),
@@ -1343,6 +1627,8 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 		weapon = "none",
 		extra = if rand(1, 3) == 1 then pickFor(Looks.EXTRAS) else "none",
 		build = pick(Looks.BUILD),
+		figure = pick(Looks.FIGURE),
+		beard = "none",
 		marks = if rand(1, 3) == 1 then pick(Looks.MARKS) else "none",
 		eyeGlow = "none",
 		headwear = if rand(1, 3) == 1 then pickFor(Looks.HEADWEAR) else "none",
@@ -1538,8 +1824,10 @@ local DYES = {
 	{ "natural", 3 }, { "jet", 5 }, { "dark_brown", 5 }, { "chestnut", 3 }, { "auburn", 1 }, { "blonde", 1 }, { "ash_blonde", 1 },
 	{ "silver", 1 }, { "white", 0.5 }, { "navy", 1 }, { "red", 1 }, { "pink", 1 }, { "violet", 1 }, { "teal", 1 },
 }
-local EYES = { { "brown", 5 }, { "dark", 5 }, { "hazel", 2 }, { "green", 1 }, { "blue", 1 }, { "grey", 1 }, { "amber", 1 }, { "violet", 0.3 } }
-local BROWS = { { "straight", 3 }, { "arched", 2 }, { "thick", 2 }, { "thin", 2 }, { "angled", 2 }, { "none", 0.2 } }
+-- (the crowd's eyes: the plain cuts mostly; a rank, a spin or a price has the rest)
+local EYE_CUTS = { { "bright", 5 }, { "almond", 4 }, { "round", 3 }, { "gentle", 3 }, { "narrow", 3 }, { "sharp", 2 }, { "bold", 2 }, { "lashes", 1 }, { "cat", 0.7 }, { "sleepy", 1.5 }, { "tired", 1 }, { "wide", 1 }, { "button", 1.5 }, { "dot", 0.7 }, { "happy", 0.3 } }
+local EYES = { { "honey", 1 }, { "brown", 5 }, { "dark", 5 }, { "hazel", 2 }, { "green", 1 }, { "blue", 1 }, { "grey", 1 }, { "amber", 1 }, { "violet", 0.3 } }
+local BROWS = { { "straight", 3 }, { "arched", 2 }, { "thick", 2 }, { "thin", 2 }, { "angled", 2 }, { "soft", 2 }, { "bushy", 0.7 }, { "flat", 1.5 }, { "swept", 0.7 }, { "short", 0.4 }, { "none", 0.1 } }
 local BUILD_OF = {
 	tanker = { { "regular", 2 }, { "athletic", 2 }, { "broad", 3 }, { "heavy", 2 } },
 	fighter = { { "slim", 1 }, { "regular", 2 }, { "athletic", 3 }, { "broad", 2 }, { "heavy", 1 } },
@@ -1549,8 +1837,8 @@ local BUILD_OF = {
 	healer = { { "slim", 2 }, { "regular", 3 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 1 } },
 	civilian = { { "slim", 3 }, { "regular", 4 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 2 } },
 }
-local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "claw", "burn", "freckles", "beauty", "war_paint" }
-local CIV_MARKS = { "freckles", "beauty", "dark_circles", "blush" }
+local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "scar_jaw", "claw", "burn", "freckles", "beauty", "mole_eye", "plasters", "war_paint", "war_fangs" }
+local CIV_MARKS = { "freckles", "beauty", "mole_eye", "dark_circles", "blush", "plasters" }
 -- the colours people dress in every day
 local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand", "khaki", "brown", "navy", "denim", "royal", "forest", "olive", "midnight", "crimson", "teal", "sky", "pink", "lavender", "mint", "rust", "orange", "tan", "plum" }
 local NEUTRAL = { "black", "charcoal", "slate", "navy", "denim", "khaki", "brown", "olive", "cream", "sand" }
@@ -1573,7 +1861,7 @@ local function hairWeights(): { any }
 	if not HAIR_W then
 		local w = {}
 		for _, h in Looks.HAIR do
-			table.insert(w, { h.id, if h.id == 0 then 0.6 elseif h.kit then 2 else 1 })
+			table.insert(w, { h.id, if h.id == 0 then 0.6 else 1 })
 		end
 		HAIR_W = w
 	end
@@ -1670,6 +1958,41 @@ local function pieceChoices(key: string, look: any, classId: string?, rank: numb
 	return ids
 end
 
+-- the figure and the beard that go with a person's hair, when nobody chose them
+function Looks.figureOf(key: string, hair: any): (string, string)
+	local h = Looks.find("HAIR", hair)
+	local fem = chance(key .. "|figure", if not h or h.fem == false then 0.08 elseif h.fem then 0.92 else 0.45)
+	if fem or not chance(key .. "|beard", 0.24) then
+		return (if fem then "feminine" else "masculine"), "none"
+	end
+	return "masculine", Looks.BEARD[2 + hashOf(key .. "|beardkind") % (#Looks.BEARD - 1)].id
+end
+
+-- one person's clothes go together: trousers for a skirt their figure doesn't wear, and under a
+-- bright top quiet legs, lighter or darker than it (hand-set colours and uniforms are left alone)
+local QUIET = { black = 0.1, charcoal = 0.22, slate = 0.33, navy = 0.15, denim = 0.33, khaki = 0.6, brown = 0.3, olive = 0.36, cream = 0.9, sand = 0.72, ash = 0.55, midnight = 0.12, white = 0.95, tan = 0.6 }
+local DARK, LIGHT = { "charcoal", "navy", "black", "denim", "brown" }, { "khaki", "sand", "denim", "slate", "cream" }
+function Looks.harmony(look: any, key: string, set: any?): any
+	set = set or {}
+	local b = Looks.find("BOTTOMS", look.bottom)
+	if b and b.skirt and look.figure ~= "feminine" and not set.bottom then
+		look.bottom = if b.civ then "slacks" else "tactical_pants"
+	end
+	if set.topColor or set.bottomColor then
+		return look
+	end
+	local c = Looks.color("PALETTE", look.topColor)
+	if not c or not QUIET[look.bottomColor] or QUIET[look.topColor] == nil then
+		local lum = if c then (c[1] * 0.3 + c[2] * 0.59 + c[3] * 0.11) / 255 else 0.5
+		if QUIET[look.bottomColor] == nil and look.bottomColor ~= look.topColor or QUIET[look.bottomColor] ~= nil and math.abs(QUIET[look.bottomColor] - lum) < 0.12 then
+			local from = if lum > 0.42 then DARK else LIGHT
+			look.bottomColor = from[hashOf(key .. "|legs") % #from + 1]
+		end
+	end
+	return look
+end
+
+local BRIGHT = { "white", "silver", "red", "royal", "teal", "violet", "blonde", "pink", "sky", "ginger" }
 local function personOnce(key: string, base: any, opts: any, hand: any?): (any, string)
 	local rank = math.clamp(math.floor(tonumber(opts.rank) or 0), 0, 6)
 	local classId = if type(opts.class) == "string" and Looks.find("CLASSES", opts.class) then opts.class else nil
@@ -1714,10 +2037,18 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 		look.face = Looks.FACE[(hashOf(key .. "|face") % #Looks.FACE) + 1].id
 	end
 	look.eyes = weighted(key .. "|eyes", EYES)
+	look.eyeShape = weighted(key .. "|cut", EYE_CUTS)
+	look.eyes2, look.mouth = "same", "auto"
 	look.brows = weighted(key .. "|brows", BROWS)
 	look.hair = weighted(key .. "|hair", hairWeights())
 	look.hairDye = weighted(key .. "|dye", DYES)
+	look.hairTint, look.hairDye2 = "none", "white"
+	if chance(key .. "|tint", if civilian then 0.05 else 0.13) then
+		look.hairTint = Looks.HAIR_TINTS[2 + hashOf(key .. "|tintkind") % (#Looks.HAIR_TINTS - 1)].id
+		look.hairDye2 = BRIGHT[1 + hashOf(key .. "|tintdye") % #BRIGHT]
+	end
 	look.build = weighted(key .. "|build", BUILD_OF[classId or "civilian"])
+	look.figure, look.beard = Looks.figureOf(key, look.hair)
 	local marks = if civilian then CIV_MARKS else HUNTER_MARKS
 	look.marks = if chance(key .. "|marks", if civilian then 0.14 else 0.24) then marks[(hashOf(key .. "|mark") % #marks) + 1] else "none"
 	-- the outfit's colours, their own (a uniform's stay)
@@ -1752,6 +2083,9 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 		for k, v in hand.look do
 			look[k] = v
 		end
+		if hand.look.hair and not hand.look.figure then
+			look.figure, look.beard = Looks.figureOf(key, look.hair)
+		end
 	end
 	-- the signature piece
 	local piece = ""
@@ -1771,6 +2105,9 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 	end
 	for k, v in (type(opts.overrides) == "table" and opts.overrides) or {} do
 		look[k] = v
+	end
+	if not uniform then
+		look = Looks.harmony(look, key, hand and hand.look)
 	end
 	look = Looks.clean(look)
 	return look, Looks.signature(look, piece)

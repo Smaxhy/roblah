@@ -1,35 +1,23 @@
 --[[
-	ALERTS: one way the game tells you something (the user: "better alerts"). Every notice, in
-	a life or out in the city, is one card in one stack at the top of the screen:
+	ALERTS: the small card at the top of the screen, and the old way in to it. What may be shown,
+	when and to whom is decided in ONE place, client/Notices; this file draws the card.
 
-		Alerts.mount(parent)                      where the stack lives (App: the toast layer)
-		Alerts.push(text, opts?) -> card          show one
-			opts.level   "info" | "good" | "warning" | "danger"   (default "info")
-			opts.title   a short heading over the words ("GATE ALERT")
-			opts.icon    an Emblem id in place of the level's own
-			opts.color   a colour in place of the level's own
-			opts.key     the same key (or the same words) on screen again is merged: "x3"
-			opts.sticky  stays until tapped (danger does by default)
-			opts.hold    seconds before a minor one fades (info 3, good 3.5, warning 5)
-			opts.quiet   no sound
-		Alerts.dismiss(key)                       close the one with that key
-		Alerts.clear()                            close every one
-		Alerts.level(color) -> level              a caller's old colour as a level
+		Alerts.mount(parent)                      where the card lives (App: the toast layer)
+		Alerts.push(text, opts?)                  say something (it goes through Notices)
+			opts.notice  its level there: "reply" (the default: the answer to a press), "important",
+			             "say", "place", "small", "news", "fight"
+			opts.level   its tone: "info" | "good" | "warning" | "danger"
+			opts.title, opts.icon, opts.color, opts.key, opts.hold, opts.quiet, opts.gearId,
+			opts.group, opts.ends, opts.actions, opts.onTap     (client/Notices says what each is)
+		Alerts.dismiss(key)                       it's over
+		Alerts.clear()                            nothing on the screen, nothing waiting
+		Alerts.level(color) -> level              a caller's old colour as a tone
 
-	Each level has a colour, a drawn icon and a sound (client/UiSounds cues):
+	Each tone has a colour, a drawn icon and a sound (client/UiSounds cues):
 		info     gold    bell     "alertInfo"
 		good     green   tick     "alertGood"
 		warning  amber   "!"      "alertWarn"
-		danger   red     swords   "alertDanger"   (stays until you tap it)
-
-	THE QUEUE. At most two show at once (Alerts.MAX). Any more WAIT their turn (danger first,
-	then warnings, then the rest in the order they came) and a small "+3 more" line under the
-	stack says so; each shows when a card above it goes. The same alert again, on screen or
-	waiting, is merged ("x3") and its timer starts over, and a sound plays at most once in a
-	short while, so a burst of the same notice is one card and one sound. A card that waits for
-	a tap gives way after a few seconds when others are waiting behind it. At most
-	Alerts.QUEUE wait: past that the oldest plain one is dropped.
-		Alerts.waiting() -> number                how many are waiting
+		danger   red     swords   "alertDanger"
 ]]
 
 local Players = game:GetService("Players")
@@ -38,6 +26,8 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Emblem = require(script.Parent.Emblem)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any
+local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -45,28 +35,19 @@ local new = Kit.new
 
 local Alerts = {}
 
-local AMBER = Color3.fromRGB(240, 170, 70)
+local AMBER = Theme.tint.gold
 Alerts.LEVELS = {
 	info = { color = C.accentHi, icon = "misc.bell", sound = "alertInfo", hold = 3 },
 	good = { color = C.good, icon = "misc.check", sound = "alertGood", hold = 3.5 },
 	warning = { color = AMBER, icon = "!", sound = "alertWarn", hold = 5 },
-	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "alertDanger", sticky = true },
+	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "alertDanger" },
 }
-Alerts.MAX = 2
-Alerts.QUEUE = 10
-Alerts.STALE = 14 -- (seconds a plain alert may wait before it's let go; a warning twice that; danger always shows)
-Alerts.STICKY_YIELD = 6 -- (seconds a tap-to-close card stays once others wait behind it)
 Alerts.WIDTH = 420
-local SOUND_GAP = 0.6 -- (seconds: one sound per level at most this often)
+local SOUND_GAP = 0.6 -- (seconds: one sound per tone at most this often)
 
 local stack: Frame? = nil
-local live: { any } = {} -- the cards on screen, oldest first
-local waiting: { any } = {} -- the ones waiting their turn: { text, opts, key, level, count }
-local pump: () -> () = function() end
+local live: { any } = {} -- the card on screen (one; a closing one may still be fading)
 local lastSound: { [string]: number } = {}
-Alerts.shown = 0 -- (tests read these)
-Alerts.merged = 0
-Alerts.queued = 0
 
 -- the stack: a column at the top of `parent`, named "Toasts" (UI/Celebrate steps it down under
 -- a celebration banner while one shows)
@@ -84,7 +65,6 @@ function Alerts.mount(parent: Instance): Frame
 	}, { Kit.list(Theme.space.s, nil, Enum.HorizontalAlignment.Center), Kit.padding(Theme.space.s, 0, 0, 0) })
 	stack = f
 	live = {}
-	waiting = {}
 	return f
 end
 
@@ -150,15 +130,6 @@ local function bang(parent: Instance, size: number, color: Color3)
 	return f
 end
 
--- a drawn X (to close a sticky one)
-local function cross(parent: Instance, size: number, color: Color3)
-	local f = new("Frame", { Name = "Close", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -Theme.space.s, 0, Theme.space.s), Size = UDim2.fromOffset(size, size), ZIndex = 24, Parent = parent })
-	for _, r in { 45, -45 } do
-		new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 2), Rotation = r, ZIndex = 24, Parent = f }, { Kit.corner(1) })
-	end
-	return f
-end
-
 local function close(card: any)
 	if card.gone then
 		return
@@ -168,9 +139,6 @@ local function close(card: any)
 	if i then
 		table.remove(live, i)
 	end
-	task.defer(function()
-		pump()
-	end)
 	local f = card.frame
 	Motion.exit(f, 0.94)
 	Kit.tween(f, 0.22, { BackgroundTransparency = 1 })
@@ -182,20 +150,7 @@ local function close(card: any)
 		end
 	end
 	task.delay(0.24, function()
-		f:Destroy()
-	end)
-end
-
-local function arm(card: any)
-	card.serial += 1
-	if card.sticky then
-		return
-	end
-	local mine = card.serial
-	task.delay(card.hold, function()
-		if card.serial == mine then
-			close(card)
-		end
+		pcall(f.Destroy, f) -- (its whole layer may be gone by now)
 	end)
 end
 
@@ -214,133 +169,88 @@ local function playSound(level: string, quiet: boolean?)
 	end
 end
 
-local RANK = { danger = 1, warning = 2, good = 3, info = 3 }
-local show: (string, any, string, string, number) -> any
-local function moreLine()
-	local host = stack
-	if not host or not host.Parent then
-		return
-	end
-	local l = host:FindFirstChild("More") :: TextLabel?
-	if #waiting == 0 then
-		if l then
-			l.Visible = false
-		end
-		return
-	end
-	if not l then
-		l = new("TextLabel", {
-			Name = "More",
-			BackgroundColor3 = C.panelHi,
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(0, 20),
-			AutomaticSize = Enum.AutomaticSize.X,
-			FontFace = F.uiBold,
-			TextSize = 12,
-			TextColor3 = C.sub,
-			LayoutOrder = 1e9,
-			ZIndex = 21,
-			Parent = host,
-		}, { Kit.corner(10), Kit.padding(0, 10, 0, 10) })
-	end
-	local line = l :: TextLabel
-	line.Text = "+" .. tostring(#waiting) .. " more"
-	line.Visible = true
-end
-pump = function()
-	while #live < Alerts.MAX and #waiting > 0 do
-		local w = table.remove(waiting, 1)
-		-- (old news isn't shown late: a plain one that waited too long is let go)
-		local age = os.clock() - (w.at or os.clock())
-		if not (RANK[w.level] >= 3 and age > Alerts.STALE) and not (w.level == "warning" and age > Alerts.STALE * 2) then
-			show(w.text, w.opts, w.key, w.level, w.count)
-		end
-	end
-	moreLine()
-	-- (cards that wait for a tap give way when others wait behind them)
-	if #waiting > 0 then
-		for _, card in live do
-			if card.sticky and not card.yielding then
-				card.yielding = true
-				task.delay(Alerts.STICKY_YIELD, function()
-					if not card.gone and #waiting > 0 then
-						close(card)
-					else
-						card.yielding = nil
-					end
-				end)
-				break
-			end
-		end
-	end
-end
-
+-- the old way in: words and a few options (Notices decides)
 function Alerts.push(text: string, opts: any?): any
 	local o = opts or {}
-	local level = if Alerts.LEVELS[o.level or ""] then o.level else "info"
-	text = tostring(text or "")
-	if text == "" and not o.title then
-		return nil
-	end
-	local key = o.key or (level .. "|" .. (o.title or "") .. "|" .. text)
-	ensure()
-	-- the same one again: one card, counted
-	for _, card in live do
-		if card.key == key and not card.gone then
-			card.count += 1
-			Alerts.merged += 1
-			card.body.Text = text
-			card.countLabel.Text = "x" .. tostring(card.count)
-			card.countLabel.Visible = true
-			Motion.pop(card.frame, 1.05)
-			playSound(level, o.quiet)
-			arm(card)
-			return card
-		end
-	end
-	-- (the same one, still waiting: counted there)
-	for _, w in waiting do
-		if w.key == key then
-			w.count += 1
-			w.text = text
-			Alerts.merged += 1
-			return w
-		end
-	end
-	if #live < Alerts.MAX and #waiting == 0 then
-		return show(text, o, key, level, 1)
-	end
-	-- no room: it waits its turn (danger first, then warnings, then as they came)
-	local entry = { text = text, opts = o, key = key, level = level, count = 1, queued = true, at = os.clock() }
-	local at = #waiting + 1
-	for i, w in waiting do
-		if RANK[level] < RANK[w.level] then
-			at = i
-			break
-		end
-	end
-	table.insert(waiting, at, entry)
-	while #waiting > Alerts.QUEUE do
-		local drop = nil
-		for i, w in waiting do
-			if RANK[w.level] >= 3 then
-				drop = i
-				break
-			end
-		end
-		table.remove(waiting, drop or #waiting)
-	end
-	Alerts.queued += 1
-	pump()
-	return entry
+	return Notices.send({
+		text = text, title = o.title, level = o.notice or "reply", tone = if Alerts.LEVELS[o.level or ""] then o.level else "info",
+		key = o.key, icon = o.icon, color = o.color, hold = o.hold, quiet = o.quiet, gearId = o.gearId, group = o.group, ends = o.ends,
+		actions = o.actions, onTap = o.onTap, sound = o.sound,
+	})
 end
 
-show = function(text: string, o: any, key: string, level: string, count: number): any
+-- A WINDOW IS UP (UI/Layers): an answer is one slim line in the room beside it, so it never lies
+-- over what the window says; anything that isn't an answer waits until the window is gone.
+Notices.busyWhen("window", function()
+	return Layers.up()
+end)
+local seat: string? = nil
+local function sit(host: Frame, where: string?)
+	seat = where
+	local low = where == "bottom"
+	host.AnchorPoint = Vector2.new(0, if low then 1 else 0)
+	host.Position = if low then UDim2.new(0, 0, 1, 4) else UDim2.new()
+	local pad = host:FindFirstChildOfClass("UIPadding")
+	if pad and where then
+		pad.PaddingTop = UDim.new(0, 0)
+	end
+end
+Layers.onChange(function()
+	local host = stack
+	if host and host.Parent then
+		if #live == 0 and not Layers.up() then
+			sit(host, nil)
+		end
+		Notices.redraw()
+	end
+end)
+local function slim(host: Frame, o: any, color: Color3, order: number, done: () -> ()): any
+	local f = new("TextButton", {
+		Name = "Alert", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
+		Size = UDim2.fromOffset(width(), 32), ZIndex = 21, LayoutOrder = order, Parent = host,
+	}, { Kit.corner(8), Kit.stroke(color, 1, 0.5) })
+	f:SetAttribute("Level", o.tone or "info")
+	new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(8, 8), ZIndex = 22, Parent = f }, { Kit.round() })
+	local function words(n: any): string
+		local t = if n.title and n.title ~= "" then tostring(n.title) .. ": " .. n.text else n.text
+		return if (n.count or 1) > 1 then t .. "  x" .. tostring(n.count) else t
+	end
+	local body = new("TextLabel", {
+		Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -38, 1, 0), Text = words(o), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiMedium, TextSize = if #words(o) > 56 then 12 else 13, TextColor3 = C.text, ZIndex = 22, Parent = f,
+	})
+	local card: any = { frame = f, key = o.key, level = o.tone or "info" }
+	function card.set(n: any)
+		body.Text = words(n)
+		Motion.pop(f, 1.03)
+	end
+	function card.close()
+		close(card)
+	end
+	f.Activated:Connect(done)
+	table.insert(live, card)
+	return card
+end
+
+-- the card (Notices.draw): a small plate, an icon, a heading if there's one, the words
+local shownN = 0
+local function show(o: any, done: () -> ()): any
+	local text: string, level: string, count: number = o.text, o.tone or "info", o.count or 1
 	local def = Alerts.LEVELS[level]
 	local host = ensure()
 	local color = o.color or def.color
-	local sticky = if o.sticky ~= nil then o.sticky == true else def.sticky == true
+	shownN += 1
+	local where = Layers.gap()
+	sit(host, where)
+	if where then
+		local c = slim(host, o, color, shownN, done)
+		if o.sound and not o.again then
+			Motion.sound(o.sound)
+		elseif not o.again then
+			playSound(level, o.quiet)
+		end
+		return c
+	end
 	local W = width()
 	local ICON = 32
 	local pad = Theme.space.m
@@ -354,7 +264,7 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		Size = UDim2.fromOffset(W, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 21,
-		LayoutOrder = Alerts.shown + 1,
+		LayoutOrder = shownN,
 		Parent = host,
 	}, {
 		Kit.corner(10),
@@ -362,7 +272,6 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		new("UISizeConstraint", { MinSize = Vector2.new(0, ICON + 2 * pad) }),
 	})
 	f:SetAttribute("Level", level)
-	f:SetAttribute("Sticky", sticky)
 	-- the level's colour down the left edge
 	new("Frame", { Name = "Edge", BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(0, 3, 1, -20), ZIndex = 22, Parent = f }, { Kit.round() })
 	-- the icon
@@ -376,7 +285,13 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		Parent = f,
 	}, { Kit.round() })
 	local icon = o.icon or def.icon
-	if icon == "!" then
+	local pictured = o.gearId and pcall(function()
+		-- (a find: the thing itself in place of the icon)
+		require(script.Parent.ItemPreview).item(badge, o.gearId, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 23 })
+	end)
+	if pictured then
+		badge.BackgroundTransparency = 0.4
+	elseif icon == "!" then
 		bang(badge, ICON - 8, color)
 	else
 		local e = Emblem.make(icon, ICON - 8, color)
@@ -387,8 +302,8 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 	end
 	-- the words: a heading if there's one, and the line
 	local left = pad + 4 + ICON + Theme.space.m
-	-- (room on the right for the count, and the close mark on a sticky one)
-	local right = (if sticky then 30 else pad) + 32
+	-- (room on the right for the count)
+	local right = pad + (if count > 1 then 32 else 0)
 	local words = new("Frame", {
 		Name = "Words",
 		BackgroundTransparency = 1,
@@ -424,7 +339,7 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = F.uiMedium,
-		TextSize = 15,
+		TextSize = 14,
 		LineHeight = 1.1,
 		TextColor3 = C.text,
 		LayoutOrder = 2,
@@ -432,13 +347,13 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		Parent = words,
 	}, { new("UISizeConstraint", { MinSize = Vector2.new(0, ICON) }) })
 	body.TextYAlignment = if o.title then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
-	-- the count when it's merged ("x3"), and a close mark on a sticky one
+	-- the count when it's merged ("x3")
 	local countLabel = new("TextLabel", {
 		Name = "Count",
 		BackgroundColor3 = color:Lerp(C.panel, 0.6),
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, if sticky then -30 else -pad, 0, pad + 6),
+		Position = UDim2.new(1, -pad, 0, pad + 6),
 		Size = UDim2.fromOffset(0, 20),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "x1",
@@ -449,18 +364,45 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 		ZIndex = 23,
 		Parent = f,
 	}, { Kit.corner(10), Kit.padding(0, 6, 0, 6) })
-	if sticky then
-		cross(f, 14, C.sub)
+	-- (an invitation: its answers under the words)
+	if type(o.actions) == "table" and #o.actions > 0 then
+		local row = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3, ZIndex = 22, Parent = words }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, Theme.space.s), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }),
+		})
+		for i, a in o.actions do
+			Kit.button({
+				text = a.text, plain = true, style = a.style or (if i == 1 then "primary" else "secondary"), textSize = 13,
+				size = UDim2.new(1 / #o.actions, -Theme.space.s, 0, 36), order = i, zIndex = 23, parent = row,
+				onClick = function()
+					done()
+					if a.onClick then
+						a.onClick()
+					end
+				end,
+			})
+		end
 	end
-	local card = { frame = f, body = body, countLabel = countLabel, key = key, count = count, sticky = sticky, hold = o.hold or def.hold or 4, serial = 0, level = level }
+	local card: any = { frame = f, key = o.key, level = level }
+	function card.set(n: any)
+		body.Text = n.text
+		countLabel.Text = "x" .. tostring(n.count or 1)
+		countLabel.Visible = (n.count or 1) > 1
+		words.Size = UDim2.new(1, -left - pad - (if (n.count or 1) > 1 then 32 else 0), 0, 0)
+		Motion.pop(f, 1.03)
+	end
+	function card.close()
+		close(card)
+	end
 	if count > 1 then
 		countLabel.Text = "x" .. tostring(count)
 		countLabel.Visible = true
 	end
 	table.insert(live, card)
-	Alerts.shown += 1
 	f.Activated:Connect(function()
-		close(card)
+		done()
+		if o.onTap then
+			task.spawn(o.onTap)
+		end
 	end)
 	-- in: a little drop and pop; danger rings once more
 	Motion.enter(f, 0.9)
@@ -471,34 +413,22 @@ show = function(text: string, o: any, key: string, level: string, count: number)
 			end
 		end)
 	end
-	playSound(level, o.quiet)
-	arm(card)
+	if o.again then
+		return card -- (the same card in its other place: no second sound)
+	elseif o.sound then
+		Motion.sound(o.sound)
+	else
+		playSound(level, o.quiet or o.level == "place")
+	end
 	return card
 end
+Notices.draw = show
 
 function Alerts.dismiss(key: string)
-	for i = #waiting, 1, -1 do
-		if waiting[i].key == key then
-			table.remove(waiting, i)
-		end
-	end
-	for _, card in table.clone(live) do
-		if card.key == key then
-			close(card)
-		end
-	end
+	Notices.finish(key)
 end
-
--- (stickyOnly: just the ones that wait for a tap)
-function Alerts.clear(stickyOnly: boolean?)
-	if not stickyOnly then
-		table.clear(waiting)
-	end
-	for _, card in table.clone(live) do
-		if card.sticky or not stickyOnly then
-			close(card)
-		end
-	end
+function Alerts.clear(_stickyOnly: boolean?)
+	Notices.clear()
 end
 
 -- THE TOP OF THE STACK while you walk the city: `y` screen pixels from the top (client/HudSlots
@@ -509,7 +439,7 @@ function Alerts.setTop(y: number?)
 		return
 	end
 	local pad = host:FindFirstChildOfClass("UIPadding")
-	if not pad then
+	if not pad or seat then
 		return
 	end
 	local want = Theme.space.s
@@ -533,10 +463,10 @@ function Alerts.setTop(y: number?)
 end
 
 function Alerts.count(): number
-	return #live
+	return if Notices.current() then 1 else 0
 end
 function Alerts.waiting(): number
-	return #waiting
+	return Notices.waiting()
 end
 
 return Alerts

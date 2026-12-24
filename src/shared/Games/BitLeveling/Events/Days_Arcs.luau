@@ -44,18 +44,18 @@ return K.worlds({
 	},
 	-- ── Licence Day ───────────────────────────────────────────────────────
 	{
-		id = "da_licence_day", title = "Licence Day", weight = 5, once = true, tags = { "hunter", "self" },
-		when = { form = HUNTERS, minAge = 16, maxAge = 30, minYear = 2 },
-		text = "Your Hunter licence arrives in a plain brown envelope: your photo, your rank, a number that's yours for life. It feels heavier than a card should.",
+		id = "da_licence_day", title = "A New Photo", weight = 5, once = true, tags = { "hunter", "self" },
+		when = { form = HUNTERS, flags = { "licensed" }, minAge = 16, maxAge = 30, minYear = 2 },
+		text = "The Association sends you a new licence in a plain brown envelope: a new photo, your rank, the same number. The number is yours for life. The card feels heavier than it should.",
 		choices = {
 			{ label = "Frame the envelope", result = { sanity = 3, log = "The licence goes in your wallet. The envelope goes on the wall." } },
 			{ label = "Call home first", result = { charisma = 1, sanity = 2, log = "Nobody picked up the first time. The second time, everybody did, all at once." } },
-			{ label = "Go straight to the board", result = { willpower = 2, money = 1, log = "Your first job was that same afternoon: a crystal count. Boring. Brilliant." } },
+			{ label = "Go straight to the board", result = { willpower = 2, money = 1, log = "You had a job by that same afternoon: a crystal count. Boring. Brilliant." } },
 		},
 	},
 	{
 		id = "da_licence_first_gate_nerves", title = "The Night Before", weight = 4, once = true, tags = { "hunter", "self" },
-		when = { form = HUNTERS, minAge = 16, minYear = 2 },
+		when = { form = HUNTERS, flags = { "licensed" }, minAge = 16, minYear = 2 },
 		text = "Tomorrow is your first real Gate. Your bag has been packed for three days. You've checked it nine times. It's two in the morning.",
 		choices = {
 			{ label = "Check the bag again", result = { intelligence = 1, sanity = -1, log = "Everything was there. It had been there all nine times." } },
@@ -100,17 +100,17 @@ return K.worlds({
 	},
 	-- ── Saltwind Island, after ────────────────────────────────────────────
 	{
-		id = "da_isle_ferry", title = "The First Ferry Back", weight = 4, once = true, tags = { "people", "story" },
-		when = { flags = { "ws_isle_on" }, minAge = 13, minYear = 3 },
-		text = "The ferries to Saltwind Island are running again. The first boat is full of islanders going home, holding plants and suitcases and each other.",
+		id = "da_isle_ferry", title = "Going Home by Sea", weight = 4, once = true, tags = { "people", "story" },
+		when = { flags = { "ws_isle_end" }, minAge = 13, minYear = 3 },
+		text = "A boat is taking the Saltwind families home. Only them: the island's closed to everybody else. They're standing on the deck with plants, and suitcases, and each other.",
 		choices = {
-			{ label = "Go with them", result = { sanity = 4, charisma = 1, setFlags = { "da_isle_visited" }, log = "The harbour was patched, the café was open, and a fisherman cried when he saw his boat was still there." } },
+			{ label = "Carry the heavy ones aboard", result = { sanity = 4, charisma = 1, setFlags = { "da_isle_visited" }, log = "Forty-one suitcases, a piano stool and a goat. The last one off the gangplank was you. They'd tried quite hard to keep you." } },
 			{ label = "Wave from the pier", result = { sanity = 2, log = "The whole boat waved back. Somebody threw a tangerine. You caught it." } },
 		},
 	},
 	{
 		id = "da_isle_glass_market", title = "Glass from the Island", weight = 3, once = true, tags = { "people", "story" },
-		when = { flags = { "ws_isle_on" }, minAge = 13, minYear = 3 },
+		when = { flags = { "ws_isle_end" }, minAge = 13, minYear = 3 },
 		text = "Islanders sell jewellery made from the swarm's broken wing-glass at a market stall: thin as paper, blue as the sea. The money goes to rebuilding.",
 		choices = {
 			{ label = "Buy a pendant", requires = { min = { money = 1 } }, result = { money = -1, sanity = 3, luck = 1, log = "It catches the light like water. People ask about it all the time." } },

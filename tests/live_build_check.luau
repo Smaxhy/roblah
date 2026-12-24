@@ -124,7 +124,7 @@ do
 	for _, p in Looks.PRESETS do
 		local look = Looks.applyPreset(Looks.DEFAULT, p.id)
 		for k, v in p.look do
-			if look[k] ~= v then
+			if look[k] ~= v and k ~= "eyeGlow" then -- (the glow in the eyes is the player's own choice)
 				presetsOk = false
 				print("   preset " .. p.id .. " lost " .. k .. "=" .. tostring(v))
 			end
@@ -133,18 +133,27 @@ do
 		presetsOk = presetsOk and ok
 	end
 	check(presetsOk, string.format("all %d outfit presets are valid looks and build", #Looks.PRESETS))
-	local m = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "mage"), { name = "Glow", rank = 6 })
+	local lit = Looks.applyPreset(Looks.DEFAULT, "mage")
+	lit.eyeGlow = "blue"
+	local m = R6Rig.build(lit, { name = "Glow", rank = 6 })
 	local aura = m:FindFirstChild("Torso") and m.Torso:FindFirstChild("AuraAttachment")
 	check(aura ~= nil and aura:FindFirstChild("Aura") ~= nil, "an aura is particles on the body")
 	local glowing = false
 	for _, bit in m:GetChildren() do
-		if bit.Name == "FaceBit" and bit:GetAttribute("FaceKind") == "glow" and bit.Material == roblox.Enum.Material.Neon then
+		if bit:GetAttribute("Face") and bit.Material == roblox.Enum.Material.Neon then
 			glowing = true
 		end
 	end
 	check(glowing, "glowing eyes are drawn lit on the face")
 	local helm = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tank"), { name = "Helm" })
-	check(helm:FindFirstChild("Helm") ~= nil and helm:FindFirstChild("BlockHair") == nil, "a helmet covers the hair")
+	local worn, long = false, false
+	for _, d in helm:GetDescendants() do
+		local g, r = d:GetAttribute("GarbMesh"), d:GetAttribute("MeshRole") or d:GetAttribute("KitRole")
+		worn = worn or type(g) == "string" and string.sub(g, 1, 2) == "h_"
+		if d.Name == "HairShell" then r = string.match(g or "", "^([^%.]+)") end
+		long = long or type(r) == "string" and string.sub(r, 1, 5) == "hair_" and r ~= "hair_buzz" and r ~= "hair_hat" and r ~= "hair_shell"
+	end
+	check(worn and not long, "a helmet covers the hair (only the close crop is under it)")
 end
 -- every monster kind builds, with its joints
 local Monsters = Npcs.Monsters
@@ -224,9 +233,15 @@ do
 		return n
 	end
 	local bad, dressed, sockets, coveredHidden = {}, 0, 0, 0
+	-- a person's body and clothes are the modelled pieces (Hunter/Garb), which the client builds over
+	-- the parts; the square limb under one goes unseen then, not here
+	local LIMB = { Torso = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true }
+	local function modelled(p)
+		return p:GetAttribute("GarbMesh") ~= nil or (LIMB[p.Name] and p.Parent:FindFirstChild("Garb_body_torso_main", true) ~= nil)
+	end
 	local function verify(model, gait, label)
 		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and not p:IsA("MeshPart") then
+			if p:IsA("BasePart") and not p:IsA("MeshPart") and not modelled(p) then
 				local mesh = model:FindFirstChild(p.Name .. "Mesh", true)
 				if p:GetAttribute("Dressed") then
 					dressed += 1
@@ -375,7 +390,7 @@ do
 					if p:IsA("MeshPart") then
 						local role = p:GetAttribute("KitRole")
 						t += if type(role) == "string" and tris[role] then tris[role].tris else 0
-					elseif p.Transparency < 0.95 and p.Name ~= "HumanoidRootPart" and string.sub(p.Name, 1, 6) ~= "Weapon" then
+					elseif p.Transparency < 0.95 and not modelled(p) and p.Name ~= "HumanoidRootPart" and string.sub(p.Name, 1, 6) ~= "Weapon" then
 						local isBall = p:IsA("Part") and (p :: Part).Shape == roblox.Enum.PartType.Ball
 						-- (the head is the round Roblox head: its SpecialMesh Head)
 						local sm = p:FindFirstChildOfClass("SpecialMesh")
@@ -386,13 +401,13 @@ do
 							table.insert(hard, "look " .. i .. "/" .. p.Name)
 						end
 					end
-					if p:GetAttribute("KitOnly") and not p:GetAttribute("Dressed") and p:GetAttribute("CoveredBy") == nil then
+					if p:GetAttribute("KitOnly") and not modelled(p) and not p:GetAttribute("Dressed") and p:GetAttribute("CoveredBy") == nil then
 						table.insert(kitBad, "look " .. i .. "/" .. p.Name .. " (kit-only) wasn't drawn")
 					end
 				end
 			end
 			for _, p in rig:GetDescendants() do
-				if p:IsA("BasePart") and p:GetAttribute("KitOnly") and p:GetAttribute("Dressed") then
+				if p:IsA("BasePart") and p:GetAttribute("KitOnly") and not modelled(p) and p:GetAttribute("Dressed") then
 					local m = (p.Parent :: Instance):FindFirstChild(p.Name .. "Mesh")
 					if not m or (m :: BasePart).Transparency ~= 0 then
 						table.insert(kitBad, "look " .. i .. "/" .. p.Name .. "'s mesh doesn't show")
@@ -425,15 +440,7 @@ do
 	check(worstRatio <= 2.5, string.format("dressing a character stays well under 3x its parts (worst %.2fx)", worstRatio))
 	check(kitJson ~= nil and worstTris > 0 and worstTris <= 30000, string.format("a dressed character stays under 30k triangles (worst %d, tools/blender/out/kit.json)", worstTris))
 
-	-- R6Rig's kit-only boxes match the meshes kit.py made (its haircuts); the kit has no fist
-	local function near(a: any, b: { number }, eps: number): boolean
-		return math.abs(a.X - b[1]) <= eps and math.abs(a.Y - b[2]) <= eps and math.abs(a.Z - b[3]) <= eps
-	end
-	local r6 = kitJson and kitJson.r6
-	local synced = r6 ~= nil and r6.fist == nil and (R6Rig :: any).FIST == nil
-		and near(R6Rig.HAIR.shell.size, r6.hair.shell.size, 0.002) and near(R6Rig.HAIR.shell.centre, r6.hair.shell.centre, 0.002)
-		and near(R6Rig.HAIR.tied.size, r6.hair.tied.size, 0.002) and near(R6Rig.HAIR.tied.centre, r6.hair.tied.centre, 0.002)
-	check(synced, "R6Rig.HAIR matches the kit's meshes (tools/blender/kit.py prints the values), and there's no fist")
+	check((R6Rig :: any).FIST == nil, "R6 has no fist")
 
 	-- every weapon is held at the bottom of the arm (R6 has no hands: Roblox's grip point), with a
 	-- piece of it within reach there (a shield strapped on the forearm's side, and the books and

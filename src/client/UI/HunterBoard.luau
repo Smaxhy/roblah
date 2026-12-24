@@ -15,6 +15,7 @@
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -22,18 +23,18 @@ local new = Kit.new
 local Board = {}
 
 local TONES = {
-	danger = Color3.fromRGB(255, 120, 120),
-	strange = Color3.fromRGB(176, 150, 255),
-	good = Color3.fromRGB(122, 214, 150),
-	plain = Color3.fromRGB(220, 226, 240),
+	danger = Theme.tint.red,
+	strange = Theme.tint.violet,
+	good = Theme.tint.green,
+	plain = Theme.tint.silver,
 }
 local TAG_WORDS = { ["local"] = "LOCAL", national = "NATIONAL", world = "WORLD", canon = "STORY", live = "LIVE" }
 local TAG_COLORS = {
-	["local"] = Color3.fromRGB(92, 164, 255),
-	national = Color3.fromRGB(120, 200, 220),
-	world = Color3.fromRGB(150, 160, 190),
-	canon = Color3.fromRGB(176, 130, 255),
-	live = Color3.fromRGB(255, 90, 100),
+	["local"] = Theme.tint.blue,
+	national = Theme.tint.teal,
+	world = Theme.tint.sub,
+	canon = Theme.tint.violet,
+	live = Theme.tint.red,
 }
 local OUTCOMES = {
 	cleared = "Cleared",
@@ -69,7 +70,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		Text = text,
 		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.corner(5), Kit.padding(0, 8, 0, 8) })
@@ -114,6 +115,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading..."
+	local guard = m.guard
 
 	local board: any = nil
 	local function clear()
@@ -126,10 +128,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function note(text: string, order: number?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = order or 1, Parent = body })
 	end
+	-- (a tab picked before the news is here: still "Loading...")
 	local function showNews()
 		clear()
-		if not board or #board.news == 0 then
-			note(if board and board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
+		if not board then
+			return
+		elseif #board.news == 0 then
+			note(if board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
 			return
 		end
 		for i, n in board.news do
@@ -142,7 +147,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	end
 	local function showIncidents()
 		clear()
-		if not board or #board.recent == 0 then
+		if not board then
+			return
+		elseif #board.recent == 0 then
 			note("No Gates near you yet.")
 			return
 		end
@@ -177,9 +184,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		})
 		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
 			local tile = HunterUi.row(tiles, i, nil, 62)
-			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
+			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
 			-- (its name at a size you can read: two lines when it needs them, never cut)
-			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
+			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
 		end
 		for i, h in board.history do
 			local what = KIND_WORDS[h.kind] or h.kind
@@ -235,12 +242,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showEndings()
 		clear()
 		if not fates then
-			note("Loading your endings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwFates")
-				fates = (res and res.fates) or { list = {}, found = 0, total = 0 }
-				if open and current == showEndings then
-					showEndings()
+				fates = res and res.fates
+				if open == frame and current == showEndings then
+					if fates then
+						showEndings()
+					else
+						guard.retry = showEndings
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -262,7 +274,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				if not f.canon then
 					local nc = pill(slot, "NON-CANON", C.strange, 2)
 					nc.Position = UDim2.fromOffset(0, 18)
-					nc.TextSize = 11
+					nc.TextSize = 12
 					nc.Size = UDim2.fromOffset(0, 17)
 				end
 				return if f.canon then 70 else 90
@@ -279,13 +291,20 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showRanks()
 		clear()
 		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
-			note("Loading the rankings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwRanks", if ranksBoard then { country = ranksBoard } else nil)
-				ranks = (res and res.ranks) or { entries = {}, countries = {} }
-				ranksBoard = ranks.country
-				if open and current == showRanks then
-					showRanks()
+				ranks = res and res.ranks
+				if ranks then
+					ranksBoard = ranks.country
+				end
+				if open == frame and current == showRanks then
+					if ranks then
+						showRanks()
+					else
+						guard.retry = showRanks
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -357,15 +376,35 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end, who, if e.you then C.accentHi else C.text, table.concat(bits, " · "))
 		end
 	end
+	-- WHAT YOU MISSED: everything the one queue (client/Notices) said or kept to itself, newest first
+	local function showYou()
+		clear()
+		if #Notices.log == 0 then
+			note("Nothing yet. What happens around you is kept here.")
+			return
+		end
+		local tones = { good = C.good, warning = TONES.danger, danger = TONES.danger }
+		for i, e in Notices.log do
+			local ago = math.floor((os.clock() - e.at) / 60)
+			entry(body, i, if e.new then C.accent else nil, function(slot)
+				pill(slot, if ago < 1 then "now" else ago .. " min", if e.new then C.accentHi else C.sub, 1, 64).Position = UDim2.fromOffset(0, 1)
+				return 64
+			end, (if e.title then e.title .. ". " else "") .. e.text .. (if e.count > 1 then "  x" .. e.count else ""), tones[e.tone] or C.text)
+		end
+		Notices.read()
+	end
 	current = showNews
-	local tabs = { { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "ranks", "RANKINGS", showRanks }, { "endings", "ENDINGS", showEndings } }
+	local tabs = { { "you", "FOR YOU", showYou }, { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "ranks", "RANKINGS", showRanks }, { "endings", "ENDINGS", showEndings } }
 	for _, t in tabs do
 		m.tab(t[1], t[2], function()
 			current = t[3]
 			current()
 		end)
 	end
-	if opts and opts.tab == "endings" then
+	if opts and opts.tab == "you" then
+		current = showYou
+		m.setTab("you")
+	elseif opts and opts.tab == "endings" then
 		current = showEndings
 		m.setTab("endings")
 	elseif opts and opts.tab == "ranks" then
@@ -374,10 +413,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	else
 		m.setTab("news")
 	end
-	task.spawn(function()
+	local function ask()
 		local res = call("hwBoard")
 		board = res and res.board
-		if not open then
+		if open ~= frame then
+			return
+		end
+		if not res then
+			-- (nothing came: it isn't the same as nothing to read)
+			sub.Text = "The news didn't come."
+			clear()
+			guard.fail()
 			return
 		end
 		if board then
@@ -388,8 +434,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			sub.Text = "Start a life to follow the world's news."
 		end
 		current()
-	end)
-	local _ = frame
+	end
+	guard.retry = function()
+		sub.Text = "Loading..." -- (the endings and the rankings ask for themselves)
+		guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 end
 
 return Board

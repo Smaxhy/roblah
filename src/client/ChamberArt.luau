@@ -9,6 +9,10 @@ for family, names in {
 } do
 	for _,id in names do styles[id]=family end
 end
+-- (a newer place is cut as the older one it takes after)
+for id, like in require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).LIKE do
+	styles[id] = styles[id] or styles[like]
+end
 local hues = {ice=C(158,225,255), mine=C(255,177,76), nest=C(193,234,103), hive=C(255,183,64),
 	lair=C(255,99,53),forge=C(255,118,62),crypt=C(163,148,255),ruin=C(87,227,201),throne=C(255,192,87)}
 hues.grove,hues.jungle,hues.bamboo=C(190,236,140),C(236,226,130),C(206,240,170)
@@ -58,11 +62,14 @@ local function draw(root, room, family, id,low)
                 local z=d*(i-6.5)/6
                 local x=side*rng:NextNumber(math.min(w*.28,23),math.max(w*.36,w-14))
                 -- (under this room's own roof, where it has one lower than the wood's)
-                local y=math.min(rng:NextNumber(37,59),math.max(30,h-10))
-                block("Needle veil",x,y,z,V(52,18,43),C(32,72,62),M.LeafyGrass,A(.19,i,.2)).Shape=Enum.PartType.Ball
+                -- (broad boughs up against the roof: as balls they hung in the air on nothing)
+                local y=math.max(24,h-3-rng:NextNumber(0,3))
+                block("Needle veil",x,y,z,V(38,7,30),C(32,72,62):Lerp(C(58,104,66),rng:NextNumber(0,.6)),M.LeafyGrass,A(.05,i,.06))
+                block("Needle veil",x-side*9,y-3.4,z+5,V(20,5,17),C(40,86,66),M.LeafyGrass,A(-.06,i*1.7,.05))
                 for j=1,3 do
                     local l=rng:NextNumber(6,19)
-                    local vine=block("Moss",x+j*1.7,y-l/2-7,z,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
+                    l=math.min(l,math.max(3,y-20))
+                    local vine=block("Moss",x+j*4-8,y-l/2-3,z+(j%2)*5,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
                     if i%3==1 and j==2 then drift(vine,C(236,242,134)) end
                 end
             end
@@ -134,10 +141,14 @@ local function draw(root, room, family, id,low)
 					block("Braid",x-side*2.2,h-drop/2-2,z+edge*2.85,V(.25,drop,.15),glow,M.Metal)
 				end
 			end
-			for i=1,8 do
-				local a=side*math.pi*i/8
-				local p=block("Oculus",math.cos(a)*11,h-6,math.sin(a)*11,V(1,.55,4.2),glow,M.Neon,A(0,-a,0))
-				if i==4 then drift(p,glow) end
+			-- (the boss of the vault: a stone rose where its ribs meet, its lamp in the middle of it)
+			for i=1,4 do
+				local a=side*math.pi*(i-.5)/4
+				block("Rose",math.cos(a)*8,h-3.4,math.sin(a)*8,V(4,3.4,6.6),stone,M.Marble,A(0,-a,0))
+			end
+			if side>0 then
+				block("RoseHeart",0,h-3,0,V(9,2.6,9),dark,M.Marble,A(0,math.pi/4,0))
+				drift(block("RoseLamp",0,h-4.8,0,V(3.4,1.2,3.4),glow,M.Neon,A(0,math.pi/4,0)),glow)
 			end
 		else
 			for k=-2,2 do
@@ -187,6 +198,9 @@ function Art.step(model)
 			local p=pos-c
 			if math.abs(p.X)<=size.X/2 and math.abs(p.Z)<=size.Z/2 and p.Y>=-5 and p.Y<=size.Y then
 				found=room
+				-- (a Gate of two places: this hall's own)
+				local own=room:GetAttribute("Theme")
+				if own then id=own family=styles[own] or family end
 				break
 			end
 		end
@@ -234,7 +248,7 @@ function Art.step(model)
 				title.Text="S A L T W I N D   /   "..string.upper(found:GetAttribute("RoomName"))
 				title.Parent=card
 				local cap=Instance.new("UITextSizeConstraint")
-				cap.MaxTextSize=23
+				cap.MaxTextSize=22
 				cap.Parent=title
 				game:GetService("TweenService"):Create(title,TweenInfo.new(.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,1.35),
 					{TextTransparency=1,TextStrokeTransparency=1,Position=UDim2.fromScale(.5,.265)}):Play()

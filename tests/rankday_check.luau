@@ -254,7 +254,7 @@ do
 	if e then
 		e.queue = {}
 		answer(e, "aw_rankday_E", 1)
-		check(e.form == "hunter_e" and e.flags.awakened and not e.flags.licensed and #e.queue == 0 and e.pending == nil, "an E-rank goes home with a rank card (a licence can wait), no headlines")
+		check(e.form == "hunter_e" and e.flags.awakened and e.flags.licensed and not e.flags.unregistered and #e.queue == 0 and e.pending == nil, "an E-rank goes home a licensed Hunter, no headlines")
 	end
 end
 

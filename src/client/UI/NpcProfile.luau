@@ -27,8 +27,10 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Format = require(script.Parent:WaitForChild("Format"))
 local F = Theme.fonts
+local Shared = require(script.Parent:WaitForChild("Kit")) -- (the game's one kit: frames, shades)
 
 local NpcProfile = {}
 
@@ -47,24 +49,16 @@ local C: any = setmetatable({}, {
 Kit.C = C
 
 -- rank colours: 0 is nobody with a rank
-local RANK_COLOR = {
-	[0] = Color3.fromRGB(120, 128, 146),
-	[1] = Color3.fromRGB(168, 174, 186), -- E grey
-	[2] = Color3.fromRGB(96, 214, 128), -- D green
-	[3] = Color3.fromRGB(80, 160, 255), -- C blue
-	[4] = Color3.fromRGB(178, 112, 255), -- B violet
-	[5] = Color3.fromRGB(255, 154, 58), -- A orange
-	[6] = Color3.fromRGB(255, 66, 78), -- S red (and gold)
-}
+local RANK_COLOR = { [0] = Theme.tint.faint, table.unpack(Theme.rankColors) }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 Kit.LETTERS = LETTERS
 function Kit.rankColor(rank: number?): Color3
 	return RANK_COLOR[math.clamp(math.floor(rank or 0), 0, 6)]
 end
 local CONDITION = {
-	fine = { text = "FINE", color = Color3.fromRGB(112, 210, 152) },
-	hurt = { text = "HURT", color = Color3.fromRGB(232, 198, 116) },
-	down = { text = "DOWN", color = Color3.fromRGB(244, 110, 112) },
+	fine = { text = "FINE", color = Theme.tint.green },
+	hurt = { text = "HURT", color = Theme.tint.gold },
+	down = { text = "DOWN", color = Theme.tint.red },
 }
 Kit.CONDITION = CONDITION
 
@@ -160,7 +154,7 @@ end
 -- a labelled bar (LOYALTY 62 ▮▮▮▮▯), 0..max
 function Kit.bar(parent: Instance, label: string, value: number, max: number, color: Color3, order: number?): any
 	local row = make("Frame", { Name = "Bar_" .. label, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = order or 0 }, parent)
-	Kit.label(row, { Text = string.upper(label), FontFace = F.display, TextSize = 11, TextColor3 = C.sub, Size = UDim2.new(0, 62, 1, 0) })
+	Kit.label(row, { Text = string.upper(label), FontFace = F.display, TextSize = 12, TextColor3 = C.sub, Size = UDim2.new(0, 62, 1, 0) })
 	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 64, 0.5, 0), Size = UDim2.new(1, -96, 0, 6) }, row)
 	Kit.corner(track, 3)
 	local share = math.clamp((value or 0) / math.max(1, max), 0, 1)
@@ -281,8 +275,8 @@ function Kit.portrait(parent: Instance, desc: any, opts: any?): any
 		AnchorPoint = opts.anchor or Vector2.new(),
 		LayoutOrder = opts.order or 0,
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		Ambient = Color3.fromRGB(120, 132, 170),
-		LightColor = Color3.fromRGB(235, 242, 255),
+		Ambient = Theme.tint.blue,
+		LightColor = Theme.tint.text,
 		LightDirection = Vector3.new(-0.4, -0.6, 1),
 		ZIndex = opts.zIndex or 2,
 	}, parent)
@@ -373,22 +367,23 @@ function Kit.narrow(gui: Instance): boolean
 end
 
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
-function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number): (any, any)
-	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
+function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number, onClose: (() -> ())?): (any, any)
+	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = Shared.back(), Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
 	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
 	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)
 	local frame = make("Frame", {
 		Name = "Window",
 		AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
-		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.new(0.5, 0, 0.5, 24),
-		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.new(0.94, 0, 1, -80),
+		Position = if narrow then UDim2.new(0.5, 0, 1, -44) else Shared.MIDDLE,
+		Size = if narrow then UDim2.new(1, -12, 1, -102) else UDim2.fromScale(0.94, 0.88),
 		BackgroundColor3 = C.panel,
 		ZIndex = z + 1,
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
 	Kit.corner(frame, 12)
 	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
+	Layers.open(scrim, { close = onClose })
 	return frame, scrim, rim
 end
 
@@ -431,7 +426,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	NpcProfile.close()
 	opts = opts or {}
 	local currency = opts.currency or "million won"
-	local frame, scrim = Kit.modal(gui, "NpcProfile", 900, 640, 40)
+	local frame, scrim = Kit.modal(gui, "NpcProfile", Shared.FRAME.page.X, Shared.FRAME.page.Y, 40, NpcProfile.close)
 	current = scrim
 	local root = scrim
 	local Z = 42
@@ -549,7 +544,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		if p.canon then
 			Kit.flare(cardRim, C.gold)
 		end
-		Kit.label(info, { Name = "Class", Text = if rank > 0 then string.format("%s-rank %s", LETTERS[rank], p.className or "Hunter") else "No rank: never awakened", FontFace = F.display, TextSize = if narrow then 16 else 18, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.2), LayoutOrder = 1, ZIndex = Z })
+		Kit.label(info, { Name = "Class", Text = if rank > 0 then string.format("%s-rank %s", LETTERS[rank], p.className or "Hunter") else "No rank: never awakened", FontFace = F.display, TextSize = if narrow then 17 else 17, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.2), LayoutOrder = 1, ZIndex = Z })
 		-- (builds) their archetype and build (Hunter/Builds)
 		if rank > 0 and type(p.archetype) == "table" then
 			local a = p.archetype
@@ -576,7 +571,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			return order
 		end
 		if p.quote then
-			Kit.label(body, { Name = "Quote", Text = "\u{201C}" .. p.quote .. "\u{201D}", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serifItalic, TextSize = 16, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = Z })
+			Kit.label(body, { Name = "Quote", Text = "\u{201C}" .. p.quote .. "\u{201D}", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serifItalic, TextSize = 17, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = Z })
 		end
 		-- personality
 		local traits = make("Frame", { Name = "Traits", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = nextOrder(), ZIndex = Z }, body)
@@ -614,7 +609,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		Kit.heading(body, "Their story", nextOrder(), string.format("%d of %d told", told, told + (p.backstoryHidden or 0)))
 		for i, line in p.backstory or {} do
 			local row = make("Frame", { Name = "Story", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
-			Kit.label(row, { Text = tostring(i), FontFace = F.display, TextSize = 16, TextColor3 = C.mana, Size = UDim2.fromOffset(22, 20) })
+			Kit.label(row, { Text = tostring(i), FontFace = F.display, TextSize = 17, TextColor3 = C.mana, Size = UDim2.fromOffset(22, 20) })
 			Kit.label(row, { Text = line, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serif, TextSize = 14, Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -24, 0, 18) })
 		end
 		local hidden = p.backstoryHidden or 0

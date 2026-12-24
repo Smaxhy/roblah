@@ -20,8 +20,10 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MageBeams = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MageBeams"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local MageBeamFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 MageBeamFx.MAX_PARTS = 30
 MageBeamFx.pictures = true -- (false: solid pieces only; tests/mage_beams_check counts those)
 MageBeamFx.made = 0
@@ -59,6 +61,7 @@ local function newPart(D: any, props: any, life: number): BasePart?
 		end
 	end
 	p.Parent = D.root
+	Shipped.wear(p, props.Name == "SpellTrace" or props.Name == "SpellRibbon") -- (a line of light, never a rod)
 	Debris:AddItem(p, life + 0.1)
 	D.n += 1
 	MageBeamFx.made += 1
@@ -393,7 +396,7 @@ function MageBeamFx.draw(root: Instance, a: Vector3, b: Vector3, spec: any, qual
 	local ok, err = pcall(draw, D)
 	if not ok then
 		warn("[MageBeamFx] " .. tostring(spec.pattern) .. ": " .. tostring(err))
-		pcall(PATTERN.straight, D)
+		Watch.try("MageBeamFx: straight", PATTERN.straight, D)
 	end
 	pcall(head, D)
 	pcall(accent, D)

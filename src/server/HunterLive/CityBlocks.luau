@@ -111,7 +111,7 @@ function B.residential(parent,center,c,tall,building,part,deco,tree,bench,height
         local h=math.floor(high*ratio)
         local sign=if z<0 then -1 else 1
         local model=building(parent,center+V(x,0,z),w,d,h,{
-            front=if z<0 then "n" else "s",look="apartment",hide={e=true,w=true},
+            front=if z<0 then "n" else "s",look="apartment",hide={e=true,w=true},ends=true,
             color=homes[1+(c.i*7+c.j*3+count)%4],awning=accent})
         -- Keep all facade pieces inside the tower model during war damage.
         local wall=draw(model,center,deco)
@@ -205,6 +205,67 @@ function B.parking(parent,center,c,part,deco,car,hash)
     end
     for j=-3,3 do
         if j~=0 then b("Access strip",0,.705,j*13,.3,.04,6,brass) end
+    end
+end
+
+-- lots facing a lane, up to three a side: what players own stands on them (Games/BitLeveling/Property).
+-- The server puts down what a body bumps into and a door; what each player sees is drawn by their own
+-- client (client/PlaceSets). give(id, at, mass, door, w, d, h) tells the map about each one.
+function B.lots(parent,center,c,deco,signText,give)
+    local LifeSim=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+    local PlaceLook=require(LifeSim:WaitForChild("Hunter"):WaitForChild("PlaceLook"))
+    local HomeLook=require(LifeSim:WaitForChild("Hunter"):WaitForChild("HomeLook"))
+    local Property=require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Property"))
+    B.street(parent,center,c,deco,false)
+    local street
+    local taken={}
+    for n,block in Property.BLOCKS do
+        if block.cell==c.key then
+            street=block.street
+            for id,lot in Property.LOTS do
+                if lot[1]==n then
+                    local west=lot[2]<=3
+                    local row=(lot[2]-1)%3-1
+                    local home=HomeLook.SIZE[id]
+                    local along=lot[3] or row*PlaceLook.W
+                    local wide=if home then home.w else PlaceLook.W
+                    for k=-1,1 do
+                        if math.abs(k*PlaceLook.W-along)<wide/2 then taken[(if west then 1 else 4)+k+1]=true end
+                    end
+                    local at=CFrame.new(center+V(if west then -27 else 27,.6,along))*CFrame.Angles(0,if west then math.pi/2 else -math.pi/2,0)
+                    local m=Instance.new("Model")
+                    m.Name="Lot_"..id
+                    m.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+                    m:SetAttribute("Place",id)
+                    m.Parent=parent
+                    local mass,door=(if home then HomeLook else PlaceLook).solid(m,at,id)
+                    give(id,at,mass,door,if home then home.d else PlaceLook.D,wide,PlaceLook.SOLID)
+                end
+            end
+        end
+    end
+    local b=draw(parent,center,deco)
+    -- (where nobody builds: a little garden with a bench)
+    for k=1,6 do
+        if not taken[k] then
+            local x,z=if k<=3 then -27 else 27,((k-1)%3-1)*PlaceLook.W
+            b("Garden lawn",x,.72,z,29,.1,PlaceLook.W-1,C(96,142,82),M.Grass)
+            b("Garden path",x,.78,z,29,.06,4,C(196,186,166),M.Slate)
+            b("Garden hedge",x+(if x<0 then -14 else 14),1.9,z,1.4,2.6,PlaceLook.W-2,C(74,116,72),M.Grass)
+            for s=-1,1,2 do
+                b("Garden trunk",x+s*6,3,z+s*8,1,5,1,C(112,84,62),M.Wood)
+                b("Garden crown",x+s*6,8,z+s*8,6,6,6,C(84,128,76),M.Grass)
+            end
+            b("Garden bench",x,1.6,z-3.4,6,.5,1.8,C(150,108,74),M.Wood)
+            b("Garden bench leg",x,1.05,z-3.4,5,.7,1.2,ink,M.Metal)
+            b("Garden bench back",x,2.6,z-4.2,6,1.6,.3,C(150,108,74),M.Wood)
+        end
+    end
+    -- the lane's name at both ends
+    for s=-1,1,2 do
+        b("Lane post",9.5,5,s*45,.4,9,.4,ink)
+        local plate=b("Lane name",9.5,9,s*45,8,1.6,.3,ink)
+        signText(plate,if s>0 then Enum.NormalId.Back else Enum.NormalId.Front,street or "",pearl,ink,Vector2.new(400,80))
     end
 end
 return B

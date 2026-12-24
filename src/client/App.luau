@@ -29,6 +29,7 @@ local Prompt = require(UI:WaitForChild("Prompt"))
 local Social = require(UI:WaitForChild("Social"))
 local Celebrate = require(UI:WaitForChild("Celebrate"))
 local Alerts = require(UI:WaitForChild("Alerts"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 local Layout = require(UI:WaitForChild("Layout"))
 local Format = require(UI:WaitForChild("Format"))
 local SidePanel = require(UI:WaitForChild("SidePanel"))
@@ -75,6 +76,7 @@ local function inLiveCity(): boolean
 end
 World3D.walkingHook = inLiveCity
 local Tip = require(UI:WaitForChild("Tip"))
+local Layers = require(UI:WaitForChild("Layers")) :: any -- (who has the screen)
 local Emblem = require(UI:WaitForChild("Emblem"))
 local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
@@ -112,6 +114,8 @@ local function backdropModule(style: string?): any?
 	end
 	return m
 end
+local Net = require(script.Parent:WaitForChild("Net")) :: any
+local Boot = require(script.Parent:WaitForChild("Boot")) :: any
 local Music = require(script.Parent:WaitForChild("Music"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 -- (BitLeveling) a Hunter rank that rises (an awakening, a re-awakening) is a moment in the city
@@ -123,8 +127,23 @@ local C = Theme.colors
 local F = Theme.fonts
 local new = Kit.new
 
-local App = {}
+local App: any = {}
 local started = false
+local run = 0 -- (which start this is: an app that broke and was started again lets go of the old one)
+App.LAYERS = { "LifeSimMain", "LifeSimBack", "LifeSimSide", "LifeSimSheets", "HunterTools", "LifeSimModal", "LifeSimClash", "LifeSimCinema", "LifeSimToast", "LifeSimGear", "LifeSimParty", "LifeSimTutorial", "LifeSimIntro", "LifeSimFX", "LifeSimWaiting", "LifeSimQuickBar", "LifeSimModMenu", "WardrobeLayer" }
+
+-- a part of the screen that isn't the menu: when it breaks it's named in the Output and `spare`
+-- stands in, and the rest goes on (the owner's play-test: "menus that dont load")
+local function part(name: string, fn: () -> any, spare: any?): any
+	local ok, res = xpcall(fn, function(err)
+		return tostring(err) .. "\n" .. debug.traceback()
+	end)
+	if ok then
+		return res
+	end
+	warn("[BitLeveling] the app went on without its " .. name .. ": " .. tostring(res))
+	return spare
+end
 
 local function layerGui(playerGui: Instance, name: string, order: number, shifted: boolean?)
 	local gui: ScreenGui = new("ScreenGui", {
@@ -175,11 +194,31 @@ local function layerGui(playerGui: Instance, name: string, order: number, shifte
 	return gui, column
 end
 
+-- the app broke before its first screen: everything it made goes, and start() may run again
+function App.reset()
+	run += 1
+	started = false
+	App.ctx = nil
+	pcall(function()
+		table.clear(Sheets.stack)
+	end)
+	local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	for _, name in App.LAYERS do
+		local gui = pg and pg:FindFirstChild(name)
+		while gui do
+			gui:Destroy()
+			gui = pg:FindFirstChild(name)
+		end
+	end
+end
+
 function App.start()
 	if started then
 		return
 	end
 	started = true
+	run += 1
+	local mine = run
 
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -196,7 +235,8 @@ function App.start()
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Config = require(Shared:WaitForChild("Config"))
 	local Remotes = Shared:WaitForChild("Remotes")
-	local Request = Remotes:WaitForChild("Request") :: RemoteFunction
+	-- (client/Net: a time limit on every question, so no screen waits on the server for good)
+	local Request = Net.wrap(Remotes:WaitForChild("Request"))
 	local Push = Remotes:WaitForChild("Push") :: RemoteEvent
 	Music.start(Config.music)
 	Sfx.start(Config.sfx)
@@ -255,7 +295,14 @@ function App.start()
 		DisplayOrder = 30,
 		Parent = playerGui,
 	})
-	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 10)
+	-- (UI/Layers: while a scene plays, no window is over it)
+	cinemaGui.ChildAdded:Connect(function(c)
+		if c:IsA("GuiObject") then
+			Layers.open(c, { kind = "scene" })
+		end
+	end)
+	-- (over every sheet and menu: the answer to a press is no use under the thing you pressed)
+	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 46)
 	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
 	-- dungeon HUD's GEAR) it opens here, on a layer the walk keeps on (client/HunterLive KEEP_ON)
 	local _, gearColumn = layerGui(playerGui, "LifeSimGear", 11)
@@ -333,9 +380,14 @@ function App.start()
 	end
 
 	-- sound effects (Config.sfx); a few older names map onto the new set
-	local SOUND_ALIAS = { ageUp = "confirm", win = "clashWin", lose = "defeat" }
+	-- (client/UiSounds: the one family of the interface; a fight's own names are Config.sfx's)
+	local FAMILY = { ageUp = "year", win = "statUp", lose = "loss" }
 	local function sound(name: string)
-		Sfx.play(SOUND_ALIAS[name] or name)
+		if FAMILY[name] or not Sfx.has(name) then
+			Motion.sound(FAMILY[name] or name)
+		else
+			Sfx.play(name)
+		end
 	end
 
 	-- toast: every notice is one card in one stack (UI/Alerts: a level's colour, icon and sound,
@@ -348,9 +400,17 @@ function App.start()
 		local opts = if type(how) == "table" then how elseif type(how) == "string" then { level = how } else { level = Alerts.level(how) }
 		Alerts.push(text, opts)
 	end
+	-- (client/Notices) a fight or a scene of the life: notices wait for its end
+	Notices.money = Format.money
 
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
+	Notices.fightWhen("life", function()
+		return state.battleOpen == true or state.duelOpen == true
+	end)
+	Notices.busyWhen("life", function()
+		return state.cinema == true or state.applying == true
+	end)
 	ctx.prompt = function(opts)
 		return Prompt.show(modalColumn, opts)
 	end
@@ -360,17 +420,40 @@ function App.start()
 	loading.frame.Visible = true
 
 	local function call(action: string, payload: any?)
-		if state.busy then
-			return nil
+		-- (a look-up, or a small setting saved, waits for nobody and holds nobody up)
+		if Net.isRead(action, payload) then
+			local ok, res = pcall(function()
+				return Request:InvokeServer(action, payload)
+			end)
+			if not ok or type(res) ~= "table" then
+				return nil
+			end
+			state.lastError = if res.ok then nil else res.error
+			return if res.ok then res else nil
 		end
-		state.busy = true
+		if state.busy then
+			-- (the same press twice is one press; another one waits its turn: it used to be dropped
+			-- without a word, and the button seemed dead)
+			if state.doing == action then
+				return nil
+			end
+			local by = os.clock() + 8
+			while state.busy and os.clock() < by do
+				task.wait()
+			end
+			if state.busy then
+				toast("One thing at a time. Try again.", "warning")
+				return nil
+			end
+		end
+		state.busy, state.doing = true, action
 		if ctx.hud then
 			ctx.hud:setBusy(true)
 		end
 		local ok, res = pcall(function()
 			return Request:InvokeServer(action, payload)
 		end)
-		state.busy = false
+		state.busy, state.doing = false, nil
 		if ctx.hud then
 			ctx.hud:setBusy(false)
 		end
@@ -378,9 +461,9 @@ function App.start()
 			toast(if Theme.isHunter() then "No answer. Try again." else "Lost the thread. Try again.", "warning")
 			return nil
 		end
-		state.lastError = nil
+		state.lastError, state.lastNeed, state.lastLate = nil, nil, nil
 		if not res.ok then
-			state.lastError = res.error
+			state.lastError, state.lastNeed, state.lastLate = res.error, res.need, res.late
 			toast(res.error or "That didn't work.", "warning")
 			return nil
 		end
@@ -388,20 +471,71 @@ function App.start()
 	end
 
 	-- first contact (retry while the save loads)
-	local hello = nil
-	for _ = 1, 30 do
-		local ok, res = pcall(function()
-			return Request:InvokeServer("hello", {openingFinished=true})
+	-- (client/Boot asked while the loading screen was up; then the server is told the opening is
+	-- over, on its own, so nothing waits for that. No answer yet: the title comes up all the same,
+	-- with TRY AGAIN, and it keeps asking)
+	local hello = Boot.take(0)
+	if hello then
+		task.spawn(function()
+			pcall(function()
+				Request:InvokeServer("openingDone", { openingFinished = true })
+			end)
 		end)
-		if ok and type(res) == "table" and res.ok then
-			hello = res
-			break
+	else
+		local waiting: any, asking = nil, false
+		local said = "Finding your save"
+		local function askNow()
+			if asking or hello then
+				return
+			end
+			asking = true
+			local ok, res = pcall(function()
+				return Request:InvokeServer("hello", { openingFinished = true })
+			end)
+			asking = false
+			if ok and type(res) == "table" and res.ok then
+				hello = hello or res
+			else
+				said = if ok and type(res) == "table" and type(res.error) == "string" then res.error else "Waiting for the server"
+			end
 		end
-		loading.setStatus(if ok and type(res) == "table" and res.error then res.error else "Waiting for the server...")
-		task.wait(2)
+		local began, askedAt = os.clock(), -math.huge
+		while not hello do
+			if mine ~= run then
+				return
+			end
+			if not asking and os.clock() - askedAt > 2 then
+				askedAt = os.clock()
+				task.spawn(askNow)
+			end
+			if hello then
+				break
+			end
+			if not waiting and okTitle and TitleMenu.waiting and os.clock() - began > 3 then
+				local layer = new("ScreenGui", { Name = "LifeSimWaiting", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, Parent = playerGui })
+				local okW, w = pcall(TitleMenu.waiting, layer, function()
+					askedAt = os.clock()
+					task.spawn(askNow)
+				end)
+				waiting = if okW then w else { say = function() end, destroy = function() end }
+			end
+			pcall(loading.setStatus, said)
+			if waiting then
+				pcall(waiting.say, said)
+			end
+			task.wait(0.1)
+		end
+		if waiting then
+			task.delay(0.2, function()
+				pcall(waiting.destroy)
+				local layer = playerGui:FindFirstChild("LifeSimWaiting")
+				if layer then
+					layer:Destroy()
+				end
+			end)
+		end
 	end
-	if not hello then
-		loading.setStatus("Couldn't reach the server. Please rejoin.")
+	if mine ~= run then
 		return
 	end
 
@@ -414,6 +548,7 @@ function App.start()
 	pcall(function()
 		local flags = hello.meta and hello.meta.flags
 		player:SetAttribute("SkyHintDone", (flags and flags.skyHintDone) == true)
+		player:SetAttribute("StringsKnown", (flags and flags.stringsKnown) == true) -- (client/UI/StringsHud's lesson)
 	end)
 	state.talent = hello.talent
 	-- (blueprint) the game's look: its colors, its places to fight, its effects, its backdrop
@@ -527,7 +662,11 @@ function App.start()
 		Music.setVolume(settings.musicVolume or 0.6)
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
+		pcall(function()
+			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
+		end)
 		Kit.effects = settings.effects ~= false
+		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
 		-- (the Graphics level: client/Graphics turns the other modules' quality knobs)
@@ -548,7 +687,9 @@ function App.start()
 			require(script.Parent:FindFirstChild("Binds") :: any).apply(settings.controls)
 		end)
 	end
-	applySettings(hello.meta and hello.meta.settings)
+	part("settings", function()
+		applySettings(hello.meta and hello.meta.settings)
+	end)
 
 	-- the side panels
 	ctx.sheetLayer = sheetColumn
@@ -569,12 +710,14 @@ function App.start()
 	end
 	hud:setWide(side.wide, side.leftWidth)
 	ctx.side = side
-	side:setMeta(state.meta)
-	side:setSurnames(state.surnames)
-	side:setChronicle(hello.chronicle or {})
-	side:setHolds(hello.holds or {})
-	side:setDaily(hello.dailyEvent)
-	side:setWorld(state.world)
+	part("side panels' first words", function()
+		side:setMeta(state.meta)
+		side:setSurnames(state.surnames)
+		side:setChronicle(hello.chronicle or {})
+		side:setHolds(hello.holds or {})
+		side:setDaily(hello.dailyEvent)
+		side:setWorld(state.world)
+	end)
 
 	ctx.celebrate = function(title: string, sub: string?, color: Color3?, extra: any?)
 		local opts = { title = title, sub = sub, color = color or C.accentHi }
@@ -637,7 +780,7 @@ function App.start()
 		end)
 		if not ok then
 			pcall(function()
-				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) })
+				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) }) -- art: Roblox's own chat
 			end)
 		end
 	end
@@ -647,9 +790,7 @@ function App.start()
 		if inputState ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Pass
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
 			return Enum.ContextActionResult.Sink
 		end
 		if side.drawer and side.drawer.isOpen then
@@ -670,9 +811,8 @@ function App.start()
 		if okBox and box ~= nil then
 			return
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
+			return
 		elseif side.drawer and side.drawer.isOpen then
 			side:closeDrawer()
 		end
@@ -690,9 +830,18 @@ function App.start()
 			end
 		end
 	end
-	local newLifeScreen = Screens.newLife(ctx, mainColumn, sheetColumn)
-	local quickScreen = QuickStart.new(ctx, mainColumn)
-	local deathScreen = Screens.death(ctx, mainColumn)
+	local function noScreen(): any
+		return { frame = new("Frame", { Name = "Missing", BackgroundTransparency = 1, Visible = false, Parent = mainColumn }), refresh = function() end, show = function() end, refreshTalent = function() end, openTab = function() end, look = function() end }
+	end
+	local newLifeScreen = part("long creator", function()
+		return Screens.newLife(ctx, mainColumn, sheetColumn)
+	end) or noScreen()
+	local quickScreen = part("creator", function()
+		return QuickStart.new(ctx, mainColumn)
+	end) or noScreen()
+	local deathScreen = part("death screen", function()
+		return Screens.death(ctx, mainColumn)
+	end) or noScreen()
 	local menuHolder = new("Frame", {
 		Name = "Menu",
 		BackgroundTransparency = 1,
@@ -898,58 +1047,53 @@ function App.start()
 		end
 		currentScreen = name
 		-- the side panels belong to the life screen (and the death screen's look back)
-		side:setVisible(name == "hud" or name == "death")
-		onLifeScreen = name == "hud" or name == "death"
-		applyShift()
-		updateScene()
+		part("side panels", function()
+			side:setVisible(name == "hud" or name == "death")
+			onLifeScreen = name == "hud" or name == "death"
+			applyShift()
+		end)
+		part("music and backdrop", updateScene)
 	end
 
 	-- big moments: a stamped banner, sparks and a burst of hero music
 	local CELEBRATIONS = {
 		ambition = { title = "Ambition met", color = C.accentHi },
 		expedition = { title = Theme.word("Expedition", "Expedition") .. " complete", color = C.strange },
-		purchase = { title = "Unlocked", color = Color3.fromRGB(255, 214, 120) },
+		purchase = { title = "Unlocked", color = Theme.tint.gold },
 		quest = { title = "Quest", color = C.strange },
 		-- (the opening) a first step done, and its small reward (Games/BitLeveling/Opening)
-		goal = { title = "Goal done", color = Color3.fromRGB(255, 206, 110) },
+		goal = { title = "Goal done", color = Theme.tint.gold },
 	}
 	local function moment()
 		-- celebrations keep the music as it is (it used to switch to a hero track); a sound instead
 		Sfx.play("confirm")
 	end
+	-- what a year brought: several are one card, "This year" (client/Notices); the year log has them all
 	local function celebrate(entries)
 		for _, e in entries or {} do
 			local c = e.celebrate and CELEBRATIONS[e.celebrate]
+			local color = if e.color then Theme.rgb(e.color) else C.accentHi
+			local o: any = nil
 			if c then
-				Celebrate.banner(ctx, toastColumn, { title = c.title, sub = e.banner or e.text, color = c.color })
-				moment()
+				o = { title = c.title, sub = e.banner or e.text, color = c.color }
 			elseif e.kind == "gift" then
-				Celebrate.banner(ctx, toastColumn, { title = e.title or "Your gift wakes", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
-				moment()
+				o = { title = e.title or "Your gift wakes", sub = e.text, color = color }
 			elseif e.kind == "renown" then
-				Celebrate.banner(ctx, toastColumn, { title = e.title or "Renown", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.accentHi, hold = 3.2 })
-				moment()
+				o = { title = e.title or "Renown", sub = e.text, color = color }
 			elseif e.kind == "feat" then
-				-- (v0.13) a feat: its tier's color, held a little longer the rarer it is
+				-- (v0.13) a feat, in its tier's color
 				local tierWord = if e.tier then string.upper(string.sub(e.tier, 1, 1)) .. string.sub(e.tier, 2) else "Feat"
-				Celebrate.banner(ctx, toastColumn, { title = tierWord .. " feat: " .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.accentHi, hold = if e.tier == "mythic" then 4.5 elseif e.tier == "gold" then 3.8 else 3 })
-				moment()
+				o = { title = tierWord .. " feat: " .. (e.title or ""), sub = e.text, color = color }
 			elseif e.kind == "phase" then
-				-- (v0.14) a new part of life gets a scene of its own: out on a roof at dusk
-				if Stage.enabled(ctx, "full") and not state.cinema then
-					state.cinema = true
-					Stage.moment(ctx, cinemaGui, { title = e.title, kicker = "A new part of life", line = e.text, color = e.color })
-					state.cinema = false
-				else
-					Celebrate.banner(ctx, toastColumn, { title = e.title or "A new part of life", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.6 })
-				end
-				moment()
+				o = { title = e.title or "A new part of life", sub = e.text, color = color }
 			elseif e.kind == "episodeEnd" then
-				Celebrate.banner(ctx, toastColumn, { title = (if Theme.isHunter() then "" else "Episode: ") .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
-				moment()
+				o = { title = (if Theme.isHunter() then "" else "Episode: ") .. (e.title or ""), sub = e.text, color = color }
 			elseif e.kind == "system" and e.tone == "good" and type(e.text) == "string" and string.sub(e.text, 1, 8) == "Promoted" then
-				Celebrate.banner(ctx, toastColumn, { title = "Promoted", sub = e.text, color = C.money })
-				moment()
+				o = { title = "Promoted", sub = e.text, color = C.money }
+			end
+			if o then
+				o.group = "This year"
+				Celebrate.banner(ctx, toastColumn, o)
 			end
 		end
 	end
@@ -970,6 +1114,10 @@ function App.start()
 	local function openEvent()
 		local life = state.life
 		if closeEvent or not life or not life.pending then
+			return
+		end
+		-- (out in the city these screens are away: it comes up when you are back, HL.onHome)
+		if inLiveCity() then
 			return
 		end
 		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
@@ -1096,7 +1244,7 @@ function App.start()
 	end
 	ctx.actions.resync = resync
 	task.spawn(function()
-		while true do
+		while mine == run do
 			task.wait(2)
 			ensureDecision()
 		end
@@ -1164,7 +1312,7 @@ function App.start()
 			end
 		end
 		if #titles > 0 then
-			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, hold = 2.6 })
+			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
 			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
@@ -1360,12 +1508,12 @@ function App.start()
 		local RANKS = { "E", "D", "C", "B", "A", "S" }
 		for _, st in u.sets or {} do
 			local more = (tonumber(st.count) or 1) - 1
-			Alerts.push(if more > 0 then st.name .. " and " .. more .. " more sets are yours. Try them on in the Wardrobe." else st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
+			Notices.gain({ text = (RANKS[st.rank] or "") .. "-rank set: " .. st.name .. (if more > 0 then " and " .. more .. " more" else "") .. " (Wardrobe)" })
 		end
 		local n = #(u.pieces or {})
 		if n > 0 and #(u.sets or {}) == 0 then
 			local first = u.pieces[1].name
-			Alerts.push(if n == 1 then first .. " is in your Wardrobe now." else first .. " and " .. (n - 1) .. " more are in your Wardrobe now.", { title = "NEW CLOTHES", level = "good", key = "unlocked" })
+			Notices.gain({ text = first .. (if n > 1 then " and " .. (n - 1) .. " more" else "") .. " (Wardrobe)" })
 		end
 	end
 
@@ -1379,7 +1527,7 @@ function App.start()
 			state.dailyGoals = res.dailyGoals
 		end
 		for _, d in res.dailyDone or {} do
-			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255) })
+			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Theme.tint.blue, notice = "small" })
 		end
 		if res.unlocked and Theme.isHunter() then
 			pcall(unlockedMoment, res.unlocked)
@@ -1522,7 +1670,7 @@ function App.start()
             local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
             local rank=string.upper(string.sub(tostring(res.grade),1,1))
             -- (the exam's result, on the one stage: UI/Moments)
-            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter exam",title=rank.."-rank Hunter",sub="Your licence is granted.",color=Theme.rankColor(rank),sound="rankUp",
+            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter licence",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
                 badge=function(px) return require(script.Parent.UI.HunterUi).rankBadge(rank,px) end,
                 onDone=function() scene:Destroy() end})
             if not ok then scene:Destroy() end
@@ -1688,8 +1836,8 @@ function App.start()
 	-- ── expeditions ──
 	local KIND_BAND = {
 		mission = { label = "Mission", color = C.accentLo },
-		dungeon = { label = "Dungeon", color = Color3.fromRGB(34, 92, 88) },
-		trip = { label = "Undertow Line", color = Color3.fromRGB(58, 70, 96) },
+		dungeon = { label = "Dungeon", color = Theme.dim.teal },
+		trip = { label = "Undertow Line", color = Theme.dim.blue },
 		containment = { label = "Containment", color = C.crimson },
 	}
 	local openRunKey = nil
@@ -1893,6 +2041,21 @@ function App.start()
 		end)
 	end
 
+	-- the News page: what you missed first, then the country's news (UI/HunterBoard)
+	function actions.openNews()
+		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
+	end
+	-- HOW TO PLAY: six short cards (UI/HowTo); another pack has only its guidebook
+	function actions.openHowTo()
+		if state.busy then
+			return
+		elseif not Theme.isHunter() then
+			actions.openGuide()
+			return
+		end
+		sound("click")
+		;(require(UI:WaitForChild("HowTo")) :: any).open(ctx, sheetColumn)
+	end
 	function actions.openGuide(section: string?)
 		if not state.busy then
 			sound("click")
@@ -2039,6 +2202,13 @@ function App.start()
 		end
 	end
 
+	-- "Your life": what comes first, and how it's going (UI/LifePage)
+	function actions.openLifePage()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		if state.life and not state.busy then
 			sound("click")
@@ -2047,16 +2217,52 @@ function App.start()
 	end
 	-- the same Gear page as MORE, then Gear: from the walked city's BAG and a Gate's GEAR button
 	-- (the life screens are hidden while you walk, so it opens on its own layer)
+	local gearSheet: any = nil
 	function actions.openGear()
+		-- (its own key closes it again)
+		if gearSheet and gearSheet.isClosed and not gearSheet.isClosed() then
+			gearSheet.close()
+			gearSheet = nil
+			return
+		end
 		if state.life then
 			sound("click")
-			Sheets.life(ctx, gearColumn, "Gear")
+			gearSheet = Sheets.life(ctx, gearColumn, "Gear")
 		end
 	end
 	if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then
 		pcall(function()
 			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 			HL.openGear = actions.openGear
+			HL.lifeLends = function(): string?
+				local L = state.life and state.life.loops
+				return L and (L.lends or L.lendsHint)
+			end
+			HL.onHome = function()
+				if ctx.actions.showDecision then
+					ctx.actions.showDecision(true)
+				end
+			end
+			-- (the corner's MY LIFE: the character's own face and age. Drawn again when they are a
+			-- year older or look different)
+			HL.myLife = function(): any
+				local life = state.life
+				if not life then
+					return nil
+				end
+				local look = life.appearance
+				return {
+					age = life.age,
+					waiting = life.waiting or (if life.pending then 1 else 0),
+					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
+					face = function(parent: Instance)
+						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
+						local v = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
+						v.frame.Parent = parent
+						v:set(look)
+					end,
+				}
+			end
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
@@ -2117,10 +2323,20 @@ function App.start()
 	end
 
 	-- (v0.19) THE PARTY (UI/PartySheet) and one person's profile (UI/NpcProfile)
+	-- something you chose in the city that is a card in your life: you go there, where it is
+	local function toItsCard(res: any)
+		if type(res) == "table" and res.life and (res.life.waiting or 0) > 0 and inLiveCity() then
+			local ok, HL = pcall(require, script.Parent:WaitForChild("HunterLive"))
+			if ok and (HL :: any).goLife then
+				task.spawn((HL :: any).goLife)
+			end
+		end
+	end
 	local function partyOpts(extra: any?): any
 		local o = {
 			onResponse = function(res: any)
 				applyResponse(res)
+				toItsCard(res)
 				if res and res.result and res.result.accepted == true then
 					sound("win")
 				elseif res and res.result and res.result.accepted == false then
@@ -2149,7 +2365,7 @@ function App.start()
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
 		end
 	end
-	-- (the estate) the Association's screen, the ASSETS screen and the Forge's CRAFT tab: from
+	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
 	-- MORE on the life screen, or the Association's desk and bench in the city (the server
 	-- pushes openAssoc / openCraft)
 	local function estateGui(): ScreenGui
@@ -2162,16 +2378,17 @@ function App.start()
 		end)
 		if okA and AssocUI then
 			sound("click")
-			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab)
+			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab, actions.getLicence)
 		end
 	end
-	function actions.openAssets(view: any?)
-		local okA, AssetsUI = pcall(function()
-			return require(UI:WaitForChild("AssetsUI", 2)) :: any
+	-- MY PLACES (client/UI/PlacesUI). at: { id, call? } one of yours, { buy = id, home = tier? } one to buy
+	function actions.openPlaces(view: any?, at: any?)
+		local okA, PlacesUI = pcall(function()
+			return require(UI:WaitForChild("PlacesUI", 2)) :: any
 		end)
-		if okA and AssetsUI then
+		if okA and PlacesUI then
 			sound("click")
-			AssetsUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil)
+			PlacesUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, at)
 		end
 	end
 	function actions.openCraft()
@@ -2292,26 +2509,6 @@ function App.start()
 
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-
-	-- (homes) a home of your own from the shop's HOMES tab, and selling it back
-	function actions.buyHome(id: string, after)
-		local res = call("buyHome", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-	function actions.sellHome(after)
-		local res = call("sellHome", {})
 		if res then
 			applyResponse(res)
 			if after then
@@ -2464,6 +2661,9 @@ function App.start()
 		local rolled = state.info and state.info.creatorPicks == false
 		if rolled and res.life then
 			state.cinema = true
+			local release: any = nil
+			-- (a scene that breaks never keeps you from the life that has begun)
+			part("birth scene", function()
 			-- the age you were born into, in three lines, before anything else
 			for _, era in (state.info and state.info.eras) or {} do
 				if era.id == res.life.openingEra and era.opening then
@@ -2474,16 +2674,26 @@ function App.start()
 			if backdropStyle == "skyline" and res.life.district then
 				pcall(Backdrop.setArea, { district = res.life.district.id, screen = "birth", busy = false, life = backdropLife(res.life) })
 			end
-			local release = BirthReveal.play(ctx, cinemaGui, res.life)
+			release = BirthReveal.play(ctx, cinemaGui, res.life)
 			for _, e in res.log or {} do
 				if e.kind == "chapter" then
 					ChapterCard.play(ctx, cinemaGui, e)
 				end
 			end
+			end)
 			res.skipCards = true
-			showScreen("hud")
-			release()
 			state.cinema = false
+			showScreen("hud")
+			if release then
+				pcall(release)
+			else
+				-- (what it left on the screen goes with it)
+				for _, d in cinemaGui:GetChildren() do
+					if d:IsA("GuiObject") then
+						d:Destroy()
+					end
+				end
+			end
 		else
 			showScreen("hud")
 		end
@@ -2514,7 +2724,12 @@ function App.start()
 	-- (BitLeveling) the NEW LIFE creator's R6 look: the one the server keeps for you, and a haircut
 	-- fetched so the stage can draw it
 	function actions.r6Get(): any
-		return call("r6Get")
+		local res = call("r6Get")
+		if res then
+			-- (the creator and the title open with it at once the next time)
+			state.r6Saved = res
+		end
+		return res
 	end
 	-- buy a piece for your character (Hunter/Unlocks): { field, id } or { acc }, pay "mana" | "won"
 	function actions.r6Unlock(payload: any): any
@@ -2574,9 +2789,20 @@ function App.start()
 			difficulty = state.difficulty,
 			confirm = state.life ~= nil and state.life.alive == true,
 		})
-		if res then
-			arrive(res)
+		if not res and state.lastLate then
+			-- (no answer in time, but the birth may have happened: look before asking for another)
+			local before = state.life and state.life.id
+			local again = call("hello")
+			if again and again.life and again.life.alive and again.life.id ~= before then
+				res = again
+			end
 		end
+		if res then
+			state.creatorFresh = true
+			arrive(res)
+			return true
+		end
+		return false
 	end
 
 	-- ── THE LOBBY: starting lives together ──
@@ -2773,10 +2999,6 @@ function App.start()
 			end)
 			return if ok then m else nil
 		end
-		local R6Rig = hunter and lib("R6Rig")
-		local okG, GateVfx = pcall(function()
-			return require(script.Parent:WaitForChild("GateVfx", 2))
-		end)
 		-- the title is a whole screen, not a column: as wide as the canvas (the holder is centred
 		-- on the main column, which is centred while the side panels are away), and it stays so
 		local function sizeTitle()
@@ -2822,13 +3044,27 @@ function App.start()
 			end
 		end
 		local modeId = info.modes and info.modes[1] and info.modes[1].id or nil
-		title = TitleMenu.show(menuHolder, {
-			R6Rig = R6Rig,
-			Looks = hunter and lib("Looks"),
+		-- (who stands there, known before the place is: the life's own look, else the last one's.
+		-- It used to be a stranger until the server had answered, then somebody else)
+		local ap = hasLife and life.appearance
+		local lived = state.meta ~= nil and (tonumber(state.meta.livesPlayed) or 0) > 0
+		local saved = state.r6Saved
+		local you: any, youAp: any = nil, nil
+		if type(ap) == "table" and type(ap.r6) == "table" then
+			you, youAp = ap.r6, ap
+		elseif saved and saved.look and hasLife then
+			you, youAp = saved.look, { rank = saved.rank, class = saved.class }
+		elseif saved and saved.look and lived then
+			you, youAp = saved.look, { rank = 0 }
+		end
+		local env: any = {
 			OneLook = hunter and lib("OneLook"),
-			GateVfx = if okG then GateVfx else nil,
+			look = you,
+			ap = youAp,
+			waitLook = you == nil and (hasLife or lived),
 			direct = direct,
 			hasLife = hasLife,
+			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
@@ -2838,7 +3074,7 @@ function App.start()
      if not title or not title.gui.Visible then return end
      local current=title
      current.hide()
-     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play() end)
+     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play("full") end)
      if not ok then warn(err) end
      if title==current then current.showAgain() end
     end,
@@ -2867,6 +3103,8 @@ function App.start()
 					hud:resetLog(res.log or {})
 					state.surnames, state.talent, state.meta = res.surnames, res.talent, res.meta
 					state.together = false
+					-- (another slot is another person: nothing of the last one's look stays)
+					state.creatorFresh, state.r6Saved = true, nil
 					if res.life and res.life.alive then
 						applyResponse(res)
 						showScreen("hud")
@@ -2874,8 +3112,13 @@ function App.start()
 						actions.showQuickStart(modeId)
 					end
 				end,
+				-- (a life's own look: the wardrobe; before one, the creator)
 				character = function()
-					actions.showQuickStart(modeId)
+					if state.life and state.life.alive then
+						actions.openWardrobe()
+					else
+						actions.showQuickStart(modeId)
+					end
 				end,
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
@@ -2922,28 +3165,39 @@ function App.start()
 					end
 				end,
 				guide = function()
-					actions.openGuide()
+					actions.openHowTo()
 				end,
 				settings = function()
 					actions.openMenu()
 				end,
 			},
-		})
+		}
+		local okShow, made = pcall(TitleMenu.show, menuHolder, env)
+		if not okShow then
+			-- (a menu always comes up)
+			warn("[BitLeveling] the title screen broke, a plain one stands in: " .. tostring(made))
+			local left = menuHolder:FindFirstChild("BitLevelingTitle")
+			if left then
+				left:Destroy()
+			end
+			made = TitleMenu.plain(menuHolder, env)
+		end
+		title = made
 		showScreen("menu")
-		-- your Hunter on the podium (the server has the saved look)
+		-- your Hunter on the podium (the server has the saved look; the next creator opens with it)
+		local up = title
 		task.spawn(function()
-			local res = call("r6Get")
-			if title and res and res.look then
-				-- (ONE CHARACTER: a life on the go shows its own character, with what it earned)
-				local ap = state.life and state.life.alive and state.life.appearance
-				if type(ap) == "table" and type(ap.r6) == "table" then
-					title.setLook(ap.r6, ap)
-				else
-					title.setLook(res.look, { rank = res.rank, class = res.class })
-				end
+			local res = actions.r6Get()
+			if you or title ~= up or not (res and res.look) then
+				return
+			end
+			-- (never lived yet: the opening's own Hunter stands there, the one you could be)
+			if hasLife then
+				title.setLook(res.look, { rank = res.rank, class = res.class })
+			elseif lived then
+				title.setLook(res.look, { rank = 0 })
 			end
 		end)
-		updateScene()
 	end
 	-- MAIN MENU (the Menu sheet, MORE and the city's dock): out of the city if you're walking it,
 	-- every sheet closed, and the title and its menu. The life waits: Continue picks it up.
@@ -3237,7 +3491,7 @@ function App.start()
 			text = "People, your story, your stats and the rest are one tap away up here.",
 		},
 		if hunterTour
-			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Gear, skills and crews are here. Pass the exam at 12 to explore the city and enter Gates." }
+			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Rank Day comes at 12, and your Hunter licence with it. Then the city and its Gates are one press away." }
 			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 
@@ -3264,6 +3518,8 @@ function App.start()
 		local flags = state.meta and state.meta.flags
 		if (flags and flags.tutorialDone) or tutorialWaiting then
 			return
+		elseif Theme.isHunter() then
+			return -- (one line at the moment you need it: UI/FirstTips. The tour is in Settings)
 		end
 		tutorialWaiting = true
 		task.spawn(function()
@@ -3283,9 +3539,91 @@ function App.start()
 		end)
 	end
 
+	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
+
+	-- THE FIRST TIME: one short line, at the thing it speaks of (UI/FirstTips)
+	if Theme.isHunter() then
+		local FirstTips = require(UI:WaitForChild("FirstTips")) :: any
+		local function live(): any
+			local m = script.Parent:FindFirstChild("HunterLive")
+			local ok, HL = pcall(require, m :: any)
+			return if ok then HL else nil
+		end
+		local function onScreen(o: any): boolean
+			local p = o
+			while p and not p:IsA("ScreenGui") do
+				if p:IsA("GuiObject") and not p.Visible then
+					return false
+				end
+				p = p.Parent
+			end
+			return p ~= nil and p.Enabled and o.AbsoluteSize.X > 4
+		end
+		local flagsOf = (state.meta and state.meta.flags) or {}
+		local seen = table.clone(flagsOf)
+		FirstTips.start({
+			seen = seen,
+			seenAt = onScreen,
+			on = function(): boolean
+				return not (state.meta and state.meta.settings and state.meta.settings.tips == false)
+			end,
+			save = function(id: string)
+				call("setFlag", { key = id, value = true })
+			end,
+			key = function(action: string): string?
+				if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+					return nil
+				end
+				local ok, k = pcall(function()
+					return (require(script.Parent:WaitForChild("Binds")) :: any).label(action)
+				end)
+				return if ok and k ~= "?" then k else nil
+			end,
+			find = function(name: string): any
+				if name == "AgeUp" then
+					return if hud.ageButton and onScreen(hud.ageButton) then hud.ageButton else nil
+				elseif name == "WalkCity" then
+					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
+				end
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+					local at = playerGui:FindFirstChild(g)
+					local o = at and at:FindFirstChild(name, true)
+					if o and o:IsA("GuiObject") and onScreen(o) then
+						return o
+					end
+				end
+				return nil
+			end,
+			facts = function(): any
+				local city = inLiveCity()
+				local HL = if city then live() else nil
+				local top = Layers.top()
+				local f: any = if HL and HL.tipFacts then HL.tipFacts() else {}
+				f.city = city
+				f.window = top and top.name
+				local l = state.life
+				f.life = if l and l.alive then { age = l.age, licensed = l.hw ~= nil and l.hw.licensed == true and l.hw.rank ~= nil } else nil
+				f.busy = f.busy or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
+				return f
+			end,
+		})
+	end
+
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()
 		side:open("lore")
+	end
+
+	-- GET MY LICENCE: one press, from the life screen's city button, NEXT GOAL or the Association
+	function actions.getLicence()
+		if state.busy then return end
+		local res = call("getLicence", {})
+		if res and res.ok == false then
+			Alerts.push(res.error or "Try again in a moment.", { level = "info" })
+		elseif res then
+			applyResponse(res)
+		end
+		return res
 	end
 
 	function actions.walkCity()
@@ -3297,8 +3635,13 @@ function App.start()
         return
     end
 
+    -- (no licence yet: the button says GET MY LICENCE, and does it)
+    if hw.canLicence then
+        actions.getLicence()
+        return
+    end
     if life.age<12 or not hw.licensed or not hw.rank then
-        Alerts.push(if life.age<12 then "Age up to 12 to take the Hunter exam." else "Finish the Hunter exam and collect your licence first.",{level="info"})
+        Alerts.push(if life.age<12 then "The city opens at 12, after Rank Day." elseif life.pending then "Answer your card first." else "Rank Day comes first. Press +1 YEAR.",{level="info"})
         return
     end
     local res=call("hwWalk",{on=true})
@@ -3421,7 +3764,7 @@ end
 			if entry.secret then
 				Kit.caps({ Text = "Secret", FontFace = F.type, TextSize = 13, TextColor3 = C.strange, LayoutOrder = 1, ZIndex = 2, Parent = sheet.content })
 			end
-			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 15, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
+			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
 			ctx.music("lore")
 			task.spawn(function()
 				while not sheet.isClosed() do
@@ -3445,8 +3788,21 @@ end
 		end
 	end
 
+	-- (UI/Kit: a page that didn't load can open itself again)
+	for name, fn in table.clone(actions) do
+		if string.sub(name, 1, 4) == "open" and type(fn) == "function" then
+			actions[name] = function(...)
+				local args = table.pack(...)
+				Kit.opener(function()
+					fn(table.unpack(args, 1, args.n))
+				end)
+				return fn(...)
+			end
+		end
+	end
+
 	-- (v0.17) QUICK ACCESS: a small bar at the top right, on every screen. STORE for everyone
-	-- (when the store is open); MOD for admins, who also get F2 and the chat command /mod.
+	-- (when the store is open); MOD for admins, who also get a key (`, or F2) and the chat command /mod.
 	do
 		local quickGui = new("ScreenGui", {
 			Name = "LifeSimQuickBar",
@@ -3515,20 +3871,60 @@ end
 			b.Activated:Connect(onClick)
 			return b
 		end
+		-- THE WALKED CITY's top right is BACK TO MY LIFE, the map, the bag and the menu
+		-- (UI/CityMenu's corner). These pills lay over them there and took the press meant for
+		-- MY LIFE: STORE and ALERTS stay in the life (the city's menu has News), and an admin's
+		-- MOD steps to the corner's left; on a narrow phone, to the free left edge.
+		local city: any = { out = false }
+		city.box = new("Frame", { Name = "QuickCity", BackgroundTransparency = 1, Visible = false, Parent = quickGui }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if small then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }),
+		})
+		task.spawn(function()
+			while quickGui.Parent do
+				local out = inLiveCity()
+				if out ~= city.out then
+					city.out = out
+					bar.Visible = not out
+					city.box.Visible = out
+					if city.mod then
+						city.mod.Parent = if out then city.box else bar
+					end
+				end
+				if out then
+					if small then
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
+						city.box.Visible = not Layers.up()
+					else
+						-- (326: the corner's four buttons, UI/CityMenu)
+						city.box.AnchorPoint = bar.AnchorPoint
+						city.box.Position = bar.Position - UDim2.fromOffset(326 + 14, 0)
+						city.box.Size = UDim2.new(0, 160, bar.Size.Y.Scale, bar.Size.Y.Offset)
+					end
+				end
+				task.wait(0.2)
+			end
+		end)
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-			pill("QuickStore", "STORE", Color3.fromRGB(255, 214, 120), 1, "tab.store", function()
+			pill("QuickStore", "STORE", Theme.tint.gold, 1, "tab.store", function()
 				actions.openStore()
 			end)
 		end
 		if state.isAdmin then
-			pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
+			-- (the key is on the button: client/Binds "mod", changed in Settings > Controls)
+			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
-			UserInputService.InputBegan:Connect(function(input, processed)
-				if not processed and input.KeyCode == Enum.KeyCode.F2 then
-					actions.openAdmin()
+			city.mod = mod
+			AdminMenu.hook(ctx, actions.openAdmin)
+			local okB, Binds = pcall(require, script.Parent:FindFirstChild("Binds") :: any)
+			if okB and not small and UserInputService.KeyboardEnabled then
+				Binds.rules().adminShown = true
+				local function label()
+					mod.Text = "MOD  [" .. Binds.label("mod") .. "]"
 				end
-			end)
+				Binds.onChange(label)
+				label()
+			end
 			pcall(function()
 				local cmd = Instance.new("TextChatCommand")
 				cmd.Name = "LifeSimModMenu"
@@ -3546,7 +3942,7 @@ end
 	function actions.adminCall(payload, after)
 		local ok, res = pcall(function()
 			if payload.op == "__state" then
-				return Request:InvokeServer("adminState")
+				return Request:InvokeServer("adminState", { known = payload.known == true })
 			end
 			return Request:InvokeServer("admin", payload)
 		end)
@@ -3625,18 +4021,26 @@ end
 	-- ── live updates from the server (linked friends, invites) ──
 	local invitePrompts = {}
 	Push.OnClientEvent:Connect(function(payload)
+		if mine ~= run then
+			return
+		end
 		-- whatever arrived, a card it brought (or one it found closed) ends up on screen
 		task.delay(0.4, ensureDecision)
 		if type(payload) ~= "table" then
 			return
 		end
-		if payload.toast then
-			-- (the server can say how loud: a Gate that won't let you in is a warning with a heading)
-			if type(payload.toastLevel) == "string" then
-				toast(payload.toast, { level = payload.toastLevel, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
-			else
-				toast(payload.toast)
-			end
+		-- (the one shape the server's notices have: client/Notices says what each field is)
+		if type(payload.notice) == "table" then
+			Notices.send(payload.notice)
+		end
+		if payload.noticeEnd then
+			Notices.finish(payload.noticeEnd)
+		end
+		if payload.toast and not payload.gateAlert and not (payload.celebrate and CELEBRATIONS[payload.celebrate]) then
+			-- (an older server line: a warning or a danger is worth waiting for, the rest is only
+			-- said when the screen is free)
+			local loud = payload.toastLevel == "warning" or payload.toastLevel == "danger"
+			toast(payload.toast, { notice = if loud then "important" else "say", level = if type(payload.toastLevel) == "string" then payload.toastLevel else nil, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
 		end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
@@ -3648,6 +4052,23 @@ end
 		end
 		if payload.openCraft then
 			actions.openCraft()
+		end
+		-- a place's desk, a caller, a lot with nothing on it yet: MY PLACES at that page
+		if type(payload.openPlaces) == "table" then
+			actions.openPlaces(nil, payload.openPlaces)
+		end
+		-- the guild tower's table, the hangar's desk
+		if payload.openGuild and actions.openGuild then
+			actions.openGuild()
+		end
+		-- a wardrobe at home
+		if payload.openWardrobe then
+			actions.openWardrobe()
+		end
+		if payload.openTaxi then
+			pcall(function()
+				(require(script.Parent:WaitForChild("HunterLive", 2)) :: any).openTaxi()
+			end)
 		end
 		-- a gear rack (the home's) opened the life's Gear page
 		if payload.openGear then
@@ -3683,6 +4104,19 @@ end
 				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
 		end
+		-- AN INVITATION from another player: a small card. Its answer opens the question itself, so
+		-- nobody's screen is taken by somebody else.
+		local function ask(key: string, title: string, line: string, question: any)
+			Notices.send({
+				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20,
+				actions = {
+					{ text = "Answer", onClick = function()
+						Prompt.show(modalColumn, question)
+					end },
+					{ text = question.buttons[1].label, onClick = question.buttons[1].onClick },
+				},
+			})
+		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
 			task.spawn(applyResponse, payload)
@@ -3700,7 +4134,7 @@ end
 			if carry and type(carry.words) == "string" then
 				text ..= "\n\n" .. carry.words
 			end
-			Prompt.show(modalColumn, {
+			ask("battle|" .. tostring(inv.host), "JOIN THE FIGHT", string.format("%s is up against %s.", tostring(inv.hostName or "A teammate"), tostring(inv.boss or "a boss")), {
 				title = if carry then "Go in carried?" elseif inv.walk then "Go in with them?" else "Join the fight?",
 				text = text,
 				buttons = {
@@ -3732,7 +4166,7 @@ end
 		end
 		if payload.duelInvite then
 			local inv = payload.duelInvite
-			Prompt.show(modalColumn, {
+			ask("duel|" .. tostring(inv.userId), if inv.rough then "A BLOOD DUEL" else "A DUEL", tostring(inv.name) .. " challenges you.", {
 				title = if inv.rough then "A blood duel" else "A duel",
 				text = string.format(
 					"%s challenges you: %s%s.%s",
@@ -3766,7 +4200,7 @@ end
 				title = if w.ended then (w.name .. " is over") else w.headline,
 				sub = w.text,
 				color = if w.ended then C.sub elseif w.tone == "danger" then C.crimsonHi else C.accentHi,
-				hold = 3.2,
+				notice = "news",
 			})
 			updateScene()
 		end
@@ -3791,7 +4225,7 @@ end
 		end
 		if payload.crewInvite then
 			local inv = payload.crewInvite
-			Prompt.show(modalColumn, {
+			ask("crew|" .. tostring(inv.userId), "AN INVITE", tostring(inv.name) .. " wants you in their lobby.", {
 				title = "Join their lobby?",
 				text = inv.name .. " wants you in. You'd start new lives together, and can run " .. Theme.word("expedition", "expedition") .. "s as a " .. Theme.word("crew", "crew") .. ".",
 				buttons = {
@@ -3819,12 +4253,12 @@ end
 			if currentScreen == "menu" then
 				task.spawn(actions.openLobby)
 			else
-				toast(tostring(payload.lobbyOpened.name or "Someone") .. " opened the lobby: Menu, then With friends.")
+				toast(tostring(payload.lobbyOpened.name or "Someone") .. " opened the lobby: Menu, then With friends.", { notice = "important", key = "lobby" })
 			end
 		end
 		if payload.readyCheck and state.crew and state.crew.proposal and not state.crew.proposal.youReady then
 			local proposal = state.crew.proposal
-			Prompt.show(modalColumn, {
+			ask("ready", "READY TO SET OUT?", tostring(proposal.name) .. ": your team is waiting for your answer.", {
 				title = "Ready to set out?",
 				text = "Your " .. (if Theme.isHunter() then "team leader" else "captain") .. " wants to go: " .. proposal.name .. ". " .. (proposal.desc or ""),
 				buttons = {
@@ -3854,6 +4288,7 @@ end
 		end
 		if payload.news then
 			chatNews(payload.news.text, payload.news.tone)
+			Notices.send({ level = "news", text = payload.news.text })
 		end
 		if payload.holds then
 			side:setHolds(payload.holds)
@@ -3963,7 +4398,7 @@ end
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
 		else
-			actions.showTitleMenu(true)
+			actions.showTitleMenu(false)
 		end
 	elseif firstJoin then
 		state.life = hello.life

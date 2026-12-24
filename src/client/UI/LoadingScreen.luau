@@ -5,7 +5,8 @@
 	A night street drawn from frames (no images, nothing to download): a skyline, one Gate on
 	the street turning slowly, a Hunter standing in front of it, a few motes of mana. Under it
 	BITLEVELING, a bar with what's loading and how far it's got, and a short tip that changes
-	every few seconds. No glow, no neon: deep blues and one warm light.
+	every few seconds. No glow, no neon: the game's graphite, warm windows
+	and the Gate's blue. The logo is UI/Logo's, the one the opening ends on and the title keeps.
 
 	If loading takes a while, START NOW (low on the right, where the opening's SKIP is) goes on
 	without waiting: what isn't built yet shows as parts until it is.
@@ -15,8 +16,9 @@
 		             opening carries it on), narrow = bool? }
 		ls.set(fraction, step?)      the bar (eased) and what's loading
 		LoadingScreen.run(ls, steps)  yields: each step { text, weight?, max?, done = fn() ->
-		                              (finished, fraction?) } until it's done, START NOW, or its max
-		LoadingScreen.kitStep(KitFromData, KitCodec?)   the step that waits for the kit's clothes
+		                              (finished, fraction?) } until it's done, START NOW, or its max.
+		                              Never under MIN seconds in all, never over MAX
+		LoadingScreen.figureStep(ls, make)   the step that waits for your character to be whole
 		ls.finish(ready?, max?)      the bar full; once ready() (or max s) it fades to black and goes
 		LoadingScreen.curtain(parent, ready, max)   black until ready() (after the opening, while
 		                              the title builds), then it fades away
@@ -29,39 +31,35 @@ local TweenService = game:GetService("TweenService")
 
 local LoadingScreen = {}
 
+-- what a newcomer needs, in the order they need it; then what helps later
 LoadingScreen.TIPS = {
-	"Gates come in ranks, E to S. Pick one you can win.",
-	"Each class has three gear lines. Try them on in the Wardrobe.",
-	"Reach a new rank and new gear sets are yours.",
-	"Bring a Healer when a Gate looks hard.",
-	"Rest when your HP is low. The Gate can wait.",
-	"Walk the city to find Gates, shops and friends.",
-	"Play with friends: start a life together and raid as a party.",
-	"A Gate left shut too long can break open.",
-	"Train each year. Small steps add up.",
-	"The Forge makes your weapon stronger.",
+	"Press +1 YEAR to live a year. Your choices shape what comes next.",
+	"At 12 you can get your Hunter licence. Then the city opens.",
+	"The city is where Gates, shops and other players are.",
+	"Gates go from E, the easiest, to S. Start with E.",
+	"MY LIFE takes you back from the city whenever you want.",
+	"Hits build a combo. End it with a heavy blow.",
+	"Moves cost mana. Hits and rest bring it back.",
+	"Low on HP? Step back and let a Healer do their work.",
+	"The Forge makes the weapon you have stronger.",
+	"Death isn't the end: the next life starts with what you earned.",
+	"Bring friends: start a life together, or raid as a party.",
 }
-LoadingScreen.MIN = .65 -- seconds on screen at least (it doesn't flash)
-LoadingScreen.OFFER = 1.8 -- START NOW shows after this many seconds of waiting
+LoadingScreen.MIN = 7 -- seconds on screen at least: what's shown next is being built meanwhile
+LoadingScreen.MAX = 20 -- and at most, whatever isn't ready
+LoadingScreen.OFFER = 7 -- START NOW shows after this many seconds of waiting
 
+-- (docs/GUI.md) the screen's own colours, and the few the night street is painted in
+local Theme = require(script.Parent:WaitForChild("Theme"))
+local Logo = require(script.Parent:WaitForChild("Logo"))
+local T, F = Theme.colors, Theme.fonts
 local C = {
-	top = Color3.fromRGB(22, 24, 29),
-	bottom = Color3.fromRGB(8, 9, 11),
-	far = Color3.fromRGB(27, 29, 35),
-	near = Color3.fromRGB(17, 18, 22),
-	street = Color3.fromRGB(11, 12, 14),
-	window = Color3.fromRGB(255, 210, 140),
-	deep = Color3.fromRGB(74, 82, 98),
-	pale = Color3.fromRGB(214, 222, 234),
-	rim = Color3.fromRGB(150, 160, 178),
-	eye = Color3.fromRGB(8, 9, 11),
-	text = Color3.fromRGB(242, 243, 246),
-	sub = Color3.fromRGB(178, 184, 194),
-	gold = Color3.fromRGB(232, 198, 116),
-	track = Color3.fromRGB(35, 38, 44),
-	fill = Color3.fromRGB(206, 214, 226),
-	panel = Color3.fromRGB(23, 25, 29),
-	silhouette = Color3.fromRGB(6, 7, 8),
+	top = T.panel, bottom = T.shade, near = T.panelLo, street = T.shade, panel = T.panel,
+	far = T.panelLo:Lerp(T.panelHi, 0.55),
+	window = Color3.fromRGB(255, 210, 140), -- art: the picture's own light
+	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240), -- art: the picture's own light
+	eye = T.shade, silhouette = T.shade,
+	text = T.text, sub = T.sub, gold = T.faint, track = T.panelHi, fill = T.accent,
 }
 
 local function make(className: string, props: any, parent: Instance?): any
@@ -139,8 +137,8 @@ local function art(root: Frame, narrow: boolean): any
 	skyline(C.far, 0.1, 0.26, 2, false)
 	skyline(C.near, 0.04, 0.14, 4, true)
 	local street = make("Frame", { Name = "Street", Position = UDim2.fromScale(0, horizon), Size = UDim2.fromScale(1, 1 - horizon), BackgroundColor3 = C.street, BorderSizePixel = 0, ZIndex = 5 }, root)
-	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street)
-	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root)
+	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street) -- art: the picture's own light
+	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root) -- art: the picture's own light
 
 	-- the Gate: a ring, a whirlpool of strokes turning into a dark eye, a soft light round it
 	local size = if narrow then 0.26 else 0.4 -- (of the screen's height)
@@ -150,7 +148,7 @@ local function art(root: Frame, narrow: boolean): any
 		local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, horizon - 0.008 - size / 2), Size = UDim2.fromScale(size * s, size * s), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = C.deep, BackgroundTransparency = 0.9 + i * 0.02, BorderSizePixel = 0, ZIndex = 3 }, root)
 		round(glow)
 	end
-	local disc = make("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 22, 48), BorderSizePixel = 0, ZIndex = 6 }, gate)
+	local disc = make("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 22, 48), BorderSizePixel = 0, ZIndex = 6 }, gate) -- art: the picture's own light
 	round(disc)
 	make("UIStroke", { Color = C.rim, Transparency = 0.3, Thickness = 3 }, disc)
 	local eye = make("Frame", { Name = "Eye", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.26, 0.26), BackgroundColor3 = C.eye, BorderSizePixel = 0, ZIndex = 7 }, gate)
@@ -232,8 +230,9 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local scene = art(root, narrow)
 	local below = scene.horizon
 
-	local logo = make("TextLabel", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, below + (if narrow then 0.1 else 0.075)), Size = if narrow then UDim2.new(1, -48, 0, 46) else UDim2.new(0.5, 0, 0, 64), BackgroundTransparency = 1, Text = "BITLEVELING", TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextScaled = true, ZIndex = 10 }, root)
-	make("UITextSizeConstraint", { MaxTextSize = if narrow then 40 else 60 }, logo)
+	local logo = Logo.build(root, { size = if narrow then 46 else 64, line = false, z = 10 })
+	logo.frame.AnchorPoint = Vector2.new(0.5, 0)
+	logo.frame.Position = UDim2.fromScale(0.5, below + (if narrow then 0.1 else 0.075))
 
 	-- the bar, what's loading under it on the left, how far on the right
 	local barW = if narrow then UDim2.new(1, -64, 0, 6) else UDim2.new(0, 460, 0, 6)
@@ -243,30 +242,37 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.fill, BorderSizePixel = 0, ZIndex = 11 }, bar)
 	round(fill, 3)
 	make("UIGradient", { Color = ColorSequence.new(C.fill, C.pale) }, fill)
-	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = "Getting ready", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 10 }, bar)
-	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 10 }, bar)
+	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = "Getting ready", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 10 }, bar)
+	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 14, ZIndex = 10 }, bar)
 
 	-- a tip, low down, changing every few seconds
 	local tipBox = make("Frame", { Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if narrow then -104 else -36), Size = if narrow then UDim2.new(1, -48, 0, 0) else UDim2.new(0, 620, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 10 }, root)
-	round(tipBox, 12)
-	make("UIStroke", { Color = Color3.fromRGB(60, 72, 110), Transparency = 0.5, Thickness = 1 }, tipBox)
+	round(tipBox, 10)
+	make("UIStroke", { Color = T.strokeHi, Transparency = 0.86, Thickness = 1 }, tipBox)
 	make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tipBox)
-	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, Font = Enum.Font.GothamBlack, TextSize = 13, ZIndex = 11 }, tipBox)
-	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, Font = Enum.Font.GothamMedium, TextSize = 15, LineHeight = 1.1, ZIndex = 11 }, tipBox)
+	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, FontFace = F.display, TextSize = 14, ZIndex = 11 }, tipBox)
+	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 14, LineHeight = 1.1, ZIndex = 11 }, tipBox)
 	local tips = opts.tips or LoadingScreen.TIPS
-	local tipAt = math.random(1, math.max(#tips, 1))
+	-- (from the top: the first are what a newcomer needs; who has been here starts further on)
+	local tipAt = 1
+	pcall(function()
+		local pref = Players.LocalPlayer:GetAttribute("IntroPref")
+		if pref ~= nil and pref ~= "full" then
+			tipAt = math.random(1, math.max(#tips, 1))
+		end
+	end)
 	tipText.Text = tips[tipAt] or ""
 
 	-- START NOW (only once loading has taken a while)
-	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = 20, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
-	round(startNow, 14)
-	make("UIStroke", { Color = C.rim, Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, startNow)
+	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, FontFace = F.display, TextSize = 22, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
+	round(startNow, 8)
+	make("UIStroke", { Color = T.strokeHi, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, startNow)
 	pcall(function()
 		startNow:SetAttribute("UiSound", "confirm")
 	end)
 
 	-- black over it all: lifts as it opens, falls as it goes
-	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 20 }, root)
+	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 20 }, root)
 	gui.Parent = host
 	tween(black, 0.5, { BackgroundTransparency = 1 })
 
@@ -365,7 +371,7 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 		end
 		h.finished = true
 		startNow.Visible = false
-		h.set(1, "Ready")
+		h.set(1, "Nearly there")
 		task.spawn(function()
 			local t0 = os.clock()
 			while ready and os.clock() - t0 < (max or 12) do
@@ -401,69 +407,77 @@ function LoadingScreen.run(h: any, steps: { any }, opts: any?)
 	total = math.max(total, 1)
 	local began = os.clock()
 	local before = 0
+	local min, max = opts.min or LoadingScreen.MIN, opts.max or LoadingScreen.MAX
+	-- (the bar never waits at the end: with everything done early it fills over what's left of MIN)
+	local function show(real: number, text: string?)
+		pcall(h.set, if min > 0 then math.min(real, (os.clock() - began) / min) else real, text)
+	end
 	for _, s in steps do
 		local w = s.weight or 1
-		pcall(h.set, before / total, s.text)
+		show(before / total, s.text)
 		local t0 = os.clock()
 		while not h.started do
 			local ok, fin, part = pcall(s.done, t0)
-			if not ok or fin or os.clock() - t0 > (s.max or 10) then
+			if not ok or fin or os.clock() - t0 > (s.max or 10) or os.clock() - began > max then
 				break
 			end
-			pcall(h.set, (before + w * math.clamp(tonumber(part) or 0, 0, 0.98)) / total)
+			show((before + w * math.clamp(tonumber(part) or 0, 0, 0.98)) / total)
 			if os.clock() - began > (opts.offer or LoadingScreen.OFFER) then
 				pcall(h.offerStart, function() end)
 			end
 			task.wait(0.1)
 		end
 		before += w
-		pcall(h.set, before / total)
+		show(before / total)
 	end
-	while os.clock() - began < (opts.min or LoadingScreen.MIN) do
+	while not h.started and os.clock() - began < min do
+		show(1)
 		task.wait(0.05)
 	end
+	pcall(h.set, 1)
 end
 
--- the kit's clothes and gear built (its tier 2: the opening's Hunters wear them), with how far
--- it has got; a kit that's off, published, or can't be built here is done at once
-function LoadingScreen.kitStep(KitFromData: any, KitCodec: any?, text: string?): any
-	local want: number? = nil
+-- the figures you're about to see, built out of sight: their body, hair, clothes and weapon become
+-- models here (client/FigureReady says how far), so the next screen shows them whole.
+-- `make(world)` puts them into a place of its own (it may yield)
+function LoadingScreen.figureStep(h: any, make: (Instance) -> (), text: string?, max: number?): any
+	local room: any, builtAt = nil, math.huge
+	local Ready: any = nil
 	pcall(function()
-		if KitCodec then
-			local n = 0
-			for _, e in KitCodec.entries("kit") do
-				if (e[7] or 0) <= 2 then
-					n += 1
-				end
-			end
-			want = if n > 0 then n else nil
-		end
-	end)
-	local reached = false
-	pcall(KitFromData.onChange, function(kitName: string, what: string)
-		if kitName == "kit" and what ~= "tier1" and what ~= "progress" then
-			reached = true
-		end
+		Ready = require((script.Parent :: any).Parent:FindFirstChild("FigureReady"))
 	end)
 	return {
-		text = text or "Dressing the Hunters",
-		weight = 3,
-		max = 1.25,
-		done = function(t0: number): (boolean, number?)
-			if reached then
+		text = text or "Dressing your character",
+		weight = 4,
+		max = max or 14,
+		done = function(): (boolean, number?)
+			if not Ready or not h.gui.Parent then
 				return true
 			end
-			local st = KitFromData.state("kit")
-			if st == "ready" or st == "published" or st == "failed" or st == "none" then
-				return true
-			elseif st == "idle" then
-				return os.clock() - t0 > 1, 0
-			elseif st == "waiting" then
-				return false, 0.05
+			if not room then
+				local view = Instance.new("ViewportFrame")
+				view.Name = "Fitting"
+				view.BackgroundTransparency, view.ImageTransparency = 1, 1
+				view.Size = UDim2.fromOffset(2, 2)
+				view.ZIndex = 1
+				view.Parent = h.gui
+				room = Instance.new("WorldModel")
+				room.Parent = view
+				task.spawn(function()
+					pcall(make, room)
+					builtAt = os.clock()
+				end)
 			end
-			local built, _, total = KitFromData.progress("kit")
-			local of = want or math.max(total * 0.5, 1)
-			return false, built / of
+			local d, t = 0, 0
+			for _, m in room:GetDescendants() do
+				if m:IsA("Model") and m:FindFirstChild("Torso") then
+					local ok, a, b = pcall(Ready.count, m)
+					if ok then
+						d, t = d + a, t + b
+					end
+				end
+			end
+			return os.clock() - builtAt > 0.3 and d >= t, if t > 0 then d / t else 0
 		end,
 	}
 end
@@ -473,8 +487,8 @@ end
 function LoadingScreen.curtain(parent: Instance?, ready: () -> boolean, max: number?): any
 	local host = parent or playerGui()
 	local gui = make("ScreenGui", { Name = "BitLevelingCurtain", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 150 })
-	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, gui)
-	local mark = make("TextLabel", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "BITLEVELING", TextColor3 = C.sub, Font = Enum.Font.GothamBlack, TextScaled = true, TextTransparency = 1 }, black)
+	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0 }, gui)
+	local mark = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "One moment", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 17, TextTransparency = 1 }, black)
 	gui.Parent = host
 	task.spawn(function()
 		local t0 = os.clock()

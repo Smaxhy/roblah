@@ -47,7 +47,7 @@ end
 local function letterMark(parent: Instance, letter: string, z: number): Frame
 	local strong = letter == "S" or letter == "A"
 	return new("Frame", { Name = "Letter", BackgroundColor3 = if strong then C.accent else C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(22, 22), ZIndex = z, Parent = parent }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }),
+		Kit.corner(5),
 		new("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = letter, FontFace = F.title, TextSize = 14, TextColor3 = if strong then C.onAccent else C.text, ZIndex = z + 1 }),
 	})
 end
@@ -88,7 +88,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 	-- a plain panel for one thing: its rows are laid out down it
 	local function card(name: string, on: boolean?): Frame
 		return new("Frame", { Name = name, LayoutOrder = nextOrder(), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), ZIndex = Z + 1, Parent = list }, {
-			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Kit.corner(8),
 			if on then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any,
 			Kit.padding(10, 14, 12, 14),
 			Kit.list(4),
@@ -144,7 +144,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		local top = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = nextOrder(), ZIndex = Z + 1, Parent = list })
 		for i, x in { { "One blow", t.blow }, { "One move", t.move }, { "Health", t.health } } do
 			local col = new("Frame", { Name = "Sum" .. i, BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) / 3, 0), Size = UDim2.fromScale(1 / 3, 1), ZIndex = Z + 1, Parent = top })
-			new("TextLabel", { Name = "Number", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = comma(x[2]), FontFace = F.title, TextSize = if narrow then 22 else 26, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 2, Parent = col })
+			new("TextLabel", { Name = "Number", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = comma(x[2]), FontFace = F.title, TextSize = if narrow then 22 else 28, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 2, Parent = col })
 			new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 16), Text = x[1], FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 2, Parent = col })
 		end
 		if v.build then
@@ -168,11 +168,11 @@ function BuildPanel.page(parent: Instance, o: any): any
 				x = 32
 			end
 			local canAdd = left > 0 and (s.points or 0) < (p.cap or 0)
-			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x - (if canAdd then 170 else 60), 1, 0), Text = s.name, FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3, Parent = head })
-			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if canAdd then -118 else 0, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = tostring(s.value), FontFace = F.title, TextSize = 20, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 3, Parent = head })
+			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x - (if canAdd then 170 else 60), 1, 0), Text = s.name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3, Parent = head })
+			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if canAdd then -118 else 0, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = tostring(s.value), FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 3, Parent = head })
 			if canAdd then
 				for i, n in { 1, 5 } do
-					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 15, zIndex = Z + 3, parent = head, onClick = function()
+					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 3, parent = head, onClick = function()
 						ask("hwBuildSpend", { stat = s.id, n = n })
 					end })
 				end
@@ -200,8 +200,17 @@ function BuildPanel.page(parent: Instance, o: any): any
 			for i, n in w.needs or {} do
 				BuildPanel.need(f, n, 2 + i)
 			end
+			line(f, "Hits", string.format("A blow %d · a move %d · weapon power %d", w.blow or 0, w.move or 0, w.rating or 0), 12, C.text, 13)
+			if w.stepStat then
+				line(f, "Step", if w.stepNext
+					then string.format("%s %d. At %d the weapon itself counts %d%% more, at once.", w.stepStat, w.stepHave or 0, w.stepNext, w.stepGives or 20)
+					else string.format("%s %d: every step reached. The weapon itself counts %d%% more.", w.stepStat, w.stepHave or 0, (w.steps or 0) * (w.stepGives or 20)), 13, C.sub, 12)
+			end
+			if w.passive then
+				line(f, "Passive", string.format("%s%s: %s", w.passive.name, if (w.passive.rank or 0) > 0 then " " .. ({ "I", "II", "III" })[w.passive.rank] else " (asleep)", w.passive.text), 14, if (w.passive.rank or 0) > 0 then C.text else C.faint, 12)
+			end
 			if not w.met then
-				line(f, "Lost", string.format("Until then it loses %d%% of its power and its special effect sleeps.", w.lost or 0), 20, C.crimsonHi)
+				line(f, "Lost", string.format("Until then it loses %d%% of its power and its effect and passive sleep.", w.lost or 0), 20, C.crimsonHi)
 			end
 		end
 		local L = v.load

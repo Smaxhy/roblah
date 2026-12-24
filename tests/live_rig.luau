@@ -389,6 +389,9 @@ function LiveRig.boot(opts: any?): any
 			return {}
 		end, StreamingEnabled = false }),
 	}
+	if opts and opts.cframe then
+		Loader.globals.CFrame = require("./cframe") -- (Lune's own lookAt faces backwards)
+	end
 	Loader.globals.game = { GetService = function(_, name)
 		return services[name] or {}
 	end, ReplicatedStorage = services.ReplicatedStorage }

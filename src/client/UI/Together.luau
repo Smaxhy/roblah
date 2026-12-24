@@ -64,7 +64,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 		current = nil
 		return
 	end
-	local w = Kit.window({ parent = parent, name = "Together", title = "Play together", size = Vector2.new(480, 620), zIndex = 85, onClose = function()
+	local w = Kit.window({ parent = parent, name = "Together", title = "Players here", size = Vector2.new(480, 620), zIndex = 85, onClose = function()
 		current = nil
 	end })
 	local panel, list = w.frame, w.body
@@ -111,13 +111,16 @@ function Together.open(parent: Instance, call: any, toast: any)
 	end
 
 	paint = function()
-		local spot = call("spotState", {}) or {}
-		local tr = call("tradeState", {}) or {}
-		local party = call("partyList", {}) or {}
+		local spot, tr, party = call("spotState", {}), call("tradeState", {}), call("partyList", {})
 		if not panel.Parent then
 			return
 		end
 		w.clear()
+		if not spot and not tr and not party then
+			w.guard.fail()
+			return
+		end
+		spot, tr, party = spot or {}, tr or {}, party or {}
 		order = 0
 
 		-- YOUR RIVAL

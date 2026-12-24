@@ -32,13 +32,16 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 	local hl = h.Config.hunterLive
 	hl.civilians = opts.civilians or 0
 	hl.traffic = false
-	hl.cityLife = false
 	hl.opening = false
-	hl.firstDelay = 1e9
-	hl.events = { enabled = true, auto = false, first = 1e9 }
-	hl.hunts = { auto = false }
-	hl.arcs = { auto = false }
-	hl.rare = false -- (a check turns the rare Gates on when it's what it checks)
+	-- (natural: the city keeps its own timetable: tests/city_pace_check)
+	if not opts.natural then
+		hl.cityLife = false
+		hl.firstDelay = 1e9
+		hl.events = { enabled = true, auto = false, first = 1e9 }
+		hl.hunts = { auto = false }
+		hl.arcs = { auto = false }
+		hl.rare = false -- (a check turns the rare Gates on when it's what it checks)
+	end
 	if opts.cfg then
 		opts.cfg(hl, h.Config)
 	end
@@ -138,6 +141,12 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 			local call, p = h.addPlayer(spec[1], spec[2])
 			t.wait(0.2)
 			call("hello", { openingFinished = true })
+			for _ = 1, 50 do
+				if S.sessions[p] then
+					break
+				end
+				t.wait(0.2)
+			end
 			local session = S.sessions[p]
 			local life = sim:newLife({ seed = 5100 + i, difficulty = "normal" })
 			life.first = spec[1]

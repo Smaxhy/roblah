@@ -29,6 +29,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Emblem = require(script.Parent.Emblem)
 
@@ -94,7 +95,7 @@ function HunterUi.rankBadge(rank: any, size: number?): Frame
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, math.floor(s * 0.1))) }),
 		new("UIStroke", { Color = if isS then Theme.rankTrim else color, Thickness = math.max(1.5, s / 16), Transparency = 0 }),
-		new("UIGradient", { Rotation = -45, Color = ColorSequence.new(WHITE, Color3.fromRGB(170, 170, 190)) }),
+		new("UIGradient", { Rotation = -45, Color = ColorSequence.new(WHITE, Theme.tint.sub) }),
 	})
 	if isS then
 		-- an S is trimmed twice: a gold line inside the red
@@ -118,7 +119,7 @@ function HunterUi.rankBadge(rank: any, size: number?): Frame
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
 		-- (never under 11 px: on a small badge the letter fills it rather than going unread)
-		TextSize = math.max(11, math.floor(s * 0.5)),
+		TextSize = math.max(12, math.floor(s * 0.5)),
 		TextColor3 = if isS then Theme.rankTrim else color:Lerp(WHITE, 0.35),
 		ZIndex = 3,
 		Parent = root,
@@ -163,15 +164,15 @@ end
 
 -- ── Gates ───────────────────────────────────────────────────────────────────
 local KIND_COLOR = {
-	red = Color3.fromRGB(255, 64, 76),
-	double = Color3.fromRGB(176, 120, 255),
+	red = Theme.tint.red,
+	double = Theme.tint.violet,
 }
 function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 	local s = size or 44
 	local i = Theme.rankIndex(rank) or 1
 	-- (every Gate is blue: the badge is mana blue, the ring the reading's rank color;
 	-- a Red Gate is red all through)
-	local rim = KIND_COLOR[kind or ""] or Color3.fromRGB(86, 158, 236)
+	local rim = KIND_COLOR[kind or ""] or Theme.tint.blue
 	local ring = if kind == "red" then rim else Theme.rankColors[i]
 	local root = holder(s, "GateBadge")
 	root:SetAttribute("Rank", Theme.rankLetters[i])
@@ -209,8 +210,8 @@ function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 		Size = UDim2.fromScale(1, 1),
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
-		TextSize = math.max(11, math.floor(s * 0.34)),
-		TextColor3 = if kind == "red" then Color3.fromRGB(255, 190, 194) else Theme.rankColors[i]:Lerp(WHITE, 0.3),
+		TextSize = math.max(12, math.floor(s * 0.34)),
+		TextColor3 = if kind == "red" then Theme.tint.red else Theme.rankColors[i]:Lerp(WHITE, 0.3),
 		ZIndex = 5,
 		Parent = root,
 	})
@@ -393,6 +394,89 @@ function HunterUi.classIcon(classId: string?, size: number?, color: Color3?): Fr
 	return root
 end
 
+-- A SEAL: the picture in front of an entry in a list of things to earn or find (a record, a title, a
+-- section of the book). One round plate, one thing on it: a rank's badge, a number, an icon, or the
+-- item itself. Not yet earned: the same plate, dark, and only its shape.
+--   HunterUi.seal(parent, { rank = 4 | text = "50" | icon = "act.gate" | item = "w_...", size, on, color, position, zIndex })
+function HunterUi.seal(parent: Instance?, o: any): Frame
+	local s = o.size or 48
+	local z = o.zIndex or 3
+	local on = o.on ~= false
+	local color = if on then o.color or C.accent else C.faint
+	local item = on and o.item
+	local f = new("Frame", { Name = "Seal", BackgroundColor3 = WHITE, BackgroundTransparency = if on then 0 else 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(s, s), Position = o.position, AnchorPoint = o.anchor, LayoutOrder = o.order or 0, ZIndex = z, Parent = parent }, {
+		if item then Kit.corner(8) else Kit.round(),
+		Kit.stroke(color, if on then 1.4 else 1, if on then 0.35 else 0.75),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(color, if on then 0.42 else 0.1)) }),
+	})
+	local mark: any = nil
+	if item then
+		local hold = new("Frame", { Name = "Picture", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), ZIndex = z + 1, Parent = f })
+		pcall(function()
+			(require(script.Parent:WaitForChild("ItemPreview") :: any) :: any).lazy(hold, item, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = z + 1 })
+		end)
+		return f
+	elseif o.rank and on then
+		mark = HunterUi.rankBadge(o.rank, math.floor(s * 0.72))
+	elseif o.text or o.rank then
+		local word = o.text or Theme.rankLetters[Theme.rankIndex(o.rank) or 1]
+		local fit = if #word > 3 then 0.24 elseif #word > 2 then 0.3 else 0.42
+		mark = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = word, FontFace = Theme.fonts.title, TextScaled = true, TextColor3 = if on then color:Lerp(WHITE, 0.35) else C.faint, ZIndex = z + 1 }, { new("UITextSizeConstraint", { MaxTextSize = math.max(12, math.floor(s * fit)), MinTextSize = 12 }) })
+	else
+		pcall(function()
+			mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(o.icon or "misc.star", math.floor(s * 0.5), if on then color:Lerp(WHITE, 0.3) else C.faint)
+		end)
+	end
+	if mark then
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Parent = f
+		Kit.raise(mark, z + 1)
+	end
+	return f
+end
+
+-- an entry with its seal: the picture, its name, one line, and what it pays. o: { parent, name,
+-- order, seal (what HunterUi.seal takes), title, sub, foot, on, value (0-1, a thin bar), onClick }
+function HunterUi.entry(o: any): any
+	local on = o.on ~= false
+	local z = o.zIndex or 3
+	local b = new(if o.onClick then "TextButton" else "Frame", {
+		Name = o.name or "Entry", BackgroundColor3 = if on then C.panelHi else C.panelLo, BackgroundTransparency = if on then 0 else 0.25, BorderSizePixel = 0,
+		Size = o.size or UDim2.new(1, 0, 0, 76), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent,
+	}, { Kit.corner(8), if o.picked then Kit.stroke(C.accent, 1.4, 0.1) else nil :: any })
+	if o.onClick then
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.Activated:Connect(o.onClick)
+	end
+	local seal = table.clone(o.seal or {})
+	seal.on = if seal.on == nil then on else seal.on
+	seal.size, seal.anchor, seal.position, seal.zIndex = seal.size or 48, Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0), z + 1
+	HunterUi.seal(b, seal)
+	local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(seal.size + 24, 0), Size = UDim2.new(1, -(seal.size + 24 + (o.room or 12)), 1, 0), ZIndex = z + 1, Parent = b }, { Kit.list(2, nil, nil, Enum.VerticalAlignment.Center) })
+	local function line(name: string, text: string?, face: any, size: number, color: Color3, order: number, h: number, wrap: boolean?)
+		if text and text ~= "" then
+			new("TextLabel", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), Text = text, RichText = true, FontFace = face, TextSize = size, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = wrap == true, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = order, ZIndex = z + 1, Parent = words })
+		end
+	end
+	line("Name", o.title, Theme.fonts.uiBold, 14, if on then C.text else C.sub, 1, 18)
+	line("Desc", o.sub, Theme.fonts.ui, 12, if on then C.sub else C.faint, 2, if o.tall then 29 else 15, o.tall)
+	if o.value then
+		local bar = new("Frame", { Name = "Bar", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), LayoutOrder = 3, ZIndex = z + 1, Parent = words }, { Kit.round() })
+		if o.value > 0 then
+			new("Frame", { Name = "Fill", BackgroundColor3 = o.barColor or C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(o.value, 0.02, 1), 1), ZIndex = z + 2, Parent = bar }, { Kit.round() })
+		end
+	end
+	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, 15)
+	return b
+end
+
+-- "Show 34 more": a long list shows its first few, and the rest when it's asked for
+function HunterUi.more(parent: Instance, order: number, count: number, what: string, fn: () -> ()): any
+	return Kit.button({ name = "ShowMore", text = string.format("Show %d more %s", count, what), plain = true, style = "ghost", textSize = 13, size = UDim2.new(1, 0, 0, 40), onClick = fn, parent = parent, order = order })
+end
+
 -- the mark on a disc of the class's color (a class card's corner, the HUD)
 function HunterUi.classBadge(classId: string?, size: number?): Frame
 	local s = size or 32
@@ -421,7 +505,7 @@ end
 	I am"). The class's badge and its name in words, in the class's colour; before an awakening
 	(or with no class) a hollow ring and "No class yet". It is as wide as its words.
 
-		HunterUi.classTag(classId?, { size = 22, textSize = 15, rank = "C-RANK" })
+		HunterUi.classTag(classId?, { size = 22, textSize = 14, rank = "C-RANK" })
 		HunterUi.setClassTag(tag, classId?, rank?)   (the same tag, for a new class or rank)
 ]]
 function HunterUi.classTag(classId: string?, opts: any?): Frame
@@ -498,7 +582,7 @@ function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = rank,
 			FontFace = Theme.fonts.displayMed,
-			TextSize = math.max(11, ts - 3),
+			TextSize = math.max(12, ts - 3),
 			TextColor3 = Theme.colors.sub,
 			LayoutOrder = 3,
 			ZIndex = (tag.ZIndex or 1) + 1,
@@ -533,7 +617,7 @@ function HunterUi.hazard(parent: Instance, color: Color3, height: number?): Fram
 	local h = height or 6
 	local strip = new("Frame", {
 		Name = "Hazard",
-		BackgroundColor3 = Color3.fromRGB(12, 6, 12),
+		BackgroundColor3 = Theme.tint.shade,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Size = UDim2.new(1, 0, 0, h),
@@ -624,7 +708,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundColor3 = C.shade,
-		BackgroundTransparency = 0.38,
+		BackgroundTransparency = Kit.back(),
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(0, -100),
 		Size = UDim2.new(1, 0, 1, 200),
@@ -639,7 +723,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 	local frame = new("Frame", {
 		Name = opts.name or "Modal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = Kit.MIDDLE,
 		Size = UDim2.fromScale(0.94, 0.88),
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
@@ -647,8 +731,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 		ZIndex = Z,
 		Parent = gui,
 	}, {
-		new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(760, 680) }),
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		new("UISizeConstraint", { MaxSize = Kit.FRAME.page }),
+		Kit.corner(12),
 		new("UIStroke", { Color = C.strokeHi, Transparency = 0.72, Thickness = 1 }),
 	})
 	pcall(function()
@@ -656,6 +740,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 			scrim:Destroy()
 		end)
 	end)
+	Layers.open(frame, { scrim = scrim, close = opts.onClose })
 	local title = new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 12),
@@ -669,7 +754,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		TextScaled = true,
 		ZIndex = Z + 1,
 		Parent = frame,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 15 }) })
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 14 }) })
 	local closeBtn = Kit.closeButton(frame, function()
 		if opts.onClose then
 			opts.onClose()
@@ -774,6 +859,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 		end)
 		return b
 	end
+	-- (UI/Kit: it never stands blank)
+	m.guard = Kit.guard(body, { frame = frame, close = opts.onClose })
 	return m
 end
 
@@ -788,7 +875,7 @@ function HunterUi.row(parent: Instance, order: number, edge: Color3?, height: nu
 		BorderSizePixel = 0,
 		Parent = parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.corner(8),
 	})
 	-- (no edges: a list of outlined boxes shouts. A colour is kept for a danger)
 	if edge and edge.R > 0.7 and edge.G < 0.45 then
@@ -868,7 +955,7 @@ function HunterUi.healthBar(parent: Instance, z: number, color: Color3, height: 
 		new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(height / 3))) }),
 		new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.75 }),
 	})
-	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(255, 236, 222), BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, {
+	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Theme.tint.text, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, {
 		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, math.floor(height / 3) - 1)) }),
 	})
 	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = back }, {
@@ -950,8 +1037,8 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 	local function number(text: string, color: Color3, word: string)
 		if wide then
 			rightW = 62
-			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(rightW, 22), FontFace = F.mono, TextSize = 21, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
-			Kit.caps({ Name = "OddsWord", Text = word, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.fromOffset(rightW, 13), TextSize = 10, FontFace = F.display, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = btn })
+			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(rightW, 22), FontFace = F.mono, TextSize = 22, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
+			Kit.caps({ Name = "OddsWord", Text = word, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.fromOffset(rightW, 13), TextSize = 12, FontFace = F.display, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = btn })
 		else
 			rightW = 40
 			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 26), Size = UDim2.fromOffset(rightW, 16), FontFace = F.mono, TextSize = 14, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
@@ -962,7 +1049,7 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 	elseif kind == "recover" and o.left then
 		number("×" .. tostring(o.left), if (o.left or 0) > 0 then C.good else C.faint, "left")
 	end
-	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 11 else 8), Size = UDim2.new(1, -x - (if wide then rightW + 14 else 8), 0, 18), FontFace = F.display, TextSize = if wide then 15 else 12, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(o.name or kind or ""), ZIndex = Z + 1, Parent = btn })
+	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 11 else 8), Size = UDim2.new(1, -x - (if wide then rightW + 14 else 8), 0, 18), FontFace = F.display, TextSize = if wide then 14 else 12, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(o.name or kind or ""), ZIndex = Z + 1, Parent = btn })
 	local sub
 	if kind == "strike" then
 		sub = if o.free then "Lands unopposed  ·  ~" .. tostring(o.hit or 0) .. " dmg" else "~" .. tostring(o.hit or 0) .. " damage" .. (opts.strikeNote or "")
@@ -986,9 +1073,9 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 			sub = (string.gsub(first, "%s+$", ""))
 		end
 	end
-	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 32 else 27), Size = UDim2.new(1, -x - rightW - (if wide then 14 else 10), 0, if wide then 28 else 24), FontFace = F.uiMedium, TextSize = if wide then 12 else 11, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 1, Parent = btn })
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 32 else 27), Size = UDim2.new(1, -x - rightW - (if wide then 14 else 10), 0, if wide then 28 else 24), FontFace = F.uiMedium, TextSize = if wide then 12 else 12, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 1, Parent = btn })
 	if opts.keys and order <= 9 then
-		new("TextLabel", { Name = "Key", BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(15, 15), Text = tostring(order), FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = Z + 3, Parent = btn }, { Kit.corner(4) })
+		new("TextLabel", { Name = "Key", BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(15, 15), Text = tostring(order), FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = Z + 3, Parent = btn }, { Kit.corner(5) })
 	end
 	return btn
 end

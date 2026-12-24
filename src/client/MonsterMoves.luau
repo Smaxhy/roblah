@@ -592,6 +592,13 @@ function Moves.finish(r: any, pose: any, layer: any, s: any)
 	if j.Neck and j.Torso then
 		layer(pose, "Neck", R(-s.breathe * 0.4, sin(t * 0.43 + r.seed) * 0.12 * (1 - moving), 0))
 	end
+	if j.Cape then
+		-- (a cloak hangs, sways, blows out behind a runner, and swings after a blow)
+		layer(pose, "Cape", R(0.05 + 0.04 * sin(t * 1.2 + r.seed) + (0.42 + 0.10 * sin(p * 2)) * moving + 0.35 * k - 0.10 * w, 0, 0.05 * sin(t * 0.9 + r.seed)))
+	end
+	if r.deathT then
+		Moves.limp(r, pose, layer, clamp((t - r.deathT) / 0.55, 0, 1))
+	end
 	if j.HandR then
 		layer(pose, "HandR", R(0.08 * sin(t * 1.1 + r.seed) + (if s.own then 0 else 0.30 * w - 0.35 * k), 0, 0))
 	end
@@ -620,6 +627,97 @@ function Moves.finish(r: any, pose: any, layer: any, s: any)
 		end
 		layer(pose, "Jaw", R((0.22 + 0.10 * heave) * g))
 	end
+end
+
+-- ── how it dies ──────────────────────────────────────────────────────────────
+-- which way a body goes down: "back" (an insect, legs up), "side" (four feet), "heap" (stone comes
+-- apart), "rise" (a ghost, a spark: up and gone), "face" (two legs: the knees, then on its front)
+local FALL_GAIT = { crawler = "back", spider = "back", insect = "back", quad = "side", gallop = "side", golem = "heap", stomp = "face", float = "rise", orbit = "rise", biped = "face", hop = "face" }
+local function falls(r: any): string?
+	local f = r.fallsHow
+	if f == nil then
+		local j = r.joints
+		f = FALL_GAIT[r.gait] or false
+		if #(r.legsR or {}) >= 3 then
+			f = "back"
+		elseif j.LegR2 and j.Body then
+			f = "side"
+		elseif not f and j.Torso and j.LegR and not j.WingR then
+			f = "face"
+		end
+		if f == "face" and not (j.Torso and j.LegR) or f == "back" and not j.Body or f == "side" and not j.Body then
+			f = false
+		end
+		r.fallsHow = f
+	end
+	return f or nil
+end
+
+-- the joints of one going down: e 0 to 1
+function Moves.limp(r: any, pose: any, layer: any, e: number)
+	local how = falls(r)
+	local s = r.size
+	local side = if r.seed % 2 > 1 then 1 else -1
+	local buckle = sin(clamp(e * 1.6, 0, 1) * pi) -- (the knees go first)
+	if how == "back" then
+		for i = 1, 4 do
+			layer(pose, "LegR" .. i, R(0, 0, 0.95 * e))
+			layer(pose, "LegL" .. i, R(0, 0, -0.95 * e))
+		end
+		layer(pose, "Abdomen", R(0.35 * e))
+		pair(function(n: string, cf: CFrame)
+			layer(pose, n, cf)
+		end, "Arm", 1.1 * e, 0, -0.4 * e)
+	elseif how == "side" then
+		for i = 1, 2 do
+			layer(pose, "LegR" .. i, R((if i == 1 then 0.55 else -0.45) * e))
+			layer(pose, "LegL" .. i, R((if i == 1 then 0.25 else -0.75) * e))
+			layer(pose, "ShinR" .. i, R(-0.7 * buckle))
+			layer(pose, "ShinL" .. i, R(-0.7 * buckle))
+		end
+		layer(pose, "Head", R(0.25 * e, 0, side * 0.35 * e))
+		layer(pose, "Jaw", R(0.5 * e))
+	elseif how == "heap" then
+		layer(pose, "Head", P(0, -0.9 * s * e, -0.5 * s * e) * R(-0.8 * e, 0.4 * e, 0))
+		layer(pose, "ArmR", P(0.4 * s * e, -0.8 * s * e * e, 0) * R(0.5 * e, 0, -0.5 * e))
+		layer(pose, "ArmL", P(-0.4 * s * e, -0.8 * s * e * e, 0) * R(-0.4 * e, 0, 0.5 * e))
+		layer(pose, "ForeR", R(0.8 * e))
+		layer(pose, "ForeL", R(0.6 * e))
+	elseif how == "face" then
+		layer(pose, "LegR", R(0.75 * buckle))
+		layer(pose, "LegL", R(0.55 * buckle))
+		layer(pose, "ShinR", R(-1.25 * buckle))
+		layer(pose, "ShinL", R(-1.05 * buckle))
+		layer(pose, "ArmR", R(1.6 * e * e, 0, 0.35 * e))
+		layer(pose, "ArmL", R(0.6 * buckle, 0, -0.55 * e))
+		layer(pose, "Head", R(-0.35 * buckle + 0.3 * e, side * 0.7 * e, 0))
+		layer(pose, "Jaw", R(0.4 * e))
+	elseif how == "rise" then
+		layer(pose, "Head", R(0.7 * e))
+		layer(pose, "ArmR", R(0.3 * e, 0, 1.3 * e))
+		layer(pose, "ArmL", R(0.3 * e, 0, -1.3 * e))
+	end
+end
+
+-- the whole body going down, in the root's own space (h = the root's height over the ground);
+-- nil: MonsterAnim's plain fall
+function Moves.fall(r: any, e: number, h: number): CFrame?
+	local how = falls(r)
+	local s = r.size
+	local side = if r.seed % 2 > 1 then 1 else -1
+	if how == "back" then
+		return P(0, 0.9 * s * sin(clamp(e, 0, 1) * pi) - h * 0.25 * e, 0) * R(0, 0, side * 2.95 * e)
+	elseif how == "side" then
+		return P(-side * h * 0.35 * e, -h * 0.55 * e, 0) * R(0.05 * e, 0, side * 1.42 * e)
+	elseif how == "face" then
+		local k = clamp((e - 0.25) / 0.75, 0, 1)
+		return P(0, -0.28 * h * sin(clamp(e * 1.6, 0, 1) * pi), 0) * P(0, -h + 0.45 * s * k, 0) * R(-1.45 * k * k, 0, side * 0.12 * k) * P(0, h, 0)
+	elseif how == "heap" then
+		return P(0, -h * 0.42 * e * e, 0) * R(-0.30 * e, 0, side * 0.16 * e)
+	elseif how == "rise" then
+		return P(0, 1.6 * s * e, 0) * R(0, side * 2.4 * e * e, 0)
+	end
+	return nil
 end
 
 Moves.MANNER, Moves.ATTACK, Moves.HURT = MANNER, ATTACK, HURT

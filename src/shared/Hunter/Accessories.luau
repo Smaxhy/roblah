@@ -69,6 +69,7 @@ Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence",
 	(gloves, a mask, a cape, wings) in place of the look's own: R6Rig draws it with that piece's
 	shapes and kit meshes. Ids never change: a save, a life's charm and the items that carry an
 	accessory's stats all point at them. ]]
+local BodyGear = require(script.Parent:WaitForChild("BodyGear") :: any) :: any
 Accessories.SLOTS = {
 	{ id = "head", name = "Head", max = 1, spots = { "head" } },
 	{ id = "face", name = "Face", max = 1, spots = { "face" } },
@@ -83,14 +84,22 @@ Accessories.MAX_WORN = 6
 -- the places on the body the rig draws them (each in one slot; `cap` at once)
 Accessories.SPOTS = {
 	head = { slot = "head", cap = 1 }, face = { slot = "face", cap = 1 }, neck = { slot = "neck", cap = 1 },
-	chest = { slot = "neck", cap = 1 }, ear = { slot = "ears", cap = 1 }, wrist = { slot = "wrists", cap = 2 },
+	chest = { slot = "neck", cap = 1 }, ear = { slot = "ears", cap = 2 }, wrist = { slot = "wrists", cap = 2 },
 	hand = { slot = "hands", cap = 2 }, gloves = { slot = "hands", cap = 1 }, waist = { slot = "waist", cap = 1 },
 	hip = { slot = "waist", cap = 1 }, back = { slot = "back", cap = 1 }, shoulder = { slot = "back", cap = 1 },
 	float = { slot = "back", cap = 1 },
 }
+-- (body gear, Hunter/BodyGear: places of their own, for what's equipped, not for the creator's list)
+Accessories.BODY_SLOTS = {}
+for _, spot in BodyGear.SPOT do
+	table.insert(Accessories.BODY_SLOTS, { id = spot, name = spot, max = 1, spots = { spot }, body = true })
+	Accessories.SPOTS[spot] = { slot = spot, cap = 1, body = true }
+end
 local SLOT_BY_ID = {}
-for _, s in Accessories.SLOTS do
-	SLOT_BY_ID[s.id] = s
+for _, slots in { Accessories.SLOTS, Accessories.BODY_SLOTS } do
+	for _, s in slots do
+		SLOT_BY_ID[s.id] = s
+	end
 end
 -- the kinds the rig can draw, by spot
 Accessories.KINDS = {
@@ -99,7 +108,7 @@ Accessories.KINDS = {
 	ear = { earring = true, stud = true, hoop = true, feather = true, cuff = true },
 	neck = { amulet = true, fang = true, talisman = true, holy = true, token = true, coin = true, chain = true, key = true, crystal = true, torc = true, locket = true, choker = true },
 	chest = { brooch = true, badge = true, ribbon = true, leaf = true, sun = true, medal = true, guild = true },
-	shoulder = { spaulder = true, mantle = true, stole = true, fur = true, veil = true },
+	shoulder = { spaulder = true, bastion = true, mantle = true, stole = true, fur = true, veil = true },
 	wrist = { bracer = true, bracelet = true, beads = true, wrap = true, vambrace = true },
 	hand = { ring = true, signet = true },
 	gloves = { gloves = true },
@@ -186,11 +195,11 @@ A("acc_void_blades", "Orbiting Void Blades", "assassin", "S", "float", "blades",
 A("acc_iron_band", "Iron Arm Band", "tanker", "E", "wrist", "bracer", STEEL, nil, { "guard" }, "A plain iron cuff. It's stopped a goblin's teeth.")
 A("acc_steel_buckle", "Heavy Steel Buckle", "tanker", "E", "waist", "belt", STEEL, nil, { "guard", "power" }, "A belt built to hold up armour, not trousers.")
 A("acc_oak_charm", "Oak-Heart Charm", "tanker", "E", "neck", "token", WOOD, nil, { "vigor", "guard" }, "A disc of old oak. Stubborn wood for a stubborn body.")
-A("acc_rivet_ring", "Riveted Ring", "tanker", "D", "hand", "ring", STEEL, nil, { "power", "guard" }, "Hammered from an armour rivet.")
+A("acc_rivet_ring", "Riveted Ring", "tanker", "D", "hand", "signet", { 122, 112, 104 }, nil, { "power", "guard" }, "Hammered from an armour rivet.")
 A("acc_shield_pin", "Shield-Wall Pin", "tanker", "D", "chest", "badge", STEEL, MANA, { "guard", "power" }, "Given to everyone who held the line in their first break.")
 A("acc_stone_skin", "Stone-Skin Talisman", "tanker", "D", "neck", "talisman", { 140, 140, 136 }, nil, { "guard", "vigor" }, "A grey talisman that makes the skin feel like slate.")
 A("acc_golem_core", "Golem-Core Amulet", "tanker", "C", "neck", "amulet", { 120, 116, 110 }, EMBER, { "guard", "power", "vigor" }, "A golem's core, still faintly warm.")
-A("acc_bastion_spaulder", "Bastion Spaulder", "tanker", "C", "shoulder", "spaulder", STEEL, nil, { "guard" }, "A huge plate for the shield side.")
+A("acc_bastion_spaulder", "Bastion Spaulder", "tanker", "C", "shoulder", "bastion", STEEL, nil, { "guard" }, "A huge plate for the shield side.")
 A("acc_iron_will_girdle", "Iron-Will Girdle", "tanker", "C", "waist", "belt", { 90, 94, 100 }, nil, { "guard", "calm" }, "Wide, heavy and reassuring.")
 A("acc_bulwark_bracers", "Bulwark Bracers", "tanker", "B", "wrist", "bracer", { 120, 124, 132 }, MANA, { "guard", "power", "edge" }, "Thick enough to block with. Tankers do.")
 A("acc_mountain_ring", "Mountain-Root Ring", "tanker", "B", "hand", "ring", { 110, 90, 60 }, GREEN, { "vigor", "guard", "growth" }, "Stone and root from the deepest Gate anyone mapped.")
@@ -201,11 +210,11 @@ A("acc_fortress_sigil", "Fortress Sigil", "tanker", "S", "float", "rune", STEEL,
 
 -- ── RANGER (Agility, and aim) ──
 A("acc_fletcher_kit", "Fletcher's Belt Kit", "ranger", "E", "waist", "pouch", LEATHER, nil, { "heads" }, "Spare points, feathers and twine.")
-A("acc_wolf_tooth", "Wolf-Tooth Cord", "ranger", "E", "neck", "fang", BONE, nil, { "heads", "power" }, "One tooth of an E-rank direwolf.")
+A("acc_wolf_tooth", "Wolf-Tooth Cord", "ranger", "E", "neck", "fang", { 196, 182, 150 }, nil, { "heads", "power" }, "One tooth of an E-rank direwolf.")
 A("acc_thumb_ring", "Archer's Thumb Ring", "ranger", "E", "hand", "ring", BONE, nil, { "heads", "power" }, "A horn ring for a clean release.")
 A("acc_hip_quiver", "Hip Quiver", "ranger", "D", "waist", "quiver", LEATHER, nil, { "power", "heads" }, "A short quiver at the hip, for the arrows you need now.")
 A("acc_hawk_feather", "Hawk Feather", "ranger", "D", "ear", "feather", { 150, 110, 70 }, nil, { "heads" }, "A feather from a hawk that followed a raid party home, tucked in the hair.")
-A("acc_trail_bracer", "Trail Bracer", "ranger", "D", "wrist", "bracer", LEATHER, nil, { "power", "ward" }, "Scuffed, oiled, and full of knife nicks.")
+A("acc_trail_bracer", "Trail Bracer", "ranger", "D", "wrist", "bracer", { 84, 78, 50 }, nil, { "power", "ward" }, "Scuffed, oiled, and full of knife nicks.")
 A("acc_eagle_eye", "Eagle-Eye Talisman", "ranger", "C", "neck", "talisman", GOLD, nil, { "heads", "edge" }, "An eye painted in gold on a strip of hide.")
 A("acc_windleaf", "Windleaf Brooch", "ranger", "C", "chest", "leaf", GREEN, GREEN, { "heads", "power" }, "A leaf from a Gate forest, set in silver. It turns toward the wind.")
 A("acc_hunter_stole", "Hunter's Fur Stole", "ranger", "C", "shoulder", "fur", { 150, 130, 100 }, nil, { "ward", "heads", "power" }, "Warm, light, and the colour of dry grass.")
@@ -246,7 +255,7 @@ A("acc_leather_band", "Plain Leather Band", "any", "E", "wrist", "bracelet", LEA
 A("acc_licence_pin", "Hunter's Licence Pin", "any", "D", "chest", "badge", GOLD, MANA, { "charm", "ward" }, "Proof you're registered. People stand back a little.")
 A("acc_jade_ring", "Jade Ring", "any", "D", "hand", "ring", JADE, nil, { "calm", "heads" }, "Cool green jade. It steadies the hand that wears it.")
 A("acc_gate_compass", "Gate Compass", "any", "D", "waist", "charm", GOLD, MANA, { "ward", "heads" }, "Its needle points to the nearest Gate. Walk the other way.")
-A("acc_crystal_drop", "Crystal-Drop Hairpin", "any", "C", "ear", "earring", SKY, MANA, { "heads", "calm" }, "A teardrop of mana crystal on a pin.")
+A("acc_crystal_drop", "Crystal-Drop Hairpin", "any", "C", "ear", "earring", TEAL, { 150, 255, 230 }, { "heads", "calm" }, "A teardrop of mana crystal on a pin.")
 A("acc_guild_signet", "Guild Signet Ring", "any", "C", "hand", "ring", GOLD, nil, { "charm", "heads" }, "Your guild's crest in gold. Doors open.")
 A("acc_storm_bottle", "Lightning in a Bottle", "any", "C", "waist", "vial", SKY, MANA, { "ward", "calm", "heads" }, "Caught in a thunder-beast's Gate. Uncork in emergencies.")
 A("acc_wisp_charm", "Wisp-Lamp Charm", "any", "B", "waist", "charm", TEAL, TEAL, { "heads", "ward", "calm" }, "A tiny lamp with a wisp inside that knows the way out.")
@@ -335,6 +344,11 @@ local byId = {}
 for _, a in list do
 	byId[a.id] = a
 end
+-- (body gear isn't in the list: it's drawn when it's equipped, never picked in the creator)
+for _, p in BodyGear.list do
+	local id = "acc_" .. string.sub(p.id, 4)
+	byId[id] = { id = id, name = p.name, class = p.class, grade = ({ "E", "D", "C", "B", "A", "S" })[p.grade], slot = p.spot, spot = p.spot, kind = p.model, color = p.color, glow = p.glow, mix = {}, desc = p.desc, body = true }
+end
 
 function Accessories.find(id: any): any
 	return if type(id) == "string" then byId[id] else nil
@@ -370,7 +384,8 @@ end
 
 -- what a list of ids can wear together: known ids, each slot up to its `max`, each spot up to its
 -- `cap`, `max` (MAX_WORN) in all; first come, first kept
-function Accessories.fit(ids: any, max: number?): { string }
+-- (worn: what is equipped, all of it shown: only each place on the body has a limit then)
+function Accessories.fit(ids: any, max: number?, worn: boolean?): { string }
 	local out = {}
 	if type(ids) ~= "table" then
 		return out
@@ -380,7 +395,7 @@ function Accessories.fit(ids: any, max: number?): { string }
 		local a = byId[ids[i]]
 		if a and not seen[a.id] and #out < (max or Accessories.MAX_WORN) then
 			local slot, spot = SLOT_BY_ID[a.slot], Accessories.SPOTS[a.spot]
-			if slot and spot and (inSlot[a.slot] or 0) < slot.max and (atSpot[a.spot] or 0) < spot.cap then
+			if slot and spot and (worn or (inSlot[a.slot] or 0) < slot.max) and (atSpot[a.spot] or 0) < spot.cap then
 				inSlot[a.slot] = (inSlot[a.slot] or 0) + 1
 				atSpot[a.spot] = (atSpot[a.spot] or 0) + 1
 				seen[a.id] = true

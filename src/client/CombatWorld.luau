@@ -27,6 +27,7 @@
 ]]
 
 local CombatWorld = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 -- (v-fx) the layers where a marked blow lands, and the pooled light under a boss's mark
 local CombatFx: any = nil
@@ -240,6 +241,23 @@ function CombatWorld.telegraph(d: any): any
 	if not root or type(d) ~= "table" then
 		return nil
 	end
+	-- (up on a ledge, the floor's marks were hidden under your own feet: they're drawn at the height you
+	-- stand at, on your screen only)
+	pcall(function()
+		local ch = game:GetService("Players").LocalPlayer.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		local y = r and r.Position.Y - 3
+		local at = v3(d.at)
+		if y and y - at.Y > 3 and y - at.Y < 13 and (r.Position - at).Magnitude < 160 then
+			local rp = RaycastParams.new()
+			rp.FilterDescendantsInstances = { ch }
+			local hit = workspace:Raycast(r.Position, Vector3.new(0, -5, 0), rp)
+			if hit and hit.Instance.Name == "Ledge" then
+				d = table.clone(d)
+				d.at = { at.X, hit.Position.Y, at.Z }
+			end
+		end
+	end)
 	local build = SHAPES[d.shape or "circle"] or SHAPES.circle
 	local source = d.source or "monster"
 	local heavy = source == "boss" or source == "elite"
@@ -324,14 +342,14 @@ function CombatWorld.telegraphEnd(d: any)
 	if F then
 		local ground = t.center + Vector3.new(0, 0.1, 0)
 		if t.source == "trap" then
-			pcall(F.trapSpikes, ground, t.reach, d.hit)
+			Watch.try("CombatWorld: trapSpikes", F.trapSpikes, ground, t.reach, d.hit)
 		elseif d.beat then
             -- The directed impact already follows the damaging shape.
             return
         elseif t.source == "elite" then
-			pcall(F.volatileBurst, ground, t.reach)
+			Watch.try("CombatWorld: volatileBurst", F.volatileBurst, ground, t.reach)
 		else
-			pcall(F.slam, ground, t.reach, t.color, d.hit)
+			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit)
 		end
 	end
 end

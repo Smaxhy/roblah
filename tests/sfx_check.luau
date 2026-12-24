@@ -412,7 +412,7 @@ end
 check(#bad == 0, "every Gate event (hum, open, surge, break, close, red, its drone, enter) and city event (siren, crowd panic, radio...) resolves" .. (if #bad > 0 then ": " .. table.concat(bad, ", ") else ""))
 
 -- every name the opening, the title and the live city call WorldSfx by
-local callers = { "src/client/OpeningCutscene.luau", "src/client/UI/TitleMenu.luau", "src/client/HunterLive.luau", "src/client/UiSounds.luau" }
+local callers = { "src/client/OpeningCutscene.luau", "src/client/HunterLive.luau", "src/client/UiSounds.luau" }
 local names, unknown = {}, {}
 for _, path in callers do
 	local src = fs.readFile(path)

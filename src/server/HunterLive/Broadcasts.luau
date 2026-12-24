@@ -90,7 +90,7 @@ Broadcasts.POOLS = {
 		low = { "Only {rank} at {place}. A small team will handle it." },
 		mid = { "{Rank} at {place}: a proper raid team is being put together." },
 		high = { "{Rank} reading at {place}! The top guilds are being called in.", "The meters jumped at {place}: {rank}. Everyone else, stay well back." },
-		crisis = { "{Rank} at {place}. In this High-Danger world, the raid can't wait." },
+		crisis = { "{Rank} at {place}. In a year like this, the raid can't wait." },
 	},
 	raid = {
 		any = {

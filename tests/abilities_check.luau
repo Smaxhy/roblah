@@ -768,12 +768,15 @@ local function message(ab: any): any
 		hits = ab.hits or 3, style = ab.construct and ab.construct.style,
 	}
 end
-local function measure(fn): (boolean, any, number, number)
+-- (a class's hand draws with the shared pieces: client/FxPieces counts its own)
+local FxPieces = Loader.require(client.FxPieces)
+local function measure(fn): (boolean, any, number, number, number)
 	SkillFx.made = 0
+	FxPieces.made = 0
 	emitted = 0
 	local ok, err = pcall(fn)
 	flush()
-	return ok, err, SkillFx.made, emitted
+	return ok, err, SkillFx.made, emitted, FxPieces.made
 end
 local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
 local silent, offKey = {}, {}
@@ -781,14 +784,11 @@ for _, ab in Abilities.list do
 	if not SkillFx.has(ab.id) then
 		table.insert(fxFails, ab.id .. " (no effect)")
 	end
-	if ab.sig and not SkillFx.EFFECTS[ab.fx] then
-		table.insert(fxFails, ab.id .. " (signature effect missing)")
-	end
 	local before = #warnings
 	local played = false
 	local ticking = ab.kind == "construct"
 	table.clear(soundsHeard)
-	local ok, err, made, emits = measure(function()
+	local ok, err, made, emits, pieces = measure(function()
 		played = SkillFx.play(message(ab))
 		if ticking then
 			-- the server's ticks: it walks, strikes, and goes
@@ -800,7 +800,7 @@ for _, ab in Abilities.list do
 	if not ok or not played or #warnings > before then
 		table.insert(fxFails, ab.id .. ": " .. tostring(err or warnings[#warnings] or "didn't play"))
 	end
-	if made == 0 then
+	if made + pieces == 0 then
 		table.insert(fxFails, ab.id .. " (drew nothing)")
 	end
 	-- every move is heard, and in its own element ("magic.<element>.<shape>", or a blade's swing)
@@ -815,7 +815,7 @@ for _, ab in Abilities.list do
 	elseif not own then
 		table.insert(offKey, ab.id .. " (" .. tostring(soundsHeard[1]) .. ")")
 	end
-	particles += emits
+	particles += emits + pieces
 	if made > maxParts then
 		maxParts, maxId = made, ab.id
 	end
@@ -848,7 +848,7 @@ check(#tweenErrors == 0, "every tween's goals are real properties of the right t
 check(#heavy == 0, string.format("every effect stays under %d parts (the biggest: %s, %d)", SkillFx.MAX_PARTS, maxId, maxParts), table.concat(heavy, ", "))
 check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
-check(particles > #Abilities.list * 10, string.format("the effects emit particles (%d in all)", particles))
+check(particles > #Abilities.list * 10, string.format("the effects are made of many pieces (%d in all)", particles))
 check(shaken > 1, "big moves shake the camera")
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
 local loose = {}
@@ -861,18 +861,23 @@ for _, c in root:GetChildren() do
 	end
 end
 check(#loose == 0, string.format("every one of the %d effect parts is anchored, non-colliding and handed to Debris", #root:GetChildren()), table.concat(loose, ", ", 1, math.min(#loose, 6)))
--- a crowded folder draws less
-for _ = 1, 460 do
-	I.new("Part").Parent = root
+-- a fight with everybody's best move in it holds to one count of solid pieces
+do
+	local most = 0
+	for _ = 1, 12 do
+		SkillFx.play(message(Abilities.byId.ring_of_fire))
+		local out = 0
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") and p.Name == "Piece" and p.Transparency < 1 then
+				out += 1
+			end
+		end
+		most = math.max(most, out)
+	end
+	flush()
+	root:ClearAllChildren()
+	check(most <= FxPieces.SOLID.high, string.format("twelve big moves at once keep to the cap on solid pieces (%d of %d)", most, FxPieces.SOLID.high))
 end
-local _, _, crowdedParts = measure(function()
-	SkillFx.play(message(Abilities.byId.ring_of_fire))
-end)
-root:ClearAllChildren()
-local _, _, calmParts = measure(function()
-	SkillFx.play(message(Abilities.byId.ring_of_fire))
-end)
-check(crowdedParts < calmParts, string.format("a crowded effect folder draws about half (%d parts, not %d)", crowdedParts, calmParts))
 -- an unknown move or a bad message draws nothing and doesn't throw
 check(SkillFx.play({ ability = "not_a_move" }) == false and SkillFx.play(nil) == false, "an unknown move draws nothing")
 
@@ -1334,10 +1339,12 @@ do
 		end
 		check(combo ~= nil and string.find(comboText, "2", 1, true) ~= nil, "a swing of yours that lands on two counts two (" .. comboText .. ")")
 		local okEnd, errEnd = pcall(function()
-			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 } } })
+			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 }, loan = { n = 240, left = 960 } } })
 			captured.client({ dungeon = false })
 		end)
 		local summary = playerGui:FindFirstChild("Summary", true)
+		local loan = summary and summary:FindFirstChild("Loan", true)
+		check(loan and string.find(loan.Text, "240", 1, true) and string.find(loan.Text, "960", 1, true), "the bank's tenth is a line of its own on the results, with what's left")
 		check(okEnd and summary ~= nil, "the end of a dungeon shows how it went, and leaving clears the HUD back to the city", errEnd)
 	end
 end

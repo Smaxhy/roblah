@@ -78,7 +78,7 @@ function Dash.left(): (number, number)
     end
 	local t = now()
 	for k = #st.back, 1, -1 do
-		if st.back[k] <= t then
+		if st.back[k] <= t + 0.005 then
 			table.remove(st.back, k)
 		end
 	end
@@ -99,6 +99,16 @@ function Dash.cooldown(): (number, number)
 	end
 	local left = soonest - t
 	return math.clamp(left / Dash.BACK, 0, 1), left
+end
+
+-- seconds until the next one may start: 0 now (a charge in hand and the last one over)
+function Dash.wait(): number
+	local gap = math.max(0, st.last + Dash.GAP - now())
+	if Dash.left() > 0 then
+		return gap
+	end
+	local _, back = Dash.cooldown()
+	return math.max(gap, back)
 end
 
 -- what the body is doing (tests put their own in Dash._sense)
@@ -169,7 +179,7 @@ local function go(ch: any, hrp: any, dir: Vector3, kind: string)
 		mover = lv
 		game:GetService("Debris"):AddItem(lv, def.time + 0.1)
 	end)
-	st.move = { initial=dir, dir = dir, left = def.time, time = def.time, mover = mover, root = hrp, speed = speed, kind = kind, fade = def.fade, level = def.level }
+	st.move = { initial=dir, dir = dir, left = def.time, time = def.time, mover = mover, root = hrp, speed = speed, kind = kind, fade = def.fade, level = def.level, at = now() }
 end
 
 function Dash.step(dt: number)
@@ -187,7 +197,10 @@ function Dash.step(dt: number)
 	if not m then
 		return
 	end
-	m.left -= dt
+	-- (a press comes before the frame's step, and `dt` is the frame BEFORE it: at 20 frames a second a
+	-- dash lost a quarter of its way there. The first step takes only the time that has really gone by)
+	m.left -= if m.at then math.clamp(now() - m.at, 0, dt) else dt
+	m.at = nil
 	if m.left <= 0 or not m.root.Parent then
 		stop()
 		return
@@ -209,11 +222,16 @@ function Dash.step(dt: number)
 	if m.fade then
 		sp = m.speed * (1 - m.fade * (1 - m.left / m.time))
 	end
+	-- (the last frame is cut to what's left of it, so a dash is as long at 20 frames a second as at 144)
+	local cut = m.left < dt
+	if cut then
+		sp *= m.left / dt
+	end
 	pcall(function()
 		if m.mover then
 			if m.level then
                 m.mover.VectorVelocity=m.dir*sp
-            elseif m.fade or m.kind=="slide" then
+            elseif cut or m.fade or m.kind=="slide" then
 				m.mover.PlaneVelocity = Vector2.new(m.dir.X, m.dir.Z) * sp
 			end
 		else
@@ -239,7 +257,7 @@ function Dash.try(wanted: string?): string?
 	end
 	local t = now()
 	local left = Dash.left()
-	if left <= 0 or t - st.last < Dash.GAP then
+	if left <= 0 or t - st.last < Dash.GAP - 0.005 then
 		if opts.onEmpty and left <= 0 then
 			pcall(opts.onEmpty)
 		end

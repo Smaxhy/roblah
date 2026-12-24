@@ -337,6 +337,7 @@ local L: any = {
 	onChest = function() end,
 }
 local D = Dungeon.install(L)
+D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 
 local function step(n: number)
 	for _ = 1, n do

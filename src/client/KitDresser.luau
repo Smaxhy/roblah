@@ -40,6 +40,8 @@
 	  - at most CAP world meshes are laid at once; at the cap the furthest go first
 	  - Hunters, NPCs and monsters are dressed within UNIT_RADIUS (a boss within BOSS_RADIUS), at
 	    most UNITS at once, and undressed again past UNIT_RADIUS x FAR
+	  - someone else's weapon wears its meshes within ARM_RADIUS (the finest pieces a lighter
+	    mesh), and its plain blocks past that; your own and the menus' always the whole model
 	  - SAFE MODE: a dressing error too many, or the client's memory growing past MEM_GROWTH MB
 	    (or over MEM_HARD MB), stops the world's dressing, takes the city's meshes off and halts
 	    the kit build (KitFromData.halt): the plain parts stay, and the city is always walkable.
@@ -70,7 +72,15 @@ KitDresser.limits = true -- radius, cap and undressing in the live world (tests 
 KitDresser.RADIUS = 260 -- the live city is dressed within this many studs of the camera
 KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
 KitDresser.BOSS_RADIUS = 420 -- a boss (it's big, and it's the point)
+KitDresser.ARM_RADIUS = 95 -- someone else's weapon wears its meshes this near; past it, its plain blocks
+KitDresser.MONSTER_ARMS_LOW = 30 -- (on Low, a monster's: armRadius)
 KitDresser.FAR = 1.35 -- undressed past RADIUS x FAR (a margin, so walking back and forth doesn't churn)
+-- a monster wears its far version past this (it gets its full one back a tenth nearer, so nothing flips
+-- to and fro); 0: always the far one (client/Graphics: Low). A boss goes by the level alone, and never
+-- changes in the middle of a move. FULL_UNITS: how many monsters at once wear the full one, nearest first
+KitDresser.LITE_FROM = 120
+KitDresser.FULL_UNITS = 14
+KitDresser.LITE_BOSS = false
 KitDresser.CAP = 2600 -- world meshes laid at once
 KitDresser.UNITS = 70 -- units (not bosses) dressed at once
 KitDresser.MEM_GROWTH = 1500 -- MB the client may grow by while dressing before safe mode
@@ -78,7 +88,7 @@ KitDresser.MEM_HARD = 6500 -- MB over which dressing stops whatever the growth
 KitDresser.ERRORS = 8 -- dressing errors before safe mode
 KitDresser.CELL = 64 -- the grid the live city's parts are filed in
 -- (a phone: a smaller radius and cap; start sets these)
-KitDresser.PHONE = { RADIUS = 170, UNIT_RADIUS = 150, BOSS_RADIUS = 300, CAP = 1000, UNITS = 30, MEM_GROWTH = 600, MEM_HARD = 2000 }
+KitDresser.PHONE = { RADIUS = 170, UNIT_RADIUS = 150, ARM_RADIUS = 60, BOSS_RADIUS = 300, CAP = 1000, UNITS = 30, MEM_GROWTH = 600, MEM_HARD = 2000 }
 
 local MeshLibrary: any, WorldKit: any, Monsters: any, KitFromData: any = nil, nil, nil, nil
 local Workspace: any = nil
@@ -209,7 +219,6 @@ local function sync(rec: any, prop: string)
 		m.Transparency = meshAlpha(rec, p.Transparency)
 	elseif prop == "Color" then
 		m.Color = p.Color
-        if m:GetAttribute("DyedDetail") then pcall(MeshLibrary.detailSurface,m,p,m:GetAttribute("KitRole")) end
 	elseif prop == "Material" then
 		m.Material = p.Material
 	elseif prop == "Reflectance" then
@@ -534,6 +543,167 @@ local function unitRadius(unit: Instance): number
 	return if MonsterKit then MonsterKit.reach(unit, far, KitDresser.UNIT_RADIUS < 200) else far
 end
 
+local function isMonster(unit: Instance): boolean
+	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
+end
+-- how near a unit's weapon wears its meshes: on Low a monster's only close to (its plain blocks,
+-- the same length and swing, read well enough past that; a boss's is what you watch)
+function KitDresser.armRadius(unit: Instance): number
+	if KitDresser.LITE_FROM <= 0 and isMonster(unit) and not unit:GetAttribute("Boss") then
+		return math.min(KitDresser.ARM_RADIUS, KitDresser.MONSTER_ARMS_LOW)
+	end
+	return KitDresser.ARM_RADIUS
+end
+-- how much of its weapon a unit shows: yours and a menu's all of it; someone else's a lighter one
+-- near, and its plain blocks far off (Hunter/MeshLibrary.armLevel)
+local function armLevel(unit: Instance, mode: string, u: any): string
+	if unit:GetAttribute("SmallPicture") then
+		return "lite" -- (a list's small picture, UI/ItemPreview: a page of forty in full is more than is kept)
+	end
+	if mode ~= "live" or not limited() then
+		return "full"
+	end
+	local ok, me = pcall(function()
+		return game:GetService("Players").LocalPlayer
+	end)
+	if ok and me and me.Character == unit then
+		return "full"
+	end
+	local focus = focusAt()
+	local at = focus and posOf(unit)
+	if focus and at then
+		local d = (at - focus).Magnitude
+		local r = KitDresser.armRadius(unit)
+		if d > r * 1.3 or (d > r and (not u or u.arms ~= "lite")) then
+			return "none"
+		end
+	end
+	return "lite"
+end
+-- (gone far: its weapon back to plain blocks, the rest of it as it is)
+local function undressArms(u: any)
+	local keep = {}
+	for _, rec in u.recs do
+		local p = rec.part
+		if p:GetAttribute("KitWeapon") or p:GetAttribute("KitBlock") then
+			pcall(function()
+				local was = current(rec)
+				if was then
+					drop(rec)
+				end
+				if rec.mesh then
+					rec.mesh:Destroy()
+				end
+				if was and p.Parent then
+					p.LocalTransparencyModifier = 0
+					p:SetAttribute("KitHidden", nil)
+					p:SetAttribute("Dressed", nil)
+				end
+			end)
+		else
+			table.insert(keep, rec)
+		end
+	end
+	u.recs = keep
+	u.arms = "none"
+end
+-- ── a monster's level: its full meshes, or its far version ──
+local function bodyLevel(unit: Instance, mode: string): string
+	if mode ~= "live" or not limited() or not isMonster(unit) then
+		return "full"
+	end
+	if unit:GetAttribute("Boss") then
+		return if KitDresser.LITE_BOSS then "lite" else "full"
+	end
+	local focus = focusAt()
+	local at = focus and posOf(unit)
+	return if focus and at and (at - focus).Magnitude > KitDresser.LITE_FROM then "lite" else "full"
+end
+-- every mesh it wears changed for the other level's, all in the same frame: it is never seen without.
+-- (what has no far version keeps the one it has)
+local function relevel(u: any, level: string)
+	if u.body == level then
+		return
+	end
+	u.body = level
+	local recs = u.recs
+	u.recs = {}
+	dressingUnit = u
+	pcall(function()
+		for _, rec in recs do
+			local p, m = rec.part, rec.mesh
+			local role = m and m.Parent and m:GetAttribute("KitRole")
+			local t = nil
+			if current(rec) and type(role) == "string" and not p:GetAttribute("KitWeapon") and not MeshLibrary.SKINNED[role] and MeshLibrary.liteOf(role) then
+				t = MeshLibrary.meshFor(role, level)
+			end
+			if not t then
+				table.insert(u.recs, rec)
+				continue
+			end
+			local new = t:Clone()
+			new.Name = m.Name
+			new:SetAttribute("KitRole", role)
+			new.Anchored, new.CanCollide, new.CanTouch, new.CanQuery, new.Massless = false, false, false, false, true
+			new.Size, new.CFrame, new.Color, new.Material = m.Size, m.CFrame, m.Color, m.Material
+			new.Reflectance, new.CastShadow = m.Reflectance, m.CastShadow
+			new.LocalTransparencyModifier = m.LocalTransparencyModifier
+			for _, c in m:GetChildren() do
+				if c:IsA("WeldConstraint") and c.Part1 == m then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = c.Part0, new
+					w.Parent = new
+				elseif not c:IsA("WeldConstraint") then
+					c.Parent = new -- (a light or a spark it carries)
+				end
+			end
+			drop(rec)
+			new.Parent = m.Parent
+			m:Destroy()
+			track(p, new)
+		end
+	end)
+	dressingUnit = nil
+end
+KitDresser.relevel = relevel
+-- (four times a second) who wears which: the nearest in full, up to FULL_UNITS and LITE_FROM
+local function relevelAll(focus: Vector3)
+	local list = {}
+	for _, u in units do
+		local unit = u.unit
+		if unit.Parent and isMonster(unit) then
+			if unit:GetAttribute("Boss") then
+				local want = if KitDresser.LITE_BOSS then "lite" else "full"
+				-- (never in the middle of a move)
+				if u.body ~= want and unit:GetAttribute("Casting") == nil and unit:GetAttribute("Charging") == nil and os.clock() - (u.blowAt or -10) > 1.5 then
+					relevel(u, want)
+				end
+			else
+				local at = posOf(unit)
+				if at then
+					table.insert(list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	local changes = 0
+	for i, e in list do
+		local want = if i <= KitDresser.FULL_UNITS and e.d < KitDresser.LITE_FROM * 0.9 then "full" else "lite"
+		if e.u.body ~= want then
+			relevel(e.u, want)
+			changes += 1
+			if changes >= 4 then
+				break
+			end
+		end
+	end
+end
+KitDresser.relevelAll = relevelAll
+local lacking: { [any]: any } = {} -- units whose weapon's meshes are still being built
+
 -- may this live unit be dressed now? (near enough, and room for it)
 local function unitNear(unit: Instance): boolean
 	if not limited() then
@@ -673,6 +843,22 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		end
 		dressingUnit = u
 	end
+	MeshLibrary.armLevel = armLevel(unit, mode :: string, u)
+	MeshLibrary.missed = false
+	MeshLibrary.armFirst = mode == "scene"
+	-- (one that wears some of its meshes already keeps to that level)
+	MeshLibrary.bodyLevel = if u and u.body then u.body else bodyLevel(unit, mode :: string)
+	if u then
+		if not u.body then
+			u.body = MeshLibrary.bodyLevel
+			connect(function()
+				return unit:GetAttributeChangedSignal("Attacking")
+			end, function()
+				u.blowAt = os.clock()
+			end)
+		end
+		u.arms = MeshLibrary.armLevel
+	end
 	local ok, err = pcall(function()
 		-- a boss the server marked (its detail needs the kit, which the server hasn't)
 		if Monsters and unit:GetAttribute("Gait") and unit:GetAttribute("Boss") and not unit:GetAttribute("BossDetail") then
@@ -682,6 +868,10 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end)
 	dressingUnit = nil
 	MeshLibrary.conceal = before
+	MeshLibrary.armLevel = "full"
+	MeshLibrary.armFirst = false
+	MeshLibrary.bodyLevel = "full"
+	lacking[keyOf(unit)] = if MeshLibrary.missed then { unit = unit, kind = kind } else nil
 	if not ok then
 		errors += 1
 		warn("[BitLeveling] dressing " .. unit:GetFullName() .. " failed: " .. tostring(err))
@@ -885,11 +1075,13 @@ function KitDresser.tick(now: number?)
 		end
 	end
 	-- at the cap: the dressed ones outside the radius go first, furthest first, for nearer ones
-	if worldLaid >= KitDresser.CAP and candAt <= #candidates then
+	-- (and well over it, the level has just gone down: client/Graphics. The furthest go, near or not)
+	local over = worldLaid > KitDresser.CAP * 1.02
+	if over or (worldLaid >= KitDresser.CAP and candAt <= #candidates) then
 		local out = {}
 		for _, rec in dressedW do
 			local d = (rec.at - focus).Magnitude
-			if d > R then
+			if d > R or over then
 				rec.d = d
 				table.insert(out, rec)
 			end
@@ -898,7 +1090,7 @@ function KitDresser.tick(now: number?)
 			return a.d > b.d
 		end)
 		for _, rec in out do
-			if worldLaid < KitDresser.CAP * 0.9 then
+			if worldLaid < KitDresser.CAP * (if over then 1 else 0.9) then
 				break
 			end
 			undressWorld(rec)
@@ -917,6 +1109,20 @@ function KitDresser.tick(now: number?)
 			end
 		end
 	end
+	for _, u in units do
+		if u.arms == "lite" or u.arms == "none" then
+			local level = armLevel(u.unit, "live", u)
+			if level ~= u.arms then
+				if level == "none" then
+					undressArms(u)
+				else
+					u.arms = level
+					queued[u.key] = { unit = u.unit, kind = "model" }
+				end
+			end
+		end
+	end
+	relevelAll(focus)
 	for _, u in offU do
 		undressUnit(u)
 		if u.unit.Parent then
@@ -987,6 +1193,7 @@ function KitDresser.reset()
 	table.clear(candidates)
 	table.clear(units)
 	table.clear(waiting)
+	table.clear(lacking)
 	table.clear(queued)
 	worldLaid, unitCount, candAt, errors = 0, 0, 1, 0
 	lastFocus, lastGather, gridDirty = nil, -math.huge, true
@@ -1070,6 +1277,17 @@ function KitDresser.start(opts: any?)
 	log(string.format("on: the city's Blender meshes within %d studs of the camera (at most %d at once), people and monsters within %d (at most %d), safe mode past +%d MB", KitDresser.RADIUS, KitDresser.CAP, KitDresser.UNIT_RADIUS, KitDresser.UNITS, KitDresser.MEM_GROWTH))
 	-- every tier of a kit, and a published kit arriving: dress everything again
 	KitFromData.onChange(function(kitName: string, what: string?)
+		if what == "arms" then
+			-- (some weapons' meshes are built: only those who carry them are dressed again)
+			for key, w in lacking do
+				if w.unit.Parent then
+					queued[key] = w
+				else
+					lacking[key] = nil
+				end
+			end
+			return
+		end
 		if what == "progress" then
 			-- (more meshes built mid-tier: the live city near the camera tops up, units again)
 			if kitName == "world" then

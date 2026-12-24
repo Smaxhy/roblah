@@ -162,7 +162,7 @@ return function(L,inv,IV,Kit,scaleTo)
             hp=58+18*math.clamp(#E.near(pos,600)-1,0,8),dmg=1.65,scale=3.6,name=f.def.name,title=f.def.line,take=function() return 1 end})
         if not g then E.finish(ev,"over","The plaza could not open.") return end
         scaleTo(g,ev.rank)
-        L.tuneMob(g,E.near(pos,600),ev.rank)
+        L.tuneMob(g,E.near(pos,600),ev.rank,"boss")
         Kit.fit(L,g,{rank=ev.rank,near=E.near(pos,600)})
         g.home=pos
         f.general=g
@@ -173,7 +173,7 @@ return function(L,inv,IV,Kit,scaleTo)
         ev.endsAt=now+780
         ev.sub="The Borrowed Voice • Central Plaza"
         ev.objective="Open DEFEND CITY and rally to the plaza. Stand in the clear band when the circles appear."
-        E.announce("The emergency channel is speaking in your voice. Rally to Central Plaza!","danger",true)
+        E.announce("The emergency channel is speaking in your voice. Rally to Central Plaza!","danger",true,{inside={pos,2400},title="THE BORROWED VOICE",key="event:"..ev.id})
         B.wreck(f)
         f.wakeAt=now+22
         f.take=g.guard
@@ -234,7 +234,7 @@ return function(L,inv,IV,Kit,scaleTo)
             for _,other in E.list do
                 if ({worldBoss=true,saltwind=true,jeju=true,bigHunt=true,invasion=true,streetWar=true})[other.kind] then return fail("Finish the current city event first.") end
             end
-            if not E.bigFree(now) then return fail("Another major event just happened. Try again in "..math.ceil(E.bigWait(now)).."s.") end
+            if E.handWait(now)>0 then return fail("Another major event just happened. Try again in "..math.ceil(E.handWait(now)).."s.") end
             ev=inv.start({warn=24})
             if not ev then return fail("Could not open the invasion.") end
             E.bigTake(now,"invasion")

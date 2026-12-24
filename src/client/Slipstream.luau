@@ -1,4 +1,5 @@
 -- Layer the pose after Animator and remove our offset before the next pose.
+local Theme=require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Run=game:GetService("RunService")
 local Debris=game:GetService("Debris")
 local Fx=require(script.Parent.CombatFx)
@@ -21,7 +22,7 @@ local function pulse(root,color)
     p.Size=NumberSequence.new(.6,0)
     p.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.15,.1),NumberSequenceKeypoint.new(1,1)})
     p.Parent=att
-    p:Emit(18)
+    require(script.Parent:WaitForChild("FxWatch")).emit(p,18)
     Debris:AddItem(att,.6)
 end
 local offsets={
@@ -81,7 +82,7 @@ return function(f,ch,gui,color)
     meter.AnchorPoint=Vector2.new(.5,1)
     meter.Size=UDim2.fromOffset(198,25)
     meter.Font=Enum.Font.GothamBold meter.TextSize=12 meter.BackgroundTransparency=.22
-    meter.BackgroundColor3=Color3.fromRGB(10,22,36) meter.TextColor3=color meter.Text=""
+    meter.BackgroundColor3=Theme.tint.panelLo meter.TextColor3=color meter.Text=""
     Instance.new("UICorner",meter)
     meter.Parent=gui
     table.insert(f.parts,meter)
@@ -121,7 +122,7 @@ return function(f,ch,gui,color)
         if update>0 then return end
         update=.11
         bar.Size=UDim2.new(charge,0,0,3)
-        bar.BackgroundColor3=if cooling then Color3.fromRGB(255,175,91) else color
+        bar.BackgroundColor3=if cooling then Theme.tint.orange else color
         local status=if f.landing then "LANDING" elseif f.braking then "BRAKE" elseif cooling then "RECHARGE" elseif f.surge then "BOOST" elseif v.Y < -22 then "DIVE" elseif v.Magnitude>2 then "GLIDE" else "HOVER"
         meter.Text=string.format("%s    %d studs/s    %d%%",status,math.floor(v.Magnitude),math.floor(charge*100))
         if f.surge and v.Magnitude>55 then

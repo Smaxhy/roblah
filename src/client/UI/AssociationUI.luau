@@ -10,12 +10,13 @@
 		JOBS       the missions board (server/HunterLive/Missions): jobs, exams, sponsors
 	Every button that can't be pressed says why. The server does every check
 	(server/HunterEstate: hqView, hqDo; server/HunterLive/Missions: hwWork); this only asks.
-		AssociationUI.open(gui, call, toast?, view?, tab?)   AssociationUI.close()
+		AssociationUI.open(gui, call, toast?, view?, tab?, getLicence?)   AssociationUI.close()
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local EstateKit = require(script.Parent:WaitForChild("EstateKit"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local C = Theme.colors
 
 local AssociationUI = {}
@@ -31,7 +32,7 @@ function AssociationUI.close()
 	end
 end
 
-function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, firstTab: string?)
+function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, firstTab: string?, getLicence: (() -> any)?)
 	AssociationUI.close()
 	local m = HunterUi.modal(gui, { name = "Association", title = "The Hunter Association", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssociationUI.close })
 	open = m.frame
@@ -42,6 +43,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 	local k = EstateKit.on(m.body, narrow)
 	local view: any = first
 	local board: any = nil
+	local boardFailed = false
 	local tab = firstTab or "standing"
 	local message: { text: string, good: boolean }? = nil
 	local render: () -> ()
@@ -67,6 +69,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		if res and res.workBoard then
 			board = res.workBoard
 		end
+		boardFailed = board == nil
 		say(res)
 		render()
 	end
@@ -75,7 +78,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			return false, view.away
 		end
 		if not (view and view.licensed) then
-			return false, "For licensed Hunters. The licence comes at 16."
+			return false, "Get your licence first. It's free."
 		end
 		return ok == true, why
 	end
@@ -242,7 +245,15 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 
 	local function jobs()
 		if not board then
-			k.note("Loading the missions board...")
+			if boardFailed then
+				Kit.again(m.body, "The missions board didn't load.", 90, function()
+					boardFailed = false
+					render()
+					task.spawn(work, { op = "view" })
+				end)
+			else
+				k.note("Loading the missions board...")
+			end
 			return
 		end
 		if board.ok == false then
@@ -313,10 +324,32 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		end
 	end
 
+	-- the first look: words at once, then the desk, or a button to ask once more
+	local failed = false
+	local function firstLook()
+		failed = false
+		render()
+		task.spawn(function()
+			local ok, res = pcall(call, "hqView", nil)
+			res = if ok and type(res) == "table" then res else nil
+			if res and res.assoc then
+				view = res.assoc
+			end
+			failed = view == nil
+			say(if res and not res.ok then res else nil)
+			if m.body.Parent then
+				render()
+			end
+		end)
+	end
 	render = function()
 		k.clear()
 		if not view then
-			k.note("Asking the Association...")
+			if failed then
+				Kit.again(m.body, "The Association didn't answer.", 1, firstLook)
+			else
+				k.note("Asking the Association...")
+			end
 			return
 		end
 		m.sub.Text = string.format('%s  ·  <font color="#ffc85a"><b>%s</b></font>  ·  Money <font color="#ffc85a">%s</font>', view.branch and view.branch.name or "", view.tier or "", cash(view.money))
@@ -324,7 +357,18 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			k.note(message.text, if message.good then C.good else C.crimsonHi)
 		end
 		if not view.licensed then
-			k.block(C.crimson, { { text = "The Association's services are for licensed Hunters. Awaken, then get your licence at 16.", color = C.text } }, nil)
+			-- GET MY LICENCE, here as on the life screen: one press (the App's action; server getLicence)
+			k.block(C.crimson, { { text = if view.canLicence then "Your licence is in the drawer with your name on it. No exam, no fee." else "This desk is for licensed Hunters. Your licence comes with your rank, on Rank Day, at 12.", color = C.text } }, if view.canLicence and getLicence then function(side)
+				k.button(side, "GET MY LICENCE", C.accent, true, function()
+					local res = getLicence()
+					if res and res.ok ~= false then
+						local fresh = call("hqView", nil)
+						view = fresh and fresh.assoc or view
+						message = { text = "Licensed. The city and its Gates are open to you.", good = true }
+						render()
+					end
+				end)
+			end else nil)
 		elseif view.away then
 			k.block(C.crimson, { { text = view.away, color = C.text } }, nil)
 		end
@@ -351,16 +395,10 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		end)
 	end
 	m.setTab(tab)
-	render()
-	if not first then
-		task.spawn(function()
-			local res = call("hqView", nil)
-			if res and res.assoc then
-				view = res.assoc
-			end
-			say(res and not res.ok and res or nil)
-			render()
-		end)
+	if first then
+		render()
+	else
+		firstLook()
 	end
 	if tab == "jobs" then
 		task.spawn(work, { op = "view" })

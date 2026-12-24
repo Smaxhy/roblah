@@ -93,6 +93,16 @@ function Ladder.allowed(rank: number?, flags: any?): (number, string?)
 	return 0, string.format("A %s-rank Hunter's mana can't take a trial Gate's pressure. Upgrades start at B-rank (B: 1, A: 2, S: all 3, up to a Monarch). A re-awakening would change that.", RANK_LETTER[math.clamp(r, 1, 6)])
 end
 
+-- how many upgrades a life can still TAKE: its rank's (above) and its difficulty's (the SS+ and the
+-- Monarch are for Hard and Extreme: pack.difficulties[id].upgrades). What was earned stays.
+function Ladder.canTake(rank: number?, flags: any?, most: number?): (number, string?)
+	local n, why = Ladder.allowed(rank, flags)
+	if most and n > most then
+		return most, "The SS+ upgrade and Monarch need a life on Hard or Extreme."
+	end
+	return n, why
+end
+
 -- the tier a life can USE of what its record holds
 function Ladder.effective(stored: number?, rank: number?, flags: any?): number
 	local cap = Ladder.allowed(rank, flags)

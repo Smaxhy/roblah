@@ -14,7 +14,7 @@
 	A light jab has the first three and is gone in a tenth of a second.
 
 		BlowFx.struck(pos, o)      o = { dir, line (which way the cut ran), color, element, force
-		                           (0..3), kind = "cut" | "blunt" | "pierce" | "fist" | "claw" |
+		                           (0..3), on (what it struck: MATTER), skin (its colour), kind = "cut" | "blunt" | "pierce" | "fist" | "claw" |
 		                           "bolt", crit, mine, floor (its height), size }
 		BlowFx.crescent(cf, o)     cf: looks along the blow as it lands, its up the axis the weapon
 		                           turns about (so it runs from its right to its left). o =
@@ -41,6 +41,25 @@ local function C(): any
 		CombatFx = require((script.Parent :: any).CombatFx)
 	end
 	return CombatFx
+end
+-- the pieces every effect is made of (client/FxPieces), and this blow's look for them
+local Pieces: any = nil
+local function X(): any
+	if Pieces == nil then
+		local ok, m = pcall(function()
+			return require((script.Parent :: any).FxPieces)
+		end)
+		Pieces = if ok and m then m else false
+	end
+	return Pieces or nil
+end
+local function lookOf(pos: Vector3, o: any, color: Color3?, floorY: number?): any
+	local x = X()
+	if not x then
+		return nil
+	end
+	local el = if o.element ~= "physical" and o.element ~= "none" then o.element else nil
+	return x.look({ at = pos, dir = o.dir, element = el, hue = if el then nil else color, burns = el == nil, me = o.mine == true, tier = 3, floor = floorY })
 end
 -- (tests hand it over)
 function BlowFx.useCombatFx(m: any)
@@ -271,6 +290,35 @@ SHAPE.ray = function(c)
 end
 SHAPE.bolt = SHAPE.star
 
+-- what comes off the thing that was struck (HitSfx.surfaceOf names it): only metal throws a full
+-- fan of sparks, the rest throw bits of themselves
+local M_ = Enum.Material
+local MATTER: { [string]: any } = {
+	metal = { sparks = 1.25 },
+	stone = { sparks = 0.45, color = Color3.fromRGB(134, 130, 126), n = 5, material = M_.Slate, size = 0.26 },
+	shell = { sparks = 0.35, color = Color3.fromRGB(74, 58, 46), n = 4, size = 0.22, long = 1.6 },
+	bone = { sparks = 0.3, color = Color3.fromRGB(214, 206, 184), n = 4, size = 0.15, long = 2.6 },
+	wood = { sparks = 0.15, color = Color3.fromRGB(126, 92, 58), n = 5, material = M_.Wood, size = 0.13, long = 4 },
+	ice = { sparks = 0.35, color = Color3.fromRGB(186, 226, 246), n = 5, material = M_.Ice, size = 0.2, long = 2 },
+	slime = { sparks = 0.1, n = 6, size = 0.3, drop = true },
+	ghost = { sparks = 0.3, puff = Color3.fromRGB(150, 164, 196) },
+	hide = { sparks = 0.4, puff = Color3.fromRGB(120, 106, 90) },
+	flesh = { sparks = 0.45 },
+}
+BlowFx.MATTER = MATTER
+local function matter(S: any, F: any, pos: Vector3, on: any, own: Color3?, dir: Vector3?, f: number, k: number, low: boolean): number
+	local m = MATTER[on]
+	if not m then
+		return 1
+	end
+	if m.n and k > 0.4 then
+		F.chips(pos, math.max(2, math.floor(m.n * (0.6 + f * 0.35) * (if low then 0.5 else 1))), own or m.color or Color3.fromRGB(120, 200, 130), { dir = dir, material = m.material, long = m.long, size = m.size * (1.2 + f * 0.25), drop = m.drop })
+	elseif m.puff and S and not low and k > 0.4 then
+		S.burst("puff", pos, 2, { dir = dir, spread = 0.6, speed = { 4, 8 }, drag = 5, size = { { 0, 0.5 + f * 0.2 }, { 1, 1.1 + f * 0.4 } }, lifeRange = { 0.25, 0.4 }, alpha = { { 0, 0.6 }, { 0.5, 0.4 }, { 1, 0 } }, color = m.puff, rot = "random", dark = true })
+	end
+	return m.sparks
+end
+
 function BlowFx.struck(pos: Vector3, o: any?): boolean
 	o = o or {}
 	local F = C()
@@ -291,14 +339,14 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	if crit then
 		color = GOLD:Lerp(color, 0.25)
 	end
-	local hot = WHITE:Lerp(color, 0.12)
 	local rot = BlowFx.angle(dir) + (math.random() - 0.5) * 24
 	local cutRot = BlowFx.angle(if typeof(o.line) == "Vector3" then o.line else dir)
 
+	local flying = matter(if drawn(S, "hitstar") then S else nil, F, pos, o.on, o.skin, dir, f, k, q.low)
 	if not drawn(S, "hitstar") then
 		-- (no pictures on this device: the same beats in Neon)
 		F.coreFlash(pos, color, (0.5 + f * 0.28), 0.08 + f * 0.025)
-		F.needles(pos, WHITE:Lerp(color, 0.4), math.max(2, math.floor((3 + f * 2.4) * k)), { dir = dir, spread = if dir then 0.42 else 1, len = 0.9 + f * 0.5, speed = 4 + f * 2, width = 0.07 + f * 0.03, dur = 0.14 + f * 0.04, gravity = 0.8 })
+		F.needles(pos, WHITE:Lerp(color, 0.4), math.max(2, math.floor((3 + f * 2.4) * k * flying)), { dir = dir, spread = if dir then 0.42 else 1, len = 0.9 + f * 0.5, speed = 4 + f * 2, width = 0.07 + f * 0.03, dur = 0.14 + f * 0.04, gravity = 0.8 })
 		if f >= 1.2 or crit then
 			F.shockRing(pos, WHITE:Lerp(color, 0.4), 1.4 + f, { dur = 0.2 + f * 0.03, width = 0.12 + f * 0.05, thick = 0.05, segs = 12, normal = dir, delay = 0.04 })
 		end
@@ -311,8 +359,14 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 		return true
 	end
 
-	-- 1. contact: white for two frames, small, right where it touched
-	S.emit("dot", { at = pos, life = 0.045 + f * 0.006, size = { { 0, R * 1.15 }, { 1, R * 0.7 } }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.08), bright = F.bright(2) })
+	-- 1. contact: white for two frames, small, right where it touched; a heavy one has the long thin
+	-- rays every big blow has
+	local P = lookOf(pos, o, color, floorY)
+	if P and f >= 1.2 then
+		X().core(P, pos, R * (0.8 + f * 0.2), { rays = 0.58 })
+	elseif k > 0.5 then -- (in a crowd of blows the shape alone says it)
+		S.emit("dot", { at = pos, life = 0.045 + f * 0.006, size = { { 0, R * 1.15 }, { 1, R * 0.7 } }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.08), bright = F.bright(2) })
+	end
 	-- 2. what struck it: a shape of its own for each kind of weapon, in its colour
 	local life = 0.13 + f * 0.03
 	local shape = SHAPE[o.shape or kind] or SHAPE.blunt
@@ -334,8 +388,10 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	-- 4. sparks, the way it went
 	if NO_SPARKS[o.shape or kind] then
 		-- (petals, pages and a dark that closes throw no sparks)
+	elseif P then
+		X().sparks(P, pos, 1.5 + f * 1.25, { dir = dir, spread = if dir then (if kind == "pierce" then 18 else 30) else nil, n = (4 + f * f * 5) * k * P.q * flying })
 	else
-	F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * k * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })
+		F.sparkSpray(pos, color, math.max(2, math.floor((3 + f * 4) * k * flying * (if q.low then 0.5 elseif o.mine then 1 else 0.7))), { dir = dir, spread = if dir then (if kind == "pierce" then 0.22 else 0.42) else 1, speed = 15 + f * 6, len = 0.75 + f * 0.22, floor = floorY + 0.1, life = 0.8 + f * 0.12 })
 	end
 	if el ~= "physical" and el ~= "none" then
 		F.later(0.03, function()
@@ -345,18 +401,24 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	-- 5. a heavy one: the ring across the blow, its smoke, the floor under it
 	-- (a cut opens a line, not a ring: only the heaviest push the air as well)
 	if (crit or f >= (if kind == "cut" or kind == "claw" or kind == "pierce" then 2.1 else 1.5)) and not OWN_RING[o.shape or kind] then
-		S.plane("shockring", { at = pos, normal = dir or V(0, 1, 0), faceCamera = true, delay = 0.045, life = 0.2 + f * 0.03, size = { { 0, R * 1.6 }, { 0.4, R * 3.9 }, { 1, R * 4.8 } }, alpha = { { 0, 0.95 }, { 0.35, 0.75 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.5), bright = F.bright(1.7), rot = math.random() * 360 })
+		if P then
+			X().ring(P, pos, R * 1.9, { up = true, normal = dir or V(0, 1, 0), lift = 0, t0 = 0.035, life = 0.26 + f * 0.04 })
+		end
 	end
 	if f >= 1.2 then
-		if not q.low then
+		if not q.low and k > 0.5 then
 			S.burst("puff", pos, math.floor(1 + f), { dir = dir, spread = 0.7, speed = { 6, 12 }, drag = 5.5, size = { { 0, R * 0.5 }, { 0.3, R * 1.05 }, { 1, R * 1.3 } }, sizeRange = { 0.7, 1.15 }, lifeRange = { 0.3, 0.52 }, delay = 0.04,
 				alpha = { { 0, 0.85 }, { 0.45, 0.6 }, { 1, 0 } }, color = Color3.fromRGB(128, 122, 124):Lerp(color, 0.16), rot = "random", spin = { -60, 60 }, dark = true })
 		end
 	end
 	if f >= 1.9 and pos.Y - floorY < 5.5 then
 		F.later(0.05, function()
-			BlowFx.ground(V(pos.X, floorY, pos.Z), { radius = 1.5 + f * 1.05, color = color, light = true })
+			BlowFx.ground(V(pos.X, floorY, pos.Z), { radius = 1.5 + f * 1.05, color = color, element = o.element, mine = o.mine, light = f < 2.5, dir = dir })
 		end)
+	end
+	-- 6. the end of a string: its light behind it, the last to go
+	if P and f >= 2.4 then
+		X().shafts(P, pos, 2 + f, { alpha = 0.45, life = 0.6 })
 	end
 	return true
 end
@@ -430,8 +492,18 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 		dur += sweep * 0.5
 	end
 	-- the arc's edge as a thin ribbon that turns with the view (a crescent seen edge-on is a line)
-	F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = if headAt then sweep * 1.6 else sweep, headAt = headAt, plane = false, follow = o.follow })
-	if not drawn(S, "crescent", "plane") then
+	-- (our picture isn't there: its stand-in is a ribbon already, and two never lie quite the same)
+	local pic = drawn(S, "crescent", "plane")
+	local whole = pic and S.built ~= nil and S.built("crescent")
+	local from = o.follow and o.follow.CFrame.Position
+	local function gone(): Vector3
+		local d = if o.follow and o.follow.Parent then o.follow.CFrame.Position - from else Vector3.zero
+		return if d.Magnitude < 18 then d else Vector3.zero
+	end
+	if whole or not pic then
+		F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = if headAt then sweep * 1.6 else sweep, headAt = headAt, plane = false, follow = o.follow })
+	end
+	if not pic then
 		return true
 	end
 	-- the picture: its circle's middle on cf, 0.30 of its half below the picture's middle
@@ -446,14 +518,14 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 	local ends = if mirror then cf.RightVector else -cf.RightVector
 	local tex = if cf.LookVector:Cross(n):Dot(ends) > 0 then "crescent" else "crescent_l"
 	local function lay(k: number, life: number, c: Color3, alpha: any, br: number?, lift: number, delay: number?)
-		S.plane(tex, { at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
+		S.plane(tex, { follow = if from then gone else nil, at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
 	end
 	if not q.low then
 		lay(1.05, dur * 1.2, ink(color, 0.82), { { 0, 0.7 }, { 0.6, 0.5 }, { 1, 0 } }, nil, -0.02) -- (its dark)
 	end
 	lay(1, dur * 1.05, color, { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, F.bright(2), 0.01)
 	lay(0.985, dur * 0.7, light, { { 0, 1 }, { 0.5, 0.8 }, { 1, 0 } }, F.bright(3), 0.03)
-	if f >= 1.7 and not q.low then
+	if f >= 1.7 and not q.low and whole then
 		lay(1.14, dur * 1.35, color, { { 0, 0.55 }, { 1, 0 } }, F.bright(1.3), 0, 0.03) -- (a heavy blow drags the air)
 	end
 	-- sparks off the end of it, the way it was going
@@ -494,7 +566,7 @@ end
 
 -- ── the floor ─────────────────────────────────────────────────────────────────────────
 -- o: { radius, color (what glows in the cracks; nil: nothing), light = true (a small one),
---      life, rocks, dir (heaved away from it) }
+--      life, element, mine, dir (heaved the way it went) }
 function BlowFx.ground(at: Vector3, o: any?): boolean
 	o = o or {}
 	local F = C()
@@ -502,48 +574,19 @@ function BlowFx.ground(at: Vector3, o: any?): boolean
 	if k <= 0 then
 		return false
 	end
-	local S = sprites()
-	local q = F.quality()
 	local R = o.radius or 4
-	local stone, material, y = BlowFx.surface(at)
+	local _, _, y = BlowFx.surface(at)
+	local P = lookOf(V(at.X, y, at.Z), { element = o.element, dir = o.dir, mine = o.mine ~= false }, o.color or Color3.fromRGB(255, 190, 120), y)
+	if not P then
+		return false
+	end
 	local g = V(at.X, y, at.Z)
-	local life = o.life or (1.5 + R * 0.12)
-	local rot = math.random() * 360
-	if drawn(S, "fissure", "plane") then
-		S.plane("fissure", { at = g + V(0, 0.05, 0), normal = V(0, 1, 0), life = life, size = { { 0, R * 0.7 }, { 0.05, R * 2.2 }, { 1, R * 2.25 } }, alpha = { { 0, 1 }, { 0.6, 0.85 }, { 1, 0 } }, color = Color3.fromRGB(14, 12, 14), rot = rot, dark = true })
-		if o.color then
-			-- (what is hot in it, cooling)
-			S.plane("fissure", { at = g + V(0, 0.07, 0), normal = V(0, 1, 0), life = math.min(0.8, life * 0.4), size = { { 0, R * 0.6 }, { 0.12, R * 2 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.4, 0.7 }, { 1, 0 } }, color = WHITE:Lerp(o.color, 0.6), color1 = o.color:Lerp(BLACK, 0.4), bright = F.bright(2.4), rot = rot })
-		end
-	else
-		F.decal(g + V(0, 0.05, 0), "earth", R * 0.7, life)
-	end
-	-- slabs of this floor, tipped up round the edge: up fast, held, sunk back
-	local n = math.floor((o.rocks or (3 + R * 0.9)) * (if q.low then 0.4 elseif o.light then 0.75 else 1) + 0.5)
-	local a0 = math.random() * 6.28
-	for i = 1, n do
-		local a = a0 + (i + (math.random() - 0.5) * 0.7) / n * 6.283
-		local s = (0.45 + math.random() * 0.75) * (0.55 + R * 0.12)
-		local d = R * (0.62 + math.random() * 0.4)
-		local out = V(math.cos(a), 0, math.sin(a))
-		local spot = g + out * d
-		local tilt = math.rad(18 + math.random() * 34)
-		local frame = CFrame.lookAt(spot, spot + out) * CFrame.Angles(tilt, (math.random() - 0.5) * 0.7, (math.random() - 0.5) * 0.5)
-		local size = V(s * (1 + math.random() * 0.8), s * 0.5, s * (0.9 + math.random() * 0.5))
-		local tone = stone:Lerp(BLACK, 0.12 + math.random() * 0.24)
-		local hold = life * (0.75 + math.random() * 0.25)
-		F.livePart(nil, { Size = size, Color = tone, Material = material, CFrame = frame - V(0, s, 0), Transparency = 0 }, hold, function(p: BasePart, t: number)
-			local rise = math.clamp(t * hold / 0.07, 0, 1)
-			local sink = math.clamp((t - 0.72) / 0.28, 0, 1)
-			p.CFrame = frame + V(0, -s * 0.95 * (1 - rise * (2 - rise)) - s * 1.1 * sink * sink + s * 0.05, 0)
-		end)
-	end
-	F.debris(g + V(0, 0.4, 0), math.floor((if o.light then 2 else 4) + R * 0.3), stone, R * 1.3, 0.3 + R * 0.03)
-	if drawn(S, "puff") then
-		S.burst("puff", g + V(0, 0.4, 0), if q.low then 2 else math.floor(3 + R * 0.7), { down = 0.42, speed = { R * 2, R * 3.6 }, drag = 4.4, size = { { 0, R * 0.16 }, { 0.3, R * 0.42 }, { 1, R * 0.6 } }, sizeRange = { 0.6, 1.2 }, lifeRange = { 0.35, 0.75 }, floor = y + R * 0.12,
-			alpha = { { 0, 0.75 }, { 0.4, 0.55 }, { 1, 0 } }, color = stone:Lerp(Color3.fromRGB(190, 180, 170), 0.55), rot = "random", spin = { -40, 40 }, dark = true })
-	else
-		F.dust(g, 1, 4)
+	X().ground(P, g, R, { dir = o.dir, n = if o.light then 0.55 else 0.9, life = o.life })
+	X().mark(P, g, R * 0.8, o.life or (1.5 + R * 0.12), { embers = not o.light })
+	X().dust(P, g, R, { n = if o.light then 3 else 6 })
+	if o.color and not o.light then
+		X().cool(P, g, R * 0.6, 0.7)
+		X().ring(P, g, R * 1.1)
 	end
 	return true
 end

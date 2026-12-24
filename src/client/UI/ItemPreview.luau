@@ -18,6 +18,7 @@
 			      fit              how far back the camera sits (a weapon 0.74, a gem 1.1)
 		ItemPreview.weapon(parent, gearId, opts)    ItemPreview.gem(parent, kind, grade, opts)
 		ItemPreview.wearable(parent, wearableId, opts)
+		ItemPreview.lazy(slot, item, opts)      the same, drawn when it is on the screen (for a grid)
 		ItemPreview.rarity(stars, shiny) -> { color, glow, label, name }
 		ItemPreview.rarityColor(rarity) -> Color3   (a wearable's: common .. legendary)
 		ItemPreview.gradeColor(grade) -> Color3
@@ -313,6 +314,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 		end
 	end)
 	local parts = {}
+	local sockets = {} -- (unseen: where the weapon's own meshes are laid, client/KitDresser)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= torso and d ~= right and d ~= left then
 			d.Anchored = true
@@ -320,6 +322,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 			local fb = d:FindFirstChild("FallbackShape")
 			if fb and fb:IsA("SpecialMesh") and fb.Scale.X < 0.01 then
 				d.Transparency = 1
+				table.insert(sockets, d)
 			else
 				table.insert(parts, d)
 			end
@@ -340,9 +343,11 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 	end
 	if off > 0 and main > 0 then
 		local move = CFrame.new(0.95, 0.2, 0.7) * CFrame.Angles(0, 0, math.rad(-28)) * left.CFrame:Inverse()
-		for _, d in parts do
-			if d.CFrame.Position.X < -0.6 then
-				d.CFrame = move * d.CFrame
+		for _, list in { parts, sockets } do
+			for _, d in list do
+				if d.CFrame.Position.X < -0.6 then
+					d.CFrame = move * d.CFrame
+				end
 			end
 		end
 	end
@@ -350,12 +355,19 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 	return parts, { base = base, stars = stars, shiny = shiny, enchants = enchants, element = el }
 end
 
+-- (client/UI/ForgeStage builds the same weapon on its anvil) a weapon's visible parts into a model,
+-- and the box round some parts: centre, long axis, reach
+ItemPreview.build = weaponModel
+ItemPreview.shapeOf = shapeOf
+
 -- ── the holder: a framed viewport ──────────────────────────────────────────────────────────
 local function holder(parent: Instance?, opts: any, accent: Color3, tagText: string?): (Frame, ViewportFrame)
 	local corner = opts.corner or 8
 	local f = new("Frame", {
 		Name = opts.name or "ItemPreview",
-		BackgroundColor3 = C.panelLo,
+		-- (white under the gradient: a gradient multiplies, and over a dark colour it was black)
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = if opts.frame == false then 1 else 0,
 		BorderSizePixel = 0,
 		Size = opts.size or UDim2.fromOffset(120, 120),
 		Position = opts.position or UDim2.new(),
@@ -365,7 +377,7 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 		ClipsDescendants = true,
 	}, {
 		Kit.corner(corner),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(accent:Lerp(C.panel, 0.72), C.panelLo) }),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(accent, 0.36)) }),
 	})
 	local z = (opts.zIndex or 1)
 	if opts.frame ~= false then
@@ -406,11 +418,11 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = tagText,
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = accent,
 			ZIndex = z + 2,
 			Parent = f,
-		}, { Kit.corner(4), Kit.padding(0, 5, 0, 5) })
+		}, { Kit.corner(5), Kit.padding(0, 5, 0, 5) })
 	end
 	if parent then
 		f.Parent = parent
@@ -497,6 +509,11 @@ function ItemPreview.weapon(parent: Instance?, gearId: string, opts: any?): any
 	local model = Instance.new("Model")
 	model.Name = "Item"
 	local parts, info = weaponModel(model, gearId)
+	-- (a list's small picture: the lighter meshes, client/KitDresser)
+	local size = opts.size
+	if opts.light or (size and size.X.Scale == 0 and size.X.Offset <= 130) then
+		model:SetAttribute("SmallPicture", true)
+	end
 	local rar = ItemPreview.rarity(info and info.stars or 1, info and info.shiny)
 	local f, vp = holder(parent, opts, rar.color, rar.label)
 	if info then
@@ -571,6 +588,7 @@ local function wearHunter(): any
 				wearMods = {
 					Wearables = require(h:WaitForChild("Wearables") :: any),
 					R6Rig = require(h:WaitForChild("R6Rig") :: any),
+					GarbSets = require(h:WaitForChild("GarbSets") :: any),
 				}
 			end
 		end)
@@ -579,13 +597,7 @@ local function wearHunter(): any
 end
 ItemPreview.wearHunter = wearHunter
 
-ItemPreview.RARITY_COLORS = {
-	common = Color3.fromRGB(200, 200, 206),
-	uncommon = Color3.fromRGB(122, 214, 140),
-	rare = Color3.fromRGB(110, 170, 255),
-	epic = Color3.fromRGB(190, 120, 255),
-	legendary = Color3.fromRGB(255, 200, 90),
-}
+ItemPreview.RARITY_COLORS = Theme.rarity
 function ItemPreview.rarityColor(rarity: string?): Color3
 	return ItemPreview.RARITY_COLORS[rarity or "common"] or ItemPreview.RARITY_COLORS.common
 end
@@ -603,7 +615,16 @@ local function partsOf(model: Instance): { BasePart }
 	end
 	return out
 end
--- the accessory's own parts (a template Model, or nil when the rig can't draw it)
+-- boots have no accessory: they show as the pair they put on your feet (Hunter/GarbSets.WORN_BOOTS)
+local function shoeOf(w: any): string?
+	local M = wearHunter()
+	if not w or w.slot ~= "feet" or not (M and M.GarbSets) then
+		return nil
+	end
+	return M.GarbSets.WORN_BOOTS[w.id] or "boots"
+end
+-- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
+-- a pair of shoes
 local function pieceOf(accId: string): Model?
 	local hit = pieceCache[accId]
 	if hit ~= nil then
@@ -625,13 +646,25 @@ local function pieceOf(accId: string): Model?
 			bareNames = names
 		end
 		local opts = table.clone(STAND_OPTS)
-		opts.accessories = { accId }
-		local worn = M.R6Rig.build({}, opts)
+		local shoe = string.match(accId, "^shoes:(.+)$")
+		local mesh: { [string]: boolean } = {}
+		if shoe then
+			for _, r in M.GarbSets.shoes(shoe) do
+				mesh[r[1]] = true
+			end
+		else
+			opts.accessories = { accId }
+		end
+		local worn = M.R6Rig.build(if shoe then { shoes = shoe } else {}, opts)
 		local seen: { [string]: number } = {}
 		local fresh: { BasePart } = {}
 		for _, p in partsOf(worn) do
 			seen[p.Name] = (seen[p.Name] or 0) + 1
-			if seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
+			if shoe then
+				if mesh[string.match(tostring(p:GetAttribute("GarbMesh") or ""), "^([%w_]+)%.") or ""] then
+					table.insert(fresh, p)
+				end
+			elseif seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
 				table.insert(fresh, p)
 			end
 		end
@@ -649,7 +682,10 @@ local function pieceOf(accId: string): Model?
 			c.Anchored = true
 			c.CanCollide = false
 			c.Parent = piece
-			if c.Transparency < 0.99 then
+			-- (a modelled piece is an unseen part until its mesh is laid on it, which happens once it is
+			-- in a picture on the screen: Hunter/Garb. A copy starts undressed.)
+			c:SetAttribute("GarbDressed", nil)
+			if c.Transparency < 0.99 or c:GetAttribute("GarbMesh") ~= nil then
 				visible += 1
 			end
 		end
@@ -728,16 +764,24 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
 	local accId = nil
 	pcall(function()
-		accId = w and M.Wearables.visualOf(w)
+		local shoe = shoeOf(w)
+		accId = if shoe then "shoes:" .. shoe else w and M.Wearables.visualOf(w)
 	end)
 	local model = accId and clonePiece(accId)
+	if model and w.slot == "feet" and type(w.color) == "table" then
+		for _, p in partsOf(model) do
+			if string.match(p.Name, "_trim$") then
+				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+			end
+		end
+	end
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false
 		local icon = "misc.star"
 		for _, s in (M and M.Wearables.SLOTS) or {} do
 			if w and s.kind == w.slot then
-				icon = s.icon
+				icon = if Theme.isHunter() then "slot." .. w.slot else s.icon
 				break
 			end
 		end
@@ -762,11 +806,12 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	model.Name = "Item"
 	local parts = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
+		if d:IsA("BasePart") and (d.Transparency < 0.99 or d:GetAttribute("GarbMesh") ~= nil) then
 			table.insert(parts, d)
 		end
 	end
-	for _, p in stand(model, parts, color) do
+	-- (on a tile of its own the piece fills the picture: no stand under it)
+	for _, p in if opts.frame == false then {} else stand(model, parts, color) do
 		table.insert(parts, p)
 	end
 	local h = frameUp(f, vp, model, parts, opts, 0, 0.8)
@@ -777,6 +822,82 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	h.side = h.axis:Cross(h.perp).Unit
 	place(h)
 	return h
+end
+
+-- PICTURES FOR A GRID: ItemPreview.lazy(slot, item, opts) draws the item into `slot` when it is on
+-- the screen, one a frame, so a bag of eighty things opens at once and a phone never stalls.
+-- One that has gone well off the screen is let go, and drawn again when it's back: only what can be
+-- seen costs anything.
+local waiting: { any } = {}
+local drawnNow: { any } = {}
+local filling = false
+local function onScreen(f: GuiObject, margin: number?): boolean
+	local far = margin or 60
+	-- (a size that can't be read is drawn: only one that was read and is nothing waits)
+	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize", Vector2.new(60, 60))
+	if s.X <= 2 then
+		return false
+	end
+	local at = f:FindFirstAncestorWhichIsA("ScrollingFrame")
+	while at do
+		local p, z = Kit.measure(at, "AbsolutePosition"), Kit.measure(at, "AbsoluteSize", Vector2.new(60, 600))
+		if a.Y > p.Y + z.Y + far or a.Y + s.Y < p.Y - far then
+			return false
+		end
+		at = at:FindFirstAncestorWhichIsA("ScrollingFrame")
+	end
+	return true
+end
+function ItemPreview.lazy(slot: GuiObject, item: any, opts: any?)
+	opts = table.clone(opts or {})
+	if opts.light == nil then
+		opts.light = opts.spin ~= true -- (a turning one is the big picture of a page)
+	end
+	table.insert(waiting, { slot = slot, item = item, opts = opts })
+	if filling then
+		return
+	end
+	filling = true
+	task.spawn(function()
+		task.wait()
+		local looked = 0
+		while #waiting > 0 or #drawnNow > 0 do
+			local drew = false
+			for i = #waiting, 1, -1 do
+				if waiting[i].slot.Parent == nil then
+					table.remove(waiting, i)
+				end
+			end
+			for i, w in waiting do
+				if onScreen(w.slot) then
+					table.remove(waiting, i)
+					local ok, h = pcall(ItemPreview.item, w.slot, w.item, w.opts)
+					w.handle = if ok and type(h) == "table" then h else nil
+					if w.handle then
+						table.insert(drawnNow, w)
+					end
+					drew = true
+					break
+				end
+			end
+			if not drew and os.clock() - looked > 0.4 then
+				looked = os.clock()
+				for i = #drawnNow, 1, -1 do
+					local w = drawnNow[i]
+					if w.slot.Parent == nil then
+						table.remove(drawnNow, i)
+					elseif not onScreen(w.slot, 500) then
+						table.remove(drawnNow, i)
+						pcall(w.handle.destroy)
+						w.handle = nil
+						table.insert(waiting, w)
+					end
+				end
+			end
+			task.wait(if drew then nil else 0.2)
+		end
+		filling = false
+	end)
 end
 
 function ItemPreview.item(parent: Instance?, item: any, opts: any?): any

@@ -295,7 +295,7 @@ function Mod.install(L: any): any
 				rank, key, wait = math.max(1, prank - 1), "practice", PRACTICE_COOL
 			else
 				if fx.gate <= 0 then
-					return { ok = false, error = "You don't hold a private Gate licence. Buy one on the ASSETS screen." }
+					return { ok = false, error = "You don't hold a private Gate licence. Buy one in MY PLACES." }
 				end
 				rank, key, wait = math.clamp(math.floor(tonumber(type(payload) == "table" and payload.rank) or fx.gate), 1, fx.gate), "gate", GATE_COOL
 			end
@@ -323,7 +323,7 @@ function Mod.install(L: any): any
 			end
 			local fx = Assets.fx(life)
 			if not fx.guards then
-				return { ok = false, error = "You have no bodyguards. Hire a team on the ASSETS screen." }
+				return { ok = false, error = "You have no bodyguards. Hire a team in MY PLACES." }
 			end
 			if not (Npcs.hunters and Npcs.hunters.friendly) then
 				return { ok = false, error = "Nobody is free right now." }

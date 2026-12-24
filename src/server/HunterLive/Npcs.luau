@@ -927,6 +927,14 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	return m
 end
 
+-- something that came out of a Gate into the street: for this long the NPC Hunters leave the kill
+-- to the players near it (Allies)
+Npcs.LINE = 50
+function Npcs.holdLine(m: any): any
+	m.line = os.clock() + Npcs.LINE
+	return m
+end
+
 -- a whole pack at once (what a break could call instead of choosing kinds itself)
 function Npcs.spawnPack(rank: number, at: Vector3, incidentId: number, count: number): { any }
 	local out = {}
@@ -1105,6 +1113,11 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			end
 		end
 		if not root or m.hum.Health <= 0 then
+			continue
+		end
+		-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
+		if (m.lureUntil or 0) > now and m.lureAt then
+			m.hum:MoveTo(m.lureAt)
 			continue
 		end
 		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or

@@ -182,7 +182,7 @@ do
 	end
 	check(#over == 0, string.format("each far city is 3,200 parts or less (the biggest %d)", most), list(over))
 	check(parts - isles <= 46000, string.format("%d parts altogether, the islands aside (46,000 at most: the server holds them all)", parts - isles))
-	local always = 0
+	local always, dear, clearOnes = 0, 0, 0
 	-- (plain blocks with no shadow, no mesh and mostly no light: what makes far off look whole. The
 	-- mountains and the sea, the ground, and one block a building)
 	local most2 = { Mountains = 1500, OpenSea = 120, Ground = 420, RiverGround = 60, FarCity = 900 }
@@ -190,11 +190,19 @@ do
 		local m = city:FindFirstChild(name, true)
 		local n = if m then #m:GetDescendants() elseif name == "OpenSea" then 0 else 9999 -- (the sea is only built while an island is open)
 		always += n
+		for _, p in if m then m:GetDescendants() else {} do
+			if p:IsA("BasePart") then
+				dear += if p.CastShadow then 1 else 0
+				clearOnes += if p.Transparency > 0 and p.Transparency < 1 then 1 else 0
+				dear += if p:FindFirstChildWhichIsA("Light") or p:IsA("MeshPart") then 1 else 0
+			end
+		end
 		if n > top then
 			table.insert(over, name .. " " .. n)
 		end
 	end
 	check(#over == 0 and always <= 2900, string.format("what every client always has round the landmarks is %d plain parts (2,900 at most)", always), list(over))
+	check(dear <= 20 and clearOnes <= 12, string.format("and they are cheap: %d triangles, %d that cast a shadow, light up or carry a mesh, %d see-through", always * 12, dear, clearOnes))
 end
 local tooBig = {}
 for _, p in allParts do
@@ -888,10 +896,17 @@ if okHud then
 		end
 	end
 	check(#wrong == 0, "it knows which district a point is in", list(wrong))
+	-- (waits pass at once in here, so the card has come and gone when banner returns: catch it as it's drawn)
+	local Notices = Loader.require(client.Notices)
+	local last: any = nil
+	local draw = Notices.draw
+	Notices.draw = function(n: any)
+		last = n
+		return nil
+	end
 	local okBanner, errBanner = pcall(CityHud.banner, "Downtown", "The plaza", Map.districts[1].color)
-	local gui = playerGui:FindFirstChild("CityBanner")
-	local label = gui and gui:FindFirstChild("District", true)
-	check(okBanner and label and label.Text == "DOWNTOWN" and gui.ResetOnSpawn == false, "a district's banner builds on real GUI instances", errBanner)
+	Notices.draw = draw
+	check(okBanner and last ~= nil and last.title == "DOWNTOWN" and last.level == "place", "a district is named in one small card (client/Notices)", errBanner)
 	local Moods = Loader.require(shared.Hunter.WorldMoods)
 	check(Moods.WEATHER.clear and Moods.WEATHER.rain and Moods.WEATHER.fog, "there is a sky for each weather (Hunter/WorldMoods)")
 	local hook = fs.readFile("src/client/HunterLive.luau")

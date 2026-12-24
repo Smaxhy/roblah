@@ -19,6 +19,7 @@ One mesh, before packing (little-endian):
     u16 x nv, u16 x nv, u16 x nv     positions X, then Y, then Z: (p + 0.5) * 65535 in the unit box
     u8 x nv, u8 x nv                 normals, octahedral (x, y)
     flags 2: u16 x nv, u16 x nv      UVs
+    flags 64: u8 x nv x 3             the paint: red, green, blue (after flags 4's)
     flags 4: u8 x nv x 4             bone 1, weight 1, bone 2, weight 2 (weights / 255)
     indices: 3 per triangle, each a varint: 0 = the next new vertex, k = (the next new one) - k
     (the vertices are in the order the triangles first use them)
@@ -51,7 +52,7 @@ UV_TILE = 8.0  # world.py: box-projected UVs, 8 studs a tile
 # triangles kept per role: the heavy roles are decimated to this (a part at Roblox scale never
 # shows more); cloth with bones is kept whole (its weights would need carrying over)
 KIT_CAP = 1000
-KIT_CAPS = {"robe_long": 1600, "cloak_hooded": 1600, "coat_skirt_draped": 1400, "cape_draped": 1400}
+KIT_CAPS = {}
 KIT_CAP_FIRST = 1400  # (the body and the hair, seen closest and most: kept whole up to this)
 KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the grooves between them are the cut)
 # (the play-test: "a lot of the Blender meshes didn't get converted" around bosses: the device's
@@ -59,6 +60,12 @@ KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the groov
 # are seen smaller and in numbers, so they're lighter)
 KIT_CAP_CREATURE = 640  # tier 3: creatures and bosses
 WORLD_CAP = 640
+# THE FAR VERSIONS (docs/DEVICES.md): every hard mesh a monster can wear gets a second, "<role>_lite", with
+# about a quarter of its triangles. client/KitDresser swaps a monster to them by distance, and the Low
+# level wears nothing else. Any role in the kit gets one by itself: a new monster needs to do nothing.
+LITE_SHARE = 0.14
+LITE_MIN = 90  # (a lighter mesh than this has no far version: it is one)
+LITE_LEAST = 24
 # (hard-surface world meshes aren't collapsed, which would round off their trims: their flat
 # faces are merged instead (Blender's planar decimation), which keeps every edge and corner)
 WORLD_KEEP = re.compile(r"facade|crane|chain|tracery|window|chandelier|container|gym_mat|door|rose_|scaffold|truss|mullion")
@@ -76,6 +83,7 @@ def load_kit():
             "t": np.array(e["t"], dtype=np.int64).reshape(-1, 3),
             "bones": e.get("bones"),
             "w": e.get("w"),
+            "c": np.array(e["c"], dtype=np.uint8).reshape(-1, 3) if "c" in e else None,
         }
     return out
 
@@ -121,7 +129,7 @@ def kit_order(names):
     def rank(name, section):
         # 1 the body, the hair; 2 the clothes, gear, accessories, weapons; 3 creatures and bosses
         body = name.startswith("body_") and name not in ("body_quad", "body_flyer")
-        if body or name.startswith("hair_") or name in ("arm_cap", "shoe", "shoe_low", "boot_tall", "sole", "toe_cap"):
+        if body or name.startswith("hair_") or name in ("shoe", "sole", "toe_cap"):
             return 1
         if any(section.startswith(c) for c in character) or name in rig_named:
             return 2
@@ -389,6 +397,10 @@ def encode(e, proj=None, store_uv=False):
             for k, (bi, wt) in enumerate(inf):
                 weights[i, k * 2] = bi
                 weights[i, k * 2 + 1] = int(round(wt / tot * 255))
+    paint = e.get("c")
+    if paint is not None:
+        flags |= 64
+        paint = paint[order]
     out = bytearray(struct.pack("<BBHII", 1, flags, 0, nv, nt))
     if proj is not None:
         out += struct.pack("<6f", *proj[0], *proj[1])
@@ -409,6 +421,9 @@ def encode(e, proj=None, store_uv=False):
     if weights is not None:
         for k in range(4):
             out += weights[:, k].tobytes()
+    if paint is not None:
+        for k in range(3):
+            out += paint[:, k].tobytes()
     nxt = 0
     for i in t.reshape(-1).tolist():
         if i == nxt:
@@ -470,7 +485,9 @@ def write_modules(packs):
     except FileNotFoundError:
         pass
     kept = sorted({mod for (mod, _) in keep.values() if os.path.exists(os.path.join(DEST, mod + ".luau"))})
-    keep = {name: v for name, v in keep.items() if v[0] in kept}
+    # (a name the kit no longer lists goes)
+    listed = {n for n, _ in luau_list(os.path.join(HUNTER, "MeshLibrary.luau"), "MeshLibrary.ROLES = {")}
+    keep = {name: v for name, v in keep.items() if v[0] in kept and name in listed}
     for f in os.listdir(DEST):
         if own.match(f[:-5]) or f == "init.luau":
             os.remove(os.path.join(DEST, f))
@@ -555,7 +572,28 @@ def main():
     rows = []
     errs = {"pos": 0.0, "n": 0.0}
 
+    # (a role whose mesh hasn't changed keeps what it packed to last time: decimating them all is slow)
+    import hashlib
+    import pickle
+    cache_path = os.path.join(OUT, "pack_cache.pkl")
+    cache = pickle.load(open(cache_path, "rb")) if os.path.exists(cache_path) else {}
+
     def pack_one(kitName, name, e, cap, keep, tier):
+        h = hashlib.sha1(repr((cap, keep, no_dec)).encode())
+        for k in ("v", "n", "t", "uv", "c"):
+            if e.get(k) is not None:
+                h.update(np.ascontiguousarray(e[k]).tobytes())
+        h.update(repr((e.get("bones"), e.get("w"))).encode())
+        h = h.hexdigest()
+        had = cache.get((kitName, name))
+        if had and had[0] == h:
+            rows.append(had[1])
+            return dict(had[2], tier=tier)
+        info = pack_new(kitName, name, e, cap, keep, tier)
+        cache[(kitName, name)] = (h, rows[-1], info)
+        return info
+
+    def pack_new(kitName, name, e, cap, keep, tier):
         nt0 = len(e["t"])
         src = e
         if not no_dec and not keep and nt0 > cap and not e.get("w"):
@@ -601,11 +639,24 @@ def main():
     for name in kit_names:
         cap = KIT_CAPS.get(name, KIT_CAP_HAIR if name.startswith("hair_") else KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP_CREATURE if tiers[name] == 3 else KIT_CAP)
         infos[name] = pack_one("kit", name, kit[name], cap, False, tiers[name])
+    if not no_dec:
+        for name in list(kit_names):
+            e, i = kit[name], infos[name]
+            # (the bodies, the hair and the clothes are the R6 rig's: Hunter/Garb has far versions of its own)
+            if tiers[name] == 1 or e.get("w") or e.get("bones") or name.startswith("hair_") or i["nt"] < LITE_MIN:
+                continue
+            low = pack_one("kit", name + "_lite", e, max(LITE_LEAST, int(i["nt"] * LITE_SHARE)), False, 3)
+            if low["nt"] > i["nt"] * 0.6:
+                rows.pop()  # (it wouldn't go lower: no use carrying it twice)
+                continue
+            kit_names.append(name + "_lite")
+            infos[name + "_lite"] = low
     packs.append(("kit", kit_names, infos))
     winfos = {}
     for name in world_names:
         winfos[name] = pack_one("world", name, world[name], WORLD_CAP, bool(WORLD_KEEP.search(name)), 4)
     packs.append(("world", world_names, winfos))
+    pickle.dump(cache, open(cache_path, "wb"))
     modules, total_text = write_modules(packs)
 
     def summary(kitName):

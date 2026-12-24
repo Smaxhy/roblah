@@ -16,7 +16,7 @@
 		fgSupply   { kind = "crystals", n } | { kind = "core", grade }
 		                                           materials bought at the Forge (Forge.buySupply)
 	Every step needs you AT a forge (the owner's rule): a forge station in the city (the
-	weaponsmith on Market Street, a city's forge stall) or the anvil in your own home (tier 2).
+	weaponsmith on Market Street, a city's forge stall) or the forge bench in your own home (every size has one).
 	The screen can be looked at from anywhere: the view says where you are (`at`) and, away from
 	a forge, why every button waits (`away`).
 	A step on the weapon in hand changes the walking Hunter's weapon look at once (its enchant
@@ -45,6 +45,7 @@ function HunterForge.install(S)
 		local hunter = shared and shared:FindFirstChild("Hunter")
 		return require((hunter :: any):FindFirstChild("WeaponModels"))
 	end)
+	local ForgePlace = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ForgePlace") :: ModuleScript) :: any
 
 	local function lifeOf(session: any): any
 		local life = session and session.profile.Data.life
@@ -52,13 +53,15 @@ function HunterForge.install(S)
 	end
 	-- (the forge stations in the city: filled in below, once the city is built)
 	local stations = {}
-	local AWAY = "Walk to a forge to work here: the weaponsmith on Market Street (follow the Forge marker on the city map), a city's forge stall, or the anvil in your own home (apartment tier 2). Press J at the anvil."
+	local AWAY = "Walk to a forge to work: the smith on Market Street, a stall in any city, or a forge of your own."
 	-- where this player stands: "city" (at a forge station), "home" (at their own anvil), or nil
 	local function forgeAt(player: Player?, life: any): string?
 		if not player or not life then
 			return nil
 		end
-		if S.atPrivateForge and S.atPrivateForge(player, life) then
+		-- (the forge bench in the home you walk into: server/HunterLive/Homes, every size has one)
+		local homes = S.HunterLive and S.HunterLive.homes
+		if homes and homes.atBench and homes.atBench(player) then
 			return "home"
 		end
 		-- (a workshop of your own, or a travelling smith's scroll: server/HunterEstate)
@@ -77,6 +80,31 @@ function HunterForge.install(S)
 		return nil
 	end
 	S.forgeAt = forgeAt
+	-- how fine the forge is that they stand at (Hunter/ForgePlace, 1 to 3), and who strikes there:
+	-- the smith at a stall, you at your own anvil
+	local function placeOf(player: Player?, life: any, at: string?): (number, boolean)
+		if at == "home" then
+			-- (a better home, or its workroom, a better forge)
+			local homes = S.HunterLive and S.HunterLive.homes
+			return if homes and homes.forgeTier then homes.forgeTier(player) else 1, true
+		elseif at == "own" then
+			local own = life.estate and life.estate.owned and life.estate.owned.workshop
+			if type(own) ~= "table" then
+				return 1, false -- (a travelling smith, called by a scroll)
+			end
+			return math.clamp(tonumber(own.tier) or 1, 1, 3), true
+		end
+		local ch = player and (player :: any).Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if root then
+			for _, counter in stations do
+				if counter.Parent and counter.Parent.Name == "BranchForge" and (root.Position - counter.Position).Magnitude <= 16 then
+					return 1, false
+				end
+			end
+		end
+		return 2, false
+	end
 	-- (the BUY tab) the shop's weapons, as the shop lists them, with why one can't be bought
 	local Bag = S.Engine.Bag
 	local function shopWeapons(life: any): { any }
@@ -90,12 +118,12 @@ function HunterForge.install(S)
 				if row then
 					local base, stars, shiny = Weapons.parse(id)
 					row.stars, row.shiny = stars, shiny
-					row.power = if base then math.floor(Weapons.power(base, stars, shiny) * 10 + 0.5) / 10 else nil
+					row.power = if base then Weapons.shown(base, stars, shiny) else nil
 					row.family = base and Weapons.byId[base] and Weapons.FAMILIES[Weapons.byId[base].family] and Weapons.FAMILIES[Weapons.byId[base].family].name or nil
 					if row.owned then
 						row.enabled, row.reason = false, "You already have one."
 					elseif row.enabled and full then
-						row.enabled, row.reason = false, "Your bag is full. Sell a weapon on the SELL tab first."
+						row.enabled, row.reason = false, "Your bag is full. Sell a weapon first."
 					end
 					table.insert(out, row)
 				end
@@ -145,6 +173,12 @@ function HunterForge.install(S)
 		v.armor=Forge.armorView(life,Content.gear)
 		v.at = forgeAt(player, life)
 		v.away = if v.at then nil else AWAY
+		-- (the picture the screen is built round: how fine the place is, who strikes, what was seen)
+		local mine
+		v.tier, mine = placeOf(player, life, v.at)
+		v.mine = mine
+		v.look = if mine then life.r6 else nil
+		v.seen = { star = life.flags ~= nil and life.flags.seen_forge_star == true, enchant = life.flags ~= nil and life.flags.seen_forge_enchant == true }
 		v.shop = shopWeapons(life)
 		v.sell = sellWeapons(life)
 		v.class = Weapons and life.flags and (function()
@@ -208,7 +242,41 @@ function HunterForge.install(S)
 		return (def and def.name) or gearId
 	end
 
+	-- (the last step each one did here, for fgStruck: one answer a step, and only for a moment)
+	local struck: { [Player]: any } = {}
+	pcall(function()
+		game:GetService("Players").PlayerRemoving:Connect(function(p)
+			struck[p] = nil
+		end)
+	end)
+	local function did(player: Player, res: any): any
+		if res.ok and type(res.gear) == "string" then
+			struck[player] = { gear = res.gear, until_ = os.clock() + 20 }
+		end
+		return res
+	end
+
 	local handlers = S.handlers
+	-- how the show went: { act = "star" | "enchant", n = strikes in time, 0 to 3 }. The step is
+	-- long done; a strike in time is worth a little weapon XP (never anything else), and the next
+	-- show is the short one
+	HunterForge.STRIKE_XP = 6
+	function handlers.fgStruck(player, session, payload)
+		local life = lifeOf(session)
+		local s = struck[player]
+		struck[player] = nil
+		if not life or not s or os.clock() > s.until_ or type(payload) ~= "table" then
+			return { ok = true }
+		end
+		life.flags = life.flags or {}
+		life.flags[if payload.act == "enchant" then "seen_forge_enchant" else "seen_forge_star"] = true
+		local n = if payload.act == "enchant" then 0 else math.clamp(math.floor(tonumber(payload.n) or 0), 0, 3)
+		local WL = Forge.Levels
+		if n > 0 and n == n and WL then
+			WL.add(life, s.gear, n * HunterForge.STRIKE_XP)
+		end
+		return { ok = true, forge = forgeView(life, player) }
+	end
 	function handlers.fgOpen(player, session)
 		return answer(lifeOf(session), nil, player)
 	end
@@ -260,29 +328,29 @@ function HunterForge.install(S)
             return res
         end
 		local gear = type(payload) == "table" and payload.gear
-		return step(player, session, function(life)
+		return did(player, step(player, session, function(life)
 			return Forge.upgrade(life, gear)
 		end, function(new)
 			return "The Forge raised it to " .. nameOf(new) .. "."
-		end)
+		end))
 	end
 	function handlers.fgEnchant(player, session, payload)
 		local gear = type(payload) == "table" and payload.gear
 		local key = type(payload) == "table" and payload.key
-		return step(player, session, function(life)
+		return did(player, step(player, session, function(life)
 			return Forge.addEnchant(life, gear, key, type(payload)=="table" and payload.replaceId or nil)
 		end, function(new)
 			return "Enchanted: " .. nameOf(new) .. "."
-		end)
+		end))
 	end
 	function handlers.fgRaise(player, session, payload)
 		local gear = type(payload) == "table" and payload.gear
 		local id = type(payload) == "table" and payload.enchant
-		return step(player, session, function(life)
+		return did(player, step(player, session, function(life)
 			return Forge.raise(life, gear, id)
 		end, function(new)
 			return "The enchant grew stronger: " .. nameOf(new) .. "."
-		end)
+		end))
 	end
 	function handlers.fgRemove(player, session, payload)
 		local gear = type(payload) == "table" and payload.gear
@@ -384,43 +452,29 @@ function HunterForge.install(S)
             local counter=stall:FindFirstChild("Counter")
             if not counter or not counter:IsA("BasePart") then return end
             table.insert(stations,counter)
-		local function piece(props: any): Part
-			local p = Instance.new("Part")
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-			for k, v in props do
-				(p :: any)[k] = v
+		-- (the stall's own cloth, trays and poles go: a smithy stands here now. Its look is drawn by
+		-- each client that comes near, client/ForgeSets from Hunter/ForgePlace; what a body can bump
+		-- into, the anvil and the prompt are the server's and the same for all)
+		for _, ch in stall:GetChildren() do
+			if ch.Name ~= "Counter" then
+				ch:Destroy()
 			end
-			p.Parent = stall
-			return p
 		end
-		local top = counter.Position + Vector3.new(0, counter.Size.Y / 2, 0)
-		local anvil = piece({ Name = "Anvil", Size = Vector3.new(2.6, 1.4, 1.2), Position = top + Vector3.new(-2, 0.7, 0), Color = Color3.fromRGB(58, 60, 66), Material = Enum.Material.Metal })
-		anvil:SetAttribute("WorldRole", "anvil")
-		local fire = piece({ Name = "ForgeFire", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Position = top + Vector3.new(2.6, 0.8, 0), Color = Color3.fromRGB(255, 130, 40), Material = Enum.Material.Neon })
-		local light = Instance.new("PointLight")
-		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 150, 70), 2.5, 16
-		light.Parent = fire
-		local sign = piece({ Name = "ForgeSign", Size = Vector3.new(8, 2, 0.3), Position = counter.Position + Vector3.new(0, 7, 0), Color = Color3.fromRGB(40, 30, 24), Material = Enum.Material.Wood })
-		sign:SetAttribute("WorldRole", "sign_frame")
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local g = Instance.new("SurfaceGui")
-			g.Face = face
-			g.CanvasSize = Vector2.new(400, 100)
-			local t = Instance.new("TextLabel")
-			t.Size = UDim2.fromScale(1, 1)
-			t.BackgroundTransparency = 1
-			t.Text = "FORGE · STARS & ENCHANTS"
-			t.TextScaled = true
-			t.Font = Enum.Font.GothamBold
-			t.TextColor3 = Color3.fromRGB(255, 196, 120)
-			t.Parent = g
-			g.Parent = sign
+		local branch = stall.Name == "BranchForge"
+		-- which way it opens: to the middle of the market street, or to the square of the branch
+		local face = if branch then math.pi else 0
+		if not branch then
+			local street = stall.Parent and stall.Parent:FindFirstChild("Paving")
+			if street and street:IsA("BasePart") and street.Position.Z < counter.Position.Z then
+				face = math.pi
+			end
 		end
+		local spot = CFrame.new(counter.Position.X, counter.Position.Y - counter.Size.Y / 2, counter.Position.Z) * CFrame.Angles(0, face, 0)
+		local anvil = ForgePlace.solid(stall, spot, counter, { tier = if branch then 1 else 2, smith = not branch })
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ForgePrompt"
 		prompt.ActionText = "Forge"
-		prompt.ObjectText = "Weaponsmith"
+		prompt.ObjectText = if branch then "Weaponsmith" else "Bex Arroway, weaponsmith"
 		prompt.HoldDuration = 0.25
 		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false

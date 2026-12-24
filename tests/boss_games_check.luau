@@ -752,6 +752,7 @@ local L: any = {
 	onChest = function() end,
 }
 local D = Dungeon.install(L)
+D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 check(D.BossGames ~= nil and type(D.gameTap) == "function" and type(D.gameHit) == "function", "the Dungeon has its boss moments (D.gameTap, D.gameHit)")
 
 local function step(n: number)
@@ -1003,7 +1004,19 @@ do
 			local m = boss.m
 			-- the first change: WEAPONS LOCKED
 			local n0 = #Wd.sent
+			local lay = inst.rooms[inst.at].layout
+			local asleep, standing0, obstacles0 = lay.sleeping or {}, #(lay.standing or {}), #(lay.obstacles or {})
+			local neon = roblox.Enum.Material.Neon
+			check(#asleep >= 3 and (asleep[1].core or asleep[1].parts)[1].Material ~= neon and not boss.floorAwake, "the floor's danger sleeps through the first phase", #asleep)
 			local g = nextMoment(inst, players)
+			-- THE ARENA TURNS (Dungeon.arenaTurn): its floor wakes, a pillar comes down
+			check(boss.floorAwake == true and (asleep[1].core or asleep[1].parts)[1].Material == neon, "the boss changes and the marks in the floor light up")
+			check(standing0 < 2 or #lay.standing == standing0 - 1, "a pillar is brought down (one always stays)", standing0 .. " to " .. #(lay.standing or {}))
+			local L = lay.ledge
+			if L then
+				local up = Vector3.new((L.x0 + L.x1) / 2, L.y + 3, (L.z0 + L.z1) / 2)
+				check(D.onHigh(inst, up) and not D.onHigh(inst, up - Vector3.new(0, 5, 0)), "on the high ground a wave along the floor passes under you")
+			end
 			check(g and g.kind == "struggle" and g.n == 1 and g.players[1] == player, "its first phase change brings WEAPONS LOCKED, for the Hunter in the room", g and g.kind)
 			if g and g.kind == "struggle" then
 				local on = gameFx(n0, player)
@@ -1021,6 +1034,18 @@ do
 				check(through == 100 and m.hum.Health <= hp0, "(and the Hunter's blows land as ever)")
 				step(math.ceil((TUNE.win.struggleStagger + 0.5) / 0.25))
 				check(m.hum.WalkSpeed > 0, "after the stagger it moves again")
+				check(standing0 < 2 or #lay.obstacles == obstacles0 - 1, "the fallen pillar is out of everyone's way and hides nobody", obstacles0 .. " to " .. #lay.obstacles)
+				-- (awake, the floor goes off now and then, marked first)
+				local nF = #Wd.sent
+				for _ = 1, 60 do
+					heal(players)
+					step(1)
+				end
+				local marks = 0
+				for _, e in sentSince(nF, "telegraph") do
+					marks += if e.d.source == "hazard" then 1 else 0
+				end
+				check(marks >= 2, "in its second phase the floor goes off, marked first", marks)
 			end
 			-- the next: WEAK POINTS, let go
 			local dmg0 = m.def.dmg

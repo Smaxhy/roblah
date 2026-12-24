@@ -91,7 +91,7 @@ WorldKit.ROLES = {
 	-- shelves, the graveyard's stones, the manor's frames and clocks, the foundry's pistons, the
 	-- colosseum's seats, the warcamp's stakes and tents, the storm's rods, the star's shards, toys
 	"bamboo_stalk", "kelp_strand", "coral_branch", "root_coil", "root_column", "bookshelf", "gravestone",
-	"mirror_frame", "portrait_frame", "clock_tall", "piston", "seat_tier", "spike_barricade", "tent_hide",
+	"mirror_frame", "portrait_frame", "clock_tall", "piston", "seat_tier", "crowd_row", "spike_barricade", "tent_hide",
 	"lightning_rod", "meteorite", "toy_block",
 	-- the city street of a break
 	"facade_street", "shopfront", "sign_box", "lamp_post", "lamp_arm", "lamp_head", "car_wheels", "barrier_jersey", "rubble_chunk",
@@ -103,7 +103,7 @@ WorldKit.ROLES = {
 	-- a street after a break and the shops shut against it (Events.wreck, Map.closeShops)
 	"scorch_mark", "lamp_stump", "lamp_fallen", "car_wreck", "tape_barrier", "shutter_roll",
 	-- the streets' trees and the rock round the city (CityDetail, Mountains)
-	"crown_block", "pine_tier", "cliff_face", "stall_counter", "stall_tray", "stall_canopy",
+	"crown_block", "pine_tier", "cliff_face", "cliff_bare", "waterfall", "fall_pool", "snow_drift", "end_wall", "stall_counter", "stall_tray", "stall_canopy",
 	-- what the first kit left as plain parts (CityDetail.roles names them)
 	"sign_fascia", "roof_saw", "post_arcade", "planter_long", "hedge_box", "lantern_ball", "turnstile",
 }

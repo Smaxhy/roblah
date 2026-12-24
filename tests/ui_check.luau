@@ -282,6 +282,10 @@ local function combatBasics(h)
 			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible then
 				caps[d.Text] = true
 			end
+			-- (the mouse's buttons are drawn: UI/PressSign)
+			if d.Name == "Sign" and d:IsA("GuiObject") and d.Visible then
+				caps.LMB = true
+			end
 		end
 		check(strip ~= nil and (caps.LMB or caps.RB) and (caps.SHIFT or caps.B), "the other controls show the bind they answer to")
 	end
@@ -313,7 +317,9 @@ EXPECT["combat-raid"] = function(h)
 			members += 1
 		end
 	end
-	check(root ~= nil and root.Party.Visible and members == 3, "the party's frames (3)")
+	-- (two at most: the two who need you first)
+	local want = 2
+	check(root ~= nil and root.Party.Visible and members == want, string.format("the party's frames (%d of %d)", members, want))
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
 end
 -- the city's one menu and the small fight menu (client/UI/CityMenu)
@@ -321,14 +327,16 @@ EXPECT["city-idle"] = function(h)
 	if not HUNTER then
 		return
 	end
-	check(h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "three small buttons in the corner: menu, bag, map")
+	check(h.has("Corner_life") and h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "in the corner: MY LIFE, then map, bag and menu")
+	local lifeB = h.find("Corner_life")
+	check(lifeB ~= nil and (#textsIn(lifeB, "^BACK TO MY LIFE$") == 1 and #textsIn(lifeB, "24$") == 1 or #textsIn(lifeB, "^BACK TO$") == 1 and #textsIn(lifeB, "^MY LIFE$") == 1) and lifeB.LayoutOrder < h.find("Corner_map").LayoutOrder, "BACK TO MY LIFE is the first of them, in words")
 	local n = 0
 	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
 		if d:IsA("TextButton") and d.Visible then
 			n += 1
 		end
 	end
-	check(n <= 4, "and no more than four (" .. n .. ")")
+	check(n <= 5, "and no more than five (" .. n .. ")")
 	local root = combatHud(h) :: any
 	local bar = root and (root:FindFirstChild("SkillBar", true) or root.Parent:FindFirstChild("SkillBar", true))
 	check(bar ~= nil and not bar.Visible, "with nothing to fight the moves are put away")
@@ -338,9 +346,16 @@ EXPECT["city-menu"] = function(h)
 		return
 	end
 	check(h.has("CityMenu"), "the menu opens")
-	for _, id in { "bag", "moves", "tree", "class", "map", "taxi", "home", "work", "stories", "party", "together", "settings", "controls", "leave", "title" } do
+	for _, id in { "bag", "skills", "map", "friends", "work", "whatson", "ride", "news", "settings", "title" } do
 		check(h.realPlayerGui:FindFirstChild("Menu_" .. id, true) ~= nil, "the menu has " .. id)
 	end
+	local n = 0
+	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
+		if string.sub(d.Name, 1, 5) == "Menu_" then
+			n += 1
+		end
+	end
+	check(n <= 10, "and no more than ten (" .. n .. ")")
 end
 EXPECT["fight-menu"] = function(h)
 	if not HUNTER then
@@ -414,7 +429,7 @@ EXPECT["combat-game"] = function(h)
 		check(push == nil or not push.Visible, "(on a keyboard it isn't a button)")
 		local caps = 0
 		for _, d in (plate and plate:GetDescendants()) or {} do
-			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+			if d.Name == "Key" and d.Visible and (not d:IsA("TextLabel") or d.Text ~= "") then
 				caps += 1
 			end
 		end
@@ -469,7 +484,7 @@ EXPECT["combat-won"] = function(h)
 	local summary = root and root:FindFirstChild("Summary") :: any
 	check(summary ~= nil and summary.Visible and #textsIn(summary, "^GATE CLEARED$") == 1, "GATE CLEARED")
 	check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
-	check(summary ~= nil and #textsIn(summary, "^CONTINUE$") == 1, "and one way on")
+	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: the city, or your life")
 end
 
 local function gateCard(kind: string?, rank: string?)
@@ -708,7 +723,7 @@ EXPECT.prompt = function(h)
 	check(#texts(h, "START A NEW LIFE") > 0, "the prompt asks")
 end
 EXPECT.celebrate = function(h)
-	check(#named(h, "Celebration") > 0 or #texts(h, "AMBITION MET") > 0, "the celebration banner is up")
+	check(#texts(h, "AMBITION MET") > 0, "the celebration's card is up")
 end
 EXPECT["death-scene"] = function(h)
 	-- (the state itself waits for the scene to start; the kit's own is over by now)

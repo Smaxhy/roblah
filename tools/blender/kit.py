@@ -1423,92 +1423,6 @@ def arm_cap():
     return lathe(prof, 24, "y", caps=True)
 
 
-def body_arm(right=True):
-    """An R6 arm (1 x 2 x 1): a shoulder that is a surface of revolution about the shoulder joint
-    (X through y 0.5), a deltoid, an upper arm, an elbow at the back, and a forearm down to the
-    arm's rounded end (R6 has no hands: a weapon is held there, at the grip point). Modelled as
-    the right arm (+X outside); the left is its mirror."""
-    seg = 20
-    keys = [  # y: (half width, front, back, squareness inside, outside, x centre)
-        (-0.855, (0.355, 0.36, 0.36, 2.3, 2.3, 0.0)),
-        (-0.72, (0.36, 0.36, 0.365, 2.4, 2.4, 0.0)),
-        (-0.6, (0.37, 0.37, 0.37, 2.6, 2.6, 0.0)),
-        (-0.42, (0.4, 0.395, 0.4, 2.8, 2.7, 0.0)),
-        (-0.24, (0.385, 0.375, 0.42, 2.8, 2.7, 0.0)),
-        (-0.08, (0.39, 0.385, 0.41, 2.9, 2.7, 0.0)),
-        (0.12, (0.43, 0.45, 0.42, 3.1, 2.6, 0.0)),
-        (0.32, (0.48, 0.485, 0.47, 3.5, 2.5, 0.0)),
-        (0.5, (0.5, 0.5, 0.5, 3.9, 2.5, 0.0)),
-    ]
-
-    def ring_at(y):
-        w, zf, zb, n_in, n_out, cx = cubic(keys, y)
-        pts = []
-        for i in range(seg):
-            a = 2 * math.pi * i / seg
-            c, s = math.cos(a), math.sin(a)
-            e = 2.0 / (n_out if c >= 0 else n_in)
-            x = cx + w * spow(c, e)
-            z = (zb if s > 0 else zf) * spow(s, e)
-            pts.append([x, y, z])
-        return pts
-
-    rings = arm_end(ring_at, [ring_at(y) for y in (-0.855, -0.76, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)])
-    top = rings[-1]
-    # the shoulder: every point of the top ring turned about the joint axis up over the top
-    for k in range(1, 6):
-        th = math.radians(90.0 * k / 6)
-        ring = []
-        for (x, y, z) in top:
-            r = abs(z)
-            ring.append([x, 0.5 + r * math.sin(th), math.copysign(r * math.cos(th), z) if abs(z) > 1e-9 else 0.0])
-        rings.append(ring)
-    ridge = []
-    for (x, y, z) in top:
-        ridge.append([x, 0.5 + abs(z), 0.0])
-    rings.append(ridge)
-    v, f = loft(rings, True, False)
-    if not right:
-        v, f = mirror_x((v, f))
-    return v, f
-
-
-def body_leg(right=True):
-    """An R6 leg (1 x 2 x 1): a hip that goes under the hips piece, a thigh, a knee cap, a calf, an
-    ankle and a trouser hem over the shoe. The right leg (+X outside); the left is its mirror."""
-    seg = 20
-    keys = [  # y: (half width, front, back, squareness inside, outside)
-        (-1.0, (0.36, 0.35, 0.35, 2.8, 2.8)),
-        (-0.97, (0.42, 0.42, 0.41, 3.0, 2.9)),
-        (-0.88, (0.43, 0.43, 0.42, 3.0, 2.9)),
-        (-0.76, (0.41, 0.4, 0.39, 3.0, 2.8)),
-        (-0.55, (0.43, 0.41, 0.44, 3.1, 2.8)),
-        (-0.32, (0.455, 0.43, 0.5, 3.2, 2.8)),
-        (-0.12, (0.45, 0.47, 0.44, 3.3, 2.9)),
-        (-0.02, (0.455, 0.495, 0.43, 3.4, 2.9)),
-        (0.12, (0.46, 0.465, 0.445, 3.6, 3.0)),
-        (0.45, (0.49, 0.5, 0.48, 4.0, 3.1)),
-        (0.75, (0.5, 0.5, 0.5, 4.3, 3.3)),
-        (0.9, (0.5, 0.47, 0.47, 4.4, 3.3)),
-        (0.97, (0.48, 0.38, 0.38, 4.2, 3.0)),
-        (1.0, (0.44, 0.24, 0.24, 3.6, 2.8)),
-    ]
-    rings = []
-    for y in (-1.0, -0.98, -0.92, -0.8, -0.62, -0.44, -0.28, -0.14, -0.02, 0.12, 0.3, 0.5, 0.75, 0.92, 1.0):
-        w, zf, zb, n_in, n_out = cubic(keys, y)
-        pts = []
-        for i in range(seg):
-            a = 2 * math.pi * i / seg
-            c, s = math.cos(a), math.sin(a)
-            e = 2.0 / (n_out if c >= 0 else n_in)
-            pts.append([w * spow(c, e), y, (zb if s > 0 else zf) * spow(s, e)])
-        rings.append(pts)
-    v, f = loft(rings, True, True)
-    if not right:
-        v, f = mirror_x((v, f))
-    return v, f
-
-
 def body_hips():
     """The hips (a kit-only part on the torso, 2.06 x 0.5 x 1.06 at the torso's bottom): the seat
     of the trousers over the tops of both legs, so a stride never shows the hip joints."""
@@ -2193,14 +2107,6 @@ def hair_shell_mesh(tied=False):
     v, f = loft(rings, True, True)
     # (the crown: a little whorl of volume)
     return v, f
-
-
-def hair_shell():
-    return hair_shell_mesh(False)
-
-
-def hair_tied():
-    return hair_shell_mesh(True)
 
 
 def shell_box(tied=False):
@@ -2965,15 +2871,6 @@ def fit_torso(v):
     return [[p[0] * 2.0, p[1] * 2.0, p[2] * 1.0] for p in v]
 
 
-def body_torso():
-    """The R6 torso (2 x 2 x 1): a chest with pectorals and a groove down the sternum, collar
-    muscles rising from the shoulders to the base of the neck, shoulder blades and a groove down
-    the spine, a belly over a waist a little narrower than the chest (its foot under the hips
-    piece). Its sides are where the arms turn: they stay full."""
-    v, f = skin(torso_shape(), 110, 1100)
-    return fit_torso(v), f
-
-
 # ── the fifth set, continued: the floating dead (wraiths, liches, the Hollow King) ───────────
 def robe():
     """A floating robe (a wraith's 2 x 3.2 x 1.6): narrow at the shoulders, falling to a wide
@@ -3303,11 +3200,6 @@ def torso_build(kind):
     return Intersect(s, Box((0, 0, 0), (1.2, 1.0, 0.8)))
 
 
-def body_torso_build(kind):
-    v, f = skin_to(torso_build(kind), 110, 1100)
-    return fit_torso(v), f
-
-
 def body_arm_thick(right=True):
     """A thick arm (broad and heavy builds): a rounder deltoid, a full biceps and forearm down to
     the arm's rounded end; the same shoulder turned about the joint as body_arm."""
@@ -3348,25 +3240,6 @@ def body_arm_thick(right=True):
 
 def shell_of(outer, inner, k=0.02):
     return Carve(outer, inner, k=k)
-
-
-def cuirass_muscle():
-    """A sculpted cuirass (the torso's whole shell, 2.14 x 1.84 x 1.2): the breast raised over the
-    pectorals, a ridge down the sternum, the abdomen in three bands, the hem flaring over the hips,
-    the neck and the arms open."""
-    outer = Union([
-        Box((0, 0.05, 0.0), (1.0, 0.86, 0.5), r=0.36),
-        M(Ellipsoid((0.4, 0.38, -0.34), (0.46, 0.34, 0.26))),
-        Ellipsoid((0, -0.35, -0.2), (0.78, 0.5, 0.36)),
-        Box((0, -0.82, 0.0), (1.06, 0.12, 0.56), r=0.1),
-    ], k=0.14)
-    outer = Carve(outer, Capsule((0, 0.62, -0.62), (0, -0.1, -0.58), 0.03), k=0.04)
-    for y in (-0.18, -0.42):
-        outer = Carve(outer, Capsule((-0.36, y, -0.6), (0.36, y, -0.6), 0.025), k=0.05)
-    s = Carve(outer, Box((0, 0.0, 0.0), (0.9, 1.2, 0.4), r=0.3), k=0.03)
-    s = Carve(s, Cylinder((0, 0.9, 0.0), 0.36, 0.3), k=0.05)
-    s = Carve(s, M(Ellipsoid((1.05, 0.45, 0.0), (0.18, 0.42, 0.42))), k=0.05)
-    return unitf(skin_to(Intersect(s, Box((0, 0, 0), (1.1, 0.92, 0.62))), 110, 950))
 
 
 def cuirass_ornate():
@@ -3606,31 +3479,6 @@ def coat_skirt():
     return unitf(skin_to(s, 110, 760))
 
 
-def crystal_pendant():
-    """A mana crystal (in Y): a six-sided prism with a long point below and a short one above."""
-    seg = 6
-    rings = []
-    for (y, r) in ((-0.5, 0.0), (-0.12, 0.3), (0.28, 0.3), (0.5, 0.0)):
-        rings.append([[r * math.cos(2 * math.pi * i / seg), y, r * math.sin(2 * math.pi * i / seg)] for i in range(seg)])
-    return loft(rings, False, False)
-
-
-def guild_badge():
-    """A guild's badge (thin along Z): a shield with a raised rim and a boss at its heart."""
-    def outline(u):
-        x = -0.5 + u
-        top = 0.5 - 0.06 * abs(x) * 2
-        bottom = -0.5 + 0.9 * abs(x) ** 1.4 * 1.0
-        return x, bottom, top
-
-    def thick(x, y, v):
-        rim = 1 - min(1.0, min(v, 1 - v) * 9)
-        boss = math.exp(-((x * 2.4) ** 2 + ((y - 0.05) * 2.4) ** 2) * 3)
-        return 0.2 + 0.18 * rim + 0.3 * boss
-
-    return slab(outline, 14, 6, thick)
-
-
 def licence_card():
     """A licence card (thin along Z): rounded corners, a raised photo panel, a chip and a stripe."""
     card = rbox(0.5, 0.34, 0.05, 0.06, k=1, support=False)
@@ -3764,68 +3612,21 @@ def visor_band():
     return unitf(skin_to(s, 52, 300))
 
 
-# ── the sculpted haircuts (Looks.HAIR's kit entries; R6Rig places the kit-only HairShell with each
-# one's box, R6Rig.HAIR[role]) ──────────────────────────────────────────────────────────────
-# Every cut is modelled in tools/blender/hair.py, in the head's own space (the R6 head: 1.25 a
-# side, its centre at 0), the way stylised anime hair is: out of clumps. Pointed locks swept along
-# smooth paths (a fringe breaking the forehead line, side locks framing the face, volume on top,
-# layered tufts at the nape; falls, tails, buns, a braid, spikes, locs) over a thin cap that tucks
-# its edge into the skin (or, for hair combed to one point, a grid along the comb's lines). Each
-# lock and curl keeps its own vertices, so the shading breaks between them, and nothing is
-# decimated (the points stay points).
-import hair  # noqa: E402
-
-HAIR_STYLES = hair.STYLES
-
-
-_hair_meshes = {}
-
-
-def hair_mesh(role):
-    """The haircut in the head's space (before it's fitted to its box): its locks, and any solid
-    it has skinned and added (no cut has one now)."""
-    if role not in _hair_meshes:
-        cut = hair.build(role)
-        v, f = [list(p) for p in cut.v], [list(x) for x in cut.f]
-        for shape, res, tris in cut.solids:
-            sv, sf = skin_to(shape, res, tris)
-            o = len(v)
-            v += [list(p) for p in sv]
-            f += [[i + o for i in x] for x in sf]
-        _hair_meshes[role] = (v, f)
-    return _hair_meshes[role]
-
-
-def hair_kit(role):
-    v, f = hair_mesh(role)
-    return fit_unit(v), f
-
-
-def hair_box(role):
-    """A haircut's box in the head's space (its size and centre), for R6Rig.HAIR."""
-    v, _ = hair_mesh(role)
-    lo = [min(p[k] for p in v) for k in range(3)]
-    hi = [max(p[k] for p in v) for k in range(3)]
-    return {"size": [hi[k] - lo[k] for k in range(3)], "centre": [(hi[k] + lo[k]) / 2 for k in range(3)]}
-
-
+# (the haircuts are made by hair_locks.py and hair_cuts.py, and packed with the clothes)
 PLAYER_ROLES = {
-    "cuirass_muscle": cuirass_muscle, "cuirass_ornate": cuirass_ornate, "pauldron_round": pauldron_round,
-    "pauldron_layered": pauldron_layered, "pauldron_winged": pauldron_winged, "gorget": gorget, "tassets": tassets,
-    "greave": greave, "belt_ornate": belt_ornate, "helm_crested": helm_crested, "helm_great": helm_great,
-    "hood_peaked": hood_peaked, "mask_half": mask_half, "circlet_ornate": circlet_ornate, "mitre": mitre,
-    "hat_pointed": hat_pointed, "coat_skirt": coat_skirt, "crystal_pendant": crystal_pendant, "guild_badge": guild_badge,
-    "licence_card": licence_card, "halo_ring": halo_ring,
+    
+    "helm_great": helm_great,
+    "mitre": mitre,
+    "hat_pointed": hat_pointed, 
+   
     # the eighth set: wearable accessories (Hunter/Accessories)
-    "ring_band": ring_band, "pendant_drop": pendant_drop, "medallion": medallion, "chain_v": chain_v, "torc": torc,
-    "goggles": goggles, "mask_domino": mask_domino, "visor_band": visor_band,
-    "body_torso_slim": lambda: body_torso_build("slim"), "body_torso_athletic": lambda: body_torso_build("athletic"),
-    "body_torso_broad": lambda: body_torso_build("broad"), "body_torso_heavy": lambda: body_torso_build("heavy"),
-    "body_arm_r_thick": lambda: body_arm_thick(True), "body_arm_l_thick": lambda: body_arm_thick(False),
-    "arm_cap": arm_cap,
+    "chain_v": chain_v, "torc": torc,
+    "goggles": goggles,
+    
+    
+   
+   
 }
-for _role in HAIR_STYLES:
-    PLAYER_ROLES[_role] = (lambda r: (lambda: hair_kit(r)))(_role)
 
 
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
@@ -3848,8 +3649,8 @@ ROLES = {
     "blade_curved": blade_curved, "blade_wide": blade_wide, "axe_double": axe_double, "spear_leaf": spear_leaf,
     "trident_head": trident_head, "mace_flanged": mace_flanged, "orb_cage": orb_cage, "staff_crescent": staff_crescent,
     "fan_blade": fan_blade, "robe_skirt": robe_skirt, "robe_sleeve": robe_sleeve, "hood_cowl": hood_cowl,
-    "pauldron_spiked": pauldron_spiked, "helm_winged": helm_winged, "helm_horned": helm_horned, "crown": crown,
-    "gauntlet": gauntlet, "boot": boot, "belt_pouch": belt_pouch,
+    "pauldron_spiked": pauldron_spiked, "crown": crown,
+    "gauntlet": gauntlet,
     "cape_skinned": cloth_skinned, "scarf_skinned": scarf_skinned,
     # the third set: monster families (Hunter/Monsters asks for them with MeshRole)
     "head_elf": head_elf, "beard": beard, "head_insect": head_insect, "mandible": mandible,
@@ -3866,16 +3667,15 @@ ROLES = {
     "ear_gremlin_r": lambda: ear_gremlin(True), "ear_gremlin_l": lambda: ear_gremlin(False), "teeth_gremlin": teeth_gremlin,
     "braid_dwarf": braid_dwarf, "ring_x": ring_x,
     # the fourth set: R6 characters (Hunter/R6Rig and MeshLibrary.roleOf)
-    "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
-    "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False), "body_hips": body_hips,
-    "shoe": shoe, "shoe_low": shoe_low, "boot": boot, "boot_tall": boot_tall, "sole": sole, "toe_cap": toe_cap,
+    
+    "shoe": shoe, "sole": sole, "toe_cap": toe_cap,
     "band": band, "band_cord": band_cord, "band_wide": band_wide, "band_flare": band_flare, "band_roll": band_roll,
     "tube": tube, "tube_plate": tube_plate, "bracer": bracer, "tube_flare": tube_flare, "sleeve_cap": sleeve_cap, "sleeve_long": sleeve_long,
     "torso_shell": torso_shell, "mantle": mantle, "collar": collar, "hood_down": hood_down, "skirt_pleat": skirt_pleat,
     "panel": panel, "panel_x": lambda: panel("x"), "plate": plate, "plate_x": lambda: plate("x"), "pocket": pocket, "pocket_x": lambda: pocket("x"),
     "strip": strip, "plaque": plaque, "stud": stud, "gem": gem, "buckle": buckle, "knot": knot, "seam": seam, "loop_x": loop_x,
     "hair_cap": hair_cap, "hair_back": hair_back, "hair_fringe": hair_fringe, "hair_side": hair_side, "hair_fall": hair_fall,
-    "hair_spike": hair_spike, "hair_lock": hair_lock, "hair_puff": hair_puff, "hair_shell": hair_shell, "hair_tied": hair_tied,
+    "hair_spike": hair_spike, "hair_lock": hair_lock, "hair_puff": hair_puff, 
     "dome": dome, "brim": brim, "soft_box": soft_box, "soft_disc": soft_disc,
     # the fifth set: sculpted creature parts (Hunter/MeshLibrary gives monsters' parts these by name)
     "hand_beast": hand_beast, "foot_beast": foot_beast, "paw": paw, "hoof": hoof, "claw": claw, "fang": fang, "spike": spike,
@@ -3890,7 +3690,7 @@ ROLES = {
     "wisp": wisp, "belly_scales": belly_scales,
 }
 ROLES.update(PLAYER_ROLES)  # the seventh set: the player's model
-FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem", "crystal_pendant"}
+FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
 
 
 def build_mesh(role):
@@ -3977,8 +3777,6 @@ def r6_constants():
     """The boxes R6Rig places its kit-only parts with (R6Rig.HAIR, R6Rig.GARMENT): they must match
     these meshes (tests/live_build_check compares them with out/kit.json)."""
     hair = {"shell": shell_box(False), "tied": shell_box(True)}
-    for role in HAIR_STYLES:
-        hair[role] = hair_box(role)
     return {"hair": hair, "garment": garment_boxes(garments())}
 
 
@@ -3986,9 +3784,7 @@ def r6_constants():
 # on the R6 body; out/garments.json holds each as a kit role in its unit box, with the R6 part it
 # hangs on and its box there). Two are renamed: the kit has its own coat_skirt (the long coats'
 # skirt) and "cape" names no role. They are static drapes on their part (no bones). ──────────────
-GARMENTS = {
-    "robe_long": "robe_long", "cloak_hooded": "cloak_hooded", "coat_skirt": "coat_skirt_draped",
-    "cape": "cape_draped", "sleeve_loose_r": "sleeve_loose_r", "sleeve_loose_l": "sleeve_loose_l",
+GARMENTS = {  # (none now: people's coats, robes and capes are Hunter/Garb's own pieces)
 }
 
 

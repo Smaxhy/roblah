@@ -41,7 +41,7 @@ local new = Kit.new
 
 local BirthSteps = {}
 
-local AMBER = Color3.fromRGB(240, 170, 70)
+local AMBER = Theme.tint.gold
 local ROW = 44 -- one name on a reel; three are in sight, the middle one is yours
 
 -- (UiSounds.spin: ticks that slow down with the reel; Motion finds the module the same way)
@@ -219,7 +219,7 @@ local function reel(parent: Instance, name: string, order: number, captionText: 
 		Size = UDim2.new(1, -24, 0, 22),
 		Text = "",
 		FontFace = F.display,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = C.accentHi,
 		Visible = false,
 		ZIndex = 4,
@@ -248,7 +248,7 @@ local function reel(parent: Instance, name: string, order: number, captionText: 
 				TextTransparency = 0.25,
 				ZIndex = 2,
 				Parent = strip,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 32, MinTextSize = 14 }), new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }) })
+			}, { new("UITextSizeConstraint", { MaxTextSize = 34, MinTextSize = 14 }), new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }) })
 		end
 		strip.Size = UDim2.new(1, 0, 0, ROW * math.max(1, #list))
 	end
@@ -647,7 +647,7 @@ function BirthSteps.new(ctx, hooks)
 			local stroke = Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35)
 			stroke.Parent = b
 			local title = Format.escape(string.upper(d.name or d.id))
-			local label = Kit.text({ Name = "CityName", Text = (if on then "> " else "") .. title, FontFace = F.display, TextSize = 16, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
+			local label = Kit.text({ Name = "CityName", Text = (if on then "> " else "") .. title, FontFace = F.display, TextSize = 17, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
 			table.insert(cards, { id = d.id, button = b, stroke = stroke, label = label, title = title })
 			if d.short and d.short ~= "" then
 				Kit.text({ Name = "CityLine", Text = Format.escape(d.short), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
@@ -817,7 +817,7 @@ function BirthSteps.new(ctx, hooks)
 				Size = UDim2.new(1, -20, 0, 14),
 				Text = string.upper((if on then "> " else "") .. caption),
 				FontFace = F.display,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = if on then C.text else C.faint,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = b,
@@ -833,7 +833,7 @@ function BirthSteps.new(ctx, hooks)
 				TextColor3 = color,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = b,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 12 }) })
+			}, { new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12 }) })
 			new("TextLabel", {
 				Name = "CarryTier",
 				BackgroundTransparency = 1,
@@ -841,7 +841,7 @@ function BirthSteps.new(ctx, hooks)
 				Size = UDim2.new(1, -20, 0, 14),
 				Text = string.upper(s.tierName or ""),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = color,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = b,
@@ -941,7 +941,7 @@ function BirthSteps.new(ctx, hooks)
 					style = if sp then "secondary" else "primary",
 					size = UDim2.new(1, 0, 0, 48),
 					order = o(),
-					textSize = 18,
+					textSize = 17,
 					enabled = rolls > 0 or freeLeft,
 					onClick = function()
 						spin(setLoading)
@@ -1024,7 +1024,7 @@ function BirthSteps.new(ctx, hooks)
 			style = "primary",
 			size = UDim2.new(1, 0, 0, 48),
 			order = 1,
-			textSize = 18,
+			textSize = 17,
 			onClick = function()
 				if spinning then
 					return

@@ -218,6 +218,15 @@ function Kit.boardText(post: any, text: string)
 	pcall(setWords, post, text)
 end
 
+-- ONE NOTICE FOR ONE HAPPENING (the client's queue: src/client/Notices). n = { key, level, title,
+-- text, tone, ends }. level: "fight" (only about the fight they are in), "important", "small",
+-- "news" (never on the screen). The same key replaces, it never stacks.
+function Kit.notice(L: any, players: any, n: any)
+	for _, p in if type(players) == "table" then players else { players } do
+		pcall(L.S.pushTo, p, { notice = n })
+	end
+end
+
 -- a result on the player's life (money, loot, a log line), and what they're told
 function Kit.grant(L: any, player: any, result: any, toast: string?, extra: any?): boolean
 	local S, sim = L.S, L.sim
@@ -406,7 +415,7 @@ function Kit.fit(L: any, m: any, o: any): any
 	if #leads > 0 then
 		-- (and how strong they are, as any monster answers it: Scaling.PRESSURE)
 		table.sort(leads)
-		open.lead = (Scaling.pressure(leads[math.ceil(#leads / 2)]))
+		open.lead = (Scaling.pressure(leads[math.ceil(#leads / 2)], "boss"))
 	end
 	local function extra(): number
 		local ok, x = pcall(o.extra or function()

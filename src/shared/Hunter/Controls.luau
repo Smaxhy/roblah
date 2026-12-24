@@ -32,13 +32,16 @@ Controls.ACTIONS = {
 	{ id = "block", name = "Block", key = "F", group = "Fighting", hint = "Hold to guard." },
 	{ id = "lock", name = "Lock on", key = "Tab", group = "Fighting", hint = "Keep the camera on one enemy." },
 	{ id = "potion", name = "Potion", key = "X", group = "Fighting" },
-	{ id = "strings", name = "Weapon strings", key = "L", group = "Fighting", hint = "What your weapon's left and right clicks can do." },
+	-- (no key of its own: a string was read as "L L R" and L opened this in the middle of a fight. It
+	-- is in the city and fight menu; a player may still give it a key)
+	{ id = "strings", name = "Weapon strings", key = "", group = "Menus", hint = "What your weapon's left and right clicks can do. Also in the city and fight menu." },
 	{ id = "skillQ", name = "Skill 1", key = "Q", group = "Skills", slot = "Q" },
 	{ id = "skillE", name = "Skill 2", key = "E", group = "Skills", slot = "E" },
 	{ id = "skillR", name = "Skill 3", key = "R", group = "Skills", slot = "R" },
 	{ id = "skillT", name = "Skill 4", key = "T", group = "Skills", slot = "T" },
 	{ id = "skillG", name = "Ultimate", key = "G", group = "Skills", slot = "G" },
 	{ id = "interact", name = "Interact", key = "E", group = "Menus", hint = "Pick up, open, talk. It may share a key with a skill." },
+	{ id = "life", name = "My life", key = "N", group = "Menus", hint = "Out of the city and back to your life. (While you fly this key brakes.)" },
 	{ id = "menu", name = "City and fight menu", key = "M", group = "Menus", hint = "Everything in one place. In a fight, a small one beside it." },
 	{ id = "map", name = "Map", key = "P", group = "Menus" },
 	{ id = "bag", name = "Bag and gear", key = "B", group = "Menus" },
@@ -50,7 +53,16 @@ Controls.ACTIONS = {
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
 	{ id = "fly", name = "Fly", key = "V", group = "Moving", hint = "Take off and land, once you can fly." },
 	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting" },
+	-- (admins only: server/Admin decides who. Nobody else sees them, and they clash with nothing)
+	{ id = "mod", name = "Mod menu", key = "Backquote", group = "Menus", admin = true, hint = "Opens and closes it. F2 does too." },
+	{ id = "modAgain", name = "Mod menu: do it again", key = "Equals", group = "Menus", admin = true, hint = "The last thing you did there, once more." },
 }
+-- set by client/App for an admin
+Controls.adminShown = false
+local function hidden(a: any): boolean
+	return a.admin == true and not Controls.adminShown
+end
+Controls.hidden = hidden
 Controls.GROUPS = { "Moving", "Fighting", "Skills", "Menus" }
 local BY_ID = {}
 for _, a in Controls.ACTIONS do
@@ -105,7 +117,9 @@ local LABELS = {
 	Nine = "9", Zero = "0", Insert = "INS", Delete = "DEL", Home = "HOME", End = "END", PageUp = "PG UP", PageDown = "PG DN",
 }
 function Controls.label(key: string?): string
-	if type(key) ~= "string" or key == "" then
+	if key == "" then
+		return "NONE"
+	elseif type(key) ~= "string" then
 		return "?"
 	end
 	if LABELS[key] then
@@ -229,7 +243,13 @@ end
 function Controls.conflicts(cfg: any): { [string]: { string } }
 	local byKey: { [string]: { string } } = {}
 	for _, a in Controls.ACTIONS do
+		if hidden(a) then
+			continue
+		end
 		local k = Controls.keyOf(cfg, a.id)
+		if k == "" then
+			continue
+		end
 		byKey[k] = byKey[k] or {}
 		table.insert(byKey[k], a.id)
 	end

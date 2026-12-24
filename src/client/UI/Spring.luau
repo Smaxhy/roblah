@@ -48,20 +48,20 @@ function Spring.hover(frame: GuiObject, opts: { lighten: number? }?)
 	local stroke = frame:FindFirstChildOfClass("UIStroke")
 	local restBg = frame.BackgroundColor3
 	local hotBg = restBg:Lerp(Color3.new(1, 1, 1), o.lighten or 0.06)
-	local restT, restW = 0, 1
+	local restT = 0
 	if stroke then
-		restT, restW = stroke.Transparency, stroke.Thickness
+		restT = stroke.Transparency
 	end
 	frame.MouseEnter:Connect(function()
 		Spring.to(frame, 0.75, 4, { BackgroundColor3 = hotBg })
 		if stroke then
-			Spring.to(stroke, 0.6, 4, { Transparency = math.max(0, restT - 0.45), Thickness = restW + 1 })
+			Spring.to(stroke, 0.6, 4, { Transparency = math.max(0, restT - 0.45) }) -- (it brightens; it never gets thicker: that reads as a shift)
 		end
 	end)
 	frame.MouseLeave:Connect(function()
 		Spring.to(frame, 0.9, 3, { BackgroundColor3 = restBg })
 		if stroke then
-			Spring.to(stroke, 0.9, 3, { Transparency = restT, Thickness = restW })
+			Spring.to(stroke, 0.9, 3, { Transparency = restT })
 		end
 	end)
 end

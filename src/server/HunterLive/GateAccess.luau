@@ -608,14 +608,10 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- (news to look up; whoever bid, or is in the crew, has an alert of their own)
 	local function news(text: string, tone: string?)
 		if L.lifeNews then
 			pcall(L.lifeNews, nil, "LIVE: " .. text, tone or "plain")
-		end
-		for player in L.walking do
-			if player.Parent then
-				pcall(S.pushTo, player, { toast = text })
-			end
 		end
 	end
 
@@ -821,6 +817,16 @@ function GateAccess.live(GA: any, L: any)
     local ready={}
     local serial=0
     local function fail(msg) return {ok=false,error=msg} end
+    -- (two going in together play on the harder of their difficulties: its name, Dungeon's G.harden)
+    local function harder(a,b)
+        local list=S.sim.pack.difficulties
+        local best,at=nil,0
+        for i,id in (list and list.order) or {} do
+            local d=list[id]
+            if i>at and (d==S.sim:difficultyDef(a) or d==S.sim:difficultyDef(b)) then best,at=d.name,i end
+        end
+        return best
+    end
 
     S.handlers.raidReady=function(p,s,data)
         local t=type(data)=="table" and ready[data.host]
@@ -874,7 +880,7 @@ function GateAccess.live(GA: any, L: any)
             if other~=player and other.Parent and ol and ol.alive and ol.age>=12 and ol.flags.licensed and not ol.battle and not ol.battleWith and
             ((data.mode=="friend" and other.UserId==data.target) or (data.mode=="guild" and S.cityGuild(player) and S.cityGuild(player)==S.cityGuild(other))) then
                 t.people[other]=true
-                L.event:FireClient(other,{readyInvite=player.DisplayName,host=player.UserId,serial=serial})
+                L.event:FireClient(other,{readyInvite=player.DisplayName,host=player.UserId,serial=serial,level=harder(GA.lifeOf(session),ol)})
             end
         end
         if not next(t.people) then ready[player.UserId]=nil return fail("No eligible teammates online.") end
@@ -942,7 +948,7 @@ function GateAccess.live(GA: any, L: any)
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		local slot = table.find(life.queue,id)
         if slot then table.remove(life.queue,slot) table.insert(life.queue,1,id) end
-        sim:advance(life, report)
+        sim:advance(life, report, true)
         -- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
 		local goIndex = nil
 		local ev = sim.eventsById[id]
@@ -1020,6 +1026,8 @@ function GateAccess.live(GA: any, L: any)
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				if S.leaveResidence then S.leaveResidence(player) end
+				local homes = S.HunterLive and S.HunterLive.homes
+				if homes then homes.forget(player) end
                 local at = inc.pos + Vector3.new(22, 3, 18)
 				pcall(function()
 					player:RequestStreamAroundAsync(at)
@@ -1044,7 +1052,7 @@ function GateAccess.live(GA: any, L: any)
 				local acc = G.access(sim, life, li)
 				local kind = if acc.route == "guild" then "guild" elseif acc.route == "roster" then "roster" elseif acc.route == "auction" then "auction" elseif acc.route == "owned" then "owned" elseif acc.route == "licence" then "licence" else "near"
 				if G.wants(gd, kind) then
-					lastAlert[player] = now
+					lastAlert[player] = if inc.posted then lastAlert[player] else now
 					local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
 					local text = string.format("%s Gate at %s: %s. %s", rw, tostring(inc.label), if inc.ownerShort then ("licensed to " .. inc.ownerShort) elseif inc.auction then "licence at auction" else "on the Association roster", acc.how)
 					local a = G.addAlert(life, {
@@ -1053,7 +1061,15 @@ function GateAccess.live(GA: any, L: any)
 						action = if acc.ok then "go" elseif kind == "auction" then "bid" else "none",
 						access = acc, inc = li, rank = inc.readRank, gateKind = inc.kind, owner = inc.ownerName,
 					})
-					pcall(S.pushTo, player, { gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true, ok = acc.ok, route = acc.route } })
+					-- (kept in the Hunter app either way; on the screen only when it is theirs to walk
+					-- into, near, and the city hasn't just spoken: CityVoice)
+					local voice = S.HunterLive and S.HunterLive.voice
+					local own = kind == "owned" or kind == "licence" or kind == "roster" or kind == "guild"
+					local loud = not inc.posted and (voice == nil or acc.ok and voice.may(player) and voice.fits(player, { rank = inc.readRank, at = inc.pos, big = own }))
+					if loud and voice then
+						voice.took(player)
+					end
+					pcall(S.pushTo, player, { gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true, ok = acc.ok, route = acc.route, quiet = not loud or nil } })
 				end
 			end
 		end
@@ -1066,7 +1082,7 @@ function GateAccess.live(GA: any, L: any)
 				inc.key = liveKey(inc)
 				-- the big and the odd ones go to auction (when there's a raid to wait for); the rest
 				-- are a city guild's, or the roster's
-				local big = (inc.readRank or 1) >= 4
+				local big = (inc.readRank or 1) >= 4 and not inc.posted -- (a posted one is on the roster)
 				if big and not inc.broke and not inc.unseen and inc.at and inc.at.raid and ((inc.readRank or 1)>=5 or math.random()<.65) then
 					G.setOwner(inc, nil)
 					inc.auction = true

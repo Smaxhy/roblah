@@ -370,7 +370,7 @@ local function animate(r: any, dt: number, t: number)
 	readState(r, t)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
-        r.lastPos=r.root.Position
+        r.lastPos=r.root.CFrame.Position
 		-- (feel) held on the blow: jolted the way it was struck at once, trembling there, and every
 		-- move of its own waits for it
 		if not r.heldTop then
@@ -391,7 +391,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
 		end
-		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT", "looseT" } do
+		for _, f in { "hurtT", "struckAt", "attackT", "castT", "chargeT", "specialT", "looseT" } do
 			if type(r[f]) == "number" then
 				r[f] += dt
 			end
@@ -826,11 +826,25 @@ local function animate(r: any, dt: number, t: number)
 		local e = hurt / hurtDur
 		-- (snapped back at once, eased home)
 		local k = (if e < 0.18 then e / 0.18 else 1 - ease((e - 0.18) / 0.82)) * hw
-		if not (Mv and Mv.hurt(r, pose, layer, k)) then
-		layer(pose, "Torso", rx(0.26 * k) * rz(0.08 * k))
-		layer(pose, "Body", rx(0.14 * k) * pos(0, 0, 0.18 * s * k))
-		layer(pose, "Head", rx(0.34 * k) * rz(0.1 * k))
-		layer(pose, "Neck", rx(0.14 * k))
+		-- (feel) the way the blow went, in its own frame: bent back from the front, folded forward from
+		-- behind, over to the side from a flank
+		local fz, fx = 1, -0.3
+		local l = r.struckDir
+		if l and r.struckAt and math.abs(r.struckAt - r.hurtT) < 0.3 then
+			fz, fx = l.Z, -l.X
+			if math.abs(fz) > 0.8 then
+				fx -= 0.3
+			end
+		end
+		if Mv and Mv.hurt(r, pose, layer, k) then
+			-- (its family's own way to be hurt, with a little of the way the blow went)
+			layer(pose, "Body", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+			layer(pose, "Torso", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+		else
+		layer(pose, "Torso", rx(0.26 * k * fz) * rz(0.26 * k * fx))
+		layer(pose, "Body", rx(0.14 * k * fz) * rz(0.1 * k * fx) * pos(-0.18 * s * k * fx, 0, 0.18 * s * k * fz))
+		layer(pose, "Head", rx(0.34 * k * fz) * rz(0.34 * k * fx))
+		layer(pose, "Neck", rx(0.14 * k * fz) * rz(0.12 * k * fx))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
 		end
@@ -959,9 +973,30 @@ local function animate(r: any, dt: number, t: number)
 	if Mv then
 		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
 	end
+	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
+	local stJoints, stBody, stStill = nil, nil, 0
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
+		local ok, a, b, c = pcall(require(script.Parent.BossDance).staged, r.model)
+		if ok and a then
+			stJoints, stBody, stStill = a, b, c or 0
+		end
+	end
+
 	-- ── set the joints ──
 	for name, jt in j do
-		jt.Transform = pose[name] or IDENT
+		local own = pose[name] or IDENT
+		if stJoints then
+			if stStill > 0 then
+				own = own:Lerp(IDENT, stStill)
+			end
+			own = own * (stJoints[name] or IDENT)
+		end
+		jt.Transform = own
+	end
+	if stBody then
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * stBody * jt.C0 * jt.Transform
+		end
 	end
 
 	-- ── underground, falling, glowing ──
@@ -975,7 +1010,14 @@ local function animate(r: any, dt: number, t: number)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1
-		for _, jt in r.top do
+		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
+		local down = if Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		if down then
+			for _, jt in r.top do
+				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
+			end
+		end
+		for _, jt in if down then {} else r.top do
 			jt.Transform = pos(0, -(r.hip * 0.8 + s * 0.4) * e - sink, 0) * rz(side * 1.25 * e) * rx(-0.3 * e) * jt.Transform
 		end
 		if not r.faded or r.faded < e then
@@ -1052,6 +1094,7 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	local t = os.clock()
 	r.hurtT = t
 	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
+	r.struckAt = t
 	-- (v-boost) a PC at the high tier: the flinch and the knockback a third heavier
 	local F0 = cfx()
 	r.struckK = if F0 and F0.high and F0.high() then 1.35 else 1
@@ -1110,7 +1153,9 @@ MonsterAnim.effects = effects
 MonsterAnim.layered = 0 -- (specials drawn wholly by client/CombatFx; tests read it)
 MonsterAnim.fxParent = nil :: Instance?
 local MAX_FX_PARTS = 120
+local MAX_MARKS = 260 -- (a mark on the floor is a warning: it is drawn when nothing else would be)
 local fxParts = 0
+local marking = false
 
 local function v3(t: any): Vector3
 	if typeof(t) == "Vector3" then
@@ -1132,7 +1177,8 @@ local function col(c: any, default: Color3): Color3
 end
 
 local function fxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, transparency: number?): BasePart?
-	if fxParts >= MAX_FX_PARTS then
+	if fxParts >= (if marking then MAX_MARKS else MAX_FX_PARTS) then
+		(require(script.Parent:WaitForChild("FxWatch")) :: any).lost("a monster's shape")
 		return nil
 	end
 	local p = Instance.new("Part")
@@ -1448,6 +1494,13 @@ DRAW.rain = function(d)
 			local k = math.clamp((a - q.delay) / 0.45, 0, 1)
 			local top = c0 + q.o + Vector3.new(4, 30, 0)
 			local here = top:Lerp(c0 + q.o, k)
+			if k >= 1 and not q.down then
+				q.down = true
+				local F = cfx()
+				if F then
+					F.emitAt("sparks", CFrame.new(c0 + q.o + Vector3.new(0, 0.3, 0)), 4, c, 0.7)
+				end
+			end
 			p.CFrame = CFrame.lookAt(here, here + (c0 + q.o - top).Unit)
 		end
 	end)
@@ -1666,7 +1719,7 @@ DRAW.cloud = function(d)
 			pe.Size = NumberSequence.new(r * 0.5, r * 0.85)
 			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.35), NumberSequenceKeypoint.new(1, 1) })
 			pe.Parent = holder
-			pe:Emit(math.clamp(math.floor(r), 4, 12))
+			require(script.Parent:WaitForChild("FxWatch")).emit(pe, math.clamp(math.floor(r), 4, 12))
 		end)
 	end
 	effect(life + 1.6, { holder }, function(a, _ps)
@@ -1722,10 +1775,13 @@ function MonsterAnim.fx(d: any)
 		end
 	end
 	local before = #effects
-	local ok = pcall(draw, d)
+	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
+	marking = string.sub(d.what, 1, 5) == "tele_"
+	local ok = Watch.try("a monster's " .. d.what, draw, d)
+	marking = false
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
-		pcall(grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
+		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
 	end
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)

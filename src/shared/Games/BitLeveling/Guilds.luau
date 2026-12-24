@@ -522,7 +522,7 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = false, route = "none", label = "Civilian", how = "Only licensed Hunters go into Gates. Keep clear of the cordon." }
 	end
 	if not life.flags.licensed then
-		return { ok = false, route = "none", label = "Unregistered", how = "Register with the Association (the DO tab) for a Hunter licence first." }
+		return { ok = false, route = "none", label = "Unregistered", how = "Press GET MY LICENCE on your life screen first. It's free, and there's no exam." }
 	end
 	if inc.broke or inc.breakOut then
 		return { ok = true, route = "emergency", label = "Emergency call", how = "It broke: the Association's emergency call goes to every Hunter in range." }

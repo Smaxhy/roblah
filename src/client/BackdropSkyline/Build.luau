@@ -263,7 +263,7 @@ function Build.free(x: number, z: number, pad: number?): boolean
 	end
 	for name, s in Plan.SETS do
 		local r = if name == "street" then { s.x - 70, s.x + 70, s.z - 200, s.z + 170 } elseif name == "rooftop" then { s.x - 60, s.x + 200, s.z - 200, s.z + 70 } elseif name == "harbour" then { s.x - 420, s.x + 420, s.z - 140, s.z + 300 } elseif name == "playground" then { s.x - 60, s.x + 60, s.z - 40, s.z + 90 } else { s.x - 60, s.x + 60, s.z - 60, s.z + 60 }
-		if name ~= "window" and name ~= "hill" and inRect(x, z, { r[1] - pad, r[2] + pad, r[3] - pad, r[4] + pad }) then
+		if name ~= "window" and name ~= "pad" and name ~= "hill" and inRect(x, z, { r[1] - pad, r[2] + pad, r[3] - pad, r[4] + pad }) then
 			return false
 		end
 	end

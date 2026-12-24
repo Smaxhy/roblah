@@ -6,9 +6,9 @@
 	plays one life the way a player would, pressing the real buttons:
 
 	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
-	  2. the HUNTER HUB: "Skip to 12" -> Rank Day (the exam's result) -> Licence Day at 16
+	  2. the HUNTER HUB: "Skip to 12" -> Rank Day -> the licence in the same card, or by its button
 	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
-	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
+	  9. the dock's HOME (the owner's residences): out of the home you arrive in, back in,
 	     back out
 	  4. the Forge at Market Street's counter: its BUY tab, an E-grade weapon bought
 	  5. the dock's INVENTORY: the one Gear page, EQUIP a stored item
@@ -16,7 +16,7 @@
 	  7. the Auction House over the city: SELL, SELL NOW, its confirmation
 	  8. the dock's TAXI: its stops, a ride
 	  9. a player guild (the owner's): Create guild, a second Hunter asks, Accept, they leave
-	 10. the home forge: the apartment's two upgrades (Confirm purchase), the anvil's Forge
+	 10. the forge at home: two rooms added in MY PLACES, the bench's Forge
 	 11. the dock's MAIN MENU: out of the city, the title's menu, CONTINUE, Enter city again
 	 12. MAIN MENU in a fight: refused with its reason, still in the city (client and server)
 	 13. a Gate: it opens, the alert lists it, RESPOND, GO IN alone, the walked Gate, its rooms
@@ -152,17 +152,69 @@ Rig.run(h, function()
 			end)
 			h.wait(0.5)
 		end
-		-- (the cards of the years: Rank Day's rank card, then Licence Day at 16: Get your licence)
-		for _ = 1, 10 do
-			if life.flags.licensed then
+		-- THE LICENCE AT 12 (the owner: "with no other hassle"): the rank card has it; here the
+		-- player says "Not now", and the button on the life screen gives it at one press
+		local HW = h.S.Engine.HunterWorld
+		check(type(life.pending) == "string" and string.sub(life.pending, 1, 3) == "aw_", "the Rank Day card is up", life.pending)
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.2)
+		end
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.6)
+		life = h.serverLife()
+		check(HW.playerRank(h.S.sim, life) >= 1 and life.age == 12, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
+		check(life.flags.licensed == true, "and the Hunter licence came with it, at 12, in the same press", life.age)
+		check(life.gear and life.gear.weapon ~= nil, "with the class's weapon", life.gear and life.gear.weapon)
+	end)
+	step("GET MY LICENCE", function()
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
 				break
 			end
-			h.liveYears(1)
-			life = h.serverLife()
+			h.wait(0.5)
 		end
-		local HW = h.S.Engine.HunterWorld
-		check(HW.playerRank(h.S.sim, life) >= 1, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
-		check(life.flags.licensed == true, "and the Hunter licence is collected", life.age)
+		h.clearPending()
+		life = h.serverLife()
+		-- (as if they had said Not now, or an old save)
+		life.flags.licensed = nil
+		life.flags.unregistered = true
+		h.pushLife()
+		h.wait(0.4)
+		local function cityWord(): string
+			local walk = h.find("WalkCity")
+			local w = walk and walk:FindFirstChild("Word", true)
+			return if w then w.Text else ""
+		end
+		check(cityWord() == "GET MY LICENCE", "no licence: the city button is GET MY LICENCE", cityWord())
+		check(h.press("WalkCity"), "one press")
+		h.wait(0.6)
+		life = h.serverLife()
+		check(life.flags.licensed == true and not life.flags.unregistered, "licensed", life.age)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		check(cityWord() == "ENTER CITY", "and the same button says ENTER CITY", cityWord())
+		check(h.S.Engine.HunterWorld.cityClosed(h.S.sim, life) == nil, "the city's door is open to a twelve-year-old")
+		-- the Association's screen has the same button
+		life.flags.licensed = nil
+		h.pushLife()
+		h.actions.openAssociation()
+		h.wait(0.8)
+		check(h.pressText("GET MY LICENCE"), "the Association's screen offers it too")
+		h.wait(0.6)
+		check(h.serverLife().flags.licensed == true, "and one press there is enough")
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.closeSheets()
 	end)
 	-- (the owner: "put the gears UI in the hunter hub area instead of the current inventory
 	-- thing": the hub has a Gear row that opens the one Gear page; MORE no longer lists Gear)
@@ -174,7 +226,7 @@ Rig.run(h, function()
 		check(h.find("Hub_assoc") ~= nil and h.find("Hub_fastChildhood") == nil, "MORE lists the Association, and Skip childhood is gone after 12")
 		check(h.press("Hub_gear"), "MORE has a Gear row")
 		h.wait(0.6)
-		check(h.visible(h.find("Sheet") or h.gui) and h.findText("Visit a shop") ~= nil, "it opens the Gear page")
+		check(h.visible(h.find("Sheet") or h.gui) and h.find("Part_worn") ~= nil and h.find("WornSlots") ~= nil, "it opens the Gear page")
 		h.closeSheets()
 	end)
 	local S = h.S
@@ -214,7 +266,8 @@ Rig.run(h, function()
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
 	-- (the city's one menu, client/UI/CityMenu: the corner's MENU button, then the entry)
-	local ENTRY = { [7] = "home", [6] = "taxi", [9] = "title" }
+	local ENTRY = { [7] = "map", [6] = "map", [9] = "title" }
+	local ON_MAP = { [7] = "Go_home", [6] = "Go_taxi" } -- (the ways to get about are on the map)
 	local function dock(order: number): boolean
 		if order == -1 then
 			return h.press("Corner_bag")
@@ -227,7 +280,12 @@ Rig.run(h, function()
 				h.wait(0.2)
 			end
 		end
-		return h.press("Menu_" .. ENTRY[order])
+		local ok = h.press("Menu_" .. ENTRY[order])
+		if ON_MAP[order] then
+			h.wait(0.3)
+			return h.press(ON_MAP[order])
+		end
+		return ok
 	end
 
 	-- ── 3. into the city ──
@@ -249,7 +307,7 @@ Rig.run(h, function()
 		check(main and not main.Enabled, "and the life screen steps aside")
 	end)
 
-	-- ── 9a. the owner's HOME panel: the street, the apartment, back ──
+	-- ── 9a. the owner's HOME panel: the street, home, back ──
 	section("9. HOME / GUILD (the owner's residences and player guilds)")
 	local res0 = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
 	step("home", function()
@@ -257,7 +315,7 @@ Rig.run(h, function()
 		h.wait(0.6)
 		check(h.has("Residences"), "the HOME / GUILD panel is up")
 		if res0 and res0.inside then
-			check(pressRow("Return to street"), "inside the apartment: Return to street")
+			check(pressRow("Return to street"), "at home: Return to street")
 			h.wait(0.6)
 			check(not S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "back on the street")
 			dock(7)
@@ -267,15 +325,15 @@ Rig.run(h, function()
 			stand(Map.home)
 		end
 		local out = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
-		check(out.ok and out.near, "standing at the residence", out.error)
+		check(out.ok and out.near, "standing at the guild houses", out.error)
 		if h.has("Residences") then
 			h.find("Residences"):Destroy()
 		end
 		dock(7)
 		h.wait(0.6)
-		check(pressRow("Enter my apartment"), "Enter my apartment")
+		check(pressRow("Go home"), "Go home")
 		h.wait(0.6)
-		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "inside the apartment")
+		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "at home")
 		dock(7)
 		h.wait(0.6)
 		check(pressRow("Return to street"), "Return to street")
@@ -299,31 +357,24 @@ Rig.run(h, function()
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
 		check(h.has("Forge"), "at the counter the Forge opens")
-		check(h.press("Tab_buy"), "its BUY tab")
+		check(h.press("Tab_shop"), "its SHOP tab")
 		h.wait(0.5)
-		local forge = h.find("Forge")
 		local m0 = life.money
 		local stash0 = #(life.stash or {})
 		local weapon0 = life.gear and life.gear.weapon
-		-- the cheapest E-grade weapon it sells, by its row's BUY
-		local pickBtn, pickPrice = nil, math.huge
-		for _, d in (forge and forge:GetDescendants()) or {} do
-			if d:IsA("TextButton") and d.Name == "Act" and d.Text == "BUY" then
-				local row = d.Parent and d.Parent.Parent
-				local facts = row and row:FindFirstChild("Facts")
-				local name = row and row:FindFirstChild("WeaponName")
-				if facts and name and string.find(facts.Text, "E-grade", 1, true) then
-					local digits = string.match(facts.Text, "([%d%.,]+) million") or string.match(facts.Text, "([%d%.,]+)M")
-					local price = tonumber((string.gsub(digits or "", ",", ""))) or 0
-					if price < pickPrice then
-						pickBtn, pickPrice = d, price
-					end
-				end
+		-- the cheapest E-grade weapon of this Hunter's class: its picture, then the one button
+		local view = h.call("fgOpen", {})
+		local cheap = nil
+		for _, r in (view and view.forge and view.forge.shop) or {} do
+			if r.grade == "E" and r.enabled and (not view.forge.class or r.class == view.forge.class) and (not cheap or r.price < cheap.price) then
+				cheap = r
 			end
 		end
-		check(pickBtn ~= nil, "an E-grade weapon is on the BUY tab")
-		if pickBtn then
-			h.press(pickBtn)
+		check(cheap ~= nil, "an E-grade weapon is in the shop, and it can be paid")
+		if cheap then
+			check(h.press("Item_" .. cheap.id), "its picture is there to press")
+			h.wait(0.4)
+			check(h.press("Do"), "and one button buys it")
 			h.wait(0.8)
 			h.settle()
 		end
@@ -339,6 +390,110 @@ Rig.run(h, function()
 		pcall(function()
 			h.ui("ForgeUI").close()
 		end)
+	end)
+
+	-- ── 4b. the Forge's work: a star struck in time, an enchant set, a show skipped ──
+	section("4b. at the anvil: a star, an enchant, their shows")
+	step("the anvil", function()
+		local life = L()
+		life.money = 9e6
+		life.mats = { crystals = 9000, cores = { 40, 40, 40, 40, 40, 40 } }
+		h.pushLife()
+		S.HunterForge.openFor(p1)
+		h.wait(0.9)
+		local id = bought or life.gear.weapon
+		local FU = h.ui("ForgeUI")
+		local function weaponNow(): string?
+			local v = h.call("fgOpen", {})
+			local best = nil
+			for _, w in (v and v.forge and v.forge.weapons) or {} do
+				if w.gear == id then
+					best = w
+				end
+			end
+			return best
+		end
+		check(weaponNow() ~= nil, "the weapon is on the strip")
+		local stage = nil
+		-- a star, with every strike pressed 150 ms late: a phone on a slow line
+		-- (on a screen of its own: a panel straight under PlayerGui is never drawn)
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "AnvilCheck", ResetOnSpawn = false, Parent = h.gui })
+		local handle = FU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end)
+		h.wait(0.6)
+		stage = handle.stage
+		handle.select(id)
+		h.wait(0.3)
+		local gearBefore = id
+		local money0 = L().money
+		check(h.press("Do"), "FORGE STAR can be pressed")
+		h.wait(0.12)
+		local lifeW = L()
+		local newId = nil
+		for _, g in { lifeW.gear.weapon, table.unpack(lifeW.stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and g ~= gearBefore and string.sub(g, 1, #"w_") == "w_" and string.gsub(g, "_%d.*$", "") == string.gsub(gearBefore, "_%d.*$", "") then
+				newId = g
+			end
+		end
+		check(newId ~= nil and lifeW.money < money0, "the star is on the weapon and paid before the show is over", newId)
+		check(stage.busy(), "and the show runs")
+		local FS = h.ui("ForgeStage")
+		local T = FS.TIMES.long
+		local xp0 = (lifeW.weaponXp or {})[newId or ""] or 0
+		-- (0.12 s are gone; each blow lands at heat + over + beat * i - 0.06)
+		local gone = 0.12
+		for i = 1, 3 do
+			local at = T.heat + T.over + T.beat * i - 0.06 + 0.15
+			h.wait(at - gone)
+			gone = at
+			stage.press()
+		end
+		h.wait(FS.length(false) - gone + 1)
+		check(not stage.busy(), "the show ends by itself")
+		local xp1 = (L().weaponXp or {})[newId or ""] or 0
+		check(xp1 - xp0 == 3 * S.HunterForge.STRIKE_XP or xp1 - xp0 == 18, "three strikes 150 ms late all count: +18 weapon XP", xp1 - xp0)
+		h.call("fgStruck", { act = "star", n = 3 })
+		check(((L().weaponXp or {})[newId or ""] or 0) == xp1, "and the same show can't be paid twice")
+		check(L().flags.seen_forge_star == true, "the next one is the short one")
+		-- the circle: an enchant, its show skipped at once
+		handle.tab("enchant")
+		h.wait(0.3)
+		check(h.find("Family_edge") ~= nil and h.find("Family_great") ~= nil, "a free socket offers its families")
+		check(h.press("Family_edge"), "a family opens")
+		h.wait(0.2)
+		check(h.press("Pick_keen"), "Keen is in it")
+		h.wait(0.2)
+		check(h.press("Do"), "SET IT IN THE CIRCLE")
+		h.wait(0.2)
+		check(stage.busy(), "the stone comes down")
+		stage.skip()
+		h.wait(0.6)
+		check(not stage.busy(), "a skip ends it at once")
+		local has = false
+		for _, g in { L().gear.weapon, table.unpack(L().stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and string.find(g, "keen", 1, true) then
+				has, id = true, g
+			end
+		end
+		check(has, "and the enchant is on the weapon all the same")
+		-- taken off again: asked twice
+		handle.select(id)
+		handle.socket(1)
+		h.wait(0.3)
+		check(h.press("TakeOff"), "TAKE IT OFF asks first")
+		h.wait(0.2)
+		local still = L().gear.weapon == id or table.find(L().stash or {}, id) ~= nil
+		check(still, "one press takes nothing")
+		h.press("TakeOff")
+		h.wait(0.6)
+		check(L().gear.weapon ~= id and table.find(L().stash or {}, id) == nil, "the second one does")
+		if bought then
+			bought = newId
+		end
+		FU.close()
 	end)
 
 	-- ── 5. the dock's INVENTORY: the one Gear page, EQUIP ──
@@ -361,7 +516,9 @@ Rig.run(h, function()
 		local life = L()
 		local before = gearOf(life)
 		local stash0 = #(life.stash or {})
-		-- Equip on a stored item
+		-- Equip on a stored item (the page's BAG)
+		h.press("Part_bag")
+		h.wait(0.6)
 		local equipped = pressRow("Equip")
 		check(equipped or stash0 == 0, "a stored item has Equip")
 		h.wait(0.8)
@@ -377,7 +534,9 @@ Rig.run(h, function()
 		h.actions.openGear()
 		h.wait(0.6)
 		check(h.visible(h.find("Sheet") or h.gui), "the Gear page opens over the city (its layer stays on while walking)")
-		check(pressRow("Visit a shop"), "the Gear page's Visit a shop")
+		h.press("Part_shops")
+		h.wait(0.5)
+		check(h.press("OpenShop"), "the Gear page's way to the shop")
 		h.wait(0.6)
 		check(h.has("Chips"), "the shop opens on its tabs")
 		local tabs = {}
@@ -401,7 +560,7 @@ Rig.run(h, function()
 					items += 1
 				end
 			end
-			if items == 0 and name ~= "Chip_homes" then
+			if items == 0 then
 				table.insert(empty, name)
 			end
 		end
@@ -422,6 +581,8 @@ Rig.run(h, function()
 		-- the Gear page: Take off, then Equip it back from the stash, and Sell a stash item
 		h.actions.openGear()
 		h.wait(0.6)
+		h.press("Part_worn")
+		h.wait(0.5)
 		local w0 = L().gear.weapon
 		local took = pressRow("Take off")
 		h.wait(0.6)
@@ -433,6 +594,8 @@ Rig.run(h, function()
 				slotsAfter += 1
 			end
 		end
+		h.press("Part_bag")
+		h.wait(0.6)
 		local equipped = pressRow("Equip")
 		h.wait(0.6)
 		h.settle()
@@ -563,48 +726,170 @@ Rig.run(h, function()
 	-- ── 10. the home forge ──
 	section("10. the home forge")
 	step("home forge", function()
-		if Map.home then
-			stand(Map.home)
-		end
+		local homes = S.HunterLive.homes
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "flat" })
 		h.wait(0.5)
-		local life = L()
-		life.money += 700
+		check(homes.isHome(p1), "you are at home")
+		L().money += 700
 		h.pushLife()
-		local Bag = h.require(h.clientRoot.UI.CityBag)
-		local layer = h.find("HunterLiveGui") or h.gui
+		-- (MY PLACES, home, BUILDING: two rooms are added from there)
+		local PU = h.ui("PlacesUI")
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "PlacesCheck", ResetOnSpawn = false, Parent = h.gui })
+		PU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end, nil, { id = "home" })
+		h.wait(0.6)
+		check(h.press("Part_building"), "MY PLACES: home's BUILDING page")
+		h.wait(0.3)
 		for tier = 1, 2 do
-			h.wait(0.5)
-			local d = h.call("hwGuildHome", {})
-			Bag.home(layer, { house = d }, function(action, payload)
-				return h.call(action, payload)
-			end)
-			h.wait(0.3)
-			h.press("Buy")
-			h.wait(0.2)
-			h.press("Buy")
+			check(h.press("AddRoom"), "a room can be added")
+			h.wait(0.8)
+			check((L().flags.homeTier or 0) == tier, string.format("room %d is added and paid", tier), L().flags.homeTier)
+		end
+		PU.close()
+		-- (the owner: "alot of guis are empty") a slow answer, then none, then a good one
+		for _, how in { "slow", "nil", "error", "turned away" } do
+			local dead = how ~= "slow"
+			PU.open(layer, function(a, pl)
+				h.wait(if how == "slow" then 1.5 else 0.2)
+				if dead then
+					if how == "error" then
+						error("lost")
+					end
+					return if how == "nil" then nil else { ok = false, error = "Slow down a little." }
+				end
+				return h.call(a, pl)
+			end, function() end, nil, nil)
+			h.wait(0.1)
+			check(h.findText("Loading your places...") ~= nil, "MY PLACES, " .. how .. ": says it's loading at once")
 			h.wait(0.6)
-			check((L().flags.homeTier or 0) >= tier, string.format("the apartment's upgrade %d (Confirm purchase)", tier), L().flags.homeTier)
-			local brief = h.find("HomeBrief")
-			if brief then
-				brief:Destroy()
+			if dead then
+				check(h.has("TryAgain"), "MY PLACES, " .. how .. ": offers Try again")
+				dead = false
+				h.press("TryAgain")
+			else
+				check(h.findText("Loading your places...") ~= nil, "MY PLACES, slow: still says so")
 			end
+			h.wait(1.4)
+			check(layer:FindFirstChild("Home", true) ~= nil and not h.has("TryAgain") and h.findText("Loading your places...") == nil, "MY PLACES, " .. how .. ": and then the places")
+			PU.close()
+			h.wait(0.2)
 		end
-		local anvil = world and world:FindFirstChild("HomeForge", true)
-		check(anvil ~= nil, "the apartment has its anvil")
-		if anvil then
-			stand(anvil.Position + Vector3.new(0, -2, 2))
+		-- the same for the forge and HOME AND GUILD
+		local FU = h.ui("ForgeUI")
+		local dead = true
+		FU.open(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, function() end, nil)
+		h.wait(0.1)
+		check(h.findText("The fire is coming up...") ~= nil, "the forge says it's coming up")
+		h.wait(0.6)
+		check(h.has("TryAgain"), "no answer: the forge offers Try again")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(not h.has("TryAgain") and h.findText("The fire is coming up...") == nil, "and then it opens")
+		pcall(FU.close)
+		h.wait(0.2)
+		dead = true
+		local RU = h.ui("Residences")
+		RU(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, nil, function() end)
+		h.wait(0.6)
+		check(h.has("TryAgain"), "no answer: HOME AND GUILD offers Try again")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(not h.has("TryAgain"), "and then it opens")
+		RU(layer)
+		-- and for the Association
+		dead = true
+		local AU = h.ui("AssociationUI")
+		AU.open(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, function() end, nil)
+		h.wait(0.1)
+		local said = h.findText("Asking the Association...") ~= nil
+		h.wait(0.6)
+		local again = h.has("TryAgain")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(said and again and not h.has("TryAgain") and h.findText("Asking the Association...") == nil, "no answer: the Association says it's asking, offers Try again, and then opens")
+		pcall(AU.close)
+		h.wait(1.5) -- (the home is built again around you, with its new rooms)
+		local have = homes.inside[p1]
+		check(have ~= nil and have.room.rooms == 2, "and the home has them")
+		if have then
+			stand(have.at + have.plan.bench + Vector3.new(4, 0, 0))
 		end
-		check(S.atPrivateForge(p1, L()), "standing at the home anvil")
+		check(homes.atBench(p1), "standing at the bench")
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
-		check(h.has("Forge"), "the home anvil opens the Forge")
+		check(h.has("Forge"), "the bench at home opens the Forge")
 		local view = h.call("fgOpen", {})
 		check(view and view.forge and view.forge.at == "home", "and the Forge knows it's at home", view and view.forge and (view.forge.at or view.forge.away))
 		pcall(function()
 			h.ui("ForgeUI").close()
 		end)
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "return" })
+	end)
+
+	-- ── 10c. a birthday while you walk: its card waits at home ──
+	-- (the year can turn in the city: the whole crew ages together, or an admin does it. The card
+	-- isn't put over the street, is not lost, and is up when you are back on the life screen)
+	section("10c. a year that turns in the city")
+	step("a birthday in the city", function()
+		local life = L()
+		check(walking() and HL and HL.walking, "walking the city")
+		life.pending = nil
+		local age0 = life.age
+		local res = S.ageUpNow(p1, S.sessions[p1])
+		check(res and res.ok and life.age == age0 + 1, "a year turns in the city", res and res.error)
+		-- (whatever the year dealt, Rank Day's own card is the one that must not be lost)
+		life.pending = nil
+		life.flags.aw_done, life.flags.licensed = nil, nil
+		life.pending = "aw_rankday_E"
+		res.life = S.sim:view(life)
+		res.applyAll = true
+		S.pushTo(p1, res)
+		h.wait(3)
+		check(life.pending == "aw_rankday_E", "Rank Day waits on the server", life.pending)
+		check(not h.has("EventCard") and not h.has("RankDay"), "nothing opens over the street")
+		HL.goLife()
+		h.wait(2)
+		h.settle()
+		check(not (HL and HL.walking), "back in the life")
+		for _ = 1, 60 do
+			if h.has("EventCard") then
+				break
+			end
+			if h.has("SkipDialogue") then
+				h.press("SkipDialogue")
+			end
+			h.wait(0.5)
+		end
+		check(h.has("EventCard"), "and the Rank Day card is on the screen")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.8)
+		life = L()
+		check(life.pending ~= "aw_rankday_E" and life.flags.licensed == true, "one press: licensed", life.pending)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.clearPending()
+		h.actions.walkCity()
+		h.wait(2)
+		h.settle()
+		check(walking() and HL and HL.walking, "and back into the city")
 	end)
 
 	-- ── 11. MAIN MENU from the city, and back in ──
@@ -644,16 +929,19 @@ Rig.run(h, function()
 				pcall(S.HunterLive.buffs.strikePlayer, m, p1, 1)
 			end
 			dock(9)
-			h.wait(4)
+			-- (the reason is a small line that goes again by itself: looked for while it's there)
+			local said = false
+			for _ = 1, 16 do
+				h.wait(0.25)
+				for _, d in h.realPlayerGui:GetDescendants() do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
+						said = true
+					end
+				end
+			end
 			check(walking() and HL and HL.walking, "refused (" .. tostring(r.error) .. "): still in the city, client and server agree")
 			local menu = h.find("BitLevelingTitle")
 			check(menu == nil or not h.visible(menu), "and the menu doesn't go up over the city")
-			local said = false
-			for _, d in h.realPlayerGui:GetDescendants() do
-				if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
-					said = true
-				end
-			end
 			check(said, "the reason is on screen (In combat)")
 		else
 			check(true, "(no fight could be started here: the menu just goes; skipped)")
@@ -671,6 +959,7 @@ Rig.run(h, function()
 		end
 		local life = L()
 		life.pending, life.battle, life.run = nil, nil, nil
+		S.HunterLive.dungeons.forceGoal = "clear" -- (each goal is played in tests/gate_goals_check)
 		local inc = S.HunterLive.spawn({ rank = 1 })
 		check(inc ~= nil, "an E-rank Gate opens in the city")
 		if not inc then
@@ -725,7 +1014,8 @@ Rig.run(h, function()
 			end
 			h.wait(0.5)
 		end
-		check(inst.done and inst.state == "won", "every room cleared, and its boss", inst.state)
+		local stuck = inst.rooms[inst.at]
+		check(inst.done and inst.state == "won", "every room cleared, and its boss", string.format("%s in room %d of %d, goal %s: %s", tostring(inst.state), inst.at, #inst.rooms, tostring(inst.goal and inst.goal.id), tostring(stuck and stuck.task and D.goals and D.goals.line(inst, stuck, 0))))
 		check(sawBoss, "the boss stood in its room")
 		h.wait(1)
 		check(inst.exitPrompt ~= nil, "a cleared Gate shows its EXIT")

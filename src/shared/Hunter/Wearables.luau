@@ -3,7 +3,8 @@
 	top of the cosmetic accessories (Hunter/Accessories.luau draws them; this file only names
 	the accessory each wearable shows as).
 
-	ELEVEN SLOTS: head, face, neck, two ears, wrists, hands, waist, back, two rings. In the life
+	EIGHTEEN SLOTS: eleven here, cape and feet (Hunter/WearablesMore), and shoulders, arms, chest, legs
+	and aura (Hunter/BodyGear, with numbers and limits of their own). These eleven: head, face, neck, two ears, wrists, hands, waist, back, two rings. In the life
 	sim they are gear slots (pack.gear.slots: "head", "face", "neck", "ear", "ear2", "wrists",
 	"hands", "waist", "back", "ring", "ring2"), so everything a gear item does (clash bonuses,
 	toughness, Health, MP, a year's growth) a wearable does too, and they pass to an heir as
@@ -72,10 +73,14 @@ end
 -- (more items) capes and boots as slots of their own, ten more sets and thirty-odd pieces: data
 -- in Hunter/WearablesMore, built below exactly as this file's own are
 local More = require(script.Parent:WaitForChild("WearablesMore")) :: any
+-- (body gear) shoulders, arms, chest, legs and aura, in twenty sets: data in Hunter/BodyGear
+local BodyGear = require(script.Parent:WaitForChild("BodyGear")) :: any
+local Drops = require(script.Parent:WaitForChild("Drops")) :: any
 
 local Wearables = {}
 Wearables.Builds = Builds
 Wearables.More = More
+Wearables.BodyGear = BodyGear
 
 Wearables.GRADES = { "E", "D", "C", "B", "A", "S" }
 Wearables.GRADE_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
@@ -149,6 +154,11 @@ for _, s in More.SLOTS do
 	table.insert(Wearables.KINDS, s.kind)
 	Wearables.KIND_NAMES[s.kind] = s.name
 end
+for _, s in BodyGear.SLOTS do
+	table.insert(Wearables.SLOTS, s)
+	table.insert(Wearables.KINDS, s.kind)
+	Wearables.KIND_NAMES[s.kind] = s.name
+end
 local SLOT_KIND: { [string]: string } = {}
 local KIND_SLOTS: { [string]: { string } } = {}
 for _, s in Wearables.SLOTS do
@@ -184,6 +194,9 @@ Wearables.VISUAL_SLOTS = {
 	cape = More.VISUAL.cape,
 	feet = More.VISUAL.feet,
 }
+for slot, spot in BodyGear.SPOT do
+	Wearables.VISUAL_SLOTS[slot] = { spot }
+end
 
 -- ── what a point buys ──────────────────────────────────────────────────────
 Wearables.COST = { str = 1, agi = 1, int = 1, vit = 1, mp = 1, cha = 1, lck = 1, crit = 3, critDmg = 1, hp = 1, mana = 1, regen = 1, guard = 3, rFire = 1, rFrost = 1, rLightning = 1, rVenom = 1, rVoid = 1 }
@@ -484,6 +497,26 @@ end
 for k, line in More.SLOT_LINE do
 	SLOT_LINE[k] = line
 end
+-- (body gear: a set's pieces carry their numbers with them, `give`, in place of a budget's points)
+for slot, text in BodyGear.SLOT_LINE do
+	SLOT_LINE[slot] = text
+end
+for _, s in BodyGear.SETS do
+	local set = {
+		id = s[1], name = s[2], desc = s[3] .. " " .. s[11], use = s[3], theme = "body", themes = s[12], class = s[6], grade = s[4], rarity = s[5], color = s[9],
+		tiers = BodyGear.tiers(s[4], s[7], s[8], s[13]), pieces = {},
+	}
+	table.insert(sets, set)
+	setById[set.id] = set
+end
+for _, p in BodyGear.list do
+	add({
+		id = p.id, name = p.name, slot = p.slot, grade = p.grade, rarity = p.rarity, class = p.class, mix = p.two, desc = p.desc, color = p.color,
+		set = p.set, body = true, give = BodyGear.give(p.slot, p.grade, p.two, p.line), look = "acc_" .. string.sub(p.id, 4),
+		source = "body", shop = p.rarity ~= "legendary",
+	})
+	table.insert(setById[p.set].pieces, p.id)
+end
 for _, s in SETS do
 	local set = { id = s.id, name = s.name, desc = s.desc, theme = s.theme, themes = s.themes, boss = s.boss, class = s.class, grade = s.grade, rarity = s.rarity, color = s.color, tiers = s.tiers, pieces = {} }
 	for _, p in s.pieces do
@@ -556,7 +589,12 @@ end
 -- (more items) the single pieces of Hunter/WearablesMore: what Gates drop and the Jeweller sells
 -- ("drop"), and what is only crafted, given by the Association or sold at the grand auction
 -- (kept out of the drop pool the way a quest's piece is: source "quest", with `from` saying where)
-Wearables.FROM = { craft = {}, assoc = {}, auction = {}, arc = {} }
+Wearables.FROM = { craft = {}, assoc = {}, auction = {}, arc = {}, body = {} }
+for _, p in BodyGear.list do
+	if p.grade >= 5 then
+		table.insert(Wearables.FROM.body, p.id) -- (A and S body gear can be made too: Games/BitLeveling/Crafting)
+	end
+end
 for _, n in More.PIECES do
 	local from = n[10]
 	local w = add({
@@ -620,6 +658,9 @@ function Wearables.budget(w: any): number
 end
 -- its budget, spent on its mix (3 : 2 : 1 ...); what's left goes to the first 1-point key
 function Wearables.points(w: any): { [string]: number }
+	if w.give then
+		return {}
+	end
 	local budget = Wearables.budget(w)
 	local weights, total = {}, 0
 	for i in w.mix do
@@ -689,6 +730,9 @@ end
 
 -- the numbers the engine reads (a gear def's fields), from the points
 function Wearables.stats(w: any): any
+	if w.give then
+		return Wearables.norm(w.give)
+	end
 	local out: any = {}
 	for k, u in Wearables.points(w) do
 		if u > 0 then
@@ -740,7 +784,8 @@ end
 
 -- a bonus (a piece's stats, a set's tier, a synergy) in words
 local function pct(x: number): string
-	return tostring(math.floor(x * 100 + 0.5)) .. "%"
+	local n = math.floor(x * 1000 + 0.5) / 10
+	return (if n == math.floor(n) or n >= 10 then tostring(math.floor(n + 0.5)) else string.format("%.1f", n)) .. "%"
 end
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 function Wearables.bonusText(b: any): string
@@ -866,11 +911,36 @@ end
 -- ── the look (Hunter/Accessories) ─────────────────────────────────────────
 local CLASS_OF_STAT = { str = "fighter", int = "mage", agi = "assassin", vit = "tanker", mp = "healer" }
 local visualCache: { [string]: any } = {}
+-- the nearest of the looks at these spots: its class first, then the nearest grade
+local function nearest(w: any, slots: { string }, used: { string }?): string?
+	local class = if w.class ~= "any" then w.class else (CLASS_OF_STAT[w.mix[1]] or "any")
+	local best, bestScore = nil, math.huge
+	for _, a in Accessories.list or {} do
+		local at = table.find(slots, a.spot or a.slot)
+		if at and not (used and table.find(used, a.id)) then
+			local g = (Accessories.GRADE_OF and Accessories.GRADE_OF[a.grade]) or 1
+			local score = (at - 1) * 1000 + math.abs(g - w.grade) * 10 + (if a.class == class then 0 elseif a.class == "any" then 25 else 50) + (Builds.hashOf(w.id .. a.id) % 7)
+			if score < bestScore then
+				best, bestScore = a, score
+			end
+		end
+	end
+	return if best then best.id else nil
+end
 -- the accessory a wearable shows as: one named for it ("acc_" .. its id without "wr_" or "jr_"), or the
 -- closest of its body slot (its class first, then the nearest grade); nil when the slot has
 -- nothing yet
-function Wearables.visualOf(w: any): string?
+function Wearables.visualOf(w: any, taken: { [string]: boolean }?, used: { string }?): string?
 	if not w then
+		return nil
+	end
+	if taken then
+		-- (its own look's place is taken by another piece: the nearest look it can have elsewhere)
+		for _, spot in Wearables.VISUAL_SLOTS[w.slot] or {} do
+			if not taken[spot] then
+				return nearest(w, { spot }, used)
+			end
+		end
 		return nil
 	end
 	local hit = visualCache[w.id]
@@ -886,24 +956,13 @@ function Wearables.visualOf(w: any): string?
 		visualCache[w.id] = own.id
 		return own.id
 	end
-	local class = if w.class ~= "any" then w.class else (CLASS_OF_STAT[w.mix[1]] or "any")
-	local best, bestScore = nil, math.huge
-	for _, a in Accessories.list or {} do
-		local at = table.find(slots, a.spot or a.slot)
-		if at then
-			local g = (Accessories.GRADE_OF and Accessories.GRADE_OF[a.grade]) or 1
-			local score = (at - 1) * 1000 + math.abs(g - w.grade) * 10 + (if a.class == class then 0 elseif a.class == "any" then 25 else 50) + (Builds.hashOf(w.id .. a.id) % 7)
-			if score < bestScore then
-				best, bestScore = a, score
-			end
-		end
-	end
-	visualCache[w.id] = if best then best.id else false
-	return if best then best.id else nil
+	local best = nearest(w, slots)
+	visualCache[w.id] = best or false
+	return best
 end
 
 -- a hint for whoever draws a new look: what it is and its colours
-local LOOK_KIND = { cape = "cape", feet = "boots", head = "circlet", face = "mask", neck = "pendant", ear = "earring", wrists = "bracer", hands = "gloves", waist = "belt", back = "cloak", ring = "ring" }
+local LOOK_KIND = { cape = "cape", feet = "boots", head = "circlet", face = "mask", neck = "pendant", ear = "earring", wrists = "bracer", hands = "gloves", waist = "belt", back = "cloak", shoulders = "pads", arms = "band", chest = "rig", legs = "strap", aura = "aura", ring = "ring" }
 function Wearables.lookOf(w: any): any
 	return { slot = w.slot, kind = LOOK_KIND[w.slot], color = w.color, rarity = w.rarity }
 end
@@ -996,6 +1055,7 @@ end
 local dropPool: { [number]: { [string]: { string } } } = {}
 local bossPool: { [number]: { string } } = {}
 local themePool: { [string]: { any } } = {}
+local bodyPool: { { string } } = { {}, {}, {}, {}, {}, {} }
 for g = 1, 6 do
 	dropPool[g] = {}
 	for _, r in RARITIES do
@@ -1006,12 +1066,14 @@ end
 for _, w in list do
 	if w.source == "boss" then
 		table.insert(bossPool[w.grade], w.id)
+	elseif w.source == "body" then
+		table.insert(bodyPool[w.grade], w.id)
 	elseif w.source ~= "quest" then
 		table.insert(dropPool[w.grade][w.rarity], w.id)
 	end
 end
 for _, s in sets do
-	for _, t in s.themes or {} do
+	for _, t in (s.theme ~= "body" and s.themes) or {} do
 		themePool[t] = themePool[t] or {}
 		table.insert(themePool[t], s)
 	end
@@ -1081,6 +1143,19 @@ function Wearables.rollDrop(rand: () -> number, rank: number, kind: string, them
 	local chance = if kind == "boss" then O.boss elseif kind == "chest" then O.chest else O.gate
 	if rand() >= chance then
 		return nil
+	end
+	if rand() < Drops.body(rank) then
+		-- (body gear: half the time one of this kind of Gate's own set, when it has one)
+		local g = Drops.grade(rank, rand(), if kind == "boss" then "boss" else nil)
+		local own = {}
+		for _, s in sets do
+			if s.theme == "body" and s.grade == g and theme and table.find(s.themes, theme) then
+				for _, id in s.pieces do
+					table.insert(own, id)
+				end
+			end
+		end
+		return pick(rand, if #own > 0 and rand() < 0.5 then own else bodyPool[g])
 	end
 	local grade = math.clamp(math.floor(rank), 1, 6)
 	if grade > 1 and rand() < O.lower then
@@ -1159,6 +1234,13 @@ function Wearables.oddsLines(): { string }
 		string.format("A chest in a walked Gate: %s. In a Gate with a theme, %s of those are its own set.", pct(O.chest), pct(O.themeSet)),
 		string.format("A boss room's piece is from that grade's boss set %s of the time.", pct(O.bossSet)),
 	}
+	do
+		local parts = {}
+		for g = 1, 6 do
+			table.insert(parts, string.format("%s %s", Wearables.GRADES[g], pct(Drops.body(g))))
+		end
+		table.insert(out, "Of what drops, this much is body gear (shoulders, arms, chest, legs, aura): " .. table.concat(parts, " · ") .. ". The higher its grade the rarer it is; half of it comes from the kind of Gate you're in.")
+	end
 	-- the rarity of the rest, by grade
 	for g = 1, 6 do
 		local parts = {}
@@ -1417,6 +1499,18 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 			return nil, why
 		end
 		text = "You took off the " .. (if was then was.name else "piece") .. ". It's in your wardrobe."
+	elseif what == "hide" then
+		-- (Hide it / Show it: off the model, still worn)
+		if type(slot) ~= "string" or not SLOT_KIND[slot] then
+			return nil, "Bad request."
+		end
+		local it = Wearables.find(life.gear and life.gear[slot])
+		if not it then
+			return nil, "Nothing worn there."
+		end
+		life.wearHidden = if type(life.wearHidden) == "table" then life.wearHidden else {}
+		life.wearHidden[slot] = if payload.on == true then true else nil
+		text = if payload.on == true then "You keep the " .. it.name .. " out of sight. It still counts." else "The " .. it.name .. " shows again."
 	elseif what == "buy" then
 		if not w then
 			return nil, "Unknown item."
@@ -1627,31 +1721,65 @@ function hooks.liveOf(sim: any, life: any): any
 	return out
 end
 
+-- (body gear and capes first: they have one place each; then the rest in the gear page's order)
+local SHOWN_FIRST = {}
+for _, first in { true, false } do
+	for _, s in Wearables.SLOTS do
+		if (BodyGear.SPOT[s.id] ~= nil or s.id == "cape") == first then
+			table.insert(SHOWN_FIRST, s)
+		end
+	end
+end
 -- the accessory ids the rig draws for what's worn (one per accessory slot), and the wearables
 -- by slot for the model's attribute ("head=wr_...,ear=wr_...")
 function hooks.visuals(sim: any, life: any): ({ string }, string)
 	local ids, pairs_ = {}, {}
-	local used: { [string]: boolean } = {}
-	for _, s in Wearables.SLOTS do
+	if not Accessories then
+		return ids, ""
+	end
+	-- (each piece's own look; two in one place (a cape, and a cloak on the back): the second takes
+	-- the nearest look it has at another place, so everything worn shows)
+	local at: { [string]: number } = {}
+	for _, s in SHOWN_FIRST do
 		local id = life.gear and life.gear[s.id]
 		local w = Wearables.find(id)
 		if w then
 			table.insert(pairs_, s.id .. "=" .. w.id)
-			local v = Wearables.visualOf(w)
-			local a = v and Accessories and Accessories.find(v)
-			-- (what can be worn together: Accessories.fit, below)
-			if v and a and not used[v] then
-				used[v] = true
-				table.insert(ids, v)
+			if not hooks.hidden(life, s.id) then
+				local a = Accessories.find(Wearables.visualOf(w))
+				local cap = a and Accessories.SPOTS[a.spot] and Accessories.SPOTS[a.spot].cap or 1
+				if a and ((at[a.spot] or 0) >= cap or table.find(ids, a.id)) then
+					local taken = {}
+					for spot, n in at do
+						taken[spot] = n >= (Accessories.SPOTS[spot].cap or 1)
+					end
+					a = Accessories.find(Wearables.visualOf(w, taken, ids))
+				end
+				if a and not table.find(ids, a.id) then
+					at[a.spot] = (at[a.spot] or 0) + 1
+					table.insert(ids, a.id)
+				end
 			end
 		end
 	end
-	-- what the rig can draw together (each spot's cap, each slot's most, Accessories.MAX_WORN in
-	-- all; first come first kept, in the gear page's order)
-	if Accessories and Accessories.fit then
-		ids = Accessories.fit(ids)
+	return Accessories.fit(ids, #ids, true), table.concat(pairs_, ",")
+end
+-- a piece left off the model on purpose (the gear page's Hide it); its numbers still count
+function hooks.hidden(life: any, slot: string): boolean
+	return type(life.wearHidden) == "table" and life.wearHidden[slot] == true
+end
+-- the gear the model is drawn from: life.gear, less what's hidden
+function hooks.shownGear(life: any): any
+	if type(life.gear) ~= "table" or type(life.wearHidden) ~= "table" or next(life.wearHidden) == nil then
+		return life.gear
 	end
-	return ids, table.concat(pairs_, ",")
+	local out = table.clone(life.gear)
+	for slot in life.wearHidden do
+		if slot ~= "weapon" then
+			out[slot] = nil
+		end
+	end
+	return out
 end
 
 -- a Gate's spoils (Engine/HunterWorld.loot): maybe a wearable, from the life's own wearable dice
@@ -1709,7 +1837,7 @@ function hooks.view(sim: any, life: any): any
 	for _, s in Wearables.SLOTS do
 		local id = life.gear and life.gear[s.id]
 		local it = if Wearables.isWearable(id) then itemView(sim, life, id, s.id) else nil
-		table.insert(slots, { id = s.id, kind = s.kind, name = s.name, icon = s.icon, item = it })
+		table.insert(slots, { id = s.id, kind = s.kind, name = s.name, icon = s.icon, item = it, canHide = it ~= nil or nil, hidden = it ~= nil and hooks.hidden(life, s.id) or nil })
 		local w = Wearables.find(id)
 		if w and w.set then
 			wornSets[w.set] = wornSets[w.set] or {}

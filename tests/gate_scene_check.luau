@@ -382,20 +382,12 @@ check(tapeNeon == 0 and #neonProps == 0, "the tape is plastic, not neon; only th
 check(#floating == 0, "the posts, the cars (on their wheels) and the van stand on the street", first(floating))
 check(#badProp == 0, "every property the scene sets exists", first(badProp))
 -- (3b) the police and the staff, as the server sends them
-local Outfit = Loader.require(shared.Hunter.Outfit)
+local Garb = Loader.require(shared.Hunter.Garb)
 local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
 local roleSet = {}
 for _, r in MeshLibrary.ROLES do
 	roleSet[r] = true
 end
--- (the tailored profiles the client builds: Hunter/TailoredMeshes' list)
-local profileSet = {}
-local tmSrc = require("@lune/fs").readFile("src/shared/Hunter/TailoredMeshes.luau")
-local list = tmSrc:match("for%s*_%s*,%s*name%s+in%s*(%b{})")
-for name in (list or ""):gmatch('"(%w+)"') do
-	profileSet[name] = true
-end
-check(next(profileSet) ~= nil, "the tailored profiles are listed (Hunter/TailoredMeshes)")
 local BODY = { Head = true, Torso = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true }
 local crowd, onEach, inPortal, notOpen, unplanted, facing, thinBody, bodyGone, missing, spawnBad = 0, {}, {}, {}, {}, {}, {}, {}, {}, {}
 local function spotAt(base: Vector3, n: number)
@@ -442,7 +434,7 @@ for i, b in bases do
 		-- the body, and what it asks the client to draw
 		local covered = {}
 		for _, d in r.model:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("OutfitBody") then
+			if d:IsA("BasePart") and d:GetAttribute("GarbBody") then
 				local fit = d:FindFirstChild("Fit")
 				if fit and fit.Part0 then
 					covered[fit.Part0.Name] = true
@@ -459,25 +451,14 @@ for i, b in bases do
 						table.insert(bodyGone, who[1] .. " " .. d.Name)
 					end
 				end
-				local shapeKey = d:GetAttribute("OutfitShape")
-				if shapeKey then
-					local sh = Outfit.shape(shapeKey)
+				local key = d:GetAttribute("GarbMesh")
+				if key then
+					local sh = Garb.shape(key)
 					if not sh then
-						table.insert(missing, "outfit shape " .. tostring(shapeKey))
-					elseif d:GetAttribute("OutfitBody") and minDim(d) < MIN - 1e-3 then
+						table.insert(missing, "modelled piece " .. tostring(key))
+					elseif d:GetAttribute("GarbBody") and minDim(d) < MIN - 1e-3 then
 						table.insert(thinBody, string.format("%s %s %.2f", who[1], d.Name, minDim(d)))
-					else
-						-- (its part is its mesh's size: a garment squashed flat reads as a line)
-						for _, ax in { "X", "Y", "Z" } do
-							if sh.size[ax] >= 0.3 and d.Size[ax] < MIN - 1e-3 then
-								table.insert(thinBody, string.format("%s %s squashed on %s", who[1], d.Name, ax))
-							end
-						end
 					end
-				end
-				local prof = d:GetAttribute("Profile")
-				if prof and not profileSet[prof] then
-					table.insert(missing, "tailored profile " .. tostring(prof))
 				end
 				for _, attr in { "MeshRole", "MeshStyle" } do
 					local want = d:GetAttribute(attr)

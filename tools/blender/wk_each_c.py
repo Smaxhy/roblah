@@ -618,23 +618,22 @@ def _(d):  # rows of quills, all leaning one way
 # ── thrown ────────────────────────────────────────────────────────────────────
 @w("windmill_shuriken", "shuriken", 3)
 def _(d):  # four folding sails on a hub, each a half-leaf
-    y = 1.06
+    y = 0.66
     for i in range(4):
         q = FP([(0.06, -0.04), (0.2, -0.2), (0.74, -0.1), (0.86, 0.03), (0.3, 0.05), (0.06, 0.06)], 0.035, 0.05, 0.006)
         d.add("blade", q.rot("x", 90 * i + 20).move(x=0.012 * (1 if i % 2 else -1), y=y), wear=wearing(3))
         d.add("cap", ico(0.045, 0).move(0.04, 0.2, 0).rot("x", 90 * i + 20).move(y=y) + ico(0.045, 0).move(-0.04, 0.2, 0).rot("x", 90 * i + 20).move(y=y))
     d.add("trim", hoop(0.15, 0.1, 0.07, 10, axis="x").move(y=y), wear=0.011)
-    d.add("grip", box(0.12, 0.7, 0.26, 0.05).move(y=0.46), tone=0.8)
-    points(d, y - 0.5, y + 0.8)
+    points(d, y - 0.4, y + 0.8)
 
 
 @w("chakrams", "chakram", 3)
 def _(d):  # plain rings, thick at one side like a waxing moon
-    y, r = 1.02, 0.56
+    y, r = 0.48, 0.56
     BL(d, NG(22, r, y, 0), 0.045, 0.04, holes=[NG(18, r * 0.72, y + 0.05, -0.05)], hb=0.03)
     LN(d, [(y + r * 0.86 * math.cos(math.radians(a)), r * 0.86 * math.sin(math.radians(a))) for a in range(130, 300, 17)], x=0.045, w=0.026)
-    d.add("grip", box(0.14, 0.16, 0.5, 0.05).move(y=y - r * 0.86) + box(0.1, 0.44, 0.16, 0.04).move(y=0.24))
-    points(d, 0.6, y + r)
+    RIMGRIP(d, y - r * 0.86, 0.16)
+    points(d, y - 0.55 * r, y + r, -0.7 * r)
 
 
 @w("steelwing_boomerang", "boomerang", 3)

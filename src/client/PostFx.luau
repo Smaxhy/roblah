@@ -52,6 +52,7 @@ local st = {
 	focusAt = nil :: Vector3?,
 	cutscene = false,
 	fringe = 0,
+	effects = true, dim = 0, tint = 0, dimTo = 0, dimUntil = -1, dimWrote = false, -- (PostFx.dim)
 }
 local fx: any = {}
 local bloomBase: any = nil -- the place's own bloom, before we leaned on it
@@ -172,6 +173,7 @@ end
 
 -- ── the picture back as it was ─────────────────────────────────────────────────────
 local function neutral()
+	st.dimUntil = -1
 	pcall(function()
 		local b = fx.bloom
 		if b and bloomBase then
@@ -219,6 +221,7 @@ function PostFx.tune(tier: string?, reduced: boolean?, effectsOn: boolean?)
 	local was = PostFx.enabled
 	st.tier = tier or "base"
 	st.reduced = reduced == true
+	st.effects = effectsOn ~= false
 	PostFx.enabled = st.tier == "high" and not st.reduced and effectsOn ~= false
 	if was and not PostFx.enabled then
 		neutral()
@@ -234,11 +237,11 @@ end
 
 local KICK = {
 	hit = { bloom = 0.15, punch = 0, rays = 0, exposure = 0, fringe = 0 },
-	crit = { bloom = 0.4, punch = 0.55, rays = 0, exposure = 0.08, fringe = 0.5 },
+	crit = { bloom = 0.4, punch = 0.55, rays = 0, exposure = 0.05, fringe = 0.18 },
 	heavy = { bloom = 0.3, punch = 0.4, rays = 0, exposure = 0.05, fringe = 0 },
-	execute = { bloom = 0.5, punch = 0.85, rays = 0.1, exposure = 0.15, fringe = 0.9 },
-	srank = { bloom = 0.6, punch = 0.8, rays = 0.22, exposure = 0.25, fringe = 0.6 },
-	ult = { bloom = 0.75, punch = 1, rays = 0.3, exposure = 0.35, fringe = 1 },
+	execute = { bloom = 0.5, punch = 0.85, rays = 0.1, exposure = 0.07, fringe = 0.3 },
+	srank = { bloom = 0.35, punch = 0.7, rays = 0.14, exposure = 0.08, fringe = 0.2 },
+	ult = { bloom = 0.42, punch = 0.9, rays = 0.18, exposure = 0.1, fringe = 0.35 },
 }
 PostFx.KICK = KICK
 function PostFx.kick(kind: string, color: Color3?)
@@ -286,6 +289,83 @@ function PostFx.cutscene(on: boolean)
 				fx.focus.Enabled = false
 			end
 		end)
+	end
+end
+
+-- THE WORLD DIMS under a big blow, so its small hot core has darkness to shine against
+-- (client/FxPieces.dim): the darks go down and the whites stay, for `hold` seconds, then it comes
+-- back. k 0..1. hue: the blow's colour, which the whole scene leans toward while it lasts. On every tier (one ColorCorrection), never with the effects off.
+function PostFx.dim(k: number, hold: number, hue: Color3?)
+	if not st.effects then
+		return
+	end
+	local to = math.clamp(k, 0, 1) * (if st.reduced then 0.4 else 1)
+	local now = os.clock()
+	if now < st.dimUntil and to < st.dimTo then
+		return
+	end
+	st.dimTo = to
+	st.dimHue = hue or st.dimHue
+	st.dimUntil = now + math.clamp(hold, 0, 3)
+	st.lastActive = now
+end
+local function writeExposure()
+	pcall(function()
+		-- (what's ours is added on the place's own exposure, inside the guard's ceiling: a clamp
+		-- never eats the place's own, and taking ours off never leaves it lower than it was)
+		-- (while you walk, client/WorldLight says what the place's own is)
+		local base = guard("PlaceExposure") or Lighting.ExposureCompensation - st.exposureWrote
+		local gExp = guard("GuardExposureMax")
+		local add = st.exposure
+		if gExp then
+			add = math.clamp(add, 0, math.max(0, gExp - base))
+		end
+		add -= st.dim * PostFx.DIM.exposure
+		if math.abs(add) < 1e-3 then
+			add = 0
+		end
+		if math.abs(add - st.exposureWrote) > 1e-3 or (add == 0 and st.exposureWrote ~= 0) then
+			Lighting.ExposureCompensation = base + add
+			st.exposureWrote = add
+			Lighting:SetAttribute("PunchExposure", add)
+		end
+	end)
+end
+PostFx.DIM = { exposure = 0.55, contrast = 0.3, brightness = -0.1, saturation = 0.12, tint = 0.85 }
+-- (client/CombatFx's clock, on every tier, before the rest)
+function PostFx.stepDim(dt: number)
+	local want = if os.clock() < st.dimUntil then st.dimTo else 0
+	-- (the colour stays on the scene a while after the dark has gone)
+	st.tint = if want > st.tint then st.tint + (want - st.tint) * (1 - math.exp(-dt * 13)) else st.tint + (want - st.tint) * (1 - math.exp(-dt * 1.7))
+	if want == 0 and st.dim < 0.004 and st.tint < 0.03 then
+		if st.dimWrote then
+			st.dim, st.tint, st.dimWrote = 0, 0, false
+			pcall(function()
+				fx.dim.Enabled = false
+			end)
+			writeExposure()
+		end
+		return
+	end
+	-- (down in a few frames, back slowly)
+	st.dim += (want - st.dim) * (1 - math.exp(-dt * (if want > st.dim then 13 else 4.5)))
+	st.dimWrote = true
+	if not (fx.dim and fx.dim.Parent) then
+		fx.dim = make("ColorCorrectionEffect", "FxDim", { Enabled = false })
+	end
+	pcall(function()
+		local D, d = PostFx.DIM, fx.dim
+		d.Contrast, d.Brightness, d.Saturation = D.contrast * st.dim, D.brightness * st.dim, D.saturation * st.dim
+		-- (only the channels the hue lacks go down, so nothing gets brighter)
+		local h = st.dimHue
+		if h then
+			local top = math.max(h.R, h.G, h.B, 0.01)
+			d.TintColor = Color3.new(1, 1, 1):Lerp(Color3.new(h.R / top, h.G / top, h.B / top), D.tint * st.tint)
+		end
+		d.Enabled = true
+	end)
+	if not PostFx.enabled then
+		writeExposure()
 	end
 end
 
@@ -374,26 +454,7 @@ function PostFx.step(dt: number)
 			end
 		end)
 	end
-	pcall(function()
-		-- (what's ours is added on the place's own exposure, inside the guard's ceiling: a clamp
-		-- never eats the place's own, and taking ours off never leaves it lower than it was)
-		-- (while you walk, client/WorldLight says what the place's own is)
-		local base = guard("PlaceExposure") or Lighting.ExposureCompensation - st.exposureWrote
-		local gExp = guard("GuardExposureMax")
-		local add = st.exposure
-		if gExp then
-			add = math.clamp(add, 0, math.max(0, gExp - base))
-		end
-		if math.abs(add - st.exposureWrote) > 1e-3 then
-			Lighting.ExposureCompensation = base + add
-			st.exposureWrote = add
-			Lighting:SetAttribute("PunchExposure", add)
-		elseif add < 1e-3 and st.exposureWrote ~= 0 then
-			Lighting.ExposureCompensation = base
-			st.exposureWrote = 0
-			Lighting:SetAttribute("PunchExposure", 0)
-		end
-	end)
+	writeExposure()
 	-- the focus
 	local f = focusFx()
 	if f then
@@ -456,7 +517,7 @@ function PostFx.state(): any
 		focus = st.focus, focusOn = fx.focus ~= nil and read(fx.focus, "Enabled") == true,
 		focusDistance = fx.focus and read(fx.focus, "FocusDistance") or 0, focusRadius = fx.focus and read(fx.focus, "InFocusRadius") or 0,
 		far = fx.focus and read(fx.focus, "FarIntensity") or 0,
-		fringe = st.fringe, cutscene = st.cutscene,
+		fringe = st.fringe, cutscene = st.cutscene, dim = st.dim, dimTint = st.tint * PostFx.DIM.tint, dimHue = if st.dimHue then { st.dimHue.R, st.dimHue.G, st.dimHue.B } else nil,
 	}
 end
 

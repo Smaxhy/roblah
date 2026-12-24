@@ -1,6 +1,6 @@
 --[[
 	WHEN THE ISLANDS EXIST (BitLeveling, server). Saltwind and Jeju are out at sea and closed: no
-	ferry, taxi, train, travel desk, flight or friend gets anyone there. A few times a week, at
+	ferry, taxi, train, travel desk, flight or friend gets anyone there. Every six hours or so, at
 	the same UTC minute on every server (Games/BitLeveling/IslandArcs), one of them has its arc:
 
 	  build    half an hour before: the news, the ferry harbour fills (IslandHarbor), a countdown
@@ -13,7 +13,9 @@
 	Nobody is taken there without saying yes. Whoever falls there is brought back alive (to the
 	camp if the doctor stayed, else to the city) and may sail again. A Hunter found out there
 	while it is closed is brought back by the patrol. Nothing else that is big starts by itself
-	or by hand from twenty minutes before until it is over (E.bigWait).
+	or by hand from twelve minutes before until it is over (E.bigWait); the city's own
+	small events, its Gates and its streets go on for whoever stays (E.streetWait, E.away).
+	The city hears of an arc twice: the news half an hour before, and one offer when the boats leave.
 
 		R = IslandArcs.install(L, tools)      tools = { Kit, E, A, scaleTo, mark, news, tell, homeSpot }
 			R.now(), R.shift               the UTC clock, and how far a test or the menu moved it
@@ -41,6 +43,7 @@ function IslandArcs.install(L: any, tools: any): any
 	local S, Map = L.S, L.Map
 	local Data = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandArcs"))
 	local Land = require(script.Parent:WaitForChild("IslandLand"))
+	local HARD = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any).ISLAND
 	local Moods: any = nil
 	pcall(function()
 		Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
@@ -55,6 +58,8 @@ function IslandArcs.install(L: any, tools: any): any
 		return os.time() + R.shift
 	end
 	local Ops = require(script.Parent:WaitForChild("IslandOps"))
+	R.best = require(script.Parent:WaitForChild("IslandBest")).new(Data.ORDER)
+	R.best.load()
 	local harbor: any = nil
 	do
 		local ok, h = pcall(function()
@@ -67,6 +72,16 @@ function IslandArcs.install(L: any, tools: any): any
 		end
 	end
 	R.harbor = harbor
+	if harbor then
+		local okD, d = pcall(function()
+			return require(script.Parent:WaitForChild("IslandDuty")).install(L, tools, R, harbor)
+		end)
+		if okD then
+			R.duty = d
+		else
+			warn("[IslandArcs] the harbour's work: " .. tostring(d))
+		end
+	end
 
 	-- ── where ──
 	local modules: { [string]: any } = {}
@@ -177,7 +192,29 @@ function IslandArcs.install(L: any, tools: any): any
 			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + seconds)
 		end
 	end
+	-- who may sail: S-ranks (Data.NEEDS says it to the rest). A run from the mod menu takes anybody,
+	-- so it can be tried out
+	function R.sails(player: any): (boolean, string?)
+		local run = R.run
+		if not run or run.any or E.rankOfPlayer(player) >= math.min(HARD.rank, run.rank or HARD.rank) then
+			return true, nil
+		end
+		return false, Data.NEEDS
+	end
+	-- falls: how many a Hunter still comes back from (their own, the doctor's, and the harbour's,
+	-- which are the whole crew's)
+	function R.returnsLeft(player: any): number
+		local run = R.run
+		if not run then
+			return 0
+		end
+		local own = HARD.returns + (if run.ops and run.ops.doctorIn then 1 else 0)
+		return math.max(0, own - (run.falls[player.UserId] or 0)) + run.supplied
+	end
 	function R.board(player: any, id: any): any
+		if id == "harbour" then
+			return R.toHarbour(player)
+		end
 		if not L.walking[player] then
 			return { ok = false, error = "Walk out into the city first, then take the boat." }
 		end
@@ -186,6 +223,12 @@ function IslandArcs.install(L: any, tools: any): any
 			return { ok = false, error = why, closed = true }
 		end
 		local run = R.run
+		local may, need = R.sails(player)
+		if not may then
+			return { ok = false, error = need, duty = true }
+		elseif run.out[player.UserId] then
+			return { ok = false, error = "You went down out there, and the medics won't send you again. The harbour still needs hands: every load helps the crew.", duty = true }
+		end
 		local root = Kit.rootOf(player)
 		if root and R.on(root.Position) == id then
 			return { ok = false, error = "You're already on " .. run.def.name .. "." }
@@ -215,6 +258,23 @@ function IslandArcs.install(L: any, tools: any): any
 		run.ashore[player] = true
 		local line = run.ops.arrived(player)
 		return { ok = true, moved = true, city = run.def.name, toast = line }
+	end
+	-- to the ferry harbour, to lend a hand (their own press on the call)
+	function R.toHarbour(player: any): any
+		if not L.walking[player] then
+			return { ok = false, error = "Walk out into the city first." }
+		elseif not R.run or not harbor then
+			return { ok = false, error = "The harbour is quiet today." }
+		end
+		local root = Kit.rootOf(player)
+		local busy = L.busy and L.busy(player)
+		if busy or root and R.on(root.Position) then
+			return { ok = false, error = busy or "You're out on the island." }
+		end
+		if not place(player, harbor.places.Ferry + Vector3.new((player.UserId % 5 - 2) * 3, 1, 0)) then
+			return { ok = false, error = "Try that again." }
+		end
+		return { ok = true, moved = true, toast = "The harbour: carry the wounded to the ambulance and the stores to the boats." }
 	end
 	-- to another part of the island they are on (the relief runner; the player's own press)
 	function R.lead(player: any, pos: Vector3, look: Vector3?): boolean
@@ -262,17 +322,28 @@ function IslandArcs.install(L: any, tools: any): any
 		if hum then
 			hum.Health = math.max(1, hum.MaxHealth * 0.35)
 		end
-		run.falls[player] = (run.falls[player] or 0) + 1
+		local own = HARD.returns + (if run.ops and run.ops.doctorIn then 1 else 0)
+		local falls = (run.falls[player.UserId] or 0) + 1
+		run.falls[player.UserId] = falls
+		local back = falls <= own
+		if not back and run.supplied > 0 and not run.over then
+			run.supplied -= 1
+			back = true
+		end
 		local ops = run.ops
 		if ops and ops.dropped then
 			ops.dropped(player)
 		end
-		if ops and ops.doctor and ops.doctor() and not run.over then
-			place(player, run.camp + Vector3.new(0, 4, 0), run.entry)
+		if back and not run.over then
+			-- (in the camp while it stands; on the pier when it has fallen)
+			local lost = ops and ops.camp and ops.camp.lost
+			place(player, if lost then run.entry else run.camp + Vector3.new(0, 4, 0), if lost then run.camp else run.entry)
 			safeFor(player, 8)
-			pcall(S.pushTo, player, { toast = "You went down. The doctor brought you round in the camp.", toastLevel = "danger" })
+			local left = R.returnsLeft(player)
+			Kit.notice(L, player, { key = "island:fell", level = "fight", title = "YOU WENT DOWN", text = if left > 0 then string.format("The medics brought you round. You can fall %d more time%s.", left, if left == 1 then "" else "s") else "The medics brought you round. Fall again and you're out of it.", tone = "danger" })
 		else
-			R.home(player, "You went down. The medics brought you back to the city. The boats still sail if you want to go again.")
+			run.out[player.UserId] = true
+			R.home(player, if run.over then nil else "You went down, and this time the medics took you home. The crew fights on without you. The harbour still needs hands.")
 		end
 		return true
 	end
@@ -425,8 +496,38 @@ function IslandArcs.install(L: any, tools: any): any
 		end
 		run.ev = ev
 		news(def.news.call, "bad")
+		if R.duty then
+			R.duty.open(run)
+		end
+		R.offer()
+	end
+	-- THE OFFER, one card for each arc: when the boats leave, or as soon after as the Hunter is out of
+	-- a fight or a Gate and nothing else has just spoken to them (CityVoice); not in its last stretch.
+	-- A no is a no: nothing about this arc is sent to them again
+	function R.offer()
+		local run = R.run
+		if not run or not run.ev or run.over then
+			return
+		end
+		run.asked = run.asked or {}
+		local def = run.def
+		local voice = S.HunterLive.voice
+		if not run.forced and R.now() > run.t0 + clock.open / 2 then
+			return
+		end
 		for player in L.walking do
-			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
+			if run.asked[player.UserId] or R.on((Kit.rootOf(player) or { Position = Vector3.zero }).Position) or not (run.forced or voice == nil or voice.may(player)) then
+				continue
+			end
+			run.asked[player.UserId] = true
+			if voice then
+				voice.took(player)
+			end
+			if not R.sails(player) then
+				tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = Data.NEEDS .. " The crew comes back from more falls for every six loads, and you're paid for it.", join = "harbour", yes = "GO TO THE HARBOUR", no = "NOT NOW" } })
+				continue
+			end
+			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
 		end
 	end
 	-- the operation is over (IslandOps says so): the quiet, then the boats home
@@ -442,6 +543,9 @@ function IslandArcs.install(L: any, tools: any): any
 		run.closeAt = math.max(run.closeAt, run.overAt + 30)
 		light(run.arc, if outcome == "won" then "dawn" else nil)
 		R.last[run.arc] = { outcome = outcome, at = R.now() }
+		if R.duty then
+			R.duty.close(run, outcome)
+		end
 		if harbor then
 			harbor.after(run.arc, outcome)
 		end
@@ -451,6 +555,9 @@ function IslandArcs.install(L: any, tools: any): any
 		if run.ev and not run.over then
 			run.over = "over"
 			E.finish(run.ev, "over", "The arc was called off.")
+		end
+		if R.duty then
+			R.duty.close(run, nil)
 		end
 		if run.ops then
 			run.ops.clear()
@@ -473,14 +580,14 @@ function IslandArcs.install(L: any, tools: any): any
 		end
 	end
 	local function newRun(arc: string, t0: number, forced: boolean?): any
-		local run = { arc = arc, def = Data.ARC[arc], t0 = t0, origin = IslandArcs.SITE[arc], forced = forced, ashore = {}, falls = {}, always = {}, countdown = {} }
+		local run = { arc = arc, def = Data.ARC[arc], t0 = t0, origin = IslandArcs.SITE[arc], forced = forced, ashore = {}, out = {}, supplied = 0, falls = {}, always = {}, countdown = {} }
 		R.run = run
 		return run
 	end
 
 	-- a big thing waits for the arc: Events, Hunts, StreetWar and the sieges all ask bigWait
 	do
-		local wait0, free0 = E.bigWait, E.bigFree
+		local wait0, free0, hand0 = E.bigWait, E.bigFree, E.handWait
 		function R.hush(): number
 			if R.run then
 				return math.max(60, R.run.t0 + clock.open + (if R.run.grace then clock.grace else 0) + clock.after - R.now())
@@ -497,6 +604,18 @@ function IslandArcs.install(L: any, tools: any): any
 		function E.bigWait(now: number): number
 			return math.max(wait0 and wait0(now) or 0, R.hush())
 		end
+		function E.handWait(now: number): number
+			return math.max(hand0 and hand0(now) or 0, R.hush())
+		end
+		-- (the streets' small events only wait for each other: a city whose crew is at sea still has
+		-- its breaks, storms and patrols, and they are meant for the ones who stayed)
+		function E.streetWait(now: number): number
+			return wait0 and wait0(now) or 0
+		end
+		function E.away(p: any): boolean
+			local root = Kit.rootOf(p)
+			return root ~= nil and R.on(root.Position) ~= nil
+		end
 		function E.bigFree(now: number): boolean
 			return R.hush() <= 0 and (free0 == nil or free0(now))
 		end
@@ -511,6 +630,7 @@ function IslandArcs.install(L: any, tools: any): any
 		local o = opts or {}
 		local run = newRun(id, R.now() + (o.wait or 20), true)
 		run.rank = o.rank
+		run.any = o.any ~= false
 		run.call = o.call
 		R.forced = run
 		if harbor then
@@ -550,6 +670,54 @@ function IslandArcs.install(L: any, tools: any): any
 		return true
 	end
 
+	-- ── the signs in the city ──
+	function R.signs(arc: string?, t0: number?)
+		-- (the boards are found once; the countdown changes them every minute)
+		if not R.desks or #R.desks == 0 then
+			R.desks = {}
+			for _, d in L.world:GetDescendants() do
+				if d.Name == "TravelDesk" and d:IsA("BasePart") then
+					table.insert(R.desks, d)
+				end
+			end
+		end
+		for _, d in R.desks do
+			pcall(function()
+				local t = d:FindFirstChildWhichIsA("TextLabel", true)
+				if not t then
+					return
+				end
+				local plain = d:GetAttribute("Plain") or t.Text
+				d:SetAttribute("Plain", plain)
+				if arc then
+					t.Text = string.upper(Data.ARC[arc].name) .. "\n" .. (if t0 then "THE BOATS LEAVE IN " .. string.upper(Data.leftWords(math.ceil(math.max(1, t0 - R.now()) / 60) * 60)) else "THE BOATS ARE AT THE HARBOUR") .. "\nS-RANK RELIEF FORCE"
+					t.TextColor3 = Color3.fromRGB(255, 206, 120)
+				else
+					t.Text = plain
+					t.TextColor3 = Color3.new(1, 1, 1)
+				end
+			end)
+		end
+		if harbor and not R.run then
+			if arc and R.gathered ~= arc then
+				harbor.gather(arc)
+			elseif not arc then
+				harbor.empty()
+			end
+			R.gathered = arc
+		end
+	end
+	-- no rest out there but in the camp (init.luau's healing out of a fight asks)
+	function R.noRest(player: any): boolean
+		local run = R.run
+		local root = run and run.ev and not run.over and Kit.rootOf(player)
+		if not root or R.on(root.Position) ~= run.arc then
+			return false
+		end
+		local camp = run.ops and run.ops.camp
+		return (camp and camp.lost) or Kit.flat(root.Position, run.camp) > 60
+	end
+
 	-- ── the clock ──
 	local lastSecond = -math.huge
 	function R.step(now: number)
@@ -570,13 +738,25 @@ function IslandArcs.install(L: any, tools: any): any
 					harbor.fill(run.arc)
 				end
 				news(run.def.news.build, "bad")
-				E.announce(run.def.news.build .. " Watch the ferry harbour's board.", "danger", true)
+				local n = { players = E.cityPlayers(), big = true, key = "arc:" .. run.arc, level = "important", title = string.upper(run.def.name), text = run.def.news.build, tone = "warning", ends = workspace:GetServerTimeNow() + 120 }
+				if S.HunterLive.voice then
+					S.HunterLive.voice.tell(n)
+				else
+					Kit.notice(L, n.players, n)
+				end
 			end
 		end
-		-- the day before: one line of news
-		if R.auto and at.next and at.next.t0 - t < 86400 and not R.told[at.next.t0] and not run then
-			R.told[at.next.t0] = true
-			news(Data.ARC[at.next.arc].news.week .. " " .. Data.dayWords(at.next.t0) .. ".", "bad")
+		-- AN HOUR AHEAD: the city's own signs count it down (every travel desk's board, the harbour's), and
+		-- the relief force's stores start to pile up on the harbour's deck. One line of news when they do
+		local sign = R.auto and not run and at.next and at.next.t0 - t < clock.signs and at.next or nil
+		local key = if run then run.arc .. (if run.ev then "!" else math.ceil((run.t0 - t) / 60)) elseif sign then sign.arc .. math.ceil((sign.t0 - t) / 60) else nil
+		if key ~= R.signed then
+			R.signed = key
+			R.signs(if run then run.arc elseif sign then sign.arc else nil, if run then (if run.ev then nil else run.t0) elseif sign then sign.t0 else nil)
+			if sign and not R.told["signs" .. sign.t0] then
+				R.told["signs" .. sign.t0] = true
+				news(string.format("%s The relief force sails in %s, and it wants S-rank Hunters.", Data.ARC[sign.arc].news.week, Data.leftWords(math.ceil((sign.t0 - t) / 60) * 60)), "bad")
+			end
 		end
 		if run then
 			local left = run.t0 - t
@@ -594,13 +774,6 @@ function IslandArcs.install(L: any, tools: any): any
 					end
 					if not run.forced then
 						news(run.def.news.raise, "bad")
-						E.announce(run.def.news.raise, "danger", true)
-					end
-				end
-				for _, m in { 900, 300, 60 } do
-					if left <= m and left > m - 5 and not run.countdown[m] and not run.forced then
-						run.countdown[m] = true
-						E.announce(string.format("The relief boats for %s board in %s.", run.def.name, Data.leftWords(m)), "danger", true)
 					end
 				end
 				if left <= 0 and run.built then
@@ -610,6 +783,7 @@ function IslandArcs.install(L: any, tools: any): any
 				close(run)
 				run = nil
 			elseif run.ev and not run.over then
+				R.offer()
 				local limit = run.t0 + clock.open + (if run.forced then 600 else 0)
 				if t >= limit and run.ops.bossUp() and t < limit + clock.grace then
 					if not run.grace then
@@ -646,6 +820,9 @@ function IslandArcs.install(L: any, tools: any): any
 		publish(at)
 		if harbor then
 			harbor.step(t, at)
+		end
+		if R.duty then
+			R.duty.step(os.clock())
 		end
 	end
 	function R.view(): any

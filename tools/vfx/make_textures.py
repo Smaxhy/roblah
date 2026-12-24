@@ -1077,6 +1077,253 @@ def claws():
     return rgba(np.clip(m + blurf(m, 5) * 0.3, 0, 1))
 
 
+# ── the pieces of a big blow (client/FxPieces) ───────────────────────────────
+
+
+@tex
+def ringdash():
+    """a ring that is many short strokes: thin dashes on uneven tracks, sweeping round, each a lens"""
+    n = 512
+    rng = np.random.default_rng(41)
+    polys = []
+    tracks = [(0.60, 0.7, 0.4), (0.69, 0.9, 0.55), (0.76, 1.1, 0.75), (0.81, 1.5, 0.9), (0.85, 1.1, 1.0), (0.882, 2.3, 1.0), (0.912, 1.3, 1.0), (0.938, 2.0, 1.0), (0.962, 1.1, 0.9)]
+    for r, w, lvl in tracks:
+        a = rng.uniform(0, 1)
+        end = a + 2 * math.pi
+        while a < end - 0.1:
+            arc = rng.uniform(0.16, 0.85) * (0.7 + 0.5 * r)
+            arc = min(arc, end - a)
+            drift = rng.uniform(-0.004, 0.022)  # (each runs a little outward as it goes round)
+            r0 = r + rng.uniform(-0.012, 0.012)
+            wd = w * rng.uniform(0.55, 1.35)
+            left, right = [], []
+            m = 14
+            for i in range(m + 1):
+                t = i / m
+                an = a + arc * t
+                rr = (r0 + drift * t) * n / 2
+                half = wd * (math.sin(math.pi * min(1, t ** 0.7)) ** 0.8) * 0.5 + 0.12
+                left.append((n / 2 + math.cos(an) * (rr + half), n / 2 + math.sin(an) * (rr + half)))
+                right.append((n / 2 + math.cos(an) * (rr - half), n / 2 + math.sin(an) * (rr - half)))
+            if rng.random() < 0.86:
+                polys.append((left + right[::-1], lvl))
+            a += arc + rng.uniform(0.06, 0.6) * (1.9 - 1.5 * r)
+    m = poly_mask((n, n), polys, 4)
+    return rgba(np.clip(m * 1.25, 0, 1))
+
+
+@tex
+def ringthin():
+    """the same ring standing up behind a body: three broken strokes near its edge and no more"""
+    n = 512
+    rng = np.random.default_rng(17)
+    polys = []
+    for r, w in [(0.80, 1.5), (0.885, 2.6), (0.945, 1.7)]:
+        a = rng.uniform(0, 6)
+        end = a + 2 * math.pi
+        while a < end - 0.15:
+            arc = min(rng.uniform(0.3, 1.5), end - a)
+            left, right = [], []
+            for i in range(25):
+                t = i / 24
+                an = a + arc * t
+                rr = (r + 0.012 * t) * n / 2
+                half = w * math.sin(math.pi * t) ** 0.7 * 0.5 + 0.1
+                left.append((n / 2 + math.cos(an) * (rr + half), n / 2 + math.sin(an) * (rr + half)))
+                right.append((n / 2 + math.cos(an) * (rr - half), n / 2 + math.sin(an) * (rr - half)))
+            polys.append((left + right[::-1], rng.uniform(0.6, 1.0)))
+            a += arc + rng.uniform(0.08, 0.7)
+    return rgba(np.clip(poly_mask((n, n), polys, 4) * 1.2, 0, 1))
+
+
+@tex
+def needles():
+    """the light of a blow: a small core and long thin rays of uneven length, none two alike"""
+    n = 512
+    rng = np.random.default_rng(12)
+    c = n / 2
+    polys = []
+    count = 30
+    lens = [1.0, 0.42, 0.7, 0.33, 0.86, 0.5, 0.95, 0.36, 0.6]
+    for i in range(count):
+        a = (i + rng.uniform(-0.36, 0.36)) / count * 2 * math.pi
+        L = lens[i % len(lens)] * rng.uniform(0.82, 1.0) * (n / 2 - 6)
+        w = (0.45 + 0.55 * (L / (n / 2))) * rng.uniform(0.7, 1.25)
+        dx, dy = math.cos(a), math.sin(a)
+        b, t = L * rng.uniform(0.03, 0.09), L * 0.42
+        polys.append(([(c + dx * b, c + dy * b), (c + dx * t - dy * w, c + dy * t + dx * w), (c + dx * L, c + dy * L), (c + dx * t + dy * w, c + dy * t - dx * w)], 1.0))
+        polys.append(([(c - dy * w * 1.4, c + dx * w * 1.4), (c + dx * t, c + dy * t), (c + dy * w * 1.4, c - dx * w * 1.4)], 1.0))
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    m = poly_mask((n, n), polys, 4) * (1 - 0.35 * r)
+    halo = 0.95 * np.exp(-(r / 0.075) ** 2) + 0.25 * np.exp(-(r / 0.17) ** 2)
+    return rgba(np.clip(m + halo + blurf(m, 4) * 0.2, 0, 1) * smooth(1.0, 0.97, r))
+
+
+@tex
+def shafts():
+    """dim beams of light standing out of a blow: wide apart, soft at the edges, gone at the top"""
+    n = 256
+    rng = np.random.default_rng(8)
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    an = np.arctan2(x, y)  # (0: straight up)
+    a = np.zeros((n, n))
+    for i, k in enumerate([-1.42, -1.17, -0.93, -0.66, -0.42, -0.2, 0.05, 0.27, 0.5, 0.79, 1.02, 1.3]):
+        w = rng.uniform(0.014, 0.034)
+        L = rng.uniform(0.62, 1.0)
+        d = an - k - rng.uniform(-0.05, 0.05)
+        a += np.exp(-(d / w) ** 2) * np.clip(1 - r / L, 0, 1) ** 0.8 * rng.uniform(0.55, 1.0)
+    return rgba(np.clip(a * smooth(0.07, 0.24, r), 0, 1) * smooth(1.0, 0.95, r))
+
+
+@tex
+def molten():
+    """the floor where a blow went in: broken into cells with heat between them, white to the middle"""
+    n = 512
+    rng = np.random.default_rng(5)
+    pts = []
+    for ring, cnt in [(0.14, 5), (0.32, 9), (0.52, 13), (0.74, 17), (0.97, 22)]:
+        for i in range(cnt):
+            a = (i + rng.uniform(-0.38, 0.38)) / cnt * 2 * math.pi
+            rr = ring + rng.uniform(-0.06, 0.06)
+            pts.append((math.cos(a) * rr, math.sin(a) * rr))
+    pts = np.array(pts)
+    x, y = grid(n)
+    wob = (noise(n, 14, 3) - 0.5) * 0.05
+    d = np.sqrt((x[..., None] + wob[..., None] - pts[:, 0]) ** 2 + (y[..., None] - wob[..., None] - pts[:, 1]) ** 2)
+    d.sort(axis=2)
+    gap = d[..., 1] - d[..., 0]
+    r = np.hypot(x, y) + (noise(n, 5, 9) - 0.5) * 0.22
+    width = 0.012 + 0.10 * np.clip(1 - r / 0.75, 0, 1) ** 1.6
+    line = smooth(1.25, 0.55, gap / width)
+    soft = np.exp(-gap / (width * 3.2)) * 0.45
+    pool = np.exp(-(np.clip(r, 0, 9) / 0.24) ** 2)
+    fall = smooth(0.98, 0.45, r)
+    a = np.clip(line * fall + soft * fall * smooth(0.9, 0.2, r) + pool * 0.9, 0, 1) * smooth(1.0, 0.94, np.hypot(x, y))
+    heat = np.clip(0.35 + 0.65 * smooth(0.75, 0.1, r) * (0.55 + 0.45 * line), 0, 1)
+    return rgba(a, heat)
+
+
+@tex
+def spray():
+    """a fan of sparks caught in one frame: hundreds of short needles thrown up and out"""
+    n = 512
+    rng = np.random.default_rng(31)
+    polys = []
+    for i in range(230):
+        a = rng.normal(0, 0.62)
+        a = max(-1.45, min(1.45, a))
+        r0 = 0.1 + 0.82 * rng.random() ** 0.75 * (1 - 0.18 * abs(a))
+        L = (0.035 + 0.1 * rng.random()) * (0.6 + r0)
+        top = 0.97 if abs(a) < 0.5 else 0.49 / max(0.2, math.sin(abs(a))) / 0.95 * 0.97
+        if r0 + L > top:
+            r0 = rng.uniform(0.15, 0.7) * top
+        w = rng.uniform(0.7, 1.7)
+        dx, dy = math.sin(a), -math.cos(a)
+        ax, ay = n / 2 + dx * r0 * n * 0.95, n - 8 + dy * r0 * n * 0.95
+        bx, by = ax + dx * L * n, ay + dy * L * n
+        mx, my = ax + (bx - ax) * 0.68, ay + (by - ay) * 0.68
+        polys.append(([(ax, ay), (mx - dy * w, my + dx * w), (bx, by), (mx + dy * w, my - dx * w)], rng.uniform(0.6, 1.0)))
+    m = poly_mask((n, n), polys, 4)
+    x, y = grid(n)
+    edge = smooth(1.0, 0.95, np.abs(x)) * smooth(1.0, 0.95, np.abs(y))
+    return rgba(np.clip(m * 1.2, 0, 1) * edge)
+
+
+
+@tex
+def shardbed():
+    """what lies all over the floor round a big blow: four heaps of broken pieces seen from the side,
+    no two alike, chunky and at all angles, each piece with a lit face, a dark one and a hot edge"""
+    from PIL import ImageDraw
+    W, H, k = 256, 128, 6
+    al, gr = np.zeros((H * 2, W * 2)), np.zeros((H * 2, W * 2))
+    for f in range(4):
+        rng = np.random.default_rng(300 + f * 7)
+        A, G = Image.new("L", (W * k, H * k), 0), Image.new("L", (W * k, H * k), 0)
+        da, dg = ImageDraw.Draw(A), ImageDraw.Draw(G)
+        peak = rng.uniform(-0.35, 0.35)
+        pieces = []
+        for i in range(25):
+            u = float(np.clip(rng.normal(peak * 0.5, 0.42), -0.93, 0.93))
+            heap = max(0.12, 1 - (abs(u - peak) / 1.15) ** 1.2)
+            depth = rng.random()  # (0 far, 1 near)
+            tall = heap * rng.uniform(0.28, 0.8) * (1.05 - depth * 0.55)
+            pieces.append((depth, u, tall, rng.uniform(0.32, 0.85), (u - peak) * 0.95 + rng.uniform(-0.45, 0.45), rng.random(), rng.uniform(0.15, 0.6)))
+        for _ in range(11):  # (crumbs that lie clear of the heap)
+            pieces.append((1.0, rng.uniform(-0.97, 0.97), rng.uniform(0.06, 0.14), rng.uniform(0.7, 1.3), rng.uniform(-1.2, 1.2), rng.random(), 0.5))
+        pieces.sort()
+        for depth, u, tall, wide, lean, r, blunt in pieces:
+            bx, by = (0.5 + u * 0.46) * W * k, (0.70 + depth * 0.24) * H * k
+            L = tall * H * k
+            w = L * wide * 0.42
+            ux, uy, px, py = math.sin(lean), -math.cos(lean), math.cos(lean), math.sin(lean)
+            def P(a, b):
+                return (bx + ux * L * a + px * w * b, by + uy * L * a + py * w * b)
+            # (a broken block: a slanting top, never a blade of grass)
+            tl, tr = P(1.0, -0.12 - blunt * 0.35), P(1.0 - 0.42 * blunt, 0.25 + blunt * 0.5)
+            l, rr, foot = P(0.32, -1.0), P(0.26, 1.0), P(-0.12, 0.05)
+            ridge, crest = P(0.3, (r - 0.5) * 0.8), P(0.8, 0.02)
+            lit = 235 if r < 0.45 else 185 if r < 0.8 else 140
+            for poly, c in (([foot, l, tl, crest, ridge], lit), ([foot, ridge, crest, tr, rr], 58 + int(50 * r)), ([tl, crest, tr], min(255, lit + 20))):
+                da.polygon(poly, fill=255)
+                dg.polygon(poly, fill=int(c))
+            dg.line([ridge, crest, tl], fill=255, width=2 * k // 2)
+        a = np.asarray(A.resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+        g = np.asarray(G.resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+        x, y = grid(W, H)
+        g = np.clip(g * (0.85 + 0.4 * smooth(0.0, -0.8, y)), 0, 1)  # (the heat comes from below)
+        a = np.clip(a, 0, 1) * smooth(0.99, 0.95, np.abs(x)) * smooth(0.99, 0.94, np.abs(y))
+        r0, c0 = (f // 2) * H, (f % 2) * W
+        al[r0:r0 + H, c0:c0 + W], gr[r0:r0 + H, c0:c0 + W] = a, g
+    return rgba(al, gr)
+
+
+@tex
+def feather():
+    """one feather of light: a bright quill, barbs that part here and there, a soft edge"""
+    W, H = 128, 256
+    x, y = grid(W, H)
+    t = (y + 0.92) / 1.86  # (0 at the quill's foot, 1 at the tip)
+    mid = 0.16 * np.sin(np.clip(t, 0, 1) * 2.4) - 0.06
+    wide = np.where((t > 0.14) & (t < 1), 0.62 * np.clip((t - 0.14) / 0.3, 0, 1) ** 0.6 * np.clip((1 - t) / 0.5, 0, 1) ** 0.7, 0)
+    d = x - mid
+    side = np.where(d < 0, 1.0, 0.82)
+    inside = smooth(1.0, 0.86, np.abs(d) / np.maximum(1e-4, wide * side))
+    inside = np.where(wide > 0.01, inside, 0)
+    run = t * 1.0 - np.abs(d) * 0.62  # (the barbs climb outward from the quill)
+    barbs = 0.72 + 0.28 * np.sin(run * 128)
+    part = np.ones_like(x)
+    for at, s, w in ((0.30, -1, 0.016), (0.46, 1, 0.02), (0.61, -1, 0.02), (0.72, 1, 0.014)):
+        part *= 1 - smooth(w, w * 0.3, np.abs(run - at)) * (np.sign(d) == s) * smooth(0.05, 0.3, np.abs(d))
+    quill = smooth(0.045, 0.012, np.abs(d)) * smooth(0.0, 0.05, t) * smooth(1.0, 0.86, t)
+    a = np.clip(inside * barbs * part, 0, 1)
+    halo = blurf(a, 7) * 0.45
+    a = np.clip(np.maximum(np.maximum(a, halo), quill), 0, 1) * smooth(1, 0.94, np.abs(y)) * smooth(1, 0.94, np.abs(x))
+    g = np.clip(0.62 + 0.38 * np.exp(-(np.abs(d) / 0.16) ** 2) + quill, 0, 1)
+    return rgba(a, g)
+
+
+@tex
+def focus():
+    """the lines of an impact frame: thick at the edge, running in to where the blow lands"""
+    n = 512
+    rng = np.random.default_rng(63)
+    c = n / 2
+    polys = []
+    a = 0.0
+    while a < 2 * math.pi:
+        w = rng.choice([0.004, 0.007, 0.012, 0.02, 0.03], p=[0.3, 0.27, 0.22, 0.14, 0.07])
+        r0 = rng.uniform(0.2, 0.62)
+        cs, sn = math.cos(a), math.sin(a)
+        far = n * 0.75
+        half = w * far
+        polys.append(([(c + cs * r0 * c, c + sn * r0 * c), (c + cs * far - sn * half, c + sn * far + cs * half), (c + cs * far + sn * half, c + sn * far - cs * half)], 1.0))
+        a += w * 2 + rng.uniform(0.012, 0.1)
+    return rgba(np.clip(poly_mask((n, n), polys, 4), 0, 1))
+
+
 def contact_sheet(names):
     cell, pad = 200, 14
     cols = 6

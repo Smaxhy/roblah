@@ -972,7 +972,13 @@ function Sfx.recipe(recipe: any, at: any?, opts: any?): any?
 	local h = if loops then handleFor(holder, ownsHolder) else nil
 	for _, l in layers do
 		local function go()
+			if o.stopped then
+				return -- (client/UiSounds: something louder took its place before this layer began)
+			end
 			local s = Sfx.voice(l, holder, meta)
+			if s and o.voices then
+				table.insert(o.voices, s)
+			end
 			if s and l.loop and h then
 				h.add(s, l) -- (a loop that starts late still belongs to the handle)
 			end

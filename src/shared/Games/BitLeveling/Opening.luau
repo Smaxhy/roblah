@@ -10,11 +10,11 @@
 	   or after the first Gate it was born), how its family is tied to that day ({opTie}, dealt from
 	   the birth year and the family), and hands it a small mystery: the THREAD.
 	2. THE THREAD comes back at Rank Day (12, or the year the Association opens for an older life),
-	   at the licence (16), in the twenties, and pays off in the thirties with a real choice. Each
+	   at sixteen, in the twenties, and pays off in the thirties with a real choice. Each
 	   ending gives a reward and leaves a KEEPSAKE for the next life. A thread still open at death
 	   is handed on: the next life finds the same thing (and an heir carries it on).
 	3. THE NEXT GOAL (Opening.nextGoal): one clear thing to do now, and why, always with words:
-	   read the first card, age up, try DO, grow to Rank Day, the licence at 16, the first Gate, the
+	   read the first card, age up, try DO, grow to Rank Day (the licence comes with it), the first Gate, the
 	   skill tree and the class UPGRADE, a guild, then the mystery and the Journal. The first steps
 	   pay a small reward the moment they're done (Opening.check, from Sim:checkAmbitions), so the
 	   first minutes always give something.
@@ -41,7 +41,9 @@ local D = require(script.Parent:WaitForChild("OpeningData"))
 local Opening = {}
 Opening.D = D
 Opening.TOKENS = { opDay = 1, opTie = 1, opTease = 1, opKin = 1, opKinC = 1, opLost = 1, opLostC = 1, opFrom = 1 }
-Opening.LICENCE_AGE = 16
+-- (the licence comes with Rank Day, at 12; the mystery's second part comes at 16)
+Opening.LICENCE_AGE = 12
+Opening.SECOND_AGE = 16
 -- a thread left open is handed on to the next life, but not more than twice in a row
 Opening.MAX_HANDED = 2
 
@@ -132,7 +134,7 @@ function Opening.install(pack: any): any
 		elseif born == 1 then
 			w.opDay = "The first Gate opened the year before you were born."
 		else
-			w.opDay = string.format("The first Gate opened %d years before you were born. Now Gates open every week.", born)
+			w.opDay = string.format("The first Gate opened %d years ago. Now they open every week.", born)
 		end
 		local tie = nil
 		for _, t in D.TIES do
@@ -265,7 +267,7 @@ function Opening.install(pack: any): any
 		elseif id == "licence" then
 			return f.licensed == true
 		elseif id == "gate" then
-			return Opening.gatesCleared(life) >= 1
+			return Opening.gatesCleared(life) >= 1 or ((life.tally and life.tally.bossesBeaten) or 0) >= 1
 		end
 		return false
 	end
@@ -333,7 +335,7 @@ function Opening.install(pack: any): any
 		elseif s == 1 then
 			return Opening.rankDayAge(life)
 		elseif s == 2 then
-			return math.max(Opening.LICENCE_AGE, (seenAt(life, 1) or 0) + 2)
+			return math.max(Opening.SECOND_AGE, (seenAt(life, 1) or 0) + 2)
 		elseif s == 3 then
 			return math.max(op.b3 or 22, (seenAt(life, 2) or 0) + 3)
 		elseif s == 4 then
@@ -358,7 +360,7 @@ function Opening.install(pack: any): any
 			-- (Rank Day, or two years past it in a world where it never came)
 			due = age >= 12 and (f.rank_day or f.aw_done or age >= Opening.rankDayAge(life) + 2)
 		elseif s == 2 then
-			due = age >= (api.nextAge(life) or 99) and (f.rd_licence_offered or f.licensed or age >= Opening.LICENCE_AGE + 1)
+			due = age >= (api.nextAge(life) or 99)
 		elseif s <= 4 then
 			due = age >= (api.nextAge(life) or 999)
 		end
@@ -497,11 +499,13 @@ function Opening.install(pack: any): any
 			return goal("rank", string.format("Grow up to %d for Rank Day", R), string.format("%s, the orb will read you and give you a rank, E to S.", if left == 1 then "Next year" else "In " .. plural(left, "year", "years")), age / R)
 		end
 		if gates and not f.licensed and not (f.rd_licence_offered and age >= 20) then
-			if age < Opening.LICENCE_AGE then
-				local left = Opening.LICENCE_AGE - age
-				return goal("licence", string.format("Get your Hunter licence at %d", Opening.LICENCE_AGE), string.format("%s. A licence opens Gates, guilds and pay. Train in DO until then.", if left == 1 then "Next year" else "In " .. plural(left, "year", "years")), (age - 12) / (Opening.LICENCE_AGE - 12))
+			local form = sim.pack.forms and sim.pack.forms[life.form or ""]
+			if ((form and form.hunterRank) or 0) < 1 then
+				return goal("licence", "Answer your Rank Day card", "Your rank is on it, and your Hunter licence comes with it.")
 			end
-			return goal("licence", "Get your Hunter licence", "DO > Hunter > Get your licence. It opens Gates, guilds and pay.")
+			local g = goal("licence", "Get my Hunter licence", "Tap here. No exam, no fee. It opens the city, Gates, guilds and pay.")
+			g.action = "getLicence" -- (client/UI/NextGoal: the strip itself is the button)
+			return g
 		end
 		if gates and f.licensed then
 			local cleared = Opening.gatesCleared(life)

@@ -6,16 +6,17 @@
 	an UPGRADE pill over the target's bar.
 	  1. at a computer (1440x900), a small laptop (1366x768), a tablet (1024x768), a phone
 	     (390x844) and a small phone (360x640): with every small piece showing at once (UPGRADE,
-	     CRYSTALS, the guild war's score, the job tracker, the city's event card) no two overlap
+	     CRYSTALS, and the guild war's score, the job tracker or the city's event) no two overlap
 	     each other, none covers the fight HUD's own places (your bars, the party, the target's
 	     and boss's bar, the Gate tracker, the hit count, the moves), every one is on the screen,
-	     and alerts start under them
+	     and alerts start under them; the left side holds nothing but your own bars and the party,
+	     and a job, a guild war and an event share ONE LINE at the top right, under the Gate's card
 	  2. inside a Gate none of them has a slot (only the fight's HUD shows)
 	  3. the live part: the real pieces in a PlayerGui are moved to their slots; walking into a
 	     Gate puts them away, walking out brings them back
 	  4. alerts: two at a time, the rest wait (danger first), the same one merges with a count,
 	     old plain news is let go, a card that waits for a tap gives way when others wait
-	  5. the city's events: one card at a time and "+N more", however many run
+	  5. the city's events: one line, its card on a press, one card at a time and "+N more"
 	  6. nothing of a fight is left on the screen: Focus, the string of blows, a combo's name, the
 	     count, a bonus line, a move's title and the hints, a while after the last blow, after a
 	     fall, a Gate left and with a menu open ("focus gets stuck on my screen")
@@ -52,8 +53,13 @@ local function body()
 	print("1. every piece at once, at every size")
 	for _, sz in SIZES do
 		local name, W, H = sz[1], sz[2], sz[3]
-		local L = HudSlots.layout(W, H, { has = ALL, touch = sz[4] == true })
 		local R = HudSlots.reserved(W, H, false, sz[4] == true)
+		-- (a phone: the Gate's card as it is on the street, a line and a distance)
+		local street = if W >= HudSlots.COMPACT_UNDER then nil else { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = 52 }
+		if street then
+			R.tracker = street
+		end
+		local L = HudSlots.layout(W, H, { has = ALL, touch = sz[4] == true, card = street })
 		local bad = {}
 		local names = {}
 		for k, r in L do
@@ -78,7 +84,7 @@ local function body()
 			end
 		end
 		local low = 0
-		for _, k in { "upgrade", "crystals", "war" } do
+		for _, k in { "upgrade", "crystals" } do
 			if L[k] and W >= HudSlots.COMPACT_UNDER then
 				low = math.max(low, L[k].y + L[k].h)
 			end
@@ -86,9 +92,39 @@ local function body()
 		if L.alertsTop < R.bar.y + R.bar.h or L.alertsTop < low then
 			table.insert(bad, "alerts start over the pieces at the top")
 		end
-		-- (a phone keeps what fits: a small one has room for the pills and one more)
-		local want = if W >= HudSlots.COMPACT_UNDER then 5 elseif H >= 800 then 5 else 3
+		-- (a small phone keeps the line; its pills have no room)
+		local want = if W >= HudSlots.COMPACT_UNDER or H >= 800 then 3 else 1
 		check(#bad == 0 and #names >= want, string.format("%s (%dx%d): %d pieces, each in its own slot, clear of the fight HUD", name, W, H, #names), table.concat(bad, "; "))
+		-- the one line, whichever has it, however tall the Gate's card is
+		local wrong = {}
+		for _, t in {
+			{ { job = true }, "job" }, { { events = true }, "events" }, { { job = true, events = true }, "job" },
+			{ { job = true, events = true }, "events", true }, { { war = true, job = true, events = true }, "war", true },
+			{ { rally = true, war = true, job = true }, "rally" }, { { defend = true, events = true }, "defend", true },
+		} do
+			for _, tall in (if street then { 0, 52, 100, 210 } else { 0, 52, 124 }) do
+				local card = { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = tall }
+				local got = {}
+				for k, r in HudSlots.layout(W, H, { has = t[1], fresh = t[3], card = card, touch = sz[4] == true }) do
+					if type(r) == "table" then
+						table.insert(got, k)
+						if r.x < W / 2 - 20 or (tall > 0 and r.y < card.y + tall) or r.h > 46 then
+							table.insert(wrong, k .. " isn't one line at the top right under the card")
+						end
+						if HudSlots.overlap(r, R.self) or HudSlots.overlap(r, R.party or R.self) or HudSlots.overlap(r, R.hits) then
+							table.insert(wrong, k .. " covers the fight HUD")
+						end
+					end
+				end
+				if #got == 0 and street and tall == 210 then
+					continue -- (a phone beside a Gate: the card has the room, the line waits)
+				end
+				if #got ~= 1 or got[1] ~= t[2] then
+					table.insert(wrong, string.format("%s has the line, not %s", table.concat(got, "+"), t[2]))
+				end
+			end
+		end
+		check(#wrong == 0, name .. ": a battle, a job or an event has the one line at the top right; nothing goes to the left", wrong[1])
 	end
 
 	print("2. inside a Gate")
@@ -127,8 +163,8 @@ local function body()
 		local mg, wg = gui("MovementGui", true), gui("WorkBoardsGui", true)
 		local up = piece(mg, "TextButton", "UpgradePrompt", 150, 30)
 		local cr = piece(wg, "TextButton", "CrystalChip", 132, 26)
-		local job = piece(wg, "Frame", "JobTracker", 210, 74)
-		local war = piece(gui("HunterLiveGuiTest", true), "Frame", "GuildWarHud", 320, 58)
+		local job = piece(wg, "Frame", "JobTracker", 268, 36)
+		local war = piece(gui("HunterLiveGuiTest", true), "Frame", "GuildWarHud", 268, 36)
 		local ch = h.wrap(I.new("Model"))
 		ch.Name = "Me"
 		ch:SetAttribute("HunterLive", true)
@@ -142,6 +178,7 @@ local function body()
 		local bad = {}
 		local R = HudSlots.reserved(1366, 768, false)
 		local keys = { "up", "crystals", "job", "war" }
+		check(list.war.x > 700 and list.war.x < 1366 and list.job.x < 0, "a guild war and a job at once: the war has the line, the job waits")
 		for i, a in keys do
 			for j = i + 1, #keys do
 				if HudSlots.overlap(list[a], list[keys[j]]) then
@@ -180,49 +217,23 @@ local function body()
 		local Alerts = h.require(client.UI.Alerts)
 		Alerts.clear()
 		wait(0.5)
-		for i = 1, 6 do
-			Alerts.push("News " .. i, { level = "info" })
+		-- (what may show, and when, is tests/notices_check: this is the card itself)
+		for i = 1, 3 do
+			Alerts.push("Thing " .. i, { level = "info", notice = "important" })
 		end
 		wait(0.3)
-		check(Alerts.count() == 2 and Alerts.waiting() == 4, string.format("six at once: two show, four wait (%d showing, %d waiting)", Alerts.count(), Alerts.waiting()))
-		local merged0 = Alerts.merged
-		Alerts.push("News 1", { level = "info" })
-		Alerts.push("News 5", { level = "info" })
-		check(Alerts.count() == 2 and Alerts.waiting() == 4 and Alerts.merged == merged0 + 2, "the same one again, showing or waiting, is merged with a count: no new card")
-		Alerts.push("A red Gate opened.", { level = "danger", title = "Gate alert" })
-		Alerts.clear(false)
-		wait(0.4)
-		check(Alerts.count() == 0 and Alerts.waiting() == 0, "clear empties the stack and the queue")
-		-- the order: danger first
-		for i = 1, 2 do
-			Alerts.push("Filler " .. i, { level = "info", hold = 1 })
-		end
-		Alerts.push("Plain news", { level = "info" })
-		Alerts.push("Careful", { level = "warning" })
-		Alerts.push("DANGER", { level = "danger" })
-		wait(1.6)
-		local seenDanger = findText("DANGER") ~= nil
-		check(Alerts.count() <= 2 and seenDanger, "when room opens, the danger one that was waiting shows first")
+		check(Alerts.count() == 1 and Alerts.waiting() == 2, string.format("three at once: one shows, two wait (%d showing, %d waiting)", Alerts.count(), Alerts.waiting()))
+		Alerts.push("Thing 1", { level = "info", notice = "important" })
+		wait(0.2)
+		check(findText("x2") ~= nil, "the same one again is the same card with a count")
+		Alerts.push("Not enough MP.", { level = "warning" })
+		wait(0.3)
+		check(findText("Not enough MP.") ~= nil and Alerts.count() == 1, "the answer to a press comes at once, in its place")
+		wait(4.5)
+		check(findText("Thing 1") ~= nil, "and the card it covered comes back")
 		Alerts.clear()
 		wait(0.4)
-		-- a queue never holds more than Alerts.QUEUE
-		for i = 1, 30 do
-			Alerts.push("Burst " .. i, { level = "info" })
-		end
-		check(Alerts.count() == 2 and Alerts.waiting() <= Alerts.QUEUE, string.format("a burst of thirty: two show, %d wait at most (%d)", Alerts.QUEUE, Alerts.waiting()))
-		-- old plain news is let go
-		wait(Alerts.STALE + 12)
-		check(Alerts.count() <= 2 and Alerts.waiting() == 0, "news that waited too long is let go, not shown late", Alerts.waiting())
-		Alerts.clear()
-		wait(0.4)
-		-- tap-to-close cards give way when others wait
-		Alerts.push("Stay 1", { level = "danger" })
-		Alerts.push("Stay 2", { level = "danger" })
-		Alerts.push("Stay 3", { level = "danger" })
-		wait(Alerts.STICKY_YIELD + 1)
-		check(findText("Stay 3") ~= nil, "two cards waiting for a tap give way to a third after a few seconds")
-		Alerts.clear()
-		wait(0.4)
+		check(Alerts.count() == 0 and Alerts.waiting() == 0 and findText("Thing 1") == nil, "clear empties the screen and the queue")
 	end
 
 	print("5. the city's events")
@@ -242,6 +253,9 @@ local function body()
 			table.insert(views, { id = i, kind = if i == 1 then "worldBoss" else "break", title = "Event " .. i, sub = "Somewhere", objective = "Do it", left = 100, at = { i * 100, 0, 0 } })
 		end
 		LiveEvents.on({ liveEvents = views })
+		LiveEvents.frame()
+		check(LiveEvents.visible() == 0 and findText("+3</font>") ~= nil, "four events running: one line that says how many more")
+		LiveEvents.toggle()
 		LiveEvents.frame()
 		check(LiveEvents.visible() == 1 and findText("+3 more") ~= nil, string.format("four events running: one card and \"+3 more\" (%d cards showing)", LiveEvents.visible()))
 		LiveEvents.nextCard()

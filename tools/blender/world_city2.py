@@ -129,7 +129,7 @@ def facade_brick():
     w, h, d = 43, 66, 43
     top = h / 2
     quoin = []
-    y, i = -top + 5.4, 0
+    y, i = -top + 20.4, 0  # (over the shop floor: they stood in its windows)
     while y < top - 6:
         lw = 3.6 if i % 2 == 0 else 2.4
         for sx in (-1, 1):
@@ -527,7 +527,12 @@ def shipping_container():
     fr += [box(w, 0.7, 0.7, 0, sy * (h / 2 - 0.35), sz * (d / 2 - 0.35)) for sy in (-1, 1) for sz in (-1, 1)]
     fr += [box(0.7, 0.7, d, sx * (w / 2 - 0.35), sy * (h / 2 - 0.35), 0) for sx in (-1, 1) for sy in (-1, 1)]
     bars = merge(*[box(0.24, h - 1.4, 0.3, x, 0, -d / 2 + 0.05) for x in (-2.7, -1.0, 1.0, 2.7)], *[box(1.6, 0.3, 0.4, x, -0.6, -d / 2 + 0.02) for x in (-1.8, 1.8)], box(0.3, h - 1.2, 0.2, 0, 0, -d / 2 + 0.1))
-    return [("self", merge(core, *ribs)), ("trim", merge(*fr), "frame"), ("steel", bars, "bars")]
+    # its line's band and name board down both sides, and the paper a yard sticks on
+    band = merge(*[box(0.16, 1.5, d - 2.0, sx * (w / 2 - 0.02), 1.5, 0) for sx in (-1, 1)], *[box(0.18, 2.6, 3.4, sx * (w / 2 + 0.02), -1.4, sx * 5.6) for sx in (-1, 1)])
+    ink = merge(*[box(0.2, 0.34, 2.4 - 0.5 * k, sx * (w / 2 + 0.06), -0.7 - 0.62 * k, sx * 5.6) for sx in (-1, 1) for k in range(3)],
+                *[box(0.2, 1.0, 0.8, sx * (w / 2 + 0.04), 1.5, z) for sx in (-1, 1) for z in (-3.4, -2.0, -0.6, 1.4, 2.8)])
+    vent = merge(*[box(0.3, 0.9, 1.5, sx * (w / 2 - 0.02), h / 2 - 1.5, sx * -7.4) for sx in (-1, 1)])
+    return [("self", merge(core, *ribs)), ("trim", merge(*fr), "frame"), ("steel", merge(bars, vent), "bars"), ("pale", band, "band"), ("dark", ink, "ink")]
 
 
 # ══ vehicles: broad-shouldered, a bevelled block each, big arches over big wheels ═════════
@@ -665,34 +670,125 @@ def pine_tier():
     return [("self", merge(skirt, box(4.6, 3.6, 4.6, 0, 0.7, 0, r=0.5)))]
 
 
-@remake("cliff_face", (75, 80, 80))
-def cliff_face():
-    """The rock round the city (its +Z face looks at the street): shelves and buttresses of stone, broken
-    into blocks, each a little out or in from the next. Seen from the front and the top only."""
+def _cliff(green):
+    """The rock round the city (its +Z face looks at the street): courses of broken blocks that bulge
+    and step back, turf and bushes on the shelves between them, dark clefts running down."""
     w, h, d = 75, 80, 80
-    core = box(w - 4, h, d - 22, 0, 0, -9)
-    pale, dark = [], []
+    core = box(w - 2, h, d - 19, 0, 0, -9.5)
+    pale, dark, turf, bush = [], [], [], []
     s = 7
+
+    def roll():
+        nonlocal s
+        s = (s * 1103515245 + 12345) % 2147483648
+        return s / 2147483648
+
+    # (how far each course stands out: a foot, a deep shelf, a belly, a shelf, the brow)
+    lean = [7.6, 4.0, 7.0, 1.6, 6.4]
+    tall = [0.2, 0.17, 0.25, 0.17, 0.21]
+    y0 = -h / 2
     for r_ in range(5):
-        y0 = -h / 2 + h * r_ / 5
+        bh = h * tall[r_]
         x = -w / 2
         while x < w / 2 - 1:
-            s = (s * 1103515245 + 12345) % 2147483648
-            u = s / 2147483648
-            bw = 11 + 12 * u
-            bw = min(bw, w / 2 - x)
-            if w / 2 - (x + bw) < 7:
+            u = roll()
+            bw = min(12 + 13 * u, w / 2 - x)
+            if w / 2 - (x + bw) < 8:
                 bw = w / 2 - x
-            s = (s * 1103515245 + 12345) % 2147483648
-            q = s / 2147483648
-            out = 2.0 + 7.5 * q - r_ * 1.3
-            bh = h / 5 * (0.98 + 0.12 * u)
-            b = box(bw + 0.8, bh, 14, x + bw / 2, y0 + bh / 2, d / 2 - 15 + out, r=1.0)
-            b = at(rot(at(b, -(x + bw / 2), 0, -(d / 2 - 15 + out)), "y", (q - 0.5) * 12), x + bw / 2, 0, d / 2 - 15 + out)
-            (pale if (s >> 8) % 3 else dark).append(b)
+            q = roll()
+            z = d / 2 - 15 + lean[r_] + (q - 0.5) * 3.6
+            b = rot(box(bw + 1.2, bh + 0.8, 14, r=1.0), "y", (q - 0.5) * 9)
+            (pale if roll() > 0.34 else dark).append(at(b, x + bw / 2, y0 + bh / 2, z))
+            if green and r_ in (0, 2) and roll() > 0.25:
+                turf.append(box(bw - 0.6, 1.3, 6.4, x + bw / 2, y0 + bh + 0.6, z + 3.4, r=0.4))
+                if roll() > 0.4:
+                    k = 2.6 + 2.6 * roll()
+                    bush.append(rot(box(k * 1.5, k, k * 1.2, r=0.7), "y", 40 * roll()))
+                    bush[-1] = at(bush[-1], x + bw * (0.3 + 0.4 * roll()), y0 + bh + 1.0 + k / 2, z + 3.6)
             x += bw
-    return [("self", merge(core, *pale)), ("trim", merge(*dark), "dark")]
+        y0 += bh
+    # clefts: three crooked dark seams from the brow to the grass
+    cleft = []
+    for x in (-23.5, 4.0, 27.0):
+        y, k = -h / 2, 0
+        while y < h / 2 - 1:
+            seg = 9 + 8 * roll()
+            top = min(y + seg, h / 2)
+            cleft.append(box(1.5, top - y + 0.6, 12.5, x + (1.3 if k % 2 else -0.8), (y + top) / 2, d / 2 - 6.0 + (0 if k % 2 else 0.4)))
+            y, k = top, k + 1
+    out = [("self", merge(core, *pale)), ("trim", merge(*dark), "dark"), ("dark", merge(*cleft), "clefts")]
+    if green:
+        out.append(("leaf", merge(box(w - 1, 1.2, d - 14, 0, h / 2 - 0.4, -6), *turf, *bush), "green"))
+    return out
 
+
+@remake("cliff_face", (75, 80, 80))
+def cliff_face():
+    return _cliff(True)
+
+
+@remake("cliff_bare", (75, 80, 80))
+def cliff_bare():
+    return _cliff(False)
+
+
+@remake("waterfall", (13, 70, 11))
+def waterfall():
+    """A stream down a cleft in the rock (+Z looks at the street): sheets at different depths, white
+    where they break on a ledge, stone cheeks either side."""
+    w, h, d = 13, 70, 11
+    sheet = [box(7.4, h * 0.46, 6, 0, h * 0.27, -1.0, r=0.4), box(9.6, h * 0.34, 7.6, 0, -h * 0.12, -0.4, r=0.4), box(w - 1, h * 0.24, d - 1, 0, -h * 0.38, 0, r=0.4)]
+    foam = [box(8.4, 1.6, 7.4, 0, h * 0.045, 0.3, r=0.5), box(11.4, 1.8, 9.4, 0, -h * 0.27, 0.6, r=0.5), box(w + 3, 2.4, d + 3, 0, -h / 2 + 0.8, 1.2, r=0.7)]
+    foam += [box(0.8, h * f, 0.6, x, y * h, z) for (x, y, z, f) in ((-2.0, 0.26, 2.2, 0.4), (1.6, 0.3, 2.2, 0.32), (-3.0, -0.12, 3.6, 0.28), (0.6, -0.1, 3.6, 0.3), (3.2, -0.14, 3.6, 0.24), (-4.2, -0.38, 5.2, 0.2), (1.8, -0.38, 5.2, 0.22))]
+    rock = []
+    for sx in (-1, 1):
+        for k, (y, bh, out) in enumerate(((-0.4, 0.2, 1.6), (-0.2, 0.2, 0.6), (0.0, 0.2, 1.2), (0.2, 0.2, -0.4), (0.4, 0.2, 0.5))):
+            rock.append(rot(box(5.4, h * bh + 0.6, d - 1, r=0.8), "y", sx * (8 - 4 * k)))
+            rock[-1] = at(rock[-1], sx * (w / 2 + 1.2 - (0.8 if k > 2 else 0)), y * h, out - 0.6)
+    return [("self", merge(*sheet)), ("white", merge(*foam), "foam"), ("stone", merge(*rock), "rock")]
+
+
+@remake("fall_pool", (30, 0.7, 20))
+def fall_pool():
+    # a worn basin: the water, stones round its rim (none at the back, where the fall comes in)
+    w, d = 30, 20
+    rim = []
+    for k in range(13):
+        a = math.pi * (-0.08 + 1.16 * k / 12)
+        rim.append(at(rot(box(4.6, 1.7 + (k * 7 % 3) * 0.7, 3.4, r=0.5), "y", 90 - math.degrees(a) + (k * 37 % 40 - 20)), math.cos(a) * (w / 2 - 1.6), 0.3, math.sin(a) * (d - 3) - d / 2 + 0.8))
+    return [("self", box(w - 4, 0.7, d - 3, 0, 0, -1.0, r=0.3)), ("stone", merge(*rim), "rim")]
+
+
+@remake("snow_drift", (30, 4, 16))
+def snow_drift():
+    # wind-blown snow: a long back, steep to leeward, in three soft blocks
+    a = rot(box(27, 4.0, 9.5, r=1.7), "x", -9)
+    b = rot(box(17, 3.0, 9, r=1.3), "y", 14)
+    c = rot(box(13, 2.4, 7, r=1.0), "y", -17)
+    return [("self", merge(at(a, 0, -0.5, -1.6), at(b, -6.5, -0.9, 2.8), at(c, 8.0, -1.0, 3.0)))]
+
+
+@remake("end_wall", (28, 12.4, 0.5))
+def end_wall():
+    """The end of a building at the height of the eye (-Z looks out): a roller shutter, a service door
+    under a lamp, a board of posters, a high window, the drainpipe and the meters."""
+    w, h, d = 28, 12.4, 0.5
+    base = -h / 2
+    f = -d / 2
+    wall = merge(box(w, h, d), box(w, 0.7, 0.9, 0, h / 2 - 0.35, f - 0.1, r=0.1), box(w, 1.5, 0.8, 0, base + 0.75, f - 0.1, r=0.1))
+    shut = [box(9.2, 0.62, 0.36, -7.6, base + 1.0 + 0.78 * k, f - 0.12) for k in range(10)]
+    steel = merge(*shut, box(10.2, 1.3, 1.0, -7.6, base + 9.3, f - 0.4, r=0.15), box(1.5, 2.0, 0.6, 10.6, base + 3.6, f - 0.25, r=0.1), box(1.3, 1.6, 0.6, 12.3, base + 3.8, f - 0.25, r=0.1))
+    iron = merge(*[box(0.5, 9.4, 0.8, -7.6 + s * 5.0, base + 4.7, f - 0.3) for s in (-1, 1)],
+                 box(4.0, 7.7, 0.45, 1.0, base + 3.85, f - 0.12), box(5.2, 0.4, 2.2, 1.0, base + 8.6, f - 1.0),
+                 box(0.6, h, 0.6, 13.4, 0, f - 0.4), box(4.5, 0.35, 0.3, 8.0, base + 10.9, f - 0.15), box(0.35, 1.4, 0.35, 1.0, base + 9.2, f - 0.5))
+    door = merge(box(3.2, 7.0, 0.3, 1.0, base + 3.6, f - 0.3, r=0.08))
+    frame = box(6.4, 5.6, 0.3, 7.4, base + 7.4, f - 0.14)
+    pap = merge(box(2.5, 3.4, 0.14, 5.9, base + 8.0, f - 0.36), box(2.3, 1.2, 0.14, 8.9, base + 5.6, f - 0.36), box(1.9, 1.2, 0.14, 1.0, base + 5.4, f - 0.5))
+    hot = merge(box(2.3, 3.0, 0.14, 8.9, base + 8.2, f - 0.36), box(2.5, 0.5, 0.18, 5.9, base + 7.2, f - 0.4), box(9.2, 0.5, 0.2, -7.6, base + 0.75, f - 0.4))
+    navy = merge(box(2.5, 1.2, 0.16, 5.9, base + 5.6, f - 0.36), box(1.5, 0.9, 0.18, 8.9, base + 8.5, f - 0.42), box(1.7, 1.3, 0.18, 5.9, base + 8.6, f - 0.42))
+    lamp = box(1.0, 0.45, 0.6, 1.0, base + 8.25, f - 1.4, r=0.1)
+    return [("host_trim", wall), ("steel", steel, "shutter"), ("iron", iron, "iron"), ("host_pale", door, "door"), ("wood", frame, "board"),
+            ("paper", pap, "paper"), ("hazard", hot, "bright"), ("police", navy, "navy"), ("lamp", lamp, "lamp")]
 
 
 # ══ the pieces the first kit left as plain parts ════════════════════════════════════

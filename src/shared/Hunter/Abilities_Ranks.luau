@@ -6,7 +6,7 @@
 	Every class gets three more moves at every rank, E to S: two for the Q, E, R or T slots and
 	one ULTIMATE (G). They need no skill: reaching the rank opens them, so a rank up always
 	brings something new to the bar. An ultimate is the class's big moment at that rank: a long
-	wind-up, a huge release and a hit that shakes the screen (client/FxRecipes gives every
+	wind-up, a huge release and a hit that shakes the screen (client/FxMoves gives every
 	ultimate its own extra layers: a pillar of light while it gathers, a crown as it goes off, a
 	quake where it lands and embers after; client/AbilitySfx gives it a riser, the class's own
 	stinger and a boom).

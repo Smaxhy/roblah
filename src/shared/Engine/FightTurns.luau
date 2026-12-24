@@ -335,6 +335,9 @@ local PLACE_FAMILY = {
 	roots = "growth", ruin = "aquatic", saltflat = "drake", sanctum = "caster", skyisle = "beast", slime = "growth",
 	snowfield = "giant", starfall = "construct", stormpeak = "drake", subway = "undead", thornmaze = "growth", throne = "demon",
 	tomb = "undead", toybox = "construct", warcamp = "brute",
+	orchard = "beast", pantry = "beast", luggage = "construct", lilypond = "beast", papergarden = "construct",
+	leviathan = "aquatic", upturned = "caster", eclipse = "construct", glasswood = "beast",
+	worldspine = "undead", glasssea = "aquatic", choir = "caster", dyingstar = "construct", kingsroad = "undead", firstgate = "giant",
 }
 local TEMPER_FAMILY = { brute = "brute", cunning = "caster", quick = "beast" }
 

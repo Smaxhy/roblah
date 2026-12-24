@@ -102,9 +102,12 @@ local function part(props: any, parent: Instance): BasePart
 	return p
 end
 
--- opts: { red: boolean?, rank: number?, arms: number?, quality: "full" | "lite", thick: number? }
+-- opts: { red: boolean?, rank: number?, arms: number?, quality: "full" | "lite", thick: number?, fine: boolean? }
+-- (fine: seen from up close, filling the screen, as in the opening: three times the strokes in its
+-- arms, so they bend like water. For the one Gate a film is about, never for a city's)
 -- (thick: how much thicker the rim, the arms and the horizon are drawn than at a street Gate's
 -- size; a Gate hundreds of studs across in the backdrop's sky, client/BackdropSkyline, needs it)
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any?): any
 	opts = opts or {}
 	local self = setmetatable({}, GateVfx)
@@ -117,6 +120,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	self.surgeAmt = 0
 	self.alive = true
 	local lite = opts.quality == "lite"
+	local fine = opts.fine == true
 	local thick = math.max(1, tonumber(opts.thick) or 1)
 	local pal = PALETTES[if self.red then "red" else "blue"]
 	-- (a known place's own colours over the blue; a Red Gate is red whatever it opened onto)
@@ -134,9 +138,11 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 
 	-- the halo behind it, and the dark eye in front of the halo
 	self.halo = part({ Name = "Halo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.02, radius * 2.7, radius * 2.7), Color = pal.halo, Transparency = 0.82 }, model)
-	-- the basin: the dark water the arms turn on (gaps between the arms read as depth)
-	self.backHalo = part({ Name = "Basin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, radius * 2.05, radius * 2.05), Color = pal.eye:Lerp(pal.armOuter, 0.22), Material = Enum.Material.SmoothPlastic, Transparency = 0.08 }, model)
-	self.eye = part({ Name = "Eye", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, radius * 0.5, radius * 0.5), Color = pal.eye, Material = Enum.Material.SmoothPlastic, Transparency = 0 }, model)
+	-- the basin: the dark water the arms turn on (gaps between the arms read as depth). A dark
+	-- colour in Neon gives no glow and takes none: a lamp or the sky lying across it as a pale
+	-- patch with a hard edge is what made it look like a board
+	self.backHalo = part({ Name = "Basin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, radius * 2.05, radius * 2.05), Color = pal.eye:Lerp(pal.armOuter, 0.16), Material = NEON, Transparency = 0.04 }, model)
+	self.eye = part({ Name = "Eye", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, radius * 0.5, radius * 0.5), Color = pal.eye, Material = NEON, Transparency = 0 }, model)
 
 	-- the segments that move every frame: { part, kind, ... }
 	self.segs = {}
@@ -150,11 +156,11 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	end
 
 	-- the rim: a ragged ring, each piece a little different
-	local rimN = if lite then 22 else 34
+	local rimN = if fine then (if lite then 40 else 52) elseif lite then 22 else 34
 	for i = 0, rimN - 1 do
 		local a = i / rimN * math.pi * 2
 		local w = radius * 2 * math.pi / rimN * 1.25
-		seg("Rim", { a = a, r = radius * (0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, (0.35 + math.random() * 0.35) * thick, 0.4 * thick), pal.rim, 0.05)
+		seg("Rim", { a = a, r = radius * (if fine then 0.985 + math.random() * 0.03 else 0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, (0.35 + math.random() * 0.35) * thick, 0.4 * thick), pal.rim, 0.05)
 	end
 	-- what of the place clings to the rim (opts.look.hint: GateVfx.HINTS)
 	local hint = look and look.hint and GateVfx.HINTS[look.hint]
@@ -173,24 +179,38 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 			end
 		end
 	end
-	-- spiral arms: outer (slow) and inner (fast), winding in to the eye
-	local function arms(count: number, segments: number, r0: number, r1: number, twist: number, speed: number, layer: string)
+	-- spiral arms: outer (slow) and inner (fast), winding in to the eye. Each stroke lies along the
+	-- arm's own curve, from its last point to its next, so an arm is one bending line that swells
+	-- in its middle and thins to a point at both ends
+	local function arms(count: number, segments: number, r0: number, r1: number, twist: number, speed: number, layer: string, fat: number?, tint: Color3?)
 		for a = 0, count - 1 do
 			local base = a / count * math.pi * 2
 			for i = 0, segments - 1 do
-				local u = i / math.max(1, segments - 1)
-				local r = radius * (r0 + (r1 - r0) * u)
-				local len = radius * (0.42 - 0.24 * u) * (r0 - r1 + 0.4)
-				local width = 0.34 * (1 - u * 0.5) * math.max(0.6, radius / 10)
-				local color = pal.armOuter:Lerp(pal.armInner, u)
-				seg(layer, { base = base, u = u, r = r, twist = twist, speed = speed }, Vector3.new(math.max(0.4, len), width, 0.34 * thick), color, 0.05 + (1 - u) * 0.18)
+				local u0, u1 = i / segments, (i + 1) / segments
+				local ra, rb = radius * (r0 + (r1 - r0) * u0), radius * (r0 + (r1 - r0) * u1)
+				local ax, ay, bx, by = math.cos(u0 * twist) * ra, math.sin(u0 * twist) * ra, math.cos(u1 * twist) * rb, math.sin(u1 * twist) * rb
+				local mx, my = (ax + bx) / 2, (ay + by) / 2
+				local u = (u0 + u1) / 2
+				local at = math.atan2(my, mx)
+				local swell = 0.3 + 0.7 * math.sin(math.pi * math.min(1, u * 0.9 + 0.08)) ^ 0.7
+				local width = 0.44 * (1 - u * 0.45) * swell * math.max(0.6, radius / 10) * (fat or 1)
+				local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) + width * twist / segments
+				local color = tint or pal.armOuter:Lerp(pal.armInner, u)
+				seg(layer, { a = base + at, u = u, base = base, r = math.sqrt(mx * mx + my * my), lean = math.atan2(by - ay, bx - ax) - at, speed = speed }, Vector3.new(len, width, (if tint then 0.24 else 0.34) * thick), color, 0.05 + (1 - u) * 0.18)
 			end
 		end
 	end
-	arms(if lite then 4 else 5, if lite then 9 else 13, 0.95, 0.4, 2.9, 0.55, "ArmOuter")
-	arms(if lite then 3 else 4, if lite then 7 else 10, 0.58, 0.2, 2.5, 1.35, "ArmInner")
+	if fine then
+		arms(if lite then 4 else 5, if lite then 18 else 26, 0.95, 0.36, 3.1, 0.55, "ArmOuter")
+		arms(if lite then 3 else 4, if lite then 14 else 18, 0.6, 0.27, 2.9, 1.35, "ArmInner")
+		-- (a broad, dim current under them: the water isn't one flat colour)
+		arms(if lite then 4 else 5, if lite then 9 else 12, 1.0, 0.3, 2.6, 0.55, "ArmDeep", 3.4, pal.eye:Lerp(pal.armOuter, 0.34))
+	else
+		arms(if lite then 4 else 5, if lite then 9 else 13, 0.95, 0.4, 2.9, 0.55, "ArmOuter")
+		arms(if lite then 3 else 4, if lite then 7 else 10, 0.58, 0.27, 2.5, 1.35, "ArmInner")
+	end
 	-- the event horizon: a bright thin ring right around the eye
-	local horN = if lite then 14 else 20
+	local horN = if fine then (if lite then 28 else 36) elseif lite then 14 else 20
 	for i = 0, horN - 1 do
 		local a = i / horN * math.pi * 2
 		seg("Horizon", { a = a, r = radius * 0.27 }, Vector3.new(radius * 0.27 * 2 * math.pi / horN * 1.15, 0.22 * thick, 0.44 * thick), pal.horizon, 0)
@@ -232,8 +252,9 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	end
 	-- mist at the base and a slow cloud of motes around it
 	local base = Instance.new("Attachment")
-	base.Position = Vector3.new(0, -radius * 1.02, 0)
-	base.Parent = core
+	-- (on the basin, which stands still: on the core it went round with the arms, up over the top)
+	base.CFrame = CFrame.new(0, -radius * 1.02, 0)
+	base.Parent = self.backHalo
 	local mist = Instance.new("ParticleEmitter")
 	mist.Texture = SMOKE
 	mist.Color = ColorSequence.new(pal.halo:Lerp(Color3.new(1, 1, 1), 0.5))
@@ -242,7 +263,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	mist.Lifetime = NumberRange.new(3, 5)
 	mist.Speed = NumberRange.new(0.5, 1.5)
 	mist.SpreadAngle = Vector2.new(180, 15)
-	mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, radius * 0.35), NumberSequenceKeypoint.new(1, radius * 0.8) })
+	mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, radius * (if fine then 0.15 else 0.35)), NumberSequenceKeypoint.new(1, radius * (if fine then 0.35 else 0.8)) })
 	mist.Transparency = NumberSequence.new(0.78, 1)
 	mist.Parent = base
 	self.mist = mist
@@ -265,7 +286,9 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 		return require(script.Parent:FindFirstChild("CombatFx") :: any)
 	end)
 	self.fx = if okFx then CombatFx else nil
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+	-- (not on a fine one: its own strokes are the water, and a flat picture laid over them would
+	-- only cut the scene where it crosses the Gate)
+	for _, face in if fine then {} else { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local swirl = Instance.new("ParticleEmitter")
 		swirl.Texture = (okFx and CombatFx and CombatFx.has("vortex") and CombatFx.tex("vortex")) or "rbxasset://textures/particles/forcefield_vortex_main.dds"
 		swirl.Color = ColorSequence.new(pal.armInner, pal.rim)
@@ -338,7 +361,7 @@ end
 function GateVfx:surge(amount: number)
 	self.surgeAmt = math.max(self.surgeAmt, math.clamp(amount,0,3))
 	for _, pe in self.inflow do
-		pe:Emit(math.floor(5 * math.clamp(amount,0,3)))
+		Watch.emit(pe, math.floor(5 * math.clamp(amount,0,3)))
 	end
 end
 
@@ -352,7 +375,7 @@ function GateVfx:close(seconds: number?, after: (() -> ())?)
 		pe.Rate = 0
 	end
 	self.mist.Rate = 0
-	self.motes:Emit(40)
+	Watch.emit(self.motes, 40)
 end
 
 function GateVfx:destroy()
@@ -435,12 +458,10 @@ function GateVfx:step(dt: number)
 			local r = sg.r * s * (1 + math.sin(t * 7 + sg.a * 3) * 0.04)
 			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
 		else
-			-- a point on a spiral arm: further in is further round, and the inner layer is faster
-			local a = sg.base + sg.u * sg.twist + phase * sg.speed + math.sin(t * 1.7 + sg.u * 5 + sg.base) * 0.05
+			-- a stroke of a spiral arm: the inner arms turn faster, and all of them sway a little
+			local a = sg.a + phase * sg.speed + math.sin(t * 1.7 + sg.u * 5 + sg.base) * 0.05
 			local r = sg.r * s * surge
-			-- the tangent of the spiral (pointing along the arm, inward), for the streak's angle
-			local lean = math.atan2(1, sg.twist * 0.9)
-			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2 + lean)
+			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + sg.lean)
 		end
 		cfs[i] = cf
 	end

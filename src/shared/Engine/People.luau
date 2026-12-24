@@ -131,7 +131,8 @@ function People.yearly(self: any, life: any, report: any)
 		local r = life.relations[i]
 		if r.alive and r.kind == "acquaintance" then
 			-- (v0.19) the party, and the game's own named people, stay in your life
-			local stays = inParty(life, r.id) or r.roster ~= nil
+			-- (and the made people this life was dealt, and anyone it remembers: Games/BitLeveling)
+			local stays = inParty(life, r.id) or r.roster ~= nil or r.made ~= nil or r.memory ~= nil
 			r.bond = math.max(if stays then 5 else 0, r.bond - (cfg.drift or 3))
 			if r.bond <= 0 and not stays and life.sceneRel ~= r.id and life.focusLink ~= r.id then
 				table.remove(life.relations, i)

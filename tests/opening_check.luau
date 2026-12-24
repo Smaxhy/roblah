@@ -7,7 +7,7 @@
 	  2. every life gets the opening card at birth (the day the Gates opened, its family's tie, a
 	     mystery), its words all filled in; every thread turns up across births
 	  3. the first reward: answering the opening card pays a starter goal, once
-	  4. beats at their ages in headless lives: Rank Day, the licence, the twenties, the payoff
+	  4. beats at their ages in headless lives: Rank Day (and the licence with it), sixteen, the twenties, the payoff
 	  5. every payoff is reachable: each ending of each thread rewards and leaves its keepsake
 	  6. NEXT GOAL always has words, and moves on as goals are met (and the skip to the exam
 	     brings the Rank Day beat with the rank card)
@@ -274,25 +274,31 @@ do
 	check(moved >= 7, string.format("NEXT GOAL moves on as goals are met (%d of 8 lives saw 4 or more)", moved), order[1])
 	local firstSteps = 0
 	for _, seq in seqs do
-		local r, l = table.find(seq, "rank"), table.find(seq, "licence")
+		-- (the licence comes with the rank: the first Gate is what's next)
+		local r, l = table.find(seq, "rank"), table.find(seq, "gate") or table.find(seq, "licence")
 		if seq[1] == "open" and r and l and r < l then
 			firstSteps += 1
 		end
 	end
-	check(firstSteps >= 7, string.format("the first steps come in order: the story, Rank Day, the licence (%d of 8)", firstSteps), order[1])
+	check(firstSteps >= 7, string.format("the first steps come in order: the story, Rank Day, the first Gate (%d of 8)", firstSteps), order[1])
 end
 
 -- NEXT GOAL, step by step on a made-up life
 do
 	local life = sim:newLife({ seed = 777, birthEra = "under" })
 	life.queue = {}
+	-- (the opening's own order, as a save from before the chapters has it; what the chapters say
+	-- in between is tests/life_story_check)
+	life.ls = nil
 	local function g(extra: any?): any
 		return api.nextGoal(sim, life, extra)
 	end
 	life.flags.ot_open = true
 	life.age = 13
 	life.flags.rank_day, life.flags.aw_done = true, true
-	check(g().id == "licence" and string.find(g().text, "16", 1, true), "13 and ranked: the licence at 16", g().text)
+	check(g().id == "licence" and g().action == nil and string.find(g().text, "card", 1, true), "13, and the orb's card unanswered: answer it", g().text)
+	life.form = "hunter_c"
+	check(g().id == "licence" and g().action == "getLicence", "ranked, no licence: NEXT GOAL is GET MY LICENCE, one tap", g().text)
 	life.flags.licensed = true
 	life.age = 17
 	check(g().id == "gate", "licensed: clear your first Gate", g().text)

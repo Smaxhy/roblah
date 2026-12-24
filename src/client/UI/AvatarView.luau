@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local RigView = require(script.Parent.RigView)
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
 
 local Avatar = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Avatar"))
 
@@ -95,7 +96,7 @@ function AvatarView.new(ctx, opts)
 		LayoutOrder = opts.order or 0,
 		ClipsDescendants = true,
 		ZIndex = opts.zIndex or 1,
-	}, { Kit.corner(2) })
+	}, { Kit.corner(3) })
 	if opts.chart and not self.r6 then
 		-- mugshot height chart: faint lines behind the figure
 		for i = 1, 5 do
@@ -266,9 +267,7 @@ function AvatarView:setRig(appearance)
 	if not copy then
 		return
 	end
-	if self.rig then
-		self.rig:Destroy()
-	else
+	if not self.rig then
 		RigView.shown(1)
 		pcall(function()
 			self.frame.Destroying:Connect(function()
@@ -285,7 +284,8 @@ function AvatarView:setRig(appearance)
 			end
 		end
 	end
-	copy.Parent = self.model
+	-- (the one that stood there stays until this one is whole: client/FigureReady)
+	FigureReady.present(self.model, copy)
 	self.rig = copy
 	self.info = info
 	self:aim()

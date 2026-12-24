@@ -69,6 +69,7 @@ WorldSfx.BUSES = {
 }
 WorldSfx.MAX_BEDS = 6 -- ambience beds at once (client/AmbientSfx keeps to 4)
 WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
+WorldSfx.BREATH = 0.12 -- how much of it is left while it holds its breath (WorldSfx.breath)
 WorldSfx.GAIN=.38 -- (owner) the world's level against the UI's
 WorldSfx.enabled = true
 WorldSfx.onPlay = nil :: ((name: string, id: string, at: any) -> ())? -- (tests and debugging)
@@ -2014,7 +2015,7 @@ WorldSfx.BESTIARY_FAMILY = {
 	gloomhorns = "beast", cinderfolk = "elemental", hermits = "aquatic", glassborn = "elemental", rollbacks = "beast",
 	marionettes = "golem", anglers = "aquatic", skyrays = "flier", masques = "undead", rimemoths = "insect",
 	orreries = "golem", gourdlings = "plant", driftjellies = "slime", totems = "golem", woolhorns = "beast",
-	foldwings = "flier", glimmersnails = "slime",
+	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid",
 }
 local FAMILY_WORDS = {
 	{ "goblin", "goblinoid" }, { "kobold", "goblinoid" }, { "gremlin", "goblinoid" }, { "orc", "orc" }, { "elf", "elf" },
@@ -2186,6 +2187,7 @@ local anchor: any = nil
 local active: { any } = {}
 local perName: { [string]: number } = {}
 local lastAt: { [string]: number } = {}
+local lastPrio: { [string]: number } = {}
 local lastVariant: { [string]: number } = {}
 local sfxModule: any = nil
 local rng = Random.new()
@@ -2227,12 +2229,27 @@ local function effectsVolume(): number
 	return 0.8
 end
 
+local breathTill = 0
 local function applyLevel()
 	if group then
 		pcall(function()
-			group.Volume = WorldSfx.GAIN * math.clamp(effectsVolume() / 0.8, 0, 1.25)
+			group.Volume = WorldSfx.GAIN * math.clamp(effectsVolume() / 0.8, 0, 1.25) * (if now() < breathTill then WorldSfx.BREATH else 1)
 		end)
 	end
+end
+-- the world holds its breath: everything all but gone for a moment, then back all at once, on the
+-- frame a great blow lands (client/AbilitySfx)
+function WorldSfx.breath(seconds: number)
+	local s = math.clamp(seconds, 0, 0.4)
+	if s <= 0 or not group then
+		return
+	end
+	breathTill = math.max(breathTill, now() + s)
+	applyLevel()
+	task.delay(s, function()
+		breathTill = 0
+		applyLevel()
+	end)
 end
 
 -- the files the Roblox client ships today under content/sounds (rbxManifest.txt, client 0.748)
@@ -2327,6 +2344,13 @@ function WorldSfx.start()
 			end)
 			child.Parent = g
 			buses[key] = child
+		end
+	end)
+	pcall(function()
+		-- (a phone mixes fewer before it crackles)
+		local uis = game:GetService("UserInputService")
+		if uis.TouchEnabled == true and uis.KeyboardEnabled ~= true then
+			WorldSfx.MAX_VOICES = math.min(WorldSfx.MAX_VOICES, 28)
 		end
 	end)
 	applyLevel()
@@ -2493,11 +2517,15 @@ end
 local function makeRoom(name: string, def: any, prio: number?, bus: string?): boolean
 	prune()
 	if (perName[name] or 0) >= (def.max or 4) then
+		-- (the oldest of the least important: somebody else's before your own)
+		local old = nil
 		for _, e in active do
-			if e.name == name and not e.loop then
-				release(e)
-				break
+			if e.name == name and not e.loop and (old == nil or (e.prio or 2) < (old.prio or 2)) then
+				old = e
 			end
+		end
+		if old then
+			release(old)
 		end
 	end
 	local cap = bus and WorldSfx.BUSES[bus] and WorldSfx.BUSES[bus].max
@@ -2561,7 +2589,9 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 	end
 	WorldSfx.start()
 	local t = now()
-	if not loop and t - (lastAt[name] or -1) < WorldSfx.GAP then
+	-- (your own blow is heard though somebody else's sounded the same an instant ago)
+	local own = opts and opts.prio == 3 and (lastPrio[name] or 3) < 3
+	if not loop and not own and t - (lastAt[name] or -1) < WorldSfx.GAP then
 		WorldSfx.stats.dropped += 1
 		return nil
 	end
@@ -2582,7 +2612,7 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		vol *= 0.86
 		pitch *= 0.97 + rng:NextNumber() * 0.06
 	end
-	lastAt[name] = t
+	lastAt[name], lastPrio[name] = t, prio
 	local variant = pick(name, def)
 	local id = WorldSfx.resolveId(variant[1])
 	if not id then
@@ -2597,8 +2627,8 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		s.SoundId = id
 		local lo, hi = def.pitch[1], def.pitch[2]
 		s.PlaybackSpeed = math.clamp(pitch * (lo + rng:NextNumber() * (hi - lo)), 0.2, 3)
-		local opening=workspace:FindFirstChild("OpeningCutscene")
-  s.Volume = math.clamp((if opening then .19 else 1) * vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, .56)
+		local opening = service("Workspace"):FindFirstChild("OpeningCutscene")
+		s.Volume = math.clamp((if opening then .5 else 1) * vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, .56)
 		s.Looped = loop == true
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
 		s.RollOffMinDistance = (opts and type(opts.near) == "number" and opts.near) or def.min or 10

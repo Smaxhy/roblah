@@ -519,7 +519,7 @@ function View.view(self: any, life: any): any
 	end
 	v.rep = self:repView(life)
 	local diff = self:difficultyDef(life)
-	v.difficulty = if diff then { id = life.difficulty, name = diff.name, color = diff.color } else nil
+	v.difficulty = if diff then { id = life.difficulty, name = diff.name, color = diff.color, lives = self:livesOf(life), loot = self:lootMult(life) } else nil
 	v.socialLeft = life.socialLeft
 	v.socialPerYear = self:socialPerYear(life)
 	v.jobs = Jobs.view(self, life)
@@ -555,6 +555,8 @@ function View.view(self: any, life: any): any
 	-- (Games/BitLeveling/Opening.luau; the server adds what only the account's record knows)
 	if pack.opening then
 		v.opening = pack.opening.view(self, life)
+		-- (pack.lifeLoops) home, work, money, body: the life's bars and what comes first
+		v.loops = if pack.lifeLoops then pack.lifeLoops.view(self, life) else nil
 		v.nextGoal = pack.opening.nextGoal(self, life, nil)
 	end
 	-- (BitLeveling) the Association's standing and what the life owns, for the profile

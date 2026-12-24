@@ -8,7 +8,7 @@
 	               place's own colour and never black, the haze a long hall fades into, the grade);
 	               its lamps are trimmed to pools of light, its shiny glass walls become stone
 	  the air      slow motes of light drifting round the camera, and a low mist on the floor
-	  the lamps    only the ones near you are on, and every few far ones: a budget, for the GPU
+	  the lamps    only the nearest few are on, and the boss's and the way out's (client/Lamps)
 
 	It turns on when your character is inside a dungeon and off again when you leave.
 
@@ -31,12 +31,20 @@ pcall(function()
 	WorldLight = require(script.Parent:WaitForChild("WorldLight", 5) :: ModuleScript)
 end)
 
+local Lamps: any = nil
+pcall(function()
+	Lamps = require(script.Parent:WaitForChild("Lamps", 5) :: ModuleScript)
+end)
+
 local BLACK = Color3.new(0, 0, 0)
 local WHITE = Color3.new(1, 1, 1)
 
 -- dim a lamp, and turn a great glass wall to dark stone (once each)
 local function treat(d: Instance, lamp: number?)
 	if d:IsA("Light") then
+		if d:GetAttribute("KeyLight") then
+			return -- (the light on a boss: as it was set)
+		end
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
 			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
@@ -59,18 +67,10 @@ end
 
 -- Only cull lamps created by the map builder. Never touch a spell's own light.
 local lamps=setmetatable({},{__mode="k"})
-local function budget(model,at)
-    local list=lamps[model]
-    if not list then return end
-    for light,holder in list do
-        if not light.Parent or not holder.Parent then
-            list[light]=nil
-        else
-            local distance=(holder.Position-at).Magnitude
-            local on=distance<(if light.Enabled then 182 else 158)
-            if light.Enabled~=on then light.Enabled=on end
-        end
-    end
+local function budget(model, at)
+	if lamps[model] and Lamps then
+		Lamps.pick(lamps[model], at)
+	end
 end
 local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function watch(model: Instance)
@@ -86,8 +86,8 @@ local function watch(model: Instance)
     end)
     local function register(d)
         treat(d,lamp)
-        if d:IsA("PointLight") and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
-            list[d]=d.Parent
+        if Lamps and (d:IsA("PointLight") or d:IsA("SpotLight")) and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
+            Lamps.add(list,d,d.Parent)
         end
     end
 	model.DescendantAdded:Connect(function(d)
@@ -145,8 +145,10 @@ local function emitter(parent: Instance, props: any): ParticleEmitter
 	return e
 end
 
+local roomTheme: string? = nil -- (roomLight, below)
 local function enter(model: Instance)
 	active = model
+	roomTheme = model:GetAttribute("Theme")
 	watch(model)
 	accent = accentOf(model)
 	if WorldLight then
@@ -201,9 +203,7 @@ local art: any
 local function leave()
 	if art then art.clear() end
     if active then
-        for light in lamps[active] or {} do
-            if light.Parent then light.Enabled=true end
-        end
+        if Lamps and lamps[active] then Lamps.restore(lamps[active]) end
     end
     active = nil
 	for _, i in made do
@@ -215,6 +215,30 @@ local function leave()
 		WorldLight.leave()
 	end
 	print("[BitLeveling] mood: out of the dungeon")
+end
+
+-- (a Gate of two places: each hall says whose it is, and the light changes with the one you stand in)
+local function roomLight()
+	local model = active
+	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+	if not model or not ch or not WorldLight then
+		return
+	end
+	local at = ch:GetPivot().Position
+	for _, room in model:GetChildren() do
+		local theme = room:GetAttribute("Theme")
+		local c, size = room:GetAttribute("ArtCenter"), room:GetAttribute("ArtSize")
+		if type(theme) == "string" and typeof(c) == "Vector3" and typeof(size) == "Vector3" then
+			local off = at - c
+			if math.abs(off.X) <= size.X / 2 and math.abs(off.Z) <= size.Z / 2 and off.Y > -8 and off.Y < size.Y + 8 then
+				if theme ~= roomTheme then
+					roomTheme = theme
+					WorldLight.enter(theme, accent, if model:GetAttribute("Red") == true then "red" else nil)
+				end
+				return
+			end
+		end
+	end
 end
 
 local function dungeonNow(): Instance?
@@ -320,6 +344,21 @@ function DungeonMood.start()
 					enter(now)
                     hold()
 				end
+			end
+			if now and WorldLight and WorldLight.bossRoom then
+				-- (its boss's room: DungeonLandmarks puts the unseen part BossStage in it)
+				local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+				local at = ch and ch:GetPivot().Position
+				local on = false
+				for _, room in now:GetChildren() do
+					local c, s = room:GetAttribute("ArtCenter"), room:GetAttribute("ArtSize")
+					if at and typeof(c) == "Vector3" and typeof(s) == "Vector3" and math.abs(at.X - c.X) < s.X / 2 and math.abs(at.Z - c.Z) < s.Z / 2 and room:FindFirstChild("BossStage") then
+						on = true
+						break
+					end
+				end
+				WorldLight.bossRoom(on)
+				roomLight()
 			end
 			if now and Workspace.CurrentCamera then budget(now,Workspace.CurrentCamera.CFrame.Position) end
             if now and art ~= false then

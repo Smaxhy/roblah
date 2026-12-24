@@ -70,6 +70,42 @@ def flat_mesh(g):
 
 
 GRID = 4095
+FAR_TRIS = 4000  # the most triangles a weapon on someone else has: past it its finest pieces get a second, lighter mesh
+
+
+def lighter(v, t, cols, size, k):
+    """a mesh with about k of its triangles (Blender's collapse), each face its colour still"""
+    import bpy
+
+    me = bpy.data.meshes.new("lite")
+    me.from_pydata([tuple(p) for p in v * size], [], [tuple(int(i) for i in q) for q in t])
+    for _ in range(max(cols) + 1):
+        me.materials.append(bpy.data.materials.get("lite") or bpy.data.materials.new("lite"))
+    me.polygons.foreach_set("material_index", cols)
+    ob = bpy.data.objects.new("lite", me)
+    bpy.context.scene.collection.objects.link(ob)
+    m = ob.modifiers.new("d", "DECIMATE")
+    m.ratio = k
+    m.use_collapse_triangulate = True
+    lo = np.abs(v[:, 0].min() + v[:, 0].max()) < 1e-6
+    if lo:  # (a blade: its two sides alike, so they still pack as one)
+        m.use_symmetry, m.symmetry_axis = True, "X"
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    q = ev.to_mesh()
+    V = np.array([p.co[:] for p in q.vertices])
+    T = np.array([p.vertices[:] for p in q.polygons], dtype=np.int64)
+    C = [p.material_index for p in q.polygons]
+    ev.to_mesh_clear()
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    # (none thinner than the grid it is stored on)
+    a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
+    ok = a > 1e-5
+    T, C = T[ok], [c for c, o in zip(C, ok) if o]
+    used = np.unique(T)
+    at = np.full(len(V), -1)
+    at[used] = np.arange(len(used))
+    return np.clip(V[used] / size, -0.5, 0.5), at[T], C
 
 
 def encode(v, t, pal, cols, size):
@@ -282,6 +318,8 @@ def main(designs):
         if note:
             marks[id] = note
         rows, boxes = [], []
+        whole = sum(len(q) - 2 for g in d.groups.values() for q in g.f) * (2 if d.both else 1)
+        far = FAR_TRIS / whole if whole > FAR_TRIS * 1.1 else None
         ymin, ymax = 1e9, -1e9
         for key in sorted(d.groups, key=lambda k: (k[0], k[2] or "", k[1])):
             limb, grp, pv = key
@@ -289,17 +327,25 @@ def main(designs):
             if not g.f:
                 continue
             v, t, pal, cols, mid, size = flat_mesh(g)
-            raw, V, T, pal2, C = encode(v, t, pal, cols, size)
-            h = hashlib.md5(raw).hexdigest()
-            if h not in by_hash:
-                name = "w%d" % (len(order) + 1)
-                packed = pk.deflate(raw)
-                meshes[name] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(V), "nt": len(T), "group": grp}
-                pics[name] = {"v": np.round(V, 5).reshape(-1).tolist(), "t": T.reshape(-1).tolist(), "pal": pal2, "c": C}
-                order.append(name)
-                by_hash[h] = name
+
+            def keep(v, t, cols):
+                raw, V, T, pal2, C = encode(v, t, pal, cols, size)
+                h = hashlib.md5(raw).hexdigest()
+                if h not in by_hash:
+                    name = "w%d" % (len(order) + 1)
+                    packed = pk.deflate(raw)
+                    meshes[name] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(V), "nt": len(T), "group": grp}
+                    pics[name] = {"v": np.round(V, 5).reshape(-1).tolist(), "t": T.reshape(-1).tolist(), "pal": pal2, "c": C}
+                    order.append(name)
+                    by_hash[h] = name
+                return by_hash[h]
+
+            mesh = keep(v, t, cols)
+            lite = None
+            if far and len(t) > 150:
+                lite = keep(*lighter(v, t, cols, size, far * 0.93))
             col = d.colours[grp]
-            rows.append(" ".join([by_hash[h], limb, *map(n3, mid), *map(n3, size), col_text(col), str(MATS.index(d.mats[grp])), str(int(round(d.refl[grp] * 100))), pv or "-", grp, "1" if grp == "edge" else "0"]))
+            rows.append(" ".join([mesh, limb, *map(n3, mid), *map(n3, size), col_text(col), str(MATS.index(d.mats[grp])), str(int(round(d.refl[grp] * 100))), pv or "-", grp, "1" if grp == "edge" else "0"] + ([lite] if lite else [])))
             if grp != "edge" and grp not in d.info.get("nobox", ()):
                 small = pv or d.mats[grp] == "Neon"
                 most = d.slices.get(grp, 2 if small else 5)
@@ -315,7 +361,7 @@ def main(designs):
         pts = [" ".join([k, lb, *map(n3, p)]) for k, (lb, p) in d.points.items()]
         v3 = lambda q: ",".join(num(x) for x in q) if q else "-"
         pvs = [" ".join([k, p["limb"], *map(n3, p["at"]), v3(p["spin"]), v3(p["sway"]), v3(p["rest"]), v3(p.get("level")), num(p["bob"] or 0), num(p["period"])]) for k, p in d.pivots.items()]
-        info = ["hold=" + d.hold, "tip=" + n3(ymax), "tail=" + n3(-ymin)] + (["both=1"] if d.both else []) + ["%s=%s" % (k, "1" if d.info[k] is True else d.info[k]) for k in ("oneEdge", "hand", "tilt", "carry", "flat") if d.info.get(k)]
+        info = ["hold=" + d.hold, "tip=" + n3(ymax), "tail=" + n3(-ymin)] + (["both=1"] if d.both else []) + ["%s=%s" % (k, "1" if d.info[k] is True else d.info[k]) for k in ("oneEdge", "hand", "tilt", "carry", "flat", "view") if d.info.get(k)]
         lines.append('\t%s = "%s",' % (id, "|".join([" ".join(info), ";".join(rows), ";".join(boxes), ";".join(pts), ";".join(pvs)])))
         stats[id] = {"tris": sum(meshes[r.split(" ")[0]]["nt"] for r in rows), "parts": len(rows), "boxes": len(boxes)}
     for f in os.listdir(DEST):
@@ -348,7 +394,7 @@ def main(designs):
     top = HEAD % ("WHAT EACH WEAPON IS MADE OF", """	Hunter/WeaponKit reads a line when its weapon is first built. In design space (thousandths of a
 	stud): the grip's middle is 0, +Y the tip, X the thin way, -Z the edge. Its parts, between bars:
 	what it is (hold, tip, tail...); its pieces (mesh, arm, middle, size, colour or colour slot,
-	material, reflectance, pivot, piece, fine); its plain blocks (arm, middle, size, colour, material,
+	material, reflectance, pivot, piece, fine, its lighter mesh if it has one); its plain blocks (arm, middle, size, colour, material,
 	pivot), which show without the meshes and are what a holster lays on the body; the points effects
 	start from (name, arm, place); the pivots of what floats (name, arm, place, spin, sway, rest,
 	level, bob, period).

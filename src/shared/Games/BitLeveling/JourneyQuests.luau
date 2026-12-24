@@ -56,7 +56,7 @@ D.ARCS = {
 	forge = { name = "The Forge", kind = "side" },
 	fortune = { name = "Fortune", kind = "side" },
 	city = { name = "The Live City", kind = "side" },
-	chapters = { name = "The Hunter's Chapters", kind = "side" },
+	chapters = { name = "The Eighth Voice", kind = "side" },
 	training = { name = "Training", kind = "side" },
 	atlas = { name = "The Deep Atlas", kind = "side" },
 	life = { name = "Everyday Life", kind = "side" },
@@ -222,7 +222,7 @@ Q({ id = "m_y_measure", kind = "main", arc = "youth", band = 0, title = "The Mea
 
 -- ══ THE LICENCE ═════════════════════════════════════════════════════════════════════════
 Q({ id = "m_l_licence", kind = "main", arc = "licence", band = 1, title = "Licence in Hand",
-	text = "Awakened is not the same as licensed. Get measured, get registered, get the card.",
+	text = "The licence comes with your rank. If you left it at the desk, press GET MY LICENCE.",
 	goals = { G("licensed", nil, 1, "Hold a Hunter's licence") }, open = { awakened = true },
 	reward = { money = 3, relic = "first_card", codex = { "lx_jr_licence" } } })
 Q({ id = "m_l_first", kind = "main", arc = "licence", band = 1, title = "Your First Gate",
@@ -235,7 +235,7 @@ Q({ id = "m_l_party", kind = "main", arc = "licence", band = 1, title = "Someone
 	reward = { stats = { charisma = 2 }, money = 2 } })
 Q({ id = "m_l_kit", kind = "main", arc = "licence", band = 1, title = "Kitted Out",
 	text = "The Association's loaner sword won't do forever. Carry something better.",
-	goals = { G("wpower", nil, 3, "Carry a weapon of power 3 or more") }, open = { licensed = true, after = { "m_l_licence" } },
+	goals = { G("wpower", nil, 30, "Carry a weapon of power 30 or more") }, open = { licensed = true, after = { "m_l_licence" } },
 	reward = { mats = { crystals = 20 } } })
 Q({ id = "m_l_roster", kind = "main", arc = "licence", band = 1, title = "The Morning Roster",
 	text = "Sign up, show up, go in. Again.",

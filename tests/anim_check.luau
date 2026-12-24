@@ -499,6 +499,7 @@ do
 	now += 0.5
 	check(Dash.try("dash") == nil and #fired == 2, "with no charge left there is no dash")
 	Dash.step(1)
+	Dash.step(1)
 	check(Dash.active() == nil, "the move ends")
 	now += 1.2
 	cd = Dash.cooldown()
@@ -661,6 +662,42 @@ do
 	step(2)
 	check(not ShiftLock.isOn() and uis.MouseBehavior == roblox.Enum.MouseBehavior.Default, "switched off in the Controls: the key does nothing")
 	ShiftLock.setEnabled(true)
+	-- (feel) locked on: a foe walking round you stays well inside the view, a phone's narrow one too
+	do
+		local foe = I.new("Model")
+		local fr = I.new("Part")
+		fr.Name = "HumanoidRootPart"
+		fr.Parent = foe
+		foe.PrimaryPart = fr
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end, target = function()
+			return foe
+		end })
+		PlayerCamera.st.active = true
+		PlayerCamera.st.lastInput = -10
+		local focus = root.CFrame.Position + V3.new(0, 1.5, 0)
+		camera.CFrame = CF.lookAt(focus + V3.new(0, 4, 12), focus)
+		local worst = 0
+		for i = 1, 240 do
+			local a = math.rad(60) * i * DT
+			fr.CFrame = CF.new(root.CFrame.Position + V3.new(math.sin(a) * 8, 0, -math.cos(a) * 8))
+			now += DT
+			PlayerCamera.pre()
+			local rot = camera.CFrame.Rotation
+			camera.CFrame = CF.new(focus) * rot * CF.new(0, 0, 12.6)
+			camera.Focus = CF.new(focus)
+			PlayerCamera.post(DT)
+			local l, t = camera.CFrame.LookVector, fr.CFrame.Position - camera.CFrame.Position
+			local off = math.abs(math.deg(math.atan2(l.X * t.Z - l.Z * t.X, l.X * t.X + l.Z * t.Z)))
+			if i > 90 then -- (it starts looking the wrong way, and has come round by then)
+				worst = math.max(worst, off)
+			end
+		end
+		check(worst < 15, "locked on, a foe walking round you at 60 degrees a second is never lost to the side", string.format("%.0f degrees at worst", worst))
+	end
 	PlayerCamera.st.active = false
 end
 
@@ -807,6 +844,22 @@ do
 	local per = (os.clock() - t0) / frames * 1000
 	print(string.format("        %.3f ms a frame for 17 Hunters (here, in Lune)", per))
 	check(per < 6, "a frame of everyone's poses is cheap", string.format("%.2f ms", per))
+	-- (posed less the farther they are, and not at all behind the camera)
+	local function posedAt(z: number): number
+		for _, r in rigs do
+			(r:FindFirstChild("HumanoidRootPart") :: any).CFrame = CF.new(0, 3, z)
+		end
+		local mine = PlayerAnim.posed
+		for _ = 1, 60 do
+			PlayerAnim.step(DT)
+		end
+		return (PlayerAnim.posed - mine) / 60
+	end
+	camera.CFrame = CF.new(0, 5, 12)
+	PlayerAnim._camera = camera
+	local close, mid, far, behind = posedAt(-20), posedAt(-60), posedAt(-90), posedAt(60)
+	check(close >= 16 and mid < close * 0.62 and far < close * 0.42 and behind <= close - 16, "a far body is posed every second or third frame, one behind the camera not at all", string.format("%.1f near, %.1f past 60 studs, %.1f past 80, %.1f behind", close, mid, far, behind))
+	PlayerAnim._camera = nil
 	for _, r in rigs do
 		PlayerAnim.release(r)
 	end

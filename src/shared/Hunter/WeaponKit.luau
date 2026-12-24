@@ -74,7 +74,7 @@ local function read(text: string): any
 		table.insert(d.meshes, {
 			mesh = r[1], arm = r[2], at = { n3(r[3]), n3(r[4]), n3(r[5]) }, size = Vector3.new(n3(r[6]), n3(r[7]), n3(r[8])),
 			colour = colourText(r[9]), material = MATERIALS[(tonumber(r[10]) or 0) + 1], reflect = (tonumber(r[11]) or 0) / 100,
-			pivot = if r[12] ~= "-" then r[12] else nil, piece = r[13], fine = r[14] == "1",
+			pivot = if r[12] ~= "-" then r[12] else nil, piece = r[13], fine = r[14] == "1", lite = r[15],
 		})
 	end
 	for _, r in rows(part[3]) do
@@ -209,6 +209,9 @@ local function colourOf(ctx: any, c: any): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
+WeaponKit.colourOf = colourOf -- ({ colors = { blade, grip, trim, glow } }, a design's colour) -> Color3
+WeaponKit.LIT = {} :: { [string]: boolean } -- (the holds whose light always shows)
+
 local function pieceName(g: string): string
 	return string.upper(string.sub(g, 1, 1)) .. string.sub(g, 2)
 end
@@ -217,6 +220,9 @@ end
 local UP, DOWN = CFrame.Angles(rad(90), 0, 0), CFrame.Angles(rad(-90), 0, 0)
 local LOOKS: { [string]: CFrame } = { StrikeFace = CFrame.identity, ShieldFace = CFrame.Angles(0, rad(-90), 0) }
 local LIT = { palm = true, palmpair = true, book = true, hang = true, pole = true, wand = true, hover = true }
+for k in LIT do
+	WeaponKit.LIT[k] = true
+end
 local function unseen(p: BasePart)
 	p.Transparency = 1
 	p.CastShadow = false
@@ -305,9 +311,15 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 			p.CastShadow = not m.fine and mat ~= Enum.Material.Neon
 			p.Reflectance = m.reflect
 			p:SetAttribute("MeshRole", m.mesh)
+			if m.lite then
+				p:SetAttribute("MeshLite", m.lite) -- (a lighter one, for other people's: client/KitDresser)
+			end
 			local id = "Kit" .. i .. "_" .. m.mesh
 			p:SetAttribute("MeshId", id)
 			p:SetAttribute("KitWeapon", true)
+			if m.fine then
+				p:SetAttribute("MeshFine", true) -- (a rivet, a wrap: the weapon is whole without it)
+			end
 			if not pivot and not m.fine then
 				if first == nil then
 					first, lead = p, id

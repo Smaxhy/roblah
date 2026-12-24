@@ -100,14 +100,14 @@ end
 function F.on(gui,root,call,toast,sound,d)
     if d.incoming then
         sound("bell.ring",nil,.8,.84)
-        toast("Channel 30 • Open Defend City to answer your younger self.")
+        toast("Open Defend City to answer your younger self.",{notice="important",title="CHANNEL 30",key="channel30"})
         return
     end
-    if d.message then toast(d.message) return end
+    if d.message then toast(d.message,{notice="say"}) return end
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
     if not panel then
-        chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.new("UICorner",{CornerRadius=UDim.new(0,10)}),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
+        chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.corner(10),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
         chip.Activated:Connect(function() panel.Visible=not panel.Visible end)
         panel=Kit.panel({Name="OldCrowns",AutomaticSize=Enum.AutomaticSize.None,Size=UDim2.fromOffset(360,330),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Visible=false,ZIndex=56,Parent=gui})
         local scale=Instance.new("UIScale",panel)
@@ -116,7 +116,7 @@ function F.on(gui,root,call,toast,sound,d)
         end
         resize()
         gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-        header=Kit.new("TextLabel",{Name="Title",BackgroundTransparency=1,Position=UDim2.fromOffset(16,12),Size=UDim2.fromOffset(280,30),Text="The Old Crowns",FontFace=Theme.fonts.title,TextSize=20,TextColor3=UC.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57,Parent=panel})
+        header=Kit.new("TextLabel",{Name="Title",BackgroundTransparency=1,Position=UDim2.fromOffset(16,12),Size=UDim2.fromOffset(280,30),Text="The Old Crowns",FontFace=Theme.fonts.title,TextSize=22,TextColor3=UC.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57,Parent=panel})
         Kit.closeButton(panel,function() panel.Visible=false end,58).Position=UDim2.new(1,-6,0,6)
         brief=Kit.new("TextLabel",{Name="Brief",BackgroundTransparency=1,Position=UDim2.fromOffset(16,46),Size=UDim2.fromOffset(328,70),Text="",FontFace=Theme.fonts.ui,TextSize=13,TextColor3=UC.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=57,Parent=panel})
         for i=1,3 do

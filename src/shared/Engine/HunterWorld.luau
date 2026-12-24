@@ -63,7 +63,7 @@ HW.DEFAULT = {
 	defaultMode = "normal",
 	modes = {
 		normal = {
-			name = "Normal World",
+			name = "Medium",
 			localGates = 6, -- Gates a typical city sees in a year (the notable ones are simulated)
 			rankWeights = { 46, 29, 16.5, 6, 2, 0.5 },
 			cityShare = 0.1, -- share of Gates that open in populated places
@@ -88,7 +88,7 @@ HW.DEFAULT = {
 			eraBias = 1,
 		},
 		crisis = {
-			name = "High-Danger World",
+			name = "Hard",
 			localGates = 10,
 			rankWeights = { 40, 28, 18.5, 9, 3.5, 1 },
 			cityShare = 0.24,
@@ -231,6 +231,8 @@ function HW.modeOf(sim: any, life: any): (string, any)
 		local m = life.mode and sim:modeDef(life.mode)
 		if m and m.world and cfg.modes[m.world] then
 			id = m.world
+		elseif sim:difficultyDef(life) and cfg.modes[sim:difficultyDef(life).world or ""] then
+			id = sim:difficultyDef(life).world
 		elseif life.difficulty and cfg.modes[life.difficulty] then
 			id = life.difficulty
 		else
@@ -393,7 +395,8 @@ function HW.spawn(st: any, ctx: any): any
 		inc.rank = math.min(6, rank + 1) -- the red side is worse than the reading
 	end
 	table.insert(inc.timeline, { day = inc.day, stage = "appeared" })
-	HW.pickDungeon(cfg, inc)
+	inc.plus = if inc.rank >= 6 and inc.kind == "gate" and (ctx.plus or 0) > 0 then ctx.plus else nil
+	HW.pickDungeon(cfg, inc, ctx.avoid)
 	return inc
 end
 
@@ -402,7 +405,8 @@ end
 -- opened, how rare the place is, and whether it can be a Red Gate or a Double Dungeon. Picked
 -- from the incident itself, not the life's dice (nothing else the life rolls changes), and it
 -- says where the cards are: {gEnv} is the place, {gMonster} the ones who live there.
-function HW.pickDungeon(cfg: any, inc: any)
+-- avoid: the kinds this Hunter has just been in (HW.kindsOf). inc.plus: a Gate above S.
+function HW.pickDungeon(cfg: any, inc: any, avoid: { string }?)
 	local DT = cfg and cfg.dungeons
 	if type(DT) ~= "table" or type(DT.pick) ~= "function" then
 		return
@@ -417,13 +421,69 @@ function HW.pickDungeon(cfg: any, inc: any)
 		s = (s * 48271) % 2147483647
 		return s / 2147483647
 	end
-	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban }, rand)
+	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban, plus = inc.plus, avoid = avoid }, rand)
 	local t = id and DT.byId and DT.byId[id]
 	if t then
 		inc.dungeon = id
 		inc.env = t.kind or inc.env
 		inc.monster = t.foes or inc.monster
 	end
+end
+
+-- NO REPEATS: the kinds of place a Hunter's last four Gates were (gw.gateKinds), written down when a
+-- raid's card is dealt and again on the way in (the same one twice counts once). A party goes by the
+-- one who opened the Gate.
+local KINDS_KEPT = 4
+function HW.kindsOf(life: any): { string }
+	local gw = HW.state(life)
+	if type(gw.gateKinds) ~= "table" then
+		gw.gateKinds = {}
+	end
+	return gw.gateKinds
+end
+function HW.noteKind(life: any, id: any)
+	if type(id) ~= "string" then
+		return
+	end
+	local list = HW.kindsOf(life)
+	local at = table.find(list, id)
+	if at then
+		table.remove(list, at)
+	end
+	table.insert(list, id)
+	while #list > KINDS_KEPT do
+		table.remove(list, 1)
+	end
+end
+-- the highest mark above S this life can walk into: 0, or the class upgrade it holds (Hunter/Ladder), and
+-- only at S-rank itself
+function HW.plusCap(sim: any, life: any): number
+	if HW.playerRank(sim, life) < 6 then
+		return 0
+	end
+	for tier = 3, 1, -1 do
+		if life.flags["upgraded_" .. tier] then
+			return tier
+		end
+	end
+	return 0
+end
+-- what a sought S-rank Gate turns out to be: about two in five read past S, the highest mark most often.
+-- A mark whose places are all fresh in memory gives way to the next one down.
+function HW.plusFor(cfg: any, cap: number, avoid: { string }, roll: number, roll2: number): number?
+	local DT = cfg and cfg.dungeons
+	if cap <= 0 or roll >= 0.4 or type(DT) ~= "table" or not DT.candidates then
+		return nil
+	end
+	local plus = cap - (if roll2 < 0.6 then 0 elseif roll2 < 0.85 then 1 else 2)
+	for p = math.max(1, plus), 1, -1 do
+		for _, t in (DT.candidates({ rank = 6, kind = "gate", plus = p })) do
+			if not table.find(avoid, t.id) then
+				return p
+			end
+		end
+	end
+	return nil
 end
 
 -- ── stages 2-6: run it to the end ──────────────────────────────────────────
@@ -576,10 +636,15 @@ end
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
 	local rw = rankWord(inc.readRank)
+	-- (a Gate above S says so wherever its rank is said)
+	local DP = inc.plus and cfg.dungeons and cfg.dungeons.PLUS and cfg.dungeons.PLUS[inc.plus]
+	if DP then
+		rw = DP.mark .. " rank"
+	end
 	local t = {
 		gRank = rw,
 		gARank = article(rw),
-		gTrueRank = rankWord(inc.rank),
+		gTrueRank = if DP then rw else rankWord(inc.rank),
 		gPlace = inc.placeName,
 		gCity = inc.city,
 		gCountry = country.name or "the country",
@@ -969,8 +1034,11 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
 		-- (the Hunter's Journal) the kind of Gate it is (Guilds.THEMES), for its history entry
 		theme = inc.theme or (if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil),
-		dungeon = inc.dungeon, bigHunt = inc.bigHunt,
+		dungeon = inc.dungeon, bigHunt = inc.bigHunt, plus = inc.plus,
 	} }
+	if role == "raider" then
+		HW.noteKind(life, inc.dungeon)
+	end
 	life.flags["hw_on_" .. eventId] = true
 	table.insert(life.queue, eventId)
 end
@@ -1087,6 +1155,9 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 		end
 		return cardFor(cfg, sim, cards.raid, rank)
 	end
+	-- (a rank card is not a licence: without one, nobody asks to see it)
+	-- (a licence at 12 opens the city's Gates; the emergency line rings for grown Hunters, 16 up)
+	local active = prank > 0 and ((life.flags.licensed == true and life.age >= 16) or cfg.awakening == nil)
 	local sameDistrict = inc.district == life.district
 	if not sameDistrict then
 		return nil, nil, 0
@@ -1114,14 +1185,14 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 	if inc.broke and inc.urban then
 		local p = mode.breakExposure * math.min(1, inc.pop) * minor
 		if Rng.chance(life, p) then
-			return cardFor(cfg, sim, cards.breakOut, inc.rank, prank > 0), if prank > 0 then "hunter" else "civilian", 80
+			return cardFor(cfg, sim, cards.breakOut, inc.rank, active), if active then "hunter" else "civilian", 80
 		end
 	end
 	-- a Gate opens in the street in front of you
 	if inc.urban and not inc.unseen then
 		local p = mode.exposure * math.min(1, inc.pop) * minor
 		if Rng.chance(life, p) then
-			return cardFor(cfg, sim, cards.cityGate, inc.readRank, prank > 0), if prank > 0 then "hunter" else "civilian", 60
+			return cardFor(cfg, sim, cards.cityGate, inc.readRank, active), if active then "hunter" else "civilian", 60
 		end
 	end
 	return nil, nil, 0
@@ -1164,23 +1235,19 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	local district = sim:districtDef(life)
 	local rank = math.clamp(prank + ((type(spec) == "table" and spec.offset) or 0), 1, 6)
 	gw.serial += 1
-	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank })
-    if public and inc.dungeon and inc.kind~="double" and cfg.dungeons then
-        local recent=gw.recentPublicThemes or {}
-        for attempt=1,10 do
-            if not table.find(recent,inc.dungeon) then break end
-            local alt=cfg.dungeons.pick({rank=rank,kind=inc.kind,place=inc.place,urban=inc.urban},function() return Rng.next(life) end)
-            local def=cfg.dungeons.byId[alt]
-            if def then inc.dungeon=alt inc.env=def.kind or inc.env inc.monster=def.foes or inc.monster end
-        end
-        table.insert(recent,inc.dungeon)
-        if #recent>4 then table.remove(recent,1) end
-        gw.recentPublicThemes=recent
-    end
+	local kinds = HW.kindsOf(life)
+	-- (past S, for a Hunter whose class has been upgraded: rolled off the Gate's own number)
+	local seed = (gw.serial * 7919 + life.year * 31 + (tonumber(life.id) or 0) * 17) % 10007
+	local plus = if rank >= 6 then HW.plusFor(cfg, HW.plusCap(sim, life), kinds, (seed % 101) / 101, (seed % 97) / 97) else nil
+	if type(spec) == "table" and spec.expedition then
+		plus = nil
+	end
+	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank, avoid = kinds, plus = plus })
 	if type(spec) == "table" and spec.expedition == "double" then
         inc.kind = "double"
         inc.odd = true
-        HW.pickDungeon(cfg,inc)
+        inc.plus = nil
+        HW.pickDungeon(cfg, inc, kinds)
     end
     inc.n = gw.serial
     inc.guild = guildFor(sim, life, cfg, inc, district)
@@ -1242,7 +1309,7 @@ function HW.year(sim: any, life: any, report: any)
 	local nearby = {} -- (guilds) every Gate near this life this year
 	for _ = 1, count do
 		gw.serial += 1
-		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district })
+		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, avoid = HW.kindsOf(life) })
 		inc.n = gw.serial
 		inc.guild = guildFor(sim, life, cfg, inc, district)
 		local cap = capacityFor(cfg, mode, district, strain)
@@ -1367,7 +1434,8 @@ function HW.year(sim: any, life: any, report: any)
 	local dmg = gw.damage[life.district] or 0
 	if dmg >= 12 then
 		sim:changeSanity(life, -math.min(4, math.floor(dmg / 12)), nil)
-		if dmg >= 24 then
+		if dmg >= 24 and life.age - (gw.saidRebuild or -99) >= 6 then
+			gw.saidRebuild = life.age
 			sim:push(life, report, { kind = "system", tone = "danger", text = (district.name or "The city") .. " is still rebuilding. Half the streets are cordoned off." })
 		end
 	end
@@ -1411,6 +1479,53 @@ local function ordinal(n: number): string
 	return tostring(n) .. suffix
 end
 HW.ordinal = ordinal
+
+-- THE LICENCE (the owner: at 12, "with no other hassle"): it comes with the rank, on Rank Day, in
+-- the same card. Whoever left it there, awakened some other way, or has a save from when it came
+-- at 16, gets it at one press: no exam, no fee, no waiting. The view says when (hw.canLicence).
+function HW.canLicence(sim: any, life: any): boolean
+	local cfg = cfgOf(sim.pack)
+	local rd = cfg and cfg.awakening and cfg.awakening.rankDay
+	return rd ~= nil and life.alive == true and not life.flags.licensed and not life.flags.world_rewritten
+		and (life.age or 0) >= (rd.licenceAge or 12) and HW.playerRank(sim, life) >= 1
+end
+function HW.getLicence(sim: any, life: any, report: any): (boolean, string?)
+	if life.flags.licensed then
+		return false, "You already have your licence."
+	elseif not HW.canLicence(sim, life) then
+		return false, HW.cityClosed(sim, life) or "There are no Gates in this world."
+	end
+	life.flags.licensed = true
+	life.flags.unregistered = nil
+	life.flags.rd_licence_offered = true
+	-- (the letter that asks the same thing has nothing left to ask)
+	local at = table.find(life.queue, "rd_licence")
+	if at then
+		table.remove(life.queue, at)
+	end
+	sim:push(life, report, { kind = "log", text = "You signed your name at the Association's desk. It's official now: you're a licensed Hunter." })
+	return true, nil
+end
+-- why the city's door (and a public raid) is shut for this life; nil: it's open
+function HW.cityClosed(sim: any, life: any): string?
+	if life.flags.world_rewritten then
+		return "There are no Gates in this world. Restore them in MORE."
+	elseif (life.age or 0) < 12 then
+		return "The city opens at 12, after Rank Day."
+	elseif HW.playerRank(sim, life) < 1 then
+		return if life.flags.aw_done then "Answer your Rank Day card first." else "Rank Day comes first. Press +1 YEAR."
+	elseif not life.flags.licensed then
+		return "Press GET MY LICENCE first. It's free."
+	end
+	return nil
+end
+local function rankDayCards(rd: any): { string }
+	local out = { rd.levelerCard or "aw_leveler" }
+	for i = 1, 6 do
+		table.insert(out, (rd.card or "aw_rankday_") .. HW.rankLetter(i))
+	end
+	return out
+end
 
 function HW.awakening(sim: any, life: any, cfg: any)
 	local aw = cfg.awakening
@@ -1457,16 +1572,26 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 	end
 	local rd = aw.rankDay
-	-- LICENCE DAY: a child ranked on Rank Day goes home with a rank card; at the licence age
-	-- (16) the Association asks once whether they want a Hunter's licence (rd.licenceCard)
-	if rd and prank >= 1 and life.flags.rank_day and life.flags.unregistered and not life.flags.licensed
-		and not life.flags.rd_licence_offered and life.age >= (rd.licenceAge or 16) and sim.eventsById[rd.licenceCard or "rd_licence"] then
+	-- THE LICENCE comes with the rank (Events/RankDay). A life with a rank and no licence that was
+	-- never asked (an old save, a rank a story gave) is asked once (rd.licenceCard)
+	if rd and HW.canLicence(sim, life) and not life.flags.rd_licence_offered and sim.eventsById[rd.licenceCard or "rd_licence"] then
 		life.flags.rd_licence_offered = true
 		table.insert(life.queue, rd.licenceCard or "rd_licence")
 	end
 	if prank == 0 and rd then
 		-- RANK DAY: mandatory, once. At 12 (or the year the Association opened, for a life
 		-- already older): everyone is measured, and everyone gets a rank.
+		if life.flags.aw_done and life.age >= (rd.age or 12) then
+			-- (the orb has read this life, and its card was lost on the way: it comes back, as it was)
+			for _, id in rankDayCards(rd) do
+				if life.flags["hw_on_" .. id] and sim.eventsById[id] then
+					if life.pending ~= id and not table.find(life.queue, id) then
+						table.insert(life.queue, 1, id)
+					end
+					break
+				end
+			end
+		end
 		if life.flags.aw_done or life.age < (rd.age or 12) or (life.year or 0) < (rd.fromYear or 1) then
 			return
 		end
@@ -1860,8 +1985,9 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		local boss = spec.chance == nil or spec.chance >= 0.75
 		-- (and a Gate without a boss room leaves a core every other time: Forge.luckyCore)
 		local core = boss or (F.luckyCore ~= nil and F.luckyCore(life, "gate"))
-		F.gain(life, F.GAIN.gate[rank], rank, if core then 1 else 0)
-		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+		local found = sim:lootCount(life, F.GAIN.gate[rank]) -- (the difficulty's loot)
+		F.gain(life, found, rank, if core then 1 else 0)
+		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", found, if core then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
 		-- (crystals as materials) graded crystals to keep, and the Association's count of it
 		if sim.pack.estate then
 			sim.pack.estate.spoils(sim, life, rank, extra, boss)
@@ -1873,17 +1999,25 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 			local up = WL.add(life, held, WL.GAIN.raid * rank)
 			if up then
 				local def = sim.pack.gear and sim.pack.gear[held]
-				table.insert(extra, { kind = "system", tone = "good", text = string.format("Your %s reached level %d: +%d%% damage.", (def and def.name) or "weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
+				table.insert(extra, { kind = "system", tone = "good", text = string.format("Your %s reached level %d: +%d%% weapon power.", (def and def.name) or "weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
 			end
 		end
 	end
 	-- (builds) maybe a wearable, on dice of its own (pack.wearables; the odds are on the gear page)
 	if sim.pack.wearables then
-		sim.pack.wearables.drop(sim, life, spec, rank, extra)
+		for _ = 1, sim:lootRolls(life, function()
+			return Rng.next(life)
+		end) do
+			sim.pack.wearables.drop(sim, life, spec, rank, extra)
+		end
 	end
     spec=table.clone(spec)
     spec.luck=math.clamp(life.stats.luck or 0,0,100)
-    spec.shinyBoost=(spec.shinyBoost or 1)*(1+spec.luck/100)
+    spec.shinyBoost=(spec.shinyBoost or 1)*(1+spec.luck/100)*sim:lootMult(life)
+	-- (the difficulty's loot: a weapon that isn't a sure one comes that much more or less often)
+	if spec.chance and spec.chance < 1 then
+		spec.chance = math.min(1, spec.chance * sim:lootMult(life))
+	end
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return
 	end
@@ -2031,6 +2165,7 @@ function HW.summary(sim: any, life: any): any
 	end
 	return {
 		here = here, licensed = life.flags.licensed == true,
+		canLicence = HW.canLicence(sim, life) or nil, -- (GET MY LICENCE: the life screen's button)
 		mode = gw.mode,
 		modeName = mode.name,
 		gateYear = life.year - cfg.firstYear,
