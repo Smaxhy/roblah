@@ -50,13 +50,6 @@ return {
 			{ label = "Visit every day", result = { charisma = 1, sanity = -1, relationBond = { kind = "mother", amount = 8 }, log = "You brought fruit and sat with them. Most of the ward was Gate injuries." } },
 			{ label = "Pay for a Hunter healer", hint = "Healers are expensive.", result = { money = -8, relationBond = { kind = "mother", amount = 12 }, log = "A C-rank Healer came for twenty minutes and they walked out the next morning." } },
 		} },
-	{ id = "ad_child_born", title = "A Child", text = "You're going to be a parent.", weight = 4, once = true, when = { minAge = 24, maxAge = 42, flags = { "partnered" } },
-		result = { addRelation = { kind = "child", bond = 85, age = { 0, 0 } }, sanity = 4, log = "A tiny, furious person. Your whole life rearranged itself around them in an afternoon." } },
-	{ id = "ad_settle", title = "Someone to Come Home To", text = "Someone in your life has started to feel like home.", weight = 4, once = true, when = { minAge = 23, maxAge = 45, notFlags = { "partnered" } },
-		choices = {
-			{ label = "Make a life together", result = { setFlags = { "partnered" }, sanity = 4, addRelation = { kind = "acquaintance", bond = 70, age = { 22, 45 } }, log = "You started a household together. Two names on the door." } },
-			{ label = "Not yet", result = { log = "Not yet." } },
-		} },
 	{ id = "ad_burnout", title = "Burnout", text = "You can't remember your last day off. This morning you put your keys in the fridge and the milk in your bag, and stood at the bus stop for ten minutes on a Sunday. Your body is sending you a letter. So far you haven't opened it.", weight = 5, cooldown = 4, when = { minAge = 24, maxAge = 60 },
 		choices = {
 			{ label = "Take a week off", result = { money = -1, sanity = 5, log = "You slept for two days and walked by the river for five. On day six you were bored, which the doctor says is the point." } },

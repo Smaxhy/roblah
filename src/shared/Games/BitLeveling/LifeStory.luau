@@ -936,7 +936,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_" }
+	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_" }
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }

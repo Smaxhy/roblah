@@ -330,7 +330,12 @@ local function hunterStakes(ctx, parent: Instance, choice, order: number)
 	elseif clash and choice.stakes then
 		chips(choice.stakes.win, 1)
 	else
-		chips(choice.gains, 1)
+		-- (a choice about the life itself trades one side for another: both sides are said)
+		local both = false
+		for _, s in choice.gains or {} do
+			both = both or s.key == "loop"
+		end
+		chips(choice.gains, if both then 3 else 1)
 	end
 	if n == 0 then
 		row:Destroy()
