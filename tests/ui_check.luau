@@ -483,7 +483,12 @@ EXPECT["combat-won"] = function(h)
 	local root = combatHud(h) :: any
 	local summary = root and root:FindFirstChild("Summary") :: any
 	check(summary ~= nil and summary.Visible and #textsIn(summary, "^GATE CLEARED$") == 1, "GATE CLEARED")
-	check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
+	-- (a clear with its reward card, client/UI/HaulCard, shows the grade, the time and the pay instead)
+	if summary and summary:FindFirstChild("Haul", true) then
+		check(summary:FindFirstChild("Letter", true) ~= nil and summary:FindFirstChild("Pay", true) ~= nil and #(summary:FindFirstChild("Why", true) :: any).Text > 0, "with the grade, why, and the pay")
+	else
+		check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
+	end
 	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: the city, or your life")
 end
 

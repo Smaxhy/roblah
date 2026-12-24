@@ -1065,7 +1065,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		Kit.caps({
 			Name = "Reading",
 			Text = if gate.kind == "double" then "S-rank enemies • No exit until clear"
-				elseif gate.kind == "red" then (if Theme.isHunter() then "Locked in till the boss falls" else "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank · sealed until the boss falls")
+				elseif gate.kind == "red" then (if Theme.isHunter() then "No way out until it ends" else "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank · sealed until it ends")
 				else gate.letter .. "-rank Gate",
 			Position = UDim2.fromOffset(52, 30),
 			Size = if narrowBand then UDim2.new(1, -52 - 84, 0, 16) else UDim2.new(0.62, -52, 0, 16),

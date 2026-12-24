@@ -42,23 +42,27 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 	local locked = (opts.nameWait or 0) > 0
 
 	-- the two halves
-	local topH = if low then 210 else 116
+	local topH = if low then 176 else 116
+	local face = if low then 84 else 116 -- (the square the logo stands on)
+	local art = face - 20
 	local whole = new("Frame", { Name = "Maker", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 10), ZIndex = Z, Parent = body })
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = if low then UDim2.fromOffset(230, topH) else UDim2.new(1, 0, 0, topH), ZIndex = Z, Parent = whole })
 	local picks = new("Frame", { Name = "Picks", BackgroundTransparency = 1, Position = if low then UDim2.fromOffset(246, 0) else UDim2.fromOffset(0, topH + 12), Size = if low then UDim2.new(1, -246, 0, 300) else UDim2.new(1, 0, 0, 300), ZIndex = Z, Parent = whole })
 	local W = if low then wide - 246 else wide
 
-	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(116, 116), ZIndex = Z, Parent = top }, { Kit.corner(10) })
-	local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = if low then UDim2.fromOffset(0, 124) else UDim2.fromOffset(130, 0), Size = if low then UDim2.new(1, 0, 0, 86) else UDim2.new(1, -130, 1, 0), ZIndex = Z, Parent = top })
-	Kit.text({ Name = "Label", Text = "Its name", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, ZIndex = Z + 1, Parent = side })
+	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(face, face), ZIndex = Z, Parent = top }, { Kit.corner(10) })
+	local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = if low then UDim2.fromOffset(0, face + 8) else UDim2.fromOffset(130, 0), Size = if low then UDim2.new(1, 0, 0, 86) else UDim2.new(1, -130, 1, 0), ZIndex = Z, Parent = top })
+	-- (sideways there is no height to spare: the box says what goes in it)
+	local under = if low then 0 else 20
+	Kit.text({ Name = "Label", Text = "Its name", Visible = not low, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, ZIndex = Z + 1, Parent = side })
 	local box = new("TextBox", {
 		Name = "GuildName",
 		BackgroundColor3 = C.panelLo,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 20),
+		Position = UDim2.fromOffset(0, under),
 		Size = UDim2.new(1, 0, 0, 42),
 		Text = typed,
-		PlaceholderText = "3 to 20 letters",
+		PlaceholderText = if low then "Its name" else "3 to 20 letters",
 		PlaceholderColor3 = C.faint,
 		ClearTextOnFocus = false,
 		TextEditable = not locked,
@@ -70,7 +74,7 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 		ZIndex = Z + 1,
 		Parent = side,
 	}, { Kit.corner(8), Kit.padding(0, 12, 0, 12) })
-	local said = Kit.text({ Name = "Said", Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 0), ZIndex = Z + 1, Parent = side })
+	local said = Kit.text({ Name = "Said", Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, under + 48), Size = UDim2.new(1, 0, 0, 0), ZIndex = Z + 1, Parent = side })
 	local function say(text: string?, bad: boolean?)
 		said.Text = text or (if locked then string.format("You can change the name in %d hours.", math.max(1, math.ceil(opts.nameWait / 3600))) else "Everybody sees it, so Roblox checks it.")
 		said.TextColor3 = if bad then C.crimsonHi else C.sub
@@ -94,9 +98,9 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 				c:Destroy()
 			end
 		end
-		local art = GuildLogo.draw(stage, logo, { size = if pop then 86 else 96, z = Z + 1, position = UDim2.fromScale(0.5, 0.5), anchor = Vector2.new(0.5, 0.5) })
+		local f = GuildLogo.draw(stage, logo, { size = if pop then art - 10 else art, z = Z + 1, position = UDim2.fromScale(0.5, 0.5), anchor = Vector2.new(0.5, 0.5) })
 		if pop then
-			Kit.tween(art, 0.16, { Size = UDim2.fromOffset(96, 96) }, Enum.EasingStyle.Back)
+			Kit.tween(f, 0.16, { Size = UDim2.fromOffset(art, art) }, Enum.EasingStyle.Back)
 		end
 	end
 	local function set(key: string, id: string)
@@ -127,15 +131,19 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 		end })
 		local y = 50
 		if part == "colors" then
-			for _, half in { { "c1", "c2", "The emblem and the edge" }, { "c2", "c1", "The shield" } } do
-				Kit.text({ Name = "Half", Text = half[3], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, y), ZIndex = Z + 1, Parent = picks })
-				y += 20
-				local step = math.floor(W / 8)
+			local columns = if low then 6 else 8
+			local wideHalf = if low then math.floor((W - 16) / 2) else W
+			local high = 0
+			for n, half in { { "c1", "c2", "The emblem and the edge" }, { "c2", "c1", "The shield" } } do
+				-- (sideways: the two side by side)
+				local left = if low then (n - 1) * (wideHalf + 16) else 0
+				Kit.text({ Name = "Half", Text = half[3], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(left, y), ZIndex = Z + 1, Parent = picks })
+				local step = math.min(50, math.floor((wideHalf + 6) / columns))
 				local px = math.min(44, step - 6)
 				for i, x in GuildLogo.COLORS do
 					local on = logo[half[1]] == x.id
-					local col, line = (i - 1) % 8, math.floor((i - 1) / 8)
-					local b = new("TextButton", { Name = "Color_" .. half[1] .. "_" .. x.id, Text = "", AutoButtonColor = false, BackgroundColor3 = x.c, BorderSizePixel = 0, Position = UDim2.fromOffset(col * step, y + line * (px + 6)), Size = UDim2.fromOffset(px, px), ZIndex = Z + 1, Parent = picks }, { Kit.corner(8), Kit.stroke(if on then C.text else C.stroke, if on then 2.5 else 1, if on then 0 else 0.5) })
+					local col, line = (i - 1) % columns, math.floor((i - 1) / columns)
+					local b = new("TextButton", { Name = "Color_" .. half[1] .. "_" .. x.id, Text = "", AutoButtonColor = false, BackgroundColor3 = x.c, BorderSizePixel = 0, Position = UDim2.fromOffset(left + col * step, y + 20 + line * (px + 6)), Size = UDim2.fromOffset(px, px), ZIndex = Z + 1, Parent = picks }, { Kit.corner(8), Kit.stroke(if on then C.text else C.stroke, if on then 2.5 else 1, if on then 0 else 0.5) })
 					Motion.attach(b, { sound = "tick" })
 					b.Activated:Connect(function()
 						-- (the other one's colour: the two change places)
@@ -145,11 +153,17 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 						set(half[1], x.id)
 					end)
 				end
-				y += 2 * (px + 6) + 8
+				high = 20 + math.ceil(16 / columns) * (px + 6) + 8
+				if not low then
+					y += high
+				end
+			end
+			if low then
+				y += high
 			end
 		else
 			local list = if part == "emblem" then GuildLogo.EMBLEMS elseif part == "shape" then GuildLogo.SHAPES else GuildLogo.PATTERNS
-			local columns = if part == "emblem" then (if W >= 400 then 8 else 6) elseif part == "shape" then (if W >= 400 then 6 else 3) else 4
+			local columns = if part == "emblem" then (if low then 10 elseif W >= 400 then 8 else 6) elseif part == "shape" then (if W >= 400 then 6 else 3) elseif low then 8 else 4
 			local step = math.min(96, math.floor((W + 6) / columns))
 			local px = step - 6
 			for i, x in list do

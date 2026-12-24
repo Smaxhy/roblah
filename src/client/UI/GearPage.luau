@@ -21,10 +21,13 @@ local AvatarView = require(script.Parent:WaitForChild("AvatarView"))
 local Arsenal = require(script.Parent:WaitForChild("Arsenal")) :: any
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview")) :: any
 local WeaponCard = require(script.Parent:WaitForChild("WeaponCard")) :: any
+local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Tip = require(script.Parent:WaitForChild("Tip")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
+-- (a place's word under its sign has 48 to 60 px)
+local SHORT: { [string]: string } = { shoulders = "Pads", chest = "Rig" }
 
 local GearPage = {}
 
@@ -70,7 +73,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 	local width = Kit.sizeOf(content).X / scale -- (also in the moment before it is laid out)
 	local wide = width >= 700
 	local scroller = content:FindFirstAncestorWhichIsA("ScrollingFrame")
-	local room = if scroller then Kit.sizeOf(scroller).Y / scale - (if wide then 88 else 134) else 430
+	local room = if scroller then Kit.sizeOf(scroller).Y / scale - (if wide then 70 else 134) else 430
 	local H = math.clamp(room, 400, 580)
 
 	-- ── what there is ──
@@ -159,6 +162,13 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			letter = item and item.grade, note = if item == nil then o.label elseif lv then "Lv " .. tostring(lv) else nil,
 			warn = item ~= nil and (item.canWear == false or unmet(item)), selected = o.selected, onClick = o.onClick,
 		})
+		if o.better then
+			-- (stronger than the one in your hand)
+			new("Frame", { Name = "Better", BackgroundColor3 = C.good, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(16, 16), ZIndex = 6, Parent = t }, {
+				new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				new("TextLabel", { Name = "Up", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "+", FontFace = F.title, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 7 }),
+			})
+		end
 		if drawn then
 			ItemPreview.lazy(picture, id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 5 })
 		end
@@ -170,10 +180,15 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local r = Arsenal.rarity(item.rarity)
 		local id = tostring(item.id)
 		local z = 4
-		local stage = new("Frame", { Name = "Stage", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 118 else 104), LayoutOrder = 1, ZIndex = z, Parent = card }, {
+		local stage = new("Frame", { Name = "Stage", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, if wide then 142 else 112), LayoutOrder = 1, ZIndex = z, Parent = card }, {
 			Kit.corner(8),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(r.color, 0.34)) }),
+			Kit.stroke(r.color, 1, 0.5),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo:Lerp(r.color, 0.06), C.panelLo:Lerp(r.color, 0.4)) }),
 		})
+		-- (a soft light behind it, brighter for a rarer one)
+		for i, w in { 1.5, 1 } do
+			new("Frame", { Name = "Glow" .. i, BackgroundColor3 = r.color, BackgroundTransparency = 0.93 - 0.012 * math.min(5, r.rank or 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(w * 0.8, 0, w * 0.8, 0), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = z, Parent = stage }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+		end
 		if ItemPreview.has(id) then
 			ItemPreview.lazy(stage, id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = true, zIndex = z + 1 })
 		else
@@ -190,14 +205,14 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		line("Rarity", (if item.grade then item.grade .. "-grade " else "") .. r.name .. "  ·  " .. slotName .. (if lv and lv.level then "  ·  level " .. tostring(lv.level) .. (if (lv.bonus or 0) > 0 then string.format(" (+%s%% power)", tostring(lv.bonus)) else "") else ""), 3, 13, r.color)
 		local enchants = WeaponCard.enchantsOf(item.id)
 		if #enchants > 0 then
-			local chips = WeaponCard.chips(card, enchants, { order = 4, size = UDim2.new(1, 0, 0, 18), textSize = 12 })
+			local chips = WeaponCard.chips(card, enchants, { order = 6, size = UDim2.new(1, 0, 0, 18), textSize = 12 })
 			if chips then
 				chips.ZIndex = z
 			end
 		end
 		local buff = WeaponCard.buffOf(item.id)
 		if buff then
-			WeaponCard.buffLine(card, buff, { order = 5, zIndex = z })
+			WeaponCard.buffLine(card, buff, { order = 7, zIndex = z })
 		end
 		local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
 		if effect and effect ~= "" then
@@ -219,22 +234,22 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				end
 			end
 			if #gives > 0 then
-				line("Effect", Format.escape(table.concat(gives, "\n")), 6, 14, if item.synergyOn then C.accentHi else C.text)
+				line("Effect", Format.escape(table.concat(gives, "\n")), 8, 14, if item.synergyOn then C.accentHi else C.text)
 			end
 			if #magic > 0 then
-				line("Magic", Format.escape(table.concat(magic, "\n")), 7, 13, C.sub)
+				line("Magic", Format.escape(table.concat(magic, "\n")), 9, 13, C.sub)
 			end
 		end
 		local how = if string.sub(id, 1, 2) == "w_" then WeaponCard.fightsWith(item.id) else nil
 		if how then
-			line("How", how, 8, 13, C.sub)
+			line("How", how, 10, 13, C.sub)
 		end
 		local asks, met = Arsenal.asks(item.id, stats)
 		if asks then
-			line("Asks", asks, 9, 13, if met then C.sub else C.crimsonHi)
+			line("Asks", asks, 11, 13, if met then C.sub else C.crimsonHi)
 		end
 		if item.canWear == false then
-			line("Why", item.why or "Not yet.", 9, 13, C.crimsonHi)
+			line("Why", item.why or "Not yet.", 4, 13, C.crimsonHi)
 		end
 		local setName = item.setName or (item.set and setNames[item.set])
 		if setName then
@@ -244,11 +259,23 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 					worn = string.format(", %d of %d on", st.worn, st.of)
 				end
 			end
-			line("Set", "Part of " .. Format.escape(setName) .. worn, 10, 13, C.sub)
+			line("Set", "Part of " .. Format.escape(setName) .. worn, 12, 13, C.sub)
 		end
 	end
+	-- (a weapon's one number, big, and how it stands to the one in your hand)
+	local function powerRow(card: Frame, id: string, wornId: string?)
+		local say, better = WeaponCard.compare(id, wornId)
+		local power, rest = string.match(say or "", "^Power (%S+)%s*(.*)$")
+		if not power then
+			return
+		end
+		rest = string.gsub(rest, "^·%s*", "")
+		local f = new("Frame", { Name = "Compare", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, ZIndex = 4, Parent = card }, { Kit.list(8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
+		new("TextLabel", { Name = "Power", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), Text = power, FontFace = F.title, TextSize = 28, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = f })
+		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), Text = if rest == "" then "power" else "power,  " .. rest, FontFace = F.uiBold, TextSize = 13, TextColor3 = if rest ~= "" and better == true then C.good elseif better == false then C.crimsonHi else C.sub, LayoutOrder = 2, ZIndex = 4, Parent = f })
+	end
 	local function buttonsFor(card: Frame, list: { any })
-		local f = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 20, ZIndex = 4, Parent = card })
+		local f = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5, ZIndex = 4, Parent = card }) -- (over the small print: it never has to be scrolled to)
 		for i, b in list do
 			Kit.button({ name = b.name, text = b.text, plain = true, style = b.style or "secondary", textSize = 14, position = UDim2.new((i - 1) / #list, if i > 1 then 4 else 0, 0, 0), size = UDim2.new(1 / #list, if #list > 1 then -4 else 0, 1, 0), zIndex = 5, enabled = b.enabled ~= false, parent = f, onClick = b.onClick }).Parent = f
 		end
@@ -340,16 +367,49 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local all = if wide then tall else tall + footH
 		local slots = new("Frame", { Name = "WornSlots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, all), ZIndex = 2, Parent = left })
 		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, figureH), framing = "full", chart = true, zIndex = 2 })
-		-- (a floor of your class's colour under your feet)
-		new("Frame", { Name = "Floor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(px + 14, 0), Size = UDim2.new(1, -2 * (px + 14), 0, figureH), ZIndex = 1, Parent = slots }, {
+		-- (the place you stand in: your class's crest behind you, its light coming up from the floor)
+		local class = HunterUi.lifeClass(life)
+		local def = class and Theme.classes[string.lower(class)]
+		local tint = if def then Theme.classColor(class) else C.accent
+		local floor = new("Frame", { Name = "Floor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Position = UDim2.fromOffset(px + 14, 0), Size = UDim2.new(1, -2 * (px + 14), 0, figureH), ZIndex = 1, Parent = slots }, {
 			Kit.corner(8),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo), ColorSequenceKeypoint.new(0.45, C.panelLo), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(C.accent, 0.4)) }) }),
+			Kit.stroke(tint, 1, 0.7),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo:Lerp(tint, 0.05)), ColorSequenceKeypoint.new(0.5, C.panelLo:Lerp(tint, 0.13)), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(tint, 0.42)) }) }),
 		})
+		local crest = if def then HunterUi.classIcon(class, math.floor(math.min(figureH, midW) * 0.92), C.panelLo:Lerp(tint, 0.24)) else Emblem.make("tab.you", math.floor(figureH * 0.5), C.panelLo:Lerp(tint, 0.2))
+		crest.AnchorPoint, crest.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42)
+		crest.Parent = floor
 		figure.frame.BackgroundTransparency = 1
 		figure.frame.Position = UDim2.fromOffset(px + 14, 0)
 		figure.frame.Size = UDim2.new(1, -2 * (px + 14), 0, figureH)
 		figure.frame.Parent = slots
 		figure:set(life.appearance)
+		-- (who you are, over your head: your name, your rank and your class)
+		do
+			local tag = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, if wide then -124 else -72, 0, 44), ZIndex = 5, Parent = figure.frame })
+			new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), Text = (tostring(life.first or "") .. " " .. tostring(life.last or "")), FontFace = F.title, TextSize = if wide then 22 else 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5, Parent = tag })
+			local rank = HunterUi.lifeRank(life)
+			local rx = 0
+			if rank then
+				local badge = HunterUi.rankBadge(rank, 18)
+				badge.Position = UDim2.fromOffset(0, 24)
+				badge.Parent = tag
+				Kit.raise(badge, 5)
+				rx = 24
+			end
+			new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.fromOffset(rx, 24), Size = UDim2.new(1, -rx, 0, 18), Text = (if rank and wide then Theme.rankLetters[rank] .. "-rank " else "") .. (if def then def.name else "No class yet"), FontFace = F.uiBold, TextSize = 13, TextColor3 = tint:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5, Parent = tag })
+		end
+		-- (and what you are made of, at your feet: every stat, one line)
+		local S = ctx.info and ctx.info.stats
+		if S and S.order and type(life.stats) == "table" then
+			local strip = new("Frame", { Name = "StatStrip", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.18, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), ZIndex = 5, Parent = figure.frame }, { Kit.corner(8) })
+			for i, key in S.order do
+				local d = S.defs[key] or {}
+				local cell = new("Frame", { Name = "Stat_" .. key, BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) / #S.order, 0), Size = UDim2.fromScale(1 / #S.order, 1), ZIndex = 5, Parent = strip })
+				new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 19), Text = tostring(math.floor(tonumber(life.stats[key]) or 0)), FontFace = F.title, TextSize = if wide then 17 else 14, TextColor3 = C.text, ZIndex = 5, Parent = cell })
+				new("TextLabel", { Name = "Short", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 14), Text = string.upper(string.sub(tostring(d.short or d.name or key), 1, 3)), FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 5, Parent = cell })
+			end
+		end
 		local tiles: { [string]: any } = {}
 		local show: () -> ()
 		local function put(id: string, x: number, y: number, size: number, from: number?)
@@ -357,7 +417,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			if not p then
 				return
 			end
-			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 48 and fpx >= 48 then p.name else nil, selected = at.slot == id, onClick = function()
+			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 48 and fpx >= 48 then SHORT[id] or p.name else nil, selected = at.slot == id, onClick = function()
 				local was = tiles[at.slot]
 				if was then
 					Kit.pickTile(was, false, Arsenal.rarity(places[at.slot].item and places[at.slot].item.rarity).color)
@@ -427,6 +487,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			local card = detailCard(right, 1)
 			if p.item then
 				facts(card, p.item, p.icon, p.name)
+				if p.id == "weapon" then
+					powerRow(card, p.item.id)
+				end
 				local list = { { name = "TakeOff", text = "Take off", onClick = function()
 					if p.wear then
 						ctx.actions.wear("wearRemove", { slot = p.id }, refresh)
@@ -447,13 +510,24 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				end
 				buttonsFor(card, list)
 			else
+				local r = Theme.colors.strokeHi
+				local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 118 else 84), LayoutOrder = 0, ZIndex = 4, Parent = card }, { Kit.corner(8), Kit.stroke(r, 1, 0.88) })
+				local mark = Emblem.make(p.icon, 48, C.faint)
+				mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+				mark.Parent = stage
+				Kit.raise(mark, 5)
+				-- (straight to who sells it: the Jeweller for a piece you wear, else the shops)
+				local jeweller = p.wear and #(W.shop or {}) > 0
+				buttonsFor(card, { { name = if jeweller then "ToJeweller" else "Shops", text = if jeweller then "See the Jeweller" else "See the shops", onClick = function()
+					if jeweller then
+						Arsenal.jeweller(ctx, layer, refresh)
+						return
+					end
+					at.part, at.item = "shops", nil
+					draw()
+				end } })
 				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
 				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweller have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
-				if p.wear and #(W.shop or {}) > 0 then
-					buttonsFor(card, { { name = "ToJeweller", text = "See the Jeweller", onClick = function()
-						Arsenal.jeweller(ctx, layer, refresh)
-					end } })
-				end
 			end
 			-- what the bag has for this place
 			local mine = forPlace(p)
@@ -490,7 +564,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		show()
 		if can(ctx, "openWardrobe") then
-			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(100, 30), position = UDim2.new(1, -8, 0, 8), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
+			Kit.button({ name = "Look", text = if wide then "Change look" else "Look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(if wide then 100 else 54, 30), position = UDim2.new(1, -8, 0, 8), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
 				ctx.actions.openWardrobe()
 			end }).Parent = figure.frame
 		end
@@ -519,12 +593,16 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				draw()
 			end })
 		end
-		local px = if wide then 70 else math.floor((width - 4 * 8) / 5)
+		-- (as many across as fit, each as big as they can be)
+		local gridW = if wide then width - 314 else width
+		local across = if wide then math.max(5, math.floor((gridW + 8) / 92)) else 5
+		local px = math.floor((gridW - (across - 1) * 8) / across)
 		local grid = new("Frame", { Name = "BagGrid", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, ZIndex = 2, Parent = left }, {
 			new("UIGridLayout", { CellSize = UDim2.fromOffset(px, px), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		local picked: any = nil
 		local tiles: { [string]: any } = {}
+		local filled = 0
 		local show: () -> ()
 		for i, e in bag do
 			if at.filter ~= "all" and kindOf(e) ~= at.filter then
@@ -538,7 +616,13 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				picked = e
 			end
 			local p = places[e.place]
-			tiles[tostring(e.id)] = tile({ parent = grid, name = "Bag_" .. tostring(e.id), px = px, order = i, item = e.item, icon = (p and p.icon) or "misc.star", selected = on, onClick = function()
+			filled += 1
+			local mark = nil
+			if e.place == "weapon" and p and p.item then
+				local _, better = WeaponCard.compare(e.id, p.item.id)
+				mark = better == true
+			end
+			tiles[tostring(e.id)] = tile({ parent = grid, name = "Bag_" .. tostring(e.id), px = px, order = i, item = e.item, better = mark, icon = (p and p.icon) or "misc.star", selected = on, onClick = function()
 				if picked and tiles[tostring(picked.id)] then
 					Kit.pickTile(tiles[tostring(picked.id)], false, Arsenal.rarity(picked.item.rarity).color)
 				end
@@ -547,13 +631,25 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				show()
 			end })
 		end
+		-- (the places still free: a bag looks like a bag, and you see how much room is left)
+		local free = math.max(0, ((life.bag and life.bag.cap) or 40) + (W.wardrobeMax or 60) - #bag)
+		local rows = if wide then math.max(1, math.floor((H - 92) / (px + 8))) else 5
+		for i = 1, math.min(free, math.max(across * rows - filled, (-filled) % across)) do
+			new("Frame", { Name = "Free" .. i, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = 1000 + i, ZIndex = 2, Parent = grid }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.92) })
+		end
 		if #bag == 0 then
-			Kit.empty(left, "What you find, buy or take off waits here.", 3)
+			Kit.note(left, "Nothing in it yet. What you find, buy or take off waits here.", 3)
 		end
 		-- how much it holds, and a bigger one
 		local b = life.bag
-		local held = string.format("Weapons and armour %d%s. Worn pieces %d of %d.", #(life.stash or {}), if b then " of " .. b.cap else "", #(W.wardrobe or {}), W.wardrobeMax or 60)
-		Kit.note(left, held, 4).TextSize = 13
+		local room2 = new("Frame", { Name = "Room", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 4, ZIndex = 2, Parent = left })
+		for i, r in { { if wide then "Weapons and armour" else "Weapons", #(life.stash or {}), b and b.cap or 40 }, { "Worn pieces", #(W.wardrobe or {}), W.wardrobeMax or 60 } } do
+			local full = r[2] / math.max(1, r[3])
+			local half = new("Frame", { Name = "Room" .. i, BackgroundTransparency = 1, Position = UDim2.new(if i == 1 then 0 else 0.5, if i == 1 then 0 else 7, 0, 0), Size = UDim2.new(0.5, -7, 1, 0), ZIndex = 2, Parent = room2 })
+			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.new(1, -56, 0, 20), Text = r[1], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = half })
+			new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(56, 20), Text = string.format("%d / %d", r[2], r[3]), FontFace = F.uiBold, TextSize = 13, TextColor3 = if full >= 0.9 then C.crimsonHi else C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 2, Parent = half })
+			Kit.bar({ parent = half, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, 0, 0, 4), height = 4, value = math.clamp(full, 0, 1), color = if full >= 0.9 then C.crimsonHi else C.accent, zIndex = 2 })
+		end
 		if b and b.nextCost and can(ctx, "upgradeBag") then
 			Kit.button({ name = "BiggerBag", text = string.format("Bigger bag for %s: %s holds %d", Format.moneyShort(b.nextCost), b.nextName, b.nextCap), plain = true, style = "secondary", textSize = 13, size = UDim2.new(1, 0, 0, 40), order = 5, zIndex = 3, enabled = (life.money or 0) >= b.nextCost, onClick = function()
 				ctx.actions.upgradeBag(refresh)
@@ -573,12 +669,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			facts(card, picked.item, (p and p.icon) or "misc.star", picked.item.kindName or (p and p.name) or "")
 			local on = p and p.item
 			if picked.place == "weapon" then
-				local say, better = WeaponCard.compare(picked.id, on and on.id)
-				if say then
-					Kit.text({ Name = "Compare", Text = say, FontFace = F.uiBold, TextSize = 14, TextColor3 = if better == true then C.good elseif better == false then C.crimsonHi else C.sub, LayoutOrder = 10, ZIndex = 4, Parent = card })
-				end
+				powerRow(card, picked.id, on and on.id)
 			elseif on then
-				Kit.text({ Name = "Compare", Text = "On you now: " .. Format.escape(on.name or "?") .. ". " .. Format.escape(on.effect or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 10, ZIndex = 4, Parent = card })
+				Kit.text({ Name = "Compare", Text = "On you now: " .. Format.escape(on.name or "?") .. ". " .. Format.escape(on.effect or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 13, ZIndex = 4, Parent = card })
 			end
 			local list = { takeOn(picked) }
 			local s = sell(picked)

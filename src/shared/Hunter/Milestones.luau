@@ -6,6 +6,7 @@
 
 		PERKS    a change in how a fight goes, for good: { level, id, name, line }
 		GIFTS    between them: mana crystals for the Forge, shards, and a core now and then
+		GEAR     something to hold or wear on the first levels that open nothing else
 		UNLOCKS  what other files open at a level, so the road shows all of it in one place
 
 		M.has(level, id) -> boolean       does this level hold a perk?
@@ -46,6 +47,17 @@ M.UNLOCKS = {
 	{ level = 250, text = "You can fly over the city. The SS+ trial can open for you." },
 	{ level = 450, text = "The SSS+ trial can open for you: a Monarch's." },
 }
+-- THE FIRST TEN LEVELS: the ones no slot opens on bring something to hold or wear, so each of them
+-- can be seen or used. star: the weapon in hand gets its second star, free. wear: a piece that goes
+-- on by itself (Hunter/Wearables): a cape, then the recruit's set, whole at level 9. Once an
+-- account, on the life that reached it.
+M.GEAR = {
+	[2] = { star = 2, text = "Your weapon gets its second star, free." },
+	[4] = { wear = "wr_rookie_rain_cape", text = "Rookie's Rain Cape: it's on your back now." },
+	[6] = { wear = "wr_recruit_s_utility_belt", text = "Recruit's Utility Belt: more Health. First of a set of three." },
+	[7] = { wear = "wr_recruit_s_wristband", text = "Recruit's Wristband: two of the set, so its first bonus is on." },
+	[9] = { wear = "wr_recruit_s_steel_band", text = "Recruit's Steel Band: the set is whole. Blows hurt you less." },
+}
 local perkAt, perkById = {}, {}
 for _, p in M.PERKS do
 	perkAt[p.level] = p
@@ -77,6 +89,10 @@ function M.at(level: number): { string }
 		if u.level == level then
 			table.insert(out, u.text)
 		end
+	end
+	local w = M.GEAR[level]
+	if w then
+		table.insert(out, w.text)
 	end
 	local p = perkAt[level]
 	if p then

@@ -32,6 +32,7 @@
 ]]
 
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+local MonsterKit = require(script.Parent:WaitForChild("MonsterKit")) :: any
 local WeaponKit = require(script.Parent:WaitForChild("WeaponKit"))
 local Scaling = require(script.Parent:WaitForChild("Scaling")) :: any
 
@@ -3488,11 +3489,17 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	local model = Instance.new("Model")
 	model.Name = d.name
 	local ctx: Ctx = { model = model, root = nil :: any, s = d.size, d = d, b = b, hip = 0, hover = 0, meshHead = false }
+	-- its own model (tools/blender/mk_*.py, Hunter/MonsterKit); the plans below are for what has none
+	local design = if b.plan == "colossus" then "wb_" .. b.colossus else kind
+	local s = d.size
+	if MonsterKit.has(design) then
+		local r, hip = MonsterKit.body(model, design, d.size)
+		ctx.root = r
+		ctx.hip = hip / d.size
+	else
 	local plan = PLANS[b.plan or "humanoid"] or PLANS.humanoid
 	plan(ctx)
 	features(ctx)
-	local s = d.size
-	local root = ctx.root
 	-- stand it on the ground: the lowest thing it shows (a foot, a talon, a trailing flame) at
 	-- y = 0. A walker's hip moves with it; a hoverer keeps the height it flies at.
 	local lowest = math.huge
@@ -3519,6 +3526,8 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 			ctx.hover = math.max(0.3, (ctx.hover or 0) - du)
 		end
 	end
+	end
+	local root = ctx.root
 	local glow = Instance.new("PointLight")
 	glow.Color = d.eye
 	glow.Range = 8 * s
