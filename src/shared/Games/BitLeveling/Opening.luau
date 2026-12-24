@@ -523,7 +523,7 @@ function Opening.install(pack: any): any
 			return goal("do", "Try one thing in DO", "DO is how you train and learn. Better stats help you on Rank Day.")
 		end
 		local gates = not f.world_rewritten
-		if gates and not (f.rank_day or f.aw_done) then
+		if gates and not (f.rank_day or f.aw_done or f.licensed) then -- (a licence says they were read)
 			local left = math.max(1, R - age)
 			return goal("rank", string.format("Grow up to %d for Rank Day", R), string.format("%s, the orb will read you and give you a rank, E to S.", if left == 1 then "Next year" else "In " .. plural(left, "year", "years")), age / R)
 		end

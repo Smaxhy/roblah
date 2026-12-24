@@ -97,8 +97,14 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	check(nxt ~= nil, "a cleared Gate has a light to the next Gate")
 	if nxt then
 		local want = a.nextGate
+		local words = nil
+		for _, d in nxt:GetDescendants() do
+			words = if d:IsA("TextLabel") then d.Text else words
+		end
+		check(words and string.find(words, "RANK", 1, true) and string.find(words, "2 IN A ROW: +5% CRYSTALS", 1, true), "it says what it is, and what a second in a row pays", string.gsub(tostring(words), "\n", " / "))
 		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank", want and want.readRank)
 		check(want and (want.kind or "gate") == "gate", "and an ordinary one")
+		check(light("ExitGate") ~= nil, "and it still has its EXIT")
 		check(flat(nxt.CFrame.Position, light("ExitGate") and light("ExitGate").CFrame.Position or nxt.CFrame.Position) > 14, "clear of the EXIT light", tostring(nxt.CFrame.Position) .. " / " .. tostring(light("ExitGate") and light("ExitGate").CFrame.Position))
 		p.Character:FindFirstChildOfClass("Humanoid").Health = 5
 		hana.life.pending, hana.life.queue = nil, {}
@@ -186,5 +192,6 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	check(word and word.rank == 2 and word.left == 1, "NEXT GOAL says how far D-rank is", word and word.text)
 	HW.state(life).counts.won = 3
 	check(HW.reassess(S.sim, life) == "aw_reassess_D", "the third: D-rank's letter")
-	check(S.Content.opening.nextGoal(S.sim, life, nil).id == "letter", "and NEXT GOAL says to open it")
+	local goal = S.Content.opening.nextGoal(S.sim, life, nil)
+	check(goal.id == "letter", "and NEXT GOAL says to open it", goal.id)
 end)

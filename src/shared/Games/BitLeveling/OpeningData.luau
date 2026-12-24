@@ -81,7 +81,7 @@ D.THREADS = {
 			[4] = beat("The Second Locket", "The scar opens into a tiny, quiet Gate, the kind the Association calls a pocket. Inside, on a stone shelf, lies a second locket, the twin of yours. When the two touch, both stop humming, for good.{nc}", {
 				ending("keep", "twin_lockets", "Keep both lockets", { luck = 4, maxHealth = 10, log = "You wear them together. The quiet feels like a promise kept." }, "+4 Luck, +10 Most Health"),
 				ending("give", "lane_name", "Give the twin to the Association", { money = 25, charisma = 2, log = "The Association pays well, and names the little Gate after your family." }, "+25 money, +2 Charisma"),
-				ending("leave", "quiet_heart", "Leave them on the shelf together", { willpower = 5, vitality = 2, log = "You close the shelf. Whoever made them, they're together now. You walk home lighter." }, "+5 Willpower, +2 Vitality"),
+				ending("leave", "quiet_heart", "Leave them on the shelf together", { willpower = 5, vitality = 2, log = "You close the shelf. Whoever made them, they're together now. You walk home lighter." }, "+5 MP, +2 Vitality"),
 			}),
 		},
 	},
@@ -110,7 +110,7 @@ D.THREADS = {
 			}),
 			[4] = beat("The Key to the Tower", "Odile is retiring. She holds out the tower's key. 'Someone has to keep writing,' she says. 'Children still need a letter that says it's only a number.'", {
 				ending("keep", "tower_key", "Take the key", { charisma = 5, intelligence = 2, log = "You become the newest Letter Keeper. Your first letter takes a week to write." }, "+5 Charisma, +2 Intelligence"),
-				ending("one", "your_letter", "Write one letter, then go", { willpower = 3, luck = 3, log = "You write one letter, to a child not born yet, and leave the key on the desk." }, "+3 Willpower, +3 Luck"),
+				ending("one", "your_letter", "Write one letter, then go", { willpower = 3, luck = 3, log = "You write one letter, to a child not born yet, and leave the key on the desk." }, "+3 MP, +3 Luck"),
 				ending("pass", "keepers_friend", "Find someone younger", { charisma = 3, money = 10, log = "You find a girl from your street who loves stories. Odile likes her at once." }, "+3 Charisma, +10 money"),
 			}),
 		},
@@ -142,7 +142,7 @@ D.THREADS = {
 			}),
 			[4] = beat("The Door at the Bottom", "Gate 0-117 opens again, after all these years. At the bottom of the stairs is the door. Scratched into it, deep: {opLost}'s name, and the words I GOT OUT THE OTHER WAY.{nc}", {
 				ending("door", "open_door", "Open the door", { strength = 3, agility = 3, maxHealth = 10, log = "Behind the door: a long tunnel, then daylight, in a field far from the city. {opLostC} walked out here once. Maybe still out there." }, "+3 Strength, +3 Agility, +10 Most Health"),
-				ending("home", "two_licences", "Take the licence home", { willpower = 5, money = 10, log = "You put the old licence next to yours on the shelf. Two Hunters, one family name." }, "+5 Willpower, +10 money"),
+				ending("home", "two_licences", "Take the licence home", { willpower = 5, money = 10, log = "You put the old licence next to yours on the shelf. Two Hunters, one family name." }, "+5 MP, +10 money"),
 				ending("news", "family_letter", "Tell the newspapers", { charisma = 4, money = 20, log = "The story runs everywhere. Weeks later, a letter comes from far away, in handwriting {opKin} knows at once." }, "+4 Charisma, +20 money"),
 			}),
 		},
@@ -173,7 +173,7 @@ D.THREADS = {
 			[4] = beat("Seven Hands", "All seven of you stand round a brand-new Gate in a park. Your marks glow. The Gate shrinks, and closes, quiet as a door. Seven people, one week, one gift: together, you can close small Gates.{nc}", {
 				ending("team", "seven_marks", "Start a team of seven", { charisma = 3, strength = 2, money = 15, log = "The Seven Hands close nine Gates in their first year. Nobody gets hurt in any of them." }, "+3 Charisma, +2 Strength, +15 money"),
 				ending("world", "famous_hand", "Tell the whole world", { charisma = 5, money = 20, log = "Your hand is on every news channel by dinner. The Association calls twelve times." }, "+5 Charisma, +20 money"),
-				ending("quiet", "quiet_mark", "Help, but in secret", { willpower = 5, luck = 3, log = "Small Gates start closing all over the city. Nobody knows why. You do." }, "+5 Willpower, +3 Luck"),
+				ending("quiet", "quiet_mark", "Help, but in secret", { willpower = 5, luck = 3, log = "Small Gates start closing all over the city. Nobody knows why. You do." }, "+5 MP, +3 Luck"),
 			}),
 		},
 	},
@@ -213,7 +213,7 @@ D.THREADS = {
 D.KEEPSAKES = {
 	twin_lockets = { name = "Twin Lockets", desc = "+3 Luck", result = { luck = 3 } },
 	lane_name = { name = "A Lane with Your Name", desc = "+3 Charisma", result = { charisma = 3 } },
-	quiet_heart = { name = "A Quiet Heart", desc = "+3 Willpower", result = { willpower = 3 } },
+	quiet_heart = { name = "A Quiet Heart", desc = "+3 MP", result = { willpower = 3 } },
 	tower_key = { name = "The Tower Key", desc = "+3 Intelligence", result = { intelligence = 3 } },
 	your_letter = { name = "A Letter From You", desc = "+3 Luck", result = { luck = 3 } },
 	keepers_friend = { name = "A Letter Keeper's Thanks", desc = "+3 Charisma", result = { charisma = 3 } },
@@ -222,7 +222,7 @@ D.KEEPSAKES = {
 	family_letter = { name = "A Letter From Far Away", desc = "+3 Vitality", result = { vitality = 3 } },
 	seven_marks = { name = "The Seventh Mark", desc = "+3 Vitality", result = { vitality = 3 } },
 	famous_hand = { name = "A Famous Hand", desc = "+3 Charisma", result = { charisma = 3 } },
-	quiet_mark = { name = "A Quiet Mark", desc = "+3 Willpower", result = { willpower = 3 } },
+	quiet_mark = { name = "A Quiet Mark", desc = "+3 MP", result = { willpower = 3 } },
 	map_room = { name = "The Map Room", desc = "+3 Intelligence", result = { intelligence = 3 } },
 	lighthouse_thanks = { name = "The Lighthouse Key", desc = "+3 Luck", result = { luck = 3 } },
 	sea_compass = { name = "A Compass That Points North", desc = "+3 Agility", result = { agility = 3 } },

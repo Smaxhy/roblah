@@ -181,6 +181,10 @@ function LiveRig.boot(opts: any?): any
 					end)
 					return if okV and was ~= nil then was else roblox.Vector3.zero
 				end
+				if k == "AssemblyMass" and real:IsA("BasePart") then
+					-- (nothing is joined or weighed here: a body's part weighs its own size)
+					return math.max(1, real.Size.X * real.Size.Y * real.Size.Z * 0.7)
+				end
 				local okGet, v = pcall(function()
 					return real[k]
 				end)
@@ -240,6 +244,12 @@ function LiveRig.boot(opts: any?): any
 		end
 	end
 	local fakeNow = 1000
+	-- (task.wait comes straight back here: a spawned loop that waits for the clock, a watch over the
+	-- next 30 seconds say, would never end. One that has waited 200 times in the same moment is set
+	-- aside, and goes on as the clock does: env.tick)
+	local spawned: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+	local waits: { [any]: { at: number, n: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local aside: { any } = {}
 	Loader.globals = {
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 		CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
@@ -261,6 +271,7 @@ function LiveRig.boot(opts: any?): any
 		task = {
 			spawn = function(f, ...)
 				local co = coroutine.create(f)
+				spawned[co] = true
 				coroutine.resume(co, ...)
 				return co
 			end,
@@ -270,7 +281,21 @@ function LiveRig.boot(opts: any?): any
 			delay = function(t, f, ...)
 				table.insert(queue, { t = fakeNow + (t or 0), f = f, args = table.pack(...) })
 			end,
-			wait = function()
+			wait = function(t: number?)
+				local co = coroutine.running()
+				if spawned[co] then
+					local w = waits[co]
+					if not w or w.at ~= fakeNow then
+						w = { at = fakeNow, n = w and w.n // 2 or 0 }
+						waits[co] = w
+					end
+					w.n += 1
+					if w.n > 200 then
+						w.n = 200
+						table.insert(aside, { t = fakeNow + (t or 0), co = co })
+						coroutine.yield()
+					end
+				end
 				return 0
 			end,
 			cancel = function() end,
@@ -496,6 +521,20 @@ function LiveRig.boot(opts: any?): any
 	function env.tick(dt: number?)
 		fakeNow += dt or 0.1
 		flush(fakeNow)
+		if #aside > 0 then
+			local due = aside
+			aside = {}
+			for _, w in due do
+				if w.t > fakeNow then
+					table.insert(aside, w)
+				else
+					local ok, err = coroutine.resume(w.co)
+					if not ok then
+						heard("a waiting thread failed: " .. tostring(err))
+					end
+				end
+			end
+		end
 		if heartbeat then
 			local ok, err = pcall(heartbeat, dt or 0.1)
 			if not ok then

@@ -533,6 +533,27 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 		words(plate, Enum.NormalId.Back, tostring(o.owner), INK, 60)
 		b("PlateCrest", px, if board then 6.9 else 5.7, pz + 0.1, 1, 1, 0.3, o.crest or BRASS, nil, CFrame.Angles(0, 0, rad(45)))
 	end
+	-- how it is done up inside shows at the door: flowers, then lamps, then their banners
+	local finish = tonumber(o.finish) or 0
+	for _, s in { -1, 1 } do
+		if finish >= 1 then
+			b("DoorTub", z.door + s * 3.4, 0.7, 14.2, 1.7, 1.4, 1.5, INK, M.Slate)
+			b("DoorBush", z.door + s * 3.4, 1.9, 14.2, 1.6, 1.3, 1.4, C(74, 122, 74), M.Grass)
+			for k = -1, 1 do
+				fine("DoorBloom", z.door + s * 3.4 + k * 0.45, 2.55 + math.abs(k) * -0.12, 14.4 + k * 0.2, 0.5, 0.5, 0.5, if finish >= 3 then C(236, 196, 104) else C(224, 128, 140), M.Grass, CFrame.Angles(0, rad(40), 0))
+			end
+		end
+		if finish >= 2 then
+			local high = if finish >= 3 then 8.4 else 5
+			b("DoorPost", z.door + s * 5, high / 2, 14.6, 0.3, high, 0.3, IRON, M.Metal)
+			b("DoorLamp", z.door + s * 5, high + 0.5, 14.6, 0.9, 1.1, 0.9, C(255, 220, 168), M.Neon)
+			fine("DoorLampCap", z.door + s * 5, high + 1.15, 14.6, 1.2, 0.2, 1.2, BRASS, M.Metal)
+			if finish >= 3 then
+				b("BannerArm", z.door + s * 5, high - 0.7, 14.75, 2.2, 0.2, 0.2, BRASS, M.Metal)
+				b("Banner", z.door + s * 5, high - 2.9, 14.85, 1.9, 4.2, 0.14, o.crest or C(150, 60, 58), M.Fabric)
+			end
+		end
+	end
 	if o.works then
 		van(b, fine, z.door + 14, 19)
 	end
