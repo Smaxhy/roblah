@@ -236,13 +236,17 @@ local lines: { any } = {}
 FxPieces.LINES = { low = 10, base = 40, high = 90 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
-	for _, l in lines do
-		if not l.busy then
+	-- (graphics turned down: the lines made on High are there, and stay out of it)
+	local most = FxPieces.LINES[P.quality] or 40
+	for i, l in lines do
+		if i > most then
+			return nil
+		elseif not l.busy then
 			l.busy = true
 			return l
 		end
 	end
-	if #lines >= (FxPieces.LINES[P.quality] or 40) then
+	if #lines >= most then
 		return nil
 	end
 	local ok, l = pcall(function()

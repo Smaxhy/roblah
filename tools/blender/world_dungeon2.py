@@ -729,6 +729,33 @@ def root_column():
 
 
 # ══ the rest, cut the same way ══════════════════════════════════════════════════════
+@remake("crowd_row", (17, 3.4, 2.4), smooth=10)
+def crowd_row():
+    # eight people on a bench, no two alike: some lean, some have their arms up, two are on their feet
+    mine, other, heads = [], [], []
+    r = Roll(23)
+    for k in range(8):
+        x = -7.4 + k * 2.1 + r(-0.2, 0.2)
+        up = 0.75 if k in (2, 5) else 0.0
+        out = mine if k % 3 else other
+        lean = r(-7, 7)
+        body = [box(1.25, 1.5, 0.8, 0, 0.1 + up, 0.3)]
+        if up:
+            body.append(box(1.15, 1.5, 0.7, 0, -0.95, 0.35))
+        else:
+            body.append(box(1.2, 0.5, 1.2, 0, -0.8, -0.2))
+            body.append(box(1.2, 0.9, 0.42, 0, -1.25, -0.72))
+        if k in (1, 2, 5, 6):
+            for s in (-1, 1):
+                body.append(at(rot(box(0.36, 1.3, 0.36), "z", -s * 16), s * 0.86, 1.05 + up * 0.6, 0.3))
+        else:
+            for s in (-1, 1):
+                body.append(box(0.36, 1.2, 0.5, s * 0.8, 0.0 + up, 0.1))
+        out.append(at(rot(merge(*body), "z", lean), x, 0, 0))
+        heads.append(at(rot(box(0.8, 0.8, 0.8, 0, 1.25 + up * 0.55, 0.25), "z", lean), x, 0, 0))
+    return [("self", merge(*mine)), ("rope", merge(*other), "tunics"), ("bone", merge(*heads), "heads")]
+
+
 def facet(mod):
     """What is still built by the first kit's own functions (webs, resin, coral, clocks, toys, lamps) is
     cut like the rest: few sides, flat faces, hard edges, no bevel too small to see. The shapes stay."""

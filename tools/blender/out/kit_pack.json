@@ -2541,6 +2541,1956 @@
 "text": 890
 },
 {
+"kit": "kit",
+"name": "horn_y_lite",
+"tris_source": 312,
+"tris": 42,
+"verts": 23,
+"raw": 322,
+"packed": 303,
+"text": 380
+},
+{
+"kit": "kit",
+"name": "blade_lite",
+"tris_source": 412,
+"tris": 56,
+"verts": 30,
+"raw": 420,
+"packed": 396,
+"text": 495
+},
+{
+"kit": "kit",
+"name": "blade_tip_lite",
+"tris_source": 744,
+"tris": 104,
+"verts": 54,
+"raw": 756,
+"packed": 656,
+"text": 820
+},
+{
+"kit": "kit",
+"name": "guard_lite",
+"tris_source": 340,
+"tris": 46,
+"verts": 27,
+"raw": 366,
+"packed": 359,
+"text": 450
+},
+{
+"kit": "kit",
+"name": "rod_x_lite",
+"tris_source": 96,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 171,
+"text": 215
+},
+{
+"kit": "kit",
+"name": "rod_y_lite",
+"tris_source": 96,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 153,
+"text": 195
+},
+{
+"kit": "kit",
+"name": "rod_z_lite",
+"tris_source": 96,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 171,
+"text": 215
+},
+{
+"kit": "kit",
+"name": "hammer_head_lite",
+"tris_source": 952,
+"tris": 132,
+"verts": 68,
+"raw": 952,
+"packed": 832,
+"text": 1040
+},
+{
+"kit": "kit",
+"name": "shield_x_lite",
+"tris_source": 1696,
+"tris": 138,
+"verts": 75,
+"raw": 1026,
+"packed": 885,
+"text": 1110
+},
+{
+"kit": "kit",
+"name": "shield_z_lite",
+"tris_source": 1696,
+"tris": 138,
+"verts": 75,
+"raw": 1026,
+"packed": 904,
+"text": 1130
+},
+{
+"kit": "kit",
+"name": "cloth_x_lite",
+"tris_source": 2456,
+"tris": 140,
+"verts": 78,
+"raw": 1056,
+"packed": 988,
+"text": 1235
+},
+{
+"kit": "kit",
+"name": "cloth_z_lite",
+"tris_source": 2456,
+"tris": 140,
+"verts": 76,
+"raw": 1040,
+"packed": 973,
+"text": 1220
+},
+{
+"kit": "kit",
+"name": "pauldron_lite",
+"tris_source": 572,
+"tris": 80,
+"verts": 42,
+"raw": 588,
+"packed": 516,
+"text": 645
+},
+{
+"kit": "kit",
+"name": "cuirass_lite",
+"tris_source": 952,
+"tris": 132,
+"verts": 68,
+"raw": 952,
+"packed": 871,
+"text": 1090
+},
+{
+"kit": "kit",
+"name": "helm_lite",
+"tris_source": 952,
+"tris": 132,
+"verts": 68,
+"raw": 952,
+"packed": 840,
+"text": 1050
+},
+{
+"kit": "kit",
+"name": "shield_round_lite",
+"tris_source": 720,
+"tris": 100,
+"verts": 52,
+"raw": 728,
+"packed": 549,
+"text": 690
+},
+{
+"kit": "kit",
+"name": "shield_kite_lite",
+"tris_source": 2048,
+"tris": 140,
+"verts": 78,
+"raw": 1056,
+"packed": 937,
+"text": 1175
+},
+{
+"kit": "kit",
+"name": "shield_tower_lite",
+"tris_source": 1928,
+"tris": 140,
+"verts": 73,
+"raw": 1016,
+"packed": 839,
+"text": 1050
+},
+{
+"kit": "kit",
+"name": "shield_buckler_lite",
+"tris_source": 288,
+"tris": 40,
+"verts": 22,
+"raw": 308,
+"packed": 265,
+"text": 335
+},
+{
+"kit": "kit",
+"name": "blade_curved_lite",
+"tris_source": 832,
+"tris": 116,
+"verts": 60,
+"raw": 840,
+"packed": 762,
+"text": 955
+},
+{
+"kit": "kit",
+"name": "blade_wide_lite",
+"tris_source": 696,
+"tris": 96,
+"verts": 58,
+"raw": 764,
+"packed": 612,
+"text": 765
+},
+{
+"kit": "kit",
+"name": "axe_double_lite",
+"tris_source": 2128,
+"tris": 140,
+"verts": 72,
+"raw": 1008,
+"packed": 810,
+"text": 1015
+},
+{
+"kit": "kit",
+"name": "spear_leaf_lite",
+"tris_source": 1096,
+"tris": 140,
+"verts": 73,
+"raw": 1016,
+"packed": 889,
+"text": 1115
+},
+{
+"kit": "kit",
+"name": "trident_head_lite",
+"tris_source": 280,
+"tris": 38,
+"verts": 29,
+"raw": 358,
+"packed": 313,
+"text": 395
+},
+{
+"kit": "kit",
+"name": "mace_flanged_lite",
+"tris_source": 936,
+"tris": 130,
+"verts": 79,
+"raw": 1034,
+"packed": 814,
+"text": 1020
+},
+{
+"kit": "kit",
+"name": "orb_cage_lite",
+"tris_source": 1296,
+"tris": 140,
+"verts": 62,
+"raw": 928,
+"packed": 842,
+"text": 1055
+},
+{
+"kit": "kit",
+"name": "staff_crescent_lite",
+"tris_source": 196,
+"tris": 26,
+"verts": 15,
+"raw": 210,
+"packed": 168,
+"text": 210
+},
+{
+"kit": "kit",
+"name": "fan_blade_lite",
+"tris_source": 1200,
+"tris": 140,
+"verts": 72,
+"raw": 1008,
+"packed": 886,
+"text": 1110
+},
+{
+"kit": "kit",
+"name": "robe_skirt_lite",
+"tris_source": 360,
+"tris": 50,
+"verts": 27,
+"raw": 378,
+"packed": 332,
+"text": 415
+},
+{
+"kit": "kit",
+"name": "robe_sleeve_lite",
+"tris_source": 160,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 194,
+"text": 245
+},
+{
+"kit": "kit",
+"name": "hood_cowl_lite",
+"tris_source": 1100,
+"tris": 140,
+"verts": 65,
+"raw": 952,
+"packed": 945,
+"text": 1185
+},
+{
+"kit": "kit",
+"name": "pauldron_spiked_lite",
+"tris_source": 620,
+"tris": 86,
+"verts": 53,
+"raw": 694,
+"packed": 620,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "crown_lite",
+"tris_source": 136,
+"tris": 24,
+"verts": 72,
+"raw": 660,
+"packed": 391,
+"text": 490
+},
+{
+"kit": "kit",
+"name": "gauntlet_lite",
+"tris_source": 196,
+"tris": 26,
+"verts": 15,
+"raw": 210,
+"packed": 200,
+"text": 250
+},
+{
+"kit": "kit",
+"name": "skull_lite",
+"tris_source": 1456,
+"tris": 140,
+"verts": 86,
+"raw": 1120,
+"packed": 971,
+"text": 1215
+},
+{
+"kit": "kit",
+"name": "band_lite",
+"tris_source": 224,
+"tris": 30,
+"verts": 15,
+"raw": 222,
+"packed": 186,
+"text": 235
+},
+{
+"kit": "kit",
+"name": "band_cord_lite",
+"tris_source": 240,
+"tris": 32,
+"verts": 16,
+"raw": 236,
+"packed": 183,
+"text": 230
+},
+{
+"kit": "kit",
+"name": "band_wide_lite",
+"tris_source": 252,
+"tris": 34,
+"verts": 17,
+"raw": 250,
+"packed": 218,
+"text": 275
+},
+{
+"kit": "kit",
+"name": "band_flare_lite",
+"tris_source": 252,
+"tris": 34,
+"verts": 17,
+"raw": 250,
+"packed": 243,
+"text": 305
+},
+{
+"kit": "kit",
+"name": "band_roll_lite",
+"tris_source": 352,
+"tris": 48,
+"verts": 24,
+"raw": 348,
+"packed": 328,
+"text": 410
+},
+{
+"kit": "kit",
+"name": "tube_lite",
+"tris_source": 912,
+"tris": 126,
+"verts": 64,
+"raw": 902,
+"packed": 822,
+"text": 1030
+},
+{
+"kit": "kit",
+"name": "tube_plate_lite",
+"tris_source": 680,
+"tris": 94,
+"verts": 47,
+"raw": 670,
+"packed": 604,
+"text": 755
+},
+{
+"kit": "kit",
+"name": "bracer_lite",
+"tris_source": 432,
+"tris": 60,
+"verts": 31,
+"raw": 440,
+"packed": 401,
+"text": 505
+},
+{
+"kit": "kit",
+"name": "tube_flare_lite",
+"tris_source": 432,
+"tris": 60,
+"verts": 30,
+"raw": 432,
+"packed": 364,
+"text": 455
+},
+{
+"kit": "kit",
+"name": "sleeve_cap_lite",
+"tris_source": 420,
+"tris": 58,
+"verts": 31,
+"raw": 434,
+"packed": 388,
+"text": 485
+},
+{
+"kit": "kit",
+"name": "sleeve_long_lite",
+"tris_source": 420,
+"tris": 58,
+"verts": 31,
+"raw": 434,
+"packed": 369,
+"text": 465
+},
+{
+"kit": "kit",
+"name": "torso_shell_lite",
+"tris_source": 1150,
+"tris": 138,
+"verts": 72,
+"raw": 1002,
+"packed": 997,
+"text": 1250
+},
+{
+"kit": "kit",
+"name": "mantle_lite",
+"tris_source": 672,
+"tris": 94,
+"verts": 48,
+"raw": 678,
+"packed": 450,
+"text": 565
+},
+{
+"kit": "kit",
+"name": "collar_lite",
+"tris_source": 432,
+"tris": 60,
+"verts": 30,
+"raw": 432,
+"packed": 403,
+"text": 505
+},
+{
+"kit": "kit",
+"name": "hood_down_lite",
+"tris_source": 1100,
+"tris": 140,
+"verts": 74,
+"raw": 1024,
+"packed": 1020,
+"text": 1275
+},
+{
+"kit": "kit",
+"name": "skirt_pleat_lite",
+"tris_source": 672,
+"tris": 94,
+"verts": 47,
+"raw": 670,
+"packed": 433,
+"text": 545
+},
+{
+"kit": "kit",
+"name": "panel_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 237,
+"text": 300
+},
+{
+"kit": "kit",
+"name": "panel_x_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 231,
+"text": 290
+},
+{
+"kit": "kit",
+"name": "plate_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 230,
+"text": 290
+},
+{
+"kit": "kit",
+"name": "plate_x_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 232,
+"text": 290
+},
+{
+"kit": "kit",
+"name": "pocket_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 239,
+"text": 300
+},
+{
+"kit": "kit",
+"name": "pocket_x_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 236,
+"text": 295
+},
+{
+"kit": "kit",
+"name": "strip_lite",
+"tris_source": 108,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 198,
+"text": 250
+},
+{
+"kit": "kit",
+"name": "plaque_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 228,
+"text": 285
+},
+{
+"kit": "kit",
+"name": "stud_lite",
+"tris_source": 100,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 192,
+"text": 240
+},
+{
+"kit": "kit",
+"name": "buckle_lite",
+"tris_source": 324,
+"tris": 44,
+"verts": 29,
+"raw": 376,
+"packed": 363,
+"text": 455
+},
+{
+"kit": "kit",
+"name": "knot_lite",
+"tris_source": 252,
+"tris": 34,
+"verts": 19,
+"raw": 266,
+"packed": 258,
+"text": 325
+},
+{
+"kit": "kit",
+"name": "seam_lite",
+"tris_source": 112,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 189,
+"text": 240
+},
+{
+"kit": "kit",
+"name": "loop_x_lite",
+"tris_source": 308,
+"tris": 42,
+"verts": 21,
+"raw": 306,
+"packed": 282,
+"text": 355
+},
+{
+"kit": "kit",
+"name": "dome_lite",
+"tris_source": 528,
+"tris": 72,
+"verts": 38,
+"raw": 532,
+"packed": 461,
+"text": 580
+},
+{
+"kit": "kit",
+"name": "brim_lite",
+"tris_source": 220,
+"tris": 30,
+"verts": 17,
+"raw": 238,
+"packed": 239,
+"text": 300
+},
+{
+"kit": "kit",
+"name": "soft_box_lite",
+"tris_source": 300,
+"tris": 42,
+"verts": 23,
+"raw": 322,
+"packed": 280,
+"text": 350
+},
+{
+"kit": "kit",
+"name": "soft_disc_lite",
+"tris_source": 288,
+"tris": 40,
+"verts": 22,
+"raw": 308,
+"packed": 271,
+"text": 340
+},
+{
+"kit": "kit",
+"name": "head_biped_lite",
+"tris_source": 1400,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 665,
+"text": 835
+},
+{
+"kit": "kit",
+"name": "head_beast_lite",
+"tris_source": 1100,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 638,
+"text": 800
+},
+{
+"kit": "kit",
+"name": "head_serpent_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 618,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "head_golem_lite",
+"tris_source": 1000,
+"tris": 88,
+"verts": 260,
+"raw": 2360,
+"packed": 1945,
+"text": 2435
+},
+{
+"kit": "kit",
+"name": "snout_lite",
+"tris_source": 800,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 646,
+"text": 810
+},
+{
+"kit": "kit",
+"name": "ear_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 595,
+"text": 745
+},
+{
+"kit": "kit",
+"name": "horn_x_lite",
+"tris_source": 312,
+"tris": 42,
+"verts": 23,
+"raw": 322,
+"packed": 308,
+"text": 385
+},
+{
+"kit": "kit",
+"name": "horn_z_lite",
+"tris_source": 312,
+"tris": 42,
+"verts": 23,
+"raw": 322,
+"packed": 310,
+"text": 390
+},
+{
+"kit": "kit",
+"name": "torso_biped_lite",
+"tris_source": 1500,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 651,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "torso_golem_lite",
+"tris_source": 1500,
+"tris": 88,
+"verts": 260,
+"raw": 2360,
+"packed": 1810,
+"text": 2265
+},
+{
+"kit": "kit",
+"name": "body_quad_lite",
+"tris_source": 1500,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 649,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "body_flyer_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 615,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "carapace_lite",
+"tris_source": 1020,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 597,
+"text": 750
+},
+{
+"kit": "kit",
+"name": "cephalothorax_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 618,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "abdomen_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 606,
+"text": 760
+},
+{
+"kit": "kit",
+"name": "slime_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 585,
+"text": 735
+},
+{
+"kit": "kit",
+"name": "arm_lite",
+"tris_source": 1100,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 654,
+"text": 820
+},
+{
+"kit": "kit",
+"name": "leg_lite",
+"tris_source": 1100,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 665,
+"text": 835
+},
+{
+"kit": "kit",
+"name": "arm_golem_lite",
+"tris_source": 1096,
+"tris": 88,
+"verts": 262,
+"raw": 2372,
+"packed": 1971,
+"text": 2465
+},
+{
+"kit": "kit",
+"name": "leg_golem_lite",
+"tris_source": 1000,
+"tris": 88,
+"verts": 260,
+"raw": 2358,
+"packed": 1950,
+"text": 2440
+},
+{
+"kit": "kit",
+"name": "leg_quad_lite",
+"tris_source": 800,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 654,
+"text": 820
+},
+{
+"kit": "kit",
+"name": "leg_insect_lite",
+"tris_source": 180,
+"tris": 24,
+"verts": 15,
+"raw": 204,
+"packed": 203,
+"text": 255
+},
+{
+"kit": "kit",
+"name": "sleeve_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 44,
+"raw": 628,
+"packed": 629,
+"text": 790
+},
+{
+"kit": "kit",
+"name": "tail_lite",
+"tris_source": 336,
+"tris": 46,
+"verts": 25,
+"raw": 350,
+"packed": 345,
+"text": 435
+},
+{
+"kit": "kit",
+"name": "wing_r_lite",
+"tris_source": 2152,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 562,
+"text": 705
+},
+{
+"kit": "kit",
+"name": "wing_l_lite",
+"tris_source": 2152,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 580,
+"text": 725
+},
+{
+"kit": "kit",
+"name": "segment_lite",
+"tris_source": 952,
+"tris": 88,
+"verts": 54,
+"raw": 708,
+"packed": 621,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "neck_lite",
+"tris_source": 112,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 193,
+"text": 245
+},
+{
+"kit": "kit",
+"name": "hood_open_lite",
+"tris_source": 1300,
+"tris": 88,
+"verts": 44,
+"raw": 628,
+"packed": 623,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "armor_plate_lite",
+"tris_source": 1500,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 656,
+"text": 820
+},
+{
+"kit": "kit",
+"name": "club_head_lite",
+"tris_source": 884,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 590,
+"text": 740
+},
+{
+"kit": "kit",
+"name": "axe_head_lite",
+"tris_source": 1360,
+"tris": 88,
+"verts": 49,
+"raw": 668,
+"packed": 586,
+"text": 735
+},
+{
+"kit": "kit",
+"name": "scythe_blade_lite",
+"tris_source": 1184,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 597,
+"text": 750
+},
+{
+"kit": "kit",
+"name": "spear_point_lite",
+"tris_source": 96,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 160,
+"text": 200
+},
+{
+"kit": "kit",
+"name": "head_elf_lite",
+"tris_source": 1016,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 604,
+"text": 755
+},
+{
+"kit": "kit",
+"name": "beard_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 45,
+"raw": 624,
+"packed": 591,
+"text": 740
+},
+{
+"kit": "kit",
+"name": "head_insect_lite",
+"tris_source": 1384,
+"tris": 88,
+"verts": 53,
+"raw": 700,
+"packed": 666,
+"text": 835
+},
+{
+"kit": "kit",
+"name": "antenna_lite",
+"tris_source": 136,
+"tris": 24,
+"verts": 16,
+"raw": 212,
+"packed": 200,
+"text": 250
+},
+{
+"kit": "kit",
+"name": "thorax_insect_lite",
+"tris_source": 720,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 571,
+"text": 715
+},
+{
+"kit": "kit",
+"name": "abdomen_insect_lite",
+"tris_source": 544,
+"tris": 76,
+"verts": 40,
+"raw": 560,
+"packed": 391,
+"text": 490
+},
+{
+"kit": "kit",
+"name": "pincer_lite",
+"tris_source": 1048,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 622,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "stinger_lite",
+"tris_source": 1264,
+"tris": 88,
+"verts": 49,
+"raw": 668,
+"packed": 621,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "ribcage_lite",
+"tris_source": 1312,
+"tris": 172,
+"verts": 90,
+"raw": 1248,
+"packed": 750,
+"text": 940
+},
+{
+"kit": "kit",
+"name": "bone_limb_lite",
+"tris_source": 160,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 181,
+"text": 230
+},
+{
+"kit": "kit",
+"name": "tentacle_lite",
+"tris_source": 320,
+"tris": 44,
+"verts": 24,
+"raw": 336,
+"packed": 330,
+"text": 415
+},
+{
+"kit": "kit",
+"name": "shell_dome_lite",
+"tris_source": 884,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 592,
+"text": 740
+},
+{
+"kit": "kit",
+"name": "wing_feather_r_lite",
+"tris_source": 1976,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 604,
+"text": 755
+},
+{
+"kit": "kit",
+"name": "wing_feather_l_lite",
+"tris_source": 1976,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 606,
+"text": 760
+},
+{
+"kit": "kit",
+"name": "wing_insect_r_lite",
+"tris_source": 2032,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 591,
+"text": 740
+},
+{
+"kit": "kit",
+"name": "wing_insect_l_lite",
+"tris_source": 2032,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 581,
+"text": 730
+},
+{
+"kit": "kit",
+"name": "fin_lite",
+"tris_source": 1184,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 559,
+"text": 700
+},
+{
+"kit": "kit",
+"name": "maw_lite",
+"tris_source": 1064,
+"tris": 88,
+"verts": 74,
+"raw": 868,
+"packed": 610,
+"text": 765
+},
+{
+"kit": "kit",
+"name": "mane_lite",
+"tris_source": 720,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 605,
+"text": 760
+},
+{
+"kit": "kit",
+"name": "hoof_leg_lite",
+"tris_source": 168,
+"tris": 24,
+"verts": 16,
+"raw": 212,
+"packed": 207,
+"text": 260
+},
+{
+"kit": "kit",
+"name": "claw_hand_lite",
+"tris_source": 1300,
+"tris": 88,
+"verts": 45,
+"raw": 636,
+"packed": 628,
+"text": 785
+},
+{
+"kit": "kit",
+"name": "trunk_bark_lite",
+"tris_source": 280,
+"tris": 38,
+"verts": 21,
+"raw": 294,
+"packed": 283,
+"text": 355
+},
+{
+"kit": "kit",
+"name": "leaf_crown_lite",
+"tris_source": 1728,
+"tris": 88,
+"verts": 56,
+"raw": 724,
+"packed": 683,
+"text": 855
+},
+{
+"kit": "kit",
+"name": "root_leg_lite",
+"tris_source": 116,
+"tris": 24,
+"verts": 20,
+"raw": 244,
+"packed": 230,
+"text": 290
+},
+{
+"kit": "kit",
+"name": "flame_core_lite",
+"tris_source": 720,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 616,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "crystal_cluster_lite",
+"tris_source": 180,
+"tris": 24,
+"verts": 72,
+"raw": 660,
+"packed": 574,
+"text": 720
+},
+{
+"kit": "kit",
+"name": "head_demon_lite",
+"tris_source": 2044,
+"tris": 88,
+"verts": 54,
+"raw": 708,
+"packed": 691,
+"text": 865
+},
+{
+"kit": "kit",
+"name": "head_beast_maned_lite",
+"tris_source": 1820,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 621,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "cap_fungal_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 650,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "gills_fungal_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 43,
+"raw": 620,
+"packed": 618,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "wing_wasp_r_lite",
+"tris_source": 1464,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 629,
+"text": 790
+},
+{
+"kit": "kit",
+"name": "wing_wasp_l_lite",
+"tris_source": 1464,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 610,
+"text": 765
+},
+{
+"kit": "kit",
+"name": "sting_wasp_lite",
+"tris_source": 259,
+"tris": 35,
+"verts": 21,
+"raw": 285,
+"packed": 280,
+"text": 350
+},
+{
+"kit": "kit",
+"name": "abdomen_wasp_lite",
+"tris_source": 828,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 597,
+"text": 750
+},
+{
+"kit": "kit",
+"name": "shell_tortoise_lite",
+"tris_source": 1000,
+"tris": 98,
+"verts": 42,
+"raw": 642,
+"packed": 636,
+"text": 795
+},
+{
+"kit": "kit",
+"name": "ear_gremlin_r_lite",
+"tris_source": 680,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 630,
+"text": 790
+},
+{
+"kit": "kit",
+"name": "ear_gremlin_l_lite",
+"tris_source": 680,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 629,
+"text": 790
+},
+{
+"kit": "kit",
+"name": "teeth_gremlin_lite",
+"tris_source": 500,
+"tris": 70,
+"verts": 27,
+"raw": 438,
+"packed": 435,
+"text": 545
+},
+{
+"kit": "kit",
+"name": "braid_dwarf_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 43,
+"raw": 608,
+"packed": 609,
+"text": 765
+},
+{
+"kit": "kit",
+"name": "ring_x_lite",
+"tris_source": 480,
+"tris": 66,
+"verts": 33,
+"raw": 474,
+"packed": 472,
+"text": 590
+},
+{
+"kit": "kit",
+"name": "hand_beast_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 43,
+"raw": 620,
+"packed": 615,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "foot_beast_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 651,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "paw_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 44,
+"raw": 616,
+"packed": 616,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "hoof_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 649,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "claw_lite",
+"tris_source": 400,
+"tris": 56,
+"verts": 31,
+"raw": 428,
+"packed": 431,
+"text": 540
+},
+{
+"kit": "kit",
+"name": "fang_lite",
+"tris_source": 300,
+"tris": 42,
+"verts": 23,
+"raw": 322,
+"packed": 318,
+"text": 400
+},
+{
+"kit": "kit",
+"name": "spike_lite",
+"tris_source": 300,
+"tris": 42,
+"verts": 24,
+"raw": 330,
+"packed": 329,
+"text": 415
+},
+{
+"kit": "kit",
+"name": "feather_y_lite",
+"tris_source": 528,
+"tris": 72,
+"verts": 38,
+"raw": 532,
+"packed": 514,
+"text": 645
+},
+{
+"kit": "kit",
+"name": "feather_x_lite",
+"tris_source": 528,
+"tris": 72,
+"verts": 39,
+"raw": 540,
+"packed": 532,
+"text": 665
+},
+{
+"kit": "kit",
+"name": "jaw_beast_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 658,
+"text": 825
+},
+{
+"kit": "kit",
+"name": "nose_lite",
+"tris_source": 500,
+"tris": 70,
+"verts": 38,
+"raw": 526,
+"packed": 526,
+"text": 660
+},
+{
+"kit": "kit",
+"name": "brow_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 46,
+"raw": 632,
+"packed": 637,
+"text": 800
+},
+{
+"kit": "kit",
+"name": "loincloth_lite",
+"tris_source": 824,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 622,
+"text": 780
+},
+{
+"kit": "kit",
+"name": "boulder_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 661,
+"text": 830
+},
+{
+"kit": "kit",
+"name": "moss_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 643,
+"text": 805
+},
+{
+"kit": "kit",
+"name": "fist_golem_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 657,
+"text": 825
+},
+{
+"kit": "kit",
+"name": "hood_flare_lite",
+"tris_source": 1040,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 610,
+"text": 765
+},
+{
+"kit": "kit",
+"name": "beak_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 46,
+"raw": 632,
+"packed": 626,
+"text": 785
+},
+{
+"kit": "kit",
+"name": "bone_x_lite",
+"tris_source": 160,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 195,
+"text": 245
+},
+{
+"kit": "kit",
+"name": "bone_z_lite",
+"tris_source": 160,
+"tris": 24,
+"verts": 14,
+"raw": 196,
+"packed": 192,
+"text": 240
+},
+{
+"kit": "kit",
+"name": "moustache_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 44,
+"raw": 616,
+"packed": 615,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "grip_x_lite",
+"tris_source": 576,
+"tris": 80,
+"verts": 42,
+"raw": 588,
+"packed": 570,
+"text": 715
+},
+{
+"kit": "kit",
+"name": "grip_y_lite",
+"tris_source": 576,
+"tris": 80,
+"verts": 42,
+"raw": 588,
+"packed": 572,
+"text": 715
+},
+{
+"kit": "kit",
+"name": "grip_z_lite",
+"tris_source": 576,
+"tris": 80,
+"verts": 42,
+"raw": 588,
+"packed": 572,
+"text": 715
+},
+{
+"kit": "kit",
+"name": "pick_head_lite",
+"tris_source": 500,
+"tris": 70,
+"verts": 37,
+"raw": 518,
+"packed": 523,
+"text": 655
+},
+{
+"kit": "kit",
+"name": "bow_limb_lite",
+"tris_source": 400,
+"tris": 56,
+"verts": 31,
+"raw": 428,
+"packed": 428,
+"text": 535
+},
+{
+"kit": "kit",
+"name": "branch_lite",
+"tris_source": 696,
+"tris": 88,
+"verts": 44,
+"raw": 628,
+"packed": 627,
+"text": 785
+},
+{
+"kit": "kit",
+"name": "root_z_lite",
+"tris_source": 696,
+"tris": 88,
+"verts": 43,
+"raw": 620,
+"packed": 619,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "petal_lite",
+"tris_source": 472,
+"tris": 66,
+"verts": 35,
+"raw": 490,
+"packed": 475,
+"text": 595
+},
+{
+"kit": "kit",
+"name": "bloom_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 49,
+"raw": 668,
+"packed": 670,
+"text": 840
+},
+{
+"kit": "kit",
+"name": "chest_box_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 616,
+"text": 770
+},
+{
+"kit": "kit",
+"name": "chest_lid_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 657,
+"text": 825
+},
+{
+"kit": "kit",
+"name": "tongue_lite",
+"tris_source": 500,
+"tris": 70,
+"verts": 37,
+"raw": 518,
+"packed": 514,
+"text": 645
+},
+{
+"kit": "kit",
+"name": "spine_z_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 49,
+"raw": 668,
+"packed": 669,
+"text": 840
+},
+{
+"kit": "kit",
+"name": "spine_y_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 48,
+"raw": 660,
+"packed": 665,
+"text": 835
+},
+{
+"kit": "kit",
+"name": "pelvis_lite",
+"tris_source": 600,
+"tris": 84,
+"verts": 41,
+"raw": 592,
+"packed": 594,
+"text": 745
+},
+{
+"kit": "kit",
+"name": "crown_spiked_lite",
+"tris_source": 1600,
+"tris": 88,
+"verts": 44,
+"raw": 628,
+"packed": 626,
+"text": 785
+},
+{
+"kit": "kit",
+"name": "pauldron_boss_lite",
+"tris_source": 1500,
+"tris": 88,
+"verts": 44,
+"raw": 628,
+"packed": 629,
+"text": 790
+},
+{
+"kit": "kit",
+"name": "core_rune_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 648,
+"text": 810
+},
+{
+"kit": "kit",
+"name": "spine_ridge_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 646,
+"text": 810
+},
+{
+"kit": "kit",
+"name": "wing_ragged_r_lite",
+"tris_source": 1904,
+"tris": 88,
+"verts": 49,
+"raw": 668,
+"packed": 587,
+"text": 735
+},
+{
+"kit": "kit",
+"name": "wing_ragged_l_lite",
+"tris_source": 1904,
+"tris": 88,
+"verts": 50,
+"raw": 676,
+"packed": 608,
+"text": 760
+},
+{
+"kit": "kit",
+"name": "horn_ram_lite",
+"tris_source": 744,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 625,
+"text": 785
+},
+{
+"kit": "kit",
+"name": "wisp_lite",
+"tris_source": 720,
+"tris": 88,
+"verts": 46,
+"raw": 644,
+"packed": 620,
+"text": 775
+},
+{
+"kit": "kit",
+"name": "belly_scales_lite",
+"tris_source": 1736,
+"tris": 88,
+"verts": 51,
+"raw": 684,
+"packed": 654,
+"text": 820
+},
+{
+"kit": "kit",
+"name": "cuirass_muscle_lite",
+"tris_source": 950,
+"tris": 88,
+"verts": 45,
+"raw": 636,
+"packed": 634,
+"text": 795
+},
+{
+"kit": "kit",
+"name": "helm_great_lite",
+"tris_source": 900,
+"tris": 88,
+"verts": 45,
+"raw": 636,
+"packed": 636,
+"text": 795
+},
+{
+"kit": "kit",
+"name": "mitre_lite",
+"tris_source": 520,
+"tris": 72,
+"verts": 36,
+"raw": 516,
+"packed": 510,
+"text": 640
+},
+{
+"kit": "kit",
+"name": "hat_pointed_lite",
+"tris_source": 700,
+"tris": 88,
+"verts": 47,
+"raw": 652,
+"packed": 650,
+"text": 815
+},
+{
+"kit": "kit",
+"name": "guild_badge_lite",
+"tris_source": 416,
+"tris": 58,
+"verts": 31,
+"raw": 434,
+"packed": 411,
+"text": 515
+},
+{
+"kit": "kit",
+"name": "chain_v_lite",
+"tris_source": 336,
+"tris": 46,
+"verts": 23,
+"raw": 334,
+"packed": 285,
+"text": 360
+},
+{
+"kit": "kit",
+"name": "torc_lite",
+"tris_source": 476,
+"tris": 66,
+"verts": 39,
+"raw": 522,
+"packed": 458,
+"text": 575
+},
+{
+"kit": "kit",
+"name": "goggles_lite",
+"tris_source": 248,
+"tris": 34,
+"verts": 23,
+"raw": 298,
+"packed": 274,
+"text": 345
+},
+{
 "kit": "world",
 "name": "facade_office",
 "tris_source": 12,
@@ -5223,32 +7173,32 @@
 {
 "kit": "world",
 "name": "chain_8",
-"tris_source": 768,
-"tris": 768,
-"verts": 1728,
-"raw": 23644,
-"packed": 6231,
-"text": 7790
+"tris_source": 216,
+"tris": 216,
+"verts": 432,
+"raw": 4338,
+"packed": 1079,
+"text": 1350
 },
 {
 "kit": "world",
 "name": "chain_12",
-"tris_source": 1216,
-"tris": 1216,
-"verts": 2836,
-"raw": 38520,
-"packed": 9265,
-"text": 11585
+"tris_source": 360,
+"tris": 360,
+"verts": 720,
+"raw": 7236,
+"packed": 1586,
+"text": 1985
 },
 {
 "kit": "world",
 "name": "chain_18",
-"tris_source": 1856,
-"tris": 1856,
-"verts": 4248,
-"raw": 57892,
-"packed": 13906,
-"text": 17385
+"tris_source": 540,
+"tris": 540,
+"verts": 1080,
+"raw": 10836,
+"packed": 2207,
+"text": 2760
 },
 {
 "kit": "world",
@@ -7019,6 +8969,36 @@
 "raw": 720,
 "packed": 195,
 "text": 245
+},
+{
+"kit": "world",
+"name": "crowd_row",
+"tris_source": 276,
+"tris": 276,
+"verts": 552,
+"raw": 5556,
+"packed": 2495,
+"text": 3120
+},
+{
+"kit": "world",
+"name": "crowd_row__tunics",
+"tris_source": 180,
+"tris": 180,
+"verts": 360,
+"raw": 3600,
+"packed": 1598,
+"text": 2000
+},
+{
+"kit": "world",
+"name": "crowd_row__heads",
+"tris_source": 96,
+"tris": 96,
+"verts": 192,
+"raw": 1878,
+"packed": 906,
+"text": 1135
 },
 {
 "kit": "world",

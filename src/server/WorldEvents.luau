@@ -72,6 +72,11 @@ function WorldEvents.install(S)
 
 	WorldEvents.stop = stop
 
+	-- (by itself it waits its turn like everything big in the live city: Events.bigFree)
+	local function cityFree(): boolean
+		local ev = S.HunterLive and S.HunterLive.events
+		return not ev or not ev.bigFree or ev.bigFree(os.clock())
+	end
 	function WorldEvents.start(id: string)
 		local we = list and list[id]
 		if not we then
@@ -168,7 +173,7 @@ function WorldEvents.install(S)
 				stop()
 				task.wait(every)
 			elseif not active then
-				if #Players:GetPlayers() > 0 and math.random() < chance then
+				if #Players:GetPlayers() > 0 and cityFree() and math.random() < chance then
 					WorldEvents.start(roll())
 				else
 					task.wait(every)

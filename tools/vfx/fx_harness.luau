@@ -813,7 +813,7 @@ function H.new(opts: any?)
 	-- 20 monsters each striking a Hunter every 1.2 s, for 9 s, sampled every frame (1/30 s).
 	-- Returns the peaks (pooled parts, sprites, planes, lights, beam rigs, Highlights), the
 	-- particles emitted in any one second, solids and lines (client/FxPieces) and the script's time.
-	function h.groupFight(): any
+	function h.groupFight(crew: number?): any
 		local Abilities, SkillFx, WeaponFx = h.Abilities, h.SkillFx, h.WeaponFx
 		local V, C3 = roblox.Vector3.new, roblox.Color3.fromRGB
 		local function P(v)
@@ -832,7 +832,7 @@ function H.new(opts: any?)
 			table.insert(errs, tostring(e))
 		end
 		local hunters, monsters = {}, {}
-		for i = 1, 4 do
+		for i = 1, crew or 4 do
 			local at = V(-9 + i * 4, 3, 12)
 			hunters[i] = { at = at, model = h.rig("crystal_longsword", at, 2) }
 		end
