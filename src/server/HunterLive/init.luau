@@ -1690,6 +1690,12 @@ function HunterLive.install(S)
 		pcall(function()
 			(model.PrimaryPart :: BasePart):SetNetworkOwner(player)
 		end)
+        -- (put down in the street before their computer has it: never left to fall, Landing)
+        if not at then
+            require(script.Landing).watch(player,model,model:GetPivot(),function()
+                return walking[player]~=nil and not walking[player].dungeon and not model:GetAttribute("AtHome") and not model:GetAttribute("Arena") and not model:GetAttribute("Dungeon")
+            end)
+        end
 		hum.Died:Connect(function()
             if player.Character~=model or not walking[player] or life~=lifeOf(session) or not life.alive then return end
 			if D and D.onDown(player) then

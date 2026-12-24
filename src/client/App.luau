@@ -3171,7 +3171,9 @@ function App.start()
 				friends = function()
 					local Friends = ui("FriendsPlay")
 					if Friends then
-						Friends.open(menuHolder, call, { toast = toast })
+						Friends.open(menuHolder, call, { toast = toast, together = function()
+							actions.openLobby()
+						end })
 					end
 				end,
 				settings = function()
