@@ -797,13 +797,6 @@ local function measure(fn): (boolean, any, number, number, number)
 	SkillFx.made = 0
 	FxPieces.made = 0
 	emitted = 0
-	-- (no frames go by in here, so the last move's lines of light are never given back: new ones)
-	pcall(function()
-		local lines = Loader.require(client.CombatFx).poolFolder():FindFirstChild("FxLines")
-		if lines then
-			lines.Parent = nil
-		end
-	end)
 	local ok, err = pcall(fn)
 	flush()
 	-- (and its animations run out, as they do in the game: the beams and parts one move used are
