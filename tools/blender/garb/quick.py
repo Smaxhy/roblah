@@ -71,6 +71,11 @@ def lathe(rows, n=28):
 def geo(rec):
     """-> corner positions (unit box), normals, colours (linear, or None)"""
     global kit
+    if "mesh" in rec:  # (a joined far shape: Hunter/GarbFar)
+        P, c, T = (np.array(x) for x in rec["mesh"])
+        T = T.astype(int).reshape(-1, 3) - 1
+        c = c.astype(int)
+        return (*flat(P, T), lin(np.stack([c >> 16, c >> 8 & 255, c & 255], 1) / 255.0)[T])
     key = rec.get("garb") or ("kit:" + rec["kit"] if "kit" in rec else "sh:" + rec["sh"])
     if key in G:
         return G[key]

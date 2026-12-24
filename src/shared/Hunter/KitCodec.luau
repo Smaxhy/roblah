@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE BLENDER KITS' MESHES, UNPACKED (BitLeveling). tools/blender/pack_kit.py packs every mesh of
 	the character kit (out/kit_mesh.json) and the world kit (out/world_mesh.json.gz) into Luau

@@ -197,25 +197,12 @@ def _(p):
 @h_("hood")
 def _(p):
     """a hood up: a deep soft peak, its cloth falling to the shoulders"""
-
-    def fn(u, v):
-        a = lerp(-1.0, 1.0, u)  # round the face's opening, from one side of the chin to the other
-        A = a * math.radians(128)
-        k = v
-        # the section's size and place, from the rim to the back
-        rx = lerp(0.74, 0.80, min(1, k * 2)) if k < 0.55 else lerp(0.80, 0.02, ((k - 0.55) / 0.45) ** 1.6)
-        ry = lerp(0.92, 0.90, k) if k < 0.55 else lerp(0.90, 0.02, ((k - 0.55) / 0.45) ** 1.6)
-        z = lerp(-0.84, 0.80, k ** 0.85) + 0.16 * abs(a) ** 2 * (1 - k)
-        x = rx * math.sin(A)
-        y = ry * math.cos(A) * (1.0 if abs(A) < math.pi / 2 else 1.15) + 0.02
-        # a point at the front's top, and a ridge
-        y += 0.10 * max(0, 1 - abs(a) * 3.0) * (1 - k)
-        z -= 0.10 * max(0, 1 - abs(a) * 2.2) * (1 - k)
-        return V(x, max(y, -0.74), z)
-
+    from p_own import hood
+    fn = hood()
     p.add(grid(fn, 18, 9, t=0.06), "main", flat=0.84)
     p.add(tube([fn(i / 18, 0.0) for i in range(19)], 0.045, 5), "trim", flat=0.94)
-    for k in (0.35, 0.7):
+    p.add(tube([fn(0.5, k / 9) * V(1, 1.012, 1) for k in range(1, 10)] + [fn(0.5 + 0.09 * k, 1.0) * V(1, 1, 1.015) for k in range(1, 6)], 0.022, 4), "main", flat=0.97)
+    for k in (0.35, 0.62):
         p.add(tube([fn(i / 18, k) * V(1.01, 1.01, 1) for i in range(2, 17)], 0.022, 4), "main", flat=0.97)
 
 
