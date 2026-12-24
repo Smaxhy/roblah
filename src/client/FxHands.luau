@@ -21,6 +21,8 @@ local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxHands = {}
 local X: any = FxPieces
 local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
+-- (the plain shapes the faceted ones fall back to: a point stays a point, never a cube)
+local GEM_SHAPE: any = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.Wedge, slabB = Enum.PartType.Wedge, petal = Enum.PartType.Wedge, fang = Enum.PartType.CornerWedge }
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
@@ -673,11 +675,13 @@ function FxHands.kit(K: any): any
 			return K.part(props, life)
 		end
 		props.Gem = nil
+		local plain = { shape = GEM_SHAPE[gem] }
 		local ok, p = pcall(function()
 			local g = (require((script.Parent :: any).GemMesh) :: any).template(gem)
 			return g and g:Clone()
 		end)
 		if not ok or not p then
+			props.Shape = props.Shape or plain.shape
 			return K.part(props, life)
 		end
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false

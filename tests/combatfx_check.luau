@@ -252,6 +252,7 @@ end
 local animErrors = {}
 local runRound
 local function runJobs()
+	pcall(Sprites.step, 60) -- (the pictures' own clock)
 	-- (an effect can start another one later on, and that one's animations: round again until
 	-- nothing's left, as the Heartbeat would)
 	for _ = 1, 10 do
@@ -551,8 +552,8 @@ local function measure(fn)
 	local b, p, was = emitted, Sprites.counts(), CombatFx.counts().parts
 	fn()
 	local q, now = Sprites.counts(), CombatFx.counts().parts
-	runJobs()
-	return emitted - b + (q.sprites - p.sprites) + (q.planes - p.planes) + (now - was)
+	runJobs() -- (what it throws a moment later counts too)
+	return emitted - b + (q.sprites - p.sprites) + (q.planes - p.planes) + ((q.shippedEmitters or 0) - (p.shippedEmitters or 0)) + ((q.shippedBeams or 0) - (p.shippedBeams or 0)) + (now - was)
 end
 local calm = measure(function()
 	CombatFx.impact(V(0, 3, -6), { weight = 2, element = "fire" })

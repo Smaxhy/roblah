@@ -334,7 +334,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	local P = lookOf(pos, o, color, floorY)
 	if P and f >= 1.2 then
 		X().core(P, pos, R * (0.9 + f * 0.25), { rays = 0.7 })
-	else
+	elseif k > 0.5 then -- (in a crowd of blows the shape alone says it)
 		S.emit("dot", { at = pos, life = 0.045 + f * 0.006, size = { { 0, R * 1.15 }, { 1, R * 0.7 } }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.08), bright = F.bright(2) })
 	end
 	-- 2. what struck it: a shape of its own for each kind of weapon, in its colour
@@ -376,7 +376,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 		end
 	end
 	if f >= 1.2 then
-		if not q.low then
+		if not q.low and k > 0.5 then
 			S.burst("puff", pos, math.floor(1 + f), { dir = dir, spread = 0.7, speed = { 6, 12 }, drag = 5.5, size = { { 0, R * 0.5 }, { 0.3, R * 1.05 }, { 1, R * 1.3 } }, sizeRange = { 0.7, 1.15 }, lifeRange = { 0.3, 0.52 }, delay = 0.04,
 				alpha = { { 0, 0.85 }, { 0.45, 0.6 }, { 1, 0 } }, color = Color3.fromRGB(128, 122, 124):Lerp(color, 0.16), rot = "random", spin = { -60, 60 }, dark = true })
 		end
