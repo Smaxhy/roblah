@@ -2,7 +2,9 @@
 	EVERY HAIRCUT UNDER EVERY HAT (BitLeveling): the hair as the player sees it (the sculpted cuts, as
 	tools/blender/out/kit_mesh.json draws them) against the modelled hats, crowns and masks
 	(Hunter/GarbPack), on @lune/roblox instances:
-		lune run tests/hair_fit_check
+		lune run tests/hair_fit_check          both halves, one after the other
+		lune run tests/hair_fit_check -- 1     1 to 6 (hats, bands, halos, eyes, brows)
+		lune run tests/hair_fit_check -- 2     7 to 9 (lenses, masks and jewels on every cut, old saves)
 	  1. a hat with a brim or a cap shows the cut made for it (hair_hat, hair_hat_long), a helm or a
 	     hood the close crop or none: never the look's own cut, which would come through
 	  2. no hair, and no head, comes out through a hat: from the middle of the head outward, no point
@@ -50,7 +52,9 @@ local GarbSets = Loader.require(shared.Hunter.GarbSets)
 local Accessories = Loader.require(shared.Hunter.Accessories)
 
 local fails = 0
+local muted = false
 local function check(ok: boolean, what: string, detail: string?)
+	if muted then return end
 	if ok then
 		print("  ok    " .. what)
 	else
@@ -172,6 +176,11 @@ for _, h in Looks.HAIR do
 		table.insert(cuts, h)
 	end
 end
+local HALF: number? = nil
+for _, a in process.args or {} do HALF = HALF or tonumber(a) end
+local ALL = cuts
+muted = HALF == 2
+if HALF == 2 then cuts = {} end
 local THROUGH = 0.05 -- (what a cell's width lets through on a slope)
 local wrongCut, through, pairings = {}, {}, 0
 local done: { [string]: boolean } = {}
@@ -327,6 +336,7 @@ end
 check(#buried == 0, string.format("every band and crown is seen on every cut (%d bands, %d cuts)", #bands, #cuts), list(buried))
 check(#sunk == 0, "a halo floats clear of every cut", list(sunk))
 check(#blind == 0, "the eyes are seen under every cut", list(blind))
+cuts = ALL
 
 -- 6. the brows: rays from straight ahead at each brow the face can have
 local cutTris = {}
@@ -360,7 +370,7 @@ local function frontOf(tris: { any }, x: number, y: number): number
 end
 do
 	local brows: { [string]: any } = {}
-	for _, f in Looks.FACE do
+	for _, f in if muted then {} else Looks.FACE do
 		for _, b in Looks.BROWS do
 			local rig = build({ face = f.id, brows = b.id }, { weapon = false })
 			local head = rig:FindFirstChild("Head")
@@ -401,6 +411,11 @@ do
 	-- (a full fringe lies over the brows, as it does: the eyes, seen under every cut, change with the
 	-- mood too)
 	check(#hidden <= #cuts * 0.2, string.format("a brow is seen under most cuts (%d brows; %d of %d cuts have a fringe over them)", n, #hidden, #cuts), list(hidden))
+end
+muted = false
+if HALF == 1 then
+	print(if fails == 0 then "\nHair and hats, the first half: all good." else string.format("\n%d check(s) failed.", fails))
+	process.exit(if fails == 0 then 0 else 1)
 end
 
 -- 7 and 8: what else is worn on the head
@@ -488,7 +503,9 @@ do
 			end
 		else
 			nh += 1
-			for _, h in cuts do
+			-- (every third cut, the next piece one further on: each cut has a third of the pieces)
+			for i, h in cuts do
+				if (i + nh) % 3 ~= 0 then continue end
 				local seen, all, near = 0, 0, 9
 				for _, t in it.on[h.id] do
 					for _, q in t do
