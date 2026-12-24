@@ -1641,6 +1641,25 @@ function CombatFx.debris(pos: Vector3, count: number, color: Color3?, spread: nu
 	end
 end
 
+-- small bits of whatever was struck, thrown the way the blow went and dropping (client/BlowFx).
+-- o: { dir, material, long (a splinter: how many times its width), size, drop (a wet round one) }
+function CombatFx.chips(pos: Vector3, count: number, color: Color3, o: any?)
+	o = o or {}
+	local a = o :: any
+	local dir = if typeof(a.dir) == "Vector3" and a.dir.Magnitude > 0.05 then a.dir.Unit else Vector3.new(0, 1, 0)
+	for _ = 1, n(count, share(pos)) do
+		local v = (dir * 0.8 + Vector3.new(math.random() - 0.5, 0.25 + math.random() * 0.6, math.random() - 0.5) * 1.3).Unit * (7 + math.random() * 8)
+		local s = (a.size or 0.2) * (0.6 + math.random() * 0.8)
+		local size = Vector3.new(s, if a.drop then s else s * 0.6, s * (a.long or 1.2))
+		local turn, spin = CFrame.Angles(math.random() * 6, math.random() * 6, 0), 8 + math.random() * 14
+		livePart(if a.drop then Enum.PartType.Ball else Enum.PartType.Block, { Size = size, Color = color:Lerp(Color3.new(0, 0, 0), math.random() * 0.25), Material = a.material or Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos) * turn, Transparency = 0 }, 0.6, function(p, t)
+			local x = t * 0.6
+			p.CFrame = CFrame.new(pos + v * x + Vector3.new(0, -30 * x * x, 0)) * turn * CFrame.Angles(spin * x, 0, spin * x * 0.7)
+			p.Transparency = if t > 0.7 then (t - 0.7) / 0.3 else 0
+		end)
+	end
+end
+
 -- ice shards bursting out of a point
 function CombatFx.shards(pos: Vector3, count: number, color: Color3?, spread: number?)
 	local k = share(pos)

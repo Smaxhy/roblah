@@ -324,6 +324,16 @@ local function touch(model: any, at: Vector3, from: Vector3, dir: Vector3): Vect
 	return Vector3.new(at.X, y, at.Z) - Vector3.new(dir.X, 0, dir.Z) * wide
 end
 
+-- the colour of its body, for the bits that fly off a slime or a plant
+local function skinOf(model: any): Color3?
+	for _, n in { "Torso", "Body", "UpperTorso" } do
+		local p = model:FindFirstChild(n)
+		if p and p:IsA("BasePart") and p.Transparency < 0.9 then
+			return p.Color
+		end
+	end
+	return nil
+end
 function HitFeel.landed(d: any, now: boolean?)
 	local who = Players:GetPlayerByUserId(tonumber(d.player) or 0)
 	local ch = who and who.Character
@@ -407,7 +417,10 @@ function HitFeel.landed(d: any, now: boolean?)
 		local model = modelOf(type(d.ids) == "table" and d.ids[i], at)
 		local spot = touch(model, at, from, way)
 		local k = if i == 1 then 1 else 0.72
+		local HS = mod("HitSfx")
+		local on = if model and HS then HS.surfaceOf(model) else nil
 		pcall(B.struck, spot, {
+			on = on, skin = if on == "slime" or on == "wood" then skinOf(model) else nil,
 			dir = (way + dir * 0.6 + (if (id == "risingCut" and heavy) or (mv and mv.does == "launch") then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
 			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
@@ -436,7 +449,7 @@ function HitFeel.landed(d: any, now: boolean?)
 			pcall(MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
 		end
 		if i <= 2 then
-			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, model = model, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
+			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
 		end
 		if kill and mine then
 			local H = mod("HitSfx")

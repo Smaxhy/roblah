@@ -126,6 +126,22 @@ end
 print("        " .. table.concat(parts, ", "))
 check(#odd == 0 and n >= 7, "every monster is made of something, and not all of the same", n)
 
+local B = h.optional("BlowFx")
+local blind, broke = {}, {}
+for id in HS.SURFACE do
+	if not B.MATTER[id] then
+		table.insert(blind, id)
+	end
+	for _, f in { 0.5, 2 } do
+		local okS, err = pcall(B.struck, V(0, 3, 0), { on = id, force = f, dir = V(0, 0, -1), mine = true })
+		if not okS then
+			table.insert(broke, id .. ": " .. tostring(err))
+		end
+	end
+	h.advance(h.now() + 1)
+end
+check(#blind == 0 and #broke == 0, "and each is seen to be struck, by what flies off it", table.concat(blind, " ") .. (broke[1] or ""))
+
 print("3. light, heavy, last")
 local light = hear(function()
 	HS.blow(V(0, 3, 0), { weight = 0.5, family = "blade", on = "flesh" })
