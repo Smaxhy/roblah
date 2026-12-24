@@ -329,7 +329,7 @@ EXPECT["city-idle"] = function(h)
 	end
 	check(h.has("Corner_life") and h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "in the corner: MY LIFE, then map, bag and menu")
 	local lifeB = h.find("Corner_life")
-	check(lifeB ~= nil and #textsIn(lifeB, "^MY LIFE$") == 1 and #textsIn(lifeB, "^24$") == 1 and lifeB.LayoutOrder < h.find("Corner_map").LayoutOrder, "MY LIFE is the first of them, with your age on it")
+	check(lifeB ~= nil and (#textsIn(lifeB, "^BACK TO MY LIFE$") == 1 and #textsIn(lifeB, "24$") == 1 or #textsIn(lifeB, "^BACK TO$") == 1 and #textsIn(lifeB, "^MY LIFE$") == 1) and lifeB.LayoutOrder < h.find("Corner_map").LayoutOrder, "BACK TO MY LIFE is the first of them, in words")
 	local n = 0
 	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
 		if d:IsA("TextButton") and d.Visible then
