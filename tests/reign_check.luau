@@ -129,10 +129,8 @@ local function be(sub: string, class: string, up: number): any
 	return reigns.of(player)
 end
 local AIM = { 3000, 4, 2993 }
-local last_foe: any = nil
 local function foe(): any
-	local m = rig.dummy(6, 7)
-	last_foe = m
+	local m = rig.dummy(6, 5) -- (a knife's reach)
 	m.exposedUntil = 0
 	return m
 end
@@ -179,7 +177,7 @@ local function string_(blows: string)
 		end
 	end
 	if process.env.SHOW then
-		print("        string " .. blows .. " -> " .. tostring(player.Character:GetAttribute("String")), "damage " .. dealt(from), root.Position, player.Character:GetAttribute("WeaponFamily"), player.Character:GetAttribute("WeaponBase"), last_foe and pcall(function() return last_foe.model.PrimaryPart.Position, last_foe.hum.Health end))
+		print("        string " .. blows .. " -> " .. tostring(player.Character:GetAttribute("String")), "damage " .. dealt(from))
 	end
 	tick(0.8)
 end
@@ -375,7 +373,6 @@ if want(5) then
 	for _ = 1, 15 do
 		tick(0.1)
 		lowest = math.min(lowest, hum.Health)
-		if process.env.SHOW then print("        burn", hum.Health / hum.MaxHealth, root.Position, #st.fires, st.fires[1] and st.fires[1].pos, st.burnt, os.clock()) end
 	end
 	check(lowest < before * 0.998, "your own fire burns you", lowest / before)
 	hum.Health = hum.MaxHealth * 0.05

@@ -169,7 +169,7 @@ return function(T: any): any
 				f.fuel -= bite
 			end
 			if now > st.heartUntil and V(root.Position.X - f.pos.X, 0, root.Position.Z - f.pos.Z).Magnitude < REACH[f.size] * 0.7 then
-				singe(st, 0.012 + 0.004 * f.size)
+				singe(st, 0.018 + 0.007 * f.size)
 			end
 			if now >= f.untilT or f.fuel <= 0 then
 				table.remove(st.fires, i)

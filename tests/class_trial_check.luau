@@ -128,19 +128,6 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 					one.model:PivotTo(t.h.roblox.CFrame.new(T.spot + V.new(0, 3, 0)))
 				elseif goal == "marks" then
 					one = if T.mark and D.hpOf(T.mark) > 0 then T.mark else nil
-					if require("@lune/process").env.SHOW then
-print("        marks", T.kills, #l, inst.state, T.mark ~= nil, T.until_, T.sent, os.clock(), room.err)
-						for k = math.max(1, (T.seenPush or #t.h.pushes)), #t.h.pushes do
-							local q = t.h.pushes[k].payload
-							if type(q) == "table" and T.kills == 0 and T.sent < 6 then
-								print("          push", q.fx, q.kind, q.amount, q.what, q.line, q.id, q.ev)
-							end
-						end
-						T.seenPush = #t.h.pushes + 1
-						for _, x in room.monsters do
-							print("          foe", x.kind, x.gone, x.fallen, pcall(function() return math.floor(x.hum.Health), math.floor(x.hum.MaxHealth), x.model.PrimaryPart.Position, x.lastBy, x.lastHurt end))
-						end
-					end
 				elseif goal == "lamps" then
 					local ww = S.HunterLive.power.playHelpers.walking[w.p]
 					ww.dodgeUntil = math.huge -- (a good player: never seen)
