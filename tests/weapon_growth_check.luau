@@ -367,14 +367,16 @@ function TRY.ricochet()
 	return lost(list[2]) > 0, "a crit sprang on"
 end
 function TRY.pyre()
+	ready() -- (whatever the last one left standing is gone)
 	local list = foes(3, 5, 3)
-	list[1].hum.Health = 1
-	list[2].hum.Health = 1e7
+	-- (whichever the weapon goes for first)
+	list[1].hum.Health, list[2].hum.Health = 1, 1
 	local before = lost(list[3])
-	for _ = 1, 3 do
+	home()
+	for _ = 1, 6 do
 		blow()
 	end
-	clock(0.5)
+	clock(1)
 	return lost(list[3]) > before and told() > 0, "a fallen foe burst"
 end
 function TRY.bloodprice()

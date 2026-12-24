@@ -175,7 +175,7 @@ local function loadHarness()
 	patch("local vpCamera = {}", "local vpCamera = __rig.byInstance()", "local vpCamera = byInstance()")
 	patch("local avatarOf = {}", "local avatarOf = __rig.byInstance()", "local avatarOf = byInstance()")
 	patch("local userIds = {}", "local userIds = __rig.byInstance()", "local userIds = byInstance()")
-	patch("return wrap(realOf[p]:Clone())", "return wrap(__rig.fresh(realOf[p]:Clone()))")
+	patch("local copy = realOf[p]:Clone()", "local copy = __rig.fresh(realOf[p]:Clone())")
 	-- a mixed table over a remote: Roblox passes only its array part; so does the rig (and it
 	-- says so in Rig.remoteWarnings, once per path)
 	patch(

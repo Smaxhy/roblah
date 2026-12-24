@@ -1387,6 +1387,9 @@ function HunterLive.start(opts: any?)
 		local name = if count > comboSeen then tostring(ch:GetAttribute("ComboName") or "") else nil
 		comboSeen = count
 		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, name)
+		if hud.setWay then
+			hud:setWay(ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
+		end
 	end
 
 	-- where the player is aiming: what they're locked on to; else the mouse; on touch or a
@@ -1489,11 +1492,13 @@ function HunterLive.start(opts: any?)
 			end
 			return
 		end
+		-- (a Q goes off hollow with no MP, and a class or a weapon may make a move cheaper: the server
+		-- has the last word when it is close)
 		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
-		if manaNow() < need then
+		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("Not enough MP for %s (%d MP). Finish strings to earn it back.", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
@@ -2068,7 +2073,7 @@ function HunterLive.start(opts: any?)
 			end
 			if q ~= "" then
 				local el = Abilities.ELEMENTS[ab.element]
-				local hay = string.lower(ab.name .. " " .. ab.desc .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
+				local hay = string.lower(ab.name .. " " .. (ab.about or ab.desc) .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
 				if not string.find(hay, q, 1, true) then
 					return
 				end
@@ -2178,6 +2183,9 @@ function HunterLive.start(opts: any?)
 		end
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
+		end
+		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp then
+			hud:gainMp(d.mp.n, d.mp.why, d.mp.low)
 		end
 		if type(d.noMana) == "table" then
 			local slot = d.noMana.slot
