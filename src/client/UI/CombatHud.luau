@@ -560,7 +560,7 @@ function CombatHud:paintIdentity()
 	elseif rank >= 1 then
 		HunterUi.rankBadge(rank, size).Parent = self.badgeAt
 	end
-	self.nameLabel.Text = if class then string.upper(class.name) elseif rank >= 1 then "NO CLASS YET" else "CIVILIAN"
+	self.nameLabel.Text = if class then class.name elseif rank >= 1 then "No class yet" else "Civilian"
 	self.nameLabel.TextColor3 = if class then class.color:Lerp(WHITE, 0.15) else C.text
 	local rankWords = if rank >= 1 then string.format("%s-RANK", RANKS[rank] or "?") else nil
 	self.subLabel.Text = if rankWords then rankWords .. " HUNTER" else "No licence. Get clear, or help someone."

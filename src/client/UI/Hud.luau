@@ -322,7 +322,7 @@ function Hud.build(ctx, parent)
 		Position = UDim2.new(0, TEXT_X, 0, 16),
 		Size = UDim2.new(1, -96 - TEXT_X, 0, 32),
 		Text = "",
-		FontFace = F.display,
+		FontFace = if Theme.isHunter() then F.title else F.display,
 		TextSize = 28,
 		TextScaled = true,
 		TextColor3 = C.text,
@@ -1728,7 +1728,7 @@ function Hud:buildLeft()
 		Position = UDim2.fromOffset(0, 240),
 		Size = UDim2.new(1, 0, 0, 30),
 		Text = "",
-		FontFace = F.display,
+		FontFace = if Theme.isHunter() then F.title else F.display,
 		TextSize = 28,
 		TextScaled = true,
 		TextColor3 = C.text,
@@ -2089,7 +2089,7 @@ function Hud:setLife(life)
 			Kit.raise(self.portraitRank, 4)
 		end
 	end
-	self.nameLabel.Text = string.upper(life.first .. " " .. life.last)
+	self.nameLabel.Text = life.first .. " " .. life.last -- (as the city writes it: UI/CityMenu)
 	local work = if life.career then (life.career.rank .. ", " .. life.career.name) else "No work"
 	-- the same life a year (or more) on: the numbers roll and the year is marked (Hud:yearPassed)
 	local sameLife = previous ~= nil and previous.id == life.id
@@ -2137,7 +2137,7 @@ function Hud:setLife(life)
 				end
 			end
 			if rank then
-				local pill = HunterUi.rankPill(rank, string.upper(Theme.rankLetters[rank] .. "-rank Hunter"), 22)
+				local pill = HunterUi.rankPill(rank, Theme.rankLetters[rank] .. "-rank Hunter", 22)
 				pill.LayoutOrder = 1
 				pill.Parent = self.licence
 				Tip.attach(pill, life.form.name, life.form.desc)
