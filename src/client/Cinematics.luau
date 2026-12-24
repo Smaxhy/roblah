@@ -1611,7 +1611,10 @@ function Cinematics.step(dt: number)
 		local sh, k, eye, at, fov, roll = sample(plan, cur.t)
         if plan.stage then plan.stage(table.find(plan.shots,sh),k) end
 		-- (a boss's own scene: its body, its set, in the scene's own seconds)
-		if plan.tick then plan.tick(cur.t / (plan.scaled or 1), dt) end
+		if plan.tick and plan.tick(cur.t / (plan.scaled or 1), dt) == false then
+			finish(true)
+			return
+		end
 		if sh.collide then
 			eye = clearEye(sh.focus or at, eye, plan.ignore)
 		end
@@ -2516,6 +2519,12 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	if not B and center and size then
 		B = { center = center, size = size, bottom = center.Y - size.Y * 0.5, top = center.Y + size.Y * 0.5 }
 	end
+	-- (a menu is open: its name says it, and the menu stays yours)
+	local reading = false
+	if cfg.menu then
+		local okM, open = pcall(cfg.menu)
+		reading = okM and open == true
+	end
 	local function nameAlone()
 		P:screen(math.min(len, spec.hold + 0.55))
 		P:at(0, function()
@@ -2526,14 +2535,14 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			call("UiSounds", "play", "bossStart")
 		end)
 		-- (only its name is up: no reason to stand and wait for it)
-		if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 then
+		if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 and not reading then
 			P:at(1.2, function()
 				pcall(cfg.vote, d.encounter)
 			end)
 		end
 	end
 	-- (met before: the server knows it for this life, and then the fight waits a second and a half)
-	if Cinematics.mode() ~= "full" or S.short or d.seen == true or (S.again and d.seen == nil) or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
+	if reading or Cinematics.mode() ~= "full" or S.short or d.seen == true or (S.again and d.seen == nil) or not S.root or not S.alive or not at or not B or (B.center - S.me).Magnitude > 650 then
 		nameAlone()
 		return
 	end

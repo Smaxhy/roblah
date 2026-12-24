@@ -877,7 +877,7 @@ local function wakeBoss(inst: any, players: { any }): any
 	local room = inst.rooms[inst.at]
 	standAll(players, room)
 	step(1)
-	step(math.ceil((Dungeon.HOLD_BOSS + 0.5) / 0.25))
+	step(math.ceil((inst.intro.untilT - T.now + 0.5) / 0.25))
 	return inst.boss
 end
 -- hurt it till the next phase comes, then till its moment starts

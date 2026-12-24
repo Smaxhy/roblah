@@ -2914,6 +2914,9 @@ function HunterLive.start(opts: any?)
 		vote = function(encounter)
 			Event:FireServer("cineSkip", { encounter = encounter })
 		end,
+		menu = function()
+			return HunterLive.menuOpen ~= nil and HunterLive.menuOpen() == true
+		end,
 		-- the HUD and the dock step aside while one plays (and come back as they were)
 		hud = function()
 			local was = { combatGui.Enabled, gui.Enabled }

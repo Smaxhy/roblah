@@ -101,8 +101,13 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	if Dance then
 		Dance.stage(model, self.state)
 	end
-	P.tick = function(t: number, dt: number)
+	-- (the boss went, killed or cleared away: false, and Cinematics ends it)
+	P.tick = function(t: number, dt: number): boolean
+		if not model.Parent then
+			return false
+		end
 		self:tick(t, dt)
+		return true
 	end
 	P.cleanup = P.cleanup or {}
 	table.insert(P.cleanup, function()
@@ -285,6 +290,16 @@ function Stage:block(size: Vector3, cf: CFrame, color: Color3, material: any?, c
 	end)
 	return if ok then p else nil
 end
+-- (the same, round: an egg, a drop, a heap of snow)
+function Stage:round(size: Vector3, cf: CFrame, color: Color3, material: any?, tr: number?): any
+	local p = self:block(size, cf, color, material, nil, tr)
+	if p then
+		local sm = Instance.new("SpecialMesh")
+		sm.MeshType = Enum.MeshType.Sphere
+		sm.Parent = p
+	end
+	return p
+end
 function Stage:throw(p: any, vel: Vector3, spin: number?, life: number?, gravity: number?)
 	if not p then
 		return
@@ -300,7 +315,7 @@ function Stage:shards(at: Vector3, n: number, size: number, color: Color3, mater
 	for _ = 1, math.max(1, math.floor(n * self.few + 0.5)) do
 		local s = size * r:NextNumber(0.35, 1.1)
 		local off = V(r:NextNumber(-1, 1), r:NextNumber(-0.6, 1), r:NextNumber(-1, 1)) * (spread or 1)
-		local p = self:block(V(s * r:NextNumber(0.6, 1.3), s * r:NextNumber(0.3, 0.8), s * r:NextNumber(0.6, 1.2)), F(at + off) * A(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), color:Lerp(BLACK, r:NextNumber(0, 0.28)), material, if r:NextNumber() < 0.5 then "WedgePart" else "Part")
+		local p = self:block(V(s * r:NextNumber(0.4, 1), s * r:NextNumber(0.25, 0.6), s * r:NextNumber(0.8, 1.6)), F(at + off) * A(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), color:Lerp(BLACK, r:NextNumber(0, 0.28)), material, if r:NextNumber() < 0.8 then "WedgePart" else "Part")
 		local v = way * r:NextNumber(0.5, 1.15) + (if off.Magnitude > 0.05 then off.Unit else UP) * (o.wild or way.Magnitude * 0.45)
 		self:throw(p, v, 9, 3.5, o.g)
 	end
