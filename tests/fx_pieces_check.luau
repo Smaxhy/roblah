@@ -36,7 +36,7 @@ local function message(ab: any, class: string, o: any?): any
 	o = o or {}
 	return {
 		fx = "ability", ability = ab.id, element = o.element or ab.element, kind = ab.kind, shape = ab.shape, tier = o.tier or ab.tier, slot = o.slot or ab.slot, casterClass = class,
-		player = o.player or 1, rank = 6, at = P(o.at or at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 2, 2), to = P(o.to or to),
+		grade = o.grade, player = o.player or 1, rank = 6, at = P(o.at or at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 2, 2), to = P(o.to or to),
 		targets = { P(o.to or to), P((o.to or to) + V(5, 0, 2)) }, healed = { P(o.at or at) },
 	}
 end
@@ -73,12 +73,12 @@ local function crowd(tier: string, people: number): any
 		local from = if i == 1 then V(0, 3, 12) else V(math.cos(a) * 24, 3, math.sin(a) * 24 - 10)
 		local goal = V(math.cos(a) * 7, 3, math.sin(a) * 7 - 10)
 		g.at(0.02 + i * 0.03, function()
-			local m = message(u[1], u[2], { player = i, at = from, to = goal })
+			local m = message(u[1], u[2], { player = i, at = from, to = goal, grade = 3 })
 			m.fx, m.cast = "abilityCast", 0.4
 			GS.cast(m)
 		end)
 		g.at(0.45 + i * 0.03, function()
-			GS.play(message(u[1], u[2], { player = i, at = from, to = goal }))
+			GS.play(message(u[1], u[2], { player = i, at = from, to = goal, grade = 3 }))
 		end)
 	end
 	local made0 = GX.made
@@ -278,6 +278,41 @@ end
 
 -- ── the last touches ──
 do
+	-- the class upgrades (client/FxGrade): each one draws more than the last, in a second colour, by class
+	do
+		local Grade = h.optional("FxGrade")
+		local best = {}
+		for _, ab in h.Abilities.list do
+			if ab.slot == "G" and not ab.play and not ab.upTier and not ab.monarch and WEAPON[ab.class] and not best[ab.class] then
+				best[ab.class] = ab
+			end
+		end
+		local bad, lines = {}, {}
+		for class, ab in best do
+			local last, says = 0, {}
+			for g = 0, 3 do
+				local model = h.rig(WEAPON[class], V(0, 3, 5), 2)
+				if g > 0 then
+					h.unwrap(model):SetAttribute("UpTier", g)
+				end
+				local before = X.made
+				local I = { at = V(0, 3, 5), to = V(0, 3, -6), dir = V(0, 0, -1), floor = 0, model = model, def = ab, slot = "G", tier = ab.tier or 4, me = true, class = class, el = ab.element, targets = { V(0, 3, -6) }, radius = 10, caster = function() return V(0, 3, 5) end }
+				Hands.cast(I, 0.6)
+				Hands.play(I, { V(0, 3, -6) }, 0.05)
+				h.advance(h.now() + 6)
+				local n = X.made - before
+				table.insert(says, n)
+				if g > 0 and n <= last or (g > 0 and I.grade ~= g) then
+					table.insert(bad, string.format("%s %s grade %d: %d after %d", class, ab.id, g, n, last))
+				end
+				last = n
+			end
+			table.insert(lines, class .. " " .. table.concat(says, "/"))
+		end
+		table.sort(lines)
+		check(#bad == 0, "every class upgrade draws more of a move than the one before (pieces: " .. table.concat(lines, ", ") .. ")", said(bad))
+		check(Grade.CROWN.fighter and Grade.CROWN.mage and Grade.CROWN.assassin and Grade.CROWN.tanker and Grade.CROWN.ranger and Grade.CROWN.healer, "and has the class's own shape")
+	end
 	local taken, twice = {}, {}
 	for _, ab in h.Abilities.list do
 		local touch, manner, side = Hands.wayOf(ab.id)

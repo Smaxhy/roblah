@@ -684,6 +684,7 @@ local function info(d: any): any
 	-- (v-flash) the move's element, and how many impact beats and marks this one has drawn
 	I.el = tostring(d.element or I.def.element or "mana")
 	I.slot = d.slot or I.def.slot
+	I.up = d.grade -- (how far its caster's class has come, where it is told; else read off them: client/FxGrade)
 	I.class = d.casterClass or I.def.class -- (whose hand draws it: client/FxHands)
 	I.model = d.player and ctx.characterOf(d.player)
 	I.beats, I.decals, I.cine = 0, 0, false

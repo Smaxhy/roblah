@@ -849,12 +849,12 @@ function H.new(opts: any?)
 				local dir = (tg - hu.at).Unit
 				if (ab.cast or 0) > 0 then
 					h.at(t0, function()
-						SkillFx.cast({ fx = "abilityCast", ability = ab.id, element = ab.element, tier = ab.tier, slot = ab.slot, player = i, at = P(hu.at), cast = ab.cast, floor = 0 })
+						SkillFx.cast({ fx = "abilityCast", grade = 3, ability = ab.id, element = ab.element, tier = ab.tier, slot = ab.slot, player = i, at = P(hu.at), cast = ab.cast, floor = 0 })
 					end)
 				end
 				h.at(t0 + (ab.cast or 0), function()
 					SkillFx.play({
-						fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot,
+						fx = "ability", grade = 3, ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot,
 						player = i, rank = 6, at = P(hu.at), dir = P(dir), floor = 0, radius = ab.radius, range = ab.range, duration = ab.duration,
 						to = P(tg), from = P(hu.at), target = P(tg), hits = ab.hits or 3,
 						targets = { P(tg), P(monsters[((i * 7 + k) % 20) + 1]), P(monsters[((i * 11 + k) % 20) + 1]) },

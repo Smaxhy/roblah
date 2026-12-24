@@ -20,6 +20,7 @@ local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxHands = {}
 local X: any = FxPieces
+local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
@@ -68,6 +69,10 @@ function FxHands.look(I: any): any
 		P.core = P.hue
 	end
 	P.I = I
+	if I.grade == nil then
+		I.grade, I.second = Grade.of(I)
+	end
+	Grade.dress(P, I.grade, I.second)
 	P.weight = if I.def.monarch and ult then 6 elseif ult then 5 elseif P.tier >= 4 or I.awakened then 4 else 3
 	P.soft = FxHands.classOf(I) == "healer"
 	P.R = X.REACH[P.weight]
@@ -215,7 +220,10 @@ function FxHands.cast(I: any, t: number): boolean
 			return I.caster() - from
 		end
 	end
-	local ok, err = pcall(f, P, t)
+	local ok, err = pcall(function()
+		f(P, t)
+		Grade.wind(P, t)
+	end)
 	if not ok then
 		warn("[FxHands] " .. tostring(I.class) .. " wind-up: " .. tostring(err))
 	end
@@ -511,10 +519,12 @@ function FxHands.wayOf(id: string?): (number, number, number)
 end
 -- its own way of landing, over the class's blow
 local function ownWay(P: any, at: Vector3)
+	local touch, manner = FxHands.wayOf(P.I and P.I.def.id)
+	P.variant = (touch + manner) % 4 + 1
+	Grade.land(P, at)
 	if P.low then
 		return
 	end
-	local touch, manner = FxHands.wayOf(P.I and P.I.def.id)
 	MANNER[manner](P, at)
 	TOUCH[touch](P, at)
 end

@@ -203,7 +203,19 @@ if opt.plays then
 		h.advance(t0 + last + 30)
 	end
 end
-for _, spec in list do
+-- --grades=<subclass>: the same move by a Hunter with no upgrade, S+, SS+ and SSS+, a row each
+local grades: any = nil
+if opt.grades then
+	grades = {}
+	out.layout = { cols = 5, w = 460, h = 262, pad = 1 }
+	local first = list[1]
+	list = {}
+	for g = 0, 3 do
+		table.insert(list, first)
+		table.insert(grades, { g, opt.grades })
+	end
+end
+for at_i, spec in list do
 	local parts = string.split(spec, ":")
 	local class, id, element, weapon = parts[1], parts[2], parts[3], parts[4]
 	local ab = A.byId[id]
@@ -218,6 +230,11 @@ for _, spec in list do
 	local far = tonumber(opt.far) or (if (ab.range or 30) < 12 then 5 else 11)
 	local to = V(0, 3, 5 - far)
 	h.casterModel = h.rig(weapon or WEAPON[class], at, 2)
+	local gr = grades and grades[at_i]
+	if gr and gr[1] > 0 then
+		h.unwrap(h.casterModel):SetAttribute("UpTier", gr[1])
+		h.unwrap(h.casterModel):SetAttribute("Subclass", gr[2])
+	end
 	h.player = { Character = h.casterModel, UserId = 1 }
 	local real = h.unwrap(h.casterModel)
 	local place = placer(real)
@@ -281,7 +298,11 @@ for _, spec in list do
 	c.cast, c.targets, c.to = cast, nil, nil
 	PA.cast(h.casterModel, ab.slot, cast)
 	h.SkillFx.cast(c)
-	if kit then
+	if grades then
+		run(cast * 0.8)
+		shoot(({ "no upgrade", "S+", "SS+", "SSS+ (Monarch)" })[at_i] .. "  " .. ab.name)
+		run(cast * 0.2)
+	elseif kit then
 		run(cast)
 	else
 		run(cast * 0.45)
@@ -298,6 +319,17 @@ for _, spec in list do
 		wait = math.clamp(far / (ab.speed or 130), 0.05, 1.2)
 	elseif type(ab.delay) == "number" then
 		wait = math.clamp(ab.delay, 0.05, 1.5)
+	end
+	if grades then
+		local u = math.max(0.02, wait)
+		for _, x in { 0.12, 0.3, 0.6, 1.5 } do
+			run(u + x)
+			shoot(string.format("+%.1f", x))
+			u = -x
+		end
+		run(4)
+		PA.release(h.casterModel)
+		continue
 	end
 	if every then
 		run(math.max(0.02, wait) + 0.2)
