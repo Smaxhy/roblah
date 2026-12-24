@@ -19,6 +19,9 @@
 	  9  Studio: said plainly, nothing touched
 	 10  never two servers with the same life, and nothing lost, over all of it and over 60 random
 	     moves with failures
+	 11  still everybody's world: a guild war, a best life, an island record and the news made in a
+	     friends' server reach every other server, also when the stores were down as it happened; a
+	     name Roblox's filter refuses and a logo nobody knows are not shown
 ]]
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -185,6 +188,37 @@ local function dataStore(name: string): any
 	end
 	return ds
 end
+local function orderedStore(name: string): any
+	local ds = dataStore(name)
+	local base = ds.UpdateAsync
+	function ds:UpdateAsync(key, fn)
+		return base(ds, key, function(old)
+			local v = fn(old)
+			assert(v == nil or type(v) == "number" and v % 1 == 0, "an ordered store holds whole numbers")
+			return v
+		end)
+	end
+	function ds:GetSortedAsync(up, size)
+		assert(size <= 100, "100 a page")
+		hop(0.1)
+		if World.dsDown then
+			error("502: DataStore down")
+		end
+		local rows = {}
+		for k, v in World.ds do
+			if string.sub(k, 1, #name + 1) == name .. "/" then
+				table.insert(rows, { key = string.sub(k, #name + 2), value = v })
+			end
+		end
+		table.sort(rows, function(a, b)
+			return if up then a.value < b.value else a.value > b.value
+		end)
+		return { GetCurrentPage = function()
+			return table.move(rows, 1, math.min(size, #rows), 1, {})
+		end }
+	end
+	return ds
+end
 local function hashMap(name: string): any
 	World.maps[name] = World.maps[name] or {}
 	local m = World.maps[name]
@@ -313,6 +347,15 @@ local function newServer(o: any?): any
 		end },
 		DataStoreService = { GetDataStore = function(_, name)
 			return dataStore(name)
+		end, GetOrderedDataStore = function(_, name)
+			return orderedStore(name)
+		end },
+		TextService = { FilterStringAsync = function(_, text, uid)
+			assert(PlayersS:GetPlayerByUserId(uid), "the filter wants a player who is here")
+			hop(0.05)
+			return { GetNonChatStringForBroadcastAsync = function()
+				return (string.gsub(text, "Badword", "#######"))
+			end }
 		end },
 		MemoryStoreService = { GetHashMap = function(_, name)
 			return hashMap(name)
@@ -368,6 +411,7 @@ local function newServer(o: any?): any
 		CFrame = { lookAt = function(a)
 			return a
 		end },
+		Enum = { TextFilterContext = { PublicChat = "PublicChat" } },
 	}
 	local ProfileStore = Loader.require(root.ProfileStore)
 	local S: any = { handlers = {}, sessions = {}, moving = {}, HunterLive = {} }
@@ -412,6 +456,25 @@ local function newServer(o: any?): any
 	local open = Loader.require(root.SaveMoves).install(S, { store = ProfileStore.New("Test", TEMPLATE) })
 	local F = Loader.require(root.FriendServers).install(S, { studio = o.studio or false })
 	srv.F = F
+	S.deeds = {}
+	S.City = { fromAfar = function(d)
+		table.insert(S.deeds, d)
+	end }
+	S.cityGuildName = function(g)
+		return ({ "Jade", "Ember", "Dawn" })[g.id]
+	end
+	S.cityGuildMembers = function()
+		return { 1, 2 }
+	end
+	S.guildLogoOk = function(logo)
+		return logo.shape == "shield"
+	end
+	Loader.require(root.Worldwide).install(S, { GuildWars = { seasonOf = function()
+		return { id = 5, name = "Season 5" }
+	end } })
+	srv.Leaderboards = Loader.require(root.Leaderboards)
+	srv.Outbox = Loader.require(root.Outbox)
+	srv.best = Loader.require(root.HunterLive.IslandBest).new({ "saltwind" })
 	-- (like server/init: the save opened, then where they come from)
 	function srv.join(name: string, uid: number, payload: any?): any
 		local p: any = { Name = name, DisplayName = name, UserId = uid, Parent = PlayersS, payload = payload, attrs = {} }
@@ -829,6 +892,69 @@ local s9b = St.call(51, "fsAsk", { userId = 52 })
 settle(1)
 check(type(s9.res.cant) == "string" and not s9b.res.ok and s9b.res.error == s9.res.cant and World.tele.calls == calls9, "said plainly: " .. tostring(s9.res.cant))
 check(lifeOf(51).money == 151, "and play goes on")
+
+print("11. still everybody's world")
+local far = whereIs(43).srv -- (Pia and Uma, on their own server)
+check(far.own ~= nil, "(Pia and Uma are on a server of their own)")
+far.best.load()
+A.best.load()
+local pia, ann = whereIs(43).p, A.join("Ann", 71)
+settle(3)
+newLife(71, "Ann")
+local since = #A.pushes
+World.dsDown = true
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 180, "won", 1)
+far.Leaderboards.submit("best", 43, 940, { name = "Pia", life = "Pia Han", age = 91 })
+far.best.record("saltwind", { score = 60, words = "3 of 4 tasks held" }, 2)
+settle(6)
+check(far.Outbox.waiting() == 3 and far.S.World.board() ~= nil, "the stores are down: three results wait", far.Outbox.waiting())
+World.dsDown = false
+settle(20)
+check(far.Outbox.waiting() == 0, "the stores are back: all three are sent", far.Outbox.waiting())
+A.S.World.war({ id = 1, owner = ann }, 120, "lost", 1)
+whereIs(44).srv.S.World.war({ id = 3, owner = whereIs(44).p, name = "Badword Boys", logo = { shape = "rude" } }, 90, "draw", 2)
+settle(5)
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 180, "won", 1)
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 40, "lost", 3)
+settle(5)
+task_.spawn(A.S.World.readBoard)
+settle(5)
+local rows = A.S.World.board().rows
+check(#rows == 3 and rows[1].name == "Quiet Harbour" and rows[1].points == 220 and rows[1].wins == 1 and rows[1].losses == 1, "a public server's board: Pia's guild first, each war counted once", rows[1] and (rows[1].name .. " " .. rows[1].points))
+check(rows[1].logo ~= nil and rows[2].name == "Jade" and rows[2].points == 120, "its logo is one we know; a guild with no name of its own is its crest's")
+check(rows[3].name == "Dawn" and rows[3].logo == nil, "a name the filter refuses and an unknown logo aren't shown", rows[3].name)
+local lb = nil :: any
+task_.spawn(function()
+	lb = A.Leaderboards.view("best", 71)
+end)
+settle(5)
+check(lb and lb.entries[1] and lb.entries[1].value == 940 and lb.entries[1].name == "Pia" and lb.entries[1].life == "Pia Han", "Pia's best life is on a public server's rankings", lb and #lb.entries)
+A.best.of("saltwind")
+now += 700 -- (ten minutes later)
+A.best.of("saltwind")
+settle(3)
+check(A.best.of("saltwind") and A.best.of("saltwind").score == 60, "the island's record is known on the other server", A.best.words("saltwind"))
+far.S.World.news("GUILD WAR OVER: Quiet Harbour beat Ember.", "news")
+far.S.World.deed({ act = "saved", name = "Pia Han", at = BASE + math.floor(now) })
+settle(60)
+local heard = 0
+for _, n in told(A, 71, "news", since) do
+	heard += if n.text == "GUILD WAR OVER: Quiet Harbour beat Ember." then 1 else 0
+end
+check(heard == 1 and #A.S.deeds == 1 and A.S.deeds[1].name == "Pia Han", "the news and the deed reach a public server, once", heard .. ", " .. #A.S.deeds)
+World.msgDown = true
+far.S.World.news("Saltwind Isle is free. A crew of 2 held it.", "good")
+settle(200)
+heard = 0
+for _, n in told(A, 71, "news", since) do
+	heard += if string.find(n.text, "A crew of 2", 1, true) then 1 else 0
+end
+World.msgDown = false
+check(heard == 1, "with messages down it comes a little later", heard)
+local Z = newServer()
+Z.join("Zoe", 72)
+settle(8)
+check(#Z.S.deeds >= 1 and #told(Z, 72, "news", 0) == 0, "a new server knows the deeds, and doesn't read out old news", #Z.S.deeds)
 
 print("10. sixty random moves")
 local crowd = {}

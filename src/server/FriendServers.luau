@@ -489,6 +489,9 @@ function FriendServers.install(S: any, opts: any?): any
 		if S.adminLeft then
 			pcall(S.adminLeft, p, session) -- (a test preset doesn't travel)
 		end
+		for _, fn in S.leaveHooks or {} do
+			pcall(fn, p, session)
+		end
 		local spot = session.citySpot
 		waiting[p] = { dest = dest, at = math.huge, tries = 0, walk = walk, spot = spot, onBack = o.onBack, group = o.group, quiet = o.quiet }
 		local ok, why = S.letGo(p, function(data: any)

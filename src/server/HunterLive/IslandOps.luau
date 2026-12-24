@@ -1992,6 +1992,14 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player], result = if outcome == "won" or ops.nobody then nil else ops.result.words .. (if ops.result.beaten then ". Further than any crew before you." else ".") } })
 			end
 		end
+		-- (every server hears of an island freed, or of a crew that got further than any before)
+		if S.World and crew > 0 and not ops.nobody and not run.forced and not tested then
+			if outcome == "won" then
+				pcall(S.World.news, string.format("%s is free. A crew of %d held it.", def.name, crew), "good")
+			elseif ops.result.beaten then
+				pcall(S.World.news, string.format("%s: a crew of %d got further than any before. %s.", def.name, crew, ops.result.words))
+			end
+		end
 		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost .. " The crew got this far: " .. ops.result.words .. ".", if outcome == "won" then "good" else "bad")
 		if outcome == "won" then
 			tools.mark(run.arc, def.name, def.mark, (R.harbor and R.harbor.stonePlace()) or tools.homeSpot() + V(-8, 0, 6), Color3.fromRGB(def.color[1], def.color[2], def.color[3]))

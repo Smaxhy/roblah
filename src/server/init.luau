@@ -596,7 +596,7 @@ function Server.start()
 				end
 			end
 			if Config.chatNews ~= false and (lantern.fateRarity or 0) >= 4 then
-				City.news(string.format("%s %s's life ended as %s.", life.first, life.last, lantern.title or life.fate), "good")
+				City.news(string.format("%s %s's life ended as %s.", life.first, life.last, lantern.title or life.fate), "good", not life.tested)
 			end
 		end
 		lantern.lunacy = Progress.onLifeEnd(data, #fresh)
@@ -610,7 +610,7 @@ function Server.start()
 		-- every finished life earns a surname roll
 		data.rolls = (data.rolls or 0) + 1
 		if Config.chatNews ~= false and life.age >= 95 then
-			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or (if Content.hunterWorld then "A long life, well lived." else "A long life in the City.")), "good")
+			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or (if Content.hunterWorld then "A long life, well lived." else "A long life in the City.")), "good", not life.tested)
 		end
 		while #data.lanterns > (Config.maxLanterns or 60) do
 			local removed = false
@@ -2117,6 +2117,12 @@ end
 		end,
 	})
 
+	-- (BitLeveling) news, deeds and the guilds' season, the same on every server (server/Worldwide)
+	install("worldwide", function()
+		if Content.hunterWorld then
+			require(script.Worldwide).install(S)
+		end
+	end)
 	-- (BitLeveling) a server of your own with your friends (server/FriendServers)
 	install("friend servers", function()
 		if Content.hunterWorld then
