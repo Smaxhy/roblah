@@ -64,7 +64,7 @@ return function(K)
 					b:flat(room, side * 14, k * 22 - 6, 6, 0.6, BRASS, M.Metal)
 				end
 			end
-			b:flat(room, 0, room.D / 2, 3, room.D - 4, rgb(240, 190, 40), M.SmoothPlastic)
+			b:flat(room, 0, room.D / 2, 2.4, room.D - 4, rgb(156, 118, 44), M.Metal)
 			-- gears turning overhead
 			for k = 1, 3 do
 				local d = r(20, 30)

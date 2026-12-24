@@ -202,6 +202,8 @@ if what == "city" then
 		shot("river", V3.new(bridge.X - 170, Map.RIVER.promY + 6, (Map.RIVER.wall0 + Map.RIVER.water0) / 2), V3.new(bridge.X, 34, bridge.Z + 20)),
 		shot("park", tv + V3.new(-250, 9, -160), tv + V3.new(0, 110, 0)),
 		shot("harbor", Map.blockCenter(13, 9) + V3.new(-62, 7, 62), Map.blockCenter(15, 10) + V3.new(0, 26, 0)),
+		shot("southbank", Map.crossing(3, 14) + V3.new(-9, 6, 44), Map.crossing(3, 14) + V3.new(16, 20, -120)),
+		shot("newtown", Map.crossing(14, 14) + V3.new(-9, 6, 44), Map.crossing(14, 14) + V3.new(20, 24, -120)),
 		shot("roof", Map.blockCenter(5, 6) + V3.new(0, 74, 60), Map.blockCenter(12, 1) + V3.new(0, 60, 0)),
 		shot("roof_west", Map.blockCenter(2, 9) + V3.new(0, 66, 20), V3.new(-e - 300, 70, 160)),
 		shot("edge_street", V3.new(-e + 19, 6, 60), V3.new(-e - 60, 26, -190)),

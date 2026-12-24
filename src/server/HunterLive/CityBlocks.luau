@@ -111,7 +111,7 @@ function B.residential(parent,center,c,tall,building,part,deco,tree,bench,height
         local h=math.floor(high*ratio)
         local sign=if z<0 then -1 else 1
         local model=building(parent,center+V(x,0,z),w,d,h,{
-            front=if z<0 then "n" else "s",look="apartment",hide={e=true,w=true},
+            front=if z<0 then "n" else "s",look="apartment",hide={e=true,w=true},ends=true,
             color=homes[1+(c.i*7+c.j*3+count)%4],awning=accent})
         -- Keep all facade pieces inside the tower model during war damage.
         local wall=draw(model,center,deco)
