@@ -5605,7 +5605,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- (v0.18) a follow-up of what this life is about comes without a crowd around it
 	count = Focus.count(self, life, count)
 	self:rollEvents(life, count)
-	-- (pack.lifeStory) and when nobody new has come for some years, somebody does
+	-- (pack.lifeStory) and when nothing new has come for some years, something does
 	local people = pack.lifeStory and pack.lifeStory.people and pack.lifeStory.people(self, life)
 	for _, only in people or {} do
 		local before = #life.queue
