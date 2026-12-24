@@ -799,7 +799,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 			self:summary(d)
 		end
 	elseif before and before.boss and d.boss and (d.boss.phase or 1) > (before.boss.phase or 1) then
-		self:moment({ title = string.format("PHASE %d", d.boss.phase), sub = d.boss.name, color = K.danger, hold = 1.6 })
+		self:moment({ title = string.format("PHASE %d", d.boss.phase), sub = d.boss.name, color = K.danger, hold = 1.1 })
 	end
 end
 
@@ -818,7 +818,7 @@ function CombatHud:paintTracker()
 	if d then
 		local room = d.room or {}
 		local carried, fork = type(d.carried) == "table" and d.carried or {}, type(d.fork) == "table" and d.fork or {}
-		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
+		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(d.boss ~= nil or d.opponent ~= nil), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
 	else
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.far), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
@@ -912,6 +912,18 @@ function CombatHud:paintTracker()
 		if self.trackMid then
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
 		end
+		-- (a phone with a boss up: the boss's bar says what to do, so the Gate keeps one line)
+		local thin = not self.wide and inside and (d.boss ~= nil or d.opponent ~= nil)
+		self.trackTitle.Visible = not thin
+		if thin then
+			if self.trackMid then
+				self.trackMid.Visible = false
+			end
+			self.objective.Visible = false
+			if room and not c and not forkText then
+				self.trackKind.Text = string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
+			end
+		end
 		local armed = self.leaveArmed and self.clock - self.leaveArmed < 3
 		-- (cleared: the button is the way home, green, one press)
 		self.gateCleared = d.state == "won"
@@ -928,6 +940,7 @@ function CombatHud:paintTracker()
 		self.tracker.Visible = true
 	else
 		local n = self.s.nearby
+		self.trackTitle.Visible = true
 		self.trackRoom.Visible = false
 		self.trackLeft.Visible = false
 		self.carryTag.Visible = false
@@ -1323,17 +1336,42 @@ function CombatHud:paintParty()
 	end
 	self.party.Visible = true
 	self:placeTarget()
+	-- (a phone: two thin rows, whoever needs you first. A bar over half doesn't move anyone up,
+	-- so the rows don't swap about while everyone is well)
+	local rows = {}
 	for i, m in list do
-		if i > 5 then
+		if i <= 5 then
+			table.insert(rows, { i = i, m = m })
+		end
+	end
+	if not self.wide then
+		local function want(e: any): number
+			local share = math.clamp((tonumber(e.m.hp) or 0) / math.max(1, tonumber(e.m.maxHp) or 1), 0, 1)
+			if e.i == healAt then
+				return -1
+			elseif e.m.down == true or share <= 0 then
+				return 0
+			end
+			return if share < 0.5 then share else 1
+		end
+		table.sort(rows, function(a, b)
+			local x, y = want(a), want(b)
+			return if x ~= y then x < y else a.i < b.i
+		end)
+	end
+	local most = if self.wide then 5 else 2
+	for n, e in rows do
+		if n > most then
 			break
 		end
+		local i, m = e.i, e.m
 		local down = m.down == true or (tonumber(m.hp) or 1) <= 0
 		-- (going in together: a Hunter carried through a Gate over their rank says so; on a phone,
 		-- where the name needs the room, by the gold alone)
 		local carried = m.carried ~= nil and m.carried ~= false
 		-- (a row grows to fit the name: a long one takes two lines, never an "...")
 		local mark = healAt == i
-		local row = plate({ Name = "Member", Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i }, if mark then C.accent elseif down then C.crimson else nil, 0.16)
+		local row = plate({ Name = "Member", Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = n }, if mark then C.accent elseif down then C.crimson else nil, 0.16)
 		row.BackgroundTransparency = if mark or down then 0.2 else 0.45
 		row:SetAttribute("HealTarget", mark)
 		local edge = row:FindFirstChildOfClass("UIStroke")
@@ -1341,8 +1379,13 @@ function CombatHud:paintParty()
 			edge.Thickness = if mark then 1.6 else 1
 			edge.Transparency = if mark then 0 elseif down then 0.5 else 1
 		end
-		Kit.padding(3, 6, 5, 6).Parent = row
-		Kit.list(3).Parent = row
+		if self.wide then
+			Kit.padding(3, 6, 5, 6).Parent = row
+		else
+			Kit.padding(1, 6, 3, 6).Parent = row
+			row.Size = UDim2.new(1, 0, 0, 20)
+		end
+		Kit.list(if self.wide then 3 else 1).Parent = row
 		row.Parent = self.party
 		local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = row })
 		local icon = HunterUi.classIcon(m.class, 14, if down then C.faint else nil)
@@ -1352,9 +1395,9 @@ function CombatHud:paintParty()
 		local long = carried and not down and self.wide
 		local stateText = if down then "DOWN" elseif mark then "HEAL" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
 		local stateW = if down or mark then 44 elseif long then 80 else 14
-		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextWrapped = true, Parent = top })
+		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextWrapped = self.wide, TextTruncate = if self.wide then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 5, order = 2 })
+		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = if self.wide then 5 else 3, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end
@@ -1540,10 +1583,30 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tier })
 	end
 	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Theme.tint.blue, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
-	b.Activated:Connect(function()
+	-- (it goes as the finger comes down, so a held move can be held; let go is told too)
+	local pressed = 0
+	b.MouseButton1Down:Connect(function()
+		pressed = os.clock()
 		self:act("skill", { slot = slot })
 	end)
-	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, lit = 0, shown = -1 }
+	b.MouseButton1Up:Connect(function()
+		self:act("skillUp", { slot = slot })
+	end)
+	b.MouseLeave:Connect(function()
+		if self:againOn(slot, true) then
+			self:act("skillUp", { slot = slot })
+		end
+	end)
+	b.Activated:Connect(function()
+		-- (a controller's or a key's press has no "down" of its own)
+		if os.clock() - pressed > 1.5 and not self:againOn(slot, true) then
+			self:act("skill", { slot = slot })
+		end
+	end)
+	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
+	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
+	new("UICorner", { CornerRadius = UDim.new(0, 5), Parent = again })
+	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
 function CombatHud:buildBar()
@@ -1794,6 +1857,31 @@ function CombatHud:paintCosts()
 end
 function CombatHud:setCooldown(slot: string, left: number, length: number?)
 	self.s.ready[slot] = { at = self.clock + math.max(0, left), length = math.max(0.1, length or left) }
+end
+-- a move waits for its key again (or, `hold`, to be let go) for `left` seconds; 0: no more
+function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boolean?)
+	self.again = self.again or {}
+	self.again[slot] = if left > 0 then { untilT = os.clock() + left, hold = hold == true } else nil
+	local u = self.slotUi and self.slotUi[slot]
+	if u and u.again then
+		u.again.Text = word or "AGAIN"
+		u.again.Visible = left > 0
+		if left > 0 then
+			local mine = self.again[slot]
+			task.delay(left, function()
+				if self.again[slot] == mine then
+					self.again[slot] = nil
+					if u.again.Parent then
+						u.again.Visible = false
+					end
+				end
+			end)
+		end
+	end
+end
+function CombatHud:againOn(slot: string, hold: boolean?): boolean
+	local a = self.again and self.again[slot]
+	return a ~= nil and os.clock() < a.untilT and (not hold or a.hold)
 end
 function CombatHud:onCooldown(slot: string): boolean
 	local r = self.s.ready[slot]

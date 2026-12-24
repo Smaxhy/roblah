@@ -3,10 +3,16 @@
 	wear. No option builds a piece of the old look (part-built clothes, tailored shells, the kit's old
 	bodies and helms), and no other script puts a person together out of blocks.
 		lune run tests/one_body_check
+	The list it walks: every option of the creator; every preset, class set and armour; every accessory;
+	everything the shops and Gates sell to wear; the creator's basics and spins; the named people, the
+	guilds' masters, the townspeople and the Hunters a Gate, a guild war or a rogue hunt brings; and
+	what lives saved before all this can hold. Each option also has to give a piece of its own, not
+	another's in the same colours.
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local process = require("@lune/process")
+local serde = require("@lune/serde")
 local Loader = require("./loader")
 local I = roblox.Instance
 Loader.globals = {
@@ -105,6 +111,124 @@ for _, c in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
 			look("class set", c .. " " .. tier .. "/" .. style, Looks.wearSet(base, Looks.gearSet(c, tier, style)), { class = c, rank = tier })
 		end
 	end
+end
+
+-- ── the people of the game, the shops, the spins ──
+local Wardrobe = Loader.require(shared.Hunter.Wardrobe)
+local PersonLooks = Loader.require(shared.Hunter.PersonLooks)
+local Wearables = Loader.require(shared.Hunter.Wearables)
+for _, seed in { 1, 2 } do
+	for _, b in Wardrobe.basics(seed) do look("the creator's basics", b.name .. " #" .. seed, Wardrobe.applyBasic(base, b), { civilian = b.cat == "civilian" }) end
+end
+do
+	local ids = {}
+	for id in PersonLooks.PEOPLE do table.insert(ids, id) end
+	table.sort(ids)
+	for _, id in ids do
+		look("a named person", id, (Looks.forPerson(id, nil, { class = "fighter", rank = 4 })), { class = "fighter", rank = 4 })
+		look("a named person", id .. " (off duty)", (Looks.forPerson(id, nil, { civilian = true })), { civilian = true })
+	end
+end
+for i = 1, 100 do
+	look("a townsperson", "civ:" .. i, (Looks.forPerson("civ:7:" .. i, nil, { civilian = true, crowd = true, mixed = true, student = i % 7 == 0 })), { civilian = true })
+	local c = Looks.CLASSES[i % #Looks.CLASSES + 1].id
+	look("a Hunter in the world", "hunter:" .. i, (Looks.forPerson("hunter:7:" .. i, nil, { class = c, crowd = true, mixed = true })), { class = c, rank = i % 6 + 1 })
+end
+do
+	local sold, bare = 0, {}
+	for _, w in Wearables.list do
+		local v = Wearables.visualOf(w)
+		sold += 1
+		local boots = GarbSets.WORN_BOOTS[w.id]
+		if boots and Looks.find("SHOES", boots) then
+			look("something sold to wear", w.id, base, { bootsGear = w.id })
+		elseif not v or not Accessories.find(v) then
+			table.insert(bare, w.id)
+		else
+			look("something sold to wear", w.id, base, { accessories = { v } })
+		end
+	end
+	if #bare > 0 then bad("sold with nothing to show for it", #bare .. " of " .. sold .. ": " .. table.concat(bare, ", ", 1, math.min(8, #bare))) end
+end
+
+-- ── nothing a recipe names is missing ── (Garb.wear leaves out a piece it doesn't know)
+do
+	local named, lost = 0, {}
+	local function recipe(who: string, list: { any }?)
+		for _, q in list or {} do
+			named += 1
+			if not Garb.info(q[1]) then lost[q[1]] = who end
+		end
+	end
+	for _, d in Looks.ARMOR do
+		recipe(d.id, GarbSets.armor(d))
+		-- (and each word of a set draws something: take it out, and the set looks different)
+		if d.set then
+			local function key(x: any): string
+				local k = {}
+				for _, q in GarbSets.armor(x) or {} do table.insert(k, q[1] .. tostring(q.side) .. serde.encode("json", q[2] or {})) end
+				return table.concat(k, "|")
+			end
+			local whole = key(d)
+			for word, v in d.set do
+				-- (big: folded into the shoulders' own size; the signature sets have shoulders of their own)
+				if word == "big" or word == "trim" or d.tier == 6 or (word == "elbows" and (d.set.shoulders == "layered" or d.set.shoulders == "winged")) then continue end -- (an elbow under a big shoulder's lames is covered; trim: hard plate shines anyway)
+				local less = table.clone(d)
+				less.set = table.clone(d.set)
+				less.set[word] = nil
+				if key(less) == whole then bad("a set's word that draws nothing", word .. " = " .. tostring(v) .. " in " .. d.id) end
+			end
+		end
+	end
+	for id, w in GarbSets.WORN_ARMOR do recipe(id, w.pieces) end
+	for _, d in Looks.HEADWEAR do recipe(d.id, GarbSets.headwear(d.id)) end
+	for _, d in Looks.SHOES do recipe(d.id, GarbSets.shoes(d.id)) end
+	for _, d in Looks.TOPS do recipe(d.id, GarbSets.top(d, {})) end
+	for _, d in Looks.BOTTOMS do recipe(d.id, GarbSets.bottom(d, {})) end
+	for spot, kinds in Accessories.KINDS do
+		for kind in kinds do
+			local l = {}
+			for _, n in GarbSets.jewel(spot, kind) or {} do table.insert(l, { n }) end
+			recipe(spot .. " " .. kind, l)
+		end
+	end
+	for n, who in lost do bad("a piece nobody modelled", n .. " (" .. who .. ")") end
+	print(string.format("  %d pieces named in the recipes", named))
+end
+
+-- ── each option its own ──
+do
+	local stand = table.clone(base)
+	stand.top, stand.bottom, stand.shoes, stand.hair = "tee", "slacks", "sneakers", "k_buzz"
+	local function pieces(l: any, o: any?): string
+		o = o or {}
+		o.npc, o.weapon = true, false
+		local rig = R6Rig.build(l, o)
+		local set, t = {}, {}
+		for _, p in rig:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("GarbMesh") and not p:GetAttribute("GarbBody") then set[p:GetAttribute("GarbMesh") .. " " .. tostring(p.Color) .. " " .. p.Material.Name] = true end
+		end
+		rig:Destroy()
+		for k in set do table.insert(t, k) end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	local n = 0
+	local function all(kind: string, list: { any }, wear: (any, any) -> any)
+		local seen = {}
+		for _, d in list do
+			n += 1
+			local l = table.clone(stand)
+			local k = pieces(l, wear(l, d))
+			if seen[k] then bad("two options that look the same", kind .. " " .. tostring(d.id) .. " and " .. seen[k]) end
+			seen[k] = seen[k] or tostring(d.id)
+		end
+	end
+	for list, field in { TOPS = "top", BOTTOMS = "bottom", SHOES = "shoes", GLOVES = "gloves", ARMOR = "armor", HEADWEAR = "headwear", BACK = "back", EXTRAS = "extra", BEARD = "beard" } do
+		all(field, Looks[list], function(l, d) l[field] = d.id return nil end)
+	end
+	all("accessory", Accessories.list, function(l, d) l.accessories = { d.id } return nil end)
+	checks += n
 end
 
 -- no other script makes a person: only R6Rig names the limbs of a new body

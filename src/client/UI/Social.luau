@@ -314,7 +314,12 @@ function Social.store(ctx, layer: Instance)
 		if sheet.isClosed() then
 			return
 		end
-		local wide = content.AbsoluteSize.X >= 620
+		-- (one or two things to sell: a card with one under the other, not an empty page)
+		local few = store == nil or #store <= 2
+		if Theme.isHunter() then
+			sheet.hug(few)
+		end
+		local wide = content.AbsoluteSize.X >= 620 and not (few and Theme.isHunter())
 		local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
 		local meta = ctx.state.meta or {}
 
@@ -407,10 +412,15 @@ function Social.store(ctx, layer: Instance)
 			table.insert(names, t)
 		end
 		aisle = aisle or "Everything"
-		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, ZIndex = 2, Parent = content }, {
+		-- (tabs only when they show different things)
+		local tabs = sellsLunacy or #tiers > 1
+		if not tabs then
+			aisle = "Everything"
+		end
+		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, Visible = tabs, ZIndex = 2, Parent = content }, {
 			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.clamp(#names, 5, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
-		for i, name in names do
+		for i, name in if tabs then names else {} do
 			local on = name == aisle
 			local b = Kit.button({ name = "Aisle_" .. i, text = "", style = if on then "secondary" else "ghost", size = UDim2.fromScale(1, 1), order = i, zIndex = 3, onClick = function()
 				aisle = name

@@ -301,7 +301,7 @@ local GHOST_SKIP = { HumanoidRootPart = true, FaceBit = true }
 local function ghostPieces(model: Model, cap: number): { BasePart }
 	local list = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.5 and not GHOST_SKIP[d.Name] and string.sub(d.Name, 1, 6) ~= "Weapon" and d.Parent == model then
+		if d:IsA("BasePart") and d.Transparency < 0.5 and not GHOST_SKIP[d.Name] and string.sub(d.Name, 1, 6) ~= "Weapon" and (d.Parent == model or d:GetAttribute("GarbLaid")) then
 			table.insert(list, d)
 		end
 	end

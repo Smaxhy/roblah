@@ -1876,7 +1876,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 			local up = WL.add(life, held, WL.GAIN.raid * rank)
 			if up then
 				local def = sim.pack.gear and sim.pack.gear[held]
-				table.insert(extra, { kind = "system", tone = "good", text = string.format("Your %s reached level %d: +%d%% damage.", (def and def.name) or "weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
+				table.insert(extra, { kind = "system", tone = "good", text = string.format("Your %s reached level %d: +%d%% weapon power.", (def and def.name) or "weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
 			end
 		end
 	end

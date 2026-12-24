@@ -313,7 +313,9 @@ EXPECT["combat-raid"] = function(h)
 			members += 1
 		end
 	end
-	check(root ~= nil and root.Party.Visible and members == 3, "the party's frames (3)")
+	-- (a phone shows the two who need you first)
+	local want = if h.device.width < 700 then 2 else 3
+	check(root ~= nil and root.Party.Visible and members == want, string.format("the party's frames (%d of %d)", members, want))
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
 end
 -- the city's one menu and the small fight menu (client/UI/CityMenu)

@@ -62,12 +62,15 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	})
 	local low = false
 	local rest = UDim2.fromScale(0.5, 1)
+	local frame = if page then Kit.FRAME.page else Kit.FRAME.card
+	local hugged = false
+	local inner: number? = nil -- (hug: what the page holds, in its own pixels)
 	local function fit()
 		local all = if gui then gui.AbsoluteSize else (layer :: any).AbsoluteSize
 		if all.X <= 0 then
 			return
 		end
-		local most = if page then Kit.FRAME.page else Kit.FRAME.card
+		local most = frame
 		-- (the same size and the same middle as Kit.window: its layer is scaled and starts under
 		-- Roblox's own bar, so both are taken out here)
 		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
@@ -78,10 +81,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end)
 		low = all.X < 700
 		if low then
-			panel.Size = UDim2.new(1, 0, if page then 0.89 else 0.75, 0)
+			local share = if page then 0.89 else 0.75
+			panel.Size = if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(220, inner)) else UDim2.new(1, 0, share, 0)
 			rest = UDim2.fromScale(0.5, 1)
 		else
 			local w, h = math.min(most.X, all.X * 0.94) / k, math.min(most.Y, (all.Y + bar) * 0.88) / k
+			if inner then
+				h = math.min(h, math.max(220, inner))
+			end
 			panel.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
 			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
@@ -229,6 +236,38 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	end
 	return { content = content, close = close, header = header, panel = panel, isClosed = function()
 		return closed
+	end, hug = function(narrow: boolean?)
+		-- a page that holds little is as tall as what it holds (and, narrow, a card's width)
+		if closed then
+			return
+		end
+		frame = if narrow then Kit.FRAME.card elseif page then Kit.FRAME.page else Kit.FRAME.card
+		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
+		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		local list = content:FindFirstChildOfClass("UIListLayout")
+		local function measure()
+			local h = 0
+			pcall(function()
+				h = (list :: any).AbsoluteContentSize.Y / k
+			end)
+			if closed or h <= 0 then
+				return
+			end
+			h += 60 + 32 -- (the head, and the page's own edges)
+			if inner == nil or math.abs(h - inner) > 1 then
+				inner = h
+				fit()
+				if not low then
+					panel.Position = rest
+				end
+			end
+		end
+		fit()
+		measure()
+		if list and not hugged then
+			hugged = true
+			Kit.onChange(list, "AbsoluteContentSize", measure)
+		end
 	end }
 end
 

@@ -232,6 +232,7 @@ function LifePage.open(ctx: any, layer: Instance)
 	local Sheets = require(script.Parent:WaitForChild("Sheets")) :: any
 	local sheet
 	sheet = Sheets.open(layer, "Your life", nil, { wide = true })
+	sheet.hug()
 	local function draw()
 		LifePage.fill(ctx, sheet.content, ctx.state.life, function(id: string)
 			ctx.actions.doActivity(id)

@@ -240,6 +240,17 @@ local function wearNumbers(w: any?): { [string]: number }
 	end
 	return out
 end
+-- its three first numbers, for a row in a list
+local function wearTop(v: any): { any }
+	local n = wearNumbers(wearDef(v))
+	local out = {}
+	for _, r in WEAR_ROWS do
+		if n[r[1]] and n[r[1]] ~= 0 and #out < 3 then
+			table.insert(out, { r[2], string.format(r[3], n[r[1]]) })
+		end
+	end
+	return out
+end
 -- its stats in words, and its synergy (the build it's cut for) apart
 local function wearWords(w: any?): (string?, string?, string?)
 	local W = wearMod()
@@ -895,8 +906,32 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		label(words, "Facts", factsOf(v) .. (if v.seller then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
 		local buff = buffOf(v)
 		local effect = WeaponCard.withoutBuff(v.effect, buff)
-		if effect ~= "" then
-			label(words, "Effect", effect, 12, C.faint, F.ui, 3)
+		-- three numbers and the passive; the whole paragraph is behind a press on the row
+		local numbers = if v.kind == "weapon" then WeaponCard.numbers(v.gear) elseif v.kind == "accessory" then wearTop(v) else {}
+		if #numbers == 0 then
+			if effect ~= "" then
+				label(words, "Effect", effect, 12, C.sub, F.ui, 3)
+			end
+		else
+			local bits = {}
+			for _, n in numbers do
+				table.insert(bits, string.format('%s <font color="#%s"><b>%s</b></font>', n[1], hex(C.text), n[2]))
+			end
+			label(words, "Numbers", table.concat(bits, "   "), 13, C.sub, F.uiMedium, 3)
+			local more: TextLabel? = nil
+			local hit = new("TextButton", { Name = "ReadMore", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), ZIndex = Z - 1, Parent = r })
+			local arrow = Kit.chevron(r, 12, C.faint, "down", Z + 1)
+			arrow.AnchorPoint = Vector2.new(1, 0)
+			arrow.Position = UDim2.new(1, -8, 0, 8)
+			hit.Activated:Connect(function()
+				if more then
+					more:Destroy()
+					more = nil
+				elseif effect ~= "" then
+					more = label(words, "Effect", effect, 13, C.sub, F.ui, 6)
+				end
+				arrow.Rotation = if more then 180 else 0
+			end)
 		end
 		if enchanted then
 			WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18) })
@@ -1648,7 +1683,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
 			label(head, "Yours", if mine then "IN HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local mp = if mine then (mine.power or 0) else 0
-			statRow(cmp, "Power", "Power", string.format("%.1f", v.power or 0), string.format("%.1f", mp), (v.power or 0) - mp, 1)
+			statRow(cmp, "Power", "Power", string.format("%d", v.power or 0), string.format("%d", mp), (v.power or 0) - mp, 1)
 			local gi, mgi = gradeIndex(v.grade), if mine then gradeIndex(mine.grade) else 0
 			statRow(cmp, "Grade", "Grade", (v.grade or "?") .. "-grade", if mine then (mine.grade or "?") .. "-grade" else "-", gi - mgi, 2)
 			local st, mst = v.stars or 1, if mine then (mine.stars or 1) else 0
@@ -1661,9 +1696,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			if not mine then
 				verdict = "You have no weapon in hand: anything here is a step up from bare hands."
 			elseif (v.power or 0) > mp then
-				verdict = string.format('<font color="#7ad68c">Stronger than your %s</font> by %.1f power.', mineLine, (v.power or 0) - mp)
+				verdict = string.format('<font color="#7ad68c">Stronger than your %s</font> by %d power.', mineLine, (v.power or 0) - mp)
 			elseif (v.power or 0) < mp then
-				verdict = string.format('<font color="#f06e64">Weaker than your %s</font> by %.1f power: worth it for its enchants or to sell on.', mineLine, mp - (v.power or 0))
+				verdict = string.format('<font color="#f06e64">Weaker than your %s</font> by %d power: worth it for its enchants or to sell on.', mineLine, mp - (v.power or 0))
 			else
 				verdict = string.format("As strong as your %s.", mineLine)
 			end
