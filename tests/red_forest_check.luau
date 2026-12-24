@@ -251,7 +251,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				local here = inst.groundAt(p)
 				return here == nil or p.Y <= here - Fall.DEEP
 			end
-			local wrong, sunk, firstW = 0, 0, ""
+			local wrong, sunk, caves, rock, firstW, firstS = 0, 0, 0, 0, "", ""
 			for x = -760, 760, 9 do
 				for z = -760, 760, 9 do
 					if land.isLand(x, z) then
@@ -268,14 +268,34 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 							wrong += 1
 							firstW = if firstW == "" then string.format("%d,%d: stands at %.0f, the ground is said to be %.0f", x, z, rest, y0) else firstW
 						end
-						if not fallen(F.o + V(x, y0 - 14, z)) then
-							sunk += 1
+						-- (14 under what you walk on: fallen, unless nobody can be there. A path climbs over a ledge of
+						-- solid rock, so 14 under the path may be only 8 inside the rock; or it is a real cave, its
+						-- solid floor below)
+						local at = F.o + V(x, y0 - 14, z)
+						if not fallen(at) then
+							local floorAt, buried = inst.groundAt(at), false
+							local real = false
+							for _, p in bins[math.floor(x / cell2) * 1000 + math.floor(z / cell2)] or {} do
+								local l = p.CFrame:PointToObjectSpace(at)
+								if math.abs(l.X) <= p.Size.X / 2 and math.abs(l.Z) <= p.Size.Z / 2 then
+									buried = buried or math.abs(l.Y) < p.Size.Y / 2 - 0.5
+									real = real or math.abs(p.Position.Y + p.Size.Y / 2 - floorAt) < 1.5
+								end
+							end
+							if buried then
+								rock += 1
+							elseif real then
+								caves += 1
+							else
+								sunk += 1
+								firstS = firstS .. string.format(" %d,%d (ground %.0f, said %.0f)", x, z, y0, floorAt - F.o.Y)
+							end
 						end
 					end
 				end
 			end
 			check(wrong == 0, "nobody standing anywhere is taken for fallen", wrong .. " places, the first at " .. firstW)
-			check(sunk == 0, "and under the ground anywhere, everybody is", sunk .. " places")
+			check(sunk == 0, "and under the ground anywhere, everybody is (" .. caves .. " steps are a cave you can stand in, " .. rock .. " solid rock)", sunk .. " places:" .. firstS)
 			local onTree = 0
 			for k = 0, 40 do
 				local q = V(-262, 34, 282):Lerp(V(-333, 34, 104), k / 40)

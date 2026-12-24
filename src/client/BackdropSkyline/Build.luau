@@ -20,6 +20,12 @@ Build.__index = Build
 local V = Vector3.new
 local rgb = Color3.fromRGB
 local M = Enum.Material
+-- (a shaft of light is a Beam, soft at both ends: client/FxShipped)
+local function wear(p: BasePart)
+	pcall(function()
+		(require(script.Parent.Parent:FindFirstChild("FxShipped") :: any) :: any).wear(p)
+	end)
+end
 
 -- ── palettes ────────────────────────────────────────────────────────────────
 local GLASS = { rgb(58, 78, 104), rgb(70, 86, 100), rgb(44, 62, 76), rgb(92, 106, 120), rgb(52, 64, 88), rgb(106, 118, 128), rgb(64, 92, 110) }
@@ -748,6 +754,7 @@ function Build:association(f: Instance)
 	-- searchlights from the roof, up at the sky (after dark)
 	for _, s in { -1, 1 } do
 		local beam = self:column(folder, 7, 900, base * CFrame.new(s * 18, y + 500, 0), rgb(180, 210, 255), M.Neon, { Name = "Searchlight", Transparency = 1 })
+		wear(beam)
 		table.insert(self.reg.beams, { p = beam, root = base * CFrame.new(s * 18, y + 50, 0), side = s, len = 900, phase = if s > 0 then 0 else 2.2 })
 	end
 	for i = 1, 6 do
@@ -999,6 +1006,7 @@ function Build:air(f: Instance)
 		local red = self:part(folder, V(0.9, 0.9, 0.9), CFrame.new(), AVIATION, M.Neon, { Name = "HeliLight" })
 		local beam = self:part(folder, V(220, 7, 7), CFrame.new(), rgb(240, 244, 255), M.Neon, { Name = "HeliBeam", Transparency = 1 })
 		beam.Shape = Enum.PartType.Cylinder
+		wear(beam)
 		table.insert(self.reg.helis, { parts = { body, tail, rotor, red, beam }, phase = i * 2.1, r = 260 + i * 90, h = 300 + i * 40, speed = 0.05 + i * 0.012 })
 	end
 	for i = 1, self.budget.drones do

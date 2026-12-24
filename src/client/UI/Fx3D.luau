@@ -255,6 +255,10 @@ local function neonPart(w, size: Vector3, cf: CFrame, color: Color3, material: E
 	p.Color = color
 	p.Size = size
 	p.CFrame = cf
+	-- (a line of light along it, never a lit block; a bolt's lengths and a crack's are drawn out later)
+	pcall(function()
+		(require(script.Parent.Parent:FindFirstChild("FxShipped") :: any) :: any).wear(p, false, "Z")
+	end)
 	p.Parent = folder
 	return p
 end

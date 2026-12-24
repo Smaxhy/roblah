@@ -118,6 +118,10 @@ if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") 
 	local okMood, errMood = pcall(function()
 		require(script:WaitForChild("DungeonMood")).start()
 	end)
+	-- (the flames, falls and doors of light the server builds, drawn as fire, water and light)
+	pcall(function()
+		require(script:WaitForChild("WorldGlow")).start()
+	end)
 	if not okMood then
 		warn("[BitLeveling] dungeon mood didn't start: " .. tostring(errMood))
 	end

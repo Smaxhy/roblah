@@ -55,7 +55,7 @@ Goals.DEFS = {
 }
 Goals.order = { "clear", "lamps", "thief", "pup", "stones", "captives", "hoard", "source", "carry", "sleepers", "seal", "hunt", "feud", "escort", "fall", "follower", "siege", "stalker" }
 Goals.TUNE = {
-	share = 0.5, -- (of the halls, the ones the goal holds)
+	share = 0.4, -- (of the halls, the ones the goal holds: two of a C-rank Gate's five, so the rest have room for something else)
 	most = 5,
 	waitFor = 6, -- (a hall you cross: the first one over waits this long for the rest)
 	lampFor = 2.2, freeFor = 1.6, liftFor = 2.5, digFor = 2, -- (seconds beside it)
