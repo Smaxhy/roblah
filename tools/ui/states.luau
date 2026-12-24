@@ -2106,6 +2106,49 @@ local STATES = {
 		end,
 	},
 	{
+		name = "life-loops",
+		note = "The life screen with what comes first and the bar that is slipping (life.loops; a sample one when the life has none).",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			if not life.loops then
+				local function bar(key: string, name: string, value: number, word: string, arrow: number, line: string, low: boolean?)
+					return { key = key, name = name, value = value, word = word, arrow = arrow, line = line, low = low == true }
+				end
+				local home = bar("home", "Home", 26, "Cold", -1, "The kitchen light is off when you get in.", true)
+				local work = bar("work", "Work", 74, "Trusted", 1, "They ask you first.")
+				local options = {}
+				for _, o in {
+					{ "home", "Home", "Closer to the people at home", "Everything else waits a little" }, { "work", "Work", "The next post comes easier", "They keep you a plate at home" },
+					{ "money", "Money", "Extra money every year", "It wears you down a little" }, { "body", "Body", "Stronger, and you heal", "The early nights cost you evenings" },
+					{ "friends", "Friends", "Closer to your friends", "Work notices" }, { "craft", "Practice", "You get better at what you do best", "Home sees less of you" },
+				} do
+					table.insert(options, { id = "ll_first_" .. o[1], key = o[1], name = o[2], gives = o[3], slips = o[4], on = o[1] == "work", enabled = true })
+				end
+				life.loops = {
+					first = { key = "work", name = "Work", line = "First in, last out." }, options = options, show = { home, work },
+					bars = { home, work, bar("money", "Money", 68, "Fine", 0, "It lasts till payday."), bar("body", "Body", 52, "Fine", 0, "Nothing hurts that shouldn't."), bar("name", "Name", 22, "A few know you", 1, "One old man waves."), bar("trouble", "Trouble", 12, "A little", 0, "You look behind you sometimes.") },
+					work = { title = "Clerk", place = "Hunter Association", next = "Case officer", nextAt = 26, ready = "Good", mate = "Han Jae-won" },
+					money = { inYear = 54, out = { { name = "Living", n = 12 }, { name = "The children", n = 6 } }, debt = 0, waiting = {} },
+					home = { partner = { id = "x", name = "Mina", married = true, wants = "a night that isn't about Gates", state = "Strained" }, kids = { { id = "k", name = "Sora", age = 6, dream = "keeping bees", close = 71 } } },
+					lends = "Your trade: Mana comes back a little faster.",
+				}
+			end
+			h.ctx.hud:setLife(life)
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
+		name = "life-page",
+		note = "Your life: what comes first, how it's going, and the facts behind it (UI/LifePage).",
+		run = function(h)
+			h.actions.openLifePage()
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "hub-story",
 		note = "The side panel: the story.",
 		run = function(h)

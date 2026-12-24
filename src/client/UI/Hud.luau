@@ -1846,7 +1846,6 @@ end
 -- the name, the class, the licence, the money, the chips (only when there are some) and the
 -- stats on the bottom edge, so there's never a hole between them on any screen height
 local LEFT_ROWS = { name = 10, class = 46, licence = 82, money = 112, chips = 144 }
-local LEFT_CHIPS_H = LifeStrip.GRID_H
 -- the stats' height on the left panel (the MP pool under them)
 function Hud:leftStatsH(): number
 	return self.statCount * 32 + (if Theme.flags.graphite then 42 else 50)
@@ -1856,6 +1855,7 @@ function Hud:layoutLeft(hasChips: boolean)
 		return
 	end
 	local statsH = self:leftStatsH()
+	local LEFT_CHIPS_H = if self.lifeStrip and self.lifeStrip.wide then self.lifeStrip:height() else LifeStrip.GRID_H
 	local below = LEFT_ROWS.chips + (if hasChips then LEFT_CHIPS_H else 0) + Theme.space.s + statsH
 	self.leftStage.Size = UDim2.new(1, 0, 1, -below)
 	local function at(d: number): UDim2
@@ -2124,6 +2124,7 @@ function Hud:setLife(life)
 		if self.lifeStrip then
 			-- (what a row of little tags said is one word under MOOD, and all of it on a tap)
 			self.lifeStrip:set(life)
+			self:placeStrip()
 			self:layoutLeft(true)
 		else
 			self.chips.Visible = order > 0 or self.full == true
@@ -2335,8 +2336,8 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			end
 			if self.lifeStrip then
 				self.lifeStrip:shape(false)
-				self.lifeStrip.frame.Position = UDim2.new(0, 0, 1, -LifeStrip.ROW_H + 4)
 				self.lifeStrip.frame.Parent = self.header
+				self:placeStrip()
 			end
 			self.chips.Parent = self.header
 			self.chips.Position = UDim2.new(0, 0, 1, -24)
@@ -2407,6 +2408,16 @@ end
 
 -- the file card grows a row while it has chips to show (the Hunter style), and what's under it
 -- moves with it
+-- (a phone) the four facts, and what comes first under them, along the header's bottom
+function Hud:placeStrip()
+	local strip = self.lifeStrip
+	if strip and not strip.wide then
+		local h = strip:height()
+		strip.frame.Position = UDim2.new(0, 0, 1, -h + 4)
+		self:setHeaderH(HEAD_H + h + 2)
+	end
+end
+
 function Hud:setHeaderH(h: number)
 	if self.headerH == h then
 		return

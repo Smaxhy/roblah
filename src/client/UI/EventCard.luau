@@ -15,6 +15,7 @@ local Tip = require(script.Parent.Tip)
 local Keys = require(script.Parent.Keys)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
+local LifePage = require(script.Parent.LifePage)
 
 -- the scene illustration module (client/SceneArt); optional, loaded once
 local sceneArt = nil
@@ -305,6 +306,15 @@ local function hunterStakes(ctx, parent: Instance, choice, order: number)
 			local chip = paperChip(text, paperTone(tone), n)
 			chip.Size = UDim2.new(0, 0, 0, 20)
 			chip.TextSize = 12
+			if s.key == "loop" and (s.arrow or 0) ~= 0 then
+				-- (which way it moves your life: UI/LifePage)
+				local a = LifePage.arrow(chip, s.arrow, s.tone ~= "bad", 5)
+				a.AnchorPoint, a.Position = Vector2.new(1, 0.5), UDim2.new(0, -1, 0.5, 0)
+				local pad = chip:FindFirstChildOfClass("UIPadding")
+				if pad then
+					pad.PaddingLeft = UDim.new(0, 18)
+				end
+			end
 			chip.Parent = into
 		end
 	end

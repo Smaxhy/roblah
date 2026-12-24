@@ -2055,6 +2055,13 @@ function App.start()
 		end
 	end
 
+	-- "Your life": what comes first, and how it's going (UI/LifePage)
+	function actions.openLifePage()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		if state.life and not state.busy then
 			sound("click")

@@ -4,6 +4,8 @@
 		HOME    who you live with, or the home you own     -> what you own
 		FAMILY  your people, in a few words                -> People
 		MOOD    how you are: ill, a hard year, a good one  -> all of it, in a tip
+	and under them, once a life has them (life.loops), COMES FIRST and the one bar that is slipping:
+	both open the page "Your life" (UI/LifePage).
 
 		LifeStrip.read(life) -> { job, home, family, mood }   each { value, color?, tip? }
 		LifeStrip.build(ctx, parent) -> strip
@@ -17,12 +19,14 @@ local Format = require(script.Parent:WaitForChild("Format"))
 local Emblem = require(script.Parent:WaitForChild("Emblem"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Tip = require(script.Parent:WaitForChild("Tip")) :: any
+local LifePage = require(script.Parent:WaitForChild("LifePage"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local LifeStrip = {}
 LifeStrip.ROW_H = 38 -- a phone's row of four
 LifeStrip.GRID_H = 104 -- two by two, in the left panel
+LifeStrip.LOOP_H = { wide = 56, row = 38 } -- the row under them: what comes first, and what is slipping
 
 local PARENTS = { mother = "Mum", father = "Dad", parent = "Parent" }
 
@@ -55,7 +59,7 @@ function LifeStrip.read(life: any): any
 		elseif r.married or r.kind == "spouse" then
 			partner = "Married"
 		elseif r.kind == "partner" then
-			partner = partner or "In love"
+			partner = partner or "Partner"
 		elseif r.kind == "child" then
 			children += 1
 		elseif r.kind == "sibling" then
@@ -165,8 +169,75 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 		end
 		self.cells[d.id] = { button = b, icon = icon, word = word, value = value }
 	end
+	-- what comes first, and what is slipping
+	self.loops = {}
+	for i, id in { "first", "low" } do
+		local b = new("TextButton", { Name = "Life_" .. id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Visible = false, ZIndex = 3, Parent = frame }, { Kit.corner(8) })
+		local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 15), Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = b })
+		local value = new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 20), Size = UDim2.new(1, -34, 0, 17), Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = b })
+		local bar = Kit.bar({ parent = b, value = 0, color = C.accent, height = 3, position = UDim2.new(0, 10, 1, -8), size = UDim2.new(1, -20, 0, 3), zIndex = 4 })
+		Motion.attach(b)
+		b.Activated:Connect(function()
+			if ctx.actions.openLifePage then
+				ctx.actions.openLifePage()
+			end
+		end)
+		self.loops[i] = { button = b, word = word, value = value, bar = bar }
+	end
+	function self:height(): number
+		return (if self.wide then LifeStrip.GRID_H else LifeStrip.ROW_H) + (if self.hasLoops then (if self.wide then LifeStrip.LOOP_H.wide else LifeStrip.LOOP_H.row) else 0)
+	end
+	local function paintLoops()
+		local L = self.life and self.life.loops
+		local on = type(L) == "table" and #(L.options or {}) > 0
+		self.hasLoops = on
+		local low, firstBar = nil, nil
+		for _, b in (on and L.show) or {} do
+			if L.first and b.key == L.first.key then
+				firstBar = b
+			elseif b.low and not low then
+				low = b
+			end
+		end
+		for i, c in self.loops do
+			local b = if i == 1 then firstBar else low
+			c.button.Visible = on and (i == 1 or low ~= nil)
+			c.button.Size = UDim2.new(if low then 0.5 else 1, if low then -4 else 0, 0, if self.wide then 48 else 34)
+			c.button.Position = UDim2.new(if i == 1 then 0 else 0.5, if i == 1 then 0 else 4, 0, if self.wide then LifeStrip.GRID_H + 8 else LifeStrip.ROW_H + 4)
+			-- (a phone's row is one line: the word and the value side by side)
+			c.word.Position = UDim2.fromOffset(10, if self.wide then 5 else 8)
+			c.value.Position = if self.wide then UDim2.fromOffset(10, 20) else UDim2.new(0.5, 0, 0, 7)
+			c.value.Size = if self.wide then UDim2.new(1, -34, 0, 17) else UDim2.new(0.5, -28, 0, 17)
+			c.value.TextXAlignment = if self.wide then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+			for _, d in c.button:GetChildren() do
+				if d.Name == "Arrow" then
+					d:Destroy()
+				end
+			end
+			c.bar.frame.Visible = b ~= nil
+			if b then
+				c.bar.set(b.value / 100, true)
+				c.bar.fill.BackgroundColor3 = LifePage.barColor(b)
+				if (b.arrow or 0) ~= 0 then
+					local a = LifePage.arrow(c.button, b.arrow, (b.arrow > 0) == (b.key ~= "trouble"), 4)
+					a.AnchorPoint, a.Position = Vector2.new(1, 0), UDim2.new(1, -10, 0, if self.wide then 21 else 9)
+				end
+			end
+			if i == 1 then
+				c.word.Text = "Comes first"
+				c.value.Text = if on and L.first then L.first.name else "Choose"
+				c.value.TextColor3 = if on and L.first then C.text else C.accentHi
+			elseif b then
+				c.word.Text = b.name
+				c.value.Text = b.word
+				c.value.TextColor3 = C.crimsonHi
+			end
+		end
+		frame.Size = UDim2.new(1, 0, 0, self:height())
+	end
 	-- a row of four under the name (a phone), or two by two (the left panel)
 	function self:shape(wide: boolean)
+		self.wide = wide
 		for i, d in CELLS do
 			local c = self.cells[d.id]
 			c.icon.Visible = wide
@@ -176,8 +247,8 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 				c.button.Size = UDim2.new(0.5, -4, 0, 48)
 				c.button.Position = UDim2.new(if i % 2 == 1 then 0 else 0.5, if i % 2 == 1 then 0 else 4, 0, if i > 2 then 56 else 0)
 			else
-				c.button.Size = UDim2.new(0.25, -4, 1, 0)
-				c.button.Position = UDim2.fromScale((i - 1) / 4, 0)
+				c.button.Size = UDim2.new(0.25, -4, 0, LifeStrip.ROW_H)
+				c.button.Position = UDim2.new((i - 1) / 4, 0, 0, 0)
 			end
 			c.word.Position = UDim2.fromOffset(x, if wide then 7 else 2)
 			c.word.Size = UDim2.new(1, -x - 4, 0, 15)
@@ -185,7 +256,7 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 			c.value.Size = UDim2.new(1, -x - 4, 0, 17)
 			c.value.TextSize = 13
 		end
-		frame.Size = UDim2.new(1, 0, 0, if wide then LifeStrip.GRID_H else LifeStrip.ROW_H)
+		paintLoops()
 	end
 	function self:set(life: any)
 		local ok, facts = pcall(LifeStrip.read, life)
@@ -193,6 +264,8 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 			return
 		end
 		self.facts = facts
+		self.life = life
+		pcall(paintLoops)
 		for id, c in self.cells do
 			local f = facts[id]
 			c.value.Text = Format.escape(f.value)
