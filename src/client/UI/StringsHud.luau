@@ -333,6 +333,7 @@ function StringsHud.toggle(family: string?)
 	})
 	new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, Parent = f })
 	st.list = f
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(f, { close = StringsHud.close })
 	label({ Text = "WEAPON STRINGS", TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
 	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 17, TextColor3 = C.sub, ZIndex = 32, Parent = f })
 	x.Activated:Connect(function()

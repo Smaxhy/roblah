@@ -76,6 +76,7 @@ local function inLiveCity(): boolean
 end
 World3D.walkingHook = inLiveCity
 local Tip = require(UI:WaitForChild("Tip"))
+local Layers = require(UI:WaitForChild("Layers")) :: any -- (who has the screen)
 local Emblem = require(UI:WaitForChild("Emblem"))
 local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
@@ -256,6 +257,12 @@ function App.start()
 		DisplayOrder = 30,
 		Parent = playerGui,
 	})
+	-- (UI/Layers: while a scene plays, no window is over it)
+	cinemaGui.ChildAdded:Connect(function(c)
+		if c:IsA("GuiObject") then
+			Layers.open(c, { kind = "scene" })
+		end
+	end)
 	-- (over every sheet and menu: the answer to a press is no use under the thing you pressed)
 	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 46)
 	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
@@ -667,9 +674,7 @@ function App.start()
 		if inputState ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Pass
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
 			return Enum.ContextActionResult.Sink
 		end
 		if side.drawer and side.drawer.isOpen then
@@ -690,9 +695,8 @@ function App.start()
 		if okBox and box ~= nil then
 			return
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
+			return
 		elseif side.drawer and side.drawer.isOpen then
 			side:closeDrawer()
 		end
@@ -983,6 +987,10 @@ function App.start()
 	local function openEvent()
 		local life = state.life
 		if closeEvent or not life or not life.pending then
+			return
+		end
+		-- (out in the city these screens are away: it comes up when you are back, HL.onHome)
+		if inLiveCity() then
 			return
 		end
 		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
@@ -2084,6 +2092,11 @@ function App.start()
 			HL.lifeLends = function(): string?
 				local L = state.life and state.life.loops
 				return L and (L.lends or L.lendsHint)
+			end
+			HL.onHome = function()
+				if ctx.actions.showDecision then
+					ctx.actions.showDecision(true)
+				end
 			end
 			-- (the corner's MY LIFE: the character's own face and age. Drawn again when they are a
 			-- year older or look different)

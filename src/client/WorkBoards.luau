@@ -96,7 +96,7 @@ local function ensure(): any
 		return st.gui
 	end
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local gui = make("ScreenGui", { Name = "WorkBoardsGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 46, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
+	local gui = make("ScreenGui", { Name = "WorkBoardsGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
 	st.gui = gui
 	-- the panel
 	local panel = make("Frame", { Name = "Panel", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -20, 0.84, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.04 }, gui)
@@ -122,6 +122,8 @@ local function ensure(): any
 	end
 	st.list = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(8, 50), Size = UDim2.new(1, -16, 1, -58), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, panel)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, st.list)
+	-- (UI/Layers: the only window while it is open; its pills lie under every other window)
+	;(require(script.Parent:WaitForChild("UI"):WaitForChild("Layers")) :: any).toggle(panel, { name = "WorkBoards", shade = C.shade, see = 0.34 })
 	-- the crystal chip (top middle, under Roblox's bar)
 	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = C.text, TextSize = 12, FontFace = F.display }, gui)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)

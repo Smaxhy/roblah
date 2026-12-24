@@ -17,6 +17,7 @@
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -169,6 +170,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.stroke(color, 2, 0.15),
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Theme.tint.sub) }),
 	})
+	Layers.open(scrim, { kind = "card" })
 	Motion.enter(panel)
 	-- the guild's band across the top, its colours
 	local band = new("Frame", { Name = "Band", BackgroundColor3 = color, Size = UDim2.new(1, 0, 0, if narrow then 96 else 108), ZIndex = Z, Parent = panel }, {

@@ -1,5 +1,6 @@
 local Bag={}
 local Theme=require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit=require(script.Parent.Kit)
 local C=Theme.colors
 -- (docs/GUI.md: the same graphite, the same greys; gold only for a find)
@@ -12,6 +13,7 @@ local function box(parent,name,w,h)
     Instance.new("UICorner",f).CornerRadius=UDim.new(0, 12)
     local line=Instance.new("UIStroke",f) line.Color=C.strokeHi line.Transparency=.72
     f.Parent=parent
+    Layers.open(f)
     return f
 end
 local function label(f,txt,x,y,w,h,size,col,click)

@@ -201,17 +201,9 @@ Rig.run(h, function()
 	h.wait(0.4)
 	check(h.has("ExitGate"), "it offers EXIT GATE first")
 	check(walking(), "and nothing has happened yet")
-	h.pressText("EXIT GATE")
-	h.wait(2)
-	check(me.Character ~= nil and me.Character:GetAttribute("Dungeon") == nil, "EXIT GATE: out of the Gate")
-	h.wait(1)
-	if h.has("MyLife") then
-		check(h.press("MyLife"), "the results have MY LIFE too")
-	else
-		h.press("Corner_life")
-	end
+	h.pressText("LEAVE, AND BACK")
 	took(false)
-	check(not walking(), "and it goes home from there")
+	check(not walking(), "LEAVE: out of the Gate and in your life, in one go")
 
 	h.actions.walkCity()
 	took(true)
@@ -292,6 +284,146 @@ Rig.run(h, function()
 	h.press("Upgrade")
 	took(false)
 	check(asked == "hwUpTrial" and not walking() and not Ladder.isOpen(), "UPGRADE closes it and goes to your life, where the trial's card is")
+
+	print("9. from everywhere else")
+	local Layers = h.require(h.clientRoot.UI.Layers)
+	local Cam = h.require(h.clientRoot.PlayerCamera)
+	-- the life's own screen, whole: its layers on, nothing of the city over it
+	local function whole(what: string)
+		local main = h.realPlayerGui:FindFirstChild("LifeSimMain")
+		local walk = h.find("WalkCity")
+		local corner = h.find("CityCorner")
+		local left = {}
+		for _, e in Layers.list() do
+			if e.kind ~= "card" and (not e.toggle or e.on) then
+				table.insert(left, e.name)
+			end
+		end
+		check(main ~= nil and main.Enabled and walk ~= nil and h.visible(walk) and not (corner and h.visible(corner)) and #left == 0 and not Cam.isOn(), what .. ": the life screen is whole", string.format("main %s, enter city %s, corner %s, left %s, camera %s", tostring(main and main.Enabled), tostring(walk ~= nil), tostring(corner and h.visible(corner)), table.concat(left, " "), tostring(Cam.isOn())))
+	end
+	local function home(what: string, press: (() -> any)?)
+		if press then
+			press()
+		else
+			h.press("Corner_life")
+		end
+		took(false)
+		check(not walking(), what .. ": one press and you're in your life", HL.walking)
+		whole(what)
+		h.clearPending()
+		h.closeSheets()
+	end
+	local function city(what: string)
+		h.actions.walkCity()
+		took(true)
+		h.wait(0.6)
+		local ch = me.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		check(walking() and hum and hum.WalkSpeed > 0 and not ch.PrimaryPart.Anchored and Cam.isOn() and not Layers.up(), what .. ": and back in the city you can walk and look", string.format("%s speed %s camera %s window %s", tostring(walking()), tostring(hum and hum.WalkSpeed), tostring(Cam.isOn()), tostring(Layers.top() and Layers.top().name)))
+	end
+	if not walking() then
+		city("first")
+	end
+	h.call("hwGuildHome", { op = "return" })
+	-- with a window open: every one the ten entries can open
+	local ids = {}
+	for _, x in { "party", "map", "bag", "skills", "gear", "journal", "friends", "whatson", "guild", "association", "settings", "controls" } do
+		table.insert(ids, x)
+	end
+	local opened = 0
+	for _, id in ids do
+		if not walking() then
+			city(id)
+		end
+		stand(street + V3.new(14, 3, 6))
+		h.wait(0.3)
+		if not h.has("CityMenu") then
+			h.press("Corner_menu")
+			h.wait(0.3)
+		end
+		if h.press("Menu_" .. id) then
+			h.wait(1)
+			local top = Layers.top()
+			if top and top.kind ~= "menu" then
+				opened += 1
+				local btn = h.find("Corner_life")
+				check(btn ~= nil and h.visible(btn) or top.kind == "full", id .. " (" .. tostring(top.name) .. ") open: MY LIFE is still there")
+				home(id .. " open")
+			else
+				Layers.clear()
+				h.wait(0.3)
+			end
+		else
+			Layers.clear()
+			h.wait(0.3)
+		end
+	end
+	check(opened >= 4, "windows tried", opened)
+	if not walking() then
+		city("windows")
+	end
+	-- in the air
+	stand(street + V3.new(14, 90, 6))
+	ground = street.Y
+	home("flying")
+	city("flying")
+	check(math.abs(at().Y - street.Y) < 8, "you come back on the ground under where you flew", at().Y - street.Y)
+	-- inside somebody's house, and inside a guild's hall: Homes.inside
+	stand(Map.home + V3.new(0, 3, 0))
+	h.call("hwGuildHome", { op = "flat" })
+	h.wait(0.4)
+	home("inside a building")
+	city("inside a building")
+	h.call("hwGuildHome", { op = "return" })
+	-- an island
+	local arcs = S.HunterLive.arcs
+	if arcs and arcs.islandAt then
+		local was = arcs.islandAt
+		arcs.islandAt = function()
+			return "test island"
+		end
+		home("on an island")
+		arcs.islandAt = was
+		city("on an island")
+		h.call("hwGuildHome", { op = "return" })
+	end
+	-- after a Gate: cleared, and lost
+	for _, how in { "won", "lost" } do
+		h.wait(3)
+		local g = S.HunterLive.spawn({ rank = 1 })
+		h.wait(0.5)
+		stand(g.pos + V3.new(6, 3, 6))
+		h.call("hwRespond", { id = g.id })
+		h.wait(0.6)
+		h.call("raidChoice", { mode = "solo" })
+		h.wait(1.5)
+		local D = S.HunterLive.dungeons
+		local inst = me.Character and me.Character:GetAttribute("Dungeon") ~= nil and D.of(me)
+		check(inst ~= nil and inst ~= false, how .. ": inside a Gate")
+		if inst then
+			D.finish(inst, how)
+			h.wait(3)
+			-- (the way out, as a player takes it; the results come with the end)
+			local btn = h.find("MyLife")
+			check(btn ~= nil and h.visible(btn) and btn.Text == "BACK TO MY LIFE" and h.find("Continue") ~= nil and h.find("Continue").Text == "STAY IN THE CITY", how .. ": the results say BACK TO MY LIFE beside STAY IN THE CITY", btn and btn.Text)
+			local t = 0
+			home("a Gate " .. how, function()
+				h.press("MyLife")
+				h.wait(1)
+				if h.has("ExitGate") then
+					t = 1
+				end
+			end)
+			check(t == 0, how .. ": with no question on the way")
+			if walking() then
+				S.HunterLive.dungeons.leave(me)
+				h.wait(4)
+				h.press("Corner_life")
+				took(false)
+			end
+			city("a Gate " .. how)
+		end
+	end
 
 	print("8. in your car, by taxi, in a scene, down")
 	local function round(what: string)

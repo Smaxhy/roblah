@@ -5290,7 +5290,12 @@ end
 
 -- Runs queued events until one needs a choice, the queue empties, or the life ends.
 -- Capped per call so two events that trigger each other can't loop forever.
-function Sim:advance(life: any, report: any)
+-- `now`: show the next card even if this life is out in the walked city (server/HunterLive sets
+-- `cardsWait`: a card there would be out of sight and hold everything up, so it waits at home).
+function Sim:advance(life: any, report: any, now: boolean?)
+	if not now and self.cardsWait and self.cardsWait(life) then
+		return
+	end
 	local processed = 0
 	-- (a solo run in progress holds the queue: its cards come first, the rest after)
 	while life.alive and life.pending == nil and #life.queue > 0 and not (life.run and not life.run.crew) do

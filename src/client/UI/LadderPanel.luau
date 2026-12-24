@@ -80,7 +80,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 	local Z = 60
 	local narrow = Kit.narrow(gui)
-	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 620, Z)
+	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 620, Z, LadderPanel.close)
 	current = { root = scrim, onClose = o.onClose }
 
 	local M = if narrow then 10 else 18
