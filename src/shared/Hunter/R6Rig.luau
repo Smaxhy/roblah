@@ -1205,6 +1205,10 @@ local function accessoryOn(ctx: any, a: any, n: number)
 			metal = { color = c, reflect = 0.08 }, glow = { color = glow or Color3.fromRGB(255, 226, 150), glow = true },
 			gold = Garb.paint(ctx, "gold~m"), leather = Garb.paint(ctx, "leather"), dark = Garb.paint(ctx, "ink"), white = Garb.paint(ctx, "white"),
 		}
+		if a.spot == "shoulder" and (a.kind == "spaulder" or a.kind == "bastion") and ctx.tier and ctx.tier.chest then
+			-- (over a suit of armour it's one of the suit: its metal, its edges, only the gem its own)
+			paints.main, paints.gold = { color = ctx.armorCol, reflect = 0.08 }, { color = ctx.trim, reflect = 0.08 }
+		end
 		local out = if (a.spot == "neck" or a.spot == "chest") and a.kind ~= "torc" and a.kind ~= "choker" then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
 		for _, name in pieces do
 			local d = Garb.info(name)

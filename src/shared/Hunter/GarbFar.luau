@@ -9,6 +9,7 @@
 		level 1, mid range   about a quarter of the triangles: stitches, folds, studs and hair-thin
 		                     lines are gone; what glows is a second mesh
 		level 2, far         under a tenth: the masses, the broad trims, the hair, the eyes
+		level 3, a crowd     a block a limb, the hair, the outline's big shapes (Low and Medium)
 	A figure goes from about a hundred draws to six or so.
 
 	This is the geometry only (plain data, so tests and tools run it); Hunter/GarbClient decides who
@@ -106,6 +107,10 @@ local shapes: { [string]: any } = {}
 function GarbFar.shape(name: string, level: number, breathe: (() -> ())?): Far?
 	if PRIMS[name] then
 		return PRIMS[name]
+	end
+	if level == 3 then
+		local r = pack().far and pack().far[name]
+		if not (r and r[4]) then level = 2 end
 	end
 	local k = name .. "@" .. level
 	local s = shapes[k]
@@ -249,13 +254,98 @@ function GarbFar.use(row: (string) -> any, bender: (number) -> (number, number))
 	rowOf, bend = row, bender
 end
 
+-- LEVEL 3, for a crowd on a weak device: a block a limb in the clothes' colour, the hair or the hat,
+-- and the few big shapes that make the outline (a coat's skirt, a cape, great shoulders)
+-- (a sleeve, a jacket, trousers: what goes round most of its limb is a block in its colour)
+local covers: { [string]: number } = {}
+local function cover(shape: string): number
+	local c = covers[shape]
+	if not c then
+		c = 0
+		local s = GarbFar.shape(shape, 2)
+		for t = 1, if s then s.nt * 3 else 0, 3 do
+			local a, b2, d = s.tri[t], s.tri[t + 1], s.tri[t + 2]
+			local p = V3(s.x[a], s.y[a], s.z[a])
+			c += (V3(s.x[b2], s.y[b2], s.z[b2]) - p):Cross(V3(s.x[d], s.y[d], s.z[d]) - p).Magnitude / 2
+		end
+		covers[shape] = c
+	end
+	return c
+end
+local function wraps(b: Bit): boolean
+	local s, p = b.size, b.cf.Position
+	local w = if b.limb == "Torso" then 2 else 1
+	return s.Y > 1.1 and s.Y < 2.4 and math.abs(p.Y) < 0.55 and s.X > 0.72 * w and s.X < 1.5 * w and s.Z > 0.72 and s.Z < 1.7
+		and math.abs(p.X) < 0.3 and math.abs(p.Z) < 0.2 and cover(b.shape) > 2.2 -- (of a box's 6: not a strap or a trim)
+end
+
+local BARE = { hair_undercut = true, hair_mohawk = true, hair_topknot = true }
+local function masses(look: Look): ({ [Bit]: boolean }, { [Bit]: boolean }, { Bit })
+	local keep: { [Bit]: boolean } = {}
+	local blocks: { [Bit]: boolean } = {}
+	local more: { Bit } = {}
+	local hood = false -- (under a hood or a helmet nobody sees the crown)
+	for _, b in look.bits do
+		if b.limb == "Head" and string.sub(b.shape, 1, 2) == "h_" and math.min(b.size.X, b.size.Y, b.size.Z) > 0.95 then hood = true end
+	end
+	local byLimb: { [string]: { Bit } } = {}
+	for _, b in look.bits do
+		local s = b.size
+		local wide = s.X * s.Y + s.Z * s.Y
+		if string.sub(b.shape, 1, 5) == "body_" then
+			keep[b] = string.sub(b.shape, -5) ~= "under"
+		elseif b.face then
+			keep[b] = b.face == "pupil" -- (two eyes: it's somebody)
+		elseif b.limb == "Head" then
+			keep[b] = wide > 0.7
+			if string.find(b.shape, "hair_", 1, true) == 1 and wide > 2 and not hood and not BARE[b.shape] then
+				-- (the hair is thin that far off: the crown under it in its colour)
+				local crown = table.clone(b)
+				crown.shape, crown.cf, crown.size, crown.flip, crown.fem = "box", CFrame.new(0, 0.27, 0.13), V3(1.22, 0.72, 1.08), false, false
+				table.insert(more, crown)
+			end
+		elseif wraps(b) then
+			keep[b] = true
+			blocks[b] = true
+		elseif wide > 1.6 then
+			byLimb[b.limb] = byLimb[b.limb] or {}
+			table.insert(byLimb[b.limb], b)
+		end
+	end
+	for _, l in byLimb do
+		table.sort(l, function(a, b)
+			local p, q = a.size, b.size
+			return p.X * p.Y * p.Z > q.X * q.Y * q.Z
+		end)
+		for i = 1, math.min(2, #l) do keep[l[i]] = true end
+	end
+	return keep, blocks, more
+end
+
 function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [string]: { Joined? } }
 	local out: any = {}
-	for _, b in look.bits do
-		if b.face and level == 2 and (not FAR_FACE[b.face] or b.size.X * b.size.Y < 0.008) then
+	local worth: any, blocks: any = nil, nil
+	local bits = look.bits
+	if level == 3 then
+		local keep, block, more = masses(look)
+		worth, blocks = keep, block
+		if #more > 0 then
+			bits = table.clone(bits)
+			for _, b in more do
+				table.insert(bits, b)
+				keep[b] = true
+			end
+		end
+	end
+	for _, b in bits do
+		if worth and not worth[b] then
 			continue
 		end
-		local s = GarbFar.shape(b.shape, level, breathe)
+		if b.face and level >= 2 and (not FAR_FACE[b.face] or b.size.X * b.size.Y < 0.008) then
+			continue
+		end
+		local block = worth ~= nil and (blocks[b] or string.sub(b.shape, 1, 5) == "body_")
+		local s = GarbFar.shape(if block then "box" else b.shape, level, breathe)
 		if not s then
 			continue
 		end
@@ -271,7 +361,7 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 			m = { pos = {}, col = {}, tri = {}, nt = 0, lo = V3(math.huge, math.huge, math.huge), hi = V3(-math.huge, -math.huge, -math.huge) }
 			g[lane] = m
 		end
-		local e = if b.fem and rowOf then rowOf(b.shape) else nil
+		local e = if b.fem and rowOf and not block then rowOf(b.shape) else nil
 		local fem = e ~= nil and e[13] ~= nil
 		local flip = if b.flip then -1 else 1
 		local sx, sy, sz = b.size.X, b.size.Y, b.size.Z
@@ -280,7 +370,7 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 			sx, sz = sx * 0.92, sz * 0.92
 		end
 		local cr, cg, cb = b.color.R * 255, b.color.G * 255, b.color.B * 255
-		if b.glow and level == 2 then
+		if b.glow and level >= 2 then
 			-- (joined with the cloth it can't shine: a touch brighter instead)
 			cr, cg, cb = cr + (255 - cr) * 0.25, cg + (255 - cg) * 0.25, cb + (255 - cb) * 0.25
 		end

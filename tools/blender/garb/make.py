@@ -162,7 +162,7 @@ def pack(data):
     # the far shapes (lod.py): what a figure is drawn with from across the street
     import lod
 
-    far, ftris, fchunks, size = [], [0, 0], [[]], 0
+    far, ftris, fchunks, size = [], [0, 0, 0], [[]], 0
     for name, levels in lod.add(data, box_of).items():
         if size > MODULE_BYTES:
             fchunks.append([])
@@ -198,9 +198,9 @@ return {
 	format = 1,
 	pieces = {
 """
-    open(os.path.join(DEST, "init.luau"), "w").write(head + "\n".join(index) + "\n\t},\n\t-- seen from far off (Hunter/GarbFar): { module, mid range, far }, each { packed bytes, unpacked bytes, vertices, triangles }\n\tfar = {\n" + "\n".join(far) + "\n\t},\n}\n")
+    open(os.path.join(DEST, "init.luau"), "w").write(head + "\n".join(index) + "\n\t},\n\t-- seen from far off (Hunter/GarbFar): { module, mid range, far[, the hair in a crowd] }, each { packed bytes, unpacked bytes, vertices, triangles }\n\tfar = {\n" + "\n".join(far) + "\n\t},\n}\n")
     total = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DEST, "*.luau")))
-    print("GarbPack: %d modules, %.2f MB, %d triangles in all (%d at mid range, %d far)" % (len(chunks) + len(fchunks), total / 1e6, tris, *ftris))
+    print("GarbPack: %d modules, %.2f MB, %d triangles in all (%d at mid range, %d far, %d the hair of a crowd)" % (len(chunks) + len(fchunks), total / 1e6, tris, *ftris))
 
 
 if __name__ == "__main__":

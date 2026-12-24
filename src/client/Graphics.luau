@@ -15,8 +15,9 @@
 	  monsters         16 near  6 near   far versions only          (KitDresser.LITE_FROM, FULL_UNITS, LITE_BOSS)
 	  lamps            90       36       the 16 nearest             (client/Lamps; a boss's and a way out's always)
 	  figures' detail  60       40       22 studs                   (Hunter/Garb.near)
-	  people in full   9, 15    5, 10    only you, 4                (Hunter/Garb.most: so many others in full, so many
-	                                                               in the middle version, the rest in the far one)
+	  people in full   9, 15    5,10,16  nobody, 3, 6              (Hunter/Garb.most: so many others in full, so many
+	                                                               at mid range, so many far, the rest plain; on Low
+	                                                               you are at mid range too)
 	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
@@ -50,8 +51,8 @@ Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
 	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, monsters = { 130, 16, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
-	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 4 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
+	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10, 16 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3, 6 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3

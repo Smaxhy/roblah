@@ -75,17 +75,17 @@ end
 -- ── builds and figures ────────────────────────────────────────────────────────
 -- chest: the torso's width and depth; arm: an arm's width; leg: a leg's depth (its width follows the hips)
 Garb.BUILDS = {
-	slim = { w = 0.87, d = 0.86, arm = 0.72, leg = 0.86 },
-	regular = { w = 1, d = 1, arm = 0.85, leg = 0.96 },
-	athletic = { w = 1.07, d = 1.08, arm = 0.94, leg = 1 },
-	broad = { w = 1.14, d = 1.16, arm = 1.02, leg = 1.08 },
-	heavy = { w = 1.2, d = 1.38, arm = 1.08, leg = 1.2 },
+	slim = { w = 0.87, d = 0.86, arm = 0.68, leg = 0.86 },
+	regular = { w = 1, d = 1, arm = 0.78, leg = 0.96 },
+	athletic = { w = 1.07, d = 1.08, arm = 0.87, leg = 1 },
+	broad = { w = 1.14, d = 1.16, arm = 0.95, leg = 1.08 },
+	heavy = { w = 1.2, d = 1.38, arm = 1.02, leg = 1.2 },
 }
 -- the feminine figure: { y, width, depth } on the torso (make.py's FEM)
 Garb.FIGURE = { { -1.0, 0.98, 1.0 }, { -0.72, 0.86, 0.94 }, { -0.30, 0.68, 0.84 }, { 0.1, 0.76, 0.88 }, { 0.5, 0.89, 0.95 }, { 1.0, 0.91, 0.97 } }
 local FEM_SHOULDER, FEM_HIP, FEM_ARM = 0.91, 0.98, 0.92
 local LEG = 0.9 -- (each leg fills this much of its half of the hips: daylight between them)
-local ARM_TILT = math.rad(4) -- (the arms hang a touch away from the body; the joints don't move)
+local ARM_TILT = math.rad(2.5) -- (the arms hang a touch away from the body; the joints don't move)
 local function bend(y: number): (number, number)
 	local F = Garb.FIGURE
 	if y <= F[1][1] then return F[1][2], F[1][3] end
@@ -136,7 +136,7 @@ local function weld(limb: BasePart, p: BasePart)
 end
 
 -- (what goes round the hair closes in on a shaved head)
-local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true }
+local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true, h_headband = true }
 --[[ o: shift (Vector3, in the limb's space), scale (number or Vector3), body (its mesh takes the
 	square limb's place), flip (a torso or head piece mirrored), name, skip = { slot = true } ]]
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }

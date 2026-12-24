@@ -62,7 +62,7 @@ do
 	names.hair_shell, names.hair_tied, names.hair_buzz = true, true, true
 	for k in names do
 		n += 1
-		for level = 1, 2 do
+		for level = 1, 3 do
 			local s = GarbFar.shape(k, level)
 			if not s then
 				table.insert(none, k .. "@" .. level)
@@ -74,7 +74,7 @@ do
 				lo, hi = lo:Min(p), hi:Max(p)
 			end
 			local d = hi - lo
-			if math.min(d.X, d.Y, d.Z) < 0.75 or math.max(d.X, d.Y, d.Z) > 1.13 then table.insert(off, string.format("%s@%d %.2f %.2f %.2f", k, level, d.X, d.Y, d.Z)) end
+			if math.min(d.X, d.Y, d.Z) < (if level == 3 then 0.65 else 0.75) or math.max(d.X, d.Y, d.Z) > 1.13 then table.insert(off, string.format("%s@%d %.2f %.2f %.2f", k, level, d.X, d.Y, d.Z)) end
 		end
 	end
 	local pieces, big = 0, {}
@@ -120,7 +120,7 @@ local function cost(rig: any): any
 	end
 	local look = GarbFar.read(rig)
 	local r = { rig = rig, full = full, draws = draws, clear = clear, tris = { [0] = full }, meshes = { [0] = draws } }
-	for level = 1, 2 do
+	for level = 1, 3 do
 		local n, m = 200, 1
 		for _, g in GarbFar.join(look, level) do
 			for lane = 1, 2 do
@@ -153,7 +153,7 @@ end
 -- (each alone: tests and docs that want one person's price read these lines)
 do
 	local function say(name: string, r: any)
-		print(string.format("        %-34s full %6d triangles %3d meshes | mid %5d / %2d | far %5d / %2d | see-through %d", name, r.tris[0], r.meshes[0], r.tris[1], r.meshes[1], r.tris[2], r.meshes[2], r.clear))
+		print(string.format("        %-34s full %6d triangles %3d meshes | mid %5d / %2d | far %5d / %2d | plain %4d / %d | see-through %d", name, r.tris[0], r.meshes[0], r.tris[1], r.meshes[1], r.tris[2], r.meshes[2], r.tris[3], r.meshes[3], r.clear))
 	end
 	local function middle(from: number, to: number): any
 		local list = {}
@@ -191,11 +191,11 @@ do
 end
 local GarbClientSort: any
 do
-	local worst1, worst2, sum = 0, 0, { [0] = 0, 0, 0 }
+	local worst1, worst2, sum = 0, 0, { [0] = 0, 0, 0, 0 }
 	for _, r in rigs do
 		worst1 = math.max(worst1, r.tris[1] / r.full)
 		worst2 = math.max(worst2, r.tris[2] / r.full)
-		for l = 0, 2 do sum[l] += r.tris[l] end
+		for l = 0, 3 do sum[l] += r.tris[l] end
 	end
 	check(sum[1] / sum[0] < 0.30 and worst1 < 0.40, string.format("mid range is %.0f%% of full (the worst figure %.0f%%): %d triangles a figure, not %d", sum[1] / sum[0] * 100, worst1 * 100, sum[1] / #rigs, sum[0] / #rigs))
 	check(sum[2] / sum[0] < 0.10 and worst2 < 0.16, string.format("far is %.0f%% (the worst %.0f%%): %d triangles a figure", sum[2] / sum[0] * 100, worst2 * 100, sum[2] / #rigs))
@@ -367,22 +367,24 @@ do
 	end
 	print(string.format("        before        %9d  %5d", before, beforeN))
 	local got = {}
-	for _, lv in { { "High", 60, { 9, 15 } }, { "Medium", 40, { 5, 10 } }, { "Low", 22, { 0, 4 } } } do
+	for _, lv in { { "High", 60, { 9, 15 } }, { "Medium", 40, { 5, 10, 16 } }, { "Low", 22, { 0, 3, 6 } } } do
 		local list = {}
 		for i, r in rigs do
-			list[i] = { r = r, dist = if i == 1 then 12 else 8 + (i * 61 % 46) / 45 * 142, always = i == 1 }
+			list[i] = { r = r, dist = if i == 1 then 12 else 8 + (i * 61 % 46) / 45 * 142, always = i == 1, mine = i == 1 }
 		end
 		G2.most = lv[3] -- (as client/Graphics sets them)
 		C.sort(list, lv[2])
-		local t, d, n = 0, 0, { [0] = 0, 0, 0 }
+		local t, d, n = 0, 0, { [0] = 0, 0, 0, 0 }
 		for _, f in list do
 			t += f.r.tris[f.want]
 			d += f.r.meshes[f.want]
 			n[f.want] += 1
 		end
 		got[lv[1]] = { t, d, n }
-		print(string.format("        %-12s  %9d  %5d   (%d full, %d mid range, %d far)", lv[1], t, d, n[0], n[1], n[2]))
+		print(string.format("        %-12s  %9d  %5d   (%d full, %d mid range, %d far, %d plain)", lv[1], t, d, n[0], n[1], n[2], n[3]))
 	end
+	-- (the 200 each is a weapon's far shape: that has a budget of its own)
+	check(got.Low[1] - #rigs * 200 < 35000, string.format("the people of the whole street are %d triangles on Low (35,000 at most)", got.Low[1] - #rigs * 200))
 	check(got.High[1] < before * 0.45 and got.High[2] < beforeN * 0.4, string.format("High: %.0f%% of the triangles, %.0f%% of the draws", got.High[1] / before * 100, got.High[2] / beforeN * 100))
 	check(got.Medium[1] < got.High[1] * 0.85 and got.Low[1] < got.Medium[1] * 0.85, string.format("fewer on Medium (%.0f%%) and fewer again on Low (%.0f%%)", got.Medium[1] / before * 100, got.Low[1] / before * 100))
 	G2.most = nil
@@ -390,7 +392,7 @@ do
 	local list = {}
 	for i, r in rigs do list[i] = { r = r, dist = 10 + i, always = i == 1 } end
 	C.sort(list, 60)
-	local n = { [0] = 0, 0, 0 }
+	local n = { [0] = 0, 0, 0, 0 }
 	for _, f in list do n[f.want] += 1 end
 	check(n[0] == 10 and n[1] == 15 and list[1].want == 0, string.format("forty-six people in one spot: %d in full with yours, %d mid range, %d far", n[0], n[1], n[2]))
 	-- on the line between two steps

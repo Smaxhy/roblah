@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import pickle
+import re
 import struct
 
 import numpy as np
@@ -22,7 +23,10 @@ VERSION = 11
 # a level: the narrowest thing kept and the smallest face area kept (studs), the share of
 # triangles aimed at, the fewest left
 LEVELS = [(0.05, 0.035, 0.26, 12), (0.13, 0.16, 0.10, 8)]
-HAIR = [(0.0, 0.0, 0.20, 12), (0.0, 0.0, 0.07, 12)]
+# what tells you who's behind the helmet: the slits, lenses and masks stay whole, however far
+FACE = [(0.0, 0.0, 0.5, 12), (0.0, 0.0, 0.35, 8)]
+FACE_PIECE = re.compile(r"slit|visor|goggle|lens|shades|glasses|eyepatch|_mask|foxmask|^h_full\.dark")
+HAIR = [(0.0, 0.0, 0.20, 12), (0.0, 0.0, 0.07, 12), (0.0, 0.0, 0.03, 24)]  # (the third: a crowd on a weak device)
 
 
 def weld(P, T):
@@ -198,7 +202,7 @@ def add(data, box_of):
 
     for name, d in data.items():
         for slot, (P, N, C, T) in d["slots"].items():
-            do(name + "." + slot, P, C, T, LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
+            do(name + "." + slot, P, C, T, FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
     for name, (v, c, t) in hairs().items():
         do(name, v, c, t, HAIR, np.zeros(3), np.ones(3))
     pickle.dump(keep, open(CACHE, "wb"))

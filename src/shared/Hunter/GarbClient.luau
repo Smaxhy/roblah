@@ -10,8 +10,10 @@
 		step     within               at most (besides your own figure)
 		full     Garb.near            Garb.most[1]       (High 9, Medium 5, Low 0, besides yours)
 		mid      Garb.near x 2.4      Garb.most[2]       (High 15, Medium 10, Low 4)
-		far      anything further
-	Your own figure, and anyone shown in a menu's picture, is always full.
+		far      anything further     Garb.most[3]       (Low 6, else no end)
+		plain    the rest of a crowd: a block a limb, the hair, the outline's big shapes
+	Anyone shown in a menu's picture is always full; so is your own figure, but where nobody is drawn
+	in full (Garb.most[1] is 0: Low) it's at mid range too.
 
 	NEVER A STUTTER. Everything here (reading a packed mesh, filling it, laying a hundred pieces on
 	someone who just joined) is done in slices: BUDGET seconds a frame, then it waits for the next
@@ -567,7 +569,7 @@ local function work(fig: any)
 				fig.shown = want
 				return
 			end
-			if fig.shown == nil and fig.live and want ~= 2 and fresh(fig) and showFar(fig, 2) then
+			if fig.shown == nil and fig.live and want < 2 and fresh(fig) and showFar(fig, 2) then
 				return -- (it's dressed; the rest after everyone else is too)
 			end
 			if want == 0 then
@@ -638,14 +640,16 @@ end
 function C.sort(list: { any }, near: number): ()
 	-- (who's in full counts as a little nearer: two people side by side don't trade places)
 	table.sort(list, function(a, b)
-		return a.dist * (if a.shown == 0 then 0.9 else 1) < b.dist * (if b.shown == 0 then 0.9 else 1)
+		return a.dist * (1 - 0.03 * (3 - (a.shown or 3))) < b.dist * (1 - 0.03 * (3 - (b.shown or 3)))
 	end)
 	local most = Garb.most
 	local full = if most then most[1] else math.floor(near * C.FULL_SHARE + 0.5)
 	local mid = if most then most[2] else math.floor(near * C.MID_SHARE + 0.5)
+	local far = if most and most[3] then most[3] else math.huge
+	local mine = if most and most[1] <= 0 then 1 else 0
 	for _, f in list do
 		if f.always then
-			f.want = 0
+			f.want = if f.mine and not f.stuck then mine else 0
 			continue
 		end
 		local now = f.shown or 2
@@ -657,8 +661,11 @@ function C.sort(list: { any }, near: number): ()
 		elseif mid > 0 and f.dist < near * C.MID * k2 then
 			f.want = 1
 			mid -= 1
-		else
+		elseif far > 0 then
 			f.want = 2
+			far -= 1
+		else
+			f.want = 3
 		end
 	end
 end
@@ -695,7 +702,7 @@ function C.assign()
 	C.hurry = false
 	for _, fig in list do
 		if fig.busy then busy += 1 end
-		if fig.always and fig.shown ~= 0 and (fig.tries or 0) < 3 then C.hurry = true end
+		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 then C.hurry = true end
 	end
 	-- (yours, then whoever isn't dressed at all, then the rest)
 	for pass = 1, 3 do
@@ -746,9 +753,9 @@ function C.start()
 end
 
 function C.stats(): any
-	local n = { full = 0, mid = 0, far = 0, undressed = 0 }
+	local n = { full = 0, mid = 0, far = 0, plain = 0, undressed = 0 }
 	for _, f in figs do
-		local k = if f.shown == 0 then "full" elseif f.shown == 1 then "mid" elseif f.shown == 2 then "far" else "undressed"
+		local k = if f.shown == 0 then "full" elseif f.shown == 1 then "mid" elseif f.shown == 2 then "far" elseif f.shown == 3 then "plain" else "undressed"
 		n[k] += 1
 	end
 	return { built = built, failed = lost, why = C.why, figures = n }
