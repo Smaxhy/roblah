@@ -230,7 +230,7 @@ function PlayerFx.charge(model: Model, color: Color3?, time: number?): boolean
 	local t = math.clamp(time or 0.5, 0.15, 2.5)
 	local made = false
 	for i, h in hands(model) do
-		local orb = livePart(Enum.PartType.Ball, { Color = c, Size = Vector3.one * 0.2, CFrame = CFrame.new(handPos(h)), Transparency = 0.7 }, t + 0.15, function(p, k)
+		local orb = livePart(Enum.PartType.Ball, { Color = c, Size = Vector3.one * 0.5, CFrame = CFrame.new(handPos(h)), Transparency = 0.7 }, t + 0.15, function(p, k)
 			local e = k * (t + 0.15) / t
 			if e <= 1 then
 				local s = 0.25 + 0.75 * ease(e) + 0.08 * math.sin(clock * 30)
@@ -254,7 +254,10 @@ function PlayerFx.charge(model: Model, color: Color3?, time: number?): boolean
 				l.Color = c
 				l.Range = 8
 				l.Brightness = 1.5
-				l.Parent = orb
+				l.Parent = h -- (the glow in the hand has no part of its own: client/FxShipped.bar)
+				run(t + 0.15, function() end, function()
+					l:Destroy()
+				end)
 			end
 		end
 	end
@@ -405,14 +408,9 @@ function PlayerFx.footstep(model: Model, side: string?, splash: boolean?): boole
 		end
 		return true
 	end
-	for i = 1, many(3, 1) do
-		local off = Vector3.new((math.random() - 0.5) * 0.8, 0, (math.random() - 0.5) * 0.8)
-		livePart(Enum.PartType.Ball, { Color = Color3.fromRGB(196, 186, 168), Material = Enum.Material.SmoothPlastic, Size = Vector3.one * 0.5, CFrame = CFrame.new(foot + off), Transparency = 0.45 }, 0.5, function(p, k)
-			p.Size = Vector3.one * (0.5 + 1.5 * ease(k))
-			p.CFrame = CFrame.new(foot + off * (1 + k) + Vector3.new(0, 0.5 * k, 0))
-			p.Transparency = 0.35 + 0.65 * k
-		end)
-	end
+	pcall(function() -- (dust is smoke: client/CombatFx)
+		(require(script.Parent:WaitForChild("CombatFx")) :: any).dust(foot, 0.4, many(3, 1))
+	end)
 	return true
 end
 

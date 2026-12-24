@@ -9,7 +9,8 @@
 	kinds:  lit     a Neon part in sight that is not drawn as light (client/FxShipped.wear)
 	        box     a plain Block, or a MeshPart with no mesh (Roblox draws a grey box), standing square or not
 	        slab    a flat Block sheet lying or standing there
-	        ribbon  a Beam wider than 1 stud with nothing to soften its edges
+	        ribbon  a Beam with nothing to soften its edges, wider than 1 stud all the way along, or straight and
+	                wider than 1 anywhere (a crescent, thin at its ends and bent, is a blade of light)
 	        square  an emitter that throws plain squares (no texture)
 ]]
 local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
@@ -99,7 +100,8 @@ return function(h: any, own: ((any) -> boolean)?): any
 				local extra = { shape = shape, material = mat, color = string.format("%d,%d,%d", d.Color.R * 255, d.Color.G * 255, d.Color.B * 255) }
 				local size = string.format("%.2fx%.2fx%.2f", L, mid, low)
 				if mat == "Neon" then
-					if L > LIT then
+					-- (a dark disc is a hole, not a light: a Gate's basin and eye)
+					if L > LIT and not (shape == "Cylinder" and math.max(d.Color.R, d.Color.G, d.Color.B) < 0.25) then
 						add("lit", d, size, L * mid, extra)
 					end
 				elseif shape == "Block" then
@@ -110,7 +112,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 					end
 				end
 			elseif cls == "Beam" then
-				if d.Texture == "" and math.max(d.Width0, d.Width1) > 1 and d.Attachment0 and d.Attachment0.Parent then
+				if d.Texture == "" and (math.min(d.Width0, d.Width1) > 1 or (math.max(d.Width0, d.Width1) > 1 and math.abs(d.CurveSize0) + math.abs(d.CurveSize1) < 0.05)) and d.Attachment0 and d.Attachment0.Parent then
 					local on = true
 					pcall(function()
 						on = d.Enabled ~= false and d.Transparency.Keypoints[1].Value + d.Transparency.Keypoints[#d.Transparency.Keypoints].Value < 1.9

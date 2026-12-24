@@ -156,6 +156,7 @@ pcall(function()
 end)
 
 local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
+local Scenes: any = require(script.Parent:WaitForChild("DungeonScenes") :: ModuleScript)
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
@@ -397,6 +398,11 @@ function Builder:rim(cf: CFrame, w: number, d: number, S: any): BasePart
 	return lip
 end
 function Builder:depth(room: any, x: number, z: number, w: number, d: number, S: any)
+	-- (a pond's gaps are water, near enough to see your light on)
+	if S.water then
+		self:deco(V3(w, 0.4, d), room:cf(x, -5, z), S.water, Enum.Material.Glass, { transparency = 0.12, shadow = false, name = "Depth", role = false })
+		return
+	end
 	self:deco(V3(w, 0.4, d), room:cf(x, -15, z), Color3.fromRGB(6, 8, 14), Enum.Material.SmoothPlastic, { transparency = 0.3, shadow = false, name = "Depth", role = false })
 	for side = -1, 1, 2 do
 		self:glow(room:at(x + side * w * 0.2, -13, z + side * d * 0.2), 2.4, S.light, 44, 1.6, nil, "flame")
@@ -885,7 +891,8 @@ end
 
 -- a sky for a whole dungeon: a dark box far above and around every room, lit from within (it
 -- never needs the server's own sky, and keeps the server's sun off the floor)
-local function skybox(b: any, rooms: { any }, color: Color3, horizon: Color3?): (Vector3, Vector3)
+-- (high: how much higher than usual, for a sky with hills in it)
+local function skybox(b: any, rooms: { any }, color: Color3, horizon: Color3?, high: number?): (Vector3, Vector3)
 	local first, last = rooms[1], rooms[#rooms]
 	local zN, zF = first.zNear + T, last.zNear - last.D - T
 	local half, top = 0, 0
@@ -908,7 +915,9 @@ local function skybox(b: any, rooms: { any }, color: Color3, horizon: Color3?): 
 		cx, half, y0, top = (x0 + x1) / 2, (x1 - x0) / 2, lo, hi - lo
 		hang = math.max(74, top + 60 + 20)
 	end
-	local mid = V3(cx, y0 + top + 60, (zN + zF) / 2)
+	local up = high or 0
+	hang += up
+	local mid = V3(cx, y0 + top + 60 + up, (zN + zF) / 2)
 	local size = V3(half * 2 + margin * 2, 2, (zN - zF) + margin * 2)
 	local plane = b:deco(size, CFrame.new(mid), color, M.Neon, { shadow = true, name = "Sky" })
 	plane:SetAttribute("Roof", true)
@@ -939,7 +948,7 @@ end
 -- CAVERN: limestone, stalactites, crystal growing out of every wall
 THEMES.cavern = {
 	names = { halls = { "The Lower Galleries", "The Dripping Hall", "The Crystal Vein", "The Long Dark" }, boss = "The Warren's Heart", ["break"] = "The Hollow" },
-	floor = { rgb(78, 60, 48), M.Slate },
+	floor = { rgb(108, 88, 72), M.Slate },
 	wall = { rgb(60, 46, 40), M.Slate },
 	roof = { rgb(36, 28, 30), M.Slate },
 	light = rgb(96, 208, 255),
@@ -1003,11 +1012,11 @@ THEMES.cavern = {
 -- MINE: the kobolds' diggings: timber frames down a tunnel, rails, carts, lanterns, seams of ore
 THEMES.mine = {
 	names = { halls = { "The Upper Drift", "The Cart Road", "The Timbered Gallery", "The Ore Face" }, boss = "The Deep Cut", ["break"] = "The Diggings" },
-	floor = { rgb(88, 68, 50), M.Ground },
+	floor = { rgb(98, 94, 92), M.Ground },
 	wall = { rgb(74, 58, 46), M.Rock },
 	roof = { rgb(46, 36, 30), M.Rock },
 	trim = { rgb(96, 64, 36), M.Wood },
-	light = rgb(255, 190, 104),
+	light = rgb(255, 210, 148),
 	doorColor = rgb(84, 56, 32),
 	doorMaterial = M.Wood,
 	dress = function(b: any, room: any)
@@ -3247,7 +3256,7 @@ end
 -- K is what a place is built with (the builder's helpers, its sizes, its colours).
 local K = {
 	V3 = V3, rgb = rgb, M = M, BLACK = BLACK, WHITE = WHITE, BALL = BALL, CYL = CYL, dark = dark, pale = pale,
-	OW = OW, OH = OH, WT = WT, T = T, BAND = BAND, INSET = INSET, skybox = skybox, bossRing = bossRing, trimOf = trimOf,
+	OW = OW, OH = OH, WT = WT, T = T, BAND = BAND, INSET = INSET, skybox = skybox, skyline = Scenes.skyline, bossRing = bossRing, trimOf = trimOf,
 	LIGHTS_PER_ROOM = LIGHTS_PER_ROOM,
 }
 DungeonBuilder.K = K
@@ -3969,6 +3978,12 @@ DETAIL = {
 	luggage = { floor = "tiles", centre = "compass", scatter = { "scrap", "toys" }, ceiling = "pipes" },
 	lilypond = { floor = "puddles", scatter = { "petals", "kelp" }, pool = Color3.fromRGB(255, 160, 200) },
 	papergarden = { floor = "rugs", centre = "mosaic", scatter = { "petals", "books" }, ceiling = "drapes" },
+	funfair = { floor = "planks", centre = "compass", scatter = { "toys", "straw" }, ceiling = "drapes" },
+	nightschool = { floor = "planks", scatter = { "books", "scrap" }, ceiling = "pipes" },
+	wreck = { floor = "planks", scatter = { "kelp", "coins" }, ceiling = "beams", pool = Color3.fromRGB(90, 220, 200) },
+	opera = { floor = "rugs", centre = "mosaic", scatter = { "petals", "candles" }, ceiling = "drapes" },
+	observatory = { floor = "tiles", centre = "compass", scatter = { "gears", "glass" }, ceiling = "ribs", pool = Color3.fromRGB(120, 190, 255) },
+	hourglass = { floor = "ripples", centre = "compass", scatter = { "rubble", "coins" }, pool = Color3.fromRGB(255, 214, 130) },
 	leviathan = { floor = "veins", scatter = { "bones", "kelp" }, ceiling = "drapes", pool = Color3.fromRGB(90, 226, 210) },
 	upturned = { floor = "flags", centre = "compass", scatter = { "rubble", "glass" }, pool = Color3.fromRGB(255, 210, 140) },
 	eclipse = { floor = "tiles", centre = "compass", scatter = { "rubble", "coins" }, pool = Color3.fromRGB(255, 160, 70) },
@@ -5681,7 +5696,10 @@ function DungeonBuilder.build(spec: any): any
 				Landmarks.ground(b, room, S, d.floor, d.scatter, DungeonBuilder.SCATTER_COLORS)
 			end
 		elseif room.kind == "halls" then
-			Landmarks.hall(b, room, S, spare)
+			-- (the places met most have a scene of their own: server/HunterLive/DungeonScenes)
+			if not Scenes.hall(b, room, S, spare, Landmarks.held, room.outline and DungeonBuilder.outlineBusy) then
+				Landmarks.hall(b, room, S, spare)
+			end
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
 		local shift = nil

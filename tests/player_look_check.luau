@@ -995,7 +995,7 @@ do
 		-- every shape of eyes, mouth, brow and mark is its own model, and each eye takes its own colour
 		local Garb = Loader.require(shared.Hunter.Garb)
 		local bad = {}
-		for field, pre in { eyeShape = "fe_", mouth = "fm_", brows = "fb_", marks = "fk_" } do
+		for field, pre in { eyeShape = "fe_", mouth = "fm_", nose = "fn_", brows = "fb_", marks = "fk_" } do
 			local seen = {}
 			for _, o in Looks[Looks.FIELDS[field]] do
 				if o.id == "none" or o.id == "auto" then continue end

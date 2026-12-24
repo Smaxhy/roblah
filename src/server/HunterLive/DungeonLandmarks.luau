@@ -44,6 +44,7 @@ Landmarks.KIND = {
 -- (the newer places: one of these too, whichever suits it best)
 for id, kind in {
 	orchard = "tree", pantry = "trestle", luggage = "trestle", lilypond = "tree", papergarden = "tree", leviathan = "ribs", upturned = "overpass",
+	funfair = "trestle", nightschool = "trestle", wreck = "hull", opera = "guardians", observatory = "stones", hourglass = "stones",
 	eclipse = "stones", glasswood = "tree", worldspine = "ribs", glasssea = "hull", choir = "guardians", dyingstar = "stones", kingsroad = "guardians", firstgate = "stones",
 } do
 	Landmarks.KIND[id] = kind
@@ -115,6 +116,8 @@ local function held(b: any, room: any, draw: () -> ())
 	b.rand = rand
 	b.deco = nil
 end
+
+Landmarks.held = held
 
 local HALL: { [string]: (any, any, any, any) -> () } = {}
 

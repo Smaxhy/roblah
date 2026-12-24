@@ -45,6 +45,8 @@ local SHOT: { [string]: any } = {
 	headwear = { lite = "low", keep = { "Head" }, uses = HAIRED, yaw = 28, pitch = 6, fit = true },
 	extra = { lite = "low", keep = { "Head", "Torso" }, uses = WEAR, at = V3(0, 4.45, 0), dist = 4.2, yaw = 22, pitch = 2 },
 	face = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape" }, at = V3(0, 4.55, 0), dist = 2.3, yaw = 0, pitch = 0, with = { hair = 0 } },
+	readyFace = { keep = { "Head" }, uses = WEAR, at = V3(0, 4.55, 0), dist = 2.6, yaw = 0, pitch = 0 },
+	nose = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape" }, at = V3(0, 4.52, 0), dist = 1.75, yaw = 14, pitch = 0, with = { hair = 0 } },
 	beard = { keep = { "Head" }, uses = PERSON, at = V3(0, 4.4, 0), dist = 3.1, yaw = 16, pitch = 0 },
 	marks = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape", "trim" }, at = V3(0, 4.52, 0), dist = 2.3, yaw = 0, pitch = 0, with = { hair = 0 } },
 	eyeShape = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye" }, at = V3(0, 4.62, 0), dist = 1.95, yaw = 0, pitch = 0, with = { hair = 0 } },
@@ -95,9 +97,9 @@ function LookPics.figure(field: string, id: any, look: any): Model?
 	for f, v in shot.with or {} do
 		l[f] = v
 	end
-	l[field] = id
+	l = M.Looks.with(l, field, id)
 	-- (a piece made for one haircut is shown on it)
-	local o = M.Looks.find(M.Looks.FIELDS[field], id)
+	local o = M.Looks.find(M.Looks.listOf(field), id)
 	if o and o.onHair then
 		l.hair = o.onHair
 	end
@@ -246,6 +248,14 @@ local function put(e: Slot, pic: any)
 	pic.frame.Parent = e.slot
 end
 
+-- (said once: a list with no pictures must have a reason in the Output)
+function LookPics.say(why: any)
+	if not LookPics.broke then
+		LookPics.broke = tostring(why)
+		warn("[BitLeveling] an option picture failed: " .. LookPics.broke)
+	end
+end
+
 -- one look over the slots -> is anything left to do soon?
 function LookPics.step(): boolean
 	local coming, built = 0, false
@@ -279,7 +289,15 @@ function LookPics.step(): boolean
 	if coming < LookPics.AT_ONCE then
 		for _, e in slots do
 			if not e.pic and not e.failed and LookPics.onScreen(e.slot, 40) then
-				local pic = LookPics.take(e.field, e.id, e.look())
+				-- (one that errors is given up like one that can't be drawn: it's never tried again and
+				-- again, and never keeps the ones after it waiting)
+				local fine, pic = pcall(function()
+					return LookPics.take(e.field, e.id, e.look())
+				end)
+				if not fine then
+					LookPics.say(pic)
+					pic = nil
+				end
 				if pic then
 					put(e, pic)
 				else
@@ -309,10 +327,8 @@ local function run()
 	task.spawn(function()
 		while #slots > 0 or next(spare) do
 			local ok, soon = pcall(LookPics.step)
-			if not ok and not LookPics.broke then
-				-- (said once: a list with no pictures must have a reason in the Output)
-				LookPics.broke = tostring(soon)
-				warn("[BitLeveling] the option pictures stopped: " .. LookPics.broke)
+			if not ok then
+				LookPics.say(soon)
 			end
 			if ok and soon then
 				-- (a small device: a breath between two, so the list still scrolls smoothly)

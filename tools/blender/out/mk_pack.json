@@ -1,44 +1,3392 @@
 {
 "goblin": {
-"tris": 4064,
+"tris": 3395,
 "meshes": 15,
 "blocks": 18,
 "joints": 11
 },
-"ogre": {
-"tris": 4728,
+"goblin_archer": {
+"tris": 3498,
 "meshes": 14,
 "blocks": 18,
 "joints": 11
 },
-"spider": {
-"tris": 3513,
-"meshes": 13,
+"goblin_shaman": {
+"tris": 3754,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"hobgoblin": {
+"tris": 5049,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"goblin_wolfrider": {
+"tris": 5711,
+"meshes": 23,
+"blocks": 21,
+"joints": 20
+},
+"goblin_warboss": {
+"tris": 6099,
+"meshes": 19,
 "blocks": 19,
 "joints": 12
 },
-"grey_wolf": {
-"tris": 3257,
+"kobold": {
+"tris": 3419,
+"meshes": 18,
+"blocks": 19,
+"joints": 14
+},
+"kobold_slinger": {
+"tris": 3315,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"kobold_tunneler": {
+"tris": 3339,
+"meshes": 18,
+"blocks": 19,
+"joints": 14
+},
+"kobold_trapper": {
+"tris": 3634,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"kobold_foreman": {
+"tris": 4074,
+"meshes": 20,
+"blocks": 19,
+"joints": 14
+},
+"giant_rat": {
+"tris": 2731,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"cave_bat": {
+"tris": 1418,
+"meshes": 7,
+"blocks": 17,
+"joints": 6
+},
+"cave_crawler": {
+"tris": 1336,
+"meshes": 11,
+"blocks": 18,
+"joints": 11
+},
+"shriek_bat": {
+"tris": 1715,
+"meshes": 8,
+"blocks": 17,
+"joints": 6
+},
+"orc_scout": {
+"tris": 3915,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"orc": {
+"tris": 4122,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"orc_archer": {
+"tris": 4450,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"orc_shaman": {
+"tris": 3462,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"orc_berserker": {
+"tris": 3909,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"orc_warchief": {
+"tris": 4925,
+"meshes": 17,
+"blocks": 19,
+"joints": 12
+},
+"high_orc": {
+"tris": 4882,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"high_orc_berserker": {
+"tris": 4021,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"high_orc_shaman": {
+"tris": 4216,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"warlord": {
+"tris": 6109,
+"meshes": 17,
+"blocks": 19,
+"joints": 12
+},
+"ogre": {
+"tris": 3710,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"ogre_mage": {
+"tris": 4300,
+"meshes": 18,
+"blocks": 19,
+"joints": 13
+},
+"ogre_warlord": {
+"tris": 5973,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"moss_troll": {
+"tris": 3741,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"troll": {
+"tris": 3734,
+"meshes": 17,
+"blocks": 18,
+"joints": 11
+},
+"frost_troll": {
+"tris": 3644,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"troll_elder": {
+"tris": 4128,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"giant_youngling": {
+"tris": 3270,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"hill_giant": {
+"tris": 3537,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"stone_giant": {
+"tris": 2665,
+"meshes": 14,
+"blocks": 18,
+"joints": 10
+},
+"frost_giant": {
+"tris": 4427,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"frost_giant_jarl": {
+"tris": 5539,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"ice_elf_scout": {
+"tris": 3684,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_hunter": {
+"tris": 4503,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_archer": {
+"tris": 4252,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"ice_elf_frostmage": {
+"tris": 3706,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_priestess": {
+"tris": 3775,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"ice_elf_warchief": {
+"tris": 5148,
+"meshes": 22,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_scout": {
+"tris": 4317,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"forest_elf_warden": {
+"tris": 4471,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_ranger": {
+"tris": 4697,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_druid": {
+"tris": 3703,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_stalker": {
+"tris": 3710,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_arbalest": {
+"tris": 4139,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"dark_elf_spellblade": {
+"tris": 4867,
+"meshes": 21,
+"blocks": 18,
+"joints": 11
+},
+"dark_elf_sorceress": {
+"tris": 3278,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_matriarch": {
+"tris": 3908,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"dwarf_miner": {
+"tris": 3916,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_axeguard": {
+"tris": 4268,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"dwarf_thunderer": {
+"tris": 3691,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_runesmith": {
+"tris": 4764,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_berserker": {
+"tris": 4047,
+"meshes": 13,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_forgelord": {
+"tris": 5209,
+"meshes": 21,
+"blocks": 18,
+"joints": 11
+},
+"lizardman_skirmisher": {
+"tris": 3893,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"bog_toad": {
+"tris": 1828,
+"meshes": 9,
+"blocks": 17,
+"joints": 7
+},
+"lizardman": {
+"tris": 4631,
+"meshes": 21,
+"blocks": 19,
+"joints": 14
+},
+"lizardman_shaman": {
+"tris": 3782,
+"meshes": 17,
+"blocks": 19,
+"joints": 14
+},
+"lizardman_crocguard": {
+"tris": 3797,
+"meshes": 20,
+"blocks": 19,
+"joints": 14
+},
+"naga": {
+"tris": 2554,
+"meshes": 17,
+"blocks": 19,
+"joints": 13
+},
+"naga_siren": {
+"tris": 3371,
+"meshes": 19,
+"blocks": 19,
+"joints": 12
+},
+"naga_myrmidon": {
+"tris": 4974,
+"meshes": 23,
+"blocks": 20,
+"joints": 15
+},
+"naga_tidecaller": {
+"tris": 4220,
+"meshes": 19,
+"blocks": 19,
+"joints": 14
+},
+"ant_worker": {
+"tris": 1745,
 "meshes": 14,
 "blocks": 19,
 "joints": 13
 },
-"stone_golem": {
-"tris": 3310,
+"ant_soldier": {
+"tris": 1693,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"ant_spitter": {
+"tris": 1741,
+"meshes": 16,
+"blocks": 19,
+"joints": 13
+},
+"winged_ant": {
+"tris": 2131,
+"meshes": 18,
+"blocks": 20,
+"joints": 15
+},
+"ant_royal_guard": {
+"tris": 1818,
+"meshes": 16,
+"blocks": 19,
+"joints": 13
+},
+"scarab": {
+"tris": 1944,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"beetle": {
+"tris": 1877,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"bombardier_beetle": {
+"tris": 1920,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"rhino_beetle": {
+"tris": 2038,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"blade_mantis": {
+"tris": 1582,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"ghost_mantis": {
+"tris": 1836,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"reaper_mantis": {
+"tris": 2299,
+"meshes": 17,
+"blocks": 20,
+"joints": 16
+},
+"tunnel_centipede": {
+"tris": 2202,
 "meshes": 12,
+"blocks": 18,
+"joints": 11
+},
+"ironback_centipede": {
+"tris": 3087,
+"meshes": 15,
+"blocks": 19,
+"joints": 14
+},
+"sand_wyrm": {
+"tris": 2053,
+"meshes": 10,
+"blocks": 18,
+"joints": 9
+},
+"scorpling": {
+"tris": 2412,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"sand_scorpion": {
+"tris": 2604,
+"meshes": 18,
+"blocks": 20,
+"joints": 17
+},
+"emperor_scorpion": {
+"tris": 2958,
+"meshes": 19,
+"blocks": 20,
+"joints": 17
+},
+"spiderling": {
+"tris": 2352,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"spider": {
+"tris": 2873,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"weaver_spider": {
+"tris": 2845,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"phase_spider": {
+"tris": 2847,
+"meshes": 14,
+"blocks": 19,
+"joints": 12
+},
+"grey_wolf": {
+"tris": 2746,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"dire_wolf": {
+"tris": 2830,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"frost_wolf": {
+"tris": 3393,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"wolf_alpha": {
+"tris": 3170,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"cave_bear": {
+"tris": 2573,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"ice_bear": {
+"tris": 2374,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"ice_bear_alpha": {
+"tris": 3202,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"wild_boar": {
+"tris": 2057,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"razorback": {
+"tris": 2086,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"ironhide_boar": {
+"tris": 2304,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"dusk_panther": {
+"tris": 2495,
+"meshes": 15,
+"blocks": 19,
+"joints": 14
+},
+"sabre_cat": {
+"tris": 2757,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"thunder_tiger": {
+"tris": 3443,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"ashen_lycan": {
+"tris": 3349,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"lycan_packmaster": {
+"tris": 4639,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"gloom_crow": {
+"tris": 1644,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"harpy": {
+"tris": 2010,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"harpy_shrieker": {
+"tris": 2159,
+"meshes": 13,
+"blocks": 18,
+"joints": 10
+},
+"thunderbird": {
+"tris": 1841,
+"meshes": 11,
+"blocks": 17,
+"joints": 7
+},
+"wyvern_hatchling": {
+"tris": 2144,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"fire_drake": {
+"tris": 3335,
+"meshes": 19,
+"blocks": 20,
+"joints": 17
+},
+"wyvern": {
+"tris": 2219,
+"meshes": 15,
+"blocks": 19,
+"joints": 14
+},
+"storm_wyvern": {
+"tris": 2444,
+"meshes": 19,
+"blocks": 20,
+"joints": 15
+},
+"dragonkin_drakeling": {
+"tris": 2934,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"dragonkin": {
+"tris": 3442,
+"meshes": 20,
+"blocks": 20,
+"joints": 17
+},
+"dragonkin_knight": {
+"tris": 5133,
+"meshes": 25,
+"blocks": 20,
+"joints": 16
+},
+"dragonkin_flamecaller": {
+"tris": 4333,
+"meshes": 23,
+"blocks": 20,
+"joints": 16
+},
+"mud_golem": {
+"tris": 2129,
+"meshes": 12,
+"blocks": 18,
+"joints": 10
+},
+"iron_golem": {
+"tris": 2552,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"crystal_golem": {
+"tris": 2292,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"stone_golem": {
+"tris": 2361,
+"meshes": 20,
+"blocks": 18,
+"joints": 10
+},
+"magma_golem": {
+"tris": 2461,
+"meshes": 21,
+"blocks": 18,
+"joints": 10
+},
+"colossus": {
+"tris": 3634,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"mana_wisp": {
+"tris": 335,
+"meshes": 7,
+"blocks": 8,
+"joints": 5
+},
+"earth_elemental": {
+"tris": 849,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"fire_elemental": {
+"tris": 1208,
+"meshes": 24,
+"blocks": 16,
+"joints": 11
+},
+"frost_elemental": {
+"tris": 594,
+"meshes": 8,
+"blocks": 15,
+"joints": 6
+},
+"storm_elemental": {
+"tris": 1265,
+"meshes": 10,
 "blocks": 17,
 "joints": 6
 },
+"inferno_elemental": {
+"tris": 1727,
+"meshes": 26,
+"blocks": 18,
+"joints": 11
+},
+"slime": {
+"tris": 696,
+"meshes": 3,
+"blocks": 5,
+"joints": 2
+},
+"acid_slime": {
+"tris": 1330,
+"meshes": 5,
+"blocks": 15,
+"joints": 2
+},
+"magma_slime": {
+"tris": 1034,
+"meshes": 6,
+"blocks": 15,
+"joints": 2
+},
+"crowned_slime": {
+"tris": 2041,
+"meshes": 5,
+"blocks": 15,
+"joints": 2
+},
+"skeleton": {
+"tris": 3725,
+"meshes": 13,
+"blocks": 18,
+"joints": 9
+},
+"skeleton_archer": {
+"tris": 4242,
+"meshes": 11,
+"blocks": 18,
+"joints": 9
+},
+"skeleton_mage": {
+"tris": 4141,
+"meshes": 15,
+"blocks": 18,
+"joints": 9
+},
+"ghoul": {
+"tris": 2747,
+"meshes": 13,
+"blocks": 18,
+"joints": 11
+},
 "wraith": {
-"tris": 3482,
-"meshes": 7,
+"tris": 2957,
+"meshes": 8,
 "blocks": 16,
 "joints": 4
 },
+"grave_knight": {
+"tris": 4216,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"lich": {
+"tris": 3317,
+"meshes": 12,
+"blocks": 16,
+"joints": 5
+},
+"hollow_king": {
+"tris": 4175,
+"meshes": 16,
+"blocks": 17,
+"joints": 7
+},
+"bone_drake": {
+"tris": 3094,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"imp": {
+"tris": 3633,
+"meshes": 17,
+"blocks": 20,
+"joints": 15
+},
+"demon_soldier": {
+"tris": 4339,
+"meshes": 20,
+"blocks": 19,
+"joints": 13
+},
+"demon_knight": {
+"tris": 5426,
+"meshes": 27,
+"blocks": 20,
+"joints": 16
+},
+"demon_warlock": {
+"tris": 4746,
+"meshes": 21,
+"blocks": 20,
+"joints": 15
+},
+"demon_noble": {
+"tris": 6827,
+"meshes": 33,
+"blocks": 20,
+"joints": 16
+},
+"ember_hound": {
+"tris": 2937,
+"meshes": 19,
+"blocks": 19,
+"joints": 13
+},
+"twinhead_hound": {
+"tris": 4055,
+"meshes": 23,
+"blocks": 20,
+"joints": 15
+},
+"threehead_hound": {
+"tris": 4963,
+"meshes": 25,
+"blocks": 20,
+"joints": 17
+},
+"mandrake": {
+"tris": 1414,
+"meshes": 6,
+"blocks": 9,
+"joints": 6
+},
+"vine_lasher": {
+"tris": 1451,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"spore_shambler": {
+"tris": 2448,
+"meshes": 12,
+"blocks": 18,
+"joints": 10
+},
+"treant": {
+"tris": 2548,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"elder_treant": {
+"tris": 3788,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"reef_crab": {
+"tris": 1907,
+"meshes": 10,
+"blocks": 18,
+"joints": 9
+},
+"merfolk_warrior": {
+"tris": 3131,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"merfolk_tidecaller": {
+"tris": 3747,
+"meshes": 17,
+"blocks": 18,
+"joints": 11
+},
+"kraken_spawn": {
+"tris": 2623,
+"meshes": 18,
+"blocks": 20,
+"joints": 17
+},
+"abyss_serpent": {
+"tris": 2397,
+"meshes": 17,
+"blocks": 18,
+"joints": 9
+},
+"living_armor": {
+"tris": 3857,
+"meshes": 21,
+"blocks": 18,
+"joints": 10
+},
+"mimic": {
+"tris": 1708,
+"meshes": 7,
+"blocks": 17,
+"joints": 6
+},
+"gargoyle": {
+"tris": 3291,
+"meshes": 20,
+"blocks": 20,
+"joints": 15
+},
+"rune_sentinel": {
+"tris": 1398,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"minotaur_raider": {
+"tris": 4764,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"minotaur": {
+"tris": 4699,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"minotaur_champion": {
+"tris": 5072,
+"meshes": 19,
+"blocks": 19,
+"joints": 12
+},
+"centaur_skirmisher": {
+"tris": 4249,
+"meshes": 22,
+"blocks": 20,
+"joints": 17
+},
+"centaur_archer": {
+"tris": 4717,
+"meshes": 23,
+"blocks": 20,
+"joints": 17
+},
+"centaur_lancer": {
+"tris": 4853,
+"meshes": 22,
+"blocks": 21,
+"joints": 18
+},
+"cockatrice": {
+"tris": 1905,
+"meshes": 12,
+"blocks": 18,
+"joints": 11
+},
+"basilisk": {
+"tris": 2690,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"elder_basilisk": {
+"tris": 2999,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"kobold_glowtender": {
+"tris": 4019,
+"meshes": 19,
+"blocks": 20,
+"joints": 15
+},
+"kobold_cartrusher": {
+"tris": 3435,
+"meshes": 18,
+"blocks": 19,
+"joints": 14
+},
+"orc_raider": {
+"tris": 4104,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"orc_javelineer": {
+"tris": 3901,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"orc_drummer": {
+"tris": 3526,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"orc_boar_rider": {
+"tris": 5813,
+"meshes": 26,
+"blocks": 21,
+"joints": 20
+},
+"cinder_giant": {
+"tris": 4857,
+"meshes": 22,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_trapper": {
+"tris": 4164,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_snowrunner": {
+"tris": 4545,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_sentinel": {
+"tris": 4215,
+"meshes": 18,
+"blocks": 18,
+"joints": 11
+},
+"ice_elf_beastcaller": {
+"tris": 4306,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"ice_elf_rimesinger": {
+"tris": 3917,
+"meshes": 17,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_lookout": {
+"tris": 4024,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"forest_elf_snarer": {
+"tris": 4276,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"forest_elf_thornblade": {
+"tris": 4369,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_hawkcaller": {
+"tris": 4524,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_moonbow": {
+"tris": 5067,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"forest_elf_glade_lord": {
+"tris": 5191,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"dark_elf_poisoner": {
+"tris": 4129,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_broodkeeper": {
+"tris": 4484,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_shadowdancer": {
+"tris": 4173,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"dark_elf_inquisitor": {
+"tris": 4773,
+"meshes": 20,
+"blocks": 18,
+"joints": 11
+},
+"dwarf_shieldbearer": {
+"tris": 4198,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_boltcaster": {
+"tris": 4946,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_lanternkeeper": {
+"tris": 3218,
+"meshes": 14,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_stonebreaker": {
+"tris": 4781,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_rockcaller": {
+"tris": 3894,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_thane": {
+"tris": 5856,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_stonebinder": {
+"tris": 4000,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"dwarf_deepking": {
+"tris": 5223,
+"meshes": 21,
+"blocks": 18,
+"joints": 11
+},
+"silkline_spider": {
+"tris": 2454,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"trapdoor_spider": {
+"tris": 2149,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"ember_widow": {
+"tris": 2214,
+"meshes": 16,
+"blocks": 19,
+"joints": 12
+},
+"cave_huntsman": {
+"tris": 2723,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"storm_wolf": {
+"tris": 2936,
+"meshes": 16,
+"blocks": 19,
+"joints": 13
+},
+"moon_wolf": {
+"tris": 3157,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"snowdrift_cub": {
+"tris": 2466,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"rimeback_bear": {
+"tris": 2613,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"aurora_bear": {
+"tris": 2875,
+"meshes": 15,
+"blocks": 19,
+"joints": 12
+},
+"hoarfrost_bear": {
+"tris": 2930,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"bristle_piglet": {
+"tris": 2283,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"scrub_wildcat": {
+"tris": 2648,
+"meshes": 15,
+"blocks": 19,
+"joints": 14
+},
+"bamboo_lynx": {
+"tris": 2742,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"cliff_shrike": {
+"tris": 1531,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"harpy_matron": {
+"tris": 2481,
+"meshes": 14,
+"blocks": 18,
+"joints": 10
+},
+"crag_wyvern": {
+"tris": 2149,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"clay_golem": {
+"tris": 1658,
+"meshes": 12,
+"blocks": 18,
+"joints": 10
+},
+"cobble_golem": {
+"tris": 3489,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"skeleton_pikeman": {
+"tris": 4571,
+"meshes": 12,
+"blocks": 18,
+"joints": 9
+},
+"crypt_bellringer": {
+"tris": 3781,
+"meshes": 12,
+"blocks": 18,
+"joints": 9
+},
+"grave_hound": {
+"tris": 2964,
+"meshes": 16,
+"blocks": 19,
+"joints": 14
+},
+"barrow_wight": {
+"tris": 3862,
+"meshes": 17,
+"blocks": 18,
+"joints": 11
+},
+"imp_firestarter": {
+"tris": 3994,
+"meshes": 23,
+"blocks": 20,
+"joints": 15
+},
+"brine_crab": {
+"tris": 1857,
+"meshes": 9,
+"blocks": 18,
+"joints": 9
+},
+"merfolk_harpooner": {
+"tris": 3580,
+"meshes": 13,
+"blocks": 18,
+"joints": 11
+},
+"orchid_mantis": {
+"tris": 1719,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"lycan_howler": {
+"tris": 3472,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"crag_basilisk": {
+"tris": 2789,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"dune_stalker": {
+"tris": 2702,
+"meshes": 18,
+"blocks": 20,
+"joints": 17
+},
+"stag_beetle": {
+"tris": 1930,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"tin_soldier": {
+"tris": 2933,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"clockwork_hound": {
+"tris": 3459,
+"meshes": 15,
+"blocks": 19,
+"joints": 14
+},
+"fungal_sporeling": {
+"tris": 1943,
+"meshes": 11,
+"blocks": 17,
+"joints": 10
+},
+"fungal_capguard": {
+"tris": 3633,
+"meshes": 17,
+"blocks": 18,
+"joints": 10
+},
+"fungal_sporesage": {
+"tris": 3119,
+"meshes": 13,
+"blocks": 18,
+"joints": 10
+},
+"fungal_bloatcap": {
+"tris": 2378,
+"meshes": 12,
+"blocks": 18,
+"joints": 10
+},
+"fungal_glowcap": {
+"tris": 2468,
+"meshes": 14,
+"blocks": 18,
+"joints": 10
+},
+"fungal_elder": {
+"tris": 3395,
+"meshes": 15,
+"blocks": 18,
+"joints": 11
+},
+"wasp_drone": {
+"tris": 2289,
+"meshes": 18,
+"blocks": 20,
+"joints": 15
+},
+"wasp_lancer": {
+"tris": 2406,
+"meshes": 18,
+"blocks": 20,
+"joints": 15
+},
+"wasp_spitter": {
+"tris": 2311,
+"meshes": 19,
+"blocks": 20,
+"joints": 15
+},
+"wasp_hornet_guard": {
+"tris": 2433,
+"meshes": 18,
+"blocks": 20,
+"joints": 15
+},
+"wasp_matriarch": {
+"tris": 2588,
+"meshes": 19,
+"blocks": 20,
+"joints": 15
+},
+"moss_tortoise": {
+"tris": 2727,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"snapping_turtle": {
+"tris": 2481,
+"meshes": 16,
+"blocks": 20,
+"joints": 15
+},
+"spikeshell_tortoise": {
+"tris": 2723,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"ember_tortoise": {
+"tris": 2857,
+"meshes": 17,
+"blocks": 19,
+"joints": 13
+},
+"isleback_tortoise": {
+"tris": 2638,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"gremlin_tinker": {
+"tris": 3138,
+"meshes": 13,
+"blocks": 18,
+"joints": 11
+},
+"gremlin_saboteur": {
+"tris": 3411,
+"meshes": 14,
+"blocks": 18,
+"joints": 11
+},
+"gremlin_wrecker": {
+"tris": 3633,
+"meshes": 17,
+"blocks": 18,
+"joints": 11
+},
+"gremlin_ringleader": {
+"tris": 4373,
+"meshes": 15,
+"blocks": 19,
+"joints": 12
+},
+"fuse_runner": {
+"tris": 3686,
+"meshes": 15,
+"blocks": 18,
+"joints": 11
+},
+"amber_larva": {
+"tris": 1845,
+"meshes": 16,
+"blocks": 18,
+"joints": 10
+},
+"glass_hound": {
+"tris": 2368,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"mantle_weaver": {
+"tris": 2309,
+"meshes": 14,
+"blocks": 19,
+"joints": 12
+},
+"ruin_smith": {
+"tris": 4905,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"reef_guard": {
+"tris": 3640,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"polar_husk": {
+"tris": 2917,
+"meshes": 16,
+"blocks": 18,
+"joints": 11
+},
+"ashcaller": {
+"tris": 3801,
+"meshes": 19,
+"blocks": 18,
+"joints": 11
+},
+"prism_mother": {
+"tris": 2945,
+"meshes": 15,
+"blocks": 19,
+"joints": 12
+},
+"furnace_train": {
+"tris": 5365,
+"meshes": 36,
+"blocks": 19,
+"joints": 14
+},
+"winter_packlord": {
+"tris": 3524,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"sunken_citadel": {
+"tris": 4656,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"gloomfawn": {
+"tris": 2019,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"gloomhorn_buck": {
+"tris": 2199,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"lantern_stag": {
+"tris": 3017,
+"meshes": 22,
+"blocks": 20,
+"joints": 17
+},
+"hush_doe": {
+"tris": 1994,
+"meshes": 15,
+"blocks": 19,
+"joints": 13
+},
+"thornback_stag": {
+"tris": 2718,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"mist_stag": {
+"tris": 2662,
+"meshes": 20,
+"blocks": 19,
+"joints": 13
+},
+"gloomhorn_elder": {
+"tris": 3782,
+"meshes": 26,
+"blocks": 21,
+"joints": 19
+},
+"duskcrown_stag": {
+"tris": 3332,
+"meshes": 22,
+"blocks": 20,
+"joints": 16
+},
+"emberling": {
+"tris": 1283,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"cinder_stoker": {
+"tris": 1365,
+"meshes": 20,
+"blocks": 18,
+"joints": 10
+},
+"coal_hurler": {
+"tris": 1475,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"clinker_brute": {
+"tris": 1310,
+"meshes": 19,
+"blocks": 18,
+"joints": 10
+},
+"cinder_kindler": {
+"tris": 1781,
+"meshes": 21,
+"blocks": 18,
+"joints": 10
+},
+"slag_caster": {
+"tris": 1747,
+"meshes": 26,
+"blocks": 19,
+"joints": 14
+},
+"furnace_walker": {
+"tris": 1606,
+"meshes": 18,
+"blocks": 18,
+"joints": 10
+},
+"ash_regent": {
+"tris": 2093,
+"meshes": 27,
+"blocks": 20,
+"joints": 16
+},
+"pebble_hermit": {
+"tris": 1745,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"urn_hermit": {
+"tris": 2065,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"bubble_hermit": {
+"tris": 1973,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"helm_hermit": {
+"tris": 2161,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"bell_hermit": {
+"tris": 2136,
+"meshes": 14,
+"blocks": 19,
+"joints": 13
+},
+"reef_hermit": {
+"tris": 2258,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"anchor_hermit": {
+"tris": 2113,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"palace_hermit": {
+"tris": 2602,
+"meshes": 12,
+"blocks": 19,
+"joints": 12
+},
+"glass_mote": {
+"tris": 164,
+"meshes": 5,
+"blocks": 7,
+"joints": 3
+},
+"glass_splinter": {
+"tris": 393,
+"meshes": 6,
+"blocks": 16,
+"joints": 4
+},
+"facet_knight": {
+"tris": 561,
+"meshes": 12,
+"blocks": 16,
+"joints": 5
+},
+"prism_eye": {
+"tris": 336,
+"meshes": 8,
+"blocks": 9,
+"joints": 5
+},
+"mirror_saint": {
+"tris": 850,
+"meshes": 6,
+"blocks": 15,
+"joints": 5
+},
+"shard_warden": {
+"tris": 1087,
+"meshes": 13,
+"blocks": 17,
+"joints": 6
+},
+"glass_chandelier": {
+"tris": 2065,
+"meshes": 8,
+"blocks": 16,
+"joints": 3
+},
+"glass_sovereign": {
+"tris": 1566,
+"meshes": 16,
+"blocks": 18,
+"joints": 9
+},
+"rollpup": {
+"tris": 2039,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"burrow_roller": {
+"tris": 2665,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"spikeback_roller": {
+"tris": 2517,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"sand_spitter": {
+"tris": 2461,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"boulder_roller": {
+"tris": 2840,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"quarry_matron": {
+"tris": 3626,
+"meshes": 14,
+"blocks": 18,
+"joints": 10
+},
+"mountainback": {
+"tris": 2813,
+"meshes": 11,
+"blocks": 18,
+"joints": 10
+},
+"jester_doll": {
+"tris": 2110,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"stringed_soldier": {
+"tris": 2362,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"ballet_doll": {
+"tris": 1952,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"doll_archer": {
+"tris": 2484,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"string_witch": {
+"tris": 2153,
+"meshes": 14,
+"blocks": 17,
+"joints": 8
+},
+"puppet_keeper": {
+"tris": 2315,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"giant_marionette": {
+"tris": 2085,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"curtain_king": {
+"tris": 3323,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"anglerfry": {
+"tris": 1693,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"mud_lurker": {
+"tris": 2116,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"glowmaw": {
+"tris": 1899,
+"meshes": 13,
+"blocks": 17,
+"joints": 8
+},
+"ink_angler": {
+"tris": 1817,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"lamp_angler": {
+"tris": 2253,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"gulper": {
+"tris": 1913,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"deep_lantern": {
+"tris": 2785,
+"meshes": 12,
+"blocks": 17,
+"joints": 8
+},
+"kite_ray": {
+"tris": 1429,
+"meshes": 7,
+"blocks": 10,
+"joints": 6
+},
+"glider_ray": {
+"tris": 1561,
+"meshes": 7,
+"blocks": 11,
+"joints": 6
+},
+"spark_ray": {
+"tris": 1467,
+"meshes": 11,
+"blocks": 15,
+"joints": 6
+},
+"barb_ray": {
+"tris": 1487,
+"meshes": 7,
+"blocks": 17,
+"joints": 6
+},
+"cloud_ray": {
+"tris": 1885,
+"meshes": 7,
+"blocks": 17,
+"joints": 6
+},
+"storm_ray": {
+"tris": 1700,
+"meshes": 11,
+"blocks": 17,
+"joints": 6
+},
+"sky_mantle": {
+"tris": 2140,
+"meshes": 9,
+"blocks": 17,
+"joints": 6
+},
+"grinning_masque": {
+"tris": 1361,
+"meshes": 8,
+"blocks": 11,
+"joints": 7
+},
+"weeping_masque": {
+"tris": 1349,
+"meshes": 8,
+"blocks": 12,
+"joints": 7
+},
+"fox_masque": {
+"tris": 2272,
+"meshes": 9,
+"blocks": 17,
+"joints": 7
+},
+"horned_masque": {
+"tris": 1975,
+"meshes": 9,
+"blocks": 17,
+"joints": 7
+},
+"sun_masque": {
+"tris": 1539,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"twin_masque": {
+"tris": 1809,
+"meshes": 9,
+"blocks": 17,
+"joints": 7
+},
+"masque_of_the_court": {
+"tris": 2649,
+"meshes": 13,
+"blocks": 18,
+"joints": 11
+},
+"flake_moth": {
+"tris": 1128,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"frost_duster": {
+"tris": 1639,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"glow_moth": {
+"tris": 1601,
+"meshes": 12,
+"blocks": 17,
+"joints": 8
+},
+"veil_moth": {
+"tris": 1495,
+"meshes": 11,
+"blocks": 17,
+"joints": 8
+},
+"blizzard_moth": {
+"tris": 1359,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"rime_empress": {
+"tris": 1755,
+"meshes": 13,
+"blocks": 18,
+"joints": 9
+},
+"aurora_moth": {
+"tris": 2172,
+"meshes": 20,
+"blocks": 17,
+"joints": 8
+},
+"tick_gyro": {
+"tris": 821,
+"meshes": 4,
+"blocks": 16,
+"joints": 3
+},
+"brass_beacon": {
+"tris": 669,
+"meshes": 4,
+"blocks": 16,
+"joints": 3
+},
+"gimbal_guard": {
+"tris": 1613,
+"meshes": 7,
+"blocks": 17,
+"joints": 6
+},
+"astrolabe": {
+"tris": 1425,
+"meshes": 5,
+"blocks": 16,
+"joints": 4
+},
+"planet_wheel": {
+"tris": 1625,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"eclipse_engine": {
+"tris": 2023,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"grand_orrery": {
+"tris": 3097,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"gourd_sprout": {
+"tris": 1486,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"straw_guard": {
+"tris": 1703,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"vine_gourd": {
+"tris": 1959,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"lantern_gourd": {
+"tris": 2284,
+"meshes": 13,
+"blocks": 17,
+"joints": 8
+},
+"field_reaper": {
+"tris": 1843,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"patch_king": {
+"tris": 2384,
+"meshes": 13,
+"blocks": 18,
+"joints": 9
+},
+"great_gourd": {
+"tris": 3041,
+"meshes": 9,
+"blocks": 17,
+"joints": 8
+},
+"dropjelly": {
+"tris": 1642,
+"meshes": 19,
+"blocks": 20,
+"joints": 17
+},
+"stinging_bell": {
+"tris": 2062,
+"meshes": 23,
+"blocks": 22,
+"joints": 21
+},
+"glowbell": {
+"tris": 1918,
+"meshes": 24,
+"blocks": 22,
+"joints": 22
+},
+"sparkbell": {
+"tris": 2126,
+"meshes": 27,
+"blocks": 21,
+"joints": 19
+},
+"crown_jelly": {
+"tris": 2686,
+"meshes": 27,
+"blocks": 25,
+"joints": 25
+},
+"brood_bell": {
+"tris": 2347,
+"meshes": 24,
+"blocks": 22,
+"joints": 21
+},
+"storm_bell": {
+"tris": 2414,
+"meshes": 38,
+"blocks": 29,
+"joints": 29
+},
+"peg_totem": {
+"tris": 1266,
+"meshes": 7,
+"blocks": 16,
+"joints": 5
+},
+"guard_totem": {
+"tris": 2402,
+"meshes": 11,
+"blocks": 17,
+"joints": 6
+},
+"drum_totem": {
+"tris": 2273,
+"meshes": 11,
+"blocks": 17,
+"joints": 6
+},
+"eye_totem": {
+"tris": 2447,
+"meshes": 9,
+"blocks": 17,
+"joints": 6
+},
+"thunder_totem": {
+"tris": 2890,
+"meshes": 12,
+"blocks": 17,
+"joints": 7
+},
+"crusher_totem": {
+"tris": 3427,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"sky_totem": {
+"tris": 4171,
+"meshes": 19,
+"blocks": 19,
+"joints": 12
+},
+"woollamb": {
+"tris": 2169,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"curlhorn_ram": {
+"tris": 2942,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"bellwether": {
+"tris": 3193,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"shag_yak": {
+"tris": 2207,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"thunder_ram": {
+"tris": 3245,
+"meshes": 15,
+"blocks": 19,
+"joints": 12
+},
+"flock_mother": {
+"tris": 3310,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"glacier_ram": {
+"tris": 3230,
+"meshes": 13,
+"blocks": 19,
+"joints": 12
+},
+"paper_sparrow": {
+"tris": 216,
+"meshes": 5,
+"blocks": 15,
+"joints": 5
+},
+"fold_crane": {
+"tris": 356,
+"meshes": 7,
+"blocks": 17,
+"joints": 7
+},
+"letter_hawk": {
+"tris": 478,
+"meshes": 6,
+"blocks": 16,
+"joints": 5
+},
+"inkwing": {
+"tris": 648,
+"meshes": 6,
+"blocks": 16,
+"joints": 5
+},
+"paper_swan": {
+"tris": 780,
+"meshes": 5,
+"blocks": 16,
+"joints": 5
+},
+"fold_dragon": {
+"tris": 595,
+"meshes": 8,
+"blocks": 17,
+"joints": 7
+},
+"thousand_fold": {
+"tris": 878,
+"meshes": 12,
+"blocks": 18,
+"joints": 10
+},
+"bead_snail": {
+"tris": 1373,
+"meshes": 11,
+"blocks": 18,
+"joints": 9
+},
+"slick_snail": {
+"tris": 1289,
+"meshes": 14,
+"blocks": 18,
+"joints": 9
+},
+"acid_snail": {
+"tris": 1363,
+"meshes": 12,
+"blocks": 18,
+"joints": 9
+},
+"lamp_snail": {
+"tris": 1129,
+"meshes": 13,
+"blocks": 18,
+"joints": 9
+},
+"geode_snail": {
+"tris": 1451,
+"meshes": 11,
+"blocks": 18,
+"joints": 9
+},
+"prism_snail": {
+"tris": 1142,
+"meshes": 12,
+"blocks": 18,
+"joints": 9
+},
+"cathedral_snail": {
+"tris": 2117,
+"meshes": 15,
+"blocks": 18,
+"joints": 10
+},
+"bat_matriarch": {
+"tris": 3753,
+"meshes": 15,
+"blocks": 28,
+"joints": 6
+},
+"bone_captain": {
+"tris": 6512,
+"meshes": 25,
+"blocks": 29,
+"joints": 10
+},
+"brood_mother": {
+"tris": 4836,
+"meshes": 26,
+"blocks": 30,
+"joints": 12
+},
+"dark_matriarch": {
+"tris": 7023,
+"meshes": 25,
+"blocks": 30,
+"joints": 12
+},
+"dragonkin_tyrant": {
+"tris": 5927,
+"meshes": 26,
+"blocks": 31,
+"joints": 17
+},
+"elf_huntmaster": {
+"tris": 6516,
+"meshes": 25,
+"blocks": 29,
+"joints": 11
+},
+"forge_lord": {
+"tris": 6621,
+"meshes": 29,
+"blocks": 29,
+"joints": 11
+},
+"frost_bear": {
+"tris": 4492,
+"meshes": 17,
+"blocks": 30,
+"joints": 12
+},
+"frost_jarl": {
+"tris": 6778,
+"meshes": 28,
+"blocks": 29,
+"joints": 11
+},
+"goblin_chief": {
+"tris": 8383,
+"meshes": 27,
+"blocks": 30,
+"joints": 12
+},
+"golem_lord": {
+"tris": 4178,
+"meshes": 30,
+"blocks": 29,
+"joints": 11
+},
+"hc_bell_warden": {
+"tris": 6000,
+"meshes": 29,
+"blocks": 30,
+"joints": 12
+},
+"hc_brassjaw": {
+"tris": 8198,
+"meshes": 28,
+"blocks": 30,
+"joints": 12
+},
+"hc_gral": {
+"tris": 7019,
+"meshes": 22,
+"blocks": 30,
+"joints": 12
+},
+"hc_hrimgar": {
+"tris": 5583,
+"meshes": 23,
+"blocks": 29,
+"joints": 10
+},
+"hc_hrodmar": {
+"tris": 7840,
+"meshes": 32,
+"blocks": 29,
+"joints": 11
+},
+"hc_ilvaren": {
+"tris": 4879,
+"meshes": 18,
+"blocks": 29,
+"joints": 10
+},
+"hc_silk_widow": {
+"tris": 4806,
+"meshes": 23,
+"blocks": 31,
+"joints": 17
+},
+"hc_sivhra": {
+"tris": 6224,
+"meshes": 37,
+"blocks": 32,
+"joints": 19
+},
+"hc_skrit": {
+"tris": 5168,
+"meshes": 30,
+"blocks": 30,
+"joints": 14
+},
+"hc_vathrek": {
+"tris": 6275,
+"meshes": 29,
+"blocks": 31,
+"joints": 16
+},
+"hc_warden": {
+"tris": 4034,
+"meshes": 28,
+"blocks": 30,
+"joints": 14
+},
+"hc_white_sow": {
+"tris": 4228,
+"meshes": 15,
+"blocks": 30,
+"joints": 12
+},
+"hive_matron": {
+"tris": 3110,
+"meshes": 22,
+"blocks": 31,
+"joints": 15
+},
+"hob_captain": {
+"tris": 6782,
+"meshes": 25,
+"blocks": 30,
+"joints": 12
+},
+"kobold_tunnel_boss": {
+"tris": 5429,
+"meshes": 29,
+"blocks": 31,
+"joints": 15
+},
+"labyrinth_lord": {
+"tris": 7161,
+"meshes": 25,
+"blocks": 30,
+"joints": 12
+},
+"last_furnace": {
+"tris": 3919,
+"meshes": 29,
+"blocks": 29,
+"joints": 11
+},
+"lich_archivist": {
+"tris": 5911,
+"meshes": 23,
+"blocks": 29,
+"joints": 9
+},
+"mid_bamboo": {
+"tris": 4861,
+"meshes": 18,
+"blocks": 30,
+"joints": 14
+},
+"mid_bastion": {
+"tris": 7845,
+"meshes": 30,
+"blocks": 31,
+"joints": 16
+},
+"mid_bog": {
+"tris": 5069,
+"meshes": 23,
+"blocks": 30,
+"joints": 13
+},
+"mid_burrows": {
+"tris": 4073,
+"meshes": 25,
+"blocks": 31,
+"joints": 17
+},
+"mid_caldera": {
+"tris": 6481,
+"meshes": 41,
+"blocks": 32,
+"joints": 18
+},
+"mid_cathedral": {
+"tris": 3561,
+"meshes": 23,
+"blocks": 29,
+"joints": 10
+},
+"mid_cavern": {
+"tris": 5555,
+"meshes": 21,
+"blocks": 29,
+"joints": 11
+},
+"mid_celestial": {
+"tris": 4896,
+"meshes": 30,
+"blocks": 31,
+"joints": 16
+},
+"mid_citadel": {
+"tris": 5538,
+"meshes": 27,
+"blocks": 29,
+"joints": 10
+},
+"mid_clockwork": {
+"tris": 4200,
+"meshes": 26,
+"blocks": 30,
+"joints": 12
+},
+"mid_colosseum": {
+"tris": 6069,
+"meshes": 23,
+"blocks": 29,
+"joints": 11
+},
+"mid_coral": {
+"tris": 3191,
+"meshes": 14,
+"blocks": 29,
+"joints": 9
+},
+"mid_crevasse": {
+"tris": 5430,
+"meshes": 22,
+"blocks": 30,
+"joints": 12
+},
+"mid_crypt": {
+"tris": 6925,
+"meshes": 31,
+"blocks": 29,
+"joints": 11
+},
+"mid_den": {
+"tris": 4024,
+"meshes": 17,
+"blocks": 30,
+"joints": 13
+},
+"mid_drowned": {
+"tris": 5299,
+"meshes": 27,
+"blocks": 31,
+"joints": 15
+},
+"mid_forge": {
+"tris": 6120,
+"meshes": 21,
+"blocks": 29,
+"joints": 10
+},
+"mid_fort": {
+"tris": 6519,
+"meshes": 26,
+"blocks": 30,
+"joints": 12
+},
+"mid_giant": {
+"tris": 4280,
+"meshes": 21,
+"blocks": 29,
+"joints": 11
+},
+"mid_graveyard": {
+"tris": 4252,
+"meshes": 22,
+"blocks": 30,
+"joints": 12
+},
+"mid_grove": {
+"tris": 4666,
+"meshes": 23,
+"blocks": 31,
+"joints": 15
+},
+"mid_hive": {
+"tris": 2626,
+"meshes": 26,
+"blocks": 30,
+"joints": 13
+},
+"mid_ice": {
+"tris": 4224,
+"meshes": 19,
+"blocks": 30,
+"joints": 12
+},
+"mid_jungle": {
+"tris": 4588,
+"meshes": 22,
+"blocks": 30,
+"joints": 14
+},
+"mid_lair": {
+"tris": 7146,
+"meshes": 36,
+"blocks": 31,
+"joints": 17
+},
+"mid_lavatube": {
+"tris": 6137,
+"meshes": 29,
+"blocks": 31,
+"joints": 15
+},
+"mid_library": {
+"tris": 6175,
+"meshes": 28,
+"blocks": 30,
+"joints": 13
+},
+"mid_lichtower": {
+"tris": 4975,
+"meshes": 24,
+"blocks": 29,
+"joints": 11
+},
+"mid_manor": {
+"tris": 4367,
+"meshes": 21,
+"blocks": 29,
+"joints": 11
+},
+"mid_market": {
+"tris": 6759,
+"meshes": 38,
+"blocks": 31,
+"joints": 15
+},
+"mid_mine": {
+"tris": 6939,
+"meshes": 29,
+"blocks": 30,
+"joints": 14
+},
+"mid_mirror": {
+"tris": 6091,
+"meshes": 28,
+"blocks": 30,
+"joints": 12
+},
+"mid_mushroom": {
+"tris": 4808,
+"meshes": 17,
+"blocks": 29,
+"joints": 10
+},
+"mid_nest": {
+"tris": 5125,
+"meshes": 23,
+"blocks": 30,
+"joints": 12
+},
+"mid_obsidian": {
+"tris": 5439,
+"meshes": 25,
+"blocks": 29,
+"joints": 11
+},
+"mid_quarry": {
+"tris": 2835,
+"meshes": 17,
+"blocks": 29,
+"joints": 10
+},
+"mid_ridge": {
+"tris": 3227,
+"meshes": 20,
+"blocks": 29,
+"joints": 9
+},
+"mid_rift": {
+"tris": 4462,
+"meshes": 35,
+"blocks": 31,
+"joints": 17
+},
+"mid_roost": {
+"tris": 4510,
+"meshes": 25,
+"blocks": 31,
+"joints": 17
+},
+"mid_roots": {
+"tris": 3846,
+"meshes": 18,
+"blocks": 30,
+"joints": 13
+},
+"mid_ruin": {
+"tris": 6079,
+"meshes": 30,
+"blocks": 31,
+"joints": 15
+},
+"mid_saltflat": {
+"tris": 3446,
+"meshes": 23,
+"blocks": 30,
+"joints": 14
+},
+"mid_sanctum": {
+"tris": 4975,
+"meshes": 25,
+"blocks": 29,
+"joints": 11
+},
+"mid_skyisle": {
+"tris": 2759,
+"meshes": 25,
+"blocks": 28,
+"joints": 17
+},
+"mid_slime": {
+"tris": 2167,
+"meshes": 10,
+"blocks": 27,
+"joints": 5
+},
+"mid_snowfield": {
+"tris": 6015,
+"meshes": 24,
+"blocks": 29,
+"joints": 11
+},
+"mid_starfall": {
+"tris": 3620,
+"meshes": 23,
+"blocks": 29,
+"joints": 11
+},
+"mid_stormpeak": {
+"tris": 5371,
+"meshes": 28,
+"blocks": 32,
+"joints": 18
+},
+"mid_subway": {
+"tris": 4004,
+"meshes": 20,
+"blocks": 29,
+"joints": 11
+},
+"mid_thornmaze": {
+"tris": 3124,
+"meshes": 26,
+"blocks": 25,
+"joints": 12
+},
+"mid_throne": {
+"tris": 7259,
+"meshes": 37,
+"blocks": 31,
+"joints": 16
+},
+"mid_tomb": {
+"tris": 5494,
+"meshes": 28,
+"blocks": 29,
+"joints": 10
+},
+"mid_toybox": {
+"tris": 4694,
+"meshes": 24,
+"blocks": 29,
+"joints": 11
+},
+"mid_warcamp": {
+"tris": 6301,
+"meshes": 27,
+"blocks": 29,
+"joints": 11
+},
+"mount_royal_stag": {
+"tris": 3650,
+"meshes": 19,
+"blocks": 30,
+"joints": 14
+},
+"mount_stag": {
+"tris": 3006,
+"meshes": 16,
+"blocks": 30,
+"joints": 13
+},
+"naga_matriarch": {
+"tris": 6705,
+"meshes": 24,
+"blocks": 30,
+"joints": 14
+},
+"orc_warlord": {
+"tris": 8646,
+"meshes": 24,
+"blocks": 30,
+"joints": 12
+},
+"ride_bike": {
+"tris": 2528,
+"meshes": 10,
+"blocks": 14,
+"joints": 5
+},
+"ride_hatchback": {
+"tris": 3334,
+"meshes": 10,
+"blocks": 16,
+"joints": 8
+},
+"ride_heli": {
+"tris": 1925,
+"meshes": 7,
+"blocks": 17,
+"joints": 4
+},
+"ride_limo": {
+"tris": 4350,
+"meshes": 12,
+"blocks": 16,
+"joints": 10
+},
+"ride_raid_bike": {
+"tris": 4699,
+"meshes": 10,
+"blocks": 24,
+"joints": 4
+},
+"ride_scooter": {
+"tris": 1777,
+"meshes": 8,
+"blocks": 14,
+"joints": 4
+},
+"ride_sports": {
+"tris": 3358,
+"meshes": 10,
+"blocks": 17,
+"joints": 8
+},
+"ride_van": {
+"tris": 4694,
+"meshes": 13,
+"blocks": 29,
+"joints": 9
+},
+"stormwing_lord": {
+"tris": 4085,
+"meshes": 26,
+"blocks": 31,
+"joints": 16
+},
+"tb_bamboo": {
+"tris": 3095,
+"meshes": 19,
+"blocks": 30,
+"joints": 13
+},
+"tb_bastion": {
+"tris": 8432,
+"meshes": 34,
+"blocks": 31,
+"joints": 15
+},
+"tb_bog": {
+"tris": 3370,
+"meshes": 18,
+"blocks": 29,
+"joints": 9
+},
+"tb_burrows": {
+"tris": 4223,
+"meshes": 21,
+"blocks": 30,
+"joints": 14
+},
+"tb_caldera": {
+"tris": 3332,
+"meshes": 30,
+"blocks": 29,
+"joints": 11
+},
+"tb_cathedral": {
+"tris": 4887,
+"meshes": 41,
+"blocks": 31,
+"joints": 17
+},
+"tb_cavern": {
+"tris": 5046,
+"meshes": 27,
+"blocks": 29,
+"joints": 11
+},
+"tb_celestial": {
+"tris": 6639,
+"meshes": 34,
+"blocks": 32,
+"joints": 18
+},
+"tb_citadel": {
+"tris": 7024,
+"meshes": 33,
+"blocks": 30,
+"joints": 13
+},
+"tb_clockwork": {
+"tris": 4277,
+"meshes": 31,
+"blocks": 31,
+"joints": 16
+},
 "tb_colosseum": {
-"tris": 10100,
+"tris": 8299,
 "meshes": 34,
 "blocks": 31,
 "joints": 16
+},
+"tb_coral": {
+"tris": 6369,
+"meshes": 24,
+"blocks": 29,
+"joints": 11
+},
+"tb_crevasse": {
+"tris": 1885,
+"meshes": 21,
+"blocks": 30,
+"joints": 13
+},
+"tb_crypt": {
+"tris": 7894,
+"meshes": 29,
+"blocks": 29,
+"joints": 11
+},
+"tb_den": {
+"tris": 4900,
+"meshes": 18,
+"blocks": 30,
+"joints": 12
+},
+"tb_drowned": {
+"tris": 4850,
+"meshes": 32,
+"blocks": 32,
+"joints": 18
+},
+"tb_forge": {
+"tris": 6089,
+"meshes": 33,
+"blocks": 30,
+"joints": 14
+},
+"tb_fort": {
+"tris": 7285,
+"meshes": 26,
+"blocks": 29,
+"joints": 11
+},
+"tb_giant": {
+"tris": 5589,
+"meshes": 21,
+"blocks": 29,
+"joints": 11
+},
+"tb_graveyard": {
+"tris": 5765,
+"meshes": 18,
+"blocks": 27,
+"joints": 5
+},
+"tb_grove": {
+"tris": 8318,
+"meshes": 32,
+"blocks": 31,
+"joints": 16
+},
+"tb_hive": {
+"tris": 3694,
+"meshes": 24,
+"blocks": 31,
+"joints": 15
+},
+"tb_ice": {
+"tris": 5633,
+"meshes": 26,
+"blocks": 29,
+"joints": 11
+},
+"tb_jungle": {
+"tris": 6111,
+"meshes": 18,
+"blocks": 30,
+"joints": 12
+},
+"tb_lair": {
+"tris": 7151,
+"meshes": 38,
+"blocks": 31,
+"joints": 17
+},
+"tb_lavatube": {
+"tris": 4735,
+"meshes": 37,
+"blocks": 30,
+"joints": 13
+},
+"tb_library": {
+"tris": 7042,
+"meshes": 31,
+"blocks": 29,
+"joints": 11
+},
+"tb_lichtower": {
+"tris": 6619,
+"meshes": 25,
+"blocks": 29,
+"joints": 11
+},
+"tb_manor": {
+"tris": 6328,
+"meshes": 25,
+"blocks": 29,
+"joints": 9
+},
+"tb_market": {
+"tris": 7658,
+"meshes": 33,
+"blocks": 31,
+"joints": 16
+},
+"tb_mine": {
+"tris": 4419,
+"meshes": 24,
+"blocks": 30,
+"joints": 12
+},
+"tb_mirror": {
+"tris": 5361,
+"meshes": 34,
+"blocks": 31,
+"joints": 15
+},
+"tb_mushroom": {
+"tris": 5771,
+"meshes": 27,
+"blocks": 31,
+"joints": 15
+},
+"tb_nest": {
+"tris": 6333,
+"meshes": 27,
+"blocks": 30,
+"joints": 13
+},
+"tb_obsidian": {
+"tris": 6886,
+"meshes": 27,
+"blocks": 30,
+"joints": 12
+},
+"tb_quarry": {
+"tris": 5728,
+"meshes": 26,
+"blocks": 29,
+"joints": 10
+},
+"tb_ridge": {
+"tris": 4115,
+"meshes": 22,
+"blocks": 29,
+"joints": 10
+},
+"tb_rift": {
+"tris": 6799,
+"meshes": 45,
+"blocks": 33,
+"joints": 22
+},
+"tb_roost": {
+"tris": 4899,
+"meshes": 23,
+"blocks": 30,
+"joints": 14
+},
+"tb_roots": {
+"tris": 6688,
+"meshes": 37,
+"blocks": 31,
+"joints": 15
+},
+"tb_ruin": {
+"tris": 7103,
+"meshes": 36,
+"blocks": 32,
+"joints": 18
+},
+"tb_saltflat": {
+"tris": 5640,
+"meshes": 24,
+"blocks": 31,
+"joints": 15
+},
+"tb_sanctum": {
+"tris": 5923,
+"meshes": 31,
+"blocks": 31,
+"joints": 17
+},
+"tb_skyisle": {
+"tris": 5171,
+"meshes": 31,
+"blocks": 30,
+"joints": 12
+},
+"tb_slime": {
+"tris": 4751,
+"meshes": 20,
+"blocks": 29,
+"joints": 10
+},
+"tb_starfall": {
+"tris": 5611,
+"meshes": 42,
+"blocks": 31,
+"joints": 17
+},
+"tb_stormpeak": {
+"tris": 5408,
+"meshes": 44,
+"blocks": 33,
+"joints": 21
+},
+"tb_subway": {
+"tris": 6180,
+"meshes": 45,
+"blocks": 31,
+"joints": 15
+},
+"tb_throne": {
+"tris": 7658,
+"meshes": 29,
+"blocks": 31,
+"joints": 16
+},
+"tb_tomb": {
+"tris": 5872,
+"meshes": 23,
+"blocks": 30,
+"joints": 12
+},
+"tb_toybox": {
+"tris": 4738,
+"meshes": 18,
+"blocks": 30,
+"joints": 12
+},
+"tb_warcamp": {
+"tris": 11058,
+"meshes": 28,
+"blocks": 30,
+"joints": 12
+},
+"trial_boss": {
+"tris": 3077,
+"meshes": 23,
+"blocks": 29,
+"joints": 10
+},
+"wb_ashmaw": {
+"tris": 8094,
+"meshes": 42,
+"blocks": 33,
+"joints": 22
+},
+"wb_bastion": {
+"tris": 6472,
+"meshes": 31,
+"blocks": 30,
+"joints": 14
+},
+"wb_cinderjaw": {
+"tris": 5194,
+"meshes": 42,
+"blocks": 30,
+"joints": 12
+},
+"wb_deepcoil": {
+"tris": 4335,
+"meshes": 30,
+"blocks": 29,
+"joints": 11
+},
+"wb_hollowcoil": {
+"tris": 5733,
+"meshes": 27,
+"blocks": 30,
+"joints": 13
+},
+"wb_oldcairn": {
+"tris": 4878,
+"meshes": 22,
+"blocks": 30,
+"joints": 12
+},
+"wb_oldmarrow": {
+"tris": 7485,
+"meshes": 37,
+"blocks": 32,
+"joints": 19
+},
+"wb_rimeheart": {
+"tris": 6172,
+"meshes": 21,
+"blocks": 30,
+"joints": 13
+},
+"wb_stormcrown": {
+"tris": 4134,
+"meshes": 32,
+"blocks": 32,
+"joints": 19
+},
+"wb_winterjarl": {
+"tris": 8198,
+"meshes": 29,
+"blocks": 30,
+"joints": 13
+},
+"wraith_lord": {
+"tris": 5625,
+"meshes": 15,
+"blocks": 27,
+"joints": 4
+},
+"ws_break": {
+"tris": 7499,
+"meshes": 54,
+"blocks": 30,
+"joints": 14
+},
+"ws_breaker": {
+"tris": 8122,
+"meshes": 35,
+"blocks": 30,
+"joints": 14
+},
+"ws_echo": {
+"tris": 5437,
+"meshes": 14,
+"blocks": 28,
+"joints": 7
+},
+"ws_far_ash": {
+"tris": 3426,
+"meshes": 29,
+"blocks": 29,
+"joints": 11
+},
+"ws_far_flood": {
+"tris": 5686,
+"meshes": 26,
+"blocks": 31,
+"joints": 15
+},
+"ws_far_frost": {
+"tris": 4462,
+"meshes": 21,
+"blocks": 30,
+"joints": 13
+},
+"ws_far_sand": {
+"tris": 4516,
+"meshes": 26,
+"blocks": 32,
+"joints": 19
+},
+"ws_far_silent": {
+"tris": 3889,
+"meshes": 14,
+"blocks": 27,
+"joints": 4
+},
+"ws_herald": {
+"tris": 7928,
+"meshes": 27,
+"blocks": 30,
+"joints": 12
+},
+"ws_isle_knight": {
+"tris": 4923,
+"meshes": 29,
+"blocks": 30,
+"joints": 13
+},
+"ws_isle_queen": {
+"tris": 4157,
+"meshes": 23,
+"blocks": 31,
+"joints": 15
+},
+"ws_stone": {
+"tris": 5272,
+"meshes": 25,
+"blocks": 29,
+"joints": 10
+},
+"ws_thorn": {
+"tris": 5310,
+"meshes": 20,
+"blocks": 29,
+"joints": 11
+},
+"ws_tide": {
+"tris": 6233,
+"meshes": 43,
+"blocks": 34,
+"joints": 26
+},
+"wyvern_queen": {
+"tris": 3636,
+"meshes": 24,
+"blocks": 30,
+"joints": 14
 }
 }
