@@ -24,6 +24,7 @@
 		life.estate.home      = the same, for the home (its tier is the home's own)
 		life.estate.decor     = { [place] = { [spot] = "f_rug" | "t_..." | "w_..." } }
 		life.estate.trophies  = { [boss kind] = true }
+		life.estate.finish    = 0..3, how it is done up   life.estate.look = the colours (Hunter/HomeTouches)
 		life.estate.slept     = a night in your own bed, waiting for the next Gate
 
 		Property.placeIds(life)                 what this life owns, homes first
@@ -353,6 +354,13 @@ P.ROOMS = {
 	{ name = "Workroom", price = 450, gives = "A finer forge at home. 8 million won a year, and a frame for every Gate you clear." },
 	{ name = "Rune room", price = 1500, gives = "An enchanting circle at home. 35 million won a year, and a lens for every Gate you clear." },
 }
+-- how the home is done up (Hunter/HomeTouches draws it): three steps, everywhere in the house, and
+-- they move house with you. bond: how much closer the family grows a year for it
+P.FINISH = {
+	{ name = "Lived in", price = 30, bond = 1, gives = "Pictures, lamps on little tables, vases and carpets in every bare room." },
+	{ name = "Well kept", price = 400, bond = 2, gives = "Panelled walls, mouldings, shelves and wall lamps." },
+	{ name = "Splendid", price = 6000, bond = 3, gives = "Beams and chandeliers, statues, and long banners with your guild's logo." },
+}
 P.HOME_ADDRESS = {}
 for i, id in (HomeDefs :: any).order do
 	P.HOME_ADDRESS[i] = P.address(id)
@@ -366,7 +374,11 @@ P.DECOR = {
 	{ id = "f_books", name = "Bookcase", price = 6 }, { id = "f_tank", name = "Fish tank", price = 12 },
 	{ id = "f_clock", name = "Tall clock", price = 15 }, { id = "f_armour", name = "Old armour", price = 40 },
 	{ id = "f_piano", name = "Piano", price = 60 }, { id = "f_globe", name = "Gate globe", price = 90 },
-	{ id = "f_fountain", name = "Small fountain", price = 200 }, { id = "f_statue", name = "Your statue", price = 1000 },
+	{ id = "f_records", name = "Record player", price = 8 }, { id = "f_cat", name = "Cat on a cushion", price = 20 },
+	{ id = "f_telescope", name = "Telescope", price = 25 }, { id = "f_arcade", name = "Arcade machine", price = 30 },
+	{ id = "f_drinks", name = "Drinks machine", price = 35 }, { id = "f_crystal", name = "Big Gate crystal", price = 150 },
+	{ id = "f_fountain", name = "Small fountain", price = 200 }, { id = "f_throne", name = "Old throne", price = 500 },
+	{ id = "f_statue", name = "Your statue", price = 1000 },
 }
 P.DECOR_BY_ID = {}
 for _, d in P.DECOR do
@@ -674,6 +686,35 @@ function P.addRoom(life: any): (string?, string?)
 	f.homeTier = n + 1
 	return string.format("Your home has a %s now. %s", string.lower(r.name), r.gives), nil
 end
+function P.finishOf(life: any): number
+	local e = type(life.estate) == "table" and life.estate
+	return math.clamp(math.floor(tonumber(e and e.finish) or 0), 0, #P.FINISH)
+end
+function P.addFinish(life: any): (string?, string?)
+	local n = P.finishOf(life)
+	local f = P.FINISH[n + 1]
+	if not f then
+		return nil, "Your home can't be done up any finer."
+	end
+	if (life.money or 0) < f.price then
+		return nil, string.format("Doing it up costs %s (you have %s).", cash(f.price), cash(math.floor(life.money or 0)))
+	end
+	life.money -= f.price
+	Assets.state(life).finish = n + 1
+	return "Your home is " .. string.lower(f.name) .. " now. Go and look.", nil
+end
+-- its colours: free, as often as you like. Only a name the shared list has
+function P.lookOf(life: any): string?
+	local e = type(life.estate) == "table" and life.estate
+	return if e and type(e.look) == "string" then e.look else nil
+end
+function P.setLook(life: any, look: any, known: any): (string?, string?)
+	if type(look) ~= "string" or not known[look] then
+		return nil, "Pick one of the colours."
+	end
+	Assets.state(life).look = if look == "own" then nil else look
+	return known[look].name .. ".", nil
+end
 function P.trophy(life: any, kind: any)
 	if type(kind) ~= "string" or type(life) ~= "table" then
 		return
@@ -964,6 +1005,15 @@ function P.year(sim: any, life: any, _report: any?): any
 					end
 				end
 			end
+			-- (a home people like to be in)
+			local f = if id == "home" then P.FINISH[P.finishOf(life)] else nil
+			if f then
+				for _, r in life.relations or {} do
+					if r.alive ~= false and not r.dead and r.kind ~= "rival" and type(r.bond) == "number" then
+						r.bond = math.clamp(r.bond + f.bond, 0, 100)
+					end
+				end
+			end
 			-- (family who moved on or died don't work there any more)
 			local s = o.staff and o.staff[1]
 			if s and s.kin and not relOf(life, s.kin) then
@@ -1108,6 +1158,7 @@ function P.view(sim: any, life: any): any
 	hv.rooms, hv.upkeep = h.rooms, h.upkeep
 	hv.sellFor = if h.id then math.floor(h.price * 0.5 + 0.5) else nil
 	hv.roomList = P.ROOMS
+	hv.finish, hv.finishList, hv.look = P.finishOf(life), P.FINISH, P.lookOf(life) or "own"
 	hv.next = P.nextHome(life)
 	hv.party = { cost = P.PARTY[h.tier] or 1, why = P.partyWhy(life) }
 	hv.slept = Assets.state(life).slept

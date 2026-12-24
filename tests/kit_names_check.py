@@ -29,7 +29,20 @@ for f, s in sorted(every.items()):
         for x in re.finditer(r"(?<![\w.\"'])%s[.:](\w+)" % m[1], s):
             if x[1] not in have[mod[1]] and x[1] != "WaitForChild":
                 bad.append("%s:%d  %s.%s" % (f, s.count("\n", 0, x.start()) + 1, m[1], x[1]))
+# a name given twice in one file: the second one silently takes the first one's place (Kit.face was
+# a button's colours; a player's picture took the same name and every Auction House button lost its face)
+twice = []
+for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=True)):
+    seen = {}
+    for m in re.finditer(r"(?m)^function (\w+[.:]\w+)\s*\(", s):
+        line = s.count("\n", 0, m.start()) + 1
+        if m[1] in seen:
+            twice.append("%s:%d  %s is already at line %d" % (f, line, m[1], seen[m[1]]))
+        seen.setdefault(m[1], line)
 for b in bad:
     print("  not there  " + b)
+for b in twice:
+    print("  twice      " + b)
+bad += twice
 print("kit_names_check: %s" % ("%d FAILED" % len(bad) if bad else "every name is there"))
 sys.exit(1 if bad else 0)
