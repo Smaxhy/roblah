@@ -29,6 +29,7 @@ local Prompt = require(UI:WaitForChild("Prompt"))
 local Social = require(UI:WaitForChild("Social"))
 local Celebrate = require(UI:WaitForChild("Celebrate"))
 local Alerts = require(UI:WaitForChild("Alerts"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 local Layout = require(UI:WaitForChild("Layout"))
 local Format = require(UI:WaitForChild("Format"))
 local SidePanel = require(UI:WaitForChild("SidePanel"))
@@ -255,7 +256,8 @@ function App.start()
 		DisplayOrder = 30,
 		Parent = playerGui,
 	})
-	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 10)
+	-- (over every sheet and menu: the answer to a press is no use under the thing you pressed)
+	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 46)
 	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
 	-- dungeon HUD's GEAR) it opens here, on a layer the walk keeps on (client/HunterLive KEEP_ON)
 	local _, gearColumn = layerGui(playerGui, "LifeSimGear", 11)
@@ -348,9 +350,17 @@ function App.start()
 		local opts = if type(how) == "table" then how elseif type(how) == "string" then { level = how } else { level = Alerts.level(how) }
 		Alerts.push(text, opts)
 	end
+	-- (client/Notices) a fight or a scene of the life: notices wait for its end
+	Notices.money = Format.money
 
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
+	Notices.fightWhen("life", function()
+		return state.battleOpen == true or state.duelOpen == true
+	end)
+	Notices.busyWhen("life", function()
+		return state.cinema == true or state.applying == true
+	end)
 	ctx.prompt = function(opts)
 		return Prompt.show(modalColumn, opts)
 	end
@@ -529,6 +539,7 @@ function App.start()
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
 		Kit.effects = settings.effects ~= false
+		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
 		-- (the Graphics level: client/Graphics turns the other modules' quality knobs)
@@ -918,39 +929,32 @@ function App.start()
 		-- celebrations keep the music as it is (it used to switch to a hero track); a sound instead
 		Sfx.play("confirm")
 	end
+	-- what a year brought: several are one card, "This year" (client/Notices); the year log has them all
 	local function celebrate(entries)
 		for _, e in entries or {} do
 			local c = e.celebrate and CELEBRATIONS[e.celebrate]
+			local color = if e.color then Theme.rgb(e.color) else C.accentHi
+			local o: any = nil
 			if c then
-				Celebrate.banner(ctx, toastColumn, { title = c.title, sub = e.banner or e.text, color = c.color })
-				moment()
+				o = { title = c.title, sub = e.banner or e.text, color = c.color }
 			elseif e.kind == "gift" then
-				Celebrate.banner(ctx, toastColumn, { title = e.title or "Your gift wakes", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
-				moment()
+				o = { title = e.title or "Your gift wakes", sub = e.text, color = color }
 			elseif e.kind == "renown" then
-				Celebrate.banner(ctx, toastColumn, { title = e.title or "Renown", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.accentHi, hold = 3.2 })
-				moment()
+				o = { title = e.title or "Renown", sub = e.text, color = color }
 			elseif e.kind == "feat" then
-				-- (v0.13) a feat: its tier's color, held a little longer the rarer it is
+				-- (v0.13) a feat, in its tier's color
 				local tierWord = if e.tier then string.upper(string.sub(e.tier, 1, 1)) .. string.sub(e.tier, 2) else "Feat"
-				Celebrate.banner(ctx, toastColumn, { title = tierWord .. " feat: " .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.accentHi, hold = if e.tier == "mythic" then 4.5 elseif e.tier == "gold" then 3.8 else 3 })
-				moment()
+				o = { title = tierWord .. " feat: " .. (e.title or ""), sub = e.text, color = color }
 			elseif e.kind == "phase" then
-				-- (v0.14) a new part of life gets a scene of its own: out on a roof at dusk
-				if Stage.enabled(ctx, "full") and not state.cinema then
-					state.cinema = true
-					Stage.moment(ctx, cinemaGui, { title = e.title, kicker = "A new part of life", line = e.text, color = e.color })
-					state.cinema = false
-				else
-					Celebrate.banner(ctx, toastColumn, { title = e.title or "A new part of life", sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.6 })
-				end
-				moment()
+				o = { title = e.title or "A new part of life", sub = e.text, color = color }
 			elseif e.kind == "episodeEnd" then
-				Celebrate.banner(ctx, toastColumn, { title = (if Theme.isHunter() then "" else "Episode: ") .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
-				moment()
+				o = { title = (if Theme.isHunter() then "" else "Episode: ") .. (e.title or ""), sub = e.text, color = color }
 			elseif e.kind == "system" and e.tone == "good" and type(e.text) == "string" and string.sub(e.text, 1, 8) == "Promoted" then
-				Celebrate.banner(ctx, toastColumn, { title = "Promoted", sub = e.text, color = C.money })
-				moment()
+				o = { title = "Promoted", sub = e.text, color = C.money }
+			end
+			if o then
+				o.group = "This year"
+				Celebrate.banner(ctx, toastColumn, o)
 			end
 		end
 	end
@@ -1165,7 +1169,7 @@ function App.start()
 			end
 		end
 		if #titles > 0 then
-			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, hold = 2.6 })
+			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
 			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
@@ -1361,12 +1365,12 @@ function App.start()
 		local RANKS = { "E", "D", "C", "B", "A", "S" }
 		for _, st in u.sets or {} do
 			local more = (tonumber(st.count) or 1) - 1
-			Alerts.push(if more > 0 then st.name .. " and " .. more .. " more sets are yours. Try them on in the Wardrobe." else st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
+			Notices.gain({ text = (RANKS[st.rank] or "") .. "-rank set: " .. st.name .. (if more > 0 then " and " .. more .. " more" else "") .. " (Wardrobe)" })
 		end
 		local n = #(u.pieces or {})
 		if n > 0 and #(u.sets or {}) == 0 then
 			local first = u.pieces[1].name
-			Alerts.push(if n == 1 then first .. " is in your Wardrobe now." else first .. " and " .. (n - 1) .. " more are in your Wardrobe now.", { title = "NEW CLOTHES", level = "good", key = "unlocked" })
+			Notices.gain({ text = first .. (if n > 1 then " and " .. (n - 1) .. " more" else "") .. " (Wardrobe)" })
 		end
 	end
 
@@ -1380,7 +1384,7 @@ function App.start()
 			state.dailyGoals = res.dailyGoals
 		end
 		for _, d in res.dailyDone or {} do
-			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255) })
+			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255), notice = "small" })
 		end
 		if res.unlocked and Theme.isHunter() then
 			pcall(unlockedMoment, res.unlocked)
@@ -1894,6 +1898,10 @@ function App.start()
 		end)
 	end
 
+	-- the News page: what you missed first, then the country's news (UI/HunterBoard)
+	function actions.openNews()
+		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
+	end
 	function actions.openGuide(section: string?)
 		if not state.busy then
 			sound("click")
@@ -3631,13 +3639,18 @@ end
 		if type(payload) ~= "table" then
 			return
 		end
-		if payload.toast then
-			-- (the server can say how loud: a Gate that won't let you in is a warning with a heading)
-			if type(payload.toastLevel) == "string" then
-				toast(payload.toast, { level = payload.toastLevel, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
-			else
-				toast(payload.toast)
-			end
+		-- (the one shape the server's notices have: client/Notices says what each field is)
+		if type(payload.notice) == "table" then
+			Notices.send(payload.notice)
+		end
+		if payload.noticeEnd then
+			Notices.finish(payload.noticeEnd)
+		end
+		if payload.toast and not payload.gateAlert and not (payload.celebrate and CELEBRATIONS[payload.celebrate]) then
+			-- (an older server line: a warning or a danger is worth waiting for, the rest is only
+			-- said when the screen is free)
+			local loud = payload.toastLevel == "warning" or payload.toastLevel == "danger"
+			toast(payload.toast, { notice = if loud then "important" else "say", level = if type(payload.toastLevel) == "string" then payload.toastLevel else nil, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
 		end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
@@ -3684,6 +3697,19 @@ end
 				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
 		end
+		-- AN INVITATION from another player: a small card. Its answer opens the question itself, so
+		-- nobody's screen is taken by somebody else.
+		local function ask(key: string, title: string, line: string, question: any)
+			Notices.send({
+				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20,
+				actions = {
+					{ text = "Answer", onClick = function()
+						Prompt.show(modalColumn, question)
+					end },
+					{ text = question.buttons[1].label, onClick = question.buttons[1].onClick },
+				},
+			})
+		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
 			task.spawn(applyResponse, payload)
@@ -3701,7 +3727,7 @@ end
 			if carry and type(carry.words) == "string" then
 				text ..= "\n\n" .. carry.words
 			end
-			Prompt.show(modalColumn, {
+			ask("battle|" .. tostring(inv.host), "JOIN THE FIGHT", string.format("%s is up against %s.", tostring(inv.hostName or "A teammate"), tostring(inv.boss or "a boss")), {
 				title = if carry then "Go in carried?" elseif inv.walk then "Go in with them?" else "Join the fight?",
 				text = text,
 				buttons = {
@@ -3733,7 +3759,7 @@ end
 		end
 		if payload.duelInvite then
 			local inv = payload.duelInvite
-			Prompt.show(modalColumn, {
+			ask("duel|" .. tostring(inv.userId), if inv.rough then "A BLOOD DUEL" else "A DUEL", tostring(inv.name) .. " challenges you.", {
 				title = if inv.rough then "A blood duel" else "A duel",
 				text = string.format(
 					"%s challenges you: %s%s.%s",
@@ -3767,7 +3793,7 @@ end
 				title = if w.ended then (w.name .. " is over") else w.headline,
 				sub = w.text,
 				color = if w.ended then C.sub elseif w.tone == "danger" then C.crimsonHi else C.accentHi,
-				hold = 3.2,
+				notice = "news",
 			})
 			updateScene()
 		end
@@ -3792,7 +3818,7 @@ end
 		end
 		if payload.crewInvite then
 			local inv = payload.crewInvite
-			Prompt.show(modalColumn, {
+			ask("crew|" .. tostring(inv.userId), "AN INVITE", tostring(inv.name) .. " wants you in their lobby.", {
 				title = "Join their lobby?",
 				text = inv.name .. " wants you in. You'd start new lives together, and can run " .. Theme.word("expedition", "expedition") .. "s as a " .. Theme.word("crew", "crew") .. ".",
 				buttons = {
@@ -3820,12 +3846,12 @@ end
 			if currentScreen == "menu" then
 				task.spawn(actions.openLobby)
 			else
-				toast(tostring(payload.lobbyOpened.name or "Someone") .. " opened the lobby: Menu, then With friends.")
+				toast(tostring(payload.lobbyOpened.name or "Someone") .. " opened the lobby: Menu, then With friends.", { notice = "important", key = "lobby" })
 			end
 		end
 		if payload.readyCheck and state.crew and state.crew.proposal and not state.crew.proposal.youReady then
 			local proposal = state.crew.proposal
-			Prompt.show(modalColumn, {
+			ask("ready", "READY TO SET OUT?", tostring(proposal.name) .. ": your team is waiting for your answer.", {
 				title = "Ready to set out?",
 				text = "Your " .. (if Theme.isHunter() then "team leader" else "captain") .. " wants to go: " .. proposal.name .. ". " .. (proposal.desc or ""),
 				buttons = {
@@ -3855,6 +3881,7 @@ end
 		end
 		if payload.news then
 			chatNews(payload.news.text, payload.news.tone)
+			Notices.send({ level = "news", text = payload.news.text })
 		end
 		if payload.holds then
 			side:setHolds(payload.holds)

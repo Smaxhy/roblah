@@ -15,6 +15,7 @@
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -357,15 +358,35 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end, who, if e.you then C.accentHi else C.text, table.concat(bits, " · "))
 		end
 	end
+	-- WHAT YOU MISSED: everything the one queue (client/Notices) said or kept to itself, newest first
+	local function showYou()
+		clear()
+		if #Notices.log == 0 then
+			note("Nothing yet. What happens around you is kept here.")
+			return
+		end
+		local tones = { good = C.good, warning = TONES.danger, danger = TONES.danger }
+		for i, e in Notices.log do
+			local ago = math.floor((os.clock() - e.at) / 60)
+			entry(body, i, if e.new then C.accent else nil, function(slot)
+				pill(slot, if ago < 1 then "now" else ago .. " min", if e.new then C.accentHi else C.sub, 1, 64).Position = UDim2.fromOffset(0, 1)
+				return 64
+			end, (if e.title then e.title .. ". " else "") .. e.text .. (if e.count > 1 then "  x" .. e.count else ""), tones[e.tone] or C.text)
+		end
+		Notices.read()
+	end
 	current = showNews
-	local tabs = { { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "ranks", "RANKINGS", showRanks }, { "endings", "ENDINGS", showEndings } }
+	local tabs = { { "you", "FOR YOU", showYou }, { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "ranks", "RANKINGS", showRanks }, { "endings", "ENDINGS", showEndings } }
 	for _, t in tabs do
 		m.tab(t[1], t[2], function()
 			current = t[3]
 			current()
 		end)
 	end
-	if opts and opts.tab == "endings" then
+	if opts and opts.tab == "you" then
+		current = showYou
+		m.setTab("you")
+	elseif opts and opts.tab == "endings" then
 		current = showEndings
 		m.setTab("endings")
 	elseif opts and opts.tab == "ranks" then

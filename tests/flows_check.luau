@@ -174,7 +174,7 @@ Rig.run(h, function()
 		check(h.find("Hub_assoc") ~= nil and h.find("Hub_fastChildhood") == nil, "MORE lists the Association, and Skip childhood is gone after 12")
 		check(h.press("Hub_gear"), "MORE has a Gear row")
 		h.wait(0.6)
-		check(h.visible(h.find("Sheet") or h.gui) and h.findText("Visit a shop") ~= nil, "it opens the Gear page")
+		check(h.visible(h.find("Sheet") or h.gui) and h.find("Part_worn") ~= nil and h.find("WornSlots") ~= nil, "it opens the Gear page")
 		h.closeSheets()
 	end)
 	local S = h.S
@@ -361,7 +361,9 @@ Rig.run(h, function()
 		local life = L()
 		local before = gearOf(life)
 		local stash0 = #(life.stash or {})
-		-- Equip on a stored item
+		-- Equip on a stored item (the page's BAG)
+		h.press("Part_bag")
+		h.wait(0.6)
 		local equipped = pressRow("Equip")
 		check(equipped or stash0 == 0, "a stored item has Equip")
 		h.wait(0.8)
@@ -377,7 +379,9 @@ Rig.run(h, function()
 		h.actions.openGear()
 		h.wait(0.6)
 		check(h.visible(h.find("Sheet") or h.gui), "the Gear page opens over the city (its layer stays on while walking)")
-		check(pressRow("Visit a shop"), "the Gear page's Visit a shop")
+		h.press("Part_shops")
+		h.wait(0.5)
+		check(h.press("OpenShop"), "the Gear page's way to the shop")
 		h.wait(0.6)
 		check(h.has("Chips"), "the shop opens on its tabs")
 		local tabs = {}
@@ -422,6 +426,8 @@ Rig.run(h, function()
 		-- the Gear page: Take off, then Equip it back from the stash, and Sell a stash item
 		h.actions.openGear()
 		h.wait(0.6)
+		h.press("Part_worn")
+		h.wait(0.5)
 		local w0 = L().gear.weapon
 		local took = pressRow("Take off")
 		h.wait(0.6)
@@ -433,6 +439,8 @@ Rig.run(h, function()
 				slotsAfter += 1
 			end
 		end
+		h.press("Part_bag")
+		h.wait(0.6)
 		local equipped = pressRow("Equip")
 		h.wait(0.6)
 		h.settle()
@@ -644,16 +652,19 @@ Rig.run(h, function()
 				pcall(S.HunterLive.buffs.strikePlayer, m, p1, 1)
 			end
 			dock(9)
-			h.wait(4)
+			-- (the reason is a small line that goes again by itself: looked for while it's there)
+			local said = false
+			for _ = 1, 16 do
+				h.wait(0.25)
+				for _, d in h.realPlayerGui:GetDescendants() do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
+						said = true
+					end
+				end
+			end
 			check(walking() and HL and HL.walking, "refused (" .. tostring(r.error) .. "): still in the city, client and server agree")
 			local menu = h.find("BitLevelingTitle")
 			check(menu == nil or not h.visible(menu), "and the menu doesn't go up over the city")
-			local said = false
-			for _, d in h.realPlayerGui:GetDescendants() do
-				if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
-					said = true
-				end
-			end
 			check(said, "the reason is on screen (In combat)")
 		else
 			check(true, "(no fight could be started here: the menu just goes; skipped)")

@@ -61,6 +61,7 @@ CityMenu.PLACES = {
 	taxi = { group = "city", title = "Taxi and ferry", sub = "Go across town", icon = "act.flag" },
 	home = { group = "city", title = "Home and guild", sub = "Your place, your people", icon = "act.house" },
 	work = { group = "city", title = "Hunter work", sub = "Jobs and the Big Hunt", icon = "tab.work" },
+	news = { group = "city", title = "News", sub = "What you missed", icon = "misc.bell" },
 	stories = { group = "city", title = "City stories", sub = "Someone to meet", icon = "tab.story" },
 	battles = { group = "city", title = "City battles", sub = "Start a war or a siege", icon = "misc.skull" },
 	help = { group = "city", title = "Help someone", sub = "Or find a Gate", icon = "act.heal", key = "help" },
@@ -77,7 +78,7 @@ CityMenu.PLACES = {
 	pullout = { group = "none", title = "Pull out of the Gate", icon = "misc.cross", danger = true, fight = 9, fightWide = true, stay = true },
 }
 
-CityMenu.ORDER = { "menu", "bag", "moves", "tree", "class", "ride", "map", "taxi", "home", "work", "stories", "battles", "help", "party", "together", "invite", "settings", "controls", "leave", "title", "potion", "more", "pullout" }
+CityMenu.ORDER = { "menu", "bag", "moves", "tree", "class", "ride", "map", "taxi", "home", "work", "news", "stories", "battles", "help", "party", "together", "invite", "settings", "controls", "leave", "title", "potion", "more", "pullout" }
 
 local function touchOnly(): boolean
 	local ok, v = pcall(function()
@@ -167,7 +168,31 @@ function CityMenu.new(gui: Instance, o: any): any
 		menu.corner[item.id] = b
 		return b
 	end
+	-- a quiet dot: something new behind this one
+	local function dot(b: Instance, on: boolean, z: number, at: UDim2)
+		local d = b:FindFirstChild("New") :: Frame?
+		if on and not d then
+			d = new("Frame", { Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C.accentHi, BorderSizePixel = 0, ZIndex = z, Parent = b }, { Kit.round() })
+		end
+		if d then
+			d.Visible = on
+		end
+	end
+	local function news(): boolean
+		for _, item in menu.items do
+			if item.dot then
+				local ok, v = pcall(item.dot)
+				if ok and v == true then
+					return true
+				end
+			end
+		end
+		return false
+	end
 	local function paintCorner()
+		if menu.corner.menu then
+			dot(menu.corner.menu, not menu.inGate and news(), 8, UDim2.new(1, -4, 0, 4))
+		end
 		for id, b in menu.corner do
 			local item = menu.items[id]
 			if item and item.hintLabel then
@@ -278,7 +303,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		b:SetAttribute("Item", item.id)
 		local rest = b.BackgroundTransparency
 		local tone = if item.danger then C.crimsonHi else C.text
-		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else nil)
+		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else C.accentHi)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = if tile then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0, if size then 19 else 22, 0.5, 0)
 		icon.Parent = b
@@ -297,6 +322,10 @@ function CityMenu.new(gui: Instance, o: any): any
 			if h then
 				new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(1, 0.5), Position = if sub then UDim2.new(1, -8, 0, 17) else UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(0, 17), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelLo, Text = h, FontFace = F.display, TextSize = 11, TextColor3 = C.sub, ZIndex = z + 1, Parent = b }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
 			end
+		end
+		if item.dot then
+			local ok, v = pcall(item.dot)
+			dot(b, ok and v == true, z + 2, UDim2.new(1, -14, 0.5, 0))
 		end
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.02, press = 0.96 })
 		local function lit(on: boolean)

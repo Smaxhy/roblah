@@ -1158,7 +1158,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Name = "Scene",
 			BackgroundColor3 = if dark then C.shade else C.ink,
 			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 128),
+			-- (the picture gets more of a screen that has the height for it)
+			Size = UDim2.new(1, 0, 0, if (layer :: any).AbsoluteSize.Y >= 740 then 164 else 128),
 			ClipsDescendants = true,
 			LayoutOrder = 0,
 			ZIndex = 2,

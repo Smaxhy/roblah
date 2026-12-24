@@ -136,5 +136,50 @@ do
 	check(string.find(app, "settings.graphics", 1, true) ~= nil, "and it is applied when the settings load")
 end
 
+print("6. Auto follows the frame rate")
+do
+	local first, most = G.guess({ touch = true, short = 390 })
+	check(first == "low" and most == "medium", "a small touch screen starts at Low and never goes past Medium")
+	check((G.guess({ touch = true, short = 820 })) == "medium", "a tablet starts at Medium")
+	local pc, pcMost = G.guess({ touch = false, keyboard = true, short = 1080 })
+	check(pc == "medium" and pcMost == "high", "a PC starts at Medium and may go up to High")
+	check((G.guess({ keyboard = true, slider = 2 })) == "low" and (G.guess({ keyboard = true, slider = 9 })) == "high", "Roblox's own slider, if it was moved, is listened to")
+	-- plays `seconds` at a frame rate: when the level changed and to what
+	local function play(A, fps, seconds, ctx)
+		local out, t = {}, 0
+		while t < seconds do
+			t += 1 / fps
+			local to = G.autoStep(A, 1 / fps, ctx)
+			if to then
+				table.insert(out, { to = to, at = t })
+			end
+		end
+		return out
+	end
+	local A = G.autoNew("medium", "high")
+	local up = play(A, 60, 60)
+	check(#up == 1 and up[1].to == "high" and up[1].at > 20, "a steady 60 on Medium: High, after more than twenty seconds", up[1] and up[1].at)
+	local down = play(A, 38, 20, { fight = true })
+	check(#down == 1 and down[1].to == "medium" and down[1].at <= 5, "a heavy fight at 38 frames a second: Medium within five seconds", down[1] and down[1].at)
+	check(#play(A, 60, 60, { fight = true }) == 0, "no step up while the fight goes on")
+	check(#play(A, 60, 40) == 1 and A.level == "high", "and up again once it is over")
+	play(A, 38, 8)
+	check(A.level == "medium" and #play(A, 60, 80) == 0, "High failed twice: not tried again for two minutes")
+	A = G.autoNew("high", "high")
+	local straight = play(A, 15, 8)
+	check(#straight == 1 and straight[1].to == "low", "at 15 frames a second: straight to Low")
+	A = G.autoNew("high", "high")
+	check(#play(A, 35, 30, { blow = true }) == 0 and #play(A, 35, 1) == 1, "never in the middle of a blow, then at once")
+	A = G.autoNew("high", "high")
+	check(#play(A, 5 / 3, 60) == 0 and #play(A, 15, 60, { away = true }) == 0, "a loading hitch and a window behind another one don't count")
+	A = G.autoNew("low", "medium")
+	play(A, 60, 200)
+	check(A.level == "medium", "a phone with room goes up to Medium and stops there", A.level)
+	A = G.autoNew("medium", "high")
+	check(#play(A, 52, 300) == 0 and #play(A, 34, 60) == 0, "in between nothing changes: it doesn't go up and down")
+	G.set("low")
+	check(G.level == "low" and G.applied == "low", "the player's own choice wins")
+end
+
 print(if fails == 0 then "\ngraphics_check: the Graphics setting holds." else string.format("\ngraphics_check: %d failed", fails))
 process.exit(if fails == 0 then 0 else 1)

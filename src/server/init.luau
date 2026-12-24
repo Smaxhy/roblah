@@ -1453,6 +1453,9 @@ startHunterRecord(data)
 				return { ok = false, error = "Controls can't be saved here." }
 			end
 			data.settings.controls = Controls.diff(Controls.sanitize(payload.value))
+		elseif payload.key == "notices" and (payload.value == "all" or payload.value == "important" or payload.value == "quiet") then
+			-- (client/Notices) what may come up on the screen by itself
+			data.settings.notices = payload.value
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value

@@ -545,11 +545,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local sc = Sub.colorOf(ctx.sub, "core")
 			local subColor = Color3.fromRGB(sc[1], sc[2], sc[3])
 			local bx, by = at(board.x, board.y - 1.5)
-			make("TextLabel", { Name = "BoardName", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(340, 24), BackgroundTransparency = 1, Text = string.upper(s.name) .. " TREE", TextColor3 = subColor:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 18, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
+			make("TextLabel", { Name = "BoardName", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(340, 24), BackgroundTransparency = 1, Text = string.upper(s.name) .. " TREE", TextColor3 = subColor:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 20, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
 			for b, br in s.branches do
 				local x, y = at(board.columns[b], board.y + 0.35)
 				local col = TYPE_COLOR[br.role] or C.mana
-				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(100, 34), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 12, ZIndex = Z + 5 }, canvas)
+				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(118, 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 14, ZIndex = Z + 5 }, canvas)
 				Kit.corner(tag, 6)
 				Kit.stroke(tag, col, 1, 0.4)
 			end
@@ -558,7 +558,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				if n.crown and n.board == ctx.sub then
 					local x, y = at(board.x - board.w / 2 - 2.6, n.y - 2.9)
 					local open = n.upTier <= held
-					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.mana else C.sub, FontFace = F.uiBold, TextSize = 11, TextWrapped = true, ZIndex = Z + 5 }, canvas)
+					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.mana else C.sub, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, ZIndex = Z + 5 }, canvas)
 					Kit.corner(tag, 6)
 					Kit.stroke(tag, C.mana, 1, if open then 0.2 else 0.6)
 				end
@@ -830,6 +830,20 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				end
 				sky.wantBoard = true
 				setTab("sky")
+				-- (who you are from now on: the one stage, over the panel)
+				local s = sub and Sub.byId[sub]
+				local gui = page and page:FindFirstAncestorWhichIsA("ScreenGui")
+				if s and gui then
+					pcall(function()
+						local class = classOfView()
+						require(script.Parent:WaitForChild("Moments")).play(gui, {
+							kind = "subclass", kicker = "Your subclass", title = s.name, sub = s.blurb, color = C.mana, zIndex = Z + 60, sound = "rankUp", hold = 6,
+							badge = function(px)
+								return require(script.Parent:WaitForChild("HunterUi")).classIcon(class, px, C.mana)
+							end,
+						})
+					end)
+				end
 				return
 			end
 			paintSky()

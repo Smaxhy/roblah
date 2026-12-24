@@ -4265,11 +4265,13 @@ function SkillFx.play(d: any): boolean
 	local I = info(d)
     if not draw and I.slot~="G" then return false end
 	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
+	-- (a move with a play of its own: its body is client/PlayFx, beat by beat)
+	local play = type(d.play) == "string"
 	-- (a class's own hand draws the whole of it: client/FxHands. A summon still calls its bodies.)
 	do
 		local list, wait = landing(d, I)
 		I.landWait = wait
-		if FxHands.play(I, list, wait) then
+		if not play and FxHands.play(I, list, wait) then
 			I.whole = true
 			if I.def.kind ~= "construct" then
 				local shape = I.def.shape or d.shape or "cast"
@@ -4284,6 +4286,21 @@ function SkillFx.play(d: any): boolean
 	local okBeat, beatErr = pcall(releaseBeat, d, I)
 	if not okBeat then
 		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
+	end
+	if play then
+		local okP, errP = pcall(function()
+			(require(script.Parent:WaitForChild("PlayFx")) :: any).begin(d)
+		end)
+		if not okP then
+			warn("[SkillFx] " .. d.ability .. ": " .. tostring(errP))
+		end
+		ctx.sound("magic." .. now.element .. "." .. tostring(I.def.shape or "cast"), I.at, 1, nil, { tier = I.tier })
+		-- (an ultimate, or an S-rank's: its moment, and the camera's)
+		pcall(cinematic, I, I.to)
+		if I.me and I.tier >= 4 then
+			pcall(CombatFx.punch, 1.2 + (I.tier - 3) * 1.1)
+		end
+		return okP
 	end
 	soundNow = now
 	local own = ab ~= nil and ((ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]) or E[d.ability] ~= nil)
@@ -4424,4 +4441,25 @@ function SkillFx.tick(d: any)
 	end
 end
 
+-- (how moves play: client/PlayFx draws with the same tools)
+SkillFx.kit = {
+	part = part, tween = tween, light = light, flash = flash, disc = disc, ring = ring, burst = burst, zigzag = zigzag, slash = slash, crescent = crescent,
+	spike = spike, pillar = pillar, ghost = ghost, rune = rune, shoot = shoot, body = body, info = info, impactBeat = impactBeat, landSound = landSound,
+	Q = Q, v3 = v3, flat = flat,
+	debris = function(p: Instance, t: number)
+		Debris:AddItem(p, t)
+	end,
+	characterOf = function(id: number): Model?
+		return ctx.characterOf(id)
+	end,
+	sound = function(_kind: string, at: Vector3, volume: number, pitch: number?)
+		sound(PING, at, volume, pitch)
+	end,
+	debrisAt = function(I: any, at: Vector3, n: number)
+		pcall(CombatFx.debris, I.ground(at), Q(n), nil, 6, 0.7)
+	end,
+	puff = function(I: any, at: Vector3)
+		burst(at, { tex = SMOKE, color = I.pal.dark, light = 0, size = NumberSequence.new(3, 6), life = { 0.5, 1 }, speed = { 3, 9 }, transp = NumberSequence.new(0.3, 1) }, 14)
+	end,
+}
 return SkillFx

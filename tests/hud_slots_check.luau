@@ -180,49 +180,23 @@ local function body()
 		local Alerts = h.require(client.UI.Alerts)
 		Alerts.clear()
 		wait(0.5)
-		for i = 1, 6 do
-			Alerts.push("News " .. i, { level = "info" })
+		-- (what may show, and when, is tests/notices_check: this is the card itself)
+		for i = 1, 3 do
+			Alerts.push("Thing " .. i, { level = "info", notice = "important" })
 		end
 		wait(0.3)
-		check(Alerts.count() == 2 and Alerts.waiting() == 4, string.format("six at once: two show, four wait (%d showing, %d waiting)", Alerts.count(), Alerts.waiting()))
-		local merged0 = Alerts.merged
-		Alerts.push("News 1", { level = "info" })
-		Alerts.push("News 5", { level = "info" })
-		check(Alerts.count() == 2 and Alerts.waiting() == 4 and Alerts.merged == merged0 + 2, "the same one again, showing or waiting, is merged with a count: no new card")
-		Alerts.push("A red Gate opened.", { level = "danger", title = "Gate alert" })
-		Alerts.clear(false)
-		wait(0.4)
-		check(Alerts.count() == 0 and Alerts.waiting() == 0, "clear empties the stack and the queue")
-		-- the order: danger first
-		for i = 1, 2 do
-			Alerts.push("Filler " .. i, { level = "info", hold = 1 })
-		end
-		Alerts.push("Plain news", { level = "info" })
-		Alerts.push("Careful", { level = "warning" })
-		Alerts.push("DANGER", { level = "danger" })
-		wait(1.6)
-		local seenDanger = findText("DANGER") ~= nil
-		check(Alerts.count() <= 2 and seenDanger, "when room opens, the danger one that was waiting shows first")
+		check(Alerts.count() == 1 and Alerts.waiting() == 2, string.format("three at once: one shows, two wait (%d showing, %d waiting)", Alerts.count(), Alerts.waiting()))
+		Alerts.push("Thing 1", { level = "info", notice = "important" })
+		wait(0.2)
+		check(findText("x2") ~= nil, "the same one again is the same card with a count")
+		Alerts.push("Not enough MP.", { level = "warning" })
+		wait(0.3)
+		check(findText("Not enough MP.") ~= nil and Alerts.count() == 1, "the answer to a press comes at once, in its place")
+		wait(4.5)
+		check(findText("Thing 1") ~= nil, "and the card it covered comes back")
 		Alerts.clear()
 		wait(0.4)
-		-- a queue never holds more than Alerts.QUEUE
-		for i = 1, 30 do
-			Alerts.push("Burst " .. i, { level = "info" })
-		end
-		check(Alerts.count() == 2 and Alerts.waiting() <= Alerts.QUEUE, string.format("a burst of thirty: two show, %d wait at most (%d)", Alerts.QUEUE, Alerts.waiting()))
-		-- old plain news is let go
-		wait(Alerts.STALE + 12)
-		check(Alerts.count() <= 2 and Alerts.waiting() == 0, "news that waited too long is let go, not shown late", Alerts.waiting())
-		Alerts.clear()
-		wait(0.4)
-		-- tap-to-close cards give way when others wait
-		Alerts.push("Stay 1", { level = "danger" })
-		Alerts.push("Stay 2", { level = "danger" })
-		Alerts.push("Stay 3", { level = "danger" })
-		wait(Alerts.STICKY_YIELD + 1)
-		check(findText("Stay 3") ~= nil, "two cards waiting for a tap give way to a third after a few seconds")
-		Alerts.clear()
-		wait(0.4)
+		check(Alerts.count() == 0 and Alerts.waiting() == 0 and findText("Thing 1") == nil, "clear empties the screen and the queue")
 	end
 
 	print("5. the city's events")

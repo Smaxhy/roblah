@@ -245,7 +245,8 @@ function Desk.update(gui,root,call,toast,sound,d)
         beacon.WorldPivot=CF(center)
         beacon.Parent=root
         sound(if d.leader then "gate.whomp" else cues[d.chapter],center,.72,.93)
-        if d.rescue then toast("Hold the gold circle for three seconds to save a building.") else toast(d.sub) end
+        -- (only those who are there need it on the screen: client/Notices)
+        toast(if d.rescue then "Hold the gold circle for three seconds to save a building." else d.sub,{notice=if dist<155 then "fight" else "news",key="war|"..key})
         if d.leader and not d.rescue then
             for i=1,6 do
                 local f=CF(center)*A(0,i*math.pi/3,0)*CF(0,7,6)

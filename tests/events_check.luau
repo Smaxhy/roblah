@@ -837,7 +837,8 @@ do
 	place(A, siteA.pos + roblox.Vector3.new(30, 0, 0))
 	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
 	local n0 = #log.to
-	local ev = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
+	local ev = E.start("worldBoss", { force = true, -- (whatever the date: an island arc may be on)
+		 at = siteA.pos, label = "the central plaza" })
 	check(ev ~= nil and ev.kind == "worldBoss" and ev.model ~= nil, "a world boss rises")
 	if not ev then
 		print("\nevents_check: " .. (fails + 1) .. " failed")
@@ -1073,7 +1074,8 @@ do
 	check(tagged(ev.id) == 0 and table.find(Npcs.monsters, ev.proxy) == nil and #ev.monsters == 0 and Events.gone(ev.model), "the boss, its stand-in and its adds are all gone")
 	-- with one Hunter: never set for fewer than four
 	H.hwWalk(B, sessB, { on = false })
-	local solo = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
+	local solo = E.start("worldBoss", { force = true, -- (whatever the date: an island arc may be on)
+		 at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
 	local lone = solo and Scaling.openBoss(solo.rank, 1) * E.cfg.worldBoss.hpPerDmg / 700 * (if solo.enchanted then 1.3 else 1)
 	check(solo and hpOf(solo) >= lone * 0.98, string.format("alone, it is still a crowd's fight (%d)", solo and hpOf(solo) or -1))
@@ -1369,7 +1371,8 @@ do
 	-- a world boss: more Health for the same Hunters
 	place(A, siteA.pos + roblox.Vector3.new(30, 0, 0))
 	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
-	local wb = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
+	local wb = E.start("worldBoss", { force = true, -- (whatever the date: an island arc may be on)
+		 at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
 	-- (by its rank, as any crowd's boss; an enchanted one, one in four, has more to begin with)
 	local normalHp = wb and Loader.require(shared.Hunter.Scaling).openBoss(wb.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700 * (if wb.enchanted then 1.3 else 1) * wb.proxy.open.lead or 0
