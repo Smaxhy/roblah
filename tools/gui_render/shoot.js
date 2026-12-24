@@ -227,7 +227,7 @@ async function main() {
     const res = { device: d.device, state: d.state, note: dump.note, png: null, manifest: d.manifest };
     try {
       const pics = Object.assign({}, art, artUrls(dump.art, path.dirname(d.file)));
-      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { scene: sceneDoc, backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
+      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { flat: !!(args.fill && args.noPng), scene: sceneDoc, backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });

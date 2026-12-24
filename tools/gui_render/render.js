@@ -1919,7 +1919,7 @@
       root.appendChild(layer);
     }
     if (opts.topbar) topbar(root, W, inset);
-    drawViewports(opts.dpr);
+    if (!opts.flat) drawViewports(opts.dpr); // (flat: only where things are, not the figures in them)
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
     lastRender = { root, dump, guis: guis.map((x) => x.n) };
     return { warnings: warnings.slice() };
