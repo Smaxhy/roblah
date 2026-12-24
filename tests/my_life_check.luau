@@ -173,13 +173,14 @@ Rig.run(h, function()
 	h.wait(0.5)
 	local inFlat = h.call("hwGuildHome", {})
 	if inFlat and inFlat.inside then
-		local door = nil
+		-- (the owner: "front door alos brings me to my life not the city")
+		local toLife = nil
 		for _, x in Loader.globals.workspace:GetDescendants() do
-			if x.Name == "LifePrompt" then
-				door = x
+			if x:IsA("ProximityPrompt") and (x.Name == "LifePrompt" or x.ActionText == "My life") then
+				toLife = x
 			end
 		end
-		check(door ~= nil and door.ActionText == "My life", "7. your front door says My life too")
+		check(toLife == nil, "7. a front door leads to the city, never to your life")
 		h.press("Corner_life")
 		took(false)
 		check(S.sessions[me].citySpot == nil, "left from inside: next time you start at home")

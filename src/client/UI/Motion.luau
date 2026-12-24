@@ -360,8 +360,32 @@ local function bySize(rec, k: number, px: number): number
 	local most = px * 2 / w
 	return 1 + math.clamp(k - 1, -most, most)
 end
+-- IS IT IN A ROW? A UIScale counts for a layout: a button that grows in a list, a grid or a frame
+-- that fits what it holds pushes everything after it aside (the owner: "menu breaks and shifts when
+-- u hover over"). Those keep their size and light up instead; so does one that isn't held by its
+-- middle, which would grow away to one side.
+local function inRow(inst: any): boolean
+	local row = false
+	pcall(function()
+		local parent = inst.Parent
+		row = parent:FindFirstChildWhichIsA("UILayout") ~= nil or (parent:IsA("GuiObject") and parent.AutomaticSize ~= Enum.AutomaticSize.None)
+	end)
+	return row
+end
+Motion.inRow = inRow
+local function steady(rec): boolean
+	if inRow(rec.button) then
+		return true
+	end
+	local middle = false
+	pcall(function()
+		local at = rec.button.AnchorPoint
+		middle = math.abs(at.X - 0.5) < 0.01 and math.abs(at.Y - 0.5) < 0.01
+	end)
+	return not middle
+end
 local function target(rec): number
-	if not rec.enabled or rec.loading then
+	if not rec.enabled or rec.loading or steady(rec) then
 		return 1
 	end
 	if rec.pressed then
@@ -378,6 +402,26 @@ local function settle(rec, t: number?, style: Enum.EasingStyle?)
 		return
 	end
 	Motion.tween(rec.scale, t or 0.12, { Scale = target(rec) }, style or Enum.EasingStyle.Quad)
+	-- (one that keeps its size answers with light: brighter under the pointer, darker when pressed)
+	local want = if not rec.enabled or rec.loading or not steady(rec) then nil elseif rec.pressed then "down" elseif rec.hover or rec.focused then "up" else nil
+	if want == rec.lit or (want == nil and not rec.light) then
+		return
+	end
+	rec.lit = want
+	pcall(function()
+		if not rec.light then
+			if rec.button.AutomaticSize ~= Enum.AutomaticSize.None then
+				return
+			end
+			local layer = layerOf(rec.button, "Light", false)
+			rec.light = make("Frame", { Name = "Glow", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = layer.ZIndex, Parent = layer })
+			make("UICorner", { CornerRadius = cornerOf(rec.button), Parent = rec.light })
+		end
+		if want then
+			rec.light.BackgroundColor3 = if want == "down" then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
+		end
+		Motion.tween(rec.light, t or 0.12, { BackgroundTransparency = if want == "down" then 0.86 elseif want == "up" then 0.92 else 1 })
+	end)
 end
 
 local function cleanup(rec)
@@ -803,8 +847,8 @@ end
 -- ── moments ─────────────────────────────────────────────────────────────────
 -- a soft pop: up a little, then back with a bounce
 function Motion.pop(inst: Instance, from: number?)
-	if Motion.level == "reduced" then
-		return
+	if Motion.level == "reduced" or inRow(inst) then
+		return -- (in a row it would push its neighbours)
 	end
 	local rec = records[inst]
 	local s = if rec then rec.scale else Motion.scaleOf(inst)
@@ -819,7 +863,7 @@ end
 
 -- a few beats of attention, then still
 function Motion.pulse(inst: Instance, beats: number?)
-	if Motion.level == "reduced" then
+	if Motion.level == "reduced" or inRow(inst) then
 		return
 	end
 	local s = Motion.scaleOf(inst)
@@ -949,7 +993,7 @@ end
 -- a sheet or a prompt coming in and going out: a quick scale (its scrim fades on its own)
 function Motion.enter(panel: Instance, from: number?)
 	local s = Motion.scaleOf(panel)
-	if Motion.level == "reduced" then
+	if Motion.level == "reduced" or inRow(panel) then
 		s.Scale = 1
 		return s
 	end
