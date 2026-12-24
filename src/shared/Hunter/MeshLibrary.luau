@@ -61,6 +61,8 @@ MeshLibrary.arm = nil :: ((string, boolean?) -> ())?
 -- how much of a weapon to draw (client/KitDresser sets it as it dresses): "full" (yours, a menu's),
 -- "lite" (someone else's: a very fine piece's lighter mesh), "none" (far off: its plain blocks)
 MeshLibrary.armLevel = "full"
+-- "lite": a monster dressed now wears its far version ("<role>_lite", tools/blender/pack_kit.py)
+MeshLibrary.bodyLevel = "full"
 MeshLibrary.missed = false -- (a dress asked for a weapon's mesh that isn't built yet)
 MeshLibrary.worn = {} :: { [string]: number } -- a weapon's mesh -> how many are drawn with it now
 MeshLibrary.wornAt = {} :: { [string]: number }
@@ -763,6 +765,17 @@ local function template(role: string): MeshPart?
 	return nil
 end
 
+-- a role's far version (nil: it has none, it is light enough), and its mesh for a level
+local function liteOf(role: string): MeshPart?
+	local kit = MeshLibrary.kit()
+	local t = kit and kit:FindFirstChild(role .. "_lite")
+	return if t and t:IsA("MeshPart") then t else nil
+end
+MeshLibrary.liteOf = liteOf
+function MeshLibrary.meshFor(role: string, level: string): MeshPart?
+	return if level == "lite" then liteOf(role) or template(role) else template(role)
+end
+
 -- (a weapon's mesh no one wears, let go: Hunter/KitFromData.armsTrim)
 function MeshLibrary.forget(role: string)
 	templates[role] = nil
@@ -1034,6 +1047,9 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			t = template(role :: string)
 		end
 		if t then
+			if MeshLibrary.bodyLevel == "lite" and not weapon and not custom then
+				t = liteOf(role :: string) or t
+			end
 			local m = t:Clone()
 			local fromSize = m.Size
 			m.Name = p.Name .. "Mesh"
