@@ -123,7 +123,7 @@ local function flames(p: any, host: any, wide: number, high: number)
 	fire.Rate, sparks.Rate = if few then 10 else 18, if few then 2 else 5
 	local function tint()
 		local c = Shipped.hue(p)
-		local hot = c:Lerp(Color3.new(1, 1, 0.9), 0.5)
+		local hot = c:Lerp(Color3.new(1, 1, 0.9), 0.5) -- art: the hot heart of a flame
 		fire.Color = ColorSequence.new(hot, c)
 		sparks.Color = ColorSequence.new(hot)
 	end
