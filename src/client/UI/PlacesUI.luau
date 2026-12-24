@@ -47,7 +47,7 @@ local function picture(parent: Instance, id: string, tier: number, detail: strin
 	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
 	pcall(function()
 		local set = (if house then HomeLook else PlaceLook).outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
-		local h = if house then math.max(set.height, house.w * 0.62) + 6 else set.height + 8
+		local h = if house then math.max(set.height, house.w * 0.62) + 6 else set.height + 13
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 28
 		local far = math.max(h, 36) * 2.35
@@ -287,17 +287,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 					row({ name = "House_" .. h.id, title = h.name, sub = h.address .. ". " .. (h.adds or h.desc) .. " Room for " .. h.storage .. " more things, " .. cash(h.upkeep) .. " a year.", value = cash(h.price), valueColor = if (view.money or 0) >= pay then C.money else C.faint, open = true, onClick = function()
 						armed = h.id
 						render()
+						pcall(function()
+							body.CanvasPosition = Vector2.new()
+						end)
 					end })
-					if armed == h.id then
-						note(if p.sellFor then string.format("Your old home is sold for %s, half of what it cost.", cash(p.sellFor)) else "You leave the rented room.")
-						buttons({ { name = "MoveIn", text = "Buy it and move in", ok = (view.money or 0) >= pay, sound = "confirm", onClick = function()
-							armed = nil
-							act("plHome", { id = h.id })
-						end }, { name = "Never", text = "Not now", style = "ghost", onClick = function()
-							armed = nil
-							render()
-						end } })
-					end
 				end
 			end
 			if p.sellFor then
@@ -439,7 +432,37 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			end })
 		end
 	end
+	-- a house you could buy, on a page of its own: its street side, what it has, what you pay
+	local function forSale(id: string)
+		local h = view.my.homes[HomeLook.TIER[id]]
+		local p = view.my.places.home
+		buttons({ { name = "Back", text = "All places", style = "ghost", onClick = function()
+			choose(nil)
+		end }, { name = "Never", text = "My home", style = "ghost", onClick = function()
+			choose("home", "building")
+		end } })
+		local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
+		picture(pic, id, 1, if low then "lite" else "full", Z + 1)
+		Kit.text({ Name = "PlaceName", Text = h.name, FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
+		note(h.address)
+		note(h.adds or h.desc or "", C.text)
+		note(string.format("Room for %d more things. It costs %s a year.", h.storage or 0, cash(h.upkeep)))
+		local pay = h.price - (p.sellFor or 0)
+		section("For sale", cash(h.price))
+		note(if p.sellFor then string.format("%s is sold for %s, half of what it cost. You pay %s.", p.name, cash(p.sellFor), cash(pay)) else "You leave the rented room. The rooms you added come with you.")
+		if (view.money or 0) < pay then
+			note(string.format("You have %s.", cash(view.money or 0)), C.crimsonHi)
+		end
+		buttons({ { name = "MoveIn", text = "Buy it and move in", style = "primary", ok = (view.money or 0) >= pay, sound = "confirm", onClick = function()
+			armed = nil
+			act("plHome", { id = id })
+		end } })
+	end
 	local function one(id: string)
+		if id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and view.my.homes[HomeLook.TIER[armed]] then
+			forSale(armed)
+			return
+		end
 		local p = view.my.places[id]
 		local r = assetRow(id)
 		buttons({ { name = "Back", text = "All places", style = "ghost", onClick = function()
@@ -450,12 +473,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				choose(nil)
 			end
 		end } })
-		-- (the home being looked at: the one you may buy, else the one you live in)
-		local eyed = id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and armed
-		local look = if id == "home" then eyed or p.home or "home_rooftop" else id
+		local look = if id == "home" then p.home or "home_rooftop" else id
 		if look then
 			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
-			picture(pic, look, if id == "home" then (if eyed or not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
+			picture(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
 		end
 		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(if p then p.address else Property and Property.address(id) or "")

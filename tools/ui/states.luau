@@ -2952,14 +2952,20 @@ local STATES = {
 	},
 	{
 		name = "places-home",
-		note = "MY PLACES, a house you could buy: its street side, the rooms you can add, what the next home up has more, and the price less what yours sells for.",
+		note = "MY PLACES, a house you could buy: its street side, what it has, what you pay, and one button. (MY HOME leads to your rooms and the other homes.)",
 		pack = "BitLeveling",
 		run = function(h)
 			h.press("Back")
 			h.wait(0.3)
 			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
 			h.wait(0.5)
-			h.assert(h.has("MoveIn") and h.has("AddRoom") and h.has("House_home_estate"), "no way to buy it")
+			h.assert(h.has("MoveIn") and h.findText("Rented Room") == nil, "no way to buy it, or your own home's name on it")
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddRoom") and h.has("House_home_estate"), "no rooms to add, or no other homes")
+			h.press("House_home_townhouse")
+			h.wait(0.3)
+			h.assert(h.has("MoveIn"), "a home in the list doesn't open")
 		end,
 	},
 	{
