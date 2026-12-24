@@ -1279,7 +1279,7 @@ local PART_CAP = 340
 CombatFx.PART_CAP = PART_CAP
 CombatFx.PART_CAP_BASE = 220
 local partsOut = 0
--- (a move's own body, client/MoveForms, is counted apart, with a budget of its own, so the
+-- (a move's own body, client/FxPieces, is counted apart, with a budget of its own, so the
 -- flashes never starve it and it never starves them)
 local formsOut = 0
 local formOf: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -4344,7 +4344,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	local floorY = (o :: any).floor or (pos.Y - 2.8)
 	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
 	if share(pos) > 0 then
-		-- (what it looks like is the move's own: client/MoveBeats, client/UltimateStage. Here the
+		-- (what it looks like is the move's own: client/FxMoves. Here the
 		-- world round it answers: light on the floor, dust jumping off it, one wide ring)
 		local ult = (o :: any).ult == true
 		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 9, 18, if ult then 50 else 38, 0.5)
@@ -4792,7 +4792,7 @@ end
 
 -- (tests, and the contact sheets)
 -- (vfx layers) the pooled pieces out right now: parts, busy beam rigs, sprites and planes
--- (client/FxLayers spends its budget by them)
+-- (client/FxPieces spends its budget by them)
 function CombatFx.piecesOut(): number
 	local busy = 0
 	for _, list in rigs do

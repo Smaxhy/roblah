@@ -69,6 +69,7 @@ function FxHands.look(I: any): any
 	end
 	P.I = I
 	P.weight = if I.def.monarch and ult then 6 elseif ult then 5 elseif P.tier >= 4 or I.awakened then 4 else 3
+	P.soft = FxHands.classOf(I) == "healer"
 	P.R = X.REACH[P.weight]
 	local r = tonumber(I.radius)
 	if r and r > 0 then
@@ -381,6 +382,9 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	if ok and list[1] and not P.low then
 		X.later(wait, function()
+			if P.weight >= 5 then
+				X.dim(P, 0.6, 0.4)
+			end
 			TOUCH[n % #TOUCH + 1](P, list[1])
 		end)
 	end

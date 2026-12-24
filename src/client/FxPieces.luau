@@ -821,6 +821,11 @@ local BREAK = {
 -- goes one way), from (0..1: nothing breaks inside this), heat = false, n
 function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
+	if P.soft then
+		-- (a Healer breaks nothing: petals come up where the floor would have gone)
+		FxPieces.spikes(P, at, R, "petal", { t0 = o.t0, life = o.life, rings = if R < 4 then { { 0.7, 6, 0.8 } } else { { 0.45, 6, 0.75 }, { 0.92, 9, 1.05 } } })
+		return
+	end
 	later(o.t0, function()
 		local stone, mat = Bl.surface(at)
 		local kind = FLOOR[(mat :: any).Name] or "stone"
@@ -977,7 +982,7 @@ function FxPieces.spikes(P: any, at: Vector3, R: number, kind: string, o: any?)
 					if t > 0.34 and sink == 0 and K.flat then
 						-- (a petal's light goes out of it while it stands)
 						local c = clamp((t - 0.34) / max(0.1, life - 0.34), 0, 1)
-						p.Color = color:Lerp(P.deep, 0.5 * c)
+						p.Color = color:Lerp(PETAL:Lerp(P.hue, 0.45), c)
 						p.Transparency = 0.35 + 0.35 * c
 						return
 					end
