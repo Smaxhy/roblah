@@ -542,7 +542,7 @@ function BlowFx.ground(at: Vector3, o: any?): boolean
 	end
 	local g = V(at.X, y, at.Z)
 	X().ground(P, g, R, { dir = o.dir, n = if o.light then 0.55 else 0.9, life = o.life })
-	X().mark(P, g, R * 0.8, o.life or (1.5 + R * 0.12))
+	X().mark(P, g, R * 0.8, o.life or (1.5 + R * 0.12), { embers = not o.light })
 	X().dust(P, g, R, { n = if o.light then 3 else 6 })
 	if o.color and not o.light then
 		X().cool(P, g, R * 0.6, 0.7)

@@ -808,6 +808,9 @@ function HunterLive.install(S)
 			manas[player] = m
 		end
 		m.cur = math.min(max, m.cur + (now - m.t) * m.regen)
+		if S.testing and S.testing.mana(player) then
+			m.cur = max -- (the mod menu: server/AdminTools/Fight)
+		end
 		m.max, m.regen, m.t = max, regen, now
 		return m
 	end
@@ -1643,16 +1646,19 @@ function HunterLive.install(S)
 		local cls = classOf(life)
 		if cls and prank > 0 then
 			model:SetAttribute("Class", cls)
+			model:SetAttribute("Ride", select(2, rideSpeedOf(life))) -- (what they own to drive is there from the first step)
 			setBarAttributes(model, session, life, cls)
 		end
 		if at then
 			-- (into a dungeon: where its way in is, facing in)
 			model:PivotTo(at)
 		else
-            local spot=Map.home or Map.spawns[1] or Vector3.new(0,4,0)
-            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,2) end
+            -- (MY LIFE and back: where they last stood, else home)
+            local back=session.backAt
+            local spot=if back then back.Position else Map.home or Map.spawns[1] or Vector3.new(0,4,0)
+            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,if back then 1 else 2) end
             local p=spot+Vector3.new(0,.35,(player.UserId%3-1)*1.6)
-            model:PivotTo(CFrame.lookAt(p,p+Vector3.xAxis))
+            model:PivotTo(if back then back else CFrame.lookAt(p,p+Vector3.xAxis))
         end
         if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
         model.Parent = Workspace
@@ -1814,6 +1820,41 @@ function HunterLive.install(S)
 		return true
 	end
 
+	-- WHERE YOU STOOD in the city, kept while you live a year of your life (session.citySpot): the
+	-- same life, out of doors, on the ground under you. Anywhere else (a home, a Gate, an arc
+	-- island) means home, as always.
+	local function rememberSpot(player: Player, session: any)
+		session.citySpot = nil
+		local ch = player.Character
+		local root = ch and ch.PrimaryPart
+		if not root or ch:GetAttribute("Arena") or ch:GetAttribute("Dungeon") then
+			return
+		end
+		local pos = root.Position
+		if (pos - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos) then
+			return
+		end
+		local arcs = S.HunterLive and S.HunterLive.arcs
+		if arcs and arcs.islandAt and arcs.islandAt(pos) then
+			return
+		end
+		-- (the rooms of a home and of a guild hall are built out of the city's sight)
+		local home = S.handlers.hwGuildHome and S.handlers.hwGuildHome(player, session, {})
+		if (home and home.inside) or (HomesApi and HomesApi.inside and HomesApi.inside[player]) then
+			return
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { ch }
+		local floor = Workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -400, 0), params)
+		if not floor or floor.Normal.Y < 0.6 then
+			return
+		end
+		local at = floor.Position + Vector3.new(0, 3.2, 0)
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		session.citySpot = { life = lifeOf(session), at = CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else Vector3.xAxis)) }
+	end
+
 	local function stopWalking(player: Player)
 		if HomesApi then
 			pcall(HomesApi.forget, player)
@@ -1828,6 +1869,30 @@ function HunterLive.install(S)
 			ch:Destroy()
 		end
 		player.Character = nil
+		-- (home again: the card that waited for you comes up)
+		task.defer(function()
+			local session = S.sessions[player]
+			local life = session and lifeOf(session)
+			if not walking[player] and life and life.alive and not life.pending and #(life.queue or {}) > 0 and S.pushTo and S.lifeResponse then
+				local report = sim.newReport()
+				sim:advance(life, report)
+				if life.pending or #(report.entries or {}) > 0 then
+					S.pushTo(player, S.lifeResponse(session, report))
+				end
+			end
+		end)
+	end
+	-- CARDS WAIT AT HOME: while you walk the city or a Gate the life's screens are away, so a card
+	-- that came up there could not be seen, and "finish what's in front of you" would shut every
+	-- door on you. (RESPOND and GO IN bring theirs up on purpose: Sim:advance's `now`.)
+	sim.cardsWait = function(life: any): boolean
+		for p in walking do
+			local session = S.sessions[p]
+			if session and lifeOf(session) == life then
+				return true
+			end
+		end
+		return false
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
@@ -2109,6 +2174,7 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
 		if amount >= h.Health and m and m.onLethal then
@@ -2220,6 +2286,9 @@ function HunterLive.install(S)
 		return out
 	end
 	local function monstersIn(center: Vector3, radius: number): { any }
+		if S.testing then
+			S.testing.area("circle", center, radius)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2249,6 +2318,9 @@ function HunterLive.install(S)
 	end
 	-- monsters along a line from pos (within width of it)
 	local function along(pos: Vector3, dir: Vector3, length: number, width: number): { any }
+		if S.testing then
+			S.testing.area("line", pos, dir, length, width)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2477,6 +2549,9 @@ function HunterLive.install(S)
 			end
 		end
 		m.hum:TakeDamage(amount)
+		if S.testing then
+			S.testing.dealt(m, amount, striker, crit)
+		end
 		-- (stances, marks and webs hear of it: server/HunterLive/Plays. A basic blow has no move's weight)
 		if PW.plays and life and striker and not proc then
 			PW.plays.onHurt(Players:GetPlayerByUserId(striker), m, amount, weight == nil and edge ~= nil)
@@ -3119,13 +3194,14 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
 		local id=equipped[slot]
-		local ab = id and Abilities.byId[id]
+		local tried = S.testing and S.testing.try(player) -- (the mod menu: any move, once)
+		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
-		if not Abilities.usable(ab, class, set, prank, familyOf(life)) then
+		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
 			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
 			return
@@ -3174,6 +3250,9 @@ function HunterLive.install(S)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
 		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03)) * (1 - (bl.cool or 0) - sh.effects.cool) * (1 - passSooner)
+		if S.testing then
+			cd = S.testing.cd(player, cd)
+		end
 		PW.traits.cast(player, life, ab, slot, aim)
 		cool[slot] = now0 + cd + cast
 		cool._castUntil = now0 + cast
@@ -5472,11 +5551,16 @@ function HunterLive.install(S)
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
                 session.enteringCity=true
+                -- (back from your life: where you stood when you left)
+                local spot=session.citySpot
+                session.citySpot=nil
+                session.backAt=if spot and spot.life==life then spot.at else nil
                 local ok,ch=pcall(spawnCharacter,player,session)
-                session.enteringCity=nil
+                local back=session.backAt~=nil
+                session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
-                -- (you wake up at home: server/HunterLive/PlaceRooms)
-                if HomesApi then pcall(HomesApi.sync,player) pcall(HomesApi.enter,player) end
+                -- (you wake up at home, server/HunterLive/PlaceRooms; back from your life you stand where you stood)
+                if HomesApi then pcall(HomesApi.sync,player) if not back then pcall(HomesApi.enter,player) end end
             end
             event:FireClient(player, { walk = true })
 		else
@@ -5491,6 +5575,8 @@ function HunterLive.install(S)
                 if life and life.alive then life.stats[sim.vital]=math.max(1,math.floor(sim:maxHealthOf(life)*h.Health/h.MaxHealth+.00001)) end
             end
             if session.enteringCity then return {ok=false,error="Wait until you arrive."} end
+            local okSpot,why=pcall(rememberSpot,player,session)
+            if not okSpot then warn("[BitLeveling] your spot in the city wasn't kept: "..tostring(why)) end
 			stopWalking(player)
 			event:FireClient(player, { walk = false })
 		end
@@ -5548,7 +5634,7 @@ function HunterLive.install(S)
 			Prog.respond(player, session)
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
-		sim:advance(life, report)
+		sim:advance(life, report, true)
 		stopWalking(player)
 		event:FireClient(player, { walk = false })
 		return S.lifeResponse and S.lifeResponse(session, report) or { ok = true, life = sim:view(life), entries = report.entries }
@@ -5898,7 +5984,7 @@ function HunterLive.install(S)
 	end
 	S.HunterLive = { power = PW, combatOf = combatOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
-	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
+	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 

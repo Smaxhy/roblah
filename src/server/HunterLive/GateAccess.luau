@@ -938,7 +938,7 @@ function GateAccess.live(GA: any, L: any)
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		local slot = table.find(life.queue,id)
         if slot then table.remove(life.queue,slot) table.insert(life.queue,1,id) end
-        sim:advance(life, report)
+        sim:advance(life, report, true)
         -- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
 		local goIndex = nil
 		local ev = sim.eventsById[id]

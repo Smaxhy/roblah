@@ -32,21 +32,21 @@ local Feed = {}
 
 -- the threads of a life
 Feed.THREADS = {
-	story = { label = "Your story", color = Color3.fromRGB(226, 86, 76), emblem = "thread.story" },
-	work = { label = "Work", color = Color3.fromRGB(207, 163, 73), emblem = "thread.work" },
-	people = { label = "People", color = Color3.fromRGB(96, 186, 178), emblem = "thread.people" },
-	district = { label = "Your District", color = Color3.fromRGB(120, 170, 226), emblem = "thread.district" },
-	age = { label = "The age", color = Color3.fromRGB(240, 214, 140), emblem = "thread.age" },
-	brink = { label = "The brink", color = Color3.fromRGB(168, 120, 222), emblem = "thread.brink" },
-	grudge = { label = "A grudge", color = Color3.fromRGB(214, 64, 58), emblem = "thread.grudge" },
-	danger = { label = "The streets", color = Color3.fromRGB(232, 142, 70), emblem = "thread.danger" },
-	past = { label = "From before", color = Color3.fromRGB(170, 172, 186), emblem = "thread.past" },
-	self = { label = "What you are", color = Color3.fromRGB(214, 96, 88), emblem = "thread.self" },
-	city = { label = "Today in the City", color = Color3.fromRGB(120, 170, 226), emblem = "thread.city" },
-	life = { label = "The City", color = Color3.fromRGB(160, 162, 174), emblem = "thread.life" },
-	you = { label = "You chose", color = Color3.fromRGB(207, 163, 73), emblem = "tab.do" },
+	story = { label = "Your story", color = Theme.tint.red, emblem = "thread.story" },
+	work = { label = "Work", color = Theme.tint.gold, emblem = "thread.work" },
+	people = { label = "People", color = Theme.tint.teal, emblem = "thread.people" },
+	district = { label = "Your District", color = Theme.tint.blue, emblem = "thread.district" },
+	age = { label = "The age", color = Theme.tint.gold, emblem = "thread.age" },
+	brink = { label = "The brink", color = Theme.tint.violet, emblem = "thread.brink" },
+	grudge = { label = "A grudge", color = Theme.tint.red, emblem = "thread.grudge" },
+	danger = { label = "The streets", color = Theme.tint.orange, emblem = "thread.danger" },
+	past = { label = "From before", color = Theme.tint.sub, emblem = "thread.past" },
+	self = { label = "What you are", color = Theme.tint.red, emblem = "thread.self" },
+	city = { label = "Today in the City", color = Theme.tint.blue, emblem = "thread.city" },
+	life = { label = "The City", color = Theme.tint.sub, emblem = "thread.life" },
+	you = { label = "You chose", color = Theme.tint.gold, emblem = "tab.do" },
 	-- (v0.18) what the life is about right now: the follow-ups of something that happened
-	focus = { label = "Following on", color = Color3.fromRGB(236, 196, 104), emblem = "thread.past" },
+	focus = { label = "Following on", color = Theme.tint.gold, emblem = "thread.past" },
 }
 
 -- (the Hunter style's names for the threads that name the City pack's City)
@@ -300,7 +300,7 @@ local function build(info, head)
 			title.AutomaticSize = Enum.AutomaticSize.Y
 			title.TextWrapped = true
 			title.TextTruncate = Enum.TextTruncate.None
-			title.TextSize = 15
+			title.TextSize = 14
 			title.LineHeight = 1.2
 			if hasChoice then
 				-- (a short line you can read as the years scroll by: what you did, in plain
@@ -360,7 +360,7 @@ local function build(info, head)
 		text.AutomaticSize = Enum.AutomaticSize.Y
 		text.Size = UDim2.new(1, 0, 0, 0)
 		text.TextColor3 = C.text:Lerp(C.sub, 0.18)
-		text.TextSize = 15
+		text.TextSize = 14
 		text.LineHeight = 1.25
 	end
 	local chips = new("Frame", {

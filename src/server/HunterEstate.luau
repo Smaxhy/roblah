@@ -412,7 +412,15 @@ function HunterEstate.install(S: any)
 		if not standsIn(player, "home") then
 			return nil, "Go home first."
 		end
-		return Property.homeTalk(life, p.rel)
+		return Property.homeTalk(life, p.rel, S.sim.pack.lifeLoops, S.sim)
+	end)
+	-- the letters by the door: the bank, as much of it as there is money for
+	handlers.plBank = place(function(life, _, player)
+		local loops = S.sim.pack.lifeLoops
+		if not loops or not standsIn(player, "home") then
+			return nil, "Go home first."
+		end
+		return (loops.payBank(S.sim, life))
 	end)
 	handlers.plParty = place(function(life, _, player)
 		local api = rooms()

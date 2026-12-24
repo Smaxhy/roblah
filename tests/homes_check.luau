@@ -47,6 +47,7 @@ local function check(ok: any, msg: string, detail: string?)
 	end
 end
 
+local Defs = Loader.require(shared.Games.BitLeveling.Homes)
 local HomeLook = Loader.require(shared.Hunter.HomeLook)
 local Property = Loader.require(shared.Games.BitLeveling.Property)
 
@@ -133,6 +134,21 @@ for t = 0, Homes.TOP do
 				end
 			end
 			check(next_ ~= nil and far > 1 and far < 7, tag .. "the next home stands on its board", tostring(far))
+			-- (its longest words: all of them on the page)
+			for _, id in HomeLook.ORDER do
+				local def = Defs[id]
+				local low, wide = 0, 0
+				Homes.dressBoard(got, { title = def.name, line = "4,500 million won", adds = def.adds }, id)
+				local page = nil
+				for _, g in got.board:GetChildren() do
+					page = if g:IsA("SurfaceGui") then g else page
+				end
+				for _, l in page:GetChildren() do
+					low = math.max(low, l.Position.Y.Offset + l.Size.Y.Offset)
+					wide = math.max(wide, #l.Text * l.TextSize * 0.62)
+				end
+				check(low <= 490 and wide <= 306, tag .. "the board's words about " .. id .. " stay on it", low .. " " .. wide)
+			end
 		end
 	end
 end

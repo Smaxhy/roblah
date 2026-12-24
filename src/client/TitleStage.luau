@@ -154,7 +154,7 @@ function TitleStage.start(o: any?): any
 		local family = TitleStage.family(life)
 		if not life then
 			-- (the next one, already looking up at you)
-			family = { { id = "title:kid", kind = "child", age = 7, look = { hair = "k_twin_buns", hairDye = "brown", skin = "light", face = "print_smile", figure = "feminine", top = "hoodie", topColor = "cream", trim = "gold", bottom = "cargo", bottomColor = "navy", shoes = "sneakers" } } }
+			family = { { id = "title:kid", kind = "child", age = 7, look = { hair = "k_twin_buns", hairDye = "brown", skin = "light", face = "curious", figure = "feminine", top = "hoodie", topColor = "cream", trim = "gold", bottom = "cargo", bottomColor = "navy", shoes = "sneakers" } } }
 		end
 		for i, r in family do
 			local look = r.look

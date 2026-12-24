@@ -335,6 +335,52 @@ function PlaceRooms.install(L: any): any
 		end
 	end
 
+	-- a debt: the bank's letters on a little stand beside the front door, where there is room for it
+	local function letters(live: Instance, room: any)
+		local spawn = room.plan.spawn
+		local at: CFrame? = nil
+		for _, x in { 5, -5, 7, -7, 9, -9, 11, -11 } do
+			for _, z in { 1.5, -1, -3.5 } do
+				local cf = spawn * CFrame.new(x, 0, z)
+				local free = at == nil
+				for _, d in if free then room.model:GetDescendants() else {} do
+					if d:IsA("BasePart") and d.Name ~= "Floor" then
+						local l, s = d.CFrame:PointToObjectSpace((CFrame.new(room.at) * cf).Position), d.Size / 2
+						if math.abs(l.X) < s.X + 1.3 and math.abs(l.Y) < s.Y + 2 and math.abs(l.Z) < s.Z + 1.3 then
+							free = false
+							break
+						end
+					end
+				end
+				if free then
+					at = cf
+				end
+			end
+		end
+		if not at then
+			return
+		end
+		local b = PlaceInside.pen(live, CFrame.new(room.at) * at * CFrame.new(0, -3, 0))
+		b("BankStand", 0, 1.2, 0, 2.2, 2.4, 1.6, Color3.fromRGB(96, 74, 54), Enum.Material.Wood)
+		b("BankStandTop", 0, 2.5, 0, 2.6, 0.2, 2, Color3.fromRGB(74, 56, 40), Enum.Material.Wood)
+		local tray = nil
+		for k, l in { { 0, 0, 236, 230, 214 }, { 0.12, 14, 246, 242, 230 }, { 0.24, -9, 214, 204, 186 } } do
+			tray = b("BankLetters", 0, 2.66 + l[1], 0, 1.5, 0.1, 1, Color3.fromRGB(l[3], l[4], l[5]), nil, nil, CFrame.Angles(0, math.rad(l[2]), 0))
+			b("BankSeal", 0.4, 2.72 + l[1], 0.2 - k * 0.1, 0.3, 0.06, 0.3, Color3.fromRGB(168, 52, 48))
+		end
+		prompt(tray, "BankPrompt", "Pay the bank", "Letters").Triggered:Connect(function(who: Player)
+			if who ~= room.owner then
+				toast(who, "Somebody else's letters.")
+				return
+			end
+			local f = handler("plBank")
+			local res = f and f(who, S.sessions[who], {})
+			if res and (res.toast or res.error) then
+				toast(who, res.toast or res.error)
+			end
+		end)
+	end
+
 	-- what changes while you stand there: the callers, the trouble, what is on the set spots
 	local function dress(room: any)
 		local life = lifeFor(room.owner)
@@ -343,9 +389,11 @@ function PlaceRooms.install(L: any): any
 			return
 		end
 		local decor = Property.showing(life, room.id)
-		local kin = if room.id == "home" then Property.atHome(life, #room.plan.family) else {}
+		local loops = S.sim and S.sim.pack.lifeLoops
+		local kin = if room.id == "home" then Property.atHome(life, #room.plan.family, loops) else {}
+		local owes = room.id == "home" and type(life.loops) == "table" and (tonumber(life.loops.debt) or 0) > 0
 		local party = room.party ~= nil and room.party > os.clock()
-		local bits = { table.concat(o.calls or {}, ","), tostring(o.trouble), tostring(Property.home(life).rooms), o.staff and o.staff[1] and o.staff[1].name or "", tostring(party) }
+		local bits = { table.concat(o.calls or {}, ","), tostring(o.trouble), tostring(Property.home(life).rooms), tostring(owes), o.staff and o.staff[1] and o.staff[1].name or "", tostring(party) }
 		for _, r in kin do
 			table.insert(bits, tostring(r.id) .. ":" .. r.age)
 		end
@@ -399,6 +447,9 @@ function PlaceRooms.install(L: any): any
 		end
 		if party then
 			feast(live, room)
+		end
+		if owes then
+			letters(live, room)
 		end
 		if o.trouble then
 			local _, host = PlaceInside.broken(live, room.plan.trouble, room.id)
@@ -457,7 +508,7 @@ function PlaceRooms.install(L: any): any
 							hum.Health = hum.MaxHealth
 						end
 						local life = have.mine and lifeFor(who)
-						toast(who, if life then Property.sleep(life) else "You rest for a while. You feel fully healed.")
+						toast(who, if life then Property.sleep(life, S.sim and S.sim.pack.lifeLoops) else "You rest for a while. You feel fully healed.")
 					elseif pp.Name == "LookPrompt" then
 						pcall(S.pushTo, who, { openWardrobe = true })
 					elseif pp.Name == "StorePrompt" then
@@ -522,6 +573,10 @@ function PlaceRooms.install(L: any): any
 				local x = Property.ROOMS[n]
 				PlaceLook.words(sign, Enum.NormalId.Front, string.upper(x.name) .. "\n" .. Assets.cash(x.price), Color3.fromRGB(236, 230, 218), 60)
 				prompt(sign, "RoomPrompt", "Add this room, " .. Assets.cash(x.price), x.name, 0.8):SetAttribute("Room", n)
+			end
+			-- (and the way to your life at your own front door: server/HunterLive/LifeDoor)
+			if plan.door then
+				require(script.Parent.LifeDoor)(plan.door, owner)
 			end
 			-- the UPGRADE board: the next house as a model, its price and what it has more
 			if plan.board then
@@ -833,6 +888,9 @@ function PlaceRooms.install(L: any): any
 		p:SetAttribute("Place", id)
 		p:AddTag("PlaceDoor")
 		p.MaxActivationDistance = 12
+		if real == "home" then
+			require(script.Parent.LifeDoor)(lot.door)
+		end
 		p.Triggered:Connect(function(player: Player)
 			local owner: Player? = nil
 			local life = lifeFor(player)

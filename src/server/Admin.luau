@@ -28,6 +28,10 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
+-- (the mod menu's door, its data, "put my life back", and its newer tools: server/AdminTools)
+local Tools = require(script.Parent:WaitForChild("AdminTools")) :: any
+local Guard, Actions = Tools.Guard, Tools.Actions
+
 local Admin = {}
 
 -- the city's own events (server/HunterLive/Events.start), as the menu names them
@@ -131,7 +135,7 @@ function Admin.install(S)
 		if catalog then
 			return catalog
 		end
-		catalog = { events = {}, traits = {}, gear = {}, conditions = {}, daily = {}, worldEvents = {}, forms = {}, talents = {}, tiers = {}, looks = {}, lookOrder = {} }
+		catalog = { stats = {}, events = {}, traits = {}, gear = {}, conditions = {}, daily = {}, worldEvents = {}, forms = {}, talents = {}, tiers = {}, looks = {}, lookOrder = {} }
 		for _, catId in (Content.cosmetics and Content.cosmetics.order) or {} do
 			local c = Content.cosmetics[catId]
 			if c and c.options and catId ~= "frame" then
@@ -177,10 +181,35 @@ function Admin.install(S)
 				table.insert(catalog.traits, { id = id, name = def.name, desc = def.desc, earned = def.earn ~= nil })
 			end
 		end
+		for _, k in sim.coreStats do
+			local def = (Content.stats or {})[k]
+			table.insert(catalog.stats, { id = k, name = (type(def) == "table" and def.name) or k })
+		end
+		if not (Content.info and Content.info.noSanity) then
+			table.insert(catalog.stats, { id = "sanity", name = if hunter then "Mana left" else "Sanity" })
+		end
+		table.insert(catalog.stats, { id = "money", name = "Set money to" })
+		if not hunter then
+			table.insert(catalog.stats, { id = "renown", name = "Renown" })
+		end
+		-- (a weapon has ten forms, its stars and its shine: the menu lists the weapon once)
+		local Weapons = hunter and S.Engine.HunterWorld and S.Engine.HunterWorld.weapons and S.Engine.HunterWorld.weapons()
 		for id, def in Content.gear or {} do
-			if type(def) == "table" and def.name then
+			if type(def) == "table" and def.name and not (Weapons and Weapons.parse(id)) then
 				table.insert(catalog.gear, { id = id, name = def.name })
 			end
+		end
+		if Weapons then
+			catalog.weapons = {}
+			for _, w in Weapons.list do
+				table.insert(catalog.weapons, { id = w.id, name = w.name, grade = w.grade, sub = Weapons.GRADES[w.grade] .. "-rank  ·  " .. tostring(Weapons.CLASS_NAMES[Weapons.classOf(w.id) or ""] or "") })
+			end
+			table.sort(catalog.weapons, function(a, b)
+				if a.grade ~= b.grade then
+					return a.grade > b.grade
+				end
+				return a.name < b.name
+			end)
 		end
 		for id, def in Content.conditions or {} do
 			if type(def) == "table" and def.name then
@@ -212,6 +241,10 @@ function Admin.install(S)
 				table.insert(catalog.elements, { id = id, name = e.name or id })
 			end
 			sorted(catalog.elements)
+			catalog.moves = {}
+			for _, ab in (Abilities and Abilities.list) or {} do
+				table.insert(catalog.moves, { id = ab.id, name = ab.name, sub = string.format("%s  ·  %s  ·  %s-rank", tostring(ab.class or "any"), tostring(ab.slot or "?"), S.Engine.HunterWorld.rankLetter(ab.tier or 1)) })
+			end
 			catalog.titles = {}
 			for _, t in (Progression and Progression.TITLES) or {} do
 				table.insert(catalog.titles, { id = t.id, name = t.name, how = t.how })
@@ -277,13 +310,22 @@ function Admin.install(S)
 				table.insert(catalog.styles, { id = id, name = Content.styles[id].name })
 			end
 		end
-		local KEEP = { lookOrder = true, looks = true, talents = true, tiers = true, live = true, arcs = true, classes = true, homes = true, rides = true, guilds = true, stops = true, districts = true, titles = true }
+		local KEEP = { stats = true, weapons = true, lookOrder = true, looks = true, talents = true, tiers = true, live = true, arcs = true, classes = true, homes = true, rides = true, guilds = true, stops = true, districts = true, titles = true }
 		for key, list in catalog do
 			-- (the pack's own orders stay as they are)
 			if not KEEP[key] then
 				sorted(list)
 			end
 		end
+		if Admin.tools then
+			Admin.tools.catalog(catalog) -- (presets, foes, bosses...)
+		end
+		-- (what each of them does: the menu itself, AdminTools/Actions)
+		catalog.menu = Actions.build(catalog, {
+			hunter = hunter, studio = RunService:IsStudio(),
+			premium = (Content.meta and Content.meta.premiumName) or "Lunacy",
+			glow = (Content.meta and Content.meta.glowName) or "Glow",
+		})
 		return catalog
 	end
 
@@ -320,7 +362,7 @@ function Admin.install(S)
 			local session = S.sessions[p]
 			local data = session and session.profile.Data
 			local life = data and data.life
-			local entry = { userId = p.UserId, name = p.DisplayName }
+			local entry = { userId = p.UserId, name = p.DisplayName, saved = Admin.tools ~= nil and Admin.tools.snap.has(p) or nil }
 			if life then
 				local form = Content.forms and Content.forms[life.form or ""]
 				entry.life = {
@@ -340,6 +382,7 @@ function Admin.install(S)
 					look = table.clone(life.look or {}),
 					caps = {},
 					renown = life.renown or 0,
+					tested = life.tested == true or nil,
 				}
 				for _, k in sim.coreStats do
 					entry.life.caps[k] = sim:statCap(life, k)
@@ -352,6 +395,14 @@ function Admin.install(S)
 					L.leveler = life.flags and life.flags.leveler == true or nil
 					L.licensed = life.flags and life.flags.licensed == true or nil
 					L.home = life.home and life.home.id or nil
+					L.difficulty = life.difficulty
+					pcall(function()
+						local P, Lad, Sub = hunterMod("Progression"), hunterMod("Ladder"), hunterMod("Subclasses")
+						local key = P.classKey(L.class)
+						L.tier = Lad.stored(data.hlProg, key)
+						L.sub = Lad.subclassOf(data.hlProg, key, P, Sub)
+						L.monarch = if L.tier >= 3 and L.sub then Sub.byId[L.sub].monarch.id else nil
+					end)
 					local G = guildsMod()
 					local gdef = G and G.guildOf and G.guildOf(life)
 					L.guild = gdef and gdef.name or nil
@@ -375,7 +426,7 @@ function Admin.install(S)
 	end
 
 	-- (v0.18) the catalog goes out when the menu opens; every action after that sends the rest
-	local function state(withCatalog: boolean?)
+	local function state(withCatalog: boolean?, who: Player?)
 		local world = S.WorldEvents and S.WorldEvents.current()
 		local live = {}
 		local Ev = S.HunterLive and S.HunterLive.events
@@ -391,7 +442,9 @@ function Admin.install(S)
 			worldName = if world then world.name else nil,
 			daily = sim.dailyId,
 			codes = if S.Codes then S.Codes.list() else {}, -- (v0.17)
+			tools = if Admin.tools and who then Admin.tools.view(who) else nil,
 			hunter = hunter or nil,
+			studio = RunService:IsStudio() or nil,
 			liveCity = (S.HunterLive ~= nil) or nil,
 			liveEvents = live,
 			gates = if S.HunterLive and S.HunterLive.incidents then #S.HunterLive.incidents else nil,
@@ -601,6 +654,9 @@ function Admin.install(S)
 	end
 	-- a Gate in the city: by the player (the nearest free spot) or in a district
 	function cityOps.gateSpawn(_admin, target, _session, a)
+		if a.kind == "break" then
+			a.breaks = true
+		end
 		local HL = S.HunterLive
 		if not (HL and HL.admin and HL.admin.open) then
 			return "The live city isn't running."
@@ -731,7 +787,14 @@ function Admin.install(S)
 		local tier = math.clamp(math.floor(tonumber(a.tier) or 6), 1, 6)
 		local element = if type(a.element) == "string" and Abilities.ELEMENTS[a.element] then a.element else nil
 		local best, bestScore = nil, -math.huge
-		for _, ab in Abilities.forClass(class) do
+		if type(a.id) == "string" then
+			best = Abilities.byId and Abilities.byId[a.id]
+			if not best then
+				return "No move like that."
+			end
+			slot, tier = best.slot or slot, best.tier or tier
+		end
+		for _, ab in if best then {} else Abilities.forClass(class) do
 			if ab.slot == slot then
 				local score = -math.abs((ab.tier or 1) - tier) * 2
 				if ab.class == class then
@@ -815,7 +878,7 @@ function Admin.install(S)
 			local sc = Content.stats.sanity
 			life.sanity = math.clamp(math.floor(value), sc.min, sc.max)
 		elseif a.stat == "money" then
-			life.money = math.floor(value)
+			life.money = math.clamp(math.floor(value), 0, 1e12)
 		elseif a.stat == "age" then
 			life.age = math.clamp(math.floor(value), 0, 1000) -- (v0.17) lives can go on that long
 		elseif a.stat == "renown" then
@@ -989,6 +1052,29 @@ function Admin.install(S)
 		return report, nil, "Gave " .. label .. "."
 	end
 
+	-- (BitLeveling) a weapon by its name (its base id), with the stars and the shine asked for
+	function lifeOps.weaponNamed(life, a)
+		local HW = S.Engine.HunterWorld
+		local Weapons = HW and HW.weapons and HW.weapons()
+		if not (Weapons and type(a.base) == "string" and Weapons.byId[a.base]) then
+			return nil, "Pick a weapon."
+		end
+		local stars = math.clamp(math.floor(tonumber(a.stars) or 3), 1, 5)
+		local id = Weapons.gearId(a.base, stars, a.shiny == true)
+		if not (Content.gear and Content.gear[id]) then
+			return nil, "That weapon doesn't come like that."
+		end
+		local report = sim.newReport()
+		local extra = {}
+		sim:giveGear(life, id, extra)
+		local label = Weapons.label(a.base, stars, a.shiny == true)
+		sim:push(life, report, { kind = "system", tone = "good", text = "LOOT: " .. label .. "." })
+		for _, e in extra do
+			sim:push(life, report, e)
+		end
+		return report, nil, "Gave " .. label .. "."
+	end
+
 	-- (BitLeveling) a good chest of a grade, opened for them: money, a weapon of two stars or more,
 	-- the Forge's spoils (Engine/HunterWorld.chestResult)
 	function lifeOps.chest(life, a)
@@ -1055,6 +1141,9 @@ function Admin.install(S)
 			return nil, "Enter an amount."
 		end
 		local key = if type(a.stat) == "string" and a.stat ~= "" then a.stat else "all"
+		if key ~= "all" and not table.find(sim.coreStats, key) then
+			return nil, "Unknown stat."
+		end
 		life.capBonus = life.capBonus or {}
 		life.capBonus[key] = (life.capBonus[key] or 0) + n
 		local report = sim.newReport()
@@ -1065,7 +1154,7 @@ function Admin.install(S)
 	-- every stat at a value (the limits rise to meet it), Health to its maximum
 	function lifeOps.maxStats(life, a)
 		local report = sim.newReport()
-		local target = math.floor(tonumber(a.value) or 0)
+		local target = math.clamp(math.floor(tonumber(a.value) or 0), 0, 2000)
 		life.capBonus = life.capBonus or {}
 		for _, k in sim.coreStats do
 			if k ~= sim.vital then
@@ -1082,7 +1171,7 @@ function Admin.install(S)
 	end
 
 	function lifeOps.flag(life, a)
-		if type(a.id) ~= "string" or a.id == "" then
+		if type(a.id) ~= "string" or #a.id > 48 or not string.match(a.id, "^[%w_]+$") then
 			return nil, "Type a flag."
 		end
 		life.flags[a.id] = if a.on == false then nil else true
@@ -1393,7 +1482,13 @@ function Admin.install(S)
 			if not id then
 				return nil, "No card for that Gate."
 			end
+			-- (what the life was about to be told waits: the Gate asked for comes first)
+			local waiting = life.queue or {}
+			life.queue = {}
 			HW.queueCard(sim, life, id, inc, if prank > 0 then "hunter" else "civilian")
+			for _, q in waiting do
+				table.insert(life.queue, q)
+			end
 			local report = sim.newReport()
 			sim:advance(life, report)
 			local words = { raid = "a Gate raid", red = "a Red Gate", double = "a Double Dungeon", ["break"] = "a Dungeon Break", city = "a Gate in the street" }
@@ -1605,17 +1700,17 @@ function Admin.install(S)
 	local dataOps = {}
 
 	function dataOps.rolls(data, a)
-		data.rolls = math.max(0, (data.rolls or 0) + math.floor(tonumber(a.amount) or 0))
+		data.rolls = math.max(0, (data.rolls or 0) + math.clamp(math.floor(tonumber(a.amount) or 0), -10000, 10000))
 		return "Rolls: " .. data.rolls .. "."
 	end
 
 	function dataOps.glow(data, a)
-		data.glow = math.max(0, (data.glow or 0) + math.floor(tonumber(a.amount) or 0))
+		data.glow = math.max(0, (data.glow or 0) + math.clamp(math.floor(tonumber(a.amount) or 0), -10000, 10000))
 		return ((Content.meta and Content.meta.glowName) or "Glow") .. ": " .. data.glow .. "."
 	end
 
 	function dataOps.lunacy(data, a)
-		data.lunacy = math.max(0, (data.lunacy or 0) + math.floor(tonumber(a.amount) or 0))
+		data.lunacy = math.max(0, (data.lunacy or 0) + math.clamp(math.floor(tonumber(a.amount) or 0), -10000, 10000))
 		return ((Content.meta and Content.meta.premiumName) or "Lunacy") .. ": " .. data.lunacy .. "."
 	end
 
@@ -1656,64 +1751,129 @@ function Admin.install(S)
 
 	Admin.ops, Admin.lifeOps, Admin.cityOps, Admin.dataOps = ops, lifeOps, cityOps, dataOps
 
-	function handlers.adminState(player)
+	-- the newer tools (server/AdminTools): "put my life back", and what the menu tests with
+	local tools = Tools.install({
+		S = S, sim = sim, Content = Content, Admin = Admin, hunterMod = hunterMod, cityMods = cityMods, pushLife = pushLife,
+		rootOf = rootOf, classOf = classOf, rankOf = rankOf, clearBusy = clearBusy,
+	})
+	Admin.tools = tools
+	local toolOps = tools.ops
+
+	local limiter = Guard.limiter()
+	pcall(function()
+		Players.PlayerRemoving:Connect(function(p)
+			limiter.forget(p.UserId)
+		end)
+	end)
+
+	function handlers.adminState(player, _session, payload)
 		if not isAdmin(player) then
 			return { ok = false, error = "Not allowed." }
 		end
-		return { ok = true, admin = state(true) }
+		if not limiter.take(player.UserId) then
+			return { ok = false, error = "Slow down a little." }
+		end
+		-- (the names are sent once: a menu that has them asks for the rest only)
+		return { ok = true, admin = state(not (type(payload) == "table" and payload.known == true), player) }
 	end
 
 	function handlers.admin(player, _session, payload)
 		if not isAdmin(player) then
 			return { ok = false, error = "Not allowed." }
 		end
-		if type(payload) ~= "table" or type(payload.op) ~= "string" then
+		payload = Guard.clean(payload)
+		if not payload then
 			return { ok = false, error = "Bad request." }
 		end
+		if not limiter.take(player.UserId) then
+			return { ok = false, error = "Slow down a little." }
+		end
 		local op = payload.op
-		print(string.format("[LifeSim admin] %s (%d): %s %s", player.Name, player.UserId, op, tostring(payload.id or payload.stat or payload.kind or payload.target or "")))
-		if ops[op] then
-			local err, toast = ops[op](player, payload)
-			if err then
-				return { ok = false, error = err }
-			end
-			return { ok = true, toast = toast, admin = state() }
-		end
-		local target = if type(payload.target) == "number" then Players:GetPlayerByUserId(payload.target) else nil
-		local session = target and S.sessions[target]
-		if not session then
-			return { ok = false, error = "Pick a player who's in the server." }
-		end
-		local data = session.profile.Data
-		if dataOps[op] then
-			local toast = dataOps[op](data, payload)
-			S.pushTo(target, { meta = S.metaView(data), toast = "An admin sent you something." })
-			return { ok = true, toast = toast, admin = state() }
-		end
-		if cityOps[op] then
-			local err, toast = cityOps[op](player, target, session, payload)
-			if err then
-				return { ok = false, error = err }
-			end
-			if target ~= player and toast then
-				S.pushTo(target, { toast = toast })
-			end
-			return { ok = true, toast = toast, admin = state() }
-		end
-		local fn = lifeOps[op]
-		if not fn then
+		local wide = ops[op]
+		local fn = toolOps[op] or dataOps[op] or cityOps[op] or lifeOps[op]
+		if not (wide or fn) then
 			return { ok = false, error = "Unknown action." }
 		end
-		local life = data.life
-		if not life or not life.alive then
-			return { ok = false, error = "They aren't living a life right now." }
+		local target, session, data = nil, nil, nil
+		if tools.own[op] then
+			payload.target = nil -- (these only ever touch the one who pressed)
 		end
-		local report, err, said = fn(life, payload, { player = target, session = session, data = data })
-		if not report then
-			return { ok = false, error = err or "That didn't work." }
+		if not wide then
+			target = if payload.target == nil then player elseif type(payload.target) == "number" then Players:GetPlayerByUserId(payload.target) else nil
+			session = target and S.sessions[target]
+			if not session then
+				return { ok = false, error = "Pick a player who's in the server." }
+			end
+			data = session.profile.Data
 		end
-		pushLife(target, session, report, said or (if Content.hunterWorld then "Something in the world shifted around you." else "Something shifted around you."))
-		return { ok = true, toast = said or "Done.", admin = state() }
+		local ask = Guard.ask(op, payload, if target and target ~= player then target.DisplayName or target.Name else nil)
+		if ask then
+			return { ok = false, ask = ask, error = ask .. " Press again to do it." }
+		end
+		print(string.format("[LifeSim admin] %s (%d): %s %s", player.Name, player.UserId, op, tostring(payload.id or payload.stat or payload.kind or payload.target or "")))
+		-- (an action that breaks says so on the menu, and never half-answers)
+		local okRun, res = xpcall(function()
+			if wide then
+				local err, toast = wide(player, payload)
+				return if err then { ok = false, error = err } else { ok = true, toast = toast }
+			elseif toolOps[op] then
+				local who = { admin = player, target = target, session = session, data = data }
+				if tools.tests[op] then
+					-- (a test: their life is kept safe first, and marked so no board counts it)
+					local life = data.life
+					if not life or not life.alive then
+						return { ok = false, error = "Start a life first." }
+					end
+					tools.snap.take(target, data)
+					life.tested = true
+				end
+				local err, toast, more = fn(who, payload)
+				return if err then { ok = false, error = err } else { ok = true, toast = toast, data = more }
+			elseif dataOps[op] then
+				tools.snap.take(target, data)
+				local toast = tools.counted(target, data, op, function()
+					return fn(data, payload)
+				end)
+				S.pushTo(target, { meta = S.metaView(data), toast = "An admin sent you something." })
+				return { ok = true, toast = toast }
+			elseif cityOps[op] then
+				if op == "chestDrop" and data.life then
+					data.life.tested = true
+				end
+				local err, toast = fn(player, target, session, payload)
+				if err then
+					return { ok = false, error = err }
+				end
+				if target ~= player and toast then
+					S.pushTo(target, { toast = toast })
+				end
+				return { ok = true, toast = toast }
+			end
+			local life = data.life
+			if not life or not life.alive then
+				return { ok = false, error = "They aren't living a life right now." }
+			end
+			if op ~= "heal" then
+				tools.snap.take(target, data)
+				life.tested = true
+			end
+			local report, err, said = fn(life, payload, { player = target, session = session, data = data })
+			if not report then
+				return { ok = false, error = err or "That didn't work." }
+			end
+			pushLife(target, session, report, said or (if Content.hunterWorld then "Something in the world shifted around you." else "Something shifted around you."))
+			return { ok = true, toast = said or "Done." }
+		end, function(e)
+			return debug.traceback(tostring(e), 2)
+		end)
+		if not okRun then
+			warn("[LifeSim admin] " .. op .. " broke: " .. tostring(res))
+			return { ok = false, error = "It broke: " .. string.sub(string.match(tostring(res), "^[^\n]*") or "?", 1, 160) }
+		end
+		if res.ok then
+			res.admin = state(false, player)
+		end
+		return res
 	end
 end
 

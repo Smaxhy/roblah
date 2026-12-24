@@ -804,8 +804,14 @@ end
 -- ── living there ────────────────────────────────────────────────────────────
 -- a night in your own bed: your next Gate starts well (server/HunterLive reads and spends it)
 P.REST = { dmg = 1.05, seconds = 180 }
-function P.sleep(life: any): string
+function P.sleep(life: any, loops: any?): string
 	local e = Assets.state(life)
+	-- (once a year it does more than heal: LifeHome.homeRest)
+	local long = loops and loops.homeRest(life)
+	if long and not e.slept then
+		e.slept = true
+		return "You sleep till ten in your own bed, and feel better than you have for a while. +5% damage for the first three minutes of your next Gate."
+	end
 	if e.slept then
 		return "You are well rested already. Your next Gate starts with +5% damage for three minutes."
 	end
@@ -822,12 +828,21 @@ function P.wakeInGate(life: any): any?
 end
 -- who lives with you, or has come by: your partner and children first, then the rest of the family
 local AT_HOME = { partner = 1, child = 2, mother = 3, father = 3, sibling = 4, grandparent = 5, friend = 6 }
-function P.atHome(life: any, most: number): { any }
+function P.atHome(life: any, most: number, loops: any?): { any }
 	local list = {}
+	-- (who lives with you, by the life's own word: LifeHome.homePeople)
+	local lives = {}
+	if loops then
+		for i, r in loops.homePeople(life) do
+			lives[r.id] = i
+		end
+	end
 	for _, r in life.relations or {} do
 		local n = AT_HOME[r.kind]
-		if n and r.alive ~= false and not r.dead and (tonumber(r.bond) or 0) >= 35 and (n ~= 2 or (tonumber(r.age) or 0) < 22 or (tonumber(r.bond) or 0) >= 60) then
-			table.insert(list, { id = r.id, name = r.name or "Someone", kind = r.kind, age = tonumber(r.age) or 30, n = n * 1000 - (tonumber(r.bond) or 0) })
+		if lives[r.id] then
+			table.insert(list, { id = r.id, name = r.name or r.first or "Someone", kind = r.kind, age = tonumber(r.age) or 30, n = lives[r.id] - 10000, lives = true })
+		elseif n and r.alive ~= false and not r.dead and (tonumber(r.bond) or 0) >= 35 and (n ~= 2 or (tonumber(r.age) or 0) < 22 or (tonumber(r.bond) or 0) >= 60) then
+			table.insert(list, { id = r.id, name = r.name or r.first or "Someone", kind = r.kind, age = tonumber(r.age) or 30, n = n * 1000 - (tonumber(r.bond) or 0) })
 		end
 	end
 	table.sort(list, function(a, b)
@@ -843,7 +858,7 @@ function P.atHome(life: any, most: number): { any }
 end
 -- an hour with somebody at home: once a year each, and you grow closer
 local HOUR = { "%s made too much soup. You eat all of it.", "You and %s fix the tap. It still drips.", "%s wants to hear about the Gate. You leave out the bad part.", "You and %s say nothing for an hour. It is a good hour.", "%s falls asleep on your shoulder.", "%s beats you at cards, again." }
-function P.homeTalk(life: any, rel: any): (string?, string?)
+function P.homeTalk(life: any, rel: any, loops: any?, sim: any?): (string?, string?)
 	local r = relOf(life, rel)
 	if not r then
 		return nil, "They went out."
@@ -853,10 +868,14 @@ function P.homeTalk(life: any, rel: any): (string?, string?)
 	o.talksAge = life.age
 	local key = tostring(rel)
 	if o.talks[key] then
-		return string.format("%s: \"Go on. I'm fine here.\"", tostring(r.name)), nil
+		-- (they still have something to say, by how things are: LifeHome.homeLine)
+		return if loops then string.format("%s: %s", tostring(r.first or r.name), loops.homeLine(life, r)) else string.format("%s: \"Go on. I'm fine here.\"", tostring(r.name)), nil
 	end
 	o.talks[key] = true
-	r.bond = math.clamp((tonumber(r.bond) or 50) + 3, 0, 100)
+	-- (time together, the first in a year: the life's own loop moves the bond and the home)
+	if not (loops and sim and loops.homeTalk(sim, life, r.id)) then
+		r.bond = math.clamp((tonumber(r.bond) or 50) + 3, 0, 100)
+	end
 	return string.format(HOUR[math.floor(roll(life, "h" .. key) * #HOUR) + 1], tostring(r.name)) .. " You are closer.", nil
 end
 -- a party at your place: once a year, for everybody who likes you

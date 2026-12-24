@@ -5,6 +5,7 @@
 
 local Rng = require(script.Parent.Rng)
 local Util = require(script.Parent.Util)
+local Money = require(script.Parent.Money)
 
 local Conditions = {}
 
@@ -120,6 +121,10 @@ function Conditions.check(cond, life, pack, opts): (boolean, string?)
 				return false, "Not for you"
 			end
 		end
+	end
+	-- (pack.lifeLoops) money in the life's own size
+	if cond.means and pack.lifeLoops and (life.money or 0) < pack.lifeLoops.sum(life, cond.means) then
+		return false, "Needs " .. Money.say(pack.lifeLoops.sum(life, cond.means))
 	end
 	-- the named build a Hunter has complete (a pack's own: BitLeveling's Hunter/Attributes, kept on
 	-- the life as buildOn by the server): build = "warleader", { ... }, or true for any

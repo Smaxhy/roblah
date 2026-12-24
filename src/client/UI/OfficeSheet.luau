@@ -139,7 +139,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 			local function field(order2: number, fname: string, placeholder: string, value: string, onText: (string) -> ())
 				local tb = new("TextBox", {
 					Name = fname,
-					BackgroundColor3 = Color3.fromRGB(10, 8, 12),
+					BackgroundColor3 = Theme.tint.shade,
 					BorderSizePixel = 0,
 					Size = UDim2.new(1, 0, 0, 38),
 					Text = value,
@@ -147,13 +147,13 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 					PlaceholderColor3 = C.faint,
 					ClearTextOnFocus = false,
 					FontFace = F.ui,
-					TextSize = 15,
+					TextSize = 14,
 					TextColor3 = C.text,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					LayoutOrder = order2,
 					ZIndex = 3,
 					Parent = box,
-				}, { Kit.corner(4), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) })
+				}, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) })
 				local t = tb :: TextBox
 				t:GetPropertyChangedSignal("Text"):Connect(function()
 					onText(t.Text)
@@ -183,7 +183,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 					LayoutOrder = i,
 					ZIndex = 3,
 					Parent = swatches,
-				}, { Kit.corner(17), Kit.stroke(if col.id == chosen then C.text else C.stroke, if col.id == chosen then 3 else 1, 0) })
+				}, { Kit.round(), Kit.stroke(if col.id == chosen then C.text else C.stroke, if col.id == chosen then 3 else 1, 0) })
 				Tip.attach(sw, col.name)
 				;(sw :: TextButton).Activated:Connect(function()
 					form.color = col.id
@@ -258,7 +258,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 		-- ── the lab ──
 		if o.lab then
 			Sheets.sectionTitle(content, "The lab", nextOrder())
-			local lcard = panel(content, nextOrder(), Color3.fromRGB(120, 230, 170))
+			local lcard = panel(content, nextOrder(), Theme.tint.green)
 			actionRow(lcard, 1, "Experiment", "Run an experiment", string.format("One action and %s Ahn of materials. A breakthrough, a stronger you, a design to sell, nothing at all, or an accident.", Format.number(o.experimentCost or 2000)), "Run it", "primary", (life.actionsLeft or 0) > 0 and (life.money or 0) >= (o.experimentCost or 2000) and not life.pending, function()
 				act("experiment")
 			end)

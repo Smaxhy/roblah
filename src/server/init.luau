@@ -640,7 +640,8 @@ function Server.start()
 				patron = data.owned ~= nil and (data.owned.pass_patron == true or data.owned.pack_gilded == true),
 			}
 			local function submit(board: string, key: string, value: number)
-				if value > (bests[key] or -1) then
+				-- (a life the mod menu changed counts on no board)
+				if value > (bests[key] or -1) and not life.tested then
 					bests[key] = value
 					Leaderboards.submit(board, player.UserId, value, card)
 				end
@@ -1422,7 +1423,7 @@ startHunterRecord(data)
 		end
 		if payload.key == "music" and type(payload.value) == "boolean" then
 			data.settings.music = payload.value
-		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume") and type(payload.value) == "number" then
+		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume" or payload.key == "uiVolume") and type(payload.value) == "number" then
 			data.settings[payload.key] = math.clamp(payload.value, 0, 1)
 		elseif payload.key == "uiScale" and (payload.value == "auto" or payload.value == "small" or payload.value == "big" or payload.value == "huge") then
 			data.settings.uiScale = payload.value
@@ -2106,6 +2107,9 @@ end
 		local session = sessions[player]
 		invites[player.UserId] = nil
 		if session then
+			if S.adminLeft then
+				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
+			end
 			sessions[player] = nil
 			session.profile:EndSession()
 		end

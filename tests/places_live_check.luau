@@ -93,7 +93,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	hana.life.home = { id = "home_townhouse" }
 	hana.life.age = math.max(hana.life.age, 30)
 	hana.life.relations = hana.life.relations or {}
-	local kin = { id = 9901, name = "Bo", kind = "partner", alive = true, bond = 60, age = 31 }
+	local kin = { id = 9901, name = "Bo Han", first = "Bo", kind = "partner", alive = true, bond = 60, age = 31 }
 	table.insert(hana.life.relations, kin)
 	api.enter(hana.p)
 	local home = api.inside[hana.p].room
@@ -108,8 +108,14 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	check(home.model:FindFirstChild("NextHome", true) ~= nil, "a model of the next home stands on it")
 	check(trigger(hana, home, "RestPrompt") and P.sleep(hana.life) ~= nil and hana.life.estate.slept == true, "the bed: well rested for the next Gate")
 	check(trigger(hana, home, "KinPrompt", function(d)
-		return d.ObjectText == "Bo"
+		return d.ObjectText == "Bo Han"
 	end) and kin.bond > 60, "an hour with Bo", kin.bond)
+	-- the bank's letters: there while you owe, and a press pays what you can
+	hana.life.loops.debt, hana.life.money = 40, 500
+	api.tick()
+	check(trigger(hana, home, "BankPrompt") and hana.life.loops.debt == 0 and hana.life.money == 460, "the letters by the door: the bank is paid", tostring(hana.life.loops.debt) .. " " .. tostring(hana.life.money))
+	check(home.model:FindFirstChild("LifePrompt", true) ~= nil, "your own front door leads to your life too")
+	hana.life.money = 9e6
 	local res = hana.call("plParty", {})
 	check(res and res.ok and home.live:FindFirstChild("PartyLantern", true) ~= nil and kin.bond >= 67, "a party: lanterns, guests, everybody closer", res and res.error)
 	api.enter(jun.p, hana.p)

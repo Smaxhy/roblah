@@ -418,11 +418,11 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = tagText,
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = accent,
 			ZIndex = z + 2,
 			Parent = f,
-		}, { Kit.corner(4), Kit.padding(0, 5, 0, 5) })
+		}, { Kit.corner(5), Kit.padding(0, 5, 0, 5) })
 	end
 	if parent then
 		f.Parent = parent
@@ -583,6 +583,7 @@ local function wearHunter(): any
 				wearMods = {
 					Wearables = require(h:WaitForChild("Wearables") :: any),
 					R6Rig = require(h:WaitForChild("R6Rig") :: any),
+					GarbSets = require(h:WaitForChild("GarbSets") :: any),
 				}
 			end
 		end)
@@ -591,13 +592,7 @@ local function wearHunter(): any
 end
 ItemPreview.wearHunter = wearHunter
 
-ItemPreview.RARITY_COLORS = {
-	common = Color3.fromRGB(200, 200, 206),
-	uncommon = Color3.fromRGB(122, 214, 140),
-	rare = Color3.fromRGB(110, 170, 255),
-	epic = Color3.fromRGB(190, 120, 255),
-	legendary = Color3.fromRGB(255, 200, 90),
-}
+ItemPreview.RARITY_COLORS = Theme.rarity
 function ItemPreview.rarityColor(rarity: string?): Color3
 	return ItemPreview.RARITY_COLORS[rarity or "common"] or ItemPreview.RARITY_COLORS.common
 end
@@ -615,7 +610,16 @@ local function partsOf(model: Instance): { BasePart }
 	end
 	return out
 end
--- the accessory's own parts (a template Model, or nil when the rig can't draw it)
+-- boots have no accessory: they show as the pair they put on your feet (Hunter/GarbSets.WORN_BOOTS)
+local function shoeOf(w: any): string?
+	local M = wearHunter()
+	if not w or w.slot ~= "feet" or not (M and M.GarbSets) then
+		return nil
+	end
+	return M.GarbSets.WORN_BOOTS[w.id] or "boots"
+end
+-- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
+-- a pair of shoes
 local function pieceOf(accId: string): Model?
 	local hit = pieceCache[accId]
 	if hit ~= nil then
@@ -637,13 +641,25 @@ local function pieceOf(accId: string): Model?
 			bareNames = names
 		end
 		local opts = table.clone(STAND_OPTS)
-		opts.accessories = { accId }
-		local worn = M.R6Rig.build({}, opts)
+		local shoe = string.match(accId, "^shoes:(.+)$")
+		local mesh: { [string]: boolean } = {}
+		if shoe then
+			for _, r in M.GarbSets.shoes(shoe) do
+				mesh[r[1]] = true
+			end
+		else
+			opts.accessories = { accId }
+		end
+		local worn = M.R6Rig.build(if shoe then { shoes = shoe } else {}, opts)
 		local seen: { [string]: number } = {}
 		local fresh: { BasePart } = {}
 		for _, p in partsOf(worn) do
 			seen[p.Name] = (seen[p.Name] or 0) + 1
-			if seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
+			if shoe then
+				if mesh[string.match(tostring(p:GetAttribute("GarbMesh") or ""), "^([%w_]+)%.") or ""] then
+					table.insert(fresh, p)
+				end
+			elseif seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
 				table.insert(fresh, p)
 			end
 		end
@@ -743,9 +759,17 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
 	local accId = nil
 	pcall(function()
-		accId = w and M.Wearables.visualOf(w)
+		local shoe = shoeOf(w)
+		accId = if shoe then "shoes:" .. shoe else w and M.Wearables.visualOf(w)
 	end)
 	local model = accId and clonePiece(accId)
+	if model and w.slot == "feet" and type(w.color) == "table" then
+		for _, p in partsOf(model) do
+			if string.match(p.Name, "_trim$") then
+				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+			end
+		end
+	end
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false

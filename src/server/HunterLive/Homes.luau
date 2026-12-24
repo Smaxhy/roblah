@@ -104,7 +104,7 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 	local n = rooms or 0
 	local k = Homes.tierOf(tier)
 	local plan = HomePlans[k]
-	local P = HomeThings.STYLE[math.max(1, k)]
+	local P = HomeThings.STYLE[k]
 	local m = Instance.new("Model")
 	m.Name = "HomeInside"
 	m:SetAttribute("Tier", k)
@@ -131,9 +131,9 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 					if drop > 0 then
 						b("LampCord", x, top - drop / 2, z, 0.2, drop, 0.2, P.metal, Enum.Material.Metal)
 					end
-					local lamp = b("Lamp", x, top - drop - 0.25, z, 2.2, 0.5, 2.2, Color3.fromRGB(255, 240, 214), Enum.Material.Neon)
+					local lamp = b("Lamp", x, top - drop - 0.25, z, 2.2, 0.5, 2.2, Color3.fromRGB(250, 244, 234), Enum.Material.Neon)
 					local light = Instance.new("PointLight")
-					light.Range, light.Brightness, light.Color, light.Shadows = 26, if nx * nz > 2 then 0.8 else 1, Color3.fromRGB(255, 232, 204), false
+					light.Range, light.Brightness, light.Color, light.Shadows = 24, if nx * nz > 2 then 0.45 else 0.7, Color3.fromRGB(255, 243, 228), false
 					light.Parent = lamp
 				end
 			end
@@ -203,6 +203,20 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 end
 
 -- the UPGRADE board: a small model of the house that comes next, its name, price and what it adds
+-- a sentence as lines of at most n letters
+function Homes.lines(text: string, n: number): { string }
+	local out, line = {}, ""
+	for word in string.gmatch(text, "%S+") do
+		if line ~= "" and #line + 1 + #word > n then
+			table.insert(out, line)
+			line = word
+		else
+			line = if line == "" then word else line .. " " .. word
+		end
+	end
+	table.insert(out, line)
+	return out
+end
 function Homes.dressBoard(got: any, say: any, id: string)
 	local face, cf = got.board, got.boardAt
 	if not face then
@@ -213,15 +227,25 @@ function Homes.dressBoard(got: any, say: any, id: string)
 	gui.Face, gui.MaxDistance, gui.LightInfluence = Enum.NormalId.Front, 46, 0.25
 	gui.CanvasSize = Vector2.new(350, 500)
 	local ink = Color3.fromRGB(40, 46, 56)
-	for _, l in { { "NEXT", 0.05, 0.07, Color3.fromRGB(150, 98, 52) }, { say.title, 0.13, 0.13, ink }, { say.line, 0.28, 0.12, Color3.fromRGB(60, 122, 84) }, { say.adds or "", 0.44, 0.42, ink }, { "Press to see it", 0.9, 0.06, Color3.fromRGB(120, 116, 108) } } do
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Position, label.Size = UDim2.fromScale(0.07, l[2] :: number), UDim2.fromScale(0.86, l[3] :: number)
-		label.Text, label.TextScaled, label.TextWrapped = tostring(l[1]), true, true
-		label.TextColor3, label.Font = l[4] :: Color3, Enum.Font.GothamBold
-		label.TextXAlignment, label.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-		label.Parent = gui
+	local y = 22
+	local function say_(text: string, size: number, color: Color3, gap: number)
+		-- (broken into lines here, so a long word of it never runs off the page)
+		for _, line in Homes.lines(text, math.floor(306 / (size * 0.62))) do
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.Position, label.Size = UDim2.fromOffset(22, y), UDim2.fromOffset(306, size + 6)
+			label.Text, label.TextSize = line, size
+			label.TextColor3, label.Font = color, Enum.Font.GothamBold
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.Parent = gui
+			y += size + 6
+		end
+		y += gap
 	end
+	say_("NEXT", 24, Color3.fromRGB(150, 98, 52), 6)
+	say_(tostring(say.title), 38, ink, 6)
+	say_(tostring(say.line), 38, Color3.fromRGB(60, 122, 84), 14)
+	say_(tostring(say.adds or ""), 26, ink, 0)
 	gui.Parent = face
 	local z = HomeLook.SIZE[id]
 	local model = Instance.new("Model")

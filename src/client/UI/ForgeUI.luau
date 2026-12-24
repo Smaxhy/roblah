@@ -19,6 +19,7 @@
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
@@ -82,6 +83,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local Z = 30
 	local screen: any = gui
 	local root = new("Frame", { Name = "Forge", Active = true, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = gui })
+	Layers.open(root, { kind = "full", close = function()
+		ForgeUI.close()
+	end }) -- (UI/Layers: the only screen while it's up)
 	-- (under the top bar's inset too: no strip of the city over a full screen)
 	new("Frame", { Name = "ForgeBack", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -120), Size = UDim2.new(1, 0, 1, 240), ZIndex = Z - 1, Parent = root })
 

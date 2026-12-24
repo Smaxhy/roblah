@@ -1399,7 +1399,7 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 			BorderSizePixel = 0,
 			Parent = holder,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(0, 2) }),
+			Kit.corner(3),
 			new("UIStroke", { Color = tint, Thickness = 1.2, Transparency = 0.25 }),
 			new("UIGradient", { Rotation = 45, Color = ColorSequence.new(tint:Lerp(Color3.new(1, 1, 1), 0.1), Color3.new(1, 1, 1)), Transparency = NumberSequence.new(0.55, 0) }),
 		})
@@ -1412,7 +1412,7 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 			BackgroundTransparency = 1,
 			Parent = plate,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(0, 3) }),
+			Kit.corner(3),
 			new("UIStroke", { Color = tint, Thickness = 1, Transparency = 0.78 }),
 		})
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)

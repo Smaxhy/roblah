@@ -31,16 +31,19 @@ local HW = env.Engine.HunterWorld
 -- (the first seed whose life wakes at E-rank and isn't in debt by its licence)
 local life = nil
 for seed = 1, 80 do
+	print(string.format("  (life %d, %.0f s of work so far)", seed, os.clock()))
 	local l = env.newLife(seed)
 	local n = 0
 	while l.alive and not l.flags.licensed and n < 400 do
 		n += 1
 		if l.pending then
-			local ch = l.pending.choices and l.pending.choices[1]
+			local card = l.pending
+			local ch = card.choices and card.choices[1]
 			local ok = pcall(function()
 				sim:choose(l, (ch and ch.id) or 1)
 			end)
-			if not ok then
+			-- (a first choice that is locked leaves the card where it was: 400 turns of nothing)
+			if not ok or l.pending == card then
 				l.pending = nil
 			end
 		else

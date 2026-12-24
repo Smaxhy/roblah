@@ -38,7 +38,7 @@ end
 
 local function bar(parent: Instance, z: number, color: Color3, height: number)
 	local back = new("Frame", { Name = "Bar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, height), ZIndex = z, Parent = parent }, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.3) })
-	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(255, 240, 220), BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, { Kit.corner(3) })
+	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Theme.tint.text, BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, { Kit.corner(3) })
 	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = back }, { Kit.corner(3) })
 	return back, fill, ghost
 end
@@ -49,8 +49,8 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	self.handlers = handlers or {}
 	local Z = 80
 	self.Z = Z
-	local root = new("Frame", { Name = "DuelView", BackgroundColor3 = Color3.fromRGB(8, 8, 12), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Active = true, Parent = layer })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, Color3.fromRGB(6, 6, 9)), Parent = root })
+	local root = new("Frame", { Name = "DuelView", BackgroundColor3 = Theme.tint.shade, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Active = true, Parent = layer })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, Theme.tint.shade), Parent = root })
 	self.root = root
 	local wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
 	self.wide = wide
@@ -58,7 +58,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	local topInset = 46
 
 	self.kicker = Kit.caps({ Name = "Kicker", Text = "Duel", TextColor3 = C.accentHi, Position = UDim2.fromOffset(pad, pad + topInset), Size = UDim2.new(1, -pad * 2, 0, 16), ZIndex = Z + 2, Parent = root })
-	self.title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad, pad + topInset + 18), Size = UDim2.new(1, -pad * 2, 0, 34), FontFace = F.display, TextSize = if wide then 30 else 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = Z + 2, Parent = root })
+	self.title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad, pad + topInset + 18), Size = UDim2.new(1, -pad * 2, 0, 34), FontFace = F.display, TextSize = if wide then 28 else 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = Z + 2, Parent = root })
 
 	-- the two sides
 	local stageTop = pad + topInset + 60
@@ -66,8 +66,8 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	local function sidePanel(name: string, xScale: number, align: Enum.TextXAlignment)
 		local panel = new("Frame", { Name = name, BackgroundTransparency = 1, Position = UDim2.new(xScale, if xScale == 0 then pad else 0, 0, stageTop), Size = UDim2.new(0.5, -pad, stageH, 0), ZIndex = Z + 1, Parent = root })
 		local figure = new("Frame", { Name = "Figure", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -48), ZIndex = Z + 1, Parent = panel })
-		local nameLabel = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = if wide then 15 else 14, TextColor3 = C.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = Z + 2, Parent = panel })
-		local status = Kit.caps({ Name = "Status", Text = "", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextSize = 11, TextColor3 = C.sub, TextXAlignment = align, ZIndex = Z + 2, Parent = panel })
+		local nameLabel = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = if wide then 14 else 14, TextColor3 = C.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = Z + 2, Parent = panel })
+		local status = Kit.caps({ Name = "Status", Text = "", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextSize = 12, TextColor3 = C.sub, TextXAlignment = align, ZIndex = Z + 2, Parent = panel })
 		local holder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 2, Parent = panel })
 		local _b, fill, ghost
 		if Theme.isHunter() then
@@ -83,7 +83,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 			Position = if wide then UDim2.new(0, if xScale == 0 then -24 else 24, 1, -24) else UDim2.new(0, 0, 1, -4),
 			Size = if wide then UDim2.new(1, 0, 0, 20) else UDim2.new(1, 0, 0, 14),
 			FontFace = F.mono,
-			TextSize = if wide then 13 else 11,
+			TextSize = if wide then 13 else 12,
 			TextColor3 = if wide then C.sub else C.paperHi,
 			TextStrokeTransparency = if wide then 1 else 0.5,
 			TextXAlignment = if not wide then Enum.TextXAlignment.Center elseif align == Enum.TextXAlignment.Left then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
@@ -109,11 +109,11 @@ function DuelView.open(ctx, layer: Instance, handlers)
 		end
 		self.title.FontFace = F.title
 		self.kicker.FontFace = F.display
-		self.kicker.TextSize = 11
+		self.kicker.TextSize = 12
 		local vs = new("Frame", { Name = "Vs", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, stageH * 0.5, stageTop - 4), Size = UDim2.fromOffset(if wide then 64 else 48, if wide then 64 else 48), Rotation = 45, BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 3, Parent = root }, {
 			Kit.corner(10),
 			new("UIStroke", { Color = C.accentHi, Thickness = 2, Transparency = 0.1 }),
-			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 196), 0),
+			Kit.gradient(Color3.new(1, 1, 1), Theme.tint.blue, 0),
 		})
 		HunterUi.glow(vs, C.accent, 0.2)
 		new("TextLabel", { Name = "VsText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = vs.Position, Size = vs.Size, Text = "VS", FontFace = F.title, TextSize = if wide then 22 else 17, TextColor3 = C.text, ZIndex = Z + 4, Parent = root })
@@ -121,15 +121,15 @@ function DuelView.open(ctx, layer: Instance, handlers)
 			side.name.FontFace = F.title
 			side.name.TextSize = if wide then 17 else 14
 			side.status.FontFace = F.display
-			side.status.TextSize = 11
+			side.status.TextSize = 12
 		end
 	end
 
 	-- what happened last turn, between them
-	self.summary = new("TextLabel", { Name = "Summary", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stageTop + 4), Size = UDim2.new(0.5, 0, 0, 44), FontFace = F.display, TextSize = if wide then 20 else 15, TextWrapped = true, TextColor3 = C.paperHi, Text = "", ZIndex = Z + 3, Parent = root })
+	self.summary = new("TextLabel", { Name = "Summary", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stageTop + 4), Size = UDim2.new(0.5, 0, 0, 44), FontFace = F.display, TextSize = if wide then 22 else 14, TextWrapped = true, TextColor3 = C.paperHi, Text = "", ZIndex = Z + 3, Parent = root })
 
 	-- the log
-	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, stageTop + 6), Size = UDim2.new(1, -pad * 2, 0, if wide then 74 else 60), ZIndex = Z + 1, Parent = root }, { Kit.corner(4), Kit.stroke(C.stroke, 1, 0.5), Kit.padding(6) })
+	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, stageTop + 6), Size = UDim2.new(1, -pad * 2, 0, if wide then 74 else 60), ZIndex = Z + 1, Parent = root }, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.5), Kit.padding(6) })
 	if Theme.isHunter() then
 		logBox.BackgroundTransparency = 0.1
 		logBox.ClipsDescendants = true
@@ -156,7 +156,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	end
 	new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.24 else 0.48, -4, 0, if Theme.isHunter() then (if wide then 66 else 54) elseif wide then 62 else 70), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })
 	self.moves = moves
-	self.waiting = new("TextLabel", { Name = "Waiting", BackgroundTransparency = 1, Position = UDim2.new(0, pad, 1, -pad - 28), Size = UDim2.new(0.6, -pad, 0, 24), FontFace = F.serifItalic, TextSize = 15, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = Z + 2, Parent = root })
+	self.waiting = new("TextLabel", { Name = "Waiting", BackgroundTransparency = 1, Position = UDim2.new(0, pad, 1, -pad - 28), Size = UDim2.new(0.6, -pad, 0, 24), FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = Z + 2, Parent = root })
 	self.goHolder = new("Frame", { Name = "Go", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -pad, 1, -pad), Size = UDim2.fromOffset(170, 36), ZIndex = Z + 2, Parent = root })
 	self.stageTop, self.stageH = stageTop, stageH
 	return self
@@ -201,7 +201,7 @@ end
 function DuelView:moveButton(text: string, sub: string, style: string, order: number, enabled: boolean, onClick)
 	local btn = Kit.button({ name = "Move_" .. tostring(order), text = "", style = style, size = UDim2.fromScale(1, 1), order = order, enabled = enabled, zIndex = self.Z + 2, onClick = onClick, parent = self.moves })
 	btn.Text = ""
-	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), FontFace = F.display, TextSize = 16, TextColor3 = if style == "primary" then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(text), ZIndex = self.Z + 3, Parent = btn })
+	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), FontFace = F.display, TextSize = 17, TextColor3 = if style == "primary" then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(text), ZIndex = self.Z + 3, Parent = btn })
 	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 1, -32), FontFace = F.ui, TextSize = 12, TextWrapped = true, TextColor3 = if style == "primary" then C.ink else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = self.Z + 3, Parent = btn })
 	return btn
 end
@@ -368,7 +368,7 @@ function DuelView:ensureArena(view)
 	new("Frame", { Name = "ScrimTop", BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, self.stageTop + 20), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.75, 0.55), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
-	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = Color3.fromRGB(6, 6, 9), BorderSizePixel = 0, Position = UDim2.new(0, 0, self.stageH, self.stageTop - 60), Size = UDim2.new(1, 0, 1 - self.stageH, -(self.stageTop - 60)), ZIndex = Z, Parent = self.root }, {
+	new("Frame", { Name = "ScrimBottom", BackgroundColor3 = Theme.tint.shade, BorderSizePixel = 0, Position = UDim2.new(0, 0, self.stageH, self.stageTop - 60), Size = UDim2.new(1, 0, 1 - self.stageH, -(self.stageTop - 60)), ZIndex = Z, Parent = self.root }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(1, 0.06) }) }),
 	})
 end
@@ -516,14 +516,14 @@ function DuelView:done(view)
 		color = if won then Theme.rankTrim elseif view and view.abandoned then C.accentHi else C.crimsonHi
 		local card = new("Frame", { Name = "EndCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(0.9, 0, 0, 214), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 1, Parent = scrim }, {
 			new("UISizeConstraint", { MaxSize = Vector2.new(480, 214) }),
-			Kit.corner(14),
+			Kit.corner(12),
 			new("UIStroke", { Color = color, Thickness = 2, Transparency = 0.1 }),
-			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 158, 188), 90),
+			Kit.gradient(Color3.new(1, 1, 1), Theme.tint.sub, 90),
 		})
 		HunterUi.glow(card, color, 0.16)
 		Kit.caps({ Name = "Kicker", Text = if view and view.blood then "Blood duel" else "Duel", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 2, Parent = card })
-		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 54), FontFace = F.title, TextSize = 46, TextColor3 = color, Text = word, ZIndex = Z + 2, Parent = card })
-		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 22), FontFace = F.serifItalic, TextSize = 16, TextColor3 = C.text, Text = sub, ZIndex = Z + 2, Parent = card })
+		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 54), FontFace = F.title, TextSize = 48, TextColor3 = color, Text = word, ZIndex = Z + 2, Parent = card })
+		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 22), FontFace = F.serifItalic, TextSize = 17, TextColor3 = C.text, Text = sub, ZIndex = Z + 2, Parent = card })
 		Kit.button({ name = "Continue", text = "Continue", style = "primary", size = UDim2.fromOffset(220, 46), position = UDim2.new(0.5, 0, 1, -22), anchor = Vector2.new(0.5, 1), zIndex = Z + 3, parent = card, onClick = function()
 			closed = true
 		end })
@@ -531,7 +531,7 @@ function DuelView:done(view)
 		Kit.tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	else
 		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(1, 0, 0, 80), FontFace = F.display, TextSize = 72, TextColor3 = color, Text = word, ZIndex = Z + 1, Parent = scrim })
-		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, 0, 0, 24), FontFace = F.serifItalic, TextSize = 18, TextColor3 = C.text, Text = sub, ZIndex = Z + 1, Parent = scrim })
+		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, 0, 0, 24), FontFace = F.serifItalic, TextSize = 17, TextColor3 = C.text, Text = sub, ZIndex = Z + 1, Parent = scrim })
 		Kit.button({ name = "Continue", text = "Continue", style = "primary", size = UDim2.fromOffset(220, 46), position = UDim2.fromScale(0.5, 0.64), anchor = Vector2.new(0.5, 0.5), zIndex = Z + 2, parent = scrim, onClick = function()
 			closed = true
 		end })

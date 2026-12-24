@@ -363,6 +363,25 @@ function Notices.answer(text: string, tone: string?)
 	ensure()
 end
 
+-- a window came or went: the card on the screen is drawn again where it now belongs (UI/Alerts)
+function Notices.redraw()
+	local c = cur
+	if not c or not c.card or not Notices.draw then
+		return
+	end
+	if c.card.close then
+		pcall(c.card.close)
+	end
+	c.n.again = true
+	local ok, card = pcall(Notices.draw, c.n, function()
+		if cur == c then
+			shut(c)
+		end
+	end)
+	c.n.again = nil
+	c.card = if ok then card else nil
+end
+
 -- the server's word that something is over
 function Notices.finish(key: any)
 	key = tostring(key)

@@ -5,6 +5,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
@@ -44,7 +45,7 @@ function Prompt.show(layer: Instance, opts)
 			-- opts.rich: the caller has written RichText (and escaped what needed it)
 			Text = if opts.rich then opts.text else Format.escape(opts.text),
 			FontFace = F.serif,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.sub,
 			LayoutOrder = 2,
 			ZIndex = 2,
@@ -60,11 +61,13 @@ function Prompt.show(layer: Instance, opts)
 	}, { Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
 
 	local closed = false
+	local held = Layers.open(card, { kind = "ask", scrim = scrim, name = "Prompt" })
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		held.drop()
 		-- (UI/Motion) out the way it came in: a quick scale down as the scrim fades
 		Motion.exit(card, 0.94)
 		Kit.tween(scrim, 0.15, { BackgroundTransparency = 1 })

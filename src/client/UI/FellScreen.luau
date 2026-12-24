@@ -24,6 +24,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 
@@ -66,6 +67,7 @@ function FellScreen.show(parent: Instance, d: any?): ScreenGui
 	local gui = new("ScreenGui", { Name = "HunterFell", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	gui:SetAttribute("Kind", if ko then "knockout" else "death")
 	current = gui
+	Layers.clear() -- (nothing else over it, and nothing left behind it)
 	local shade = new("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Active = true, Parent = gui })
 	local box = new("Frame", {
 		Name = "Box",
