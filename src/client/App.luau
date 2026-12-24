@@ -2080,6 +2080,10 @@ function App.start()
 		pcall(function()
 			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 			HL.openGear = actions.openGear
+			HL.lifeLends = function(): string?
+				local L = state.life and state.life.loops
+				return L and (L.lends or L.lendsHint)
+			end
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)

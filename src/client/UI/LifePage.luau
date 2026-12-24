@@ -148,10 +148,11 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 	for i, b in L.bars or {} do
 		barRow(bars, b, i)
 	end
-	if L.lends then
+	local lends = L.lends or L.lendsHint
+	if lends then
 		local g = group(one, "Lends", 3)
 		Kit.text({ Name = "Head", Text = "In a Gate", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 4, Parent = g })
-		Kit.text({ Name = "Text", Text = Format.escape(L.lends), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 4, Parent = g })
+		Kit.text({ Name = "Text", Text = Format.escape(lends), FontFace = F.ui, TextSize = 13, TextColor3 = if L.lends then C.text else C.sub, LayoutOrder = 2, ZIndex = 4, Parent = g })
 	end
 
 	local two = column(2)
@@ -169,7 +170,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 			fact(g, "Next post", "This is the top", 2)
 		elseif w.next then
 			fact(g, "Next post", tostring(w.next), 2)
-			fact(g, "Review", if w.nextAt and w.nextAt > (life.age or 0) then "at " .. w.nextAt else "this year", 3)
+			fact(g, "Review", if w.nextAt and w.nextAt > (life.age or 0) then "at " .. w.nextAt else "The post is open", 3)
 			if w.ready then
 				fact(g, "Your chances", tostring(w.ready), 4)
 			end
@@ -187,10 +188,17 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 			fact(g, "Places you own", (if m.places > 0 then "+" else "") .. money(m.places), 2, if m.places > 0 then C.good else C.crimsonHi)
 		end
 		for i, x in m.out or {} do
-			fact(g, tostring(x.name), "-" .. money(math.abs(x.n or 0)), 2 + i, C.crimsonHi)
+			-- (below nothing it is a saving: your old room)
+			local saves = (x.n or 0) < 0
+			fact(g, tostring(x.name), (if saves then "+" else "-") .. money(math.abs(x.n or 0)), 2 + i, if saves then C.good else C.crimsonHi)
 		end
 		if (m.debt or 0) > 0 then
 			fact(g, "You owe", money(m.debt), 30, C.crimsonHi)
+		end
+		if type(m.pay) == "table" and m.pay.id then
+			Kit.button({ name = "PayBank", text = "PAY " .. string.upper(money(m.pay.n or 0)), size = UDim2.new(1, 0, 0, 40), textSize = 14, zIndex = 4, order = 60, parent = g, onClick = function()
+				press(m.pay.id)
+			end })
 		end
 		for i, x in m.waiting or {} do
 			fact(g, tostring(x.name), "back at " .. tostring(x.back), 30 + i)

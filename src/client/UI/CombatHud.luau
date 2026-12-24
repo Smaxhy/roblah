@@ -2046,6 +2046,13 @@ function CombatHud:paintDown()
 	end
 	local d = self.s.dungeon
 	local on = d ~= nil and d.down == true and d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
+	-- (the plate lies over the fight's small line: an answer to a press goes on as a card)
+	local said = self.s.note
+	if on and not self.downPlate.Visible and said and said.plain and self.onUnseen then
+		self.s.note = nil
+		self:paintNote()
+		self.onUnseen(said.text, said.tone)
+	end
 	self.downPlate.Visible = on
 	if not on then
 		self.downAt = nil

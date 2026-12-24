@@ -787,6 +787,9 @@ function HunterLive.start(opts: any?)
             row("Join raid",1,function() join(false) end)
         else
             row("Choose who goes in with you.",0)
+            -- (what your life outside lends you in here, in one line: life.loops)
+            local lends=HunterLive.lifeLends and HunterLive.lifeLends()
+            if lends then row(lends,90) end
             row("Enter solo",1,function() choose("solo") end)
             row("Wait for a guildmate",2,function() choose("guild") end)
             row("Or take a friend from anywhere in the city:",3)
