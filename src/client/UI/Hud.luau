@@ -2113,7 +2113,8 @@ function Hud:setLife(life)
 		self.leftPlace.Text = self.placeLabel.Text
 		self.leftMoney.Text = self.moneyLabel.Text
 		self.leftMoney.TextColor3 = self.moneyLabel.TextColor3
-		self.leftDifficulty.Text = if life.difficulty then string.upper(life.difficulty.name) else ""
+		local hard = life.difficulty
+		self.leftDifficulty.Text = if hard then string.upper(hard.name) .. (if hard.lives and hard.lives.total > 1 then string.format("  ·  %d %s LEFT", hard.lives.left, if hard.lives.left == 1 then "LIFE" else "LIVES") else "") else ""
 		if self.leftNature then
 			local nature = life.nature
 			self.leftNature.Visible = nature ~= nil
