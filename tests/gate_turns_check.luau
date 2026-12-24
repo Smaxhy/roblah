@@ -8,7 +8,7 @@
 	  4. a boss's room with kegs or a gong in it; and what the last hall leaves behind is gone
 	  5. what only this place does (server/HunterLive/DungeonOwn): every kind of place has one, each of its
 	     ten ways used and left alone, and every one of them stands up, steps and is gone again
-		lune run tests/gate_turns_check [turn|boss|own]
+		lune run tests/gate_turns_check [turn|boss|own] [rank 1-6, with a turn]
 	Exit code 1 on any failure.
 ]]
 
@@ -226,6 +226,16 @@ local function driver()
 			m.hum.Health = math.max(0, m.hum.Health - m.hum.MaxHealth * share)
 		end
 	end
+	-- (nobody walks in this rig: the nearest of them is brought to whoever fights for you)
+	local function bring(room: any, ally: any)
+		local root = ally and ally.model.PrimaryPart
+		for _, m in room.monsters do
+			if root and D.hpOf(m) > 0 and m.model.PrimaryPart then
+				m.model:PivotTo(CFrame.new(root.Position + Vector3.new(3, 0, 0)))
+				return
+			end
+		end
+	end
 	local USE: any = {
 		kegs = function(room, t)
 			for _, keg in t.kegs do
@@ -336,6 +346,8 @@ local function driver()
 		beast = function(room, t)
 			if not t.till then
 				put(t.at + Vector3.new(4, 3, 0))
+			else
+				bring(room, t.m)
 			end
 			for _, m in room.monsters do
 				if m.hum.Health < m.hum.MaxHealth * 0.95 then
@@ -418,6 +430,7 @@ local function driver()
 			if t.rose == 0 and m then
 				m.hum.Health = 0
 			elseif t.rose >= 1 then
+				bring(room, t.mine[1] and t.mine[1].m)
 				for _, o in room.monsters do
 					if D.hpOf(o) > 0 and o.hum.Health < o.hum.MaxHealth * 0.95 then
 						seen.ok = true
@@ -533,18 +546,19 @@ local function driver()
 	end
 
 	print("2. each one, used")
+	local at = tonumber(process.args[2]) -- (one rank alone)
 	for _, id in Turns.order do
 		if only == nil or only == id then
 			local d = Turns.DEFS[id]
-			walk(id, d.ranks[1], USE[id])
-			if only then
+			walk(id, at or d.ranks[1], USE[id])
+			if only and not at then
 				walk(id, d.ranks[2], USE[id])
 			end
 		end
 	end
 	print("3. each one, left alone")
 	for _, id in Turns.order do
-		if only == nil or only == id then
+		if only == nil or only == id and not at then
 			walk(id, Turns.DEFS[id].ranks[2], nil)
 		end
 	end
@@ -715,7 +729,10 @@ end
 
 Harness.run(driver, h, nil, 20000)
 for _, e in h.errors do
-	check(false, "(harness) " .. tostring(e))
+	-- (this rig has no EditableMesh: the monsters' kit says so once, and Studio has it)
+	if not string.find(tostring(e), "stay plain blocks", 1, true) then
+		check(false, "(harness) " .. tostring(e))
+	end
 end
 if failures > 0 then
 	print(string.format("\ngate_turns_check: %d FAILED", failures))

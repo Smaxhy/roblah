@@ -750,6 +750,7 @@ function Turns.install(X: any): any
 			for _, o in alive(room) do
 				if o ~= m and not o.boss and not o.mid then
 					o.leaveBe = true
+					hush(o, now + 0.7)
 					table.insert(turn.pack, { m = o, hp = X.hp(o), home = posOf(o) })
 				end
 			end
