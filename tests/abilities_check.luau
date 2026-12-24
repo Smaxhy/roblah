@@ -28,6 +28,13 @@
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Loader = require("./loader")
+-- (`workspace` in the game's modules is whichever world this test has up: a module read before the
+-- live city was, UI/Kit for one, keeps the word it was read with)
+Loader.globals.workspace = setmetatable({}, { __index = function(_, k)
+	return Loader.world and Loader.world[k]
+end, __newindex = function(_, k, v)
+	Loader.world[k] = v
+end })
 local I = roblox.Instance
 
 local fails = 0
@@ -334,6 +341,10 @@ for key, list in T do
 end
 local function rating(ab: any): number
 	local m = ab.mult
+	-- (a crown's ultimate: its 1.6 is what a crown is for, not a move's own trade of cost for power)
+	if ab.play and ab.shape == "cataclysm" and ab.tier == 6 then
+		return m
+	end
 	if ab.play then
 		-- (a move with a play of its own: its number is the whole of it, and `share` how much of a move's worth that play deals)
 		return m / (ab.power or 1) / math.max(0.01, ab.share or 1)
@@ -374,7 +385,8 @@ for _, slot in Abilities.SLOTS do
 				table.insert(b.cast, ab.cast)
 			end
 			if ab.heal and not ab.play and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
-				table.insert(b.heal, ab.heal / (ab.healMul or 1))
+				-- (a whole bar is all a heal can give: one that does is at the top whatever it was multiplied by)
+				table.insert(b.heal, if ab.heal >= 1 then 1 else ab.heal / (ab.healMul or 1))
 			end
 			if ab.guard and not ab.play then
 				table.insert(b.guard, 1 - ab.guard)
@@ -1037,7 +1049,7 @@ do
 	for name, service in services do
 		Loader.globals.game[name] = service
 	end
-	Loader.globals.workspace = services.Workspace
+	Loader.world = services.Workspace
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
 	local okStart, errStart = pcall(function()
@@ -1485,8 +1497,14 @@ do
 		ReplicatedStorage = serviceProxy(rsReal, { WaitForChild = function(_, _name)
 			return shared
 		end }),
+		-- (every clock the server connects ticks, in the order they came, as in Roblox: with only the last
+		-- one kept, a newer module's clock ran and the fight's own stood still)
 		RunService = { Heartbeat = { Connect = function(_, fn)
-			heartbeat = fn
+			local first = heartbeat
+			heartbeat = if first then function(dt)
+				first(dt)
+				fn(dt)
+			end else fn
 			return { Disconnect = function() end }
 		end }, RenderStepped = signal, IsStudio = function()
 			return false
@@ -1512,7 +1530,7 @@ do
 			return {}
 		end }),
 	}
-	Loader.globals.workspace = services.Workspace
+	Loader.world = services.Workspace
 	Loader.globals.game.GetService = function(_, name)
 		return services[name] or {}
 	end

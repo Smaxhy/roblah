@@ -129,7 +129,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 					Kit.new("Frame", { Name = "Plus", BackgroundColor3 = C.faint, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = d, ZIndex = z + 1, Parent = spot })
 				end
 			else
-				Kit.face({ parent = f, name = name, id = id, size = 60, order = 1, ring = ring, zIndex = z + 1, dim = ring == nil })
+				Kit.who({ parent = f, name = name, id = id, size = 60, order = 1, ring = ring, zIndex = z + 1, dim = ring == nil })
 			end
 			Kit.new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = if free then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 2, ZIndex = z, Parent = f })
 			Kit.new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), Text = words, FontFace = F.uiMedium, TextSize = 12, TextColor3 = tone, LayoutOrder = 3, ZIndex = z, Parent = f })
@@ -177,7 +177,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 					opts.meet(f.userId, w.close)
 				end
 			end
-			Kit.row({ parent = list, name = key .. f.userId, order = at(), height = 60, icon = Kit.face({ name = name, id = f.userId, size = 40 }), title = name, sub = f.note, value = value, valueColor = if asked or f.state == "in" then C.sub else C.accentHi, onClick = press })
+			Kit.row({ parent = list, name = key .. f.userId, order = at(), height = 60, icon = Kit.who({ name = name, id = f.userId, size = 40 }), title = name, sub = f.note, value = value, valueColor = if asked or f.state == "in" then C.sub else C.accentHi, onClick = press })
 		end
 		local none = #(s.friends or {}) == 0 and (s.own or #(s.players or {}) == 0)
 		if #(s.friends or {}) > 0 then

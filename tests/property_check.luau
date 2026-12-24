@@ -217,6 +217,9 @@ do
 	check(P.addRoom(l) == nil, "a room you can't pay")
 	l.money = 1000
 	check(P.addRoom(l) and P.addRoom(l) and P.home(l).rooms == 2 and l.money == 1000 - 570, "two rooms, for what they cost")
+	check(P.finishOf(l) == 0 and P.lookOf(l) == nil and P.addFinish(l) and l.money == 1000 - 570 - 30 and P.finishOf(l) == 1, "an old save has a plain home; doing it up costs what it says")
+	l.money += 30
+	check(P.setLook(l, "nope", { own = { name = "x" } }) == nil and P.lookOf(l) == nil, "no colours that aren't on the list")
 	check(P.setDecor(l, "cafe", 1, "t_ember_king") == nil, "no trophy before the boss falls")
 	P.trophy(l, "ember_king")
 	check(P.setDecor(l, "cafe", 1, "t_ember_king") and P.decorOf(l, "cafe")[1] == "t_ember_king", "then it hangs in the cafe")

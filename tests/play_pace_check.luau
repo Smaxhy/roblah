@@ -4,6 +4,10 @@
 	ready, and every second is put down as fighting, walking or waiting.
 		lune run tests/play_pace_check             E, C and A, one Gate each (about a minute)
 		lune run tests/play_pace_check gate 1 3    those ranks only
+		lune run tests/play_pace_check boss 1 3    the halls cleared at once, then the boss: how long, what
+		                                           mended it, and all it did, ten seconds at a time
+		                                           (a gate run prints that too)
+		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
 	Gate to the next) and scaling_check (how many blows an ordinary monster takes, every class).
@@ -145,6 +149,8 @@ local function goIn(rank: number, class: string): any
 	return D.of(player)
 end
 
+local BOSS_ONLY = what == "boss" or what == "mash"
+local MASH = what == "mash" -- (the same, by somebody who only ever presses the one button)
 local function run(rank: number, class: string): any
 	local inst = goIn(rank, class)
 	local xp0 = S.HunterLive.progress.xpOf(session)
@@ -153,21 +159,69 @@ local function run(rank: number, class: string): any
 	local send = env.serverLog.onServer
 	local swingAt, castAt, pick, firstBlow = 0, 0, 1, nil
 	local clearedAt, inRoom, wokeAt = nil, nil, nil
+	local beat = 0
 	send(player, "sprint", { on = true })
 	local SLOTS = { "Q", "E", "R", "G" }
 	local dt = 0.1
 	local spent = 0
-	local boss: any = { hits = 0, most = 0 }
+	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0 }
 	out.boss = boss
 	local dealt = D.dealt
 	D.dealt = function(who: any, amount: number, killed: boolean, m: any)
 		if m and m.boss then
-			boss.from = boss.from or env.now()
+			boss.from, boss.name = boss.from or env.now(), inst.boss and inst.boss.name
 			boss.till, boss.hits, boss.most, boss.hp = env.now(), boss.hits + 1, math.max(boss.most, amount), m.hum.MaxHealth
 		end
 		return dealt(who, amount, killed, m)
 	end
-	while not inst.done and spent < 2400 do
+	local seen, lastAt, hpWas, phaseWas = #env.serverLog.one, nil, nil, 1
+	local function noted(word: string)
+		local t = math.floor((env.now() - boss.from) / 10)
+		boss.did[t] = boss.did[t] or {}
+		boss.did[t][word] = (boss.did[t][word] or 0) + 1
+	end
+	-- (a thing that happens: a new phase, a moment to play, more of them, its guard broken. Marks on the
+	-- floor and blows are the fight itself and don't count)
+	local BIG = { bossPhase = true, bossGame = true, bossOpen = true, bossSummon = true, breakGuard = true, stagger = true }
+	while not inst.done and spent < 2400 and not (boss.from and env.now() - boss.from > 700) do
+		if boss.from and inst.boss then
+			local m = inst.boss.m
+			local hp = D.hpOf(m)
+			if hpWas and hp > hpWas + 0.01 then
+				boss.mended += hp - hpWas
+			end
+			hpWas = hp
+			local big = inst.boss.phase ~= phaseWas
+			if big then
+				phaseWas = inst.boss.phase
+				noted("PHASE " .. tostring(phaseWas))
+			end
+			if inst.boss.beat ~= boss.beat then
+				boss.beat = inst.boss.beat
+				noted("move " .. tostring(inst.boss.lastMove))
+			end
+			for i = seen + 1, #env.serverLog.one do
+				local d = env.serverLog.one[i].data
+				local word = type(d) == "table" and (d.fx or (d.cine and "cine") or (type(d.dungeon) == "table" and nil))
+				if word and word ~= "dmg" and word ~= "swing" and word ~= "kill" then
+					noted(tostring(word) .. (if d.what then ":" .. tostring(d.what) else ""))
+					big = big or BIG[word]
+				end
+			end
+			lastAt = lastAt or env.now()
+			if big then
+				lastAt = env.now()
+			end
+			boss.quiet = math.max(boss.quiet, env.now() - lastAt)
+		end
+		seen = #env.serverLog.one
+		if BOSS_ONLY and inst.rooms[inst.at].kind ~= "boss" and inst.rooms[inst.at].state == "active" then
+			for _, m in table.clone(inst.rooms[inst.at].monsters) do
+				if D.hpOf(m) > 0 then
+					m.hum.Health = 0
+				end
+			end
+		end
 		local ch = player.Character
 		local hum = ch:FindFirstChildOfClass("Humanoid")
 		hum.Health = hum.MaxHealth -- (this one never falls: how long it takes is the question)
@@ -182,11 +236,20 @@ local function run(rank: number, class: string): any
 			for _, m in room.monsters do
 				if D.hpOf(m) > 0 and m.model.PrimaryPart then
 					local d = flat(m.model.PrimaryPart.CFrame.Position - at).Magnitude
+					-- (who mends the others is seen to first, as any player learns to)
+					local mends = table.find(m.def.sp or {}, "heal") and not m.boss
+					if mends then
+						d -= 1000
+					end
 					if d < gap then
 						foe, gap = m, d
 					end
 				end
 			end
+		end
+		if gap < 0 then
+			gap += 1000
+			boss.menders += if room.kind == "boss" then dt else 0
 		end
 		local goal = nil
 		if foe then
@@ -217,9 +280,13 @@ local function run(rank: number, class: string): any
 						pick = pick % #SLOTS + 1
 						castAt = now + 1.5
 					end
-					send(player, "attack", { aim = aim })
+					-- (light, light, light, heavy: scaling_check's skilled hands, more or less)
+					local family, haste = ch:GetAttribute("WeaponFamily"), ch:GetAttribute("AttackHaste") or 1
+					beat = beat % 4 + 1
+					local heavy = beat == 4 and not MASH
+					send(player, if heavy then "heavy" else "attack", { aim = aim })
 					out.blows += 1
-					swingAt = now + Feel.blow(ch:GetAttribute("WeaponFamily"), ch:GetAttribute("Combo") or 1, ch:GetAttribute("AttackHaste") or 1).wait + 0.06
+					swingAt = now + (if heavy then Feel.heavy(family, ch:GetAttribute("WeaponBase"), haste) else Feel.blow(family, ch:GetAttribute("Combo") or 1, haste)).wait + 0.06
 				end
 			end
 		elseif room.state == "active" and room.holdUntil then
@@ -285,7 +352,7 @@ local function run(rank: number, class: string): any
 	return out
 end
 
-if what == "gate" then
+if what == "gate" or BOSS_ONLY then
 	local ranks = {}
 	for i = 2, #process.args do
 		table.insert(ranks, tonumber(process.args[i]))
@@ -313,14 +380,29 @@ if what == "gate" then
 		local good = o.levels + o.chests + o.crystals
 		print(string.format("      it gave %d levels, %d chests, %d crystals: %.0f good things in ten minutes of Gates", o.levels, o.chests, o.crystals, good / (o.total + 4) * 600))
 		if o.boss.from then
-			print(string.format("      the boss: %d Health, %d hits in %ds, the biggest %d", o.boss.hp, o.boss.hits, o.boss.till - o.boss.from, o.boss.most))
+			print(string.format("      the boss (%s): %d Health, %d hits in %ds, the biggest %d; mended %d%% of itself, %ds spent on its menders; %ds the longest with nothing new", tostring(o.boss.name), o.boss.hp, o.boss.hits, o.boss.till - o.boss.from, o.boss.most, 100 * o.boss.mended / o.boss.hp, o.boss.menders, o.boss.quiet))
+			for t = 0, 70 do
+				local list = {}
+				for w, n in o.boss.did[t] or {} do
+					table.insert(list, w .. (if n > 1 then " x" .. n else ""))
+				end
+				table.sort(list)
+				if #list > 0 then
+					print(string.format("        %3ds  %s", t * 10, table.concat(list, ", ")))
+				end
+			end
 		end
 		-- (docs/BALANCE.md says minutes; this bot casts badly, never dodges and never falls. A boss that
 		-- falls in seconds was never made a boss)
 		if o.boss.from then
+			check(o.boss.quiet <= 30, string.format("%s: something new from the boss at least every 30 seconds (%d at most)", LETTER[rank], o.boss.quiet))
+			check(o.boss.till - o.boss.from <= 360, LETTER[rank] .. ": and not a siege, even for this bot")
 			check(o.boss.till - o.boss.from >= 45, LETTER[rank] .. ": the boss is a fight, not a speed bump")
 		end
 		check(o.won, LETTER[rank] .. ": cleared" .. (if o.stuck then " (stuck in room " .. o.stuck .. ")" else ""))
+		if BOSS_ONLY then
+			continue
+		end
 		check((o.first or 99) <= MOST.first, string.format("%s: from GO IN to the first blow in %.1f s (%d at most)", LETTER[rank], o.first or -1, MOST.first))
 		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%d at most)", LETTER[rank], mean, MOST.between))
 	end

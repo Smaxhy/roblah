@@ -173,7 +173,7 @@ do
 			local b = I.new("TextButton")
 			b.Parent = page
 			b:SetAttribute("Far", i > 12)
-			LookPics.tile(b, "hair", Looks.HAIR[i + 1].id, get)
+			LookPics.tile(b, "hair", Looks.HAIR[i + 1].id, get, { name = Looks.HAIR[i + 1].name, why = if i == 2 then "2 Mana" else nil })
 			b.PictureBox:SetAttribute("Far", i > 12)
 			table.insert(out, b)
 		end
@@ -183,6 +183,17 @@ do
 	for _ = 1, 40 do LookPics.step() end
 	local s = LookPics.stats()
 	check(s.slots == 60 and s.pictures == 12, string.format("60 haircuts in a list, 12 on the screen: %d pictures", s.pictures))
+	check(slots[2].OptionName.Text == Looks.HAIR[3].name and slots[2].PictureBox.Foot.Why.Text == "2 Mana" and slots[1].PictureBox:FindFirstChild("Foot") == nil, "each has its name under the picture; a locked one its price on the picture's foot")
+	do
+		-- (a piece made for one haircut is shown on it, whatever you wear)
+		local m = LookPics.figure("headwear", "sable_rings", { hair = "k_buzz", hairDye = "jet", skin = "light" })
+		local rings, braid = false, false
+		for _, p in m:GetChildren() do
+			local g = tostring(p:GetAttribute("GarbMesh"))
+			rings, braid = rings or string.find(g, "^sable_rings") ~= nil, braid or string.find(g, "^hair_braid%.") ~= nil
+		end
+		check(rings and braid, "the plait's gold rings are shown on the long braid")
+	end
 	local first = slots[1].PictureBox:FindFirstChild("Picture")
 	LookPics.hold()
 	page:ClearAllChildren()

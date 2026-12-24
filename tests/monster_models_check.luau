@@ -59,6 +59,7 @@ Loader.globals = {
 }
 local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
 local Monsters = Loader.require(shared.Hunter.Monsters)
+local sharedGear = Loader.require(shared.Games.BitLeveling.Gear)
 local TIME = false
 for _, a in process.args do
 	TIME = TIME or a == "--time"
@@ -89,6 +90,25 @@ for _, id in MonsterKit.ids() do
 	if not Monsters.DEFS[id] then
 		table.insert(bosses, id)
 	end
+end
+-- (what a Hunter rides is in the same pack: Hunter/Rides, client/RideModels)
+local rides, walking = {}, {}
+do
+	local Rides = Loader.require(shared.Hunter.Rides)
+	for _, list in { Rides.MODELS, Rides.BEASTS } do
+		for from, id in list do
+			rides[id] = true
+			if not (MonsterKit.has(id) and Rides.SEAT[id]) then
+				table.insert(walking, from)
+			end
+		end
+	end
+	for _, g in sharedGear do
+		if g.slot == "ride" and not Rides.MODELS[g.id] then
+			table.insert(walking, g.id)
+		end
+	end
+	table.sort(walking)
 end
 local G = 26 -- (the outline's grid)
 local function points(m: any): any
@@ -196,7 +216,7 @@ for _, list in { kinds, bosses } do
 				end
 			end
 		end
-		if boss and late < 2 then
+		if boss and late < 2 and not rides[id] then
 			table.insert(quiet, id)
 		end
 		-- its outline, front and side, in its own box
@@ -242,8 +262,9 @@ for _, c in close do
 		table.insert(twins, c.what)
 	end
 end
-print(string.format("== %d kinds and %d bosses with a model of their own: %.0f triangles and %.1f meshes each on average", #kinds - #none, #bosses, tris / math.max(1, n), pieces / math.max(1, n)))
+print(string.format("== %d kinds and %d bosses and rides with a model of their own: %.0f triangles and %.1f meshes each on average", #kinds - #none, #bosses, tris / math.max(1, n), pieces / math.max(1, n)))
 check(#none == 0, "every kind has a design", none)
+check(#walking == 0, "every ride has a model and a seat", walking)
 check(#broken == 0, "every mesh unpacks", broken)
 check(#off == 0, "each stands on the ground", off)
 check(#heavy == 0, string.format("at most %d triangles and %d meshes (a boss: 10500)", BUDGET, MESHES), heavy)

@@ -970,13 +970,20 @@ function LS.install(pack: any): any
 	local function isLoop(id: string): boolean
 		return pack.lifeLoops ~= nil and pack.lifeLoops.META[id] ~= nil
 	end
-	-- (the next part of somebody you've met before somebody new)
-	local PEOPLE = { "ns_", "nm_" }
-	local isPeople = {}
-	for i, want in PEOPLE do
-		isPeople[i] = function(e: any): boolean
-			return string.sub(e.id, 1, 3) == want
+	-- something new, in turn: somebody (the next part of a person you've met, before a new one), then
+	-- something that happens in the city or at home
+	local TURN = { { "ns_", "nm_" }, { "wl_" } }
+	local isNew = {}
+	for i, set in TURN do
+		isNew[i] = {}
+		for k, want in set do
+			isNew[i][k] = function(e: any): boolean
+				return string.sub(e.id, 1, 3) == want
+			end
 		end
+	end
+	local function turnOf(life: any): number
+		return (life.ls.news or 0) % #TURN + 1
 	end
 	local function threadsRunning(sim: any, life: any): number
 		local ix = sim.focusIndex
@@ -1004,14 +1011,25 @@ function LS.install(pack: any): any
 		end
 		return 3
 	end
-	-- which cards to look for when no new person, and nobody's story, has come for three years
+	-- which cards to look for when nothing new has come for three years
 	-- (Sim.ageUp asks for one of them on top of the year's own)
 	function api.people(_sim: any, life: any): any
 		local ls = life.ls
 		if not ls or life.age < 14 or life.age - (ls.began or 0) < 3 then
 			return nil
 		end
-		return isPeople
+		return isNew[turnOf(life)]
+	end
+	-- (the same questions Sim.advance asks before it shows a card)
+	local function stillFits(sim: any, life: any, e: any): boolean
+		if e.story and life.story ~= e.story then
+			return false
+		end
+		local had = e.group and life.groups and life.groups[e.group]
+		if had ~= nil and had ~= e.id then
+			return false
+		end
+		return e.when == nil or (Conditions.check(e.when, life, sim.pack, { noChance = true }))
 	end
 	function api.direct(sim: any, life: any)
 		local ls = life.ls
@@ -1019,6 +1037,7 @@ function LS.install(pack: any): any
 			return
 		end
 		local must, story, due, gates, chance, loops = {}, {}, {}, {}, {}, {}
+		local gone, line = {}, {} :: { [string]: boolean }
 		local big = false
 		local deals = ls.wait or {}
 		local seen: { [string]: boolean } = {}
@@ -1033,6 +1052,22 @@ function LS.install(pack: any): any
 				continue
 			end
 			seen[id] = true
+			-- (a card whose time has gone, or the twin of one that came: it used to stand in line for
+			-- years, take a year's place, and then not come at all. It gets one more year, then goes)
+			if not any(id, MUST) and not api.asksGate(id) and not isLoop(id) and not stillFits(sim, life, e) then
+				if not deals[id] then
+					table.insert(gone, id)
+				end
+				continue
+			end
+			-- (one city scene and one of who you've turned out to be in line at a time: there's always another)
+			local one = if starts(id, "lc_") then "lc_" elseif starts(id, "wy_") then "wy_" else nil
+			if one then
+				if line[one] and not deals[id] then
+					continue
+				end
+				line[one] = true
+			end
 			if any(id, BIG) then
 				big = true
 				table.insert(must, id)
@@ -1081,6 +1116,9 @@ function LS.install(pack: any): any
 			end
 			table.insert(life.scheduled, { event = id, age = life.age + 1 })
 		end
+		for _, id in gone do
+			later(id)
+		end
 		for i = #patient, 1, -1 do
 			-- (the last queued is the chapter's own: it goes before the mystery and the question)
 			local id = patient[i]
@@ -1091,13 +1129,42 @@ function LS.install(pack: any): any
 			end
 		end
 		local room = math.max(0, limit - #out)
-		-- (the life's own card has its place kept once it has waited three years, or one when it's a
+		-- (the life's own card has its place kept once it has waited two years, or one when it's a
 		-- turning point: the long stories used to take every one for ten years. Sooner than that and
 		-- the long stories don't get told: tests/lore_check counts them)
 		local mine = loops[1]
-		local own = not big and mine ~= nil and room > 0 and (deals[mine] or 0) >= (if starts(mine, "llt_") then 1 else 3)
+		local own = not big and mine ~= nil and room > 0 and (deals[mine] or 0) >= (if starts(mine, "llt_") then 1 else 2)
 		if own then
 			room -= 1
+		end
+		-- the ones that have waited longest first
+		local function patience(id: string): number
+			return (deals[id] or 0) + (if any(id, TIMED) then 3 elseif any(id, FLAVOUR) then -1 else 0)
+		end
+		local function longest(x: string, y: string): boolean
+			local wx, wy = patience(x), patience(y)
+			return if wx ~= wy then wx > wy else x < y
+		end
+		table.sort(due, longest)
+		table.sort(story, longest)
+		-- (what has waited three years goes before anything newer, small or big, or it would stand
+		-- behind them for good)
+		local late: { string } = {}
+		for _, list in { due, story } do
+			for i = #list, 1, -1 do
+				if (deals[list[i]] or 0) >= 3 then
+					table.insert(late, table.remove(list, i) :: string)
+				end
+			end
+		end
+		table.sort(late, longest)
+		for _, id in late do
+			if room > 0 then
+				room -= 1
+				table.insert(out, id)
+			else
+				later(id)
+			end
 		end
 		for _, id in story do
 			if room > 0 then
@@ -1107,15 +1174,6 @@ function LS.install(pack: any): any
 				later(id)
 			end
 		end
-		-- the ones that have waited longest first
-		table.sort(due, function(x: string, y: string)
-			local wx = (deals[x] or 0) + (if any(x, TIMED) then 3 elseif any(x, FLAVOUR) then -1 else 0)
-			local wy = (deals[y] or 0) + (if any(y, TIMED) then 3 elseif any(y, FLAVOUR) then -1 else 0)
-			if wx ~= wy then
-				return wx > wy
-			end
-			return x < y
-		end)
 		-- a Gate gets its turn before the last thing that was due (and never two)
 		local g = nil
 		if #gates > 0 then
@@ -1153,13 +1211,14 @@ function LS.install(pack: any): any
 			local slotOf = life.gw and life.gw.byEvent and life.gw.byEvent[g.id]
 			memory.atGate(sim, life, slotOf)
 		end
-		-- (somebody new, or the story of somebody you've met: when neither has come for three years it
-		-- goes before what has been waiting, or the waiting never leaves people any room)
+		-- (something new, when nothing new has come for three years: it goes before what has been
+		-- waiting, or the waiting never leaves it any room)
 		local full = threadsRunning(sim, life) >= LS.MAX_THREADS
 		local ix = sim.focusIndex
 		local began = nil
-		if room > 0 and not full and api.people(sim, life) then
-			for _, want in PEOPLE do
+		-- (and nothing new begins while four things are still standing in line)
+		if room > 0 and not full and #due + #late < 4 and api.people(sim, life) then
+			for _, want in TURN[turnOf(life)] do
 				for _, id in chance do
 					if began == nil and string.sub(id, 1, 3) == want then
 						began = id
@@ -1169,6 +1228,7 @@ function LS.install(pack: any): any
 			if began then
 				room -= 1
 				ls.began = life.age
+				ls.news = (ls.news or 0) + 1
 				table.insert(out, began)
 			end
 		end
@@ -1543,14 +1603,21 @@ function LS.install(pack: any): any
 		-- the first steps teach the game and stay; after them the chapter says what's next
 		-- (and a Hunter's first Gate, a new rank's letter: nothing else is as near or worth as much)
 		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true, letter = true }
+		-- (one this year)
+		local function hunted(life: any): boolean
+			local h = life.gw and life.gw.history
+			local last = h and h[#h]
+			return last ~= nil and last.year == life.year and last.role ~= "declined" and last.role ~= "evacuated" and last.role ~= "filmed"
+		end
 		opening.nextGoal = function(sim: any, life: any, extra: any?): any
 			local g = nextGoal(sim, life, extra)
 			if TEACH[g.id] or not life.ls then
 				return g
 			end
 			local R = Opening.rankDayAge(life)
-			-- (not for good: who hasn't gone in by twenty has other plans)
-			if g.id == "gate" and life.age < 20 then
+			-- the first Gate: what a new licence is for, for its first years. Who hasn't gone in by then has
+			-- other plans, and hears of it again now and then, till twenty
+			if g.id == "gate" and life.age < 20 and (life.age <= R + 2 or life.age % 4 == 0) then
 				return g
 			end
 			if g.id == "rank" and R - (life.age or 0) <= 1 then
@@ -1562,15 +1629,16 @@ function LS.install(pack: any): any
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then
 				return g
 			end
-			-- (the way to D, and to C, on the years between the chapter's own steps)
-			if g.id == "rankup" and (g.progress or 0) < 1 and life.age % 2 == 0 then
+			-- (how far the next rank is: in a year you've been in a Gate, when that's what you're doing.
+			-- A year starts with something of your life's own: nobody is sent into Gates by a strip)
+			if g.id == "rankup" and (g.progress or 0) < 1 and hunted(life) then
 				return g
 			end
 			local mine = api.goal(sim, life)
 			if mine then
 				return mine
 			end
-			if g.id == "rankup" then
+			if g.id == "rankup" and life.age % 5 == 0 then
 				return g
 			end
 			-- between two chapters: somebody you've not seen for longest, then the old goals in turn;
@@ -1592,7 +1660,7 @@ function LS.install(pack: any): any
 					return { id = "between", text = "Spend time with " .. best.first, why = string.format("It's been %s. People tab.", if since >= life.age then "too long" else Memory.ago(since):gsub(" ago", "")) }
 				end
 			end
-			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.sgg_own)
+			if g.id == "gate" or g.id == "gates3" or g.id == "rankup" or (g.id == "guild" and life.flags.sgg_own)
 				or (LS.path(life) ~= "h" and string.find(g.text, "Licence", 1, true) ~= nil) then
 				local a = LS.ages(life)
 				local nxt = life.ls and a[(life.ls.ch or 0) + 1]
