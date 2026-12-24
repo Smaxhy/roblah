@@ -6,9 +6,13 @@
 	     banner, moment and loot plate as they were) and through the queue, in each setting; what
 	     came up on the screen is counted
 	  3. nothing in the client goes round it: no file but these draws a banner of its own
+	  4. every "no" to your own press is seen, on the real HUD: in a street fight, in a Gate, with a
+	     menu open, with one that opens or closes as you press, lying down, and in the life
 		lune run tests/notices_check
 ]]
 local process = require("@lune/process")
+local Harness = require("./harness")
+local Harness = require("./harness")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
@@ -400,6 +404,103 @@ do
 	check(#bad == 0, "every banner, toast and moment goes through client/Notices", table.concat(bad, "; "))
 	local s = fs.readFile("src/client/UI/Settings.luau")
 	check(string.find(s, '"Notices", { { id = "all"', 1, true) ~= nil and string.find(fs.readFile("src/server/init.luau"), 'payload.key == "notices"', 1, true) ~= nil, "the setting is there (All, Important, Quiet), and the server keeps it")
+end
+
+print("4. every no to a press is seen")
+local app = fs.readFile("src/client/App.luau")
+local h = Harness.boot({ name = "pc1366", width = 1366, height = 768, inset = 58, touch = false, keyboard = true, mouse = true, gamepad = false }, { seed = 5 })
+Harness.run(function()
+	local client = h.clientRoot
+	local Real = h.require(client.Notices)
+	local CombatHud = h.require(client.UI.CombatHud)
+	local NO = "In combat, 8s remaining"
+	Real.manual = true
+	Real.setClock(function()
+		return now
+	end)
+	h.require(client.UI.Alerts).mount(h.gui)
+	local on = false
+	Real.fightWhen("test", function()
+		return on
+	end)
+	for _, kind in { "keys", "touch" } do
+		local sg = h.wrap(h.roblox.Instance.new("ScreenGui"))
+		sg.Name = "NoTest"
+		sg.Parent = h.gui
+		local hud = CombatHud.new(sg, { screen = h.roblox.Vector2.new(if kind == "keys" then 1366 else 390, if kind == "keys" then 710 else 786), input = kind })
+		hud:setVisible(true)
+		hud:setIdentity({ rank = 3, class = "mage", name = "Tester" })
+		Real.note = function(text, tone)
+			return hud:tell(text, tone)
+		end
+		hud.onUnseen = Real.answer
+		-- where the words are, after `after` seconds of play: "line", "card" or "nowhere"
+		local function where(after)
+			for _ = 1, math.max(1, math.ceil(after / 0.1)) do
+				now += 0.1
+				hud:step(0.1)
+				Real.step()
+			end
+			if hud.note.Visible and hud.root.Visible and hud.note.Text == NO then
+				return "line"
+			end
+			local n = Real.current()
+			return if n and n.level == "reply" and n.text == NO then "card" else "nowhere"
+		end
+		local function say(name, want, before, after)
+			Real.clear()
+			hud:setMenu(false)
+			hud:settle()
+			hud:setDungeon(false, true)
+			on = true
+			if before then
+				before()
+			end
+			Real.send({ level = "reply", text = NO, tone = "warning" })
+			if after then
+				after()
+			end
+			local soon, later = where(0.1), where(1.4)
+			check(soon ~= "nowhere" and later ~= "nowhere" and (want == nil or later == want), kind .. ": " .. name, soon .. ", then " .. later)
+			where(4)
+			check(not hud.note.Visible and Real.current() == nil, kind .. ": and it goes by itself")
+		end
+		say("in a street fight, a line in the HUD", "line")
+		say("in a Gate", "line", function()
+			hud:setDungeon({ kind = "hall", n = 1, of = 3 })
+		end)
+		say("with a menu open over the fight, a card", "card", function()
+			hud:setMenu(true)
+		end)
+		say("pressed in a menu that closes with the press", nil, function()
+			hud:setMenu(true)
+		end, function()
+			hud:setMenu(false)
+		end)
+		say("a menu opens over the line: it goes on as a card", "card", nil, function()
+			hud:setMenu(true)
+		end)
+		say("the fight ends as it is said", nil, nil, function()
+			on = false
+		end)
+		say("with the HUD away", "card", function()
+			hud:setVisible(false)
+		end)
+		hud:setVisible(true)
+		say("out of any fight", "card", function()
+			on = false
+		end)
+		sg:Destroy()
+	end
+	-- (and the card is over everything you can press)
+	local function order(name)
+		return tonumber(string.match(app, 'layerGui%(playerGui, ?"' .. name .. '", ?(%d+)')) or 0
+	end
+	check(order("LifeSimToast") > order("LifeSimSheets") and order("LifeSimToast") > order("LifeSimModal"), "in the life the card lies over the sheets", order("LifeSimToast"))
+end, h, nil, 400)
+for _, e in h.errors do
+	print("  (harness) " .. tostring(e))
+	fails += 1
 end
 
 if fails > 0 then

@@ -95,7 +95,7 @@ function HunterForge.install(S)
 				if row then
 					local base, stars, shiny = Weapons.parse(id)
 					row.stars, row.shiny = stars, shiny
-					row.power = if base then math.floor(Weapons.power(base, stars, shiny) * 10 + 0.5) / 10 else nil
+					row.power = if base then Weapons.shown(base, stars, shiny) else nil
 					row.family = base and Weapons.byId[base] and Weapons.FAMILIES[Weapons.byId[base].family] and Weapons.FAMILIES[Weapons.byId[base].family].name or nil
 					if row.owned then
 						row.enabled, row.reason = false, "You already have one."
