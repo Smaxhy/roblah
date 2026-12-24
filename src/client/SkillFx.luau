@@ -1571,6 +1571,20 @@ E.mon_tarnak_endless_horde = function(d, I)
 end
 
 -- a cast gathering: a circle at the caster's feet in the element, rising light, for the cast time
+-- your own move, in the frame you press it: its element lights at what you hold. The gathering
+-- itself waits for the server's word, a tenth of a second and more on a phone
+function SkillFx.press(model: any, id: string?)
+	Watch.try("SkillFx: press", function()
+		local ab = Abilities.byId[id or ""]
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		if not root or not ab then
+			return
+		end
+		local at = (require(script.Parent:WaitForChild("WeaponFx")) :: any).muzzleOf(model) or root.Position + root.CFrame.LookVector * 1.6 + Vector3.new(0, 0.4, 0)
+		CombatFx.glowAt(at, CombatFx.palette(ab.element).core, 1.3 + (tonumber(ab.tier) or 1) * 0.12, 0.2, { bright = 2 })
+	end)
+end
+
 function SkillFx.cast(d: any)
 	if type(d) ~= "table" or not ctx.root then
 		return
