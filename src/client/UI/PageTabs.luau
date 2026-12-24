@@ -150,7 +150,11 @@ function PageTabs.new(gui: Instance, o: any): any
 	end)
 	local function soon()
 		task.defer(function()
-			if not gone then -- (the whole screen may be put away between the two)
+			-- (the whole screen may be put away between the two)
+			local here = not gone and pcall(function()
+				return gui:FindFirstChild(o.tabs[1].name)
+			end)
+			if here then
 				refresh()
 			end
 		end)
