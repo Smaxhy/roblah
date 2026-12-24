@@ -81,6 +81,7 @@ local Lineups = require(script.Parent:WaitForChild("Lineups"))
 local Shift = require(script.Parent:WaitForChild("DungeonShift")) :: any
 local Friends = require(script.Parent:WaitForChild("DungeonFriends")) :: any
 local Secrets = require(script.Parent:WaitForChild("DungeonSecrets")) :: any
+local KillRun = require(script.Parent:WaitForChild("KillRun")) :: any
 local DungeonGoals: any = nil
 pcall(function()
 	DungeonGoals = require(script.Parent.DungeonGoals)
@@ -5028,6 +5029,7 @@ function Dungeon.install(L: any)
 			inst.dealt += amount
 			if killed then
 				inst.kills += 1
+				pcall(D.run.kill, inst, player, m, os.clock())
 			end
 			-- (and on their own record: the group's results)
 			G.note(inst, player, { dealt = amount, kills = if killed then 1 else 0 })
@@ -6950,6 +6952,20 @@ function Dungeon.install(L: any)
 			end,
 		}
 		D.friends, D.secrets = Friends.install(kind), Secrets.install(kind)
+		D.run = KillRun.install({
+			rush = L.rush or function() end,
+			crystal = function(inst: any, player: Player, m: any?)
+				local mr = m and m.model.PrimaryPart
+				local at = if mr then mr.Position else kind.at(player)
+				local room = inst.rooms[inst.at]
+				if at and room then
+					rewardCrystals(inst, at, 1, room.layout.floorY)
+				end
+			end,
+			say = function(player: Player, line: string)
+				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party" })
+			end,
+		})
 	end
 
 	-- the goals' own hands on all this (server/HunterLive/DungeonGoals)
@@ -7079,6 +7095,7 @@ function Dungeon.install(L: any)
 			end
 			local dt = math.clamp(now - (inst.steppedAt or now), 0, 1)
 			inst.steppedAt = now
+			pcall(D.run.step, inst, now)
 			if inst.forest then
 				local ok, err = pcall(inst.forest.step, now, dt)
 				if not ok then
