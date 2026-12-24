@@ -467,7 +467,7 @@ end
 local function fights(m: any, gate: number, hands: any?): (number, number)
 	return many({ m }, gate, { hands = hands })
 end
--- ON EXTREME (the owner: "actually has to be pretty hard"): the bosses as they were before they were
+-- ON EXTREME (the owner: "actually has to be pretty hard"): bosses with far more Health
 -- made gentler, times the difficulty. lune run tests/scaling_check extreme prints only this
 do
 	local d = (Rig.pack or env.pack).difficulties.extreme.foe
@@ -498,9 +498,10 @@ do
 		print("        " .. c)
 	end
 	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
-	check(sum.expert >= 0.1 and sum.expert <= 0.7, string.format("reading the marks well is the way (%.0f%%)", sum.expert * 100))
-	check(sum.best >= 0.5, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
-	check(sum.over >= 0.25 and sum.over <= 0.9, string.format("a rank over the Gate helps, and is no free win (%.0f%%)", sum.over * 100))
+	check(sum.expert >= 0.5 and sum.expert <= 0.9, string.format("reading the marks well is the way (%.0f%%)", sum.expert * 100))
+	check(sum.best >= 0.7, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
+	check(sum.over >= 0.35 and sum.over <= 0.8, string.format("a rank over the Gate helps, and is no free win (%.0f%%)", sum.over * 100))
+	check(sum.two >= 0.3 and sum.two <= 0.8, string.format("with a healer beside you it's about even (%.0f%%)", sum.two * 100))
 	if wantExtreme then
 		process.exit(if env.fails() > 0 then 1 else 0)
 	end

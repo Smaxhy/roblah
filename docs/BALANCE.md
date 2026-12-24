@@ -57,6 +57,22 @@ One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there
 | The same boss, alone | nearly impossible | won 0% |
 | Its worst blow on a prepared Hunter | never from full to nothing | 40% of their Health |
 
+## Difficulty
+
+`Spec.luau` `difficulties.<id>.foe` (monsters' Health and blows, and a boss's on top). A boss of your own rank on **Extreme** has 2.2 times Hard's Health and hits 2.5 times as hard, and monsters answer a rank lead:
+
+| On Extreme, against a boss of your rank | Won |
+|---|---|
+| Alone, ordinary play | 0 to 6% |
+| Alone, reading nearly every mark | 68 to 96% |
+| The same with the best gear | 76 to 100% |
+| A rank over the Gate, ordinary play | 38 to 76% |
+| Two, one a Healer, ordinary play | 32 to 86% |
+
+A win takes 4 and a half to 5 minutes. `lune run tests/scaling_check extreme` prints it.
+
+A group plays on the hardest difficulty of anyone inside (`Dungeon.luau` `G.harden`), with that difficulty's loot; it never goes down again in that Gate. Each more Hunter adds monsters, Health and damage (`Scaling.PARTY`).
+
 ## The weapon
 
 ```
