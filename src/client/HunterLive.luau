@@ -195,15 +195,8 @@ function HunterLive.start(opts: any?)
 	local R6Rig = require(Hunter:WaitForChild("R6Rig"))
 	local Backdrops = (opts and opts.backdrops) or {}
 
-	local function call(action: string, payload: any?): any
-		local ok, res = pcall(function()
-			return Request:InvokeServer(action, payload)
-		end)
-		if not ok or type(res) ~= "table" then
-			return nil
-		end
-		return res
-	end
+	-- (client/Net: a time limit, and asked again when the server was busy with another question)
+	local call = (require(script.Parent:WaitForChild("Net")) :: any).caller(Request)
 	HunterLive.call = call
 
 	local fxRoot = make("Folder", { Name = "HunterLiveFx" }, Workspace)
@@ -559,7 +552,7 @@ function HunterLive.start(opts: any?)
 	local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 	CombatFx.init({ root = fxRoot, me = player.UserId })
 	-- (feel) the blow's own moment: its line, its hit, its hold, its camera (client/HitFeel)
-	pcall(function()
+	CombatFx.safe(function()
 		local HitFeel = require(script.Parent:WaitForChild("HitFeel")) :: any
 		HitFeel.init({ root = fxRoot, me = player.UserId })
 		HitFeel.wire(require(script.Parent:WaitForChild("PlayerAnim")) :: any)
@@ -682,7 +675,7 @@ function HunterLive.start(opts: any?)
 			-- (burst, chain, slash, mark, heal, shield, execute, echo: client/CombatFx.proc)
 			-- (sfx) AbilitySfx sounds it and has CombatFx.proc draw it with its stock sounds hushed
 			if not (AbilitySfx and pcall(AbilitySfx.proc, d, CombatFx.proc)) then
-				pcall(CombatFx.proc, d)
+				CombatFx.safe("proc", d)
 			end
 			return
 		end
@@ -690,16 +683,16 @@ function HunterLive.start(opts: any?)
 			-- (vfx) a Hunter's cut: a crescent across the blow and the hit where it lands
 			local from, to = v3(d.from) + Vector3.new(0, 3, 0), v3(d.to) + Vector3.new(0, 3, 0)
 			local way = if (to - from).Magnitude > 0.1 then (to - from).Unit else Vector3.new(0, 0, -1)
-			pcall(CombatFx.slashArc, CFrame.lookAt(to - way * 3, to) * CFrame.Angles(0, 0, math.rad(math.random(-35, 35))), { radius = 3.5, color = Color3.fromRGB(160, 220, 255) })
-			pcall(CombatFx.impact, to, { color = Color3.fromRGB(160, 220, 255), weight = 1, dir = to - from })
+			CombatFx.safe("slashArc", CFrame.lookAt(to - way * 3, to) * CFrame.Angles(0, 0, math.rad(math.random(-35, 35))), { radius = 3.5, color = Color3.fromRGB(160, 220, 255) })
+			CombatFx.safe("impact", to, { color = Color3.fromRGB(160, 220, 255), weight = 1, dir = to - from })
 			sound("weapon.sword.swing", v3(d.from), 0.8, nil, { rank = d.rank })
 			sound("weapon.sword.hit", v3(d.to), 0.9, nil, { rank = d.rank })
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
-			pcall(CombatFx.playerHit, v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
+			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
-			if not (pcall(CombatFx.hitSound, v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
+			if not (CombatFx.safe("hitSound", v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
 				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank })
 			end
 			if d.player == player.UserId then
@@ -710,7 +703,7 @@ function HunterLive.start(opts: any?)
 			end
 		elseif kind == "kill" then
 			-- (vfx) the last blow: a burst and the crystal's blue motes (the body dissolves: MonsterAnim)
-			pcall(CombatFx.kill, v3(d.at) + Vector3.new(0, 2, 0), d.rank)
+			CombatFx.safe("kill", v3(d.at) + Vector3.new(0, 2, 0), d.rank)
 			sound("monster." .. monsterFamily(d) .. ".death", v3(d.at), 1, nil, { rank = d.rank })
 			sound("city.crystal", v3(d.at), 0.8, nil, { delay = 0.35 })
 		elseif kind == "swing" then
@@ -759,8 +752,8 @@ function HunterLive.start(opts: any?)
 			if g then
 				cracks(g)
 				-- (vfx) the street heaves: a ring and dust running out from the Gate's foot, rubble
-				pcall(CombatFx.groundRing, g.pos + Vector3.new(0, 0.2, 0), Color3.fromRGB(255, 110, 60), g.size * 2.2, { dust = true })
-				pcall(CombatFx.debris, g.pos, 8, Color3.fromRGB(90, 84, 80), g.size, 1.2)
+				CombatFx.safe("groundRing", g.pos + Vector3.new(0, 0.2, 0), Color3.fromRGB(255, 110, 60), g.size * 2.2, { dust = true })
+				CombatFx.safe("debris", g.pos, 8, Color3.fromRGB(90, 84, 80), g.size, 1.2)
 				flash(g.core.Position, Color3.fromRGB(255, 110, 60), g.size * 2.4, 1.1)
 				g.vfx:surge(2)
 				shakeNear(g.pos, 2 + g.rank * 0.4, 220)
@@ -812,6 +805,7 @@ function HunterLive.start(opts: any?)
                 if not r or not r.ok then toast((r and r.error) or "Invitation expired.",C.crimsonHi) end
             end)
             row("Above your rank, rewards are reduced.",2)
+            if d.level then row("You'll both play on "..d.level..": the harder of your two.",3) end
         elseif d.raidInvite then
             row(d.raidInvite.." invited you to a raid",0)
             local function join(carried)
@@ -827,7 +821,7 @@ function HunterLive.start(opts: any?)
             end
             row("Join raid",1,function() join(false) end)
         else
-            row("Choose who goes in with you.",0)
+            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
             -- (what your life outside lends you in here, in one line: life.loops)
             local lends=HunterLive.lifeLends and HunterLive.lifeLends()
             if lends then row(lends,90) end
@@ -921,7 +915,7 @@ function HunterLive.start(opts: any?)
             -- (v-grips) the bolt leaves the weapon's head (a staff's, a wand's, a crossbow's
             -- front), an arrow the bow in the hand: not the middle of the chest
             local from=nil
-            pcall(function()
+            CombatFx.safe(function()
                 local shooter=Players:GetPlayerByUserId(d.player)
                 local sch=shooter and shooter.Character
                 if sch then from=WeaponFx.shotFrom(sch,a) end
@@ -966,7 +960,7 @@ function HunterLive.start(opts: any?)
             -- (mage beams) the beam of this weapon: its family's pattern at its rank, in its
             -- element's (or enchant's) colours (Hunter/MageBeams, client/MageBeamFx)
             local beamParts=0
-            pcall(function()
+            CombatFx.safe(function()
                 local MageBeamFx=require(script.Parent:WaitForChild("MageBeamFx"))
                 local shooter=Players:GetPlayerByUserId(d.player)
                 local spec=MageBeamFx.forCharacter(shooter and shooter.Character,d)
@@ -993,7 +987,7 @@ function HunterLive.start(opts: any?)
                 sparks.Acceleration=Vector3.new(0,-29,0) sparks.SpreadAngle=Vector2.new(100,100)
                 sparks.Size=NumberSequence.new(.38,0) sparks.LightEmission=.85
                 sparks.Color=ColorSequence.new(Color3.new(1,1,1),tint)
-                sparks:Emit(if d.heavy then 15 else 8)
+                require(script.Parent:WaitForChild("FxWatch")).emit(sparks,if d.heavy then 15 else 8)
                 Debris:AddItem(anchor,.6)
             end
             local impact=fxPart({Name="SpellBloom",Shape=Enum.PartType.Ball,Size=Vector3.one*.36,Position=b,Color=tint,Material=Enum.Material.Neon},fxRoot)
@@ -1435,6 +1429,7 @@ function HunterLive.start(opts: any?)
 		faceAim(at)
 		return at
 	end
+	local KEEP = 0.4 -- (seconds a move or a dodge pressed too soon is kept)
 	useAbility = function(slot: string)
 		local ch = player.Character
 		if not ch then
@@ -1460,7 +1455,17 @@ function HunterLive.start(opts: any?)
 			Event:FireServer("skill", { slot = slot, aim = at })
 			return
 		end
-		if (readyAt[slot] or 0) > os.clock() then
+		-- (a hair's breadth is now: AttackBuffer fires what has less than a thousandth left)
+		if (readyAt[slot] or 0) - os.clock() > 0.004 then
+			-- (pressed a moment too soon: kept, and off the instant it is ready. Longer than that, its
+			-- button shakes its head: a press is never met with nothing)
+			local due = readyAt[slot]
+			if due - os.clock() <= KEEP then
+				require(script.Parent.AttackBuffer).press({ action = "skill", sure = true, solo = true, ready = function() return (readyAt[slot] or 0) - os.clock() end, fire = function() useAbility(slot) end })
+			else
+				hud:refuse(slot)
+				abilitySfx("notReady", slot)
+			end
 			return
 		end
 		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
@@ -1469,6 +1474,7 @@ function HunterLive.start(opts: any?)
 				lastNoMana = os.clock()
 				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
+			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
 			return
 		end
@@ -1539,7 +1545,8 @@ function HunterLive.start(opts: any?)
 		require(script.Parent.AttackBuffer).step()
 		Steer.step(dt)
 	end
-	local function tryDodge(wanted: string?)
+	local tryDodge: (string?) -> ()
+	function tryDodge(wanted: string?)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not ch or not hum or hum.Health <= 0 then
@@ -1549,6 +1556,18 @@ function HunterLive.start(opts: any?)
 		-- second at most), then you are away
 		local anim = require(script.Parent.PlayerAnim) :: any
 		local where, left = anim.phase(ch)
+		-- (none left, or the last one hardly over: kept if it is nearly back, else its button says no)
+		local wait = if where == "strike" then 0 else Dash.wait()
+		if wait > 0.004 then
+			if wait <= KEEP then
+				local due = os.clock() + wait + 0.03 -- (never at the server a hair before it counts)
+				require(script.Parent.AttackBuffer).press({ action = "dodge", sure = true, solo = true, ready = function() return due - os.clock() end, fire = function() tryDodge(wanted) end })
+			else
+				hud:refuse("dodge")
+				abilitySfx("notReady", "dodge")
+			end
+			return
+		end
 		local function go()
 			local kind = Dash.try(wanted or "roll")
 			if kind then
@@ -1557,6 +1576,9 @@ function HunterLive.start(opts: any?)
 				end
 				anim.stringEvent(if kind == "roll" then "roll" else "dash")
 				Steer.stop()
+			elseif Dash.wait() > 0 then
+				hud:refuse("dodge")
+				abilitySfx("notReady", "dodge")
 			end
 		end
 		if where == "strike" then
@@ -2026,6 +2048,20 @@ function HunterLive.start(opts: any?)
 			return a.ab.name < b.ab.name
 		end)
         footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,pickSlot)
+		-- (never a blank list: on its way, didn't come, or nothing fits)
+		if #rows == 0 then
+			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
+			if any then
+				GuiKit.note(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ". Press ALL to see the rest.", 1)
+			elseif barState.asked == "failed" then
+				GuiKit.failed(list, 1, nil, function()
+					panel.Visible = false
+					HunterLive.openLoadout()
+				end)
+			else
+				GuiKit.note(list, if barState.asked then "No moves yet. You get your first ones when you awaken." else "Loading...", 1)
+			end
+		end
 		for i, r in rows do
 			if i > 80 then
 				break
@@ -2064,13 +2100,17 @@ function HunterLive.start(opts: any?)
 			panel.Visible = false
 			return
 		end
-		local res = call("hwSkillBar")
-		if res and res.bar then
-			barState = res.bar
-		end
+		-- (up at once with the moves you had; then as the server has them)
 		refreshChips()
 		panel.Visible = true
 		rebuild()
+		local res = call("hwSkillBar")
+		barState = if res and res.bar then res.bar else barState
+		barState.asked = if res and res.bar then "here" else "failed"
+		if panel.Visible then
+			refreshChips()
+			rebuild()
+		end
 	end
 	HunterLive.openLoadout = openLoadout
 
@@ -2412,6 +2452,12 @@ function HunterLive.start(opts: any?)
 		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind, status = d.status, element = d.element, mine = if d.by then d.by == player.UserId else nil })
 		abilitySfx("dmg", d) -- (sfx) a move's blow on one more foe
 	end
+	-- the moments with a sound of their own (client/HitSfx)
+	local function hitMoment(name: string, at: Vector3, own: boolean)
+		pcall(function()
+			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
+		end)
+	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)
 		if mine(d) then
@@ -2423,7 +2469,7 @@ function HunterLive.start(opts: any?)
 		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
 			hud:hit(#d.targets)
 			-- (v-flash) a long chain glows hotter; every tenth hit bursts gold round you
-			pcall(CombatFx.comboHit, #d.targets, v3(d.targets[1]) + Vector3.new(0, 2, 0))
+			CombatFx.safe("comboHit", #d.targets, v3(d.targets[1]) + Vector3.new(0, 2, 0))
 		end
 	end
 	-- a heavy blow being wound up: { player, at, time, element }
@@ -2438,7 +2484,7 @@ function HunterLive.start(opts: any?)
 			local at = v3(d.at) + Vector3.new(0, 2.5, 0)
 			local color = if type(d.element) == "string" and d.element ~= "none" then elColor(d.element, "core") else K.warn
 			-- (vfx) motes drawn in, a ring tightening on the floor, a light swelling
-			pcall(CombatFx.windup, at, color, tonumber(d.time) or 0.45, v3(d.at).Y - 2.9)
+			CombatFx.safe("windup", at, color, tonumber(d.time) or 0.45, v3(d.at).Y - 2.9)
 		end
 	end
 	function COMBAT_FX.dodge(d: any)
@@ -2457,19 +2503,20 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.dodged(d: any)
 		if d.at and near(d.at) then
 			if d.counter and mine(d) then
-				pcall(function()
+				CombatFx.safe(function()
 					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
 					StringsHud.counter()
 					CombatFx.slowmo(0.16, 0.45)
+					hitMoment("perfect", v3(d.at), true)
 				end)
 			end
 			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
             CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0),label,C.accentHi)
             if d.riposte then
-                pcall(CombatFx.emitAt,"ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
+                CombatFx.safe("emitAt","ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
                 if d.player==player.UserId then sound("bell.chime",nil,.32,1.42) end
             end
-			pcall(CombatFx.emitAt, "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
+			CombatFx.safe("emitAt", "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
 		end
 	end
 	function COMBAT_FX.block(d: any)
@@ -2479,8 +2526,8 @@ function HunterLive.start(opts: any?)
 			-- (vfx) sparks spray off the guard, a shield flares
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
-			pcall(CombatFx.guard, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, K.guard, mine(d))
-			sound("weapon.blunt.hit", at, 0.7, 1.2)
+			CombatFx.safe("guard", at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, K.guard, mine(d))
+			hitMoment("block", at, mine(d))
 		end
 	end
 	function COMBAT_FX.parry(d: any)
@@ -2491,13 +2538,13 @@ function HunterLive.start(opts: any?)
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
 			if mine(d) then
-				pcall(function()
+				CombatFx.safe(function()
 					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
 					StringsHud.counter()
 				end)
 			end
-			pcall(CombatFx.parry, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
-			sound("weapon.sword.hit", at, 1)
+			CombatFx.safe("parry", at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
+			hitMoment("parry", at, mine(d))
 		end
 	end
 	function COMBAT_FX.plunge(d: any)
@@ -2505,17 +2552,17 @@ function HunterLive.start(opts: any?)
 			local at = v3(d.at)
 			local pal = CombatFx.palette(d.element)
 			local color = (pal and pal.core) or Color3.fromRGB(255, 220, 160)
-			pcall(CombatFx.slam, at, tonumber(d.radius) or 10, color, true)
-			pcall(CombatFx.impact, at + Vector3.new(0, 1, 0), { element = d.element, weight = 2 })
+			CombatFx.safe("slam", at, tonumber(d.radius) or 10, color, true)
+			CombatFx.safe("impact", at + Vector3.new(0, 1, 0), { element = d.element, weight = 2 })
 			if d.player == player.UserId then
-				pcall(CombatFx.shake, 0.9)
+				CombatFx.safe("shake", 0.9)
 				PlayerCamera.kick("land")
 				if d.hit then
-					pcall(CombatFx.hitstop, 0.07)
+					CombatFx.safe("hitstop", 0.07)
 				end
 			end
 			for _, t in d.targets or {} do
-				pcall(CombatFx.sparks, v3(t), color, 8, Vector3.new(0, 1, 0))
+				CombatFx.safe("sparks", v3(t), color, 8, Vector3.new(0, 1, 0))
 			end
 		end
 	end
@@ -2525,40 +2572,40 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at, 400) then
 			local at = v3(d.at)
 			CombatWorld.word(at + Vector3.new(0, 6, 0), string.format("WAVE %d / %d", tonumber(d.wave) or 2, tonumber(d.waves) or 2), K.danger)
-			pcall(CombatFx.slam, at, 14, Color3.fromRGB(255, 90, 80), true)
+			CombatFx.safe("slam", at, 14, Color3.fromRGB(255, 90, 80), true)
 		end
 	end
 	function COMBAT_FX.shield(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at)
 			if d.broke then
-				pcall(CombatFx.shards, at, 14, Color3.fromRGB(170, 210, 255), 6)
-				pcall(CombatFx.flash, at, Color3.fromRGB(200, 230, 255), 8)
+				CombatFx.safe("shards", at, 14, Color3.fromRGB(170, 210, 255), 6)
+				CombatFx.safe("flash", at, Color3.fromRGB(200, 230, 255), 8)
 				CombatWorld.word(at + Vector3.new(0, 5, 0), "SHIELD BROKEN", K.gold)
 			else
-				pcall(CombatFx.sphere, at, Color3.fromRGB(150, 200, 255), 4, 7, 0.45, Enum.Material.ForceField)
+				CombatFx.safe("sphere", at, Color3.fromRGB(150, 200, 255), 4, 7, 0.45, Enum.Material.ForceField)
 			end
 		end
 	end
 	function COMBAT_FX.rest(d: any)
 		if d.at and near(d.at, 400) then
 			local at = v3(d.at)
-			pcall(CombatFx.groundRing, at, Color3.fromRGB(110, 230, 150), 12, {})
-			pcall(CombatFx.light, at + Vector3.new(0, 3, 0), Color3.fromRGB(140, 255, 180), 2, 10, 24, 2.5)
+			CombatFx.safe("groundRing", at, Color3.fromRGB(110, 230, 150), 12, {})
+			CombatFx.safe("light", at + Vector3.new(0, 3, 0), Color3.fromRGB(140, 255, 180), 2, 10, 24, 2.5)
 		end
 	end
 	function COMBAT_FX.rescued(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at)
-			pcall(CombatFx.flourish, at, "holy", 1.2)
+			CombatFx.safe("flourish", at, "holy", 1.2)
 			CombatWorld.word(at + Vector3.new(0, 5, 0), "RESCUED: " .. string.upper(tostring(d.name or "A HUNTER")), K.heal)
 		end
 	end
 	function COMBAT_FX.collapse(d: any)
 		if d.at and near(d.at, 400) then
 			local at = v3(d.at)
-			pcall(CombatFx.shakeAt, at, 0.8, 200)
-			pcall(CombatFx.debris, at + Vector3.new(0, 20, 0), 12, Color3.fromRGB(110, 100, 90), 30, 1.2)
+			CombatFx.safe("shakeAt", at, 0.8, 200)
+			CombatFx.safe("debris", at + Vector3.new(0, 20, 0), 12, Color3.fromRGB(110, 100, 90), 30, 1.2)
 			CombatWorld.word(at + Vector3.new(0, 8, 0), "THE ROOM IS COMING DOWN", K.danger)
 		end
 	end
@@ -2569,12 +2616,12 @@ function HunterLive.start(opts: any?)
 			if who and (who:GetAttribute("Elite") or who:GetAttribute("Boss") or who:GetAttribute("Mid")) then
 				CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
 			end
-			pcall(CombatFx.stagger, v3(d.at), who, 1) -- (vfx) stars over its head
+			CombatFx.safe("stagger", v3(d.at), who, 1) -- (vfx) stars over its head
 		end
 	end
 	function COMBAT_FX.door(d: any)
 		if d.at then
-			pcall(CombatFx.door, v3(d.at) + Vector3.new(0, 4, 0)) -- (vfx) light pouring through it
+			CombatFx.safe("door", v3(d.at) + Vector3.new(0, 4, 0)) -- (vfx) light pouring through it
 			sound("gate.enter", v3(d.at), 0.8)
 		end
 	end
@@ -2586,7 +2633,7 @@ function HunterLive.start(opts: any?)
 			-- (vfx) a golden wave out from you
 			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if hrp then
-				pcall(CombatFx.roomClear, hrp.Position)
+				CombatFx.safe("roomClear", hrp.Position)
 			end
 		end
 	end
@@ -2594,7 +2641,7 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
         Notices.fight({ rank = 2,title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
-        sound("frost.shatter",p,.84,.82)
+        hitMoment("guardBreak",p,near(d.at,60))
         local gold=Color3.fromRGB(255,194,91)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
         local root=player.Character and player.Character.PrimaryPart
@@ -2603,7 +2650,7 @@ function HunterLive.start(opts: any?)
             local okB,tint,how=pcall((require(script.Parent.HitFeel) :: any).breaks,player.Character)
             pcall((require(script.Parent.BlowFx) :: any).guardBreak,p,toward,if okB then tint else gold,if okB then how else nil)
         end
-        pcall(CombatFx.groundRing,p-Vector3.yAxis*2,gold,11,{dust=true})
+        CombatFx.safe("groundRing",p-Vector3.yAxis*2,gold,11,{dust=true})
         if near(d.at,60) then
             local who=CombatFx.nearestModel(p)
             CombatFx.hitstop(.13,who)
@@ -2627,7 +2674,7 @@ function HunterLive.start(opts: any?)
 				pcall(WorldSfx.boss, "phase", broot, { voice = who, rank = (boss :: any):GetAttribute("Rank"), far = 400 })
 			end
 			if broot then
-				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3, (tonumber((boss :: any):GetAttribute("Size")) or 2) * 1.8)
+				CombatFx.safe("bossPhase", broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3, (tonumber((boss :: any):GetAttribute("Size")) or 2) * 1.8)
 				-- (it throws its head back and roars as it turns: client/MonsterAnim reads Casting)
 				local was = (boss :: any):GetAttribute("Casting")
 				if was == nil then
@@ -2639,8 +2686,8 @@ function HunterLive.start(opts: any?)
 					end)
 				end
 			else
-				pcall(CombatFx.impactFrame, "black")
-				pcall(CombatFx.shake, 1)
+				CombatFx.safe("impactFrame", "black")
+				CombatFx.safe("shake", 1)
 			end
 		end
 	end
@@ -2678,7 +2725,7 @@ function HunterLive.start(opts: any?)
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
 			CombatWorld.damage({ at = at, amount = d.amount, kind = "heal" })
 			local who = Players:GetPlayerByUserId(d.player or 0)
-			pcall(CombatFx.potion, at, who and who.Character) -- (vfx) a green swirl rising round you
+			CombatFx.safe("potion", at, who and who.Character) -- (vfx) a green swirl rising round you
 			sound("city.crystal", at, 0.7, 1.2)
 		end
 		if d.saved and mine(d) then
@@ -2724,7 +2771,7 @@ function HunterLive.start(opts: any?)
 			Notices.fight({ rank = 1, title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
 		end
 		if d.at and near(d.at) then
-			pcall(CombatFx.potion, v3(d.at) + Vector3.new(0, 3, 0), nil)
+			CombatFx.safe("potion", v3(d.at) + Vector3.new(0, 3, 0), nil)
 		end
 	end
 	-- you pulled out and the others fight on: your own results
@@ -2846,7 +2893,7 @@ function HunterLive.start(opts: any?)
 				CombatWorld.clear()
 				if was then
 					-- (v-flash) the fight's over: every effect, the camera and time put back
-					pcall(CombatFx.cleanup)
+					CombatFx.safe("cleanup")
 				end
 			end
 		end
@@ -3018,6 +3065,20 @@ function HunterLive.start(opts: any?)
 			turned = false
 			hum.AutoRotate = true
 		end
+	end
+
+	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
+	function HunterLive.tipFacts(): any
+		local ch = player.Character
+		local inside = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
+		local room = type(dungeon) == "table" and dungeon.room
+		return {
+			gate = inside,
+			near = nearest ~= nil,
+			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			busy = Cinematics.active() == true or ch == nil,
+		}
 	end
 
 	-- ── cutscenes and the camera: what they need to know of this client ──
@@ -3230,7 +3291,7 @@ function HunterLive.start(opts: any?)
 			setTarget(nil, false)
 			hud:settle()
 			CombatWorld.clear()
-			pcall(CombatFx.cleanup)
+			CombatFx.safe("cleanup")
 			-- (the last Gate's state goes with you: walking out again starts clean)
 			if dungeon then
 				dungeon = nil
@@ -3844,8 +3905,12 @@ function HunterLive.start(opts: any?)
     if bag then bag:Destroy() end
     local old=gui:FindFirstChild("CityMap")
     if old then old:Destroy() return end
-    local res=call("hwPlaces",{})
-    if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
+    -- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
+    GuiKit.fetch({parent=gui,name="CityMap",title="Map",size=Vector2.new(480,640),zIndex=80},function(h)
+        local r=call("hwPlaces",{})
+        h.words=r and r.error
+        return if r and r.places then r else nil
+    end,function(res)
     places=res.places
     local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Salt pans","Gull Hill","Jungle brood","Ravine","Cliff hive","Drowned cove","Fallen crown","Lighthouse","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
@@ -3872,8 +3937,20 @@ function HunterLive.start(opts: any?)
             end
         end
     end
+    -- (two places close by don't lie on each other, nor on you: the later one steps aside)
+    local set={Vector2.zero}
     local function pin(v,t,color)
-     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5+.44*(v.X-here.X)/size,.5+.42*(v.Z-here.Z)/size),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
+     local at=Vector2.new(195*(v.X-here.X)/size,90*(v.Z-here.Z)/size)
+     if t~="" then
+      for try=0,24 do
+       local a,r=try*2.4,try*3.2
+       local p=Vector2.new(math.clamp(at.X+math.cos(a)*r,-196,196),math.clamp(at.Y+math.sin(a)*r,-92,92))
+       local free=true
+       for _,q in set do if (p-q).Magnitude<27 then free=false break end end
+       if free or try==24 then at=p table.insert(set,p) break end
+      end
+     end
+     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,math.floor(at.X),.5,math.floor(at.Y)),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
      make("UICorner",{CornerRadius=UDim.new(1,0)},b)
      return b
     end
@@ -3891,7 +3968,7 @@ function HunterLive.start(opts: any?)
     end
     -- (you, in the middle: always over the rest)
     local me=pin(here,"",C.accent)
-    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3
+    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3 me.Active=false me.Interactable=false
     make("UIStroke",{Color=C.text,Thickness=2},me)
     -- the ways to get about, then the places
     local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
@@ -3908,6 +3985,7 @@ function HunterLive.start(opts: any?)
      pin(point,tostring(i)).Activated:Connect(route)
      GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." studs",height=44,selected=target==name,onClick=route})
     end
+    end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
@@ -4104,6 +4182,14 @@ function HunterLive.start(opts: any?)
 			panel.Visible = false
 		end },
 	} })
+	-- (K: whichever of the three is up, the same key closes it)
+	HunterLive.openProgress = function()
+		if classPages.at() then
+			classPages.closed()
+		else
+			openProgress()
+		end
+	end
 	progDock = place("skills", function()
 		classPages.open()
 	end)

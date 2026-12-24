@@ -423,6 +423,19 @@ function Checks.mine(): { any }
 		end
 	end)
 	table.insert(out, moves)
+	-- (what failed while drawing since the game started, and how many pieces had no room)
+	local drawn = { name = "Effects drawn", n = 0, wrong = 0, bad = {} }
+	pcall(function()
+		local r = client("FxWatch").report()
+		drawn.n = client("FxShipped").drawn
+		for name, e in r.failed do
+			table.insert(drawn.bad, string.format("%s failed %d times: %s", name, e.n, string.sub(e.err, 1, 120)))
+		end
+		drawn.wrong = #drawn.bad
+		local lost = (r.lost["an emitter"] or 0) + (r.lost["a beam"] or 0)
+		drawn.name = string.format("Effects drawn with %s (%d pieces had no room)", if client("CombatFx").pictures() then "our pictures" else "Roblox's particles", lost)
+	end)
+	table.insert(out, drawn)
 	return out
 end
 

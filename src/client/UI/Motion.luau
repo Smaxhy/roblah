@@ -628,6 +628,7 @@ function Motion.stateOf(button: Instance): any
 		loading = rec.loading,
 		running = rec.running,
 		dropped = rec.dropped,
+		lit = rec.lit,
 		ripples = rec.ripples,
 		loops = #rec.loops,
 		cleaned = rec.cleaned,

@@ -120,7 +120,9 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		w0.clear()
 		order = 0
 		if not d or not d.ok then
-			row((d and d.error) or "Couldn't load the war screen. Try again.")
+			Kit.failed(list, nextOrder(), d and d.error, function()
+				task.spawn(paint)
+			end)
 			return
 		end
 		local rec = d.record or {}

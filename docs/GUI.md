@@ -226,6 +226,35 @@ middle, what you wear around you, the piece you picked in full beside it (under 
 picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
 sorted by weapons, armour and worn pieces.
 
+## The order of the screen
+
+`client/UI/Layers.luau` owns who has the screen, so two windows are never on it together. Back to front:
+
+| Kind | What | Who hides it |
+| --- | --- | --- |
+| (none) | bars, the one line, the corner, pills | nothing hides them; they are under everything |
+| menu, panel, full | a window: menu, map, bag, class, boards | the newest one; a question, results, a scene, the mod menu |
+| card | a decision in your life | results and scenes |
+| ask | a question over any of them (leave the Gate?) | results, scenes, the mod menu |
+| results | what a Gate gave | scenes |
+| scene | a cutscene, Rank Day, YOU FELL | nothing |
+| mod | the mod menu, a tool | nothing. Windows step aside for it; a card, results or a scene go on under it |
+
+What is covered is hidden and comes back. `Kit.window`, `HunterUi.modal`, Sheets, Prompt and EventCard
+register themselves; a window made by hand calls `Layers.open` or `Layers.toggle`. Backspace and B close
+the one on top. An answer to a press is a slim line beside the window, never a second window.
+A card that comes while you walk the city waits in your life: MY LIFE has a dot, the mod menu's answer
+says so. `tests/layers_check` opens every pair; `tests/press_check` presses every button of every screen.
+
+BACK TO MY LIFE is the one filled button of the walked city: in sight in the city, in a Gate, in a fight
+and over every window.
+
+## The first time
+
+One short line, at the thing it speaks of (`UI/FirstTips`): a year, the licence, the city (MY LIFE), a Gate,
+a fight, a skill point, the forge. One at a time, never over a window, gone when you have done it, once an
+account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six short cards; the long pages stay in the Guide.
+
 ## Notices: what comes up by itself
 
 One queue decides it, `src/client/Notices.luau`; `UI/Alerts` draws the one small card. No screen

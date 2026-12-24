@@ -78,7 +78,7 @@ function Dash.left(): (number, number)
     end
 	local t = now()
 	for k = #st.back, 1, -1 do
-		if st.back[k] <= t then
+		if st.back[k] <= t + 0.005 then
 			table.remove(st.back, k)
 		end
 	end
@@ -99,6 +99,16 @@ function Dash.cooldown(): (number, number)
 	end
 	local left = soonest - t
 	return math.clamp(left / Dash.BACK, 0, 1), left
+end
+
+-- seconds until the next one may start: 0 now (a charge in hand and the last one over)
+function Dash.wait(): number
+	local gap = math.max(0, st.last + Dash.GAP - now())
+	if Dash.left() > 0 then
+		return gap
+	end
+	local _, back = Dash.cooldown()
+	return math.max(gap, back)
 end
 
 -- what the body is doing (tests put their own in Dash._sense)
@@ -247,7 +257,7 @@ function Dash.try(wanted: string?): string?
 	end
 	local t = now()
 	local left = Dash.left()
-	if left <= 0 or t - st.last < Dash.GAP then
+	if left <= 0 or t - st.last < Dash.GAP - 0.005 then
 		if opts.onEmpty and left <= 0 then
 			pcall(opts.onEmpty)
 		end

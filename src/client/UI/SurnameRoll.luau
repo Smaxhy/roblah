@@ -85,7 +85,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 				Kit.text({ Text = Format.escape(reading.flavor), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = page })
 			end
 		end
-		local narrow = content.AbsoluteSize.X > 0 and content.AbsoluteSize.X < 520
+		local narrow = Kit.sizeOf(content).X < 520
 		for i, t in album.tiers do
 			local color = if t.color then Theme.rgb(t.color) else C.text
 			Kit.text({ Text = Format.color(string.upper(t.name), color) .. "  ·  " .. Format.color(string.format("%d of %d found", t.seen, t.total), C.sub), FontFace = F.display, TextSize = 14, LayoutOrder = 10 * i, ZIndex = 2, Parent = content })

@@ -577,9 +577,20 @@ def beam_items(cam, b):
     return [((mid[0][2] + mid[1][2]) / 2, "beam", out)]
 
 
-def paint_beam(cv, cam, segs):
+def paint_beam(cv, cam, segs, texmap=None):
     segs = [g for g in segs if 1 - g[3] > 0.01 and g[2] > 0.001]
     if not segs:
+        return
+    # (a short one with a picture on it is a card facing the camera: the picture itself, stretched along it)
+    b0 = segs[0][5]
+    a, z = segs[0][0], segs[-1][1]
+    wpx = segs[0][2] / a[2] * cam.focal
+    long = math.hypot(z[0] - a[0], z[1] - a[1])
+    if texmap is not None and b0.get("tex") and 1 < wpx and long < wpx * 2.2 and b0.get("light", 1) >= 0.5:
+        img = texture(tex_name(b0["tex"], texmap)).resize((max(2, int(long)), max(2, int(wpx))), Image.BILINEAR)
+        img = img.rotate(-math.degrees(math.atan2(z[1] - a[1], z[0] - a[0])), expand=True, resample=Image.BILINEAR)
+        cv.add(img, int((a[0] + z[0]) / 2 - img.size[0] / 2), int((a[1] + z[1]) / 2 - img.size[1] / 2),
+               scale=(1 - segs[0][3]) * min(1.6, 0.55 + b0["bright"] * 0.12), tint=segs[0][4], glow=0.7)
         return
     def wide(g):
         return float(max(1.0, g[2] / ((g[0][2] + g[1][2]) / 2) * cam.focal))
@@ -886,7 +897,7 @@ def render(scene, i, bursts, texmap):
         if kind == "part":
             paint_part(cv, data)
         elif kind == "beam":
-            paint_beam(cv, cam, data)
+            paint_beam(cv, cam, data, texmap)
         elif kind == "sprite":
             paint_sprite(cv, cam, data)
         elif kind == "plane":

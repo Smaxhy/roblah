@@ -1155,6 +1155,15 @@ local STATES = {
 		end,
 	},
 	{
+		name = "fight-corner",
+		note = "A boss fight with the corner of the walked city over it: BACK TO MY LIFE stays in sight.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "boss", nil)
+		end,
+	},
+	{
 		name = "fight-menu",
 		note = "The same key in a Gate: the small fight menu, with the fight still in sight.",
 		pack = "BitLeveling",

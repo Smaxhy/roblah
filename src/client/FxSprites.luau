@@ -41,10 +41,21 @@
 
 local Workspace = game:GetService("Workspace")
 
-local FxTextures = require(script.Parent:WaitForChild("FxTextures"))
+local Made = require(script.Parent:WaitForChild("FxTextures"))
 local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local FxSprites = {}
+-- Off, every effect is client/FxShipped's: Roblox's own particles and beams, which show on every device.
+-- (A picture made on the device can be there, with no error at all, and draw nothing: the owner saw it.)
+-- A tester turns ours on in the mod menu to compare them: CombatFx.pictures(true)
+FxSprites.ours = false
+local function mine(tex: string): boolean
+	return FxSprites.ours and Made.has(tex)
+end
+local function pictureOf(tex: string): any
+	return if FxSprites.ours then Made.info(tex) else nil
+end
+FxSprites.ourPicture = pictureOf
 
 FxSprites.CAPS = {
 	high = { sprites = 260, planes = 36 },
@@ -393,7 +404,7 @@ end
 
 -- can a texture be drawn now (built, and room for one more of that kind)?
 function FxSprites.can(tex: string, kind: string?): boolean
-	if not FxTextures.has(tex) then
+	if not mine(tex) then
 		return Shipped.can(tex)
 	end
 	if kind == "plane" then
@@ -403,11 +414,11 @@ function FxSprites.can(tex: string, kind: string?): boolean
 end
 
 function FxSprites.has(tex: string): boolean
-	return FxTextures.has(tex) or Shipped.can(tex)
+	return mine(tex) or Shipped.can(tex)
 end
 -- (our own picture, not a stand-in)
 function FxSprites.built(tex: string): boolean
-	return FxTextures.has(tex)
+	return mine(tex)
 end
 
 -- WHO GOES FIRST WHEN IT IS FULL: other people's pieces (o.own == false) have SHARE of the room and no
@@ -435,7 +446,7 @@ local function room(kind: string, own: boolean?): boolean
 	return false
 end
 function FxSprites.emit(tex: string, o: any): boolean
-	local info = FxTextures.info(tex)
+	local info = pictureOf(tex)
 	if not info and Shipped.can(tex) then
 		return Shipped.emit(tex, o)
 	end
@@ -466,7 +477,7 @@ end
 -- n sprites thrown out of `at`: o.speed = { min, max }, o.dir (a cone round it, o.spread 0..1),
 -- o.sizeRange = { min, max } (a scale on o.size), o.lifeRange = { min, max }
 function FxSprites.burst(tex: string, pos: Vector3, count: number, o: any): number
-	if not FxTextures.has(tex) then
+	if not mine(tex) then
 		return Shipped.burst(tex, pos, count, o)
 	end
 	local made = 0
@@ -523,7 +534,7 @@ end
 FxSprites.planeCF = planeCF
 
 function FxSprites.plane(tex: string, o: any): boolean
-	local info = FxTextures.info(tex)
+	local info = pictureOf(tex)
 	if not info and Shipped.can(tex) then
 		return Shipped.plane(tex, o)
 	end
@@ -573,7 +584,7 @@ end
 -- sprites dropped along a moving point for o.dur seconds (posOf() -> Vector3?, nil ends it):
 -- o.every (seconds between drops), o.sprite (the emit options, at filled in), o.tex
 function FxSprites.trail(posOf: () -> Vector3?, o: any): boolean
-	if not FxTextures.has(o.tex or "glow") then
+	if not mine(o.tex or "glow") then
 		return Shipped.trail(posOf, o)
 	end
 	table.insert(trails, { posOf = posOf, o = o, t = 0, next = 0, last = nil })

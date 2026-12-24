@@ -69,6 +69,7 @@ local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 
 local CombatFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
@@ -105,6 +106,9 @@ local function rootFolder(): Instance?
 end
 
 local poolFolder: Instance? = nil
+-- (if the folder is ever taken away, what stood in it is gone with it: the pools start again, or every
+-- effect after that would quietly move a part that is no longer in the world)
+local poolLost: { () -> () } = {}
 local function pool(): Instance?
 	if poolFolder then
 		local ok, alive = pcall(function()
@@ -112,6 +116,10 @@ local function pool(): Instance?
 		end)
 		if ok and alive then
 			return poolFolder
+		end
+		poolFolder = nil
+		for _, forget in poolLost do
+			forget()
 		end
 	end
 	local parent = rootFolder()
@@ -248,16 +256,34 @@ function CombatFx._initTextures()
 		if S and S.init then
 			S.init({ root = ctx.root })
 		end
-		local T = sibling("FxTextures")
-		if T and T.start and ctx.textures ~= false then
+		local Sh = sibling("FxShipped")
+		if Sh then
+			Sh.wake = CombatFx._clock
+			Sh.tune(quality().tier)
+			Sh.warm()
+		end
+		if S and S.ours and ctx.textures ~= false then
+			CombatFx.pictures(true)
+		end
+	end)
+end
+-- what the effects are drawn with: Roblox's own particles and beams (false, how the game runs), or the
+-- pictures and shapes made on this device (true: the mod menu's "Effect pictures", to compare)
+function CombatFx.pictures(ours: boolean?): boolean
+	local S, T, G = sibling("FxSprites"), sibling("FxTextures"), sibling("GemMesh")
+	if ours ~= nil and S and T then
+		S.ours = ours
+		if G then
+			G.on = ours
+		end
+		if ours then
 			T.start({ tier = if quality().tier == "high" then "high" else "base" })
-			-- (and the faceted shapes: client/GemMesh)
-			local G = sibling("GemMesh")
 			if G then
 				G.start()
 			end
 		end
-	end)
+	end
+	return S ~= nil and S.ours == true
 end
 CombatFx._clock = nil :: any -- (the animation clock's starter, set below)
 -- the sprite layer: our own pictures where this client could build them, what ships with Roblox
@@ -489,6 +515,13 @@ local function newPart(props: any, parent: Instance?): BasePart
 	return p
 end
 CombatFx.newPart = newPart
+-- draw this, and say so if it fails: CombatFx.safe("slam", at, ...) one of these, or a function of the caller's
+function CombatFx.safe(what: any, ...: any): (boolean, ...any)
+	if type(what) == "string" then
+		return Watch.try(what, CombatFx[what], ...)
+	end
+	return Watch.try(string.format("%s:%d", string.match(debug.info(2, "s"), "([%w_]+)[%.\"%]]*$") or "?", debug.info(2, "l")), what, ...)
+end
 
 -- ── one clock for every animation ─────────────────────────────────────────────────
 local jobs: { any } = {}
@@ -513,7 +546,7 @@ local function stepJobs(dt: number)
 		local j = jobs[i]
 		j.t += dt
 		local k = math.clamp(j.t / j.d, 0, 1)
-		local ok = pcall(j.f, k, dt)
+		local ok = Watch.try("an animation", j.f, k, dt)
 		if k >= 1 or not ok then
 			table.remove(jobs, i)
 			if j.done then
@@ -553,7 +586,7 @@ function CombatFx.later(t: number, f: () -> ())
 end
 function later(t: number, f: () -> ())
 	task.delay(t, function()
-		pcall(f)
+		Watch.try("a later beat", f)
 	end)
 end
 
@@ -780,6 +813,10 @@ CombatFx.PRESET = PRESET
 -- ── banks: pooled emitters, one per (preset, colour, size) ────────────────────────────
 local banks: { [string]: any } = {}
 local bankCount = 0
+table.insert(poolLost, function()
+	table.clear(banks)
+	bankCount = 0
+end)
 local MAX_BANKS = 64
 local function ckey(c: Color3): string
 	return string.format("%x%x%x", math.floor(c.R * 15 + 0.5), math.floor(c.G * 15 + 0.5), math.floor(c.B * 15 + 0.5))
@@ -788,15 +825,35 @@ local function sq(s: number): number
 	-- sizes in half-octave steps, so a bank is shared by every effect of about that size
 	return 2 ^ (math.floor(math.log(math.max(0.05, s), 2) * 2 + 0.5) / 2)
 end
+local BANK_WARM, BANK_HOLD, BANK_TWINS = 0.07, 0.034, 5
+-- (a bank moved again in the frame it emitted takes that frame's particles along with it: two places at
+-- once need two banks, so each may have a few twins)
 local function bankFor(name: string, color: Color3, s: number): any?
-	local qs = sq(s)
-	local key = name .. "|" .. ckey(color) .. "|" .. qs
-	local b = banks[key]
-	if b then
-		b.used = os.clock()
-		return b
-	end
 	local pf = pool()
+	local qs = sq(s)
+	local base = name .. "|" .. ckey(color) .. "|" .. qs
+	local now = os.clock()
+	local key, soonest = nil, nil
+	for i = 1, BANK_TWINS do
+		local k = if i == 1 then base else base .. "|" .. i
+		local b = banks[k]
+		if not b then
+			key = k
+			break
+		elseif b.free <= now or b.free > now + 1 then
+			b.free = now
+			b.used = now
+			return b
+		elseif not soonest or b.free < soonest.free then
+			soonest = b
+		end
+	end
+	if not key then
+		if soonest then
+			soonest.used = now
+		end
+		return soonest
+	end
 	local make = PRESET[name]
 	if not pf or not make then
 		return nil
@@ -818,14 +875,15 @@ local function bankFor(name: string, color: Color3, s: number): any?
 			end)
 		end
 	end
-	local ok, built = pcall(function()
+	local ok, built = Watch.try("the preset " .. name, function()
 		local o = make(color, qs)
 		-- (a preset that emits from a volume says how big: the bank's part is that size)
 		local part = newPart({ Name = "Bank_" .. name, Transparency = 1, Size = Vector3.one * (o.box or 0.4) }, pf)
 		local att = Instance.new("Attachment")
 		att.Parent = part
 		local pe = makeEmitter(if o.shape then part else att, o)
-		return { part = part, pe = pe, used = os.clock() }
+		-- (one made only now shows nothing if told to Emit this very frame: `free` is when it first may)
+		return { part = part, pe = pe, used = os.clock(), free = os.clock() + BANK_WARM }
 	end)
 	if not ok then
 		return nil
@@ -844,10 +902,20 @@ local function emitAt(name: string, at: any, count: number, color: Color3?, s: n
 	if not b then
 		return
 	end
-	pcall(function()
-		b.part.CFrame = cf
-		b.pe:Emit(count)
-	end)
+	local now = os.clock()
+	local wait = math.max(0, b.free - now)
+	b.free = now + wait + BANK_HOLD
+	local function go()
+		Watch.try("the preset " .. name, function()
+			b.part.CFrame = cf
+			b.pe:Emit(count)
+		end)
+	end
+	if wait > 0 then
+		later(wait, go)
+	else
+		go()
+	end
 	spent.n += count
 end
 CombatFx.emitAt = emitAt
@@ -1637,6 +1705,25 @@ function CombatFx.debris(pos: Vector3, count: number, color: Color3?, spread: nu
 			end
 			p.CFrame = CFrame.new(here) * CFrame.Angles(spinA * t * 3, spinB * t * 3, 0)
 			p.Transparency = if t > 0.8 then (t - 0.8) * 5 else 0
+		end)
+	end
+end
+
+-- small bits of whatever was struck, thrown the way the blow went and dropping (client/BlowFx).
+-- o: { dir, material, long (a splinter: how many times its width), size, drop (a wet round one) }
+function CombatFx.chips(pos: Vector3, count: number, color: Color3, o: any?)
+	o = o or {}
+	local a = o :: any
+	local dir = if typeof(a.dir) == "Vector3" and a.dir.Magnitude > 0.05 then a.dir.Unit else Vector3.new(0, 1, 0)
+	for _ = 1, n(count, share(pos)) do
+		local v = (dir * 0.8 + Vector3.new(math.random() - 0.5, 0.25 + math.random() * 0.6, math.random() - 0.5) * 1.3).Unit * (7 + math.random() * 8)
+		local s = (a.size or 0.2) * (0.6 + math.random() * 0.8)
+		local size = Vector3.new(s, if a.drop then s else s * 0.6, s * (a.long or 1.2))
+		local turn, spin = CFrame.Angles(math.random() * 6, math.random() * 6, 0), 8 + math.random() * 14
+		livePart(if a.drop then Enum.PartType.Ball else Enum.PartType.Block, { Size = size, Color = color:Lerp(Color3.new(0, 0, 0), math.random() * 0.25), Material = a.material or Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos) * turn, Transparency = 0 }, 0.6, function(p, t)
+			local x = t * 0.6
+			p.CFrame = CFrame.new(pos + v * x + Vector3.new(0, -30 * x * x, 0)) * turn * CFrame.Angles(spin * x, 0, spin * x * 0.7)
+			p.Transparency = if t > 0.7 then (t - 0.7) / 0.3 else 0
 		end)
 	end
 end
@@ -2628,7 +2715,7 @@ local function statusRig(ch: Model, kind: string): any?
 			if t - last > 0.85 then
 				last = t
 				pcall(function()
-					pulse:Emit(1)
+					Watch.emit(pulse, 1)
 				end)
 			end
 		end
@@ -3063,7 +3150,7 @@ local function eliteRig(model: Instance, affix: string): any?
 				if t - last > 0.35 and n1 > 0.2 then
 					last = t
 					pcall(function()
-						crackle:Emit(1)
+						Watch.emit(crackle, 1)
 					end)
 				end
 			end
@@ -4516,47 +4603,9 @@ end
 -- library of Roblox and PSE sounds) ──
 -- o: { element, weight (0..3), crit, family (a weapon family), taken (a blow on you), delay }
 function CombatFx.hitSound(pos: Vector3, o: any?): number
-	o = o or {}
-	local W = sibling("WorldSfx")
-	if not W or not W.play then
-		return 0
-	end
-	local w = math.clamp(tonumber((o :: any).weight) or 1, 0, 3)
-	local el = (o :: any).element
-	local delay = (o :: any).delay or 0
-	local made = 0
-	local function layer(name: string, vol: number, pitch: number?, extra: number?)
-		local ok, played = pcall(W.play, name, pos, { volume = vol, pitch = pitch, delay = delay + (extra or 0) })
-		if ok and played ~= false then
-			made += 1
-		end
-	end
-	-- the body of the blow: the weapon's own hit, or a fist on whoever took it
-	if (o :: any).family then
-		layer("weapon." .. tostring((o :: any).family) .. ".hit", 0.75 + 0.1 * w)
-	elseif (o :: any).fist then
-		layer("fist.hit", 0.7 + 0.1 * w, 1.05 - 0.05 * w)
-	elseif (o :: any).taken then
-		layer(if w >= 2 then "weapon.blunt.hit" else "fist.hit", 0.8 + 0.1 * w)
-	end
-	-- the element in it
-	if type(el) == "string" and el ~= "physical" and el ~= "none" then
-		layer("magic." .. el .. ".impact", 0.4 + 0.12 * w, nil, 0.01)
-	end
-	-- the weight under it: a thump under a heavy one, the ground under a finisher
-	if w >= 1.5 then
-		layer("air.pound", 0.35 + 0.18 * w, 0.95 - 0.08 * w, 0.005)
-	end
-	if w >= 2.5 then
-		layer("earth.crack", 0.45, 0.8, 0.02)
-		layer("cine.impact", 0.35, 1.1, 0.01)
-	end
-	-- a crit: a bright crack on top
-	if (o :: any).crit then
-		layer("volt.crack", 0.45, 1.3)
-		layer("holy.ding", 0.3, 1.5, 0.03)
-	end
-	return made
+	-- (what a blow is heard as: client/HitSfx)
+	local H = sibling("HitSfx")
+	return if H then H.blow(pos, o) else 0
 end
 
 -- ── where the last blows landed, and in what (the damage numbers wear the element) ──────────

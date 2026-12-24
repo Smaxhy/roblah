@@ -1438,8 +1438,9 @@ function Sim:hardWorld(life): boolean
 	return d ~= nil and d.world == "crisis"
 end
 -- LOOT by difficulty: how much of it (0.75, 1, 1.25, 2)
+-- (inside a Gate it is the Gate's: server/HunterLive/Dungeon sets sim.lootFor)
 function Sim:lootMult(life): number
-	local d = self:difficultyDef(life)
+	local d = (self.lootFor and self.lootFor(life)) or self:difficultyDef(life)
 	return (d and tonumber(d.loot)) or 1
 end
 -- an amount of something found, at this life's difficulty (never nothing where there was something)

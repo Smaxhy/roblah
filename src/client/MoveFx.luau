@@ -102,7 +102,7 @@ end
 local function dust(at: Vector3, scale: number, count: number)
 	local CombatFx = sibling("CombatFx")
 	if CombatFx and CombatFx.dust then
-		pcall(CombatFx.dust, at, scale, count)
+		CombatFx.safe("dust", at, scale, count)
 	end
 end
 
@@ -112,7 +112,7 @@ MoveFx.hooks = {
 		local CombatFx = sibling("CombatFx")
 		local hrp = rootOf(model)
 		if CombatFx and CombatFx.afterimage and hrp then
-			pcall(CombatFx.afterimage, model, PALE, 0.4, from or hrp.Position)
+			CombatFx.safe("afterimage", model, PALE, 0.4, from or hrp.Position)
 		end
 	end,
 	dashSpeedLines = function(kind: string, power: number)
@@ -122,7 +122,7 @@ MoveFx.hooks = {
 		local CombatFx = sibling("CombatFx")
 		local hrp = rootOf(model)
 		if CombatFx and CombatFx.shockRing and hrp then
-			pcall(CombatFx.shockRing, from or hrp.Position, Color3.new(1, 1, 1), 7, { dur = 0.3, width = 0.4 })
+			CombatFx.safe("shockRing", from or hrp.Position, Color3.new(1, 1, 1), 7, { dur = 0.3, width = 0.4 })
 		end
 	end,
 	slideDust = function(model: any, dir: Vector3?, from: Vector3?)

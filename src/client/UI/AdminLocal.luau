@@ -74,6 +74,16 @@ function L.run.slow(_ctx: any, job: any): any
 	return { ok = true, toast = if to >= 1 then "Full speed again." else "Effects run at " .. math.floor(to * 100 + 0.5) .. "% on your screen." }
 end
 
+-- ── what the effects are drawn with, on this screen ──
+function L.run.pictures(_ctx: any, job: any): any
+	local fx = fxLib()
+	if not fx or not fx.pictures then
+		return { error = "The effects aren't loaded yet." }
+	end
+	local ours = fx.pictures(job.payload and job.payload.ours == true)
+	return { ok = true, toast = if ours then "Effects use our own pictures. If they vanish, switch back to Roblox." else "Effects use Roblox's particles and beams." }
+end
+
 -- ── cutscenes ── (client/Cinematics registers them; whatever is there is offered)
 local function films(): any
 	local ok, m = pcall(function()

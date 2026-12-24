@@ -41,7 +41,7 @@ local Strings: any = nil
 local function rules(): any
 	if not Strings then
 		pcall(function()
-			Strings = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter:FindFirstChild("ComboStrings") :: any)
+			Strings = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("ComboStrings") :: any)
 		end)
 	end
 	return Strings
@@ -130,10 +130,12 @@ function StringsHud.start(opts: any)
 	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
 end
 
+local watch: () -> ()
 local function say(text: string, color: Color3?, seconds: number)
 	st.tip.Text = (string.gsub(string.gsub(text, "%%L", PressSign.word("L", kindNow())), "%%H", PressSign.word("H", kindNow())))
 	st.tip.TextColor3 = color or C.text
 	st.tip.Visible = true
+	watch()
 	st.tipUntil = os.clock() + seconds
 end
 
@@ -142,6 +144,33 @@ end
 -- press counts and dim before that, so waiting for it is the timing.
 local LESSON = { "L", "L", "H" }
 StringsHud.LESSONS = 2 -- (times done, then gone for good)
+StringsHud.LESSON_FOR = 14 -- (seconds on the screen in all: whoever hasn't done it by then doesn't want it)
+-- Everything here is put away by step(), which the fight calls. When the fight stops calling it (out of
+-- the Gate, a scene, back to your life) this does it instead: nothing is ever left on the screen.
+local function putAway()
+	st.side.Visible, st.tip.Visible = false, false
+	if st.lesson then
+		st.lesson.Visible = false
+	end
+end
+function watch()
+	local mine = st
+	if not mine or mine.watching then
+		return
+	end
+	mine.watching = true
+	task.delay(1, function()
+		mine.watching = false
+		if st ~= mine then
+			return
+		end
+		if os.clock() - (mine.stepAt or 0) > 0.8 then
+			putAway()
+		elseif mine.side.Visible or mine.tip.Visible or (mine.lesson and mine.lesson.Visible) then
+			watch()
+		end
+	end)
+end
 local function known(): boolean
 	if st.learned then
 		return true
@@ -195,6 +224,7 @@ local function lesson(on: boolean)
 		st.lesson = f
 	end
 	st.lesson.Visible = true
+	watch()
 	paintLesson()
 end
 -- a blow of yours, as the lesson sees it. `opens`: seconds until the next press counts
@@ -260,6 +290,7 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 		end
 	end
 	st.side.Visible = not st.small and node ~= "F" and (any or st.flow > 0)
+	watch()
 	lessonBlow(node, opens or 0.25)
 end
 -- a move out of the string: its button is the last tile
@@ -366,6 +397,8 @@ function StringsHud.step(near: boolean?)
 		return
 	end
 	local t = os.clock()
+	local since = math.min(0.5, t - (st.stepAt or t))
+	st.stepAt = t
 	st.near = near == true
 	if known() then
 		if st.lesson and t > (st.lessonGone or 0) then
@@ -380,7 +413,17 @@ function StringsHud.step(near: boolean?)
 		if st.near then
 			st.nearAt = t
 		end
-		lesson(not st.list and t - (st.nearAt or -10) < 2.5)
+		local on = not st.list and t - (st.nearAt or -10) < 2.5
+		lesson(on)
+		if on then
+			st.lessonFor = (st.lessonFor or 0) + since
+			if st.lessonFor > StringsHud.LESSON_FOR and (st.lessonAt or 0) == 0 then
+				st.learned, st.lessonGone = true, t
+				if st.opts.learn then
+					pcall(st.opts.learn)
+				end
+			end
+		end
 	end
 	if st.side.Visible and t > st.shownUntil then
 		st.side.Visible = false

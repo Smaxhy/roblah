@@ -19,6 +19,7 @@
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxHands = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local X: any = FxPieces
 local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
 -- (the plain shapes the faceted ones fall back to: a point stays a point, never a cube)
@@ -555,6 +556,18 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	if ok and wait >= 0.9 and own ~= skybeam then
+		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
+		local over = table.clone(P)
+		over.at = X.onFloor(P, list[1] or P.at, 0)
+		over.shift = nil
+		ok, err = pcall(function()
+			X.seal(over, over.at, P.R * 0.9, wait + 0.15, { draw = wait * 0.7 })
+			X.build(over, function()
+				return over.at + UP * 7
+			end, wait, { R = P.R * 0.6, high = 8 })
+		end)
+	end
 	if ok and list[1] then
 		X.later(wait, function()
 			darkBeat(P, list[1])

@@ -201,6 +201,11 @@ function H.new(opts: any?)
 				h.onEmit(pe, count)
 			end
 		end,
+		BulkMoveTo = function(_, parts, cfs)
+			for i, p in parts do
+				unwrap(p).CFrame = cfs[i]
+			end
+		end,
 		GetPlayingAnimationTracks = function()
 			return {}
 		end,
@@ -335,11 +340,14 @@ function H.new(opts: any?)
 	local touch = O.tier == "low"
 	Loader.globals = {
 		-- (sounds: client/WorldSfx loads too, for a check to listen in on)
-		Random = if O.sounds then { new = function()
+		Random = if O.sounds or O.random then { new = function()
 			return { NextNumber = function(_, a, b)
 				return (a or 0) + math.random() * ((b or 1) - (a or 0))
 			end, NextInteger = function(_, a, b)
 				return math.random(a, b)
+			end, NextUnitVector = function()
+				local v = roblox.Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+				return if v.Magnitude > 0.01 then v.Unit else roblox.Vector3.yAxis
 			end }
 		end } else nil,
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,

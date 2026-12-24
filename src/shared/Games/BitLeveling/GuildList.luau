@@ -415,7 +415,7 @@ local ROWS = {
 	{ id = "rooftop_garden", short = "Rooftop Garden", tier = "small", home = "seoul_mapo", spec = { "elves", "fliers" }, year = 8, color = "green", kind = "club", origin = "a rooftop gardening club whose members awakened one by one" },
 	{ id = "small_hours", short = "Small Hours", tier = "small", home = "seoul_mapo", spec = { "undead", "vermin" }, year = 6, color = "navy", kind = "rescue", origin = "night-shift nurses who took the Gates that open after midnight" },
 	-- Seoul · Guro
-	{ id = "gasan_works", short = "Gasan Works", tier = "mid", home = "seoul_guro", spec = { "mines", "insects" }, year = 3, color = "brown", kind = "workers", origin = "the night crews of an electronics plant whose loading dock opened onto a mine Gate" },
+	{ id = "gasan_works", short = "Gasan Works", tier = "mid", home = "seoul_guro", spec = { "mines", "insects" }, year = 3, color = "brown", kind = "workers", origin = "the night shift of an electronics plant whose loading dock opened onto a mine Gate" },
 	{ id = "steel_sparrow", short = "Steel Sparrow", tier = "mid", home = "seoul_guro", spec = { "fliers", "mines" }, year = 5, color = "blue", kind = "club", origin = "a factory football team that kept playing after half the squad awakened" },
 	{ id = "night_freight", short = "Night Freight", tier = "small", home = "seoul_guro", spec = { "insects", "vermin" }, year = 6, color = "amber", kind = "workers", origin = "delivery riders who knew which warehouses had Gates before the Association did" },
 	{ id = "blue_overalls", short = "Blue Overalls", tier = "small", home = "seoul_guro", spec = { "mines", "insects" }, year = 3, color = "blue", kind = "crew", origin = "a porters' collective that grew tired of carrying other guilds' crystals" },
@@ -554,7 +554,7 @@ local ROWS = {
 	{ id = "metro_lantern", short = "Metro Lantern", tier = "major", home = "moscow", spec = { "undead", "frost" }, year = 2, color = "crimson", kind = "veterans", origin = "the engineers who keep the deep metro running through the winters" },
 	{ id = "snowplough", short = "Snowplough", tier = "small", home = "moscow", spec = { "frost", "vermin" }, year = 6, color = "white", kind = "workers", origin = "the drivers of the city's winter snowplough fleet" },
 	{ id = "white_nights", short = "White Nights", tier = "mid", home = "st_petersburg", spec = { "strange", "water" }, year = 4, color = "indigo", kind = "scholars", origin = "museum keepers from the palace on the river" },
-	{ id = "drawbridge", short = "Drawbridge", tier = "small", home = "st_petersburg", spec = { "water", "undead" }, year = 6, color = "teal", kind = "crew", origin = "the night crews who raise the river bridges so the ships can pass" },
+	{ id = "drawbridge", short = "Drawbridge", tier = "small", home = "st_petersburg", spec = { "water", "undead" }, year = 6, color = "teal", kind = "crew", origin = "the night workers who raise the river bridges so the ships can pass" },
 	{ id = "golden_horn", short = "Golden Horn", tier = "small", home = "vladivostok", spec = { "water", "frost" }, year = 5, color = "gold", kind = "crew", origin = "the crews of the port's icebreakers" },
 	-- Brazil
 	{ id = "paulista", short = "Paulista", tier = "major", home = "sao_paulo", spec = { "orcs", "insects" }, year = 2, color = "green", kind = "agency", origin = "a security firm that guarded the towers on the city's great avenue" },

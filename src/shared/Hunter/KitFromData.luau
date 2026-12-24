@@ -934,17 +934,23 @@ local armsHeld: { [string]: any } = {} -- mesh name -> { tris, em? }
 local armsKept = { tris = 0 }
 local armsBusy, armsOff = false, false
 local armsFails: { [string]: number } = {}
+local armsFirst: { [string]: boolean } = {} -- (asked for by your own weapon or a menu)
+KitFromData.ARMS_OVER = 1.5 -- (those may go this far over ARMS_TRIS: never a block in your own hand)
 KitFromData.ARMS_TRIES = 6 -- (a weapon's mesh is asked for this often before it waits to be asked again)
-KitFromData.armsMade, KitFromData.armsTris, KitFromData.armsDropped, KitFromData.armsAgain = 0, 0, 0, 0
-local function notHalted(): (boolean, string?)
-	return halted == nil, halted
+KitFromData.armsMade, KitFromData.armsTris, KitFromData.armsDropped, KitFromData.armsAgain, KitFromData.armsShort = 0, 0, 0, 0, 0
+-- (safe mode stops the city's meshes, not the weapons: they're few, and counted. It keeps fewer)
+local function armsCap(first: boolean?): number
+	return KitFromData.ARMS_TRIS * (if halted then 0.5 else 1) * (if first then KitFromData.ARMS_OVER else 1)
+end
+local function always(): (boolean, string?)
+	return true, nil
 end
 function KitFromData.arms(): boolean
 	return not armsOff and next(KitCodec.arms()) ~= nil
 end
 -- let go of what no one wears, the longest unworn first, until `room` more triangles fit -> do they?
-function KitFromData.armsTrim(room: number): boolean
-	if KitFromData.armsTris + room <= KitFromData.ARMS_TRIS then
+function KitFromData.armsTrim(room: number, first: boolean?): boolean
+	if KitFromData.armsTris + room <= armsCap() then
 		return true
 	end
 	local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
@@ -958,11 +964,11 @@ function KitFromData.armsTrim(room: number): boolean
 		return (MeshLibrary.wornAt[a] or 0) < (MeshLibrary.wornAt[b] or 0)
 	end)
 	for _, name in idle do
-		if KitFromData.armsTris + room <= KitFromData.ARMS_TRIS * 0.9 then
+		if KitFromData.armsTris + room <= armsCap() * 0.9 then
 			break
 		end
 		local h = armsHeld[name]
-		armsHeld[name], armsAsked[name] = nil, nil
+		armsHeld[name], armsAsked[name], armsFirst[name] = nil, nil, nil
 		MeshLibrary.forget(name)
 		KitFromData.armsTris -= h.tris
 		KitFromData.armsDropped += 1
@@ -973,12 +979,15 @@ function KitFromData.armsTrim(room: number): boolean
 			end)
 		end
 	end
-	return KitFromData.armsTris + room <= KitFromData.ARMS_TRIS
+	return KitFromData.armsTris + room <= armsCap(first)
 end
 -- first: ahead of what's waiting (your own weapon, a menu's)
 function KitFromData.arm(name: string, first: boolean?)
 	if armsOff then
 		return
+	end
+	if first then
+		armsFirst[name] = true
 	end
 	if armsAsked[name] then
 		if first and not armsHeld[name] then
@@ -1013,23 +1022,35 @@ function KitFromData.arm(name: string, first: boolean?)
 		end
 		task.wait() -- (a whole rig asks at once: one batch)
 		while #armsQueue > 0 and not armsOff do
-			local batch, tris = {}, 0
+			local batch, tris, mine = {}, 0, false
 			while #armsQueue > 0 and #batch < 8 do
 				local r = KitCodec.arms()[table.remove(armsQueue, 1) :: string]
+				-- (yours, then the others': a batch is one or the other, so yours never waits on theirs)
+				local own = armsFirst[r[1]] == true
+				if #batch > 0 and own ~= mine then
+					table.insert(armsQueue, 1, r[1])
+					break
+				end
+				mine = own
 				table.insert(batch, r)
 				tris += r[6]
 			end
-			if not KitFromData.armsTrim(tris) then
-				-- (everything kept is being worn: these stay blocks, and may be asked for again)
+			if not KitFromData.armsTrim(tris, mine) then
+				-- (everything kept is being worn: these stay blocks for now, and whoever lacks them
+				-- asks again in a while, when others have gone or put theirs away)
 				for _, r in batch do
 					armsAsked[r[1]] = nil
 				end
-				task.wait(1)
+				KitFromData.armsShort += 1
+				if #armsQueue == 0 or not armsFirst[armsQueue[1]] then
+					task.wait(2)
+					emit("kit", "arms")
+				end
 				continue
 			end
 			local ok, model, rep = pcall(KitFromData.build, "kit", {
 				-- (not stopped by the client's memory: what's kept is counted in triangles, ARMS_TRIS)
-				entries = batch, healthy = notHalted, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+				entries = batch, healthy = always, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
 				worked = KitFromData.armsMade > 0,
 			})
 			if ok and model then
@@ -1058,9 +1079,9 @@ function KitFromData.arm(name: string, first: boolean?)
 					end
 				end
 			end
-			if KitFromData.armsMade == 0 and (halted or (rep and rep.refused)) then
+			if KitFromData.armsMade == 0 and rep and rep.refused then
 				armsOff = true
-				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(halted or rep.why))
+				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(rep.why))
 			elseif again > 0 then
 				KitFromData.armsAgain += again
 				if again == #batch then
