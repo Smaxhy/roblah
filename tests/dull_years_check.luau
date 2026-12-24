@@ -35,6 +35,17 @@ sim.choose = function(self: any, life: any, index: any, approach: any)
 	return choose(self, life, index, approach)
 end
 
+-- (what the year itself dealt: a Gate you went looking for twice is your own doing)
+local direct = pack.lifeStory.direct
+pack.lifeStory.direct = function(self: any, life: any)
+	direct(self, life)
+	if now then
+		for _, id in life.queue do
+			now.dealt[life.age .. id] = true
+		end
+	end
+end
+
 local LIVES = {}
 for _, k in { "e", "c", "a", "civ" } do
 	for i = 1, N do
@@ -42,7 +53,7 @@ for _, k in { "e", "c", "a", "civ" } do
 			weights[j] = if table.find(LET, k) then (if LET[j] == k then 1 else 0) else stock[j]
 		end
 		local life = V.startLife(ctx, V.newProfile("Yoon"), 5000 + i * 41 + #LIVES * 17, nil)
-		now = { life = life, years = {}, kind = k, i = i }
+		now = { life = life, years = {}, dealt = {}, kind = k, i = i }
 		local rec = V.playLife(ctx, life, 700 + i * 11 + #LIVES, { maxAge = 75, people = true })
 		now.last = rec.age
 		table.insert(LIVES, now)
@@ -53,7 +64,7 @@ for j = 1, 6 do
 	weights[j] = stock[j]
 end
 
-local tot = { years = 0, dull = 0, cards = 0, chars = 0, twice = 0, long = 0, crowd = 0, run = 0 }
+local tot = { years = 0, dull = 0, cards = 0, chars = 0, twice = 0, long = 0, crowd = 0, run = 0, dealt = 0 }
 local band = {}
 for b in BANDS do
 	band[b] = { years = 0, dull = 0, cards = 0, chars = 0 }
@@ -69,6 +80,7 @@ for _, L in LIVES do
 			n += 1
 			tot.cards += 1
 			tot.chars += c.chars
+			tot.dealt += if L.dealt[age .. c.id] then 1 else 0
 			table.insert(lens, c.chars)
 			if c.chars > 330 then
 				tot.long += 1
@@ -77,7 +89,7 @@ for _, L in LIVES do
 			if c.open >= 2 then
 				asks += 1
 			end
-			if seen[c.id] then
+			if seen[c.id] and L.dealt[age .. c.id] and not pack.lifeStory.asksGate(c.id) then
 				tot.twice += 1
 				twice[c.id] = (twice[c.id] or 0) + 1
 			end
@@ -114,8 +126,9 @@ for b, r in BANDS do
 end
 local cards = math.max(1, tot.cards)
 print(string.format("  all: %.1f%% dull, longest run of dull years %d, %.1f cards a year, years with 5 cards or more %.1f%%", 100 * tot.dull / tot.years, tot.run, tot.cards / tot.years, 100 * tot.crowd / tot.years))
+print(string.format("  dealt by the year itself: %.1f a year; the rest you went looking for. %d characters to read a year", tot.dealt / tot.years, tot.chars // tot.years))
 print(string.format("  text: half the cards under %d characters, one in ten over %d, %.1f%% over 330", lens[math.ceil(#lens / 2)] or 0, lens[math.ceil(#lens * 0.9)] or 0, 100 * tot.long / cards))
-print(string.format("  the same card twice in a life: %.1f%% of all cards", 100 * tot.twice / cards))
+print(string.format("  the same card dealt twice in a life (not Gates): %.1f%% of all cards", 100 * tot.twice / cards))
 local function top(t: any, n: number): string
 	local ks = {}
 	for k in t do
