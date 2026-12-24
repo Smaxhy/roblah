@@ -24,7 +24,7 @@ Rig.LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 5
 
 function Rig.new(opts: any?): any
 	process.env.LIFESIM_PACK = "BitLeveling"
-	local env = LiveRig.boot({ players = 1, civilians = 1 })
+	local env = LiveRig.boot({ players = 1, civilians = 1, cframe = opts and opts.cframe })
 	env.Config.hunterLive.events = false -- (no city events in the middle of a measurement)
 	local ok, err = env.install()
 	assert(ok, tostring(err))
@@ -165,7 +165,7 @@ function Rig.new(opts: any?): any
 		local main, second = Rig.MAIN[class], Rig.SECOND[class]
 		local cap = capOf(rank)
 		for _, k in { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" } do
-			life.stats[k] = math.floor(cap * (o.stats or (if best then 1 elseif k == main then 0.5 elseif k == second then 0.35 else 0.22)))
+			life.stats[k] = math.floor(cap * (o.stats or (if best then 1 elseif o.kind == "weak" then (if k == main then 0.36 elseif k == second then 0.25 else 0.18) elseif k == main then 0.5 elseif k == second then 0.35 else 0.22)))
 		end
 		life.stats.vitality = math.max(life.stats.vitality, 100)
 		-- skills: everything the rank allows (best), or the class's first path (typical)
@@ -186,14 +186,15 @@ function Rig.new(opts: any?): any
 			table.insert(life.traits, Builds.traitId(arch.id))
 		end
 		-- the weapon
-		local base = weaponOfClass(class, o.grade or (if best then 6 else rank), o.family)
+		local weak = o.kind == "weak" -- (last rank's plain weapon, never forged, and half the training)
+		local base = weaponOfClass(class, o.grade or (if best then 6 elseif weak then math.max(1, rank - 1) else rank), o.family)
 		local gear
 		if best then
 			gear = Weapons.gearId(base, 5, true, {
 				{ id = "keen", lv = 5 }, { id = "infuse", param = "fire", lv = 5 }, { id = "ruin", lv = 5 }, { id = "precision", lv = 5 }, { id = "gatebreaker", lv = 5 }, { id = "momentum", lv = 5 },
 			})
 		else
-			gear = Weapons.gearId(base, if rank >= 4 then 2 else 1, false, if rank >= 3 then { { id = "keen", lv = 1 } } else nil)
+			gear = if weak then Weapons.gearId(base, 1, false, nil) else Weapons.gearId(base, if rank >= 4 then 2 else 1, false, if rank >= 3 then { { id = "keen", lv = 1 } } else nil)
 		end
 		if o.weapon ~= nil then
 			gear = o.weapon or nil
@@ -202,7 +203,7 @@ function Rig.new(opts: any?): any
 		life.weaponXp = {}
 		if gear then
 			local xp = 0
-			for lv = 1, (if best then WL.MAX else 2 + rank) - 1 do
+			for lv = 1, (o.wlevel or (if best then WL.MAX elseif weak then 2 else 2 + rank)) - 1 do
 				xp += WL.need(lv)
 			end
 			life.weaponXp[gear] = xp
@@ -336,7 +337,8 @@ function Rig.new(opts: any?): any
 			local wait = Feel.blow(ch:GetAttribute("WeaponFamily"), st or 1, ch:GetAttribute("AttackHaste") or 1).wait
 			env.tick(math.max(0.12, wait - 0.7 + 0.06))
 		end
-		out.tempo = Feel.of(ch:GetAttribute("WeaponFamily")).tempo
+		out.family, out.weapon = ch:GetAttribute("WeaponFamily"), ch:GetAttribute("WeaponBase")
+		out.tempo = Feel.of(out.family).tempo
 		local _ = real
 		-- (one share of the weapon, by the step that shows it cleanest: a build that crits most of the
 		-- time may leave a step only its Starfalls. The chain's four blows average 1.3 of it)
@@ -352,15 +354,23 @@ function Rig.new(opts: any?): any
 		-- the bar's best move of each slot
 		local names = {}
 		for _, slot in { "Q", "E", "R", "G" } do
-			local m = rig.dummy(r, 9)
 			for _ = 1, 60 do
 				env.tick(1)
 			end
+			-- (back where they stood: the last move may have carried them off)
+			ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+			local m = rig.dummy(r, 7)
 			m.exposedUntil, m.weakUntil = 0, 0
 			local at = #env.serverLog.all + 1
 			send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
-			for _ = 1, 60 do
-				env.tick(0.25)
+			-- (a move that waits for its key again gets it, a moment after each time it asks)
+			local plays, asked = env.S.HunterLive.power.plays, 0
+			for k = 1, 150 do
+				env.tick(0.1)
+				if plays and k >= 6 and k % 5 == 0 and asked < 4 and plays.waiting(player, slot) then
+					asked += 1
+					send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
+				end
 			end
 			local total, _, top = sumDmg(at)
 			out[slot] = total

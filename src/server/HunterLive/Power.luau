@@ -42,6 +42,7 @@ function Power.install(L: any): any
 	local Forge = require(hunter:WaitForChild("Forge")) :: any
 	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
 	local WeaponFeel = require(hunter:WaitForChild("WeaponFeel")) :: any
+	local WeaponTraits = require(hunter:WaitForChild("WeaponTraits")) :: any
 	local Enchants = Forge.Enchants
 	local S, sim, HW = L.S, L.sim, L.HW
 	local PW: any = { Scaling = Scaling, Attributes = Attributes }
@@ -145,7 +146,12 @@ function Power.install(L: any): any
 		local needs = Attributes.weaponNeeds(letters, def.grade, stars)
 		local short, why = Attributes.short(needs, stats)
 		local en = Enchants.live(list)
+		-- (the marks its first stat has passed, and the passive an A or S weapon wakes)
+		local steps, stepStat, stepNext = Attributes.stepsOf(letters, stats)
+		local met = short <= 0
 		return {
+			steps = steps, stepStat = stepStat, stepNext = stepNext, met = met and next(needs) ~= nil,
+			trait = WeaponTraits.of(base), traitRank = WeaponTraits.rank(steps, met),
 			id = id, base = base, stars = stars, grade = def.grade, family = def.family, shape = fam.shape, class = def.class,
 			letters = letters, needs = needs, short = short, why = why,
 			power = Weapons.power(base, stars, shiny),
@@ -160,7 +166,7 @@ function Power.install(L: any): any
 		return if ok and type(v) == "number" then v else 0
 	end
 	local function gearOf(life: any, w: any): number
-		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, short = w.short, scroll = scrollOf(life) })
+		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, steps = w.steps, met = w.met, short = w.short, scroll = scrollOf(life) })
 	end
 	-- the armour worn: its weight, what it asks
 	local function armourOf(life: any, stats: any): any
@@ -175,9 +181,22 @@ function Power.install(L: any): any
 
 	-- what is worn and dealt, with the named build's part and the load's on top (the same keys,
 	-- held to the same caps: Hunter/Wearables LIVE_CAP). Everything in the fight reads this one.
-	local function merged(raw: any, build: any, load: any): any
+	-- (life: a home to come back to, or a trade, helps a little: pack.lifeLoops.edge. Each key it may
+	-- use, and the most of it)
+	local LIFE_EDGE = { guardPts = 0.06, heal = 0.08, mana = 0.08, fortune = 0.06 }
+	local function merged(raw: any, build: any, load: any, life: any): any
 		local out = table.clone(raw)
 		local caps = L.caps or {}
+		local loops = sim.pack.lifeLoops
+		if loops and loops.edge then
+			local ok, edge = pcall(loops.edge, life)
+			for k, most in LIFE_EDGE do
+				local v = ok and type(edge) == "table" and tonumber(edge[k]) or nil
+				if v then
+					out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + math.clamp(v, 0, most))
+				end
+			end
+		end
 		for k, v in (build and build.live) or {} do
 			out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + v)
 		end
@@ -202,7 +221,7 @@ function Power.install(L: any): any
 		local blow = Scaling.statGroup(w.letters, stats)
 		local load = Attributes.load(ar, w.shape, stats)
 		return {
-			live = merged(raw, build, load),
+			live = merged(raw, build, load, life),
 			rank = rank, class = class, stats = stats, weapon = w, armour = ar, ctx = ctx, build = build,
 			effects = Attributes.effects(stats),
 			load = load,
@@ -382,7 +401,12 @@ function Power.install(L: any): any
 		return {
 			id = gearId, letters = Attributes.lettersText(w.letters), needs = need, met = w.short <= 0, why = w.why,
 			lost = if w.short > 0 then math.floor(Scaling.lost(w.short) * 100 + 0.5) else nil,
-			blow = math.floor(would + 0.5), now = math.floor(now + 0.5),
+			blow = math.floor(would * 1.3 + 0.5), now = math.floor(now * 1.3 + 0.5), move = math.floor(wouldMove + 0.5), nowMove = math.floor(nowMove + 0.5),
+			-- (the number on its page, the marks its stat has passed, and its passive)
+			rating = Scaling.rating(w.power, w.level, w.enchant), steps = w.steps, stepsMost = #Attributes.STEPS,
+			stepStat = w.stepStat and Attributes.NAMES[w.stepStat], stepHave = w.stepStat and math.floor(sh.stats[w.stepStat]) or nil, stepNext = w.stepNext,
+			stepName = if w.steps > 0 then Attributes.STEP_NAMES[w.steps] else nil, stepGives = math.floor(Scaling.STEP * 100 + 0.5),
+			passive = WeaponTraits.view(w.base, w.traitRank),
 			change = pct(would / math.max(1, now) - 1), moveChange = pct(wouldMove / math.max(1, nowMove) - 1),
 		}
 	end
@@ -406,6 +430,8 @@ function Power.install(L: any): any
 			more.stats = table.clone(sh.stats)
 			more.stats[k] += 10
 			more.blowStat = Scaling.statGroup(sh.weapon.letters, more.stats)
+			more.weapon = weaponOf(life, life.gear and life.gear.weapon, more.stats)
+			more.gear = gearOf(life, more.weapon)
 			local main = sh.class and Attributes.CLASS_MAIN[sh.class] or "strength"
 			more.moveStat = 0.5 * more.blowStat + 0.5 * (Scaling.LETTER.S * Scaling.curve(more.stats[main]) + Scaling.LETTER.D * Scaling.curve(more.stats.willpower))
 			local gives = {}
@@ -469,6 +495,8 @@ function Power.install(L: any): any
 		}
 	end
 
+	-- (the Forge's page asks for the same: what this weapon does in these hands)
+	Forge.inHands = PW.compare
 	local handlers = S.handlers
 	local function answer(session: any, extra: any?): any
 		local out: any = { ok = true, build = PW.view(session) }

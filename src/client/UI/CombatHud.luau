@@ -1540,10 +1540,30 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tier })
 	end
 	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Color3.fromRGB(150, 188, 240), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
-	b.Activated:Connect(function()
+	-- (it goes as the finger comes down, so a held move can be held; let go is told too)
+	local pressed = 0
+	b.MouseButton1Down:Connect(function()
+		pressed = os.clock()
 		self:act("skill", { slot = slot })
 	end)
-	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, lit = 0, shown = -1 }
+	b.MouseButton1Up:Connect(function()
+		self:act("skillUp", { slot = slot })
+	end)
+	b.MouseLeave:Connect(function()
+		if self:againOn(slot, true) then
+			self:act("skillUp", { slot = slot })
+		end
+	end)
+	b.Activated:Connect(function()
+		-- (a controller's or a key's press has no "down" of its own)
+		if os.clock() - pressed > 1.5 and not self:againOn(slot, true) then
+			self:act("skill", { slot = slot })
+		end
+	end)
+	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
+	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
+	new("UICorner", { CornerRadius = UDim.new(0, 5), Parent = again })
+	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
 function CombatHud:buildBar()
@@ -1794,6 +1814,31 @@ function CombatHud:paintCosts()
 end
 function CombatHud:setCooldown(slot: string, left: number, length: number?)
 	self.s.ready[slot] = { at = self.clock + math.max(0, left), length = math.max(0.1, length or left) }
+end
+-- a move waits for its key again (or, `hold`, to be let go) for `left` seconds; 0: no more
+function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boolean?)
+	self.again = self.again or {}
+	self.again[slot] = if left > 0 then { untilT = os.clock() + left, hold = hold == true } else nil
+	local u = self.slotUi and self.slotUi[slot]
+	if u and u.again then
+		u.again.Text = word or "AGAIN"
+		u.again.Visible = left > 0
+		if left > 0 then
+			local mine = self.again[slot]
+			task.delay(left, function()
+				if self.again[slot] == mine then
+					self.again[slot] = nil
+					if u.again.Parent then
+						u.again.Visible = false
+					end
+				end
+			end)
+		end
+	end
+end
+function CombatHud:againOn(slot: string, hold: boolean?): boolean
+	local a = self.again and self.again[slot]
+	return a ~= nil and os.clock() < a.untilT and (not hold or a.hold)
 end
 function CombatHud:onCooldown(slot: string): boolean
 	local r = self.s.ready[slot]
