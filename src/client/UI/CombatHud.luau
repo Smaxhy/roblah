@@ -1370,16 +1370,23 @@ end
 
 -- ── the running count of hits [12] ────────────────────────────────────────────
 function CombatHud:buildCombo()
-	local f = new("Frame", { Name = "Combo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 0), Size = UDim2.fromOffset(120, 60), Visible = false, Parent = self.root })
+	-- (a phone on its side: the right edge is the thumb's, so the count stands left of the buttons)
+	local short = self.wide and self.touch and self.screen.Y < 480
+	local cx, cy = 1, if short then 0.33 elseif self.wide then 0.42 else 0.36
+	local off = -self.m - 4
+	if short then
+		cx, off = 0.64, 0
+	end
+	local f = new("Frame", { Name = "Combo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 0), Size = UDim2.fromOffset(120, 60), Visible = false, Parent = self.root })
 	self.comboNumber = label({ Name = "Count", Size = UDim2.new(1, 0, 0, 42), FontFace = F.title, TextSize = 34, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.35, Parent = f })
 	self.comboWord = label({ Name = "Word", Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 14), Text = "HITS", FontFace = F.title, TextSize = 12, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Parent = f })
 	self.comboScale = new("UIScale", { Scale = 1, Parent = f })
 	self.combo = f
 	-- (a combo of moves that paid off: its name, for a moment, by the count)
-	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 64), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
-	self.string = new("Frame", { Name = "String", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 41), Size = UDim2.fromOffset(190, 18), Visible = false, Parent = self.root }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 64), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
+	self.string = new("Frame", { Name = "String", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 41), Size = UDim2.fromOffset(190, 18), Visible = false, Parent = self.root }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	-- (a bonus waiting to be used, and how long for: one quiet line under them)
-	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 84), Size = UDim2.fromOffset(if self.wide then 280 else 190, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
+	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 84), Size = UDim2.fromOffset(if self.wide then 280 else 190, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
 end
 -- hud:setNote("Bonus ready: hit with another move", 4, color?)   hud:setNote(nil) drops it
 function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
@@ -1496,7 +1503,7 @@ function CombatHud:paintString()
 			break
 		end
 		local done = i <= v.at
-		label({ Name = "Step" .. i, LayoutOrder = i, Size = UDim2.fromOffset(20, 18), Text = tostring(step), FontFace = F.title, TextSize = 12, TextColor3 = if done then C.onAccent else C.sub, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = if not done then BLACK elseif full then WHITE else C.accent, BackgroundTransparency = if done then 0.05 else 0.5, Parent = f }).AutomaticSize = Enum.AutomaticSize.None
+		label({ Name = "Step" .. i, LayoutOrder = i, Size = UDim2.fromOffset(if #tostring(step) > 2 then 32 else 20, 18), Text = tostring(step), FontFace = F.title, TextSize = 12, TextColor3 = if done then C.onAccent else C.sub, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = if not done then BLACK elseif full then WHITE else C.accent, BackgroundTransparency = if done then 0.05 else 0.5, Parent = f }).AutomaticSize = Enum.AutomaticSize.None
 		Kit.corner(4).Parent = f["Step" .. i]
 	end
 end
@@ -2167,7 +2174,7 @@ function CombatHud:paintFound()
 				require(script.Parent.ItemPreview).item(slot, it.gearId, { size = UDim2.fromScale(1, 1), zIndex = 22 })
 			end)
 			if not drawn then
-				local e = Emblem.make("act.shield", 32, C.money)
+				local e = require(script.Parent.Emblem).make("act.shield", 32, C.money)
 				e.AnchorPoint = Vector2.new(0.5, 0.5)
 				e.Position = UDim2.fromScale(0.5, 0.5)
 				e.ZIndex = 22

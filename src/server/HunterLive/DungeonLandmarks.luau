@@ -366,6 +366,9 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 	local tall = math.min(room.H - 3, 34)
 	local cave = Landmarks.KIND[b.theme] == "bridge" or Landmarks.KIND[b.theme] == "lava" or Landmarks.KIND[b.theme] == "ribs" or Landmarks.KIND[b.theme] == "tree"
 	local fire = second(S.light)
+	if fire == WARM then
+		fire = rgb(255, 150, 70) -- (deeper: in a cold hall it has to be told from the lamps)
+	end
 	local n = if spare > 60 then 4 else 3
 	for s = -1, 1, 2 do
 		for k = 1, n do
@@ -382,7 +385,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 			end
 			if k % 2 == 1 then
 				b:deco(V3(3.4, 1.4, 3.4), room:cf(x - s * 4, 10, z), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
-				b:glow((room:cf(x - s * 4, 11.6, z)).Position, 1.8, fire, 44, 1.8, BALL, "flame")
+				b:glow((room:cf(x - s * 4, 11.9, z)).Position, 2.6, fire, 58, 4, BALL, "flame")
 			end
 		end
 	end
@@ -391,7 +394,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 	local before = b.count -- (within what the room may still spend: the crown and the corners come after)
 	if stand and not room.islands and room.W >= 96 then
 		for s = -1, 1, 2 do
-			for _, a in { 0.2, 0.5, 0.8 } do
+			for _, a in { 0.2, 0.5, 0.8, 0.98 } do
 				local lx = s * room.W * (0.21 + 0.1 * math.sin(a * math.pi))
 				local p = room:at(lx, 0, room.D * (0.1 + a * 0.76))
 				local clear = b.count - before < spare - 62 and math.abs(lx) >= 24 and (p - at).Magnitude >= 30
@@ -399,10 +402,21 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 					clear = clear and (p - q).Magnitude >= 15
 				end
 				for _, box in room.blocks do
-					clear = clear and V3(box.cf.Position.X - p.X, 0, box.cf.Position.Z - p.Z).Magnitude > 14 + math.max(box.half.X, box.half.Z)
+					local l = box.cf:PointToObjectSpace(p)
+					clear = clear and (math.abs(l.X) > box.half.X + 11 or math.abs(l.Z) > box.half.Z + 11)
 				end
 				if clear then
+					-- (each remembered: it can come down, server/HunterLive/Dungeon's D.arenaTurn)
+					local n0 = #b.into:GetChildren()
 					stand(p)
+					local parts = {}
+					for k, q in b.into:GetChildren() do
+						if k > n0 then
+							table.insert(parts, q)
+						end
+					end
+					room.standing = room.standing or {}
+					table.insert(room.standing, { at = p, parts = parts })
 					b:flatAt(p, 15, dark(floor, 0.42), mat)
 				end
 			end
@@ -464,9 +478,75 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 		end
 		b:deco(V3(0.3, r2 * 1.7, r2 * 1.7), CFrame.new(at + V3(0, room.H - 0.4, 0)) * A(0, 0, math.pi / 2), pale(S.light, 0.35), M.SmoothPlastic, { shape = CYL, name = "ArenaOculus", role = false })
 	end
+	-- a warm fire (in a hot place a cold one) low behind the boss: its shape stands out against it, and a
+	-- dark hall has a far end to walk towards. Two bowls on the far wall, never put out (KeepLamp: client/Lamps)
+	for s = -1, 1, 2 do
+		local p = (room:cf(s * 20, 11.4, room.D - 4.4)).Position
+		b:deco(V3(6, 2, 6), CFrame.new(p), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
+		b:deco(V3(1.2, 1.2, 4), CFrame.new(p) * CFrame.new(0, -0.6, -2.2), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
+		local g = b:glow(p + V3(0, 2.6, 0), 3.6, fire, 60, 5, BALL, "flame")
+		local l = g:FindFirstChildWhichIsA("PointLight") or b:light(g, fire, 60, 5)
+		l:SetAttribute("KeepLamp", true)
+		-- and two by the door you come in at: the first thing you stand in is warm
+		b:brazier(room:cf(s * 17, 0, 1) * A(0, 0, 0), fire, 5, 6, 4)
+	end
 	b:shaft(at, room.H - 3, R * 0.7, pale(S.light, 0.4), 0)
 	b:light(b:deco(V3(1, 1, 1), CFrame.new(at + V3(0, math.min(room.H - 8, 30), 0)), WHITE, M.SmoothPlastic, { transparency = 1, name = "ArenaLight" }), pale(S.light, 0.45), 60, 2.6)
 	return true
+end
+
+-- WHAT TURNS THE FIGHT: the place's own danger asleep in the boss's floor (vents, cracks, pools, thorn
+-- beds, by its hazard), dark and harmless in the first phase. When the boss changes, so does the floor:
+-- they light up, and now and then the ones nearest you go off, marked first (server/HunterLive/Dungeon,
+-- D.arenaTurn and D.arenaStep). returns the marks.
+function Landmarks.sleeping(b: any, room: any, S: any, hz: any): { any }
+	local out = {}
+	if not room.bossSpot or room.islands or room.W < 70 then
+		return out
+	end
+	local rand = rolls(room)
+	local floor = b.floorTone or S.floor[1]
+	local asleep = dark(floor, 0.62)
+	local line = hz.shape == "line"
+	local want = if line then 5 else 7
+	for _ = 1, 90 do
+		if #out >= want then
+			break
+		end
+		local x, z = rand(-room.W / 2 + 26, room.W / 2 - 26), rand(30, room.D - 26)
+		local p = room:at(x, 0, z)
+		local ok = (p - room.bossSpot).Magnitude > 16
+		for _, m in out do
+			ok = ok and (m.at - p).Magnitude > 30
+		end
+		for _, box in room.blocks do
+			local l = box.cf:PointToObjectSpace(p)
+			ok = ok and (math.abs(l.X) > box.half.X + 11 or math.abs(l.Z) > box.half.Z + 11)
+		end
+		if ok then
+			local y = 0.2 + #out * 0.008
+			if line then
+				local a = rand(0, math.pi)
+				local len = math.min(44, room.W * 0.3)
+				local dir = V3(math.cos(a), 0, math.sin(a))
+				local from = p - dir * len / 2
+				local parts = {}
+				-- (a crack in three crooked pieces)
+				for k = -1, 1 do
+					table.insert(parts, b:deco(V3(len / 3 + 1.5, 0.12, if k == 0 then 2.2 else 1.3), CFrame.new(p + dir * k * len / 3 + V3(0, y, 0)) * A(0, -a + (if k == 0 then 0.12 else -0.1), 0), asleep, M.Slate, { name = "Sleeping", role = false }))
+				end
+				table.insert(out, { shape = "line", at = from, dir = dir, length = len, width = 8, parts = parts, near = p })
+			else
+				local r = rand(8, 10)
+				local parts = {
+					b:deco(V3(0.12, r * 2, r * 2), CFrame.new(p + V3(0, y, 0)) * A(0, 0, math.pi / 2), dark(asleep, 0.25), M.Slate, { shape = CYL, name = "Sleeping", role = false }),
+					b:deco(V3(0.12, r * 1.3, r * 1.3), CFrame.new(p + V3(0, y + 0.05, 0)) * A(0, 0, math.pi / 2), asleep, M.Slate, { shape = CYL, name = "Sleeping", role = false }),
+				}
+				table.insert(out, { shape = "circle", at = p, radius = r, parts = parts, near = p })
+			end
+		end
+	end
+	return out
 end
 
 return Landmarks

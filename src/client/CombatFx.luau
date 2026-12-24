@@ -500,6 +500,9 @@ CombatFx.timeScale = 1 -- (v-flash) under 1 while a slow-mo beat holds: every po
 local function stepJobs(dt: number)
 	-- (v-boost) the picture's own clock runs in real time; the sprites slow with everything else
 	local P = sibling("PostFx")
+	if P then
+		pcall(P.stepDim, dt)
+	end
 	if P and P.enabled then
 		pcall(P.step, dt)
 	end
@@ -856,6 +859,9 @@ local function puff(name: string, at: any, count: number, color: Color3?, s: num
 	emitAt(name, at, n(count, k or share(pos)), color, s)
 end
 CombatFx.puff = puff
+CombatFx.poolFolder = pool
+-- (client/FxPieces and client/PurposeFx add presets of their own)
+CombatFx.PRESET = PRESET
 
 -- ── lights: a pool that flares and dies ───────────────────────────────────────────
 local lights: { any } = {}
@@ -1172,7 +1178,7 @@ function CombatFx.streak(a: Vector3, b: Vector3, color: Color3, width: number?, 
 	for i = 1, 2 do
 		local g, c = r.glows[i], r.cores[i]
 		g.CurveSize0, g.CurveSize1, c.CurveSize0, c.CurveSize1 = 0, 0, 0, 0
-		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE)
+		g.Color, c.Color = cs(color:Lerp(WHITE, 0.3), color), cs(WHITE:Lerp(color, 0.3))
 		g.Texture = ""
 		g.Brightness, c.Brightness = 3, 5
 		g.Width0, g.Width1 = if i == 1 then w * 0.2 else w, if i == 1 then w else w * 0.5
@@ -1273,7 +1279,7 @@ local PART_CAP = 340
 CombatFx.PART_CAP = PART_CAP
 CombatFx.PART_CAP_BASE = 220
 local partsOut = 0
--- (a move's own body, client/MoveForms, is counted apart, with a budget of its own, so the
+-- (a move's own body, client/FxPieces, is counted apart, with a budget of its own, so the
 -- flashes never starve it and it never starves them)
 local formsOut = 0
 local formOf: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -1811,8 +1817,8 @@ function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fal
 			if src and src:IsA("BasePart") and src.Transparency < 0.9 then
 				made += 1
 				local cf, size = src.CFrame, src.Size
-				livePart(nil, { Size = size * 1.04, Color = color, Material = Enum.Material.ForceField, CFrame = cf, Transparency = 0.05 }, l, function(p, t)
-					p.Transparency = 0.05 + 0.95 * t
+				livePart(nil, { Size = size * 1.04, Color = color, Material = Enum.Material.SmoothPlastic, CFrame = cf, Transparency = 0.5 }, l, function(p, t)
+					p.Transparency = 0.5 + 0.5 * t
 					p.Size = size * (1.04 + 0.1 * t)
 				end)
 			end
@@ -2314,7 +2320,7 @@ function CombatFx.nudge(dir: Vector3?, deg: number)
 	local x, y = d:Dot(c.CFrame.RightVector), d:Dot(c.CFrame.UpVector)
 	-- (a blow going straight away from you dips the view instead)
 	local z = d:Dot(c.CFrame.LookVector)
-	y -= math.max(0, z) * 0.55
+	y -= math.max(0, z) * 0.8
 	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55
 	cam.vx = math.clamp(cam.vx + x * v, -150, 150)
 	cam.vy = math.clamp(cam.vy + y * v, -150, 150)
@@ -4338,7 +4344,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	local floorY = (o :: any).floor or (pos.Y - 2.8)
 	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
 	if share(pos) > 0 then
-		-- (what it looks like is the move's own: client/MoveBeats, client/UltimateStage. Here the
+		-- (what it looks like is the move's own: client/FxMoves. Here the
 		-- world round it answers: light on the floor, dust jumping off it, one wide ring)
 		local ult = (o :: any).ult == true
 		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 9, 18, if ult then 50 else 38, 0.5)
@@ -4361,10 +4367,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 		end
 	end
 	if (o :: any).mine then
-		CombatFx.screenFlash(WHITE:Lerp(color, 0.55), if (o :: any).ult then 0.26 else 0.14, 0.2)
-		if (o :: any).ult then
-			CombatFx.impactFrame("white")
-		end
+		CombatFx.screenFlash(WHITE:Lerp(color, 0.75), if (o :: any).ult then 0.12 else 0.08, 0.16) -- (a breath of its colour: never a white screen)
 		CombatFx.punch(if (o :: any).ult then 7 else 5)
 		CombatFx.shake(if (o :: any).ult then 0.9 else 0.6)
 		CombatFx.slowmo(if (o :: any).ult then 0.3 else 0.2, 0.25)
@@ -4789,7 +4792,7 @@ end
 
 -- (tests, and the contact sheets)
 -- (vfx layers) the pooled pieces out right now: parts, busy beam rigs, sprites and planes
--- (client/FxLayers spends its budget by them)
+-- (client/FxPieces spends its budget by them)
 function CombatFx.piecesOut(): number
 	local busy = 0
 	for _, list in rigs do

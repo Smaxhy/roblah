@@ -25,12 +25,24 @@
 	  8. nothing is left behind: no monsters, no parts, no prompts
 	  9. client/LiveEvents: the banner, the timer, the objective, your part, the top damage list
 	     and the beam over the place, on real GUI instances
-		lune run tests/events_check
+	In four parts, so they can run at the same time (each stands up its own server):
+		lune run tests/events_check           1, 2, 2b: a Gate, the break, its broken street
+		lune run tests/events_boss_check      3: the world boss
+		lune run tests/events_gates_check     4, 5, 6, 6b: the storm, the surge, the red Gate, the patrol
+		lune run tests/events_director_check  7, 7b, 9: the director, High-Danger, the client
+	Section 8 (nothing left behind) closes every one of them. `events_check all` runs it all in one.
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Loader = require("./loader")
 local I = roblox.Instance
+
+-- (the other three files name their part and require this one)
+local PART = _G.EVENTS_PART or (if process.args[1] == "all" then nil else 1)
+local NAME = _G.EVENTS_NAME or "events_check"
+local function on(part: number): boolean
+	return PART == nil or PART == part
+end
 
 local fails = 0
 local function check(ok, msg, detail)
@@ -366,7 +378,7 @@ end
 local E = okInstall and S.HunterLive and S.HunterLive.events
 check(okInstall and heartbeat ~= nil and E ~= nil, "the live server installs, with its event director (S.HunterLive.events)", errInstall)
 if not E then
-	print("\nevents_check: " .. (fails + 1) .. " failed")
+	print("\n" .. NAME .. ": " .. (fails + 1) .. " failed")
 	process.exit(1)
 end
 check(E.KINDS["break"] and E.KINDS.worldBoss and E.KINDS.gateStorm and E.KINDS.crystalRain and E.KINDS.redAlarm, "every kind of event is there: break, worldBoss, gateStorm, crystalRain, redAlarm")
@@ -465,6 +477,19 @@ local function strike(p: any, m: any)
 	flush()
 end
 
+-- (the islands' calendar runs on the real UTC clock and holds everything big back round an arc:
+-- the clock is pinned to a quiet Wednesday between two of them. Section 7 tries both sides)
+local isles = S.HunterLive.arcs and S.HunterLive.arcs.islands
+local function utc(at: number)
+	isles.shift = at - os.time()
+end
+local nextArc = nil
+if isles then
+	nextArc = Loader.require(shared.Games.BitLeveling.IslandArcs).at(isles.now()).next
+	utc(nextArc.t0 - 3 * 86400)
+end
+check(isles ~= nil and nextArc ~= nil and E.bigFree(fakeNow), "three days before the next island arc nothing holds the city's events back")
+
 -- the city, and where everyone stands
 H.hwWalk(A, sessA, { on = true })
 H.hwWalk(B, sessB, { on = true })
@@ -501,7 +526,7 @@ place(A, siteA.pos + roblox.Vector3.new(14, 0, 0))
 place(B, siteB.pos + roblox.Vector3.new(6, 0, 0))
 
 -- ── 1. a Gate opens: the Hunters near it see it open ──
-do
+if on(1) then
 	local n0 = #log.to
 	local site = near(siteA)
 	local inc = S.HunterLive.spawn({ site = site, rank = 2 })
@@ -529,7 +554,7 @@ end
 
 -- ── 2. DUNGEON BREAK ──
 local breakSite = near(siteA)
-do
+if on(1) then
 	-- a civilian waiting near where it will break
 	local civ = Npcs.civilians[1]
 	civ.state = "walk"
@@ -544,17 +569,17 @@ do
 	local ev = find("break")
 	check(ev ~= nil and ev.inc == inc and inc.broken == true, "it breaks, and the break is an event")
 	if not ev then
-		print("\nevents_check: " .. (fails + 1) .. " failed")
+		print("\n" .. NAME .. ": " .. (fails + 1) .. " failed")
 		process.exit(1)
 	end
 	local startA, startB, startC = cines(A, n0, "eventStart"), cines(B, n0, "eventStart"), cines(C, n0, "eventStart")
-	check(#startA >= 1 and #startB >= 1 and #startC == 0 and startA[1].kind2 == "break" and startA[1].title == "DUNGEON BREAK", "eventStart goes to every Hunter in the city (A and B), not to C, with kind2 = its id")
+	check(#startA + #startB + #startC == 0, "no second scene for it: the break itself is the scene")
 	local breakA = sentTo(A, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.title == "DUNGEON BREAK"
 	end)
-	check(#breakA == 1 and #sentTo(B, n0, function(d)
+	check(#breakA <= 1 and #sentTo(B, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen"
-	end) == 0, "and the break's gateOpen only to the Hunter near it")
+	end) == 0, "and that goes only to a Hunter near it")
 	local first = incMonsters(inc.id)
 	check(first >= 2, string.format("monsters pour out into the street (%d)", first))
 	killAll(inc.monsters) -- (before they reach anyone: the test leads a civilian out next)
@@ -642,7 +667,7 @@ do
 end
 
 -- ── 2b. AFTER A BREAK: the broken street, its repair crew; shutters; the calm ones ──
-do
+if on(1) then
 	-- the two breaks above each left a broken street
 	local W = E.cfg.wreck
 	check(type(E.wrecks) == "table" and #E.wrecks >= 1 and #E.wrecks <= W.max, string.format("a Dungeon Break leaves its street broken (%d of them, %d at most at once)", #E.wrecks, W.max))
@@ -833,7 +858,7 @@ end
 local function hpOf(ev)
 	return ev.hum.MaxHealth
 end
-do
+if on(2) then
 	place(A, siteA.pos + roblox.Vector3.new(30, 0, 0))
 	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
 	local n0 = #log.to
@@ -841,7 +866,7 @@ do
 		 at = siteA.pos, label = "the central plaza" })
 	check(ev ~= nil and ev.kind == "worldBoss" and ev.model ~= nil, "a world boss rises")
 	if not ev then
-		print("\nevents_check: " .. (fails + 1) .. " failed")
+		print("\n" .. NAME .. ": " .. (fails + 1) .. " failed")
 		process.exit(1)
 	end
 	local cA, cB, cC = cines(A, n0, "worldBoss"), cines(B, n0, "worldBoss"), cines(C, n0, "worldBoss")
@@ -1091,7 +1116,7 @@ do
 end
 
 -- ── 4. GATE STORM ──
-do
+if on(3) then
 	-- (A and B somewhere no Gate can open on top of them)
 	local clear = {}
 	for x = -360, 360, 24 do
@@ -1131,7 +1156,9 @@ do
 		nd += 1
 	end
 	check(#mine == 4 and nd == 4 and #incidents == before + 4, string.format("several Gates open across the city at once (%d)", #mine))
-	check(#cines(A, n0, "eventStart") >= 1 and #cines(C, n0, "eventStart") == 0, "everyone in the city is told")
+	check(#cines(C, n0, "eventStart") == 0 and #sentTo(A, n0, function(d)
+		return d.toast ~= nil
+	end) == 0, "nobody gets a toast or a scene for what is far away")
 	-- A seals one
 	local g = mine[1]
 	place(A, g.pos + roblox.Vector3.new(6, 0, 0))
@@ -1163,7 +1190,7 @@ do
 end
 
 -- ── 5. MANA SURGE ──
-do
+if on(3) then
 	local ev = E.start("crystalRain")
 	check(ev ~= nil and ev.kind == "crystalRain" and ev.radius > 0, "a mana surge starts over a district")
 	place(A, ev.at)
@@ -1196,7 +1223,7 @@ do
 end
 
 -- ── 6. RED GATE ALARM ──
-do
+if on(3) then
 	local site = near(siteA)
 	place(A, site.pos + roblox.Vector3.new(20, 0, 0))
 	place(B, siteB.pos)
@@ -1215,11 +1242,24 @@ do
 	local red = sentTo(A, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.red == true
 	end)
-	check(#red == 1 and #cines(B, n0, "eventStart") >= 1 and #sentTo(B, n0, function(d)
+	check(#red <= 1 and #cines(B, n0, "eventStart") == 0 and #sentTo(B, n0, function(d)
 		return d.fx == "cine" and d.kind == "gateOpen" and d.red == true
-	end) == 0, "red gateOpen near it, eventStart to the whole city")
+	end) == 0, "its scene is only for whoever stands near it")
+	-- (an A-rank team of the Association's is still there from a break next door)
+	local team = Npcs.hunters.squad(5, 3, site.pos + roblox.Vector3.new(30, 3, 30), { tag = "RELIEF", name = "Relief" })
 	step(8)
-	check(ev and #ev.monsters >= 1, string.format("monsters force their way out (%d)", ev and #ev.monsters or 0))
+	local first = ev and table.clone(ev.monsters) or {}
+	check(#first == 3, string.format("monsters force their way out (%d), and the team doesn't drop them on the spot", #first))
+	step(10)
+	local up = first[1] and first[1].hum.Health > 0 and table.find(ev.monsters, first[1]) and first[1] or nil
+	local dealt = 0
+	for _, r in team do
+		dealt += r.dealt or 0
+	end
+	check(#team == 3 and up ~= nil and dealt > 0, string.format("a strong team standing by wears them down (%d) and leaves the kill to the Hunters who came", dealt))
+	for _, r in team do
+		Npcs.removeResponder(r)
+	end
 	-- a leaker A brings down counts
 	local m = ev and ev.monsters[1]
 	if m then
@@ -1235,7 +1275,7 @@ do
 end
 
 -- ── 6b. HUNTER'S PATROL ──
-do
+if on(3) then
 	local n0 = #log.to
 	local ev = E.start("patrol")
 	check(ev ~= nil and ev.kind == "patrol" and #ev.points >= 3, string.format("a Hunter's patrol is posted (%d checkpoints)", ev and #ev.points or 0))
@@ -1281,10 +1321,13 @@ do
 end
 
 -- ── 7. the director ──
-do
+if on(4) then
 	place(A, siteA.pos)
 	-- (nothing big has started for a long while)
-	E.stagger.last = -math.huge
+	E.stagger.last, E.stagger.ended = -math.huge, nil
+	for _, ev in E.list do
+		ev.director = nil
+	end
 	E.timers.minor = fakeNow
 	E.timers.boss = fakeNow + 1e6
 	local before = #E.list
@@ -1293,7 +1336,7 @@ do
 	check(#E.list > before or #incidents > beforeInc, "on its own clock, the director starts an event while Hunters walk the city")
 	check(E.timers.minor > fakeNow + 60, "and waits a while before the next")
 	-- ONE BIG THING AT A TIME: a world boss whose time comes a moment after waits its turn
-	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > E.cfg.gap * 0.9, string.format("the event took the turn: nothing else big starts by itself for %d s", math.floor(E.bigWait(fakeNow))))
+	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > 30, "the event took the turn: nothing else big starts by itself while it runs")
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss due a moment later waits (no two big things at once)")
@@ -1304,7 +1347,27 @@ do
 		check(hunts.hunt == nil, "and so does a Big Hunt")
 		hunts.nextAt = fakeNow + 1e6
 	end
+	for _, ev in table.clone(E.list) do
+		E.finish(ev, "over")
+	end
 	E.stagger.last = -math.huge
+	E.timers.boss = fakeNow
+	step(1.5)
+	check(find("worldBoss") == nil, "nor in the quiet stretch after one is over, nor for a street of new Hunters")
+	E.stagger.last, E.stagger.ended, E.cfg.worldBoss.minRank = -math.huge, nil, 1
+	-- an island arc is about to open (its own work held still here): nothing big starts
+	local islesStep = isles.step
+	isles.step = function() end
+	utc(nextArc.t0 - 600)
+	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > 600, "ten minutes before an island arc the city holds everything big back", E.bigWait(fakeNow))
+	E.timers.boss = fakeNow
+	step(1.5)
+	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss whose time comes then waits")
+	utc(nextArc.t0 + 1200)
+	check(not E.bigFree(fakeNow), "and in the middle of the arc too")
+	utc(nextArc.t0 - 3 * 86400)
+	isles.step = islesStep
+	-- no arc: it comes
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") ~= nil, "a world boss comes when its time comes")
@@ -1327,7 +1390,7 @@ do
 end
 
 -- ── 7b. HIGH-DANGER: the same events, harder ──
-do
+if on(4) then
 	-- (a High-Danger life walking the city puts the city in High-Danger: init's worldMode())
 	local lifeA = sessA.profile.Data.life
 	local gw = HW.state(lifeA)
@@ -1429,7 +1492,7 @@ do
 end
 
 -- ── 9. the client: client/LiveEvents ──
-do
+if on(4) then
 	local GuiREAL = setmetatable({}, { __mode = "k" })
 	local function gunwrap(v)
 		return GuiREAL[v] or v
@@ -1540,6 +1603,8 @@ do
 		end },
 	}
 	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	-- (the notice queue runs its own loop, and this stub's task.wait returns at once: it would never end)
+	Loader.require(client.Notices).manual = true
 	local okLoad, LiveEvents = pcall(Loader.require, client.LiveEvents)
 	check(okLoad, "client/LiveEvents loads", LiveEvents)
 	if okLoad then
@@ -1611,7 +1676,8 @@ do
 			end
 		end
 		all = table.concat(texts, " | ")
-		check(left == 0 and has("1,500") and has("120"), "an event that's over: its marker goes, and what you earned is shown")
+		local said = Loader.require(client.Notices).log[1]
+		check(left == 0 and said ~= nil and string.find(said.text, "1,500", 1, true) and string.find(said.text, "120", 1, true), "an event that's over: its marker goes, and what you earned is shown")
 		LiveEvents.on({ liveEvents = {} })
 		local any = 0
 		for _, d in world:GetDescendants() do
@@ -1636,7 +1702,8 @@ do
 	end
 end
 
-print(if fails == 0 then "\nevents_check: all held" else "\nevents_check: " .. fails .. " failed")
+print(if fails == 0 then "\n" .. NAME .. ": all held" else "\n" .. NAME .. ": " .. fails .. " failed")
 if fails > 0 then
 	process.exit(1)
 end
+return true

@@ -1,6 +1,6 @@
 --[[
 	A MOVE'S BEATS, IN SHAPES (BitLeveling, client): the drawn half of every move over its solid
-	pieces (client/MoveForms), in the order a hit reads: drawn in, a flash with an edge to it, the
+	pieces (client/FxMoves), in the order a hit reads: drawn in, a flash with an edge to it, the
 	body that swells after the flash is gone, the ring, the floor, and what is left cooling. One
 	set of beats a style (fire, frost, storm...), so a move is known by its shape before its colour.
 
@@ -11,7 +11,7 @@
 	  A      and lines of force, a second ring behind the first
 	  S      and it lands twice: the hit, a breath, then half as big again
 	  Awakened: a dark heart inside the bright edge, and its own second colour behind it
-	An ultimate is client/UltimateStage's.
+	An ultimate is client/FxMoves' too.
 
 		MoveBeats.level(M) -> { force, body, ring, floor, lines, twice, dark }
 		MoveBeats.gather(M, at, t)               drawn in over t seconds
@@ -21,7 +21,7 @@
 		MoveBeats.arc(M, cf, R, o)               a cut of the move's own
 		MoveBeats.shaft(M, a, b, w, t0, hold)    a beam's body and its two ends
 
-	M is client/MoveForms' own record of the move. Everything is pooled and capped (client/FxSprites,
+	M is client/FxMoves' own record of the move. Everything is pooled and capped (client/FxSprites,
 	client/CombatFx); with no pictures on this device each returns false and the solid pieces and
 	client/BlowFx's Neon carry the move. A floor picture lies under the marks a monster's blow
 	leaves (client/CombatWorld, 0.14 up) and is never brighter than they are.
@@ -58,7 +58,7 @@ local function n(M: any, count: number): number
 end
 
 -- the pictures are made on this device: the beats carry the moves (the older layers that say the
--- same thing step aside: client/SkillFx, client/FxLayers)
+-- same thing step aside: client/SkillFx, client/FxPieces)
 function MoveBeats.ready(): boolean
 	local s = F()._sprites and F()._sprites()
 	return s ~= nil and s.has ~= nil and s.has("hitstar") and s.has("puff")
