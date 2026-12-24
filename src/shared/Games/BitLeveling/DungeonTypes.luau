@@ -985,7 +985,9 @@ function DungeonTypes.cardLine(id: string?): string
 	if not t then
 		return ""
 	end
-	return string.format("Inside: %s. %s", t.name, t.lore)
+	-- (its first sentence: a card is read in a breath, the codex page has all of it)
+	local first = string.match(t.lore, "^(.-[%.!%?])%s") or t.lore
+	return string.format("Inside: %s. %s", t.name, first)
 end
 function DungeonTypes.title(id: string?): string?
 	local t = id and DungeonTypes.byId[id]
