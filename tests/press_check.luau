@@ -373,14 +373,20 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end)
 		return out
 	end
-	local function find(want: string): any
-		local got = nil
+	-- the same one after opening it again: by its place and words, or its place alone (its words may
+	-- say something new by now)
+	local function find(want: any): any
+		local got, near = nil, nil
 		eachSeen(function(o, path)
-			if not got and o:IsA("GuiButton") and path .. "|" .. textOf(o) == want then
-				got = o
+			if not got and path == want.path and o:IsA("GuiButton") then
+				if textOf(o) == want.text then
+					got = o
+				elseif not near and o.Active then
+					near = o
+				end
 			end
 		end)
-		return got
+		return got or near
 	end
 	local function rootOf(s: any): any
 		if s.page then
@@ -445,14 +451,15 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				open()
 			end
 			fresh = false
-			local b = find(x.key)
+			local b = find(x)
 			if not b then
 				gone += 1
 				continue
 			end
 			local was, n0, e0 = look(), answers, #h.errors
-			pcall(h.fire, h.wrap(b), "Activated")
-			pcall(h.fire, h.wrap(b), "MouseButton1Click")
+			local w = h.wrap(b)
+			pcall(h.fire, w, "Activated")
+			pcall(h.fire, w, "MouseButton1Click")
 			local saw = false
 			for _ = 1, 6 do
 				h.wait(0.3)
@@ -461,8 +468,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 					break
 				end
 			end
-			if #h.errors > e0 then
-				table.insert(broke, x.name .. " '" .. x.text .. "': " .. string.sub(tostring(h.errors[#h.errors]), 1, 160))
+			for i = e0 + 1, #h.errors do
+				-- (what this harness has no stand-in for is not the game's error)
+				local e = tostring(h.errors[i])
+				if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) then
+					table.insert(broke, x.name .. " '" .. x.text .. "': " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
+					break
+				end
 			end
 			if not saw then
 				table.insert(dead, x.path .. " '" .. x.text .. "'")
@@ -562,6 +574,10 @@ if #pages > 0 then
 		for _, i in res1.issues do
 			local mine = x == nil or x.at == nil or string.find(i.path, x.at, 1, true) ~= nil
 			-- (under a window's shade is out of reach on purpose; the way home never is, but for a full page)
+			-- (the arrow at the end of a row of tabs brings the ones under it into view)
+			if string.find(i.other.path, "%.More%a+$") then
+				continue
+			end
 			if (mine and not (i.shade and x and x.at == nil)) or string.find(i.path, "Corner_life", 1, true) then
 				bad[string.format("%s '%s' is under %s '%s'", i.path, i.text, i.other.path, i.other.text)] = true
 			end
