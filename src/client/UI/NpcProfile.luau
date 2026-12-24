@@ -606,7 +606,10 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 		-- their story, as far as they've told it
 		local told = #(p.backstory or {})
-		Kit.heading(body, "Their story", nextOrder(), string.format("%d of %d told", told, told + (p.backstoryHidden or 0)))
+		-- (nothing to tell, now or later: no empty heading)
+		if told + (p.backstoryHidden or 0) > 0 then
+			Kit.heading(body, "Their story", nextOrder(), string.format("%d of %d told", told, told + (p.backstoryHidden or 0)))
+		end
 		for i, line in p.backstory or {} do
 			local row = make("Frame", { Name = "Story", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
 			Kit.label(row, { Text = tostring(i), FontFace = F.display, TextSize = 17, TextColor3 = C.mana, Size = UDim2.fromOffset(22, 20) })
@@ -639,9 +642,6 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 				Kit.stroke(locked, C.mana, 1, 0.4)
 			end
 		end
-		if told == 0 and (p.backstoryHidden or 0) == 0 then
-			Kit.label(body, { Text = "Nothing to tell, yet.", FontFace = F.serifItalic, TextColor3 = C.faint, LayoutOrder = nextOrder() })
-		end
 		-- likes and dislikes
 		Kit.heading(body, "What you've learned about them", nextOrder())
 		local function listLine(title: string, list: { string }?, hidden: number?, color: Color3)
@@ -652,10 +652,9 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		listLine("LOVES", p.likes, p.likesHidden, C.good)
 		listLine("CAN'T STAND", p.dislikes, p.dislikesHidden, C.bad)
 		-- your history together
-		Kit.heading(body, "Your history together", nextOrder())
 		local hist = p.history or {}
-		if #hist == 0 then
-			Kit.label(body, { Text = "Nothing yet.", FontFace = F.serifItalic, TextColor3 = C.faint, LayoutOrder = nextOrder() })
+		if #hist > 0 then
+			Kit.heading(body, "Your history together", nextOrder())
 		end
 		for i = #hist, math.max(1, #hist - 9), -1 do
 			local h = hist[i]

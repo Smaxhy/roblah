@@ -210,7 +210,8 @@ function Together.open(parent: Instance, call: any, toast: any)
 				end)
 			end
 			if #(tr.people or {}) == 0 then
-				row("Nobody else is here to trade with.", nil, nil, 30)
+				order += 1
+				Kit.empty(list, "Players you could trade with go here.", order, "invite")
 			end
 		end
 

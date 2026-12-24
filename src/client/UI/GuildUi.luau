@@ -520,7 +520,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		if not view then
 			return
 		elseif #view.alerts == 0 then
-			note("No Gate alerts yet. They come when a Gate opens near you: your guild's, the Association roster's, a contract, an auction, a Red Gate warning.")
+			Kit.empty(body, "Gates near you and calls from your guild go here.", 1, "gate")
 			return
 		end
 		for i, a in view.alerts do

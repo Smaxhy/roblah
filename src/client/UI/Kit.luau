@@ -1245,7 +1245,10 @@ end
 --   Kit.note(w.body, "One plain sentence.", order)         a sentence
 --   Kit.bar({ parent, order, value = 0.4, color, height }) a bar: { frame, fill, set(v, animate) }
 --   Kit.meter({ parent, order, label, value, max, color }) a label, a number and a bar
---   Kit.empty(w.body, "No one here yet. Ask a friend.")    what a list says with nothing in it
+--   Kit.empty(w.body, "No one here yet.", order, "invite") what a list says with nothing in it, and
+--                                                          a button that gets the first one: a way
+--                                                          (UI/Ways), { "Words", fn }, or
+--                                                          { see = "Name" }, a button already there
 --   Kit.status(row, "Ready", "good")                       a word at a row's right end
 
 local PARTS_Z = 40
@@ -1265,19 +1268,38 @@ function Kit.note(parent: Instance?, text: string, order: number?, color: Color3
 	return Kit.text({ Name = "Note", Text = text, FontFace = F.ui, TextSize = 14, TextColor3 = color or C.sub, LayoutOrder = order or 0, ZIndex = z, Parent = parent })
 end
 
-function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
-	local t = Kit.note(parent, text, order, C.faint)
-	t.Name = "Empty"
+function Kit.empty(parent: Instance?, text: string, order: number?, act: any?): TextLabel
+	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	local f = new("Frame", { Name = "Empty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order or 0, ZIndex = z, Parent = parent }, {
+		Kit.list(12, nil, Enum.HorizontalAlignment.Center),
+		Kit.padding(20, 16, 20, 16),
+	})
+	local t = Kit.note(f, text, 1, C.sub)
+	t.Name = "Words"
 	t.TextXAlignment = Enum.TextXAlignment.Center
-	Kit.padding(20, 16, 20, 16).Parent = t
+	local words, go = nil, nil
+	if type(act) == "string" then
+		local way = (require(script.Parent:WaitForChild("Ways") :: any) :: any).of(act)
+		if way then
+			words, go = way.text, way.go
+		end
+		f:SetAttribute("Way", act)
+	elseif type(act) == "table" then
+		words, go = act[1], act[2]
+		f:SetAttribute("Way", act.see)
+	end
+	if words and go then
+		local b = Kit.button({ name = "EmptyGo", text = words, plain = true, style = "primary", textSize = 14, size = UDim2.fromOffset(210, 44), order = 2, zIndex = z + 1, parent = f, onClick = go })
+		b:SetAttribute("Empty", true)
+	end
 	return t
 end
 
 -- nothing came back: what went wrong and a button that asks once more (never an empty window)
 function Kit.again(parent: Instance?, text: string?, order: number?, onClick: () -> ()): TextButton
 	local t = Kit.empty(parent, text or "No answer from the server.", order)
-	t.Name = "NoAnswer"
-	t.TextColor3 = C.sub
+	local f: any = t.Parent
+	f.Name = "NoAnswer"
 	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
 end
 

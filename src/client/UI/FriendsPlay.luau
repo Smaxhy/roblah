@@ -184,7 +184,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 			end
 		end
 		if #(s.friends or {}) == 0 and (s.own or #(s.players or {}) == 0) then
-			Kit.note(list, "None of your friends are in the game right now.", at(), C.faint)
+			Kit.empty(list, "Friends who are playing show here.", at(), { see = "AskRoblox" })
 		end
 		Kit.button({ name = "AskRoblox", text = "Ask a Roblox friend", plain = true, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = at(), zIndex = list.ZIndex + 1, parent = list, onClick = function()
 			task.spawn(function()
