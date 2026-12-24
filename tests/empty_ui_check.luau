@@ -174,6 +174,7 @@ local OUT = (args.dump or "tools/ui/shots/empty_fill") .. "/" .. args.device
 pcall(fs.removeDir, OUT)
 fs.writeDir(OUT)
 local pages: { [string]: string } = {}
+local dumps: { [string]: string } = {} -- (written once the run is over: a file written in the middle of it stops the rig's clock)
 
 local function eachSeen(root: any, fn: (any) -> ())
 	local function down(o: any)
@@ -348,7 +349,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		if root and not dead then
 			local file = string.gsub(string.lower(name), "[^%w]+", "-")
 			root:SetAttribute("FillRoot", true)
-			fs.writeFile(OUT .. "/" .. file .. ".json", Rig.dump(h, file, "empty_ui_check"))
+			dumps[file] = Rig.dump(h, file, "empty_ui_check")
 			root:SetAttribute("FillRoot", nil)
 			pages[file] = name
 		end
@@ -575,6 +576,9 @@ if not ok0 or not finished then
 end
 print("\nhow full each window is (" .. args.device .. ")")
 do
+	for file, words in dumps do
+		fs.writeFile(OUT .. "/" .. file .. ".json", words)
+	end
 	local r = process.exec("node", { "tools/gui_render/shoot.js", "--dump", OUT, "--textlint", OUT .. "/fill.json", "--fill", "--no-png", "--bg", "dark", "--scale", "1" }, {})
 	local ok, res = pcall(function()
 		return serde.decode("json", fs.readFile(OUT .. "/fill.json"))
