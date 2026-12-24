@@ -304,3 +304,24 @@ you can press it or it is telling you to do something.
 
 A fight in turns (a boss that isn't walked, a duel) is the same style on `client/UI/FightView.luau`:
 the same bars, the same rows, one bright button for the usual move.
+
+## The four main windows (character, bag, skills, city menu)
+
+- A main window opens with its own place at its head: `Kit.hero` draws the scene from parts behind
+  the title (the street for the city menu, the training hall for class and moves, the roofs for the
+  skill tree), dark on the side the words are on and sinking into the panel. The scene comes in a
+  moment after the window; on the lowest graphics it is a wash of the class's colour.
+- Two surfaces and no more: the panel, and cards one step up from it with a fine edge. A card has
+  its picture or its mark on a plate, its name, one line, and a number or a key. A card's own colour
+  is its rarity, its element or your class, never two of them.
+- A weapon's one big number is its power; the buttons stand right under it, over the small print.
+
+## Never blank, never moving
+
+- A window that asks the server is up at once: `Kit.fetch` (or `Kit.guard` on an old one) says
+  Loading, then what came, "nothing here yet" with what to do, or "This didn't load" and TRY AGAIN.
+- A frame is measured by Roblox a moment after it is made. Ask `Kit.sizeOf(frame)`, never
+  `AbsoluteSize`, when a page chooses its layout as it is built.
+- Pointing at a button changes only light. Nothing a list counts (a scale, an edge's thickness, a
+  heavier word) may change on hover; a button held by its middle may grow in place. `press_check`
+  hovers and holds every button and measures the rest.

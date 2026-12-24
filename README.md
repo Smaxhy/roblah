@@ -25,6 +25,7 @@ its own sound, all of it Roblox's own or its licensed libraries.
 - **Everything about it:** [`docs/BITLEVELING.md`](docs/BITLEVELING.md) (systems, canon vs.
   original content, the two worlds, the live city, weapons and the market, classes and skills,
   monsters and bosses, stories and endings, R6 customization, testing).
+- **Playing with friends (what to turn on, a test for two):** [`docs/FRIENDS.md`](docs/FRIENDS.md).
 - **The canon research:** [`docs/BITLEVELING_CANON.md`](docs/BITLEVELING_CANON.md).
 - **Studio plugin, Blender mesh kit, AI/terminal bridge to Studio:**
   [`docs/STUDIO_AND_BLENDER.md`](docs/STUDIO_AND_BLENDER.md) (build the plugin with
