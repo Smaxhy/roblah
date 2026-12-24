@@ -810,6 +810,7 @@ function HunterLive.start(opts: any?)
                 if not r or not r.ok then toast((r and r.error) or "Invitation expired.",C.crimsonHi) end
             end)
             row("Above your rank, rewards are reduced.",2)
+            if d.level then row("You'll both play on "..d.level..": the harder of your two.",3) end
         elseif d.raidInvite then
             row(d.raidInvite.." invited you to a raid",0)
             local function join(carried)
@@ -825,7 +826,7 @@ function HunterLive.start(opts: any?)
             end
             row("Join raid",1,function() join(false) end)
         else
-            row("Choose who goes in with you.",0)
+            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
             -- (what your life outside lends you in here, in one line: life.loops)
             local lends=HunterLive.lifeLends and HunterLive.lifeLends()
             if lends then row(lends,90) end
