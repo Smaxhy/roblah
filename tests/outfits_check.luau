@@ -30,6 +30,19 @@ if table.find(process.args, "creator") then
 		return table.concat(out, "; ")
 	end
 	local Looks
+	-- (the two model calls Lune hasn't got, as tests/cinematics_check makes them)
+	roblox.implementMethod("Model", "GetPivot", function(self)
+		local p = self.PrimaryPart or self:FindFirstChildWhichIsA("BasePart", true)
+		return if p then p.CFrame else roblox.CFrame.new()
+	end)
+	roblox.implementMethod("Model", "PivotTo", function(self, to)
+		local by = to * self:GetPivot():Inverse()
+		for _, d in self:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = by * d.CFrame
+			end
+		end
+	end)
 	local signalStub = { Connect = function()
 		return { Disconnect = function() end, Connected = true }
 	end }
@@ -84,13 +97,41 @@ if table.find(process.args, "creator") then
 	g.TweenInfo = { new = function(...)
 		return { ... }
 	end }
-	g.task = { spawn = function(f, ...)
-		f(...)
-	end, delay = function() end, wait = function()
+	-- (a spawned thread that waits gives the frame back, as in the game: it stands in `parked` until
+	-- frames() runs it on. A wait that came back at once turned every "look again next frame" loop,
+	-- like the option pictures', into one that never ended)
+	local parked = {}
+	local mine = setmetatable({}, { __mode = "k" })
+	local function go(t, ...)
+		local fine, e = coroutine.resume(t, ...)
+		if not fine then
+			error(e, 0)
+		end
+		if coroutine.status(t) == "suspended" then
+			table.insert(parked, t)
+		end
+	end
+	local function spawnThread(f, ...)
+		local t = coroutine.create(f)
+		mine[t] = true
+		go(t, ...)
+		return t
+	end
+	local function frames(n: number)
+		for _ = 1, n do
+			local now = parked
+			parked = {}
+			for _, t in now do
+				go(t, 0.016)
+			end
+		end
+	end
+	g.task = { spawn = spawnThread, delay = function() end, wait = function()
+		if mine[coroutine.running()] then
+			return coroutine.yield()
+		end
 		return 0
-	end, defer = function(f, ...)
-		f(...)
-	end }
+	end, defer = spawnThread }
 	local shared2 -- (the shared modules again, making proxied instances)
 	g.game = { GetService = function(_, name)
 		if name == "ReplicatedStorage" then
@@ -130,7 +171,7 @@ if table.find(process.args, "creator") then
 		end
 		return { ok = true }
 	end
-	local bad = {}
+	local bad, running = {}, {}
 	local opened = 0
 	-- (no presets: no PRESETS tab, no shelf, no card and no button that puts on a whole outfit or
 	-- a whole class set; a tab asked for that isn't there opens the first one)
@@ -140,6 +181,9 @@ if table.find(process.args, "creator") then
 		for _, cat in { { id = "" }, { id = "fighter" } } do
 			local gui = ProxyInstance.new("ScreenGui")
 			local ok, err = pcall(Creator.open, gui, call, cR6, { tab = tab.id, cat = cat.id })
+			if ok then
+				ok, err = pcall(frames, 3)
+			end
 			if ok then
 				opened += 1
 				local n = 0
@@ -163,8 +207,15 @@ if table.find(process.args, "creator") then
 				table.insert(bad, tab.id .. "/" .. cat.id .. ": " .. tostring(err))
 			end
 			pcall(Creator.close)
+			-- (closed: nothing of it may go on running)
+			local fine, e = pcall(frames, 4)
+			if not fine or #parked > 0 then
+				table.insert(running, tab.id .. ": " .. (if fine then #parked .. " loops" else tostring(e)))
+				table.clear(parked)
+			end
 		end
 	end
+	check(#running == 0, "a closed creator leaves no loop running", first(running, 3))
 	check(#bad == 0, string.format("the creator opens on every tab (%d screens)", opened), first(bad))
 	check(#presetBits == 0, "the creator has no presets: no Presets tab, no shelf, no whole outfit or class set in one click", first(presetBits))
 	local ok3, err3 = pcall(Creator.open, ProxyInstance.new("ScreenGui"), call, cR6)

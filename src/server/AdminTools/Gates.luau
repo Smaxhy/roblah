@@ -251,6 +251,12 @@ function Gates.new(env: any): any
 		for _, id in (Turns and Turns.order) or {} do
 			table.insert(cat.turns, { id = id, name = Turns.DEFS[id].name, sub = Turns.DEFS[id].line })
 		end
+		if Turns and Turns.Own then
+			table.insert(cat.turns, { id = "own", name = "The place's own", sub = "What only this kind of place does." })
+			for _, how in Turns.Own.HOW do
+				table.insert(cat.turns, { id = "own:" .. how, name = "Own: " .. how, sub = "Borrowed from a place that has it." })
+			end
+		end
 		local Goals, Builder = liveMod("DungeonGoals"), liveMod("DungeonBuilder")
 		for _, id in (Goals and Goals.order) or {} do
 			table.insert(cat.goals, { id = id, name = Goals.DEFS[id].name, sub = Goals.DEFS[id].card })

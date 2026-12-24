@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from hair_locks import BACK, Hair, V, _pulled, around, head_n, lerp, scalp, style, surf, unit
+from hair_locks import BACK, Hair, V, _pulled, around, head_n, lerp, scalp, style, surf, tube, unit
 
 at = lambda a, r, y: (r * math.sin(math.radians(a)), y, -r * math.cos(math.radians(a)))  # (0: the face)
 brow = lambda x, r=0.70: -math.sqrt(max(0.05, r * r - x * x))
@@ -1779,4 +1779,306 @@ def _():
         h.strand([(x * 0.92, 0.38, brow(x, 0.60)), (x, 0.66, brow(x, 0.72)), (x * 1.05, 0.80 + 0.10 * k, -0.20), (x * 1.1, 0.74 + 0.10 * k, 0.28), (x * 1.2, 0.62, 0.70), (x * 1.35, 0.60, 1.0 - 0.15 * abs(x))], 0.27, 0.14, root=0.6, peak=0.4, point=1.0, n=8)
     for x in (-0.28, -0.09, 0.10, 0.28):
         h.strand([(x, 0.62, 0.10), (x * 1.05, 0.62, 0.46), (x * 1.1, 0.34, 0.76), (x * 1.3, 0.20, 0.98)], 0.26, 0.13, peak=0.4)
+    return h
+
+
+# ═══ longer, layered ══════════════════════════════════════════════════════════
+def flicked(h, phis, th1, tail, flick=0.9, w=0.36, up=0.25, off=(0.08, 0.17), th0=26, j=0.3):
+    """a layer whose ends turn out and up"""
+    h.ring(phis, th0, th1, w=w, h=0.13, off=off, tail=tail, flick=flick, up=up, side=[0.2, -0.2], j=j)
+
+
+@style("butterfly")
+def _():
+    """long, with two shorter layers whose ends curl out: at the chin and at the shoulder"""
+    h = Hair(301); h.cap("low", 0.08, 0.03)
+    h.fall(around(22, 158, 7), [-1.45, -1.70, -1.55], w=0.42, h=0.13, off=0.09, flare=0.10, j=0.25)
+    flicked(h, BACK(7, -24, 204), 112, 0.52, 0.75)
+    flicked(h, BACK(8, -34, 214), 78, 0.44, 0.85, off=(0.10, 0.20), th0=10)
+    parted(h, 0.0, ((0.34, 0.18), (0.54, 0.0)), 0.30, 0.13, lift=0.04)
+    for s in (1, -1):  # (the wings beside the face)
+        h.strand([(s * 0.04, 0.72, -0.14), (s * 0.12, 0.88, -0.48), (s * 0.56, 0.60, -0.58), (s * 0.70, 0.16, -0.40), (s * 0.68, -0.18, -0.44), (s * 0.94, -0.30, -0.52)], 0.32, 0.13, peak=0.5, point=1.1)
+    return h
+
+
+@style("long_layers")
+def _():
+    """past the shoulders in rough steps, parted in the middle, one lock between the eyes"""
+    h = Hair(302); h.cap("low", 0.08, 0.03)
+    h.fall(around(26, 154, 6), [-1.05, -1.32, -1.15], w=0.38, h=0.12, off=0.08, flare=0.12, j=0.5)
+    h.ring(BACK(8, -22, 202), 30, 112, w=0.36, h=0.13, off=(0.07, 0.13), tail=0.40, flick=0.30, side=[0.3, -0.2], j=0.6)
+    h.ring(BACK(7, -34, 214), 8, 74, w=0.40, h=0.13, off=(0.10, 0.17), tail=0.38, flick=0.45, side=[-0.3, 0.3], j=0.6)
+    middle(h, 0.15, 0.02, 0.26)
+    h.sides(-0.50, 0.24, 0.11, phi=320, flick=0.10)
+    return h
+
+
+@style("swept_mane")
+def _():
+    """long and thick, all of it swept back off the brow"""
+    h = Hair(303); h.cap("low", 0.08, 0.04)
+    for i, x in enumerate((-0.42, -0.25, -0.08, 0.10, 0.27, 0.43)):
+        k = 1 - abs(x)
+        h.strand([(x * 0.95, 0.36, brow(x, 0.61)), (x * 1.04, 0.64, brow(x, 0.74)), (x * 1.10, 0.82 + 0.12 * k, -0.24), (x * 1.25, 0.74 + 0.08 * k, 0.24), (x * 1.55, 0.40, 0.62 - 0.15 * abs(x)), (x * 1.75, 0.0, 0.76 - 0.2 * abs(x))], 0.30, 0.15, root=0.6, peak=0.4, n=9)
+    h.fall(around(20, 160, 8), [-1.00, -1.25, -1.10], w=0.42, h=0.15, off=0.13, top=40, flare=0.20, j=0.5)
+    h.ring([-30, -10, 8, 172, 190, 210], 50, 110, w=0.38, h=0.13, off=(0.08, 0.16), tail=0.46, flick=0.35, side=[-0.5, 0.5], j=0.4)
+    return h
+
+
+@style("two_curtains")
+def _():
+    """parted straight down the middle, most of it lying in front of both shoulders"""
+    h = Hair(304); h.cap("low", 0.07, 0.03)
+    h.ring(BACK(9, -14, 194), 24, 104, w=0.36, h=0.11, off=(0.05, 0.08), tail=0.16, flick=0.1, j=0.2)
+    parted(h, 0.0, ((0.46, 0.12), (0.63, -0.08)), 0.30, 0.11)
+    front(h, -1.45, 0.58, 0.28, 0.12, 0.02, z=-0.62, n=3)
+    for s in (1, -1):
+        h.strand([scalp(90 - s * 90 + s * 16, 40, 0.08), at(-s * 112, 0.76, 0.10), at(-s * 100, 0.80, -0.20), at(-s * 92, 0.86, -0.46)], 0.36, 0.12, peak=0.5, tip=0.3)
+    return h
+
+
+@style("page")
+def _():
+    """to the shoulder, heavy and even, its ends rolled under; no fringe"""
+    h = Hair(305); h.cap("low", 0.08, 0.03)
+    for i, a in enumerate(around(66, 294, 12)):
+        h.strand([at(a, 0.30, 0.70), at(a, 0.70, 0.46), at(a, 0.82, 0.05), at(a, 0.86, -0.34), at(a, 0.80, -0.60), at(a, 0.62, -0.62)], 0.42, 0.15, peak=0.6, tip=0.6, point=2.2)
+    h.ring([20, 90, 160, 235, 305], 3, 52, w=0.46, h=0.12, off=(0.09, 0.14), tail=0.12, flick=0.05, j=0.2)
+    parted(h, 0.06, ((0.46, 0.14), (0.64, -0.16)), 0.32, 0.13)
+    return h
+
+
+@style("steps")
+def _():
+    """straight, cut in three even steps down the back; a blunt fringe"""
+    h = Hair(306); h.cap("low", 0.08, 0.03)
+    for y, a, off, top in ((-1.80, 28, 0.08, 40), (-1.10, 14, 0.13, 24), (-0.42, 0, 0.19, 6)):
+        h.fall(around(a, 180 - a, 8), [y, y - 0.03], w=0.44, h=0.12, off=off, top=top, flare=0.05, tip=0.7)
+    blunt(h, 0.23, 7, 0.24)
+    h.sides(-0.62, 0.24, 0.11, phi=318, flick=0.03, tip=0.6, point=2.2)
+    return h
+
+
+@style("long_wild")
+def _():
+    """a storm of long points to the waist, two of them standing up at the brow"""
+    h = Hair(307); h.cap("low", 0.09, 0.03)
+    for y, n, ln, out, w in ((0.34, 8, 0.70, 0.60, 0.38), (0.04, 7, 1.00, 0.40, 0.40), (-0.24, 6, 1.35, 0.24, 0.38), (-0.44, 5, 1.55, 0.10, 0.34)):
+        for i in range(n):
+            a = lerp(112, 248, (i + 0.5) / n) if y < 0 else lerp(84, 276, i / (n - 1))
+            p = V(*at(a, 0.62, y))
+            o = unit(V(p[0], 0, p[2]))
+            s = 0.10 * (-1) ** i
+            q = V(-o[2], 0, o[0]) * s
+            h.strand([p, p + o * out * 0.45 + V(0, -0.12 * ln, 0) + q, p + o * out * 0.62 + V(0, -0.5 * ln, 0) - q, p + o * out * 0.85 + V(0, -0.82 * ln, 0) + q, p + o * (out + 0.10) + V(0, -ln, 0)], w, 0.15, root=0.9, peak=0.3, point=0.8)
+    h.ring([350, 60, 130, 200], 3, 40, w=0.42, h=0.14, off=(0.12, 0.17), tail=0.42, flick=0.7, up=0.5, side=[0.5, -0.4], j=0.5)
+    up(h, (-0.13, 0.08), 0.48, 0.12, 0.27, 0.06)
+    jag(h, (-0.02, 0.12, 0.22, 0.20, 0.08, -0.04), 0.27, 0.12)
+    h.sides(-0.62, 0.26, 0.12, phi=320, flick=0.12)
+    return h
+
+
+@style("long_one_eye")
+def _():
+    """long and smooth, one side falling over the eye and down in front"""
+    h = Hair(308); h.cap("low", 0.08, 0.03)
+    long(h, -1.45, 7, 0.03, 0.08)
+    sweep(h, -1, ends=((-0.60, -0.38), (-0.44, -0.30), (-0.27, -0.06), (-0.08, 0.16)), w=0.34)
+    h.strand([at(20, 0.72, 0.55), at(44, 0.80, 0.22), at(50, 0.80, -0.20), (0.62, -0.62, -0.62), (0.60, -1.10, -0.64)], 0.32, 0.13, peak=0.5, point=1.5)
+    h.sides(-0.46, 0.22, 0.10, phi=326, flick=0.05)
+    return h
+
+
+@style("half_shaved_long")
+def _():
+    """one side shaved close, the rest long and thrown over to the other"""
+    h = Hair(309); h.cap("fade", 0.014, 0.010, k=0.60); h.cap("top", 0.07, 0.03, k=0.74)
+    for i, (z, y1, y2) in enumerate(((-0.46, 0.06, -0.80), (-0.26, 0.10, -1.05), (-0.04, 0.10, -1.20), (0.18, 0.06, -1.28), (0.38, 0.0, -1.35))):
+        zf = -0.60 if z < -0.1 else lerp(z, 0.86, 0.75)  # (before the shoulder, or behind it)
+        h.strand([(0.40, 0.54, z * 0.9), (0.12, 0.84, z), (-0.42, 0.74, z), (-0.76, y1 + 0.16, z * 0.9 if z < 0 else z), (-0.80, -0.30, lerp(z, zf, 0.7)), (-0.74, y2 * 0.75, zf), (-0.68, y2, zf)], 0.34, 0.14, peak=0.5, point=1.4, n=9)
+    h.strand([(0.36, 0.56, -0.44), (0.10, 0.82, -0.58), (-0.28, 0.52, -0.70), (-0.52, 0.10, -0.52)], 0.30, 0.12, peak=0.5)
+    return h
+
+
+# ═══ tied up ══════════════════════════════════════════════════════════════════
+@style("half_pony_long")
+def _():
+    """the top drawn to a high tail, the rest long and loose"""
+    h = Hair(320); h.cap("low", 0.07, 0.03)
+    h.fall(around(24, 156, 7), [-1.35, -1.55, -1.45], w=0.42, h=0.12, off=0.08, top=50, flare=0.08, j=0.3)
+    T = V(0, 0.68, 0.30)
+    for p in around(-88, 250, 14):
+        h.comb(p, 60 if 226 < p % 360 < 314 else 72, T, 0.33)
+    h.band((0, 0.80, 0.36), 0.14, (0, 0.85, 0.5), 0.05)
+    h.tail((0, 0.80, 0.36), [(0, 1.06, 0.58), (0, 0.86, 0.96), (0, 0.20, 1.12), (0, -0.50, 1.08)], 0.30, 0.14, 7, 0.15)
+    jag(h, (0.06, 0.17, 0.21, 0.17, 0.06), 0.26, 0.10, 0.0)
+    h.sides(-0.62, 0.20, 0.10, phi=318, flick=0.06)
+    return h
+
+
+@style("half_knot_long")
+def _():
+    """a small rough knot on the crown, the rest down past the shoulders"""
+    h = Hair(321); h.cap("low", 0.07, 0.03)
+    h.fall(around(24, 156, 7), [-0.86, -1.10, -0.95], w=0.36, h=0.12, off=0.08, top=52, flare=0.14, j=0.5)
+    T = V(0, 0.70, 0.22)
+    for p in around(-88, 250, 13):
+        h.comb(p, 56 if 226 < p % 360 < 314 else 70, T, 0.33)
+    h.band((0, 0.78, 0.26), 0.12, (0, 1, 0.4), 0.05)
+    h.bun((0, 0.95, 0.32), 0.21, 6)
+    for a, b in (((0.08, 1.08, 0.34), (0.26, 1.26, 0.46)), ((-0.06, 1.08, 0.40), (-0.18, 1.18, 0.62))):
+        m = (V(*a) + V(*b)) / 2 + V(0, 0.05, 0)
+        h.strand([a, m, b], 0.13, 0.07, peak=0.3)
+    h.sides(-0.52, 0.18, 0.09, phi=316, flick=0.08)
+    return h
+
+
+@style("tied_back")
+def _():
+    """long, the two sides drawn back in thin plaits that meet behind"""
+    h = Hair(322); h.cap("low", 0.07, 0.03)
+    long(h, -1.60, 7, 0.0, 0.05, 0.42, 0.12, 0.30, 0.25)
+    parted(h, 0.0, ((0.40, 0.24), (0.58, 0.06)), 0.27, 0.10)
+    for s in (1, -1):
+        h.loc([(s * 0.10, 0.74, -0.40), at(-s * 62, 0.74, 0.40), at(-s * 96, 0.79, 0.24), at(-s * 134, 0.86, 0.14), at(-s * 168, 0.90, 0.06)], 0.075, 10, 0.9, 6, dye=(5, 6))
+    h.band((0, 0.04, 0.92), 0.085, (0, 1, 0.1), 0.05)
+    h.tail((0, 0.03, 0.93), [(0, -0.30, 1.00), (0, -0.85, 1.00)], 0.15, 0.08, 5, 0.06)
+    h.sides(-0.80, 0.16, 0.08, phi=316, flick=0.02)
+    return h
+
+
+@style("halo_long")
+def _():
+    """a plait laid round the crown, the hair long under it"""
+    h = Hair(323); h.cap("low", 0.07, 0.03)
+    h.fall(around(18, 162, 8), [-1.30, -1.55, -1.40], w=0.40, h=0.13, off=0.09, top=44, flare=0.12, wave=0.05, j=0.25)
+    for i in range(22):
+        a = 360 * i / 22
+        c = scalp(a, 42, 0.11)
+        n = head_n(surf(unit(c)))
+        nx = scalp(a + 24, 42 + (8 if i % 2 else -8), 0.11)
+        h.strand([c + V(0, 0.06 if i % 2 else -0.06, 0), (c + nx) / 2 + n * 0.07, nx], 0.22, 0.12, root=0.6, peak=0.5, tip=0.4, out=lambda p, n=n: n, n=4, k0=0.8, dye=(5, 6), streak=i % 6 < 2)
+    h.ring([330, 30, 90, 150, 210, 270], 2, 38, w=0.40, h=0.10, off=(0.06, 0.07), tail=0.04, flick=0.0)
+    wisps(h, y=0.17, w=0.17)
+    h.sides(-0.80, 0.20, 0.09, phi=318, curl=0.04)
+    return h
+
+
+@style("side_bun")
+def _():
+    """a loose bun low behind one ear, a long lock left out on the other side"""
+    h = Hair(324); drawn(h, (0.50, -0.14, 0.40), 88, 17, 62, 0.38)
+    h.band((0.54, -0.17, 0.44), 0.14, (0.7, -0.3, 0.6), 0.05)
+    h.bun((0.70, -0.24, 0.56), 0.25, 7)
+    sweep(h, 1, ends=((-0.62, 0.0), (-0.48, 0.12), (-0.28, 0.20)), w=0.30, back=((0.46, 0.18), (0.60, 0.0)))
+    h.strand([at(-60, 0.70, 0.40), at(-66, 0.80, 0.0), (-0.70, -0.45, -0.58), (-0.64, -0.85, -0.62)], 0.20, 0.10, peak=0.45)
+    h.strand([(0.72, -0.40, 0.56), (0.78, -0.62, 0.60), (0.70, -0.88, 0.70)], 0.13, 0.07, peak=0.3)
+    return h
+
+
+@style("stacked_tails")
+def _():
+    """three short tails one under the other down the back of the head, the sides drawn flat"""
+    h = Hair(325); h.cap("pulled", 0.05, 0.03, k=0.84)
+    ties = ((V(0, 0.76, 0.06), V(0, 0.9, 0.35), 62), (V(0, 0.54, 0.48), V(0, 0.45, 0.9), 82), (V(0, 0.04, 0.68), V(0, -0.05, 1), 96))
+    for k, (T, ax, th) in enumerate(ties):
+        for p in ((262, 278, 246, 296, 312, 228) if k == 0 else (322, 338, 202, 218, 350, 190) if k == 1 else (6, 30, 56, 84, 108, 134, 160, 176)):
+            h.comb(p, th if k else 60, T, 0.32)
+        ax = unit(ax)
+        c = T + ax * 0.10
+        h.band(tuple(c), 0.12, tuple(ax), 0.05)
+        h.tail(tuple(c), [tuple(c + ax * 0.24 + V(0, 0.10, 0.02)), tuple(c + ax * 0.44 + V(0, -0.02, 0.10)), tuple(c + ax * 0.50 + V(0, -0.32, 0.14))], 0.23, 0.12, 6, 0.12)
+    h.strand([(0.10, 0.60, -0.56), (0.20, 0.52, -0.74), (0.34, 0.26, -0.66)], 0.15, 0.08, peak=0.4)
+    h.strand([(-0.12, 0.60, -0.56), (-0.28, 0.48, -0.72), (-0.44, 0.12, -0.58)], 0.17, 0.08, peak=0.4)
+    return h
+
+
+@style("low_twins_front")
+def _():
+    """two long tails tied low and laid over the shoulders in front"""
+    h = Hair(326)
+    for s, B in two(h, (0.54, -0.22, 0.10)):
+        h.band(B + V(s * 0.05, -0.04, -0.03), 0.12, (s * 0.6, -0.6, -0.5), 0.05)
+        h.tail(tuple(B), [(s * 0.76, -0.40, -0.20), (s * 0.72, -0.66, -0.62), (s * 0.64, -1.15, -0.68), (s * 0.58, -1.62, -0.66)], 0.26, 0.13, 7, 0.11)
+    jag(h, (0.07, 0.18, 0.14, 0.21, 0.18, 0.08), 0.26, 0.10)
+    h.sides(-0.24, 0.14, 0.07, phi=316)
+    return h
+
+
+@style("folded_tail")
+def _():
+    """a tail folded up on itself, its ends standing out over the tie like a fan"""
+    h = Hair(327); drawn(h, (0, 0.34, 0.62), 94, 17)
+    h.band((0, 0.36, 0.70), 0.17, (0, 0.3, 1), 0.06)
+    for i in range(7):  # (the loop)
+        x = lerp(-0.17, 0.17, i / 6)
+        h.strand([(x * 0.7, 0.32, 0.70), (x * 1.1, 0.02, 0.90), (x * 1.3, -0.22, 0.88), (x * 1.2, -0.12, 0.76), (x * 0.8, 0.26, 0.74)], 0.17, 0.10, root=0.7, peak=0.5, tip=0.5, out=lambda p, x=x: unit(V(x, -0.1, 1)))
+    for i in range(7):  # (the ends)
+        a = math.radians(lerp(-68, 68, i / 6))
+        d = V(math.sin(a), math.cos(a) * 0.95, 0.42)
+        b = V(0, 0.42, 0.72)
+        h.strand([b, b + d * 0.26, b + d * (0.52 + 0.10 * (i % 2)) + V(0, -0.04, 0.10)], 0.21, 0.10, root=0.6, peak=0.4, point=0.9, out=lambda p: V(0, 0.2, 1))
+    jag(h, (0.05, 0.18, 0.13, 0.20, 0.06), 0.28, 0.11)
+    h.sides(-0.32, 0.17, 0.08, phi=316)
+    return h
+
+
+@style("high_plait")
+def _():
+    """drawn hard up to the crown and plaited in one thick rope to the waist"""
+    h = Hair(328); drawn(h, (0, 0.70, 0.22), 96, 17)
+    h.band((0, 0.82, 0.27), 0.17, (0, 0.95, 0.4), 0.06)
+    h.band((0, 0.90, 0.31), 0.15, (0, 0.95, 0.45), 0.05, 0.55)
+    h.braid([(0, 0.90, 0.32), (0, 1.12, 0.56), (0, 0.92, 0.94), (0, 0.30, 1.10), (0, -0.60, 1.05), (0, -1.40, 0.96)], 0.32, 0.18, 11)
+    h.band((0, -1.41, 0.96), 0.085, (0, 1, 0), 0.05)
+    h.tail((0, -1.41, 0.96), [(0, -1.56, 0.95), (0, -1.78, 0.93)], 0.13, 0.07, 5, 0.06)
+    h.strand([(0.10, 0.58, -0.58), (0.24, 0.52, -0.74), (0.44, 0.20, -0.64), (0.50, -0.16, -0.54)], 0.15, 0.08, peak=0.4)
+    h.strand([(-0.10, 0.58, -0.58), (-0.24, 0.52, -0.74), (-0.44, 0.20, -0.64), (-0.50, -0.16, -0.54)], 0.15, 0.08, peak=0.4)
+    return h
+
+
+@style("spiked_tail")
+def _():
+    """tied at the back of the crown, the short tail bursting up in points; a rough fringe"""
+    h = Hair(329); drawn(h, (0, 0.62, 0.42), 92, 15)
+    c = V(0, 0.68, 0.54)
+    h.band(tuple(c), 0.15, (0, 0.7, 0.7), 0.055)
+    for i in range(9):
+        a = math.radians(lerp(-115, 115, i / 8))
+        d = unit(V(math.sin(a) * 0.95, math.cos(a) * 0.95 + 0.10, 0.60))
+        ln = 0.66 - 0.18 * abs(i - 4) / 4 + 0.08 * (i % 2)
+        h.strand([c, c + d * ln * 0.45, c + d * ln + V(0, 0.02, 0.10)], 0.27, 0.13, root=0.6, peak=0.35, point=0.8, out=lambda p: unit(V(0, 0.5, 1)))
+    for x, ln in ((-0.10, 0.50), (0.10, 0.44)):
+        h.strand([c, c + V(x, 0.10, ln * 0.6), c + V(x * 1.6, 0.0, ln)], 0.24, 0.12, root=0.6, peak=0.35, point=0.8)
+    jag(h, (-0.02, 0.14, 0.08, 0.20, 0.17, 0.0), 0.29, 0.12)
+    h.sides(-0.40, 0.22, 0.10, phi=318, flick=0.10)
+    return h
+
+
+@style("sword_knot")
+def _():
+    """drawn back to a low knot, two long locks left hanging before the ears"""
+    h = Hair(330); drawn(h, (0, 0.02, 0.66), 88, 19, 64, 0.38)
+    h.band((0, 0.02, 0.73), 0.13, (0, 0, 1), 0.05)
+    h.bun((0, 0.03, 0.88), 0.22, 7)
+    h.strand([(0.10, 0.05, 0.92), (0.26, 0.22, 1.02), (0.36, 0.18, 1.12)], 0.11, 0.06, peak=0.3)
+    for s in (1, -1):
+        h.strand([(s * 0.06, 0.70, -0.30), (s * 0.20, 0.74, -0.58), (s * 0.50, 0.38, -0.60), (s * 0.60, -0.05, -0.50), (s * 0.60, -0.55, -0.58), (s * 0.56, -0.98, -0.62)], 0.20, 0.10, peak=0.45, point=1.3)
+    return h
+
+
+@style("pinned_bun")
+def _():
+    """a full bun high at the back, two long pins through it, the ends of the hair falling from it"""
+    h = Hair(331); drawn(h, (0, 0.56, 0.48), 95, 17)
+    c = V(0, 0.70, 0.66)
+    h.band((0, 0.62, 0.54), 0.18, (0, 0.6, 0.8), 0.05)
+    h.bun(tuple(c), 0.30, 8)
+    for s in (1, -1):  # (the pins)
+        a, b = c + V(s * 0.50, 0.40, 0.02), c + V(-s * 0.42, -0.30, 0.06)
+        h.m.add(tube([a, (a + b) / 2, b], 0.028, 6).tint((0.36, 0.36, 0.36)))
+        h.m.add(tube([a, a + (a - b) * 0.05, a + (a - b) * 0.10], 0.055, 6, radii=[0.8, 1.0, 0.5]).tint((0.50, 0.50, 0.50)))
+    h.tail((0, 0.52, 0.80), [(0, 0.34, 1.00), (0, -0.10, 1.04), (0, -0.62, 1.00)], 0.20, 0.10, 6, 0.10)
+    parted(h, 0.0, ((0.42, 0.20), (0.58, -0.02)), 0.24, 0.10)
+    h.sides(-0.44, 0.15, 0.08, phi=316, curl=0.03)
     return h

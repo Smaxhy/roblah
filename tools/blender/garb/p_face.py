@@ -8,6 +8,7 @@ from the head's middle.
                         moods: open, keen (the lids down at the nose), glad (the lower lids up), low (heavy)
     fe_shut, fe_wince   closed for a blink, squeezed shut in pain (Hunter/FaceMoves lays them over)
     fb_<style>          one brow (the game mirrors it, lifts and turns it with the mood)
+    fn_<nose>           line (its shade), light
     fm_<mouth>          line (the lips' line), in (the mouth's inside, the tongue lighter), teeth
     fk_<mark>           scars, freckles, paint: main, light, glow
 """
@@ -84,7 +85,7 @@ def oval(u, y, a, b, n=14, turn=0.0):
 
 # ── the eyes ─────────────────────────────────────────────────────────────────
 class Eye:
-    def __init__(self, w=0.135, hu=0.165, hl=0.125, pu=-0.05, pl=0.1, eu=2.2, el=2.4, yi=-0.01, yo=0.01, lash=(0.014, 0.034, 0.052), wing=(0.045, 0.035), hairs=0, low=0.5, iris=(0.098, 0.128), iy=0.0, pupil=("round", 0.045, 0.062), shine="two", fold=0.03, inner=0.0):
+    def __init__(self, w=0.135, hu=0.165, hl=0.125, pu=-0.05, pl=0.1, eu=2.2, el=2.4, yi=-0.01, yo=0.01, lash=(0.014, 0.034, 0.052), wing=(0.045, 0.035), hairs=0, low=0.5, iris=(0.098, 0.128), iy=0.0, pupil=("round", 0.045, 0.062), shine="two", fold=0.03, inner=0.0, deco=None, under=0):
         self.__dict__.update({k: v for k, v in locals().items() if k != "self"})
 
 
@@ -107,6 +108,25 @@ SHAPES = {
     "bold": Eye(w=0.146, hu=0.152, hl=0.112, pu=0.1, eu=2.6, el=2.0, yi=-0.026, yo=0.024, lash=(0.026, 0.050, 0.066), wing=(0.05, 0.03), iris=(0.100, 0.126), pupil=("round", 0.040, 0.058), low=0.9),
     "starry": Eye(hu=0.170, hl=0.132, iris=(0.106, 0.138), pupil=("star", 0.070, 0.092), wing=(0.05, 0.04), shine="spark"),
     "rings": Eye(w=0.146, hu=0.138, hl=0.108, yi=-0.022, yo=0.032, iris=(0.106, 0.130), pupil=("rings", 0.026, 0.034), shine="none", wing=(0.055, 0.042)),
+    # other outlines: what tells two people apart from across the street
+    "doe": Eye(w=0.150, hu=0.188, hl=0.140, pu=-0.25, pl=0.2, eu=2.1, el=2.6, yi=-0.004, yo=-0.006, lash=(0.014, 0.036, 0.056), wing=(0.050, 0.020), hairs=2, under=3, iris=(0.116, 0.150), pupil=("round", 0.060, 0.080), shine="big", low=0.0),
+    "fox": Eye(w=0.172, hu=0.088, hl=0.060, pu=0.25, eu=1.6, el=1.7, yi=-0.050, yo=0.062, lash=(0.010, 0.030, 0.050), wing=(0.095, 0.075), iris=(0.074, 0.092), pupil=("slit", 0.018, 0.066), inner=0.032, fold=0.022),
+    "hooded": Eye(w=0.150, hu=0.052, hl=0.108, pu=0.0, eu=6.0, el=2.2, yi=0.006, yo=0.006, lash=(0.036, 0.040, 0.042), wing=(0.026, 0.004), iris=(0.092, 0.120), iy=-0.020, fold=0.052, shine="one", low=0.7),
+    "puppy": Eye(w=0.146, hu=0.150, hl=0.140, pu=-0.45, pl=0.35, eu=2.0, el=2.2, yi=0.044, yo=-0.072, lash=(0.022, 0.030, 0.030), wing=(0.034, -0.045), iris=(0.112, 0.142), pupil=("round", 0.056, 0.074), shine="big", low=0.0),
+    "square": Eye(w=0.128, hu=0.150, hl=0.118, pu=0.0, pl=0.0, eu=6.5, el=7.0, yi=0.0, yo=0.0, lash=(0.034, 0.036, 0.038), wing=(0.018, -0.004), iris=(0.074, 0.112), pupil=("round", 0.032, 0.056), low=1.0, shine="one", fold=0.0),
+    "tall": Eye(w=0.100, hu=0.222, hl=0.158, pu=0.0, pl=0.0, eu=2.2, el=2.2, yi=0.0, yo=0.0, lash=(0.020, 0.032, 0.040), wing=(0.040, 0.020), hairs=1, iris=(0.084, 0.170), pupil=("round", 0.040, 0.092), low=0.4),
+    "tiny": Eye(w=0.076, hu=0.084, hl=0.068, pu=0.0, pl=0.0, eu=2.0, el=2.0, yi=0.0, yo=0.0, lash=(0.018, 0.022, 0.024), wing=(0.016, 0.004), iris=(0.054, 0.066), pupil=("round", 0.026, 0.034), low=0.0, shine="one", fold=0.022),
+    "wedge": Eye(w=0.152, hu=0.150, hl=0.060, pu=-0.75, pl=0.3, eu=1.15, el=1.5, yi=-0.030, yo=0.020, lash=(0.030, 0.036, 0.040), wing=(0.045, 0.010), iris=(0.078, 0.110), pupil=("round", 0.026, 0.048), shine="one", low=0.9, fold=0.0),
+    "squint": Eye(w=0.150, hu=0.036, hl=0.034, pu=0.0, eu=2.2, el=2.0, yi=-0.012, yo=0.016, lash=(0.018, 0.026, 0.032), wing=(0.040, 0.018), iris=(0.062, 0.070), pupil=("round", 0.026, 0.034), shine="none", low=0.9, fold=0.030),
+    # other irises
+    "jewel": Eye(w=0.144, hu=0.160, hl=0.118, pu=-0.1, eu=2.0, el=2.2, yi=-0.018, yo=0.024, wing=(0.055, 0.040), hairs=1, iris=(0.112, 0.140), pupil=("round", 0.032, 0.042), deco="facets", shine="big"),
+    "halo": Eye(w=0.142, hu=0.150, hl=0.126, eu=2.2, el=2.2, yi=0.0, yo=0.006, iris=(0.114, 0.140), pupil=("round", 0.036, 0.046), deco="halo", shine="one", wing=(0.040, 0.020)),
+    "glassy": Eye(w=0.146, hu=0.172, hl=0.140, pu=-0.2, eu=2.1, el=2.1, yi=0.012, yo=-0.020, lash=(0.014, 0.028, 0.034), wing=(0.036, 0.0), iris=(0.114, 0.146), pupil=("round", 0.056, 0.074), shine="big", deco="tears", low=0.4),
+    "flower": Eye(w=0.140, hu=0.168, hl=0.132, eu=2.1, el=2.2, yi=-0.006, yo=0.012, hairs=2, wing=(0.050, 0.030), iris=(0.114, 0.144), pupil=("flower", 0.066, 0.084), shine="spark"),
+    "heart": Eye(w=0.144, hu=0.174, hl=0.138, eu=2.0, el=2.2, yi=0.0, yo=0.0, wing=(0.040, 0.020), iris=(0.118, 0.148), pupil=("heart", 0.074, 0.090), shine="big"),
+    "flame": Eye(w=0.150, hu=0.136, hl=0.098, pu=0.3, eu=1.7, el=1.8, yi=-0.044, yo=0.052, lash=(0.018, 0.040, 0.062), wing=(0.070, 0.060), iris=(0.104, 0.128), pupil=("flame", 0.044, 0.104), shine="one"),
+    "cross": Eye(w=0.148, hu=0.132, hl=0.104, pu=0.0, eu=2.4, el=2.0, yi=-0.026, yo=0.030, lash=(0.022, 0.044, 0.060), wing=(0.060, 0.040), iris=(0.106, 0.130), pupil=("cross", 0.086, 0.110), shine="none"),
+    "hex": Eye(w=0.150, hu=0.128, hl=0.106, pu=0.1, eu=2.6, el=2.2, yi=-0.030, yo=0.036, lash=(0.026, 0.046, 0.062), wing=(0.065, 0.045), iris=(0.108, 0.128), pupil=("hex", 0.072, 0.084), shine="none", low=0.9),
     "void": Eye(w=0.146, hu=0.128, hl=0.096, pu=0.2, eu=1.7, yi=-0.036, yo=0.050, iris=(0.150, 0.170), pupil=("none", 0, 0), shine="none", lash=(0.024, 0.044, 0.060), wing=(0.07, 0.055), low=1.0),
 }
 
@@ -177,6 +197,15 @@ def eye(p, E, mood, s, iris_slot):
     glow = kind == "none"
     lay(p, cut(cx, mid, a, b), iris_slot, "iris", 0.8 if glow else 0.40)
     lay(p, cut(cx, mid - b * 0.06, a * 0.86, b * 0.88), iris_slot, "irisLo", (lambda u, y: 1.0) if glow else (lambda u, y: 0.50 + 0.55 * max(0, min(1, (top - y) / (top - bot))) ** 1.2))
+    inside = lambda q: lift([(x, max(low(max(-1, min(1, x / E.w))) + 0.003, min(up(max(-1, min(1, x / E.w))) - 0.002, y))) for x, y in q])
+    if E.deco == "facets":  # (cut like a stone: bright wedges round the pupil)
+        for k in range(8):
+            g = 2 * math.pi * (k + 0.5) / 8
+            q = [(cx + a * r * math.sin(g + d), mid + b * r * math.cos(g + d)) for r, d in ((0.40, 0.0), (0.80, -0.24), (0.88, 0.0), (0.80, 0.24))]
+            lay(p, inside(q), iris_slot, 3.5, 1.0 if k in (2, 3, 4, 5) else 0.74)
+    elif E.deco == "halo":  # (a bright ring in the dark)
+        lay(p, cut(cx, mid, a * 0.80, b * 0.80, 15), iris_slot, 3.3, 1.0)
+        lay(p, cut(cx, mid, a * 0.62, b * 0.62, 13), iris_slot, 3.6, 0.40)
     if kind == "round":
         lay(p, cut(cx, mid + b * 0.04, pa, pb, 11), "dark", "dark")
     elif kind == "slit":
@@ -189,6 +218,14 @@ def eye(p, E, mood, s, iris_slot):
             r = 1.0 if k % 2 == 0 else 0.46
             q.append((cx + pa * r * math.sin(math.pi * k / 5), max(low(0), min(up(0), mid + pb * r * math.cos(math.pi * k / 5)))))
         lay(p, lift(q), "dark", "dark")
+    elif kind in SIGNS:
+        q = SIGNS[kind]
+        lay(p, inside([(cx + pa * x, mid + pb * y) for x, y in q]), "dark", "dark")
+        if kind == "hex":
+            lay(p, inside([(cx + pa * 0.70 * x, mid + pb * 0.70 * y) for x, y in q]), iris_slot, 4.4, 1.0)
+            lay(p, inside([(cx + pa * 0.36 * x, mid + pb * 0.36 * y) for x, y in q]), "dark", 4.8)
+        elif kind == "flower":
+            lay(p, inside(oval(cx, mid, pa * 0.26, pb * 0.26, 8)), iris_slot, 4.4, 1.0)
     elif kind == "rings":
         lay(p, cut(cx, mid, a * 0.62, b * 0.62, 13), "dark", 3.4)
         lay(p, cut(cx, mid, a * 0.50, b * 0.50, 13), iris_slot, 3.8, 0.95)
@@ -205,6 +242,8 @@ def eye(p, E, mood, s, iris_slot):
         lay(p, q, "white", "shine")
         if E.shine != "one":
             lay(p, oval(s * (EU + cx) + a * 0.40, EY + mid - b * 0.44, 0.015 * k, 0.018 * k, 8), "white", "shine")
+    if E.deco == "tears":  # (wet: a second light along the bottom)
+        lay(p, inside([(cx + a * 0.66 * math.cos(g), mid - b * r * math.sin(g)) for r, gs in ((0.84, np.linspace(0.45, math.pi - 0.45, 7)), (0.60, np.linspace(math.pi - 0.45, 0.45, 7))) for g in gs]), "white", "shine")
     # the upper lashes: a line that thickens toward the outer corner and ends in a flick
     li, lm, lo = E.lash
     th = lambda t: li + (lm - li) * (t + 1) if t < 0 else lm + (lo - lm) * t
@@ -219,10 +258,32 @@ def eye(p, E, mood, s, iris_slot):
         l = 0.052 - 0.006 * k
         g = math.radians((28, 46, 62)[k])
         lay(p, lift([(x - 0.014, y), (x + 0.016, y - 0.008), (x + l * math.cos(g), y + l * math.sin(g) + 0.012)]), "dark", "lash")
+    for k in range(E.under):  # (lower lashes)
+        x = (0.86, 0.58, 0.30)[k] * E.w
+        y = low(x / E.w)
+        lay(p, lift([(x - 0.010, y + 0.004), (x + 0.012, y + 0.008), (x + 0.026 - 0.006 * k, y - 0.040)]), "dark", "lash")
     if E.low > 0:
         lay(p, stroke(lift([(t * E.w * 0.99, low(t) + 0.001) for t in np.linspace(1 - 1.5 * E.low, 0.99, 7)]), [0.006, 0.010, 0.012, 0.014, 0.016, 0.018, 0.016], None), "dark", "lash")
     if E.fold > 0:
         lay(p, stroke(lift([(t * E.w, up(t) + th(t) + E.fold * (0.8 - 0.25 * t)) for t in np.linspace(-0.62, 0.72, 6)]), 0.011), "line", "line")
+
+
+def _heart(n=16):
+    out = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        out.append((math.sin(a) ** 3, (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 15))
+    return out
+
+
+# pupils with a sign in them, one across
+SIGNS = {
+    "heart": _heart(),
+    "flower": [((0.62 + 0.38 * math.cos(5 * a)) * math.sin(a), (0.62 + 0.38 * math.cos(5 * a)) * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 31)[:-1]],
+    "hex": [(math.sin(math.pi * k / 3), math.cos(math.pi * k / 3)) for k in range(6)],
+    "cross": [((1.0 if k % 2 == 0 else 0.24) * math.sin(math.pi * k / 4) * (0.8 if k in (2, 6) else 1), (1.0 if k % 2 == 0 else 0.24) * math.cos(math.pi * k / 4)) for k in range(8)],
+    "flame": [(0.0, 1.0), (0.22, 0.45), (0.62, 0.30), (0.70, -0.25), (0.40, -0.80), (0.0, -1.0), (-0.45, -0.78), (-0.72, -0.20), (-0.50, 0.42), (-0.30, 0.10), (-0.12, 0.52)],
+}
 
 
 def eyes(name, mood):
@@ -348,6 +409,29 @@ brow("flat", [(-0.14, 0.0), (0.0, 0.0), (0.08, 0.0), (0.145, 0.0)], [0.036, 0.03
 brow("forked", [(-0.13, -0.026), (0.0, 0.002), (0.08, 0.028), (0.165, 0.058)], [0.026, 0.044, 0.034, 0.004])
 
 
+brow("heavy", [(-0.150, -0.040), (-0.01, 0.004), (0.150, 0.046)], [0.076, 0.082, 0.050])
+brow("long", [(-0.13, 0.004), (-0.01, 0.030), (0.11, 0.004), (0.185, -0.085), (0.200, -0.170)], [0.030, 0.044, 0.040, 0.026, 0.004])
+brow("wave", [(-0.140, 0.020), (-0.070, -0.012), (0.0, 0.014), (0.070, 0.038), (0.160, 0.004)], [0.012, 0.030, 0.036, 0.026, 0.004])
+brow("joined", [(-0.247, -0.030), (-0.15, -0.004), (-0.02, 0.018), (0.08, 0.012), (0.150, -0.020)], [0.040, 0.046, 0.054, 0.044, 0.012])
+
+
+@piece("fb_dots", "head", ao=False)
+def _(p):  # (two soft ovals, high up)
+    lay(p, oval(EU - 0.035, BY + 0.062, 0.050, 0.030, 12, -8), "main", "lash")
+
+
+@piece("fb_double", "head", ao=False)
+def _(p):  # (two thin lines, one over the other)
+    for dy, w, x1 in ((0.0, 0.024, 0.145), (0.044, 0.016, 0.105)):
+        lay(p, stroke([(EU + 0.012 + x, BY + y + dy) for x, y in bez([(-0.115, -0.014), (-0.01, 0.012), (x1, -0.004)], 3)], [w * 0.8, w, w * 0.3], None), "main", "lash")
+
+
+@piece("fb_flame", "head", ao=False)
+def _(p):  # (three tongues, longer toward the temple)
+    q = [(-0.135, -0.030), (-0.060, 0.022), (-0.048, 0.004), (0.028, 0.062), (0.040, 0.026), (0.170, 0.110), (0.110, 0.006), (0.030, -0.020), (-0.060, -0.036)]
+    lay(p, [(EU + 0.012 + x, BY + y) for x, y in q], "main", "lash")
+
+
 @piece("fb_ink", "head", ao=False)
 def _(p):
     lay(p, [(0.09, 0.185), (0.285, 0.192), (0.285, 0.232), (0.09, 0.228)], "main", "lash")
@@ -391,9 +475,9 @@ def row(w, w2, top, low, sag=0.0):
 
 
 W = 0.026
-mouth("soft", [([(-0.062, 0.010), (-0.025, -0.006), (0.025, -0.006), (0.062, 0.010)], W)])
-mouth("line", [([(-0.062, 0.0), (0.0, -0.002), (0.062, 0.0)], W)])
-mouth("small", [([(-0.034, -0.002), (0.0, 0.004), (0.034, -0.002)], W)])
+mouth("soft", [([(-0.078, 0.014), (-0.032, -0.008), (0.032, -0.008), (0.078, 0.014)], W + 0.003)])
+mouth("line", [([(-0.076, 0.0), (0.0, -0.002), (0.076, 0.0)], W + 0.003)])
+mouth("small", [([(-0.040, -0.002), (0.0, 0.004), (0.040, -0.002)], W + 0.003)])
 mouth("smile", [([(-0.108, 0.032), (-0.055, -0.010), (0.0, -0.022), (0.055, -0.010), (0.108, 0.032)], W + 0.002), ([(-0.122, 0.020), (-0.100, 0.046)], 0.014), ([(0.122, 0.020), (0.100, 0.046)], 0.014)])
 mouth("frown", [([(-0.085, -0.028), (-0.04, 0.006), (0.0, 0.012), (0.04, 0.006), (0.085, -0.028)], W)])
 mouth("smirk", [([(-0.080, -0.010), (-0.01, -0.014), (0.05, 0.002), (0.105, 0.042)], [0.018, 0.030, 0.024]), ([(0.100, 0.060), (0.124, 0.030)], 0.014)])
@@ -417,6 +501,22 @@ _LIP = [(-0.070, 0.0), (-0.038, 0.022), (-0.012, 0.026), (0.0, 0.018), (0.012, 0
 mouth("lips", [([(-0.062, 0.0), (-0.02, -0.006), (0.02, -0.006), (0.062, 0.0)], 0.014)], shapes=[(_LIP, "in", 2, 0.80), ([(-0.030, -0.014), (0.030, -0.014), (0.022, -0.024), (-0.022, -0.024)], "in", 3, 1.0)])
 mouth("stitched", [([(-0.115, 0.026), (-0.05, -0.006), (0.05, -0.006), (0.115, 0.026)], 0.020)] + [([(x, 0.030 - 0.02 * (1 - abs(x) / 0.1)), (x, -0.012 - 0.018 * (1 - abs(x) / 0.1))], 0.014) for x in (-0.09, -0.045, 0.0, 0.045, 0.09)])
 mouth("straw", [([(-0.062, 0.0), (0.0, -0.004), (0.066, 0.004)], W)], shapes=[(stroke([(0.040, -0.002), (0.150, -0.052)], 0.018, 0.8), "teeth", 6, 0.86)])
+mouth("open", (), bowl(0.074, 0.022, 0.078, 0.008), oval(0, -0.030, 0.040, 0.016, 10), [row(0.062, 0.054, 0.016, 0.000, 0.006)])
+mouth("beam", [([(-0.142, 0.034), (-0.118, 0.056)], 0.014), ([(0.142, 0.034), (0.118, 0.056)], 0.014)], bowl(0.138, 0.040, 0.096, 0.022), None, [row(0.126, 0.104, 0.032, -0.030, 0.022)])
+_SH = [-0.105, -0.070, -0.035, 0.0, 0.035, 0.070]
+mouth("shark", (), [(-0.130, 0.046), (-0.06, 0.018), (0.06, 0.018), (0.130, 0.046), (0.108, -0.020), (0.05, -0.050), (-0.05, -0.050), (-0.108, -0.020)], None,
+      [[(x + 0.002, 0.022 + abs(x + 0.0175) * 0.12), (x + 0.033, 0.022 + abs(x + 0.0175) * 0.12), (x + 0.0175, -0.012)] for x in _SH] + [[(x + 0.0195, -0.040 + abs(x + 0.035) * 0.16), (x + 0.0505, -0.040 + abs(x + 0.035) * 0.16), (x + 0.035, -0.006)] for x in _SH[:-1]])
+mouth("bite", [([(-0.080, 0.006), (-0.03, -0.004), (0.03, -0.004), (0.080, 0.012)], W)], teeth=[[(-0.034, -0.012), (-0.002, -0.012), (-0.004, -0.034), (-0.030, -0.034)], [(0.002, -0.012), (0.034, -0.012), (0.030, -0.034), (0.004, -0.034)]], shapes=[([(-0.050, -0.030), (0.050, -0.030), (0.034, -0.052), (-0.034, -0.052)], "in", 2, 0.86)])
+mouth("blep", [([(-0.088, 0.018), (-0.046, -0.014), (0.0, 0.012), (0.046, -0.014), (0.088, 0.018)], W)], shapes=[
+    ([(-0.028, -0.004), (0.028, -0.004), (0.030, -0.034), (0.016, -0.054), (-0.016, -0.054), (-0.030, -0.034)], "line", 1, 1.0),
+    ([(-0.018, -0.004), (0.018, -0.004), (0.020, -0.032), (0.010, -0.044), (-0.010, -0.044), (-0.020, -0.032)], "in", 2, 1.0)])
+mouth("gum", (), None, shapes=[
+    (oval(0.0, -0.012, 0.098, 0.094, 18), "in", 5, lambda u, y: 0.80 if (u * u + (y - MY + 0.014) ** 2) > 0.0098 else 1.0),
+    (oval(-0.036, 0.030, 0.020, 0.014, 8, 35), "teeth", 6, 1.0)])
+mouth("lolly", [([(-0.062, 0.004), (0.0, -0.004), (0.050, 0.004)], W)], shapes=[
+    (stroke([(0.044, 0.000), (0.158, -0.040)], 0.016, 1), "teeth", 6, 0.92),
+    (oval(0.186, -0.050, 0.046, 0.046, 14), "in", 7, 0.92), (oval(0.172, -0.034, 0.013, 0.010, 7), "teeth", 8, 1.0)])
+mouth("whistle", (), oval(0.0, -0.004, 0.030, 0.026, 12), None, shapes=[(oval(0.0, -0.004, 0.056, 0.048, 14), "in", 0.6, 0.74)])
 # (the printed ones, in ink)
 mouth("p_smile", [([(-0.17, 0.085), (-0.09, 0.010), (0, -0.012), (0.09, 0.010), (0.17, 0.085)], 0.030)])
 mouth("p_calm", [([(-0.10, 0.075), (0.10, 0.075)], 0.030)])
@@ -424,6 +524,27 @@ mouth("p_smirk", [([(-0.11, 0.075), (0.0, 0.080), (0.06, 0.100), (0.11, 0.140)],
 mouth("p_lash", [([(-0.13, 0.085), (-0.06, 0.028), (0, 0.014), (0.06, 0.028), (0.13, 0.085)], 0.030)])
 mouth("p_stern", [([(-0.13, 0.060), (-0.06, 0.100), (0, 0.110), (0.06, 0.100), (0.13, 0.060)], 0.030)])
 mouth("p_grin", (), bowl(0.165, 0.090, 0.110, 0.0), None, [[(-0.150, 0.082), (0.150, 0.082), (0.138, 0.048), (-0.138, 0.048)]])
+
+
+# ── the noses: a little shade, never an outline ──────────────────────────────
+def nose(name, lines=(), light=(), fill=()):
+    @piece("fn_" + name, "head", ao=False)
+    def _(p):
+        for q in fill:
+            lay(p, q, "line", 5)
+        for pts, w in lines:
+            lay(p, stroke(bez(pts, 3) if len(pts) > 2 else pts, w), "line", "line")
+        for q in light:
+            lay(p, q, "light", "line")
+
+
+nose("soft", [([(-0.030, -0.182), (0.0, -0.194), (0.030, -0.182)], 0.015)])
+nose("button", [([(-0.036, -0.168), (-0.018, -0.196), (0.018, -0.196), (0.036, -0.168)], 0.015)], [oval(0.0, -0.158, 0.015, 0.011, 8)])
+nose("straight", [([(0.030, -0.045), (0.034, -0.120), (0.044, -0.176)], [0.006, 0.013, 0.016]), ([(0.044, -0.180), (0.010, -0.194), (-0.016, -0.188)], [0.016, 0.014, 0.006])])
+nose("long", [([(0.042, 0.070), (0.028, -0.010), (0.032, -0.130), (0.050, -0.200)], [0.006, 0.014, 0.015, 0.018]), ([(0.050, -0.204), (0.004, -0.222), (-0.034, -0.206)], [0.018, 0.016, 0.008])], [stroke([(-0.004, -0.030), (-0.002, -0.150)], [0.006, 0.013])])
+nose("wide", [([(-0.062, -0.166), (-0.058, -0.192), (-0.026, -0.190)], 0.015), ([(0.062, -0.166), (0.058, -0.192), (0.026, -0.190)], 0.015), ([(-0.020, -0.200), (0.020, -0.200)], 0.011)])
+nose("sharp", fill=[[(0.004, -0.040), (0.050, -0.186), (0.0, -0.196)]])
+nose("snub", [([(-0.024, -0.176), (-0.016, -0.184)], 0.017), ([(0.024, -0.176), (0.016, -0.184)], 0.017)], [stroke([(-0.026, -0.150), (0.0, -0.143), (0.026, -0.150)], 0.010)])
 
 
 # ── marks ────────────────────────────────────────────────────────────────────
@@ -593,3 +714,88 @@ def _(put):  # (the skin split, light under it)
     for q, w in (([(-0.42, 0.24), (-0.36, 0.13), (-0.40, 0.02), (-0.33, -0.10), (-0.37, -0.22), (-0.30, -0.36)], 0.026), ([(-0.33, -0.10), (-0.24, -0.185)], 0.018), ([(-0.40, 0.02), (-0.47, -0.05)], 0.016), ([(-0.36, 0.13), (-0.28, 0.20)], 0.014)):
         put(stroke(q, w * 1.5))
         put(stroke(q, w * 0.7), "glow", "over")
+
+
+@mark("nose_plaster")
+def _(put):  # (a plaster over the bridge of the nose)
+    put([(-0.105, -0.142), (-0.092, -0.108), (0.092, -0.108), (0.105, -0.142), (0.092, -0.172), (-0.092, -0.172)])
+    put([(-0.034, -0.112), (0.034, -0.112), (0.034, -0.168), (-0.034, -0.168)], "light", 9)
+
+
+@mark("whiskers")
+def _(put):
+    for s in (-1, 1):
+        for y, dy in ((-0.150, 0.018), (-0.205, -0.004), (-0.258, -0.028)):
+            put(stroke([(s * 0.265, y), (s * 0.425, y + dy)], [0.020, 0.012], 0.4))
+
+
+@mark("tiger")
+def _(put):  # (stripes from the jaw and the temple, pointed)
+    for s in (-1, 1):
+        for q in ([(0.520, -0.100), (0.505, -0.150), (0.330, -0.140)], [(0.500, -0.190), (0.480, -0.240), (0.290, -0.205)], [(0.455, -0.280), (0.425, -0.325), (0.265, -0.272)], [(0.500, 0.235), (0.450, 0.290), (0.350, 0.205)]):
+            put([(s * u, y) for u, y in q])
+
+
+@mark("moon")
+def _(put):  # (a crescent on the brow)
+    c = (0.0, 0.300)
+    out = [(c[0] + 0.056 * math.cos(a), c[1] + 0.056 * math.sin(a)) for a in np.linspace(math.radians(-55), math.radians(-305), 11)]
+    inn = [(c[0] + 0.022 + 0.044 * math.cos(a), c[1] + 0.044 * math.sin(a)) for a in np.linspace(math.radians(-292), math.radians(-68), 9)]
+    put(out + inn)
+
+
+@mark("gem")
+def _(put):  # (a cut stone on the brow, two little ones beside it)
+    put([(0.0, 0.352), (0.032, 0.296), (0.0, 0.236), (-0.032, 0.296)])
+    put([(0.0, 0.340), (0.0, 0.250), (-0.022, 0.296)], "light", "over")
+    for s in (-1, 1):
+        put(oval(s * 0.064, 0.306, 0.013, 0.013, 8), "main", "mark", 0.85)
+
+
+@mark("lightning")
+def _(put):  # (a forked scar from the brow to the cheek)
+    scar(put, [(-0.330, 0.330), (-0.255, 0.215)], 0.030)
+    scar(put, [(-0.262, 0.222), (-0.330, 0.150)], 0.026)
+    scar(put, [(-0.322, 0.156), (-0.270, 0.040), (-0.300, -0.130), (-0.262, -0.250)], 0.030)
+    scar(put, [(-0.296, -0.120), (-0.372, -0.205)], 0.022)
+
+
+@mark("half_paint")
+def _(put):  # (one side of the face painted, its edge drawn down the nose)
+    edge = [(0.0, 0.300), (0.018, 0.120), (0.0, -0.060), (0.022, -0.215), (0.0, -0.262)]
+    e = bez(edge, 3)
+    put(e + [(0.18, -0.285), (0.36, -0.255), (0.50, -0.150), (0.53, 0.050), (0.49, 0.220), (0.36, 0.310), (0.18, 0.325)], "main", 0.4)
+    put(stroke([(0.10, -0.225), (0.24, -0.215), (0.36, -0.170)], [0.008, 0.016, 0.006]), "light", 0.8)
+
+
+@mark("glitter")
+def _(put):  # (little sparks under the eyes)
+    for s in (-1, 1):
+        for u, y, r in ((0.175, -0.212, 0.022), (0.245, -0.232, 0.030), (0.318, -0.208, 0.024), (0.375, -0.160, 0.016)):
+            put([(s * u + (r if k % 2 == 0 else r * 0.32) * math.sin(math.pi * k / 4), y + (r if k % 2 == 0 else r * 0.32) * math.cos(math.pi * k / 4)) for k in range(8)], "light")
+
+
+@mark("scales")
+def _(put):  # (scales over the temples and the cheekbones)
+    for s in (-1, 1):
+        for i, (u, y) in enumerate(((0.440, 0.140), (0.475, 0.070), (0.440, 0.000), (0.478, -0.070), (0.440, -0.140), (0.400, -0.205), (0.400, 0.205), (0.475, 0.205))):
+            q = [(u - 0.036, y + 0.004), (u - 0.018, y + 0.034), (u + 0.018, y + 0.034), (u + 0.036, y + 0.004), (u, y - 0.040)]
+            put([(s * a, b) for a, b in q], "main", "mark", 1.0 if i % 2 else 0.8)
+
+
+@mark("runes")
+def _(put):  # (written light: a mark on the brow, a column on each cheek)
+    for q in ([(-0.044, 0.252), (0.0, 0.338), (0.044, 0.252)], [(-0.030, 0.280), (0.030, 0.280)]):
+        put(stroke(q, 0.015, 0.8), "glow", "over")
+    for s in (-1, 1):
+        for q in ([(0.350, -0.140), (0.350, -0.300)], [(0.350, -0.165), (0.395, -0.195)], [(0.350, -0.215), (0.305, -0.245)], [(0.350, -0.265), (0.395, -0.290)]):
+            put(stroke([(s * u, y) for u, y in q], 0.014, 0.8), "glow", "over")
+
+
+@mark("third_eye")
+def _(put):  # (a third eye, upright, on the brow)
+    q = [(0.050 * math.sin(a) * abs(math.sin(a)) ** 0.2, 0.290 + 0.074 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 17)[:-1]]
+    put(q, "light", "mark")
+    put(oval(0.0, 0.290, 0.027, 0.034, 12), "glow", "over")
+    put(oval(0.0, 0.290, 0.010, 0.022, 8), "main", 9)
+    put(stroke(q[-6:] + q[:1] + q[1:6], [0.004, 0.012, 0.012, 0.012, 0.004], None), "main", 9)

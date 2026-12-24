@@ -1,12 +1,13 @@
 --[[
 	THE FACE: what a look's face is made of, put on the round head as modelled shapes (tools/blender/
-	garb/p_face.py, in Hunter/GarbPack). Six choices, each a list in Hunter/Looks:
+	garb/p_face.py, in Hunter/GarbPack). Seven choices, each a list in Hunter/Looks:
 
 		eyeShape   EYE_SHAPES   the eyes' cut (big and bright, narrow, cat, sleepy, one scarred shut...)
 		eyes       EYES         their colour; eyes2 (EYES2): the other eye's, when it isn't the same
 		face       FACE         the mood: how far the lids come down, how the brows sit, and the mouth
 		                        when none is picked
 		mouth      MOUTHS       a mouth of its own ("auto": the mood's)
+		nose       NOSES        a little shade ("auto": what suits the eyes)
 		brows      BROWS        in the hair's colour, lifted and turned by the mood
 		marks      MARKS        scars, freckles, paint
 
@@ -48,7 +49,15 @@ Face.MOODS = {
 	bored = { eye = "low", tilt = 2, mouth = "line" },
 }
 -- the shapes with one set of lids
-local FIXED = { happy = "fe_happy", dot = "fe_dot", dotlash = "fe_dotlash" }
+local FIXED = { happy = "fe_happy", dot = "fe_dot", dotlash = "fe_dotlash", closed = "fe_shut", squeezed = "fe_wince" }
+-- the nose that suits each shape of eyes, when none is picked (the others: a soft one)
+local NOSE_FOR: { [string]: string } = {
+	dot = "none", dotlash = "none",
+	round = "button", button = "button", doe = "button", puppy = "button", glassy = "button", heart = "button", lashes = "button",
+	sharp = "straight", narrow = "straight", cat = "straight", slit = "straight", void = "straight", cross = "straight", hex = "straight", flame = "straight",
+	fierce = "sharp", wedge = "sharp", fox = "sharp", square = "snub", tiny = "snub",
+	tired = "long", hooded = "long", squint = "long", closed = "long",
+}
 
 local function c3(t: { number }?, fallback: { number }): Color3
 	local c = t or fallback
@@ -93,12 +102,21 @@ function Face.parts(look: any, Looks: any): { any }
 			add("fb_" .. style, { main = col }, { flip = side == -1, shift = Vector3.new(0, lift, 0), turn = mood.tilt or 0 })
 		end
 	end
+	-- the nose: a shade of the skin, a light on it
+	local nose = look.nose
+	if nose == nil or nose == "auto" then nose = NOSE_FOR[shape] or "soft" end
+	if nose ~= "none" and Garb.info("fn_" .. nose) then
+		add("fn_" .. nose, {
+			line = { color = skin:Lerp(rgb(140, 62, 44), 0.34):Lerp(BLACK, if light < 0.4 then 0.38 else 0.12) },
+			light = { color = skin:Lerp(rgb(255, 236, 220), if light < 0.4 then 0.28 else 0.45) },
+		})
+	end
 	-- the mouth
 	local mouth = look.mouth
 	if mouth == nil or mouth == "auto" or not Garb.info("fm_" .. mouth) then mouth = mood.mouth end
 	add("fm_" .. mouth, {
 		line = { color = if string.sub(mouth, 1, 2) == "p_" then rgb(26, 20, 24) elseif light < 0.4 then rgb(52, 22, 24) else rgb(92, 40, 44) },
-		["in"] = { color = if mouth == "lips" then rgb(204, 78, 92) else rgb(236, 112, 118) },
+		["in"] = { color = if mouth == "lips" or mouth == "lolly" then rgb(204, 78, 92) elseif mouth == "gum" then rgb(255, 142, 184) elseif mouth == "whistle" then skin:Lerp(rgb(214, 92, 96), 0.55) else rgb(236, 112, 118) },
 		teeth = { color = rgb(252, 250, 246) },
 	})
 	-- the marks
@@ -115,11 +133,17 @@ function Face.parts(look: any, Looks: any): { any }
 		elseif mark == "blush" then main, lit = pink, pink:Lerp(rgb(210, 70, 84), 0.45)
 		elseif mark == "dark_circles" then main = skin:Lerp(rgb(96, 62, 92), 0.38)
 		elseif mark == "burn" then main, lit = skin:Lerp(rgb(172, 72, 62), 0.5), skin:Lerp(rgb(206, 112, 96), 0.5)
-		elseif mark == "war_paint" or mark == "war_hand" or mark == "war_fangs" or mark == "war_mask" or mark == "clan_lines" or mark == "star" then main = trim
+		elseif mark == "war_paint" or mark == "war_hand" or mark == "war_fangs" or mark == "war_mask" or mark == "clan_lines" or mark == "star" or mark == "tiger" or mark == "scales" then main = trim
+		elseif mark == "half_paint" then main, lit = trim, trim:Lerp(WHITE, 0.45)
+		elseif mark == "gem" then main, lit = trim, trim:Lerp(WHITE, 0.55)
+		elseif mark == "moon" then main = trim:Lerp(WHITE, 0.25)
+		elseif mark == "whiskers" then main = skin:Lerp(rgb(70, 40, 34), 0.72)
+		elseif mark == "glitter" then lit = rgb(255, 236, 172)
+		elseif mark == "third_eye" then main, lit = lash, rgb(252, 251, 253)
 		elseif mark == "tear" then main, lit = rgb(108, 178, 236), WHITE
 		elseif mark == "tear_lines" then main = rgb(44, 36, 48)
 		elseif mark == "heart" then main = rgb(226, 58, 92)
-		elseif mark == "plasters" then main, lit = rgb(238, 200, 154), rgb(252, 238, 220)
+		elseif mark == "plasters" or mark == "nose_plaster" then main, lit = rgb(238, 200, 154), rgb(252, 238, 220)
 		elseif mark == "crack" then main = skin:Lerp(BLACK, 0.6) end
 		add("fk_" .. mark, { main = { color = main }, light = { color = lit }, glow = { color = c3(glow, { 90, 180, 255 }), glow = true } })
 	end
@@ -138,7 +162,7 @@ function Face.draw(ctx: any, look: any, Looks: any): number
 	end
 	-- the light a glow gives off
 	local glow = Looks.color("EYE_GLOW", look.eyeGlow)
-	if glow or look.marks == "mana_veins" or look.marks == "crack" or look.eyeShape == "void" then
+	if glow or look.marks == "mana_veins" or look.marks == "crack" or look.marks == "runes" or look.marks == "third_eye" or look.eyeShape == "void" then
 		local light = Instance.new("PointLight")
 		light.Name = "EyeLight"
 		light.Color = c3(glow or (look.eyeShape == "void" and Looks.color("EYES", look.eyes)), { 90, 180, 255 })

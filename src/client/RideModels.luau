@@ -25,6 +25,9 @@ local RideModels = {}
 RideModels.FAR = 260 -- studs: nobody's ride is drawn beyond
 RideModels.MOVES = 130 -- its joints turn within
 RideModels.AFTER = 1.4 -- seconds after a blow before it comes back
+-- how many wear their meshes at once on each graphics level, the nearest first (your own is one of
+-- them); the others are their plain blocks
+RideModels.WEAR = { low = 2, medium = 6, high = 14 }
 RideModels.started, RideModels.told = false, false
 
 local V, sin, cos = Vector3.new, math.sin, math.cos
@@ -91,7 +94,7 @@ local function off(r: Ride)
 		if r.lifted then
 			local hum = r.ch:FindFirstChildOfClass("Humanoid")
 			if hum then
-				hum.HipHeight = math.max(0, hum.HipHeight - r.lifted)
+				hum.HipHeight = r.stood
 			end
 		end
 	end
@@ -172,13 +175,32 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 	model.Parent = folder
 	local r: Ride = { ch = ch, model = model, design = design, root = root, hum = hum, seat = seat, joints = joints, up = Kit.design(design).rootY, turn = 0, roll = 0, cycle = 0, mvg = 0, yaw = 0, look = root.CFrame.LookVector, t = math.random() * 9 }
 	if mine and lift > 0 then
+		r.lifted, r.stood = lift, hum.HipHeight
 		hum.HipHeight += lift
-		r.lifted = lift
 	end
 	live[ch] = r
 	ch:SetAttribute("Riding", design)
-	pcall(Kit.dress, model)
 	return r
+end
+
+-- the nearest in their meshes, the rest in their blocks
+function RideModels.wear(at: Vector3, level: string)
+	local all = {}
+	for _, r in live do
+		if r.model.Parent and r.root.Parent then
+			table.insert(all, { r = r, d = (r.root.Position - at).Magnitude })
+		end
+	end
+	table.sort(all, function(a, b)
+		return a.d < b.d
+	end)
+	for i, x in all do
+		local want = i <= (RideModels.WEAR[level] or RideModels.WEAR.high) and x.d < RideModels.MOVES
+		if want ~= (x.r.worn == true) then
+			x.r.worn = want
+			pcall(if want then Kit.dress else Kit.strip, x.r.model)
+		end
+	end
 end
 
 -- ── how each moves ───────────────────────────────────────────────────────────
@@ -327,6 +349,10 @@ function RideModels.start()
 	end
 	RideModels.started = true
 	Rides, Kit = shared_("Rides"), shared_("MonsterKit")
+	local okG, Graphics = pcall(function()
+		return require((script.Parent :: any):WaitForChild("Graphics", 10)) :: any
+	end)
+	Graphics = if okG then Graphics else nil
 	if not (Rides and Kit) then
 		return
 	end
@@ -358,6 +384,7 @@ function RideModels.start()
 					warn("[BitLeveling] a ride could not be shown: " .. tostring(why))
 				end
 			end
+			RideModels.wear(at, if Graphics then Graphics.applied else "high")
 		end
 		for ch, r in live do
 			if not ch.Parent or not r.root.Parent or not r.model.Parent then
