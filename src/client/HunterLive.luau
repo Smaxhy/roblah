@@ -1066,6 +1066,7 @@ function HunterLive.start(opts: any?)
 			end, d.denied)
 		end
 		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
+		pcall(function() require(script.Parent:FindFirstChild("MusicWatch") :: any).on(d) end) -- (the music: client/MusicWatch)
 		pcall(function() require(script.Parent:FindFirstChild("WorkBoards") :: any).on(d, call) end) -- (Hunter work: client/WorkBoards, the boards and the travel menu)
 		pcall(function() require(script.Parent:FindFirstChild("PlayerFx") :: any).on(d) end) -- (on the Hunters' own bodies: client/PlayerFx, which hands the moves to client/PlayerAnim)
 	end)
@@ -3136,25 +3137,14 @@ function HunterLive.start(opts: any?)
 	-- (the watchdog: whatever happens to a cutscene, the camera and the controls come back)
 	pcall(Cinematics.watch)
 
+	-- (what is played, by what goes on around you: client/MusicWatch)
 	task.spawn(function()
-        local score=require(script.Parent.Music)
-        while gui.Parent do
-            local cue=nil
-            if HunterLive.walking then
-                local hour=Lighting.ClockTime
-                cue=if hour<6 or hour>=18 then "cityNight" else "cityDay"
-                if dungeon then
-                    cue=if dungeon.kind=="duel" then "ring" elseif dungeon.boss and dungeon.state~="cleared" then "raidBoss" elseif dungeon.kind=="double" then "deepForest" else "raidDepths"
-                else
-                    local root=player.Character and player.Character.PrimaryPart
-                    if root and (root.Position-Vector3.new(-4200,0,4200)).Magnitude<760 then cue="bellReef" end
-                end
-            end
-            score.scene(cue)
-            task.wait(.65)
-        end
-        score.scene(nil)
-    end)
+		(require(script.Parent.MusicWatch) :: any).run(function()
+			return { walking = HunterLive.walking, dungeon = dungeon, monsters = monsters }
+		end, function()
+			return gui.Parent ~= nil
+		end)
+	end)
     PlayerCamera.start({
 		root = fxRoot,
 		target = function()

@@ -456,9 +456,18 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			tween(music, t, { Volume = musicFull * k })
 		end
 	end
+	-- the track's biggest part begins `ahead` seconds from now (moved while it is silent: the drop is
+	-- the blow, the choir is you, grown)
+	local riseAt = 0
+	local function leap(ahead: number)
+		if music and riseAt > ahead then
+			(music :: Sound).TimePosition = riseAt - ahead
+		end
+	end
 	pcall(function()
 		local shared = ReplicatedStorage:WaitForChild("LifeSim", 5) :: any
 		local m = (require(shared:WaitForChild("Config", 5)) :: any).music
+		riseAt = tonumber(m and m.openingRise) or 0
 		local list = m and m.enabled ~= false and m.moods and m.moods[(m.places and m.places.opening) or "hero"]
 		local mine = player:GetAttribute("IntroMusic")
 		musicFull = (m and m.volume or 0.35) * (if type(mine) == "number" then mine else 0.6) * 1.4
@@ -867,6 +876,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			},
 			promise = {
 				{ 0, function()
+					leap(SHOTS.promise.d + SHOTS.childLast.d)
 					level(0.4, 1.6)
 					for _, id in { "ione", "redline" } do
 						if cast[id] then
@@ -908,6 +918,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end
 					if full then
 						Skyline.shot("arrivalDawn", true)
+					end
+					if not full then
+						leap(0.6)
 					end
 					level(1, 0.6)
 					if full then
