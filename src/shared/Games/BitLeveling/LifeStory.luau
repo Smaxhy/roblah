@@ -1603,14 +1603,21 @@ function LS.install(pack: any): any
 		-- the first steps teach the game and stay; after them the chapter says what's next
 		-- (and a Hunter's first Gate, a new rank's letter: nothing else is as near or worth as much)
 		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true, letter = true }
+		-- (one this year)
+		local function hunted(life: any): boolean
+			local h = life.gw and life.gw.history
+			local last = h and h[#h]
+			return last ~= nil and last.year == life.year and last.role ~= "declined" and last.role ~= "evacuated" and last.role ~= "filmed"
+		end
 		opening.nextGoal = function(sim: any, life: any, extra: any?): any
 			local g = nextGoal(sim, life, extra)
 			if TEACH[g.id] or not life.ls then
 				return g
 			end
 			local R = Opening.rankDayAge(life)
-			-- (not for good: who hasn't gone in by twenty has other plans)
-			if g.id == "gate" and life.age < 20 then
+			-- the first Gate: what a new licence is for, for its first years. Who hasn't gone in by then has
+			-- other plans, and hears of it again now and then, till twenty
+			if g.id == "gate" and life.age < 20 and (life.age <= R + 2 or life.age % 4 == 0) then
 				return g
 			end
 			if g.id == "rank" and R - (life.age or 0) <= 1 then
@@ -1622,15 +1629,16 @@ function LS.install(pack: any): any
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then
 				return g
 			end
-			-- (the way to D, and to C, on the years between the chapter's own steps)
-			if g.id == "rankup" and (g.progress or 0) < 1 and life.age % 2 == 0 then
+			-- (how far the next rank is: in a year you've been in a Gate, when that's what you're doing.
+			-- A year starts with something of your life's own: nobody is sent into Gates by a strip)
+			if g.id == "rankup" and (g.progress or 0) < 1 and hunted(life) then
 				return g
 			end
 			local mine = api.goal(sim, life)
 			if mine then
 				return mine
 			end
-			if g.id == "rankup" then
+			if g.id == "rankup" and life.age % 5 == 0 then
 				return g
 			end
 			-- between two chapters: somebody you've not seen for longest, then the old goals in turn;
@@ -1652,7 +1660,7 @@ function LS.install(pack: any): any
 					return { id = "between", text = "Spend time with " .. best.first, why = string.format("It's been %s. People tab.", if since >= life.age then "too long" else Memory.ago(since):gsub(" ago", "")) }
 				end
 			end
-			if g.id == "gate" or g.id == "gates3" or (g.id == "guild" and life.flags.sgg_own)
+			if g.id == "gate" or g.id == "gates3" or g.id == "rankup" or (g.id == "guild" and life.flags.sgg_own)
 				or (LS.path(life) ~= "h" and string.find(g.text, "Licence", 1, true) ~= nil) then
 				local a = LS.ages(life)
 				local nxt = life.ls and a[(life.ls.ch or 0) + 1]
