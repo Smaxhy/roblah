@@ -140,7 +140,7 @@ return K.worlds({
 	{
 		id = "wl_wk_tonnage", title = "Tonnage", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, career = "collection_crew" },
-		text = "Collection work is paid by the tonne. Tonight's break left something in the street that nobody on the crew has seen before: a long, armoured, many-legged thing, still faintly warm, with a crystal in its forehead the size of a fist. The supervisor wants it cut up and loaded in an hour.",
+		text = "Collection work is paid by the tonne. Tonight's break left something in the street that nobody on the crew has seen before: a long, armored, many-legged thing, still faintly warm, with a crystal in its forehead the size of a fist. The supervisor wants it cut up and loaded in an hour.",
 		codex = "lx_life_collection",
 		choices = {
 			{ label = "Sketch it before it's loaded", result = { intelligence = 2, log = "You drew it in your notebook, carefully, every plate and leg. A researcher from the university paid you for the sketch the next month. Collection crews see more monsters than anyone. Nobody ever asks them." } },
@@ -209,7 +209,7 @@ return K.worlds({
 	{
 		id = "wl_wk_internship", title = "The Guild Internship", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, maxAge = 20, minYear = 3 },
-		text = "You've landed a summer internship in a mid-size guild's office: filing raid reports, scanning crystal receipts and fetching coffee for people in armour. The reports are supposed to be dull. They are mostly dull. Some of them, you notice, are not.",
+		text = "You've landed a summer internship in a mid-size guild's office: filing raid reports, scanning crystal receipts and fetching coffee for people in armor. The reports are supposed to be dull. They are mostly dull. Some of them, you notice, are not.",
 		choices = {
 			{ label = "Read every report you file", result = { intelligence = 2, log = "You learned more about Gates that summer than in all your years at school. You also learned which raid leader always came back with everyone, and why." } },
 			{ label = "Make friends with the porters", result = { charisma = 2, log = "The porters adopted you. By August you knew everyone's children's names and were being given the good biscuits." } },
@@ -242,7 +242,7 @@ return K.worlds({
 	{
 		id = "wl_wk_sponsorship", title = "A Sponsorship Offer", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, maxAge = 45, minYear = 4, form = { "hunter_c", "hunter_b", "hunter_a", "hunter_s" } },
-		text = "A noodle brand wants your face on its packaging for a year: you, in armour, holding a bowl, under the words FUEL FOR THE GATES. The money is real. The photograph would be on every supermarket shelf in the country.",
+		text = "A noodle brand wants your face on its packaging for a year: you, in armor, holding a bowl, under the words FUEL FOR THE GATES. The money is real. The photograph would be on every supermarket shelf in the country.",
 		codex = "lx_hunter_fame",
 		choices = {
 			{ label = "Take it", result = { money = { 4, 8 }, charisma = 2, sanity = -1, log = "You were on every shelf in the country for a year. Children recognised you in the street. A man at a petrol station asked you to sign a packet. You signed it." } },

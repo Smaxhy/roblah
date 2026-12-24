@@ -277,6 +277,24 @@ do
 		end
 		table.insert(names, id)
 	end
+	-- (the heights bosses are scaled by, against the models as they are built now)
+	do
+		local off = {}
+		for kind, h in BossScenes.HEIGHT do
+			local lo, hi = math.huge, -math.huge
+			for _, p in Monsters.build(kind):GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					local cf, z = p.CFrame, p.Size
+					local half = (math.abs(cf.RightVector.Y) * z.X + math.abs(cf.UpVector.Y) * z.Y + math.abs(cf.LookVector.Y) * z.Z) / 2
+					lo, hi = math.min(lo, cf.Position.Y - half), math.max(hi, cf.Position.Y + half)
+				end
+			end
+			if math.abs((hi - lo) / h - 1) > 0.03 then
+				table.insert(off, string.format("%s = %.3f", kind, hi - lo))
+			end
+		end
+		check(#off == 0, "the bosses' models are as tall as BossScenes.HEIGHT says (put these there)", list(off, 40))
+	end
 	check(#bad == 0, string.format("each of the %d has its own name, lore, ranks, room names, hazard, monsters at every rank, a boss of its own at every rank (in Bosses and BossScenes, as tall as it says), a mid-boss, a codex page, its Gate's colours and layouts it knows", #kinds), list(bad, 10))
 	-- (the Gate's rim: every hint is one the client draws)
 	local src = fs.readFile("src/client/GateVfx.luau")
@@ -639,7 +657,8 @@ for w, spec in WALK do
 	check(enter and enter.kind == "gateEnter" and enter.sub == DB.describe(spec.theme).title, tag .. ": cine gateEnter names the place", enter and enter.sub)
 	local bossId = inst.rooms[#inst.rooms].bossId
 	check(bossId == Types.bossFor(spec.theme, spec.rank, false), tag .. ": the boss is the place's own (" .. tostring(bossId) .. ")")
-	local countOk, doorsOk, sealed, rounds, fell, champions, annexChest, ran = true, true, false, 0, false, 0, false, false
+	local fellHow, falls = "", 0
+	local countOk, doorsOk, sealed, rounds, champions, annexChest, ran = true, true, false, 0, 0, false, false
 	local guard = 0
 	local lastAt = 0
 	local anyOrder, waited, went = false, true, 0
@@ -698,14 +717,24 @@ for w, spec in WALK do
 				if room.champion then
 					champions += 1
 				end
-				-- (on the platforms: step off one and fall)
-				if room.layout.islands and not fell then
-					local h = player.Character.Humanoid
-					local before = h.Health
+				-- (on the platforms, in every hall of them: step off one and fall. Past the first ten seconds, when
+				-- a fall is free, and not straight after another)
+				if room.layout.islands then
+					local h, root = player.Character.Humanoid, player.Character.HumanoidRootPart
+					local before, falls0 = h.Health, inst.falls or 0
+					inst.startedAt, inst.fellAt = math.min(inst.startedAt, T.now - 20), nil
 					standAt(player, room.layout.center + Vector3.new(0, -30, 0))
-					step(2)
-					local root = player.Character.HumanoidRootPart
-					fell = root.Position.Y > room.layout.floorY - 2 and h.Health < before and (inst.falls or 0) > 0
+					step(1)
+					-- (this rig keeps CFrame and Position apart: where it was put is the CFrame)
+					local at, lost = root.CFrame.Position, (before - h.Health) / h.MaxHealth
+					put(root, root.CFrame)
+					step(3)
+					local solid = Dungeon.Fall.under(Dungeon.Fall.ground(inst), at)
+					local caught = (inst.falls or 0) == falls0 + 1 and solid ~= nil and at.Y - solid < 5 and at.Y > room.layout.floorY - 2
+					falls += 1
+					if not caught or lost < 0.02 or lost > 0.15 then
+						fellHow ..= string.format(" hall %d: %d falls, %.1f over the floor, %.0f%% of Health;", inst.at, (inst.falls or 0) - falls0, at.Y - room.layout.floorY, lost * 100)
+					end
 					standIn(player, room.layout)
 				end
 			end
@@ -785,7 +814,7 @@ for w, spec in WALK do
 	elseif spec.layout == "gauntlet" then
 		check(ran, tag .. ": a run against the clock, done by getting through")
 	elseif spec.layout == "islands" then
-		check(fell, tag .. ": a fall from the platforms puts you back, for some Health")
+		check(falls >= 3 and fellHow == "", tag .. string.format(": %d falls from the platforms, one in each hall of them: back on solid ground in a quarter of a second, once, for some Health", falls), falls .. " falls," .. fellHow)
 	elseif spec.layout == "rush" then
 		check(champions >= 3, tag .. string.format(": a run of champions (%d) before the boss", champions))
 	elseif spec.layout == "climb" then

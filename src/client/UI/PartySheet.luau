@@ -137,6 +137,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	}, frame)
 	Kit.list(body, 12)
 	Kit.padding(body, 2, 10, 16, 2)
+	Shared.hug(frame, body)
 
 	-- ── a member's card: their face, who they are, how they feel about you, what you can do ──
 	local function memberCard(parent: Instance, m: any, i: number)
@@ -318,7 +319,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local cands = v.candidates or {}
 		Kit.heading(body, "People you could ask", nextOrder(), if narrow then string.format("%d · best odds first", #cands) else string.format("%d in your life · best odds first", #cands))
 		if #cands == 0 then
-			Shared.empty(body, "People who'd fight beside you go here. Talk and eat with someone to win their trust.", nextOrder(), "do")
+			Shared.empty(body, "People who'd fight beside you go here. Talk and eat with someone to win their trust.", nextOrder(), "do", "party")
 		end
 		local list = make("Frame", { Name = "Candidates", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
 		Kit.list(list, 8)

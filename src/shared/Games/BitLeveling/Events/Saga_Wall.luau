@@ -41,7 +41,7 @@ return {
 	{
 		id = "sg_wall_01",
 		title = "The Line",
-		text = "There's an industrial zone in {district} where Gates keep opening, three or four a year, on the same few streets. The city wants a standing line of Tankers there: shields, armour, and the job of being the thing a Dungeon Break runs into first.",
+		text = "There's an industrial zone in {district} where Gates keep opening, three or four a year, on the same few streets. The city wants a standing line of Tankers there: shields, armor, and the job of being the thing a Dungeon Break runs into first.",
 		weight = 6,
 		once = true,
 		when = { minAge = 20, maxAge = 40, minYear = 3, form = MID_UP, flags = { "class_tanker", "licensed" }, notFlags = { "world_rewritten" } },

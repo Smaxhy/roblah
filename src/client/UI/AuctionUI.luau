@@ -1337,9 +1337,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					search()
 				end })
 			else
-				Kit.empty(body, "What Hunters sell goes here. Be the first today.", nextOrder(), { "Sell something", function()
+				-- (what is traded here, and a way on that is any use: to sell, once there is something to)
+				local s = market.sellables or {}
+				local own = #(s.weapons or {}) > 0 or #(s.accessories or {}) > 0
+				Kit.empty(body, "Nobody is selling right now. This is what Hunters trade here.", nextOrder(), if own then { "Sell something", function()
 					toTab("sell")
-				end })
+				end } else "shop", "browse")
 			end
 		end
 		-- the spotlights (the first page, nothing filtered, a grid)
@@ -1962,9 +1965,19 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			return
 		end
 		local s = market.sellables or { weapons = {} }
+		local has = #(s.weapons or {}) > 0 or #(s.accessories or {}) > 0 or (s.crystals or 0) > 0
+		for g = 1, 6 do
+			has = has or (s.cores and s.cores[g] or 0) > 0
+		end
+		if not has then
+			Kit.empty(body, "This is what you can sell, once you have it:", nextOrder(), { "See what's for sale", function()
+				toTab("browse")
+			end }, "sell")
+			return
+		end
 		heading("WEAPONS")
 		if #(s.weapons or {}) == 0 then
-			Kit.empty(body, "Weapons you could sell go here. Shops sell plain ones, Gates drop the rest.", nextOrder(), "shop")
+			note("Weapons you could sell go here. Shops sell plain ones, Gates drop the rest.")
 		end
 		for _, v in s.weapons or {} do
 			card(nextOrder(), v, function(side)
@@ -2025,7 +2038,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if #(market.myListings or {}) == 0 then
 			Kit.empty(body, "What you have up for sale goes here.", nextOrder(), { "Sell something", function()
 				toTab("sell")
-			end })
+			end }, "listings")
 		end
 		for _, v in market.myListings or {} do
 			local status
@@ -2069,7 +2082,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if #(market.myBids or {}) == 0 then
 			Kit.empty(body, "Your bids go here. If someone beats you, the money comes straight back.", nextOrder(), { "See what's for sale", function()
 				toTab("browse")
-			end })
+			end }, "bids")
 		end
 		for _, v in market.myBids or {} do
 			local status
@@ -2100,7 +2113,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if #(market.history or {}) == 0 then
 			Kit.empty(body, "What you buy, win and sell is kept here.", nextOrder(), { "See what's for sale", function()
 				toTab("browse")
-			end })
+			end }, "trades")
 		end
 		for _, h in market.history or {} do
 			local tag = WHY[h.why] or { string.upper(h.why or "?"), C.sub }

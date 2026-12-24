@@ -472,7 +472,7 @@ local ROWS = {
 	-- Los Angeles
 	{ id = "sierra_watch", short = "Sierra Watch", tier = "major", home = "us_west", spec = { "beasts", "fire" }, year = 2, color = "amber", kind = "rescue", origin = "the wildfire crews of the hills, who found that a fire Gate burns like any other fire" },
 	{ id = "sunset_rescue", short = "Sunset Rescue", tier = "mid", home = "us_west", spec = { "water", "fliers" }, year = 4, color = "orange", kind = "rescue", origin = "the lifeguards of the city's beaches" },
-	{ id = "valley_steel", short = "Valley Steel", tier = "mid", home = "us_west", spec = { "mines", "orcs" }, year = 5, color = "grey", kind = "workers", origin = "a steel fabricator in the Valley that forged its own Hunters' armour first" },
+	{ id = "valley_steel", short = "Valley Steel", tier = "mid", home = "us_west", spec = { "mines", "orcs" }, year = 5, color = "grey", kind = "workers", origin = "a steel fabricator in the Valley that forged its own Hunters' armor first" },
 	{ id = "interchange", short = "Interchange", tier = "small", home = "us_west", spec = { "vermin", "strange" }, year = 6, color = "lime", kind = "watch", origin = "freeway patrol volunteers who answered the Gates on the overpasses" },
 	{ id = "surfside", short = "Surfside", tier = "small", home = "us_west", spec = { "water", "elves" }, year = 5, color = "cyan", kind = "club", origin = "a surf club that went into the first sea Gate to bring a friend out" },
 	{ id = "union_yard", short = "Union Yard", tier = "small", home = "us_west", spec = { "orcs", "insects" }, year = 4, color = "brown", kind = "workers", origin = "the rail yard crews by the river" },
@@ -487,7 +487,7 @@ local ROWS = {
 	{ id = "fire_escape", short = "Fire Escape", tier = "small", home = "new_york", spec = { "fliers", "vermin" }, year = 7, color = "red", kind = "club", origin = "a parkour club that took the rooftop Gates" },
 	{ id = "pilot_boat", short = "Pilot Boat", tier = "small", home = "new_york", spec = { "water", "frost" }, year = 5, color = "blue", kind = "workers", origin = "the harbour pilots who bring ships in through the Narrows" },
 	{ id = "uptown_six", short = "Uptown Six", tier = "small", home = "new_york", spec = { "beasts", "undead" }, year = 5, color = "green", kind = "crew", origin = "six doormen of uptown apartment buildings" },
-	{ id = "pinstripe", short = "Pinstripe", tier = "small", home = "new_york", spec = { "insects", "strange" }, year = 7, color = "grey", kind = "agency", origin = "tailors from the garment district who now sew armour for half the city's guilds" },
+	{ id = "pinstripe", short = "Pinstripe", tier = "small", home = "new_york", spec = { "insects", "strange" }, year = 7, color = "grey", kind = "agency", origin = "tailors from the garment district who now sew armor for half the city's guilds" },
 	{ id = "meadow_watch", short = "Meadow Watch", tier = "small", home = "new_york", spec = { "elves", "beasts" }, year = 6, color = "lime", kind = "rescue", origin = "the park's own rangers, who took the meadow Gates in Central Park" },
 	-- Beijing
 	{ id = "jade_bridge", short = "Jade Bridge", tier = "major", home = "beijing", spec = { "water", "demons" }, year = 2, color = "jade", kind = "scholars", origin = "the city's canal engineers, who mapped the water Gates under the old bridges" },

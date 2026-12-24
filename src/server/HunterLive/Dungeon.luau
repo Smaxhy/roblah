@@ -1648,6 +1648,9 @@ function Dungeon.install(L: any)
 				way, secs, seen = entrance(inst, room.bossId, kind, false)
 			end)
 		end
+		if inst.storyDef then
+			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
+		end
 		hold(inst, room, secs)
 		if inst.mood and D.turns then
 			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)

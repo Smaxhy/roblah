@@ -5,16 +5,16 @@
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
 	local VELVET, GOLD, IVORY, NIGHT, LAMP = rgb(168, 36, 48), rgb(230, 180, 84), rgb(236, 224, 200), rgb(44, 50, 96), rgb(255, 222, 156)
-	-- a box: a gold front that bellies out, a curtain each side, a lamp, and nobody in it
-	local function box(b: any, cf: CFrame, w: number)
+	-- a box: a front that bellies out under a gold rail, red velvet over it, a lamp in every second one, and nobody in it
+	local function box(b: any, cf: CFrame, w: number, lit: boolean)
 		b:deco(V3(w, 9, 0.6), cf * CFrame.new(0, 4, -0.2), dark(VELVET, 0.55), M.Fabric, { name = "BoxDark", role = false })
 		b:deco(V3(w + 1, 3.4, 4), cf * CFrame.new(0, 0, -2.2), IVORY, M.Marble, { name = "BoxFront", role = false, shadow = true })
 		b:deco(V3(w + 1.6, 0.8, 4.6), cf * CFrame.new(0, 1.9, -2.3), GOLD, M.Metal, { name = "BoxRail", role = false })
-		b:deco(V3(w * 0.5, 1.8, 0.5), cf * CFrame.new(0, 0, -4.4), GOLD, M.Metal, { name = "BoxCrest", role = false })
-		for s = -1, 1, 2 do
-			b:deco(V3(w * 0.22, 8, 1.4), cf * CFrame.new(s * w * 0.4, 5, -1.2) * CFrame.Angles(0, 0, s * 0.1), VELVET, M.Fabric, { name = "BoxCurtain", role = false })
+		-- (one swag over the top of it, not a curtain each side)
+		b:deco(V3(w, 2.8, 1.8), cf * CFrame.new(0, 7.6, -1.2), VELVET, M.Fabric, { name = "BoxCurtain", role = false })
+		if lit then
+			b:deco(V3(1.7, 1.7, 1.7), cf * CFrame.new(0, 4.6, -1.4), LAMP, M.Neon, { shape = BALL, name = "BoxLamp", role = false })
 		end
-		b:deco(V3(1.5, 1.5, 1.5), cf * CFrame.new(0, 7.2, -1.6), LAMP, M.Neon, { shape = BALL, name = "BoxLamp", role = false })
 	end
 	return {
 		names = { halls = { "The Grand Foyer", "The Stalls", "The Hall of Costumes", "Below the Stage" }, boss = "The Stage", ["break"] = "The Fallen Box" },
@@ -49,9 +49,9 @@ return function(K)
 		dress = function(b: any, room: any)
 			local r = b.rand
 			local tiers = if room.H >= 36 then 2 else 1
-			b:sides(room, if room.kind == "break" then 26 else 18, function(base, i)
+			b:sides(room, if room.kind == "break" then 26 else 21, function(base, i)
 				for t = 1, tiers do
-					box(b, base * CFrame.new(0, 2 + t * 11, 0), 13)
+					box(b, base * CFrame.new(0, 2 + t * 11, 0), 15, (i + t) % 2 == 0)
 				end
 				if (i + room.index) % 3 == 0 then
 					-- costumes on a rail, waiting for people
@@ -60,13 +60,12 @@ return function(K)
 						b:deco(V3(1.9, 6, 1.4), base * CFrame.new(k * 2.3, 4.7, -3), if k % 2 == 0 then NIGHT elseif k > 0 then VELVET else rgb(214, 190, 130), M.Fabric, { name = "Costume", role = false })
 					end
 				else
-					b:deco(V3(10, 7, 0.6), base * CFrame.new(0, 6, -0.6), if i % 2 == 0 then NIGHT else rgb(70, 110, 100), M.Fabric, { name = "Poster", role = false })
-					b:deco(V3(11, 0.7, 0.9), base * CFrame.new(0, 9.8, -0.7), GOLD, M.Metal, { name = "Frame", role = false })
-					b:deco(V3(11, 0.7, 0.9), base * CFrame.new(0, 2.2, -0.7), GOLD, M.Metal, { name = "Frame", role = false })
+					b:deco(V3(11.4, 8.6, 0.6), base * CFrame.new(0, 6, -0.5), GOLD, M.Metal, { name = "Frame", role = false })
+					b:deco(V3(10, 7, 0.6), base * CFrame.new(0, 6, -0.8), if i % 2 == 0 then NIGHT else rgb(70, 110, 100), M.Fabric, { name = "Poster", role = false })
 				end
 			end)
 			b:ends(room, 26, function(base, i)
-				box(b, base * CFrame.new(0, 13, 0), 13)
+				box(b, base * CFrame.new(0, 13, 0), 13, i % 2 == 0)
 				if i % 2 == 1 then
 					b:deco(V3(9, 12, 1.4), base * CFrame.new(0, 6, -1), VELVET, M.Fabric, { name = "Drape", role = false })
 				end
@@ -85,9 +84,9 @@ return function(K)
 			local top = room.floorY + room.H
 			b:deco(V3(0.5, top - at.Y, 0.5), CFrame.new(at.X, (top + at.Y) / 2, at.Z), GOLD, M.Metal, { name = "Chain", role = "chain" })
 			b:deco(V3(0.9, 9, 9), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), GOLD, M.Metal, { shape = CYL, name = "Chandelier", role = false })
-			for k = 1, 6 do
-				local a = k / 6 * math.pi * 2
-				b:deco(V3(1.1, 2, 1.1), CFrame.new(at + V3(math.cos(a) * 4, 1.4, math.sin(a) * 4)), LAMP, M.Neon, { name = "Candle", role = false })
+			for k = 1, 3 do
+				local a = k / 3 * math.pi * 2
+				b:deco(V3(1.6, 2.4, 1.6), CFrame.new(at + V3(math.cos(a) * 3.6, 1.6, math.sin(a) * 3.6)), LAMP, M.Neon, { name = "Candle", role = false })
 			end
 			return b:deco(V3(3.2, 3.2, 3.2), CFrame.new(at - V3(0, 1.6, 0)), LAMP, M.Neon, { shape = BALL, name = "Drop", role = "glow_bloom" })
 		end,

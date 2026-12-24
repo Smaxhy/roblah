@@ -52,6 +52,7 @@ function parseArgs(argv) {
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
     else if (k === "--reach") a.reach = true; // (with --textlint: only the buttons something else lies on)
+    else if (k === "--fill") a.fill = true; // (with --textlint: how full the window marked FillRoot is)
     else if (k === "--over") a.over = true; // (with --textlint: only where one screen lies over another)
     else if (k === "--tolerance") a.tolerance = Number(next());
     else if (k === "--art") a.art = next();
@@ -226,13 +227,14 @@ async function main() {
     const res = { device: d.device, state: d.state, note: dump.note, png: null, manifest: d.manifest };
     try {
       const pics = Object.assign({}, art, artUrls(dump.art, path.dirname(d.file)));
-      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { scene: sceneDoc, backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
+      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { flat: !!(args.fill && args.noPng), scene: sceneDoc, backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
         if (args.over) lint.issues = await page.evaluate(() => window.GuiRender.screensOver());
+        if (args.fill) { lint.issues = []; lint.fill = await page.evaluate(() => window.GuiRender.windowFill()); }
         if (args.reach) lint.issues = await page.evaluate(() => window.GuiRender.buttonsCovered());
-        lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues });
+        lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues, fill: lint.fill });
         lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;
       }
       let png = null;

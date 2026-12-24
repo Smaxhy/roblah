@@ -555,7 +555,7 @@ do
 	check(#namedHit == 0, string.format("200 side characters (%d civilians, %d Hunters, %d students, %d staff): none shows a named person's signature or whole outfit, nor another's", kinds.civ, kinds.hunter, kinds.student, kinds.staff), first(namedHit))
 	check(distinct >= mixedN * 0.85, string.format("they mostly differ: %d different outfits among %d mixed", distinct, mixedN))
 	check(#outside == 0, "every piece they wear comes from the pool", first(outside))
-	check(#armed == 0, "a civilian (a student, the staff) wears no armour and carries no weapon", first(armed))
+	check(#armed == 0, "a civilian (a student, the staff) wears no armor and carries no weapon", first(armed))
 	check(#broken == 0, "a uniform stays whole (a student's, the Association's)", first(broken))
 
 	-- a civilian draws only what civilians wear; a Hunter what Hunters wear
@@ -618,7 +618,7 @@ do
 			table.insert(badB, b.id .. " changes who you are")
 		end
 		if b.cat == "civilian" and (worn.armor ~= "none" or worn.weapon ~= "none") then
-			table.insert(badB, b.id .. ": a civilian in armour")
+			table.insert(badB, b.id .. ": a civilian in armor")
 		end
 		for _, s in Wardrobe.SLOTS do
 			if not (s.hunter and b.cat == "civilian") then

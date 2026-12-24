@@ -520,7 +520,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		if not view then
 			return
 		elseif #view.alerts == 0 then
-			Kit.empty(body, "Gates near you and calls from your guild go here.", 1, "gate")
+			Kit.empty(body, "Gates near you and calls from your guild go here.", 1, "gate", "alerts")
 			return
 		end
 		for i, a in view.alerts do

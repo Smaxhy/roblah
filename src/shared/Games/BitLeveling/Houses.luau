@@ -295,7 +295,7 @@ local COMMON = {
 	{ "Khan", "'Leader'. A title that travelled from the steppe to everywhere.", 1 },
 	{ "Das", "'One who serves'. A humble name, worn proudly.", 1 },
 	{ "Mehta", "'The accountant'. Trusted with other people's ledgers.", 1 },
-	{ "Verma", "'Armour'. A soldier's name that has been peaceful for some time.", 1 },
+	{ "Verma", "'Armor'. A soldier's name that has been peaceful for some time.", 1 },
 	{ "Joshi", "An astrologer: the one who read the calendar and named the lucky days.", 1 },
 	{ "Rao", "'King', as a courtesy. Every Rao's ancestor was at least important locally.", 1 },
 	{ "Desai", "The keeper of a district. A tidy family.", 1 },

@@ -644,6 +644,26 @@ EXPECT["battle-finish"] = function(h)
 end
 EXPECT.activities = function(h)
 	check(h.has("Sheet") or h.has("ActionsLeft"), "the DO list opens (a sheet on a phone, the hub's DO tab on a wide screen)")
+	if not HUNTER then
+		return
+	end
+	-- a fight the server no longer has: its screen goes with the first press that finds that out (it
+	-- used to stand there and refuse every press)
+	h.closeSheets()
+	local S, life = h.S, h.serverLife()
+	S.Engine.Battle.begin(S.sim, life, "orc_warlord", { title = "A fight that ends" })
+	States.sendFight(h, life)
+	h.wait(3)
+	check(h.has("FightView"), "a fight opens again")
+	life.battle = nil
+	h.press("Act_attack")
+	h.wait(0.6)
+	h.press("TapArea")
+	local gone = pcall(h.waitFor, function()
+		return not h.has("FightView")
+	end, 12, "still there")
+	check(gone, "a fight that is gone on the server goes from the screen")
+	h.quiet()
 end
 EXPECT.board = function(h)
 	if HUNTER then
