@@ -78,6 +78,25 @@ for k in none do
 end
 check(asked > 100 and #list == 0, "every picture asked for has a stand-in", table.concat(list, ", "))
 
+-- 1b. nobody makes a lit part of their own without client/FxShipped to turn it into light. (What stands
+-- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
+local SCENERY = {
+	["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
+	["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+}
+local raw = {}
+for _, file in fs.readDir("src/client") do
+	local name = string.match(file, "^(.+)%.luau$")
+	if name and not SCENERY[name] then
+		local src = fs.readFile("src/client/" .. file)
+		local makes = string.find(src, 'Instance.new%("Part"%)') or string.find(src, 'make%("Part"') or string.find(src, 'new%("Part"') or string.find(src, 'Instance.new%(class or "Part"%)')
+		if makes and (string.find(src, "Material.Neon", 1, true) or string.find(src, "M.Neon", 1, true)) and not string.find(src, "FxShipped", 1, true) then
+			table.insert(raw, name)
+		end
+	end
+end
+check(#raw == 0, "every maker of lit parts hands them to client/FxShipped", table.concat(raw, ", "))
+
 -- 2. everything there is to see, a frame at a time
 local errors = {}
 h.onError = function(e)
