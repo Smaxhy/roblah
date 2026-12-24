@@ -8,11 +8,13 @@
 	               else a fence with what it costs. The server only says who owns what (the folder
 	               ReplicatedStorage.HunterPlaces, a child for each player walking the city); each client
 	               draws it (client/PlaceSets). The door follows the same rule, so you always go into
-	               the building you are looking at. Homes of the first five sizes are behind street
-	               doors in the city's own houses; the estate has a lot.
+	               the building you are looking at. The six homes have lots of their own on two streets
+	               (Hunter/HomeLook); a rented room is in the first of them.
 	INSIDE         an inside is built when somebody goes in and taken away when the last one leaves:
 	               one for each owner and place, far under the city. The owner's callers stand by the
-	               door, the staff at their work, the trophies and weapons on their spots.
+	               door, the staff at their work, the trophies and weapons on their spots. At home:
+	               the family, a bed (a good start in the next Gate), clothes, the stash, a forge, the
+	               UPGRADE board, a sign in each room that could be added, and once a year a party.
 	WHAT YOU DO    the thing in the middle is what the place is for. A caller, or a shift, takes two
 	               bits of work at two spots (the player's attribute PlaceStep says which is next, and
 	               their client points at it). Trouble is put right by hand where it is.
@@ -27,89 +29,32 @@
 ]]
 
 local Players = game:GetService("Players")
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Homes = require(script.Parent:WaitForChild("Homes")) :: any
 local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 local PlaceLook = require(Hunter:WaitForChild("PlaceLook")) :: any
 local PlaceInside = require(Hunter:WaitForChild("PlaceInside")) :: any
+local HomeLook = require(Hunter:WaitForChild("HomeLook")) :: any
 
 local PlaceRooms = {}
 
 local V = Vector3.new
--- the street doors of the first five homes: the district each is in, and which door of it
-PlaceRooms.DOORS = { { "southbank", 1 }, { "southbank", 2 }, { "hillside", 1 }, { "hillside", 2 }, { "downtown", 1 } }
+local function isHomeLot(id: string): boolean
+	return string.sub(id, 1, 5) == "home_"
+end
+-- who knows a lot's street side: a home's Hunter/HomeLook, a business's Hunter/PlaceLook
+local function lookOf(id: string): any
+	return if isHomeLot(id) then HomeLook else PlaceLook
+end
+-- a rented room is in the house with the rooftop home
+PlaceRooms.RENT = "home_rooftop"
 PlaceRooms.STEP_REACH = 12
 -- what the thing in the middle says
 PlaceRooms.USE = {
 	forge = "Forge", gear = "Gear", train = "Train an hour", craft = "Craft", guild = "The guild's book", heal = "Heal", till = "Work a shift",
 	exchange = "Exchange", travel = "Fly somewhere", guards = "Call the team", gate = "Open the Gate", studio = "Go on air", office = "Work a morning", rest = "Rest",
 }
-
--- free places to stand something in a furnished home: along the walls, clear of what is there, of the
--- doorways and of the things you use. Returns up to n CFrames on the floor, backs to the wall.
-function PlaceRooms.freeSpots(model: Instance, plan: any, at: Vector3, n: number, taken: { any }?): { CFrame }
-	local boxes = {}
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "Floor" and p.Name ~= "Ceiling" and p.Name ~= "Rug" and p.Name ~= "Mat" and p.Name ~= "Wall" and p.Name ~= "Skirting" and p.Name ~= "Cornice" then
-			local c = p.CFrame:PointToWorldSpace(V(0, 0, 0)) - at
-			local s = p.Size / 2
-			local r = p.CFrame - p.CFrame.Position
-			local x = math.abs(r.XVector.X) * s.X + math.abs(r.YVector.X) * s.Y + math.abs(r.ZVector.X) * s.Z
-			local y = math.abs(r.XVector.Y) * s.X + math.abs(r.YVector.Y) * s.Y + math.abs(r.ZVector.Y) * s.Z
-			local z = math.abs(r.XVector.Z) * s.X + math.abs(r.YVector.Z) * s.Y + math.abs(r.ZVector.Z) * s.Z
-			-- (only what is between the ankles and the head)
-			if c.Y - y < 7 and c.Y + y > 0.5 then
-				table.insert(boxes, { c.X - x, c.X + x, c.Z - z, c.Z + z })
-			end
-		end
-	end
-	for _, q in taken or {} do
-		table.insert(boxes, q)
-	end
-	-- (the way in, every doorway, and room to stand at the bench, the rack and the bed)
-	table.insert(boxes, { -4.5, 4.5, plan.d / 2 - 12, plan.d / 2 })
-	for _, wl in plan.walls or {} do
-		local m = (wl[1] + wl[2]) / 2
-		table.insert(boxes, { m.X - 5, m.X + 5, m.Z - 5, m.Z + 5 })
-	end
-	for _, key in { "bench", "rack", "bed" } do
-		local p = plan[key]
-		if p then
-			table.insert(boxes, { p.X - 4, p.X + 4, p.Z - 4, p.Z + 4 })
-		end
-	end
-	local out = {}
-	local hw, hd = plan.w / 2, plan.d / 2
-	local function try(x: number, z: number, hx: number, hz: number, turn: number)
-		if #out >= n then
-			return
-		end
-		for _, b in boxes do
-			if x + hx > b[1] and x - hx < b[2] and z + hz > b[3] and z - hz < b[4] then
-				return
-			end
-		end
-		table.insert(out, CFrame.new(at + V(x, 0, z)) * CFrame.Angles(0, turn, 0))
-		table.insert(boxes, { x - hx - 1, x + hx + 1, z - hz - 1, z + hz + 1 })
-	end
-	for step = 0, math.floor(plan.d / 2) do
-		local z = hd - 5 - step * 2
-		try(hw - 2, z, 1.9, 2.5, math.pi / 2)
-		try(-hw + 2, z, 1.9, 2.5, -math.pi / 2)
-	end
-	for step = 0, math.floor(plan.w / 4) do
-		for _, s in { -1, 1 } do
-			try(s * (4 + step * 2), -hd + 2, 2.5, 1.9, math.pi)
-			if plan.walls and #plan.walls > 0 then
-				try(s * (4 + step * 2), plan.back + 2.2, 2.5, 1.7, math.pi)
-			end
-			try(s * (8 + step * 2), hd - 2, 2.5, 1.9, 0)
-		end
-	end
-	return out
-end
 
 function PlaceRooms.install(L: any): any
 	local S, sim, Map, walking, lifeOf, world = L.S, L.sim, L.Map, L.walking, L.lifeOf, L.world
@@ -155,8 +100,9 @@ function PlaceRooms.install(L: any): any
 		if not life then
 			return 0
 		end
-		if id == "home_estate" then
-			return if Property.home(life).tier >= 6 then 1 else 0
+		if isHomeLot(id) then
+			local h = Property.home(life)
+			return if h.id == id then 1 + h.rooms else 0
 		end
 		return Assets.tierOf(life, id)
 	end
@@ -188,7 +134,7 @@ function PlaceRooms.install(L: any): any
 		for id in Map.lots or {} do
 			local t = tierAt(player, id)
 			if t > 0 then
-				local o = Property.record(life, if id == "home_estate" then "home" else id)
+				local o = Property.record(life, if isHomeLot(id) then "home" else id)
 				table.insert(bits, string.format("%s=%d,%d", id, t, tonumber(o and o.works) or 0))
 			end
 		end
@@ -200,6 +146,9 @@ function PlaceRooms.install(L: any): any
 			row:SetAttribute("Owner", nameOf(player))
 			row:SetAttribute("Crest", crestOf(player))
 		end
+		if Property.home(life).id == nil then
+			text ..= ";rent"
+		end
 		if shown[player] ~= text then
 			row:SetAttribute("Owns", text)
 			shown[player] = text
@@ -210,57 +159,20 @@ function PlaceRooms.install(L: any): any
 	end
 
 	-- ── the doors ───────────────────────────────────────────────────────────
-	local homeDoors = {}
-	do
-		local used = {}
-		local function pick(district: string): any
-			local d = Map.district and Map.district(district)
-			local centre = if d and Map.blockCenter then (Map.blockCenter(d.i0, d.j0) + Map.blockCenter(d.i1, d.j1)) / 2 else nil
-			local best, bestD = nil, math.huge
-			for _, shop in Map.shops or {} do
-				local here = Map.districtAt and Map.districtAt(shop.door)
-				local score = (if centre then V(shop.door.X - centre.X, 0, shop.door.Z - centre.Z).Magnitude else 0) + (if here and here.id == district then 0 else 1e5)
-				-- (two homes are never next door to each other)
-				local clear = not used[shop]
-				for _, o in homeDoors do
-					if (o.door - shop.door).Magnitude < 60 then
-						clear = false
-					end
-				end
-				if clear and score < bestD then
-					best, bestD = shop, score
-				end
-			end
-			return best
-		end
-		for tier, spec in PlaceRooms.DOORS do
-			local shop = pick(spec[1])
-			if shop then
-				used[shop] = true
-				homeDoors[tier] = shop
-				pub:SetAttribute("home_" .. tier, Homes.streetFor(shop))
-			end
-		end
-	end
 	-- where you come out: in front of the door, the street before you
 	local function streetOf(life: any, id: string): CFrame?
-		local lot = Map.lots and Map.lots[id]
-		if id == "home" then
-			local tier = Property.home(life).tier
-			local door = homeDoors[tier]
-			if tier >= 6 and Map.lots and Map.lots.home_estate then
-				lot = Map.lots.home_estate
-			elseif door or homeDoors[1] then
-				return Homes.streetFor(door or homeDoors[1])
-			end
-		end
-		return if lot then PlaceLook.street(lot.at) else nil
+		local at = if id == "home" then Property.home(life).id or PlaceRooms.RENT else id
+		local lot = Map.lots and Map.lots[at]
+		return if lot then lookOf(at).street(lot.at, at) else nil
 	end
 	function api.homeStreet(life: any): CFrame?
 		return streetOf(life, "home")
 	end
 	api.streetOf = streetOf
-	api.street = if homeDoors[1] then Homes.streetFor(homeDoors[1]) else nil
+	do
+		local first = Map.lots and Map.lots[PlaceRooms.RENT]
+		api.street = if first then HomeLook.street(first.at, PlaceRooms.RENT) else nil
+	end
 
 	-- ── the insides ─────────────────────────────────────────────────────────
 	local slots: { [number]: string } = {}
@@ -282,11 +194,11 @@ function PlaceRooms.install(L: any): any
 		p.KeyboardKeyCode, p.GamepadKeyCode = Enum.KeyCode.J, Enum.KeyCode.DPadRight
 		p.Parent = host
 		if name == "StepPrompt" then
-			CollectionService:AddTag(p, "PlaceStep")
+			p:AddTag("PlaceStep")
 		end
 		return p
 	end
-	local function stand(parent: Instance, key: string, name: string, cf: CFrame): Model?
+	local function stand(parent: Instance, key: string, name: string, cf: CFrame, scale: number?): Model?
 		local ok, rig = pcall(function()
 			local Looks = require(Hunter:WaitForChild("Looks")) :: any
 			local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
@@ -308,6 +220,13 @@ function PlaceRooms.install(L: any): any
 				hum.DisplayName = name
 			end
 			m.Parent = parent
+			-- (a child: the whole figure smaller, its feet still on the floor)
+			if scale then
+				pcall(function()
+					m:ScaleTo(scale)
+					m:PivotTo(cf * CFrame.new(0, 3 * scale, 0))
+				end)
+			end
 			return m
 		end)
 		if not ok then
@@ -370,6 +289,52 @@ function PlaceRooms.install(L: any): any
 	local use: (Player, any) -> ()
 	local onStep: (Player, any, number) -> ()
 
+	-- a party: guests round the room, paper lanterns, and confetti that falls the whole time
+	local GUESTS = { { -3.4, -2.6 }, { 3.6, -2.2 }, { -2.8, 3.4 }, { 3.2, 3.8 } }
+	local LANTERNS = { Color3.fromRGB(236, 112, 92), Color3.fromRGB(246, 196, 96), Color3.fromRGB(120, 196, 170), Color3.fromRGB(150, 150, 230) }
+	local function feast(live: Instance, room: any)
+		local mid = room.plan.family[1]
+		if not mid then
+			return
+		end
+		for k, g in GUESTS do
+			local at = mid * CFrame.new(g[1], 0, g[2])
+			-- (only where there is a floor and nobody's furniture)
+			local free = true
+			for _, d in room.model:GetDescendants() do
+				if d:IsA("BasePart") and d.CanCollide then
+					local l, s = d.CFrame:PointToObjectSpace(at.Position + V(0, 2.6, 0)), d.Size / 2
+					if math.abs(l.X) < s.X + 1 and math.abs(l.Y) < s.Y + 1.4 and math.abs(l.Z) < s.Z + 1 then
+						free = false
+						break
+					end
+				end
+			end
+			if free then
+				stand(live, "guest:" .. room.key .. ":" .. k, "A guest", CFrame.lookAt(at.Position, V(mid.Position.X, at.Position.Y, mid.Position.Z)))
+			end
+		end
+		local b = PlaceInside.pen(live, mid)
+		for k, tone in LANTERNS do
+			local x = -7.5 + k * 3
+			local lamp = b("PartyLantern", x, 8.6 - math.abs(k - 2.5) * 0.3, 0, 1, 1.3, 1, tone, Enum.Material.Neon)
+			b("PartyCord", x, 10.4, 0, 0.1, 2.6, 0.1, Color3.fromRGB(62, 66, 74), Enum.Material.Metal)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness, light.Shadows = tone, 12, 0.7, false
+			light.Parent = lamp
+			local rain = Instance.new("ParticleEmitter")
+			rain.Color = ColorSequence.new(tone)
+			rain.Size = NumberSequence.new(0.22)
+			rain.Lifetime = NumberRange.new(2.6, 3.4)
+			rain.Rate, rain.Speed = 5, NumberRange.new(0.6, 1.4)
+			rain.Acceleration = V(0, -2.2, 0)
+			rain.SpreadAngle = Vector2.new(180, 180)
+			rain.RotSpeed = NumberRange.new(-160, 160)
+			rain.LightEmission = 0.3
+			rain.Parent = lamp
+		end
+	end
+
 	-- what changes while you stand there: the callers, the trouble, what is on the set spots
 	local function dress(room: any)
 		local life = lifeFor(room.owner)
@@ -377,8 +342,13 @@ function PlaceRooms.install(L: any): any
 		if not o then
 			return
 		end
-		local decor = Property.decorOf(life, room.id)
-		local bits = { table.concat(o.calls or {}, ","), tostring(o.trouble), tostring(Property.home(life).rooms), o.staff and o.staff[1] and o.staff[1].name or "" }
+		local decor = Property.showing(life, room.id)
+		local kin = if room.id == "home" then Property.atHome(life, #room.plan.family) else {}
+		local party = room.party ~= nil and room.party > os.clock()
+		local bits = { table.concat(o.calls or {}, ","), tostring(o.trouble), tostring(Property.home(life).rooms), o.staff and o.staff[1] and o.staff[1].name or "", tostring(party) }
+		for _, r in kin do
+			table.insert(bits, tostring(r.id) .. ":" .. r.age)
+		end
 		for n = 1, #room.plan.spots do
 			table.insert(bits, decor[n] or "-")
 		end
@@ -409,8 +379,29 @@ function PlaceRooms.install(L: any): any
 				end)
 			end
 		end
+		-- (at home: whoever lives there or came by, each with a word for you once a year)
+		for i, r in kin do
+			local rig = stand(live, "kin:" .. tostring(r.id), r.name, room.plan.family[i], if r.age < 5 then 0.5 elseif r.age < 13 then 0.7 else nil)
+			local host = rig and (rig:FindFirstChild("HumanoidRootPart") or rig.PrimaryPart)
+			if host then
+				prompt(host, "KinPrompt", "Spend an hour", r.name).Triggered:Connect(function(who: Player)
+					if who ~= room.owner then
+						toast(who, r.name .. ": \"Make yourself at home.\"")
+						return
+					end
+					local f = handler("plTalk")
+					local res = f and f(who, S.sessions[who], { rel = r.id })
+					if res and (res.toast or res.error) then
+						toast(who, res.toast or res.error)
+					end
+				end)
+			end
+		end
+		if party then
+			feast(live, room)
+		end
 		if o.trouble then
-			local _, host = PlaceInside.broken(live, room.plan.trouble)
+			local _, host = PlaceInside.broken(live, room.plan.trouble, room.id)
 			prompt(host, "FixPrompt", def.fix, def.trouble[o.trouble] or "Trouble", 1.6).Triggered:Connect(function(who: Player)
 				if who == room.owner then
 					local f = handler("plFix")
@@ -465,7 +456,42 @@ function PlaceRooms.install(L: any): any
 						if hum and hum.Health > 0 then
 							hum.Health = hum.MaxHealth
 						end
-						toast(who, "You rest for a while. You feel fully healed.")
+						local life = have.mine and lifeFor(who)
+						toast(who, if life then Property.sleep(life) else "You rest for a while. You feel fully healed.")
+					elseif pp.Name == "LookPrompt" then
+						pcall(S.pushTo, who, { openWardrobe = true })
+					elseif pp.Name == "StorePrompt" then
+						pcall(S.pushTo, who, { openGear = true })
+					elseif pp.Name == "BoardPrompt" then
+						if have.mine then
+							pcall(S.pushTo, who, { openPlaces = { id = "home", part = "building" } })
+						else
+							toast(who, "What " .. nameOf(room.owner) .. " wants to build next.")
+						end
+					elseif pp.Name == "RoomPrompt" then
+						if not have.mine then
+							toast(who, "This is " .. nameOf(room.owner) .. "'s to build.")
+							return
+						end
+						if pp:GetAttribute("Room") ~= room.rooms + 1 then
+							toast(who, "Add the " .. string.lower(Property.ROOMS[room.rooms + 1].name) .. " first: it is on the upgrade board.")
+							return
+						end
+						local f = handler("plRoom")
+						local res = f and f(who, S.sessions[who], {})
+						if res and (res.toast or res.error) then
+							toast(who, res.toast or res.error)
+						end
+						if res and res.ok then
+							-- (the same spot, in the finished room)
+							local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+							local off = root and (root :: BasePart).CFrame.Position - room.at
+							local ok = api.enter(who)
+							local now = api.inside[who]
+							if ok and off and now then
+								who.Character:PivotTo(CFrame.new(now.at + off))
+							end
+						end
 					elseif pp.Name == "UsePrompt" then
 						use(who, have)
 					end
@@ -483,43 +509,33 @@ function PlaceRooms.install(L: any): any
 		local def = Property.PLACES[id]
 		if id == "home" then
 			-- (the rooms added to a home: a finer forge, a circle on the floor; Property.ROOMS)
-			local rooms = Property.home(life).rooms
-			local model, plan = Homes.build(folder, tier, at, rooms)
-			room.model, room.plan = model, plan
-			-- where a table with the day book, two work places, two callers and the set spots fit
-			local want = 3 + Property.spotsIn("home", tier)
-			room.rooms = rooms
-			local free = PlaceRooms.freeSpots(model, plan, at, want + 1)
-			local b = PlaceInside.pen(model, CFrame.new())
-			local names = { "PlaceDesk", "Work1", "Work2" }
-			for k, name in names do
-				local cf = free[k]
-				if cf then
-					local wood = Color3.fromRGB(96, 70, 52)
-					local host = b(name, 0, 0, 0, 4.4, 3, 2.2, wood, Enum.Material.Wood, true)
-					host.CFrame = cf * CFrame.new(0, 1.5, 0)
-					local top = b(name .. "Top", 0, 0, 0, 1.8, 0.4, 1.2, ({ Color3.fromRGB(196, 150, 78), Color3.fromRGB(142, 150, 162), Color3.fromRGB(178, 96, 74) })[k], Enum.Material.Fabric)
-					top.CFrame = cf * CFrame.new(0, 3.2, 0)
-					if k == 1 then
-						prompt(host, "DeskPrompt", "Open", "My places")
-					else
-						prompt(host, "StepPrompt", def.steps[k - 1], "Work"):SetAttribute("Step", k - 1)
-					end
+			local h = Property.home(life)
+			local model, plan = Homes.build(folder, tier, at, h.rooms, { ride = life.gear and life.gear.ride, crest = crestOf(owner), owner = nameOf(owner) })
+			room.model, room.plan, room.rooms = model, plan, h.rooms
+			for k, host in plan.steps do
+				prompt(host, "StepPrompt", def.steps[k], "Work"):SetAttribute("Step", k)
+			end
+			if plan.crest then
+				PlaceLook.words(plan.crest, Enum.NormalId.Front, nameOf(owner), Color3.fromRGB(40, 46, 56), 60)
+			end
+			for n, sign in plan.signs do
+				local x = Property.ROOMS[n]
+				PlaceLook.words(sign, Enum.NormalId.Front, string.upper(x.name) .. "\n" .. Assets.cash(x.price), Color3.fromRGB(236, 230, 218), 60)
+				prompt(sign, "RoomPrompt", "Add this room, " .. Assets.cash(x.price), x.name, 0.8):SetAttribute("Room", n)
+			end
+			-- the UPGRADE board: the next house as a model, its price and what it has more
+			if plan.board then
+				local nx = Property.nextHome(life)
+				if nx.home then
+					Homes.dressBoard(plan, { title = nx.home.name, line = Assets.cash(nx.home.pay), adds = nx.home.adds }, nx.home.id)
+				else
+					Homes.dressBoard(plan, { title = "THE FINEST", line = "HOME THERE IS", adds = if nx.room then "Next: a " .. string.lower(nx.room.name) .. ", " .. Assets.cash(nx.room.price) .. "." else "Every room is built. It is all yours." }, h.id)
 				end
 			end
-			plan.spots = {}
-			for k = 4, math.min(#free, want) do
-				table.insert(plan.spots, free[k])
-			end
-			if rooms >= 1 and free[want + 1] then
-				PlaceInside.standing(model, free[want + 1], "f_books") -- (the study)
-			end
-			plan.wait = { CFrame.lookAt(at + V(-4.5, 0, plan.d / 2 - 9), at + V(0, 0, plan.d / 2 - 7)) }
-			plan.trouble = CFrame.new(at + V(5, 0, plan.d / 2 - 12))
 		else
 			local a = Assets.BY_ID[id]
 			local t = a and a.tiers[tier]
-			local plan = PlaceInside.build(folder, at, id, tier, { owner = nameOf(owner), crest = crestOf(owner) })
+			local plan = PlaceInside.build(folder, at, id, tier, { owner = nameOf(owner), crest = crestOf(owner), title = string.upper(nameOf(owner) .. "'s " .. (if a then a.name else "place")) })
 			room.model, room.plan = plan.model, plan
 			prompt(plan.door, "LeavePrompt", "Go outside", "Front door")
 			prompt(plan.desk, "DeskPrompt", "Open the day book", t and t.name or id)
@@ -535,9 +551,9 @@ function PlaceRooms.install(L: any): any
 			local o = Property.record(life, id)
 			local kin = o and o.staff and o.staff[1]
 			local n = 0
-			for k = 1, math.min(3, #plan.staff) do
+			for k = 1, math.min(4, #plan.staff) do
 				local name = if k == 1 and kin then kin.name else def.staff[if kin then k - 1 else k]
-				if name and n < 1 + math.min(tier, 2) then
+				if name and n < 1 + math.min(tier, 3) then
 					n += 1
 					stand(plan.model, "staff:" .. id .. ":" .. name, name, plan.staff[k])
 				end
@@ -662,7 +678,7 @@ function PlaceRooms.install(L: any): any
 			return false
 		end
 		local life = lifeFor(have.owner)
-		local cf = (life and streetOf(life, have.id)) or (Map.lots[have.id] and PlaceLook.street(Map.lots[have.id].at)) or api.street
+		local cf = (life and streetOf(life, have.id)) or (Map.lots[have.id] and lookOf(have.id).street(Map.lots[have.id].at, have.id)) or api.street
 		api.forget(player)
 		if cf then
 			put(player, cf)
@@ -703,6 +719,16 @@ function PlaceRooms.install(L: any): any
 	function api.forgeTier(player: Player): number
 		local have = api.inside[player]
 		return if have then Homes.forgeTier(have.tier, have.room.rooms) else 1
+	end
+	-- (once a year) a party at home: only from inside it. Their party of Hunters hears of it.
+	function api.party(player: Player): (boolean, string?)
+		local have = api.inside[player]
+		if not have or not have.mine or have.id ~= "home" then
+			return false, "Go home first."
+		end
+		have.room.party = os.clock() + Property.PARTY_SECONDS
+		dress(have.room)
+		return true, nil
 	end
 	-- standing at the bench of their own home
 	function api.atBench(player: Player): boolean
@@ -802,14 +828,15 @@ function PlaceRooms.install(L: any): any
 
 	-- ── the doors' prompts ──────────────────────────────────────────────────
 	for id, lot in Map.lots or {} do
-		local real = if id == "home_estate" then "home" else id
+		local real = if isHomeLot(id) then "home" else id
 		local p = prompt(lot.door, "PlacePrompt", "Go in", Property.address(id))
 		p:SetAttribute("Place", id)
-		CollectionService:AddTag(p, "PlaceDoor")
+		p:AddTag("PlaceDoor")
 		p.MaxActivationDistance = 12
 		p.Triggered:Connect(function(player: Player)
 			local owner: Player? = nil
-			if tierAt(player, id) > 0 then
+			local life = lifeFor(player)
+			if tierAt(player, id) > 0 or (id == PlaceRooms.RENT and life and Property.home(life).id == nil) then
 				owner = player
 			else
 				owner = api.finest(id)
@@ -820,47 +847,10 @@ function PlaceRooms.install(L: any): any
 					toast(player, why)
 				end
 			else
-				pcall(S.pushTo, player, { openPlaces = { buy = id } })
+				pcall(S.pushTo, player, { openPlaces = { buy = id, home = HomeLook.TIER[id] } })
 			end
 		end)
 	end
-	for tier, shop in homeDoors do
-		local host = Instance.new("Part")
-		host.Name = "HomeDoor"
-		host.Anchored, host.CanCollide, host.CanQuery, host.CanTouch = true, false, false, false
-		host.Transparency = 1
-		host.Size = V(4, 7, 1)
-		host.CFrame = Homes.facing(shop.door + V(0, 3.8, 0) + shop.dir * 0.6, shop.dir)
-		host.Parent = folder
-		local sign = Instance.new("Part")
-		sign.Name = "HomeSign"
-		sign.Anchored, sign.CanCollide, sign.CanQuery, sign.CanTouch = true, false, false, false
-		sign.Size = V(6, 1.2, 0.3)
-		sign.Color = Color3.fromRGB(40, 46, 60)
-		sign.CFrame = Homes.facing(shop.door + V(0, 9.4, 0) + shop.dir * 0.5, shop.dir)
-		sign.Parent = folder
-		local def = nil
-		for _, id in sim.pack.homes and sim.pack.homes.order or {} do
-			if sim.pack.homes[id].tier == tier then
-				def = sim.pack.homes[id]
-			end
-		end
-		PlaceLook.words(sign, Enum.NormalId.Front, string.upper(def and def.name or "HOME"), Color3.fromRGB(236, 226, 200), 90)
-		local p = prompt(host, "HomePrompt", "Go home", def and def.name or "Your front door")
-		p.MaxActivationDistance = 12
-		p.Triggered:Connect(function(player: Player)
-			local life = lifeFor(player)
-			if life and Property.home(life).tier == tier then
-				local ok, why = api.enter(player)
-				if not ok and why then
-					toast(player, why)
-				end
-			else
-				pcall(S.pushTo, player, { openPlaces = { buy = "home", home = tier } })
-			end
-		end)
-	end
-
 	-- ── once a second: who owns what, and what stands in the rooms people are in ──
 	function api.tick()
 		for player in walking do

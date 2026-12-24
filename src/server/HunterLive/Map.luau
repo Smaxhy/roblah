@@ -130,7 +130,7 @@ Map.SPECIAL = {
 	["14_3"] = "station", ["2_1"] = "playground", ["5_2"] = "station", ["2_9"] = "parking", ["4_5"] = "station",
 	["11_9"] = "parking", ["5_15"] = "playground", ["1_13"] = "station", ["13_13"] = "station", ["16_16"] = "parking",
 	-- the lots of the places players own (Games/BitLeveling/Property.BLOCKS, CityBlocks.lots)
-	["3_8"] = "lots", ["13_6"] = "lots", ["14_1"] = "lots",
+	["3_8"] = "lots", ["13_6"] = "lots", ["14_1"] = "lots", ["3_15"] = "lots", ["3_1"] = "lots",
 }
 Map.lots = {} :: { [string]: any } -- place id -> { at, mass, door }
 for _, g in Map.GUILDS do
@@ -1222,7 +1222,7 @@ end
 
 -- a playground: a slide, swings, a sandpit, benches and trees (no one small is ever put in harm's
 -- way: the live city has no child NPCs)
--- six lots on a lane: the places players own (each client draws whose it is: client/PlaceSets)
+-- lots on a lane: the places players own (each client draws whose it is: client/PlaceSets)
 function BUILD.lots(m, center, c)
 	require(script.Parent.CityBlocks).lots(m, center, c, deco, signText, function(id: string, at: CFrame, mass: BasePart, door: BasePart, w: number, d: number, h: number)
 		Map.lots[id] = { at = at, mass = mass, door = door }

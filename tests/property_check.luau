@@ -106,7 +106,7 @@ do
 	home.home = { id = HomeDefs.order[1] }
 	check(P.migrate(home) == nil and P.home(home).id == HomeDefs.order[1] and P.home(home).rooms == 0, "only a home: nothing changes, nothing is said")
 	local none = lifeOf("none")
-	check(P.migrate(none) == nil and P.home(none).tier == 1 and P.record(none, "home") ~= nil, "neither: a rented room for everybody")
+	check(P.migrate(none) == nil and P.home(none).tier == 0 and P.record(none, "home") ~= nil, "neither: a rented room for everybody")
 	local shut = lifeOf("old")
 	shut.estate = { owned = { cafe = { tier = 1 }, workshop = { tier = 2, shut = true } }, relics = {} }
 	check(#P.placeIds(shut) == 3 and P.viewOf(shut, "cafe") ~= nil and P.viewOf(shut, "workshop") ~= nil, "a save from before with a cafe and a workshop: both are places")
@@ -271,7 +271,7 @@ do
 				-- the way in, the desk, the two work places and the thing in the middle can be reached
 				local solid = {}
 				for _, d in p.model:GetDescendants() do
-					if d:IsA("BasePart") and d.CanCollide and d.Name ~= "Floor" and d.Name ~= "Ceiling" and d.Name ~= "Wall" and d.Name ~= "FrontDoor" then
+					if d:IsA("BasePart") and d.CanCollide and d.Name ~= "Floor" and d.Name ~= "Ceiling" and d.Name ~= "Wall" and d.Name ~= "FrontDoor" and not string.find(d.Name, "^View") then
 						table.insert(solid, d)
 					end
 				end
@@ -315,12 +315,32 @@ do
 				if not ok then
 					check(false, id .. " " .. t .. ": you can walk to the desk, the work and what it is for", string.format("in %s desk %s use %s 1 %s 2 %s trouble %s", tostring(first), tostring(near(p.desk)), tostring(near(p.use)), tostring(near(p.steps[1])), tostring(near(p.steps[2])), tostring(near({ CFrame = p.trouble }))))
 				end
-				-- set spots don't stand in anything solid
+				-- set spots stand on a floor, and in nothing solid
+				local shape = Inside.SHAPE[id]
+				if (shape == "hall" or shape == "tower") ~= (p.loft ~= nil and #p.stairs == 1) or (shape == "wing") ~= (p.wing ~= nil) then
+					check(false, id .. " " .. t .. ": its own kind of building", shape)
+				end
+				for k, cf in p.spots do
+					local held = false
+					for _, d in p.model:GetDescendants() do
+						if d:IsA("BasePart") and d.Name == "Floor" then
+							local l = d.CFrame:PointToObjectSpace(cf.Position)
+							held = held or (math.abs(l.X) < d.Size.X / 2 and math.abs(l.Z) < d.Size.Z / 2 and math.abs(l.Y - d.Size.Y / 2) < 0.1)
+						end
+					end
+					if not held then
+						check(false, id .. " " .. t .. ": set spot " .. k .. " stands on a floor", tostring(cf.Position))
+					end
+				end
+				if #p.spots ~= P.spotsIn(id, t) then
+					check(false, id .. " " .. t .. ": as many set spots as the day book says", #p.spots .. " of " .. P.spotsIn(id, t))
+				end
 				for k, cf in p.spots do
 					local at = cf.Position
+					local floorY = at.Y
 					for _, d in solid do
 						if d.Name ~= "Plinth" then
-							local l = d.CFrame:PointToObjectSpace(V3.new(at.X, 2, at.Z))
+							local l = d.CFrame:PointToObjectSpace(V3.new(at.X, floorY + 2, at.Z))
 							local s = d.Size / 2
 							if math.abs(l.X) < s.X + 1 and math.abs(l.Y) < s.Y + 1 and math.abs(l.Z) < s.Z + 1 then
 								check(false, id .. " " .. t .. ": set spot " .. k .. " is free", d.Name)
@@ -333,18 +353,37 @@ do
 	end
 	print(string.format("        most triangles: street %d near, %d lite, %d far; inside %d", worst.full, worst.lite, worst.far, worst.inside))
 	check(worst.full <= 3000 and worst.lite <= 1200 and worst.far <= 200, "every building is in its triangles from the street")
-	check(worst.inside <= 4000, "and from the inside", worst.inside)
-	local Homes = Loader.require(server.HunterLive.Homes)
-	local Rooms = Loader.require(server.HunterLive.PlaceRooms)
-	for t = 1, 6 do
-		local folder = roblox.Instance.new("Folder")
-		local at = Homes.slotAt(1)
-		local model, plan = Homes.build(folder, t, at, 3)
-		-- (one warm room has no wall left for the study's bookcase)
-		local want = (if t == 1 then 3 else 4) + P.spotsIn("home", t)
-		local free = Rooms.freeSpots(model, plan, at, want)
-		check(#free == want, string.format("home %d: a desk, two work places, a bookcase and %d set spots all fit", t, P.spotsIn("home", t)), #free .. " of " .. want)
-	end
+	check(worst.inside <= 7000, "and from the inside", worst.inside)
+	-- (the homes: tests/homes_check, tests/home_plans_check)
+	print("living at home")
+	local life = { id = "h1", age = 30, money = 100, alive = true, flags = {}, stats = {}, gear = { weapon = "w_x" }, estate = nil,
+		relations = { { id = 1, name = "Bo", kind = "partner", alive = true, bond = 60, age = 31 }, { id = 2, name = "Kit", kind = "child", alive = true, bond = 70, age = 6 }, { id = 3, name = "Ada", kind = "rival", alive = true, bond = 40, age = 30 }, { id = 4, name = "Gran", kind = "mother", alive = false, bond = 90, age = 80 } } }
+	check(P.home(life).tier == 0 and P.spotsIn("home", 0) == 1, "a rented room: one set spot")
+	check(P.showing(life, "home")[1] == "w_x", "your weapon hangs there by itself")
+	P.trophy(life, "stone_king")
+	life.home = { id = "home_officetel" }
+	local on = P.showing(life, "home")
+	check(on[1] == "w_x" and on[2] == "t_stone_king" and on[3] == nil, "then the bosses you beat")
+	check(P.wakeInGate(life) == nil, "no sleep, no head start")
+	P.sleep(life)
+	P.sleep(life)
+	local rest = P.wakeInGate(life)
+	check(rest and rest.dmg <= 1.05 and P.wakeInGate(life) == nil, "one night, one Gate, five percent")
+	local at = P.atHome(life, 4)
+	check(#at == 2 and at[1].name == "Bo" and at[2].name == "Kit", "your partner and your child are at home, a rival isn't")
+	local _, _ = P.homeTalk(life, 1)
+	P.homeTalk(life, 1)
+	check(life.relations[1].bond == 63, "an hour together, once a year", life.relations[1].bond)
+	check(P.homeTalk(life, 99) == nil, "nobody there: nothing")
+	local text = P.party(life)
+	check(text ~= nil and life.money == 95 and life.relations[1].bond == 67 and life.relations[3].bond == 40, "a party: everybody but your rival", life.money)
+	check(P.party(life) == nil and life.money == 95, "one a year")
+	life.age, life.money = 31, 0
+	check(P.party(life) == nil, "and not without the money")
+	local nx = P.nextHome(life)
+	check(nx.home and nx.home.id == "home_apartment" and nx.home.pay < nx.home.price and nx.room == P.ROOMS[1], "the board says what comes next")
+	life.home = { id = "home_estate" }
+	check(P.nextHome(life).home == nil, "and nothing after the estate")
 end
 
 if fails > 0 then

@@ -4030,6 +4030,16 @@ function HunterLive.install(S)
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
 				fx = fx,
+				-- (a night in their own bed: a little more damage for the first minutes of the next Gate)
+				entered = function(player: Player)
+					local life = S.sessions[player] and lifeOf(S.sessions[player])
+					local P = sim.pack.estate and sim.pack.estate.Property
+					local rest = life and P and P.wakeInGate(life)
+					if rest and PW.playHelpers.addBuff then
+						PW.playHelpers.addBuff(player, { dmg = rest.dmg }, rest.seconds)
+						S.pushTo(player, { toast = "Well rested: +5% damage for three minutes." })
+					end
+				end,
 				-- (a life that ended in there: YOU DIED, then the life's own end)
 				fell = function(...)
 					return fell(...)

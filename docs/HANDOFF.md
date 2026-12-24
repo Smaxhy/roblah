@@ -1512,7 +1512,7 @@ done twice; the account remembers (`stringsKnown`).
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
   shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
   that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
-- `HomeFurnish.luau`: what is in a home, by its size.
+- `Hunter/HomePlans` (each home's floor plan), `Hunter/HomeThings` (its furniture), `Hunter/RoomShell` (walls, windows, views), `Hunter/HomeLook` (its street side).
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen

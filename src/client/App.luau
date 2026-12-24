@@ -3652,8 +3652,12 @@ end
 			actions.openPlaces(nil, payload.openPlaces)
 		end
 		-- the guild tower's table, the hangar's desk
-		if payload.openGuild and actions.openGuilds then
-			actions.openGuilds()
+		if payload.openGuild and actions.openGuild then
+			actions.openGuild()
+		end
+		-- a wardrobe at home
+		if payload.openWardrobe then
+			actions.openWardrobe()
 		end
 		if payload.openTaxi then
 			pcall(function()

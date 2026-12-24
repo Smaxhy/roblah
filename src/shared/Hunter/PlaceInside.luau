@@ -1,23 +1,25 @@
 --[[
 	A PLACE A PLAYER OWNS, FROM THE INSIDE (BitLeveling). One builder for the seventeen kinds of place
-	(a home's rooms are server/HunterLive/Homes): plain parts, no assets. Every inside is laid out the
-	same way, so nobody has to look for anything twice, and grows with its tier:
+	(a home's rooms are Hunter/HomePlans): plain parts, no assets. Four kinds of building (SHAPE): a
+	hall with a gallery, two rooms through an arch, a high hangar, the top floor of a tower. In all of
+	them the same things are where you look for them, and it grows with its tier:
 
-		you come in at the +Z wall, looking down the middle aisle at what the place is for
+		you come in at the +Z wall, looking down the middle aisle at what the place is for, your
+		name in letters over it
 		the desk is on your right by the door; who wants something waits on your left
 		the two bits of work the place takes are half way down, one at each wall
-		what you own to show stands on set spots along the walls
+		what you own to show stands on set spots: up in your lounge, in the second room, by the door
 		behind it all, this kind's own things, a row more with every tier
 
 		PlaceInside.build(parent, at, id, tier, opts) -> plan
 			at      Vector3, the middle of the floor
-			opts    { accent = Color3, crest = Color3, owner = name }
-		plan = { model, w, d, h, spawn, use, desk, door, steps = { Part, Part }, wait = { CFrame },
+			opts    { crest = Color3, owner = name, title = the words on its sign }
+		plan = { model, w, d, h, shape, spawn, use, desk, door, steps = { Part, Part }, wait = { CFrame },
 		         staff = { CFrame }, spots = { CFrame }, trouble = CFrame }
 		PlaceInside.standing(parent, cf, item, info)     what stands on a set spot
-		PlaceInside.broken(parent, cf, id)               what is wrong, where it can be put right
+		PlaceInside.broken(parent, cf, id) -> model, host   what is wrong, where it can be put right
 
-	Under 3,000 triangles with everything in it (tests/property_check).
+	Under 7,000 triangles with everything in it (tests/property_check).
 ]]
 
 local PlaceInside = {}
@@ -26,6 +28,8 @@ local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
 local rad = math.rad
 local ForgePlace = require(script.Parent:WaitForChild("ForgePlace")) :: any
 local PlaceLook = require(script.Parent:WaitForChild("PlaceLook")) :: any
+local RoomShell = require(script.Parent:WaitForChild("RoomShell")) :: any
+local HomeThings = require(script.Parent:WaitForChild("HomeThings")) :: any
 
 -- how big each tier is inside (studs)
 PlaceInside.SIZE = { { w = 42, d = 36, h = 13 }, { w = 54, d = 44, h = 15 }, { w = 66, d = 54, h = 18 }, { w = 78, d = 60, h = 20 } }
@@ -435,7 +439,7 @@ function FILL.guild_tower(b, t, hw, hd, tone)
 	for k = 1, t + 1 do
 		for _, s in { -1, 1 } do
 			b("Column", s * hw * 0.6, 6, -hd + 3 + k * 8, 12, 2.6, 2.6, STONE, M.Marble, true, UP, ROD)
-			b("GuildBanner", s * (hw - 0.5), 8, -hd + 3 + k * 8, 0.2, 8, 3.4, tone:Lerp(RED, 0.35), M.Fabric)
+			b("GuildBanner", s * (hw - 0.3), 13.4, -hd + 3 + k * 8, 0.2, 8, 3.4, tone:Lerp(RED, 0.35), M.Fabric)
 		end
 	end
 	return b("Ledger", 0, 3.2, -hd + 9, 2.6, 0.4, 1.8, C(214, 200, 166), M.Fabric)
@@ -444,10 +448,6 @@ function FILL.holdings(b, t, hw, hd, tone)
 	b("BigDesk", 0, 1.9, -hd + 8, 13, 3.8, 3.4, WOOD_LO, M.Wood, true)
 	b("BigDeskTop", 0, 3.9, -hd + 8, 13.8, 0.3, 4, INK, M.Marble)
 	b("DeskChair", 0, 3, -hd + 4.4, 2.8, 5, 0.6, INK, M.Fabric)
-	b("CityWindow", 0, 7.4, -hd + 0.2, hw * 1.5, 9, 0.2, C(108, 146, 172), M.Glass)
-	for k = 0, 8 do
-		b("CityFar", (k - 4) * hw * 0.17, 4.4 + (k * 7 % 5) * 0.5, -hd + 0.35, 3, 2.6 + (k * 7 % 5), 0.1, C(74, 94, 118))
-	end
 	for row = 1, t + 1 do
 		for _, s in { -1, 1 } do
 			local z = -hd + 8 + row * 6.4
@@ -505,61 +505,210 @@ function PlaceInside.sizeOf(tier: number): any
 	return PlaceInside.SIZE[math.clamp(math.floor(tier), 1, #PlaceInside.SIZE)]
 end
 
+-- three kinds of building, and a fourth for who has made it:
+--   hall     two storeys: a gallery over the way in, up a stair at the side, with your lounge on it
+--   wing     a big room and a second one through an arch
+--   hangar   high under steel trusses, light from up on the walls, a truck gate
+--   tower    a hall on the top floor, a wall of glass, the city under it
+PlaceInside.SHAPE = {
+	cafe = "hall", gear_shop = "hall", crystal_firm = "hall", academy = "hall", lab = "hall",
+	workshop = "wing", clinic = "wing", studio = "wing", guards = "wing", training_hall = "wing",
+	warehouse = "hangar", refinery = "hangar", private_gate = "hangar", aircraft = "hangar", island = "hangar",
+	guild_tower = "tower", holdings = "tower",
+}
+-- what the second room of a wing is for. put(kind, side, along, dz?, turn?, opts?): a piece of Hunter/HomeThings
+local WING: { [string]: any } = {}
+function WING.workshop(put, t)
+	put("gearrack", "N", -4.4)
+	put("toolbench", "N", 3.2)
+	put("armchair", "C", 1.6, 2.2, 90)
+	put("coffee", "C", -2.6, 2.2, 90)
+end
+function WING.clinic(put, t, b, x0, x1, z0, tone)
+	for k = 0, if t >= 2 then 1 else 0 do
+		F.bed(b, x0 + 4.4 + k * 6.4, z0 + 4.4, tone)
+	end
+	put("sink", "N", (x1 - x0) / 2 - 3)
+	put("plant", "S", 0)
+	put("armchair", "C", 1.4, 3.4, 90)
+end
+function WING.studio(put, t)
+	put("desk", "N", -3.6)
+	put("screen", "N", 4)
+	put("sofa", "C", -0.4, 3.4, 0)
+end
+function WING.guards(put, t)
+	put("dining", "C", -1.2, 1.6, 0)
+	put("weights", "N", -3)
+	put("gearrack", "N", 4)
+end
+function WING.training_hall(put, t)
+	put("weights", "N", -4)
+	put("mirror", "N", 1.6)
+	put("bath", "N", if t == 1 then 40 else 9)
+	put("rug", "C", 0, 1.6, 0)
+	put("coffee", "C", 0, 1.6, 0)
+end
+
 function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: number, opts: any?): any
 	local o = opts or {}
 	local t = math.clamp(math.floor(tier or 1), 1, #PlaceInside.SIZE)
 	local z = PlaceInside.SIZE[t]
-	local w, d, h = z.w, z.d, z.h
+	local w, d = z.w, z.d
 	local hw, hd = w / 2, d / 2
+	local shape = PlaceInside.SHAPE[id] or "hall"
 	local R = ROOM[id] or ROOM.cafe
 	local model = Instance.new("Model")
 	model.Name = "PlaceInside"
 	model:SetAttribute("Place", id)
 	model:SetAttribute("Tier", t)
-	local b = penAt(model, CFrame.new(at))
+	local base = CFrame.new(at)
+	local b = penAt(model, base)
 	local trim = if t >= 3 then BRASS elseif t == 2 then PEARL else R.accent:Lerp(INK, 0.4)
-	b("Floor", 0, -0.5, 0, w + 2, 1, d + 2, R.floor, R.mat, true)
-	b("Ceiling", 0, h + 0.5, 0, w + 2, 1, d + 2, R.wall:Lerp(PEARL, 0.4), nil, true)
-	for _, s in { -1, 1 } do
-		b("Wall", s * (hw + 0.5), h / 2, 0, 1, h, d, R.wall, nil, true)
-		b("Wall", s * (w + 6) / 4 + s * 0.25, h / 2, hd + 0.5, (w - 6) / 2 + 1, h, 1, R.wall, nil, true)
-		b("Dado", s * (hw - 0.1), 1.8, 0, 0.3, 3.6, d, R.wall:Lerp(R.accent, 0.45))
-		b("Rail", s * (hw - 0.1), 3.7, 0, 0.5, 0.3, d, trim, if t >= 3 then M.Metal else M.Wood)
-		b("Cornice", s * (hw - 0.3), h - 0.5, 0, 0.8, 0.9, d, trim)
+	local P = HomeThings.STYLE[math.clamp(t + 2, 1, 6)]
+	-- the plan: the lines of the walls, a hair outside the floor everything stands on
+	local L, F0, B0 = hw + 0.4, hd + 0.4, -hd - 0.4
+	local high = shape == "hall" or shape == "tower"
+	local h = if shape == "tower" then 22 + t elseif high then 19 + t elseif shape == "hangar" then 19 + 2 * t else 14 + t
+	local rooms, holes, stairs, views = {}, {}, {}, { S = "street" }
+	local function room(name: string, x0: number, z0: number, x1: number, z1: number, more: any?)
+		local r: any = { id = name, x0 = x0, z0 = z0, x1 = x1, z1 = z1, h = h }
+		for k, v in more or {} do
+			r[k] = v
+		end
+		table.insert(rooms, r)
+		return r
 	end
-	b("Wall", 0, h / 2, -hd - 0.5, w + 2, h, 1, R.wall, nil, true)
-	b("Wall", 0, 9 + (h - 9) / 2, hd + 0.5, 6, h - 9, 1, R.wall, nil, true)
-	b("Cornice", 0, h - 0.5, -hd + 0.3, w, 0.9, 0.8, trim)
+	local function hole(kind: string, axis: string, line: number, from: number, to: number, more: any?)
+		local q: any = { kind = kind, axis = axis, line = line, from = from, to = to }
+		for k, v in more or {} do
+			q[k] = v
+		end
+		table.insert(holes, q)
+	end
+	hole("front", "x", F0, -3, 3)
+	local wx = hw * 0.55
+	hole("window", "x", F0, wx - 3.8, wx + 3.8)
+	local gz = F0 - 9 -- (where the gallery begins)
+	local loft: any, wing: any = nil, nil
+	if high then
+		room("main", -L, B0, L, gz)
+		room("bay", -L, gz, L, F0, { h = 8.5 })
+		loft = room("loft", -L, gz, L, F0, { y = 9.5, h = h - 9.5, floor = P.floor, mat = M.WoodPlanks })
+		room("well", -L - 5.4, gz - 16, -L, gz)
+		room("landing", -L - 5.4, gz, -L, F0, { y = 9.5, h = h - 9.5, floor = P.floor, mat = M.WoodPlanks })
+		hole("window", "x", F0, -wx - 3.8, -wx + 3.8)
+		hole("open", "x", gz, -L, L, { h = 8.5 })
+		hole("rail", "x", gz, -L, L, { y = 9.5, h = h })
+		hole("open", "x", gz, -L - 5.4, -L, { y = 9.5, h = h })
+		hole("open", "z", -L, gz, F0, { y = 9.5, h = h })
+		hole("open", "z", -L, gz - 16, gz - 12.6, { h = 8.5 })
+		for _, s in { -1, 1 } do
+			hole("window", "x", F0, s * wx - 4.5, s * wx + 4.5, { y = 9.5, sill = 2.6, h = 4.6 })
+		end
+		table.insert(stairs, { x0 = -L - 5, x1 = -L - 0.4, from = gz - 12.6, to = gz, y0 = 0, y1 = 9.5 })
+		if shape == "tower" then
+			-- (up here the street is a long way down)
+			views.S, views.N = "high", "high"
+			hole("glass", "x", B0, -L + 1.6, L - 1.6, { h = h - 2.4 })
+		else
+			views.N = "roofs"
+			for _, s in { -1, 1 } do
+				hole("window", "x", B0, s * wx - 4.5, s * wx + 4.5, { sill = 12.6, h = 4.4 })
+			end
+		end
+	elseif shape == "wing" then
+		room("main", -L, B0, L, F0)
+		wing = room("wing", L, F0 - 17 - 2 * t, L + 15 + 3 * t, F0, { h = h - 2, floor = P.floor, mat = M.WoodPlanks })
+		hole("window", "x", F0, -wx - 3.8, -wx + 3.8)
+		hole("open", "z", L, hd * 0.12 + 3.4, hd - 8.2, { h = 9.4 })
+		local mid = (wing.x0 + wing.x1) / 2
+		hole("window", "x", F0, mid - 4, mid + 4, { inside = -1 })
+		views.N = "roofs"
+		for _, s in { -1, 1 } do
+			hole("window", "x", B0, s * wx - 4, s * wx + 4, { sill = h - 5, h = 3.4 })
+		end
+	else
+		room("main", -L, B0, L, F0)
+		hole("gate", "x", F0, -wx - 5, -wx + 5, { h = 11.4 })
+		views.W, views.E = "roofs", "roofs"
+		for _, s in { -1, 1 } do
+			for _, k in { -1, 1 } do
+				hole("window", "z", s * L, k * hd * 0.5 - hd * 0.36, k * hd * 0.5 + hd * 0.36, { sill = h - 6.6, h = 4 })
+			end
+		end
+		if id == "aircraft" or id == "island" then
+			views.N = if id == "island" then "sea" else "field"
+			hole("open", "x", B0, -hw * 0.62, hw * 0.62, { h = 13 })
+		end
+	end
+	local plan0 = { rooms = rooms, holes = holes, stairs = stairs, views = views }
+	local shell = RoomShell.build(b, plan0, {
+		wall = R.wall, trim = trim, floor = R.floor, mat = R.mat, frame = trim, cloth = R.accent, metal = if t >= 3 then BRASS else IRON,
+		stair = P.wood, railing = R.wall:Lerp(R.accent, 0.35), door = R.accent:Lerp(WOOD_LO, 0.5), ceiling = R.wall:Lerp(PEARL, 0.5),
+	})
+	RoomShell.view(penAt, model, base, plan0)
+	if views.N == "sea" or views.N == "field" then
+		-- (the big door stands open; nobody walks out of it)
+		local stop = b("OpenDoor", 0, 7, B0 - 0.6, hw * 1.24, 14, 0.4, PEARL, nil, true)
+		stop.Transparency = 1
+		for _, s in { -1, 1 } do
+			b("DoorTrack", s * hw * 0.62, 6.5, B0 + 0.6, 0.9, 13, 0.6, IRON, M.Metal)
+		end
+		b("DoorTrack", 0, 13.3, B0 + 0.6, hw * 1.3, 0.8, 0.6, R.accent, M.Metal)
+	end
 	b("Runner", 0, 0.05, hd * 0.3, 6, 0.1, d * 0.62, R.accent:Lerp(INK, 0.25), M.Fabric)
-	-- windows on the street side, with the evening in them
-	for _, s in { -1, 1 } do
-		b("WindowFrame", s * hw * 0.55, 5.6, hd - 0.1, 8.6, 6.6, 0.4, trim)
-		b("Window", s * hw * 0.55, 5.6, hd - 0.3, 7.8, 5.8, 0.2, C(168, 196, 214), M.Glass)
+	-- steel across a hangar, beams across a hall
+	local beams = 1 + t
+	for k = 1, beams do
+		local bz = B0 + ((if high then gz else F0) - B0) * (k - 0.5) / beams
+		if shape == "hangar" then
+			b("Truss", 0, h - 0.5, bz, w, 0.6, 0.8, IRON, M.Metal)
+			b("Truss", 0, h - 3, bz, w, 0.5, 0.6, IRON, M.Metal)
+			for q = -2, 2 do
+				b("TrussWeb", q * hw * 0.38, h - 1.75, bz, 0.4, hw * 0.21, 0.4, IRON, M.Metal, false, CFrame.Angles(0, 0, rad(if q % 2 == 0 then 52 else -52)))
+			end
+		else
+			b("Beam", 0, h - 0.5, bz, w, 1, 1.2, trim:Lerp(WOOD_LO, 0.5), M.Wood)
+		end
 	end
-	-- the front door
-	local door = b("FrontDoor", 0, 4.3, hd + 0.3, 5.6, 8.6, 0.4, R.accent:Lerp(WOOD_LO, 0.5), M.Wood, true)
-	b("DoorPane", 0, 6, hd + 0.05, 3.4, 3.4, 0.1, C(168, 196, 214), M.Glass)
 	-- the desk, with the day book on it
 	local desk = b("PlaceDesk", hw - 5, 1.7, hd - 6, 5, 3.4, 2.6, WOOD_LO, M.Wood, true)
 	b("DeskTop", hw - 5, 3.5, hd - 6, 5.4, 0.25, 3, PEARL, M.Marble)
 	b("DayBook", hw - 5, 3.75, hd - 6, 2, 0.3, 1.5, R.accent, M.Fabric)
 	b("DeskLamp", hw - 3.2, 4.4, hd - 6, 0.8, 1.4, 0.8, WARM, M.Neon)
-	local crest = b("Crest", hw - 0.2, 7.6, hd - 6, 0.3, 3, 3, o.crest or R.accent, nil, false, CFrame.Angles(rad(45), 0, 0))
+	b("Crest", hw - 0.15, 7, hd - 5.8, 0.3, 1.9, 1.9, o.crest or R.accent, nil, false, CFrame.Angles(rad(45), 0, 0))
 	if o.owner then
-		PlaceLook.words(b("OwnerPlate", hw - 0.35, 5.3, hd - 6, 0.2, 1.2, 5, INK), Enum.NormalId.Left, tostring(o.owner), PEARL, 60)
+		PlaceLook.words(b("OwnerPlate", hw - 0.15, 5, hd - 5.8, 0.3, 1.1, 4.2, INK), Enum.NormalId.Left, tostring(o.owner), PEARL, 60)
 	end
-	local _ = crest
-	-- lamps: two rows, a light for every other one
+	-- whose it is, in letters over everything, the first thing you see when you come in
+	local title = o.title or (if o.owner then string.upper(tostring(o.owner)) .. "'S PLACE" else nil)
+	if title then
+		local sy, sz = h - 3, if shape == "tower" then B0 + 3 else B0 + 1.1
+		PlaceLook.words(b("HouseSign", 0, sy, sz, math.min(w * 0.5, 26), 2.4, 0.4, INK, M.Metal), Enum.NormalId.Back, title, PEARL, 120)
+		b("SignLine", 0, sy - 1.4, sz, math.min(w * 0.5, 26), 0.3, 0.5, o.crest or R.accent, M.Neon)
+		for _, s in { -1, 1 } do
+			b("SignRod", s * math.min(w * 0.22, 11), sy + 2.1, sz, 0.2, 1.8, 0.2, IRON, M.Metal)
+		end
+	end
+	-- lamps: two rows, hung where the roof is high, a light for every other one
+	local function lamp(x: number, y: number, lz: number, top: number, lit: boolean, size: number?)
+		if top - y > 0.8 then
+			b("LampCord", x, (y + top) / 2, lz, 0.2, top - y, 0.2, IRON, M.Metal)
+		end
+		local q = b("Lamp", x, y, lz, size or 3, 0.4, size or 3, WARM, M.Neon)
+		if lit then
+			local l = Instance.new("PointLight")
+			l.Range, l.Brightness, l.Color, l.Shadows = 32, 1, C(255, 232, 204), false
+			l.Parent = q
+		end
+	end
 	local n = 1 + t
+	local back = if high then gz else F0
 	for k = 1, n do
 		for _, s in { -1, 1 } do
-			local lz = -hd + d * (k - 0.5) / n
-			local lamp = b("Lamp", s * hw * 0.42, h - 0.5, lz, 3.4, 0.4, 3.4, WARM, M.Neon)
-			if (k + (if s > 0 then 1 else 0)) % 2 == 0 or n <= 2 then
-				local l = Instance.new("PointLight")
-				l.Range, l.Brightness, l.Color, l.Shadows = 30, 0.95, C(255, 232, 204), false
-				l.Parent = lamp
-			end
+			local lz = B0 + (back - B0) * (k - 0.5) / n
+			lamp(s * hw * 0.42, math.min(h - 0.4, 12.6), lz, h, (k + (if s > 0 then 1 else 0)) % 2 == 0 or n <= 2)
 		end
 	end
 	-- what it is for, and the two bits of work
@@ -570,23 +719,79 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 		station(b, hw - 3.2, hd * 0.12, st[2][1], R.accent, "Work2"),
 	}
 	F.plant(b, -hw + 2.4, hd - 2.4)
-	local function look(x: number, zz: number, tx: number, tz: number): CFrame
-		return CFrame.lookAt(at + V(x, 0, zz), at + V(tx, 0, tz))
+	-- the lounge on the gallery, the second room: yours, a little more in it with every tier
+	local function putter(r: any): any
+		return function(kind: string, side: string, along: number, dz: number?, turn: number?, more: any?): any
+			local size = HomeThings.SIZE[kind]
+			local wide = (if side == "E" or side == "W" then r.z1 - r.z0 else r.x1 - r.x0) / 2
+			if side ~= "C" and math.abs(along) + size.w / 2 > wide - 0.4 then
+				return nil -- (no room for it yet)
+			end
+			local cf = RoomShell.place(r, side, along, dz, turn)
+			if side == "C" then
+				cf *= CFrame.new(0, 0, size.d / 2)
+			end
+			return HomeThings.put(kind, penAt(model, base * cf), P, more or { k = 1, crest = o.crest })
+		end
+	end
+	local spots: { CFrame } = {}
+	local function spotIn(r: any, side: string, along: number)
+		table.insert(spots, base * RoomShell.place(r, side, along) * CFrame.new(0, 0, -1.5))
+	end
+	if loft then
+		local put = putter(loft)
+		put("sofa", "E", 0)
+		put("rug", "C", hw - 6.6, 0, 90)
+		put("coffee", "C", hw - 7, 0, 90)
+		if t >= 2 then
+			put("table", "C", -hw + 5, 0.4, 90)
+			put("plant", "S", -hw + 2)
+		end
+		if t >= 3 then
+			put("globe", "S", 10)
+			put("floorlamp", "S", hw - 1.4)
+		end
+		lamp(-hw * 0.5, 8.2, gz + 4.5, 8.5, false, 2.2)
+		lamp(hw * 0.5, 8.2, gz + 4.5, 8.5, true, 2.2)
+		lamp(0, math.min(h - 0.4, 18.6), gz + 4.5, h, true, 2.2)
+		lamp(-L - 2.7, math.min(h - 0.4, 18.6), gz + 3, h, true, 1.8)
+		table.insert(spots, CFrame.new(at + V(hw - 2, 0, hd * 0.45 - 1)) * CFrame.Angles(0, rad(90), 0))
+		spotIn(loft, "S", -3.4)
+		spotIn(loft, "S", 3.4)
+	elseif wing then
+		local put = putter(wing)
+		WING[id](put, t, b, wing.x0, wing.x1, wing.z0, R.accent)
+		put("crest", "E", -(wing.z1 - wing.z0) / 2 + 9.4)
+		local lx = (wing.x0 + wing.x1) / 2
+		lamp(lx, math.min(h - 2.4, 12), (wing.z0 + wing.z1) / 2, h - 2, true)
+		local half = (wing.z1 - wing.z0) / 2
+		spotIn(wing, "E", half - 6)
+		spotIn(wing, "E", -half + 4)
+		spotIn(wing, "S", -(wing.x1 - wing.x0) / 2 + 3.4)
+	else
+		for k = 1, 3 do
+			local side = if k % 2 == 1 then 1 else -1
+			local zz = if k == 1 then hd * 0.45 else if k == 2 then hd * 0.6 else -hd * 0.12
+			table.insert(spots, CFrame.new(at + V(side * (hw - 2), 0, zz)) * CFrame.Angles(0, if side > 0 then rad(90) else rad(-90), 0))
+		end
+	end
+	for k = #spots, math.min(3, 2 + math.clamp(t, 1, 3) // 2) + 1, -1 do
+		spots[k] = nil
+	end
+	local function look(x: number, zz: number, tx: number, tz: number, y: number?): CFrame
+		return CFrame.lookAt(at + V(x, y or 0, zz), at + V(tx, y or 0, tz))
 	end
 	local plan: any = {
-		model = model, id = id, tier = t, w = w, d = d, h = h, at = at,
-		spawn = CFrame.new(at + V(0, 3, hd - 5)), door = door, desk = desk, use = use, steps = steps,
+		model = model, id = id, tier = t, w = w, d = d, h = h, at = at, shape = shape, loft = loft, wing = wing, stairs = stairs,
+		spawn = CFrame.new(at + V(0, 3, hd - 5)), door = shell.door, desk = desk, use = use, steps = steps,
 		wait = { look(-hw + 6, hd - 5, 0, hd - 5), look(-hw + 9, hd - 8.5, 0, hd - 6) },
-		staff = { look(3.4, -hd + 3.4, 0, hd), look(-hw + 6.4, hd * 0.28, 0, hd * 0.28), look(hw - 6.4, hd * 0.12 + 1, 0, 0) },
+		staff = {
+			look(3.4, -hd + 3.4, 0, hd), look(-hw + 6.4, hd * 0.28, 0, hd * 0.28), look(hw - 6.4, hd * 0.12 + 1, 0, 0),
+			if loft then look(hw - 11, gz + 3, 0, -hd, 9.5) elseif wing then look(wing.x0 + 3.4, wing.z1 - 4, wing.x1, wing.z0) else look(-hw * 0.3, hd * 0.1, 0, hd),
+		},
 		trouble = CFrame.new(at + V(-hw * 0.36, 0, hd * 0.52)),
-		spots = {},
+		spots = spots,
 	}
-	-- (set spots: against the side walls, near the door, where everyone walks past)
-	for k = 1, math.min(3, 1 + math.clamp(t, 1, 3) // 2 + 1) do
-		local side = if k % 2 == 1 then 1 else -1
-		local zz = if k == 1 then hd * 0.45 else if k == 2 then hd * 0.55 else -hd * 0.12
-		plan.spots[k] = CFrame.new(at + V(side * (hw - 2), 0, zz)) * CFrame.Angles(0, if side > 0 then rad(90) else rad(-90), 0)
-	end
 	model.Parent = parent
 	return plan
 end
@@ -654,16 +859,25 @@ function PlaceInside.standing(parent: Instance, cf: CFrame, item: string, info: 
 		b("ClockHand", 0, 6.2, -0.85, 0.12, 0.7, 0.06, INK)
 		b("ClockSwing", 0, 2.8, -0.75, 0.8, 0.8, 0.1, BRASS, M.Metal)
 	elseif item == "f_armour" then
-		b("ArmourFoot", 0, 0.3, 0, 2.6, 0.6, 2, WOOD_LO, M.Wood, true)
+		-- a stand like a tailor's: a post with a breastplate, a helmet and a cloak on it. No arms, no
+		-- legs: nobody takes it for a person
+		b("ArmourFoot", 0, 0.25, 0, 2.8, 0.5, 2.2, WOOD_LO, M.Wood, true)
+		b("ArmourPost", 0, 2, 0, 0.5, 3.2, 0.5, WOOD, M.Wood)
+		b("ArmourBar", 0, 5, 0.1, 2.9, 0.4, 0.5, WOOD, M.Wood)
+		b("ArmourCloak", 0, 3.2, 0.75, 2.6, 4.6, 0.25, RED, M.Fabric, false, CFrame.Angles(rad(-5), 0, 0))
+		b("ArmourSkirt", 0, 2.3, 0, 1.9, 0.9, 1.2, IRON, M.Metal)
+		b("ArmourWaist", 0, 3.1, 0, 1.5, 0.8, 1, STEEL, M.Metal)
+		b("ArmourChest", 0, 4.2, -0.05, 2, 1.5, 1.3, STEEL, M.Metal)
+		b("ArmourRidge", 0, 4.1, -0.66, 0.9, 1.5, 0.9, STEEL:Lerp(PEARL, 0.3), M.Metal, false, CFrame.Angles(0, rad(45), 0))
+		b("ArmourGorget", 0, 5.1, 0, 1.1, 0.4, 1, BRASS, M.Metal)
 		for _, s in { -1, 1 } do
-			b("ArmourLeg", s * 0.5, 1.7, 0, 0.8, 2.2, 0.8, STEEL, M.Metal)
-			b("ArmourArm", s * 1.45, 3.7, 0, 0.7, 2.2, 0.7, STEEL, M.Metal)
-			b("ArmourShoulder", s * 1.4, 4.8, 0, 1.1, 0.8, 1.2, IRON, M.Metal)
+			b("ArmourShoulder", s * 1.3, 4.95, 0, 1, 1.2, 1.2, STEEL, M.Metal, false, nil, ROD)
+			b("ArmourShoulderRim", s * 1.5, 4.95, 0, 0.2, 1.4, 1.4, BRASS, M.Metal, false, nil, ROD)
 		end
-		b("ArmourChest", 0, 3.9, 0, 2, 2.2, 1.1, STEEL, M.Metal)
-		b("ArmourHelm", 0, 5.7, 0, 1.2, 1.3, 1.2, STEEL, M.Metal)
-		b("ArmourSlit", 0, 5.8, -0.62, 0.9, 0.2, 0.05, INK)
-		b("ArmourPlume", 0, 6.8, 0.2, 0.3, 1.1, 1.2, RED, M.Fabric)
+		b("ArmourHelm", 0, 6.1, 0, 1.3, 1.3, 1.3, STEEL, M.Metal, false, UP, ROD)
+		b("ArmourCrown", 0, 6.75, 0, 1.25, 1.25, 1.25, STEEL, M.Metal, false, nil, BALL)
+		b("ArmourVisor", 0, 6.1, -0.6, 1, 0.22, 0.2, INK)
+		b("ArmourCrest", 0, 7.4, 0.1, 0.2, 0.7, 1.5, BRASS, M.Metal)
 	elseif item == "f_piano" then
 		b("Piano", 0, 2.4, 0.2, 6, 4.8, 1.8, INK, M.Wood, true)
 		b("PianoLid", 0, 2.7, -1.2, 5.8, 0.4, 1.4, INK, M.Wood)
@@ -696,20 +910,78 @@ function PlaceInside.standing(parent: Instance, cf: CFrame, item: string, info: 
 	return model
 end
 
--- something is wrong here: a mess on the floor and a thin smoke. host is what the prompt goes on
-function PlaceInside.broken(parent: Instance, cf: CFrame, tone: Color3?): (Model, Part)
+-- ── something is wrong here ─────────────────────────────────────────────────
+-- four things that go wrong, each by what it is: water on the floor, a sparking box, a load that came
+-- down, a crack in the floor. A striped barrier stands before every one of them: that is what the
+-- prompt goes on, and what tells it from furniture. (Only drawn while there is trouble.)
+local TROUBLE = {
+	cafe = "water", clinic = "water", academy = "water", refinery = "water", home = "water", island = "water",
+	studio = "power", lab = "power", crystal_firm = "power", private_gate = "power", aircraft = "power",
+	warehouse = "load", gear_shop = "load", workshop = "load",
+	training_hall = "crack", guards = "crack", guild_tower = "crack", holdings = "crack",
+}
+function PlaceInside.broken(parent: Instance, cf: CFrame, id: string?): (Model, Part)
 	local model = Instance.new("Model")
 	model.Name = "Trouble"
+	local kind = TROUBLE[id or "home"] or "water"
+	model:SetAttribute("Kind", kind)
 	local b = penAt(model, cf)
-	local host = b("TroubleHeap", 0, 0.9, 0, 3.4, 1.8, 2.8, WOOD_LO, M.WoodPlanks, true, CFrame.Angles(0, rad(20), rad(8)))
-	b("TroublePlank", 1.4, 1.3, 1, 5, 0.3, 0.9, WOOD, M.Wood, false, CFrame.Angles(rad(10), rad(-30), rad(22)))
-	b("TroublePlank", -1.2, 1.7, -0.6, 4.4, 0.3, 0.9, WOOD, M.Wood, false, CFrame.Angles(rad(-14), rad(50), rad(-16)))
-	b("TroubleBit", -2, 0.4, 1.6, 1, 0.8, 1, tone or IRON, M.Metal, false, CFrame.Angles(rad(20), rad(30), 0))
-	b("TroublePool", 0.4, 0.06, 0.6, 0.1, 6.4, 6.4, C(92, 112, 126), M.Glass, false, UP, ROD)
-	b("TroubleSign", 2.6, 1.6, -1.4, 0.3, 3, 2, C(222, 168, 72), nil, false, CFrame.Angles(0, rad(60), rad(12)))
-	local smoke = Instance.new("Smoke")
-	smoke.Color, smoke.Opacity, smoke.RiseVelocity, smoke.Size = C(120, 120, 126), 0.08, 2, 1.5
-	smoke.Parent = host
+	-- the barrier: two feet, two boards with stripes, a lamp on it
+	for _, s in { -1, 1 } do
+		b("BarrierFoot", s * 2, 0.12, 2, 0.5, 0.24, 1.8, IRON, M.Metal)
+		b("BarrierPost", s * 2, 1.6, 2, 0.35, 3, 0.35, IRON, M.Metal)
+	end
+	local host = b("Barrier", 0, 2.6, 2.25, 4.8, 0.9, 0.2, PEARL, nil, true)
+	for k = -2, 2 do
+		b("BarrierStripe", k * 1, 2.6, 2.37, 0.45, 0.9, 0.06, C(214, 92, 58))
+	end
+	b("BarrierRail", 0, 1.3, 2.25, 4.8, 0.4, 0.2, C(214, 92, 58))
+	local lamp = b("BarrierLamp", 2, 3.4, 2, 0.6, 0.6, 0.6, C(255, 186, 84), M.Neon)
+	local function rain(on: Part, tone: Color3, size: number, rate: number, down: number, glow: number)
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(tone)
+		e.Size = NumberSequence.new(size)
+		e.Lifetime = NumberRange.new(0.5, 0.9)
+		e.Rate, e.Speed = rate, NumberRange.new(1, 4)
+		e.Acceleration = V(0, -down, 0)
+		e.SpreadAngle = Vector2.new(50, 50)
+		e.LightEmission = glow
+		e.Parent = on
+	end
+	if kind == "water" then
+		b("Puddle", 0, 0.05, -0.4, 0.08, 6, 6, C(104, 150, 172), M.Glass, false, UP, ROD).Transparency = 0.2
+		b("Puddle", 2.2, 0.04, -1.6, 0.06, 3.4, 3.4, C(104, 150, 172), M.Glass, false, UP, ROD).Transparency = 0.2
+		b("Bucket", -0.6, 0.8, -0.6, 1.5, 1.6, 1.6, STEEL, M.Metal, false, UP, ROD)
+		b("BucketWater", -0.6, 1.52, -0.6, 0.12, 1.4, 1.4, C(140, 190, 210), M.Glass, false, UP, ROD)
+		b("PipeDown", 1.8, 3, -2.6, 0.5, 6, 0.5, C(172, 116, 76), M.Metal)
+		b("PipeFoot", 1.8, 0.15, -2.6, 1.2, 0.3, 1.2, IRON, M.Metal)
+		rain(b("PipeBurst", 1.8, 3.4, -2.3, 0.8, 0.5, 0.8, IRON, M.Metal), C(190, 224, 240), 0.2, 30, 26, 0.1)
+	elseif kind == "power" then
+		b("PowerBox", 0, 2.6, -1.4, 2.6, 5.2, 1.2, C(120, 128, 136), M.Metal, true)
+		b("PowerInside", 0, 3.2, -0.78, 2, 3, 0.1, INK)
+		b("PowerDoor", -1.9, 3.2, -0.5, 0.15, 3.2, 1.3, C(150, 158, 166), M.Metal)
+		for k = 0, 2 do
+			b("PowerFuse", -0.6 + k * 0.6, 3.6, -0.7, 0.35, 0.9, 0.2, ({ RED, C(120, 128, 136), BRASS })[k + 1])
+		end
+		b("Cable", 0.5, 1.6, -0.6, 0.18, 1.8, 0.18, C(214, 92, 58))
+		rain(b("CableEnd", 0.5, 0.75, -0.6, 0.25, 0.25, 0.25, C(255, 226, 150), M.Neon), C(255, 220, 130), 0.16, 26, 18, 1)
+	elseif kind == "load" then
+		-- (a pallet with a split crate on it, and what was inside lying round it)
+		b("Pallet", 0, 0.2, -1, 4.6, 0.4, 3.6, PALE, M.WoodPlanks)
+		b("SplitCrate", -0.9, 1.6, -1, 2.4, 2.4, 2.6, WOOD, M.WoodPlanks, true)
+		b("CrateSide", 1.3, 0.55, -1, 1.8, 0.2, 2.6, WOOD, M.WoodPlanks)
+		for k = 0, 4 do
+			b("Spilled", 1 + (k * 7 % 4) * 0.7, (if k < 3 then 0.95 else 0.3), -1.9 + k * 0.55, 0.6, 0.6, 0.6, ({ C(110, 172, 212), BRASS, C(168, 130, 222) })[k % 3 + 1], M.Glass, false, CFrame.Angles(0, rad(k * 31), 0))
+		end
+	else
+		-- (the floor has come up: slabs a hand high, a dark crack between them)
+		b("Crack", 0, 0.04, -0.6, 5.6, 0.06, 0.7, INK, M.Slate, false, CFrame.Angles(0, rad(16), 0))
+		b("Crack", 1.4, 0.05, -1.4, 0.5, 0.06, 3, INK, M.Slate, false, CFrame.Angles(0, rad(-22), 0))
+		for k = 0, 3 do
+			b("LooseSlab", -2 + k * 1.3, 0.25, -0.6 + (if k % 2 == 0 then 1 else -1) * 1.1, 1.3, 0.5, 1.1, STONE:Lerp(IRON, k * 0.12), M.Slate, false, CFrame.Angles(0, rad(k * 23), 0))
+		end
+	end
+	local _ = lamp
 	model.Parent = parent
 	return model, host
 end

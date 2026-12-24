@@ -27,7 +27,7 @@ local PlaceSets = {}
 -- { whole building within, fewer parts within, far version within }
 PlaceSets.RANGE = { low = { 0, 80, 320 }, medium = { 0, 150, 520 }, high = { 150, 150, 900 } }
 
-local PlaceLook: any, Assets: any, Money: any = nil, nil, nil
+local PlaceLook: any, HomeLook: any, Assets: any, Money: any, HomeDefs: any = nil, nil, nil, nil, nil
 local lots: { [string]: any } = {}
 local prompts: { [string]: ProximityPrompt } = {}
 local steps: { [ProximityPrompt]: boolean } = {}
@@ -59,11 +59,11 @@ end
 
 local function nameOf(id: string): string
 	local d = Assets and Assets.BY_ID and Assets.BY_ID[id]
-	return if d then d.name elseif id == "home_estate" then "Your estate" else "A place"
+	return if d then d.name elseif HomeDefs and HomeDefs[id] then HomeDefs[id].name else "A place"
 end
 local function priceOf(id: string): string
 	local d = Assets and Assets.BY_ID and Assets.BY_ID[id]
-	local n = d and d.tiers and d.tiers[1] and d.tiers[1].price
+	local n = if d then d.tiers and d.tiers[1] and d.tiers[1].price else HomeDefs and HomeDefs[id] and HomeDefs[id].price
 	return if n and Money then Money.say(n) else ""
 end
 local function now(): number
@@ -82,14 +82,22 @@ end
 
 local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 	local works = own ~= nil and own.works > now()
-	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works) }, "|") else nil
+	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works), tostring(own ~= nil and own.rent == true) }, "|") else nil
 	if s.key == key then
 		return false
 	end
 	clear(s)
 	s.key = key
 	if kind then
-		if row and own then
+		if string.sub(id, 1, 5) == "home_" then
+			-- (a home always stands: somebody's, or for sale. One with only a room of it rented
+			-- keeps its sign, and says it is your door too)
+			local whose_ = row and own and not own.rent
+			s.set = HomeLook.outside(workspace, s.at, id, if whose_ then own.tier else 1, {
+				detail = kind, works = works, name = nameOf(id), owner = if row and own then row.owner else nil, crest = row and row.crest, rent = own ~= nil and own.rent == true or nil,
+				sale = if whose_ then nil elseif own then nil else "FOR SALE\n" .. priceOf(id),
+			})
+		elseif row and own then
 			s.set = PlaceLook.outside(workspace, s.at, id, own.tier, { detail = kind, works = works, name = nameOf(id), owner = row.owner, crest = row.crest })
 		else
 			s.set = { model = PlaceLook.fence(workspace, s.at, { id = id, detail = kind, text = "FOR SALE\n" .. nameOf(id) .. "\n" .. priceOf(id) }), moving = {} }
@@ -105,7 +113,14 @@ local function rowsNow(pub: Instance): { any }
 	for _, f in pub:GetChildren() do
 		local user = tonumber(f.Name)
 		if user then
-			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), owns = PlaceSets.read(f:GetAttribute("Owns")) })
+			local text = f:GetAttribute("Owns")
+			local owns = PlaceSets.read(text)
+			-- (your rented room is in the first house: that is your door, nobody else's)
+			local me = Players.LocalPlayer
+			if me and me.UserId == user and type(text) == "string" and string.find(text, ";rent", 1, true) then
+				owns.home_rooftop = { tier = 1, works = 0, rent = true }
+			end
+			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), owns = owns })
 		end
 	end
 	return rows
@@ -135,7 +150,7 @@ local function look(pub: Instance, eye: Vector3)
 		if p and p.Parent then
 			local mine = row ~= nil and me ~= nil and row.user == me.UserId
 			p.ActionText = if row then "Go in" else "Look at the price"
-			p.ObjectText = if mine then nameOf(id) elseif row then row.owner .. "'s " .. nameOf(id) else nameOf(id)
+			p.ObjectText = if mine and own and own.rent then "Your rented room" elseif mine then nameOf(id) elseif row then row.owner .. "'s " .. nameOf(id) else nameOf(id)
 		end
 		if draw(id, s, kind, row, own) and kind then
 			return
@@ -194,6 +209,8 @@ function PlaceSets.start()
 		local LS = ReplicatedStorage:WaitForChild("LifeSim")
 		PlaceLook = require(LS:WaitForChild("Hunter"):WaitForChild("PlaceLook")) :: any
 		local G = LS:WaitForChild("Games"):WaitForChild("BitLeveling")
+		HomeLook = require(LS:WaitForChild("Hunter"):WaitForChild("HomeLook")) :: any
+		HomeDefs = require(G:WaitForChild("Homes")) :: any
 		Assets = require(G:WaitForChild("Assets")) :: any
 		Money = require(LS:WaitForChild("Engine"):WaitForChild("Money")) :: any
 	end)

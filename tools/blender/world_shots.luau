@@ -275,16 +275,19 @@ elseif what == "insides" then
 		end
 		local t = math.min(2, #Loader.require(shared.Hunter.PlaceLook).HEIGHT[id])
 		local root = I.new("Folder")
-		local p = PI.build(root, V3.new(0, 0, 0), id, t, { owner = "MINA" })
+		local p = PI.build(root, V3.new(0, 0, 0), id, t, { owner = "Mina", title = "MINA'S " .. string.upper(string.gsub(id, "_", " ")), crest = roblox.Color3.fromRGB(196, 74, 66) })
 		for k, cf in p.spots do
 			PI.standing(root, cf, ({ "t_stone_king", "w_x", "f_armour" })[k], { name = "Stone King" })
 		end
-		PI.broken(root, p.trouble)
+		if args[4] == "trouble" then
+			PI.broken(root, p.trouble, id) -- (what goes wrong: only when asked for)
+		end
 		local parts, lights, signs = dump(root)
 		print(id, t, #parts, "parts", PI.triangles(root), "triangles")
 		table.insert(places, { id = id, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
-			shot("in", V3.new(2, 7.5, p.d / 2 - 1), V3.new(-1, 3.4, -p.d / 2 + 4), 84),
-			shot("out", V3.new(-4, 8, -p.d / 2 + 8), V3.new(3, 3, p.d / 2 - 2), 84),
+			if p.loft then shot("in", V3.new(p.w * 0.36, 14.6, p.d / 2 - 2), V3.new(-p.w * 0.12, 5, -p.d / 2 + 2), 88)
+				elseif p.wing then shot("in", V3.new(-p.w / 2 + 3, 9, p.d / 2 - 2), V3.new(p.w * 0.2, 3.2, -p.d * 0.1), 90)
+				else shot("in", V3.new(p.w * 0.24, 8, p.d / 2 - 2), V3.new(-p.w * 0.1, 5, -p.d / 2 + 4), 88),
 		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 	end
 elseif what == "smithy" then
@@ -349,23 +352,86 @@ elseif what == "smithy" then
 		shot("front", V3.new(2, 8.5, 15), V3.new(0, 2.6, -1), 58),
 	}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 elseif what == "homes" then
-	-- the inside of a home of each size
+	-- the inside of each home (Hunter/HomePlans): coming in, and the whole floor with its roof off.
+	-- args: which homes ("1,2,3"; all of them if left out), how many rooms added
 	local Homes = Loader.require(server.HunterLive.Homes)
-	for tier = 1, 6 do
-		local root = I.new("Folder")
-		local _, p = Homes.build(root, tier, V3.new(0, 0, 0))
-		local parts, lights, signs = dump(root)
-		local hw, hd = p.w / 2, p.d / 2
-		local shots = {
-			shot("front", V3.new(math.min(6, hw - 4), 6.4, hd - 2), V3.new(-4, 3, -hd * 0.3), 78),
-			shot("kitchen", V3.new(hw * 0.3, 6.4, p.d * 0.18 - 4), V3.new(-hw * 0.7, 3.4, hd), 76),
-			shot("bed", V3.new(p.bed.X + 9, 6.6, p.bed.Z + 9), V3.new(p.bed.X, 2, p.bed.Z - 2), 74),
-		}
-		if p.rooms >= 3 then
-			table.insert(shots, shot("study", V3.new(-hw + p.w / p.cuts * 1.5 - 6, 6.4, p.back - 2), V3.new(-hw + p.w / p.cuts * 1.5 + 2, 3.4, -hd), 78))
+	local PI = Loader.require(shared.Hunter.PlaceInside)
+	local FP = Loader.require(shared.Hunter.ForgePlace)
+	local HL = Loader.require(shared.Hunter.HomeLook)
+	local only, added = args[3], tonumber(args[4]) or 3
+	for tier = 0, Homes.TOP do
+		if only and only ~= "all" and not string.find("," .. only .. ",", "," .. tier .. ",", 1, true) then
+			continue
 		end
-		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = shots, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
-		print("home", tier, #parts, "parts")
+		local root = I.new("Folder")
+		local m, p = Homes.build(root, tier, V3.new(0, 0, 0), added, { ride = "gw_ride_sports", crest = roblox.Color3.fromRGB(196, 74, 66), owner = "MINA" })
+		if Homes.dressBoard then
+			local HD = Loader.require(shared.Games.BitLeveling.Homes)
+			local nid = HL.ORDER[math.min(6, tier + 1)]
+			Homes.dressBoard(p, { title = HD[nid].name, line = "$" .. HD[nid].price, adds = HD[nid].adds }, nid)
+		end
+		for k, cf in p.spots do
+			PI.standing(root, cf, ({ "t_stone_king", "w_x", "t_ash_queen", "f_clock", "t_tide", "f_globe", "t_moth" })[k], { name = "Stone King" })
+		end
+		for _, d in m:GetDescendants() do
+			if d.Name == "ForgeBench" then
+				FP.stall(root, d.CFrame * CF.new(0, -0.7, 0), Homes.forgeTier(tier, added), { room = true, lights = false })
+			end
+		end
+		local moods = if Moods then { inside = plain(Moods.interior("home")) } else {}
+		local s = p.spawn
+		local parts, lights, signs = dump(root)
+		print("home", tier, #parts, "parts", PI.triangles(root), "triangles")
+		local at = (s * CF.new(0, 3.4, 3)).Position
+		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, moods = moods, shots = {
+			shot("in", at, (s * CF.new(if tier == 0 then -8 else -2, 0.6, -20)).Position, 84),
+		} })
+		-- (the roof off: everything under eleven high, and nothing of the view)
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and (d.Name == "Ceiling" or string.sub(d.Name, 1, 4) == "View" or string.sub(d.Name, 1, 4) == "Lamp" or d.CFrame.Position.Y - d.Size.Y / 2 > (if tier == 2 then 17 else 11.6)) then
+				d:Destroy()
+			elseif d:IsA("BasePart") and d.Name == "Wall" and d.CFrame.Position.Y + d.Size.Y / 2 > 9 and tier ~= 2 then
+				local lo = d.CFrame.Position.Y - d.Size.Y / 2
+				if lo > 8 then
+					d:Destroy()
+				else
+					d.Size = V3.new(d.Size.X, 9 - lo, d.Size.Z)
+					d.CFrame = CF.new(d.CFrame.Position.X, (9 + lo) / 2, d.CFrame.Position.Z)
+				end
+			end
+		end
+		local cut, _, cutSigns = dump(root)
+		local x0, z0, x1, z1 = Loader.require(shared.Hunter.RoomShell).bounds(p.plan)
+		local mid, far = V3.new((x0 + x1) / 2, 0, (z0 + z1) / 2), math.max(x1 - x0, (z1 - z0) * 1.25)
+		table.insert(places, { id = "cut" .. tier, kind = "city", parts = cut, lights = {}, signs = cutSigns, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
+			shot("above", mid + V3.new(far * 0.1, far * 0.86, far * 0.62), mid + V3.new(0, 0, far * 0.04), 58),
+		} })
+	end
+elseif what == "homesout" then
+	-- the six homes from the street (Hunter/HomeLook): just bought, and with every room added
+	local HL = Loader.require(shared.Hunter.HomeLook)
+	for i, id in HL.ORDER do
+		for _, lv in { 1, 4 } do
+			if args[3] and tonumber(args[3]) ~= lv then
+				continue
+			end
+			local root = I.new("Folder")
+			HL.outside(root, CF.new(0, 0, 0), id, lv, { detail = "full", name = Loader.require(shared.Games.BitLeveling.Homes)[id].name, owner = "Mina", crest = roblox.Color3.fromRGB(196, 74, 66), works = lv == 1 })
+			local ground = I.new("Part")
+			ground.Size, ground.CFrame, ground.Color = V3.new(220, 1, 160), CF.new(0, -0.5, 20), roblox.Color3.fromRGB(150, 150, 146)
+			ground.Parent = root
+			local z = HL.SIZE[id]
+			local parts, lights, signs = dump(root)
+			local far = math.max(z.w * 0.62, z.h * 0.76)
+			table.insert(places, { id = "out" .. i .. (if lv == 1 then "a" else "b"), kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+				shot("street", V3.new(far * 0.42, math.max(9, z.h * 0.3), 18 + far), V3.new(0, z.h * 0.46, 0), 62),
+			}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
+		end
+		local n = {}
+		for _, d in { "full", "lite", "far" } do
+			table.insert(n, HL.triangles(HL.outside(nil, CF.new(), id, 4, { detail = d, name = "x", owner = "Mina" }).model))
+		end
+		print(id, table.concat(n, " / "))
 	end
 else
 	local DB = Loader.require(server.HunterLive.DungeonBuilder)

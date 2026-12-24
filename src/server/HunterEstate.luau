@@ -407,6 +407,27 @@ function HunterEstate.install(S: any)
 	handlers.plRoom = place(function(life)
 		return Property.addRoom(life)
 	end)
+	-- (at home) an hour with somebody, and the party once a year
+	handlers.plTalk = place(function(life, p, player)
+		if not standsIn(player, "home") then
+			return nil, "Go home first."
+		end
+		return Property.homeTalk(life, p.rel)
+	end)
+	handlers.plParty = place(function(life, _, player)
+		local api = rooms()
+		if not api or not standsIn(player, "home") then
+			return nil, "Go home first: a party needs its host."
+		end
+		local text, why = Property.party(life)
+		if text then
+			api.party(player)
+			for _, q in partyOf(player) do
+				pcall(S.pushTo, q, { toast = player.DisplayName .. " is throwing a party at home. Visit from My places." })
+			end
+		end
+		return text, why
+	end)
 	handlers.plDecor = place(function(life, p)
 		return Property.setDecor(life, p.id, p.spot, p.item)
 	end)
@@ -464,6 +485,7 @@ function HunterEstate.install(S: any)
 		return homeAct(player, session, function(life)
 			local report, why = sim:buyHome(life, tostring(id))
 			if report then
+				-- (the moving van stands before the door for a while)
 				Property.record(life, "home").works = os.time() + Property.WORKS_SECONDS
 			end
 			return report, why

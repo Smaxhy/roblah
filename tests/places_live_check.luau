@@ -33,17 +33,18 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	for _ in Map.lots do
 		n += 1
 	end
-	check(n == 18, "eighteen lots stand in the city", n)
+	check(n == 23, "twenty-three lots stand in the city", n)
 	local pub = h.dm:GetService("ReplicatedStorage"):FindFirstChild("HunterPlaces")
-	check(pub ~= nil and pub:GetAttribute("at_cafe") ~= nil and pub:GetAttribute("home_1") ~= nil, "the clients are told where")
+	check(pub ~= nil and pub:GetAttribute("at_cafe") ~= nil and pub:GetAttribute("at_home_rooftop") ~= nil, "the clients are told where")
 	local least = math.huge
-	for a = 1, 5 do
-		for b = a + 1, 5 do
-			local x, y = pub:GetAttribute("home_" .. a), pub:GetAttribute("home_" .. b)
-			least = math.min(least, if x and y then (x.Position - y.Position).Magnitude else 0)
+	local order = sim.pack.homes.order
+	for a = 1, #order do
+		for b = a + 1, #order do
+			local x, y = Map.lots[order[a]], Map.lots[order[b]]
+			least = math.min(least, if x and y then (x.door.CFrame.Position - y.door.CFrame.Position).Magnitude else 0)
 		end
 	end
-	check(least >= 60, "every home has a front door of its own, well apart", least)
+	check(least >= 25, "every home has a front door of its own, well apart", least)
 	local function trigger(w: any, room: any, name: string, pick: ((any) -> boolean)?): boolean
 		for _, d in room.model:GetDescendants() do
 			if d:IsA("ProximityPrompt") and d.Name == name and (not pick or pick(d)) then
@@ -74,9 +75,59 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 			check(#have.plan.spots == P.spotsIn("home", have.tier), id .. ": its set spots", #have.plan.spots)
 			check(trigger(hana, have.room, "LeavePrompt"), id .. ": the front door")
 			local cf = api.homeStreet(hana.life)
-			check(api.at(hana.p) == nil and near(hana, cf.Position, 2), id .. ": out onto the street in front of it")
+			check(api.at(hana.p) == nil and near(hana, cf.Position, 2) and near(hana, Map.lots[id].door.CFrame.Position, 9), id .. ": out onto the street at its own front door")
+			Map.lots[id].door:FindFirstChild("PlacePrompt").Triggered:Fire(hana.p)
+			check(api.at(hana.p) and api.at(hana.p).id == "home" and api.at(hana.p).mine, id .. ": and in again by it")
 		end
 	end
+	-- a rented room: its door is the first house's
+	api.leave(hana.p)
+	hana.life.home = nil
+	Map.lots.home_rooftop.door:FindFirstChild("PlacePrompt").Triggered:Fire(hana.p)
+	check(api.at(hana.p) and api.at(hana.p).tier == 0 and api.at(hana.p).mine, "a rented room is behind the first house's door")
+	local mk = t.mark()
+	Map.lots.home_estate.door:FindFirstChild("PlacePrompt").Triggered:Fire(hana.p)
+	check(#t.fxTo(hana.p, "openPlaces", mk) == 1 and api.at(hana.p).id == "home", "an estate that is nobody's: its price")
+
+	print("1b. living there")
+	hana.life.home = { id = "home_townhouse" }
+	hana.life.age = math.max(hana.life.age, 30)
+	hana.life.relations = hana.life.relations or {}
+	local kin = { id = 9901, name = "Bo", kind = "partner", alive = true, bond = 60, age = 31 }
+	table.insert(hana.life.relations, kin)
+	api.enter(hana.p)
+	local home = api.inside[hana.p].room
+	check(home.live and home.live:FindFirstChild("Person") ~= nil, "somebody is at home")
+	local function push(name: string, key: string, what: string)
+		local mk2 = t.mark()
+		check(trigger(hana, home, name) and #t.fxTo(hana.p, key, mk2) == 1, what)
+	end
+	push("LookPrompt", "openWardrobe", "the wardrobe opens your clothes")
+	push("StorePrompt", "openGear", "the chest opens your things")
+	push("BoardPrompt", "openPlaces", "the board opens what comes next")
+	check(home.model:FindFirstChild("NextHome", true) ~= nil, "a model of the next home stands on it")
+	check(trigger(hana, home, "RestPrompt") and P.sleep(hana.life) ~= nil and hana.life.estate.slept == true, "the bed: well rested for the next Gate")
+	check(trigger(hana, home, "KinPrompt", function(d)
+		return d.ObjectText == "Bo"
+	end) and kin.bond > 60, "an hour with Bo", kin.bond)
+	local res = hana.call("plParty", {})
+	check(res and res.ok and home.live:FindFirstChild("PartyLantern", true) ~= nil and kin.bond >= 67, "a party: lanterns, guests, everybody closer", res and res.error)
+	api.enter(jun.p, hana.p)
+	local worth = jun.life.money
+	trigger(jun, home, "RoomPrompt")
+	check(P.home(hana.life).rooms == 0 and jun.life.money == worth and P.home(jun.life).rooms == 0, "a guest can't build in her house")
+	api.leave(jun.p)
+	local had = hana.life.money
+	check(trigger(hana, home, "RoomPrompt", function(d)
+		return d:GetAttribute("Room") == 3
+	end) and P.home(hana.life).rooms == 0, "the rooms come in their order")
+	check(trigger(hana, home, "RoomPrompt", function(d)
+		return d:GetAttribute("Room") == 1
+	end) and P.home(hana.life).rooms == 1 and hana.life.money == had - P.ROOMS[1].price and api.inside[hana.p].room.rooms == 1, "the sign in the empty room builds the study", had - hana.life.money)
+	api.sync(hana.p)
+	check(string.find(pub:FindFirstChild("501"):GetAttribute("Owns"), "home_townhouse=2,", 1, true) ~= nil, "and everybody sees it from the street")
+	api.leave(hana.p)
+	hana.life.flags.homeTier = nil
 	hana.life.home = { id = sim.pack.homes.order[2] }
 
 	print("2. buying, going there, walking in and out")
@@ -127,7 +178,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	local mark = t.mark()
 	check(trigger(hana, room, "TalkPrompt") and #t.fxTo(hana.p, "openPlaces", mark) == 1, "a caller by the door, who can be talked to")
 	local money = life.money
-	local res = hana.call("plAnswer", { id = "cafe", call = 1, pick = "b" })
+	res = hana.call("plAnswer", { id = "cafe", call = 1, pick = "b" })
 	check(res and res.ok and life.money == money and hana.p:GetAttribute("PlaceStep") == 1, "standing there you do it yourself: nothing is paid yet", res and res.error)
 	local function step(k: number)
 		return trigger(hana, room, "StepPrompt", function(d)
@@ -273,7 +324,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	api.leave(hana.p)
 	check(near(hana, Map.lots.home_estate.door.CFrame.Position, 9), "the estate has a lot of its own")
 	res = hana.call("plSellHome", {})
-	check(res and res.ok and life.home == nil and P.home(life).tier == 1, "sold: a rented room again", res and res.error)
+	check(res and res.ok and life.home == nil and P.home(life).tier == 0, "sold: a rented room again", res and res.error)
 
 	print("5b. old saves with houses and buildings")
 	local mine, roomsWas = life.estate, life.flags.homeTier

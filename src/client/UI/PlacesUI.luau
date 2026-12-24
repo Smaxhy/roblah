@@ -24,10 +24,11 @@ local cash = EstateKit.cash
 local PlacesUI = {}
 local open: Frame? = nil
 
-local PlaceLook: any, Property: any = nil, nil
+local PlaceLook: any, HomeLook: any, Property: any = nil, nil, nil
 pcall(function()
 	local LS = ReplicatedStorage:WaitForChild("LifeSim", 5)
 	PlaceLook = require(LS:WaitForChild("Hunter", 5):WaitForChild("PlaceLook", 5) :: any)
+	HomeLook = require(LS:WaitForChild("Hunter", 5):WaitForChild("HomeLook", 5) :: any)
 	Property = require(LS:WaitForChild("Games", 5):WaitForChild("BitLeveling", 5):WaitForChild("Property", 5) :: any)
 end)
 
@@ -39,13 +40,14 @@ function PlacesUI.close()
 end
 -- a building's picture: standing still, seen from across its street
 local function picture(parent: Instance, id: string, tier: number, detail: string, z: number): ViewportFrame?
-	if not PlaceLook or not PlaceLook.HEIGHT[id] then
+	local house = HomeLook and HomeLook.SIZE[id]
+	if not house and (not PlaceLook or not PlaceLook.HEIGHT[id]) then
 		return nil
 	end
 	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
 	pcall(function()
-		local set = PlaceLook.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
-		local h = set.height + 8
+		local set = (if house then HomeLook else PlaceLook).outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
+		local h = if house then math.max(set.height, house.w * 0.62) + 6 else set.height + 8
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 28
 		local far = math.max(h, 36) * 2.35
@@ -159,16 +161,17 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local function tile(host: Instance, id: string, i: number, columns: number)
 		local r = assetRow(id)
 		local home = view.my.places.home
-		local mine = if id == "home_estate" then home.tier == 6 and home.home ~= nil else r ~= nil and r.tier > 0
-		local tier = if id == "home_estate" then 1 else math.max(1, r and r.tier or 1)
+		local house = HomeLook and HomeLook.TIER[id]
+		local mine = if house then home.home == id else r ~= nil and r.tier > 0
+		local tier = if house then (if mine then 1 + (home.rooms or 0) else 1) else math.max(1, r and r.tier or 1)
 		local name, price = nil, 0
-		if id == "home_estate" then
-			local h = view.my.homes[6]
-			name, price = h and h.name or "Estate", h and h.price or 0
+		if house then
+			local h = view.my.homes[house]
+			name, price = h and h.name or "A home", h and h.price or 0
 		else
 			name, price = r and r.name or id, r and r.next and r.next.price or 0
 		end
-		local real = if id == "home_estate" then "home" else id
+		local real = if house then "home" else id
 		local b = new("TextButton", { Name = "Lot_" .. id, Text = "", AutoButtonColor = false, BackgroundColor3 = if mine then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new(((i - 1) % columns) / columns, 0, 0, math.floor((i - 1) / columns) * 146), Size = UDim2.new(1 / columns, -8, 0, 138), ZIndex = Z, Parent = host }, { Kit.corner(8) })
 		local pic = new("Frame", { Name = "Ground", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 94), ClipsDescendants = true, ZIndex = Z, Parent = b })
 		local vp = picture(pic, id, tier, if mine and not low then "lite" else "far", Z + 1)
@@ -183,6 +186,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		b.Activated:Connect(function()
 			choose(real, if mine then "year" else "building")
+			if house and not mine then
+				armed = id
+				render()
+			end
 		end)
 	end
 	local function streets()
@@ -267,13 +274,17 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				end
 			end
 			note("Your rooms move house with you.")
+			if p.next and p.next.home then
+				section("The next home up", "you pay " .. cash(p.next.home.pay))
+				note(p.next.home.name .. ". " .. p.next.home.adds, C.text)
+			end
 			section("Another home")
 			for _, h in view.my.homes do
 				if h.owned then
 					Kit.status(row({ name = "House_" .. h.id, title = h.name, sub = h.address }), "You live here", "good")
 				else
 					local pay = h.price - (p.sellFor or 0)
-					row({ name = "House_" .. h.id, title = h.name, sub = h.address .. ". " .. h.desc .. " Room for " .. h.storage .. " more things, " .. cash(h.upkeep) .. " a year.", value = cash(h.price), valueColor = if (view.money or 0) >= pay then C.money else C.faint, open = true, onClick = function()
+					row({ name = "House_" .. h.id, title = h.name, sub = h.address .. ". " .. (h.adds or h.desc) .. " Room for " .. h.storage .. " more things, " .. cash(h.upkeep) .. " a year.", value = cash(h.price), valueColor = if (view.money or 0) >= pay then C.money else C.faint, open = true, onClick = function()
 						armed = h.id
 						render()
 					end })
@@ -404,7 +415,18 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			end
 		end
 		if id == "home" then
-			note("Your family lives its own life. Come home and they are glad to see you.")
+			note(if view.inside == "home" then "Your family lives its own life. Walk up to them: an hour together once a year brings you closer." else "Your family lives its own life. Come home and they are glad to see you.")
+			local feast = p.party
+			if feast then
+				section("A party", cash(feast.cost))
+				note("Once a year. Everybody who likes you comes, and likes you a little more.")
+				if feast.why then
+					note(feast.why, C.faint)
+				end
+				buttons({ { name = "Party", text = if view.inside == "home" then "Throw a party" else "Go home to throw it", ok = view.inside == "home" and feast.why == nil, onClick = function()
+					act("plParty", nil)
+				end } })
+			end
 			return
 		end
 		section("Your family")
@@ -428,10 +450,12 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				choose(nil)
 			end
 		end } })
-		local look = if id == "home" then (if p.tier == 6 and p.home then "home_estate" else nil) else id
+		-- (the home being looked at: the one you may buy, else the one you live in)
+		local eyed = id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and armed
+		local look = if id == "home" then eyed or p.home or "home_rooftop" else id
 		if look then
 			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
-			picture(pic, look, math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
+			picture(pic, look, if id == "home" then (if eyed or not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
 		end
 		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(if p then p.address else Property and Property.address(id) or "")
@@ -446,7 +470,9 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			note(r.idle, C.crimsonHi)
 		end
 		local here = view.inside == id
-		if here then
+		if here and id == "home" then
+			note(if p.slept then "You are home, and well rested: +5% damage for the first three minutes of your next Gate." else "You are home. Sleep in your bed and your next Gate starts better.", C.good)
+		elseif here then
 			note("You are here.", C.good)
 		else
 			buttons({ { name = "GoThere", text = "Go there", style = "primary", onClick = function()
@@ -578,8 +604,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		local id = where.buy or where.id
 		if type(id) == "string" then
-			chosen = if id == "home_estate" then "home" else id
-			part = if where.buy then "building" else "year"
+			local house = HomeLook and HomeLook.TIER[id]
+			chosen = if house then "home" else id
+			part = if where.buy then "building" else where.part or "year"
+			armed = if where.buy and house then id else nil
 		end
 	end
 	go(at)

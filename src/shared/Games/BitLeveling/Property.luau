@@ -24,6 +24,7 @@
 		life.estate.home      = the same, for the home (its tier is the home's own)
 		life.estate.decor     = { [place] = { [spot] = "f_rug" | "t_..." | "w_..." } }
 		life.estate.trophies  = { [boss kind] = true }
+		life.estate.slept     = a night in your own bed, waiting for the next Gate
 
 		Property.placeIds(life)                 what this life owns, homes first
 		Property.plan(life, id, key)            Property.hire(life, id, { kin = relation id }?)
@@ -51,17 +52,22 @@ P.GOOD_EACH = 0.02
 P.WORKS_SECONDS = 150 -- (how long the scaffolding stands; everything works meanwhile)
 
 -- ── where each place stands ─────────────────────────────────────────────────
--- three blocks of six lots (server/HunterLive/CityBlocks.lots): west column a, b, c from the north,
--- east column d, e, f
+-- blocks of lots on a lane (server/HunterLive/CityBlocks.lots): west column 1, 2, 3 from the north,
+-- east column 4, 5, 6. The homes have two blocks of their own: the small ones on the South Bank, the
+-- big ones on the hill, where a lot is as wide as its house (the third number: how far along the lane)
 P.BLOCKS = {
 	{ cell = "3_8", street = "Lantern Lane", district = "Market Street" },
 	{ cell = "13_6", street = "Pier Lane", district = "Harbor Yards" },
 	{ cell = "14_1", street = "Crest Lane", district = "Guild Quarter" },
+	{ cell = "3_15", street = "Persimmon Row", district = "South Bank", homes = true },
+	{ cell = "3_1", street = "Cedar Hill", district = "Hillside", homes = true },
 }
 P.LOTS = {
 	cafe = { 1, 1 }, gear_shop = { 1, 2 }, workshop = { 1, 3 }, crystal_firm = { 1, 4 }, clinic = { 1, 5 }, studio = { 1, 6 },
 	warehouse = { 2, 1 }, refinery = { 2, 2 }, private_gate = { 2, 3 }, aircraft = { 2, 4 }, island = { 2, 5 }, guards = { 2, 6 },
-	training_hall = { 3, 1 }, lab = { 3, 2 }, academy = { 3, 3 }, guild_tower = { 3, 4 }, holdings = { 3, 5 }, home_estate = { 3, 6 },
+	training_hall = { 3, 1 }, lab = { 3, 2 }, academy = { 3, 3 }, guild_tower = { 3, 4 }, holdings = { 3, 5 },
+	home_rooftop = { 4, 1 }, home_officetel = { 4, 2 }, home_apartment = { 4, 3 },
+	home_estate = { 5, 1, 0 }, home_townhouse = { 5, 4, -21 }, home_penthouse = { 5, 5, 21 },
 }
 function P.address(id: string): string
 	local l = P.LOTS[id]
@@ -347,10 +353,11 @@ P.ROOMS = {
 	{ name = "Workroom", price = 450, gives = "A finer forge at home. 8 million won a year, and a frame for every Gate you clear." },
 	{ name = "Rune room", price = 1500, gives = "An enchanting circle at home. 35 million won a year, and a lens for every Gate you clear." },
 }
-P.HOME_ADDRESS = {
-	"Low Street, South Bank", "Station Road, South Bank", "Tower Row, Hillside", "Terrace Lane, Hillside", "Glass Row, Downtown", P.address("home_estate"),
-}
-P.RENTED = { name = "Rented Room", desc = "One warm room over the street. The rent is paid by the Association: every Hunter gets one.", tier = 1 }
+P.HOME_ADDRESS = {}
+for i, id in (HomeDefs :: any).order do
+	P.HOME_ADDRESS[i] = P.address(id)
+end
+P.RENTED = { name = "Rented Room", desc = "One warm room over the street. The rent is paid by the Association: every Hunter gets one.", tier = 0 }
 
 -- what can stand on a set spot: furniture for a little money, trophies for bosses beaten, and
 -- your own weapons
@@ -366,7 +373,7 @@ for _, d in P.DECOR do
 	P.DECOR_BY_ID[d.id] = d
 end
 function P.spotsIn(id: string, tier: number): number
-	return if id == "home" then (if tier <= 1 then 1 else 1 + math.min(tier, 6)) else math.min(3, 1 + math.clamp(tier, 1, 3) // 2 + 1)
+	return if id == "home" then (if tier <= 1 then 1 elseif tier >= 6 then 7 else 1 + tier) else math.min(3, 1 + math.clamp(tier, 1, 3) // 2 + 1)
 end
 
 -- ── reading a life ──────────────────────────────────────────────────────────
@@ -391,7 +398,7 @@ function P.home(life: any): any
 	if type(h) == "table" and h.tier then
 		return { id = life.home.id, name = h.name, desc = h.desc, tier = h.tier, price = h.price, upkeep = h.upkeep, rooms = rooms, address = P.HOME_ADDRESS[h.tier] }
 	end
-	return { name = P.RENTED.name, desc = P.RENTED.desc, tier = 1, price = 0, upkeep = 0, rooms = rooms, address = P.HOME_ADDRESS[1] }
+	return { name = P.RENTED.name, desc = P.RENTED.desc, tier = P.RENTED.tier, price = 0, upkeep = 0, rooms = rooms, address = P.HOME_ADDRESS[1] }
 end
 -- the record of a place this life owns (the home always has one)
 function P.record(life: any, id: string): any?
@@ -700,6 +707,39 @@ function P.decorOf(life: any, id: string): { [number]: string }
 	end
 	return out
 end
+-- a set spot you left alone shows what is yours anyway: the weapon in your hand on a rack (at home,
+-- the smithy and the guild tower), then the trophies of the bosses you beat
+local RACKS = { home = true, workshop = true, guild_tower = true }
+function P.showing(life: any, id: string): { [number]: string }
+	local on = P.decorOf(life, id)
+	local used, mine = {}, {}
+	for _, item in on do
+		used[item] = true
+	end
+	local hand = type(life.gear) == "table" and life.gear.weapon
+	if RACKS[id] and type(hand) == "string" and string.sub(hand, 1, 2) == "w_" and not used[hand] then
+		table.insert(mine, hand)
+	end
+	local e = Assets.state(life)
+	local won = {}
+	for kind in (if type(e.trophies) == "table" then e.trophies else {}) :: any do
+		if not used["t_" .. kind] then
+			table.insert(won, "t_" .. kind)
+		end
+	end
+	table.sort(won)
+	for _, t in won do
+		table.insert(mine, t)
+	end
+	local out, k = {}, 1
+	for n = 1, P.spotsIn(id, P.tier(life, id)) do
+		out[n] = on[n]
+		if not out[n] and mine[k] then
+			out[n], k = mine[k], k + 1
+		end
+	end
+	return out
+end
 function P.setDecor(life: any, id: any, spot: any, item: any): (string?, string?)
 	if type(id) ~= "string" or not P.PLACES[id] or not P.record(life, id) then
 		return nil, "You don't own that."
@@ -709,13 +749,14 @@ function P.setDecor(life: any, id: any, spot: any, item: any): (string?, string?
 		return nil, "There is no such spot."
 	end
 	local e = Assets.state(life)
-	e.decor = if type(e.decor) == "table" then e.decor else {}
-	local d = if type(e.decor[id]) == "table" then e.decor[id] else {}
+	local all = if type(e.decor) == "table" then e.decor else {}
+	local d = if type(all[id]) == "table" then all[id] else {}
 	-- (kept by a word, not a number: a save's list with holes comes back wrong)
 	local key = tostring(n)
 	if item == nil or item == "" then
 		d[key] = nil
-		e.decor[id] = if next(d) then d else nil
+		all[id] = if next(d) then d else nil
+		e.decor = all
 		return "The spot is empty again.", nil
 	end
 	if type(item) ~= "string" then
@@ -725,12 +766,12 @@ function P.setDecor(life: any, id: any, spot: any, item: any): (string?, string?
 	local said
 	local f = P.DECOR_BY_ID[item]
 	if f then
-		e.bought = if type(e.bought) == "table" then e.bought else {}
-		if not e.bought[item] then
+		if not (type(e.bought) == "table" and e.bought[item]) then
 			if (life.money or 0) < f.price then
 				return nil, string.format("It costs %s (you have %s).", cash(f.price), cash(math.floor(life.money or 0)))
 			end
 			life.money -= f.price
+			e.bought = if type(e.bought) == "table" then e.bought else {}
 			e.bought[item] = true
 			said = string.format("%s, for %s. It's yours for every place you own.", f.name, cash(f.price))
 		else
@@ -755,8 +796,105 @@ function P.setDecor(life: any, id: any, spot: any, item: any): (string?, string?
 		return nil, "That can't stand there."
 	end
 	d[key] = item
-	e.decor[id] = d
+	all[id] = d
+	e.decor = all
 	return said, nil
+end
+
+-- ── living there ────────────────────────────────────────────────────────────
+-- a night in your own bed: your next Gate starts well (server/HunterLive reads and spends it)
+P.REST = { dmg = 1.05, seconds = 180 }
+function P.sleep(life: any): string
+	local e = Assets.state(life)
+	if e.slept then
+		return "You are well rested already. Your next Gate starts with +5% damage for three minutes."
+	end
+	e.slept = true
+	return "You sleep like a stone. Full Health, and +5% damage for the first three minutes of your next Gate."
+end
+function P.wakeInGate(life: any): any?
+	local e = type(life.estate) == "table" and life.estate
+	if e and e.slept then
+		e.slept = nil
+		return P.REST
+	end
+	return nil
+end
+-- who lives with you, or has come by: your partner and children first, then the rest of the family
+local AT_HOME = { partner = 1, child = 2, mother = 3, father = 3, sibling = 4, grandparent = 5, friend = 6 }
+function P.atHome(life: any, most: number): { any }
+	local list = {}
+	for _, r in life.relations or {} do
+		local n = AT_HOME[r.kind]
+		if n and r.alive ~= false and not r.dead and (tonumber(r.bond) or 0) >= 35 and (n ~= 2 or (tonumber(r.age) or 0) < 22 or (tonumber(r.bond) or 0) >= 60) then
+			table.insert(list, { id = r.id, name = r.name or "Someone", kind = r.kind, age = tonumber(r.age) or 30, n = n * 1000 - (tonumber(r.bond) or 0) })
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.n ~= b.n then
+			return a.n < b.n
+		end
+		return tostring(a.id) < tostring(b.id)
+	end)
+	for k = #list, most + 1, -1 do
+		list[k] = nil
+	end
+	return list
+end
+-- an hour with somebody at home: once a year each, and you grow closer
+local HOUR = { "%s made too much soup. You eat all of it.", "You and %s fix the tap. It still drips.", "%s wants to hear about the Gate. You leave out the bad part.", "You and %s say nothing for an hour. It is a good hour.", "%s falls asleep on your shoulder.", "%s beats you at cards, again." }
+function P.homeTalk(life: any, rel: any): (string?, string?)
+	local r = relOf(life, rel)
+	if not r then
+		return nil, "They went out."
+	end
+	local o = P.record(life, "home")
+	o.talks = if type(o.talks) == "table" and o.talksAge == life.age then o.talks else {}
+	o.talksAge = life.age
+	local key = tostring(rel)
+	if o.talks[key] then
+		return string.format("%s: \"Go on. I'm fine here.\"", tostring(r.name)), nil
+	end
+	o.talks[key] = true
+	r.bond = math.clamp((tonumber(r.bond) or 50) + 3, 0, 100)
+	return string.format(HOUR[math.floor(roll(life, "h" .. key) * #HOUR) + 1], tostring(r.name)) .. " You are closer.", nil
+end
+-- a party at your place: once a year, for everybody who likes you
+P.PARTY = { [0] = 1, 2, 5, 12, 40, 150, 500 }
+P.PARTY_BOND, P.PARTY_SECONDS = 4, 180
+function P.partyWhy(life: any): string?
+	if P.record(life, "home").partied == life.age then
+		return "One party a year. The neighbours are still asleep."
+	end
+	local cost = P.PARTY[P.home(life).tier] or 1
+	return if (life.money or 0) < cost then "A party costs " .. cash(cost) .. "." else nil
+end
+function P.party(life: any): (string?, string?)
+	local why = P.partyWhy(life)
+	if why then
+		return nil, why
+	end
+	life.money -= P.PARTY[P.home(life).tier] or 1
+	P.record(life, "home").partied = life.age
+	local n = 0
+	for _, r in life.relations or {} do
+		if r.alive ~= false and not r.dead and r.kind ~= "rival" and type(r.bond) == "number" and r.bond >= 30 then
+			r.bond = math.clamp(r.bond + P.PARTY_BOND, 0, 100)
+			n += 1
+		end
+	end
+	return if n > 0 then string.format("Everybody came, and stayed too long. You are closer to %d %s.", n, if n == 1 then "person" else "people") else "A few neighbours come by. Somebody brings a cake.", nil
+end
+-- what your home could be next: the room to add, and the next house, for the UPGRADE board
+function P.nextHome(life: any): any
+	local h = P.home(life)
+	local out: any = { room = P.ROOMS[h.rooms + 1], roomN = h.rooms + 1 }
+	local id = (HomeDefs :: any).order[h.tier + 1]
+	local d = id and (HomeDefs :: any)[id]
+	if d then
+		out.home = { id = id, name = d.name, price = d.price, pay = d.price - (if h.id then math.floor(h.price * 0.5 + 0.5) else 0), adds = d.adds, storage = d.storage, tier = d.tier }
+	end
+	return out
 end
 
 -- ── a year passes (Assets.year calls these) ─────────────────────────────────
@@ -951,9 +1089,13 @@ function P.view(sim: any, life: any): any
 	hv.rooms, hv.upkeep = h.rooms, h.upkeep
 	hv.sellFor = if h.id then math.floor(h.price * 0.5 + 0.5) else nil
 	hv.roomList = P.ROOMS
+	hv.next = P.nextHome(life)
+	hv.party = { cost = P.PARTY[h.tier] or 1, why = P.partyWhy(life) }
+	hv.slept = Assets.state(life).slept
+	hv.showing = P.showing(life, "home")
 	for i, id in (HomeDefs :: any).order do
 		local d = (HomeDefs :: any)[id]
-		table.insert(out.homes, { id = id, name = d.name, desc = d.desc, price = d.price, upkeep = d.upkeep, storage = d.storage, tier = d.tier, address = P.HOME_ADDRESS[i], owned = h.id == id or nil })
+		table.insert(out.homes, { id = id, name = d.name, desc = d.desc, price = d.price, upkeep = d.upkeep, storage = d.storage, adds = d.adds, tier = d.tier, address = P.HOME_ADDRESS[i], owned = h.id == id or nil })
 	end
 	out.decor = {}
 	local e = Assets.state(life)
