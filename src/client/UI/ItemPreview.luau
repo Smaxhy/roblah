@@ -574,6 +574,7 @@ local function wearHunter(): any
 				wearMods = {
 					Wearables = require(h:WaitForChild("Wearables") :: any),
 					R6Rig = require(h:WaitForChild("R6Rig") :: any),
+					GarbSets = require(h:WaitForChild("GarbSets") :: any),
 				}
 			end
 		end)
@@ -600,25 +601,13 @@ local function partsOf(model: Instance): { BasePart }
 	end
 	return out
 end
--- boots have no accessory: they show as the wardrobe's shoes closest to their name (Looks.SHOES,
--- modelled by Hunter/GarbSets), in the piece's own colour
-local SHOE_WORDS = {
-	{ "sandal", "sandals" }, { "slipper", "curled" }, { "sabaton", "sabatons" }, { "ironshod", "sabatons" }, { "stormstride", "war_boots" }, { "warbringer", "war_boots" }, { "greave", "greaves" },
-	{ "runner's soft", "tabi" }, { "softstep", "tabi" }, { "sprint", "runners" }, { "runners", "runners" }, { "trail boots", "ranger_boots" }, { "windwalker", "ranger_boots" },
-	{ "soft boots", "knee_boots" }, { "road boots", "knee_boots" }, { "bridge", "knee_boots" },
-}
+-- boots have no accessory: they show as the pair they put on your feet (Hunter/GarbSets.WORN_BOOTS)
 local function shoeOf(w: any): string?
-	if not w or w.slot ~= "feet" then
+	local M = wearHunter()
+	if not w or w.slot ~= "feet" or not (M and M.GarbSets) then
 		return nil
 	end
-	local name = string.lower(tostring(w.name))
-	for _, s in SHOE_WORDS do
-		-- (a rookie's trail boots are plain work boots)
-		if string.find(name, s[1], 1, true) and not string.find(name, "rookie", 1, true) then
-			return s[2]
-		end
-	end
-	return "boots"
+	return M.GarbSets.WORN_BOOTS[w.id] or "boots"
 end
 -- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
 -- a pair of shoes
@@ -646,7 +635,7 @@ local function pieceOf(accId: string): Model?
 		local shoe = string.match(accId, "^shoes:(.+)$")
 		local mesh: { [string]: boolean } = {}
 		if shoe then
-			for _, r in (require(ReplicatedStorage.LifeSim.Hunter:WaitForChild("GarbSets") :: any) :: any).shoes(shoe) do
+			for _, r in M.GarbSets.shoes(shoe) do
 				mesh[r[1]] = true
 			end
 		else

@@ -108,6 +108,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		place(s.id, s.name, slotIcon(s.kind), s.item)
 		places[s.id].wear = true
 		places[s.id].kind = s.kind
+		places[s.id].canHide, places[s.id].hidden = s.canHide == true, s.hidden == true
 	end
 	-- the bag: the stash and the wardrobe as one
 	local bag: { any } = {}
@@ -332,9 +333,14 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local midW = leftW - 2 * (px + 14)
 		-- (a phone: the last row gets the whole width, so its places are as big as the others and
 		-- have room for their names)
-		local fpx = math.floor(math.min(px, ((if wide then midW else leftW) - gap * math.max(0, #foot - 1)) / math.max(1, #foot)))
-		local figureH = if wide then tall - fpx - gap else tall
-		local all = if wide then tall else tall + fpx + gap
+		-- (never smaller than 48: more places make another row, not smaller pictures)
+		local footW = if wide then midW else leftW
+		local perRow = math.max(1, math.min(#foot, math.floor((footW + gap) / ((if wide then math.min(px, 60) else px) + gap))))
+		local footRows = math.ceil(#foot / perRow)
+		local fpx = math.floor(math.min(px, (footW - gap * (perRow - 1)) / perRow))
+		local footH = footRows * (fpx + gap)
+		local figureH = if wide then tall - footH else tall
+		local all = if wide then tall else tall + footH
 		local slots = new("Frame", { Name = "WornSlots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, all), ZIndex = 2, Parent = left })
 		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, figureH), framing = "full", chart = true, zIndex = 2 })
 		-- (a floor of your class's colour under your feet)
@@ -370,9 +376,39 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		for i, id in SIDE.right do
 			put(id, -px, (i - 1) * (px + gap), px, 1)
 		end
-		local footW = #foot * fpx + math.max(0, #foot - 1) * gap
 		for i, id in foot do
-			put(id, -footW / 2 + (i - 1) * (fpx + gap), all - fpx, fpx, 0.5)
+			local line = (i - 1) // perRow
+			local n = math.min(perRow, #foot - line * perRow)
+			local rowW = n * fpx + (n - 1) * gap
+			put(id, -rowW / 2 + ((i - 1) % perRow) * (fpx + gap), all - footH + gap + line * (fpx + gap), fpx, 0.5)
+		end
+		-- the sets you have started: how many pieces, and what they give. A press opens the Sets page
+		local begun = {}
+		for _, st in W.sets or {} do
+			if (st.worn or 0) > 0 then
+				table.insert(begun, st)
+			end
+		end
+		table.sort(begun, function(a, b)
+			return a.worn > b.worn
+		end)
+		if #begun > 0 then
+			Kit.list(10).Parent = left
+			for i = 1, math.min(#begun, if wide then 2 else 3) do
+				local st = begun[i]
+				local now, nextUp = nil, nil
+				for _, tr in st.tiers or {} do
+					if tr.on then
+						now = tr
+					elseif not nextUp then
+						nextUp = tr
+					end
+				end
+				Kit.row({ parent = left, name = "SetOn_" .. tostring(st.id), order = 10 + i, title = Format.escape(st.name), value = string.format("%d of %d", st.worn, st.of), sub = if now then Format.escape(now.desc) elseif nextUp then string.format("%d on: ", nextUp.n) .. Format.escape(nextUp.desc) else nil, onClick = function()
+					at.part, at.item = "sets", nil
+					draw()
+				end })
+			end
 		end
 		-- the place you tapped
 		show = function()
@@ -398,6 +434,12 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				if p.id == "weapon" and can(ctx, "openForge") then
 					table.insert(list, 1, { name = "Forge", text = "Improve it", style = "primary", onClick = function()
 						ctx.actions.openForge()
+					end } :: any)
+				end
+				-- (its picture on you, not its stats: a mask or a cape can be put away and still count)
+				if p.canHide then
+					table.insert(list, { name = "Hide", text = if p.hidden then "Show it" else "Hide it", onClick = function()
+						ctx.actions.wear("wearHide", { slot = p.id, on = not p.hidden }, refresh)
 					end } :: any)
 				end
 				buttonsFor(card, list)

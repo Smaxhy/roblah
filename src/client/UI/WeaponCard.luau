@@ -371,7 +371,7 @@ function WeaponCard.numbers(gearId: string?): { any }
 		if not base then
 			return
 		end
-		attributes = attributes or require(((ReplicatedStorage :: any).LifeSim.Hunter.Attributes) :: any)
+		attributes = attributes or require((ReplicatedStorage:FindFirstChild("LifeSim") :: any):FindFirstChild("Hunter"):FindFirstChild("Attributes") :: any)
 		table.insert(out, { "Power", tostring(W.shown(base, stars, shiny, list)) })
 		local letters, needs = W.scaling(base, stars)
 		local first = attributes.order(letters)[1]
