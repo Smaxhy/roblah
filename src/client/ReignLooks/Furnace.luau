@@ -112,7 +112,9 @@ return function(G: any): any
 		end,
 		ember = function(_d, I)
 			local P = G.look(I)
-			X.missile(P, I.at + V(0, 34, 0), I.at, 0.14, "rock", { size = 2.2, w = 0.72 })
+			-- (a coal, and the flame it drags)
+			X.missile(P, I.at + V(0, 34, 0), I.at, 0.14, "rock", { size = 0.9 })
+			X.missile(P, I.at + V(0.5, 36, 0.3), I.at, 0.15, "seed", { size = 1.9 })
 			X.blow(P, I.at, 2, { t0 = 0.14 })
 		end,
 		cage = function(d, I, T)
