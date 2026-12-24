@@ -2105,7 +2105,8 @@ end
         -- (the whole opening the first time, the short way in after that, unless it's turned off)
         local newHere=not (profile.Data.flags and profile.Data.flags.seenIntro)
         -- (somebody who joined to be with a friend gets to them: no film, or its seven seconds the first time)
-        local toFriend=(player.FollowUserId or 0)~=0
+        local okFriend,followed=pcall(function() return player.FollowUserId end)
+        local toFriend=okFriend and (tonumber(followed) or 0)~=0
         player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
         player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
         player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)

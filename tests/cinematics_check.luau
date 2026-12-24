@@ -185,7 +185,7 @@ end
 local renderSig, heartSig = Signal(), Signal()
 local binds: { [string]: any } = {}
 local RunService = {
-	RenderStepped = renderSig, Heartbeat = heartSig,
+	RenderStepped = renderSig, Heartbeat = heartSig, PreSimulation = heartSig, PreRender = renderSig,
 	BindToRenderStep = function(_, name, prio, fn)
 		binds[name] = { prio = prio, fn = fn, name = name }
 	end,
@@ -312,7 +312,7 @@ end }
 local services = {
 	Players = Players, ReplicatedStorage = rs, RunService = RunService, TweenService = TweenService,
 	UserInputService = UIS, Lighting = lighting, Workspace = workspace, Debris = Debris,
-	ProximityPromptService = { PromptShown = Signal(), PromptHidden = Signal() },
+	ProximityPromptService = { PromptShown = Signal(), PromptHidden = Signal(), PromptTriggered = Signal() },
 	StarterGui = { GetCoreGuiEnabled = function()
 		return true
 	end, SetCoreGuiEnabled = function() end },
