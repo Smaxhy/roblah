@@ -67,6 +67,7 @@ local TEMPLATE = {
 	difficulty = nil, -- the difficulty last picked (the start screen remembers it)
 	flags = {}, -- seenIntro, tutorialDone
 	-- dailyGoals = nil (today's three goals: Games/BitLeveling/DailyGoals, server/Opening)
+	-- guild = nil (the guild this player founded: name, logo, members; server/HunterLive/GuildBook)
 	-- opening = nil (what the last life handed down to the next: Games/BitLeveling/Opening)
 	-- life = nil (the current life lives here once started)
 }
@@ -93,6 +94,11 @@ local function titleCase(s: string): string
 end
 
 -- Player-typed names must go through Roblox's text filter before anyone sees them.
+-- (one text as everybody may see it; it errors when the filter can't be reached)
+local function throughFilter(player: Player, text: string): string
+	local filtered = TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
+	return filtered:GetNonChatStringForBroadcastAsync()
+end
 local function filterName(player: Player, raw: any): string?
 	if type(raw) ~= "string" then
 		return nil
@@ -104,10 +110,7 @@ local function filterName(player: Player, raw: any): string?
 	if #cleaned < 2 then
 		return nil
 	end
-	local ok, result = pcall(function()
-		local filtered = TextService:FilterStringAsync(cleaned, player.UserId, Enum.TextFilterContext.PublicChat)
-		return filtered:GetNonChatStringForBroadcastAsync()
-	end)
+	local ok, result = pcall(throughFilter, player, cleaned)
 	if not ok or type(result) ~= "string" or string.find(result, "#", 1, true) then
 		return nil
 	end
@@ -128,10 +131,7 @@ local function filterOfficeText(player: Player, raw: any, maxLen: number): strin
 	if #cleaned < 2 then
 		return nil
 	end
-	local ok, result = pcall(function()
-		local filtered = TextService:FilterStringAsync(cleaned, player.UserId, Enum.TextFilterContext.PublicChat)
-		return filtered:GetNonChatStringForBroadcastAsync()
-	end)
+	local ok, result = pcall(throughFilter, player, cleaned)
 	if not ok or type(result) ~= "string" or string.find(result, "#", 1, true) then
 		return nil
 	end
@@ -339,6 +339,9 @@ function Server.start()
 
 	local store = ProfileStore.New(Config.dataStoreName, TEMPLATE)
 	local sessions: { [Player]: any } = {}
+	-- players on their way to another server (server/FriendServers): their save is let go here,
+	-- so nothing is read or written for them until they're gone, or back: { session, open }
+	local moving: { [Player]: any } = {}
 	local invites: { [number]: { [number]: number } } = {} -- [toUserId][fromUserId] = os.clock()
 
 	-- (v0.15) the stories everyone on this server is living right now: a new life (or a second
@@ -593,7 +596,7 @@ function Server.start()
 				end
 			end
 			if Config.chatNews ~= false and (lantern.fateRarity or 0) >= 4 then
-				City.news(string.format("%s %s's life ended as %s.", life.first, life.last, lantern.title or life.fate), "good")
+				City.news(string.format("%s %s's life ended as %s.", life.first, life.last, lantern.title or life.fate), "good", not life.tested)
 			end
 		end
 		lantern.lunacy = Progress.onLifeEnd(data, #fresh)
@@ -607,7 +610,7 @@ function Server.start()
 		-- every finished life earns a surname roll
 		data.rolls = (data.rolls or 0) + 1
 		if Config.chatNews ~= false and life.age >= 95 then
-			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or (if Content.hunterWorld then "A long life, well lived." else "A long life in the City.")), "good")
+			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or (if Content.hunterWorld then "A long life, well lived." else "A long life in the City.")), "good", not life.tested)
 		end
 		while #data.lanterns > (Config.maxLanterns or 60) do
 			local removed = false
@@ -998,10 +1001,13 @@ function Server.start()
 		if target then
 			if type(target)~="number" or target%1~=0 or target<1 or target>limit then return {ok=false,error="Invalid slot."} end
 			local l = data.life
-			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+			-- (friends who only share a server are no reason to wait: server/FriendServers)
+			local crew = Crews.crewOf(player.UserId)
+			local inCrew = crew ~= nil and (crew.syncAge ~= false or crew.run ~= nil or crew.lobby ~= nil or crew.together ~= nil)
+			if player.Character or inCrew or (l and (l.battle or l.battleWith or l.duel or l.run)) then
 				-- (which of them it is: the way out differs. A choice your life waits for is kept with
 				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
-				local why = if player.Character then "Leave the city first." elseif Crews.crewOf(player.UserId) then "Leave your crew first." else "Finish what you're doing first."
+				local why = if player.Character then "Leave the city first." elseif inCrew then "Leave your crew first." else "Finish what you're doing first."
 				return {ok=false,error=why}
 			end
 			if payload.wipe then
@@ -1317,7 +1323,9 @@ startHunterRecord(data)
 
 	-- in a crew that ages together, Age Up is a ready check (server/Crews.luau)
 	function handlers.skipChildhood(player, session)
-		if Crews.crewOf(player.UserId) then return {ok=false,error="Leave the crew before skipping years."} end
+		-- (a crew that grows up together, or is off on a run. Friends who only share a server aren't one)
+		local with = Crews.crewOf(player.UserId)
+		if with and (with.syncAge ~= false or with.run) then return {ok=false,error="Leave the crew before skipping years."} end
 		return lifeAction(player,session,function(life)
 			if not life.alive or life.age >= 12 or life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then
 				return nil,"Finish your current event before skipping to Rank Day."
@@ -1897,6 +1905,7 @@ startHunterRecord(data)
 		Engine = Engine,
 		handlers = handlers,
 		sessions = sessions,
+		moving = moving,
 		sessionOf = sessionOf,
 		pushTo = pushTo,
 		metaView = metaView,
@@ -1909,6 +1918,7 @@ startHunterRecord(data)
 		helloHooks = helloHooks,
 		responseHooks = responseHooks,
 		filterName = filterName,
+		filterText = throughFilter,
 		Avatar = Avatar,
 		canUseCosmetic = canUseCosmetic,
 		lifeResponse = lifeResponse,
@@ -2055,6 +2065,9 @@ end
 			waited += 0.25
 			session = sessions[player]
 		end
+		if moving[player] then
+			return { ok = false, error = "Changing servers." }
+		end
 		if not session then
 			return { ok = false, error = "Your save is still loading. Try again in a moment." }
 		end
@@ -2093,6 +2106,36 @@ end
 		return res
 	end
 
+	-- a save opened, let go before a move to another server, and opened again if the move fails
+	-- (server/SaveMoves)
+	local openProfile = require(script.SaveMoves).install(S, {
+		store = store,
+		opened = function(player: Player, data: any)
+			-- lives from an older engine version can't be continued safely
+			if data.life and data.life.v ~= Engine.Sim.LIFE_VERSION then
+				data.life = nil
+			end
+			-- a crew run doesn't survive the server it was on
+			if data.life and data.life.run and data.life.run.crew then
+				data.life.run = nil
+			end
+			task.spawn(Store.checkPasses, player, data)
+		end,
+	})
+
+	-- (BitLeveling) news, deeds and the guilds' season, the same on every server (server/Worldwide)
+	install("worldwide", function()
+		if Content.hunterWorld then
+			require(script.Worldwide).install(S)
+		end
+	end)
+	-- (BitLeveling) a server of your own with your friends (server/FriendServers)
+	install("friend servers", function()
+		if Content.hunterWorld then
+			require(script.FriendServers).install(S)
+		end
+	end)
+
 	local admitted = {}
     Players.PlayerRemoving:Connect(function(p) admitted[p]=nil end)
     local function onPlayerAdded(player: Player)
@@ -2101,42 +2144,32 @@ end
         for _ in admitted do n+=1 end
         if n>=16 then player:Kick("City full (16). Please join another server.") return end
         admitted[player]=true
-		local profile = store:StartSessionAsync("Player_" .. player.UserId, {
-			Cancel = function()
-				return player.Parent ~= Players
-			end,
-		})
-		if profile == nil then
-			player:Kick("Couldn't load your save. Please rejoin.")
+		local profile = openProfile(player)
+		if not profile then
 			return
 		end
-		profile:AddUserId(player.UserId)
-		profile:Reconcile()
-		-- lives from an older engine version can't be continued safely
-		if profile.Data.life and profile.Data.life.v ~= Engine.Sim.LIFE_VERSION then
-			profile.Data.life = nil
-		end
-		-- a crew run doesn't survive the server it was on
-		if profile.Data.life and profile.Data.life.run and profile.Data.life.run.crew then
-			profile.Data.life.run = nil
-		end
-		task.spawn(Store.checkPasses, player, profile.Data)
-		profile.OnSessionEnd:Connect(function()
-			sessions[player] = nil
-			player:Kick("Your save was opened on another server. Please rejoin.")
-		end)
 		if player.Parent ~= Players then
 			profile:EndSession()
 			return
 		end
-		sessions[player] = { profile = profile, player = player, busy = false, windowStart = 0, windowCount = 0 }
+		local session: any = { profile = profile, player = player, busy = false, windowStart = 0, windowCount = 0 }
+		sessions[player] = session
+		-- (with friends, from another server: no title in the way, straight to where they were)
+		if S.FriendServers then
+			local okTrip, to = pcall(S.FriendServers.arrived, player, session)
+			if okTrip and to then
+				player:SetAttribute("Arrived", to)
+			elseif not okTrip then
+				warn("[BitLeveling] arriving with friends: " .. tostring(to))
+			end
+		end
         local prefs=profile.Data.settings or {}
         -- (the whole opening the first time, the short way in after that, unless it's turned off)
         local newHere=not (profile.Data.flags and profile.Data.flags.seenIntro)
         -- (somebody who joined to be with a friend gets to them: no film, or its seven seconds the first time)
         local okFriend,followed=pcall(function() return player.FollowUserId end)
         local toFriend=okFriend and (tonumber(followed) or 0)~=0
-        player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
+        player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend or player:GetAttribute("Arrived") then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
         player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
         player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)
 	end
@@ -2156,6 +2189,10 @@ end
 			sessions[player] = nil
 			session.profile:EndSession()
 		end
+		-- (kept a moment: other systems ask whether they left or moved)
+		task.delay(5, function()
+			moving[player] = nil
+		end)
 	end)
 end
 

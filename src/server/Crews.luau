@@ -259,6 +259,39 @@ function Crews.install(S)
 		pushCrew(crew, { toast = (if p then p.DisplayName else "Someone") .. (why or S.say(" left the crew.")) })
 	end
 	Crews.leave = leave
+	-- friends who came to a server together (server/FriendServers): one team at once, nobody asked
+	-- again. They didn't agree to grow up together, so each still ages up alone (the captain can
+	-- turn that on)
+	function Crews.gather(leader: number, ids: { number })
+		if #ids < 2 then
+			return
+		end
+		local first = if table.find(ids, leader) then leader else ids[1]
+		local crew = crews[crewOf[first] or 0]
+		for _, id in ids do
+			crew = crew or crews[crewOf[id] or 0]
+		end
+		if not crew then
+			nextId += 1
+			crew = { id = nextId, leader = first, members = { first }, proposal = nil, run = nil, syncAge = false }
+			crews[nextId] = crew
+			crewOf[first] = nextId
+		end
+		local more = false
+		for _, id in ids do
+			if not crewOf[id] and playerOf(id) and #crew.members < MAX_CREW then
+				table.insert(crew.members, id)
+				crewOf[id] = crew.id
+				more = true
+			end
+		end
+		if more then
+			if crew.leader ~= leader and table.find(crew.members, leader) and not crew.run and not crew.proposal then
+				crew.leader = leader
+			end
+			pushCrew(crew)
+		end
+	end
 
 	local function create(userId: number)
 		nextId += 1

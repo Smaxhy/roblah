@@ -18,6 +18,7 @@
 ]]
 
 local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local GuildWar = {}
 
 local Theme = require(script.Parent.Theme)
@@ -34,6 +35,21 @@ local function make(class: string, props: any, par: Instance?): any
 	end
 	v.Parent = par
 	return v
+end
+
+-- a side's logo: a player guild's own, or the crest of one of the city's guilds
+local function crest(side: any, size: number, parent: Instance, at: UDim2)
+	local art: any = nil
+	if side.npc then
+		pcall(function()
+			local Guilds = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+			art = (require(script.Parent:WaitForChild("GuildUi")) :: any).crest(Guilds.byId[side.npc], size)
+		end)
+	end
+	art = art or GuildLogo.draw(nil, side.logo, { size = size })
+	art.AnchorPoint, art.Position = Vector2.new(0.5, 0.5), at
+	art.Parent = parent
+	Kit.raise(art, (parent :: any).ZIndex + 1)
 end
 
 function GuildWar.open(parent: Instance, call: any, toast: any)
@@ -111,7 +127,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		end
 		local rec = d.record or {}
 		head(if d.season and d.season.name then tostring(d.season.name) else "This season", string.format("Your score %d", rec.season or 0))
-		local mine = Kit.row({ parent = list, order = nextOrder(), title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0) })
+		local mine = Kit.row({ parent = list, order = nextOrder(), icon = if d.guild then GuildLogo.draw(nil, d.logo, { size = 40 }) else nil, title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0) })
 		if d.guild then
 			Kit.status(mine, if d.leader then "Leader" else "Member", "accent")
 		end
@@ -124,6 +140,16 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 			local line = Kit.row({ parent = list, order = nextOrder(), title = tostring(r.name), sub = string.format("%s-rank %s from %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank or 1] or "E", string.upper(string.sub(class, 1, 1)) .. string.sub(class, 2), tostring(r.from or "a rival guild")) })
 			if i <= (d.raidRecruits or 2) then
 				Kit.status(line, "Raids with you", "good")
+			end
+		end
+		-- (every server's guilds this week: server/Worldwide)
+		local board = d.board and d.board.rows or {}
+		if #board > 0 then
+			head("Best guilds this week", if d.board.here then "This server" else "Every server")
+		end
+		for i, g in board do
+			if i <= 5 then
+				Kit.row({ parent = list, name = "Guild_" .. i, order = nextOrder(), title = string.format("%d.  %s", g.place, tostring(g.name)), sub = string.format("%s%d won, %d lost", if g.by then "Led by " .. g.by .. ", " else "", g.wins or 0, g.losses or 0), value = tostring(g.points) })
 			end
 		end
 		if not d.guild then
@@ -146,6 +172,12 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		elseif w and w.state == "live" then
 			head("The war", if w.left then tostring(w.left) .. " s left" else nil)
 			local target = math.max(1, w.target or 300)
+			-- (whose war it is: the two logos face each other)
+			local face = make("Frame", { Name = "Faces", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = nextOrder(), ZIndex = list.ZIndex + 1 }, list)
+			for i, s in { w.a, w.b } do
+				crest(s, 60, face, UDim2.fromScale(if i == 1 then 0.28 else 0.72, 0.5))
+			end
+			Kit.text({ Name = "Versus", Text = "against", FontFace = Theme.fonts.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(70, 18), ZIndex = list.ZIndex + 2, Parent = face })
 			Kit.meter({ parent = list, order = nextOrder(), label = w.a.name, value = w.a.score, max = target, color = if (w.side or "a") == "a" then blue else red })
 			Kit.meter({ parent = list, order = nextOrder(), label = w.b.name, value = w.b.score, max = target, color = if (w.side or "a") == "a" then red else blue })
 			for _, p in w.points or {} do
@@ -181,8 +213,9 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				if #(d.guilds or {}) > 0 then
 					head("Player guilds here", "They must accept")
 					for _, g in d.guilds do
+						Kit.row({ parent = list, order = nextOrder(), icon = GuildLogo.draw(nil, g.logo, { size = 40 }), title = tostring(g.name), sub = if g.busy then "At war" else "Free to fight" })
 						if not g.busy then
-							confirm(tostring(g.name), function()
+							confirm("Declare war on " .. tostring(g.name), function()
 								act("gwDeclare", { guild = g.id })
 							end)
 						end
