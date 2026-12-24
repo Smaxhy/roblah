@@ -183,6 +183,11 @@ local function away(i: number)
 	env.advance(0.5)
 end
 local function back(i: number)
+	-- (a life card that came up meanwhile is answered first: the city waits for that, hwWalk)
+	local life = env.sessions[i].profile.Data.life
+	if life and life.pending then
+		life.pending, life.queue = nil, {}
+	end
 	local w = S.handlers.hwWalk(P[i], env.sessions[i], { on = true })
 	env.advance(0.5)
 	check(w and w.ok, "Hunter " .. i .. " walks in again", w and w.error)
