@@ -549,6 +549,18 @@ do
 			table.insert(bits, string.format("%s in %s: %.0f%% (badly geared %.0f%%)", Rig.LETTER[gate + 1], Rig.LETTER[gate], good * 100, bad * 100))
 		end
 		print("        " .. table.concat(bits, "  "))
+		-- (Hard and Extreme: Dungeon's DANGER and the difficulty's own `foe`)
+		local pack = Rig.pack or env.pack
+		for _, id in { "crisis", "extreme" } do
+			local d, low, sum = pack.difficulties[id], 1, 0
+			for _, class in Rig.CLASSES do
+				local rate = many({ rows[class][5].typical }, 4, { soft = 1.35 * d.foe.hp, bite = 1.2 * d.foe.dmg })
+				low = math.min(low, rate)
+				sum += rate / #Rig.CLASSES
+			end
+			local need = if id == "crisis" then 0.9 else 0.4
+			check(sum >= need, string.format("an A-rank in a B Gate on %s: %.0f%% (%.0f%% at the hardest)", d.name, sum * 100, low * 100))
+		end
 		check(least >= 0.95, string.format("a rank over the Gate, alone: won (%.0f%% at the hardest, %.0f seconds at the longest)", least * 100, longest))
 		check(poor >= 0.7, string.format("and usually even badly geared (%.0f%% at the hardest)", poor * 100))
 	end

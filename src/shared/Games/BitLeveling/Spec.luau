@@ -1130,8 +1130,8 @@ local spec = {
 			},
 			headlineRank = 4,
 			modes = {
-				normal = { name = "Normal World" },
-				crisis = { name = "High-Danger World" },
+				normal = { name = "Medium" },
+				crisis = { name = "Hard" },
 			},
 			-- how busy the Gates are as the story goes on (ORIGINAL numbers on canon's arc:
 			-- the first years, the long middle, the story's escalation, the war)
