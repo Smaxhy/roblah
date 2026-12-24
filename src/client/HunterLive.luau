@@ -1876,7 +1876,7 @@ function HunterLive.start(opts: any?)
 			end
 			if q ~= "" then
 				local el = Abilities.ELEMENTS[ab.element]
-				local hay = string.lower(ab.name .. " " .. ab.desc .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
+				local hay = string.lower(ab.name .. " " .. (ab.about or ab.desc) .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
 				if not string.find(hay, q, 1, true) then
 					return
 				end
@@ -1911,7 +1911,7 @@ function HunterLive.start(opts: any?)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s   %s-rank", ab.name, Abilities.TIER_LETTER[ab.tier]), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 54), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = ab.desc .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 54), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = (ab.about or ab.desc) .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
 			if r.unlocked and not equipped then

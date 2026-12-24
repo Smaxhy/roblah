@@ -3176,6 +3176,11 @@ function HunterLive.install(S)
 				ab.mana = cost
 			end
 		end
+		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
+		if ab.mana > mana.max * Abilities.MANA.bar then
+			ab = table.clone(ab)
+			ab.mana = math.floor(mana.max * Abilities.MANA.bar)
+		end
 		if mana.cur < ab.mana then
 			if slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) then
 				-- (HOLLOW: a Q always goes off. With no MP behind it, for half: Hunter/ClassWays)

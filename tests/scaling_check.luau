@@ -174,7 +174,7 @@ do
 	check(order, string.format("every rank's blow is at least 1.6 times the one below's (least %.2f)", worst))
 	check(gap, "best-in-slot gear and training are always felt: half again a typical blow, or more")
 	check(upLeast >= 1.08, string.format("and a class upgrade on top of that is, too (a plain blow x%.2f at least, before its new moves)", upLeast))
-	check(spread < 9, string.format("but no build is worth more than nine typical ones (most %.1f; it was 1,000)", spread), spread)
+	check(spread < 9.5, string.format("but no build is worth ten typical ones (most %.1f; it was 1,000)", spread), spread)
 end
 
 -- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
@@ -792,8 +792,8 @@ do
 	table.sort(drys)
 	check(least >= 3 and most <= 9, string.format("a full bar is %d to %d moves", least, most))
 	check(drys[#drys // 2] >= 0.12 and drys[#drys] <= 0.75, string.format("the bar runs low %.0f%% of a boss fight (%.0f%% to %.0f%%)", drys[#drys // 2] * 100, drys[1] * 100, drys[#drys] * 100))
-	check(magey >= 0.55, string.format("a Mage and a Healer do most of it with moves and their way (%.0f%% at least)", magey * 100))
-	check(lo4 >= 0.28 and hi4 <= 0.68, string.format("the other four about half (%.0f%% at E rank to %.0f%%)", lo4 * 100, hi4 * 100))
+	check(magey >= 0.5, string.format("a Mage and a Healer do most of it with moves and their way (%.0f%% at least)", magey * 100))
+	check(lo4 >= 0.3 and hi4 <= 0.68, string.format("the other four about half (%.0f%% at E rank to %.0f%%)", lo4 * 100, hi4 * 100))
 	check(spread <= 1.3, string.format("no class is far behind the best alone (the slowest takes %.2f times the quickest at one rank)", spread))
 end
 

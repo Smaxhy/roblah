@@ -78,7 +78,7 @@ Abilities.SLOT_BASE = {
 -- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
 -- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
 -- an ultimate is most of a bar for whoever put nothing into it.
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.27, will = 0.24, most = 95 }
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.2, will = 0.18, most = 95, bar = 0.9 }
 function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
 	local M = Abilities.MANA

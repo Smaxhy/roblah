@@ -24,15 +24,16 @@ local W = {}
 -- share would leave the others behind at the top and the Mage behind at the start)
 W.HANDS = {
 	fighter = { blow = 1, move = { 1.25, 1.1, 1.2, 1.15, 1, 1 } },
-	assassin = { blow = 0.97, move = { 1.15, 1, 1.05, 1, 0.92, 1.05 } },
-	ranger = { blow = 1, move = { 1.1, 1.4, 1, 1.1, 0.95, 0.95 } },
-	tanker = { blow = 1.05, move = { 1.4, 1.55, 1.6, 1.5, 1.5, 1.4 } },
+	assassin = { blow = { 0.85, 0.88, 0.95, 0.97, 0.97, 0.97 }, move = { 1.4, 1.15, 1.1, 1, 0.82, 1.08 } },
+	ranger = { blow = { 0.92, 1, 1, 1, 1, 1 }, move = { 1.15, 1.6, 1, 1.15, 0.9, 0.95 } },
+	tanker = { blow = 1.01, move = { 1.6, 1.75, 1.85, 1.75, 1.75, 1.5 } },
 	mage = { blow = 0.82, move = { 1.5, 1.15, 0.87, 0.78, 0.71, 0.68 } },
-	healer = { blow = 1.1, move = { 0.8, 1.2, 1.3, 0.9, 1.9, 1.6 } },
+	healer = { blow = { 1, 1, 1.1, 1.1, 1.1, 1.1 }, move = { 1.05, 1.4, 1.3, 0.87, 1.65, 1 } },
 } :: { [string]: any }
 function W.hands(class: string?, kind: string, rank: number?): number
-	local h = class and W.HANDS[class]
-	return if h then (if kind == "skill" then h.move[math.clamp(math.floor(rank or 1), 1, 6)] else h.blow) else 1
+	local h: any = class and W.HANDS[class]
+	h = h and (if kind == "skill" then h.move else h.blow)
+	return if type(h) == "table" then h[math.clamp(math.floor(rank or 1), 1, 6)] else h or 1
 end
 
 -- ══ MP ═════════════════════════════════════════════════════════════════════════════════════

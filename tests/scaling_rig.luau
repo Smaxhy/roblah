@@ -24,7 +24,7 @@ Rig.LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 5
 
 function Rig.new(opts: any?): any
 	process.env.LIFESIM_PACK = "BitLeveling"
-	local env = LiveRig.boot({ players = 1, civilians = 1, cframe = opts and opts.cframe })
+	local env = LiveRig.boot({ players = opts and opts.players or 1, civilians = 1, cframe = opts and opts.cframe })
 	env.Config.hunterLive.events = false -- (no city events in the middle of a measurement)
 	local ok, err = env.install()
 	assert(ok, tostring(err))
@@ -403,8 +403,13 @@ function Rig.new(opts: any?): any
 			names[slot] = ch:GetAttribute("AbilityId" .. slot)
 			-- (a Healer's, again when they need it: what it heals, and what it does when nothing is over)
 			if rig.o.class == "healer" then
+				if not out.rest then
+					-- (what comes back by itself in that time is no heal)
+					local _, _, rest = castOnce("none", 0.02)
+					out.rest = math.max(0, rest)
+				end
 				local dmg, _, healed = castOnce(slot, 0.02)
-				out.heals[slot], out.dry[slot] = math.max(0, healed - 0.01), math.min(dmg, total)
+				out.heals[slot], out.dry[slot] = math.max(0, healed - out.rest - 0.01), math.min(dmg, total)
 			end
 		end
 		hum.Health = hum.MaxHealth

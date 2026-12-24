@@ -23,7 +23,7 @@ function Ways.install(H: any, X: any): any
 	local C = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClassWays")) :: any
 	local W: any = {}
 	local states: any = setmetatable({}, { __mode = "k" })
-	local weary: any = setmetatable({}, { __mode = "k" }) -- (by the body that was healed)
+	local weary: any = setmetatable({}, { __mode = "k" }) -- (by who was healed)
 	local saves: any = setmetatable({}, { __mode = "k" })
 	local base: any = table.clone(X)
 
@@ -507,10 +507,11 @@ function Ways.install(H: any, X: any): any
 		local n = base.healMore(healer, life, p)
 		local less = 1
 		if (share or 0) >= 0.05 and p.hum then
-			local w, now, L = weary[p.hum], os.clock(), C.of.healer.v
+			local who = p.player or p.hum
+			local w, now, L = weary[who], os.clock(), C.of.healer.v
 			if not w or w.untilT < now then
 				w = { n = 0 }
-				weary[p.hum] = w
+				weary[who] = w
 			end
 			less = 1 - math.min(L.wearyMost, w.n * L.weary)
 			w.n, w.untilT = w.n + 1, now + L.wearyFor
