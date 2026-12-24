@@ -1,0 +1,599 @@
+--[[
+	THE MENU ALWAYS COMES UP, AND THE CREATOR ALWAYS WORKS (the owner's play-test of 65771fd: "intro
+	bugs sometimes with menus that dont load", "character slezction and creation bugs").
+
+	The real server and the real client app on the UI rig, with things going wrong on purpose:
+	  1. the server is late, silent, broken or busy, for each question asked on the way in
+	  2. each part of the way in breaks once (the app starts again) or for good (the rest goes on)
+	  3. SLOTS while the server is slow: the page opens at once, says so, and can be tried again
+	  4. the creator: every step forwards, backwards and fast; back and in again; a step that breaks;
+	     BE BORN twice is one life; a birth scene that breaks still ends in the life
+	  5. slots: another life, back again, another life in it, a slot cleared
+	  6. a figure is shown whole or as a plain body, never half built (client/FigureReady)
+	  7. the entry script itself (init.client): the opening hanging or breaking, the app breaking
+
+		lune run tests/start_safe_check [pc|phone] [sections, as 47]
+]]
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local Loader = require("./loader")
+local Rig = require("../tools/ui/rig")
+local h = Rig.boot(process.args[1] or "pc", { pack = "BitLeveling", liveCity = true })
+
+local ENTRY = fs.readFile("src/client/init.client.luau") -- (read here: a read inside the virtual clock never comes back)
+
+local fails, count = 0, 0
+local function check(ok: any, msg: string, detail: any?)
+	count += 1
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or detail == nil then "" else ": " .. tostring(detail)))
+	if not ok then
+		fails += 1
+	end
+end
+
+-- ── the server, with its answers in our hands ──
+local real: any, req: any = nil, nil
+local rule: ((string, any) -> string?)? = nil -- (action, payload) -> nil (as it is), "silent", "late", "nil", "error", "busy"
+local asked: { [string]: number } = {}
+local function hook()
+	req = h.sharedRoot:FindFirstChild("Remotes"):FindFirstChild("Request")
+	real = h.callbacks[req]
+	h.callbacks[req] = function(p, action, payload)
+		asked[action] = (asked[action] or 0) + 1
+		local how = rule and rule(action, payload)
+		if how == "silent" then
+			while true do
+				h.vtask.wait(1000)
+			end
+		elseif how == "late" then
+			h.vtask.wait(5)
+		elseif how == "nil" then
+			return nil
+		elseif how == "error" then
+			error("broken on purpose")
+		elseif how == "busy" then
+			return { ok = false, error = "Still working on your last move." }
+		end
+		return real(p, action, payload)
+	end
+end
+
+local App: any, Boot: any
+local function fresh()
+	rule = nil
+	pcall(App.reset)
+	Boot.hello, Boot.asked = nil, false
+	table.clear(asked)
+end
+-- as init.client does it: started, and started again when it broke before its first screen
+local function start(): (boolean, any)
+	local ok, err = false, "never ended"
+	h.vtask.spawn(function()
+		for _ = 1, 2 do
+			ok, err = pcall(App.start)
+			if ok then
+				return
+			end
+			pcall(App.reset)
+		end
+	end)
+	return ok, err
+end
+local function bind()
+	h.ctx = App.ctx
+	h.state = h.ctx and h.ctx.state
+	h.actions = h.ctx and h.ctx.actions
+end
+local function menuUp(): boolean
+	local t = h.find("BitLevelingTitle")
+	return t ~= nil and (h.has("Play") or h.has("Tile_CONTINUE") or h.has("Tile_NEWLIFE"))
+end
+local function until_(fn: () -> any, max: number): number?
+	local t0 = h.now()
+	while h.now() - t0 < max do
+		if fn() then
+			return h.now() - t0
+		end
+		h.wait(0.1)
+	end
+	return nil
+end
+
+local function bodies(): (number, number)
+	-- (every picture of a person on the screen: how many show, how many of them lack a limb)
+	local n, bad = 0, 0
+	for _, m in h.realPlayerGui:GetDescendants() do
+		if m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
+			n += 1
+			for _, l in { "Left Arm", "Right Arm" } do
+				if not m:FindFirstChild(l) then
+					bad += 1
+				end
+			end
+		end
+	end
+	return n, bad
+end
+
+local function driver()
+	h.require(h.serverRoot).start()
+	hook()
+	App, Boot = h.require(h.clientRoot.App), h.require(h.clientRoot.Boot)
+	h.App = App
+	h.wait(1)
+
+	local only = process.args[2]
+	local function section(n: string, fn: () -> ())
+		if only == nil or string.find(only, n, 1, true) then
+			fn()
+		end
+	end
+	section("1", function()
+	print("1. a server that's slow, silent or broken")
+	do
+		start()
+		local t = until_(menuUp, 10)
+		check(t ~= nil and t < 1.5, "nothing wrong: the menu is up at once", t)
+		fresh()
+		Boot.begin()
+		h.wait(1)
+		start()
+		check(menuUp() and (asked.hello or 0) == 1 and (asked.openingDone or 0) == 1, "the save fetched ahead (client/Boot): the menu is up in the same moment, and the save was asked for once", asked.hello)
+	end
+	for _, how in { "late", "nil", "error", "busy" } do
+		fresh()
+		local n = 0
+		rule = function(action)
+			if action == "hello" then
+				n += 1
+				return if n <= 2 then how else nil
+			end
+			return nil
+		end
+		start()
+		local w = until_(function()
+			return h.has("BitLevelingTitle")
+		end, 6)
+		local t = until_(menuUp, 40)
+		check(w ~= nil and t ~= nil, string.format("your save %s twice: something is on the screen in %.1f s, the menu %.1f s later", how, w or -1, t or -1))
+	end
+	do
+		fresh()
+		local dead = true
+		rule = function(action)
+			return if action == "hello" and dead then "silent" else nil
+		end
+		start()
+		local w = until_(function()
+			return h.has("TryAgain")
+		end, 10)
+		check(w ~= nil and w < 5 and not menuUp(), "your save never answers: the title with TRY AGAIN", w)
+		h.wait(30)
+		check(h.has("TryAgain") and h.press("TryAgain"), "it stays, and can be pressed")
+		dead = false
+		local t = until_(menuUp, 30)
+		check(t ~= nil and until_(function()
+			return not h.has("TryAgain")
+		end, 2) ~= nil, "the server is back: the menu, and TRY AGAIN is gone", t)
+	end
+	for _, action in { "openingDone", "r6Get", "setFlag", "characterSlots", "setSetting" } do
+		fresh()
+		rule = function(a)
+			return if a == action then "silent" else nil
+		end
+		start()
+		local t = until_(menuUp, 10)
+		bind()
+		local open = t ~= nil and (h.press("Play") or h.press("Tile_NEWLIFE"))
+		h.wait(0.4)
+		local on = h.press("Go")
+		h.wait(1)
+		check(open and on and h.has("QuickStart"), action .. " never answers: the menu is up, and PLAY, CREATE MY CHARACTER still open the creator", t)
+	end
+	end)
+	section("2", function()
+	print("2. a part of the way in breaks")
+	local PARTS: { any } = {
+		{ "Hud", "build", once = true }, { "SidePanel", "build", once = true }, { "Alerts", "mount", once = true }, { "Screens", "loading", once = true },
+		{ "Screens", "newLife" }, { "Screens", "death" }, { "QuickStart", "new" }, { "TitleMenu", "show" }, { "Logo", "build" },
+		{ "TitleStage", "start", top = true }, { "Music", "start", top = true, once = true }, { "Music", "setMood", top = true },
+	}
+	for _, p in PARTS do
+		local mod = h.require(if p.top then h.clientRoot[p[1]] else h.clientRoot.UI[p[1]])
+		for _, always in (if p.once then { false } else { false, true }) do
+			fresh()
+			local keep, n = mod[p[2]], 0
+			mod[p[2]] = function(...)
+				n += 1
+				if always or n == 1 then
+					error(p[1] .. "." .. p[2] .. " broken on purpose")
+				end
+				return keep(...)
+			end
+			start()
+			local t = until_(function()
+				return menuUp() or h.findText("NEW LIFE") ~= nil or h.findText("PLAY") ~= nil
+			end, 12)
+			mod[p[2]] = keep
+			check(t ~= nil and n > 0, string.format("%s.%s breaks %s: a menu still comes up", p[1], p[2], if always then "every time" else "once"), if n == 0 then "it was never called" else "no menu")
+		end
+	end
+	end)
+	section("3", function()
+	print("3. SLOTS while the server is slow")
+	do
+		fresh()
+		start()
+		until_(menuUp, 10)
+		bind()
+		local slow = true
+		rule = function(a)
+			return if a == "characterSlots" and slow then "silent" else nil
+		end
+		check(h.press("More_SLOTS"), "SLOTS is pressed")
+		h.wait(0.2)
+		check(h.has("Page") and h.findText("GETTING YOUR SLOTS") ~= nil, "the page is there at once and says it's waiting")
+		local miss = until_(function()
+			return h.has("SlotsAgain")
+		end, 25)
+		check(miss ~= nil, "no answer: it says so, with Try again", miss)
+		slow = false
+		h.press("SlotsAgain")
+		h.wait(0.5)
+		check(h.has("Slot_1"), "Try again brings the slots")
+		h.press("Back")
+		h.wait(0.3)
+		check(h.has("Play") or h.has("Tile_CONTINUE"), "BACK is the menu again")
+	end
+	end)
+	section("4", function()
+	print("4. the creator")
+	local births = 0
+	do
+		fresh()
+		start()
+		until_(menuUp, 10)
+		bind()
+		pcall(function()
+			h.actions.setSetting("cutscenes", "off")
+		end)
+		check((h.press("Play") or h.press("Tile_NEWLIFE")), "PLAY")
+		h.wait(0.3)
+		h.press("Go")
+		h.wait(4)
+		local n, bad = bodies()
+		check(n >= 1 and bad == 0, "your figure stands there, all its limbs on", string.format("%d figures, %d limbs missing", n, bad))
+		local STEPS = { "where", "family", "body", "clothes", "extras", "when", "sins", "talent" }
+		local function stepOk(id: string): boolean
+			local opts = h.find("Options")
+			return opts ~= nil and #opts:GetChildren() > 3 and not h.has("StepBroke")
+		end
+		for _, turn in { 1, -1 } do
+			local bad2 = {}
+			for i = if turn == 1 then 1 else #STEPS, if turn == 1 then #STEPS else 1, turn do
+				if not h.press("Tab_" .. STEPS[i]) then
+					table.insert(bad2, STEPS[i] .. " has no tab")
+				end
+				h.wait(0.2)
+				if not stepOk(STEPS[i]) then
+					table.insert(bad2, STEPS[i])
+				end
+			end
+			check(#bad2 == 0, "every step " .. (if turn == 1 then "forwards" else "backwards") .. " has something on it", table.concat(bad2, ", "))
+		end
+		for i = 1, 40 do
+			h.press("Tab_" .. STEPS[(i * 5) % #STEPS + 1])
+			if i % 7 == 0 then
+				h.press("RandomLook")
+			end
+			h.wait(0.02)
+		end
+		h.wait(4)
+		n, bad = bodies()
+		check(h.has("BeBorn") and stepOk("") and n >= 1 and bad == 0, "forty fast presses and RANDOM between them: one step shows, the figure is whole, BE BORN is there", n)
+		-- a step that breaks
+		local BR = h.require(h.clientRoot.UI.Kit)
+		local sect = BR.caps
+		BR.caps = function()
+			error("broken on purpose")
+		end
+		h.press("Tab_family")
+		h.press("Tab_where")
+		h.wait(0.2)
+		local broke = h.has("StepBroke") or h.has("StepAgain")
+		BR.caps = sect
+		check(broke and h.has("BeBorn"), "a step that breaks says so, and the rest of the creator stays")
+		h.press("StepAgain")
+		h.wait(0.3)
+		check(not h.has("StepBroke") and h.has("Countries"), "Try again draws it")
+		-- back and in again: what was made is still there
+		h.press("RandomLook")
+		local box = h.find("FirstName")
+		box.Text = "Haneul"
+		h.fire(box, "FocusLost", true)
+		h.wait(4)
+		h.press("Back")
+		h.wait(1)
+		check(menuUp(), "Back is the title")
+		h.press("Play")
+		h.press("Tile_NEWLIFE")
+		h.wait(0.3)
+		h.press("Go")
+		h.wait(1)
+		local b2 = h.find("FirstName")
+		check(b2 ~= nil and b2.Text == "Haneul", "in again: the name (and the look) you had made are still there", b2 and b2.Text)
+		-- the spins, then born twice
+		h.press("Tab_family")
+		h.wait(0.3)
+		h.press("FamilySpin")
+		h.wait(3.5)
+		h.press("Tab_talent")
+		h.wait(0.3)
+		h.press("TalentSpin")
+		h.wait(5)
+		births = asked.newLife or 0
+		local BRv = h.require(h.clientRoot.UI.BirthReveal)
+		local play = BRv.play
+		BRv.play = function()
+			error("the birth scene is broken on purpose")
+		end
+		local born = h.find("BeBorn")
+		h.press(born)
+		h.press(born)
+		h.wait(0.1)
+		h.press(born)
+		local t = until_(function()
+			return h.state.life ~= nil and h.state.life.alive and not h.has("QuickStart")
+		end, 20)
+		BRv.play = play
+		check((asked.newLife or 0) - births == 1, "BE BORN pressed three times is one birth", (asked.newLife or 0) - births)
+		check(t ~= nil and h.state.cinema ~= true and h.serverLife() ~= nil, "the birth scene breaks: the life has begun all the same, and its screen is up", t)
+		h.settle()
+	end
+
+	print("5. slots")
+	do
+		local first = h.serverLife()
+		pcall(h.closeEvent)
+		pcall(h.clearPending)
+		h.closeSheets()
+		h.actions.showMenu()
+		h.wait(1)
+		check(h.has("Tile_CONTINUE"), "the menu with a life: CONTINUE")
+		local function slot(i: number)
+			h.press("More_SLOTS")
+			h.wait(0.6)
+			local ok = h.press("Slot_" .. i)
+			h.wait(1.2)
+			return ok
+		end
+		check(slot(2) and h.has("QuickStart"), "an empty slot opens the creator")
+		local b = h.find("FirstName")
+		check(b ~= nil and b.Text == "", "and nothing of the other slot's person is on it", b and b.Text)
+		h.press("Back")
+		h.wait(1)
+		check(slot(1) and h.serverLife() ~= nil and h.serverLife().id == first.id and not h.has("QuickStart"), "back to the first slot: the same life", h.serverLife() and h.serverLife().first)
+		-- a second life in slot 2, then back, and that slot cleared
+		h.actions.showMenu()
+		h.wait(1)
+		slot(2)
+		h.press("Tab_family")
+		h.wait(0.3)
+		h.press("FamilySpin")
+		h.wait(3.5)
+		h.press("Tab_talent")
+		h.wait(0.3)
+		h.press("TalentSpin")
+		h.wait(5)
+		h.press("BeBorn")
+		h.wait(1)
+		h.settle()
+		h.wait(3)
+		local second = h.serverLife()
+		check(second ~= nil and second.id ~= first.id, "a second life is born in the second slot")
+		pcall(h.closeEvent)
+		pcall(h.clearPending)
+		h.closeSheets()
+		h.actions.showMenu()
+		h.wait(1)
+		slot(1)
+		h.actions.showMenu()
+		h.wait(1)
+		h.press("More_SLOTS")
+		h.wait(0.5)
+		h.press("Wipe_2")
+		h.wait(0.2)
+		h.press("Keep_2")
+		h.wait(0.2)
+		h.press("Wipe_2")
+		h.wait(0.2)
+		local sure = h.find("Sure_2")
+		h.press(sure)
+		h.press(sure)
+		h.wait(0.6)
+		local slots = h.session().profile.Data.characterSlots
+		check(sure ~= nil and h.has("Slot_2") and not h.has("Wipe_2") and h.serverLife().id == first.id and (slots == nil or slots["2"] == nil), "KEEP IT keeps it; Delete, pressed twice, clears slot 2 once, and the life you play is untouched")
+		h.press("Back")
+		h.wait(0.5)
+		h.actions.showMenu()
+		h.wait(1)
+		h.press("Tile_CONTINUE")
+		h.wait(0.5)
+		check(h.state.life ~= nil and h.state.life.id == first.id and not h.has("BitLevelingTitle"), "CONTINUE is that life")
+	end
+	end)
+	section("6", function()
+	print("6. a figure is whole, or a plain body")
+	do
+		local FR = h.require(h.clientRoot.FigureReady)
+		local Garb = h.require(h.sharedRoot.Hunter.GarbClient)
+		local Rig6 = h.require(h.sharedRoot.Hunter.R6Rig)
+		local Looks = h.require(h.sharedRoot.Hunter.Looks)
+		local world = h.gui.Parent and Loader.globals.Instance.new("WorldModel")
+		-- (as in Roblox: somebody is laying the clothes, and takes a second over it)
+		local stats, ready = Garb.stats, Garb.ready
+		Garb.stats = function()
+			return { figures = { full = 0, mid = 0, far = 0, undressed = 1 } }
+		end
+		Garb.ready = true
+		local m = Rig6.build(Looks.applyPreset(Looks.DEFAULT, "fighter_c"), { name = "One", rank = 3, class = "fighter" })
+		local home = m:GetPivot().Position
+		FR.present(world, m)
+		local plain = world:FindFirstChild("PlainBody")
+		local limbs = 0
+		for _, l in FR.LIMBS do
+			if plain and plain:FindFirstChild(l) then
+				limbs += 1
+			end
+		end
+		h.wait(0.4)
+		check(limbs == 6 and (m:GetPivot().Position - home).Magnitude > 50 and world:FindFirstChild("PlainBody") ~= nil, "still being dressed: a plain body of six limbs stands there, the other is out of sight", limbs)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("GarbMesh") ~= nil then
+				d:SetAttribute("GarbDressed", true)
+			end
+		end
+		h.wait(0.4)
+		check((m:GetPivot().Position - home).Magnitude < 0.01 and world:FindFirstChild("PlainBody") == nil, "dressed: it takes the plain one's place", string.format("%d of %d pieces", FR.count(m)))
+		local m2 = Rig6.build(Looks.applyPreset(Looks.DEFAULT, "mage_a"), { name = "Two", rank = 3, class = "mage" })
+		FR.present(world, m2)
+		h.wait(0.4)
+		check(m.Parent ~= nil and (m:GetPivot().Position - home).Magnitude < 0.01 and world:FindFirstChild("PlainBody") == nil, "a new look on its way: the one you had stays till then")
+		h.wait(4)
+		check(m.Parent == nil and (m2:GetPivot().Position - home).Magnitude < 0.01, "never dressed: after three seconds it's shown as it is")
+		Garb.stats, Garb.ready = stats, ready
+	end
+	end)
+	section("7", function()
+	print("7. the entry script")
+	do
+		local LS = h.ui("LoadingScreen")
+		local OC = h.require(h.clientRoot.OpeningCutscene)
+		local function boot(name: string, fault: (() -> (() -> ())?)?, max: number)
+			fresh()
+			for _, d in h.realPlayerGui:GetChildren() do
+				if d.Name == "BitLevelingLoading" or d.Name == "BitLevelingRescue" or d.Name == "OpeningCutsceneGui" then
+					d:Destroy()
+				end
+			end
+			local undo = fault and fault()
+			local env = table.clone(Loader.globals)
+			env.script = h.clientRoot
+			env.require = Loader.require
+			local t0 = h.now()
+			h.vtask.spawn(function()
+				local ok, err = pcall(function()
+					luau.load(ENTRY, { debugName = "init.client", environment = setmetatable(env, { __index = getfenv and getfenv() or nil }) } :: any)()
+				end)
+				if not ok then
+					check(false, name .. ": the entry script ended with an error", err)
+				end
+			end)
+			local first = h.has("BitLevelingLoading")
+			local t = until_(function()
+				return menuUp() and not h.has("BitLevelingLoading") and not h.has("BitLevelingRescue")
+			end, max)
+			if undo then
+				undo()
+			end
+			return first, t, h.now() - t0
+		end
+		h.require(h.clientRoot.HunterLive).start = function() end
+		local keep = OC.play
+		OC.play = function(_p, _c, reveal)
+			reveal()
+			h.vtask.wait(3)
+		end
+		-- (the rig has no street of its own: it stands at once)
+		h.require(h.clientRoot.BackdropSkyline).isReady = function()
+			return true
+		end
+		local steps = {}
+		local set = LS.show
+		LS.show = function(...)
+			local ls = set(...)
+			local s0, last, t0 = ls.set, nil, h.now()
+			ls.set = function(f, text, ...)
+				if text and text ~= last then
+					last = text
+					table.insert(steps, string.format("%s %.1f", text, h.now() - t0))
+				end
+				return s0(f, text, ...)
+			end
+			return ls
+		end
+		local first, t = boot("as it should be", nil, 60)
+		LS.show = set
+		local KFD = h.require(h.sharedRoot.Hunter.KitFromData)
+		print("        the kit: " .. tostring(KFD.state("kit")) .. ", " .. table.concat({ KFD.progress("kit") }, " "))
+		print("        " .. table.concat(steps, ", "))
+		check(first and t ~= nil and t >= 7 and t <= 24, string.format("the loading screen is up from the first frame, 7 s at least, and the menu after the opening (%.1f s in all, 3 of them the opening)", t or -1), t)
+		OC.play = function()
+			error("broken on purpose")
+		end
+		local _, t2 = boot("a broken opening", nil, 60)
+		check(t2 ~= nil, "the opening breaks: the menu comes up", t2)
+		OC.play = function()
+			while true do
+				h.vtask.wait(1000)
+			end
+		end
+		local _, t3 = boot("a hanging opening", nil, 120)
+		check(t3 ~= nil and t3 < 100, "the opening never ends: the menu comes up a minute later", t3)
+		OC.play = function(_p, _c, reveal)
+			reveal()
+		end
+		local Hud = h.require(h.clientRoot.UI.Hud)
+		local _, t4 = boot("the app breaking once", function()
+			local b, n = Hud.build, 0
+			Hud.build = function(...)
+				n += 1
+				if n == 1 then
+					error("broken on purpose")
+				end
+				return b(...)
+			end
+			return function()
+				Hud.build = b
+			end
+		end, 60)
+		check(t4 ~= nil, "the app breaks on its way in: it starts again by itself", t4)
+		-- (three times over: TRY AGAIN, pressed)
+		local b, n = Hud.build, 0
+		Hud.build = function(...)
+			n += 1
+			if n <= 2 then
+				error("broken on purpose")
+			end
+			return b(...)
+		end
+		h.vtask.spawn(function()
+			local w = until_(function()
+				return h.has("BitLevelingRescue") or h.findText("SOMETHING DIDN'T LOAD") ~= nil
+			end, 60)
+			check(w ~= nil and h.press("TryAgain"), "it breaks again: \"Something didn't load\", and TRY AGAIN", w)
+		end)
+		local _, t5 = boot("the app breaking twice", nil, 90)
+		Hud.build = b
+		check(t5 ~= nil, "TRY AGAIN brings the menu", t5)
+		OC.play = keep
+	end
+	end)
+end
+
+local ended = false
+local okRun, errRun = pcall(Rig.run, h, function()
+	local ok, err = xpcall(driver, function(e)
+		return tostring(e) .. "\n" .. debug.traceback()
+	end)
+	if not ok then
+		check(false, "the test ran to its end", err)
+	end
+	ended = true
+end)
+if not okRun or not ended then
+	check(false, "the rig ran to its end", errRun)
+end
+print(string.format("start_safe_check: %s", if fails == 0 then count .. " checks, 0 FAILED" else fails .. " FAILED"))
+process.exit(if fails == 0 then 0 else 1)
