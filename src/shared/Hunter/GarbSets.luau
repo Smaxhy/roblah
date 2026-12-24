@@ -348,7 +348,9 @@ function GarbSets.bottom(d: any, o: any): { any }
 	elseif d.ties then add("w_baji", { main = "bottom", trim = "trim" })
 	elseif d.wide then add("w_flare", { main = "bottom", trim = "bottom*0.78" })
 	elseif d.wraps then add("w_wraps_leg", { main = "bottom", trim = "#8d8478" })
-	elseif d.skirt == "pleat" then add("w_pleats", { main = "bottom", trim = "trim" })
+	elseif d.skirt == "pleat" then
+		add("w_pleats", { main = "bottom", trim = "trim" })
+		if d.pockets then add("w_skirt_kit", { main = "bottom*0.7", leather = "leather", metal = METAL }) end
 	elseif d.skirt == "long" then add("w_robe_long", { main = "bottom", trim = "trim" })
 	elseif d.id == "cargo" or d.kneepads then add("w_cargo", P)
 	elseif d.cuffs then add("w_joggers", { main = "bottom", trim = "bottom*0.8" })
@@ -388,7 +390,7 @@ local SHOE: { [string]: any } = {
 	knee_boots = { { "w_boot_knee", { main = "#52423a", trim = "trim", leather = "leather", metal = METAL, dark = "sole" } } },
 	tabi = { { "w_tabi", { main = "bottom", trim = "#8d8478", dark = "sole" } } },
 	curled = { { "w_curled", { main = "top*0.9", trim = "trim" } } },
-	sabatons = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "w_boot", { main = "iron", trim = "iron", leather = "iron", metal = METAL, dark = "sole" } } },
+	sabatons = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "a_sabaton", { main = "armor*1.1~m", trim = "trim~m" } }, { "w_boot", { main = "iron", trim = "iron", leather = "iron", metal = METAL, dark = "sole" } } },
 	greaves = { { "a_greave_plate", { main = "armor~m", trim = "trim~m" } }, { "w_boot", { main = "#4a3f3a", trim = "hide", leather = "leather", metal = METAL, dark = "sole" } } },
 	shade_boots = { { "w_boot_knee", { main = "ink", trim = "trim", leather = "darkhide", metal = METAL, dark = "sole" } }, { "a_greave_leather", { main = "ink", trim = "trim", leather = "darkhide" } } },
 	ranger_boots = { { "w_boot_knee", { main = "leather", trim = "hide", leather = "darkhide", metal = METAL, dark = "sole" } }, { "w_boot_fur", { main = "fur" } } },
@@ -401,11 +403,11 @@ end
 local GLOVE: { [string]: any } = {
 	none = {},
 	gloves = { { "w_glove", { main = "ink", trim = "ink" } } },
-	leather = { { "w_glove", { main = "leather", trim = "darkhide" } } },
+	leather = { { "w_glove", { main = "leather", trim = "darkhide" } }, { "w_glove_strap", { main = "darkhide", metal = "brass~m" } } },
 	fingerless = { { "w_glove_half", { main = "ink", trim = "coal", metal = "iron" } } },
-	work = { { "w_glove", { main = "#c4a468", trim = "leather" } } },
-	silk = { { "w_glove", { main = "white", trim = "#c8c8d0" } } },
-	medical = { { "w_glove", { main = "#bcd8ec", trim = "#9cc0dc" } } },
+	work = { { "w_glove", { main = "#c4a468", trim = "leather" } }, { "w_glove_work", { main = "#c4a468", leather = "leather" } } },
+	silk = { { "w_glove", { main = "white", trim = "#c8c8d0" } }, { "w_glove_lace", { main = "white", trim = "trim", metal = "gold~m" } } },
+	medical = { { "w_glove", { main = "#bcd8ec", trim = "#9cc0dc" } }, { "w_glove_roll", { main = "#bcd8ec" } } },
 	wraps = { { "w_wraps_arm", { main = "#e4dcc8" } } },
 	long = { { "w_glove_long", { main = "ink", trim = "trim" } } },
 	mage = { { "w_glove", { main = "top*0.7", trim = "trim" } }, { "a_bracer_rune", { main = "top*0.9", trim = "trim~m", glow = "trim~g" } } },
@@ -413,8 +415,8 @@ local GLOVE: { [string]: any } = {
 	gauntlets = { { "a_gauntlet", { main = "armor~m", trim = "trim~m" } } },
 	claws = { { "a_claws", { main = "coal~m", trim = "silver~m" } } },
 	rune_gauntlets = { { "a_gauntlet", { main = "armor~m", trim = "trim~m" } }, { "a_bracer_rune", { main = "armor~m", trim = "trim~m", glow = "trim~g" } } },
-	shade_claws = { { "a_claws", { main = "#2c2838~m", trim = "trim~m" } } },
-	ward_gloves = { { "w_glove", { main = "white", trim = "gold" } }, { "a_bracer_rune", { main = "white", trim = "gold~m", glow = "trim~g" } } },
+	shade_claws = { { "a_claws", { main = "#2c2838~m", trim = "trim~m" } }, { "w_claw_edge", { main = "#2c2838~m", glow = "trim~g" } } },
+	ward_gloves = { { "w_glove", { main = "white", trim = "gold" } }, { "a_bracer_rune", { main = "white", trim = "gold~m", glow = "trim~g" } }, { "w_glove_ward", { glow = "trim~g" } } },
 }
 function GarbSets.gloves(id: string): { any }
 	return S.GLOVES[id] or GLOVE[id] or GLOVE.gloves
@@ -489,7 +491,9 @@ local LINE_PAINT = {
 	bone = "#e4d9bf", wood = "#8a5a36", paper = "paper", dark = "ink", white = "white",
 }
 
-function GarbSets.armor(d: any): { any }?
+-- over: the names of the pieces the top itself brings (its own sash, obi or belt stays the only one)
+function GarbSets.armor(d: any, over: { [string]: boolean }?): { any }?
+	local on: { [string]: boolean } = over or {}
 	if d.id == "none" then
 		return {}
 	end
@@ -523,6 +527,9 @@ function GarbSets.armor(d: any): { any }?
 	local c = f.chest
 	if c == "padded" then add("w_quilt", { main = "armor", trim = "leather", metal = METAL })
 	elseif c == "mail" then add("w_mail", { metal = "iron~m", main = "iron" })
+	elseif c == "carrier" then
+		-- (a Hunter in modern gear: cloth over hard plates, so no shine; the Agent's is cut slim)
+		add(if d.cls == "assassin" then "a_carrier_slim" else "a_carrier", { main = metal, second = metal .. "*0.72", trim = "trim", leather = "ink", dark = "ink", metal = METAL, glow = "trim~g" })
 	elseif c then add("a_" .. c, if c == "leather" then L else P) end
 	if f.vest then add("a_vest", { main = "#4c5448", leather = "#333830", metal = METAL, trim = "trim" }) end
 	if f.guard then add("a_guard", { main = "armor", trim = P.trim, leather = "leather" }) end
@@ -544,6 +551,28 @@ function GarbSets.armor(d: any): { any }?
 	if f.knees then add("a_knee", { main = "armor", trim = "armor*1.4", leather = "leather" }) end
 	if f.bracers == "wrap" then add("w_wraps_arm", { main = "#b8ab94" })
 	elseif f.bracers then add("a_bracer_" .. f.bracers, if f.bracers == "leather" then L else P) end
+	if f.elbows and f.shoulders ~= "layered" and f.shoulders ~= "winged" then add("a_elbow", { main = m, trim = P.trim, leather = "leather" }) end
+	-- (cloth worn over the armour is in the back's colour)
+	local girt = on.w_sash or on.w_obi or on.w_sash_tail
+	if f.belt == "obi" and not on.w_obi then
+		if on.w_sash then else add("w_obi", { main = "back" }) add("w_obi_end", { main = "back", trim = "trim" }) end
+	elseif f.belt == "sash" and not girt then
+		add("w_sash", { main = "back", trim = "trim~m" })
+		add("w_sash_tail", { main = "back", trim = "trim" })
+	elseif f.belt == "rope" and not on.w_rope then
+		add("w_rope", { main = "#c8b184" })
+	end
+	if f.sash and not girt and f.belt ~= "sash" then
+		if f.belt == nil or f.belt == "obi" then
+			if f.belt == nil then add("w_sash", { main = "back", trim = "trim~m" }) end
+			add("w_sash_tail", { main = "back", trim = "trim" })
+		else
+			add("w_sash_tail", { main = "back", trim = "trim" }) -- (its ends hang from under the belt)
+		end
+	end
+	if f.tabard and not on.w_tabard then add("w_tabard", { main = "back", trim = P.trim }, { side = nil }) end
+	if f.armband and not on.w_armband then add("w_armband", { main = "back", trim = "white" }, { side = "L" }) end
+	if f.holster and not on.w_thigh_strap then add("w_thigh_strap", { leather = "ink", metal = METAL }, { side = "R" }) end
 	if f.belt == "plain" or f.belt == "pouches" or f.belt == "book" then add("w_belt", { leather = "leather", metal = METAL }) end
 	if f.belt == "pouches" then add("w_belt_pouches", { leather = "leather", metal = METAL }) end
 	if f.belt == "book" then add("a_book", { main = "trim*0.7", metal = "paper", leather = "darkhide", trim = "gold~m" }) end
@@ -552,7 +581,8 @@ function GarbSets.armor(d: any): { any }?
 	if f.knives then add("w_knives", { leather = "darkhide", metal = "silver~m" }) end
 	local n = f.runes or 0
 	if n >= 1 and f.shoulders and f.shoulders ~= "round" and f.shoulders ~= "leather" then add("a_sh_rune", { glow = "trim~g" }, { side = if f.one then "L" else nil }) end
-	if n >= 2 and c and c ~= "breast" then add("a_plate_rune", { glow = "trim~g" }) end
+	if n >= 2 and c and c ~= "breast" and c ~= "carrier" and c ~= "lamellar" then add("a_plate_rune", { glow = "trim~g" }) end
+	if n >= (if f.shoulders == nil or f.shoulders == "round" then 1 else 2) and (not c or c == "breast") then add("a_rune_chest", { glow = "trim~g" }) end
 	if n >= 3 and f.greaves == "plate" then add("a_leg_rune", { glow = "trim~g" }) end
 	if f.core then add("a_core", { glow = "trim~g" }) end
 	-- the line's own shapes, as far as the rank goes
@@ -609,11 +639,21 @@ GarbSets.WORN_ARMOR = {
 	gw_captain_harness = { pieces = { { "g_captain_chest", { main = "#2f3a63~m", trim = "gold~m", second = "#c23a44" } }, { "g_captain_shoulder", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_gorget", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_belt_ornate", { leather = "darkhide", trim = "gold~m", metal = "#c23a44" } }, { "a_tasset_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_bracer_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_greave_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "w_cape_half", { main = "#a02834", trim = "gold" } } } },
 }
 
+-- THE BOOTS EQUIPPED ON THE GEAR PAGE (Hunter/Wearables, slot "feet"): the pair of Looks.SHOES each
+-- is worn as, in the place of the look's own
+GarbSets.WORN_BOOTS = {
+	wr_warbringer_s_greaves = "greaves", wr_archmage_s_soft_boots = "ione_boots", wr_nightrunner_s_soft_soles = "tabi", wr_marshal_s_sabatons = "sabatons",
+	wr_skyhunter_s_trail_boots = "ranger_boots", wr_dawnmender_s_sandals = "sandals", wr_gate_runner_s_sprint_shoes = "runners", wr_crew_steel_toe_boots = "boots",
+	wr_stormchaser_s_road_boots = "knee_boots", wr_boots_of_seven_bridges = "rook_boots",
+	wr_rookie_trail_boots = "boots", wr_courier_runners = "hightops", wr_ironshod_boots = "tor_greaves", wr_softstep_shoes = "shade_boots", wr_windwalker_boots = "redline_boots",
+	wr_scholar_slippers = "curled", wr_stormstride_greaves = "war_boots", wr_pilgrim_sandals = "sandals", wr_skybridge_boots = "sable_boots",
+}
+
 -- WHAT'S WORN (Hunter/Accessories): the piece for each kind at each spot. In its paints "main" is
 -- the accessory's own colour and "gem" its glow (Hunter/R6Rig accessoryOn fills them in)
 local NECK = { amulet = "links", fang = "cord", talisman = "cord", holy = "links", token = "cord", coin = "links", key = "links", crystal = "links", locket = "links" }
 local JEWEL: { [string]: { [string]: string } } = {
-	chest = { brooch = "brooch", badge = "badge", ribbon = "ribbon", leaf = "leaf", sun = "sun", medal = "medal", guild = "badge" },
+	chest = { brooch = "brooch", badge = "badge", ribbon = "ribbon", leaf = "leaf", sun = "sun", medal = "medal", guild = "crest" },
 	wrist = { bracer = "bracer", bracelet = "bracelet", beads = "beads", wrap = "wrap", vambrace = "vambrace" },
 	hand = { ring = "ring", signet = "signet" },
 	waist = { belt = "belt", knives = "knives", sash = "sash", chain = "waistchain" },
@@ -631,6 +671,7 @@ function GarbSets.jewel(spot: string, kind: string): { string }?
 		return if NECK[kind] then { "j_" .. NECK[kind], "j_" .. kind } else nil
 	elseif spot == "shoulder" then
 		if kind == "spaulder" then return { "j_spaulder" } end
+		if kind == "bastion" then return { "j_bastion" } end
 		if kind == "fur" then return { "j_fur" } end
 		if kind == "mantle" or kind == "veil" then return { "w_mantle", "w_mantle_arm" } end
 		if kind == "stole" then return { "w_stole", "w_stole_end" } end
@@ -661,8 +702,8 @@ local HAT: { [string]: any } = {
 	kabuto = { { "h_kabuto", AP } },
 	raid_helmet = { { "h_visor", { main = "armor", trim = "ink", glow = "trim*0.8~g", dark = "ink" } } },
 	hood = { { "h_hood", HP }, { "h_hood_drape", HP } },
-	cowl = { { "h_hood", HP }, { "h_hood_drape", HP } },
-	peaked_hood = { { "h_hood", HP }, { "h_hood_drape", HP } },
+	cowl = { { "h_cowl", HP } },
+	peaked_hood = { { "h_peak", HP }, { "h_hood_drape", HP } },
 	shade_hood = { { "h_hood", HP }, { "h_hood_drape", HP }, { "h_mask", { main = "ink", trim = "trim" } } },
 	feather_hood = { { "h_hood", HP }, { "h_hood_drape", HP }, { "h_feather", { main = "white", trim = "trim", metal = "gold~m" } } },
 	assassin_wrap = { { "h_hood", HP }, { "h_mask", { main = "top*0.6", trim = "trim" } } },
@@ -767,8 +808,8 @@ end
 local CAPE: { [string]: any } = {
 	cape = { "w_cape" }, long_cape = { "w_cape_long" }, half_cape = { "w_cape_half" }, tattered = { "w_cape_torn" },
 	hooded_cloak = { "w_cape", hood = true }, hood_cloak = { "w_cape_long", hood = true }, fur_cape = { "w_cape", fur = true },
-	war_cape = { "w_cape_long", fur = true, trim = "gold" }, rune_cape = { "w_cape", glow = true }, star_cloak = { "w_cape_long", glow = true },
-	shade_shroud = { "w_cape_torn", hood = true }, feather_cloak = { "w_cape_torn", fur = true }, dawn_cape = { "w_cape_long", glow = true, trim = "gold" },
+	war_cape = { "w_cape_long", fur = true, trim = "gold" }, rune_cape = { "w_cape_rune" }, star_cloak = { "w_cape_star" },
+	shade_shroud = { "w_cape_torn", hood = true }, feather_cloak = { "w_cape_torn", fur = true }, dawn_cape = { "w_cape_sun", trim = "gold" },
 }
 -- carried on the back
 local WOODY = { main = "back", leather = "leather", metal = "steel~m", trim = "trim", glow = "trim~g", wood = "#8a5a36", dark = "ink", white = "white", paper = "paper" }
@@ -805,7 +846,7 @@ function GarbSets.back(id: string, headwear: string?): { any }?
 	end
 	local edge = c.trim or "trim"
 	local out: { any } = {
-		{ c[1], { main = "back", trim = if c.glow then edge .. "~g" else edge } },
+		{ c[1], { main = "back", trim = edge, glow = edge .. "~g" } },
 		{ "w_cape_collar", { main = "back*0.92", metal = "gold~m" } },
 	}
 	if c.hood and not (headwear and string.find(headwear, "hood")) then table.insert(out, { "w_hood", { main = "back*0.94", trim = edge } }) end

@@ -1181,6 +1181,21 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			clipInto(p, kind, s.clip, e, 1 - over, low)
 		end
 	end
+	-- in the saddle (client/Movement's mount): astride it, the legs held, not running on its back
+	local saddle = model:GetAttribute("Mounted")
+	t.w.ride = (t.w.ride or 0) + ((if saddle then 1 else 0) - (t.w.ride or 0)) * (1 - math.exp(-dt * 10))
+	if t.w.ride > 0.01 then
+		local r, n = t.w.ride, 1 - t.w.ride
+		local bob = math.sin(clock * 11) * 0.06 * math.min(1, speed / 16)
+		p.rl = { p.rl[1] * n + 34 * r, p.rl[2] * n + 62 * r }
+		p.ll = { p.ll[1] * n + 34 * r, p.ll[2] * n + 62 * r }
+		p.root = { p.root[1] * n + 5 * r, p.root[2] * n, (p.root[3] or 0) * n, (p.root[4] or 0) * n + (0.5 + bob) * r, (p.root[5] or 0) * n }
+		p.plant = p.plant * n
+		-- (the free arm on the reins; the weapon's arm its own)
+		local rein = r * (1 - t.w.upper)
+		p.la[1], p.la[2] = p.la[1] * (1 - rein) + 38 * rein, p.la[2] * (1 - rein) - 8 * rein
+		p.ra[1], p.ra[2] = p.ra[1] * (1 - rein) + 38 * rein, p.ra[2] * (1 - rein) - 8 * rein
+	end
 	-- a fist raised
 	local v = t.victory
 	if v then

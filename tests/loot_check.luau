@@ -9,9 +9,8 @@
 	     own class, with the stars asked for (shiny when asked), and says its name; "chest" opens
 	     a good chest for them and says what was in it; a non-admin can do neither
 	  3. the walked city's drops say what they are (server/HunterLive): a crystal names its grade
-	     and grows with it, a weapon cache names its grade, its toast names the weapon; the boss's
-	     hoard always holds a weapon, and a hall's chest one time in four; the crystal and chest
-	     pay are the Forge's income table's own
+	     and grows with it, a weapon cache names its grade, its toast names the weapon; how
+	     often a weapon comes is Hunter/Drops (tests/drops_check); the crystal and chest pay are the Forge's income table's own
 	Run: lune run tests/loot_check
 ]]
 
@@ -184,7 +183,7 @@ check(string.find(liveSrc, "c.Size = Vector3.new(0.8, 1.4, 0.8) * look.size", 1,
 check(string.find(liveSrc, 'pp.ObjectText = "Weapon cache (" .. HW.rankLetter(r) .. "-rank)"', 1, true) ~= nil, "a weapon cache says its grade")
 check(string.find(liveSrc, 'res.toast = if label then "Weapon cache: " .. label', 1, true) ~= nil, "and its toast names the weapon (not 'check your log')")
 check(string.find(liveSrc, "A weapon! (check your life's log)", 1, true) == nil, "the old unclear toast is gone")
-check(string.find(dungeonSrc, "elseif big or math.random() < CHEST_WEAPON then", 1, true) ~= nil and string.find(dungeonSrc, "local CHEST_WEAPON = 0.25", 1, true) ~= nil, "the boss's hoard always holds a weapon; a hall's chest one time in four")
+check(string.find(dungeonSrc, "Drops.chest(lootRank, big, life.stats.luck)", 1, true) ~= nil and string.find(dungeonSrc, "CHEST_WEAPON", 1, true) == nil, "a chest's and a hoard's weapon go by Hunter/Drops (tests/drops_check)")
 check(string.find(dungeonSrc, 'res.toast = (if big then "Boss\'s hoard: " else "Chest: ")', 1, true) ~= nil, "a chest's toast says what was in it")
 local modSrc = fs.readFile("src/client/UI/AdminMenu.luau")
 check(string.find(clientSrc, '"TEST WEAPON E"', 1, true) == nil and string.find(modSrc, 'op = "chestDrop"', 1, true) ~= nil and string.find(modSrc, 'op = "weapon"', 1, true) ~= nil, "test weapons and chests come from the mod menu, not a button on the walk's screen")
