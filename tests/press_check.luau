@@ -359,7 +359,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				return
 			end
 			-- (a dead area that only catches presses: a panel's own surface)
-			if o.AbsoluteSize.X > dev.width * 0.8 and o.AbsoluteSize.Y > dev.height * 0.7 then
+			local size = h.wrap(o).AbsoluteSize
+			if size.X > dev.width * 0.8 and size.Y > dev.height * 0.7 then
 				return
 			end
 			local k = path .. "|" .. textOf(o)
