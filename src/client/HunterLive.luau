@@ -4041,7 +4041,12 @@ function HunterLive.start(opts: any?)
 	local PageTabs = require(script.Parent.UI:WaitForChild("PageTabs"))
 	local classPages = PageTabs.new(gui, { name = "ClassPages", tabs = {
 		{ id = "class", title = "Class", name = "LadderPanel", open = function()
-			(require(script.Parent:WaitForChild("Movement")) :: any).openPanel(gui)
+			local open = (require(script.Parent:WaitForChild("Movement")) :: any).openPanel
+			if open then
+				open(gui)
+			else -- (flight and the rest couldn't start: the page itself still can)
+				(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).open(gui, { call = call, toast = toast, onTrial = HunterLive.goLife })
+			end
 		end, close = function()
 			(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).close()
 		end },

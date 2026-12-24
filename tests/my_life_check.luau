@@ -77,6 +77,12 @@ Rig.run(h, function()
 			check(false, "client/HunterLive starts", err)
 		end
 	end)
+	h.vtask.spawn(function()
+		local ok, err = pcall(h.require(h.clientRoot.Movement).start)
+		if not ok then
+			check(false, "client/Movement starts", err)
+		end
+	end)
 	h.wait(1.5)
 	local function walking(): boolean
 		local ch = me.Character
@@ -252,6 +258,41 @@ Rig.run(h, function()
 			h.wait(0.3)
 		end
 	end
+	-- CLASS UPGRADES, in by the pill and by the menu, and out again
+	print("7b. the class page: in, out, and to the trial")
+	local Ladder = h.require(h.clientRoot.UI.LadderPanel)
+	local pill = h.realPlayerGui:FindFirstChild("UpgradePrompt", true)
+	pill = pill and h.wrap(pill)
+	check(pill ~= nil, "there is an UPGRADE pill")
+	if pill then
+		pill.Visible = true
+		pill.Activated:Fire({ KeyCode = "a press" }, 1)
+		h.wait(0.5)
+		local f = h.find("LadderPanel")
+		check(f ~= nil and h.visible(f) and h.has("ClassPages"), "the pill opens the class page on the screen", string.format("open %s, where %s, seen %s", tostring(Ladder.isOpen()), tostring(h.realPlayerGui:FindFirstChild("LadderPanel", true) and h.realPlayerGui:FindFirstChild("LadderPanel", true):GetFullName()), tostring(f ~= nil)))
+	end
+	h.press("Close")
+	h.wait(0.3)
+	check(not Ladder.isOpen() and not h.has("LadderPanel") and not h.has("ClassPages"), "its X closes it, nothing stays over the city")
+	check(h.press("Corner_menu"), "and the city takes presses again")
+	h.wait(0.3)
+	h.press("Corner_menu")
+	h.wait(0.3)
+	local call0, asked = nil, false
+	Ladder.open(h.find("HunterLiveGui") or h.realPlayerGui.HunterLiveGui, {
+		view = { ready = true, next = 1, nextMark = "S+", tier = 0, cap = 1, licensed = true, subs = {} },
+		call = function(a)
+			asked = a
+			return { ok = true }
+		end,
+		onTrial = HL.goLife,
+	})
+	local _ = call0
+	h.wait(0.3)
+	h.press("Upgrade")
+	took(false)
+	check(asked == "hwUpTrial" and not walking() and not Ladder.isOpen(), "UPGRADE closes it and goes to your life, where the trial's card is")
+
 	print("8. in your car, by taxi, in a scene, down")
 	local function round(what: string)
 		local from = at()
@@ -295,11 +336,18 @@ Rig.run(h, function()
 	h.actions.walkCity()
 	took(true)
 	check(walking(), "and back")
+	h.wait(0.6)
 	local hum = me.Character:FindFirstChildOfClass("Humanoid")
 	hum.Health = 0
 	h.press("Corner_life")
-	h.wait(0.2)
+	for _ = 1, 30 do
+		if says("You've fallen") then
+			break
+		end
+		h.wait(0.1)
+	end
 	check(says("You've fallen"), "down: it says so in one line", string.format("%s %s %s", tostring(walking()), tostring(hum.Health), tostring(me.Character and me.Character:GetAttribute("Down"))))
+	hum.Died:Fire()
 	local t = 0
 	while walking() and t < 40 do
 		h.wait(0.5)

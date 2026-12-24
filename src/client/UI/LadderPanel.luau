@@ -11,6 +11,7 @@
 			view = ladder?,                            the server's view (else hwLadder is asked)
 			toast = function(text, color?)?,
 			onClose = function()?,
+			onTrial = function()?,                     UPGRADE worked: the trial's card waits in your life
 		})
 		LadderPanel.close()
 		LadderPanel.isOpen()
@@ -147,7 +148,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		if #bits > 0 then
 			para(body, table.concat(bits, "\n"), 21, C.text)
 		end
-		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
+		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade. UPGRADE takes you to your life, where its card is." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
 	end
 
 	-- the Monarch at the top of the subclass
@@ -197,6 +198,9 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		if res and res.ok then
 			toast(res.toast or "The trial's card is waiting in your life.", C.gold)
 			LadderPanel.close()
+			if o.onTrial then
+				o.onTrial()
+			end
 		else
 			toast((res and res.error) or "Try again.", C.warn)
 		end

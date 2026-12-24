@@ -272,9 +272,18 @@ function Movement.start(opts: any?)
 					paintPill()
 				end
 			end,
+			-- (the trial is a card in your life: straight there, not left standing in the city)
+			onTrial = function()
+				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
+				if live.goLife then
+					live.goLife()
+				end
+			end,
 		})
 	end
-	pill.Activated:Connect(openPanel)
+	pill.Activated:Connect(function()
+		openPanel() -- (not the press itself: it isn't a screen to open on)
+	end)
 
 	-- ── flight ──
 	local flying: any = nil

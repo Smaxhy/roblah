@@ -495,6 +495,17 @@ function Methods.Destroy(p)
 			sig:Fire()
 		end
 	end
+	-- (as Roblox does: the parent hears of it once it is gone)
+	local parent = nil
+	pcall(function()
+		parent = real.Parent
+	end)
+	local pp = parent and proxyOf[parent]
+	local left = pp and signalsOf[pp] and signalsOf[pp].ChildRemoved
+	if left then
+		real.Parent = nil -- (it can still be read then; Lune's can't be once it is destroyed)
+		left:Fire(p)
+	end
 	real:Destroy()
 end
 function Methods.GetChildren(p)
@@ -1231,6 +1242,8 @@ function Harness.boot(dev, opts)
 				InputBegan = Signal.new(),
 				InputChanged = Signal.new(),
 				InputEnded = Signal.new(),
+				WindowFocusReleased = Signal.new(),
+				WindowFocused = Signal.new(),
 				LastInputTypeChanged = Signal.new(),
 				TextBoxFocused = Signal.new(),
 				TextBoxFocusReleased = Signal.new(),

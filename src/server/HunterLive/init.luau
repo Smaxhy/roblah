@@ -1646,6 +1646,7 @@ function HunterLive.install(S)
 		local cls = classOf(life)
 		if cls and prank > 0 then
 			model:SetAttribute("Class", cls)
+			model:SetAttribute("Ride", select(2, rideSpeedOf(life))) -- (what they own to drive is there from the first step)
 			setBarAttributes(model, session, life, cls)
 		end
 		if at then
