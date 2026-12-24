@@ -117,7 +117,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		set.head.Text = "ISLAND CROSSINGS"
 		for i, id in Data.ORDER do
 			local c = Data.ARC[id].color
-			set.list[id] = { name = line(74 + i * 150 - 130, 60, C(c[1], c[2], c[3]), "Name_" .. id), when = line(74 + i * 150 - 66, 46, C(232, 238, 248), "When_" .. id) }
+			set.list[id] = { name = line(74 + i * 150 - 138, 50, C(c[1], c[2], c[3]), "Name_" .. id), when = line(74 + i * 150 - 86, 74, C(232, 238, 248), "When_" .. id) }
 		end
 		set.note = line(398, 34, C(160, 176, 196), "Note")
 		set.note.Text = "Closed between arcs. Nobody crosses the line but the relief force."
@@ -370,6 +370,10 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 			else
 				local t0 = Data.nextOf(id, t, R.clock)
 				when = if t0 then Data.dayWords(t0) .. "  ·  in " .. Data.leftWords(t0 - t) else "No crossing planned"
+				local best = R.best.words(id)
+				if best then
+					when ..= "\n" .. best
+				end
 				if H.word and H.word.arc == id then
 					name ..= if H.word.outcome == "won" then "   (freed)" else "   (still lost)"
 				end

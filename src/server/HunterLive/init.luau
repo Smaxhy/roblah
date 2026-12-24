@@ -5991,7 +5991,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

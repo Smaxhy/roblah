@@ -458,7 +458,7 @@ function Events.install(L: any): any
 		if not R then
 			return paid
 		end
-		local mult = Events.REWARD.outcome[outcome] or 0.35
+		local mult = ev.part or Events.REWARD.outcome[outcome] or 0.35 -- (ev.part: an island pays for what was held)
 		local list = standings(ev)
 		-- (the top damage: the most dealt, whatever the rank)
 		local topDealer, topDealt = nil, 0
@@ -487,7 +487,7 @@ function Events.install(L: any): any
 			end
 			r.summary = { id = ev.id, kind = ev.kind, title = ev.title, outcome = outcome, money = r.money, shards = r.shards, place = e.place, of = #list }
 			r.log = string.format("The Association paid you for your part in the %s (%s): %s.", string.lower(ev.title), ev.sub or "the city", cash(r.money))
-			r.notice = { key = "paid:" .. ev.id, level = "small", tone = "good", title = ev.title, text = string.format("Your part, #%d of %d. +%s, +%d shards", e.place, #list, cash(r.money), r.shards) }
+			-- (the client says it, from liveEventEnd's reward: one card)
 			pcall(give, e.player, session, r)
 			paid[e.player] = { xp = r.xp, money = r.money, shards = r.shards, place = e.place, of = #list }
 		end

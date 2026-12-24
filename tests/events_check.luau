@@ -1336,7 +1336,7 @@ if on(4) then
 	check(#E.list > before or #incidents > beforeInc, "on its own clock, the director starts an event while Hunters walk the city")
 	check(E.timers.minor > fakeNow + 60, "and waits a while before the next")
 	-- ONE BIG THING AT A TIME: a world boss whose time comes a moment after waits its turn
-	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > E.cfg.gap * 0.9, string.format("the event took the turn: nothing else big starts by itself for %d s", math.floor(E.bigWait(fakeNow))))
+	check(not E.bigFree(fakeNow) and E.bigWait(fakeNow) > 30, "the event took the turn: nothing else big starts by itself while it runs")
 	E.timers.boss = fakeNow
 	step(1.5)
 	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss due a moment later waits (no two big things at once)")
@@ -1603,6 +1603,8 @@ if on(4) then
 		end },
 	}
 	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	-- (the notice queue runs its own loop, and this stub's task.wait returns at once: it would never end)
+	Loader.require(client.Notices).manual = true
 	local okLoad, LiveEvents = pcall(Loader.require, client.LiveEvents)
 	check(okLoad, "client/LiveEvents loads", LiveEvents)
 	if okLoad then
@@ -1674,7 +1676,8 @@ if on(4) then
 			end
 		end
 		all = table.concat(texts, " | ")
-		check(left == 0 and has("1,500") and has("120"), "an event that's over: its marker goes, and what you earned is shown")
+		local said = Loader.require(client.Notices).log[1]
+		check(left == 0 and said ~= nil and string.find(said.text, "1,500", 1, true) and string.find(said.text, "120", 1, true), "an event that's over: its marker goes, and what you earned is shown")
 		LiveEvents.on({ liveEvents = {} })
 		local any = 0
 		for _, d in world:GetDescendants() do

@@ -33,6 +33,13 @@ function Voice.install(L: any): any
 	local V: any = { count = {}, last = setmetatable({}, { __mode = "k" }) }
 
 	local function send(p: any, n: any)
+		-- (the news says "WORLD BOSS: ..."; under a title of the same name once is enough)
+		if n.title and n.text then
+			local head = n.title .. ": "
+			if string.lower(string.sub(n.text, 1, #head)) == string.lower(head) then
+				n.text = string.sub(n.text, #head + 1)
+			end
+		end
 		pcall(S.pushTo, p, { notice = n })
 	end
 	function V.fighting(p: any, now: number?): boolean

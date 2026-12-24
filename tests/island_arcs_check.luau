@@ -785,6 +785,33 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 	end
 	check(sawBoss and sawBoss >= 200, string.format("the queen is awake %d s before the boats have to leave, and they wait %d s more for a fight", sawBoss or -1, C.grace))
+	-- 9. LOST: it still pays for what was held, and the best result stands for the next crew
+	do
+		local fight = run3.ops.fight
+		local Best = R.best
+		R.best.kept.saltwind = nil
+		check(fight ~= nil, "she is up for it")
+		if fight then
+			local held = run3.ops.doneCount()
+			fight.m.hum.Health = fight.m.hum.MaxHealth * 0.4
+			t.wait(1.5)
+			E.hurt(fight.m, 50, hana.life)
+			local c = run3.ev.scores[hana.p]
+			c.pts = math.max(c.pts, 12)
+			local had, cash = Craft.part(hana.life, D.ARC.saltwind.material), hana.life.money or 0
+			goTo(t3 + C.open + C.grace + 5)
+			t.wait(6)
+			local res = run3.ops.result
+			check(run3.over == "lost" and res and res.tasks == held and res.left <= 0.6 and res.score >= 28 and res.score < 100, "the boats leave without a win: " .. tostring(res and res.words), res and res.score)
+			local got = Craft.part(hana.life, D.ARC.saltwind.material) - had
+			check(got > 3 and got <= D.LOOT.lost[2] + D.LOOT.best and (hana.life.money or 0) > cash, string.format("and it pays for what was held: %d of the material, and money", got), got)
+			check(Best.of("saltwind") and Best.of("saltwind").score == res.score and string.find(Best.words("saltwind"), "Best so far", 1, true), "the furthest any crew got is remembered: " .. tostring(Best.words("saltwind")))
+			check(Best.record("saltwind", { score = res.score - 5, words = "less" }, 3) == false and hana.session.profile.Data.islandBest.saltwind >= res.score, "a worse one doesn't replace it, and Hana's own best is on her record")
+			t.wait(12)
+			local board = R.harbor.rows[1].list.saltwind.when.Text
+			check(R.run ~= nil or string.find(board, "Best so far", 1, true) ~= nil, "the harbour's board says what there is to beat", board)
+		end
+	end
 	E.start("islandEnd")
 	t.wait(3)
 	check(R.run == nil and not A.onIsland(t.rootPos(hana.p)), "and everyone is home again")

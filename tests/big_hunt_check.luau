@@ -30,6 +30,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	print("1. posted")
 	local v0 = hana.call("hwHunt", { op = "view" })
 	check(v0 and v0.ok and v0.hunt.posted == false, "no hunt posted: the board says so")
+	t.wait(12) -- (a Hunter who only just stepped out is left alone)
 	local m0 = t.mark()
 	S.HunterLive.voice.last[hana.p] = nil -- (the city hasn't just spoken to her)
 	local h = H.post({ rank = 4, signup = 40 })

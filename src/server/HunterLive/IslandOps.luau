@@ -1204,6 +1204,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		fight.max = math.max(1, m.hum.MaxHealth)
 		local share = m.hum.Health / fight.max
+		fight.low = math.min(fight.low or 1, share)
 		local want = math.clamp(1 + math.floor((1 - share) * def.boss.phases), 1, def.boss.phases)
 		if want > fight.phase then
 			fight.phase = want
@@ -1280,9 +1281,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if not life then
 				continue
 			end
-			local n = if outcome == "won" then LOOT.material[math.min(place, #LOOT.material)] else LOOT.lost
+			-- (a lost arc pays for what was held; the crew that got further than any before, a little more)
+			local n = if outcome == "won" then LOOT.material[math.min(place, #LOOT.material)] else math.floor(LOOT.lost[1] + (LOOT.lost[2] - LOOT.lost[1]) * ops.result.score / 100 + 0.5) + (if ops.result.beaten then LOOT.best else 0)
 			ops.material(life, n)
 			local bits = { ops.materialWords(n) }
+			local kept = S.sessions[p].profile.Data
+			kept.islandBest = type(kept.islandBest) == "table" and kept.islandBest or {}
+			kept.islandBest[run.arc] = math.max(tonumber(kept.islandBest[run.arc]) or 0, ops.result.score)
 			local found = nil
 			if outcome == "won" then
 				life.flags[run.arc .. "_won"] = true
@@ -1900,6 +1905,19 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				end)
 			end
 		end
+		-- (how far they got: what it pays, and what the next crew has to beat)
+		if fight then
+			fight.name = def.boss.name
+		end
+		ops.result = R.best.measure(ops, fight, outcome)
+		local crew = 0
+		for _, e in E.standings(ev) do
+			crew += if e.c.pts >= Data.LOOT.minPoints then 1 else 0
+		end
+		ops.result.beaten = not ops.nobody and crew > 0 and not run.forced and R.best.record(run.arc, ops.result, crew)
+		if outcome ~= "won" then
+			ev.part = 0.2 + 0.5 * ops.result.score / 100
+		end
 		ops.fight, fight = nil, nil
 		X.clear()
 		ops.unseal(nil)
@@ -1910,14 +1928,14 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				table.insert(rows, { place = i, name = e.player.DisplayName or e.player.Name, pts = math.floor(e.c.pts * 10) / 10, userId = e.player.UserId })
 			end
 		end
-		ops.last = { outcome = outcome, ranking = rows, at = R.now(), stage = ops.stage }
+		ops.last = { outcome = outcome, held = ops.result, ranking = rows, at = R.now(), stage = ops.stage }
 		R.lastResult = ops.last
 		for player in L.walking do
 			if player.Parent then
-				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player] } })
+				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player], result = if outcome == "won" or ops.nobody then nil else ops.result.words .. (if ops.result.beaten then ". Further than any crew before you." else ".") } })
 			end
 		end
-		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost, if outcome == "won" then "good" else "bad")
+		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost .. " The crew got this far: " .. ops.result.words .. ".", if outcome == "won" then "good" else "bad")
 		if outcome == "won" then
 			tools.mark(run.arc, def.name, def.mark, (R.harbor and R.harbor.stonePlace()) or tools.homeSpot() + V(-8, 0, 6), Color3.fromRGB(def.color[1], def.color[2], def.color[3]))
 			say("It's over. Look around, open what's hidden, and take the boat when you're ready.", "good")

@@ -271,7 +271,8 @@ I.POINTS = { wave = 2, goal = 5, part = 1.5, stage = 4, person = 1.5, stone = 2,
 I.LOOT = {
 	-- everybody with a part in a won arc: the island's own material, by place
 	material = { 12, 10, 10, 8 }, -- (4th and after: the last of these)
-	lost = 3, -- if it was lost but you did your part
+	lost = { 2, 8 }, -- if it was lost but you did your part: by how far it was taken (server/IslandBest)
+	best = 2, -- and if no crew got further before
 	chest = 1, -- each hidden chest: one of the material and Forge crystals
 	chestCrystals = { 6, 8, 11, 14, 18, 24 },
 	-- an island weapon: the first three may find one; the rest, a chance

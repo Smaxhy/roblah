@@ -56,6 +56,8 @@ function IslandArcs.install(L: any, tools: any): any
 		return os.time() + R.shift
 	end
 	local Ops = require(script.Parent:WaitForChild("IslandOps"))
+	R.best = require(script.Parent:WaitForChild("IslandBest")).new(Data.ORDER)
+	R.best.load()
 	local harbor: any = nil
 	do
 		local ok, h = pcall(function()
@@ -500,7 +502,7 @@ function IslandArcs.install(L: any, tools: any): any
 				tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = Data.NEEDS .. " The crew comes back from more falls for every six loads, and you're paid for it.", join = "harbour", yes = "GO TO THE HARBOUR", no = "NOT NOW" } })
 				continue
 			end
-			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
+			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
 		end
 	end
 	-- the operation is over (IslandOps says so): the quiet, then the boats home

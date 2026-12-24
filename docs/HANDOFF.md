@@ -1600,6 +1600,17 @@ and no Gate. What happens in a fight goes to those in it (`voice.inside`, level 
   18 to 27 minutes, a world boss about every 80 (C-rank streets and up), a Street War, a Big Hunt or an
   invasion now and then, a Gate every 4 to 8 minutes. New Hunters get crystals, a patrol, a small break.
 - `tests/city_pace_check [rank] [minutes] [list]` walks one Hunter through an hour of it.
+- Between events the streets still have something to walk up to: `HunterLive/StreetScenes.luau`, about
+  two small scenes round each Hunter (someone with two answers, something lost to bring back). The words
+  hang over the person; nothing is announced. Add one to `StreetScenes.LIST` (`tests/street_scenes_check`).
+- What comes out of a Gate into the street is the players' to finish: `Npcs.holdLine(m)` makes NPC Hunters
+  hit it softly and leave its last third for 50 seconds while a player is within 240 studs (`Allies`).
+- `events_check` is in four files that run at the same time (`events_boss_check`, `events_gates_check`,
+  `events_director_check`); the islands' UTC clock is pinned there.
+
+**A lost island** pays for what was held (`IslandBest.measure`: tasks 40, the lord met 10, its Health 50).
+The furthest any crew got is kept in the DataStore `BL_IslandBest`, one entry an island for all servers,
+and shown on the harbour's board and in the call; the crew that beats it gets a little more material.
 
 ## 18. One life, one story (chapters, memory, and a limit on Gate errands)
 
