@@ -238,6 +238,9 @@ local function potionsOf(inst: any): number
 	return if inst and inst.danger then DANGER.potions else POTIONS
 end
 local function breathOf(inst: any): number
+	if inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "still" then
+		return 0 -- (a Crown Gate's oath: Games/BitLeveling/CrownGates)
+	end
 	return (if inst.raid then BREATH[inst.rank] else 0.18) * (if inst.danger then DANGER.breath else 1) * (if inst.kind == "red" then RED.breath else 1)
 end
 Dungeon.potionsOf, Dungeon.breathOf = potionsOf, breathOf
@@ -1022,6 +1025,7 @@ function Dungeon.install(L: any)
             kind=roll[1+(inst.id+room.index+(room.total or 0))%#roll]
         end
         local ok, m = pcall(function()
+            if o and o.make then return o.make() end
             return if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
 		end)
 		if not ok or not m then
@@ -1387,7 +1391,7 @@ function Dungeon.install(L: any)
 		if inst.kind=="double" and (not kind or not Monsters.DEFS[kind] or Monsters.DEFS[kind].rank~=6) then
             kind=if room.kind=="boss" then "hollow_king" else "minotaur_champion"
         end
-        local m = spawnInto(inst, room, at, kind)
+        local m = spawnInto(inst, room, at, kind, if inst.storyDef then D.classTrial.body(inst, at) else nil)
         if not m then
 			return
 		end
@@ -1432,7 +1436,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
-		dressBoss(m.model, room.bossId, inst.rank, false) -- [BossLooks hook]
+		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
@@ -4104,7 +4108,7 @@ function Dungeon.install(L: any)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
 		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
-		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story) else nil
+		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story) else nil
 		story = ownTrial or story
 		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
@@ -4722,7 +4726,7 @@ function Dungeon.install(L: any)
 		local w = L.walking[player]
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 then return false end
+        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id=="potions") then return false end
         local allies={}
         for _,ally in standing(inst) do
             if ally~=player and (ally.Character:GetPivot().Position-ch:GetPivot().Position).Magnitude<=18 then
@@ -6837,7 +6841,7 @@ function Dungeon.install(L: any)
 
 	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
 	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
-		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs,
+		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
 	})
 	D.instances = instances
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)

@@ -936,7 +936,7 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 		if ab.subclass ~= nil and not check("@sub_" .. ab.subclass) then
 			return false
 		end
-		if ab.upTier ~= nil and not check("@up" .. ab.upTier) then
+		if ab.upTier ~= nil and not check("@up" .. (ab.early or ab.upTier)) then
 			return false
 		end
 	end
@@ -972,8 +972,8 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	if ab.subclass ~= nil and not hasOf(has)("@sub_" .. ab.subclass) then
 		return "Subclass: " .. tostring(ab.subName or ab.subclass)
 	end
-	if ab.upTier ~= nil and not hasOf(has)("@up" .. ab.upTier) then
-		return "Class upgrade " .. (({ "S+", "SS+", "SSS+" })[ab.upTier] or tostring(ab.upTier))
+	if ab.upTier ~= nil and not hasOf(has)("@up" .. (ab.early or ab.upTier)) then
+		return "Class upgrade " .. (({ "S+", "SS+", "SSS+" })[ab.early or ab.upTier] or tostring(ab.upTier))
 	end
 	if ab.unlock then
 		return "Learn " .. ((skillName and skillName(ab.unlock)) or ab.unlock)

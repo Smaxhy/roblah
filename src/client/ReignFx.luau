@@ -178,6 +178,10 @@ local function load()
 end
 function ReignFx.on(d: any): boolean
 	load()
+	if type(d) == "table" and d.ev == "rival" then
+		-- (another Monarch walks in: their crown on them, whoever they are)
+		return typeof(d.model) == "Instance" and ReignFx.form(d.model, 3)
+	end
 	local set = type(d) == "table" and KINDS[d.id]
 	local f = set and set.world[d.ev]
 	if not f then

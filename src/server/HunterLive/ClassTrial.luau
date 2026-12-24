@@ -57,6 +57,10 @@ function ClassTrial.install(H: any): any
 		all = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("ClassTrials"))
 	end)
 	CT.all = all
+	local Crown: any = nil -- (after the crown: the week's Gate and the rivals)
+	pcall(function()
+		Crown = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
+	end)
 	local halls: any -- (below: server/HunterLive/TrialHalls)
 	local stood: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- (how long each Hunter has stood still)
 
@@ -64,7 +68,13 @@ function ClassTrial.install(H: any): any
 	local function keyOf(class: string, tier: number): string
 		return "trial_at_" .. class .. "_" .. tier
 	end
-	function CT.pick(class: string?, story: any): any
+	function CT.pick(class: string?, story: any, id: string?): any
+		if Crown and (id == "crown_gate" or id == "crown_rival") then
+			local own = if id == "crown_gate" then Crown.weeks[select(2, Crown.week(os.time()))] else Crown.rivals[class or ""] or Crown.rivals.fighter
+			local d = table.clone(own)
+			d.safe, d.rooms, d.class, d.once = true, d.stages, class or "fighter", true
+			return d
+		end
 		local tier = story and story.trial and story.trial.tier
 		local def = all and class and all[class] and tier and all[class][tier]
 		if not def then
@@ -80,6 +90,9 @@ function ClassTrial.install(H: any): any
 			return
 		end
 		inst.trialLife = life
+		if def.once then
+			return -- (one go: nothing is kept between tries)
+		end
 		local at = math.clamp(math.floor(tonumber(life.flags[keyOf(def.class, def.trial.tier)]) or 0), 0, #inst.rooms - 1)
 		-- (the halls already taken stand open, and you start at the end of the last of them)
 		for i = 1, at do
@@ -218,6 +231,10 @@ function ClassTrial.install(H: any): any
 		if m and stage and stage.dmg then
 			m.def.dmg *= stage.dmg
 		end
+		local def = inst.storyDef
+		if m and def and def.oath and def.oath.id == "time" and inst.trialFrom then
+			m.def.dmg *= 1 + 0.07 * math.floor((os.clock() - inst.trialFrom) / 60)
+		end
 		return m
 	end
 	local function say(inst: any, line: string, tone: string?)
@@ -261,6 +278,7 @@ function ClassTrial.install(H: any): any
 		if not stage then
 			return false
 		end
+		inst.trialFrom = inst.trialFrom or os.clock()
 		if room.kind == "boss" then
 			room.waves = {}
 			return true -- (the keeper fights without a crowd)
@@ -302,6 +320,38 @@ function ClassTrial.install(H: any): any
 			boss.m.cool = math.max(boss.m.cool or 0, now + STILL)
 			H.tell(inst)
 		end
+	end
+	-- the rival is a Hunter, not a monster: their own body, their class's moves, their crown on them
+	function CT.body(inst: any, at: Vector3): any
+		local who = inst.storyDef and inst.storyDef.hunter
+		local NH = H.npcs and H.npcs.hunters
+		if not who or not NH then
+			return nil
+		end
+		return { make = function(): any
+			local m = NH.spawn({ rank = 6, class = who.class, sub = who.sub, tier = who.tier, name = who.name, seed = who.name, boss = true }, at, { boss = true, incident = inst.incident })
+			if not m then
+				return nil
+			end
+			-- (this Gate looks after it from here, as it does its monsters)
+			for _, list in { NH.all, NH.live[m.incident] or {} } do
+				local i = table.find(list, m)
+				if i then
+					table.remove(list, i)
+				end
+			end
+			m.kind = "npc_hunter"
+			m.def = table.clone(m.def)
+			m.def.hp, m.def.dmg = H.Monsters.RANK_HP[6] * 1.5, H.Monsters.RANK_DMG[6] * 1.25
+			m.hum.MaxHealth, m.hum.Health = m.def.hp, m.def.hp
+			task.delay(0.6, function()
+				if m.model.Parent then
+					m.model:SetAttribute("Reign", who.reign)
+					L.fx("reign", { id = who.reign, ev = "rival", model = m.model })
+				end
+			end)
+			return m
+		end }
 	end
 	function CT.boss(inst: any)
 		if inst.storyDef and inst.storyDef.keeper and inst.boss and not inst.boss.mid then
@@ -449,7 +499,7 @@ function ClassTrial.install(H: any): any
 				T.sent += 1
 				local m = send(inst, room, stage, T.sent, stage.hp, nil)
 				if m then
-					m.summoned = true -- (nothing to collect from them: they never stop)
+					m.summoned, m.endless = true, true -- (nothing to collect from them: they never stop)
 				end
 			end
 		end
@@ -496,7 +546,7 @@ function ClassTrial.install(H: any): any
 	-- ── kept, lost, won ──
 	function CT.cleared(inst: any, room: any)
 		local def, life = inst.storyDef, inst.trialLife
-		if def and life and life.flags and room.kind ~= "boss" then
+		if def and life and life.flags and room.kind ~= "boss" and not def.once then
 			local k = keyOf(def.class, def.trial.tier)
 			life.flags[k] = math.max(tonumber(life.flags[k]) or 0, room.index)
 		end
@@ -524,7 +574,8 @@ function ClassTrial.install(H: any): any
 		if not def or not life then
 			return
 		end
-		if outcome ~= "won" then
+		inst.trialTook = os.clock() - (inst.trialFrom or os.clock())
+		if outcome ~= "won" or def.once then
 			return
 		end
 		life.flags[keyOf(def.class, def.trial.tier)] = nil
@@ -582,7 +633,7 @@ function ClassTrial.install(H: any): any
 			inst.freeSent += 1
 			local m = send(inst, room, nil, inst.freeSent, 0.7, nil)
 			if m then
-				m.summoned = true
+				m.summoned, m.endless = true, true
 			end
 		end
 	end

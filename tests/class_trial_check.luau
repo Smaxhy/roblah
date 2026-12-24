@@ -57,7 +57,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 	end
 	local kai = t.who[1]
 	local U = S.HunterLive.upgrades
-	local function open(w: any, tier: number): any
+	local function open(w: any, tier: number, card: string?): any
 		D.leave(w.p)
 		t.wait(8)
 		local l = w.life
@@ -65,7 +65,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 		l.queue = {}
 		l.flags["up_ready_" .. tier] = true
 		t.walk(w)
-		local report, err = sim:forceEvent(l, "bl_trial_" .. tier)
+		local report, err = sim:forceEvent(l, card or "bl_trial_" .. tier)
 		if not report then
 			check(false, "the card comes up", err)
 			return nil
@@ -129,7 +129,17 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 				elseif goal == "marks" then
 					one = if T.mark and D.hpOf(T.mark) > 0 then T.mark else nil
 					if require("@lune/process").env.SHOW then
-						print("        marks", T.kills, #l, T.mark ~= nil, D.hpOf(T.mark), T.until_)
+print("        marks", T.kills, #l, inst.state, T.mark ~= nil, T.until_, T.sent, os.clock(), room.err)
+						for k = math.max(1, (T.seenPush or #t.h.pushes)), #t.h.pushes do
+							local q = t.h.pushes[k].payload
+							if type(q) == "table" and T.kills == 0 and T.sent < 6 then
+								print("          push", q.fx, q.kind, q.amount, q.what, q.line, q.id, q.ev)
+							end
+						end
+						T.seenPush = #t.h.pushes + 1
+						for _, x in room.monsters do
+							print("          foe", x.kind, x.gone, x.fallen, pcall(function() return math.floor(x.hum.Health), math.floor(x.hum.MaxHealth), x.model.PrimaryPart.Position, x.lastBy, x.lastHurt end))
+						end
 					end
 				elseif goal == "lamps" then
 					local ww = S.HunterLive.power.playHelpers.walking[w.p]
@@ -218,6 +228,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 		D.leave(kai.p)
 	  end
 	end
+	if only == nil or only == "guards" then
 	local st = S.HunterLive.progress.stateOf(me.session)
 	print("3. falling")
 	do
@@ -332,5 +343,79 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 		end
 		local _ = root, def
 		check(#wrong == 0, "each guard opens to its own way in, and to nothing else", table.concat(wrong, ", "))
+	end
+	end
+	print("5. after the crown")
+	if only == nil or only == "after" then
+		local w = kai
+		local st = S.HunterLive.progress.stateOf(w.session)
+		local Crown = t.h.require(t.h.sharedRoot.Games.BitLeveling.CrownGates)
+		local view0, tier0, cap0 = U.view, U.tierOf, U.cap
+		local class = S.HunterLive.classKeyOf and S.HunterLive.classKeyOf(w.session) or "fighter"
+		st.up = { [class] = 3 }
+		U.tierOf = function()
+			return 3
+		end
+		local A = U.after
+		w.life.flags.up_monarch = true
+		local turnNow = select(2, Crown.week(os.time()))
+		local def = Crown.weeks[turnNow]
+		local r = w.call("hwCrownGate", {})
+		check(type(r) == "table", "the class page's button answers", r and (r.error or r.toast))
+		local inst = open(w, 3, "bl_crown_gate")
+		check(inst ~= nil and inst.storyDef and type(inst.storyDef.crownGate) == "number", "the week's own Gate opens", inst and inst.title)
+		if inst then
+			local order = walk(w, inst)
+			check(inst.state == "won" and order == "1,2,3", "walked in one go", tostring(inst.state) .. " " .. order)
+			check(inst.trialTook ~= nil and not inst.freeUntil and w.life.flags["trial_at_" .. class .. "_3"] == nil, "timed, no hall kept, no second crowning", inst.trialTook)
+			A.record(w.p, 300)
+			A.record(w.p, 280)
+			A.record(w.p, 290)
+			local v = A.view(w.p)
+			check(v.best ~= nil and v.best <= 280 and v.place == 1 and v.top[1].you == true, "the best time is on the board", v.best)
+			D.leave(w.p)
+		end
+		-- every oath is kept by the Gate itself
+		local pick = D.classTrial.pick
+		local kept = {}
+		for i, wk in Crown.weeks do
+			local own = table.clone(wk)
+			own.safe, own.rooms, own.class, own.once = true, wk.stages, class, true
+			D.classTrial.pick = function()
+				return own
+			end
+			local g = open(w, 3, "bl_crown_gate")
+			if g then
+				t.put(w.p, g.rooms[1].layout.center + V.new(0, 3, 0))
+				t.wait(4)
+				table.insert(kept, wk.oath.id .. "=" .. #alive(g.rooms[1]) .. (if wk.oath.id == "potions" then tostring(D.potion(w.p)) else ""))
+				D.leave(w.p)
+			end
+		end
+		D.classTrial.pick = pick
+		check(#kept == 4 and string.find(table.concat(kept, " "), "potions=%d+false") ~= nil, "each week's Gate opens, with its oath", table.concat(kept, " "))
+		local rival = open(w, 3, "bl_rival")
+		check(rival ~= nil and rival.storyDef and rival.storyDef.rival == true, "another Monarch's Gate opens", rival and rival.title)
+		if rival then
+			t.put(w.p, rival.rooms[1].layout.center + V.new(0, 3, 0))
+			t.wait(12)
+			local b = rival.boss and rival.boss.m
+			check(b ~= nil and b.kind == "npc_hunter" and b.model:GetAttribute("Reign") == rival.storyDef.hunter.reign, "a Hunter with a crown of their own", b and b.kind)
+			if b then
+				local h = w.p.Character:FindFirstChildOfClass("Humanoid")
+				local hurt = 0
+				for _ = 1, 40 do
+					local before = h.Health
+					t.wait(0.5)
+					hurt += math.max(0, before - h.Health)
+					h.Health = h.MaxHealth
+				end
+				check(hurt > 0, "and they come for you", hurt)
+			end
+			local order = walk(w, rival)
+			check(rival.state == "won" and order == "1", "and can be beaten", tostring(rival.state) .. " " .. order)
+			D.leave(w.p)
+		end
+		U.view, U.tierOf, U.cap = view0, tier0, cap0
 	end
 end)

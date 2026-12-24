@@ -271,6 +271,10 @@ function Upgrades.install(L: any): any
 		end
 		-- (what the step gives, in words: Hunter/Reign)
 		out.gives = Reign.step(p.sub, out.next or Ladder.MAX)
+		local fresh = out.next and U.newMove(p.sub, out.next)
+		if out.gives and fresh then
+			out.gives = string.format("New move on %s: <b>%s</b>. %s", fresh.slot, fresh.name, out.gives)
+		end
 		local rule = Reign.byId[p.sub or ""]
 		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
 		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil
@@ -338,6 +342,16 @@ function Upgrades.install(L: any): any
 		end
 	end
 
+	-- the move a step puts in your hand (Hunter/Abilities_Monarchs: early)
+	function U.newMove(sub: string?, tier: number): any
+		for _, ab in (L.Abilities or require(hunter:WaitForChild("Abilities")) :: any).list do
+			if ab.subclass == sub and ab.early == tier then
+				return ab
+			end
+		end
+		return nil
+	end
+
 	-- a class upgraded: the record, the body, the moves, said and shown
 	local function upgrade(player: Player, session: any, tier: number, crowning: any?)
 		local st = recordOf(session)
@@ -359,6 +373,16 @@ function Upgrades.install(L: any): any
 		local mine = U.subOf(session)
 		if tier >= Ladder.MAX and mine and life and type(life.flags) == "table" and Reign.byId[mine] and U.cap(session) >= Ladder.MAX then
 			life.flags.crownPath = mine
+			if L.refresh then
+				pcall(L.refresh, player, session)
+			end
+		end
+		-- (the step's new move goes straight onto its key: the free fight is where you try it)
+		local fresh = if tier < Ladder.MAX and mine then U.newMove(mine, tier) else nil
+		if fresh and session.profile and type(session.profile.Data) == "table" then
+			local bar = if type(session.profile.Data.hlBar) == "table" then session.profile.Data.hlBar else {}
+			bar[fresh.slot] = fresh.id
+			session.profile.Data.hlBar = bar
 			if L.refresh then
 				pcall(L.refresh, player, session)
 			end

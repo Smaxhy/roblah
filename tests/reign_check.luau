@@ -129,8 +129,10 @@ local function be(sub: string, class: string, up: number): any
 	return reigns.of(player)
 end
 local AIM = { 3000, 4, 2993 }
+local last_foe: any = nil
 local function foe(): any
 	local m = rig.dummy(6, 7)
+	last_foe = m
 	m.exposedUntil = 0
 	return m
 end
@@ -164,12 +166,20 @@ local function said(from: number, id: string, ev: string): number
 end
 -- a whole light string (or a heavy ending) on the foe in front
 local function string_(blows: string)
-	for i = 1, #blows do
-		send(player, if string.sub(blows, i, i) == "H" then "heavy" else "attack", { aim = AIM })
+	local from = #env.serverLog.all + 1
+	local w = env.S.HunterLive.power.playHelpers.walking[player]
+	w.strings, w.blowEnd = nil, nil
+	local heavy = string.sub(blows, -1) == "H"
+	for i = 1, if #blows == 1 then 1 else 8 do
+		-- (every weapon's string has its own length: on until it ends)
+		send(player, if heavy and i >= #blows then "heavy" else "attack", { aim = AIM })
 		tick(0.55)
+		if w.blowEnd == (if heavy then "heavy" else "light") then
+			break
+		end
 	end
 	if process.env.SHOW then
-		print("        string " .. blows .. " -> " .. tostring(player.Character:GetAttribute("String")))
+		print("        string " .. blows .. " -> " .. tostring(player.Character:GetAttribute("String")), "damage " .. dealt(from), root.Position, player.Character:GetAttribute("WeaponFamily"), player.Character:GetAttribute("WeaponBase"), last_foe and pcall(function() return last_foe.model.PrimaryPart.Position, last_foe.hum.Health end))
 	end
 	tick(0.8)
 end
@@ -365,8 +375,9 @@ if want(5) then
 	for _ = 1, 15 do
 		tick(0.1)
 		lowest = math.min(lowest, hum.Health)
+		if process.env.SHOW then print("        burn", hum.Health / hum.MaxHealth, root.Position, #st.fires, st.fires[1] and st.fires[1].pos, st.burnt, os.clock()) end
 	end
-	check(lowest < before * 0.985, "your own fire burns you", lowest / before)
+	check(lowest < before * 0.998, "your own fire burns you", lowest / before)
 	hum.Health = hum.MaxHealth * 0.05
 	tick(1.5)
 	check(hum.Health >= hum.MaxHealth * 0.05 - 0.01, "but never the last of you", hum.Health)

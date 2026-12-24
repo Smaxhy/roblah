@@ -162,6 +162,41 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		para(body, string.format("<b>%s</b>%s\n%s", v.reign.name, if v.reign.now then "  ·  " .. v.reign.now else "", v.reign.cost or ""), 25, C.gold)
 	end
 
+	-- after the crown: the week's Gate, its board and the way in (server/HunterLive/AfterCrown)
+	if v.after then
+		local a = v.after
+		local function clock(t: number): string
+			return string.format("%d:%02d", t // 60, math.floor(t % 60))
+		end
+		Kit.heading(body, a.title or "The Crown Gate", 26, string.format("%d day%s left", a.days or 0, if a.days == 1 then "" else "s"))
+		local lines = { string.format("One Gate a week, for Monarchs, against the clock. This week: <b>%s</b> %s", a.keeper or "", a.oath or "") }
+		for i, r in a.top or {} do
+			table.insert(lines, string.format("%d.  %s%s  ·  %s", i, if r.you then "<b>You</b>" else r.name, "", clock(r.time)))
+		end
+		if #(a.top or {}) == 0 then
+			table.insert(lines, "Nobody has a time yet.")
+		elseif a.best and (a.place or 0) > 5 then
+			table.insert(lines, string.format("%d.  <b>You</b>  ·  %s", a.place, clock(a.best)))
+		end
+		para(body, table.concat(lines, "\n"), 27, C.text)
+		local holder = make("Frame", { Name = "CrownGate", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 28 }, body)
+		local going = false
+		Kit.button(holder, "GO TO THE CROWN GATE", C.gold, function()
+			if going then
+				return
+			end
+			going = true
+			local r = call("hwCrownGate")
+			going = false
+			if r and r.ok then
+				toast(r.toast, C.gold)
+				LadderPanel.close()
+			else
+				toast((r and r.error) or "Try again.", C.warn)
+			end
+		end, { name = "CrownGate", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(240, 40), z = Z + 4 })
+	end
+
 	-- the Monarch at the top of the subclass
 	if v.monarch then
 		Kit.heading(body, "At the top", 30, nil)
