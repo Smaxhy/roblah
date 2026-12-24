@@ -1008,7 +1008,7 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,inst.storyDef and inst.storyDef.trial.lead) end
         m.dungeon = inst.id
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation

@@ -148,6 +148,17 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			para(body, table.concat(bits, "\n"), 21, C.text)
 		end
 		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
+		-- (three tries a year, and what a win puts in your hands)
+		if v.triesMax and v.triesMax > 0 then
+			para(body, string.format("Tries left this year: <b>%d / %d</b>", v.tries or 0, v.triesMax), 23, C.text)
+		end
+		if v.gives then
+			para(body, "<b>" .. (v.nextMark or "Next") .. " gives you</b>  ·  " .. v.gives, 24, C.text)
+		end
+	end
+	-- the thing only this Monarch has (Hunter/Reign)
+	if v.reign then
+		para(body, string.format("<b>%s</b>%s\n%s", v.reign.name, if v.reign.now then "  ·  " .. v.reign.now else "", v.reign.cost or ""), 25, C.gold)
 	end
 
 	-- the Monarch at the top of the subclass

@@ -167,6 +167,9 @@ function ClassTrial.install(H: any): any
 			m.hum.Health = m.hum.MaxHealth
 			m.lastHp = m.hum.Health
 		end
+		if m and stage and stage.dmg then
+			m.def.dmg *= stage.dmg
+		end
 		return m
 	end
 	local function say(inst: any, line: string, tone: string?)
