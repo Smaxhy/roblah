@@ -461,7 +461,7 @@ function HunterForge.install(S)
 		-- each client that comes near, client/ForgeSets from Hunter/ForgePlace; what a body can bump
 		-- into, the anvil and the prompt are the server's and the same for all)
 		for _, ch in stall:GetChildren() do
-			if ch ~= counter then
+			if ch.Name ~= "Counter" then
 				ch:Destroy()
 			end
 		end

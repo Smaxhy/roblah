@@ -134,7 +134,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		pcall(function()
 			top = math.max(36, (game:GetService("GuiService"):GetGuiInset()).Y)
 		end)
-		return math.max(0, top - screen.AbsolutePosition.Y)
+		local at = 0
+		pcall(function()
+			at = screen.AbsolutePosition.Y
+		end)
+		return math.max(0, top - at)
 	end
 	local function place()
 		local drop = under()
@@ -745,16 +749,25 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end })
 				if isPick("crystal", r.kind) then
 					say(foot, "From", "From " .. tostring(r.from) .. ".", 13, C.sub)
-					local some = {}
-					for g = 1, 5 do
-						if (r.n[g] or 0) >= (craft.ratio or 4) and #some < 3 then
-							table.insert(some, { name = "Refine" .. g, text = string.format("%d %s to 1 %s", craft.ratio or 4, LETTERS[g], LETTERS[g + 1]), style = "secondary", onClick = function()
+					local ratio = craft.ratio or 4
+					local some = 0
+					for g = 5, 1, -1 do
+						local times = (r.n[g] or 0) // ratio
+						if times > 0 and some < 2 then
+							some += 1
+							local row2 = { { name = "Refine" .. g, text = string.format("%d %s to 1 %s", ratio, LETTERS[g], LETTERS[g + 1]), style = "secondary", onClick = function()
 								simple("crRefine", { kind = r.kind, grade = g })
-							end })
+							end } }
+							if times > 1 then
+								table.insert(row2, { name = "RefineAll" .. g, text = string.format("%d %s to %d %s", times * ratio, LETTERS[g], times, LETTERS[g + 1]), style = "secondary", onClick = function()
+									simple("crRefine", { kind = r.kind, grade = g, n = times })
+								end })
+							end
+							second(foot, row2)
 						end
 					end
-					if #some > 0 then
-						second(foot, some)
+					if some > 0 then
+						say(foot, "RefineNote", "There is a small fee. A higher grade works where a lower one is asked.", 13, C.faint)
 					else
 						say(foot, "NoRefine", string.format("Refining turns %d of one grade into 1 of the next.", craft.ratio or 4), 13, C.faint)
 					end
@@ -794,7 +807,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				choose("recipe", r.id)
 			end })
 			if isPick("recipe", r.id) then
-				say(foot, "Needs", "Takes " .. tostring(r.needs) .. ".", 14, C.text)
+				say(foot, "Needs", "Takes " .. tostring(r.needs) .. "." .. (if r.parts then string.format(" The %d missing part%s are made on the way.", r.parts, if r.parts == 1 then "" else "s") else ""), 14, C.text)
 				primary("Craft it", r.ok, (r.missing or {})[1], function()
 					local res = ask("crCraft", { id = r.id })
 					if res then

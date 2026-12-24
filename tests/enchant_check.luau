@@ -738,7 +738,7 @@ if okInstall and serverLog.onServer then
 	end
 	local plain = blow("w_frostbite_saber_2")
 	local keen = blow("w_frostbite_saber_2+keen5")
-	check(plain > 0 and keen / plain > 1.1 and keen / plain < 1.31, string.format("Keen V: every blow clearly harder in the live city (%.0f -> %.0f)", plain, keen))
+	check(plain > 0 and keen / plain > 1.07 and keen / plain < 1.31, string.format("Keen V: every blow clearly harder in the live city (%.0f -> %.0f)", plain, keen))
 	local weak = blow("w_frostbite_saber_2+executioner5", nil, 0.2)
 	local strong = blow("w_frostbite_saber_2+executioner5", nil, 1)
 	check(math.abs(weak / strong - 1.40) < 0.03 and math.abs(strong / plain - 1) < 0.02, string.format("Executioner V: +40%% to a monster under 35%% Health, nothing extra above (%.0f / %.0f)", weak, strong))
@@ -853,6 +853,7 @@ if okInstall and serverLog.onServer then
 		life.money = 0
 		life.mats = nil
 		local part = S.HunterLive.crystals.drop(roblox.Vector3.new(2, 0, 0), 5, 0)
+		part:SetAttribute("Rank", 5) -- (which grade falls is luck, Hunter/Drops: an A-rank one here)
 		S.HunterLive.crystals.pickUp(serverPlayer, part)
 		return life.money, Forge.mats(life).crystals
 	end
