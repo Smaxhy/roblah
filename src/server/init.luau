@@ -67,6 +67,7 @@ local TEMPLATE = {
 	difficulty = nil, -- the difficulty last picked (the start screen remembers it)
 	flags = {}, -- seenIntro, tutorialDone
 	-- dailyGoals = nil (today's three goals: Games/BitLeveling/DailyGoals, server/Opening)
+	-- guild = nil (the guild this player founded: name, logo, members; server/HunterLive/GuildBook)
 	-- opening = nil (what the last life handed down to the next: Games/BitLeveling/Opening)
 	-- life = nil (the current life lives here once started)
 }
@@ -93,6 +94,11 @@ local function titleCase(s: string): string
 end
 
 -- Player-typed names must go through Roblox's text filter before anyone sees them.
+-- (one text as everybody may see it; it errors when the filter can't be reached)
+local function throughFilter(player: Player, text: string): string
+	local filtered = TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
+	return filtered:GetNonChatStringForBroadcastAsync()
+end
 local function filterName(player: Player, raw: any): string?
 	if type(raw) ~= "string" then
 		return nil
@@ -104,10 +110,7 @@ local function filterName(player: Player, raw: any): string?
 	if #cleaned < 2 then
 		return nil
 	end
-	local ok, result = pcall(function()
-		local filtered = TextService:FilterStringAsync(cleaned, player.UserId, Enum.TextFilterContext.PublicChat)
-		return filtered:GetNonChatStringForBroadcastAsync()
-	end)
+	local ok, result = pcall(throughFilter, player, cleaned)
 	if not ok or type(result) ~= "string" or string.find(result, "#", 1, true) then
 		return nil
 	end
@@ -128,10 +131,7 @@ local function filterOfficeText(player: Player, raw: any, maxLen: number): strin
 	if #cleaned < 2 then
 		return nil
 	end
-	local ok, result = pcall(function()
-		local filtered = TextService:FilterStringAsync(cleaned, player.UserId, Enum.TextFilterContext.PublicChat)
-		return filtered:GetNonChatStringForBroadcastAsync()
-	end)
+	local ok, result = pcall(throughFilter, player, cleaned)
 	if not ok or type(result) ~= "string" or string.find(result, "#", 1, true) then
 		return nil
 	end
@@ -1302,7 +1302,9 @@ startHunterRecord(data)
 	end
 
 	-- one-time flags the client keeps on the account (seen the intro, done the tutorial)
-	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true }
+	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true,
+		-- (client/UI/FirstTips: one line the first time, once per account)
+		tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true, tipLevel = true, tipForge = true }
 	function handlers.setFlag(_player, session, payload)
 		if type(payload) ~= "table" or not FLAG_KEYS[payload.key] then
 			return { ok = false, error = "Bad request." }
@@ -1497,6 +1499,9 @@ startHunterRecord(data)
 		elseif payload.key == "notices" and (payload.value == "all" or payload.value == "important" or payload.value == "quiet") then
 			-- (client/Notices) what may come up on the screen by itself
 			data.settings.notices = payload.value
+		elseif payload.key == "tips" and type(payload.value) == "boolean" then
+			-- (client/UI/FirstTips) the lines that say what to do the first time
+			data.settings.tips = payload.value
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value
@@ -1913,6 +1918,7 @@ startHunterRecord(data)
 		helloHooks = helloHooks,
 		responseHooks = responseHooks,
 		filterName = filterName,
+		filterText = throughFilter,
 		Avatar = Avatar,
 		canUseCosmetic = canUseCosmetic,
 		lifeResponse = lifeResponse,

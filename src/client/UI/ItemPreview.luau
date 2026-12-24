@@ -509,6 +509,11 @@ function ItemPreview.weapon(parent: Instance?, gearId: string, opts: any?): any
 	local model = Instance.new("Model")
 	model.Name = "Item"
 	local parts, info = weaponModel(model, gearId)
+	-- (a list's small picture: the lighter meshes, client/KitDresser)
+	local size = opts.size
+	if opts.light or (size and size.X.Scale == 0 and size.X.Offset <= 130) then
+		model:SetAttribute("SmallPicture", true)
+	end
 	local rar = ItemPreview.rarity(info and info.stars or 1, info and info.shiny)
 	local f, vp = holder(parent, opts, rar.color, rar.label)
 	if info then
@@ -821,9 +826,13 @@ end
 
 -- PICTURES FOR A GRID: ItemPreview.lazy(slot, item, opts) draws the item into `slot` when it is on
 -- the screen, one a frame, so a bag of eighty things opens at once and a phone never stalls.
+-- One that has gone well off the screen is let go, and drawn again when it's back: only what can be
+-- seen costs anything.
 local waiting: { any } = {}
+local drawnNow: { any } = {}
 local filling = false
-local function onScreen(f: GuiObject): boolean
+local function onScreen(f: GuiObject, margin: number?): boolean
+	local far = margin or 60
 	-- (a size that can't be read is drawn: only one that was read and is nothing waits)
 	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize", Vector2.new(60, 60))
 	if s.X <= 2 then
@@ -832,7 +841,7 @@ local function onScreen(f: GuiObject): boolean
 	local at = f:FindFirstAncestorWhichIsA("ScrollingFrame")
 	while at do
 		local p, z = Kit.measure(at, "AbsolutePosition"), Kit.measure(at, "AbsoluteSize", Vector2.new(60, 600))
-		if a.Y > p.Y + z.Y + 60 or a.Y + s.Y < p.Y - 60 then
+		if a.Y > p.Y + z.Y + far or a.Y + s.Y < p.Y - far then
 			return false
 		end
 		at = at:FindFirstAncestorWhichIsA("ScrollingFrame")
@@ -840,14 +849,19 @@ local function onScreen(f: GuiObject): boolean
 	return true
 end
 function ItemPreview.lazy(slot: GuiObject, item: any, opts: any?)
-	table.insert(waiting, { slot = slot, item = item, opts = opts or {} })
+	opts = table.clone(opts or {})
+	if opts.light == nil then
+		opts.light = opts.spin ~= true -- (a turning one is the big picture of a page)
+	end
+	table.insert(waiting, { slot = slot, item = item, opts = opts })
 	if filling then
 		return
 	end
 	filling = true
 	task.spawn(function()
 		task.wait()
-		while #waiting > 0 do
+		local looked = 0
+		while #waiting > 0 or #drawnNow > 0 do
 			local drew = false
 			for i = #waiting, 1, -1 do
 				if waiting[i].slot.Parent == nil then
@@ -857,9 +871,27 @@ function ItemPreview.lazy(slot: GuiObject, item: any, opts: any?)
 			for i, w in waiting do
 				if onScreen(w.slot) then
 					table.remove(waiting, i)
-					pcall(ItemPreview.item, w.slot, w.item, w.opts)
+					local ok, h = pcall(ItemPreview.item, w.slot, w.item, w.opts)
+					w.handle = if ok and type(h) == "table" then h else nil
+					if w.handle then
+						table.insert(drawnNow, w)
+					end
 					drew = true
 					break
+				end
+			end
+			if not drew and os.clock() - looked > 0.4 then
+				looked = os.clock()
+				for i = #drawnNow, 1, -1 do
+					local w = drawnNow[i]
+					if w.slot.Parent == nil then
+						table.remove(drawnNow, i)
+					elseif not onScreen(w.slot, 500) then
+						table.remove(drawnNow, i)
+						pcall(w.handle.destroy)
+						w.handle = nil
+						table.insert(waiting, w)
+					end
 				end
 			end
 			task.wait(if drew then nil else 0.2)

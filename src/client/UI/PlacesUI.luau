@@ -50,8 +50,8 @@ local function picture(parent: Instance, id: string, tier: number, detail: strin
 		local h = if house then math.max(set.height, house.w * 0.62) + 6 else set.height + 13
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 28
-		local far = math.max(h, 36) * 2.35
-		cam.CFrame = CFrame.lookAt(Vector3.new(far * 0.42, h * 0.55 + 8, far * 0.92), Vector3.new(0, h * 0.44, 0))
+		local far = math.max(h, 36) * 2.6
+		cam.CFrame = CFrame.lookAt(Vector3.new(far * 0.42, h * 0.55 + 8, far * 0.92), Vector3.new(0, h * 0.42, 0))
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 	end)
@@ -171,7 +171,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local h = view.my.homes[house]
 			name, price = h and h.name or "A home", h and h.price or 0
 		else
-			name, price = r and r.name or id, r and r.next and r.next.price or 0
+			local own = mine and view.my.places[id]
+			name, price = own and own.name or r and r.name or id, r and r.next and r.next.price or 0
 		end
 		local real = if house then "home" else id
 		local b = new("TextButton", { Name = "Lot_" .. id, Text = "", AutoButtonColor = false, BackgroundColor3 = if mine then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new(((i - 1) % columns) / columns, 0, 0, math.floor((i - 1) / columns) * 146), Size = UDim2.new(1 / columns, -8, 0, 138), ZIndex = Z, Parent = host }, { Kit.corner(8) })
@@ -443,7 +444,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end }, { name = "Never", text = "My home", style = "ghost", onClick = function()
 			choose("home", "building")
 		end } })
-		local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
+		local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
 		picture(pic, id, 1, if low then "lite" else "full", Z + 1)
 		Kit.text({ Name = "PlaceName", Text = h.name, FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(h.address)
@@ -477,7 +478,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end } })
 		local look = if id == "home" then p.home or "home_rooftop" else id
 		if look then
-			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
+			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
 			picture(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
 		end
 		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })

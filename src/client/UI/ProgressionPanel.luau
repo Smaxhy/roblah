@@ -52,6 +52,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local SharedKit = require(script.Parent:WaitForChild("Kit")) :: any
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local F = Theme.fonts
@@ -127,7 +128,7 @@ function ProgressionPanel.close()
 		end)
 		c.root:Destroy()
 		if c.onClose then
-			pcall(c.onClose)
+			task.spawn(c.onClose) -- (it may ask the server: closing, and the way to your life, never wait for that)
 		end
 	end
 end
@@ -339,15 +340,33 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			pcall(o.onView, v)
 		end
 	end
+	if type(o.view) ~= "table" then
+		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch. It used to
+		-- show a Hunter Level 1 with nothing on it)
+		local wait: any
+		wait = SharedKit.fetch({ parent = gui, name = "ProgressionPanel", title = "Skill tree", page = true, zIndex = 44, onClose = function()
+			ProgressionPanel.close()
+		end }, function()
+			local res = call("hwProg")
+			return res and res.prog
+		end, function(view)
+			local with = table.clone(o)
+			with.view = view
+			current = nil
+			ProgressionPanel.open(gui, with)
+		end)
+		if not wait.closed then
+			current = { root = wait.frame, conns = {}, onClose = o.onClose, receive = function() end }
+		end
+		return nil
+	end
 	local input = o.input or (if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys")
 	local narrow = Kit.narrow(gui)
 	local Z = 44
 
 	local self: any = nil -- (named before the window: its X closes this)
 	local frame, scrim = Kit.modal(gui, "ProgressionPanel", 1320, 860, Z, function()
-		if self then
-			self:close()
-		end
+		ProgressionPanel.close()
 	end)
 	self = { root = scrim, conns = {}, onClose = o.onClose }
 	current = self
@@ -361,10 +380,6 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	end
 
 	local view: any = o.view
-	if type(view) ~= "table" then
-		local res = call("hwProg")
-		view = res and res.prog
-	end
 	if type(view) ~= "table" then
 		view = { level = 1, xp = 0, into = 0, need = P.xpFor(1), available = 0, points = 0, shards = 0, classKey = "none", spent = {}, respec = {}, facts = {}, state = P.newState() }
 	end

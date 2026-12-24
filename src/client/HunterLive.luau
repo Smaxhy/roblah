@@ -163,6 +163,8 @@ function HunterLive.start(opts: any?)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
+	-- (a guild's logo and name over its members' heads)
+	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -193,15 +195,8 @@ function HunterLive.start(opts: any?)
 	local R6Rig = require(Hunter:WaitForChild("R6Rig"))
 	local Backdrops = (opts and opts.backdrops) or {}
 
-	local function call(action: string, payload: any?): any
-		local ok, res = pcall(function()
-			return Request:InvokeServer(action, payload)
-		end)
-		if not ok or type(res) ~= "table" then
-			return nil
-		end
-		return res
-	end
+	-- (client/Net: a time limit, and asked again when the server was busy with another question)
+	local call = (require(script.Parent:WaitForChild("Net")) :: any).caller(Request)
 	HunterLive.call = call
 
 	local fxRoot = make("Folder", { Name = "HunterLiveFx" }, Workspace)
@@ -810,6 +805,7 @@ function HunterLive.start(opts: any?)
                 if not r or not r.ok then toast((r and r.error) or "Invitation expired.",C.crimsonHi) end
             end)
             row("Above your rank, rewards are reduced.",2)
+            if d.level then row("You'll both play on "..d.level..": the harder of your two.",3) end
         elseif d.raidInvite then
             row(d.raidInvite.." invited you to a raid",0)
             local function join(carried)
@@ -825,7 +821,7 @@ function HunterLive.start(opts: any?)
             end
             row("Join raid",1,function() join(false) end)
         else
-            row("Choose who goes in with you.",0)
+            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
             -- (what your life outside lends you in here, in one line: life.loops)
             local lends=HunterLive.lifeLends and HunterLive.lifeLends()
             if lends then row(lends,90) end
@@ -2052,6 +2048,20 @@ function HunterLive.start(opts: any?)
 			return a.ab.name < b.ab.name
 		end)
         footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,pickSlot)
+		-- (never a blank list: on its way, didn't come, or nothing fits)
+		if #rows == 0 then
+			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
+			if any then
+				GuiKit.note(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ". Press ALL to see the rest.", 1)
+			elseif barState.asked == "failed" then
+				GuiKit.failed(list, 1, nil, function()
+					panel.Visible = false
+					HunterLive.openLoadout()
+				end)
+			else
+				GuiKit.note(list, if barState.asked then "No moves yet. You get your first ones when you awaken." else "Loading...", 1)
+			end
+		end
 		for i, r in rows do
 			if i > 80 then
 				break
@@ -2090,13 +2100,17 @@ function HunterLive.start(opts: any?)
 			panel.Visible = false
 			return
 		end
-		local res = call("hwSkillBar")
-		if res and res.bar then
-			barState = res.bar
-		end
+		-- (up at once with the moves you had; then as the server has them)
 		refreshChips()
 		panel.Visible = true
 		rebuild()
+		local res = call("hwSkillBar")
+		barState = if res and res.bar then res.bar else barState
+		barState.asked = if res and res.bar then "here" else "failed"
+		if panel.Visible then
+			refreshChips()
+			rebuild()
+		end
 	end
 	HunterLive.openLoadout = openLoadout
 
@@ -3053,6 +3067,20 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
+	function HunterLive.tipFacts(): any
+		local ch = player.Character
+		local inside = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
+		local room = type(dungeon) == "table" and dungeon.room
+		return {
+			gate = inside,
+			near = nearest ~= nil,
+			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			busy = Cinematics.active() == true or ch == nil,
+		}
+	end
+
 	-- ── cutscenes and the camera: what they need to know of this client ──
 	Cinematics.configure({
 		root = fxRoot,
@@ -3660,7 +3688,7 @@ function HunterLive.start(opts: any?)
 			menuUp = true
 			return true
 		end
-		for _, name in { "Bag", "Taxi", "CityMap", "CityBag", "Residences", "RaidOptions", "HomeBrief", "ControlsLayer" } do
+		for _, name in { "Bag", "Taxi", "CityMap", "CityBag", "Residences", "GuildMaker", "RaidOptions", "HomeBrief", "ControlsLayer" } do
 			local p2 = gui:FindFirstChild(name)
 			if p2 and p2:IsA("GuiObject") and p2.Visible then
 				menuUp = true
@@ -3877,8 +3905,12 @@ function HunterLive.start(opts: any?)
     if bag then bag:Destroy() end
     local old=gui:FindFirstChild("CityMap")
     if old then old:Destroy() return end
-    local res=call("hwPlaces",{})
-    if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
+    -- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
+    GuiKit.fetch({parent=gui,name="CityMap",title="Map",size=Vector2.new(480,640),zIndex=80},function(h)
+        local r=call("hwPlaces",{})
+        h.words=r and r.error
+        return if r and r.places then r else nil
+    end,function(res)
     places=res.places
     local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Salt pans","Gull Hill","Jungle brood","Ravine","Cliff hive","Drowned cove","Fallen crown","Lighthouse","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
@@ -3905,8 +3937,20 @@ function HunterLive.start(opts: any?)
             end
         end
     end
+    -- (two places close by don't lie on each other, nor on you: the later one steps aside)
+    local set={Vector2.zero}
     local function pin(v,t,color)
-     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5+.44*(v.X-here.X)/size,.5+.42*(v.Z-here.Z)/size),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
+     local at=Vector2.new(195*(v.X-here.X)/size,90*(v.Z-here.Z)/size)
+     if t~="" then
+      for try=0,24 do
+       local a,r=try*2.4,try*3.2
+       local p=Vector2.new(math.clamp(at.X+math.cos(a)*r,-196,196),math.clamp(at.Y+math.sin(a)*r,-92,92))
+       local free=true
+       for _,q in set do if (p-q).Magnitude<27 then free=false break end end
+       if free or try==24 then at=p table.insert(set,p) break end
+      end
+     end
+     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,math.floor(at.X),.5,math.floor(at.Y)),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
      make("UICorner",{CornerRadius=UDim.new(1,0)},b)
      return b
     end
@@ -3924,7 +3968,7 @@ function HunterLive.start(opts: any?)
     end
     -- (you, in the middle: always over the rest)
     local me=pin(here,"",C.accent)
-    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3
+    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3 me.Active=false me.Interactable=false
     make("UIStroke",{Color=C.text,Thickness=2},me)
     -- the ways to get about, then the places
     local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
@@ -3941,6 +3985,7 @@ function HunterLive.start(opts: any?)
      pin(point,tostring(i)).Activated:Connect(route)
      GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." studs",height=44,selected=target==name,onClick=route})
     end
+    end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
@@ -4137,6 +4182,14 @@ function HunterLive.start(opts: any?)
 			panel.Visible = false
 		end },
 	} })
+	-- (K: whichever of the three is up, the same key closes it)
+	HunterLive.openProgress = function()
+		if classPages.at() then
+			classPages.closed()
+		else
+			openProgress()
+		end
+	end
 	progDock = place("skills", function()
 		classPages.open()
 	end)

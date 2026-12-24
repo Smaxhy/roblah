@@ -328,7 +328,7 @@ end
 -- ── going in alone, or together ──
 -- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
 -- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.34, peerDmg = 0.07, most = 5 }
+Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.4, peerDmg = 0.12, most = 5 }
 function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
 	local P = Scaling.PARTY
 	local g = math.clamp(gap, 0, 3)

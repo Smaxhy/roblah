@@ -186,7 +186,7 @@ function Desk.update(gui,root,call,toast,sound,d)
     if not chip or not chip.Parent then
         local T=Theme.colors
         chip=Kit.new("TextButton",{Name="Rally",Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,0),Position=U.new(.5,0,0,46),Size=U.new(.85,0,0,46),BackgroundColor3=T.panel,BackgroundTransparency=.1,BorderSizePixel=0,ZIndex=19,Parent=gui},{
-            Kit.new("UISizeConstraint",{MaxSize=Vector2.new(380,46)}),Kit.Kit.corner(10),
+            Kit.new("UISizeConstraint",{MaxSize=Vector2.new(380,46)}),Kit.corner(10),
         })
         chip.Activated:Connect(function()Desk.open(gui,call,toast)end)
         for i=1,2 do

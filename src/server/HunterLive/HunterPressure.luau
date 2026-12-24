@@ -5,10 +5,11 @@
 -- The size of the party is handled apart (Dungeon.raidScale).
 -- RANK ITSELF IS NEVER ANSWERED: a Hunter over the Gate's rank is measured against a typical one of
 -- their OWN rank, so an A-rank walks into a B Gate with all of the lead the rank gave them.
+-- Except on Extreme (`answers`): there it is answered like any other strength.
 return function(sessions, PW, Scaling, rankOf)
 	-- kind: "boss" | "elite"; not said: read from the monster itself, else one of the pack (Dungeon
 	-- raises some of those later: Scaling.promote)
-	return function(m, players, rank, kind)
+	return function(m, players, rank, kind, answers)
 		if m.pressure then
 			return
 		end
@@ -16,7 +17,7 @@ return function(sessions, PW, Scaling, rankOf)
 		for _, p in players do
 			local session = sessions[p]
 			if session then
-				local own = rankOf and rankOf(session) or rank
+				local own = not answers and rankOf and rankOf(session) or rank
 				table.insert(leads, PW.lead(session, math.max(rank, own)))
 			end
 		end

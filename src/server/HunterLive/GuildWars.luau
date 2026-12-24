@@ -673,7 +673,7 @@ local function guildOf(player: Player): any
 	return L.S.cityGuild and L.S.cityGuild(player)
 end
 local function sideFor(g: any): any
-	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild" }
+	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild", logo = g.logo }
 end
 
 function GuildWars.install(l: any)
@@ -684,7 +684,7 @@ function GuildWars.install(l: any)
 	function handlers.gwState(player: Player, session: any)
 		local g = guildOf(player)
 		local life = L.lifeOf(session)
-		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), leader = g ~= nil and g.owner == player }
+		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), logo = g and g.logo, leader = g ~= nil and g.owner == player }
 		local war = g and GuildWars.warOf(g)
 		if war then
 			out.war = GW.view(war, sideOf(war, player), os.clock())
@@ -700,7 +700,7 @@ function GuildWars.install(l: any)
 		out.guilds = {}
 		for _, og in (S.cityGuilds and S.cityGuilds()) or {} do
 			if og ~= g then
-				table.insert(out.guilds, { id = og.id, name = S.cityGuildName(og), busy = GuildWars.warOf(og) ~= nil })
+				table.insert(out.guilds, { id = og.id, name = S.cityGuildName(og), logo = og.logo, busy = GuildWars.warOf(og) ~= nil })
 			end
 		end
 		local gw = life and life.gw

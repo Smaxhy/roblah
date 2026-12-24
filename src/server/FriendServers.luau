@@ -498,7 +498,6 @@ function FriendServers.install(S: any, opts: any?): any
 			data.trip = {
 				to = dest.own or "", id = o.trip, t = os.time(), walk = walk or nil,
 				leader = o.group and o.group.leader or nil, name = o.group and o.group.name or nil,
-				guild = S.guildCarry and S.guildCarry(p) or nil,
 			}
 		end)
 		if ok then
@@ -687,9 +686,7 @@ function FriendServers.install(S: any, opts: any?): any
 		if not on then
 			return nil
 		end
-		if trip.guild and S.guildArrive then
-			pcall(S.guildArrive, p, trip.guild)
-		end
+		-- (their guild is in its owner's save, and opens as they walk in: HunterLive/Residences)
 		local life = lifeOf(session)
 		if not life then
 			return "menu"

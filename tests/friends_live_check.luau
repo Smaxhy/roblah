@@ -113,12 +113,13 @@ Rig.run("friends_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	S.Crews.gather(501, { 501, 502 }, 502)
 	local crew = S.Crews.crewOf(502)
 	check(crew and crew.leader == 501 and #crew.members == 2 and crew.syncAge == false, "one crew, Hana leads it, and each ages up alone")
-	-- their guild goes with them
-	S.guildArrive(jun.p, { owner = 501, id = 2 })
-	check(S.cityGuild(jun.p) == nil, "Jun arrives before the owner of his guild")
-	S.guildArrive(hana.p, { owner = 501, id = 2 })
+	-- their guild is on the other side too: it's in its owner's save
+	S.guildArrive(jun.p)
+	check(S.cityGuild(jun.p) == nil, "Jun arrives before the owner of the guild")
+	S.sessions[hana.p].profile.Data.guild = { v = 1, name = "Amber Falcons", made = 1, named = 0, drawn = 0, members = { ["502"] = "Jun" } }
+	S.guildArrive(hana.p)
+	t.wait(1)
 	local g = S.cityGuild(hana.p)
-	check(g and g.owner == hana.p and S.cityGuild(jun.p) == g, "she arrives: the same guild, and both are in it")
-	local note = S.guildCarry(jun.p)
-	check(note and note.owner == 501 and note.id == 2, "and it can go along again")
+	check(g and g.owner == hana.p and g.name == "Amber Falcons" and S.cityGuild(jun.p) == g, "she arrives: the same guild, and both are in it")
+	check(S.guildLogoOk and S.guildLogoOk(g.logo), "with a logo that every server can check")
 end)
