@@ -2108,6 +2108,7 @@ function App.start()
 				local look = life.appearance
 				return {
 					age = life.age,
+					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
 						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
@@ -2177,10 +2178,20 @@ function App.start()
 	end
 
 	-- (v0.19) THE PARTY (UI/PartySheet) and one person's profile (UI/NpcProfile)
+	-- something you chose in the city that is a card in your life: you go there, where it is
+	local function toItsCard(res: any)
+		if type(res) == "table" and res.life and (res.life.waiting or 0) > 0 and inLiveCity() then
+			local ok, HL = pcall(require, script.Parent:WaitForChild("HunterLive"))
+			if ok and (HL :: any).goLife then
+				task.spawn((HL :: any).goLife)
+			end
+		end
+	end
 	local function partyOpts(extra: any?): any
 		local o = {
 			onResponse = function(res: any)
 				applyResponse(res)
+				toItsCard(res)
 				if res and res.result and res.result.accepted == true then
 					sound("win")
 				elseif res and res.result and res.result.accepted == false then
@@ -3345,6 +3356,8 @@ function App.start()
 			end
 		end)
 	end
+
+	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
 
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()

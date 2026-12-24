@@ -355,7 +355,7 @@ function Checks.window(L: any, title: string, text: string)
 	local layer = L.layer()
 	local room = new("ScreenGui", { Name = "LifeSimModText", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 70, Parent = layer.Parent })
 	local w: any
-	w = Kit.window({ parent = room, name = "ModText", title = title, sub = "Press Ctrl+C to copy it all.", size = Vector2.new(760, 620), zIndex = 5, onClose = function()
+	w = Kit.window({ parent = room, name = "ModText", kind = "mod", title = title, sub = "Press Ctrl+C to copy it all.", size = Vector2.new(760, 620), zIndex = 5, onClose = function()
 		task.delay(0.2, function()
 			room:Destroy()
 		end)

@@ -187,6 +187,16 @@ function CityMenu.new(gui: Instance, o: any): any
 		end)
 		menu.corner.life = b
 	end
+	-- a quiet dot: something new behind this one
+	local function dot(b: Instance, on: boolean, z: number, at: UDim2)
+		local d = b:FindFirstChild("New") :: Frame?
+		if on and not d then
+			d = new("Frame", { Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C.accentHi, BorderSizePixel = 0, ZIndex = z, Parent = b }, { Kit.round() })
+		end
+		if d then
+			d.Visible = on
+		end
+	end
 	local function paintLife()
 		local b, item = menu.corner.life, menu.items.life
 		if not b or not item then
@@ -209,6 +219,8 @@ function CityMenu.new(gui: Instance, o: any): any
 		end)
 		local who = if ok and type(v) == "table" then v else {}
 		item.age.Text = if who.age then tostring(who.age) else ""
+		-- (a card of your life came up while you were out: it waits there)
+		dot(b, (tonumber(who.waiting) or 0) > 0, 9, UDim2.new(1, -4, 0, 4))
 		local key = tostring(who.key)
 		if item.faceKey ~= key then
 			item.faceKey = key
@@ -222,16 +234,6 @@ function CityMenu.new(gui: Instance, o: any): any
 				icon.Parent = item.face
 				Kit.raise(icon, 8)
 			end
-		end
-	end
-	-- a quiet dot: something new behind this one
-	local function dot(b: Instance, on: boolean, z: number, at: UDim2)
-		local d = b:FindFirstChild("New") :: Frame?
-		if on and not d then
-			d = new("Frame", { Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C.accentHi, BorderSizePixel = 0, ZIndex = z, Parent = b }, { Kit.round() })
-		end
-		if d then
-			d.Visible = on
 		end
 	end
 	local function news(): boolean
@@ -291,7 +293,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		bar.ZIndex = if kind == "full" or kind == "scene" then 1 elseif kind and kind ~= "results" then 200 else 6
+		bar.ZIndex = if kind == "full" or kind == "scene" or kind == "mod" then 1 elseif kind and kind ~= "results" then 200 else 6
 		paintCorner()
 	end)
 

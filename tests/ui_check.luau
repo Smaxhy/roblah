@@ -484,7 +484,7 @@ EXPECT["combat-won"] = function(h)
 	local summary = root and root:FindFirstChild("Summary") :: any
 	check(summary ~= nil and summary.Visible and #textsIn(summary, "^GATE CLEARED$") == 1, "GATE CLEARED")
 	check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
-	check(summary ~= nil and #textsIn(summary, "^CONTINUE$") == 1, "and one way on")
+	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: the city, or your life")
 end
 
 local function gateCard(kind: string?, rank: string?)

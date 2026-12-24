@@ -6922,7 +6922,7 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 		life.sceneRel = rel.id
 		table.insert(life.queue, 1, scene.id)
 		self:advance(life, report)
-		if life.pending ~= scene.id then
+		if life.pending ~= scene.id and not table.find(life.queue, scene.id) then
 			life.sceneRel = nil
 		end
 		self:checkAmbitions(life, report)
@@ -7165,6 +7165,10 @@ function Sim:view(life: any): any
 	self.viewSeq = (self.viewSeq or 0) + 1
 	if type(v) == "table" then
 		v.seq = self.viewSeq
+		-- (cards kept for when you're home from the city: Sim:advance)
+		if life.alive and not life.pending and #life.queue > 0 and self.cardsWait and self.cardsWait(life) then
+			v.waiting = #life.queue
+		end
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)
