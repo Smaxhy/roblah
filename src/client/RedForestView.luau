@@ -104,6 +104,7 @@ local function tracks(at: Vector3, dir: Vector3)
 		end)
 		if hit then
 			local f = make("Part", { Name = "Track", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Size = Vector3.new(1.3, 0.08, 2.4), Color = Color3.fromRGB(104, 124, 164), Material = Enum.Material.SmoothPlastic, Transparency = 0.35 }) -- art: the forest itself
+			make("SpecialMesh", { MeshType = Enum.MeshType.Sphere }, f) -- (a print in the snow is round, not a tile)
 			f.CFrame = CFrame.lookAt(hit.Position + Vector3.new(0, 0.05, 0), hit.Position + Vector3.new(0, 0.05, 0) + flat)
 			f.Parent = Workspace.CurrentCamera or Workspace
 			TweenService:Create(f, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 14), { Transparency = 1 }):Play()

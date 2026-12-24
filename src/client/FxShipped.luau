@@ -790,7 +790,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * D.r
-			local w = size * D.w * (if core then 0.42 else 1)
+			local w = min(size * D.w, 2.7) * (if core then 0.42 else 1) -- (a blade of light however big the swing: never a broad band)
 			local c = camera()
 			if c then
 				-- (seen from its side it is a line, from above it is all there)
