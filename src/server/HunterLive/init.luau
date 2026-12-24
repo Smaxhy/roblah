@@ -1073,7 +1073,23 @@ function HunterLive.install(S)
 			local okR, r = pcall(rankOf, S.sessions[p])
 			table.insert(walkerRanks, if okR and r then r else 0)
 		end
-		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil })
+		-- (a kind of place none of the last few city Gates of any rank were, nor the last ones anybody
+		-- walking the city was in; past S only while somebody here has the class for it)
+		local avoid, cap = table.clone(recentWorlds), 0
+		for p in walkers() do
+			local session = S.sessions[p]
+			local l = session and lifeOf(session)
+			if l then
+				pcall(function()
+					for _, id in HW.kindsOf(l) do
+						table.insert(avoid, id)
+					end
+					cap = math.max(cap, HW.plusCap(sim, l))
+				end)
+			end
+		end
+		local plus = if force and force.kind then nil else HW.plusFor(cfg, cap, avoid, math.random(), math.random())
+		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil, avoid = avoid, plus = plus })
 		if (force == nil or force.clock) and Pacing.standsIn(pacer, inc.rank, inc.kind) then
 			return nil
 		end
@@ -1083,25 +1099,12 @@ function HunterLive.install(S)
 		if inc.posted then
 			inc.readRank, inc.unseen, inc.late = inc.rank, nil, nil
 		end
-        local types=cfg.dungeons
-        if types and inc.dungeon then
-            local pool=recentWorlds[inc.rank] or {}
-            recentWorlds[inc.rank]=pool
-            if table.find(pool,inc.dungeon) then
-                for attempt=1,10 do
-                    local alt=types.pick(inc,function() return math.random() end)
-                    if alt and not table.find(pool,alt) then
-                        local def=types.byId[alt]
-                        inc.dungeon=alt
-                        inc.env=def.kind or inc.env
-                        inc.monster=def.foes or inc.monster
-                        break
-                    end
-                end
-            end
-            table.insert(pool,inc.dungeon)
-            if #pool>4 then table.remove(pool,1) end
-        end
+		if inc.dungeon then
+			table.insert(recentWorlds, inc.dungeon)
+			if #recentWorlds > 8 then
+				table.remove(recentWorlds, 1)
+			end
+		end
 		HW.lifecycle(live, inc, { mode = mode, breakDays = cfg.breakDays, capacity = HW.capacityFor(cfg, mode, cityDistrict, #incidents * 2) })
 		if inc.posted then
 			inc.broke, inc.outcome = false, "cleared"
@@ -6260,7 +6263,10 @@ function HunterLive.install(S)
 		for player, at in walkers() do
 			local okR, r = pcall(rankOf, S.sessions[player])
 			if okR and r and r > 0 then
-				table.insert(out, { at = at, rank = r, player = player, skip = now < (noneFor[player] or 0) })
+				local l = lifeOf(S.sessions[player])
+				-- (never cleared one: theirs is an E, and the short one, DungeonFirst)
+				local new = l ~= nil and r == 1 and ((HW.state(l).counts or {}).raids or 0) == 0
+				table.insert(out, { at = at, rank = r, player = player, new = new, skip = now < (noneFor[player] or 0) })
 			end
 		end
 		for _, inc in incidents do
@@ -6305,7 +6311,7 @@ function HunterLive.install(S)
 			table.insert(avoid, other.pos)
 		end
 		local site = Pacing.pickSite(pacer, Map, { by = w.at, hour = cityHour(), avoid = avoid })
-		if site and spawnIncident({ site = site, rank = Pacing.postedRank(pacer, w.rank), kind = "gate", posted = true }) then
+		if site and spawnIncident({ site = site, rank = if w.new then 1 else Pacing.postedRank(pacer, w.rank), kind = "gate", posted = true }) then
 			pacer.credit = math.min(3, (pacer.credit or 0) + c.instead)
 			pacer.postedAt = now
 		elseif not site then

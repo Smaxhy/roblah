@@ -179,7 +179,8 @@ local function flat(a: Vector3, b: Vector3): number
 end
 
 -- the walker the next posted Gate opens for: nobody's, while every walker has one near (or there
--- are as many posted as this many walkers get). walkers: { { at, rank } }, open: { { at, rank,
+-- are as many posted as this many walkers get). walkers: { { at, rank, new = never
+-- cleared one, so only an E will do } }, open: { { at, rank,
 -- posted } } the Gates anyone may sign for
 function Pacing.wantsPosted(P: any, walkers: { any }, open: { any }): any
 	local c = P.cfg.posted
@@ -198,7 +199,7 @@ function Pacing.wantsPosted(P: any, walkers: { any }, open: { any }): any
 	for _, w in walkers do
 		local has = w.skip == true
 		for _, g in open do
-			if g.rank <= w.rank + 1 and flat(g.at, w.at) <= c.walk then
+			if g.rank <= (if w.new then 1 else w.rank + 1) and flat(g.at, w.at) <= c.walk then
 				has = true
 				break
 			end

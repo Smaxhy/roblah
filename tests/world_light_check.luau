@@ -113,7 +113,7 @@ do
 	for n, id in DB.themes do
 		local mood = Moods.dungeon(id)
 		-- the darkest floor the builder will lay, and no lamp near
-		local base = Moods.floorLight(mood, DB.walkable(C(20, 20, 22)))
+		local base = Moods.floorLight(Moods.bossRoom(mood), DB.walkable(C(20, 20, 22))) -- (a boss's room is the dimmest)
 		if base < Moods.FLOOR then
 			table.insert(unlit, string.format("%s %.3f", id, base))
 		end
@@ -152,12 +152,12 @@ do
 					end
 				end
 				local color = if #floors > 0 then floors[1].Color else C(110, 110, 110)
-				local y = Moods.floorLight(mood, color, near)
+				local y = Moods.floorLight(if room.bossSpot then Moods.bossRoom(mood) else mood, color, near)
 				total += 1
 				spots += 1
 				lit += if y >= Moods.LIT then 1 else 0
 				lowest = math.min(lowest, y)
-				lowLit = math.min(lowLit, Moods.floorLight(lowMood, color, nearLow))
+				lowLit = math.min(lowLit, Moods.floorLight(if room.bossSpot then Moods.bossRoom(lowMood) else lowMood, color, nearLow))
 			end
 		end
 		worst = math.min(worst, lowest)
