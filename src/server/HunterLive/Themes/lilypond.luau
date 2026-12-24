@@ -3,7 +3,7 @@
 	height, pink lilies with a light in them, and lights that drift over the water in no hurry.
 ]]
 return function(K)
-	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
+	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local PAD, REED, PINK, WATER, MUD = rgb(104, 184, 84), rgb(146, 166, 78), rgb(250, 130, 180), rgb(54, 138, 186), rgb(96, 88, 66)
 	local function lily(b: any, at: Vector3, s: number, lit: boolean?)
 		for k = 0, 2 do
@@ -16,18 +16,20 @@ return function(K)
 	return {
 		names = { halls = { "The Shallows", "The Reed Walk", "The Wide Pads", "Heron's Corner" }, boss = "The Deep End", ["break"] = "The Broken Bank" },
 		floor = { rgb(88, 118, 74), M.Ground },
-		wall = { rgb(92, 98, 74), M.Mud },
+		wall = { rgb(82, 104, 88), M.Slate },
 		trim = { MUD, M.Mud },
 		light = rgb(255, 226, 190),
 		bright = 2.6,
 		sky = true,
 		skybox = function(b: any, rooms: { any })
-			local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(74, 92, 140), if b.red then rgb(200, 90, 80) else rgb(226, 158, 150))
+			local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(84, 104, 172), if b.red then rgb(200, 90, 80) else rgb(255, 178, 138), 70)
+			K.skyline(b, mid, size, rooms[1].floorY, { far = rgb(150, 122, 158), near = rgb(76, 96, 110), disc = rgb(255, 232, 184), cloud = rgb(255, 206, 178), red = b.red })
 			b:deco(V3(size.X, 2, size.Z), CFrame.new(mid.X, rooms[1].floorY - 40, mid.Z), dark(WATER, 0.3), M.SmoothPlastic, { name = "FarWater", role = false })
 		end,
 		door = "light",
 		arch = "arch_organic",
 		void = { WATER, M.Neon, 0.45 },
+		water = pale(WATER, 0.18),
 		islandRock = { PAD, M.Grass },
 		hazard = { id = "bubbles", name = "Bursting bubbles", shape = "circle", status = "stun", color = rgb(150, 236, 240) },
 		pieces = {
