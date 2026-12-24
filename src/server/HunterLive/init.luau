@@ -70,7 +70,7 @@ local Pacing = require(script:WaitForChild("Pacing"))
 -- what the city's news says at each stage of a Gate (pools by rank, place, mode, red, break)
 local Broadcasts = require(script:WaitForChild("Broadcasts"))
 -- the life's own home, walked into from its front door on the South Bank (bigger at every tier)
-local Homes = require(script:WaitForChild("Homes"))
+local PlaceRooms = require(script:WaitForChild("PlaceRooms"))
 -- the taxi: the quick way between the city's stops (and home)
 local Travel = require(script:WaitForChild("Travel"))
 -- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
@@ -311,9 +311,14 @@ function HunterLive.install(S)
 			return
 		end
 		local rank = math.clamp(math.floor(tonumber(inst and inst.rank) or 1), 1, 6)
-		local id = Wear.Wearables.rollDrop(function(): number
+		local id = nil
+		for _ = 1, sim:lootRolls(life, function() -- (the difficulty's loot)
 			return wearRng:NextNumber()
-		end, rank, kind, inst and inst.theme)
+		end) do
+			id = id or Wear.Wearables.rollDrop(function(): number
+				return wearRng:NextNumber()
+			end, rank, kind, inst and inst.theme)
+		end
 		if not id then
 			return
 		end
@@ -377,7 +382,8 @@ function HunterLive.install(S)
 		c.Name = "ManaCrystal"
 		c.Anchored = true
 		c.CanCollide = false
-		c.Size = Vector3.new(0.8, 1.4, 0.8)
+		local k = look.size -- (a better one is bigger)
+		c.Size = Vector3.new(0.8, 1.4, 0.8) * k
 		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
         c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
         if enchanted then
@@ -388,13 +394,13 @@ function HunterLive.install(S)
 		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
         c.Transparency=.85
         for i=-1,1 do
-            local cf=c.CFrame*CFrame.new(i*.38,-math.abs(i)*.27,0)*CFrame.Angles(0,0,-i*.45)
+            local cf=c.CFrame*CFrame.new(i*.38*k,-math.abs(i)*.27*k,0)*CFrame.Angles(0,0,-i*.45)
             for side=-1,1,2 do
                 local facet=Instance.new("WedgePart")
                 facet.Name="Prism"
                 facet.CastShadow=false
-                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)
-                facet.CFrame=cf*CFrame.new(0,0,side*.21)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
+                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)*k
+                facet.CFrame=cf*CFrame.new(0,0,side*.21*k)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
                 facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
                 facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
                 facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
@@ -453,7 +459,7 @@ function HunterLive.install(S)
             pp.GamepadKeyCode=Enum.KeyCode.ButtonY
             pp.Exclusivity=Enum.ProximityPromptExclusivity.OnePerButton
             pp.UIOffset=Vector2.new(0,-75)
-			pp.ObjectText = "Weapon cache"
+			pp.ObjectText = HW.rankLetter(r) .. " • Weapon cache"
 			pp.HoldDuration = 0.8
 			pp.MaxActivationDistance = 8
 			pp.Parent = box
@@ -1616,7 +1622,7 @@ function HunterLive.install(S)
 		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = life and life.gear, worn = wornIds })
+		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds })
 		local item = if type(o.weapon) == "table" then o.weapon else nil
 		o.name = player.Name
 		o.hair = hair
@@ -1706,6 +1712,14 @@ function HunterLive.install(S)
             end
             if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
             if Prog then pcall(Prog.down,player) end
+            if life.alive then
+                -- (another life to spend: Easy. Back on the street, whole)
+                spawnCharacter(player,session,nil)
+                local res=S.lifeResponse(session,report)
+                res.toast="You got back up. This was one of your lives."
+                S.pushTo(player,res)
+                return
+            end
             -- (YOU DIED on screen, then out of the city and the life's own end: `fell` above)
             if fell then
                 fell(player, session, report, "city")
@@ -4107,8 +4121,12 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, xpOf = function(session: any): number
+				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
+			end })
 			D = Dungeon.install({
-                tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling),
+				haul = Haul,
+                tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
 					return PW.perk(S.sessions[player], id)
@@ -4126,6 +4144,16 @@ function HunterLive.install(S)
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
 				fx = fx,
+				-- (a night in their own bed: a little more damage for the first minutes of the next Gate)
+				entered = function(player: Player)
+					local life = S.sessions[player] and lifeOf(S.sessions[player])
+					local P = sim.pack.estate and sim.pack.estate.Property
+					local rest = life and P and P.wakeInGate(life)
+					if rest and PW.playHelpers.addBuff then
+						PW.playHelpers.addBuff(player, { dmg = rest.dmg }, rest.seconds)
+						S.pushTo(player, { toast = "Well rested: +5% damage for three minutes." })
+					end
+				end,
 				-- (a life that ended in there: YOU DIED, then the life's own end)
 				fell = function(...)
 					return fell(...)
@@ -4162,6 +4190,14 @@ function HunterLive.install(S)
 					end
 				end
 				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
+				if outcome == "lost" then
+					for who in inst.players or {} do
+						local plife = S.sessions[who] and lifeOf(S.sessions[who])
+						if plife then
+							Haul.lost(plife)
+						end
+					end
+				end
 				if outcome == "won" then
 					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 					for who, st in inst.players or {} do
@@ -4181,7 +4217,15 @@ function HunterLive.install(S)
                             if r>=5 then f.eliteWins=(tonumber(f.eliteWins) or 0)+1 end
                             local bonus=if f.raidWins==1 then 5 elseif r>=5 and f.eliteWins%3==0 then 12 else 0
                             local homeTier=f.homeTier or 0
-                            local crystalsEarned=Forge.GAIN.clear[r]+bonus+(if homeTier>=1 then 1 else 0)
+                            local crystalsEarned=sim:lootCount(plife,Forge.GAIN.clear[r])+bonus+(if homeTier>=1 then 1 else 0)
+							do -- (a good clear, a run of them, the first of its rank)
+								local okH, more = pcall(Haul.won, inst, who, plife, r, crystalsEarned)
+								if okH then
+									crystalsEarned += more
+								else
+									warn("[BitLeveling] clear bonus: " .. tostring(more))
+								end
+							end
                             Forge.gain(plife,crystalsEarned,r,1)
                             if homeTier>=2 then plife.mats.frames=(plife.mats.frames or 0)+1 end
                             if homeTier>=3 then plife.mats.lenses=(plife.mats.lenses or 0)+1 end
@@ -4190,7 +4234,7 @@ function HunterLive.install(S)
                                 plife.mats.frames=(plife.mats.frames or 0)+3
                                 plife.mats.lenses=(plife.mats.lenses or 0)+3
                             end
-                            S.pushTo(who,{toast=string.format("Clear #%d  •  +%d crystals and %s core%s",f.raidWins,crystalsEarned,HW.rankLetter(r),if bonus>0 then "  •  +3 frames and lenses" else "")})
+							if bonus>0 then S.pushTo(who,{toast="+3 frames and lenses"}) end -- (the rest is on the results plate)
 							-- (weapon levels) the weapon in hand grows with the Gate it cleared
 							if Forge.Levels then
 								weaponGrow(plife, Forge.Levels.GAIN.clear * r, who)
@@ -4212,7 +4256,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						if core then
 							S.pushTo(player, { toast = "The chest held " .. (if r == 1 or r >= 5 then "an " else "a ") .. HW.rankLetter(r) .. "-rank monster core, for the Forge." })
 						end
@@ -5240,12 +5284,12 @@ function HunterLive.install(S)
 		end
 		-- (a collector's eye on the chart sells it for more)
 		local fortune = enchantsOf(life).fortune + (buildLive(life).fortune or 0) -- (builds)
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune + PW.sheet(life).effects.fortune) * mult * trophyPay + 0.5))
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune + PW.sheet(life).effects.fortune) * mult * trophyPay * sim:lootMult(life) + 0.5))
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then
@@ -5426,7 +5470,7 @@ function HunterLive.install(S)
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
   local hb=Map.harbour and Map.harbour.places or {}
-  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
  end
  function handlers.hwLive(_player)
 		local list = {}
@@ -5572,8 +5616,8 @@ function HunterLive.install(S)
                 local back=session.backAt~=nil
                 session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
-                local home=if back then {} else handlers.hwGuildHome(player,session,{op="flat"})
-                if home.inside then event:FireClient(player,{arrival=true}) end
+                -- (you wake up at home, server/HunterLive/PlaceRooms; back from your life you stand where you stood)
+                if HomesApi then pcall(HomesApi.sync,player) if not back then pcall(HomesApi.enter,player) end end
             end
             event:FireClient(player, { walk = true })
 		else
@@ -5721,7 +5765,7 @@ function HunterLive.install(S)
 		end
 		return {
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
-			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = life.gear.feet } else nil, worn = worn,
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = if Wear and Wear.hidden and Wear.hidden(life, "feet") then nil else life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
 			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
 		}
@@ -6030,8 +6074,8 @@ function HunterLive.install(S)
 		S.HunterLive.events = Ev
 	end
 
-	-- (homes) the life's home: a front door on the South Bank, and an inside that grows with the
-	-- home (a forge bench, a gear rack, a bed; out onto the street in front of it)
+	-- (what players own) the life's home and every place it has bought: a door in the street, and an
+	-- inside that grows with it (server/HunterLive/PlaceRooms)
 	-- (why a Hunter can't step away right now: in a Gate, the sparring hall, or a fight)
 	local function busyWhy(player: Player): string?
 		local w = walking[player]
@@ -6046,10 +6090,12 @@ function HunterLive.install(S)
 		return nil
 	end
 	do
-		local okH, resH = pcall(Homes.install, {
-			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world,
-			busy = function(player: Player): boolean
-				return busyWhy(player) ~= nil
+		local okH, resH = pcall(PlaceRooms.install, {
+			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world, busy = busyWhy,
+			leaveHall = function(player: Player)
+				if S.leaveResidence then
+					S.leaveResidence(player)
+				end
 			end,
 		})
 		if okH then
@@ -6069,18 +6115,10 @@ function HunterLive.install(S)
 			home = function(player: Player): CFrame?
 				local session = S.sessions[player]
 				local life = session and lifeOf(session)
-				local h = life and life.home
-				if h and HomesApi and HomesApi.street and sim.pack.homes and sim.pack.homes[h.id] then
-					return HomesApi.street
-				end
-				return nil
+				return if life and HomesApi then HomesApi.homeStreet(life) else nil
 			end,
 			leaveHome = function(player: Player)
-				if HomesApi and HomesApi.isHome(player) then
-					local ch = player.Character
-					if ch then
-						ch:SetAttribute("AtHome", nil)
-					end
+				if HomesApi then
 					HomesApi.forget(player)
 				end
 			end,
@@ -6106,10 +6144,18 @@ function HunterLive.install(S)
 	-- ── HUNTER WORK (server/HunterLive/Hunts, WorldTravel, Missions, Arcs): Red Gates and the Big
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
+	-- (a boss beaten is a trophy you can stand on a set spot of a place you own)
+	if sim.pack.estate and sim.pack.estate.Property then
+		table.insert(S.HunterLive.killHooks, function(m: any, life: any)
+			if m.boss and not m.summoned and life then
+				sim.pack.estate.Property.trophy(life, m.kind)
+			end
+		end)
+	end
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling),
+            tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
@@ -6120,11 +6166,7 @@ function HunterLive.install(S)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
 				end
-				if HomesApi and HomesApi.isHome(player) then
-					local ch = player.Character
-					if ch then
-						ch:SetAttribute("AtHome", nil)
-					end
+				if HomesApi then
 					HomesApi.forget(player)
 				end
 			end,

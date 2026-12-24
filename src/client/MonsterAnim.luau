@@ -1679,7 +1679,7 @@ DRAW.cloud = function(d)
 			pe.Size = NumberSequence.new(r * 0.5, r * 0.85)
 			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.35), NumberSequenceKeypoint.new(1, 1) })
 			pe.Parent = holder
-			pe:Emit(math.clamp(math.floor(r), 4, 12))
+			require(script.Parent:WaitForChild("FxWatch")).emit(pe, math.clamp(math.floor(r), 4, 12))
 		end)
 	end
 	effect(life + 1.6, { holder }, function(a, _ps)

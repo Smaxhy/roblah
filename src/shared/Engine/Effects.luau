@@ -79,7 +79,7 @@ function Effects.statDelta(engine, life, key: string, d: number, ctx, chance: (n
 		if mult ~= 1 then
 			d = -math.max(1, math.floor(-d * mult + 0.5))
 		end
-		if pk.hunterWorld and life.difficulty=="crisis" and life.age<=12 then
+		if pk.hunterWorld and life.age<=12 and engine:hardWorld(life) then
     d=math.max(d,-math.max(0,math.min(12,before-5)))
    end
    hitMult = mult
@@ -693,7 +693,7 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		engine:push(life, report, entry)
 	end
 
-	if pack.hunterWorld and life.difficulty=="crisis" and life.age<=12 and (result.die or life.stats[engine.vital]<=0) then
+	if pack.hunterWorld and life.age<=12 and engine:hardWorld(life) and (result.die or life.stats[engine.vital]<=0) then
   life.stats[engine.vital]=math.max(18,life.stats[engine.vital])
   engine:push(life,report,{kind="system",text="A rescue team pulled you out. Rest before you go back."})
  elseif result.die then

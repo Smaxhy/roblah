@@ -2,7 +2,7 @@
 	MY LIFE AND BACK (docs/GUI.md): the walked city and the life screen are one press apart, on the
 	real server and client (tools/ui/rig.luau).
 		lune run tests/my_life_check
-	  1. MY LIFE is the first button of the city's corner, with the age on it, and has a key
+	  1. MY LIFE is the first button of the city's corner, says BACK TO MY LIFE, and has a key
 	  2. one press: out of the city, the life screen back, no menu and no question; how long it takes
 	  3. ENTER CITY: standing where you stood, not at home; how long it takes
 	  4. a new life starts at home; so does one that left from inside a home
@@ -18,7 +18,9 @@ local Rig = require("../tools/ui/rig")
 local States = require("../tools/ui/states")
 local Loader = require("./loader")
 States.pack = "BitLeveling"
-local h = Rig.boot("pc", { pack = "BitLeveling" })
+-- (lune run tests/my_life_check phone: the same walk at a phone's size)
+local DEVICE = require("@lune/process").args[1] or "pc"
+local h = Rig.boot(DEVICE, { pack = "BitLeveling" })
 local fails, finished = 0, false
 local function check(ok: any, what: string, detail: any?)
 	if not ok then
@@ -121,9 +123,14 @@ Rig.run(h, function()
 	check(b ~= nil and h.visible(b), "MY LIFE is on the screen")
 	if b and m then
 		check(b.LayoutOrder < m.LayoutOrder and b.Size.X.Offset >= 90 and b.Size.Y.Offset >= 38, "it is the first of the corner's, and big enough for a thumb", string.format("%d %d %s", b.LayoutOrder, m.LayoutOrder, tostring(b.Size)))
-		check(b.Age.Text == tostring(h.state.life.age), "with the age on it", b.Age.Text)
+		local word, age = b.Word.Text, b.Age.Text
+		check(
+			(word == "BACK TO MY LIFE" and age == "You are " .. tostring(h.state.life.age)) or (word == "BACK TO" and age == "MY LIFE"),
+			"it says BACK TO MY LIFE, with your age where there is room",
+			word .. " / " .. age
+		)
 		check(b.Face:FindFirstChildWhichIsA("ViewportFrame", true) ~= nil, "and the character's own face")
-		check(b.Key.Text == "N", "and its key", b.Key.Text)
+		check(b.Key.Text == (if DEVICE == "pc" then "N" else ""), "and its key (none on a phone)", b.Key.Text)
 	end
 
 	print("2. one press to your life")
@@ -134,6 +141,10 @@ Rig.run(h, function()
 	stand(street + V3.new(14, 3, 6))
 	local spot = at()
 	ground = spot.Y - 3
+	-- (the life's own pills, STORE, MOD and ALERTS, lay right over it and took the press)
+	h.wait(0.5)
+	local bar, box = h.realPlayerGui.LifeSimQuickBar.QuickBar, h.realPlayerGui.LifeSimQuickBar.QuickCity
+	check(not bar.Visible and box:FindFirstChild("QuickMod") ~= nil and (box.Position.X.Offset <= -326 or box.Position.X.Offset < 200), "nothing lies over it: the life's pills are put away, MOD stands to its left", tostring(box.Position))
 	check(h.press("Corner_life"), "it can be pressed")
 	local out = took(false)
 	check(not walking() and me.Character == nil, "out of the city", out)
@@ -162,13 +173,14 @@ Rig.run(h, function()
 	h.wait(0.5)
 	local inFlat = h.call("hwGuildHome", {})
 	if inFlat and inFlat.inside then
-		local door = nil
+		-- (the owner: "front door alos brings me to my life not the city")
+		local toLife = nil
 		for _, x in Loader.globals.workspace:GetDescendants() do
-			if x.Name == "LifePrompt" then
-				door = x
+			if x:IsA("ProximityPrompt") and (x.Name == "LifePrompt" or x.ActionText == "My life") then
+				toLife = x
 			end
 		end
-		check(door ~= nil and door.ActionText == "My life", "7. your front door says My life too")
+		check(toLife == nil, "7. a front door leads to the city, never to your life")
 		h.press("Corner_life")
 		took(false)
 		check(S.sessions[me].citySpot == nil, "left from inside: next time you start at home")

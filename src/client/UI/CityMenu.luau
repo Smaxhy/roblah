@@ -163,29 +163,40 @@ function CityMenu.new(gui: Instance, o: any): any
 		menu.corner[item.id] = b
 		return b
 	end
-	-- MY LIFE: the character's own face and age, the first of the corner's buttons and the widest
+	-- BACK TO MY LIFE: the one filled button of the walked city, so it is found in one look: the
+	-- character's own face, what the press does, and their age
 	local function lifeButton(item: any, order: number)
 		local b = new("TextButton", {
 			Name = "Corner_life",
 			Text = "",
 			AutoButtonColor = false,
-			BackgroundColor3 = C.panel,
-			BackgroundTransparency = 0.08,
+			BackgroundColor3 = C.accentHi,
+			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(100, CityMenu.CORNER_SIZE),
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
-		}, { Kit.corner(10), Kit.stroke(C.accent, 1.4, 0.35) })
+		}, { Kit.corner(10), Kit.stroke(C.panelLo, 1.4, 0.35) })
 		item.face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ClipsDescendants = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(32, 32), ZIndex = 7, Parent = b }, { Kit.corner(8) })
-		item.word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = "MY LIFE", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
-		item.age = new("TextLabel", { Name = "Age", BackgroundTransparency = 1, Text = "", FontFace = F.title, TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
+		item.word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 14, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
+		item.age = new("TextLabel", { Name = "Age", BackgroundTransparency = 1, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
 		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.04, press = 0.95 })
 		b.Activated:Connect(function()
 			menu.press("life")
 		end)
 		menu.corner.life = b
+	end
+	-- a quiet dot: something new behind this one
+	local function dot(b: Instance, on: boolean, z: number, at: UDim2)
+		local d = b:FindFirstChild("New") :: Frame?
+		if on and not d then
+			d = new("Frame", { Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C.accentHi, BorderSizePixel = 0, ZIndex = z, Parent = b }, { Kit.round() })
+		end
+		if d then
+			d.Visible = on
+		end
 	end
 	local function paintLife()
 		local b, item = menu.corner.life, menu.items.life
@@ -196,19 +207,23 @@ function CityMenu.new(gui: Instance, o: any): any
 		local tight = screen().X < 700
 		if item.tight ~= tight then
 			item.tight = tight
-			b.Size = UDim2.fromOffset(if tight then 90 else 132, CityMenu.CORNER_SIZE)
-			item.word.Position = UDim2.fromOffset(42, if tight then 5 else 0)
-			item.word.Size = if tight then UDim2.fromOffset(48, 15) else UDim2.new(0, 52, 1, 0)
-			item.word.TextSize = if tight then 12 else 13
-			item.age.Position = if tight then UDim2.fromOffset(42, 19) else UDim2.fromOffset(98, 0)
-			item.age.Size = if tight then UDim2.fromOffset(46, 17) else UDim2.new(0, 32, 1, 0)
-			item.age.TextSize = if tight then 14 else 17
+			b.Size = UDim2.fromOffset(if tight then 108 else 176, CityMenu.CORNER_SIZE)
+			item.word.Text = if tight then "BACK TO" else "BACK TO MY LIFE"
+			item.word.Position = UDim2.fromOffset(43, 4)
+			item.word.Size = UDim2.new(1, -46, 0, 17)
+			item.age.Position = UDim2.fromOffset(43, 20)
+			item.age.Size = UDim2.new(1, -46, 0, 16)
+			-- (a narrow phone: the second line is the rest of the words)
+			item.age.FontFace = if tight then F.display else F.uiBold
+			item.age.TextSize = if tight then 14 else 13
 		end
 		local ok, v = pcall(function()
 			return o.life and o.life()
 		end)
 		local who = if ok and type(v) == "table" then v else {}
-		item.age.Text = if who.age then tostring(who.age) else ""
+		item.age.Text = if tight then "MY LIFE" elseif who.age then "You are " .. tostring(who.age) else ""
+		-- (a card of your life came up while you were out: it waits there)
+		dot(b, (tonumber(who.waiting) or 0) > 0, 9, UDim2.new(1, -4, 0, 4))
 		local key = tostring(who.key)
 		if item.faceKey ~= key then
 			item.faceKey = key
@@ -222,16 +237,6 @@ function CityMenu.new(gui: Instance, o: any): any
 				icon.Parent = item.face
 				Kit.raise(icon, 8)
 			end
-		end
-	end
-	-- a quiet dot: something new behind this one
-	local function dot(b: Instance, on: boolean, z: number, at: UDim2)
-		local d = b:FindFirstChild("New") :: Frame?
-		if on and not d then
-			d = new("Frame", { Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(8, 8), BackgroundColor3 = C.accentHi, BorderSizePixel = 0, ZIndex = z, Parent = b }, { Kit.round() })
-		end
-		if d then
-			d.Visible = on
 		end
 	end
 	local function news(): boolean
@@ -291,7 +296,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		bar.ZIndex = if kind == "full" or kind == "scene" then 1 elseif kind and kind ~= "results" then 200 else 6
+		bar.ZIndex = if kind == "full" or kind == "scene" or kind == "mod" then 1 elseif kind and kind ~= "results" then 200 else 6
 		paintCorner()
 	end)
 

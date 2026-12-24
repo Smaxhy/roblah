@@ -211,7 +211,7 @@ function LH.install(pack: any, api: any)
 		end
 	end
 
-	-- ── the walked city and the Gates (server/HunterLive/HomeFolk, Homes; Engine/Battle.finish) ──
+	-- ── the walked city and the Gates (server/HunterLive/PlaceRooms; Engine/Battle.finish) ──
 	-- who is in when you come home: your partner, the children, whoever has moved in
 	local function family(life: any): { any }
 		local out = {}

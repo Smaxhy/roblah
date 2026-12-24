@@ -51,6 +51,7 @@ function parseArgs(argv) {
     else if (k === "--png") a.png = next();
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
+    else if (k === "--over") a.over = true; // (with --textlint: only where one screen lies over another)
     else if (k === "--tolerance") a.tolerance = Number(next());
     else if (k === "--art") a.art = next();
     else if (k === "--help" || k === "-h") a.help = true;
@@ -228,6 +229,7 @@ async function main() {
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
+        if (args.over) lint.issues = await page.evaluate(() => window.GuiRender.screensOver());
         lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues });
         lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;
       }

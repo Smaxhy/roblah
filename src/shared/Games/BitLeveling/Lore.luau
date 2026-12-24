@@ -50,7 +50,7 @@ return {
 	{ id = "lore_rulers", category = "beyond", title = "Rulers", text = "[CANON] The Rulers are beings of light, enemies of the Monarchs, who act through human hosts. Their war is older than the Earth's Gates, and the Gates are part of it.", secret = true },
 
 	-- ── how the game works ──
-	{ id = "lore_game_modes", category = "game", title = "Two Worlds", text = "[GAME] The Normal World is the story's world: Gates are dangerous and breaks happen, but help usually comes. The High-Danger World is unstable: more Gates open in streets, more break, the Association is stretched thin, help is late or doesn't come, and a bad year can end a life. You pick one on the start screen, for the whole life." },
+	{ id = "lore_game_modes", category = "game", title = "How Hard", text = "[GAME] You pick it on the start screen, for the whole life. Easy: two lives, weaker monsters, less loot. Medium: one life and normal loot. Hard: more Gates open, more of them break, help comes late, and the loot is better. Extreme: monsters take far more and hit far harder, for twice the loot. The higher class upgrades, up to Monarch, need Hard or Extreme." },
 	{ id = "lore_game_news", category = "game", title = "The News", text = "[GAME] Everything the world does that you're not there for reaches you the way it reaches anyone: the news. Local incidents, national headlines, the world. The canon story's public events are on it, when they happen. Secret things never are." },
 
 	-- ── the bestiary (Hunter/Bestiary.luau): one entry a family ──

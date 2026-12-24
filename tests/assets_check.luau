@@ -21,7 +21,7 @@ local Rig = require("./work_rig")
 
 -- (read before the server starts: a file read yields, and the fake server's clock would run on)
 local robux = false
-for _, path in { "src/server/HunterEstate.luau", "src/server/HunterLive/Association.luau", "src/shared/Games/BitLeveling/Assets.luau", "src/shared/Games/BitLeveling/Crafting.luau", "src/shared/Games/BitLeveling/Association.luau", "src/client/UI/AssetsUI.luau" } do
+for _, path in { "src/server/HunterEstate.luau", "src/server/HunterLive/Association.luau", "src/shared/Games/BitLeveling/Assets.luau", "src/shared/Games/BitLeveling/Crafting.luau", "src/shared/Games/BitLeveling/Association.luau", "src/client/UI/PlacesUI.luau", "src/shared/Games/BitLeveling/Property.luau" } do
 	local src = fs.readFile(path)
 	if string.find(src, "MarketplaceService", 1, true) or string.find(src, "PromptProductPurchase", 1, true) or string.find(src, "PromptGamePassPurchase", 1, true) then
 		robux = true

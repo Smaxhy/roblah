@@ -21,6 +21,8 @@ local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxHands = {}
 local X: any = FxPieces
 local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
+-- (the plain shapes the faceted ones fall back to: a point stays a point, never a cube)
+local GEM_SHAPE: any = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.Wedge, slabB = Enum.PartType.Wedge, petal = Enum.PartType.Wedge, fang = Enum.PartType.CornerWedge }
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
@@ -553,6 +555,18 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	if ok and wait >= 0.9 and own ~= skybeam then
+		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
+		local over = table.clone(P)
+		over.at = X.onFloor(P, list[1] or P.at, 0)
+		over.shift = nil
+		ok, err = pcall(function()
+			X.seal(over, over.at, P.R * 0.9, wait + 0.15, { draw = wait * 0.7 })
+			X.build(over, function()
+				return over.at + UP * 7
+			end, wait, { R = P.R * 0.6, high = 8 })
+		end)
+	end
 	if ok and list[1] then
 		X.later(wait, function()
 			darkBeat(P, list[1])
@@ -673,11 +687,13 @@ function FxHands.kit(K: any): any
 			return K.part(props, life)
 		end
 		props.Gem = nil
+		local plain = { shape = GEM_SHAPE[gem] }
 		local ok, p = pcall(function()
 			local g = (require((script.Parent :: any).GemMesh) :: any).template(gem)
 			return g and g:Clone()
 		end)
 		if not ok or not p then
+			props.Shape = props.Shape or plain.shape
 			return K.part(props, life)
 		end
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false

@@ -114,6 +114,8 @@ local function backdropModule(style: string?): any?
 	end
 	return m
 end
+local Net = require(script.Parent:WaitForChild("Net")) :: any
+local Boot = require(script.Parent:WaitForChild("Boot")) :: any
 local Music = require(script.Parent:WaitForChild("Music"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 -- (BitLeveling) a Hunter rank that rises (an awakening, a re-awakening) is a moment in the city
@@ -125,8 +127,23 @@ local C = Theme.colors
 local F = Theme.fonts
 local new = Kit.new
 
-local App = {}
+local App: any = {}
 local started = false
+local run = 0 -- (which start this is: an app that broke and was started again lets go of the old one)
+App.LAYERS = { "LifeSimMain", "LifeSimBack", "LifeSimSide", "LifeSimSheets", "HunterTools", "LifeSimModal", "LifeSimClash", "LifeSimCinema", "LifeSimToast", "LifeSimGear", "LifeSimParty", "LifeSimTutorial", "LifeSimIntro", "LifeSimFX", "LifeSimWaiting", "LifeSimQuickBar", "LifeSimModMenu", "WardrobeLayer" }
+
+-- a part of the screen that isn't the menu: when it breaks it's named in the Output and `spare`
+-- stands in, and the rest goes on (the owner's play-test: "menus that dont load")
+local function part(name: string, fn: () -> any, spare: any?): any
+	local ok, res = xpcall(fn, function(err)
+		return tostring(err) .. "\n" .. debug.traceback()
+	end)
+	if ok then
+		return res
+	end
+	warn("[BitLeveling] the app went on without its " .. name .. ": " .. tostring(res))
+	return spare
+end
 
 local function layerGui(playerGui: Instance, name: string, order: number, shifted: boolean?)
 	local gui: ScreenGui = new("ScreenGui", {
@@ -177,11 +194,31 @@ local function layerGui(playerGui: Instance, name: string, order: number, shifte
 	return gui, column
 end
 
+-- the app broke before its first screen: everything it made goes, and start() may run again
+function App.reset()
+	run += 1
+	started = false
+	App.ctx = nil
+	pcall(function()
+		table.clear(Sheets.stack)
+	end)
+	local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	for _, name in App.LAYERS do
+		local gui = pg and pg:FindFirstChild(name)
+		while gui do
+			gui:Destroy()
+			gui = pg:FindFirstChild(name)
+		end
+	end
+end
+
 function App.start()
 	if started then
 		return
 	end
 	started = true
+	run += 1
+	local mine = run
 
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
@@ -198,7 +235,8 @@ function App.start()
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Config = require(Shared:WaitForChild("Config"))
 	local Remotes = Shared:WaitForChild("Remotes")
-	local Request = Remotes:WaitForChild("Request") :: RemoteFunction
+	-- (client/Net: a time limit on every question, so no screen waits on the server for good)
+	local Request = Net.wrap(Remotes:WaitForChild("Request"))
 	local Push = Remotes:WaitForChild("Push") :: RemoteEvent
 	Music.start(Config.music)
 	Sfx.start(Config.sfx)
@@ -382,17 +420,40 @@ function App.start()
 	loading.frame.Visible = true
 
 	local function call(action: string, payload: any?)
-		if state.busy then
-			return nil
+		-- (a look-up, or a small setting saved, waits for nobody and holds nobody up)
+		if Net.isRead(action, payload) then
+			local ok, res = pcall(function()
+				return Request:InvokeServer(action, payload)
+			end)
+			if not ok or type(res) ~= "table" then
+				return nil
+			end
+			state.lastError = if res.ok then nil else res.error
+			return if res.ok then res else nil
 		end
-		state.busy = true
+		if state.busy then
+			-- (the same press twice is one press; another one waits its turn: it used to be dropped
+			-- without a word, and the button seemed dead)
+			if state.doing == action then
+				return nil
+			end
+			local by = os.clock() + 8
+			while state.busy and os.clock() < by do
+				task.wait()
+			end
+			if state.busy then
+				toast("One thing at a time. Try again.", "warning")
+				return nil
+			end
+		end
+		state.busy, state.doing = true, action
 		if ctx.hud then
 			ctx.hud:setBusy(true)
 		end
 		local ok, res = pcall(function()
 			return Request:InvokeServer(action, payload)
 		end)
-		state.busy = false
+		state.busy, state.doing = false, nil
 		if ctx.hud then
 			ctx.hud:setBusy(false)
 		end
@@ -400,9 +461,9 @@ function App.start()
 			toast(if Theme.isHunter() then "No answer. Try again." else "Lost the thread. Try again.", "warning")
 			return nil
 		end
-		state.lastError = nil
+		state.lastError, state.lastNeed, state.lastLate = nil, nil, nil
 		if not res.ok then
-			state.lastError = res.error
+			state.lastError, state.lastNeed, state.lastLate = res.error, res.need, res.late
 			toast(res.error or "That didn't work.", "warning")
 			return nil
 		end
@@ -410,20 +471,71 @@ function App.start()
 	end
 
 	-- first contact (retry while the save loads)
-	local hello = nil
-	for _ = 1, 30 do
-		local ok, res = pcall(function()
-			return Request:InvokeServer("hello", {openingFinished=true})
+	-- (client/Boot asked while the loading screen was up; then the server is told the opening is
+	-- over, on its own, so nothing waits for that. No answer yet: the title comes up all the same,
+	-- with TRY AGAIN, and it keeps asking)
+	local hello = Boot.take(0)
+	if hello then
+		task.spawn(function()
+			pcall(function()
+				Request:InvokeServer("openingDone", { openingFinished = true })
+			end)
 		end)
-		if ok and type(res) == "table" and res.ok then
-			hello = res
-			break
+	else
+		local waiting: any, asking = nil, false
+		local said = "Finding your save"
+		local function askNow()
+			if asking or hello then
+				return
+			end
+			asking = true
+			local ok, res = pcall(function()
+				return Request:InvokeServer("hello", { openingFinished = true })
+			end)
+			asking = false
+			if ok and type(res) == "table" and res.ok then
+				hello = hello or res
+			else
+				said = if ok and type(res) == "table" and type(res.error) == "string" then res.error else "Waiting for the server"
+			end
 		end
-		loading.setStatus(if ok and type(res) == "table" and res.error then res.error else "Waiting for the server...")
-		task.wait(2)
+		local began, askedAt = os.clock(), -math.huge
+		while not hello do
+			if mine ~= run then
+				return
+			end
+			if not asking and os.clock() - askedAt > 2 then
+				askedAt = os.clock()
+				task.spawn(askNow)
+			end
+			if hello then
+				break
+			end
+			if not waiting and okTitle and TitleMenu.waiting and os.clock() - began > 3 then
+				local layer = new("ScreenGui", { Name = "LifeSimWaiting", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, Parent = playerGui })
+				local okW, w = pcall(TitleMenu.waiting, layer, function()
+					askedAt = os.clock()
+					task.spawn(askNow)
+				end)
+				waiting = if okW then w else { say = function() end, destroy = function() end }
+			end
+			pcall(loading.setStatus, said)
+			if waiting then
+				pcall(waiting.say, said)
+			end
+			task.wait(0.1)
+		end
+		if waiting then
+			task.delay(0.2, function()
+				pcall(waiting.destroy)
+				local layer = playerGui:FindFirstChild("LifeSimWaiting")
+				if layer then
+					layer:Destroy()
+				end
+			end)
+		end
 	end
-	if not hello then
-		loading.setStatus("Couldn't reach the server. Please rejoin.")
+	if mine ~= run then
 		return
 	end
 
@@ -575,7 +687,9 @@ function App.start()
 			require(script.Parent:FindFirstChild("Binds") :: any).apply(settings.controls)
 		end)
 	end
-	applySettings(hello.meta and hello.meta.settings)
+	part("settings", function()
+		applySettings(hello.meta and hello.meta.settings)
+	end)
 
 	-- the side panels
 	ctx.sheetLayer = sheetColumn
@@ -596,12 +710,14 @@ function App.start()
 	end
 	hud:setWide(side.wide, side.leftWidth)
 	ctx.side = side
-	side:setMeta(state.meta)
-	side:setSurnames(state.surnames)
-	side:setChronicle(hello.chronicle or {})
-	side:setHolds(hello.holds or {})
-	side:setDaily(hello.dailyEvent)
-	side:setWorld(state.world)
+	part("side panels' first words", function()
+		side:setMeta(state.meta)
+		side:setSurnames(state.surnames)
+		side:setChronicle(hello.chronicle or {})
+		side:setHolds(hello.holds or {})
+		side:setDaily(hello.dailyEvent)
+		side:setWorld(state.world)
+	end)
 
 	ctx.celebrate = function(title: string, sub: string?, color: Color3?, extra: any?)
 		local opts = { title = title, sub = sub, color = color or C.accentHi }
@@ -714,9 +830,18 @@ function App.start()
 			end
 		end
 	end
-	local newLifeScreen = Screens.newLife(ctx, mainColumn, sheetColumn)
-	local quickScreen = QuickStart.new(ctx, mainColumn)
-	local deathScreen = Screens.death(ctx, mainColumn)
+	local function noScreen(): any
+		return { frame = new("Frame", { Name = "Missing", BackgroundTransparency = 1, Visible = false, Parent = mainColumn }), refresh = function() end, show = function() end, refreshTalent = function() end, openTab = function() end, look = function() end }
+	end
+	local newLifeScreen = part("long creator", function()
+		return Screens.newLife(ctx, mainColumn, sheetColumn)
+	end) or noScreen()
+	local quickScreen = part("creator", function()
+		return QuickStart.new(ctx, mainColumn)
+	end) or noScreen()
+	local deathScreen = part("death screen", function()
+		return Screens.death(ctx, mainColumn)
+	end) or noScreen()
 	local menuHolder = new("Frame", {
 		Name = "Menu",
 		BackgroundTransparency = 1,
@@ -922,10 +1047,12 @@ function App.start()
 		end
 		currentScreen = name
 		-- the side panels belong to the life screen (and the death screen's look back)
-		side:setVisible(name == "hud" or name == "death")
-		onLifeScreen = name == "hud" or name == "death"
-		applyShift()
-		updateScene()
+		part("side panels", function()
+			side:setVisible(name == "hud" or name == "death")
+			onLifeScreen = name == "hud" or name == "death"
+			applyShift()
+		end)
+		part("music and backdrop", updateScene)
 	end
 
 	-- big moments: a stamped banner, sparks and a burst of hero music
@@ -1117,7 +1244,7 @@ function App.start()
 	end
 	ctx.actions.resync = resync
 	task.spawn(function()
-		while true do
+		while mine == run do
 			task.wait(2)
 			ensureDecision()
 		end
@@ -2108,6 +2235,7 @@ function App.start()
 				local look = life.appearance
 				return {
 					age = life.age,
+					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
 						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
@@ -2177,10 +2305,20 @@ function App.start()
 	end
 
 	-- (v0.19) THE PARTY (UI/PartySheet) and one person's profile (UI/NpcProfile)
+	-- something you chose in the city that is a card in your life: you go there, where it is
+	local function toItsCard(res: any)
+		if type(res) == "table" and res.life and (res.life.waiting or 0) > 0 and inLiveCity() then
+			local ok, HL = pcall(require, script.Parent:WaitForChild("HunterLive"))
+			if ok and (HL :: any).goLife then
+				task.spawn((HL :: any).goLife)
+			end
+		end
+	end
 	local function partyOpts(extra: any?): any
 		local o = {
 			onResponse = function(res: any)
 				applyResponse(res)
+				toItsCard(res)
 				if res and res.result and res.result.accepted == true then
 					sound("win")
 				elseif res and res.result and res.result.accepted == false then
@@ -2209,7 +2347,7 @@ function App.start()
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
 		end
 	end
-	-- (the estate) the Association's screen, the ASSETS screen and the Forge's CRAFT tab: from
+	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
 	-- MORE on the life screen, or the Association's desk and bench in the city (the server
 	-- pushes openAssoc / openCraft)
 	local function estateGui(): ScreenGui
@@ -2225,13 +2363,14 @@ function App.start()
 			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab, actions.getLicence)
 		end
 	end
-	function actions.openAssets(view: any?)
-		local okA, AssetsUI = pcall(function()
-			return require(UI:WaitForChild("AssetsUI", 2)) :: any
+	-- MY PLACES (client/UI/PlacesUI). at: { id, call? } one of yours, { buy = id, home = tier? } one to buy
+	function actions.openPlaces(view: any?, at: any?)
+		local okA, PlacesUI = pcall(function()
+			return require(UI:WaitForChild("PlacesUI", 2)) :: any
 		end)
-		if okA and AssetsUI then
+		if okA and PlacesUI then
 			sound("click")
-			AssetsUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil)
+			PlacesUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, at)
 		end
 	end
 	function actions.openCraft()
@@ -2352,26 +2491,6 @@ function App.start()
 
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-
-	-- (homes) a home of your own from the shop's HOMES tab, and selling it back
-	function actions.buyHome(id: string, after)
-		local res = call("buyHome", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-	function actions.sellHome(after)
-		local res = call("sellHome", {})
 		if res then
 			applyResponse(res)
 			if after then
@@ -2524,6 +2643,9 @@ function App.start()
 		local rolled = state.info and state.info.creatorPicks == false
 		if rolled and res.life then
 			state.cinema = true
+			local release: any = nil
+			-- (a scene that breaks never keeps you from the life that has begun)
+			part("birth scene", function()
 			-- the age you were born into, in three lines, before anything else
 			for _, era in (state.info and state.info.eras) or {} do
 				if era.id == res.life.openingEra and era.opening then
@@ -2534,16 +2656,26 @@ function App.start()
 			if backdropStyle == "skyline" and res.life.district then
 				pcall(Backdrop.setArea, { district = res.life.district.id, screen = "birth", busy = false, life = backdropLife(res.life) })
 			end
-			local release = BirthReveal.play(ctx, cinemaGui, res.life)
+			release = BirthReveal.play(ctx, cinemaGui, res.life)
 			for _, e in res.log or {} do
 				if e.kind == "chapter" then
 					ChapterCard.play(ctx, cinemaGui, e)
 				end
 			end
+			end)
 			res.skipCards = true
-			showScreen("hud")
-			release()
 			state.cinema = false
+			showScreen("hud")
+			if release then
+				pcall(release)
+			else
+				-- (what it left on the screen goes with it)
+				for _, d in cinemaGui:GetChildren() do
+					if d:IsA("GuiObject") then
+						d:Destroy()
+					end
+				end
+			end
 		else
 			showScreen("hud")
 		end
@@ -2574,7 +2706,12 @@ function App.start()
 	-- (BitLeveling) the NEW LIFE creator's R6 look: the one the server keeps for you, and a haircut
 	-- fetched so the stage can draw it
 	function actions.r6Get(): any
-		return call("r6Get")
+		local res = call("r6Get")
+		if res then
+			-- (the creator and the title open with it at once the next time)
+			state.r6Saved = res
+		end
+		return res
 	end
 	-- buy a piece for your character (Hunter/Unlocks): { field, id } or { acc }, pay "mana" | "won"
 	function actions.r6Unlock(payload: any): any
@@ -2634,9 +2771,20 @@ function App.start()
 			difficulty = state.difficulty,
 			confirm = state.life ~= nil and state.life.alive == true,
 		})
-		if res then
-			arrive(res)
+		if not res and state.lastLate then
+			-- (no answer in time, but the birth may have happened: look before asking for another)
+			local before = state.life and state.life.id
+			local again = call("hello")
+			if again and again.life and again.life.alive and again.life.id ~= before then
+				res = again
+			end
 		end
+		if res then
+			state.creatorFresh = true
+			arrive(res)
+			return true
+		end
+		return false
 	end
 
 	-- ── THE LOBBY: starting lives together ──
@@ -2878,8 +3026,24 @@ function App.start()
 			end
 		end
 		local modeId = info.modes and info.modes[1] and info.modes[1].id or nil
-		title = TitleMenu.show(menuHolder, {
+		-- (who stands there, known before the place is: the life's own look, else the last one's.
+		-- It used to be a stranger until the server had answered, then somebody else)
+		local ap = hasLife and life.appearance
+		local lived = state.meta ~= nil and (tonumber(state.meta.livesPlayed) or 0) > 0
+		local saved = state.r6Saved
+		local you: any, youAp: any = nil, nil
+		if type(ap) == "table" and type(ap.r6) == "table" then
+			you, youAp = ap.r6, ap
+		elseif saved and saved.look and hasLife then
+			you, youAp = saved.look, { rank = saved.rank, class = saved.class }
+		elseif saved and saved.look and lived then
+			you, youAp = saved.look, { rank = 0 }
+		end
+		local env: any = {
 			OneLook = hunter and lib("OneLook"),
+			look = you,
+			ap = youAp,
+			waitLook = you == nil and (hasLife or lived),
 			direct = direct,
 			hasLife = hasLife,
 			life = if hasLife then life else nil,
@@ -2921,6 +3085,8 @@ function App.start()
 					hud:resetLog(res.log or {})
 					state.surnames, state.talent, state.meta = res.surnames, res.talent, res.meta
 					state.together = false
+					-- (another slot is another person: nothing of the last one's look stays)
+					state.creatorFresh, state.r6Saved = true, nil
 					if res.life and res.life.alive then
 						applyResponse(res)
 						showScreen("hud")
@@ -2987,26 +3153,33 @@ function App.start()
 					actions.openMenu()
 				end,
 			},
-		})
+		}
+		local okShow, made = pcall(TitleMenu.show, menuHolder, env)
+		if not okShow then
+			-- (a menu always comes up)
+			warn("[BitLeveling] the title screen broke, a plain one stands in: " .. tostring(made))
+			local left = menuHolder:FindFirstChild("BitLevelingTitle")
+			if left then
+				left:Destroy()
+			end
+			made = TitleMenu.plain(menuHolder, env)
+		end
+		title = made
 		showScreen("menu")
-		-- your Hunter on the podium (the server has the saved look)
+		-- your Hunter on the podium (the server has the saved look; the next creator opens with it)
+		local up = title
 		task.spawn(function()
-			local res = call("r6Get")
-			if title and res and res.look then
-				-- (ONE CHARACTER: a life on the go shows its own character, with what it earned)
-				local ap = state.life and state.life.alive and state.life.appearance
-				if type(ap) == "table" and type(ap.r6) == "table" then
-					title.setLook(ap.r6, ap)
-				elseif state.life and state.life.alive then
-					title.setLook(res.look, { rank = res.rank, class = res.class })
-				elseif res.look and state.meta and (tonumber(state.meta.livesPlayed) or 0) > 0 then
-					-- (between lives: the last one's look, in its own clothes)
-					title.setLook(res.look, { rank = 0 })
-				end
-				-- (never lived yet: the opening's own Hunter stands there, the one you could be)
+			local res = actions.r6Get()
+			if you or title ~= up or not (res and res.look) then
+				return
+			end
+			-- (never lived yet: the opening's own Hunter stands there, the one you could be)
+			if hasLife then
+				title.setLook(res.look, { rank = res.rank, class = res.class })
+			elseif lived then
+				title.setLook(res.look, { rank = 0 })
 			end
 		end)
-		updateScene()
 	end
 	-- MAIN MENU (the Menu sheet, MORE and the city's dock): out of the city if you're walking it,
 	-- every sheet closed, and the title and its menu. The life waits: Continue picks it up.
@@ -3346,6 +3519,8 @@ function App.start()
 		end)
 	end
 
+	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
+
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()
 		side:open("lore")
@@ -3595,6 +3770,39 @@ end
 			b.Activated:Connect(onClick)
 			return b
 		end
+		-- THE WALKED CITY's top right is BACK TO MY LIFE, the map, the bag and the menu
+		-- (UI/CityMenu's corner). These pills lay over them there and took the press meant for
+		-- MY LIFE: STORE and ALERTS stay in the life (the city's menu has News), and an admin's
+		-- MOD steps to the corner's left; on a narrow phone, to the free left edge.
+		local city: any = { out = false }
+		city.box = new("Frame", { Name = "QuickCity", BackgroundTransparency = 1, Visible = false, Parent = quickGui }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if small then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }),
+		})
+		task.spawn(function()
+			while quickGui.Parent do
+				local out = inLiveCity()
+				if out ~= city.out then
+					city.out = out
+					bar.Visible = not out
+					city.box.Visible = out
+					if city.mod then
+						city.mod.Parent = if out then city.box else bar
+					end
+				end
+				if out then
+					if small then
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
+						city.box.Visible = not Layers.up()
+					else
+						-- (326: the corner's four buttons, UI/CityMenu)
+						city.box.AnchorPoint = bar.AnchorPoint
+						city.box.Position = bar.Position - UDim2.fromOffset(326 + 14, 0)
+						city.box.Size = UDim2.new(0, 160, bar.Size.Y.Scale, bar.Size.Y.Offset)
+					end
+				end
+				task.wait(0.2)
+			end
+		end)
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
 			pill("QuickStore", "STORE", Theme.tint.gold, 1, "tab.store", function()
 				actions.openStore()
@@ -3605,6 +3813,7 @@ end
 			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
+			city.mod = mod
 			AdminMenu.hook(ctx, actions.openAdmin)
 			local okB, Binds = pcall(require, script.Parent:FindFirstChild("Binds") :: any)
 			if okB and not small and UserInputService.KeyboardEnabled then
@@ -3711,6 +3920,9 @@ end
 	-- ── live updates from the server (linked friends, invites) ──
 	local invitePrompts = {}
 	Push.OnClientEvent:Connect(function(payload)
+		if mine ~= run then
+			return
+		end
 		-- whatever arrived, a card it brought (or one it found closed) ends up on screen
 		task.delay(0.4, ensureDecision)
 		if type(payload) ~= "table" then
@@ -3739,6 +3951,23 @@ end
 		end
 		if payload.openCraft then
 			actions.openCraft()
+		end
+		-- a place's desk, a caller, a lot with nothing on it yet: MY PLACES at that page
+		if type(payload.openPlaces) == "table" then
+			actions.openPlaces(nil, payload.openPlaces)
+		end
+		-- the guild tower's table, the hangar's desk
+		if payload.openGuild and actions.openGuild then
+			actions.openGuild()
+		end
+		-- a wardrobe at home
+		if payload.openWardrobe then
+			actions.openWardrobe()
+		end
+		if payload.openTaxi then
+			pcall(function()
+				(require(script.Parent:WaitForChild("HunterLive", 2)) :: any).openTaxi()
+			end)
 		end
 		-- a gear rack (the home's) opened the life's Gear page
 		if payload.openGear then

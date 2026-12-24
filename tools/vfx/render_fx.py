@@ -565,6 +565,8 @@ def beam_items(cam, b):
         if q and prev:
             w = b["w0"] + (b["w1"] - b["w0"]) * t
             tr = seq_at(b["transp"], t)
+            if "implosion" in (b.get("tex") or ""):
+                tr = 1 - (1 - tr) * math.sin(math.pi * t)  # (a soft light stretched along it)
             col = cseq_at(b["color"], t)
             out.append((prev, q, w, tr, col, b))
         prev = q
@@ -575,9 +577,20 @@ def beam_items(cam, b):
     return [((mid[0][2] + mid[1][2]) / 2, "beam", out)]
 
 
-def paint_beam(cv, cam, segs):
+def paint_beam(cv, cam, segs, texmap=None):
     segs = [g for g in segs if 1 - g[3] > 0.01 and g[2] > 0.001]
     if not segs:
+        return
+    # (a short one with a picture on it is a card facing the camera: the picture itself, stretched along it)
+    b0 = segs[0][5]
+    a, z = segs[0][0], segs[-1][1]
+    wpx = segs[0][2] / a[2] * cam.focal
+    long = math.hypot(z[0] - a[0], z[1] - a[1])
+    if texmap is not None and b0.get("tex") and 1 < wpx and long < wpx * 2.2 and b0.get("light", 1) >= 0.5:
+        img = texture(tex_name(b0["tex"], texmap)).resize((max(2, int(long)), max(2, int(wpx))), Image.BILINEAR)
+        img = img.rotate(-math.degrees(math.atan2(z[1] - a[1], z[0] - a[0])), expand=True, resample=Image.BILINEAR)
+        cv.add(img, int((a[0] + z[0]) / 2 - img.size[0] / 2), int((a[1] + z[1]) / 2 - img.size[1] / 2),
+               scale=(1 - segs[0][3]) * min(1.6, 0.55 + b0["bright"] * 0.12), tint=segs[0][4], glow=0.7)
         return
     def wide(g):
         return float(max(1.0, g[2] / ((g[0][2] + g[1][2]) / 2) * cam.focal))
@@ -598,7 +611,12 @@ def paint_beam(cv, cam, segs):
         r = px / 2 - 0.5
         if r > 0.8:
             d.ellipse((b[0] - x0 - r, b[1] - y0 - r, b[0] - x0 + r, b[1] - y0 + r), fill=c)
-    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, most * 0.18))))
+    b0 = segs[0][5]
+    soft = "implosion" in (b0.get("tex") or "")
+    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, min(most, 160) * (0.3 if soft else 0.1)))))
+    if b0.get("light", 1) < 0.5:
+        cv.over(img, x0, y0, alpha_scale=1.0)
+        return
     cv.add(img, x0, y0, scale=min(1.4, 0.5 + segs[0][5]["bright"] * 0.12), glow=0.8)
 
 
@@ -671,6 +689,10 @@ def paint_particle(cv, cam, item):
         frame = min(15, int(k * 16))
         fw = tex.size[0] // 4
         tex = tex.crop(((frame % 4) * fw, (frame // 4) * fw, (frame % 4 + 1) * fw, (frame // 4 + 1) * fw))
+    elif name in FLIP:
+        # (Roblox's own smoke and fire are one picture: a frame of ours stands in for it)
+        fw = tex.size[0] // 4
+        tex = tex.crop((fw, 0, 2 * fw, fw))
     px = size / q[2] * cam.focal
     if px < 1:
         return
@@ -875,7 +897,7 @@ def render(scene, i, bursts, texmap):
         if kind == "part":
             paint_part(cv, data)
         elif kind == "beam":
-            paint_beam(cv, cam, data)
+            paint_beam(cv, cam, data, texmap)
         elif kind == "sprite":
             paint_sprite(cv, cam, data)
         elif kind == "plane":

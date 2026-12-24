@@ -29,9 +29,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 local FxHands = require(script.Parent:WaitForChild("FxHands"))
 
 local SkillFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 -- how much every move draws: 0 low, 1 medium, 2 high (Settings > Graphics sets it)
 SkillFx.QUALITY = 2
 SkillFx.MAX_PARTS = 90
@@ -137,6 +139,7 @@ local function part(props: any, life: number?): BasePart
 		end
 	end
 	p.Parent = root()
+	Shipped.wear(p) -- (a Neon bar is drawn as a beam of light: never a lit block)
 	SkillFx.made += 1
 	if life then
 		Debris:AddItem(p, life)
@@ -221,7 +224,11 @@ local function emitter(parent: Instance, o: any): ParticleEmitter
 	return pe
 end
 local function emit(pe: ParticleEmitter, n: number)
-	pe:Emit(Q(n))
+	Watch.emit(pe, Q(n))
+end
+-- one made for this alone, and told at once to throw n
+local function shoot(n: number, parent: Instance, o: any)
+	Watch.emit(emitter(parent, o), n)
 end
 -- a one-off burst of particles at a point
 local function burst(at: Vector3, o: any, n: number)
@@ -257,12 +264,12 @@ local function flash(at: Vector3, color: Color3, size: number, life: number, wit
 	end
 	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at), Transparency = 1 }, life + 0.5)
 	local s = size * 0.55
-	emitter(p, { tex = SPARKLE, color = WHITE:Lerp(color, 0.2), light = 1, bright = 6, z = 2, speed = { 0, 0 }, life = { 0.07, 0.1 }, locked = true,
-		size = ns2({ { 0, s * 0.5 }, { 0.3, s * 1.6 }, { 1, s * 1.9 } }), transp = ns2({ { 0, 0 }, { 1, 1 } }) }):Emit(1)
-	emitter(p, { tex = GLOW, color = color, light = 1, bright = 3.5, z = 1, speed = { 0, 0 }, life = { life * 0.5, life * 0.6 }, locked = true,
-		size = ns2({ { 0, s * 0.7 }, { 0.25, s * 1.3 }, { 1, s * 1.4 } }), transp = ns2({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }) }):Emit(1)
-	emitter(p, { tex = SHOCK, color = color, light = 1, bright = 2, z = 0.5, speed = { 0, 0 }, life = { life * 0.7, life * 0.8 }, locked = true,
-		size = ns2({ { 0, s * 0.4 }, { 0.4, s * 1.6 }, { 1, s * 2 } }), transp = ns2({ { 0, 0.1 }, { 1, 1 } }) }):Emit(1)
+	shoot(1, p, { tex = SPARKLE, color = WHITE:Lerp(color, 0.2), light = 1, bright = 6, z = 2, speed = { 0, 0 }, life = { 0.07, 0.1 }, locked = true,
+		size = ns2({ { 0, s * 0.5 }, { 0.3, s * 1.6 }, { 1, s * 1.9 } }), transp = ns2({ { 0, 0 }, { 1, 1 } }) })
+	shoot(1, p, { tex = GLOW, color = color, light = 1, bright = 3.5, z = 1, speed = { 0, 0 }, life = { life * 0.5, life * 0.6 }, locked = true,
+		size = ns2({ { 0, s * 0.7 }, { 0.25, s * 1.3 }, { 1, s * 1.4 } }), transp = ns2({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }) })
+	shoot(1, p, { tex = SHOCK, color = color, light = 1, bright = 2, z = 0.5, speed = { 0, 0 }, life = { life * 0.7, life * 0.8 }, locked = true,
+		size = ns2({ { 0, s * 0.4 }, { 0.4, s * 1.6 }, { 1, s * 2 } }), transp = ns2({ { 0, 0.1 }, { 1, 1 } }) })
 	if withLight ~= false then
 		flare(p, at, color, size * 3, 4, life)
 	end
@@ -285,10 +292,10 @@ local function disc(at: Vector3, radius: number, color: Color3, life: number, th
 	local d = radius * 2
 	local mid = Instance.new("Attachment")
 	mid.Parent = p
-	emitter(mid, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life }, dirn = Enum.NormalId.Right,
-		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.12 }, { 0.5, d * 0.85 }, { 1, d } }), transp = ns2({ { 0, 0 }, { 0.6, 0.25 }, { 1, 1 } }) }):Emit(1)
-	emitter(mid, { tex = GLOW, color = color, light = 1, bright = 2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.7, life * 0.8 }, dirn = Enum.NormalId.Right,
-		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.3 }, { 1, d * 0.9 } }), transp = ns2({ { 0, 0.35 }, { 1, 1 } }) }):Emit(1)
+	shoot(1, mid, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life }, dirn = Enum.NormalId.Right,
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.12 }, { 0.5, d * 0.85 }, { 1, d } }), transp = ns2({ { 0, 0 }, { 0.6, 0.25 }, { 1, 1 } }) })
+	shoot(1, mid, { tex = GLOW, color = color, light = 1, bright = 2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.7, life * 0.8 }, dirn = Enum.NormalId.Right,
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.3 }, { 1, d * 0.9 } }), transp = ns2({ { 0, 0.35 }, { 1, 1 } }) })
 end
 -- a ring that flies outward (or closes in) along the ground: a crisp flat ring, and for a tall
 -- one a second, softer ring standing round it
@@ -300,14 +307,14 @@ local function ring(at: Vector3, r0: number, r1: number, color: Color3, life: nu
 	end
 	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)), Transparency = 1 }, life + 0.6)
 	local a, b = r0 * 2, r1 * 2
-	emitter(p, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life },
-		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, math.max(0.2, a) }, { 0.6, a + (b - a) * 0.85 }, { 1, math.max(0.2, b) } }), transp = ns2({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }) }):Emit(1)
+	shoot(1, p, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life },
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, math.max(0.2, a) }, { 0.6, a + (b - a) * 0.85 }, { 1, math.max(0.2, b) } }), transp = ns2({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }) })
 	if (height or 0.5) >= 0.45 then
-		emitter(p, { tex = SHOCK, color = color:Lerp(WHITE, 0.3), light = 1, bright = 1.5, z = 0.2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.8, life * 0.8 },
-			size = ns2({ { 0, math.max(0.2, a * 0.8) }, { 1, math.max(0.2, b * 0.9) } }), transp = ns2({ { 0, 0.45 }, { 1, 1 } }) }):Emit(1)
+		shoot(1, p, { tex = SHOCK, color = color:Lerp(WHITE, 0.3), light = 1, bright = 1.5, z = 0.2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.8, life * 0.8 },
+			size = ns2({ { 0, math.max(0.2, a * 0.8) }, { 1, math.max(0.2, b * 0.9) } }), transp = ns2({ { 0, 0.45 }, { 1, 1 } }) })
 	end
 	-- sparks thrown off the edge as it goes
-	emitter(p, { tex = SPARKS, color = color, light = 1, bright = 3, size = 0.35, life = { 0.25, 0.45 }, speed = { math.abs(r1 - r0) * 2, math.abs(r1 - r0) * 2.6 }, spread = 85, drag = 4 }):Emit(Q(math.clamp(n or 10, 4, 16)))
+	shoot(Q(math.clamp(n or 10, 4, 16)), p, { tex = SPARKS, color = color, light = 1, bright = 3, size = 0.35, life = { 0.25, 0.45 }, speed = { math.abs(r1 - r0) * 2, math.abs(r1 - r0) * 2.6 }, spread = 85, drag = 4 })
 end
 -- an attachment on a holder at a point in the world
 local function pin(p: BasePart, world: Vector3): Attachment
@@ -470,7 +477,7 @@ local function spike(base: Vector3, height: number, width: number, color: Color3
 	local dust = emitter(p, { tex = SMOKE, color = Color3.fromRGB(150, 138, 124), light = 0, size = NumberSequence.new(width * 1.2, width * 2.4), life = { 0.4, 0.7 }, speed = { 3, 6 }, spread = 70, transp = NumberSequence.new(0.45, 1) })
 	task.delay(delay or 0, function()
 		pcall(function()
-			dust:Emit(Q(3))
+			Watch.emit(dust, Q(3))
 		end)
 	end)
 end
@@ -509,7 +516,7 @@ local function pillar(at: Vector3, radius: number, height: number, color: Color3
 	local motes = emitter(p, { tex = GLOW, color = WHITE:Lerp(color, 0.5), light = 1, bright = 3, size = NumberSequence.new(radius * 0.25, 0), life = { 0.4, 0.7 }, speed = { height * 0.8, height * 1.2 }, spread = 8, dirn = Enum.NormalId.Right })
 	task.delay(delay or 0, function()
 		pcall(function()
-			motes:Emit(Q(10))
+			Watch.emit(motes, Q(10))
 		end)
 	end)
 	return p
@@ -525,18 +532,18 @@ local GHOST = {
 }
 local function ghost(cf: CFrame, color: Color3, life: number, transparency: number?, material: Enum.Material?)
 	for _, g in GHOST do
-		local p = part({ Size = g[1], CFrame = cf * g[2], Color = color, Material = material or Enum.Material.ForceField, Transparency = transparency or 0.25 }, life + 0.1)
+		local p = part({ Name = "Figure", Size = g[1], CFrame = cf * g[2], Color = color, Material = material or Enum.Material.ForceField, Transparency = transparency or 0.25 }, life + 0.1)
 		tween(p, life, { Transparency = 1, Size = g[1] * 1.08 })
 	end
 end
 -- chunks of rock (or ice) thrown out from a point
 local function chunks(at: Vector3, n: number, color: Color3, material: Enum.Material, spread: number, size: number?)
 	n = Q(n)
-	for _ = 1, n do
+	for i = 1, n do
 		local a = math.random() * math.pi * 2
 		local d = spread * (0.4 + math.random() * 0.6)
 		local s = (size or 1) * (0.5 + math.random() * 0.7)
-		local p = part({ Size = Vector3.one * s, CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Color = color, Material = material, Transparency = 0 }, 1.3)
+		local p = part({ Shape = if i % 2 == 0 then Enum.PartType.Wedge else Enum.PartType.CornerWedge, Size = Vector3.one * s, CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Color = color, Material = material, Transparency = 0 }, 1.3)
 		local mid = at + Vector3.new(math.cos(a) * d * 0.5, 3 + math.random() * 4, math.sin(a) * d * 0.5)
 		local land = at + Vector3.new(math.cos(a) * d, -0.2, math.sin(a) * d)
 		tween(p, 0.3, { CFrame = CFrame.new(mid) * CFrame.Angles(math.random() * 6, math.random() * 6, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -569,7 +576,7 @@ local function rune(at: Vector3, radius: number, color: Color3, stay: number, n:
 		pe.Texture = tex or GLOW
 		pe.RotSpeed = NumberRange.new(spec[2])
 		pe.Rotation = NumberRange.new(0, 360)
-		pe:Emit(1)
+		Watch.emit(pe, 1)
 	end
 	local _ = n
 	return inner
@@ -657,7 +664,7 @@ local function lance(a: Vector3, b: Vector3, color: Color3, glow: Color3, width:
 	fadeBeam(core, life, 0)
 	emit(emitter(holder, { color = glow, size = width * 0.5, life = { 0.3, 0.7 }, speed = { 1, 4 } }), math.clamp(math.floor(len / 2), 8, 40))
 	local mouth = emitter(a0, { tex = SPARKLE, color = WHITE:Lerp(glow, 0.3), light = 1, bright = 6, speed = { 0, 0 }, life = { 0.1, 0.14 }, size = NumberSequence.new(width * 2.2, width * 3), transp = NumberSequence.new(0, 1) })
-	mouth:Emit(1)
+	Watch.emit(mouth, 1)
 	flare(holder, a, color, math.min(60, width * 8), 3, life)
 end
 
@@ -803,7 +810,7 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	for _, spec in def.parts do
 		local look = spec[4]
 		-- (a body you can read: only what is marked "glow" is light)
-		local props: any = { Size = spec[2] * s, Color = pal.core:Lerp(pal.dark, 0.45), Transparency = 0.12, Material = Enum.Material.SmoothPlastic }
+		local props: any = { Name = "Figure", Size = spec[2] * s, Color = pal.core:Lerp(pal.dark, 0.45), Transparency = 0.12, Material = Enum.Material.SmoothPlastic }
 		if look == "glass" then
 			props.Color = pal.core
 			props.Material = Enum.Material.ForceField
@@ -1053,9 +1060,10 @@ local function landing(d: any, I: any): ({ Vector3 }, number)
 	end
 	local wait = 0.08
 	if I.def.kind == "projectile" then
-		wait = math.clamp((list[1] - I.at).Magnitude / (I.def.speed or 130), 0.05, 1.2)
+		wait = math.clamp((list[1] - I.at).Magnitude / (I.def.speed or 130), 0.05, 1.2) + (tonumber(I.def.delay) or 0)
 	elseif type(I.def.delay) == "number" then
-		wait = math.clamp(I.def.delay, 0.05, 1.5)
+		-- (as long as the server waits before it hurts: a Monarch's is 3 seconds)
+		wait = math.clamp(I.def.delay, 0.05, 3.5)
 	end
 	return list, wait
 end

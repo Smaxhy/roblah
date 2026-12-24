@@ -167,6 +167,13 @@ end
 
 -- a part that does f(part, k) over dur and goes back to the pool
 local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((BasePart, number) -> ())?): BasePart?
+	-- (light is never a block: client/CombatFx.asLight)
+	local okL, asLight = pcall(function()
+		return (require(script.Parent:WaitForChild("CombatFx")) :: any).asLight
+	end)
+	if okL and asLight and (props.Material == nil or props.Material == Enum.Material.Neon) and not (shape == Enum.PartType.Ball and props.Size.X <= 0.4) then
+		return asLight(shape, props, dur, f)
+	end
 	local p = take(shape, props)
 	if not p then
 		return nil
@@ -297,7 +304,7 @@ function PlayerFx.runes(model: Model, color: Color3?, time: number?): boolean
 end
 
 -- ghosts of the body's own meshes where it was (a dash, a dodge): the largest pieces it shows
-local GHOST_SKIP = { HumanoidRootPart = true, FaceBit = true }
+local GHOST_SKIP = { HumanoidRootPart = true, FaceBit = true, FaceMove = true }
 local function ghostPieces(model: Model, cap: number): { BasePart }
 	local list = {}
 	for _, d in model:GetDescendants() do

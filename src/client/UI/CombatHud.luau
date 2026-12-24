@@ -71,6 +71,7 @@ local Kit = require(script.Parent.Kit)
 local PressSign = require(script.Parent.PressSign)
 local HunterUi = require(script.Parent.HunterUi)
 local GroupResults = require(script.Parent.GroupResults)
+local HaulCard = require(script.Parent.HaulCard)
 local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
 
@@ -345,6 +346,7 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	self.wide = size.X >= 700
 	if self.root then
 		self.root:Destroy()
+		self.bar, self.strip = nil, nil -- (a touch screen has no strip: the old one isn't kept)
 	end
 	if self.touchLayer then
 		self.touchLayer:Destroy()
@@ -1913,6 +1915,27 @@ function CombatHud:againOn(slot: string, hold: boolean?): boolean
 	local a = self.again and self.again[slot]
 	return a ~= nil and os.clock() < a.untilT and (not hold or a.hold)
 end
+-- a press it can't answer yet: the button shakes its head once (client/HunterLive)
+function CombatHud:refuse(id: string)
+	local u = (self.slotUi and self.slotUi[id]) or (self.chips and self.chips[id])
+	local b = u and u.button
+	if not b or not b.Parent or (self.shaking and self.shaking[id]) then
+		return
+	end
+	self.shaking = self.shaking or {}
+	self.shaking[id] = true
+	task.spawn(function()
+		-- (turned, not moved: whatever lays it out never minds)
+		for _, a in { 5, -5, 3, -2, 0 } do
+			if not b.Parent then
+				break
+			end
+			b.Rotation = a
+			task.wait(0.035)
+		end
+		self.shaking[id] = nil
+	end)
+end
 function CombatHud:onCooldown(slot: string): boolean
 	local r = self.s.ready[slot]
 	return r ~= nil and r.at > self.clock
@@ -2114,7 +2137,7 @@ function CombatHud:summary(d: any)
 	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
 	if group then
 		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = 4 })
-	elseif type(sum) == "table" then
+	elseif type(sum) == "table" and not d.clear then
 		local grid = new("Frame", { Name = "Numbers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 4, ZIndex = 21, Parent = f }, {
 			new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
@@ -2127,6 +2150,18 @@ function CombatHud:summary(d: any)
 		cell(2, "TIME", seconds(tonumber(sum.seconds) or 0), C.text)
 		cell(3, "DEALT", tostring(math.floor(tonumber(sum.dealt) or 0)), K.gold)
 		cell(4, "TAKEN", tostring(math.floor(tonumber(sum.taken) or 0)), K.hp)
+	end
+	-- (cleared: the grade, the pay counting up, what you found, your level: client/UI/HaulCard)
+	self.haul = nil
+	if type(d.clear) == "table" then
+		if not group then
+			f.Line.Visible = false -- (GATE CLEARED says it)
+		end
+		self.haul = HaulCard.new(f, d.clear, { wide = self.wide, z = 21, order = 5 })
+		if self.s.haulShown == d.id then
+			self.haul:finish() -- (drawn again for a new window size: not played twice)
+		end
+		self.s.haulShown = d.id
 	end
 	-- (a loan: what the bank took of this raid's pay, and what is left of it)
 	if type(d.loan) == "table" and (tonumber(d.loan.n) or 0) > 0 then
@@ -2162,6 +2197,7 @@ end
 function CombatHud:closeSummary()
 	self.s.summary = nil
 	self.s.found = nil
+	self.haul = nil
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
@@ -2240,6 +2276,17 @@ function CombatHud:found(bag: any, words: { string }): boolean
 	end
 	local s = self.s.found or { items = {}, words = {} }
 	self.s.found = s
+	-- (the haul has the pay, the items and the level already: only what it doesn't say)
+	if self.haul then
+		for _, t in bag.texts or {} do
+			table.insert(s.words, t.text)
+		end
+		if #s.words == 0 then
+			return true
+		end
+		self:paintFound()
+		return true
+	end
 	for _, it in bag.items or {} do
 		table.insert(s.items, it)
 	end
@@ -2261,8 +2308,8 @@ function CombatHud:paintFound()
 	if old then
 		old:Destroy()
 	end
-	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
-	label({ Name = "Head", Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
+	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = if self.haul then 6 else 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
+	label({ Name = "Head", Visible = self.haul == nil, Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
 	-- (the best of it as pictures, four at most)
 	if #s.items > 0 then
 		local row = new("Frame", { Name = "Items", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 2, ZIndex = 21, Parent = box }, { Kit.list(8, Enum.FillDirection.Horizontal) })
@@ -2307,6 +2354,9 @@ end
 
 -- ── every frame ───────────────────────────────────────────────────────────────
 function CombatHud:step(dt: number)
+	if self.haul then
+		self.haul:step(dt)
+	end
 	self.clock += dt
 	stepMeter(self.hp, dt)
 	stepMeter(self.mp, dt)

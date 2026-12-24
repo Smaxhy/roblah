@@ -173,7 +173,7 @@ do
 		end
 		cost[id] = tris
 		heavy = math.max(heavy, tris)
-		if #d.meshes == 0 or #d.meshes > 26 or #d.boxes == 0 or #d.boxes > 16 or tris > 9500 or not WeaponKit.HOLDS[d.hold] then
+		if #d.meshes == 0 or #d.meshes > 26 or #d.boxes == 0 or #d.boxes > 16 or tris > 9500 or not (WeaponKit.HOLDS[d.hold] or d.hold == "mob") then
 			table.insert(bad, string.format("%s: %d pieces, %d blocks, %d triangles, held %s", id, #d.meshes, #d.boxes, tris, tostring(d.hold)))
 		end
 		if not d.points.Tip then
@@ -338,6 +338,7 @@ do
 	MeshLibrary.setKit(I.new("Model"))
 	MeshLibrary.arm = nil
 	for id in WeaponKit.lines do
+		if string.sub(id, 1, 4) == "mob_" then continue end -- (a monster's: tests/weapon_load_check)
 		local w = nil
 		for _, q in Weapons.list do
 			if WeaponKit.of(q) and WeaponKit.of(q).id == id then

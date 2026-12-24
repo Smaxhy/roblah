@@ -8,7 +8,7 @@
 	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
 	  2. the HUNTER HUB: "Skip to 12" -> Rank Day -> the licence in the same card, or by its button
 	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
-	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
+	  9. the dock's HOME (the owner's residences): out of the home you arrive in, back in,
 	     back out
 	  4. the Forge at Market Street's counter: its BUY tab, an E-grade weapon bought
 	  5. the dock's INVENTORY: the one Gear page, EQUIP a stored item
@@ -16,7 +16,7 @@
 	  7. the Auction House over the city: SELL, SELL NOW, its confirmation
 	  8. the dock's TAXI: its stops, a ride
 	  9. a player guild (the owner's): Create guild, a second Hunter asks, Accept, they leave
-	 10. the home forge: the apartment's two upgrades (Confirm purchase), the anvil's Forge
+	 10. the forge at home: two rooms added in MY PLACES, the bench's Forge
 	 11. the dock's MAIN MENU: out of the city, the title's menu, CONTINUE, Enter city again
 	 12. MAIN MENU in a fight: refused with its reason, still in the city (client and server)
 	 13. a Gate: it opens, the alert lists it, RESPOND, GO IN alone, the walked Gate, its rooms
@@ -307,7 +307,7 @@ Rig.run(h, function()
 		check(main and not main.Enabled, "and the life screen steps aside")
 	end)
 
-	-- ── 9a. the owner's HOME panel: the street, the apartment, back ──
+	-- ── 9a. the owner's HOME panel: the street, home, back ──
 	section("9. HOME / GUILD (the owner's residences and player guilds)")
 	local res0 = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
 	step("home", function()
@@ -315,7 +315,7 @@ Rig.run(h, function()
 		h.wait(0.6)
 		check(h.has("Residences"), "the HOME / GUILD panel is up")
 		if res0 and res0.inside then
-			check(pressRow("Return to street"), "inside the apartment: Return to street")
+			check(pressRow("Return to street"), "at home: Return to street")
 			h.wait(0.6)
 			check(not S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "back on the street")
 			dock(7)
@@ -325,15 +325,15 @@ Rig.run(h, function()
 			stand(Map.home)
 		end
 		local out = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
-		check(out.ok and out.near, "standing at the residence", out.error)
+		check(out.ok and out.near, "standing at the guild houses", out.error)
 		if h.has("Residences") then
 			h.find("Residences"):Destroy()
 		end
 		dock(7)
 		h.wait(0.6)
-		check(pressRow("Enter my apartment"), "Enter my apartment")
+		check(pressRow("Go home"), "Go home")
 		h.wait(0.6)
-		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "inside the apartment")
+		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "at home")
 		dock(7)
 		h.wait(0.6)
 		check(pressRow("Return to street"), "Return to street")
@@ -560,7 +560,7 @@ Rig.run(h, function()
 					items += 1
 				end
 			end
-			if items == 0 and name ~= "Chip_homes" then
+			if items == 0 then
 				table.insert(empty, name)
 			end
 		end
@@ -726,48 +726,154 @@ Rig.run(h, function()
 	-- ── 10. the home forge ──
 	section("10. the home forge")
 	step("home forge", function()
-		if Map.home then
-			stand(Map.home)
-		end
+		local homes = S.HunterLive.homes
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "flat" })
 		h.wait(0.5)
-		local life = L()
-		life.money += 700
+		check(homes.isHome(p1), "you are at home")
+		L().money += 700
 		h.pushLife()
-		local Bag = h.require(h.clientRoot.UI.CityBag)
-		local layer = h.find("HunterLiveGui") or h.gui
+		-- (MY PLACES, home, BUILDING: two rooms are added from there)
+		local PU = h.ui("PlacesUI")
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "PlacesCheck", ResetOnSpawn = false, Parent = h.gui })
+		PU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end, nil, { id = "home" })
+		h.wait(0.6)
+		check(h.press("Part_building"), "MY PLACES: home's BUILDING page")
+		h.wait(0.3)
 		for tier = 1, 2 do
-			h.wait(0.5)
-			local d = h.call("hwGuildHome", {})
-			Bag.home(layer, { house = d }, function(action, payload)
-				return h.call(action, payload)
-			end)
-			h.wait(0.3)
-			h.press("Buy")
-			h.wait(0.2)
-			h.press("Buy")
+			check(h.press("AddRoom"), "a room can be added")
+			h.wait(0.8)
+			check((L().flags.homeTier or 0) == tier, string.format("room %d is added and paid", tier), L().flags.homeTier)
+		end
+		PU.close()
+		-- (the owner: "alot of guis are empty") a slow answer, then none, then a good one
+		for _, how in { "slow", "nil", "error", "turned away" } do
+			local dead = how ~= "slow"
+			PU.open(layer, function(a, pl)
+				h.wait(if how == "slow" then 1.5 else 0.2)
+				if dead then
+					if how == "error" then
+						error("lost")
+					end
+					return if how == "nil" then nil else { ok = false, error = "Slow down a little." }
+				end
+				return h.call(a, pl)
+			end, function() end, nil, nil)
+			h.wait(0.1)
+			check(h.findText("Loading your places...") ~= nil, "MY PLACES, " .. how .. ": says it's loading at once")
 			h.wait(0.6)
-			check((L().flags.homeTier or 0) >= tier, string.format("the apartment's upgrade %d (Confirm purchase)", tier), L().flags.homeTier)
-			local brief = h.find("HomeBrief")
-			if brief then
-				brief:Destroy()
+			if dead then
+				check(h.has("TryAgain"), "MY PLACES, " .. how .. ": offers Try again")
+				dead = false
+				h.press("TryAgain")
+			else
+				check(h.findText("Loading your places...") ~= nil, "MY PLACES, slow: still says so")
 			end
+			h.wait(1.4)
+			check(layer:FindFirstChild("Home", true) ~= nil and not h.has("TryAgain") and h.findText("Loading your places...") == nil, "MY PLACES, " .. how .. ": and then the places")
+			PU.close()
+			h.wait(0.2)
 		end
-		local anvil = world and world:FindFirstChild("HomeForge", true)
-		check(anvil ~= nil, "the apartment has its anvil")
-		if anvil then
-			stand(anvil.Position + Vector3.new(0, -2, 2))
+		-- the same for the forge and HOME AND GUILD
+		local FU = h.ui("ForgeUI")
+		local dead = true
+		FU.open(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, function() end, nil)
+		h.wait(0.1)
+		check(h.findText("The fire is coming up...") ~= nil, "the forge says it's coming up")
+		h.wait(0.6)
+		check(h.has("TryAgain"), "no answer: the forge offers Try again")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(not h.has("TryAgain") and h.findText("The fire is coming up...") == nil, "and then it opens")
+		pcall(FU.close)
+		h.wait(0.2)
+		dead = true
+		local RU = h.ui("Residences")
+		RU(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, nil, function() end)
+		h.wait(0.6)
+		check(h.has("TryAgain"), "no answer: HOME AND GUILD offers Try again")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(not h.has("TryAgain"), "and then it opens")
+		RU(layer)
+		h.wait(1.5) -- (the home is built again around you, with its new rooms)
+		local have = homes.inside[p1]
+		check(have ~= nil and have.room.rooms == 2, "and the home has them")
+		if have then
+			stand(have.at + have.plan.bench + Vector3.new(4, 0, 0))
 		end
-		check(S.atPrivateForge(p1, L()), "standing at the home anvil")
+		check(homes.atBench(p1), "standing at the bench")
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
-		check(h.has("Forge"), "the home anvil opens the Forge")
+		check(h.has("Forge"), "the bench at home opens the Forge")
 		local view = h.call("fgOpen", {})
 		check(view and view.forge and view.forge.at == "home", "and the Forge knows it's at home", view and view.forge and (view.forge.at or view.forge.away))
 		pcall(function()
 			h.ui("ForgeUI").close()
 		end)
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "return" })
+	end)
+
+	-- ── 10c. a birthday while you walk: its card waits at home ──
+	-- (the year can turn in the city: the whole crew ages together, or an admin does it. The card
+	-- isn't put over the street, is not lost, and is up when you are back on the life screen)
+	section("10c. a year that turns in the city")
+	step("a birthday in the city", function()
+		local life = L()
+		check(walking() and HL and HL.walking, "walking the city")
+		life.pending = nil
+		local age0 = life.age
+		local res = S.ageUpNow(p1, S.sessions[p1])
+		check(res and res.ok and life.age == age0 + 1, "a year turns in the city", res and res.error)
+		-- (whatever the year dealt, Rank Day's own card is the one that must not be lost)
+		life.pending = nil
+		life.flags.aw_done, life.flags.licensed = nil, nil
+		life.pending = "aw_rankday_E"
+		res.life = S.sim:view(life)
+		res.applyAll = true
+		S.pushTo(p1, res)
+		h.wait(3)
+		check(life.pending == "aw_rankday_E", "Rank Day waits on the server", life.pending)
+		check(not h.has("EventCard") and not h.has("RankDay"), "nothing opens over the street")
+		HL.goLife()
+		h.wait(2)
+		h.settle()
+		check(not (HL and HL.walking), "back in the life")
+		for _ = 1, 60 do
+			if h.has("EventCard") then
+				break
+			end
+			if h.has("SkipDialogue") then
+				h.press("SkipDialogue")
+			end
+			h.wait(0.5)
+		end
+		check(h.has("EventCard"), "and the Rank Day card is on the screen")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.8)
+		life = L()
+		check(life.pending ~= "aw_rankday_E" and life.flags.licensed == true, "one press: licensed", life.pending)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.clearPending()
+		h.actions.walkCity()
+		h.wait(2)
+		h.settle()
+		check(walking() and HL and HL.walking, "and back into the city")
 	end)
 
 	-- ── 11. MAIN MENU from the city, and back in ──

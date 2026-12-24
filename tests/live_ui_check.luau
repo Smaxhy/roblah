@@ -113,7 +113,7 @@ end
 
 local gui = ProxyInstance.new("ScreenGui")
 local sampleBoard = {
-	modeName = "Normal World", gateYear = 10, beforeGates = false, city = "Seoul", country = "Korea", rank = "C", rewritten = false,
+	modeName = "Medium", gateYear = 10, beforeGates = false, city = "Seoul", country = "Korea", rank = "C", rewritten = false,
 	news = { { year = 10, tag = "canon", tone = "strange", text = "The Association confirms Korea's 10th S-rank Hunter." }, { year = 10, tag = "local", tone = "danger", text = "DUNGEON BREAK at Hongdae's main street." } },
 	recent = { { n = 1, year = 10, rank = 3, kind = "gate", place = "Hongdae", city = "Seoul", outcome = "break_contained", dead = 4, broke = true, player = { role = "fought", won = true } } },
 	history = { { kind = "awakened", age = 17, rank = 3, class = "fighter" }, { kind = "break", age = 24, rank = 3, place = "Hongdae", role = "fought" } },

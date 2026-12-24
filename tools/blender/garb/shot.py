@@ -68,6 +68,15 @@ def norm_box(P):
 
 def geo(rec):
     global kit
+    if rec.get("garb", "").startswith("hair_"):
+        role, tint = rec["garb"].split(".")[0], rec.get("tint")
+        key = rec["garb"] + str(tint) + (str(rec["c"]) if tint else "")
+        P, N, C, own = hairpic.picture(role, tint, rec["c"])
+        if own:
+            rec["c"] = [1, 1, 1]
+        if key not in M:
+            M[key] = mesh_of(key, P.reshape(-1, 3), np.arange(P.size // 3).reshape(-1, 3), N.reshape(-1, 3), C.reshape(-1, 3))
+        return M[key]
     key = rec.get("garb") or ("kit:" + rec["kit"] if "kit" in rec else "sh:" + rec["sh"])
     if key in M:
         return M[key]

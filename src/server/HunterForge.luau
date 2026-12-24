@@ -59,9 +59,6 @@ function HunterForge.install(S)
 		if not player or not life then
 			return nil
 		end
-		if S.atPrivateForge and S.atPrivateForge(player, life) then
-			return "home"
-		end
 		-- (the forge bench in the home you walk into: server/HunterLive/Homes, every size has one)
 		local homes = S.HunterLive and S.HunterLive.homes
 		if homes and homes.atBench and homes.atBench(player) then
@@ -87,11 +84,9 @@ function HunterForge.install(S)
 	-- the smith at a stall, you at your own anvil
 	local function placeOf(player: Player?, life: any, at: string?): (number, boolean)
 		if at == "home" then
-			-- (a room of a better home, a better forge; the apartment's private forge by its own step)
+			-- (a better home, or its workroom, a better forge)
 			local homes = S.HunterLive and S.HunterLive.homes
-			local have = player and homes and homes.inside and homes.inside[player]
-			local tier = if have then math.ceil((tonumber(have.tier) or 1) / 2) else (tonumber(life.flags and life.flags.homeTier) or 2)
-			return math.clamp(tier, 1, 3), true
+			return if homes and homes.forgeTier then homes.forgeTier(player) else 1, true
 		elseif at == "own" then
 			local own = life.estate and life.estate.owned and life.estate.owned.workshop
 			if type(own) ~= "table" then

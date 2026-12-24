@@ -24,7 +24,7 @@ A short map of what exists now. The sections below go deeper.
 |---|---|---|---|
 | Association | standing in six tiers (Registered to Pillar), the levy on Gate income, quests, bounties, medals, a pension | `Games/BitLeveling/Association.luau`, `server/HunterEstate.luau`, `server/HunterLive/Association.luau`, `client/UI/AssociationUI.luau` | `association_check` |
 | Crafting | mana crystals as materials: refine, craft scrolls and gear parts, use them | `Games/BitLeveling/Crafting.luau`, `server/HunterEstate.luau` (`crView`, `crCraft`, `crRefine`, `crUse`) | `crafting_check` |
-| Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
+| My places | homes, buildings, relics and the auction on one screen. Each place has a lot in the city (three lanes of six), a street side and an inside that grow by tier, one decision a year, callers, trouble, staff, set spots | rules: `Games/BitLeveling/Assets.luau` (prices, effects), `Property.luau` (what happens there), `Homes.luau`; server: `HunterEstate.luau` (`as...`, `pl...`), `HunterLive/PlaceRooms.luau`, `Homes.luau`; looks: `Hunter/PlaceLook.luau`, `PlaceInside.luau`, `client/PlaceSets.luau`; screen: `client/UI/PlacesUI.luau` | `property_check`, `places_live_check`, `homes_check`, `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
 | Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
@@ -1519,7 +1519,7 @@ done twice; the account remembers (`stringsKnown`).
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
   shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
   that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
-- `HomeFurnish.luau`: what is in a home, by its size.
+- `Hunter/HomePlans` (each home's floor plan), `Hunter/HomeThings` (its furniture), `Hunter/RoomShell` (walls, windows, views), `Hunter/HomeLook` (its street side).
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen
@@ -1688,7 +1688,7 @@ What the life does in the Hunter half:
 |---|---|---|
 | Home close | people at home have a warm word; a first talk each year brings you closer | blows hurt you a little less (`api.edge`, under Power's caps) |
 | Home cold | "We thought you were the postman." | that help is gone, and nobody rang |
-| A partner, a child | they stand in your home (`server/HunterLive/HomeFolk`); before you own one, somebody answers at the door | once a year, who was waiting up |
+| A partner, a child | they stand in your home, the rented room included (`server/HunterLive/PlaceRooms`) | once a year, who was waiting up |
 | A loan | letters on a stand by your door: hold J to pay | a tenth of what a Gate pays goes to the debt, coin for coin; the results plate says how much and what's left (`view.loan`) |
 | Body low | your own bed helps, once a year | a line on the way home; nothing is taken away |
 | A steady trade | | one small help by trade: healing, guard, Mana or finds |
