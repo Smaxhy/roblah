@@ -282,6 +282,10 @@ local function combatBasics(h)
 			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible then
 				caps[d.Text] = true
 			end
+			-- (the mouse's buttons are drawn: UI/PressSign)
+			if d.Name == "Sign" and d:IsA("GuiObject") and d.Visible then
+				caps.LMB = true
+			end
 		end
 		check(strip ~= nil and (caps.LMB or caps.RB) and (caps.SHIFT or caps.B), "the other controls show the bind they answer to")
 	end
@@ -425,7 +429,7 @@ EXPECT["combat-game"] = function(h)
 		check(push == nil or not push.Visible, "(on a keyboard it isn't a button)")
 		local caps = 0
 		for _, d in (plate and plate:GetDescendants()) or {} do
-			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+			if d.Name == "Key" and d.Visible and (not d:IsA("TextLabel") or d.Text ~= "") then
 				caps += 1
 			end
 		end

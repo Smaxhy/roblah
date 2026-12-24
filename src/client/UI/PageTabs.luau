@@ -144,8 +144,16 @@ function PageTabs.new(gui: Instance, o: any): any
 	end
 
 	-- (whichever key or button opened or closed one of them)
+	local gone = false
+	gui.Destroying:Connect(function()
+		gone = true
+	end)
 	local function soon()
-		task.defer(refresh)
+		task.defer(function()
+			if not gone then -- (the whole screen may be put away between the two)
+				refresh()
+			end
+		end)
 	end
 	local names: { [string]: boolean } = {}
 	for _, tab in o.tabs do
