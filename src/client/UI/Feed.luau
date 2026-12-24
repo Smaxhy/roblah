@@ -95,7 +95,7 @@ function Feed.chip(text: string, color: Color3, order: number?): TextLabel
 end
 
 -- what changed, as chips, in the order the stats are shown
-function Feed.deltaChips(parent: Instance, deltas, info, startOrder: number): number
+function Feed.deltaChips(parent: Instance, deltas, info, startOrder: number, made: { any }?): number
 	local order = startOrder
 	local keys = table.clone(info.stats.order)
 	if not info.noSanity then
@@ -121,7 +121,11 @@ function Feed.deltaChips(parent: Instance, deltas, info, startOrder: number): nu
 			order += 1
 			-- (money in words: billions past a thousand million, Engine/Money)
 			local words = if key == "money" then (if d > 0 then "+" else "") .. Format.money(d, info) else Format.signed(d) .. " " .. label
-			Feed.chip(words, color, order).Parent = parent
+			local chip = Feed.chip(words, color, order)
+			chip.Parent = parent
+			if made then
+				table.insert(made, chip)
+			end
 		end
 	end
 	return order
@@ -645,7 +649,16 @@ function Card:add(entry)
 			self:say(Format.escape(entry.text))
 		end
 		if entry.deltas then
-			self.order = Feed.deltaChips(self.chips, entry.deltas, self.info, self.order)
+			-- (a card and what came with it: one number for each stat, "+4 LCK", never "+2 LCK +2 LCK")
+			self.sum = self.sum or {}
+			for key, d in entry.deltas do
+				self.sum[key] = if type(d) == "number" and type(self.sum[key]) == "number" then self.sum[key] + d else d
+			end
+			for _, c in self.changes or {} do
+				c:Destroy()
+			end
+			self.changes = {}
+			self.order = Feed.deltaChips(self.chips, self.sum, self.info, self.order, self.changes)
 			self.chips.Visible = true
 		end
 	end
