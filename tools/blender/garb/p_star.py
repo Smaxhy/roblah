@@ -256,9 +256,14 @@ def ruyi(w, h):
 
 @s_("cloud_sh", "arm")
 def _(p):
-    """a bank of cloud on the shoulder, a cloud's lobe hung over it"""
-    for c, r in (((0.06, 1.12, -0.34), 0.34), ((0.12, 1.20, 0.10), 0.42), ((0.02, 1.10, 0.46), 0.30), ((0.52, 0.94, -0.36), 0.30), ((0.60, 1.00, 0.02), 0.36), ((0.50, 0.92, 0.40), 0.30)):
-        p.add(ball(c, r, 0.92), "white", flat=0.95)
+    """a white shoulder carved in cloud scrolls, a cloud's lobe hung over it"""
+    lames(p, BIG, [(0.62, 0.30, 0.10, 0.0), (1.28, 0.72, 0.52, 0.06)], 1.45, "white", "metal", 0.055)
+    p.add(dome_cap(BIG, 1.24, 0.12, 0.10), "white", flat=0.97)
+    for a, s in (("f", 1),):
+        for q in scroll("cloud"):
+            p.add(sheet(at(q, -0.04 * s, 0.96, 0.62, flip=s < 0), BIG.at(a), t=0.03, b=0.012, off=0.10), "metal")
+    for z in (-1, 1):
+        p.add(tube(curve([(0.02, 1.38, z * 0.10), (0.10, 1.52, z * 0.30), (0.26, 1.50, z * 0.46), (0.34, 1.38, z * 0.42), (0.26, 1.34, z * 0.32)], 4), 0.055, 6, radii=[0.6, 1.1, 1.2, 0.9, 0.5]), "metal")
     S = limb_rows("arm", 0.20, ((1.0, 0.02), (-0.2, 0.0))).at("r")
     q = at(ruyi(0.60, 0.95), 0, 0.78)
     p.add(sheet(q, S, t=0.06, b=0.022, cu=[-0.42, 0, 0.42], back=True), "main", flat=0.94)

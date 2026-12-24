@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	GARB: the modelled body, clothes and gear of the R6 characters (made by tools/blender/garb, carried
 	in Hunter/GarbPack).
@@ -43,8 +45,6 @@ end
 
 local Garb = {}
 Garb.TAG = "GarbPiece"
-Garb.ready = false -- (a client that has built at least one mesh)
-Garb.failed = false -- (this client can't build meshes: the plain parts show)
 
 local V = Vector3.new
 
@@ -135,6 +135,8 @@ local function weld(limb: BasePart, p: BasePart)
 	w.Parent = p
 end
 
+-- (what goes round the hair closes in on a shaved head)
+local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true }
 --[[ o: shift (Vector3, in the limb's space), scale (number or Vector3), body (its mesh takes the
 	square limb's place), flip (a torso or head piece mirrored), name, skip = { slot = true } ]]
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }
@@ -159,6 +161,19 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		scale, move = body.leg, V(body.legOut, 0, 0)
 	end
 	local extra: Vector3 = if typeof(o.scale) == "number" then Vector3.one * o.scale else (o.scale or Vector3.one)
+	if ctx.earOut and (string.sub(name, 1, 6) == "h_ear_" or name == "h_comm" or name == "w_earpiece" or name == "h_hairpin") then
+		-- (a pair, one each side: out to where the hair over the ears ends)
+		local outer = 0
+		for _, e in d do
+			if type(e) == "table" then outer = math.max(outer, math.abs(e[7]) + e[10] / 2) end
+		end
+		extra = V(extra.X * (ctx.earOut + 0.07) / outer, extra.Y, extra.Z)
+	end
+	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
+		extra *= 0.84 -- (in onto a short cut)
+	elseif ctx.shaved and SNUG[name] then
+		extra = V(extra.X * 0.88, extra.Y, extra.Z * 0.88)
+	end
 	local shift: Vector3 = o.shift or Vector3.zero
 	for _, e in d do
 		if type(e) ~= "table" then
@@ -216,8 +231,8 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		weld(limb, p)
 		p.Parent = ctx.model
 		if CollectionService then pcall(function() CollectionService:AddTag(p, Garb.TAG) end) end
-		if onClient() and Garb.started then
-			Garb.dressPart(p)
+		if Garb.client then
+			Garb.client.adopt(p) -- (built on this client: no need to wait for the tag's signal)
 		end
 		table.insert(out, p)
 	end
@@ -304,7 +319,8 @@ local function textOf(key: string, modName: string): string?
 end
 
 -- positions are in the mesh's unit box (as Hunter/KitFromData's), so a MeshPart's Size is its size
-function Garb.shape(meshKey: string): Shape?
+-- (breathe: called now and then as it's read, so a client can stop for the frame)
+function Garb.shape(meshKey: string, breathe: (() -> ())?): Shape?
 	local base = string.match(meshKey, "^([^~]+)") :: string
 	local name, slot = string.match(base, "^(.-)%.(.+)$")
 	local d = name and index()[name :: string]
@@ -321,7 +337,7 @@ function Garb.shape(meshKey: string): Shape?
 	end
 	local mirror = string.find(meshKey, "~m", 1, true) ~= nil
 	local fem = string.find(meshKey, "~f", 1, true) ~= nil and e[13] ~= nil
-	local m = KitCodec.unpack(text, e[3], e[4])
+	local m = KitCodec.unpack(text, e[3], e[4], breathe)
 	local s = if mirror then -1 else 1
 	local pos, nrm, col = table.create(m.nv), table.create(m.nv), table.create(m.nv)
 	for i = 0, m.nv - 1 do
@@ -342,159 +358,20 @@ function Garb.shape(meshKey: string): Shape?
 		nrm[i + 1] = V(nx * s, ny, nz)
 		local r, g, b = KitCodec.color(m, i)
 		col[i + 1] = Color3.new(r, g, b)
+		if breathe and i % 128 == 0 then breathe() end
 	end
 	return { nv = m.nv, nt = m.nt, pos = pos, nrm = nrm, col = col, tri = KitCodec.triangles(m), mirror = mirror }
 end
 
--- ── the client: build what's met, lay it over the tagged parts ────────────────
-local AssetService = service("AssetService")
-local templates: { [string]: any } = {} -- (a MeshPart, or false: it failed)
-local waiting: { [string]: { BasePart } } = {}
-local queue: { string } = {}
-Garb.BUDGET = 0.003 -- seconds of building a frame
-Garb.AT_ONCE = 3
-Garb.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
-
-function Garb.fill(em: any, s: Shape): number
-	local readu32 = buffer.readu32
-	local vids = table.create(s.nv)
-	local nids = table.create(s.nv)
-	local cids = table.create(s.nv)
-	local colorIds: { [string]: number } = {}
-	for i = 1, s.nv do
-		vids[i] = em:AddVertex(s.pos[i])
-	end
-	pcall(function()
-		for i = 1, s.nv do nids[i] = em:AddNormal(s.nrm[i]) end
-	end)
-	pcall(function()
-		for i = 1, s.nv do
-			local c = s.col[i]
-			local key = tostring(c)
-			local id = colorIds[key]
-			if not id then
-				id = em:AddColor(c, 1)
-				colorIds[key] = id
-			end
-			cids[i] = id
-		end
-	end)
-	local made = 0
-	for t = 0, s.nt - 1 do
-		local a, b, c = readu32(s.tri, t * 12) + 1, readu32(s.tri, t * 12 + 4) + 1, readu32(s.tri, t * 12 + 8) + 1
-		if s.mirror then b, c = c, b end
-		local f = em:AddTriangle(vids[a], vids[b], vids[c])
-		made += 1
-		if nids[a] and nids[b] and nids[c] then em:SetFaceNormals(f, { nids[a], nids[b], nids[c] }) end
-		if cids[a] and cids[b] and cids[c] then em:SetFaceColors(f, { cids[a], cids[b], cids[c] }) end
-	end
-	return made
-end
-
-local function makeMesh(key: string): any
-	local s = Garb.shape(key)
-	if not s then
-		return nil
-	end
-	local em = AssetService:CreateEditableMesh()
-	if not em then
-		return nil
-	end
-	Garb.fill(em, s)
-	local content = Content.fromObject(em)
-	-- (baked into opaque content, so the EditableMesh can be let go: they share a small budget)
-	local okO, result, opaque = pcall(function() return AssetService:CreateDataModelContentAsync(content) end)
-	local baked = okO and opaque ~= nil and result == Enum.CreateContentResult.Success
-	local ok, part = pcall(function()
-		return AssetService:CreateMeshPartAsync(if baked then opaque else content, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic })
-	end)
-	if baked or not ok or not part then
-		em:Destroy()
-	end
-	if not ok or not part then
-		Garb.why = tostring(part)
-		return nil
-	end
-	part.Name = key
-	return part
-end
-Garb.makeMesh = makeMesh
-
-Garb.swaying = {}
-
-local function lay(p: BasePart, t: any)
-	if not p.Parent or p:GetAttribute("GarbDressed") then
-		return
-	end
-	local m = t:Clone()
-	m.Name = "GarbMesh"
-	m.Anchored = false
-	m.CanCollide = false
-	m.CanTouch = false
-	m.CanQuery = false
-	m.Massless = true
-	m.CastShadow = p.Material ~= GLOW
-	m.Size = p.Size
-	m.CFrame = p.CFrame
-	m.Color = p.Color
-	m.Material = p.Material
-	m.Reflectance = p.Reflectance
-	m.Transparency = p:GetAttribute("GarbClear") or 0
-	m:SetAttribute("GarbLaid", true)
-	m:SetAttribute("Dressed", true)
-	m:SetAttribute("KitOnly", true)
-	local sway = p:GetAttribute("GarbSway")
-	if sway then
-		-- (hung from its top edge on a weld the sway loop turns)
-		local w = Instance.new("Weld")
-		w.Part0 = p
-		w.Part1 = m
-		w.Parent = m
-		table.insert(Garb.swaying, { part = p, weld = w, top = p.Size.Y / 2, front = p.Name:find("front", 1, true) ~= nil, k = if sway == "cape" then 1 else 0.45, pitch = 0, vel = 0, seed = math.random() * 6 })
-	else
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = p
-		w.Part1 = m
-		w.Parent = m
-	end
-	local grade = Garb.grade(p.Size)
-	if grade > 0 and not sway and not p:GetAttribute("GarbBody") then
-		-- (a buckle, a gem, a thin trim: no shadow, and left off from far away)
-		m.CastShadow = false
-		table.insert(Garb.fine, { mesh = m, part = p, grade = grade, off = false })
-	end
-	m.Parent = p
-	p:SetAttribute("GarbDressed", true)
-	p.Transparency = 1
-	if p:GetAttribute("GarbBody") then
-		local fit = p:FindFirstChild("Fit")
-		local limb = fit and fit:IsA("WeldConstraint") and fit.Part0
-		if limb and limb:IsA("BasePart") then
-			-- (the square limb goes unseen; a fade put on it later is shown by the mesh instead)
-			local function hide()
-				local tr = limb.Transparency
-				if tr < 1 then
-					m.Transparency = tr
-					limb.Transparency = 1
-				end
-			end
-			limb.Transparency = 1
-			limb:GetPropertyChangedSignal("Transparency"):Connect(hide)
+-- a slot's row in the index ("a_plate.main")
+function Garb.row(key: string): any
+	local name, slot = string.match(key, "^(.-)%.([^~]+)")
+	for _, e in (name and index()[name :: string]) or {} do
+		if type(e) == "table" and e[1] == slot then
+			return e
 		end
 	end
-	p:GetPropertyChangedSignal("Color"):Connect(function() m.Color = p.Color end)
-end
-
--- (no meshes here: what's near enough a box shows as its plain part)
-local function plain(p: BasePart)
-	local key = p:GetAttribute("GarbMesh")
-	local name, slot = string.match(tostring(key), "^(.-)%.([^~]+)")
-	local d = name and index()[name :: string]
-	for _, e in d or {} do
-		if type(e) == "table" and e[1] == slot and Garb.boxy(e) and not p:GetAttribute("GarbBody") then
-			p.Transparency = 0
-		end
-	end
+	return nil
 end
 -- a slot's mesh that a plain block can stand in for: the main cloth of a limb, or a low band
 function Garb.boxy(e: any): boolean
@@ -502,148 +379,17 @@ function Garb.boxy(e: any): boolean
 	return (e[1] == "main" and sx > 0.85 and sz > 0.85 and sy > 0.3) or (sx > 0.9 and sz > 0.9 and sy < 0.3)
 end
 
-function Garb.dressPart(p: Instance)
-	if not p:IsA("BasePart") or p:GetAttribute("GarbDressed") then
-		return
-	end
-	if Garb.failed then
-		plain(p)
-		return
-	end
-	local key = p:GetAttribute("GarbMesh")
-	if type(key) ~= "string" then
-		return
-	end
-	local t = templates[key]
-	if t then
-		lay(p, t)
-	elseif t == nil then
-		if not waiting[key] then
-			waiting[key] = {}
-			table.insert(queue, key)
-		end
-		table.insert(waiting[key], p)
-	end
-end
-
-local built, lost, busy = 0, 0, 0
-local function one(key: string)
-	busy += 1
-	local ok, m = pcall(makeMesh, key)
-	busy -= 1
-	if ok and m then
-		templates[key] = m
-		built += 1
-		Garb.ready = true
-		for _, p in waiting[key] or {} do
-			pcall(lay, p, m)
-		end
-	else
-		templates[key] = false
-		lost += 1
-		if not ok then Garb.why = tostring(m) end
-		if built == 0 and lost >= Garb.GIVE_UP then
-			Garb.failed = true
-			warn("[BitLeveling] garb: meshes can't be made here, plain parts show: " .. tostring(Garb.why))
-			for _, list in waiting do
-				for _, p in list do pcall(plain, p) end
-			end
-		end
-	end
-	waiting[key] = nil
-end
-
--- FAR AWAY, LESS: a figure in full armour is a hundred meshes, and half are buckles, gems, studs and
--- thin trims nobody can see across a street. Past Garb.near studs the smallest aren't drawn, past
--- 2.2 times that the thin trims aren't either (client/Graphics sets it: Low, Medium, High)
-Garb.near = 90
-Garb.fine = {}
-function Garb.grade(s: Vector3): number
-	local a, b, c = s.X, s.Y, s.Z
-	local area = a * b * c / math.max(1e-6, math.min(a, b, c)) -- (its biggest side)
-	return if area < 0.6 then 2 elseif area < 1.6 then 1 else 0
-end
-local cursor = 1
--- (a slice of the list a call: all of it about twice a second)
-function Garb.thin(eye: Vector3, n: number?)
-	local list = Garb.fine
-	for _ = 1, math.min(#list, n or math.max(40, #list // 30)) do
-		if cursor > #list then cursor = 1 end
-		local e = list[cursor]
-		if not e then
-			break
-		end
-		if not e.mesh.Parent or not e.part.Parent then
-			list[cursor] = list[#list]
-			list[#list] = nil
-			continue
-		end
-		local d = (e.part.Position - eye).Magnitude
-		local limit = Garb.near * (if e.grade == 2 then 1 else 2.2)
-		-- (a figure in a picture on the screen is always near; a little slack so nothing flickers)
-		local off = d > limit * (if e.off then 0.94 else 1) and e.part:IsDescendantOf(workspace)
-		if off ~= e.off then
-			e.off = off
-			e.mesh.LocalTransparencyModifier = if off then 1 else 0
-		end
-		cursor += 1
-	end
-end
-
--- capes and coat tails swing: back as you run, up as you fall, a slow breath of wind standing still
-local function swayStep(dt: number)
-	local now = os.clock()
-	local list = Garb.swaying
-	for i = #list, 1, -1 do
-		local e = list[i]
-		local part: BasePart = e.part
-		if not part.Parent or not e.weld.Parent then
-			table.remove(list, i)
-			continue
-		end
-		local v = part.AssemblyLinearVelocity
-		local loc = part.CFrame:VectorToObjectSpace(v)
-		-- (forward is -Z: running forward lifts the back of a cape; a front panel is pressed to the legs)
-		local target = math.clamp(-loc.Z * 0.045 + math.max(0, -v.Y) * 0.02, if e.front then -0.05 else -0.08, if e.front then 0.06 else 1.1) * e.k
-		target += (math.sin(now * 1.7 + e.seed) * 0.035 + math.sin(now * 3.1 + e.seed * 2) * 0.012 * (1 + math.abs(loc.Z) * 0.1)) * e.k
-		e.vel += ((target - e.pitch) * 60 - e.vel * 9) * dt
-		e.pitch += e.vel * dt
-		local roll = math.clamp(loc.X * 0.02, -0.25, 0.25) * e.k
-		e.weld.C0 = CFrame.new(0, e.top, 0) * CFrame.Angles(-e.pitch, 0, roll) * CFrame.new(0, -e.top, 0)
-	end
-end
-Garb.swayStep = swayStep
-
--- one frame's building (also called by the tests)
-function Garb.step()
-	local t0 = os.clock()
-	while #queue > 0 and busy < Garb.AT_ONCE and not Garb.failed and os.clock() - t0 < Garb.BUDGET do
-		local key = table.remove(queue, 1) :: string
-		task.spawn(one, key)
-	end
-end
-
+-- ── the client (Hunter/GarbClient): builds the meshes, near and far ───────────
+Garb.most = nil :: { number }? -- (client/Graphics: how many besides you are drawn in full, and how many at mid range)
+Garb.near = 60 -- (client/Graphics: how far off, in studs, a figure still wears every piece)
 function Garb.startClient()
 	if Garb.started or not onClient() then
 		return
 	end
 	Garb.started = true
-	RunService.RenderStepped:Connect(function(dt)
-		Garb.step()
-		swayStep(math.min(dt, 1 / 20))
-		local camera = workspace.CurrentCamera
-		if camera then Garb.thin(camera.CFrame.Position) end
-	end)
-	for _, p in CollectionService:GetTagged(Garb.TAG) do
-		Garb.dressPart(p)
-	end
-	CollectionService:GetInstanceAddedSignal(Garb.TAG):Connect(function(p)
-		task.defer(Garb.dressPart, p)
-	end)
-end
-
-function Garb.stats(): any
-	return { built = built, failed = lost, queued = #queue, why = Garb.why }
+	local Client = (require :: any)(script.Parent:WaitForChild("GarbClient"))
+	Garb.client = Client
+	Client.start()
 end
 
 return Garb

@@ -155,6 +155,7 @@ Loader.globals = {
 	end },
 }
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
+local watch = require("./r6_watch")(R6Rig)
 local Looks = Loader.require(shared.Hunter.Looks)
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local GateVfx = Loader.require(client.GateVfx)
@@ -520,6 +521,8 @@ for _, fn in renderFns do
 end
 local menu = root:FindFirstChild("Menu")
 check(menu ~= nil, "the main menu is open")
+watch.look()
+watch.done(check, "the title's Hunters and yours", 1)
 local want = { "CONTINUE", "NEW LIFE", "CREATE", "SLOTS", "HUB", "SETTINGS", "ENDINGS", "LEGACY", "INTRO" }
 local missing = {}
 for _, w in want do
