@@ -91,15 +91,15 @@ return {
 	}),
 
 	-- ── meeting somebody (adults, every one) ──
-	h("llh_meet1", { age = { 22, 58 }, partner = false, notFlags = { "ll_single", "ll_match" } }, "The Last Umbrella", "street", "It's the last umbrella in the shop, and you've both got a hand on it. It's got a duck's head for a handle. 'It's for my niece,' says the other person. They're about your age, soaked, and lying. 'All right,' they say. 'It's for me.'", {
+	h("llh_meet1", { age = { 22, 58 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "The Last Umbrella", "street", "It's the last umbrella in the shop, and you've both got a hand on it. It's got a duck's head for a handle. 'It's for my niece,' says the other person. They're about your age, soaked, and lying. 'All right,' they say. 'It's for me.'", {
 		{ "Share it", "It's not a big umbrella. You walked eleven streets, and only needed to walk four.", { act = "meet", luck = 1, body = -2 } },
 		{ "Let them have it", "You got very wet, and you laughed the whole way. The duck waved from the bus.", { charisma = 1, body = -4 } },
 	}),
-	h("llh_meet2", { age = { 24, 60 }, partner = false, notFlags = { "ll_single", "ll_match" } }, "Number Forty-One", "clinic", "The waiting room's on number twelve. You've got forty. The person beside you has forty-one, and a thumb wrapped in a tea towel. 'Bread knife,' they say. 'I'd been told. By the bread knife. It's got a warning on it.'", {
+	h("llh_meet2", { age = { 24, 60 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "Number Forty-One", "clinic", "The waiting room's on number twelve. You've got forty. The person beside you has forty-one, and a thumb wrapped in a tea towel. 'Bread knife,' they say. 'I'd been told. By the bread knife. It's got a warning on it.'", {
 		{ "Swap numbers with them", "Four stitches. They waited for you afterwards, holding two cups of terrible tea in one good hand.", { act = "meet", vitality = -2 } },
 		{ "Lend them your book", "They'd finished it by thirty-nine, and wouldn't tell you the end. You'll never know if they'd have come back for it, because it was your favourite and you asked for it.", { intelligence = 1, home = -1 } },
 	}),
-	h("llh_meet3", { age = { 26, 64 }, partner = false, notFlags = { "ll_single", "ll_match" } }, "The Other Dog", "park", "Your neighbour's dog, which you're walking, has fallen in love with somebody else's dog. The leads are in a knot. The somebody on the other end is trying very hard to look like a person whose dog isn't doing this.", {
+	h("llh_meet3", { age = { 26, 64 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "The Other Dog", "park", "Your neighbour's dog, which you're walking, has fallen in love with somebody else's dog. The leads are in a knot. The somebody on the other end is trying very hard to look like a person whose dog isn't doing this.", {
 		{ "Same time tomorrow?", "It was for the dogs. It was for the dogs for about a month.", { act = "meet", time = -1 } },
 		{ "Untangle it and say sorry", "You said sorry nine times, and so did they. The dog didn't speak to you all the way home.", { home = -1, agility = 1 } },
 	}),

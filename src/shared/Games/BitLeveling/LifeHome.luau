@@ -211,6 +211,151 @@ function LH.install(pack: any, api: any)
 		end
 	end
 
+	-- ── the walked city and the Gates (server/HunterLive/HomeFolk, Homes; Engine/Battle.finish) ──
+	-- who is in when you come home: your partner, the children, whoever has moved in
+	local function family(life: any): { any }
+		local out = {}
+		for _, r in life.relations do
+			local k = pack.relationKinds[r.kind]
+			if r.alive and k and k.family and not r.userId then
+				table.insert(out, r)
+			end
+		end
+		return out
+	end
+	function api.homePeople(life: any): { any }
+		local out = {}
+		local function add(r: any)
+			table.insert(out, { id = r.id, name = r.first, age = r.age or 30, kind = r.kind })
+		end
+		local p = api.partner(life)
+		if p then
+			add(p)
+		end
+		for _, k in api.kids(life) do
+			if (k.age or 0) >= 3 and k.age <= 20 then
+				add(k)
+			end
+		end
+		for _, r in family(life) do
+			if (r.kind == "mother" or r.kind == "father" or r.kind == "parent" or r.kind == "grandparent") and (life.flags.llh_kin_in or life.age < 24) then
+				add(r)
+			end
+		end
+		return out
+	end
+	-- what they say, by how things are
+	function api.homeLine(life: any, r: any): string
+		local L = life.loops
+		local bond = r.bond or 50
+		local function one(list: { string }): string
+			return list[1 + hash(tostring(r.id) .. ":" .. tostring(life.age) .. ":" .. tostring(L and L.hn or 0)) % #list]
+		end
+		if r.kind == "partner" then
+			if bond < 44 then
+				return "'There's food in the fridge.' It's said very politely."
+			end
+			local w = ({
+				time = "'Stay a bit. The Gates will still be there at six.'",
+				kids = "'I was only looking at the small room. It gets the sun.'",
+				safe = "'Turn round. Show me both hands. Good.'",
+				place = "'Two rooms,' they read out. 'A tree.'",
+				dream = "'There's a letter. It can wait.' They haven't moved away from it.",
+			})[r.wants or ""]
+			return w or one({ "'You're back. Boots.'", "'There's rice. You've got dust on your ear.'", "'I heard you on the stairs. You always miss the third one.'" })
+		elseif r.kind == "child" then
+			local age = r.age or 8
+			if bond < 45 then
+				return "'Oh. Hi.' They go on drawing. It's a house with one window lit."
+			elseif r.dream == "hunter" and age >= 9 and age < 18 then
+				return "'Do the thing with your feet again. Slower.'"
+			elseif age < 7 then
+				return one({ "'Did you see a monster? What was it called? Didn't you ASK?'", "'I drew you. That's you. That's your hair.'" })
+			elseif age < 13 then
+				return one({ "'I told everybody you'd be back by supper. I said supper.'", "'Can I hold it? Can I hold the end of it?'" })
+			elseif age < 18 then
+				return "'Hi.' One headphone comes out. From them, that's a lot."
+			end
+			return "'I was in the area,' they say. They live an hour away."
+		elseif L and L.bar.home < 40 then
+			return "'We thought you were the postman.' Then, quickly: 'Come in, come in.'"
+		end
+		return one({ "'Have you eaten?' You have. You eat again.", "'You look thin. Sit.'", "'We saw it on the news. We weren't worried. We watched it four times.'" })
+	end
+	-- a word with one of them: the first in a year counts as time together
+	function api.homeTalk(sim: any, life: any, id: number): string?
+		api.join(sim, life)
+		local r = sim:relationById(life, id)
+		if not r or not r.alive then
+			return nil
+		end
+		local text = r.first .. ": " .. api.homeLine(life, r)
+		r.talked = r.talked or {}
+		if r.talked.home_door ~= life.age then
+			r.talked.home_door = life.age
+			r.bond = math.min(100, (r.bond or 50) + 3)
+			api.move(life, "home", 2)
+			text ..= " (Closer)"
+		end
+		return text
+	end
+	-- at the front door before there's a home of your own
+	function api.doorLine(sim: any, life: any): string?
+		local L = api.join(sim, life)
+		local best = nil
+		for _, r in family(life) do
+			if (r.age or 0) >= 3 and (best == nil or ((r.talked and r.talked.home_door) or 0) < ((best.talked and best.talked.home_door) or 0)) then
+				best = r
+			end
+		end
+		return if best and L then api.homeTalk(sim, life, best.id) else nil
+	end
+	-- a night in your own bed: once a year it does more than heal
+	function api.homeRest(life: any): string?
+		local L = life and life.loops
+		if not L or L.last.bed == life.age then
+			return nil
+		end
+		L.last.bed = life.age
+		api.move(life, "body", 3)
+		return "You sleep till ten, in your own bed. You feel fully healed, and better than you have for a while."
+	end
+	-- after a Gate: the bank's tenth, and once a year whoever noticed you were gone
+	function api.afterGate(sim: any, life: any, won: boolean, report: any, gained: number)
+		local L = api.join(sim, life)
+		if (L.debt or 0) > 0 and gained >= 10 then
+			local n = math.min(L.debt, math.floor(gained * 0.1))
+			life.money -= n
+			L.debt -= n
+			sim:push(life, report, { kind = "system", tone = "neutral", text = if L.debt <= 0 then "The bank takes " .. api.say(n) .. " of that, and you're clear. You owe nobody." else "The bank takes its tenth of that: " .. api.say(n) .. ". You still owe " .. api.say(L.debt) .. ".", deltas = { money = -n } })
+		end
+		if L.last.gate == life.age or life.age < 12 then
+			return
+		end
+		L.last.gate = life.age
+		local p, kid = api.partner(life), nil
+		for _, k in api.kids(life) do
+			if (k.age or 0) >= 3 and k.age < 18 then
+				kid = k
+			end
+		end
+		local text
+		if L.bar.body < 32 then
+			text = "You fell asleep on the bus home and went two stops past. You're worn out. A year of looking after yourself would put it right."
+		elseif kid and (p == nil or life.age % 2 == 0) then
+			kid.bond = math.min(100, (kid.bond or 50) + 1)
+			text = if won then kid.first .. " met you at the door, counted your fingers, and told everybody ten." else kid.first .. " didn't ask how it went. " .. kid.first .. " just moved over and gave you half the blanket."
+		elseif p then
+			p.bond = math.min(100, (p.bond or 50) + 1)
+			text = if won then p.first .. " had left the hall light on. It's a small bulb. You could see it from the corner." else p.first .. " looked at you, put the pan back on, and didn't say one word till you'd eaten."
+		elseif L.bar.home < 40 and #family(life) > 0 then
+			text = "Nobody rang to ask if you were all right. It's been a while since you rang them."
+		end
+		if text then
+			sim:push(life, report, { kind = "log", text = text })
+		end
+	end
+
 	-- somebody who was sharing a home before there was anywhere to write it down
 	function api.joinHome(_sim: any, life: any)
 		if life.age >= ADULT and life.flags.partnered and not api.partner(life) then
