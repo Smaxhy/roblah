@@ -20,12 +20,16 @@ stud at the kind's size 1, joints' from the ground's middle, all else in the sam
                 u8 rank * 16 + phase, i16 x 3 middle, u16 x 3 size, i16 x 3 turn (radians * 10000)
     u8 points:  u8 name, u8 joint, i16 x 3
 """
+import functools
 import hashlib
 import json
 import math
 import os
+import pickle
+import re
 import struct
 import sys
+import tempfile
 
 import numpy as np
 
@@ -184,13 +188,53 @@ def u16(x):
 MAKE = None
 
 
-def one(i):
+CACHE = os.environ.get("MK_CACHE", os.path.join(tempfile.gettempdir(), "mk_cache"))
+SHARED = ("mk_core", "mk_paint", "mk_gear", "mk_bodies", "mk_heads", "mk_wear", "mk_kinds")
+
+
+@functools.lru_cache(None)
+def source(mod):
+    """a module's text and that of the families it borrows from: what a design depends on"""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), mod + ".py")).read()
+    for q in sorted(set(re.findall(r"(?:from|import) (mk_fam_\w+|mk_boss)", text)) - {mod}):
+        text += open(os.path.join(os.path.dirname(os.path.abspath(__file__)), q + ".py")).read()
+    return text
+
+
+def kept(name, key_, fn):
+    """fn()'s answer, from disk when nothing it depends on has changed"""
+    p = os.path.join(CACHE, name + "-" + hashlib.sha1(key_ if isinstance(key_, bytes) else key_.encode()).hexdigest()[:20])
     try:
+        return pickle.load(open(p, "rb"))
+    except (OSError, EOFError, pickle.UnpicklingError):
+        r = fn()
+        os.makedirs(CACHE, exist_ok=True)
+        with open(p + ".%d" % os.getpid(), "wb") as f:
+            pickle.dump(r, f)
+        os.replace(p + ".%d" % os.getpid(), p)
+        return r
+
+
+def one(i):
+    import mk_kinds as mk
+
+    def fn():
         m = MAKE(i).finish()
-    except Exception as e:
-        raise RuntimeError("FAILED %s %r" % (i, e))
-    m.F = {}
-    return i, m
+        m.F = {}
+        return m
+
+    try:
+        row = mk.KINDS.get(i) or mk.bossrow(i)
+        m = kept("d-" + i, "".join(map(source, SHARED + (mk.DESIGNS[i].__module__,))) + json.dumps(row, sort_keys=True), fn)
+        used = {s for _, g, *_ in m.pieces for s in g.s} | {b[3] for _, g, *_ in m.pieces for b in g.boxes}
+        lost = sorted(str(s) for s in used if s not in m.slots)
+        return i, m, "no colour for %s" % lost if lost else None
+    except Exception as e:  # noqa: BLE001 (all that fail are told at once)
+        return i, None, repr(e)
+
+
+def squeeze(raw):
+    return kept("z", raw, lambda: pk.deflate(raw))
 
 
 def main(designs, make, only=None):
@@ -199,7 +243,13 @@ def main(designs, make, only=None):
     import multiprocessing as mp
 
     with mp.get_context("fork").Pool(int(os.environ.get("MK_JOBS", "3"))) as pool:
-        ms = dict(pool.imap(one, designs, 2))
+        ms, bad = {}, []
+        for i, m, e in pool.imap(one, designs, 2):
+            ms[i] = m
+            if e:
+                bad.append("%s: %s" % (i, e))
+        if bad:
+            raise SystemExit("FAILED\n" + "\n".join(bad))
     slots, names, points = [], [], []
     for m in ms.values():
         used = {s for _, g, *_ in m.pieces for s in g.s} | {b[3] for _, g, *_ in m.pieces for b in g.boxes}
@@ -255,7 +305,7 @@ def main(designs, make, only=None):
             return seen[b], 1
         raw, nv, nt = encode(*f)
         n = len(order) + 1
-        packed = pk.deflate(raw)
+        packed = squeeze(raw)
         meshes[n] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": nv, "nt": nt}
         order.append(n)
         seen[a] = n
@@ -306,7 +356,7 @@ def main(designs, make, only=None):
         b.append(len(m.points))
         for n, (j, p) in m.points.items():
             b += struct.pack("<BB3h", points.index(n), m.order.index(j) + 1, *map(i16, p))
-        pk_ = pk.deflate(bytes(b))
+        pk_ = squeeze(bytes(b))
         out.append("\t%s = { %d, %d, [[%s]] }," % (id, len(pk_), len(b), pk.text85(pk_)))
         stats[id] = {"tris": nt, "meshes": len(ks), "blocks": len(rows), "joints": len(m.order)}
     os.makedirs(DEST, exist_ok=True)

@@ -137,7 +137,7 @@ def centaur(k, style):
     r = new(dict(k, b={}), **m.slots)
     B.biped(r, "normal" if not big else "hulking", legs=False, hunch=4 if style != "lancer" else 8, tw=1.65 if not big else 2.25, th=1.85, td=0.92 if not big else 1.2, arm=2.05 if not big else 2.35, armw=0.56 if not big else 0.82, head=0.56)
     rf = r.F
-    H.human(r, ears=0.6, hair="hair", style={"skirmisher": "long", "archer": "tail", "lancer": "long"}[style] if style != "archer" else "long", beard="short" if style == "lancer" else None)
+    H.human(r, ears=0.6, hair="hair", style={"skirmisher": "long", "archer": "tail", "lancer": "long"}[style] if style != "archer" else "long", beard="beard" if style == "lancer" else None)
     hip = rf["hip"]
     r.add("Torso", limb("skin", [hip + A((0, 0.25, 0)), hip - A((0, 0.45, 0.0))], [(rf["tw"] * 0.40, rf["td"] * 0.44), (0.48 if not big else 0.62, 0.50 if not big else 0.62)], n=9, sq=0.2, box=0.4))
     mv = n + A((0, 0.30, 0.02)) - hip

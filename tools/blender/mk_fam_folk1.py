@@ -14,6 +14,7 @@ def hold(m, g, tilt=52, side="R", out=0, roll=0, at=None):
     q = g.turn(R).move(p)
     if side == "L":
         q = g.turn(R).move(p).mirror()
+    m.F.setdefault("held", []).append((side, q))
     m.add(m.F.get("handJ", "Arm") + side, q, gear=True)
 
 
@@ -21,7 +22,9 @@ def off(m, g, at=(0.3, 0.25, -0.12), turn=(0, 0, 0), **o):
     """something strapped to the left forearm (g's face toward -Z), given for a right arm and mirrored"""
     F = m.F
     p = lerp(F["el"], F["wr"], 0.6) + A((F["armw"] * at[0], at[1], at[2] - F["armw"] * 0.4))
-    m.add(F.get("armJ", "Arm") + "L", g.turn(euler(*turn)).move(p).mirror(), gear=True, **o)
+    q = g.turn(euler(*turn)).move(p).mirror()
+    F.setdefault("held", []).append(("L", q))
+    m.add(F.get("armJ", "Arm") + "L", q, gear=True, **o)
 
 
 def rags(m, slot="cloth", L=0.75, belt="leather", back=True, bk=True, w=0.62, rag=0.35, seed=1, trim=None):
