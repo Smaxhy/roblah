@@ -115,7 +115,7 @@ function StringsHud.start(opts: any)
 	end
 	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, listFor = nil }
 	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
-	local size = Vector2.new(1280, 720)
+	local size = opts.size or Vector2.new(1280, 720)
 	pcall(function()
 		if opts.gui.AbsoluteSize.X > 50 then
 			size = opts.gui.AbsoluteSize

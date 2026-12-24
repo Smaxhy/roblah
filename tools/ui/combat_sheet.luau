@@ -174,7 +174,7 @@ if args.string or args.lesson or args.list then
 	local StringsHud = Loader.require(client.UI.StringsHud)
 	local Strings = Loader.require(shared.Hunter.ComboStrings)
 	StringsHud.use(Strings)
-	StringsHud.start({ gui = gui, hud = function()
+	StringsHud.start({ gui = gui, size = screen, hud = function()
 		return hud
 	end, input = function()
 		return input

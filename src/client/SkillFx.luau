@@ -44,6 +44,7 @@ local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 -- (vfx layers) every move's recipe of layers across its phases, and the composer that draws them
 local FxRecipes = require(script.Parent:WaitForChild("FxRecipes"))
+local FxHands = require(script.Parent:WaitForChild("FxHands"))
 local FxLayers = require(script.Parent:WaitForChild("FxLayers"))
 -- (move forms) the solid body of every move, built per shape x element: client/MoveForms
 local MoveForms = require(script.Parent:WaitForChild("MoveForms"))
@@ -778,12 +779,18 @@ local function info(d: any): any
 	-- (v-flash) the move's element, and how many impact beats and marks this one has drawn
 	I.el = tostring(d.element or I.def.element or "mana")
 	I.slot = d.slot or I.def.slot
+	I.class = d.casterClass or I.def.class -- (whose hand draws it: client/FxHands)
+	I.model = d.player and ctx.characterOf(d.player)
 	I.beats, I.decals, I.cine = 0, 0, false
 	-- (vfx layers) its recipe: the layers it's drawn in, phase by phase (client/FxRecipes)
 	I.recipe = FxRecipes.resolve(if I.def.id then I.def else { shape = d.shape, element = I.el, tier = I.tier, slot = I.slot }, if I.awakened then "awakened" else nil)
 	I.targets = {}
 	for _, t in d.targets or {} do
 		table.insert(I.targets, v3(t))
+	end
+	I.healed = {}
+	for _, t in d.healed or {} do
+		table.insert(I.healed, v3(t))
 	end
 	I.ground = function(p: Vector3): Vector3
 		return Vector3.new(p.X, floor + 0.1, p.Z)
@@ -903,7 +910,8 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	local s = def.scale
 	for _, spec in def.parts do
 		local look = spec[4]
-		local props: any = { Size = spec[2] * s, Color = pal.core, Transparency = 0.2, Material = Enum.Material.Neon }
+		-- (a body you can read: only what is marked "glow" is light)
+		local props: any = { Size = spec[2] * s, Color = pal.core:Lerp(pal.dark, 0.45), Transparency = 0.12, Material = Enum.Material.SmoothPlastic }
 		if look == "glass" then
 			props.Color = pal.core
 			props.Material = Enum.Material.ForceField
@@ -2321,6 +2329,7 @@ end
 -- when a move lands, for the impact beat a move draws no flourish of its own for (most signature
 -- moves): where (its targets, where it was aimed, or round the caster) and after how long
 local SELF_SHAPES = { nova = true, shockwave = true, aura = true, haste = true, dome = true, ward = true, renew = true, cleanse = true, taunt = true, motes = true, orbit = true, field = true }
+local PURE_SELF = { aura = true, haste = true, dome = true, ward = true, renew = true, cleanse = true, motes = true }
 local function landing(d: any, I: any): ({ Vector3 }, number)
 	local shape = I.def.shape or d.shape
 	local list = {}
@@ -2328,6 +2337,10 @@ local function landing(d: any, I: any): ({ Vector3 }, number)
 		if i <= 3 then
 			table.insert(list, t)
 		end
+	end
+	if PURE_SELF[shape] and I.def.center ~= "aim" then
+		-- (a guard or a mend lands on the one who made it, never at the feet of a foe)
+		list = { I.at }
 	end
 	if #list == 0 then
 		table.insert(list, if SELF_SHAPES[shape] or I.def.center == "self" then I.at else I.to)
@@ -4002,11 +4015,25 @@ function SkillFx.cast(d: any)
 		return
 	end
 	local ok, err = pcall(function()
+		-- (the cast's message says who and where, not which way: they are facing it)
+		if d.dir == nil then
+			local model = d.player and ctx.characterOf(d.player)
+			local hrp = model and model:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local look = hrp.CFrame.LookVector
+				d = table.clone(d)
+				d.dir = { look.X, 0, look.Z }
+			end
+		end
 		local I = info(d)
 		local t = math.clamp(tonumber(d.cast) or 0.3, 0.05, 2)
 		local g = I.ground(I.at)
 		-- the gathering, in the move's element
 		ctx.sound("magic." .. tostring(d.element or I.def.element or "arcane") .. ".charge", I.at, 0.8, nil, { tier = I.tier })
+		-- (a class's own wind-up: client/FxHands, and nothing under it)
+		if FxHands.cast(I, t) then
+			return
+		end
 		-- (a circle of signs is a caster's; the others brace: client/FxLayers draws that)
 		local class = d.casterClass or I.def.class
 		if not pics("glyph_ring", "plane") or class == "mage" or class == "healer" then
@@ -4238,6 +4265,21 @@ function SkillFx.play(d: any): boolean
 	local I = info(d)
     if not draw and I.slot~="G" then return false end
 	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
+	-- (a class's own hand draws the whole of it: client/FxHands. A summon still calls its bodies.)
+	do
+		local list, wait = landing(d, I)
+		I.landWait = wait
+		if FxHands.play(I, list, wait) then
+			I.whole = true
+			if I.def.kind ~= "construct" then
+				local shape = I.def.shape or d.shape or "cast"
+				local from = shape == "projectile" or shape == "volley" or shape == "lance" or shape == "wave"
+				ctx.sound("magic." .. now.element .. "." .. tostring(shape), if from then I.at else I.to, 1, nil, { tier = I.tier })
+				return true
+			end
+			return pcall(draw, d, I)
+		end
+	end
 	-- (a release beat that fails must not take the move's whole drawing with it)
 	local okBeat, beatErr = pcall(releaseBeat, d, I)
 	if not okBeat then

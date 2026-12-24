@@ -8,7 +8,9 @@
 	  attack       left click                                      RB
 	  heavy        right click (a click, not a drag), or hold left RT
 	  dash         Left Shift                                      B
-	  dodge roll   C
+	  dodge roll   C                                               LT + A
+	  awakened form (client/Movement's own key)                    LT + D-pad up
+	  ride         (Settings > Controls)                           LT + D-pad left
 	  sprint       Left Ctrl (held, or a toggle)                   L3
 	  shift lock   Left Alt
 	  block        F (held)                                        LB (held)
@@ -17,7 +19,7 @@
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
 	  the bag      B (what you carry and own)
-	  strings      L (what your weapon's left and right clicks can do)
+	  strings      L (what your weapon's clicks can do)               LT + D-pad down
 	  the long game J (a controller: the View button)
 	The keyboard's keys are the player's own (Hunter/Controls, client/Binds: Settings > Controls);
 	the ones above are what a new player starts with.
@@ -65,6 +67,8 @@ end
 local sprintHeld = false
 -- with LT held, these are the moves
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
+-- ...and what else a controller has no button left for
+local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings" }
 
 local function isPad(t: Enum.UserInputType): boolean
 	return string.sub(t.Name, 1, 7) == "Gamepad"
@@ -187,6 +191,8 @@ local function began(input: any, processed: boolean?)
 		padLayer = true
 	elseif padLayer and PAD_SLOT[name] then
 		act("skill", { slot = PAD_SLOT[name] })
+	elseif padLayer and PAD_ACT[name] then
+		act(PAD_ACT[name])
 	elseif key == Enum.KeyCode.ButtonR1 then
 		act("attack")
 	elseif key == Enum.KeyCode.ButtonR2 then

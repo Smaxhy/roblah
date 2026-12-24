@@ -169,11 +169,12 @@ function PlayerAnim.useStrings(mod: any)
 	stringsMod = mod
 end
 local function strings(): any
-	if stringsMod == nil then
-		stringsMod = false
+	if not stringsMod then
+		-- (asked again until it is there: a press can come before the rules have arrived)
 		pcall(function()
 			local h = (game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter
-			stringsMod = require(h:FindFirstChild("ComboStrings") :: any)
+			local m = h:FindFirstChild("ComboStrings")
+			stringsMod = m and require(m :: any)
 		end)
 	end
 	return stringsMod or nil
@@ -1615,7 +1616,11 @@ pred = { st = nil, dash = -10, counter = -10 }
 PlayerAnim.predicted = pred
 local function stringState(): any
 	if not pred.st then
-		pred.st = strings().new()
+		local SM = strings()
+		if not SM then
+			return nil -- (the server alone decides until then)
+		end
+		pred.st = SM.new()
 	end
 	return pred.st
 end
@@ -1638,6 +1643,9 @@ function PlayerAnim.readyIn(model: Model?, heavy: boolean?): number
 	if not model then
 		return 0
 	end
+	if not stringState() then
+		return 0
+	end
 	local family, _, haste = feelOf(model)
 	local ready = strings().readyAt(stringState(), family, if heavy then "H" else "L", haste, model:GetAttribute("WeaponBase"), howOf({ heavy = heavy }))
 	return math.max(0, ready - PlayerAnim._now())
@@ -1646,6 +1654,9 @@ end
 -- whether the clicking has become mashing
 function PlayerAnim.pressed(heavy: boolean?): (string, boolean)
 	local st, now = stringState(), PlayerAnim._now()
+	if not st then
+		return "go", false
+	end
 	return strings().press(st, if heavy then "H" else "L", now), strings().mashing(st, now)
 end
 -- (strings) a dash, a roll, a perfect dodge or a parry, a move cast: what they do to the string
@@ -1653,6 +1664,9 @@ end
 function PlayerAnim.stringEvent(what: string, slot: string?, ab: any?): any
 	local st, now = stringState(), PlayerAnim._now()
 	local SM = strings()
+	if not st then
+		return nil
+	end
 	if what == "roll" then
 		SM.rolled(st, now)
 	elseif what == "dash" then
@@ -1675,7 +1689,7 @@ function PlayerAnim.held(model: Model?): boolean
 end
 -- o: { flail, air }. Returns the light blow's number (0: anything else), the string's path, the move
 function PlayerAnim.predictSwing(model: Model?, heavy: boolean?, o: any?): (number?, string?, any)
-	if not PlayerAnim.PREDICT or not model then
+	if not PlayerAnim.PREDICT or not model or not stringState() then
 		return nil
 	end
 	local t = PlayerAnim.attach(model)

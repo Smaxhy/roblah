@@ -511,6 +511,7 @@ function Movement.start(opts: any?)
 		ZIndex = 4,
 	}, gui)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, formButton)
+	Movement.form = goForm -- (a controller's LT + D-pad up: client/CombatInput)
 	formButton.Activated:Connect(goForm)
 	RunService.Heartbeat:Connect(function()
 		local ch = player.Character

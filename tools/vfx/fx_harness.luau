@@ -404,6 +404,12 @@ function H.new(opts: any?)
 				end }
 			elseif name == "Players" then
 				-- (h.player: a stand-in for you, { Character = rig, UserId = 1 }; nil: nobody)
+				if h.player and not h.livePlayer and h.player.FindFirstChildOfClass == nil then
+					h.gui = h.gui or roblox.Instance.new("Folder")
+					h.player.FindFirstChildOfClass = function()
+						return wrap(h.gui)
+					end
+				end
 				return { LocalPlayer = if h.livePlayer then h.livePlayer else h.player, GetPlayers = function()
 					return if h.player then { h.player } else {}
 				end, GetPlayerByUserId = function(_, id)
@@ -444,6 +450,7 @@ function H.new(opts: any?)
 		return if ok then m else nil
 	end
 	h.optional = optional
+	h.wrap = wrap
 	local CombatFx = Loader.require(client.CombatFx)
 	local SkillFx = Loader.require(client.SkillFx)
 	local WeaponFx = Loader.require(client.WeaponFx)
@@ -772,7 +779,9 @@ function H.new(opts: any?)
 					end
 				end
 				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
-			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
+			elseif d:IsA("Beam") and (select(2, pcall(function()
+				return d.Enabled
+			end)) ~= false) and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
 				local a0, a1 = d.Attachment0, d.Attachment1
 				local p0 = a0.Parent.CFrame * a0.CFrame
 				local p1 = a1.Parent.CFrame * a1.CFrame
@@ -784,7 +793,29 @@ function H.new(opts: any?)
 				})
 			end
 		end
-		local out: any = { tag = tag, parts = parts, beams = beams, gems = gems, now = now, t = now }
+		local out: any = { tag = tag, parts = parts, beams = beams, gems = gems, now = now, t = now, lights = {} }
+		-- (the lights that are lit: the renderer shades the solid pieces with them)
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("PointLight") then
+				pcall(function()
+					if d.Brightness > 0.05 and d.Enabled ~= false then
+						local p = d.Parent.Position
+						table.insert(out.lights, { at = { p.X, p.Y, p.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, k = d.Brightness, r = d.Range })
+					end
+				end)
+			end
+		end
+		-- (client/FxPieces' one black frame: the shapes in it and where the lines run to)
+		local FxPieces = h.optional("FxPieces")
+		if FxPieces and FxPieces._frame then
+			local list = {}
+			for _, b in FxPieces._frame.bodies do
+				local of = unwrap(b.of)
+				table.insert(list, { cf = { of.CFrame:GetComponents() }, size = { of.Size.X, of.Size.Y, of.Size.Z }, color = { 1, 1, 1 }, t = 0, mat = "White", shape = if of:IsA("Part") then of.Shape.Name else "Block" })
+			end
+			local at = FxPieces._frame.at
+			out.frame = { at = { at.X, at.Y, at.Z }, parts = list }
+		end
 		if h.FxSprites and h.FxSprites.live then
 			local ok, live = pcall(h.FxSprites.live)
 			out.sprites = if ok then live else nil

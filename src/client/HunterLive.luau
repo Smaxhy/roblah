@@ -1328,12 +1328,14 @@ function HunterLive.start(opts: any?)
 		return m.PrimaryPart or m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	end
 	local function aimPoint(): { number }?
+		-- (the mouse is in use: with a controller in hand it lies where it was left)
+		local mouse = UserInputService.MouseEnabled and (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() == "keys"
 		local troot = targetRoot()
-		if troot and (target.locked or not UserInputService.MouseEnabled) then
+		if troot and (target.locked or not mouse) then
 			return { troot.Position.X, troot.Position.Y, troot.Position.Z }
 		end
 		local cam = Workspace.CurrentCamera
-		if not cam or not UserInputService.MouseEnabled then
+		if not cam or not mouse then
 			return nil
 		end
 		local mp = UserInputService:GetMouseLocation()
@@ -1413,7 +1415,7 @@ function HunterLive.start(opts: any?)
 			if where == "wind" then
 				anim.stringEvent("drop")
 			end
-			local path = anim.stringState().path
+			local path = (anim.stringState() or { path = "" }).path
 			local link = anim.stringEvent("skill", slot, ab)
 			if link and link.how then
 				pcall(StringsHud.cast, path, slot, ab.name, link)
@@ -1545,7 +1547,7 @@ function HunterLive.start(opts: any?)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local anim=require(script.Parent.PlayerAnim) :: any
-				local up=anim.stringState().air>os.clock() -- (strings: a foe hangs there: an air blow, not a plunge)
+				local up=(anim.stringState() or {air=-1}).air>os.clock() -- (strings: a foe hangs there: an air blow, not a plunge)
 				if action == "attack" and not up and hum and hrp and hum.FloorMaterial == Enum.Material.Air and os.clock() - (plungeAt or 0) > 1.2 then
 					local params = RaycastParams.new()
 					params.FilterType = Enum.RaycastFilterType.Exclude
@@ -1631,6 +1633,11 @@ function HunterLive.start(opts: any?)
 				if res and res.ok == false and res.error then
 					toast(res.error, C.crimsonHi)
 				end
+			end
+		elseif action == "form" then
+			local form = (require(script.Parent:WaitForChild("Movement")) :: any).form
+			if form then
+				form()
 			end
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)

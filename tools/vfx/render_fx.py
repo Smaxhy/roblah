@@ -225,6 +225,16 @@ class Canvas:
             luma = out @ np.array([0.299, 0.587, 0.114])
             out = luma[..., None] + (out - luma[..., None]) * (1 + sat)
             out = out * tint
+        # (client/PostFx.dim: the darks go down and the whites stay)
+        dim = float((self.post or {}).get("dim") or 0)
+        if dim > 0.01:
+            out = (out - 0.5) * (1 + 0.3 * dim) + 0.5 - 0.1 * dim
+            luma = out @ np.array([0.299, 0.587, 0.114])
+            out = luma[..., None] + (out - luma[..., None]) * (1 + 0.12 * dim)
+            hue = (self.post or {}).get("dimHue")
+            if hue:
+                hue = np.array([float(x) for x in (hue if isinstance(hue, list) else [hue[k] for k in 'RGB'])])
+                out = out * (1 + (hue / max(hue.max(), 0.01) - 1) * 0.38 * dim)
         out = np.clip(out, 0, 1)
         if post and float(post.get("fringe") or 0) > 0:
             out = fringe(out, float(post["fringe"]))
@@ -290,9 +300,108 @@ LIGHT = np.array([0.35, 0.8, 0.45]) / np.linalg.norm([0.35, 0.8, 0.45])
 
 
 GEMS = {}
+AMBIENT = 1.0
+WORLD = False
+LIGHTS = []  # (the lit lights of the scene being drawn: they shade its solid pieces)
+
+
+def lit_by(p, nrm):
+    """what the scene's own lights add on a face, as a colour"""
+    out = np.zeros(3)
+    for l in LIGHTS:
+        d = np.array(l["at"]) - p
+        r = float(np.linalg.norm(d))
+        if r >= l["r"] or r < 1e-6:
+            continue
+        n = max(0.12, float(nrm @ (d / r)))
+        out += np.array(l["color"]) * l["k"] * 0.34 * n * (1 - r / l["r"]) ** 2
+    return out
+
+
+def city(cv, cam, scene):
+    """a street at dusk to judge an effect against: paving with joints, lit by the scene's own lights,
+    blocks of buildings and a sky (a stand-in, not the game's own city)"""
+    ys, xs = np.mgrid[0:H, 0:W]
+    dirs = cam.f[None, None, :] + ((xs - W / 2) / cam.focal)[..., None] * cam.r + ((H / 2 - ys) / cam.focal)[..., None] * cam.u
+    dy = dirs[..., 1]
+    up = np.clip(dy / np.linalg.norm(dirs, axis=2) * 2.2, 0, 1)[..., None]
+    sky = np.array([0.52, 0.47, 0.52]) * (1 - up) + np.array([0.2, 0.26, 0.42]) * up
+    cv.rgb = sky.copy()
+    # the skyline
+    rng = random.Random(4)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(46):
+        a = i / 46 * 2 * math.pi
+        far = rng.uniform(95, 150)
+        w, h = rng.uniform(7, 13), rng.uniform(16, 52)
+        c = np.array([math.cos(a) * far, 0, math.sin(a) * far])
+        side = np.array([-math.sin(a), 0, math.cos(a)]) * w
+        q = [cam.project(p) for p in (c - side, c - side + [0, h, 0], c + side + [0, h, 0], c + side)]
+        if any(x is None for x in q):
+            continue
+        k = rng.uniform(0.8, 1.1)
+        d.polygon([(x[0], x[1]) for x in q], fill=(int(76 * k), int(74 * k), int(90 * k), 255))
+        for _ in range(int(h / 4)):
+            u, v = rng.uniform(-0.8, 0.8), rng.uniform(0.15, 0.92)
+            p = cam.project(c + side * u + [0, h * v, 0])
+            if p:
+                d.rectangle((p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1), fill=(236, 200, 140, 200))
+    cv.over(img, 0, 0)
+    # the street
+    t = np.where(dy < -1e-4, -cam.eye[1] / np.minimum(dy, -1e-4), 1e9)
+    px, pz = cam.eye[0] + dirs[..., 0] * t, cam.eye[2] + dirs[..., 2] * t
+    on = (dy < -1e-4) & (t < 400)
+    near = np.clip(1 - t / 90, 0, 1)
+    fx_, fz = np.abs((px / 5) % 1 - 0.5), np.abs((pz / 5) % 1 - 0.5)
+    joint = np.clip((np.maximum(fx_, fz) - 0.485) * 90, 0, 1) * near
+    tile = (np.sin(np.floor(px / 5) * 12.9 + np.floor(pz / 5) * 78.2) * 43758.5) % 1
+    base = (0.27 + 0.045 * tile) * (1 - 0.4 * joint)
+    col = base[..., None] * np.array([1.0, 0.97, 1.0])
+    for l in LIGHTS:
+        lx, ly, lz = l["at"]
+        r2 = (px - lx) ** 2 + (pz - lz) ** 2 + ly ** 2
+        r = np.sqrt(r2)
+        k = l["k"] * 0.34 * np.clip(1 - r / l["r"], 0, 1) ** 2 * np.clip(ly / np.maximum(r, 1e-3), 0.12, 1)
+        col = col + k[..., None] * np.array(l["color"]) * 0.5
+    fog = np.clip((t - 60) / 160, 0, 1)[..., None]
+    col = col * (1 - fog) + np.array([0.5, 0.46, 0.51]) * fog
+    cv.rgb = np.where(on[..., None], col, cv.rgb)
+
+
+def black_frame(scene):
+    """the one black frame (client/FxPieces.impactFrame): the bodies flat white, lines running in"""
+    eye, at = scene["cam"]
+    cam = Cam(eye, at)
+    img = Image.new("RGB", (W, H), (0, 0, 0))
+    q = cam.project(scene["frame"]["at"])
+    x, y = (q[0], q[1]) if q else (W / 2, H / 2)
+    for name, size in (("focus", int(max(W, H) * 2.1)), ("needles", int(H * 0.62))):
+        t = pack_texture(name).resize((size, size), Image.BILINEAR)
+        if name == "needles":
+            for pt in scene["frame"]["parts"]:
+                it = draw_part(None, cam, pt)
+                if it and len(it[2][0]) > 2:
+                    ImageDraw.Draw(img).polygon(it[2][0], fill=(255, 255, 255))
+        img.paste(t, (int(x - size / 2), int(y - size / 2)), t)
+    return img
 
 
 # one of client/GemMesh's faceted shapes: its faces, each with its own shade, the far ones first
+def above(w):
+    """what of a face (its corners in the world) is over the street"""
+    if not WORLD or all(p[1] >= 0 for p in w):
+        return w
+    out = []
+    for a, b in zip(w, w[1:] + w[:1]):
+        if a[1] >= 0:
+            out.append(a)
+        if (a[1] >= 0) != (b[1] >= 0):
+            k = a[1] / (a[1] - b[1])
+            out.append(a + (b - a) * k)
+    return out
+
+
 def draw_gem(cam, pt, faces):
     pos, rot = cf_parts(pt["cf"])
     size = np.array(pt["size"])
@@ -301,6 +410,9 @@ def draw_gem(cam, pt, faces):
         w = [pos + rot @ (np.array(c) * size) for c in f["c"]]
         nrm = np.cross(w[1] - w[0], w[2] - w[0])
         ln = np.linalg.norm(nrm)
+        w = above(w)
+        if len(w) < 3:
+            continue
         q = [cam.project(p) for p in w]
         if ln < 1e-9 or any(p is None for p in q):
             continue
@@ -310,11 +422,11 @@ def draw_gem(cam, pt, faces):
         d = float(np.mean([p[2] for p in q]))
         near = min(near, min(p[2] for p in q))
         allp += [(p[0], p[1]) for p in q]
-        out.append((d, [(p[0], p[1]) for p in q], f["s"] * (0.7 + 0.5 * max(0.0, float((nrm / ln) @ LIGHT)))))
+        out.append((d, [(p[0], p[1]) for p in q], f["s"] * (0.7 + 0.5 * max(0.0, float((nrm / ln) @ LIGHT))), lit_by(fc, nrm / ln)))
     if not out:
         return None
     out.sort(key=lambda t: -t[0])
-    pt["_faces"] = [(p, s) for _, p, s in out]
+    pt["_faces"] = [(p, s, l) for _, p, s, l in out]
     return (float(np.mean([t[0] for t in out])), "part", (hull(allp), pt), near)
 
 
@@ -369,8 +481,16 @@ def draw_part(cv, cam, pt):
                     nrm = -nrm
                 if nrm @ (cam.eye - fc) <= 0:
                     continue
-                faces.append(([(pts[i][0], pts[i][1]) for i in f], 0.62 + 0.5 * max(0.0, float(nrm @ LIGHT))))
+                fw = above([world[i] for i in f])
+                fq = [cam.project(p) for p in fw]
+                if len(fw) < 3 or any(x is None for x in fq):
+                    continue
+                faces.append(([(x[0], x[1]) for x in fq], 0.62 + 0.5 * max(0.0, float(nrm @ LIGHT)), lit_by(fc, nrm)))
             pt["_faces"] = faces
+            if WORLD and not faces:
+                return None
+            if WORLD:
+                poly = hull([p for f in faces for p in f[0]])
         # (how near its nearest corner comes: a long pillar reaching into the focus is drawn sharp)
         return (depth, "part", (poly, pt), float(min(p[2] for p in pts)))
     return (depth, "part", (poly, pt))
@@ -403,10 +523,12 @@ def paint_part(cv, item):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
     dr.polygon(poly, fill=(int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255))
-    for fpoly, lit in pt.get("_faces") or []:
-        dr.polygon(fpoly, fill=tuple(int(min(1, c * lit) * 255) for c in col[:3]) + (255,))
+    for fpoly, lit, more in pt.get("_faces") or []:
+        dr.polygon(fpoly, fill=tuple(int(min(1, c * (lit * AMBIENT + m)) * 255) for c, m in zip(col[:3], more)) + (255,))
     if pt["mat"] == "Neon":
         cv.add(img, 0, 0, scale=alpha * 1.1, glow=0.8)
+    elif pt["mat"] in ("Glass", "Ice") and pt.get("_faces"):
+        cv.over(img, 0, 0, alpha_scale=alpha * 0.85)
     elif pt["mat"] in ("ForceField", "Glass", "Ice"):
         cv.add(img, 0, 0, scale=alpha * 0.45, glow=0.3)
     elif pt.get("_faces"):
@@ -703,8 +825,19 @@ def render(scene, i, bursts, texmap):
     # (a scene may bring its own camera: tools/vfx/player_fx_sheet.luau)
     eye, at = scene["cam"] if scene.get("cam") else CAMS[i % len(CAMS)]
     cam = Cam(eye, at)
+    global AMBIENT, WORLD
+    WORLD = bool(scene.get("world"))
+    LIGHTS[:] = scene.get("lights") or []
+    AMBIENT = 0.8 if scene.get("world") else 1.0
+    if scene.get("frame"):
+        img = black_frame(scene)
+        ImageDraw.Draw(img).text((10, H - 16), scene["tag"], fill=(150, 150, 150))
+        return img
     cv = Canvas()
-    floor(cv, cam)
+    if scene.get("world"):
+        city(cv, cam, scene)
+    else:
+        floor(cv, cam)
     items = []
     GEMS.update(scene.get("gems") or {})
     for pt in scene["parts"]:
@@ -753,6 +886,9 @@ def render(scene, i, bursts, texmap):
         cv.blur(2 + float(post["far"]) * 9)
     img = cv.image()
     d = ImageDraw.Draw(img)
+    if scene.get("world"):
+        d.text((8, H - 15), f"{scene['tag']}   {(scene.get('counts') or {}).get('parts', 0)} parts, {len(scene.get('sprites') or [])} sprites", fill=(210, 210, 220))
+        return img
     d.rectangle((0, H - 26, W, H), fill=(10, 10, 14))
     d.text((10, H - 20), f"{scene['tag']}  (t = {scene['t']:.2f} s)" + ("  - not drawn" if scene.get("missing") else ""), fill=(230, 230, 240))
     # (v-boost) what's out at this instant, and the picture's state
@@ -784,9 +920,10 @@ def main():
     panels = [render(s, i, data["bursts"], texmap) for i, s in enumerate(data["scenes"])]
     cols = int(layout.get("cols", 3))
     rows = (len(panels) + cols - 1) // cols
-    sheet = Image.new("RGB", (cols * W + (cols + 1) * 8, rows * H + (rows + 1) * 8), (20, 20, 26))
+    gap = int(layout.get("pad", 8))
+    sheet = Image.new("RGB", (cols * W + (cols + 1) * gap, rows * H + (rows + 1) * gap), (20, 20, 26))
     for i, p in enumerate(panels):
-        sheet.paste(p, (8 + (i % cols) * (W + 8), 8 + (i // cols) * (H + 8)))
+        sheet.paste(p, (gap + (i % cols) * (W + gap), gap + (i // cols) * (H + gap)))
     # (`--grey`: no colour, to see whether a shape alone says what it is)
     if "--grey" in sys.argv:
         sheet = sheet.convert("L").convert("RGB")

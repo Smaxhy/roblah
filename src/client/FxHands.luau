@@ -1,0 +1,314 @@
+--[[
+	WHOSE ABILITY IT IS (BitLeveling, client): every ability of a class goes through that class's hand,
+	put together from client/FxPieces. client/SkillFx calls these three:
+
+		FxHands.cast(I, seconds)              its wind-up, while it is being cast
+		FxHands.play(I, targets, wait)        the move itself; it lands `wait` seconds from now.
+		                                      false: this shape isn't drawn here (SkillFx draws it)
+
+	  Mage      precise: figures drawn on the floor, crystal, beams with a hard core
+	  Assassin  thin and fast: the light goes out, one cut that opens late, no floor broken, no circles
+	  Fighter   heavy: the floor lifts in slabs of its own stone, dust, one broad stroke
+	  Tanker    solid: plates that close and slam, a wall that walks outward
+	  Ranger    lines and marks: a sight line, brackets that close, shafts left standing
+	  Healer    warm: a flower opening, petals, light climbing slowly
+
+	SIZE BY THE BLOW: an ability's weight (3 a skill, 4 a high-rank one, 5 an ultimate, 6 a Monarch's)
+	picks how much of FxPieces' list it gets. If everything is big, nothing is.
+]]
+local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
+local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
+local FxHands = {}
+local X: any = FxPieces
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local UP = V(0, 1, 0)
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local WARM = Color3.fromRGB(255, 214, 150)
+local cos, sin, pi, rad, max, min, clamp, floor = math.cos, math.sin, math.pi, math.rad, math.max, math.min, math.clamp, math.floor
+
+local function fx(): any
+	return require((script.Parent :: any).CombatFx)
+end
+
+-- whose hand it is when nobody's class says so (a monster's, a Monarch's own, a test's)
+local BY_ELEMENT = { physical = "fighter", earth = "fighter", holy = "healer", life = "healer", void = "assassin", blood = "assassin", venom = "assassin" }
+function FxHands.classOf(I: any): string
+	local c = I.class
+	return if c and FxMoves.CLASS[c] then c else BY_ELEMENT[I.el or ""] or "mage"
+end
+function FxHands.look(I: any): any
+	local class = FxHands.classOf(I)
+	local ult = I.slot == "G"
+	local P = X.look({ at = I.at, dir = I.dir, element = I.el, tier = I.tier, ult = ult, me = I.me, floor = I.floor, class = class, model = I.model, targets = I.targets, to = I.to })
+	if class == "healer" and (I.el == "life" or I.el == "holy") then
+		-- (a healer's light is warm, whatever it is made of)
+		P.hot = P.hot:Lerp(WARM, 0.35)
+		P.glow = P.hot
+	end
+	P.I = I
+	P.weight = if I.def.monarch and ult then 6 elseif ult then 5 elseif P.tier >= 4 then 4 else 3
+	P.R = X.REACH[P.weight]
+	local r = tonumber(I.radius)
+	if r and r > 0 then
+		-- (as wide as it really reaches, so what you see is what it hits)
+		P.R = clamp(r, P.R * 0.75, P.R * 1.25)
+	end
+	return P
+end
+local head = FxMoves.head
+local function bodies(P: any): { any }
+	local list = {}
+	if P.model then
+		table.insert(list, P.model)
+	end
+	for _, m in X.foes(if #P.targets > 0 then P.targets else { P.to }, 3) do
+		table.insert(list, m)
+	end
+	return list
+end
+
+-- ══ the wind-up ══
+local WIND: { [string]: (any, number) -> () } = {}
+FxHands.WIND = WIND
+function WIND.mage(P, t)
+	X.seal(P, P.at, (2.1 + P.tier * 0.28) * (if P.ult then 1.6 else 1), t + 0.25, { draw = t * 0.7, turn = 0.2, figure = "mage" })
+	X.gather(P, function()
+		return head(P)
+	end, t, { dim = if P.ult then 0.45 else nil })
+	if P.weight >= 4 then
+		local h = head(P) + P.dir * 0.8
+		X.frame(P, h, 1.4 + P.tier * 0.16, { life = t + 0.05, n = 4 })
+		X.frame(P, h, 1.4 + P.tier * 0.16, { life = t + 0.05, n = 4, turn = pi / 4, spin = -1, t0 = t * 0.3, color = P.hot })
+	end
+end
+function WIND.assassin(P, t)
+	-- (no circle: two hairlines shut on the blade like scissors, and the light goes)
+	X.gather(P, function()
+		return head(P)
+	end, t, { n = 5, big = 0.5, R = 3, dim = if P.ult then 0.65 else 0.25 })
+	local h = head(P)
+	for _, k in { -1, 1 } do
+		X.line(P, h + P.right * k * 3.4 + UP * 1.9 * k, h, 0.01, 0.12, t * 0.55, { t0 = t * 0.4, grow = true, fold = true, color = P.hot, bright = 6 })
+	end
+	X.clones(P, 1, { t0 = t * 0.5, life = 0.22, color = P.dark })
+end
+function WIND.fighter(P, t)
+	-- (weight goes down into the front foot: the floor gives, dust comes in to it)
+	X.gather(P, function()
+		return head(P)
+	end, t, { n = 7, dim = if P.ult then 0.45 else nil })
+	local foot = P.at + P.dir * 0.6
+	X.seal(P, foot, 1.8 + P.tier * 0.22, t + 0.3, { draw = t * 0.6, tr = 0.05, figure = "fighter" })
+	X.dust(P, foot, 3 + P.tier * 0.35, { n = 6, inward = true, life = t + 0.2, alpha = 0.45 })
+end
+function WIND.tanker(P, t)
+	X.plates(P, P.at + UP * 0.2, P.dir, if P.weight >= 4 then 5 else 3, { life = t + 0.15, radius = 2.6 })
+	X.gather(P, P.at + UP * 0.6 + P.dir * 2.4, t, { n = 6, dim = if P.ult then 0.4 else nil })
+	X.seal(P, P.at, 2.2 + P.tier * 0.2, t + 0.2, { draw = t * 0.5, figure = "tanker" })
+end
+function WIND.ranger(P, t)
+	local h = head(P)
+	local to = P.targets[1] or P.to
+	X.gather(P, function()
+		return head(P)
+	end, t, { n = 5, big = 0.45, R = 2.6, dim = if P.ult then 0.4 else nil })
+	X.line(P, h, to + UP * 0.4, 0.03, 0.06, t, { grow = true, tr = 0.4, color = P.hot, color1 = P.hue, bright = 3 })
+	X.seal(P, to, 1.7 * P.s, t + 0.2, { draw = t * 0.5, figure = "ranger" })
+end
+function WIND.healer(P, t)
+	X.seal(P, P.at, 2 + P.tier * 0.25, t + 0.4, { draw = t * 0.7, color = P.hue:Lerp(WARM, 0.45), figure = "healer" })
+	X.gather(P, P.at + UP * 0.6, t, { n = 8, dim = if P.ult then 0.35 else nil })
+	X.petals(P, X.onFloor(P, P.at, 0.3), 2.8, 7, { inward = true, rise = 3.6, life = t + 0.15 })
+end
+function FxHands.cast(I: any, t: number): boolean
+	local f = WIND[FxHands.classOf(I)]
+	if not f or t < 0.06 then
+		return f ~= nil
+	end
+	local P = FxHands.look(I)
+	local ok, err = pcall(f, P, t)
+	if not ok then
+		warn("[FxHands] " .. tostring(I.class) .. " wind-up: " .. tostring(err))
+	end
+	if P.ult and (P.class == "assassin" or P.class == "fighter") then
+		X.readyFrame(P, bodies(P))
+	end
+	return ok
+end
+
+local camera_side: any = nil
+-- ══ the moves ══
+local MOVE: { [string]: { [string]: (any, { Vector3 }, number) -> () } } = {}
+FxHands.MOVE = MOVE
+for class in WIND do
+	MOVE[class] = {}
+end
+
+-- FIGHTER, a slam: overhead, down, and the floor pays for it
+local function slam(P: any, list: { Vector3 }, wait: number)
+	local reach = if P.weight >= 5 then 4.5 else 3.4
+	local goal = X.onFloor(P, P.at + P.dir * reach, 0)
+	if P.I.def.center == "aim" and list[1] then
+		goal = X.onFloor(P, list[1], 0)
+	end
+	local top = P.at + UP * (5 + P.s) - P.dir * 1.6
+	X.smear(P, top, goal + UP * 0.6, { t0 = max(0, wait - 0.07), bend = (UP * 0.5 + P.dir) * 2.6, w = 0.7 * P.s, life = 0.17 })
+	X.later(wait, function()
+		X.blow(P, goal, P.weight, { R = P.R, frame = if P.weight >= 5 then bodies(P) else nil, dir = -UP })
+	end)
+	if P.weight >= 5 then
+		-- (it goes on: a second ring of the floor, further out, a breath later)
+		X.later(wait + 0.24, function()
+			X.ground(P, goal, P.R * 1.25, { from = 0.8, n = 1.3, life = 1.2 })
+			X.ring(P, goal, P.R * 1.7)
+			X.sparks(P, goal + UP * 0.5, P.R * 0.8, { n = 40 * P.q })
+			if P.me then
+				fx().shake(0.3)
+			end
+		end)
+	end
+end
+MOVE.fighter.shockwave, MOVE.fighter.cataclysm, MOVE.fighter.smite = slam, slam, slam
+
+-- MAGE, a beam from the sky: a wheel turns overhead, the line comes down, crystal answers
+local function skybeam(P: any, list: { Vector3 }, wait: number)
+	local goal = X.onFloor(P, list[1] or P.to, 0)
+	local high = 20 + P.weight * 3
+	local w = 0.9 + P.weight * 0.55
+	local s = X.sprites("ringdash", "plane")
+	if s then
+		for i = 1, if P.low then 1 else 2 do
+			s.plane("ringdash", { at = goal + UP * (high - i * 0.6), normal = -UP, life = wait + 0.75, size = { { 0, P.R * (1.1 - i * 0.2) }, { 0.3, P.R * (1.7 - i * 0.35) }, { 0.8, P.R * (1.5 - i * 0.35) }, { 1, P.R * 0.5 } }, alpha = { { 0, 0 }, { 0.15, 1 }, { 0.8, 0.8 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 2, spin = if i == 1 then 210 else -140, rot = i * 50 })
+		end
+	end
+	X.seal(P, goal, P.R * 0.55, wait + 0.5, { draw = max(0.05, wait * 0.8), figure = "mage" })
+	X.beam(P, goal + UP * high, goal, w, { t0 = max(0, wait - 0.05), hold = 0.22 + P.weight * 0.07 })
+	X.later(wait, function()
+		X.blow(P, goal + UP * 1.2, P.weight, { R = P.R, spikes = if P.I.el == "frost" then "ice" else "crystal", ground = P.weight >= 5 and P.I.el ~= "frost" })
+	end)
+	if P.weight >= 4 then
+		X.frame(P, goal + UP * 2.2, P.R * 0.5, { n = 6, life = 0.5, normal = UP, t0 = wait + 0.05, w = 0.14 })
+		X.frame(P, goal + UP * 3.4, P.R * 0.36, { n = 6, life = 0.45, normal = UP, t0 = wait + 0.1, w = 0.1, spin = -1, color = P.hot })
+	end
+end
+MOVE.mage.pillar, MOVE.mage.smite = skybeam, skybeam
+
+-- ASSASSIN, an execution: they are through before you see it; the cut opens after
+local function execute(P: any, list: { Vector3 }, wait: number)
+	local goal = list[1] or P.to
+	local chest = goal + UP * 0.5
+	local way = (chest - P.at)
+	way = if way.Magnitude > 1 then way.Unit else P.dir
+	local past = chest + way * 6
+	local cut = (X.flat(way):Cross(UP) * 0.82 + UP * 0.58).Unit
+	local L = P.R * (if P.weight >= 5 then 1.05 else 1.3)
+	X.smear(P, P.at + UP * 0.6, past, { t0 = max(0, wait - 0.05), w = 0.5, bend = UP * 0.3, n = 8, life = 0.18 })
+	X.clones(P, 2, { t0 = max(0, wait - 0.04), life = 0.35, color = P.dark })
+	local function open(delay: number)
+		X.later(delay, function()
+			-- (one long cut, longer than any blade; then two more across it, late)
+			local big = P.weight >= 5
+			local c = camera_side(chest)
+			local cut2 = (X.flat(way):Cross(UP) * -0.94 + UP * 0.34).Unit
+			local cut3 = (cut * 0.25 + UP).Unit
+			X.cut(P, chest + c * 0.4, cut, L * 1.7, 0.46 * P.s, 0.5)
+			X.cut(P, chest + c * 0.5, cut2, L * 1.25, 0.32 * P.s, 0.42, { t0 = 0.1 })
+			if big then
+				X.cut(P, chest + c * 0.6, cut3, L * 1, 0.26 * P.s, 0.38, { t0 = 0.18 })
+			end
+			X.core(P, chest, P.R * 0.55, { rays = 1 })
+			for _, k in { -1, 1 } do
+				X.sparks(P, chest, P.R * 0.85, { dir = cut * k, spread = 24, n = (if big then 130 else 30) * P.q })
+			end
+			if big then
+				X.sparks(P, chest, P.R * 0.7, { t0 = 0.1, dir = cut2, spread = 24, n = 50 * P.q })
+				X.sparks(P, chest, P.R * 0.7, { t0 = 0.1, dir = -cut2, spread = 24, n = 50 * P.q })
+			end
+			if P.weight >= 4 then
+				X.ring(P, chest, P.R * 0.8, { up = true, t0 = 0.08, lift = 0 })
+				X.shafts(P, chest, P.R, { alpha = 0.6 })
+			end
+			-- (the floor under it opens along the cut, and stays open)
+			local f = X.flat(cut)
+			X.split(P, goal - f * L * 1.1, goal + f * L * 1.1, { w = (if big then 1.5 else 1) * P.s, speed = 200 })
+			if big then
+				local f2 = X.flat(cut2 + X.flat(way) * 0.7)
+				X.split(P, goal - f2 * L * 0.8, goal + f2 * L * 0.8, { w = 1.05 * P.s, speed = 200, t0 = 0.1 })
+			end
+			if P.me then
+				fx().shake(if P.weight >= 5 then 0.4 else 0.15)
+				fx().nudge(cut, if P.weight >= 5 then 1.6 else 0.7)
+			end
+		end)
+	end
+	X.later(wait, function()
+		if P.weight >= 5 then
+			X.dim(P, 1, 0.45)
+			if X.impactFrame(P, chest, bodies(P)) then
+				open(X.FRAME)
+				return
+			end
+		end
+		open(0)
+	end)
+end
+camera_side = function(at: Vector3): Vector3
+	local ok, d = pcall(function()
+		return ((workspace :: any).CurrentCamera.CFrame.Position - at).Unit
+	end)
+	return if ok then d else UP
+end
+MOVE.assassin.strike = execute
+
+-- HEALER, a burst of light: a flower opens where they stand, everything goes up, nothing breaks
+local function bloom(P: any, list: { Vector3 }, wait: number)
+	local g = X.onFloor(P, P.at, 0)
+	X.later(wait, function()
+		local w = P.weight
+		if w >= 5 then
+			X.dim(P, 0.6, 0.4)
+		end
+		X.core(P, P.at + UP * 0.8, P.R * 0.62, { rays = 0.8 })
+		X.ring(P, g, P.R * 1.1)
+		X.spikes(P, g, P.R * 0.62, "petal", { life = 1.2 + w * 0.14, rings = { { 0.3, 6, 0.8 }, { 0.6, 8, 1.15 }, { 0.92, 10, 1.45 } } })
+		X.seal(P, g, P.R * 0.95, 1.5, { draw = 0.2, figure = "healer", color = P.hue:Lerp(WARM, 0.35) })
+		X.cool(P, g, P.R * 0.55, 1, { flat = true })
+		X.petals(P, g + UP * 0.6, P.R, 8 + w * 3, { rise = 4 + w, life = 1.6 })
+		X.sparks(P, g + UP * 0.5, P.R * 0.62, { n = (if w >= 5 then 70 else 24) * P.q })
+		X.shafts(P, g + UP * 1, P.R * 0.9, { alpha = 0.55, life = 1.2 })
+		if w >= 4 then
+			X.ring(P, P.at + UP * 0.6, P.R * 0.85, { up = true, t0 = 0.16 })
+		end
+		-- (a column of light on each it reaches)
+		for i, at in list do
+			local f = X.onFloor(P, at, 0)
+			for j = 1, 3 do
+				local o = X.round(j * 2.1) * 0.9
+				X.line(P, f + o, f + o + UP * (6 + j * 1.5) * P.s, 0.42, 0.05, 0.9, { t0 = 0.08 + i * 0.05 + j * 0.03, grow = true, linger = true, color = P.hot, color1 = P.hue, tr = 0.25, bright = 3 })
+			end
+			X.petals(P, f + UP * 0.5, 2.2, 4, { rise = 3.4, t0 = 0.1 + i * 0.05 })
+		end
+		if P.me and w >= 4 then
+			fx().shake(0.12)
+		end
+	end)
+end
+MOVE.healer.nova = bloom
+
+function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
+	local class, shape = FxHands.classOf(I), I.def.shape or ""
+	-- (a class's own way with a shape, else the shape in the class's hand: client/FxMoves)
+	local own, all = MOVE[class][shape], FxMoves.SHAPE[shape]
+	if not own and not all then
+		return false
+	end
+	local P = FxHands.look(I)
+	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	if not ok then
+		warn("[FxHands] " .. tostring(I.def.id) .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+return FxHands
