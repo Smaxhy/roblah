@@ -817,6 +817,16 @@ function GateAccess.live(GA: any, L: any)
     local ready={}
     local serial=0
     local function fail(msg) return {ok=false,error=msg} end
+    -- (two going in together play on the harder of their difficulties: its name, Dungeon's G.harden)
+    local function harder(a,b)
+        local list=S.sim.pack.difficulties
+        local best,at=nil,0
+        for i,id in (list and list.order) or {} do
+            local d=list[id]
+            if i>at and (d==S.sim:difficultyDef(a) or d==S.sim:difficultyDef(b)) then best,at=d.name,i end
+        end
+        return best
+    end
 
     S.handlers.raidReady=function(p,s,data)
         local t=type(data)=="table" and ready[data.host]
@@ -870,7 +880,7 @@ function GateAccess.live(GA: any, L: any)
             if other~=player and other.Parent and ol and ol.alive and ol.age>=12 and ol.flags.licensed and not ol.battle and not ol.battleWith and
             ((data.mode=="friend" and other.UserId==data.target) or (data.mode=="guild" and S.cityGuild(player) and S.cityGuild(player)==S.cityGuild(other))) then
                 t.people[other]=true
-                L.event:FireClient(other,{readyInvite=player.DisplayName,host=player.UserId,serial=serial})
+                L.event:FireClient(other,{readyInvite=player.DisplayName,host=player.UserId,serial=serial,level=harder(GA.lifeOf(session),ol)})
             end
         end
         if not next(t.people) then ready[player.UserId]=nil return fail("No eligible teammates online.") end
@@ -1016,6 +1026,8 @@ function GateAccess.live(GA: any, L: any)
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				if S.leaveResidence then S.leaveResidence(player) end
+				local homes = S.HunterLive and S.HunterLive.homes
+				if homes then homes.forget(player) end
                 local at = inc.pos + Vector3.new(22, 3, 18)
 				pcall(function()
 					player:RequestStreamAroundAsync(at)

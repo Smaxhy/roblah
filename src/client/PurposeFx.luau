@@ -27,6 +27,7 @@
 	monster's blow leaves on the floor.
 ]]
 local PurposeFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 local V = Vector3.new
 local UP = V(0, 1, 0)
@@ -200,7 +201,7 @@ function PurposeFx.contact(model: any, info: any)
 			B.ground(at, { radius = 4.2 * k, color = color, dir = look })
 			local W = mod("WorldSfx")
 			if W and W.play then
-				pcall(W.play, "earth.crack", at, { volume = 0.45 * k, pitch = 0.9 })
+				Watch.try("PurposeFx: play", W.play, "earth.crack", at, { volume = 0.45 * k, pitch = 0.9 })
 			end
 		end
 	end
@@ -403,9 +404,11 @@ function PurposeFx.answer(d: any)
 			F.coreFlash(at + UP * 1.5, Color3.fromRGB(255, 84, 72), 1.5, 0.12)
 		end
 	end
-	local W = mod("WorldSfx")
-	if W and W.play then
-		pcall(W.play, if d.fx == "guardSmash" then "shield.bang" else "metal.clang", at, { volume = if d.fx == "guardSmash" then 0.7 else 0.34, pitch = if d.what == "hard" then 0.7 else 1 })
+	local W, HS = mod("WorldSfx"), mod("HitSfx")
+	if d.fx == "guardSmash" and HS then
+		Watch.try("PurposeFx: moment", HS.moment, "guardBreak", at, d.player == nil or d.player == ((game:GetService("Players") :: any).LocalPlayer or {}).UserId)
+	elseif W and W.play then
+		Watch.try("PurposeFx: play", W.play, "metal.clang", at, { volume = 0.34, pitch = if d.what == "hard" then 0.7 else 1 })
 	end
 end
 

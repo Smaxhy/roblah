@@ -1024,7 +1024,7 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true) end
         m.dungeon = inst.id
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
@@ -1058,7 +1058,7 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
-		if inst.danger or inst.twists then
+		if inst.danger or inst.twists or inst.foe then
 			local hp = m.hum.MaxHealth * dangerHp(inst)
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
@@ -1405,7 +1405,8 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")
+		local foe=inst.foe or {}
+		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			local solo=raidScale(inst,true)
@@ -1424,7 +1425,7 @@ function Dungeon.install(L: any)
 		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]*(if drill then Scaling.BOSS.practiceDmg else 1)
+		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
@@ -1507,7 +1508,7 @@ function Dungeon.install(L: any)
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
-		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + (if inst.raid then 3 else 2) * (players - 1) + math.floor(twist(inst, "pack", 0)))
+		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + (if inst.raid then 4 else 2) * (players - 1) + math.floor(twist(inst, "pack", 0)))
 		if room.kind == "boss" then
 			n = math.max(2, math.floor(n * 0.4))
 		end
@@ -4213,7 +4214,8 @@ function Dungeon.install(L: any)
 			maiden = maiden or nil,
 			mode = mode,
 			danger = danger or nil,
-			foe = (sim:difficultyDef(life) or {}).foe, -- (Easy, Extreme: its monsters' Health and blows)
+			foe = (sim:difficultyDef(life) or {}).foe, -- (its monsters' Health and blows; G.harden raises it)
+			level = sim:difficultyDef(life),
 			layout = layout,
 			rooms = {},
 			at = 1,
@@ -4513,6 +4515,9 @@ function Dungeon.install(L: any)
 		end
 		-- (going in together: their own record of the run, and who is carried now)
 		G.onEnter(inst, player)
+		if L.entered then
+			L.entered(player, inst)
+		end
 		tell(inst)
 	end
 
@@ -5729,6 +5734,64 @@ function Dungeon.install(L: any)
 		end
 		G.recarry(inst)
 		G.dress(inst, player)
+		G.harden(inst, player, session)
+	end
+	-- TOGETHER, ON THE HARDEST DIFFICULTY ANY OF THEM PLAYS (the owner's rule): the monsters, the
+	-- bosses and the loot are that difficulty's for everyone. It never goes down again in this Gate,
+	-- whoever leaves. Each life keeps its own lives, and its own road to Monarch.
+	local function hardness(def: any): number
+		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
+		for i, id in (list and list.order) or {} do
+			if list[id] == def then
+				return i
+			end
+		end
+		return 0
+	end
+	function G.harden(inst: any, player: any, session: any)
+		local life = session and L.lifeOf(session)
+		local def = life and sim:difficultyDef(life)
+		if not def or inst.kind == "practice" or player == inst.host then
+			return
+		end
+		if hardness(def) <= hardness(inst.level) then
+			if hardness(def) < hardness(inst.level) then
+				L.event:FireClient(player, { fx = "story", who = "This Gate", line = string.format("%s, for all of you: the hardest any of you plays. %gx loot.", inst.level.name, inst.level.loot or 1), tone = "danger" })
+			end
+			return
+		end
+		local was, now = inst.foe or {}, def.foe or {}
+		inst.level, inst.foe = def, def.foe
+		-- (what is already standing gets up to it too, keeping the share of Health it has left)
+		local hp, dmg = (now.hp or 1) / (was.hp or 1), (now.dmg or 1) / (was.dmg or 1)
+		for _, room in inst.rooms do
+			for _, m in room.monsters or {} do
+				if m.hum and m.hum.Health > 0 and not m.ally then
+					local h = hp * (if m.boss then (now.bossHp or 1) / (was.bossHp or 1) else 1)
+					m.hum.MaxHealth *= h
+					m.hum.Health *= h
+					m.def = table.clone(m.def)
+					m.def.dmg *= dmg * (if m.boss then (now.bossDmg or 1) / (was.bossDmg or 1) else 1)
+				end
+			end
+		end
+		if inst.boss and inst.boss.m and inst.boss.maxHp then
+			inst.boss.maxHp = math.floor(inst.boss.m.hum.MaxHealth)
+		end
+		for p in inst.players do
+			if p.Parent and byPlayer[p] == inst then
+				L.event:FireClient(p, { fx = "story", who = "This Gate", line = string.format("Now on %s: %s plays on it. More danger, and %gx loot for all of you.", def.name, nameOf(player), def.loot or 1), tone = "danger" })
+			end
+		end
+	end
+	-- (what is found in a Gate is found at the Gate's difficulty)
+	sim.lootFor = function(life: any): any
+		for p, inst in byPlayer do
+			if inst.level and lifeOfPlayer(p) == life then
+				return inst.level
+			end
+		end
+		return nil
 	end
 	-- what a chest is worth to this Hunter: the rank it pays at, and a multiplier
 	function G.lootOf(inst: any, player: any): (number, number)
@@ -6221,6 +6284,15 @@ function Dungeon.install(L: any)
 	function G.view(inst: any, player: any, out: any)
 		if not player then
 			return
+		end
+		-- (what they had coming in, and what it all came to: server/HunterLive/ClearHaul)
+		if L.haul then
+			local ok, c = pcall(if inst.done then L.haul.view else L.haul.start, inst, player)
+			if ok then
+				out.clear = c
+			else
+				warn("[Dungeon] haul: " .. tostring(c))
+			end
 		end
 		local c = inst.carried and inst.carried[player]
 		if c then

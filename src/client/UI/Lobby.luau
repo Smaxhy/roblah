@@ -582,7 +582,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				for _, d in diffs do
 					table.insert(list, { id = d.id, title = d.name, tip = d.desc, color = if d.color then Theme.rgb(d.color) else nil })
 				end
-				picker(ctx, panel, nextO(), { key = "difficulty", options = list, current = lobby.difficulty, perRow = if wide then 3 else 1, cellH = 38, onPick = set("difficulty") })
+				picker(ctx, panel, nextO(), { key = "difficulty", options = list, current = lobby.difficulty, perRow = if wide then #list else 2, cellH = 38, onPick = set("difficulty") })
 			end
 			-- HOW YOU BEGIN
 			if info.modes and #info.modes > 1 then

@@ -261,11 +261,12 @@ end
 local made: { [string]: MeshPart } = {}
 local alive: { any } = {}
 local state = "idle"
+GemMesh.on = false -- (with client/FxSprites.ours: shapes made on the device only when a tester asks)
 function GemMesh.ready(): boolean
-	return state == "ready"
+	return GemMesh.on and state == "ready"
 end
 function GemMesh.template(name: string): MeshPart?
-	return made[name]
+	return if GemMesh.on then made[name] else nil
 end
 
 local function build(assets: any, name: string): MeshPart?

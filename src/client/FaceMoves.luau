@@ -23,10 +23,10 @@ FaceMoves.LOOK = 0.15 -- (health is looked at this often)
 local EYES = { blink = "fe_shut.dark", down = "fe_shut.dark", wince = "fe_wince.dark" }
 local MOUTH = { shout = { "fm_shout.line", "fm_shout.in", "fm_shout.teeth" }, wince = { "fm_grit.line", "fm_grit.in", "fm_grit.teeth" } }
 local COLORS = {
-	["fm_shout.in"] = Color3.fromRGB(236, 112, 118), ["fm_grit.in"] = Color3.fromRGB(236, 112, 118),
-	["fm_shout.teeth"] = Color3.fromRGB(252, 250, 246), ["fm_grit.teeth"] = Color3.fromRGB(252, 250, 246),
-	["fm_shout.line"] = Color3.fromRGB(82, 34, 38), ["fm_grit.line"] = Color3.fromRGB(82, 34, 38),
-	["fe_shut.dark"] = Color3.fromRGB(30, 24, 30), ["fe_wince.dark"] = Color3.fromRGB(30, 24, 30),
+	["fm_shout.in"] = Color3.fromRGB(236, 112, 118), ["fm_grit.in"] = Color3.fromRGB(236, 112, 118), -- art: a mouth, teeth and a shut eye
+	["fm_shout.teeth"] = Color3.fromRGB(252, 250, 246), ["fm_grit.teeth"] = Color3.fromRGB(252, 250, 246), -- art: a mouth, teeth and a shut eye
+	["fm_shout.line"] = Color3.fromRGB(82, 34, 38), ["fm_grit.line"] = Color3.fromRGB(82, 34, 38), -- art: a mouth, teeth and a shut eye
+	["fe_shut.dark"] = Color3.fromRGB(30, 24, 30), ["fe_wince.dark"] = Color3.fromRGB(30, 24, 30), -- art: a mouth, teeth and a shut eye
 }
 
 local Garb: any, Client: any = nil, nil

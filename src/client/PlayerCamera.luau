@@ -526,7 +526,7 @@ function PlayerCamera.kick(kind: string)
 	end
 	local deg = ({ dodge = -6, roll = -5, dash = -7, airdash = -9, slide = -5, plunge = -8, land = 5 })[kind]
 	if deg and (PlayerCamera.fx.fov or kind == "plunge" or kind == "land") then
-		pcall(CombatFx.punch, deg)
+		CombatFx.safe("punch", deg)
 	end
 end
 -- your Hunter landed: a small shake, bigger from a long fall (off: PlayerCamera.fx.landShake)
@@ -543,7 +543,7 @@ function PlayerCamera.landed(power: number, hard: boolean?)
 		PlayerCamera.kick("")
 	end
 	if CombatFx then
-		pcall(CombatFx.shake, amount)
+		CombatFx.safe("shake", amount)
 	end
 end
 

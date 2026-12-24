@@ -777,6 +777,7 @@ function SidePanel:watchLife(view: any)
 		family = rels,
 		story = (if type(story) == "table" then tostring(story.name) else "") .. ":" .. tostring(done),
 		you = tostring(view.form and view.form.id) .. ":" .. tostring(view.hunterClass),
+		places = tonumber(type(view.estate) == "table" and view.estate.waiting) or 0,
 	}
 	local seen = self.lifeSig
 	self.lifeSig = sig
@@ -794,6 +795,10 @@ function SidePanel:watchLife(view: any)
 	if sig.you ~= seen.you then
 		self:markNew("you")
 	end
+	-- (somebody waits at one of your places: a number on MORE, never a pop-up)
+	if sig.places > (seen.places or 0) then
+		self:markNew("more", sig.places - (seen.places or 0))
+	end
 end
 
 -- ── More: the rest of the game, one flat list ───────────────────────────────
@@ -807,7 +812,7 @@ local MORE = {
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
-	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
+	{ id = "places", name = "My places", icon = "act.house", line = "Your home, your buildings, and who is waiting for you there.", action = "openPlaces", hunter = true },
 
 	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
     {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
@@ -853,6 +858,12 @@ function SidePanel:drawMore(body: Instance, slot: string)
 			line = HUNTER_LINES[item.id] or line
 			if item.id == "store" then
 				line = string.format("%s, boosts and looks.", (self.ctx.info and self.ctx.info.lunacy) or "Crystals")
+			end
+		end
+		if item.id == "places" then
+			local n = tonumber(self.life and type(self.life.estate) == "table" and self.life.estate.waiting) or 0
+			if n > 0 then
+				line = if n == 1 then "Somebody is waiting for you there." else n .. " people are waiting for you there."
 			end
 		end
 		DoTab.card(body, order, {
