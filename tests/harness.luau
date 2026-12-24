@@ -696,7 +696,18 @@ function Methods.IsA(p, cls)
 	return realOf[p]:IsA(cls)
 end
 function Methods.Clone(p)
-	return wrap(realOf[p]:Clone())
+	-- (a copy is its own thing: it must not carry the first one's key, or both answer to one proxy
+	-- and renaming the copy renames the first)
+	local copy = realOf[p]:Clone()
+	if copy then
+		copy:SetAttribute("__harnessKey", nil)
+		for _, d in copy:GetDescendants() do
+			if d:GetAttribute("__harnessKey") ~= nil then
+				d:SetAttribute("__harnessKey", nil)
+			end
+		end
+	end
+	return wrap(copy)
 end
 function Methods.SetAttribute(p, k, v)
 	realOf[p]:SetAttribute(k, v)

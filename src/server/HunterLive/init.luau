@@ -1676,6 +1676,7 @@ function HunterLive.install(S)
 		if cls and prank > 0 then
 			model:SetAttribute("Class", cls)
 			model:SetAttribute("Ride", select(2, rideSpeedOf(life))) -- (what they own to drive is there from the first step)
+			model:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
 			setBarAttributes(model, session, life, cls)
 		end
 		if at then
@@ -1829,6 +1830,7 @@ function HunterLive.install(S)
 				w.baseSpeed = citySpeedOf(session, life, false)
 				hum.WalkSpeed = w.baseSpeed
 				ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+				ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
 			end
 			local cls = classOf(life)
 			if cls and rankOf(session) > 0 then
@@ -5890,6 +5892,7 @@ function HunterLive.install(S)
 				hum.WalkSpeed = w.baseSpeed
 			end
 			ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+			ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
 			pcall(function()
 				S.saveSoon(player)
 			end)

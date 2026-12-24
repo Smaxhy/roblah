@@ -1,0 +1,178 @@
+--[[
+	WHAT A HUNTER RIDES, ON THE ROAD (client/RideModels, Hunter/Rides, Hunter/MonsterPack).
+		lune run tests/ride_models_check
+	  1. every ride and every summoner's beast builds, held to the rider, on the ground under it
+	  2. the rider's hips are where its seat is: over the ground, inside the model's own length
+	  3. rolling, its wheels turn the right way and as far as the road goes by; the rotor spins; a
+	     beast's four legs all swing; steering turns the bars; nothing turns that isn't there
+	  4. put away in a Gate, at home, in a fight, in the air; back out on the street; and stowed,
+	     nothing of it is left and the rider stands as before
+	Exit code 1 on any failure.
+]]
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local Loader = require("./loader")
+local I, CF, V3 = roblox.Instance, roblox.CFrame, roblox.Vector3
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local world = I.new("Model")
+Loader.globals = {
+	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+	warn = function(...)
+		print("        warn", ...)
+	end,
+	task = { spawn = function() end, delay = function() end, wait = function()
+		return 0
+	end },
+	game = { GetService = function(_, name)
+		if name == "ReplicatedStorage" then
+			return { WaitForChild = function()
+				return shared
+			end, FindFirstChild = function()
+				return nil
+			end }
+		elseif name == "Workspace" then
+			return world
+		end
+		return { GetPlayers = function()
+			return {}
+		end, RenderStepped = { Connect = function() end } }
+	end },
+}
+local client = Loader.preload(Loader.node("src/client", "Client", nil))
+local Rides, Kit = Loader.require(shared.Hunter.Rides), Loader.require(shared.Hunter.MonsterKit)
+local RideModels = Loader.require(client.RideModels)
+RideModels.use(Rides, Kit)
+local fails = 0
+local function check(ok: any, msg: string, detail: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or detail == nil then "" else ": " .. tostring(detail)))
+	if not ok then
+		fails += 1
+	end
+end
+local function rider(): (any, any, any)
+	local ch = I.new("Model")
+	ch.Name = "Rider"
+	local root = I.new("Part")
+	root.Name, root.Size, root.CFrame = "HumanoidRootPart", V3.new(2, 2, 1), CF.new(40, 3, -25) * CF.Angles(0, 0.7, 0)
+	root.Parent = ch
+	ch.PrimaryPart = root
+	local leg = I.new("Part")
+	leg.Name, leg.Size = "Right Leg", V3.new(1, 2, 1)
+	leg.Parent = ch
+	local hum = I.new("Humanoid")
+	hum.HipHeight = 0
+	hum.Parent = ch
+	ch.Parent = world
+	return ch, root, hum
+end
+local function angle(cf: any): number
+	return math.acos(math.clamp((cf.RightVector.X + cf.UpVector.Y - cf.LookVector.Z - 1) / 2, -1, 1))
+end
+local list = {}
+for from, id in Rides.MODELS do
+	table.insert(list, { from = from, id = id })
+end
+for from, id in Rides.BEASTS do
+	table.insert(list, { from = from, id = id, beast = true })
+end
+table.sort(list, function(a, b)
+	return a.id < b.id
+end)
+for _, x in list do
+	local ch, root, hum = rider()
+	ch:SetAttribute(if x.beast then "Mounted" else "RideId", x.from)
+	check(RideModels.designOf(ch) == x.id, x.from .. " is " .. x.id)
+	local ok, r = pcall(RideModels.on, ch, x.id, true)
+	check(ok and r ~= nil, x.id .. ": builds", r)
+	if ok and r then
+		local seat = Rides.SEAT[x.id]
+		local lo, hi, near, far = math.huge, -math.huge, math.huge, -math.huge
+		local held, parts = true, 0
+		for _, p in r.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				held = held and not p.Anchored and not p.CanCollide
+				if p.Transparency < 1 then
+					parts += 1
+					local c = p.CFrame
+					local h = (math.abs(c.RightVector.Y) * p.Size.X + math.abs(c.UpVector.Y) * p.Size.Y + math.abs(c.LookVector.Y) * p.Size.Z) / 2
+					lo, hi = math.min(lo, c.Y - h), math.max(hi, c.Y + h)
+					local z = root.CFrame:PointToObjectSpace(c.Position).Z
+					near, far = math.min(near, z), math.max(far, z)
+				end
+			end
+		end
+		local lift = seat.lift or 0
+		check(math.abs(lo) < 0.5 or (seat.hover and lo > 1 and lo < 2.5), string.format("%s: on the ground under a standing rider (%.2f)", x.id, lo))
+		check(held and parts >= 8 and parts <= 70, string.format("%s: %d plain parts, none in the way of anything", x.id, parts))
+		local hips = 2 + lift + (seat.y or 0)
+		check(hips > 0.9 and hips < hi and near < 0.2 and far > -0.2, string.format("%s: the rider sits %.1f up, in the middle of it (%.1f to %.1f)", x.id, hips, near, far))
+		check(hum.HipHeight == lift and ch:GetAttribute("Riding") == x.id, x.id .. ": the rider is told")
+		-- down the road, turning left
+		local gone, dt = 0, 1 / 30
+		local least, most = {}, {}
+		local rolled = 0
+		for k = 1, 60 do
+			root.CFrame = root.CFrame * CF.Angles(0, 0.03, 0)
+			root.AssemblyLinearVelocity = root.CFrame.LookVector * 24
+			local was = r.turn
+			local fine, why = pcall(RideModels.step, r, dt)
+			if not fine then
+				check(false, x.id .. ": moves", why)
+				break
+			end
+			rolled += (was - r.turn) % (math.pi * 2)
+			gone += 24 * dt
+			for n, j in r.joints do
+				local a = angle(j.Transform)
+				least[n], most[n] = math.min(least[n] or a, a), math.max(most[n] or a, a)
+			end
+		end
+		local function moves(names: { string }, by: number): string?
+			for _, n in names do
+				if not r.joints[n] then
+					return "no " .. n
+				elseif most[n] - least[n] < by and most[n] < by then
+					return string.format("%s only %.2f", n, most[n])
+				end
+			end
+			return nil
+		end
+		local why: string? = nil
+		if seat.kind == "hooves" then
+			why = moves({ "LegR1", "LegL1", "LegR2", "LegL2" }, 0.25) or moves({ "Neck", "Body" }, 0.03)
+		elseif seat.kind == "rotor" then
+			why = moves({ "Rotor", "RotorT" }, 1)
+		else
+			why = moves(if r.joints.Bars then { "WheelF", "WheelB" } else { "WheelFR", "WheelFL", "WheelBR", "WheelBL" }, 1)
+				or moves(if r.joints.Bars then { "Bars" } else { "SteerR", "SteerL" }, 0.05)
+			check(math.abs(rolled * seat.wheel - gone) < 1, string.format("%s: its wheels roll as far as it goes (%.0f of %.0f studs)", x.id, rolled * seat.wheel, gone))
+		end
+		check(why == nil, x.id .. ": it moves", why)
+		RideModels.off(r)
+		check(r.model.Parent == nil and hum.HipHeight == 0 and ch:GetAttribute("Riding") == nil, x.id .. ": put away, the rider stands as before")
+	end
+	ch:Destroy()
+end
+-- where it has no place
+local ch = rider()
+local player: any = { GetAttribute = function()
+	return nil
+end }
+ch:SetAttribute("RideId", "gw_ride_bike")
+local out = not RideModels.onFoot(ch, player, 100)
+local put = {}
+for _, a in { "Dungeon", "InGate", "AtHome", "Guarding" } do
+	ch:SetAttribute(a, true)
+	if not RideModels.onFoot(ch, player, 100) then
+		table.insert(put, a)
+	end
+	ch:SetAttribute(a, nil)
+end
+ch:SetAttribute("CombatUntil", 104)
+if not RideModels.onFoot(ch, player, 100) or RideModels.onFoot(ch, player, 105) then
+	table.insert(put, "CombatUntil")
+end
+check(out and #put == 0, "ridden in the street; on foot in a Gate, at home, on guard and in a fight", table.concat(put, ", "))
+print(if fails == 0 then "\nride_models_check: all ok" else "\nride_models_check: " .. fails .. " FAILED")
+process.exit(if fails == 0 then 0 else 1)

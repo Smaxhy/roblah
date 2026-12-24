@@ -4056,8 +4056,9 @@ function Dungeon.install(L: any)
 		local sign = ring2:FindFirstChildOfClass("BillboardGui")
 		local label = sign and sign:FindFirstChildOfClass("TextLabel")
 		if sign and label then
-			sign.Size = UDim2.fromOffset(260, 56)
-			label.Text = "NEXT GATE\n" .. Next.word(inc)
+			local okS, streak = pcall(Next.streak, lifeOfPlayer(host))
+			sign.Size = UDim2.fromOffset(260, if okS and streak then 76 else 56)
+			label.Text = "NEXT GATE\n" .. Next.word(inc) .. (if okS and streak then "\n" .. streak else "")
 		end
 		local prompt = ring2:FindFirstChildOfClass("ProximityPrompt")
 		if prompt then

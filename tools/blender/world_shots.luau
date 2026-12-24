@@ -485,8 +485,16 @@ elseif what == "homes" then
 		local parts, lights, signs = dump(root)
 		print("home", tier, #parts, "parts", PI.triangles(root), "triangles")
 		local at = (s * CF.new(0, 3.4, 3)).Position
+		-- (and from a corner of its biggest room)
+		local big = nil
+		for _, r in p.plan.rooms do
+			if not r.out and (big == nil or (r.x1 - r.x0) * (r.z1 - r.z0) > (big.x1 - big.x0) * (big.z1 - big.z0)) then
+				big = r
+			end
+		end
 		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, moods = moods, shots = {
 			shot("in", at, (s * CF.new(if tier == 0 then -8 else -2, 0.6, -20)).Position, 84),
+			if big then shot("big", V3.new(big.x1 - 2, (big.y or 0) + 7.4, big.z1 - 2), V3.new((big.x0 + big.x1) / 2 - 2, (big.y or 0) + 4.2, (big.z0 + big.z1) / 2 - 2), 84) else nil,
 		} })
 		-- (the roof off: everything under eleven high, and nothing of the view)
 		for _, d in root:GetDescendants() do
@@ -513,8 +521,11 @@ elseif what == "homesout" then
 	-- the six homes from the street (Hunter/HomeLook): just bought, and with every room added
 	local HL = Loader.require(shared.Hunter.HomeLook)
 	for i, id in HL.ORDER do
-		for _, lv in { 1, 4 } do
-			if args[3] and tonumber(args[3]) ~= lv then
+		if args[4] and args[4] ~= id then
+			continue
+		end
+		for _, lv in { 1, 2, 4 } do
+			if (tonumber(args[3]) or lv) ~= lv or (lv == 2 and not args[4]) then
 				continue
 			end
 			local root = I.new("Folder")
@@ -525,7 +536,7 @@ elseif what == "homesout" then
 			local z = HL.SIZE[id]
 			local parts, lights, signs = dump(root)
 			local far = math.max(z.w * 0.62, z.h * 0.76)
-			table.insert(places, { id = "out" .. i .. (if lv == 1 then "a" else "b"), kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+			table.insert(places, { id = "out" .. i .. (if lv == 1 then "a" elseif lv == 4 then "b" else "ab"), kind = "city", parts = parts, lights = lights, signs = signs, shots = {
 				shot("street", V3.new(far * 0.42, math.max(9, z.h * 0.3), 18 + far), V3.new(0, z.h * 0.46, 0), 62),
 			}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
 		end

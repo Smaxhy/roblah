@@ -96,6 +96,11 @@ function LookPics.figure(field: string, id: any, look: any): Model?
 		l[f] = v
 	end
 	l[field] = id
+	-- (a piece made for one haircut is shown on it)
+	local o = M.Looks.find(M.Looks.FIELDS[field], id)
+	if o and o.onHair then
+		l.hair = o.onHair
+	end
 	local ok, model = pcall(M.R6Rig.build, l, { name = "Picture", npc = true, weapon = false, accessories = {} })
 	if not ok or not model then
 		return nil
@@ -380,6 +385,7 @@ end
 LookPics.NAME_H = 30
 function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any, say: any): Frame
 	local C, F = Theme.colors, Theme.fonts
+	say = say or { name = tostring(id) }
 	local f = Instance.new("Frame")
 	f.Name = "PictureBox"
 	-- (a lighter ground than the panel's: black hair and black boots are seen on it)

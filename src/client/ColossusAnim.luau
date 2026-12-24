@@ -571,6 +571,28 @@ local function winged(r: any, P: any, A: any, t: number, mvg: number)
 	end
 end
 
+-- the way each of a modelled maw's petals opens: about the line across its root, off the middle
+local function petals(r: any): { any }
+	local mid, n = Vector3.zero, 0
+	for i = 1, 4 do
+		local j = r.joints["Petal" .. i]
+		if j then
+			mid += j.C0.Position
+			n += 1
+		end
+	end
+	local out = {}
+	if n > 0 and mid.Magnitude > 0.01 then
+		mid /= n
+		for i = 1, 4 do
+			local j = r.joints["Petal" .. i]
+			local axis = if j then mid.Unit:Cross(j.C0.Position - mid) else Vector3.zero
+			out[i] = if axis.Magnitude > 0.01 then axis.Unit else nil
+		end
+	end
+	return out
+end
+
 -- the wyrm (a tower of rings out of the road, a four-petal maw) and the serpent (coils, a long
 -- neck, a head with fins)
 local function coiled(r: any, P: any, A: any, t: number, mvg: number)
@@ -674,11 +696,24 @@ local function coiled(r: any, P: any, A: any, t: number, mvg: number)
 	end
 	-- the maw's petals (open = bent outward), the fins on its head, the coils (turning under it:
 	-- faster as it moves, fastest as it sweeps)
-	for i = 1, 4 do
-		add(P, "Petal" .. i, rx(math.clamp(petal, 0, 1.3) * 0.9))
+	-- (a modelled body's joints are not turned in their sockets: its petals open away from the maw's
+	-- middle, its fins swing forward; and it is drawn half open)
+	local own = r.own
+	if own == nil then
+		own = if r.model:GetAttribute("MonsterDesign") then petals(r) else false
+		r.own = own
 	end
-	add(P, "Pulse1", rz(-math.clamp(fins, 0, 1.2) * 0.5))
-	add(P, "Pulse2", rz(math.clamp(fins, 0, 1.2) * 0.5))
+	for i = 1, 4 do
+		local open = math.clamp(petal, 0, 1.3)
+		if own then
+			add(P, "Petal" .. i, if own[i] then CFrame.fromAxisAngle(own[i], open * 0.55 - 0.25) else CFrame.identity)
+		else
+			add(P, "Petal" .. i, rx(open * 0.9))
+		end
+	end
+	local spread = math.clamp(fins, 0, 1.2) * 0.5
+	add(P, "Pulse1", if own then ry(spread * 1.4) else rz(-spread))
+	add(P, "Pulse2", if own then ry(-spread * 1.4) else rz(spread))
 	r.coilAngle = (r.coilAngle or 0) + (r.dt or 0) * spin
 	add(P, "Coil", ry(r.coilAngle))
 end

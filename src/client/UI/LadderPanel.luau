@@ -250,7 +250,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			table.insert(lines, string.format("%d.  %s  ·  %s", i, if r.you then "<b>You</b>" else r.name, clock(r.time)))
 		end
 		if #(a.top or {}) == 0 then
-			table.insert(lines, "Nobody has a time yet.")
+			table.insert(lines, "The first time on this board can be yours.")
 		elseif a.best and (a.place or 0) > 5 then
 			table.insert(lines, string.format("%d.  <b>You</b>  ·  %s", a.place, clock(a.best)))
 		end
@@ -288,13 +288,15 @@ function LadderPanel.open(gui: Instance, opts: any?): any
             else toast(r and r.error or "Try again.",C.warn) end
         end
         local function row(id,name,desc,i,selected)
-            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "Chosen: " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Theme.tint.panelHi else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
-            make("UICorner",{CornerRadius=UDim.new(0, 8)},b)
-            b.Activated:Connect(function() if not selected then choose(id) end end)
+            Shared.row({ parent = body, name = "Crown_" .. id, title = name, sub = desc, value = if selected then "Chosen" else nil, valueColor = C.gold, selected = selected, order = 34 + i, zIndex = Z + 3, open = not selected, onClick = function()
+                if not selected then
+                    choose(id)
+                end
+            end })
         end
         row("original","Original class bar","Restore your usual moves",0,not v.path)
         for i,path in v.paths do
-            row(path.id,path.name,if path.id=="beastcaller" then "Q Knights  •  E Hawks  •  G Marching Host" else "Ultimate  •  "..path.ultimate,i,v.path==path.id)
+            row(path.id,path.name,if path.id=="beastcaller" then "Knights, hawks and a marching host" else "Ultimate: "..path.ultimate,i,v.path==path.id)
         end
     end
     -- flight
