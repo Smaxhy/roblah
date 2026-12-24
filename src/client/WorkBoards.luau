@@ -207,7 +207,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 			end)
 			return b
 		end
-		button("No", tostring(buttons.no or "NOT NOW"), C.panelHi, 1, nil)
+		button("No", tostring(buttons.no or "NOT NOW"), C.panelHi, 1, buttons.onNo)
 		if buttons.yes then
 			button("Yes", tostring(buttons.yes), color:Lerp(Color3.new(0, 0, 0), 0.45), 2, buttons.onYes)
 		end
@@ -586,6 +586,10 @@ function WorkBoards.on(d: any, call: any)
 		showCard(tostring(a.title), { tostring(a.line), tostring(a.how) }, RED, if a.join then 30 else 12, {
 			yes = a.join and (a.yes or "JOIN") or nil,
 			no = a.no or "NOT NOW",
+			-- (a no stands for the whole arc: its line leaves the screen too)
+			onNo = function()
+				(require(script.Parent:WaitForChild("ArcCalendar")) :: any).decline()
+			end,
 			onYes = function()
 				local res = act("hwArcJoin", { arc = a.join }, "arc")
 				if type(res) == "table" and res.ok == false and res.error then
