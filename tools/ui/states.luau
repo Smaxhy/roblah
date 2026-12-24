@@ -2140,6 +2140,28 @@ local STATES = {
 		end,
 	},
 	{
+		name = "boots",
+		note = "Every pair of boots there is, as its picture (UI/ItemPreview).",
+		run = function(h)
+			h.closeSheets()
+			local W = h.require(h.sharedRoot.Hunter.Wearables)
+			local sheet = h.ui("Sheets").open(h.ctx.sheetLayer, "Boots", nil, { wide = true })
+			local grid = h.wrap(h.roblox.Instance.new("Frame"))
+			grid.Name, grid.BackgroundTransparency, grid.Size = "Grid", 1, h.roblox.UDim2.new(1, 0, 0, 560)
+			grid.Parent = sheet.content
+			local n = 0
+			for _, w in W.list do
+				if w.slot == "feet" then
+					local col, row = n % 7, math.floor(n / 7)
+					h.ui("ItemPreview").wearable(grid, w.id, { size = h.roblox.UDim2.fromOffset(110, 110), position = h.roblox.UDim2.fromOffset(col * 122, row * 124), zIndex = 5 })
+					n += 1
+				end
+			end
+			h.assert(n > 0, "no boots found")
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "life-page",
 		note = "Your life: what comes first, how it's going, and the facts behind it (UI/LifePage).",
 		run = function(h)

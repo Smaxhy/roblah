@@ -278,10 +278,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), Parent = body }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Journal.button(backRow, "BackToBook", "‹ ALL SECTIONS", C.accent, true, function()
+			Kit.button({ name = "BackToBook", text = "ALL SECTIONS", plain = true, textSize = 13, size = UDim2.fromOffset(140, 36), zIndex = 4, parent = backRow, onClick = function()
 				section = nil
 				render()
-			end)
+			end })
 			local top = card(if s.pct >= 100 then GOLD else C.accent)
 			Kit.text({ Name = "SectionName", Text = string.format("<b>%s</b>  ·  %d of %d  ·  %d%%", s.name, s.have, s.total, s.pct), FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, Parent = top })
 			HunterUi.bar(top, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 8, order = 2 })
@@ -300,7 +300,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				end
 				HunterUi.entry({
 					parent = grid, name = "Entry_" .. tostring(e.id), order = if e.have then i else 1000 + i, on = e.have == true, size = UDim2.fromScale(1, 1),
-					seal = { item = if PICTURED[s.id] and e.have and not e.pending then e.id else nil, icon = if e.have then SECTION_ICON[s.id] else "misc.lock", color = GOLD },
+					seal = { item = if PICTURED[s.id] and e.have and not e.pending then (if s.id == "arms" then "w_" .. e.id .. "_1" else e.id) else nil, icon = if e.have then SECTION_ICON[s.id] else "misc.lock", color = GOLD },
 					title = if e.have then e.name else "Not found yet", sub = if e.have and e.pending then "Found. Its page is still being written." elseif e.have then (e.sub or "Found") else (e.sub or "Somewhere in a life"),
 				})
 			end
