@@ -314,6 +314,8 @@ function Rig.new(opts: any?): any
 		for step = 1, 40 do
 			local m = rig.dummy(r)
 			m.hum.Health = m.hum.MaxHealth
+			-- (hurt, so nothing they heal is over and strikes by itself: Hunter/ClassWays)
+			ch:FindFirstChildOfClass("Humanoid").Health = out.health * 0.5
 			local at = #env.serverLog.all + 1
 			send(player, "attack", { aim = { 3000, 4, 2990 } })
 			env.tick(0.35)
@@ -353,16 +355,35 @@ function Rig.new(opts: any?): any
 		out.crit = critTop
 		-- the bar's best move of each slot
 		local names = {}
-		for _, slot in { "Q", "E", "R", "G" } do
+		out.cost, out.heals, out.dry = {}, {}, {}
+		-- one cast, everything it did: hum at `health` of its full when it begins
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		local function castOnce(slot: string, health: number): (number, number, number)
 			for _ = 1, 60 do
 				env.tick(1)
 			end
+			for _ = 1, 120 do
+				if ch:GetAttribute("Mana") and ch:GetAttribute("Mana") >= (ch:GetAttribute("ManaMax") or 0) - 1 then
+					break
+				end
+				env.tick(1)
+			end
+			hum.Health = hum.MaxHealth * health
+			local was = hum.Health
 			-- (back where they stood: the last move may have carried them off)
 			ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 			local m = rig.dummy(r, 7)
 			m.exposedUntil, m.weakUntil = 0, 0
 			local at = #env.serverLog.all + 1
+			local from = #env.serverLog.one + 1
 			send(player, "skill", { slot = slot, aim = { 3000, 4, 2991 } })
+			for i = from, #env.serverLog.one do
+				local e = env.serverLog.one[i].data
+				if type(e) == "table" and type(e.mana) == "table" and type(e.cooldown) == "table" then
+					out.cost[slot] = math.max(0, e.mana.max - e.mana.cur) / e.mana.max
+					out.pool = e.mana.max
+				end
+			end
 			-- (a move that waits for its key again gets it, a moment after each time it asks)
 			local plays, asked = env.S.HunterLive.power.plays, 0
 			for k = 1, 150 do
@@ -373,9 +394,23 @@ function Rig.new(opts: any?): any
 				end
 			end
 			local total, _, top = sumDmg(at)
+			return total, top, (hum.Health - was) / hum.MaxHealth
+		end
+		for _, slot in { "Q", "E", "R", "T", "G" } do
+			local total, top = castOnce(slot, 1)
 			out[slot] = total
 			out[slot .. "top"] = top
 			names[slot] = ch:GetAttribute("AbilityId" .. slot)
+			-- (a Healer's, again when they need it: what it heals, and what it does when nothing is over)
+			if rig.o.class == "healer" then
+				local dmg, _, healed = castOnce(slot, 0.02)
+				out.heals[slot], out.dry[slot] = math.max(0, healed - 0.01), math.min(dmg, total)
+			end
+		end
+		hum.Health = hum.MaxHealth
+		do
+			local max = ch:GetAttribute("ManaMax") or 1
+			out.faster = (ch:GetAttribute("ManaRegen") or 0) / (max * Abilities.MANA.regen) - 1
 		end
 		out.names = names
 		clear()

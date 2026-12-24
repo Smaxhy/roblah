@@ -43,6 +43,8 @@ function Power.install(L: any): any
 	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
 	local WeaponFeel = require(hunter:WaitForChild("WeaponFeel")) :: any
 	local WeaponTraits = require(hunter:WaitForChild("WeaponTraits")) :: any
+	local ClassWays = require(hunter:WaitForChild("ClassWays")) :: any
+	local Abilities = require(hunter:WaitForChild("Abilities")) :: any
 	local Enchants = Forge.Enchants
 	local S, sim, HW = L.S, L.sim, L.HW
 	local PW: any = { Scaling = Scaling, Attributes = Attributes }
@@ -217,7 +219,6 @@ function Power.install(L: any): any
 		local ar = armourOf(life, stats)
 		local ctx = { rank = rank, stats = stats, letters = w.letters, shape = w.shape, armour = ar and ar.kind }
 		local build = if class and rank > 0 then Attributes.complete(class, ctx, life.buildPick) else nil
-		local main = class and Attributes.CLASS_MAIN[class] or "strength"
 		local blow = Scaling.statGroup(w.letters, stats)
 		local load = Attributes.load(ar, w.shape, stats)
 		return {
@@ -226,8 +227,8 @@ function Power.install(L: any): any
 			effects = Attributes.effects(stats),
 			load = load,
 			blowStat = blow,
-			-- (a move is half the Hunter's own craft, half the weapon it goes through)
-			moveStat = 0.5 * blow + 0.5 * (Scaling.LETTER.S * Scaling.curve(stats[main]) + Scaling.LETTER.D * Scaling.curve(stats.willpower)),
+			-- (a move is mostly the Hunter's own craft: Attributes.moveStat)
+			moveStat = Attributes.moveStat(class, stats, blow),
 			gear = gearOf(life, w),
 		}
 	end
@@ -288,6 +289,7 @@ function Power.install(L: any): any
 		local m = more or {}
 		return Scaling.unit({
 			rank = math.max(1, m.rank or sh.rank),
+			hands = ClassWays.hands(sh.class, kind, sh.rank),
 			stat = if kind == "skill" then sh.moveStat else sh.blowStat,
 			gear = sh.gear,
 			training = training(life, sh, kind) + (m.training or 0),
@@ -368,11 +370,11 @@ function Power.install(L: any): any
 	end
 	local function blowOf(session: any, life: any, sh: any): number
 		local attack, _, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "attack", sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise })
 	end
 	local function moveOf(session: any, life: any, sh: any): number
 		local _, skill, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "skill", sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise })
 	end
 	-- what a weapon would do in this Hunter's hands: { name?, letters, needs, why, blow, now, change }
 	function PW.compare(life: any, gearId: any): any
@@ -388,7 +390,7 @@ function Power.install(L: any): any
 		local other = table.clone(sh)
 		other.weapon = w
 		other.blowStat = Scaling.statGroup(w.letters, sh.stats)
-		other.moveStat = sh.moveStat + 0.5 * (other.blowStat - sh.blowStat)
+		other.moveStat = Attributes.moveStat(sh.class, sh.stats, other.blowStat)
 		other.gear = gearOf(life, w)
 		local now, would = blowOf(session, life, sh), blowOf(session, life, other)
 		local nowMove, wouldMove = moveOf(session, life, sh), moveOf(session, life, other)
@@ -432,8 +434,7 @@ function Power.install(L: any): any
 			more.blowStat = Scaling.statGroup(sh.weapon.letters, more.stats)
 			more.weapon = weaponOf(life, life.gear and life.gear.weapon, more.stats)
 			more.gear = gearOf(life, more.weapon)
-			local main = sh.class and Attributes.CLASS_MAIN[sh.class] or "strength"
-			more.moveStat = 0.5 * more.blowStat + 0.5 * (Scaling.LETTER.S * Scaling.curve(more.stats[main]) + Scaling.LETTER.D * Scaling.curve(more.stats.willpower))
+			more.moveStat = Attributes.moveStat(sh.class, more.stats, more.blowStat)
 			local gives = {}
 			local db, dm = blowOf(session, life, more) / math.max(0.001, blow) - 1, moveOf(session, life, more) / math.max(0.001, move) - 1
 			if db > 0.0005 then
@@ -455,12 +456,17 @@ function Power.install(L: any): any
 					table.insert(gives, string.format("Health +%d", dh))
 				end
 			end
-			if k == "intelligence" then
-				table.insert(gives, "MP +4%") -- (Hunter/Abilities.manaPool: a 250th more a point)
+			if k == "intelligence" or k == "willpower" then
+				local r = math.max(1, sh.rank)
+				local a1 = Abilities.manaPool(r, more.stats.intelligence, more.stats.willpower) / Abilities.manaPool(r, sh.stats.intelligence, sh.stats.willpower) - 1
+				if a1 > 0.0005 then
+					table.insert(gives, string.format("MP +%.1f%%", a1 * 100))
+				end
 			end
 			add("crit", "crit chance +%.1f%%")
 			add("haste", "blows %.1f%% quicker")
 			add("cool", "moves back %.1f%% sooner")
+			add("regen", "MP back %.1f%% sooner")
 			add("heal", "healing +%.1f%%")
 			add("status", "burns and slows %.1f%% longer")
 			add("stagger", "stuns %.1f%% longer")
@@ -491,6 +497,8 @@ function Power.install(L: any): any
 			weapon = if type(wid) == "string" then PW.compare(life, wid) else nil,
 			armour = sh.armour and { kind = sh.armour.kind, met = sh.armour.short <= 0, why = sh.armour.why, lost = if sh.armour.short > 0 then math.floor(Scaling.lost(sh.armour.short) * 100 + 0.5) else nil } or nil,
 			load = sh.load,
+			-- (the class's own way of fighting, and what its moves go by: Hunter/ClassWays)
+			way = ClassWays.view(sh.class, sh.rank), moveLine = if sh.class then Attributes.moveLine(sh.class) else nil,
 			totals = { blow = math.floor(blow * 1.3 + 0.5), move = math.floor(move + 0.5), health = hp },
 		}
 	end

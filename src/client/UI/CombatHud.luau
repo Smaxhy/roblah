@@ -495,6 +495,9 @@ function CombatHud:buildVitals()
 	self.mp.tag.Visible = false
 	-- (what the last blow took, or a heal gave, beside your Health for a moment)
 	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, 8, 0, 14), Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 15, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
+	-- (MP a fight just earned, and why; under it, how far this class's own way has come: Hunter/ClassWays)
+	self.mpGain = label({ Name = "MpGain", Position = UDim2.new(1, 8, 0, 32), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = K.mp, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
+	self.way = label({ Name = "Way", Position = UDim2.new(1, 8, 0, 48), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextStrokeTransparency = 0.5, Text = "", Parent = f })
 	-- (a Tanker) THE GUARD: how much of each blow it takes, draining as it runs out; full and lit
 	-- while you hold a block
 	self.guard = meter(f, { name = "GuardMeter", tag = "GUARD", color = K.guard, height = 6, words = -15, text = if wide then 13 else 12, small = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + mpH + 22), size = UDim2.new(1, -x, 0, 21) })
@@ -1413,6 +1416,14 @@ function CombatHud:buildFocus()
 	self.focusKey = nil
 	self:paintFocus()
 end
+function CombatHud:gainMp(n: number, why: string?, low: boolean?)
+	self.mpGain.Text = string.format("+%d MP%s%s", n, if low then " x2" else "", if why and why ~= "" then "  " .. why else "")
+	self.mpGainS = os.clock() + 1.3
+end
+-- name: the class's way; have, most: how far; low: under a fifth of the bar
+function CombatHud:setWay(name: string?, have: number, most: number, low: boolean?)
+	self.way.Text = if low then "MP LOW: strings give double" elseif name then (if most == 100 then string.format("%s %d%%", name, have) elseif most > 1 then string.format("%s %d/%d", name, have, most) else name .. (if have > 0 then " ready" else "")) else ""
+end
 function CombatHud:setFocus(n: number, most: number, combo: string?)
 	local was = self.s.focus
 	if n > (was and was.n or 0) then
@@ -2223,6 +2234,15 @@ function CombatHud:step(dt: number)
 		end
 	end
 	-- what the last blow took, rising a little as it goes
+	local mg = self.mpGainS
+	if mg then
+		local left = mg - os.clock()
+		local a = if left > 0.4 then 0 else 1 - math.max(0, left / 0.4)
+		self.mpGain.TextTransparency, self.mpGain.TextStrokeTransparency = a, 0.5 + 0.5 * a
+		if left <= 0 then
+			self.mpGainS = nil
+		end
+	end
 	local dl = self.deltaS
 	if dl then
 		dl.age += dt

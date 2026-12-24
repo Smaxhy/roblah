@@ -45,6 +45,7 @@ A.EFFECT = {
 	fortune = 0.1, -- Luck: crystals sell for more
 	resist = 0.22, -- Vitality: burns, chills and stuns wear off sooner
 	heal = 0.28, -- Mana: healing done
+	regen = 0.2, -- Mana: MP comes back sooner
 	status = 0.24, -- Mana: burns, slows and stuns you leave last longer
 	ally = 0.2, -- Charisma: the Hunters beside you hit harder, auras you give are stronger
 }
@@ -64,9 +65,28 @@ function A.effects(stats: any): any
 		resist = E.resist * curve(s(stats, "vitality")),
 		heal = E.heal * curve(s(stats, "willpower")),
 		status = E.status * curve(s(stats, "willpower")),
+		regen = E.regen * curve(s(stats, "willpower")),
 		ally = E.ally * curve(s(stats, "charisma")),
 		carry = E.carry.base + E.carry.strength * curve(s(stats, "strength")) + E.carry.vitality * curve(s(stats, "vitality")),
 	}
+end
+-- what a move goes through: mostly the Hunter's own class stat, a little the weapon in hand. So a
+-- Mage with a sword still casts like a Mage, and a stat that isn't the class's makes another build,
+-- not a better one.
+A.MOVE_OWN = 0.7
+function A.moveStat(class: string?, stats: any, blowStat: number): number
+	local main = class and A.CLASS_MAIN[class] or "strength"
+	local own = Scaling.LETTER.S * curve(s(stats, main))
+	if main == "willpower" then
+		own += Scaling.LETTER.D * curve(s(stats, "intelligence"))
+	else
+		own += Scaling.LETTER.D * curve(s(stats, "willpower"))
+	end
+	return (1 - A.MOVE_OWN) * blowStat + A.MOVE_OWN * own
+end
+function A.moveLine(class: string?): string
+	local main = class and A.CLASS_MAIN[class] or "strength"
+	return string.format("Your moves go by %s (S), then %s (D); the weapon adds the rest.", A.NAMES[main], A.NAMES[if main == "willpower" then "intelligence" else "willpower"])
 end
 -- in words, one line a stat (the Gate half, and the life half beside it)
 A.LINES = {
