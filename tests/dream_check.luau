@@ -44,11 +44,44 @@ Rig.run(h, function()
 	h.closeSheets()
 	local life = S.sessions[me].profile.Data.life
 	life.age, life.pending, life.queue = 5, nil, {}
-	h.call("ageUp", {})
+	h.actions.ageUp()
 	h.settle()
+	-- (the day the Gates opened can be the same year: its card comes first)
+	for _ = 1, 20 do
+		if life.pending == nil or life.pending == "kid_dream" then
+			break
+		end
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.2)
+		end
+		if not h.pickChoice() then
+			h.wait(0.3)
+		end
+		h.settle()
+	end
 	check(life.pending == "kid_dream", "six years old: the dream", life.pending)
 	local gear0 = life.gear and life.gear.weapon
-	check(h.choice("sword"), "one press: a sword")
+	local took = false
+	for _ = 1, 20 do
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.2)
+		end
+		took = h.choice("sword")
+		if took then
+			break
+		end
+		h.wait(0.3)
+	end
+	if not took then
+		local seen = {}
+		for _, b in h.findAll("Choice") do
+			table.insert(seen, b.Name)
+		end
+		print("  (on the screen: " .. #seen .. " choices, pending " .. tostring(life.pending) .. ", shown " .. tostring(h.state.life and h.state.life.pending) .. ", walking " .. tostring(HL.walking) .. ")")
+	end
+	check(took, "one press: a sword")
 	local D = S.HunterLive.dungeons
 	h.waitFor(function()
 		local inst = D.of(me)
@@ -87,7 +120,7 @@ Rig.run(h, function()
 	check(h.has("NextGoal"), "back at their life's own screen")
 	check(life.alive and life.battle == nil and (life.gear and life.gear.weapon) == gear0, "with nothing in their hands", life.gear and life.gear.weapon)
 	h.clearPending()
-	h.call("ageUp", {})
+	h.actions.ageUp()
 	h.settle()
 	check(life.age == 7, "and seven the year after", life.age)
 	finished = true

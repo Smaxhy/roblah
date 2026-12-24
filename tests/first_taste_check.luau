@@ -70,7 +70,7 @@ local function goIn(class: string): any
 	local life = twelve(class, 1)
 	level(4)
 	life.year, life.flags.awakened = 8, true
-	HW.state(life).mode, HW.state(life).counts = "normal", {}
+	HW.state(life).mode = "normal"
 	local _, mode = HW.modeOf(sim, life)
 	local inc = HW.spawn(life, { cfg = HW.config(env.pack), mode = mode, year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = 1 })
 	inc.n = (HW.state(life).serial or 0) + 1
@@ -135,6 +135,10 @@ for _, class in { "fighter", "healer" } do
 			for _, m in table.clone(room.monsters) do
 				m.hum.Health = 0
 			end
+			-- (what the hall asks for is DungeonGoals' own check's: here it is taken as done)
+			if room.task then
+				room.task.over = true
+			end
 		end
 		root.CFrame = CF.new(room.layout.center.X, (room.layout.floorY or root.CFrame.Position.Y - 3) + 3, room.layout.center.Z)
 		env.tick(0.1)
@@ -142,10 +146,11 @@ for _, class in { "fighter", "healer" } do
 	local boss = inst.boss
 	check(boss ~= nil, "the boss is up", inst.at)
 	if not boss then
+		D.leave(player)
 		continue
 	end
 	check(not on("G"), "no Ultimate as it starts", on("G"))
-	boss.m.hum.Health = boss.m.hum.MaxHealth * 0.45
+	boss.m.hum.Health = boss.m.hum.MaxHealth * 0.29 -- (its second phase: the boss's own mark, 0.5 to 0.3)
 	local t0 = env.now()
 	while not on("G") and env.now() - t0 < 15 do
 		hum.Health = hum.MaxHealth
@@ -163,15 +168,24 @@ for _, class in { "fighter", "healer" } do
 		env.tick(0.1)
 	end
 	local took = (was - math.max(0, boss.m.hum.Health)) / boss.m.hum.MaxHealth
-	check(took >= 0.12, string.format("one press takes %d%% of the boss with it", took * 100), took)
+	check(took >= 0.12 and took <= 0.4, string.format("one press takes %d%% of the boss with it", took * 100), took)
 	env.tick(1.3)
 	check(not on("G"), "used: the slot is closed again", on("G"))
 	check(said(First.TASTE.after), "and it says when it's theirs")
-	boss.m.hum.Health = 0
-	for _ = 1, 80 do
+	-- (the boss, and whoever came in with it)
+	for _ = 1, 100 do
+		for _, m in table.clone(inst.rooms[inst.at].monsters) do
+			if D.hpOf(m) > 0 then
+				m.hum.Health = 0
+			end
+		end
+		hum.Health = hum.MaxHealth
 		env.tick(0.1)
+		if inst.done then
+			break
+		end
 	end
-	check(inst.done, "the Gate ends as ever", inst.state)
+	check(inst.done, "the Gate ends as ever", inst.state .. " hall " .. inst.at .. " " .. tostring(inst.rooms[inst.at].state) .. " boss " .. D.hpOf(boss.m))
 	D.leave(player)
 	env.tick(1)
 end

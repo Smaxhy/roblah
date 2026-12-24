@@ -1064,6 +1064,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead) end
         m.dungeon = inst.id
+        m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
@@ -1565,7 +1566,7 @@ function Dungeon.install(L: any)
 			m.def.dmg*=math.clamp(own.dmg/Monsters.RANK_DMG[own.rank],1.1,1.4)*Monsters.RANK_DMG[inst.rank]/own.dmg
 		end
 		local drill=type(inst.story)=="string" and string.sub(inst.story,1,9)=="practice_"
-		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
+		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice*(if inst.dream then Dream.BOSS else 1) else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)

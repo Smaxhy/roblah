@@ -10,16 +10,16 @@
 		Dream.gate   the walked Gate (PracticeGates.practice_dream; server/HunterLive/Dungeon)
 		Dream.of(life) -> class?   the class dreamt of, while life.battle is the dream
 		Dream.wake   seconds from the last blow to waking up
+		Dream.BOSS   its boss has this many times a practice boss's Health (it fell in one blow)
 	tests/dream_check plays it.
 ]]
-local Dream = { AGE = 6, RANK = 4, STORY = "practice_dream", CARD = "kid_dream", COOL = 0.4, wake = 5 }
+local Dream = { AGE = 6, RANK = 4, STORY = "practice_dream", CARD = "kid_dream", COOL = 0.4, BOSS = 4, wake = 5 }
 
-Dream.WEAPONS = { fighter = "jr_licence_blade", mage = "apprentice_wand", assassin = "alley_twins", ranger = "hunting_bow" }
+Dream.WEAPONS = { fighter = "jr_licence_blade", mage = "apprentice_wand", assassin = "alley_twins" }
 local HANDS = {
 	{ "fighter", "A sword taller than you", "strength" },
 	{ "mage", "Fire, and it doesn't hurt", "intelligence" },
 	{ "assassin", "Two quick knives", "agility" },
-	{ "ranger", "A bow that hums", "agility" },
 }
 
 function Dream.of(life: any): string?
@@ -38,12 +38,13 @@ for _, h in HANDS do
 		halls = "halls_e",
 		stageName = "the dream's monsters",
 		battle = "goblin_chief",
-		clash = { stat = h[3], foe = "A dream", enemy = "gate_e", coins = 2, base = 1, coinPower = 1 },
+		clash = { stat = h[3], foe = "A dream", coins = 2, base = 1, coinPower = 1 },
 		win = { [h[3]] = 1, log = "You woke up standing on the bed with your arms over your head. By breakfast the dream was gone. The feeling wasn't." },
 		lose = { willpower = 1, log = "You woke up on the floor with the blanket round your feet. You wanted to go back and win." },
 		fled = { log = "You woke up by yourself, halfway through. It was still dark. You lay there and planned how it should have ended." },
 	})
 end
+-- (a card has four choices at the most: three hands, and out)
 table.insert(choices, { label = "Wake up", result = { log = "You woke up before it started. There was a dog barking outside, and it was morning." } })
 
 Dream.card = {
@@ -53,6 +54,7 @@ Dream.card = {
 	art = "night",
 	weight = 0,
 	once = true,
+	always = true, -- (the year's dealing never puts it off: LifeStory's deal)
 	tags = { "gate" },
 	choices = choices,
 }

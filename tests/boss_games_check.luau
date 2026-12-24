@@ -208,6 +208,7 @@ local function newGame(kind: string, players: { any }, o: any?): (any, any, any)
 		seed = o.seed or 11,
 		pointRadius = o.pointRadius,
 		pointLift = o.pointLift,
+		quick = o.quick,
 		mend = function(share: number)
 			mended.share += share
 			mended.calls += 1

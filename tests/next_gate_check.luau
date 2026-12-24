@@ -34,7 +34,7 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 				crossed += if room.state == "active" and room.task.k ~= lastK then 1 else 0
 				lastK = room.task.k
 				-- (in by the door, then past them to the far one)
-				t.put(p, if room.state == "active" then out.Position + out.LookVector * 8 + V3.new(0, 3, 0) else (room.layout.near or c) + V3.new(0, 3, 0))
+				t.put(p, if room.state == "active" then out.Position + out.LookVector * 8 + V3.new(0, 3, 0) else (room.layout.near or c):Lerp(c, 0.3) + V3.new(0, 3, 0))
 			else
 				t.put(p, V3.new(c.X, (room.layout.floorY or c.Y) + 3, c.Z))
 			end
@@ -50,7 +50,7 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		if not inst.done then
 			local room = inst.rooms[inst.at]
 			local left = 0
-			for _, m in room.monsters do
+			for _, m in room.monsters or {} do
 				left += if D.hpOf(m) > 0 then 1 else 0
 			end
 			print(string.format("  (never cleared: hall %s of %d, %s, %s, %d monsters up, goal %s)", tostring(inst.at), #inst.rooms, tostring(room.state), tostring(room.event), left, tostring(room.task and room.task.id)))

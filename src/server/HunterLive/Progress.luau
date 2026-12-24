@@ -474,7 +474,15 @@ function Progress.install(L: any): any
 	end
 	P.carriedGain = carriedGain
 
+	-- (a child's dream, Games/BitLeveling/Dream: nothing done in it is earned)
+	local function dreaming(session: any): boolean
+		local life = lifeOf(session)
+		return life ~= nil and life.battle ~= nil and life.battle.dream ~= nil
+	end
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
+		if dreaming(session) then
+			return 0
+		end
 		local st = stateOf(session)
 		local B = bonusesOf(session)
 		-- (a training hall, an island, a relic: Games/BitLeveling/Assets, through server/HunterEstate)
@@ -568,6 +576,9 @@ function Progress.install(L: any): any
 	-- put down, a boss on each floor of a Double Dungeon): counted, and titles looked at again
 	function P.count(player: Player, session: any, key: string, n: number?)
 		if type(key) ~= "string" or #key > 24 then
+			return
+		end
+		if dreaming(session) then
 			return
 		end
 		local st = stateOf(session)
@@ -753,7 +764,7 @@ function Progress.install(L: any): any
 		end
 	end
 	function P.kill(m: any, life: any)
-		if life and life.battle and life.battle.dream then
+		if m.dream or (life and life.battle and life.battle.dream) then
 			return -- (a dream: nothing in it counts)
 		end
 		local killer, session = playerOfLife(life)

@@ -26,7 +26,7 @@ First.TASTE = {
 		fighter = "street_breaker", mage = "little_star", assassin = "shadow_frenzy", ranger = "arrow_shower",
 		tanker = "tq_everything_youve_got", healer = "tq_everything_youve_got",
 	},
-	more = 3, secs = 60, first = 9, -- (its hits, times this; how long it waits for the press; how long the boss's moment waits)
+	more = 5, secs = 60, first = 9, -- (its hits, times this: about a quarter of the boss in one press; how long it waits for the press; how long the boss's moment waits)
 	line = "Your ULTIMATE is awake, just this once. Press G, the big round button!",
 	after = "At level 12 your Ultimate is yours to keep.",
 }

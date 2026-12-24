@@ -3355,6 +3355,7 @@ function HunterLive.install(S)
 		if taste then
 			ab = table.clone(ab)
 			ab.mana, ab.mult = 0, (ab.mult or 0) * taste.more
+			ab.raw = ab.raw and ab.raw * taste.more -- (what a hit is reckoned from, where the move has it)
 		end
 		if life.battle and life.battle.dream then
 			ab = table.clone(ab)
