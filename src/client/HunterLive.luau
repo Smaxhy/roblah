@@ -3154,7 +3154,42 @@ function HunterLive.start(opts: any?)
 	local KEEP_ON = { LifeSimToast = 46, LifeSimParty = 44, LifeSimGear = 45 }
 	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
+	-- your life's own screens, on again. Whatever else goes wrong on the way out of the city, this
+	-- runs (setWalking below), so nobody is left between the two with nothing to press.
+	function HunterLive.showLife()
+		for _, g in hidden do
+			pcall(function()
+				if g.Parent then
+					g.Enabled = true
+				end
+			end)
+		end
+		table.clear(hidden)
+		for g, order in keptOrder do
+			pcall(function()
+				g.DisplayOrder = order
+			end)
+		end
+		table.clear(keptOrder)
+	end
 	function HunterLive.setWalking(on: boolean)
+		local was = HunterLive.walking
+		local ok, err = pcall(HunterLive.changeWalking, on)
+		if not ok then
+			warn("[BitLeveling] walk: " .. tostring(err))
+		end
+		if was and not HunterLive.walking then
+			HunterLive.showLife()
+			local okL, errL = pcall(WorldLight.finish)
+			if not okL then
+				warn("[BitLeveling] walk, the light: " .. tostring(errL))
+			end
+			if HunterLive.onHome then
+				task.defer(HunterLive.onHome) -- (App: a card that waits is on the screen at once)
+			end
+		end
+	end
+	function HunterLive.changeWalking(on: boolean)
         if not on and gui:FindFirstChild("IslandHunt") then gui.IslandHunt:Destroy() end
         if not on then require(script.Parent.WarDesk).clear() require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
 		if on == HunterLive.walking and not on then
@@ -3282,21 +3317,6 @@ function HunterLive.start(opts: any?)
 					toast("Gates can open anywhere, at any time.", { notice = "place", key = "city", title = "YOU'RE IN THE CITY" })
 				end
 			end)
-		else
-			for _, g in hidden do
-				if g.Parent then g.Enabled = true end
-			end
-			table.clear(hidden)
-			for g, order in keptOrder do
-				pcall(function()
-					g.DisplayOrder = order
-				end)
-			end
-			table.clear(keptOrder)
-			WorldLight.finish()
-			if HunterLive.onHome then
-				task.defer(HunterLive.onHome) -- (App: a card that waits is on the screen at once)
-			end
 		end
 	end
 

@@ -345,6 +345,7 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	self.wide = size.X >= 700
 	if self.root then
 		self.root:Destroy()
+		self.bar, self.strip = nil, nil -- (a touch screen has no strip: the old one isn't kept)
 	end
 	if self.touchLayer then
 		self.touchLayer:Destroy()
