@@ -1052,23 +1052,36 @@ function LL.install(pack: any): any
 			end
 		end
 		local L = life.loops
+		-- (a card one of this player's last three lives had comes only when nothing newer will do;
+		-- for a child nothing at all comes in its place: those years are full enough)
+		local variety = pack.variety
+		local again = nil
 		for _, w in api.wants(sim, life) do
 			if waiting and (w.loop ~= "review" or asked) then
 				continue
 			end
-			local best, top = {}, -99
+			local best, top, met = {}, -99, nil
 			for _, id in ids do
 				local m = K.META[id]
 				if m.loop == w.loop and not m.when.chain and not (life.history and life.history[id]) and api.fits(sim, life, id) then
 					-- (a card that's about exactly this comes before one that's about anyone)
 					local x = m.when
 					local n = (x.prio or 0) + (if x.kid then 1 else 0) + (if x.job and not has(x.job, "any") then 1 else 0) + (if x.low or x.high or x.debt or x.broke or x.rich or x.heat then 2 else 0) + (if x.first then 2 else 0) + (if x.want or x.dream then 1 else 0)
+					local ago = variety and variety.metIn and variety.metIn(life, id)
+					if ago and ago <= 3 and w.loop ~= "review" and w.loop ~= "turn" and (x.prio or 0) <= 0 then
+						met = met or id
+						continue
+					end
 					if n > top then
 						best, top = { id }, n
 					elseif n == top then
 						table.insert(best, id)
 					end
 				end
+			end
+			if #best == 0 and met then
+				again = again or met
+				continue
 			end
 			if #best > 0 then
 				local id = Rng.pick(dice(life, "pick"), best)
@@ -1094,7 +1107,7 @@ function LL.install(pack: any): any
 				end
 			end
 		end
-		return nil
+		return if life.age >= 18 then again else nil
 	end
 
 	-- ── words ──

@@ -772,7 +772,7 @@ print("== 5. the flag graph")
 local ENGINE_PREFIX = { "met_", "class_", "hw_on_", "pt_on_", "met_cast_" }
 -- (gd_member: Guilds.luau sets it while a life is in a guild; leveler: HunterWorld sets it on the
 -- Rank Day the orb can't read; owns_home: Market sets it while a life has a home of its own)
-local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true, leveler = true, owns_home = true }
+local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true, leveler = true, owns_home = true, partnered = true }
 if integrated then
 	for _, f in HOOK_FLAGS do
 		ENGINE_FLAGS[f] = true

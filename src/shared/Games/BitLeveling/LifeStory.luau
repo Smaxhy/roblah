@@ -966,6 +966,10 @@ function LS.install(pack: any): any
 			life.gw.byEvent[id] = nil
 		end
 	end
+	-- (the life's own yearly card, LifeLoops: it is no story, and never takes a story's place)
+	local function isLoop(id: string): boolean
+		return pack.lifeLoops ~= nil and pack.lifeLoops.META[id] ~= nil
+	end
 	local function threadsRunning(sim: any, life: any): number
 		local ix = sim.focusIndex
 		if not ix then
@@ -973,7 +977,7 @@ function LS.install(pack: any): any
 		end
 		local seen, n = {}, 0
 		for _, s in life.scheduled do
-			if (s.age or 0) <= life.age + 5 and type(s.event) == "string" and not any(s.event, MUST) and not api.isOwn(s.event) and not any(s.event, FLAVOUR) then
+			if (s.age or 0) <= life.age + 5 and type(s.event) == "string" and not any(s.event, MUST) and not api.isOwn(s.event) and not any(s.event, FLAVOUR) and not isLoop(s.event) then
 				local t = ix.threadOf[s.event] or s.event
 				if not seen[t] then
 					seen[t] = true
@@ -997,7 +1001,7 @@ function LS.install(pack: any): any
 		if not ls or not life.alive or #life.queue == 0 then
 			return
 		end
-		local must, story, due, gates, chance = {}, {}, {}, {}, {}
+		local must, story, due, gates, chance, loops = {}, {}, {}, {}, {}, {}
 		local big = false
 		local deals = ls.wait or {}
 		local seen: { [string]: boolean } = {}
@@ -1021,6 +1025,8 @@ function LS.install(pack: any): any
 				table.insert(must, id)
 			elseif any(id, STORY) then
 				table.insert(story, id)
+			elseif isLoop(id) then
+				table.insert(loops, id)
 			elseif (e.weight or 10) <= 0 then
 				table.insert(due, id)
 			else
@@ -1154,6 +1160,14 @@ function LS.install(pack: any): any
 				if #out < 2 and e and not again and not seen[id] and not opener and not api.asksGate(id) then
 					table.insert(out, id)
 				end
+			end
+		end
+		-- the life's own card comes last: where a story left room for it, or when it has waited a year
+		for i, id in loops do
+			if i == 1 and not big and (#out < limit or (deals[id] or 0) >= 1) then
+				table.insert(out, id)
+			else
+				later(id)
 			end
 		end
 		ls.wait = if next(wait) then wait else nil

@@ -901,6 +901,11 @@ function Variety.install(pack: any): any
 		return w
 	end
 
+	-- how many lives ago this player last met a card (1: the life before this one), or nil
+	function api.metIn(life: any, id: string): number?
+		return seenOf(life).cards[codeOf(id)]
+	end
+
 	-- an activity scene with other tellings (Effects: result.trigger): the one this player met
 	-- least lately, and not the one this life just saw
 	function api.retell(sim: any, life: any, id: string): string
@@ -1076,7 +1081,7 @@ function Variety.install(pack: any): any
 		local x = index()
 		local met = {}
 		for id, age in life.history or {} do
-			if (not x.exempt[id] or x.retold[id]) and sim.eventsById[id] then
+			if (not x.exempt[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id])) and sim.eventsById[id] then
 				table.insert(met, { id = id, age = tonumber(age) or 0 })
 			end
 		end
