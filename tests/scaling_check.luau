@@ -847,6 +847,51 @@ end
 -- each key, till it's empty), moves cast in the fight and how many of them went off hollow, how much
 -- of the time the bar is low, and what did the damage: blows, moves, the class's own way
 do
+	-- (what a full bar holds, and how it comes back: standing about, or clicking strings)
+	print("5. MP")
+	local comes = 0
+	for _, class in Rig.CLASSES do
+		local bits = {}
+		for _, r in { 1, 4, 6 } do
+			local m = rows[class][r].typical
+			local V, mp, n, big = Ways.of[class].v, 1, 0, {}
+			for k = 1, 60 do
+				local s = ({ "Q", "E", "R", "Q", "T", "E", "Q", "R" })[(k - 1) % 8 + 1]
+				local cost = m.cost[s] or 0
+				if mp < cost then
+					break
+				end
+				mp -= cost
+				n += 1
+				table.insert(big, s)
+			end
+			local still = 1 / (MANA.regen * (1 + (m.faster or 0)))
+			-- (fighting on with strings, from empty: to the next R, and to half a bar)
+			local R, u, bar, t, next, toR, half = rng(5), newHands(), 0, 0, 0, nil, nil
+			while t < 90 and not half do
+				t += 0.05
+				bar += 0.05 / still
+				if t >= next then
+					local _, at, did = blow(u, m, SKILLED, t, R)
+					next = at
+					if did.guard > 0 then
+						bar += Ways.earned((if did.heavy then Ways.EARN.heavy else Ways.EARN.ender) * (V.enderMp or 1), m.faster or 0, bar < Ways.LOW)
+					end
+					if class == "mage" then
+						bar += Ways.earned(V.blowMp, m.faster or 0)
+					elseif class == "assassin" then
+						bar += Ways.earned(V.behindMp * BEHIND, m.faster or 0)
+					end
+				end
+				toR = toR or (if bar >= (m.cost.R or 0) then t else nil)
+				half = if bar >= 0.5 then t else nil
+			end
+			comes = math.max(comes, toR or 99)
+			table.insert(bits, string.format("%s: %d moves (%s) or an ultimate at %.0f%%; empty, an R again after %.0f s of strings, half a bar after %.0f s (standing still %.0f s)", Rig.LETTER[r], n, table.concat(big, " "), (m.cost.G or 0) * 100, toR or 99, half or 99, still / 2))
+		end
+		print("        " .. class .. "  " .. table.concat(bits, "\n                  "))
+	end
+	check(comes <= 14, string.format("empty, nobody waits more than %.0f seconds of plain strings for their next R", comes))
 	local least, most, spread, magey, lo4, hi4 = 9, 0, 0, 1, 1, 0
 	local drys, times = {}, {}
 	for r = 1, 6 do
