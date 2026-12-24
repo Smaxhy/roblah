@@ -275,7 +275,7 @@ local function apply(level: string)
 		Fx3D.lights = P.fxLights and own >= 1
 	end
 	-- (moves) how many pieces every move's body is built from, and a mage beam's layers
-	-- (client/SkillFx.QUALITY: client/MoveForms and client/MageBeamFx read it)
+	-- (client/SkillFx.QUALITY: client/FxPieces and client/MageBeamFx read it)
 	local SkillFx = sibling("SkillFx")
 	if SkillFx then
 		SkillFx.QUALITY = P.moves

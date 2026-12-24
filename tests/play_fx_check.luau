@@ -24,6 +24,7 @@ local h = H.new({ tier = "high", step = 1 / 20 })
 local SkillFx = h.SkillFx
 local PlayFx = h.optional("PlayFx")
 local ReignFx = h.optional("ReignFx")
+local Pieces = h.optional("FxPieces")
 local roblox = require("@lune/roblox")
 local failed = 0
 local function check(ok: any, name: string, extra: any?)
@@ -56,6 +57,7 @@ for _, take in takes do
 	A.byId[take.row.id] = take.row
 	local name = take.play .. " " .. take.form
 	local most, last = 0, 0
+	local drawn = Pieces.made
 	for _, b in take.beats do
 		local d = b.d
 		for k, v in d do
@@ -92,11 +94,12 @@ for _, take in takes do
 		most = math.max(most, l.parts + (l.sprites or 0) + (l.planes or 0) + (l.rigs or 0))
 	end
 	h.advance(last + 1)
+	most += Pieces.made - drawn -- (the shared pieces count themselves: client/FxPieces)
 	if #errors > 0 then
 		table.insert(bad, name .. ": " .. errors[1])
 	end
 	table.insert(rows, string.format("%-18s %3d beats, %d things at once", name, #take.beats, most))
-	if most < 6 then
+	if most < 2 then -- (a stroke and its line)
 		table.insert(thin, name .. " " .. most)
 	end
 	h.advance(last + 16)

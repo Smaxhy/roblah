@@ -400,7 +400,7 @@ function WeaponMoves.sample(clip: any, t: number): (any, number)
 	end
 	-- the hips and the feet a little ahead of the arms, the weapon behind them through the strike
 	local a, b, k = read(clip, t + WeaponMoves.LEAD * (if t < clip.hit then 1 else math.max(0, 1 - (t - clip.hit) / 0.08)))
-	local p: any = { root = {}, neck = {}, ra = {}, la = {}, legs = {}, aim = nil, aimL = nil, two = 1 }
+	local p: any = { root = { 0, 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, legs = { 0, 0, 0, 0 }, aim = false, aimL = false, two = 1 }
 	for i = 1, 3 do
 		p.root[i] = num(a, b, k, "r", i)
 	end

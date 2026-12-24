@@ -100,8 +100,14 @@ local function bar(a: Vector3, b: Vector3, w: number, color: Color3, life: numbe
 end
 local function layBar(p: BasePart, a: Vector3, b: Vector3)
 	local len = math.max(0.1, (b - a).Magnitude)
+	local cf = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0))
+	if p.Name == "Tube" then -- (a cylinder lies along its own X)
+		p.Size = V(len, p.Size.Y, p.Size.Y)
+		p.CFrame = cf * CFrame.Angles(0, math.pi / 2, 0)
+		return
+	end
 	p.Size = V(p.Size.X, p.Size.Y, len)
-	p.CFrame = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0))
+	p.CFrame = cf
 end
 -- how far it reaches: a thin ring of short bars on the floor
 local function edge(I: any, at: Vector3, r: number, life: number, color: Color3?): { BasePart }
@@ -115,9 +121,11 @@ local function edge(I: any, at: Vector3, r: number, life: number, color: Color3?
 	return out
 end
 -- a solid in the move's own element
-local function made(I: any, size: Vector3, cf: CFrame, life: number): BasePart
+-- (gem: one of client/GemMesh's faceted shapes, standing on -Y, instead of a plain block)
+local LONG = CFrame.Angles(-math.pi / 2, 0, 0) -- (one of those, laid along the way it looks)
+local function made(I: any, size: Vector3, cf: CFrame, life: number, gem: string?): BasePart
 	local B = K.body(I, 1)
-	return solid({ Size = size, CFrame = cf, Color = B.color, Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency or 0 }, life)
+	return solid({ Gem = gem, Size = size, CFrame = cf, Color = B.color, Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency or 0 }, life)
 end
 local function up(p: Vector3, y: number?): Vector3
 	return p + V(0, y or 1.5, 0)
@@ -127,12 +135,11 @@ local function turn(d: Vector3, a: number): Vector3
 end
 -- where it lands: a flash, the element's flourish, the ring as wide as it reached
 local function land(I: any, at: Vector3, r: number, k: number?)
-	K.disc(I.ground(at), r, I.pal.core, 0.4)
-	K.impactBeat(I, at, k or 1)
+	K.land(I, at, r, k or 1)
 	K.landSound(I, at, 0.6)
 end
 local function small(I: any, at: Vector3)
-	K.flash(up(at, 0.5), I.pal.glow, 2.6 + I.tier * 0.3, 0.2, false)
+	K.small(I, at)
 end
 local function model(d: any): Model?
 	return K.characterOf(d.player)
@@ -233,7 +240,7 @@ ON.called = {
 				K.spike(I.ground(I.at:Lerp(I.to, i / 6)), 3, 0.8, K.body(I, 1).color, K.body(I, 1).material or Enum.Material.Slate, 0.2, nil, i * 0.03)
 			end
 		else
-			local rock = made(I, V(4, 4, 4), CFrame.new(I.ground(I.at) + V(0, 34, 0)) * CFrame.Angles(0.5, 1, 0.3), 0.8)
+			local rock = made(I, V(4.4, 4, 4.4), CFrame.new(I.ground(I.at) + V(0, 34, 0)) * CFrame.Angles(0.5, 1, 0.3), 0.8, "boulder")
 			K.tween(rock, 0.18, { CFrame = CFrame.new(I.ground(I.at) + V(0, 1, 0)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			K.tween(rock, 0.4, { Transparency = 1 }, nil, nil, 0.35)
 		end
@@ -247,7 +254,7 @@ ON.plant = {
 		for _, at in list do
 			K.slash(up(I.at), up(at), I.pal.core, 0.3, 0.18)
 			-- (a blade or a charge standing in it, its light beating faster as the fuse runs down)
-			table.insert(parts, made(I, V(0.35, 3, 0.7), CFrame.new(up(at, 1)) * CFrame.Angles(0.4, 0, 0.3), 9))
+			table.insert(parts, made(I, V(0.7, 3.4, 0.7), CFrame.new(up(at, 1)) * CFrame.Angles(0.4, 0, 0.3), 9, "double"))
 			table.insert(parts, solid({ Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = CFrame.new(up(at, 2.4)), Color = I.pal.glow, Material = Enum.Material.Neon }, 9))
 		end
 		if d.form == "ground" then
@@ -282,7 +289,7 @@ ON.boomerang = {
 		local parts = {}
 		for _ = 1, arms do
 			for i = 0, 2 do
-				table.insert(parts, made(I, V(0.35, 0.35, 2.6), CFrame.Angles(0, i * math.pi * 2 / 3, 0), time * 3))
+				table.insert(parts, made(I, V(1, 3.8, 0.6), CFrame.Angles(0, i * math.pi * 2 / 3, 0), time * 3, "fang"))
 			end
 		end
 		local side = V(-I.dir.Z, 0, I.dir.X)
@@ -303,7 +310,7 @@ ON.boomerang = {
 				for i = 1, 3 do
 					local p = h.parts[(k - 1) * 3 + i]
 					if p then
-						p.CFrame = CFrame.new(up(at, 0.6)) * CFrame.Angles(0, t * 22 + i * math.pi * 2 / 3, 0) * CFrame.new(0, 0, -1)
+						p.CFrame = CFrame.new(up(at, 0.6)) * CFrame.Angles(0, t * 22 + i * math.pi * 2 / 3, 0) * CFrame.new(0, 0, -1.6) * LONG
 					end
 				end
 				h.puff = (h.puff or 0) + dt
@@ -326,7 +333,7 @@ ON.bounce = {
 	end,
 	["return"] = function(d, I)
 		local who = I.caster
-		stand(d, "back", { made(I, V(1, 1, 1), CFrame.new(up(I.at)), 1.4) }, 1.2, function(h, _dt, t)
+		stand(d, "back", { made(I, V(0.7, 1.6, 0.7), CFrame.new(up(I.at)), 1.4, "double") }, 1.2, function(h, _dt, t)
 			local f = math.min(1, t / (d.time or 0.5))
 			h.parts[1].CFrame = CFrame.new(up(I.at):Lerp(up(who()), f) + V(0, math.sin(f * math.pi) * 5, 0)) * CFrame.Angles(t * 14, t * 9, 0)
 		end)
@@ -339,7 +346,7 @@ ON.bounce = {
 			K.spike(I.ground(I.at), 1.5 + (d.k or 1) * 0.6, 0.7, K.body(I, 1).color, K.body(I, 1).material or Enum.Material.Slate, 0.15)
 		else
 			-- (an arc from one to the next)
-			local p = made(I, V(0.8, 0.8, 0.8), CFrame.new(up(I.at)), 0.6)
+			local p = made(I, V(0.7, 1.4, 0.7), CFrame.new(up(I.at)), 0.6, "double")
 			local mid = up(I.at:Lerp(I.to, 0.5), 5)
 			K.tween(p, 0.09, { CFrame = CFrame.new(mid) }, Enum.EasingStyle.Sine)
 			K.tween(p, 0.09, { CFrame = CFrame.new(up(I.to)) }, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0.09)
@@ -382,7 +389,7 @@ ON.lob = {
 		local time = d.time or 0.8
 		stand(d, "k1", edge(I, I.to, I.radius, time + 0.5), time + 0.1)
 		-- (high up and down again; its shadow is the ring it will fill)
-		stand(d, "shell", { made(I, V(2, 2, 2), CFrame.new(up(I.at)), time + 0.4) }, time + 0.05, function(h, _dt, t)
+		stand(d, "shell", { made(I, V(2.2, 2, 2.2), CFrame.new(up(I.at)), time + 0.4, "boulder") }, time + 0.05, function(h, _dt, t)
 			local f = math.min(1, t / time)
 			h.parts[1].CFrame = CFrame.new(up(I.at:Lerp(I.to, f)) + V(0, math.sin(f * math.pi) * 24, 0)) * CFrame.Angles(t * 8, t * 5, 0)
 		end)
@@ -406,8 +413,9 @@ ON.sweep = {
 				table.insert(parts, solid({ Size = V(1.4, 1.4, 4), Color = if i % 2 == 0 then I.pal.core else I.pal.glow, Material = Enum.Material.Neon, Transparency = 0.45 }, time))
 			end
 		else
-			table.insert(parts, solid({ Size = V(1.1, 1.1, 4), Color = I.pal.core, Material = Enum.Material.Neon, Transparency = 0.2 }, time))
-			table.insert(parts, solid({ Size = V(0.45, 0.45, 4), Color = WHITE, Material = Enum.Material.Neon }, time))
+			for _, x in { { I.pal.core, 0.6 }, { I.pal.glow, 0.4 }, { WHITE, 0 } } do
+				table.insert(parts, solid({ Name = "Tube", Shape = Enum.PartType.Cylinder, Size = V(4, 1, 1), Color = x[1], Material = Enum.Material.Neon, Transparency = x[2] }, time))
+			end
 		end
 		stand(d, "beam", parts, time + 0.1, function(h, dt, t)
 			local ch = model(d)
@@ -422,7 +430,8 @@ ON.sweep = {
 					len = I.radius * (1 - math.abs(i - 3) * 0.12) * (0.85 + 0.15 * math.sin(t * 22 + i * 2))
 					p.Size = V(1.6 * w, 1.2 * w, 1)
 				else
-					p.Size = V((if i == 1 then 1.5 else 0.5) * w, (if i == 1 then 1.5 else 0.5) * w, 1)
+					local wide = ({ 1.5, 0.9, 0.42 })[i] * w
+					p.Size = V(1, wide, wide)
 				end
 				layBar(p, up(at, 0.8) + dir * 2, up(at, 0.6) + dir * len)
 			end
@@ -502,7 +511,7 @@ ON.stance = {
 		-- (four small shapes that turn round the weapon hand while it lasts)
 		local parts = {}
 		for i = 1, 4 do
-			table.insert(parts, made(I, V(0.3, 0.9, 0.3), CFrame.new(up(I.at)), 12))
+			table.insert(parts, made(I, V(0.36, 1.2, 0.36), CFrame.new(up(I.at)), 12, "double"))
 		end
 		stand(d, "stance", parts, d.left or 8, function(h, _dt, t)
 			local at = I.caster()
@@ -617,7 +626,7 @@ ON.turret = {
 		local parts = {
 			solid({ Size = V(1.6, 0.5, 1.6), CFrame = CFrame.new(g + V(0, 0.25, 0)), Color = Color3.fromRGB(58, 62, 72), Material = Enum.Material.Metal }, left),
 			solid({ Size = V(0.4, 3, 0.4), CFrame = CFrame.new(g + V(0, 2, 0)), Color = STEEL, Material = Enum.Material.Metal }, left),
-			made(I, if d.form == "lantern" then V(1.4, 1.8, 1.4) else V(0.8, 0.8, 2.2), CFrame.new(g + V(0, 4, 0)), left),
+			made(I, if d.form == "lantern" then V(1.6, 2.2, 1.6) else V(1, 3, 1), CFrame.new(g + V(0, 4, 0)), left, "double"),
 		}
 		K.light(parts[3], I.pal.glow, 12, 1.5)
 		if d.form ~= "bolt" then
@@ -628,7 +637,7 @@ ON.turret = {
 		stand(d, "turret", parts, left + 0.2, function(h, _dt, t)
 			local dir = h.aim or turn(I.dir, t)
 			h.kick = math.max(0, (h.kick or 0) - 0.06)
-			h.parts[3].CFrame = CFrame.lookAt(g + V(0, 4, 0), g + V(0, 4, 0) + dir) * CFrame.new(0, 0, h.kick)
+			h.parts[3].CFrame = if d.form == "lantern" then CFrame.new(g + V(0, 4.3 + math.sin(t * 2) * 0.2, 0)) * CFrame.Angles(0, t, 0) else CFrame.lookAt(g + V(0, 4, 0), g + V(0, 4, 0) + dir) * CFrame.new(0, 0, h.kick) * LONG
 		end)
 	end,
 	shoot = function(d, I)
@@ -659,7 +668,7 @@ ON.trap = {
 			for j = 1, 8 do
 				local a = j * math.pi / 4
 				local r = I.radius * 0.55
-				table.insert(parts, made(I, V(0.3, 1.3, 0.3), CFrame.new(g + V(math.cos(a) * r, 0.25, math.sin(a) * r)) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -1.25), 40))
+				table.insert(parts, made(I, V(0.6, 1.8, 0.5), CFrame.new(g + V(math.cos(a) * r, 0.25, math.sin(a) * r)) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -1.25), 40, "fang"))
 			end
 			table.insert(parts, solid({ Size = V(1, 0.2, 1), CFrame = CFrame.new(g + V(0, 0.12, 0)), Color = I.pal.glow, Material = Enum.Material.Neon, Transparency = 0.8 }, 40))
 			K.tween(parts[9], 0.2, { Transparency = 0.1 }, nil, nil, d.arm or 0.6)
@@ -709,7 +718,7 @@ ON.shatter = {
 		if d.form == "ring" then
 			for i = 1, 10 do
 				local a = i * math.pi / 5
-				table.insert(parts, made(I, V(3.2, 5 + i % 3, 1.1), CFrame.lookAt(g + V(math.cos(a), 0, math.sin(a)) * I.radius + V(0, 2.4, 0), g + V(0, 2.4, 0)), left))
+				table.insert(parts, made(I, V(4, 5.4 + i % 3, 1.5), CFrame.lookAt(g + V(math.cos(a), 0, math.sin(a)) * I.radius + V(0, 2.4, 0), g + V(0, 2.4, 0)), left, if i % 2 == 0 then "slabA" else "slabB"))
 			end
 		else
 			local side = V(-I.dir.Z, 0, I.dir.X)
@@ -717,7 +726,7 @@ ON.shatter = {
 			local n = math.max(3, math.floor(w * 2 / 3))
 			for i = 1, n do
 				local off = side * ((i - (n + 1) / 2) * (w * 2 / n))
-				table.insert(parts, made(I, V(w * 2 / n - 0.1, 6 + (i * 7 % 3), 1.2), CFrame.lookAt(g + off + V(0, 3, 0), g + off + V(0, 3, 0) + I.dir), left))
+				table.insert(parts, made(I, V(w * 2 / n + 0.9, 6.4 + (i * 7 % 3), 1.6), CFrame.lookAt(g + off + V(0, 3, 0), g + off + V(0, 3, 0) + I.dir), left, if i % 2 == 0 then "slabA" else "slabB"))
 			end
 		end
 		local base = {}
@@ -744,7 +753,7 @@ ON.shatter = {
 		-- (it goes in pieces, the way it was struck)
 		for i = 1, K.Q(10) do
 			local dir = if d.form == "ring" then turn(I.dir, i * 0.63) else turn(I.dir, (i - 5) * 0.09)
-			local p = made(I, V(1.4, 1.4, 1.4) * (0.5 + (i % 3) * 0.3), CFrame.new(up(I.at, 1)), 0.9)
+			local p = made(I, V(1.6, 1.4, 1.6) * (0.5 + (i % 3) * 0.3), CFrame.new(up(I.at, 1)), 0.9, "boulder")
 			K.tween(p, 0.4, { CFrame = CFrame.new(I.ground(I.at + dir * I.radius * (0.4 + (i % 4) * 0.2)) + V(0, 0.4, 0)) * CFrame.Angles(i, i * 2, 0) })
 			K.tween(p, 0.4, { Transparency = 1 }, nil, nil, 0.4)
 		end
@@ -758,21 +767,21 @@ ON.roller = {
 		local parts = {}
 		if d.form == "tide" then
 			for i = -2, 2 do
-				table.insert(parts, made(I, V(w * 0.55, 5 - math.abs(i) * 0.8, 2), CFrame.new(I.at), time + 1))
+				table.insert(parts, made(I, V(w * 0.95, 6 - math.abs(i) * 0.9, 3), CFrame.new(I.at), time + 1, "petal"))
 			end
 		elseif d.form == "wheel" then
 			for i = 1, 6 do
 				table.insert(parts, made(I, V(0.5, w * 1.5, 0.7), CFrame.new(I.at), time + (d.left or 2) + 1))
 			end
 		else
-			table.insert(parts, made(I, V(w * 1.5, w * 1.5, w * 1.5), CFrame.new(I.at), time + 1))
+			table.insert(parts, made(I, V(w * 1.6, w * 1.4, w * 1.6), CFrame.new(I.at), time + 1, "boulder"))
 		end
 		local side = V(-I.dir.Z, 0, I.dir.X)
 		stand(d, "roll", parts, time + (d.left or 0) + 0.3, function(h, dt, t)
 			local at = I.ground(I.at:Lerp(I.to, math.min(1, t / time)))
 			for i, p in h.parts do
 				if d.form == "tide" then
-					p.CFrame = CFrame.lookAt(at + side * (i - 3) * w * 0.5 + V(0, 2 + math.sin(t * 9 + i) * 0.6, 0), at + side * (i - 3) * w * 0.5 + V(0, 2, 0) + I.dir) * CFrame.Angles(-0.35, 0, 0)
+					p.CFrame = CFrame.lookAt(at + side * (i - 3) * w * 0.5 + V(0, 2 + math.sin(t * 9 + i) * 0.6, 0), at + side * (i - 3) * w * 0.5 + V(0, 2, 0) - I.dir) * CFrame.Angles(0.35, 0, 0)
 				elseif d.form == "wheel" then
 					p.CFrame = CFrame.lookAt(at + V(0, w * 0.8, 0), at + V(0, w * 0.8, 0) + side) * CFrame.Angles(0, 0, i * math.pi / 6 + t * 16)
 				else
@@ -796,14 +805,14 @@ ON.loose = {
 		local n = d.k or 5
 		local parts = {}
 		for i = 1, n do
-			table.insert(parts, made(I, V(0.4, 0.4, 2.2), CFrame.new(up(I.at)), 14))
+			table.insert(parts, made(I, V(0.5, 2.6, 0.5), CFrame.new(up(I.at)), 14, "double"))
 		end
 		stand(d, "orbit", parts, (d.left or 8) + 0.2, function(h, _dt, t)
 			local at = I.caster()
 			for i, p in h.parts do
 				local a = i / n * math.pi * 2 + t * 4
 				local q = at + V(math.cos(a), 0.12, math.sin(a)) * I.radius * 0.8
-				p.CFrame = CFrame.lookAt(q, q + V(-math.sin(a), 0, math.cos(a)))
+				p.CFrame = CFrame.lookAt(q, q + V(-math.sin(a), 0, math.cos(a))) * LONG
 			end
 		end)
 	end,
@@ -873,7 +882,7 @@ ON.seize = {
 		K.slash(up(I.at + I.dir * 2), up(I.at + I.dir * 6), I.pal.core, 0.3, 0.15)
 	end,
 	throw = function(d, I)
-		stand(d, "arc", { made(I, V(0.8, 0.8, 0.8), CFrame.new(up(I.at)), 0.8) }, 0.4, function(h, _dt, t)
+		stand(d, "arc", { made(I, V(1.4, 1.2, 1.4), CFrame.new(up(I.at)), 0.8, "boulder") }, 0.4, function(h, _dt, t)
 			local f = math.min(1, t / (d.time or 0.3))
 			h.parts[1].CFrame = CFrame.new(up(I.at:Lerp(I.to, f)) + V(0, math.sin(f * math.pi) * 7, 0))
 		end)
@@ -1075,7 +1084,7 @@ ON.ride = {
 		local w = d.width or 5
 		local parts = {}
 		for i = -1, 1 do
-			table.insert(parts, made(I, V(w * 0.6, 3 - math.abs(i), 2.4), CFrame.new(I.at), (d.left or 2)))
+			table.insert(parts, made(I, V(w * 0.75, 3.6 - math.abs(i), 1.8), CFrame.new(I.at), (d.left or 2), if d.form == "bull" then (if i == 0 then "slabA" else "slabB") else "petal"))
 		end
 		stand(d, "crest", parts, (d.left or 2) + 0.1, function(h, dt, t)
 			local ch = model(d)
@@ -1481,7 +1490,8 @@ local function start()
 		return
 	end
 	ready = true
-	K = (require(script.Parent:WaitForChild("SkillFx")) :: any).kit
+	-- (each class draws its plays in its own hand: client/FxHands)
+	K = (require(script.Parent:WaitForChild("FxHands")) :: any).kit((require(script.Parent:WaitForChild("SkillFx")) :: any).kit)
 	-- (each Monarch's own moves: client/ReignFx)
 	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
 	RunService.RenderStepped:Connect(step)

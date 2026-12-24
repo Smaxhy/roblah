@@ -31,7 +31,7 @@ local WeaponGrips = require(script.Parent:WaitForChild("WeaponGrips"))
 local WeaponFeel = {}
 
 WeaponFeel.WEIGHTS = {
-	light = { tempo = 0.86, contact = 0.3, fin = 0.36, stop = { 0.028, 0.055, 0.075 }, knock = { 0, 12, 20 }, flinch = 0.7, kick = 0.6, step = 15 },
+	light = { tempo = 0.86, contact = 0.3, fin = 0.36, stop = { 0.036, 0.06, 0.08 }, knock = { 0, 12, 20 }, flinch = 0.7, kick = 0.6, step = 15 },
 	medium = { tempo = 1, contact = 0.33, fin = 0.4, stop = { 0.04, 0.08, 0.1 }, knock = { 4, 18, 28 }, flinch = 1, kick = 1, step = 13 },
 	heavy = { tempo = 1.2, contact = 0.42, fin = 0.47, stop = { 0.058, 0.1, 0.12 }, knock = { 8, 24, 34 }, flinch = 1.4, kick = 1.4, step = 11 },
 	crushing = { tempo = 1.42, contact = 0.47, fin = 0.52, stop = { 0.075, 0.12, 0.14 }, knock = { 12, 30, 40 }, flinch = 1.9, kick = 1.9, step = 10 },

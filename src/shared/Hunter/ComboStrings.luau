@@ -36,6 +36,7 @@
 		Strings.landed(st, move, now, hit, launched)     Flow; a miss; the air opened
 		Strings.flow(st, now) -> 0..5
 		Strings.stale(seen, id, now) -> share, times     on one foe
+		Strings.cast(st, id, ab, now, o) -> link       a skill came out of the string (SKILLS, below)
 		Strings.list(family) -> { { path, name, does, line } }   for a screen
 		Strings.options(st, family, now) -> { L = move?, H = move? }   what each button is now
 ]]
@@ -46,6 +47,7 @@ local Scaling = require(script.Parent:WaitForChild("Scaling"))
 local Strings = {}
 
 Strings.LEAD = 0.09 -- a press this long before the blow lands is already in its window
+Strings.COMMIT = 0.1 -- a blow can be left (a dodge, a guard, a move) until this long before it lands; after that it lands first
 Strings.GAP = 0.6 -- and this long after the next one could have started, the string still holds
 Strings.GRACE = 0.3 -- (the server's, on top: a slow connection)
 Strings.FAST = 0.21 -- only presses this close together are fast clicking (about five a second and up)
@@ -64,6 +66,7 @@ Strings.WORTH = {
 	chain = { 1, 1.1, 1.3, 1.8 }, -- L, LL, LLL, LLLL: the plain chain, what everything else is measured by
 	ender = 0.92, -- times every LH, LLH, LLLH and HH: turn this one to make strings worth more or less
 	flail = { mult = 0.72, wait = 1.35, dur = 1.15 }, -- a mashed blow: its share, and how much slower
+	link = { 0, 0.06, 0.1 }, -- a skill that ends a string of 1, 2, 3 or more blows: added into its own MOMENT group
 	flow = { most = 5, each = 0.04, hold = 7 }, -- different endings one after another: steps, damage a step, seconds it holds
 	stale = { 1, 0.65, 0.4, 0.2 }, -- the stagger of the same ending on the same foe, time after time
 	farCounter = 3.1, -- a ranged weapon's CH
@@ -434,6 +437,9 @@ function Strings.next(st: any, family: string?, input: string, now: number, hast
 	end
 	local m = Strings.at(family, path, haste, weaponId)
 	st.path, st.last, st.kept = path, now, nil
+	if #path <= 1 then
+		st.struck = false -- (a new string: nothing of it has landed)
+	end
 	st.ready = now + m.wait
 	st.open = now + m.last - Strings.LEAD
 	st.close = now + m.wait + Strings.GAP
@@ -483,6 +489,7 @@ end
 -- the blow came down: on something, or on nothing
 function Strings.landed(st: any, m: any, now: number, hit: boolean, launched: boolean?)
 	if hit then
+		st.struck = true
 		if now - st.flowAt <= Strings.FLOW.hold then
 			st.flowAt = now
 		end
@@ -500,6 +507,54 @@ function Strings.landed(st: any, m: any, now: number, hit: boolean, launched: bo
 		return extra
 	end
 	return 0
+end
+
+-- ── SKILLS IN A STRING. A move cast while a string is open does one of two things (a move says which
+-- with `string = "end"` or `string = "carry"`; one that doesn't goes by its kind):
+--   end    two blows or more, then the move: it is that string's ending. It counts for Flow as an
+--          ender does, under its own name, and hits a little harder (WORTH.link)
+--   carry  a dash, a blink, a buff: the string goes on from where it was (L, L, dash, H is still L L H)
+-- link = { how = "end" | "carry" | nil, n = blows before it, path, air = a foe is hanging up there,
+--          flow = 0..5 after it, edge = its share for the MOMENT group }; always a table
+Strings.CARRY = 1.2 -- seconds a string stays open after a move that carries it
+Strings.CARRIES = { dash = true, blink = true, buff = true, shield = true, taunt = true }
+function Strings.linkOf(st: any, ab: any, now: number, o: any?): any
+	local grace = (o and o.grace) or 0
+	local p = st and st.path or ""
+	local link: any = { n = 0, path = p, flow = if st then Strings.flow(st, now) else 0, edge = 0, air = st ~= nil and now <= st.air + grace }
+	-- (o.guess: the client's own, before it has heard whether anything was hit)
+	if p == "" or p == "F" or now > st.close + grace or not (st.struck or (o and o.guess)) then
+		return link
+	end
+	link.n = #(string.gsub(p, "[^LHDC]", ""))
+	local how = ab and ab.string or (if ab and Strings.CARRIES[ab.kind] then "carry" else "end")
+	if how == "carry" then
+		link.how = "carry"
+	elseif link.n >= 2 then
+		link.how = "end"
+		link.edge = Strings.WORTH.link[math.min(#Strings.WORTH.link, link.n)]
+	end
+	return link
+end
+function Strings.cast(st: any, id: string, ab: any, now: number, o: any?): any
+	local link = Strings.linkOf(st, ab, now, o)
+	if not st then
+		return link
+	end
+	local cast = (ab and tonumber(ab.cast)) or 0
+	Strings.freed(st, now, cast + 0.2)
+	if link.how == "carry" then
+		st.close = math.max(st.close, now + cast + Strings.CARRY)
+		if st.air > now then
+			st.air = math.max(st.air, now + cast + 0.5)
+		end
+	else
+		if link.how == "end" then
+			link.flow = Strings.varied(st, id, now)
+		end
+		Strings.reset(st)
+	end
+	return link
 end
 
 -- the same ender on the same foe: { [id] = { times, at } }
