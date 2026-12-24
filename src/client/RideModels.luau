@@ -331,14 +331,14 @@ local function look(player: Player, cam: Vector3)
 		end
 	end
 	if r and r.design ~= design then
-		puff(r.root, r.seat.dust or Color3.fromRGB(200, 200, 205))
+		puff(r.root, r.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
 		off(r)
 		r = nil :: any
 	end
 	if design and not r then
 		local made = on(ch, design, player == Players.LocalPlayer)
 		if made then
-			puff(made.root, made.seat.dust or Color3.fromRGB(200, 200, 205))
+			puff(made.root, made.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
 		end
 	end
 end
