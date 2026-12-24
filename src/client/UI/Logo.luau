@@ -51,7 +51,7 @@ function Logo.build(parent: Instance, o: any?): any
 	local a = letters("B", 1)
 	-- the Gate: a slit of light where the I stands
 	local slot = make("Frame", { Name = "Slot", BackgroundTransparency = 1, Size = UDim2.new(0, h * 0.24, 1, 0), LayoutOrder = 2, ZIndex = z }, row)
-	local GATE = Color3.fromRGB(120, 190, 255)
+	local GATE = Color3.fromRGB(120, 190, 255) -- art: the Gate's own blue
 	local gate = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0, h * 0.105, 0, h * 0.72), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 1 }, slot)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, gate)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GATE), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, GATE) }) }, gate)

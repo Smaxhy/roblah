@@ -195,7 +195,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			name = if env.hasLife then "Tile_CONTINUE" else "Play",
 			style = "primary",
 			text = if env.hasLife then "CONTINUE" else "PLAY",
-			textSize = if short then 26 else 30,
+			textSize = 28,
 			size = UDim2.new(1, 0, 0, bigH),
 			corner = 10,
 			zIndex = 7,
@@ -235,7 +235,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			local b = Kit.button({
 				name = m[1],
 				text = m[2],
-				textSize = 16,
+				textSize = 17,
 				size = UDim2.new(0.5, -gap / 2, 0, midH),
 				position = UDim2.new(if i % 2 == 1 then 0 else 0.5, if i % 2 == 1 then 0 else gap / 2, 0, bigH + gap + math.floor((i - 1) / 2) * (midH + gap)),
 				zIndex = 7,
@@ -268,12 +268,12 @@ function TitleMenu.show(parent: Instance, env: any): any
 			local card = make("Frame", { Name = "Page", BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = UDim2.fromOffset(colX, pTop), Size = UDim2.fromOffset(pW, E.Y - pTop - (if tall or short then 14 else 40)), ZIndex = 8 }, f)
 			Kit.corner(12).Parent = card
 			Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = card
-			local back = Kit.button({ name = "Back", style = "ghost", text = "BACK", textSize = 15, size = UDim2.fromOffset(92, 44), position = UDim2.fromOffset(8, 6), zIndex = 10, sound = "back", onClick = function()
+			local back = Kit.button({ name = "Back", style = "ghost", text = "BACK", textSize = 14, size = UDim2.fromOffset(92, 44), position = UDim2.fromOffset(8, 6), zIndex = 10, sound = "back", onClick = function()
 				closePage()
 			end })
 			back.Parent = card
 			local TITLES = { new = "YOUR NEW LIFE", slots = "SLOTS", spins = "SPINS" }
-			make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(104, 6), Size = UDim2.new(1, -208, 0, 44), Text = TITLES[pageOpen] or "", FontFace = F.title, TextSize = 19, TextColor3 = C.text, ZIndex = 10 }, card)
+			make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(104, 6), Size = UDim2.new(1, -208, 0, 44), Text = TITLES[pageOpen] or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, ZIndex = 10 }, card)
 			local needsGo = pageOpen == "new"
 			local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, if needsGo then -56 - 76 else -68), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.stroke, ZIndex = 9 }, card)
 			make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
@@ -298,7 +298,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 						draw()
 					end })
 				end
-				local go = Kit.button({ name = "Go", style = "primary", text = "CREATE MY CHARACTER", textSize = 19, size = UDim2.new(1, -28, 0, 56), position = UDim2.new(0, 14, 1, -70), zIndex = 10, sound = "begin", onClick = function()
+				local go = Kit.button({ name = "Go", style = "primary", text = "CREATE MY CHARACTER", textSize = 17, size = UDim2.new(1, -28, 0, 56), position = UDim2.new(0, 14, 1, -70), zIndex = 10, sound = "begin", onClick = function()
 					if stage then
 						stage.surge()
 					end

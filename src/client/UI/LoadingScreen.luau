@@ -52,8 +52,8 @@ local T, F = Theme.colors, Theme.fonts
 local C = {
 	top = T.panel, bottom = T.shade, near = T.panelLo, street = T.shade, panel = T.panel,
 	far = T.panelLo:Lerp(T.panelHi, 0.55),
-	window = Color3.fromRGB(255, 210, 140),
-	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240),
+	window = Color3.fromRGB(255, 210, 140), -- art: the picture's own light
+	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240), -- art: the picture's own light
 	eye = T.shade, silhouette = T.shade,
 	text = T.text, sub = T.sub, gold = T.faint, track = T.panelHi, fill = T.accent,
 }
@@ -133,8 +133,8 @@ local function art(root: Frame, narrow: boolean): any
 	skyline(C.far, 0.1, 0.26, 2, false)
 	skyline(C.near, 0.04, 0.14, 4, true)
 	local street = make("Frame", { Name = "Street", Position = UDim2.fromScale(0, horizon), Size = UDim2.fromScale(1, 1 - horizon), BackgroundColor3 = C.street, BorderSizePixel = 0, ZIndex = 5 }, root)
-	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street)
-	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root)
+	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street) -- art: the picture's own light
+	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root) -- art: the picture's own light
 
 	-- the Gate: a ring, a whirlpool of strokes turning into a dark eye, a soft light round it
 	local size = if narrow then 0.26 else 0.4 -- (of the screen's height)
@@ -144,7 +144,7 @@ local function art(root: Frame, narrow: boolean): any
 		local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, horizon - 0.008 - size / 2), Size = UDim2.fromScale(size * s, size * s), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = C.deep, BackgroundTransparency = 0.9 + i * 0.02, BorderSizePixel = 0, ZIndex = 3 }, root)
 		round(glow)
 	end
-	local disc = make("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 22, 48), BorderSizePixel = 0, ZIndex = 6 }, gate)
+	local disc = make("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 22, 48), BorderSizePixel = 0, ZIndex = 6 }, gate) -- art: the picture's own light
 	round(disc)
 	make("UIStroke", { Color = C.rim, Transparency = 0.3, Thickness = 3 }, disc)
 	local eye = make("Frame", { Name = "Eye", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.26, 0.26), BackgroundColor3 = C.eye, BorderSizePixel = 0, ZIndex = 7 }, gate)
@@ -247,13 +247,13 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	make("UIStroke", { Color = T.strokeHi, Transparency = 0.86, Thickness = 1 }, tipBox)
 	make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tipBox)
 	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, FontFace = F.display, TextSize = 14, ZIndex = 11 }, tipBox)
-	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 15, LineHeight = 1.1, ZIndex = 11 }, tipBox)
+	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 14, LineHeight = 1.1, ZIndex = 11 }, tipBox)
 	local tips = opts.tips or LoadingScreen.TIPS
 	local tipAt = math.random(1, math.max(#tips, 1))
 	tipText.Text = tips[tipAt] or ""
 
 	-- START NOW (only once loading has taken a while)
-	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, FontFace = F.display, TextSize = 20, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
+	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, FontFace = F.display, TextSize = 22, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
 	round(startNow, 8)
 	make("UIStroke", { Color = T.strokeHi, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, startNow)
 	pcall(function()

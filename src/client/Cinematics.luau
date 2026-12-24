@@ -912,14 +912,14 @@ local function card(spec: any)
 			b.Parent = body
 		end
 		local x = if b then 110 else 0
-		label({ Name = "Kicker", Position = UDim2.fromOffset(x, 2), Size = UDim2.new(1, -x, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x, 0, 58), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 54, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 }, body, fades)
-		new("UITextSizeConstraint", { MaxTextSize = 56, MinTextSize = 18 }, title)
+		label({ Name = "Kicker", Position = UDim2.fromOffset(x, 2), Size = UDim2.new(1, -x, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x, 0, 58), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 48, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 }, body, fades)
+		new("UITextSizeConstraint", { MaxTextSize = 48, MinTextSize = 17 }, title)
 		local stroke = new("UIStroke", { Color = color:Lerp(BLACK, 0.55), Thickness = 2, Transparency = 0.2 }, title)
 		table.insert(fades, { stroke, "Transparency", 0.2 })
 		local rule = new("Frame", { Name = "Rule", Position = UDim2.fromOffset(x, 88), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6 }, body)
 		table.insert(fades, { rule, "BackgroundTransparency", 0 })
-		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
 		fader(fades, 0)
 		if style == "slam" then
 			-- the slam: in from big, a white hit behind the title, the screen jolts
@@ -955,11 +955,11 @@ local function card(spec: any)
 		body.AnchorPoint = Vector2.new(0.5, 0)
 		body.Position = UDim2.fromScale(0.5, 0.58)
 		body.Size = UDim2.fromOffset(820, 124)
-		label({ Name = "Kicker", Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 20, ZIndex = 6 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 60), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 56, TextScaled = true, ZIndex = 7 }, body, fades)
-		new("UITextSizeConstraint", { MaxTextSize = 56, MinTextSize = 18 }, title)
+		label({ Name = "Kicker", Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 22, ZIndex = 6 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 60), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 48, TextScaled = true, ZIndex = 7 }, body, fades)
+		new("UITextSizeConstraint", { MaxTextSize = 48, MinTextSize = 17 }, title)
 		table.insert(fades, { new("UIStroke", { Color = BLACK, Thickness = 2, Transparency = 0.4 }, title), "Transparency", 0.4 })
-		label({ Name = "Sub", Position = UDim2.fromOffset(0, 94), Size = UDim2.new(1, 0, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 18, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.fromOffset(0, 94), Size = UDim2.new(1, 0, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
 		inK = 0.3
 		fader(fades, 0)
 		anim(inK, function(k)
@@ -982,9 +982,9 @@ local function card(spec: any)
 		if spec.danger and HunterUi then
 			pcall(HunterUi.hazard, band, color, 8)
 		end
-		label({ Name = "Kicker", Position = UDim2.new(0, 0, 0, 12), Size = UDim2.new(1, 0, 0, 22), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.2), FontFace = displayMed, TextSize = 20 * s, ZIndex = 7 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.new(0.1, 0, 0, 34), Size = UDim2.new(0.8, 0, 0, 56), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 52 * s, TextScaled = true, ZIndex = 7 }, body, fades)
-		new("UITextSizeConstraint", { MaxTextSize = math.floor(54 * s), MinTextSize = 16 }, title)
+		label({ Name = "Kicker", Position = UDim2.new(0, 0, 0, 12), Size = UDim2.new(1, 0, 0, 22), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.2), FontFace = displayMed, TextSize = 22 * s, ZIndex = 7 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.new(0.1, 0, 0, 34), Size = UDim2.new(0.8, 0, 0, 56), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 48 * s, TextScaled = true, ZIndex = 7 }, body, fades)
+		new("UITextSizeConstraint", { MaxTextSize = math.floor(54 * s), MinTextSize = 17 }, title)
 		label({ Name = "Sub", Position = UDim2.new(0.1, 0, 0, 94), Size = UDim2.new(0.8, 0, 0, 22), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17 * s, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, body, fades)
 		inK = 0.4
 		fader(fades, 0)
@@ -1013,7 +1013,7 @@ local function card(spec: any)
 			rings[i] = { r, st }
 		end
 		label({ Name = "Kicker", Position = UDim2.new(0, 0, 0, 220), Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.3), FontFace = displayMed, TextSize = 22, ZIndex = 7 }, body, fades)
-		local title = label({ Name = "Title", Position = UDim2.new(0, 0, 0, 244), Size = UDim2.new(1, 0, 0, 50), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 46, ZIndex = 7 }, body, fades)
+		local title = label({ Name = "Title", Position = UDim2.new(0, 0, 0, 244), Size = UDim2.new(1, 0, 0, 50), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 48, ZIndex = 7 }, body, fades)
 		new("UIStroke", { Color = color:Lerp(BLACK, 0.5), Thickness = 2 }, title)
 		label({ Name = "Sub", Position = UDim2.new(0, 0, 0, 294), Size = UDim2.new(1, 0, 0, 22), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, ZIndex = 7 }, body, fades)
 		inK = 0.45
@@ -1054,8 +1054,8 @@ local function card(spec: any)
 				bdg.Position = UDim2.new(if left then 0 else 1, if left then 16 else -16, 0.5, 0)
 				bdg.Parent = p
 			end
-			label({ Position = UDim2.fromOffset(if left then 88 else 16, 8), Size = UDim2.new(1, -104, 0, 44), Text = string.upper(tostring(who.name or "")), TextColor3 = WORDS, FontFace = display, TextSize = 40, TextScaled = true, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
-			label({ Position = UDim2.fromOffset(if left then 88 else 16, 52), Size = UDim2.new(1, -104, 0, 22), Text = LETTERS[r] .. "-RANK HUNTER", TextColor3 = c:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 18, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
+			label({ Position = UDim2.fromOffset(if left then 88 else 16, 8), Size = UDim2.new(1, -104, 0, 44), Text = string.upper(tostring(who.name or "")), TextColor3 = WORDS, FontFace = display, TextSize = 34, TextScaled = true, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
+			label({ Position = UDim2.fromOffset(if left then 88 else 16, 52), Size = UDim2.new(1, -104, 0, 22), Text = LETTERS[r] .. "-RANK HUNTER", TextColor3 = c:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 17, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 7 }, p, fades)
 			local t = 0
 			anim(delay + 0.35, function(k)
 				t = k * (delay + 0.35)
@@ -1071,7 +1071,7 @@ local function card(spec: any)
 		end
 		plate("right", spec.right, 0.26, spec.rightAt or 0)
 		plate("left", spec.left, 0.72, spec.leftAt or 1.1)
-		local vs = label({ Name = "VS", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(160, 70), Text = "VS", TextColor3 = WORDS, FontFace = display, TextSize = 64, TextTransparency = 1, ZIndex = 8 }, body, {})
+		local vs = label({ Name = "VS", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(160, 70), Text = "VS", TextColor3 = WORDS, FontFace = display, TextSize = 72, TextTransparency = 1, ZIndex = 8 }, body, {})
 		table.insert(fades, { vs, "TextTransparency", 0 })
 		new("UIStroke", { Color = RED, Thickness = 3 }, vs)
 		local vsAt = spec.vsAt or 1.8

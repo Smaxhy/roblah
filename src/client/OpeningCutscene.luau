@@ -214,7 +214,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	caption.Size = UDim2.new(0.88, 0, 0, if small then 52 else 64)
 	caption.BackgroundTransparency = 1
 	caption.FontFace = F.title
-	caption.TextSize = if small then 21 else 28
+	caption.TextSize = if small then 22 else 28
 	caption.TextWrapped = true
 	caption.TextYAlignment = Enum.TextYAlignment.Bottom
 	caption.TextColor3 = C.text
@@ -796,7 +796,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end)
 				end },
 				{ 1.62, function()
-					fade.BackgroundColor3 = Color3.fromRGB(206, 230, 255)
+					fade.BackgroundColor3 = Color3.fromRGB(206, 230, 255) -- art: the picture's own light
 					tween(fade, 0.36, { BackgroundTransparency = 0 })
 					snd(function()
 						return WorldSfx.gate("enter", gateAt, { rank = 6, volume = 1.5 })

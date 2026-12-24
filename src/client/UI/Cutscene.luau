@@ -158,7 +158,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			Size = UDim2.new(1, 0, 0, 22),
 			Text = string.upper(Format.escape(spec.kicker)),
 			FontFace = F.type,
-			TextSize = 18,
+			TextSize = 17,
 			TextColor3 = st.accent,
 			TextTransparency = 1,
 			ZIndex = 64,
@@ -181,7 +181,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			TextTransparency = 1,
 			ZIndex = 64,
 			Parent = box,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 68, MinTextSize = 26 }) })
+		}, { new("UITextSizeConstraint", { MaxTextSize = 72, MinTextSize = 28 }) })
 		y += 84
 	end
 	local rule = new("Frame", {
@@ -205,7 +205,7 @@ function Cutscene.play(ctx, layer: Instance, spec)
 			Text = Format.escape(l),
 			TextWrapped = true,
 			FontFace = if spec.style == "voice" then F.serifItalic else F.serif,
-			TextSize = 20,
+			TextSize = 22,
 			TextColor3 = st.text,
 			TextTransparency = 1,
 			ZIndex = 64,
