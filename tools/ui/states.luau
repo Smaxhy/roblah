@@ -651,57 +651,10 @@ local STATES = {
 		end,
 	},
 	{
-		name = "opening-title",
-		note = "The opening's last moment (client/OpeningCutscene): out of the Gate into white, BITLEVELING dropped in letter by letter, the line under it.",
-		pack = "BitLeveling",
-		settle = 0,
-		run = function(h)
-			-- (a place's lighting, as it would be before the opening: offline it starts with none,
-			-- and the opening saves it to put back after)
-			local Lighting = require("../../tests/loader").globals.game:GetService("Lighting")
-			for k, v in { ClockTime = 14, Brightness = 2, Ambient = roblox.Color3.fromRGB(70, 70, 70), OutdoorAmbient = roblox.Color3.fromRGB(128, 128, 128), FogEnd = 100000, FogStart = 0, FogColor = roblox.Color3.fromRGB(192, 192, 192) } do
-				pcall(function()
-					Lighting[k] = v
-				end)
-			end
-			local Opening = h.require(h.clientRoot.OpeningCutscene)
-			h.vtask.spawn(function()
-				Opening.play()
-			end)
-			h.waitFor(function()
-				return h.has("OpeningCutsceneGui")
-			end, 5, "the opening didn't start")
-			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3, on the
-			-- opening's clock; it starts at its START, the first shots cut)
-			-- (the owner's cut can be shorter: the picture is its last moment either way)
-			local stop = h.now() + 50.8 - (tonumber(Opening.START) or 0)
-			while h.now() < stop and h.has("OpeningCutsceneGui") do
-				h.wait(0.5)
-			end
-		end,
-		after = function(h)
-			pcall(h.waitFor, function()
-				return not h.has("OpeningCutsceneGui")
-			end, 8, "the opening never ended")
-			-- (its 3D projectiles tween a part's Position, a property this Lune can't read: that's
-			-- the set, not the GUI, so it isn't counted against the screen)
-			for i = #h.errors, 1, -1 do
-				local e = h.errors[i]
-				if string.find(e, "'Position' - missing default value", 1, true) and string.find(e, "OpeningCutscene", 1, true) then
-					table.remove(h.errors, i)
-				end
-			end
-		end,
-	},
-	{
 		name = "menu",
-		note = "PLAY (or BEGIN) opens the main menu; the owner's title can open straight onto it.",
+		note = "The title is the menu: one lit button, the rest quiet (UI/TitleMenu). The place behind it is drawn by tools/front/title.",
 		pack = "BitLeveling",
 		run = function(h)
-			if not h.has("Menu") then
-				h.assert(h.press("Play"), "no PLAY")
-				h.wait(1.2)
-			end
 			h.assert(h.has("Menu"), "no menu")
 		end,
 	},
@@ -719,7 +672,7 @@ local STATES = {
 		note = "The life creator: your look, the name, your talent, BE BORN.",
 		run = function(h)
 			if States.pack == "BitLeveling" then
-				h.assert(h.pressText("NEW LIFE"), "no NEW LIFE on the menu")
+				h.assert(h.press("Play") or h.press("Tile_NEWLIFE"), "no PLAY or NEW LIFE on the menu")
 				h.wait(0.5)
 				-- (the owner's menu: CREATE MY CHARACTER on the new life page; BEGIN before it)
 				h.assert(h.pressText("CREATE MY CHARACTER") or h.pressText("BEGIN"), "no CREATE MY CHARACTER on the new life page")

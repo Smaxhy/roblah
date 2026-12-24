@@ -21,8 +21,12 @@ return function(R6Rig: any): any
 			local alive = pcall(function() return m.Name end)
 			if alive and m.Parent ~= nil then
 				looks += 1
-				for _, f in contract(m, { posed = true, anchored = true, unseen = true }) do
-					faults[m.Name .. ": " .. f] = true
+				-- (client/Actors' people are puppets of a film: no Humanoid, a child is the body made smaller)
+				local puppet = m:GetAttribute("Actor") == true
+				for _, f in contract(m, { posed = true, anchored = true, unseen = true, scale = m:GetAttribute("ActorScale") }) do
+					if not (puppet and f == "no Humanoid") then
+						faults[m.Name .. ": " .. f] = true
+					end
 				end
 			end
 		end
