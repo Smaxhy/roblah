@@ -199,7 +199,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		if not h.heirloom then
 			note(string.format("At Renowned standing (200 renown) the next life takes one legendary arm from the house's vault, on licence day. The vault holds %d.", #vault))
 		elseif #vault == 0 then
-			note("The vault is empty. A legendary arm a life holds when it ends goes into it.")
+			note("The house's legendary arms go here: what a life holds when it ends.")
 		else
 			note("One arm from the vault arrives on the next life's licence day.", C.text)
 		end
@@ -385,7 +385,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function housesPage()
 		local houses = view.houses or {}
 		if #houses == 0 then
-			note("No house has finished a life yet. Every life you finish adds to its house: the surname it carried.")
+			Kit.empty(body, "Your houses go here, one for each surname. Every life you finish adds to its house.", nextOrder(), "year")
 		end
 		for _, hh in houses do
 			local here = view.house and hh.name == view.house.name
@@ -412,7 +412,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN = 0
 		if not view then
 			sub.Text = ""
-			note("The Legacy book is out of reach right now. Try again in a moment.")
+			Kit.again(body, "The Legacy book didn't load.", nextOrder(), function()
+				load(call("lgOpen", {}))
+				render()
+			end)
 			m.setTab(tab)
 			return
 		end

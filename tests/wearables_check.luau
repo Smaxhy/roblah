@@ -262,17 +262,20 @@ for _, w in W.list do
 		if not a or not table.find(W.VISUAL_SLOTS[w.slot], a.spot or a.slot) then
 			table.insert(badVis, w.id .. " -> " .. v)
 		end
+	elseif w.slot == "feet" and Loader.require(shared.Hunter.GarbSets).WORN_BOOTS[w.id] then
+		vis += 1 -- (boots go on in the place of the look's own shoes)
 	else
 		novis[w.slot] = (novis[w.slot] or 0) + 1
 	end
 end
+check(vis == #W.list, "every piece shows on the body")
 check(#badVis == 0, "every visual is a real accessory of a slot that fits", table.concat(badVis, ", "))
 local nv = {}
 for k, n in novis do
 	table.insert(nv, k .. " " .. n)
 end
 table.sort(nv)
-print(string.format("        %d of %d have a visual%s", vis, #W.list, if #nv > 0 then "; none yet (no accessory of that kind to draw): " .. table.concat(nv, ", ") else ""))
+print(string.format("        %d of %d show on the body%s", vis, #W.list, if #nv > 0 then "; not: " .. table.concat(nv, ", ") else ""))
 -- canon and safety words (tests/safety_scan.py covers the whole game; this is the catalog)
 local BANNED = {
 	"jinwoo", "jin-woo", "shadow monarch", "the system", "monarch", "igris", "beru", "tusk", "bellion", "kamish", "baran", "kandiaru",
@@ -469,6 +472,74 @@ before = life.money
 local price = sim:priceFor(life, W.price(stock[1]))
 rep, err = hooks.act(sim, life, "buy", { id = stock[1] })
 check(rep ~= nil and life.money == before - price, "Buy takes the price (" .. price .. ")", err)
+-- the stock is for this life
+do
+	local bad, seen = {}, 0
+	for _, form in { "hunter_e", "hunter_c", "hunter_a", "hunter_s" } do
+		for y = 0, 11 do
+			local l = sim:newLife({ seed = 8800 + y, difficulty = "normal" })
+			l.form, l.age = form, 24
+			l.build = { p = "strength", arch = "berserker" }
+			local fits, kinds = 0, {}
+			for _, id in hooks.stock(sim, l) do
+				local w = W.find(id)
+				if (w.class == "any" or w.class == "fighter") and hooks.canWear(sim, l, w) then
+					fits += 1
+					kinds[w.slot] = true
+				end
+			end
+			local n = 0
+			for _ in kinds do n += 1 end
+			seen += 1
+			if fits < 7 or n < 7 then table.insert(bad, form .. " " .. y .. ": " .. fits .. " fit, " .. n .. " places") end
+		end
+	end
+	check(#bad == 0, "at least seven of its ten can be worn today, by this class, in seven places (" .. seen .. " years)", table.concat(bad, "; "))
+end
+-- Put on your best
+do
+	local bad, moved = {}, 0
+	local function sum(l)
+		local n = 0
+		for _, s in W.SLOTS do
+			local w = W.find(l.gear and l.gear[s.id])
+			if w then n += hooks.score(l, w) end
+		end
+		return n
+	end
+	local function count(l)
+		local n = {}
+		for _, s in W.SLOTS do local id = l.gear[s.id]; if W.find(id) then n[id] = (n[id] or 0) + 1 end end
+		for _, id in l.wardrobe do n[id] = (n[id] or 0) + 1 end
+		local t = {}
+		for id, k in n do table.insert(t, id .. k) end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	for i = 1, 40 do
+		local l = sim:newLife({ seed = 8900 + i, difficulty = "normal" })
+		l.form, l.age, l.pending = "hunter_b", 24, nil
+		l.build = { p = "strength", s = "vitality", w = "intelligence", arch = "berserker" }
+		l.gear, l.wardrobe = l.gear or {}, {}
+		for k = 1, 30 do
+			local w = W.list[(i * 37 + k * 53) % #W.list + 1]
+			if k % 3 == 0 then hooks.give(sim, l, w.id) else table.insert(l.wardrobe, w.id) end
+		end
+		local had, was = count(l), sum(l)
+		local said = hooks.view(sim, l).best
+		local rep = hooks.act(sim, l, "best", { id = "all" })
+		if said > 0 then moved += said end
+		if (said > 0) ~= (rep ~= nil) then table.insert(bad, i .. " said " .. said) end
+		if count(l) ~= had then table.insert(bad, i .. " lost or doubled a piece") end
+		if sum(l) < was * 0.97 then table.insert(bad, string.format("%d worse: %.1f from %.1f", i, sum(l), was)) end
+		for _, s in W.SLOTS do
+			local w = W.find(l.gear[s.id])
+			if w and (w.slot ~= s.kind or not hooks.canWear(sim, l, w)) then table.insert(bad, i .. " wears " .. w.id .. " in " .. s.id) end
+		end
+		if hooks.view(sim, l).best ~= 0 then table.insert(bad, i .. " still has better") end
+	end
+	check(#bad == 0, "Put on your best: 40 lives, " .. moved .. " pieces put on, none lost, none worse, none you can't wear", table.concat(bad, "; "))
+end
 local poor = sim:newLife({ seed = 502, difficulty = "normal" })
 poor.age, poor.money = 20, 0
 local pstock = hooks.stock(sim, poor)

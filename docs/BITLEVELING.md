@@ -225,7 +225,7 @@ walked exactly as their chapters wrote them: their rooms, their monsters and cou
   gap); at S, in its last phase, the **roof comes down** all over the room. After a big move a boss is
   open for two seconds and takes more.
 - **A Red Gate** is one open snow forest at night, full of ice elves and ice bears, with no way out:
-  live through the clock or kill both of its lords (docs/HANDOFF.md, section 20). A **Double Dungeon**
+  live through the clock or kill both of its lords (docs/HANDOFF.md, section 21). A **Double Dungeon**
   closes behind you too (walked into from its card: its halls a rank above the Gate, its keeper two).
 - **A walked Double Dungeon** ("The Hollow Below", original, nothing from canon) is two floors
   (`DungeonBuilder` layout `double`, `Games/BitLeveling/DungeonTypes.DOUBLE`):

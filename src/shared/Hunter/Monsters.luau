@@ -3496,6 +3496,9 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 		local r, hip = MonsterKit.body(model, design, d.size)
 		ctx.root = r
 		ctx.hip = hip / d.size
+		if b.plan == "colossus" then
+			Colossi.mark(model, d, b.colossus)
+		end
 	else
 	local plan = PLANS[b.plan or "humanoid"] or PLANS.humanoid
 	plan(ctx)

@@ -800,7 +800,7 @@ function H.new(opts: any?)
 						gems[gem] = list
 					end
 				end
-				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if d:GetAttribute("Worn") then 1 elseif own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
+				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if d:GetAttribute("Worn") == "rim" then 1 - (1 - d.Transparency) * 0.38 elseif d:GetAttribute("Worn") then 1 elseif own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
 			elseif d:IsA("Beam") and (select(2, pcall(function()
 				return d.Enabled
 			end)) ~= false) and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then

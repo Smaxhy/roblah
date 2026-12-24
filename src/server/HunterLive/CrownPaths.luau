@@ -2,12 +2,15 @@
 -- tree, weapon arts and original bar. Per-path presets belong to this life.
 return function(L,U,Sub,Abilities)
     local R={}
-    local presets={}
+    local presets,owned={},{}
     for _,ab in Abilities.list do
         if ab.ascendant and ab.upTier==3 and ab.subclass then
             local t=presets[ab.subclass] or {}
             presets[ab.subclass]=t
-            if not t[ab.slot] then t[ab.slot]=ab.id end
+            -- (what only this Monarch can do comes first: Hunter/Reign)
+            local own=type(ab.play)=="string" and string.sub(ab.play,1,6)=="reign_"
+            local key=ab.subclass..ab.slot
+            if not t[ab.slot] or (own and not owned[key]) then t[ab.slot]=ab.id owned[key]=own end
         end
     end
     local host=presets.beastcaller

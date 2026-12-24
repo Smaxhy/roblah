@@ -21,11 +21,11 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Haggling Row", "The Junk Stalls", "The Lantern Lane", "The Back Market" }, boss = "The Peddler's Counting House", ["break"] = "The Stall Ruins" },
-		floor = { rgb(112, 86, 60), M.Ground },
+		floor = { rgb(104, 96, 86), M.Ground },
 		wall = { rgb(96, 76, 66), M.Cobblestone },
 		roof = { rgb(42, 34, 32), M.Rock },
 		trim = { rgb(92, 64, 40), M.Wood },
-		light = rgb(255, 190, 110),
+		light = rgb(255, 208, 146),
 		door = "bars",
 		doorColor = rgb(84, 60, 40),
 		doorMaterial = M.Wood,

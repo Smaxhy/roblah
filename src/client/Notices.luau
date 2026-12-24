@@ -438,6 +438,7 @@ function Notices.gain(g: any)
 	if g.level then
 		b.level = math.max(b.level or 0, g.level)
 		b.points = g.points or b.points
+		b.picture = g.picture or b.picture
 	end
 	if type(g.item) == "table" then
 		table.insert(b.items, g.item)
@@ -554,7 +555,7 @@ local function sum()
 	local n = {
 		key = "gains|" .. tostring(t), level = "sum", tone = "good", icon = if b.level then "misc.star" else nil,
 		title = if b.level then string.format("HUNTER LEVEL %d", b.level) elseif b.fought then "FROM THE FIGHT" else nil,
-		text = text, gearId = first and first.gearId, hold = if b.level then 5 else 4,
+		text = text, gearId = (first and first.gearId) or b.picture, hold = if b.picture then 6.5 elseif b.level then 5 else 4,
 	}
 	note(n, true)
 	Notices.stats.sums += 1

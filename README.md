@@ -1070,17 +1070,13 @@ for a few seconds (you and a training dummy), and the flat ones over the menu.
 
 ## Music
 
-`Config.music` maps moods to tracks from Roblox's free music library (about 50, including
-quieter tracks for menus, the lore panel and slow years) and decides which mood plays where:
-- your District;
-- the Nest or the Backstreets;
-- childhood;
-- fights;
-- the death screen;
-- world events, by name or by tone.
+The tracks are in `src/shared/Hunter/Score.luau` (96, all from Roblox's free licensed library), one
+line each: id, name, artist, the second it starts at, how loud, and why. `Config.music` decides
+which cue plays on which of the life's screens; `client/MusicWatch` follows the city, the Gates,
+the fights and their bosses. The whole table, and what to listen for: [docs/MUSIC.md](docs/MUSIC.md).
 
 To add tracks, paste ids you're allowed to use from the Creator Store (**Audio > Music**) into
-a mood. The official Project Moon soundtracks aren't included: they're copyrighted, and
+Score.luau and name them in a cue. The official Project Moon soundtracks aren't included: they're copyrighted, and
 Roblox only plays audio uploaded with permission.
 
 ## Text and safety

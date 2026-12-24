@@ -362,7 +362,7 @@ do
 	end
 	print(string.format("        before        %9d  %5d", before, beforeN))
 	local got = {}
-	for _, lv in { { "High", 60, { 9, 15 } }, { "Medium", 40, { 5, 10, 16 } }, { "Low", 22, { 0, 3, 6 } } } do
+	for _, lv in { { "High", 60, { 14, 22 } }, { "Medium", 40, { 5, 10, 16 } }, { "Low", 22, { 0, 3, 6 } } } do
 		local list = {}
 		for i, r in rigs do
 			list[i] = { r = r, dist = if i == 1 then 12 else 8 + (i * 61 % 46) / 45 * 142, always = i == 1, mine = i == 1 }

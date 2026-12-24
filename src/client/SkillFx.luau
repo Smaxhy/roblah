@@ -139,7 +139,7 @@ local function part(props: any, life: number?): BasePart
 		end
 	end
 	p.Parent = root()
-	Shipped.wear(p) -- (a Neon bar is drawn as a beam of light: never a lit block)
+	Shipped.dress(p) -- (a Neon bar is drawn as a beam of light, a stone is a chip: never a plain block)
 	SkillFx.made += 1
 	if life then
 		Debris:AddItem(p, life)

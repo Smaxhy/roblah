@@ -515,6 +515,9 @@ function CombatHud:buildVitals()
 	self.mp.tag.Visible = false
 	-- (what the last blow took, or a heal gave, beside your Health for a moment)
 	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, 8, 0, 14), Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 14, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
+	-- (MP a fight just earned, and why; under it, how far this class's own way has come: Hunter/ClassWays)
+	self.mpGain = label({ Name = "MpGain", Position = UDim2.new(1, 8, 0, 32), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = K.mp, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
+	self.way = label({ Name = "Way", Position = UDim2.new(1, 8, 0, 48), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextStrokeTransparency = 0.5, Text = "", Parent = f })
 	-- (a Tanker) THE GUARD: how much of each blow it takes, draining as it runs out; full and lit
 	-- while you hold a block
 	self.guard = meter(f, { name = "GuardMeter", tag = "GUARD", color = K.guard, height = 6, words = -15, text = if wide then 13 else 12, small = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + mpH + 22), size = UDim2.new(1, -x, 0, 21) })
@@ -710,6 +713,19 @@ function CombatHud:buildTracker()
 	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
 	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
 	self.objective = label({ Name = "Objective", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = if wide then 13 else 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, Parent = f })
+	-- THE RED GATE'S TWO WAYS OUT (server/HunterLive/RedForest view: d.forest): the clock and the
+	-- bosses, two big numbers side by side with one word under each, in place of the long line
+	local two = new("Frame", { Name = "Forest", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 54 else 44), LayoutOrder = 5, Visible = false, Parent = f })
+	local function way(name: string, at: number, word: string): (TextLabel, TextLabel)
+		local box = new("Frame", { Name = name, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, Position = UDim2.new(at, if at > 0 then 13 else 0, 0, 4), Size = UDim2.new(0.5, -13, 1, -4), Parent = two }, { Kit.corner(8) })
+		local n = label({ Name = "Number", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, if wide then 28 else 22), FontFace = F.title, TextSize = if wide then 28 else 22, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		local t = label({ Name = "Word", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 14), Text = word, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		return n, t
+	end
+	self.forestClock, self.forestWord = way("Clock", 0, "stay alive")
+	self.forestBosses = way("Bosses", 0.5, "bosses dead")
+	label({ Name = "Or", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.fromOffset(24, 16), Text = "or", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Parent = two })
+	self.forest = two
 	-- what you can do from here: the way out of a Gate; in the city, answer the Gate near you,
 	-- help someone, the loadout, back to your life
 	local actions = new("Frame", { Name = "Do", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = f }, {
@@ -892,6 +908,19 @@ function CombatHud:paintTracker()
 		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
+		local wood = type(d.forest) == "table" and inside and d.forest or nil
+		self.forest.Visible = wood ~= nil
+		local woodTime, woodDead = "", 0
+		if wood then
+			local s = math.max(0, tonumber(wood.left) or 0)
+			woodTime, woodDead = string.format("%d:%02d", s // 60, s % 60), (tonumber(wood.elf) or 0) + (tonumber(wood.bear) or 0)
+			self.forestClock.Text = woodTime
+			self.forestClock.TextColor3 = if wood.last or s <= 30 then C.crimsonHi else C.text
+			self.forestWord.Text = if wood.last then "last stand" else "stay alive"
+			self.forestBosses.Text = string.format("%d / 2", woodDead)
+			self.forestBosses.TextColor3 = if woodDead > 0 then K.heal else C.text
+			self.objective.Visible = false
+		end
 		-- (going in together) the carried tag; a fork left open, or the party split at one
 		-- (a phone's plate has no line to spare: there it takes the place of the kind of Gate)
 		local c = type(d.carried) == "table" and d.carried or nil
@@ -940,6 +969,10 @@ function CombatHud:paintTracker()
 				self.trackMid.Visible = false
 			end
 			self.objective.Visible = false
+			self.forest.Visible = false
+			if wood then
+				self.trackKind.Text = string.format("%s  ·  BOSSES %d/2", woodTime, woodDead)
+			end
 			if room and not c and not forkText then
 				self.trackKind.Text = string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
 			end
@@ -978,6 +1011,7 @@ function CombatHud:paintTracker()
 		self.trackTitle.Text = if n then tostring(n.title or "A Gate near you") else ""
 		self.trackKind.Text = if n then tostring(n.kind or "") else ""
 		self.trackKind.TextColor3 = if n and n.danger then C.crimsonHi else C.sub
+		self.forest.Visible = false
 		self.objective.Text = if close then tostring(n.text or "") else ""
 		self.objective.Visible = close and self.objective.Text ~= ""
 		self.respondBtn.Visible = close and n.canRespond ~= false
@@ -1481,6 +1515,14 @@ function CombatHud:buildFocus()
 	self.focus = f
 	self.focusKey = nil
 	self:paintFocus()
+end
+function CombatHud:gainMp(n: number, why: string?, low: boolean?)
+	self.mpGain.Text = string.format("+%d MP%s%s", n, if low then " x2" else "", if why and why ~= "" then "  " .. why else "")
+	self.mpGainS = os.clock() + 1.3
+end
+-- name: the class's way; have, most: how far; low: under a fifth of the bar
+function CombatHud:setWay(name: string?, have: number, most: number, low: boolean?)
+	self.way.Text = if low then "MP LOW: strings give double" elseif name then (if most == 100 then string.format("%s %d%%", name, have) elseif most > 1 then string.format("%s %d/%d", name, have, most) else name .. (if have > 0 then " ready" else "")) else ""
 end
 function CombatHud:setFocus(n: number, most: number, combo: string?)
 	local was = self.s.focus
@@ -2276,6 +2318,10 @@ function CombatHud:found(bag: any, words: { string }): boolean
 	end
 	local s = self.s.found or { items = {}, words = {} }
 	self.s.found = s
+	-- (what the level itself put on you: its own picture, Hunter/Milestones GEAR)
+	if bag.picture then
+		table.insert(s.items, { gearId = bag.picture })
+	end
 	-- (the haul has the pay, the items and the level already: only what it doesn't say)
 	if self.haul then
 		for _, t in bag.texts or {} do
@@ -2386,6 +2432,15 @@ function CombatHud:step(dt: number)
 		end
 	end
 	-- what the last blow took, rising a little as it goes
+	local mg = self.mpGainS
+	if mg then
+		local left = mg - os.clock()
+		local a = if left > 0.4 then 0 else 1 - math.max(0, left / 0.4)
+		self.mpGain.TextTransparency, self.mpGain.TextStrokeTransparency = a, 0.5 + 0.5 * a
+		if left <= 0 then
+			self.mpGainS = nil
+		end
+	end
 	local dl = self.deltaS
 	if dl then
 		dl.age += dt

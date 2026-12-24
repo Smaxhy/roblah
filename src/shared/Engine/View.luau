@@ -181,7 +181,7 @@ function View.pending(self: any, life: any): any?
 		v.pending = {
 			id = event.id,
 			title = self:render(life, event.title),
-			text = self:render(life, event.text),
+			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else ""),
 			choices = choices,
 			tone = tone,
 			art = event.art,
@@ -507,6 +507,21 @@ function View.view(self: any, life: any): any
 			end
 			v.activities = kept
 		end
+	end
+	-- what comes with the years: the next few of the list that only wait for your age (the DO tab
+	-- shows them while a childhood has little to do)
+	if #v.activities < 7 and life.alive and life.age < 18 then
+		local soon = {}
+		for _, act in pack.activities do
+			local at = math.max(act.minAge or 0, act.listFrom or 0)
+			if at > life.age and at <= 18 and not act.unlisted and not (act.shop or act.market or act.move) and not (act.listTo and act.listTo < at) and Conditions.check(act.when, life, pack, { noChance = true }) then
+				table.insert(soon, { id = act.id, name = self:render(life, act.name), at = at, emblem = activityEmblem(self, act) })
+			end
+		end
+		table.sort(soon, function(a, b)
+			return if a.at ~= b.at then a.at < b.at else a.id < b.id
+		end)
+		v.soon = table.move(soon, 1, math.min(#soon, 5), 1, {})
 	end
 	v.careers = {}
 	for _, id in pack.careers.order do

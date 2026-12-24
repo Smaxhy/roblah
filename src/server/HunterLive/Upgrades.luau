@@ -44,6 +44,9 @@ function Upgrades.install(L: any): any
 	local Sub = require(hunter:WaitForChild("Subclasses")) :: any
 	local Progression = L.Progression or require(hunter:WaitForChild("Progression")) :: any
 	local U: any = {}
+	local Trial = require(script.Parent:WaitForChild("ClassTrial")) :: any
+	local Reign = require(hunter:WaitForChild("Reign")) :: any
+	local after: any = nil -- (after the crown: server/HunterLive/AfterCrown, at the end)
 
 	local function recordOf(session: any): any
 		if Prog and Prog.stateOf then
@@ -51,6 +54,14 @@ function Upgrades.install(L: any): any
 		end
 		local data = session and session.profile and session.profile.Data
 		return data and data.hlProg
+	end
+	local function playerOf(session: any): any
+		for p, s in S.sessions do
+			if s == session then
+				return p
+			end
+		end
+		return nil
 	end
 	local function classKeyOf(session: any): string?
 		local life = lifeOf(session)
@@ -214,6 +225,9 @@ function Upgrades.install(L: any): any
 		local hard = life and sim:difficultyDef(life)
 		local cap, why = Ladder.canTake(rankOf(session), flagsOf(life), hard and hard.upgrades)
 		local out: any = { tier = 0, cap = cap, capWhy = why, class = key, max = Ladder.MAX }
+		-- (a Monarch needs Hard or Extreme: said on the page whatever the rank is)
+		out.crownOpen = life ~= nil and not (hard and hard.upgrades and hard.upgrades < Ladder.MAX)
+		out.difficulty = hard and hard.name or nil
 		if not st or not key then
 			out.why = "Awaken and get a class first."
 			return out
@@ -251,10 +265,22 @@ function Upgrades.install(L: any): any
 			out.ready = p.ready
 			out.why = p.why
 		end
-		if out.ready and life and flagsOf(life)["up_tried_" .. out.next] and (flagsOf(life).up_try_age == life.age) then
+		-- (three tries a year, said before you go in)
+		out.tries = if life then Trial.left(flagsOf(life), life.age) else 0
+		out.triesMax = Trial.TRIES
+		if out.ready and out.tries <= 0 then
 			out.ready = false
-			out.why = "The sealed Gate opens again next year."
+			out.why = "You've used this year's three tries. The sealed Gate opens again next year."
 		end
+		-- (what the step gives, in words: Hunter/Reign)
+		out.gives = Reign.step(p.sub, out.next or Ladder.MAX)
+		local fresh = out.next and U.newMove(p.sub, out.next)
+		if out.gives and fresh then
+			out.gives = string.format("New move on %s: <b>%s</b>. %s", fresh.slot, fresh.name, out.gives)
+		end
+		local rule = Reign.byId[p.sub or ""]
+		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
+		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil
 		return out
 	end
 	local function tell(player: Player, session: any, extra: any?)
@@ -290,15 +316,15 @@ function Upgrades.install(L: any): any
 					changedAny = true
 				end
 			end
-			if f["up_tried_" .. k] and f.up_try_age == nil then
+			if f["up_tried_" .. k] then
+				-- (a try used: counted by the year)
+				f["up_tried_" .. k] = nil
+				f.up_tries = (if f.up_try_age == life.age then tonumber(f.up_tries) or 0 else 0) + 1
 				f.up_try_age = life.age
 			end
 		end
 		if f.up_try_age ~= nil and f.up_try_age ~= life.age then
-			f.up_try_age = nil
-			for k = 1, Ladder.MAX do
-				f["up_tried_" .. k] = nil
-			end
+			f.up_try_age, f.up_tries = nil, nil
 		end
 		local v = U.view(session)
 		for k = 1, Ladder.MAX do
@@ -306,6 +332,9 @@ function Upgrades.install(L: any): any
 		end
 		if changedAny and Prog and Prog.after then
 			Prog.after(player, session)
+		end
+		if after then
+			after.sync(life, U.tierOf(session))
 		end
 		U.move_attrs(player, session)
 		-- (the UPGRADE prompt: the client hears when the ladder's ready state turns)
@@ -316,8 +345,18 @@ function Upgrades.install(L: any): any
 		end
 	end
 
+	-- the move a step puts in your hand (Hunter/Abilities_Monarchs: early)
+	function U.newMove(sub: string?, tier: number): any
+		for _, ab in (L.Abilities or require(hunter:WaitForChild("Abilities")) :: any).list do
+			if ab.subclass == sub and ab.early == tier then
+				return ab
+			end
+		end
+		return nil
+	end
+
 	-- a class upgraded: the record, the body, the moves, said and shown
-	local function upgrade(player: Player, session: any, tier: number)
+	local function upgrade(player: Player, session: any, tier: number, crowning: any?)
 		local st = recordOf(session)
 		local key = classKeyOf(session)
 		if not st or not key then
@@ -333,6 +372,24 @@ function Upgrades.install(L: any): any
 			life.flags["up_ready_" .. tier] = nil
 			life.flags["upgraded_" .. tier] = true
 		end
+		-- (a Monarch walks out with their own kit in hand)
+		local mine = U.subOf(session)
+		if tier >= Ladder.MAX and mine and life and type(life.flags) == "table" and Reign.byId[mine] and U.cap(session) >= Ladder.MAX then
+			life.flags.crownPath = mine
+			if L.refresh then
+				pcall(L.refresh, player, session)
+			end
+		end
+		-- (the step's new move goes straight onto its key: the free fight is where you try it)
+		local fresh = if tier < Ladder.MAX and mine then U.newMove(mine, tier) else nil
+		if fresh and session.profile and type(session.profile.Data) == "table" then
+			local bar = if type(session.profile.Data.hlBar) == "table" then session.profile.Data.hlBar else {}
+			bar[fresh.slot] = fresh.id
+			session.profile.Data.hlBar = bar
+			if L.refresh then
+				pcall(L.refresh, player, session)
+			end
+		end
 		if Prog and Prog.after then
 			Prog.after(player, session)
 		end
@@ -340,8 +397,18 @@ function Upgrades.install(L: any): any
 		local v = U.view(session)
 		local mark = Ladder.TIERS[tier].mark
 		local title = v.title or mark
-		tell(player, session, { toast = string.format("CLASS UPGRADE: %s. You are now %s. Every move you know has grown.", mark, title), upgraded = { tier = tier, mark = mark, title = title } })
-		if L.fx then
+		tell(player, session, { toast = string.format("CLASS UPGRADE: %s. You are now %s. %s", mark, title, Reign.step(mine, tier) or "Every move you know has grown."), upgraded = { tier = tier, mark = mark, title = title } })
+		if crowning then
+			-- (the scene: client/Cinematics "crowning". Sent once; nothing waits for it)
+			local ch = player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local s = Sub.byId[mine or ""]
+			if root then
+				local at, look = root.Position, root.CFrame.LookVector
+				local core = s and s.color and s.color.core or { 255, 214, 120 }
+				event:FireClient(player, { fx = "cine", kind = "crowning", tier = tier, class = key, subclass = mine, title = title, sub = crowning.line, element = s and s.element or nil, color = { core[1], core[2], core[3] }, at = { at.X, at.Y, at.Z }, face = { at.X + look.X, at.Y, at.Z + look.Z }, seconds = crowning.seconds })
+			end
+		elseif L.fx then
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
@@ -358,6 +425,9 @@ function Upgrades.install(L: any): any
 
 	-- a sealed Gate ended (Dungeon's onFinish)
 	function U.gateEnd(inst: any, outcome: string)
+		if after then
+			after.gateEnd(inst, outcome)
+		end
 		local story = type(inst.story) == "string" and inst.story or nil
 		local tier = story and tonumber(string.match(story, "^trial_(%d)$"))
 		if not tier then
@@ -369,14 +439,34 @@ function Upgrades.install(L: any): any
 				-- (only the Hunter whose trial it is, or anyone in the party ready for the same step)
 				local v = U.view(session)
 				if v.next == tier and tier <= v.cap then
-					upgrade(player, session, tier)
+					local def = inst.storyDef
+					upgrade(player, session, tier, if def then { line = def.crown, seconds = Trial.CROWN[tier] } else nil)
 				end
 			end
 		end
 	end
 
+	-- (said on the trial's card itself: how many tries are left, and what a fall costs)
+	sim.cardNote = function(life: any, card: any): string
+		if type(card) ~= "table" or type(card.id) ~= "string" or not string.match(card.id, "^bl_trial_%d$") then
+			return ""
+		end
+		return string.format("\n\nTries left this year: %d of %d. Fall, or walk out, and one is gone. The halls you take stay taken.", Trial.left(flagsOf(life), life.age), Trial.TRIES)
+	end
+
 	-- ── what the client asks ──
 	local handlers = S.handlers
+	do
+		local ok, a = pcall(function()
+			return require(script.Parent:WaitForChild("AfterCrown")).install({ S = S, sim = sim, event = event, lifeOf = lifeOf, tierOf = U.tierOf })
+		end)
+		if ok then
+			after = a
+			U.after = a
+		else
+			warn("[Upgrades] after the crown: " .. tostring(a))
+		end
+	end
 	function handlers.hwLadder(player, session)
 		U.sync(player, session)
 		return { ok = true, ladder = U.view(session) }

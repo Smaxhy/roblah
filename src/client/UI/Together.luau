@@ -2,13 +2,12 @@
 	PLAY TOGETHER (BitLeveling, client): one screen for everything between players, in plain
 	words. Opened from the menu ("Trade & party finder"), in the owner's guild panel look.
 
-	  YOUR RIVAL   (alone) who they are, your record; when they challenge you: FIGHT / NOT NOW
-	  TRADE        someone asked you: ACCEPT / NO. A trade open: what each side puts in (your
-	               weapons to tick, your money), each side's confirm, CONFIRM (it holds only for
-	               what you see: any change clears both), CANCEL. Otherwise: who to ask.
-	  PARTY FINDER what you want to do (a Gate, a guild war, the world boss, walking): post it;
-	               who else is looking (ASK TO JOIN); who asked to join you (YES / NO); your
-	               friends in this server (GO TO THEM).
+	  first        whoever waits for your answer: a rival's fight, a trade, a place in your party
+	  a trade      open: both sides next to each other, what you put in (weapons to tap, money),
+	               CONFIRM (it holds only for what you see: any change clears both), CANCEL
+	  your party   what you want to do (a Gate, a guild war, the world boss, walking), and who
+	               else is looking (ASK TO JOIN)
+	  players here everyone on this server, one row each: go to a friend, trade with anyone
 
 	Server: server/Together (tradeState, tradeAsk, tradeAnswer, tradeSet, tradeConfirm,
 	tradeCancel, partyPost, partyUnpost, partyList, partyAsk, partyAnswer, spotState,
@@ -18,42 +17,13 @@
 		Together.onPush(parent, call, payload, toast)   a trade or an ask came in: refresh it
 ]]
 
--- (icons are drawn from frames, never typed: a font may draw a typed tick as an empty box)
-local Emblem = require(script.Parent:WaitForChild("Emblem"))
 local Together = {}
-
--- a drawn tick at the left edge of a row
-local function tick(b: GuiObject, color: Color3?)
-	pcall(function()
-		local icon = Emblem.make("misc.check", 18, color)
-		icon.Name = "Tick"
-		icon.AnchorPoint = Vector2.new(1, 0.5)
-		icon.Position = UDim2.new(1, -8, 0.5, 0)
-		-- (above the row whichever way the screen orders its layers)
-		for _, d in icon:GetDescendants() do
-			if d:IsA("GuiObject") then
-				d.ZIndex += b.ZIndex + 1
-			end
-		end
-		icon.ZIndex += b.ZIndex + 1
-		icon.Parent = b
-	end)
-end
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local C = Theme.colors
--- (what a row is: "main" the thing to press, "warm" someone waiting on you, "bad" a way out)
-local mint, warm, bad = "main", "warm", "bad"
-
-local function make(class: string, props: any, par: Instance?): any
-	local v = Instance.new(class)
-	for k, x in props do
-		v[k] = x
-	end
-	v.Parent = par
-	return v
-end
+local F = Theme.fonts
+local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 
 local current: any = nil
 
@@ -64,24 +34,22 @@ function Together.open(parent: Instance, call: any, toast: any)
 		current = nil
 		return
 	end
-	local w = Kit.window({ parent = parent, name = "Together", title = "Players here", size = Vector2.new(480, 620), zIndex = 85, onClose = function()
+	local w = Kit.window({ parent = parent, name = "Together", title = "Players here", size = Vector2.new(520, 640), zIndex = 85, onClose = function()
 		current = nil
 	end })
 	local panel, list = w.frame, w.body
+	local z = list.ZIndex + 1
 	local order = 0
-	local function row(txt: string, fn: any?, tone: string?, h: number?): any
+	local function at(): number
 		order += 1
-		if fn then
-			return (Kit.button({ text = txt, plain = true, textSize = 14, style = if tone == "main" then "primary" elseif tone == "bad" then "danger" else "secondary", size = UDim2.new(1, 0, 0, 44), order = order, zIndex = list.ZIndex + 1, parent = list, onClick = fn }))
-		end
-		if txt == "" then
-			return make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, h or 40), BackgroundTransparency = 1, ZIndex = list.ZIndex + 1 }, list)
-		end
-		return Kit.note(list, txt, order, if tone == "warm" or tone == "main" then C.text else nil)
+		return order
 	end
-	local function head(txt: string)
-		order += 1
-		Kit.section(list, txt, order)
+	local function row(o: any)
+		o.parent, o.order, o.height = list, at(), 60
+		return Kit.row(o)
+	end
+	local function button(host: Instance, name: string, text: string, style: string, fn: () -> (), size: UDim2?, pos: UDim2?)
+		Kit.button({ name = name, text = text, plain = true, textSize = 14, style = style, size = size or UDim2.new(1, 0, 0, 48), position = pos, order = at(), zIndex = z + 1, parent = host, onClick = fn })
 	end
 	local function close()
 		w.close()
@@ -110,6 +78,16 @@ function Together.open(parent: Instance, call: any, toast: any)
 		return d
 	end
 
+	-- a weapon's picture on a tile
+	local function thing(host: Instance, id: any, px: number, o: any?)
+		local stars = tonumber(string.match(tostring(id or ""), "_(%d)")) or 1
+		local tile, picture = Kit.itemTile({ parent = host, name = o and o.name or "Tile", size = px, order = o and o.order or 0, zIndex = z + 1, color = ItemPreview.rarity(stars).color, selected = o and o.on, onClick = o and o.press })
+		if id then
+			ItemPreview.lazy(picture, id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = z + 2 })
+		end
+		return tile
+	end
+
 	paint = function()
 		local spot, tr, party = call("spotState", {}), call("tradeState", {}), call("partyList", {})
 		if not panel.Parent then
@@ -123,72 +101,74 @@ function Together.open(parent: Instance, call: any, toast: any)
 		spot, tr, party = spot or {}, tr or {}, party or {}
 		order = 0
 
-		-- YOUR RIVAL
-		if spot.rival then
-			head("YOUR RIVAL")
-			row(string.format("%s, %s. You won %d, they won %d.", spot.rival.name, spot.rival.class, spot.rival.losses or 0, spot.rival.wins or 0), nil, nil, 34)
-			if spot.asked then
-				row(spot.rival.name .. " wants a fight, here in the street.", nil, warm)
-				row("Fight", function()
-					act("spotAnswer", { accept = true })
-					close()
-				end, warm)
-				row("Not now", function()
-					act("spotAnswer", { accept = false })
-				end)
-			end
+		-- WHOEVER WAITS FOR YOU
+		local rival = spot.rival
+		if rival and spot.asked then
+			Kit.question({ parent = list, name = "RivalAsks", order = at(), who = rival, title = rival.name .. " wants a fight", sub = "Your rival, here in the street", yes = { "Fight", function()
+				act("spotAnswer", { accept = true })
+				close()
+			end }, no = { "Not now", function()
+				act("spotAnswer", { accept = false })
+			end } })
 		end
-
-		-- TRADE
-		head("TRADE")
 		for _, a in tr.asks or {} do
-			row(a.name .. " wants to trade with you.", nil, warm, 34)
-			row("Trade with " .. a.name, function()
+			Kit.question({ parent = list, name = "TradeAsk", order = at(), who = { id = a.userId, name = a.name }, title = a.name .. " wants to trade with you", sub = "Nothing changes hands until you both confirm", yes = { "Trade", function()
 				picked, money = {}, 0
 				act("tradeAnswer", { userId = a.userId, accept = true })
-			end, mint)
-			row("No thanks", function()
+			end }, no = { "No thanks", function()
 				act("tradeAnswer", { userId = a.userId, accept = false })
-			end)
+			end } })
 		end
+		for _, a in tr.partyAsks or {} do
+			Kit.question({ parent = list, name = "PartyAsk", order = at(), who = { id = a.userId, name = a.name }, title = a.name .. " wants to join your party", sub = "Everyone gets their own drops", yes = { "Yes, come along", function()
+				act("partyAnswer", { userId = a.userId, accept = true })
+			end }, no = { "Not now", function()
+				act("partyAnswer", { userId = a.userId, accept = false })
+			end } })
+		end
+
+		-- A TRADE THAT IS OPEN: both sides, what you put in, the confirm
 		local t = tr.trade
 		if t then
-			local function sideText(s: any): string
-				local bits = {}
-				if (s.money or 0) > 0 then
-					table.insert(bits, tostring(s.money) .. " million won")
+			Kit.section(list, "Trade with " .. t.them.name, at(), if t.me.confirmed then "Waiting for them" elseif t.them.confirmed then "They confirmed" else nil)
+			local both = Kit.new("Frame", { Name = "Trade", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = z, Parent = list })
+			for i, side in { t.me, t.them } do
+				local card = Kit.new("Frame", { Name = if i == 1 then "Mine" else "Theirs", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new((i - 1) * 0.5, (i - 1) * 4, 0, 0), Size = UDim2.new(0.5, -4, 0, 132), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = both }, { Kit.corner(10), Kit.stroke(if side.confirmed then C.good else C.strokeHi, if side.confirmed then 1.6 else 1, if side.confirmed then 0.2 else 0.85), Kit.padding(12, 12, 12, 12), Kit.list(8) })
+				Kit.text({ Name = "Who", Text = if i == 1 then "You give" else "You get", FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z + 1, Parent = card })
+				if (side.money or 0) > 0 then
+					Kit.text({ Name = "Money", Text = tostring(side.money) .. " million won", FontFace = F.display, TextSize = 14, TextColor3 = C.money, LayoutOrder = 2, ZIndex = z + 1, Parent = card })
 				end
-				for _, it in s.items or {} do
-					table.insert(bits, it.name)
+				for n, it in side.items or {} do
+					local line = Kit.new("Frame", { Name = "Thing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2 + n, ZIndex = z, Parent = card })
+					thing(line, it.item and it.item.g, 44, nil)
+					Kit.new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -52, 1, 0), Text = it.name, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = line })
 				end
-				return (if #bits > 0 then table.concat(bits, ", ") else "nothing yet") .. (if s.confirmed then ". Confirmed" else "")
-			end
-			local mineRow = row("You give: " .. sideText(t.me), nil, nil, 52)
-			local theirRow = row(t.them.name .. " gives: " .. sideText(t.them), nil, nil, 52)
-			if t.me.confirmed then
-				tick(mineRow, C.good)
-			end
-			if t.them.confirmed then
-				tick(theirRow, C.good)
+				if (side.money or 0) <= 0 and #(side.items or {}) == 0 then
+					Kit.text({ Name = "Money", Text = if i == 1 then "Pick a weapon or type an amount." else "They are still choosing.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = z + 1, Parent = card })
+				end
+				if side.confirmed then
+					Kit.text({ Name = "Confirmed", Text = "Confirmed", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.good, LayoutOrder = 90, ZIndex = z + 1, Parent = card })
+				end
 			end
 			-- what you put in
-			local box = row("", nil, nil, 40)
-			local input = make("TextBox", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = C.panelLo, TextColor3 = C.text, PlaceholderColor3 = C.faint, PlaceholderText = string.format("Money to give (you have %d)", tr.money or 0), Text = if money > 0 then tostring(money) else "", FontFace = Theme.fonts.ui, TextSize = 14, ZIndex = 88, ClearTextOnFocus = false }, box)
-			make("UICorner", { CornerRadius = UDim.new(0, 8) }, input)
+			Kit.section(list, "What you put in", at())
+			if #(tr.mine or {}) > 0 then
+				local shelf = Kit.new("Frame", { Name = "Shelf", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = z, Parent = list }, {
+					Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(60, 60), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+				})
+				for i, weapon in tr.mine do
+					local on = picked[weapon.gear] == true
+					thing(shelf, weapon.gear, 60, { on = on, order = i, name = "Pick_" .. i, press = function()
+						picked[weapon.gear] = not on
+						paint()
+					end })
+				end
+			end
+			local input = Kit.new("TextBox", { Name = "Money", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, TextColor3 = C.text, PlaceholderColor3 = C.faint, PlaceholderText = string.format("Money to give (you have %d million)", tr.money or 0), Text = if money > 0 then tostring(money) else "", FontFace = F.ui, TextSize = 14, ClearTextOnFocus = false, LayoutOrder = at(), ZIndex = z + 1, Parent = list }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.8) })
 			input.FocusLost:Connect(function()
 				money = math.max(0, math.floor(tonumber(input.Text) or 0))
 			end)
-			for _, w in tr.mine or {} do
-				local on = picked[w.gear] == true
-				local pick = row(w.name, function()
-					picked[w.gear] = not on
-					paint()
-				end)
-				if on then
-					tick(pick, C.good)
-				end
-			end
-			row("Put this in", function()
+			button(list, "PutIn", "Put this in", "secondary", function()
 				local items = {}
 				for id, on in picked do
 					if on then
@@ -196,64 +176,65 @@ function Together.open(parent: Instance, call: any, toast: any)
 					end
 				end
 				act("tradeSet", { money = money, items = items })
-			end, mint)
-			row("Confirm this trade (any change clears it)", function()
+			end)
+			button(list, "Confirm", "Confirm this trade", "primary", function()
 				act("tradeConfirm", { version = t.version })
-			end, mint)
-			row("Cancel trade", function()
+			end, UDim2.new(1, 0, 0, 56))
+			Kit.note(list, "Any change clears both confirms.", at()).TextXAlignment = Enum.TextXAlignment.Center
+			button(list, "CancelTrade", "Cancel the trade", "ghost", function()
 				act("tradeCancel", {})
-			end, bad)
-		else
-			for _, p in tr.people or {} do
-				row("Ask " .. p.name .. " to trade", function()
-					act("tradeAsk", { userId = p.userId })
-				end)
+			end)
+			return
+		end
+
+		-- YOUR PARTY: what you are looking for, and who else is
+		local goals = party.goals or {}
+		if next(goals) ~= nil then
+			Kit.section(list, "Look for a party for", at(), if party.mine then "You're on the board" else nil)
+			local picks = Kit.new("Frame", { Name = "Goals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = at(), ZIndex = z, Parent = list }, {
+				Kit.new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 44), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			for i, g in { { "gate", "A Gate" }, { "war", "A guild war" }, { "boss", "The world boss" }, { "walk", "A walk" } } do
+				if goals[g[1]] then
+					local on = party.mine == g[1]
+					Kit.button({ name = "Goal_" .. g[1], text = g[2], plain = true, textSize = 14, style = if on then "primary" else "secondary", order = i, zIndex = z + 1, parent = picks, onClick = function()
+						act(if on then "partyUnpost" else "partyPost", if on then {} else { goal = g[1] })
+					end })
+				end
 			end
-			if #(tr.people or {}) == 0 then
-				row("Nobody else is here to trade with.", nil, nil, 30)
+			if party.mine then
+				Kit.note(list, "Everyone here can see it and ask to join you. Press it again to take it off.", at())
+			end
+			for _, p in party.posts or {} do
+				row({ name = "Post_" .. p.userId, icon = Kit.who({ id = p.userId, name = p.name, size = 40 }), title = p.name .. " wants a party", sub = string.format("For %s. %s.", tostring(p.goalText), if (p.crew or 1) > 1 then "They are " .. p.crew .. " now" else "On their own now"), value = "Ask to join", valueWidth = 90, valueColor = C.accentHi, onClick = function()
+					act("partyAsk", { userId = p.userId })
+				end })
 			end
 		end
 
-		-- PARTY FINDER
-		head("PARTY FINDER")
-		for _, a in tr.partyAsks or {} do
-			row(a.name .. " wants to join your party.", nil, warm, 34)
-			row("Yes, invite " .. a.name, function()
-				act("partyAnswer", { userId = a.userId, accept = true })
-			end, mint)
-			row("Not now", function()
-				act("partyAnswer", { userId = a.userId, accept = false })
-			end)
+		-- EVERYONE HERE
+		Kit.section(list, "Players here", at(), if #(tr.people or {}) > 0 then tostring(#tr.people) else nil)
+		if rival and not spot.asked then
+			row({ name = "Rival", icon = Kit.who({ id = rival.userId, name = rival.name, size = 40, ring = C.crimson }), title = rival.name .. ", your rival", sub = string.format("%s. You won %d, they won %d.", string.upper(string.sub(tostring(rival.class), 1, 1)) .. string.sub(tostring(rival.class), 2), rival.losses or 0, rival.wins or 0) })
 		end
-		local goals = party.goals or {}
-		if party.mine then
-			row("You're on the board: " .. tostring(goals[party.mine] or party.mine), nil, mint, 30)
-			row("Take me off the board", function()
-				act("partyUnpost", {})
-			end)
-		else
-			for _, g in { "gate", "war", "boss", "walk" } do
-				if goals[g] then
-					row("Looking for a party for " .. goals[g], function()
-						act("partyPost", { goal = g })
-					end)
-				end
-			end
-		end
-		for _, p in party.posts or {} do
-			row(string.format("Ask to join %s for %s (party of %d)", p.name, tostring(p.goalText), p.crew or 1), function()
-				act("partyAsk", { userId = p.userId })
-			end, mint)
-		end
+		local friend = {}
 		for _, f in party.friends or {} do
-			row("Go to your friend " .. f.name, function()
+			friend[f.userId] = true
+			row({ name = "Go_" .. f.userId, icon = Kit.who({ id = f.userId, name = f.name, size = 40 }), title = f.name, sub = "Your friend. Walk together, and go into Gates together", value = "Go there", valueWidth = 80, valueColor = C.accentHi, onClick = function()
 				local d = act("meetFriend", { uid = f.userId })
 				if d and d.ok ~= false then
 					close()
 				end
-			end)
+			end })
 		end
-		row("Gates you go into together: everyone gets their own drops, and the clear is shared.", nil, nil, 44)
+		for _, p in tr.people or {} do
+			row({ name = "Trade_" .. p.userId, icon = Kit.who({ id = p.userId, name = p.name, size = 40 }), title = p.name, sub = if friend[p.userId] then "Swap weapons or money" else "Here on this server", value = "Trade", valueColor = C.accentHi, onClick = function()
+				act("tradeAsk", { userId = p.userId })
+			end })
+		end
+		if #(tr.people or {}) == 0 then
+			Kit.empty(list, "The players on this server go here: trade, or fill your party.", at(), "invite")
+		end
 	end
 	current = { panel = panel, paint = paint }
 	paint()

@@ -1494,6 +1494,8 @@ local function start()
 	ready = true
 	-- (each class draws its plays in its own hand: client/FxHands)
 	K = (require(script.Parent:WaitForChild("FxHands")) :: any).kit((require(script.Parent:WaitForChild("SkillFx")) :: any).kit)
+	-- (each Monarch's own moves: client/ReignFx)
+	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
 	RunService.RenderStepped:Connect(step)
 end
 function PlayFx.on(d: any): boolean

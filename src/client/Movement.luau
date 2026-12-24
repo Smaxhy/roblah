@@ -70,53 +70,6 @@ local function v3(t: any): Vector3?
 	return nil
 end
 
--- ── the mount: a plain blocky beast welded under the rider ─────────────────────
-local RAISE = 2.4 -- (the rider's HipHeight while mounted)
-local function buildMount(ch: Model, kind: string): Model?
-	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		return nil
-	end
-	local model = make("Model", { Name = "Mount" })
-	local coat = if string.find(kind, "stag") then Color3.fromRGB(226, 222, 210) else Color3.fromRGB(120, 110, 100)
-	local trim = Color3.fromRGB(196, 168, 98)
-	local function piece(name: string, size: Vector3, offset: CFrame, color: Color3)
-		local p = make("Part", {
-			Name = name,
-			Size = size,
-			Color = color,
-			Material = Enum.Material.SmoothPlastic,
-			Anchored = false,
-			CanCollide = false,
-			CanQuery = false,
-			CanTouch = false,
-			Massless = true,
-			CastShadow = true,
-			CFrame = root.CFrame * offset,
-		}, model)
-		make("WeldConstraint", { Part0 = root, Part1 = p }, p)
-		return p
-	end
-	-- (offsets from the root, which sits RAISE higher while mounted)
-	piece("Body", Vector3.new(2.2, 1.8, 4.6), CFrame.new(0, -2.7, 0.2), coat)
-	piece("Neck", Vector3.new(1.1, 2.0, 1.1), CFrame.new(0, -1.5, -2.1) * CFrame.Angles(math.rad(-25), 0, 0), coat)
-	piece("Head", Vector3.new(1.1, 1.0, 1.8), CFrame.new(0, -0.6, -2.9), coat)
-	piece("Saddle", Vector3.new(2.3, 0.3, 1.6), CFrame.new(0, -1.75, 0.3), trim)
-	for _, x in { -0.75, 0.75 } do
-		for _, z in { -1.6, 1.9 } do
-			piece("Leg", Vector3.new(0.5, 2.0, 0.5), CFrame.new(x, -4.55, z), coat)
-		end
-	end
-	if string.find(kind, "stag") then
-		for _, side in { -1, 1 } do
-			piece("Antler", Vector3.new(0.18, 1.6, 0.18), CFrame.new(side * 0.45, 0.4, -2.8) * CFrame.Angles(0, 0, math.rad(side * -28)), trim)
-			piece("Tine", Vector3.new(0.14, 0.8, 0.14), CFrame.new(side * 0.85, 0.7, -2.55) * CFrame.Angles(math.rad(-30), 0, math.rad(side * -55)), trim)
-		end
-	end
-	model.Parent = ch
-	return model
-end
-
 -- Pure flight controls. A manual climb overrides aim pitch and never reverses
 -- when the player backs up. Only the forward stick component follows the camera.
 function Movement.intent(move,look,lift,speed)
@@ -218,6 +171,7 @@ function Movement.start(opts: any?)
 	end
 	local function paintPill()
 		local ready = type(ladder) == "table" and ladder.ready == true
+		Movement.ready = ready -- (UI/FirstTips: the first class trial, said once)
 		pill.Visible = ready and not inGate()
 		if ready then
 			-- (a phone's row of pills is short: client/HudSlots)
@@ -266,6 +220,12 @@ function Movement.start(opts: any?)
 				end
 			end,
 			-- (the trial is a card in your life: straight there, not left standing in the city)
+			onTree = function()
+				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
+				if live.openTree then
+					live.openTree()
+				end
+			end,
 			onTrial = function()
 				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
 				if live.goLife then
@@ -568,33 +528,17 @@ function Movement.start(opts: any?)
 		end
 	end)
 
-	-- ── mounts (everyone's, drawn here) ──
-	local mounts: { [Model]: Model } = {}
-	local function seeMount(ch: Model)
-		local kind = ch:GetAttribute("Mounted")
-		local hum = ch:FindFirstChildOfClass("Humanoid")
-		local had = mounts[ch]
-		if kind and not had then
-			local m = buildMount(ch, tostring(kind))
-			if m then
-				mounts[ch] = m
-				if ch == player.Character and hum then
-					hum.HipHeight += RAISE
-				end
-			end
-		elseif not kind and had then
-			mounts[ch] = nil
-			pcall(function()
-				had:Destroy()
-			end)
-			if ch == player.Character and hum then
-				hum.HipHeight = math.max(0, hum.HipHeight - RAISE)
-			end
-		end
-	end
+	-- ── rides and mounts (everyone's, modelled and moved in client/RideModels) ──
+	pcall(function()
+		(require(script.Parent:WaitForChild("RideModels")) :: any).start()
+	end)
 	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
 	local function seeForm(ch: Model)
 		local t = tonumber(ch:GetAttribute("UpForm"))
+		-- (a Monarch's own form, where it has one: client/ReignFx)
+		if (require(script.Parent.ReignFx) :: any).form(ch, t) then
+			return
+		end
 		local old = ch:FindFirstChild("UpFormShell")
 		if not t and old then
 			old:Destroy()
@@ -625,18 +569,9 @@ function Movement.start(opts: any?)
 		end
 	end
 	local function watchCharacter(ch: Model)
-		seeMount(ch)
 		seeForm(ch)
-		ch:GetAttributeChangedSignal("Mounted"):Connect(function()
-			seeMount(ch)
-		end)
 		ch:GetAttributeChangedSignal("UpForm"):Connect(function()
 			seeForm(ch)
-		end)
-		ch.AncestryChanged:Connect(function()
-			if not ch.Parent then
-				mounts[ch] = nil
-			end
 		end)
 	end
 	local function watchPlayer(p: Player)
