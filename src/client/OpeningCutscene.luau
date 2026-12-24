@@ -354,7 +354,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		f.Parent = gui
 		return f
 	end
-	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8 })
+	-- (Active: while the film is up no press goes through it to the title building behind)
+	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8, Active = true })
 	local barTop = frame({ Name = "BarTop", Size = UDim2.fromScale(1, 0.085), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local barLow = frame({ Name = "BarLow", Size = UDim2.fromScale(1, 0.085), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local vp = Vector2.new(1280, 720)
@@ -1125,7 +1126,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	end
 	-- (the name on the dark until what's next is up, then away: this yields to nobody)
 	task.spawn(function()
-		barTop.Visible, barLow.Visible = false, false
+		barTop.Visible, barLow.Visible, skip.Visible = false, false, false
 		if o.ready then
 			if not logo then
 				logo = Logo.build(gui, { size = Logo.sizeFor(vp), z = 10 })
@@ -1141,6 +1142,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				task.wait(0.05)
 			end
 		end
+		fade.Active = false -- (from here the presses are the title's)
 		tween(fade, 0.45, { BackgroundTransparency = 1 })
 		if logo then
 			tween(logo.line, 0.2, { TextTransparency = 1 })

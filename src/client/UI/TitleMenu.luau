@@ -161,7 +161,9 @@ local function plainDoors(gui: Instance, env: any): any
 		end
 	end
 	local doors: { any } = { { "Play", "PLAY", born }, { "Tile_FRIENDS", "WITH FRIENDS", function()
-		if on.together then
+		if on.friends then
+			on.friends()
+		elseif on.together then
 			on.together(env.difficulty)
 		end
 	end }, { "More_SETTINGS", "SETTINGS", on.settings } }
@@ -326,18 +328,21 @@ function TitleMenu.show(parent: Instance, env: any): any
 			make("UIPadding", { PaddingTop = UDim.new(0, if short then 7 else 10) }, main)
 			make("TextLabel", { Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if short then -7 else -10), Size = UDim2.new(1, -20, 0, 18), BackgroundTransparency = 1, Text = sub, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.onAccent, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 8 }, main)
 		end
+		-- (the "Play with friends" window, where the app has one; else YOUR NEW LIFE, for several)
+		local function friends()
+			if on.friends then
+				on.friends()
+			else
+				together = true
+				openPage("new")
+			end
+		end
 		local mids: { any } = if env.hasLife
 			then { { "Tile_NEWLIFE", "NEW LIFE", function()
 				together = false
 				openPage("new")
-			end }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", function()
-				together = true
-				openPage("new")
-			end }, { "Tile_CREATE", "CHARACTER", on.character } }
-			else { { "Tile_FRIENDS", "WITH FRIENDS", function()
-				together = true
-				openPage("new")
-			end }, { "Tile_CREATE", "CHARACTER", on.character } }
+			end }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
+			else { { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
 		for i, m in mids do
 			local b = Kit.button({
 				name = m[1],
@@ -592,7 +597,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	-- a screen that turns or is resized draws itself again; B and Escape go back a page
 	local E0 = measure(parent)
 	pcall(function()
-		table.insert(conns, parent:GetPropertyChangedSignal("Size"):Connect(function()
+		local function sized()
 			task.defer(function()
 				if not alive then
 					return
@@ -603,7 +608,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 					draw()
 				end
 			end)
-		end))
+		end
+		-- (the size it was given, and the one it really has: that comes a frame later in a new screen)
+		local column = parent :: any
+		table.insert(conns, column:GetPropertyChangedSignal("Size"):Connect(sized))
+		table.insert(conns, column:GetPropertyChangedSignal("AbsoluteSize"):Connect(sized))
 	end)
 	pcall(function()
 		table.insert(conns, UserInputService.InputBegan:Connect(function(input)

@@ -10,6 +10,11 @@
 	     BE BORN twice is one life; a birth scene that breaks still ends in the life
 	  5. slots: another life, back again, another life in it, a slot cleared
 	  6. a figure is shown whole or as a plain body, never half built (client/FigureReady)
+	  8. all of it on a bad day: every question answered after 1.5 to 3 s, each answered with nothing
+	     once, no meshes allowed, no memory for them. No panel without anything on it, no figure
+	     without a limb, BE BORN and BACK work
+	  9. one screen after the other: nothing of the loading screen, the opening, the title or the
+	     creator is left in the next one, or takes a click in it
 	  7. the entry script itself (init.client): the opening hanging or breaking, the app breaking
 
 	(events are deferred and a new screen has no size in its first frame, as in a real place)
@@ -117,6 +122,41 @@ local function bodies(): (number, number)
 		end
 	end
 	return n, bad
+end
+
+-- (a panel big enough to be looked at, that shows nothing: no words, no picture, nobody)
+local function blanks(): { string }
+	local screenSize = { X = h.device.width, Y = h.device.height }
+	local out = {}
+	local function shows(d: any): boolean
+		for _, x in d:GetDescendants() do
+			if x:IsA("GuiObject") and h.visible(x) then
+				if (x:IsA("TextLabel") or x:IsA("TextButton") or x:IsA("TextBox")) and ((x.Text ~= "" and x.TextTransparency < 0.9) or (x:IsA("TextBox") and x.PlaceholderText ~= "")) then
+					return true
+				elseif (x:IsA("ImageLabel") or x:IsA("ImageButton")) and x.Image ~= "" and x.ImageTransparency < 0.9 then
+					return true
+				elseif x:IsA("ViewportFrame") and x:FindFirstChildWhichIsA("BasePart", true) and x.ImageTransparency < 0.9 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for _, d in h.realPlayerGui:GetDescendants() do
+		if d:IsA("Frame") or d:IsA("ScrollingFrame") then
+			if h.visible(d) and (d.BackgroundTransparency < 0.4 or d.Name == "Options" or d.Name == "Page") then
+				local size = h.wrap(d).AbsoluteSize
+				local ground = size.X >= screenSize.X * 0.9 and size.Y >= screenSize.Y * 0.9 -- (a backdrop: the whole screen is judged below)
+				if size.X >= 150 and size.Y >= 110 and not ground and not shows(d) then
+					table.insert(out, d:GetFullName():gsub("^.*PlayerGui%.", "") .. string.format(" (%d x %d)", size.X, size.Y))
+				end
+			end
+		end
+	end
+	if not shows(h.realPlayerGui) then
+		table.insert(out, "the whole screen")
+	end
+	return out
 end
 
 local function driver()
@@ -468,12 +508,172 @@ local function driver()
 		Garb.stats, Garb.ready = stats, ready
 	end
 	end)
+	section("8", function()
+	print("8. a bad day")
+	local Garb = h.require(h.sharedRoot.Hunter.GarbClient)
+	local stats, ready, failed = Garb.stats, Garb.ready, Garb.failed
+	local STEPS = { "where", "family", "body", "clothes", "extras", "when", "sins", "talent" }
+	local DAYS: { any } = {
+		{ "every answer takes 1.5 to 3 s", function()
+			local n = 0
+			return function()
+				n += 1
+				h.vtask.wait(1.5 + (n * 0.37) % 1.5)
+				return nil
+			end
+		end },
+		{ "each question is answered with nothing, once", function()
+			local had = {}
+			return function(action)
+				if not had[action] then
+					had[action] = true
+					return "nil"
+				end
+				return nil
+			end
+		end },
+		{ "no meshes allowed", function()
+			Garb.failed = true
+			return nil
+		end },
+		{ "no memory for meshes", function()
+			Garb.stats = function()
+				return { figures = { full = 0, mid = 0, far = 0, undressed = 1 } }
+			end
+			return nil
+		end },
+		{ "all of it together", function()
+			local n, had = 0, {}
+			Garb.stats = function()
+				return { figures = { full = 0, mid = 0, far = 0, undressed = 1 } }
+			end
+			return function(action)
+				n += 1
+				h.vtask.wait(1.5 + (n * 0.37) % 1.5)
+				if not had[action] then
+					had[action] = true
+					return "nil"
+				end
+				return nil
+			end
+		end },
+	}
+	for _, day in DAYS do
+		fresh()
+		h.session().life = nil
+		pcall(function()
+			h.session().profile.Data.life = nil
+		end)
+		rule = day[2]()
+		local empty: { [string]: string } = {}
+		local function seen(at: string)
+			for _, b in blanks() do
+				empty[b] = empty[b] or at
+			end
+		end
+		local limbless = 0
+		local function people(at: string)
+			local n, bad = bodies()
+			if bad > 0 or (n == 0 and at ~= "title" and at ~= "slots") then
+				limbless += 1
+				empty["nobody whole on the stage"] = at
+			end
+		end
+		start()
+		seen("the first frame")
+		local up = until_(menuUp, 60)
+		bind()
+		seen("title")
+		-- the slots, and back
+		h.press("More_SLOTS")
+		h.wait(0.1)
+		seen("slots, asked")
+		until_(function()
+			return h.has("Slot_1") or h.has("SlotsAgain")
+		end, 30)
+		if h.has("SlotsAgain") then
+			h.press("SlotsAgain")
+			until_(function()
+				return h.has("Slot_1")
+			end, 30)
+		end
+		seen("slots")
+		local slotsUp = h.has("Slot_1")
+		h.press("Back")
+		h.wait(0.5)
+		local back1 = menuUp()
+		-- the creator
+		local _ = h.press("Play") or h.press("Tile_NEWLIFE")
+		h.wait(0.3)
+		seen("your new life")
+		h.press("Go")
+		h.wait(0.1)
+		seen("the creator, its first moment")
+		h.wait(1)
+		people("the creator")
+		for _, id in STEPS do
+			h.press("Tab_" .. id)
+			h.wait(0.05)
+			seen(id .. ", its first moment")
+			h.wait(0.4)
+			seen(id)
+			people(id)
+		end
+		h.press("Back")
+		local back2 = until_(menuUp, 10) ~= nil
+		local _ = h.press("Play") or h.press("Tile_NEWLIFE")
+		h.wait(0.3)
+		h.press("Go")
+		h.wait(0.5)
+		for _ = 1, 2 do -- (a spin that was answered with nothing says so, and you spin again)
+			for _, w in { { "family", "FamilySpin", 9 }, { "talent", "TalentSpin", 11 } } do
+				local b = h.find("BeBorn")
+				if b and b:GetAttribute("Locked") then
+					h.press("Tab_" .. w[1])
+					h.wait(0.3)
+					if h.has(w[2]) and not (w[1] == "family" and h.has("NextStep")) then
+						h.press(w[2])
+						h.wait(w[3])
+					end
+				end
+			end
+		end
+		seen("talent, spun")
+		local made = asked.newLife or 0
+		local born = nil
+		for _ = 1, 3 do -- (an answer that never came says so, and you press again)
+			h.press("BeBorn")
+			born = until_(function()
+				return h.state and h.state.life ~= nil and h.state.life.alive and not h.has("QuickStart")
+			end, 15)
+			if born then
+				break
+			end
+		end
+		h.wait(1)
+		seen("your life")
+		rule = nil
+		h.settle()
+		local list = {}
+		for what, at in empty do
+			table.insert(list, what .. " at " .. at)
+		end
+		check(up ~= nil and slotsUp and back1 and back2, day[1] .. ": the menu, SLOTS, the creator, and BACK from each", string.format("menu %s, slots %s, back %s %s", tostring(up), tostring(slotsUp), tostring(back1), tostring(back2)))
+		check(#list == 0, day[1] .. ": nothing empty on the way, and your figure whole", table.concat(list, "; "))
+		check(born ~= nil and (asked.newLife or 0) - made <= 3, day[1] .. ": BE BORN begins the life", string.format("%s, asked %d times", tostring(born), (asked.newLife or 0) - made))
+		Garb.stats, Garb.ready, Garb.failed = stats, ready, failed
+		pcall(h.closeEvent)
+		pcall(h.clearPending)
+		h.closeSheets()
+	end
+	end)
 	section("7", function()
 	print("7. the entry script")
 	do
 		local LS = h.ui("LoadingScreen")
 		local FR = h.require(h.clientRoot.FigureReady)
 		local OC = h.require(h.clientRoot.OpeningCutscene)
+		local watch: (() -> ())? = nil -- (9: looked at every moment on the way in)
 		local function boot(name: string, fault: (() -> (() -> ())?)?, max: number)
 			fresh()
 			for _, d in h.realPlayerGui:GetChildren() do
@@ -496,6 +696,9 @@ local function driver()
 			end)
 			local first = h.has("BitLevelingLoading")
 			local t = until_(function()
+				if watch then
+					watch()
+				end
 				return menuUp() and not h.has("BitLevelingLoading") and not h.has("BitLevelingRescue")
 			end, max)
 			if undo then
@@ -505,6 +708,88 @@ local function driver()
 		end
 		h.require(h.clientRoot.HunterLive).start = function() end
 		local keep = OC.play
+		-- (9) what takes a click now: every button in sight that no higher screen's cover lies over,
+		-- by its screen
+		local function takers(): { [string]: string }
+			local covers, out = {}, {}
+			local screens = {}
+			for _, g in h.realPlayerGui:GetChildren() do
+				if g:IsA("ScreenGui") and g.Enabled then
+					table.insert(screens, g)
+				end
+			end
+			for _, g in screens do
+				for _, d in g:GetDescendants() do
+					if d:IsA("GuiObject") and (d.Active or d:IsA("GuiButton")) and h.visible(d) then
+						local size = h.wrap(d).AbsoluteSize
+						if size.X >= h.device.width * 0.98 and size.Y >= h.device.height * 0.9 then
+							covers[g] = true
+							break
+						end
+					end
+				end
+			end
+			for _, g in screens do
+				local under = false
+				for o in covers do
+					under = under or (o ~= g and o.DisplayOrder > g.DisplayOrder)
+				end
+				if not under then
+					for _, d in g:GetDescendants() do
+						if d:IsA("GuiButton") and h.visible(d) then
+							out[g.Name] = d:GetFullName():gsub("^.*PlayerGui%.", "")
+						end
+					end
+				end
+			end
+			return out
+		end
+		local function only(names: { string }): string?
+			local bad = {}
+			for screen, what in takers() do
+				if not table.find(names, screen) then
+					table.insert(bad, what)
+				end
+			end
+			return if #bad > 0 then table.concat(bad, ", ") else nil
+		end
+		local OPENING = { "OpeningCutsceneGui", "BitLevelingLoading", "BitLevelingRescue", "BitLevelingCurtain", "TitleWipe" }
+		local function pillOver(): string?
+			local mine, pills = {}, {}
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("GuiButton") and h.visible(d) then
+					local w = h.wrap(d)
+					local box = { d.Name, w.AbsolutePosition.X, w.AbsolutePosition.Y, w.AbsoluteSize.X, w.AbsoluteSize.Y }
+					if d:FindFirstAncestor("LifeSimQuickBar") then
+						table.insert(pills, box)
+					elseif d:FindFirstAncestor("LifeSimMain") and not (w.AbsoluteSize.X >= h.device.width * 0.9) then
+						table.insert(mine, box)
+					end
+				end
+			end
+			for _, a in pills do
+				for _, b in mine do
+					if a[2] < b[2] + b[4] - 1 and b[2] < a[2] + a[4] - 1 and a[3] < b[3] + b[5] - 1 and b[3] < a[3] + a[5] - 1 then
+						return a[1] .. " over " .. b[1]
+					end
+				end
+			end
+			return nil
+		end
+		local function left(names: { string }): string?
+			for _, n in names do
+				if h.realPlayerGui:FindFirstChild(n) then
+					return n
+				end
+			end
+			-- (the wings themselves stay, off the screen: nobody of the opening is left in them)
+			local wings = h.realPlayerGui:FindFirstChild("ActorsWings")
+			local who = wings and wings:FindFirstChildWhichIsA("Humanoid", true)
+			if who then
+				return "ActorsWings, " .. who:GetFullName()
+			end
+			return nil
+		end
 		OC.play = function(_p, _c, reveal)
 			reveal()
 			h.vtask.wait(3)
@@ -534,6 +819,53 @@ local function driver()
 		end
 		local first, t = boot("as it should be", nil, 60)
 		LS.show = set
+		print("9. one screen after the other")
+		h.wait(1.5)
+		check(left(OPENING) == nil, "at the title nothing of the loading screen or the opening is left", left(OPENING))
+		-- (the opening itself, for real this time)
+		OC.play = keep
+		local sceneClick, sceneSeen = nil, false
+		watch = function()
+			if h.has("BitLevelingLoading") then
+				sceneClick = sceneClick or only({ "BitLevelingLoading" })
+			elseif h.realPlayerGui:FindFirstChild("OpeningCutsceneGui") then
+				sceneSeen = true
+				if not h.realPlayerGui.OpeningCutsceneGui.Fade.Active then
+					return -- (its last half second, fading over a title that is up: the title's turn)
+				end
+				sceneClick = sceneClick or only({ "OpeningCutsceneGui" })
+			end
+		end
+		local t9 = h.now()
+		local _, tr = boot("the real opening", nil, 120)
+		until_(function()
+			watch()
+			return left(OPENING) == nil
+		end, 70)
+		watch = nil
+		print(string.format("        the opening %s, the menu after %.1f s", if sceneSeen then "had its turn" else "was left out", h.now() - t9))
+		check(sceneClick == nil, "while it loads and while the opening plays nothing else takes a click", sceneClick)
+		check(tr ~= nil and left(OPENING) == nil, "after the real opening none of it is left", left(OPENING))
+		check(only({ "LifeSimMain", "LifeSimQuickBar" }) == nil, "at the title only the title takes clicks", only({ "LifeSimMain", "LifeSimQuickBar" }))
+		check(pillOver() == nil, "at the title no pill (STORE, MOD) lies over a button of it", pillOver())
+		local _ = h.press("Play") or h.press("Tile_NEWLIFE")
+		h.wait(0.4)
+		check(pillOver() == nil, "on YOUR NEW LIFE no pill lies over a button of it", pillOver())
+		h.press("Go")
+		h.wait(1.5)
+		check(pillOver() == nil, "in the creator no pill lies over a button of it", pillOver())
+		local titleLeft = nil
+		for _, d in h.realPlayerGui:GetDescendants() do
+			if d.Name == "BitLevelingTitle" and d:IsA("GuiObject") and h.visible(d) then
+				titleLeft = d:GetFullName()
+			end
+		end
+		check(h.has("QuickStart") and titleLeft == nil, "in the creator nothing of the title shows", titleLeft or "no creator")
+		check(only({ "LifeSimMain", "LifeSimQuickBar" }) == nil, "in the creator nothing else takes clicks", only({ "LifeSimMain", "LifeSimQuickBar" }))
+		OC.play = function(_p, _c, reveal)
+			reveal()
+			h.vtask.wait(3)
+		end
 		local KFD = h.require(h.sharedRoot.Hunter.KitFromData)
 		local G = h.require(h.sharedRoot.Hunter.GarbClient)
 		print(string.format("        your character: %s, clothes %s/%s", table.concat(seen, " of "), tostring(G.failed), tostring(G.ready)))

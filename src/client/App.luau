@@ -3734,7 +3734,11 @@ end
 		-- phone every pill leads with its icon and keeps to a count, so the row fits beside them)
 		local small = false
 		pcall(function()
+			-- (a screen just made has no size until its first frame: the window's then)
 			local w = quickGui.AbsoluteSize.X
+			if w <= 1 then
+				w = workspace.CurrentCamera.ViewportSize.X
+			end
 			small = w > 1 and w < 700
 		end)
 		local bar = new("Frame", {
