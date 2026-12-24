@@ -63,6 +63,8 @@ Loader.globals = {
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
+local okShipped, errShipped = pcall(Loader.require, client.FxShipped)
+check(okShipped, "client/FxShipped loads here (" .. tostring(errShipped) .. ")")
 local Glow = Loader.require(client.WorldGlow)
 
 local function ghosted(p: any): boolean
@@ -81,9 +83,13 @@ local function look(root: any, where: string)
 		local got = Glow.dress(p)
 		if got then
 			kinds[got] = (kinds[got] or 0) + 1
+			if got == "cut" then
+				check(p.Shape ~= roblox.Enum.PartType.Block and p.Transparency == was, where .. ": " .. p.Name .. " is a " .. got .. " and no box")
+				continue
+			end
 			local rim = p:GetAttribute("Worn") == "rim"
 			check(rim or ghosted(p), where .. ": " .. p.Name .. " is dressed and its box is gone")
-			check(rim or p.Material ~= roblox.Enum.Material.Neon, where .. ": " .. p.Name .. " is no longer Neon under its light")
+			check(got == "bulb" or p.Material ~= roblox.Enum.Material.Neon, where .. ": " .. p.Name .. " is no longer Neon under its light")
 			check(p.Transparency == was, where .. ": " .. p.Name .. "'s own fade is left to the server")
 			local drawn = false
 			for _, d in p:GetDescendants() do
@@ -150,7 +156,7 @@ for _, row in {
 	{ "Seal", Vector3.new(22, 17, 1.6), "Glass", 0.35, "curtain" }, { "Bond", Vector3.new(0.5, 0.5, 14), "Neon", 0.3, "worn" }, { "HelpUp", Vector3.new(5, 0.3, 5), "Glass", 0.45, "worn" },
 	{ "GoalPit", Vector3.new(60, 0.7, 1.6), "Glass", 0.25, "worn" }, { "PowerCrystal3", Vector3.new(2.6, 6, 2.6), "Neon", 0.1, "gem" }, { "DenCrystal", Vector3.new(3.4, 12, 3.4), "Glass", 0.1, "gem" },
 	{ "SplitCore", Vector3.new(9, 4.8, 4.8), "Glass", 0.1, "worn", "Cylinder" }, { "WayOut", Vector3.new(1, 13, 13), "Glass", 0.35, "worn", "Cylinder" }, { "Duty_Crate", Vector3.new(3, 0.3, 3), "Neon", 0.35, "worn" },
-	{ "Glow", Vector3.new(3.6, 0.2, 2.2), "Neon", 0.35, "worn" }, { "WeakPoint2", Vector3.new(3, 3, 3), "Neon", 0.45, "worn", "Ball" },
+	{ "Glow", Vector3.new(3.6, 0.2, 2.2), "Neon", 0.35, "worn" }, { "Lantern", Vector3.new(2.6, 3.6, 2.6), "Neon", 0, "bulb" }, { "Crystal", Vector3.new(2, 7, 2), "Neon", 0, "cut" }, { "WeakPoint2", Vector3.new(3, 3, 3), "Neon", 0.45, "worn", "Ball" },
 } do
 	local p = piece(row[1], row[2], row[3], row[4], row[6])
 	check(Glow.dress(p) == row[5], row[1] .. " in play is drawn as " .. row[5])
@@ -173,7 +179,7 @@ end
 local rows = {}
 for name, r in left do
 	table.insert(rows, { name = name, n = r.n, big = r.big, size = r.size, at = r.at, known = r.known })
-	check(not r.known or r.big < 25, name .. " is one of WorldGlow's and was still a lit box (" .. r.size .. ", " .. r.at .. ")")
+	check(not r.known or r.big < 14, name .. " is one of WorldGlow's and was still a lit box (" .. r.size .. ", " .. r.at .. ")")
 end
 table.sort(rows, function(a, b)
 	return a.big * a.n > b.big * b.n

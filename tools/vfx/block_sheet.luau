@@ -10,7 +10,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
 local H = require("./fx_harness")
-local h = H.new({ tier = process.args[1] or "base", step = 1 / 30, noImages = true })
+local h = H.new({ tier = process.args[1] or "base", step = 1 / 30, noImages = true, random = true })
 h.capture = true
 local V, C3, CF = roblox.Vector3.new, roblox.Color3.fromRGB, roblox.CFrame
 local DT = 1 / 30

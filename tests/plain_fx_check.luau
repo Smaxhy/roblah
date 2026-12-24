@@ -40,7 +40,7 @@ for _, a in process.args do
 		end
 	end
 end
-local h = H.new({ tier = TIER, step = 1 / 30, noImages = true })
+local h = H.new({ tier = TIER, step = 1 / 30, noImages = true, random = true })
 local Shipped, Sprites, A = h.optional("FxShipped"), h.FxSprites, h.Abilities
 check(Shipped ~= nil, "client/FxShipped loads")
 
@@ -81,7 +81,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- 1b. nobody makes a lit part of their own without client/FxShipped to turn it into light. (What stands
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
-	["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
+	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
 	["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
@@ -103,14 +103,12 @@ h.onError = function(e)
 	table.insert(errors, tostring(e))
 end
 h.onWarn = h.onError
-local own: { [any]: boolean } = {} -- (what stands in the world: bodies, floors)
+-- (what stands in the world: a body, with its weapon. By attribute: Lune hands out a new face for the
+-- same instance each time, so it can't be a table's key)
 local function body(d: any): boolean
-	if own[d] then
-		return true
-	end
 	local m = d:FindFirstAncestorOfClass("Model")
 	while m do
-		if own[m] then
+		if m:GetAttribute("ABody") then
 			return true
 		end
 		m = m:FindFirstAncestorOfClass("Model")
@@ -174,7 +172,7 @@ local F = h.CombatFx
 local ELEMENTS = { "physical", "fire", "frost", "lightning", "earth", "holy", "void", "venom", "wind", "water", "life", "mana", "sound" }
 local function stand(base: string?, where: any?, stars: number?, shiny: boolean?): any
 	local m = h.rig(base or "plain_katana", where or V(0, 3, 5), stars or 2, shiny)
-	own[h.unwrap(m)] = true
+	h.unwrap(m):SetAttribute("ABody", true)
 	return m
 end
 
@@ -381,8 +379,8 @@ section("weapons", function()
 			SFX.contact(me, { step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
 			SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
 		end)
-		h.reset()
-		h.unwrap(me):Destroy()
+		h.reset() -- (everything standing goes with it)
+		WFX.parent = h.wrap(stage())
 	end
 	local me = stand("plain_katana", V(0, 3, 5), 5)
 	for fam in EFX.TOUCH do
@@ -464,11 +462,7 @@ end)
 
 for _, s in sections do
 	if not only or only[s[1]] then
-		own = {}
 		h.reset()
-		for _, d in h.workspace:GetDescendants() do
-			own[d] = true
-		end
 		local t = os.clock()
 		s[2]()
 		table.clear(steppers)

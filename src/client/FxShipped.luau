@@ -643,7 +643,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * 0.5 * 0.93
-			local w = max(0.05, size * (D.w or 0.03) * (1 - k * 0.5))
+			local w = clamp(size * (D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
 			local mid = pos + (if o.follow then o.follow() else Vector3.zero)
 			local turn = a0 + math.rad(o.spin or 0) * age
 			local c = 4 / 3 * math.tan(span / 4) * r
@@ -679,7 +679,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 					local s0, s1 = l.i * pi / 3, (l.i + 1) * pi / 3
 					local p0, p1 = o.at + (x * cos(s0) + u * sin(s0)) * size * 0.46, o.at + (x * cos(s1) + u * sin(s1)) * size * 0.46
 					bendTo(l, p0, p1 - p0, p1, p1 - p0, 0)
-					l.beam.Width0, l.beam.Width1 = size * 0.035, size * 0.035
+					l.beam.Width0, l.beam.Width1 = min(0.95, size * 0.035), min(0.95, size * 0.035)
 				end
 			end
 			veil(list, at(o.alpha, k, 1))
@@ -1030,7 +1030,15 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		local L, low = max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)
 		local W = s.X + s.Y + s.Z - L - low
 		if L <= 0.4 and p.Name ~= "Bar" and not as then
-			return false -- (a spark)
+			-- (a spark: it is one while it stays that small)
+			local grown: any
+			grown = p:GetPropertyChangedSignal("Size"):Connect(function()
+				if max(p.Size.X, p.Size.Y, p.Size.Z) > 0.45 then
+					grown:Disconnect()
+					FxShipped.wear(p, all, as)
+				end
+			end)
+			return false
 		end
 		local cylinder = shape == Enum.PartType.Cylinder
 		local kind = if as then "rod"

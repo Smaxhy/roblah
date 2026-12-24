@@ -10,7 +10,9 @@
 	  curtain   a door of light, a waterfall, a fall of fire: columns of light side by side with a
 	            slow run through them (KIND's `run`: down for water, up for fire and seals)
 	  worn      a line, a strip, a patch, a disc: client/FxShipped.wear
-	  gem       a crystal: a cut stone with a point at both ends, in place of an upright box
+	  gem       a crystal you fight or stand before: a cut stone with a point at both ends
+	  cut       the small crystals on the walls: one pointed piece each (they are hundreds)
+	  bulb      a lamp: a round light with a hot middle, or a small flame for a candle
 
 	Looked up by the part's name, so a plain wall or a lamp is never touched. A name with a number after
 	it counts as the name.
@@ -40,7 +42,7 @@ local FIRE, SPARKS, GLOW, SMOKE = DIR .. "fire_main.dds", DIR .. "fire_sparks_ma
 
 -- name -> how. fire = a curtain of fire has flames at its foot; mist = and one of water
 -- has mist; sheet = plain light behind the run, for one that hangs in a doorway
-local WORN, GEM = { kind = "worn" }, { kind = "gem" }
+local WORN, GEM, CUT, BULB = { kind = "worn" }, { kind = "gem" }, { kind = "cut" }, { kind = "bulb" }
 WorldGlow.KIND = {
 	-- (the red forest, the halls, the goals inside a Gate)
 	Flame = { kind = "fire" }, TorchFlame = { kind = "fire" }, ColdFlame = { kind = "fire" }, GoalFlame = { kind = "fire" }, FireBasket = { kind = "fire" },
@@ -53,10 +55,12 @@ WorldGlow.KIND = {
 	-- (a boss's game, a hard island, a hunt)
 	WeakPoint = WORN, RunePad = WORN, SplitCore = WORN, GatherMark = WORN, SpreadMark = WORN, ExitGate = WORN, WayOut = WORN, ["Rogue challenge"] = WORN,
 	Duty_ = WORN, ["Field recording "] = WORN,
-	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, StarShard = GEM, RoofCrystal = GEM,
+	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, 
+	Crystal = CUT, RoofCrystal = CUT, StarShard = CUT, Shard = CUT, Coral = CUT, Icicle = CUT,
+	Light = BULB, Lamp = BULB, LampHead = BULB, Lantern = BULB, PaperLantern = BULB, MastLamp = BULB, GraveLight = BULB, Pendant = WORN, ["Undercroft light"] = BULB,
 } :: { [string]: any }
 -- (what light and water are built of; big ones are made plain by Hunter/NeonRule before they get here)
-local LIT = { [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.SmoothPlastic] = true }
+local LIT = { Neon = true, Glass = true, SmoothPlastic = true }
 
 local function on(p: any, prop: string, f: () -> ())
 	pcall(function()
@@ -135,6 +139,30 @@ local function flames(p: any, host: any, wide: number, high: number)
 	return fire, sparks
 end
 
+-- the middle of a flame or a lamp: a soft light, there whatever loads
+local function heart(p: any, wide: number, high: number, clear: number)
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position, b.Position = V(0, -high * 0.6, 0), V(0, high * 0.55, 0)
+	a.Parent, b.Parent = p, p
+	local beam = Instance.new("Beam")
+	beam.Name = "Worn"
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+	beam.FaceCamera, beam.Segments = true, 1
+	beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1.6
+	beam.Width0, beam.Width1 = wide * 1.7, wide * 0.7
+	beam.Transparency = NumberSequence.new(clear)
+	local function look()
+		beam.Enabled = p.Transparency < 0.95
+		beam.Color = ColorSequence.new(p.Color)
+	end
+	look()
+	on(p, "Color", look)
+	on(p, "Transparency", look)
+	beam.Parent = p
+	return beam
+end
+
 local MAKE: { [string]: (any, any) -> boolean } = {}
 function MAKE.worn(p: any, _k: any): boolean
 	return Shipped.wear(p, true)
@@ -148,26 +176,8 @@ function MAKE.fire(p: any, _k: any): boolean
 	foot.Position = V(0, -s.Y * 0.42, 0)
 	foot.Parent = p
 	flames(p, foot, wide, high)
-	-- (its heart, a soft light that is there whatever loads)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = V(0, -s.Y * 0.6, 0), V(0, s.Y * 0.55, 0)
-	a.Parent, b.Parent = p, p
-	local beam = Instance.new("Beam")
-	beam.Name = "Worn"
-	beam.Attachment0, beam.Attachment1 = a, b
-	beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
-	beam.FaceCamera = true
-	beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1.6
-	beam.Width0, beam.Width1 = wide * 1.7, wide * 0.7
-	local function look()
-		beam.Enabled = p.Transparency < 0.95
-		beam.Color = ColorSequence.new(p.Color)
-		beam.Transparency = NumberSequence.new(0.35)
-	end
-	look()
-	on(p, "Color", look)
-	on(p, "Transparency", look)
-	beam.Parent = p
+	-- (its heart is there whatever loads)
+	heart(p, wide, high, 0.35)
 	hide(p)
 	return true
 end
@@ -335,6 +345,42 @@ function MAKE.gem(p: any, _k: any): boolean
 	return true
 end
 
+-- (this one changes the part's own shape, on this screen: nothing is added, nothing hidden)
+function MAKE.cut(p: any, _k: any): boolean
+	if p.Shape ~= Enum.PartType.Block or p.Material ~= Enum.Material.Neon then
+		return false
+	end
+	p.Shape = Enum.PartType.CornerWedge
+	p.Material = Enum.Material.Glass
+	return true
+end
+-- (a lamp is a round light with a hot middle, a candle a small flame; it stays Neon under it, for the
+-- mesh client/KitDresser may lay there takes its look from it)
+function MAKE.bulb(p: any, _k: any): boolean
+	local s = p.Size
+	if math.min(s.X, s.Y, s.Z) < 0.5 * math.max(s.X, s.Y, s.Z) or p.Material ~= Enum.Material.Neon then
+		return false -- (a strip light is a strip)
+	end
+	local wide, high = math.max(s.X, s.Z), s.Y
+	if p:GetAttribute("WorldRole") == "flame" and not low() then
+		local foot = Instance.new("Attachment")
+		foot.Name = "WorldFoot"
+		foot.Position = V(0, -high * 0.42, 0)
+		foot.Parent = p
+		local fire, sparks = flames(p, foot, wide * 0.8, high)
+		fire.Rate = 8
+		sparks:Destroy()
+		heart(p, wide, high, 0.35)
+	else
+		heart(p, wide * 1.3, high * 1.5, 0.3).Width1 = wide * 2.2
+		local core = heart(p, wide * 0.5, high * 0.8, 0)
+		core.Width1, core.Brightness = wide * 0.85, 2.6
+	end
+	Shipped.ghost(p)
+	p:SetAttribute("Worn", true)
+	return true
+end
+
 function WorldGlow.kindOf(p: any): any
 	local name = p.Name
 	local k = WorldGlow.KIND[name] or WorldGlow.KIND[(string.gsub(name, "%d+$", ""))]
@@ -348,7 +394,7 @@ function WorldGlow.dress(p: any): string?
 		return nil
 	end
 	local k = WorldGlow.kindOf(p)
-	if not k or not LIT[p.Material] or p:GetAttribute("Worn") then
+	if not k or not LIT[p.Material.Name] or p:GetAttribute("Worn") then
 		return nil
 	end
 	-- (the pieces of a monster or a weapon are welded: these stand where they were built)
