@@ -478,7 +478,12 @@ function Stage.new(opts: any?): any
 					table.insert(words, tostring(v))
 				end
 			end
-			table.insert(env.warnings, table.concat(words, " "))
+			local said = table.concat(words, " ")
+			-- (Hunter/MonsterKit's one line when EditableMesh isn't there: offline it never is)
+			if string.find(said, "[BitLeveling] kit: the monsters stay plain blocks:", 1, true) == 1 then
+				return
+			end
+			table.insert(env.warnings, said)
 		end,
 		print = if opts.loud then print else function() end,
 		tick = function()

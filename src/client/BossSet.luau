@@ -43,6 +43,7 @@ local function optional(name: string): any
 end
 local Dance: any = nil
 local Pieces: any = nil
+local Shipped: any = nil
 
 local function flat(v: Vector3): Vector3?
 	local f = V(v.X, 0, v.Z)
@@ -53,6 +54,7 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	Dance = Dance or optional("BossDance")
 	if Pieces == nil then
 		Pieces = optional("FxPieces") or false
+		Shipped = optional("FxShipped") or false
 	end
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: any
 	if not root then
@@ -320,7 +322,7 @@ function Stage:tick(t: number, dt: number)
 end
 
 -- ── the set ─────────────────────────────────────────────────────────────────────────────
-function Stage:block(size: Vector3, cf: CFrame, color: Color3, material: any?, class: string?, tr: number?): any
+function Stage:block(size: Vector3, cf: CFrame, color: Color3, material: any?, class: string?, tr: number?, round: boolean?): any
 	local ok, p = pcall(function()
 		local q = Instance.new(class or "Part") :: any
 		q.Name = "Set"
@@ -332,11 +334,15 @@ function Stage:block(size: Vector3, cf: CFrame, color: Color3, material: any?, c
 		q.Parent = self.S.folder
 		return q
 	end)
+	-- (a piece that is light is drawn as light, not as a lit block: a Beam on it, or it stays as it is)
+	if ok and Shipped and not round and p.Material == Enum.Material.Neon then
+		pcall(Shipped.wear, p)
+	end
 	return if ok then p else nil
 end
 -- (the same, round: an egg, a drop, a heap of snow)
 function Stage:round(size: Vector3, cf: CFrame, color: Color3, material: any?, tr: number?): any
-	local p = self:block(size, cf, color, material, nil, tr)
+	local p = self:block(size, cf, color, material, nil, tr, true)
 	if p then
 		local sm = Instance.new("SpecialMesh")
 		sm.MeshType = Enum.MeshType.Sphere
