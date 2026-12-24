@@ -3660,7 +3660,7 @@ function App.start()
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end
-				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "HunterCornerGui" } do
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "HunterCornerGui", "MovementGui" } do
 					local at = playerGui:FindFirstChild(g)
 					local o = at and at:FindFirstChild(name, true)
 					if o and o:IsA("GuiObject") and onScreen(o) then
@@ -3701,7 +3701,7 @@ function App.start()
 		return res
 	end
 
-	function actions.walkCity()
+	local function intoCity(to: string?)
     local life=state.life
     if not life or not life.alive or state.busy then return end
     local hw=life.hw or {}
@@ -3719,9 +3719,17 @@ function App.start()
         Alerts.push(if life.age<12 then "The city opens at 12, after Rank Day." elseif life.pending then "Answer your card first." else "Rank Day comes first. Press +1 YEAR.",{level="info"})
         return
     end
-    local res=call("hwWalk",{on=true})
+    local res=call("hwWalk",{on=true,to=to})
     if res and res.ok==false then Alerts.push(res.error or "Finish your activity first.",{level="info"}) end
+    if res and res.ok and res.toast then Alerts.push(res.toast,{level="info"}) end
 end
+	function actions.walkCity()
+		intoCity()
+	end
+	-- (NEXT GOAL is a Gate: straight to the nearest one you can go into, server hwWalk)
+	function actions.nextGate()
+		intoCity("gate")
+	end
     function actions.reopenTimeline()
         local res=call("restoreTimeline",{})
         if res and res.ok then applyResponse(res) end

@@ -53,8 +53,10 @@ local LOOSE = { floorlamp = true, plant = true, dummy = true, ride = true, water
 local lastArea = 0
 for tier = 0, 6 do
 	local plan = Plans[tier]
-	for _, rooms in { 0, 3 } do
-		print(string.format("%s, %d rooms added", plan.id, rooms))
+	local before = 0
+	for _, step in { { 0, 0 }, { 3, 0 }, { 3, 1 }, { 3, 2 }, { 3, 3 }, { 0, 1 }, { 0, 3 } } do
+		local rooms, finish = step[1], step[2]
+		print(string.format("%s, %d rooms added, done up %d", plan.id, rooms, finish))
 		local by = {}
 		for _, r in plan.rooms do
 			by[r.id] = r
@@ -62,7 +64,7 @@ for tier = 0, 6 do
 		local bad, tall, hang, tight = {}, {}, {}, {}
 		local boxes = {}
 		local walls = Shell.walls(plan)
-		local list = Homes.things(plan, rooms)
+		local list = Homes.things(plan, rooms, finish)
 		for _, t in list do
 			local s = Things.SIZE[t.kind]
 			local r = by[t.room]
@@ -256,7 +258,7 @@ for tier = 0, 6 do
 
 		-- the parts: what rests on what
 		local folder = roblox.Instance.new("Folder")
-		local ok, model, p = pcall(Homes.build, folder, tier, V.new(0, 0, 0), rooms, { ride = "gw_ride_sports" })
+		local ok, model, p = pcall(Homes.build, folder, tier, V.new(0, 0, 0), rooms, { ride = "gw_ride_sports", finish = finish, look = ({ "birch", "night", "dojo" })[finish] })
 		check(ok, "it builds", if ok then nil else model)
 		if ok then
 			local parts, tipped = {}, {}
@@ -306,9 +308,13 @@ for tier = 0, 6 do
 			check(#tipped == 0, "nothing is tipped over", table.concat(tipped, ", "))
 			local tris = PlaceInside.triangles(model)
 			print(string.format("        %d parts, %d triangles, %d spots", #parts, tris, #p.spots))
-			check(tris <= 26000, "under 26,000 triangles", tris)
+			check(tris <= 34000, "under 34,000 triangles", tris)
+			if finish > 0 and rooms == 3 then
+				check(#parts > before + 5, "doing it up shows: more in it than the step before", before .. " -> " .. #parts)
+			end
+			before = #parts
 		end
-		if rooms == 0 then
+		if rooms == 0 and finish == 0 then
 			local area = 0
 			for _, r in plan.rooms do
 				area += if r.out then 0 else (r.x1 - r.x0) * (r.z1 - r.z0)

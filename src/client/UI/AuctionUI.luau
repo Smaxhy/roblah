@@ -372,12 +372,14 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		return fresh
 	end
+	local asked = false -- (it has answered, or it has not)
 	local function act(action: string, payload: any, quiet: boolean?)
 		payload = payload or {}
 		if type(payload) == "table" and payload.query == nil and (action == "mkBid" or action == "mkBuy" or action == "mkCancel" or action == "mkSell" or action == "mkQuick" or action == "mkClaim") then
 			payload.query = q
 		end
 		local res = call(action, payload)
+		asked = true
 		if res and res.market then
 			market = res.market
 			fetchedAt = os.clock()
@@ -2131,7 +2133,17 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		timers = {}
 		orderN = 0
 		if not market then
-			note("Opening the Auction House...")
+			if asked then
+				Kit.again(body, "The Auction House didn't answer.", nextOrder(), function()
+					asked = false
+					render()
+					if refreshHook then
+						refreshHook()
+					end
+				end)
+			else
+				note("Opening the Auction House...")
+			end
 			return
 		end
 		local where

@@ -40,6 +40,44 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 end
 
 -- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.newLife(h: any, action: string, tab: string?)
+	h.waitFor(function()
+		return h.state.life ~= nil and h.state.life.alive
+	end, 30, "no life after the birth")
+	if h.has("SkipTutorial") then
+		h.press("SkipTutorial")
+		h.wait(0.4)
+	end
+	h.clearPending()
+	local L = h.ui("Layers")
+	for _ = 1, 4 do
+		if L.top() and not L.back() then
+			break
+		end
+		h.wait(0.3)
+	end
+	h.closeSheets()
+	h.actions[action]()
+	h.wait(1.2)
+	if tab then
+		h.press(tab)
+		h.wait(0.8)
+	end
+end
+function States.howTo(h: any, n: number)
+	if not h.has("HowToNext") then
+		h.waitFor(function()
+			return h.state.life ~= nil and h.state.life.alive
+		end, 30, "no life after the birth")
+		h.clearPending()
+		h.closeSheets()
+		h.actions.openHowTo()
+		h.wait(0.6)
+	end
+	h.press("Card" .. n)
+	h.wait(0.8)
+	h.assert(h.has("Presses"), "the card has no picture")
+end
 function States.together(h, trading: boolean)
 	local function call(name: string)
 		if name == "spotState" then
@@ -63,6 +101,15 @@ function States.together(h, trading: boolean)
 	h.wait(0.5)
 end
 
+-- the fight goes on: both sides whole again, so no picture of it ends it
+function States.fresh(h)
+	local life = h.serverLife()
+	local b = life and life.battle
+	if b then
+		b.hp = b.maxHp
+		life.stats.vitality = math.max(life.stats.vitality or 0, life.maxHealth or 100)
+	end
+end
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -241,7 +288,11 @@ local function namedPictures(h)
 			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
 			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
 			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
-			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and #name.Text * 6.9 <= 2 * name.AbsoluteSize.X * 0.92, "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (tests/flows_check presses through without laying a page out: no width to measure there)
+			local okW, wide = pcall(function()
+				return name.AbsoluteSize.X
+			end)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and (not okW or #name.Text * 6.9 <= 2 * wide * 0.92), "an option's name doesn't fit under its picture: " .. name.Text)
 			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
 			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
 		end
@@ -999,6 +1050,11 @@ local STATES = {
 			end, 30, "no life after the birth")
 			h.clearPending()
 			local gui = h.realPlayerGui:FindFirstChild("LifeSimModal")
+			if h.has("SkipTutorial") then
+				h.press("SkipTutorial")
+				h.wait(0.4)
+			end
+			h.closeSheets()
 			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
 			h.wait(0.6)
 			h.assert(h.has("Daily"), "no daily reward")
@@ -1008,6 +1064,71 @@ local STATES = {
 				h.dailyClose()
 				h.wait(0.4)
 			end
+		end,
+	},
+	-- A BRAND-NEW LIFE'S WINDOWS: each says what goes there and has the button for the first one
+	{
+		name = "new-jobs",
+		note = "Your life, the jobs of a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openLife", "Tab_Career")
+		end,
+	},
+	{
+		name = "new-gear",
+		note = "The bag of a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openGear", "Tab_bag")
+		end,
+	},
+	{
+		name = "new-friends",
+		note = "Players and friends, a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openCrew")
+		end,
+	},
+	{
+		name = "new-party",
+		note = "The party of a brand-new life: nobody yet.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openParty")
+		end,
+	},
+	{
+		name = "new-homes",
+		note = "My places, nothing owned.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openPlaces")
+		end,
+	},
+	{
+		name = "new-guild",
+		note = "Guilds, not in one.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openGuild")
+		end,
+	},
+	{
+		name = "new-news",
+		note = "Hunter news in the very first year.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openNews")
+		end,
+	},
+	{
+		name = "new-auction",
+		note = "The Auction House with nothing to sell.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openAuctionHouse", "Tab_sell")
 		end,
 	},
 	{
@@ -1579,6 +1700,55 @@ local STATES = {
 			h.assert(h.has("Alert"), "no card for the level's gear")
 		end,
 	},
+	-- HOW TO PLAY: six pictures with a line each (UI/HowTo)
+	{
+		name = "howto-life",
+		note = "HOW TO PLAY, 1 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 1)
+		end,
+	},
+	{
+		name = "howto-licence",
+		note = "HOW TO PLAY, 2 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 2)
+		end,
+	},
+	{
+		name = "howto-city",
+		note = "HOW TO PLAY, 3 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 3)
+		end,
+	},
+	{
+		name = "howto-gates",
+		note = "HOW TO PLAY, 4 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 4)
+		end,
+	},
+	{
+		name = "howto-fight",
+		note = "HOW TO PLAY, 5 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 5)
+		end,
+	},
+	{
+		name = "howto-strong",
+		note = "HOW TO PLAY, 6 of 6: a place with you in it, what you press there, one line.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.howTo(h, 6)
+		end,
+	},
 	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
 	-- the C-rank Fighter whose screen this is carried through it
 	{
@@ -2052,6 +2222,7 @@ local STATES = {
 		note = "A turn played: ATTACK, a tap on the timing bar, and the turn's line, the log and the Health bars after it.",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			if States.pack ~= "BitLeveling" then
 				h.assert(h.press("Move_1"), "no first move")
 				h.wait(3)
@@ -2082,6 +2253,7 @@ local STATES = {
 		note = "ORDERS: what your party does (your call, all out, protect me, heal me).",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			h.press("Back")
 			h.wait(0.3)
 			h.assert(h.press("Act_order"), "no ORDERS")
@@ -2094,6 +2266,7 @@ local STATES = {
 		note = "The timing bar after ATTACK: tap while the marker is in the bright zone (Space on a PC), dead centre for a critical.",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			h.assert(h.press("Order_protect"), "no PROTECT ME")
 			h.wait(0.4)
 			h.assert(h.press("Act_attack"), "no ATTACK")
@@ -3135,6 +3308,25 @@ local STATES = {
 			h.press("House_home_townhouse")
 			h.wait(0.3)
 			h.assert(h.has("MoveIn"), "a home in the list doesn't open")
+		end,
+	},
+	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
+			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
+			h.wait(0.5)
+			local at = h.find("Finish_1")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				list = list.Parent
+			end
+			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			h.wait(0.2)
 		end,
 	},
 	{

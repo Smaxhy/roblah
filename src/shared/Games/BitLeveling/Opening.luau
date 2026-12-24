@@ -505,6 +505,12 @@ function Opening.install(pack: any): any
 		local function goal(id: string, text: string, why: string, progress: number?): any
 			return { id = id, text = text, why = why, progress = if progress then math.clamp(progress, 0, 1) else nil, reward = reward(id) }
 		end
+		local function rankup(up: any): any
+			return {
+				id = "rankup", text = up.text, progress = up.progress, reward = up.reward,
+				why = up.why .. (if up.left > 0 then " Tap here to go to one." else ""), action = if up.left > 0 then "nextGate" else nil,
+			}
+		end
 		local R = Opening.rankDayAge(life)
 		local opening = op.thread and Opening.cardId(op.thread, 0)
 		if opening and not f.ot_open and (life.pending == opening or table.find(life.queue, opening)) then
@@ -517,7 +523,7 @@ function Opening.install(pack: any): any
 			return goal("do", "Try one thing in DO", "DO is how you train and learn. Better stats help you on Rank Day.")
 		end
 		local gates = not f.world_rewritten
-		if gates and not (f.rank_day or f.aw_done) then
+		if gates and not (f.rank_day or f.aw_done or f.licensed) then -- (a licence says they were read)
 			local left = math.max(1, R - age)
 			return goal("rank", string.format("Grow up to %d for Rank Day", R), string.format("%s, the orb will read you and give you a rank, E to S.", if left == 1 then "Next year" else "In " .. plural(left, "year", "years")), age / R)
 		end
@@ -537,7 +543,9 @@ function Opening.install(pack: any): any
 			end
 			local cleared = Opening.gatesCleared(life)
 			if cleared == 0 then
-				return goal("gate", "Clear your first Gate", "Enter City and look for a Gate. Step out of red marks, clear the hall, then beat the boss.")
+				local g = goal("gate", "Clear your first Gate", "Tap here to go to one. Step out of red marks, clear the hall, then beat the boss.")
+				g.action = "nextGate" -- (straight to a Gate you can go into: App, server hwWalk)
+				return g
 			end
 			for tier = 3, 1, -1 do
 				if f["up_ready_" .. tier] then
@@ -555,10 +563,12 @@ function Opening.install(pack: any): any
 			-- the next rank, and what it still asks (Engine/HunterWorld.reassessNeed): while it's near
 			local up = Opening.rankUp(sim, life)
 			if up and up.rank <= 3 then
-				return { id = "rankup", text = up.text, why = up.why, progress = up.progress, reward = up.reward }
+				return rankup(up)
 			end
 			if cleared < 3 then
-				return goal("gates3", "Clear 3 Gates", string.format("%d of 3 done. Each Gate gives XP, and XP grows your skill tree.", cleared), cleared / 3)
+				local g = goal("gates3", "Clear 3 Gates", string.format("%d of 3 done. Tap here to go to the next one. Gates give XP, and XP grows your skill tree.", cleared), cleared / 3)
+				g.action = "nextGate"
+				return g
 			end
 			local inGuild = (life.gd and life.gd.guild ~= nil) or life.career == "guild_hunter" or life.career == "elite_guild"
 			if not inGuild and age < 50 then
@@ -567,7 +577,7 @@ function Opening.install(pack: any): any
 		end
 		local up = if gates and f.licensed then Opening.rankUp(sim, life) else nil
 		if up and up.progress >= 0.5 then
-			return { id = "rankup", text = up.text, why = up.why, progress = up.progress, reward = up.reward }
+			return rankup(up)
 		end
 		-- the mystery
 		if op.thread and not f.ot_done then

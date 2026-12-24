@@ -146,6 +146,38 @@ local function dump(root)
 					break
 				end
 			end
+			-- (a guild's logo is drawn from frames: each one a thin tile on its sign, as Hunter/GuildLogo lays them)
+			for _, logo in p:GetChildren() do
+				if logo.Name == "GuildLogo" then
+					local host = p.Parent
+					local face, hs = V3.fromNormalId(p.Face), host.Size
+					local side = math.abs(face.X) > 0.5
+					local w, h, deep = if side then hs.Z else hs.X, hs.Y, if side then hs.X else hs.Z
+					local px = if logo.Size.X.Offset > 0 then logo.Size.X.Offset * h / p.CanvasSize.Y else math.min(w, h)
+					local base = cframeOf(host) * CF.new(face * (deep / 2)) * CF.Angles(0, if side then -face.X * math.pi / 2 elseif face.Z > 0.5 then math.pi else 0, 0)
+					local cy = (0.5 - logo.Position.Y.Scale) * h
+					for _, f in logo:GetChildren() do
+						if f:IsA("Frame") then
+							local corner = f:FindFirstChildOfClass("UICorner")
+							local fw, fh = f.Size.X.Scale * px, f.Size.Y.Scale * px
+							local round = corner and corner.CornerRadius.Scale >= 0.45 and math.abs(fw - fh) < 0.05 * fw
+							-- (looking at the face, right is -X of a frame that looks out of it)
+							local cf = base * CF.new((0.5 - f.Position.X.Scale) * px, cy + (0.5 - f.Position.Y.Scale) * px, -0.02 - f.ZIndex * 0.012) * CF.Angles(0, 0, math.rad(f.Rotation))
+							local size = { r2(fw), r2(fh), 0.01 }
+							if round then
+								cf, size = cf * CF.Angles(0, math.rad(90), 0), { 0.01, r2(fw), r2(fh) }
+							end
+							local c = { cf:GetComponents() }
+							for i, v in c do
+								c[i] = if i <= 3 then math.floor(v * 1e5 + 0.5) / 1e5 else v
+							end
+							parents[logo] = parents[logo] or nextId + 1
+							nextId = math.max(nextId, parents[logo])
+							table.insert(parts, { "LogoTile", size, c, { math.floor(f.BackgroundColor3.R * 255 + 0.5), math.floor(f.BackgroundColor3.G * 255 + 0.5), math.floor(f.BackgroundColor3.B * 255 + 0.5) }, "SmoothPlastic", if round then "Cylinder" else "Block", 0, parents[logo], 0, 0, 0, 0 })
+						end
+					end
+				end
+			end
 			if label then
 				local host = p.Parent
 				local c = { cframeOf(host):GetComponents() }
@@ -280,6 +312,28 @@ elseif what == "places" then
 			print(id, t, table.concat(n, " / "))
 		end
 	end
+elseif what == "logos" then
+	-- a guild's logo on its members' own doors (client/PlaceSets does the same)
+	local PL, GL = Loader.require(shared.Hunter.PlaceLook), Loader.require(shared.Hunter.GuildLogo)
+	local root = I.new("Folder")
+	for i, q in { { "guild_tower", 3, "shield.bend.crown.gold.wine" }, { "training_hall", 2, "hex.ring.wolf.ice.indigo" }, { "cafe", 2, "round.plain.paw.wine.cream" } } do
+		local logo = GL.read(q[3]) or GL.default(i * 7)
+		local set = PL.outside(root, CF.new((i - 2) * PL.W, 0, 0), q[1], q[2], { detail = "full", name = q[1], owner = "Mina", works = false, crest = GL.color(logo) })
+		for _, d in set.model:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Banner" then
+				d.Color = GL.color(logo):Lerp(roblox.Color3.new(0, 0, 0), 0.35)
+				GL.on(d, roblox.Enum.NormalId.Back, logo, 110)
+			end
+		end
+	end
+	local ground = I.new("Part")
+	ground.Size, ground.CFrame, ground.Color = V3.new(220, 1, 120), CF.new(0, -0.5, 20), roblox.Color3.fromRGB(120, 122, 126)
+	ground.Parent = root
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "logos", kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+		shot("street", V3.new(4, 9, 62), V3.new(0, 15, 0), 72),
+		shot("near", V3.new(-30, 14, 46), V3.new(-34, 26, 8), 62),
+	}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
 elseif what == "insides" then
 	-- the same places from the inside (Hunter/PlaceInside), with something on the set spots
 	local PI = Loader.require(shared.Hunter.PlaceInside)
@@ -383,9 +437,25 @@ elseif what == "smithy" then
 	table.insert(places, { id = "circle", kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
 		shot("front", V3.new(2, 8.5, 15), V3.new(0, 2.6, -1), 58),
 	}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+elseif what == "furniture" then
+	-- the set pieces a player buys (Hunter/PlaceInside.standing), nine of them against a wall
+	local PI = Loader.require(shared.Hunter.PlaceInside)
+	local root = I.new("Folder")
+	for k, item in { "f_records", "f_cat", "f_telescope", "f_arcade", "f_drinks", "f_crystal", "f_throne", "f_plant", "f_globe" } do
+		PI.standing(root, CF.new((k - 5) * 5.6, 0, 0) * CF.Angles(0, math.pi, 0), item, { name = "" })
+	end
+	for _, q in { { V3.new(60, 1, 40), V3.new(0, -0.5, 16), roblox.Color3.fromRGB(158, 118, 82) }, { V3.new(60, 14, 1), V3.new(0, 7, -2.4), roblox.Color3.fromRGB(176, 190, 170) } } do
+		local p = I.new("Part")
+		p.Size, p.CFrame, p.Color = q[1], CF.new(q[2]), q[3]
+		p.Parent = root
+	end
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "furniture", kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
+		shot("left", V3.new(-11, 6.4, 20), V3.new(-11, 3.6, 0), 62), shot("right", V3.new(11, 6.4, 20), V3.new(11, 3.6, 0), 62),
+	} })
 elseif what == "homes" then
 	-- the inside of each home (Hunter/HomePlans): coming in, and the whole floor with its roof off.
-	-- args: which homes ("1,2,3"; all of them if left out), how many rooms added
+	-- args: which homes ("1,2,3"; all of them if left out), how many rooms added, how it is done up (0..3), its colours
 	local Homes = Loader.require(server.HunterLive.Homes)
 	local PI = Loader.require(shared.Hunter.PlaceInside)
 	local FP = Loader.require(shared.Hunter.ForgePlace)
@@ -396,7 +466,7 @@ elseif what == "homes" then
 			continue
 		end
 		local root = I.new("Folder")
-		local m, p = Homes.build(root, tier, V3.new(0, 0, 0), added, { ride = "gw_ride_sports", crest = roblox.Color3.fromRGB(196, 74, 66), owner = "MINA" })
+		local m, p = Homes.build(root, tier, V3.new(0, 0, 0), added, { finish = tonumber(args[5]), look = args[6], logo = "shield.bend.flame.gold.wine", ride = "gw_ride_sports", crest = roblox.Color3.fromRGB(196, 74, 66), owner = "MINA" })
 		if Homes.dressBoard then
 			local HD = Loader.require(shared.Games.BitLeveling.Homes)
 			local nid = HL.ORDER[math.min(6, tier + 1)]
@@ -415,8 +485,16 @@ elseif what == "homes" then
 		local parts, lights, signs = dump(root)
 		print("home", tier, #parts, "parts", PI.triangles(root), "triangles")
 		local at = (s * CF.new(0, 3.4, 3)).Position
+		-- (and from a corner of its biggest room)
+		local big = nil
+		for _, r in p.plan.rooms do
+			if not r.out and (big == nil or (r.x1 - r.x0) * (r.z1 - r.z0) > (big.x1 - big.x0) * (big.z1 - big.z0)) then
+				big = r
+			end
+		end
 		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, moods = moods, shots = {
 			shot("in", at, (s * CF.new(if tier == 0 then -8 else -2, 0.6, -20)).Position, 84),
+			if big then shot("big", V3.new(big.x1 - 2, (big.y or 0) + 7.4, big.z1 - 2), V3.new((big.x0 + big.x1) / 2 - 2, (big.y or 0) + 4.2, (big.z0 + big.z1) / 2 - 2), 84) else nil,
 		} })
 		-- (the roof off: everything under eleven high, and nothing of the view)
 		for _, d in root:GetDescendants() do
@@ -443,8 +521,11 @@ elseif what == "homesout" then
 	-- the six homes from the street (Hunter/HomeLook): just bought, and with every room added
 	local HL = Loader.require(shared.Hunter.HomeLook)
 	for i, id in HL.ORDER do
-		for _, lv in { 1, 4 } do
-			if args[3] and tonumber(args[3]) ~= lv then
+		if args[4] and args[4] ~= id then
+			continue
+		end
+		for _, lv in { 1, 2, 4 } do
+			if (tonumber(args[3]) or lv) ~= lv or (lv == 2 and not args[4]) then
 				continue
 			end
 			local root = I.new("Folder")
@@ -455,7 +536,7 @@ elseif what == "homesout" then
 			local z = HL.SIZE[id]
 			local parts, lights, signs = dump(root)
 			local far = math.max(z.w * 0.62, z.h * 0.76)
-			table.insert(places, { id = "out" .. i .. (if lv == 1 then "a" else "b"), kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+			table.insert(places, { id = "out" .. i .. (if lv == 1 then "a" elseif lv == 4 then "b" else "ab"), kind = "city", parts = parts, lights = lights, signs = signs, shots = {
 				shot("street", V3.new(far * 0.42, math.max(9, z.h * 0.3), 18 + far), V3.new(0, z.h * 0.46, 0), 62),
 			}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
 		end

@@ -1010,7 +1010,7 @@ function LL.install(pack: any): any
 		end
 		if age >= 16 then
 			add("money", if (L.debt or 0) > 0 or life.money < 0 then 12 else 3)
-			add("trouble", if L.bar.trouble >= 40 then 16 elseif L.bar.trouble >= 16 then 7 else 0)
+			add("trouble", if L.bar.trouble >= 40 then 16 elseif L.bar.trouble >= 16 then 7 else 3)
 		end
 		if age >= 14 then
 			add("body", if age >= 45 then 5 elseif age >= 25 then 3 else 0)

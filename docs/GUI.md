@@ -100,7 +100,7 @@ and `Kit.back`, so change it there.
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
 | Empty | `Kit.empty(parent, "Your bids go here.", order, "market")` | one short line that says what goes here, and one button that gets the first: a way (`UI/Ways`: gate, shop, market, guild, party, invite, year, do), `{ "Words", fn }`, or `{ see = "Name" }` for a button already on the page |
-| A player | `Kit.face{ id, name, size, ring }` | their Roblox picture, round; the first letter of their name until it is there |
+| A player | `Kit.who{ id, name, size, ring }` | their Roblox picture, round; the first letter of their name until it is there |
 | Someone asks you | `Kit.question{ who, title, sub, yes, no }` | the only card with an accent edge: their face, what they want, yes and no side by side |
 | No answer | `Kit.again(parent, "...", order, onClick)` | what didn't load, and TRY AGAIN. A window waiting on the server says "Loading..." at once and is never blank |
 | A guild's logo | `GuildLogo.draw(parent, logo, { size, position })` (shared/Hunter/GuildLogo) | wherever a player's guild is named. Five preset ids, checked with `GuildLogo.ok`; never a picture |
