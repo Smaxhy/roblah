@@ -209,10 +209,12 @@ end
 -- (a ScreenGui that keeps Roblox's top bar inset draws its children that much lower)
 local function insetOf(piece: GuiObject): number
 	local g = piece:FindFirstAncestorOfClass("ScreenGui")
-	if g and not g.IgnoreGuiInset then
+	if g then
 		local ok, top = pcall(function()
-			local inset = game:GetService("GuiService"):GetGuiInset()
-			return inset.Y
+			if g.IgnoreGuiInset then
+				return 0
+			end
+			return game:GetService("GuiService"):GetGuiInset().Y
 		end)
 		return if ok and type(top) == "number" then top else 0
 	end
