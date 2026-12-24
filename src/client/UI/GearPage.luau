@@ -73,7 +73,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 	local width = Kit.sizeOf(content).X / scale -- (also in the moment before it is laid out)
 	local wide = width >= 700
 	local scroller = content:FindFirstAncestorWhichIsA("ScrollingFrame")
-	local room = if scroller then Kit.sizeOf(scroller).Y / scale - (if wide then 70 else 134) else 430
+	-- (a sheet is as tall as what it holds: the room there could be, not the room there is)
+	local most = scroller and tonumber(scroller:GetAttribute("Full"))
+	local room = if scroller then (most or Kit.sizeOf(scroller).Y / scale) - (if wide then 70 else 134) else 430
 	local H = math.clamp(room, 400, 580)
 
 	-- ── what there is ──
@@ -352,7 +354,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		local leftW = if wide then width - 314 else width
 		local gap = if wide then 8 else 6
-		local px = if wide then math.floor(math.min(84, (H - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
+		-- (who you are stands over the picture, what you are made of under it: nothing lies on you)
+		local plateH, stripH = 50, 48
+		local px = if wide then math.floor(math.min(84, (H - plateH - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
 		local tall = px * 6 + gap * 5
 		local midW = leftW - 2 * (px + 14)
 		-- (a phone: the last row gets the whole width, so its places are as big as the others and
@@ -365,8 +369,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local footH = footRows * (fpx + gap)
 		local figureH = if wide then tall - footH else tall
 		local all = if wide then tall else tall + footH
-		local slots = new("Frame", { Name = "WornSlots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, all), ZIndex = 2, Parent = left })
-		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, figureH), framing = "full", chart = true, zIndex = 2 })
+		local slots = new("Frame", { Name = "WornSlots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, all), LayoutOrder = 2, ZIndex = 2, Parent = left })
+		Kit.list(6).Parent = left
+		local plate = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, plateH - 6), LayoutOrder = 1, ZIndex = 2, Parent = left })
+		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, figureH - stripH), framing = "full", chart = true, zIndex = 2 })
 		-- (the place you stand in: your class's crest behind you, its light coming up from the floor)
 		local class = HunterUi.lifeClass(life)
 		local def = class and Theme.classes[string.lower(class)]
@@ -381,12 +387,12 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		crest.Parent = floor
 		figure.frame.BackgroundTransparency = 1
 		figure.frame.Position = UDim2.fromOffset(px + 14, 0)
-		figure.frame.Size = UDim2.new(1, -2 * (px + 14), 0, figureH)
+		figure.frame.Size = UDim2.new(1, -2 * (px + 14), 0, figureH - stripH)
 		figure.frame.Parent = slots
 		figure:set(life.appearance)
-		-- (who you are, over your head: your name, your rank and your class)
+		-- (who you are: your name, your rank and your class)
 		do
-			local tag = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, if wide then -124 else -72, 0, 44), ZIndex = 5, Parent = figure.frame })
+			local tag = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 0), Size = UDim2.new(1, if wide then -124 else -110, 0, 44), ZIndex = 5, Parent = plate })
 			new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), Text = (tostring(life.first or "") .. " " .. tostring(life.last or "")), FontFace = F.title, TextSize = if wide then 22 else 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5, Parent = tag })
 			local rank = HunterUi.lifeRank(life)
 			local rx = 0
@@ -402,7 +408,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		-- (and what you are made of, at your feet: every stat, one line)
 		local S = ctx.info and ctx.info.stats
 		if S and S.order and type(life.stats) == "table" then
-			local strip = new("Frame", { Name = "StatStrip", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.18, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), ZIndex = 5, Parent = figure.frame }, { Kit.corner(8) })
+			local strip = new("Frame", { Name = "StatStrip", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.18, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0, 40), ZIndex = 5, Parent = floor }, { Kit.corner(8) })
 			for i, key in S.order do
 				local d = S.defs[key] or {}
 				local cell = new("Frame", { Name = "Stat_" .. key, BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) / #S.order, 0), Size = UDim2.fromScale(1 / #S.order, 1), ZIndex = 5, Parent = strip })
@@ -450,7 +456,6 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			return a.worn > b.worn
 		end)
 		if #begun > 0 then
-			Kit.list(10).Parent = left
 			for i = 1, math.min(#begun, if wide then 2 else 3) do
 				local st = begun[i]
 				local now, nextUp = nil, nil
@@ -564,9 +569,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		show()
 		if can(ctx, "openWardrobe") then
-			Kit.button({ name = "Look", text = if wide then "Change look" else "Look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(if wide then 100 else 54, 30), position = UDim2.new(1, -8, 0, 8), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
+			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(104, 40), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
 				ctx.actions.openWardrobe()
-			end }).Parent = figure.frame
+			end }).Parent = plate
 		end
 	end
 

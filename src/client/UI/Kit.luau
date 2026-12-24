@@ -2197,6 +2197,15 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	end
 	Kit.onChange(list, "AbsoluteContentSize", fit)
 	Kit.onChange(body, "Size", fit)
+	-- (something laid over the page, a gift to pick: it needs the whole window while it is there)
+	pcall(function()
+		frame.ChildAdded:Connect(function()
+			task.defer(fit)
+		end)
+		frame.ChildRemoved:Connect(function()
+			task.defer(fit)
+		end)
+	end)
 	Kit.onChange(body, "Visible", fit)
 	return { fit = fit }
 end

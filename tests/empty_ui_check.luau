@@ -10,10 +10,12 @@
 	no party, no guild), the same one in the city, and all of it with a server that doesn't answer.
 	Each window is opened and each of its tabs pressed. FAILS on a window with nothing in it, on
 	"Nothing yet" with no button beside it, on a line too long to read, on "Loading..." that stays,
-	and on a button of an empty window that does nothing.
+	and on a button of an empty window that does nothing. Then every window is laid out for real
+	(tools/gui_render) and FAILS when less than half of its height has something in it.
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local args = {}
 for i, a in process.args do
 	if string.sub(a, 1, 2) == "--" then
@@ -90,6 +92,7 @@ if not args.device then
 	end
 	ways["do"] = true
 	local lone, open = {}, {}
+	local soon = fs.readFile("src/client/UI/Soon.luau")
 	local function each(dir: string)
 		for _, name in fs.readDir(dir) do
 			local p = dir .. "/" .. name
@@ -105,7 +108,23 @@ if not args.device then
 					local isEmpty = string.find(l, "%.empty%(") ~= nil
 					if isEmpty then
 						if not (string.find(l, "Loading") or string.find(l, "Counting your") or string.find(l, "is coming up") or string.find(l, "Start a life to") or string.find(l, "Try a shorter word")) then
-							local id = string.match(l, ', "(%a+)"%)')
+							-- (its way, then the cards of UI/Soon; a window's cards may stand without a way.
+							-- "+1 year" belongs to the life's own page, not to a window)
+							local id, cards = string.match(l, ', "?(%a+)"?, "(%a+)"%)')
+							if not id then
+								id = string.match(l, ', "(%a+)"%)')
+							end
+							if cards and not string.find(soon, "\n\t" .. cards .. " = {", 1, true) then
+								table.insert(open, name .. ":" .. n .. " (no such cards: " .. cards .. ")")
+							elseif id == "year" and name ~= "SidePanel.luau" then
+								table.insert(open, name .. ":" .. n .. " (+1 year in a window)")
+							end
+							if id == "nil" and cards then
+								continue
+							end
+							if string.find(l, 'nil, if kind == "main" then "story" else "side")', 1, true) then
+								continue
+							end
 							if not ((id and ways[id]) or string.find(l, ", { [\"s]") or string.find(l, "then { [\"s].* else [\"{]") or string.find(l, "then \"%a+\" else {")) then
 								table.insert(open, name .. ":" .. n)
 							elseif id and not ways[id] then
@@ -151,9 +170,10 @@ local h = Rig.boot(args.device, { pack = "BitLeveling" })
 local TOUCH = Rig.DEVICES[args.device].touch == true
 local PARTS = if args.where then string.split(args.where, ",") else { "new", "licence", "city", "dead" }
 local finished = false
-if args.dump then
-	fs.writeDir(args.dump)
-end
+local OUT = (args.dump or "tools/ui/shots/empty_fill") .. "/" .. args.device
+pcall(fs.removeDir, OUT)
+fs.writeDir(OUT)
+local pages: { [string]: string } = {}
 
 local function eachSeen(root: any, fn: (any) -> ())
 	local function down(o: any)
@@ -302,7 +322,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				if #t > 92 then
 					table.insert(bad, #t .. " letters: " .. t)
 				end
-				if not (o:FindFirstChild("EmptyGo") or (way and shownButtons[way])) then
+				if not (o:FindFirstChild("EmptyGo") or o:FindFirstChild("Later") or (way and shownButtons[way])) then
 					table.insert(bad, "no button: " .. t)
 				end
 				local go = o:FindFirstChild("EmptyGo")
@@ -324,8 +344,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end
 		end
 		check(#bad == 0, name, table.concat(bad, "\n          "))
-		if args.dump then
-			fs.writeFile(args.dump .. "/" .. string.gsub(string.lower(name), "[^%w]+", "-") .. ".json", Rig.dump(h, name, "empty_ui_check"))
+		-- (how full it is, in the real layout: at the end, all of them in one go)
+		if root and not dead then
+			local file = string.gsub(string.lower(name), "[^%w]+", "-")
+			root:SetAttribute("FillRoot", true)
+			fs.writeFile(OUT .. "/" .. file .. ".json", Rig.dump(h, file, "empty_ui_check"))
+			root:SetAttribute("FillRoot", nil)
+			pages[file] = name
 		end
 	end
 	-- ... and the pages behind its tabs
@@ -546,6 +571,32 @@ if not ok0 or not finished then
 	check(false, "the check ran to the end", err0)
 	for i = math.max(1, #h.errors - 2), #h.errors do
 		print("        " .. string.sub(tostring(h.errors[i]), 1, 400))
+	end
+end
+print("\nhow full each window is (" .. args.device .. ")")
+do
+	local r = process.exec("node", { "tools/gui_render/shoot.js", "--dump", OUT, "--textlint", OUT .. "/fill.json", "--fill", "--no-png", "--bg", "dark", "--scale", "1" }, {})
+	local ok, res = pcall(function()
+		return serde.decode("json", fs.readFile(OUT .. "/fill.json"))
+	end)
+	check(r.ok and ok, "every window laid out", string.sub(r.stderr, -300))
+	local n, worst = 0, {}
+	for _, x in if ok then res.results else {} do
+		if x.fill then
+			n += 1
+			local name = pages[x.state] or x.state
+			table.insert(worst, { x.fill.fill, string.format("%3d%%  %s (%d px high)", math.floor(x.fill.fill * 100), name, x.fill.height) })
+			if x.fill.fill < 0.5 then
+				check(false, name .. ": at least half of its height has something in it", string.format("%d%% of %d px", math.floor(x.fill.fill * 100), x.fill.height))
+			end
+		end
+	end
+	check(n > 0, n .. " windows at least half full")
+	table.sort(worst, function(a, b)
+		return a[1] < b[1]
+	end)
+	for i = 1, math.min(8, #worst) do
+		print("          " .. worst[i][2])
 	end
 end
 print("\nwhat the empty ones say (" .. args.device .. ")")

@@ -604,6 +604,9 @@ function App.start()
 
 	local hud = Hud.build(ctx, mainColumn)
 	ctx.hud = hud
+	Alerts.room = function(h: number)
+		return hud:roomForAlert(h)
+	end
 	-- (v0.19) PARTY on the life screen, beside this year's DO and PEOPLE: who's with you (a pack
 	-- with a party only: the life's view has `party`)
 	do

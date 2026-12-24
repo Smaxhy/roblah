@@ -64,8 +64,8 @@ local Soon: { [string]: { any } } = {
 		{ title = "City news", line = "Gates, bosses and big days.", icon = "tab.city" },
 	},
 	bigGates = {
-		{ title = "B-rank Gates and up", line = "Too big for one Hunter, so guilds bid for them.", icon = "act.gate" },
-		{ title = "Your bid", line = "Win, and the Gate and all in it is yours.", icon = "act.medal" },
+		{ title = "A-rank and S-rank Gates", line = "The Association sells some of them.", icon = "act.gate" },
+		{ title = "Your bid", line = "Win, and only you may go in.", icon = "act.medal" },
 	},
 	alerts = {
 		{ title = "A Gate near you", line = "Go, or let someone else take it.", icon = "act.gate" },

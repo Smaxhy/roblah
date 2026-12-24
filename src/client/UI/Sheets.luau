@@ -82,7 +82,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	local frame = if page then Kit.FRAME.page else Kit.FRAME.card
 	local inner: number? = nil -- (hug: what the page holds, in its own pixels)
 	local full = 600 -- (how tall it could be, in its own pixels)
-	local function fit()
+	local function fit(soft: boolean?)
+		local function size(to: UDim2)
+			if soft then
+				Kit.tween(panel, 0.16, { Size = to })
+			else
+				panel.Size = to
+			end
+		end
 		local all = if gui then gui.AbsoluteSize else (layer :: any).AbsoluteSize
 		if all.X <= 0 then
 			return
@@ -100,7 +107,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		if low then
 			local share = if page then 0.89 else 0.75
 			full = all.Y * share / k
-			panel.Size = if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(all.Y * 0.4 / k, inner)) else UDim2.new(1, 0, share, 0)
+			size(if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(all.Y * 0.4 / k, inner)) else UDim2.new(1, 0, share, 0))
 			rest = UDim2.fromScale(0.5, 1)
 		else
 			local w, h = math.min(most.X, all.X * 0.94) / k, math.min(most.Y, (all.Y + bar) * 0.88) / k
@@ -108,7 +115,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			if inner then
 				h = math.min(h, math.max(all.Y * 0.4 / k, inner))
 			end
-			panel.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
+			size(UDim2.fromOffset(math.floor(w), math.floor(h)))
 			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
 	end
@@ -320,11 +327,16 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end
 		h += HEAD + 2 + 32 -- (the head, and the page's own edges)
 		if inner == nil or math.abs(h - inner) > 1 then
+			local first = inner == nil
 			inner = h
-			fit()
+			fit(not first)
 			content:SetAttribute("Full", full - HEAD - 2)
 			if not low then
-				panel.Position = rest
+				if first then
+					panel.Position = rest
+				else
+					Kit.tween(panel, 0.16, { Position = rest })
+				end
 			end
 		end
 	end
