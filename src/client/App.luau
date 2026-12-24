@@ -729,6 +729,10 @@ function App.start()
 	-- the big moments of a life, on the one stage (UI/Moments: docs/GUI.md)
 	ctx.moment = function(opts: any): any
 		local layer = opts.layer or cinemaGui
+		local sting = ({ class = "awakening", subclass = "awakening", rank = "rankUp", exam = "rankUp" })[opts.kind or ""]
+		if sting then
+			Music.sting(sting)
+		end
 		return require(script.Parent:WaitForChild("UI"):WaitForChild("Moments")).play(layer, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
@@ -953,6 +957,8 @@ function App.start()
 			local mood = nil
 			if currentScreen == "death" then
 				mood = places.death
+			elseif currentScreen == "quick" or currentScreen == "newLife" or currentScreen == "lobby" then
+				mood = places.creator
 			elseif currentScreen ~= "hud" then
 				mood = places.menu
 			elseif life then
@@ -967,8 +973,12 @@ function App.start()
 					mood = mcfg.worldEventTones[state.world.tone or ""]
 				elseif d and d.music then
 					mood = d.music
+				elseif Music.grieving(life) then
+					mood = places.sad
 				elseif life.age < 13 then
 					mood = places.childhood
+				elseif life.age < 18 then
+					mood = places.school
 				elseif life.side and life.side.rich then
 					mood = places.charter
 				else
@@ -4170,6 +4180,9 @@ end
 		end
 		-- (guild wars, trades, parties: UI/GuildWar, UI/Together)
 		if payload.guildWar or payload.guildWarOffer then
+			pcall(function()
+				(require(script.Parent:WaitForChild("MusicWatch", 2)) :: any).guildWar(payload.guildWar)
+			end)
 			pcall(function()
 				(require(UI:WaitForChild("GuildWar", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
