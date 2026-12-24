@@ -200,7 +200,7 @@ function Red.install(C: any): any
 			end
 			m.boss = boss ~= nil or nil
 			if L.tuneMob then
-				pcall(L.tuneMob, m, crew(), rank, if boss then "boss" else nil)
+				pcall(L.tuneMob, m, crew(), rank, if boss then "boss" else nil, inst.foe ~= nil and inst.foe.answers == true)
 			end
 			m.def = table.clone(m.def)
 			local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (F.party - 1))
@@ -211,9 +211,10 @@ function Red.install(C: any): any
 				hpK = Monsters.RANK_HP[rank] / def0.hp * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(F.party) * N.boss.hp[rank] * (if over then N.above.boss else 1)
 				dmgK = Monsters.RANK_DMG[rank] / def0.dmg * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (if over then N.above.dmg else 1)
 			end
-			-- (High-Danger, and the life's difficulty: Easy's are softer, Extreme's harder)
-			hpK *= C.dangerHp(inst)
-			dmgK *= C.dangerDmg(inst)
+			-- (High-Danger, and the hardest difficulty anyone in here plays)
+			local foe = inst.foe or {}
+			hpK *= C.dangerHp(inst) * (if boss then foe.bossHp or 1 else 1)
+			dmgK *= C.dangerDmg(inst) * (if boss then foe.bossDmg or 1 else 1)
 			m.hum.MaxHealth = math.max(10, math.floor(m.hum.MaxHealth * hpK))
 			m.hum.Health = m.hum.MaxHealth
 			m.def.dmg *= dmgK

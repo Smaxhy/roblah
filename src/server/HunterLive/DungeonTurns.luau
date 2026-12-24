@@ -511,7 +511,7 @@ function Turns.install(X: any): any
 			m.turned = "gilded"
 			toughen(m, T.gilded.hp)
 			named(m, "The gilded one", rgb(255, 210, 90), true)
-			turn.m, turn.left = m, T.gilded.pieces
+			turn.m, turn.left, turn.at = m, T.gilded.pieces, posOf(m)
 		end,
 		step = function(inst: any, room: any, turn: any)
 			local m = turn.m
@@ -676,7 +676,7 @@ function Turns.install(X: any): any
 			m.turned = "bounty"
 			toughen(m, T.bounty.hp)
 			turn.who = NAMES[(inst.id + room.index * 3) % #NAMES + 1]
-			turn.m, turn.till = m, now + T.bounty.clock
+			turn.m, turn.till, turn.at = m, now + T.bounty.clock, posOf(m)
 			turn.words = named(m, turn.who, rgb(200, 150, 255), true)
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)

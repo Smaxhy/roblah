@@ -80,6 +80,7 @@ elseif process.env.RED_KINDS then
 	fs.writeFile(KEPT, net.encode("json", kinds))
 end
 
+local FOE: any = {} -- (the difficulty's, Games/BitLeveling/Spec: none is Medium's)
 local function night(read: number, count: number, skill: string, way: string, seed: number): (boolean, any)
 	local s = seed * 7919 + 17
 	local function R(): number
@@ -115,8 +116,8 @@ local function night(read: number, count: number, skill: string, way: string, se
 	table.sort(leads)
 	local php, pdmg = Scaling.pressure(leads[math.ceil(#leads / 2)])
 	local bhp, bdmg = Scaling.pressure(leads[math.ceil(#leads / 2)], "boss")
-	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * php
-	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * pdmg
+	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * php * (FOE.hp or 1)
+	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * pdmg * (FOE.dmg or 1)
 	local pool: any = {}
 	local t, stop = 0, N.minutes[rank] * 60
 	local log: any = { downs = 0, kills = 0, bosses = 0 }
@@ -186,9 +187,9 @@ local function night(read: number, count: number, skill: string, way: string, se
 		end
 		if #bosses > 0 and not boss and t >= goAt and #pool <= 1 then
 			local id = table.remove(bosses, 1)
-			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * bhp * (if over then N.above.boss else 1), angry = log.bosses > 0 }
+			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * bhp * (FOE.hp or 1) * (FOE.bossHp or 1) * (if over then N.above.boss else 1), angry = log.bosses > 0 }
 			boss.hp = boss.max
-			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
+			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (FOE.dmg or 1) * (FOE.bossDmg or 1) * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
 			boss.next = t + 6
 			boss.swing = t + 4
 			add(if id == "elf" then ELF else BEAR, if boss.angry then 0 elseif id == "elf" then 8 else 3)
@@ -427,6 +428,20 @@ between("holdmiddling1", 0, 0.2, "alone and not: hardly ever")
 between("bothwell4", 0.12, 0.6, "both of them, four who play well")
 between("bothwell1", 0, 0.12, "both of them alone: almost nobody")
 check(sum.bothwell4.all < sum.holdwell4.all * 0.75, "killing both is much harder than holding out")
+if process.args[1] ~= "feel" then
+	-- the four difficulties (a read of D and one of A): Easy kinder, Extreme for a crew that knows what it's doing
+	print("the difficulties, four who play well, holding out")
+	local spec = env.S.pack and env.S.pack.difficulties or env.S.sim.pack.difficulties
+	local rates = {}
+	for _, id in spec.order do
+		FOE = spec[id].foe or {}
+		rates[id] = (rate(2, 4, "well", "hold") + rate(5, 4, "well", "hold")) / 2
+		print(string.format("        %s: %.0f%%", tostring(spec[id].name), rates[id] * 100))
+	end
+	FOE = {}
+	local a, b = rates[spec.order[1]], rates[spec.order[#spec.order]]
+	check(a > b and a > 0.75, "the easiest is kind, and the hardest is the hardest", string.format("%.0f%% and %.0f%%", a * 100, b * 100))
+end
 print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
 for read = 1, 6 do
 	local rank, k = math.min(6, read + 1), kinds[read].fighter
