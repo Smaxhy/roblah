@@ -120,6 +120,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local tabs: any
 	local panel = new("Frame", { Name = "Panel", BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 11, Parent = root })
 	local body = new("ScrollingFrame", { Name = "Body", BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.strokeHi, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = Z + 12, Parent = panel }, { Kit.list(8), Kit.padding(12, 16, 14, 16) })
+	Kit.guard(body, { close = function()
+		ForgeUI.close()
+	end }) -- (UI/Kit: an answer that never comes is said, with TRY AGAIN)
 	local foot = new("Frame", { Name = "Foot", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 13, Parent = panel }, { Kit.list(8), Kit.padding(10, 16, 14, 16) })
 	local strip = new("ScrollingFrame", { Name = "Weapons", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.35, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = Z + 11, Parent = root }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center), Kit.padding(4, 12, 4, 12) })
 	local words = new("TextLabel", { Name = "Says", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.7, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = Z + 9, Parent = root })

@@ -332,6 +332,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		task.spawn(function()
 			-- (what it opens takes the place of what was open)
 			local ok, err = true, nil
+			Kit.opener(item.onClick) -- (a page that didn't load can open itself again)
 			Layers.press(function()
 				ok, err = pcall(item.onClick)
 			end)

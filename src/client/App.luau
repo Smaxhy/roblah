@@ -2217,10 +2217,17 @@ function App.start()
 	end
 	-- the same Gear page as MORE, then Gear: from the walked city's BAG and a Gate's GEAR button
 	-- (the life screens are hidden while you walk, so it opens on its own layer)
+	local gearSheet: any = nil
 	function actions.openGear()
+		-- (its own key closes it again)
+		if gearSheet and gearSheet.isClosed and not gearSheet.isClosed() then
+			gearSheet.close()
+			gearSheet = nil
+			return
+		end
 		if state.life then
 			sound("click")
-			Sheets.life(ctx, gearColumn, "Gear")
+			gearSheet = Sheets.life(ctx, gearColumn, "Gear")
 		end
 	end
 	if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then
@@ -3797,6 +3804,19 @@ end
 				return
 			end
 			adminSheet = AdminMenu.open(ctx, quickColumn)
+		end
+	end
+
+	-- (UI/Kit: a page that didn't load can open itself again)
+	for name, fn in table.clone(actions) do
+		if string.sub(name, 1, 4) == "open" and type(fn) == "function" then
+			actions[name] = function(...)
+				local args = table.pack(...)
+				Kit.opener(function()
+					fn(table.unpack(args, 1, args.n))
+				end)
+				return fn(...)
+			end
 		end
 	end
 

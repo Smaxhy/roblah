@@ -746,15 +746,9 @@ function Kit.button(opts)
 		if on and enabled then
 			Kit.tween(btn, 0.1, { BackgroundColor3 = style.bg:Lerp(Color3.new(1, 1, 1), if Theme.flags.graphite and (opts.style == "primary") then 0.22 else 0.07) })
 			stroke.Transparency = if Theme.flags.graphite then 0.35 else 0
-			if glow then
-				Kit.tween(stroke, 0.12, { Thickness = 2 })
-			end
 		else
 			Kit.tween(btn, 0.14, { BackgroundColor3 = style.bg })
 			stroke.Transparency = if enabled then restStroke else 0.7
-			if glow then
-				Kit.tween(stroke, 0.14, { Thickness = 1.4 })
-			end
 		end
 	end
 	btn.MouseEnter:Connect(function()
@@ -1795,7 +1789,230 @@ function Kit.window(o: any): any
 		end
 	end
 	Motion.enter(frame, 0.98)
+	w.guard = Kit.guard(body, { frame = frame, close = w.close })
 	return w
+end
+
+-- NO WINDOW IS EVER BLANK. (The owner: "alot of guis are empty".) A window that has nothing in it
+-- yet says "Loading..."; one whose answer never came, or whose page broke on the way, says so with
+-- a TRY AGAIN (it opens again what opened it: Kit.opener) or, if nothing can be asked again, CLOSE.
+-- The moment there is something to look at, the words step aside.
+Kit.opened = nil :: any -- { again, at }: what opened the window being made (client/App, UI/CityMenu)
+function Kit.opener(again: () -> ())
+	Kit.opened = { again = again, at = os.clock() }
+end
+local function something(root: Instance, sure: boolean, depth: number): boolean
+	for _, c in root:GetChildren() do
+		if c:IsA("GuiObject") then
+			local o = c :: any
+			if o.Visible and o.Name ~= "Guard" then
+				if c:IsA("ViewportFrame") or ((c:IsA("ImageLabel") or c:IsA("ImageButton")) and o.Image ~= "" and o.ImageTransparency < 0.95) then
+					return true
+				elseif (c:IsA("TextLabel") or c:IsA("TextButton")) and o.Text ~= "" and (not sure or o.TextTransparency < 0.95) then
+					return true
+				elseif c:IsA("TextBox") then
+					return true
+				elseif depth < 14 and something(c, sure, depth + 1) then
+					return true
+				end
+			end
+		elseif c:IsA("Folder") and depth < 14 and something(c, sure, depth + 1) then
+			return true
+		end
+	end
+	return false
+end
+-- (a page's own "one moment" words: when nothing comes, they turn into "it didn't load")
+-- ("Opening the guide...", "Asking the Association...")
+local WAITING = { "^Loading", "^%u%a+ing [%a%s']+%.%.%.$", "^The fire is coming up", "^One moment", "^Checking the radio" }
+local function waitingWords(root: Instance, depth: number): any
+	for _, c in root:GetChildren() do
+		if c:IsA("TextLabel") then
+			if c.Visible and c.Name ~= "Sub" then
+				for _, w in WAITING do
+					if string.find(c.Text, w) then
+						return c
+					end
+				end
+			end
+		elseif (c:IsA("GuiObject") and (c :: any).Visible) or c:IsA("Folder") then
+			local got = if depth < 5 then waitingWords(c, depth + 1) else nil
+			if got then
+				return got
+			end
+		end
+	end
+	return nil
+end
+-- (what isn't the page itself)
+local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true }
+function Kit.guard(holder: any, opts: any?): any
+	local o = opts or {}
+	local g: any = {}
+	local at = os.clock()
+	local opened = Kit.opened
+	Kit.opened = nil -- (it is this window's)
+	local again = o.again or (if opened and at - opened.at < 20 then opened.again else nil)
+	local card: any, state = nil, nil
+	local forced: any = nil
+	local Net: any = nil
+	pcall(function()
+		Net = require(script.Parent.Parent:WaitForChild("Net") :: any)
+	end)
+	local function blank(sure: boolean): boolean
+		if something(holder, sure, 0) then
+			return false
+		end
+		-- (a window that draws beside its body has something too)
+		if o.frame then
+			for _, c in (o.frame :: Instance):GetChildren() do
+				if c ~= holder and c:IsA("GuiObject") and (c :: any).Visible and not FURNITURE[c.Name] and something(c, sure, 0) then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local handled: any = nil
+	local function press()
+		if g.retry then
+			g.retry()
+		elseif again then
+			if o.close then
+				o.close(true)
+			end
+			task.spawn(function()
+				Layers.press(again)
+			end)
+		elseif o.close then
+			o.close()
+		end
+	end
+	local function show(want: string?, words: string?)
+		if want == state then
+			return
+		end
+		state = want
+		if card then
+			pcall(card.Destroy, card) -- (it may have gone with its window)
+			card = nil
+		end
+		if not want or not holder.Parent then
+			return
+		end
+		card = new("Frame", {
+			Name = "Guard",
+			BackgroundTransparency = 1,
+			Position = holder.Position,
+			AnchorPoint = holder.AnchorPoint,
+			Size = UDim2.new(holder.Size.X.Scale, holder.Size.X.Offset, 0, 150),
+			ZIndex = holder.ZIndex + 1,
+			Parent = holder.Parent,
+		}, { Kit.list(10, nil, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center), Kit.padding(16, 18, 8, 18) })
+		if want == "loading" then
+			local l = Kit.text({ Name = "Loading", Text = "Loading...", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = holder.ZIndex + 2, Parent = card })
+			l.TextTransparency = 0
+		else
+			Kit.failed(card, 1, words, press, if g.retry or again then nil else "Close")
+		end
+	end
+	-- (told by the window itself: it asked, and nothing came. g.retry asks again in the same window)
+	function g.fail(words: string?)
+		forced = { words = words }
+		state = nil
+		show("failed", words)
+	end
+	function g.loading()
+		forced = nil
+		at = os.clock()
+		show("loading")
+	end
+	g.blank = blank
+	task.spawn(function()
+		task.wait(0.12)
+		while holder.Parent do
+			local age = os.clock() - at
+			if not blank(age > 2.5) then
+				local t = Net and Net.trouble
+				local bad = (t ~= nil and t.at >= at and t ~= handled) or forced ~= nil or (age > 17 and age < 19)
+				local l = if bad then waitingWords(holder, 0) else nil
+				if l then
+					Kit.failed(l.Parent, l.LayoutOrder, (forced and forced.words) or (t and t.words), press, if g.retry or again then nil else "Close")
+					l:Destroy()
+				end
+				handled = t
+				forced = nil
+				show(nil)
+				task.wait(if age < 4 then 0.25 else 1)
+			else
+				local t = Net and Net.trouble
+				if forced then
+					show("failed", forced.words)
+				elseif t and t.at >= at then
+					show("failed", t.words)
+				elseif age > 17 then
+					show("failed")
+				else
+					show("loading")
+				end
+				task.wait(0.15)
+			end
+		end
+		show(nil)
+	end)
+	return g
+end
+
+-- "it didn't load", in a list: the words and the way to ask again
+function Kit.failed(parent: Instance, order: number, words: string?, again: (() -> ())?, label: string?): any
+	local z = if parent:IsA("GuiObject") then (parent :: any).ZIndex + 1 else 1
+	local f = new("Frame", { Name = "Failed", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = z, Parent = parent }, { Kit.list(8, nil, Enum.HorizontalAlignment.Center), Kit.padding(6, 0, 6, 0) })
+	Kit.text({ Name = "Words", Text = "This didn't load.", FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
+	Kit.text({ Name = "Why", Text = words or "The server was busy.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = z, Parent = f })
+	if again then
+		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
+	end
+	return f
+end
+
+-- a window whose whole page comes from the server: up at once, "Loading...", then show(data) in its
+-- place; nothing came: said (h.words, if `ask` left any), with TRY AGAIN. -> h { frame, window, close,
+-- closed: it is over, one way or the other }
+function Kit.fetch(o: any, ask: (any) -> any, show: (any) -> ()): any
+	local w: any
+	local h: any = {}
+	local function go()
+		w.guard.loading()
+		h.words = nil
+		local ok, data = pcall(ask, h)
+		if h.closed or not w.frame.Parent then
+			return
+		end
+		if ok and data ~= nil then
+			h.closed = true
+			w.close(true)
+			show(data)
+		else
+			w.guard.fail(h.words)
+		end
+	end
+	w = Kit.window({ parent = o.parent, name = o.name, title = o.title, page = o.page, size = o.size, zIndex = o.zIndex, onClose = function()
+		h.closed = true
+		if o.onClose then
+			o.onClose()
+		end
+	end })
+	h.frame = w.frame
+	h.window = w
+	function h.close()
+		h.closed = true
+		w.close(true)
+	end
+	w.guard.retry = function()
+		task.spawn(go)
+	end
+	task.spawn(go)
+	return h
 end
 
 -- A PILL OF THE TOP BAR (JOURNAL, ALERTS, STORE): a quiet graphite tag; a count in it is bright

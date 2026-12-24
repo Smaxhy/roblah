@@ -406,7 +406,10 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 	end
 	local function showLive()
 		clear()
-		local live = view and view.live
+		if not view then
+			return
+		end
+		local live = view.live
 		if not live or not live.running then
 			note("The live city isn't running. Its auction is held at the Association HQ while you walk the city.")
 			return
@@ -431,15 +434,26 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 	end)
 	current = if tab == "live" then showLive else showCity
 	m.setTab(tab)
-	task.spawn(function()
+	local function ask()
 		local res = if view then { guilds = view } else call("gdView")
-		if not open then
+		if open ~= frame then
 			return
 		end
-		view = res and res.guilds
+		if not res then
+			sub.Text = "The board didn't come."
+			m.guard.fail()
+			return
+		end
+		view = res.guilds
 		header()
 		current()
-	end)
+	end
+	m.guard.retry = function()
+		sub.Text = "Loading the board..."
+		m.guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 	-- the live board ticks
 	task.spawn(function()
 		local mine = frame

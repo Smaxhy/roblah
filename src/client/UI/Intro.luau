@@ -799,11 +799,11 @@ local function modeCard(ctx, parent: Instance, mode, index: number, opts, compac
 	-- in the layout, which made the cards reflow and jump under the cursor)
 	card.MouseEnter:Connect(function()
 		if unlocked then
-			Kit.tween(stroke, 0.12, { Transparency = 0, Thickness = 2 })
+			Kit.tween(stroke, 0.12, { Transparency = 0 })
 		end
 	end)
 	card.MouseLeave:Connect(function()
-		Kit.tween(stroke, 0.12, { Transparency = if unlocked then 0.45 else 0.3, Thickness = 1 })
+		Kit.tween(stroke, 0.12, { Transparency = if unlocked then 0.45 else 0.3 })
 	end)
 	card.Activated:Connect(function()
 		if unlocked then

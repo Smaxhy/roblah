@@ -2,6 +2,7 @@
 	EVERY BUTTON ANSWERS, EVERY SCREEN CLOSES (the play-test: "guis not working properly").
 		lune run tests/press_check                                   the life, the city and a Gate, on a laptop and a phone
 		lune run tests/press_check -- --device phone --where city    one of them (life | city | gate)
+		                              [--net slow | none]             opens them only, on a slow line or a dead one
 		                              [--only bag]                    one screen of it
 	On the real server and client. Each screen of that place is opened, and every button on it that can
 	be seen and pressed is pressed once, from a fresh opening. Each must give something to SEE: the
@@ -9,6 +10,12 @@
 	doesn't count. In the real layout (tools/gui_render) a press in the middle of each of them, and of
 	BACK TO MY LIFE, reaches that button and not something lying over it. Then the screen is closed with its X, with Backspace and with its own key, and what
 	is on the screen is what was there before it opened.
+	Pointing at a button and holding it down moves nothing else by a pixel ("menu breaks and shifts when
+	u hover over"): nothing that a layout counts may change, a button in a row keeps its size, and
+	one held by its middle may grow in place. (A UIScale, an AutomaticSize text's words and weight,
+	a new thing in a list: Roblox's lists count all of them.)
+	--net slow: every call takes 1.5 s; --net none: every call brings nothing. No window is ever
+	blank: words at once, words after, and nothing that Roblox would fold up to no height.
 	(a tab or a choice that is already the one chosen may stay as it is: it is dimmed or marked)
 ]]
 local process = require("@lune/process")
@@ -37,6 +44,10 @@ if not args.device or not args.where then
 	return
 end
 
+-- (as a real client: deferred signals, no AbsoluteSize in a thing's first frame. tests/harness)
+if not args.easy then
+	process.env.RIG_REAL = "1"
+end
 local Rig = require("../tools/ui/rig")
 local States = require("../tools/ui/states")
 States.pack = "BitLeveling"
@@ -97,6 +108,158 @@ local function look(): any
 		m[o] = lookOf(o)
 	end)
 	return m
+end
+-- what a layout counts, of everything on the screen
+local function u2(v: any): string
+	return string.format("%.3f,%.1f,%.3f,%.1f", v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset)
+end
+local function laidOut(): any
+	local m = {}
+	eachSeen(function(o)
+		if o:IsA("ScreenGui") then
+			return
+		end
+		local s = u2(o.Size) .. "|" .. u2(o.Position) .. "|" .. tostring(o.LayoutOrder) .. string.format("|%.1f", o.Rotation)
+		if o.AutomaticSize.Name ~= "None" and (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) then
+			s ..= "|" .. o.Text .. "|" .. tostring(o.TextSize) .. "|" .. tostring(o.FontFace)
+		end
+		for _, c in o:GetChildren() do
+			if c:IsA("UIScale") then
+				s ..= string.format("|scale %.4f", c.Scale)
+			elseif c:IsA("UIPadding") then
+				s ..= string.format("|pad %d %d %d %d", c.PaddingLeft.Offset, c.PaddingRight.Offset, c.PaddingTop.Offset, c.PaddingBottom.Offset)
+			elseif c:IsA("UIListLayout") then
+				s ..= string.format("|gap %d", c.Padding.Offset)
+			elseif c:IsA("UIStroke") then
+				s ..= string.format("|edge %.1f", c.Thickness)
+			end
+		end
+		m[h.wrap(o)] = s -- (the proxy: Lune hands out a new value for the same instance each time)
+	end)
+	return m
+end
+local function inRow(o: any): boolean
+	local p = o.Parent
+	return p ~= nil and (p:FindFirstChildWhichIsA("UILayout") ~= nil or (p:IsA("GuiObject") and p.AutomaticSize.Name ~= "None"))
+end
+local function shortPath(o: any): string
+	local out, p = {}, o
+	while p and not p:IsA("ScreenGui") and #out < 4 do
+		table.insert(out, 1, p.Name)
+		p = p.Parent
+	end
+	return table.concat(out, "/")
+end
+local jumpy: any = {}
+-- (only what is in the same window, or the same piece of the screen, can be pushed by it: a notice
+-- arriving elsewhere, or the HUD's own bars, are not its doing)
+local function pieceOf(o: any): any
+	local at = o
+	while at.Parent and not at.Parent:IsA("ScreenGui") and at.Parent:IsA("Instance") do
+		at = at.Parent
+	end
+	return at
+end
+local function moved(a: any, b: any, btn: any): string?
+	local okP, piece = pcall(pieceOf, btn)
+	for o, s in b do
+		if a[o] == s or jumpy[o] then
+			continue
+		end
+		local okO, mine = pcall(pieceOf, o)
+		if okP and okO and mine ~= piece then
+			continue
+		end
+		local inLayer = false
+		local p = o
+		while p and p ~= btn do
+			if p.Name == "MotionLayer" then
+				inLayer = true
+				break
+			end
+			p = p.Parent
+		end
+		if inLayer or o.Name == "Fill" then
+			continue -- (the light and the ripple; a bar that fills)
+		elseif a[o] == nil then
+			if inRow(o) then
+				return shortPath(o) .. " came into a row"
+			end
+		elseif o == btn and not inRow(o) and math.abs(o.AnchorPoint.X - 0.5) < 0.01 and math.abs(o.AnchorPoint.Y - 0.5) < 0.01 then
+			continue -- (held by its middle and alone: it grows in place)
+		else
+			return shortPath(o) .. ": " .. a[o] .. " -> " .. s
+		end
+	end
+	for o in a do
+		if b[o] == nil and not jumpy[o] and pcall(function()
+			return o.Parent.Name
+		end) and inRow(o) then
+			return shortPath(o) .. " left its row"
+		end
+	end
+	return nil
+end
+-- what Roblox would fold up: a frame that fits what it holds, holding only things sized by it
+local function gives(o: any, axis: string): boolean
+	for _, c in o:GetChildren() do
+		if c:IsA("UIAspectRatioConstraint") or c:IsA("UISizeConstraint") then
+			return true
+		elseif c:IsA("UIGridLayout") then
+			if c.CellSize[axis].Offset > 0 then
+				return true
+			end
+		elseif c:IsA("Folder") then
+			if gives(c, axis) then
+				return true
+			end
+		elseif c:IsA("GuiObject") and c.Visible then
+			local auto = c.AutomaticSize.Name
+			if c.Size[axis].Offset > 0 then
+				return true
+			elseif auto == "XY" or auto == axis then
+				if ((c:IsA("TextLabel") or c:IsA("TextButton") or c:IsA("TextBox")) and c.Text ~= "") or gives(c, axis) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function folded(root: any): { string }
+	local out = {}
+	eachSeen(function(o, path)
+		if o:IsA("ScreenGui") or (root and o ~= root and not o:IsDescendantOf(root)) or o:IsA("ScrollingFrame") then
+			return
+		end
+		local auto = o.AutomaticSize.Name
+		for _, axis in { "X", "Y" } do
+			if (auto == axis or auto == "XY") and o.Size[axis].Offset <= 0 and o.Size[axis].Scale <= 0 and not ((o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) and o.Text ~= "") then
+				local words = false
+				for _, d in o:GetDescendants() do
+					if d:IsA("TextLabel") and d.Text ~= "" then
+						words = true
+						break
+					end
+				end
+				if words and not gives(o, axis) then
+					table.insert(out, path .. " (" .. axis .. ")")
+				end
+			end
+		end
+	end)
+	return out
+end
+-- the words in a window, without its own title, tabs and X
+local FRAME_WORDS = { Title = true, Close = true, X = true, Key = true, Kicker = true, Sub = true }
+local function wordsIn(root: any): { string }
+	local out = {}
+	eachSeen(function(o, path)
+		if (root == nil or o:IsDescendantOf(root)) and (o:IsA("TextLabel") or o:IsA("TextButton")) and #o.Text > 2 and o.TextTransparency < 0.9 and not FRAME_WORDS[o.Name] and not string.find(path, "/Tab", 1, true) and not string.find(path, "LifeTabs", 1, true) and not string.find(path, "/Part_", 1, true) and not string.find(path, "Header", 1, true) then
+			table.insert(out, (string.gsub(string.gsub(o.Text, "<[^>]+>", ""), "%s+", " ")))
+		end
+	end)
+	return out
 end
 local restless: any = {}
 local function differ(a: any, b: any, learn: boolean?): number
@@ -286,7 +449,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	if WHERE == "life" then
 		SCREENS = {
 			{ "the life screen", function() end, page = true },
-			{ "activities", function() A.openActivities() end },
+			{ "activities", function() A.openActivities() end, part = not TOUCH },
 			{ "life", function() A.openLife() end },
 			{ "goals", function() A.openGoals() end },
 			{ "crew", function() A.openCrew() end },
@@ -303,8 +466,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "party", function() A.openParty() end },
 			{ "wardrobe", function() A.openWardrobe() end },
 			{ "menu", function() A.openMenu() end },
-			{ "more", function() A.openMorePanel() end },
-			{ "family", function() A.openFamily() end },
+			{ "more", function() A.openMorePanel() end, part = not TOUCH },
+			{ "family", function() A.openFamily() end, part = not TOUCH },
 			{ "story", function() A.openStory() end },
 			{ "you", function() A.openYouPanel() end },
 		}
@@ -403,6 +566,39 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		print(WHERE .. " / " .. s[1])
 		ready()
 		local before = frames()
+		if args.net then
+			h.net.delay = if args.net == "slow" then 1.5 else 0.2
+			h.net.none = args.net == "none"
+			h.vtask.spawn(function()
+				local ok, err = pcall(s[2])
+				check(ok, "it opens", err)
+			end)
+			local first, last, fold = nil, nil, nil
+			for _, t in { 0.4, 1.2, 4 } do
+				h.wait(t)
+				local top = Layers.top()
+				local w = if top or s.page then wordsIn(rootOf(s)) elseif frames() ~= before or WHERE == "life" then wordsIn(nil) else {}
+				first = first or w
+				last = w
+			end
+			local top = Layers.top()
+			fold = folded(rootOf(s))
+			h.net.delay, h.net.none = nil, nil
+			check(#first > 0, "words in it at once", if top then top.name else "nothing came up")
+			local some = table.concat(last, " · ")
+			check(#last > 1 or #some > 24, "and after", some)
+			local waits = nil
+			for _, x in last do
+				if string.find(x, "^Loading") or string.find(x, "ing [%a%s]+%.%.%.$") then
+					waits = x
+				end
+			end
+			check(not waits, "it isn't still waiting", waits)
+			check(#fold == 0, "nothing in it folds up", table.concat(fold, "  "))
+			print("          at once: " .. string.sub(table.concat(first, " · "), 1, 110))
+			print("          after:   " .. string.sub(some, 1, 170))
+			continue
+		end
 		local function open(): any
 			local ok, err = pcall(s[2])
 			h.wait(1)
@@ -433,16 +629,26 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 		table.insert(pages, { name = string.gsub(s[1], "[^%w]+", "-"), title = s[1], at = at, json = Rig.dump(h, s[1], "press_check") })
 		-- what moves by itself
-		restless = {}
-		local a = look()
+		restless, jumpy = {}, {}
+		local a, la = look(), laidOut()
 		for _ = 1, 4 do
 			h.wait(0.6)
 			local b = look()
 			differ(a, b, true)
 			a = b
+			local lb = laidOut()
+			for o, v in lb do
+				if la[o] ~= v then
+					jumpy[o] = true
+				end
+			end
+			la = lb
 		end
 		local list = buttons(root)
-		local dead, gone, stuck, broke = {}, 0, {}, {}
+		local dead, gone, stuck, broke, shifts = {}, 0, {}, {}, {}
+		check(#wordsIn(root) > 0, "there are words in it")
+		local fold = folded(root)
+		check(#fold == 0, "nothing in it folds up", table.concat(fold, "  "))
 		local errs0 = #h.errors
 		local fresh = true
 		for _, x in list do
@@ -456,8 +662,27 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				gone += 1
 				continue
 			end
-			local was, n0, e0 = look(), answers, #h.errors
 			local w = h.wrap(b)
+			-- pointed at, then held down: nothing else moves
+			local l0 = laidOut()
+			if not TOUCH then
+				pcall(h.fire, w, "MouseEnter")
+				h.wait(0.3)
+				local why = moved(l0, laidOut(), w)
+				if why then
+					table.insert(shifts, x.name .. " '" .. x.text .. "' pointed at: " .. why)
+				end
+			end
+			pcall(h.fire, w, "MouseButton1Down")
+			h.wait(0.08)
+			local why = moved(l0, laidOut(), w)
+			if why then
+				table.insert(shifts, x.name .. " '" .. x.text .. "' held: " .. why)
+			end
+			pcall(h.fire, w, "MouseButton1Up")
+			pcall(h.fire, w, "MouseLeave")
+			h.wait(0.3)
+			local was, n0, e0 = look(), answers, #h.errors
 			pcall(h.fire, w, "Activated")
 			pcall(h.fire, w, "MouseButton1Click")
 			local saw = false
@@ -471,7 +696,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			for i = e0 + 1, #h.errors do
 				-- (what this harness has no stand-in for is not the game's error)
 				local e = tostring(h.errors[i])
-				if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) then
+				if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) and not string.find(e, "of Camera\n", 1, true) then
 					table.insert(broke, x.name .. " '" .. x.text .. "': " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
 					break
 				end
@@ -484,6 +709,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		check(#dead == 0, string.format("%d buttons, something to see from each%s", #list, if gone > 0 then " (" .. gone .. " not there the next time)" else ""), #dead .. " dead")
 		for _, d in dead do
 			print("          dead   " .. d)
+		end
+		check(#shifts == 0, "nothing else moves when one is pointed at or held", #shifts)
+		for i = 1, math.min(8, #shifts) do
+			print("          moves  " .. shifts[i])
 		end
 		if #broke > 0 then
 			check(false, "no errors", #broke)
@@ -537,6 +766,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 					return true
 				end)
 			end
+		end
+		if s.part then
+			table.clear(stuck) -- (on a computer this is the life screen's own side, always there)
 		end
 		check(#stuck == 0, "it closes: X" .. (if TOUCH then "" else ", Backspace" .. (if s.key then ", its key" else "")), #stuck)
 		for _, d in stuck do
