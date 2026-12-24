@@ -59,7 +59,7 @@ local function label(parent: Instance, text: string, size: number, color: Color3
 end
 local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
 	local b = make("TextButton", { Size = UDim2.fromOffset(96, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = text, TextColor3 = color, TextSize = 13, FontFace = F.display }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
 	b.TextColor3 = C.text
 	b.BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.1)
 	local busy = false
@@ -79,7 +79,7 @@ end
 -- a row: words on the left, a button (or a note) on the right
 local function row(parent: Instance, order: number, title: string, line: string?, titleColor: Color3?): (Frame, Frame)
 	local f = make("Frame", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.25, LayoutOrder = order }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, f)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, f)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, f)
 	local words = make("Frame", { Size = UDim2.new(1, -108, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, words)
@@ -104,8 +104,8 @@ local function ensure(): any
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, panel)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
 	st.panel = panel
-	local close = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, TextSize = 16, FontFace = F.display }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, close)
+	local close = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, TextSize = 17, FontFace = F.display }, panel)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, close)
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
@@ -113,8 +113,8 @@ local function ensure(): any
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	st.tabButtons = {}
 	for i, name in TABS do
-		local b = make("TextButton", { Name = name, LayoutOrder = i, Size = UDim2.new(1 / #TABS, -4, 1, 0), BackgroundColor3 = C.panelHi, Text = name, TextColor3 = C.text, TextSize = 11, FontFace = F.display, TextScaled = false }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+		local b = make("TextButton", { Name = name, LayoutOrder = i, Size = UDim2.new(1 / #TABS, -4, 1, 0), BackgroundColor3 = C.panelHi, Text = name, TextColor3 = C.text, TextSize = 12, FontFace = F.display, TextScaled = false }, tabs)
+		make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
 		st.tabButtons[name] = b
 		b.Activated:Connect(function()
 			WorkBoards.show(name, true)
@@ -195,7 +195,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
 		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
 			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = back, Text = text, TextColor3 = C.text, TextSize = 13, FontFace = F.display, AutoButtonColor = true }, row)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
 			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
 			b.Activated:Connect(function()
 				if st.cardSerial == mine then

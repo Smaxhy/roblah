@@ -106,18 +106,18 @@ function Goals.open(ctx, layer: Instance)
 	if phase then
 		local pc = rgb(phase.color, C.strange)
 		local card = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-			Kit.corner(6),
+			Kit.corner(5),
 			Kit.stroke(pc, 1, 0.2),
 			Kit.padding(14, 16, 14, 16),
 			Kit.list(6),
 		})
 		local glow = new("Folder", { Parent = card })
 		new("Frame", { BackgroundColor3 = pc, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = glow }, {
-			Kit.corner(6),
+			Kit.corner(5),
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) }), Rotation = 0 }),
 		})
-		Kit.caps({ Text = "THIS PART OF LIFE", Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = pc, LayoutOrder = 1, ZIndex = 3, Parent = card })
-		Kit.text({ Text = string.upper(Format.escape(phase.name or "")), FontFace = F.display, TextSize = 24, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = card })
+		Kit.caps({ Text = "THIS PART OF LIFE", Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = pc, LayoutOrder = 1, ZIndex = 3, Parent = card })
+		Kit.text({ Text = string.upper(Format.escape(phase.name or "")), FontFace = F.display, TextSize = 22, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = card })
 		Kit.text({ Text = Format.escape(phase.line or ""), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 3, Parent = card })
 		if phase.unlocks and #phase.unlocks > 0 then
 			local chips = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = 3, Parent = card }, {
@@ -140,12 +140,12 @@ function Goals.open(ctx, layer: Instance)
 		local g = grid(content, nextOrder(), columnsFor(content), 108)
 		for i, a in life.ambitions do
 			local card = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = g }, {
-				Kit.corner(6),
+				Kit.corner(5),
 				Kit.stroke(C.accent, 1, 0.35),
 				Kit.padding(10, 12, 10, 12),
 				Kit.list(5),
 			})
-			Kit.text({ Text = string.upper(Format.escape(a.name)), FontFace = F.display, TextSize = 15, LayoutOrder = 1, ZIndex = 2, Parent = card })
+			Kit.text({ Text = string.upper(Format.escape(a.name)), FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = card })
 			Kit.text({ Text = Format.escape(a.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = card })
 			if a.progress then
 				bar(card, a.progress, C.accent, 3)
@@ -158,12 +158,12 @@ function Goals.open(ctx, layer: Instance)
 		heading(content, "Cases", nextOrder(), C.strange)
 		for _, c in life.cases do
 			local card = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-				Kit.corner(6),
+				Kit.corner(5),
 				Kit.stroke(if c.solved then C.good else C.strange, 1, 0.3),
 				Kit.padding(10, 12, 10, 12),
 				Kit.list(5),
 			})
-			Kit.text({ Text = string.upper(Format.escape(c.name)) .. Format.color(if c.solved then "   CLOSED" else string.format("   %d / %d CLUES", math.min(c.clues, c.of), c.of), if c.solved then C.good else C.strange), FontFace = F.display, TextSize = 15, LayoutOrder = 1, ZIndex = 2, Parent = card })
+			Kit.text({ Text = string.upper(Format.escape(c.name)) .. Format.color(if c.solved then "   CLOSED" else string.format("   %d / %d CLUES", math.min(c.clues, c.of), c.of), if c.solved then C.good else C.strange), FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = card })
 			Kit.text({ Text = Format.escape(c.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = card })
 			bar(card, if c.solved then 1 else c.clues / math.max(1, c.of), if c.solved then C.good else C.strange, 3)
 		end
@@ -230,7 +230,7 @@ function Goals.open(ctx, layer: Instance)
 				local g = grid(content, nextOrder(), columnsFor(content), 104)
 				for i, f in list do
 					local card = new("Frame", { BackgroundColor3 = if f.done then tc:Lerp(C.panelLo, 0.82) else C.panelLo, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = g }, {
-						Kit.corner(6),
+						Kit.corner(5),
 						Kit.stroke(tc, if f.done then 2 else 1, if f.done then 0.1 else 0.6),
 						Kit.padding(9, 11, 9, 11),
 						Kit.list(4),
@@ -246,13 +246,13 @@ function Goals.open(ctx, layer: Instance)
 					Kit.text({ Text = string.upper(Format.escape(f.name or "")), FontFace = F.display, TextSize = 14, TextColor3 = if f.done then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -22, 1, 0), TextWrapped = false, LayoutOrder = 2, ZIndex = 3, Parent = head })
 					Kit.text({ Text = Format.escape(f.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 3, Parent = card })
 					if f.reward then
-						Kit.text({ Text = Format.color("BREAKS A LIMIT  ", C.strange) .. Format.escape(f.reward), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.text, LayoutOrder = 3, ZIndex = 3, Parent = card })
+						Kit.text({ Text = Format.color("BREAKS A LIMIT  ", C.strange) .. Format.escape(f.reward), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = 3, ZIndex = 3, Parent = card })
 					end
 					local ever = ctx.state.meta and ctx.state.meta.featsEver
 					if f.done then
-						Kit.caps({ Text = string.format("EARNED AT %d", f.age or 0), Size = UDim2.new(1, 0, 0, 12), TextSize = 11, TextColor3 = tc, LayoutOrder = 4, ZIndex = 3, Parent = card })
+						Kit.caps({ Text = string.format("EARNED AT %d", f.age or 0), Size = UDim2.new(1, 0, 0, 12), TextSize = 12, TextColor3 = tc, LayoutOrder = 4, ZIndex = 3, Parent = card })
 					elseif ever and ever[f.id] then
-						Kit.caps({ Text = "EARNED IN AN EARLIER LIFE", Size = UDim2.new(1, 0, 0, 12), TextSize = 11, TextColor3 = tc:Lerp(C.faint, 0.4), LayoutOrder = 4, ZIndex = 3, Parent = card })
+						Kit.caps({ Text = "EARNED IN AN EARLIER LIFE", Size = UDim2.new(1, 0, 0, 12), TextSize = 12, TextColor3 = tc:Lerp(C.faint, 0.4), LayoutOrder = 4, ZIndex = 3, Parent = card })
 					elseif f.progress then
 						bar(card, f.progress, tc, 4, 5)
 					end
@@ -280,7 +280,7 @@ function Goals.open(ctx, layer: Instance)
 	Kit.text({
 		Text = string.format("This life's score so far: %s", Format.color(Format.number(life.score or 0), C.money)),
 		FontFace = F.displayMed,
-		TextSize = 15,
+		TextSize = 14,
 		LayoutOrder = nextOrder(),
 		ZIndex = 2,
 		Parent = content,

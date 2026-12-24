@@ -57,30 +57,30 @@ end
 
 local GOLD = C.money -- (what is ready, what is won: the one gold, never an edge)
 local WHITE = Color3.new(1, 1, 1)
-local TWILIGHT = Color3.fromRGB(190, 160, 255)
+local TWILIGHT = Theme.tint.violet
 local KIND = {
 	weapon = { word = "ARM", color = GOLD },
-	relic = { word = "RELIC", color = Color3.fromRGB(255, 160, 120) },
-	wearable = { word = "WEAR", color = Color3.fromRGB(140, 200, 255) },
-	title = { word = "TITLE", color = Color3.fromRGB(255, 226, 160) },
-	perk = { word = "NEXT LIFE", color = Color3.fromRGB(200, 150, 255) },
-	money = { word = "WON", color = Color3.fromRGB(234, 200, 108) },
-	stats = { word = "STATS", color = Color3.fromRGB(122, 194, 140) },
+	relic = { word = "RELIC", color = Theme.tint.orange },
+	wearable = { word = "WEAR", color = Theme.tint.blue },
+	title = { word = "TITLE", color = Theme.tint.gold },
+	perk = { word = "NEXT LIFE", color = Theme.tint.violet },
+	money = { word = "WON", color = Theme.tint.gold },
+	stats = { word = "STATS", color = Theme.tint.green },
 	renown = { word = "RENOWN", color = GOLD },
-	favour = { word = "GUILD", color = Color3.fromRGB(150, 220, 200) },
-	mats = { word = "MATS", color = Color3.fromRGB(143, 211, 255) },
-	codex = { word = "ARCHIVE", color = Color3.fromRGB(176, 150, 230) },
+	favour = { word = "GUILD", color = Theme.tint.green },
+	mats = { word = "MATS", color = Theme.tint.blue },
+	codex = { word = "ARCHIVE", color = Theme.tint.violet },
 }
 local STATE = {
 	ready = { word = "READY", color = GOLD },
-	active = { word = "IN PROGRESS", color = Color3.fromRGB(140, 200, 255) },
-	locked = { word = "COMING UP", color = Color3.fromRGB(150, 150, 166) },
-	done = { word = "DONE", color = Color3.fromRGB(122, 194, 140) },
-	lapsed = { word = "LAPSED", color = Color3.fromRGB(150, 120, 120) },
+	active = { word = "IN PROGRESS", color = Theme.tint.blue },
+	locked = { word = "COMING UP", color = Theme.tint.faint },
+	done = { word = "DONE", color = Theme.tint.green },
+	lapsed = { word = "LAPSED", color = Theme.tint.faint },
 }
 local function bandColor(band: number?): Color3
 	if band == nil or band == 0 then
-		return Color3.fromRGB(214, 200, 170)
+		return Theme.tint.silver
 	elseif band >= 7 then
 		return TWILIGHT
 	end
@@ -151,7 +151,7 @@ function Journal.rewardChip(parent: Instance, line: any, order: number): Frame
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, {
-		Kit.corner(6),
+		Kit.corner(5),
 		Kit.padding(0, 8, 0, 8),
 		Kit.stroke(edge, 1, if line.missing then 0.5 else 1),
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
@@ -272,7 +272,7 @@ function Journal.tile(parent: Instance, line: any, size: number, order: number?)
 			Rotation = 45,
 			BackgroundColor3 = c,
 			Parent = holder,
-		}, { Kit.corner(4), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.45), c:Lerp(Color3.new(), 0.25)) }) })
+		}, { Kit.corner(5), new("UIGradient", { Rotation = 90, Color = ColorSequence.new(c:Lerp(WHITE, 0.45), c:Lerp(Color3.new(), 0.25)) }) })
 		HunterUi.glow(gem, c, 0.25)
 		Kit.stroke(c, 1.5, 0.35).Parent = holder
 	elseif line.kind == "wearable" then
@@ -369,7 +369,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		return orderN
 	end
 	local function heading(text: string, color: Color3?, parent: Instance?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -387,7 +387,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = Z,
 			Parent = m.frame,
-		}, { Kit.corner(14) })
+		}, { Kit.corner(12) })
 		local card = new("Frame", {
 			Name = "ClaimCard",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -399,13 +399,13 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Parent = scrim,
 		}, {
 			new("UISizeConstraint", { MaxSize = Vector2.new(460, 600) }),
-			Kit.corner(14),
+			Kit.corner(12),
 			Kit.stroke(C.strokeHi, 1, 0.5),
 			Kit.padding(18, 18, 18, 18),
 			new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 		})
 		Kit.text({ Name = "Kicker", Text = if row.kind == "main" then "MAIN QUEST COMPLETE" else "QUEST COMPLETE", FontFace = F.display, TextSize = 14, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = Z + 2, Parent = card })
-		Kit.text({ Name = "QuestName", Text = row.title or "", FontFace = F.title, TextSize = 24, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = Z + 2, Parent = card })
+		Kit.text({ Name = "QuestName", Text = row.title or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = Z + 2, Parent = card })
 		local t = tileLine(row.reward)
 		if row.choice and row.pickedReward then
 			t = tileLine(row.pickedReward) or t
@@ -573,7 +573,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Journal.chip(top, "NEW", C.crimsonHi, 4, true)
 		end
 		if r.live then
-			Journal.chip(top, "LIVE CITY", Color3.fromRGB(120, 220, 255), 5)
+			Journal.chip(top, "LIVE CITY", Theme.tint.teal, 5)
 		end
 		Kit.text({ Name = "QuestTitle", Text = r.title or "", FontFace = F.uiBold, TextSize = 17, TextColor3 = if r.state == "done" or r.state == "lapsed" then C.sub else C.text, LayoutOrder = 2, Parent = col })
 		if r.state == "done" then
@@ -812,8 +812,8 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			for i, s in bk.sections or {} do
 				local cell = new("Frame", { Name = "Section_" .. s.id, BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = grid }, { Kit.corner(8), Kit.padding(5, 8, 5, 8) })
 				-- (a phone's half-width tile: the name gives a point of size before it gives letters)
-				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -42, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = narrow, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 10 }) })
-				new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(40, 16), Text = string.format("%d/%d", s.have, s.total), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, Parent = cell })
+				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -42, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = narrow, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 12 }) })
+				new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(40, 16), Text = string.format("%d/%d", s.have, s.total), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = cell })
 				HunterUi.bar(cell, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 6, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, 0, 0, 6) })
 			end
 		end

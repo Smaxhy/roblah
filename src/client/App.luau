@@ -334,9 +334,14 @@ function App.start()
 	end
 
 	-- sound effects (Config.sfx); a few older names map onto the new set
-	local SOUND_ALIAS = { ageUp = "confirm", win = "clashWin", lose = "defeat" }
+	-- (client/UiSounds: the one family of the interface; a fight's own names are Config.sfx's)
+	local FAMILY = { ageUp = "year", win = "statUp", lose = "loss" }
 	local function sound(name: string)
-		Sfx.play(SOUND_ALIAS[name] or name)
+		if FAMILY[name] or not Sfx.has(name) then
+			Motion.sound(FAMILY[name] or name)
+		else
+			Sfx.play(name)
+		end
 	end
 
 	-- toast: every notice is one card in one stack (UI/Alerts: a level's colour, icon and sound,
@@ -536,6 +541,9 @@ function App.start()
 		Music.setVolume(settings.musicVolume or 0.6)
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
+		pcall(function()
+			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
+		end)
 		Kit.effects = settings.effects ~= false
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
@@ -647,7 +655,7 @@ function App.start()
 		end)
 		if not ok then
 			pcall(function()
-				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) })
+				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) }) -- art: Roblox's own chat
 			end)
 		end
 	end
@@ -918,10 +926,10 @@ function App.start()
 	local CELEBRATIONS = {
 		ambition = { title = "Ambition met", color = C.accentHi },
 		expedition = { title = Theme.word("Expedition", "Expedition") .. " complete", color = C.strange },
-		purchase = { title = "Unlocked", color = Color3.fromRGB(255, 214, 120) },
+		purchase = { title = "Unlocked", color = Theme.tint.gold },
 		quest = { title = "Quest", color = C.strange },
 		-- (the opening) a first step done, and its small reward (Games/BitLeveling/Opening)
-		goal = { title = "Goal done", color = Color3.fromRGB(255, 206, 110) },
+		goal = { title = "Goal done", color = Theme.tint.gold },
 	}
 	local function moment()
 		-- celebrations keep the music as it is (it used to switch to a hero track); a sound instead
@@ -1382,7 +1390,7 @@ function App.start()
 			state.dailyGoals = res.dailyGoals
 		end
 		for _, d in res.dailyDone or {} do
-			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255), notice = "small" })
+			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Theme.tint.blue, notice = "small" })
 		end
 		if res.unlocked and Theme.isHunter() then
 			pcall(unlockedMoment, res.unlocked)
@@ -1691,8 +1699,8 @@ function App.start()
 	-- ── expeditions ──
 	local KIND_BAND = {
 		mission = { label = "Mission", color = C.accentLo },
-		dungeon = { label = "Dungeon", color = Color3.fromRGB(34, 92, 88) },
-		trip = { label = "Undertow Line", color = Color3.fromRGB(58, 70, 96) },
+		dungeon = { label = "Dungeon", color = Theme.dim.teal },
+		trip = { label = "Undertow Line", color = Theme.dim.blue },
 		containment = { label = "Containment", color = C.crimson },
 	}
 	local openRunKey = nil
@@ -3428,7 +3436,7 @@ end
 			if entry.secret then
 				Kit.caps({ Text = "Secret", FontFace = F.type, TextSize = 13, TextColor3 = C.strange, LayoutOrder = 1, ZIndex = 2, Parent = sheet.content })
 			end
-			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 15, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
+			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
 			ctx.music("lore")
 			task.spawn(function()
 				while not sheet.isClosed() do
@@ -3523,7 +3531,7 @@ end
 			return b
 		end
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-			pill("QuickStore", "STORE", Color3.fromRGB(255, 214, 120), 1, "tab.store", function()
+			pill("QuickStore", "STORE", Theme.tint.gold, 1, "tab.store", function()
 				actions.openStore()
 			end)
 		end

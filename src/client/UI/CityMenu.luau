@@ -150,13 +150,13 @@ function CityMenu.new(gui: Instance, o: any): any
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
-		}, { new("UICorner", { CornerRadius = UDim.new(0, 10) }), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
+		}, { Kit.corner(10), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
 		local icon = Emblem.make(item.icon, 22)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = b
 		Kit.raise(icon, 7)
-		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
+		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.06, press = 0.92 })
 		b.Activated:Connect(function()
 			if item.id == "menu" then
@@ -299,7 +299,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			LayoutOrder = order,
 			ZIndex = z,
 			Parent = parent,
-		}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+		}, { Kit.corner(8) })
 		b:SetAttribute("Item", item.id)
 		local rest = b.BackgroundTransparency
 		local tone = if item.danger then C.crimsonHi else C.text
@@ -320,7 +320,7 @@ function CityMenu.new(gui: Instance, o: any): any
 				new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 26), Size = UDim2.new(1, -x - 8, 0, 16), Text = sub, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
 			end
 			if h then
-				new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(1, 0.5), Position = if sub then UDim2.new(1, -8, 0, 17) else UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(0, 17), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelLo, Text = h, FontFace = F.display, TextSize = 11, TextColor3 = C.sub, ZIndex = z + 1, Parent = b }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
+				new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(1, 0.5), Position = if sub then UDim2.new(1, -8, 0, 17) else UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(0, 17), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelLo, Text = h, FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = z + 1, Parent = b }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
 			end
 		end
 		if item.dot then
@@ -398,7 +398,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		mark.Position = UDim2.fromOffset(18, 16)
 		mark.Parent = parent
 		Kit.raise(mark, z)
-		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 12), Size = UDim2.new(1, -128, 0, 26), Text = tostring(who.name or "Menu"), FontFace = F.title, TextSize = 21, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = parent })
+		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 12), Size = UDim2.new(1, -128, 0, 26), Text = tostring(who.name or "Menu"), FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = parent })
 		local bits, purse = {}, {}
 		local rank = Theme.rankIndex(who.rank)
 		if rank then
@@ -444,7 +444,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			Active = true,
 			ZIndex = Z,
 			Parent = gui,
-		}, { new("UICorner", { CornerRadius = UDim.new(0, 12) }), Kit.stroke(C.strokeHi, 1, 0.72) })
+		}, { Kit.corner(12), Kit.stroke(C.strokeHi, 1, 0.72) })
 		if not wide then
 			new("UISizeConstraint", { MaxSize = Vector2.new(560, 640), Parent = frame })
 		end
@@ -606,7 +606,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			Active = true,
 			ZIndex = Z,
 			Parent = gui,
-		}, { new("UICorner", { CornerRadius = UDim.new(0, 12) }), Kit.stroke(C.strokeHi, 1, 0.72), new("UISizeConstraint", { MaxSize = Vector2.new(420, 900) }) })
+		}, { Kit.corner(12), Kit.stroke(C.strokeHi, 1, 0.72), new("UISizeConstraint", { MaxSize = Vector2.new(420, 900) }) })
 		local x = Kit.closeButton(frame, menu.close, Z + 4)
 		x.Position = UDim2.new(1, -4, 0, 4)
 		-- (a mouse held by the shift lock comes free to press these)

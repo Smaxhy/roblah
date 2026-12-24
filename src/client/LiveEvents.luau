@@ -144,7 +144,6 @@ function LiveEvents.init(opts: any?)
 		markers = {}, -- [key] = { parts, at, label }
 		seen = {}, -- event ids a banner was shown for
 		fx = {}, -- { part, untilT }
-		results = {}, -- { frame, untilT }
 		compact = compact,
 		-- (a phone: clear of the Gate tracker on the right)
 		width = if compact then math.clamp(screenSize.X - 206, 150, 214) else 284,
@@ -162,7 +161,7 @@ function LiveEvents.init(opts: any?)
 	st.panel = panel
 	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
 	st.world = markers
-	-- every frame: the timers count down, the distances change, banners and results fade
+	-- every frame: the timers count down, the distances change, what is over goes
 	st.conn = RunService.RenderStepped:Connect(function()
 		LiveEvents.frame()
 	end)
@@ -193,7 +192,7 @@ local function marker(key: string, id: number, at: Vector3, color: Color3, text:
 	}, st.world)
 	pin:SetAttribute("EventMarker", id)
 	local bb = make("BillboardGui", { Name = "Tag", AlwaysOnTop = false, MaxDistance = 165, Size = UDim2.fromOffset(220, 46), LightInfluence = 0, Adornee = pin }, pin)
-	local name = label({ Name = "Name", Text = text, FontFace = F.display, TextSize = 16, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 }, bb)
+	local name = label({ Name = "Name", Text = text, FontFace = F.display, TextSize = 17, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 }, bb)
 	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Position = UDim2.fromOffset(0, 20) }, bb)
 	local _ = name
 	st.markers[key] = { parts = { beam, pin }, at = at, text = text, far = far, id = id, alive = true }
@@ -214,15 +213,15 @@ local function card(v: any): any
 	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, f)
 	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 13, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
 	-- (a long name wraps to a second line rather than shrinking out of reach or being cut off)
-	local title = label({ Name = "Title", Text = "", FontFace = F.title, TextSize = if st.compact then 15 else 19, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = true }, head)
-	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
+	local title = label({ Name = "Title", Text = "", FontFace = F.title, TextSize = if st.compact then 14 else 17, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = true }, head)
+	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
 	local _ = tag
 	-- (the way there and what to do: the first thing under the name, until you have a part in it)
 	local join = make("Frame", { Name = "Join", BackgroundColor3 = K.color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, f)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, join)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, join)
 	make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, join)
 	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, join)
-	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = if st.compact then 13 else 15, LayoutOrder = 1 }, join)
+	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = if st.compact then 13 else 14, LayoutOrder = 1 }, join)
 	label({ Name = "How", Text = LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.", TextSize = if st.compact then 12 else 13, LayoutOrder = 2 }, join)
 	local sub = label({ Name = "Sub", Text = "", TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2 }, f)
 	local objective = label({ Name = "Objective", Text = "", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 3 }, f)
@@ -351,10 +350,9 @@ local function paint(c: any, v: any)
 	end
 end
 
--- when something starts: an alert (UI/Alerts, the one look every notice has). A boss, a
--- break, a red alarm or an island arc is worth a card; the rest are the city's life, on the News
--- page (client/Notices). A server row's own `level` wins.
-local LOUD = { worldBoss = "danger", ["break"] = "danger", redAlarm = "danger", saltwind = "warning", jeju = "warning" }
+-- when something starts it goes on the News page (client/Notices). What is worth a card the server
+-- sends as a notice of its own, to the Hunters it fits (server/HunterLive/CityVoice).
+local TONE = { worldBoss = "danger", ["break"] = "danger", redAlarm = "danger", saltwind = "warning", jeju = "warning" }
 local function bannerFor(v: any)
 	if st.seen[v.id] then
 		return
@@ -367,9 +365,9 @@ local function bannerFor(v: any)
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
 	local plainTitle = string.upper(tostring(v.title or "")) == K.word
 	local line = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "") .. (if v.sub then ": " .. tostring(v.sub) else "")
-Notices.send({
-		level = if type(v.level) == "string" then v.level elseif LOUD[v.kind] then "important" else "news",
-		tone = LOUD[v.kind] or "info", title = K.word, text = line, icon = "act.gate", color = K.color, key = "live:" .. tostring(v.id),
+	Notices.send({
+		level = if type(v.level) == "string" then v.level else "news",
+		tone = TONE[v.kind] or "info", title = K.word, text = line, icon = "act.gate", color = K.color, key = "live:" .. tostring(v.id),
 	})
 end
 

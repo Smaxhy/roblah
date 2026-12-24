@@ -49,7 +49,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		ZIndex = 42,
 		Visible = false,
 		Parent = root,
-	}, { Kit.corner(6), Kit.stroke(C.accent, 2, 0) })
+	}, { Kit.corner(5), Kit.stroke(C.accent, 2, 0) })
 	-- the card: grows with its words, nothing in it hangs off its height
 	local card = new("Frame", {
 		Name = "TutorialCard",
@@ -89,8 +89,8 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		ZIndex = 44,
 		Parent = card,
 	})
-	local heading = Kit.text({ Name = "Title", Text = "", RichText = false, FontFace = F.display, TextSize = 20, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 44, Parent = card })
-	local body = Kit.text({ Name = "Body", Text = "", RichText = false, FontFace = F.ui, TextSize = 15, TextColor3 = C.text, LayoutOrder = 3, ZIndex = 44, Parent = card })
+	local heading = Kit.text({ Name = "Title", Text = "", RichText = false, FontFace = F.display, TextSize = 22, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 44, Parent = card })
+	local body = Kit.text({ Name = "Body", Text = "", RichText = false, FontFace = F.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 3, ZIndex = 44, Parent = card })
 	local row = new("Frame", {
 		Name = "Buttons",
 		BackgroundTransparency = 1,
@@ -117,7 +117,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 	end
 	local skip = Kit.button({ name = "SkipTutorial", text = "Skip", style = "ghost", size = UDim2.fromOffset(84, Theme.buttonH.small), order = 1, textSize = 14, zIndex = 44, onClick = finish })
 	skip.Parent = row
-	local nextButton = Kit.button({ name = "NextStep", text = "Next", style = "primary", size = UDim2.fromOffset(112, Theme.buttonH.small), order = 2, textSize = 15, zIndex = 44, onClick = function()
+	local nextButton = Kit.button({ name = "NextStep", text = "Next", style = "primary", size = UDim2.fromOffset(112, Theme.buttonH.small), order = 2, textSize = 14, zIndex = 44, onClick = function()
 		show(i + 1)
 	end })
 	nextButton.Parent = row

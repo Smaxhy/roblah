@@ -143,7 +143,7 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 		end
 	end
 	for i, d in CELLS do
-		local b = new("TextButton", { Name = "Life_" .. d.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 3, Parent = frame }, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+		local b = new("TextButton", { Name = "Life_" .. d.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 3, Parent = frame }, { Kit.corner(8) })
 		local icon = Emblem.make(d.icon, 18)
 		icon.Name = "Icon"
 		icon.AnchorPoint = Vector2.new(0, 0.5)

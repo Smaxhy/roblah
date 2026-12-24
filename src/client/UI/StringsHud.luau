@@ -27,8 +27,8 @@ local new = Kit.new
 
 local StringsHud = {}
 
-local GOLD = Color3.fromRGB(255, 206, 110)
-local RED = Color3.fromRGB(255, 104, 96)
+local GOLD = Theme.tint.gold
+local RED = Theme.tint.red
 local BUTTONS = { keys = { L = "L", H = "R" }, pad = { L = "RB", H = "RT" }, touch = { L = "ATK", H = "HVY" } }
 local HEAD = { ["^"] = "AIR", D = "DASH", C = "COUNTER" }
 
@@ -74,11 +74,11 @@ local function cap(parent: Instance, input: string, order: number, lit: boolean?
 	local heavy = input == "H"
 	local tint = if heavy then GOLD else C.accentHi
 	local f = new("Frame", { Name = "Cap", BackgroundColor3 = if lit then tint else tint:Lerp(Color3.new(0, 0, 0), 0.76), BorderSizePixel = 0, Size = UDim2.fromOffset(22, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = parent }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }),
+		Kit.corner(5),
 		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
 	})
 	new("UIStroke", { Color = tint, Thickness = 1, Transparency = 0.35, Parent = f })
-	label({ Text = names()[input] or input, TextSize = 12, TextColor3 = if lit then Color3.fromRGB(14, 18, 28) else tint, Parent = f })
+	label({ Text = names()[input] or input, TextSize = 12, TextColor3 = if lit then Theme.tint.panelLo else tint, Parent = f })
 	return f
 end
 -- a path into its head word ("AIR") and its buttons
@@ -130,7 +130,7 @@ function StringsHud.start(opts: any)
 	for i = 1, 5 do
 		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(16, 3), LayoutOrder = i, Parent = bars })
 	end
-	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 15, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
+	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
 end
 
 -- ── the four things worth knowing, each until you have done it once ───────────────────────
@@ -266,14 +266,14 @@ function StringsHud.toggle(family: string?)
 	end
 	local rows = SM.list(family)
 	local f = new("Frame", { Name = "StringList", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0, 62 + #rows * 40), BackgroundColor3 = C.panel, BackgroundTransparency = 0.06, BorderSizePixel = 0, ZIndex = 30, Parent = st.opts.gui }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		Kit.corner(10),
 		new("UISizeConstraint", { MaxSize = Vector2.new(520, 420) }),
 		new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 12) }),
 	})
 	new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, Parent = f })
 	st.list = f
-	label({ Text = "WEAPON STRINGS", TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
-	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 16, TextColor3 = C.sub, ZIndex = 32, Parent = f })
+	label({ Text = "WEAPON STRINGS", TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
+	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 17, TextColor3 = C.sub, ZIndex = 32, Parent = f })
 	x.Activated:Connect(function()
 		StringsHud.toggle(family)
 	end)

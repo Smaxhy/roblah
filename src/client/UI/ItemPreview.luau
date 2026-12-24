@@ -409,11 +409,11 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = tagText,
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = accent,
 			ZIndex = z + 2,
 			Parent = f,
-		}, { Kit.corner(4), Kit.padding(0, 5, 0, 5) })
+		}, { Kit.corner(5), Kit.padding(0, 5, 0, 5) })
 	end
 	if parent then
 		f.Parent = parent
@@ -582,13 +582,7 @@ local function wearHunter(): any
 end
 ItemPreview.wearHunter = wearHunter
 
-ItemPreview.RARITY_COLORS = {
-	common = Color3.fromRGB(200, 200, 206),
-	uncommon = Color3.fromRGB(122, 214, 140),
-	rare = Color3.fromRGB(110, 170, 255),
-	epic = Color3.fromRGB(190, 120, 255),
-	legendary = Color3.fromRGB(255, 200, 90),
-}
+ItemPreview.RARITY_COLORS = Theme.rarity
 function ItemPreview.rarityColor(rarity: string?): Color3
 	return ItemPreview.RARITY_COLORS[rarity or "common"] or ItemPreview.RARITY_COLORS.common
 end

@@ -107,21 +107,21 @@ end
 
 -- each kind's mark and colour (plain marks every font has; no emoji)
 local BUFF_MARK: { [string]: { any } } = {
-	nova = { "*", Color3.fromRGB(255, 160, 80) },
-	chain = { "→", Color3.fromRGB(130, 190, 255) },
-	mark = { "◆", Color3.fromRGB(200, 140, 255) },
-	lifesteal = { "♥", Color3.fromRGB(240, 110, 130) },
-	echo = { "≈", Color3.fromRGB(110, 220, 210) },
-	execute = { "×", Color3.fromRGB(255, 110, 90) },
-	finisher = { "▶", Color3.fromRGB(255, 200, 90) },
-	ward = { "■", Color3.fromRGB(110, 200, 255) },
-	haste = { "»", Color3.fromRGB(190, 230, 110) },
-	crit = { "★", Color3.fromRGB(255, 210, 90) },
-	mana = { "●", Color3.fromRGB(110, 150, 255) },
-	fury = { "▲", Color3.fromRGB(255, 120, 80) },
-	precision = { "◇", Color3.fromRGB(220, 230, 255) },
+	nova = { "*", Theme.tint.orange },
+	chain = { "→", Theme.tint.blue },
+	mark = { "◆", Theme.tint.violet },
+	lifesteal = { "♥", Theme.tint.red },
+	echo = { "≈", Theme.tint.teal },
+	execute = { "×", Theme.tint.red },
+	finisher = { "▶", Theme.tint.gold },
+	ward = { "■", Theme.tint.blue },
+	haste = { "»", Theme.tint.gold },
+	crit = { "★", Theme.tint.gold },
+	mana = { "●", Theme.tint.blue },
+	fury = { "▲", Theme.tint.orange },
+	precision = { "◇", Theme.tint.text },
 }
-local BUFF_DEFAULT = { "*", Color3.fromRGB(255, 200, 90) }
+local BUFF_DEFAULT = { "*", Theme.tint.gold }
 WeaponCard.BUFF_MARK = BUFF_MARK
 
 local function esc(s: string): string
@@ -175,10 +175,10 @@ function WeaponCard.buffLine(parent: Instance, buff: any?, opts: any?): Frame?
 		Text = mark[1],
 		TextColor3 = col,
 		FontFace = F.uiBold,
-		TextSize = math.max(11, ts - 1),
+		TextSize = math.max(12, ts - 1),
 		ZIndex = z,
 		Parent = row,
-	}, { Kit.corner(4), Kit.stroke(col, 1, 0.5) })
+	}, { Kit.corner(5), Kit.stroke(col, 1, 0.5) })
 	local lead = if type(opts.lead) == "string" and opts.lead ~= "" then esc(opts.lead) .. " " else ""
 	local text = if opts.nameOnly then "" else esc(buff.text or "")
 	new("TextLabel", {
@@ -232,9 +232,9 @@ function WeaponCard.chips(parent: Instance, list: { any }?, opts: any?): Frame?
 			Text = string.upper(e.name or e.id or "?"),
 			TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.2),
 			FontFace = F.displayMed,
-			TextSize = opts.textSize or 11,
+			TextSize = opts.textSize or 12,
 			Parent = row,
-		}, { Kit.corner(4), Kit.padding(0, 6, 0, 6), Kit.stroke(col, 1, 0.45) })
+		}, { Kit.corner(5), Kit.padding(0, 6, 0, 6), Kit.stroke(col, 1, 0.45) })
 	end
 	-- (more chips than room: the ones that fit whole, then "+2" for the rest, never one cut in half)
 	local more = new("TextLabel", {
@@ -247,10 +247,10 @@ function WeaponCard.chips(parent: Instance, list: { any }?, opts: any?): Frame?
 		Text = "+" .. tostring(#list),
 		TextColor3 = C.sub,
 		FontFace = F.displayMed,
-		TextSize = opts.textSize or 11,
+		TextSize = opts.textSize or 12,
 		Visible = false,
 		Parent = row,
-	}, { Kit.corner(4), Kit.padding(0, 5, 0, 5) })
+	}, { Kit.corner(5), Kit.padding(0, 5, 0, 5) })
 	local function fit()
 		if not (Kit.alive and Kit.alive(row)) then
 			return

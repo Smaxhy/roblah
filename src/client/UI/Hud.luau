@@ -150,7 +150,7 @@ local function statBar(parent, def, order, key: string?)
 	local plain = Theme.flags.graphite
 	local color = Theme.rgb(def.color)
 	if plain then
-		color = if def.short == "VIT" or key == "health" then Color3.fromRGB(226, 92, 98) elseif def.short == "MP" then Color3.fromRGB(98, 158, 246) else Color3.fromRGB(168, 176, 190)
+		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.blue else Theme.tint.sub
 	end
 	local frame = new("Frame", { Name = "Stat_" .. tostring(key or order), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -46, 0, 15), TextSize = 12, TextColor3 = C.sub, Parent = frame })
@@ -193,7 +193,7 @@ local function statBar(parent, def, order, key: string?)
 		Text = "0",
 		RichText = true,
 		FontFace = F.display,
-		TextSize = 15,
+		TextSize = 14,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		LayoutOrder = 2,
@@ -301,7 +301,7 @@ function Hud.build(ctx, parent)
 		Size = UDim2.new(0.4, 0, 0, 14),
 		Text = "FILE 0000",
 		FontFace = F.type,
-		TextSize = if Theme.isHunter() then 11 else 13,
+		TextSize = if Theme.isHunter() then 12 else 13,
 		TextColor3 = if Theme.isHunter() then C.accent else C.crimsonHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = header,
@@ -328,13 +328,13 @@ function Hud.build(ctx, parent)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = header,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 16 }) })
+	}, { new("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 17 }) })
 	-- AGE 9 · GATE YEAR 13 · NO WORK (the numbers roll when a year passes)
 	self.subDials = dialRow({
 		name = "SubLabel",
 		position = UDim2.new(0, TEXT_X, 0, if hunterHead then 38 else 48),
 		size = UDim2.new(1, -96 - TEXT_X, 0, if hunterHead then 20 else 16),
-		textSize = if hunterHead then 16 else 13,
+		textSize = if hunterHead then 17 else 13,
 		ageColor = C.accentHi,
 		ageOnly = hunterHead,
 		parent = header,
@@ -346,7 +346,7 @@ function Hud.build(ctx, parent)
 		Size = UDim2.new(0, 96, 0, 24),
 		Text = "",
 		FontFace = F.mono,
-		TextSize = 20,
+		TextSize = 22,
 		TextColor3 = C.money,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = header,
@@ -357,7 +357,7 @@ function Hud.build(ctx, parent)
 		Position = UDim2.new(1, 0, 0, 46),
 		Size = UDim2.new(0, 120, 0, 14),
 		Text = self.info.meta.currency,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = C.faint,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = header,
@@ -644,7 +644,7 @@ function Hud.build(ctx, parent)
 		})
 	end
 	self.sanityFill = new("Frame", {
-		BackgroundColor3 = if noSanity then Color3.fromRGB(86, 146, 255) else C.strange,
+		BackgroundColor3 = if noSanity then Theme.tint.blue else C.strange,
 		BorderSizePixel = 0,
 		Position = UDim2.new(if noSanity then 0 else 0.5, 0, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
@@ -688,7 +688,7 @@ function Hud.build(ctx, parent)
 		TextColor3 = C.text,
 		ZIndex = 3,
 		Parent = activities,
-	}, { Kit.corner(2) })
+	}, { Kit.corner(3) })
 
 	local walkStyle = Theme.isHunter()
 	local menu, setMenu = Kit.button({
@@ -732,7 +732,7 @@ function Hud.build(ctx, parent)
 				AutomaticSize = Enum.AutomaticSize.X,
 				Text = word,
 				FontFace = F.display,
-				TextSize = 18,
+				TextSize = 17,
 				TextColor3 = btn.TextColor3,
 				LayoutOrder = 2,
 				Parent = row,
@@ -922,7 +922,7 @@ function Hud:buildAgeButton(bar: any)
 		Text = "",
 		RichText = true,
 		FontFace = F.display,
-		TextSize = 25,
+		TextSize = 22,
 		TextColor3 = C.onAccent or C.ink,
 		ZIndex = 5,
 		Parent = age,
@@ -939,7 +939,7 @@ function Hud:buildAgeButton(bar: any)
 		BackgroundTransparency = 0.82,
 		Text = "SPACE",
 		FontFace = F.mono,
-		TextSize = 10,
+		TextSize = 12,
 		TextColor3 = C.onAccent or C.ink,
 		TextTransparency = 0.2,
 		Visible = false,
@@ -1584,7 +1584,7 @@ function Hud:setStory(story: any)
 				Size = UDim2.fromOffset(if ch.state == "next" then 12 else 9, 9),
 				LayoutOrder = i,
 				Parent = self.storyPips,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			Tip.attach(pip, if ch.title then ch.title else "Age " .. tostring(ch.age), if ch.state == "done" then "Behind you." elseif ch.state == "next" then "Comes at " .. tostring(ch.age) .. "." else nil)
 		end
 		self.storyNext.Text = if story.ending
@@ -1641,7 +1641,7 @@ function Hud:buildLeft()
 		Size = UDim2.new(0.5, 0, 0, 14),
 		Text = "FILE 0000",
 		FontFace = F.type,
-		TextSize = if Theme.isHunter() then 11 else 13,
+		TextSize = if Theme.isHunter() then 12 else 13,
 		TextColor3 = if Theme.isHunter() then C.accent else C.crimsonHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
@@ -1651,7 +1651,7 @@ function Hud:buildLeft()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 6),
 		Size = UDim2.new(0.5, 0, 0, 14),
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = C.faint,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 3,
@@ -1668,8 +1668,8 @@ function Hud:buildLeft()
 		ZIndex = 3,
 		Parent = stage,
 	}, { Kit.list(-4) })
-	Kit.caps({ Name = "Word", Text = "AGE", Size = UDim2.fromOffset(40, 12), TextSize = 10, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 3, Parent = dial })
-	self.stageAge = Motion.odometer({ name = "StageDial", textSize = 32, font = F.display, color = C.text, layoutOrder = 2, height = 36, zIndex = 3 })
+	Kit.caps({ Name = "Word", Text = "AGE", Size = UDim2.fromOffset(40, 12), TextSize = 12, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 3, Parent = dial })
+	self.stageAge = Motion.odometer({ name = "StageDial", textSize = 34, font = F.display, color = C.text, layoutOrder = 2, height = 36, zIndex = 3 })
 	self.stageAge.frame.Parent = dial
 	self.stageDial = dial
 	local stageTap = new("TextButton", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 4, Parent = stage })
@@ -1695,13 +1695,13 @@ function Hud:buildLeft()
 		Size = UDim2.new(1, 0, 0, 30),
 		Text = "",
 		FontFace = F.display,
-		TextSize = 27,
+		TextSize = 28,
 		TextScaled = true,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = left,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 27, MinTextSize = 16 }) })
+	}, { new("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 17 }) })
 	self.leftDials = dialRow({ name = "LeftSub", position = UDim2.fromOffset(0, 272), size = UDim2.new(1, -110, 0, 16), textSize = 13, ageColor = C.accentHi, parent = left })
 	self.leftWork = Kit.caps({ Position = UDim2.fromOffset(0, 290), Size = UDim2.new(1, -110, 0, 16), TextSize = 12, TextColor3 = C.accent, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
 	-- your nature: the stat you lean on
@@ -1736,14 +1736,14 @@ function Hud:buildLeft()
 		}, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 		self.leftNature.Position = UDim2.new()
 		self.leftNature.LayoutOrder = 9
-		self.leftNature.TextSize = 11
+		self.leftNature.TextSize = 12
 		self.leftNature.Parent = self.licence
 		local nc = self.leftNature:FindFirstChildOfClass("UICorner")
 		if nc then
 			nc.CornerRadius = UDim.new(1, 0)
 		end
 	end
-	self.leftPlace = Kit.caps({ Position = UDim2.fromOffset(0, 308), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = C.faint, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
+	self.leftPlace = Kit.caps({ Position = UDim2.fromOffset(0, 308), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = C.faint, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
 	self.leftMoney = new("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
@@ -1751,7 +1751,7 @@ function Hud:buildLeft()
 		Size = UDim2.new(0, 110, 0, 22),
 		Text = "",
 		FontFace = F.mono,
-		TextSize = 20,
+		TextSize = 22,
 		TextColor3 = C.money,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = left,
@@ -1762,7 +1762,7 @@ function Hud:buildLeft()
 		Position = UDim2.new(1, 0, 0, 292),
 		Size = UDim2.new(0, 110, 0, 12),
 		Text = self.info.meta.currency,
-		TextSize = 10,
+		TextSize = 12,
 		TextColor3 = C.faint,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = left,
@@ -2131,7 +2131,7 @@ function Hud:setLife(life)
 		local max = (type(mp) == "table" and tonumber(mp.max)) or 0
 		local regen = (type(mp) == "table" and tonumber(mp.regen)) or 0
 		Kit.tween(self.sanityFill, 0.3, { Size = UDim2.new(if max > 0 then 1 else 0, 0, 1, 0) })
-		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Color3.fromRGB(140, 184, 255))
+		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Theme.tint.blue)
 		self.headsLabel.Text = string.format("+%.1f/s", regen)
 	else
 		local s = life.sanity or 0
@@ -2226,7 +2226,7 @@ function Hud:setLife(life)
 		if self.noSanity then
 			local was = type(previous.mp) == "table" and tonumber(previous.mp.max) or 0
 			local is = type(life.mp) == "table" and tonumber(life.mp.max) or 0
-			popup(self.sanityLabel, is - was, Color3.fromRGB(140, 184, 255), C.crimsonHi)
+			popup(self.sanityLabel, is - was, Theme.tint.blue, C.crimsonHi)
 		else
 			popup(self.headsLabel, (life.sanity or 0) - (previous.sanity or 0), C.strange, C.crimsonHi)
 		end
@@ -2480,7 +2480,7 @@ function Hud:setCompanions(relations)
 			LayoutOrder = i,
 			Parent = self.companionList,
 		}, {
-			Kit.corner(2),
+			Kit.corner(3),
 			Kit.stroke(if rel.online then C.strange else C.stroke, 1, 0.4),
 			Kit.padding(0, 10, 0, 2),
 			Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
@@ -2563,7 +2563,7 @@ function Hud:entryView(entry)
 		}, { Kit.padding(0, 10, 0, 10) })
 		new("Frame", { BackgroundColor3 = if Theme.isHunter() then C.accent else C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -10, 0, 0), Parent = frame })
 		if Theme.isHunter() then
-			Kit.corner(4).Parent = frame
+			Kit.corner(5).Parent = frame
 		end
 		Kit.caps({ Text = entry.text, Size = UDim2.fromScale(0.5, 1), FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, Parent = frame })
 		if entry.year then
@@ -2602,7 +2602,7 @@ function Hud:entryView(entry)
 		Kit.stroke(color, 1, 0.1).Parent = frame
 		Kit.edge(frame, color, 4)
 		Kit.caps({ Text = "A hard year", FontFace = F.display, TextSize = 12, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), LayoutOrder = 1, Parent = frame })
-		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 19, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
+		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
 		if entry.text and entry.text ~= "" then
 			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 13.5, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 		end
@@ -2613,10 +2613,10 @@ function Hud:entryView(entry)
 	-- a Canto or an Intervallo begins: a title line across the report
 	if kind == "chapter" or kind == "intervallo" then
 		local gold = kind == "intervallo"
-		local color = if gold then Color3.fromRGB(226, 190, 112) else C.crimsonHi
+		local color = if gold then Theme.tint.gold else C.crimsonHi
 		local frame = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.list(2), Kit.padding(6, 0, 4, 0) })
 		Kit.caps({ Text = string.upper(entry.word or "") .. " " .. tostring(entry.num or ""), FontFace = F.display, TextSize = 12, TextColor3 = color, LayoutOrder = 1, Parent = frame })
-		Kit.text({ Text = if gold then Format.escape(entry.title or "") else string.upper(Format.escape(entry.title or "")), FontFace = if gold then F.serifItalic else F.display, TextSize = 19, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
+		Kit.text({ Text = if gold then Format.escape(entry.title or "") else string.upper(Format.escape(entry.title or "")), FontFace = if gold then F.serifItalic else F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
 		new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), LayoutOrder = 3, Parent = frame })
 		if entry.text and entry.text ~= "" then
 			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 4, Parent = frame })
@@ -2629,7 +2629,7 @@ function Hud:entryView(entry)
 		local tone = Theme.tone(entry.tone)
 		local frame = ruled(tone)
 		Kit.caps({ Text = if kind == "story" then "Your story" else "Your story ends", FontFace = F.display, TextSize = 12, TextColor3 = tone, LayoutOrder = 1, Parent = frame })
-		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 18, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
+		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
 		if entry.text and entry.text ~= "" then
 			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 13.5, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 		end
@@ -2638,13 +2638,13 @@ function Hud:entryView(entry)
 
 	-- something about the City you now know (a faction, the Night...)
 	if kind == "learned" then
-		local frame = new("Frame", { BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.corner(2), Kit.padding(7, 10, 8, 44), Kit.list(2) })
+		local frame = new("Frame", { BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.corner(3), Kit.padding(7, 10, 8, 44), Kit.list(2) })
 		Kit.stroke(C.accentLo, 1, 0.3).Parent = frame
 		local icon = Emblem.make(entry.emblem or "tab.lore", 24)
 		icon.Position = UDim2.fromOffset(-34, 2)
 		icon.Parent = new("Folder", { Parent = frame })
-		Kit.caps({ Text = "You now know of", FontFace = F.displayMed, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 1, Parent = frame })
-		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
+		Kit.caps({ Text = "You now know of", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 1, Parent = frame })
+		Kit.text({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, Parent = frame })
 		if entry.text and entry.text ~= "" then
 			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 12.5, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 		end
@@ -2654,13 +2654,13 @@ function Hud:entryView(entry)
 	-- a way of fighting, and who it belongs to
 	if kind == "school" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.accentHi
-		local frame = new("Frame", { BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.corner(2), Kit.padding(7, 10, 8, 14), Kit.list(2) })
+		local frame = new("Frame", { BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.corner(3), Kit.padding(7, 10, 8, 14), Kit.list(2) })
 		Kit.stroke(color, 1, 0.3).Parent = frame
-		Kit.caps({ Text = "You were taught", FontFace = F.displayMed, TextSize = 11, TextColor3 = color, LayoutOrder = 1, Parent = frame })
+		Kit.caps({ Text = "You were taught", FontFace = F.displayMed, TextSize = 12, TextColor3 = color, LayoutOrder = 1, Parent = frame })
 		Kit.text({
 			Text = string.upper(Format.escape(entry.title or "")) .. (if entry.style then " · " .. Format.color(string.upper(Format.escape(entry.style)), color) else ""),
 			FontFace = F.display,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.text,
 			LayoutOrder = 2,
 			Parent = frame,
@@ -2669,7 +2669,7 @@ function Hud:entryView(entry)
 			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 12.5, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 		end
 		if entry.org then
-			Kit.text({ Text = "It belongs to " .. Format.escape(entry.org) .. ". The rest of it is taught inside.", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 4, Parent = frame })
+			Kit.text({ Text = "It belongs to " .. Format.escape(entry.org) .. ". The rest of it is taught inside.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 4, Parent = frame })
 		end
 		return frame
 	end
@@ -2677,7 +2677,7 @@ function Hud:entryView(entry)
 	-- who you've become (the look back at 18)
 	if kind == "recap" then
 		local frame = ruled(C.accentHi)
-		Kit.caps({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 15, TextColor3 = C.accentHi, LayoutOrder = 1, Parent = frame })
+		Kit.caps({ Text = string.upper(Format.escape(entry.title or "")), FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, LayoutOrder = 1, Parent = frame })
 		for i, line in entry.lines or {} do
 			Kit.text({ Text = "·  " .. Format.escape(line), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1 + i, Parent = frame })
 		end
@@ -2701,12 +2701,12 @@ function Hud:entryView(entry)
 	if kind == "event" then
 		local frame = ruled(if entry.hazard then C.crimson elseif entry.story then C.crimsonHi else C.accent)
 		if entry.story then
-			Kit.caps({ Text = "Your story", FontFace = F.display, TextSize = 11, TextColor3 = C.crimsonHi, LayoutOrder = 0, Parent = frame })
+			Kit.caps({ Text = "Your story", FontFace = F.display, TextSize = 12, TextColor3 = C.crimsonHi, LayoutOrder = 0, Parent = frame })
 		end
 		Kit.text({
 			Text = Format.escape(entry.title),
 			FontFace = F.title,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = if entry.hazard then C.crimsonHi else C.text,
 			LayoutOrder = 1,
 			Parent = frame,
@@ -2750,7 +2750,7 @@ function Hud:entryView(entry)
 				Size = UDim2.fromOffset(44, 16),
 				Text = "NEWS",
 				FontFace = F.display,
-				TextSize = 9,
+				TextSize = 12,
 				TextColor3 = C.strange,
 			}, { Kit.round() })
 			tag.Parent = new("Folder", { Parent = frame })
@@ -2995,7 +2995,7 @@ function Hud:setNavBadge(id: string, count: number?)
 			BackgroundColor3 = if Theme.flags.graphite then C.accent else C.crimson,
 			Text = "",
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = if Theme.flags.graphite then C.onAccent else C.text,
 			ZIndex = (b.ZIndex or 1) + 3,
 			Parent = b,

@@ -34,37 +34,68 @@ Rarity colours stay on the item's own mark and name only.
 
 Never by colour alone: a rank has its letter, a class its icon, a warning its icon and word.
 
+**What a colour means** (`Theme.tint`, the same on every screen): red danger or loss, gold won and
+rare, green a gain, blue mana, violet the strange, orange effort, teal the city. `Theme.dim` is the
+same colour as a dark ground, for a band or a plate. How rare a thing is: `Theme.rarity`.
+
 ## Type
 
 Titillium Web for names, numbers and buttons. Gotham for sentences.
 
 | Size (`Theme.type`) | px | Used for |
 |---|---|---|
-| `hero` | 34 | a name at birth, a rank on Rank Day |
+| `hero` | 34 | a name at birth, the biggest number on a page |
+| `big` | 28 | a number that is the point of a card |
 | `title` | 22 | a window's title, your name |
-| `head` | 17 | a card's title, a button |
-| `body` | 14 | sentences, a row's title |
-| `small` | 12 | captions, section labels, chips. Nothing is smaller. In a fight on a computer it is 13 |
+| `head` | 17 | a card's title, the main button |
+| `body` | 14 | sentences, a row's title, a button |
+| `label` | 13 | tabs, small buttons, section labels |
+| `small` | 12 | captions, chips, keys. Nothing is smaller |
 
+`stage` 48, `giant` 72 and `letter` 120 are for a staged moment only. No other size exists.
 Capitals only for section labels, buttons and tags. Never a sentence.
 
-## Space
+## Space and corners
 
 `Theme.space`: 4, 8, 12, 16, 24, 32. Inside a panel 16 (12 on a phone). Between rows 8. Between
-sections 24. Radius 10 for a panel, 8 for a row or a button, full for a pill or a bar.
-Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is never under 44 on a phone.
+sections 24. Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is never under
+44 on a phone.
+
+Corners (`Theme.radius`, `Kit.corner`): 3 a thin bar, 5 a tag, 8 a row or a button, 10 a panel, 12 a
+window. `Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
+drop shadows: what is above something is lighter than it, and what is behind steps back into the dark.
+
+## The two frames
+
+Every page is one of these, in the middle of the screen (`Kit.FRAME`); on a phone it takes the width.
+
+| Frame | Size at most | For | Behind it |
+|---|---|---|---|
+| page | 980 by 720 | gear, journal, auction, association, legacy book, news, guilds | in a life nearly black, so nothing of it is left round the page; in the city, dim |
+| card | 480 by 620 | a short list, a question, settings of one thing | dim |
+
+(`board`, 1320 by 860, is the skill tree's alone.) The title is top left, 22 px; the X is top right,
+40 px; tabs sit on the line under the title. On a computer Backspace closes the top one. A page is
+made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; all three read `Kit.FRAME`
+and `Kit.back`, so change it there.
 
 ## The parts
 
 | Part | Kit | Rule |
 |---|---|---|
-| Window | `Kit.window{ parent, name, title, sub, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
+| Window | `Kit.window{ parent, name, title, sub, page, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
-| Button | `Kit.button{ style = "primary" / "secondary" / "ghost" / "danger" }` | **one primary on a screen**, filled with the accent, dark words |
+| Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words |
+| Normal button | `Kit.button{}` | lighter graphite, white words |
+| Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
+| Danger button | `Kit.button{ style = "danger" }` | red ground, light red words |
+| Locked button | `Kit.button{ locked = "Level 20" }` | dark, a small lock and what it needs; a press says no and nothing runs |
+| Close | `Kit.closeButton(parent, fn)` | the X of every frame |
 | Item | `Kit.itemTile{ item colour, letter, note, warn, onClick }` | a square with the item's own picture (`ItemPreview.lazy`), its grade in the corner, a red ! when your stats are too low |
 | Parts of a page | `Kit.segments{ items, at, onPick }` | two to five words on one dark strip, under the tabs. Never a second row of tabs |
+| Entry | `HunterUi.entry{ seal, title, sub, foot, value, on, onClick }` | something to earn or find: its picture on a seal (`HunterUi.seal`: a rank, a number, an icon, or the item), its name, one line, what it pays. A list shows what you have and the next eight; `HunterUi.more` shows the rest |
 | Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
@@ -72,6 +103,40 @@ Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is neve
 | Icons | `UI/Emblem`, `HunterUi.classIcon` | drawn, one colour, 16, 20 or 24 px. No plate behind them |
 
 A box never holds a box with an edge. Inside a panel things are told apart by space, then by fill.
+
+**Nothing of its own.** `lune run tests/theme_check` reads every screen's source (it takes a second)
+and fails on a colour, a text size or a corner that isn't in Theme. `-- theme_check -- Name` lists one
+file's. What paints the world or a picture is left out; a line that really needs its own colour ends in
+`-- art: why`.
+
+## Touch
+
+Every button answers in the same frame, whatever made it (`UI/Motion`; `UiSounds` gives it to a button
+that was made without it): it sinks as the finger lands, its edges move 4 px whatever its size, and it
+comes back with one small bounce. A light runs out from where it was touched. A phone and a pad also
+tap back. Settings, Motion, Reduced: no movement at all, only the colour. `UiPress = "none"` on a
+button turns it off (the attack button has its own).
+
+## Sounds
+
+One small family (`client/UiSounds`), by what it means. Made only of Roblox's own interface sounds and
+its licensed library; every id is checked in docs/SFX.md.
+
+| Say | When |
+|---|---|
+| `tap` | a press (every button, by itself) |
+| `open` `close` `tab` | a page, a tab |
+| `confirm` | the main button |
+| `cant` | a press that did nothing, a locked button |
+| `year` | a year has passed |
+| `money` | won came in |
+| `statUp` `loss` | a stat went up; something was lost |
+| `unlock` | something new is yours |
+| `rankUp` | a rank |
+
+`Motion.sound("money")` plays one. Each is a little different in pitch every time. **Never two at
+once**: a tap isn't played over a rank-up, and a rank-up fades a tap out (`UiSounds.WEIGHT`). Their
+loudness is Settings, Button and menu sounds.
 
 ## Motion
 

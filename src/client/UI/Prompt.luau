@@ -44,7 +44,7 @@ function Prompt.show(layer: Instance, opts)
 			-- opts.rich: the caller has written RichText (and escaped what needed it)
 			Text = if opts.rich then opts.text else Format.escape(opts.text),
 			FontFace = F.serif,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.sub,
 			LayoutOrder = 2,
 			ZIndex = 2,

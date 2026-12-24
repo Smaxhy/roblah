@@ -51,12 +51,12 @@ local TAB_ICON = {
 local PLAYER_TABS = { Player = true, Talents = true, Look = true, Power = true, Fights = true, Effects = true, Gates = true, Hunter = true, Gear = true, City = true, Story = true }
 -- the talents' rarities when the pack sends none (the server sends the pack's own: catalog.tiers)
 local FALLBACK_TIERS = {
-	{ id = "common", name = "Common", color = Color3.fromRGB(190, 190, 196) },
-	{ id = "uncommon", name = "Uncommon", color = Color3.fromRGB(120, 200, 140) },
-	{ id = "rare", name = "Rare", color = Color3.fromRGB(100, 160, 240) },
-	{ id = "epic", name = "Epic", color = Color3.fromRGB(180, 110, 240) },
-	{ id = "legendary", name = "Legendary", color = Color3.fromRGB(255, 196, 80) },
-	{ id = "unreal", name = "Unreal", color = Color3.fromRGB(255, 70, 90) },
+	{ id = "common", name = "Common", color = Theme.rarity.common },
+	{ id = "uncommon", name = "Uncommon", color = Theme.rarity.uncommon },
+	{ id = "rare", name = "Rare", color = Theme.rarity.rare },
+	{ id = "epic", name = "Epic", color = Theme.rarity.epic },
+	{ id = "legendary", name = "Legendary", color = Theme.rarity.legendary },
+	{ id = "unreal", name = "Unreal", color = Theme.rarity.unreal },
 }
 local RANKS = { "E", "D", "C", "B", "A", "S" }
 local SLOT_NAMES = { { "Q", "Quick" }, { "E", "Move" }, { "R", "Power" }, { "T", "Guard" }, { "G", "Ultimate" } }
@@ -65,7 +65,7 @@ local SLOT_NAMES = { { "Q", "Quick" }, { "E", "Move" }, { "R", "Power" }, { "T",
 local function sectionTitle(parent: Instance, text: string, order: number, icon: string?, color: Color3?)
 	local col = color or C.accentHi
 	local holder = new("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = order, ZIndex = 2, Parent = parent })
-	new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(4, 18), ZIndex = 3, Parent = holder }, { Kit.corner(2) })
+	new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(4, 18), ZIndex = 3, Parent = holder }, { Kit.corner(3) })
 	local x = 12
 	if icon then
 		local ok, e = pcall(Emblem.make, icon, 18, col)
@@ -76,7 +76,7 @@ local function sectionTitle(parent: Instance, text: string, order: number, icon:
 			x = 36
 		end
 	end
-	Kit.caps({ Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, Position = UDim2.fromOffset(x, 6), Size = UDim2.new(1, -x, 0, 20), ZIndex = 3, Parent = holder })
+	Kit.caps({ Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, Position = UDim2.fromOffset(x, 6), Size = UDim2.new(1, -x, 0, 20), ZIndex = 3, Parent = holder })
 	new("Frame", { BackgroundColor3 = C.stroke, BackgroundTransparency = 0.5, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), ZIndex = 3, Parent = holder })
 	return holder
 end
@@ -146,7 +146,7 @@ local function textBox(parent: Instance, order: number, placeholder: string, wid
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(2), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) }) :: any
+	}, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) }) :: any
 	return box
 end
 
@@ -168,11 +168,11 @@ end
 -- (v0.18) a talent as a card: rarity stripe and colour, what it does, and two buttons
 local function talentCard(parent: Instance, t, tier, order: number, isTheirs: boolean, has: boolean, onSet, onToggle)
 	local card = new("Frame", { Name = "Talent_" .. t.id, BackgroundColor3 = C.panel, BorderSizePixel = 0, LayoutOrder = order, ZIndex = 2, Parent = parent }, {
-		Kit.corner(6), Kit.stroke(tier.color, if isTheirs then 2 else 1, if isTheirs then 0.05 else 0.55),
+		Kit.corner(5), Kit.stroke(tier.color, if isTheirs then 2 else 1, if isTheirs then 0.05 else 0.55),
 	})
-	new("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(0, 4, 1, -12), ZIndex = 3, Parent = card }, { Kit.corner(2) })
-	Kit.text({ Text = Format.escape(t.name or t.id), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -28, 0, 18), ZIndex = 3, Parent = card })
-	Kit.caps({ Text = tier.name, FontFace = F.displayMed, TextSize = 11, TextColor3 = tier.color, Position = UDim2.fromOffset(18, 28), Size = UDim2.new(1, -28, 0, 14), ZIndex = 3, Parent = card })
+	new("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(0, 4, 1, -12), ZIndex = 3, Parent = card }, { Kit.corner(3) })
+	Kit.text({ Text = Format.escape(t.name or t.id), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -28, 0, 18), ZIndex = 3, Parent = card })
+	Kit.caps({ Text = tier.name, FontFace = F.displayMed, TextSize = 12, TextColor3 = tier.color, Position = UDim2.fromOffset(18, 28), Size = UDim2.new(1, -28, 0, 14), ZIndex = 3, Parent = card })
 	Kit.text({ Text = Format.escape(t.desc or ""), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(18, 46), Size = UDim2.new(1, -28, 0, 46), ZIndex = 3, Parent = card })
 	Kit.button({ name = "SetTalent_" .. t.id, text = if isTheirs then "Their talent" else "Make it their talent", style = if isTheirs then "ghost" else "primary", size = UDim2.new(0.5, -14, 0, 28), position = UDim2.new(0, 18, 1, -36), textSize = 12, zIndex = 3, enabled = not isTheirs, onClick = onSet, parent = card })
 	Kit.button({ name = "ToggleTalent_" .. t.id, text = if has then "Take away" else "Add as an extra", style = if has then "danger" else "secondary", size = UDim2.new(0.5, -14, 0, 28), position = UDim2.new(0.5, 4, 1, -36), textSize = 12, zIndex = 3, onClick = onToggle, parent = card })
@@ -183,10 +183,10 @@ end
 local function traitCard(parent: Instance, t, order: number, has: boolean, onToggle)
 	local col = if t.earned then C.accentHi else C.sub
 	local card = new("Frame", { Name = "Trait_" .. t.id, BackgroundColor3 = C.panel, BorderSizePixel = 0, LayoutOrder = order, ZIndex = 2, Parent = parent }, {
-		Kit.corner(6), Kit.stroke(if has then C.accentHi else C.stroke, 1, if has then 0.1 else 0.45),
+		Kit.corner(5), Kit.stroke(if has then C.accentHi else C.stroke, 1, if has then 0.1 else 0.45),
 	})
 	Kit.text({ Text = Format.escape(t.name or t.id), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 18), ZIndex = 3, Parent = card })
-	Kit.caps({ Text = if t.earned then "Earned by itself" elseif has then "They have it" else "Trait", FontFace = F.displayMed, TextSize = 11, TextColor3 = col, Position = UDim2.fromOffset(12, 27), Size = UDim2.new(1, -24, 0, 14), ZIndex = 3, Parent = card })
+	Kit.caps({ Text = if t.earned then "Earned by itself" elseif has then "They have it" else "Trait", FontFace = F.displayMed, TextSize = 12, TextColor3 = col, Position = UDim2.fromOffset(12, 27), Size = UDim2.new(1, -24, 0, 14), ZIndex = 3, Parent = card })
 	Kit.text({ Text = Format.escape(t.desc or ""), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(12, 44), Size = UDim2.new(1, -24, 0, 30), ZIndex = 3, Parent = card })
 	Kit.button({ name = "ToggleTrait_" .. t.id, text = if has then "Take away" else "Give", style = if has then "danger" else "primary", size = UDim2.new(1, -24, 0, 26), position = UDim2.new(0, 12, 1, -32), textSize = 12, zIndex = 3, onClick = onToggle, parent = card })
 	return card
@@ -289,7 +289,7 @@ function AdminMenu.open(ctx, layer: Instance)
 		Kit.caps({
 			Text = "Preview: " .. label,
 			FontFace = F.display,
-			TextSize = 20,
+			TextSize = 22,
 			TextColor3 = C.accentHi,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -64),
@@ -634,7 +634,7 @@ function AdminMenu.open(ctx, layer: Instance)
 		end
 		-- (v0.18) who they are, as a card: the name big, the rest as badges
 		local head = new("Frame", { Name = "PlayerCard", BackgroundColor3 = C.panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-			Kit.corner(6), Kit.stroke(C.accent, 1, 0.55), Kit.padding(10, 12, 10, 12), Kit.list(6),
+			Kit.corner(5), Kit.stroke(C.accent, 1, 0.55), Kit.padding(10, 12, 10, 12), Kit.list(6),
 		})
 		Kit.text({
 			Text = if life then string.format("%s %s", Format.escape(life.first), Format.escape(life.last)) else Format.escape(selected.name or "") .. "  ·  no life started",

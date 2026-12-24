@@ -24,8 +24,8 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local C = Theme.colors
 -- (the two sides of a war keep one colour each: yours blue, theirs red, with the names beside)
-local blue = Color3.fromRGB(104, 172, 244)
-local red = Color3.fromRGB(240, 110, 108)
+local blue = Theme.tint.blue
+local red = Theme.tint.red
 
 local function make(class: string, props: any, par: Instance?): any
 	local v = Instance.new(class)
@@ -203,7 +203,7 @@ local function hud(parent: Instance): any
 	make("UISizeConstraint", { MaxSize = Vector2.new(420, 54) }, f)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
 	make("UIStroke", { Color = C.strokeHi, Transparency = Kit.KEYLINE }, f)
-	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.title, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 61 }, f)
+	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 61 }, f)
 	make("TextLabel", { Name = "Points", Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 30), BackgroundTransparency = 1, TextColor3 = C.sub, FontFace = Theme.fonts.uiMedium, TextSize = 12, RichText = true, Text = "", ZIndex = 61 }, f)
 	return f
 end

@@ -87,8 +87,8 @@ local HunterLive = {
 }
 local started = false
 
-local BLUE = Color3.fromRGB(70, 150, 255)
-local RED = Color3.fromRGB(255, 50, 50)
+local BLUE = Theme.tint.blue
+local RED = Theme.tint.red
 local PING = "rbxasset://sounds/electronicpingshort.wav"
 local SLASH = "rbxasset://sounds/swordslash.wav"
 
@@ -1027,7 +1027,7 @@ function HunterLive.start(opts: any?)
 			local t=d.surge
 			if HunterLive.hud then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Color3.fromRGB(255,211,134))
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -1685,26 +1685,26 @@ function HunterLive.start(opts: any?)
 	make("UISizeConstraint", { MaxSize = Vector2.new(680, 560) }, panel)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, panel)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
-	make("TextLabel", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 24), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.display, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
+	make("TextLabel", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 24), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
 	local subtitle = make("TextLabel", { Position = UDim2.fromOffset(16, 34), Size = UDim2.new(1, -32, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	local closeBtn = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(34, 30), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, closeBtn)
+	local closeBtn = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(34, 30), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 17, ZIndex = 21 }, panel)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, closeBtn)
 	-- the five slots, as tabs
 	local tabs = make("Frame", { Position = UDim2.fromOffset(12, 56), Size = UDim2.new(1, -24, 0, 44), BackgroundTransparency = 1, ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
 	local search = make("TextBox", { Position = UDim2.fromOffset(12, 106), Size = UDim2.new(0.4, -12, 0, 30), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, search)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
 	local chips = make("ScrollingFrame", { Position = UDim2.new(0.4, 6, 0, 106), Size = UDim2.new(0.6, -18, 0, 30), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
 	local list = make("ScrollingFrame", { Position = UDim2.fromOffset(12, 144), Size = UDim2.new(1, -24, 1, -190), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, list)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, list)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8) }, list)
 	local bestBtn = make("TextButton", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.fromOffset(200, 30), BackgroundColor3 = C.panelHi, Text = "USE THE BEST FOR THIS SLOT", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 13, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, bestBtn)
-	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -8), Size = UDim2.new(1, -230, 0, 30), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, bestBtn)
+	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -8), Size = UDim2.new(1, -230, 0, 30), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
 
 	local pickSlot, pickGroup = "Q", "all"
 	local tabUi: { [string]: any } = {}
@@ -1712,10 +1712,10 @@ function HunterLive.start(opts: any?)
 	local rebuild: () -> ()
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { LayoutOrder = i, Size = UDim2.new(0.2, -5, 1, 0), BackgroundColor3 = C.panelHi, Text = "", AutoButtonColor = true, ZIndex = 22 }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, t)
+		make("UICorner", { CornerRadius = UDim.new(0, 5) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1.2 }, t)
 		local top = make("TextLabel", { Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = slot .. " · " .. Abilities.SLOT_INFO[slot].name, TextColor3 = C.accentHi, FontFace = F.display, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 }, t)
-		local cur = make("TextLabel", { Position = UDim2.fromOffset(6, 21), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, t)
+		local cur = make("TextLabel", { Position = UDim2.fromOffset(6, 21), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, t)
 		t.Activated:Connect(function()
 			pickSlot = slot
 			rebuild()
@@ -1723,7 +1723,7 @@ function HunterLive.start(opts: any?)
 		tabUi[slot] = { button = t, stroke = st, top = top, cur = cur }
 	end
 	local function chip(id: string, text: string, order: number)
-		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 11, ZIndex = 22 }, chips)
+		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, ZIndex = 22 }, chips)
 		make("UICorner", { CornerRadius = UDim.new(1, 0) }, c)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, c)
 		c.Activated:Connect(function()
@@ -1857,13 +1857,13 @@ function HunterLive.start(opts: any?)
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
 			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 98), BackgroundColor3 = if equipped then C.panelHi:Lerp(C.accent, 0.14) else C.panelHi, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s   %s-rank", ab.name, Abilities.TIER_LETTER[ab.tier]), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 54), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = ab.desc .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
+			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 12, TextWrapped = true, ZIndex = 23 }, rowF)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, act)
 			if r.unlocked and not equipped then
 				act.Activated:Connect(function()
 					equip(pickSlot, ab.id)
@@ -1931,7 +1931,7 @@ function HunterLive.start(opts: any?)
 	-- ── THE LONG GAME: the panel (client/UI/ProgressionPanel), and what the server says ──
 	local ProgressionPanel = require(script.Parent:WaitForChild("UI"):WaitForChild("ProgressionPanel"))
 	local progDock: any = nil
-	local GOLD = Color3.fromRGB(255, 206, 110)
+	local GOLD = Theme.tint.gold
 	local function paintProgDock()
 		if progDock and type(prog) == "table" and prog.level then
 			progDock.sub = string.format("Hunter Level %d", prog.level)
@@ -2987,6 +2987,7 @@ function HunterLive.start(opts: any?)
             return
         end
         HunterLive.walking = on
+        GuiKit.inCity = on == true
   if gui:FindFirstChild("CityLine") then gui.CityLine:Destroy() end
   if not on and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
         if not on then
@@ -3530,8 +3531,8 @@ function HunterLive.start(opts: any?)
            openStories()
        end
    end)
-   local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=15,FontFace = F.display},gui)
-   make("UICorner",{CornerRadius=UDim.new(0,9)},nav)
+   local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
+   make("UICorner",{CornerRadius=UDim.new(0, 8)},nav)
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
     local res=call("hwPlaces",{})
@@ -3638,7 +3639,7 @@ function HunterLive.start(opts: any?)
     local here=root.Position
     local frame=make("Frame",{Name="CityMap",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.86,.78),BackgroundColor3=C.panel,ZIndex=80},gui)
     make("UISizeConstraint",{MaxSize=Vector2.new(550,360)},frame)
-    make("UICorner",{CornerRadius=UDim.new(0,14)},frame)
+    make("UICorner",{CornerRadius=UDim.new(0, 12)},frame)
     local function label(t,pos,size)
      return make("TextButton",{Text=t,Position=pos,Size=size,BackgroundTransparency=1,FontFace = F.display,TextColor3=C.accentHi,TextSize=13,ZIndex=83},frame)
     end
@@ -3671,7 +3672,7 @@ function HunterLive.start(opts: any?)
             if snap.closing then continue end
             local pt=v3(snap.pos)
             local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?")
-            marker.BackgroundColor3=if snap.broke then Color3.fromRGB(140,46,57) else Color3.fromRGB(76,62,151)
+            marker.BackgroundColor3=if snap.broke then Theme.dim.red else Theme.dim.violet
             marker.TextColor3=Color3.new(1,1,1)
             marker.Activated:Connect(function()
                 target="Gate "..tostring(snap.id)
@@ -3691,7 +3692,7 @@ function HunterLive.start(opts: any?)
      b.LayoutOrder=i b.Parent=legend b.TextWrapped=true b.BackgroundTransparency=.25 b.BackgroundColor3=C.panelHi
      b.Activated:Connect(route)
     end
-    pin(here,"▲").TextColor3=Color3.fromRGB(255,190,88)
+    pin(here,"▲").TextColor3=Theme.tint.gold
     label("Call taxi",UDim2.new(1,-136,1,-36),UDim2.fromOffset(132,34)).Activated:Connect(function() frame:Destroy() HunterLive.openTaxi() end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -3759,8 +3760,8 @@ function HunterLive.start(opts: any?)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, taxi)
 	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "Taxi and ferry", TextColor3 = C.text, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
-	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 31 }, taxi)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, taxiClose)
+	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 17, ZIndex = 31 }, taxi)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, taxiClose)
 	local taxiList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, taxi)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, taxiList)
 	local function fillTaxi(res: any)
@@ -3770,16 +3771,16 @@ function HunterLive.start(opts: any?)
 			end
 		end
 		if type(res) ~= "table" or res.ok == false then
-			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 15, ZIndex = 32 }, taxiList)
+			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
 			return
 		end
 		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
+        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=14,FontFace=F.display,ZIndex=32},taxiList)
         story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
         for i, st in res.stops or {} do
 			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, if st.closed then 84 else 52), BackgroundTransparency = if st.closed then 0.45 else 0, BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, if st.closed then 52 else 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = st.closed == true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			b.Activated:Connect(function()
 				local r = call("hwTravel", { to = st.id })

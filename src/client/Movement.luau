@@ -188,7 +188,7 @@ function Movement.start(opts: any?)
 			TextSize = 14,
 			ZIndex = 5,
 		}, gui)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, l)
+		make("UICorner", { CornerRadius = UDim.new(0, 5) }, l)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, l)
 		make("UISizeConstraint", { MaxSize = Vector2.new(560, 120) }, l)
 		task.delay(4, function()
@@ -211,7 +211,7 @@ function Movement.start(opts: any?)
 		Text = "UPGRADE",
 		TextColor3 = Theme.colors.text,
 		FontFace = Theme.fonts.display,
-		TextSize = 15,
+		TextSize = 14,
 		Visible = false,
 		ZIndex = 4,
 	}, gui)
@@ -233,7 +233,7 @@ function Movement.start(opts: any?)
 				short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
 			end)
 			pill.Text = (if short then "UP " else "UPGRADE ") .. tostring(ladder.nextMark or "")
-			pill.TextSize = if short then 13 else 15
+			pill.TextSize = if short then 13 else 14
 		end
 	end
 	Movement.paintPill = paintPill

@@ -173,7 +173,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local id = tostring(item.id)
 		local z = 4
 		local stage = new("Frame", { Name = "Stage", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 118 else 104), LayoutOrder = 1, ZIndex = z, Parent = card }, {
-			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Kit.corner(8),
 			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(r.color, 0.34)) }),
 		})
 		if string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_" then
@@ -280,7 +280,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 	end
 	local function detailCard(parent: Instance, o: number): Frame
 		return new("Frame", { Name = "Detail", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o, ZIndex = 3, Parent = parent }, {
-			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Kit.corner(8),
 			Kit.padding(10, 12, 12, 12),
 			Kit.list(6),
 		})
@@ -335,7 +335,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, tall - fpx - gap), framing = "full", chart = true, zIndex = 2 })
 		-- (a floor of your class's colour under your feet)
 		new("Frame", { Name = "Floor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(px + 14, 0), Size = UDim2.new(1, -2 * (px + 14), 0, tall - fpx - gap), ZIndex = 1, Parent = slots }, {
-			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Kit.corner(8),
 			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo), ColorSequenceKeypoint.new(0.45, C.panelLo), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(C.accent, 0.4)) }) }),
 		})
 		figure.frame.BackgroundTransparency = 1
@@ -398,7 +398,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				end
 				buttonsFor(card, list)
 			else
-				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 18, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
+				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
 				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweller have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
 			end
 			-- what the bag has for this place
@@ -417,7 +417,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 							sub, subColor = say, if better == true then C.good elseif better == false then C.sub else C.sub
 						end
 					end
-					local row = new("TextButton", { Name = "Pick_" .. e.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 58), LayoutOrder = 2 + i, ZIndex = 3, Parent = right }, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+					local row = new("TextButton", { Name = "Pick_" .. e.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 58), LayoutOrder = 2 + i, ZIndex = 3, Parent = right }, { Kit.corner(8) })
 					local t = tile({ parent = row, px = 46, position = UDim2.fromOffset(6, 6), item = e.item, icon = p.icon })
 					t.Active = false
 					t.Interactable = false
@@ -538,7 +538,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		Kit.list(8).Parent = page
 		if #(W.totals or {}) > 0 then
 			Kit.section(page, "What your pieces give", 1)
-			Kit.text({ Name = "WornTotals", Text = table.concat(W.totals, "   "), FontFace = F.title, TextSize = 18, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 3, Parent = page })
+			Kit.text({ Name = "WornTotals", Text = table.concat(W.totals, "   "), FontFace = F.title, TextSize = 17, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 3, Parent = page })
 			for i, syn in W.synergies or {} do
 				Kit.text({ Name = "Synergy" .. i, Text = "Fits your build: " .. Format.escape(string.gsub(syn.name or "", "^.-: ", "")) .. ", " .. Format.escape(syn.desc or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 3, Parent = page })
 			end
@@ -552,7 +552,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			local card = detailCard(page, 3 + i)
 			card.Name = "Set_" .. st.id
 			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 1, ZIndex = 4, Parent = card })
-			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -90, 1, 0), Text = Format.escape(st.name), FontFace = F.title, TextSize = 16, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = head })
+			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -90, 1, 0), Text = Format.escape(st.name), FontFace = F.title, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = head })
 			new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 90, 1, 0), Text = string.format("%d of %d on", st.worn, st.of), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = head })
 			local px = 46
 			local strip = new("Frame", { Name = "Pieces", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px), LayoutOrder = 2, ZIndex = 4, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal) })
@@ -592,7 +592,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			Kit.section(page, "Loadouts", 70)
 			for _, lo in life.loadouts do
 				local on = lo.worn and lo.pieces > 0
-				local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 70 + lo.n, ZIndex = 3, Parent = page }, { new("UICorner", { CornerRadius = UDim.new(0, 8) }), if on then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any })
+				local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 70 + lo.n, ZIndex = 3, Parent = page }, { Kit.corner(8), if on then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any })
 				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -230, 0, 20), Text = if lo.pieces == 0 then "Loadout " .. lo.n else Format.escape(lo.weapon or "No weapon"), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = row })
 				new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -230, 0, 16), Text = if lo.pieces == 0 then "Empty" else string.format("%d piece%s", lo.pieces, if lo.pieces == 1 then "" else "s"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = row })
 				Kit.button({ name = "Use", text = if on then "On you" else "Put on", plain = true, style = "primary", textSize = 13, size = UDim2.fromOffset(92, 38), position = UDim2.new(1, -9, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, enabled = lo.pieces > 0 and not lo.worn, onClick = function()
@@ -619,8 +619,8 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		for i, sk in skills do
 			local open = (sk.wlevel or 0) <= lv
 			local need = (if open then "" else "Needs ") .. sk.rank .. "-rank" .. (if sk.wlevel then ", weapon level " .. tostring(sk.wlevel) else "") .. (if sk.mastery then ", Weapon Mastery" else "")
-			local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelHi, BackgroundTransparency = if open then 0 else 0.5, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 + i, ZIndex = 3, Parent = page }, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
-			new("TextLabel", { Name = "Key", BackgroundColor3 = if open then C.accentLo else C.panelLo, Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(30, 30), Text = sk.slot, FontFace = F.title, TextSize = 16, TextColor3 = if open then C.text else C.faint, ZIndex = 4, Parent = row }, { new("UICorner", { CornerRadius = UDim.new(0, 7) }) })
+			local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelHi, BackgroundTransparency = if open then 0 else 0.5, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 + i, ZIndex = 3, Parent = page }, { Kit.corner(8) })
+			new("TextLabel", { Name = "Key", BackgroundColor3 = if open then C.accentLo else C.panelLo, Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(30, 30), Text = sk.slot, FontFace = F.title, TextSize = 17, TextColor3 = if open then C.text else C.faint, ZIndex = 4, Parent = row }, { Kit.corner(8) })
 			local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -64, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = row }, { Kit.list(2), Kit.padding(9, 0, 10, 0) })
 			Kit.text({ Name = "Name", Text = Format.escape(sk.name), FontFace = F.uiBold, TextSize = 14, TextColor3 = if open then C.text else C.sub, LayoutOrder = 1, ZIndex = 4, Parent = words })
 			Kit.text({ Name = "Does", Text = Format.escape(sk.desc or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = words })

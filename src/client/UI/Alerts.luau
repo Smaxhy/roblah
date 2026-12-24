@@ -34,7 +34,7 @@ local new = Kit.new
 
 local Alerts = {}
 
-local AMBER = Color3.fromRGB(240, 170, 70)
+local AMBER = Theme.tint.gold
 Alerts.LEVELS = {
 	info = { color = C.accentHi, icon = "misc.bell", sound = "alertInfo", hold = 3 },
 	good = { color = C.good, icon = "misc.check", sound = "alertGood", hold = 3.5 },
@@ -274,7 +274,7 @@ local function show(o: any, done: () -> ()): any
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = F.uiMedium,
-		TextSize = 15,
+		TextSize = 14,
 		LineHeight = 1.1,
 		TextColor3 = C.text,
 		LayoutOrder = 2,

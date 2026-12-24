@@ -1422,7 +1422,7 @@ startHunterRecord(data)
 		end
 		if payload.key == "music" and type(payload.value) == "boolean" then
 			data.settings.music = payload.value
-		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume") and type(payload.value) == "number" then
+		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume" or payload.key == "uiVolume") and type(payload.value) == "number" then
 			data.settings[payload.key] = math.clamp(payload.value, 0, 1)
 		elseif payload.key == "uiScale" and (payload.value == "auto" or payload.value == "small" or payload.value == "big" or payload.value == "huge") then
 			data.settings.uiScale = payload.value

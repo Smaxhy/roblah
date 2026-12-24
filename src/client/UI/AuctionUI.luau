@@ -50,31 +50,24 @@ local AuctionUI = {}
 local open: Frame? = nil
 local refreshHook: (() -> ())? = nil
 
-local GOLD = Color3.fromRGB(255, 200, 90)
-local MANA = Color3.fromRGB(110, 170, 255)
-local GOOD = Color3.fromRGB(122, 214, 140)
-local BAD = Color3.fromRGB(240, 110, 100)
-local RARITY = {
-	common = Color3.fromRGB(200, 200, 206),
-	uncommon = Color3.fromRGB(122, 214, 140),
-	rare = Color3.fromRGB(110, 170, 255),
-	epic = Color3.fromRGB(190, 120, 255),
-	legendary = GOLD,
-	unreal = Color3.fromRGB(255, 110, 140),
-}
+local GOLD = Theme.tint.gold
+local MANA = Theme.tint.blue
+local GOOD = Theme.tint.green
+local BAD = Theme.tint.red
+local RARITY = Theme.rarity
 local WHY = {
 	won = { "WON", GOOD },
 	sold = { "SOLD", GOLD },
-	outbid = { "OUTBID", Color3.fromRGB(150, 180, 255) },
-	expired = { "UNSOLD", Color3.fromRGB(180, 180, 190) },
-	cancelled = { "TAKEN BACK", Color3.fromRGB(180, 180, 190) },
-	returned = { "RETURNED", Color3.fromRGB(180, 180, 190) },
-	refunded = { "REFUNDED", Color3.fromRGB(150, 180, 255) },
-	migrated = { "OLD MARKET", Color3.fromRGB(180, 180, 190) },
+	outbid = { "OUTBID", Theme.tint.blue },
+	expired = { "UNSOLD", Theme.tint.sub },
+	cancelled = { "TAKEN BACK", Theme.tint.sub },
+	returned = { "RETURNED", Theme.tint.sub },
+	refunded = { "REFUNDED", Theme.tint.blue },
+	migrated = { "OLD MARKET", Theme.tint.sub },
 }
 local SORTS = { { "ending", "ENDING SOON" }, { "price", "PRICE: LOW FIRST" }, { "price_desc", "PRICE: HIGH FIRST" }, { "newest", "NEWEST" } }
 local CATEGORIES = { { nil, "EVERYTHING", "all" }, { "weapon", "WEAPONS", "weapon" }, { "accessory", "WEARABLES", "accessory" }, { "crystals", "CRYSTALS", "crystals" }, { "cores", "CORES", "cores" } }
-local WEAR_COLOR = Color3.fromRGB(190, 120, 255)
+local WEAR_COLOR = Theme.rarity.epic
 local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 
@@ -408,7 +401,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		return orderN
 	end
 	local function heading(text: string, color: Color3?, parent: Instance?)
-		return Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
+		return Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
 	local function note(text: string, color: Color3?, parent: Instance?)
 		return Kit.text({ Name = "Note", Text = text, RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = parent or body })
@@ -453,7 +446,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Text = text,
 			TextColor3 = select(2, Kit.pickFace(on)),
 			FontFace = F.displayMed or F.display,
-			TextSize = 11,
+			TextSize = 12,
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
@@ -571,7 +564,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- ── confirmations: a panel over the screen that shows the item, what you get and pay ──
 	local function confirm(opts: any)
 		closeConfirm()
-		local scrim = new("TextButton", { Name = "Confirm", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, 1), ZIndex = Z + 5, Parent = frame }, { Kit.corner(14) })
+		local scrim = new("TextButton", { Name = "Confirm", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, 1), ZIndex = Z + 5, Parent = frame }, { Kit.corner(12) })
 		confirmFrame = scrim :: any
 		local color = opts.color or GOLD
 		local panel = new("Frame", {
@@ -589,7 +582,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Kit.stroke(color, 1.5, 0.25),
 			Kit.padding(16, 18, 16, 18),
 			new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196)) }),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.sub) }),
 		})
 		Motion.enter(panel)
 		local n = 0
@@ -742,7 +735,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			old:Destroy()
 		end
 		-- (near black: the moment is the item, and the shop's words don't show through it)
-		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(14) })
+		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(12) })
 		local color = colorOf(v)
 		-- rays behind it
 		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(340, 340), BackgroundColor3 = color, BackgroundTransparency = 0.6, ZIndex = Z + 21, Parent = scrim }, {
@@ -750,7 +743,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 		local _ = rays
-		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 38, ZIndex = Z + 23, Parent = scrim })
+		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 34, ZIndex = Z + 23, Parent = scrim })
 		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
 		ItemPreview.item(holder, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 22, corner = 14, speed = 1.6 })
 		local wearing = v.kind == "accessory"
@@ -765,7 +758,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local stash = new("Frame", { Name = "Stash", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if wearing then 140 else 110, 46), BackgroundColor3 = C.panelHi, ZIndex = Z + 21, Parent = scrim }, {
 			Kit.corner(10),
 			Kit.stroke(GOLD, 1.5, 0.2),
-			new("TextLabel", { Name = "StashWord", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if wearing then "WARDROBE" else "STASH", TextColor3 = GOLD, FontFace = F.display, TextSize = 16, ZIndex = Z + 22 }),
+			new("TextLabel", { Name = "StashWord", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if wearing then "WARDROBE" else "STASH", TextColor3 = GOLD, FontFace = F.display, TextSize = 17, ZIndex = Z + 22 }),
 		})
 		Motion.pop(holder, 0.4)
 		Motion.sound("confirm")
@@ -795,7 +788,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					local w = stash:FindFirstChild("StashWord") :: TextLabel?
 					if w then
 						w.Text = if wearing then "IN YOUR WARDROBE" else "IN YOUR STASH"
-						w.TextSize = 11
+						w.TextSize = 12
 					end
 				end
 			end)
@@ -825,7 +818,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		}, {
 			Kit.corner(10),
 			Kit.stroke(color, if v.shiny then 2 else 1, if v.shiny then 0.1 else 0.55),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196)) }),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.sub) }),
 		})
 		Motion.attach(cardF :: any, { sound = "confirm" })
 		cardF.Activated:Connect(function()
@@ -845,9 +838,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		label(words, "ItemName", plainName(v), 13, color:Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 1, { TextYAlignment = Enum.TextYAlignment.Top })
 		label(words, "Facts", factsOf(v), 11, C.sub, F.ui, 2)
 		if type(v.enchants) == "table" and #v.enchants > 0 then
-			WeaponCard.chips(words, v.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18), textSize = 11, room = cellW - 16 })
+			WeaponCard.chips(words, v.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18), textSize = 12, room = cellW - 16 })
 		end
-		WeaponCard.buffLine(words, buffOf(v), { order = 4, textSize = 11, nameOnly = true, zIndex = Z })
+		WeaponCard.buffLine(words, buffOf(v), { order = 4, textSize = 12, nameOnly = true, zIndex = Z })
 		-- the price and the clock, along the bottom
 		local foot = new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 34), BackgroundTransparency = 1, ZIndex = Z + 1, Parent = cardF })
 		label(foot, "PriceWord", priceWord(v), 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 13), TextWrapped = false })
@@ -858,7 +851,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- a ribbon: yours, or you lead
 		local ribbon = if v.mine then { "YOURS", GOLD } elseif v.leading then { "YOU LEAD", GOOD } elseif (v.left or 99999) < 900 then { "ENDING", BAD } else nil
 		if ribbon then
-			new("TextLabel", { Name = "Ribbon", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = ribbon[2], Text = ribbon[1], TextColor3 = C.onAccent, FontFace = F.display, TextSize = 11, ZIndex = Z + 4, Parent = cardF }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
+			new("TextLabel", { Name = "Ribbon", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = ribbon[2], Text = ribbon[1], TextColor3 = C.onAccent, FontFace = F.display, TextSize = 12, ZIndex = Z + 4, Parent = cardF }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
 		end
 		return cardF :: any
 	end
@@ -935,7 +928,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		})
 		local word = if v.mode == "auction" then (if (v.bids or 0) > 0 then "BID " else "START ") else ""
 		new("TextLabel", { Name = "Price", Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = word .. short(v.price), TextColor3 = GOLD, FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = Z, Parent = holder })
-		local meta = new("TextLabel", { Name = "Timer", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 11, LayoutOrder = 2, ZIndex = Z, Parent = holder }) :: TextLabel
+		local meta = new("TextLabel", { Name = "Timer", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, LayoutOrder = 2, ZIndex = Z, Parent = holder }) :: TextLabel
 		local bidsText = if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else ""
 		meta.Text = bidsText .. left(v.left)
 		timer(meta, v.left, bidsText .. "%s")
@@ -1038,18 +1031,18 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local f = new("Frame", { Name = "CatIcon", BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size) })
 		if kind == "crystals" then
-			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(math.floor(size * 0.55), math.floor(size * 0.55)), Rotation = 45, BackgroundColor3 = color, BorderSizePixel = 0, Parent = f }, { Kit.corner(2) })
+			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(math.floor(size * 0.55), math.floor(size * 0.55)), Rotation = 45, BackgroundColor3 = color, BorderSizePixel = 0, Parent = f }, { Kit.corner(3) })
 		elseif kind == "cores" then
 			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(math.floor(size * 0.6), math.floor(size * 0.6)), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f }, { Kit.round(), Kit.stroke(color:Lerp(Color3.new(1, 1, 1), 0.4), 1.5, 0.2) })
 		elseif kind == "accessory" then
 			-- a ring: a band with its stone on top
 			local band = math.floor(size * 0.7)
 			new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), Size = UDim2.fromOffset(band, band), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = f }, { Kit.round(), Kit.stroke(color, 2, 0) })
-			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, math.floor(size * 0.3)), Size = UDim2.fromOffset(math.floor(size * 0.36), math.floor(size * 0.36)), Rotation = 45, BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), BorderSizePixel = 0, Parent = f }, { Kit.corner(1) })
+			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, math.floor(size * 0.3)), Size = UDim2.fromOffset(math.floor(size * 0.36), math.floor(size * 0.36)), Rotation = 45, BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), BorderSizePixel = 0, Parent = f }, { Kit.corner(3) })
 		else
 			for i = 0, 3 do
 				local x, y = i % 2, i // 2
-				new("Frame", { Position = UDim2.fromOffset(x * math.floor(size / 2) + 1, y * math.floor(size / 2) + 1), Size = UDim2.fromOffset(math.floor(size / 2) - 3, math.floor(size / 2) - 3), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f }, { Kit.corner(2) })
+				new("Frame", { Position = UDim2.fromOffset(x * math.floor(size / 2) + 1, y * math.floor(size / 2) + 1), Size = UDim2.fromOffset(math.floor(size / 2) - 3, math.floor(size / 2) - 3), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f }, { Kit.corner(3) })
 			end
 		end
 		return f
@@ -1165,7 +1158,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local catOn: GuiObject? = nil
 		for i, c in CATEGORIES do
 			local on = q.kind == c[1]
-			local color = if c[3] == "crystals" then MANA elseif c[3] == "cores" then Color3.fromRGB(255, 120, 100) elseif c[3] == "weapon" then Color3.fromRGB(232, 142, 70) elseif c[3] == "accessory" then WEAR_COLOR else GOLD
+			local color = if c[3] == "crystals" then MANA elseif c[3] == "cores" then Theme.tint.red elseif c[3] == "weapon" then Theme.tint.orange elseif c[3] == "accessory" then WEAR_COLOR else GOLD
 			local t = iconTab(cats, "Cat_" .. c[3], c[2], on, color, catIcon(c[3], 16, color), i, function()
 				if q.kind ~= c[1] then
 					setQ("kind", c[1])
@@ -1335,7 +1328,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				return (v.power or 0) + (if v.shiny then 100 else 0) + (v.stars or 1) * 10
 			end, 4)
 			spotlight("Featured_hot", "HOT · THE MOST BIDS", BAD, hot)
-			spotlight("Featured_ending", "ENDING SOON", Color3.fromRGB(255, 170, 90), ending)
+			spotlight("Featured_ending", "ENDING SOON", Theme.tint.orange, ending)
 			spotlight("Featured_top", "THE BEST ON SALE", GOLD, best)
 		end
 		if (b.total or 0) > 0 then
@@ -1387,7 +1380,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local COLS = if narrow then { 0.24, 0.52, 0.75 } else { 0.3, 0.58, 0.8 }
 	local function statRow(parent: Instance, name: string, k: string, a: string, b: string?, delta: number?, order: number)
 		-- (each cell wraps, and the row grows to its tallest: a long grade or number is never cut)
-		local r = new("Frame", { Name = name, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(6), Kit.padding(0, 10, 0, 10) })
+		local r = new("Frame", { Name = name, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(5), Kit.padding(0, 10, 0, 10) })
 		label(r, "Key", k, 12, C.sub, F.uiMedium, 0, { Size = UDim2.new(COLS[1], -4, 0, 26), TextYAlignment = Enum.TextYAlignment.Center })
 		label(r, "This", a, 13, C.text, F.uiBold, 0, { Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], -4, 0, 26), TextYAlignment = Enum.TextYAlignment.Center })
 		if b then
@@ -1494,7 +1487,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			label(badges, "Family", string.upper(v.family or "") .. (if v.element and v.element ~= "none" then " · " .. string.upper(v.element) else ""), 12, C.sub, F.display, 4, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), TextWrapped = false })
 		elseif wearing then
 			-- its slot, and the class it's cut for
-			new("TextLabel", { Name = "Slot", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = string.upper(slotName(v)), TextColor3 = C.text, FontFace = F.display, TextSize = 11, LayoutOrder = 3, ZIndex = Z, Parent = badges }, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(color, 1, 0.45) })
+			new("TextLabel", { Name = "Slot", Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = string.upper(slotName(v)), TextColor3 = C.text, FontFace = F.display, TextSize = 12, LayoutOrder = 3, ZIndex = Z, Parent = badges }, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(color, 1, 0.45) })
 			if v.class then
 				local cb = HunterUi.classBadge(v.class, 26)
 				cb.LayoutOrder = 4
@@ -1634,7 +1627,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					pcall(function()
 						text = W.bonusText(W.norm(set.tiers[k]))
 					end)
-					local tr = new("Frame", { Name = "SetTier", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = Z, Parent = setBox }, { Kit.corner(6), Kit.padding(6, 10, 6, 10) })
+					local tr = new("Frame", { Name = "SetTier", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = Z, Parent = setBox }, { Kit.corner(5), Kit.padding(6, 10, 6, 10) })
 					label(tr, "Tier", string.format('<font color="#%s"><b>%d WORN</b></font> · %s', hex(WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.35)), k, text), 12, C.text, F.uiMedium, 0)
 				end
 				local pieces = {}
