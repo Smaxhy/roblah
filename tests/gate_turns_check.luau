@@ -431,6 +431,26 @@ local function driver()
 			end
 			seen.ok = t.won >= 2
 		end,
+		wheel = function(_room, t)
+			put(t.at + Vector3.new(2, 3, -3))
+			local n = 0
+			for _ in t.got do
+				n += 1
+			end
+			seen.ok = n >= 2
+		end,
+		still = function(room, t)
+			if t.till then
+				local n, all = 0, true
+				for _, m in room.monsters do
+					if D.hpOf(m) > 0 then
+						n += 1
+						all = all and (m.busyUntil or 0) > clock()
+					end
+				end
+				seen.ok = seen.ok or (n >= 1 and all)
+			end
+		end,
 		beat = function(_room, t)
 			put(t.list[(t.k - 1) % #t.list + 1] + Vector3.new(2, 3, 0))
 			seen.ok = t.with >= 2

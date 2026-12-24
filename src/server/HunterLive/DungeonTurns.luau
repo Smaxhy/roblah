@@ -1052,7 +1052,7 @@ function Turns.install(X: any): any
 	-- ── WHAT ONLY THIS PLACE DOES (server/HunterLive/DungeonOwn) ──
 	local O = Own.install({
 		X = X, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, part = part, lamp = lamp, label = label,
-		named = named, unname = unname, boom = boom, blast = blast, hush = hush, spots = spots, inside = inside, glide = glide, tween = tween,
+		named = named, unname = unname, boom = boom, blast = blast, hush = hush, spots = spots, inside = inside, middle = middle, glide = glide, tween = tween,
 		ally = ally, fightsFor = fightsFor,
 	})
 	G.own = {

@@ -7,7 +7,7 @@
 	halls (and now and then in the boss's), so a place is told apart by how it plays, not by its walls.
 
 		Own.OF[place]      = { how, name, line (said once), hint (on the HUD), ... what it looks like }
-		Own.HOW            = { rails, shake, light, pods, maw, gust, echo, risen, called, beat }
+		Own.HOW            = the ways it can work (below)
 		Own.install(K)     -> { [how] = { wake, step, stop? } }   K: DungeonTurns' own tools
 
 	The rules are the turns': nothing to hold or wait for, nothing solid, never a punishment for leaving
@@ -23,13 +23,15 @@
 	  risen    what falls gets up again, on your side for a while
 	  called   the one they're calling for: drop it next, and something is thrown down to you
 	  beat     a lit ring: be in it when it strikes, and it strikes out from you
+	  wheel    a wheel of fortune: run into it, and it lands on something. Most of it is good
+	  still    every so often everything in the hall stops but you
 ]]
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
 local Own = {}
-Own.HOW = { "rails", "shake", "light", "pods", "maw", "gust", "echo", "risen", "called", "beat" }
-Own.BOSS = { shake = true, light = true, beat = true } -- (those that are good in a boss's room too)
+Own.HOW = { "rails", "shake", "light", "pods", "maw", "gust", "echo", "risen", "called", "beat", "wheel", "still" }
+Own.BOSS = { shake = true, light = true, beat = true, still = true } -- (those that are good in a boss's room too)
 Own.TUNE = {
 	rails = { uses = 4, rest = 6.5, warn = 1.4, width = 15, across = 0.9, share = 0.36, big = 0.11, dmg = 1 },
 	shake = { n = 4, fall = 0.7, reach = 14, share = 0.4, big = 0.13, boss = 0.035 },
@@ -41,6 +43,8 @@ Own.TUNE = {
 	risen = { every = 2, most = 2, stay = 11, bite = 0.13, big = 0.05 },
 	called = { clock = 10, gap = 1.6, mend = 0.1, pays = 4 },
 	beat = { every = 4.6, radius = 8, reach = 24, share = 0.2, big = 0.07, boss = 0.02, mana = 6, most = 14 },
+	wheel = { spins = 3, turn = 1.3, rest = 4, stop = 3.2, reach = 24, share = 0.42, big = 0.13, mend = 0.35, mana = 8, coins = 3 },
+	still = { every = 9, hold = 2.6, boss = 1.1, most = 7 },
 }
 
 local OF: any = {
@@ -65,6 +69,9 @@ local OF: any = {
 		body = { { V3(16, 11, 13), 7, rgb(170, 160, 146), M.Limestone }, { V3(17, 1.4, 12), 1.2, rgb(110, 80, 54), M.Wood } } },
 	warcamp = { "rails", "The war wagon", "Their war wagon is loaded and it's pointed at them. Let the brake off.", "let the brake off", call = "Let the brake off",
 		body = { { V3(18, 7, 10), 6, rgb(116, 54, 44), M.WoodPlanks }, { V3(3, 3, 12), 5, rgb(150, 150, 158), M.Metal, off = 10 }, { V3(1, 9, 5), 13, rgb(190, 60, 50), M.Fabric } } },
+
+	observatory = { "rails", "A planet goes by", "There's a crank. It moves the planets, and one of them is on this floor.", "turn the crank", call = "Turn the crank",
+		body = { { V3(14, 14, 14), 7.4, rgb(110, 170, 220), M.SmoothPlastic, ball = true }, { V3(1, 24, 24), 7.4, rgb(220, 172, 88), M.Metal, cyl = true, clear = 0.2 }, { V3(4, 4, 4), 12, rgb(255, 238, 190), M.Neon, ball = true, off = -13 } } },
 
 	-- ── shake: { post = {height, thick, color, mat}, load = {n, size, color, mat} } ──
 	orchard = { "shake", "Ripe ones", "The trees are full. Run into a trunk and get out from under it. Well, they won't.", "run into a tree", post = { 15, 2.6, rgb(116, 82, 56), M.Wood }, load = { 7, 4.4, rgb(230, 70, 60), M.SmoothPlastic, crown = rgb(120, 178, 76) } },
@@ -114,6 +121,8 @@ local OF: any = {
 	dyingstar = { "gust", "Too heavy", "The star breathes in, and nothing in here can stand apart.", "hit the heap when it breathes out", rgb(255, 190, 110) },
 	snowfield = { "gust", "Whiteout", "The snow comes in sideways and sweeps them all into one drift.", "hit the drift they end up in", rgb(236, 246, 255) },
 
+	wreck = { "gust", "She rolls", "The ship still rolls. Whatever isn't nailed down slides, and none of them are.", "hit the heap when she rolls", rgb(150, 236, 220) },
+
 	-- ── echo: { color } ──
 	mirror = { "echo", "And the one beside it", "In here, what you do to one of them happens to its neighbour too.", "every blow lands twice in here", rgb(220, 230, 255), M.Glass },
 	cathedral = { "echo", "Split light", "The crystal splits everything in two. Blows as well.", "every blow lands twice in here", rgb(200, 170, 255), M.Glass },
@@ -130,6 +139,13 @@ local OF: any = {
 	-- ── called: { who, color } ──
 	colosseum = { "called", "What the crowd wants", "The stands are full after all. They're shouting for one of them.", "drop the one they're shouting for", "The crowd wants this one", rgb(255, 200, 90) },
 	market = { "called", "Today's special", "Someone behind the stalls is shouting prices. For them. By name.", "drop the one with the price on it", "Today's special", rgb(255, 214, 90) },
+
+	opera = { "called", "The spotlight", "The spotlight has picked somebody. The boxes pay well when it's a good exit.", "drop the one in the spotlight", "In the spotlight", rgb(255, 236, 170) },
+
+	-- ── wheel, still: { color } ──
+	funfair = { "wheel", "The wheel of fortune", "Three free spins. Run into it. Everyone's a winner, it says, nearly.", "spin the wheel", rgb(255, 206, 90) },
+	nightschool = { "still", "The bell", "When the bell goes, nobody in here may move. Nobody said that about you.", "they freeze when the bell rings", rgb(255, 240, 190) },
+	hourglass = { "still", "The sand stops", "Now and then the sand stops, and everything stops with it. Except you.", "they freeze when the sand stops", rgb(255, 214, 132) },
 
 	-- ── beat: { color } ──
 	clockwork = { "beat", "The striking hour", "The great gear strikes. Stand in the light when it does.", "stand in the light when it strikes", rgb(255, 196, 96) },
@@ -728,6 +744,121 @@ function Own.install(K: any): any
 			turn.rim.CFrame = CFrame.new(spot + V3(0, 0.12, 0)) * lie
 			turn.heart.CFrame, turn.heart.Size = CFrame.new(spot + V3(0, 0.18, 0)) * lie, V3(0.2, 1, 1)
 			K.tween(turn.heart, { Size = V3(0.2, T.beat.radius * 2, T.beat.radius * 2) }, T.beat.every)
+		end,
+	}
+	-- ── WHEEL ──
+	local FACES = { { "stop", "They all stop" }, { "coins", "Three crystals" }, { "mend", "Your Health and mana" }, { "burst", "A big bang" }, { "more", "Two more of them" } }
+	G.wheel = {
+		wake = function(inst: any, room: any, turn: any)
+			local at = K.middle(room)
+			turn.at, turn.spins, turn.ready, turn.k, turn.got = at, T.wheel.spins, 0, (inst.id * 3 + room.index) % 5, {}
+			part(inst, turn, "Wheel", V3(2, 9, 2), CFrame.new(at + V3(0, 4.5, 1.6)), rgb(120, 84, 56), M.Wood)
+			turn.rim = part(inst, turn, "Wheel", V3(1, 13, 13), CFrame.new(at + V3(0, 9, 0.4)) * CFrame.Angles(0, math.pi / 2, 0), rgb(248, 232, 204), M.WoodPlanks, CYL)
+			turn.spokes = {}
+			for k = 1, 5 do
+				turn.spokes[k] = part(inst, turn, "Wheel", V3(3.6, 5.4, 0.5), CFrame.new(at + V3(0, 9, -0.3)) * CFrame.Angles(0, 0, k / 5 * math.pi * 2) * CFrame.new(0, 3.4, 0), ({ rgb(120, 200, 255), rgb(255, 206, 90), rgb(120, 230, 150), rgb(255, 120, 80), rgb(150, 90, 170) })[k], M.SmoothPlastic)
+			end
+			local pin = part(inst, turn, "Wheel", V3(1.2, 2.4, 0.9), CFrame.new(at + V3(0, 16, -0.4)), rgb(255, 224, 140), M.Neon)
+			lamp(pin, rgb(255, 214, 120), 24, 1.6)
+			turn.words = label(pin, "Spin it", rgb(255, 226, 150), 3)
+		end,
+		step = function(inst: any, room: any, turn: any, now: number)
+			if turn.lands then
+				if now < turn.lands then
+					return
+				end
+				turn.lands = nil
+				local face = FACES[turn.k + 1]
+				local what, w = face[1], nearest(people(inst), turn.at)
+				turn.got[what] = true
+				turn.words.Text = face[2]
+				boom(turn.at + V3(0, 9, 0), 7, rgb(255, 214, 120), inst, "cheer")
+				if what == "stop" then
+					for _, m in alive(room) do
+						if not m.boss and not m.mid then
+							hush(m, now + T.wheel.stop)
+						end
+					end
+				elseif what == "coins" then
+					X.crystals(inst, turn.at + V3(0, 0, -5), T.wheel.coins, floorOf(room))
+				elseif what == "mend" then
+					for _, h in people(inst) do
+						X.mend(inst, h.player, T.wheel.mend, T.wheel.mana)
+					end
+				elseif what == "burst" then
+					boom(turn.at + V3(0, 3, 0), T.wheel.reach, rgb(255, 120, 80), inst)
+					blast(room, turn.at, T.wheel.reach, T.wheel.share, T.wheel.big, nil, w and w.player)
+				else
+					-- (nearly everyone: and they drop what they came with)
+					for k, kind in X.pack(inst, room, 2, 40 + turn.spins) do
+						local a = k * math.pi
+						X.spawn(inst, room, turn.at + V3(math.cos(a) * 8, 0, math.sin(a) * 8 - 4), kind, { wave = room.wave or 1, summoned = true })
+					end
+					X.crystals(inst, turn.at + V3(0, 0, -5), 1, floorOf(room))
+				end
+				return
+			end
+			if turn.spins <= 0 or now < turn.ready then
+				return
+			end
+			if turn.open ~= turn.spins then
+				turn.open = turn.spins
+				turn.words.Text = string.format("Spin it  %d", turn.spins)
+			end
+			local _, d = nearest(people(inst), turn.at)
+			if d < 5.5 then
+				turn.spins -= 1
+				turn.lands, turn.ready = now + T.wheel.turn, now + T.wheel.turn + T.wheel.rest
+				-- (never the same twice in one hall)
+				turn.k = (turn.k + 1 + (inst.id + turn.spins) % 2) % 5
+				while turn.got[FACES[turn.k + 1][1]] do
+					turn.k = (turn.k + 1) % 5
+				end
+				turn.words.Text = "..."
+				boom(turn.at + V3(0, 9, 0), 5, rgb(255, 214, 120), inst, "ring")
+				local hub = CFrame.new(turn.at + V3(0, 9, -0.3))
+				for k, p in turn.spokes do
+					-- (the one it lands on is the one at the top)
+					K.tween(p, { CFrame = hub * CFrame.Angles(0, 0, (k - turn.k - 1) / 5 * math.pi * 2) * CFrame.new(0, 3.4, 0) }, T.wheel.turn)
+				end
+			end
+		end,
+	}
+
+	-- ── STILL ──
+	G.still = {
+		wake = function(_inst: any, _room: any, turn: any, now: number)
+			turn.next, turn.times = now + 5, 0
+		end,
+		step = function(inst: any, room: any, turn: any, now: number)
+			if turn.till then
+				if now >= turn.till then
+					turn.till = nil
+					for _, m in alive(room) do
+						local g = m.model:FindFirstChild("Still")
+						if g then
+							g:Destroy()
+						end
+					end
+				end
+				return
+			end
+			if now < turn.next or turn.times >= T.still.most or #alive(room) == 0 then
+				return
+			end
+			turn.times += 1
+			turn.next, turn.till = now + T.still.every, now + T.still.hold
+			boom(K.middle(room) + V3(0, 6, 0), 60, turn.own.a, inst, "gong")
+			for _, m in alive(room) do
+				hush(m, now + (if m.boss or m.mid then T.still.boss else T.still.hold))
+				if not m.boss and not m.mid then
+					local hl = Instance.new("Highlight")
+					hl.Name = "Still"
+					hl.FillColor, hl.FillTransparency = turn.own.a, 0.45
+					hl.OutlineColor = turn.own.a
+					hl.Parent = m.model
+				end
+			end
 		end,
 	}
 	return G

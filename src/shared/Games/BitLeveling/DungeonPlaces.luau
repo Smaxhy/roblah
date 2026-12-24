@@ -83,6 +83,92 @@ return function(mv: (string, string, string, string?) -> any): { any }
 			gate = { swirl = { 250, 230, 210 }, rim = { 230, 70, 70 }, hint = "pages" },
 		},
 
+		-- ══ what closed and never went home: E to S ═══════════════════════════════════════════════
+		{
+			id = "funfair", name = "The Last Night of the Fair", kind = "a funfair that never closed", like = "toybox",
+			lore = "Striped tents, strings of bulbs, a carousel with nobody on it. The season ended years ago and nobody told the fair. Every stall still has a prize left. Every prize has been looking at the door.",
+			ranks = { 1, 2 }, rarity = 1, places = { park = 2.6, coast = 1.8, plaza = 1.6 },
+			families = { "marionettes", "gremlins", "gourdlings", "totems", "woolhorns", "constructs" }, foes = "jester dolls, gremlins with hammers and prizes that got tired of waiting",
+			layouts = { "loop", "hub", "field" }, hazard = "Falling hoops",
+			mid = { name = "The Ticket Taker", title = "He'll want to see yours", monster = "stringed_soldier" },
+			boss = {
+				name = "Mister Ha'penny", title = "He runs every game here, and nobody has ever won", kind = "jester_doll", tall = 12, cause = "Lost the last game at a funfair",
+				moves = { mv("hoops", "Three for a Penny", "throws three iron hoops, and one of them is always yours", "stun"), mv("strike", "High Striker", "brings the big hammer down, and somewhere a bell rings", "tremor") },
+				phase = "Mister Ha'penny winds himself up again. All the music starts at once.", start = "Roll up. Roll up. You there. Yes, you.", hurt = "*a wrong note, and a giggle*",
+			},
+			gate = { swirl = { 230, 80, 90 }, rim = { 255, 224, 140 }, hint = "sparks" },
+		},
+		{
+			id = "nightschool", name = "The Night School", kind = "a school whose last bell never rang", like = "manor",
+			lore = "Corridors of lockers, one sum on every board, a clock that says ten to three. The last bell never rang, so nobody was ever allowed to go home. Some of them are still sitting up straight.",
+			ranks = { 1, 2, 3 }, rarity = 0.95, places = { residential = 2.6, station = 1.4, plaza = 1.3 },
+			families = { "masques", "marionettes", "foldwings", "gremlins", "undead", "vermin" }, foes = "masks in the back row, paper birds and whatever was in the lockers",
+			layouts = { "maze", "branch", "climb" }, hazard = "Flying chalk",
+			mid = { name = "The Prefect", title = "It saw what you did", monster = "grinning_masque" },
+			boss = {
+				name = "Old Miss Ledger", title = "She has been marking the same book for sixty years", kind = "weeping_masque", tall = 13, cause = "Kept behind for ever at a night school",
+				moves = { mv("ruler", "Hands on the Desk", "brings down a ruler as long as a corridor", "stun"), mv("lines", "A Hundred Lines", "writes, and every line she writes lands on the floor", "bleed") },
+				phase = "Miss Ledger closes the book. She has finished with everybody else.", start = "You're late. Sit down.", hurt = "*a pen, snapping*",
+			},
+			gate = { swirl = { 80, 130, 120 }, rim = { 255, 236, 180 }, hint = "pages" },
+		},
+		{
+			id = "wreck", name = "The Long Way Home", kind = "a ship aground a hundred miles from the sea", like = "drowned",
+			lore = "A ship as long as a street, sitting upright in a cave with green water behind her portholes. Her lamps are lit. Her guns are loaded. Now and then she rolls, as if there were still waves.",
+			ranks = { 2, 3, 4 }, rarity = 0.95, places = { coast = 3, riverside = 2, mountain = 1.2 },
+			families = { "hermits", "aquatic", "undead", "shellbacks", "anglers" }, foes = "drowned gunners, crabs in helmets and lanterns with teeth behind them",
+			layouts = { "linear", "descent", "gauntlet" }, hazard = "Loose shot",
+			mid = { name = "The Bosun", title = "He still blows the whistle", monster = "helm_hermit" },
+			boss = {
+				name = "Captain Barnacle Joss", title = "He went down with her, and then she didn't go down", kind = "bell_hermit", tall = 14, cause = "Pressed into the crew of a wreck",
+				moves = { mv("broadside", "Broadside", "raps on the deck, and every gun on that side goes off", "tremor"), mv("anchor", "Drop Anchor", "swings the ship's own anchor round his head and lets go", "stun") },
+				phase = "The captain takes the wheel. The whole ship leans with him.", start = "Who gave you leave to come aboard?", hurt = "*timber, groaning*",
+			},
+			gate = { swirl = { 60, 170, 160 }, rim = { 255, 200, 120 }, hint = "bubbles" },
+		},
+		{
+			id = "opera", name = "The Empty House", kind = "an opera house on its opening night", like = "mirror",
+			lore = "Red velvet, gold boxes one above another, every lamp lit and every seat empty. The programme has your name in it, under a part you don't remember learning. The curtain goes up in five minutes.",
+			ranks = { 3, 4, 5 }, rarity = 0.85, places = { plaza = 2.6, residential = 1.4, station = 1.3 },
+			families = { "masques", "marionettes", "glassborn", "undead", "foldwings" }, foes = "masked singers, ballet dolls and a chorus that has forgotten how to stop",
+			layouts = { "hub", "branch", "linear" }, hazard = "Falling limelights",
+			mid = { name = "The Prompter", title = "It knows your next line", monster = "string_witch" },
+			boss = {
+				name = "The Understudy", title = "She knows every part. She has been waiting for yours", kind = "twin_masque", tall = 15, hover = 1, cause = "Replaced on opening night",
+				moves = { mv("aria", "One High Note", "holds a note until something breaks", "stun"), mv("scene", "Change of Scene", "claps twice, and the whole stage is somewhere else") },
+				phase = "The Understudy takes off the mask. There is a better one under it.", start = "Places, please.", hurt = "*a gasp from the empty seats*",
+			},
+			gate = { swirl = { 190, 40, 60 }, rim = { 240, 200, 110 }, hint = "petals" },
+		},
+		{
+			id = "observatory", name = "The Night Observatory", kind = "an observatory that has been looked back at", like = "clockwork",
+			lore = "Blue domes, brass rings turning round nothing, a telescope as long as a train. The last entry in the log says it has moved closer again. It says that in the same hand every night for forty years.",
+			ranks = { 4, 5, 6 }, rarity = 0.8, places = { mountain = 3, plaza = 1.3, coast = 1.2 }, red = true,
+			families = { "orreries", "glassborn", "constructs", "elementals", "skyrays" }, foes = "brass planets, things made of lenses and light that fell in through the roof",
+			layouts = { "climb", "hub", "loop" }, hazard = "Burning lenses",
+			mid = { name = "The Lens Grinder", title = "It has been making one lens since it was built", monster = "facet_knight" },
+			boss = {
+				name = "The Last Astronomer", title = "It counted every star, and one of them counted back", kind = "planet_wheel", tall = 17, hover = 2, cause = "Catalogued by an observatory",
+				moves = { mv("orbit", "Close Orbit", "sends its smallest worlds round you, faster and faster", "tremor"), mv("focus", "Bring into Focus", "turns the great lens on the floor, and the floor burns", "burn") },
+				phase = "The dome opens. Something on the other side of the sky leans in to look.", start = "Observation nine thousand and one. Subject is small.", hurt = "*brass, ringing*",
+			},
+			gate = { swirl = { 60, 90, 200 }, rim = { 240, 200, 120 }, hint = "stars" },
+		},
+		{
+			id = "hourglass", name = "The Glass of Hours", kind = "the inside of an hourglass as big as a city block", like = "tomb", shifts = "dials",
+			lore = "Sand comes down in ropes from a roof you can't see. Brass ribs hold the glass. Everyone who has walked out of here says they were in it for a day, and none of them can agree which one.",
+			ranks = { 5, 6 }, rarity = 0.75, places = { mountain = 2, coast = 1.6, farmland = 1.3 }, red = true, double = true,
+			families = { "orreries", "golems", "centipedes", "scorpions", "constructs", "undead" }, foes = "sand wyrms, clockwork suns and knights who came in here an hour ago",
+			layouts = { "descent", "loop", "shaft", "rush" }, hazard = "Falling sand",
+			mid = { name = "Half Past", title = "It is always half past, where it stands", monster = "rune_sentinel" },
+			boss = {
+				name = "The One Who Turns It", title = "When the sand runs out, it picks the whole place up", kind = "colossus", tall = 21, cause = "Ran out of time in a glass of hours",
+				moves = { mv("grain", "One Grain", "drops a single grain of sand. It is the size of a car", "tremor"), mv("over", "Turn It Over", "and for a moment the floor is the roof", "sinking") },
+				phase = "It puts both hands on the glass. You have less time than you thought.", start = "*sand, running*", hurt = "*a crack, going up the glass*",
+			},
+			gate = { swirl = { 230, 180, 100 }, rim = { 150, 220, 230 }, hint = "sand" },
+		},
+
 		-- ══ S: places that turn against you ═══════════════════════════════════════════════════
 		{
 			id = "leviathan", name = "The Swallowed Sea", kind = "the inside of something that swallowed a sea", like = "drowned", shifts = "ribs",
