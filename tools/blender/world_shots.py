@@ -137,6 +137,44 @@ def to_blender(v):
     return np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
 
 
+# a Beam as Roblox draws it: a flat card turned to the camera, wide at its foot, fading to nothing
+def beam_card(sg, eye, i):
+    a, z, e = (np.array(sg["from"], float), np.array(sg["to"], float), np.array(eye, float))
+    side = np.cross(z - a, (a + z) / 2 - e)
+    side /= max(1e-6, np.linalg.norm(side))
+    n = 8
+    vs, fs, al = [], [], []
+    for k in range(n + 1):
+        t = k / n
+        p, w = a + (z - a) * t, sg["w0"] + (sg["w1"] - sg["w0"]) * t
+        vs += [p - side * w / 2, p + side * w / 2]
+        c0 = sg["clear"]
+        c = c0 + (1 - c0) * .45 * t / .55 if t < .55 else c0 + (1 - c0) * (.45 + .55 * (t - .55) / .45)
+        al += [1 - c] * 2
+        if k < n:
+            fs.append((2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2))
+    me = bpy.data.meshes.new(f"beam{i}")
+    me.from_pydata([tuple(v) for v in to_blender(np.array(vs))], [], fs)
+    at = me.attributes.new("a", "FLOAT", "POINT")
+    at.data.foreach_set("value", al)
+    m = bpy.data.materials.new(f"beam{i}")
+    m.use_nodes = True
+    N, K = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    out, add, em, tr, mu, aa = (N.new("ShaderNode" + x) for x in ("OutputMaterial", "AddShader", "Emission", "BsdfTransparent", "Math", "Attribute"))
+    aa.attribute_name = "a"
+    mu.operation = "MULTIPLY"
+    mu.inputs[1].default_value = .8
+    em.inputs[0].default_value = (*lin(sg["color"]), 1)
+    K.new(aa.outputs["Fac"], mu.inputs[0])
+    K.new(mu.outputs[0], em.inputs[1])
+    K.new(em.outputs[0], add.inputs[0])
+    K.new(tr.outputs[0], add.inputs[1])
+    K.new(add.outputs[0], out.inputs[0])
+    me.materials.append(m)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new(f"beam{i}", me))
+
+
 # ── the world kit, as KitDresser lays it (world_preview.py's rules, on arrays) ──────────
 class Kit:
     def __init__(self):
@@ -504,6 +542,9 @@ def main():
             for k, b in buckets.items():
                 make_object(k, b, look.mat(k))
             for i, sg in enumerate(place["signs"]):
+                if sg.get("beam"):
+                    beam_card(sg, s["from"], i)
+                    continue
                 if np.linalg.norm(np.array(sg["cf"][:3]) - at) < 230 and sg["text"].strip():
                     sign_object(sg, look, i)
             lights = [l for l in place["lights"] if np.linalg.norm(np.array(l["at"]) - at) < (430 if not far else 0)]
@@ -520,6 +561,8 @@ def main():
                 data_.specular_factor = .3
                 ob = bpy.data.objects.new(f"l{i}", data_)
                 ob.location = to_blender(np.array([l["at"]]))[0]
+                if l["spot"] and l.get("dir"):
+                    ob.rotation_euler = Vector(to_blender(np.array([l["dir"]]))[0]).to_track_quat("-Z", "Y").to_euler()
                 sc.collection.objects.link(ob)
                 lamps.append((data_, l))
             sun = bpy.data.lights.new("sun", "SUN")
@@ -564,6 +607,9 @@ def main():
                 for data_, l in lamps:
                     k = mood.get("lamp", 1)
                     rg = min(l["range"], mood.get("lampRange", 60))
+                    if l.get("key"):
+                        data_.energy = 1.7 * l["brightness"] * l["range"] ** 2
+                        continue
                     data_.energy = 1.7 * min(l["brightness"] * k, mood.get("lampMost", 100)) * rg ** 2 if (lit or place["kind"] == "dungeon") else 0
                 sc.view_settings.exposure = mood.get("exposure", 0)
                 path = os.path.join(out, f"{place['id']}_{s['id']}_{name}.png" if place["kind"] == "city" else f"{place['id']}_{s['id']}.png")

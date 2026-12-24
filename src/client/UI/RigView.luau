@@ -93,8 +93,11 @@ local function load(): any
 	-- one, the templates are built again, and the figures on show are rebuilt (RigView.onChange))
 	pcall(function()
 		local KitFromData = require(found.folder:WaitForChild("KitFromData") :: any)
-		KitFromData.onChange(function(kitName: string)
-			if kitName ~= "world" then
+		-- (only then: every batch of weapon meshes says "arms", every few clothes "progress", and
+		-- each used to rebuild every figure on the screen, which so was never seen finished. Those
+		-- are laid over the figures that stand there: client/KitDresser)
+		KitFromData.onChange(function(kitName: string, what: string?)
+			if kitName ~= "world" and (what == "tier1" or what == "published") then
 				RigView.forget()
 			end
 		end)

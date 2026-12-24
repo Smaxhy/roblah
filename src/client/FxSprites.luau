@@ -34,13 +34,15 @@
 	THE BUDGET: at most CAPS[tier].sprites sprites and .planes planes at once (a PC at a high
 	graphics level 260 / 36, any other PC 90 / 12, a phone or a low level 36 / 5); past it, a new
 	one isn't drawn. Everything is pooled (the instances are made once and reused) and put back
-	by cleanup(). No texture built (EditableImage not allowed, or no room on the device) means
-	nothing is drawn here and the flash layer's Neon carries the look on its own.
+	by cleanup(). A texture that isn't built (EditableImage not allowed, no room on the device, not yet)
+	is drawn by client/FxShipped instead, with the pictures every Roblox client carries: whoever
+	asks doesn't have to know, and nothing falls back to plain parts.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
 local FxTextures = require(script.Parent:WaitForChild("FxTextures"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local FxSprites = {}
 
@@ -54,6 +56,7 @@ local caps = FxSprites.CAPS.high
 function FxSprites.tune(t: string?)
 	tier = if t and FxSprites.CAPS[t] then t else "base"
 	caps = FxSprites.CAPS[tier]
+	Shipped.tune(tier)
 end
 function FxSprites.tier(): string
 	return tier
@@ -145,6 +148,9 @@ local function home(): (Instance?, BasePart?)
 		folder, host = nil, nil
 	end
 	return folder, host
+end
+Shipped.home = function()
+	return (home())
 end
 
 -- ── the pools ─────────────────────────────────────────────────────────────────────
@@ -388,7 +394,7 @@ end
 -- can a texture be drawn now (built, and room for one more of that kind)?
 function FxSprites.can(tex: string, kind: string?): boolean
 	if not FxTextures.has(tex) then
-		return false
+		return Shipped.can(tex)
 	end
 	if kind == "plane" then
 		return nPlanes < caps.planes
@@ -397,6 +403,10 @@ function FxSprites.can(tex: string, kind: string?): boolean
 end
 
 function FxSprites.has(tex: string): boolean
+	return FxTextures.has(tex) or Shipped.can(tex)
+end
+-- (our own picture, not a stand-in)
+function FxSprites.built(tex: string): boolean
 	return FxTextures.has(tex)
 end
 
@@ -426,6 +436,9 @@ local function room(kind: string, own: boolean?): boolean
 end
 function FxSprites.emit(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
+	if not info and Shipped.can(tex) then
+		return Shipped.emit(tex, o)
+	end
 	if not info or not room("sprite", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
@@ -454,7 +467,7 @@ end
 -- o.sizeRange = { min, max } (a scale on o.size), o.lifeRange = { min, max }
 function FxSprites.burst(tex: string, pos: Vector3, count: number, o: any): number
 	if not FxTextures.has(tex) then
-		return 0
+		return Shipped.burst(tex, pos, count, o)
 	end
 	local made = 0
 	local sp = o.speed or { 0, 0 }
@@ -511,6 +524,9 @@ FxSprites.planeCF = planeCF
 
 function FxSprites.plane(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
+	if not info and Shipped.can(tex) then
+		return Shipped.plane(tex, o)
+	end
 	if not info or not room("plane", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
@@ -558,7 +574,7 @@ end
 -- o.every (seconds between drops), o.sprite (the emit options, at filled in), o.tex
 function FxSprites.trail(posOf: () -> Vector3?, o: any): boolean
 	if not FxTextures.has(o.tex or "glow") then
-		return false
+		return Shipped.trail(posOf, o)
 	end
 	table.insert(trails, { posOf = posOf, o = o, t = 0, next = 0, last = nil })
 	if #trails > 24 then
@@ -569,6 +585,9 @@ end
 
 -- ── one clock (client/CombatFx steps it with its own, slow-mo and all) ────────────────────
 function FxSprites.step(dt: number)
+	if Shipped.busy() then
+		Shipped.step(dt)
+	end
 	if #active == 0 and #trails == 0 then
 		return
 	end
@@ -731,6 +750,7 @@ end
 
 -- ── after a fight: everything back in the pool ─────────────────────────────────────
 function FxSprites.cleanup()
+	Shipped.cleanup()
 	table.clear(trails)
 	local list = active
 	active = {}
@@ -743,7 +763,8 @@ function FxSprites.cleanup()
 end
 
 function FxSprites.counts(): any
-	return { sprites = nSprites, planes = nPlanes, trails = #trails, pooledSprites = #freeSprites, pooledPlanes = #freePlanes, made = FxSprites.made.sprites + FxSprites.made.planes }
+	local c = Shipped.counts()
+	return { shippedEmitters = c.emitters, shippedBeams = c.beams, sprites = nSprites, planes = nPlanes, trails = #trails, pooledSprites = #freeSprites, pooledPlanes = #freePlanes, made = FxSprites.made.sprites + FxSprites.made.planes }
 end
 
 -- what's on screen now (the contact sheets draw it; tests read it)

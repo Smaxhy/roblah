@@ -169,6 +169,7 @@ local function driver()
 		return
 	end
 	local D = S.HunterLive.dungeons
+	D.forceGoal = "clear" -- (this check is about the group; the goals: tests/gate_goals_check)
 	local sim, HW = S.sim, S.Engine.HunterWorld
 	local G = D.group
 
@@ -418,6 +419,10 @@ local function driver()
 			end
 		end
 		check(opened and not D.openChest(chest, hana.p), "everyone opens the chest for themselves (once each)")
+		for _, w in who do
+			local got = fxTo(w.p, "bagReward", n1)
+			check(#got == 1 and (got[1].money or 0) > 0 and (got[1].crystals or 0) > 0 and type(got[1].title) == "string", "a card with money and crystals: " .. w.p.Name, got[1] and got[1].summary)
+		end
 		local payOf = {}
 		local alone = true
 		for k, w in who do

@@ -713,6 +713,7 @@ function Admin.install(S)
 			for _, inc in HL.incidents or {} do
 				if not before[inc] then
 					inc.dungeon = t.id
+					inc.plus = t.plus
 					inc.env = t.kind or inc.env
 					inc.monster = t.foes or inc.monster
 				end
@@ -1427,13 +1428,14 @@ function Admin.install(S)
 			return report, nil, said
 		end
 
-		-- LICENCE DAY: the Association's letter, now (a ranked life, sixteen or more)
+		-- LICENCE DAY: the Association's letter, now (a ranked life, twelve or more): the licence is
+		-- taken away, and the card asks again (GET MY LICENCE is on the life screen too)
 		function lifeOps.licenceDay(life)
 			if rankOf(life) == 0 then
 				return nil, "Rank them first."
 			end
-			if life.age < 16 then
-				return nil, "Licence Day is at 16. Set their age first."
+			if life.age < 12 then
+				return nil, "The licence comes at 12. Set their age first."
 			end
 			clearBusy(life)
 			life.flags.rank_day = true
@@ -1467,6 +1469,7 @@ function Admin.install(S)
 			local t = type(a.dungeon) == "string" and DT and DT.byId and DT.byId[a.dungeon]
 			if t then
 				inc.dungeon = t.id
+				inc.plus = t.plus
 				inc.env = t.kind or inc.env
 				inc.monster = t.foes or inc.monster
 			end
@@ -1490,7 +1493,7 @@ function Admin.install(S)
 				table.insert(life.queue, q)
 			end
 			local report = sim.newReport()
-			sim:advance(life, report)
+			sim:advance(life, report, true)
 			local words = { raid = "a Gate raid", red = "a Red Gate", double = "a Double Dungeon", ["break"] = "a Dungeon Break", city = "a Gate in the street" }
 			return report, nil, string.format("%s-rank: %s%s.", L, words[situation], if t then " (" .. t.name .. ")" else "")
 		end
@@ -1811,6 +1814,7 @@ function Admin.install(S)
 			return { ok = false, ask = ask, error = ask .. " Press again to do it." }
 		end
 		print(string.format("[LifeSim admin] %s (%d): %s %s", player.Name, player.UserId, op, tostring(payload.id or payload.stat or payload.kind or payload.target or "")))
+		local hadCard = data and data.life and data.life.pending
 		-- (an action that breaks says so on the menu, and never half-answers)
 		local okRun, res = xpcall(function()
 			if wide then
@@ -1871,6 +1875,11 @@ function Admin.install(S)
 			return { ok = false, error = "It broke: " .. string.sub(string.match(tostring(res), "^[^\n]*") or "?", 1, 160) }
 		end
 		if res.ok then
+			-- (it put a card into the admin's own life: UI/AdminMenu says where to find it)
+			local card = data and data.life and data.life.pending
+			if target == player and card and card ~= hadCard then
+				res.card = true
+			end
 			res.admin = state(false, player)
 		end
 		return res

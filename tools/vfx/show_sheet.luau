@@ -5,6 +5,7 @@
 		lune run tools/vfx/show_sheet.luau <name> class:ability(:element(:weapon)) [--low|--base] [--near] [--other] [--far=N] [--cast=0.6]
 		python3 tools/vfx/render_fx.py <name> --out=PATH
 	--near: from where you play it (behind and above); else from the side, as a film would show it.
+	--plain: as a device draws it that refuses our own pictures and meshes (what the owner saw).
 	--other: somebody else's (not your own).   Several abilities: one after another, a row group each.
 ]]
 local fs = require("@lune/fs")
@@ -27,7 +28,7 @@ for _, a in process.args do
 	end
 end
 name = name or "show"
-local h = H.new({ tier = if opt.low then "low" elseif opt.base then "base" else "high", step = 1 / 60 })
+local h = H.new({ tier = if opt.low then "low" elseif opt.base then "base" else "high", step = 1 / 60, noImages = opt.plain })
 h.onWarn = function(t)
 	print("warn: " .. string.sub(t, 1, 400))
 end

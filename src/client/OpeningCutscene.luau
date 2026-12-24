@@ -654,7 +654,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						beast:hold({ Jaw = rot(40), Head = rot(2), Body = rot(10), LegR1 = rot(64), LegL1 = rot(78) }, 40)
 					end
 					-- (one light for each of the three: its head, the shield, the child)
-					key.set(mark(-7, 744, 8), 3, Color3.fromRGB(255, 226, 190), 26)
+					key.set(mark(-7, 744, 8), 2.1, Color3.fromRGB(255, 226, 190), 26)
 					warm.set(mark(-3, 748, 4.6), 1.8)
 					rim.set(mark(4, 731, 13), 6, BLUE, 28)
 				end },
@@ -666,7 +666,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						-- (both paws on the shield, its head over the top of it)
 						beast:hold({ Jaw = rot(30), Head = rot(-16), Body = rot(7), LegR1 = rot(58), LegL1 = rot(72) }, 16)
 					end
-					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 14, { beast and beast.model, tor and tor.model, child and child.model })
+					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 10, { beast and beast.model, tor and tor.model, child and child.model })
 					shake = 1.6
 					slow = 0.25
 					snd(function()

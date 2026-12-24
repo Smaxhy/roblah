@@ -54,6 +54,7 @@ return function(parent, call, route, toast)
 		return b
 	end
 	local busy = false
+	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
 	local paint: (string?, any?, any?) -> ()
 	paint = function(op, id, uid)
@@ -61,6 +62,10 @@ return function(parent, call, route, toast)
 			return
 		end
 		busy = true
+		if not op and not shown then
+			w.clear()
+			Kit.empty(list, "Loading...", 1)
+		end
 		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid })
 		if not ok then
 			d = nil
@@ -71,8 +76,15 @@ return function(parent, call, route, toast)
 		end
 		if not d or not d.ok then
 			toast(d and d.error or "Try again.")
+			if not shown then
+				w.clear()
+				Kit.again(list, d and d.error or "No answer from the server.", 1, function()
+					paint()
+				end)
+			end
 			return
 		end
+		shown = true
 		if op == "flat" or op == "hall" or op == "return" then
 			w.close()
 			return

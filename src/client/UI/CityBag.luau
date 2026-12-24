@@ -25,12 +25,14 @@ local function label(f,txt,x,y,w,h,size,col,click)
     if click then b.Activated:Connect(click) end
     return b
 end
--- a chest or a weapon case, opened: into the one summary (client/Notices), the weapon as a picture
+-- a chest or a weapon case, opened: its own card at once (Notices.loot), the weapon as a picture
 function Bag.reward(_gui,data)
     local gain:any={money=data.money,crystals=data.crystals,potion=if data.potion then 1 else nil}
     if not data.money and not data.crystals and data.summary then gain.text=data.summary end
+    if data.core then gain.text=data.core end
+    gain.title=data.title
     if data.item then gain.item={name=data.item,gearId=data.gearId,sold=data.sold} end
-    require(script.Parent.Parent.Notices).gain(gain)
+    require(script.Parent.Parent.Notices).loot(gain)
 end
 function Bag.toggle(gui,call)
     local old=gui:FindFirstChild("CityBag")

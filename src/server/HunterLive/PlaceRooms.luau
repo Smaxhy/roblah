@@ -575,10 +575,6 @@ function PlaceRooms.install(L: any): any
 				PlaceLook.words(sign, Enum.NormalId.Front, string.upper(x.name) .. "\n" .. Assets.cash(x.price), Color3.fromRGB(236, 230, 218), 60)
 				prompt(sign, "RoomPrompt", "Add this room, " .. Assets.cash(x.price), x.name, 0.8):SetAttribute("Room", n)
 			end
-			-- (and the way to your life at your own front door: server/HunterLive/LifeDoor)
-			if plan.door then
-				require(script.Parent.LifeDoor)(plan.door, owner)
-			end
 			-- the UPGRADE board: the next house as a model, its price and what it has more
 			if plan.board then
 				local nx = Property.nextHome(life)
@@ -889,9 +885,6 @@ function PlaceRooms.install(L: any): any
 		p:SetAttribute("Place", id)
 		p:AddTag("PlaceDoor")
 		p.MaxActivationDistance = 12
-		if real == "home" then
-			require(script.Parent.LifeDoor)(lot.door)
-		end
 		p.Triggered:Connect(function(player: Player)
 			local owner: Player? = nil
 			local life = lifeFor(player)

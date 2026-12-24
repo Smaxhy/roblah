@@ -563,6 +563,8 @@ In order of what matters most for a real launch.
 
 ### Known limits (from BITLEVELING.md)
 
+- **A Gate near everybody, with four Hunters or more spread over the city:** a lone Hunter has one within 700 studs 96% of the time, four or fifteen about 55% (somebody can still wait 25 minutes). The knobs are `posted.every` (one posted Gate for this many walkers) and `posted.next` (seconds between them) in `server/HunterLive/Pacing.luau`; about 28 Gates an hour gives 70-75%. Measure with `lune run tests/gate_rate_check 4 60 look`.
+
 - NPCs and monsters chase and strike without pathfinding around buildings (dungeon rooms are open,
   so it holds there).
 - The live city is one shared city, whatever each player's life city is.
@@ -907,7 +909,12 @@ The user's eight requests, in order. What changed, and what only Studio can conf
    child is measured at 12 (or the year the Association opens), everyone gets a rank (E 50% ..
    S 0.5%, odds on the card), with the orb's cutscene; an S-rank is "Korea's 11th S-rank Hunter"
    (no Korean S before Gate Year 10) with the news, the school and the wall at nineteen; an A-rank
-   the local paper; Licence Day at 16. The random second awakening is off ("double rankings"): a
+   the local paper. **The licence comes with the rank**, in the same card, at one press: no exam, no
+   fee (the owner, 24 Dec). Whoever says Not now, or has an older save, gets GET MY LICENCE: the
+   life screen's city button, NEXT GOAL, DO and the Association's screen (`HunterWorld.canLicence`,
+   `getLicence`, server `getLicence`, `tests/licence_check`). Nobody is born more than 11 years before
+   the Gates, so the orb is there at twelve. The emergency line and the island's raids still wait
+   for 16. The random second awakening is off ("double rankings"): a
    rank rises only by an EARNED re-assessment, and turning it down keeps the rank. S-ranks break the
    stat limit (999, `forms.hunter_s.limitBreak`). States `rankday-*`. Studio: the cutscene's timing
    and sounds, and that the card follows it.

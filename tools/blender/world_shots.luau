@@ -94,6 +94,15 @@ end
 local function r2(x)
 	return math.floor(x * 1000 + 0.5) / 1000
 end
+-- which way a spotlight points
+local function aim(host, light)
+	if light:IsA("PointLight") then
+		return nil
+	end
+	local n = V3.fromNormalId(light.Face)
+	local d = cframeOf(host):VectorToWorldSpace(n)
+	return { d.X, d.Y, d.Z }
+end
 local function dump(root)
 	local parts, lights, signs = {}, {}, {}
 	local parents, nextId = {}, 0
@@ -121,8 +130,14 @@ local function dump(root)
 			if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
 				local at = cframeOf(host).Position
 				table.insert(lights, { at = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness, spot = p:IsA("SpotLight") or p:IsA("SurfaceLight"),
-					angle = if p:IsA("PointLight") then 360 else p.Angle, lamp = p:GetAttribute("DungeonLamp") == true })
+					angle = if p:IsA("PointLight") then 360 else p.Angle, lamp = p:GetAttribute("DungeonLamp") == true, key = p:GetAttribute("KeyLight") == true, dir = aim(host, p) })
 			end
+		elseif p:IsA("Beam") and p.Attachment0 and p.Attachment1 then
+			-- (a shaft of light: drawn as a card that faces the camera, fading down)
+			local host = cframeOf(p.Attachment0.Parent)
+			local a, z = (host * p.Attachment0.CFrame).Position, (host * p.Attachment1.CFrame).Position
+			local c = p.Color.Keypoints[1].Value
+			table.insert(signs, { beam = true, text = "", from = { a.X, a.Y, a.Z }, to = { z.X, z.Y, z.Z }, w0 = p.Width0, w1 = p.Width1, color = { c.R, c.G, c.B }, clear = p.Transparency.Keypoints[1].Value })
 		elseif p:IsA("SurfaceGui") and p.Parent and p.Parent:IsA("BasePart") then
 			local label = nil
 			for _, d in p:GetDescendants() do
@@ -512,6 +527,7 @@ else
 		local moods = {}
 		if Moods then
 			moods.inside = plain(Moods.dungeon(theme, tint))
+			moods.boss = plain(Moods.bossRoom(Moods.dungeon(theme, tint)))
 		end
 		table.insert(places, { id = theme, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, moods = moods, rank = rank, layout = stages[1].layout })
 		print(theme, "rank " .. rank, stages[1].layout or "linear", #layout.rooms .. " rooms", #parts .. " parts", #lights .. " lights")

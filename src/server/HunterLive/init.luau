@@ -377,7 +377,8 @@ function HunterLive.install(S)
 		c.Name = "ManaCrystal"
 		c.Anchored = true
 		c.CanCollide = false
-		c.Size = Vector3.new(0.8, 1.4, 0.8)
+		local k = look.size -- (a better one is bigger)
+		c.Size = Vector3.new(0.8, 1.4, 0.8) * k
 		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
         c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
         if enchanted then
@@ -388,13 +389,13 @@ function HunterLive.install(S)
 		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
         c.Transparency=.85
         for i=-1,1 do
-            local cf=c.CFrame*CFrame.new(i*.38,-math.abs(i)*.27,0)*CFrame.Angles(0,0,-i*.45)
+            local cf=c.CFrame*CFrame.new(i*.38*k,-math.abs(i)*.27*k,0)*CFrame.Angles(0,0,-i*.45)
             for side=-1,1,2 do
                 local facet=Instance.new("WedgePart")
                 facet.Name="Prism"
                 facet.CastShadow=false
-                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)
-                facet.CFrame=cf*CFrame.new(0,0,side*.21)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
+                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)*k
+                facet.CFrame=cf*CFrame.new(0,0,side*.21*k)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
                 facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
                 facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
                 facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
@@ -453,7 +454,7 @@ function HunterLive.install(S)
             pp.GamepadKeyCode=Enum.KeyCode.ButtonY
             pp.Exclusivity=Enum.ProximityPromptExclusivity.OnePerButton
             pp.UIOffset=Vector2.new(0,-75)
-			pp.ObjectText = "Weapon cache"
+			pp.ObjectText = HW.rankLetter(r) .. " • Weapon cache"
 			pp.HoldDuration = 0.8
 			pp.MaxActivationDistance = 8
 			pp.Parent = box
@@ -1072,28 +1073,42 @@ function HunterLive.install(S)
 			local okR, r = pcall(rankOf, S.sessions[p])
 			table.insert(walkerRanks, if okR and r then r else 0)
 		end
-		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil })
+		-- (a kind of place none of the last few city Gates of any rank were, nor the last ones anybody
+		-- walking the city was in; past S only while somebody here has the class for it)
+		local avoid, cap = table.clone(recentWorlds), 0
+		for p in walkers() do
+			local session = S.sessions[p]
+			local l = session and lifeOf(session)
+			if l then
+				pcall(function()
+					for _, id in HW.kindsOf(l) do
+						table.insert(avoid, id)
+					end
+					cap = math.max(cap, HW.plusCap(sim, l))
+				end)
+			end
+		end
+		local plus = if force and force.kind then nil else HW.plusFor(cfg, cap, avoid, math.random(), math.random())
+		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil, avoid = avoid, plus = plus })
+		if (force == nil or force.clock) and Pacing.standsIn(pacer, inc.rank, inc.kind) then
+			return nil
+		end
 		inc.placeName = site.label
-        local types=cfg.dungeons
-        if types and inc.dungeon then
-            local pool=recentWorlds[inc.rank] or {}
-            recentWorlds[inc.rank]=pool
-            if table.find(pool,inc.dungeon) then
-                for attempt=1,10 do
-                    local alt=types.pick(inc,function() return math.random() end)
-                    if alt and not table.find(pool,alt) then
-                        local def=types.byId[alt]
-                        inc.dungeon=alt
-                        inc.env=def.kind or inc.env
-                        inc.monster=def.foes or inc.monster
-                        break
-                    end
-                end
-            end
-            table.insert(pool,inc.dungeon)
-            if #pool>4 then table.remove(pool,1) end
-        end
+		-- (a posted Gate: what the board says is what it is, and it waits for a Hunter)
+		inc.posted = force ~= nil and force.posted or nil
+		if inc.posted then
+			inc.readRank, inc.unseen, inc.late = inc.rank, nil, nil
+		end
+		if inc.dungeon then
+			table.insert(recentWorlds, inc.dungeon)
+			if #recentWorlds > 8 then
+				table.remove(recentWorlds, 1)
+			end
+		end
 		HW.lifecycle(live, inc, { mode = mode, breakDays = cfg.breakDays, capacity = HW.capacityFor(cfg, mode, cityDistrict, #incidents * 2) })
+		if inc.posted then
+			inc.broke, inc.outcome = false, "cleared"
+		end
 		serial += 1
 		inc.id = serial
 		inc.site = site
@@ -1149,6 +1164,9 @@ function HunterLive.install(S)
 			raid = if inc.raidDay and not inc.late then found + 80 else nil,
 			breakAt = if inc.broke then 54 + math.min(85, (inc.breakDays or 7) * DAY) + (if inc.unseen then 0 else found) else nil,
 		}
+		if inc.posted then
+			inc.at.raid, inc.at.breakAt = pacer.cfg.posted.hold, nil
+		end
 		table.insert(incidents, inc)
 		local rw = HW.rankWord(inc.readRank)
 		stage(inc, "appeared", says(inc, "appeared"))
@@ -1160,7 +1178,7 @@ function HunterLive.install(S)
 		-- (who is near hears it's beside them; who is far off is told the way: the HUD's tracker
 		-- points at the nearest Gate too, when none is near)
 		-- (only a Gate that fits them and stands near them; every other one is on the tracker and in the news)
-		if S.HunterLive.voice then
+		if S.HunterLive.voice and not inc.posted then
 			for player, at in walkers() do
 				local d = Vector3.new(inc.pos.X - at.X, 0, inc.pos.Z - at.Z).Magnitude
 				S.HunterLive.voice.tell({ players = { player }, key = "gate:" .. tostring(inc.id), title = "A GATE NEAR YOU", rank = inc.readRank, at = inc.pos, tone = "warning", text = string.format("%s, %d m %s of you. It looks %s.", inc.label, math.floor(d / 10 + 0.5) * 10, compass(at, inc.pos), rw) })
@@ -1599,7 +1617,7 @@ function HunterLive.install(S)
 		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = life and life.gear, worn = wornIds })
+		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds })
 		local item = if type(o.weapon) == "table" then o.weapon else nil
 		o.name = player.Name
 		o.hair = hair
@@ -4133,6 +4151,13 @@ function HunterLive.install(S)
 				end,
 			-- (a Gate cleared, pulled out of or lost: the long game's XP)
 			onFinish = function(inst: any, outcome: string)
+				-- (a posted Gate somebody cleared closes behind them; the next opens soon after)
+				for _, inc in incidents do
+					if outcome == "won" and inc.posted and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing then
+						inc.closing, inc.resolved = true, true
+						inc.closeAt = os.clock() - inc.t0 + 8
+					end
+				end
 				if Prog then
 					Prog.gateEnd(inst, outcome)
 				end
@@ -5542,11 +5567,10 @@ function HunterLive.install(S)
 			-- (the city is walked in a life: none started yet, or it's over, and it stays closed)
 			local life = lifeOf(session)
 			if not (life and life.alive) then
-                return {ok=false,error="Start a life, then pass the exam at 12."}
+                return {ok=false,error="Start a life first. The city opens at 12."}
 			end
-			if life.age < 12 or not life.flags.licensed or rankOf(session)<1 then
-                return {ok=false,error="Pass the age 12 exam and collect your Hunter licence first."}
-            end
+			local closed=S.Engine.HunterWorld.cityClosed(sim,life)
+			if closed then return {ok=false,error=closed} end
             if life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish the current activity first."} end
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
@@ -5708,7 +5732,7 @@ function HunterLive.install(S)
 		end
 		return {
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
-			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = life.gear.feet } else nil, worn = worn,
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = if Wear and Wear.hidden and Wear.hidden(life, "feet") then nil else life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
 			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
 		}
@@ -6234,6 +6258,74 @@ function HunterLive.install(S)
 
 	-- ── the clock ──
 	local nextAt = os.clock() + (liveCfg.firstDelay or 45)
+	-- there is always a Gate to walk into: a posted one opens near whoever has none (Pacing)
+	local postAt = nextAt - 15
+	local noneFor: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local function posted(now: number)
+		local c = pacer.cfg.posted
+		if type(c) ~= "table" or now < postAt then
+			return
+		end
+		postAt = now + 3
+		local out, open = {}, {}
+		for player, at in walkers() do
+			local okR, r = pcall(rankOf, S.sessions[player])
+			if okR and r and r > 0 then
+				local l = lifeOf(S.sessions[player])
+				-- (never cleared one: theirs is an E, and the short one, DungeonFirst)
+				local new = l ~= nil and r == 1 and ((HW.state(l).counts or {}).raids or 0) == 0
+				table.insert(out, { at = at, rank = r, player = player, new = new, skip = now < (noneFor[player] or 0) })
+			end
+		end
+		for _, inc in incidents do
+			local free = not inc.auction and not inc.owner and not inc.sealed and not inc.closing and not inc.unseen
+			if free and not inc.inside then
+				table.insert(open, { at = inc.pos, rank = inc.readRank or 1, posted = inc.posted })
+			end
+			-- (nobody near it any more: the Association sends its own team, and the next opens elsewhere)
+			if inc.posted and not inc.raidSent then
+				local near = false
+				for _, inst in (S.HunterLive.dungeons and S.HunterLive.dungeons.instances) or {} do
+					near = near or inst.gateKey ~= nil and inst.gateKey == inc.key and not inst.done
+				end
+				if near then
+					inc.at.raid = math.max(inc.at.raid or 0, now - inc.t0 + 60) -- (a Hunter is inside: nobody else is sent)
+				end
+				for _, w in out do
+					near = near or Vector3.new(w.at.X - inc.pos.X, 0, w.at.Z - inc.pos.Z).Magnitude <= c.far
+				end
+				inc.lonely = if near then nil else (inc.lonely or now)
+				if inc.lonely and now - inc.lonely >= c.lonely then
+					inc.at.raid = math.min(inc.at.raid or math.huge, now - inc.t0)
+				end
+			end
+		end
+		local w = Pacing.wantsPosted(pacer, out, open)
+		if not w then
+			pacer.wantedAt = nil
+			return
+		end
+		pacer.wantedAt = pacer.wantedAt or now
+		local held = false
+		for _, g in open do
+			held = held or g.posted == true
+		end
+		if now - pacer.wantedAt < c.after or held and now - (pacer.postedAt or -1e9) < c.next then
+			return
+		end
+		pacer.wantedAt = nil
+		local avoid = {}
+		for _, other in incidents do
+			table.insert(avoid, other.pos)
+		end
+		local site = Pacing.pickSite(pacer, Map, { by = w.at, hour = cityHour(), avoid = avoid })
+		if site and spawnIncident({ site = site, rank = if w.new then 1 else Pacing.postedRank(pacer, w.rank), kind = "gate", posted = true }) then
+			pacer.credit = math.min(3, (pacer.credit or 0) + c.instead)
+			pacer.postedAt = now
+		elseif not site then
+			noneFor[w.player] = now + 30 -- (nowhere to put one by them: whoever else has none goes first)
+		end
+	end
 	local acc, accNpc = 0, 0
 	-- (each part of the city's step on its own: one that breaks in a real server says so once,
 	-- in the Output and in Studio's health block, and the rest, the dungeons too, keep going)
@@ -6350,12 +6442,17 @@ function HunterLive.install(S)
 		for _, inc in table.clone(incidents) do
 			guarded("Gates", tick, inc, now)
 		end
+		guarded("Posted Gates", posted, now)
 		-- a new Gate, now and then: quiet spells, then two close together (Pacing; more often
 		-- in a High-Danger World and in the later eras)
 		if now >= nextAt then
 			local modeId = worldMode()
 			-- (a city that already holds all the Gates it can: this one waits for a free slot)
-			local full = #incidents >= (liveCfg.maxIncidents or 2)
+			local held = 0
+			for _, inc in incidents do
+				held += if inc.posted then 0 else 1 -- (posted ones have their own number)
+			end
+			local full = held >= (liveCfg.maxIncidents or 2)
 			local gap = Pacing.nextGap(pacer, { mode = modeId, era = eraRate(), full = full })
 			nextAt = now + gap
 			if not full and #Players:GetPlayers() > 0 then
@@ -6364,14 +6461,14 @@ function HunterLive.install(S)
                     local rank=rankOf(session)
                     if rank==1 or rank==2 then rookie=true break end
                 end
-                for _,inc in incidents do if inc.rank==1 then rookie=false break end end
+                for _,inc in incidents do if inc.rank==1 and not inc.posted then rookie=false break end end
                 -- (the live city's own Red Gates and Double Dungeons: server/HunterLive/Hunts, H.rare)
                 local rarePick = nil
                 if not rookie and S.HunterLive.hunts then
                     local okR, pick = pcall(S.HunterLive.hunts.rare.pick)
                     rarePick = if okR and type(pick) == "table" then pick else nil
                 end
-                spawnIncident(if rookie then {rank=1,kind="gate"} else rarePick)
+                spawnIncident(if rookie then {rank=1,kind="gate",clock=true} else rarePick)
 			end
 		end
 	end)

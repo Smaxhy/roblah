@@ -1192,7 +1192,7 @@ def every():
     import wk_each
 
     here = os.path.dirname(os.path.abspath(__file__))
-    for k in "sabcdef":
+    for k in "sabcdefm":
         if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
             importlib.import_module("wk_each_%s" % k)
     return wk_each.EACH

@@ -54,6 +54,15 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 		end
 		return false
 	end
+	-- (the owner: "front door alos brings me to my life not the city")
+	local function noLife(root: any): boolean
+		for _, d in root:GetDescendants() do
+			if d:IsA("ProximityPrompt") and (d.Name == "LifePrompt" or string.find(string.lower(d.ActionText .. " " .. d.ObjectText), "my life", 1, true)) then
+				return false
+			end
+		end
+		return true
+	end
 	local function near(w: any, at: any, reach: number): boolean
 		local r = t.rootPos(w.p)
 		return r ~= nil and (V3.new(r.X - at.X, 0, r.Z - at.Z)).Magnitude <= reach and math.abs(r.Y - at.Y) < 6
@@ -73,11 +82,17 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 		local have = api.inside[hana.p]
 		if have then
 			check(#have.plan.spots == P.spotsIn("home", have.tier), id .. ": its set spots", #have.plan.spots)
+			check(noLife(have.room.model), id .. ": no door in it leads to your life")
 			check(trigger(hana, have.room, "LeavePrompt"), id .. ": the front door")
 			local cf = api.homeStreet(hana.life)
 			check(api.at(hana.p) == nil and near(hana, cf.Position, 2) and near(hana, Map.lots[id].door.CFrame.Position, 9), id .. ": out onto the street at its own front door")
 			Map.lots[id].door:FindFirstChild("PlacePrompt").Triggered:Fire(hana.p)
 			check(api.at(hana.p) and api.at(hana.p).id == "home" and api.at(hana.p).mine, id .. ": and in again by it")
+		end
+	end
+	for id, lot in Map.lots do
+		if not noLife(lot.door) then
+			check(false, id .. ": its street door leads to your life")
 		end
 	end
 	-- a rented room: its door is the first house's
@@ -114,7 +129,6 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	hana.life.loops.debt, hana.life.money = 40, 500
 	api.tick()
 	check(trigger(hana, home, "BankPrompt") and hana.life.loops.debt == 0 and hana.life.money == 460, "the letters by the door: the bank is paid", tostring(hana.life.loops.debt) .. " " .. tostring(hana.life.money))
-	check(home.model:FindFirstChild("LifePrompt", true) ~= nil, "your own front door leads to your life too")
 	hana.life.money = 9e6
 	local res = hana.call("plParty", {})
 	check(res and res.ok and home.live:FindFirstChild("PartyLantern", true) ~= nil and kin.bond >= 67, "a party: lanterns, guests, everybody closer", res and res.error)
@@ -156,6 +170,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 				check(at and at.id == id and at.mine, id .. ": in by its door")
 				local have = api.inside[hana.p]
 				if have then
+					check(noLife(have.room.model) and noLife(lot.door), id .. ": its doors lead in, and out to the street")
 					check(trigger(hana, have.room, "DeskPrompt") and trigger(hana, have.room, "StepPrompt"), id .. ": the day book and the work are there")
 					check(have.model:FindFirstChild("Person", true) ~= nil, id .. ": somebody works there")
 					check(trigger(hana, have.room, "LeavePrompt") and near(hana, lot.door.CFrame.Position, 9), id .. ": and out onto the street before it")

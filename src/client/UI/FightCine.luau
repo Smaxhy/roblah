@@ -257,6 +257,8 @@ local LOOK_OF = {
 	stormpeak = "sky", celestial = "void", starfall = "void", rift = "void", subway = "street", street = "street",
 	alley = "street", dojo = "dojo", rooftop = "roof",
 }
+LOOK_OF.eclipse, LOOK_OF.luggage, LOOK_OF.upturned, LOOK_OF.leviathan, LOOK_OF.glasssea = "sand", "hall", "void", "crypt", "void"
+require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK_OF)
 FightCine.LOOK_OF = LOOK_OF
 local RANK_LIGHT = { { 170, 180, 205 }, { 96, 214, 136 }, { 92, 164, 255 }, { 172, 116, 255 }, { 255, 152, 64 }, { 255, 84, 72 } }
 local RED_LIGHT = { 255, 52, 58 }

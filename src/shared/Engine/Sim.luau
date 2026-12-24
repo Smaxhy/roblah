@@ -441,7 +441,8 @@ function Sim:appearance(life)
 		life.look = Avatar.randomLook(self.pack, hashRoll(tostring(life.id)))
 	end
 	local gear = {}
-	for slot, id in life.gear or {} do
+	local shown = self.pack.wearables and self.pack.wearables.shownGear -- (less what the gear page hides)
+	for slot, id in (if shown then shown(life) else life.gear) or {} do
 		gear[slot] = id
 	end
 	local conditions = {}
@@ -5504,7 +5505,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
   end
   local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
-  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your licence. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
   if life.age>=12 and not life.flags.licensed then tip=nil end
   if tip then self:push(life,report,{kind="system",text=tip}) end
 	end
@@ -6922,7 +6923,7 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 		life.sceneRel = rel.id
 		table.insert(life.queue, 1, scene.id)
 		self:advance(life, report)
-		if life.pending ~= scene.id then
+		if life.pending ~= scene.id and not table.find(life.queue, scene.id) then
 			life.sceneRel = nil
 		end
 		self:checkAmbitions(life, report)
@@ -7165,6 +7166,10 @@ function Sim:view(life: any): any
 	self.viewSeq = (self.viewSeq or 0) + 1
 	if type(v) == "table" then
 		v.seq = self.viewSeq
+		-- (cards kept for when you're home from the city: Sim:advance)
+		if life.alive and not life.pending and #life.queue > 0 and self.cardsWait and self.cardsWait(life) then
+			v.waiting = #life.queue
+		end
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)

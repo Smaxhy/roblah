@@ -16,8 +16,9 @@
 		             opening carries it on), narrow = bool? }
 		ls.set(fraction, step?)      the bar (eased) and what's loading
 		LoadingScreen.run(ls, steps)  yields: each step { text, weight?, max?, done = fn() ->
-		                              (finished, fraction?) } until it's done, START NOW, or its max
-		LoadingScreen.kitStep(KitFromData, KitCodec?)   the step that waits for the kit's clothes
+		                              (finished, fraction?) } until it's done, START NOW, or its max.
+		                              Never under MIN seconds in all, never over MAX
+		LoadingScreen.figureStep(ls, make)   the step that waits for your character to be whole
 		ls.finish(ready?, max?)      the bar full; once ready() (or max s) it fades to black and goes
 		LoadingScreen.curtain(parent, ready, max)   black until ready() (after the opening, while
 		                              the title builds), then it fades away
@@ -30,20 +31,23 @@ local TweenService = game:GetService("TweenService")
 
 local LoadingScreen = {}
 
+-- what a newcomer needs, in the order they need it; then what helps later
 LoadingScreen.TIPS = {
-	"Gates come in ranks, E to S. Pick one you can win.",
-	"Each class has three gear lines. Try them on in the Wardrobe.",
-	"Reach a new rank and new gear sets are yours.",
-	"Bring a Healer when a Gate looks hard.",
-	"Rest when your HP is low. The Gate can wait.",
-	"Walk the city to find Gates, shops and friends.",
-	"Play with friends: start a life together and raid as a party.",
-	"A Gate left shut too long can break open.",
-	"Train each year. Small steps add up.",
-	"The Forge makes your weapon stronger.",
+	"Press +1 YEAR to live a year. Your choices shape what comes next.",
+	"At 12 you can get your Hunter licence. Then the city opens.",
+	"The city is where Gates, shops and other players are.",
+	"Gates go from E, the easiest, to S. Start with E.",
+	"MY LIFE takes you back from the city whenever you want.",
+	"Hits build a combo. End it with a heavy blow.",
+	"Moves cost mana. Hits and rest bring it back.",
+	"Low on HP? Step back and let a Healer do their work.",
+	"The Forge makes the weapon you have stronger.",
+	"Death isn't the end: the next life starts with what you earned.",
+	"Bring friends: start a life together, or raid as a party.",
 }
-LoadingScreen.MIN = .65 -- seconds on screen at least (it doesn't flash)
-LoadingScreen.OFFER = 1.8 -- START NOW shows after this many seconds of waiting
+LoadingScreen.MIN = 7 -- seconds on screen at least: what's shown next is being built meanwhile
+LoadingScreen.MAX = 20 -- and at most, whatever isn't ready
+LoadingScreen.OFFER = 7 -- START NOW shows after this many seconds of waiting
 
 -- (docs/GUI.md) the screen's own colours, and the few the night street is painted in
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -249,7 +253,14 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, FontFace = F.display, TextSize = 14, ZIndex = 11 }, tipBox)
 	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 14, LineHeight = 1.1, ZIndex = 11 }, tipBox)
 	local tips = opts.tips or LoadingScreen.TIPS
-	local tipAt = math.random(1, math.max(#tips, 1))
+	-- (from the top: the first are what a newcomer needs; who has been here starts further on)
+	local tipAt = 1
+	pcall(function()
+		local pref = Players.LocalPlayer:GetAttribute("IntroPref")
+		if pref ~= nil and pref ~= "full" then
+			tipAt = math.random(1, math.max(#tips, 1))
+		end
+	end)
 	tipText.Text = tips[tipAt] or ""
 
 	-- START NOW (only once loading has taken a while)
@@ -360,7 +371,7 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 		end
 		h.finished = true
 		startNow.Visible = false
-		h.set(1, "Ready")
+		h.set(1, "Nearly there")
 		task.spawn(function()
 			local t0 = os.clock()
 			while ready and os.clock() - t0 < (max or 12) do
@@ -396,69 +407,77 @@ function LoadingScreen.run(h: any, steps: { any }, opts: any?)
 	total = math.max(total, 1)
 	local began = os.clock()
 	local before = 0
+	local min, max = opts.min or LoadingScreen.MIN, opts.max or LoadingScreen.MAX
+	-- (the bar never waits at the end: with everything done early it fills over what's left of MIN)
+	local function show(real: number, text: string?)
+		pcall(h.set, if min > 0 then math.min(real, (os.clock() - began) / min) else real, text)
+	end
 	for _, s in steps do
 		local w = s.weight or 1
-		pcall(h.set, before / total, s.text)
+		show(before / total, s.text)
 		local t0 = os.clock()
 		while not h.started do
 			local ok, fin, part = pcall(s.done, t0)
-			if not ok or fin or os.clock() - t0 > (s.max or 10) then
+			if not ok or fin or os.clock() - t0 > (s.max or 10) or os.clock() - began > max then
 				break
 			end
-			pcall(h.set, (before + w * math.clamp(tonumber(part) or 0, 0, 0.98)) / total)
+			show((before + w * math.clamp(tonumber(part) or 0, 0, 0.98)) / total)
 			if os.clock() - began > (opts.offer or LoadingScreen.OFFER) then
 				pcall(h.offerStart, function() end)
 			end
 			task.wait(0.1)
 		end
 		before += w
-		pcall(h.set, before / total)
+		show(before / total)
 	end
-	while os.clock() - began < (opts.min or LoadingScreen.MIN) do
+	while not h.started and os.clock() - began < min do
+		show(1)
 		task.wait(0.05)
 	end
+	pcall(h.set, 1)
 end
 
--- the kit's clothes and gear built (its tier 2: the opening's Hunters wear them), with how far
--- it has got; a kit that's off, published, or can't be built here is done at once
-function LoadingScreen.kitStep(KitFromData: any, KitCodec: any?, text: string?): any
-	local want: number? = nil
+-- the figures you're about to see, built out of sight: their body, hair, clothes and weapon become
+-- models here (client/FigureReady says how far), so the next screen shows them whole.
+-- `make(world)` puts them into a place of its own (it may yield)
+function LoadingScreen.figureStep(h: any, make: (Instance) -> (), text: string?, max: number?): any
+	local room: any, builtAt = nil, math.huge
+	local Ready: any = nil
 	pcall(function()
-		if KitCodec then
-			local n = 0
-			for _, e in KitCodec.entries("kit") do
-				if (e[7] or 0) <= 2 then
-					n += 1
-				end
-			end
-			want = if n > 0 then n else nil
-		end
-	end)
-	local reached = false
-	pcall(KitFromData.onChange, function(kitName: string, what: string)
-		if kitName == "kit" and what ~= "tier1" and what ~= "progress" then
-			reached = true
-		end
+		Ready = require((script.Parent :: any).Parent:FindFirstChild("FigureReady"))
 	end)
 	return {
-		text = text or "Dressing the Hunters",
-		weight = 3,
-		max = 1.25,
-		done = function(t0: number): (boolean, number?)
-			if reached then
+		text = text or "Dressing your character",
+		weight = 4,
+		max = max or 14,
+		done = function(): (boolean, number?)
+			if not Ready or not h.gui.Parent then
 				return true
 			end
-			local st = KitFromData.state("kit")
-			if st == "ready" or st == "published" or st == "failed" or st == "none" then
-				return true
-			elseif st == "idle" then
-				return os.clock() - t0 > 1, 0
-			elseif st == "waiting" then
-				return false, 0.05
+			if not room then
+				local view = Instance.new("ViewportFrame")
+				view.Name = "Fitting"
+				view.BackgroundTransparency, view.ImageTransparency = 1, 1
+				view.Size = UDim2.fromOffset(2, 2)
+				view.ZIndex = 1
+				view.Parent = h.gui
+				room = Instance.new("WorldModel")
+				room.Parent = view
+				task.spawn(function()
+					pcall(make, room)
+					builtAt = os.clock()
+				end)
 			end
-			local built, _, total = KitFromData.progress("kit")
-			local of = want or math.max(total * 0.5, 1)
-			return false, built / of
+			local d, t = 0, 0
+			for _, m in room:GetDescendants() do
+				if m:IsA("Model") and m:FindFirstChild("Torso") then
+					local ok, a, b = pcall(Ready.count, m)
+					if ok then
+						d, t = d + a, t + b
+					end
+				end
+			end
+			return os.clock() - builtAt > 0.3 and d >= t, if t > 0 then d / t else 0
 		end,
 	}
 end

@@ -80,10 +80,10 @@ return {
 	{ id = "ad_civ_hero", title = "The Delivery Rider", text = "A delivery rider from your area is on the news. During a break he ferried people out on his scooter, one at a time: eleven trips, the last with a grandmother on the back holding her cat. He's no Hunter. Asked why he did it, he says: 'I knew the short cuts.'", weight = 3, once = true, when = { minAge = 16, minYear = 2 }, result = { willpower = 1, sanity = 2, log = "You don't have to awaken to be brave. You thought about him for a long time, and learned two short cuts of your own." } },
 
 	-- ── Hunters: work and society (canon structure, original people) ──
-	{ id = "hn_register_late", title = "The Licence", text = "You've been an unregistered Hunter long enough. A neighbour noticed you carrying a fridge up four flights.", weight = 8, once = true, when = { minAge = 14, form = HUNTERS, flags = { "unregistered" } },
+	{ id = "hn_register_late", title = "The Licence", text = "Your licence has been in a drawer at the Association since the day they measured you. This week a neighbour saw you carry a fridge up four flights, on your own, humming.", weight = 8, once = true, when = { minAge = 14, form = HUNTERS, flags = { "unregistered" }, notFlags = { "licensed" } },
 		choices = {
-			{ label = "Go and register", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "The Association measured you, scolded you, and licensed you." } },
-			{ label = "Keep hiding it", result = { sanity = -2, log = "You started carrying things more slowly in public." } },
+			{ label = "Go and pick it up", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "Two minutes at the desk. No exam, no fee. The clerk had kept it at the front of the drawer." } },
+			{ label = "Leave it in the drawer", result = { sanity = -2, log = "You started carrying things more slowly in public." } },
 		} },
 	{ id = "hn_porter", title = "Porter Work", text = "A guild needs porters for an A-rank raid: carry the supplies, mine the crystals, stay out of the way. The pay is good for low-rank Hunters and nobody pretends it's safe.", weight = 6, cooldown = 3, tags = { "danger" }, when = { minAge = 18, form = LOW, flags = { "licensed" } },
 		choices = {

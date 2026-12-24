@@ -254,7 +254,7 @@ function HunterEstate.install(S: any)
 		local op = p.op
 		return act(player, session, "assoc", function(life, ctx)
 			if not life.flags.licensed then
-				return nil, "The Association's services are for licensed Hunters. The licence comes at 16."
+				return nil, "Press GET MY LICENCE first. It's free, and there's no exam."
 			end
 			if not ctx.at.assoc then
 				return nil, "Walk to the Association's desk at the HQ first."

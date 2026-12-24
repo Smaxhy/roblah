@@ -329,7 +329,7 @@ EXPECT["city-idle"] = function(h)
 	end
 	check(h.has("Corner_life") and h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "in the corner: MY LIFE, then map, bag and menu")
 	local lifeB = h.find("Corner_life")
-	check(lifeB ~= nil and #textsIn(lifeB, "^MY LIFE$") == 1 and #textsIn(lifeB, "^24$") == 1 and lifeB.LayoutOrder < h.find("Corner_map").LayoutOrder, "MY LIFE is the first of them, with your age on it")
+	check(lifeB ~= nil and (#textsIn(lifeB, "^BACK TO MY LIFE$") == 1 and #textsIn(lifeB, "24$") == 1 or #textsIn(lifeB, "^BACK TO$") == 1 and #textsIn(lifeB, "^MY LIFE$") == 1) and lifeB.LayoutOrder < h.find("Corner_map").LayoutOrder, "BACK TO MY LIFE is the first of them, in words")
 	local n = 0
 	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
 		if d:IsA("TextButton") and d.Visible then
@@ -484,7 +484,7 @@ EXPECT["combat-won"] = function(h)
 	local summary = root and root:FindFirstChild("Summary") :: any
 	check(summary ~= nil and summary.Visible and #textsIn(summary, "^GATE CLEARED$") == 1, "GATE CLEARED")
 	check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
-	check(summary ~= nil and #textsIn(summary, "^CONTINUE$") == 1, "and one way on")
+	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: the city, or your life")
 end
 
 local function gateCard(kind: string?, rank: string?)

@@ -78,6 +78,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local spot: number? = nil -- the set spot being filled
 	local armed: string? = nil -- (selling asks twice)
 	local working = false
+	local failed = false -- (the first look came back with nothing)
 	local render: () -> ()
 
 	local n = 0
@@ -106,6 +107,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		if res.assets then
 			view = res.assets
 		end
+		failed = not (view and view.my)
 		if (res.toast or res.error) and toast then
 			toast(res.toast or res.error, if res.ok then C.good else C.crimsonHi)
 		end
@@ -598,7 +600,16 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	render = function()
 		clear()
 		if not view or not view.my then
-			note("Counting what you own...")
+			m.sub.Text = ""
+			if failed then
+				Kit.again(body, "Your places didn't load.", order(), function()
+					failed = false
+					render()
+					task.spawn(act, "asView", nil)
+				end)
+			else
+				Kit.empty(body, "Loading your places...", order())
+			end
 			return
 		end
 		m.sub.Text = string.format("You have %s. Your places cost %s a year and earn about %s.", cash(view.money), cash(view.upkeep), cash(view.income))

@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 local FxHands = require(script.Parent:WaitForChild("FxHands"))
 
 local SkillFx = {}
@@ -137,6 +138,7 @@ local function part(props: any, life: number?): BasePart
 		end
 	end
 	p.Parent = root()
+	Shipped.wear(p) -- (a Neon bar is drawn as a beam of light: never a lit block)
 	SkillFx.made += 1
 	if life then
 		Debris:AddItem(p, life)
@@ -525,18 +527,18 @@ local GHOST = {
 }
 local function ghost(cf: CFrame, color: Color3, life: number, transparency: number?, material: Enum.Material?)
 	for _, g in GHOST do
-		local p = part({ Size = g[1], CFrame = cf * g[2], Color = color, Material = material or Enum.Material.ForceField, Transparency = transparency or 0.25 }, life + 0.1)
+		local p = part({ Name = "Figure", Size = g[1], CFrame = cf * g[2], Color = color, Material = material or Enum.Material.ForceField, Transparency = transparency or 0.25 }, life + 0.1)
 		tween(p, life, { Transparency = 1, Size = g[1] * 1.08 })
 	end
 end
 -- chunks of rock (or ice) thrown out from a point
 local function chunks(at: Vector3, n: number, color: Color3, material: Enum.Material, spread: number, size: number?)
 	n = Q(n)
-	for _ = 1, n do
+	for i = 1, n do
 		local a = math.random() * math.pi * 2
 		local d = spread * (0.4 + math.random() * 0.6)
 		local s = (size or 1) * (0.5 + math.random() * 0.7)
-		local p = part({ Size = Vector3.one * s, CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Color = color, Material = material, Transparency = 0 }, 1.3)
+		local p = part({ Shape = if i % 2 == 0 then Enum.PartType.Wedge else Enum.PartType.CornerWedge, Size = Vector3.one * s, CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), Color = color, Material = material, Transparency = 0 }, 1.3)
 		local mid = at + Vector3.new(math.cos(a) * d * 0.5, 3 + math.random() * 4, math.sin(a) * d * 0.5)
 		local land = at + Vector3.new(math.cos(a) * d, -0.2, math.sin(a) * d)
 		tween(p, 0.3, { CFrame = CFrame.new(mid) * CFrame.Angles(math.random() * 6, math.random() * 6, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -803,7 +805,7 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	for _, spec in def.parts do
 		local look = spec[4]
 		-- (a body you can read: only what is marked "glow" is light)
-		local props: any = { Size = spec[2] * s, Color = pal.core:Lerp(pal.dark, 0.45), Transparency = 0.12, Material = Enum.Material.SmoothPlastic }
+		local props: any = { Name = "Figure", Size = spec[2] * s, Color = pal.core:Lerp(pal.dark, 0.45), Transparency = 0.12, Material = Enum.Material.SmoothPlastic }
 		if look == "glass" then
 			props.Color = pal.core
 			props.Material = Enum.Material.ForceField

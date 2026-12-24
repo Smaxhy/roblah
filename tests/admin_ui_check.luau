@@ -11,6 +11,8 @@
 	  5. Gates: a Red Gate opened in the city, a Double Dungeon's card to walk into
 	  6. City, World and Life: a city event, a world event, a story arc
 	  7. Fight: a move's effect, sent to the player's screen
+	  8. an answer you can see, whatever has the screen (UI/Layers "mod"): a card, a question,
+	     results, a scene, a panel; and from every button in the city, in a Gate and in the life
 	(the menu's own search, pins and settings: tests/mod_menu_check)
 
 		lune run tests/admin_ui_check [-- --verbose]
@@ -184,6 +186,7 @@ Rig.run(h, function()
 	if press("rankDay/5", "Rank Day A") then
 		h.wait(0.5)
 		check(life.pending == "aw_rankday_A" and h.state.life and h.state.life.pending ~= nil, "Rank Day again: the A-rank card is on screen", tostring(life.pending))
+		check(h.has("ModMenu") and h.visible(h.find("ModSaid")), "and the menu is still there, with its answer")
 	end
 	h.clearPending()
 	if press("rank/6", "rank A again") then
@@ -330,6 +333,82 @@ Rig.run(h, function()
 		end
 		check(cast and ability and ability.slot == "G" and ability.awakened == true, "the move's effect goes to their screen (cast, then the move)", lastToast())
 	end
+
+	print("8. whatever has the screen")
+	local Layers = h.ui("Layers")
+	local Kit = h.ui("Kit")
+	local function menuThere(what: string)
+		local w = h.has("ModMenu") and h.find("ModMenu")
+		check(w and h.visible(w) and h.visible(h.find("ModSaid")) and tab("build"), what .. ": the menu stays, and its buttons press", Layers.top() and Layers.top().name)
+	end
+	h.clearPending()
+	open()
+	for _, kind in { "panel", "menu", "card", "ask", "results", "scene" } do
+		local f = Kit.new("Frame", { Name = "Try_" .. kind, Size = h.roblox.UDim2.fromOffset(300, 200), Parent = h.find("ModMenu").Parent })
+		local e = Layers.open(f, { kind = kind })
+		h.wait(0.2)
+		menuThere("a " .. kind .. " comes up")
+		check(f.Visible == not (kind == "panel" or kind == "menu" or kind == "ask"), "  and the " .. kind .. (if f.Visible then " goes on under it" else " steps aside"))
+		e.drop()
+		f:Destroy()
+	end
+
+	-- every row of the menu once: its first button, or the first line of its list. What asks first is
+	-- only asked; what types a word, sends you walking through the checks or ends the server is left out
+	local SKIP = { walk = true, guided = true, pick = true, report = true }
+	local function sweep(where: string)
+		local silent, n, hidden, notold = {}, 0, {}, {}
+		for _, a in AdminMenu.mem.index.cat.menu.actions do
+			if a.form or (a.c and SKIP[a.c]) or (a.p and (a.p.op == "restore" or a.p.op == "codeAdd" or a.p.op == "codeRemove")) or a.g == "players" then
+				continue
+			end
+			local index = AdminMenu.mem.index
+			local id = a.id
+			if a.list then
+				local lines = h.ui("AdminIndex").children(index, a)
+				id = lines[1] and lines[1].id
+			elseif a.chips then
+				id = a.id .. "/1"
+			end
+			if not id or not index.byId[id] then
+				continue
+			end
+			open()
+			local before = life.pending
+			local t0 = #toasts
+			h.find("ModSaid").Text = ""
+			AdminMenu.run(id, if a.inp and not a.chips then (if a.inp[3] then "x" else 3) else nil)
+			local t, words2, by = 0, nil, nil
+			while t < 6 and not words2 do
+				h.wait(0.2)
+				t += 0.2
+				local s = h.has("ModSaid") and h.find("ModSaid")
+				if s and s.Text ~= "" and s.Text ~= "..." then
+					words2, by = s.Text, s
+				elseif not h.has("ModMenu") and #toasts > t0 then
+					words2 = toasts[#toasts]
+				end
+			end
+			n += 1
+			if not words2 then
+				table.insert(silent, id)
+			elseif by and not h.visible(by) then
+				table.insert(hidden, id)
+			end
+			local HL = h.require(h.clientRoot.HunterLive)
+			if words2 and HL.walking and life.pending and life.pending ~= before and not a.ask and not string.find(words2, "MY LIFE", 1, true) then
+				table.insert(notold, id)
+			end
+			if not life.alive then
+				break
+			end
+		end
+		check(n > 40 and #silent == 0 and #hidden == 0, string.format("%s: %d buttons, an answer you can see from each", where, n), "silent: " .. table.concat(silent, " ") .. "  hidden: " .. table.concat(hidden, " "))
+		check(#notold == 0, "  and a card it put into the life is said", table.concat(notold, " "))
+	end
+	sweep("in the city")
+	h.closeSheets()
+	h.clearPending()
 
 	h.closeSheets()
 	print(string.format("%d passed, %d failed", passes, fails))
