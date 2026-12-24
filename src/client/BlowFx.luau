@@ -462,8 +462,18 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 		dur += sweep * 0.5
 	end
 	-- the arc's edge as a thin ribbon that turns with the view (a crescent seen edge-on is a line)
-	F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = if headAt then sweep * 1.6 else sweep, headAt = headAt, plane = false, follow = o.follow })
-	if not drawn(S, "crescent", "plane") then
+	-- (our picture isn't there: its stand-in is a ribbon already, and two never lie quite the same)
+	local pic = drawn(S, "crescent", "plane")
+	local whole = pic and S.built ~= nil and S.built("crescent")
+	local from = o.follow and o.follow.CFrame.Position
+	local function gone(): Vector3
+		local d = if o.follow and o.follow.Parent then o.follow.CFrame.Position - from else Vector3.zero
+		return if d.Magnitude < 18 then d else Vector3.zero
+	end
+	if whole or not pic then
+		F.slashArc(if mirror then cf else cf * CFrame.Angles(0, 0, math.pi), { radius = r, span = o.span or 168, width = (o.width or 0.5) * (0.7 + f * 0.18), color = color, core = light, dur = dur, sweep = if headAt then sweep * 1.6 else sweep, headAt = headAt, plane = false, follow = o.follow })
+	end
+	if not pic then
 		return true
 	end
 	-- the picture: its circle's middle on cf, 0.30 of its half below the picture's middle
@@ -478,14 +488,14 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 	local ends = if mirror then cf.RightVector else -cf.RightVector
 	local tex = if cf.LookVector:Cross(n):Dot(ends) > 0 then "crescent" else "crescent_l"
 	local function lay(k: number, life: number, c: Color3, alpha: any, br: number?, lift: number, delay: number?)
-		S.plane(tex, { at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
+		S.plane(tex, { follow = if from then gone else nil, at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
 	end
 	if not q.low then
 		lay(1.05, dur * 1.2, ink(color, 0.82), { { 0, 0.7 }, { 0.6, 0.5 }, { 1, 0 } }, nil, -0.02) -- (its dark)
 	end
 	lay(1, dur * 1.05, color, { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, F.bright(2), 0.01)
 	lay(0.985, dur * 0.7, light, { { 0, 1 }, { 0.5, 0.8 }, { 1, 0 } }, F.bright(3), 0.03)
-	if f >= 1.7 and not q.low then
+	if f >= 1.7 and not q.low and whole then
 		lay(1.14, dur * 1.35, color, { { 0, 0.55 }, { 1, 0 } }, F.bright(1.3), 0, 0.03) -- (a heavy blow drags the air)
 	end
 	-- sparks off the end of it, the way it was going

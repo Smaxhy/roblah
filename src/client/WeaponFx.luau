@@ -1042,7 +1042,14 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
 	local onFor = if opts.info then math.clamp((opts.sweep or 0.06) + 0.07, 0.09, 0.2) else nil
 	trailsOn(model, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, trailColor)
+	-- (one line a blow is enough: an ordinary swing has its arc and the weapon's own trail; only a big
+	-- one, and one whose weapon has no trail, runs a second light along the tip)
+	local big = opts.heavy == true or (tonumber(opts.combo) or 1) >= 4 or opts.info == nil or (opts.info.move ~= nil and opts.info.last ~= false)
+	local pics = CombatFx._sprites and CombatFx._sprites()
+	local real = pics ~= nil and pics.built ~= nil and pics.built("streak")
+	if (big and real) or #WeaponFx.trails(model) == 0 or typeof(ench) == "Color3" then
 	pcall(spriteTrailOn, model, style, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
+	end
 	local combo = tonumber(opts.combo)
 	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {

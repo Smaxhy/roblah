@@ -4516,47 +4516,9 @@ end
 -- library of Roblox and PSE sounds) ──
 -- o: { element, weight (0..3), crit, family (a weapon family), taken (a blow on you), delay }
 function CombatFx.hitSound(pos: Vector3, o: any?): number
-	o = o or {}
-	local W = sibling("WorldSfx")
-	if not W or not W.play then
-		return 0
-	end
-	local w = math.clamp(tonumber((o :: any).weight) or 1, 0, 3)
-	local el = (o :: any).element
-	local delay = (o :: any).delay or 0
-	local made = 0
-	local function layer(name: string, vol: number, pitch: number?, extra: number?)
-		local ok, played = pcall(W.play, name, pos, { volume = vol, pitch = pitch, delay = delay + (extra or 0) })
-		if ok and played ~= false then
-			made += 1
-		end
-	end
-	-- the body of the blow: the weapon's own hit, or a fist on whoever took it
-	if (o :: any).family then
-		layer("weapon." .. tostring((o :: any).family) .. ".hit", 0.75 + 0.1 * w)
-	elseif (o :: any).fist then
-		layer("fist.hit", 0.7 + 0.1 * w, 1.05 - 0.05 * w)
-	elseif (o :: any).taken then
-		layer(if w >= 2 then "weapon.blunt.hit" else "fist.hit", 0.8 + 0.1 * w)
-	end
-	-- the element in it
-	if type(el) == "string" and el ~= "physical" and el ~= "none" then
-		layer("magic." .. el .. ".impact", 0.4 + 0.12 * w, nil, 0.01)
-	end
-	-- the weight under it: a thump under a heavy one, the ground under a finisher
-	if w >= 1.5 then
-		layer("air.pound", 0.35 + 0.18 * w, 0.95 - 0.08 * w, 0.005)
-	end
-	if w >= 2.5 then
-		layer("earth.crack", 0.45, 0.8, 0.02)
-		layer("cine.impact", 0.35, 1.1, 0.01)
-	end
-	-- a crit: a bright crack on top
-	if (o :: any).crit then
-		layer("volt.crack", 0.45, 1.3)
-		layer("holy.ding", 0.3, 1.5, 0.03)
-	end
-	return made
+	-- (what a blow is heard as: client/HitSfx)
+	local H = sibling("HitSfx")
+	return if H then H.blow(pos, o) else 0
 end
 
 -- ── where the last blows landed, and in what (the damage numbers wear the element) ──────────

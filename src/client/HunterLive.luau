@@ -1440,6 +1440,7 @@ function HunterLive.start(opts: any?)
 		faceAim(at)
 		return at
 	end
+	local KEEP = 0.4 -- (seconds a move or a dodge pressed too soon is kept)
 	useAbility = function(slot: string)
 		local ch = player.Character
 		if not ch then
@@ -1465,7 +1466,17 @@ function HunterLive.start(opts: any?)
 			Event:FireServer("skill", { slot = slot, aim = at })
 			return
 		end
-		if (readyAt[slot] or 0) > os.clock() then
+		-- (a hair's breadth is now: AttackBuffer fires what has less than a thousandth left)
+		if (readyAt[slot] or 0) - os.clock() > 0.004 then
+			-- (pressed a moment too soon: kept, and off the instant it is ready. Longer than that, its
+			-- button shakes its head: a press is never met with nothing)
+			local due = readyAt[slot]
+			if due - os.clock() <= KEEP then
+				require(script.Parent.AttackBuffer).press({ action = "skill", sure = true, solo = true, ready = function() return (readyAt[slot] or 0) - os.clock() end, fire = function() useAbility(slot) end })
+			else
+				hud:refuse(slot)
+				abilitySfx("notReady", slot)
+			end
 			return
 		end
 		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
@@ -1474,6 +1485,7 @@ function HunterLive.start(opts: any?)
 				lastNoMana = os.clock()
 				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
+			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
 			return
 		end
@@ -1544,7 +1556,8 @@ function HunterLive.start(opts: any?)
 		require(script.Parent.AttackBuffer).step()
 		Steer.step(dt)
 	end
-	local function tryDodge(wanted: string?)
+	local tryDodge: (string?) -> ()
+	function tryDodge(wanted: string?)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not ch or not hum or hum.Health <= 0 then
@@ -1554,6 +1567,18 @@ function HunterLive.start(opts: any?)
 		-- second at most), then you are away
 		local anim = require(script.Parent.PlayerAnim) :: any
 		local where, left = anim.phase(ch)
+		-- (none left, or the last one hardly over: kept if it is nearly back, else its button says no)
+		local wait = if where == "strike" then 0 else Dash.wait()
+		if wait > 0.004 then
+			if wait <= KEEP then
+				local due = os.clock() + wait + 0.03 -- (never at the server a hair before it counts)
+				require(script.Parent.AttackBuffer).press({ action = "dodge", sure = true, solo = true, ready = function() return due - os.clock() end, fire = function() tryDodge(wanted) end })
+			else
+				hud:refuse("dodge")
+				abilitySfx("notReady", "dodge")
+			end
+			return
+		end
 		local function go()
 			local kind = Dash.try(wanted or "roll")
 			if kind then
@@ -1562,6 +1587,9 @@ function HunterLive.start(opts: any?)
 				end
 				anim.stringEvent(if kind == "roll" then "roll" else "dash")
 				Steer.stop()
+			elseif Dash.wait() > 0 then
+				hud:refuse("dodge")
+				abilitySfx("notReady", "dodge")
 			end
 		end
 		if where == "strike" then
@@ -2417,6 +2445,12 @@ function HunterLive.start(opts: any?)
 		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind, status = d.status, element = d.element, mine = if d.by then d.by == player.UserId else nil })
 		abilitySfx("dmg", d) -- (sfx) a move's blow on one more foe
 	end
+	-- the moments with a sound of their own (client/HitSfx)
+	local function hitMoment(name: string, at: Vector3, own: boolean)
+		pcall(function()
+			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
+		end)
+	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)
 		if mine(d) then
@@ -2466,6 +2500,7 @@ function HunterLive.start(opts: any?)
 					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
 					StringsHud.counter()
 					CombatFx.slowmo(0.16, 0.45)
+					hitMoment("perfect", v3(d.at), true)
 				end)
 			end
 			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
@@ -2485,7 +2520,7 @@ function HunterLive.start(opts: any?)
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
 			pcall(CombatFx.guard, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, K.guard, mine(d))
-			sound("weapon.blunt.hit", at, 0.7, 1.2)
+			hitMoment("block", at, mine(d))
 		end
 	end
 	function COMBAT_FX.parry(d: any)
@@ -2502,7 +2537,7 @@ function HunterLive.start(opts: any?)
 				end)
 			end
 			pcall(CombatFx.parry, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
-			sound("weapon.sword.hit", at, 1)
+			hitMoment("parry", at, mine(d))
 		end
 	end
 	function COMBAT_FX.plunge(d: any)
@@ -2599,7 +2634,7 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
         Notices.fight({ rank = 2,title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
-        sound("frost.shatter",p,.84,.82)
+        hitMoment("guardBreak",p,near(d.at,60))
         local gold=Color3.fromRGB(255,194,91)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
         local root=player.Character and player.Character.PrimaryPart

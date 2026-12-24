@@ -643,7 +643,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 			local c = camera()
 			if c then
 				-- (seen from its side it is a line, from above it is all there)
-				w *= 0.35 + 0.65 * abs((c.Position - o.at).Unit:Dot(n))
+				w *= 0.16 + 0.84 * abs((c.Position - o.at).Unit:Dot(n))
 			end
 			local head, tail = 1.3, 0
 			if o.wipe then
@@ -651,7 +651,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 				tail = clamp((age - o.wipe * 0.7) / max(0.02, life - o.wipe * 0.7), 0, 1) ^ 2
 			end
 			local a = at(o.alpha, k, 1)
-			local mid = o.at + n * (0.03 + (o.lift or 0))
+			local mid = o.at + n * (0.03 + (o.lift or 0)) + (if o.follow then o.follow() else Vector3.zero)
 			local bend = 4 / 3 * math.tan(abs(span) / 4)
 			for _, l in list do
 				local q0, q1 = (l.i - 1) / parts, l.i / parts
@@ -683,6 +683,8 @@ function FxShipped.trail(posOf: () -> Vector3?, o: any): boolean
 		return false
 	end
 	local wide = if type(so.size) == "table" then so.size[1][2] else tonumber(so.size) or 0.6
+	-- (drawn out along its way: its picture's own thinness; never a slab)
+	wide = min(wide * (if so.align then max(0.2, so.aspect or 0.35) else 1), 0.7)
 	pcall(light, l, { color = so.color, bright = so.bright or 1.6 }, 8, so.color or WHITE, so.color1 or so.color or WHITE)
 	local lag = clamp((so.life or 0.2) * 0.8, 0.06, 0.3)
 	local dur = o.dur or 0.3
