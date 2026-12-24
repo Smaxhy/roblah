@@ -806,6 +806,16 @@ local function measure(fn): (boolean, any, number, number, number)
 	end)
 	local ok, err = pcall(fn)
 	flush()
+	-- (and its animations run out, as they do in the game: the beams and parts one move used are
+	-- handed back before the next is measured)
+	local fx = Loader.require(client.CombatFx)
+	for _ = 1, 60 do
+		if #fx.jobs == 0 then
+			break
+		end
+		fx.stepJobs(0.5)
+		flush()
+	end
 	return ok, err, SkillFx.made, emitted, FxPieces.made
 end
 -- (the camera's shake is client/CombatFx's now)
