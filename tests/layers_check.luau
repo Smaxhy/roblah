@@ -236,7 +236,8 @@ Rig.run(h, function()
 		local wrong, n = {}, 0
 		for _, a in good do
 			for _, b in good do
-				if a == b then
+				-- (the bag IS the Gear page: opening it again with its own key closes it)
+				if a == b or ((a[1] == "bag" or a[1] == "gear") and (b[1] == "bag" or b[1] == "gear")) then
 					continue
 				end
 				ready()

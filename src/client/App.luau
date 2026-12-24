@@ -2260,9 +2260,17 @@ function App.start()
 				if not life then
 					return nil
 				end
-				local look = life.appearance
+				local look, weapon = life.appearance, nil
+				for _, g in life.gear or {} do
+					if g.slot == "weapon" then
+						weapon = g.id
+					end
+				end
 				return {
 					age = life.age,
+					name = tostring(life.first or "") .. " " .. tostring(life.last or ""),
+					money = Format.moneyShort(life.money),
+					weapon = weapon,
 					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
@@ -3076,6 +3084,7 @@ function App.start()
 			hasLife = hasLife,
 			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
+			otherLives = state.meta and tonumber(state.meta.otherLives) or 0,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
 			modes = info.modes,
@@ -3095,6 +3104,22 @@ function App.start()
 					end
 				end,
 				newLife = function(diffId)
+					-- (the life you have is kept: is there a place for one more? Asked before you make
+					-- somebody, not after)
+					if info.keepLives ~= false and state.life and state.life.alive and state.meta and (tonumber(state.meta.otherLives) or 0) >= 2 then
+						local res = call("characterSlots", {})
+						if res and res.ok and res.free == false then
+							Alerts.push("All your places hold a life. Clear one first, or go on with it.", { level = "info" })
+							if title and title.page then
+								title.page("slots")
+							end
+							return
+						end
+					end
+					if state.life and state.life.alive then
+						-- (another person: nothing of this one's look goes with them)
+						state.creatorFresh, state.r6Saved = true, nil
+					end
 					state.difficulty = diffId
 					state.together = false
 					actions.showQuickStart(modeId)
@@ -3181,7 +3206,9 @@ function App.start()
 				friends = function()
 					local Friends = ui("FriendsPlay")
 					if Friends then
-						Friends.open(menuHolder, call, { toast = toast })
+						Friends.open(menuHolder, call, { toast = toast, together = function()
+							actions.openLobby()
+						end })
 					end
 				end,
 				settings = function()
@@ -3602,7 +3629,7 @@ function App.start()
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end
-				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "HunterCornerGui" } do
 					local at = playerGui:FindFirstChild(g)
 					local o = at and at:FindFirstChild(name, true)
 					if o and o:IsA("GuiObject") and onScreen(o) then
@@ -3912,7 +3939,13 @@ end
 					end
 				end
 				if out then
-					if small then
+					-- (asked each time: a window measured before its first frame said a phone was wide, and
+					-- MOD lay under Roblox's own buttons)
+					local w = quickGui.AbsoluteSize.X
+					local thin = if w > 1 then w < 700 else small
+					city.box.UIListLayout.HorizontalAlignment = if thin then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
+					if thin then
+						city.box.AnchorPoint = Vector2.zero
 						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
 						city.box.Visible = not Layers.up()
 					else

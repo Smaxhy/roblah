@@ -140,9 +140,20 @@ Rig.run(h, function()
 	h.actions.setSetting("tips", false)
 	h.wait(8)
 	check(Tips.current == nil, "with the setting off there are none", Tips.current)
+	-- (from inside a Gate it asks first: this test left the question open and went on as if it had
+	-- been answered, so the page was asked for while the player still stood in the Gate)
 	h.press("Corner_life")
-	h.wait(3)
-	h.call("hwWalk", { on = false })
+	h.wait(1)
+	if h.has("ExitGate") then
+		h.pressText("LEAVE, AND BACK")
+	end
+	local gone = 0
+	while HL.walking and gone < 20 do
+		h.wait(0.5)
+		gone += 0.5
+	end
+	check(not HL.walking, "BACK TO MY LIFE, out of the Gate and home", gone)
+	h.wait(1)
 	local HowTo = h.ui("HowTo")
 	local long = {}
 	for _, c in HowTo.CARDS do
