@@ -2153,5 +2153,310 @@
 "tris": 396,
 "parts": 4,
 "boxes": 5
+},
+"mob_club": {
+"tris": 256,
+"parts": 3,
+"boxes": 7
+},
+"mob_greatclub": {
+"tris": 388,
+"parts": 4,
+"boxes": 11
+},
+"mob_hammer": {
+"tris": 440,
+"parts": 6,
+"boxes": 9
+},
+"mob_wrench": {
+"tris": 224,
+"parts": 4,
+"boxes": 4
+},
+"mob_axe": {
+"tris": 284,
+"parts": 4,
+"boxes": 5
+},
+"mob_greataxe": {
+"tris": 360,
+"parts": 5,
+"boxes": 8
+},
+"mob_cleaver": {
+"tris": 260,
+"parts": 4,
+"boxes": 4
+},
+"mob_pick": {
+"tris": 260,
+"parts": 4,
+"boxes": 6
+},
+"mob_spear": {
+"tris": 208,
+"parts": 4,
+"boxes": 6
+},
+"mob_javelin": {
+"tris": 180,
+"parts": 3,
+"boxes": 5
+},
+"mob_lance": {
+"tris": 244,
+"parts": 5,
+"boxes": 7
+},
+"mob_glaive": {
+"tris": 228,
+"parts": 4,
+"boxes": 7
+},
+"mob_trident": {
+"tris": 308,
+"parts": 4,
+"boxes": 4
+},
+"mob_sword": {
+"tris": 456,
+"parts": 5,
+"boxes": 7
+},
+"mob_scimitar": {
+"tris": 316,
+"parts": 4,
+"boxes": 9
+},
+"mob_dagger": {
+"tris": 368,
+"parts": 4,
+"boxes": 5
+},
+"mob_greatsword": {
+"tris": 556,
+"parts": 5,
+"boxes": 6
+},
+"mob_staff_orb": {
+"tris": 348,
+"parts": 3,
+"boxes": 5
+},
+"mob_staff_crystal": {
+"tris": 304,
+"parts": 4,
+"boxes": 7
+},
+"mob_staff_skull": {
+"tris": 516,
+"parts": 5,
+"boxes": 9
+},
+"mob_staff_crescent": {
+"tris": 480,
+"parts": 5,
+"boxes": 8
+},
+"mob_staff_leaf": {
+"tris": 322,
+"parts": 4,
+"boxes": 9
+},
+"mob_staff_lantern": {
+"tris": 358,
+"parts": 4,
+"boxes": 7
+},
+"mob_staff_bell": {
+"tris": 438,
+"parts": 5,
+"boxes": 9
+},
+"mob_bow": {
+"tris": 148,
+"parts": 3,
+"boxes": 8
+},
+"mob_longbow": {
+"tris": 188,
+"parts": 4,
+"boxes": 11
+},
+"mob_crossbow": {
+"tris": 272,
+"parts": 5,
+"boxes": 7
+},
+"mob_sling": {
+"tris": 172,
+"parts": 2,
+"boxes": 6
+},
+"mob_whip": {
+"tris": 134,
+"parts": 4,
+"boxes": 8
+},
+"mob_shield_round": {
+"tris": 408,
+"parts": 3,
+"boxes": 10
+},
+"mob_shield_kite": {
+"tris": 272,
+"parts": 4,
+"boxes": 12
+},
+"mob_shield_tower": {
+"tris": 308,
+"parts": 3,
+"boxes": 11
+},
+"mob_b_stalagmite": {
+"tris": 392,
+"parts": 3,
+"boxes": 9
+},
+"mob_b_iceclub": {
+"tris": 414,
+"parts": 4,
+"boxes": 9
+},
+"mob_b_pillar": {
+"tris": 722,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_runehammer": {
+"tris": 580,
+"parts": 6,
+"boxes": 10
+},
+"mob_b_warcleaver": {
+"tris": 424,
+"parts": 6,
+"boxes": 13
+},
+"mob_b_pick": {
+"tris": 392,
+"parts": 6,
+"boxes": 9
+},
+"mob_b_crystalpick": {
+"tris": 292,
+"parts": 4,
+"boxes": 8
+},
+"mob_b_shovel": {
+"tris": 274,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_chisel": {
+"tris": 264,
+"parts": 5,
+"boxes": 8
+},
+"mob_b_ladle": {
+"tris": 374,
+"parts": 5,
+"boxes": 8
+},
+"mob_b_trident": {
+"tris": 448,
+"parts": 6,
+"boxes": 10
+},
+"mob_b_conch": {
+"tris": 524,
+"parts": 5,
+"boxes": 12
+},
+"mob_b_flamestaff": {
+"tris": 380,
+"parts": 5,
+"boxes": 11
+},
+"mob_b_icesceptre": {
+"tris": 296,
+"parts": 4,
+"boxes": 4
+},
+"mob_b_crook": {
+"tris": 692,
+"parts": 3,
+"boxes": 10
+},
+"mob_b_cane": {
+"tris": 420,
+"parts": 3,
+"boxes": 7
+},
+"mob_b_anchor": {
+"tris": 632,
+"parts": 7,
+"boxes": 14
+},
+"mob_b_greatsword": {
+"tris": 544,
+"parts": 5,
+"boxes": 12
+},
+"mob_b_tome": {
+"tris": 720,
+"parts": 4,
+"boxes": 10
+},
+"mob_b_lantern": {
+"tris": 324,
+"parts": 2,
+"boxes": 4
+},
+"mob_b_scales": {
+"tris": 444,
+"parts": 3,
+"boxes": 9
+},
+"mob_b_shield": {
+"tris": 268,
+"parts": 4,
+"boxes": 13
+},
+"mob_b_door": {
+"tris": 360,
+"parts": 5,
+"boxes": 13
+},
+"mob_b_orb": {
+"tris": 584,
+"parts": 2,
+"boxes": 1
+},
+"mob_b_quill": {
+"tris": 102,
+"parts": 3,
+"boxes": 7
+},
+"mob_b_horn": {
+"tris": 192,
+"parts": 3,
+"boxes": 4
+},
+"mob_b_drum": {
+"tris": 364,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_tray": {
+"tris": 372,
+"parts": 3,
+"boxes": 4
+},
+"mob_b_bell": {
+"tris": 440,
+"parts": 3,
+"boxes": 6
 }
 }

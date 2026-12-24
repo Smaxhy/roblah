@@ -2,7 +2,7 @@
 	UNLOCKS (BitLeveling): what clothes and gear a player owns for their character.
 
 	A new player starts with a small free set of basics (STARTER: a few tops, bottoms, shoes,
-	haircuts and faces), and every colour, eye colour, brow and build. Everything else is earned by
+	haircuts, eyes and faces), and every colour, mouth, brow and build. Everything else is earned by
 	playing, or bought:
 	  rank      a life reaching a Hunter rank (E 1 .. S 6). A class's RANK SET (Looks.GEAR_SETS) is
 	            unlocked whole when a life of that class reaches that rank: its armour, top, boots,
@@ -39,7 +39,7 @@ local Accessories = require(script.Parent:WaitForChild("Accessories"))
 
 local Unlocks = {}
 
-Unlocks.FIELDS = { "top", "bottom", "shoes", "gloves", "headwear", "extra", "back", "armor", "aura", "marks", "eyeGlow", "hair", "face" }
+Unlocks.FIELDS = { "top", "bottom", "shoes", "gloves", "headwear", "extra", "back", "armor", "aura", "marks", "eyeGlow", "hair", "face", "eyeShape" }
 local GATED: { [string]: boolean } = {}
 for _, f in Unlocks.FIELDS do
 	GATED[f] = true
@@ -63,10 +63,11 @@ local STARTER: { [string]: { any } } = {
 	back = { "none", "pack", "school_bag" },
 	armor = { "none" },
 	aura = { "none" },
-	marks = { "none", "freckles", "beauty", "blush", "dark_circles" },
+	marks = { "none", "freckles", "beauty", "mole_eye", "blush", "dark_circles", "plasters", "star", "heart" },
 	eyeGlow = { "none" },
-	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring", "print_smile", "print_calm", "print_smirk", "print_lash", "print_stern", "print_grin" },
-	hair = { 0, 9243992729, 63690008, 451220849, 451221329, 9244021842, 3814474927, 376524487, 376526888, "k_messy", "k_bob", "k_ponytail_low", "k_side_swept", "k_buzz", "k_long_straight" },
+	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring", "joy", "shy", "surprised", "playful", "bored", "sad" },
+	eyeShape = { "bright", "round", "almond", "gentle", "narrow", "sharp", "bold", "lashes", "cat", "sleepy", "tired", "wide", "button", "fierce", "happy", "dot", "dotlash", "slit" },
+	hair = { 0, "k_messy", 63690008, 9243992729, 9244021842, "k_pixie", 7193401217, 62234425, 13477818, "k_buzz", "k_crew", "k_quiff", "k_slick", "k_side_swept", "k_tousled", "k_cowlick", 20372960, 498747460, 212967757, "k_spiky", 376524487, "k_hedgehog", "k_bob", "k_curtain", 9244089488, "k_shaggy", 20573078, "k_wolf", "k_lob", "k_wavy_bob", "k_long_straight", "k_long_wavy", 451221329, 376526888, 7193448258, "k_ponytail_low", 7193442167, "k_pony_short", 11913660, "k_bun_low", 451220849, 3814476174, "k_cornrows", 7193452166, "k_coily_short", 7193405096, 7193450455, "k_afro_puffs", "k_locs", "k_twists_short", "k_undercut", 3814474927, "k_two_block" },
 }
 Unlocks.STARTER = STARTER
 local starterSet: { [string]: { [string]: boolean } } = {}
@@ -138,6 +139,13 @@ local SPECIAL: { [string]: { [string]: any } } = {
 		durumagi = { age = 30, mana = 3 },
 		tactical = { career = "police", careerName = "Police", rank = 1 },
 	},
+	-- (eyes only a strong Hunter has)
+	eyeShape = {
+		onescar = { rank = 2, mana = 2 },
+		starry = { rank = 4, mana = 5 },
+		rings = { rank = 5, mana = 6 },
+		void = { rank = 6 },
+	},
 	face = {
 		stern = { age = 13 },
 		smirk = { age = 15, mana = 1 },
@@ -199,7 +207,9 @@ local function ruleOf(field: string, id: any): any
 	elseif field == "eyeGlow" then
 		return if sid == "blue" then { rank = 4 } else { rank = 5, mana = 5 }
 	elseif field == "marks" then
-		if sid == "war_paint" or sid == "tear" or sid == "mana_veins" then
+		if sid == "crack" then
+			return { rank = 5, mana = 4 }
+		elseif sid == "war_paint" or sid == "tear" or sid == "mana_veins" then
 			return { rank = 3, mana = 2 }
 		end
 		return { rank = 1, mana = 1 }
@@ -478,6 +488,12 @@ function Unlocks.starterLook(seed: number?): any
 		local ids = STARTER[f]
 		look[f] = ids[rng:NextInteger(1, #ids)]
 	end
+	-- (a first face that already looks like somebody: clear eyes in a real colour, an open mood)
+	local function one(list: { string }): string return list[rng:NextInteger(1, #list)] end
+	look.face = one({ "calm", "smile", "soft", "curious", "daring", "grin" })
+	look.eyeShape = one({ "bright", "bright", "round", "almond", "gentle", "sharp", "bold", "lashes" })
+	look.eyes = one({ "honey", "amber", "hazel", "brown", "green", "teal", "blue", "glacier", "violet", "grey" })
+	look.brows = one({ "straight", "soft", "arched", "angled", "thick" })
 	return look
 end
 

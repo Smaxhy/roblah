@@ -313,6 +313,9 @@ local function dressOnce(key: string, opts: any, pool: any, simple: boolean?, ba
 		look.eyeGlow = "none"
 	end
 	look.gear = "none"
+	if not uniform and not (opts.student or opts.staff) then
+		look = Looks.harmony(look, key)
+	end
 	look = Looks.clean(look)
 	return look, Looks.signature(look, piece)
 end

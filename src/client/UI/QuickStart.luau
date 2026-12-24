@@ -74,7 +74,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "where", name = "Where", birth = true },
 	{ id = "family", name = "Family", birth = true },
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "eyes", "face", "beard" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "eyeShape", "eyes", "eyes2", "face", "mouth", "brows", "beard" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
@@ -92,7 +92,7 @@ local FIRST_PIECES = { top = "tee", topColor = "charcoal", bottoms = "trousers",
 -- categories shown as round color swatches
 local SWATCH = { skin = true, hairColor = true, eyes = true, frame = true, topColor = true, bottomsColor = true, shoesColor = true }
 -- (the R6 look) the lists shown as round colour swatches, and the tops by kind
-local R6_SWATCH = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = true }
+local R6_SWATCH = { SKIN = true, PALETTE = true, EYES = true, EYES2 = true, HAIR_DYES = true }
 local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
 
 local HEADER_H = 52
@@ -341,7 +341,6 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		return Looks.clean(r)
 	end
-	local fetchHair -- forward
 	local function ensureR6()
 		if r6look or not RigView.on() then
 			return
@@ -371,7 +370,6 @@ function QuickStart.new(ctx, parent: Instance)
 				end
 				if res and type(res.look) == "table" and not r6Touched and type(have) ~= "table" then
 					r6look = Looks.clean(res.look)
-					fetchHair(r6look.hair)
 					if frame.Visible then
 						showFigureLater()
 						if tab == "body" or tab == "clothes" or tab == "extras" then
@@ -400,19 +398,6 @@ function QuickStart.new(ctx, parent: Instance)
 	end
 	function showFigureLater()
 		showFigure(false)
-	end
-	-- a haircut the server hasn't fetched yet: ask for it, then draw it
-	function fetchHair(id: any)
-		local cache = (game:GetService("ReplicatedStorage") :: any):FindFirstChild("HunterHairCache")
-		if type(id) ~= "number" or id <= 0 or not ctx.actions.r6Hair or (cache and cache:FindFirstChild(tostring(id))) then
-			return
-		end
-		task.spawn(function()
-			local res = ctx.actions.r6Hair(id)
-			if res and res.ok and r6look and r6look.hair == id then
-				showFigure(false)
-			end
-		end)
 	end
 	local function glowName(): string
 		return (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
@@ -451,7 +436,6 @@ function QuickStart.new(ctx, parent: Instance)
 			-- (one basic outfit on a new face: never a whole set picked for you)
 			r6look = dealR6()
 			r6Touched = true
-			fetchHair(r6look.hair)
 		end
 		for _, category in (cos and cos.order) or {} do
 			local choices = {}
@@ -929,7 +913,6 @@ function QuickStart.new(ctx, parent: Instance)
 				pulse(scale)
 				paint()
 				if field == "hair" then
-					fetchHair(o.id)
 				end
 				showFigure(true)
 				-- a locked piece: it's tried on; how to get it, or BUY it now
