@@ -44,18 +44,18 @@ return K.worlds({
 	},
 	-- ── Licence Day ───────────────────────────────────────────────────────
 	{
-		id = "da_licence_day", title = "Licence Day", weight = 5, once = true, tags = { "hunter", "self" },
-		when = { form = HUNTERS, minAge = 16, maxAge = 30, minYear = 2 },
-		text = "Your Hunter licence arrives in a plain brown envelope: your photo, your rank, a number that's yours for life. It feels heavier than a card should.",
+		id = "da_licence_day", title = "A New Photo", weight = 5, once = true, tags = { "hunter", "self" },
+		when = { form = HUNTERS, flags = { "licensed" }, minAge = 16, maxAge = 30, minYear = 2 },
+		text = "The Association sends you a new licence in a plain brown envelope: a new photo, your rank, the same number. The number is yours for life. The card feels heavier than it should.",
 		choices = {
 			{ label = "Frame the envelope", result = { sanity = 3, log = "The licence goes in your wallet. The envelope goes on the wall." } },
 			{ label = "Call home first", result = { charisma = 1, sanity = 2, log = "Nobody picked up the first time. The second time, everybody did, all at once." } },
-			{ label = "Go straight to the board", result = { willpower = 2, money = 1, log = "Your first job was that same afternoon: a crystal count. Boring. Brilliant." } },
+			{ label = "Go straight to the board", result = { willpower = 2, money = 1, log = "You had a job by that same afternoon: a crystal count. Boring. Brilliant." } },
 		},
 	},
 	{
 		id = "da_licence_first_gate_nerves", title = "The Night Before", weight = 4, once = true, tags = { "hunter", "self" },
-		when = { form = HUNTERS, minAge = 16, minYear = 2 },
+		when = { form = HUNTERS, flags = { "licensed" }, minAge = 16, minYear = 2 },
 		text = "Tomorrow is your first real Gate. Your bag has been packed for three days. You've checked it nine times. It's two in the morning.",
 		choices = {
 			{ label = "Check the bag again", result = { intelligence = 1, sanity = -1, log = "Everything was there. It had been there all nine times." } },
