@@ -1490,6 +1490,17 @@ joint frames unrotated. Attributes `Gait`, `Attack`, `Size`, `Family` pick the m
   that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
 - `HomeFurnish.luau`: what is in a home, by its size.
 
+### The dungeons' rooms
+- `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen
+  parts, groups of props with a purpose. `PLACES` says which wall, roof and groups a theme uses.
+  `DungeonLandmarks.luau`: one thing to remember each room by (`hall`), and the boss room (`arena`): cut
+  corners, a ring of the theme's own pillars, ribs up to a crown, a seal in the floor.
+- The lane down the middle stays flat: monsters have no pathfinding and warning marks lie at the floor's
+  height. Anything solid that stands in the floor must be marked `Terrain` and listed in `room.blocks`, so
+  monsters steer round it. `tests/dungeon_build_check` fails on anything that is not.
+- A lantern or a ring of light needs something that holds it. Light from above comes through an opening
+  (`Builder:shaft`, a SpotLight): no see-through columns.
+
 ### The world kit, remade
 - `tools/blender/world_city2.py` and `world_dungeon2.py` remodel the first kit's roles under the same names
   and sizes (`remake`), and cut what is left of it in the same flat facets (`facet`). Order: `world.py`, then

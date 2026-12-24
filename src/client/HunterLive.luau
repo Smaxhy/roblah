@@ -47,6 +47,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 -- money in words, the same everywhere (UI/Format.money: Engine/Money)
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
@@ -258,6 +260,15 @@ function HunterLive.start(opts: any?)
 		Alerts.push(text, opts)
 	end
 	HunterLive.toast = toast
+	-- (client/Notices) what counts as a fight: inside a Gate, or a blow given or taken a moment ago
+	Notices.fightWhen("city", function()
+		local ch = player.Character
+		return HunterLive.walking == true and ch ~= nil and (ch:GetAttribute("Dungeon") ~= nil or (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow())
+	end)
+	Notices.busyWhen("cutscene", function()
+		return Cinematics.active() == true
+	end)
+	Notices.money = Format.money
 
 	-- ── gates ──
 	local gates: { [number]: any } = {}
@@ -598,9 +609,9 @@ function HunterLive.start(opts: any?)
 			if not ok then
 				warn("[BitLeveling] fell: " .. tostring(err))
 				if d.kind == "knockout" then
-					toast(if type(d.line) == "string" then d.line else "You blacked out and woke up at the clinic.", { level = "warning", title = "KNOCKED OUT" })
+					toast(if type(d.line) == "string" then d.line else "You blacked out and woke up at the clinic.", { level = "warning", title = "KNOCKED OUT", notice = "important" })
 				else
-					toast("You died. This life is over.", { level = "danger", title = "YOU DIED" })
+					toast("You died. This life is over.", { level = "danger", title = "YOU DIED", notice = "important" })
 				end
 			end
 			return
@@ -825,13 +836,20 @@ function HunterLive.start(opts: any?)
             require(script.Parent.FerryLights)(gui,fxRoot,d.crossing,sound,toast)
             return
         end
-        if type(d)=="table" and (d.raidChoice or d.raidInvite or d.readyInvite) then raidDialog(d) return end
+        if type(d)=="table" and (d.raidInvite or d.readyInvite) then
+            -- (an invitation is a small card; its answer opens the choices)
+            Notices.send({level="important",key="raid|"..tostring(d.host),title="RAID INVITE",icon="tab.crew",hold=20,
+                text=tostring(d.raidInvite or d.readyInvite)..(if d.raidInvite then " invited you to a raid." else " wants to raid with you."),
+                actions={{text="Answer",onClick=function() raidDialog(d) end},{text="Not now"}}})
+            return
+        end
+        if type(d)=="table" and d.raidChoice then raidDialog(d) return end
         if type(d)=="table" and d.apartment then
             require(script.Parent.UI.CityBag).home(gui,{house=d.apartment},call)
             return
         end
         if type(d)=="table" and d.arrival then
-            toast("Home • Use the desk to renovate or the door to go outside.",C.accentHi)
+            toast("Home. Use the desk to renovate or the door to go outside.",{notice="place",key="home"})
             return
         end
         if type(d)=="table" and d.pathFx then
@@ -961,7 +979,14 @@ function HunterLive.start(opts: any?)
             onFx(d)
             if d.fx=="drawBlade" then return end
 		end
-        if d.course then toast(d.course,C.accentHi) end
+        if d.course then toast(d.course,{notice="say",key="course"}) end
+		-- (the one shape the server's notices have: client/Notices says what each field is)
+		if type(d.notice) == "table" then
+			step("a notice", Notices.send, d.notice)
+		end
+		if d.noticeEnd then
+			Notices.finish(d.noticeEnd)
+		end
 		if d.transit and HunterLive.walking then
     local old=gui:FindFirstChild("CityLine")
     if old then old:Destroy() end
@@ -1930,35 +1955,22 @@ function HunterLive.start(opts: any?)
 		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
 	end
 	HunterLive.openProgress = openProgress
-	-- one moment at a time across the middle of the HUD
-	local moments: { any } = {}
-	local showing = false
-	local function nextMoment()
-		local m = table.remove(moments, 1)
-		if not m then
-			showing = false
-			return
+	-- what the one queue draws with, in the city (client/Notices): the fight's line, the small line
+	-- for a press that did nothing, and the results plate for what you found
+	Notices.line = function(m: any)
+		if HunterLive.walking then
+			hud:moment(m)
 		end
-		showing = true
-		hud:moment(m)
-		task.delay((m.hold or 1.8) + 0.5, nextMoment)
 	end
-	local function moment(m: any)
-		if not HunterLive.walking then
-			toast(m.title .. (if m.sub and m.sub ~= "" then ": " .. m.sub else ""), m.color)
-			return
-		end
-		table.insert(moments, m)
-		if not showing then
-			nextMoment()
-		end
+	Notices.note = function(text: string, tone: string?)
+		hud:tell(text, tone)
+	end
+	Notices.sink = function(bag: any): boolean
+		return hud:found(bag, Notices.words(bag))
 	end
 	local ceilingSaid = false -- (the level ceiling, said once)
-	local WHY = {
-		gate = "a Gate cleared", boss = "a Gate's boss put down", fled = "out of a Gate alive", lost = "a raid that went down fighting",
-		held = "a Dungeon Break held", watch = "a Gate stood by to the end", respond = "an incident answered", help = "someone got moving",
-		cache = "a weapon cache", crystal = "a mana crystal", practice = "the practice Gate's construct down",
-	}
+	-- (what is worth a word in the summary; a monster's few XP isn't)
+	local WHY = { gate = true, boss = true, fled = true, lost = true, held = true, watch = true, respond = true, help = true, cache = true, crystal = true, practice = true }
 	function HunterLive.onProg(msg: any)
 		if type(msg.view) == "table" then
 			seeRecord(msg.view)
@@ -1995,64 +2007,37 @@ function HunterLive.start(opts: any?)
 		local P = if okProgression then Progression else nil
 		-- a bounty off the Association's board, paid
 		if type(msg.bounty) == "table" then
-			moment({
-				title = "BOUNTY: " .. string.upper(tostring(msg.bounty.name or "")),
-				sub = string.format("Paid: %s, %d mana shards", Format.money(tonumber(msg.bounty.money) or 0), tonumber(msg.bounty.shards) or 0),
-				color = GOLD,
-				hold = 2.4,
-			})
+			Notices.gain({ money = tonumber(msg.bounty.money), shards = tonumber(msg.bounty.shards), text = "Bounty: " .. tostring(msg.bounty.name or "") })
 		end
 		if type(prog) == "table" and type(msg.bounties) == "table" then
 			prog.bounties = msg.bounties
 		end
 		if msg.levelUp then
-			moment({
-				title = "HUNTER LEVEL " .. tostring(msg.levelUp),
-				sub = string.format("%d skill point%s to spend%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then " [J]" else "")
-					-- (what this level brought, or the next thing on the road: Hunter/Milestones)
-					.. (if type(msg.brought) == "table" and msg.brought[1] then "\n" .. msg.brought[1] elseif type(msg.nextUp) == "table" then string.format("\nLevel %d: %s", msg.nextUp.level, msg.nextUp.text) else ""),
-				color = GOLD,
-				hold = 2.4,
-			})
+			-- (said once, with whatever else the fight brought: client/Notices)
+			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil })
 		end
 		for _, id in (type(msg.titles) == "table" and msg.titles) or {} do
 			local t = P and P.titleById[id]
 			if t then
-				-- (a title earned gets the stage, unless there is a fight to see)
-				local ch = player.Character
-				local fighting = ch and (ch:GetAttribute("Dungeon") ~= nil or (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow())
-				local staged = false
-				if HunterLive.walking and not fighting then
-					staged = pcall(function()
-						require(script.Parent.UI:WaitForChild("Moments")).play(gui, {
-							kind = "title", kicker = "Title earned", title = t.name, sub = t.how .. " " .. t.desc, color = C.money, hold = 2.6, zIndex = 120, sound = "unlock",
-							badge = function(px)
-								return require(script.Parent.UI:WaitForChild("Emblem")).make("misc.star", px, C.money, C.money)
-							end,
-						})
-					end)
-				end
-				if not staged then
-					moment({ title = "TITLE: " .. t.name, sub = t.how .. "  " .. t.desc, color = C.good, hold = 2.6 })
-				end
+				Notices.send({ level = "important", tone = "good", key = "title|" .. tostring(id), title = "TITLE: " .. string.upper(t.name), text = t.how .. " " .. t.desc, color = C.money, icon = "misc.star", sound = "unlock" })
 			end
 		end
 		local mm = msg.mastery
 		if type(mm) == "table" and mm.up and type(mm.id) == "string" then
 			local ab = Abilities.byId[mm.id]
 			if ab and mm.awakened then
-				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED: a new mode, far stronger", color = elColor(ab.element, "core", true), hold = 3 })
+				Notices.send({ level = "important", tone = "good", key = "awake|" .. mm.id, title = string.upper(tostring(mm.name or ab.name)), text = ab.name .. " has awakened: a new mode, far stronger.", color = elColor(ab.element, "core", true), icon = "misc.star" })
 			elseif ab then
-				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[mm.rank] or tostring(mm.rank)), "good")
+				Notices.gain({ text = string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" })[mm.rank] or tostring(mm.rank)) })
 			end
 		end
 		-- (past the life's rank's level ceiling only a tenth of the XP counts: said once a walk)
 		if type(msg.ceiling) == "number" and not ceilingSaid then
 			ceilingSaid = true
-			toast(string.format("Past your rank's ceiling (Level %d): XP counts a tenth. A higher rank lifts it.", msg.ceiling), { level = "warning", key = "xpceiling" })
+			toast(string.format("Past your rank's ceiling (Level %d): XP counts a tenth. A higher rank lifts it.", msg.ceiling), { level = "warning", key = "xpceiling", notice = "important" })
 		end
 		if (msg.gain or 0) >= 40 and WHY[msg.why] then
-			toast(string.format("+%d XP: %s", msg.gain, WHY[msg.why]), { level = "good", key = "xp|" .. tostring(msg.why) })
+			Notices.gain({ xp = msg.gain })
 		end
 	end
 
@@ -2092,7 +2077,7 @@ function HunterLive.start(opts: any?)
 			pcall(Cinematics.abort)
 		end
 		if (not ok or (started == false and why == "off")) and (d.kind == "gateEnter" or d.kind == "bossIntro" or d.kind == "midBoss") then
-			toast(if d.kind == "gateEnter" then "You're in the Gate. Get ready: enemies are coming." else (d.title or "Boss") .. "  •  Get ready to dodge!", C.accentHi)
+			Notices.fight(if d.kind == "gateEnter" then { title = "In the Gate", sub = "Get ready: enemies are coming.", color = K.gold, rank = 2 } else { title = d.title or "Boss", sub = "Get ready to dodge!", color = K.danger, rank = 3 })
 		end
 	end
 	-- (a Double Dungeon's room of three rules) its bell rings: { at }; a rule broken: { rule, at }
@@ -2123,7 +2108,7 @@ function HunterLive.start(opts: any?)
         local p=v3(d.at)
         local score=d.score
         local tint=Color3.fromHSV(score.hue,.66,1)
-        hud:moment({title=score.title,sequence=score.script,hints=score.hints,color=tint,hold=score.speed+1.72})
+        Notices.fight({ rank = 3,title=score.title,sequence=score.script,hints=score.hints,color=tint,hold=score.speed+1.72})
         local right=if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame.RightVector else Vector3.xAxis
         local dance=require(script.Parent.BossDance)
         for i=1,3 do
@@ -2218,7 +2203,7 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossOpen(d)
         if d.at and near(d.at,160) and hud then
-            hud:moment({title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+            Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
         end
     end
     function COMBAT_FX.bossSummon(d)
@@ -2419,7 +2404,7 @@ function HunterLive.start(opts: any?)
 		-- (the dungeon message says it too: one line, whichever comes first)
 		if os.clock() - lastClear > 2 then
 			lastClear = os.clock()
-			hud:moment({ title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
+			Notices.fight({ rank = 1, title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
 			-- (vfx) a golden wave out from you
 			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if hrp then
@@ -2430,7 +2415,7 @@ function HunterLive.start(opts: any?)
 	-- the boss changes: { phase, name, line }
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
-        hud:moment({title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
+        Notices.fight({ rank = 2,title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
         sound("frost.shatter",p,.84,.82)
         local gold=Color3.fromRGB(255,194,91)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
@@ -2453,7 +2438,7 @@ function HunterLive.start(opts: any?)
 		local phase = tonumber(d.phase) or 0
 		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
-			hud:moment({ title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
+			Notices.fight({ rank = 3, title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
 			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
 			local boss = CombatFx.findModel("Boss")
 			local broot = boss and (boss :: any).PrimaryPart
@@ -2497,7 +2482,7 @@ function HunterLive.start(opts: any?)
 			hud:setGame(nil)
 			local r = d.result
 			if type(r) == "table" then
-				hud:moment({ title = if r.won then "YOU DID IT!" else "IT GOT THROUGH!", sub = r.line, color = if r.won then K.heal else K.danger, hold = 2 })
+				Notices.fight({ rank = 2, title = if r.won then "YOU DID IT!" else "IT GOT THROUGH!", sub = r.line, color = if r.won then K.heal else K.danger, hold = 2 })
 			end
 		end
 	end
@@ -2519,40 +2504,46 @@ function HunterLive.start(opts: any?)
 			sound("city.crystal", at, 0.7, 1.2)
 		end
 		if d.saved and mine(d) then
-			hud:moment({ title = "A POTION SAVED YOU", sub = "That blow would have been the end.", color = K.heal, hold = 1.6 })
+			Notices.fight({ rank = 3, title = "A POTION SAVED YOU", sub = "That blow would have been the end.", color = K.heal, hold = 1.6 })
 		end
 	end
 	-- ── GOING IN TOGETHER (server/HunterLive/Dungeon) ──
 	-- a fork left open ({ left, name }), or the party split at it ({ split, who })
 	function COMBAT_FX.fork(d: any)
 		if d.split then
-			hud:moment({ title = "THE PARTY SPLITS", sub = "Each side fights its own. You meet past it.", color = K.gold, hold = 2 })
+			Notices.fight({ rank = 1, title = "THE PARTY SPLITS", sub = "Each side fights its own. You meet past it.", color = K.gold, hold = 2 })
 		else
-			hud:moment({ title = "THE WAY FORKS", sub = string.format("The other side stays open %ds: go that way to split.", tonumber(d.left) or 15), color = K.gold, hold = 2.2 })
+			Notices.fight({ rank = 2, title = "THE WAY FORKS", sub = string.format("The other side stays open %ds: go that way to split.", tonumber(d.left) or 15), color = K.gold, hold = 2.2 })
 		end
 	end
 	-- what you found, yours alone
 	function COMBAT_FX.loot(d: any)
-		hud:loot(d)
+		-- (a word over the thing itself; the sum of it is on the results: client/Notices)
+		if d.what ~= "chest" then
+			Notices.gain({ money = tonumber(d.pay), potion = if d.potion then 1 else nil })
+		end
+		if d.at and tonumber(d.pay) and near(d.at) then
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "+" .. Format.moneyShort(tonumber(d.pay)), K.gold)
+		end
 		if d.at and near(d.at) then
 			sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
 		end
 	end
 	-- you're carried through this Gate: { line, gap, share }
 	function COMBAT_FX.carried(d: any)
-		hud:moment({ title = "YOU'RE BEING CARRIED", sub = string.format("You keep %d%% of what it pays. Stay close to your party.", tonumber(d.share) or 0), color = K.gold, hold = 3 })
+		Notices.fight({ rank = 1, title = "YOU'RE BEING CARRIED", sub = string.format("You keep %d%% of what it pays. Stay close to your party.", tonumber(d.share) or 0), color = K.gold, hold = 3 })
 	end
 	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
 	function COMBAT_FX.down(d: any)
 		if mine(d) then
-			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, this life ends.", color = K.danger, hold = 3 })
+			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, " .. (if dungeon and dungeon.safe then "you are pulled out, alive." else "this life ends."), color = K.danger, hold = 3 })
 		end
 	end
 	function COMBAT_FX.revived(d: any)
 		if mine(d) then
-			hud:moment({ title = "BACK ON YOUR FEET", sub = string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
+			Notices.fight({ rank = 3, title = "BACK ON YOUR FEET", sub = string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
 		elseif d.by == player.UserId then
-			hud:moment({ title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
+			Notices.fight({ rank = 1, title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
 		end
 		if d.at and near(d.at) then
 			pcall(CombatFx.potion, v3(d.at) + Vector3.new(0, 3, 0), nil)
@@ -3098,7 +3089,7 @@ function HunterLive.start(opts: any?)
 			task.delay(0.5, function()
 				local ch2 = player.Character
 				if HunterLive.walking and not dungeon and not (ch2 and ch2:GetAttribute("Dungeon")) then
-					toast("You're in the city. Gates can open anywhere, at any time.", C.accentHi)
+					toast("Gates can open anywhere, at any time.", { notice = "place", key = "city", title = "YOU'RE IN THE CITY" })
 				end
 			end)
 		else
@@ -3188,9 +3179,11 @@ function HunterLive.start(opts: any?)
 						if not lowWarned and os.clock() - lowWarnAt > 20 then
 							lowWarned, lowWarnAt = true, os.clock()
 							local inGate = dungeon ~= nil or ch:GetAttribute("Dungeon") ~= nil
-							toast(if inGate
-								then "You can fall in here. Fall with nobody to help you up, and this life ends. Drink a potion (X), back off, or pull out."
-								else "You can die out here, and a fall in a fight ends this life. Back off: out of the fight, your Health comes back.", { level = "warning", title = "LOW HEALTH", key = "lowhp" })
+							toast(if inGate and dungeon and dungeon.safe
+								then "Fall in here and you are pulled out alive, but it counts as lost. Potion (X), back off, or pull out."
+								elseif inGate
+								then "Fall in here with nobody to help you up, and this life ends. Potion (X), back off, or pull out."
+								else "You can die out here, and this life ends. Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
 					elseif ratio >= LOW_HP + 0.2 then
 						lowWarned = false
@@ -3920,6 +3913,11 @@ function HunterLive.start(opts: any?)
 	place("invite", function()
 		require(script.Parent.TravelDesk)(gui, make, call, C, player, toast, "friends")
 	end)
+	place("news", function()
+		Board.open(gui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
+	end, { dot = function()
+		return Notices.unread > 0
+	end })
 	place("settings", function()
 		HunterLive.openSettings()
 	end, { showInMenu = function()

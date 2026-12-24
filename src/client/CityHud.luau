@@ -15,10 +15,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any
+
 local CityHud = {}
 
 -- (the sky and the light are client/WorldLight's, from Hunter/WorldMoods; the rain is drawn here)
@@ -60,13 +60,8 @@ function CityHud.districtAt(list: { any }, pos: Vector3): any
 	return nil
 end
 
--- ── the banner ────────────────────────────────────────────────────────────────
-local gui: ScreenGui? = nil
-local title: TextLabel? = nil
-local sub: TextLabel? = nil
-local bar: Frame? = nil
-local shown = 0
-
+-- ── a place's name ──
+-- (a small card, the first time you walk in: client/Notices, "place")
 local function make(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
 	for k, v in props do
@@ -77,88 +72,11 @@ local function make(className: string, props: any, parent: Instance?): any
 	end
 	return inst
 end
-
-local function ensureGui(): boolean
-	if gui and gui.Parent then
-		return true
-	end
-	local ok = pcall(function()
-		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		if not playerGui then
-			error("no PlayerGui yet")
-		end
-		-- (not "LifeSim...": the walk hides those screens, and this one belongs to the walk)
-		local g = make("ScreenGui", { Name = "CityBanner", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 35, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-		local holder = make("Frame", { Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.1, 0), Size = UDim2.fromOffset(640, 96), BackgroundTransparency = 1 }, g)
-        local scale=make("UIScale",{Parent=holder})
-        local function fit()
-            scale.Scale=math.clamp(g.AbsoluteSize.X/1600,.42,.78)
-        end
-        pcall(function() g:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit) end)
-        task.defer(fit)
-		title = make("TextLabel", {
-			Name = "District", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, FontFace = Theme.fonts.display, TextSize = 46,
-			TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.45, TextStrokeColor3 = Color3.fromRGB(8, 10, 18), Text = "",
-			TextTransparency = 1, TextScaled = false,
-		}, holder)
-		bar = make("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(0, 3), BorderSizePixel = 0, BackgroundColor3 = Theme.colors.accent, BackgroundTransparency = 1 }, holder)
-		sub = make("TextLabel", {
-			Name = "Tagline", Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, FontFace = Theme.fonts.ui, TextSize = 18,
-			TextColor3 = Theme.colors.sub, TextStrokeTransparency = 0.6, Text = "", TextTransparency = 1,
-		}, holder)
-		g.Parent = playerGui
-		gui = g
-	end)
-	return ok
-end
-
-local function fade(inst: Instance?, props: any, seconds: number)
-	if not inst then
-		return
-	end
-	local ok = pcall(function()
-		TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
-	end)
-	if not ok then
-		for k, v in props do
-			pcall(function()
-				(inst :: any)[k] = v
-			end)
-		end
-	end
-end
-
--- (one at a time, and not again at once: walking along a border named both districts over
--- and over; the same name isn't shown twice inside a minute, any name not within 10 s)
-local lastBanner = { at = -100, name = "", nameAt = -100 }
-CityHud.BANNER_GAP = 10
-function CityHud.banner(name: string, tagline: string?, color: Color3?)
-	local now = os.clock()
-	if now - lastBanner.at < CityHud.BANNER_GAP or (name == lastBanner.name and now - lastBanner.nameAt < 60) then
-		return
-	end
-	if not ensureGui() then
-		return
-	end
-	lastBanner.at, lastBanner.name, lastBanner.nameAt = now, name, now
-	shown += 1
-	local me = shown
-	local t, s, b = title :: TextLabel, sub :: TextLabel, bar :: Frame
-	t.Text = string.upper(name)
-	s.Text = tagline or ""
-	b.BackgroundColor3 = color or Theme.colors.accent
-	b.Size = UDim2.fromOffset(0, 3)
-	t.TextTransparency, s.TextTransparency, b.BackgroundTransparency = 1, 1, 1
-	fade(t, { TextTransparency = 0 }, 0.45)
-	fade(s, { TextTransparency = 0.1 }, 0.7)
-	fade(b, { BackgroundTransparency = 0.1, Size = UDim2.fromOffset(260, 3) }, 0.6)
-	task.delay(3.2, function()
-		if shown == me then
-			fade(t, { TextTransparency = 1 }, 0.8)
-			fade(s, { TextTransparency = 1 }, 0.8)
-			fade(b, { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 3) }, 0.8)
-		end
-	end)
+function CityHud.banner(name: string, tagline: string?, color: Color3?, found: boolean?)
+	Notices.send({
+		level = if found then "say" else "place", tone = if found then "good" else "info", key = "place|" .. name,
+		title = string.upper(name), text = tagline or "", color = color, icon = "act.map",
+	})
 end
 
 -- ── the rain ──────────────────────────────────────────────────────────────────
@@ -244,7 +162,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 				stamps[id]=true
 				visited+=1
 				CityHud.banner(tostring(site[1]),if visited==#sites then "Jeju  ·  All seven landmarks found" else
-					string.format("Jeju %d/%d  ·  %s",visited,#sites,tostring(site[3])),Color3.fromRGB(102,232,198))
+					string.format("Jeju %d/%d  ·  %s",visited,#sites,tostring(site[3])),Color3.fromRGB(102,232,198),true)
 				pcall(function()
 					require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=.9+visited*.07})
 				end)
@@ -286,13 +204,13 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			if d and pos and cities[d.id] and not stamps[d.id] and (pos-d.center-Vector3.new(0,3,-175)).Magnitude<20 then
 				stamps[d.id]=true
 				collected+=1
-				CityHud.banner(cities[d.id],if collected==7 then "All seven city stamps found!" else string.format("%s  ·  City stamps %d/7 this session",d.name,collected),d.color)
+				CityHud.banner(cities[d.id],if collected==7 then "All seven city stamps found!" else string.format("%s  ·  City stamps %d/7 this session",d.name,collected),d.color,true)
 				pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.34,pitch=1+.04*collected}) end)
 			end
 			if d and pos and cities[d.id] and not stamps["Sky"..d.id] and (pos-d.center-Vector3.new(120,14,19)).Magnitude<7 then
                 stamps["Sky"..d.id]=true
                 terraces+=1
-                CityHud.banner(d.name.." overlook",if terraces==7 then "All seven sky stamps found!" else string.format("Sky stamps  %d / 7",terraces),d.color)
+                CityHud.banner(d.name.." overlook",if terraces==7 then "All seven sky stamps found!" else string.format("Sky stamps  %d / 7",terraces),d.color,true)
                 pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=1.25}) end)
             end
             if d and d.id=="Jeju" and d==current and pos then discover(pos-d.center) end

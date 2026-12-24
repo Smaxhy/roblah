@@ -29,7 +29,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
-local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
 
@@ -352,8 +352,9 @@ local function paint(c: any, v: any)
 end
 
 -- when something starts: an alert (UI/Alerts, the one look every notice has). A boss, a
--- break or a red alarm is danger, kept until you tap it or the event ends; the rest fade.
-local DANGER = { worldBoss = true, ["break"] = true, redAlarm = true }
+-- break, a red alarm or an island arc is worth a card; the rest are the city's life, on the News
+-- page (client/Notices). A server row's own `level` wins.
+local LOUD = { worldBoss = "danger", ["break"] = "danger", redAlarm = "danger", saltwind = "warning", jeju = "warning" }
 local function bannerFor(v: any)
 	if st.seen[v.id] then
 		return
@@ -366,7 +367,10 @@ local function bannerFor(v: any)
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
 	local plainTitle = string.upper(tostring(v.title or "")) == K.word
 	local line = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "") .. (if v.sub then ": " .. tostring(v.sub) else "")
-	Alerts.push(line, { level = if DANGER[v.kind] then "danger" else "warning", title = K.word, icon = "act.gate", color = K.color, key = "live:" .. tostring(v.id) })
+Notices.send({
+		level = if type(v.level) == "string" then v.level elseif LOUD[v.kind] then "important" else "news",
+		tone = LOUD[v.kind] or "info", title = K.word, text = line, icon = "act.gate", color = K.color, key = "live:" .. tostring(v.id),
+	})
 end
 
 local function setEvents(list: { any })
@@ -409,7 +413,7 @@ local function setEvents(list: { any })
 		if not live[id] then
 			c.frame:Destroy()
 			st.cards[id] = nil
-			Alerts.dismiss("live:" .. tostring(id))
+			Notices.finish("live:" .. tostring(id))
 		end
 	end
 	-- (a phone: the column on the left has to stay clear of the touch controls, so the first
@@ -489,21 +493,18 @@ local function ended(e: any)
 		end
 	end
 	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
-	local f = make("Frame", { Name = "Result", Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.08, LayoutOrder = -1 }, st.panel)
-	make("UIStroke", { Color = if e.outcome == "won" then C.good else K.color, Thickness = 1, Transparency = 0.5 }, f)
-	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
-	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, f)
-	label({ Name = "Title", Text = string.format("%s · %s", tostring(e.title or K.word), if e.outcome == "won" then "DONE" else "OVER"), FontFace = F.display, TextSize = 16, TextColor3 = if e.outcome == "won" then C.good else C.text, LayoutOrder = 1 }, f)
-	label({ Name = "Text", Text = tostring(e.text or ""), TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
+	Notices.finish("live:" .. tostring(id))
+	-- what it brought you, on the one queue; one you had no part in is only news
 	local r = e.reward
 	if type(r) == "table" then
 		local line = string.format("+%s XP  ·  +%s  ·  +%s shards", commas(tonumber(r.xp) or 0), Format.money(tonumber(r.money) or 0), commas(tonumber(r.shards) or 0))
 		if r.place and r.of then
 			line ..= string.format("  ·  your part: #%d of %d", r.place, r.of)
 		end
-		label({ Name = "Reward", Text = line, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.money, LayoutOrder = 3 }, f)
+		Notices.send({ level = "important", tone = "good", key = "over:" .. tostring(id), title = string.format("%s %s", tostring(e.title or K.word), if e.outcome == "won" then "DONE" else "OVER"), text = line, icon = "misc.check", color = if e.outcome == "won" then nil else K.color })
+	else
+		Notices.send({ level = if c and c.part then "say" else "news", key = "over:" .. tostring(id), title = tostring(e.title or K.word), text = tostring(e.text or "It's over.") })
 	end
-	table.insert(st.results, { frame = f, untilT = os.clock() + 9 })
 end
 
 -- a moment of something seen in the world (the client's own parts; they go by themselves)
@@ -591,14 +592,10 @@ function LiveEvents.oneCard(here: Vector3?)
 		end
 		st.focus = focus
 	end
-	local showingResult = #st.results > 0
-	for i, r in st.results do
-		r.frame.Visible = i == 1
-	end
 	for _, id in ids do
-		st.cards[id].frame.Visible = id == focus and not showingResult
+		st.cards[id].frame.Visible = id == focus
 	end
-	local more = #ids - 1 + math.max(0, #st.results - 1) + (if showingResult and #ids > 0 then 1 else 0)
+	local more = #ids - 1
 	local badge = st.more
 	if more <= 0 then
 		if badge then
@@ -646,11 +643,6 @@ function LiveEvents.visible(): number
 	if st then
 		for _, c in st.cards do
 			if c.frame.Visible then
-				n += 1
-			end
-		end
-		for _, r in st.results do
-			if r.frame.Visible then
 				n += 1
 			end
 		end
@@ -714,13 +706,6 @@ function LiveEvents.frame()
 		local bb = mk.parts[2] and mk.parts[2]:FindFirstChild("Tag")
 		if bb then
 			bb.Enabled = walking
-		end
-	end
-	for i = #st.results, 1, -1 do
-		local r = st.results[i]
-		if now >= r.untilT then
-			r.frame:Destroy()
-			table.remove(st.results, i)
 		end
 	end
 	for i = #st.fx, 1, -1 do

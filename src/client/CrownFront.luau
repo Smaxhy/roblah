@@ -100,10 +100,10 @@ end
 function F.on(gui,root,call,toast,sound,d)
     if d.incoming then
         sound("bell.ring",nil,.8,.84)
-        toast("Channel 30 • Open Defend City to answer your younger self.")
+        toast("Open Defend City to answer your younger self.",{notice="important",title="CHANNEL 30",key="channel30"})
         return
     end
-    if d.message then toast(d.message) return end
+    if d.message then toast(d.message,{notice="say"}) return end
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
     if not panel then
