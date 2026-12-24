@@ -17,7 +17,8 @@
 	  - the experience doesn't allow EditableMesh (Game Settings > Security, "Allow Mesh / Image
 	    APIs", off) or the device can't: the first CreateEditableMesh fails, and nothing is built
 	  - the device's memory budget for editable meshes runs out (CreateEditableMesh gives nil):
-	    what's built stays, the rest stay parts
+	    it asks again for some seconds (Hunter/MeshTry); then what's built stays, and the rest
+	    are tried again every so often (REFILL), as are single meshes that failed
 	  - MeshParts can't be made from them (the first few all fail): the build stops
 	A slow device just takes longer: the parts show until their meshes arrive.
 
@@ -37,6 +38,7 @@
 ]]
 
 local KitCodec = require(script.Parent:WaitForChild("KitCodec"))
+local MeshTry = require(script.Parent:WaitForChild("MeshTry"))
 
 local KitFromData = {}
 
@@ -526,6 +528,16 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 
 	local running = 0
 	local tried, okParts = 0, 0
+	-- (opaque content is given up after three misses in a row with none that worked between: one
+	-- miss while a player joins isn't the engine saying no)
+	local misses = 0
+	local function missed(why: string?)
+		misses += 1
+		report.opaqueWhy = why
+		if misses >= 3 then
+			report.opaque = false
+		end
+	end
 	local stopped = false
 	local frameStart = clock()
 	-- (inside one mesh too: a big one takes several frames' share)
@@ -568,6 +580,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 				end)
 				if ok and p then
 					part = p
+					misses = 0
 					report.opaque = true
 					report.freed += 1
 					pcall(function()
@@ -575,19 +588,27 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 					end)
 				else
 					err = tostring(p)
-					report.opaque = false
-					report.opaqueWhy = "a MeshPart from opaque content: " .. tostring(p)
+					missed("a MeshPart from opaque content: " .. tostring(p))
 				end
 			else
-				report.opaque = false
-				report.opaqueWhy = why
+				missed(why)
 			end
 		end
 		if part == nil then
 			-- from the EditableMesh itself, which the MeshPart then draws (kept alive)
-			local ok, p = pcall(function()
-				return assets:CreateMeshPartAsync(content(em), partOpts(kitName))
-			end)
+			local ok, p = nil, nil
+			for try = 1, 3 do
+				ok, p = pcall(function()
+					return assets:CreateMeshPartAsync(content(em), partOpts(kitName))
+				end)
+				if (ok and p) or okParts == 0 then
+					break
+				end
+				-- (others were made: this one is worth a second try)
+				for _ = 1, 15 * try do
+					wait()
+				end
+			end
 			if ok and p then
 				part = p
 				table.insert(report.meshes, em)
@@ -724,15 +745,18 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			finished(entry)
 			continue
 		end
-		local okEm, em = pcall(function()
+		local em, no, msg = MeshTry.make(function()
 			return assets:CreateEditableMesh()
-		end)
-		if not okEm or em == nil then
-			-- not allowed here (the first one), or the device's budget for them is spent: the rest
-			-- stay parts
+		end, { wait = wait, worked = okParts > 0 or opts.worked, tries = opts.tries })
+		frameStart = clock()
+		if em == nil then
+			-- not allowed here (the first one), or the device's budget for them is spent and stayed
+			-- spent: the rest stay parts for now
 			stopped = true
-			report.why = if not okEm
-				then "EditableMesh isn't allowed here (Game Settings > Security: Allow Mesh / Image APIs): " .. tostring(em)
+			report.refused = no == "refused"
+			report.short = no == "short"
+			report.why = if no == "refused"
+				then "EditableMesh isn't allowed here (Game Settings > Security: Allow Mesh / Image APIs): " .. tostring(msg)
 				else "the device's memory budget for editable meshes ran out after " .. report.made .. " meshes"
 			fail(entry, report.why :: string)
 			finished(entry)
@@ -867,7 +891,9 @@ local function log(line: string)
 end
 
 -- the client's memory, to stop before it's too much (the play-test: "walk the city crashes")
-KitFromData.MEM_GROWTH = 900 -- MB the client may grow by while the kits build
+-- (all of the client's memory: the city, its textures and sounds are in it, so it's far above what
+-- the kits take themselves. 900 stopped the weapons for good on a PC that had just loaded the city)
+KitFromData.MEM_GROWTH = 2600 -- MB the client may grow by while the kits build
 local memBase: number? = nil
 local function memNow(): number?
 	local ok, mb = pcall(function()
@@ -907,7 +933,12 @@ local armsAsked: { [string]: boolean } = {}
 local armsHeld: { [string]: any } = {} -- mesh name -> { tris, em? }
 local armsKept = { tris = 0 }
 local armsBusy, armsOff = false, false
-KitFromData.armsMade, KitFromData.armsTris, KitFromData.armsDropped = 0, 0, 0
+local armsFails: { [string]: number } = {}
+KitFromData.ARMS_TRIES = 6 -- (a weapon's mesh is asked for this often before it waits to be asked again)
+KitFromData.armsMade, KitFromData.armsTris, KitFromData.armsDropped, KitFromData.armsAgain = 0, 0, 0, 0
+local function notHalted(): (boolean, string?)
+	return halted == nil, halted
+end
 function KitFromData.arms(): boolean
 	return not armsOff and next(KitCodec.arms()) ~= nil
 end
@@ -997,7 +1028,9 @@ function KitFromData.arm(name: string, first: boolean?)
 				continue
 			end
 			local ok, model, rep = pcall(KitFromData.build, "kit", {
-				entries = batch, healthy = healthy, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+				-- (not stopped by the client's memory: what's kept is counted in triangles, ARMS_TRIS)
+				entries = batch, healthy = notHalted, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+				worked = KitFromData.armsMade > 0,
 			})
 			if ok and model then
 				for _, p in model:GetChildren() do
@@ -1010,9 +1043,29 @@ function KitFromData.arm(name: string, first: boolean?)
 				end
 				model:Destroy()
 			end
-			if not ok or (rep and rep.made == 0) then
+			-- what didn't come goes to the back of the line, a few times; after that it waits until
+			-- the weapon is dressed again. Only "not allowed here" ends it for good
+			local again = 0
+			for _, r in batch do
+				local name = r[1]
+				if not armsHeld[name] then
+					armsFails[name] = (armsFails[name] or 0) + 1
+					if armsFails[name] % KitFromData.ARMS_TRIES ~= 0 then
+						again += 1
+						table.insert(armsQueue, name)
+					else
+						armsAsked[name] = nil
+					end
+				end
+			end
+			if KitFromData.armsMade == 0 and (halted or (rep and rep.refused)) then
 				armsOff = true
-				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(if ok then rep and rep.why else model))
+				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(halted or rep.why))
+			elseif again > 0 then
+				KitFromData.armsAgain += again
+				if again == #batch then
+					task.wait(math.min(1 + (armsFails[batch[1][1]] or 0) * 2, 10))
+				end
 			end
 			emit("kit", "arms")
 			task.wait()
@@ -1023,6 +1076,7 @@ end
 
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
 -- a published kit's count against what the game carries: made, missing, total
+local refill: (string, any, any) -> ()
 local function publishedCount(kitName: string): (number, number, number)
 	local k = published(kitName)
 	local want: { [string]: boolean } = {}
@@ -1052,6 +1106,45 @@ local function usePublished(kitName: string, how: string)
 	end
 	log(string.format("the %s models are in the place (%d of %d, %s): nothing is built here", KitFromData.WORDS[kitName] or kitName, have, total, how))
 	emit(kitName, "published")
+end
+
+KitFromData.REFILL = { 10, 20, 40, 80, 160 } -- (seconds between the tries for what's missing)
+function refill(kitName: string, kit: any, first: any)
+	local gone = first.failures
+	for _, seconds in KitFromData.REFILL do
+		if next(gone) == nil or first.refused then
+			return
+		end
+		task.wait(seconds)
+		if halted or published(kitName) or built[kitName] ~= kit then
+			return
+		end
+		local rows = {}
+		for _, e in KitCodec.entries(kitName) do
+			if gone[e[1]] then
+				table.insert(rows, e)
+			end
+		end
+		local ok, more, rep = pcall(KitFromData.build, kitName, {
+			entries = rows, healthy = healthy, kept = kept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, worked = true,
+		})
+		if not ok then
+			return
+		end
+		if more then
+			for _, p in more:GetChildren() do
+				p.Parent = kit
+			end
+			more:Destroy()
+			counts[kitName][1] += rep.made
+			counts[kitName][2] = rep.failed
+			reasons[kitName] = rep.why
+			hand(kitName, kit)
+			emit(kitName, "tier4")
+			log(string.format("%d more %s meshes came on a later try (%d still parts)", rep.made, kitName, rep.failed))
+		end
+		gone = rep.failures
+	end
 end
 
 local function buildOne(kitName: string, share: number?)
@@ -1188,6 +1281,9 @@ local function buildOne(kitName: string, share: number?)
 	hand(kitName, kit)
 	states[kitName] = "ready"
 	emit(kitName, "ready")
+	-- what's missing (no room at that moment, one that failed): tried again, a few times over
+	-- the next minutes, and what comes is worn like the rest
+	task.spawn(refill, kitName, kit, report)
 	-- one published later still wins
 	pcall(function()
 		local rs = game:GetService("ReplicatedStorage")
@@ -1231,7 +1327,7 @@ function KitFromData.start()
 		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
 			KitFromData.KEEP_TRIS = 110000
 			KitFromData.ARMS_TRIS = 60000
-			KitFromData.MEM_GROWTH = 350
+			KitFromData.MEM_GROWTH = 700
 		end
 	end)
 	-- the characters first (the opening and the menus show them); once their clothes and weapons
