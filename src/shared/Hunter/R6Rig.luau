@@ -6,7 +6,7 @@
 		local model = R6Rig.build(look, { name = "Ari", npc = true })
 		    -- more opts: civilian (no armour, weapon, aura or combat gear), rank (the Rank aura),
 		    -- weapon ({ base, stars, shiny } or false), accessories ({ id } drawn on top of the
-		    -- look's own: a life's equipped charm, Hunter/Accessories.luau), armorGear (the armour
+		    -- look's own: a life's equipped charm, Hunter/Accessories.luau), bootsGear (the boots equipped: GarbSets.WORN_BOOTS), armorGear (the armour
 		    -- equipped on the Gear page: GarbSets.WORN_ARMOR)
 		    -- opts.class and opts.rank: the life's class and Hunter rank (1 E .. 6 S). A look whose
 		    -- gear is "rank" wears its class's gear tier at that rank (Looks.gearSet); and unless its
@@ -537,10 +537,10 @@ R6Rig.HAIR = {
 	["hair_buzz"] = { size = Vector3.new(1.2675, 0.9477, 1.2649), centre = Vector3.new(-0.0001, 0.1811, 0.0085) },
 	["hair_mohawk"] = { size = Vector3.new(1.2710, 1.5550, 1.8094), centre = Vector3.new(0.0000, 0.5021, 0.1561) },
 	["hair_ponytail_high"] = { size = Vector3.new(1.5727, 2.1984, 2.3306), centre = Vector3.new(0.0000, -0.0088, 0.3410) },
-	["hair_ponytail_low"] = { size = Vector3.new(1.5736, 2.5999, 1.9408), centre = Vector3.new(-0.0000, -0.4364, 0.1819) },
+	["hair_ponytail_low"] = { size = Vector3.new(1.5736, 2.6075, 1.9447), centre = Vector3.new(-0.0000, -0.4326, 0.1799) },
 	["hair_twin_buns"] = { size = Vector3.new(1.9553, 1.7577, 1.5609), centre = Vector3.new(-0.0024, 0.2788, -0.0050) },
 	["hair_braid"] = { size = Vector3.new(1.6384, 3.5206, 2.0439), centre = Vector3.new(0.0000, -0.7819, 0.2203) },
-	["hair_hime"] = { size = Vector3.new(1.8450, 2.5254, 1.7631), centre = Vector3.new(0.0000, -0.4778, 0.0460) },
+	["hair_hime"] = { size = Vector3.new(1.8450, 2.5262, 1.7543), centre = Vector3.new(0.0000, -0.4773, 0.0504) },
 	["hair_afro"] = { size = Vector3.new(1.9794, 1.5889, 1.7647), centre = Vector3.new(-0.0071, 0.3023, 0.1630) },
 	["hair_locs"] = { size = Vector3.new(1.6009, 1.7902, 1.4836), centre = Vector3.new(0.0005, -0.0949, 0.0670) },
 	["hair_topknot"] = { size = Vector3.new(1.3435, 1.6464, 1.3440), centre = Vector3.new(-0.0000, 0.5478, 0.0096) },
@@ -1383,6 +1383,11 @@ local function headScale(head: BasePart): number
 end
 R6Rig.headScale = headScale
 
+-- how far out each cut's hair stands over the ears (from the head's middle, in studs): what's worn there
+-- hangs on it, not in it (Hunter/Garb.put)
+local EAR_OUT: { [string]: number } = {
+	hair_afro = 0.94, hair_bob = 0.88, hair_braid = 0.8, hair_curtain = 0.88, hair_hat = 0.81, hair_hat_long = 0.82, hair_hime = 0.89, hair_locs = 0.77, hair_long_straight = 0.9, hair_long_wavy = 0.94, hair_messy = 0.83, hair_pixie = 0.75, hair_pompadour = 0.69, hair_ponytail_high = 0.69, hair_ponytail_low = 0.76, hair_shaggy = 0.94, hair_side_swept = 0.77, hair_slick = 0.66, hair_spiky = 0.79, hair_twin_buns = 0.73, hair_twintails = 0.85, hair_wolf = 0.97,
+}
 -- the haircut a look shows: its block style and its sculpted cut (what's worn on the head decides:
 -- a helm or a hood has the close crop under it, a hat with a brim the cut made to show under one)
 local function cutOf(look: any, hairDef: any, hw: any): (string, string)
@@ -1417,6 +1422,11 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 				look[field] = value
 			end
 		end
+	end
+	local pair = GarbSets.WORN_BOOTS[opts.bootsGear or ""]
+	if pair then
+		look = table.clone(look)
+		look.shoes = pair
 	end
 	-- what the rank shows (R6Rig.presence): the colour
 	local showRank = not opts.civilian and rank >= 1 and look.presence ~= "plain"
@@ -1535,17 +1545,18 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			weaponOn(model, parts, look, opts.weapon)
 		end
 	end
-	Outfit.extra(ctx, Looks)
 	local hwDef = Looks.find("HEADWEAR", look.headwear)
-	local banded = false -- (a circlet of the Gear page's in the place of the look's own)
-	for _, a in worn do banded = banded or (a.spot == "head" and not a.wear and GarbSets.BAND[look.headwear] == true) end
 	do
 		-- (a halo floats over the hair, however high it stands)
 		local hairDef = Looks.find("HAIR", look.hair) or Looks.HAIR[1]
 		local _, kit = cutOf(look, hairDef, hwDef)
 		local box = R6Rig.HAIR[kit]
 		ctx.hairTop = if hairDef.id ~= 0 and box then box.centre.Y + box.size.Y / 2 else 0.65
+		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 then EAR_OUT[kit] or 0 else 0)
 	end
+	Outfit.extra(ctx, Looks)
+	local banded = false -- (a circlet of the Gear page's in the place of the look's own)
+	for _, a in worn do banded = banded or (a.spot == "head" and not a.wear and GarbSets.BAND[look.headwear] == true) end
 	if not banded and not (opts.civilian and hwDef and hwDef.combat) then
 		Outfit.headwear(ctx)
 	end

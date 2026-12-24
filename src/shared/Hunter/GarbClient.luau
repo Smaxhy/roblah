@@ -8,8 +8,8 @@
 	a crowd of forty has the closest few in full and the rest simple, so a full street costs about
 	what a small party used to.
 		step     within               at most (besides your own figure)
-		full     Garb.near            Garb.near / 7      (High 9, Medium 6, Low 3)
-		mid      Garb.near x 2.4      Garb.near / 4      (High 15, Medium 10, Low 5)
+		full     Garb.near            Garb.most[1]       (High 9, Medium 5, Low 0, besides yours)
+		mid      Garb.near x 2.4      Garb.most[2]       (High 15, Medium 10, Low 4)
 		far      anything further
 	Your own figure, and anyone shown in a menu's picture, is always full.
 
@@ -640,7 +640,9 @@ function C.sort(list: { any }, near: number): ()
 	table.sort(list, function(a, b)
 		return a.dist * (if a.shown == 0 then 0.9 else 1) < b.dist * (if b.shown == 0 then 0.9 else 1)
 	end)
-	local full, mid = math.floor(near * C.FULL_SHARE + 0.5), math.floor(near * C.MID_SHARE + 0.5)
+	local most = Garb.most
+	local full = if most then most[1] else math.floor(near * C.FULL_SHARE + 0.5)
+	local mid = if most then most[2] else math.floor(near * C.MID_SHARE + 0.5)
 	for _, f in list do
 		if f.always then
 			f.want = 0

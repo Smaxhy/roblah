@@ -100,25 +100,16 @@ local function rand(a: number, b: number): number
 	seed = (seed * 1103515245 + 12345) % 2147483648
 	return a + seed % (b - a + 1)
 end
-local rigs: { any } = {}
-local classes = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
-for i = 1, 46 do
-	local rig
-	if i <= 16 then
-		-- (a full server: every class, from new Hunters to S rank, more of them high)
-		local c, tier = classes[(i - 1) % 6 + 1], math.min(6, 2 + (i - 1) % 5 + (if i > 10 then 1 else 0))
-		local l = Looks.wearSet(Looks.random(rand, { class = c }), Looks.gearSet(c, tier, 1 + i % 3))
-		rig = R6Rig.build(l, { class = c, rank = tier, npc = true, weapon = false })
-	else
-		rig = R6Rig.build(Looks.random(rand, { civilian = true }), { npc = true, weapon = false, civilian = true })
-	end
-	local full, draws = 0, 0
+-- what one figure costs at each step: { tris = { [0] full, mid, far }, meshes = the same }, no weapon
+local function cost(rig: any): any
+	local full, draws, clear = 0, 0, 0
 	for _, p in rig:GetDescendants() do
 		if not p:IsA("BasePart") then continue end
 		local g = p:GetAttribute("GarbMesh")
 		if g then
 			full += Garb.row(string.match(g, "^([^~]+)"))[6]
 			draws += 1
+			if p:GetAttribute("GarbClear") then clear += 1 end
 		elseif p.Name == "HairShell" then
 			full += hairTris[p:GetAttribute("MeshStyle") or p:GetAttribute("MeshRole")] or 0
 			draws += 1
@@ -128,7 +119,7 @@ for i = 1, 46 do
 		end
 	end
 	local look = GarbFar.read(rig)
-	local r = { rig = rig, full = full, draws = draws, tris = { [0] = full }, meshes = { [0] = draws }, player = i <= 16 }
+	local r = { rig = rig, full = full, draws = draws, clear = clear, tris = { [0] = full }, meshes = { [0] = draws } }
 	for level = 1, 2 do
 		local n, m = 200, 1
 		for _, g in GarbFar.join(look, level) do
@@ -141,7 +132,62 @@ for i = 1, 46 do
 		end
 		r.tris[level], r.meshes[level] = n, m
 	end
+	return r
+end
+local rigs: { any } = {}
+local classes = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+for i = 1, 46 do
+	local rig
+	if i <= 16 then
+		-- (a full server: every class, from new Hunters to S rank, more of them high)
+		local c, tier = classes[(i - 1) % 6 + 1], math.min(6, 2 + (i - 1) % 5 + (if i > 10 then 1 else 0))
+		local l = Looks.wearSet(Looks.random(rand, { class = c }), Looks.gearSet(c, tier, 1 + i % 3))
+		rig = R6Rig.build(l, { class = c, rank = tier, npc = true, weapon = false })
+	else
+		rig = R6Rig.build(Looks.random(rand, { civilian = true }), { npc = true, weapon = false, civilian = true })
+	end
+	local r = cost(rig)
+	r.player = i <= 16
 	rigs[i] = r
+end
+-- (each alone: tests and docs that want one person's price read these lines)
+do
+	local function say(name: string, r: any)
+		print(string.format("        %-34s full %6d triangles %3d meshes | mid %5d / %2d | far %5d / %2d | see-through %d", name, r.tris[0], r.meshes[0], r.tris[1], r.meshes[1], r.tris[2], r.meshes[2], r.clear))
+	end
+	local function middle(from: number, to: number): any
+		local list = {}
+		for i = from, to do table.insert(list, rigs[i]) end
+		table.sort(list, function(a, b) return a.full < b.full end)
+		return list[math.ceil(#list / 2)], list[#list]
+	end
+	local mid, _ = middle(1, 16)
+	say("a Hunter, typical", mid)
+	local top, name = nil, ""
+	for _, c in classes do
+		for tier = 1, 6 do
+			for style = 1, 3 do
+				local g = Looks.gearSet(c, tier, style)
+				local l = Looks.wearSet(Looks.DEFAULT, g)
+				l.hair = "k_ponytail_high"
+				local rig = R6Rig.build(l, { class = c, rank = tier, npc = true, weapon = false })
+				local n = 0
+				for _, p in rig:GetDescendants() do
+					local m = p:IsA("BasePart") and p:GetAttribute("GarbMesh")
+					if m then n += Garb.row(string.match(m, "^([^~]+)"))[6] end
+				end
+				if not top or n > top.n then
+					top, name = { rig = rig, n = n }, g.name
+				else
+					rig:Destroy()
+				end
+			end
+		end
+	end
+	say("the heaviest set, " .. name, cost(top.rig))
+	local town, most = middle(17, 46)
+	say("a townsperson, typical", town)
+	say("a townsperson, the heaviest here", most)
 end
 local GarbClientSort: any
 do
@@ -321,11 +367,12 @@ do
 	end
 	print(string.format("        before        %9d  %5d", before, beforeN))
 	local got = {}
-	for _, lv in { { "High", 60 }, { "Medium", 40 }, { "Low", 22 } } do
+	for _, lv in { { "High", 60, { 9, 15 } }, { "Medium", 40, { 5, 10 } }, { "Low", 22, { 0, 4 } } } do
 		local list = {}
 		for i, r in rigs do
 			list[i] = { r = r, dist = if i == 1 then 12 else 8 + (i * 61 % 46) / 45 * 142, always = i == 1 }
 		end
+		G2.most = lv[3] -- (as client/Graphics sets them)
 		C.sort(list, lv[2])
 		local t, d, n = 0, 0, { [0] = 0, 0, 0 }
 		for _, f in list do
@@ -338,6 +385,7 @@ do
 	end
 	check(got.High[1] < before * 0.45 and got.High[2] < beforeN * 0.4, string.format("High: %.0f%% of the triangles, %.0f%% of the draws", got.High[1] / before * 100, got.High[2] / beforeN * 100))
 	check(got.Medium[1] < got.High[1] * 0.85 and got.Low[1] < got.Medium[1] * 0.85, string.format("fewer on Medium (%.0f%%) and fewer again on Low (%.0f%%)", got.Medium[1] / before * 100, got.Low[1] / before * 100))
+	G2.most = nil
 	-- everyone at once in front of you (a boss fight): still no more than there's room for
 	local list = {}
 	for i, r in rigs do list[i] = { r = r, dist = 10 + i, always = i == 1 } end
@@ -446,6 +494,17 @@ do
 		if (a > 0) == (b > 0) then table.insert(bad, i .. ": " .. a .. " pieces and " .. b .. " joined") end
 	end
 	check(#bad == 0, "each is drawn one way: its pieces or its joined meshes, never both, never bare" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
+	-- (what the client adds is as light and as hollow as what the server hung there: tests/r6_contract)
+	local heavy, made = {}, 0
+	for _, m in people do
+		for _, p in m:GetDescendants() do
+			if p:IsA("MeshPart") then
+				made += 1
+				if p.CanCollide or p.CanQuery or p.CanTouch or not p.Massless or p.Anchored then heavy[p.Name] = true end
+			end
+		end
+	end
+	check(made > 100 and next(heavy) == nil, string.format("none of the %d meshes the client made weighs, blocks or answers a ray", made) .. (if next(heavy) then ": " .. tostring(next(heavy)) else ""))
 
 	-- walking up to someone and away again
 	local far = people[24]

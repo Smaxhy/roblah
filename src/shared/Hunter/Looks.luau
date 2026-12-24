@@ -1239,6 +1239,9 @@ function Looks.clean(raw: any): any
 	for field, listName in Looks.FIELDS do
 		local v = raw[field]
 		local o = if v ~= nil then Looks.find(listName, v) else nil
+		if v == "wine" and listName == "PALETTE" then
+			o = Looks.find(listName, "garnet") -- (renamed since)
+		end
 		if not o and field == "hair" and tonumber(v) then
 			o = Looks.find(listName, tonumber(v)) -- (an id saved as text)
 		end

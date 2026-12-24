@@ -159,6 +159,17 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		scale, move = body.leg, V(body.legOut, 0, 0)
 	end
 	local extra: Vector3 = if typeof(o.scale) == "number" then Vector3.one * o.scale else (o.scale or Vector3.one)
+	if ctx.earOut and (string.sub(name, 1, 6) == "h_ear_" or name == "h_comm" or name == "w_earpiece" or name == "h_hairpin") then
+		-- (a pair, one each side: out to where the hair over the ears ends)
+		local outer = 0
+		for _, e in d do
+			if type(e) == "table" then outer = math.max(outer, math.abs(e[7]) + e[10] / 2) end
+		end
+		extra = V(extra.X * (ctx.earOut + 0.07) / outer, extra.Y, extra.Z)
+	end
+	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
+		extra *= 0.84 -- (in onto a short cut)
+	end
 	local shift: Vector3 = o.shift or Vector3.zero
 	for _, e in d do
 		if type(e) ~= "table" then
@@ -365,6 +376,7 @@ function Garb.boxy(e: any): boolean
 end
 
 -- ── the client (Hunter/GarbClient): builds the meshes, near and far ───────────
+Garb.most = nil :: { number }? -- (client/Graphics: how many besides you are drawn in full, and how many at mid range)
 Garb.near = 60 -- (client/Graphics: how far off, in studs, a figure still wears every piece)
 function Garb.startClient()
 	if Garb.started or not onClient() then

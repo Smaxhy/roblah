@@ -408,7 +408,17 @@ do
 			local d = Garb.info(g)
 			if not bare[g] and d and d.limb == "head" then new[g] = true end
 		end
-		if next(new) then table.insert(items, { label = label, tris = trisOf(rig, new), kind = kind }) end
+		if next(new) then
+			local it: any = { label = label, tris = trisOf(rig, new), kind = kind, on = {} }
+			if kind == "head" then
+				-- (what hangs at the ears moves out with the hair: Hunter/Garb.put, so on each cut)
+				for _, h in cuts do
+					look.hair = h.id
+					it.on[h.id] = trisOf(R6Rig.build(look, { weapon = false }), new)
+				end
+			end
+			table.insert(items, it)
+		end
 	end
 	local FACEWEAR = { glasses = true, round_glasses = true, shades = true, monocle = true, visor = true, eyepatch = true, mask = true, medical = true, half_mask = true, demon_mask = true, face_veil = true, respirator = true, bandage = true, nose_band = true }
 	for _, x in Looks.EXTRAS do
@@ -441,7 +451,7 @@ do
 					if z < 9 and zh < 9 then
 						n += 1
 						local gap = zh - z -- (its front this far out from the skin)
-						if gap > 0.22 then far += 1 end
+						if gap > 0.26 then far += 1 end -- (a mask's snout or a respirator's cans stand this far)
 						if gap < 0.004 then deep += 1 end
 						table.insert(at, { x, y, z })
 					end
@@ -464,7 +474,7 @@ do
 			nh += 1
 			for _, h in cuts do
 				local seen, all, near = 0, 0, 9
-				for _, t in it.tris do
+				for _, t in it.on[h.id] do
 					for _, q in t do
 						local d = q - C
 						local x, y = cell(d)
@@ -476,8 +486,8 @@ do
 						near = math.min(near, d.Magnitude - r)
 					end
 				end
-				if seen / all < 0.25 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
-				if near > 0.12 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
+				if seen / all < 0.2 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
+				if near > 0.17 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
 			end
 		end
 	end

@@ -365,10 +365,10 @@
 "name": "hair_ponytail_low",
 "tris_source": 3352,
 "tris": 3352,
-"verts": 4453,
-"raw": 59064,
-"packed": 38542,
-"text": 48180
+"verts": 4446,
+"raw": 58987,
+"packed": 38590,
+"text": 48240
 },
 {
 "kit": "kit",
@@ -393,12 +393,12 @@
 {
 "kit": "kit",
 "name": "hair_hime",
-"tris_source": 2820,
-"tris": 2820,
-"verts": 3388,
-"raw": 45740,
-"packed": 26203,
-"text": 32755
+"tris_source": 2792,
+"tris": 2792,
+"verts": 3357,
+"raw": 45315,
+"packed": 25908,
+"text": 32385
 },
 {
 "kit": "kit",

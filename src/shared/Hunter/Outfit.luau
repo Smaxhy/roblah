@@ -80,6 +80,8 @@ function Outfit.dress(ctx: any, Looks: any)
 			top = keep
 		end
 	end
+	ctx.topPieces = {}
+	for _, q in top do ctx.topPieces[q[1]] = true end
 	if not (worn and worn.top) then
 		Garb.wear(ctx, top)
 	end
@@ -107,7 +109,7 @@ end
 
 function Outfit.armor(ctx: any, Looks: any)
 	if not ctx.wornArmor then
-		Garb.wear(ctx, GarbSets.armor(Looks.find("ARMOR", ctx.look.armor) or { id = "none" }))
+		Garb.wear(ctx, GarbSets.armor(Looks.find("ARMOR", ctx.look.armor) or { id = "none" }, ctx.topPieces))
 	end
 end
 
