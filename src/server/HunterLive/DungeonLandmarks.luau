@@ -388,12 +388,13 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 	end
 	-- a ring of the place's own great pillars out in the floor: something near you and something far,
 	-- cover from the boss, and the middle left wide for the fight
+	local before = b.count -- (within what the room may still spend: the crown and the corners come after)
 	if stand and not room.islands and room.W >= 96 then
 		for s = -1, 1, 2 do
 			for _, a in { 0.2, 0.5, 0.8 } do
 				local lx = s * room.W * (0.21 + 0.1 * math.sin(a * math.pi))
 				local p = room:at(lx, 0, room.D * (0.1 + a * 0.76))
-				local clear = math.abs(lx) >= 24 and (p - at).Magnitude >= 30
+				local clear = b.count - before < spare - 62 and math.abs(lx) >= 24 and (p - at).Magnitude >= 30
 				for _, q in room.spawns or {} do
 					clear = clear and (p - q).Magnitude >= 15
 				end

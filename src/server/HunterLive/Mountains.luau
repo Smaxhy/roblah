@@ -253,7 +253,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			end
 			-- a stream over some of them, in a cleft of its own, and the pool it has worn
 			if falls then
-				n.put("CliffFall", V(13, h + 2, 11), cf * CFrame.new(0, h / 2 + 0.6, deep / 2 + 2), C(132, 200, 220), M.SmoothPlastic, false, { role = "waterfall" })
+				n.put("CliffFall", V(13, h + 2, 11), cf * CFrame.new(0, h / 2 + 0.6, deep / 2 + 2), C(134, 168, 182), M.SmoothPlastic, false, { role = "waterfall" })
 				n.put("CliffPool", V(30, 0.7, 20), cf * CFrame.new(0, 0.32, deep / 2 + 14), C(84, 160, 188), M.Glass, false, { role = "fall_pool" })
 			end
 			if i % 3 == 0 and not falls then
