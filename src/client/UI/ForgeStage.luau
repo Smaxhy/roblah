@@ -137,7 +137,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local goEye, goAim, goFov, rate = eye, aim, fov, 6
 	local jolt = 0
 	local function aspect(): number
-		local s = host.AbsoluteSize
+		local s = Kit.measure(host, "AbsoluteSize")
 		return if s.Y > 1 then s.X / s.Y else 1.4
 	end
 	-- (a tall narrow stage stands further back, so the weapon still fits across it)
@@ -157,7 +157,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 	end
 	local function toScreen(p: Vector3): (Vector2, number)
 		local l = cam.CFrame:PointToObjectSpace(p)
-		local s = host.AbsoluteSize
+		local s = Kit.measure(host, "AbsoluteSize")
 		local d = math.max(0.1, -l.Z)
 		local k = s.Y / 2 / math.tan(math.rad(cam.FieldOfView) / 2)
 		return Vector2.new(s.X / 2 + l.X / d * k, s.Y / 2 - l.Y / d * k), k / d

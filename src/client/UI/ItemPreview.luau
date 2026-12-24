@@ -800,7 +800,7 @@ end
 local waiting: { any } = {}
 local filling = false
 local function onScreen(f: GuiObject): boolean
-	local a, s = f.AbsolutePosition, f.AbsoluteSize
+	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize")
 	if s.X <= 2 then
 		return false
 	end

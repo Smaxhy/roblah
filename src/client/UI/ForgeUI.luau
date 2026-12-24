@@ -123,8 +123,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local wide = true
 	local tight = false -- (a phone held upright with a list open: the picture steps back, the strip goes)
 	local footH = 0
+	local pageH = 1080 -- (how high the page is, known once it is placed)
 	local function fitBody()
-		footH = foot.AbsoluteSize.Y
+		footH = Kit.measure(foot, "AbsoluteSize").Y
 		body.Position = UDim2.fromOffset(0, 0)
 		body.Size = UDim2.new(1, 0, 1, -footH)
 	end
@@ -134,19 +135,17 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		pcall(function()
 			top = math.max(36, (game:GetService("GuiService"):GetGuiInset()).Y)
 		end)
-		local at = 0
-		pcall(function()
-			at = screen.AbsolutePosition.Y
-		end)
-		return math.max(0, top - at)
+		return math.max(0, top - Kit.measure(screen, "AbsolutePosition").Y)
 	end
 	local function place()
 		local drop = under()
 		root.Position, root.Size = UDim2.fromOffset(0, drop), UDim2.new(1, 0, 1, -drop)
-		local s = Vector2.new(screen.AbsoluteSize.X, screen.AbsoluteSize.Y - drop)
+		local full = Kit.measure(screen, "AbsoluteSize")
+		local s = Vector2.new(full.X, full.Y - drop)
 		if s.X < 2 then
 			return
 		end
+		pageH = s.Y
 		wide = s.X >= 700 and s.X > s.Y * 1.1
 		local small = s.Y < 520
 		if wide then
@@ -1001,12 +1000,12 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		for _, w in view.weapons or {} do
 			table.insert(ids, w.gear)
 		end
-		local key = table.concat(ids, ",") .. (if wide then "w" else "t") .. (if root.AbsoluteSize.Y < 520 then "s" else "")
+		local key = table.concat(ids, ",") .. (if wide then "w" else "t") .. (if pageH < 520 then "s" else "")
 		if key ~= stripKey then
 			stripKey = key
 			tiles = {}
 			empty(strip)
-			local px = if wide and root.AbsoluteSize.Y >= 520 then 80 else 54
+			local px = if wide and pageH >= 520 then 80 else 54
 			for i, w in view.weapons or {} do
 				local rar = ItemPreview.rarity(w.stars or 1, w.shiny)
 				local t, picture = Kit.itemTile({ parent = strip, name = "Weapon_" .. i, size = px, order = i, zIndex = Z + 12, color = rar.color, letter = w.grade, note = if px >= 80 and w.equipped then "in hand" else nil, onClick = function()
