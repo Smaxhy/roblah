@@ -127,10 +127,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		end
 		local rec = d.record or {}
 		head(if d.season and d.season.name then tostring(d.season.name) else "This season", string.format("Your score %d", rec.season or 0))
-		local mine = Kit.row({ parent = list, order = nextOrder(), icon = if d.guild then GuildLogo.draw(nil, d.logo, { size = 40 }) else nil, title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0) })
-		if d.guild then
-			Kit.status(mine, if d.leader then "Leader" else "Member", "accent")
-		end
+		Kit.row({ parent = list, order = nextOrder(), icon = if d.guild then GuildLogo.draw(nil, d.logo, { size = 40 }) else nil, title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), value = if d.guild then (if d.leader then "Leader" else "Member") else nil, valueColor = C.accentHi })
 		-- (the NPC Hunters won in wars: they walk into your Gates with you)
 		if #(d.roster or {}) > 0 then
 			head("Hunters you won")
