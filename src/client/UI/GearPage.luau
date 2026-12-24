@@ -154,7 +154,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local item = o.item
 		local r = Arsenal.rarity(item and item.rarity)
 		local id = item and tostring(item.id) or ""
-		local drawn = item ~= nil and (string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_")
+		local drawn = item ~= nil and ItemPreview.has(id)
 		local lv = item and type(item.level) == "table" and item.level.level
 		local t, picture = Kit.itemTile({
 			parent = o.parent, name = o.name, size = o.px, order = o.order, position = o.position, zIndex = 3,
@@ -189,7 +189,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		for i, w in { 1.5, 1 } do
 			new("Frame", { Name = "Glow" .. i, BackgroundColor3 = r.color, BackgroundTransparency = 0.93 - 0.012 * math.min(5, r.rank or 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(w * 0.8, 0, w * 0.8, 0), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = z, Parent = stage }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 		end
-		if string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_" then
+		if ItemPreview.has(id) then
 			ItemPreview.lazy(stage, id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = true, zIndex = z + 1 })
 		else
 			local mark = Emblem.make(icon, 54, r.color:Lerp(Color3.new(1, 1, 1), 0.2))
@@ -474,6 +474,12 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 					c:Destroy()
 				end
 			end
+			-- (one press instead of eighteen: every place gets the best piece you own for it)
+			if (tonumber(W.best) or 0) > 0 then
+				Kit.button({ name = "WearBest", text = if W.best == 1 then "Put on 1 better piece" else string.format("Put on %d better pieces", W.best), plain = true, style = "primary", textSize = 14, size = UDim2.new(1, 0, 0, 40), order = 0, zIndex = 4, onClick = function()
+					ctx.actions.wear("wearBest", { id = "all" }, refresh)
+				end }).Parent = right
+			end
 			local p = places[at.slot] or places.weapon or places[order[1]]
 			if not p then
 				return
@@ -510,7 +516,13 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 				mark.Parent = stage
 				Kit.raise(mark, 5)
-				buttonsFor(card, { { name = "Shops", text = "See the shops", onClick = function()
+				-- (straight to who sells it: the Jeweller for a piece you wear, else the shops)
+				local jeweller = p.wear and #(W.shop or {}) > 0
+				buttonsFor(card, { { name = if jeweller then "ToJeweller" else "Shops", text = if jeweller then "See the Jeweller" else "See the shops", onClick = function()
+					if jeweller then
+						Arsenal.jeweller(ctx, layer, refresh)
+						return
+					end
 					at.part, at.item = "shops", nil
 					draw()
 				end } })
@@ -532,6 +544,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 						if say then
 							sub, subColor = say, if better == true then C.good elseif better == false then C.sub else C.sub
 						end
+					end
+					if e.item.better then
+						sub, subColor = "Better for you. " .. sub, C.good
 					end
 					local row = new("TextButton", { Name = "Pick_" .. e.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 58), LayoutOrder = 2 + i, ZIndex = 3, Parent = right }, { Kit.corner(8) })
 					local t = tile({ parent = row, px = 46, position = UDim2.fromOffset(6, 6), item = e.item, icon = p.icon })

@@ -274,6 +274,32 @@ local function guildLife(h)
 	return life
 end
 
+-- (Roblox says nothing when a viewport draws blank: a picture's option keeps its name, in words, clear
+-- of the picture, so an empty box never hides which one it is: UI/LookPics)
+local function namedPictures(h)
+	local n, drawn = 0, 0
+	for _, box in h.realPlayerGui:GetDescendants() do
+		if box.Name == "PictureBox" then
+			local pic = box:FindFirstChild("Picture")
+			drawn += if pic and pic.ImageTransparency == 0 then 1 else 0
+			local b = box.Parent
+			local name = b:FindFirstChild("OptionName")
+			n += 1
+			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
+			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
+			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
+			-- (tests/flows_check presses through without laying a page out: no width to measure there)
+			local okW, wide = pcall(function()
+				return name.AbsoluteSize.X
+			end)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and (not okW or #name.Text * 6.9 <= 2 * wide * 0.92), "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
+			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
+		end
+	end
+	h.assert(n > 5, "no option has a picture")
+	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
+end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
 local function overlay(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -872,6 +898,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Tab_clothes"), "no Clothes tab")
 			h.wait(0.6)
+			namedPictures(h)
 			h.quiet()
 		end,
 	},
@@ -3284,6 +3311,25 @@ local STATES = {
 		end,
 	},
 	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
+			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
+			h.wait(0.5)
+			local at = h.find("Finish_1")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				list = list.Parent
+			end
+			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			h.wait(0.2)
+		end,
+	},
+	{
 		name = "places-auction",
 		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
 		pack = "BitLeveling",
@@ -3568,6 +3614,7 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its outfit")
 			h.assert(h.findText("PRESETS") == nil and h.findText("WEAR MY CLASS") == nil, "the creator still offers presets")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3603,6 +3650,7 @@ local STATES = {
 			end, R6Rig, { tab = "hair" })
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its hair")
+			namedPictures(h)
 		end,
 	},
 	{

@@ -181,7 +181,7 @@ function View.pending(self: any, life: any): any?
 		v.pending = {
 			id = event.id,
 			title = self:render(life, event.title),
-			text = self:render(life, event.text),
+			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else ""),
 			choices = choices,
 			tone = tone,
 			art = event.art,

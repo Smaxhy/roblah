@@ -733,7 +733,7 @@ Loader.globals = {
 				unwrap(inst):SetAttribute("Debris", t)
 			end }
 		elseif name == "RunService" then
-			return { RenderStepped = signal, Heartbeat = signal }
+			return { RenderStepped = signal, Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal }
 		elseif name == "Workspace" then
 			return fxWorld -- (client/FxShipped stands its particles in the world)
 		end
@@ -799,6 +799,16 @@ local function measure(fn): (boolean, any, number, number, number)
 	emitted = 0
 	local ok, err = pcall(fn)
 	flush()
+	-- (and its animations run out, as they do in the game: the beams and parts one move used are
+	-- handed back before the next is measured)
+	local fx = Loader.require(client.CombatFx)
+	for _ = 1, 60 do
+		if #fx.jobs == 0 then
+			break
+		end
+		fx.stepJobs(0.5)
+		flush()
+	end
 	return ok, err, SkillFx.made, emitted, FxPieces.made
 end
 -- (the camera's shake is client/CombatFx's now)
@@ -839,7 +849,8 @@ for i, ab in Abilities.list do
 	if not ok or not played or #warnings > before then
 		table.insert(fxFails, ab.id .. ": " .. tostring(err or warnings[#warnings] or "didn't play"))
 	end
-	if made + pieces == 0 then
+	-- (emits: what client/CombatFx's pools and the engine's own particles gave it)
+	if made + pieces + emits == 0 then
 		table.insert(fxFails, ab.id .. " (drew nothing)")
 	end
 	-- every move is heard, and in its own element ("magic.<element>.<shape>", or a blade's swing)
@@ -889,6 +900,10 @@ check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.mi
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
 check(particles > (if QUICK then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
 check(shaken > 0.2, "big moves shake the camera", shaken)
+if table.find(process.args, "fx") then
+	print("abilities_check fx: " .. fails .. " failed so far")
+	process.exit(if fails > 0 then 1 else 0)
+end
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
 local loose = {}
 for _, c in root:GetChildren() do
@@ -1004,7 +1019,7 @@ do
 			return localPlayer
 		end, GetPlayers = function()
 			return { localPlayer }
-		end },
+		end, PlayerAdded = signal, PlayerRemoving = signal },
 		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal },
 		UserInputService = { InputBegan = capture("input"), MouseEnabled = false, TouchEnabled = true, KeyboardEnabled = true, GetMouseLocation = function()
 			return roblox.Vector2.new(0, 0)
@@ -1018,6 +1033,11 @@ do
 	Loader.globals.game.GetService = function(self, name)
 		return services[name] or oldGet(self, name)
 	end
+	-- (and by name, game.Players or game.Workspace, as UI/CombatHud and UI/Kit do)
+	for name, service in services do
+		Loader.globals.game[name] = service
+	end
+	Loader.globals.workspace = services.Workspace
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
 	local okStart, errStart = pcall(function()
@@ -1558,6 +1578,7 @@ do
 			end
 			local bare = S.sf.F.context({ class = class, has = S.sf.has })
 			S.sf.reach, S.sf.artsSeen, S.sf.artsShown, S.sf.strays = 0, 0, 0, 0
+			local open = {}
 			for _, ab in Abilities.list do
 				local fits = S.sf.F.fits(ab, bare)
 				if ab.family and (ab.class == class or (ab.classes and table.find(ab.classes, class))) then
@@ -1566,10 +1587,17 @@ do
 						S.sf.artsShown += 1
 					end
 				elseif fits and ab.subclass == nil and ab.upTier == nil then
-					S.sf.reach += 1
+					table.insert(open, ab)
 				end
 				if listed[ab.id] and not fits then
 					S.sf.strays += 1
+				end
+			end
+			-- (an earlier form of a move they have in a better one is off the list: Hunter/SkillKit)
+			local earlier = Abilities.SkillKit.earlier(open)
+			for _, ab in open do
+				if not earlier[ab.id] then
+					S.sf.reach += 1
 				end
 			end
 		end
@@ -1640,6 +1668,8 @@ do
 			for _, ab in Abilities.forClass(class) do
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
+				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
+				life.weaponXp = if ab.family and plainOf[ab.family] then { [plainOf[ab.family]] = 1e9 } else {}
 				-- (a subclass's or an upgrade's move needs its star and its trial: tests/ladder_check
 				-- and tests/skill_filter_check walk those)
 				if ab.subclass ~= nil or ab.upTier ~= nil then

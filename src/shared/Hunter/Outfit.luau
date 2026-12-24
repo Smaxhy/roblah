@@ -168,6 +168,10 @@ function Outfit.headwear(ctx: any)
 		end
 		r = out
 	end
+	if ctx.look.headwear == "sable_rings" and ctx.cut and ctx.cut ~= "hair_braid" then
+		-- (the rings hold a long braid: on any other cut they'd hang in the air, so a gold tie does)
+		r = { { "h_ribbon", { main = "gold~m" } } }
+	end
 	Garb.wear(ctx, r)
 end
 

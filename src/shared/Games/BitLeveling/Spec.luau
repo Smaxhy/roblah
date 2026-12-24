@@ -1026,6 +1026,10 @@ local spec = {
 			for id, d in require(script.Parent:WaitForChild("TrialGates")) do
 				all[id] = all[id] or d
 			end
+			-- (after the crown: CrownGates.luau)
+			for id, d in (require(script.Parent:WaitForChild("CrownGates")) :: any).gates do
+				all[id] = all[id] or d
+			end
 			return all
 		end)(),
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)

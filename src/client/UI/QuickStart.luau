@@ -37,6 +37,7 @@ local Tip = require(script.Parent.Tip)
 local RigView = require(script.Parent.RigView)
 local BirthSteps = require(script.Parent.BirthSteps)
 local Alerts = require(script.Parent.Alerts)
+local LookPics = require(script.Parent.LookPics) :: any -- (a picture for every option of the look)
 
 local Avatar = AvatarView.Avatar
 
@@ -916,8 +917,7 @@ function QuickStart.new(ctx, parent: Instance)
 				sfx("click")
 				pulse(scale)
 				paint()
-				if field == "hair" then
-				end
+				LookPics.changed()
 				showFigure(true)
 				-- a locked piece: it's tried on; how to get it, or BUY it now
 				if U and not U.owns(ownedMap(), field, o.id) then
@@ -975,11 +975,24 @@ function QuickStart.new(ctx, parent: Instance)
 						Parent = g,
 					}, { Kit.corner(3), Kit.padding(0, 8, 0, 8) })
 				end
+				local pictured = not swatch and LookPics.has(field)
+				if pictured then
+					-- (the thing itself, its name under it)
+					b.Text = ""
+					local pad = b:FindFirstChildOfClass("UIPadding")
+					if pad then
+						pad:Destroy()
+					end
+				end
 				b:SetAttribute("Field", field)
 				b:SetAttribute("Option", tostring(o.id))
 				local shut = U ~= nil and not U.owns(ownedMap(), field, o.id)
 				b:SetAttribute("Locked", shut)
-				if shut and not swatch then
+				if pictured then
+					LookPics.tile(b, field, o.id, function()
+						return r6look
+					end, { name = o.name, why = if shut then U.short(U.rule(field, o.id)) else nil })
+				elseif shut and not swatch then
 					-- (locked: the name to the top, a lock, and how to get it under it)
 					b.TextYAlignment = Enum.TextYAlignment.Top
 					b.TextColor3 = C.sub
@@ -1040,7 +1053,7 @@ function QuickStart.new(ctx, parent: Instance)
 					end
 					table.insert(groups, { name = if #sculpted > 0 then "More hair" else nil, items = others })
 				end
-				local cell = UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
+				local cell = if LookPics.has(field) then UDim2.new(if wide then 1 / 4 else 1 / 3, -6, 0, 122) else UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
 				for _, grp in groups do
 					if grp.name then
 						order += 1
@@ -1402,6 +1415,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 	function fillOptions()
+		LookPics.hold() -- (the pictures that are still right go back into the new list)
 		clear(options)
 		talentCard = nil
 		ensureLook()

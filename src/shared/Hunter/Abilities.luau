@@ -711,6 +711,9 @@ local T = Abilities.TIER
 -- (how a move plays, where it isn't only its shape: Hunter/MovePlay, assigned in Hunter/MovePlays)
 Abilities.MovePlay = require(script.Parent:WaitForChild("MovePlay"))
 Abilities.MovePlays = require(script.Parent:WaitForChild("MovePlays"))
+-- (what only one Monarch can do: their own plays, over those moves' rows)
+Abilities.Reign = require(script.Parent:WaitForChild("Reign"))
+Abilities.Reign.join(Abilities.MovePlay, Abilities.MovePlays)
 -- (the owner, later: "skills cost more to use, MP and cooldown") on top of the owner's own tuning
 -- below: every move costs this much more MP and waits this much longer, by slot
 Abilities.COST_UP = {
@@ -818,7 +821,9 @@ local function finish(ab: any, i: number)
 	end
 	ab.heals, ab.guards, ab.buffs = nil, nil, nil
 	if ab.play then
-		ab.desc = Abilities.MovePlay.words(ab)
+		-- (a Monarch's move goes on saying it is not canon)
+		local mark = if ab.monarch and string.find(tostring(ab.desc), "(non-canon)", 1, true) then " (non-canon)" else ""
+		ab.desc = Abilities.MovePlay.words(ab) .. mark
 	end
 end
 
@@ -934,7 +939,7 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 		if ab.subclass ~= nil and not check("@sub_" .. ab.subclass) then
 			return false
 		end
-		if ab.upTier ~= nil and not check("@up" .. ab.upTier) then
+		if ab.upTier ~= nil and not check("@up" .. (ab.early or ab.upTier)) then
 			return false
 		end
 	end
@@ -970,8 +975,8 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	if ab.subclass ~= nil and not hasOf(has)("@sub_" .. ab.subclass) then
 		return "Subclass: " .. tostring(ab.subName or ab.subclass)
 	end
-	if ab.upTier ~= nil and not hasOf(has)("@up" .. ab.upTier) then
-		return "Class upgrade " .. (({ "S+", "SS+", "SSS+" })[ab.upTier] or tostring(ab.upTier))
+	if ab.upTier ~= nil and not hasOf(has)("@up" .. (ab.early or ab.upTier)) then
+		return "Class upgrade " .. (({ "S+", "SS+", "SSS+" })[ab.early or ab.upTier] or tostring(ab.upTier))
 	end
 	if ab.unlock then
 		return "Learn " .. ((skillName and skillName(ab.unlock)) or ab.unlock)
