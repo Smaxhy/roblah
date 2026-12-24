@@ -149,7 +149,8 @@ local function fxPart(props: any, parent: Instance): BasePart
 	props.CastShadow = false
 	props.TopSurface = Enum.SurfaceType.Smooth
 	props.BottomSurface = Enum.SurfaceType.Smooth
-	return make("Part", props, parent)
+	-- (a glow is light, a solid is a chip or a splinter: client/FxShipped.dress)
+	return (require(script.Parent:WaitForChild("FxShipped")) :: any).dress(make("Part", props, parent))
 end
 
 function HunterLive.start(opts: any?)
@@ -907,6 +908,7 @@ function HunterLive.start(opts: any?)
                 part.Size=if guard then Vector3.new(2,.2,.13) elseif arc then Vector3.new(.23,3,.23) else Vector3.new(.09,.09,3)
                 part.CFrame=if guard then cf*CFrame.new(0,-2,-2) elseif arc then cf*CFrame.new(0,5,-2)*CFrame.Angles(.45,0,0) else cf
                 part.Parent=workspace
+                do (require(script.Parent.FxShipped) :: any).dress(part) end
                 tween:Create(part,TweenInfo.new(if guard then .55 else .32),{Transparency=1,CFrame=if guard then cf*CFrame.new(0,2,-2) elseif arc then cf else cf*CFrame.new(0,0,-6)}):Play()
                 game:GetService("Debris"):AddItem(part,.6)
             end
