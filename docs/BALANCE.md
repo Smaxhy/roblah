@@ -59,7 +59,7 @@ One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there
 
 ## Difficulty
 
-`Spec.luau` `difficulties.<id>.foe` (monsters' Health and blows, and a boss's on top). A boss of your own rank on **Extreme** has 2.2 times Hard's Health and hits 2.5 times as hard, and monsters answer a rank lead:
+`Spec.luau` `difficulties.<id>.foe` (monsters' Health and blows, and a boss's on top). A boss of your own rank on **Extreme** has 2.2 times Medium's Health and hits 2.5 times as hard, and monsters answer a rank lead:
 
 | On Extreme, against a boss of your rank | Won |
 |---|---|
