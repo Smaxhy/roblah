@@ -147,6 +147,8 @@ function PlaceRooms.install(L: any): any
 			row:SetAttribute("Owner", nameOf(player))
 			row:SetAttribute("Crest", crestOf(player))
 		end
+		-- (on the banners of their guild tower and their estate: shared/Hunter/PlaceLook)
+		row:SetAttribute("Logo", player:GetAttribute("GuildLogo"))
 		if Property.home(life).id == nil then
 			text ..= ";rent"
 		end
