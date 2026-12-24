@@ -71,6 +71,9 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	local tall = info.tall or (B.top - B.bottom)
 	if B.bottom < here.Y - tall * 1.05 - (info.hover or 0) then
 		floor = api.groundY(here, P.ignore)
+		if here.Y - floor > tall * 1.1 + (info.hover or 0) then
+			floor = here.Y - tall * 0.5 -- (over a pit: not the bottom of it)
+		end
 	end
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)

@@ -63,6 +63,8 @@ local place = roblox.Instance.new("Folder")
 place.Name = "Gate"
 place.Parent = env.workspace
 local SIZE, TALL = 150, 70
+-- (a room with two levels: from this z on the floor is HIGH up, and you stand on it)
+local terrace, HIGH = nil, 6
 local lamps = {}
 for i = 1, 8 do
 	local a = i / 8 * math.pi * 2
@@ -86,6 +88,23 @@ local function cast(from, dir)
 		end
 	end
 	plane(V(0, 1, 0), 0)
+	if terrace then
+		local function face(n, d, fits)
+			local down = dir:Dot(n)
+			if math.abs(down) > 1e-6 then
+				local k = (d - from:Dot(n)) / down
+				if k > 0 and k <= 1 and fits(from + dir * k) and (not best or k < best) then
+					best = k
+				end
+			end
+		end
+		face(V(0, 1, 0), HIGH, function(p)
+			return p.Z >= terrace
+		end)
+		face(V(0, 0, 1), terrace, function(p)
+			return p.Y <= HIGH
+		end)
+	end
 	plane(V(0, 1, 0), TALL)
 	for _, s in { -1, 1 } do
 		plane(V(1, 0, 0), s * SIZE / 2)
@@ -149,7 +168,11 @@ local function setUp(bossId)
 	boss:place(CF.new(0, 0, -20) * CF.Angles(0, math.pi, 0))
 	boss.model:SetAttribute("Boss", true)
 	me = Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
-	me:place(CF.new(0, 0, -20 + 16 + scene.tall * 1.1))
+	local mine = -20 + 16 + scene.tall * 1.1
+	if terrace then
+		terrace = mine - 5
+	end
+	me:place(CF.new(0, if terrace then HIGH else 0, mine))
 	env.settle({ boss, me })
 	hum = me.model:FindFirstChildOfClass("Humanoid")
 	if not hum then
@@ -343,6 +366,23 @@ for _, way in ways do
 	end
 	check(left() == 0, "nothing of the set is left in the room", left())
 	check(#env.warnings == w0, "nothing failed in it", env.warnings[#env.warnings])
+	-- the same in a room with two levels: the lens is never in the ground
+	terrace = 0
+	setUp(who)
+	Cine.play(data())
+	local under, first = 0, nil
+	t = 0
+	while Cine.showing() and t < 12 do
+		step(1 / 20)
+		t += 1 / 20
+		local p = cam.CFrame.Position
+		if Cine.showing() and (p.Y < -0.1 or (p.Z > terrace + 0.1 and p.Y < HIGH - 0.1)) then
+			under += 1
+			first = first or string.format("%.2f s: %s, the step at %.1f", t, tostring(p), terrace)
+		end
+	end
+	terrace = nil
+	check(under == 0, "in a room with two levels the lens is never in the ground", string.format("%d frames, from %s", under, tostring(first)))
 	if quick then
 		continue
 	end
