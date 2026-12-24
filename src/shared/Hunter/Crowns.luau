@@ -33,7 +33,7 @@ local rows: { [string]: { way: string, plays: string } } = {
 	beastcaller = { way = "Lead a company", plays = "Call guards who march with you, keep them standing, and send them all at one foe." },
 	-- healer: spend yourself, one place, on the beat
 	lifebinder = { way = "Pay in blood", plays = "Your moves cost Health, and the roots under your foes give it back." },
-	exorcist = { way = "Hang a sun", plays = "Leave a small sun over the fight: it climbs, burns foes, and heals friends from noon on." },
+	exorcist = { way = "Hang a sun", plays = "Leave a small sun over the fight: it climbs, burns foes and heals friends." },
 	choirwarden = { way = "Keep the beat", plays = "End your strings on the beat to gather voices, then sing them all at once." },
 }
 Crowns.rows = rows
