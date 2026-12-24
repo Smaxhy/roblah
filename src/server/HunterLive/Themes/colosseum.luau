@@ -1,11 +1,13 @@
 --[[
 	THE ANCIENT COLOSSEUM (C-S, open sky): an arena where something still holds games. A floor of
 	raked sand inside a ring wall of stone, tiers of empty seats climbing behind it on arches,
-	iron gates in the wall, banners, a blazing sun, and a crowd nobody can see.
+	iron gates in the wall, banners, a blazing sun. In the Great Arena the seats are full.
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, TIER, CLOTH = rgb(88, 78, 64), rgb(74, 66, 54), rgb(170, 40, 40)
+	local STONE, TIER, CLOTH = rgb(132, 116, 92), rgb(112, 98, 78), rgb(170, 40, 40)
+	-- (the crowd: dusty tunics, a block of the red or the blue side here and there)
+	local TUNICS = { rgb(148, 60, 48), rgb(120, 104, 84), rgb(62, 84, 120), rgb(140, 118, 70) }
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(50, 80, 120), if b.red then rgb(170, 60, 50) else rgb(130, 120, 100))
 		-- the sun, high over the far end
@@ -18,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Holding Pens", "The Practice Sand", "The Champions' Tunnel", "The Lower Ring" }, boss = "The Great Arena", ["break"] = "The Broken Stands" },
-		floor = { rgb(48, 40, 30), M.Sand },
-		wall = { rgb(50, 44, 36), M.Sandstone },
+		floor = { rgb(126, 102, 70), M.Sand },
+		wall = { rgb(104, 90, 70), M.Sandstone },
 		trim = { rgb(140, 120, 90), M.Sandstone },
 		light = rgb(255, 240, 210),
 		bright = 3.4,
@@ -48,6 +50,14 @@ return function(K)
 				b:solid(V3(16 * (room.spread or 1) + 1, 8, 4), base * CFrame.new(0, 4, -2), STONE, M.Sandstone, { name = "Podium", role = "ruin_block" })
 				b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 10, -1), TIER, M.Sandstone, { name = "Seats", role = "seat_tier" })
 				b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 15, 1), dark(TIER, 0.08), M.Sandstone, { name = "Seats", role = "seat_tier" })
+				if room.kind == "boss" then
+					-- the seats are full: a row on each tier, looking down at you
+					local w = math.min(17 * (room.spread or 1), 16 * (room.spread or 1) + 1)
+					b:deco(V3(w, 3.4, 2.4), base * CFrame.new(0, 13.2, -2.2), TUNICS[i % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+					if i % 2 == 0 then
+						b:deco(V3(w, 3.4, 2.4), base * CFrame.new(0, 18.2, -0.6), TUNICS[(i + 2) % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+					end
+				end
 				if (i + room.index) % 3 == 0 then
 					b:banner(base * CFrame.new(0, 0, -4.2), 4, 8, CLOTH, 8, b.accent, 0.4)
 				end

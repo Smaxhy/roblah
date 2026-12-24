@@ -1699,6 +1699,12 @@ function Dungeon.install(L: any)
 		end
 		return nil
 	end
+	-- up on a room's ledge (its floor is above the marks)
+	function D.onHigh(inst: any, p: Vector3): boolean
+		local room = inst.rooms and inst.rooms[inst.at]
+		local L = room and room.layout and room.layout.ledge
+		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
+	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		teleId += 1
 		local id = teleId
@@ -1723,7 +1729,9 @@ function Dungeon.install(L: any)
 				if root then
 					local off = Vector3.new(root.Position.X - at.X, 0, root.Position.Z - at.Z)
 					local inside = false
-					if shape == "circle" then
+					if (opts.source == "hazard" or shape == "ring") and D.onHigh(inst, root.Position) then
+						-- (a wave along the floor, and what the floor itself does, pass under the high ground)
+					elseif shape == "circle" then
 						inside = off.Magnitude <= opts.radius
 					elseif shape == "ring" then
 						inside = off.Magnitude <= opts.radius and off.Magnitude >= (opts.inner or 0)
@@ -1792,6 +1800,116 @@ function Dungeon.install(L: any)
 			return obs
 		end
 		return nil
+	end
+
+	-- THE ARENA IN A FIGHT (DungeonLandmarks: the marks asleep in a boss's floor, its great pillars).
+	-- a pillar comes down: marked first, then gone, and out of what the monsters steer round and what
+	-- hides you. One always stays: a blast that only a pillar stops still has an answer.
+	function D.dropPillar(inst: any, layout: any, near: Vector3, m: any): boolean
+		local list = layout.standing or {}
+		local best, bd = nil, math.huge
+		for i, s in list do
+			local d = (s.at - near).Magnitude
+			if d < bd then
+				best, bd = i, d
+			end
+		end
+		if not best or #list <= 1 then
+			return false
+		end
+		local s = table.remove(list, best)
+		telegraph(inst, "circle", s.at, { radius = 11, source = "hazard", status = "stun" }, 1.5, D.floorDmg(inst), m)
+		task.delay(1.5, function()
+			for i, o in layout.obstacles or {} do
+				if math.abs(o.x - s.at.X) < 3 and math.abs(o.z - s.at.Z) < 3 then
+					table.remove(layout.obstacles, i)
+					break
+				end
+			end
+			-- (its foot stays as rubble you can walk over; the rest goes in the dust)
+			local foot = nil
+			for _, p in s.parts do
+				if p.Parent then
+					if not foot and p:IsA("BasePart") and p.CanCollide then
+						foot = p
+						for k = 1, 3 do
+							local q = Instance.new("Part")
+							q.Name = "Rubble"
+							q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
+							q.Size = Vector3.new(4.5 - k * 0.7, 2.2, 3.4)
+							q.Color, q.Material = p.Color, p.Material
+							q.CFrame = CFrame.new(s.at + Vector3.new(math.cos(k * 2.1) * 3.4, 0.7, math.sin(k * 2.1) * 3.4)) * CFrame.Angles(k * 0.5, k * 1.3, 0.3)
+							q.Parent = p.Parent
+						end
+					end
+					p:Destroy()
+				end
+			end
+		end)
+		return true
+	end
+
+	-- the boss changes, and its floor with it: what slept there is awake, and a pillar falls
+	function D.arenaTurn(inst: any, room: any, boss: any)
+		local layout = room.layout
+		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
+		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 then
+			local glow = (hz and hz.color) or Color3.fromRGB(255, 120, 70)
+			for _, s in layout.sleeping do
+				for k, p in s.parts do
+					if p.Parent and (s.shape == "line" or k == 1) then
+						p.Color, p.Material, p.Transparency = glow:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Neon, 0.35
+					end
+				end
+			end
+			boss.floorAwake = true
+			fxTo(inst, "story", { who = "", line = "The floor wakes: " .. string.lower(hz and hz.name or "falling rocks") .. "! " .. (if layout.ledge then "Keep off the marks, or take the high ground." else "Keep off the marks."), tone = "danger" })
+		end
+		boss.nextFloor = os.clock() + 4
+		local mr = boss.m.model.PrimaryPart
+		if mr then
+			D.dropPillar(inst, layout, mr.Position, nil)
+		end
+	end
+
+	-- awake, they go off now and then: the two nearest the Hunters, marked first
+	function D.arenaStep(inst: any, room: any, boss: any, now: number)
+		local list = room.layout.sleeping
+		if not boss.floorAwake or not list or #list == 0 or now < (boss.nextFloor or 0) or inst.game then
+			return
+		end
+		boss.nextFloor = now + math.max(5, 8.5 - inst.rank * 0.35 - (boss.phase - 2) * 0.6)
+		local here = {}
+		for _, player in standing(inst) do
+			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				table.insert(here, r.Position)
+			end
+		end
+		if #here == 0 then
+			return
+		end
+		local function far(s: any): number
+			local d = math.huge
+			for _, p in here do
+				d = math.min(d, (Vector3.new(p.X, s.near.Y, p.Z) - s.near).Magnitude)
+			end
+			return d
+		end
+		local spots = table.clone(list)
+		table.sort(spots, function(a: any, b: any): boolean
+			return far(a) < far(b)
+		end)
+		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
+		local status = hz and hz.status or "stun"
+		for i = 1, math.min(#spots, 2) do
+			local s = spots[i]
+			if s.shape == "line" then
+				telegraph(inst, "line", s.at, { dir = s.dir, length = s.length, width = s.width, source = "hazard", status = status }, 1.5, D.floorDmg(inst), nil)
+			else
+				telegraph(inst, "circle", s.at, { radius = s.radius, source = "hazard", status = status }, 1.5, D.floorDmg(inst), nil)
+			end
+		end
 	end
 
 	-- [BossMind] its answer to an ultimate: brace (takes less, then it's open, then it answers),
@@ -2153,6 +2271,8 @@ function Dungeon.install(L: any)
 							fxTo(inst, "bossOpen", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z }, time = 3 })
 						end
 						fxTo(inst, "story", { who = "", line = boss.name .. " crashes into the pillar. Hit it now!", tone = "good" })
+						-- (and the pillar doesn't stand up to it: cover is spent, not kept)
+						D.dropPillar(inst, layout, (here + r.Position) / 2, nil)
 					end
 				end)
 			end
@@ -2507,9 +2627,13 @@ function Dungeon.install(L: any)
 	-- seconds while its monsters are awake: the ring shows where, a moment before. (A walked
 	-- raid's hit harder the higher the rank, with its monsters.)
 	local TRAP_DMG = { 14, 24, 40, 70, 120, 220 }
+	function D.floorDmg(inst: any): number
+		return D.trapDmg(inst) * 0.8
+	end
 	local function trapDmg(inst: any): number
 		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 	end
+	D.trapDmg = trapDmg
 	setTraps = function(inst: any, room: any)
 		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
 			return
@@ -5069,6 +5193,10 @@ function Dungeon.install(L: any)
 					m.hum.WalkSpeed *= 1.12
 					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)
 					if inst.raid and not boss.mid then
+						local okT, why = pcall(D.arenaTurn, inst, room, boss)
+						if not okT then
+							warn("[Dungeon] the arena didn't turn: " .. tostring(why))
+						end
 						pcall(D.callAdds, inst, room, boss, (PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2))
 						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
 					end
@@ -5092,6 +5220,9 @@ function Dungeon.install(L: any)
 				end
 				if BossGames and not boss.mid and (inst.game or inst.gameAt) then
 					stepGame(inst, boss, now)
+				end
+				if boss.floorAwake then
+					pcall(D.arenaStep, inst, room, boss, os.clock())
 				end
 				if now >= boss.nextPattern and not inst.game and now>=(boss.open or 0)-1.2 then
 					bossPattern(inst, now)
