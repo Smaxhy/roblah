@@ -22,7 +22,7 @@ local function pulse(root,color)
     p.Size=NumberSequence.new(.6,0)
     p.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.15,.1),NumberSequenceKeypoint.new(1,1)})
     p.Parent=att
-    p:Emit(18)
+    require(script.Parent:WaitForChild("FxWatch")).emit(p,18)
     Debris:AddItem(att,.6)
 end
 local offsets={

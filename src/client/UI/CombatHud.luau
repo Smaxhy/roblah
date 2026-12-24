@@ -1914,6 +1914,27 @@ function CombatHud:againOn(slot: string, hold: boolean?): boolean
 	local a = self.again and self.again[slot]
 	return a ~= nil and os.clock() < a.untilT and (not hold or a.hold)
 end
+-- a press it can't answer yet: the button shakes its head once (client/HunterLive)
+function CombatHud:refuse(id: string)
+	local u = (self.slotUi and self.slotUi[id]) or (self.chips and self.chips[id])
+	local b = u and u.button
+	if not b or not b.Parent or (self.shaking and self.shaking[id]) then
+		return
+	end
+	self.shaking = self.shaking or {}
+	self.shaking[id] = true
+	task.spawn(function()
+		-- (turned, not moved: whatever lays it out never minds)
+		for _, a in { 5, -5, 3, -2, 0 } do
+			if not b.Parent then
+				break
+			end
+			b.Rotation = a
+			task.wait(0.035)
+		end
+		self.shaking[id] = nil
+	end)
+end
 function CombatHud:onCooldown(slot: string): boolean
 	local r = self.s.ready[slot]
 	return r ~= nil and r.at > self.clock

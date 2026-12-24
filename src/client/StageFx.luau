@@ -157,7 +157,7 @@ function StageFx:dust(at: Vector3, size: number?)
 	pe.Rate = 0
 	pe.Parent = host
 	pcall(function()
-		pe:Emit(if self.lite then 8 else 16)
+		(require(script.Parent:WaitForChild("FxWatch")) :: any).emit(pe, if self.lite then 8 else 16)
 	end)
 	Debris:AddItem(host, 1.6)
 end
