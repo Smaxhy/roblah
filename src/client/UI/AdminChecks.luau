@@ -44,7 +44,7 @@ end
 -- ── the numbers ──
 Checks.SHOWN = {
 	{ "fps", "FPS" }, { "frame", "Frame ms" }, { "ping", "Ping ms" }, { "parts", "Parts" }, { "tris", "Triangles" },
-	{ "draws", "Draw calls" }, { "net_in", "In KB/s" }, { "net_out", "Out KB/s" }, { "memory", "Memory MB" }, { "graphics", "Graphics" },
+	{ "draws", "Draw calls" }, { "net_in", "In KB/s" }, { "net_out", "Out KB/s" }, { "memory", "Mem. MB" }, { "graphics", "Graphics" },
 }
 local meter = { n = 0, t = 0, fps = 0, worst = 0, ms = 0, big = 0 }
 local measuring: RBXScriptConnection? = nil
@@ -103,7 +103,8 @@ function Checks.read(): { [string]: string }
 		memory = stat(function()
 			return St:GetTotalMemoryUsageMb()
 		end),
-		graphics = if G then (G.NAMES[G.applied] or tostring(G.applied)) .. (if G.level == "auto" then " (auto)" else "") else "-",
+		graphics = if G then (G.NAMES[G.applied] or tostring(G.applied)) else "-",
+		auto = if G and G.level == "auto" then " (auto)" else "",
 	}
 end
 -- keeps `draw` fed while `alive` stands
@@ -306,7 +307,7 @@ function Checks.text(info: any): string
 		table.insert(out, s)
 	end
 	local n, d, srv = info.numbers or {}, info.device or {}, info.server or {}
-	line(string.format("Device: %s, screen %s, graphics %s", if d.touch and not d.keyboard then "phone or tablet" elseif d.gamepad and not d.keyboard then "console" else "computer", d.screen or "?", n.graphics or "?"))
+	line(string.format("Device: %s, screen %s, graphics %s", if d.touch and not d.keyboard then "phone or tablet" elseif d.gamepad and not d.keyboard then "console" else "computer", d.screen or "?", (n.graphics or "?") .. (n.auto or "")))
 	line(string.format("FPS %s (%s ms, worst %s ms), ping %s ms, memory %s MB", n.fps or "?", n.frame or "?", n.worst or "?", n.ping or "?", n.memory or "?"))
 	line(string.format("Parts %s, triangles %s, draw calls %s, network in %s KB/s, out %s KB/s", n.parts or "?", n.tris or "?", n.draws or "?", n.net_in or "?", n.net_out or "?"))
 	line(string.format("Server: %s players, %s MB, version %s%s", tostring(srv.players or "?"), tostring(srv.memory or "?"), tostring(srv.place or "?"), if srv.studio then ", Studio" else ""))

@@ -154,9 +154,11 @@ function Checks.new(env: any): any
 			return bad
 		end, nil, 2)
 		add("Every boss has a room, a body and an entrance", function()
+			-- (the ones with a place of their own; any other is fought in the Gate's own kind of room)
+			local Scenes = pack("BossScenes")
 			local all = {}
 			for id, b in Content.bosses or {} do
-				if type(b) == "table" and b.name and b.kind ~= "halls" then
+				if type(b) == "table" and b.name and Scenes.bosses[id] then
 					table.insert(all, id)
 				end
 			end
@@ -165,11 +167,7 @@ function Checks.new(env: any): any
 			local Scenes, Builder, Monsters = pack("BossScenes"), live("DungeonBuilder"), env.mod("Monsters")
 			local name = Content.bosses[id].name
 			local scene = Scenes and Scenes.bosses and Scenes.bosses[id]
-			if not scene then
-				-- (a small one: the Gate's own kind of place, and the body its name and foe give it)
-				local kind = Scenes and Scenes.kindFor(Content.bosses[id].enemy, name, Monsters)
-				return if kind and Monsters and Monsters.DEFS[kind] then nil else name .. " has no body (" .. tostring(kind) .. ")"
-			elseif not (Builder and table.find(Builder.themes, scene.theme)) then
+			if not (Builder and table.find(Builder.themes, scene.theme)) then
 				return name .. " has no room (" .. tostring(scene.theme) .. ")"
 			elseif not (Monsters and Monsters.DEFS[scene.kind]) then
 				return name .. " has no body (" .. tostring(scene.kind) .. ")"

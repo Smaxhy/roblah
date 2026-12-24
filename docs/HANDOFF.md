@@ -1647,3 +1647,17 @@ Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
 
 Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
 Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
+
+## The mod menu (what it is made of)
+
+- **The door**: `server/Admin.luau` asks who may (Config.admin) on every press. `server/AdminTools/Guard`
+  bounds what is sent, how often, and what is asked about first.
+- **What it offers is data**: one line in `server/AdminTools/Actions.luau` plus one op makes a new action; the
+  search, the pins and "again" know it by themselves. Ops are in `Presets`, `Fight`, `Gates`, `World`, `Checks`.
+- **The screen**: `client/UI/AdminMenu` (only the rows in sight exist), `AdminIndex` (the search),
+  `AdminLocal` (slow motion, the dummy's numbers, cutscenes), `AdminChecks` (numbers, the walk, the report).
+- **Nothing leaks**: a test copies the life first ("Put my life back") and marks it `life.tested`; no board or
+  record counts such a life. `S.testing` is nil unless a switch is on, and everything ends in `S.adminLeft`.
+- **Tests**: `mod_menu_check` (door, search, screen; also with `phone`), `mod_tools_check` (the tools on the real server),
+  `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
+- A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
