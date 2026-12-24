@@ -774,13 +774,27 @@ local function focusPoints()
 	end
 end
 
+local function nearFull(): boolean
+	local ok, yes = pcall(function()
+		local UIS = game:GetService("UserInputService")
+		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+			return false
+		end
+		local level = (game:GetService("Players").LocalPlayer :: Player):GetAttribute("Graphics")
+		return level ~= "Low"
+	end)
+	return ok and yes == true
+end
+
 -- a set goes up in its own thread (the caller, the intro or a screen, never waits on it)
 local function makeSet(name: string, d: any)
 	local entry: any = { pending = true, used = S.t, era = d.era }
 	S.sets[name] = entry
 	task.spawn(function()
 		local sub = setmetatable({ reg = freshReg(), made = 0, softWindows = true }, { __index = S.B })
-		local ctx = { GateVfx = gateModule(), lite = S.lite, noGate = d.era == "before" }
+		-- (`near`: what a film stands right in front of may have more in it than the rest of this
+		-- light city, on a machine that isn't a phone and isn't turned down)
+		local ctx = { GateVfx = gateModule(), lite = S.lite, near = nearFull(), noGate = d.era == "before" }
 		local set = Sets.make(name, sub, S.root, ctx)
 		if S.sets[name] ~= entry or S.away == "paused" then
 			Sets.drop(set)
@@ -810,6 +824,27 @@ local function syncSets(L: any, d: any)
 			if (s.era == "before") ~= (d.era == "before") then
 				Sets.drop(s.set)
 				S.sets[name] = nil
+			end
+		end
+	end
+	for _, group in Plan.SHARED_GROUND do
+		-- (the same ground can't hold two: the one that's wanted first in the list stays)
+		local keep = nil
+		for _, name in group do
+			if want[name] then
+				if keep and not (keep == "street" and name == "break") then
+					want[name] = nil
+				else
+					keep = keep or name
+				end
+			end
+		end
+		if keep then
+			for _, name in group do
+				if not want[name] and S.sets[name] then
+					Sets.drop(S.sets[name].set)
+					S.sets[name] = nil
+				end
 			end
 		end
 	end
@@ -1327,8 +1362,7 @@ end
 local sinceUpdate=0
 local function step(dt: number)
  sinceUpdate+=dt
- if workspace:FindFirstChild("OpeningCutscene") then return end
- if not S.cine and sinceUpdate<1/24 then return end
+ if not S.cine and not S.hold and sinceUpdate<1/24 then return end
  dt=math.min(sinceUpdate,.1)
  sinceUpdate=0
 	local away = if Skyline.paused == true then "paused" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
@@ -1356,7 +1390,17 @@ local function step(dt: number)
 		return
 	end
 	S.t += dt
-	stepCamera(dt)
+	if S.hold then
+		-- (a scene holds the camera: client/OpeningCutscene, client/TitleStage. The city, its light and
+		-- its weather go on; only the shot is theirs)
+		local ok, err = pcall(S.hold, dt)
+		if not ok then
+			S.hold = nil
+			warn("[BitLeveling] a scene over the skyline broke: " .. tostring(err))
+		end
+	else
+		stepCamera(dt)
+	end
 	if not S.ready then
 		return
 	end
@@ -1537,6 +1581,37 @@ end
 function Skyline.calm(on: boolean?)
 	S.forced.calm = on
 	apply(false)
+end
+
+-- a scene of our own over the city takes the camera (fn(dt), every frame; nil gives it back)
+function Skyline.hold(fn: ((number) -> ())?)
+	if fn then
+		rebuild()
+	end
+	S.hold = fn
+	if not fn then
+		S.cutNow = true
+	end
+end
+function Skyline.held(): boolean
+	return S.hold ~= nil
+end
+-- a set that's up (nil while it's built), and places in the skyline's own studs
+function Skyline.stage(name: string): any?
+	local e = S.sets[name]
+	return e and e.set
+end
+function Skyline.at(x: number, y: number, z: number, yaw: number?): CFrame
+	return S.B:at(x, y, z, yaw)
+end
+function Skyline.point(x: number, y: number, z: number): Vector3
+	return S.B:point(x, y, z)
+end
+function Skyline.isReady(): boolean
+	return S.ready == true and S.away == nil and not S.torn
+end
+function Skyline.isLite(): boolean
+	return S.lite == true
 end
 
 -- what it built, and what's live (tools/backdrop/scene --stats; the docs' budgets)

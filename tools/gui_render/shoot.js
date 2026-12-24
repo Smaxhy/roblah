@@ -43,6 +43,7 @@ function parseArgs(argv) {
     else if (k === "--hidpi" || k === "--2x") a.scale = 2;
     else if (k === "--bg") a.bg = next();
     else if (k === "--no-topbar") a.topbar = false;
+    else if (k === "--alpha") a.alpha = true;
     else if (k === "--folder-padding") a.folderPadding = next() !== "off";
     else if (k === "--outline") a.outline = true;
     else if (k === "--dump") a.dump = next();
@@ -234,7 +235,9 @@ async function main() {
       if (!(args.noPng && args.textlint)) {
         png = d.png || path.join(OUT, d.device, d.state + ".png");
         fs.mkdirSync(path.dirname(png), { recursive: true });
-        await page.screenshot({ path: png, clip: { x: 0, y: 0, width: w, height: h } });
+        // --alpha: the words alone on nothing, to lay over a picture drawn elsewhere (tools/front)
+        if (args.alpha) await page.addStyleTag({ content: "html, body, .gr-screen { background: transparent !important } .gr-backdrop { display: none !important }" });
+        await page.screenshot({ path: png, omitBackground: !!args.alpha, clip: { x: 0, y: 0, width: w, height: h } });
         res.png = png;
       } else res.png = "(none)";
       const notes = (out && out.warnings || []).concat(pageErrors);

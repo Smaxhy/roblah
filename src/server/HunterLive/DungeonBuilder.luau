@@ -5346,6 +5346,7 @@ function DungeonBuilder.build(spec: any): any
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,
+			-- (`stage`, named spots for cutscenes, is added at the end: Landmarks.stage)
 			chestSpots = extra.chestSpots,
 			restSpot = extra.restSpot,
 			rules = extra.rules,
@@ -5356,6 +5357,7 @@ function DungeonBuilder.build(spec: any): any
 			islands = islands,
 			holder = holder,
 		}
+		det.entry = entry
 		built[room] = { entry = entry, doors = doorParts }
 		det.own = b.count - c0
 		return entry
@@ -5471,6 +5473,20 @@ function DungeonBuilder.build(spec: any): any
 				return det.own + b.count - start
 			end, det.seed)
 			carry = allow - (b.count - start)
+			-- (last, with everything standing: where a cutscene may put a boss and a camera)
+			if det.entry and det.entry.bossSpot then
+				local ok, spots = pcall(Landmarks.stage, b, det.room, det.room.S or S, det.holder)
+				if ok then
+					det.entry.stage = spots
+					for _, e in layoutRooms do -- (an arena's rounds are copies of the one room)
+						if e.bossSpot and e.holder == det.entry.holder then
+							e.stage = spots
+						end
+					end
+				else
+					warn("[DungeonLandmarks.stage] " .. tostring(spots))
+				end
+			end
 		end
 	end
 
