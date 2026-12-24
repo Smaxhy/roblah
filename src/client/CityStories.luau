@@ -34,13 +34,18 @@ function M.open(gui,call,toast,route,start)
         buttons[i]=b
         return b
     end
+    local menu,show
     local function ask(data)
         local r=call("hwStories",data)
         if active~=w then return nil end
-        if not r or not r.ok then hint.Text=r and r.error or "Try again." return nil end
+        if not r or not r.ok then
+            if r and r.error then hint.Text=r.error elseif data.answer then hint.Text="No answer. Try again." else words.Text="The stories didn't load." end
+            -- (an answer that went wrong keeps its choices; a page that never came can be asked for again)
+            if not data.answer then option(1,"Try again",function() if data.id then show(data.id) else menu() end end) end
+            return nil
+        end
         return r
     end
-    local menu,show
     function menu()
         reset()
         local r=ask({})

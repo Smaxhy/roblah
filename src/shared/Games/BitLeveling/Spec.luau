@@ -99,7 +99,7 @@ local spec = {
 		releaseToast = "The record goes into the Association Archive.",
 		dailyTitle = "Today's Gate report",
 		arrivalName = "city",
-		emptyLedger = "No records yet. Every life that ends is filed here, Hunter or not.",
+		emptyLedger = "Every life that ends is filed here, Hunter or not. Yours is still going.",
 		maxLogEntries = 400,
 		-- the fan-work line under the menu and in Settings (the kit's own names the City pack)
 		fanNote = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.",

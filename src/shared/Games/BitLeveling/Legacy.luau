@@ -51,7 +51,7 @@ Legacy.VAULT_MAX = 20
 
 -- ── house renown tiers, and what each opens for the next life ───────────────────────────
 Legacy.TIERS = {
-	{ id = "unknown", name = "Unknown", at = 0, perks = 0, unlock = "Nothing yet. Live, and the house will be remembered." },
+	{ id = "unknown", name = "Unknown", at = 0, perks = 0, unlock = "Live a life, and your house will be remembered." },
 	{ id = "noted", name = "Noted", at = 30, perks = 1, unlock = "Each new life of the house takes one starting perk." },
 	{ id = "respected", name = "Respected", at = 90, perks = 1, birthplace = true, unlock = "Choose where the house's next life is born." },
 	{ id = "renowned", name = "Renowned", at = 200, perks = 1, birthplace = true, heirloom = true, unlock = "An heirloom from the house's vault, handed down on licence day." },
