@@ -522,9 +522,54 @@ local function garbShape(h, key: string): any
 	end
 	return garbShapes[key] or nil
 end
+-- THE WEAPONS' OWN MODELS (Hunter/WeaponPack) the same way: in the game each piece of a weapon gets its
+-- mesh laid on it (client/KitDresser) and the plain blocks it covers go unseen; here the piece's shape
+-- goes along and those blocks stay out. Each triangle has its own paint, so nothing is shared.
+local armShapes: { [string]: any } = {}
+local function armShape(h, role: string): any
+	if armShapes[role] == nil then
+		armShapes[role] = false
+		local ok, err = pcall(function()
+			local K = h.require(h.sharedRoot.Hunter.KitCodec)
+			local row = K.arms()[role]
+			if not row then
+				return
+			end
+			local mesh = K.load(row)
+			local tb = K.triangles(mesh)
+			local tones, which = K.paint(mesh)
+			local p, n, c, t = {}, {}, {}, {}
+			for k = 0, mesh.nt - 1 do
+				local tone = tones and which and tones[buffer.readu8(which, k) + 1] or { 255, 255, 255 }
+				for q = 0, 2 do
+					local x, y, z = K.position(mesh, buffer.readu32(tb, k * 12 + q * 4))
+					for _, v in { x, y, z } do
+						table.insert(p, math.floor(v * 10000 + 0.5) / 10000)
+						table.insert(n, 0)
+					end
+					for i = 1, 3 do
+						table.insert(c, math.floor((tone[i] / 255) ^ 2.2 * 100 + 0.5) / 100)
+					end
+					table.insert(t, k * 3 + q)
+				end
+			end
+			armShapes[role] = { p = p, n = n, c = c, t = t }
+		end)
+		if not ok then
+			print("  (a weapon's model isn't in the pictures: " .. tostring(err) .. ")")
+		end
+	end
+	return armShapes[role] or nil
+end
 local function partsOf(h, vp)
 	local parts = {}
 	local under = {}
+	local modelled: { [string]: boolean } = {}
+	for _, d in vp:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("KitWeapon") and armShape(h, d:GetAttribute("MeshRole")) then
+			modelled[d:GetAttribute("MeshId")] = true
+		end
+	end
 	for _, d in vp:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("GarbBody") and garbShape(h, d:GetAttribute("GarbMesh")) then
 			local fit = d:FindFirstChild("Fit")
@@ -535,7 +580,18 @@ local function partsOf(h, vp)
 	end
 	for _, d in vp:GetDescendants() do
 		local garb = d:IsA("BasePart") and d:GetAttribute("GarbMesh")
-		if type(garb) == "string" then
+		local arm = d:IsA("BasePart") and d:GetAttribute("KitWeapon") and d:GetAttribute("MeshRole")
+		if d:IsA("BasePart") and modelled[d:GetAttribute("MeshCover") or ""] then
+			continue
+		end
+		if type(arm) == "string" and armShapes[arm] then
+			h.garbMeshes = h.garbMeshes or {}
+			h.garbMeshes[arm] = armShapes[arm]
+			table.insert(parts, {
+				class = "Garb", garb = arm, size = ENCODE.Vector3(d.Size), cframe = ENCODE.CFrame(d.CFrame), color = ENCODE.Color3(d.Color),
+				material = d.Material.Name, transparency = 0,
+			})
+		elseif type(garb) == "string" then
 			if garbShape(h, garb) then
 				h.garbMeshes = h.garbMeshes or {}
 				h.garbMeshes[garb] = garbShapes[garb]
@@ -1009,6 +1065,7 @@ function Rig.helpers(h)
 	function h.admin(payload)
 		local res = nil
 		local p = table.clone(payload)
+		p.sure = true -- (the menu asks once before some things)
 		if p.target == nil then
 			p.target = 4242
 		end

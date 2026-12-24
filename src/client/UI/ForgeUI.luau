@@ -1,59 +1,42 @@
 --[[
-	THE FORGE SCREEN (BitLeveling, v0.20): your weapons, their stars and enchant slots, what each
-	step costs against what you have, and the weapon's numbers before and after. Every step is
-	certain (no chance, no failure): the cost is the whole story, so it's shown before the button.
-		WEAPON        the chosen weapon: its card, FORGE A STAR (★ +1), its enchants (RAISE,
-		              REMOVE), and the enchants it could take in a free slot (pick one, then
-		              ENCHANT)
-		WORKSHOP      (the owner's) shifts for frames and lenses, and blueprints to craft
-		CRAFT         mana crystals as materials (Games/BitLeveling/Crafting): your crystals by
-		              kind and grade, REFINE, parts, your scrolls (USE), and every recipe with
-		              what it needs, what's missing and where to get it (server: crView, crCraft,
-		              crRefine, crUse)
-		BAG           the one in your hand and your stash: pick one
-		BUY           the shop's weapons (its own stock and prices), and materials the Forge
-		              sells: mana crystals and monster cores (dear, and only so many a year)
-		SELL          your weapons, for what the workshop pays (the one in hand: equip another first)
-		HOW IT WORKS  slots, levels, materials, and that nothing here is left to chance
-	Every button that can't be pressed says why, and where to get what's missing. Away from a
-	forge (the city's forge stations, the anvil at home) the screen can be looked at, and says
-	where to go. Money is said the one way the whole game says it (Engine/Money).
-	The server does every check and takes the cost (server/HunterForge); this only asks.
-	Drawn in the Hunter style (UI/HunterUi.modal), enchants as chips (UI/WeaponCard), the weapon
-	itself as a live 3D model you can turn (UI/ItemPreview), buttons with UI/Motion.
-		ForgeUI.open(gui, call, toast?, view?)   ForgeUI.close()
+	THE FORGE SCREEN (BitLeveling). The weapon is the picture: it lies on the anvil (UI/ForgeStage), or
+	floats over the enchanting circle, and beside it stands ONE thing to do, what it changes in plain
+	numbers, and what it asks. Every step is certain: the cost is the whole story.
+
+		FORGE     the next star: before and after, what it takes, one button. The show is a few
+		          seconds long (heat, three strikes, quench), can be skipped, and changes nothing.
+		          (WEAPON | ARMOUR: runes for what you wear)
+		ENCHANT   the circle: every slot is a socket. Press one: what is in it (raise it, put another
+		          there, take it off), or what could go in: six families, a few each, and the pairs
+		CRAFT     RECIPES | CRYSTALS | SCROLLS | WORK      (Games/BitLeveling/Crafting, blueprints)
+		SHOP      BUY | SELL | MATERIALS: pictures, and the one you picked beside the one you use
+
+	The strip along the bottom is every weapon you own: press one and it is on the anvil.
+	What can't be done says why and where to get what is missing, once, over the button. Away from a
+	forge everything can be looked at. The server does every check (server/HunterForge).
+
+		ForgeUI.open(gui, call, toast?, view?) -> { select, pick, tab, stage }    ForgeUI.close()
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
+local ForgeStage = require(script.Parent:WaitForChild("ForgeStage"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local ForgeUI = {}
-local open: Frame? = nil
+local open: any = nil
 
-local FORGE = Color3.fromRGB(255, 150, 70)
-local GOLD = Color3.fromRGB(255, 200, 90)
-local RARITY = {
-	common = Color3.fromRGB(200, 200, 206),
-	rare = Color3.fromRGB(110, 170, 255),
-	epic = Color3.fromRGB(190, 120, 255),
-	legendary = GOLD,
-	unreal = Color3.fromRGB(255, 110, 140),
-}
-local STAR_COLOR = { RARITY.common, RARITY.rare, RARITY.epic, GOLD, RARITY.unreal }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
+local ROMAN = { "I", "II", "III", "IV", "V" }
+local STAR = "★"
+local CRYSTAL = Color3.fromRGB(143, 211, 255) -- art: a mana crystal's own blue
+local CORE = Color3.fromRGB(200, 162, 255) -- art: a monster core's own violet
 
-local function num(n: number?): string
-	local s = tostring(math.floor(n or 0))
-	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	return (out:gsub("^,", ""))
-end
--- money the way the whole game says it: "12 million won", "1.25 billion won" (Engine/Money)
+-- money the way the whole game says it (Engine/Money)
 local okMoney, Money = pcall(function()
 	return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim", 5):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
 end)
@@ -61,210 +44,232 @@ local function cash(n: number?): string
 	if okMoney and Money then
 		return Money.say(math.floor(n or 0))
 	end
-	return num(n) .. " million won"
+	return tostring(math.floor(n or 0)) .. " million won"
 end
 local function cashShort(n: number?): string
 	if okMoney and Money and Money.short then
 		return Money.short(math.floor(n or 0))
 	end
-	return num(n) .. "M"
+	return tostring(math.floor(n or 0)) .. "M"
+end
+local function num(n: number?): string
+	local out = string.reverse(string.gsub(string.reverse(tostring(math.floor(n or 0))), "(%d%d%d)", "%1,"))
+	return (string.gsub(out, "^,", ""))
+end
+-- (its stars and its shine are drawn beside the name)
+local function plainName(name: string?): string
+	return (string.gsub(string.gsub(name or "", "★+%s*", ""), "^Shiny%s*", ""))
 end
 local function hex(c: Color3): string
 	return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
+local function stars(n: number?): string
+	local k = math.clamp(n or 1, 1, 5)
+	return string.rep(STAR, k) .. string.format('<font color="%s">%s</font>', hex(C.stroke), string.rep(STAR, 5 - k))
+end
 
 function ForgeUI.close()
 	if open then
-		open:Destroy()
+		local o = open
 		open = nil
+		pcall(o.stage.destroy)
+		o.root:Destroy()
 	end
 end
 
 function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?)
 	ForgeUI.close()
-	local m = HunterUi.modal(gui, { name = "Forge", title = "The Forge", color = FORGE, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = ForgeUI.close })
-	local sub, body = m.sub, m.body
-	open = m.frame
-	local narrow = false
-	pcall(function()
-		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
-	end)
+	local Z = 30
+	local screen: any = gui
+	local root = new("Frame", { Name = "Forge", Active = true, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = gui })
+	-- (under the top bar's inset too: no strip of the city over a full screen)
+	new("Frame", { Name = "ForgeBack", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -120), Size = UDim2.new(1, 0, 1, 240), ZIndex = Z - 1, Parent = root })
 
 	local view: any = first
-	local tab = "weapon"
-	local chosen: string? = nil -- the weapon's gear id
-	local filter="All"
-	local swap:any=nil
-    local picked: string? = nil -- an enchant picked for a free slot (its key)
-	local message: { text: string, good: boolean }? = nil
+	local mode = "forge" -- forge | enchant | craft | shop | help
+	local part: { [string]: string } = { forge = "weapon", craft = "recipes", shop = "buy" }
+	local chosen: string? = nil -- the weapon on the anvil
+	local socket: number? = nil -- the socket looked at
+	local family: string? = nil
+	local picked: string? = nil -- an enchant picked to go in (its key)
+	local swapping = false
+	local pick: any = nil -- what is picked on a CRAFT or SHOP page: { kind, id, row }
+	local armed: string? = nil -- (SELL and TAKE OFF ask twice)
+	local everyClass = false
+	local craft: any = nil
+	local working = false
 	local render: () -> ()
+	local renderFoot: () -> ()
 
-	local function say(text: string?, good: boolean?)
-		if not text then
+	local stage = ForgeStage.new(root, { zIndex = Z, tier = view and view.tier or 2, look = nil })
+	open = { root = root, stage = stage }
+	local FPlace: any = nil
+	pcall(function()
+		FPlace = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim", 5):WaitForChild("Hunter", 5):WaitForChild("ForgePlace", 5) :: any)
+	end)
+	local Fg = WeaponCard.forge()
+	local Ench = Fg and Fg.Enchants
+
+	-- ── the frame of the page ──
+	local head = new("Frame", { Name = "Head", BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), ZIndex = Z + 12, Parent = root })
+	local purse = new("TextLabel", { Name = "Purse", BackgroundTransparency = 1, Text = "", RichText = true, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.money, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 13, Parent = head })
+	local tabs: any
+	local panel = new("Frame", { Name = "Panel", BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 11, Parent = root })
+	local body = new("ScrollingFrame", { Name = "Body", BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.strokeHi, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = Z + 12, Parent = panel }, { Kit.list(8), Kit.padding(12, 16, 14, 16) })
+	local foot = new("Frame", { Name = "Foot", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 13, Parent = panel }, { Kit.list(8), Kit.padding(10, 16, 14, 16) })
+	local strip = new("ScrollingFrame", { Name = "Weapons", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.35, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = Z + 11, Parent = root }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center), Kit.padding(4, 12, 4, 12) })
+	local words = new("TextLabel", { Name = "Says", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.7, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = Z + 9, Parent = root })
+
+	local wide = true
+	local tight = false -- (a phone held upright with a list open: the picture steps back, the strip goes)
+	local footH = 0
+	local pageH = 1080 -- (how high the page is, known once it is placed)
+	local function fitBody()
+		footH = Kit.measure(foot, "AbsoluteSize").Y
+		body.Position = UDim2.fromOffset(0, 0)
+		body.Size = UDim2.new(1, 0, 1, -footH)
+	end
+	-- (the page starts under Roblox's own buttons and the game's top row)
+	local function under(): number
+		local top = 58
+		pcall(function()
+			top = math.max(36, (game:GetService("GuiService"):GetGuiInset()).Y)
+		end)
+		return math.max(0, top - Kit.measure(screen, "AbsolutePosition").Y)
+	end
+	local function place()
+		local drop = under()
+		root.Position, root.Size = UDim2.fromOffset(0, drop), UDim2.new(1, 0, 1, -drop)
+		local full = Kit.measure(screen, "AbsoluteSize")
+		local s = Vector2.new(full.X, full.Y - drop)
+		if s.X < 2 then
 			return
 		end
-		message = { text = text, good = good == true }
-		if toast then
-			toast(text, if good then C.good else C.crimsonHi)
+		pageH = s.Y
+		wide = s.X >= 700 and s.X > s.Y * 1.1
+		local small = s.Y < 520
+		if wide then
+			local pw = math.clamp(math.floor(s.X * 0.35), 320, 430)
+			head.Size = UDim2.new(1, 0, 0, 52)
+			tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(10, 4), UDim2.new(0.5, 0, 0, 44)
+			purse.Position, purse.Size = UDim2.new(0.5, 10, 0, 0), UDim2.new(0.5, -74, 1, 0)
+			panel.Position, panel.Size = UDim2.new(1, -pw, 0, 52), UDim2.new(0, pw, 1, -52)
+			local sh = if small then 62 else 92
+			strip.Position, strip.Size = UDim2.new(0, 0, 1, -sh), UDim2.new(1, -pw, 0, sh)
+			stage.frame.Position, stage.frame.Size = UDim2.fromOffset(0, 52), UDim2.new(1, -pw, 1, -52 - sh)
+			words.Position, words.Size = UDim2.new(0, 18, 1, -sh - 12), UDim2.new(1, -pw - 130, 0, 44)
+		else
+			head.Size = UDim2.new(1, 0, 0, 92)
+			tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(6, 48), UDim2.new(1, -12, 0, 44)
+			purse.Position, purse.Size = UDim2.fromOffset(14, 0), UDim2.new(1, -76, 0, 50)
+			local sh = if tight then math.clamp(math.floor(s.Y * 0.22), 150, 300) else math.clamp(math.floor(s.Y * 0.32), 190, 420)
+			local strh = if tight then 0 else 66
+			stage.frame.Position, stage.frame.Size = UDim2.fromOffset(0, 92), UDim2.new(1, 0, 0, sh)
+			strip.Position, strip.Size = UDim2.fromOffset(0, 92 + sh), UDim2.new(1, 0, 0, strh)
+			panel.Position, panel.Size = UDim2.fromOffset(0, 92 + sh + strh), UDim2.new(1, 0, 1, -(92 + sh + strh))
+			words.Position, words.Size = UDim2.new(0, 14, 0, 92 + sh - 8), UDim2.new(1, -110, 0, 40)
 		end
+		strip.Visible = wide or not tight
+		purse.TextXAlignment = if wide then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		fitBody()
 	end
-	local craft: any = nil -- (the CRAFT tab's own view: crView)
-	local working=false
-	local function act(action: string, payload: any)
-		if working then return end
-		working=true
-		local success,res=pcall(call,action,payload)
-		working=false
-		if not success then say("Could not reach the forge. Try again.",false) render() return end
-		if res and res.forge then
-			view = res.forge
-		end
-		if res and res.craft then
-			craft = res.craft
-		end
-		if res then
-			say(res.toast or res.error, res.ok)
-			-- (a weapon that changed has a new id: follow it)
-			if res.ok and type(res.gear) == "string" then
-				chosen = res.gear
-                swap=nil
-				picked = nil
-			end
-		end
-		render()
-	end
+	local x = Kit.closeButton(head, ForgeUI.close, Z + 14)
+	x.Name = "Close"
+	x.Position = UDim2.new(1, -8, 0, 6)
 
-	-- ── pieces ──
-	local orderN = 0
-	local function nextOrder(): number
-		orderN += 1
-		return orderN
+	-- ── small pieces ──
+	local n = 0
+	local function order(): number
+		n += 1
+		return n
 	end
-	local function heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
-	end
-	local function note(text: string, color: Color3?)
-		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
-	end
-	local function button(parent: Instance, text: string, color: Color3, enabled: boolean, onClick: () -> (), order: number?): TextButton
-		local b = new("TextButton", {
-			Name = "Act",
-			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 42),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = (Kit.face(color, enabled)),
-			Text = text,
-			TextColor3 = select(2, Kit.face(color, enabled)),
-			FontFace = F.display,
-			TextSize = 12,
-			LayoutOrder = order or 2,
-			Parent = parent,
-		}, { Kit.corner(8), Kit.padding(0, 14, 0, 14) })
-		Motion.attach(b, { sound = "confirm" })
-		Motion.setEnabled(b, enabled)
-		b.Activated:Connect(function()
-			if enabled then
-				Motion.run(b, onClick)
+	local function empty(host: Instance)
+		for _, ch in host:GetChildren() do
+			if ch:IsA("GuiObject") then
+				ch:Destroy()
 			end
-		end)
-		return b
-	end
-	-- a cost, coloured by what you have: money, crystals, cores
-	local function costText(cost: any?): string
-		if not cost or not view then
-			return ""
 		end
-		local haveMoney = (view.money or 0) >= cost.money
-		local okCrystals = (view.crystals or 0) >= cost.crystals
+	end
+	local function say(host: Instance, name: string, text: string, size: number?, color: Color3?, font: any?): TextLabel
+		return Kit.text({ Name = name, Text = text, FontFace = font or F.uiMedium, TextSize = size or 14, TextColor3 = color or C.text, LayoutOrder = order(), ZIndex = Z + 14, Parent = host })
+	end
+	local function row(o: any): GuiObject
+		o.parent, o.order, o.zIndex = o.parent or body, order(), Z + 13
+		return Kit.row(o)
+	end
+	local function segments(items: any, at: string, onPick: (string) -> ())
+		Kit.segments({ parent = body, order = order(), zIndex = Z + 13, items = items, at = at, onPick = onPick })
+	end
+	-- a number before and after, large: the thing this step is about
+	local function change(label: string, a: string, b: string?, better: boolean?)
+		local f = new("Frame", { Name = "Change", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order(), ZIndex = Z + 13, Parent = body })
+		new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Size = UDim2.fromScale(0.42, 1), Text = label, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 14, Parent = f })
+		local text = if b and b ~= a then string.format('<font color="%s">%s</font>  →  <font color="%s">%s</font>', hex(C.sub), a, hex(if better == false then C.crimsonHi else C.good), b) else a
+		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromScale(0.42, 0), Size = UDim2.fromScale(0.58, 1), Text = text, RichText = true, FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 14, Parent = f })
+	end
+	local function plus(v: number?): string
+		return string.format("%+d%%", v or 0)
+	end
+	-- before and after of a weapon, only what moves
+	local function changes(a: any, b: any, all: boolean?)
+		if not a then
+			return
+		end
+		local bb = b or a
+		change("Power", num(a.power), num(bb.power), (bb.power or 0) >= (a.power or 0))
+		change("Damage", plus(a.damage), plus(bb.damage), (bb.damage or 0) >= (a.damage or 0))
+		if all or a.slots ~= bb.slots then
+			change("Enchant slots", tostring(a.slots or 1), tostring(bb.slots or 1), (bb.slots or 1) >= (a.slots or 1))
+		end
+		if (a.speed or 0) ~= (bb.speed or 0) then
+			change("Blow speed", plus(a.speed), plus(bb.speed), (bb.speed or 0) >= (a.speed or 0))
+		end
+		if (a.tough or 0) ~= (bb.tough or 0) then
+			change("Damage taken", plus(-(a.tough or 0)), plus(-(bb.tough or 0)), (bb.tough or 0) >= (a.tough or 0))
+		end
+		if (a.hit or 0) ~= (bb.hit or 0) then
+			change("Hit chance", string.format("%+.0f", a.hit or 0), string.format("%+.0f", bb.hit or 0), (bb.hit or 0) >= (a.hit or 0))
+		end
+	end
+	-- what it takes: a cell each, what is asked large, what you have under it
+	local function costs(cost: any?)
+		if not cost or not view then
+			return
+		end
 		local have = 0
 		for r = cost.coreGrade or 1, 6 do
 			have += (view.cores or {})[r] or 0
 		end
-		local okCores = have >= (cost.cores or 0)
-		local bits = {
-			string.format('<font color="%s">%s</font>', if haveMoney then "#eac86c" else "#e2564c", cash(cost.money)),
-			string.format('<font color="%s">%d crystals</font>', if okCrystals then "#8fd3ff" else "#e2564c", cost.crystals),
-		}
+		local cells = { { "won", cashShort(cost.money), cashShort(view.money), (view.money or 0) >= cost.money, C.money } }
+		if (cost.crystals or 0) > 0 then
+			table.insert(cells, { "crystals", num(cost.crystals), num(view.crystals), (view.crystals or 0) >= cost.crystals, CRYSTAL })
+		end
 		if (cost.cores or 0) > 0 then
-			table.insert(bits, string.format('<font color="%s">%d %s-rank core%s+</font>', if okCores then "#c8a2ff" else "#e2564c", cost.cores, LETTERS[cost.coreGrade] or "?", if cost.cores == 1 then "" else "s"))
+			table.insert(cells, { (LETTERS[cost.coreGrade or 1] or "E") .. " cores", tostring(cost.cores), tostring(have), have >= cost.cores, CORE })
 		end
-		return table.concat(bits, "  ·  ")
+		local f = new("Frame", { Name = "Cost", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = order(), ZIndex = Z + 14, Parent = foot })
+		for i, c in cells do
+			local cell = new("Frame", { Name = "Cell_" .. c[1], BackgroundColor3 = if c[4] then C.panelHi else C.crimsonHi:Lerp(C.panelLo, 0.72), BorderSizePixel = 0, Position = UDim2.new((i - 1) / #cells, if i > 1 then 3 else 0, 0, 0), Size = UDim2.new(1 / #cells, -4, 1, 0), ZIndex = Z + 14, Parent = f }, { Kit.corner(8) })
+			new("TextLabel", { Name = "Ask", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 20), Text = c[2], FontFace = F.uiBold, TextSize = 17, TextScaled = false, TextColor3 = if c[4] then c[5] else C.crimsonHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 15, Parent = cell })
+			new("TextLabel", { Name = "Have", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -12, 0, 16), Text = (if c[4] then "of " else "only ") .. c[3] .. " " .. c[1], FontFace = F.uiMedium, TextSize = 12, TextColor3 = if c[4] then C.sub else C.crimsonHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 15, Parent = cell })
+		end
 	end
-	-- a number that changes: "9.5 → 12.6" (green when it goes up)
-	local function delta(label: string, a: any, b: any, suffix: string?): string?
-		if a == b then
-			return nil
-		end
-		return string.format('%s %s<font color="#7ac28c"> → %s</font>', label, tostring(a) .. (suffix or ""), tostring(b) .. (suffix or ""))
+	local function up(s: string): string
+		return string.upper(string.sub(s, 1, 1)) .. string.sub(s, 2)
 	end
-	local function previewLine(now: any, after: any): string
-		local bits = {}
-		for _, d in {
-			delta("Power", now.power, after.power),
-			delta("Damage +", now.damage, after.damage, "%"),
-			delta("Attack", now.attack, after.attack),
-			delta("Hit chance +", now.hit, after.hit, "%"),
-			delta("Damage taken -", now.tough, after.tough, "%"),
-			delta("Swing speed +", now.speed, after.speed, "%"),
-			delta("Slots", now.slots, after.slots),
-			delta("Worth", cashShort(now.worth), cashShort(after.worth)),
-		} do
-			if d then
-				table.insert(bits, d)
-			end
+	-- the one thing to do. why: what stops it (away from a forge comes first)
+	local function primary(text: string, ok: any, why: string?, onClick: () -> (), away: boolean?)
+		local stop = if away ~= false and view and view.away then view.away elseif not ok then (why or "Not now.") else nil
+		if stop then
+			say(foot, if away ~= false and view and view.away then "Away" else "Why", up(stop), 13, C.crimsonHi)
 		end
-		return table.concat(bits, "  ·  ")
+		Kit.button({ name = "Do", text = text, style = "primary", enabled = stop == nil and not working, size = UDim2.new(1, 0, 0, Theme.buttonH.big), order = order(), zIndex = Z + 14, sound = "confirm", parent = foot, onClick = onClick })
 	end
-	-- a block: a row with a coloured edge, text on the left, actions on the right (under on a phone)
-	local function block(edge: Color3, lines: { any }, actions: ((Frame) -> ())?): Frame
-		local r = HunterUi.row(body, nextOrder(), edge, nil)
-		Kit.padding(8, 10, 8, 12).Parent = r
-		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
-		for i, l in lines do
-			if type(l) == "function" then
-				l(r, i)
-			else
-				Kit.text({
-					Name = l.name or "Line",
-					Text = l.text,
-					FontFace = l.font or F.uiMedium,
-					TextSize = l.size or 13,
-					TextColor3 = l.color or C.sub,
-					LayoutOrder = i,
-					Size = UDim2.new(1, 0, 0, 0),
-					Parent = r,
-				})
-			end
+	local function second(host: Instance, items: any)
+		local f = new("Frame", { Name = "More", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order(), ZIndex = Z + 14, Parent = host })
+		for i, it in items do
+			Kit.button({ name = it.name, text = it.text, style = it.style or "ghost", enabled = it.ok ~= false and not working, plain = true, textSize = 14, position = UDim2.new((i - 1) / #items, if i > 1 then 4 else 0, 0, 0), size = UDim2.new(1 / #items, -4, 1, 0), zIndex = Z + 14, parent = f, onClick = it.onClick })
 		end
-		if actions then
-			local side = new("Frame", {
-				Name = "Actions",
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 46),
-				LayoutOrder = 100,
-				Parent = r,
-			}, {
-				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			actions(side)
-		end
-		return r
-	end
-
-	-- (away from a forge the screen can be looked at, but every step waits: it says where to go)
-	local AWAY_SHORT = "Walk to a forge first: Market Street's weaponsmith, a city's forge stall, or your home anvil."
-	local function can(ok: any, why: string?): (boolean, string?)
-		if view and view.away then
-			return false, AWAY_SHORT
-		end
-		if ok == true then
-			return true, nil
-		end
-		return false, why or "You can't do that yet."
-	end
-	-- a line under a button that can't be pressed: what's missing, and where to get it
-	local function whyLine(why: string?): any
-		return { name = "Why", text = "Can't yet: " .. tostring(why), color = C.crimsonHi, size = 12 }
 	end
 
 	local function find(gear: string?): any
@@ -275,684 +280,894 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		return nil
 	end
-
-	-- the weapon's card: badge, name, stars, family, enchant chips, its numbers
-	local function card(w: any)
-		local color = if w.shiny then GOLD else STAR_COLOR[w.stars or 1] or C.text
-		local row = HunterUi.row(body, nextOrder(), color, nil)
-		if w.shiny then
-			HunterUi.glow(row, GOLD, 0.1)
-		end
-		-- the weapon itself, turning (drag it), with its grade's badge on its corner
-		local pv = if narrow then 96 else 132
-		ItemPreview.weapon(row, w.gear or "", { name = "WeaponPreview", size = UDim2.fromOffset(pv, pv), position = UDim2.fromOffset(10, 10), corner = 8, drag = true })
-		local badge = HunterUi.rankBadge(w.grade or "E", 30)
-		badge.Position = UDim2.fromOffset(4, pv - 18)
-		badge.Parent = row
-		Kit.raise(badge, 4)
-		-- (the lines go in a column of their own, beside the model)
-		local r = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Position = UDim2.fromOffset(pv + 20, 0), Size = UDim2.new(1, -(pv + 20), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
-		Kit.padding(10, 12, 10, 0).Parent = r
-		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
-		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })
-		Kit.text({ Name = "Facts", Text = string.format('%s · %s-grade %s · %s · %d of %d enchant slots used', WeaponCard.stars(w.stars, w.shiny), w.grade or "?", string.lower(w.family or ""), string.lower(w.element or "none") .. " element", (w.stats or {}).used or 0, w.slots or 1), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
-		WeaponCard.chips(r, w.enchants, { order = 3 })
-		-- (weapon levels) its level, and how far to the next
-		if w.level then
-			local lv = w.level
-			Kit.text({
-				Name = "WeaponLevel",
-				Text = if lv.need > 0
-					then string.format('<font color="#8fd3ff"><b>Level %d</b></font> · +%d%% weapon power · %d / %d XP to level %d. It grows as you fight with it: hits, kills, Gates cleared.', lv.level, lv.bonus, lv.into, lv.need, lv.level + 1)
-					else string.format('<font color="#8fd3ff"><b>Level %d (max)</b></font> · +%d%% weapon power. It has grown as far as a weapon grows.', lv.level, lv.bonus),
-				FontFace = F.uiMedium,
-				TextSize = 12,
-				TextColor3 = C.sub,
-				LayoutOrder = 3,
-				Parent = r,
-			})
-		end
-		-- (buffs) its own buff, and the one the next star would bring
-		WeaponCard.buffLine(r, w.buff, { order = 4, textSize = 13 })
-		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(5, (w.stars or 1) + 1))) })
-		-- (its passive, what it does in these hands, and the marks its stat has passed)
-		local pv2, hands = w.passive, w.hands
-		if pv2 then
-			WeaponCard.buffLine(r, { name = pv2.name .. (if (pv2.rank or 0) > 0 then " " .. ({ "I", "II", "III" })[pv2.rank] else " (asleep)"), text = pv2.text, kind = "passive" }, { order = 5, textSize = 13, name = "Passive", lead = "Passive ·" })
-		end
-		if hands then
-			local bits = { string.format('<font color="#8fd3ff"><b>In your hands</b></font> · a blow <b>%d</b> · a move <b>%d</b>', hands.blow or 0, hands.move or 0) }
-			if not hands.met then
-				table.insert(bits, string.format('<font color="#e2564c">%s. Until then it loses %d%% of its power and its passive sleeps.</font>', hands.why or "It asks for more than you have", hands.lost or 0))
-			end
-			if hands.stepStat then
-				table.insert(bits, if hands.stepNext
-					then string.format("%s %d of %d: at %d the weapon itself counts %d%% more (step %d of %d).", hands.stepStat, hands.stepHave or 0, hands.stepNext, hands.stepNext, hands.stepGives or 20, (hands.steps or 0) + 1, hands.stepsMost or 4)
-					else string.format("%s %d: every step reached, +%d%% on the weapon itself.", hands.stepStat, hands.stepHave or 0, (hands.steps or 0) * (hands.stepGives or 20)))
-			end
-			Kit.text({ Name = "InHands", Text = table.concat(bits, "\n"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 5, Parent = r })
-		end
-		local st = w.stats or {}
-		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = r }, {
-			-- (a phone's column beside the model is narrow: two across in it, not one long stack)
-			new("UIGridLayout", { CellSize = if narrow then UDim2.new(0.5, -3, 0, 42) else UDim2.fromOffset(132, 42), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i, cell in {
-			{ "POWER", string.format("%d", st.power or 0) },
-			{ "DAMAGE", "+" .. tostring(st.damage or 0) .. "%" },
-			{ "ATTACK", tostring(st.attack or 0) .. " " .. string.upper(string.sub(st.stat or "", 1, 3)) },
-			{ "HIT CHANCE", if (st.hit or 0) > 0 then "+" .. tostring(st.hit) .. "%" else "0%" },
-			{ "DEFENSE", if (st.tough or 0) > 0 then "+" .. tostring(st.tough) .. "%" else "0%" },
-			{ "SWING SPEED", if (st.speed or 0) > 0 then "+" .. tostring(st.speed) .. "%" else "0%" },
-			{ "WORTH", cashShort(st.worth) },
-			-- (weapon levels) how far it has grown with use
-			{ "LEVEL", if w.level then string.format("%d / %d", w.level.level, w.level.max) else "1" },
-		} do
-			new("Frame", { Name = "Stat", LayoutOrder = i, BackgroundColor3 = C.panelLo, Parent = grid }, {
-				Kit.corner(6),
-				new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -12, 0, 14), Text = cell[1], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint }),
-				new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 19), Size = UDim2.new(1, -12, 0, 20), Text = cell[2], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text }),
-			})
+	local function note(text: string?, good: boolean?)
+		if text and toast then
+			toast(text, if good then C.good else C.crimsonHi)
 		end
 	end
-
-	local function weaponPage()
+	-- (which line she has today: by the weapon and what it carries, not by chance each time)
+	local function speak(kind: string?)
+		if not FPlace or not view or view.mine or mode == "enchant" then
+			words.Text = ""
+			return
+		end
 		local w = find(chosen)
-		if not w then
-			note("You have no weapon yet. Buy one on the BUY tab (the shop's own stock), or find one in a Gate.")
-			block(FORGE, { { text = "Weapons for sale, at the shop's prices.", color = C.text } }, function(side)
-				button(side, "GO TO BUY", FORGE, true, function()
-					tab = "buy"
-					m.setTab("buy")
-					render()
-				end)
-			end)
-			return
-		end
-		card(w)
-		-- stars
-		if w.forge then
-			heading(string.format("STAR %d OF 5   •   +1 SLOT",w.stars+1),GOLD)
-			local okF, whyF = can(w.forgeOk, w.forgeWhy)
-			local lines: { any } = {
-				{ name = "Preview", text = previewLine(w.stats, w.forgeStats), color = C.text },
-				{ name = "Cost", text = "Costs " .. costText(w.forge) },
-			}
-			if not okF then
-				table.insert(lines, whyLine(whyF))
-			end
-			block(FORGE, lines, function(side)
-				button(side, "FORGE ★", FORGE, okF, function()
-					act("fgForge", { gear = w.gear })
-				end)
-			end)
-		else
-			heading("★★★★★   /   MASTERWORK",GOLD)
-			note("Starfall unlocked • Every fifth direct hit deals 50% extra damage, plus 5% per enchant level on the weapon (up to 150% extra).", C.faint)
-		end
-		-- the enchants on it
-		heading(string.format("ENCHANTS: %d / %d", #(w.enchants or {}), w.slots or 1))
-		for _, e in w.enchants or {} do
-			local col = WeaponCard.rgb(e.color)
-			local lines: { any } = {
-				{ name = "EnchantName", text = string.format('<font color="%s"><b>%s</b></font>: %s', hex(col), e.name, e.desc), color = C.text, font = F.uiMedium, size = 14 },
-			}
-			if e.raise then
-				table.insert(lines, { name = "Raise", text = string.format("Raise to %s (%s): %s", e.nextName or "the next level", e.nextDesc or "", costText(e.raise)) })
-				local pv = previewLine(w.stats, e.raiseStats or w.stats)
-				if pv ~= "" then
-					table.insert(lines, { name = "RaisePreview", text = pv, color = C.text, size = 12 })
-				end
-			else
-				table.insert(lines, { name = "Raise", text = "Level V: as strong as an enchant gets.", color = C.faint })
-			end
-			table.insert(lines, { name = "Remove", text = "Take it off: " .. costText(e.remove) .. " (nothing comes back)", color = C.faint, size = 12 })
-			local okR, whyR = can(e.raiseOk, e.raiseWhy)
-			local okX, whyX = can(e.removeOk, e.removeWhy)
-			if e.raise and not okR then
-				table.insert(lines, whyLine("raise: " .. tostring(whyR)))
-			end
-			if not okX and (okR or not e.raise or whyX ~= whyR) then
-				table.insert(lines, whyLine("remove: " .. tostring(whyX)))
-			end
-			block(col, lines, function(side)
-				if e.raise then
-					button(side, "RAISE", col, okR, function()
-						act("fgRaise", { gear = w.gear, enchant = e.id })
-					end, 1)
-				end
-				button(side, "REMOVE", C.crimson, okX, function()
-					act("fgRemove", { gear = w.gear, enchant = e.id })
-				end, 2)
-			end)
-		end
-		local free = (w.slots or 1) - #(w.enchants or {})
-		if swap and swap.gear~=w.gear then swap=nil picked=nil end
-        if #(w.enchants or {})>0 then
-            heading("SWAP • KEEP YOUR LEVEL")
-            note("Tap the enchant to replace, then pick a new one below. Pay the level I price once. Tap again to cancel.",C.text)
-            for _,old in w.enchants do
-                local on=swap and swap.id==old.id
-                local b=new("TextButton",{Text=(if on then "Replacing  " else "Swap  ")..old.name,FontFace=F.uiBold,TextSize=14,Size=UDim2.new(1,0,0,38),LayoutOrder=nextOrder(),BackgroundColor3=if on then GOLD else C.panelLo,TextColor3=if on then C.onAccent else C.text,Parent=body},{Kit.corner(8)})
-                b.Activated:Connect(function()
-                    swap=if on then nil else {id=old.id,lv=old.lv,gear=w.gear,name=old.name,param=old.param}
-                    picked=nil filter="All" render()
-                end)
-            end
-        end
-        if free > 0 or swap then
-            if swap then note("Replacing "..swap.name.." • keep level "..swap.lv,GOLD)
-            else note(string.format("%d free slot%s. A new enchant goes on at level I: %s", free, if free == 1 then "" else "s", costText(w.add)), C.text) end
-			-- the catalog: pick one, then confirm
-			local have = {}
-			for _, e in w.enchants or {} do
-				if not swap or swap.id~=e.id then have[e.id] = true end
-			end
-			local categories={keen="Hit",swift="Hit",ruin="Hit",precision="Hit",executioner="Hit",bane="Hit",gatebreaker="Hit",vigor="Guard",thorns="Guard",bulwark="Guard",leech="Guard"}
-			local filters=new("Frame",{Size=UDim2.new(1,0,0,46),BackgroundTransparency=1,LayoutOrder=nextOrder(),Parent=body})
-			for i,name in {"All","Hit","Guard","Skills"} do
-				local on=name==filter
-				local b=new("TextButton",{Text=name,FontFace=F.uiBold,TextSize=13,Position=UDim2.fromScale((i-1)*.25,0),Size=UDim2.new(.25,-4,0,42),BackgroundColor3=if on then GOLD else C.panelLo,TextColor3=if on then C.onAccent else C.text,Parent=filters},{Kit.corner(8)})
-				b.Activated:Connect(function() filter=name picked=nil render() end)
-			end
-			local grid = new("Frame", { Name = "Catalog", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-				new("UIGridLayout", { CellSize = UDim2.new(if narrow then .5 else .25,-6,0,46), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			for i, e in (view and view.catalog) or {} do
-				if filter~="All" and (categories[e.id] or "Skills")~=filter then continue end
-				local col = WeaponCard.rgb(e.color)
-				local taken = have[e.id] == true or (swap and swap.id==e.id and swap.param==e.param)
-				local on = picked == e.key
-				local b = new("TextButton", {
-					Name = "Pick_" .. e.key,
-					LayoutOrder = i,
-					AutoButtonColor = false,
-					BackgroundColor3 = if on then col:Lerp(Color3.new(0, 0, 0), 0.35) else C.panelLo,
-					Text = string.upper((string.gsub(e.name, "%s+I$", ""))),
-					TextColor3 = if taken then C.faint else col:Lerp(Color3.new(1, 1, 1), 0.25),
-					FontFace = F.displayMed,
-					TextSize = 11,
-					TextWrapped = true,
-					Parent = grid,
-				}, { Kit.corner(6), Kit.stroke(if on then Color3.new(1, 1, 1) else col, 1, if on then 0.2 else 0.6), Kit.padding(0, 6, 0, 6) })
-				b.Activated:Connect(function()
-					if not taken then
-						picked = e.key
-						render()
-					end
-				end)
-			end
-			local p = nil
-			for _, e in (view and view.catalog) or {} do
-				if e.key == picked then
-					p = e
-				end
-			end
-			if p then
-                if swap then
-                    p=table.clone(p)
-                    local enc=WeaponCard.forge().Enchants
-                    p.lv=swap.lv
-                    p.name=enc.name(p)
-                    p.desc=enc.describe(p)
-                end
-				local col = WeaponCard.rgb(p.color)
-				local lines: { any } = {
-					{ name = "Picked", text = string.format('<font color="%s"><b>%s</b></font>: %s', hex(col), p.name, p.desc), color = C.text, size = 14 },
-				}
-				-- (what it does to this weapon's numbers, worked out here with the shared Forge)
-				local W, Fg = WeaponCard.weapons(), WeaponCard.forge()
-				if W and Fg then
-					local okP, after = pcall(function()
-						local base, stars, shiny, list = W.parse(w.gear)
-						local more = table.clone(list or {})
-						if swap then
-                            for i,e in more do if e.id==swap.id then table.remove(more,i) break end end
-                        end
-                        table.insert(more, { id = p.id, param = p.param, lv = if swap then swap.lv else 1 })
-						return Fg.stats(W.gearId(base, stars, shiny, more))
-					end)
-					if okP and after then
-						local pv = previewLine(w.stats, after)
-						table.insert(lines, { name = "PickedPreview", text = if pv ~= "" then pv else "Its effect is in the fight itself (above), not in these numbers.", color = C.text, size = 12 })
-					end
-				end
-				table.insert(lines, { name = "Cost", text = "Costs " .. costText(w.add) })
-				local okE, whyE = can(w.addOk, w.addWhy)
-				if not okE then
-					table.insert(lines, whyLine(whyE))
-				end
-				block(col, lines, function(side)
-					button(side, if swap then "SWAP" else "ENCHANT", col, okE, function()
-						act("fgEnchant", { gear = w.gear, key = p.key, replaceId=swap and swap.id })
-					end)
-				end)
-			else
-				note("Pick an enchant above to see what it does on this weapon.", C.faint)
-			end
-		else
-			note(if w.forge then "Forge another star to open a slot." else "All slots full. Tap a swap button above to change your build.",C.faint)
-		end
+		local k = kind or (if not w then "empty" elseif #(w.enchants or {}) > 0 and (w.stars or 1) < 3 then "charged" elseif (w.stars or 1) >= 5 then "best" elseif (w.stars or 1) >= 2 then "starred" else "plain")
+		words.Text = string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), FPlace.SMITH.name, FPlace.says(k, if w then #w.gear + (w.stars or 1) else 0))
 	end
 
-	local function workshop()
-        heading("Workshop   /   "..tostring(view.actions).." actions left",FORGE)
-        note(string.format("%d frames   •   %d lenses   •   %d crystals",view.frames or 0,view.lenses or 0,view.crystals or 0))
-        if (view.actions or 0)<=0 then
-            note("Can't work yet: no actions left this year. AGE UP for more.",C.crimsonHi)
-        end
-        for _,job in {{"frames","Shape frames","Strength"},{"lenses","Polish lenses","Intelligence"}} do
-            block(FORGE,{{text=job[2],size=15,color=C.text},{text="1 action pays 2M won and 2 parts. Earn 3 at 60 "..job[3]..".",size=13}},function(side)
-                button(side,"WORK",FORGE,(view.actions or 0)>0,function() act("fgWorkshop",{job=job[1]}) end)
-            end)
-        end
-        heading("Blueprints",GOLD)
-        note("3 clears + 60 STR or INT craft 2-star gear. After 6 A/S clears, elite blueprints craft 3-star gear.")
-        for _,r in view.recipes or {} do
-            block(if r.elite then GOLD else FORGE,{{text=r.name,size=15,color=C.text},
-                {text=string.format("%d frames  •  %d lenses  •  %s",r.frames,r.lenses,if r.elite then "48 crystals + 2 S cores" else "6 crystals"),size=13}},function(side)
-                button(side,"CRAFT",FORGE,true,function() act("fgWorkshop",{job=r.base}) end)
-            end)
-        end
-    end
-    -- ── CRAFT: mana crystals as materials ──
-	local CRYSTAL = Color3.fromRGB(143, 211, 255)
-	local CAT_NAMES = { part = "PARTS", weapon = "WEAPONS", armor = "ARMOUR", charm = "ACCESSORIES", scroll = "SCROLLS" }
-	local function craftPage()
-		if not craft then
-			note("Counting your crystals...")
+	-- ── asking the server ──
+	local function ask(action: string, payload: any): any
+		if working then
+			return nil
+		end
+		working = true
+		local okC, res = pcall(call, action, payload)
+		working = false
+		if not okC or type(res) ~= "table" then
+			note("Could not reach the forge. Try again.", false)
+			return nil
+		end
+		if res.forge then
+			view = res.forge
+		end
+		if res.craft then
+			craft = res.craft
+		end
+		return res
+	end
+	-- a step that is done and then shown: act "star" or "enchant"
+	local function show(res: any, act: string, o: any)
+		if not res then
+			render()
 			return
 		end
-		heading(string.format("CRAFT   /   %d of %d crafts left this year", craft.left or 0, craft.cap or 0), CRYSTAL)
-		note(craft.where or "", C.sub)
-		local at = craft.at or {}
-		note(if at.forge and at.assoc then "At a forge and the Association's bench: everything can be made here." elseif at.forge then "At a forge. Some scrolls are made at the Association's bench (the HQ)." elseif at.assoc then "At the Association's bench. Gear and parts are made at a forge." else "Not at a bench. Walk to a forge or to the Association's bench at the HQ.", if at.forge or at.assoc then C.good else C.crimsonHi)
-		heading("YOUR CRYSTALS", CRYSTAL)
-		for _, row in craft.crystals or {} do
-			local bits = {}
-			for g = 1, 6 do
-				table.insert(bits, LETTERS[g] .. " " .. tostring(row.n[g] or 0))
+		if not res.ok or type(res.gear) ~= "string" then
+			note(res.error, false)
+			Motion.sound("deny")
+			render()
+			return
+		end
+		chosen = res.gear
+		picked, swapping, armed = nil, false, nil
+		-- (while it runs the page waits: one line, no buttons)
+		empty(foot)
+		n = 900
+		say(foot, "Working", o.line, 14, C.sub)
+		words.Text = ""
+		fitBody()
+		o.to = res.gear
+		o.short = view.seen and view.seen[act]
+		o.done = function(good: number)
+			if not root.Parent then
+				return
 			end
-			local col = Color3.fromRGB(row.color[1], row.color[2], row.color[3])
-			block(col, {
-				{ name = "Kind", text = string.format('<font color="%s"><b>%s</b></font>   %s', hex(col), row.name, table.concat(bits, "  ·  ")), color = C.text, size = 14 },
-				{ name = "From", text = "From " .. tostring(row.from) .. ".", size = 12 },
-			}, function(side)
-				local shown = 0
-				for g = 1, 5 do
-					if (row.n[g] or 0) >= (craft.ratio or 4) and shown < 3 then
-						shown += 1
-						button(side, string.format("REFINE %d %s INTO 1 %s", craft.ratio or 4, LETTERS[g], LETTERS[g + 1]), CRYSTAL, true, function()
-							act("crRefine", { kind = row.kind, grade = g })
-						end, g)
-					end
-				end
-				if shown == 0 then
-					Kit.text({ Name = "NoRefine", Text = string.format("Refining takes %d of one grade.", craft.ratio or 4), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), Parent = side })
+			note(res.toast, true)
+			render()
+			speak(if act == "star" then (if good >= 3 then "well" else "struck") else nil)
+			task.spawn(function()
+				local after = ask("fgStruck", { act = act, n = good })
+				if after and after.forge and root.Parent and not stage.busy() then
+					render()
 				end
 			end)
 		end
-		local parts = {}
-		for _, p in craft.parts or {} do
-			table.insert(parts, string.format("%s %d", p.name, p.n))
-		end
-		note("Parts: " .. table.concat(parts, "  ·  "), C.text)
-		heading("YOUR SCROLLS", GOLD)
-		if #(craft.scrolls or {}) == 0 then
-			note("No scrolls yet. Craft one below: magic scrolls, weapon scrolls and dungeon scrolls.", C.faint)
-		end
-		for _, sc in craft.scrolls or {} do
-			local lines: { any } = {
-				{ name = "ScrollName", text = string.format("<b>%s</b>  ·  x%d  ·  %s", sc.name, sc.n, if sc.kind == "consumable" then "consumable" else sc.kind .. " scroll"), color = C.text, size = 14 },
-				{ name = "ScrollLine", text = sc.line, size = 12 },
-			}
-			if not sc.ok then
-				table.insert(lines, whyLine(sc.why))
-			end
-			block(GOLD, lines, function(side)
-				button(side, "USE", GOLD, sc.ok == true, function()
-					act("crUse", { id = sc.id })
-				end)
-			end)
-		end
-		for _, b in craft.buffs or {} do
-			note(string.format("Working on you: %s (%d Gate%s left)", b.name, b.gates or 1, if (b.gates or 1) == 1 then "" else "s"), C.good)
-		end
-		for _, cat in { "part", "scroll", "weapon", "armor", "charm" } do
-			heading(CAT_NAMES[cat], FORGE)
-			for _, r in craft.recipes or {} do
-				if r.cat == cat then
-					local lines: { any } = {
-						{ name = "RecipeName", text = "<b>" .. r.name .. "</b>", color = C.text, size = 14 },
-					}
-					if r.line then
-						table.insert(lines, { name = "RecipeLine", text = r.line, size = 12 })
-					end
-					table.insert(lines, { name = "Needs", text = "Needs: " .. tostring(r.needs), size = 12, color = C.text })
-					for i, miss in r.missing or {} do
-						if i <= 3 then
-							table.insert(lines, { name = "Missing", text = (if i == 1 then "Can't yet: " else "Also: ") .. miss, color = C.crimsonHi, size = 12 })
-						end
-					end
-					block(if r.ok then C.good else FORGE, lines, function(side)
-						button(side, "CRAFT", FORGE, r.ok == true, function()
-							act("crCraft", { id = r.id })
-						end)
-					end)
-				end
-			end
+		if act == "star" then
+			stage.strike(o)
+		else
+			stage.bind(o)
 		end
 	end
-    local function listPage()
-		if not view or #view.weapons == 0 then
-			note("You don't have any weapons. Buy one on the BUY tab (the shop's own stock); Gates drop the rest.")
-			return
+	local function simple(action: string, payload: any)
+		local res = ask(action, payload)
+		if res then
+			note(res.toast or res.error, res.ok)
+			if res.ok then
+				if type(res.gear) == "string" then
+					chosen = res.gear
+				end
+				armed = nil
+				Motion.sound("purchase")
+			end
 		end
-		for _, w in view.weapons do
-			local color = if w.shiny then GOLD else STAR_COLOR[w.stars or 1] or C.text
-			local on = w.gear == chosen
-			block(if on then FORGE else color, {
-				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), w.name, if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Facts", text = string.format("%s · %s-grade %s · power %d · %d of %d slots%s", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1, if w.level then " · level " .. tostring(w.level.level) else ""), size = 12 },
-				function(r, i)
-					WeaponCard.chips(r, w.enchants, { order = i })
-				end,
-				function(r, i)
-					if w.buff then
-						WeaponCard.buffLine(r, w.buff, { order = i })
-					else
-						WeaponCard.buffLine(r, w.forgeBuff, { order = i, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(5, (w.stars or 1) + 1))) })
-					end
-				end,
-			}, function(side)
-				button(side, if on then "CHOSEN" else "FORGE THIS", FORGE, not on, function()
-					chosen = w.gear
-                    swap=nil
-					picked = nil
-					tab = "weapon"
-					m.setTab("weapon")
-					render()
-				end)
-			end)
-		end
+		render()
 	end
 
-	-- ── BUY: materials the Forge sells, and the shop's weapons at the shop's prices ──
-	local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer" }
-	local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
-	local buyClass: string? = nil -- (nil: the life's own class, if it has one; "all": every class)
-	local sellArmed: string? = nil -- (SELL asks twice: the weapon id armed by the first press)
-	local function buyPage()
-		local sup = view.supply
-		if sup then
-			heading("SUPPLIES: MATERIALS FOR THE FORGE", GOLD)
-			note(string.format("Dearer than a Gate gives them, and only %d crystals and %d cores a year (AGE UP for more). This year: %d crystals and %d cores left.", sup.perYear.crystals, sup.perYear.cores, sup.crystalsLeft, sup.coresLeft))
-			for _, n in { 1, 5 } do
-				local price = sup.crystal * n
-				local ok, why = can(sup.crystalsLeft >= n and (view.money or 0) >= price, if sup.crystalsLeft < n then (if sup.crystalsLeft <= 0 then "none left this year. AGE UP for more, or pick them up in Gates." else "only " .. sup.crystalsLeft .. " left this year.") else "you need " .. cash(price) .. ". Gates, bounties and city events pay.")
-				local lines: { any } = {
-					{ name = "Supply", text = string.format('<font color="#8fd3ff"><b>%d mana crystal%s</b></font> for %s', n, if n == 1 then "" else "s", cash(price)), color = C.text, size = 14 },
-				}
-				if not ok then
-					table.insert(lines, whyLine(why))
-				end
-				block(Color3.fromRGB(143, 211, 255), lines, function(side)
-					button(side, "BUY", FORGE, ok, function()
-						act("fgSupply", { kind = "crystals", n = n })
-					end)
-				end)
-			end
-			for _, c in sup.cores or {} do
-				local ok, why = can(sup.coresLeft > 0 and (view.money or 0) >= c.price, if sup.coresLeft <= 0 then "none left this year. AGE UP for more, or beat a Gate's boss." else "you need " .. cash(c.price) .. ". Gates, bounties and city events pay.")
-				local lines: { any } = {
-					{ name = "Supply", text = string.format('<font color="#c8a2ff"><b>%s-rank monster core</b></font> for %s', c.grade, cash(c.price)), color = C.text, size = 14 },
-				}
-				if not ok then
-					table.insert(lines, whyLine(why))
-				end
-				block(Color3.fromRGB(200, 162, 255), lines, function(side)
-					button(side, "BUY", FORGE, ok, function()
-						act("fgSupply", { kind = "core", grade = c.gradeN })
-					end)
-				end)
-			end
+	-- ── FORGE ──
+	local function title(w: any)
+		say(body, "Weapon", plainName(w.name), 22, C.text, F.title)
+		local lv = w.level
+		say(body, "Facts", string.format('<font color="%s">%s</font>   %s-grade %s%s', hex(if w.shiny then C.money else C.accentHi), stars(w.stars), w.grade, string.lower(w.family or ""), if w.shiny then ", shiny" else ""), 14, C.sub)
+		if lv then
+			say(body, "Level", if lv.level >= lv.max then string.format("Level %d, the highest: +%d%% weapon power", lv.level, lv.bonus) else string.format("Level %d from use: +%d%% weapon power", lv.level, lv.bonus), 13, C.faint)
 		end
-		heading("WEAPONS: THE SHOP'S STOCK", FORGE)
-		note("The same weapons and prices as the shop. A weapon you buy goes in your hand if it's empty, else in your stash: equip it from INVENTORY. Any weapon you own can be forged, in hand or in the stash.")
-		-- a class to look at (your own first)
-		local pick = buyClass or view.class or "all"
-		local chips = new("Frame", { Name = "Classes", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 96 else 104, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i, c in { "all", table.unpack(CLASS_ORDER) } do
-			local on = pick == c
-			local b = new("TextButton", {
-				Name = "Class_" .. c,
-				LayoutOrder = i,
-				AutoButtonColor = false,
-				BackgroundColor3 = if on then FORGE else C.panelLo,
-				Text = if c == "all" then "ALL" else string.upper(CLASS_NAMES[c] or c),
-				TextColor3 = if on then C.onAccent else C.text,
-				FontFace = F.displayMed,
-				TextSize = 11,
-				Parent = chips,
-			}, { Kit.corner(6), Kit.stroke(if on then FORGE else C.stroke, 1, 0.5) })
-			b.Activated:Connect(function()
-				buyClass = c
+	end
+	local function forgePage()
+		if view.armor then
+			segments({ { "weapon", "Weapon" }, { "armour", "Armour" } }, part.forge, function(id)
+				part.forge, pick = id, nil
 				render()
 			end)
 		end
-		local shown = 0
-		for _, row in view.shop or {} do
-			if pick ~= "all" and row.class ~= pick then
-				continue
+		if part.forge == "armour" and view.armor then
+			local a = view.armor
+			say(body, "Weapon", a.name, 22, C.text, F.title)
+			say(body, "Facts", string.format('<font color="%s">%s</font>   every six runes add a star', hex(C.accentHi), stars(a.stars)), 14, C.sub)
+			local at = pick and pick.kind == "rune" and pick.id
+			for _, r in a.rows do
+				if not at and r.cost then
+					at = r.key
+				end
 			end
-			shown += 1
-			local color = if row.shiny then GOLD else STAR_COLOR[row.stars or 1] or C.text
-			local ok, why = can(row.enabled, row.reason)
-			local lines: { any } = {
-				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), row.name, if row.shelf then ' <font color="#ffc85a">(this year only)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Facts", text = string.format("%s · %s-grade %s · %s · power %s · %s", WeaponCard.stars(row.stars or 1, row.shiny), row.grade or "?", string.lower(row.family or ""), CLASS_NAMES[row.class or ""] or "any class", tostring(row.power or "?"), cash(row.price)), size = 12 },
-			}
-			if not ok then
-				table.insert(lines, whyLine(why))
+			for _, r in a.rows do
+				row({ name = "Rune_" .. r.key, title = r.name, sub = r.text, value = string.format("%d / 5", r.level), selected = r.key == at, valueColor = if r.level >= 5 then C.accentHi else nil, onClick = function()
+					pick = { kind = "rune", id = r.key }
+					render()
+				end })
+				if r.key == at then
+					if r.cost then
+						costs(r.cost)
+						primary("Set rune " .. (r.level + 1), r.ok, r.why, function()
+							local res = ask("fgForge", { gear = a.id, ward = r.key, level = r.level })
+							if res then
+								note(res.toast or res.error, res.ok)
+								Motion.sound(if res.ok then "equip" else "deny")
+							end
+							render()
+						end)
+					else
+						say(foot, "Full", "This rune is complete.", 14, C.sub)
+					end
+				end
 			end
-			block(color, lines, function(side)
-				button(side, "BUY", FORGE, ok, function()
-					act("fgBuy", { id = row.id })
-				end)
-			end)
-		end
-		if shown == 0 then
-			note(if pick == "all" then "Nothing for sale this year." else "No " .. (CLASS_NAMES[pick] or pick) .. " weapons for sale this year. Try ALL.", C.faint)
-		end
-	end
-	-- ── SELL: your weapons, for what the workshop pays ──
-	local function sellPage()
-		heading("SELL TO THE WORKSHOP", FORGE)
-		note(string.format("The workshop pays about a third of a weapon's worth (and a quarter of what its enchants cost). For more, list it on the Hunters' Market, which keeps %d%%.", math.floor(((view.economy and view.economy.fee) or 0.1) * 100 + 0.5)))
-		if #(view.sell or {}) == 0 then
-			note("You have no weapons to sell.", C.faint)
 			return
 		end
-		for _, row in view.sell or {} do
-			local color = if row.shiny then GOLD else STAR_COLOR[row.stars or 1] or C.text
-			local ok, why = can(row.enabled, row.reason)
-			local armed = sellArmed == row.id
-			local lines: { any } = {
-				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), row.name, if row.inHand then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Pay", text = "The workshop pays " .. cash(row.pay) .. ".", size = 12 },
-			}
-			if not ok then
-				table.insert(lines, whyLine(why))
-			elseif armed then
-				table.insert(lines, { name = "Sure", text = "Press SURE? SELL to sell it. Nothing comes back.", color = C.crimsonHi, size = 12 })
+		local w = find(chosen)
+		if not w then
+			say(body, "Weapon", "No weapon yet", 22, C.text, F.title)
+			Kit.empty(body, "Buy your first one here. Gates give the rest.", order())
+			primary("Go to the shop", true, nil, function()
+				mode = "shop"
+				tabs.set("shop")
+				render()
+			end, false)
+			return
+		end
+		title(w)
+		if w.forge then
+			Kit.section(body, "Star " .. ((w.stars or 1) + 1), order())
+			changes(w.stats, w.forgeStats)
+			if w.forgeBuff then
+				say(body, "ForgeBuff", string.format('It also gains <font color="%s">%s</font>: %s', hex(C.accentHi), w.forgeBuff.name, w.forgeBuff.text), 14, C.text)
 			end
-			block(color, lines, function(side)
-				button(side, if armed then "SURE? SELL" else "SELL", if armed then C.crimson else FORGE, ok, function()
-					if sellArmed ~= row.id then
-						sellArmed = row.id
+			costs(w.forge)
+			primary("Forge star " .. ((w.stars or 1) + 1), w.forgeOk, w.forgeWhy, function()
+				show(ask("fgForge", { gear = w.gear }), "star", { line = "The step is done and paid. Watch it take." })
+			end)
+		else
+			Kit.section(body, "Masterwork", order())
+			changes(w.stats, nil, true)
+			say(body, "Starfall", "All five stars. Every fifth blow that lands is a Starfall: half as strong again, and more for each enchant level on it.", 14, C.text)
+			say(foot, "Full", "Nothing left to forge on this one. The circle can still change it.", 14, C.sub)
+		end
+		-- (its passive, and what it does in these hands: Hunter/WeaponTraits, Forge.inHands)
+		local pv, hands = w.passive, w.hands
+		if pv then
+			say(body, "Passive", string.format('<font color="%s">%s%s</font>: %s', hex(C.accentHi), pv.name, if (pv.rank or 0) > 0 then " " .. (ROMAN[pv.rank] or "") else ", asleep", pv.text), 13, C.sub)
+		end
+		if hands then
+			say(body, "InHands", string.format("In your hands a blow does %s, a move %s.", num(hands.blow), num(hands.move)), 13, C.sub)
+			if not hands.met then
+				say(body, "Weak", string.format("%s. Until then it loses %d%% of its power and its passive sleeps.", hands.why or "It asks for more than you have", hands.lost or 0), 13, C.crimsonHi)
+			elseif hands.stepNext then
+				say(body, "Step", string.format("%s %d of %d: then the weapon counts %d%% more.", hands.stepStat, hands.stepHave or 0, hands.stepNext, hands.stepGives or 20), 13, C.faint)
+			end
+		end
+		if w.buff then
+			say(body, "Buff", string.format('<font color="%s">%s</font>: %s', hex(C.accentHi), w.buff.name, w.buff.text), 13, C.sub)
+		end
+	end
+
+	-- ── ENCHANT ──
+	local function listOf(w: any): { any }
+		local _, _, _, list = WeaponCard.weapons().parse(w.gear)
+		return list or {}
+	end
+	-- the weapon's numbers with one more (or another) enchant on it
+	local function after(w: any, e: any, without: string?): any
+		local W = WeaponCard.weapons()
+		if not W or not Fg then
+			return nil
+		end
+		local okP, v = pcall(function()
+			local base, st, shiny, list = W.parse(w.gear)
+			local more = {}
+			for _, q in list or {} do
+				if q.id ~= without then
+					table.insert(more, q)
+				end
+			end
+			table.insert(more, e)
+			return Fg.stats(W.gearId(base, st, shiny, more), (w.level and w.level.bonus or 0) / 100)
+		end)
+		return if okP then v else nil
+	end
+	-- the pairs one more enchant would make with what is on the weapon
+	local function newPairs(w: any, e: any, without: string?): { any }
+		if not Ench then
+			return {}
+		end
+		local more, had = {}, {}
+		for _, q in listOf(w) do
+			if q.id ~= without then
+				table.insert(more, q)
+			end
+		end
+		for _, p in Ench.pairs(more) do
+			had[p.id] = true
+		end
+		table.insert(more, e)
+		local out = {}
+		for _, p in Ench.pairs(more) do
+			if not had[p.id] then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	local function onSocket(i: number)
+		socket, family, picked, swapping, armed = i, nil, nil, false, nil
+		render()
+	end
+	local function enchantPage()
+		local w = find(chosen)
+		if not w then
+			Kit.empty(body, "The circle needs a weapon. Buy one in the shop, or find one in a Gate.", order())
+			return
+		end
+		local slots = w.slots or 1
+		local on = w.enchants or {}
+		if not socket or socket > slots then
+			socket = math.min(#on + 1, slots)
+		end
+		-- (filled from the first: a press on a further empty one is the next empty one)
+		local at = math.min(socket :: number, #on + 1)
+		if not tight then
+			say(body, "Weapon", plainName(w.name), 22, C.text, F.title)
+		end
+		local line = string.format("%d of %d slots filled.", #on, slots)
+		if slots < 5 and w.forge then
+			line ..= " Each star opens one more."
+		end
+		if not tight then
+			say(body, "Facts", line, 14, C.sub)
+		end
+		for _, p in if tight then {} else w.pairs or {} do
+			say(body, "Pair", string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), p.name, p.line), 14, C.text)
+		end
+		local e = on[at]
+		if e and not swapping then
+			local col = WeaponCard.rgb(e.color)
+			Kit.section(body, "Slot " .. at, order())
+			say(body, "EnchantName", string.format('<font color="%s">%s</font>', hex(col), e.name), 22, C.text, F.title)
+			say(body, "EnchantDesc", up(e.desc) .. ".", 14)
+			local d = Ench and Ench.byId[e.id]
+			if d and d.price then
+				say(body, "Price", "The price: " .. d.price .. ".", 14, C.crimsonHi)
+			end
+			if e.raise then
+				say(body, "Next", string.format('Next, %s: <font color="%s">%s</font>.', ROMAN[(e.lv or 1) + 1] or "", hex(C.good), e.nextDesc or ""), 14)
+				if e.raiseStats and w.stats and e.raiseStats.power ~= w.stats.power then
+					changes(w.stats, e.raiseStats)
+				end
+				costs(e.raise)
+				primary("Raise to " .. (ROMAN[(e.lv or 1) + 1] or ""), e.raiseOk, e.raiseWhy, function()
+					show(ask("fgRaise", { gear = w.gear, enchant = e.id }), "enchant", { socket = at, color = col, lv = (e.lv or 1) + 1, slots = slots, line = "It is done and paid. The stone goes back in." })
+				end)
+			else
+				say(foot, "Full", "Level V: as strong as an enchant gets.", 14, C.sub)
+			end
+			second(foot, {
+				{ name = "Swap", text = "Put another here", onClick = function()
+					swapping, family, picked, armed = true, nil, nil, nil
+					render()
+				end },
+				{ name = "TakeOff", text = if armed == e.id then "Sure? " .. cashShort((e.remove or {}).money) else "Take it off", style = if armed == e.id then "danger" else "ghost", ok = view.away == nil, onClick = function()
+					if armed ~= e.id then
+						armed = e.id
+						renderFoot()
 						render()
 						return
 					end
-					sellArmed = nil
-					act("fgSell", { id = row.id })
-				end)
-			end)
-		end
-	end
-
-	local function armorPage()
-		local a=view.armor
-		heading("ARMOUR   /   "..(a and a.name.."  "..string.rep("★",a.stars or 1) or "Nothing equipped"),GOLD)
-		if not a then
-			note("Equip armour in Gear. Try a Raid Vest from the shop or find coats and shells in Gate crystals.",C.text)
+					if not e.removeOk then
+						note(e.removeWhy and up(e.removeWhy) or "Not now.", false)
+						return
+					end
+					simple("fgRemove", { gear = w.gear, enchant = e.id })
+				end },
+			})
 			return
 		end
-		note("Every 6 rune upgrades add a star, up to 5. Each extra star cuts monster damage by 1.5%. Defensive runes reduce monster damage by up to 32% combined.")
-		for _,row in a.rows do
-			local ok,why=can(row.ok,row.why)
-			local color=if row.level==5 then GOLD elseif ok then C.good else C.sub
-			local lines={
-				{text=row.name.."    "..string.rep("◆ ",row.level)..string.rep("◇ ",5-row.level),color=color,font=F.uiBold,size=15},
-				{text=row.text,color=C.text},
-				{text=if row.cost then costText(row.cost) else "Complete",color=GOLD},
-			}
-			if row.cost and not ok then table.insert(lines,whyLine(why)) end
-			block(color,lines,if row.cost then function(side)
-				button(side,"Upgrade to "..(row.level+1),color,ok,function()
-					act("fgForge",{gear=a.id,ward=row.key,level=row.level})
-				end)
-			end else nil)
+		-- something to put in
+		local without = if swapping and e then e.id else nil
+		if tight then
+			-- (the row "All families" says where you are)
+		elseif swapping and e then
+			Kit.section(body, "In place of " .. e.name, order())
+			say(body, "SwapNote", "The new one keeps level " .. (ROMAN[e.lv or 1] or "I") .. ".", 14, C.sub)
+		else
+			Kit.section(body, "Slot " .. at .. " is free", order())
 		end
-	end
-	local function rulesPage()
-		heading("PICK A WEAPON IN BAG")
-		note("Every step at the Forge is certain. You see the cost before the button; pay it and the weapon is changed, every time. No failures, no breaks, nothing sold for Robux.", C.text)
-		heading("STARS")
-		note("Five stars give ×2.55 base power. Each new star opens one more enchant slot. A Shiny weapon has one slot more and costs half as much again to forge.")
-		heading("ENCHANTS")
-		note("One slot per star, plus one for Shiny. One of each enchant a weapon. Levels I to V, each dearer than the last (×1, ×2, ×4, ×9, ×20), and dearer on a higher-grade weapon. Taking one off costs too, and nothing comes back. Enchants stay on the weapon wherever it goes: your stash, the Market, an heir.")
-		heading("MATERIALS")
-		note("Mana crystals: every Gate has them (a shard of each crystal you collect in the city, chests, cleared Gates, a raid's spoils). Monster cores: a Gate's boss carries one, graded by the Gate; every third chest holds one too. A step on a weapon takes cores of its grade or better (the lowest are used first). The first star (★ to ★★) and enchant levels I and II need no cores at all. The Forge also sells both, on the BUY tab: dear, and only so many a year.")
-		heading("WEAPON LEVELS")
-		note("A weapon grows as you use it: every hit, every monster it finishes, every Gate it clears. Each level past the first adds 1% to its damage, up to level 20. Stars, enchants and shine stay as they are, and the level stays with the weapon when you forge it.")
-		heading("WHERE TO WORK")
-		note("You can look at this screen anywhere, but you work at a forge: the weaponsmith on Market Street (the Forge marker on the city map), a forge stall in another city, or the forge bench in your own home.")
-		heading("THE MARKET")
-		note(string.format("The Hunters' Market keeps %d%% of every sale. An enchanted weapon sells with its enchants.", math.floor(((view and view.economy and view.economy.fee) or 0.1) * 100 + 0.5)))
-	end
-
-	render = function()
-		for _, ch in body:GetChildren() do
-			if not (ch:IsA("UIListLayout") or ch:IsA("UIPadding")) then
-				ch:Destroy()
+		local has = {}
+		for _, q in on do
+			if q.id ~= without then
+				has[q.id] = q
 			end
 		end
-		orderN = 0
-		if not view then
-			note("Loading the Forge...")
+		local fams = (Ench and Ench.FAMILIES) or {}
+		if not family then
+			for _, f in fams do
+				local names = {}
+				for _, id in f.ids do
+					if has[id] then
+						table.insert(names, has[id].name .. " is on it")
+					end
+				end
+				local dot = new("Frame", { Name = "Dot", BackgroundColor3 = WeaponCard.rgb(f.color), BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(14, 14) })
+				row({ name = "Family_" .. f.id, icon = dot, title = f.name, sub = if #names > 0 then names[1] else f.line, open = true, onClick = function()
+					family, picked = f.id, nil
+					render()
+				end })
+			end
+			if swapping then
+				second(foot, { { name = "Keep", text = "Keep " .. (e and e.name or "it"), onClick = function()
+					swapping = false
+					render()
+				end } })
+			end
 			return
 		end
-		if not chosen or not find(chosen) then
-			chosen = view.weapons[1] and view.weapons[1].gear
+		local fam: any = nil
+		for _, f in fams do
+			if f.id == family then
+				fam = f
+			end
 		end
-		local cores = {}
-		for r = 1, 6 do
-			table.insert(cores, LETTERS[r] .. " " .. tostring((view.cores or {})[r] or 0))
+		row({ name = "Back", title = "All families", sub = fam.name .. ": " .. fam.line, onClick = function()
+			family, picked = nil, nil
+			render()
+		end })
+		local inFam = {}
+		for _, id in fam.ids do
+			inFam[id] = true
 		end
-		sub.Text = string.format(
-			'Money <font color="#ffc85a"><b>%s</b></font>  ·  Mana crystals <font color="#8fd3ff"><b>%d</b></font>  ·  Monster cores <font color="#c8a2ff">%s</font>',
-			cash(view.money),
-			view.crystals or 0,
-			table.concat(cores, ", ")
-		)
-		if narrow then
-			sub.Text=string.format("%s    •    %d crystals",cash(view.money),view.crystals or 0)
-			note("Cores   "..table.concat(cores,"   "),C.sub)
+		local lv = if without and e then e.lv or 1 else 1
+		for _, c in view.catalog or {} do
+			if inFam[c.id] then
+				local col = WeaponCard.rgb(c.color)
+				local taken = has[c.id] ~= nil or (without == c.id and e ~= nil and e.param == c.param)
+				local blocked = fam.id == "great" and w.great and w.great ~= without
+				local d = { id = c.id, param = c.param, lv = lv }
+				local sub = up(if Ench then Ench.describe(d) else c.desc)
+				local makes = if taken or blocked then {} else newPairs(w, d, without)
+				if #makes > 0 then
+					sub ..= string.format('\n<font color="%s">Pairs: %s</font>', hex(C.accentHi), makes[1].name)
+				end
+				local dot = new("Frame", { Name = "Dot", BackgroundColor3 = col, BackgroundTransparency = if taken then 0.6 else 0, BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(12, 12) })
+				row({ name = "Pick_" .. c.key, icon = dot, title = string.gsub(c.name, "%s+I$", ""), sub = if taken then "Already on this weapon" else sub, selected = picked == c.key, enabled = not taken, height = if #makes > 0 then 74 else nil, onClick = function()
+					picked = c.key
+					render()
+				end })
+				if picked == c.key and not taken then
+					local great = fam.id == "great"
+					local def = Ench and Ench.byId[c.id]
+					if def and def.price then
+						say(foot, "Price", "The price: " .. def.price .. ".", 14, C.crimsonHi)
+					end
+					for _, p in makes do
+						say(foot, "Pair", string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), p.name, p.line), 13, C.text)
+					end
+					local st = after(w, d, without)
+					if st and w.stats and st.power ~= w.stats.power then
+						say(foot, "Damage", string.format('Power %s  →  <font color="%s">%s</font>', num(w.stats.power), hex(if st.power > w.stats.power then C.good else C.crimsonHi), num(st.power)), 14, C.text, F.uiBold)
+					end
+					costs(if great then w.addGreat else w.add)
+					local okAdd, whyAdd = if great then w.addGreatOk else w.addOk, if great then w.addGreatWhy else w.addWhy
+					if blocked then
+						okAdd, whyAdd = false, "One great enchant a weapon. Swap the one it has."
+					end
+					primary(if without then "Swap it in" else "Set it in the circle", okAdd, whyAdd, function()
+						show(ask("fgEnchant", { gear = w.gear, key = c.key, replaceId = without }), "enchant", { socket = at, color = col, lv = lv, slots = slots, line = "It is done and paid. The stone comes down." })
+					end)
+				end
+			end
 		end
-		if message then
-			Kit.text({ Name = "Message", Text = message.text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if message.good then C.good else C.crimsonHi, LayoutOrder = nextOrder(), Parent = body })
-		end
-		-- (away from a forge: where to go, before anything else)
-		if tab == "craft" then
-			-- (the CRAFT tab says where its own benches are)
-		elseif view.away then
-			block(C.crimson, { { name = "Away", text = view.away, color = C.text, size = 13 } }, nil)
-		elseif view.at then
-			note(if view.at == "home" then "At your own anvil, at home." else "At the forge.", C.good)
-		end
-		if tab == "weapon" then
-			weaponPage()
-		elseif tab=="armor" then armorPage()
-		elseif tab=="workshop" then workshop()
-		elseif tab == "craft" then
-			craftPage()
-        elseif tab == "list" then
-			listPage()
-		elseif tab == "buy" then
-			buyPage()
-		elseif tab == "sell" then
-			sellPage()
-		else
-			rulesPage()
+		if not picked then
+			say(foot, "PickOne", "Pick one to see what it takes.", 14, C.sub)
 		end
 	end
 
-	m.tab("weapon", "WEAPON", function()
-		tab = "weapon"
+	-- ── CRAFT ──
+	local CATS = { { "weapon", "Weapons" }, { "armor", "Armour" }, { "charm", "Accessories" }, { "scroll", "Scrolls" }, { "part", "Parts" } }
+	local function isPick(kind: string, id: any): boolean
+		return pick ~= nil and pick.kind == kind and pick.id == id
+	end
+	local function choose(kind: string, id: any)
+		pick, armed = { kind = kind, id = id }, nil
 		render()
-	end)
-	m.tab("armor","ARMOUR",function()
-		tab="armor"
+	end
+	local function craftPage()
+		segments({ { "recipes", "Recipes" }, { "crystals", "Crystals" }, { "scrolls", "Scrolls" }, { "work", "Work" } }, part.craft, function(id)
+			part.craft, pick = id, nil
+			render()
+		end)
+		if part.craft == "work" then
+			say(body, "Actions", string.format("%d action%s left this year. You have %d frames and %d lenses.", view.actions or 0, if view.actions == 1 then "" else "s", view.frames or 0, view.lenses or 0), 14, C.sub)
+			for _, j in { { "frames", "Shape frames", "Strength" }, { "lenses", "Polish lenses", "Intelligence" } } do
+				row({ name = "Job_" .. j[1], title = j[2], sub = "One action: 2 million won and 2 parts, 3 at 60 " .. j[3], selected = isPick("job", j[1]), onClick = function()
+					choose("job", j[1])
+				end })
+				if isPick("job", j[1]) then
+					primary("Work the shift", (view.actions or 0) > 0, "No actions left this year. Age up for more.", function()
+						simple("fgWorkshop", { job = j[1] })
+					end)
+				end
+			end
+			Kit.section(body, "Blueprints", order())
+			for _, r in view.recipes or {} do
+				row({ name = "Blueprint_" .. r.base, title = r.name, sub = string.format("%d frames, %d lenses, %s", r.frames, r.lenses, if r.elite then "48 crystals and 2 S cores" else "6 crystals"), selected = isPick("blueprint", r.base), onClick = function()
+					choose("blueprint", r.base)
+				end })
+				if isPick("blueprint", r.base) then
+					local short = (view.frames or 0) < r.frames or (view.lenses or 0) < r.lenses or (view.crystals or 0) < (if r.elite then 48 else 6)
+					primary("Build it", not short, "You are short of parts. Work a shift for frames and lenses; Gates give crystals.", function()
+						simple("fgWorkshop", { job = r.base })
+					end)
+				end
+			end
+			if not pick then
+				say(foot, "PickOne", "Three clears and 60 Strength or Intelligence make two-star gear.", 13, C.faint)
+			end
+			return
+		end
+		if not craft then
+			Kit.empty(body, "Counting your crystals...", order())
+			return
+		end
+		if part.craft == "crystals" then
+			for _, r in craft.crystals or {} do
+				local got = {}
+				for g = 1, 6 do
+					if (r.n[g] or 0) > 0 then
+						table.insert(got, string.format("%s %d", LETTERS[g], r.n[g]))
+					end
+				end
+				local dot = new("Frame", { Name = "Dot", BackgroundColor3 = Color3.fromRGB(r.color[1], r.color[2], r.color[3]), BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(12, 12) })
+				row({ name = "Crystal_" .. r.kind, icon = dot, title = r.name, sub = if #got > 0 then table.concat(got, "   ") else "None yet. From " .. tostring(r.from), selected = isPick("crystal", r.kind), onClick = function()
+					choose("crystal", r.kind)
+				end })
+				if isPick("crystal", r.kind) then
+					say(foot, "From", "From " .. tostring(r.from) .. ".", 13, C.sub)
+					local ratio = craft.ratio or 4
+					local some = 0
+					for g = 5, 1, -1 do
+						local times = (r.n[g] or 0) // ratio
+						if times > 0 and some < 2 then
+							some += 1
+							local row2 = { { name = "Refine" .. g, text = string.format("%d %s to 1 %s", ratio, LETTERS[g], LETTERS[g + 1]), style = "secondary", onClick = function()
+								simple("crRefine", { kind = r.kind, grade = g })
+							end } }
+							if times > 1 then
+								table.insert(row2, { name = "RefineAll" .. g, text = string.format("%d %s to %d %s", times * ratio, LETTERS[g], times, LETTERS[g + 1]), style = "secondary", onClick = function()
+									simple("crRefine", { kind = r.kind, grade = g, n = times })
+								end })
+							end
+							second(foot, row2)
+						end
+					end
+					if some > 0 then
+						say(foot, "RefineNote", "There is a small fee. A higher grade works where a lower one is asked.", 13, C.faint)
+					else
+						say(foot, "NoRefine", string.format("Refining turns %d of one grade into 1 of the next.", craft.ratio or 4), 13, C.faint)
+					end
+				end
+			end
+			return
+		end
+		if part.craft == "scrolls" then
+			if #(craft.scrolls or {}) == 0 then
+				Kit.empty(body, "No scrolls. They are made under Recipes.", order())
+			end
+			for _, sc in craft.scrolls or {} do
+				row({ name = "Scroll_" .. sc.id, title = sc.name, sub = sc.line, value = "x" .. sc.n, selected = isPick("scroll", sc.id), onClick = function()
+					choose("scroll", sc.id)
+				end })
+				if isPick("scroll", sc.id) then
+					primary("Use it", sc.ok, sc.why, function()
+						simple("crUse", { id = sc.id })
+					end, false)
+				end
+			end
+			for _, b in craft.buffs or {} do
+				say(body, "Buff", string.format("Working on you: %s, %d Gate%s left", b.name, b.gates or 1, if (b.gates or 1) == 1 then "" else "s"), 13, C.good)
+			end
+			return
+		end
+		say(body, "CraftsLeft", string.format("%d of %d crafts left this year.", craft.left or 0, craft.cap or 0), 14, C.sub)
+		-- (what can be made now comes first)
+		local ready = 0
+		for _, r in craft.recipes or {} do
+			if r.ok then
+				ready += 1
+			end
+		end
+		local function recipe(r: any)
+			row({ name = "Recipe_" .. r.id, title = r.name, sub = r.line or tostring(r.needs), value = if r.ok then "Ready" else nil, valueColor = C.good, selected = isPick("recipe", r.id), onClick = function()
+				choose("recipe", r.id)
+			end })
+			if isPick("recipe", r.id) then
+				say(foot, "Needs", "Takes " .. tostring(r.needs) .. "." .. (if r.parts then string.format(" The %d missing part%s are made on the way.", r.parts, if r.parts == 1 then "" else "s") else ""), 14, C.text)
+				primary("Craft it", r.ok, (r.missing or {})[1], function()
+					local res = ask("crCraft", { id = r.id })
+					if res then
+						note(res.toast or res.error, res.ok)
+						if res.ok then
+							Motion.sound("unlock")
+							stage.flash()
+						end
+					end
+					render()
+				end, false)
+			end
+		end
+		if ready > 0 then
+			Kit.section(body, "You can make these now", order())
+			for _, r in craft.recipes or {} do
+				if r.ok then
+					recipe(r)
+				end
+			end
+		end
+		for _, cat in CATS do
+			local some = false
+			for _, r in craft.recipes or {} do
+				if r.cat == cat[1] and not r.ok then
+					if not some then
+						some = true
+						Kit.section(body, cat[2], order())
+					end
+					recipe(r)
+				end
+			end
+		end
+		if not pick then
+			say(foot, "PickOne", "Pick something to see what it takes.", 14, C.sub)
+		end
+	end
+
+	-- ── SHOP ──
+	local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer" }
+	local function grid(): Frame
+		local cell = 84
+		return new("Frame", { Name = "Stock", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order(), ZIndex = Z + 13, Parent = body }, {
+			new("UIGridLayout", { CellSize = UDim2.fromOffset(cell, cell), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+	end
+	local function tile(host: Instance, r: any, letter: string?, line: string, warn: boolean, onClick: () -> ()): TextButton
+		local rar = ItemPreview.rarity(r.stars or 1, r.shiny)
+		local t, picture = Kit.itemTile({ parent = host, name = "Item_" .. r.id, size = 84, order = order(), zIndex = Z + 13, color = rar.color, letter = letter, note = line, warn = warn, selected = pick ~= nil and pick.id == r.id, onClick = onClick })
+		ItemPreview.lazy(picture, r.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = Z + 14 })
+		return t
+	end
+	local function shopPage()
+		segments({ { "buy", "Buy" }, { "sell", "Sell" }, { "materials", "Materials" } }, part.shop, function(id)
+			part.shop, pick, armed = id, nil, nil
+			render()
+		end)
+		if part.shop == "materials" then
+			local sup = view.supply
+			if not sup then
+				Kit.empty(body, "Nothing to sell you this year.", order())
+				return
+			end
+			say(body, "Supplies", string.format("Dearer than a Gate gives them. This year she still has %d crystals and %d cores.", sup.crystalsLeft, sup.coresLeft), 14, C.sub)
+			for _, k in { 1, 5, 20 } do
+				local price = sup.crystal * k
+				local ok = sup.crystalsLeft >= k and (view.money or 0) >= price
+				row({ name = "Supply_" .. k, title = string.format("%d mana crystal%s", k, if k == 1 then "" else "s"), value = cashShort(price), valueColor = C.money, selected = isPick("crystals", k), onClick = function()
+					choose("crystals", k)
+				end })
+				if isPick("crystals", k) then
+					primary("Buy for " .. cash(price), ok, if sup.crystalsLeft < k then "She has no more this year. Gates give them." else "You need " .. cash(price) .. ".", function()
+						simple("fgSupply", { kind = "crystals", n = k })
+					end)
+				end
+			end
+			for _, c in sup.cores or {} do
+				row({ name = "Core_" .. c.grade, title = c.grade .. "-rank monster core", value = cashShort(c.price), valueColor = C.money, selected = isPick("core", c.gradeN), onClick = function()
+					choose("core", c.gradeN)
+				end })
+				if isPick("core", c.gradeN) then
+					primary("Buy for " .. cash(c.price), sup.coresLeft > 0 and (view.money or 0) >= c.price, if sup.coresLeft <= 0 then "She has no more this year. Every Gate's boss carries one." else "You need " .. cash(c.price) .. ".", function()
+						simple("fgSupply", { kind = "core", grade = c.gradeN })
+					end)
+				end
+			end
+			return
+		end
+		if part.shop == "sell" then
+			if #(view.sell or {}) == 0 then
+				Kit.empty(body, "You have no weapon to sell.", order())
+				return
+			end
+			say(body, "SellNote", "The workshop pays about a third of what a weapon is worth. The Auction House can pay more.", 14, C.sub)
+			local g = grid()
+			for _, r in view.sell do
+				tile(g, r, nil, if r.inHand then "in hand" else cashShort(r.pay), false, function()
+					choose("sell", r.id)
+				end)
+				if isPick("sell", r.id) then
+					say(foot, "WeaponName", plainName(r.name) .. "  " .. string.rep(STAR, r.stars or 1), 17, C.text, F.title)
+					say(foot, "Pay", "The workshop pays " .. cash(r.pay) .. ".", 14, C.sub)
+					primary(if armed == r.id then "Sure? It is gone for good" else "Sell it", r.enabled, r.reason, function()
+						if armed ~= r.id then
+							armed = r.id
+							render()
+							return
+						end
+						simple("fgSell", { id = r.id })
+						pick = nil
+						render()
+					end)
+				end
+			end
+			if not pick then
+				say(foot, "PickOne", "Pick one to see what it brings.", 14, C.sub)
+			end
+			return
+		end
+		local mine = view.class
+		if mine then
+			segments({ { "mine", CLASS_NAMES[mine] or mine }, { "all", "Every class" } }, if everyClass then "all" else "mine", function(id)
+				everyClass, pick = id == "all", nil
+				render()
+			end)
+		end
+		local g = grid()
+		local shown = 0
+		for _, r in view.shop or {} do
+			if everyClass or not mine or r.class == mine then
+				shown += 1
+				tile(g, r, r.grade, if r.owned then "yours" else cashShort(r.price), r.enabled == false and not r.owned, function()
+					choose("buy", r.id)
+				end)
+				if isPick("buy", r.id) then
+					local w = nil
+					for _, q in view.weapons do
+						if q.equipped then
+							w = q
+						end
+					end
+					say(foot, "WeaponName", plainName(r.name) .. "  " .. string.rep(STAR, r.stars or 1), 17, C.text, F.title)
+					say(foot, "Facts", string.format("%s-grade %s, %s%s", r.grade or "?", string.lower(r.family or "weapon"), if r.class then "for a " .. (CLASS_NAMES[r.class] or r.class) else "for anyone", if r.shelf then ". Only this year" else ""), 13, C.sub)
+					local a, b = w and w.stats, Fg and Fg.stats(r.id)
+					if b then
+						if a then
+							say(foot, "Compare", string.format('Power  yours %s   this <font color="%s">%s</font>', num(a.power), hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power)), 14, C.text, F.uiBold)
+						else
+							say(foot, "Compare", "Power " .. num(b.power), 14, C.text, F.uiBold)
+						end
+					end
+					primary("Buy for " .. cash(r.price), r.enabled, r.reason, function()
+						simple("fgBuy", { id = r.id })
+					end)
+				end
+			end
+		end
+		if shown == 0 then
+			Kit.empty(body, "Nothing for sale this year. Try every class.", order())
+		elseif not pick then
+			say(foot, "PickOne", "Pick one: it goes on the anvil, beside yours.", 14, C.sub)
+		end
+	end
+
+	-- ── HOW IT WORKS ──
+	local function helpPage()
+		say(body, "Weapon", "How the forge works", 22, C.text, F.title)
+		for _, t in {
+			{ "Nothing here can fail", "You see what a step takes and what it gives. Pay it, and it is done." },
+			{ "Stars", "Five of them. Each makes the weapon stronger and opens one enchant slot. A shiny weapon has one slot more." },
+			{ "Enchants", "One of each, levels I to V. Some make a pair that does more. One great enchant a weapon: strong, with a price in the fight." },
+			{ "Crystals and cores", "Every Gate gives crystals. Its boss carries a core. The first star and enchant levels I and II need no core." },
+			{ "Weapon levels", "A weapon grows with use, up to level 20. Strikes in time at the anvil help a little." },
+			{ "Where", "The smith on Market Street, a stall in every city, or a forge of your own." },
+		} do
+			say(body, "HelpHead", t[1], 14, C.accentHi, F.uiBold)
+			say(body, "HelpText", t[2], 14, C.sub)
+		end
+		primary("Back to the anvil", true, nil, function()
+			mode = "forge"
+			tabs.set("forge")
+			render()
+		end, false)
+	end
+
+	-- ── the strip of your weapons ──
+	local stripKey = ""
+	local tiles: { [string]: any } = {}
+	local function renderStrip()
+		local ids = {}
+		for _, w in view.weapons or {} do
+			table.insert(ids, w.gear)
+		end
+		local key = table.concat(ids, ",") .. (if wide then "w" else "t") .. (if pageH < 520 then "s" else "")
+		if key ~= stripKey then
+			stripKey = key
+			tiles = {}
+			empty(strip)
+			local px = if wide and pageH >= 520 then 80 else 54
+			for i, w in view.weapons or {} do
+				local rar = ItemPreview.rarity(w.stars or 1, w.shiny)
+				local t, picture = Kit.itemTile({ parent = strip, name = "Weapon_" .. i, size = px, order = i, zIndex = Z + 12, color = rar.color, letter = w.grade, note = if px >= 80 and w.equipped then "in hand" else nil, onClick = function()
+					if stage.busy() then
+						return
+					end
+					chosen, socket, family, picked, swapping, armed, pick = w.gear, nil, nil, nil, false, nil, nil
+					if mode == "shop" or mode == "craft" or mode == "help" then
+						mode = "forge"
+						part.forge = "weapon"
+						tabs.set("forge")
+					end
+					render()
+				end })
+				ItemPreview.lazy(picture, w.gear, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = Z + 13 })
+				tiles[w.gear] = { t, rar.color }
+			end
+		end
+		for id, t in tiles do
+			Kit.pickTile(t[1], id == chosen, t[2])
+		end
+	end
+
+	-- ── drawing it all ──
+	local lastPage = ""
+	renderFoot = function()
+		empty(foot)
+	end
+	render = function()
+		if not root.Parent or stage.busy() then
+			return
+		end
+		local page = mode .. "|" .. tostring(part[mode]) .. "|" .. tostring(family) .. "|" .. tostring(socket) .. "|" .. tostring(swapping)
+		local keep = if page == lastPage then body.CanvasPosition else Vector2.zero
+		lastPage = page
+		empty(body)
+		empty(foot)
+		n = 0
+		if not view then
+			Kit.empty(body, "The fire is coming up...", order())
+			return
+		end
+		local want = mode == "enchant" and family ~= nil or mode == "shop"
+		if want ~= tight then
+			tight = want
+			place()
+		end
+		if not chosen or not find(chosen) then
+			chosen = nil
+			for _, w in view.weapons or {} do
+				if w.equipped or not chosen then
+					chosen = w.gear
+				end
+			end
+		end
+		purse.Text = string.format('%s    <font color="%s">%s crystals</font>', cash(view.money), hex(CRYSTAL), num(view.crystals))
+		stage.setPlace(view.tier or 2, if view.mine then view.look else FPlace and FPlace.SMITH.look, not view.mine)
+		if mode == "enchant" then
+			enchantPage()
+		elseif mode == "craft" then
+			craftPage()
+		elseif mode == "shop" then
+			shopPage()
+		elseif mode == "help" then
+			helpPage()
+		else
+			forgePage()
+		end
+		-- the picture
+		local w = find(chosen)
+		if mode == "enchant" and w then
+			stage.sockets(w.enchants, w.slots or 1, math.min(socket or 1, #(w.enchants or {}) + 1), onSocket)
+			stage.scene("circle")
+			stage.weapon(chosen)
+			-- (the place takes the colour of the enchant you look at)
+			local on = (w.enchants or {})[socket or 0]
+			local tint = nil
+			for _, c in view.catalog or {} do
+				if picked and c.key == picked then
+					tint = c.color
+				end
+			end
+			if not tint and not family and on and not swapping then
+				tint = on.color
+			end
+			stage.tint(tint and WeaponCard.rgb(tint) or nil)
+		else
+			stage.scene("forge")
+			stage.weapon(if mode == "shop" and pick and (pick.kind == "buy" or pick.kind == "sell") then pick.id else chosen)
+		end
+		speak()
+		renderStrip()
+		fitBody()
+		body.CanvasPosition = keep
+	end
+
+	tabs = Kit.tabs({ parent = head, name = "Tabs", bg = C.panel, zIndex = Z + 13, items = { { "forge", "FORGE" }, { "enchant", "ENCHANT" }, { "craft", "CRAFT" }, { "shop", "SHOP" }, { "help", "?" } }, at = "forge", onPick = function(id)
+		if stage.busy() then
+			stage.skip()
+		end
+		mode, pick, armed = id, nil, nil
 		render()
+		if id == "craft" and not craft then
+			task.spawn(function()
+				if ask("crView", nil) then
+					render()
+				end
+			end)
+		end
+	end })
+	place()
+	Kit.onChange(root, "AbsoluteSize", function()
+		place()
+		if view then
+			renderStrip()
+		end
 	end)
-	m.tab("workshop","WORKSHOP",function()
-        tab="workshop"
-        render()
-    end)
-	m.tab("craft", "CRAFT", function()
-		tab = "craft"
-		render()
-		task.spawn(act, "crView", nil)
-	end)
-    m.tab("list", "BAG", function()
-		tab = "list"
-		render()
-	end)
-	m.tab("buy", "BUY", function()
-		tab = "buy"
-		render()
-	end)
-	m.tab("sell", "SELL", function()
-		tab = "sell"
-		sellArmed = nil
-		render()
-	end)
-	m.tab("rules", "HOW IT WORKS", function()
-		tab = "rules"
-		render()
-	end)
-	m.setTab("weapon")
+	Kit.onChange(foot, "AbsoluteSize", fitBody)
+	Motion.enter(panel, 0.98)
 	render()
 	if not first then
-		task.spawn(act, "fgOpen", nil)
+		task.spawn(function()
+			if ask("fgOpen", nil) then
+				render()
+			end
+		end)
 	end
+	-- (the names this screen's parts had before still open the right page)
+	local OLD = { weapon = { "forge", "weapon" }, armor = { "forge", "armour" }, list = { "forge", "weapon" }, workshop = { "craft", "work" }, buy = { "shop", "buy" }, sell = { "shop", "sell" }, rules = { "help" } }
 	return {
+		stage = stage,
 		select = function(gear: string)
-			chosen = gear
+			chosen, socket, picked, family, swapping = gear, nil, nil, nil, false
 			render()
 		end,
-		pick = function(key: string?)
-			picked = key
+		-- an enchant picked for the free slot (by its key), or a row on a CRAFT / SHOP page (kind, id)
+		pick = function(key: string?, id: any?)
+			if id ~= nil then
+				choose(key :: string, id)
+				return
+			end
+			mode, picked = "enchant", key
+			tabs.set("enchant")
+			local e = key and string.match(key, "^(%a+)")
+			family = e and Ench and Ench.familyOf[e] and Ench.familyOf[e].id or nil
 			render()
 		end,
+		socket = onSocket,
 		tab = function(id: string)
-			tab = id
-			m.setTab(id)
+			local t = OLD[id] or { id }
+			mode, pick = t[1], nil
+			if t[2] then
+				part[t[1]] = t[2]
+			end
+			tabs.set(mode)
 			render()
-			if id == "craft" and not craft then
-				task.spawn(act, "crView", nil)
+			if mode == "craft" and not craft then
+				task.spawn(function()
+					if ask("crView", nil) then
+						render()
+					end
+				end)
 			end
 		end,
 	}

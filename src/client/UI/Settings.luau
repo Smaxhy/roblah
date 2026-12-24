@@ -283,7 +283,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 		for _, group in Rules.GROUPS do
 			Sheets.sectionTitle(content, group, nextOrder())
 			for _, a in Rules.ACTIONS do
-				if a.group == group then
+				if a.group == group and not (Rules.hidden and Rules.hidden(a)) then
 					local holder = new("Frame", {
 						Name = "Bind_" .. a.id, BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
 						Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,

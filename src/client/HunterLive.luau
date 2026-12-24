@@ -158,6 +158,8 @@ function HunterLive.start(opts: any?)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
+	-- (the forges of the streets and of your home: their look is drawn here, near and far)
+	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -1464,10 +1466,11 @@ function HunterLive.start(opts: any?)
 		if (readyAt[slot] or 0) > os.clock() then
 			return
 		end
-		if manaNow() < ab.mana then
+		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
+		if manaNow() < need then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			abilitySfx("noMana", slot) -- (sfx)
 			return

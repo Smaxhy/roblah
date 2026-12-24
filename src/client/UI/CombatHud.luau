@@ -78,6 +78,14 @@ local new = Kit.new
 local CombatHud = {}
 CombatHud.__index = CombatHud
 
+-- what a move costs this Hunter now (Hollow Well, a great enchant, makes every one dearer: the
+-- server keeps the share on the character as MoveCost)
+local function mpOf(ab: any): number
+	local lp = game.Players.LocalPlayer
+	local ch = lp and lp.Character
+	return math.floor((ab.mana or 0) * (tonumber(ch and ch:GetAttribute("MoveCost")) or 1) + 0.5)
+end
+
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local RANKS = { "E", "D", "C", "B", "A", "S" }
 local SLOTS = { "Q", "E", "R", "T", "G" }
@@ -1821,7 +1829,7 @@ function CombatHud:paintBar()
 			u.glyph.Text = ""
 			u.tier.Text = RANKS[ab.tier] or ""
 			u.tier.TextColor3 = Theme.rankColors[ab.tier] or WHITE
-			u.cost.Text = string.format("%d MP", ab.mana or 0)
+			u.cost.Text = string.format("%d MP", mpOf(ab))
 			if u.name then
 				u.name.Text = ab.name
 			end
@@ -1859,7 +1867,7 @@ function CombatHud:paintCosts()
 		local id = self.s.slots[slot]
 		local ab = id and self.moveOf(id)
 		if ab then
-			local short = mana ~= nil and mana < (ab.mana or 0)
+			local short = mana ~= nil and mana < mpOf(ab)
 			u.cost.TextColor3 = if short then C.crimsonHi else Theme.tint.blue
 			MoveIcon.tint(u.icon, nil, if u.waiting then 0.75 elseif short then 0.6 else 0)
 			u.glyph.TextTransparency = if u.waiting then 0.75 elseif short then 0.55 else 0

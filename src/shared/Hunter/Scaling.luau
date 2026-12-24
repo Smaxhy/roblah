@@ -354,7 +354,7 @@ function Scaling.openBoss(rank: number, n: number, part: number?, floor: number?
 	return Scaling.typicalUnit(r) * O.rate[r] * math.max(floor or O.floor, n) * Scaling.openTime(n) * (part or 1)
 end
 
--- AN ISLAND'S ARC, once in two weeks: for a full crew of S-ranks with real builds, and most crews
+-- AN ISLAND'S ARC, one every six hours or so: for a full crew of S-ranks with real builds, and most crews
 -- lose it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
 -- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
 -- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;

@@ -313,9 +313,8 @@ EXPECT["combat-raid"] = function(h)
 			members += 1
 		end
 	end
-	-- (the two who need you first, and how many more there are)
+	-- (two at most: the two who need you first)
 	local want = 2
-	check(root ~= nil and #textsIn(root.Party, "^%+1 more$") == 1, "and one more behind them")
 	check(root ~= nil and root.Party.Visible and members == want, string.format("the party's frames (%d of %d)", members, want))
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
 end

@@ -29,7 +29,7 @@ end
 
 -- (the world, effects, pictures: their colours are paint)
 local PAINT = {}
-for name in string.gmatch("Movement LiveEvents FerryLights CrownFront UltimateStage DungeonMood Slipstream BossDance GemMesh LightGuard WorldLight Stage FightCine SceneArt AvatarView CreatureView ItemPreview HunterProps Vfx WeaponIcon ArcCalendar WorkBoards MoveForms HunterLive Arena Fx3D World3D Emblem Art DeathScene CityHud Cinematics OpeningCutscene", "%S+") do
+for name in string.gmatch("Movement LiveEvents FerryLights CrownFront UltimateStage DungeonMood Slipstream BossDance GemMesh LightGuard WorldLight Stage FightCine SceneArt AvatarView CreatureView ItemPreview HunterProps Vfx WeaponIcon ArcCalendar WorkBoards MoveForms HunterLive Arena Fx3D World3D Emblem Art DeathScene CityHud Cinematics OpeningCutscene TitleStage", "%S+") do
 	PAINT[name] = true
 end
 local WORLD = { "^Fx", "Fx$", "Anim$", "Vfx$", "World$", "Props$", "Feel$", "Beats$", "^Backdrop" }

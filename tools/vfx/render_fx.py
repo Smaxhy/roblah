@@ -234,7 +234,7 @@ class Canvas:
             hue = (self.post or {}).get("dimHue")
             if hue:
                 hue = np.array([float(x) for x in (hue if isinstance(hue, list) else [hue[k] for k in 'RGB'])])
-                out = out * (1 + (hue / max(hue.max(), 0.01) - 1) * 0.38 * dim)
+                out = out * (1 + (hue / max(hue.max(), 0.01) - 1) * float((self.post or {}).get("dimTint") or 0))
         out = np.clip(out, 0, 1)
         if post and float(post.get("fringe") or 0) > 0:
             out = fringe(out, float(post["fringe"]))
