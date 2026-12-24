@@ -723,17 +723,25 @@ for w, spec in WALK do
 					local h, root = player.Character.Humanoid, player.Character.HumanoidRootPart
 					local before, falls0 = h.Health, inst.falls or 0
 					inst.startedAt, inst.fellAt = math.min(inst.startedAt, T.now - 20), nil
+					-- (what it cost is read as the net puts you back: a hall may mend you in the same breath)
+					local back, lost, free = D.fall.back, 0, nil
+					D.fall.back = function(i: any, pl: any, to: any, f: any, line: any)
+						local was = h.Health
+						back(i, pl, to, f, line)
+						lost, free = lost + (was - h.Health) / h.MaxHealth, f
+					end
 					standAt(player, room.layout.center + Vector3.new(0, -30, 0))
 					step(1)
 					-- (this rig keeps CFrame and Position apart: where it was put is the CFrame)
-					local at, lost = root.CFrame.Position, (before - h.Health) / h.MaxHealth
+					local at = root.CFrame.Position
+					D.fall.back = back
 					put(root, root.CFrame)
 					step(3)
 					local solid = Dungeon.Fall.under(Dungeon.Fall.ground(inst), at)
 					local caught = (inst.falls or 0) == falls0 + 1 and solid ~= nil and at.Y - solid < 5 and at.Y > room.layout.floorY - 2
 					falls += 1
 					if not caught or lost < 0.02 or lost > 0.15 then
-						fellHow ..= string.format(" hall %d: %d falls, %.1f over the floor, %.0f%% of Health;", inst.at, (inst.falls or 0) - falls0, at.Y - room.layout.floorY, lost * 100)
+						fellHow ..= string.format(" hall %d (%s): %d falls, %.1f over the floor, %.0f%% of Health (free: %s, Health %.0f then %.0f);", inst.at, tostring(room.event or (room.task and room.task.id) or "plain"), (inst.falls or 0) - falls0, at.Y - room.layout.floorY, lost * 100, tostring(free), before, h.Health)
 					end
 					standIn(player, room.layout)
 				end
