@@ -118,8 +118,9 @@ local function be(sub: string, class: string, up: number): any
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 	hum = player.Character:FindFirstChildOfClass("Humanoid")
 	root = player.Character:FindFirstChild("HumanoidRootPart")
+	hum.Health = hum.MaxHealth
 	reigns.clear(player)
-	tick(1.5)
+	tick(4) -- (past the grace after a new body)
 	return reigns.of(player)
 end
 local AIM = { 3000, 4, 2993 }
@@ -296,7 +297,462 @@ do
 	end
 end
 
-print("4. nothing piles up")
+print("4. held winter")
+do
+	local st = be("rimeblade", "assassin", 1)
+	check(st and st.id == "winter", "S+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	check(#st.order == 1, "a light string freezes", #st.order)
+	local h = st.held[m]
+	local was = h and h.pool or 0
+	local from = #env.serverLog.all + 1
+	send(player, "attack", { aim = AIM })
+	tick(0.45)
+	check(h and h.pool > was, "blows on ice are held in it", h and h.pool)
+	send(player, "attack", { aim = AIM })
+	tick(0.45)
+	send(player, "heavy", { aim = AIM })
+	tick(1)
+	check(#st.order == 0 and said(from, "winter", "break") == 1, "a heavy string breaks it", #st.order)
+	tick(1.5)
+	foe()
+	string_("LLLL")
+	from = #env.serverLog.all + 1
+	tick(6)
+	check(#st.order == 0 and said(from, "winter", "thaw") == 1 and dealt(from) == 0, "left too long it thaws, and what it held is lost", dealt(from))
+	st = be("rimeblade", "assassin", 3)
+	m = foe()
+	press("R", "mo_winter_ice_coffin")
+	tick(1)
+	from = #env.serverLog.all + 1
+	press("R", "mo_winter_ice_coffin")
+	tick(0.6)
+	check(said(from, "winter", "break") == 1 and dealt(from) > 0, "the coffin breaks on a second press")
+	press("T", "mo_winter_winter_mantle")
+	tick(0.6)
+	struck(m, 0.05)
+	check(st.held[m] ~= nil, "in the mantle, whoever strikes you freezes")
+end
+
+print("5. walking fires")
+do
+	local st = be("emberwright", "mage", 1)
+	check(st and st.id == "furnace", "S+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	check(#st.fires == 1, "a light string sets a fire", #st.fires)
+	m.model:PivotTo(env.roblox.CFrame.new(3000, 4, 2980))
+	local at = st.fires[1] and st.fires[1].pos
+	tick(1.5)
+	check(st.fires[1] and (st.fires[1].pos - at).Magnitude > 3, "and it walks to a foe by itself")
+	hum.Health = hum.MaxHealth * 0.5
+	m.model:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
+	player.Character:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
+	local lowest, before = hum.Health, hum.Health
+	for _ = 1, 15 do
+		tick(0.1)
+		lowest = math.min(lowest, hum.Health)
+	end
+	check(lowest < before * 0.985, "your own fire burns you", lowest / before)
+	hum.Health = hum.MaxHealth * 0.05
+	tick(1.5)
+	check(hum.Health >= hum.MaxHealth * 0.05 - 0.01, "but never the last of you", hum.Health)
+	hum.Health = hum.MaxHealth
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	st = be("emberwright", "mage", 3)
+	foe()
+	local from = #env.serverLog.all + 1
+	press("R", "mo_furnace_sky_forge")
+	tick(4)
+	check(said(from, "furnace", "fire") >= 3 and said(from, "furnace", "grow") >= 1, "four embers stand up, and those that meet are one", string.format("%d, %d", said(from, "furnace", "fire"), said(from, "furnace", "grow")))
+	press("T", "mo_furnace_forge_heart")
+	tick(0.6)
+	from = #env.serverLog.all + 1
+	press("T", "mo_furnace_forge_heart")
+	tick(0.6)
+	check(#st.fires <= 1 and dealt(from) > 0, "swallowed, then breathed out", #st.fires)
+end
+
+print("6. the debt")
+do
+	local st = be("bulwark", "tanker", 1)
+	check(st and st.id == "bastion", "S+ gives it", st and st.id)
+	local m = foe()
+	local through = struck(m, 0.1)
+	check(st.owed > 0, "part of a blow goes into the shield", string.format("%.3f, %.0f through", st.owed, through))
+	local had = st.owed
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(st.owed < had and said(from, "bastion", "paid") == 1, "a heavy string pays it back", st.owed)
+	st = be("bulwark", "tanker", 3)
+	m = foe()
+	st.owed = 1
+	st.fullAt = os.clock()
+	local before, lowest = hum.Health, hum.Health
+	for _ = 1, 60 do
+		tick(0.1)
+		lowest = math.min(lowest, hum.Health)
+	end
+	check(st.owed == 0 and lowest < before * 0.95, "held full too long it breaks on you", lowest / before)
+	hum.Health = hum.MaxHealth
+	press("R", "mo_bastion_halo_wall")
+	tick(1)
+	local lost = struck(m, 0.1)
+	check(lost == 0 and st.owed > 0, "the wall stops what comes from the front", lost)
+	root.CFrame = env.roblox.CFrame.new(3000, 4, 3000) * env.roblox.CFrame.Angles(0, math.pi, 0)
+	lost = struck(m, 0.1)
+	check(lost > 0, "and not what comes from behind", lost)
+end
+
+print("7. unheard")
+do
+	local st = be("phantom", "assassin", 1)
+	check(st and st.id == "veil", "S+ gives it", st and st.id)
+	local m = foe()
+	tick(3)
+	local from = #env.serverLog.all + 1
+	string_("L")
+	check(said(from, "veil", "twice") == 1, "out of silence the first blow cuts twice")
+	string_("LLLL")
+	string_("LLLL")
+	check(st.noise >= 70, "blows make noise", st.noise)
+	local loud = struck(m, 0.05)
+	tick(5)
+	check(st.noise <= 25, "still hands go quiet", st.noise)
+	st.noise = 0
+	local soft = struck(m, 0.05)
+	check(loud > soft * 1.05, "loud, blows hurt more", string.format("%.1f against %.1f", loud, soft))
+	st = be("phantom", "assassin", 3)
+	m = foe()
+	st.noise = 60
+	press("T", "mo_veil_unseen")
+	tick(1)
+	from = #env.serverLog.all + 1
+	string_("L")
+	local n = 0
+	for i = from, #env.serverLog.all do
+		if env.serverLog.all[i].fx == "play" and env.serverLog.all[i].ev == "first" then
+			n += 1
+		end
+	end
+	check(n == 1, "unseen ends with one big first blow", n)
+end
+
+print("8. two charges")
+do
+	local st = be("tempest_weaver", "mage", 1)
+	check(st and st.id == "storm", "S+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	check(st.on[m] and st.on[m].sign == 1, "a light string leaves a plus")
+	local at = m.model.PrimaryPart.Position
+	local o = rig.Npcs.spawnMonster(6, env.roblox.Vector3.new(at.X + 8, 1, at.Z - 4), 1, "orc", true)
+	o.hum.MaxHealth, o.hum.Health = 1e13, 1e13
+	st.on[o], st.sign = { id = 9999, sign = -1, fuel = 1000, untilT = math.huge }, 1
+	table.insert(st.order, o)
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(said(from, "storm", "bolts") == 1 and #st.order == 0, "a heavy string joins a plus and a minus", #st.order)
+	st = be("tempest_weaver", "mage", 1)
+	m = foe()
+	string_("LLLL")
+	from = #env.serverLog.all + 1
+	tick(10)
+	local back = false
+	for i = from, #env.serverLog.all do
+		back = back or env.serverLog.all[i].ev == "off" and env.serverLog.all[i].back
+	end
+	check(back, "one left alone comes back to you")
+	st = be("tempest_weaver", "mage", 3)
+	m = foe()
+	from = #env.serverLog.all + 1
+	press("E", "mo_storm_static_prison")
+	press("R", "mo_storm_static_prison")
+	tick(5)
+	check(dealt(from) > 0, "the static prison works on one foe alone")
+end
+
+print("9. standing stones")
+do
+	local st = be("sentinel", "tanker", 2)
+	check(st and st.id == "mountain", "SS+ gives it", st and st.id)
+	local m = foe()
+	local bare = struck(m, 0.05)
+	string_("LLLL")
+	check(#st.stones == 1, "a light string raises a stone", #st.stones)
+	if st.stones[1] then
+		local mp = m.model.PrimaryPart.Position
+		st.stones[1].pos = (mp + root.Position) / 2
+	end
+	local hid = struck(m, 0.05)
+	check(bare > 0 and hid == 0, "behind it, the stone takes the blow", string.format("%.1f, %.1f", bare, hid))
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(#st.stones == 0 and said(from, "mountain", "thrown") == 1, "a heavy string throws it", #st.stones)
+	st = be("sentinel", "tanker", 3)
+	foe()
+	press("T", "mo_mountain_stone_throne")
+	tick(1)
+	check(#st.stones == 3, "the throne has three", #st.stones)
+	press("G", "mo_mountain_throne_rises")
+	tick(5)
+	check(#st.stones == 3, "and the mountain leaves three more", #st.stones)
+end
+
+print("10. the long breath")
+do
+	local st = be("marksman", "ranger", 1)
+	check(st and st.id == "horizon", "S+ gives it", st and st.id)
+	rig.dummy(6, 30)
+	tick(4)
+	check(st.aim >= 60, "still, the aim settles", st.aim)
+	player.Character:PivotTo(env.roblox.CFrame.new(3004, 4, 3000))
+	tick(0.3)
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	tick(0.3)
+	check(st.aim <= 75, "walking loses it", st.aim)
+	rig.dummy(6, 5)
+	tick(6)
+	check(st.aim <= 45, "and so does a foe close by", st.aim)
+	st = be("marksman", "ranger", 3)
+	foe()
+	st.aim = 100
+	local from = #env.serverLog.all + 1
+	string_("LLLL")
+	check(said(from, "horizon", "falls") == 1, "a settled string calls a second arrow", said(from, "horizon", "falls"))
+end
+
+print("11. hunger")
+do
+	local st = be("wildheart", "fighter", 1)
+	check(st and st.id == "wilds", "S+ gives it", st and st.id)
+	foe()
+	string_("LLLL")
+	check(st.fed > 10, "blows feed you", st.fed)
+	st.fed = 100
+	local from = #env.serverLog.all + 1
+	string_("LLLL")
+	check(said(from, "wilds", "pounce") == 1, "full, a string ends in a pounce")
+	st = be("wildheart", "fighter", 3)
+	foe()
+	press("T", "mo_wilds_heart_of_wilds")
+	tick(1)
+	from = #env.serverLog.all + 1
+	string_("LL")
+	check(said(from, "wilds", "claw") >= 2, "the beast's shape claws twice", said(from, "wilds", "claw"))
+	st.fed = 0
+	st.beastUntil = math.huge
+	hum.Health = hum.MaxHealth * 0.13
+	tick(4)
+	check(hum.Health >= hum.MaxHealth * 0.119, "starving never takes the last of you", hum.Health / hum.MaxHealth)
+end
+
+print("12. the sun")
+do
+	local st = be("exorcist", "healer", 2)
+	check(st and st.id == "dawn", "SS+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	check(st.sun ~= nil, "a light string hangs it")
+	if st.sun then
+		local from = #env.serverLog.all + 1
+		tick(2)
+		local morning = dealt(from)
+		st.sun.h, st.sun.untilT = 100, math.huge
+		from = #env.serverLog.all + 1
+		tick(2)
+		check(morning > 0 and dealt(from) > morning * 1.3, "it climbs, and noon burns harder", string.format("%.0f, %.0f", morning, dealt(from)))
+		st.sun.pos += env.roblox.Vector3.new(60, 0, 0)
+		string_("LLLL")
+		check(st.sun.h < 60, "moved, the day starts over", st.sun.h)
+	end
+	local _ = m
+end
+
+print("13. the host")
+do
+	local st = be("beastcaller", "ranger", 2)
+	check(st and st.id == "host", "SS+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	string_("LLLL")
+	check(#st.men == 2, "light strings bring guards, and they stay", #st.men)
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(said(from, "host", "sent") == 1, "a heavy string sends them")
+	st.men[1].blows = 5
+	st.purse, st.unit = 1e6, 1e4
+	tick(3)
+	local vet = false
+	for _, g in st.men do
+		vet = vet or g.vet
+	end
+	check(vet, "one who lands five blows earns a banner")
+	for _ = 1, 12 do
+		for _, g in st.men do
+			g.pos = m.model.PrimaryPart.Position
+		end
+		struck(m, 0.02)
+	end
+	check(#st.men == 0 and st.emptyUntil > 0, "they can be driven off, and then nobody comes", #st.men)
+	string_("LLLL")
+	check(#st.men == 0, "for a while", #st.men)
+end
+
+print("14. the heat")
+do
+	local st = be("iron_breaker", "fighter", 2)
+	check(st and st.id == "anvil", "SS+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	string_("LLLL")
+	check(st.heat >= 30, "blows heat you up", st.heat)
+	st.heat = 70
+	local from = #env.serverLog.all + 1
+	string_("LLLL")
+	check(said(from, "anvil", "hammer") == 1, "glowing, a string's end brings the hammer")
+	st.heat = 50
+	local plain = struck(m, 0.05)
+	st.heat = 100
+	st.lastT = math.huge
+	local soft = struck(m, 0.05)
+	check(soft > plain * 1.15, "too hot, blows hurt more", string.format("%.1f, %.1f", plain, soft))
+	st.lastT = 0
+	tick(8)
+	check(st.heat < 40, "and it cools by itself", st.heat)
+end
+
+print("15. a shape of stars")
+do
+	local st = be("arcanist", "mage", 1)
+	check(st and st.id == "codex", "S+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	string_("LLLL")
+	string_("LLLL")
+	check(#st.stars == 3, "three light strings, three stars", #st.stars)
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(#st.stars == 0 and said(from, "codex", "closed") == 1, "a heavy string closes the shape", #st.stars)
+	string_("LLLL")
+	check(#st.stars == 1, "and it starts over", #st.stars)
+	struck(m, 0.05)
+	check(#st.stars == 0, "a blow blots out the newest", #st.stars)
+	st = be("arcanist", "mage", 3)
+	foe()
+	press("R", "mo_codex_sealing_script")
+	tick(0.5)
+	check(#st.stars == 3, "the seal sets three", #st.stars)
+	from = #env.serverLog.all + 1
+	tick(1.2)
+	check(#st.stars == 0 and dealt(from) > 0, "and closes round the foe inside", dealt(from))
+end
+
+print("16. the mix")
+do
+	local st = be("venom_dancer", "assassin", 2)
+	check(st and st.id == "venoms", "SS+ gives it", st and st.id)
+	local m = foe()
+	string_("LLLL")
+	check(st.sick[m] and st.sick[m].kind == "wilt", "a light string leaves WILT")
+	local from = #env.serverLog.all + 1
+	string_("LLLL")
+	check(not st.sick[m] and said(from, "venoms", "waste") == 1, "the same again washes it off")
+	m = foe()
+	string_("LLLL")
+	from = #env.serverLog.all + 1
+	string_("LLH")
+	check(said(from, "venoms", "mix") == 1, "a heavy string mixes it")
+	st.scald = true
+	m = foe()
+	string_("LLLL")
+	check(st.sick[m] and st.sick[m].kind == "scald", "after a dodge the next one is SCALD", st.sick[m] and st.sick[m].kind)
+end
+
+print("17. the tide")
+do
+	local st = be("tidewall", "tanker", 2)
+	check(st and st.id == "tide", "SS+ gives it", st and st.id)
+	local m = foe()
+	local lo, hi = 100, 0
+	for _ = 1, 170 do
+		tick(0.1)
+		lo, hi = math.min(lo, st.water), math.max(hi, st.water)
+	end
+	check(lo <= 10 and hi >= 90, "the water rises and falls by itself", string.format("%.0f to %.0f", lo, hi))
+	local from = #env.serverLog.all + 1
+	m = foe()
+	send(player, "attack", { aim = AIM })
+	tick(0.5)
+	send(player, "attack", { aim = AIM })
+	tick(0.5)
+	st.water, st.way = 98, 1
+	send(player, "heavy", { aim = AIM })
+	tick(1)
+	check(said(from, "tide", "breaks") == 1 and st.way == -1, "turned at the top, it breaks", st.way)
+	st.water, st.way = 80, 1
+	local high = struck(m, 0.05)
+	st.water, st.way = 20, -1
+	local low = struck(m, 0.05)
+	check(high > low * 1.1, "low water softens blows", string.format("%.1f, %.1f", high, low))
+end
+
+print("18. never still")
+do
+	local st = be("pathfinder", "ranger", 2)
+	check(st and st.id == "sky", "SS+ gives it", st and st.id)
+	for i = 1, 30 do
+		player.Character:PivotTo(env.roblox.CFrame.new(3000 + (i % 2) * 5, 4, 3000))
+		tick(0.26)
+	end
+	check(st.wind >= 80, "running gathers wind", st.wind)
+	local had = st.wind
+	tick(1)
+	check(st.wind <= had - 40, "standing drops it", st.wind)
+	foe()
+	local from = #env.serverLog.all + 1
+	st.wind, st.keepUntil = 100, math.huge
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	string_("LLLL")
+	check(said(from, "sky", "blade") >= 1, "with the wind up, a string's end goes on through")
+	st.keepUntil = 0
+end
+
+print("19. on the beat")
+do
+	local st = be("choirwarden", "healer", 1)
+	check(st and st.id == "choir", "S+ gives it", st and st.id)
+	foe()
+	st.sureUntil = math.huge
+	string_("LLLL")
+	string_("LLLL")
+	check(st.voices == 2, "on the beat, voices join", st.voices)
+	st.sureUntil = 0
+	local from = #env.serverLog.all + 1
+	string_("LLH")
+	check(said(from, "choir", "sing") == 1 and st.voices <= 1, "a heavy string sings them all", st.voices)
+	st.voices = 3
+	tick(14)
+	check(st.voices == 0, "silent, they all leave", st.voices)
+	-- (how wide the beat is: what a phone 150 ms away still lands)
+	local hit, off = 0, 0
+	st = be("choirwarden", "healer", 3)
+	for k = 1, 18 do
+		tick(0.1 * (k % 9 + 1))
+		st.voices = 3
+		press("Q", "mo_choir_stone_breaking_note")
+		if st.voices == 4 then
+			hit += 1
+		elseif st.voices == 2 then
+			off += 1
+		end
+		tick(9)
+	end
+	check(hit >= 6 and off >= 4, "about half the beat counts, half doesn't", hit .. " on, " .. off .. " off")
+end
+
+print("20. nothing piles up")
 do
 	local st = be("blade_master", "fighter", 3)
 	foe()

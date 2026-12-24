@@ -229,6 +229,13 @@ function ClassTrial.install(H: any): any
 		return true
 	end
 	-- the keeper's own guard, a phase at a time
+	-- (what the banner of a phase says: the keeper's own line, so one thing is said and not two)
+	function CT.phaseLine(inst: any, k: number): string?
+		local def = inst.storyDef
+		local p = def and def.keeper and def.keeper[k]
+		return p and p.say or nil
+	end
+	local STILL = 1.6 -- (it stands and changes: nothing lands on it, and it lands nothing)
 	local function keeperPhase(inst: any, k: number)
 		local boss = inst.boss
 		local def = inst.storyDef
@@ -237,7 +244,14 @@ function ClassTrial.install(H: any): any
 		boss.trialAt = os.clock()
 		boss.trialTurn = 1
 		guard(inst, boss.m, ruleOf(p, 1) or "none")
-		say(inst, p.say, "danger")
+		if k == 1 then
+			say(inst, p.say, "danger")
+		else
+			local now = os.clock()
+			boss.m.inertUntil = math.max(boss.m.inertUntil or 0, now + STILL)
+			boss.m.cool = math.max(boss.m.cool or 0, now + STILL)
+			H.tell(inst)
+		end
 	end
 	function CT.boss(inst: any)
 		if inst.storyDef and inst.storyDef.keeper and inst.boss and not inst.boss.mid then

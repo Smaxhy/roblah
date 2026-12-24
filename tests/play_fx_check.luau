@@ -65,7 +65,8 @@ for _, take in takes do
 				d[k] = home(v)
 			elseif type(v) == "table" and type(v[1]) == "table" then
 				for i, x in v do
-					v[i] = home(x)
+					-- (a walking thing says { which, x, z })
+					v[i] = if d.ev == "walk" then { x[1], x[2] - 3000, x[3] - 3000 } else home(x)
 				end
 			end
 		end

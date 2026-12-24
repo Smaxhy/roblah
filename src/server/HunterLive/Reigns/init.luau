@@ -26,7 +26,8 @@
 local Reigns = {}
 
 local STEP = 0.25
-local FILES = { edges = "Edges", bloom = "Bloom" }
+local FILES = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "Furnace", bastion = "Bastion", veil = "Veil", storm = "Storm", mountain = "Mountain", horizon = "Horizon", wilds = "Wilds", dawn = "Dawn", host = "Host",
+	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir" }
 
 function Reigns.install(PW: any, H: any, L: any): any
 	local P = H.plays or PW.plays
@@ -56,6 +57,83 @@ function Reigns.install(PW: any, H: any, L: any): any
 	end
 	function T.floor(root: any, h: any): number
 		return root.Position.Y - (h.HipHeight + root.Size.Y / 2)
+	end
+	function T.floorAt(st: any): number?
+		local _, h, root = T.body(st)
+		return root and T.floor(root, h) or nil
+	end
+	-- the foe a cast is meant for: the nearest to its aim, else the first ahead
+	function T.pick(c: any, range: number): any
+		return P.picked(c, c.aim, range)
+	end
+	-- foes in front, as far as `range`
+	function T.ahead(pos: Vector3, look: Vector3, range: number, arc: number): { any }
+		local out = {}
+		for _, m in H.monstersIn(pos, range) do
+			local mp = H.monsterPos(m)
+			if mp and ((mp - pos).Magnitude < 4 or look:Dot(H.flat(mp - pos)) > arc) then
+				table.insert(out, m)
+			end
+		end
+		return out
+	end
+	-- where an aimed move lands (the foe picked, else the place aimed at)
+	function T.at(c: any, range: number, radius: number): Vector3
+		local m = T.pick(c, range)
+		return m and H.monsterPos(m) or c.smartAim(range, radius)
+	end
+	-- the way to the foe they aim at, else the way they look
+	function T.toward(c: any, range: number): Vector3
+		local m = T.pick(c, range)
+		local mp = m and H.monsterPos(m)
+		local off = mp and Vector3.new(mp.X - c.root.Position.X, 0, mp.Z - c.root.Position.Z)
+		return if off and off.Magnitude > 0.5 then off.Unit else c.look
+	end
+	function T.nearest(at: Vector3, range: number, not_: { [any]: boolean }?): any
+		local best, bd = nil, range
+		for _, m in H.monstersIn(at, range) do
+			local mp = H.monsterPos(m)
+			if mp and m.hum.Health > 0 and not (not_ and not_[m]) then
+				local d = Vector3.new(mp.X - at.X, 0, mp.Z - at.Z).Magnitude
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+		end
+		return best
+	end
+	-- the places of up to `n` foes, for a message
+	function T.spots(list: { any }, n: number): { { number } }
+		local out = {}
+		for _, m in list do
+			local mp = #out < n and H.monsterPos(m)
+			if mp then
+				table.insert(out, T.v3t(mp))
+			end
+		end
+		return out
+	end
+	function T.safe(c: any, seconds: number)
+		local w = H.walking[c.player]
+		if w then
+			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + seconds)
+		end
+	end
+	-- along a clear line the way they aim (`to`: only as far as the aim). From, to, which way
+	function T.dash(c: any, range: number, safe: number, to: boolean?): (Vector3, Vector3, Vector3)
+		local pos, look = c.root.Position, c.look
+		local far = range
+		if to then
+			local p = H.aimPoint(c.aim, pos, look, range)
+			local off = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z)
+			if off.Magnitude > 3 then
+				far, look = math.min(range, off.Magnitude), off.Unit
+			end
+		end
+		local dest = pos + look * H.clearDistance(pos, look, far)
+		c.ch:PivotTo(CFrame.lookAt(dest, dest + look))
+		T.safe(c, safe)
+		return pos, dest, look
 	end
 	-- everyone sees it: { fx = "reign", id, ev, player, ... } (client/ReignFx)
 	function T.say(st: any, ev: string, d: any?)

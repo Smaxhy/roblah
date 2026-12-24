@@ -5092,7 +5092,7 @@ function Dungeon.install(L: any)
 						pcall(D.callAdds, inst, room, boss, (PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2))
 						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
 					end
-					local line = named[want - 1] and named[want - 1].line
+					local line = (inst.storyDef and D.classTrial.phaseLine(inst, want)) or (named[want - 1] and named[want - 1].line)
 					if not line and inst.raid and not boss.mid and want >= 3 then
 						line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
 					end

@@ -113,6 +113,11 @@ byId.lifebinder = {
 	},
 }
 
+-- (the rest of them: Hunter/ReignsMore)
+for sub, r in require(script.Parent:WaitForChild("ReignsMore")) do
+	byId[sub] = r
+end
+
 function Reign.PLAY(id: string): string
 	return "reign_" .. id
 end
