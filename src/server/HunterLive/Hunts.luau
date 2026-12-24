@@ -429,6 +429,11 @@ function Hunts.install(L: any): any
 			-- (signing up counts for a little, so nobody who came is left out of the pay)
 			for p in h.signed do
 				E.scoreOf(ev, p).pts += 0.5
+				-- (they asked for it: they hear that it starts, whatever else the city said lately)
+				if L.S.HunterLive.voice then
+					L.S.HunterLive.voice.took(p)
+					Kit.notice(L, { p }, { key = "bigHunt", level = "important", tone = "warning", title = "BIG HUNT", text = ev.startText })
+				end
 			end
 		end,
 		step = function(ev: any, now: number)

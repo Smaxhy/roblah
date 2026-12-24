@@ -480,7 +480,7 @@ function WorldBoss.kind(E: any, L: any): any
         if ev.enchanted then
             pick = table.clone(pick)
             pick.name = "Stormbound "..pick.name
-            pick.title = "Group hunt • Increased weapon cache drops"
+            pick.title = "a storm in its bones"
         end
         ev.boss = pick
 		ev.home = spot.pos

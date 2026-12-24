@@ -23,7 +23,7 @@ StreetScenes.PER, StreetScenes.MOST = 2, 8
 StreetScenes.NEAR, StreetScenes.FAR, StreetScenes.GONE = 45, 150, 300
 StreetScenes.STAY, StreetScenes.EVERY, StreetScenes.PAID = 330, 7, 8
 
--- who = "civilian" | "hunter" | "staff"; max/min = the ranks it is for; money is in the rank's own coin
+-- who = "civilian" | "hunter" | "staff"; max/min = the ranks it is for; money: a part of COIN for the rank
 StreetScenes.LIST = {
 	{ id = "stall", who = "civilian", name = "Stall keeper", line = "Two minutes. Watch the fishcakes? My daughter's bus is here.",
 		a = { "Mind the stall", "She came back with two bags and paid you in fishcakes.", { stats = { vitality = 2 }, money = 0.12 } },
@@ -35,7 +35,7 @@ StreetScenes.LIST = {
 		a = { "Listen", "\"A monster that stops moving is about to hit you. That's all of it. That's the job.\"", { stats = { intelligence = 1 }, xp = true } },
 		b = { "Ask about the scar", "\"I looked back for my hat.\" He was not wearing a hat.", {} } },
 	{ id = "busker", who = "civilian", name = "Busker", line = "Any song you like. I know four.",
-		a = { "Drop a coin", "He played the fourth one for you. It was the first one again, faster.", { stats = { vitality = 2 }, cost = 0.05 } },
+		a = { "Drop a coin", "He played the fourth one for you. It was the first one again, faster.", { stats = { vitality = 2 } } },
 		b = { "Sing along", "You were flat. So was he. Three people stopped anyway.", { stats = { charisma = 1 } } } },
 	{ id = "grandmother", who = "civilian", name = "Woman with a trolley", line = "They moved the crossing again. Which way is it to the market?",
 		a = { "Carry the trolley", "It was full of tinned peaches. You have one now.", { stats = { strength = 1 } } },
@@ -43,7 +43,7 @@ StreetScenes.LIST = {
 	{ id = "reporter", who = "civilian", min = 3, name = "Local reporter", line = "One question, Hunter. Do you ever get used to it?",
 		a = { "\"No.\"", "She put the pen away. \"Thank you. Nobody says that.\"", { stats = { charisma = 2 } } },
 		b = { "\"Ask the healers.\"", "It ran on page four, and the healers' ward got flowers.", { stats = { charisma = 1 } } } },
-	{ id = "bet", who = "civilian", name = "Two men and a bench", line = "Settle it. Could you lift this bench with both of us on it?",
+	{ id = "bench", who = "civilian", name = "Two men and a bench", line = "Settle it. Could you lift this bench with both of us on it?",
 		a = { "Lift it", "One of them screamed. The other one won.", { stats = { strength = 1 }, money = 0.08 } },
 		b = { "Take a seat", "You heard about both their knees. It was a good half hour.", { stats = { vitality = 2 } } } },
 	{ id = "clerk", who = "staff", name = "Association clerk", line = "The form asks for \"reason for being late\". Forty Hunters wrote \"monster\". Can you do better?",
@@ -64,7 +64,7 @@ StreetScenes.LIST = {
 	{ id = "dog", who = "civilian", name = "Girl with a lead", line = "Bori slipped his collar when the siren went. He's small and he's brown and he's stupid.",
 		find = { "Bori", "Pick him up", "dog" }, done = "Bori bit you a little. She said that means he likes you.", gain = { stats = { vitality = 2 }, money = 0.1 } },
 	{ id = "bag", who = "civilian", name = "Courier", line = "The strap broke and I heard it go. A red parcel, somewhere round here. I'm on my last warning.",
-		find = { "Red parcel", "Take it back", "parcel" }, done = "He counted the corners. \"All four. You're a lifesaver, and I mean my life.\"", gain = { stats = { charisma = 1 }, money = 0.18 } },
+		find = { "Red parcel", "Take it back", "parcel" }, done = "He counted the corners. \"All four. You're a lifesaver, and I mean my life.\"", gain = { stats = { charisma = 1 }, money = 0.25 } },
 	{ id = "medicine", who = "civilian", name = "Pharmacist's boy", line = "I dropped a case of heart pills running from nothing. It was a bin. It fell over.",
 		find = { "Medicine case", "Take it back", "case" }, done = "He read you the names on every box, to be sure. Somebody's evening is saved.", gain = { stats = { willpower = 1 }, money = 0.14 } },
 }
@@ -76,7 +76,8 @@ function StreetScenes.install(L: any): any
 	local folder = Instance.new("Folder")
 	folder.Name = "StreetScenes"
 	folder.Parent = L.world
-	local COIN = { 60000, 150000, 360000, 850000, 2000000, 5000000 }
+	-- (in millions of won, as everywhere; under one, it is the chance of one)
+	local COIN = { 4, 4, 6, 10, 20, 40 }
 
 	local function near(at: Vector3, r: number): boolean
 		for p in L.walking do
@@ -139,11 +140,12 @@ function StreetScenes.install(L: any): any
 			return
 		end
 		local coin = COIN[math.clamp(math.max(1, L.rankOf(session)), 1, 6)]
-		local money = math.floor(coin * ((g.money or 0) - (g.cost or 0)))
-		if money < 0 then
-			money = -math.min(-money, math.max(0, life.money or 0))
-		end
-		Kit.grant(L, p, { money = if money ~= 0 then money else nil, stats = g.stats and table.clone(g.stats) or nil, log = sc.def.name .. ": " .. sc.reply })
+		local exact = coin * (g.money or 0)
+		local money = math.floor(exact) + (if rng:NextNumber() < exact % 1 then 1 else 0)
+		local res: any = if g.stats then table.clone(g.stats) else {}
+		res.money = if money > 0 then money else nil
+		res.log = sc.def.name .. ": " .. sc.reply
+		Kit.grant(L, p, res)
 		if g.xp and L.progress and L.progress.grant then
 			pcall(L.progress.grant, p, session, 25, "street")
 		end
