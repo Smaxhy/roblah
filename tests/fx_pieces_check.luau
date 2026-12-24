@@ -278,16 +278,18 @@ end
 
 -- ── the last touches ──
 do
-	local n = {}
+	local taken, twice = {}, {}
 	for _, ab in h.Abilities.list do
-		local k = Hands.number(ab.id) % #Hands.TOUCH + 1
-		n[k] = (n[k] or 0) + 1
+		local touch, manner, side = Hands.wayOf(ab.id)
+		local own = if ab.play then ab.play .. " " .. tostring(ab.form) else tostring(ab.shape)
+		-- (two with the same body, element and class: they must differ in how they land)
+		local k = string.format("%s|%s|%s|%d|%d|%d", own, tostring(ab.class), tostring(ab.element), touch, manner, side)
+		if taken[k] then
+			table.insert(twice, taken[k] .. "=" .. ab.id)
+		end
+		taken[k] = ab.id
 	end
-	local least, most = math.huge, 0
-	for i = 1, #Hands.TOUCH do
-		least, most = math.min(least, n[i] or 0), math.max(most, n[i] or 0)
-	end
-	check(least > #h.Abilities.list / #Hands.TOUCH * 0.6 and most < #h.Abilities.list / #Hands.TOUCH * 1.5, string.format("%d moves share %d last touches fairly (%d to %d each)", #h.Abilities.list, #Hands.TOUCH, least, most))
+	check(#twice == 0, string.format("no two of the %d moves share their play, class, element and way of landing (%d touches x %d manners x 2 sides)", #h.Abilities.list, #Hands.TOUCH, #Hands.MANNER), said(twice))
 end
 
 -- ── by weight ──

@@ -437,6 +437,96 @@ local TOUCH: { (any, Vector3) -> () } = {
 	end,
 }
 FxHands.TOUCH = TOUCH
+-- ══ and how it goes in: six ways for the same blow to land, over whatever the class does ══
+local MANNER: { (any, Vector3) -> () } = {
+	function() -- plainly
+	end,
+	function(P, at) -- in two: a smaller one beside it, a beat later
+		local side = P.right * (if P.turn == 0 then 1 else -1) * P.R * 0.62
+		X.core(P, at + side, P.R * 0.32, { t0 = 0.09, rays = 0.8 })
+		X.litter(P, at + side, P.R * 0.36, { t0 = 0.09, life = 0.9 })
+		X.ring(P, at + side, P.R * 0.55, { t0 = 0.09 })
+		X.sparks(P, at + side + UP * 0.5, P.R * 0.45, { t0 = 0.09, n = 10 * P.q })
+	end,
+	function(P, at) -- out of the sky: a hard line down on it, leaning
+		local lean = (P.right * (if P.turn == 0 then 0.35 else -0.35) - P.dir * 0.25 + UP).Unit
+		local g = X.onFloor(P, at, 0.2)
+		X.line(P, g + lean * (12 + P.R * 1.6), g, 0.05, 0.34 + P.weight * 0.16, 0.34, { grow = true, fold = true, color = P.hue, color1 = P.hot, bright = 6 })
+		X.line(P, g + lean * (12 + P.R * 1.6), g, 0.02, 0.12 + P.weight * 0.05, 0.42, { grow = true, linger = true, color = P.hot, color1 = WHITE, bright = 9 })
+	end,
+	function(P, at) -- turning: arms of light wound outward along the floor
+		local g = X.onFloor(P, at, 0.35)
+		local way = if P.turn == 0 then 1 else -1
+		for i = 1, X.count(P, 4, 2) do
+			local a0 = i * pi / 2
+			X.tail(P, function(t: number): Vector3
+				local k = t / 0.36
+				return g + X.round(a0 + way * k * 2.6) * P.R * (0.2 + 0.95 * k)
+			end, 0.36, { w = 0.3 + P.weight * 0.1, lag = 0.17, color = P.hot, color1 = P.hue })
+		end
+	end,
+	function(P, at) -- it goes in, and then comes up: a jet out of the middle
+		local g = X.onFloor(P, at, 0.3)
+		X.sparks(P, g, P.R * 1.1, { t0 = 0.13, dir = UP, spread = 16, n = (10 + P.weight * 6) * P.q })
+		for i = -1, 1 do
+			local lean = (UP + P.right * i * 0.16).Unit
+			X.line(P, g, g + lean * P.R * (1.5 - math.abs(i) * 0.5), 0.6 + P.weight * 0.14 - math.abs(i) * 0.4, 0.03, 0.5, { t0 = 0.12 + math.abs(i) * 0.03, grow = true, linger = true, color = P.hot, color1 = P.hue, bright = 5 })
+		end
+	end,
+	function(P, at) -- a star of broken floor: strokes out to five points, a small heap at each
+		local g = X.onFloor(P, at, 0.12)
+		local n = 5
+		for i = 1, n do
+			local d = X.round(i / n * 2 * pi + P.turn * 0.6)
+			local far = P.R * 0.95
+			X.line(P, g, g + d * far, 0.4 + P.weight * 0.06, 0.05, 0.42, { t0 = 0.02, grow = true, linger = true, color = P.hot, color1 = P.hue, bright = 5 })
+			if not P.soft then
+				X.later(0.09, function()
+					X.litter(P, g + d * far, 1.7 + P.weight * 0.25, { life = 0.9, n = 0.4 })
+				end)
+			end
+		end
+	end,
+}
+FxHands.MANNER = MANNER
+-- which touch and which manner are a move's: moves that play alike never share both
+local ways: { [string]: { number } }? = nil
+function FxHands.wayOf(id: string?): (number, number, number)
+	if not ways then
+		ways = {}
+		local n: { [string]: number } = {}
+		for _, ab in (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any).list do
+			local group = if ab.play then ab.play .. " " .. tostring(ab.form) else tostring(ab.shape)
+			local i = n[group] or FxHands.number(group) % 96
+			n[group] = i + 1
+			;(ways :: any)[ab.id] = { i % 8 + 1, (i // 8 + i % 8) % #MANNER + 1, (i // 48 + i) % 2 }
+		end
+	end
+	local w = (ways :: any)[id or ""]
+	if w then
+		return w[1], w[2], w[3]
+	end
+	local n = FxHands.number(id or "")
+	return n % 8 + 1, n // 8 % #MANNER + 1, n % 2
+end
+-- its own way of landing, over the class's blow
+local function ownWay(P: any, at: Vector3)
+	if P.low then
+		return
+	end
+	local touch, manner = FxHands.wayOf(P.I and P.I.def.id)
+	MANNER[manner](P, at)
+	TOUCH[touch](P, at)
+end
+-- the dark beat of the biggest: one black frame if there may be one, and the world down for a moment
+local function darkBeat(P: any, at: Vector3)
+	if P.weight >= 5 then
+		X.dim(P, 0.75, 0.4)
+		if P.I and P.I.def.power then
+			X.impactFrame(P, at, bodies(P))
+		end
+	end
+end
 -- is this shape one of ours?
 function FxHands.draws(shape: string?): boolean
 	return shape ~= nil and FxMoves.SHAPE[shape] ~= nil
@@ -449,15 +539,13 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 		return false
 	end
 	local P = FxHands.look(I)
-	local n = FxHands.number(tostring(I.def.id or ""))
-	P.turn = n // 11 % 2
+	local _, _, side = FxHands.wayOf(I.def.id)
+	P.turn = side
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
-	if ok and list[1] and not P.low then
+	if ok and list[1] then
 		X.later(wait, function()
-			if P.weight >= 5 then
-				X.dim(P, 0.6, 0.4)
-			end
-			TOUCH[n % #TOUCH + 1](P, list[1])
+			darkBeat(P, list[1])
+			ownWay(P, list[1])
 		end)
 	end
 	if not ok then
@@ -484,7 +572,15 @@ function FxHands.land(I: any, at: Vector3, r: number, k: number)
 	local P = table.clone(of(I))
 	P.weight = if k < 0.6 then 2 elseif k < 1 then min(3, P.weight) elseif k < 1.25 then min(4, P.weight) else P.weight
 	P.R = clamp(r, 1.5, X.REACH[min(6, P.weight + 1)])
+	local _, _, side = FxHands.wayOf(I.def.id)
+	P.turn = side
 	FxMoves.CLASS[P.class].hit(P, at, { dir = P.dir })
+	if k >= 0.8 then
+		if k >= 1 then
+			darkBeat(P, at)
+		end
+		ownWay(P, at)
+	end
 	if P.me then
 		fx().shake(0.05 * P.weight * min(1.3, k))
 	end
