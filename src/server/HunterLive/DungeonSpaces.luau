@@ -61,7 +61,7 @@ Spaces.LOOK = LOOK
 -- (what happens in some halls leaves room for walls; a run, a trap corridor, a hoard don't)
 local CALM = { hazard = true, ambush = true, surge = true }
 function Spaces.fits(room: any): boolean
-	return room.kind == "halls" and (not room.event or CALM[room.event] == true) and not room.annex and not room.islands and not room.grove and room.W >= 118 and room.D >= 128
+	return room.kind == "halls" and room.shape ~= "court" and room.shape ~= "hub" and (not room.event or CALM[room.event] == true) and not room.annex and not room.islands and not room.grove and room.W >= 118 and room.D >= 128
 end
 
 -- ── walls ──────────────────────────────────────────────────────────────────────

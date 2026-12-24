@@ -355,6 +355,9 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				local flat = hi <= y0 + 0.4
 				local overhead = lo >= y0 + 14
 				local faint = (not d.CanCollide) and d.Transparency >= 0.6
+				-- (a boss's sleeping marks: low, and walked over)
+				flat = flat or (d.Name == "Ground" and not d.CanCollide and hi <= y0 + 1.4)
+				flat = flat or (d.Name == "Sleeping" and not d.CanCollide and hi <= y0 + 3.6)
 				if not flat and not overhead and not faint then
 					for _, p in pts do
 						if inside(p, inner) and p.Y < y0 + 14 then
@@ -378,6 +381,10 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			local name = b.part.Name
 			for z = 4, D - 4, 4 do
 				local q = Vector3.new(c.X, y0 + 3, c.Z + D / 2 - z)
+				-- (what the boss guards stands at the end of its room: the way through is the way to it)
+				if b.part:GetAttribute("SetPiece") and z > D - 40 then
+					break
+				end
 				if distToBox(b, q) < 4 then
 					t(false, string.format("%s: %s stands across the way through (%.0f in)", tag, name, z))
 					break
@@ -390,7 +397,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				for _, o in room.obstacles or {} do
 					if math.abs(o.x - b.cf.Position.X) < 1 and math.abs(o.z - b.cf.Position.Z) < 1 and o.r >= math.min(b.half.X, b.half.Z) then
 						listed = true
-					elseif name == "Stand" and (Vector3.new(o.x, 0, o.z) - Vector3.new(b.cf.Position.X, 0, b.cf.Position.Z)).Magnitude <= o.r then
+					elseif (name == "Stand" or b.part:GetAttribute("SetPiece")) and (Vector3.new(o.x, 0, o.z) - Vector3.new(b.cf.Position.X, 0, b.cf.Position.Z)).Magnitude <= o.r * (if name == "Stand" then 1 else 1.2) then
 						listed = true -- (a step of a stand: the whole stand is listed as one)
 					end
 				end

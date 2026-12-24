@@ -235,7 +235,7 @@ function Allies.install(L: any): any
 	-- (a monster this ally may fight: its own Gate's, or any in the street)
 	local function fair(r: any, m: any): boolean
 		local mr = m.model and m.model.PrimaryPart
-		return mr ~= nil and m.hum.Health > 0 and not m.watcher and not m.rival and (r.dungeon == nil or m.dungeon == r.dungeon)
+		return mr ~= nil and m.hum.Health > 0 and not m.watcher and not m.rival and not m.leaveBe and (r.dungeon == nil or m.dungeon == r.dungeon)
 	end
 	local function monstersNear(r: any, pos: Vector3, radius: number): { any }
 		local out = {}

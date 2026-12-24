@@ -20,15 +20,19 @@ shape and, often, something that happens in it:
 | Stage | Room | Size (studs) | Walls |
 |---|---|---|---|
 | `halls` | a hall of the Gate: its shape's size times the rank's scale (1.6 at E to 2.5 at S): a plain hall about 155 x 175 at E, 240 x 275 at S | 34 + 3 a rank, and more for a cavern or a hall of pillars |
-| `boss` | the boss room | 130 x 132 times 1.5 (E) to 2.2 (S): about 200 to 320 across | 44 + 4 a rank, and 18 over the boss's own height |
+| `boss` | the boss room | 130 x 132 times 1.26 (E) to 1.72 (S): about 165 to 250 across | 44 + 4 a rank, and 18 over the boss's own height |
 | `break` | a street (a Dungeon Break is fought in the city) | 80 x 160 | shopfronts, 40 and up |
 
 **What a boss room holds** (`DungeonLandmarks.arena` and `.sleeping`, `Dungeon`'s `D.arenaTurn`; `tests/arena_check`):
 high ground down one side with two ramps (a wave along the floor, and what the floor itself does, pass under
 whoever stands there); great pillars to hide behind, one brought down at each new phase and one by every charge
 the boss drives into them, the last always left standing; and the place's own hazard asleep in the floor, dark
-until the second phase, then lit, going off near you every few seconds, marked first. Fires burn by the door
-and behind the boss on every device.
+until the second phase, then lit, going off near you every few seconds, marked first. Each mark is a real thing
+(an open grave, a split with fire under it, a pool, a sheet of ice, a rune seal: `Landmarks.MARK`, by the
+hazard's id). What the boss guards is built by the theme's `boss` and made 2.3 times as big (`bossGrow`). One
+strong light comes from its end of the room (`Landmarks.KEY`, or the theme's own `key`), the stone darkens
+away from it (`Landmarks.bake`), and the ground is laid by the place's own floor (`Landmarks.ground`). Fires burn
+by the door and behind the boss on every device.
 
 **Named spots for cutscenes** (`DungeonLandmarks.stage`): `Boss`, `Throne`, `Ceiling`, `WallLeft`, `WallRight`, `Pit`,
 `Door` and six for the camera (`CamDoor`, `CamLow`, `CamLeft`, `CamRight`, `CamHigh`, `CamBack`), worked out from what
@@ -95,7 +99,7 @@ everyone's). Because a dungeon has no light but these, every surface is made a s
 would be under a sun.
 
 **The part budget** is by room and rank (`DungeonBuilder.ROOM_BUDGET`: a hall 225 parts at E to 350
-at S, a boss room 385 to 460, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
+at S, a boss room 620 to 695, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
 longest Gates, a Red Gate's (a hall more than a raid's), come to about 870 parts at E, 1,060 at D,
 1,320 at C, 1,620 at B, 2,170 at A and 2,830 at S, with 120 to 450 PointLights. All anchored.
 Decoration nobody can reach has `CanCollide`, `CanQuery` and `CanTouch` off.

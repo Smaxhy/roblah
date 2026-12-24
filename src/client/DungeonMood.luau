@@ -42,6 +42,9 @@ local WHITE = Color3.new(1, 1, 1)
 -- dim a lamp, and turn a great glass wall to dark stone (once each)
 local function treat(d: Instance, lamp: number?)
 	if d:IsA("Light") then
+		if d:GetAttribute("KeyLight") then
+			return -- (the light on a boss: as it was set)
+		end
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
 			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
@@ -315,6 +318,20 @@ function DungeonMood.start()
 					enter(now)
                     hold()
 				end
+			end
+			if now and WorldLight and WorldLight.bossRoom then
+				-- (its boss's room: DungeonLandmarks puts the unseen part BossStage in it)
+				local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+				local at = ch and ch:GetPivot().Position
+				local on = false
+				for _, room in now:GetChildren() do
+					local c, s = room:GetAttribute("ArtCenter"), room:GetAttribute("ArtSize")
+					if at and typeof(c) == "Vector3" and typeof(s) == "Vector3" and math.abs(at.X - c.X) < s.X / 2 and math.abs(at.Z - c.Z) < s.Z / 2 and room:FindFirstChild("BossStage") then
+						on = true
+						break
+					end
+				end
+				WorldLight.bossRoom(on)
 			end
 			if now and Workspace.CurrentCamera then budget(now,Workspace.CurrentCamera.CFrame.Position) end
             if now and art ~= false then

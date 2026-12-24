@@ -50,6 +50,10 @@ DungeonTypes.LAYOUTS = {
 	gauntlet = "Long trapped runs against the clock between the fights.",
 	islands = "Floors of floating platforms over nothing: fall, and it costs you, and puts you back where you stood.",
 	rush = "A run of named champions, one after another, before the boss (A and S only).",
+	hub = "A great hall with a wing behind every door: take them in any order, and the last one opens the way on.",
+	loop = "Halls that lead round in a ring: the last one opens a short way back to the first.",
+	field = "One huge open cave: many grounds, no walls between them, and several ways to the boss.",
+	shaft = "Down a well: clear a floor, its hatch opens, and you drop to the next.",
 }
 
 local RANK_LETTER = { "e", "d", "c", "b", "a", "s" }
