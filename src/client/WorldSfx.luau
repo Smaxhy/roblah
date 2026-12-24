@@ -2598,7 +2598,7 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		local lo, hi = def.pitch[1], def.pitch[2]
 		s.PlaybackSpeed = math.clamp(pitch * (lo + rng:NextNumber() * (hi - lo)), 0.2, 3)
 		local opening=workspace:FindFirstChild("OpeningCutscene")
-  s.Volume = math.clamp((if opening then .19 else 1) * vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, .56)
+  s.Volume = math.clamp((if opening then .5 else 1) * vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, .56)
 		s.Looped = loop == true
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
 		s.RollOffMinDistance = (opts and type(opts.near) == "number" and opts.near) or def.min or 10

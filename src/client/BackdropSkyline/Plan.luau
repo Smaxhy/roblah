@@ -63,6 +63,8 @@ Plan.SETS = {
 	playground = { x = -380, z = 860 }, -- among the apartment slabs
 	harbour = { x = -3200, z = 420 },
 	hill = { x = -800, z = 860 }, -- the lookout on the hill's north side
+	arrival = { x = 600, z = 749 }, -- the same street, closed off: where the opening is filmed (client/OpeningCutscene)
+	pad = { x = 420, z = 640 }, -- a tower's roof pad, high over the river (the title screen of a great Hunter)
 }
 
 -- ── the shots ───────────────────────────────────────────────────────────────
@@ -81,6 +83,13 @@ Plan.SHOTS = {
 	guilds = { eye = { 860, 210, -330 }, look = { 60, 260, -900 }, drift = { -60, 10, -40 }, lookDrift = { -30, 0, 0 }, period = 80, fov = 50, time = "dusk", focus = { -90, 300, -930 } },
 	bridge = { eye = { -1414, 46, 330 }, look = { -1455, 80, -320 }, drift = { 0, 0, -60 }, lookDrift = { 0, 0, -40 }, period = 60, fov = 56, time = "dusk", focus = { -1450, 120, 0 } },
 	aerial = { orbit = { 0, -350, 1700, 760, 0.018 }, look = { 0, 60, -350 }, fov = 50, time = "night" },
+	-- filmed and stood on (client/OpeningCutscene, client/TitleStage hold the camera themselves)
+	arrival = { eye = { 600, 60, 910 }, look = { 600, 22, 650 }, drift = { 0, 0, 0 }, lookDrift = { 0, 0, 0 }, period = 60, fov = 54, time = "night", set = "arrival", focus = { 600, 20, 650 } },
+	arrivalDawn = { eye = { 600, 60, 910 }, look = { 600, 22, 650 }, drift = { 0, 0, 0 }, lookDrift = { 0, 0, 0 }, period = 60, fov = 54, time = "predawn", set = "arrival", focus = { 600, 20, 650 } },
+	pad = { eye = { 398, 312, 672 }, look = { 140, 270, -640 }, drift = { 10, 1, 0 }, lookDrift = { 20, 0, 0 }, period = 80, fov = 50, time = "night", set = "pad", focus = { 140, 300, -640 } },
+	titleRoof = { eye = { -678, 75, 570 }, look = { 140, 150, -640 }, drift = { 0, 0, 0 }, lookDrift = { 0, 0, 0 }, period = 60, fov = 34, time = "predawn", set = "rooftop", focus = { 140, 260, -640 } },
+	titleYard = { eye = { -391, 5, 874 }, look = { -250, 60, 680 }, drift = { 0, 0, 0 }, lookDrift = { 0, 0, 0 }, period = 60, fov = 34, time = "dusk", set = "playground", focus = { -250, 60, 700 } },
+	titlePad = { eye = { 422, 304, 654 }, look = { 140, 270, -640 }, drift = { 0, 0, 0 }, lookDrift = { 0, 0, 0 }, period = 60, fov = 34, time = "night", set = "pad", focus = { 140, 300, -640 } },
 	-- the life's views (Plan.read picks one by the district, the side and the age)
 	riverside = { eye = { -320, 15, 296 }, look = { 40, 110, -560 }, drift = { 140, 0, 0 }, lookDrift = { 60, 0, 0 }, period = 90, fov = 52, set = "park", focus = { 140, 240, -640 } },
 	highrise = { eye = { 412, 236, 664 }, look = { 140, 190, -700 }, drift = { 22, 0, -6 }, lookDrift = { 40, 0, 0 }, period = 80, fov = 50, set = "window", focus = { 140, 260, -640 } },
@@ -185,6 +194,9 @@ Plan.DISTRICTS = {
 	mumbai = { central = "harbour", outer = "street", snow = 0, rain = 0.3 },
 }
 local SPOT_ORDER = { "highrise", "street", "riverside", "rooftop", "hill", "harbour" }
+
+-- sets on the same ground: one goes up, the others come down at once
+Plan.SHARED_GROUND = { { "arrival", "street", "break" }, { "pad", "window" } }
 
 -- a number from a string, the same every time
 local function hash(s: string): number

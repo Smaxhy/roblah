@@ -283,6 +283,19 @@ function Allies.install(L: any): any
 			amount *= 0.35
 		end
 		amount *= if r.hostLife and L.allyOf then L.allyOf(r.hostLife) else 1
+		-- (what comes out of a Gate into the street is the players' to put down while one is near:
+		-- the Association's Hunters hold the line, wear it down to a third and keep it busy, and
+		-- finish it themselves only when nobody has after LINE seconds. A team left over from a
+		-- high-rank break nearby used to one-shot everything an alarm called the city to)
+		if r.dungeon == nil and not r.hostLife and (m.line or 0) > os.clock() then
+			local mr = m.model.PrimaryPart
+			if mr and #playersNear(mr.Position, 240) > 0 then
+				amount = math.min(amount * 0.35, (m.hum.Health - m.hum.MaxHealth * 0.35) / 1.6)
+				if amount <= 0 then
+					return
+				end
+			end
+		end
 		pcall(hurt, m, amount, r.hostLife, crit, nil, element, nil, r.rank or 1)
 		-- (a boss remembers who hurts it: an NPC that hits hard draws it off the players)
 		if m.mind and BossMind then

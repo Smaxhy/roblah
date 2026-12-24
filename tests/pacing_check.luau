@@ -262,11 +262,11 @@ check(math.abs(gC.mean - gOC.mean) / gOC.mean < 0.2 and gC.mean < gN.mean * 0.7,
 local gL, gE = stats(newLate.gaps), stats(newEarly.gaps)
 check(gL.mean < gN.mean * 0.88 and gE.mean > gN.mean * 1.12, string.format("the era shapes it too: %.0f s in a late era, %.0f s in an early one", gL.mean, gE.mean))
 check(gN.cv > gO.cv + 0.25 and gN.close > 0.15 and gO.close == 0 and gN.max > gO.max * 1.3, string.format("burstier: quiet spells, then two close together (CV %.2f, was %.2f; %.0f%% of gaps under 75 s, was none)", gN.cv, gO.cv, gN.close * 100))
--- (the longest quiet spell the clock rolls; a roll into a full city can add a short one to it)
+-- (calmer since 24 December: 240 to 500 s; the longest quiet spell the clock rolls; a roll into a full city can add a short one to it)
 local cap = Pacing.meanGap(cfg, "normal", 1) * (1 + Pacing.DEFAULTS.burst) * Pacing.DEFAULTS.quiet[2]
-check(gN.max <= cap + Pacing.DEFAULTS.burstGap[2] + 1 and gN.max < 11 * 60, string.format("but never too long without one: the longest quiet spell is %.0f s (%.0f%% of gaps over 6 min)", gN.max, gN.long * 100))
+check(gN.max <= cap + Pacing.DEFAULTS.burstGap[2] + 1 and gN.max < 15 * 60, string.format("but never too long without one: the longest quiet spell is %.0f s (%.0f%% of gaps over 6 min)", gN.max, gN.long * 100))
 local per, lo = hourStats(newN, HOURS)
-check(lo >= 6 and per >= 12, string.format("there's always action: %.1f Gates an hour, at least %d in any hour", per, lo))
+check(lo >= 4 and per >= 8 and per <= 12, string.format("a Gate now and then, no longer one after another: %.1f Gates an hour, at least %d in any hour", per, lo))
 local nearN, nearO = newN.near / #newN.opened, oldN.near / #oldN.opened
 check(nearN > 0.28 and nearN < 0.45 and nearO > 0.7, string.format("far fewer beside the players: %.0f%% near (was %.0f%%)", nearN * 100, nearO * 100))
 local spotsN = newN.spots / #newN.opened

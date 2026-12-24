@@ -117,7 +117,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		set.head.Text = "ISLAND CROSSINGS"
 		for i, id in Data.ORDER do
 			local c = Data.ARC[id].color
-			set.list[id] = { name = line(74 + i * 150 - 130, 60, C(c[1], c[2], c[3]), "Name_" .. id), when = line(74 + i * 150 - 66, 46, C(232, 238, 248), "When_" .. id) }
+			set.list[id] = { name = line(74 + i * 150 - 138, 50, C(c[1], c[2], c[3]), "Name_" .. id), when = line(74 + i * 150 - 86, 74, C(232, 238, 248), "When_" .. id) }
 		end
 		set.note = line(398, 34, C(160, 176, 196), "Note")
 		set.note.Text = "Closed between arcs. Nobody crosses the line but the relief force."
@@ -220,6 +220,20 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 
 	-- ── the half hour before: the harbour fills ──
 	local crowd: any = nil
+	-- days before: only the stores, and a tent
+	function H.gather(arc: string)
+		H.empty()
+		H.arc = arc
+		crowd = Instance.new("Model")
+		crowd.Name = "ReliefStores"
+		crowd.Parent = root
+		local T = Land.builder(crowd, o)
+		T.group("Stores")
+		Props.tent(T, V(14, 0, 19), 0.3, C(96, 124, 112))
+		for k, p in { { -8, 26 }, { 8, 30 }, { 20, 36 } } do
+			Props.crates(T, V(p[1], 0, p[2]), k * 0.7, 1 + k % 3)
+		end
+	end
 	function H.fill(arc: string)
 		H.empty()
 		H.arc = arc
@@ -356,6 +370,10 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 			else
 				local t0 = Data.nextOf(id, t, R.clock)
 				when = if t0 then Data.dayWords(t0) .. "  ·  in " .. Data.leftWords(t0 - t) else "No crossing planned"
+				local best = R.best.words(id)
+				if best then
+					when ..= "\n" .. best
+				end
 				if H.word and H.word.arc == id then
 					name ..= if H.word.outcome == "won" then "   (freed)" else "   (still lost)"
 				end
@@ -376,6 +394,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end
 	end
 	H.rows = rows
+	H.world, H.root = world, root
 	return H
 end
 

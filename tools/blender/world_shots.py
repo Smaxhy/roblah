@@ -624,4 +624,5 @@ def main():
             f.write("%s,%.3f,%.3f,%.3f\n" % r)
 
 
-main()
+if __name__ == "__main__":
+    main()
