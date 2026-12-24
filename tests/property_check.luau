@@ -1,0 +1,354 @@
+--[[
+	MY PLACES, THE RULES AND THE BUILDINGS (Games/BitLeveling/Property, Hunter/PlaceLook,
+	Hunter/PlaceInside), without a server.
+		lune run tests/property_check
+	  1. every place an asset can be has an address, a street side, an inside, plans, callers, trouble
+	  2. old lives: a home, an apartment, both, neither: nothing is lost, told once
+	  3. a year: income by plan, name and trouble; never more waiting than the limit; the same year
+	     read twice is the same year; a trouble never a second one
+	  4. callers: by hand the whole reward, by word half; a repair by hand is free
+	  5. family at work; rooms; set spots: only what is yours; a life passes on
+	  6. saving and loading
+	  7. the buildings: every tier in its triangles, the way in and the work places clear, set spots
+	     free in every home
+	Exit code 1 on any failure.
+]]
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+local Loader = require("./loader")
+local V3 = roblox.Vector3
+process.env.LIFESIM_PACK = "BitLeveling"
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+Loader.globals = {
+	Instance = roblox.Instance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3,
+	CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	game = { GetService = function(_, name)
+		if name == "ReplicatedStorage" then
+			return { WaitForChild = function()
+				return shared
+			end, FindFirstChild = function()
+				return nil
+			end }
+		end
+		return {}
+	end },
+}
+local CF = Loader.globals.CFrame
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local G = shared.Games.BitLeveling
+local A = Loader.require(G.Assets)
+local P = Loader.require(G.Property)
+local HomeDefs = Loader.require(G.Homes)
+local Look = Loader.require(shared.Hunter.PlaceLook)
+local Inside = Loader.require(shared.Hunter.PlaceInside)
+
+local fails = 0
+local function check(ok: any, msg: string, detail: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and detail ~= nil then ": " .. tostring(detail) else ""))
+	if not ok then
+		fails += 1
+	end
+end
+local sim: any = { vital = "vitality", maxHealthOf = function()
+	return 100
+end }
+local function lifeOf(id: string): any
+	return { id = id, age = 30, year = 30, alive = true, money = 1e6, flags = { licensed = true }, stats = { vitality = 50, strength = 40, agility = 30 }, gear = { weapon = "w_shortsword_2" }, stash = { "w_twin_comets_1" }, relations = {
+		{ id = 3, name = "Mina Seo", kind = "sibling", age = 24, bond = 50, alive = true }, { id = 4, name = "Bo Seo", kind = "child", age = 9, bond = 80, alive = true },
+	}, mats = nil }
+end
+local function own(l: any, id: string, tier: number)
+	A.state(l).owned[id] = { tier = tier }
+end
+local function ownAll(l: any)
+	for _, a in A.LIST do
+		own(l, a.id, #a.tiers)
+	end
+end
+
+print("1. every place is a place")
+do
+	local seen = {}
+	for _, a in A.LIST do
+		local id = a.id
+		local d = P.PLACES[id]
+		check(d and P.LOTS[id] and Look.KINDS[id] and Inside.ROOM[id] and Inside.FILL[id], id .. ": rules, a lot, a street side and an inside")
+		if d then
+			check(#d.plans >= 3 and #d.calls >= 3 and #d.trouble >= 2 and #d.steps == 2 and #d.staff >= 2 and #d.doing > 10, id .. ": plans, callers, trouble, work and staff")
+			check(#Look.HEIGHT[id] >= #a.tiers, id .. ": a taller building for each of its tiers", #a.tiers)
+			local ad = P.address(id)
+			check(ad ~= "" and not seen[ad], id .. ": an address of its own (" .. ad .. ")")
+			seen[ad] = true
+			for t = 2, #Look.HEIGHT[id] do
+				check(Look.HEIGHT[id][t] > Look.HEIGHT[id][t - 1], id .. ": tier " .. t .. " stands higher")
+			end
+		end
+	end
+	check(#P.HOME_ADDRESS == #HomeDefs.order, "every home has an address")
+end
+
+print("2. old lives")
+do
+	local both = lifeOf("both")
+	both.home = { id = HomeDefs.order[4] }
+	both.flags.homeTier = 2
+	local money = both.money
+	local said = P.migrate(both)
+	check(said and string.find(said, "study", 1, true) and P.home(both).tier == 4 and P.home(both).rooms == 2 and both.money == money, "a home and an apartment: the home stays, the paid rooms come along, told once", said)
+	check(P.migrate(both) == nil, "and never told twice")
+	local flat = lifeOf("flat")
+	flat.flags.homeTier = 3
+	check(P.migrate(flat) ~= nil and P.home(flat).rooms == 3 and P.home(flat).id == nil, "only the apartment: a rented room with all three rooms")
+	local home = lifeOf("home")
+	home.home = { id = HomeDefs.order[1] }
+	check(P.migrate(home) == nil and P.home(home).id == HomeDefs.order[1] and P.home(home).rooms == 0, "only a home: nothing changes, nothing is said")
+	local none = lifeOf("none")
+	check(P.migrate(none) == nil and P.home(none).tier == 1 and P.record(none, "home") ~= nil, "neither: a rented room for everybody")
+	local shut = lifeOf("old")
+	shut.estate = { owned = { cafe = { tier = 1 }, workshop = { tier = 2, shut = true } }, relics = {} }
+	check(#P.placeIds(shut) == 3 and P.viewOf(shut, "cafe") ~= nil and P.viewOf(shut, "workshop") ~= nil, "a save from before with a cafe and a workshop: both are places")
+end
+
+print("3. a year")
+do
+	local l = lifeOf("yearly")
+	ownAll(l)
+	local most, sicks, any = 0, 0, 0
+	for age = 30, 90 do
+		l.age = age
+		P.year(sim, l)
+		local n = 0
+		local sick = 0
+		for _, id in P.placeIds(l) do
+			local o = P.record(l, id)
+			n += #(o.calls or {})
+			sick += if o.trouble then 1 else 0
+		end
+		most = math.max(most, n)
+		check(sick <= 1, "never two troubles", sick)
+		if sick > 0 then
+			any += 1
+			for _, id in P.placeIds(l) do
+				P.record(l, id).trouble = nil
+			end
+		end
+		sicks = math.max(sicks, sick)
+	end
+	check(most == P.MAX_CALLS, "at most " .. P.MAX_CALLS .. " callers wait over everything you own", most)
+	check(any >= 6 and any <= 30, "a trouble now and then, not every year", any .. " in 61 years")
+	local a, b = lifeOf("twin"), lifeOf("twin")
+	ownAll(a)
+	ownAll(b)
+	P.year(sim, a)
+	P.year(sim, b)
+	check(serde.encode("json", a.estate) ~= nil and P.waiting(a) == P.waiting(b), "the same year read twice is the same year")
+	local o = P.record(l, "cafe")
+	o.plan, o.good, o.trouble = nil, nil, nil
+	check(P.incomeShare(l, "cafe", o) == 1, "nothing decided: it earns what it always earned")
+	o.plan = "high"
+	check(P.incomeShare(l, "cafe", o) > 1.1, "high prices earn more")
+	o.plan, o.good = "fair", 5
+	check(math.abs(P.incomeShare(l, "cafe", o) - 1.1) < 1e-6, "a good name earns a tenth more")
+	o.good, o.trouble = nil, 1
+	check(math.abs(P.incomeShare(l, "cafe", o) - 0.75) < 1e-6, "trouble costs a quarter")
+	-- nobody gets rich on callers: a year of them by hand is worth less than a year's income
+	local worst = 0
+	for _, id in P.placeIds(l) do
+		for _, kind in { "pay", "rep", "good" } do
+			local r = P.reward(l, id, kind, true)
+			worst = math.max(worst, (r.money or 0) / math.max(1, P.worth(l, id)))
+		end
+	end
+	check(worst <= 0.11, "one caller is worth at most a tenth of the place's year", worst)
+end
+
+print("4. callers and repairs")
+do
+	local l = lifeOf("caller")
+	own(l, "gear_shop", 1)
+	own(l, "workshop", 1)
+	local o = P.record(l, "workshop")
+	o.calls = { 1, 2 }
+	local before = l.money
+	local full, half = P.reward(l, "workshop", "pay", true).money, P.reward(l, "workshop", "pay", false).money
+	check(full > half and half > 0, "going there pays more than sending word", full .. " / " .. half)
+	local said = P.answer(l, "workshop", 1, "a", false)
+	check(said and l.money == before + half and #o.calls == 1, "word sent: half the reward, and they are gone", said)
+	said = P.answer(l, "workshop", 1, "b", true)
+	check(said and o.calls == nil and l.mats ~= nil, "by hand: crystals instead of won", said)
+	local no, why = P.answer(l, "workshop", 1, "a", true)
+	check(no == nil and why ~= nil, "nobody is paid twice", why)
+	o.trouble = 1
+	before = l.money
+	check(P.fix(l, "workshop", true) and l.money == before and o.trouble == nil and o.good == 1, "a repair by hand is free, and people saw it")
+	o.trouble = 2
+	check(P.fix(l, "workshop", false) and l.money < before and o.trouble == nil, "from anywhere it costs")
+	l.money = 0
+	o.trouble = 1
+	no, why = P.fix(l, "workshop", false)
+	check(no == nil and o.trouble == 1 and string.find(why, "yourself", 1, true), "without the money it says you can do it yourself", why)
+	-- the shift
+	own(l, "training_hall", 1)
+	local s = l.stats.strength
+	P.plan(l, "training_hall", "strength")
+	check(P.shift(l, "training_hall") and l.stats.strength == s + 1, "an hour on your own mats: +1 to what the hall drills")
+	check(P.shift(l, "training_hall") == nil and P.shift(l, "workshop") == nil, "once a year, and only where there is one")
+end
+
+print("5. family, rooms, set spots, the next life")
+do
+	local l = lifeOf("family")
+	l.home = { id = HomeDefs.order[2] }
+	own(l, "cafe", 2)
+	own(l, "studio", 1)
+	local kin = P.kinFor(l)
+	check(#kin == 1 and kin[1].kin == 3, "a child of nine can't work there; a sister can")
+	check(P.hire(l, "cafe", { kin = 4 }) == nil, "and the server says no as well")
+	check(P.hire(l, "cafe", { kin = 3 }) and P.record(l, "cafe").staff[1].name == "Mina Seo", "she works at the cafe")
+	P.hire(l, "studio", { kin = 3 })
+	check(P.record(l, "cafe").staff == nil and P.record(l, "studio").staff[1].kin == 3, "one place at a time")
+	l.relations[1].alive = false
+	P.year(sim, l)
+	check(P.record(l, "studio").staff == nil, "who has died doesn't stand at the counter")
+	l.money = 100
+	check(P.addRoom(l) == nil, "a room you can't pay")
+	l.money = 1000
+	check(P.addRoom(l) and P.addRoom(l) and P.home(l).rooms == 2 and l.money == 1000 - 570, "two rooms, for what they cost")
+	check(P.setDecor(l, "cafe", 1, "t_ember_king") == nil, "no trophy before the boss falls")
+	P.trophy(l, "ember_king")
+	check(P.setDecor(l, "cafe", 1, "t_ember_king") and P.decorOf(l, "cafe")[1] == "t_ember_king", "then it hangs in the cafe")
+	check(P.setDecor(l, "cafe", 2, "w_shortsword_2") and P.setDecor(l, "home", 1, "w_twin_comets_1"), "weapons in hand and in the bag can rest on a rack")
+	l.gear.weapon = nil
+	check(P.decorOf(l, "cafe")[2] == nil, "one that is sold isn't on it any more")
+	check(P.setDecor(l, "cafe", 1, "w_nothing_5") == nil and P.setDecor(l, "cafe", 99, "f_plant") == nil and P.setDecor(l, "lab", 1, "f_plant") == nil, "nothing that isn't yours, nowhere that isn't yours")
+	local m = l.money
+	P.setDecor(l, "home", 2, "f_plant")
+	P.setDecor(l, "cafe", 3, "f_plant")
+	check(l.money == m - 2, "furniture is paid once")
+	-- saving
+	local back = serde.decode("json", serde.encode("json", l))
+	check(P.decorOf(back, "cafe")[1] == "t_ember_king" and P.decorOf(back, "home")[2] == "f_plant" and P.home(back).rooms == 2 and P.tier(back, "cafe") == 2, "saved and loaded: everything stands where it stood")
+	local v = P.view(sim, back)
+	check(v.places.cafe and v.places.home and #v.homes == 6 and #v.decor == #P.DECOR, "and the screen shows it")
+	local function functions(x: any): boolean
+		if type(x) == "function" then
+			return true
+		end
+		if type(x) == "table" then
+			for _, y in x do
+				if functions(y) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	check(not functions(v), "nothing in it that can't be sent")
+end
+
+print("6. the buildings")
+do
+	local worst = { full = 0, lite = 0, far = 0, inside = 0 }
+	for id, hs in Look.HEIGHT do
+		for t = 1, #hs do
+			for kind, most in { full = 3000, lite = 1200, far = 200 } do
+				local n = Look.triangles(Look.outside(nil, CF.new(), id, t, { detail = kind, works = false, name = "x", owner = "y" }).model)
+				worst[kind] = math.max(worst[kind], n)
+				if n > most then
+					check(false, id .. " " .. t .. " " .. kind .. " is in its triangles", n .. " of " .. most)
+				end
+			end
+			if Inside.ROOM[id] then
+				local p = Inside.build(nil, V3.new(0, 0, 0), id, t, { owner = "Mina" })
+				for _, cf in p.spots do
+					Inside.standing(p.model, cf, "t_x", { name = "x" })
+				end
+				local n = Inside.triangles(p.model)
+				worst.inside = math.max(worst.inside, n)
+				-- the way in, the desk, the two work places and the thing in the middle can be reached
+				local solid = {}
+				for _, d in p.model:GetDescendants() do
+					if d:IsA("BasePart") and d.CanCollide and d.Name ~= "Floor" and d.Name ~= "Ceiling" and d.Name ~= "Wall" and d.Name ~= "FrontDoor" then
+						table.insert(solid, d)
+					end
+				end
+				local function free(x: number, z: number): boolean
+					if math.abs(x) > p.w / 2 - 1 or math.abs(z) > p.d / 2 - 1 then
+						return false
+					end
+					for _, d in solid do
+						local l = d.CFrame:PointToObjectSpace(V3.new(x, 2, z))
+						local s = d.Size / 2
+						if math.abs(l.X) < s.X + 1.1 and math.abs(l.Y) < s.Y + 2 and math.abs(l.Z) < s.Z + 1.1 then
+							return false
+						end
+					end
+					return true
+				end
+				-- (a walk over a grid of two studs from the door)
+				local seen, queue = {}, { { 0, math.floor(p.d / 2) - 5 } }
+				local reach = {}
+				local first = free(0, queue[1][2])
+				while #queue > 0 do
+					local q = table.remove(queue)
+					local key = q[1] .. "," .. q[2]
+					if not seen[key] and free(q[1], q[2]) then
+						seen[key] = true
+						table.insert(reach, V3.new(q[1], 3, q[2]))
+						for _, s in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 } } do
+							table.insert(queue, { q[1] + s[1], q[2] + s[2] })
+						end
+					end
+				end
+				local function near(part: any): boolean
+					for _, r in reach do
+						if (r - part.CFrame.Position).Magnitude <= 8.5 then
+							return true
+						end
+					end
+					return false
+				end
+				local ok = first and near(p.desk) and near(p.use) and near(p.steps[1]) and near(p.steps[2]) and near({ CFrame = p.trouble })
+				if not ok then
+					check(false, id .. " " .. t .. ": you can walk to the desk, the work and what it is for", string.format("in %s desk %s use %s 1 %s 2 %s trouble %s", tostring(first), tostring(near(p.desk)), tostring(near(p.use)), tostring(near(p.steps[1])), tostring(near(p.steps[2])), tostring(near({ CFrame = p.trouble }))))
+				end
+				-- set spots don't stand in anything solid
+				for k, cf in p.spots do
+					local at = cf.Position
+					for _, d in solid do
+						if d.Name ~= "Plinth" then
+							local l = d.CFrame:PointToObjectSpace(V3.new(at.X, 2, at.Z))
+							local s = d.Size / 2
+							if math.abs(l.X) < s.X + 1 and math.abs(l.Y) < s.Y + 1 and math.abs(l.Z) < s.Z + 1 then
+								check(false, id .. " " .. t .. ": set spot " .. k .. " is free", d.Name)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	print(string.format("        most triangles: street %d near, %d lite, %d far; inside %d", worst.full, worst.lite, worst.far, worst.inside))
+	check(worst.full <= 3000 and worst.lite <= 1200 and worst.far <= 200, "every building is in its triangles from the street")
+	check(worst.inside <= 4000, "and from the inside", worst.inside)
+	local Homes = Loader.require(server.HunterLive.Homes)
+	local Rooms = Loader.require(server.HunterLive.PlaceRooms)
+	for t = 1, 6 do
+		local folder = roblox.Instance.new("Folder")
+		local at = Homes.slotAt(1)
+		local model, plan = Homes.build(folder, t, at, 3)
+		-- (one warm room has no wall left for the study's bookcase)
+		local want = (if t == 1 then 3 else 4) + P.spotsIn("home", t)
+		local free = Rooms.freeSpots(model, plan, at, want)
+		check(#free == want, string.format("home %d: a desk, two work places, a bookcase and %d set spots all fit", t, P.spotsIn("home", t)), #free .. " of " .. want)
+	end
+end
+
+if fails > 0 then
+	print(string.format("\nproperty_check: %d FAILED", fails))
+	process.exit(1)
+end
+print("\nproperty_check: all held")
