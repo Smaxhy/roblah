@@ -209,6 +209,38 @@ function Gates.new(env: any): any
 		end
 		return nil, true
 	end
+	-- the goals and layouts this build of the game has (HunterLive/DungeonGoals comes with the world's
+	-- own update: no list, no picker)
+	local function liveMod(name: string): any
+		local ok, m = pcall(function()
+			return require(script.Parent.Parent:FindFirstChild("HunterLive"):FindFirstChild(name))
+		end)
+		return if ok then m else nil
+	end
+	local LAYOUT = {
+		linear = "Halls in a row", branch = "A fork", descent = "Going down", climb = "Going up", arena = "One arena", maze = "Maze", gauntlet = "Gauntlet",
+		islands = "Floating islands", rush = "Champions in a row", hub = "Hub", loop = "Loop", field = "Open field", shaft = "Shaft",
+	}
+	function G.catalog(cat: any)
+		cat.goals, cat.layouts = {}, {}
+		local Goals, Builder = liveMod("DungeonGoals"), liveMod("DungeonBuilder")
+		for _, id in (Goals and Goals.order) or {} do
+			table.insert(cat.goals, { id = id, name = Goals.DEFS[id].name, sub = Goals.DEFS[id].card })
+		end
+		for _, id in (Builder and Builder.LAYOUT_KINDS) or { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush" } do
+			table.insert(cat.layouts, { id = id, name = LAYOUT[id] or id })
+		end
+	end
+	local function known(list: string, id: any): string?
+		local cat: any = {}
+		G.catalog(cat)
+		for _, x in cat[list] do
+			if x.id == id then
+				return id
+			end
+		end
+		return nil
+	end
 	local function leaveOld(player: Player)
 		local D = dungeons()
 		local old = D and D.of(player)
@@ -230,9 +262,13 @@ function Gates.new(env: any): any
 		if not report then
 			return err
 		end
-		local why = goIn(who)
-		if why then
-			return why
+		-- (picked for this one Gate alone)
+		local D = dungeons()
+		D.forceLayout, D.forceGoal = known("layouts", a.layout), known("goals", a.goal)
+		local okIn, why = pcall(goIn, who)
+		D.forceLayout, D.forceGoal = nil, nil
+		if not okIn or why then
+			return tostring(why)
 		end
 		if a.boss == true then
 			G.toRoom(who.target, "boss")

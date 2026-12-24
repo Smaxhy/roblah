@@ -99,6 +99,8 @@ function Actions.build(cat: any, env: any): any
 		awakened = { id = "awakened", name = "Awakened", items = { { false, "No" }, { true, "Yes" } }, at = false },
 		class = { id = "class", name = "Class", list = "classes", none = "Their own" },
 		dungeon = { id = "dungeon", name = "Place inside", list = "dungeons", none = "Any" },
+		layout = { id = "layout", name = "Layout", list = "layouts", none = "Any" },
+		goal = if has("goals") then { id = "goal", name = "Goal", list = "goals", none = "Any" } else nil,
 		where = { id = "where", name = "Where", list = "districts", none = "Near them" },
 		count = { id = "count", name = "How many", items = { { 1, "1" }, { 3, "3" }, { 5, "5" }, { 10, "10" }, { 20, "20" } } },
 		foeRank = { id = "foeRank", name = "As strong as", items = { { 0, "Its own" }, { 1, "E" }, { 2, "D" }, { 3, "C" }, { 4, "B" }, { 5, "A" }, { 6, "S" } } },
@@ -121,13 +123,13 @@ function Actions.build(cat: any, env: any): any
 	-- ── Build ──
 	if hunter then
 		if has("presets") then
-			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Test presets", s = "Rank, stats, gear, moves, all at once. Off when you leave.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Preset: %s", me = true, p = { op = "preset" }, k = { "class" } })
-			add({ id = "presetsClass", g = "build", sec = "Whole Hunters", n = "Every class, every upgrade", s = "Up to each Monarch.", w = "preset monarch upgrade s+ ss+ sss+", list = "presetsClass", each = "Preset: %s", me = true, p = { op = "preset" } })
+			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Ready-made Hunters", s = "Rank, stats, gear, moves, all at once. Off when you leave.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Test Hunter: %s", me = true, p = { op = "preset" }, k = { "class" } })
+			add({ id = "presetsClass", g = "build", sec = "Whole Hunters", n = "Every class, every upgrade", s = "Up to each Monarch.", w = "preset monarch upgrade s+ ss+ sss+", list = "presetsClass", each = "Test Hunter: %s", me = true, p = { op = "preset" } })
 			add({ id = "presetSave", g = "build", sec = "Whole Hunters", n = "Save this Hunter", s = "To put it on again later. Six fit.", w = "preset store keep", p = { op = "presetSave" }, inp = { "name", "Its name", true } })
-			add({ id = "presetLoad", g = "build", sec = "Whole Hunters", n = "My saved ones", w = "preset load", list = "mine", each = "My preset: %s", me = true, p = { op = "presetLoad" }, fresh = true })
-			add({ id = "presetDrop", g = "build", sec = "Whole Hunters", n = "Delete a saved one", w = "preset", list = "mine", each = "Delete preset: %s", p = { op = "presetDrop" }, ask = "This deletes the saved preset.", fresh = true })
+			add({ id = "presetLoad", g = "build", sec = "Whole Hunters", n = "My saved ones", w = "preset load", list = "mine", each = "My saved: %s", me = true, p = { op = "presetLoad" }, fresh = true })
+			add({ id = "presetDrop", g = "build", sec = "Whole Hunters", n = "Delete a saved one", w = "preset", list = "mine", each = "Delete saved: %s", p = { op = "presetDrop" }, ask = "This deletes the saved preset.", fresh = true })
 		end
-		add({ id = "rank", g = "build", sec = "Piece by piece", n = "Rank", me = true, p = { op = "rank" }, now = "rank", chips = rankChips("rank", 1, function(L)
+		add({ id = "rank", g = "build", n = "Rank", me = true, p = { op = "rank" }, now = "rank", chips = rankChips("rank", 1, function(L)
 			return L .. "-rank"
 		end, "None") })
 		local cls = {}
@@ -138,6 +140,18 @@ function Actions.build(cat: any, env: any): any
 		local lv = {}
 		for _, v in { 1, 100, 250, 500, 1000 } do
 			table.insert(lv, { tostring(v), { level = v }, "Hunter Level " .. v })
+		end
+		if has("subclasses") then
+			add({ id = "upgrade", g = "build", n = "Class upgrade", s = "Past rank S.", w = "s+ ss+ sss+ monarch tier ascend", me = true, p = { op = "upgrade" }, now = "tier", shut = false, chips = { { "None", { tier = 0 }, "Class upgrade: none" }, { "S+", { tier = 1 }, "Class upgrade: S+" }, { "SS+", { tier = 2 }, "Class upgrade: SS+" }, { "SSS+", { tier = 3 }, "Class upgrade: SSS+ (Monarch)" } } })
+			add({ id = "subclass", g = "build", n = "Subclass", s = "Its class comes with it.", w = "class path specialisation", list = "subclasses", each = "Subclass: %s", me = true, p = { op = "subclass" }, now = "sub" })
+			add({ id = "monarch", g = "build", n = "Become a Monarch", s = "With every star, move and piece of gear.", w = "sss+ ruler crown preset", list = "monarchs", each = "Become the %s", me = true, p = { op = "monarch" }, now = "monarch" })
+		end
+		if has("worlds") then
+			local w = {}
+			for i, x in cat.worlds do
+				w[i] = { x.name, { id = x.id }, "World: " .. x.name }
+			end
+			add({ id = "difficulty", g = "build", n = "How hard", s = "From the next Gate on.", w = "difficulty hard danger nightmare normal", me = true, p = { op = "difficulty" }, now = "difficulty", chips = w })
 		end
 		add({ id = "level", g = "build", n = "Hunter Level", w = "xp", me = true, p = { op = "level" }, now = "level", chips = lv, inp = { "level", "Level" } })
 		add({ id = "mastery", g = "build", n = "Mastery of every move", s = "V awakens it.", w = "moves skills", me = true, p = { op = "mastery" }, chips = {
@@ -182,6 +196,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "foesClear", g = "fight", sec = "Foes", n = "Take test foes away", w = "clear remove despawn dummy", p = { op = "foesClear" }, city = true })
 	end
 	if hunter then
+		add({ id = "tryMove", g = "fight", sec = "Look at a move", n = "Try a move", s = "Any move, really cast at a dummy.", w = "skill ability cast spell damage", list = "moves", each = "Try: %s", p = { op = "tryMove" }, k = { "awakened" }, shut = true, city = true })
 		add({ id = "moveFx", g = "fight", sec = "Look at a move", n = "Play a move", s = "Only the effect: nothing is hurt.", w = "effect vfx skill ability", list = "moves", each = "Move: %s", me = true, p = { op = "abilityFx" }, k = { "awakened", "element" }, shut = true, city = true })
 	end
 	if has("bosses") and not hunter then
@@ -191,8 +206,12 @@ function Actions.build(cat: any, env: any): any
 	-- ── Gates ──
 	if hunter then
 		local gk = { "rank", "kind", "dungeon", "where" }
-		add({ id = "gateOpen", g = "gates", n = "Open this Gate in the city", s = "Beside them, or where you say above.", w = "gate red double break", me = true, p = { op = "gateSpawn" }, k = gk, shut = true, city = true })
-		add({ id = "gateIn", g = "gates", n = "Go straight inside", s = "The Gate you picked above, no walk, no card.", w = "enter dungeon raid", me = true, p = { op = "gateIn" }, k = gk, shut = true, city = true, chips = { { "First room", {}, "Inside the Gate, first room" }, { "Boss", { boss = true }, "Inside the Gate, at its boss" }, { "Enchanted", { enchanted = true }, "Inside the Gate, enchanted boss" } }, also = {
+		local ik = { "rank", "kind", "dungeon", "layout" }
+		if knobs.goal then
+			table.insert(ik, "goal")
+		end
+		add({ id = "gateOpen", g = "gates", n = "Open this Gate in the city", s = "Beside them, or in the district you pick.", w = "gate red double break", me = true, p = { op = "gateSpawn" }, k = gk, shut = true, city = true })
+		add({ id = "gateIn", g = "gates", n = "Go straight inside", s = "The Gate you picked, no walk, no card.", w = "enter dungeon raid", me = true, p = { op = "gateIn" }, k = ik, shut = true, city = true, chips = { { "First room", {}, "Inside the Gate, first room" }, { "Boss", { boss = true }, "Inside the Gate, at its boss" }, { "Enchanted", { enchanted = true }, "Inside the Gate, enchanted boss" } }, also = {
 			{ { kind = "red" }, "Go inside a Red Gate" }, { { kind = "double" }, "Go inside a Double Dungeon" }, { { kind = "break" }, "Go to a Dungeon Break" },
 		} })
 		add({ id = "gateCard", g = "gates", n = "Go in from the life screen", s = "A card comes up: GO IN.", w = "gate raid card dungeon", me = true, p = { op = "gateCard" }, k = { "rank", "dungeon" }, shut = true, chips = {
@@ -221,6 +240,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "clock", g = "city", n = "Time of day", s = "For everyone.", w = "hour night day morning", p = { op = "clock" }, inp = { "hour", "Hour" }, city = true, chips = { { "Morning", { hour = 8 }, "Time: morning" }, { "Noon", { hour = 12 }, "Time: noon" }, { "Dusk", { hour = 18.5 }, "Time: dusk" }, { "Night", { hour = 23 }, "Time: night" } } })
 		add({ id = "weather", g = "city", n = "Weather", w = "rain fog clear sky", p = { op = "weather" }, city = true, chips = { { "Clear", { kind = "clear" }, "Weather: clear" }, { "Rain", { kind = "rain" }, "Weather: rain" }, { "Fog", { kind = "fog" }, "Weather: fog" } } })
 		add({ id = "stopAll", g = "city", n = "End what is on", w = "stop event gate island", p = { op = "eventsEnd" }, city = true, chips = { { "City events", {}, "End every city event" }, { "Open Gates", { op = "gatesClose" }, "Close every Gate in the city" }, { "Island", { op = "liveEvent", kind = "islandEnd" }, "End the island arc" } } })
+		add({ id = "island", g = "city", n = "Open an island now", s = "The boats sail within half a minute.", w = "saltwind jeju arc ferry raid", p = { op = "liveEvent" }, shut = true, city = true, chips = { { "Saltwind", { kind = "saltwind" }, "Open Saltwind Island now" }, { "Jeju", { kind = "jeju" }, "Open Jeju now" }, { "Next part", { kind = "islandNext" }, "Island: next part" } } })
 		add({ id = "live", g = "city", n = "Start a city event", s = "For everyone walking the city.", w = "event island arc break boss", list = "live", each = "Event: %s", key = "kind", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true })
 		add({ id = "bossOut", g = "city", n = "World boss", p = { op = "dispatch" }, k = { "rank" }, shut = true, city = true, chips = {
 			{ "Vigil", { id = "vigil" }, "World boss: Vigil" }, { "Arcflash", { id = "arcflash" }, "World boss: Arcflash" }, { "Vesper", { id = "vesper" }, "World boss: Vesper" },
@@ -231,6 +251,9 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── Life ──
 	if hunter then
+		add({ id = "opening", g = "life", sec = "Cutscenes", n = "The opening", w = "intro cinematic film scene title", c = "opening", shut = true, chips = { { "Whole", { full = true }, "The opening, whole" }, { "Short", { full = false }, "The opening, short" } } })
+		add({ id = "upScene", g = "life", sec = "Cutscenes", n = "A class upgrade", s = "They get it for real: take it off in Build.", w = "crowning monarch s+ scene cutscene", me = true, p = { op = "upgrade" }, shut = true, city = true, chips = { { "S+", { tier = 1 }, "Scene: class upgrade S+" }, { "SS+", { tier = 2 }, "Scene: class upgrade SS+" }, { "SSS+", { tier = 3 }, "Scene: class upgrade to Monarch" } } })
+		add({ id = "bossMoments", g = "life", sec = "Cutscenes", n = "In a boss fight now", w = "phase change last blow scene cutscene boss", me = true, p = { op = "bossPhase" }, shut = true, city = true, chips = { { "Phase 2", { phase = 2 }, "Scene: the boss changes, phase 2" }, { "Phase 3", { phase = 3 }, "Scene: the boss changes, phase 3" }, { "Last blow", { op = "foeHealth", dead = true }, "Scene: the last blow on the boss" } } })
 		add({ id = "scene", g = "life", sec = "Cutscenes", n = "Play a cutscene", s = "On your own screen, where you stand.", w = "cinematic film scene replay", list = "scenes", each = "Cutscene: %s", c = "scene", shut = true, city = true })
 		add({ id = "bossScene", g = "life", sec = "Cutscenes", n = "Watch a boss come in", s = "Its real entrance, in its room. The fight starts after it.", w = "intro entrance cinematic", list = "fights", each = "Entrance: %s", me = true, p = { op = "bossFight" }, shut = true, city = true })
 		add({ id = "years", g = "life", sec = "The life", n = "Let years go by", s = "Nothing asks you anything on the way.", w = "age up time skip", me = true, p = { op = "years" }, inp = { "n", "Years" }, chips = { { "+1", { n = 1 }, "Let 1 year go by" }, { "+5", { n = 5 }, "Let 5 years go by" }, { "+10", { n = 10 }, "Let 10 years go by" } } })

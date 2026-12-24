@@ -19,6 +19,7 @@ Tools.Guard = require(script:WaitForChild("Guard")) :: any
 Tools.Actions = require(script:WaitForChild("Actions")) :: any
 Tools.Snapshot = require(script:WaitForChild("Snapshot")) :: any
 Tools.Presets = require(script:WaitForChild("Presets")) :: any
+Tools.Climb = require(script:WaitForChild("Climb")) :: any
 Tools.Fight = require(script:WaitForChild("Fight")) :: any
 Tools.Gates = require(script:WaitForChild("Gates")) :: any
 Tools.World = require(script:WaitForChild("World")) :: any
@@ -85,6 +86,7 @@ function Tools.install(env: any): any
 		T.presets = Tools.Presets.new(env)
 		T.fight = Tools.Fight.new(env)
 		T.gates = Tools.Gates.new(env)
+		T.climb = Tools.Climb.new(env, T.presets)
 		for _, part in { T.fight, T.gates } do
 			for op, fn in part.ops do
 				ops[op] = fn
@@ -141,7 +143,22 @@ function Tools.install(env: any): any
 			return T.presets.drop(a.id, mine(who))
 		end
 		T.tests.preset, T.tests.presetLoad = true, true
-		for _, op in { "switch", "switchOff", "foe", "foesClear", "foeHealth", "myHealth", "dummy", "presetSave", "presetDrop" } do
+		-- (what a life is past S: put on like a preset, and off like one)
+		for op, fn in T.climb.ops do
+			T.tests[op] = true
+			ops[op] = function(who: any, a: any): (string?, string?)
+				if op == "difficulty" then
+					-- (nothing on the screen changes: what waits there, waits on)
+					local err, words = fn(who, a)
+					worn[who.target] = worn[who.target] or err == nil or nil
+					return err, words
+				elseif inGate(who) then
+					return "Not inside a Gate. Leave it first (Gates, Leave)."
+				end
+				return done(who, fn(who, a))
+			end
+		end
+		for _, op in { "switch", "switchOff", "foe", "foesClear", "foeHealth", "myHealth", "dummy", "tryMove", "presetSave", "presetDrop" } do
 			T.own[op] = true
 		end
 		T.checks = Tools.Checks.new(env)
@@ -179,6 +196,8 @@ function Tools.install(env: any): any
 		end)
 		cat.switches = Tools.Fight.SWITCH
 		T.world.catalog(cat)
+		T.climb.catalog(cat)
+		T.gates.catalog(cat)
 	end
 
 	-- what the menu shows that changes: their saved presets, the switches that are on

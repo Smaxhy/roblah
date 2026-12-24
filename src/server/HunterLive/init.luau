@@ -3114,13 +3114,14 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
 		local id=equipped[slot]
-		local ab = id and Abilities.byId[id]
+		local tried = S.testing and S.testing.try(player) -- (the mod menu: any move, once)
+		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
-		if not Abilities.usable(ab, class, set, prank, familyOf(life)) then
+		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
 			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
 			return
@@ -5872,7 +5873,7 @@ function HunterLive.install(S)
 	end
 	S.HunterLive = { power = PW, combatOf = combatOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
-	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
+	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 

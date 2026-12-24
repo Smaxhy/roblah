@@ -42,7 +42,9 @@ local mem = {
 AdminMenu.mem = mem
 
 local ROW, HEAD, GAP = 48, 30, 4
-local GOOD_START = { "heal", "level", "weapon", "gateOpen", "go", "event" }
+local GOOD_START = { "heal", "monarch", "difficulty", "tryMove", "bossFight", "weapon", "event" }
+-- (pinned for somebody who never pinned anything; theirs to take off)
+local FIRST_PINS = { "presets:end", "gateOpen", "switches:never", "go", "guided" }
 
 local function binds(): any
 	local ok, B = pcall(function()
@@ -101,7 +103,7 @@ local function takeState(res: any)
 		if mem.marks == nil then
 			local L = localTools()
 			mem.marks = if L and L.checks then L.checks.unpack(st.tools and st.tools.marks) else {}
-			for id in string.gmatch((st.tools and st.tools.favs) or "", "[^\n]+") do
+			for id in string.gmatch((st.tools and st.tools.favs) or table.concat(FIRST_PINS, "\n"), "[^\n]+") do
 				if not table.find(mem.pins, id) then
 					table.insert(mem.pins, id)
 				end
@@ -341,7 +343,7 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 		Text = "", PlaceholderText = if wide then "Find anything: a weapon, a card, a place, \"money 5000\"" else "Find anything", PlaceholderColor3 = C.faint, ClearTextOnFocus = false,
 		FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z, Parent = frame,
 	}, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.7), Kit.padding(0, 14, 0, 14) }) :: any
-	local who = Kit.button({ name = "ModWho", text = "Me", plain = true, style = "secondary", size = if wide then UDim2.fromOffset(188, 44) else UDim2.new(1, -pad * 2 - 58, 0, 28), position = if wide then UDim2.new(1, -pad, 0, top) else UDim2.fromOffset(pad, 44), anchor = if wide then Vector2.new(1, 0) else nil, textSize = 13, corner = 8, zIndex = Z, parent = frame, onClick = function()
+	local who = Kit.button({ name = "ModWho", text = "Me", plain = true, style = "secondary", size = if wide then UDim2.fromOffset(188, 44) else UDim2.new(1, -198, 0, 32), position = if wide then UDim2.new(1, -pad, 0, top) else UDim2.fromOffset(142, 13), anchor = if wide then Vector2.new(1, 0) else nil, textSize = 13, corner = 8, zIndex = Z, parent = frame, onClick = function()
 		handle.go("players")
 	end })
 	who.TextWrapped = false
@@ -365,7 +367,7 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 	local strip = new("Frame", { Name = "Settings", BackgroundTransparency = 1, Position = UDim2.fromOffset(side, bodyTop), Size = UDim2.new(1, -side - pad, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z, Parent = frame }, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	local footH = 60
+	local footH = if wide then 60 else 88 -- (a phone: what was said has its own line over the buttons)
 	local view = new("ScrollingFrame", {
 		Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(side, bodyTop), Size = UDim2.new(1, -side - pad, 1, -bodyTop - footH), CanvasSize = UDim2.new(),
 		ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z, Parent = frame,
@@ -373,8 +375,8 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 	local empty = new("TextLabel", { Name = "Empty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), Text = "", FontFace = F.ui, TextSize = 14, TextColor3 = C.faint, TextWrapped = true, Visible = false, ZIndex = Z, Parent = view })
 	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, footH), ZIndex = Z, Parent = frame }, { Kit.padding(0, pad, 0, pad) })
 	new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), ZIndex = Z, Parent = foot })
-	local said = new("TextLabel", { Name = "ModSaid", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, if wide then -430 else -242, 1, -12), Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z, Parent = foot })
-	local tray = new("Frame", { Name = "Tray", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, if wide then 420 else 234, 1, 0), ZIndex = Z, Parent = foot }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	local said = new("TextLabel", { Name = "ModSaid", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, if wide then 6 else 4), Size = if wide then UDim2.new(1, -430, 1, -12) else UDim2.new(1, 0, 0, 34), Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z, Parent = foot })
+	local tray = new("Frame", { Name = "Tray", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = if wide then UDim2.new(0, 420, 1, 0) else UDim2.new(1, 0, 0, 48), ZIndex = Z, Parent = foot }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	local function small(name: string, text: string, order: number, width: number, fn: () -> ()): TextButton
 		return Kit.button({ name = name, text = text, plain = true, style = "secondary", size = UDim2.fromOffset(width, 36), order = order, textSize = 12, corner = 8, zIndex = Z, parent = tray, onClick = fn })
 	end
@@ -566,7 +568,7 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 		local mine = keeping
 		task.delay(1.5, function()
 			if mine == keeping then
-				ctx.actions.adminCall({ op = "keep", favs = string.sub(table.concat(mem.pins, "\n"), 1, 3900) }, function() end)
+				ctx.actions.adminCall({ op = "keep", favs = if #mem.pins == 0 then "none" else string.sub(table.concat(mem.pins, "\n"), 1, 3900) }, function() end)
 			end
 		end)
 	end

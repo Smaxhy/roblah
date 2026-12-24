@@ -27,6 +27,8 @@ local FAMILY = { fighter = "sword", mage = "staff", assassin = "daggers", tanker
 local LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
 local MASTERY = { 20, 60, 140, 200, 300, 300 }
 local STATS = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
+local Climb = require(script.Parent:WaitForChild("Climb")) :: any
+
 local MARK = { "S+", "SS+", "SSS+" }
 -- (the rank a class upgrade opens at: Hunter/Ladder.allowed)
 local UP_RANK = { 4, 5, 6 }
@@ -78,7 +80,7 @@ function Presets.new(env: any): any
 	end
 
 	-- the record: level, titles, the constellation (the class first, damage first), the upgrade
-	local function chart(level: number, key: string, up: number, best: boolean): any
+	local function chart(level: number, key: string, up: number, best: boolean, sub: any?): any
 		local G = mod("Progression")
 		local st = G.newState()
 		st.xp = G.totalFor(level)
@@ -94,6 +96,9 @@ function Presets.new(env: any): any
 			st.title = top
 		end
 		st.up = { [key] = up }
+		if sub then
+			Climb.sky(st, key, sub, G)
+		end
 		local function worth(id: string): number
 			local n, w = G.nodes[id], 0
 			for k, v in n.effect or {} do
@@ -220,7 +225,7 @@ function Presets.new(env: any): any
 		end
 		local key = mod("Progression").classKey(class)
 		local level = if green then 2 elseif best then LEVEL.best[rank] else LEVEL.typical[rank]
-		local st = chart(level, key, o.up or 0, best)
+		local st = chart(level, key, o.up or 0, best, o.sub)
 		for _, ab in mod("Abilities").list do
 			st.mastery[ab.id] = if best then 7500 else MASTERY[rank]
 		end
@@ -233,6 +238,8 @@ function Presets.new(env: any): any
 		data.hlBar = nil
 		life.stats[sim.vital] = sim:maxHealthOf(life)
 	end
+
+	P.build = dress
 
 	local SHELF: any = {
 		{ id = "start", name = "E-rank beginner", sub = "Just woke up. Level 2, a plain weapon.", o = { rank = 1, kind = "start" } },
@@ -278,7 +285,7 @@ function Presets.new(env: any): any
 	function P.wear(id: string, life: any, data: any, class: string?): (string?, string?)
 		local s = byId[id]
 		if not s then
-			return "No preset like that.", nil
+			return "No Hunter saved like that.", nil
 		end
 		if s.o then
 			local o = table.clone(s.o)
@@ -392,7 +399,7 @@ function Presets.new(env: any): any
 			end
 		end
 		if not at and #shelf >= Presets.MOST then
-			return "Six presets are saved already. Delete one first.", nil
+			return "Six are saved already. Delete one first.", nil
 		end
 		local keep: any = { name = words, sub = sub, life = {}, flags = {}, data = {} }
 		for _, k in Presets.PART do
@@ -412,7 +419,7 @@ function Presets.new(env: any): any
 	function P.load(id: any, from: any, life: any, data: any): (string?, string?)
 		local s = shelfOf(from)[tonumber(id) or 0]
 		if type(s) ~= "table" then
-			return "No preset like that.", nil
+			return "No Hunter saved like that.", nil
 		end
 		for _, c in mod("Abilities").CLASSES do
 			life.flags["class_" .. c] = nil
@@ -439,7 +446,7 @@ function Presets.new(env: any): any
 		local shelf = shelfOf(from)
 		local s = shelf[tonumber(id) or 0]
 		if not s then
-			return "No preset like that.", nil
+			return "No Hunter saved like that.", nil
 		end
 		table.remove(shelf, tonumber(id) :: number)
 		return nil, "Deleted " .. tostring(s.name) .. "."

@@ -90,6 +90,10 @@ function Fight.new(env: any): any
 		end
 	end
 	local testing = {}
+	local trying: { [any]: any } = {} -- the one move a tester is casting this moment
+	function testing.try(player: Player): any
+		return trying[player]
+	end
 	function testing.struck(victim: Player, amount: number, h: Humanoid): number
 		if has(victim, "never") and amount >= h.Health - 1 then
 			return math.max(0, h.Health - 1)
@@ -97,10 +101,10 @@ function Fight.new(env: any): any
 		return amount
 	end
 	function testing.mana(player: Player): boolean
-		return has(player, "mana")
+		return has(player, "mana") or trying[player] ~= nil
 	end
 	function testing.cd(player: Player, seconds: number): number
-		return if has(player, "quick") then math.min(seconds, 0.15) else seconds
+		return if has(player, "quick") or trying[player] ~= nil then math.min(seconds, 0.15) else seconds
 	end
 	function testing.dealt(m: any, amount: number, _userId: number?, crit: boolean?)
 		local d = dummies[m]
@@ -418,6 +422,54 @@ function Fight.new(env: any): any
 			end
 		end
 		return nil
+	end
+
+	-- any move there is, really cast at a dummy, whatever they have learned
+	function ops.tryMove(who: any, a: any): (string?, string?)
+		local HL, Abilities = live(), mod("Abilities")
+		local cast = HL and HL.admin and HL.admin.cast
+		if not (cast and Abilities) then
+			return "The city isn't running."
+		end
+		local player = who.admin
+		local ab = type(a.id) == "string" and Abilities.byId[a.id]
+		if not ab then
+			return "No move like that."
+		end
+		if not env.classOf(who.data.life) or (env.rankOf(who.data.life) or 0) < 1 then
+			return "Pick a class and a rank first (Build)."
+		end
+		local _, root = env.rootOf(player)
+		if not root then
+			return "Walk the city first (WALK on the life screen)."
+		end
+		local m = F.dummyOf(player)
+		local at = m and posOf(m)
+		if not at or (at - root.Position).Magnitude > 30 then
+			local err = ops.dummy(who, {})
+			if err then
+				return err
+			end
+			m = F.dummyOf(player)
+			at = m and posOf(m)
+		end
+		if at then
+			player.Character:PivotTo(CFrame.lookAt(root.Position, Vector3.new(at.X, root.Position.Y, at.Z)))
+		end
+		local want = ab
+		if a.awakened == true and mod("Progression").evolved then
+			local ok, ev = pcall(mod("Progression").evolved, ab)
+			want = if ok and ev then ev else ab
+		end
+		trying[player] = want
+		S.testing = testing
+		local ok, why = pcall(cast, player, who.session, ab.slot or "R", at and { at.X, at.Y, at.Z })
+		trying[player] = nil
+		sync()
+		if not ok then
+			return "It broke: " .. string.sub(tostring(why), 1, 140)
+		end
+		return nil, ab.name .. ", at the dummy. Press Again for another."
 	end
 
 	-- ── bosses, in their own room ──

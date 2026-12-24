@@ -4093,6 +4093,7 @@ function Dungeon.install(L: any)
 				spec.stages = stages
 			end
 		end
+		spec.layout = D.forceLayout -- (the mod menu's pick, or nil)
 		local layout = nil
 		if Builder then
 			local ok, res = pcall(function()

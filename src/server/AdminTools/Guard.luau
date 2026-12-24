@@ -90,7 +90,7 @@ local ALWAYS = {
 	codeRemove = "The code stops working for everyone.",
 	announce = "Everyone in the server will read it.",
 	marksClear = "This clears your marks and notes.",
-	presetDrop = "This deletes the saved preset.",
+	presetDrop = "This deletes the saved Hunter.",
 }
 -- on somebody else: these only touch the body in the city, so they need no question
 local OTHER_FREE = { heal = true, teleport = true, gateSpawn = true, abilityFx = true, chestDrop = true, bring = true, goTo = true, spot = true, harbour = true }

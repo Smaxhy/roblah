@@ -335,6 +335,73 @@ if only ~= "presets" then
 			check(L.pending ~= nil and L.pending.id == "sg_guild_01" or L.pending ~= nil, "it asks now")
 			h.clearPending()
 
+			print("   past rank S")
+			local P = h.require(h.sharedRoot.Hunter.Progression)
+			local Lad, Sub = h.require(h.sharedRoot.Hunter.Ladder), h.require(h.sharedRoot.Hunter.Subclasses)
+			local function holds(): (string?, number, number)
+				local class = nil
+				for _, c in h.require(h.sharedRoot.Hunter.Abilities).CLASSES do
+					class = if data.life.flags["class_" .. c] then c else class
+				end
+				local key = P.classKey(class)
+				local ring = 0
+				for _, id in data.hlProg.alloc[key] or {} do
+					ring += if P.nodes[id] and P.nodes[id].upTier then 1 else 0
+				end
+				return Lad.subclassOf(data.hlProg, key, P, Sub), Lad.effective(Lad.stored(data.hlProg, key), Tools.env.rankOf(data.life), data.life.flags), ring
+			end
+			yes({ op = "class", id = "fighter" }, "a Fighter")
+			for t = 1, 3 do
+				h.clearPending()
+				yes({ op = "upgrade", tier = t }, "class upgrade " .. t)
+				local s, tier, ring = holds()
+				check(s ~= nil and tier == t and ring > 0, "held, with a subclass and its own stars", tostring(s) .. " " .. tier .. " " .. ring)
+			end
+			h.clearPending()
+			yes({ op = "upgrade", tier = 0 }, "and none again")
+			local _, t0_, r0 = holds()
+			check(t0_ == 0 and r0 == 0, "nothing of it is left", t0_ .. " " .. r0)
+			local wrong = {}
+			for _, s in Sub.list do
+				h.clearPending()
+				local a1 = call({ op = "subclass", id = s.id })
+				local got = holds()
+				local a2 = call({ op = "monarch", id = s.monarch.id })
+				local got2, tier2, ring2 = holds()
+				if not a1.ok or got ~= s.id or not a2.ok or got2 ~= s.id or tier2 ~= 3 or ring2 < 4 then
+					table.insert(wrong, s.id .. ": " .. tostring(a1.error or a2.error) .. " " .. tostring(got) .. " " .. tostring(got2) .. " " .. tier2 .. " " .. ring2)
+				end
+			end
+			check(#wrong == 0 and #Sub.list == 18, "all 18 subclasses and all 18 Monarchs, each with its own sky", table.concat(wrong, "\n          "))
+			check(call({ op = "monarch", id = "shadow" }).ok == false and call({ op = "subclass", id = "order" }).ok == false, "no such Monarch, no such subclass")
+			yes({ op = "difficulty", id = "crisis" }, "the High-Danger World")
+			check(data.life.difficulty == "crisis" and call({ op = "difficulty", id = "order" }).ok == false, "the life is in it; a wrong one is refused")
+			-- a move of each class, on a dummy
+			h.clearPending()
+			local Ab = h.require(h.sharedRoot.Hunter.Abilities)
+			local hit, seenClass = 0, {}
+			for _, ab in Ab.list do
+				if ab.kind == "strike" and not seenClass[ab.class] and (ab.cast or 0) < 1 then
+					seenClass[ab.class] = true
+					local r1 = call({ op = "tryMove", id = ab.id })
+					h.wait(3)
+					local _, dm = Tools.fight.dummyOf(player)
+					hit += if r1.ok and dm and dm.count > 0 then 1 else 0
+					if not (r1.ok and dm and dm.count > 0) then
+						print("        " .. ab.name .. ": " .. tostring(r1.error or "nothing landed"))
+					end
+				end
+			end
+			check(hit >= 3, "moves they never learned land on the dummy", hit)
+			call({ op = "foesClear" })
+			check(S.testing ~= nil and S.testing.try(player) == nil, "and only that once")
+			-- a layout picked for one Gate
+			h.clearPending()
+			yes({ op = "gateIn", rank = 4, layout = "maze" }, "a Gate laid out as a maze")
+			check(D.of(player) and D.of(player).layout.kind == "maze" and D.forceLayout == nil, "it is one, and only that Gate", D.of(player) and D.of(player).layout.kind)
+			call({ op = "gateEnd", how = "out" })
+			h.wait(0.5)
+
 			print("5. checks")
 			local Checks = h.require(h.serverRoot.AdminTools.Checks)
 			local r = Checks.run({ { name = "a", items = function() return { 1, 2, 3 } end, look = function(i) return if i == 2 then "two is wrong" elseif i == 3 then error("boom") else nil end }, { name = "b", items = function() error("no list") end, look = function() end } }, function() end)

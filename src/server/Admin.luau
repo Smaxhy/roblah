@@ -395,6 +395,14 @@ function Admin.install(S)
 					L.leveler = life.flags and life.flags.leveler == true or nil
 					L.licensed = life.flags and life.flags.licensed == true or nil
 					L.home = life.home and life.home.id or nil
+					L.difficulty = life.difficulty
+					pcall(function()
+						local P, Lad, Sub = hunterMod("Progression"), hunterMod("Ladder"), hunterMod("Subclasses")
+						local key = P.classKey(L.class)
+						L.tier = Lad.stored(data.hlProg, key)
+						L.sub = Lad.subclassOf(data.hlProg, key, P, Sub)
+						L.monarch = if L.tier >= 3 and L.sub then Sub.byId[L.sub].monarch.id else nil
+					end)
 					local G = guildsMod()
 					local gdef = G and G.guildOf and G.guildOf(life)
 					L.guild = gdef and gdef.name or nil
