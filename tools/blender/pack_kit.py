@@ -60,6 +60,12 @@ KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the groov
 # are seen smaller and in numbers, so they're lighter)
 KIT_CAP_CREATURE = 640  # tier 3: creatures and bosses
 WORLD_CAP = 640
+# THE FAR VERSIONS (docs/DEVICES.md): every hard mesh a monster can wear gets a second, "<role>_lite", with
+# about a quarter of its triangles. client/KitDresser swaps a monster to them by distance, and the Low
+# level wears nothing else. Any role in the kit gets one by itself: a new monster needs to do nothing.
+LITE_SHARE = 0.14
+LITE_MIN = 90  # (a lighter mesh than this has no far version: it is one)
+LITE_LEAST = 24
 # (hard-surface world meshes aren't collapsed, which would round off their trims: their flat
 # faces are merged instead (Blender's planar decimation), which keeps every edge and corner)
 WORLD_KEEP = re.compile(r"facade|crane|chain|tracery|window|chandelier|container|gym_mat|door|rose_|scaffold|truss|mullion")
@@ -633,6 +639,18 @@ def main():
     for name in kit_names:
         cap = KIT_CAPS.get(name, KIT_CAP_HAIR if name.startswith("hair_") else KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP_CREATURE if tiers[name] == 3 else KIT_CAP)
         infos[name] = pack_one("kit", name, kit[name], cap, False, tiers[name])
+    if not no_dec:
+        for name in list(kit_names):
+            e, i = kit[name], infos[name]
+            # (the bodies, the hair and the clothes are the R6 rig's: Hunter/Garb has far versions of its own)
+            if tiers[name] == 1 or e.get("w") or e.get("bones") or name.startswith("hair_") or i["nt"] < LITE_MIN:
+                continue
+            low = pack_one("kit", name + "_lite", e, max(LITE_LEAST, int(i["nt"] * LITE_SHARE)), False, 3)
+            if low["nt"] > i["nt"] * 0.6:
+                rows.pop()  # (it wouldn't go lower: no use carrying it twice)
+                continue
+            kit_names.append(name + "_lite")
+            infos[name + "_lite"] = low
     packs.append(("kit", kit_names, infos))
     winfos = {}
     for name in world_names:
