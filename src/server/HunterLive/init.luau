@@ -4571,6 +4571,13 @@ function HunterLive.install(S)
             end
             return
         end
+		if action == "cineSkip" then
+			-- (a boss's entrance: over when most of the party asks)
+			if D and D.skipIntro and w.dungeon then
+				D.skipIntro(player, type(data) == "table" and data.encounter or nil)
+			end
+			return
+		end
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)

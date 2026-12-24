@@ -1,0 +1,818 @@
+--[[
+	HOW A BOSS COMES IN (client/BossStagings on client/BossSet, played by client/Cinematics; which boss
+	comes in which way and how long the fight waits: shared BossEntrances).
+		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last]
+	The rules the owner asked for, one test each, for every staging on a real boss's body:
+	  1. it runs its own seconds (4 to 7), inside the time the server holds the fight, and its name is up
+	  2. THE CAMERA IS NEVER STUCK: at its end it is yours, and the last frame of the scene is where
+	     your own camera is (no cut); skipped at any moment it is yours at once
+	  3. YOU ARE NEVER MOVED OR HIT: your body doesn't move by a hair while one runs, and a scene ends the
+	     moment something hurts you
+	  4. NOTHING OVER A MENU: with one open, only its name comes and the camera stays
+	  5. ONE AT A TIME: a second one doesn't start over the first
+	  6. IT ENDS CLEAN when you fall, when you leave, when the boss is gone: its joints, its colours, the
+	     room's lights and everything built for it are as they were
+	  7. LOW gets a lighter one
+	  8. met before: a second and a half, and you keep the camera
+	  9. every boss there is has a way in; twelve or more are used; an S-rank's, a trial's own
+	 10. a party's skip is a vote, and the server's word ends it
+]]
+local process = require("@lune/process")
+local Stage = require("./stage_env")
+local roblox = Stage.roblox
+local V, CF = roblox.Vector3.new, roblox.CFrame
+local only = {}
+-- (quick: each one once from end to end; the skips and the falls only for the ones named)
+local quick = false
+for _, a in process.args do
+	if a == "quick" then
+		quick = true
+	else
+		only[a] = true
+	end
+end
+local failures = 0
+local function check(ok, msg, more)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and more ~= nil then "  (" .. tostring(more) .. ")" else ""))
+	if not ok then
+		failures += 1
+	end
+	return ok
+end
+local env = Stage.new({ device = "laptop" })
+env.load("UI", "Theme").apply({ style = "hunter" })
+pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	return env.now
+end)
+local Loader = require("./loader")
+local Scenes = Loader.require(env.shared.Games.BitLeveling.BossScenes)
+local Ent = Loader.require(env.shared.Games.BitLeveling.BossEntrances)
+local Actors = env.load("Actors")
+local Cine = env.load("Cinematics")
+local Ways = env.load("BossStagings")
+local Dance = env.load("BossDance")
+local cam = env.camera
+local player = env.services.Players.LocalPlayer
+env.services.Players.GetPlayers = function()
+	return { player }
+end
+local Enum = roblox.Enum
+
+-- a room: a floor, a ceiling, four walls, eight lamps
+local place = roblox.Instance.new("Folder")
+place.Name = "Gate"
+place.Parent = env.workspace
+local SIZE, TALL = 150, 70
+-- (a room with two levels: from this z on the floor is HIGH up, and you stand on it)
+local terrace, HIGH = nil, 6
+local lamps = {}
+for i = 1, 8 do
+	local a = i / 8 * math.pi * 2
+	local p = roblox.Instance.new("Part")
+	p.Anchored, p.Size, p.CFrame, p.Transparency = true, V(1, 1, 1), CF.new(math.cos(a) * 60, 10, math.sin(a) * 60), 1
+	local l = roblox.Instance.new("PointLight")
+	l.Brightness, l.Range = 1.7, 30
+	l.Parent = p
+	p.Parent = place
+	table.insert(lamps, l)
+end
+local function cast(from, dir)
+	local best = nil
+	local function plane(n, d)
+		local down = dir:Dot(n)
+		if math.abs(down) > 1e-6 then
+			local k = (d - from:Dot(n)) / down
+			if k > 0 and k <= 1 and (not best or k < best) then
+				best = k
+			end
+		end
+	end
+	plane(V(0, 1, 0), 0)
+	if terrace then
+		local function face(n, d, fits)
+			local down = dir:Dot(n)
+			if math.abs(down) > 1e-6 then
+				local k = (d - from:Dot(n)) / down
+				if k > 0 and k <= 1 and fits(from + dir * k) and (not best or k < best) then
+					best = k
+				end
+			end
+		end
+		face(V(0, 1, 0), HIGH, function(p)
+			return p.Z >= terrace
+		end)
+		face(V(0, 0, 1), terrace, function(p)
+			return p.Y <= HIGH
+		end)
+	end
+	plane(V(0, 1, 0), TALL)
+	for _, s in { -1, 1 } do
+		plane(V(1, 0, 0), s * SIZE / 2)
+		plane(V(0, 0, 1), s * SIZE / 2)
+	end
+	return best and best * dir.Magnitude or nil
+end
+local hidden, controls, busyMenu, walking, votes = false, true, false, true, {}
+Cine.configure({
+	root = env.workspace, cast = cast,
+	clock = function()
+		return env.now
+	end,
+	walking = function()
+		return walking
+	end,
+	where = function()
+		return "dungeon"
+	end,
+	settings = function()
+		return { cutscenes = "full" }
+	end,
+	hud = function()
+		hidden = true
+		return function()
+			hidden = false
+		end
+	end,
+	controls = function(on)
+		controls = on
+	end,
+	menu = function()
+		return busyMenu
+	end,
+	vote = function(e)
+		table.insert(votes, e)
+	end,
+})
+local me, hum, boss, scene, id
+local function clear()
+	Cine.abort()
+	Cine.forget()
+	for _, a in { me, boss } do
+		if a then
+			pcall(function()
+				a.model:Destroy()
+			end)
+		end
+	end
+	me, boss = nil, nil
+end
+local n = 0
+local force = nil
+local function setUp(bossId)
+	clear()
+	id, scene = bossId, Scenes.bosses[bossId]
+	boss = Actors.monster(env.workspace, scene.kind)
+	boss.model:ScaleTo(scene.scale)
+	boss.rise *= scene.scale
+	boss.lift = scene.hover
+	boss:place(CF.new(0, 0, -20) * CF.Angles(0, math.pi, 0))
+	boss.model:SetAttribute("Boss", true)
+	me = Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
+	local mine = -20 + 16 + scene.tall * 1.1
+	if terrace then
+		terrace = mine - 5
+	end
+	me:place(CF.new(0, if terrace then HIGH else 0, mine))
+	env.settle({ boss, me })
+	hum = me.model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		hum = roblox.Instance.new("Humanoid")
+		hum.Parent = me.model
+	end
+	hum.MaxHealth, hum.Health = 100, 100
+	player.Character = me.model
+	cam.CameraType = Enum.CameraType.Custom
+	cam.FieldOfView = 70
+	local at = me.root.CFrame.Position
+	cam.CFrame = Cine.aim(at + V(0, 5.3, 12), at + V(0, 1.5, 0))
+	hidden, controls, busyMenu, walking = false, true, false, true
+	table.clear(votes)
+end
+local function data(over)
+	n += 1
+	local way = force or Ent.pick(id, scene.kind, scene.theme)
+	local d = { kind = "bossIntro", boss = id, theme = scene.theme, staging = way, seen = false, at = boss.root.CFrame.Position, body = boss.model, title = "Boss " .. id, sub = "of the test", rank = scene.rank, monster = scene.kind, hold = Ent.seconds(way, false, false), encounter = "e" .. n, party = 1 }
+	for k, v in over or {} do
+		d[k] = v
+	end
+	return d
+end
+local function look()
+	local c = {}
+	for _, p in boss.model:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "PhaseMark" then
+			local ok, m = pcall(function()
+				return p.LocalTransparencyModifier
+			end)
+			table.insert(c, { p.Color, p.Material, p.Transparency, if ok then m or 0 else 0, p.Name })
+		end
+	end
+	return c
+end
+local function same(a, b)
+	for p, x in a do
+		local y = b[p]
+		if not y or x[1] ~= y[1] or x[2] ~= y[2] or x[3] ~= y[3] or math.abs((x[4] or 0) - (y[4] or 0)) > 1e-4 then
+			return false, x[5]
+		end
+	end
+	return true
+end
+local function lit()
+	for _, l in lamps do
+		if math.abs(l.Brightness - 1.7) > 1e-4 then
+			return false
+		end
+	end
+	return true
+end
+local function left()
+	local k = 0
+	for _, f in env.workspace:GetChildren() do
+		if string.sub(f.Name, 1, 10) == "Cinematic_" then
+			k += 1
+		end
+	end
+	return k
+end
+local function step(dt)
+	env.step(dt)
+	if boss and boss.alive ~= false and boss.model.Parent then
+		boss:step(dt)
+	end
+	Cine.watchdog(dt)
+end
+local function whole(was)
+	local bad = {}
+	if cam.CameraType ~= Enum.CameraType.Custom then
+		table.insert(bad, "camera " .. tostring(cam.CameraType))
+	end
+	if hidden then
+		table.insert(bad, "HUD")
+	end
+	if not controls then
+		table.insert(bad, "controls")
+	end
+	if Cine.active() then
+		table.insert(bad, "still playing")
+	end
+	if not lit() then
+		table.insert(bad, "the room's lights")
+	end
+	if boss and boss.model.Parent then
+		if Dance.staged(boss.model) then
+			table.insert(bad, "its joints are still held")
+		end
+		local ok, which = same(was, look())
+		if not ok then
+			table.insert(bad, "its look: " .. tostring(which))
+		end
+	end
+	return #bad == 0, table.concat(bad, ", ")
+end
+
+-- a boss for each way in: one of its own if it has one
+local ways, bossOf = {}, {}
+for name in Ways do
+	table.insert(ways, name)
+end
+table.sort(ways)
+do
+	local ids = {}
+	for bossId in Scenes.bosses do
+		table.insert(ids, bossId)
+	end
+	table.sort(ids)
+	for _, bossId in ids do
+		local s = Scenes.bosses[bossId]
+		local w = Ent.pick(bossId, s.kind, s.theme)
+		bossOf[w] = bossOf[w] or bossId
+	end
+end
+
+for _, way in ways do
+	if (next(only) and not only[way]) or only.beats then
+		continue
+	end
+	local who = bossOf[way]
+	for _, w in Ent.islands do
+		-- (the island bosses aren't in a Gate's book: theirs is played on a body like it)
+		if w == way then
+			who = if way == "crater" then "dragonkin_tyrant" else "bat_matriarch"
+		end
+	end
+	force = way
+	if not check(who ~= nil, way .. ": somebody comes in this way") then
+		continue
+	end
+	print(way .. " (" .. who .. ")")
+	-- 1, 2, 3: whole
+	setUp(who)
+	local was, root0 = look(), me.root.CFrame
+	local w0 = #env.warnings
+	local d = data()
+	local ok, why = Cine.play(d)
+	local cur = Cine.current()
+	local plan = cur and Cine.plan(d)
+	for _, f in plan and plan.cleanup or {} do
+		pcall(f)
+	end
+	Dance.unstage(boss.model, nil)
+	-- (that look at the plan let go of the body: played again from the start)
+	setUp(who)
+	was, root0 = look(), me.root.CFrame
+	d = data()
+	ok, why = Cine.play(d)
+	cur = Cine.current()
+	if not check(ok and cur and not cur.screenOnly and plan.staging == way, "it plays, its own way", why) then
+		continue
+	end
+	check(cur.length >= 3.8 and cur.length <= 7 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
+	check(math.abs((Ent.list[way] or { len = 0 }).len - cur.length / (plan.scaled or 1)) < 0.06, "the table has its true length", string.format("table %.2f, scene %.2f", (Ent.list[way] or { len = 0 }).len, cur.length / (plan.scaled or 1)))
+	local still, inside, wild, name, eye, moved, parts = true, 0, 0, false, nil, 0, 0
+	local where = nil
+	local t = 0
+	while Cine.showing() and t < 12 do
+		local last = cam.CFrame
+		step(1 / 30)
+		t += 1 / 30
+		still = still and (me.root.CFrame.Position - root0.Position).Magnitude < 1e-3
+		if Cine.showing() then
+			local p = cam.CFrame.Position
+			if p ~= p or p.Y < -0.2 or p.Y > TALL + 1 or math.abs(p.X) > SIZE / 2 + 1 or math.abs(p.Z) > SIZE / 2 + 1 then
+				wild += 1
+				where = where or string.format("%.2f s: %s", t, tostring(p))
+			end
+			moved += (p - last.Position).Magnitude
+			eye = cam.CFrame
+			local u = Cine.ui()
+			name = name or (u.card ~= nil and u.card.title == d.title)
+			local f = env.workspace:FindFirstChild("Cinematic_bossIntro")
+			parts = math.max(parts, f and #f:GetDescendants() or 0)
+		end
+	end
+	check(name, "its name is up")
+	check(wild == 0, "the camera is in the room in every frame", string.format("%d frames, at %s", wild, tostring(where)))
+	check(still, "you never move")
+	local home = cam.CFrame
+	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, "the last frame is where your camera is: no cut", eye and string.format("%.1f studs, %.3f", (eye.Position - home.Position).Magnitude, eye.LookVector:Dot(home.LookVector)))
+	for _ = 1, 45 do
+		step(1 / 30)
+	end
+	local good, bad = whole(was)
+	check(good, "everything as it was after it", bad)
+	for _ = 1, 80 do
+		step(1 / 30)
+	end
+	check(left() == 0, "nothing of the set is left in the room", left())
+	check(#env.warnings == w0, "nothing failed in it", env.warnings[#env.warnings])
+	-- the same in a room with two levels: the lens is never in the ground
+	terrace = 0
+	setUp(who)
+	Cine.play(data())
+	local under, first = 0, nil
+	t = 0
+	while Cine.showing() and t < 12 do
+		step(1 / 20)
+		t += 1 / 20
+		local p = cam.CFrame.Position
+		if Cine.showing() and (p.Y < -0.1 or (p.Z > terrace + 0.1 and p.Y < HIGH - 0.1)) then
+			under += 1
+			first = first or string.format("%.2f s: %s, the step at %.1f", t, tostring(p), terrace)
+		end
+	end
+	terrace = nil
+	check(under == 0, "in a room with two levels the lens is never in the ground", string.format("%d frames, from %s", under, tostring(first)))
+	if quick then
+		continue
+	end
+	-- 2: skipped at every half second
+	local faults = {}
+	for at = 1, math.floor(cur.length / 0.5) do
+		setUp(who)
+		was = look()
+		Cine.play(data())
+		local stop = at * 0.5
+		local s = 0
+		while s < stop and Cine.showing() do
+			step(1 / 20)
+			s += 1 / 20
+		end
+		if Cine.showing() then
+			Cine.skip(true)
+			if cam.CameraType ~= Enum.CameraType.Custom then
+				table.insert(faults, stop .. ": camera not yours at once")
+			end
+			for _ = 1, 16 do
+				step(1 / 20)
+			end
+			local g, b = whole(was)
+			if not g then
+				table.insert(faults, stop .. ": " .. b)
+			end
+		end
+	end
+	check(#faults == 0, "skipped at every half second: yours at once, all as it was", table.concat(faults, "; "))
+	-- 6: hurt, fallen, gone
+	for _, how in { "hurt", "fallen", "boss gone", "left the Gate", "a new body" } do
+		setUp(who)
+		was = look()
+		local wn = #env.warnings
+		Cine.play(data())
+		for _ = 1, 45 do
+			step(1 / 20)
+		end
+		if how == "hurt" then
+			hum.Health = 60
+		elseif how == "fallen" then
+			hum.Health = 0
+		elseif how == "boss gone" then
+			boss.model:Destroy()
+		elseif how == "left the Gate" then
+			walking = false
+			Cine.abort()
+		else
+			player.Character = nil
+		end
+		local s = 0
+		local limit = if how == "boss gone" then 7 else 0.2
+		while Cine.showing() and s < limit do
+			step(1 / 20)
+			s += 1 / 20
+		end
+		local over = not Cine.showing()
+		player.Character = me.model
+		walking = true
+		for _ = 1, 16 do
+			step(1 / 20)
+		end
+		local g, b = whole(was)
+		check(over and g and #env.warnings == wn, how .. ": it ends, all as it was", if not over then "still on" elseif not g then b else env.warnings[#env.warnings])
+	end
+	-- 7: Low
+	env.workspace:SetAttribute("Graphics", "Low")
+	setUp(who)
+	Cine.play(data())
+	local low = 0
+	local s = 0
+	while Cine.showing() and s < 9 do
+		step(1 / 20)
+		s += 1 / 20
+		local f = env.workspace:FindFirstChild("Cinematic_bossIntro")
+		low = math.max(low, f and #f:GetDescendants() or 0)
+	end
+	env.workspace:SetAttribute("Graphics", nil)
+	check(low <= parts * 0.75 or parts < 12, string.format("lighter on Low: %d pieces of the set at most, %d on Full", low, parts))
+end
+
+force = nil
+-- ── it changes, and the last blow (client/BossPhases, client/LastBlow) ──
+-- each way a boss changes, each class's end of it, each Monarch's, each way of falling
+local function beat(name, who, over, prepare, fallen)
+	setUp(who)
+	if prepare then
+		prepare()
+	end
+	local was, root0 = look(), me.root.CFrame
+	local w0 = #env.warnings
+	local d = data(over)
+	local ok, why = Cine.play(d)
+	local c = Cine.current()
+	if not check(ok and c and not c.screenOnly and c.length > 1.8, name .. ": it plays", why) then
+		return
+	end
+	local L, still, wild, up, eye, t = c.length, true, 0, false, nil, 0
+	while Cine.showing() and t < 8 do
+		step(1 / 30)
+		t += 1 / 30
+		still = still and (me.root.CFrame.Position - root0.Position).Magnitude < 1e-3
+		if Cine.showing() then
+			local p = cam.CFrame.Position
+			if p ~= p or p.Y < -0.2 or p.Y > TALL + 1 or math.abs(p.X) > SIZE / 2 + 1 or math.abs(p.Z) > SIZE / 2 + 1 then
+				wild += 1
+			end
+			eye = cam.CFrame
+			up = up or Cine.ui().card ~= nil
+		end
+	end
+	local home = cam.CFrame
+	check(L <= d.hold + 0.05 and up and wild == 0 and still, string.format("%s: %.1f s inside the %.1f held, its words up, the camera in the room, you not moved", name, L, d.hold), string.format("%s %s %d %s", tostring(L), tostring(up), wild, tostring(still)))
+	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, name .. ": it ends where your camera is", eye and (eye.Position - home.Position).Magnitude)
+	local drawn = true
+	for _, q in me.model:GetDescendants() do
+		if q:IsA("BasePart") then
+			-- (never touched, Lune has no value for it)
+			local has, v = pcall(function()
+				return q.LocalTransparencyModifier
+			end)
+			drawn = drawn and (not has or v == nil or v == 0)
+		end
+	end
+	for _ = 1, 125 do
+		step(1 / 30)
+	end
+	local good, bad = whole(if fallen then look() else was)
+	check(good and drawn and left() == 0 and #env.warnings == w0, name .. ": all put back, nothing left, nothing failed", (if drawn then bad else "you are not drawn") .. " " .. left() .. " " .. tostring(#env.warnings > w0 and env.warnings[#env.warnings] or ""))
+	-- skipped in the middle of it
+	setUp(who)
+	if prepare then
+		prepare()
+	end
+	was = look()
+	Cine.play(data(over))
+	for _ = 1, 24 do
+		step(1 / 20)
+	end
+	Cine.skip(true)
+	local yours = cam.CameraType == Enum.CameraType.Custom
+	for _ = 1, 16 do
+		step(1 / 20)
+	end
+	good, bad = whole(if fallen then look() else was)
+	check(yours and good, name .. ": skipped, it is yours at once", bad)
+end
+if not next(only) or only.phase then
+	local Phases = env.load("BossPhases")
+	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" } } do
+		local who = if Scenes.bosses[q[2]] then q[2] else "hollow_king"
+		beat("change " .. q[1] .. " (" .. who .. ")", who, { kind = "bossPhase", way = q[1], phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." })
+	end
+	local bad = {}
+	for bossId, s in Scenes.bosses do
+		for ph = 2, 5 do
+			if not Phases.ways[Ent.phaseWay(s.kind, ph, 5)] then
+				table.insert(bad, bossId)
+			end
+		end
+	end
+	check(#bad == 0, "every boss has a way to change, five phases deep", bad[1])
+end
+if not next(only) or only.last then
+	local Last = env.load("LastBlow")
+	local Sub = env.hunter("Subclasses")
+	local byFall = {}
+	for bossId, s in Scenes.bosses do
+		local f = Last.fallOf(s.kind)
+		if not byFall[f] or bossId < byFall[f] then
+			byFall[f] = bossId
+		end
+	end
+	local falls = {}
+	for f in Last.FALLS do
+		table.insert(falls, f)
+	end
+	table.sort(falls)
+	local list = {}
+	for _, cls in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+		check(Last.STRIKES[cls] ~= nil, cls .. " has its own last blow")
+		table.insert(list, { cls })
+	end
+	for _, s in Sub.list do
+		check(Last.CROWNS[s.monarch.id] ~= nil, s.monarch.short .. " has its own")
+		table.insert(list, { s.class, s.id, s.monarch.id })
+	end
+	for i, q in list do
+		if quick and i > 6 and i % 3 ~= 0 and not only.last then
+			continue
+		end
+		local fall = falls[(i - 1) % #falls + 1]
+		local who = byFall[fall]
+		check(who ~= nil, "somebody falls by " .. fall)
+		beat(string.format("last blow, %s, %s (%s)", q[3] or q[1], fall, tostring(who)), who or "hollow_king", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }, function()
+			me.model:SetAttribute("Class", q[1])
+			me.model:SetAttribute("Subclass", q[2])
+			me.model:SetAttribute("CrownPath", q[2])
+			boss.model:SetAttribute("FilmedEnd", true)
+		end, true)
+	end
+	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)
+end
+
+print("the camera always comes back")
+do
+	local Phases, Last = env.load("BossPhases"), env.load("LastBlow")
+	local Players = env.services.Players
+	local getPlayers = Players.GetPlayers
+	-- (each kind of scene, broken in each way it can break: how long until the camera is yours)
+	local SCENES = {
+		{ "entrance", "orc_warlord", {} },
+		{ "change", "orc_warlord", { kind = "bossPhase", way = "blaze", phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." } },
+		{ "last blow", "orc_warlord", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL } },
+	}
+	local function broken(how)
+		-- the scene's own code, going wrong a second into it
+		return function(real)
+			return function(K, ...)
+				local a = real(K, ...)
+				local C = K.C or K -- (a strike is given more than the set)
+				local each = C.each
+				if how == "a frame fails" then
+					C.each = function(t, dt)
+						if t > 1 then
+							error("broken on purpose")
+						end
+						if each then
+							each(t, dt)
+						end
+					end
+				elseif how == "a cue fails" then
+					C:at(1, function()
+						error("broken on purpose")
+					end)
+				elseif how == "the lens is nowhere" then
+					local nan = 0 / 0
+					C.each = function(t, dt)
+						if each then
+							each(t, dt)
+						end
+						if t > 1 then
+							for _, sh in C.P.shots do
+								sh.move = function()
+									return V(nan, nan, nan), V(0, 0, 0)
+								end
+							end
+						end
+					end
+				end
+				return a
+			end
+		end
+	end
+	for _, sc in SCENES do
+		for _, how in { "a frame fails", "a cue fails", "the lens is nowhere", "the boss is gone", "you fall", "you leave", "a new body", "the Gate ends", "its frames stop", "it never ends", "whose blow it was leaves" } do
+			if how == "whose blow it was leaves" and sc[1] ~= "last blow" then
+				continue
+			end
+			setUp(sc[2])
+			me.model:SetAttribute("Class", "fighter")
+			local d = data(sc[3])
+			local mate: any = nil
+			if how == "whose blow it was leaves" then
+				mate = Actors.person(env.workspace, { name = "Mate", preset = "mage_a", rank = 4 })
+				mate:place(CF.new(6, 0, 4))
+				mate.model:SetAttribute("Class", "mage")
+				env.settle({ mate })
+				d.killer, d.who = 77, "Mate"
+				Players.GetPlayers = function()
+					return { player, { UserId = 77, Name = "Mate", Character = mate.model } }
+				end
+			end
+			local t, key = nil, nil
+			if sc[1] == "entrance" then
+				t, key = Ways, d.staging
+			elseif sc[1] == "change" then
+				t, key = Phases.ways, "blaze"
+			else
+				t, key = Last.STRIKES, "fighter"
+			end
+			local real = t[key]
+			local swap = how == "a frame fails" or how == "a cue fails" or how == "the lens is nowhere"
+			if swap and type(real) == "function" then
+				t[key] = broken(how)(real)
+			end
+			local ok, why = Cine.play(d)
+			t[key] = real
+			local c = Cine.current()
+			if not check(ok and c and not c.screenOnly, sc[1] .. ", " .. how .. ": (it plays)", string.format("%s %s %s", tostring(why), if c then (if c.screenOnly then "words alone" else "") else "nothing on", tostring(env.warnings[#env.warnings]))) then
+				continue
+			end
+			local L = c.length
+			for _ = 1, 24 do
+				step(1 / 20)
+			end
+			local from, limit = 1.2, 1
+			if how == "the boss is gone" then
+				boss.model:Destroy()
+			elseif how == "you fall" then
+				hum.Health = 0
+			elseif how == "you leave" then
+				player.Character = nil
+			elseif how == "a new body" then
+				local other = Actors.person(env.workspace, { name = "Again", preset = "commander", rank = 4 })
+				local h2 = roblox.Instance.new("Humanoid")
+				h2.Parent = other.model
+				player.Character = other.model
+				other.model.Parent = env.workspace
+				me.again = other
+			elseif how == "the Gate ends" then
+				walking = false
+			elseif how == "a cue fails" then
+				limit = L - from + 0.2 -- (it plays on, and ends when it should)
+			elseif how == "it never ends" then
+				limit = L - from + 1
+			elseif mate then
+				-- (their body goes in the middle of it: it plays to its end without failing)
+				Players.GetPlayers = getPlayers
+				mate.model:Destroy()
+				limit = L - from + 0.2
+			end
+			-- (one that broke before now is over already: that is quicker still)
+			local s = 0
+			while Cine.active() and s < 9 do
+				if how == "its frames stop" or how == "it never ends" then
+					-- (the clock goes on, its own time doesn't: not at all, or next to nothing)
+					env.now += 1 / 20
+					if how == "it never ends" then
+						env.step(1e-5)
+					end
+					Cine.watchdog(1 / 20)
+				else
+					step(1 / 20)
+				end
+				s += 1 / 20
+			end
+			walking = true
+			if mate then
+				check(#env.warnings == 0, "last blow, whose blow it was leaves: nothing fails", tostring(env.warnings[1]))
+			end
+			check(s <= limit and controls and not hidden, string.format("%s, %s: the camera, the controls and the HUD are yours after %.2f s", sc[1], how, s), string.format("controls %s, HUD hidden %s, limit %.2f", tostring(controls), tostring(hidden), limit))
+			for _ = 1, 20 do
+				step(1 / 20)
+			end
+			check(how == "you leave" or cam.CameraType == Enum.CameraType.Custom, sc[1] .. ", " .. how .. ": and it is Roblox's own again", tostring(cam.CameraType))
+			if me.again then
+				me.again.model:Destroy()
+			end
+			table.clear(env.warnings)
+		end
+	end
+end
+
+print("rules for all of them")
+do
+	local who = bossOf[ways[1]]
+	setUp(who)
+	busyMenu = true
+	local before = cam.CFrame
+	Cine.play(data())
+	local c = Cine.current()
+	step(1 / 30)
+	check(c and c.screenOnly and cam.CameraType == Enum.CameraType.Custom and (cam.CFrame.Position - before.Position).Magnitude < 1 and controls and not hidden, "a menu is open: only its name, the camera and the controls stay yours", c and string.format("%s %s %s %s", tostring(c.screenOnly), tostring(cam.CFrame.Position - before.Position), tostring(controls), tostring(hidden)))
+	for _ = 1, 90 do
+		step(1 / 30)
+	end
+	check(#votes == 0, "and the fight isn't hurried on while you read")
+	setUp(who)
+	Cine.play(data())
+	for _ = 1, 20 do
+		step(1 / 30)
+	end
+	local first = Cine.current().data.encounter
+	Cine.play({ kind = "classUp", tier = 2, title = "Night Blade" })
+	step(1 / 30)
+	check(Cine.current().data.encounter == first, "a second scene waits for the first")
+	setUp(who)
+	Cine.play(data({ seen = true, hold = Ent.seconds(nil, true) }))
+	c = Cine.current()
+	check(c and c.screenOnly and c.length <= 1.5 and Ent.seconds(nil, true) == 1.5, "met before: a second and a half, and you keep the camera", c and c.length)
+	-- the vote
+	setUp(who)
+	local d = data({ party = 3 })
+	Cine.play(d)
+	for _ = 1, 20 do
+		step(1 / 30)
+	end
+	Cine.skip(true)
+	check(Cine.showing() and #votes == 1 and votes[1] == d.encounter, "in a party of three your skip is one vote")
+	Cine.play({ kind = "cineVote", encounter = d.encounter, votes = 1, of = 2 })
+	check(Cine.showing() and string.find(Cine.ui().gui:FindFirstChild("Hint", true) and Cine.ui().gui:FindFirstChild("Hint", true).Text or "1 of 2", "1 of 2") ~= nil, "and it says how many have asked")
+	Cine.play({ kind = "cineEnd", encounter = "another" })
+	check(Cine.showing(), "somebody else's vote is nothing to you")
+	Cine.play({ kind = "cineEnd", encounter = d.encounter })
+	check(not Cine.showing() and cam.CameraType == Enum.CameraType.Custom, "most of you asked: it's over and the camera is yours")
+	setUp(who)
+	Cine.play(data())
+	for _ = 1, 20 do
+		step(1 / 30)
+	end
+	Cine.skip(true)
+	check(not Cine.showing() and #votes == 1, "alone: over at once, and the fight is told")
+	clear()
+end
+if not next(only) then
+	local used, none, count = {}, {}, 0
+	for bossId, s in Scenes.bosses do
+		local w = Ent.pick(bossId, s.kind, s.theme)
+		count += 1
+		if not Ways[w] or not Ent.list[w] then
+			table.insert(none, bossId .. "=" .. tostring(w))
+		else
+			used[w] = (used[w] or 0) + 1
+		end
+	end
+	local k = 0
+	for _ in used do
+		k += 1
+	end
+	check(#none == 0, string.format("all %d bosses have a way in", count), table.concat(none, " "))
+	check(k >= 12, k .. " ways in are used", k)
+	for bossId, s in Scenes.bosses do
+		if (s.rank == 6 and not string.find(bossId, "^tb_") and not string.find(bossId, "^ws_")) then
+			check(Ent.own[bossId] ~= nil and used[Ent.own[bossId]] == 1, bossId .. " (S) comes in as nobody else does", Ent.own[bossId])
+		end
+	end
+end
+print(if failures == 0 then "boss_scenes_check: all good" else "boss_scenes_check: " .. failures .. " FAILED")
+if failures > 0 then
+	process.exit(1)
+end

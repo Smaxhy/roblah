@@ -686,7 +686,9 @@ for _, k in KINDS do
 	end
 	check(s.titles[string.upper(title)], string.format("  the card reads %q", title), table.concat(titlesSeen, " / "))
 	local cap = Cinematics.MAX[data.kind] or Cinematics.MAX.other
-	check(cap <= 3 or place == "city", "  nothing in a Gate is longer than 3 s")
+	-- (a boss's own scenes are the only long ones: its way in, its change, its fall)
+	local most = ({ bossIntro = 7, midBoss = 4.2, lastBlow = 3.1 })[data.kind] or 3
+	check(cap <= most or place == "city", string.format("  no longer than %.1f s in a Gate", most), cap)
 	check(s.length >= 1 and s.length <= cap + 1e-3 and s.ended <= cap + 1.2, string.format("  %.2f s long (%.1f at most), all over in %.2f s", s.length, cap, s.ended))
 	local okR, why = restored()
 	check(okR, "  everything is back afterwards", why)

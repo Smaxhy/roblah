@@ -1079,7 +1079,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return R.fell(player, hum)
 		end
 		table.insert(g.list, q)
-		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 9, home = from, hall = hall, rank = rank, openAt = now + 6 }
+		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 10.8, home = from, hall = hall, rank = rank, openAt = now + 7.8 }
 		fight.score = Score.island(Score.bind(q.model, B.score, B.kind, rank, nil), false)
 		pcall(function()
 			q.model:SetAttribute("Dance", fight.score.script)
@@ -1111,17 +1111,17 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		R.light(run.arc, "finale")
 		E.announce(def.news.queen, "danger", false)
 		-- her entrance: everybody in the hall watches it, nobody is hit in it
-		q.busyUntil = math.max(q.busyUntil or 0, now + 4.6)
-		q.cool = math.max(q.cool or 0, now + 5)
+		q.busyUntil = math.max(q.busyUntil or 0, now + 6.4)
+		q.cool = math.max(q.cool or 0, now + 6.8)
 		for _, p in ashore() do
 			local w = L.walking[p]
 			if w then
-				w.invulnUntil = math.max(w.invulnUntil or 0, now + 4.6)
+				w.invulnUntil = math.max(w.invulnUntil or 0, now + 6.4)
 			end
 		end
 		pcall(function()
 			local cf, size = q.model:GetBoundingBox()
-			E.cine(near(hall, 260), { kind = "worldBoss", island = def.route, title = string.upper(B.name), sub = B.line, rank = rank, hold = 4, scale = B.scale, body = q.model, at = pack3(q.model.PrimaryPart.Position), center = pack3(cf.Position), extent = pack3(size), score = fight.score })
+			E.cine(near(hall, 260), { kind = "worldBoss", island = def.route, title = string.upper(B.name), sub = B.line, rank = rank, hold = 6.2, scale = B.scale, body = q.model, at = pack3(q.model.PrimaryPart.Position), center = pack3(cf.Position), extent = pack3(size), score = fight.score })
 		end)
 	end
 	-- her dances: marked on the ground first, each hit once
