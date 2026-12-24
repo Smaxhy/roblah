@@ -243,7 +243,10 @@ local function driver()
 	check(s and s.vfx == "lite", "the server took a vfx setting that isn't one")
 	ctx.actions.setSetting("vfx", "full")
 	wait(0.6)
-	check(Fx3D.scale == 1, "Full should put every particle back")
+	-- (all of them that the Graphics level allows: Full can't draw more than the level the device runs at)
+	local G = h.require(h.clientRoot.Graphics)
+	local most = G.PROFILE[G.applied or "high"].fx
+	check(Fx3D.scale == most, string.format("Full should put back every particle the Graphics level allows (%s of %s)", tostring(Fx3D.scale), tostring(most)))
 	table.insert(notes, "settings: Off has no stage (the flat screens), Lite keeps it with fewer particles, Full puts them back; the server refused a made-up value")
 
 	-- ── every place to fight builds (v0.18: 27 of them) ──
