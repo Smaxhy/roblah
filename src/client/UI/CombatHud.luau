@@ -74,6 +74,7 @@ local GroupResults = require(script.Parent.GroupResults)
 local HaulCard = require(script.Parent.HaulCard)
 local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
+local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -86,7 +87,7 @@ CombatHud.__index = CombatHud
 local function mpOf(ab: any): number
 	local lp = game.Players.LocalPlayer
 	local ch = lp and lp.Character
-	return math.floor((ab.mana or 0) * (tonumber(ch and ch:GetAttribute("MoveCost")) or 1) + 0.5)
+	return Abilities.mpCost(ab, tonumber(ch and ch:GetAttribute("MoveCost")), tonumber(ch and ch:GetAttribute("ManaMax")))
 end
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)

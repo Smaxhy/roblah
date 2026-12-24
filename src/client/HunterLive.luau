@@ -1494,7 +1494,7 @@ function HunterLive.start(opts: any?)
 		end
 		-- (a Q goes off hollow with no MP, and a class or a weapon may make a move cheaper: the server
 		-- has the last word when it is close)
-		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
+		local need = Abilities.mpCost(ab, tonumber(player.Character and player.Character:GetAttribute("MoveCost")), manaSeen.max)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
@@ -2004,7 +2004,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function statLine(ab: any): string
-        local parts={string.format("%d MP",ab.mana),string.format("%.1fs wait",ab.cd)}
+        local parts={string.format("%d MP",Abilities.mpCost(ab,nil,manaSeen.max)),string.format("%.1fs wait",ab.cd)}
         if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
         if ab.range then table.insert(parts,string.format("%g m",ab.range)) end
         if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end

@@ -2814,7 +2814,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				m.hum.Health = math.min(max, m.hum.Health + max * 0.025 * dt)
+				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
@@ -5450,7 +5450,7 @@ function Dungeon.install(L: any)
 			seed = (tonumber(inst.id) or 1) * 31 + phase,
 			mend = function(share: number)
 				if hpOf(m) > 0 then
-					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * share)
+					Npcs.MonsterAI.mend(m, share, true)
 				end
 			end,
 		})

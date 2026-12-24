@@ -687,7 +687,7 @@ START.drain = function(m, sp, tgt, ctx)
 		end
 		fx(ctx, { what = "beam", at = v3(headPos(m)), to = v3(p), t = 0.9, c = sp.c })
 		strike(m, tgt, sp.mult, ctx, sp)
-		m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.def.dmg * sp.mult * sp.heal)
+		MonsterAI.mend(m, m.def.dmg * sp.mult * sp.heal / math.max(1, m.hum.MaxHealth), true)
 		fx(ctx, { what = "heal", at = v3((m.model.PrimaryPart :: BasePart).CFrame.Position), c = sp.c })
 		done(m, sp)
 	end)
@@ -765,14 +765,21 @@ end
 -- two of them, and the fight never ended. On a boss, a mid-boss or an elite a mend is small, and all
 -- of them together only ever give back so much of one fight
 MonsterAI.MEND = { boss = { each = 0.02, all = 0.1 }, mid = { each = 0.04, all = 0.15 }, elite = { each = 0.08, all = 0.3 } }
-function MonsterAI.mend(who: any, share: number): number
+-- own: its own doing (a blow that drains, flesh that grows back, a moment it won): a boss or a
+-- mid-boss has the same limit over the whole fight, only not a mend at a time
+function MonsterAI.mend(who: any, share: number, own: boolean?): number
 	local rule = if who.boss then MonsterAI.MEND.boss elseif who.mid then MonsterAI.MEND.mid elseif who.elite then MonsterAI.MEND.elite else nil
+	if own and not (who.boss or who.mid) then
+		rule = nil
+	end
 	if rule then
-		share = math.max(0, math.min(share, rule.each, rule.all - (who.mended or 0)))
-		who.mended = (who.mended or 0) + share
+		share = math.max(0, math.min(share, if own then 1 else rule.each, rule.all - (who.mended or 0)))
 	end
 	local was = who.hum.Health
 	who.hum.Health = math.min(who.hum.MaxHealth, was + who.hum.MaxHealth * share)
+	if rule then
+		who.mended = (who.mended or 0) + (who.hum.Health - was) / math.max(1, who.hum.MaxHealth)
+	end
 	return who.hum.Health - was
 end
 -- TAKE THAT ONE FIRST: while it mends, the healer is lit green and a green line runs from it to the
@@ -1018,7 +1025,7 @@ local function passives(m: any, ctx: any, dt: number)
 		end
 	end
 	if table.find(sp, "regen") and m.hum.Health > 0 and m.hum.Health < m.hum.MaxHealth and ctx.now - (m.lastHurt or 0) > 3 then
-		m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * S.regen.rate * dt)
+		MonsterAI.mend(m, S.regen.rate * dt, true)
 		m.lastHp = m.hum.Health
 	end
 end

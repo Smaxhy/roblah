@@ -55,7 +55,7 @@ Abilities.TIER_LETTER = { "E", "D", "C", "B", "A", "S" }
 -- ── the scaling ──
 -- by tier (1 E .. 6 S): every table rises
 Abilities.TIER = {
-	power = { 1.25, 1.6, 1.95, 2.4, 3.0, 3.75 }, -- damage
+	power = { 1.25, 1.6, 1.95, 2.5, 3.0, 3.8 }, -- damage
 	mana = { 0.88, 1.35, 2.45, 3.9, 8, 12.6 }, -- MP cost (as the pool of a typical Hunter grows by rank: Abilities.MANA)
 	cd = { 0.8, 0.86, 0.92, 0.98, 1.04, 1.1 }, -- cooldown (bigger moves take a little longer to come back; MP is what holds them)
 	cast = { 0.6, 0.75, 0.9, 1.0, 1.15, 1.35 }, -- cast time
@@ -84,6 +84,13 @@ function Abilities.manaPool(rank: number, intelligence: number?, willpower: numb
 	local M = Abilities.MANA
 	local pool = math.floor(base * (1 + M.int * Scaling.curve(intelligence) + M.will * Scaling.curve(willpower)))
 	return pool, pool * Abilities.MANA.regen
+end
+
+-- what a move asks of this Hunter: its MP, times what they carry (moveCost: Hollow Well), and never
+-- more than most of their own bar (max), so a full one casts anything
+function Abilities.mpCost(ab: any, moveCost: number?, max: number?): number
+	local n = math.floor((ab.mana or 0) * (moveCost or 1) + 0.5)
+	return if max and max > 0 then math.min(n, math.floor(max * Abilities.MANA.bar)) else n
 end
 
 -- what each kind does on the server

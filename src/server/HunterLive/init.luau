@@ -2293,7 +2293,7 @@ function HunterLive.install(S)
 				end
 				-- (a vampiric elite mends itself with every blow that lands)
 				if took > 0 and m.vampiric and m.hum.Health > 0 then
-					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * m.vampiric)
+					MonsterAI.mend(m, m.vampiric, true)
 				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
