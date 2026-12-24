@@ -1509,6 +1509,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		local _, kit = cutOf(look, hairDef, hwDef)
 		-- (the cut's own measures: how high it stands, and how far out over the ears)
 		local cut, box = Garb.info(kit), Garb.row(kit .. ".main")
+		ctx.cut = kit
 		ctx.hairTop = if hairDef.id ~= 0 and box then box[8] + box[11] / 2 else 0.65
 		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.ear or 0 else 0)
 		ctx.shaved = ctx.earOut < 0.675

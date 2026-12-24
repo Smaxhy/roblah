@@ -341,6 +341,14 @@ function PlayerFx.afterimage(model: Model, color: Color3?, dir: Vector3?, count:
 			if ghostsOut >= GHOST_CAP then
 				break
 			end
+			if src.ClassName ~= "MeshPart" or (src :: any).MeshId == "" then
+				-- (a plain limb, where the outfit's own shapes aren't up yet: a limb of light, not a box)
+				made += 1
+				livePart(nil, { Color = c, Size = src.Size, CFrame = src.CFrame + back, Transparency = 0.35 + n * 0.2 }, 0.42 - n * 0.06, function(p, k)
+					p.Transparency = 0.35 + n * 0.2 + (0.65 - n * 0.2) * k
+				end)
+				continue
+			end
 			local ok, g = pcall(function()
 				local cl = src:Clone()
 				cl:ClearAllChildren()

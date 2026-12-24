@@ -5,12 +5,14 @@
 	and only a Red Gate is named for its colour (it turns red once the raid is inside). There is
 	no colour per rank. This module draws one as a vertical vortex:
 
-	  rim        a ragged ring of light at the edge, turning slowly
+	  rim        two ragged rings of light at the edge, sliding past each other
 	  arms       spiral arms winding inward, the inner ones turning faster than the outer
 	             (the sense of everything being pulled toward the centre)
 	  eye        a dark core with a bright event-horizon ring just around it
 	  inflow     sparks drawn in from the rim, spiralling with the arms
 	  glow       a soft halo behind, a pulsing light, mist at the base
+	Every line of it is a curved Beam (no part, no texture to wait for), hung on a few unseen wheels
+	that turn: it was 160 lit blocks, moved one by one every frame.
 
 		local gate = GateVfx.new(parent, CFrame, radius, { red = false, rank = 3 })
 		gate:open(1.6)                 -- grow from a pinpoint
@@ -18,7 +20,8 @@
 		gate:setRed(true)              -- a Red Gate
 		gate:surge(1)                  -- flare (a break, someone entering)
 		gate:close(1.4)                -- collapse, then destroy itself
-	All parts are client-only, anchored, non-colliding; moved in one BulkMoveTo per frame.
+	All parts are client-only, anchored, non-colliding; the wheels are moved in one BulkMoveTo.
+	(Beams don't draw inside a ViewportFrame: a Gate stands in the world.)
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -30,6 +33,13 @@ GateVfx.__index = GateVfx
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- (a soft round light)
+local function optional(name: string): any
+	local ok, m = pcall(function()
+		return require(script.Parent:FindFirstChild(name) :: any)
+	end)
+	return if ok then m else nil
+end
 
 local PALETTES = {
 	blue = {
@@ -54,33 +64,37 @@ local PALETTES = {
 
 -- A Gate of a known kind of place (opts.look, from Games/BitLeveling/DungeonTypes.gateLook): its
 -- arms take the place's colour over the blue, and something of the place clings to its rim. Each
--- hint: n pieces round the rim, their size (at a Gate of radius 10), how far out, shape, look.
-local NEON, GLASS = Enum.Material.Neon, Enum.Material.Glass
-local BALLP, CYLP = Enum.PartType.Ball, Enum.PartType.Cylinder
+-- hint: n pieces round the rim, their size (at a Gate of radius 10), how far out, shape, look. They
+-- stand with +Y outward (turn: laid another way). Lit ones are light (client/FxShipped.wear), solid
+-- ones are splinters, stones, links: none is a block.
+local NEON, GLASS, PLAIN = Enum.Material.Neon, Enum.Material.Glass, Enum.Material.SmoothPlastic
+local BALLP, CYLP, WEDGE, POINT = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.PartType.Wedge, Enum.PartType.CornerWedge
+local FLATWAY = CFrame.Angles(0, math.pi / 2, 0) -- (a disc facing out of the Gate)
+local SPIN = CFrame.Angles(0, 0, math.pi / 2) -- (a cylinder standing outward)
 GateVfx.HINTS = {
-	shards = { n = 10, size = Vector3.new(0.5, 2.4, 0.5), out = 1.08 },
+	shards = { n = 10, size = Vector3.new(0.6, 2.6, 0.5), out = 1.08, shape = POINT, material = GLASS, alpha = 0.12 },
 	snow = { n = 12, size = Vector3.new(0.7, 0.7, 0.7), out = 1.05, shape = BALLP, alpha = 0.1 },
-	flames = { n = 9, size = Vector3.new(0.9, 0.9, 0.9), out = 1.06, shape = BALLP },
-	sparks = { n = 12, size = Vector3.new(0.18, 1.6, 0.18), out = 1.1 },
-	leaves = { n = 9, size = Vector3.new(1.2, 0.8, 0.2), out = 1.05, material = Enum.Material.LeafyGrass },
+	flames = { n = 9, size = Vector3.new(1.3, 1.3, 1.3), out = 1.06, shape = BALLP },
+	sparks = { n = 12, size = Vector3.new(0.18, 1.6, 0.18), out = 1.1, shape = POINT },
+	leaves = { n = 9, size = Vector3.new(0.2, 1.4, 0.9), out = 1.05, shape = WEDGE, material = Enum.Material.LeafyGrass },
 	bubbles = { n = 10, size = Vector3.new(0.8, 0.8, 0.8), out = 1.08, shape = BALLP, material = GLASS, alpha = 0.3 },
-	bones = { n = 8, size = Vector3.new(0.4, 1.8, 0.4), out = 1.06, material = Enum.Material.SmoothPlastic },
-	threads = { n = 10, size = Vector3.new(0.12, 2.6, 0.12), out = 1.12, material = Enum.Material.Fabric, alpha = 0.2 },
+	bones = { n = 8, size = Vector3.new(0.5, 2, 0.45), out = 1.06, shape = POINT, material = PLAIN },
+	threads = { n = 10, size = Vector3.new(2.6, 0.12, 0.12), out = 1.12, shape = CYLP, turn = SPIN, material = Enum.Material.Fabric, alpha = 0.2 },
 	goo = { n = 9, size = Vector3.new(1, 1, 1), out = 1.03, shape = BALLP, material = GLASS, alpha = 0.2 },
-	runes = { n = 8, size = Vector3.new(0.9, 0.9, 0.12), out = 1.12 },
-	feathers = { n = 9, size = Vector3.new(0.3, 1.8, 0.15), out = 1.08, material = Enum.Material.Fabric },
-	blocks = { n = 8, size = Vector3.new(0.9, 0.9, 0.9), out = 1.08, material = Enum.Material.SmoothPlastic },
+	runes = { n = 8, size = Vector3.new(0.1, 1, 1), out = 1.12, shape = CYLP, turn = FLATWAY },
+	feathers = { n = 9, size = Vector3.new(0.12, 1.9, 0.6), out = 1.08, shape = WEDGE, material = Enum.Material.Fabric },
+	blocks = { n = 8, size = Vector3.new(1, 1.1, 0.9), out = 1.08, shape = POINT, material = Enum.Material.Slate },
 	coins = { n = 9, size = Vector3.new(0.12, 0.8, 0.8), out = 1.07, shape = CYLP, material = Enum.Material.Foil },
-	spores = { n = 14, size = Vector3.new(0.45, 0.45, 0.45), out = 1.14, shape = BALLP },
-	claws = { n = 6, size = Vector3.new(0.3, 2, 0.3), out = 1.1, material = Enum.Material.SmoothPlastic },
-	sand = { n = 14, size = Vector3.new(0.4, 0.4, 0.4), out = 1.1, material = Enum.Material.Sand },
-	gears = { n = 6, size = Vector3.new(0.3, 1.6, 1.6), out = 1.08, shape = CYLP, material = Enum.Material.Metal },
-	thorns = { n = 12, size = Vector3.new(0.25, 1.6, 0.25), out = 1.08, material = Enum.Material.Wood },
-	candles = { n = 8, size = Vector3.new(0.5, 0.5, 0.5), out = 1.08, shape = BALLP },
-	pages = { n = 9, size = Vector3.new(0.9, 1.2, 0.08), out = 1.1, material = Enum.Material.SmoothPlastic },
-	mirror = { n = 8, size = Vector3.new(1, 1.4, 0.12), out = 1.08, material = GLASS, alpha = 0.2 },
-	chains = { n = 10, size = Vector3.new(0.5, 1, 0.5), out = 1.05, material = Enum.Material.Metal },
-	stars = { n = 12, size = Vector3.new(0.4, 0.4, 0.4), out = 1.16, shape = BALLP },
+	spores = { n = 14, size = Vector3.new(0.55, 0.55, 0.55), out = 1.14, shape = BALLP },
+	claws = { n = 6, size = Vector3.new(0.4, 2.2, 0.35), out = 1.1, shape = POINT, material = PLAIN },
+	sand = { n = 14, size = Vector3.new(0.4, 0.4, 0.4), out = 1.1, shape = BALLP, material = Enum.Material.Sand },
+	gears = { n = 6, size = Vector3.new(0.3, 1.6, 1.6), out = 1.08, shape = CYLP, turn = FLATWAY, material = Enum.Material.Metal },
+	thorns = { n = 12, size = Vector3.new(0.35, 1.7, 0.3), out = 1.08, shape = POINT, material = Enum.Material.Wood },
+	candles = { n = 8, size = Vector3.new(0.7, 0.7, 0.7), out = 1.08, shape = BALLP },
+	pages = { n = 9, size = Vector3.new(0.08, 1.3, 1), out = 1.1, shape = WEDGE, material = PLAIN },
+	mirror = { n = 8, size = Vector3.new(0.12, 1.6, 1), out = 1.08, shape = WEDGE, material = GLASS, alpha = 0.2 },
+	chains = { n = 10, size = Vector3.new(1.2, 0.5, 0.5), out = 1.05, shape = CYLP, turn = SPIN, material = Enum.Material.Metal },
+	stars = { n = 12, size = Vector3.new(0.6, 0.6, 0.6), out = 1.16, shape = BALLP },
 }
 
 local live: { any } = {}
@@ -119,7 +133,12 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	self.time = math.random() * 10
 	self.surgeAmt = 0
 	self.alive = true
+	-- (a weak device draws half the lines: asked for, or by client/CombatFx's own measure)
 	local lite = opts.quality == "lite"
+	if opts.quality == nil then
+		local F = optional("CombatFx")
+		lite = F ~= nil and F.tier ~= nil and F.tier() == "low"
+	end
 	local fine = opts.fine == true
 	local thick = math.max(1, tonumber(opts.thick) or 1)
 	local pal = PALETTES[if self.red then "red" else "blue"]
@@ -136,85 +155,118 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	model.Parent = parent
 	self.model = model
 
-	-- the halo behind it, and the dark eye in front of the halo
-	self.halo = part({ Name = "Halo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.02, radius * 2.7, radius * 2.7), Color = pal.halo, Transparency = 0.82 }, model)
 	-- the basin: the dark water the arms turn on (gaps between the arms read as depth). A dark
 	-- colour in Neon gives no glow and takes none: a lamp or the sky lying across it as a pale
 	-- patch with a hard edge is what made it look like a board
 	self.backHalo = part({ Name = "Basin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, radius * 2.05, radius * 2.05), Color = pal.eye:Lerp(pal.armOuter, 0.16), Material = NEON, Transparency = 0.04 }, model)
 	self.eye = part({ Name = "Eye", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, radius * 0.5, radius * 0.5), Color = pal.eye, Material = NEON, Transparency = 0 }, model)
 
-	-- the segments that move every frame: { part, kind, ... }
-	self.segs = {}
-	local function seg(kind: string, data: any, size: Vector3, color: Color3, transparency: number)
-		local p = part({ Name = kind, Size = size, Color = color, Transparency = transparency }, model)
-		data.part = p
-		data.kind = kind
-		data.size = size
-		table.insert(self.segs, data)
-		return p
+	-- its lines of light hang on wheels, unseen parts that turn at their own speed: { part, speed, a }
+	self.wheels, self.lines, self.bits = {}, {}, {}
+	self.lift = 0.2 * math.max(1, radius / 20)
+	-- (side: 1 stands a little before the dark water, on whichever side it is looked at from; -1 behind it)
+	local function wheel(speed: number, side: number?): any
+		local w = { part = part({ Name = "Wheel", Size = Vector3.one * 0.2, Transparency = 1 }, model), speed = speed, side = side or 1 }
+		table.insert(self.wheels, w)
+		return w
 	end
-
-	-- the rim: a ragged ring, each piece a little different
-	local rimN = if fine then (if lite then 40 else 52) elseif lite then 22 else 34
-	for i = 0, rimN - 1 do
-		local a = i / rimN * math.pi * 2
-		local w = radius * 2 * math.pi / rimN * 1.25
-		seg("Rim", { a = a, r = radius * (if fine then 0.985 + math.random() * 0.03 else 0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, (0.35 + math.random() * 0.35) * thick, 0.4 * thick), pal.rim, 0.05)
+	-- one bend of light in the Gate's plane, from p0 (setting off along t0) to p1 (arriving along t1),
+	-- `reach` its handles. role: whose colour it takes; u0, u1: how far down its arm it begins and ends
+	local function line(w: any, role: string, p0: Vector3, t0: Vector3, p1: Vector3, t1: Vector3, reach: number, w0: number, w1: number, alpha: any, u0: number?, u1: number?, soft: boolean?)
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		beam.Name = role
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera = true
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, if soft then 1.4 else 2
+		beam.Segments = if lite then 6 else 10
+		if soft then
+			beam.Texture = GLOW
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureSpeed = 0
+		end
+		beam.Transparency = if type(alpha) == "number" then NumberSequence.new(alpha) else alpha
+		a.CFrame, b.CFrame = CFrame.fromMatrix(p0, t0.Unit, Vector3.zAxis:Cross(t0.Unit)), CFrame.fromMatrix(p1, t1.Unit, Vector3.zAxis:Cross(t1.Unit))
+		a.Parent, b.Parent = w.part, w.part
+		beam.Parent = w.part
+		table.insert(self.lines, { beam = beam, a = a, b = b, p0 = p0, p1 = p1, reach = reach, w0 = w0, w1 = w1, role = role, u0 = u0 or 0, u1 = u1 or 0 })
 	end
+	local function round(a: number, r: number): (Vector3, Vector3)
+		return Vector3.new(math.cos(a), math.sin(a), 0) * r, Vector3.new(-math.sin(a), math.cos(a), 0)
+	end
+	local fat = math.max(0.6, radius / 10)
+	local broadest = math.max(fat, thick) -- (how thick its lines are for its size)
+	-- a ring of n bends; ragged: how far each joint strays from the circle, and its lean
+	local function ring(w: any, role: string, n: number, r: number, wide: number, ragged: number, alpha: any, soft: boolean?)
+		local step = math.pi * 2 / n
+		local joints = {}
+		for i = 0, n - 1 do
+			local p, t = round(i * step, r * (1 + (math.random() - 0.5) * 2 * ragged))
+			t = (t + p.Unit * (math.random() - 0.5) * 4 * ragged).Unit
+			joints[i] = { p = p, t = t, w = wide * (1 + (math.random() - 0.5) * 8 * ragged) }
+		end
+		for i = 0, n - 1 do
+			local a, b = joints[i], joints[(i + 1) % n]
+			line(w, role, a.p, a.t, b.p, b.t, 4 / 3 * math.tan(step / 4) * r, a.w, b.w, alpha, 0, 0, soft)
+		end
+	end
+	local rimWheel, back = wheel(0.22), wheel(-0.13)
+	self.rimWheel = rimWheel
+	local rimN = if lite then 5 else 8
+	ring(rimWheel, "Rim", rimN, radius * 1.0, 0.55 * broadest, 0.022, 0.05)
+	ring(back, "Rim", rimN - 1, radius * 0.985, 0.34 * broadest, 0.04, 0.35)
+	ring(rimWheel, "Glow", if lite then 4 else 6, radius, 3.4 * broadest, 0, 0.45, true)
 	-- what of the place clings to the rim (opts.look.hint: GateVfx.HINTS)
 	local hint = look and look.hint and GateVfx.HINTS[look.hint]
 	if hint then
-		local k = math.max(0.6, radius / 10)
+		local Shipped = optional("FxShipped")
 		for i = 0, (if lite then math.ceil(hint.n * 0.6) else hint.n) - 1 do
 			local a = i / hint.n * math.pi * 2 + 0.3
-			local size = hint.size * k
-			if hint.shape == BALLP then
-				size = Vector3.one * size.X
+			local at = round(a, radius * (hint.out + (i % 2) * 0.04))
+			local p: any = part({ Name = "Hint", Shape = hint.shape, Size = hint.size * fat, Color = look.hintColor or pal.rim, Transparency = hint.alpha or 0, Material = hint.material or NEON }, model)
+			if not hint.material and Shipped then
+				Shipped.wear(p)
 			end
-			local p = seg("Hint", { a = a, r = radius * (hint.out + (i % 2) * 0.04), wob = i * 1.7 }, size, look.hintColor or pal.rim, hint.alpha or 0)
-			p.Material = hint.material or NEON
-			if hint.shape then
-				(p :: any).Shape = hint.shape
+			table.insert(self.bits, { part = p, size = hint.size * fat, at = at, turn = CFrame.Angles(0, 0, a - math.pi / 2) * (hint.turn or CFrame.new()), wob = i * 1.7 })
+		end
+	end
+	-- spiral arms: outer (slow) and inner (fast), winding in to the eye. Each arm is one bending line
+	-- that swells in its middle and thins to a point at both ends
+	local function arms(count: number, bends: number, r0: number, r1: number, twist: number, speed: number, role: string, broad: number, alpha: number, soft: boolean?, off: number?)
+		local w = wheel(speed)
+		local function swell(u: number): number
+			return 0.62 * broad * broadest * (1 - u * 0.45) * math.max(0, math.sin(math.pi * math.min(1, u * 0.94 + 0.03))) ^ 0.7
+		end
+		local function along(base: number, u: number): (Vector3, Vector3)
+			local r = radius * (r0 + (r1 - r0) * u)
+			local p, t = round(base + u * twist, r)
+			return p, p.Unit * radius * (r1 - r0) + t * r * twist -- (where it is, and how fast it goes on)
+		end
+		for a = 0, count - 1 do
+			local base = a / count * math.pi * 2 + (off or 0)
+			for i = 0, bends - 1 do
+				local u0, u1 = i / bends, (i + 1) / bends
+				local p0, v0 = along(base, u0)
+				local p1, v1 = along(base, u1)
+				line(w, role, p0, v0, p1, v1, v0.Magnitude / bends / 3, if soft then 2.6 * broad * broadest else swell(u0), if soft then 1.6 * broad * broadest else swell(u1), alpha + (1 - u0) * 0.1, u0, u1, soft)
 			end
 		end
 	end
-	-- spiral arms: outer (slow) and inner (fast), winding in to the eye. Each stroke lies along the
-	-- arm's own curve, from its last point to its next, so an arm is one bending line that swells
-	-- in its middle and thins to a point at both ends
-	local function arms(count: number, segments: number, r0: number, r1: number, twist: number, speed: number, layer: string, fat: number?, tint: Color3?)
-		for a = 0, count - 1 do
-			local base = a / count * math.pi * 2
-			for i = 0, segments - 1 do
-				local u0, u1 = i / segments, (i + 1) / segments
-				local ra, rb = radius * (r0 + (r1 - r0) * u0), radius * (r0 + (r1 - r0) * u1)
-				local ax, ay, bx, by = math.cos(u0 * twist) * ra, math.sin(u0 * twist) * ra, math.cos(u1 * twist) * rb, math.sin(u1 * twist) * rb
-				local mx, my = (ax + bx) / 2, (ay + by) / 2
-				local u = (u0 + u1) / 2
-				local at = math.atan2(my, mx)
-				local swell = 0.3 + 0.7 * math.sin(math.pi * math.min(1, u * 0.9 + 0.08)) ^ 0.7
-				local width = 0.44 * (1 - u * 0.45) * swell * math.max(0.6, radius / 10) * (fat or 1)
-				local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) + width * twist / segments
-				local color = tint or pal.armOuter:Lerp(pal.armInner, u)
-				seg(layer, { a = base + at, u = u, base = base, r = math.sqrt(mx * mx + my * my), lean = math.atan2(by - ay, bx - ax) - at, speed = speed }, Vector3.new(len, width, (if tint then 0.24 else 0.34) * thick), color, 0.05 + (1 - u) * 0.18)
-			end
-		end
+	local armN = if lite then 4 else 5
+	arms(armN, if lite then 3 else 5, 0.97, 0.38, 3, 0.55, "Arm", if fine then 1.15 else 1, 0.05)
+	arms(if lite then 3 else 4, if lite then 2 else 4, 0.62, 0.27, 2.7, 1.35, "Arm", 0.8, 0.02)
+	if not lite then
+		-- (a broad, dim current under them: the water isn't one flat colour; and thin threads between)
+		arms(armN, 2, 1, 0.34, 2.6, 0.55, "Deep", 1.5, 0.45, true, 0.3)
+		arms(armN, 4, 0.99, 0.45, 2.7, 0.7, "Arm", 0.32, 0.35, false, 0.62)
 	end
 	if fine then
-		arms(if lite then 4 else 5, if lite then 18 else 26, 0.95, 0.36, 3.1, 0.55, "ArmOuter")
-		arms(if lite then 3 else 4, if lite then 14 else 18, 0.6, 0.27, 2.9, 1.35, "ArmInner")
-		-- (a broad, dim current under them: the water isn't one flat colour)
-		arms(if lite then 4 else 5, if lite then 9 else 12, 1.0, 0.3, 2.6, 0.55, "ArmDeep", 3.4, pal.eye:Lerp(pal.armOuter, 0.34))
-	else
-		arms(if lite then 4 else 5, if lite then 9 else 13, 0.95, 0.4, 2.9, 0.55, "ArmOuter")
-		arms(if lite then 3 else 4, if lite then 7 else 10, 0.58, 0.27, 2.5, 1.35, "ArmInner")
+		arms(armN, 5, 0.9, 0.5, 2.3, 0.44, "Arm", 0.24, 0.45, false, 0.95)
+		arms(armN, 4, 0.8, 0.3, 2.9, 0.9, "Arm", 0.4, 0.3, false, 1.15)
 	end
 	-- the event horizon: a bright thin ring right around the eye
-	local horN = if fine then (if lite then 28 else 36) elseif lite then 14 else 20
-	for i = 0, horN - 1 do
-		local a = i / horN * math.pi * 2
-		seg("Horizon", { a = a, r = radius * 0.27 }, Vector3.new(radius * 0.27 * 2 * math.pi / horN * 1.15, 0.22 * thick, 0.44 * thick), pal.horizon, 0)
-	end
+	ring(wheel(2.4), "Horizon", if lite then 4 else 6, radius * 0.27, 0.34 * broadest, 0.02, 0)
+	-- the halo: a soft light as wide as the Gate and more, behind all of it
+	line(wheel(0, -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, 0.62, 0, 0, true)
 
 	-- the core: a holder for the light and the inflow emitters, turned with the arms
 	local core = part({ Name = "Core", Size = Vector3.one * 0.2, Transparency = 1 }, model)
@@ -311,39 +363,41 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	self.crackleAt = 0
 
 	self.parts = {}
-	for _, s in self.segs do
-		table.insert(self.parts, s.part)
+	for _, w in self.wheels do
+		table.insert(self.parts, w.part)
 	end
-	table.insert(self.parts, self.halo)
+	for _, b in self.bits do
+		table.insert(self.parts, b.part)
+	end
 	table.insert(self.parts, self.backHalo)
 	table.insert(self.parts, self.eye)
 	table.insert(self.parts, core)
 	self.cframes = table.create(#self.parts)
+	self:paint()
 	table.insert(live, self)
 	self:step(0)
 	return self
 end
 
+-- its lines in a palette's colours (what clings to the rim keeps its own look)
+function GateVfx:paint(pal: any?)
+	local c = pal or self.pal
+	for _, l in self.lines do
+		local role = l.role
+		l.beam.Color = if role == "Arm" then ColorSequence.new(c.armOuter:Lerp(c.armInner, l.u0), c.armOuter:Lerp(c.armInner, l.u1))
+			elseif role == "Deep" then ColorSequence.new(c.armOuter, c.armOuter:Lerp(c.eye, 0.4))
+			elseif role == "Rim" then ColorSequence.new(c.rim)
+			elseif role == "Horizon" then ColorSequence.new(c.horizon)
+			else ColorSequence.new(c.halo)
+	end
+end
 function GateVfx:setRed(on: boolean)
 	if self.red == on then
 		return
 	end
 	self.red = on
 	local pal = if on then PALETTES.red else (self.pal or PALETTES.blue)
-	for _, s in self.segs do
-		local p = s.part
-		if s.kind == "Hint" then
-			-- (what clings to the rim keeps its own look)
-			continue
-		elseif s.kind == "Rim" then
-			p.Color = pal.rim
-		elseif s.kind == "Horizon" then
-			p.Color = pal.horizon
-		else
-			p.Color = pal.armOuter:Lerp(pal.armInner, s.u or 0)
-		end
-	end
-	self.halo.Color = pal.halo
+	self:paint(pal)
 	self.backHalo.Color = pal.eye:Lerp(pal.armOuter, 0.22)
 	self.eye.Color = pal.eye
 	self.light.Color = pal.light
@@ -441,49 +495,43 @@ function GateVfx:step(dt: number)
 	-- the plane of the Gate: X right, Y up, Z out of the face
 	local i = 0
 	local cfs = self.cframes
-	for _, sg in self.segs do
-		i += 1
-		local cf
-		if sg.kind == "Rim" then
-			local a = sg.a + phase * 0.22
-			local r = sg.r * s * surge * (1 + math.sin(t * 3 + sg.wob) * 0.025)
-			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
-		elseif sg.kind == "Hint" then
-			-- (turning with the rim, each piece standing out from it, bobbing a little)
-			local a = sg.a + phase * 0.22
-			local r = sg.r * s * surge * (1 + math.sin(t * 2 + sg.wob) * 0.03)
-			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a - math.pi / 2)
-		elseif sg.kind == "Horizon" then
-			local a = sg.a + phase * 2.4
-			local r = sg.r * s * (1 + math.sin(t * 7 + sg.a * 3) * 0.04)
-			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
-		else
-			-- a stroke of a spiral arm: the inner arms turn faster, and all of them sway a little
-			local a = sg.a + phase * sg.speed + math.sin(t * 1.7 + sg.u * 5 + sg.base) * 0.05
-			local r = sg.r * s * surge
-			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + sg.lean)
-		end
-		cfs[i] = cf
+	local size = s * surge
+	-- (the lines lie just before the water, on the side you look from)
+	local lift = self.lift
+	local eyeAt = Workspace.CurrentCamera
+	if eyeAt and (eyeAt.CFrame.Position - C.Position):Dot(C.LookVector) > 0 then
+		lift = -lift
 	end
-	-- halo, back halo and eye face out of the Gate (a cylinder's axis is its X)
+	for _, w in self.wheels do
+		i += 1
+		cfs[i] = C * CFrame.new(0, 0, lift * w.side) * CFrame.Angles(0, 0, phase * w.speed)
+	end
+	local turned = CFrame.Angles(0, 0, phase * 0.22)
+	for _, b in self.bits do
+		i += 1
+		cfs[i] = C * turned * CFrame.new(b.at * size * (1 + math.sin(t * 2 + b.wob) * 0.03)) * b.turn
+	end
+	-- basin and eye face out of the Gate (a cylinder's axis is its X)
 	local face = C * CFrame.Angles(0, math.pi / 2, 0)
 	local pulse = 1 + math.sin(t * 2.2) * 0.04
-	-- (every layer is centred on the Gate's plane, so it reads the same from either side;
-	-- the arms, rim and horizon are thicker than the basin and poke through both faces)
 	cfs[i + 1] = face
 	cfs[i + 2] = face
-	cfs[i + 3] = face
-	cfs[i + 4] = C * CFrame.Angles(0, 0, phase * 1.1)
-	self.halo.Size = Vector3.new(0.02, R * 2.7 * s * pulse, R * 2.7 * s * pulse)
-	self.backHalo.Size = Vector3.new(0.05, R * 2.05 * s, R * 2.05 * s)
-	self.eye.Size = Vector3.new(0.3, R * 0.5 * s * (1 - self.surgeAmt * 0.2), R * 0.5 * s * (1 - self.surgeAmt * 0.2))
-	if self.drawSize~=s then
-	self.drawSize=s
-	for k, sg in self.segs do
-		local sz = sg.size
-		sg.part.Size = Vector3.new(sz.X * s, sz.Y * math.min(1, s * 1.2), sz.Z)
-		local _ = k
-	end
+	cfs[i + 3] = C * CFrame.Angles(0, 0, phase * 1.1)
+	-- (as it opens, shuts or surges, everything on the wheels is drawn in or out)
+	if math.abs((self.drawSize or -1) - size) > 0.004 then
+		self.drawSize = size
+		self.backHalo.Size = Vector3.new(0.05, R * 2.05 * s, R * 2.05 * s)
+		local e = R * 0.5 * s * (1 - math.min(1, self.surgeAmt) * 0.2)
+		self.eye.Size = Vector3.new(0.3, e, e)
+		local broad = math.min(1, s * 1.2)
+		for _, l in self.lines do
+			l.a.Position, l.b.Position = l.p0 * size, l.p1 * size
+			l.beam.CurveSize0, l.beam.CurveSize1 = l.reach * size, l.reach * size
+			l.beam.Width0, l.beam.Width1 = l.w0 * broad, l.w1 * broad
+		end
+		for _, b in self.bits do
+			b.part.Size = b.size * broad
+		end
 	end
 	-- (a Gate in a ViewportFrame's WorldModel moves in that world)
 	local world = self.world or self.model:FindFirstAncestorWhichIsA("WorldRoot") or Workspace
@@ -521,6 +569,10 @@ end
 -- a white-blue flash at a point (someone going in, a Gate opening)
 function GateVfx.flash(parent: Instance, at: Vector3, color: Color3, size: number, life: number)
 	local p = part({ Name = "Flash", Shape = Enum.PartType.Ball, Size = Vector3.one * size * 0.25, Position = at, Color = color, Transparency = 0.05 }, parent)
+	local Shipped = optional("FxShipped")
+	if Shipped then
+		Shipped.wear(p) -- (a soft light, not a lit ball)
+	end
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = size * 3

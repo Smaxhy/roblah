@@ -1613,7 +1613,15 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end)
 			Kit.label(list, { Name = "About", Text = string.format("Only moves that fit you are here%s. Use a move in fights to master it: at III it learns something new, at V it AWAKENS, at VIII combos bring it back sooner.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
 			if #rows == 0 then
-				Kit.label(list, { Name = "None", Text = if pickType or query ~= "" then "No move matches that. Try ALL, or another word." else "No moves yet. An awakened Hunter's moves show here.", FontFace = F.serif, TextSize = 13, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = Z + 4 })
+				if pickType or query ~= "" then
+					SharedKit.empty(list, "No move of yours matches that.", 1, { "Show every move", function()
+						pickType, query = nil, ""
+						search.Text = ""
+						fill()
+					end })
+				else
+					SharedKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, "year")
+				end
 			end
 			for i, row in rows do
 				if i > 80 then
@@ -1874,7 +1882,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.label(list, { Name = "Head", LayoutOrder = 0, Text = "THE ASSOCIATION'S BOARD  ·  THREE BOUNTIES A DAY, NEW EACH MORNING (UTC). EACH PAYS THE MOMENT IT'S DONE.", FontFace = F.display, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
 		local rows = view.bounties or {}
 		if #rows == 0 then
-			Kit.label(list, { Name = "None", LayoutOrder = 1, Text = "The board is empty for now. Walk the city and come back.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 24), ZIndex = Z + 4 })
+			SharedKit.empty(list, "Three bounties a day go here. They come up while you walk the city.", 1, "gate")
 		end
 		for i, b in rows do
 			local col = if b.done then C.good else C.mana

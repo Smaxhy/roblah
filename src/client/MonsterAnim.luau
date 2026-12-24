@@ -77,6 +77,10 @@ local function cfx(): any
 	end
 	return CFx or nil
 end
+-- (tests: as if client/CombatFx were missing, so the soft stand-ins are drawn)
+function MonsterAnim.noFx(on: boolean)
+	CFx = if on then false else nil
+end
 
 -- (a world boss in its own body, Hunter/Colossi, is moved by client/ColossusAnim)
 local CAnim: any = nil
@@ -88,6 +92,18 @@ local function colossusAnim(): any
 		CAnim = if ok and mod then mod else false
 	end
 	return CAnim or nil
+end
+
+-- (how each family strikes and is hurt, and the joints the remade models have: client/MonsterMoves)
+local Moves: any = nil
+local function moves(): any
+	if Moves == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterMoves") :: any)
+		end)
+		Moves = if ok and mod then mod else false
+	end
+	return Moves or nil
 end
 
 local FAR, NEAR = 260, 110
@@ -293,7 +309,22 @@ local function readState(r: any, t: number)
 				end)
 			end
 		end
-		if hp <= 0 and not r.deathT then
+		-- (a Gate's boss falls on camera: client/LastBlow has it, or it falls by itself in a moment)
+		local waits = false
+		if hp <= 0 and not r.deathT and m:GetAttribute("FilmedEnd") then
+			local D = require(script.Parent.BossDance)
+			r.endAt = r.endAt or t + 0.7
+			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
+				r.gone = true
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: any).LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+		if hp <= 0 and not r.deathT and not waits then
 			r.deathT = t
 			-- (v-fx) it comes apart in its own glow's colour
 			local F = cfx()
@@ -677,7 +708,9 @@ local function animate(r: any, dt: number, t: number)
 	end
 
 	-- ── an attack (its own move by style) ──
-	if wind > 0 or strike > 0 then
+	local Mv = if r.model:GetAttribute("MonsterDesign") ~= nil then moves() else nil
+	local ownBlow = Mv ~= nil and (wind > 0 or strike > 0) and Mv.attack(r, pose, layer, atkStyle, wind, strike)
+	if (wind > 0 or strike > 0) and not ownBlow then
 		local st = atkStyle
         if r.look or heavy then
             local turn=if st=="slam" then 0 else .19*wind-.26*strike
@@ -826,12 +859,18 @@ local function animate(r: any, dt: number, t: number)
 				fx -= 0.3
 			end
 		end
+		if Mv and Mv.hurt(r, pose, layer, k) then
+			-- (its family's own way to be hurt, with a little of the way the blow went)
+			layer(pose, "Body", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+			layer(pose, "Torso", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+		else
 		layer(pose, "Torso", rx(0.26 * k * fz) * rz(0.26 * k * fx))
 		layer(pose, "Body", rx(0.14 * k * fz) * rz(0.1 * k * fx) * pos(-0.18 * s * k * fx, 0, 0.18 * s * k * fz))
 		layer(pose, "Head", rx(0.34 * k * fz) * rz(0.34 * k * fx))
 		layer(pose, "Neck", rx(0.14 * k * fz) * rz(0.12 * k * fx))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
+		end
 	end
 	-- (strings) hung in the air: back arched, head and limbs thrown loose. And braced behind a guard:
 	-- arms crossed high, head down. Both ease in and out, never snapping
@@ -954,6 +993,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	if Mv then
+		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
+	end
 	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
 	local stJoints, stBody, stStill = nil, nil, 0
 	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
@@ -991,7 +1033,14 @@ local function animate(r: any, dt: number, t: number)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1
-		for _, jt in r.top do
+		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
+		local down = if Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		if down then
+			for _, jt in r.top do
+				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
+			end
+		end
+		for _, jt in if down then {} else r.top do
 			jt.Transform = pos(0, -(r.hip * 0.8 + s * 0.4) * e - sink, 0) * rz(side * 1.25 * e) * rx(-0.3 * e) * jt.Transform
 		end
 		if not r.faded or r.faded < e then
@@ -1127,9 +1176,7 @@ MonsterAnim.effects = effects
 MonsterAnim.layered = 0 -- (specials drawn wholly by client/CombatFx; tests read it)
 MonsterAnim.fxParent = nil :: Instance?
 local MAX_FX_PARTS = 120
-local MAX_MARKS = 260 -- (a mark on the floor is a warning: it is drawn when nothing else would be)
 local fxParts = 0
-local marking = false
 
 local function v3(t: any): Vector3
 	if typeof(t) == "Vector3" then
@@ -1150,8 +1197,20 @@ local function col(c: any, default: Color3): Color3
 	return default
 end
 
+local Shipped = require(script.Parent:WaitForChild("FxShipped")) :: any
+local FloorMarks = require(script.Parent:WaitForChild("FloorMarks")) :: any
+local function fxHome(): Instance?
+	local parent = MonsterAnim.fxParent
+	if not parent then
+		local ok, cam = pcall(function()
+			return Workspace.CurrentCamera
+		end)
+		parent = if ok and typeof(cam) == "Instance" then cam else nil
+	end
+	return parent
+end
 local function fxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, transparency: number?): BasePart?
-	if fxParts >= (if marking then MAX_MARKS else MAX_FX_PARTS) then
+	if fxParts >= MAX_FX_PARTS then
 		(require(script.Parent:WaitForChild("FxWatch")) :: any).lost("a monster's shape")
 		return nil
 	end
@@ -1169,13 +1228,9 @@ local function fxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Materi
 		p.Shape = shape
 	end
 	p.Transparency = transparency or 0
-	local parent = MonsterAnim.fxParent
-	if not parent then
-		local ok, cam = pcall(function()
-			return Workspace.CurrentCamera
-		end)
-		parent = if ok and typeof(cam) == "Instance" then cam else nil
-	end
+	-- (what is lit is drawn as light, what is solid as a chip or a splinter: never a block)
+	Shipped.dress(p)
+	local parent = fxHome()
 	if parent then
 		p.Parent = parent
 	end
@@ -1184,14 +1239,15 @@ local function fxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Materi
 end
 
 -- an effect: parts, a life, and how each looks at alpha (0..1)
-local function effect(life: number, parts: { BasePart? }, update: (number, { BasePart }) -> ())
+-- (over: what is left to do when it is done)
+local function effect(life: number, parts: { BasePart? }, update: (number, { BasePart }) -> (), over: (() -> ())?)
 	local list = {}
 	for _, p in parts do
 		if p then
 			table.insert(list, p)
 		end
 	end
-	table.insert(effects, { t = 0, life = math.max(0.05, life), parts = list, update = update })
+	table.insert(effects, { t = 0, life = math.max(0.05, life), parts = list, update = update, over = over })
 end
 
 local function ground(v: Vector3): Vector3
@@ -1199,82 +1255,38 @@ local function ground(v: Vector3): Vector3
 end
 
 local DRAW = {}
--- a ring on the ground that fills over the wind-up: where it will land
+-- where a blow will land (client/FloorMarks): it fills over the wind-up, beats faster as the blow comes
+-- and flashes as it lands. A warning is never left out, however much is being drawn
+local function warned(kind: string, spec: any, color: Color3, life: number)
+	local mark = FloorMarks.new(kind, spec, fxHome(), { color = color, name = "MonsterMark" })
+	local landed_ = false
+	effect(life, {}, function(a)
+		mark.grow(math.max(0.03, ease(a)))
+		local beat = 0.5 + 0.5 * math.sin(a * a * 60)
+		mark.beat(1 - beat * 0.3 * (1 - a * 0.6), 0.2 + 0.5 * a * beat)
+		if a > 0.92 and not landed_ then
+			landed_ = true
+			mark.land(true)
+		end
+	end, mark.destroy)
+end
+local function flatWay(d: Vector3): Vector3
+	local f = Vector3.new(d.X, 0, d.Z)
+	return if f.Magnitude < 0.01 then Vector3.new(0, 0, -1) else f.Unit
+end
 DRAW.tele_ring = function(d)
-	local at, r, life = ground(v3(d.at)), d.r or 8, d.t or 1
-	local c = col(d.c, Color3.fromRGB(255, 70, 50))
-	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.55)
-	local rim = fxPart(Vector3.new(0.1, r * 2, r * 2), CFrame.new(at + Vector3.new(0, -0.02, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.2)
-	-- (v-flash) a bright edge on the rim, and the fill races out to it; it pulses faster as the blow
-	-- comes, and flashes white the moment it lands
-	local edge = fxPart(Vector3.new(0.12, r * 2 + 0.3, r * 2 + 0.3), CFrame.new(at + Vector3.new(0, -0.04, 0)) * CFrame.Angles(0, 0, math.rad(90)), c:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon, Enum.PartType.Cylinder, 0.7)
-	effect(life, { disc, rim, edge }, function(a, ps)
-		local k = math.max(0.05, ease(a)) * r * 2
-		ps[1].Size = Vector3.new(0.15, k, k)
-		ps[1].Transparency = 0.62 - a * 0.3
-		ps[1].Color = c:Lerp(Color3.new(1, 1, 1), if a > 0.92 then 0.7 else 0)
-		if ps[2] then
-			ps[2].Transparency = 0.2 + math.sin(a * a * 60) * 0.12
-		end
-		if ps[3] then
-			ps[3].Transparency = 0.82 - 0.4 * a + math.sin(a * a * 60) * 0.08
-		end
-	end)
+	warned("circle", { at = ground(v3(d.at)), radius = d.r or 8 }, col(d.c, Color3.fromRGB(255, 70, 50)), d.t or 1)
 end
--- a wedge on the ground in front of it: a breath, a gaze, a sweep
+-- a slice of the ground in front of it: a breath, a gaze, a sweep (d.angle: each way from the middle)
 DRAW.tele_cone = function(d)
-	local at, dir = ground(v3(d.at)), v3(d.dir)
-	if dir.Magnitude < 0.01 then
-		dir = Vector3.new(0, 0, -1)
-	end
-	dir = Vector3.new(dir.X, 0, dir.Z).Unit
-	local len, ang, life = d.len or 16, math.rad(d.angle or 30), d.t or 1
-	local c = col(d.c, Color3.fromRGB(255, 120, 50))
-	local parts, dds = {}, {}
-	for k = -2, 2 do
-		local yaw = ang * k / 2
-		local dd = CFrame.fromAxisAngle(Vector3.yAxis, yaw):VectorToWorldSpace(dir)
-		table.insert(dds, dd)
-		table.insert(parts, fxPart(Vector3.new(len * 0.18, 0.12, len), CFrame.lookAt(at + dd * len / 2, at + dd * len), c, Enum.Material.Neon, nil, 0.6))
-	end
-	-- (v-flash) a faint wedge, filled from the mouth out to its edge as the wind-up runs
-	for k = 1, 5 do
-		local dd = dds[k]
-		table.insert(parts, fxPart(Vector3.new(len * 0.2, 0.14, 0.2), CFrame.lookAt(at + dd * 0.1, at + dd * len), c:Lerp(Color3.new(1, 1, 1), 0.25), Enum.Material.Neon, nil, 0.4))
-	end
-	effect(life, parts, function(a, ps)
-		for i, p in ps do
-			local dd = dds[((i - 1) % 5) + 1]
-			if i <= 5 then
-				p.Transparency = 0.86 - a * 0.2
-			else
-				local L = math.max(0.2, ease(a) * len)
-				p.Size = Vector3.new(len * 0.2, 0.14, L)
-				p.CFrame = CFrame.lookAt(at + dd * L / 2 + Vector3.new(0, 0.02, 0), at + dd * len)
-				p.Transparency = 0.55 - a * 0.25
-			end
-		end
-	end)
+	warned("cone", { at = ground(v3(d.at)), dir = flatWay(v3(d.dir)), length = d.len or 16, angle = (d.angle or 30) * 2 }, col(d.c, Color3.fromRGB(255, 120, 50)), d.t or 1)
 end
--- a line on the ground: a charge's path, a quake's
+-- a line on the ground: a charge's path, a quake's (d.r: how far to each side of it the blow reaches, as
+-- server/HunterLive/MonsterAI measures it)
 DRAW.tele_line = function(d)
 	local a0, b0 = ground(v3(d.at)), ground(v3(d.to))
-	local w, life = d.r or 4, d.t or 0.8
-	local c = col(d.c, Color3.fromRGB(255, 90, 60))
-	local len = math.max(0.5, (b0 - a0).Magnitude)
-	local p = fxPart(Vector3.new(w, 0.12, len), CFrame.lookAt((a0 + b0) / 2, b0), c, Enum.Material.Neon, nil, 0.65)
-	-- (v-flash) and a brighter band filling along it toward where it ends
-	local fill = fxPart(Vector3.new(w * 0.7, 0.14, 0.2), CFrame.lookAt(a0, b0), c:Lerp(Color3.new(1, 1, 1), 0.25), Enum.Material.Neon, nil, 0.45)
-	local way = if (b0 - a0).Magnitude > 0.01 then (b0 - a0).Unit else Vector3.new(0, 0, -1)
-	effect(life, { p, fill }, function(a, ps)
-		ps[1].Transparency = 0.82 - a * 0.25
-		if ps[2] then
-			local L = math.max(0.2, ease(a) * len)
-			ps[2].Size = Vector3.new(w * 0.7, 0.14, L)
-			ps[2].CFrame = CFrame.lookAt(a0 + way * L / 2 + Vector3.new(0, 0.02, 0), b0)
-			ps[2].Transparency = 0.5 - a * 0.2
-		end
-	end)
+	local way = Vector3.new(b0.X - a0.X, 0, b0.Z - a0.Z)
+	warned("lane", { at = a0, dir = flatWay(way), length = math.max(1, way.Magnitude), width = (d.r or 4) * 2 }, col(d.c, Color3.fromRGB(255, 90, 60)), d.t or 0.8)
 end
 -- something thrown or spat or shot: flies from `at` to `to` in `t` (lobbed if d.lob)
 DRAW.shot = function(d)
@@ -1599,6 +1611,24 @@ DRAW.heal = function(d)
 		DRAW.beam({ at = d.at, to = d.to, c = d.c or { 120, 255, 170 }, t = 0.5 })
 	end
 end
+-- a healer at its spell (the green line and its green light are the server's, so they end with it),
+-- and the spell broken: the light flies apart
+DRAW.mending = function(d)
+	local F = cfx()
+	if F then
+		pcall(F.puff, "plus", CFrame.new(v3(d.at)), 6, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+	end
+end
+DRAW.mendBroken = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 14, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+		pcall(F.puff, "motes", CFrame.new(at), 10, Color3.fromRGB(230, 255, 238), 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play("frost.shatter", at, { volume = 0.8, pitch = 1.3 })
+	end)
+end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30
@@ -1750,9 +1780,7 @@ function MonsterAnim.fx(d: any)
 	end
 	local before = #effects
 	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
-	marking = string.sub(d.what, 1, 5) == "tele_"
 	local ok = Watch.try("a monster's " .. d.what, draw, d)
-	marking = false
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
 		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
@@ -1773,6 +1801,9 @@ function MonsterAnim.stepFx(dt: number)
 			for _, p in e.parts do
 				p:Destroy()
 				fxParts -= 1
+			end
+			if e.over then
+				pcall(e.over)
 			end
 			table.remove(effects, i)
 		end

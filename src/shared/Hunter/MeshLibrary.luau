@@ -847,6 +847,16 @@ end
 
 -- lay the kit over a built model: every part with a role gets its mesh
 function MeshLibrary.dress(model: Instance, gait: string?): number
+	if model:GetAttribute("MonsterDesign") ~= nil then
+		-- (a monster with a model of its own: Hunter/MonsterKit; its far version is its blocks)
+		if MeshLibrary.bodyLevel == "lite" then
+			return 0
+		end
+		local ok, n = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterKit") :: any).dress(model)
+		end)
+		return if ok then n else 0
+	end
 	if not MeshLibrary.ready() then
 		return 0
 	end

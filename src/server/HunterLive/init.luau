@@ -2708,6 +2708,7 @@ function HunterLive.install(S)
 		m.cool = math.max(m.cool or 0, os.clock() + seconds) -- a stunned monster can't hit either
 		m.heldUntil = math.max(m.heldUntil or 0, os.clock() + math.max(1, seconds)) -- (Held: Hunter/SkillKit)
 		unwind(m) -- (and a blow it was drawing back never lands: MonsterAI.blow)
+		MonsterAI.breakMend(m) -- (nor is anybody mended)
 	end
 	local function push(m: any, from: Vector3, ab: any)
 		local mr = m.model.PrimaryPart
@@ -4706,6 +4707,13 @@ function HunterLive.install(S)
             end
             return
         end
+		if action == "cineSkip" then
+			-- (a boss's entrance: over when most of the party asks)
+			if D and D.skipIntro and w.dungeon then
+				D.skipIntro(player, type(data) == "table" and data.encounter or nil)
+			end
+			return
+		end
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)

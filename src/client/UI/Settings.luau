@@ -388,6 +388,40 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 	return sheet
 end
 
+-- what is playing now, as the music library names it (only here: never on the screen)
+function Settings.nowPlaying(parent: Instance, order: number)
+	local line = new("TextLabel", {
+		Name = "NowPlaying",
+		BackgroundTransparency = 1,
+		Text = "",
+		FontFace = F.uiMedium,
+		TextSize = 13,
+		TextColor3 = C.sub,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, 0, 0, 20),
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	local function show()
+		local ok, now = pcall(function()
+			return (require(script.Parent.Parent.Music) :: any).now()
+		end)
+		line.Text = if ok and now then string.format("Playing now: %s, by %s", tostring(now.name), tostring(now.by)) else "Nothing is playing right now"
+	end
+	show()
+	task.spawn(function()
+		while line.Parent do
+			task.wait(2)
+			if line.Parent then
+				show()
+			end
+		end
+	end)
+	return line
+end
+
 function Settings.open(ctx, layer: Instance)
     local sheet=Sheets.open(layer,"Settings",nil,{tall=true,center=true})
 	local content = sheet.content
@@ -421,6 +455,7 @@ function Settings.open(ctx, layer: Instance)
 	Settings.slider(content, nextOrder(), "Music volume", settings.musicVolume or 0.6, function(v)
 		ctx.actions.setSetting("musicVolume", v)
 	end)
+	Settings.nowPlaying(content, nextOrder())
 	Settings.slider(content, nextOrder(), "Effects volume", settings.sfxVolume or 0.8, function(v)
 		ctx.actions.setSetting("sfxVolume", v)
 	end)

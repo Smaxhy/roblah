@@ -82,7 +82,7 @@ S.sting = { name = "Sting", mech = "reach", windup = 0.5, cd = 5, range = 3, mul
 -- for its kin
 S.warcry = { name = "War Cry", mech = "buff", windup = 0.8, cd = 16, radius = 35, dur = 8, tele = "Casting", c = { 255, 110, 60 } }
 S.howl = { name = "Howl", mech = "buff", windup = 0.8, cd = 16, radius = 35, dur = 8, tele = "Casting", c = { 200, 220, 255 } }
-S.heal = { name = "Mend", mech = "heal", windup = 1, cd = 7, radius = 35, amount = 0.25, tele = "Casting", c = { 120, 255, 170 } }
+S.heal = { name = "Mend", mech = "heal", windup = 1.6, cd = 7, radius = 35, amount = 0.25, tele = "Casting", c = { 120, 255, 170 } }
 S.ward = { name = "Ward", mech = "ward", windup = 0.7, cd = 12, radius = 25, dur = 2.5, tele = "Casting", c = { 150, 210, 255 } }
 S.shield = { name = "Guard", mech = "shield", windup = 0.3, cd = 12, dur = 2.5, tele = "Charging", c = { 200, 210, 230 } }
 S.summon = { name = "Call Kin", mech = "summon", windup = 1.2, cd = 16, n = 2, cap = 3, tele = "Casting", c = { 170, 90, 255 } }
@@ -775,6 +775,60 @@ function MonsterAI.mend(who: any, share: number): number
 	who.hum.Health = math.min(who.hum.MaxHealth, was + who.hum.MaxHealth * share)
 	return who.hum.Health - was
 end
+-- TAKE THAT ONE FIRST: while it mends, the healer is lit green and a green line runs from it to the
+-- one it is mending. A stun or a heavy breaks the spell (HunterLive's stunMonster): the line snaps,
+-- nobody is mended, and it stands there a moment with nothing to show for it
+MonsterAI.MEND.dazed = 1.2
+local GREEN = Color3.fromRGB(96, 255, 150)
+function MonsterAI.unmend(m: any)
+	local on = m.mending
+	m.mending = nil
+	for _, i in (on and on.lit) or {} do
+		pcall(i.Destroy, i)
+	end
+end
+local function mendLine(m: any, who: any, sp: any, ctx: any)
+	MonsterAI.unmend(m)
+	local on = { who = who, sp = sp, ctx = ctx, lit = {} }
+	m.mending = on
+	pcall(function()
+		local function new(class: string, name: string, parent: Instance): any
+			local i = Instance.new(class)
+			i.Name = name
+			i.Parent = parent
+			table.insert(on.lit, i)
+			return i
+		end
+		local from, to = m.model.PrimaryPart :: BasePart, who.model.PrimaryPart :: BasePart
+		local a = new("Attachment", "MendFrom", from)
+		a.Position = Vector3.new(0, (m.def.size or 1) * 1.2, 0)
+		if who ~= m then
+			local b, line = new("Attachment", "MendTo", to), new("Beam", "MendLine", from)
+			line.Attachment0, line.Attachment1 = a, b
+			line.Width0, line.Width1 = 0.45, 0.9
+			line.FaceCamera, line.Segments = true, 1
+			line.LightEmission, line.LightInfluence = 1, 0
+			line.Color = ColorSequence.new(GREEN)
+			line.Transparency = NumberSequence.new(0.15)
+		end
+		local lit = new("Highlight", "MendLit", m.model)
+		lit.FillColor, lit.OutlineColor = GREEN, GREEN
+		lit.FillTransparency, lit.OutlineTransparency = 0.7, 0
+		lit.DepthMode = Enum.HighlightDepthMode.Occluded
+	end)
+	fx(ctx, { what = "mending", at = v3(headPos(m)), c = sp.c })
+end
+function MonsterAI.breakMend(m: any): boolean
+	local on = m.mending
+	if not on then
+		return false
+	end
+	MonsterAI.unmend(m)
+	setTele(m, on.sp.tele, nil)
+	m.busyUntil = os.clock() + MonsterAI.MEND.dazed
+	fx(on.ctx, { what = "mendBroken", at = v3(headPos(m)), c = on.sp.c })
+	return true
+end
 START.heal = function(m, sp, tgt, ctx)
 	local who = mostHurt(m, sp.radius, ctx)
 	if not who then
@@ -783,7 +837,13 @@ START.heal = function(m, sp, tgt, ctx)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.2
+	mendLine(m, who, sp, ctx)
+	local mine = m.mending
 	schedule(ctx.now + sp.windup, function()
+		if m.mending ~= mine then
+			return -- (broken)
+		end
+		MonsterAI.unmend(m)
 		if not alive(m) or not alive(who) then
 			setTele(m, sp.tele, nil)
 			return
@@ -1160,7 +1220,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
             for _,ally in ctx.allies(m,10) do
                 local other=ally~=m and ally.model and ally.model.PrimaryPart
                 if other then
-                    local off=(root.Position-other.Position)*Vector3.new(1,0,1)
+                    local off=(root.CFrame.Position-other.CFrame.Position)*Vector3.new(1,0,1)
                     local space=if ally.boss then 10 else math.clamp((def.reach or 6)*.86,5.5,8)
                     if off.Magnitude<space then
                         push+=(if off.Magnitude>.01 then off.Unit else Vector3.new(math.cos(m.flank*4),0,math.sin(m.flank*4)))*(space-off.Magnitude)
@@ -1193,13 +1253,13 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		return
 	end
 	if m.formation and (m.npcHunter or (not m.boss and not m.mid)) and (kind=="player" or kind=="responder") and ctx.navigation then
-        local blocked,waypoint,routed=ctx.navigation.pursue(m,target,root.Position,pos,now)
+        local blocked,waypoint,routed=ctx.navigation.pursue(m,target,root.CFrame.Position,pos,now)
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
             if routed then ctx.move(m,waypoint)
             elseif waypoint then go(waypoint)
-            else go(ctx.navigation.rally(m,root.Position,now)) end
+            else go(ctx.navigation.rally(m,root.CFrame.Position,now)) end
             return
         end
     end
@@ -1391,6 +1451,9 @@ function MonsterAI.update(monsters: { any }, ctx: any)
 		end
 	end
 	for _, m in monsters do
+		if m.mending and (m.hum.Health <= 0 or m.mending.who.hum.Health <= 0) then
+			MonsterAI.unmend(m) -- (the line goes with whichever of them falls)
+		end
 		if m.model.Parent and m.cds then
 			if m.hum.Health > 0 then
 				passives(m, ctx, dt)

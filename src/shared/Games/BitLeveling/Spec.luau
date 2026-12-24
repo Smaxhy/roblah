@@ -900,6 +900,8 @@ local spec = {
 	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
 	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure)
 	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
+	-- (a new life never ends the one you have: it waits in its own place, the title's MY LIVES)
+	keepLives = true,
 	difficulties = {
 		order = { "easy", "normal", "crisis", "extreme" },
 		default = "normal",

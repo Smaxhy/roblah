@@ -420,78 +420,47 @@ return {
 		ct_clock = 9113816351, -- Clock Mechanism 1
 	},
 
-	-- Background music, picked by mood. The game moves between moods on its own:
-	-- battle in clashes, scary in breaches and fog, goofy in childhood, calm in the
-	-- Charter, intense on dungeon runs, sad on the death screen, hero for big
-	-- moments. A Ward can set its own mood with `music` in Content (districts).
-	-- Players can mute it with the speaker button.
+	-- The music: which cue plays on which of the life's screens. The city, the Gates and the fights
+	-- are client/MusicWatch's, the tracks themselves shared/Hunter/Score's (docs/MUSIC.md).
+	-- A district can set its own with `music` in Content. Players have a slider and an off switch.
 	music = {
 		enabled = true,
 		volume = 0.35,
 		fade = 2.5, -- seconds to crossfade between tracks
 		hold = 90, -- an ambient mood plays at least this long before the music may change
+		-- every track, where it plays and why: shared/Hunter/Score (docs/MUSIC.md). Only the
+		-- opening's is here too, because the loading screen starts it before the rest is there:
+		-- Avenger Fate, a lone piano that ends as a choir (Score.TRACKS.avenger)
 		moods = {
-			cityNight = {129386401630386,128483646982293},
-            cityDay = {128483646982293,81871369636184,9041844265},
-            raidDepths = {70564815883517,98345949594601,74490212606369},
-            raidBoss = {128007000574959,78682881927243,9042613158,9045514629,1835322993,1837821515},
-            bellReef = {9042150095,9039628949,9042669864,1837085693},
-            ring = {9043174547,1842521874,9038213241},
-            deepForest = {9040419266,9044958185,1837059475},
-            boss = { 9042613158, 1837064066, 9040003655 }, -- Inevitable, The Destroyer, Terrorscape (APM, Roblox's music library)
-			hero = { 9042616620, 1837063192, 1837079862 }, -- Last Charge, Releasing the Beast, Gatekeeper
-			sad = { 1837083871 }, -- Give In To The Night
-			angry = { 1837059295 }, -- Dawn of Destiny
-			emotional = { 1837084344 }, -- Higher Ground
-			goofy = { 1837065871, 1837065835 }, -- Devilishly Daring, Mischief and Mayhem
-			calm = { 1837064422, 1837085693 }, -- Revelation, Ascendant
-			uplifting = { 9041839737, 1837072312, 9041844265, 1837060654, 9042612250 }, -- Transcendance, Flower Duet, Whirlpool, The Last Fall, Restored
-			semi = { 1837106380, 1837072359, 1837062973, 9039328128, 9041840070, 1837084291, 9042614810 }, -- Gymnopedie, Moonlight Sonata, Battle of Honour, Blood Moon Lullaby, Gravity, Higher Ground, Override
-			scary = { 1837059475 }, -- Limitless Reach
-			intense = { 1837068276, 9046420614, 1837064012, 9038213562, 1837081677, 9042611959, 9040003655, 1837059570, 9040002148, 9041848481, 9042613158, 1837064066 }, -- Deadly Assasin, Mask Of Fear, The Nemesis, Swing Shime, System Shock, Stand Off, Terrorscape, Venture Beyond, Phalange, Movements, Inevitable, The Destroyer
-			battle = { 9038213241, 9046408415, 1837063626, 9038220273, 9038213597, 9046407900, 1845149698 }, -- Gekido, Furious, The Executioner, Zengeance, Kyoso, My Thunder, Seek N Destroy
-			vocal = { 1837065029, 9038212468, 1837083988 }, -- You Stand Alone, Hunt Me Down, Shadows
-			-- quieter tracks for the lore panel, the menus and slow years. Paste ids you're
-			-- allowed to use (the Creator Store's music library is free for Roblox games).
-			relaxing = { 1837106380, 1837072359, 1837064422, 1837085693, 1837072312 }, -- Gymnopedie, Moonlight Sonata, Revelation, Ascendant, Flower Duet
-			-- (BitLeveling) the title screen: big and bright, not the piano of the creator
-			title = { 9042616620, 1837079862 }, -- Last Charge, Gatekeeper
+			opening = { 9042645063 },
 		},
+		openingRise = 100, -- the second its climax starts (the film lands on it)
 		-- which mood plays where (the client picks the first that applies)
 		-- Quick checks, the lore panel and celebrations don't change the music any more.
 		places = {
-			opening = "hero", -- (BitLeveling) the opening cinematic: Last Charge, Releasing the Beast, Gatekeeper
-			intro = "vocal",
-			introNight = "scary", -- the join cinematic at 3:13
+			opening = "opening", -- (BitLeveling) the opening film
+			intro = "title",
+			introNight = "uneasy", -- the join cinematic at 3:13
 			menu = "title",
-			creator = "calm",
-			duel = "battle",
-			fight = "battle",
-			boss = "boss",
-			death = "sad",
-			dungeon = "intense",
-			containment = "battle",
-			mission = "semi",
-			trip = "uplifting",
-			childhood = "relaxing",
-			charter = "calm",
-			gutters = "semi",
+			creator = "creator",
+			duel = "duel",
+			fight = "fight",
+			boss = "bossMid",
+			death = "death",
+			dungeon = "fightHigh",
+			containment = "fight",
+			mission = "life",
+			trip = "trip",
+			childhood = "childhood",
+			school = "school",
+			sad = "sad",
+			charter = "rich",
+			gutters = "life",
 		},
 		-- world events with no mood below play by their tone
-		worldEventTones = { danger = "intense", strange = "scary" },
+		worldEventTones = { danger = "uneasy", strange = "uneasy" },
 		-- world events change the mood while they're on
-		worldEvents = {
-			abnormality_breach = "scary",
-			night_in_backstreets = "intense",
-			thumb_crackdown = "angry",
-			distortion_sighting = "scary",
-			library_appears = "emotional",
-			breach_tidewell = "scary",
-			fog_week = "scary",
-			lantern_festival = "uplifting",
-			great_low_tide = "uplifting",
-			company_strike = "angry",
-		},
+		worldEvents = {},
 	},
 
 	-- Server-wide world events (Content/WorldEvents.luau): a breach, a festival...
