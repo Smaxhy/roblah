@@ -760,6 +760,7 @@ local function finish(ab: any, i: number)
 		end
 	end
 	ab.hit = nil
+	ab.share = if ab.play then hitFactor else nil -- (how much of a move's worth this play deals)
 	ab.mana = math.floor(S.mana * T.mana[t] * (ab.manaMul or 1) + 0.5)
 	ab.cd = math.floor(S.cd * T.cd[t] * (ab.cdMul or 1) * 10 + 0.5) / 10
 	ab.cast = if sh.instant or ab.instant then 0 else r2(S.cast * T.cast[t])
