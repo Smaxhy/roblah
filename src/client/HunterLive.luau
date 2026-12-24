@@ -638,6 +638,10 @@ function HunterLive.start(opts: any?)
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
 			return
+		elseif kind == "reign" then
+			-- (what a Monarch leaves standing: client/ReignFx)
+			(require(script.Parent.ReignFx) :: any).on(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1059,6 +1063,10 @@ function HunterLive.start(opts: any?)
 		-- the long game: XP, a level, a title, a move's mastery
 		if type(d.prog) == "table" and HunterLive.onProg then
 			step("hunter level", HunterLive.onProg, d.prog)
+		end
+		-- what only your Monarch can do: its one small widget
+		if d.reign ~= nil then
+			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
@@ -2206,7 +2214,8 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		panel.Visible = false
-		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
+		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord, choose = HunterLive.chooseNext })
+		HunterLive.chooseNext = nil
 	end
 	HunterLive.openProgress = openProgress
 	-- what the one queue draws with, in the city (client/Notices): the fight's line, the small line
@@ -3151,6 +3160,9 @@ function HunterLive.start(opts: any?)
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
+			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
+			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			busy = Cinematics.active() == true or ch == nil,
 		}
 	end
@@ -4267,6 +4279,11 @@ function HunterLive.start(opts: any?)
 		else
 			openProgress()
 		end
+	end
+	-- (the class page's own way to the choice of a subclass, and the Monarch it leads to)
+	HunterLive.openTree = function()
+		HunterLive.chooseNext = true
+		classPages.open("tree")
 	end
 	progDock = place("skills", function()
 		classPages.open()

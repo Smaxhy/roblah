@@ -2135,6 +2135,7 @@ function HunterLive.install(S)
 			local to = Vector3.new(mroot.Position.X - hp.X, 0, mroot.Position.Z - hp.Z)
 			local facing = to.Magnitude < 1 or root.CFrame.LookVector:Dot(to.Unit) > 0.1
 			if facing then
+				w.turnedAt = now -- (server/HunterLive/ClassTrial)
 				if now - (w.blockSince or 0) <= (if tanker then ROLE.tankerParry else PARRY) then
 					m.interruptAt = now
 					m.busyUntil = math.max(m.busyUntil or 0, now + 1.6)
@@ -2579,6 +2580,7 @@ function HunterLive.install(S)
 		-- shielded elite's bubble soaks the blow up)
 		if m.guard then
 			-- (whose blow it is: a Double Dungeon's watcher must know who struck it)
+			m.byMove = casterNow ~= nil and not (weight == nil and edge ~= nil) -- (a move's, or a basic blow's: ClassTrial)
 			local through, soaked = m.guard(m, amount, crit, life)
 			amount = through
 			if amount <= 0 then
@@ -2792,6 +2794,9 @@ function HunterLive.install(S)
 	local function healPlayer(p: any, share: number)
 		-- (whoever is casting is healing them: their weapon's passive hears of it)
 		local healer = casterNow
+		if healer and walking[healer] then
+			walking[healer].gaveAt = os.clock() -- (server/HunterLive/ClassTrial)
+		end
 		local life = healer and PW.traits and lifeOf(S.sessions[healer])
 		if life then
 			share *= PW.traits.healMore(healer, life, p)
@@ -2811,6 +2816,9 @@ function HunterLive.install(S)
 			if r.kind == "hunter" and r.fighter and rr and r.hum.Health > 0 and (rr.Position - center).Magnitude < radius then
 				table.insert(out, r)
 			end
+		end
+		if D and D.classTrial and D.classTrial.beds then
+			D.classTrial.beds(center, radius, out) -- (the people in a Healer's trial)
 		end
 		return out
 	end
@@ -2910,6 +2918,13 @@ function HunterLive.install(S)
 			showMana(player, S.sessions[player])
 		end
 		PW.traits = require(script.Traits).install(H)
+		-- (what each Monarch alone can do, from the first class upgrade on)
+		PW.reigns = require(script.Reigns).install(PW, H, {
+			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
+			up = function(): any
+				return Up
+			end,
+		})
 	end
 
 	-- ── (buffs) A WEAPON'S OWN BUFF IN THE FIGHT (Hunter/WeaponBuffs; Hunter/Weapons.buffOf) ──
@@ -4156,6 +4171,7 @@ function HunterLive.install(S)
 				walking = walking,
 				lifeOf = lifeOf,
 				rankOf = rankOf,
+				classOf = classOf,
 				spawnCharacter = spawnCharacter,
 				stopWalking = stopWalking,
 				strikePlayer = strikePlayer,
@@ -4931,6 +4947,7 @@ function HunterLive.install(S)
 		local ender = not plunge and move.fin and not move.heavy and not move.light
 		heavy = heavy or (not plunge and not move.light and not move.air and move.does ~= "dash") -- (what a heavy blow gets through, a string's end does)
 		w.combo = if plunge or not move.light or move.flail then 0 else step
+		w.blowEnd = if plunge then "heavy" elseif not move.fin then nil elseif string.sub(move.path or "", -1) == "H" then "heavy" else "light" -- (server/HunterLive/Reigns)
 		w.lastAttack = now
 		w.recover = st.ready
 		w.blowId = (w.blowId or 0) + 1
@@ -6138,6 +6155,7 @@ function HunterLive.install(S)
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
+	S.HunterLive.upgrades = Up
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 
 	-- (what the city puts on a Hunter's screen, and how often: CityVoice)

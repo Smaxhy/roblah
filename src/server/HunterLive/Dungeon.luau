@@ -245,6 +245,9 @@ local function potionsOf(inst: any): number
 	return if inst and inst.danger then DANGER.potions else POTIONS
 end
 local function breathOf(inst: any): number
+	if inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "still" then
+		return 0 -- (a Crown Gate's oath: Games/BitLeveling/CrownGates)
+	end
 	return (if inst.raid then BREATH[inst.rank] else 0.18) * (if inst.danger then DANGER.breath else 1) * (if inst.kind == "red" then RED.breath else 1)
 end
 Dungeon.potionsOf, Dungeon.breathOf = potionsOf, breathOf
@@ -617,7 +620,7 @@ function Dungeon.install(L: any)
 	end
 	D.storyDefs = storyDefs
 	local function storyOf(inst: any): any
-		return inst.story and storyDefs[inst.story]
+		return inst.storyDef or (inst.story and storyDefs[inst.story])
 	end
 	-- a practice Gate or a class trial's: whoever falls in one is pulled out alive
 	local function safeGate(inst: any): boolean
@@ -797,6 +800,9 @@ function Dungeon.install(L: any)
 			objective = "The Gate is cleared. Take what's here. EXIT takes you out" .. (if inst.nextGate then ", NEXT GATE straight on." else ".")
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
+		end
+		if inst.storyDef and not inst.done and inst.state ~= "cleared" then
+			objective = D.classTrial.objective(inst, room) or objective
 		end
 		local w = player and L.walking[player]
 		local out = {
@@ -1046,12 +1052,13 @@ function Dungeon.install(L: any)
             kind=roll[1+(inst.id+room.index+(room.total or 0))%#roll]
         end
         local ok, m = pcall(function()
+            if o and o.make then return o.make() end
             return if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
 		end)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead) end
         m.dungeon = inst.id
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
@@ -1528,7 +1535,7 @@ function Dungeon.install(L: any)
 		if inst.kind=="double" and (not kind or not Monsters.DEFS[kind] or Monsters.DEFS[kind].rank~=6) then
             kind=if room.kind=="boss" then "hollow_king" else "minotaur_champion"
         end
-        local m = spawnInto(inst, room, at, kind)
+        local m = spawnInto(inst, room, at, kind, if inst.storyDef then D.classTrial.body(inst, at) else nil)
         if not m then
 			return
 		end
@@ -1562,7 +1569,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
-		dressBoss(m.model, room.bossId, inst.rank, false) -- [BossLooks hook]
+		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
@@ -1671,6 +1678,10 @@ function Dungeon.install(L: any)
 		room.wokeAt = os.clock()
 		room.monsters = {}
 		room.total = 0
+		if inst.storyDef and D.classTrial.fill(inst, room, players) then
+			setTraps(inst, room)
+			return
+		end
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
@@ -1766,6 +1777,9 @@ function Dungeon.install(L: any)
 		end
 		if room.kind == "boss" and room.bossId then
 			spawnBoss(inst, room)
+			if inst.storyDef then
+				D.classTrial.boss(inst)
+			end
 			inst.state = "boss"
 		else
 			inst.state = "fight"
@@ -4259,10 +4273,13 @@ function Dungeon.install(L: any)
 		if outcome == "won" then
 			pcall(exitGate, inst)
 		end
+		if inst.storyDef then
+			D.classTrial.over(inst, outcome)
+		end
 		endSurge(inst)
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
-		if outcome == "won" or outcome == "lost" then
+		if (outcome == "won" or outcome == "lost") and not inst.freeUntil then -- (a class trial won has its crowning)
 			local last = inst.rooms[#inst.rooms]
 			local c = if last then last.layout.center else Vector3.zero
 			cineTo(inst, { kind = if outcome == "won" then "gateCleared" else "gateFailed", at = v3t(c), title = inst.title, rank = inst.rank, red = inst.kind == "red" or nil, quiet = inst.filmedEnd })
@@ -4417,6 +4434,9 @@ function Dungeon.install(L: any)
 		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
+		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
+		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story) else nil
+		story = ownTrial or story
 		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
 		-- top. It used to be an S-rank Gate for everyone, so a B- or A-rank Hunter met rooms of
@@ -4698,6 +4718,10 @@ function Dungeon.install(L: any)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
+		end
+		if ownTrial then
+			inst.storyDef = ownTrial
+			D.classTrial.begin(inst, life)
 		end
 		instances[inst.id] = inst
 		portal(inst)
@@ -5047,6 +5071,7 @@ function Dungeon.install(L: any)
         if not inst.lifeRefs or inst.lifeRefs[player] ~= lifeOfPlayer(player) then return false end
         if inst.players[player]=="down" then return true end
         inst.players[player]="down"
+        if inst.storyDef then D.classTrial.fell(inst,player) end
         if #standing(inst)>0 then
             G.onDown(inst,player)
             tell(inst)
@@ -5079,7 +5104,7 @@ function Dungeon.install(L: any)
 		local w = L.walking[player]
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 then return false end
+        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id=="potions") then return false end
         local allies={}
         for _,ally in standing(inst) do
             if ally~=player and (ally.Character:GetPivot().Position-ch:GetPivot().Position).Magnitude<=18 then
@@ -5118,7 +5143,7 @@ function Dungeon.install(L: any)
 		end
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 then
+		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
 			return false
 		end
 		if w.savedOnce then return false end
@@ -5614,7 +5639,8 @@ function Dungeon.install(L: any)
 		room.progressAt = now
 		room.unstuck = (room.unstuck or 0) + 1
 		local floorY = room.layout.floorY or c.Y
-		if room.unstuck >= Dungeon.TUNING.UNSTUCK_CLEAR then
+		-- (never in a class trial: standing still would win its halls)
+		if room.unstuck >= Dungeon.TUNING.UNSTUCK_CLEAR and not inst.storyDef then
 			-- the pack is cleared: the way on opens (a boss stays, out in the open)
 			local cleared = 0
 			for _, m in room.monsters do
@@ -5811,7 +5837,7 @@ function Dungeon.install(L: any)
 						pcall(D.callAdds, inst, room, boss, (PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2))
 						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
 					end
-					local line = named[want - 1] and named[want - 1].line
+					local line = (inst.storyDef and D.classTrial.phaseLine(inst, want)) or (named[want - 1] and named[want - 1].line)
 					if not line and inst.raid and not boss.mid and want >= 3 then
 						line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
 					end
@@ -5886,6 +5912,9 @@ function Dungeon.install(L: any)
 					fxTo(inst, "collapse", { room = room.index, at = v3t(room.layout.center) })
 				end
 			end
+		end
+		if inst.storyDef then
+			return D.classTrial.step(inst, room, now, dt, left)
 		end
 		local waiting = (room.task ~= nil and D.goals ~= nil and D.goals.holds(room)) or room.dropping or (room.endUntil ~= nil and now < room.endUntil) or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
 		return left == 0 and not waiting
@@ -6894,6 +6923,9 @@ function Dungeon.install(L: any)
 		if st and st.beats and st.beats.cleared then
 			sayLines(inst, st.beats.cleared[room.index])
 		end
+		if inst.storyDef then
+			D.classTrial.cleared(inst, room)
+		end
 		if room.seal then
 			pcall(function()
 				room.seal:Destroy()
@@ -7206,6 +7238,9 @@ function Dungeon.install(L: any)
 				tell(inst)
 			end
 			if inst.done then
+				if inst.freeUntil then
+					D.classTrial.stepFree(inst, now)
+				end
 				if now >= (inst.closeAt or 0) then
 					destroy(inst)
 				else
@@ -7324,6 +7359,10 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
+	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
+		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
+	})
 	D.instances = instances
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder

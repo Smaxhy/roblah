@@ -1433,6 +1433,11 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	return frame
 end
 
+-- a drawing of another page's own (UI/CrownCards: the eighteen Monarchs'), same 24x24 parts
+function Emblem.add(id: string, def: any)
+	DEFS[id] = def
+end
+
 -- whether there's a drawing for this id (an unknown one draws the fallback diamond)
 function Emblem.has(id: string?): boolean
 	return type(id) == "string" and DEFS[id] ~= nil

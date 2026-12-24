@@ -24,6 +24,24 @@ local Sub = require(script.Parent:WaitForChild("Subclasses"))
 
 local sets = {}
 local groups = {}
+-- A CLASS UPGRADE PUTS A NEW MOVE IN YOUR HAND: the S+ gives the first of these a subclass's Monarch
+-- has that uses what only they can do (Hunter/Reign), the SS+ the next; the crown gives the rest.
+-- `early` is the upgrade it comes with (Abilities.usable); upTier stays 3: they are the crown's moves.
+local Reign = require(script.Parent:WaitForChild("Reign")) :: any
+local ORDER = { "Q", "E", "R" }
+local function early(subId: string, monarch: string, rows: { any }): { [string]: number }
+	local r, out, k = Reign.byId[subId], {}, 0
+	for _, slot in ORDER do
+		for _, row in rows do
+			if k < 2 and row[3] == slot and r and r.moves["mo_" .. monarch .. "_" .. row[1]] then
+				k += 1
+				out[row[1]] = k
+				break
+			end
+		end
+	end
+	return out
+end
 -- the top slot's ultimates stay a little under the old crowns' own (tests/monarch_check):
 -- the upgrade's multiplier does the rest
 local G_MANA = 1.15
@@ -32,9 +50,11 @@ local function reign(subId: string, rows: { any })
 	assert(s and s.monarch, "no subclass Monarch " .. subId)
 	local m = s.monarch
 	local out = {}
+	local first = early(subId, m.id, rows)
 	for _, r in rows do
 		local ex = table.clone(r[6] or {})
 		ex.upTier = 3
+		ex.early = first[r[1]]
 		if r[3] == "G" and ex.manaMul == nil then
 			ex.manaMul = G_MANA
 		end
