@@ -50,8 +50,8 @@ for t = 1, 3 do
 				battle = "trial_boss_" .. t,
 				clash = { stat = "strength", foe = "The trial's keeper", enemy = "gate_s", coins = FOE[t][2], base = FOE[t][1], coinPower = FOE[t][3], fight = true, fixed = true, boss = true },
 				win = { strength = { 1, 3 }, agility = { 1, 2 }, setFlags = { "up_won_" .. t }, log = WIN[t] },
-				lose = { strength = { 0, 1 }, setFlags = { "up_tried_" .. t }, log = "The wardens pulled you out of the sealed Gate. The door will open for you again next year." },
-				fled = { setFlags = { "up_tried_" .. t }, log = "You walked back out of the sealed Gate. Warden Seo locked it behind you and said: next year." },
+				lose = { strength = { 0, 1 }, setFlags = { "up_tried_" .. t }, log = "The wardens pulled you out of the sealed Gate. The halls you took stay taken, and you have three tries a year." },
+				fled = { setFlags = { "up_tried_" .. t }, log = "You walked back out of the sealed Gate. Warden Seo locked it behind you. You have three tries a year." },
 			},
 			{
 				label = "Not yet",

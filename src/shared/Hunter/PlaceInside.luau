@@ -1142,6 +1142,87 @@ function PlaceInside.standing(parent: Instance, cf: CFrame, item: string, info: 
 		for k = 1, 3 do
 			b("GateLight", math.cos(k * 2) * 1.45, 4 + (k - 2) * 0.7, -math.sin(k * 1.1) * 1.3, 0.25, 0.25, 0.25, C(150, 190, 255), M.Neon)
 		end
+	elseif item == "f_records" then
+		b("RecordStand", 0, 1.3, 0, 4, 2.6, 1.9, WOOD, M.Wood, true)
+		b("RecordPlayer", -0.7, 2.8, 0, 2, 0.4, 1.7, WOOD_LO, M.Wood)
+		b("Record", -0.8, 3.04, 0, 0.1, 1.4, 1.4, INK, nil, false, UP, ROD)
+		b("RecordLabel", -0.8, 3.1, 0, 0.1, 0.5, 0.5, RED, nil, false, UP, ROD)
+		b("RecordArm", 0.05, 3.15, -0.1, 0.1, 0.1, 1.1, STEEL, M.Metal, false, CFrame.Angles(0, rad(20), 0))
+		b("RecordSleeve", 1.3, 3.5, 0.3, 1.5, 1.5, 0.12, C(222, 164, 84), nil, false, CFrame.Angles(rad(-12), 0, 0))
+		b("RecordSleeve", 1.1, 3.4, 0, 1.4, 1.4, 0.12, C(70, 116, 150), nil, false, CFrame.Angles(rad(-12), 0, 0))
+		for k = -1, 1 do
+			b("Records", k * 1.2, 1.4, -0.92, 1, 1.4, 0.14, ({ RED, PEARL, LEAF })[k + 2])
+		end
+	elseif item == "f_cat" then
+		local fur, light = C(206, 138, 78), C(240, 222, 196)
+		b("Cushion", 0, 0.45, 0, 3.4, 0.9, 2.8, C(92, 108, 150), M.Fabric, true)
+		b("CushionTop", 0, 0.95, 0, 2.9, 0.2, 2.3, C(128, 146, 186), M.Fabric)
+		b("CatBack", 0.2, 1.6, 0.1, 1.9, 1.1, 1.2, fur, M.Fabric)
+		b("CatChest", -0.7, 1.7, -0.1, 0.7, 1.2, 1, light, M.Fabric)
+		b("CatHead", -1, 2.5, -0.2, 1, 0.9, 0.9, fur, M.Fabric)
+		b("CatNose", -1, 2.35, -0.68, 0.5, 0.35, 0.12, light, M.Fabric)
+		for _, s in { -1, 1 } do
+			b("CatEar", -1 + s * 0.32, 3.05, -0.15, 0.28, 0.4, 0.2, fur, M.Fabric, false, CFrame.Angles(0, 0, rad(-s * 12)))
+			b("CatEye", -1 + s * 0.24, 2.6, -0.68, 0.14, 0.16, 0.08, INK)
+			b("CatPaw", -0.75 + s * 0.3, 1.18, -0.65, 0.35, 0.3, 0.6, light, M.Fabric)
+		end
+		b("CatTail", 1.2, 1.35, -0.45, 0.35, 0.35, 1.3, fur, M.Fabric, false, CFrame.Angles(0, rad(35), 0))
+	elseif item == "f_telescope" then
+		for k = 0, 2 do
+			local a = CFrame.Angles(0, rad(k * 120), 0)
+			b("TelescopeLeg", (a * Vector3.new(0, 0, 0.75)).X, 1.9, (a * Vector3.new(0, 0, 0.75)).Z, 0.22, 4, 0.22, WOOD, M.Wood, k == 0, a * CFrame.Angles(rad(-21), 0, 0))
+		end
+		b("TelescopeHub", 0, 3.9, 0, 0.7, 0.6, 0.7, BRASS, M.Metal)
+		local tilt = CFrame.Angles(0, rad(90), 0) * CFrame.Angles(0, 0, rad(25))
+		b("TelescopeTube", 0, 4.8, -0.2, 3.6, 0.8, 0.8, C(64, 86, 118), M.Metal, false, tilt, ROD)
+		b("TelescopeRim", 0, 4.8 + 1.7 * math.sin(rad(25)), -0.2 - 1.7 * math.cos(rad(25)), 0.4, 1.05, 1.05, BRASS, M.Metal, false, tilt, ROD)
+		b("TelescopeEye", 0, 4.8 - 2 * math.sin(rad(25)), -0.2 + 2 * math.cos(rad(25)), 0.7, 0.4, 0.4, BRASS, M.Metal, false, tilt, ROD)
+	elseif item == "f_arcade" then
+		local side = C(74, 62, 124)
+		b("Arcade", 0, 1.9, 0, 3, 3.8, 2.4, side, nil, true)
+		b("ArcadeTop", 0, 5.4, 0.5, 3, 3.4, 1.4, side)
+		b("ArcadeScreen", 0, 5, -0.25, 2.4, 1.9, 0.12, C(110, 190, 206), M.Neon, false, CFrame.Angles(rad(12), 0, 0))
+		b("ArcadeShip", 0, 4.6, -0.42, 0.5, 0.3, 0.06, PEARL, nil, false, CFrame.Angles(rad(12), 0, 0))
+		for k = -1, 1 do
+			b("ArcadeBug", k * 0.7, 5.4 + math.abs(k) * 0.15, -0.26, 0.4, 0.3, 0.06, RED, nil, false, CFrame.Angles(rad(12), 0, 0))
+			b("ArcadeButton", 0.3 + k * 0.4, 4, -0.8, 0.28, 0.16, 0.28, ({ RED, C(240, 210, 90), LEAF })[k + 2])
+		end
+		b("ArcadeDeck", 0, 3.86, -0.7, 3.1, 0.16, 1.2, INK)
+		b("ArcadeStick", -0.9, 4.2, -0.8, 0.14, 0.6, 0.14, STEEL, M.Metal)
+		b("ArcadeKnob", -0.9, 4.55, -0.8, 0.36, 0.36, 0.36, RED, nil, false, nil, BALL)
+		b("ArcadeSign", 0, 6.7, -0.28, 2.8, 0.8, 0.2, C(238, 176, 84), M.Neon)
+		b("ArcadeSlot", 0, 2, -1.24, 0.9, 1.1, 0.08, INK, M.Metal)
+	elseif item == "f_drinks" then
+		b("Drinks", 0, 3.5, 0, 3.6, 7, 2.2, C(184, 66, 62), nil, true)
+		b("DrinksWindow", -0.3, 4.6, -1.12, 2.7, 3.6, 0.1, C(226, 238, 242), M.Neon)
+		for row = 0, 2 do
+			b("DrinksShelf", -0.3, 3.05 + row * 1.15, -1.2, 2.7, 0.1, 0.16, STEEL, M.Metal)
+			for k = 0, 3 do
+				b("Can", -1.25 + k * 0.63, 3.5 + row * 1.15, -1.22, 0.4, 0.75, 0.16, ({ RED, C(70, 130, 190), LEAF, C(240, 200, 90) })[(k + row) % 4 + 1])
+			end
+		end
+		b("DrinksSlot", 1.4, 4.4, -1.14, 0.45, 1.2, 0.1, INK, M.Metal)
+		b("DrinksDoor", 0, 1.2, -1.12, 2.6, 0.9, 0.1, INK, M.Metal)
+	elseif item == "f_crystal" then
+		local tone = C(126, 170, 232)
+		b("CrystalStand", 0, 0.6, 0, 3.2, 1.2, 2.6, INK, M.Slate, true)
+		b("CrystalRim", 0, 1.25, 0, 3.4, 0.2, 2.8, BRASS, M.Metal)
+		for k, q in { { 0, 3.6, 0, 1.3, 4.8, 4 }, { -0.9, 2.5, -0.2, 0.8, 2.8, 20 }, { 0.95, 2.7, 0.1, 0.9, 3.2, -18 }, { 0.3, 2, -0.8, 0.6, 1.8, -8 } } do
+			b("Crystal", q[1], q[2], q[3], q[4], q[5], q[4], tone:Lerp(PEARL, k * 0.1), M.Glass, false, CFrame.Angles(0, 0, rad(q[6])) * CFrame.Angles(0, rad(45), 0)).Transparency = 0.12
+		end
+		b("CrystalHeart", 0, 3.2, 0, 0.5, 3, 0.5, C(206, 226, 255), M.Neon, false, CFrame.Angles(0, 0, rad(4)))
+	elseif item == "f_throne" then
+		b("ThroneStep", 0, 0.3, -0.2, 4.6, 0.6, 3.4, STONE, M.Marble, true)
+		b("ThroneSeat", 0, 1.7, -0.2, 3, 2.2, 2.4, INK, M.Slate, true)
+		b("ThroneCushion", 0, 2.95, -0.3, 2.4, 0.4, 2, RED, M.Fabric)
+		b("ThroneBack", 0, 5, 0.9, 3.2, 6, 0.6, INK, M.Slate)
+		b("ThroneCloth", 0, 5, 0.56, 1.9, 3.8, 0.12, RED, M.Fabric)
+		b("ThroneCrown", 0, 8.1, 0.9, 1.4, 1.4, 0.5, BRASS, M.Metal, false, CFrame.Angles(0, 0, rad(45)))
+		for _, s in { -1, 1 } do
+			b("ThroneArm", s * 1.6, 3.6, -0.3, 0.6, 0.5, 2.4, BRASS, M.Metal)
+			b("ThronePost", s * 1.6, 3.1, -1.3, 0.5, 0.9, 0.5, INK, M.Slate)
+			b("ThroneSpire", s * 1.7, 8.2, 0.9, 0.5, 1.8, 0.5, BRASS, M.Metal)
+		end
 	elseif item == "f_fountain" then
 		b("FountainBowl", 0, 0.7, 0, 1.4, 4.4, 4.4, STONE, M.Marble, true, UP, ROD)
 		b("FountainWater", 0, 1.42, 0, 0.1, 3.8, 3.8, C(120, 186, 206), M.Glass, false, UP, ROD)

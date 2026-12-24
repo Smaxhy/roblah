@@ -965,7 +965,7 @@ function Npcs.removeMonster(m: any)
 	local i = table.find(Npcs.monsters, m)
 	if i then
 		table.remove(Npcs.monsters, i)
-		if m.summoned then
+		if m.summoned and not m.endless then
 			summonsLive = math.max(0, summonsLive - 1)
 		end
 	end
@@ -1087,8 +1087,9 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart
-		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done)
-		if m.summoned then
+		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done;
+		-- `endless`: a class trial's foes, who have no master and stay till they're put down)
+		if m.summoned and not m.endless then
 			local orphan = true
 			for _, o in Npcs.monsters do
 				if o.incident == m.incident and not o.summoned and o.hum.Health > 0 then

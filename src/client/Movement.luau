@@ -218,6 +218,7 @@ function Movement.start(opts: any?)
 	end
 	local function paintPill()
 		local ready = type(ladder) == "table" and ladder.ready == true
+		Movement.ready = ready -- (UI/FirstTips: the first class trial, said once)
 		pill.Visible = ready and not inGate()
 		if ready then
 			-- (a phone's row of pills is short: client/HudSlots)
@@ -266,6 +267,12 @@ function Movement.start(opts: any?)
 				end
 			end,
 			-- (the trial is a card in your life: straight there, not left standing in the city)
+			onTree = function()
+				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
+				if live.openTree then
+					live.openTree()
+				end
+			end,
 			onTrial = function()
 				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
 				if live.goLife then
@@ -595,6 +602,10 @@ function Movement.start(opts: any?)
 	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
 	local function seeForm(ch: Model)
 		local t = tonumber(ch:GetAttribute("UpForm"))
+		-- (a Monarch's own form, where it has one: client/ReignFx)
+		if (require(script.Parent.ReignFx) :: any).form(ch, t) then
+			return
+		end
 		local old = ch:FindFirstChild("UpFormShell")
 		if not t and old then
 			old:Destroy()

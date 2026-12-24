@@ -200,6 +200,14 @@ local function statBar(parent, def, order, key: string?)
 		Parent = right,
 	})
 	local bar = Kit.bar({ parent = frame, name = "Track", position = UDim2.new(0, 0, 0, 19), color = color, height = 4 })
+	-- (a phone's narrow cell: "VIT +2 71". The bar under it says how much of it is left)
+	local tight = false
+	local last: any = nil
+	local function say()
+		if last then
+			value.Text = if last.max and last.max ~= 100 and not tight then string.format('%d<font size="11" color="#808691">/%d</font>', last.v, last.max) else tostring(last.v)
+		end
+	end
 	return {
 		frame = frame,
 		anchor = value,
@@ -209,7 +217,8 @@ local function statBar(parent, def, order, key: string?)
 		-- and the number turns gold
 		set = function(v: number, max: number?, skill: boolean?)
 			local top = max or 100
-			value.Text = if max and max ~= 100 then string.format('%d<font size="11" color="#808691">/%d</font>', v, max) else tostring(v)
+			last = { v = v, max = max }
+			say()
 			value.TextColor3 = if (max and v > max) or (skill and v > 100) then C.money else C.text
 			bar.set(v / math.max(1, top), true)
 		end,
@@ -218,6 +227,10 @@ local function statBar(parent, def, order, key: string?)
 			change.Visible = d ~= 0
 			change.Text = Format.signed(d)
 			change.TextColor3 = if d > 0 then C.good else C.bad
+		end,
+		tight = function(on: boolean)
+			tight = on
+			say()
 		end,
 	}
 end
@@ -554,6 +567,14 @@ function Hud.build(ctx, parent)
 		Kit.list(8),
 	})
 	self.scroll = scroll
+	-- (years above this one: the log's top edge fades, it never cuts a line in half)
+	local fade = new("Frame", { Name = "TopFade", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, -6, 0, 34), ZIndex = 3, Visible = false, Parent = logPanel }, {
+		Kit.corner(10),
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.12), NumberSequenceKeypoint.new(1, 1) }) }),
+	})
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		fade.Visible = scroll.CanvasPosition.Y > 6
+	end)
 
 	-- ── stats ──
 	-- two columns of bars on a phone; one column in the left panel of a wide screen
@@ -2488,6 +2509,9 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			if bar.label and bar.def then
 				local name = bar.def.name
 				bar.label.Text = string.upper(if full or #name <= 5 then name else (bar.def.short or name))
+				if bar.tight then
+					bar.tight(not full)
+				end
 			end
 		end
 	end

@@ -750,7 +750,10 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function legacyPage()
 		local lg = legacy
 		if not lg then
-			note("Your house's legacy is out of reach right now. Try again in a moment.")
+			Kit.again(body, "Your house's legacy didn't load.", nextOrder(), function()
+				load(call("jnOpen", {}))
+				render()
+			end)
 			return
 		end
 		local h = lg.house or {}
