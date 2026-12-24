@@ -3206,6 +3206,25 @@ local STATES = {
 		end,
 	},
 	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
+			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
+			h.wait(0.5)
+			local at = h.find("Finish_1")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				list = list.Parent
+			end
+			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			h.wait(0.2)
+		end,
+	},
+	{
 		name = "places-auction",
 		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
 		pack = "BitLeveling",
