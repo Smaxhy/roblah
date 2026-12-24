@@ -109,7 +109,7 @@ Abilities.KINDS = {
 local GEOM = { range = true, radius = true, width = true, splash = true, jump = true }
 Abilities.SHAPES = {
 	projectile = { kind = "projectile", dmg = 1.0, def = { range = 60, speed = 130 } },
-	volley = { kind = "projectile", dmg = 0.75, def = { range = 55, count = 3, arc = 0.7, speed = 150 } },
+	volley = { kind = "projectile", dmg = 0.45, def = { range = 55, count = 3, arc = 0.7, speed = 150 } },
 	wave = { kind = "beam", dmg = 0.9, def = { range = 45, width = 4 } },
 	lance = { kind = "beam", dmg = 0.95, def = { range = 65, width = 3.5 } },
 	spikes = { kind = "beam", dmg = 0.9, def = { range = 36, width = 6, stun = 0.4 } },
@@ -151,7 +151,7 @@ Abilities.SHAPES = {
 	barrage = { kind = "projectile", dmg = 0.72, def = { range = 70, count = 8, arc = 0.82, speed = 320 } },
 	piercer = { kind = "beam", dmg = 1.25, def = { range = 110, width = 2.2, stun = 0.2 } },
 	cataclysm = { kind = "aoe", dmg = 1.6, def = { center = "aim", range = 90, radius = 55, delay = 3, cdMul = 1.5, manaMul = 1.25 } },
-	bind = { kind = "aoe", dmg = 0.45, def = { center = "target", range = 50, radius = 7, stun = 1.6 } },
+	bind = { kind = "aoe", dmg = 0.8, def = { center = "target", range = 50, radius = 7, stun = 1.6 } },
 	legion = { kind = "construct", dmg = 1.9, def = { center = "front", range = 6, duration = 12, tick = 0.5, army = 3, construct = { style = "knight", speed = 18, reach = 7 } } },
 }
 
@@ -766,6 +766,7 @@ local function finish(ab: any, i: number)
 		end
 	end
 	ab.hit = nil
+	ab.share = if ab.play then hitFactor else nil -- (how much of a move's worth this play deals)
 	ab.mana = math.max(1, math.floor(math.min(Abilities.MANA.most, S.mana * (ab.manaMul or 1)) * T.mana[t] + 0.5))
 	ab.cd = math.floor(S.cd * T.cd[t] * (ab.cdMul or 1) * 10 + 0.5) / 10
 	ab.cast = if sh.instant or ab.instant then 0 else r2(S.cast * T.cast[t])

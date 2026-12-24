@@ -278,7 +278,7 @@ function FriendServers.install(S: any, opts: any?): any
 			if os.time() - a.at > T.askFor and not a.stays then
 				asks[uid][id] = nil
 			else
-				table.insert(out, { group = id, name = a.name, open = a.open == true })
+				table.insert(out, { group = id, name = a.name, userId = a.from, open = a.open == true })
 			end
 		end
 		table.sort(out, function(a, b)

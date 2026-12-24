@@ -740,6 +740,9 @@ function KitCodec.text(entry: any): string?
 end
 
 function KitCodec.load(entry: any, rest: (() -> ())?): Mesh
+	if entry.make then
+		return entry.make() -- (a monster's: Hunter/MonsterKit puts it together itself)
+	end
 	local text = KitCodec.text(entry)
 	if type(text) ~= "string" then
 		error("KitCodec: no packed data for " .. tostring(entry[1]), 0)

@@ -27,9 +27,20 @@ end
 local function c255(c: any): { number }
 	return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
 end
+-- (what a client's own fade leaves of it)
+local function tr(p: any): number
+	local ok, m = pcall(function()
+		return p.LocalTransparencyModifier
+	end)
+	return if ok and type(m) == "number" and m > 0 then 1 - (1 - p.Transparency) * (1 - m) else p.Transparency
+end
 local function shapeOf(p: any): string
 	if p:IsA("WedgePart") then
 		return "Wedge"
+	end
+	local sm = p:FindFirstChildWhichIsA("SpecialMesh")
+	if sm then
+		return sm.MeshType.Name
 	end
 	return if p:IsA("Part") then p.Shape.Name else "Block"
 end
@@ -114,7 +125,7 @@ function Dump.frame(env: any): any
 				if d.Name == "HumanoidRootPart" or (hides[rig][d.Name] and d.Parent == rig) then
 					continue
 				end
-				local rec: any = { n = d.Name, cf = cf12(d.CFrame), s = { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, c = { r4(d.Color.R), r4(d.Color.G), r4(d.Color.B) }, m = d.Material.Name, t = r4(d.Transparency), r = d.Reflectance }
+				local rec: any = { n = d.Name, cf = cf12(d.CFrame), s = { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, c = { r4(d.Color.R), r4(d.Color.G), r4(d.Color.B) }, m = d.Material.Name, t = r4(tr(d)), r = d.Reflectance }
 				local g, role = d:GetAttribute("GarbMesh"), d:GetAttribute("KitRole")
 				if type(g) == "string" then
 					if d:GetAttribute("GarbClear") then
@@ -122,12 +133,12 @@ function Dump.frame(env: any): any
 					end
 					rec.garb, rec.t = g, 0
 				elseif d:IsA("MeshPart") then
-					if type(role) ~= "string" or d.Transparency > 0.97 then
+					if type(role) ~= "string" or tr(d) > 0.97 then
 						continue
 					end
 					rec.kit = role
 				else
-					if d.Transparency > 0.97 then
+					if tr(d) > 0.97 then
 						continue
 					end
 					local sm = d:FindFirstChildWhichIsA("SpecialMesh")
@@ -137,13 +148,13 @@ function Dump.frame(env: any): any
 					end
 				end
 				table.insert(out.rigs, rec)
-			elseif d.Transparency < 0.97 then
+			elseif tr(d) < 0.97 then
 				if parents[d.Parent] == nil then
 					nextId += 1
 					parents[d.Parent] = nextId
 				end
 				table.insert(out.parts, {
-					d.Name, { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, cf12(d.CFrame), c255(d.Color), d.Material.Name, shapeOf(d), r4(d.Transparency), parents[d.Parent],
+					d.Name, { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, cf12(d.CFrame), c255(d.Color), d.Material.Name, shapeOf(d), r4(tr(d)), parents[d.Parent],
 					d:GetAttribute("WorldRole") or 0, d:GetAttribute("WorldTurn") or 0, if d:GetAttribute("WorldCover") then 1 else 0, if d:GetAttribute("WorldHost") then 1 else 0,
 				})
 			end

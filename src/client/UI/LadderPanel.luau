@@ -16,7 +16,8 @@
 		LadderPanel.close()
 		LadderPanel.isOpen()
 
-	The look is a plain placeholder in the party screens' kit (UI/NpcProfile.kit).
+	The look: your class at the head of its own place (Kit.hero), the three steps as a ladder from the
+	class you have to the Monarch, the subclasses as cards, what the next step needs as bars.
 ]]
 
 local LadderPanel = {}
@@ -27,6 +28,9 @@ local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
 local C = Kit.C
+local T, TF = Theme.colors, Theme.fonts
+local new = Shared.new
+local HunterUi = require(script.Parent:WaitForChild("HunterUi")) :: any
 local make = Kit.make
 
 local MARKS = { "S+", "SS+", "SSS+" }
@@ -75,7 +79,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	if type(v) ~= "table" then
 		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
 		local wait: any
-		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Class upgrade", size = Vector2.new(480, 620), zIndex = 60, onClose = function()
+		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Your class", size = Vector2.new(480, 620), zIndex = 60, onClose = function()
 			LadderPanel.close()
 		end }, function()
 			local res = call("hwLadder")
@@ -93,85 +97,150 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 	local Z = 60
 	local narrow = Kit.narrow(gui)
-	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 620, Z, LadderPanel.close)
+	local frame, scrim = Kit.modal(gui, "LadderPanel", 760, 700, Z, LadderPanel.close)
 	current = { root = scrim, onClose = o.onClose }
 
-	local M = if narrow then 10 else 18
-	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, 12), Size = UDim2.new(1, -M * 2, 0, 56), ZIndex = Z + 2 }, frame)
-	Kit.label(header, { Name = "Title", Text = "Class upgrade", FontFace = F.title, TextSize = 22, TextColor3 = C.text, Size = UDim2.new(1, -110, 0, 30), ZIndex = Z + 3 })
-	Kit.label(header, { Name = "Class", Text = v.title or "No class yet", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 3 })
-	Kit.close(header, LadderPanel.close, Z + 4)
+	local class = if v.class and v.class ~= "none" then string.lower(tostring(v.class)) else nil
+	local def = class and Theme.classes[class]
+	local tint = if def then Theme.classColor(class) else T.accent
+	local gold = Theme.tint.gold
+	local tier, cap = v.tier or 0, v.cap or 0
+	local M = if narrow then 12 else 20
+	local function word(parent: Instance, name: string, text: string, pos: UDim2, size: UDim2, px: number, color: Color3, face: any?, extra: any?): TextLabel
+		local props: any = { Name = name, BackgroundTransparency = 1, Text = text, Position = pos, Size = size, TextSize = px, TextColor3 = color, FontFace = face or TF.uiMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5, Parent = parent }
+		for k, x in extra or {} do
+			props[k] = x
+		end
+		return new("TextLabel", props)
+	end
+
+	-- ── the head: your class, in the hall it trains in ──
+	local headH = if narrow then 104 else 132
+	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, headH), ZIndex = Z + 2 }, frame)
+	Shared.hero({ parent = header, scene = "hunter_training", seed = 3, color = tint, height = headH, zIndex = Z + 2, clear = 0.55 })
+	local plate = if narrow then 60 else 84
+	local badge = HunterUi.classBadge(class, plate)
+	badge.Position = UDim2.new(0, M, 0.5, -plate / 2)
+	badge.Parent = header
+	Shared.raise(badge, Z + 5)
+	local x, y = M + plate + 16, if narrow then 18 else 24
+	word(header, "Title", v.title or (def and def.name) or "No class yet", UDim2.fromOffset(x, y), UDim2.new(1, -x - 52, 0, if narrow then 28 else 36), if narrow then 22 else 34, T.text, TF.title)
+	word(header, "Class", if def then def.line else "A class comes with your awakening.", UDim2.fromOffset(x, y + (if narrow then 28 else 38)), UDim2.new(1, -x - M, 0, 18), if narrow then 12 else 14, T.sub)
+	word(header, "Leans", string.format("%sHunter Level %d", if def and not narrow then "Leans on " .. def.stats .. "      " else "", v.level or 0), UDim2.fromOffset(x, y + (if narrow then 46 else 60)), UDim2.new(1, -x - M, 0, 18), 13, tint:Lerp(T.text, 0.25), TF.uiBold)
+	Kit.close(header, LadderPanel.close, Z + 6).Position = UDim2.new(1, -10, 0, 12)
 
 	local body = make("ScrollingFrame", {
 		Name = "Body",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(M, 76),
-		Size = UDim2.new(1, -M * 2, 1, -76 - 64),
+		Position = UDim2.fromOffset(M, headH + 6),
+		Size = UDim2.new(1, -M * 2, 1, -headH - 6 - 68),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = T.strokeHi,
 		ZIndex = Z + 2,
 	}, frame)
 	Kit.list(body, 8)
-	Kit.padding(body, 2, 8, 8, 2)
-
-	-- the three steps
-	Kit.heading(body, "The three steps", 1, string.format("%d of 3 allowed", v.cap or 0))
-	local steps = make("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 2 }, body)
-	Kit.list(steps, 8, true)
-	for k = 1, 3 do
-		local color = if (v.tier or 0) >= k then C.good elseif k <= (v.cap or 0) then C.mana else C.faint
-		local state = if (v.tier or 0) >= k then "DONE" elseif k == v.next and k <= (v.cap or 0) then "NEXT" elseif k <= (v.cap or 0) then "LATER" else "LOCKED"
-		Kit.chip(steps, string.format("%s  ·  %s", MARKS[k], state), color, k)
-	end
-	if v.capWhy and (v.cap or 0) < 3 then
-		para(body, v.capWhy, 3, C.warn, 13)
-	end
-
-	-- the subclass
-	Kit.heading(body, "Subclass", 10, v.subName and string.upper(v.subName) or nil)
-	if v.subName then
-		local blurb = ""
-		for _, s in v.subs or {} do
-			if s.id == v.sub then
-				blurb = s.blurb or ""
+	Kit.padding(body, 4, 8, 8, 2)
+	-- (a heading has air over it: it belongs to what comes after)
+	local function heading(parent: Instance, text: string, order: number, right: string?)
+		local h = Kit.heading(parent, text, order, right)
+		h.Size = UDim2.new(1, 0, 0, if order == 1 then 20 else 28)
+		for _, l in h:GetChildren() do
+			if l:IsA("GuiObject") then
+				l.AnchorPoint, l.Position = Vector2.new(0, 1), UDim2.new(0, 0, 1, -1)
 			end
 		end
-		para(body, string.format("<b>%s</b>  ·  %s", v.subName, blurb), 11, C.text)
-	else
-		para(body, if v.licensed then "Chart one of these keystones in the SKILLS sky (J). Each has its own moves and branch." else "A subclass is chosen after your Hunter licence.", 11, C.sub)
-		for i, s in v.subs or {} do
-			para(body, string.format("<b>%s</b>  ·  %s", s.name or "?", s.blurb or ""), 11 + i, C.text, 13)
-		end
+	end
+	-- (a surface one step up: what stands on the page)
+	local function surface(parent: Instance, name: string, order: number, size: UDim2, edge: Color3?, on: boolean?): Frame
+		return new("Frame", { Name = name, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Size = size, LayoutOrder = order, ZIndex = Z + 3, Parent = parent }, {
+			Shared.corner(8),
+			Shared.stroke(edge or T.strokeHi, 1, if on then 0.35 else 0.86),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(T.panelHi:Lerp(edge or T.panelHi, if on then 0.2 else 0.03), T.panelHi:Lerp(T.panel, 0.35)) }),
+		})
 	end
 
-	-- what the next step needs
-	Kit.heading(body, "Next step", 20, v.nextMark)
-	if not v.next then
-		para(body, "Every step is done. There is nothing above a Monarch.", 21, C.good)
-	else
-		local bits = {}
-		if v.total and v.total > 0 then
-			table.insert(bits, string.format("Stars charted: <b>%d / %d</b>", (v.total or 0) - (v.missing or 0), v.total))
+	-- ── the ladder: the three steps, each a rung with its mark ──
+	heading(body, "The three steps", 1, string.format("your rank allows %d", cap))
+	local steps = make("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 110 else 104), LayoutOrder = 2, ZIndex = Z + 2 }, body)
+	Kit.list(steps, 8, true)
+	for k = 1, 3 do
+		local done, nextUp, open = tier >= k, k == v.next and k <= cap, k <= cap
+		local color = if done then tint elseif nextUp then gold else T.faint
+		local rung = surface(steps, "Step" .. k, k, UDim2.new(1 / 3, -6, 1, 0), if done or nextUp then color else nil, done or nextUp)
+		word(rung, "Mark", MARKS[k], UDim2.fromOffset(12, 8), UDim2.new(1, -20, 0, 34), if narrow then 22 else 28, if done or nextUp then color:Lerp(T.text, 0.2) else T.faint, TF.title)
+		local name = v.titles and v.titles[k]
+		word(rung, "Name", name or (if k == 3 then "Monarch" else "Stronger class"), UDim2.fromOffset(12, if narrow then 40 else 44), UDim2.new(1, -20, 0, if narrow then 32 else 18), 13, if open or done then T.text else T.faint, TF.uiBold, { TextWrapped = narrow, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center })
+		word(rung, "State", if done then "Yours" elseif nextUp then "Next" elseif open then "After that" elseif narrow then "Higher rank" else "Needs a higher rank", UDim2.fromOffset(12, if narrow then 76 else 63), UDim2.new(1, -20, 0, 16), 12, if done or nextUp then color:Lerp(T.text, 0.1) else T.faint)
+		new("Frame", { Name = "Bar", BackgroundColor3 = if done then tint elseif nextUp then gold else T.strokeHi, BackgroundTransparency = if done then 0 elseif nextUp then 0.45 else 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -9), Size = UDim2.new(1, -24, 0, 3), ZIndex = Z + 5, Parent = rung }, { Shared.corner(3) })
+	end
+	if v.capWhy and cap < 3 then
+		para(body, v.capWhy, 3, T.sub, 13)
+	end
+
+	-- ── what the next step needs, as bars ──
+	if v.next then
+		heading(body, "To reach " .. (v.nextMark or "the next step"), 5, if v.ready then "Ready" else nil)
+		local need = surface(body, "Needs", 6, UDim2.new(1, 0, 0, 0), if v.ready then gold else nil, v.ready == true)
+		need.AutomaticSize = Enum.AutomaticSize.Y
+		Shared.padding(12, 14, 12, 14).Parent = need
+		Shared.list(10).Parent = need
+		local function bar(name: string, have: number, want: number, order: number)
+			local f = new("Frame", { Name = "Need" .. order, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order, ZIndex = Z + 4, Parent = need })
+			word(f, "Word", name, UDim2.new(), UDim2.new(1, -90, 0, 18), 14, T.text)
+			word(f, "Count", string.format("%d / %d", math.min(have, want), want), UDim2.new(1, -88, 0, 0), UDim2.fromOffset(88, 18), 14, if have >= want then T.good else T.text, TF.uiBold, { TextXAlignment = Enum.TextXAlignment.Right })
+			Shared.bar({ parent = f, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 5), height = 5, value = math.clamp(have / math.max(1, want), 0, 1), color = if have >= want then T.good else tint, zIndex = Z + 4 })
+		end
+		if (v.total or 0) > 0 then
+			bar("Skills learned in your subclass", v.total - (v.missing or 0), v.total, 1)
 		end
 		if v.needLevel then
-			table.insert(bits, string.format("Hunter Level: <b>%d / %d</b>", v.level or 0, v.needLevel))
+			bar("Hunter Level", v.level or 0, v.needLevel, 2)
 		end
-		if #bits > 0 then
-			para(body, table.concat(bits, "\n"), 21, C.text)
+		local say = if v.ready then "The sealed Gate is waiting. Clear it to upgrade. The button takes you to your life, where its card is." else (v.why or "Not ready yet.")
+		if v.ready or say ~= v.capWhy then
+			local t = para(need, say, 3, if v.ready then T.text else T.sub, 13)
+			t.ZIndex = Z + 4
 		end
-		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade. UPGRADE takes you to your life, where its card is." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
+	elseif class then
+		para(body, "Every step is done. There is nothing above a Monarch.", 6, T.good)
 	end
 
-	-- the Monarch at the top of the subclass
+	-- ── the subclass: yours, or the three to choose from ──
+	if #(v.subs or {}) > 0 then
+		heading(body, if v.subName then "Your subclass" else "Subclasses", 10, if v.subName then nil elseif v.licensed then "choose one in the Skill tree" else "after your Hunter licence")
+		local list = {}
+		for _, s in v.subs do
+			if not v.sub or s.id == v.sub then
+				table.insert(list, s)
+			end
+		end
+		local row = make("Frame", { Name = "Subs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if #list == 1 then 76 elseif narrow then 76 * #list + 8 * (#list - 1) else 128), LayoutOrder = 11, ZIndex = Z + 2 }, body)
+		Kit.list(row, 8, not narrow and #list > 1)
+		for i, s in list do
+			local tall = not narrow and #list > 1
+			local one = surface(row, "Sub_" .. tostring(s.id), i, if tall then UDim2.new(1 / #list, -6, 1, 0) else UDim2.new(1, 0, 0, 76), tint, v.sub ~= nil)
+			local mark = HunterUi.classIcon(class, if tall then 88 else 64, T.panelHi:Lerp(tint, 0.2))
+			mark.AnchorPoint, mark.Position = Vector2.new(1, 1), UDim2.new(1, 14, 1, 16)
+			mark.Parent = one
+			Shared.raise(mark, Z + 4)
+			word(one, "Name", s.name or "?", UDim2.fromOffset(12, 10), UDim2.new(1, -20, 0, 22), 17, tint:Lerp(T.text, 0.35), TF.title)
+			word(one, "Blurb", s.blurb or "", UDim2.fromOffset(12, 34), UDim2.new(1, -24, 1, -42), 13, T.sub, nil, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.1 })
+		end
+	end
+
+	-- ── the Monarch at the top of it ──
 	if v.monarch then
-		Kit.heading(body, "At the top", 30, nil)
-		para(body, string.format("<b>%s</b>  ·  %s", v.monarch.title or "?", v.monarch.blurb or ""), 31, C.gold)
+		heading(body, "At the top", 30, nil)
+		local crown = surface(body, "Monarch", 31, UDim2.new(1, 0, 0, 78), gold, true)
+		word(crown, "Name", v.monarch.title or "?", UDim2.fromOffset(14, 10), UDim2.new(1, -28, 0, 24), 22, gold:Lerp(T.text, 0.25), TF.title)
+		word(crown, "Blurb", v.monarch.blurb or "", UDim2.fromOffset(14, 36), UDim2.new(1, -28, 0, 34), 13, T.text, nil, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 	end
 
 	if v.paths then
-        Kit.heading(body,"Switch Monarch",32,"SSS+")
+        heading(body,"Switch Monarch",32,"SSS+")
         para(body,"Pick a crown to equip its moves. Your original class stays. Edit each bar in Moves. Switch outside combat every 15 seconds.",33,C.text,13)
         local switching=false
         local function choose(id)
@@ -195,13 +264,13 @@ function LadderPanel.open(gui: Instance, opts: any?): any
         end
     end
     -- flight
-	Kit.heading(body, "Flight", 80, nil)
+	heading(body, "Flight", 80, nil)
 	para(body, if v.canFly then "V flies or lands. Aim up or down as you move. Space climbs, Y dives, Run boosts, N brakes. On a pad use left to fly, right to climb and down to dive." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
 
 	-- the button
 	local foot = make("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -12), Size = UDim2.new(1, -M * 2, 0, 44), ZIndex = Z + 2 }, frame)
 	local busy = false
-	Kit.button(foot, if v.ready then "UPGRADE  ·  " .. (v.nextMark or "") else "NOT READY", C.gold, function()
+	Kit.button(foot, if v.ready then "UPGRADE TO " .. (v.nextMark or "") elseif not v.next and class then "ALL STEPS DONE" else "NOT READY YET", C.gold, function()
 		if busy or not v.ready then
 			return
 		end
@@ -217,7 +286,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		else
 			toast((res and res.error) or "Try again.", C.warn)
 		end
-	end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(if narrow then 220 else 260, 40), textSize = 17, zIndex = Z + 3 })
+	end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1), textSize = 17, zIndex = Z + 3 })
 
 	return current
 end

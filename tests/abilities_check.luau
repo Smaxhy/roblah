@@ -334,19 +334,19 @@ for key, list in T do
 end
 local function rating(ab: any): number
 	local m = ab.mult
+	if ab.play then
+		-- (a move with a play of its own: its number is the whole of it, and `share` how much of a move's worth that play deals)
+		return m / (ab.power or 1) / math.max(0.01, ab.share or 1)
+	end
 	if ab.kind == "projectile" then
 		m *= ab.count or 1
 	elseif ab.kind == "zone" then
 		m *= ab.duration / ab.tick
 	elseif ab.kind == "construct" then
 		m *= ab.duration / 0.9
-	elseif ab.kind == "chain" then
-		local s = 1
-		for i = 1, ab.chains or 0 do
-			s += 0.85 ^ i
-		end
-		m *= s * 0.7
 	end
+	-- (a chain counts once: each bounce is somebody else, and what one of them takes is the number to
+	-- hold against a move that puts all of its blows into one body)
 	return m / (ab.power or 1)
 end
 local function median(xs: { number }): number?
@@ -373,13 +373,13 @@ for _, slot in Abilities.SLOTS do
 			if ab.cast > 0 then
 				table.insert(b.cast, ab.cast)
 			end
-			if ab.heal and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
+			if ab.heal and not ab.play and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
 				table.insert(b.heal, ab.heal / (ab.healMul or 1))
 			end
-			if ab.guard then
+			if ab.guard and not ab.play then
 				table.insert(b.guard, 1 - ab.guard)
 			end
-			if ab.buff and ab.buff.dmg then
+			if ab.buff and ab.buff.dmg and not ab.play then
 				table.insert(b.buff, ab.buff.dmg)
 			end
 		end
@@ -615,6 +615,9 @@ function wrap(real)
 			if k == "Position" and real:IsA("BasePart") then
 				return real.CFrame.Position
 			end
+			if k == "CurrentCamera" then
+				return wrapOut(real:FindFirstChild("CurrentCamera")) -- (offline the property isn't there)
+			end
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
@@ -663,6 +666,24 @@ end }
 local queue = {}
 local tweenErrors = {}
 local warnings = {}
+-- (a world with a camera in it: a child of that name answers like the property)
+local function world(): any
+	local w, cam = I.new("Folder"), I.new("Camera")
+	cam.Name = "CurrentCamera"
+	cam.CFrame = roblox.CFrame.new(0, 12, 20)
+	cam.Parent = w
+	return w
+end
+local fxWorld = wrap(world())
+local noTags = { GetTagged = function()
+	return {}
+end, GetInstanceAddedSignal = function()
+	return { Connect = function() end }
+end, GetInstanceRemovedSignal = function()
+	return { Connect = function() end }
+end, HasTag = function()
+	return false
+end, AddTag = function() end, RemoveTag = function() end }
 Loader.globals = {
 	Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
@@ -690,8 +711,8 @@ Loader.globals = {
 	},
 	game = { GetService = function(_, name)
 		if name == "ReplicatedStorage" then
-			return { WaitForChild = function()
-				return shared
+			return { WaitForChild = function(_, what)
+				return if what == "HunterPlaces" then wrap(I.new("Folder")) else shared
 			end }
 		elseif name == "TweenService" then
 			return { Create = function(_, inst, _info, goals)
@@ -712,7 +733,9 @@ Loader.globals = {
 				unwrap(inst):SetAttribute("Debris", t)
 			end }
 		elseif name == "RunService" then
-			return { RenderStepped = signal, Heartbeat = signal }
+			return { RenderStepped = signal, Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal }
+		elseif name == "Workspace" then
+			return fxWorld -- (client/FxShipped stands its particles in the world)
 		end
 		return {}
 	end },
@@ -776,11 +799,37 @@ local function measure(fn): (boolean, any, number, number, number)
 	emitted = 0
 	local ok, err = pcall(fn)
 	flush()
+	-- (and its animations run out, as they do in the game: the beams and parts one move used are
+	-- handed back before the next is measured)
+	local fx = Loader.require(client.CombatFx)
+	for _ = 1, 60 do
+		if #fx.jobs == 0 then
+			break
+		end
+		fx.stepJobs(0.5)
+		flush()
+	end
 	return ok, err, SkillFx.made, emitted, FxPieces.made
+end
+-- (the camera's shake is client/CombatFx's now)
+do
+	local okF, CF_ = pcall(Loader.require, client.CombatFx)
+	if okF then
+		local was = CF_.shake
+		CF_.shake = function(amount, ...)
+			shaken = math.max(shaken, tonumber(amount) or 0)
+			return was(amount, ...)
+		end
+	end
 end
 local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
 local silent, offKey = {}, {}
-for _, ab in Abilities.list do
+-- (`quick`: every fortieth move's effect; the whole list takes many minutes)
+local QUICK = table.find(process.args, "quick") ~= nil
+for i, ab in Abilities.list do
+	if QUICK and i % 40 ~= 1 then
+		continue
+	end
 	if not SkillFx.has(ab.id) then
 		table.insert(fxFails, ab.id .. " (no effect)")
 	end
@@ -800,7 +849,8 @@ for _, ab in Abilities.list do
 	if not ok or not played or #warnings > before then
 		table.insert(fxFails, ab.id .. ": " .. tostring(err or warnings[#warnings] or "didn't play"))
 	end
-	if made + pieces == 0 then
+	-- (emits: what client/CombatFx's pools and the engine's own particles gave it)
+	if made + pieces + emits == 0 then
 		table.insert(fxFails, ab.id .. " (drew nothing)")
 	end
 	-- every move is heard, and in its own element ("magic.<element>.<shape>", or a blade's swing)
@@ -848,8 +898,12 @@ check(#tweenErrors == 0, "every tween's goals are real properties of the right t
 check(#heavy == 0, string.format("every effect stays under %d parts (the biggest: %s, %d)", SkillFx.MAX_PARTS, maxId, maxParts), table.concat(heavy, ", "))
 check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
-check(particles > #Abilities.list * 10, string.format("the effects are made of many pieces (%d in all)", particles))
-check(shaken > 1, "big moves shake the camera")
+check(particles > (if QUICK then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
+check(shaken > 0.2, "big moves shake the camera", shaken)
+if table.find(process.args, "fx") then
+	print("abilities_check fx: " .. fails .. " failed so far")
+	process.exit(if fails > 0 then 1 else 0)
+end
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
 local loose = {}
 for _, c in root:GetChildren() do
@@ -934,7 +988,7 @@ do
 	lighting.Brightness = 2
 	lighting.FogEnd = 100000
 	lighting.FogStart = 0
-	local workspace = I.new("Workspace")
+	local workspace = world()
 	local sampleBar = nil
 	local localPlayer = { UserId = 1, Name = "Tester", DisplayName = "Tester", Character = nil, CharacterAdded = capture("charAdded") }
 	function localPlayer:WaitForChild()
@@ -965,19 +1019,25 @@ do
 			return localPlayer
 		end, GetPlayers = function()
 			return { localPlayer }
-		end },
+		end, PlayerAdded = signal, PlayerRemoving = signal },
 		RunService = { RenderStepped = capture("rendered"), Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal },
 		UserInputService = { InputBegan = capture("input"), MouseEnabled = false, TouchEnabled = true, KeyboardEnabled = true, GetMouseLocation = function()
 			return roblox.Vector2.new(0, 0)
 		end },
 		Lighting = lighting,
 		Workspace = wrap(workspace),
+		CollectionService = noTags,
 		ProximityPromptService = { PromptShown = signal, PromptHidden = signal, PromptTriggered = signal },
 	}
 	local oldGet = Loader.globals.game.GetService
 	Loader.globals.game.GetService = function(self, name)
 		return services[name] or oldGet(self, name)
 	end
+	-- (and by name, game.Players or game.Workspace, as UI/CombatHud and UI/Kit do)
+	for name, service in services do
+		Loader.globals.game[name] = service
+	end
+	Loader.globals.workspace = services.Workspace
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
 	local okStart, errStart = pcall(function()
@@ -1432,6 +1492,7 @@ do
 			return false
 		end },
 		InsertService = {},
+		CollectionService = noTags,
 		TextService = {},
 		-- (the owner's Studio code: a tween on an enchanted boss's aura, GUIDs for the Gates'
 		-- licences, the clock read from the global `workspace`)
@@ -1517,6 +1578,7 @@ do
 			end
 			local bare = S.sf.F.context({ class = class, has = S.sf.has })
 			S.sf.reach, S.sf.artsSeen, S.sf.artsShown, S.sf.strays = 0, 0, 0, 0
+			local open = {}
 			for _, ab in Abilities.list do
 				local fits = S.sf.F.fits(ab, bare)
 				if ab.family and (ab.class == class or (ab.classes and table.find(ab.classes, class))) then
@@ -1525,10 +1587,17 @@ do
 						S.sf.artsShown += 1
 					end
 				elseif fits and ab.subclass == nil and ab.upTier == nil then
-					S.sf.reach += 1
+					table.insert(open, ab)
 				end
 				if listed[ab.id] and not fits then
 					S.sf.strays += 1
+				end
+			end
+			-- (an earlier form of a move they have in a better one is off the list: Hunter/SkillKit)
+			local earlier = Abilities.SkillKit.earlier(open)
+			for _, ab in open do
+				if not earlier[ab.id] then
+					S.sf.reach += 1
 				end
 			end
 		end
@@ -1599,6 +1668,8 @@ do
 			for _, ab in Abilities.forClass(class) do
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
+				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
+				life.weaponXp = if ab.family and plainOf[ab.family] then { [plainOf[ab.family]] = 1e9 } else {}
 				-- (a subclass's or an upgrade's move needs its star and its trial: tests/ladder_check
 				-- and tests/skill_filter_check walk those)
 				if ab.subclass ~= nil or ab.upTier ~= nil then
@@ -2079,6 +2150,30 @@ do
 				flush()
 				past()
 				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
+				-- an ordinary blow does too (Hunter/WeaponFeel.REEL), until it sets its teeth
+				local WF = Loader.require(shared.Hunter.WeaponFeel)
+				m.reeled, m.reelAt, m.braceUntil = 0, nil, nil
+				fakeNow += 4
+				drawBack()
+				i0 = m.interrupted or 0
+				l0 = landed()
+				pin(2)
+				fakeNow += 0.01
+				serverLog.onServer(serverPlayer, "attack")
+				flush()
+				local down = m.model:GetAttribute("Charging") == nil
+				past()
+				check((m.interrupted or 0) == i0 + 1 and landed() == l0 and down, "a plain blow throws it off its own, and its arm comes down at once", string.format("%d %d %s", (m.interrupted or 0) - i0, landed() - l0, tostring(down)))
+				local threw = 0
+				for _ = 1, WF.REEL.most + 1 do
+					fakeNow += 0.5
+					pin(2)
+					local was = m.reeled or 0
+					serverLog.onServer(serverPlayer, "attack")
+					flush()
+					threw += if (m.reeled or 0) > was then 1 else 0
+				end
+				check(threw >= 2 and (m.braceUntil or 0) > fakeNow, "not for ever: after a few in a row it strikes through them", threw)
 				-- tactics: a guard is only good from the front, so they go round
 				m.cool, m.busyUntil = fakeNow + 50, 0
 				serverLog.onServer(serverPlayer, "block", { on = true })

@@ -252,7 +252,7 @@ local function show(o: any, done: () -> ()): any
 		return c
 	end
 	local W = width()
-	local ICON = 32
+	local ICON = if o.gearId then 56 else 32 -- (a thing you got is shown big enough to know it)
 	local pad = Theme.space.m
 	local f = new("TextButton", {
 		Name = "Alert",
@@ -290,7 +290,8 @@ local function show(o: any, done: () -> ()): any
 		require(script.Parent.ItemPreview).item(badge, o.gearId, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 23 })
 	end)
 	if pictured then
-		badge.BackgroundTransparency = 0.4
+		badge.BackgroundColor3 = C.panelHi:Lerp(color, 0.14)
+		badge:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 8)
 	elseif icon == "!" then
 		bang(badge, ICON - 8, color)
 	else

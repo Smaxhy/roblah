@@ -82,7 +82,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 		end
 	end
 	if type(L) ~= "table" then
-		Kit.empty(content, "Your life is only just starting.", 1)
+		Kit.empty(content, "Your life is only just starting. A year from now there is more to see.", 1, "year")
 		return
 	end
 	local function money(n: number): string

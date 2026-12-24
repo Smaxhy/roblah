@@ -212,6 +212,8 @@ local function wanted(): any
 		where = "dungeon:" .. tostring(dungeon.theme)
 		if dungeon.theme == "coast" then
 			return Moods.coast()
+		elseif dungeon.theme == "redforest" then
+			return Moods.redForest(dungeon.light)
 		end
 		local m = Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
 		return if dungeon.boss then Moods.bossRoom(m) else m

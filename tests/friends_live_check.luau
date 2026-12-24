@@ -9,6 +9,7 @@
 	  - friends who came together: one crew, each still ages up alone, years can be skipped
 ]]
 local Rig = require("./work_rig")
+local Loader = require("./loader")
 
 Rig.run("friends_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 502, 3, "healer" } } }, function(t)
 	local check, S = t.check, t.S
@@ -39,7 +40,16 @@ Rig.run("friends_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	t.walk(hana)
 	t.walk(jun)
 	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
+	-- (the rig has no ground of its own: a flat street, so that where she stood can be kept)
+	local street = (Map.home or Map.spawns[1]).Y - 3
+	Loader.globals.TestRaycast = function(from, dir)
+		if from.Y > street and from.Y + dir.Y < street then
+			return { Position = t.Vector3.new(from.X, street, from.Z), Normal = t.Vector3.new(0, 1, 0), Distance = from.Y - street }
+		end
+		return nil
+	end
 	local stand = (Map.home or Map.spawns[1]) + t.Vector3.new(14, 3, 9)
+	S.HunterLive.homes.leave(hana.p) -- (a day starts at home: out of the door)
 	t.put(hana.p, stand)
 	t.wait(0.3)
 	local r1 = hana.call("fsAsk", { userId = 502 })
@@ -71,6 +81,20 @@ Rig.run("friends_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	local _ = before
 	local at = t.rootPos(hana.p)
 	check(at and (at - stand).Magnitude < 6, "and stands where she stood", at and tostring(at))
+	-- (off a roof there is ground under her: that is a jump)
+	t.put(hana.p, at - t.Vector3.new(0, 20, 0))
+	Loader.globals.TestRaycast = function(from)
+		return { Position = from - t.Vector3.new(0, 3, 0), Normal = t.Vector3.new(0, 1, 0), Distance = 3 }
+	end
+	t.wait(1)
+	local low = t.rootPos(hana.p)
+	check(low and math.abs(low.Y - at.Y + 20) < 3, "a jump off a roof is left alone", low and tostring(low))
+	Loader.globals.TestRaycast = nil
+	-- her computer has no street yet: she drops through it, and is put back on it
+	t.put(hana.p, at - t.Vector3.new(0, 60, 0))
+	t.wait(1.5)
+	local up = t.rootPos(hana.p)
+	check(up and math.abs(up.Y - at.Y) < 6, "falling through a street that isn't there yet, she is put back on it", up and tostring(up))
 	local on, texts = false, 0
 	for _, d in t.fxTo(hana.p, "friendTrip", mark) do
 		on = d.friendTrip.on

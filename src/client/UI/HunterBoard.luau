@@ -135,7 +135,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if not board then
 			return
 		elseif #board.news == 0 then
-			note(if board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
+			Kit.empty(body, if board.beforeGates then "The news goes here. There are no Gates yet." else "The news goes here. Every year brings some.", 1, "year")
 			return
 		end
 		for i, n in board.news do
@@ -151,7 +151,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if not board then
 			return
 		elseif #board.recent == 0 then
-			note("No Gates near you yet.")
+			Kit.empty(body, "Gates near you go here, year by year.", 1, "year")
 			return
 		end
 		for i, r in board.recent do
@@ -179,6 +179,15 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			return
 		end
 		local c = board.counts or {}
+		-- (nine zeros are nothing to look at)
+		local any = #(board.history or {}) > 0
+		for _, n in c do
+			any = any or (tonumber(n) or 0) > 0
+		end
+		if not any then
+			Kit.empty(body, "What you live through goes here: Gates near you, raids, the people you save.", 1, "gate")
+			return
+		end
 		-- the totals as tiles
 		local tiles = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = body }, {
 			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 62), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -223,7 +232,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		clear()
 		local list = liveList or {}
 		if #list == 0 then
-			note("Nothing is happening in the live city right now. Walk the city and you'll be there when it does.")
+			Kit.empty(body, "Gates open in the city right now go here. It is quiet at the moment.", 1, "gate")
 			return
 		end
 		for i, s in list do
@@ -349,10 +358,12 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if y then
 			note(string.format("You: %s-rank%s  ·  Level %d  ·  Power %d%s", tostring(y.letter or "-"), if y.mark then " " .. y.mark else "", y.level or 1, y.power or 0, if y.place then string.format("  ·  #%d here", y.place) else "  ·  not in the top 50 here"), 1)
 		else
-			note("Awaken and get a rank to be on the boards.", 1)
+			if #(ranks.entries or {}) > 0 then
+				note("Awaken and get a rank to be on the boards.", 1)
+			end
 		end
 		if #(ranks.entries or {}) == 0 then
-			note("Nobody on this board yet.", 2)
+			Kit.empty(body, "The best Hunters go here. The first place is still free.", 2, "gate")
 			return
 		end
 		for i, e in ranks.entries do
@@ -386,7 +397,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showYou()
 		clear()
 		if #Notices.log == 0 then
-			note("Nothing yet. What happens around you is kept here.")
+			Kit.empty(body, "What happens around you is kept here.", 1, "gate")
 			return
 		end
 		local tones = { good = C.good, warning = TONES.danger, danger = TONES.danger }

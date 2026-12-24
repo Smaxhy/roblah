@@ -358,7 +358,25 @@ do
 			earned += 1
 		end
 	end
-	check(earned > 0 and earned < tries * 0.2, string.format("earned, it comes, rarely (%d of %d years)", earned, tries))
+	check(earned == tries, string.format("earned, C comes for sure (%d of %d)", earned, tries))
+	earned = 0
+	for _ = 1, tries do
+		life.queue = {}
+		life.flags.hw_reassess_waiting = nil
+		life.form = "hunter_b"
+		HW.awakening(sim, life, cfg)
+		if #life.queue > 0 then
+			earned += 1
+		end
+	end
+	check(earned > 0 and earned < tries * 0.2, string.format("and A rarely (%d of %d years)", earned, tries))
+	life.form = "hunter_d"
+	-- in the city, after a Gate: the sure ones only
+	life.queue, life.flags.hw_reassess_waiting = {}, nil
+	check(HW.reassess(sim, life, cfg) == "aw_reassess_C" and life.queue[1] == "aw_reassess_C", "and it comes as soon as it's earned")
+	life.form, life.queue, life.flags.hw_reassess_waiting = "hunter_b", {}, nil
+	check(HW.reassess(sim, life, cfg) == nil, "A never comes with the Gate itself")
+	life.form = "hunter_d"
 	-- one rank on record: turning it down keeps the rank
 	life.queue = {}
 	life.flags.hw_reassess_waiting = nil

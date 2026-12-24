@@ -176,13 +176,21 @@ check(S.cityGuild(P[2]) == g1 and P[2]:GetAttribute("GuildName") == "Iron Falcon
 local notHis = guild(2, "edit", { name = "Mine Now", logo = good })
 check(notHis.refused ~= nil and g1.name == "Iron Falcons", "a member can't change it", notHis.refused)
 local function away(i: number)
-	S.handlers.hwWalk(P[i], env.sessions[i], { on = false })
+	-- (gone from the city and from the server. A new join starts with no walk)
+	local off = S.handlers.hwWalk(P[i], env.sessions[i], { on = false })
+	check(off and off.ok, "Hunter " .. i .. " is out of the city", off and off.error)
 	S.guildLeave(P[i])
 	env.advance(0.5)
 end
 local function back(i: number)
+	-- (a life card that came up meanwhile is answered first: the city waits for that, hwWalk)
+	local life = env.sessions[i].profile.Data.life
+	if life and life.pending then
+		life.pending, life.queue = nil, {}
+	end
 	local w = S.handlers.hwWalk(P[i], env.sessions[i], { on = true })
 	env.advance(0.5)
+	check(w and w.ok, "Hunter " .. i .. " walks in again", w and w.error)
 	return w
 end
 do
@@ -191,6 +199,10 @@ do
 	back(1)
 	local again = S.cityGuild(P[1])
 	check(again ~= nil and again.name == "Iron Falcons" and again.logo.emblem == "wolf" and S.cityGuild(P[2]) == again, "the leader walks in again: the same guild, and its member with it")
+	-- (dropped while still walking: the next press of ENTER CITY brings it back too)
+	S.guildLeave(P[1])
+	back(1)
+	check(S.cityGuild(P[1]) ~= nil and S.cityGuild(P[1]).name == "Iron Falcons", "and without leaving the city first")
 	away(1)
 	S.filterText = function()
 		error("down")

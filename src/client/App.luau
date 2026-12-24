@@ -729,6 +729,10 @@ function App.start()
 	-- the big moments of a life, on the one stage (UI/Moments: docs/GUI.md)
 	ctx.moment = function(opts: any): any
 		local layer = opts.layer or cinemaGui
+		local sting = ({ class = "awakening", subclass = "awakening", rank = "rankUp", exam = "rankUp" })[opts.kind or ""]
+		if sting then
+			Music.sting(sting)
+		end
 		return require(script.Parent:WaitForChild("UI"):WaitForChild("Moments")).play(layer, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
@@ -953,6 +957,8 @@ function App.start()
 			local mood = nil
 			if currentScreen == "death" then
 				mood = places.death
+			elseif currentScreen == "quick" or currentScreen == "newLife" or currentScreen == "lobby" then
+				mood = places.creator
 			elseif currentScreen ~= "hud" then
 				mood = places.menu
 			elseif life then
@@ -967,8 +973,12 @@ function App.start()
 					mood = mcfg.worldEventTones[state.world.tone or ""]
 				elseif d and d.music then
 					mood = d.music
+				elseif Music.grieving(life) then
+					mood = places.sad
 				elseif life.age < 13 then
 					mood = places.childhood
+				elseif life.age < 18 then
+					mood = places.school
 				elseif life.side and life.side.rich then
 					mood = places.charter
 				else
@@ -2250,9 +2260,17 @@ function App.start()
 				if not life then
 					return nil
 				end
-				local look = life.appearance
+				local look, weapon = life.appearance, nil
+				for _, g in life.gear or {} do
+					if g.slot == "weapon" then
+						weapon = g.id
+					end
+				end
 				return {
 					age = life.age,
+					name = tostring(life.first or "") .. " " .. tostring(life.last or ""),
+					money = Format.moneyShort(life.money),
+					weapon = weapon,
 					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
@@ -2263,6 +2281,23 @@ function App.start()
 					end,
 				}
 			end
+			-- (what an empty window's button does: UI/Ways)
+			;(require(UI:WaitForChild("Ways")) :: any).start({
+				acts = actions,
+				life = function(): any
+					return state.life
+				end,
+				at = function(): string
+					if not inLiveCity() then
+						return "life"
+					end
+					local ch = player.Character
+					return if ch and ch:GetAttribute("Dungeon") ~= nil then "gate" else "city"
+				end,
+				city = function(): any
+					return HL
+				end,
+			})
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
@@ -2363,6 +2398,20 @@ function App.start()
 			sound("click")
 			local liveGui=playerGui:FindFirstChild("HunterLiveGui")
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
+		end
+	end
+	-- (an empty window's "Go to the shop": the Forge, on its shop)
+	function actions.openShop()
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			local live = playerGui:FindFirstChild("HunterLiveGui")
+			local handle = Forge.open(if not partyGui.Enabled and live then live else partyGui, call, toast, nil)
+			if handle and handle.tab then
+				handle.tab("shop")
+			end
 		end
 	end
 	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
@@ -2539,7 +2588,7 @@ function App.start()
 	end
 
 	-- (builds) what's worn (Hunter/Wearables): wearEquip { id, slot? }, wearRemove { slot },
-	-- wearBuy { id }, wearSell { id }
+	-- wearBuy { id }, wearSell { id }, wearBest { id = "all" }
 	function actions.wear(what: string, payload: any, after)
 		local res = call(what, payload)
 		if res then
@@ -3066,6 +3115,7 @@ function App.start()
 			hasLife = hasLife,
 			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
+			otherLives = state.meta and tonumber(state.meta.otherLives) or 0,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
 			modes = info.modes,
@@ -3085,6 +3135,22 @@ function App.start()
 					end
 				end,
 				newLife = function(diffId)
+					-- (the life you have is kept: is there a place for one more? Asked before you make
+					-- somebody, not after)
+					if info.keepLives ~= false and state.life and state.life.alive and state.meta and (tonumber(state.meta.otherLives) or 0) >= 2 then
+						local res = call("characterSlots", {})
+						if res and res.ok and res.free == false then
+							Alerts.push("All your places hold a life. Clear one first, or go on with it.", { level = "info" })
+							if title and title.page then
+								title.page("slots")
+							end
+							return
+						end
+					end
+					if state.life and state.life.alive then
+						-- (another person: nothing of this one's look goes with them)
+						state.creatorFresh, state.r6Saved = true, nil
+					end
 					state.difficulty = diffId
 					state.together = false
 					actions.showQuickStart(modeId)
@@ -3171,7 +3237,9 @@ function App.start()
 				friends = function()
 					local Friends = ui("FriendsPlay")
 					if Friends then
-						Friends.open(menuHolder, call, { toast = toast })
+						Friends.open(menuHolder, call, { toast = toast, together = function()
+							actions.openLobby()
+						end })
 					end
 				end,
 				settings = function()
@@ -3592,7 +3660,7 @@ function App.start()
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end
-				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "HunterCornerGui" } do
 					local at = playerGui:FindFirstChild(g)
 					local o = at and at:FindFirstChild(name, true)
 					if o and o:IsA("GuiObject") and onScreen(o) then
@@ -3902,7 +3970,13 @@ end
 					end
 				end
 				if out then
-					if small then
+					-- (asked each time: a window measured before its first frame said a phone was wide, and
+					-- MOD lay under Roblox's own buttons)
+					local w = quickGui.AbsoluteSize.X
+					local thin = if w > 1 then w < 700 else small
+					city.box.UIListLayout.HorizontalAlignment = if thin then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
+					if thin then
+						city.box.AnchorPoint = Vector2.zero
 						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
 						city.box.Visible = not Layers.up()
 					else
@@ -4106,6 +4180,9 @@ end
 		end
 		-- (guild wars, trades, parties: UI/GuildWar, UI/Together)
 		if payload.guildWar or payload.guildWarOffer then
+			pcall(function()
+				(require(script.Parent:WaitForChild("MusicWatch", 2)) :: any).guildWar(payload.guildWar)
+			end)
 			pcall(function()
 				(require(UI:WaitForChild("GuildWar", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
