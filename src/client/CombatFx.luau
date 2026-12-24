@@ -1302,14 +1302,18 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 	r.part.CFrame = CFrame.new(a)
 	strike()
 	local lt = tex("lightning")
+	-- (its glow is soft at its sides: a bare Beam this wide is a flat band)
+	local Sh = if lt then nil else sibling("FxShipped")
+	local soft = if Sh then Sh.TEX.glow else nil
+	local wide = w * (if soft then 4 else 2.4)
 	for i = 1, BOLT_POINTS - 1 do
 		local g, c = r.glows[i], r.cores[i]
 		g.CurveSize0, g.CurveSize1, c.CurveSize0, c.CurveSize1 = 0, 0, 0, 0
 		g.Color, c.Color = cs(color), cs(WHITE:Lerp(color, 0.15))
-		g.Texture = lt or ""
+		g.Texture = lt or soft or ""
 		g.TextureMode = Enum.TextureMode.Stretch
 		g.Brightness, c.Brightness = 4, 8
-		g.Width0, g.Width1, c.Width0, c.Width1 = w * 2.4, w * 2.4, w * 0.5, w * 0.5
+		g.Width0, g.Width1, c.Width0, c.Width1 = wide, wide, w * 0.5, w * 0.5
 		g.Transparency, c.Transparency = ns(0.35), ns(0)
 	end
 	local restruck = false
