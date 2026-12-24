@@ -4028,6 +4028,13 @@ function Dungeon.install(L: any)
 		if not Next or not inst.raid or not host or byPlayer[host] ~= inst or not wasWalking[host] then
 			return false
 		end
+		for p in inst.players do
+			local s = S.sessions[p]
+			if s and inst.gateKey then
+				s.gatesDone = s.gatesDone or {}
+				s.gatesDone[inst.gateKey] = true -- (it stands a while yet: nobody is sent back into it)
+			end
+		end
 		local session = S.sessions[host]
 		local ok, inc = pcall(Next.find, host, session and session.gateSpot and session.gateSpot.Position, true)
 		if not ok or not inc then
