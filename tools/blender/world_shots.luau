@@ -529,7 +529,15 @@ elseif what == "homesout" then
 				continue
 			end
 			local root = I.new("Folder")
-			HL.outside(root, CF.new(0, 0, 0), id, lv, { detail = "full", name = Loader.require(shared.Games.BitLeveling.Homes)[id].name, owner = "Mina", crest = roblox.Color3.fromRGB(196, 74, 66), works = lv == 1 })
+			HL.outside(root, CF.new(0, 0, 0), id, lv, { detail = "full", name = Loader.require(shared.Games.BitLeveling.Homes)[id].name, owner = "Mina", crest = roblox.Color3.fromRGB(196, 74, 66), works = lv == 1 and not args[4], finish = if args[4] then lv - 1 else 0 })
+			if args[4] and lv == 4 then
+				local GL = Loader.require(shared.Hunter.GuildLogo)
+				for _, d in root:GetDescendants() do
+					if d:IsA("BasePart") and d.Name == "Banner" then
+						GL.on(d, roblox.Enum.NormalId.Back, "shield.bend.crown.gold.wine", 110)
+					end
+				end
+			end
 			local ground = I.new("Part")
 			ground.Size, ground.CFrame, ground.Color = V3.new(220, 1, 160), CF.new(0, -0.5, 20), roblox.Color3.fromRGB(150, 150, 146)
 			ground.Parent = root

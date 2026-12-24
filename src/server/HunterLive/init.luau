@@ -241,6 +241,7 @@ function HunterLive.install(S)
 	-- hand); manaOf (a mana buff); strikePlayer (a ward on a perfect dodge); the weapon-buff
 	-- block after addBuff (procs, synergies, class roles); the attack (passives and procs)
 	local WeaponBuffs = require(hunter:WaitForChild("WeaponBuffs"))
+	local ClassWays = require(hunter:WaitForChild("ClassWays")) :: any
 	local NO_ENCHANTS = Enchants.live({})
 	local function enchantsOf(life: any): any
 		local id = life and life.gear and life.gear.weapon
@@ -785,23 +786,27 @@ function HunterLive.install(S)
 		local life = lifeOf(session)
 		-- (rank, Intelligence, Mana, and what the life's skills, talents, house and gear add)
 		local max, regen = Abilities.manaPool(math.max(1, rankOf(session)), 0, 0)
+		local faster = 0
 		if life then
-			local pool = HW.mana(sim, life)
-			max, regen = pool.max + math.floor(math.max(0,life.stats.intelligence or 0)*.5), pool.regen
-        if life.flags.raidPath=="Arcanist" then max+=15+math.floor(math.clamp(life.stats.intelligence or 0,0,100)*.3) end
+			-- (the pool by rank and by the stats as they are in a Gate, worn and dealt points and all;
+			-- then what is flat and every share of more, added up: Hunter/Scaling.soft)
+			local pool, sh = HW.mana(sim, life), PW.sheet(life)
+			max = Abilities.manaPool(math.max(1, rankOf(session)), sh.stats.intelligence, sh.stats.willpower)
+			local more = pool.flat / math.max(1, max) + (sh.live.mana or 0) + (if life.flags.raidPath == "Arcanist" then 0.08 else 0)
+			faster = pool.faster + (sh.effects.regen or 0)
+			if Prog then
+				local a, b = Prog.mana(session, 10000, 1)
+				more += a / 10000 - 1
+				faster += b - 1
+			end
+			more += if PW.perk(session, "mana") then 0.1 else 0 -- (Deep Breath: Hunter/Milestones)
+			more += if Up then Up.body(session).pool - 1 else 0 -- (a class upgrade's deeper pool)
+			faster += WeaponBuffs.passive(buffOf(life)).manaRegen - 1 -- (a weapon whose buff brings MP back)
+			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) + 0.5))
+			faster = if faster > 0 then Scaling.soft(faster, 0.3, 0.35) else faster
 		end
-		if Prog then
-			max, regen = Prog.mana(session, max, regen)
-		end
-		if PW.perk(session, "mana") then
-			max = math.floor(max * 1.1 + 0.5) -- (Deep Breath: Hunter/Milestones)
-		end
-		-- (a class upgrade's deeper pool)
-		if Up then
-			max = math.floor(max * Up.body(session).pool + 0.5)
-		end
-		-- (buffs) a weapon whose buff brings MP back faster
-		regen *= WeaponBuffs.passive(buffOf(life)).manaRegen
+		-- (slower while casting: server/HunterLive/Ways)
+		regen = if PW.ways then PW.ways.pool(player, max, Abilities.MANA.regen, faster) else max * Abilities.MANA.regen
 		-- (a mana surge in a Gate's room: server/HunterLive/Dungeon marks the character)
 		local surge = player.Character and player.Character:GetAttribute("ManaSurge")
 		if type(surge) == "number" and surge > 1 then
@@ -817,7 +822,7 @@ function HunterLive.install(S)
 		if S.testing and S.testing.mana(player) then
 			m.cur = max -- (the mod menu: server/AdminTools/Fight)
 		end
-		m.max, m.regen, m.t = max, regen, now
+		m.max, m.regen, m.t, m.faster = max, regen, now, faster
 		return m
 	end
 	local function showMana(player: Player, session: any)
@@ -828,6 +833,7 @@ function HunterLive.install(S)
 			ch:SetAttribute("ManaMax", m.max)
 			ch:SetAttribute("MoveCost", 1 + enchantsOf(lifeOf(session)).moveCost) -- (Hollow Well)
 			ch:SetAttribute("ManaRegen", math.floor(m.regen * 10) / 10)
+			ch:SetAttribute("ManaLow", m.cur < m.max * ClassWays.LOW)
 		end
 	end
 	-- (a weakening curse, set by applyStatus below: { untilT, mult })
@@ -2159,7 +2165,11 @@ function HunterLive.install(S)
 					fx("stagger", { at = { mroot.Position.X, mroot.Position.Y, mroot.Position.Z } })
 					return 0
 				end
-				amount *= if tanker then ROLE.tankerBlock else 0.3
+				local through = if tanker then ROLE.tankerBlock else 0.3
+				if PW.ways and vlife0 then
+					PW.ways.blocked(victim, vlife0, m, amount * (1 - through) * 0.6)
+				end
+				amount *= through
 				blocked = true
 				fx("block", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
 			end
@@ -2211,6 +2221,13 @@ function HunterLive.install(S)
 		if PW.traits and vlife0 and amount > 0 then
 			amount = PW.traits.struck(victim, vlife0, m, amount)
 			if amount <= 0 or (amount >= h.Health and PW.traits.lethal(victim, vlife0, h)) then
+				return 0
+			end
+		end
+		-- (a Tanker's guard beside them; a Healer who won't have it)
+		if PW.ways and m and amount > 0 then
+			amount = PW.ways.cover(victim, m, amount)
+			if amount >= h.Health and not m.rival and PW.ways.saved(victim, h) then
 				return 0
 			end
 		end
@@ -2794,6 +2811,7 @@ function HunterLive.install(S)
 		table.insert(active, e)
 	end
 	local function healPlayer(p: any, share: number)
+		local lost = 0
 		-- (whoever is casting is healing them: their weapon's passive hears of it)
 		local healer = casterNow
 		if healer and walking[healer] then
@@ -2801,12 +2819,15 @@ function HunterLive.install(S)
 		end
 		local life = healer and PW.traits and lifeOf(S.sessions[healer])
 		if life then
-			share *= PW.traits.healMore(healer, life, p)
+			local more, less = PW.traits.healMore(healer, life, p, share)
+			share *= more
+			lost = share * (1 - (less or 1)) -- (what they can't take in so soon: a Healer's light)
+			share -= lost
 		end
 		local over = p.hum.Health / math.max(1, p.hum.MaxHealth) + share - 1
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 		if life then
-			PW.traits.healed(healer, life, p, math.max(0, over))
+			PW.traits.healed(healer, life, p, math.max(0, over) + lost)
 		end
 	end
 	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the
@@ -2920,6 +2941,15 @@ function HunterLive.install(S)
 			showMana(player, S.sessions[player])
 		end
 		PW.traits = require(script.Traits).install(H)
+		-- (each class's own way, and the MP a fight earns: it stands in front of the passives)
+		H.lifeOf = function(player: Player): any
+			local session = S.sessions[player]
+			return session and lifeOf(session)
+		end
+		H.provoke = function(m: any, player: Player, seconds: number)
+			provoked[m] = { player = player, untilT = os.clock() + seconds }
+		end
+		PW.ways = require(script.Ways).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -3303,9 +3333,27 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana = math.floor((ab.mana or 0) * (1 + well.moveCost) + 0.5)
 		end
+		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
+		if ab.mana > mana.max * Abilities.MANA.bar then
+			ab = table.clone(ab)
+			ab.mana = math.floor(mana.max * Abilities.MANA.bar)
+		end
 		if mana.cur < ab.mana then
-			event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
-			return
+			if slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) then
+				-- (HOLLOW: a Q always goes off. With no MP behind it, for half: Hunter/ClassWays)
+				ab = table.clone(ab)
+				ab.mana, ab.hollow = 0, true
+				for _, key in { "mult", "raw", "burn", "rawBurn", "heal" } do
+					if type(ab[key]) == "number" then
+						ab[key] *= ClassWays.HOLLOW
+					end
+				end
+			else
+				event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
+				local way = ClassWays.of[class or ""]
+				deny(player, "mp", string.format("%s needs %d MP. Finish strings to earn it.%s", tostring(ab.name), ab.mana, if way then " " .. way.mp else ""))
+				return
+			end
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
@@ -3431,7 +3479,8 @@ function HunterLive.install(S)
 					edge += combo(m, kitHit, player, life, prank, base, paid) + spent
 					do
 						local mp = monsterPos(m)
-						edge += PW.traits.edge(player, life, m, mp and (mp - pos).Magnitude)
+						local gap = mp and (mp - pos).Magnitude
+						edge += PW.traits.edge(player, life, m, gap) + PW.traits.hitEdge(player, life, m, { move = true, dist = gap, back = class == "assassin" and behind(m, pos) })
 					end
 					-- (class roles) an Assassin's move from behind; a Ranger's from far off
 					if class == "assassin" and behind(m, pos) then
@@ -3593,7 +3642,7 @@ function HunterLive.install(S)
 			local kind = ab.kind
 
 			if ab.play and PW.plays and PW.plays.run({
-				player = player, ch = ch, h = h, root = root, life = life, ab = ab, slot = slot, class = class, pos = pos, look = look, aim = aim,
+				player = player, ch = ch, h = h, root = root, life = life, ab = ab, slot = slot, class = class, pos = pos, look = look, aim = aim, link = link,
 				floorY = msg.floor, dmg = dmg, base = base, msg = msg, apply = apply, smartAim = smartAim, focus = paid.focus or PW.focus(player),
 				fine = function(): boolean
 					return walking[player] == castWalk and castWalk.dungeon == castRoom and player.Character == ch and h.Health > 0 and (Ar and Ar.of(player)) == castDuel
@@ -4730,7 +4779,12 @@ function HunterLive.install(S)
 			return
 		end
 		if action == "potion" then
-			local drank = D ~= nil and D.potion(player)
+			local session = S.sessions[player]
+			local mp = session and manaOf(player, session)
+			local drank = D ~= nil and D.potion(player, mp ~= nil and mp.cur < mp.max * 0.6)
+			if drank then
+				PW.ways.earn(player, "potion")
+			end
 			if not drank then
 				local inGate = D ~= nil and D.of(player) ~= nil
 				local ch0 = player.Character
@@ -4882,6 +4936,12 @@ function HunterLive.install(S)
 			cs.critMult = Scaling.critMult(cs.critMore + pas.critMult)
 		end
 		local class = classOf(life)
+		-- (a class's own way: an Assassin's rush)
+		local rush = PW.ways.haste(player, life)
+		if rush > 0 then
+			cs = table.clone(cs)
+			cs.haste *= 1 - rush
+		end
 		local heavy = action == "heavy"
 		local ask = if type(data) == "table" then data else {}
 		-- (strings) every blow is a step of a string: Hunter/ComboStrings says which, the client's own
@@ -4996,11 +5056,6 @@ function HunterLive.install(S)
 				local fam = wd and Weapons.FAMILIES[wd.family]
 				mends = (fam ~= nil and fam.fx == "heal") or grip.heal == true
 			end
-		end
-		-- (a Healer's bar mends more than it burns, so their plain blow carries a little more: alone,
-		-- they have to put things down too)
-		if mends then
-			mult *= Scaling.HEALER_BLOW
 		end
 		-- (strings) a shot fired point blank strikes what stands in front, not what it is aimed at
 		local close = move.near == true
@@ -5125,7 +5180,7 @@ function HunterLive.install(S)
 					if reaches then
 						-- (class roles) an Assassin's blow from behind: harder, and more often telling
 						local back = class == "assassin" and (pass.behind or behind(m, root.Position))
-						local crit = pass.sure or math.random() < cs.crit + (if back then ROLE.backstabCrit else 0)
+						local crit = pass.sure or math.random() < cs.crit + (if back then ROLE.backstabCrit + (pass.backCrit or 0) else 0)
 						local rawHealth=m.hum.Health
                         local hpBefore = rawHealth / math.max(1, m.hum.MaxHealth)
 						-- (combos: a plunge on a launched foe; the weapon's element on a frozen or burning one)
@@ -5133,7 +5188,7 @@ function HunterLive.install(S)
 						if far > 0 and off.Magnitude >= ROLE.farFrom then
 							edge += far
 						end
-						edge += (pass.edge or 0) + PW.traits.edge(player, life, m, off.Magnitude)
+						edge += (pass.edge or 0) + PW.traits.edge(player, life, m, off.Magnitude) + PW.traits.hitEdge(player, life, m, { last = last and not move.flail, dist = off.Magnitude, back = back })
 						-- (a heavy blow breaks through an armored elite's plating)
 						local counter=w.counterRoom and w.counterRoom==m.dungeon and w.dungeon==m.dungeon and not m.rival and (w.counterUntil or 0)>os.clock()
                         if counter then edge+=.35 end
@@ -5175,14 +5230,16 @@ function HunterLive.install(S)
 							PW.focus(player, 1)
 						end
 						if (last or counter) and (m.boss or m.mid) and landed and m.hum.Health<rawHealth and D and D.pressGuard and (m.hardUntil or 0) < at then
-                            D.pressGuard(player,m,(if counter then 4 elseif plunge then 2 else move.guard or 1)*reel*fresh)
+                            if D.pressGuard(player,m,(if counter then 4 elseif plunge then 2 else move.guard or 1)*reel*fresh) then
+								PW.ways.guardBroken(player, m)
+							end
                         end
                         if counter and landed and m.hum.Health<rawHealth then
                             w.counterUntil=0
                             fx("dodged",{player=player.UserId,riposte=true,at=v3t(mr.Position)})
                         end
                         if landed then
-							PW.traits.landed(player, life, m, { last = last, heavy = heavy or plunge, crit = crit, element = element, first = not first, amount = base * mult })
+							PW.traits.landed(player, life, m, { last = last, heavy = heavy or plunge, crit = crit, element = element, first = not first, amount = base * mult, light = move.light, flail = move.flail, fresh = fresh, back = back, dist = off.Magnitude })
 						end
                         if landed and not first then
 							first = { m = m, hp = hpBefore }

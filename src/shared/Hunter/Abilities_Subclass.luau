@@ -401,7 +401,7 @@ more("arcanist", {
 	{ "scholar_shield", "Scholar's Shield", "T", 4, "dome", "A dome of turning script over your team.", up(1, { duration = 8, guardMul = 1.2 }) },
 	{ "star_needle", "Star Needle", "R", 5, "piercer", "One line of starlight through everything.", up(1, { power = 1.4, range = 140 }) },
 	{ "archsage_bolt", "Archsage's Bolt", "Q", 5, "needle", "A bolt drawn so clean it cannot miss.", up(2, { power = 1.4, range = 130 }) },
-	{ "orrery", "The Orrery", "G", 6, "orbit", "Small stars turn round you and burn what comes near.", up(2, { radius = 18, duration = 8, power = 1.3 }) },
+	{ "orrery", "The Orrery", "G", 6, "orbit", "Small stars turn round you and burn what comes near.", up(2, { radius = 18, duration = 8, power = 1.15 }) },
 })
 more("tempest_weaver", {
 	{ "static_hop", "Static Hop", "E", 1, "blink", "A short hop in a crackle of sparks.", { range = 18, radius = 5, power = 0.5 } },
@@ -451,7 +451,7 @@ more("venom_dancer", {
 	{ "viper_veil", "Viper's Veil", "T", 4, "aura", "Your poisons bite harder for a while.", up(1, { duration = 10, buffMul = 1.2 }) },
 	{ "coiling_line", "Coiling Line", "R", 5, "wave", "A line of venom that winds down the street.", up(1, { width = 7, burn = 0.08, power = 1.25 }) },
 	{ "sovereign_sting", "Sovereign Sting", "Q", 5, "piercer", "One dart through every monster in a line.", up(2, { power = 1.35, burn = 0.08 }) },
-	{ "garden_of_thorns", "Garden of Thorns", "G", 6, "field", "Green thorns of mana grow over the whole area.", up(2, { radius = 24, duration = 7, burn = 0.12, power = 1.25 }) },
+	{ "garden_of_thorns", "Garden of Thorns", "G", 6, "field", "Green thorns of mana grow over the whole area.", up(2, { radius = 24, duration = 7, burn = 0.12, power = 1.1 }) },
 })
 more("rimeblade", {
 	{ "frost_slide", "Frost Slide", "E", 1, "dash", "Slide a short way on a path of ice.", { range = 16 } },
@@ -489,7 +489,7 @@ more("bulwark", {
 	{ "knight_vow", "Knight's Vow", "T", 4, "aura", "Promise to hold. Your team hits harder while you stand.", up(1, { allies = true, radius = 30, duration = 10 }) },
 	{ "bastion_lances", "Bastion Lances", "R", 5, "barrage", "Lances of light fly from your shield.", up(1, { count = 8, power = 1.2 }) },
 	{ "rampart_bash", "Rampart Bash", "Q", 5, "cone", "One bash that hits the whole front line.", up(2, { power = 1.35, stun = 0.8 }) },
-	{ "city_wall", "The City Wall", "G", 6, "wall", "A wall of light from kerb to kerb. Nothing walks through.", up(2, { radius = 20, duration = 10, power = 1.2 }) },
+	{ "city_wall", "The City Wall", "G", 6, "wall", "A wall of light from kerb to kerb. Nothing walks through.", up(2, { radius = 20, duration = 10, power = 0.88 }) },
 })
 more("tidewall", {
 	{ "wave_step", "Wave Step", "E", 1, "dash", "Ride a small wave forward.", { range = 16 } },
