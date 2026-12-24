@@ -1645,6 +1645,7 @@ function Hud:buildLeft()
 	})
 	Kit.corner(8).Parent = stage
 	Kit.stroke(C.strokeHi, 1, 0.86).Parent = stage
+	self.stage = stage
 	-- light rising from the floor behind them, in the color of their nature
 	self.stageGlow = new("Frame", {
 		Name = "Glow",
@@ -2150,6 +2151,17 @@ function Hud:setLife(life)
 			end
 		end
 		self.figure:set(life.appearance)
+		-- (behind you, the place your days are spent: home, then school, then your work or the street)
+		if hunter and self.stage and self.wide then
+			local place = if (life.age or 0) < 6 then "home" elseif (life.age or 0) < 18 then "school" elseif life.hw and life.hw.licensed then "hunter_plaza" elseif life.job then "office" else "street"
+			if self.stagePlace ~= place then
+				self.stagePlace = place
+				if self.stageArt then
+					self.stageArt:Destroy()
+				end
+				self.stageArt = Kit.hero({ parent = self.stage, scene = place, seed = 7, color = C.accent, size = UDim2.fromScale(1, 1), zIndex = 0, radius = 8, even = 0.5 })
+			end
+		end
 	end
 	-- YOUR CLASS, plainly, by the name (left panel and the phone's file card)
 	if hunter then

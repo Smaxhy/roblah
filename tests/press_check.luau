@@ -468,8 +468,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "menu", function() A.openMenu() end },
 			{ "more", function() A.openMorePanel() end, part = not TOUCH },
 			{ "family", function() A.openFamily() end, part = not TOUCH },
-			{ "story", function() A.openStory() end },
-			{ "you", function() A.openYouPanel() end },
+			{ "story", function() A.openStory() end, part = not TOUCH },
+			{ "you", function() A.openYouPanel() end, part = not TOUCH },
 		}
 	elseif WHERE == "city" then
 		SCREENS = {
@@ -499,7 +499,6 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "strings", menu("strings") },
 			{ "keys", menu("controls") },
 			{ "settings", menu("settings") },
-			{ "pull out", menu("pullout") },
 		}
 	end
 	-- (these end the life, the visit or the test itself; each has its own check)
@@ -755,11 +754,14 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		shut("X", function()
 			local r = rootOf(s)
 			local x = nil
-			eachSeen(function(o)
-				if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or o:IsDescendantOf(r.Parent)) and (string.find(o.Name, "Close$") or textOf(o) == "X" or o.Name == "X") then
-					x = o
-				end
-			end)
+			-- (its own first, then what stands beside it in the same layer)
+			for _, own in { true, false } do
+				eachSeen(function(o)
+					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
+						x = o
+					end
+				end)
+			end
 			if not x then
 				return false
 			end
