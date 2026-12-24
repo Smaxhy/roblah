@@ -8,7 +8,7 @@
 	  4. a boss's room with kegs or a gong in it; and what the last hall leaves behind is gone
 	  5. what only this place does (server/HunterLive/DungeonOwn): every kind of place has one, each of its
 	     ten ways used and left alone, and every one of them stands up, steps and is gone again
-		lune run tests/gate_turns_check [turn|boss|own] [rank 1-6, with a turn]
+		lune run tests/gate_turns_check [turn|boss|own|own:<way>] [rank 1-6, with a turn or a way]
 	Exit code 1 on any failure.
 ]]
 
@@ -227,12 +227,13 @@ local function driver()
 		end
 	end
 	-- (nobody walks in this rig: the nearest of them is brought to whoever fights for you)
-	local function bring(room: any, ally: any)
+	local function bring(room: any, ally: any, many: number?)
 		local root = ally and ally.model.PrimaryPart
+		local n = 0
 		for _, m in room.monsters do
-			if root and D.hpOf(m) > 0 and m.model.PrimaryPart then
-				m.model:PivotTo(CFrame.new(root.Position + Vector3.new(3, 0, 0)))
-				return
+			if root and n < (many or 1) and D.hpOf(m) > 0 and m.model.PrimaryPart then
+				n += 1
+				m.model:PivotTo(CFrame.new(root.Position + Vector3.new(3, 0, n * 2 - 2)))
 			end
 		end
 	end
@@ -409,7 +410,11 @@ local function driver()
 			end
 			seen.ok = t.popped >= 4
 		end,
-		maw = function(_room, t)
+		maw = function(room, t)
+			-- (they crowd round her, as they do)
+			if not t.blow then
+				bring(room, { model = p.Character }, 3)
+			end
 			seen.ok = t.hits >= 1
 		end,
 		gust = function(room, t)
@@ -561,6 +566,9 @@ local function driver()
 		if only == nil or only == id and not at then
 			walk(id, Turns.DEFS[id].ranks[2], nil)
 		end
+	end
+	if only and string.sub(only, 1, 4) == "own:" then
+		walk(only, at or 3, OWN[string.sub(only, 5)])
 	end
 	if only == nil or only == "own" then
 		print("5. what only this place does")
