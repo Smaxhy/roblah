@@ -117,7 +117,7 @@ if bossy then
 	table.insert(actors, boss)
 	away = 14 + scene.tall * 1.1
 end
-local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "crystal_staff", healer = "crystal_staff", tanker = "sword_and_shield", ranger = "longbow", fighter = "greatsword" })[WAY or ""] or "katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
+local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "staff", healer = "staff", tanker = "shield", ranger = "longbow", fighter = "greatsword" })[WAY or ""] or "katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
 local stand = V(spot.X, floor, spot.Z) + way * away
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)

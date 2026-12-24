@@ -763,4 +763,160 @@ return function(S: any, help: any)
 		end)
 		show(C, 4.2, { ground = false })
 	end
+
+	-- ══ THE GLASSWING QUEEN (Saltwind): THE GLASS OVERHEAD ═══════════════════════════════
+	-- You have been walking under her. A chrysalis of glass as big as a boat, hung from nothing you can
+	-- see, with something folded up in it that turns to look down.
+	S.chrysalis = function(C)
+		local H, f = C.H, C.foot
+		local glass, edge = rgb(170, 232, 226), C.hue:Lerp(WHITE, 0.5)
+		local up = H * 0.85
+		local fold = { WingR = rz(64), WingL = rz(-64), Head = rx(-40), Body = rx(-20), Torso = rx(-30), Tail = rx(-40), ArmR = rx(80) * rz(-20), ArmL = rx(80) * rz(20) }
+		C:move(0, 0.01, C:feet(V(0, up, 0)))
+		C:pose(0, 0.01, fold)
+		C:still(0, 2.5)
+		C:pose(1.75, 2.15, with(fold, { Head = rx(-8) * ry(24) }), "inOut")
+		C:move(2.75, 3.15, C:feet(V(0, H * 0.02, 0)), "in")
+		C:pose(2.75, 3.0, with(fold, { WingR = rz(20), WingL = rz(-20), LegR = rx(30), LegL = rx(30) }), "out")
+		C:pose(3.15, 3.35, { Torso = rx(-24), Body = rx(-16), Head = rx(-10), WingR = rz(20), WingL = rz(-20) }, "out")
+		C:move(3.3, 3.9, IDENT, "smooth")
+		C:pose(3.6, 4.2, { WingR = rz(-52), WingL = rz(52), Head = rx(6), Torso = rx(6), Body = rx(8) }, "out")
+		C:pose(4.35, 4.6, ROAR, "out")
+		-- the shell: long panes round her, meeting above and below
+		local panes = {}
+		local n = if C.low then 6 else 10
+		local mid = f + UP * (up + H * 0.5)
+		for ring = 0, 1 do
+			for i = 1, n do
+				local a = (i + ring * 0.5) / n * 2 * pi
+				local d = V(cos(a), 0, sin(a))
+				local lean = if ring == 0 then 24 else -24
+				local p = mid + d * (C.R * 0.62 + 1.5) + UP * (H * (if ring == 0 then 0.3 else -0.3))
+				local b = C:block(V(H * 0.24, H * 0.66, 0.24), CFrame.lookAt(p, p + d) * rx(-lean), glass, M.Glass, if i % 3 == 0 then "WedgePart" else "Part", 0.42)
+				table.insert(panes, { b = b, d = d })
+			end
+		end
+		C:block(V(0.3, H * 2, 0.3), F(mid + UP * (H * 1.6)), edge, M.Neon, nil, 0.4)
+		C:shot(1.5, C:out(1.1, 0.35, 0.08), C:out(1.0, 0.28, 0.08), C:p(0.2, 0, 0.3), mid, { ease = "inOut", fov = { 60, 54 } })
+		C:shot(1.25, C:out(0.95, -0.3, 1.0), C:out(0.8, -0.2, 1.1), mid, mid + UP * (H * 0.2), { ease = "smooth", fov = { 50, 42 } })
+		C:shot(0.85, C:out(1.3, 0.5, 0.06), C:out(1.25, 0.46, 0.08), mid - UP * (H * 0.2), C:p(0, 0, 0.4), { ease = "in", fov = { 68, 62 }, roll = { 4, 0 } })
+		C:shot(1.45, C:out(1.2, -0.14, 0.07), C:out(1.05, -0.1, 0.14), C:p(0, 0, 0.5), C:p(0, 0, 0.62), { ease = "out", fov = { 64, 56 } })
+		C:finish(4.45)
+		C.each = function(t: number)
+			C:lights(if t < 2.8 then 0.4 else 0.4 + 0.6 * clamp01((t - 3.0) / 0.8))
+			C:eyes(if t < 1.8 then 0 else clamp01((t - 1.8) / 0.15))
+		end
+		cold(C, 2.8, rgb(206, 236, 232))
+		C:at(0, function()
+			C.key = C:lamp(mid + UP * (H * 0.5), glass, H * 1.8, 2.4)
+			C:sound("holy.chime", mid)
+		end)
+		for i = 0, 2 do
+			C:at(1.8 + i * 0.3, function()
+				C:sound("frost.cracks", mid, { rank = 2, volume = 0.4 + i * 0.15 })
+				C:shards(mid - UP * (H * 0.5), 5, H * 0.04, glass, M.Glass, UP * -4, H * 0.2)
+			end)
+		end
+		C:at(2.75, function()
+			C.broke = true
+			for _, q in panes do
+				C:throw(q.b, q.d * C.rng:NextNumber(14, 40) + UP * C.rng:NextNumber(-4, 16), 6, 3.6)
+			end
+			C:sound("frost.shatter", mid)
+			C:shake(0.5)
+			C:fx("impactFrame", mid, { C.model })
+			C:fx("sparks", mid, H * 0.8)
+		end)
+		C:at(3.15, function()
+			C:sound("boss.crash", f)
+			C:shake(0.8)
+			C:fx("blow", f, 5, { R = math.min(22, H * 0.7), quiet = true })
+		end)
+		show(C, 4.45, { ground = false })
+	end
+
+	-- ══ HAERYUN, THE CINDER DRAKE (Jeju): THE CRATER BREATHES ════════════════════════════
+	-- The lake at the bottom of the crater has no fish in it and is warm to the hand. It begins to
+	-- steam, then it glows, then two horns come up through the middle of it, a street apart.
+	S.crater = function(C)
+		local H, f = C.H, C.foot
+		local hot, stone = rgb(255, 120, 44), rgb(46, 40, 42)
+		local R = math.max(C.R * 1.35, H * 0.8)
+		C:move(0, 0.01, C:feet(V(0, -H * 1.16, 0)))
+		C:pose(0, 0.01, { Head = rx(-10), WingR = rz(56), WingL = rz(-56), ArmR = rx(20), ArmL = rx(20) })
+		C:move(1.55, 2.35, C:feet(V(0, -H * 0.72, 0)), "smooth")
+		C:still(0, 2.6)
+		C:pose(2.35, 2.65, { Head = rx(12), WingR = rz(56), WingL = rz(-56), ArmR = rx(150) * rz(20), ArmL = rx(150) * rz(-20) }, "inOut")
+		C:move(2.8, 3.7, IDENT, "inOut")
+		C:pose(2.8, 3.3, { Torso = rx(-26), Head = rx(-10), WingR = rz(40), WingL = rz(-40), ArmR = rx(60) * rz(44), ArmL = rx(60) * rz(-44) }, "inOut")
+		C:pose(3.6, 4.1, { Torso = rx(4), Head = rx(4), WingR = rz(-50), WingL = rz(50), ArmR = rx(10) * rz(40), ArmL = rx(10) * rz(-40) }, "out")
+		C:pose(4.4, 4.65, with(ROAR, { WingR = rz(-62), WingL = rz(62) }), "out")
+		local lake = C:round(V(1, 0.4, 1), F(f + UP * 0.06), rgb(24, 62, 74), M.Glass, 0.08)
+		local under = C:round(V(1, 0.3, 1), F(f + UP * 0.02), hot, M.Neon, 0.2)
+		local steam = {}
+		for i = 1, if C.low then 4 else 14 do
+			steam[i] = { a = i * 2.4, u = i / 14, b = C:round(V(1, 1, 1), F(f - UP * 9), rgb(214, 208, 204), M.SmoothPlastic, 1) }
+		end
+		C:shot(1.55, C:out(1.35, 0.6, 0.5), C:out(1.2, 0.5, 0.36), C:p(0, 0, 0), C:p(0, 0, 0.05), { ease = "linear", fov = { 58, 52 } })
+		C:shot(1.2, C:out(1.05, -0.14, 0.05), C:out(0.95, -0.1, 0.06), C:p(0, 0, 0.12), C:p(0, 0, 0.24), { ease = "smooth", fov = { 48, 42 } })
+		C:shot(1.05, C:out(1.3, 0.5, 0.06), C:out(1.24, 0.42, 0.1), C:p(0, 0, 0.3), C:p(0, 0, 0.62), { ease = "out", fov = { 68, 62 }, roll = { -4, 0 } })
+		C:shot(1.25, C:out(1.22, -0.12, 0.07), C:out(1.1, -0.06, 0.13), C:p(0, 0, 0.6), C:p(0, 0, 0.66), { ease = "out", fov = { 62, 56 } })
+		C:finish(4.5)
+		C.each = function(t: number)
+			local boil = clamp01((t - 0.4) / 2)
+			local gone = clamp01((t - 2.8) / 0.7)
+			if lake then
+				local w = R * 2 * (1 - gone * 0.25)
+				lake.Size = V(w, 0.4 + 0.3 * boil * sin(t * 17), w)
+				lake.Transparency = 0.08 + 0.5 * boil + 0.42 * gone
+			end
+			if under then
+				local w = R * 1.9 * (0.3 + 0.7 * boil)
+				under.Size = V(w, 0.3, w)
+				under.Color = rgb(90, 22, 12):Lerp(hot, boil * (1 - 0.5 * clamp01((t - 3.9) / 1)))
+			end
+			for _, q in steam do
+				if q.b then
+					local u = (q.u + t * 0.55) % 1
+					local r = R * (0.3 + 0.6 * ((q.a * 0.37) % 1))
+					local s = H * (0.1 + 0.3 * u)
+					q.b.Size = V(s, s, s)
+					q.b.CFrame = F(f + V(cos(q.a) * r, u * H * 0.7, sin(q.a) * r))
+					q.b.Transparency = 1 - 0.32 * boil * sin(u * pi) * (1 - clamp01((t - 3.6) / 0.8))
+				end
+			end
+			C:lights(if t < 2.8 then 0.5 else 0.5 + 0.5 * clamp01((t - 2.9) / 0.7))
+			C:eyes(if t < 2.3 then 0 else clamp01((t - 2.3) / 0.2))
+			if C.key then
+				C.key.Brightness = 4 * boil * (0.85 + 0.15 * sin(t * 11))
+			end
+		end
+		grade(C, { { 0, -0.03, -0.2, 0.14, rgb(212, 224, 236), 0.4 }, { 1.6, -0.05, -0.1, 0.18, rgb(255, 226, 206), 0.45 }, { 3.0, -0.02, 0, 0.2, rgb(255, 220, 196), 0.4 }, { 4.2, 0, 0, 0.12, WHITE, 0.2 } })
+		C:at(0, function()
+			C.key = C:lamp(f + UP * (H * 0.18), hot, H * 2.2, 0)
+			C:sound("wind.night", f)
+		end)
+		for i = 0, 4 do
+			C:at(0.4 + i * 0.35, function()
+				C:sound(if i < 3 then "water.bubble" else "fire.sizzle", f)
+				C:shake(0.05 + i * 0.05)
+			end)
+		end
+		C:at(2.7, function()
+			for s = -1, 1, 2 do
+				C:sound("heavy.hit", C:p(0.2, s * 0.4, 0))
+				C:fx("ground", C:p(0.3, s * 0.42, 0), H * 0.2)
+			end
+			C:shake(0.4)
+		end)
+		C:at(2.95, function()
+			C:sound("water.boom", f)
+			C:sound("fire.explode", f)
+			C:shake(0.8)
+			C:fx("impactFrame", C:p(0, 0, 0.4), { C.model })
+			C:fx("blow", f, 5, { R = math.min(24, H * 0.8), quiet = true })
+			C:shards(f + UP * 2, 22, H * 0.05, stone:Lerp(hot, 0.3), M.CrackedLava, UP * 44, R * 0.6)
+		end)
+		show(C, 4.5, { ground = false })
+	end
 end

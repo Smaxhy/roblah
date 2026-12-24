@@ -1403,7 +1403,7 @@ local function start(item: any): boolean
 		plan:fit(item.budget)
 	end
 	-- (never longer than its kind may be)
-	plan:fit(Cinematics.MAX[kind] or Cinematics.MAX.other)
+	plan:fit(if plan.staging and kind == "worldBoss" then 6 else Cinematics.MAX[kind] or Cinematics.MAX.other)
 	table.sort(plan.cues, function(a, b)
 		return a.t < b.t
 	end)
@@ -2900,6 +2900,17 @@ end
 DIRECT.worldBoss = function(d, S, P)
 	local at = v3(d.at) or (S.me + S.facing * 80)
 	local rank = rankOf(d.rank or 6)
+	-- (the two island bosses come in their own way: client/BossStagingsOwn; the server holds them for it)
+	local Ent, Ways = shared_("BossEntrances"), mod("BossStagings")
+	local way = d.island and Ent and Ent.islands and Ent.islands[d.island]
+	if way and Ways and Ways[way] and d.body and d.body.Parent and (tonumber(d.hold) or 0) >= 5 and S.root and S.alive and not S.short then
+		local color = if d.score then Color3.fromHSV(d.score.hue, 0.7, 1) else RED
+		local words = { style = "slam", rank = rank, color = color, kicker = "ISLAND BOSS", title = d.title, sub = d.sub, hold = 1.4 }
+		P.cardSpec, P.subject, P.ignore = words, d.body, ignoreList({ S.folder, d.body })
+		if filmed(d, S, P, d.body, bossInfo(d, rank, color, words), Ent.ISLAND - 0.2, way, Ways[way]) then
+			return
+		end
+	end
 	local hold = math.clamp(tonumber(d.hold) or 3.6, 3, 3.6)
 	local model = if d.body and d.body.Parent then d.body else modelNear(at, "Boss", 80)
 	local B = bounds(model)

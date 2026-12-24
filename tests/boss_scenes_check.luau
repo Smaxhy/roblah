@@ -138,6 +138,7 @@ local function clear()
 	me, boss = nil, nil
 end
 local n = 0
+local force = nil
 local function setUp(bossId)
 	clear()
 	id, scene = bossId, Scenes.bosses[bossId]
@@ -166,7 +167,7 @@ local function setUp(bossId)
 end
 local function data(over)
 	n += 1
-	local way = Ent.pick(id, scene.kind, scene.theme)
+	local way = force or Ent.pick(id, scene.kind, scene.theme)
 	local d = { kind = "bossIntro", boss = id, theme = scene.theme, staging = way, seen = false, at = boss.root.CFrame.Position, body = boss.model, title = "Boss " .. id, sub = "of the test", rank = scene.rank, monster = scene.kind, hold = Ent.seconds(way, false, false), encounter = "e" .. n, party = 1 }
 	for k, v in over or {} do
 		d[k] = v
@@ -271,6 +272,13 @@ for _, way in ways do
 		continue
 	end
 	local who = bossOf[way]
+	for _, w in Ent.islands do
+		-- (the island bosses aren't in a Gate's book: theirs is played on a body like it)
+		if w == way then
+			who = if way == "crater" then "dragonkin_tyrant" else "bat_matriarch"
+		end
+	end
+	force = way
 	if not check(who ~= nil, way .. ": somebody comes in this way") then
 		continue
 	end
@@ -415,6 +423,7 @@ for _, way in ways do
 	check(low <= parts * 0.75 or parts < 12, string.format("lighter on Low: %d pieces of the set at most, %d on Full", low, parts))
 end
 
+force = nil
 -- ── it changes, and the last blow (client/BossPhases, client/LastBlow) ──
 -- each way a boss changes, each class's end of it, each Monarch's, each way of falling
 local function beat(name, who, over, prepare, fallen)

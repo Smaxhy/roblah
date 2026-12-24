@@ -22,6 +22,8 @@ E.list = {
 	runes = { len = 6.10 },
 	shards = { len = 5.75 },
 	fall = { len = 6.20 },
+	chrysalis = { len = 6 },
+	crater = { len = 6 },
 	snowdrift = { len = 5.57 },
 	ceiling = { len = 5.25 },
 	feast = { len = 5.70 },
@@ -63,6 +65,9 @@ E.own = {
 	trial_boss_2 = "shards",
 	trial_boss_3 = "fall",
 }
+-- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
+E.islands = { saltwind = "chrysalis", jeju = "crater" }
+E.ISLAND = 6.2
 -- a kind's ways in (which: by the boss's own name, so it is always the same one)
 E.kinds = {
 	ant_royal_guard = { "ranks" }, winged_ant = { "bloom", "swoop" }, basilisk = { "burrow", "statue", "feast" }, blade_mantis = { "hunter", "ceiling" },
