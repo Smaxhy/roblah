@@ -138,7 +138,7 @@ return function(mv: (string, string, string, string?) -> any): { any }
 				moves = { mv("aria", "One High Note", "holds a note until something breaks", "stun"), mv("scene", "Change of Scene", "claps twice, and the whole stage is somewhere else") },
 				phase = "The Understudy takes off the mask. There is a better one under it.", start = "Places, please.", hurt = "*a gasp from the empty seats*",
 			},
-			gate = { swirl = { 190, 40, 60 }, rim = { 240, 200, 110 }, hint = "petals" },
+			gate = { swirl = { 190, 40, 60 }, rim = { 240, 200, 110 }, hint = "candles" },
 		},
 		{
 			id = "observatory", name = "The Night Observatory", kind = "an observatory that has been looked back at", like = "clockwork",

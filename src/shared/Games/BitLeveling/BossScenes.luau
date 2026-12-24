@@ -233,6 +233,7 @@ local HEIGHT = {
 	wyvern = 8.619,
 	giant_rat = 1.63, wild_boar = 2.750, fold_dragon = 3.885, mimic = 2.497, abyss_serpent = 15.578, masque_of_the_court = 9.790,
 	grand_orrery = 14.994, duskcrown_stag = 16.224, bone_drake = 9.294, deep_lantern = 9.435, curtain_king = 16.099, hollow_king = 16.769,
+	jester_doll = 4.200, weeping_masque = 3.753, bell_hermit = 3.213, twin_masque = 9.323, planet_wheel = 5.215,
 }
 BossScenes.HEIGHT = HEIGHT
 do
