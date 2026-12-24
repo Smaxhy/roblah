@@ -1976,7 +1976,7 @@ function HunterLive.start(opts: any?)
 	local function statLine(ab: any): string
         local parts={string.format("%d MP",ab.mana),string.format("%.1fs CD",ab.cd)}
         if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
-        if ab.range then table.insert(parts,string.format("%g studs",ab.range)) end
+        if ab.range then table.insert(parts,string.format("%g m",ab.range)) end
         if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end
         if ab.buff and ab.buff.speed then table.insert(parts,string.format("+%d%% speed",math.round((ab.buff.speed-1)*100))) end
 		if ab.heal then
@@ -3862,7 +3862,7 @@ function HunterLive.start(opts: any?)
                 end
             end
         end
-        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 studs.",C.sub) return end
+        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 m.",C.sub) return end
         places=places or {}
         target="Gate "..tostring(closest.id)
         places[target]=v3(closest.pos)
@@ -4017,7 +4017,7 @@ function HunterLive.start(opts: any?)
      if not point then continue end
      local function route() target=name w.close() end
      pin(point,tostring(i)).Activated:Connect(route)
-     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." studs",height=44,selected=target==name,onClick=route})
+     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." m",height=44,selected=target==name,onClick=route})
     end
     end)
    end)

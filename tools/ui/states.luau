@@ -370,7 +370,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 						return g.id
 					end
 				end
-				return "w_a"
+				return "w_warlord_blade_3_s"
 			end)(), face = function(parent)
 				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
 				v.frame.Parent = parent

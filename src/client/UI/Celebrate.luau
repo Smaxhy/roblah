@@ -70,11 +70,11 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 			LayoutOrder = i,
 			ZIndex = 2,
 			Parent = row,
-		}, { Kit.corner(3), Kit.stroke(if today then C.accentHi else C.stroke, 1, 0.2) })
+		}, { Kit.corner(8), Kit.stroke(if today then C.accentHi else C.strokeHi, 1, if today then 0.2 else 0.86) })
 		new("TextLabel", {
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
-			Text = string.format('DAY %d\n<font size="16" face="RobotoMono">+%d</font>', i, amount),
+			Text = string.format('DAY %d\n<font size="17">+%d</font>', i, amount),
 			RichText = true,
 			FontFace = F.displayMed,
 			TextSize = 12,
@@ -124,6 +124,8 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 			end)
 		end)
 	end
+	-- (UI/Layers: the one thing on the screen until it is collected; Backspace collects it)
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(card, { kind = "ask", name = "Daily", close = close, scrim = scrim })
 	Motion.enter(card, 0.92)
 	ctx.sound("unlock")
 	return close

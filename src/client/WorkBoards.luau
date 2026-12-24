@@ -156,11 +156,11 @@ local function ensure(): any
 	tr.Visible = false
 	st.tracker = tr
 	-- a card for the rules of a Red Gate, and for an arc's call
-	local card = make("Frame", { Name = "RulesCard", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08 }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(400, 400) }, card)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, card)
-	st.cardStroke = make("UIStroke", { Color = RED, Transparency = 0.45, Thickness = 1 }, card)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, card)
+	local card = make("Frame", { Name = "RulesCard", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.04 }, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(420, 400) }, card)
+	make("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
+	st.cardStroke = make("UIStroke", { Color = RED, Transparency = 0.55, Thickness = 1 }, card)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, card)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, card)
 	st.card = card
 	-- the chip follows the character's count
@@ -199,18 +199,19 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		end
 	end
 	st.cardStroke.Color = color
-	label(card, title, 18, color, 1, true)
+	label(card, title, 22, color, 1, true)
 	for i, l in lines do
 		label(card, l, 13, C.text, 1 + i)
 	end
 	st.cardSerial = (st.cardSerial or 0) + 1
 	local mine = st.cardSerial
 	if buttons then
-		local row = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 99 }, card)
+		local row = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 99 }, card)
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
 		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
-			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = back, Text = text, TextColor3 = C.text, TextSize = 13, FontFace = F.display, AutoButtonColor = true }, row)
-			make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
+			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.new(0.5, -4, 0, 44), BorderSizePixel = 0, BackgroundColor3 = back, Text = text, TextColor3 = if name == "Yes" then C.onAccent else C.text, TextSize = 14, FontFace = F.uiBold, AutoButtonColor = false }, row)
+			make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+			Motion.attach(b)
 			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
 			b.Activated:Connect(function()
 				if st.cardSerial == mine then
@@ -224,7 +225,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		end
 		button("No", tostring(buttons.no or "NOT NOW"), C.panelHi, 1, buttons.onNo)
 		if buttons.yes then
-			button("Yes", tostring(buttons.yes), color:Lerp(Color3.new(0, 0, 0), 0.45), 2, buttons.onYes)
+			button("Yes", tostring(buttons.yes), C.accent, 2, buttons.onYes)
 		end
 	end
 	card.Visible = true

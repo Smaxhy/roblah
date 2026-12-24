@@ -39,7 +39,7 @@ return function(gui,make,call,C,player,toast,mode)
     cash=button("Buy 1 for 2 million won",2,function() refresh("won") end,"primary")
     gems=button("Buy 1 for 4 crystals",3,function() refresh("crystals") end)
     cash.Visible,gems.Visible=false,false
-    Kit.note(list,"Drink to heal 24% of your health and 10% for friends within 18 studs. Wait 7 seconds between drinks. Once per run, a spare potion can save you at 18% health.",4)
+    Kit.note(list,"Drink to heal 24% of your health and 10% for friends within 18 m. Wait 7 seconds between drinks. Once per run, a spare potion can save you at 18% health.",4)
     refresh(nil)
     return
  end
