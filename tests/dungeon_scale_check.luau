@@ -594,7 +594,7 @@ do
 						end
 					end
 					local m = b.m
-					check(cine and cine.hold == Dungeon.HOLD_MID and cine.title == b.name and type(cine.sub) == "string" and type(cine.at) == "table" and type(cine.look) == "table" and cine.monster == m.kind, "a mid-boss room: cine midBoss, its name, title, monster and hold", cine and cine.title)
+					check(cine and type(cine.hold) == "number" and cine.hold <= 4.1 and cine.hold >= 1.5 and cine.staging and cine.title == b.name and type(cine.sub) == "string" and type(cine.at) == "table" and type(cine.look) == "table" and cine.monster == m.kind, "a mid-boss room: cine midBoss, its name, title, monster and hold", cine and cine.title)
 					check(m.model:GetAttribute("Boss") == true and m.model:GetAttribute("Kind") == m.kind and m.model:GetAttribute("BossName") == b.name, "the mid-boss is marked for the camera (Boss, Kind) and named")
 					check(type(b.name) == "string" and pack.bosses["mid_" .. inst.theme] ~= nil and b.name == pack.bosses["mid_" .. inst.theme].name, "it is the place's own mid-boss (Bosses.luau mid_" .. inst.theme .. ": " .. tostring(b.name) .. ")")
 					-- held: it takes nothing, and does nothing
@@ -602,7 +602,7 @@ do
 					local through = D.guardHit(m, 5000)
 					m.hum:TakeDamage(5000)
 					midHeld = through == 0 and m.hum.Health == hp0 and m.model:FindFirstChild("Intro") ~= nil
-					T.now += Dungeon.HOLD_MID + 0.1
+					T.now += (cine and cine.hold or 4) + 0.1
 					step(1)
 					local through2 = D.guardHit(m, 10)
 					midOpen = through2 == 10 and m.model:FindFirstChild("Intro") == nil
@@ -674,7 +674,7 @@ do
 				cine = d
 			end
 		end
-		check(cine and cine.hold == Dungeon.HOLD_BOSS and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
+		check(cine and type(cine.hold) == "number" and cine.hold <= 7.5 and cine.hold >= 4 and cine.staging and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
 		if boss then
 			local m = boss.m
 			check(m.model:GetAttribute("Boss") == true and m.model:GetAttribute("Kind") == m.kind, "the boss is marked for the camera (Boss, Kind)")
@@ -696,7 +696,7 @@ do
 			local proot = player.Character.HumanoidRootPart
 			put(proot, CFrame.new(m.model.PrimaryPart.Position + Vector3.new(0, 0, 3)))
 			MonsterAI.step(m, player, "player", proot.Position, 3, ctx)
-			step(math.floor((Dungeon.HOLD_BOSS - 0.6) / 0.25))
+			step(math.floor((cine.hold - 0.6) / 0.25))
 			local bossMarks = 0
 			for _, d in sentSince(nB, "telegraph") do
 				if d.source == "boss" then
@@ -732,13 +732,17 @@ do
 				m.hum.Health = m.hum.MaxHealth * (1 - f / 10)
 				step(1)
 				phases[boss.phase] = true
+				-- (each change is shown first, the fight held for it)
+				while inst.intro and T.now < inst.intro.untilT do
+					step(1)
+				end
 			end
 			local count = 0
 			for _ in phases do
 				count += 1
 			end
 			check(count == boss.phases, string.format("hurt, it goes through all %d of its phases", boss.phases))
-			for _ = 1, 4 do
+			for _ = 1, 10 do -- (its last blow is shown first: 3.1 s)
 				for _, x in alive(room) do
 					x.hum.Health = 0
 				end
