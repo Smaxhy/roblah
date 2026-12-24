@@ -97,7 +97,11 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 	end
 	local wide = (content :: any).AbsoluteSize.X >= 640
 	if #(L.options or {}) > 0 then
-		Kit.section(content, "What comes first", nextOrder(), if L.first then L.first.line else "It rises every year. The rest waits a little.")
+		local hint = if L.first then L.first.line else "It rises every year. The rest waits a little."
+		Kit.section(content, "What comes first", nextOrder(), if wide then hint else nil)
+		if not wide then
+			Kit.note(content, hint, nextOrder()) -- (a phone has no room beside the heading)
+		end
 		if L.ask then
 			Kit.note(content, L.ask, nextOrder())
 		end

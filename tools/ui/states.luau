@@ -379,6 +379,32 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	return menu
 end
 -- (and back to the life's own screens)
+-- a notice over the walked city, on the layer and in the place it has there
+function States.notice(h, n)
+	local Alerts, Notices, HudSlots = h.ui("Alerts"), h.require(h.clientRoot.Notices), h.require(h.clientRoot.HudSlots)
+	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	gui.Name = "UiShotNotice"
+	gui.DisplayOrder = 46
+	gui.Parent = h.gui
+	Notices.clear()
+	Alerts.mount(gui)
+	local L = HudSlots.layout(h.device.width, h.device.height, { has = {}, touch = h.device.touch })
+	Alerts.setTop(L.alertsTop)
+	Notices.send(n)
+	h.wait(0.6)
+end
+function States.noticeOff(h)
+	h.require(h.clientRoot.Notices).clear()
+	local gui = h.realPlayerGui:FindFirstChild("UiShotNotice")
+	if gui then
+		gui:Destroy()
+	end
+	local toasts = h.realPlayerGui:FindFirstChild("LifeSimToast")
+	if toasts then
+		h.ui("Alerts").mount(h.wrap(toasts:FindFirstChild("Column")))
+	end
+	States.combatOff(h)
+end
 function States.combatOff(h)
 	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if over then
@@ -1123,6 +1149,32 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			States.cityMenu(h, "city", nil)
+		end,
+	},
+	{
+		name = "city-notice",
+		note = "A busy street: what an important notice looks like while you walk (one small card under the plate, with its answer on it).",
+		pack = "BitLeveling",
+		after = States.noticeOff,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+			h.combatHud:setQuiet(false)
+			States.notice(h, { text = "Han Jae-won invited you to a raid.", title = "Raid invite", icon = "tab.crew", level = "important", tone = "info", actions = { { text = "Answer", onClick = function() end }, { text = "Not now" } } })
+		end,
+	},
+	{
+		name = "fight-notice",
+		note = "A fight: the answer to a press that did nothing is one line beside the moves; with a menu open it is a card.",
+		pack = "BitLeveling",
+		after = States.noticeOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			hud.s.moment = nil
+			if hud.live then
+				hud.live.frame:Destroy()
+				hud.live = nil
+			end
+			hud:tell("In combat, 8s remaining", "warning")
 		end,
 	},
 	{
