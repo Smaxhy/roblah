@@ -2250,9 +2250,17 @@ function App.start()
 				if not life then
 					return nil
 				end
-				local look = life.appearance
+				local look, weapon = life.appearance, nil
+				for _, g in life.gear or {} do
+					if g.slot == "weapon" then
+						weapon = g.id
+					end
+				end
 				return {
 					age = life.age,
+					name = tostring(life.first or "") .. " " .. tostring(life.last or ""),
+					money = Format.moneyShort(life.money),
+					weapon = weapon,
 					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
@@ -3594,7 +3602,7 @@ function App.start()
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end
-				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "HunterCornerGui" } do
 					local at = playerGui:FindFirstChild(g)
 					local o = at and at:FindFirstChild(name, true)
 					if o and o:IsA("GuiObject") and onScreen(o) then
@@ -3904,7 +3912,13 @@ end
 					end
 				end
 				if out then
-					if small then
+					-- (asked each time: a window measured before its first frame said a phone was wide, and
+					-- MOD lay under Roblox's own buttons)
+					local w = quickGui.AbsoluteSize.X
+					local thin = if w > 1 then w < 700 else small
+					city.box.UIListLayout.HorizontalAlignment = if thin then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
+					if thin then
+						city.box.AnchorPoint = Vector2.zero
 						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
 						city.box.Visible = not Layers.up()
 					else

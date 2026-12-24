@@ -124,7 +124,7 @@ return function(f,ch,gui,color)
         bar.Size=UDim2.new(charge,0,0,3)
         bar.BackgroundColor3=if cooling then Theme.tint.orange else color
         local status=if f.landing then "LANDING" elseif f.braking then "BRAKE" elseif cooling then "RECHARGE" elseif f.surge then "BOOST" elseif v.Y < -22 then "DIVE" elseif v.Magnitude>2 then "GLIDE" else "HOVER"
-        meter.Text=string.format("%s    %d studs/s    %d%%",status,math.floor(v.Magnitude),math.floor(charge*100))
+        meter.Text=string.format("%s    %d m/s    %d%%",status,math.floor(v.Magnitude),math.floor(charge*100))
         if f.surge and v.Magnitude>55 then
             local offset=root.CFrame.RightVector*3.2+root.CFrame.UpVector*math.sin(os.clock()*15)
             for _,sign in {-1,1} do
