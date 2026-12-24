@@ -938,7 +938,7 @@ function GateAccess.live(GA: any, L: any)
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		local slot = table.find(life.queue,id)
         if slot then table.remove(life.queue,slot) table.insert(life.queue,1,id) end
-        sim:advance(life, report)
+        sim:advance(life, report, true)
         -- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
 		local goIndex = nil
 		local ev = sim.eventsById[id]
@@ -1016,6 +1016,8 @@ function GateAccess.live(GA: any, L: any)
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				if S.leaveResidence then S.leaveResidence(player) end
+				local homes = S.HunterLive and S.HunterLive.homes
+				if homes then homes.forget(player) end
                 local at = inc.pos + Vector3.new(22, 3, 18)
 				pcall(function()
 					player:RequestStreamAroundAsync(at)
@@ -1040,7 +1042,7 @@ function GateAccess.live(GA: any, L: any)
 				local acc = G.access(sim, life, li)
 				local kind = if acc.route == "guild" then "guild" elseif acc.route == "roster" then "roster" elseif acc.route == "auction" then "auction" elseif acc.route == "owned" then "owned" elseif acc.route == "licence" then "licence" else "near"
 				if G.wants(gd, kind) then
-					lastAlert[player] = now
+					lastAlert[player] = if inc.posted then lastAlert[player] else now
 					local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
 					local text = string.format("%s Gate at %s: %s. %s", rw, tostring(inc.label), if inc.ownerShort then ("licensed to " .. inc.ownerShort) elseif inc.auction then "licence at auction" else "on the Association roster", acc.how)
 					local a = G.addAlert(life, {
@@ -1053,7 +1055,7 @@ function GateAccess.live(GA: any, L: any)
 					-- into, near, and the city hasn't just spoken: CityVoice)
 					local voice = S.HunterLive and S.HunterLive.voice
 					local own = kind == "owned" or kind == "licence" or kind == "roster" or kind == "guild"
-					local loud = voice == nil or acc.ok and voice.may(player) and voice.fits(player, { rank = inc.readRank, at = inc.pos, big = own })
+					local loud = not inc.posted and (voice == nil or acc.ok and voice.may(player) and voice.fits(player, { rank = inc.readRank, at = inc.pos, big = own }))
 					if loud and voice then
 						voice.took(player)
 					end
@@ -1070,7 +1072,7 @@ function GateAccess.live(GA: any, L: any)
 				inc.key = liveKey(inc)
 				-- the big and the odd ones go to auction (when there's a raid to wait for); the rest
 				-- are a city guild's, or the roster's
-				local big = (inc.readRank or 1) >= 4
+				local big = (inc.readRank or 1) >= 4 and not inc.posted -- (a posted one is on the roster)
 				if big and not inc.broke and not inc.unseen and inc.at and inc.at.raid and ((inc.readRank or 1)>=5 or math.random()<.65) then
 					G.setOwner(inc, nil)
 					inc.auction = true

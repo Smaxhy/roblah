@@ -13,7 +13,7 @@
 		AbilitySfx.proc(d, draw?)     -- fx "proc": a weapon buff's proc or a combo; draw (CombatFx.proc)
 		                                 runs hushed, so its stock sounds don't double these
 		AbilitySfx.dmg(d)             -- fx "dmg": a move's blow landing on one more foe
-		AbilitySfx.cooldown(slot, left), AbilitySfx.noMana(slot)    -- the skill bar's blips
+		AbilitySfx.cooldown(slot, left), AbilitySfx.noMana(slot), AbilitySfx.notReady(slot)    -- the skill bar's blips
 		AbilitySfx.cue(move, beat) -> layers    -- what a beat plays (beat: windup, release, impact, tail)
 		AbilitySfx.procCue(kind, combo?) -> layers
 
@@ -298,6 +298,7 @@ AbilitySfx.COMBO = COMBO
 local UI = {
 	ready = { { "ab.ui.ready", 0.8 }, { "ab.ui.ready.chime", 0.5, 1.1, 0.03 } },
 	noMana = { { "ab.ui.nomana", 1 }, { "ab.ui.fizzle", 0.6, 1, 0.02 } },
+	notReady = { { "ab.ui.nomana", 0.7, 1.35 }, { "ab.ui.nomana", 0.5, 1.2, 0.07 } },
 }
 AbilitySfx.UI = UI
 local SLOT_PITCH = { Q = 1, E = 1.06, R = 1.12, T = 1.18, G = 0.9 }
@@ -971,6 +972,27 @@ function AbilitySfx.play(d: any): boolean
 		channel(P, if P.group == "zone" and not SELF_SHAPES[P.ab.shape or ""] then P.to else P.at, seconds)
 	end
 	local list, wait = landing(P)
+	-- (the last instant before your own ultimate lands is near silence, the music with it; then all of
+	-- it at once, and the hand feels it)
+	if P.big and P.mine then
+		local hush = math.min(0.16, wait - 0.04)
+		if hush >= 0.05 then
+			task.delay(wait - hush, function()
+				local Wd = world()
+				if Wd and Wd.breath then
+					pcall(Wd.breath, hush)
+				end
+			end)
+		end
+		task.delay(wait, function()
+			pcall(function()
+				(require(script.Parent:FindFirstChild("HitSfx") :: any) :: any).touch("ultimate")
+			end)
+		end)
+		pcall(function()
+			(require(script.Parent:FindFirstChild("Sfx") :: any) :: any).duck(0.75, wait + 1.4)
+		end)
+	end
 	local impact = AbilitySfx.cue(P.ab, "impact", P.o)
 	local minor = expand({ { "@impact", 0.7 }, { "#hit", 0.5 } }, EL[P.key].magic, weightOf(P.tier), nil)
 	task.delay(wait, function()
@@ -1109,6 +1131,14 @@ function AbilitySfx.noMana(slot: string?)
 	AbilitySfx.start()
 	if rate("ui:noMana", 3) then
 		playCue(AbilitySfx.uiCue("noMana"), nil, { volume = 1, pitch = 1, prio = 3 })
+	end
+end
+
+-- pressed while it is still cooling, or with no dodge left: two dull ticks, never a buzzer
+function AbilitySfx.notReady(_slot: string?)
+	AbilitySfx.start()
+	if rate("ui:notReady", 3) then
+		playCue(AbilitySfx.uiCue("notReady"), nil, { volume = 0.7, pitch = 1, prio = 2 })
 	end
 end
 

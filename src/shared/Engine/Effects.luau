@@ -79,7 +79,7 @@ function Effects.statDelta(engine, life, key: string, d: number, ctx, chance: (n
 		if mult ~= 1 then
 			d = -math.max(1, math.floor(-d * mult + 0.5))
 		end
-		if pk.hunterWorld and life.difficulty=="crisis" and life.age<=12 then
+		if pk.hunterWorld and life.age<=12 and engine:hardWorld(life) then
     d=math.max(d,-math.max(0,math.min(12,before-5)))
    end
    hitMult = mult
@@ -107,6 +107,12 @@ function Effects.bondDelta(engine, life, d: number, chance: (number) -> boolean,
 		d += math.floor(x) + (if chance(x - math.floor(x)) then 1 else 0)
 	end
 	return d
+end
+
+-- (pack.lifeLoops) money in the life's own size: means = -1 is about a third of a year's money
+function Effects.meansOf(engine, life, result): number
+	local loops = engine.pack.lifeLoops
+	return if loops and type(result.means) == "number" then loops.sum(life, result.means) else 0
 end
 
 -- What a result's money comes to, the rolled part aside: pay by the year (paycheck) and pay
@@ -183,8 +189,8 @@ function Effects.preview(engine, life, result, extraCtx)
 			local d = Effects.bondDelta(engine, life, pick(result.bond), chance)
 			note("bond", Util.clamp(target.bond + d, 0, 100) - target.bond)
 		end
-		if result.money ~= nil or result.wage ~= nil or (result.paycheck and life.career) then
-			note("money", pick(result.money) + Effects.payOf(engine, life, result, if result.wage ~= nil then pick(result.wage) else nil))
+		if result.money ~= nil or result.means ~= nil or result.wage ~= nil or (result.paycheck and life.career) then
+			note("money", pick(result.money) + Effects.meansOf(engine, life, result) + Effects.payOf(engine, life, result, if result.wage ~= nil then pick(result.wage) else nil))
 		end
 	end
 	return out
@@ -381,8 +387,8 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		end
 	end
 
-	if result.money ~= nil then
-		local d = Rng.roll(life, result.money)
+	if result.money ~= nil or result.means ~= nil then
+		local d = (if result.money ~= nil then Rng.roll(life, result.money) else 0) + Effects.meansOf(engine, life, result)
 		if d ~= 0 then
 			life.money += d
 			deltas.money = (deltas.money or 0) + d
@@ -687,7 +693,7 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		engine:push(life, report, entry)
 	end
 
-	if pack.hunterWorld and life.difficulty=="crisis" and life.age<=12 and (result.die or life.stats[engine.vital]<=0) then
+	if pack.hunterWorld and life.age<=12 and engine:hardWorld(life) and (result.die or life.stats[engine.vital]<=0) then
   life.stats[engine.vital]=math.max(18,life.stats[engine.vital])
   engine:push(life,report,{kind="system",text="A rescue team pulled you out. Rest before you go back."})
  elseif result.die then

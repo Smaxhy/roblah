@@ -415,11 +415,14 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	return true, log
 end
 
-local RUNS = 60
+-- (a crew of twelve is what the numbers are set by: enough operations that chance moves the answer by
+-- two in a hundred, not ten; the others only need a rough one)
+local RUNS, RUNS12 = 60, 300
 local function rate(kind: string, count: number): (number, string)
 	local won, falls, lost, mins, stages, share, lordAt = 0, 0, 0, 0, {}, 0, 0
+	local runs = if count == 12 then RUNS12 else RUNS
 	for _, arc in Data.ORDER do
-		for i = 1, RUNS do
+		for i = 1, runs do
 			local ok, log = operation(kind, count, arc, i * 31 + count)
 			won += if ok then 1 else 0
 			falls += log.falls
@@ -433,7 +436,7 @@ local function rate(kind: string, count: number): (number, string)
 			end
 		end
 	end
-	local all = RUNS * #Data.ORDER
+	local all = runs * #Data.ORDER
 	local where = {}
 	for k, n in stages do
 		table.insert(where, string.format("%s %.0f%%", k, n / all * 100))
@@ -458,7 +461,7 @@ if #tries > 0 then
 	end
 	return
 end
-print("whole operations, " .. RUNS * 2 .. " each, fixed seeds")
+print("whole operations, " .. RUNS * 2 .. " each (" .. RUNS12 * 2 .. " for twelve), fixed seeds")
 local out: any = { typical = {}, prepared = {} }
 for _, kind in { "typical", "prepared" } do
 	for _, n in { 4, 6, 7, 8, 10, 12, 16 } do

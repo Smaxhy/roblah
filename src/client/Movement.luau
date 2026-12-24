@@ -160,7 +160,7 @@ function Movement.start(opts: any?)
 		return res
 	end
 
-	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 42, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	local function toast(text: string, color: Color3?)
 		-- (one notice stack for the whole game: UI/Alerts. This label is only the fallback.)
 		local sent = pcall(function()
@@ -188,7 +188,7 @@ function Movement.start(opts: any?)
 			TextSize = 14,
 			ZIndex = 5,
 		}, gui)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, l)
+		make("UICorner", { CornerRadius = UDim.new(0, 5) }, l)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, l)
 		make("UISizeConstraint", { MaxSize = Vector2.new(560, 120) }, l)
 		task.delay(4, function()
@@ -211,7 +211,7 @@ function Movement.start(opts: any?)
 		Text = "UPGRADE",
 		TextColor3 = Theme.colors.text,
 		FontFace = Theme.fonts.display,
-		TextSize = 15,
+		TextSize = 14,
 		Visible = false,
 		ZIndex = 4,
 	}, gui)
@@ -233,7 +233,7 @@ function Movement.start(opts: any?)
 				short = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact()
 			end)
 			pill.Text = (if short then "UP " else "UPGRADE ") .. tostring(ladder.nextMark or "")
-			pill.TextSize = if short then 13 else 15
+			pill.TextSize = if short then 13 else 14
 		end
 	end
 	Movement.paintPill = paintPill
@@ -246,7 +246,7 @@ function Movement.start(opts: any?)
 		end
 	end)
 	local Panel: any = nil
-	local function openPanel()
+	local function openPanel(host: Instance?)
 		if not Panel then
 			local ok, mod = pcall(function()
 				return require(script.Parent:WaitForChild("UI"):WaitForChild("LadderPanel"))
@@ -261,7 +261,8 @@ function Movement.start(opts: any?)
 			Panel.close()
 			return
 		end
-		Panel.open(gui, {
+		-- (on the walk's own screen, beside the skill tree and the moves: client/UI/PageTabs)
+		Panel.open(host or gui.Parent:FindFirstChild("HunterLiveGui") or gui, {
 			call = call,
 			toast = toast,
 			onClose = function()
@@ -271,9 +272,18 @@ function Movement.start(opts: any?)
 					paintPill()
 				end
 			end,
+			-- (the trial is a card in your life: straight there, not left standing in the city)
+			onTrial = function()
+				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
+				if live.goLife then
+					live.goLife()
+				end
+			end,
 		})
 	end
-	pill.Activated:Connect(openPanel)
+	pill.Activated:Connect(function()
+		openPanel() -- (not the press itself: it isn't a screen to open on)
+	end)
 
 	-- ── flight ──
 	local flying: any = nil
@@ -520,6 +530,10 @@ function Movement.start(opts: any?)
 	end)
 
 	-- ── the keys ──
+	local function midFight(): boolean
+		local ch = Players.LocalPlayer.Character
+		return ch ~= nil and (tonumber(ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow()
+	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -540,7 +554,10 @@ function Movement.start(opts: any?)
 		elseif is("form", "Z") then
 			task.spawn(goForm)
 		elseif is("upgrade", "U") then
-			openPanel()
+			-- (never out of the middle of a fight: client/CombatInput keeps the rest of the panels shut)
+			if not midFight() then
+				openPanel()
+			end
 		elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 			up = true
 		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then

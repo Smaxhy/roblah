@@ -1,6 +1,6 @@
 --[[
 	GETTING ROUND THE WALKED CITY: the taxi (server/HunterLive/Travel.luau) and the home's front
-	door (server/HunterLive/Homes.luau), on the real city (server/HunterLive/Map.luau, built on
+	door (Hunter/HomeLook), on the real city (server/HunterLive/Map.luau, built on
 	@lune/roblox instances).
 		lune run tests/travel_check
 	  1. every taxi stop is in this city, on the ground, inside the city's wall, in the open
@@ -58,7 +58,7 @@ Loader.globals = {
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Map = Loader.require(server.HunterLive.Map)
 local Travel = Loader.require(server.HunterLive.Travel)
-local Homes = Loader.require(server.HunterLive.Homes)
+local HomeLook = Loader.require(shared.Hunter.HomeLook)
 local Gear = Loader.require(shared.Games.BitLeveling.Gear)
 
 local failures = 0
@@ -129,18 +129,22 @@ end
 check(ids.hq and ids.market and ids.plaza, "the HQ, Market Street and the Plaza are stops")
 
 print("2. the home's front door")
-local door = Homes.pickDoor(Map)
-check(door ~= nil, "there is a street door for the home")
+local lot = Map.lots and Map.lots.home_rooftop
+check(lot ~= nil, "the first home has a lot")
 local street = nil
-if door then
-	local d = Map.districtAt(door.door)
+if lot then
+	local d = Map.districtAt(lot.at.Position)
 	check(d and d.id == "southbank", "on the South Bank", d and d.id)
-	street = Homes.streetFor(door)
-	local open, what = inTheOpen(street.Position - Vector3.new(0, 3, 0))
-	check(open, "out of the door you stand in the open", what)
-	local out = street.Position - door.door
-	check(out:Dot(door.dir) > 3 and out:Dot(door.dir) < 8, "a few studs out in front of the door")
-	check(street.LookVector:Dot(door.dir) > 0.99, "facing the road")
+	for _, id in HomeLook.ORDER do
+		local at = Map.lots[id] and Map.lots[id].at
+		check(at ~= nil, id .. " has a lot")
+		if at then
+			local out = HomeLook.street(at, id)
+			local open, what = inTheOpen(out.Position - Vector3.new(0, 3, 0))
+			check(open, id .. ": out of the door you stand in the open", what)
+		end
+	end
+	street = HomeLook.street(lot.at, "home_rooftop")
 	local withHome = Travel.list(Map, street)
 	check(withHome[1] and withHome[1].id == "home", "with a home, it is the first stop")
 end

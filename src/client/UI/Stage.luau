@@ -1052,7 +1052,7 @@ local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: n
 		Name = "SceneArt",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		BackgroundColor3 = Color3.fromRGB(10, 12, 18),
+		BackgroundColor3 = Theme.tint.shade,
 		BorderSizePixel = 0,
 		ZIndex = z,
 	})
@@ -1126,7 +1126,7 @@ function Stage.diorama(ctx: any, parent: Instance, scene: string?, seed: number?
 	local vf = new("ViewportFrame", {
 		Name = "SceneArt",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(10, 12, 18),
+		BackgroundColor3 = Theme.tint.shade,
 		BorderSizePixel = 0,
 		ZIndex = (parent :: any).ZIndex or 1,
 	})
@@ -1434,18 +1434,18 @@ function Stage._play(ctx, layer: Instance, spec)
 		Kit.list(2, Enum.FillDirection.Vertical, Enum.HorizontalAlignment.Center),
 	})
 	local subWho = Kit.caps({ Text = "", FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, ZIndex = Z + 7, Parent = sub })
-	local subLine = Kit.text({ Text = "", FontFace = F.serif, TextSize = 20, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, LayoutOrder = 2, ZIndex = Z + 7, Parent = sub })
+	local subLine = Kit.text({ Text = "", FontFace = F.serif, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, LayoutOrder = 2, ZIndex = Z + 7, Parent = sub })
 	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.3, Parent = subLine })
-	local plate = new("Frame", { Name = "Plate", BackgroundColor3 = Color3.fromRGB(10, 10, 14), BackgroundTransparency = 0.15, BorderSizePixel = 0, Position = UDim2.new(0, -320, 0.66, 0), Size = UDim2.fromOffset(300, 58), ZIndex = Z + 7, Parent = root }, { Kit.padding(8, 12, 8, 18) })
+	local plate = new("Frame", { Name = "Plate", BackgroundColor3 = Theme.tint.shade, BackgroundTransparency = 0.15, BorderSizePixel = 0, Position = UDim2.new(0, -320, 0.66, 0), Size = UDim2.fromOffset(300, 58), ZIndex = Z + 7, Parent = root }, { Kit.padding(8, 12, 8, 18) })
 	local plateEdge = new("Frame", { BackgroundColor3 = C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 5, 1, 0), Position = UDim2.fromOffset(-18, -8), ZIndex = Z + 8, Parent = plate })
 	plateEdge.Size = UDim2.new(0, 5, 1, 16)
-	local plateName = Kit.text({ Text = "", FontFace = F.display, TextSize = 24, TextColor3 = C.text, Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.None, ZIndex = Z + 8, Parent = plate })
+	local plateName = Kit.text({ Text = "", FontFace = F.display, TextSize = 22, TextColor3 = C.text, Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.None, ZIndex = Z + 8, Parent = plate })
 	local plateSub = Kit.caps({ Text = "", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 8, Parent = plate })
 	local slam = Kit.text({ Name = "Slam", Text = "", FontFace = F.display, TextSize = 120, TextColor3 = C.text, TextTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(1, 0.3), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 9, Parent = root })
 	local slamScale = new("UIScale", { Scale = 1, Parent = slam })
 	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 3, Transparency = 0.2, Parent = slam })
 	local flash = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z + 10, Parent = root })
-	local skipHint = Kit.caps({ Text = "TAP TO SKIP", FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -10), Size = UDim2.fromOffset(160, 14), ZIndex = Z + 9, Parent = root })
+	local skipHint = Kit.caps({ Text = "TAP TO SKIP", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -10), Size = UDim2.fromOffset(160, 14), ZIndex = Z + 9, Parent = root })
 	skipHint.TextTransparency = 0.3
 
 	-- the camera, and the shots it can take

@@ -1124,6 +1124,11 @@ do
 	DEFS["slot.back"] = { c = { 196, 206, 226 }, ops = { L(12, 7, 20.5, 3.5), L(20.5, 3.5, 20, 11), L(20, 11, 16.5, 13), L(16.5, 13, 15.5, 17), L(15.5, 17, 12, 19.5), L(12, 7, 3.5, 3.5), L(3.5, 3.5, 4, 11), L(4, 11, 7.5, 13), L(7.5, 13, 8.5, 17), L(8.5, 17, 12, 19.5), L(12, 4, 12, 21) } }
 	DEFS["slot.feet"] = { c = { 196, 206, 226 }, ops = { L(7, 3.5, 13.5, 3.5), L(13.5, 3.5, 13.5, 12), L(13.5, 12, 20, 15.5), L(20, 15.5, 20, 20.5), L(20, 20.5, 7, 20.5), L(7, 20.5, 7, 3.5), L(7, 17, 20, 17) } }
 	DEFS["slot.ring"] = { c = { 196, 206, 226 }, ops = { { t = "R", x = 12, y = 15, w = 11, h = 11, i = "l", s = "n", o = 1 }, A(12, 6, 4.6, 4.6, 45) } }
+	DEFS["slot.shoulders"] = { c = { 196, 206, 226 }, ops = { L(2.5, 16, 3.5, 9), L(3.5, 9, 8, 5), L(8, 5, 11, 6.5), L(11, 6.5, 10, 16), L(10, 16, 2.5, 16), L(21.5, 16, 20.5, 9), L(20.5, 9, 16, 5), L(16, 5, 13, 6.5), L(13, 6.5, 14, 16), L(14, 16, 21.5, 16), L(3, 12.5, 10.4, 12.5), L(13.6, 12.5, 21, 12.5) } }
+	DEFS["slot.arms"] = { c = { 196, 206, 226 }, ops = { L(7, 3, 17, 3), L(17, 3, 17, 21), L(17, 21, 7, 21), L(7, 21, 7, 3), L(5.5, 9, 18.5, 9), L(18.5, 9, 18.5, 14), L(18.5, 14, 5.5, 14), L(5.5, 14, 5.5, 9), A(12, 11.5, 2.6, 2.6, 45) } }
+	DEFS["slot.chest"] = { c = { 196, 206, 226 }, ops = { L(5, 4, 19, 4), L(19, 4, 20, 20), L(20, 20, 4, 20), L(4, 20, 5, 4), L(6, 4.5, 18.5, 17), L(18, 4.5, 5.5, 17), A(12, 11, 4.4, 4.4, 45) } }
+	DEFS["slot.legs"] = { c = { 196, 206, 226 }, ops = { L(6, 3, 18, 3), L(18, 3, 16.5, 21), L(16.5, 21, 7.5, 21), L(7.5, 21, 6, 3), L(6.5, 8, 17.5, 8), L(6.8, 11.5, 17.2, 11.5), L(13, 8, 13, 16), L(13, 16, 17, 16), L(17, 16, 17.4, 8) } }
+	DEFS["slot.aura"] = { c = { 196, 206, 226 }, ops = { { t = "R", x = 12, y = 12, w = 9, h = 9, i = "l", s = "n", o = 1 }, A(12, 3.5, 3, 3, 45), A(12, 20.5, 3, 3, 45), A(3.5, 12, 3, 3, 45), A(20.5, 12, 3, 3, 45) } }
 	DEFS["slot.charm"] = { c = { 196, 206, 226 }, ops = { L(8, 6, 16, 6), L(16, 6, 16, 20.5), L(16, 20.5, 8, 20.5), L(8, 20.5, 8, 6), L(12, 2.5, 12, 6), A(12, 13, 4, 4, 45) } }
 	for _, name in { "faction.pinky", "faction.kurokumo", "faction.rats", "faction.blade", "faction.head", "faction.outskirts" } do
 		table.insert(ORDER, name)
@@ -1399,7 +1404,7 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 			BorderSizePixel = 0,
 			Parent = holder,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(0, 2) }),
+			Kit.corner(3),
 			new("UIStroke", { Color = tint, Thickness = 1.2, Transparency = 0.25 }),
 			new("UIGradient", { Rotation = 45, Color = ColorSequence.new(tint:Lerp(Color3.new(1, 1, 1), 0.1), Color3.new(1, 1, 1)), Transparency = NumberSequence.new(0.55, 0) }),
 		})
@@ -1412,7 +1417,7 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 			BackgroundTransparency = 1,
 			Parent = plate,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(0, 3) }),
+			Kit.corner(3),
 			new("UIStroke", { Color = tint, Thickness = 1, Transparency = 0.78 }),
 		})
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)

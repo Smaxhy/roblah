@@ -64,6 +64,8 @@ def encode(P, N, C, T):
     q = np.clip(np.round(((P - mid) / size + 0.5) * 65535), 0, 65535).astype("<u2")
     import struct
 
+    import pack_kit as pk
+
     out = bytearray(struct.pack("<BBHII", 1, 64, 0, len(P), len(T)))
     for k in range(3):
         out += q[:, k].tobytes()
@@ -81,6 +83,71 @@ def encode(P, N, C, T):
     raw = bytes(out)
     packed = pk.deflate(raw)
     return {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(P), "nt": len(T), "mid": mid, "size": size}
+
+
+HAIR = os.path.join(HERE, "..", "out", "hair.pickle")
+
+
+# (a top that hangs out over shaved sides: the crown goes round the top)
+OVERHANG = {"hair_curly_fade": 0.96, "hair_high_top": 0.94}
+
+
+def brow_of(e):
+    """how far out a cut stands round the head where a circlet or a crown sits (y 0.2 to 0.6)"""
+    g = (np.asarray(e["g"]) / 4095 - 0.5) * np.asarray(e["size"]) + np.asarray(e["mid"])
+    m = (g[:, 1] > 0.2) & (g[:, 1] < 0.6)
+    g = g[m]
+    if len(g) < 12:
+        return 0.65
+    a, r = np.degrees(np.arctan2(g[:, 0], -g[:, 2])), np.hypot(g[:, 0], g[:, 2])
+    out = [np.sort(r[abs(a - c) < 15])[-4:].mean() for c in range(-75, 76, 15) if (abs(a - c) < 15).any()]
+    return float(np.percentile(out, 50))
+
+
+def sides_of(e):
+    """where the hair ends beside the face (what hangs from an ear), at the temple (a feather there)
+    and at the back (a ribbon)"""
+    g = (np.asarray(e["g"]) / 4095 - 0.5) * np.asarray(e["size"]) + np.asarray(e["mid"])
+    t = g[np.asarray(e["tri"])]
+    w = np.random.default_rng(5).dirichlet((1, 1, 1), 12)  # (points on its faces, not its corners alone)
+    p = np.concatenate([g, np.einsum("ij,tjk->tik", w, t).reshape(-1, 3)])
+    j = p[(p[:, 1] > -0.15) & (p[:, 1] < 0.2) & (p[:, 2] > -0.68) & (p[:, 2] < -0.42)]
+    s = p[(p[:, 1] > 0.08) & (p[:, 1] < 0.6) & (p[:, 2] > -0.57) & (p[:, 2] < -0.2)]
+    k = p[(abs(p[:, 0]) < 0.4) & (p[:, 1] > 0.05) & (p[:, 1] < 0.6) & (p[:, 2] > 0)]
+    return (float(np.percentile(abs(j[:, 0]), 96)) if len(j) > 20 else 0.62), (float(np.percentile(abs(s[:, 0]), 92)) if len(s) > 20 else 0.62), (float(np.percentile(k[:, 2], 96)) if len(k) > 20 else 0.62)
+
+
+def encode_hair(e):
+    """a haircut: places on a grid of 4096 (no normals: Garb.shape works them out), a shade each, how
+    much of a dyed tip (0..15) and whether of a dyed streak; its triangles as the clothes' are"""
+    import struct
+
+    import pack_kit as pk
+
+    new, order = {}, []
+    for i in e["tri"].reshape(-1).tolist():
+        if i not in new:
+            new[i] = len(order)
+            order.append(i)
+    g, c = e["g"][order], e["paint"][order]
+    out = bytearray(struct.pack("<BBHII", 3, 0, 0, len(g), len(e["tri"])))
+    for k in range(3):
+        out += (g[:, k] >> 4).astype(np.uint8).tobytes()
+    out += ((g[:, 0] & 15) | ((g[:, 1] & 15) << 4)).astype(np.uint8).tobytes()
+    out += (g[:, 2] & 15).astype(np.uint8).tobytes()
+    out += c[:, 0].tobytes()
+    out += ((c[:, 1] // 17 << 4) | (c[:, 2] > 127)).astype(np.uint8).tobytes()
+    nxt = 0
+    for i in e["tri"].reshape(-1).tolist():
+        i = new[i]
+        if i == nxt:
+            out.append(0)
+            nxt += 1
+        else:
+            pk.varint(nxt - i, out)
+    raw = bytes(out)
+    packed = pk.deflate(raw)
+    return {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(g), "nt": len(e["tri"])}
 
 
 _GROUPS = {}
@@ -159,10 +226,25 @@ def pack(data):
         if d["sway"]:
             extra += ', sway = "%s"' % d["sway"]
         index.append('\t\t%s = { limb = "%s"%s, %s },' % (name, d["limb"], extra, ", ".join(rows)))
+    # the haircuts (hair_locks.py), a mesh each
+    hair = pickle.load(open(HAIR, "rb"))
+    hchunks, size, hbytes = [[]], 0, 0
+    for role, e in hair.items():
+        x = encode_hair(e)
+        tris += x["nt"]
+        if size + len(x["text"]) > MODULE_BYTES and hchunks[-1]:
+            hchunks.append([])
+            size = 0
+        hchunks[-1].append((role + ".main", x["text"]))
+        size += len(x["text"])
+        hbytes += len(x["text"])
+        row = ['"main"', '"Hair%02d"' % len(hchunks), str(x["bytes"]), str(x["raw"]), str(x["nv"]), str(x["nt"])] + [f(v) for v in (*e["mid"], *e["size"])]
+        index.append('\t\t%s = { limb = "head", ear = %.2f, jaw = %.2f, side = %.2f, back = %.2f, brow = %.2f%s, { %s } },' % (role, e["ear"], *sides_of(e), OVERHANG.get(role) or brow_of(e), ", long = true" if e["long"] else "", ", ".join(row)))
+    print("%d haircuts, %.2f MB, %d triangles" % (len(hair), hbytes / 1e6, sum(len(e["tri"]) for e in hair.values())))
     # the far shapes (lod.py): what a figure is drawn with from across the street
     import lod
 
-    far, ftris, fchunks, size = [], [0, 0], [[]], 0
+    far, ftris, fchunks, size = [], [0, 0, 0], [[]], 0
     for name, levels in lod.add(data, box_of).items():
         if size > MODULE_BYTES:
             fchunks.append([])
@@ -183,6 +265,10 @@ def pack(data):
         body = ["-- THE FIGURES' FAR SHAPES, PACKED (generated by tools/blender/garb/make.py: don't edit by hand).", "return {"]
         body += ['\t["%s"] = [[%s]],' % c for c in ch] + ["}"]
         open(os.path.join(DEST, "Far%02d.luau" % (k + 1)), "w").write("\n".join(body) + "\n")
+    for k, ch in enumerate(hchunks):
+        body = ["-- THE HAIRCUTS, PACKED (generated by tools/blender/garb/make.py: don't edit by hand).", "return {"]
+        body += ['\t["%s"] = [[%s]],' % c for c in ch] + ["}"]
+        open(os.path.join(DEST, "Hair%02d.luau" % (k + 1)), "w").write("\n".join(body) + "\n")
     for k, ch in enumerate(chunks):
         body = ["-- THE MODELLED GARMENTS, PACKED (generated by tools/blender/garb/make.py: don't edit by hand).", "return {"]
         body += ['\t["%s"] = [[%s]],' % c for c in ch] + ["}"]
@@ -198,9 +284,9 @@ return {
 	format = 1,
 	pieces = {
 """
-    open(os.path.join(DEST, "init.luau"), "w").write(head + "\n".join(index) + "\n\t},\n\t-- seen from far off (Hunter/GarbFar): { module, mid range, far }, each { packed bytes, unpacked bytes, vertices, triangles }\n\tfar = {\n" + "\n".join(far) + "\n\t},\n}\n")
+    open(os.path.join(DEST, "init.luau"), "w").write(head + "\n".join(index) + "\n\t},\n\t-- seen from far off (Hunter/GarbFar): { module, mid range, far[, the hair in a crowd] }, each { packed bytes, unpacked bytes, vertices, triangles }\n\tfar = {\n" + "\n".join(far) + "\n\t},\n}\n")
     total = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DEST, "*.luau")))
-    print("GarbPack: %d modules, %.2f MB, %d triangles in all (%d at mid range, %d far)" % (len(chunks) + len(fchunks), total / 1e6, tris, *ftris))
+    print("GarbPack: %d modules, %.2f MB, %d triangles in all (%d at mid range, %d far, %d the hair of a crowd)" % (len(chunks) + len(fchunks), total / 1e6, tris, *ftris))
 
 
 if __name__ == "__main__":

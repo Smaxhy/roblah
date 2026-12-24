@@ -72,7 +72,7 @@ end
 local holes = {}
 for _, k in W.KINDS do
 	for _, b in { "low", "mid", "high" } do
-		if not band[k .. ":" .. b] then
+		if not band[k .. ":" .. b] and not (k == "aura" and b ~= "high") then -- (auras are for A and S)
 			table.insert(holes, k .. " " .. b)
 		end
 	end
@@ -95,7 +95,7 @@ print("        by slot:   " .. line(bySlot, W.KINDS))
 print("        by grade:  " .. line(byGrade, W.GRADES))
 print("        by rarity: " .. line(byRarity, W.RARITIES))
 -- sets
-check(#W.sets >= 12 and #W.sets <= 30, "12 to 30 sets (ten more came with capes and boots) (" .. #W.sets .. ")")
+check(#W.sets >= 12 and #W.sets <= 50, "12 to 50 sets (ten more came with capes and boots, twenty with body gear) (" .. #W.sets .. ")")
 local badSets = {}
 local setPieces = 0
 for _, s in W.sets do
@@ -107,7 +107,11 @@ for _, s in W.sets do
 	for n in s.tiers or {} do
 		at[n] = true
 	end
-	if not at[2] or not at[3] or (#s.pieces == 5 and not at[5]) then
+	if s.theme == "body" then
+		if not at[2] or not at[4] then -- (body gear: a little at 2, the rest at 4)
+			table.insert(badSets, s.id .. " tiers")
+		end
+	elseif not at[2] or not at[3] or (#s.pieces == 5 and not at[5]) then
 		table.insert(badSets, s.id .. " tiers")
 	end
 	local kinds = {}
@@ -247,7 +251,7 @@ for _, s in slotIds do
 		gslots += 1
 	end
 end
-check(#slotIds == 13 and gslots == 13, "thirteen slots (capes and boots have their own): " .. table.concat(slotIds, ", "))
+check(#slotIds == 18 and gslots == 18, "eighteen slots (capes, boots and the five of body gear have their own): " .. table.concat(slotIds, ", "))
 -- visuals
 local vis, novis, badVis = 0, {}, {}
 for _, w in W.list do
@@ -612,7 +616,7 @@ do
 end
 -- the view
 local v = sim:view(life)
-check(v.wearables ~= nil and #v.wearables.slots == 13 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 13 slots, the odds, the Jeweller")
+check(v.wearables ~= nil and #v.wearables.slots == 18 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 18 slots, the odds, the Jeweller")
 local leaked = 0
 for _, g in v.gear or {} do
 	if type(g) == "table" and W.isWearable(g.id) then

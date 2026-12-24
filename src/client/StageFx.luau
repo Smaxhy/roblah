@@ -70,6 +70,13 @@ end
 StageFx.tween = tween
 
 function StageFx:flash(at: Vector3, color: Color3, size: number, life: number)
+	-- (a big one is the game's own burst of light and rays: a ball that size looks like a ball)
+	local pieces = if size >= 5 then optional("FxPieces") else nil
+	if pieces and pieces.look and pieces.core and pcall(function()
+		pieces.core(pieces.look({ at = at, hue = color, me = true, floor = at.Y - size, tier = 4 }), at, size, { rays = 0.8 })
+	end) then
+		return
+	end
 	local p = self:part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size * 0.25, CFrame = CFrame.new(at), Color = WHITE:Lerp(color, 0.35), Transparency = 0.15 })
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness = color, math.min(60, size * 3.4), 5
@@ -103,13 +110,15 @@ end
 -- THE BLOW: the one hit a scene is about, where it lands. The game's own great effect
 -- (client/FxPieces, the one an ultimate uses: the black frame with `models` white in it, the core
 -- and its rays, needles, the broken ring, the street's own stone breaking) where it can be had;
--- without it a plain version made here. `ground` is the spot on the floor under it
+-- without it a plain version made here. `ground` is the spot on the floor under it. The street
+-- breaks close under it only: at its full size the stone stood up between it and a low camera
 function StageFx:blow(at: Vector3, ground: Vector3, color: Color3, dir: Vector3?, size: number, models: { any }?): boolean
 	local pieces = optional("FxPieces")
 	if pieces and pieces.look and pieces.blow then
 		local ok = pcall(function()
 			local P = pieces.look({ at = at, dir = dir, hue = color, me = true, floor = ground.Y, ult = true, tier = 5 })
-			pieces.blow(P, at, 5, { R = size, dir = dir, frame = models })
+			pieces.blow(P, at, 5, { R = size, dir = dir, frame = models, ground = false })
+			pieces.ground(P, ground, size * 0.34)
 		end)
 		if ok then
 			return true
@@ -148,7 +157,7 @@ function StageFx:dust(at: Vector3, size: number?)
 	pe.Rate = 0
 	pe.Parent = host
 	pcall(function()
-		pe:Emit(if self.lite then 8 else 16)
+		(require(script.Parent:WaitForChild("FxWatch")) :: any).emit(pe, if self.lite then 8 else 16)
 	end)
 	Debris:AddItem(host, 1.6)
 end

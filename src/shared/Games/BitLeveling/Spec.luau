@@ -116,13 +116,14 @@ local spec = {
 			{
 				id = "first_gen",
 				name = "The First Generation",
-				years = "Born 12 years before the first Gates",
-				year = -12,
+				years = "Born 11 years before the first Gates",
+				-- (eleven when they open, so the Association is there to read you, and license you, at twelve)
+				year = -11,
 				jitter = 0,
 				weight = 4,
-				desc = "The same generation as the story's own Hunters. You're twelve when the Gates come, a young adult when the world's story begins, and you live through all of it.",
-				has = { "The Gates when you're twelve", "Awakening while it's new", "The whole canon story as an adult" },
-				opening = { "The world is ordinary, for now.", "In twelve years the sky will open.", "You are born." },
+				desc = "The same generation as the story's own Hunters. You're eleven when the Gates come, a young adult when the world's story begins, and you live through all of it.",
+				has = { "The Gates when you're eleven", "Awakening while it's new", "The whole canon story as an adult" },
+				opening = { "The world is ordinary, for now.", "In eleven years the sky will open.", "You are born." },
 			},
 			{
 				id = "gate_year",
@@ -890,21 +891,39 @@ local spec = {
 		shots = { "sky", "street", "rooftop", "association", "dawn" },
 	},
 
-	-- two worlds, picked on the start screen (and they change how the Gates behave:
-	-- pack.hunterWorld.modes below). Not just numbers: the High-Danger World's Gates open
-	-- more often in streets, its Association is stretched thinner, its breaks spread further.
+	-- HOW HARD, picked on the start screen (the owner's four, Dec 24):
+	--   lives      how many times this life can fall before it's over (a natural death always ends it)
+	--   loot       money, crystals, weapons and gear out of Gates, times this
+	--   upgrades   how many class upgrades a life can take: the SS+ and the Monarch need Hard or Extreme
+	--   world      which world's Gates it is born into (pack.hunterWorld.modes)
+	--   foe        a walked Gate's monsters: Health and blows, times this (the host's life decides)
+	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
 	difficulties = {
-		order = { "normal", "crisis" },
+		order = { "easy", "normal", "crisis", "extreme" },
 		default = "normal",
+		easy = {
+			name = "Easy",
+			desc = "2 lives, weaker monsters and 0.75x loot, but no Monarch. Fall once and you get back up. The higher class upgrades need Hard.",
+			lethality = 0.8, foeBase = -1, hazard = 0.8, hardness = 0.75, score = 0.6, color = { 110, 210, 140 },
+			lives = 2, loot = 0.75, upgrades = 1, world = "normal", foe = { hp = 0.8, dmg = 0.75 },
+		},
 		normal = {
-			name = "Normal World",
-			desc = "The world as the story tells it. Gates are dangerous and breaks happen, but the Association usually gets there, and a careful life has room to grow.",
+			name = "Medium",
+			desc = "1 life and normal loot, but no Monarch. The world as the story tells it. The higher class upgrades need Hard.",
 			lethality = 1, foeBase = 0, hazard = 1, score = 1, color = { 92, 160, 255 },
+			lives = 1, loot = 1, upgrades = 1, world = "normal",
 		},
 		crisis = {
-			name = "High-Danger World",
-			desc = "An unstable world. More Gates open in the streets, more of them break, the Association and the guilds are always stretched, and help comes late or not at all. Bad timing and a low rank can end a life. Scores count for more.",
-			lethality = 1.3, foeBase = 1, hazard = 1.35, hardness = 1.25, score = 1.6, color = { 230, 70, 70 },
+			name = "Hard",
+			desc = "1 life, 1.25x loot, and the way to Monarch. More Gates open, more of them break, and help comes late.",
+			lethality = 1.3, foeBase = 1, hazard = 1.35, hardness = 1.25, score = 1.6, color = { 240, 150, 60 },
+			lives = 1, loot = 1.25, world = "crisis", foe = { hp = 1.15, dmg = 1.12 },
+		},
+		extreme = {
+			name = "Extreme",
+			desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early.",
+			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45 },
 		},
 	},
 
@@ -1115,8 +1134,8 @@ local spec = {
 			},
 			headlineRank = 4,
 			modes = {
-				normal = { name = "Normal World" },
-				crisis = { name = "High-Danger World" },
+				normal = { name = "Medium" },
+				crisis = { name = "Hard" },
 			},
 			-- how busy the Gates are as the story goes on (ORIGINAL numbers on canon's arc:
 			-- the first years, the long middle, the story's escalation, the war)
@@ -1265,8 +1284,11 @@ local spec = {
 					-- THE LEVELER: about 1 life in 250, the orb can't read at all (Events/RankDay)
 					leveler = 0.004,
 					levelerCard = "aw_leveler",
-					-- (the Hunter's licence is offered once, at 16: Events/RankDay rd_licence)
-					licenceAge = 16,
+					-- THE LICENCE comes with the rank, in the same card, at one press (Events/RankDay). A
+					-- life with a rank and no licence that was never asked gets rd_licence once, on
+					-- its next birthday; GET MY LICENCE is on the life screen from this age on
+					-- (Engine/HunterWorld.canLicence, getLicence).
+					licenceAge = 12,
 					licenceCard = "rd_licence",
 				},
 				-- RE-ASSESSMENT: a rank goes up only when it's earned. A life whose Gate record

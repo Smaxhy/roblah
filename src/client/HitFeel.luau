@@ -155,7 +155,7 @@ local function whoosh(model: any, info: any, at: Vector3, mine: boolean)
 	elseif info.step then
 		pitch *= 0.97 + (info.step % 4) * 0.035
 	end
-	local gain = (if mine then 0.8 else 0.34) * (if info.fin or info.heavy then 1.12 else 1)
+	local gain = (if mine then 0.8 else 0.34) * (if info.fin or info.heavy then 1.2 else 0.9)
 	pcall(W.weapon, model:GetAttribute("WeaponFamily") or "gauntlets", "swing", at, { volume = gain, pitch = pitch, style = model:GetAttribute("WeaponStyle"), power = info.power })
 	-- (a heavy weapon also moves the air under it)
 	if (w == "heavy" or w == "crushing") and (mine or info.heavy) and W.play then
@@ -324,6 +324,16 @@ local function touch(model: any, at: Vector3, from: Vector3, dir: Vector3): Vect
 	return Vector3.new(at.X, y, at.Z) - Vector3.new(dir.X, 0, dir.Z) * wide
 end
 
+-- the colour of its body, for the bits that fly off a slime or a plant
+local function skinOf(model: any): Color3?
+	for _, n in { "Torso", "Body", "UpperTorso" } do
+		local p = model:FindFirstChild(n)
+		if p and p:IsA("BasePart") and p.Transparency < 0.9 then
+			return p.Color
+		end
+	end
+	return nil
+end
 function HitFeel.landed(d: any, now: boolean?)
 	local who = Players:GetPlayerByUserId(tonumber(d.player) or 0)
 	local ch = who and who.Character
@@ -407,11 +417,21 @@ function HitFeel.landed(d: any, now: boolean?)
 		local model = modelOf(type(d.ids) == "table" and d.ids[i], at)
 		local spot = touch(model, at, from, way)
 		local k = if i == 1 then 1 else 0.72
+		local HS = mod("HitSfx")
+		local on = if model and HS then HS.surfaceOf(model) else nil
 		pcall(B.struck, spot, {
+			on = on, skin = if on == "slime" or on == "wood" then skinOf(model) else nil,
 			dir = (way + dir * 0.6 + (if (id == "risingCut" and heavy) or (mv and mv.does == "launch") then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
 			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
+		-- (an enchanted weapon's own touch over the hit, by its strongest enchant: client/EnchantFx)
+		if i <= 2 and not small then
+			local E = mod("EnchantFx")
+			if E then
+				pcall(E.hit, ch, spot, way, force * k)
+			end
+		end
 		if mv and i <= 3 then
 			local P = mod("PurposeFx")
 			local okP, why = true, nil
@@ -422,14 +442,20 @@ function HitFeel.landed(d: any, now: boolean?)
 				warn("[PurposeFx] " .. tostring(d.move) .. ": " .. tostring(why))
 			end
 		end
-		if i <= 2 then
+		if i == 1 and (crit or kill or force >= 0.9 or el ~= "physical") then
 			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
 		if model and MA then
 			pcall(MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
 		end
 		if i <= 2 then
-			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine })
+			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
+		end
+		if kill and mine then
+			local H = mod("HitSfx")
+			if H then
+				pcall(H.moment, "kill", spot, true)
+			end
 		end
 		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
 		if mine and i == 1 then
@@ -444,8 +470,17 @@ function HitFeel.landed(d: any, now: boolean?)
 		local kick = if row then row.kick else 1
 		local amt = kick * (if heavy then 1.35 elseif small then 0.35 elseif step == 4 then 1.15 else 0.55) * (if worst then 1.35 else 1)
 		-- the camera knocked along the blow, then back; it only shakes when the blow is heavy
-		pcall(F.nudge, dir, amt)
-		pcall(F.punch, 0.5 + amt * 1.5)
+		-- (an ordinary blow only knocks: the view closes in, and the screen answers, for one that means
+		-- something. With both on every click nothing stood out)
+		local H = mod("HitSfx")
+		if H and not killed then
+			pcall(H.touch, force)
+		end
+		local big = not small and (heavy or step == 4 or worst or killed or force >= 1.5)
+		pcall(F.nudge, dir, if big then amt else amt * 0.8)
+		if big then
+			pcall(F.punch, 0.5 + amt * 1.5)
+		end
 		if force >= 1.5 or worst then
 			pcall(F.shake, 0.08 + force * 0.09 + (if worst then 0.1 else 0))
 		end
@@ -455,7 +490,9 @@ function HitFeel.landed(d: any, now: boolean?)
 		local P = F._post and F._post()
 		if P then
 			pcall(P.activity)
-			pcall(P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
+			if big then
+				pcall(P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
+			end
 		end
 	end
 end
@@ -473,6 +510,10 @@ function HitFeel.taken(at: Vector3, from: Vector3?, rank: number?, mine: boolean
 	pcall(B.struck, if way then at - way * 0.9 else at, { dir = way, color = red, force = math.clamp(0.7 + r * 0.24, 0, 2.6), kind = "blunt", mine = mine, floor = at.Y - 4.5 })
 	F.light(at, red, 5, 5, 13, 0.2)
 	if mine then
+		local H = mod("HitSfx")
+		if H then
+			pcall(H.touch, "hurt")
+		end
 		pcall(F.nudge, way or Vector3.new(0, -1, 0), 0.7 + r * 0.2)
 	end
 end

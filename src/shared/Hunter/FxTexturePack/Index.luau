@@ -4,16 +4,16 @@
 		mode     "A" (white, one plane: alpha) or "LA" (two planes: alpha, then grey)
 		chunk    the Data module its base64 is in        raw   the planes' length, bytes
 		sum      Adler-32 of the planes                  grid  4 = a 4x4 flipbook
-	Totals: 55 textures, 5269504 bytes of planes, 545604 deflated, 727540 base64
-	characters in 8 modules; 15687680 bytes as RGBA at run time.
+	Totals: 57 textures, 5548032 bytes of planes, 579301 deflated, 772472 base64
+	characters in 8 modules; 16244736 bytes as RGBA at run time.
 ]]
 return {
 	format = 1,
 	alphaLevels = 32,
 	greyLevels = 16,
-	order = { "glow", "spark", "hitstar", "crescent", "crescent_l", "cut", "flare", "burst", "ring", "streak", "needles", "ringdash", "dot", "ember", "star", "shard", "shockring", "puff", "tongue", "smear", "fissure", "shafts", "molten", "spray", "focus", "ringthin", "smoke", "dust", "slash", "scorch", "crack", "ring_soft", "magic_circle", "glyph_ring", "rays", "swirl", "vortex", "fire", "explosion", "flake", "bubble", "drip", "leaf", "plus", "arc", "hex", "lightning", "slash_trail", "trail", "beam_energy", "web", "speedlines", "star4", "hexplate", "claws" },
+	order = { "glow", "spark", "hitstar", "crescent", "crescent_l", "cut", "flare", "burst", "ring", "streak", "needles", "ringdash", "dot", "ember", "star", "shard", "shockring", "puff", "tongue", "smear", "fissure", "shafts", "molten", "shardbed", "feather", "spray", "focus", "ringthin", "smoke", "dust", "slash", "scorch", "crack", "ring_soft", "magic_circle", "glyph_ring", "rays", "swirl", "vortex", "fire", "explosion", "flake", "bubble", "drip", "leaf", "plus", "arc", "hex", "lightning", "slash_trail", "trail", "beam_energy", "web", "speedlines", "star4", "hexplate", "claws" },
 	chunks = { "Data1", "Data2", "Data3", "Data4", "Data5", "Data6", "Data7", "Data8" },
-	totals = { raw = 5269504, deflated = 545604, base64 = 727540, rgba = 15687680 },
+	totals = { raw = 5548032, deflated = 579301, base64 = 772472, rgba = 16244736 },
 	textures = {
 		glow = { w = 64, h = 64, mode = "A", chunk = "Data1", raw = 4096, sum = 3065122957, grid = 1 },
 		spark = { w = 64, h = 64, mode = "A", chunk = "Data1", raw = 4096, sum = 692985228, grid = 1 },
@@ -38,9 +38,11 @@ return {
 		fissure = { w = 256, h = 256, mode = "A", chunk = "Data2", raw = 65536, sum = 1156985399, grid = 1 },
 		shafts = { w = 256, h = 256, mode = "A", chunk = "Data2", raw = 65536, sum = 1253541405, grid = 1 },
 		molten = { w = 512, h = 512, mode = "LA", chunk = "Data2", raw = 524288, sum = 2287149860, grid = 1 },
+		shardbed = { w = 512, h = 256, mode = "LA", chunk = "Data3", raw = 262144, sum = 2637151575, grid = 2 },
+		feather = { w = 64, h = 128, mode = "LA", chunk = "Data3", raw = 16384, sum = 1647605141, grid = 1 },
 		spray = { w = 512, h = 512, mode = "A", chunk = "Data3", raw = 262144, sum = 1737689415, grid = 1 },
 		focus = { w = 256, h = 256, mode = "A", chunk = "Data3", raw = 65536, sum = 2594954637, grid = 1 },
-		ringthin = { w = 512, h = 512, mode = "A", chunk = "Data3", raw = 262144, sum = 1456430029, grid = 1 },
+		ringthin = { w = 512, h = 512, mode = "A", chunk = "Data4", raw = 262144, sum = 1456430029, grid = 1 },
 		smoke = { w = 512, h = 512, mode = "LA", chunk = "Data4", raw = 524288, sum = 2936016527, grid = 4 },
 		dust = { w = 128, h = 128, mode = "LA", chunk = "Data4", raw = 32768, sum = 1428091786, grid = 1 },
 		slash = { w = 256, h = 256, mode = "A", chunk = "Data4", raw = 65536, sum = 3236156028, grid = 1 },

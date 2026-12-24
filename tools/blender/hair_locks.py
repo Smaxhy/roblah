@@ -3,9 +3,12 @@ THE SCULPTED HAIR, IN CHUNKY LOCKS (BitLeveling). Every cut is a few dozen big p
 ridge down the middle, laid over one another over a thin dark cap, painted darker at the root and
 lighter along the ridge (garb/piece.py's paint), so one dye colour still reads as hair.
 
-    tools/blender/run.sh hair_locks.py            every cut into out/kit_mesh.json, out/kit.json and
-                                                  R6Rig.HAIR's boxes (then pack_kit.py packs them)
-    tools/blender/run.sh hair_locks.py bob braid  just those
+    tools/blender/run.sh hair_locks.py            every cut into out/hair.pickle (then garb/make.py
+                                                  --pack packs them with the clothes)
+    tools/blender/run.sh hair_locks.py bob braid  just those whose names start so
+
+Each place of a cut carries its shade, how much of a dyed tip it is and whether its lock is one of the
+dyed streaks (Looks.HAIR_TINTS). The first cuts are here, the rest in hair_cuts.py.
 
 The head: 1.25 a side, its middle at 0, X right, Y up, -Z the face. Round it, phi: 270 the front, 0
 its right (+X), 90 the back, 180 its left; th: degrees down from the crown. (hair.py has the head's
@@ -22,6 +25,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "garb"))
+sys.modules.setdefault("hair_locks", sys.modules[__name__])
 import hair as old  # noqa: E402
 from geo import Mesh, V, curve, lock, tube, unit  # noqa: E402
 
@@ -52,6 +56,7 @@ class Hair:
     def __init__(self, seed=1):
         self.m = Mesh()
         self.rng = np.random.RandomState(seed)
+        self.count = 0
 
     def cap(self, line="std", top=0.05, edge=0.025, k=0.84):
         c = old.Cut()
@@ -60,18 +65,28 @@ class Hair:
         for v in c.v:
             m.vert(v)
         for f in c.f:
-            m.face(tuple(f), "f", (k, k, k))
+            m.face(tuple(f), "f", (k, 0, 0))
         self.m.add(m)
 
-    def strand(self, pts, w, h, root=0.75, peak=0.4, point=0.9, tip=0.0, out=None, steps=3, light=1.0, twist=0.0, k0=0.70, n=None):
-        """one lock through points in the head's space"""
+    def strand(self, pts, w, h, root=0.75, peak=0.4, point=0.9, tip=0.0, out=None, steps=3, light=1.0, twist=0.0, k0=0.70, n=None, dye=(0.5, 0.95), streak=None):
+        """one lock through points in the head's space. dye: where along it dyed tips begin and are
+        full; streak: it's one of the locks dyed when the hair has streaks (about one in five)"""
         P = _even(curve([tuple(p) for p in pts], 5), n)
         o = out or (lambda p: unit(V(p[0], max(p[1] - 0.05, -0.15) * 0.9, p[2])))
         m = lock(P, w, h, out=o, root=root, peak=peak, point=point, tip=tip, twist=twist)
         N = len(P)
         f = []
+        self.count += 1
+        s = float(self.count % 5 == 2 if streak is None else streak)
+
+        def paint(i):
+            t = min(1.0, (i // 6) / (N - 1))
+            k = light * (k0 + (1.02 - k0) * min(1.0, t / 0.5))
+            d = min(1.0, max(0.0, (t - dye[0]) / max(1e-6, dye[1] - dye[0])))
+            return (k, k * d, k * s)
+
         for idx, kind, _ in m.f:
-            f.append((idx, kind, [light * (k0 + (1.02 - k0) * min(1.0, (i // 6) / (N - 1) / 0.5)) for i in idx]))
+            f.append((idx, kind, [paint(i) for i in idx]))
         m.f = f
         self.m.add(m)
         return m
@@ -105,6 +120,8 @@ class Hair:
         pts = []
         for t in (0.0, 0.18, 0.4, 0.62, 0.82):
             d = d0 if a < 1e-3 else (d0 * math.sin((1 - t) * a) + d1 * math.sin(t * a)) / math.sin(a)
+            if d[2] < -0.10 and d[1] < 0.42 and t > 0.05:  # (never across the face: over the brow, then back)
+                d = V(d[0], max(d[1], min(0.42, max(d0[1], 0.26) + 0.6 * t)), d[2])
             s = surf(unit(d))
             pts.append(s + head_n(s) * (off * (start + (1 - start) * min(1, t / 0.3))))
         pts.append(V(*T))
@@ -200,7 +217,7 @@ class Hair:
                 pts.append(p + V(math.cos(a) * s, (0.04 if t == 1 else 0) * math.sin(a * 2), math.sin(a) * s))
             pts[-1] = pts[-1] + V(0, self.rng.uniform(-0.12, 0.10), 0)
             mid = P
-            self.strand(pts, w, h, root=0.6, peak=0.4, point=1.3, out=lambda p, c=mid: unit(p - min(c, key=lambda q: np.linalg.norm(q - p)) + V(0, 0, 1e-3)), k0=0.72, n=7)
+            self.strand(pts, w, h, root=0.6, peak=0.4, point=1.3, out=lambda p, c=mid: unit(p - min(c, key=lambda q: np.linalg.norm(q - p)) + V(0, 0, 1e-3)), k0=0.72, n=7, dye=(0.45, 0.8))
 
     def band(self, c, r, axis=(0, 1, 0), w=0.05, k=0.42):
         c, ax = V(*c), unit(V(*axis))
@@ -213,6 +230,7 @@ class Hair:
         Q = [V(*p) for p in curve(P, 12)]
         d = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(Q, Q[1:])])
         at = lambda t: V(*[np.interp(t * d[-1], d, [q[k] for q in Q]) for k in range(3)])
+        lobe = lambda t: (0.0, 1e-3) if t > 0.68 else (5.0, 6.0)  # (a plait's dyed end: whole lobes)
         for i in range(n * 2):
             t = i / (n * 2)
             s = 1 if i % 2 else -1
@@ -223,10 +241,10 @@ class Hair:
             if o[2] < 0:
                 o = -o
             pts = [c0 + V(s * w * 0.42 * k, 0, 0) - o * h * 0.2 * k, c1 + V(s * w * 0.40 * k, 0, 0) + o * h * 0.62 * k, c2 - V(s * w * 0.12 * k, 0, 0) + o * h * 0.50 * k]
-            self.strand(pts, w * 0.86 * k, h * 0.72 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: o, k0=0.78, n=4)
+            self.strand(pts, w * 0.86 * k, h * 0.72 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: o, k0=0.78, n=4, steps=2, dye=lobe(t), streak=i % 6 < 2)
             # its inner face
             pts = [p - o * h * 1.0 * k for p in pts]
-            self.strand(pts, w * 0.8 * k, h * 0.5 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: -o, k0=0.7, n=3)
+            self.strand(pts, w * 0.8 * k, h * 0.5 * k, root=0.75, peak=0.45, point=1.5, tip=0.35, out=lambda p, o=o: -o, k0=0.7, n=3, steps=2, dye=lobe(t), streak=i % 6 < 2)
         self.m.add(tube([at(t) for t in np.linspace(0, 0.97, 8)], w * 0.42, 6, radii=[1, 0.6]).tint((0.5, 0.5, 0.5)))
 
 
@@ -471,7 +489,7 @@ def _():
 @style("undercut")
 def _():
     h = Hair(29)
-    h.cap("fade", 0.02, 0.012, k=1.0)
+    h.cap("fade", 0.02, 0.012, k=0.60)
     h.cap("top", 0.09, 0.05)
     for i, x in enumerate((-0.34, -0.17, 0.0, 0.17, 0.34)):
         for z0, ln, up in ((-0.42, 0.62, 0.30), (-0.06, 0.56, 0.24), (0.24, 0.40, 0.14)):
@@ -553,7 +571,7 @@ def _():
 @style("mohawk")
 def _():
     h = Hair(41)
-    h.cap("fade", 0.012, 0.010, k=1.0)
+    h.cap("fade", 0.012, 0.010, k=0.60)
     for i, (z, y, a) in enumerate(((-0.50, 0.50, -28), (-0.30, 0.62, -14), (-0.08, 0.66, -2), (0.14, 0.64, 12), (0.35, 0.54, 30), (0.52, 0.32, 52), (0.60, 0.04, 78))):
         ln = 0.62 - 0.05 * abs(i - 2)
         d = V(0, math.cos(math.radians(a)), math.sin(math.radians(a)))
@@ -566,7 +584,7 @@ def _():
 def _():
     """drawn up to a knot, the sides shaved close"""
     h = Hair(43)
-    h.cap("fade", 0.014, 0.010, k=1.0)
+    h.cap("fade", 0.014, 0.010, k=0.60)
     h.cap("top", 0.05, 0.012, k=0.7)
     T = V(0, 0.80, 0.14)
     for i, p in enumerate(around(0, 337.5, 16)):
@@ -627,46 +645,193 @@ for _name in ("hair_buzz", "hair_afro", "hair_locs"):
     STYLES[_name] = _painted(_name)
 
 
-# ── into the kit ──────────────────────────────────────────────────────────────
-def build(role):
-    """-> its mesh for the kit ({ v, n, t, c } in the unit box) and its box in the head's space"""
+# ── the shapes of tight curls, twists and rows ────────────────────────────────
+def _paint(m, k0, k1, at, dye=None, streak=0.0):
+    """a mesh painted from k0 to k1 by at(p) 0..1, dyed (as tips) by dye(p) 0..1"""
+    f = []
+    for idx, kind, _ in m.f:
+        t = []
+        for i in idx:
+            a = min(1.0, max(0.0, at(m.v[i])))
+            k = k0 + (k1 - k0) * a
+            t.append((k, k * (min(1.0, max(0.0, dye(m.v[i]))) if dye else 0.0), k * streak))
+        f.append((idx, kind, t))
+    m.f = f
+    return m
+
+
+def curl(self, c, r, sq=0.8, n=None, turn=None, nu=7):
+    """a curl: a fat little coil lying on the hair round it (a ball a little pressed, off its middle)"""
+    c = V(*c)
+    n = unit(c * V(1, 1, 1)) if n is None else unit(V(*n))
+    a = np.cross(n, V(0.3, 1, 0.2))
+    a = unit(a)
+    b = np.cross(n, a)
+    ph = self.rng.uniform(0, 6.28) if turn is None else turn
+    m = Mesh()
+    rows = []
+    for th, rr, up in ((0, 0.0, 1.0), (1, 0.62, 0.80), (2, 1.0, 0.12), (3, 0.72, -0.62)):
+        ring = []
+        for k in range(1 if rr == 0 else nu):
+            t = 2 * math.pi * k / nu + ph + th * 0.45
+            w = rr * (1 + 0.10 * math.cos(3 * t + ph))
+            ring.append(m.vert(c + (a * math.cos(t) + b * math.sin(t)) * r * w + n * r * sq * up))
+        rows.append(ring)
+    for k in range(nu):
+        j = (k + 1) % nu
+        m.face((rows[0][0], rows[1][k], rows[1][j]), "e")
+        m.face((rows[1][k], rows[2][k], rows[2][j], rows[1][j]), "f")
+        m.face((rows[2][k], rows[3][k], rows[3][j], rows[2][j]), "f")
+    self.count += 1
+    self.m.add(_paint(m, 0.62, 1.04, lambda p: 0.5 + 0.55 * float((p - c) @ n) / r, dye=(lambda p: self.tipped(p)) if self.tipped else None, streak=float(self.count % 5 == 2)))
+
+
+def curls(self, th0, th1, r, off, rows, gap=1.65, skip=None, jr=0.18, sq=0.8):
+    """curls all over the scalp between two heights, as thick as a lock of `off`"""
+    for i in range(rows):
+        th = lerp(th0, th1, i / max(1, rows - 1))
+        rad = max(0.02, math.sin(math.radians(min(th, 178 - th)))) * (0.66 + off)
+        n = max(1, int(round(2 * math.pi * rad / (r * gap))))
+        for k in range(n):
+            phi = 360.0 * (k + 0.5 * (i % 2)) / n + self.rng.uniform(-5, 5)
+            if skip and skip(phi % 360, th):
+                continue
+            p = scalp(phi, th + self.rng.uniform(-3, 3), off)
+            self.curl(p, r * (1 + self.rng.uniform(-jr, jr)), sq, head_n(surf(unit(p))))
+
+
+def puff(self, c, r, k=0.42, sq=0.8):
+    """a ball of tight curls"""
+    c = V(*c)
+    g = math.pi * (3 - math.sqrt(5))
+    n = int(7.5 / k ** 2 * 0.55)
+    core = Mesh()
+    for i in range(n):
+        y = 1 - 2 * (i + 0.5) / n
+        q = math.sqrt(1 - y * y)
+        d = V(q * math.cos(g * i), y, q * math.sin(g * i))
+        self.curl(c + d * r * (1 - k * 0.45), r * k * (1 + self.rng.uniform(-0.12, 0.12)), sq, d)
+
+
+def loc(self, pts, r=0.075, knots=None, tip=0.6, n=5, dye=(0.6, 0.75), bead=None):
+    """a rope of hair: a loc, a twist, a thin plait (its lobes) down through points"""
+    P = [V(*p) for p in curve([tuple(p) for p in pts], 5)]
+    d = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(P, P[1:])])
+    knots = max(4, round(knots * 0.75)) if knots else max(4, int(d[-1] / (r * 3.0)))
+    N = knots * 2 + 1
+    Q = [V(*[np.interp(t * d[-1], d, [q[k] for q in P]) for k in range(3)]) for t in np.linspace(0, 1, N)]
+    radii = [(1.0 if i % 2 else 0.74) * (1 - (1 - tip) * (i / (N - 1)) ** 2) for i in range(N)]
+    m = tube(Q, r, n, radii=radii)
+    self.count += 1
+    at = lambda i: min(1.0, (i // n) / (N - 1))
+    s = float(self.count % 5 == 2)
+    f = []
+    for idx, kind, _ in m.f:
+        t = []
+        for i in idx:
+            u = at(i)
+            k = (0.72 + 0.3 * min(1, u / 0.4)) * (1.0 if (i // n) % 2 else 0.80)
+            t.append((k, k * float(u > dye[0] - 1e-6), k * s))
+        f.append((idx, kind, t))
+    m.f = f
+    self.m.add(m)
+
+
+def row(self, phis, ths, r=0.07, off=0.035, end=None, **kw):
+    """a cornrow: a loc along the scalp through (phi, th) pairs, then on down through `end`"""
+    pts = [scalp(p, t, off) for p, t in zip(phis, ths)]
+    self.loc([tuple(p) for p in pts] + list(end or []), r, **kw)
+
+
+def ringlet(self, pts, r=0.12, turns=4, w=0.62, taper=0.7, n=5):
+    """a corkscrew curl hanging through points"""
+    P = [V(*p) for p in curve([tuple(p) for p in pts], 6)]
+    d = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(P, P[1:])])
+    N = int(turns * 7)
+    Q = []
+    for i in range(N + 1):
+        t = i / N
+        c = V(*[np.interp(t * d[-1], d, [q[k] for q in P]) for k in range(3)])
+        a = 2 * math.pi * turns * t
+        k = r * (1 - w * 0.5) * (1 - (1 - taper) * t) * min(1, t * 6 + 0.25)
+        Q.append(c + V(math.cos(a) * k, 0, math.sin(a) * k))
+    m = tube(Q, r * w, n, radii=[0.7, 1, 1, 0.9, 0.55])
+    self.count += 1
+    y0, y1 = Q[0][1], Q[-1][1]
+    self.m.add(_paint(m, 0.74, 1.03, lambda p: 0.35 + float(np.linalg.norm(p - min(P, key=lambda q: np.linalg.norm(q - p)))) / (r * 2), dye=lambda p: ((y0 - p[1]) / (y0 - y1 + 1e-6) - 0.55) / 0.2, streak=float(self.count % 5 == 2)))
+
+
+for _f in (curl, curls, puff, loc, row, ringlet):
+    setattr(Hair, _f.__name__, _f)
+Hair.tipped = None
+
+import hair_cuts  # noqa: E402,F401  (the rest of the cuts: they add themselves to STYLES)
+
+
+# ── into the clothes' pack ────────────────────────────────────────────────────
+CACHE = os.path.join(HERE, "out", "hair.pickle")
+
+
+def model(role):
+    """-> a cut's places (n x 3, in the head's space), its paint (u8 x 3: how light; how much of a dyed
+    tip it is; whether it's one of the dyed streaks), its triangles, and how far out it stands over the
+    ears. No normals: Hunter/Garb works them out from the shape (creases stay sharp)."""
     import piece as pc
 
     h = STYLES[role]()
     p = pc.Piece(role, "head", role, None, None, True)
+    for i, (idx, kind, tint) in enumerate(h.m.f):
+        if not isinstance(tint, list):  # (a cap, a tie: never dyed)
+            h.m.f[i] = (idx, kind, (float(np.mean(tint)) if isinstance(tint, (tuple, list, np.ndarray)) and tint[1] else float(tint[0]) if isinstance(tint, (tuple, np.ndarray)) else 1.0 if tint is None else float(tint), 0.0, 0.0))
     p.add(h.m, "main", 0.92, 1.03)
     P, N, C, T = pc.finish(p, pc.bvh_of([p], "head"))["main"]
+    C = C.astype(float)
+    lit = np.maximum(C[:, 0], 1)
+    tip = np.where(C[:, 1] <= 6, 0, C[:, 1] / lit)
+    stk = np.where(C[:, 2] <= 6, 0, C[:, 2] / lit)
+    # one of each place (its paint the mean of what met there), on a grid of 4096
     lo, hi = P.min(0), P.max(0)
-    size, mid = hi - lo, (hi + lo) / 2
-    U = (P - mid) / size
-    e = {"v": [round(float(x), 5) for x in U.ravel()], "n": [round(float(x), 3) for x in N.ravel()], "t": [int(x) for x in T.ravel()], "c": [int(x) for x in C.ravel()]}
-    return e, {"size": size.tolist(), "centre": mid.tolist()}
+    size, mid = np.maximum(hi - lo, 1e-3), (hi + lo) / 2
+    q = np.clip(np.round(((P - mid) / size + 0.5) * 4095), 0, 4095).astype(np.int64)
+    k, inv = np.unique(q[:, 0] * (1 << 24) + q[:, 1] * (1 << 12) + q[:, 2], return_inverse=True)
+    inv = inv.reshape(-1)
+    n = np.bincount(inv).astype(float)
+    mean = lambda x: np.bincount(inv, x) / n
+    g = np.column_stack([k >> 24, (k >> 12) & 4095, k & 4095])
+    paint = np.column_stack([np.round(mean(lit) / 4) * 4, np.round(np.clip(mean(tip), 0, 1) * 15) * 17, np.round(np.clip(mean(stk), 0, 1)) * 255]).clip(0, 255).astype(np.uint8)
+    F = inv[T]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    # (over the ears: how far out it stands there, for what hangs from them)
+    near = (np.abs(P[:, 1]) < 0.22) & (np.abs(P[:, 2]) < 0.24)
+    ear = float(np.percentile(np.abs(P[near, 0]), 90)) if near.sum() > 6 else 0.62
+    return {"g": g, "paint": paint, "tri": F, "mid": mid, "size": size, "ear": max(0.62, ear), "long": bool(lo[1] < -0.95)}
 
 
-def into_kit(want=None):
-    import bpy  # noqa: F401
-    import kit
+def places(e):
+    return (e["g"] / 4095.0 - 0.5) * e["size"] + e["mid"]
 
-    out = os.path.join(HERE, "out")
-    data = json.load(open(os.path.join(out, "kit_mesh.json")))["roles"]
-    kj = json.load(open(os.path.join(out, "kit.json")))
-    rig = os.path.join(HERE, "..", "..", "src", "shared", "Hunter", "R6Rig.luau")
-    text = open(rig).read()
-    for role in STYLES:
-        if want and role[5:] not in want:
-            continue
-        e, b = build(role)
-        data[role] = e
-        kj["roles"][role] = {"verts": len(e["v"]) // 3, "tris": len(e["t"]) // 3, "bones": 0}
-        kj["r6"]["hair"][role] = b
-        line = '\t["%s"] = { size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(%.4f, %.4f, %.4f) },' % (role, *b["size"], *b["centre"])
-        text, n = re.subn(r'\t\["%s"\] = \{ size = .*?\},' % role, line, text)
-        assert n == 1, role
-        print("%-20s %5d triangles  %.2f x %.2f x %.2f" % (role, len(e["t"]) // 3, *b["size"]))
-    json.dump(kj, open(os.path.join(out, "kit.json"), "w"), indent=1)
-    kit.write_mesh_data(data)
-    open(rig, "w").write(text)
+
+def _one(role):
+    e = model(role)
+    print("%-26s %5d triangles %5d places  %.2f x %.2f x %.2f  ear %.2f%s" % (role, len(e["tri"]), len(e["g"]), *e["size"], e["ear"], "  long" if e["long"] else ""), flush=True)
+    return role, e
+
+
+def make(want=None):
+    """the cuts (all, or those whose names start so) into out/hair.pickle, which garb/make.py packs"""
+    import pickle
+    import multiprocessing as mp
+
+    out = pickle.load(open(CACHE, "rb")) if os.path.exists(CACHE) else {}
+    todo = [r for r in STYLES if not want or r not in out or any(r[5:].startswith(w) for w in want)]
+    with mp.get_context("fork").Pool(3) as pool:
+        out.update(dict(pool.imap_unordered(_one, todo, chunksize=2)))
+    out = {r: out[r] for r in STYLES}
+    pickle.dump(out, open(CACHE, "wb"))
+    print("%d cuts, %d triangles in all" % (len(out), sum(len(e["tri"]) for e in out.values())))
+    return out
 
 
 if __name__ == "__main__":
-    into_kit([a for a in sys.argv[1:] if not a.startswith("-")])
+    sys.modules["hair_locks"] = sys.modules["__main__"]
+    make([a for a in sys.argv[1:] if not a.startswith("-")])

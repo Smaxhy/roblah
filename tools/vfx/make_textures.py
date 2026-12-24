@@ -1233,6 +1233,79 @@ def spray():
 
 
 @tex
+def shardbed():
+    """what lies all over the floor round a big blow: four heaps of broken pieces seen from the side,
+    no two alike, chunky and at all angles, each piece with a lit face, a dark one and a hot edge"""
+    from PIL import ImageDraw
+    W, H, k = 256, 128, 6
+    al, gr = np.zeros((H * 2, W * 2)), np.zeros((H * 2, W * 2))
+    for f in range(4):
+        rng = np.random.default_rng(300 + f * 7)
+        A, G = Image.new("L", (W * k, H * k), 0), Image.new("L", (W * k, H * k), 0)
+        da, dg = ImageDraw.Draw(A), ImageDraw.Draw(G)
+        peak = rng.uniform(-0.35, 0.35)
+        pieces = []
+        for i in range(25):
+            u = float(np.clip(rng.normal(peak * 0.5, 0.42), -0.93, 0.93))
+            heap = max(0.12, 1 - (abs(u - peak) / 1.15) ** 1.2)
+            depth = rng.random()  # (0 far, 1 near)
+            tall = heap * rng.uniform(0.28, 0.8) * (1.05 - depth * 0.55)
+            pieces.append((depth, u, tall, rng.uniform(0.32, 0.85), (u - peak) * 0.95 + rng.uniform(-0.45, 0.45), rng.random(), rng.uniform(0.15, 0.6)))
+        for _ in range(11):  # (crumbs that lie clear of the heap)
+            pieces.append((1.0, rng.uniform(-0.97, 0.97), rng.uniform(0.06, 0.14), rng.uniform(0.7, 1.3), rng.uniform(-1.2, 1.2), rng.random(), 0.5))
+        pieces.sort()
+        for depth, u, tall, wide, lean, r, blunt in pieces:
+            bx, by = (0.5 + u * 0.46) * W * k, (0.70 + depth * 0.24) * H * k
+            L = tall * H * k
+            w = L * wide * 0.42
+            ux, uy, px, py = math.sin(lean), -math.cos(lean), math.cos(lean), math.sin(lean)
+            def P(a, b):
+                return (bx + ux * L * a + px * w * b, by + uy * L * a + py * w * b)
+            # (a broken block: a slanting top, never a blade of grass)
+            tl, tr = P(1.0, -0.12 - blunt * 0.35), P(1.0 - 0.42 * blunt, 0.25 + blunt * 0.5)
+            l, rr, foot = P(0.32, -1.0), P(0.26, 1.0), P(-0.12, 0.05)
+            ridge, crest = P(0.3, (r - 0.5) * 0.8), P(0.8, 0.02)
+            lit = 235 if r < 0.45 else 185 if r < 0.8 else 140
+            for poly, c in (([foot, l, tl, crest, ridge], lit), ([foot, ridge, crest, tr, rr], 58 + int(50 * r)), ([tl, crest, tr], min(255, lit + 20))):
+                da.polygon(poly, fill=255)
+                dg.polygon(poly, fill=int(c))
+            dg.line([ridge, crest, tl], fill=255, width=2 * k // 2)
+        a = np.asarray(A.resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+        g = np.asarray(G.resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+        x, y = grid(W, H)
+        g = np.clip(g * (0.85 + 0.4 * smooth(0.0, -0.8, y)), 0, 1)  # (the heat comes from below)
+        a = np.clip(a, 0, 1) * smooth(0.99, 0.95, np.abs(x)) * smooth(0.99, 0.94, np.abs(y))
+        r0, c0 = (f // 2) * H, (f % 2) * W
+        al[r0:r0 + H, c0:c0 + W], gr[r0:r0 + H, c0:c0 + W] = a, g
+    return rgba(al, gr)
+
+
+@tex
+def feather():
+    """one feather of light: a bright quill, barbs that part here and there, a soft edge"""
+    W, H = 128, 256
+    x, y = grid(W, H)
+    t = (y + 0.92) / 1.86  # (0 at the quill's foot, 1 at the tip)
+    mid = 0.16 * np.sin(np.clip(t, 0, 1) * 2.4) - 0.06
+    wide = np.where((t > 0.14) & (t < 1), 0.62 * np.clip((t - 0.14) / 0.3, 0, 1) ** 0.6 * np.clip((1 - t) / 0.5, 0, 1) ** 0.7, 0)
+    d = x - mid
+    side = np.where(d < 0, 1.0, 0.82)
+    inside = smooth(1.0, 0.86, np.abs(d) / np.maximum(1e-4, wide * side))
+    inside = np.where(wide > 0.01, inside, 0)
+    run = t * 1.0 - np.abs(d) * 0.62  # (the barbs climb outward from the quill)
+    barbs = 0.72 + 0.28 * np.sin(run * 128)
+    part = np.ones_like(x)
+    for at, s, w in ((0.30, -1, 0.016), (0.46, 1, 0.02), (0.61, -1, 0.02), (0.72, 1, 0.014)):
+        part *= 1 - smooth(w, w * 0.3, np.abs(run - at)) * (np.sign(d) == s) * smooth(0.05, 0.3, np.abs(d))
+    quill = smooth(0.045, 0.012, np.abs(d)) * smooth(0.0, 0.05, t) * smooth(1.0, 0.86, t)
+    a = np.clip(inside * barbs * part, 0, 1)
+    halo = blurf(a, 7) * 0.45
+    a = np.clip(np.maximum(np.maximum(a, halo), quill), 0, 1) * smooth(1, 0.94, np.abs(y)) * smooth(1, 0.94, np.abs(x))
+    g = np.clip(0.62 + 0.38 * np.exp(-(np.abs(d) / 0.16) ** 2) + quill, 0, 1)
+    return rgba(a, g)
+
+
+@tex
 def focus():
     """the lines of an impact frame: thick at the edge, running in to where the blow lands"""
     n = 512

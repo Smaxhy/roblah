@@ -4,6 +4,8 @@
 	  - no beat fails, and none has nobody to draw it
 	  - every form draws parts of its own while it works
 	  - when it is over nothing is left standing
+	  - and the same again where this client could build none of our pictures or meshes: no lit block,
+	    no plain cube (tests/block_look)
 	Run: lune run tests/play_fx_check [FILE of beats already made]
 ]]
 local process = require("@lune/process")
@@ -20,7 +22,9 @@ if not file then
 end
 local takes = serde.decode("json", fs.readFile(file))
 local H = require("../tools/vfx/fx_harness")
-local h = H.new({ tier = "high", step = 1 / 20 })
+local PLAIN = process.env.PLAIN == "1"
+local blocks = require("./block_look")
+local h = H.new({ tier = "high", step = 1 / 20, noImages = PLAIN })
 local SkillFx = h.SkillFx
 local PlayFx = h.optional("PlayFx")
 local ReignFx = h.optional("ReignFx")
@@ -47,6 +51,7 @@ h.onWarn = function(t)
 	end
 end
 local A = h.Abilities
+local boxes = {}
 local bad, silent, thin, left, rows = {}, {}, {}, {}, {}
 -- (the rig stood at 3000, 3000: the fx rig's ground is round 0)
 local function home(v: any)
@@ -96,6 +101,14 @@ for _, take in takes do
 			table.insert(errors, tostring(res))
 		end
 		-- (what is out right now, parts and pictures both)
+		if PLAIN then
+			local me = h.unwrap(h.casterModel)
+			for _, b in blocks(h.workspace, function(p)
+				return p:FindFirstAncestorOfClass("Model") == me
+			end) do
+				boxes[name] = b.text
+			end
+		end
 		local l = h.live()
 		most = math.max(most, l.parts + (l.sprites or 0) + (l.planes or 0) + (l.rigs or 0))
 	end
@@ -128,6 +141,23 @@ table.sort(quiet)
 check(#bad == 0, #takes .. " forms drawn without an error", #bad .. ": " .. table.concat(bad, " | ", 1, math.min(8, #bad)))
 check(#quiet == 0, "every beat has its drawing", table.concat(quiet, ", "))
 check(#thin == 0, "each draws parts of its own", table.concat(thin, ", "))
+local boxed = {}
+for k, v in boxes do
+	table.insert(boxed, k .. ": " .. v)
+end
+table.sort(boxed)
+if PLAIN then
+	check(#boxed == 0, "without our pictures: no lit block, no plain cube", #boxed .. ": " .. table.concat(boxed, "; ", 1, math.min(20, #boxed)))
+end
 check(#left == 0, "nothing is left standing", table.concat(left, ", "))
+if not PLAIN then
+	local again = process.exec("lune", { "run", "tests/play_fx_check", file }, { env = { PLAIN = "1", PATH = process.env.PATH, HOME = process.env.HOME } })
+	for line in string.gmatch(again.stdout, "[^\n]+") do
+		if string.find(line, "FAIL") then
+			print(line)
+		end
+	end
+	check(again.ok, "the same without our own pictures and meshes")
+end
 print(if failed == 0 then "\nplay_fx_check: all passed" else "\nplay_fx_check: " .. failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

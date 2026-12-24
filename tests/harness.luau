@@ -495,6 +495,17 @@ function Methods.Destroy(p)
 			sig:Fire()
 		end
 	end
+	-- (as Roblox does: the parent hears of it once it is gone)
+	local parent = nil
+	pcall(function()
+		parent = real.Parent
+	end)
+	local pp = parent and proxyOf[parent]
+	local left = pp and signalsOf[pp] and signalsOf[pp].ChildRemoved
+	if left then
+		real.Parent = nil -- (it can still be read then; Lune's can't be once it is destroyed)
+		left:Fire(p)
+	end
 	real:Destroy()
 end
 function Methods.GetChildren(p)
@@ -754,7 +765,8 @@ meta.__index = function(p, key)
 		end
 	end
 	-- The open-floor mock has no obstruction geometry. Pursuit tests supply blocked rays.
-	if key == "Raycast" and cls == "Workspace" then return function()return nil end end
+	-- (Loader.globals.TestRaycast: a test's own ground)
+	if key == "Raycast" and cls == "Workspace" then return function(_,...)local f=Loader.globals.TestRaycast return if f then f(...) else nil end end
 	if key == "GetServerTimeNow" and cls == "Workspace" then return function()return now end end
 	if key == "CurrentCamera" then
 		if cls == "Workspace" then
@@ -922,6 +934,14 @@ meta.__newindex = function(p, key, value)
 	end
 	real[key] = value
 	fireChanged(p, key)
+	if key == "Parent" then
+		-- (as Roblox does: whoever watches the new parent hears of it)
+		local pp = proxyOf[value]
+		local came = pp and signalsOf[pp] and signalsOf[pp].ChildAdded
+		if came then
+			came:Fire(p)
+		end
+	end
 end
 meta.__tostring = function(p)
 	return "Proxy<" .. realOf[p].ClassName .. ">"
@@ -1230,6 +1250,8 @@ function Harness.boot(dev, opts)
 				InputBegan = Signal.new(),
 				InputChanged = Signal.new(),
 				InputEnded = Signal.new(),
+				WindowFocusReleased = Signal.new(),
+				WindowFocused = Signal.new(),
 				LastInputTypeChanged = Signal.new(),
 				TextBoxFocused = Signal.new(),
 				TextBoxFocusReleased = Signal.new(),

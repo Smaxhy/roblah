@@ -316,7 +316,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local hands = o.hands or SKILLED
 	local leads = {}
 	for _, m in who do
-		table.insert(leads, m.lead[gate])
+		table.insert(leads, m.lead[math.max(gate, m.rank)]) -- (HunterPressure: rank itself is never answered)
 	end
 	table.sort(leads)
 	local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
@@ -506,7 +506,7 @@ do
 		sum += e.rate
 		bslow = math.min(bslow, e.btime)
 	end
-	check(fast >= 150 and slow <= 305, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
+	check(fast >= 110 and slow <= 260, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
 	check(low >= 0.4 and sum / #even >= 0.65, string.format("a prepared Hunter usually wins it (%.0f%% of all; the hardest pairing %.0f%%)", sum / #even * 100, low * 100))
 	check(bslow >= 45, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
 	local function avg(l: { number }): number
@@ -534,6 +534,36 @@ do
 	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
 	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
 	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
+	-- (the owner's rule: an A-rank takes a B Gate alone. In last rank's plain weapon too, most times)
+	do
+		local bits, least, poor, longest = {}, 1, 1, 0
+		for gate = 1, 5 do
+			local good, bad = 0, 0
+			for _, class in Rig.CLASSES do
+				local rate, time = fights(rows[class][gate + 1].typical, gate)
+				local weak = (fights(measure(class, gate + 1, "weak", 0), gate))
+				least, poor, longest = math.min(least, rate), math.min(poor, weak), math.max(longest, time)
+				good += rate / #Rig.CLASSES
+				bad += weak / #Rig.CLASSES
+			end
+			table.insert(bits, string.format("%s in %s: %.0f%% (badly geared %.0f%%)", Rig.LETTER[gate + 1], Rig.LETTER[gate], good * 100, bad * 100))
+		end
+		print("        " .. table.concat(bits, "  "))
+		-- (Hard and Extreme: Dungeon's DANGER and the difficulty's own `foe`)
+		local pack = Rig.pack or env.pack
+		for _, id in { "crisis", "extreme" } do
+			local d, low, sum = pack.difficulties[id], 1, 0
+			for _, class in Rig.CLASSES do
+				local rate = many({ rows[class][5].typical }, 4, { soft = 1.35 * d.foe.hp, bite = 1.2 * d.foe.dmg })
+				low = math.min(low, rate)
+				sum += rate / #Rig.CLASSES
+			end
+			local need = if id == "crisis" then 0.9 else 0.4
+			check(sum >= need, string.format("an A-rank in a B Gate on %s: %.0f%% (%.0f%% at the hardest)", d.name, sum * 100, low * 100))
+		end
+		check(least >= 0.95, string.format("a rank over the Gate, alone: won (%.0f%% at the hardest, %.0f seconds at the longest)", least * 100, longest))
+		check(poor >= 0.7, string.format("and usually even badly geared (%.0f%% at the hardest)", poor * 100))
+	end
 	check(a2 <= 0.08, string.format("two over: usually lost (%.0f%% won)", a2 * 100))
 end
 

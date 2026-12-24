@@ -7,6 +7,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Motion = require(script.Parent.Motion)
 local C = Theme.colors
 local F = Theme.fonts
@@ -130,7 +131,7 @@ function Kit.corner(radius: number?)
 	local r = radius or Theme.sizes.corner
 	-- (graphite) one family of corners: a tag 5, a row or a button 8, a window 12
 	if Theme.flags.graphite then
-		r = if r <= 2 then 3 elseif r <= 4 then math.max(r + 2, 5) else math.min(r, 14)
+		r = Theme.snapRadius(if r == 4 then 5 else r)
 	end
 	-- (Theme.flags.glow) the rounded style: the kit's hard 2-4 px corners all come out soft
 	if Theme.flags.glow and not Theme.flags.system and r < 6 then
@@ -374,7 +375,7 @@ function Kit.text(props)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		FontFace = F.serif,
-		TextSize = 16,
+		TextSize = 14,
 		TextColor3 = C.text,
 		Text = "",
 	}
@@ -387,10 +388,10 @@ end
 -- DEPTH: a surface lit from above. The color it's given is its top; it shades down from there.
 -- (A UIGradient multiplies, so it can only darken: surfaces that want depth start a little
 -- lighter than the flat color they replace.)
-local DEPTH_PANEL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 152, 162))
-local DEPTH_FLAT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 233, 238))
-local DEPTH_SOFT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(204, 204, 210))
-local PANEL_TOP = Color3.fromRGB(21, 24, 30)
+local DEPTH_PANEL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 152, 162)) -- art: shading, multiplied with the colour under it
+local DEPTH_FLAT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 233, 238)) -- art: shading, multiplied with the colour under it
+local DEPTH_SOFT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(204, 204, 210)) -- art: shading, multiplied with the colour under it
+local PANEL_TOP = Color3.fromRGB(21, 24, 30) -- art: shading, multiplied with the colour under it
 
 function Kit.depth(frame: Instance, soft: boolean?)
 	return new("UIGradient", { Name = "Depth", Rotation = 90, Color = if Theme.flags.graphite then DEPTH_FLAT elseif soft then DEPTH_SOFT else DEPTH_PANEL, Parent = frame })
@@ -548,7 +549,7 @@ local KIT_STYLES = {
 	secondary = { bg = C.panelHi, text = C.text, stroke = C.stroke },
 	ghost = { bg = C.panelLo, text = C.sub, stroke = C.stroke },
 	paper = { bg = C.paperHi, text = C.ink, stroke = C.paperEdge },
-	danger = { bg = C.crimsonLo, text = Color3.fromRGB(255, 214, 208), stroke = C.crimson },
+	danger = { bg = C.crimsonLo, text = Color3.fromRGB(255, 214, 208), stroke = C.crimson }, -- art: the look of a game with no style
 }
 local function styleOf(name: string?)
 	if not Theme.style then
@@ -574,7 +575,7 @@ local function styleOf(name: string?)
 	elseif name == "paper" then
 		return { bg = C.paperHi, text = C.ink, stroke = C.paperEdge }
 	elseif name == "danger" then
-		return { bg = C.crimsonLo, text = if Theme.style then C.text else Color3.fromRGB(255, 214, 208), stroke = C.crimson }
+		return { bg = C.crimsonLo, text = if Theme.style then C.text else Color3.fromRGB(255, 214, 208), stroke = C.crimson } -- art: shading, or the look of a game with no style
 	end
 	return { bg = C.panelHi, text = C.text, stroke = C.stroke }
 end
@@ -644,7 +645,31 @@ end)
 -- second press while it runs is dropped, and one that takes a while shows a spinner.
 -- opts.hoverScale / opts.pressScale change how far it moves; opts.cooldown (seconds) keeps a
 -- submit from being pressed again straight after.
+-- opts.locked = "Level 20": it can't be used yet. It keeps its place, dark, with a small lock and
+-- what it needs under its words; a press answers "no" and shakes it, and nothing runs.
 function Kit.button(opts)
+	if type(opts.locked) == "string" then
+		local o = table.clone(opts)
+		o.locked, o.onClick, o.style = nil, nil, "ghost"
+		o.sound = "deny"
+		o.text = ""
+		o.ripple = false
+		local b, setEnabled, setLoading = Kit.button(o)
+		b:SetAttribute("Locked", opts.locked)
+		local z = (opts.zIndex or 1) + 1
+		local lines = new("Frame", { Name = "Lock", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = b }, { Kit.list(0, nil, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+		new("TextLabel", { Name = "What", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 18), Text = if opts.plain then opts.text or "" else string.upper(opts.text or ""), FontFace = F.display, TextSize = 14, TextColor3 = C.faint, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = z, Parent = lines })
+		local need = new("Frame", { Name = "Need", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 15), LayoutOrder = 2, ZIndex = z, Parent = lines }, { Kit.list(5, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+		-- (the lock, drawn: a body and its bow)
+		local mark = new("Frame", { Name = "Mark", BackgroundTransparency = 1, Size = UDim2.fromOffset(9, 12), LayoutOrder = 1, ZIndex = z, Parent = need })
+		new("Frame", { BackgroundColor3 = C.sub, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 5), Size = UDim2.fromOffset(9, 7), ZIndex = z, Parent = mark }, { Kit.corner(3) })
+		new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 1), Size = UDim2.fromOffset(5, 6), ZIndex = z, Parent = mark }, { Kit.round(), Kit.stroke(C.sub, 1.4) })
+		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X, Text = opts.locked, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = z, Parent = need })
+		b.Activated:Connect(function()
+			Kit.shake(lines, 3, 0.16)
+		end)
+		return b, setEnabled, setLoading
+	end
 	local style = styleOf(opts.style or "secondary")
 	local custom = opts.bg or opts.strokeColor or opts.textColor
 	-- (opts.bg / opts.strokeColor / opts.textColor: a button in a color of its own, a move card
@@ -680,10 +705,10 @@ function Kit.button(opts)
 	stroke.Parent = btn
 	if Theme.flags.system and (opts.style or "secondary") == "primary" then
 		-- (lit from inside: brighter blue at the top, deep at the bottom; a glow line on top)
-		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 170, 210)), Parent = btn })
+		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 170, 210)), Parent = btn }) -- art: shading, or the look of a game with no style
 		Kit.headline(btn)
 	elseif glow and (opts.style or "secondary") == "primary" then
-		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 214, 240)), Parent = btn })
+		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 214, 240)), Parent = btn }) -- art: shading, or the look of a game with no style
 	else
 		Kit.depth(btn, true)
 	end
@@ -812,7 +837,7 @@ function Kit.chip(text: string, color: Color3?, order: number?)
 			TextColor3 = tone:Lerp(Color3.new(1, 1, 1), 0.18),
 			LayoutOrder = order or 0,
 		})
-		Kit.corner(4).Parent = tag
+		Kit.corner(5).Parent = tag
 		Kit.padding(0, 8, 0, 8).Parent = tag
 		return tag
 	end
@@ -1220,6 +1245,14 @@ function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
 	return t
 end
 
+-- nothing came back: what went wrong and a button that asks once more (never an empty window)
+function Kit.again(parent: Instance?, text: string?, order: number?, onClick: () -> ()): TextButton
+	local t = Kit.empty(parent, text or "No answer from the server.", order)
+	t.Name = "NoAnswer"
+	t.TextColor3 = C.sub
+	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
+end
+
 -- AN ITEM'S TILE: a square with the item's picture on its rarity's colour. The caller draws the
 -- picture into .picture (ItemPreview.lazy) or gives `icon`, an Emblem's id. An empty one is only
 -- its slot's mark. o: { parent, name, size, position, anchor, order, zIndex, color, icon, letter
@@ -1293,7 +1326,7 @@ function Kit.segments(o: any): Frame
 	})
 	for i, it in o.items do
 		local on = it[1] == o.at
-		local b = new("TextButton", { Name = "Part_" .. it[1], AutoButtonColor = false, BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14), BackgroundTransparency = if on then 0 else 1, BorderSizePixel = 0, Position = UDim2.fromScale((i - 1) / #o.items, 0), Size = UDim2.fromScale(1 / #o.items, 1), Text = it[2], FontFace = F.uiBold, TextSize = 13, TextColor3 = if on then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = strip }, { new("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		local b = new("TextButton", { Name = "Part_" .. it[1], AutoButtonColor = false, BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14), BackgroundTransparency = if on then 0 else 1, BorderSizePixel = 0, Position = UDim2.fromScale((i - 1) / #o.items, 0), Size = UDim2.fromScale(1 / #o.items, 1), Text = it[2], FontFace = F.uiBold, TextSize = 13, TextColor3 = if on then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = strip }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
 		if on then
 			new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(18, 2), ZIndex = z + 2, Parent = b })
 		end
@@ -1303,6 +1336,37 @@ function Kit.segments(o: any): Frame
 		end)
 	end
 	return strip
+end
+
+-- THE CITY'S ONE LINE: what is going on out here (a job, a guild war, an event), at the top right
+-- under the Gate's card, one at a time (client/HudSlots says which and where). A mark in its colour,
+-- its name, and what counts at the end. { parent, name, zIndex, onClick } -> line
+--   line.frame, line.set(title, value, color?)
+Kit.LINE_H = 36
+function Kit.cityLine(o: any): any
+	local z = o.zIndex or 6
+	local f = new(if o.onClick then "TextButton" else "Frame", { Name = o.name, BackgroundColor3 = C.panel, BackgroundTransparency = 0.14, BorderSizePixel = 0, Size = UDim2.fromOffset(268, Kit.LINE_H), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
+	local mark = new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.accent, BorderSizePixel = 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
+	local title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -34, 1, 0), Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
+	local value = new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 1, Parent = f })
+	if o.onClick then
+		f.Text, f.AutoButtonColor = "", false
+		Motion.attach(f)
+		f.Activated:Connect(o.onClick)
+	end
+	local line: any = { frame = f, title = title, value = value }
+	function line.set(text: string, right: string?, color: Color3?)
+		title.Text = text
+		value.Text = right or ""
+		mark.BackgroundColor3 = color or C.accent
+		-- (the name gives way to what counts)
+		local w = 0
+		pcall(function()
+			w = value.TextBounds.X
+		end)
+		title.Size = UDim2.new(1, -34 - (if right and right ~= "" then math.max(w, #string.gsub(right, "<[^>]+>", "") * 7) + 8 else 0), 1, 0)
+	end
+	return line
 end
 
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
@@ -1357,7 +1421,7 @@ function Kit.row(o: any): GuiObject
 			Text = text,
 			TextWrapped = true,
 			FontFace = F.display,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = o.valueColor or C.text,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = z + 1,
@@ -1559,11 +1623,25 @@ function Kit.wash(parent: Instance, o: any?): Frame
 	})
 end
 
+-- TWO FRAMES, and every page is one of them, in the middle of the screen:
+--   page   a part of the game (gear, news, journal, the auction, the legacy book)
+--   card   a short list or a question
+-- (a board, the skill tree and the team, takes the room there is.) What is behind steps back: out
+-- of a life it is nearly gone, so nothing of it is left round a page; in the city you still see the
+-- street (Kit.inCity, client/HunterLive sets it).
+Kit.FRAME = { page = Vector2.new(980, 720), card = Vector2.new(480, 620), board = Vector2.new(1320, 860) }
+Kit.inCity = false
+-- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
+Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
+function Kit.back(card: boolean?): number
+	return if card then 0.4 elseif Kit.inCity then 0.34 else 0.06
+end
+
 -- THE WINDOW: the one frame with a title. It dims what is behind it, opens fast and closes
 -- faster. The X is top right, always.
 function Kit.window(o: any): any
 	local z = o.zIndex or PARTS_Z
-	local max = o.size or Vector2.new(520, 640)
+	local max = if o.page then Kit.FRAME.page else Vector2.new(Kit.FRAME.card.X, if o.size then o.size.Y else Kit.FRAME.card.Y)
 	local w: any = {}
 	if o.scrim ~= false then
 		w.scrim = new("TextButton", {
@@ -1579,12 +1657,12 @@ function Kit.window(o: any): any
 			ZIndex = z - 1,
 			Parent = o.parent,
 		})
-		Kit.tween(w.scrim, 0.16, { BackgroundTransparency = 0.42 })
+		Kit.tween(w.scrim, Theme.motion.panel, { BackgroundTransparency = Kit.back(not o.page) })
 	end
 	local frame = new("Frame", {
 		Name = o.name or "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = Kit.MIDDLE,
 		Size = o.fit and UDim2.new(0.94, 0, 0, 0) or UDim2.fromScale(0.94, 0.88),
 		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
 		BackgroundColor3 = C.panel,
@@ -1614,7 +1692,7 @@ function Kit.window(o: any): any
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = z + 1,
 		Parent = frame,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 15 }) })
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 14 }) })
 	w.sub = new("TextLabel", {
 		Name = "Sub",
 		BackgroundTransparency = 1,
@@ -1669,6 +1747,10 @@ function Kit.window(o: any): any
 		w.scrim.Activated:Connect(function()
 			w.close()
 		end)
+	end
+	-- (UI/Layers: one window at a time; a window inside another's own layer is that one's part)
+	if o.layer ~= false then
+		Layers.open(frame, { kind = o.kind, scrim = w.scrim, close = w.close })
 	end
 	local top = if o.sub and o.sub ~= "" then 68 else 52
 	local rule = new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 1, Parent = frame })

@@ -222,7 +222,8 @@ function Upgrades.install(L: any): any
 		local st = recordOf(session)
 		local life = lifeOf(session)
 		local key = classKeyOf(session)
-		local cap, why = Ladder.allowed(rankOf(session), flagsOf(life))
+		local hard = life and sim:difficultyDef(life)
+		local cap, why = Ladder.canTake(rankOf(session), flagsOf(life), hard and hard.upgrades)
 		local out: any = { tier = 0, cap = cap, capWhy = why, class = key, max = Ladder.MAX }
 		if not st or not key then
 			out.why = "Awaken and get a class first."

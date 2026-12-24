@@ -3,8 +3,7 @@
 		lune run tests/forge_spots_check
 	At each one the Forge screen says you are at a forge, and a real step (a star on a weapon) is
 	done; a few steps away from any of them it is refused, with the way to one. The places: the
-	weaponsmith on Market Street, every city's forge stall, the bench in your home (every size), the
-	anvil in your apartment, a workshop of your own (from anywhere), a travelling smith's scroll.
+	weaponsmith on Market Street, every city's forge stall, the bench in your home (every size), a workshop of your own (from anywhere), a travelling smith's scroll.
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -76,15 +75,7 @@ WorkRig.run("forge_spots_check", { hunters = { { "Hana", 501, 4, "fighter" } } }
 	away("and out on the street it is refused again")
 	life.home = nil
 
-	print("3. your apartment, your workshop, a smith's scroll")
-	life.flags.homeTier = 2
-	local real = S.atPrivateForge
-	check(type(real) == "function", "the apartment's anvil is asked")
-	S.atPrivateForge = function()
-		return true
-	end
-	works("the apartment's anvil", "home")
-	S.atPrivateForge = real
+	print("3. your workshop, a smith's scroll")
 	life.estate = { owned = { workshop = { tier = 1 } }, relics = {} }
 	t.put(hana.p, far)
 	works("a workshop of your own", "own")

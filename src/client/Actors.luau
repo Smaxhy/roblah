@@ -8,7 +8,7 @@
 	only the root's CFrame. Nothing here has a Humanoid that thinks, collides or is sent anywhere.
 
 		local a = Actors.person(parent, { name, preset?, look?, weapon?, rank?, class?, civilian?, scale?, accessories? })
-		local m = Actors.monster(parent, "dire_wolf")
+		local m = Actors.monster(parent, "dire_wolf")      m:hold({ Jaw = CFrame, ... }, rate?)
 		a:place(groundCFrame)             stand there, facing its -Z
 		a:pose(pose, rate?)               ease to a pose (Actors.POSES, PlayerAnim.stancePose(...), a function(t))
 		a:snap(pose)                      the same, at once
@@ -200,6 +200,50 @@ function Actors.person(parent: Instance, o: any): any
 	return self
 end
 
+-- a double of somebody who is really here, as they look now (a filmed scene moves the double, never them)
+function Actors.double(parent: Instance, character: Model): any
+	local PA = client("PlayerAnim")
+	local from = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (PA and from) then
+		return nil
+	end
+	local was = character.Archivable
+	character.Archivable = true
+	local ok, model = pcall(character.Clone, character)
+	character.Archivable = was
+	if not ok or not model then
+		return nil
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BodyMover") or d:IsA("ProximityPrompt") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			(d :: any).LocalTransparencyModifier = 0
+		end
+	end
+	local self: any = setmetatable({ model = model, root = model:FindFirstChild("HumanoidRootPart"), scale = 1, t = 0, person = true }, Actors)
+	self.WM = hunter("WeaponModels")
+	model.Name = "Double"
+	-- (its joints start from the body's own rest, whatever the real one was doing at the time)
+	self.anim = { model = model, motors = {}, base = {} }
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and (table.find(PA.JOINTS, d.Name) or table.find(PA.WRISTS, d.Name)) then
+			self.anim.motors[d.Name] = d
+			self.anim.base[d.Name] = (PA.restOf and PA.restOf(character, d.Name)) or d.C0
+			pcall(function()
+				(d :: any).Transform = CFrame.identity
+			end)
+		end
+	end
+	finish(self, parent)
+	self.now = full(POSES.stand)
+	self.goal = POSES.stand
+	self.rate = 8
+	self.family = model:GetAttribute("WeaponFamily")
+	self:place(from.CFrame * CFrame.new(0, -3, 0))
+	return self
+end
+
 function Actors.monster(parent: Instance, kind: string): any
 	local Monsters, MA = hunter("Monsters"), client("MonsterAnim")
 	if not Monsters then
@@ -225,6 +269,23 @@ function Actors.monster(parent: Instance, kind: string): any
 		self.MA = MA
 	end
 	self:place(CFrame.new(0, -400, 0))
+	return self
+end
+
+-- a beast's joints, laid over its own idling (the same way a boss's scene has them); eases there
+function Actors:hold(joints: { [string]: CFrame }, rate: number?): any
+	if self.person or not self.rig then
+		return self
+	end
+	if not self.held then
+		self.held = { joints = {}, still = 0 }
+		self.model:SetAttribute("Staged", true)
+		local Dance = client("BossDance")
+		if Dance and Dance.stage then
+			Dance.stage(self.model, self.held)
+		end
+	end
+	self.want, self.wantRate = joints, rate or 8
 	return self
 end
 
@@ -389,6 +450,18 @@ function Actors:step(dt: number)
 		end
 	end
 	if not self.person then
+		if self.want then
+			local k = 1 - math.exp(-dt * self.wantRate)
+			local now = self.held.joints
+			for name in now do
+				if not self.want[name] then
+					now[name] = now[name]:Lerp(CFrame.identity, k)
+				end
+			end
+			for name, cf in self.want do
+				now[name] = (now[name] or CFrame.identity):Lerp(cf, k)
+			end
+		end
 		if self.MA and self.rig then
 			pcall(self.MA.animate, self.rig, dt, self.t)
 		end

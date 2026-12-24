@@ -17,8 +17,18 @@
 	  A recipe says where it is made: at a forge (the city's, your home anvil, a workshop of
 	  your own, a travelling smith's scroll) or at the Association's bench.
 
-	ASSETS (client/UI/AssetsUI)
+	MY PLACES (client/UI/PlacesUI): what you own (Assets) and what happens there (Property)
 		asView {}   asBuy { id }   asSell { id }   asRelic { id }   asHeal {}
+		plPlan { id, key }          the one decision a year for a place
+		plAnswer { id, call, pick } a caller: standing in that place it starts the two bits of work,
+		                            from anywhere else word is sent and half is paid
+		(S.placeDone, the server's own: the work is done, the whole reward)
+		plFix { id }                put trouble right: free by hand in that place, paid from anywhere
+		plHire { id, kin? }         family to work there, or nobody of it
+		plHome { id }  plSellHome {}  plRoom {}     a home, sold for half, and its three rooms
+		plDecor { id, spot, item }  what stands on a set spot
+		plGo { id }                 in front of its door in the city
+		plVisit { user }            into the place somebody of your party is in, or their home
 	  (asGate and asGuards, which need the walked city, are in server/HunterLive/Association.)
 
 	Hooks other server modules read:
@@ -26,6 +36,8 @@
 		                                           the Forge works here (server/HunterForge)
 		S.estateFx(life)                           Assets.fx
 ]]
+
+local Players = game:GetService("Players")
 
 local HunterEstate = {}
 
@@ -36,7 +48,7 @@ function HunterEstate.install(S: any)
 		return
 	end
 	local sim = S.sim
-	local Association, Crafting, Assets = Estate.Association, Estate.Crafting, Estate.Assets
+	local Association, Crafting, Assets, Property = Estate.Association, Estate.Crafting, Estate.Assets, Estate.Property
 	local HEAL = { 1, 1, 2, 4, 8, 20 } -- million won for a full heal, by rank
 
 	local function lifeOf(session: any): any
@@ -57,6 +69,27 @@ function HunterEstate.install(S: any)
 	local function isWalking(player: any): boolean
 		return (S.isWalking and S.isWalking(player)) == true
 	end
+	local function rooms(): any
+		return S.HunterLive and S.HunterLive.homes
+	end
+	-- (the other players of this one's party who are on this server)
+	local function partyOf(player: any): { any }
+		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
+		local out = {}
+		for _, uid in (crew and crew.members) or {} do
+			local p = uid ~= player.UserId and Players:GetPlayerByUserId(uid)
+			if p and S.sessions[p] then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	-- (standing in that place of their own)
+	local function standsIn(player: any, id: any): boolean
+		local api = rooms()
+		local at = api and api.at and api.at(player)
+		return at ~= nil and at.mine and at.id == id
+	end
 	-- where this player can work: { forge, assoc }
 	local function whereOf(player: any, life: any): any
 		local at = { forge = false, assoc = false }
@@ -68,6 +101,12 @@ function HunterEstate.install(S: any)
 			at.assoc = (S.assocDeskAt and S.assocDeskAt(player)) == true
 		else
 			at.assoc = true
+		end
+		-- (your own refinery or lab has what a bench has; your crystal firm has a counter)
+		local api = rooms()
+		if api and api.atUse then
+			at.forge = at.forge or api.atUse(player, "craft")
+			at.assoc = at.assoc or api.atUse(player, "exchange")
 		end
 		return at
 	end
@@ -140,6 +179,33 @@ function HunterEstate.install(S: any)
 		local v = Assets.view(sim, life)
 		v.walking = isWalking(player)
 		v.heal = math.floor(HEAL[Association.prankOf(sim, life)] * (1 - ctx.fx.heal) + 0.5)
+		v.my = Property.view(sim, life)
+		local api = rooms()
+		local here = api and api.at and api.at(player)
+		v.inside = here and here.mine and here.id or nil
+		-- (what can stand on a set spot: names for the trophies and the weapons)
+		local names = {}
+		for _, kind in v.my.trophies do
+			table.insert(names, { id = "t_" .. kind, name = if api and api.monsterName then api.monsterName(kind) else (string.gsub(kind, "_", " ")) })
+		end
+		v.my.trophies = names
+		v.my.party = {}
+		for _, p in partyOf(player) do
+			local at = api and api.at and api.at(p)
+			local l = lifeOf(S.sessions[p])
+			if l and isWalking(p) then
+				table.insert(v.my.party, { user = p.UserId, name = p.DisplayName, at = if at and at.mine then Property.name(l, at.id) else Property.home(l).name })
+			end
+		end
+		v.my.weapons = {}
+		local seen = {}
+		for _, g in { life.gear and life.gear.weapon, table.unpack(life.stash or {}) } do
+			local def = type(g) == "string" and string.sub(g, 1, 2) == "w_" and not seen[g] and #v.my.weapons < 40 and Content.gear and Content.gear[g]
+			if def then
+				seen[g] = true
+				table.insert(v.my.weapons, { id = g, name = def.name })
+			end
+		end
 		return v
 	end
 	-- one step: check the life, run it, log it, show the life and the screen again
@@ -188,7 +254,7 @@ function HunterEstate.install(S: any)
 		local op = p.op
 		return act(player, session, "assoc", function(life, ctx)
 			if not life.flags.licensed then
-				return nil, "The Association's services are for licensed Hunters. The licence comes at 16."
+				return nil, "Press GET MY LICENCE first. It's free, and there's no exam."
 			end
 			if not ctx.at.assoc then
 				return nil, "Walk to the Association's desk at the HQ first."
@@ -255,7 +321,7 @@ function HunterEstate.install(S: any)
 			if not (ctx.at.forge or ctx.at.assoc) then
 				return nil, "Refine at a forge or at the Association's bench."
 			end
-			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx)
+			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx, tonumber(p.n))
 		end)
 	end
 	function handlers.crUse(player: any, session: any, payload: any)
@@ -321,6 +387,165 @@ function HunterEstate.install(S: any)
 			end
 			return if cost > 0 then "Healed to full for " .. Assets.cash(cost) .. "." else "Your clinic healed you to full. No charge.", nil
 		end)
+	end
+
+	-- ── MY PLACES ──
+	local function place(run: (any, any, any, any, any) -> (string?, string?))
+		return function(player: any, session: any, payload: any)
+			local p = if type(payload) == "table" then payload else {}
+			return act(player, session, "assets", function(life, ctx)
+				return run(life, p, player, session, ctx)
+			end)
+		end
+	end
+	handlers.plPlan = place(function(life, p)
+		return Property.plan(life, p.id, p.key)
+	end)
+	handlers.plHire = place(function(life, p)
+		return Property.hire(life, p.id, if p.kin ~= nil then { kin = p.kin } else nil)
+	end)
+	handlers.plRoom = place(function(life)
+		return Property.addRoom(life)
+	end)
+	-- (at home) an hour with somebody, and the party once a year
+	handlers.plTalk = place(function(life, p, player)
+		if not standsIn(player, "home") then
+			return nil, "Go home first."
+		end
+		return Property.homeTalk(life, p.rel, S.sim.pack.lifeLoops, S.sim)
+	end)
+	-- the letters by the door: the bank, as much of it as there is money for
+	handlers.plBank = place(function(life, _, player)
+		local loops = S.sim.pack.lifeLoops
+		if not loops or not standsIn(player, "home") then
+			return nil, "Go home first."
+		end
+		return (loops.payBank(S.sim, life))
+	end)
+	handlers.plParty = place(function(life, _, player)
+		local api = rooms()
+		if not api or not standsIn(player, "home") then
+			return nil, "Go home first: a party needs its host."
+		end
+		local text, why = Property.party(life)
+		if text then
+			api.party(player)
+			for _, q in partyOf(player) do
+				pcall(S.pushTo, q, { toast = player.DisplayName .. " is throwing a party at home. Visit from My places." })
+			end
+		end
+		return text, why
+	end)
+	handlers.plDecor = place(function(life, p)
+		return Property.setDecor(life, p.id, p.spot, p.item)
+	end)
+	handlers.plFix = place(function(life, p, player)
+		return Property.fix(life, p.id, standsIn(player, p.id))
+	end)
+	function handlers.plAnswer(player: any, session: any, payload: any)
+		local p = if type(payload) == "table" then payload else {}
+		if standsIn(player, p.id) then
+			-- (you are there: do it yourself; plDone pays when the work is done)
+			return act(player, session, "assets", function(life)
+				local o = Property.record(life, p.id)
+				local k = o and o.calls and o.calls[math.floor(tonumber(p.call) or 0)]
+				if not k or (p.pick ~= "a" and p.pick ~= "b") then
+					return nil, "Nobody is waiting for that any more."
+				end
+				return rooms().start(player, { kind = "call", call = k, pick = p.pick })
+			end, true)
+		end
+		return act(player, session, "assets", function(life)
+			return Property.answer(life, p.id, p.call, p.pick, false)
+		end)
+	end
+	-- the two bits of work are done (server/HunterLive/PlaceRooms calls this; a client can't)
+	function S.placeDone(player: any, session: any, job: any)
+		local res = act(player, session, "assets", function(life)
+			if job.kind == "shift" then
+				return Property.shift(life, job.id)
+			end
+			-- (by who it was, not by where in the line they stood: another may have gone meanwhile)
+			local o = Property.record(life, job.id)
+			local at = o and o.calls and table.find(o.calls, job.call)
+			return Property.answer(life, job.id, at, job.pick, true)
+		end)
+		pcall(S.pushTo, player, { toast = res.toast or res.error })
+		return res
+	end
+	-- a home of your own (Engine/Market keeps the price and the rules)
+	local function homeAct(player: any, session: any, run: (any) -> (any, string?)): any
+		local life = lifeOf(session)
+		if not life then
+			return { ok = false, error = "You need a living life for that." }
+		end
+		local report, why = run(life)
+		if not report then
+			return { ok = false, error = why or "That can't be done.", assets = views(player, life, "assets") }
+		end
+		pcall(function()
+			S.pushTo(player, S.lifeResponse(session, report))
+		end)
+		return { ok = true, toast = Property.home(life).name .. ". Your things are already there.", assets = views(player, life, "assets") }
+	end
+	function handlers.plHome(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		return homeAct(player, session, function(life)
+			local report, why = sim:buyHome(life, tostring(id))
+			if report then
+				-- (the moving van stands before the door for a while)
+				Property.record(life, "home").works = os.time() + Property.WORKS_SECONDS
+			end
+			return report, why
+		end)
+	end
+	function handlers.plSellHome(player: any, session: any)
+		return homeAct(player, session, function(life)
+			return sim:sellHome(life)
+		end)
+	end
+	function handlers.plGo(player: any, session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		local life = lifeOf(session)
+		if not life or type(id) ~= "string" or not Property.record(life, id) then
+			return { ok = false, error = "You don't own that." }
+		end
+		if not isWalking(player) then
+			local f = handlers.hwWalk
+			local res = f and f(player, session, { on = true })
+			if not res or not res.ok then
+				return { ok = false, error = (res and res.error) or "The city isn't open yet." }
+			end
+		end
+		local api = rooms()
+		if not api then
+			return { ok = false, error = "The city is still being built." }
+		end
+		local ok, why = api.go(player, id)
+		return { ok = ok, error = why, went = ok or nil }
+	end
+	function handlers.plVisit(player: any, session: any, payload: any)
+		local user = type(payload) == "table" and tonumber(payload.user)
+		local host = nil
+		for _, p in partyOf(player) do
+			if p.UserId == user then
+				host = p
+			end
+		end
+		local api = rooms()
+		if not host or not api or not isWalking(host) then
+			return { ok = false, error = "They aren't in the city, or not in your party." }
+		end
+		if not isWalking(player) then
+			local f = handlers.hwWalk
+			local res = f and f(player, session, { on = true })
+			if not res or not res.ok then
+				return { ok = false, error = (res and res.error) or "The city isn't open yet." }
+			end
+		end
+		local at = api.at(host)
+		local ok, why = api.enter(player, host, if at and at.mine then at.id else "home")
+		return { ok = ok, error = why, went = ok or nil }
 	end
 	S.HunterEstate = HunterEstate
 end

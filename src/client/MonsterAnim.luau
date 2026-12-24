@@ -950,9 +950,30 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
+	local stJoints, stBody, stStill = nil, nil, 0
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
+		local ok, a, b, c = pcall(require(script.Parent.BossDance).staged, r.model)
+		if ok and a then
+			stJoints, stBody, stStill = a, b, c or 0
+		end
+	end
+
 	-- ── set the joints ──
 	for name, jt in j do
-		jt.Transform = pose[name] or IDENT
+		local own = pose[name] or IDENT
+		if stJoints then
+			if stStill > 0 then
+				own = own:Lerp(IDENT, stStill)
+			end
+			own = own * (stJoints[name] or IDENT)
+		end
+		jt.Transform = own
+	end
+	if stBody then
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * stBody * jt.C0 * jt.Transform
+		end
 	end
 
 	-- ── underground, falling, glowing ──
@@ -1658,7 +1679,7 @@ DRAW.cloud = function(d)
 			pe.Size = NumberSequence.new(r * 0.5, r * 0.85)
 			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.35), NumberSequenceKeypoint.new(1, 1) })
 			pe.Parent = holder
-			pe:Emit(math.clamp(math.floor(r), 4, 12))
+			require(script.Parent:WaitForChild("FxWatch")).emit(pe, math.clamp(math.floor(r), 4, 12))
 		end)
 	end
 	effect(life + 1.6, { holder }, function(a, _ps)

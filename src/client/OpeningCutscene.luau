@@ -15,7 +15,7 @@
 	  2 CHILD     one face, lit by the Gate       7 IN
 	  3 ARRIVAL   they come down in light         8 NAME
 	  4 FACES     shield, staff, blade
-	  5 DANGER    a beast, a shield, a blade, quiet
+	  5 DANGER    a beast, a shield, a blade, quiet; the child's face
 	  6 PROMISE   "One day, that's you."
 	  7 YOU       the same face, twelve years on; the same street at first light; in
 	  8 NAME      the logo, which the title screen keeps
@@ -56,17 +56,19 @@ local CHILD_Z = 749
 local BLUE = Color3.fromRGB(120, 190, 255)
 local LAMP = Color3.fromRGB(255, 200, 140) -- a shop window, a street lamp: what lights a face here
 local PARTY = {
-	{ id = "redline", class = "ranger", dx = -11, z = 734, at = 0.95, color = Color3.fromRGB(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "print_calm" } },
-	{ id = "ione", class = "mage", dx = -6.6, z = 732, at = 0.55, color = Color3.fromRGB(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "print_smile", figure = "feminine" } },
-	{ id = "sable", class = "fighter", dx = -2.4, z = 729.5, at = 0.15, color = Color3.fromRGB(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "print_smirk", headwear = "sable_rings" } },
-	{ id = "tor", class = "tanker", dx = 2.4, z = 731, at = 0, color = Color3.fromRGB(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "print_calm", beard = "full" } },
-	{ id = "vesper", class = "assassin", dx = 6.8, z = 730, at = 0.35, color = Color3.fromRGB(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "print_smirk" } },
-	{ id = "lyra", class = "healer", dx = 11.2, z = 733.5, at = 0.75, color = Color3.fromRGB(150, 255, 210), weapon = "mercy_lantern", look = { hair = "k_twin_buns", hairDye = "peach", skin = "tan", face = "print_lash", headwear = "lyra_pins", figure = "feminine" } },
+	{ id = "redline", class = "ranger", dx = -11, z = 734, at = 0.95, color = Color3.fromRGB(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "focused" } },
+	{ id = "ione", class = "mage", dx = -6.6, z = 732, at = 0.55, color = Color3.fromRGB(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "soft", figure = "feminine" } },
+	{ id = "sable", class = "fighter", dx = -2.4, z = 729.5, at = 0.15, color = Color3.fromRGB(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "daring", headwear = "sable_rings" } },
+	{ id = "tor", class = "tanker", dx = 2.4, z = 731, at = 0, color = Color3.fromRGB(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" } },
+	{ id = "vesper", class = "assassin", dx = 6.8, z = 730, at = 0.35, color = Color3.fromRGB(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "smirk" } },
+	{ id = "lyra", class = "healer", dx = 11.2, z = 733.5, at = 0.75, color = Color3.fromRGB(150, 255, 210), weapon = "mercy_lantern", look = { hair = "k_twin_buns", hairDye = "peach", skin = "tan", face = "smile", headwear = "lyra_pins", figure = "feminine" } },
 }
 OpeningCutscene.PARTY = PARTY
-OpeningCutscene.CHILD = { look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "print_calm", top = "hoodie", topColor = "navy", trim = "crimson", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers", extra = "scarf", build = "slim" }, scale = 0.62 }
+OpeningCutscene.CHILD = { look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "curious", top = "hoodie", topColor = "navy", trim = "crimson", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers", extra = "scarf", build = "slim" }, scale = 0.62 }
 -- who it grows up to be, when nobody has made a Hunter yet: the same face, the same red scarf
-OpeningCutscene.GROWN = { preset = "fighter_c", look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "print_calm", trim = "crimson", back = "long_scarf", backColor = "crimson", extra = "none" }, weapon = "crystal_longsword", rank = 3, class = "fighter" }
+OpeningCutscene.GROWN = { preset = "fighter_c", look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "calm", trim = "crimson", back = "long_scarf", backColor = "crimson", extra = "none" }, weapon = "crystal_longsword", rank = 3, class = "fighter" }
+-- (white: it reads against a dark street, and the Gate's blue runs along its edges)
+local BEAST = "ice_bear_alpha"
 local CROWD = {
 	{ -9.5, 768, { hair = "k_side_swept", hairDye = "brown", skin = "tan", top = "windbreaker", topColor = "olive", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers" } },
 	{ -5.4, 766.5, { hair = "k_bob", hairDye = "brown", skin = "light", top = "hoodie", topColor = "cream", bottom = "cargo", bottomColor = "navy", shoes = "sneakers", figure = "feminine" } },
@@ -87,16 +89,19 @@ local function mix(a: number, b: number, k: number): number
 	return a + (b - a) * k
 end
 local V = Vector3.new
+local function rot(deg: number): CFrame
+	return CFrame.Angles(math.rad(deg), 0, 0)
+end
 -- (each: x from the street's middle, y, z)
 local SHOTS: { [string]: any } = {
-	city = { d = 2.8, cam = function(k)
+	city = { d = 2.5, cam = function(k)
 		local e = ease(k)
 		return V(mix(-9, 0, e), mix(66, 30, e), mix(916, 846, e)), V(0, mix(34, 20, e), 660), mix(56, 48, e)
 	end },
 	child = { d = 2, cam = function(k)
 		return V(mix(2.6, 2.1, k), 2.3, mix(742.6, 743.2, k)), V(0.1, 2.95, CHILD_Z), 38
 	end },
-	arrival = { d = 3.2, cam = function(k)
+	arrival = { d = 3.05, cam = function(k)
 		return V(mix(3.2, 2.9, out(k)), mix(2.9, 2.7, k), mix(754.6, 753.6, out(k))), V(1.9, 6.6, 716), 54
 	end },
 	faceTank = { d = 0.8, cam = function(k)
@@ -112,11 +117,15 @@ local SHOTS: { [string]: any } = {
 		-- (low behind the child, the Gate square behind the thing in the air: its outline is the shot)
 		return V(mix(-2.6, -2.2, k), 4.7, mix(755.8, 755.4, k)), V(0, mix(9.5, 10.5, k), 690), mix(52, 56, k)
 	end },
-	block = { d = 2.25, cam = function(k)
-		-- (from the shield's side)
-		return V(mix(-18.4, -17, out(k)), 3.4, mix(746.4, 745.6, out(k))), V(0, 5.4, 739.4), mix(50, 46, out(k))
+	block = { d = 2.05, cam = function(k)
+		-- (low and wide, from the shield's side: its head, the shield and the child in one picture)
+		return V(mix(-18.2, -16.8, out(k)), 1.7, mix(746.2, 745.4, out(k))), V(0, mix(5.2, 5, out(k)), 740.4), mix(52, 48, out(k))
 	end },
-	promise = { d = 2.5, cam = function(k)
+	boy = { d = 0.95, cam = function(k)
+		-- (what it was all for: close, his eyes on the one with the shield)
+		return V(mix(-2.7, -2.45, k), 2.75, mix(745.1, 745.3, k)), V(0.05, 2.95, CHILD_Z), 30
+	end },
+	promise = { d = 2.4, cam = function(k)
 		return V(mix(1.95, 1.75, k), 3.25, mix(753.4, 753.1, k)), V(-0.5, 4.2, 742), 40
 	end },
 	childLast = { d = 0.9, cam = function(k)
@@ -137,7 +146,7 @@ local SHOTS: { [string]: any } = {
 	end },
 }
 local ORDER = {
-	full = { "city", "child", "arrival", "faceTank", "faceMage", "faceBlade", "lunge", "block", "promise", "childLast", "you", "walk", "enter", "name" },
+	full = { "city", "child", "arrival", "faceTank", "faceMage", "faceBlade", "lunge", "block", "boy", "promise", "childLast", "you", "walk", "enter", "name" },
 	short = { "you", "walk", "enter", "name" },
 }
 function OpeningCutscene.plan(pref: string?): any
@@ -444,7 +453,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					add("crowd" .. i, Actors.person(folder, { name = "Crowd" .. i, look = c[3], civilian = true }), c[1], c[2])
 				end
 			end
-			local beast = Actors.monster(folder, "threehead_hound")
+			local beast = Actors.monster(folder, BEAST)
 			if beast then
 				add("beast", beast, 0, GATE_Z)
 				beast:hide()
@@ -578,8 +587,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				{ 0, function()
 					level(0.35, 0.3)
 					child:snap("wonder")
-					key.set(mark(3.4, 752.6, 5), 1.6, LAMP, 14)
-					warm.off()
+					-- (light on its face from our side, and a little on the child's back)
+					key.set(mark(-5, 733, 9), 4, Color3.fromRGB(196, 216, 255), 44)
+					warm.set(mark(-2.6, 754.4, 5.4), 1.3)
 					-- (the Gate flares behind it: the light it is cut out of)
 					rim.set(mark(0, 684, 22), 9, BLUE, 46)
 					if gate then
@@ -591,6 +601,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end)
 					if beast then
 						beast:show()
+						beast:hold({ Jaw = rot(16), Head = rot(6) }, 14)
 						beast:place(CFrame.new(mark(0, GATE_Z + 6)) * toGate * CFrame.Angles(0, math.pi, 0))
 						beast.model:SetAttribute("Moving", true)
 						beast:walk(mark(0, 684), 0.4, { ease = "in" })
@@ -603,6 +614,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					-- over their heads, at the one who can't run
 					if beast then
 						beast.leap = { t = 0, d = 0.9, from = mark(0, 684), to = mark(0, 736.5), high = 12 }
+						beast:hold({ Jaw = rot(38), Head = rot(8), Body = rot(9), LegR1 = rot(74), LegL1 = rot(58), LegR2 = rot(-46), LegL2 = rot(-34) }, 12)
 					end
 					if tor then
 						-- (he runs for the child as it goes over: he is there when it lands)
@@ -638,19 +650,23 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					if beast then
 						-- (the last of its fall, so the eye has where it comes from before it lands)
 						beast:place(CFrame.new(mark(0, 729, 5)) * toGate * CFrame.Angles(0, math.pi, 0))
-						beast.leap = { t = 0, d = 0.12, from = mark(0, 729, 5), to = mark(0, 735.4), high = 0 }
+						beast.leap = { t = 0, d = 0.12, from = mark(0, 729, 5), to = mark(0, 732.6), high = 0 }
+						beast:hold({ Jaw = rot(40), Head = rot(2), Body = rot(10), LegR1 = rot(64), LegL1 = rot(78) }, 40)
 					end
-					key.set(mark(-5, 742, 7), 3.6, Color3.fromRGB(255, 214, 160), 24)
-					warm.set(mark(-3, 748, 4.6), 1.6)
-					rim.set(mark(3, 733, 12), 5, BLUE, 26)
+					-- (one light for each of the three: its head, the shield, the child)
+					key.set(mark(-7, 744, 8), 2.1, Color3.fromRGB(255, 226, 190), 26)
+					warm.set(mark(-3, 748, 4.6), 1.8)
+					rim.set(mark(4, 731, 13), 6, BLUE, 28)
 				end },
 				{ 0.12, function()
 					local at = mark(0, 740.6, 4)
 					if beast then
 						beast.leap = nil
-						beast:place(CFrame.new(mark(0, 735.4)) * toGate * CFrame.Angles(0, math.pi, 0))
+						beast:place(CFrame.new(mark(0, 732.6)) * toGate * CFrame.Angles(0, math.pi, 0))
+						-- (both paws on the shield, its head over the top of it)
+						beast:hold({ Jaw = rot(30), Head = rot(-16), Body = rot(7), LegR1 = rot(58), LegL1 = rot(72) }, 16)
 					end
-					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 14, { beast and beast.model, tor and tor.model, child and child.model })
+					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 10, { beast and beast.model, tor and tor.model, child and child.model })
 					shake = 1.6
 					slow = 0.25
 					snd(function()
@@ -666,7 +682,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					local a = cast.vesper
 					if a then
 						a:show()
-						a:place(CFrame.new(mark(6.2, 733.2)) * CFrame.lookAt(Vector3.zero, (mark(0, 735.4) - mark(6.2, 733.2)).Unit))
+						a:place(CFrame.new(mark(6.2, 733.2)) * CFrame.lookAt(Vector3.zero, (mark(0, 733.4) - mark(6.2, 733.2)).Unit))
 						a:blow(2, "from", 30)
 						a:snap(a.goal)
 						a:blow(2, "to", 22)
@@ -695,6 +711,17 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						tor:pose("proud", 4)
 					end
 					child:pose("huddle", 4)
+				end },
+			},
+			boy = {
+				{ 0, function()
+					-- (it is still coming down round him, blue; he has forgotten to be afraid)
+					child:snap("wonder")
+					child:look(mark(0, 743.4, 5.2))
+					key.set(mark(-3.6, 744.4, 5), 3.2, Color3.fromRGB(196, 220, 255), 16)
+					rim.set(mark(2.6, 751, 4.4), 5, BLUE, 12)
+					warm.set(mark(3, 746, 3.4), 1.4)
+					fx:flash(mark(1.4, 747, 5.2), BLUE, 1.2, 0.5)
 				end },
 			},
 			promise = {

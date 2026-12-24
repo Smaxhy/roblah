@@ -488,7 +488,7 @@ do
 	refused(G.access(sim, civ, roster), "none", "licensed", "a civilian: never (only licensed Hunters)")
 	local unreg = hunter(3004, 3, nil, "seoul_gangnam")
 	unreg.flags.licensed = nil
-	refused(G.access(sim, unreg, roster), "none", "register", "an unregistered Hunter: no, and how (register)")
+	refused(G.access(sim, unreg, roster), "none", "get my licence", "an unregistered Hunter: no, and how (one press)")
 	-- the card each route goes in by
 	local cards = {
 		{ mine, "guild", "^hw_raid_B_guild$" }, { roster, "roster", "^hw_raid_A$" }, { lic, "licence", "^hw_raid_A_lic$" },

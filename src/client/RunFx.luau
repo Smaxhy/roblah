@@ -11,7 +11,7 @@
 	CurveSize0/1 and faces the camera (FaceCamera), so a white one that's thin at both ends and
 	fades at its tips (Width0/Width1, a Transparency curve) reads as one brush stroke. No texture
 	is needed, so it shows in every place (nothing to upload, no Mesh / Image APIs). Where this
-	client could build the effect textures (client/FxTextures), the "swirl" texture is laid flat
+	client can draw it (client/FxSprites), the "swirl" texture is laid flat
 	under the feet as well (client/FxSprites: a ring of drawn wind on the ground).
 
 	LIGHT. Only Hunters within NEAR studs of the camera; at most CAP strokes alive at once (a phone,
@@ -183,9 +183,8 @@ function RunFx.burst(model: Instance, dir: Vector3?)
 	end
 	-- (where the effect textures are built: the drawn wind flat under the feet too)
 	pcall(function()
-		local FxTextures = require(script.Parent:WaitForChild("FxTextures"))
 		local FxSprites = require(script.Parent:WaitForChild("FxSprites"))
-		if FxTextures.has and FxTextures.has("swirl") then
+		if FxSprites.can("swirl", "plane") then
 			FxSprites.plane("swirl", { at = feet + Vector3.new(0, 0.08, 0), normal = Vector3.yAxis, up = look, size = { { 0, 3 }, { 1, 7 } }, life = 0.34, color = WHITE, alpha = { { 0, 0.85 }, { 1, 0 } }, spin = 260 })
 		end
 	end)
@@ -233,7 +232,7 @@ local function scatter(model,foot,back)
 	local col=if hit.Instance:IsA("BasePart") then hit.Instance.Color else Color3.fromRGB(174,165,142)
 	e.Color=ColorSequence.new(col:Lerp(Color3.new(1,1,1),.32))
 	e.Acceleration=back*11+Vector3.new(0,-5,0)
-	e:Emit(if phone then 1 else 3)
+	require(script.Parent:WaitForChild("FxWatch")).emit(e, if phone then 1 else 3)
 end
 
 function RunFx.footfall(model: Instance, side: string)
