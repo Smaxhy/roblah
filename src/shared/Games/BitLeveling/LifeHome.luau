@@ -321,16 +321,19 @@ function LH.install(pack: any, api: any)
 		return "You sleep till ten, in your own bed. You feel fully healed, and better than you have for a while."
 	end
 	-- after a Gate: the bank's tenth, and once a year whoever noticed you were gone
-	function api.afterGate(sim: any, life: any, won: boolean, report: any, gained: number)
+	function api.afterGate(sim: any, life: any, won: boolean, report: any, gained: number): (any, string?)
 		local L = api.join(sim, life)
+		-- (what the bank took and what's left, for the results plate; and the word from home)
+		local loan = nil
 		if (L.debt or 0) > 0 and gained >= 10 then
 			local n = math.min(L.debt, math.floor(gained * 0.1))
 			life.money -= n
 			L.debt -= n
+			loan = { n = n, left = L.debt }
 			sim:push(life, report, { kind = "system", tone = "neutral", text = if L.debt <= 0 then "The bank takes " .. api.say(n) .. " of that, and you're clear. You owe nobody." else "The bank takes its tenth of that: " .. api.say(n) .. ". You still owe " .. api.say(L.debt) .. ".", deltas = { money = -n } })
 		end
 		if L.last.gate == life.age or life.age < 12 then
-			return
+			return loan, nil
 		end
 		L.last.gate = life.age
 		local p, kid = api.partner(life), nil
@@ -354,6 +357,7 @@ function LH.install(pack: any, api: any)
 		if text then
 			sim:push(life, report, { kind = "log", text = text })
 		end
+		return loan, text
 	end
 
 	-- somebody who was sharing a home before there was anywhere to write it down

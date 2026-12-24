@@ -1611,11 +1611,15 @@ What the life does in the Hunter half:
 | Home close | people at home have a warm word; a first talk each year brings you closer | blows hurt you a little less (`api.edge`, under Power's caps) |
 | Home cold | "We thought you were the postman." | that help is gone, and nobody rang |
 | A partner, a child | they stand in your home (`server/HunterLive/HomeFolk`); before you own one, somebody answers at the door | once a year, who was waiting up |
-| A loan | letters on a stand by your door: hold J to pay | a tenth of what a Gate pays goes to the debt, coin for coin |
+| A loan | letters on a stand by your door: hold J to pay | a tenth of what a Gate pays goes to the debt, coin for coin; the results plate says how much and what's left (`view.loan`) |
 | Body low | your own bed helps, once a year | a line on the way home; nothing is taken away |
 | A steady trade | | one small help by trade: healing, guard, Mana or finds |
 
 And back: many Gates in a year cost home a little and make a name; a lost one costs the body.
+
+In a party all of this is each Hunter's own: the loan is in that player's view only, and the word
+from home is one `small` notice to them, which client/Notices holds until the fight is over. The
+family (five at most) is built when you come into your home and gone when you leave it.
 
 To tune: the yearly drift is in `api.year`, how often each side gets its turn in `api.wants`, what
 an investment gives back in `LL.BETS`.

@@ -580,7 +580,8 @@ do
 	check(type(a) == "string" and string.find(a, "Closer") and not string.find(b or "", "Closer") and L.bar.home == home + 2, "the first word of a year brings you closer, the second is only a word")
 	L.debt, life.money = 100, 500
 	local r = { entries = {} }
-	api.afterGate(sim, life, true, r, 200)
+	local loan, word = api.afterGate(sim, life, true, r, 200)
+	check(loan and loan.n == 20 and loan.left == 80 and type(word) == "string", "the results plate gets what the bank took and what's left, and the word from home is its own")
 	check(L.debt == 80 and life.money == 480 and #r.entries == 2, "a Gate's pay: the bank's tenth, coin for coin, and somebody waited up")
 	r = { entries = {} }
 	api.afterGate(sim, life, true, r, 0)

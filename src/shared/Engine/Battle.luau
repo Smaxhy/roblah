@@ -1944,7 +1944,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 			-- (pack.lifeLoops) who hears about it, and the bank's tenth if there's a debt
 			local loops = sim.pack.lifeLoops
 			if loops and life.alive then
-				loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
+				report.loan, report.homeWord = loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
 			end
 			life.scene = nil
 			life.battleWith = nil

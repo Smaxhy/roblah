@@ -40,6 +40,7 @@ local LL = {}
 
 LL.KEYS = { "home", "work", "money", "body", "name", "trouble" }
 LL.FLOOR = 38 -- (as far as a bar slides by itself)
+LL.LEAST = 16 -- (as far as answers can take it)
 LL.LOW = 30 -- (about to break: the year's card is about it)
 LL.TOKENS = {
 	llMate = 1, llBoss = 1, llNext = 1, llJob = 1, llPost = 1, llOdds = 1, llWho = 1, llKid = 1, llKidAge = 1, llDream = 1, llKin = 1, llPal = 1, llParent = 1, llTold = 1,
@@ -316,7 +317,9 @@ function LL.install(pack: any): any
 	function api.move(life: any, key: string, n: number)
 		local L = life.loops
 		if type(L) == "table" and L.bar[key] then
-			L.bar[key] = math.clamp(math.floor(L.bar[key] + n + 0.5), 0, 100)
+			-- (one answer never takes home, work or the body all the way down)
+			local least = if n < 0 and (key == "home" or key == "work" or key == "body") then math.min(L.bar[key], LL.LEAST) else 0
+			L.bar[key] = math.clamp(math.floor(L.bar[key] + n + 0.5), least, 100)
 		end
 	end
 
@@ -984,7 +987,9 @@ function LL.install(pack: any): any
 		local list = {}
 		local function add(loop: string, base: number)
 			local bar = L.bar[loop]
-			local n = base + math.min(24, 2.5 * (age - (L.last[loop] or (age - 5))))
+			-- (never had a turn yet: the wait is counted from the first year it could have one)
+			L.last[loop] = L.last[loop] or (age - 5)
+			local n = base + math.min(24, 2.5 * (age - L.last[loop]))
 			if bar and loop ~= "trouble" and loop ~= "name" and bar < LL.FLOOR then
 				n += (LL.FLOOR - bar)
 			end
