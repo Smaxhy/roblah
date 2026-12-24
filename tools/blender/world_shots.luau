@@ -228,6 +228,65 @@ if what == "city" then
 	end
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
 	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+elseif what == "places" then
+	-- what players own, from the street (Hunter/PlaceLook): six to a street, every kind, by tier
+	local PL = Loader.require(shared.Hunter.PlaceLook)
+	local rows = {
+		{ "market", { { "cafe", 2 }, { "gear_shop", 2 }, { "workshop", 3 }, { "crystal_firm", 1 }, { "clinic", 2 }, { "studio", 2 } } },
+		{ "harbor", { { "warehouse", 2 }, { "refinery", 3 }, { "private_gate", 2 }, { "aircraft", 1 }, { "island", 1 }, { "guards", 2 } } },
+		{ "guild", { { "training_hall", 2 }, { "lab", 2 }, { "academy", 2 }, { "guild_tower", 2 }, { "holdings", 1 }, { "home_estate", 1 } } },
+		{ "grows", { { "workshop", 1 }, { "workshop", 2 }, { "cafe", 1 }, { "fence" }, { "guild_tower", 1, works = true }, { "guild_tower", 3 } } },
+	}
+	for _, row in rows do
+		local root = I.new("Folder")
+		for i, q in row[2] do
+			local at = CF.new((i - 3.5) * PL.W, 0, 0)
+			if q[1] == "fence" then
+				PL.fence(root, at, { text = "FOR SALE" })
+			else
+				PL.outside(root, at, q[1], q[2], { detail = args[3] or "full", name = q[1], owner = "Mina", works = q.works, crest = roblox.Color3.fromRGB(196, 74, 66) })
+			end
+		end
+		local ground = I.new("Part")
+		ground.Size, ground.CFrame, ground.Color = V3.new(220, 1, 120), CF.new(0, -0.5, 20), roblox.Color3.fromRGB(120, 122, 126)
+		ground.Parent = root
+		local parts, lights, signs = dump(root)
+		table.insert(places, { id = row[1], kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+			shot("left", V3.new(-46, 15, 66), V3.new(-42, 14, 0), 74),
+			shot("right", V3.new(46, 15, 66), V3.new(42, 14, 0), 74),
+		}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
+	end
+	for id, k in PL.KINDS do
+		for t = 1, #k.h do
+			local n = {}
+			for _, d in { "full", "lite", "far" } do
+				table.insert(n, PL.triangles(PL.outside(nil, CF.new(), id, t, { detail = d, works = false }).model))
+			end
+			print(id, t, table.concat(n, " / "))
+		end
+	end
+elseif what == "insides" then
+	-- the same places from the inside (Hunter/PlaceInside), with something on the set spots
+	local PI = Loader.require(shared.Hunter.PlaceInside)
+	local only = args[3]
+	for id in PI.ROOM do
+		if only and not string.find("," .. only .. ",", "," .. id .. ",", 1, true) then
+			continue
+		end
+		local t = math.min(2, #Loader.require(shared.Hunter.PlaceLook).HEIGHT[id])
+		local root = I.new("Folder")
+		local p = PI.build(root, V3.new(0, 0, 0), id, t, { owner = "MINA" })
+		for k, cf in p.spots do
+			PI.standing(root, cf, ({ "t_stone_king", "w_x", "f_armour" })[k], { name = "Stone King" })
+		end
+		PI.broken(root, p.trouble)
+		local parts, lights, signs = dump(root)
+		print(id, t, #parts, "parts", PI.triangles(root), "triangles")
+		table.insert(places, { id = id, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+			shot("in", V3.new(2, 7.5, p.d / 2 - 1), V3.new(-1, 3.4, -p.d / 2 + 4), 84),
+			shot("out", V3.new(-4, 8, -p.d / 2 + 8), V3.new(3, 3, p.d / 2 - 2), 84),
+		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+	end
 elseif what == "smithy" then
 	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
 	local FP = Loader.require(shared.Hunter.ForgePlace)
