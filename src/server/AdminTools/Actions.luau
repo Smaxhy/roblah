@@ -54,7 +54,7 @@ Actions.WALK = {
 	{ id = "wardrobe", n = "Wardrobe", s = "Faces, hair, clothes.", open = "openWardrobe" },
 	{ id = "auction", n = "Auction House", s = "Look, bid, sell.", open = "openAuctionHouse" },
 	{ id = "assoc", n = "The Association", s = "Your rank and the next exam.", open = "openAssociation" },
-	{ id = "home", n = "Homes", s = "Buy, move in, furnish.", open = "openAssets" },
+	{ id = "home", n = "Homes", s = "Buy, move in, furnish.", open = "openPlaces" },
 	{ id = "party", n = "Party", s = "Friends and allies.", open = "openParty" },
 	{ id = "card", n = "A story card", s = "Do the words fit? Do the answers work?", run = "saga:sg_guild_01" },
 	{ id = "people", n = "Your people", s = "Family, friends, rivals.", open = "openLife" },
